@@ -379,6 +379,22 @@ Widget :: (props: Props) { props.action(props.model) }
 BooleanWidget :: (props: Props, location: Source_Code_Location = #caller_location) -> bool { return props.model.value > 0 }
 RecordWidget :: (props: Props) -> Model { return props.model }
 Identity :: (value: $T) -> T { return value }
+NumericAction :: #type (value: float64) -> float64;
+Offset :: (delta: $T) -> Owned(NumericAction) {
+    return (value: float64) -> float64 { return value + cast(float64)delta }
+}
+NestedOffset :: (delta: $T) -> Owned(NumericAction) {
+    return (value: float64) -> float64 {
+        inner: Owned(NumericAction) = (input: float64) -> float64 { return input + cast(float64)delta }
+        return inner(value)
+    }
+}
+ScopedStep :: (initial: $T) -> T {
+    value := initial
+    visit: Scoped(Block) = () { value += 1 }
+    visit()
+    return value
+}
 Defaulted :: (value: s32 = 7) -> s32 { return value }
 Wide :: () -> u64 { return 18446744073709551615 }
 Rshift :: 3;
@@ -423,6 +439,9 @@ export function Render(): void {
     const importedKind: s32 = Domain.ExportCall;
     const importedCall: s32 = Domain.ExportCall(importedKind);
     const reserved: s32 = Domain.Reserved("value", s32(2), s32(3));
+    const offset: Owned<Domain.NumericAction> = Domain.Offset(s32(2));
+    const nestedOffset: Owned<Domain.NumericAction> = Domain.NestedOffset(s64(3));
+    const stepped: s32 = Domain.ScopedStep(s32(41));
 }
 TSX
     if !NativeWrite(test, CheckPath(root, "native_domain.zi"), native) ||
@@ -445,7 +464,7 @@ TSX
     expected := string.["interface Box<T>", "interface Model", "\"id\": bigint", "readonly On: 7", "const ModeDefault: import(", "function Identity<T>(value: T): T", "function Defaulted(value?: bigint): bigint", "function Wide(): bigint", "const Runit: bigint", "const Enabled: boolean", "const FeatureDependent: boolean", "const ConstantCall: 15n & {", "const ExportCall: 16n & {", "function Reserved(__nativeArgument0_: string, __nativeArgument1: bigint, __nativeArgument0: bigint): bigint", "type HostCall = (__nativeArgument0_: string, __nativeArgument1: bigint, __nativeArgument0: bigint) => bigint"]
     for part: expected { if !NativeAssert(test, TextContains(declaration, part), CheckConcat("declaration missing checked type: ", part)) { return false } }
     globals := NativeRead(test, CheckPath(output, "native.d.ts"))
-    projected := string.["function RecordWidget(props: NativeInput<", "interface PanelProps", "\"children\": import(", ").Scoped<", "function Read(): bigint", "namespace Read", "export type Token<T>"]
+    projected := string.["function RecordWidget(props: NativeInput<", "interface PanelProps", "\"children\": import(", ").Scoped<", "function Read(): bigint", "namespace Read", "export type Token<T>", "function Offset<T extends (s8 |", "function NestedOffset<T extends (s8 |", "function ScopedStep<T extends (s8 |"]
     for part: projected { if !NativeAssert(test, TextContains(declaration, part), CheckConcat("declaration missing native input contract: ", part)) { return false } }
     primitives := string.["nativeInit<T = never>", "NativeInput<NoInfer<T>>", "NativeJsxChild<T>", "function VecPush<T>", "function VecPop<T>", "function VecClone<T>(destination:", "source:", "function TextView(value: string): string", "function TextView(value: NativeSlice<bigint>): string"]
     for part: primitives { if !NativeAssert(test, TextContains(globals, part), CheckConcat("native declarations missing checked primitive: ", part)) { return false } }
@@ -454,6 +473,19 @@ TSX
     unused NativeRun(test, args[:])
     if test.failed || !NativeAssert(test, NativeRead(test, manifest_path) == text && NativeRead(test, CheckPath(output, file)) == declaration &&
         !PathExists(CheckPath(output, "module-999999.d.ts")) && NativeRead(test, CheckPath(output, "keep.txt")) == "owner", "generation is nondeterministic or stale cleanup changed unrelated files") { return false }
+    invalid_captures := string.[
+        "Broken :: (token: $T) -> Owned(Block) { text: string = \"borrowed\"; return () { unused text.count } }\n",
+        "Broken :: (initial: $T) -> Owned(Block) { value := initial; return () { value += 1 } }\n",
+        "Broken :: (value: $T) -> Owned(Block) { return () { unused value } }\n"
+    ]
+    capture_errors := string.["owned callback capture contains borrowed storage", "symbolic assignment requires a mutable place", "symbolic capture safety requires a representable ownership constraint"]
+    for invalid, index: invalid_captures {
+        if !NativeWrite(test, CheckPath(root, "native_domain.zi"), CheckConcat(native, CheckConcat("#scope_export\n", invalid))) { return false }
+        result := NativeInvoke(test, args[:])
+        if !NativeAssert(test, result.code != 0 && TextContains(CheckConcat(result.output, result.error), capture_errors[index]) &&
+            !PathExists(manifest_path), CheckConcat("generic closure projection lost capture safety or retained a stale manifest:\n", CheckConcat(result.output, result.error))) { return false }
+    }
+    if !NativeWrite(test, CheckPath(root, "native_domain.zi"), native) { return false }
     if !NativeWrite(test, source, CheckConcat(authored, "\nexport function Invalid(): number { return false; }\n")) { return false }
     rejected := NativeInvoke(test, args[:])
     return NativeAssert(test, rejected.code != 0 && !PathExists(manifest_path), "failed source check left a valid-looking stale manifest") &&

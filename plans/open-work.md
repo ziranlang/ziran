@@ -141,8 +141,9 @@ runs natively.
   Native C and Go preserve ordinary file-private bare-import calls and procedure
   values from source and saved IR, including the callee scope during C inlining.
   Generic procedure literals execute on the native and portable targets, but
-  `zi2ts --module` still rejects their symbolic closure expressions. Extend the
-  generic contract and source renderer with lexical capture relationships;
+  `zi2ts --module` still lacks closure source projection. Generic contracts now
+  retain lexical capture relationships and numeric capture bounds in API
+  declarations. Complete the source renderer and projection of ownership bounds;
   test source/saved projection and the TS/Ziran fixpoint in
   `tests/zx_lowered_parity_cases.zi`.
   Preserve

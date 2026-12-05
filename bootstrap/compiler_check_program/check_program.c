@@ -3508,6 +3508,14 @@ check_program_CheckGenericContracts(ZirProgram** programs, int32_t count, Checke
                                     int32_t cleanup_return_0 = 0;
                                     check_generic_Dispose(&(graph));
                                     int32_t value_10 = cleanup_return_0;
+                                    free((graph).bodies.data);
+                                    (graph).bodies.data = NULL;
+                                    (graph).bodies.capacity = 0;
+                                    (graph).bodies.count = 0;
+                                    free((graph).captures.data);
+                                    (graph).captures.data = NULL;
+                                    (graph).captures.capacity = 0;
+                                    (graph).captures.count = 0;
                                     free((graph).types.data);
                                     (graph).types.data = NULL;
                                     (graph).types.capacity = 0;
@@ -3559,6 +3567,14 @@ check_program_CheckGenericContracts(ZirProgram** programs, int32_t count, Checke
                                     int32_t cleanup_return_1 = 0;
                                     check_generic_Dispose(&(graph));
                                     int32_t value_13 = cleanup_return_1;
+                                    free((graph).bodies.data);
+                                    (graph).bodies.data = NULL;
+                                    (graph).bodies.capacity = 0;
+                                    (graph).bodies.count = 0;
+                                    free((graph).captures.data);
+                                    (graph).captures.data = NULL;
+                                    (graph).captures.capacity = 0;
+                                    (graph).captures.count = 0;
                                     free((graph).types.data);
                                     (graph).types.data = NULL;
                                     (graph).types.capacity = 0;
@@ -3606,6 +3622,14 @@ check_program_CheckGenericContracts(ZirProgram** programs, int32_t count, Checke
                             }
                             check_generic_Dispose(&(graph));
                             if (f == range_last_3) {
+                                free((graph).bodies.data);
+                                (graph).bodies.data = NULL;
+                                (graph).bodies.capacity = 0;
+                                (graph).bodies.count = 0;
+                                free((graph).captures.data);
+                                (graph).captures.data = NULL;
+                                (graph).captures.capacity = 0;
+                                (graph).captures.count = 0;
                                 free((graph).types.data);
                                 (graph).types.data = NULL;
                                 (graph).types.capacity = 0;
@@ -3649,6 +3673,14 @@ check_program_CheckGenericContracts(ZirProgram** programs, int32_t count, Checke
                                 break;
                             }
                             f = (int32_t)((uint32_t)f + 1u);
+                            free((graph).bodies.data);
+                            (graph).bodies.data = NULL;
+                            (graph).bodies.capacity = 0;
+                            (graph).bodies.count = 0;
+                            free((graph).captures.data);
+                            (graph).captures.data = NULL;
+                            (graph).captures.capacity = 0;
+                            (graph).captures.count = 0;
                             free((graph).types.data);
                             (graph).types.data = NULL;
                             (graph).types.capacity = 0;

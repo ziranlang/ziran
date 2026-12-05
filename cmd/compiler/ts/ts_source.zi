@@ -3210,7 +3210,9 @@ Function :: (out: *Emitter, function: *IR.ZirFunction) {
     if function.is_template != 0 {
         if !Generic.Build(*graph, out.module, function) {
             span := function.span
-            if graph.error_expression >= 0 && graph.error_expression < function.expr_count { span = function.exprs[graph.error_expression].span }
+            if graph.error_function != null && graph.error_expression >= 0 && graph.error_expression < graph.error_function.expr_count {
+                span = graph.error_function.exprs[graph.error_expression].span
+            }
             Gap(out, span, CString(graph.detail)); return
         }
         if !Generic.MatchesContract(*graph, function.template_contract) { Gap(out, function.span, CString("generic contract does not match checked IR")); return }

@@ -144,10 +144,10 @@ typedef size_t (*DescribeFields)(void*, Field*);
 extern "C" {
 #endif
 #ifdef ZIRAN_IR_SERIAL_H_PRIVATE
-#define ZIR_FORMAT_VERSION 87
+#define ZIR_FORMAT_VERSION 88
 #endif
 #ifdef ZIRAN_IR_SERIAL_H_PRIVATE
-#define ZIR_CHECKED_FORMAT_VERSION 6
+#define ZIR_CHECKED_FORMAT_VERSION 7
 #endif
 #ifdef ZIRAN_IR_SERIAL_H_PRIVATE
 #define ZIR_PARSED_FORMAT_VERSION 4
@@ -367,7 +367,7 @@ static inline int32_t ir_serial_ZirFormatVersion_ziran_inline(void);
 static inline int32_t
 ir_serial_ZirFormatVersion_ziran_inline(void)
 {
-    return 87;
+    return 88;
 }
 #endif
 

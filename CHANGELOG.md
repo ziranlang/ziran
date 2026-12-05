@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Generic contracts retain nested callback bodies, lexical captures and their
+  ownership obligations. TypeScript API declarations preserve numeric bounds
+  inferred inside callbacks, including nested owned callbacks and scoped
+  updates. Projection rejects borrowed captures, writes to owned snapshots and
+  ownership bounds it cannot represent.
 - Procedure literals inside polymorphic procedures inherit their enclosing
   type bindings. Each specialization has its own checked callback body,
   capture environment and cleanup, including nested literals and parameter

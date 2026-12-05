@@ -33,6 +33,22 @@ typedef int32_t ResolutionKind;
 #define ZIRAN_TYPE_FORWARD_Resolution
 typedef struct Resolution Resolution;
 #endif
+#ifndef ZIRAN_TYPE_FORWARD_Body
+#define ZIRAN_TYPE_FORWARD_Body
+typedef struct Body Body;
+#endif
+#ifndef ZIRAN_TYPE_FORWARD_Capture
+#define ZIRAN_TYPE_FORWARD_Capture
+typedef struct Capture Capture;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_7539065962865f03
+#define ZIRAN_CONCRETE_FORWARD___type_7539065962865f03
+typedef struct __type_7539065962865f03 __type_7539065962865f03;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_a48ef4298473cb83
+#define ZIRAN_CONCRETE_FORWARD___type_a48ef4298473cb83
+typedef struct __type_a48ef4298473cb83 __type_a48ef4298473cb83;
+#endif
 #ifndef ZIRAN_CONCRETE_FORWARD___type_7e02b3a371ac3447
 #define ZIRAN_CONCRETE_FORWARD___type_7e02b3a371ac3447
 typedef struct __type_7e02b3a371ac3447 __type_7e02b3a371ac3447;
@@ -160,6 +176,7 @@ struct SymbolicBinding {
     int32_t statement;
     int32_t parameter;
     int32_t depth;
+    int32_t body;
 };
 
 enum {
@@ -169,6 +186,7 @@ enum {
     RequirementKind_Numeric = 3,
     RequirementKind_Integral = 4,
     RequirementKind_OneOf = 5,
+    RequirementKind_CaptureSafe = 6,
 };
 
 struct Requirement {
@@ -177,6 +195,7 @@ struct Requirement {
     int32_t type;
     String name;
     int32_t expression;
+    int32_t body;
     ZirModule* owner;
     int32_t declaration;
     bool resolved;
@@ -191,6 +210,7 @@ enum {
     ResolutionKind_Intrinsic = 5,
     ResolutionKind_Requirement = 6,
     ResolutionKind_Overload = 7,
+    ResolutionKind_Literal = 8,
 };
 
 struct Resolution {
@@ -204,6 +224,40 @@ struct Resolution {
     int64_t first_call_binder;
     int64_t call_binder_count;
 };
+
+struct Body {
+    ZirFunction* function;
+    int32_t parent;
+    int32_t expression;
+    int64_t first_expression;
+    int64_t first_parameter;
+    int32_t parameter_count;
+    int32_t result;
+    int32_t mode;
+};
+
+struct Capture {
+    int32_t body;
+    int32_t binding;
+};
+#ifndef ZIRAN_CONCRETE___type_7539065962865f03
+#define ZIRAN_CONCRETE___type_7539065962865f03
+
+struct __type_7539065962865f03 {
+    Body* data;
+    int64_t count;
+    int64_t capacity;
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_a48ef4298473cb83
+#define ZIRAN_CONCRETE___type_a48ef4298473cb83
+
+struct __type_a48ef4298473cb83 {
+    Capture* data;
+    int64_t count;
+    int64_t capacity;
+};
+#endif
 #ifndef ZIRAN_CONCRETE___type_7e02b3a371ac3447
 #define ZIRAN_CONCRETE___type_7e02b3a371ac3447
 
@@ -271,6 +325,10 @@ struct __type_efff5520ed078791 {
 struct Graph {
     ZirModule* module;
     ZirFunction* function;
+    ZirFunction* declaration;
+    int32_t body;
+    __type_7539065962865f03 bodies;
+    __type_a48ef4298473cb83 captures;
     __type_7e02b3a371ac3447 types;
     __type_03dabf6e228fe315 edges;
     __type_5bbdab958a057390 bindings;
@@ -290,6 +348,7 @@ struct Graph {
     bool complete;
     bool unsupported;
     int32_t error_expression;
+    ZirFunction* error_function;
     String detail;
 };
 
@@ -392,6 +451,7 @@ bool check_generic_Unify(Graph* graph, int32_t left, int32_t right, int32_t expr
 int32_t check_generic_FindBinding(Graph* graph, String name);
 int32_t check_generic_AddBinding(Graph* graph, String name, int32_t type, int32_t statement, int32_t parameter);
 int32_t check_generic_AddRequirement(Graph* graph, RequirementKind kind, int32_t receiver, String name, int32_t type, int32_t expression);
+Resolution* check_generic_Resolved(Graph* graph, int32_t expression);
 int32_t check_generic_RecordExpression(Graph* graph, int32_t expression, int32_t type, int32_t binding, ZirModule* owner, int32_t declaration, int32_t requirement, ResolutionKind kind);
 int32_t check_generic_Pointee(Graph* graph, int32_t type);
 String check_generic_View(uint8_t* source);
@@ -417,6 +477,13 @@ bool check_generic_Initialize(Graph* graph, ZirModule* module, ZirFunction* func
 int32_t check_generic_Field(Graph* graph, int32_t receiver, String name, int32_t expression, int32_t expected);
 int32_t check_generic_Index(Graph* graph, int32_t receiver, int32_t expression);
 int32_t check_generic_Callable(Graph* graph, int32_t receiver, Slice arguments, int32_t expression, int32_t expected);
+int32_t check_generic_CallableMode(Graph* graph, int32_t type);
+int32_t check_generic_CallableSignature(Graph* graph, int32_t type);
+bool check_generic_SameTypeNode(Graph* graph, int32_t left, int32_t right);
+int32_t check_generic_CaptureStatus(Graph* graph, int32_t type);
+bool check_generic_CaptureBinding(Graph* graph, int32_t binding, int32_t expression);
+bool check_generic_CheckLiteralBody(Graph* graph, int32_t body);
+int32_t check_generic_Literal(Graph* graph, int32_t expression, int32_t expected);
 int32_t check_generic_EnumMember(Graph* graph, int32_t type, String name, int32_t expression);
 bool check_generic_Assignable(Graph* graph, int32_t expression);
 bool check_generic_Arguments(Graph* graph, int32_t expression, __type_03dabf6e228fe315* arguments);
@@ -447,7 +514,7 @@ Lookup check_generic_EnterLookup(ZirModule* module, ZirSourceSpan span);
 void check_generic_LeaveLookup(Lookup* lookup);
 uint8_t* check_generic_Contract(Graph* graph);
 bool check_generic_MatchesContract(Graph* graph, uint8_t* stored);
-ResolutionKind check_generic_zi_default_3415743a5bad36ba(void);
+ResolutionKind check_generic_zi_default_df6515ebd671cdf7(void);
 
 /* Small procedures other modules inline; check_generic.c defines them. */
 #if !defined(__cplusplus) && !defined(ZIRAN_CHECK_GENERIC_H_SOURCE) && !defined(ZIRAN_NO_HEADER_INLINE)
@@ -468,6 +535,8 @@ static inline bool check_generic_Occurs_ziran_inline(Graph* graph, int32_t varia
 #define check_generic_Occurs(...) check_generic_Occurs_ziran_inline(__VA_ARGS__)
 static inline int32_t check_generic_FindBinding_ziran_inline(Graph* graph, String name);
 #define check_generic_FindBinding(...) check_generic_FindBinding_ziran_inline(__VA_ARGS__)
+static inline Resolution* check_generic_Resolved_ziran_inline(Graph* graph, int32_t expression);
+#define check_generic_Resolved(...) check_generic_Resolved_ziran_inline(__VA_ARGS__)
 static inline int32_t check_generic_Pointee_ziran_inline(Graph* graph, int32_t type);
 #define check_generic_Pointee(...) check_generic_Pointee_ziran_inline(__VA_ARGS__)
 static inline String check_generic_View_ziran_inline(uint8_t* source);
@@ -486,14 +555,16 @@ static inline int32_t check_generic_TypeIdentity_ziran_inline(ZirModule* owner, 
 #define check_generic_TypeIdentity(...) check_generic_TypeIdentity_ziran_inline(__VA_ARGS__)
 static inline int32_t check_generic_FunctionIdentity_ziran_inline(ZirModule* owner, ZirFunction* function);
 #define check_generic_FunctionIdentity(...) check_generic_FunctionIdentity_ziran_inline(__VA_ARGS__)
+static inline bool check_generic_SameTypeNode_ziran_inline(Graph* graph, int32_t left, int32_t right);
+#define check_generic_SameTypeNode(...) check_generic_SameTypeNode_ziran_inline(__VA_ARGS__)
 static inline bool check_generic_ContextualEnum_ziran_inline(ZirExpr node);
 #define check_generic_ContextualEnum(...) check_generic_ContextualEnum_ziran_inline(__VA_ARGS__)
 static inline bool check_generic_CompleteType_ziran_inline(Graph* graph, int32_t type, int64_t remaining);
 #define check_generic_CompleteType(...) check_generic_CompleteType_ziran_inline(__VA_ARGS__)
 static inline bool check_generic_MatchesContract_ziran_inline(Graph* graph, uint8_t* stored);
 #define check_generic_MatchesContract(...) check_generic_MatchesContract_ziran_inline(__VA_ARGS__)
-static inline ResolutionKind check_generic_zi_default_3415743a5bad36ba_ziran_inline(void);
-#define check_generic_zi_default_3415743a5bad36ba(...) check_generic_zi_default_3415743a5bad36ba_ziran_inline(__VA_ARGS__)
+static inline ResolutionKind check_generic_zi_default_df6515ebd671cdf7_ziran_inline(void);
+#define check_generic_zi_default_df6515ebd671cdf7(...) check_generic_zi_default_df6515ebd671cdf7_ziran_inline(__VA_ARGS__)
 
 static inline ZirFunction*
 check_generic_LiteralBody_ziran_inline(ZirModule* module, ZirFunction* parent, ZirExpr* expression)
@@ -558,11 +629,13 @@ check_generic_Fail_ziran_inline(Graph* graph, String detail, int32_t expression)
         (*value_0) = detail;
         int32_t* value_1 = &(graph->error_expression);
         (*value_1) = expression;
+        ZirFunction** value_2 = &(graph->error_function);
+        (*value_2) = graph->function;
     }
-    bool* value_2 = &(graph->failed);
-    (*value_2) = true;
-    bool* value_3 = &(graph->complete);
-    (*value_3) = false;
+    bool* value_3 = &(graph->failed);
+    (*value_3) = true;
+    bool* value_4 = &(graph->complete);
+    (*value_4) = false;
     return false;
 }
 
@@ -655,6 +728,22 @@ check_generic_FindBinding_ziran_inline(Graph* graph, String name)
         }
     }
     return -1;
+}
+
+static inline Resolution*
+check_generic_Resolved_ziran_inline(Graph* graph, int32_t expression)
+{
+    bool value_0 = graph->body < 0;
+    if (!value_0) {
+        int64_t value_1 = (int64_t)(graph->body);
+        int64_t value_2 = graph->bodies.count;
+        value_0 = (value_1 >= value_2);
+    }
+    if (value_0 || expression < 0 || expression >= graph->function->expr_count) {
+        return (void *)0;
+    }
+    int64_t value_3 = (int64_t)((uint64_t)(((graph->bodies).data[graph->body]).first_expression) + (uint64_t)(expression));
+    return &(ZIRAN_VEC_INDEX((graph->expressions).data, (graph->expressions).count, value_3));
 }
 
 static inline int32_t
@@ -815,6 +904,78 @@ check_generic_FunctionIdentity_ziran_inline(ZirModule* owner, ZirFunction* funct
 }
 
 static inline bool
+check_generic_SameTypeNode_ziran_inline(Graph* graph, int32_t left, int32_t right)
+{
+    int32_t a = check_generic_Root(graph, left);
+    int32_t b = check_generic_Root(graph, right);
+    if (a == b) {
+        return true;
+    }
+    if (a < 0 || b < 0) {
+        return false;
+    }
+    SymbolicType x = (graph->types).data[a];
+    SymbolicType y = (graph->types).data[b];
+    bool value_0 = ((Kind)(x.kind)) != ((Kind)(y.kind)) || x.owner != y.owner || x.parameter != y.parameter || !StringEqual(x.symbol, y.symbol);
+    if (value_0 || x.capacity != y.capacity || x.count != y.count) {
+        return false;
+    }
+    {
+        int64_t range_first_13 = 0LL;
+        int64_t range_last_13 = (int64_t)((uint64_t)(x.count) - UINT64_C(1));
+        int64_t index = range_first_13;
+        if (index <= range_last_13) for (;;) {
+            Graph* value_1 = graph;
+            int32_t value_2 = 0;
+            {
+                Graph* value_4 = value_1;
+                int32_t value_5 = a;
+                int64_t value_6 = index;
+                int32_t value_7 = check_generic_Root(value_4, value_5);
+                bool value_8 = value_7 < 0 || value_6 < 0LL;
+                if (!value_8) {
+                    int64_t value_9 = ((value_4->types).data[value_7]).count;
+                    value_8 = (value_6 >= value_9);
+                }
+                if (value_8) {
+                    value_2 = -1;
+                    goto value_3;
+                }
+                value_2 = check_generic_Root(value_4, (value_4->edges).data[((int64_t)((uint64_t)(((value_4->types).data[value_7]).first) + (uint64_t)value_6))]);
+            value_3: ;
+            }
+            Graph* value_10 = graph;
+            int32_t value_11 = 0;
+            {
+                Graph* value_13 = value_10;
+                int32_t value_14 = b;
+                int64_t value_15 = index;
+                int32_t value_16 = check_generic_Root(value_13, value_14);
+                bool value_17 = value_16 < 0 || value_15 < 0LL;
+                if (!value_17) {
+                    int64_t value_18 = ((value_13->types).data[value_16]).count;
+                    value_17 = (value_15 >= value_18);
+                }
+                if (value_17) {
+                    value_11 = -1;
+                    goto value_12;
+                }
+                value_11 = check_generic_Root(value_13, (value_13->edges).data[((int64_t)((uint64_t)(((value_13->types).data[value_16]).first) + (uint64_t)value_15))]);
+            value_12: ;
+            }
+            if (value_2 != value_11) {
+                return false;
+            }
+            if (index == range_last_13) {
+                break;
+            }
+            index = (int64_t)((uint64_t)index + UINT64_C(1));
+        }
+    }
+    return true;
+}
+
+static inline bool
 check_generic_ContextualEnum_ziran_inline(ZirExpr node)
 {
     uint8_t* value_0 = (uint8_t*)node.name;
@@ -882,7 +1043,7 @@ check_generic_MatchesContract_ziran_inline(Graph* graph, uint8_t* stored)
 }
 
 static inline ResolutionKind
-check_generic_zi_default_3415743a5bad36ba_ziran_inline(void)
+check_generic_zi_default_df6515ebd671cdf7_ziran_inline(void)
 {
     return ResolutionKind_Value;
 }

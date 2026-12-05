@@ -217,6 +217,11 @@ ForwardedOverloads :: (out: *Renderer, graph: *Generic.Graph, bindings: []s32, p
 Constraints :: (out: *Renderer) -> string {
     graph := out.graph
     if graph == null || !graph.complete { return Fail(out, "generic declaration has no complete checked contract") }
+    for requirement: graph.requirements[:] {
+        if requirement.kind == .CaptureSafe && !requirement.resolved {
+            return Fail(out, "symbolic capture safety requires a representable ownership constraint")
+        }
+    }
     inherited: OverloadProjection
     defer VecFree(inherited.constraints)
     defer VecFree(inherited.visits)

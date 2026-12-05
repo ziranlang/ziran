@@ -347,71 +347,14 @@ ZeroMemory :: (state: *State, destination: X86Operand, size: s64) -> bool {
     return !state.writer.failed
 }
 
-Member :: (state: *State, type_id: s32, index: u64, member: *s32, offset: *s64) -> bool {
-    if type_id < 0 || type_id >= state.program.types.count { return false }
-    type := state.program.types[type_id]
-    <<offset = 0
-    if type.kind == .Array {
-        if index >= cast(u64)type.count || type.element < 0 { return false }
-        <<member = type.element
-        <<offset = cast(s64)index * state.program.types[type.element].size
-        return true
-    }
-    if type.kind != .Record || index >= cast(u64)type.fields_count { return false }
-    member_offset: s64
-    for at: cast(s32)0..cast(s32)index {
-        field := state.program.type_ids[type.fields_begin + at]
-        field_type := state.program.types[field]
-        // Records place every member at its natural alignment; the type
-        // table carries the alignment LirTypeAlign defines.
-        if field_type.size < 0 || field_type.alignment <= 0 { return false }
-        align := cast(s64)field_type.alignment
-        padding := (align - member_offset % align) % align
-        available := type.size - member_offset
-        if padding > available || field_type.size > available - padding { return false }
-        member_offset += padding
-        if at == cast(s32)index {
-            <<member = field
-            <<offset = member_offset
-            return true
-        }
-        member_offset += field_type.size
-    }
-    return false
-}
-
 // Byte size of a general scalar the encoder can hold in a register, or -1.
-ScalarSize :: (type: MachineType) -> s64 {
-    if type.class != .General { return -1 }
-    if type.kind == .Bool { return ifx type.size == 1 then cast(s64)1 else -1 }
-    if type.kind == .Pointer || type.kind == .Function { return ifx type.size == 8 then cast(s64)8 else -1 }
-    if type.kind == .Integer && (type.bits == 8 || type.bits == 16 || type.bits == 32 || type.bits == 64) &&
-        type.size == cast(s64)(type.bits / 8) { return type.size }
-    return -1
-}
-
-FloatSize :: (type: MachineType) -> s64 {
-    if type.class != .Float || type.kind != .Float ||
-        (type.bits != 32 && type.bits != 64) || type.size != cast(s64)(type.bits / 8) { return -1 }
-    return type.size
-}
-
-Signed :: (type: MachineType) -> bool { return type.kind == .Integer && type.is_signed }
-
-Integer :: (type: MachineType) -> bool { return type.kind == .Integer && ScalarSize(type) > 0 }
-
-StackArgumentSize :: (value: s64) -> s64 {
-    if value < 0 || value > 9223372036854775799 { return -1 }
-    return (value + 7) & ~cast(s64)7
-}
-
 // A general physical register holding a typed value, or MachineNoId.
 Register :: (state: *State, local: s32, role: MachineOperandRole) -> s32 {
     if local < 0 || local >= Current(state).operand_count { unused Fail(state, .Unsupported); return MachineNoId }
     id := OperandId(state, local)
     operand := state.program.operands[id]
     if operand.kind != .Physical || operand.class != .General || operand.role != role ||
-        operand.value == MachineNoId || ScalarSize(TypeOf(state, operand)) < 0 ||
+        operand.value == MachineNoId || MachineScalarSize(TypeOf(state, operand)) < 0 ||
         !X86Register(operand.id) {
         unused Fail(state, .Unsupported, id)
         return MachineNoId
@@ -424,17 +367,12 @@ FloatRegister :: (state: *State, local: s32, role: MachineOperandRole) -> s32 {
     id := OperandId(state, local)
     operand := state.program.operands[id]
     if operand.kind != .Physical || operand.class != .Float || operand.role != role ||
-        operand.value == MachineNoId || FloatSize(TypeOf(state, operand)) < 0 ||
+        operand.value == MachineNoId || MachineFloatSize(TypeOf(state, operand)) < 0 ||
         !X86Register(operand.id) {
         unused Fail(state, .Unsupported, id)
         return MachineNoId
     }
     return operand.id
-}
-
-Count :: (state: *State, count: s32) -> bool {
-    if Current(state).operand_count != count { return Fail(state, .Unsupported) }
-    return true
 }
 
 // Whether OBJECT lies in the caller's result memory, which this function's
@@ -469,19 +407,9 @@ StackMemory :: (state: *State, object_id: s32, operand: s32) -> X86Operand {
 // Re-establishes the register representation of TYPE after an operation
 // that produced a full 64-bit result.
 Normalize :: (state: *State, register: s32, type: MachineType) {
-    size := ScalarSize(type)
+    size := MachineScalarSize(type)
     if type.kind != .Integer || size == 8 { return }
     X86Load(*state.writer, register, X86Direct(register), size, type.is_signed)
-}
-
-NormalizeConstant :: (value: u64, type: MachineType) -> u64 {
-    size := ScalarSize(type)
-    if type.kind != .Integer || size == 8 { return value }
-    bits := cast(u64)(size * 8)
-    mask := (cast(u64)1 << bits) - 1
-    low := value & mask
-    if type.is_signed && ((low >> (bits - 1)) & 1) != 0 { return low | ~mask }
-    return low
 }
 
 ConditionCode :: (condition: MachineCondition, signed: bool) -> s32 {
@@ -594,18 +522,6 @@ FunctionTarget :: (state: *State, function: s32) -> s64 {
 // The relocation attached to the current instruction, or MachineNoId after a
 // diagnostic when it is missing, of another kind or carries an addend the
 // form cannot hold.
-Relocation :: (state: *State, kind: MachineRelocationKind, operand: s32, zero_addend: bool) -> s32 {
-    id := state.relocation_of[state.instruction]
-    if id < 0 { unused Fail(state, .Relocation, operand); return MachineNoId }
-    relocation := state.program.relocations[id]
-    if relocation.kind != kind || relocation.operand != operand || zero_addend && relocation.addend != 0 {
-        unused Fail(state, .Relocation, operand)
-        return MachineNoId
-    }
-    state.consumed += 1
-    return id
-}
-
 Transfer :: (state: *State, instruction: MachineInstruction) -> bool {
     destination_id := instruction.operand_begin
     source_id := destination_id + 1
@@ -623,8 +539,8 @@ Transfer :: (state: *State, instruction: MachineInstruction) -> bool {
         return CopyMemory(state, destination_memory, source_memory, size)
     }
     if destination.class == .Float {
-        size := FloatSize(TypeOf(state, destination))
-        if size < 0 || FloatSize(TypeOf(state, source)) != size {
+        size := MachineFloatSize(TypeOf(state, destination))
+        if size < 0 || MachineFloatSize(TypeOf(state, source)) != size {
             return Fail(state, .Unsupported, destination_id)
         }
         if instruction.opcode == .Move {
@@ -656,14 +572,14 @@ Transfer :: (state: *State, instruction: MachineInstruction) -> bool {
         return true
     }
     if destination.class != .General { return Fail(state, .Unsupported, destination_id) }
-    if ScalarSize(TypeOf(state, destination)) < 0 { return Fail(state, .Unsupported, destination_id) }
-    if ScalarSize(TypeOf(state, source)) < 0 { return Fail(state, .Unsupported, source_id) }
+    if MachineScalarSize(TypeOf(state, destination)) < 0 { return Fail(state, .Unsupported, destination_id) }
+    if MachineScalarSize(TypeOf(state, source)) < 0 { return Fail(state, .Unsupported, source_id) }
     if instruction.opcode == .Move {
         if destination.id != source.id { X86Move(*state.writer, destination.id, source.id) }
         return true
     }
     if instruction.opcode == .Spill {
-        size := ScalarSize(TypeOf(state, source))
+        size := MachineScalarSize(TypeOf(state, source))
         if state.program.stack_objects[destination.id].size < size { return Fail(state, .Stack, destination_id) }
         memory := StackMemory(state, destination.id, destination_id)
         if state.diagnostic.problem != .None { return false }
@@ -671,11 +587,11 @@ Transfer :: (state: *State, instruction: MachineInstruction) -> bool {
         return true
     }
     type := TypeOf(state, destination)
-    size := ScalarSize(type)
+    size := MachineScalarSize(type)
     if state.program.stack_objects[source.id].size < size { return Fail(state, .Stack, source_id) }
     memory := StackMemory(state, source.id, source_id)
     if state.diagnostic.problem != .None { return false }
-    X86Load(*state.writer, destination.id, memory, size, Signed(type))
+    X86Load(*state.writer, destination.id, memory, size, MachineSigned(type))
     return true
 }
 
@@ -688,7 +604,7 @@ MoveImmediate :: (state: *State) -> bool {
     type := TypeOf(state, OperandAt(state, 0))
     if type.class == .Float {
         destination := FloatRegister(state, 0, .Define)
-        if destination == MachineNoId || FloatSize(type) < 0 || Current(state).operand_count != 3 { return false }
+        if destination == MachineNoId || MachineFloatSize(type) < 0 || Current(state).operand_count != 3 { return false }
         scratch := OperandAt(state, 2)
         if scratch.kind != .Physical || scratch.class != .General ||
             scratch.id != MachineAbiScratchRegister(state.program.target) ||
@@ -703,7 +619,7 @@ MoveImmediate :: (state: *State) -> bool {
     destination := Register(state, 0, .Define)
     if destination == MachineNoId { return false }
     if type.kind == .Bool && immediate.immediate > 1 { return Fail(state, .Unsupported, OperandId(state, 1)) }
-    X86MoveImmediate(*state.writer, destination, NormalizeConstant(immediate.immediate, type))
+    X86MoveImmediate(*state.writer, destination, MachineNormalizeConstant(immediate.immediate, type))
     return true
 }
 
@@ -739,7 +655,7 @@ LeaCopy :: (state: *State, at: s32) -> s32 {
 }
 
 Binary :: (state: *State, opcode: MachineOpcode) -> bool {
-    if !Count(state, 3) { return false }
+    if !Encode.Count(state, 3) { return false }
     destination := Register(state, 0, .Define)
     left := Register(state, 1, .Use)
     immediate := OperandAt(state, 2)
@@ -802,14 +718,14 @@ Binary :: (state: *State, opcode: MachineOpcode) -> bool {
 }
 
 FloatBinary :: (state: *State, opcode: MachineOpcode) -> bool {
-    if !Count(state, 3) { return false }
+    if !Encode.Count(state, 3) { return false }
     destination := FloatRegister(state, 0, .Define)
     left := FloatRegister(state, 1, .Use)
     right := FloatRegister(state, 2, .Use)
     if destination == MachineNoId || left == MachineNoId || right == MachineNoId { return false }
     if destination != left { return Fail(state, .Tie, OperandId(state, 0)) }
-    size := FloatSize(TypeOf(state, OperandAt(state, 0)))
-    if size < 0 || FloatSize(TypeOf(state, OperandAt(state, 2))) != size {
+    size := MachineFloatSize(TypeOf(state, OperandAt(state, 0)))
+    if size < 0 || MachineFloatSize(TypeOf(state, OperandAt(state, 2))) != size {
         return Fail(state, .Unsupported, OperandId(state, 0))
     }
     code: u32 = 0x0f58
@@ -821,32 +737,32 @@ FloatBinary :: (state: *State, opcode: MachineOpcode) -> bool {
 }
 
 Unary :: (state: *State, opcode: MachineOpcode) -> bool {
-    if !Count(state, 2) { return false }
+    if !Encode.Count(state, 2) { return false }
     destination := Register(state, 0, .Define)
     source := Register(state, 1, .Use)
     if destination == MachineNoId || source == MachineNoId { return false }
     if destination != source { return Fail(state, .Tie, OperandId(state, 0)) }
     type := TypeOf(state, OperandAt(state, 0))
-    if !Integer(type) { return Fail(state, .Unsupported, OperandId(state, 0)) }
+    if !MachineInteger(type) { return Fail(state, .Unsupported, OperandId(state, 0)) }
     X86Group3(*state.writer, ifx opcode == .IntegerNegate then 3 else 2, destination)
     Normalize(state, destination, type)
     return true
 }
 
 FloatSquareRoot :: (state: *State) -> bool {
-    if !Count(state, 2) { return false }
+    if !Encode.Count(state, 2) { return false }
     destination := FloatRegister(state, 0, .Define)
     source := FloatRegister(state, 1, .Use)
     if destination == MachineNoId || source == MachineNoId { return false }
     if destination != source { return Fail(state, .Tie, OperandId(state, 0)) }
-    if FloatSize(TypeOf(state, OperandAt(state, 0))) != 8 ||
-        FloatSize(TypeOf(state, OperandAt(state, 1))) != 8 { return Fail(state, .Unsupported) }
+    if MachineFloatSize(TypeOf(state, OperandAt(state, 0))) != 8 ||
+        MachineFloatSize(TypeOf(state, OperandAt(state, 1))) != 8 { return Fail(state, .Unsupported) }
     X86FloatArithmetic(*state.writer, destination, source, 8, 0x0f51)
     return true
 }
 
 FloatUnary :: (state: *State) -> bool {
-    if !Count(state, 3) { return false }
+    if !Encode.Count(state, 3) { return false }
     destination := FloatRegister(state, 0, .Define)
     source := FloatRegister(state, 1, .Use)
     if destination == MachineNoId || source == MachineNoId { return false }
@@ -857,7 +773,7 @@ FloatUnary :: (state: *State) -> bool {
         scratch.role != .Define || scratch.value != MachineNoId {
         return Fail(state, .Constraint, OperandId(state, 2))
     }
-    size := FloatSize(TypeOf(state, OperandAt(state, 0)))
+    size := MachineFloatSize(TypeOf(state, OperandAt(state, 0)))
     X86FloatToGeneralBits(*state.writer, X86R11, destination, size)
     X86BitComplement(*state.writer, X86R11, cast(s32)(size * 8 - 1))
     X86GeneralToFloatBits(*state.writer, destination, X86R11, size)
@@ -880,7 +796,7 @@ ConstantDivisor :: (state: *State, register: s32) -> u64 {
             if local != 0 { return 0 }
             if instruction.opcode == .MoveImmediate && instruction.operand_count == 2 {
                 immediate := state.program.operands[instruction.operand_begin + 1]
-                if immediate.kind == .Immediate { return NormalizeConstant(immediate.immediate, TypeOf(state, operand)) }
+                if immediate.kind == .Immediate { return MachineNormalizeConstant(immediate.immediate, TypeOf(state, operand)) }
             }
             if instruction.opcode == .Move && instruction.operand_count == 2 {
                 source := state.program.operands[instruction.operand_begin + 1]
@@ -905,7 +821,7 @@ PowerDivide :: (state: *State, divisor: u64, type: MachineType, remainder: bool)
     if shift == 0 {
         if remainder { X86Arithmetic(*state.writer, X86Xor, X86Rax, X86Rax) }
     } else {
-        if Signed(type) {
+        if MachineSigned(type) {
             X86Move(*state.writer, X86Rdx, X86Rax)
             X86ShiftImmediate(*state.writer, 7, X86Rdx, 63)
             X86ShiftImmediate(*state.writer, 5, X86Rdx, 64 - shift)
@@ -918,8 +834,8 @@ PowerDivide :: (state: *State, divisor: u64, type: MachineType, remainder: bool)
                 X86MoveImmediate(*state.writer, X86R11, mask)
                 X86Arithmetic(*state.writer, X86And, X86Rax, X86R11)
             }
-            if Signed(type) { X86Arithmetic(*state.writer, X86Subtract, X86Rax, X86Rdx) }
-        } else { X86ShiftImmediate(*state.writer, ifx Signed(type) then 7 else 5, X86Rax, shift) }
+            if MachineSigned(type) { X86Arithmetic(*state.writer, X86Subtract, X86Rax, X86Rdx) }
+        } else { X86ShiftImmediate(*state.writer, ifx MachineSigned(type) then 7 else 5, X86Rax, shift) }
     }
     Normalize(state, X86Rax, type)
 }
@@ -979,7 +895,7 @@ UnsignedMagic :: (divisor: u64) -> Magic {
 // dividend less quotient * divisor.
 MagicDivide :: (state: *State, divisor: u64, type: MachineType, remainder: bool) {
     writer := *state.writer
-    signed := Signed(type)
+    signed := MachineSigned(type)
     magic := ifx signed then SignedMagic(divisor) else UnsignedMagic(divisor)
     X86Move(writer, X86R11, X86Rax)
     X86MoveImmediate(writer, X86Rax, magic.multiplier)
@@ -1016,7 +932,7 @@ MagicDivide :: (state: *State, divisor: u64, type: MachineType, remainder: bool)
 // Zero divisors trap; a signed divisor of -1 negates (or yields zero)
 // without idiv, so the most negative dividend cannot fault.
 Divide :: (state: *State, opcode: MachineOpcode) -> bool {
-    if !Count(state, 4) { return false }
+    if !Encode.Count(state, 4) { return false }
     destination := Register(state, 0, .Define)
     left := Register(state, 1, .Use)
     if destination == MachineNoId || left == MachineNoId { return false }
@@ -1025,13 +941,13 @@ Divide :: (state: *State, opcode: MachineOpcode) -> bool {
     if clobber.kind != .Physical || clobber.class != .General || clobber.id != X86Rdx ||
         clobber.value != MachineNoId || clobber.role == .Use { return Fail(state, .Constraint, OperandId(state, 3)) }
     type := TypeOf(state, OperandAt(state, 1))
-    if !Integer(type) { return Fail(state, .Unsupported, OperandId(state, 1)) }
+    if !MachineInteger(type) { return Fail(state, .Unsupported, OperandId(state, 1)) }
     remainder := opcode == .IntegerRemainder
     if !Spend(state, 32) { return false }
     // A divisor the selection plan folded is one of the constants below.
     immediate := OperandAt(state, 2)
     if immediate.kind == .Immediate {
-        folded := NormalizeConstant(immediate.immediate, type)
+        folded := MachineNormalizeConstant(immediate.immediate, type)
         if folded != 0 && (folded & (folded - 1)) == 0 && folded <= 9223372036854775807 {
             PowerDivide(state, folded, type, remainder)
             return true
@@ -1046,7 +962,7 @@ Divide :: (state: *State, opcode: MachineOpcode) -> bool {
     if right == MachineNoId { return false }
     constant := ConstantDivisor(state, right)
     if constant != 0 && (constant & (constant - 1)) == 0 &&
-        (!Signed(type) || constant <= 9223372036854775807) {
+        (!MachineSigned(type) || constant <= 9223372036854775807) {
         PowerDivide(state, constant, type, remainder)
         return true
     }
@@ -1062,7 +978,7 @@ Divide :: (state: *State, opcode: MachineOpcode) -> bool {
     X86Arithmetic(*state.writer, X86Test, divisor, divisor)
     TrapUnless(state, X86NotEqual, MachineX64TrapDivideByZero)
     tail: s64 = ifx remainder then 3 else 0
-    if Signed(type) {
+    if MachineSigned(type) {
         X86CompareByte(*state.writer, divisor, -1)
         X86JumpCondition8(*state.writer, X86NotEqual, ifx remainder then cast(s64)4 else 5)
         if remainder { X86Encode(*state.writer, 0, false, X86Xor, 1, X86Rax, X86Direct(X86Rax)) }
@@ -1081,7 +997,7 @@ Divide :: (state: *State, opcode: MachineOpcode) -> bool {
 
 // Shifts by cl. A count outside [0, bits) traps.
 Shift :: (state: *State, opcode: MachineOpcode) -> bool {
-    if !Count(state, 3) { return false }
+    if !Encode.Count(state, 3) { return false }
     destination := Register(state, 0, .Define)
     left := Register(state, 1, .Use)
     if destination == MachineNoId || left == MachineNoId { return false }
@@ -1091,10 +1007,10 @@ Shift :: (state: *State, opcode: MachineOpcode) -> bool {
     if count.kind == .Immediate {
         // A constant count the selection plan checked against the width.
         type := TypeOf(state, OperandAt(state, 1))
-        if !Integer(type) || count.immediate >= cast(u64)(ScalarSize(type) * 8) {
+        if !MachineInteger(type) || count.immediate >= cast(u64)(MachineScalarSize(type) * 8) {
             return Fail(state, .Unsupported, OperandId(state, 2))
         }
-        if opcode == .ShiftRight { extension = ifx Signed(type) then 7 else 5 }
+        if opcode == .ShiftRight { extension = ifx MachineSigned(type) then 7 else 5 }
         if count.immediate > 0 { X86ShiftImmediate(*state.writer, extension, destination, cast(s32)count.immediate) }
         Normalize(state, destination, type)
         return true
@@ -1104,11 +1020,11 @@ Shift :: (state: *State, opcode: MachineOpcode) -> bool {
     if right != X86Rcx { return Fail(state, .Constraint, OperandId(state, 2)) }
     type := TypeOf(state, OperandAt(state, 1))
     count_type := TypeOf(state, OperandAt(state, 2))
-    if !Integer(type) { return Fail(state, .Unsupported, OperandId(state, 1)) }
-    if !Integer(count_type) { return Fail(state, .Unsupported, OperandId(state, 2)) }
-    X86CompareByte(*state.writer, X86Rcx, ScalarSize(type) * 8)
+    if !MachineInteger(type) { return Fail(state, .Unsupported, OperandId(state, 1)) }
+    if !MachineInteger(count_type) { return Fail(state, .Unsupported, OperandId(state, 2)) }
+    X86CompareByte(*state.writer, X86Rcx, MachineScalarSize(type) * 8)
     TrapUnless(state, X86Below, MachineX64TrapShift)
-    if opcode == .ShiftRight { extension = ifx Signed(type) then 7 else 5 }
+    if opcode == .ShiftRight { extension = ifx MachineSigned(type) then 7 else 5 }
     X86ShiftCl(*state.writer, extension, destination)
     Normalize(state, destination, type)
     return true
@@ -1138,18 +1054,18 @@ Compare :: (state: *State) -> bool {
 // test puts the side that must be larger first, so the branch is one
 // unsigned condition (FlagsCondition).
 CompareBody :: (state: *State, fused: bool) -> bool {
-    if !Count(state, 2) { return false }
+    if !Encode.Count(state, 2) { return false }
     type := TypeOf(state, OperandAt(state, 0))
     if type.class == .Float {
         left := FloatRegister(state, 0, .Use)
         right := FloatRegister(state, 1, .Use)
         if left == MachineNoId || right == MachineNoId ||
-            FloatSize(TypeOf(state, OperandAt(state, 1))) != FloatSize(type) { return false }
+            MachineFloatSize(TypeOf(state, OperandAt(state, 1))) != MachineFloatSize(type) { return false }
         condition := Current(state).condition
         state.flags_ordered = fused && condition != .Equal && condition != .NotEqual
         if state.flags_ordered && (condition == .Less || condition == .LessEqual) {
-            X86FloatCompare(*state.writer, right, left, FloatSize(type))
-        } else { X86FloatCompare(*state.writer, left, right, FloatSize(type)) }
+            X86FloatCompare(*state.writer, right, left, MachineFloatSize(type))
+        } else { X86FloatCompare(*state.writer, left, right, MachineFloatSize(type)) }
         state.flags_float = true
     } else {
         // The right operand is a register or a sign-extended 32-bit immediate.
@@ -1168,7 +1084,7 @@ CompareBody :: (state: *State, fused: bool) -> bool {
         state.flags_ordered = false
     }
     state.flags_value = Current(state).flags_def
-    state.flags_signed = Signed(type)
+    state.flags_signed = MachineSigned(type)
     return true
 }
 
@@ -1225,17 +1141,6 @@ SetCondition :: (state: *State) -> bool {
     X86Arithmetic(*state.writer, ifx condition == .NotEqual then X86Or else X86And,
         destination, X86R11)
     return true
-}
-
-FloatConvertScratch :: (state: *State) -> bool {
-    general := OperandAt(state, 2)
-    floating := OperandAt(state, 3)
-    return general.kind == .Physical && general.class == .General &&
-        general.id == MachineAbiScratchRegister(state.program.target) &&
-        general.role == .Define && general.value == MachineNoId &&
-        floating.kind == .Physical && floating.class == .Float &&
-        floating.id == MachineAbiScratchFloatRegister(state.program.target) &&
-        floating.role == .Define && floating.value == MachineNoId
 }
 
 UnsignedIntegerToFloatHigh :: (writer: *X86Writer, destination: s32, source: s32,
@@ -1321,8 +1226,8 @@ Convert :: (state: *State, opcode: MachineOpcode) -> bool {
     if target.kind == .Bool {
         return Fail(state, .Unsupported, OperandId(state, 0))
     }
-    target_float := FloatSize(target) > 0
-    origin_float := FloatSize(origin) > 0
+    target_float := MachineFloatSize(target) > 0
+    origin_float := MachineFloatSize(origin) > 0
     if !target_float && !origin_float {
         destination := Register(state, 0, .Define)
         source := Register(state, 1, .Use)
@@ -1349,7 +1254,7 @@ Convert :: (state: *State, opcode: MachineOpcode) -> bool {
         }
         return true
     }
-    if Current(state).operand_count != 4 || !FloatConvertScratch(state) {
+    if Current(state).operand_count != 4 || !Encode.FloatConvertScratch(state) {
         return Fail(state, .Constraint, OperandId(state, 0))
     }
     if target_float && origin_float {
@@ -1409,21 +1314,21 @@ ElementAccess :: (state: *State, load: bool) -> bool {
     if type.class == .Float {
         register := FloatRegister(state, value_local, ifx load then MachineOperandRole.Define else .Use)
         if register == MachineNoId { return false }
-        if load { X86FloatLoad(*state.writer, register, memory, FloatSize(type)) }
-        else { X86FloatStore(*state.writer, memory, register, FloatSize(type)) }
+        if load { X86FloatLoad(*state.writer, register, memory, MachineFloatSize(type)) }
+        else { X86FloatStore(*state.writer, memory, register, MachineFloatSize(type)) }
         return true
     }
     register := Register(state, value_local, ifx load then MachineOperandRole.Define else .Use)
     if register == MachineNoId { return false }
-    if load { X86Load(*state.writer, register, memory, ScalarSize(type), Signed(type)) }
-    else { X86Store(*state.writer, memory, register, ScalarSize(type)) }
+    if load { X86Load(*state.writer, register, memory, MachineScalarSize(type), MachineSigned(type)) }
+    else { X86Store(*state.writer, memory, register, MachineScalarSize(type)) }
     return true
 }
 
 Load :: (state: *State) -> bool {
     count := Current(state).operand_count
     if count == 4 { return ElementAccess(state, true) }
-    if count != 3 && !Count(state, 2) { return false }
+    if count != 3 && !Encode.Count(state, 2) { return false }
     destination_operand := OperandAt(state, 0)
     address_operand := OperandAt(state, 1)
     if destination_operand.class == .Stack {
@@ -1446,7 +1351,7 @@ Load :: (state: *State) -> bool {
                 if (selected.immediate & (cast(u64)1 << cast(u64)field)) == 0 { continue }
                 member: s32
                 offset: s64
-                if !Member(state, TypeIdOf(state, destination_operand), cast(u64)field, *member, *offset) ||
+                if !MachineMember(state.program, TypeIdOf(state, destination_operand), cast(u64)field, *member, *offset) ||
                     !CopyMemory(state, AtOffset(destination, offset), X86At(address, offset),
                         state.program.types[member].size) { return false }
             }
@@ -1463,18 +1368,18 @@ Load :: (state: *State) -> bool {
     if type.class == .Float {
         destination := FloatRegister(state, 0, .Define)
         if destination == MachineNoId { return false }
-        X86FloatLoad(*state.writer, destination, X86At(address, 0), FloatSize(type))
+        X86FloatLoad(*state.writer, destination, X86At(address, 0), MachineFloatSize(type))
         return true
     }
     destination := Register(state, 0, .Define)
     if destination == MachineNoId { return false }
-    X86Load(*state.writer, destination, X86At(address, 0), ScalarSize(type), Signed(type))
+    X86Load(*state.writer, destination, X86At(address, 0), MachineScalarSize(type), MachineSigned(type))
     return true
 }
 
 Store :: (state: *State) -> bool {
     if Current(state).operand_count == 4 { return ElementAccess(state, false) }
-    if !Count(state, 2) { return false }
+    if !Encode.Count(state, 2) { return false }
     value_operand := OperandAt(state, 1)
     if value_operand.class == .Stack {
         address := Register(state, 0, .Use)
@@ -1494,19 +1399,19 @@ Store :: (state: *State) -> bool {
             return Fail(state, .Unsupported, OperandId(state, 0))
         }
         X86StoreImmediate(*state.writer, X86At(address, 0), value_operand.immediate,
-            ScalarSize(state.program.types[pointer.element]))
+            MachineScalarSize(state.program.types[pointer.element]))
         return true
     }
     type := TypeOf(state, OperandAt(state, 1))
     if type.class == .Float {
         value := FloatRegister(state, 1, .Use)
         if value == MachineNoId { return false }
-        X86FloatStore(*state.writer, X86At(address, 0), value, FloatSize(type))
+        X86FloatStore(*state.writer, X86At(address, 0), value, MachineFloatSize(type))
         return true
     }
     value := Register(state, 1, .Use)
     if value == MachineNoId { return false }
-    X86Store(*state.writer, X86At(address, 0), value, ScalarSize(type))
+    X86Store(*state.writer, X86At(address, 0), value, MachineScalarSize(type))
     return true
 }
 
@@ -1515,7 +1420,7 @@ Store :: (state: *State) -> bool {
 ScalarToMemory :: (state: *State, operand: MachineOperand, operand_id: s32,
     destination: X86Operand, size: s64) -> bool {
     type := TypeOf(state, operand)
-    scalar_size := ifx operand.class == .Float then FloatSize(type) else ScalarSize(type)
+    scalar_size := ifx operand.class == .Float then MachineFloatSize(type) else MachineScalarSize(type)
     if (operand.class != .General && operand.class != .Float) || operand.role != .Use ||
         scalar_size != size { return Fail(state, .Unsupported, operand_id) }
     if operand.kind == .Physical {
@@ -1535,15 +1440,15 @@ ScalarToMemory :: (state: *State, operand: MachineOperand, operand_id: s32,
 // Copies one scalar member out of memory to its allocated definition.
 MemoryToScalar :: (state: *State, operand: MachineOperand, operand_id: s32,
     source: X86Operand, type: MachineType) -> bool {
-    size := ScalarSize(type)
-    if operand.class == .Float { size = FloatSize(type) }
+    size := MachineScalarSize(type)
+    if operand.class == .Float { size = MachineFloatSize(type) }
     if (operand.class != .General && operand.class != .Float) || operand.role != .Define || size < 0 {
         return Fail(state, .Unsupported, operand_id)
     }
     if operand.kind == .Physical {
         if !X86Register(operand.id) { return Fail(state, .Unsupported, operand_id) }
         if operand.class == .Float { X86FloatLoad(*state.writer, operand.id, source, size) }
-        else { X86Load(*state.writer, operand.id, source, size, Signed(type)) }
+        else { X86Load(*state.writer, operand.id, source, size, MachineSigned(type)) }
         return !state.writer.failed
     }
     if operand.kind != .StackObject || state.program.stack_objects[operand.id].size < size {
@@ -1567,7 +1472,7 @@ AggregateBuild :: (state: *State) -> bool {
         source := OperandAt(state, local)
         member: s32
         offset: s64
-        if !Member(state, TypeIdOf(state, destination), cast(u64)(local - 1), *member, *offset) ||
+        if !MachineMember(state.program, TypeIdOf(state, destination), cast(u64)(local - 1), *member, *offset) ||
             TypeIdOf(state, source) != member {
             return Fail(state, .Unsupported, OperandId(state, local))
         }
@@ -1621,7 +1526,7 @@ MemberMemory :: (state: *State, memory: X86Operand, type: s32, index: s32, copie
     if immediate.kind != .Immediate { return Fail(state, .Unsupported) }
     offset: s64
     if count == index + 1 {
-        if !Member(state, type, immediate.immediate, member, *offset) {
+        if !MachineMember(state.program, type, immediate.immediate, member, *offset) {
             return Fail(state, .Unsupported, OperandId(state, count - 1))
         }
         <<result = AtOffset(memory, offset)
@@ -1710,7 +1615,7 @@ AggregateInsert :: (state: *State) -> bool {
 }
 
 FieldAddress :: (state: *State) -> bool {
-    if !Count(state, 3) { return false }
+    if !Encode.Count(state, 3) { return false }
     destination := Register(state, 0, .Define)
     base := Register(state, 1, .Use)
     index := OperandAt(state, 2)
@@ -1718,7 +1623,7 @@ FieldAddress :: (state: *State) -> bool {
     pointer := TypeOf(state, OperandAt(state, 1))
     member: s32
     offset: s64
-    if pointer.kind != .Pointer || !Member(state, pointer.element, index.immediate, *member, *offset) {
+    if pointer.kind != .Pointer || !MachineMember(state.program, pointer.element, index.immediate, *member, *offset) {
         return Fail(state, .Unsupported, OperandId(state, 2))
     }
     X86Lea(*state.writer, destination, X86At(base, offset))
@@ -1772,7 +1677,7 @@ ElementAddress :: (state: *State) -> bool {
 }
 
 BytesEqual :: (state: *State) -> bool {
-    if !Count(state, 8) { return false }
+    if !Encode.Count(state, 8) { return false }
     result := Register(state, 0, .Define)
     left := Register(state, 1, .Use)
     left_count := Register(state, 2, .Use)
@@ -1810,7 +1715,7 @@ BytesEqual :: (state: *State) -> bool {
 Resize :: (state: *State) -> bool {
     state.fixed += 1
     defer { state.fixed -= 1 }
-    if !Count(state, 13) { return false }
+    if !Encode.Count(state, 13) { return false }
     result := Register(state, 0, .Define)
     pointer := Register(state, 1, .Use)
     old_count := Register(state, 2, .Use)
@@ -1839,7 +1744,7 @@ Resize :: (state: *State) -> bool {
     }
     runtime := OperandAt(state, 12)
     if runtime.kind != .Immediate || runtime.role != .Use || runtime.immediate != 0 ||
-        Relocation(state, .RuntimeResize, OperandId(state, 12), true) == MachineNoId {
+        Encode.Relocation(state, .RuntimeResize, OperandId(state, 12), true) == MachineNoId {
         return Fail(state, .Relocation, OperandId(state, 12))
     }
     pointer_type := TypeOf(state, OperandAt(state, 0))
@@ -1966,7 +1871,7 @@ HeapSlot :: (state: *State) {
 // Zero: clears every byte the pointer operand addresses, through the reserved
 // r11 scratch, as an `allocate` without an initial value requires.
 Zero :: (state: *State) -> bool {
-    if !Count(state, 1) { return false }
+    if !Encode.Count(state, 1) { return false }
     pointer := Register(state, 0, .Use)
     if pointer == MachineNoId { return false }
     type := TypeOf(state, OperandAt(state, 0))
@@ -1979,7 +1884,7 @@ Zero :: (state: *State) -> bool {
 }
 
 StackAddress :: (state: *State) -> bool {
-    if !Count(state, 2) { return false }
+    if !Encode.Count(state, 2) { return false }
     destination := Register(state, 0, .Define)
     if destination == MachineNoId { return false }
     object := OperandAt(state, 1)
@@ -1991,12 +1896,12 @@ StackAddress :: (state: *State) -> bool {
 }
 
 FunctionAddress :: (state: *State) -> bool {
-    if !Count(state, 2) { return false }
+    if !Encode.Count(state, 2) { return false }
     destination := Register(state, 0, .Define)
     if destination == MachineNoId { return false }
     symbol := OperandAt(state, 1)
     if symbol.kind != .Function || symbol.role != .Use { return Fail(state, .Unsupported, OperandId(state, 1)) }
-    id := Relocation(state, .FunctionAddress, OperandId(state, 1), true)
+    id := Encode.Relocation(state, .FunctionAddress, OperandId(state, 1), true)
     if id == MachineNoId { return false }
     if state.program.relocations[id].native_abi {
         X86Lea(*state.writer, destination, X86RipRelocated())
@@ -2006,7 +1911,7 @@ FunctionAddress :: (state: *State) -> bool {
 }
 
 GlobalAddress :: (state: *State) -> bool {
-    if !Count(state, 2) { return false }
+    if !Encode.Count(state, 2) { return false }
     destination := Register(state, 0, .Define)
     if destination == MachineNoId { return false }
     symbol := OperandAt(state, 1)
@@ -2017,7 +1922,7 @@ GlobalAddress :: (state: *State) -> bool {
     if machine_kind != .GlobalAddress && machine_kind != .ConstantAddress {
         return Fail(state, .Relocation, OperandId(state, 1))
     }
-    id := Relocation(state, machine_kind, OperandId(state, 1), false)
+    id := Encode.Relocation(state, machine_kind, OperandId(state, 1), false)
     if id == MachineNoId { return false }
     addend := state.program.relocations[id].addend
     if addend < -2147483648 || addend > 2147483647 { return Fail(state, .Relocation, OperandId(state, 1)) }
@@ -2046,12 +1951,12 @@ SharedFuel :: (state: *State, amount: u64) {
 }
 
 Fuel :: (state: *State) -> bool {
-    if !Count(state, 2) { return false }
+    if !Encode.Count(state, 2) { return false }
     amount := OperandAt(state, 0)
     counter := OperandAt(state, 1)
     if amount.kind != .Immediate || counter.kind != .Immediate || amount.immediate == 0 ||
         amount.immediate > 9223372036854775807 { return Fail(state, .Unsupported, OperandId(state, 0)) }
-    id := Relocation(state, .FuelCounter, OperandId(state, 1), true)
+    id := Encode.Relocation(state, .FuelCounter, OperandId(state, 1), true)
     if id == MachineNoId { return false }
     symbol := state.program.relocations[id].symbol
     value := cast(s64)amount.immediate
@@ -2158,7 +2063,7 @@ Call :: (state: *State) -> bool {
                 return Fail(state, .Frame, id)
             }
             type := TypeOf(state, operand)
-            size := StackArgumentSize(type.size)
+            size := Encode.StackArgumentSize(type.size)
             if size < 0 || stack_offset > call.stack_argument_bytes - size { return Fail(state, .Frame, id) }
             destination := AtOffset(StackMemory(state, outgoing, id), stack_offset)
             if state.diagnostic.problem != .None { return false }
@@ -2234,7 +2139,7 @@ Call :: (state: *State) -> bool {
         machine_kind = .HostCapability
         image_kind = .HostCapability
     }
-    if Relocation(state, machine_kind, target, true) == MachineNoId { return false }
+    if Encode.Relocation(state, machine_kind, target, true) == MachineNoId { return false }
     if tail {
         if !Epilogue(state) { return false }
         state.tail_returned = true
@@ -2485,7 +2390,7 @@ PlainOpcode :: (opcode: MachineOpcode) -> bool {
 }
 
 Trap :: (state: *State) -> bool {
-    if !Count(state, 1) { return false }
+    if !Encode.Count(state, 1) { return false }
     code := OperandAt(state, 0)
     if code.kind != .Immediate || code.immediate >= MachineX64TrapReserved {
         return Fail(state, .Unsupported, OperandId(state, 0))
@@ -2568,7 +2473,7 @@ PointerEntry :: (state: *State) {
 // makes the last one live, so the slot itself needs no bound check. Slot 0
 // is a live empty entry, so null resolves only for zero width.
 PointerResolve :: (state: *State) -> bool {
-    if !Count(state, 5) { return false }
+    if !Encode.Count(state, 5) { return false }
     destination := Register(state, 0, .Define)
     token := Register(state, 1, .Use)
     if destination == MachineNoId || token == MachineNoId { return false }
@@ -2633,7 +2538,7 @@ PointerResolve :: (state: *State) -> bool {
 // 32-bit offset. The machine verifier accepted the access, so nothing here
 // reads the pointer table.
 PointerDirect :: (state: *State) -> bool {
-    if !Count(state, 5) { return false }
+    if !Encode.Count(state, 5) { return false }
     destination := Register(state, 0, .Define)
     token := Register(state, 1, .Use)
     base := Register(state, 2, .Use)
@@ -2651,7 +2556,7 @@ PointerDirect :: (state: *State) -> bool {
 // ArenaAllocate raw, size, r10: SIZE fresh bytes, 16-byte aligned, from the
 // frame arena; the storage trap past its limit.
 ArenaAllocate :: (state: *State) -> bool {
-    if !Count(state, 3) { return false }
+    if !Encode.Count(state, 3) { return false }
     destination := Register(state, 0, .Define)
     if destination == MachineNoId { return false }
     size := OperandAt(state, 1)
@@ -2764,7 +2669,7 @@ CreateSlot :: (state: *State, destination: s32, size: s64, size_on_stack: bool, 
 
 // PointerCreate token, raw, size, r10, flags, chain.
 PointerCreate :: (state: *State) -> bool {
-    if !Count(state, 6) { return false }
+    if !Encode.Count(state, 6) { return false }
     destination := Register(state, 0, .Define)
     raw := Register(state, 1, .Use)
     if destination == MachineNoId || raw == MachineNoId { return false }
@@ -2910,14 +2815,14 @@ Instruction :: (state: *State) -> bool {
     else if op == .Fuel { ok = Fuel(state) }
     else if op == .CallDirect || op == .CallIndirect { ok = Call(state) }
     else if op == .Jump {
-        ok = Count(state, 0)
+        ok = Encode.Count(state, 0)
         if ok { JumpTo(state, state.program.edges[instruction.edge_begin].target) }
     }
     else if op == .Branch { ok = Branch(state) }
     else if op == .Return { ok = Return(state) }
     else if op == .Trap { ok = Trap(state) }
     else if op == .Unreachable {
-        ok = Count(state, 0)
+        ok = Encode.Count(state, 0)
         if ok { TrapSequence(state, MachineX64TrapUnreachable) }
     }
     else { return Fail(state, .Unsupported) }
@@ -3021,7 +2926,7 @@ EarlyReturn :: (state: *State) -> bool {
             compared = EntryRead(state, values, left)
             bound = EntryRead(state, values, right)
             if compared.source < 0 || bound.source != -1 || !X86Fits32(cast(s64)bound.bits) { return true }
-            signed = Signed(TypeOf(state, left))
+            signed = MachineSigned(TypeOf(state, left))
             comparison = instruction.flags_def
             continue
         }

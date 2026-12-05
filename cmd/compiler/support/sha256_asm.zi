@@ -1,0 +1,215 @@
+#scope_file
+#import "std/format"
+using Vectors :: #import "std/vec"
+
+// Expand the scheduled scalar SHA-256 rounds at compile time. Each round
+// rotates the eight working registers and advances the sixteen-word ring.
+// The generated template keeps the existing instruction order and stack slots.
+ShaAssembly :: struct { text: Vec(u8) }
+
+ShaAssemblyRegister :: (register: s64) -> string {
+    result: Vec(u8)
+    BuilderPrint(*result, "%%%%r%", register)
+    BuilderAppend(result, "d")
+    return BuilderFinish(result)
+}
+
+ShaAssemblyRound :: (builder: *ShaAssembly, round: s64) {
+    a := ShaAssemblyRegister(8 + (64 - round) % 8)
+    b := ShaAssemblyRegister(8 + (65 - round) % 8)
+    c := ShaAssemblyRegister(8 + (66 - round) % 8)
+    d := ShaAssemblyRegister(8 + (67 - round) % 8)
+    e := ShaAssemblyRegister(8 + (68 - round) % 8)
+    f := ShaAssemblyRegister(8 + (69 - round) % 8)
+    g := ShaAssemblyRegister(8 + (70 - round) % 8)
+    h := ShaAssemblyRegister(8 + (71 - round) % 8)
+    w := 4 * (round % 16)
+    BuilderPrint(*builder.text, "    movl %, %%%%eax\n", e)
+    BuilderAppend(builder.text, "    rorl $6, %%eax\n")
+    BuilderPrint(*builder.text, "    movl %, %%%%edx\n", e)
+    BuilderAppend(builder.text, "    rorl $11, %%edx\n")
+    BuilderAppend(builder.text, "    xorl %%edx, %%eax\n")
+    BuilderPrint(*builder.text, "    movl %, %%%%edx\n", e)
+    BuilderAppend(builder.text, "    rorl $25, %%edx\n")
+    BuilderAppend(builder.text, "    xorl %%edx, %%eax\n")
+    BuilderPrint(*builder.text, "    movl %, %%%%edx\n", f)
+    BuilderPrint(*builder.text, "    xorl %, %%%%edx\n", g)
+    BuilderPrint(*builder.text, "    andl %, %%%%edx\n", e)
+    BuilderPrint(*builder.text, "    xorl %, %%%%edx\n", g)
+    BuilderAppend(builder.text, "    addl %%edx, %%eax\n")
+    BuilderPrint(*builder.text, "    movl %(%%%%rsp), %%%%edx\n", w)
+    BuilderPrint(*builder.text, "    addl %(%%%%rbx), %%%%edx\n", round * 4)
+    BuilderAppend(builder.text, "    addl %%edx, %%eax\n")
+    BuilderPrint(*builder.text, "    addl %%%%eax, %\n", h)
+    BuilderPrint(*builder.text, "    movl %, %%%%edx\n", h)
+    BuilderPrint(*builder.text, "    addl %%%%edx, %\n", d)
+    if round < 48 {
+        BuilderPrint(*builder.text, "    movl %(%%%%rsp), %%%%eax\n", 4 * ((round + 1) % 16))
+        BuilderAppend(builder.text, "    movl %%eax, %%edx\n")
+        BuilderAppend(builder.text, "    rorl $7, %%edx\n")
+        BuilderAppend(builder.text, "    movl %%edx, 80(%%rsp)\n")
+        BuilderAppend(builder.text, "    movl %%eax, %%edx\n")
+        BuilderAppend(builder.text, "    rorl $18, %%edx\n")
+        BuilderAppend(builder.text, "    xorl 80(%%rsp), %%edx\n")
+        BuilderAppend(builder.text, "    movl %%edx, 80(%%rsp)\n")
+        BuilderAppend(builder.text, "    shrl $3, %%eax\n")
+        BuilderAppend(builder.text, "    xorl %%eax, %%edx\n")
+        BuilderAppend(builder.text, "    movl %%edx, 80(%%rsp)\n")
+        BuilderPrint(*builder.text, "    movl %(%%%%rsp), %%%%eax\n", 4 * ((round + 14) % 16))
+        BuilderAppend(builder.text, "    movl %%eax, %%edx\n")
+        BuilderAppend(builder.text, "    rorl $17, %%edx\n")
+        BuilderAppend(builder.text, "    movl %%edx, 88(%%rsp)\n")
+        BuilderAppend(builder.text, "    movl %%eax, %%edx\n")
+        BuilderAppend(builder.text, "    rorl $19, %%edx\n")
+        BuilderAppend(builder.text, "    xorl 88(%%rsp), %%edx\n")
+        BuilderAppend(builder.text, "    movl %%edx, 88(%%rsp)\n")
+        BuilderAppend(builder.text, "    shrl $10, %%eax\n")
+        BuilderAppend(builder.text, "    xorl %%eax, %%edx\n")
+        BuilderPrint(*builder.text, "    movl %(%%%%rsp), %%%%eax\n", w)
+        BuilderAppend(builder.text, "    addl 80(%%rsp), %%eax\n")
+        BuilderPrint(*builder.text, "    addl %(%%%%rsp), %%%%eax\n", 4 * ((round + 9) % 16))
+        BuilderAppend(builder.text, "    addl %%edx, %%eax\n")
+        BuilderPrint(*builder.text, "    movl %%%%eax, %(%%%%rsp)\n", w)
+    }
+    BuilderPrint(*builder.text, "    movl %, %%%%edx\n", a)
+    BuilderPrint(*builder.text, "    orl %, %%%%edx\n", b)
+    BuilderPrint(*builder.text, "    andl %, %%%%edx\n", c)
+    BuilderPrint(*builder.text, "    movl %, %%%%eax\n", a)
+    BuilderPrint(*builder.text, "    andl %, %%%%eax\n", b)
+    BuilderAppend(builder.text, "    orl %%edx, %%eax\n")
+    BuilderAppend(builder.text, "    movl %%eax, 96(%%rsp)\n")
+    BuilderPrint(*builder.text, "    movl %, %%%%eax\n", a)
+    BuilderAppend(builder.text, "    rorl $2, %%eax\n")
+    BuilderPrint(*builder.text, "    movl %, %%%%edx\n", a)
+    BuilderAppend(builder.text, "    rorl $13, %%edx\n")
+    BuilderAppend(builder.text, "    xorl %%edx, %%eax\n")
+    BuilderPrint(*builder.text, "    movl %, %%%%edx\n", a)
+    BuilderAppend(builder.text, "    rorl $22, %%edx\n")
+    BuilderAppend(builder.text, "    xorl %%edx, %%eax\n")
+    BuilderAppend(builder.text, "    addl 96(%%rsp), %%eax\n")
+    BuilderPrint(*builder.text, "    addl %, %%%%eax\n", h)
+    BuilderPrint(*builder.text, "    movl %%%%eax, %\n", h)
+}
+
+#scope_export
+Template :: () -> string {
+    result: ShaAssembly
+    BuilderAppend(result.text, sha_assembly_prefix)
+    for word: 0..15 {
+        BuilderPrint(*result.text, "    movl %(%%%%rcx), %%%%eax\n", word * 4)
+        BuilderAppend(result.text, "    bswap %%eax\n")
+        BuilderPrint(*result.text, "    movl %%%%eax, %(%%%%rsp)\n", word * 4)
+    }
+    for round: 0..63 { ShaAssemblyRound(*result, round) }
+    BuilderAppend(result.text, sha_assembly_suffix)
+    return BuilderFinish(result.text)
+}
+
+#scope_file
+// BuilderPrint consumes one percent per argument; four percent signs emit
+// the doubled percent required by GCC's named-operand assembly templates.
+sha_assembly_prefix :: #string END
+    movq %[blocks], %%rax
+    movq %[block], %%rcx
+    subq $256, %%rsp
+    movq %%rax, 64(%%rsp)
+    movq %%rcx, 72(%%rsp)
+    leaq 7f(%%rip), %%rbx
+    1:
+    movq 64(%%rsp), %%rax
+    testq %%rax, %%rax
+    je 5f
+    movq 72(%%rsp), %%rcx
+    movl 0(%[state]), %%r8d
+    movl 4(%[state]), %%r9d
+    movl 8(%[state]), %%r10d
+    movl 12(%[state]), %%r11d
+    movl 16(%[state]), %%r12d
+    movl 20(%[state]), %%r13d
+    movl 24(%[state]), %%r14d
+    movl 28(%[state]), %%r15d
+END;
+
+sha_assembly_suffix :: #string END
+    addl %%r8d, 0(%[state])
+    addl %%r9d, 4(%[state])
+    addl %%r10d, 8(%[state])
+    addl %%r11d, 12(%[state])
+    addl %%r12d, 16(%[state])
+    addl %%r13d, 20(%[state])
+    addl %%r14d, 24(%[state])
+    addl %%r15d, 28(%[state])
+    addq $64, 72(%%rsp)
+    decq 64(%%rsp)
+    jne 1b
+    5:
+    addq $256, %%rsp
+    jmp 8f
+    7:
+    .long 0x428a2f98
+    .long 0x71374491
+    .long 0xb5c0fbcf
+    .long 0xe9b5dba5
+    .long 0x3956c25b
+    .long 0x59f111f1
+    .long 0x923f82a4
+    .long 0xab1c5ed5
+    .long 0xd807aa98
+    .long 0x12835b01
+    .long 0x243185be
+    .long 0x550c7dc3
+    .long 0x72be5d74
+    .long 0x80deb1fe
+    .long 0x9bdc06a7
+    .long 0xc19bf174
+    .long 0xe49b69c1
+    .long 0xefbe4786
+    .long 0xfc19dc6
+    .long 0x240ca1cc
+    .long 0x2de92c6f
+    .long 0x4a7484aa
+    .long 0x5cb0a9dc
+    .long 0x76f988da
+    .long 0x983e5152
+    .long 0xa831c66d
+    .long 0xb00327c8
+    .long 0xbf597fc7
+    .long 0xc6e00bf3
+    .long 0xd5a79147
+    .long 0x6ca6351
+    .long 0x14292967
+    .long 0x27b70a85
+    .long 0x2e1b2138
+    .long 0x4d2c6dfc
+    .long 0x53380d13
+    .long 0x650a7354
+    .long 0x766a0abb
+    .long 0x81c2c92e
+    .long 0x92722c85
+    .long 0xa2bfe8a1
+    .long 0xa81a664b
+    .long 0xc24b8b70
+    .long 0xc76c51a3
+    .long 0xd192e819
+    .long 0xd6990624
+    .long 0xf40e3585
+    .long 0x106aa070
+    .long 0x19a4c116
+    .long 0x1e376c08
+    .long 0x2748774c
+    .long 0x34b0bcb5
+    .long 0x391c0cb3
+    .long 0x4ed8aa4a
+    .long 0x5b9cca4f
+    .long 0x682e6ff3
+    .long 0x748f82ee
+    .long 0x78a5636f
+    .long 0x84c87814
+    .long 0x8cc70208
+    .long 0x90befffa
+    .long 0xa4506ceb
+    .long 0xbef9a3f7
+    .long 0xc67178f2
+    8:
+END;
+

@@ -72,7 +72,7 @@ files	compiler	cmd/compiler/loader/files.zi	files.c files.h
 source_store	compiler	cmd/compiler/loader/source_store.zi	source_store.c source_store.h
 overlay	compiler	cmd/compiler/loader/overlay.zi	overlay.c overlay.h
 semantic	compiler	cmd/compiler/frontend/semantic.zi	semantic.c semantic.h
-sha256	compiler	cmd/compiler/support/sha256.zi	sha256.c sha256.h
+sha256	compiler	cmd/compiler/support/sha256.zi	sha256.c sha256.h sha256_asm.h
 profile	compiler	cmd/compiler/tools/profile.zi	profile.c profile.h
 frontend_ir	compiler	cmd/compiler/frontend/frontend_ir.zi	frontend_ir.c frontend_ir.h
 law_runtime	compiler	cmd/compiler/laws/law_runtime.zi	law_runtime.c law_runtime.h

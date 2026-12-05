@@ -516,59 +516,7 @@ ZeroMemory :: (state: *State, destination: A64Memory, size: s64) -> bool {
 }
 
 // Resolves one record or array member: its type id and byte offset.
-Member :: (state: *State, type_id: s32, index: u64, member: *s32, offset: *s64) -> bool {
-    if type_id < 0 || type_id >= state.program.types.count { return false }
-    type := state.program.types[type_id]
-    <<offset = 0
-    if type.kind == .Array {
-        if index >= cast(u64)type.count || type.element < 0 { return false }
-        <<member = type.element
-        <<offset = cast(s64)index * state.program.types[type.element].size
-        return true
-    }
-    if type.kind != .Record || index >= cast(u64)type.fields_count { return false }
-    member_offset: s64
-    for at: cast(s32)0..cast(s32)index {
-        field := state.program.type_ids[type.fields_begin + at]
-        field_type := state.program.types[field]
-        // Records place every member at its natural alignment; the type
-        // table carries the alignment LirTypeAlign defines.
-        if field_type.size < 0 || field_type.alignment <= 0 { return false }
-        align := cast(s64)field_type.alignment
-        padding := (align - member_offset % align) % align
-        available := type.size - member_offset
-        if padding > available || field_type.size > available - padding { return false }
-        member_offset += padding
-        if at == cast(s32)index {
-            <<member = field
-            <<offset = member_offset
-            return true
-        }
-        member_offset += field_type.size
-    }
-    return false
-}
-
 // Byte size of a general scalar the encoder can hold in a register, or -1.
-ScalarSize :: (type: MachineType) -> s64 {
-    if type.class != .General { return -1 }
-    if type.kind == .Bool { return ifx type.size == 1 then cast(s64)1 else -1 }
-    if type.kind == .Pointer || type.kind == .Function { return ifx type.size == 8 then cast(s64)8 else -1 }
-    if type.kind == .Integer && (type.bits == 8 || type.bits == 16 || type.bits == 32 || type.bits == 64) &&
-        type.size == cast(s64)(type.bits / 8) { return type.size }
-    return -1
-}
-
-FloatSize :: (type: MachineType) -> s64 {
-    if type.class != .Float || type.kind != .Float ||
-        (type.bits != 32 && type.bits != 64) || type.size != cast(s64)(type.bits / 8) { return -1 }
-    return type.size
-}
-
-Signed :: (type: MachineType) -> bool { return type.kind == .Integer && type.is_signed }
-
-Integer :: (type: MachineType) -> bool { return type.kind == .Integer && ScalarSize(type) > 0 }
-
 // A float physical register number: every V register is allocatable here.
 A64FloatRegister :: (register: s32) -> bool {
     return register >= 0 && register <= 31
@@ -580,7 +528,7 @@ Register :: (state: *State, local: s32, role: MachineOperandRole) -> s32 {
     id := OperandId(state, local)
     operand := state.program.operands[id]
     if operand.kind != .Physical || operand.class != .General || operand.role != role ||
-        operand.value == MachineNoId || ScalarSize(TypeOf(state, operand)) < 0 ||
+        operand.value == MachineNoId || MachineScalarSize(TypeOf(state, operand)) < 0 ||
         !A64Register(operand.id) {
         unused Fail(state, .Unsupported, id)
         return MachineNoId
@@ -593,7 +541,7 @@ FloatRegister :: (state: *State, local: s32, role: MachineOperandRole) -> s32 {
     id := OperandId(state, local)
     operand := state.program.operands[id]
     if operand.kind != .Physical || operand.class != .Float || operand.role != role ||
-        operand.value == MachineNoId || FloatSize(TypeOf(state, operand)) < 0 ||
+        operand.value == MachineNoId || MachineFloatSize(TypeOf(state, operand)) < 0 ||
         !A64FloatRegister(operand.id) {
         unused Fail(state, .Unsupported, id)
         return MachineNoId
@@ -606,22 +554,12 @@ FloatRegister :: (state: *State, local: s32, role: MachineOperandRole) -> s32 {
 // clear the upper half of their own register, so only byte and halfword
 // results need an explicit sign- or zero-extend here.
 Normalize :: (state: *State, register: s32, type: MachineType) {
-    if type.kind != .Integer || ScalarSize(type) >= 4 { return }
+    if type.kind != .Integer || MachineScalarSize(type) >= 4 { return }
     word := cast(u64)0x13001C00
     if type.size == 2 { word = cast(u64)0x13003C00 }
     if !type.is_signed { word = word | cast(u64)0x40000000 }
     word = word | (cast(u64)register << 5) | (cast(u64)register & 31)
     Emit(state, cast(u32)word)
-}
-
-NormalizeConstant :: (value: u64, type: MachineType) -> u64 {
-    size := ScalarSize(type)
-    if type.kind != .Integer || size == 8 { return value }
-    bits := cast(u64)(size * 8)
-    mask := (cast(u64)1 << bits) - 1
-    low := value & mask
-    if type.is_signed && ((low >> (bits - 1)) & 1) != 0 { return low | ~mask }
-    return low
 }
 
 // Moves raw float bits into a general register: FMOV Wd, Sn or FMOV Xd, Dn.
@@ -673,18 +611,6 @@ TrapUnless :: (state: *State, condition: s32, code: u64) {
 // The relocation attached to the current instruction, or MachineNoId after a
 // diagnostic when it is missing, of another kind or carries an addend the
 // form cannot hold.
-Relocation :: (state: *State, kind: MachineRelocationKind, operand: s32, zero_addend: bool) -> s32 {
-    id := state.relocation_of[state.instruction]
-    if id < 0 { unused Fail(state, .Relocation, operand); return MachineNoId }
-    relocation := state.program.relocations[id]
-    if relocation.kind != kind || relocation.operand != operand || zero_addend && relocation.addend != 0 {
-        unused Fail(state, .Relocation, operand)
-        return MachineNoId
-    }
-    state.consumed += 1
-    return id
-}
-
 // Transfers between allocation homes: register moves, spills and reloads
 // for general and float values, and full-object stack copies.
 Transfer :: (state: *State, instruction: MachineInstruction) -> bool {
@@ -704,8 +630,8 @@ Transfer :: (state: *State, instruction: MachineInstruction) -> bool {
         return CopyMemory(state, destination_memory, source_memory, size)
     }
     if destination.class == .Float {
-        size := FloatSize(TypeOf(state, destination))
-        if size < 0 || FloatSize(TypeOf(state, source)) != size {
+        size := MachineFloatSize(TypeOf(state, destination))
+        if size < 0 || MachineFloatSize(TypeOf(state, source)) != size {
             return Fail(state, .Unsupported, destination_id)
         }
         selector := ifx size == 8 then cast(u64)1 else cast(u64)0
@@ -738,8 +664,8 @@ Transfer :: (state: *State, instruction: MachineInstruction) -> bool {
         return true
     }
     if destination.class != .General { return Fail(state, .Unsupported, destination_id) }
-    if ScalarSize(TypeOf(state, destination)) < 0 { return Fail(state, .Unsupported, destination_id) }
-    if ScalarSize(TypeOf(state, source)) < 0 { return Fail(state, .Unsupported, source_id) }
+    if MachineScalarSize(TypeOf(state, destination)) < 0 { return Fail(state, .Unsupported, destination_id) }
+    if MachineScalarSize(TypeOf(state, source)) < 0 { return Fail(state, .Unsupported, source_id) }
     type := TypeOf(state, destination)
     selector := Selector(state, TypeIdOf(state, destination))
     if instruction.opcode == .Move {
@@ -747,7 +673,7 @@ Transfer :: (state: *State, instruction: MachineInstruction) -> bool {
         return true
     }
     if instruction.opcode == .Spill {
-        size := ScalarSize(TypeOf(state, source))
+        size := MachineScalarSize(TypeOf(state, source))
         if destination.kind != .StackObject || source.kind != .Physical ||
             state.program.stack_objects[destination.id].size < size { return Fail(state, .Stack, destination_id) }
         memory := StackMemory(state, destination.id, destination_id)
@@ -755,12 +681,12 @@ Transfer :: (state: *State, instruction: MachineInstruction) -> bool {
         A64Store(state, memory, source.id, size)
         return true
     }
-    size := ScalarSize(type)
+    size := MachineScalarSize(type)
     if destination.kind != .Physical || source.kind != .StackObject ||
         state.program.stack_objects[source.id].size < size { return Fail(state, .Stack, source_id) }
     memory := StackMemory(state, source.id, source_id)
     if state.diagnostic.problem != .None { return false }
-    A64Load(state, destination.id, memory, size, Signed(type))
+    A64Load(state, destination.id, memory, size, MachineSigned(type))
     Normalize(state, destination.id, type)
     return true
 }
@@ -776,7 +702,7 @@ MoveImmediate :: (state: *State) -> bool {
     type := TypeOf(state, OperandAt(state, 0))
     if type.class == .Float {
         destination := FloatRegister(state, 0, .Define)
-        if destination == MachineNoId || FloatSize(type) < 0 || Current(state).operand_count != 3 { return false }
+        if destination == MachineNoId || MachineFloatSize(type) < 0 || Current(state).operand_count != 3 { return false }
         scratch := OperandAt(state, 2)
         if scratch.kind != .Physical || scratch.class != .General ||
             scratch.id != MachineAbiScratchRegister(state.program.target) ||
@@ -793,7 +719,7 @@ MoveImmediate :: (state: *State) -> bool {
     destination := Register(state, 0, .Define)
     if destination == MachineNoId { return false }
     if type.kind == .Bool && immediate.immediate > 1 { return Fail(state, .Unsupported, OperandId(state, 1)) }
-    MoveImmediate(state, destination, NormalizeConstant(cast(u64)immediate.immediate, type),
+    MoveImmediate(state, destination, MachineNormalizeConstant(cast(u64)immediate.immediate, type),
         Selector(state, TypeIdOf(state, OperandAt(state, 0))))
     return true
 }
@@ -838,8 +764,8 @@ FloatBinary :: (state: *State, opcode: MachineOpcode) -> bool {
     right := FloatRegister(state, 2, .Use)
     if destination == MachineNoId || left == MachineNoId || right == MachineNoId { return false }
     if destination != left { return Fail(state, .Tie, OperandId(state, 0)) }
-    size := FloatSize(TypeOf(state, OperandAt(state, 0)))
-    if size < 0 || FloatSize(TypeOf(state, OperandAt(state, 2))) != size {
+    size := MachineFloatSize(TypeOf(state, OperandAt(state, 0)))
+    if size < 0 || MachineFloatSize(TypeOf(state, OperandAt(state, 2))) != size {
         return Fail(state, .Unsupported, OperandId(state, 0))
     }
     selector := ifx size == 8 then cast(u64)1 else cast(u64)0
@@ -861,7 +787,7 @@ Unary :: (state: *State, opcode: MachineOpcode) -> bool {
     if destination == MachineNoId || source == MachineNoId { return false }
     if destination != source { return Fail(state, .Tie, OperandId(state, 0)) }
     type := TypeOf(state, OperandAt(state, 0))
-    if !Integer(type) { return Fail(state, .Unsupported, OperandId(state, 0)) }
+    if !MachineInteger(type) { return Fail(state, .Unsupported, OperandId(state, 0)) }
     selector := Selector(state, TypeIdOf(state, OperandAt(state, 0)))
     word := cast(u64)0x4B000000
     if opcode != .IntegerNegate { word = cast(u64)0x2A200000 }
@@ -879,8 +805,8 @@ FloatSquareRoot :: (state: *State) -> bool {
     source := FloatRegister(state, 1, .Use)
     if destination == MachineNoId || source == MachineNoId { return false }
     if destination != source { return Fail(state, .Tie, OperandId(state, 0)) }
-    if FloatSize(TypeOf(state, OperandAt(state, 0))) != 8 ||
-        FloatSize(TypeOf(state, OperandAt(state, 1))) != 8 { return Fail(state, .Unsupported) }
+    if MachineFloatSize(TypeOf(state, OperandAt(state, 0))) != 8 ||
+        MachineFloatSize(TypeOf(state, OperandAt(state, 1))) != 8 { return Fail(state, .Unsupported) }
     Emit(state, cast(u32)(cast(u64)0x1E61C000 | (cast(u64)source << 5) | cast(u64)destination))
     return true
 }
@@ -897,7 +823,7 @@ FloatUnary :: (state: *State) -> bool {
         scratch.role != .Define || scratch.value != MachineNoId {
         return Fail(state, .Constraint, OperandId(state, 2))
     }
-    size := FloatSize(TypeOf(state, OperandAt(state, 0)))
+    size := MachineFloatSize(TypeOf(state, OperandAt(state, 0)))
     word := cast(u64)0x1E214000
     if size == 8 { word = cast(u64)0x1E614000 }
     word = word | (cast(u64)source << 5) | (cast(u64)destination & 31)
@@ -916,13 +842,13 @@ Divide :: (state: *State, opcode: MachineOpcode) -> bool {
     right := Register(state, 2, .Use)
     if destination == MachineNoId || left == MachineNoId || right == MachineNoId { return false }
     type := TypeOf(state, OperandAt(state, 1))
-    if !Integer(type) { return Fail(state, .Unsupported, OperandId(state, 1)) }
+    if !MachineInteger(type) { return Fail(state, .Unsupported, OperandId(state, 1)) }
     selector := Selector(state, TypeIdOf(state, OperandAt(state, 1)))
     remainder := opcode == .IntegerRemainder
     CompareRegister(state, 31, right, true, selector)
     TrapUnless(state, 1, NativeTrapDivideByZero)
     quotient := cast(u64)0x1AC00C00
-    if !Signed(type) { quotient = cast(u64)0x1AC00800 }
+    if !MachineSigned(type) { quotient = cast(u64)0x1AC00800 }
     if !remainder {
         word := (selector << 31) | quotient | (cast(u64)right << 16) |
             (cast(u64)left << 5) | (cast(u64)destination & 31)
@@ -951,16 +877,16 @@ Shift :: (state: *State, opcode: MachineOpcode) -> bool {
     if destination != left { return Fail(state, .Tie, OperandId(state, 0)) }
     type := TypeOf(state, OperandAt(state, 1))
     count_type := TypeOf(state, OperandAt(state, 2))
-    if !Integer(type) { return Fail(state, .Unsupported, OperandId(state, 1)) }
-    if !Integer(count_type) { return Fail(state, .Unsupported, OperandId(state, 2)) }
+    if !MachineInteger(type) { return Fail(state, .Unsupported, OperandId(state, 1)) }
+    if !MachineInteger(count_type) { return Fail(state, .Unsupported, OperandId(state, 2)) }
     selector := Selector(state, TypeIdOf(state, OperandAt(state, 1)))
     count_selector := Selector(state, TypeIdOf(state, OperandAt(state, 2)))
-    SubsImmediate(state, right, ScalarSize(type) * 8, count_selector)
+    SubsImmediate(state, right, MachineScalarSize(type) * 8, count_selector)
     BranchCondition(state, state.writer.at + MachineA64TrapSize + 4, 3)
     TrapSequence(state, NativeTrapShift)
     word := cast(u64)0x1AC02000
     if opcode == .ShiftRight {
-        word = ifx Signed(type) then cast(u64)0x1AC02800 else cast(u64)0x1AC02400
+        word = ifx MachineSigned(type) then cast(u64)0x1AC02800 else cast(u64)0x1AC02400
     }
     word = (selector << 31) | word | (cast(u64)right << 16) | (cast(u64)left << 5) |
         (cast(u64)destination & 31)
@@ -999,7 +925,7 @@ Compare :: (state: *State) -> bool {
         left := FloatRegister(state, 0, .Use)
         right := FloatRegister(state, 1, .Use)
         if left == MachineNoId || right == MachineNoId ||
-            FloatSize(TypeOf(state, OperandAt(state, 1))) != FloatSize(type) { return false }
+            MachineFloatSize(TypeOf(state, OperandAt(state, 1))) != MachineFloatSize(type) { return false }
         state.flags_swapped = false
         rn := left
         rm := right
@@ -1009,7 +935,7 @@ Compare :: (state: *State) -> bool {
             state.flags_swapped = true
         }
         word := cast(u64)0x1E202000 | (cast(u64)rm << 16) | (cast(u64)rn << 5)
-        if FloatSize(type) == 8 { word = cast(u64)0x1E602000 | (cast(u64)rm << 16) | (cast(u64)rn << 5) }
+        if MachineFloatSize(type) == 8 { word = cast(u64)0x1E602000 | (cast(u64)rm << 16) | (cast(u64)rn << 5) }
         Emit(state, cast(u32)word)
         state.flags_float = true
     } else {
@@ -1021,7 +947,7 @@ Compare :: (state: *State) -> bool {
         state.flags_swapped = false
     }
     state.flags_value = Current(state).flags_def
-    state.flags_signed = Signed(type)
+    state.flags_signed = MachineSigned(type)
     return true
 }
 
@@ -1093,17 +1019,6 @@ SetCondition :: (state: *State) -> bool {
 
 // Validates the two scratch operands the lowerer names on converting
 // instructions: one general and one float ABI scratch.
-FloatConvertScratch :: (state: *State) -> bool {
-    general := OperandAt(state, 2)
-    floating := OperandAt(state, 3)
-    return general.kind == .Physical && general.class == .General &&
-        general.id == MachineAbiScratchRegister(state.program.target) &&
-        general.role == .Define && general.value == MachineNoId &&
-        floating.kind == .Physical && floating.class == .Float &&
-        floating.id == MachineAbiScratchFloatRegister(state.program.target) &&
-        floating.role == .Define && floating.value == MachineNoId
-}
-
 // Float to integer with the x86 range contract: unordered values and
 // values outside the inclusive lower and exclusive upper bounds trap. The
 // bounds load through the form's general and float scratch registers.
@@ -1152,8 +1067,8 @@ Convert :: (state: *State, opcode: MachineOpcode) -> bool {
     if target.kind == .Bool {
         return Fail(state, .Unsupported, OperandId(state, 0))
     }
-    target_float := FloatSize(target) > 0
-    origin_float := FloatSize(origin) > 0
+    target_float := MachineFloatSize(target) > 0
+    origin_float := MachineFloatSize(origin) > 0
     if !target_float && !origin_float {
         destination := Register(state, 0, .Define)
         source := Register(state, 1, .Use)
@@ -1194,7 +1109,7 @@ Convert :: (state: *State, opcode: MachineOpcode) -> bool {
         }
         return true
     }
-    if Current(state).operand_count != 4 || !FloatConvertScratch(state) {
+    if Current(state).operand_count != 4 || !Encode.FloatConvertScratch(state) {
         return Fail(state, .Constraint, OperandId(state, 0))
     }
     if target_float && origin_float {
@@ -1286,13 +1201,13 @@ Load :: (state: *State) -> bool {
         destination := FloatRegister(state, 0, .Define)
         if destination == MachineNoId { return false }
         source: A64Memory = .{base = address, displacement = 0}
-        A64FloatLoad(state, destination, source, FloatSize(type))
+        A64FloatLoad(state, destination, source, MachineFloatSize(type))
         return true
     }
     destination := Register(state, 0, .Define)
     if destination == MachineNoId { return false }
     source: A64Memory = .{base = address, displacement = 0}
-    A64Load(state, destination, source, ScalarSize(type), Signed(type))
+    A64Load(state, destination, source, MachineScalarSize(type), MachineSigned(type))
     return true
 }
 
@@ -1318,13 +1233,13 @@ Store :: (state: *State) -> bool {
         value := FloatRegister(state, 1, .Use)
         if value == MachineNoId { return false }
         destination: A64Memory = .{base = address, displacement = 0}
-        A64FloatStore(state, destination, value, FloatSize(type))
+        A64FloatStore(state, destination, value, MachineFloatSize(type))
         return true
     }
     value := Register(state, 1, .Use)
     if value == MachineNoId { return false }
     destination: A64Memory = .{base = address, displacement = 0}
-    A64Store(state, destination, value, ScalarSize(type))
+    A64Store(state, destination, value, MachineScalarSize(type))
     return true
 }
 
@@ -1333,7 +1248,7 @@ Store :: (state: *State) -> bool {
 ScalarToMemory :: (state: *State, operand: MachineOperand, operand_id: s32,
     destination: A64Memory, size: s64) -> bool {
     type := TypeOf(state, operand)
-    scalar_size := ifx operand.class == .Float then FloatSize(type) else ScalarSize(type)
+    scalar_size := ifx operand.class == .Float then MachineFloatSize(type) else MachineScalarSize(type)
     if (operand.class != .General && operand.class != .Float) || operand.role != .Use ||
         scalar_size != size { return Fail(state, .Unsupported, operand_id) }
     if operand.kind == .Physical {
@@ -1357,8 +1272,8 @@ ScalarToMemory :: (state: *State, operand: MachineOperand, operand_id: s32,
 // Copies one scalar member out of memory to its allocated definition.
 MemoryToScalar :: (state: *State, operand: MachineOperand, operand_id: s32,
     source: A64Memory, type: MachineType) -> bool {
-    size := ScalarSize(type)
-    if operand.class == .Float { size = FloatSize(type) }
+    size := MachineScalarSize(type)
+    if operand.class == .Float { size = MachineFloatSize(type) }
     if (operand.class != .General && operand.class != .Float) || operand.role != .Define || size < 0 {
         return Fail(state, .Unsupported, operand_id)
     }
@@ -1368,7 +1283,7 @@ MemoryToScalar :: (state: *State, operand: MachineOperand, operand_id: s32,
             A64FloatLoad(state, operand.id, source, size)
         } else {
             if !A64Register(operand.id) { return Fail(state, .Unsupported, operand_id) }
-            A64Load(state, operand.id, source, size, Signed(type))
+            A64Load(state, operand.id, source, size, MachineSigned(type))
         }
         return !state.writer.failed
     }
@@ -1394,7 +1309,7 @@ AggregateBuild :: (state: *State) -> bool {
         source := OperandAt(state, local)
         member: s32
         offset: s64
-        if !Member(state, TypeIdOf(state, destination), cast(u64)(local - 1), *member, *offset) ||
+        if !MachineMember(state.program, TypeIdOf(state, destination), cast(u64)(local - 1), *member, *offset) ||
             TypeIdOf(state, source) != member {
             return Fail(state, .Unsupported, OperandId(state, local))
         }
@@ -1444,7 +1359,7 @@ MemberAt :: (state: *State, memory: A64Memory, type: s32, first: s32, member: *s
     if count == first + 1 {
         index := OperandAt(state, first)
         offset: s64
-        if index.kind != .Immediate || !Member(state, type, index.immediate, member, *offset) {
+        if index.kind != .Immediate || !MachineMember(state.program, type, index.immediate, member, *offset) {
             return Fail(state, .Unsupported, OperandId(state, first))
         }
         <<result = AtOffset(memory, offset)
@@ -1573,7 +1488,7 @@ FieldAddress :: (state: *State) -> bool {
     pointer := TypeOf(state, OperandAt(state, 1))
     member: s32
     offset: s64
-    if pointer.kind != .Pointer || !Member(state, pointer.element, index.immediate, *member, *offset) {
+    if pointer.kind != .Pointer || !MachineMember(state.program, pointer.element, index.immediate, *member, *offset) {
         return Fail(state, .Unsupported, OperandId(state, 2))
     }
     if offset == 0 {
@@ -2130,7 +2045,7 @@ Resize :: (state: *State) -> bool {
     }
     runtime := OperandAt(state, 12)
     if runtime.kind != .Immediate || runtime.role != .Use || runtime.immediate != 0 ||
-        Relocation(state, .RuntimeResize, OperandId(state, 12), true) == MachineNoId {
+        Encode.Relocation(state, .RuntimeResize, OperandId(state, 12), true) == MachineNoId {
         return Fail(state, .Relocation, OperandId(state, 12))
     }
     pointer_type := TypeOf(state, OperandAt(state, 0))
@@ -2225,7 +2140,7 @@ FunctionAddress :: (state: *State) -> bool {
     if destination == MachineNoId { return false }
     symbol := OperandAt(state, 1)
     if symbol.kind != .Function || symbol.role != .Use { return Fail(state, .Unsupported, OperandId(state, 1)) }
-    if Relocation(state, .FunctionAddress, OperandId(state, 1), true) == MachineNoId { return false }
+    if Encode.Relocation(state, .FunctionAddress, OperandId(state, 1), true) == MachineNoId { return false }
     MaterializeRelocated(state, destination, .FunctionAddress, symbol.id)
     return true
 }
@@ -2245,7 +2160,7 @@ GlobalAddress :: (state: *State) -> bool {
     if machine_kind != .GlobalAddress && machine_kind != .ConstantAddress {
         return Fail(state, .Relocation, OperandId(state, 1))
     }
-    if Relocation(state, machine_kind, OperandId(state, 1), true) == MachineNoId { return false }
+    if Encode.Relocation(state, machine_kind, OperandId(state, 1), true) == MachineNoId { return false }
     kind: NativeRelocationKind = ifx machine_kind == .GlobalAddress then .GlobalAddress else .ConstantAddress
     MaterializeRelocated(state, destination, kind, symbol.id)
     return true
@@ -2258,7 +2173,7 @@ Fuel :: (state: *State) -> bool {
     counter := OperandAt(state, 1)
     if amount.kind != .Immediate || counter.kind != .Immediate || amount.immediate == 0 ||
         amount.immediate > 9223372036854775807 { return Fail(state, .Unsupported, OperandId(state, 0)) }
-    id := Relocation(state, .FuelCounter, OperandId(state, 1), true)
+    id := Encode.Relocation(state, .FuelCounter, OperandId(state, 1), true)
     if id == MachineNoId { return false }
     FuelAddress(state, state.program.relocations[id].symbol)
     Emit(state, 0xF9400211)
@@ -2393,7 +2308,7 @@ Call :: (state: *State) -> bool {
         machine_kind = .HostCapability
         image_kind = .HostCapability
     }
-    if Relocation(state, machine_kind, target, true) == MachineNoId { return false }
+    if Encode.Relocation(state, machine_kind, target, true) == MachineNoId { return false }
     if call.calling == .Internal {
         Branch(state, FunctionTarget(state, state.program.operands[target].id), true)
     } else {

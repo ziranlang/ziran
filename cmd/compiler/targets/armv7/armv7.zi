@@ -159,14 +159,7 @@ State :: struct {
 // Byte size of a general scalar the encoder can hold, or -1: booleans, 8 to
 // 64-bit integers, and 4-byte (raw) or 8-byte (LIR) pointers and functions.
 ScalarSize :: (type: MachineType) -> s64 {
-    if type.class != .General { return -1 }
-    if type.kind == .Bool { return ifx type.size == 1 then cast(s64)1 else -1 }
-    if type.kind == .Pointer || type.kind == .Function {
-        return ifx type.size == 8 || type.size == 4 then type.size else -1
-    }
-    if type.kind == .Integer && (type.bits == 8 || type.bits == 16 || type.bits == 32 || type.bits == 64) &&
-        type.size == cast(s64)(type.bits / 8) { return type.size }
-    return -1
+    return MachineScalarSize(type, ifx type.size == 4 then cast(s64)4 else 8)
 }
 
 // Whether a general value of TYPE uses both registers of its pair.
@@ -176,10 +169,6 @@ FloatSize :: (type: MachineType) -> s64 {
     if type.class != .Float || type.kind != .Float || (type.size != 4 && type.size != 8) { return -1 }
     return type.size
 }
-
-Signed :: (type: MachineType) -> bool { return type.kind == .Integer && type.is_signed }
-
-Integer :: (type: MachineType) -> bool { return type.kind == .Integer && ScalarSize(type) > 0 }
 
 // The low and high ARM registers of an allocated pair.
 Low :: (pair: s32) -> s32 { return ifx pair == 5 then 12 else pair * 2 }
@@ -381,16 +370,6 @@ Normalize :: (state: *State, rd: s32, type: MachineType) {
     if type.size == 2 { word = cast(u64)0xE6BF0070 }
     if !type.is_signed { word = word | cast(u64)0x400000 }
     Emit(state, cast(u32)(word | (cast(u64)rd << 12) | cast(u64)rd))
-}
-
-NormalizeConstant :: (value: u64, type: MachineType) -> u64 {
-    size := ScalarSize(type)
-    if type.kind != .Integer || size == 8 { return value }
-    bits := cast(u64)(size * 8)
-    mask := (cast(u64)1 << bits) - 1
-    low := value & mask
-    if type.is_signed && ((low >> (bits - 1)) & 1) != 0 { return low | ~mask }
-    return low
 }
 
 // ---- Floating point -------------------------------------------------------
@@ -646,37 +625,6 @@ ZeroMemory :: (state: *State, destination: V7Memory, size: s64) -> bool {
 
 // One record or array member: its type id and byte offset (records place
 // members at their natural alignment).
-Member :: (state: *State, type_id: s32, index: u64, member: *s32, offset: *s64) -> bool {
-    if type_id < 0 || type_id >= state.program.types.count { return false }
-    type := state.program.types[type_id]
-    <<offset = 0
-    if type.kind == .Array {
-        if index >= cast(u64)type.count || type.element < 0 { return false }
-        <<member = type.element
-        <<offset = cast(s64)index * state.program.types[type.element].size
-        return true
-    }
-    if type.kind != .Record || index >= cast(u64)type.fields_count { return false }
-    member_offset: s64
-    for at: cast(s32)0..cast(s32)index {
-        field := state.program.type_ids[type.fields_begin + at]
-        field_type := state.program.types[field]
-        if field_type.size < 0 || field_type.alignment <= 0 { return false }
-        align := cast(s64)field_type.alignment
-        padding := (align - member_offset % align) % align
-        available := type.size - member_offset
-        if padding > available || field_type.size > available - padding { return false }
-        member_offset += padding
-        if at == cast(s32)index {
-            <<member = field
-            <<offset = member_offset
-            return true
-        }
-        member_offset += field_type.size
-    }
-    return false
-}
-
 // Copies one allocated general or float scalar (a register or a spill
 // object) into memory.
 ScalarToMemory :: (state: *State, operand: MachineOperand, operand_id: s32,
@@ -717,7 +665,7 @@ MemoryToScalar :: (state: *State, operand: MachineOperand, operand_id: s32,
             LoadFloat(state, operand.id, source, size)
         } else {
             if !V7Pair(operand.id) { return Fail(state, .Unsupported, operand_id) }
-            LoadScalar(state, operand.id, source, size, Signed(type))
+            LoadScalar(state, operand.id, source, size, MachineSigned(type))
         }
         return state.diagnostic.problem == .None
     }
@@ -792,7 +740,7 @@ Transfer :: (state: *State, instruction: MachineInstruction) -> bool {
     }
     if destination.kind != .Physical || source.kind != .StackObject ||
         state.program.stack_objects[source.id].size < size { return Fail(state, .Stack, source_id) }
-    LoadScalar(state, destination.id, StackMemory(state, source.id, source_id), size, Signed(type))
+    LoadScalar(state, destination.id, StackMemory(state, source.id, source_id), size, MachineSigned(type))
     Normalize(state, Low(destination.id), type)
     return state.diagnostic.problem == .None
 }
@@ -822,7 +770,7 @@ MoveImmediate :: (state: *State) -> bool {
     destination := Register(state, 0, .Define)
     if destination == MachineNoId { return false }
     if type.kind == .Bool && bits > 1 { return Fail(state, .Unsupported, OperandId(state, 1)) }
-    value := NormalizeConstant(bits, type)
+    value := MachineNormalizeConstant(bits, type)
     MoveWord(state, Low(destination), cast(u32)(value & 0xffffffff))
     if Wide(type) { MoveWord(state, High(destination), cast(u32)(value >> 32)) }
     return true
@@ -881,7 +829,7 @@ Unary :: (state: *State, opcode: MachineOpcode) -> bool {
     if destination == MachineNoId || source == MachineNoId { return false }
     if destination != source { return Fail(state, .Tie, OperandId(state, 0)) }
     type := TypeOf(state, OperandAt(state, 0))
-    if !Integer(type) { return Fail(state, .Unsupported, OperandId(state, 0)) }
+    if !MachineInteger(type) { return Fail(state, .Unsupported, OperandId(state, 0)) }
     d := Low(destination)
     if opcode == .IntegerNegate {
         DataImmediate(state, OpRsb, Wide(type), d, d, 0)
@@ -902,7 +850,7 @@ StoreExtended :: (state: *State, pair: s32, type: MachineType, offset: s64) {
         WordAccess(state, false, false, High(pair), .{base = StackPointer, displacement = offset + 4})
         return
     }
-    if Signed(type) { DataShift(state, OpMov, false, Ip, 0, Low(pair), 2, 31) }
+    if MachineSigned(type) { DataShift(state, OpMov, false, Ip, 0, Low(pair), 2, 31) }
     else { DataImmediate(state, OpMov, false, Ip, 0, 0) }
     WordAccess(state, false, false, Ip, .{base = StackPointer, displacement = offset + 4})
 }
@@ -930,12 +878,12 @@ Divide :: (state: *State, opcode: MachineOpcode) -> bool {
     right := Register(state, 2, .Use)
     if destination == MachineNoId || left == MachineNoId || right == MachineNoId { return false }
     type := TypeOf(state, OperandAt(state, 1))
-    if !Integer(type) { return Fail(state, .Unsupported, OperandId(state, 1)) }
+    if !MachineInteger(type) { return Fail(state, .Unsupported, OperandId(state, 1)) }
     TrapIfZero(state, right, type, NativeTrapDivideByZero)
     remainder := opcode == .IntegerRemainder
     helper := MachineHelper.DivideSigned
-    if remainder { helper = ifx Signed(type) then MachineHelper.RemainderSigned else MachineHelper.RemainderUnsigned }
-    else if !Signed(type) { helper = .DivideUnsigned }
+    if remainder { helper = ifx MachineSigned(type) then MachineHelper.RemainderSigned else MachineHelper.RemainderUnsigned }
+    else if !MachineSigned(type) { helper = .DivideUnsigned }
     DataImmediate(state, OpSub, false, StackPointer, StackPointer, 16)
     StoreExtended(state, left, type, 0)
     StoreExtended(state, right, type, 8)
@@ -958,8 +906,8 @@ Shift :: (state: *State, opcode: MachineOpcode) -> bool {
     if destination != left { return Fail(state, .Tie, OperandId(state, 0)) }
     type := TypeOf(state, OperandAt(state, 1))
     count_type := TypeOf(state, OperandAt(state, 2))
-    if !Integer(type) { return Fail(state, .Unsupported, OperandId(state, 1)) }
-    if !Integer(count_type) { return Fail(state, .Unsupported, OperandId(state, 2)) }
+    if !MachineInteger(type) { return Fail(state, .Unsupported, OperandId(state, 1)) }
+    if !MachineInteger(count_type) { return Fail(state, .Unsupported, OperandId(state, 2)) }
     width := cast(u32)(ScalarSize(type) * 8)
     n := Low(right)
     if Wide(count_type) {
@@ -968,7 +916,7 @@ Shift :: (state: *State, opcode: MachineOpcode) -> bool {
     } else { DataImmediate(state, OpCmp, true, 0, n, width) }
     TrapUnless(state, CondLo, NativeTrapShift)
     lo := Low(destination)
-    signed := Signed(type)
+    signed := MachineSigned(type)
     // Shift kinds: 0 LSL, 1 LSR, 2 ASR.
     kind: s32 = 0
     if opcode == .ShiftRight { kind = ifx signed then cast(s32)2 else 1 }
@@ -1089,7 +1037,7 @@ Compare :: (state: *State) -> bool {
         left := Register(state, 0, .Use)
         right := Register(state, 1, .Use)
         if left == MachineNoId || right == MachineNoId { return false }
-        signed := Signed(type)
+        signed := MachineSigned(type)
         if !Wide(type) {
             Data(state, OpCmp, true, 0, Low(left), Low(right))
             state.flags_kind = .Word
@@ -1320,7 +1268,7 @@ Load :: (state: *State) -> bool {
     }
     destination := Register(state, 0, .Define)
     if destination == MachineNoId { return false }
-    LoadScalar(state, destination, source, ScalarSize(type), Signed(type))
+    LoadScalar(state, destination, source, ScalarSize(type), MachineSigned(type))
     return true
 }
 
@@ -1363,7 +1311,7 @@ AggregateBuild :: (state: *State) -> bool {
         source := OperandAt(state, local)
         member: s32
         offset: s64
-        if !Member(state, TypeIdOf(state, destination), cast(u64)(local - 1), *member, *offset) ||
+        if !MachineMember(state.program, TypeIdOf(state, destination), cast(u64)(local - 1), *member, *offset) ||
             TypeIdOf(state, source) != member {
             return Fail(state, .Unsupported, OperandId(state, local))
         }
@@ -1439,7 +1387,7 @@ MemberAt :: (state: *State, memory: V7Memory, type: s32, first: s32, member: *s3
     if count == first + 1 {
         index := OperandAt(state, first)
         offset: s64
-        if index.kind != .Immediate || !Member(state, type, index.immediate, member, *offset) {
+        if index.kind != .Immediate || !MachineMember(state.program, type, index.immediate, member, *offset) {
             return Fail(state, .Unsupported, OperandId(state, first))
         }
         <<result = AtOffset(memory, offset)
@@ -1548,7 +1496,7 @@ FieldAddress :: (state: *State) -> bool {
     pointer := TypeOf(state, OperandAt(state, 1))
     member: s32
     offset: s64
-    if pointer.kind != .Pointer || !Member(state, pointer.element, index.immediate, *member, *offset) {
+    if pointer.kind != .Pointer || !MachineMember(state.program, pointer.element, index.immediate, *member, *offset) {
         return Fail(state, .Unsupported, OperandId(state, 2))
     }
     AddPointer(state, destination, base, Wide(pointer), offset)
@@ -2459,7 +2407,7 @@ Return :: (state: *State) -> bool {
             // narrower one is extended into r1; internal callers read r0.
             type := TypeOf(state, operand)
             if state.function == state.program.entry && !Wide(type) {
-                if Signed(type) { DataShift(state, OpMov, false, 1, 0, 0, 2, 31) }
+                if MachineSigned(type) { DataShift(state, OpMov, false, 1, 0, 0, 2, 31) }
                 else { DataImmediate(state, OpMov, false, 1, 0, 0) }
             }
         }

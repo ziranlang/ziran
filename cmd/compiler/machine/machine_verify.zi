@@ -47,71 +47,6 @@ ClassValid :: (class: MachineRegisterClass) -> bool {
         cast(s32)class <= cast(s32)MachineRegisterClass.Stack
 }
 
-RelocationKindValid :: (kind: MachineRelocationKind) -> bool {
-    return kind == .FunctionAddress || kind == .FunctionCall || kind == .GlobalAddress ||
-        kind == .FuelCounter || kind == .ConstantAddress || kind == .RuntimeTrap ||
-        kind == .PlatformService || kind == .HostCapability || kind == .EntryPoint || kind == .RuntimeResize
-}
-
-RelocationSymbolValid :: (program: MachineProgram, relocation: MachineRelocation) -> bool {
-    if relocation.native_abi && relocation.kind != .FunctionAddress { return false }
-    symbol := relocation.symbol
-    if relocation.kind == .FunctionAddress || relocation.kind == .FunctionCall ||
-        relocation.kind == .EntryPoint {
-        return symbol >= 0 && symbol < program.functions.count &&
-            (program.functions[symbol].calling == .Internal ||
-             relocation.kind == .FunctionAddress && relocation.native_abi && program.functions[symbol].calling == .Host)
-    }
-    if relocation.kind == .GlobalAddress {
-        return symbol >= 0 && symbol < program.globals.count && program.globals[symbol].writable
-    }
-    if relocation.kind == .ConstantAddress {
-        return symbol >= 0 && symbol < program.globals.count && !program.globals[symbol].writable
-    }
-    if relocation.kind == .FuelCounter || relocation.kind == .RuntimeTrap ||
-        relocation.kind == .RuntimeResize { return symbol == 0 }
-    if relocation.kind == .HostCapability {
-        return symbol >= 0 && symbol < program.functions.count &&
-            program.functions[symbol].calling == .Host
-    }
-    if relocation.kind == .PlatformService {
-        return symbol >= 0 && symbol < program.functions.count &&
-            program.functions[symbol].calling == .Platform
-    }
-    return false
-}
-
-RelocationFormValid :: (program: MachineProgram, relocation: MachineRelocation) -> bool {
-    instruction := program.instructions[relocation.instruction]
-    operand := program.operands[relocation.operand]
-    if relocation.kind == .FunctionCall {
-        return instruction.opcode == .CallDirect && operand.kind == .Function &&
-            operand.id == relocation.symbol
-    }
-    if relocation.kind == .FunctionAddress || relocation.kind == .EntryPoint {
-        return instruction.opcode == .FunctionAddress && operand.kind == .Function &&
-            operand.id == relocation.symbol
-    }
-    if relocation.kind == .GlobalAddress || relocation.kind == .ConstantAddress {
-        return instruction.opcode == .GlobalAddress && operand.kind == .Global &&
-            operand.id == relocation.symbol
-    }
-    if relocation.kind == .FuelCounter {
-        return instruction.opcode == .Fuel && operand.kind == .Immediate
-    }
-    if relocation.kind == .RuntimeTrap {
-        return instruction.opcode == .Trap && operand.kind == .Immediate
-    }
-    if relocation.kind == .RuntimeResize {
-        return instruction.opcode == .Resize && operand.kind == .Immediate
-    }
-    if relocation.kind == .HostCapability || relocation.kind == .PlatformService {
-        return instruction.opcode == .CallDirect && operand.kind == .Function &&
-            operand.id == relocation.symbol
-    }
-    return false
-}
-
 Counts :: (state: *VerifyState, program: MachineProgram, limits: MachineLimits) -> bool {
     if limits.work < 0 || limits.bytes < 0 || limits.functions < 0 || limits.types < 0 || limits.constants < 0 || limits.blocks < 0 ||
         limits.type_ids < 0 || limits.globals < 0 || limits.virtuals < 0 || limits.instructions < 0 || limits.operands < 0 ||
@@ -527,14 +462,14 @@ CallsAndRelocations :: (state: *VerifyState, program: MachineProgram, limits: Ma
         relocation := program.relocations[relocation_id]
         if relocation.instruction < 0 || relocation.instruction >= program.instructions.count ||
             relocation.operand < 0 || relocation.operand >= program.operands.count ||
-            !RelocationKindValid(relocation.kind) {
+            !MachineRelocationKindValid(relocation.kind) {
             return Fail(state, .Relocation, instruction = relocation.instruction, operand = relocation.operand)
         }
         instruction := program.instructions[relocation.instruction]
         if relocation.operand < instruction.operand_begin ||
             relocation.operand >= instruction.operand_begin + instruction.operand_count ||
-            !RelocationSymbolValid(program, relocation) ||
-            !RelocationFormValid(program, relocation) ||
+            !MachineRelocationSymbolValid(program, relocation) ||
+            !MachineRelocationFormValid(program, relocation) ||
             !MachineAbiRelocationAddend(program.target, relocation.kind, relocation.addend) {
             return Fail(state, .Relocation, instruction = relocation.instruction, operand = relocation.operand)
         }

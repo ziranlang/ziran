@@ -67,6 +67,10 @@ int64_t source_text_BlockHeaderEnd(String source);
 int64_t source_text_CamelIdentifier(String source, Slice output);
 int64_t source_text_GoFieldIdentifier(String source, Slice output);
 int64_t source_text_EscapeCString(String source, Slice output);
+int64_t source_text_ClosedQuote(String source, int64_t at);
+int64_t source_text_AfterQuote(String source, int64_t at);
+int64_t source_text_ClosingParenthesis(String source);
+int64_t source_text_FindUnquoted(String source, String needle, bool word);
 SourcePart source_text_NextSourcePart(String source, int64_t at);
 int64_t source_text_TopLevelAssignment(String source);
 DecodedLiteral source_text_DecodeString(String source, Slice output);
@@ -90,6 +94,12 @@ static inline int64_t source_text_BlockHeaderEnd_ziran_inline(String source);
 #define source_text_BlockHeaderEnd(...) source_text_BlockHeaderEnd_ziran_inline(__VA_ARGS__)
 static inline int64_t source_text_CamelIdentifier_ziran_inline(String source, Slice output);
 #define source_text_CamelIdentifier(...) source_text_CamelIdentifier_ziran_inline(__VA_ARGS__)
+static inline int64_t source_text_ClosedQuote_ziran_inline(String source, int64_t at);
+#define source_text_ClosedQuote(...) source_text_ClosedQuote_ziran_inline(__VA_ARGS__)
+static inline int64_t source_text_AfterQuote_ziran_inline(String source, int64_t at);
+#define source_text_AfterQuote(...) source_text_AfterQuote_ziran_inline(__VA_ARGS__)
+static inline int64_t source_text_ClosingParenthesis_ziran_inline(String source);
+#define source_text_ClosingParenthesis(...) source_text_ClosingParenthesis_ziran_inline(__VA_ARGS__)
 static inline int32_t source_text_HexDigit_ziran_inline(uint8_t byte);
 #define source_text_HexDigit(...) source_text_HexDigit_ziran_inline(__VA_ARGS__)
 
@@ -212,6 +222,77 @@ source_text_CamelIdentifier_ziran_inline(String source, Slice output)
     uint8_t* value_4 = &(((uint8_t *)(output).data)[used]);
     (*value_4) = 0;
     return used;
+}
+
+static inline int64_t
+source_text_ClosedQuote_ziran_inline(String source, int64_t at)
+{
+    if (at < 0LL || at >= (int64_t)(source).length) {
+        return -1LL;
+    }
+    uint8_t quote = (uint8_t)source.data[at];
+    at = (int64_t)((uint64_t)at + UINT64_C(1));
+    while (at < (int64_t)(source).length) {
+        uint8_t byte = (uint8_t)source.data[at];
+        at = (int64_t)((uint64_t)at + UINT64_C(1));
+        if (byte == 92 && at < (int64_t)(source).length) {
+            at = (int64_t)((uint64_t)at + UINT64_C(1));
+        } else if (byte == quote) {
+            return at;
+        }
+    }
+    return -1LL;
+}
+
+static inline int64_t
+source_text_AfterQuote_ziran_inline(String source, int64_t at)
+{
+    int64_t end = source_text_ClosedQuote(source, at);
+    if (end < 0LL) {
+        return (int64_t)(source).length;
+    }
+    return end;
+}
+
+static inline int64_t
+source_text_ClosingParenthesis_ziran_inline(String source)
+{
+    if ((int64_t)(source).length == 0LL || (uint8_t)source.data[0] != 40) {
+        return -1LL;
+    }
+    int32_t depth = 0;
+    int64_t at = 0LL;
+    while (at < (int64_t)(source).length) {
+        uint8_t byte = (uint8_t)source.data[at];
+        if (byte == 34 || byte == 39) {
+            String value_0 = source;
+            int64_t value_1 = at;
+            int64_t value_2 = 0;
+            {
+                String value_4 = value_0;
+                int64_t value_5 = value_1;
+                int64_t value_6 = source_text_ClosedQuote(value_4, value_5);
+                if (value_6 < 0LL) {
+                    value_2 = (int64_t)(value_4).length;
+                    goto value_3;
+                }
+                value_2 = value_6;
+            value_3: ;
+            }
+            at = value_2;
+            continue;
+        }
+        if (byte == 40) {
+            depth = (int32_t)((uint32_t)depth + 1u);
+        } else if (byte == 41) {
+            depth = (int32_t)((uint32_t)depth - 1u);
+            if (depth == 0) {
+                return at;
+            }
+        }
+        at = (int64_t)((uint64_t)at + UINT64_C(1));
+    }
+    return -1LL;
 }
 
 static inline int32_t

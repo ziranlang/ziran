@@ -6,6 +6,7 @@ using IR :: #import, file "../ir/ir.zi";
 using State :: #import, file "check_types.zi";
 using S12 :: #import, file "check_s12_types.zi";
 Generic :: #import, file "check_generic.zi";
+Text :: #import, file "../support/source_text.zi";
 #import, file "../host/foreign.zi";
 
 #scope_file
@@ -278,32 +279,18 @@ rewrite_type_applications_with_buffers :: (module: *IR.ZirModule, source: *u8, o
         Diagnostic(span, CheckCString("check.type_application"), CheckCString("type application is nested too deeply"))
         return 0
     }
+    text := IR.CText(source)
     {
         cursor: *u8 = source
         while check_loop_148 := ((cursor)[0] != 0) {
             if ((cast(s32)(cast(s8)((cursor)[0])) == 34) || (cast(s32)(cast(s8)((cursor)[0])) == 39)) {
-                quote: u8 = (cursor)[0]
-                if ((used + cast(usize)(1)) >= capacity) {
-                    return 0
-                }
-                (output)[S12Post5(*(used))] = (S12Post1(*(cursor)))[0]
-                while check_loop_149 := ((cursor)[0] != 0) {
-                    next: u8 = (S12Post1(*(cursor)))[0]
-                    if ((used + cast(usize)(1)) >= capacity) {
-                        return 0
-                    }
-                    (output)[S12Post5(*(used))] = next
-                    if ((cast(s32)(cast(s8)(next)) == 92) && ((cursor)[0] != 0)) {
-                        if ((used + cast(usize)(1)) >= capacity) {
-                            return 0
-                        }
-                        (output)[S12Post5(*(used))] = (S12Post1(*(cursor)))[0]
-                    } else {
-                        if (cast(s32)(cast(s8)(next)) == cast(s32)(cast(s8)(quote))) {
-                            break check_loop_149
-                        }
-                    }
-                }
+                offset := cast(s64)(cast(usize)cursor - cast(usize)source)
+                stop := Text.AfterQuote(text, offset)
+                length := cast(usize)(stop - offset)
+                if used + length >= capacity { return 0 }
+                memcpy(cast(*void)(cast(usize)output + used), cast(*void)cursor, length)
+                used += length
+                cursor = cast(*u8)(cast(usize)source + cast(usize)stop)
                 continue check_loop_148
             }
             if ((isalpha(cast(s32)(cast(u8)((cursor)[0]))) != 0) || (cast(s32)(cast(s8)((cursor)[0])) == 95)) {
@@ -323,26 +310,15 @@ rewrite_type_applications_with_buffers :: (module: *IR.ZirModule, source: *u8, o
                     generic = FindType(module, cast(*u8)(*((base_storage_0[0]).items)), *generic_owner)
                 }
                 if ((generic != cast(*IR.ZirType)((null))) && ((generic).is_record_template != 0)) {
-                    closing: *u8 = cast(*u8)(cast(usize)(opening) + cast(usize)(1) * size_of(u8))
-                    depth: s32 = 1
-                    while check_loop_151 := (((closing)[0] != 0) && (depth != 0)) {
-                        if (cast(s32)(cast(s8)((closing)[0])) == 40) {
-                            S12Post2(*(depth))
-                        } else {
-                            if (cast(s32)(cast(s8)((closing)[0])) == 41) {
-                                S12Post0(*(depth))
-                            }
-                        }
-                        if (depth != 0) {
-                            S12Post1(*(closing))
-                        }
-                    }
-                    if (((depth != 0) || (closing == cast(*u8)(cast(usize)(opening) + cast(usize)(1) * size_of(u8)))) || (cast(usize)((((cast(s64)(cast(isize)(cast(usize)(closing) - cast(usize)(opening))) / cast(s64)size_of(u8)) - cast(s64)(1)))) >= cast(usize)(4096))) {
+                    offset := cast(s64)(cast(usize)opening - cast(usize)source)
+                    close := Text.ClosingParenthesis(text[offset:])
+                    if close <= 1 || close - 1 >= 4096 {
                         Diagnostic(span, CheckCString("check.type_application"), CheckCString("invalid type application: %s"), cast(*u8)(*((base_storage_0[0]).items)))
                         return 0
                     }
-                    memcpy(cast(*void)(cast(*u8)(*(((buffers).arguments).items))), cast(*void)(cast(*u8)(cast(usize)(opening) + cast(usize)(1) * size_of(u8))), cast(usize)((((cast(s64)(cast(isize)(cast(usize)(closing) - cast(usize)(opening))) / cast(s64)size_of(u8)) - cast(s64)(1)))))
-                    ((buffers).arguments).items[((cast(s64)(cast(isize)(cast(usize)(closing) - cast(usize)(opening))) / cast(s64)size_of(u8)) - cast(s64)(1))] = cast(u8)(0)
+                    closing := cast(*u8)(cast(usize)opening + cast(usize)close)
+                    memcpy(cast(*void)*buffers.arguments.items[0], cast(*void)(cast(usize)opening + 1), cast(usize)(close - 1))
+                    buffers.arguments.items[close - 1] = 0
                     if !(rewrite_type_applications(module, cast(*u8)(*(((buffers).arguments).items)), cast(*u8)(*(((buffers).expanded).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 4096))), span, (recursion + 1)) != 0) {
                         return 0
                     }
@@ -707,20 +683,13 @@ JaiTypeSpelling :: (span: IR.ZirSourceSpan, type: *u8) -> s32 {
     if (TypeOfOperand(start, cast(*u8)(*((operand_storage_0[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 4096)))) != 0) {
         return 1
     }
+    text := IR.CText(start)
     {
         p: *u8 = start
         while check_loop_164 := ((p)[0] != 0) {
             if ((cast(s32)(cast(s8)((p)[0])) == 34) || (cast(s32)(cast(s8)((p)[0])) == 39)) {
-                quote: u8 = (S12Post1(*(p)))[0]
-                while check_loop_165 := (((p)[0] != 0) && (cast(s32)(cast(s8)((p)[0])) != cast(s32)(cast(s8)(quote)))) {
-                    if ((cast(s32)(cast(s8)((p)[0])) == 92) && ((p)[1] != 0)) {
-                        S12Post1(*(p))
-                    }
-                    S12Post1(*(p))
-                }
-                if ((p)[0] != 0) {
-                    S12Post1(*(p))
-                }
+                offset := cast(s64)(cast(usize)p - cast(usize)start)
+                p = cast(*u8)(cast(usize)start + cast(usize)Text.AfterQuote(text, offset))
                 continue check_loop_164
             }
             if ((isalpha(cast(s32)(cast(u8)((p)[0]))) != 0) || (cast(s32)(cast(s8)((p)[0])) == 95)) {

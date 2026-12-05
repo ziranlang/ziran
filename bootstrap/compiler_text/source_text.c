@@ -16,7 +16,6 @@ static inline uint64_t ZiDivU64(uint64_t a, uint64_t b) {
 #endif
 #include "ziran_compiler.h"
 static uint8_t source_text_Byte(String source, int64_t at) ZIRAN_MAYBE_UNUSED;
-static int64_t source_text_AfterQuote(String source, int64_t at) ZIRAN_MAYBE_UNUSED;
 static int64_t source_text_EscapeByte(uint8_t byte, bool c_string, Slice output) ZIRAN_MAYBE_UNUSED;
 static String Operators[16] = {{"==", sizeof("==") - 1}, {"!=", sizeof("!=") - 1}, {"<=", sizeof("<=") - 1}, {">=", sizeof(">=") - 1}, {"<<", sizeof("<<") - 1}, {">>", sizeof(">>") - 1}, {"+", sizeof("+") - 1}, {"-", sizeof("-") - 1}, {"*", sizeof("*") - 1}, {"/", sizeof("/") - 1}, {"%", sizeof("%") - 1}, {"<", sizeof("<") - 1}, {">", sizeof(">") - 1}, {"&", sizeof("&") - 1}, {"|", sizeof("|") - 1}, {"^", sizeof("^") - 1}};
 static String Procedures[16] = {{"operator_equal", sizeof("operator_equal") - 1}, {"operator_not_equal", sizeof("operator_not_equal") - 1}, {"operator_less_equal", sizeof("operator_less_equal") - 1}, {"operator_greater_equal", sizeof("operator_greater_equal") - 1}, {"operator_shift_left", sizeof("operator_shift_left") - 1}, {"operator_shift_right", sizeof("operator_shift_right") - 1}, {"operator_add", sizeof("operator_add") - 1}, {"operator_subtract", sizeof("operator_subtract") - 1}, {"operator_multiply", sizeof("operator_multiply") - 1}, {"operator_divide", sizeof("operator_divide") - 1}, {"operator_modulo", sizeof("operator_modulo") - 1}, {"operator_less", sizeof("operator_less") - 1}, {"operator_greater", sizeof("operator_greater") - 1}, {"operator_bit_and", sizeof("operator_bit_and") - 1}, {"operator_bit_or", sizeof("operator_bit_or") - 1}, {"operator_bit_xor", sizeof("operator_bit_xor") - 1}};
@@ -385,6 +384,160 @@ source_text_EscapeCString(String source, Slice output)
     return used;
 }
 
+int64_t
+source_text_ClosedQuote(String source, int64_t at)
+{
+    if (at < 0LL || at >= (int64_t)(source).length) {
+        return -1LL;
+    }
+    uint8_t quote = (uint8_t)source.data[at];
+    at = (int64_t)((uint64_t)at + UINT64_C(1));
+    while (at < (int64_t)(source).length) {
+        uint8_t byte = (uint8_t)source.data[at];
+        at = (int64_t)((uint64_t)at + UINT64_C(1));
+        if (byte == 92 && at < (int64_t)(source).length) {
+            at = (int64_t)((uint64_t)at + UINT64_C(1));
+        } else if (byte == quote) {
+            return at;
+        }
+    }
+    return -1LL;
+}
+
+int64_t
+source_text_AfterQuote(String source, int64_t at)
+{
+    int64_t end = source_text_ClosedQuote(source, at);
+    if (end < 0LL) {
+        return (int64_t)(source).length;
+    }
+    return end;
+}
+
+int64_t
+source_text_ClosingParenthesis(String source)
+{
+    if ((int64_t)(source).length == 0LL || (uint8_t)source.data[0] != 40) {
+        return -1LL;
+    }
+    int32_t depth = 0;
+    int64_t at = 0LL;
+    while (at < (int64_t)(source).length) {
+        uint8_t byte = (uint8_t)source.data[at];
+        if (byte == 34 || byte == 39) {
+            String value_0 = source;
+            int64_t value_1 = at;
+            int64_t value_2 = 0;
+            {
+                String value_4 = value_0;
+                int64_t value_5 = value_1;
+                int64_t value_6 = source_text_ClosedQuote(value_4, value_5);
+                if (value_6 < 0LL) {
+                    value_2 = (int64_t)(value_4).length;
+                    goto value_3;
+                }
+                value_2 = value_6;
+            value_3: ;
+            }
+            at = value_2;
+            continue;
+        }
+        if (byte == 40) {
+            depth = (int32_t)((uint32_t)depth + 1u);
+        } else if (byte == 41) {
+            depth = (int32_t)((uint32_t)depth - 1u);
+            if (depth == 0) {
+                return at;
+            }
+        }
+        at = (int64_t)((uint64_t)at + UINT64_C(1));
+    }
+    return -1LL;
+}
+
+int64_t
+source_text_FindUnquoted(String source, String needle, bool word)
+{
+    int64_t at = 0LL;
+    while (at < (int64_t)(source).length) {
+        if ((uint8_t)source.data[at] == 34 || (uint8_t)source.data[at] == 39) {
+            String value_0 = source;
+            int64_t value_1 = at;
+            int64_t value_2 = 0;
+            {
+                String value_4 = value_0;
+                int64_t value_5 = value_1;
+                int64_t value_6 = source_text_ClosedQuote(value_4, value_5);
+                if (value_6 < 0LL) {
+                    value_2 = (int64_t)(value_4).length;
+                    goto value_3;
+                }
+                value_2 = value_6;
+            value_3: ;
+            }
+            at = value_2;
+            continue;
+        }
+        bool value_7 = (int64_t)(needle).length <= (int64_t)((uint64_t)((int64_t)(source).length) - (uint64_t)at) && StringEqual(StringRangeAt(source, (int64_t)at, (int64_t)((int64_t)((uint64_t)at + (uint64_t)((int64_t)(needle).length)))), needle);
+        bool value_8 = value_7;
+        bool value_9 = value_8;
+        if (value_9) {
+            bool value_10 = !word;
+            if (!value_10) {
+                String value_11 = source;
+                int64_t value_12 = (int64_t)((uint64_t)at - UINT64_C(1));
+                uint8_t value_13 = 0;
+                {
+                    String value_15 = value_11;
+                    int64_t value_16 = value_12;
+                    if (value_16 < 0LL || value_16 >= (int64_t)(value_15).length) {
+                        value_13 = 0;
+                        goto value_14;
+                    }
+                    value_13 = (uint8_t)value_15.data[value_16];
+                value_14: ;
+                }
+                bool value_17 = false;
+                {
+                    uint8_t value_19 = value_13;
+                    bool value_20 = (value_19 >= 65 && value_19 <= 90) || (value_19 >= 97 && value_19 <= 122) || (value_19 >= 48 && value_19 <= 57);
+                    value_17 = value_20 || value_19 == 95;
+                }
+                bool value_21 = !value_17;
+                if (value_21) {
+                    String value_22 = source;
+                    int64_t value_23 = (int64_t)((uint64_t)at + (uint64_t)((int64_t)(needle).length));
+                    uint8_t value_24 = 0;
+                    {
+                        String value_26 = value_22;
+                        int64_t value_27 = value_23;
+                        if (value_27 < 0LL || value_27 >= (int64_t)(value_26).length) {
+                            value_24 = 0;
+                            goto value_25;
+                        }
+                        value_24 = (uint8_t)value_26.data[value_27];
+                    value_25: ;
+                    }
+                    bool value_28 = false;
+                    {
+                        uint8_t value_30 = value_24;
+                        bool value_31 = (value_30 >= 65 && value_30 <= 90) || (value_30 >= 97 && value_30 <= 122) || (value_30 >= 48 && value_30 <= 57);
+                        value_28 = value_31 || value_30 == 95;
+                    }
+                    value_21 = !value_28;
+                }
+                value_10 = value_21;
+            }
+            value_9 = value_10;
+        }
+        if (value_9) {
+            return at;
+        }
+        at = (int64_t)((uint64_t)at + UINT64_C(1));
+    }
+    return -1LL;
+}
+
 SourcePart
 source_text_NextSourcePart(String source, int64_t at)
 {
@@ -396,7 +549,21 @@ source_text_NextSourcePart(String source, int64_t at)
     while (at < (int64_t)(source).length) {
         uint8_t byte = (uint8_t)source.data[at];
         if (byte == 34 || byte == 39) {
-            at = source_text_AfterQuote(source, at);
+            String value_0 = source;
+            int64_t value_1 = at;
+            int64_t value_2 = 0;
+            {
+                String value_4 = value_0;
+                int64_t value_5 = value_1;
+                int64_t value_6 = source_text_ClosedQuote(value_4, value_5);
+                if (value_6 < 0LL) {
+                    value_2 = (int64_t)(value_4).length;
+                    goto value_3;
+                }
+                value_2 = value_6;
+            value_3: ;
+            }
+            at = value_2;
         } else if (byte == 44 && depth == 0) {
             break;
         } else {
@@ -426,7 +593,21 @@ source_text_TopLevelAssignment(String source)
     while (at < (int64_t)(source).length) {
         uint8_t byte = (uint8_t)source.data[at];
         if (byte == 34 || byte == 39) {
-            at = source_text_AfterQuote(source, at);
+            String value_0 = source;
+            int64_t value_1 = at;
+            int64_t value_2 = 0;
+            {
+                String value_4 = value_0;
+                int64_t value_5 = value_1;
+                int64_t value_6 = source_text_ClosedQuote(value_4, value_5);
+                if (value_6 < 0LL) {
+                    value_2 = (int64_t)(value_4).length;
+                    goto value_3;
+                }
+                value_2 = value_6;
+            value_3: ;
+            }
+            at = value_2;
         } else {
             if (byte == 40 || byte == 91 || byte == 123) {
                 depth = (int32_t)((uint32_t)depth + 1u);
@@ -435,34 +616,34 @@ source_text_TopLevelAssignment(String source)
                     depth = (int32_t)((uint32_t)depth - 1u);
                 }
             } else {
-                bool value_0 = byte == 61 && depth == 0;
-                if (value_0) {
-                    String value_1 = source;
-                    int64_t value_2 = (int64_t)((uint64_t)at + UINT64_C(1));
-                    uint8_t value_3 = 0;
+                bool value_7 = byte == 61 && depth == 0;
+                if (value_7) {
+                    String value_8 = source;
+                    int64_t value_9 = (int64_t)((uint64_t)at + UINT64_C(1));
+                    uint8_t value_10 = 0;
                     {
-                        String value_5 = value_1;
-                        int64_t value_6 = value_2;
-                        if (value_6 < 0LL || value_6 >= (int64_t)(value_5).length) {
-                            value_3 = 0;
-                            goto value_4;
+                        String value_12 = value_8;
+                        int64_t value_13 = value_9;
+                        if (value_13 < 0LL || value_13 >= (int64_t)(value_12).length) {
+                            value_10 = 0;
+                            goto value_11;
                         }
-                        value_3 = (uint8_t)value_5.data[value_6];
-                    value_4: ;
+                        value_10 = (uint8_t)value_12.data[value_13];
+                    value_11: ;
                     }
-                    value_0 = (value_3 != 61);
+                    value_7 = (value_10 != 61);
                 }
-                bool value_7 = value_0;
-                if (value_7) {
-                    bool value_8 = at == 0LL;
-                    if (!value_8) {
-                        bool value_9 = (uint8_t)source.data[((int64_t)((uint64_t)at - UINT64_C(1)))] != 61 && (uint8_t)source.data[((int64_t)((uint64_t)at - UINT64_C(1)))] != 33;
-                        bool value_10 = value_9 && (uint8_t)source.data[((int64_t)((uint64_t)at - UINT64_C(1)))] != 60 && (uint8_t)source.data[((int64_t)((uint64_t)at - UINT64_C(1)))] != 62;
-                        value_8 = value_10;
+                bool value_14 = value_7;
+                if (value_14) {
+                    bool value_15 = at == 0LL;
+                    if (!value_15) {
+                        bool value_16 = (uint8_t)source.data[((int64_t)((uint64_t)at - UINT64_C(1)))] != 61 && (uint8_t)source.data[((int64_t)((uint64_t)at - UINT64_C(1)))] != 33;
+                        bool value_17 = value_16 && (uint8_t)source.data[((int64_t)((uint64_t)at - UINT64_C(1)))] != 60 && (uint8_t)source.data[((int64_t)((uint64_t)at - UINT64_C(1)))] != 62;
+                        value_15 = value_17;
                     }
-                    value_7 = value_8;
+                    value_14 = value_15;
                 }
-                if (value_7) {
+                if (value_14) {
                     return at;
                 }
             }
@@ -767,24 +948,6 @@ source_text_Byte(String source, int64_t at)
         return 0;
     }
     return (uint8_t)source.data[at];
-}
-
-static int64_t
-source_text_AfterQuote(String source, int64_t at)
-{
-    uint8_t quote = (uint8_t)source.data[at];
-    at = (int64_t)((uint64_t)at + UINT64_C(1));
-    while (at < (int64_t)(source).length) {
-        uint8_t byte = (uint8_t)source.data[at];
-        at = (int64_t)((uint64_t)at + UINT64_C(1));
-        if (byte == quote) {
-            break;
-        }
-        if (byte == 92 && at < (int64_t)(source).length) {
-            at = (int64_t)((uint64_t)at + UINT64_C(1));
-        }
-    }
-    return at;
 }
 
 static int64_t

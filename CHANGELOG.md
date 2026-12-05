@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Compiler source and type parsing share quote and delimiter scans. Quoted
+  parentheses and directive markers in generic value arguments retain their
+  literal meaning during type rewriting and record-field parsing.
+
 - Bootstrap proofs validate the published manifest layout, without unlisted
   dependency headers masking missing include paths in seed consumers.
 

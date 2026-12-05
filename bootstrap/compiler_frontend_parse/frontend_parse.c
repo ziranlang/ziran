@@ -835,25 +835,13 @@ private_parse_parse_type_parameters(uint8_t* after, uint8_t* keyword, uint8_t* n
         value_7 = (uint8_t*)(((size_t)(value_9) + value_10));
     }
     uint8_t* start = value_7;
-    size_t length = 0;
-    int32_t depth = 1;
-    while (start[length] != 0) {
-        if (start[length] == 40) {
-            depth = (int32_t)((uint32_t)depth + 1u);
-        } else if (start[length] == 41) {
-            depth = (int32_t)((uint32_t)depth - 1u);
-        }
-        if (depth == 0) {
-            break;
-        }
-        length = length + 1;
-    }
-    bool value_11 = depth != 0 || length == 0 || length >= 4096;
+    int64_t close = source_ClosingParenthesis(frontend_parse_source_view(open));
+    bool value_11 = close <= 1LL || (int64_t)((uint64_t)close - UINT64_C(1)) >= 4096LL;
     if (!value_11) {
-        size_t value_12 = length + 1;
+        size_t value_12 = (size_t)(close) + 1;
         uint8_t* value_13 = (void *)0;
         {
-            uint8_t* value_15 = start;
+            uint8_t* value_15 = open;
             size_t value_16 = value_12;
             value_13 = (uint8_t*)(((size_t)(value_15) + value_16));
         }
@@ -863,6 +851,7 @@ private_parse_parse_type_parameters(uint8_t* after, uint8_t* keyword, uint8_t* n
     if (value_11) {
         return 0;
     }
+    size_t length = (size_t)(((int64_t)((uint64_t)close - UINT64_C(1))));
     uint8_t source[4096] = {0};
     uint8_t parts[16][128] = {0};
     zir_foreign_frontend_parse__memcpy((void*)(&(source)), (void*)(start), length);
@@ -874,10 +863,10 @@ private_parse_parse_type_parameters(uint8_t* after, uint8_t* keyword, uint8_t* n
     }
     size_t used = 0;
     {
-        int32_t range_first_32 = 0;
-        int32_t range_last_32 = (int32_t)((uint32_t)count - 1u);
-        int32_t i = range_first_32;
-        if (i <= range_last_32) for (;;) {
+        int32_t range_first_20 = 0;
+        int32_t range_last_20 = (int32_t)((uint32_t)count - 1u);
+        int32_t i = range_first_20;
+        if (i <= range_last_20) for (;;) {
             uint8_t* part = (uint8_t*)(&(parts[i]));
             if (part[0] == 36) {
                 uint8_t* value_19 = (void *)0;
@@ -970,7 +959,7 @@ private_parse_parse_type_parameters(uint8_t* after, uint8_t* keyword, uint8_t* n
             }
             uint8_t* value_50 = &(names[used]);
             (*value_50) = 0;
-            if (i == range_last_32) {
+            if (i == range_last_20) {
                 break;
             }
             i = (int32_t)((uint32_t)i + 1u);

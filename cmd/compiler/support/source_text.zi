@@ -159,6 +159,59 @@ EscapeCString :: (source: string, output: []u8) -> s64 {
     return used
 }
 
+// The index after a quoted literal, or -1 if it does not close. Escaped
+// bytes never close a literal. Callers choose whether an unfinished quote
+// is an error or consumes the rest of their bounded text.
+ClosedQuote :: (source: string, at: s64) -> s64 {
+    if at < 0 || at >= source.count { return -1 }
+    quote := source[at]
+    at += 1
+    while at < source.count {
+        byte := source[at]
+        at += 1
+        if byte == #char "\\" && at < source.count { at += 1 }
+        else if byte == quote { return at }
+    }
+    return -1
+}
+
+AfterQuote :: (source: string, at: s64) -> s64 {
+    end := ClosedQuote(source, at)
+    if end < 0 { return source.count }
+    return end
+}
+
+ClosingParenthesis :: (source: string) -> s64 {
+    if source.count == 0 || source[0] != #char "(" { return -1 }
+    depth: s32 = 0
+    at: s64 = 0
+    while at < source.count {
+        byte := source[at]
+        if byte == #char "\"" || byte == #char "'" { at = AfterQuote(source, at); continue }
+        if byte == #char "(" { depth += 1 }
+        else if byte == #char ")" { depth -= 1; if depth == 0 { return at } }
+        at += 1
+    }
+    return -1
+}
+
+// First match outside quoted literals, optionally bounded by identifier bytes.
+// Empty text has no match; a nonempty source may match an empty needle at 0.
+FindUnquoted :: (source: string, needle: string, word: bool) -> s64 {
+    at: s64 = 0
+    while at < source.count {
+        if source[at] == #char "\"" || source[at] == #char "'" {
+            at = AfterQuote(source, at)
+            continue
+        }
+        if needle.count <= source.count - at && source[at:at + needle.count] == needle && (!word ||
+            !IdentifierByte(Byte(source, at - 1)) &&
+            !IdentifierByte(Byte(source, at + needle.count))) { return at }
+        at += 1
+    }
+    return -1
+}
+
 // next is -1 at the end. Commas inside quotes or nested delimiters stay in
 // the part; unterminated quotes stop at the input boundary.
 NextSourcePart :: (source: string, at: s64) -> SourcePart {
@@ -350,17 +403,6 @@ Procedures: [16]string = .{"operator_equal", "operator_not_equal", "operator_les
 Byte :: (source: string, at: s64) -> u8 {
     if at < 0 || at >= source.count { return 0 }
     return source[at]
-}
-AfterQuote :: (source: string, at: s64) -> s64 {
-    quote := source[at]
-    at += 1
-    while at < source.count {
-        byte := source[at]
-        at += 1
-        if byte == quote { break }
-        if byte == #char "\\" && at < source.count { at += 1 }
-    }
-    return at
 }
 EscapeByte :: (byte: u8, c_string: bool, output: []u8) -> s64 {
     output[0] = #char "\\"

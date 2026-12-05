@@ -524,7 +524,7 @@ $(TEXT_OBJECT): $(TEXT_READY) $(BUILD_DIR)/.compiler-flags
 	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(TEXT_C)/source_text.c
 
 $(call obj,bootstrap/runtime/zir_parse.c): $(SOURCE_READY)
-$(SOURCE_OBJECT): $(SOURCE_READY) $(BUILD_DIR)/.compiler-flags
+$(SOURCE_OBJECT): $(SOURCE_READY) $(TEXT_READY) $(BUILD_DIR)/.compiler-flags
 	@mkdir -p $(dir $@)
 	$(NICE) $(CC) $(CFLAGS) $(FRAMEFLAGS) $(DEPFLAGS) -c -o $@ $(SOURCE_C)/source.c
 
@@ -1046,8 +1046,10 @@ $(eval $(call compiler-port-rules,check_types,$(IR_READY),cmd/compiler/ir/ir.zi)
 $(foreach module,$(CHECK_CORE_MODULES),\
     $(eval $(call compiler-port-rules,$(module),$(CHECK_PORT_HEADERS),$(CHECK_PORT_IMPORTS))))
 $(call compiler-port-object,check_value): $(TEXT_READY) $(TYPE_READY)
+$(call compiler-port-object,check_link): $(TEXT_READY)
 ifneq ($(BOOTSTRAP),1)
 $(call compiler-port-dir,check_value)/.generated: cmd/compiler/support/source_text.zi cmd/compiler/frontend/type.zi
+$(call compiler-port-dir,check_link)/.generated: cmd/compiler/support/source_text.zi
 endif
 $(eval $(call compiler-port-rules,check_s12_types,$(CHECK_PORT_HEADERS),$(CHECK_PORT_IMPORTS)))
 $(eval $(call compiler-port-rules,check_generic,$(CHECK_PORT_HEADERS) $(TEXT_READY) $(TYPE_READY) $(SERVICES_READY) $(call compiler-port-ready,parse_types),$(CHECK_PORT_IMPORTS) cmd/compiler/support/source_text.zi cmd/compiler/frontend/type.zi cmd/compiler/host/services.zi cmd/compiler/frontend/parse_types.zi std/vec.zi))
@@ -1197,7 +1199,7 @@ $(TEXT_C)/.generated: cmd/compiler/support/source_text.zi $(BOOTSTRAP_BIN)
 	    -o $(TEXT_C) cmd/compiler/support/source_text.zi
 	touch $@
 
-$(SOURCE_C)/.generated: cmd/compiler/frontend/source.zi $(BOOTSTRAP_BIN)
+$(SOURCE_C)/.generated: cmd/compiler/frontend/source.zi cmd/compiler/support/source_text.zi $(BOOTSTRAP_BIN)
 	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd/compiler/frontend \
 	    -o $(SOURCE_C) cmd/compiler/frontend/source.zi
 	touch $@

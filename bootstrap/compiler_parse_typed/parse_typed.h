@@ -4,6 +4,51 @@
 
 #include <stdint.h>
 #include "zir_slice.h"
+#ifndef ZIRAN_CONCRETE_FORWARD___type_96b0e12b62bba748
+#define ZIRAN_CONCRETE_FORWARD___type_96b0e12b62bba748
+typedef struct __type_96b0e12b62bba748 __type_96b0e12b62bba748;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_d1d99a9e9293b500
+#define ZIRAN_CONCRETE_FORWARD___type_d1d99a9e9293b500
+typedef struct __type_d1d99a9e9293b500 __type_d1d99a9e9293b500;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_886f09749fb051ba
+#define ZIRAN_CONCRETE_FORWARD___type_886f09749fb051ba
+typedef struct __type_886f09749fb051ba __type_886f09749fb051ba;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_5e8a133df7b9fabd
+#define ZIRAN_CONCRETE_FORWARD___type_5e8a133df7b9fabd
+typedef struct __type_5e8a133df7b9fabd __type_5e8a133df7b9fabd;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_5e8a113df7b9f757
+#define ZIRAN_CONCRETE_FORWARD___type_5e8a113df7b9f757
+typedef struct __type_5e8a113df7b9f757 __type_5e8a113df7b9f757;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_96be712b62c72654
+#define ZIRAN_CONCRETE_FORWARD___type_96be712b62c72654
+typedef struct __type_96be712b62c72654 __type_96be712b62c72654;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_dc406ab8cf493bb8
+#define ZIRAN_CONCRETE_FORWARD___type_dc406ab8cf493bb8
+typedef struct __type_dc406ab8cf493bb8 __type_dc406ab8cf493bb8;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_ea874e7d0804881f
+#define ZIRAN_CONCRETE_FORWARD___type_ea874e7d0804881f
+typedef struct __type_ea874e7d0804881f __type_ea874e7d0804881f;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_d11e2d94bee0331e
+#define ZIRAN_CONCRETE_FORWARD___type_d11e2d94bee0331e
+typedef struct __type_d11e2d94bee0331e __type_d11e2d94bee0331e;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_0f07d59dfa3f16bb
+#define ZIRAN_CONCRETE_FORWARD___type_0f07d59dfa3f16bb
+typedef struct __type_0f07d59dfa3f16bb __type_0f07d59dfa3f16bb;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_5e81bb4bf0f0fe6a
+#define ZIRAN_CONCRETE_FORWARD___type_5e81bb4bf0f0fe6a
+typedef struct __type_5e81bb4bf0f0fe6a __type_5e81bb4bf0f0fe6a;
+#endif
+#include "fixed_array.h"
 #include "foreign_ir.h"
 #include "foreign.h"
 #include "ir.h"
@@ -27,6 +72,83 @@ extern "C" {
 #ifdef ZIRAN_PARSE_TYPED_H_PRIVATE
 #define CompileMarkerSeparator 31
 #endif
+#ifndef ZIRAN_CONCRETE___type_96b0e12b62bba748
+#define ZIRAN_CONCRETE___type_96b0e12b62bba748
+
+struct __type_96b0e12b62bba748 {
+    uint8_t items[128];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_d1d99a9e9293b500
+#define ZIRAN_CONCRETE___type_d1d99a9e9293b500
+
+struct __type_d1d99a9e9293b500 {
+    uint8_t items[4096];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_886f09749fb051ba
+#define ZIRAN_CONCRETE___type_886f09749fb051ba
+
+struct __type_886f09749fb051ba {
+    uint8_t items[32];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_5e8a133df7b9fabd
+#define ZIRAN_CONCRETE___type_5e8a133df7b9fabd
+
+struct __type_5e8a133df7b9fabd {
+    uint8_t* items[6];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_5e8a113df7b9f757
+#define ZIRAN_CONCRETE___type_5e8a113df7b9f757
+
+struct __type_5e8a113df7b9f757 {
+    uint8_t* items[4];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_96be712b62c72654
+#define ZIRAN_CONCRETE___type_96be712b62c72654
+
+struct __type_96be712b62c72654 {
+    uint8_t items[160];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_dc406ab8cf493bb8
+#define ZIRAN_CONCRETE___type_dc406ab8cf493bb8
+
+struct __type_dc406ab8cf493bb8 {
+    uint8_t items[1024];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_ea874e7d0804881f
+#define ZIRAN_CONCRETE___type_ea874e7d0804881f
+
+struct __type_ea874e7d0804881f {
+    uint8_t items[2];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_d11e2d94bee0331e
+#define ZIRAN_CONCRETE___type_d11e2d94bee0331e
+
+struct __type_d11e2d94bee0331e {
+    StoreStep items[16];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_0f07d59dfa3f16bb
+#define ZIRAN_CONCRETE___type_0f07d59dfa3f16bb
+
+struct __type_0f07d59dfa3f16bb {
+    int32_t items[16];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_5e81bb4bf0f0fe6a
+#define ZIRAN_CONCRETE___type_5e81bb4bf0f0fe6a
+
+struct __type_5e81bb4bf0f0fe6a {
+    uint8_t* items[16];
+};
+#endif
 int32_t CheckRecordTypeArgument(ZirModule* module, uint8_t* type);
 int32_t CheckRecordValueArgument(ZirModule* module, uint8_t* type, CompileValue* value);
 int32_t private_parse_evaluate_typed_node_in_state(EvaluationState* evaluation, ZirFunction* probe, int32_t index, ZirModule* module, uint8_t* path, int32_t depth, int32_t* fuel, CompileValue* result);
@@ -43,10 +165,10 @@ int32_t EvaluateCompileExpression(ZirModule* module, uint8_t* source, ZirSourceS
 int32_t EvaluateCompileValue(ZirModule* module, uint8_t* source, ZirSourceSpan span, CompileValue* value);
 int32_t EvaluateCompileLiteral(ZirModule* module, uint8_t* source, ZirSourceSpan span, int32_t executing, uint8_t** literal, ZirModule** type_owner);
 int32_t EvaluateCompileRun(ZirModule* module, uint8_t* source, ZirSourceSpan span, uint8_t** literal, ZirModule** type_owner, int32_t* exhausted);
-ZirBoundCondition* PrepareBoundCondition(ZirModule* module, uint8_t* source, ZirSourceSpan span, ParserArray128_u8* names, ParserArray128_u8* types, int32_t count);
-int32_t EvaluateBoundCondition(ZirBoundCondition* condition, ParserArray128_u8* exprs, int64_t* values, int32_t* truth);
+ZirBoundCondition* PrepareBoundCondition(ZirModule* module, uint8_t* source, ZirSourceSpan span, __type_96b0e12b62bba748* names, __type_96b0e12b62bba748* types, int32_t count);
+int32_t EvaluateBoundCondition(ZirBoundCondition* condition, __type_96b0e12b62bba748* exprs, int64_t* values, int32_t* truth);
 void FreeBoundCondition(ZirBoundCondition* condition);
-int32_t EvaluateCompileConditionBound(ZirModule* module, uint8_t* source, ZirSourceSpan span, ParserArray128_u8* names, ParserArray128_u8* types, ParserArray128_u8* exprs, int64_t* values, int32_t count, int32_t* truth);
+int32_t EvaluateCompileConditionBound(ZirModule* module, uint8_t* source, ZirSourceSpan span, __type_96b0e12b62bba748* names, __type_96b0e12b62bba748* types, __type_96b0e12b62bba748* exprs, int64_t* values, int32_t count, int32_t* truth);
 int32_t private_parse_CachedParse(ZirModule* module, uint8_t* text, ZirSourceSpan span, ZirFunction* scratch, ZirFunction** probe);
 void* private_parse_ParseCacheEnter(void);
 void private_parse_ParseCacheLeave(void* saved);

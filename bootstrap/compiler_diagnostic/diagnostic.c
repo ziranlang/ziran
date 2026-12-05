@@ -5,6 +5,7 @@
 #define ZIRAN_DIAGNOSTIC_H_PRIVATE 1
 #include "diagnostic.h"
 #undef ZIRAN_DIAGNOSTIC_H_PRIVATE
+#include "fixed_array.h"
 #include "foreign_ir.h"
 #include "foreign.h"
 void zir_foreign_diagnostic__CompilerEmitMessage(CompilerMessage* message) ZIRAN_ASM_SYMBOL("CompilerEmitMessage");
@@ -20,25 +21,25 @@ void* zir_foreign_diagnostic__memcpy(void* ziran_keyword___dest_0, void* ziran_k
 void* zir_foreign_diagnostic__realloc(void* ziran_keyword___ptr_0, size_t ziran_keyword___size_0) ZIRAN_ASM_SYMBOL("realloc");
 ZirDocument* zir_foreign_diagnostic__DocumentWithSuffix(uint8_t* path) ZIRAN_ASM_SYMBOL("DocumentWithSuffix");
 void zir_foreign_diagnostic__S15PlatformDiagnosticLog(int32_t warning, uint8_t* path, int32_t line, int32_t column, uint8_t* message, uint8_t* code) ZIRAN_ASM_SYMBOL("S15PlatformDiagnosticLog");
-size_t zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_23(uint8_t* ziran_keyword___s_0) ZIRAN_ASM_SYMBOL("strlen");
-int32_t zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_24(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) ZIRAN_ASM_SYMBOL("snprintf");
-uint8_t* zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_25(ZirSourceSpan span) ZIRAN_ASM_SYMBOL("SpanPath");
-int32_t zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_26(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0) ZIRAN_ASM_SYMBOL("strcmp");
-void zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_27(void* arg0, int32_t arg1) ZIRAN_ASM_SYMBOL("S15IntStore");
-int32_t zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_28(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0, size_t ziran_keyword___n_0) ZIRAN_ASM_SYMBOL("strncmp");
-int32_t zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_29(void* arg0) ZIRAN_ASM_SYMBOL("S15IntLoad");
-uint8_t* zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_30(uint8_t* ziran_keyword___name_0) ZIRAN_ASM_SYMBOL("getenv");
-int32_t zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_31(void* arg0, int32_t* arg1, int32_t arg2) ZIRAN_ASM_SYMBOL("S15IntCompare");
-int32_t zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_32(void* arg0) ZIRAN_ASM_SYMBOL("S15FlagTake");
-void zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_33(void* arg0) ZIRAN_ASM_SYMBOL("S15FlagClear");
-int32_t zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_34(void* arg0, int32_t arg1) ZIRAN_ASM_SYMBOL("S15IntAdd");
-void* zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_35(void) ZIRAN_ASM_SYMBOL("CompilerStandardError");
-int32_t zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_36(uint8_t* s, void* stream) ZIRAN_ASM_SYMBOL("fputs");
-uint8_t* zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_37(uint8_t* haystack, uint8_t* needle) ZIRAN_ASM_SYMBOL("strstr");
-void* zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_38(uint8_t* path, uint8_t* mode) ZIRAN_ASM_SYMBOL("fopen");
-uint8_t* zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_39(uint8_t* ziran_keyword___s_0, int32_t ziran_keyword___n_0, void* ziran_keyword___stream_0) ZIRAN_ASM_SYMBOL("fgets");
-int32_t zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_40(void* stream) ZIRAN_ASM_SYMBOL("fclose");
-ZirSourceSpan zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_41(ZirSourceSpan span) ZIRAN_ASM_SYMBOL("ConvertedSourceSpan");
+size_t zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_25(uint8_t* ziran_keyword___s_0) ZIRAN_ASM_SYMBOL("strlen");
+int32_t zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_26(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) ZIRAN_ASM_SYMBOL("snprintf");
+uint8_t* zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_27(ZirSourceSpan span) ZIRAN_ASM_SYMBOL("SpanPath");
+int32_t zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_28(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0) ZIRAN_ASM_SYMBOL("strcmp");
+void zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_29(void* arg0, int32_t arg1) ZIRAN_ASM_SYMBOL("S15IntStore");
+int32_t zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_30(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0, size_t ziran_keyword___n_0) ZIRAN_ASM_SYMBOL("strncmp");
+int32_t zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_31(void* arg0) ZIRAN_ASM_SYMBOL("S15IntLoad");
+uint8_t* zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_32(uint8_t* ziran_keyword___name_0) ZIRAN_ASM_SYMBOL("getenv");
+int32_t zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_33(void* arg0, int32_t* arg1, int32_t arg2) ZIRAN_ASM_SYMBOL("S15IntCompare");
+int32_t zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_34(void* arg0) ZIRAN_ASM_SYMBOL("S15FlagTake");
+void zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_35(void* arg0) ZIRAN_ASM_SYMBOL("S15FlagClear");
+int32_t zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_36(void* arg0, int32_t arg1) ZIRAN_ASM_SYMBOL("S15IntAdd");
+void* zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_37(void) ZIRAN_ASM_SYMBOL("CompilerStandardError");
+int32_t zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_38(uint8_t* s, void* stream) ZIRAN_ASM_SYMBOL("fputs");
+uint8_t* zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_39(uint8_t* haystack, uint8_t* needle) ZIRAN_ASM_SYMBOL("strstr");
+void* zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_40(uint8_t* path, uint8_t* mode) ZIRAN_ASM_SYMBOL("fopen");
+uint8_t* zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_41(uint8_t* ziran_keyword___s_0, int32_t ziran_keyword___n_0, void* ziran_keyword___stream_0) ZIRAN_ASM_SYMBOL("fgets");
+int32_t zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_42(void* stream) ZIRAN_ASM_SYMBOL("fclose");
+ZirSourceSpan zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_43(ZirSourceSpan span) ZIRAN_ASM_SYMBOL("ConvertedSourceSpan");
 #include "ziran_compiler.h"
 static int32_t diagnostic_collector_room(size_t need) ZIRAN_MAYBE_UNUSED;
 static size_t diagnostic_utf8_length(uint8_t* at) ZIRAN_MAYBE_UNUSED;
@@ -136,8 +137,8 @@ diagnostic_utf8_length(uint8_t* at)
 static void
 diagnostic_put(JsonBuffer* out, uint8_t* text)
 {
-    size_t size = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_23(text);
-    if (size > ((size_t)(sizeof(ParserArray32768_u8)) - (size_t)(128LL)) - out->count) {
+    size_t size = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_25(text);
+    if (size > ((size_t)(sizeof(__type_9dadb3b766086791)) - (size_t)(128LL)) - out->count) {
         int32_t* value_0 = &(out->failed);
         (*value_0) = 1;
         return;
@@ -151,8 +152,8 @@ diagnostic_put(JsonBuffer* out, uint8_t* text)
 static void
 diagnostic_number(JsonBuffer* out, size_t value)
 {
-    ParserArray32_u8 text = {0};
-    zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_24((uint8_t*)(&(text.items)), (size_t)(sizeof(ParserArray32_u8)), parse_types_ParserCString(StringLiteral("%zu")), value);
+    __type_886f09749fb051ba text = {0};
+    zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_26((uint8_t*)(&(text.items)), (size_t)(sizeof(__type_886f09749fb051ba)), parse_types_ParserCString(StringLiteral("%zu")), value);
     diagnostic_put(out, (uint8_t*)(&(text.items)));
 }
 
@@ -187,7 +188,7 @@ diagnostic_string_local(JsonBuffer* out, uint8_t* value, size_t limit)
             if (length > limit - count) {
                 goto zir_loop_break_1;
             }
-            CheckArray8_u8 text = {0};
+            __type_ea87587d0804991d text = {0};
             if ((int32_t)(cursor[0]) == 34 || (int32_t)(cursor[0]) == 92) {
                 uint8_t* value_4 = &(text.items[0]);
                 (*value_4) = 92;
@@ -207,7 +208,7 @@ diagnostic_string_local(JsonBuffer* out, uint8_t* value, size_t limit)
                 }
                 if (value_7) {
                     uint8_t* value_11 = parse_types_ParserCString(StringLiteral("\\u%04x"));
-                    zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_24((uint8_t*)(&(text.items)), (size_t)(sizeof(CheckArray8_u8)), value_11, (int32_t)(cursor[0]));
+                    zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_26((uint8_t*)(&(text.items)), (size_t)(sizeof(__type_ea87587d0804991d)), value_11, (int32_t)(cursor[0]));
                 } else {
                     zir_foreign_diagnostic__memcpy((void*)((uint8_t*)(&(text.items))), (void*)(cursor), length);
                 }
@@ -243,9 +244,9 @@ diagnostic_nullable(JsonBuffer* out, uint8_t* value)
 static void
 diagnostic_json_span(JsonBuffer* out, ZirSourceSpan span)
 {
-    uint8_t* path = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_25(span);
+    uint8_t* path = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_27(span);
     diagnostic_put(out, parse_types_ParserCString(StringLiteral("\"path\":")));
-    if (zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_23(path) <= (size_t)(1024LL)) {
+    if (zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_25(path) <= (size_t)(1024LL)) {
         diagnostic_string_local(out, path, (size_t)(1024LL));
     } else {
         diagnostic_put(out, parse_types_ParserCString(StringLiteral("null")));
@@ -313,11 +314,11 @@ int32_t
 SetDiagnosticFormat(uint8_t* format)
 {
     (void)sizeof("ziran.c.export-root");
-    if (zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_26(format, parse_types_ParserCString(StringLiteral("json"))) == 0) {
-        zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_27((void*)(&(diagnostic_diagnostic_json)), 1);
+    if (zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_28(format, parse_types_ParserCString(StringLiteral("json"))) == 0) {
+        zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_29((void*)(&(diagnostic_diagnostic_json)), 1);
     } else {
-        if (zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_26(format, parse_types_ParserCString(StringLiteral("text"))) == 0) {
-            zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_27((void*)(&(diagnostic_diagnostic_json)), 0);
+        if (zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_28(format, parse_types_ParserCString(StringLiteral("text"))) == 0) {
+            zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_29((void*)(&(diagnostic_diagnostic_json)), 0);
         } else {
             return 0;
         }
@@ -336,14 +337,14 @@ SetDiagnosticFormatFromArguments(int32_t argc, uint8_t** argv)
             bool value_1 = value_0;
             if (value_1) {
                 uint8_t* value_2 = argv[i];
-                bool value_3 = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_26(value_2, parse_types_ParserCString(StringLiteral("--"))) != 0;
+                bool value_3 = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_28(value_2, parse_types_ParserCString(StringLiteral("--"))) != 0;
                 value_1 = value_3;
             }
             if (!value_1) { break; }
             bool check_loop_19 = true;
             (void)check_loop_19;
             uint8_t* value_4 = argv[i];
-            bool value_5 = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_28(value_4, parse_types_ParserCString(StringLiteral("--diagnostics=")), (size_t)(14LL)) != 0;
+            bool value_5 = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_30(value_4, parse_types_ParserCString(StringLiteral("--diagnostics=")), (size_t)(14LL)) != 0;
             if (!value_5) {
                 SetDiagnosticFormat((uint8_t*)(((size_t)(argv[i]) + ((size_t)(14LL) * sizeof(uint8_t)))));
             }
@@ -356,43 +357,43 @@ int32_t
 DiagnosticJsonEnabled(void)
 {
     (void)sizeof("ziran.c.export-root");
-    if (zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_29((void*)(&(diagnostic_diagnostic_json))) < 0) {
-        uint8_t* environment = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_30(parse_types_ParserCString(StringLiteral("ZIRAN_DIAGNOSTICS")));
+    if (zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_31((void*)(&(diagnostic_diagnostic_json))) < 0) {
+        uint8_t* environment = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_32(parse_types_ParserCString(StringLiteral("ZIRAN_DIAGNOSTICS")));
         int32_t unset = -1;
         bool value_0 = environment != (uint8_t*)(((void *)0));
         bool value_1 = value_0;
         if (value_1) {
-            bool value_2 = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_26(environment, parse_types_ParserCString(StringLiteral("json"))) != 0;
+            bool value_2 = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_28(environment, parse_types_ParserCString(StringLiteral("json"))) != 0;
             value_1 = !value_2;
         }
         int32_t value_3 = 0;
         if (value_1) {
             value_3 = 1;
         }
-        zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_31((void*)(&(diagnostic_diagnostic_json)), &(unset), value_3);
+        zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_33((void*)(&(diagnostic_diagnostic_json)), &(unset), value_3);
     }
-    return zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_29((void*)(&(diagnostic_diagnostic_json)));
+    return zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_31((void*)(&(diagnostic_diagnostic_json)));
 }
 
 void
 ZiranDiagnosticsBeginCollection(void)
 {
     (void)sizeof("ziran.c.export-root");
-    while (zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_32((void*)(&(diagnostic_diagnostic_lock))) != 0) {
+    while (zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_34((void*)(&(diagnostic_diagnostic_lock))) != 0) {
         bool check_loop_20 = true;
         (void)check_loop_20;
     }
     diagnostic_collecting = 1;
     diagnostic_collector_count = (size_t)(0LL);
     diagnostic_collector_entries = 0;
-    zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_33((void*)(&(diagnostic_diagnostic_lock)));
+    zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_35((void*)(&(diagnostic_diagnostic_lock)));
 }
 
 uint8_t*
 ZiranDiagnosticsEndCollection(void)
 {
     (void)sizeof("ziran.c.export-root");
-    while (zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_32((void*)(&(diagnostic_diagnostic_lock))) != 0) {
+    while (zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_34((void*)(&(diagnostic_diagnostic_lock))) != 0) {
         bool check_loop_21 = true;
         (void)check_loop_21;
     }
@@ -408,7 +409,7 @@ ZiranDiagnosticsEndCollection(void)
     }
     diagnostic_collector_count = (size_t)(0LL);
     diagnostic_collector_entries = 0;
-    zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_33((void*)(&(diagnostic_diagnostic_lock)));
+    zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_35((void*)(&(diagnostic_diagnostic_lock)));
     return taken;
 }
 
@@ -416,7 +417,7 @@ void
 DiagnosticOutOfMemory(void)
 {
     (void)sizeof("ziran.c.export-root");
-    zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_34((void*)(&(diagnostic_diagnostic_errors)), 1);
+    zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_36((void*)(&(diagnostic_diagnostic_errors)), 1);
     CompilerMessage value_0 = {0};
     value_0.kind = CompilerMessageKind_Diagnostic;
     uint8_t* value_1 = parse_types_ParserCString(StringLiteral("error"));
@@ -430,10 +431,10 @@ DiagnosticOutOfMemory(void)
     if (DiagnosticJsonEnabled() != 0) {
         String value_4 = StringLiteral("{\"schema_version\":2,\"severity\":\"error\",\"code\":\"compiler.memory\",\"message\":\"out of memory\",\"path\":\"\",\"line\":0,\"column\":0,\"end_line\":0,\"end_column\":0,\"semantic_id\":null,\"cause\":null,\"document\":null,\"related_graph\":{\"nodes\":[],\"edges\":[]},\"alternatives\":[],\"truncation\":{\"message\":false,\"metadata\":false}}\n");
         uint8_t* value_5 = parse_types_ParserCString(value_4);
-        zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_36(value_5, zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_35());
+        zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_38(value_5, zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_37());
     } else {
         uint8_t* value_6 = parse_types_ParserCString(StringLiteral("ziran: out of memory\n"));
-        zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_36(value_6, zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_35());
+        zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_38(value_6, zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_37());
     }
 }
 
@@ -452,8 +453,8 @@ diagnostic_alloc_buffers(void)
 static void
 diagnostic_source_excerpt(ZirSourceSpan span, DiagnosticDetails* details, uint8_t* message)
 {
-    void* stream = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_35();
-    uint8_t* path = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_25(span);
+    void* stream = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_37();
+    uint8_t* path = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_27(span);
     ZirDocument* value_0 = (void *)0;
     if (details != ((void *)0)) {
         value_0 = details->document;
@@ -466,9 +467,9 @@ diagnostic_source_excerpt(ZirSourceSpan span, DiagnosticDetails* details, uint8_
     }
     if (document != ((void *)0) && document->rewritten == 0) {
         ZirSourceSpan whole = {.context = (struct CompilerContext *)((uint8_t*)(document->context)), .file = document->file, .line = 0, .column = 0, .end_line = 0, .end_column = 0};
-        uint8_t* value_1 = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_25(whole);
+        uint8_t* value_1 = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_27(whole);
         if (value_1[0] != 0) {
-            path = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_25(whole);
+            path = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_27(whole);
         }
     }
     if ((document == ((void *)0) || document->rewritten == 0) && span.line > 0 && span.column > 0 && path[0] != 0) {
@@ -488,7 +489,7 @@ diagnostic_source_excerpt(ZirSourceSpan span, DiagnosticDetails* details, uint8_
     bool value_4 = value_3;
     if (value_4) {
         uint8_t* value_5 = message;
-        uint8_t* value_6 = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_37(value_5, parse_types_ParserCString(StringLiteral("expected ")));
+        uint8_t* value_6 = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_39(value_5, parse_types_ParserCString(StringLiteral("expected ")));
         value_4 = (value_6 == ((void *)0));
     }
     if (value_4) {
@@ -506,26 +507,26 @@ diagnostic_source_excerpt(ZirSourceSpan span, DiagnosticDetails* details, uint8_
 static bool
 diagnostic_read_source_line(uint8_t* path, int32_t number, uint8_t* text, int32_t size)
 {
-    void* file = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_38(path, parse_types_ParserCString(StringLiteral("rb")));
+    void* file = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_40(path, parse_types_ParserCString(StringLiteral("rb")));
     if (file == ((void *)0)) {
         return false;
     }
     int32_t current = 0;
     bool found = false;
     while (true) {
-        uint8_t* value_0 = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_39(text, size, file);
+        uint8_t* value_0 = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_41(text, size, file);
         if (!(value_0 != ((void *)0))) { break; }
-        size_t length = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_23(text);
+        size_t length = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_25(text);
         bool whole = length > 0 && text[(length - 1)] == 10;
         if (!whole && length + 1 >= (size_t)(size)) {
             while (true) {
                 bool value_1 = !whole;
                 if (value_1) {
-                    uint8_t* value_2 = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_39(text, size, file);
+                    uint8_t* value_2 = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_41(text, size, file);
                     value_1 = (value_2 != ((void *)0));
                 }
                 if (!value_1) { break; }
-                length = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_23(text);
+                length = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_25(text);
                 whole = length > 0 && text[(length - 1)] == 10;
             }
             current = (int32_t)((uint32_t)current + 1u);
@@ -548,7 +549,7 @@ diagnostic_read_source_line(uint8_t* path, int32_t number, uint8_t* text, int32_
             break;
         }
     }
-    zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_40(file);
+    zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_42(file);
     return found;
 }
 
@@ -556,7 +557,7 @@ static void
 diagnostic_print_caret(void* stream, ZirSourceSpan span, SourceLine* line)
 {
     uint8_t* text = (uint8_t*)(&(line->text));
-    size_t value_0 = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_23(text);
+    size_t value_0 = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_25(text);
     int32_t length = (int32_t)(value_0);
     if (span.column > (int32_t)((uint32_t)length + 1u)) {
         return;
@@ -621,10 +622,10 @@ static void
 diagnostic_report(ZirSourceSpan span, uint8_t* severity, uint8_t* code, DiagnosticDetails* details, uint8_t* message, int32_t message_length, DiagnosticVBuffers* buffers)
 {
     uint8_t* value_0 = parse_types_ParserCString(StringLiteral("%s"));
-    zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_24((uint8_t*)(&(buffers->message.items)), (size_t)(sizeof(ParserArray8192_u8)), value_0, message);
+    zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_26((uint8_t*)(&(buffers->message.items)), (size_t)(sizeof(__type_738c4003d2646def)), value_0, message);
     int32_t json = DiagnosticJsonEnabled();
     uint8_t* value_1 = severity;
-    bool value_2 = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_26(value_1, parse_types_ParserCString(StringLiteral("warning"))) == 0;
+    bool value_2 = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_28(value_1, parse_types_ParserCString(StringLiteral("warning"))) == 0;
     int32_t value_3 = 0;
     if (value_2) {
         value_3 = 1;
@@ -632,14 +633,14 @@ diagnostic_report(ZirSourceSpan span, uint8_t* severity, uint8_t* code, Diagnost
     int32_t warning = value_3;
     zir_foreign_diagnostic__FrontendCacheDiagnostic();
     if (!(warning != 0)) {
-        zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_34((void*)(&(diagnostic_diagnostic_errors)), 1);
+        zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_36((void*)(&(diagnostic_diagnostic_errors)), 1);
     }
     int32_t value_4 = warning;
-    uint8_t* value_5 = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_25(span);
+    uint8_t* value_5 = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_27(span);
     zir_foreign_diagnostic__S15PlatformDiagnosticLog(value_4, value_5, span.line, span.column, (uint8_t*)(&(buffers->message.items)), code);
     CompilerMessage event = {.kind = CompilerMessageKind_Diagnostic, .span = span, .severity = severity, .code = code, .text = &(buffers->message.items[0])};
     zir_foreign_diagnostic__CompilerEmitMessage(&(event));
-    while (zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_32((void*)(&(diagnostic_diagnostic_lock))) != 0) {
+    while (zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_34((void*)(&(diagnostic_diagnostic_lock))) != 0) {
         bool check_loop_22 = true;
         (void)check_loop_22;
     }
@@ -661,7 +662,7 @@ diagnostic_report(ZirSourceSpan span, uint8_t* severity, uint8_t* code, Diagnost
         JsonBuffer* value_12 = out;
         diagnostic_put(value_12, parse_types_ParserCString(StringLiteral(",\"message\":")));
         bool value_13 = diagnostic_string_local(out, (uint8_t*)(&(buffers->message.items)), (size_t)(2048LL)) != 0;
-        bool value_14 = value_13 || message_length < 0 || (size_t)(message_length) >= (size_t)(sizeof(ParserArray8192_u8));
+        bool value_14 = value_13 || message_length < 0 || (size_t)(message_length) >= (size_t)(sizeof(__type_738c4003d2646def));
         int32_t value_15 = 0;
         if (value_14) {
             value_15 = 1;
@@ -671,7 +672,7 @@ diagnostic_report(ZirSourceSpan span, uint8_t* severity, uint8_t* code, Diagnost
         diagnostic_put(value_16, parse_types_ParserCString(StringLiteral(",")));
         diagnostic_json_span(out, span);
         int32_t value_17 = omitted;
-        bool value_18 = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_23(zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_25(span)) > (size_t)(1024LL);
+        bool value_18 = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_25(zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_27(span)) > (size_t)(1024LL);
         int32_t value_19 = 0;
         if (value_18) {
             value_19 = 1;
@@ -680,7 +681,7 @@ diagnostic_report(ZirSourceSpan span, uint8_t* severity, uint8_t* code, Diagnost
         JsonBuffer* value_20 = out;
         diagnostic_put(value_20, parse_types_ParserCString(StringLiteral(",\"semantic_id\":")));
         bool value_21 = details != ((void *)0) && details->semantic_id != ((void *)0);
-        if (value_21 && zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_23(details->semantic_id) == (size_t)(67LL)) {
+        if (value_21 && zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_25(details->semantic_id) == (size_t)(67LL)) {
             diagnostic_nullable(out, details->semantic_id);
         } else {
             JsonBuffer* value_22 = out;
@@ -734,23 +735,23 @@ diagnostic_report(ZirSourceSpan span, uint8_t* severity, uint8_t* code, Diagnost
         bool value_37 = value_36;
         if (value_37) {
             uint8_t* value_38 = kind;
-            bool value_39 = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_26(value_38, parse_types_ParserCString(StringLiteral("type_mismatch"))) != 0;
+            bool value_39 = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_28(value_38, parse_types_ParserCString(StringLiteral("type_mismatch"))) != 0;
             bool value_40 = !value_39;
             if (!value_40) {
                 uint8_t* value_41 = kind;
-                bool value_42 = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_26(value_41, parse_types_ParserCString(StringLiteral("unresolved_name"))) != 0;
+                bool value_42 = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_28(value_41, parse_types_ParserCString(StringLiteral("unresolved_name"))) != 0;
                 value_40 = !value_42;
             }
             bool value_43 = value_40;
             if (!value_43) {
                 uint8_t* value_44 = kind;
-                bool value_45 = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_26(value_44, parse_types_ParserCString(StringLiteral("unresolved_function"))) != 0;
+                bool value_45 = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_28(value_44, parse_types_ParserCString(StringLiteral("unresolved_function"))) != 0;
                 value_43 = !value_45;
             }
             bool value_46 = value_43;
             if (!value_46) {
                 uint8_t* value_47 = kind;
-                bool value_48 = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_26(value_47, parse_types_ParserCString(StringLiteral("target_restriction"))) != 0;
+                bool value_48 = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_28(value_47, parse_types_ParserCString(StringLiteral("target_restriction"))) != 0;
                 value_46 = !value_48;
             }
             value_37 = value_46;
@@ -778,7 +779,7 @@ diagnostic_report(ZirSourceSpan span, uint8_t* severity, uint8_t* code, Diagnost
             JsonBuffer* value_54 = out;
             diagnostic_put(value_54, parse_types_ParserCString(StringLiteral(",\"cause\":null")));
         }
-        ParserArray5__u8 value_55 = {0};
+        __type_5e8a103df7b9f5a4 value_55 = {0};
         uint8_t* value_56[5] = {0};
         uint8_t* value_57 = parse_types_ParserCString(StringLiteral("expected_type"));
         value_56[0] = value_57;
@@ -791,8 +792,8 @@ diagnostic_report(ZirSourceSpan span, uint8_t* severity, uint8_t* code, Diagnost
         uint8_t* value_61 = parse_types_ParserCString(StringLiteral("suggested_name"));
         value_56[4] = value_61;
         memmove(value_55.items, value_56, sizeof(value_55.items));
-        ParserArray5__u8 keys = value_55;
-        ParserArray5__u8 value_62 = {0};
+        __type_5e8a103df7b9f5a4 keys = value_55;
+        __type_5e8a103df7b9f5a4 value_62 = {0};
         uint8_t* value_63[5] = {0};
         uint8_t* value_64 = (void *)0;
         if (details != ((void *)0)) {
@@ -830,7 +831,7 @@ diagnostic_report(ZirSourceSpan span, uint8_t* severity, uint8_t* code, Diagnost
         }
         value_63[4] = value_68;
         memmove(value_62.items, value_63, sizeof(value_62.items));
-        ParserArray5__u8 values = value_62;
+        __type_5e8a103df7b9f5a4 values = value_62;
         {
             size_t i = (size_t)(0LL);
             while (i < (size_t)(5LL)) {
@@ -856,7 +857,7 @@ diagnostic_report(ZirSourceSpan span, uint8_t* severity, uint8_t* code, Diagnost
         diagnostic_put(value_73, parse_types_ParserCString(StringLiteral(",\"related_graph\":{\"nodes\":[")));
         if (details != ((void *)0) && details->related_message != ((void *)0) && details->related_span.line > 0) {
             int32_t value_74 = omitted;
-            bool value_75 = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_23(zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_25(details->related_span)) > (size_t)(1024LL);
+            bool value_75 = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_25(zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_27(details->related_span)) > (size_t)(1024LL);
             int32_t value_76 = 0;
             if (value_75) {
                 value_76 = 1;
@@ -901,16 +902,16 @@ diagnostic_report(ZirSourceSpan span, uint8_t* severity, uint8_t* code, Diagnost
         bool value_92 = value_91;
         if (value_92) {
             size_t value_93 = end - start;
-            bool value_94 = value_93 == zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_23(details->original);
+            bool value_94 = value_93 == zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_25(details->original);
             value_92 = value_94;
         }
         bool value_95 = value_92;
-        bool value_96 = value_95 && zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_23(zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_25(details->edit_span)) <= (size_t)(1024LL);
+        bool value_96 = value_95 && zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_25(zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_27(details->edit_span)) <= (size_t)(1024LL);
         bool value_97 = value_96;
         bool value_98 = value_97;
         if (value_98) {
-            uint8_t* value_99 = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_25(details->edit_span);
-            bool value_100 = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_26(value_99, zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_25(span)) != 0;
+            uint8_t* value_99 = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_27(details->edit_span);
+            bool value_100 = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_28(value_99, zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_27(span)) != 0;
             value_98 = !value_100;
         }
         if (value_98) {
@@ -953,7 +954,7 @@ diagnostic_report(ZirSourceSpan span, uint8_t* severity, uint8_t* code, Diagnost
             JsonBuffer* value_113 = out;
             diagnostic_put(value_113, parse_types_ParserCString(StringLiteral(",\"alternatives\":[]")));
         }
-        ParserArray100_u8 tail = {0};
+        __type_96b7e52b62c1ccc2 tail = {0};
         uint8_t* value_114 = parse_types_ParserCString(StringLiteral(",\"truncation\":{\"message\":%s,\"metadata\":%s}}\n"));
         uint8_t* value_115 = (void *)0;
         if (clipped != 0) {
@@ -972,14 +973,14 @@ diagnostic_report(ZirSourceSpan span, uint8_t* severity, uint8_t* code, Diagnost
             uint8_t* value_121 = parse_types_ParserCString(StringLiteral("false"));
             value_119 = value_121;
         }
-        int32_t count = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_24((uint8_t*)(&(tail.items)), (size_t)(sizeof(ParserArray100_u8)), value_114, value_118, value_119);
+        int32_t count = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_26((uint8_t*)(&(tail.items)), (size_t)(sizeof(__type_96b7e52b62c1ccc2)), value_114, value_118, value_119);
         uint8_t* value_122 = (uint8_t*)(((size_t)((uint8_t*)(&(out->bytes.items))) + ((size_t)(out->count) * sizeof(uint8_t))));
         zir_foreign_diagnostic__memcpy((void*)(value_122), (void*)((uint8_t*)(&(tail.items))), (size_t)(count));
         size_t* value_123 = &(out->count);
         (*value_123) = (*value_123) + (size_t)(count);
         if (json != 0) {
             size_t value_124 = out->count;
-            zir_foreign_diagnostic__fwrite((void*)((uint8_t*)(&(out->bytes.items))), (size_t)(1LL), value_124, zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_35());
+            zir_foreign_diagnostic__fwrite((void*)((uint8_t*)(&(out->bytes.items))), (size_t)(1LL), value_124, zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_37());
         }
         bool value_125 = diagnostic_collecting != 0;
         bool value_126 = value_125;
@@ -1008,13 +1009,13 @@ diagnostic_report(ZirSourceSpan span, uint8_t* severity, uint8_t* code, Diagnost
     bool value_132 = !(json != 0);
     bool value_133 = value_132;
     if (value_133) {
-        uint8_t* value_134 = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_25(span);
+        uint8_t* value_134 = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_27(span);
         value_133 = ((int32_t)((int8_t)(value_134[0])) != 0);
     }
     if (value_133) {
-        void* value_135 = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_35();
+        void* value_135 = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_37();
         uint8_t* value_136 = parse_types_ParserCString(StringLiteral("%s:%d:%d: %s%s\n"));
-        uint8_t* value_137 = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_25(span);
+        uint8_t* value_137 = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_27(span);
         int32_t value_138 = span.line;
         int32_t value_139 = span.column;
         uint8_t* value_140 = (void *)0;
@@ -1028,7 +1029,7 @@ diagnostic_report(ZirSourceSpan span, uint8_t* severity, uint8_t* code, Diagnost
         zir_foreign_diagnostic__fprintf(value_135, value_136, value_137, value_138, value_139, value_140, (uint8_t*)(&(buffers->message.items)));
     } else {
         if (!(json != 0)) {
-            void* value_143 = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_35();
+            void* value_143 = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_37();
             uint8_t* value_144 = parse_types_ParserCString(StringLiteral("ziran: %s%s\n"));
             uint8_t* value_145 = (void *)0;
             if (warning != 0) {
@@ -1045,12 +1046,12 @@ diagnostic_report(ZirSourceSpan span, uint8_t* severity, uint8_t* code, Diagnost
         diagnostic_source_excerpt(span, details, (uint8_t*)(&(buffers->message.items)));
     }
     if (!(json != 0) && details != ((void *)0) && details->related_message != ((void *)0) && details->related_span.line > 0) {
-        void* value_148 = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_35();
+        void* value_148 = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_37();
         uint8_t* value_149 = parse_types_ParserCString(StringLiteral("%s:%d:%d: note: %s\n"));
-        uint8_t* value_150 = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_25(details->related_span);
+        uint8_t* value_150 = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_27(details->related_span);
         zir_foreign_diagnostic__fprintf(value_148, value_149, value_150, details->related_span.line, details->related_span.column, details->related_message);
     }
-    zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_33((void*)(&(diagnostic_diagnostic_lock)));
+    zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_35((void*)(&(diagnostic_diagnostic_lock)));
 }
 
 void
@@ -1058,7 +1059,7 @@ S15DiagnosticMessage(ZirSourceSpan span, uint8_t* severity, uint8_t* code, Diagn
 {
     (void)sizeof("ziran.c.export-root");
     DiagnosticVBuffers* buffers = diagnostic_alloc_buffers();
-    ZirSourceSpan mapped = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_41(span);
+    ZirSourceSpan mapped = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_43(span);
     DiagnosticDetails authored = {0};
     if (details != ((void *)0) && mapped.file != span.file) {
         authored = details[0];
@@ -1074,14 +1075,14 @@ int32_t
 DiagnosticErrorCount(void)
 {
     (void)sizeof("ziran.c.export-root");
-    return zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_29((void*)(&(diagnostic_diagnostic_errors)));
+    return zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_31((void*)(&(diagnostic_diagnostic_errors)));
 }
 
 void
 DiagnosticCountReportedError(void)
 {
     (void)sizeof("ziran.c.export-root");
-    zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_34((void*)(&(diagnostic_diagnostic_errors)), 1);
+    zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_36((void*)(&(diagnostic_diagnostic_errors)), 1);
 }
 
 int32_t

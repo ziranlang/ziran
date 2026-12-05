@@ -1,15 +1,12 @@
+#import, file "../support/fixed_array.zi";
 #import, file "../host/foreign.zi";
 // Parser records shared by source parsing, discovery, and condition selection.
 using IR :: #import, file "../ir/ir.zi";
 
 ZirCompileImportResolver :: #type (context: *void, program: *IR.ZirProgram, module: *IR.ZirModule, source_path: *u8, root: *u8, condition: *u8) -> s32 #c_call;
 
-ParserArray8192_u8 :: struct {
-    items: [8192]u8
-}
-
 CanonicalEnumValuesBuffers :: struct {
-    canonical: ParserArray8192_u8
+    canonical: FixedArray(u8, 8192)
 }
 
 CompileParseContext :: struct {
@@ -28,31 +25,19 @@ CompileParseContext :: struct {
     capture_authored_conditions: s32  // main source pass only, never discovery
 }
 
-ParserArray128_u8 :: struct {
-    items: [128]u8
-}
-
-ParserArray64_u8 :: struct {
-    items: [64]u8
-}
-
 CompileValue :: struct {
     kind: s32
     integer: s64
     real: float64
-    type: ParserArray128_u8
+    type: FixedArray(u8, 128)
     kept: *u8
-    spelling: ParserArray64_u8
+    spelling: FixedArray(u8, 64)
     type_owner: *IR.ZirModule
-}
-
-ParserArray1024_u8 :: struct {
-    items: [1024]u8
 }
 
 DeferredLine :: struct {
     line: *u8
-    rel: ParserArray1024_u8
+    rel: FixedArray(u8, 1024)
     line_no: s32
     scope_public: s32
     scope_file: s32
@@ -64,14 +49,6 @@ DeferredLines :: struct {
     count: s32
 }
 
-ParserArray16384_u8 :: struct {
-    items: [16384]u8
-}
-
-ParserArray24576_u8 :: struct {
-    items: [24576]u8
-}
-
 ZirCondFrame :: struct {
     braces: s32
     selected: s32
@@ -80,45 +57,33 @@ ZirCondFrame :: struct {
     authored_arm: s32
 }
 
-ParserArray8_ZirCondFrame :: struct {
-    items: [8]ZirCondFrame
-}
-
 DiscoverConditionalTypeBuffers :: struct {
-    line: ParserArray16384_u8
-    selected: ParserArray24576_u8
-    frames: ParserArray8_ZirCondFrame
-}
-
-ParserArray2048_u8 :: struct {
-    items: [2048]u8
+    line: FixedArray(u8, 16384)
+    selected: FixedArray(u8, 24576)
+    frames: FixedArray(ZirCondFrame, 8)
 }
 
 DiscoverFileScopeBuffers :: struct {
-    line: ParserArray16384_u8
-    type_source: ParserArray24576_u8
-    function_source: ParserArray24576_u8
-    simple_body: ParserArray24576_u8
-    requested: ParserArray1024_u8
-    candidate: ParserArray2048_u8
-    loaded_rel: ParserArray1024_u8
+    line: FixedArray(u8, 16384)
+    type_source: FixedArray(u8, 24576)
+    function_source: FixedArray(u8, 24576)
+    simple_body: FixedArray(u8, 24576)
+    requested: FixedArray(u8, 1024)
+    candidate: FixedArray(u8, 2048)
+    loaded_rel: FixedArray(u8, 1024)
     discovered: IR.ZirModule
 }
 
-ParserArray4096_u8 :: struct {
-    items: [4096]u8
-}
-
 DiscoverFunctionHeaderBuffers :: struct {
-    line: ParserArray24576_u8
-    args: ParserArray4096_u8
+    line: FixedArray(u8, 24576)
+    args: FixedArray(u8, 4096)
 }
 
 DiscoverNamedTypeBuffers :: struct {
-    normalized: ParserArray24576_u8
-    line: ParserArray16384_u8
+    normalized: FixedArray(u8, 24576)
+    line: FixedArray(u8, 16384)
     type: IR.ZirType
-    lowered: ParserArray8192_u8
+    lowered: FixedArray(u8, 8192)
 }
 
 ImportResolver :: struct {
@@ -131,8 +96,8 @@ LoadFrame :: struct {
     source: *u8
     canonical: *u8
     owned_source: *u8
-    rel: ParserArray1024_u8
-    lookahead: ParserArray16384_u8
+    rel: FixedArray(u8, 1024)
+    lookahead: FixedArray(u8, 16384)
     line_no: s32
     physical_line_no: s32
     have_look: s32
@@ -150,103 +115,67 @@ LowerCompileIfxValueBuffers :: struct {
 }
 
 LowerEnumValuesBuffers :: struct {
-    lowered: ParserArray8192_u8
-    flags: ParserArray8192_u8
-    member: ParserArray4096_u8
+    lowered: FixedArray(u8, 8192)
+    flags: FixedArray(u8, 8192)
+    member: FixedArray(u8, 4096)
 }
 
 LowerSizeOfValueBuffers :: struct {
     probe: IR.ZirFunction
 }
 
-ParserArray4100_u8 :: struct {
-    items: [4100]u8
-}
-
 NormalizeJaiSourceTokensBuffers :: struct {
-    normalized: ParserArray16384_u8
-    literal: ParserArray4100_u8
-    directory: ParserArray1024_u8
+    normalized: FixedArray(u8, 16384)
+    literal: FixedArray(u8, 4100)
+    directory: FixedArray(u8, 1024)
 }
 
 ParseCompileCheckBuffers :: struct {
-    cond: ParserArray4096_u8
-    raw: ParserArray4096_u8
-    msg: ParserArray4096_u8
-}
-
-ParserArray16_ParserArray128_u8 :: struct {
-    items: [16]ParserArray128_u8
-}
-
-ParserArray32768_u8 :: struct {
-    items: [32768]u8
-}
-
-ParserArray16_ParserArray32768_u8 :: struct {
-    items: [16]ParserArray32768_u8
-}
-
-ParserArray32_ParserArray128_u8 :: struct {
-    items: [32]ParserArray128_u8
-}
-
-ParserArray32_ParserArray1024_u8 :: struct {
-    items: [32]ParserArray1024_u8
-}
-
-ParserArray32_LoadFrame :: struct {
-    items: [32]LoadFrame
-}
-
-ParserArray16_ParserArray4096_u8 :: struct {
-    items: [16]ParserArray4096_u8
-}
-
-ParserArray64_ParserArray4096_u8 :: struct {
-    items: [64]ParserArray4096_u8
+    cond: FixedArray(u8, 4096)
+    raw: FixedArray(u8, 4096)
+    msg: FixedArray(u8, 4096)
 }
 
 ParseSourceBuffers :: struct {
-    line: ParserArray16384_u8
-    rel: ParserArray1024_u8
+    line: FixedArray(u8, 16384)
+    rel: FixedArray(u8, 1024)
     pending: *u8
     pending_capacity: usize
     logical: *u8
     logical_capacity: usize
-    results_record: ParserArray128_u8
-    binding_targets: ParserArray16_ParserArray128_u8
-    binding_value: ParserArray4096_u8
-    binding_line: ParserArray4096_u8
-    lookahead: ParserArray16384_u8
-    onelineq: ParserArray16_ParserArray32768_u8
-    tframes: ParserArray8_ZirCondFrame
-    type_frames: ParserArray8_ZirCondFrame
-    foreign_library_names: ParserArray32_ParserArray128_u8
-    foreign_library_targets: ParserArray32_ParserArray1024_u8
-    foreign_library_paths: ParserArray32_ParserArray1024_u8
-    load_frames: ParserArray32_LoadFrame
-    raw: ParserArray16384_u8
-    la: ParserArray16384_u8
-    head: ParserArray32768_u8
-    body: ParserArray32768_u8
-    tail: ParserArray32768_u8
-    reason: ParserArray4096_u8
-    payload: ParserArray4096_u8
-    requested: ParserArray1024_u8
-    candidate: ParserArray2048_u8
-    synthetic_path: ParserArray2048_u8
-    args: ParserArray4096_u8
-    parts: ParserArray16_ParserArray4096_u8
-    defaults: ParserArray4096_u8
-    parameters: ParserArray64_ParserArray4096_u8
-    run_value: ParserArray4096_u8
-    selected_value: ParserArray4096_u8
-    expanded: ParserArray4096_u8
+    results_record: FixedArray(u8, 128)
+    binding_targets: FixedArray(FixedArray(u8, 128), 16)
+    binding_value: FixedArray(u8, 4096)
+    binding_line: FixedArray(u8, 4096)
+    lookahead: FixedArray(u8, 16384)
+    onelineq: FixedArray(FixedArray(u8, 32768), 16)
+    tframes: FixedArray(ZirCondFrame, 8)
+    type_frames: FixedArray(ZirCondFrame, 8)
+    foreign_library_names: FixedArray(FixedArray(u8, 128), 32)
+    foreign_library_targets: FixedArray(FixedArray(u8, 1024), 32)
+    foreign_library_paths: FixedArray(FixedArray(u8, 1024), 32)
+    load_frames: FixedArray(LoadFrame, 32)
+    raw: FixedArray(u8, 16384)
+    la: FixedArray(u8, 16384)
+    head: FixedArray(u8, 32768)
+    body: FixedArray(u8, 32768)
+    tail: FixedArray(u8, 32768)
+    reason: FixedArray(u8, 4096)
+    payload: FixedArray(u8, 4096)
+    requested: FixedArray(u8, 1024)
+    candidate: FixedArray(u8, 2048)
+    synthetic_path: FixedArray(u8, 2048)
+    args: FixedArray(u8, 4096)
+    parts: FixedArray(FixedArray(u8, 4096), 16)
+    defaults: FixedArray(u8, 4096)
+    parameters: FixedArray(FixedArray(u8, 4096), 64)
+    run_value: FixedArray(u8, 4096)
+    selected_value: FixedArray(u8, 4096)
+    expanded: FixedArray(u8, 4096)
     run_scope: IR.ZirModule
-    parallel_text: ParserArray32768_u8
-    checks_text: ParserArray32768_u8
-    using_path_text: ParserArray32768_u8
+    parallel_text: FixedArray(u8, 32768)
+    checks_text: FixedArray(u8, 32768)
+    using_path_text: FixedArray(u8, 32768)
 }
 
 ParserAnonymous4 :: struct {
@@ -260,17 +189,17 @@ ParserAnonymous5 :: struct {
 }
 
 ReadLoweredSourceBuffers :: struct {
-    bytes: ParserArray8192_u8
+    bytes: FixedArray(u8, 8192)
 }
 
 ReplaceCompileIfxBuffers :: struct {
-    condition: ParserArray4096_u8
-    rewritten: ParserArray4096_u8
+    condition: FixedArray(u8, 4096)
+    rewritten: FixedArray(u8, 4096)
 }
 
 ReplaceSizeOfBuffers :: struct {
-    rewritten: ParserArray4096_u8
-    operand: ParserArray4096_u8
+    rewritten: FixedArray(u8, 4096)
+    operand: FixedArray(u8, 4096)
 }
 
 SourceBuffer :: struct {
@@ -280,10 +209,10 @@ SourceBuffer :: struct {
 }
 
 ZirConst :: struct {
-    name: ParserArray128_u8
+    name: FixedArray(u8, 128)
     expr: *u8
-    type: ParserArray128_u8
-    path: ParserArray1024_u8
+    type: FixedArray(u8, 128)
+    path: FixedArray(u8, 1024)
     is_file_private: s32
     is_public: s32
     source_line: s32
@@ -299,7 +228,7 @@ ZirConsts :: struct {
 ZirDeferredType :: struct {
     source: *u8
     path: *u8
-    rel: ParserArray1024_u8
+    rel: FixedArray(u8, 1024)
     line: s32
     is_public: s32
     is_file_private: s32
@@ -337,8 +266,8 @@ ZirImports :: struct {
 }
 
 ZirInsert :: struct {
-    name: ParserArray128_u8
-    rel: ParserArray1024_u8
+    name: FixedArray(u8, 128)
+    rel: FixedArray(u8, 1024)
     line: s32
     text: *u8
 }
@@ -360,66 +289,6 @@ ZirUsings :: struct {
     items: *IR.ZirUsing
     count: s32
     capacity: s32
-}
-
-ParserArray2_ParserAnonymous4 :: struct {
-    items: [2]ParserAnonymous4
-}
-
-ParserArray8__u8 :: struct {
-    items: [8]*u8
-}
-
-ParserArray4_ParserAnonymous5 :: struct {
-    items: [4]ParserAnonymous5
-}
-
-ParserArray4_u8 :: struct {
-    items: [4]u8
-}
-
-ParserArray160_u8 :: struct {
-    items: [160]u8
-}
-
-ParserArray3__ZirConsts :: struct {
-    items: [3]*ZirConsts
-}
-
-ParserArray1056_u8 :: struct {
-    items: [1056]u8
-}
-
-ParserArray2_ParserArray128_u8 :: struct {
-    items: [2]ParserArray128_u8
-}
-
-ParserArray8_s32 :: struct {
-    items: [8]s32
-}
-
-ParserArray64_s32 :: struct {
-    items: [64]s32
-}
-
-ParserArray32_s32 :: struct {
-    items: [32]s32
-}
-
-ParserArray16_u8 :: struct {
-    items: [16]u8
-}
-
-ParserArray3_u8 :: struct {
-    items: [3]u8
-}
-
-ParserArray22_u8 :: struct {
-    items: [22]u8
-}
-
-ParserArray19_u8 :: struct {
-    items: [19]u8
 }
 
 ParserPost0 :: (p: *s32) -> s32 { old := p[0]; p[0] = p[0] + 1; return old }

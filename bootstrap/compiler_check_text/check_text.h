@@ -9,6 +9,47 @@
 typedef struct LocalReachNode LocalReachNode;
 #endif
 #endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_9a155944a13cc4a2
+#define ZIRAN_CONCRETE_FORWARD___type_9a155944a13cc4a2
+typedef struct __type_9a155944a13cc4a2 __type_9a155944a13cc4a2;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_9a155a44a13cc655
+#define ZIRAN_CONCRETE_FORWARD___type_9a155a44a13cc655
+typedef struct __type_9a155a44a13cc655 __type_9a155a44a13cc655;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_96b0e12b62bba748
+#define ZIRAN_CONCRETE_FORWARD___type_96b0e12b62bba748
+typedef struct __type_96b0e12b62bba748 __type_96b0e12b62bba748;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_5e8a0e3df7b9f23e
+#define ZIRAN_CONCRETE_FORWARD___type_5e8a0e3df7b9f23e
+typedef struct __type_5e8a0e3df7b9f23e __type_5e8a0e3df7b9f23e;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_5e81b84bf0f0f951
+#define ZIRAN_CONCRETE_FORWARD___type_5e81b84bf0f0f951
+typedef struct __type_5e81b84bf0f0f951 __type_5e81b84bf0f0f951;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_ea87587d0804991d
+#define ZIRAN_CONCRETE_FORWARD___type_ea87587d0804991d
+typedef struct __type_ea87587d0804991d __type_ea87587d0804991d;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_ea874c7d080484b9
+#define ZIRAN_CONCRETE_FORWARD___type_ea874c7d080484b9
+typedef struct __type_ea874c7d080484b9 __type_ea874c7d080484b9;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_6c51c6c5671d2645
+#define ZIRAN_CONCRETE_FORWARD___type_6c51c6c5671d2645
+typedef struct __type_6c51c6c5671d2645 __type_6c51c6c5671d2645;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_5e81bb4bf0f0fe6a
+#define ZIRAN_CONCRETE_FORWARD___type_5e81bb4bf0f0fe6a
+typedef struct __type_5e81bb4bf0f0fe6a __type_5e81bb4bf0f0fe6a;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_d1d99a9e9293b500
+#define ZIRAN_CONCRETE_FORWARD___type_d1d99a9e9293b500
+typedef struct __type_d1d99a9e9293b500 __type_d1d99a9e9293b500;
+#endif
+#include "fixed_array.h"
 #include "foreign_ir.h"
 #include "ir.h"
 #include "check_types.h"
@@ -24,6 +65,76 @@ struct LocalReachNode {
     int32_t second;
     int32_t close;
     int32_t parent;
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_9a155944a13cc4a2
+#define ZIRAN_CONCRETE___type_9a155944a13cc4a2
+
+struct __type_9a155944a13cc4a2 {
+    int32_t items[2];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_9a155a44a13cc655
+#define ZIRAN_CONCRETE___type_9a155a44a13cc655
+
+struct __type_9a155a44a13cc655 {
+    int32_t items[3];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_96b0e12b62bba748
+#define ZIRAN_CONCRETE___type_96b0e12b62bba748
+
+struct __type_96b0e12b62bba748 {
+    uint8_t items[128];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_5e8a0e3df7b9f23e
+#define ZIRAN_CONCRETE___type_5e8a0e3df7b9f23e
+
+struct __type_5e8a0e3df7b9f23e {
+    uint8_t* items[3];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_5e81b84bf0f0f951
+#define ZIRAN_CONCRETE___type_5e81b84bf0f0f951
+
+struct __type_5e81b84bf0f0f951 {
+    uint8_t* items[13];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_ea87587d0804991d
+#define ZIRAN_CONCRETE___type_ea87587d0804991d
+
+struct __type_ea87587d0804991d {
+    uint8_t items[8];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_ea874c7d080484b9
+#define ZIRAN_CONCRETE___type_ea874c7d080484b9
+
+struct __type_ea874c7d080484b9 {
+    uint8_t items[4];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_6c51c6c5671d2645
+#define ZIRAN_CONCRETE___type_6c51c6c5671d2645
+
+struct __type_6c51c6c5671d2645 {
+    TextWalking items[16];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_5e81bb4bf0f0fe6a
+#define ZIRAN_CONCRETE___type_5e81bb4bf0f0fe6a
+
+struct __type_5e81bb4bf0f0fe6a {
+    uint8_t* items[16];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_d1d99a9e9293b500
+#define ZIRAN_CONCRETE___type_d1d99a9e9293b500
+
+struct __type_d1d99a9e9293b500 {
+    uint8_t items[4096];
 };
 #endif
 int32_t private_check_ScopeTextArguments(ZirProgram** programs, int32_t count);

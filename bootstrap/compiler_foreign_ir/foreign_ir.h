@@ -127,6 +127,7 @@ int32_t zir_foreign_foreign_ir__record_field_type_at_use(ZirModule* module, ZirM
 int32_t zir_foreign_foreign_ir__reserve_compound_constants(ZirModule* module, ZirFunction* fn) ZIRAN_ASM_SYMBOL("private_check_reserve_compound_constants");
 int32_t zir_foreign_foreign_ir__rewrite_type_applications(ZirModule* module, uint8_t* source, uint8_t* output, size_t capacity, ZirSourceSpan span, int32_t recursion) ZIRAN_ASM_SYMBOL("private_check_rewrite_type_applications");
 int32_t zir_foreign_foreign_ir__same_type_application(ZirModule* target_owner, ZirType* target, ZirModule* source_owner, ZirType* source) ZIRAN_ASM_SYMBOL("same_type_application");
+int32_t zir_foreign_foreign_ir__type_application_identity(ZirModule* module, uint8_t* canonical, uint8_t* output, size_t capacity) ZIRAN_ASM_SYMBOL("private_check_type_application_identity");
 void zir_foreign_foreign_ir__select_lookup_file(ZirModule* module, ZirSourceSpan span) ZIRAN_ASM_SYMBOL("private_check_select_lookup_file");
 uint64_t zir_foreign_foreign_ir__specialization_hash(ZirModule* owner, ZirModule* instance, ZirFunction* function, uint8_t* type) ZIRAN_ASM_SYMBOL("private_check_specialization_hash");
 int32_t zir_foreign_foreign_ir__take_abi_incomplete(ZirType* type) ZIRAN_ASM_SYMBOL("private_parse_take_abi_incomplete");

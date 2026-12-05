@@ -5,6 +5,19 @@
 #include <stdint.h>
 #include <stddef.h>
 #include "zir_slice.h"
+#ifndef ZIRAN_CONCRETE_FORWARD___type_d1d99a9e9293b500
+#define ZIRAN_CONCRETE_FORWARD___type_d1d99a9e9293b500
+typedef struct __type_d1d99a9e9293b500 __type_d1d99a9e9293b500;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_738c4003d2646def
+#define ZIRAN_CONCRETE_FORWARD___type_738c4003d2646def
+typedef struct __type_738c4003d2646def __type_738c4003d2646def;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_9dadb3b766086791
+#define ZIRAN_CONCRETE_FORWARD___type_9dadb3b766086791
+typedef struct __type_9dadb3b766086791 __type_9dadb3b766086791;
+#endif
+#include "fixed_array.h"
 #include "foreign_ir.h"
 #include "ir.h"
 #include "parse_types.h"
@@ -22,6 +35,27 @@ extern "C" {
 #endif
 #ifdef ZIRAN_FRONTEND_PARSE_H_PRIVATE
 #define LONG_LITERAL_MIN 2048
+#endif
+#ifndef ZIRAN_CONCRETE___type_d1d99a9e9293b500
+#define ZIRAN_CONCRETE___type_d1d99a9e9293b500
+
+struct __type_d1d99a9e9293b500 {
+    uint8_t items[4096];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_738c4003d2646def
+#define ZIRAN_CONCRETE___type_738c4003d2646def
+
+struct __type_738c4003d2646def {
+    uint8_t items[8192];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_9dadb3b766086791
+#define ZIRAN_CONCRETE___type_9dadb3b766086791
+
+struct __type_9dadb3b766086791 {
+    uint8_t items[32768];
+};
 #endif
 void private_parse_source_append(SourceBuffer* buffer, uint8_t byte);
 uint8_t* private_parse_lower_jai_multiline_strings(uint8_t* source, uint8_t* path);
@@ -50,7 +84,7 @@ int32_t private_parse_looks_like_label(uint8_t* text);
 ZirStmtKind private_parse_classify_stmt(uint8_t* text);
 int32_t private_parse_parse_block_call_header(uint8_t* text, uint8_t* callee, size_t callee_size, uint8_t* name, size_t name_size);
 uint8_t* private_parse_statement_separator(uint8_t* line);
-void private_parse_prepend_logical_line(ParserArray32768_u8* queue, int32_t* count, uint8_t* line, ZirSourceSpan span);
+void private_parse_prepend_logical_line(__type_9dadb3b766086791* queue, int32_t* count, uint8_t* line, ZirSourceSpan span);
 int32_t private_parse_split_oneline_block(uint8_t* text, uint8_t* head, size_t head_size, uint8_t* body, size_t body_size, uint8_t* tail, size_t tail_size);
 uint8_t* private_parse_closing_parenthesis(uint8_t* open);
 

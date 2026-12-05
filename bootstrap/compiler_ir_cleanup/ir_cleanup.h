@@ -9,6 +9,15 @@
 typedef struct CleanupLoopScope CleanupLoopScope;
 #endif
 #endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_d1d99a9e9293b500
+#define ZIRAN_CONCRETE_FORWARD___type_d1d99a9e9293b500
+typedef struct __type_d1d99a9e9293b500 __type_d1d99a9e9293b500;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_96b0e12b62bba748
+#define ZIRAN_CONCRETE_FORWARD___type_96b0e12b62bba748
+typedef struct __type_96b0e12b62bba748 __type_96b0e12b62bba748;
+#endif
+#include "fixed_array.h"
 #include "foreign_ir.h"
 #include "ir.h"
 #include "parse_types.h"
@@ -26,6 +35,20 @@ extern "C" {
 struct CleanupLoopScope {
     int32_t original;
     int32_t replacement;
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_d1d99a9e9293b500
+#define ZIRAN_CONCRETE___type_d1d99a9e9293b500
+
+struct __type_d1d99a9e9293b500 {
+    uint8_t items[4096];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_96b0e12b62bba748
+#define ZIRAN_CONCRETE___type_96b0e12b62bba748
+
+struct __type_96b0e12b62bba748 {
+    uint8_t items[128];
 };
 #endif
 int32_t NormalizeJaiBodies(ZirFunction* fn);

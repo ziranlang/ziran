@@ -4,11 +4,9 @@
 
 #include <stdint.h>
 #include <stddef.h>
-#ifdef ZIRAN_LAW_RUNTIME_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_CoreArray4096_u8
-#define ZIRAN_TYPE_FORWARD_CoreArray4096_u8
-typedef struct CoreArray4096_u8 CoreArray4096_u8;
-#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_d1d99a9e9293b500
+#define ZIRAN_CONCRETE_FORWARD___type_d1d99a9e9293b500
+typedef struct __type_d1d99a9e9293b500 __type_d1d99a9e9293b500;
 #endif
 #ifdef ZIRAN_LAW_RUNTIME_H_PRIVATE
 #ifndef ZIRAN_TYPE_FORWARD_EvaluateBoundsLawBuffers
@@ -16,35 +14,17 @@ typedef struct CoreArray4096_u8 CoreArray4096_u8;
 typedef struct EvaluateBoundsLawBuffers EvaluateBoundsLawBuffers;
 #endif
 #endif
-#ifdef ZIRAN_LAW_RUNTIME_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_CoreArray128_u8
-#define ZIRAN_TYPE_FORWARD_CoreArray128_u8
-typedef struct CoreArray128_u8 CoreArray128_u8;
+#ifndef ZIRAN_CONCRETE_FORWARD___type_642a509f70f4d574
+#define ZIRAN_CONCRETE_FORWARD___type_642a509f70f4d574
+typedef struct __type_642a509f70f4d574 __type_642a509f70f4d574;
 #endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_5537306b10d96b75
+#define ZIRAN_CONCRETE_FORWARD___type_5537306b10d96b75
+typedef struct __type_5537306b10d96b75 __type_5537306b10d96b75;
 #endif
-#ifdef ZIRAN_LAW_RUNTIME_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_CoreArray8_CoreArray128_u8
-#define ZIRAN_TYPE_FORWARD_CoreArray8_CoreArray128_u8
-typedef struct CoreArray8_CoreArray128_u8 CoreArray8_CoreArray128_u8;
-#endif
-#endif
-#ifdef ZIRAN_LAW_RUNTIME_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_CoreArray8_CoreArray4096_u8
-#define ZIRAN_TYPE_FORWARD_CoreArray8_CoreArray4096_u8
-typedef struct CoreArray8_CoreArray4096_u8 CoreArray8_CoreArray4096_u8;
-#endif
-#endif
-#ifdef ZIRAN_LAW_RUNTIME_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_CoreArray256_s64
-#define ZIRAN_TYPE_FORWARD_CoreArray256_s64
-typedef struct CoreArray256_s64 CoreArray256_s64;
-#endif
-#endif
-#ifdef ZIRAN_LAW_RUNTIME_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_CoreArray8_CoreArray256_s64
-#define ZIRAN_TYPE_FORWARD_CoreArray8_CoreArray256_s64
-typedef struct CoreArray8_CoreArray256_s64 CoreArray8_CoreArray256_s64;
-#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_20b5da4038254465
+#define ZIRAN_CONCRETE_FORWARD___type_20b5da4038254465
+typedef struct __type_20b5da4038254465 __type_20b5da4038254465;
 #endif
 #ifdef ZIRAN_LAW_RUNTIME_H_PRIVATE
 #ifndef ZIRAN_TYPE_FORWARD_ForallBuffers
@@ -52,60 +32,51 @@ typedef struct CoreArray8_CoreArray256_s64 CoreArray8_CoreArray256_s64;
 typedef struct ForallBuffers ForallBuffers;
 #endif
 #endif
-#ifdef ZIRAN_LAW_RUNTIME_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_CoreArray3__u8
-#define ZIRAN_TYPE_FORWARD_CoreArray3__u8
-typedef struct CoreArray3__u8 CoreArray3__u8;
+#ifndef ZIRAN_CONCRETE_FORWARD___type_96b0e12b62bba748
+#define ZIRAN_CONCRETE_FORWARD___type_96b0e12b62bba748
+typedef struct __type_96b0e12b62bba748 __type_96b0e12b62bba748;
 #endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_8600930b26233006
+#define ZIRAN_CONCRETE_FORWARD___type_8600930b26233006
+typedef struct __type_8600930b26233006 __type_8600930b26233006;
 #endif
-#ifdef ZIRAN_LAW_RUNTIME_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_CoreArray8_s64
-#define ZIRAN_TYPE_FORWARD_CoreArray8_s64
-typedef struct CoreArray8_s64 CoreArray8_s64;
+#ifndef ZIRAN_CONCRETE_FORWARD___type_5e8a0e3df7b9f23e
+#define ZIRAN_CONCRETE_FORWARD___type_5e8a0e3df7b9f23e
+typedef struct __type_5e8a0e3df7b9f23e __type_5e8a0e3df7b9f23e;
 #endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_c47e0d2a82ae041b
+#define ZIRAN_CONCRETE_FORWARD___type_c47e0d2a82ae041b
+typedef struct __type_c47e0d2a82ae041b __type_c47e0d2a82ae041b;
 #endif
-#ifdef ZIRAN_LAW_RUNTIME_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_CoreArray8_s32
-#define ZIRAN_TYPE_FORWARD_CoreArray8_s32
-typedef struct CoreArray8_s32 CoreArray8_s32;
+#ifndef ZIRAN_CONCRETE_FORWARD___type_9a155f44a13cced4
+#define ZIRAN_CONCRETE_FORWARD___type_9a155f44a13cced4
+typedef struct __type_9a155f44a13cced4 __type_9a155f44a13cced4;
 #endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_9015fa3c0d9722d2
+#define ZIRAN_CONCRETE_FORWARD___type_9015fa3c0d9722d2
+typedef struct __type_9015fa3c0d9722d2 __type_9015fa3c0d9722d2;
 #endif
-#ifdef ZIRAN_LAW_RUNTIME_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_CoreArray16_s64
-#define ZIRAN_TYPE_FORWARD_CoreArray16_s64
-typedef struct CoreArray16_s64 CoreArray16_s64;
+#ifndef ZIRAN_CONCRETE_FORWARD___type_8875f5749fb64e6c
+#define ZIRAN_CONCRETE_FORWARD___type_8875f5749fb64e6c
+typedef struct __type_8875f5749fb64e6c __type_8875f5749fb64e6c;
 #endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_9a155944a13cc4a2
+#define ZIRAN_CONCRETE_FORWARD___type_9a155944a13cc4a2
+typedef struct __type_9a155944a13cc4a2 __type_9a155944a13cc4a2;
 #endif
-#ifdef ZIRAN_LAW_RUNTIME_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_CoreArray16_u8
-#define ZIRAN_TYPE_FORWARD_CoreArray16_u8
-typedef struct CoreArray16_u8 CoreArray16_u8;
+#ifndef ZIRAN_CONCRETE_FORWARD___type_5e993b4bf104b6cb
+#define ZIRAN_CONCRETE_FORWARD___type_5e993b4bf104b6cb
+typedef struct __type_5e993b4bf104b6cb __type_5e993b4bf104b6cb;
 #endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_5e81bb4bf0f0fe6a
+#define ZIRAN_CONCRETE_FORWARD___type_5e81bb4bf0f0fe6a
+typedef struct __type_5e81bb4bf0f0fe6a __type_5e81bb4bf0f0fe6a;
 #endif
-#ifdef ZIRAN_LAW_RUNTIME_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_CoreArray2_s32
-#define ZIRAN_TYPE_FORWARD_CoreArray2_s32
-typedef struct CoreArray2_s32 CoreArray2_s32;
+#ifndef ZIRAN_CONCRETE_FORWARD___type_5e88414bf0f64dca
+#define ZIRAN_CONCRETE_FORWARD___type_5e88414bf0f64dca
+typedef struct __type_5e88414bf0f64dca __type_5e88414bf0f64dca;
 #endif
-#endif
-#ifdef ZIRAN_LAW_RUNTIME_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_CoreArray64__u8
-#define ZIRAN_TYPE_FORWARD_CoreArray64__u8
-typedef struct CoreArray64__u8 CoreArray64__u8;
-#endif
-#endif
-#ifdef ZIRAN_LAW_RUNTIME_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_CoreArray16__u8
-#define ZIRAN_TYPE_FORWARD_CoreArray16__u8
-typedef struct CoreArray16__u8 CoreArray16__u8;
-#endif
-#endif
-#ifdef ZIRAN_LAW_RUNTIME_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_CoreArray30__u8
-#define ZIRAN_TYPE_FORWARD_CoreArray30__u8
-typedef struct CoreArray30__u8 CoreArray30__u8;
-#endif
-#endif
+#include "fixed_array.h"
 #include "foreign_ir.h"
 #include "ir.h"
 #include "parse_types.h"
@@ -115,112 +86,127 @@ typedef struct CoreArray30__u8 CoreArray30__u8;
 #ifdef __cplusplus
 extern "C" {
 #endif
-#ifdef ZIRAN_LAW_RUNTIME_H_PRIVATE
+#ifndef ZIRAN_CONCRETE___type_d1d99a9e9293b500
+#define ZIRAN_CONCRETE___type_d1d99a9e9293b500
 
-struct CoreArray4096_u8 {
+struct __type_d1d99a9e9293b500 {
     uint8_t items[4096];
 };
 #endif
 #ifdef ZIRAN_LAW_RUNTIME_H_PRIVATE
 
 struct EvaluateBoundsLawBuffers {
-    CoreArray4096_u8 type;
-    CoreArray4096_u8 resolved;
-    CoreArray4096_u8 buffer;
+    __type_d1d99a9e9293b500 type;
+    __type_d1d99a9e9293b500 resolved;
+    __type_d1d99a9e9293b500 buffer;
 };
 #endif
-#ifdef ZIRAN_LAW_RUNTIME_H_PRIVATE
+#ifndef ZIRAN_CONCRETE___type_96b0e12b62bba748
+#define ZIRAN_CONCRETE___type_96b0e12b62bba748
 
-struct CoreArray128_u8 {
+struct __type_96b0e12b62bba748 {
     uint8_t items[128];
 };
 #endif
-#ifdef ZIRAN_LAW_RUNTIME_H_PRIVATE
+#ifndef ZIRAN_CONCRETE___type_642a509f70f4d574
+#define ZIRAN_CONCRETE___type_642a509f70f4d574
 
-struct CoreArray8_CoreArray128_u8 {
-    CoreArray128_u8 items[8];
+struct __type_642a509f70f4d574 {
+    __type_96b0e12b62bba748 items[8];
 };
 #endif
-#ifdef ZIRAN_LAW_RUNTIME_H_PRIVATE
+#ifndef ZIRAN_CONCRETE___type_5537306b10d96b75
+#define ZIRAN_CONCRETE___type_5537306b10d96b75
 
-struct CoreArray8_CoreArray4096_u8 {
-    CoreArray4096_u8 items[8];
+struct __type_5537306b10d96b75 {
+    __type_d1d99a9e9293b500 items[8];
 };
 #endif
-#ifdef ZIRAN_LAW_RUNTIME_H_PRIVATE
+#ifndef ZIRAN_CONCRETE___type_8600930b26233006
+#define ZIRAN_CONCRETE___type_8600930b26233006
 
-struct CoreArray256_s64 {
+struct __type_8600930b26233006 {
     int64_t items[256];
 };
 #endif
-#ifdef ZIRAN_LAW_RUNTIME_H_PRIVATE
+#ifndef ZIRAN_CONCRETE___type_20b5da4038254465
+#define ZIRAN_CONCRETE___type_20b5da4038254465
 
-struct CoreArray8_CoreArray256_s64 {
-    CoreArray256_s64 items[8];
+struct __type_20b5da4038254465 {
+    __type_8600930b26233006 items[8];
 };
 #endif
 #ifdef ZIRAN_LAW_RUNTIME_H_PRIVATE
 
 struct ForallBuffers {
-    CoreArray8_CoreArray128_u8 names;
-    CoreArray8_CoreArray128_u8 types;
-    CoreArray4096_u8 head;
-    CoreArray8_CoreArray4096_u8 parts;
-    CoreArray8_CoreArray256_s64 members;
-    CoreArray8_CoreArray128_u8 exprs;
+    __type_642a509f70f4d574 names;
+    __type_642a509f70f4d574 types;
+    __type_d1d99a9e9293b500 head;
+    __type_5537306b10d96b75 parts;
+    __type_20b5da4038254465 members;
+    __type_642a509f70f4d574 exprs;
 };
 #endif
-#ifdef ZIRAN_LAW_RUNTIME_H_PRIVATE
+#ifndef ZIRAN_CONCRETE___type_5e8a0e3df7b9f23e
+#define ZIRAN_CONCRETE___type_5e8a0e3df7b9f23e
 
-struct CoreArray3__u8 {
+struct __type_5e8a0e3df7b9f23e {
     uint8_t* items[3];
 };
 #endif
-#ifdef ZIRAN_LAW_RUNTIME_H_PRIVATE
+#ifndef ZIRAN_CONCRETE___type_c47e0d2a82ae041b
+#define ZIRAN_CONCRETE___type_c47e0d2a82ae041b
 
-struct CoreArray8_s64 {
+struct __type_c47e0d2a82ae041b {
     int64_t items[8];
 };
 #endif
-#ifdef ZIRAN_LAW_RUNTIME_H_PRIVATE
+#ifndef ZIRAN_CONCRETE___type_9a155f44a13cced4
+#define ZIRAN_CONCRETE___type_9a155f44a13cced4
 
-struct CoreArray8_s32 {
+struct __type_9a155f44a13cced4 {
     int32_t items[8];
 };
 #endif
-#ifdef ZIRAN_LAW_RUNTIME_H_PRIVATE
+#ifndef ZIRAN_CONCRETE___type_9015fa3c0d9722d2
+#define ZIRAN_CONCRETE___type_9015fa3c0d9722d2
 
-struct CoreArray16_s64 {
+struct __type_9015fa3c0d9722d2 {
     int64_t items[16];
 };
 #endif
-#ifdef ZIRAN_LAW_RUNTIME_H_PRIVATE
+#ifndef ZIRAN_CONCRETE___type_8875f5749fb64e6c
+#define ZIRAN_CONCRETE___type_8875f5749fb64e6c
 
-struct CoreArray16_u8 {
+struct __type_8875f5749fb64e6c {
     uint8_t items[16];
 };
 #endif
-#ifdef ZIRAN_LAW_RUNTIME_H_PRIVATE
+#ifndef ZIRAN_CONCRETE___type_9a155944a13cc4a2
+#define ZIRAN_CONCRETE___type_9a155944a13cc4a2
 
-struct CoreArray2_s32 {
+struct __type_9a155944a13cc4a2 {
     int32_t items[2];
 };
 #endif
-#ifdef ZIRAN_LAW_RUNTIME_H_PRIVATE
+#ifndef ZIRAN_CONCRETE___type_5e993b4bf104b6cb
+#define ZIRAN_CONCRETE___type_5e993b4bf104b6cb
 
-struct CoreArray64__u8 {
+struct __type_5e993b4bf104b6cb {
     uint8_t* items[64];
 };
 #endif
-#ifdef ZIRAN_LAW_RUNTIME_H_PRIVATE
+#ifndef ZIRAN_CONCRETE___type_5e81bb4bf0f0fe6a
+#define ZIRAN_CONCRETE___type_5e81bb4bf0f0fe6a
 
-struct CoreArray16__u8 {
+struct __type_5e81bb4bf0f0fe6a {
     uint8_t* items[16];
 };
 #endif
-#ifdef ZIRAN_LAW_RUNTIME_H_PRIVATE
+#ifndef ZIRAN_CONCRETE___type_5e88414bf0f64dca
+#define ZIRAN_CONCRETE___type_5e88414bf0f64dca
 
-struct CoreArray30__u8 {
+struct __type_5e88414bf0f64dca {
     uint8_t* items[30];
 };
 #endif

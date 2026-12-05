@@ -159,7 +159,6 @@ static void c_backend_EmitTierCopies(void* c, ZirModule* m, ZirCModuleSyms* rest
 static bool c_backend_WriteTierUnit(ZirModule* m, uint8_t* cpath, uint8_t* name, int32_t tier) ZIRAN_MAYBE_UNUSED;
 static void c_backend_EmitTargetDispatch(void* c, ZirFunction* fn, uint8_t* cret, uint8_t* cname, uint8_t* abi_args) ZIRAN_MAYBE_UNUSED;
 static bool c_backend_CExternSymbol(ZirImport* imp, uint8_t* dst, size_t dst_size) ZIRAN_MAYBE_UNUSED;
-static void c_backend_ExtractExternSignature(ZirImport* imp, uint8_t* ret, size_t ret_size, uint8_t* args, size_t args_size) ZIRAN_MAYBE_UNUSED;
 static void c_backend_EmitForeignData(void* c, ZirModule* m, ZirImport* imp) ZIRAN_MAYBE_UNUSED;
 static void c_backend_EmitExternPrototype(void* c, ZirModule* m, ZirImport* imp) ZIRAN_MAYBE_UNUSED;
 static void c_backend_ExternPrototypeNames(ZirModule* m, ZirImport* imp, uint8_t* names, size_t size) ZIRAN_MAYBE_UNUSED;
@@ -4226,109 +4225,6 @@ c_backend_CExternSymbol(ZirImport* imp, uint8_t* dst, size_t dst_size)
 }
 
 static void
-c_backend_ExtractExternSignature(ZirImport* imp, uint8_t* ret, size_t ret_size, uint8_t* args, size_t args_size)
-{
-    uint8_t* sig = &(imp->signature[0]);
-    uint8_t* op = zir_encoded_foreign_fcd9b15c3fb2c105____ziran_foreign_79(sig, 40);
-    uint8_t* value_0 = (void *)0;
-    if (op != ((void *)0)) {
-        uint8_t* value_1 = zir_encoded_foreign_fcd9b15c3fb2c105____ziran_foreign_79(op, 41);
-        value_0 = value_1;
-    } else {
-        value_0 = (uint8_t*)(((void *)0));
-    }
-    uint8_t* cl = value_0;
-    uint8_t* value_2 = (void *)0;
-    if (cl != ((void *)0)) {
-        uint8_t* value_3 = cl;
-        String value_4 = StringLiteral("->");
-        uint8_t* value_5 = (void *)0;
-        {
-            String value_7 = value_4;
-            value_5 = ((c_backend_StaticText*)(&(value_7)))->data;
-        }
-        uint8_t* value_8 = zir_encoded_foreign_fcd9b15c3fb2c105____ziran_foreign_96(value_3, value_5);
-        value_2 = value_8;
-    } else {
-        value_2 = (uint8_t*)(((void *)0));
-    }
-    uint8_t* arrow = value_2;
-    uint8_t* value_9 = ret;
-    size_t value_10 = ret_size;
-    String value_11 = StringLiteral("void");
-    uint8_t* value_12 = (void *)0;
-    {
-        String value_14 = value_11;
-        value_12 = ((c_backend_StaticText*)(&(value_14)))->data;
-    }
-    zir_encoded_foreign_fcd9b15c3fb2c105____ziran_foreign_76(value_9, value_10, value_12);
-    if (arrow != ((void *)0)) {
-        uint8_t* value_15 = (void *)0;
-        {
-            uint8_t* value_17 = arrow;
-            size_t value_18 = 2;
-            value_15 = (uint8_t*)(((size_t)(value_17) + value_18));
-        }
-        uint8_t* r = value_15;
-        size_t rn = 0;
-        while (r[0] == 32 || r[0] == 9) {
-            uint8_t* value_19 = (void *)0;
-            {
-                uint8_t* value_21 = r;
-                size_t value_22 = 1;
-                value_19 = (uint8_t*)(((size_t)(value_21) + value_22));
-            }
-            r = value_19;
-        }
-        while (r[0] != 0 && r[0] != 35 && rn + 1 < ret_size) {
-            uint8_t* value_23 = &(ret[rn]);
-            (*value_23) = r[0];
-            rn = rn + 1;
-            uint8_t* value_24 = (void *)0;
-            {
-                uint8_t* value_26 = r;
-                size_t value_27 = 1;
-                value_24 = (uint8_t*)(((size_t)(value_26) + value_27));
-            }
-            r = value_24;
-        }
-        while (rn > 0 && (ret[(rn - 1)] == 32 || ret[(rn - 1)] == 9)) {
-            rn = rn - 1;
-        }
-        uint8_t* value_28 = &(ret[rn]);
-        (*value_28) = 0;
-    }
-    if (op != ((void *)0) && cl != ((void *)0) && (size_t)(cl) > (size_t)(op)) {
-        uint8_t* value_29 = args;
-        size_t value_30 = args_size;
-        String value_31 = StringLiteral("%.*s");
-        uint8_t* value_32 = (void *)0;
-        {
-            String value_34 = value_31;
-            value_32 = ((c_backend_StaticText*)(&(value_34)))->data;
-        }
-        int32_t value_35 = (int32_t)((((size_t)(cl) - (size_t)(op)) - 1));
-        uint8_t* value_36 = (void *)0;
-        {
-            uint8_t* value_38 = op;
-            size_t value_39 = 1;
-            value_36 = (uint8_t*)(((size_t)(value_38) + value_39));
-        }
-        zir_encoded_foreign_fcd9b15c3fb2c105____ziran_foreign_76(value_29, value_30, value_32, value_35, value_36);
-    } else {
-        uint8_t* value_40 = args;
-        size_t value_41 = args_size;
-        String value_42 = StringLiteral("void");
-        uint8_t* value_43 = (void *)0;
-        {
-            String value_45 = value_42;
-            value_43 = ((c_backend_StaticText*)(&(value_45)))->data;
-        }
-        zir_encoded_foreign_fcd9b15c3fb2c105____ziran_foreign_76(value_40, value_41, value_43);
-    }
-}
-
-static void
 c_backend_EmitForeignData(void* c, ZirModule* m, ZirImport* imp)
 {
     uint8_t type[4096] = {0};
@@ -4359,7 +4255,6 @@ c_backend_EmitExternPrototype(void* c, ZirModule* m, ZirImport* imp)
     void* value_0 = zir_foreign_c_backend__AllocateOrExit(sizeof(EmitExternPrototypeBuffers));
     EmitExternPrototypeBuffers* buffers = (EmitExternPrototypeBuffers*)(value_0);
     uint8_t ret[128] = {0};
-    uint8_t return_type[128] = {0};
     uint8_t symbol[128] = {0};
     uint8_t provider[128] = {0};
     bool value_1 = c_backend_HostCName(imp, &(provider[0]), 128);
@@ -4370,12 +4265,10 @@ c_backend_EmitExternPrototype(void* c, ZirModule* m, ZirImport* imp)
         value_2 = &(imp->name[0]);
     }
     uint8_t* cname = value_2;
-    c_backend_ExtractExternSignature(imp, &(ret[0]), 128, &(buffers->cargs[0]), 4096);
-    c_backend_StripAliasType(m, &(ret[0]), &(return_type[0]), 128);
-    zir_encoded_foreign_fcd9b15c3fb2c105____ziran_foreign_84(&(ret[0]), 128, &(return_type[0]));
+    c_backend_StripAliasType(m, &(imp->return_type[0]), &(ret[0]), 128);
     zir_foreign_c_backend__memset((void*)(&(buffers->abi)), 0, sizeof(ZirFunction));
     const char ** value_3 = &(buffers->abi.args_text);
-    uint8_t* value_4 = zir_encoded_foreign_fcd9b15c3fb2c105____ziran_foreign_103(&(buffers->cargs[0]));
+    uint8_t* value_4 = zir_encoded_foreign_fcd9b15c3fb2c105____ziran_foreign_103(&(imp->args[0]));
     (*value_3) = (const char *)(value_4);
     zir_encoded_foreign_fcd9b15c3fb2c105____ziran_foreign_84(&(buffers->abi.return_type[0]), 128, &(ret[0]));
     zir_foreign_c_backend__ArrayAbiArgs(&(buffers->abi), &(buffers->abi_args[0]), 4096);
@@ -4407,7 +4300,7 @@ c_backend_EmitExternPrototype(void* c, ZirModule* m, ZirImport* imp)
         zir_encoded_foreign_fcd9b15c3fb2c105____ziran_foreign_88(m, imp, &(local_name[0]), 128);
         zir_foreign_c_backend__EmitSymbolDeclaration(c, ret_s, &(local_name[0]), &(buffers->conv[0]), &(symbol[0]));
     } else {
-        c_emit_NamedCFunction(ret_s, cname, &(buffers->conv[0]), &(buffers->cargs[0]), 4096);
+        c_emit_NamedCFunction(ret_s, cname, &(buffers->conv[0]), &(buffers->abi_args[0]), 4096);
         void* value_14 = c;
         String value_15 = StringLiteral("%s;\n");
         uint8_t* value_16 = (void *)0;
@@ -4415,7 +4308,7 @@ c_backend_EmitExternPrototype(void* c, ZirModule* m, ZirImport* imp)
             String value_18 = value_15;
             value_16 = ((c_backend_StaticText*)(&(value_18)))->data;
         }
-        zir_foreign_c_backend__fprintf(value_14, value_16, &(buffers->cargs[0]));
+        zir_foreign_c_backend__fprintf(value_14, value_16, &(buffers->abi_args[0]));
     }
     zir_foreign_c_backend__free((void*)(buffers));
 }

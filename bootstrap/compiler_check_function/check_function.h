@@ -4,6 +4,23 @@
 
 #include <stdint.h>
 #include "zir_slice.h"
+#ifndef ZIRAN_CONCRETE_FORWARD___type_5e8bac4bf0f93972
+#define ZIRAN_CONCRETE_FORWARD___type_5e8bac4bf0f93972
+typedef struct __type_5e8bac4bf0f93972 __type_5e8bac4bf0f93972;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_96b0e12b62bba748
+#define ZIRAN_CONCRETE_FORWARD___type_96b0e12b62bba748
+typedef struct __type_96b0e12b62bba748 __type_96b0e12b62bba748;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_d1d99a9e9293b500
+#define ZIRAN_CONCRETE_FORWARD___type_d1d99a9e9293b500
+typedef struct __type_d1d99a9e9293b500 __type_d1d99a9e9293b500;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_28ab46eceff7f625
+#define ZIRAN_CONCRETE_FORWARD___type_28ab46eceff7f625
+typedef struct __type_28ab46eceff7f625 __type_28ab46eceff7f625;
+#endif
+#include "fixed_array.h"
 #include "foreign_ir.h"
 #include "ir.h"
 #include "check_types.h"
@@ -13,6 +30,34 @@
 
 #ifdef __cplusplus
 extern "C" {
+#endif
+#ifndef ZIRAN_CONCRETE___type_5e8bac4bf0f93972
+#define ZIRAN_CONCRETE___type_5e8bac4bf0f93972
+
+struct __type_5e8bac4bf0f93972 {
+    uint8_t* items[27];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_96b0e12b62bba748
+#define ZIRAN_CONCRETE___type_96b0e12b62bba748
+
+struct __type_96b0e12b62bba748 {
+    uint8_t items[128];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_d1d99a9e9293b500
+#define ZIRAN_CONCRETE___type_d1d99a9e9293b500
+
+struct __type_d1d99a9e9293b500 {
+    uint8_t items[4096];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_28ab46eceff7f625
+#define ZIRAN_CONCRETE___type_28ab46eceff7f625
+
+struct __type_28ab46eceff7f625 {
+    __type_96b0e12b62bba748 items[32];
+};
 #endif
 int32_t private_check_reference_owned_field(ZirModule* module, ZirFunction* fn, int32_t index);
 int32_t private_check_check_go_method(Checker* c, ZirFunction* fn);

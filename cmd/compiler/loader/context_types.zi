@@ -1,3 +1,4 @@
+#import, file "../support/fixed_array.zi";
 // Exact private support ABI; shared IR and checker records retain their owners.
 using IR :: #import, file "../ir/ir.zi";
 using Parser :: #import, file "../frontend/parse_types.zi";
@@ -12,12 +13,8 @@ Storage :: struct {
     destroy: S15Callback0
 }
 
-ParserArray12_Storage :: struct {
-    items: [12]Storage
-}
-
 CompilerContext :: struct {
-    storage: ParserArray12_Storage
+    storage: FixedArray(Storage, 12)
     lock: u8
     references: usize
     identity: u64
@@ -30,14 +27,10 @@ CompilerKeptText :: struct {
     length: usize
 }
 
-ParserArray16__void :: struct {
-    items: [16]*void
-}
-
 CompilerScratch :: struct {
     key: *void
     destroy: S15Callback0
-    items: ParserArray16__void
+    items: FixedArray(*void, 16)
     count: s32
     lock: u8
     next: *CompilerScratch
@@ -46,14 +39,6 @@ CompilerScratch :: struct {
 CompilerScratchCache :: struct {
     identity: u64
     pool: *CompilerScratch
-}
-
-ParserArray12__void :: struct {
-    items: [12]*void
-}
-
-ParserArray128_CompilerKeptText :: struct {
-    items: [128]CompilerKeptText
 }
 
 CompilerMessageKind :: enum s32 { LoadStarted; LoadFinished; CheckStarted; CheckFinished; Diagnostic }
@@ -81,21 +66,21 @@ CompilerThread :: struct {
     recovery_depth: u32
     context_local: *CompilerContext
     storage_identity: u64
-    storage_hints: ParserArray12__void
+    storage_hints: FixedArray(*void, 12)
     kept_identity: u64
-    kept: ParserArray128_CompilerKeptText
+    kept: FixedArray(CompilerKeptText, 128)
     message_sink: *CompilerMessageSink
     message_active: bool
 }
 
 JsonBuffer :: struct {
-    bytes: Parser.ParserArray32768_u8
+    bytes: FixedArray(u8, 32768)
     count: usize
     failed: s32
 }
 
 DiagnosticVBuffers :: struct {
-    message: Parser.ParserArray8192_u8
+    message: FixedArray(u8, 8192)
     json: JsonBuffer
 }
 
@@ -113,8 +98,8 @@ ParameterLists :: struct {
 }
 
 PrintFormatPiecesBuffers :: struct {
-    bytes: Parser.ParserArray4096_u8
-    literal: Parser.ParserArray4096_u8
+    bytes: FixedArray(u8, 4096)
+    literal: FixedArray(u8, 4096)
 }
 
 S15OverlayState :: struct {
@@ -135,23 +120,15 @@ S15RawTexts :: struct {
     lock: s32
 }
 
-ParserArray256__CompilerScratch :: struct {
-    items: [256]*CompilerScratch
-}
-
 ScratchPools :: struct {
-    buckets: ParserArray256__CompilerScratch
+    buckets: FixedArray(*CompilerScratch, 256)
     lock: u8
 }
 
-ParserArray8_u32 :: struct {
-    items: [8]u32
-}
-
 Sha256 :: struct {
-    state: ParserArray8_u32
+    state: FixedArray(u32, 8)
     length: u64
-    block: Parser.ParserArray64_u8
+    block: FixedArray(u8, 64)
     used: usize
 }
 
@@ -164,29 +141,6 @@ SourceFiles :: struct {
     lock: s32
 }
 
-ParserArray5__u8 :: struct {
-    items: [5]*u8
-}
-
-ParserArray100_u8 :: struct {
-    items: [100]u8
-}
-
-ParserArray1_u8 :: struct {
-    items: [1]u8
-}
-
-ParserArray256_u8 :: struct {
-    items: [256]u8
-}
-
-ParserArray40_u8 :: struct {
-    items: [40]u8
-}
-
-ParserArray64_u32 :: struct {
-    items: [64]u32
-}
 S15SupportSet0 :: (p: *usize, value: usize) -> usize { p[0] = value; return value }
 S15SupportPost1 :: (p: *s32) -> s32 { old := p[0]; p[0] = p[0] + 1; return old }
 S15SupportPost2 :: (p: *s32) -> s32 { old := p[0]; p[0] = p[0] - 1; return old }

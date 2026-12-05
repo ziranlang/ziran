@@ -1,3 +1,4 @@
+#import, file "../support/fixed_array.zi";
 // Compiler support: storage. Algorithms are maintained in Ziran.
 using IR :: #import, file "../ir/ir.zi";
 using Support :: #import, file "context_types.zi";
@@ -18,7 +19,7 @@ exit :: (__status: s32) #foreign libc "exit";
 memcpy :: (__dest: *void, __src: *void, __n: usize) -> *void #foreign libc "memcpy";
 memset :: (__s: *void, __c: s32, __n: usize) -> *void #foreign libc "memset";
 strnlen :: (__string: *u8, __maxlen: usize) -> usize #foreign libc "strnlen";
-storage_empty_text: ParserArray1_u8 = .{items = .{0}};
+storage_empty_text: FixedArray(u8, 1) = .{items = .{0}};
 storage_raw_texts: S15RawTexts;
 
 #scope_file
@@ -184,7 +185,7 @@ kept_texts_thread :: () -> *CompilerThread {
     thread: *CompilerThread = CompilerThreadStateAddress()
     identity: u64 = CompilerThreadIdentity(thread)
     if ((thread).kept_identity != identity) {
-        memset(cast(*void)(cast(*CompilerKeptText)(*(((thread).kept).items))), 0, cast(usize)size_of(ParserArray128_CompilerKeptText))
+        memset(cast(*void)(cast(*CompilerKeptText)(*(((thread).kept).items))), 0, cast(usize)size_of(FixedArray(Support.CompilerKeptText, 128)))
         (thread).kept_identity = identity
     }
     return thread
@@ -750,11 +751,11 @@ parameter_slot :: (kept: *u8) -> usize {
 
 #scope_file
 split_parameters :: (text: *u8) -> *IR.ZirParameters {
-    parts: *Parser.ParserArray4096_u8 = null
+    parts: *FixedArray(u8, 4096) = null
     count: s32 = 0
     if ((skip_ws(text))[0] != 0) {
-        parts = cast(*Parser.ParserArray4096_u8)(AllocateOrExit((cast(usize)(64) * cast(usize)size_of(Parser.ParserArray4096_u8))))
-        count = split_top_level(text, cast(*u8)(*((parts)[0]).items[0]), 64, cast(usize)size_of(Parser.ParserArray4096_u8))
+        parts = cast(*FixedArray(u8, 4096))(AllocateOrExit((cast(usize)(64) * cast(usize)size_of(FixedArray(u8, 4096)))))
+        count = split_top_level(text, cast(*u8)(*((parts)[0]).items[0]), 64, cast(usize)size_of(FixedArray(u8, 4096)))
     }
     list: *IR.ZirParameters = cast(*IR.ZirParameters)(AllocateOrExit((S15ParametersHeaderSize() + (cast(usize)(count) * cast(usize)size_of(IR.ZirParameter)))))
     (list).count = count
@@ -780,8 +781,8 @@ split_parameters :: (text: *u8) -> *IR.ZirParameters {
                     name = skip_ws(cast(*u8)(cast(usize)(name) + cast(usize)(6) * size_of(u8)))
                 }
                 (parameter).binding_name = KeepName(name)
-                value_type: Parser.ParserArray4096_u8
-                copy_text(cast(*u8)(*((value_type).items)), cast(usize)size_of(Parser.ParserArray4096_u8), (parameter).type)
+                value_type: FixedArray(u8, 4096)
+                copy_text(cast(*u8)(*((value_type).items)), cast(usize)size_of(FixedArray(u8, 4096)), (parameter).type)
                 equals: *u8 = top_level_assignment(cast(*u8)(*((value_type).items)))
                 if (equals != null) {
                     S15SupportSet9(equals, cast(u8)(0))
@@ -863,7 +864,7 @@ DecodeStringLiteral :: (source: *u8, out: *u8, capacity: usize, length: *usize) 
 #scope_file
 print_format_pieces :: (format: *u8, pieces: *IR.PrintPiece, capacity: s32, buffers: *PrintFormatPiecesBuffers) -> s32 {
     length: usize
-    if !(DecodeStringLiteral(format, cast(*u8)(*(((buffers).bytes).items)), cast(usize)size_of(Parser.ParserArray4096_u8), *(length)) != 0) {
+    if !(DecodeStringLiteral(format, cast(*u8)(*(((buffers).bytes).items)), cast(usize)size_of(FixedArray(u8, 4096)), *(length)) != 0) {
         return (-1)
     }
     bytes: S14.ParserSlice = output_bytes(cast(*void)(cast(*u8)(*(((buffers).bytes).items))), length)
@@ -871,7 +872,7 @@ print_format_pieces :: (format: *u8, pieces: *IR.PrintPiece, capacity: s32, buff
     at: s64 = cast(s64)(0)
     {
         while check_loop_44 := true {
-            step: Text.FormatStep = Text.NextPrintPiece(S15Bytes(bytes), at, S15Bytes(output_bytes(cast(*void)(cast(*u8)(*(((buffers).literal).items))), cast(usize)size_of(Parser.ParserArray4096_u8))))
+            step: Text.FormatStep = Text.NextPrintPiece(S15Bytes(bytes), at, S15Bytes(output_bytes(cast(*void)(cast(*u8)(*(((buffers).literal).items))), cast(usize)size_of(FixedArray(u8, 4096)))))
             if !((step).valid != false) {
                 return (-1)
             }
@@ -905,7 +906,7 @@ PrintFormatPieces :: (format: *u8, pieces: *IR.PrintPiece, capacity: s32) -> s32
 ParseDecimal :: (text: *u8, end: **u8) -> float64 {
     point: *u8 = S15DecimalPoint()
     dot: *u8 = strchr(text, 46)
-    local: ParserArray256_u8
+    local: FixedArray(u8, 256)
     stop: *u8
     length: usize = strlen(text)
     width: usize
@@ -916,7 +917,7 @@ ParseDecimal :: (text: *u8, end: **u8) -> float64 {
     }
     width = strlen(point)
     offset = cast(usize)(((cast(isize)(cast(usize)(dot) - cast(usize)(text)) / cast(isize)size_of(u8))))
-    if ((length + width) >= cast(usize)size_of(ParserArray256_u8)) {
+    if ((length + width) >= cast(usize)size_of(FixedArray(u8, 256))) {
         return strtod(text, end)
     }
     memcpy(cast(*void)(cast(*u8)(*((local).items))), cast(*void)(text), offset)
@@ -951,8 +952,8 @@ DecimalPointDot :: (text: *u8) {
 #scope_export
 #program_export "FormatPrintFloat"
 FormatPrintFloat :: (value: float64, single: s32, out: *u8, capacity: usize) {
-    scientific: ParserArray40_u8
-    digits: S14.ParserArray24_u8
+    scientific: FixedArray(u8, 40)
+    digits: FixedArray(u8, 24)
     precision: s32
     exponent: s32
     count: s32 = 0
@@ -969,7 +970,7 @@ FormatPrintFloat :: (value: float64, single: s32, out: *u8, capacity: usize) {
     {
         precision = 1
         while check_loop_45 := (precision <= 17) {
-            snprintf(cast(*u8)(*((scientific).items)), cast(usize)size_of(ParserArray40_u8), ParserCString("%.*e"), (precision - 1), value)
+            snprintf(cast(*u8)(*((scientific).items)), cast(usize)size_of(FixedArray(u8, 40)), ParserCString("%.*e"), (precision - 1), value)
             if ((ifx (single != 0) then cast(s32)(strtof(cast(*u8)(*((scientific).items)), null) == cast(float32)(value)) else cast(s32)(strtod(cast(*u8)(*((scientific).items)), null) == value)) != 0) {
                 break check_loop_45
             }

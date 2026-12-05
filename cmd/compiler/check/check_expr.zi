@@ -1,3 +1,4 @@
+#import, file "../support/fixed_array.zi";
 #import, file "../host/foreign_ir.zi";
 // Semantic checker: check expr.
 // Algorithms are maintained here; foreign calls cross compiler phase or module boundaries.
@@ -25,8 +26,8 @@ TypeInfoLiteral :: (module: *IR.ZirModule, type: *u8, property: *u8,
 VectorType :: (type: *u8, vector: *ZirVector) -> s32 #foreign compiler "VectorType";
 assignable :: (c: *Checker, index: s32) -> s32 #foreign compiler "private_check_assignable";
 foreign_data :: (c: *Checker, name: *u8) -> *IR.ZirImport #foreign compiler "private_check_foreign_data";
-bind_call_arguments :: (c: *Checker, call: *IR.ZirExpr, parts: *CheckArray4096_u8, expected: s32, display_name: *u8, default_args: *u8) -> s32 #foreign compiler "private_check_bind_call_arguments";
-bind_varargs_call :: (c: *Checker, call: *IR.ZirExpr, parts: *CheckArray4096_u8, fixed: s32, display_name: *u8) -> s32 #foreign compiler "private_check_bind_varargs_call";
+bind_call_arguments :: (c: *Checker, call: *IR.ZirExpr, parts: *FixedArray(u8, 4096), expected: s32, display_name: *u8, default_args: *u8) -> s32 #foreign compiler "private_check_bind_call_arguments";
+bind_varargs_call :: (c: *Checker, call: *IR.ZirExpr, parts: *FixedArray(u8, 4096), fixed: s32, display_name: *u8) -> s32 #foreign compiler "private_check_bind_varargs_call";
 bound_typed_constant :: (module: *IR.ZirModule, name: *u8, depth: s32, result: *CompoundConstant) -> s32 #foreign compiler "private_check_bound_typed_constant";
 bound_real_constant :: (module: *IR.ZirModule, name: *u8, depth: s32, literal: *u8, size: usize) -> s32 #foreign compiler "private_check_bound_real_constant";
 bound_string_constant :: (module: *IR.ZirModule, name: *u8, depth: s32, literal: **u8) -> s32 #foreign compiler "private_check_bound_string_constant";
@@ -79,15 +80,15 @@ text_owner_position :: (c: *Checker, index: s32) -> s32 {
 
 #scope_file
 text_procedure :: (c: *Checker, name: *u8) -> *u8 {
-    scoped_storage_0_value: CheckArray128_u8
+    scoped_storage_0_value: FixedArray(u8, 128)
     scoped_storage_0 := *scoped_storage_0_value
-    modules_storage_1 := cast(*CheckArray3__u8)AllocateOrExit(size_of(CheckArray3__u8))
+    modules_storage_1 := cast(*FixedArray(*u8, 3))AllocateOrExit(size_of(FixedArray(*u8, 3)))
     defer CompilerFree(cast(*void)modules_storage_1)
-    memset(cast(*void)modules_storage_1, 0, size_of(CheckArray3__u8))
+    memset(cast(*void)modules_storage_1, 0, size_of(FixedArray(*u8, 3)))
     modules_storage_1[0] = .{items = .{CheckCString("vec"), CheckCString("std_vec"), cast(*u8)(*((scoped_storage_0[0]).items))}}
-    qualified_storage_2_value: CheckArray128_u8
+    qualified_storage_2_value: FixedArray(u8, 128)
     qualified_storage_2 := *qualified_storage_2_value
-    if !(StandardScopedName(CheckCString("vec"), cast(*u8)(*((scoped_storage_0[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8))) != 0) {
+    if !(StandardScopedName(CheckCString("vec"), cast(*u8)(*((scoped_storage_0[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128)))) != 0) {
         (scoped_storage_0[0]).items[0] = cast(u8)(0)
     }
     if !(strcmp(cast(*u8)(*(((c).module).standard_name)), CheckCString("vec")) != 0) {
@@ -97,7 +98,7 @@ text_procedure :: (c: *Checker, name: *u8) -> *u8 {
     found: *IR.ZirFunction = null
     {
         i: usize = cast(usize)(0)
-        while check_loop_901 := (cast(u64)(i) < (cast(u64)size_of(CheckArray3__u8) / cast(u64)size_of(*u8))) {
+        while check_loop_901 := (cast(u64)(i) < (cast(u64)size_of(FixedArray(*u8, 3)) / cast(u64)size_of(*u8))) {
             if !(((modules_storage_1[0]).items[i])[0] != 0) {
                 CheckPost5(*(i))
                 continue check_loop_901
@@ -105,7 +106,7 @@ text_procedure :: (c: *Checker, name: *u8) -> *u8 {
             if !(strcmp(cast(*u8)(*(((c).module).name)), (modules_storage_1[0]).items[i]) != 0) {
                 return KeepName(name)
             }
-            snprintf(cast(*u8)(*((qualified_storage_2[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), CheckCString("%s.%s"), (modules_storage_1[0]).items[i], name)
+            snprintf(cast(*u8)(*((qualified_storage_2[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), CheckCString("%s.%s"), (modules_storage_1[0]).items[i], name)
             if (ResolveFunction((c).module, cast(*u8)(*((qualified_storage_2[0]).items)), *(owner), *(found)) == 1) {
                 return KeepName(cast(*u8)(*((qualified_storage_2[0]).items)))
             }
@@ -120,7 +121,7 @@ text_procedure :: (c: *Checker, name: *u8) -> *u8 {
         while check_loop_900 := (i < ((c).module).import_count) {
             import_local: *IR.ZirImport = cast(*IR.ZirImport)(cast(usize)(((c).module).imports) + cast(usize)(i) * size_of(IR.ZirImport))
             if (((cast(s32)((import_local).kind) == cast(s32)(2)) && ((import_local).resolved_module != cast(*IR.ZirModule)((null)))) && (cast(*u8)(*((import_local).name)))[0] != 0) {
-                snprintf(cast(*u8)(*((qualified_storage_2[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), CheckCString("%s.%s"), cast(*u8)(*((import_local).name)), name)
+                snprintf(cast(*u8)(*((qualified_storage_2[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), CheckCString("%s.%s"), cast(*u8)(*((import_local).name)), name)
                 if (ResolveFunction((c).module, cast(*u8)(*((qualified_storage_2[0]).items)), *(owner), *(found)) == 1) {
                     return KeepName(cast(*u8)(*((qualified_storage_2[0]).items)))
                 }
@@ -134,9 +135,9 @@ text_procedure :: (c: *Checker, name: *u8) -> *u8 {
 #scope_file
 detach_text_result :: (c: *Checker, index: s32) -> *u8 {
     fn: *IR.ZirFunction = (c).fn
-    name_storage_0_value: CheckArray128_u8
+    name_storage_0_value: FixedArray(u8, 128)
     name_storage_0 := *name_storage_0_value
-    copy_text(cast(*u8)(*((name_storage_0[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), (((fn).exprs)[index]).name)
+    copy_text(cast(*u8)(*((name_storage_0[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), (((fn).exprs)[index]).name)
     added: *IR.ZirExpr = FunctionAddExpr(fn, cast(IR.ZirExprKind)(5), cast(*u8)(*((name_storage_0[0]).items)), (((fn).exprs)[index]).span)
     if (added == cast(*IR.ZirExpr)((null))) {
         (c).failed = 1
@@ -166,9 +167,9 @@ detach_text_result :: (c: *Checker, index: s32) -> *u8 {
 
 #scope_file
 specialization_needs_caller :: (caller: *IR.ZirModule, owner: *IR.ZirModule, type: *u8) -> s32 {
-    storage_storage_0_value: CheckArray128_u8
+    storage_storage_0_value: FixedArray(u8, 128)
     storage_storage_0 := *storage_storage_0_value
-    copy_text(cast(*u8)(*((storage_storage_0[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), type)
+    copy_text(cast(*u8)(*((storage_storage_0[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), type)
     base: *u8 = cast(*u8)(*((storage_storage_0[0]).items))
     {
         while check_loop_197 := true {
@@ -176,10 +177,10 @@ specialization_needs_caller :: (caller: *IR.ZirModule, owner: *IR.ZirModule, typ
                 base = skip_ws(cast(*u8)(cast(usize)(base) + cast(usize)(1) * size_of(u8)))
                 continue check_loop_197
             }
-            element_storage_1_value: CheckArray128_u8
+            element_storage_1_value: FixedArray(u8, 128)
             element_storage_1 := *element_storage_1_value
-            if ((SliceElementType(base, cast(*u8)(*((element_storage_1[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8))) != 0) || (ArrayElementType(base, cast(*u8)(*((element_storage_1[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), null) != 0)) {
-                copy_text(cast(*u8)(*((storage_storage_0[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), cast(*u8)(*((element_storage_1[0]).items)))
+            if ((SliceElementType(base, cast(*u8)(*((element_storage_1[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128)))) != 0) || (ArrayElementType(base, cast(*u8)(*((element_storage_1[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), null) != 0)) {
+                copy_text(cast(*u8)(*((storage_storage_0[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), cast(*u8)(*((element_storage_1[0]).items)))
                 base = cast(*u8)(*((storage_storage_0[0]).items))
                 continue check_loop_197
             }
@@ -200,7 +201,7 @@ fit_bits :: (type: *u8) -> s32 {
 }
 
 #scope_file
-bind_from_application :: (c: *Checker, declaration_owner: *IR.ZirModule, parameters: *u8, wanted: *u8, argument: *u8, bound: *CheckArray128_u8) {
+bind_from_application :: (c: *Checker, declaration_owner: *IR.ZirModule, parameters: *u8, wanted: *u8, argument: *u8, bound: *FixedArray(u8, 128)) {
     while check_loop_199 := ((cast(s32)(cast(s8)((wanted)[0])) == 42) && (cast(s32)(cast(s8)((argument)[0])) == 42)) {
         wanted = skip_ws(cast(*u8)(cast(usize)(wanted) + cast(usize)(1) * size_of(u8)))
         argument = skip_ws(cast(*u8)(cast(usize)(argument) + cast(usize)(1) * size_of(u8)))
@@ -223,20 +224,20 @@ bind_from_application :: (c: *Checker, declaration_owner: *IR.ZirModule, paramet
     expected_template := FindType(declaration_owner, *base[0], null)
     actual_template := FindType(instance_owner, *instance.template_name[0], null)
     if expected_template == null || expected_template != actual_template { return }
-    inner_storage_0 := cast(*CheckArray4096_u8)AllocateOrExit(size_of(CheckArray4096_u8))
+    inner_storage_0 := cast(*FixedArray(u8, 4096))AllocateOrExit(size_of(FixedArray(u8, 4096)))
     defer CompilerFree(cast(*void)inner_storage_0)
-    memset(cast(*void)inner_storage_0, 0, size_of(CheckArray4096_u8))
+    memset(cast(*void)inner_storage_0, 0, size_of(FixedArray(u8, 4096)))
     close: *u8 = strrchr(open, 41)
-    if ((close == cast(*u8)((null))) || (cast(u64)(cast(usize)((((cast(s64)(cast(isize)(cast(usize)(close) - cast(usize)(open))) / cast(s64)size_of(u8)) - cast(s64)(1))))) >= cast(u64)size_of(CheckArray4096_u8))) {
+    if ((close == cast(*u8)((null))) || (cast(u64)(cast(usize)((((cast(s64)(cast(isize)(cast(usize)(close) - cast(usize)(open))) / cast(s64)size_of(u8)) - cast(s64)(1))))) >= cast(u64)size_of(FixedArray(u8, 4096)))) {
         return
     }
     memcpy(cast(*void)(cast(*u8)(*((inner_storage_0[0]).items))), cast(*void)(cast(*u8)(cast(usize)(open) + cast(usize)(1) * size_of(u8))), cast(usize)((((cast(s64)(cast(isize)(cast(usize)(close) - cast(usize)(open))) / cast(s64)size_of(u8)) - cast(s64)(1)))))
     (inner_storage_0[0]).items[((cast(s64)(cast(isize)(cast(usize)(close) - cast(usize)(open))) / cast(s64)size_of(u8)) - cast(s64)(1))] = cast(u8)(0)
-    names: *CheckArray4096_u8 = cast(*CheckArray4096_u8)scratch_parts(cast(usize)(16), size_of(CheckArray4096_u8))
-    types: *CheckArray4096_u8 = cast(*CheckArray4096_u8)scratch_parts(cast(usize)(16), size_of(CheckArray4096_u8))
-    if ((names != cast(*CheckArray4096_u8)((null))) && (types != cast(*CheckArray4096_u8)((null)))) {
-        name_count: s32 = split_top_level(cast(*u8)(*((inner_storage_0[0]).items)), cast(*u8)(*(((names)[0]).items)), 16, cast(usize)(cast(u64)size_of(CheckArray4096_u8)))
-        type_count: s32 = split_top_level(cast(*u8)(*((instance).template_args)), cast(*u8)(*(((types)[0]).items)), 16, cast(usize)(cast(u64)size_of(CheckArray4096_u8)))
+    names: *FixedArray(u8, 4096) = cast(*FixedArray(u8, 4096))scratch_parts(cast(usize)(16), size_of(FixedArray(u8, 4096)))
+    types: *FixedArray(u8, 4096) = cast(*FixedArray(u8, 4096))scratch_parts(cast(usize)(16), size_of(FixedArray(u8, 4096)))
+    if ((names != cast(*FixedArray(u8, 4096))((null))) && (types != cast(*FixedArray(u8, 4096))((null)))) {
+        name_count: s32 = split_top_level(cast(*u8)(*((inner_storage_0[0]).items)), cast(*u8)(*(((names)[0]).items)), 16, cast(usize)(cast(u64)size_of(FixedArray(u8, 4096))))
+        type_count: s32 = split_top_level(cast(*u8)(*((instance).template_args)), cast(*u8)(*(((types)[0]).items)), 16, cast(usize)(cast(u64)size_of(FixedArray(u8, 4096))))
         {
             i: s32 = 0
             while check_loop_201 := ((i < name_count) && (i < type_count)) {
@@ -290,12 +291,12 @@ overload_fit :: (c: *Checker, owner: *IR.ZirModule, wanted: *u8, found: *u8) -> 
 }
 
 #scope_file
-overload_score :: (c: *Checker, owner: *IR.ZirModule, fn: *IR.ZirFunction, types: *CheckArray128_u8, names: *CheckArray128_u8, count: s32) -> s32 {
-    parameters: *CheckArray4096_u8
-    defaults: *CheckArray4096_u8
-    filled_storage_0 := cast(*CheckArray64_s32)AllocateOrExit(size_of(CheckArray64_s32))
+overload_score :: (c: *Checker, owner: *IR.ZirModule, fn: *IR.ZirFunction, types: *FixedArray(u8, 128), names: *FixedArray(u8, 128), count: s32) -> s32 {
+    parameters: *FixedArray(u8, 4096)
+    defaults: *FixedArray(u8, 4096)
+    filled_storage_0 := cast(*FixedArray(s32, 64))AllocateOrExit(size_of(FixedArray(s32, 64)))
     defer CompilerFree(cast(*void)filled_storage_0)
-    memset(cast(*void)filled_storage_0, 0, size_of(CheckArray64_s32))
+    memset(cast(*void)filled_storage_0, 0, size_of(FixedArray(s32, 64)))
     score: s32
     total: s32
     next: s32
@@ -306,12 +307,12 @@ overload_score :: (c: *Checker, owner: *IR.ZirModule, fn: *IR.ZirFunction, types
         score = 0
         total = (-1)
         next = 0
-        if ((parameters == cast(*CheckArray4096_u8)((null))) || (defaults == cast(*CheckArray4096_u8)((null)))) {
+        if ((parameters == cast(*FixedArray(u8, 4096))((null))) || (defaults == cast(*FixedArray(u8, 4096))((null)))) {
             break goto_done
         }
-        total = (ifx ((skip_ws(FunctionArgs(fn)))[0] != 0) then split_top_level(FunctionArgs(fn), cast(*u8)(*(((parameters)[0]).items)), 64, cast(usize)(cast(u64)size_of(CheckArray4096_u8))) else 0)
+        total = (ifx ((skip_ws(FunctionArgs(fn)))[0] != 0) then split_top_level(FunctionArgs(fn), cast(*u8)(*(((parameters)[0]).items)), 64, cast(usize)(cast(u64)size_of(FixedArray(u8, 4096)))) else 0)
         if ((FunctionDefaultArgs(fn))[0] != 0) {
-            split_top_level(FunctionDefaultArgs(fn), cast(*u8)(*(((defaults)[0]).items)), 64, cast(usize)(cast(u64)size_of(CheckArray4096_u8)))
+            split_top_level(FunctionDefaultArgs(fn), cast(*u8)(*(((defaults)[0]).items)), 64, cast(usize)(cast(u64)size_of(FixedArray(u8, 4096))))
         }
         if (count > total) {
             score = (-1)
@@ -348,9 +349,9 @@ overload_score :: (c: *Checker, owner: *IR.ZirModule, fn: *IR.ZirFunction, types
                 }
                 (filled_storage_0[0]).items[position] = 1
                 colon: *u8 = strchr(cast(*u8)(*(((parameters)[position]).items)), 58)
-                wanted_storage_1_value: CheckArray128_u8
+                wanted_storage_1_value: FixedArray(u8, 128)
                 wanted_storage_1 := *wanted_storage_1_value
-                copy_text(cast(*u8)(*((wanted_storage_1[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), (ifx (colon != null) then skip_ws(cast(*u8)(cast(usize)(colon) + cast(usize)(1) * size_of(u8))) else CheckCString("")))
+                copy_text(cast(*u8)(*((wanted_storage_1[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), (ifx (colon != null) then skip_ws(cast(*u8)(cast(usize)(colon) + cast(usize)(1) * size_of(u8))) else CheckCString("")))
                 assignment: *u8 = top_level_assignment(cast(*u8)(*((wanted_storage_1[0]).items)))
                 if (assignment != null) {
                     CheckSet13(assignment, cast(u8)(0))
@@ -455,19 +456,19 @@ append_overload_defaults :: (c: *Checker, index: s32, fn: *IR.ZirFunction, alias
     if !((FunctionDefaultArgs(fn))[0] != 0) {
         return
     }
-    parameters: *CheckArray4096_u8 = split_type_parts()
-    defaults: *CheckArray4096_u8 = split_type_parts()
-    used_storage_0_value: CheckArray64_u8
+    parameters: *FixedArray(u8, 4096) = split_type_parts()
+    defaults: *FixedArray(u8, 4096) = split_type_parts()
+    used_storage_0_value: FixedArray(u8, 64)
     used_storage_0 := *used_storage_0_value
     used_storage_0[0] = .{}
-    if ((parameters == cast(*CheckArray4096_u8)((null))) || (defaults == cast(*CheckArray4096_u8)((null)))) {
+    if ((parameters == cast(*FixedArray(u8, 4096))((null))) || (defaults == cast(*FixedArray(u8, 4096))((null)))) {
         CheckScratchRelease(*ScratchKey_split_type_parts, cast(*void)parameters)
         CheckScratchRelease(*ScratchKey_split_type_parts, cast(*void)defaults)
         (c).failed = 1
         return
     }
-    count: s32 = split_top_level(FunctionArgs(fn), cast(*u8)(*(((parameters)[0]).items)), 64, cast(usize)(cast(u64)size_of(CheckArray4096_u8)))
-    if (split_top_level(FunctionDefaultArgs(fn), cast(*u8)(*(((defaults)[0]).items)), 64, cast(usize)(cast(u64)size_of(CheckArray4096_u8))) != count) {
+    count: s32 = split_top_level(FunctionArgs(fn), cast(*u8)(*(((parameters)[0]).items)), 64, cast(usize)(cast(u64)size_of(FixedArray(u8, 4096))))
+    if (split_top_level(FunctionDefaultArgs(fn), cast(*u8)(*(((defaults)[0]).items)), 64, cast(usize)(cast(u64)size_of(FixedArray(u8, 4096)))) != count) {
         count = 0
     }
     last: s32 = (-1)
@@ -513,27 +514,27 @@ append_overload_defaults :: (c: *Checker, index: s32, fn: *IR.ZirFunction, alias
                 continue check_loop_211
             }
             CheckSet13(colon, cast(u8)(0))
-            name_storage_1_value: CheckArray128_u8
+            name_storage_1_value: FixedArray(u8, 128)
             name_storage_1 := *name_storage_1_value
-            value_storage_2 := cast(*CheckArray4096_u8)AllocateOrExit(size_of(CheckArray4096_u8))
+            value_storage_2 := cast(*FixedArray(u8, 4096))AllocateOrExit(size_of(FixedArray(u8, 4096)))
             defer CompilerFree(cast(*void)value_storage_2)
-            memset(cast(*void)value_storage_2, 0, size_of(CheckArray4096_u8))
-            copy_text(cast(*u8)(*((name_storage_1[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), trim(cast(*u8)(*(((parameters)[i]).items))))
-            copy_text(cast(*u8)(*((value_storage_2[0]).items)), cast(usize)(cast(u64)size_of(CheckArray4096_u8)), skip_ws(cast(*u8)(cast(usize)(assignment) + cast(usize)(1) * size_of(u8))))
+            memset(cast(*void)value_storage_2, 0, size_of(FixedArray(u8, 4096)))
+            copy_text(cast(*u8)(*((name_storage_1[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), trim(cast(*u8)(*(((parameters)[i]).items))))
+            copy_text(cast(*u8)(*((value_storage_2[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 4096))), skip_ws(cast(*u8)(cast(usize)(assignment) + cast(usize)(1) * size_of(u8))))
             if !(strcmp(cast(*u8)(*((value_storage_2[0]).items)), CheckCString("#caller_location")) != 0) {
-                if !(CallerLocationLiteral((c).module, ((((c).fn).exprs)[index]).span, cast(*u8)(*((value_storage_2[0]).items)), cast(usize)(cast(u64)size_of(CheckArray4096_u8))) != 0) {
+                if !(CallerLocationLiteral((c).module, ((((c).fn).exprs)[index]).span, cast(*u8)(*((value_storage_2[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 4096)))) != 0) {
                     (c).failed = 1
                     break check_loop_211
                 }
             } else {
                 if !(DefaultIsLiteral(cast(*u8)(*((value_storage_2[0]).items))) != 0) {
-                    helper_storage_3_value: CheckArray128_u8
+                    helper_storage_3_value: FixedArray(u8, 128)
                     helper_storage_3 := *helper_storage_3_value
-                    FunctionDefaultHelperName(fn, i, cast(*u8)(*((helper_storage_3[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)))
+                    FunctionDefaultHelperName(fn, i, cast(*u8)(*((helper_storage_3[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))))
                     if ((alias)[0] != 0) {
-                        snprintf(cast(*u8)(*((value_storage_2[0]).items)), cast(usize)(cast(u64)size_of(CheckArray4096_u8)), CheckCString("%s.%s()"), alias, cast(*u8)(*((helper_storage_3[0]).items)))
+                        snprintf(cast(*u8)(*((value_storage_2[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 4096))), CheckCString("%s.%s()"), alias, cast(*u8)(*((helper_storage_3[0]).items)))
                     } else {
-                        snprintf(cast(*u8)(*((value_storage_2[0]).items)), cast(usize)(cast(u64)size_of(CheckArray4096_u8)), CheckCString("%s()"), cast(*u8)(*((helper_storage_3[0]).items)))
+                        snprintf(cast(*u8)(*((value_storage_2[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 4096))), CheckCString("%s()"), cast(*u8)(*((helper_storage_3[0]).items)))
                     }
                 }
             }
@@ -612,17 +613,17 @@ select_overload :: (c: *Checker, index: s32) {
     if ((((e).is_this != 0) || !(((e).name)[0] != 0)) || ((lookup(c, (e).name))[0] != 0)) {
         return
     }
-    alias_storage_0_value: CheckArray128_u8
+    alias_storage_0_value: FixedArray(u8, 128)
     alias_storage_0 := *alias_storage_0_value
-    copy_text(cast(*u8)alias_storage_0, size_of(CheckArray128_u8), CheckCString(""))
-    base_storage_1_value: CheckArray128_u8
+    copy_text(cast(*u8)alias_storage_0, size_of(FixedArray(u8, 128)), CheckCString(""))
+    base_storage_1_value: FixedArray(u8, 128)
     base_storage_1 := *base_storage_1_value
     dot: *u8 = strchr((e).name, 46)
     if (dot != cast(*u8)((null))) {
-        snprintf(cast(*u8)(*((alias_storage_0[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), CheckCString("%.*s"), cast(s32)(((cast(s64)(cast(isize)(cast(usize)(dot) - cast(usize)((e).name))) / cast(s64)size_of(u8)))), (e).name)
-        copy_text(cast(*u8)(*((base_storage_1[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), cast(*u8)(cast(usize)(dot) + cast(usize)(1) * size_of(u8)))
+        snprintf(cast(*u8)(*((alias_storage_0[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), CheckCString("%.*s"), cast(s32)(((cast(s64)(cast(isize)(cast(usize)(dot) - cast(usize)((e).name))) / cast(s64)size_of(u8)))), (e).name)
+        copy_text(cast(*u8)(*((base_storage_1[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), cast(*u8)(cast(usize)(dot) + cast(usize)(1) * size_of(u8)))
     } else {
-        copy_text(cast(*u8)(*((base_storage_1[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), (e).name)
+        copy_text(cast(*u8)(*((base_storage_1[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), (e).name)
     }
     modules: **IR.ZirModule = cast(**IR.ZirModule)(CompilerCalloc((cast(usize)(((c).module).import_count) + cast(usize)(1)), cast(usize)(cast(u64)size_of(*IR.ZirModule))))
     if (modules == cast(**IR.ZirModule)((null))) {
@@ -698,10 +699,10 @@ select_overload :: (c: *Checker, index: s32) {
         CompilerFree(cast(*void)(candidates))
         return
     }
-    types: *CheckArray128_u8 = cast(*CheckArray128_u8)(CompilerCalloc(cast(usize)(64), cast(usize)(cast(u64)size_of(CheckArray128_u8))))
-    names: *CheckArray128_u8 = cast(*CheckArray128_u8)(CompilerCalloc(cast(usize)(64), cast(usize)(cast(u64)size_of(CheckArray128_u8))))
+    types: *FixedArray(u8, 128) = cast(*FixedArray(u8, 128))(CompilerCalloc(cast(usize)(64), cast(usize)(cast(u64)size_of(FixedArray(u8, 128)))))
+    names: *FixedArray(u8, 128) = cast(*FixedArray(u8, 128))(CompilerCalloc(cast(usize)(64), cast(usize)(cast(u64)size_of(FixedArray(u8, 128)))))
     count: s32 = 0
-    if ((types == cast(*CheckArray128_u8)((null))) || (names == cast(*CheckArray128_u8)((null)))) {
+    if ((types == cast(*FixedArray(u8, 128))((null))) || (names == cast(*FixedArray(u8, 128))((null)))) {
         CompilerFree(cast(*void)(types))
         CompilerFree(cast(*void)(names))
         CompilerFree(cast(*void)(candidates))
@@ -713,8 +714,8 @@ select_overload :: (c: *Checker, index: s32) {
     {
         child: s32 = ((((c).fn).exprs)[index]).first_child
         while check_loop_216 := ((child >= 0) && (count < 64)) {
-            copy_text(cast(*u8)(*(((types)[count]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), expression_type(c, child))
-            copy_text(cast(*u8)(*(((names)[count]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), ((((c).fn).exprs)[child]).argument_name)
+            copy_text(cast(*u8)(*(((types)[count]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), expression_type(c, child))
+            copy_text(cast(*u8)(*(((names)[count]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), ((((c).fn).exprs)[child]).argument_name)
             child = ((((c).fn).exprs)[child]).next_sibling
             CheckPost0(*(count))
         }
@@ -746,19 +747,19 @@ select_overload :: (c: *Checker, index: s32) {
             CheckPost0(*(i))
         }
     }
-    shown_storage_2 := cast(*CheckArray4096_u8)AllocateOrExit(size_of(CheckArray4096_u8))
+    shown_storage_2 := cast(*FixedArray(u8, 4096))AllocateOrExit(size_of(FixedArray(u8, 4096)))
     defer CompilerFree(cast(*void)shown_storage_2)
-    memset(cast(*void)shown_storage_2, 0, size_of(CheckArray4096_u8))
-    used: usize = cast(usize)(snprintf(cast(*u8)(*((shown_storage_2[0]).items)), cast(usize)(cast(u64)size_of(CheckArray4096_u8)), CheckCString("%s("), cast(*u8)(*((base_storage_1[0]).items))))
+    memset(cast(*void)shown_storage_2, 0, size_of(FixedArray(u8, 4096)))
+    used: usize = cast(usize)(snprintf(cast(*u8)(*((shown_storage_2[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 4096))), CheckCString("%s("), cast(*u8)(*((base_storage_1[0]).items))))
     {
         i: s32 = 0
-        while check_loop_218 := ((i < count) && (cast(u64)(used) < cast(u64)size_of(CheckArray4096_u8))) {
-            used += cast(usize)(snprintf(cast(*u8)(cast(usize)(cast(*u8)(*((shown_storage_2[0]).items))) + cast(usize)(used) * size_of(u8)), cast(usize)((cast(u64)size_of(CheckArray4096_u8) - cast(u64)(used))), CheckCString("%s%s"), (ifx (i != 0) then CheckCString(", ") else CheckCString("")), (ifx !(strcmp(cast(*u8)(*(((types)[i]).items)), CheckCString("integer")) != 0) then CheckCString("integer literal") else (ifx !(strcmp(cast(*u8)(*(((types)[i]).items)), CheckCString("real")) != 0) then CheckCString("float literal") else cast(*u8)(*(((types)[i]).items))))))
+        while check_loop_218 := ((i < count) && (cast(u64)(used) < cast(u64)size_of(FixedArray(u8, 4096)))) {
+            used += cast(usize)(snprintf(cast(*u8)(cast(usize)(cast(*u8)(*((shown_storage_2[0]).items))) + cast(usize)(used) * size_of(u8)), cast(usize)((cast(u64)size_of(FixedArray(u8, 4096)) - cast(u64)(used))), CheckCString("%s%s"), (ifx (i != 0) then CheckCString(", ") else CheckCString("")), (ifx !(strcmp(cast(*u8)(*(((types)[i]).items)), CheckCString("integer")) != 0) then CheckCString("integer literal") else (ifx !(strcmp(cast(*u8)(*(((types)[i]).items)), CheckCString("real")) != 0) then CheckCString("float literal") else cast(*u8)(*(((types)[i]).items))))))
             CheckPost0(*(i))
         }
     }
-    if (cast(u64)(used) < cast(u64)size_of(CheckArray4096_u8)) {
-        snprintf(cast(*u8)(cast(usize)(cast(*u8)(*((shown_storage_2[0]).items))) + cast(usize)(used) * size_of(u8)), cast(usize)((cast(u64)size_of(CheckArray4096_u8) - cast(u64)(used))), CheckCString(")"))
+    if (cast(u64)(used) < cast(u64)size_of(FixedArray(u8, 4096))) {
+        snprintf(cast(*u8)(cast(usize)(cast(*u8)(*((shown_storage_2[0]).items))) + cast(usize)(used) * size_of(u8)), cast(usize)((cast(u64)size_of(FixedArray(u8, 4096)) - cast(u64)(used))), CheckCString(")"))
     }
     CompilerFree(cast(*void)(types))
     CompilerFree(cast(*void)(names))
@@ -808,7 +809,7 @@ select_overload :: (c: *Checker, index: s32) {
                 imported.resolved_module = best_owner
                 qualifier = *imported.name[0]
             }
-            copy_text(cast(*u8)alias_storage_0, size_of(CheckArray128_u8), qualifier)
+            copy_text(cast(*u8)alias_storage_0, size_of(FixedArray(u8, 128)), qualifier)
         }
     }
     if ((alias_storage_0[0]).items[0] != 0) {
@@ -826,18 +827,18 @@ print_enum_by_name :: (c: *Checker, index: s32) -> *u8 {
     if ((((enumeration == cast(*IR.ZirType)((null))) || !((enumeration).is_enum != 0)) || ((enumeration).is_enum_flags != 0)) || (owner == cast(*IR.ZirModule)((null)))) {
         return null
     }
-    function_storage_0_value: CheckArray128_u8
+    function_storage_0_value: FixedArray(u8, 128)
     function_storage_0 := *function_storage_0_value
-    call_name_storage_1_value: CheckArray128_u8
+    call_name_storage_1_value: FixedArray(u8, 128)
     call_name_storage_1 := *call_name_storage_1_value
-    if (snprintf(cast(*u8)(*((function_storage_0[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), CheckCString("zi_enum_name_%s"), cast(*u8)(*((enumeration).name))) >= cast(s32)(cast(u64)size_of(CheckArray128_u8))) {
+    if (snprintf(cast(*u8)(*((function_storage_0[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), CheckCString("zi_enum_name_%s"), cast(*u8)(*((enumeration).name))) >= cast(s32)(cast(u64)size_of(FixedArray(u8, 128)))) {
         return null
     }
     dot: *u8 = strrchr(((((c).fn).exprs)[index]).type, 46)
     if ((owner != (c).module) && (dot != cast(*u8)((null)))) {
-        snprintf(cast(*u8)(*((call_name_storage_1[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), CheckCString("%.*s.%s"), cast(s32)(((cast(s64)(cast(isize)(cast(usize)(dot) - cast(usize)(((((c).fn).exprs)[index]).type))) / cast(s64)size_of(u8)))), ((((c).fn).exprs)[index]).type, cast(*u8)(*((function_storage_0[0]).items)))
+        snprintf(cast(*u8)(*((call_name_storage_1[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), CheckCString("%.*s.%s"), cast(s32)(((cast(s64)(cast(isize)(cast(usize)(dot) - cast(usize)(((((c).fn).exprs)[index]).type))) / cast(s64)size_of(u8)))), ((((c).fn).exprs)[index]).type, cast(*u8)(*((function_storage_0[0]).items)))
     } else {
-        copy_text(cast(*u8)(*((call_name_storage_1[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), cast(*u8)(*((function_storage_0[0]).items)))
+        copy_text(cast(*u8)(*((call_name_storage_1[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), cast(*u8)(*((function_storage_0[0]).items)))
     }
     if ((c).inference_only != 0) {
         return CheckCString("string")
@@ -871,14 +872,14 @@ print_enum_by_name :: (c: *Checker, index: s32) -> *u8 {
         request: *EnumNameRequest = cast(*EnumNameRequest)(cast(usize)((c).enum_names) + cast(usize)(CheckPost0(*((c).enum_name_count))) * size_of(EnumNameRequest))
         (request).owner = owner
         (request).args = CheckSet12(*((request).statements), null)
-        copy_text(cast(*u8)(*(((request).type).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), cast(*u8)(*((enumeration).name)))
-        copy_text(cast(*u8)(*(((request).function).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), cast(*u8)(*((function_storage_0[0]).items)))
+        copy_text(cast(*u8)(*(((request).type).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), cast(*u8)(*((enumeration).name)))
+        copy_text(cast(*u8)(*(((request).function).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), cast(*u8)(*((function_storage_0[0]).items)))
         (request).span = (enumeration).span
     }
     fn: *IR.ZirFunction = (c).fn
-    name_storage_2_value: CheckArray128_u8
+    name_storage_2_value: FixedArray(u8, 128)
     name_storage_2 := *name_storage_2_value
-    copy_text(cast(*u8)(*((name_storage_2[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), (((fn).exprs)[index]).name)
+    copy_text(cast(*u8)(*((name_storage_2[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), (((fn).exprs)[index]).name)
     copy_slot: *IR.ZirExpr = FunctionAddExpr(fn, (((fn).exprs)[index]).kind, cast(*u8)(*((name_storage_2[0]).items)), (((fn).exprs)[index]).span)
     if (copy_slot == cast(*IR.ZirExpr)((null))) {
         (c).failed = 1
@@ -930,11 +931,11 @@ print_flush :: (out: *PrintExpansion) {
     if (!(((out).format).items[0] != 0) && !(((out).args).items[0] != 0)) {
         return
     }
-    statement_storage_0 := cast(*CheckArray8208_u8)AllocateOrExit(size_of(CheckArray8208_u8))
+    statement_storage_0 := cast(*FixedArray(u8, 8208))AllocateOrExit(size_of(FixedArray(u8, 8208)))
     defer CompilerFree(cast(*void)statement_storage_0)
-    memset(cast(*void)statement_storage_0, 0, size_of(CheckArray8208_u8))
-    length: s32 = snprintf(cast(*u8)(*((statement_storage_0[0]).items)), cast(usize)(cast(u64)size_of(CheckArray8208_u8)), CheckCString("print(\"%s\"%s);\n"), cast(*u8)(*(((out).format).items)), cast(*u8)(*(((out).args).items)))
-    if (((length < 0) || (cast(u64)(cast(usize)(length)) >= cast(u64)size_of(CheckArray8208_u8))) || (((out).used + cast(usize)(length)) >= cast(usize)(32768))) {
+    memset(cast(*void)statement_storage_0, 0, size_of(FixedArray(u8, 8208)))
+    length: s32 = snprintf(cast(*u8)(*((statement_storage_0[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 8208))), CheckCString("print(\"%s\"%s);\n"), cast(*u8)(*(((out).format).items)), cast(*u8)(*(((out).args).items)))
+    if (((length < 0) || (cast(u64)(cast(usize)(length)) >= cast(u64)size_of(FixedArray(u8, 8208)))) || (((out).used + cast(usize)(length)) >= cast(usize)(32768))) {
         (out).failed = 1
         return
     }
@@ -946,7 +947,7 @@ print_flush :: (out: *PrintExpansion) {
 
 #scope_file
 print_literal :: (out: *PrintExpansion, text: *u8) {
-    print_append(cast(*u8)(*(((out).format).items)), cast(usize)(cast(u64)size_of(CheckArray4096_u8)), text, *((out).failed))
+    print_append(cast(*u8)(*(((out).format).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 4096))), text, *((out).failed))
 }
 
 #scope_file
@@ -957,18 +958,18 @@ print_placeholder :: (out: *PrintExpansion, before: *u8, access: *u8, after: *u8
     print_literal(out, before)
     print_literal(out, CheckCString("%"))
     print_literal(out, after)
-    print_append(cast(*u8)(*(((out).args).items)), cast(usize)(cast(u64)size_of(CheckArray4096_u8)), CheckCString(", "), *((out).failed))
-    print_append(cast(*u8)(*(((out).args).items)), cast(usize)(cast(u64)size_of(CheckArray4096_u8)), access, *((out).failed))
+    print_append(cast(*u8)(*(((out).args).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 4096))), CheckCString(", "), *((out).failed))
+    print_append(cast(*u8)(*(((out).args).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 4096))), access, *((out).failed))
     CheckPost0(*((out).placeholders))
 }
 
 #scope_file
 print_expand :: (c: *Checker, module: *IR.ZirModule, type: *u8, access: *u8, out: *PrintExpansion, depth: s32) {
-    element_storage_0_value: CheckArray128_u8
+    element_storage_0_value: FixedArray(u8, 128)
     element_storage_0 := *element_storage_0_value
-    nested_storage_1 := cast(*CheckArray4096_u8)AllocateOrExit(size_of(CheckArray4096_u8))
+    nested_storage_1 := cast(*FixedArray(u8, 4096))AllocateOrExit(size_of(FixedArray(u8, 4096)))
     defer CompilerFree(cast(*void)nested_storage_1)
-    memset(cast(*void)nested_storage_1, 0, size_of(CheckArray4096_u8))
+    memset(cast(*void)nested_storage_1, 0, size_of(FixedArray(u8, 4096)))
     capacity: s32 = 0
     owner: *IR.ZirModule = null
     if ((out).failed != 0) {
@@ -986,7 +987,7 @@ print_expand :: (c: *Checker, module: *IR.ZirModule, type: *u8, access: *u8, out
         print_placeholder(out, CheckCString(""), access, CheckCString(""))
         return
     }
-    if (ArrayElementType(type, cast(*u8)(*((element_storage_0[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), *(capacity)) != 0) {
+    if (ArrayElementType(type, cast(*u8)(*((element_storage_0[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), *(capacity)) != 0) {
         print_literal(out, CheckCString("["))
         {
             i: s32 = 0
@@ -994,7 +995,7 @@ print_expand :: (c: *Checker, module: *IR.ZirModule, type: *u8, access: *u8, out
                 if (i != 0) {
                     print_literal(out, CheckCString(", "))
                 }
-                snprintf(cast(*u8)(*((nested_storage_1[0]).items)), cast(usize)(cast(u64)size_of(CheckArray4096_u8)), CheckCString("%s[%d]"), access, i)
+                snprintf(cast(*u8)(*((nested_storage_1[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 4096))), CheckCString("%s[%d]"), access, i)
                 print_expand(c, module, cast(*u8)(*((element_storage_0[0]).items)), cast(*u8)(*((nested_storage_1[0]).items)), out, (depth + 1))
                 CheckPost0(*(i))
             }
@@ -1003,7 +1004,7 @@ print_expand :: (c: *Checker, module: *IR.ZirModule, type: *u8, access: *u8, out
         return
     }
     if ((SliceElementType(type, null, cast(usize)(0)) != 0) || (VecElementType(module, type, null, cast(usize)(0)) != 0)) {
-        snprintf(cast(*u8)(*((nested_storage_1[0]).items)), cast(usize)(cast(u64)size_of(CheckArray4096_u8)), CheckCString("%s.count"), access)
+        snprintf(cast(*u8)(*((nested_storage_1[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 4096))), CheckCString("%s.count"), access)
         print_placeholder(out, CheckCString("[count = "), cast(*u8)(*((nested_storage_1[0]).items)), CheckCString("]"))
         return
     }
@@ -1017,7 +1018,7 @@ print_expand :: (c: *Checker, module: *IR.ZirModule, type: *u8, access: *u8, out
         return
     }
     if (((record).is_enum != 0) && ((record).is_enum_flags != 0)) {
-        snprintf(cast(*u8)(*((nested_storage_1[0]).items)), cast(usize)(cast(u64)size_of(CheckArray4096_u8)), CheckCString("cast(%s) %s"), (ifx (((record).enum_backing)[0] != 0) then cast(*u8)(*((record).enum_backing)) else CheckCString("u64")), access)
+        snprintf(cast(*u8)(*((nested_storage_1[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 4096))), CheckCString("cast(%s) %s"), (ifx (((record).enum_backing)[0] != 0) then cast(*u8)(*((record).enum_backing)) else CheckCString("u64")), access)
         print_placeholder(out, CheckCString(""), cast(*u8)(*((nested_storage_1[0]).items)), CheckCString(""))
         return
     }
@@ -1038,11 +1039,11 @@ print_expand :: (c: *Checker, module: *IR.ZirModule, type: *u8, access: *u8, out
     field: IR.ZirTypeField
     first: s32 = 1
     while check_loop_222 := (TypeNextField(record, *(offset), *(field)) == 1) {
-        label_storage_2_value: CheckArray136_u8
+        label_storage_2_value: FixedArray(u8, 136)
         label_storage_2 := *label_storage_2_value
-        snprintf(cast(*u8)(*((label_storage_2[0]).items)), cast(usize)(cast(u64)size_of(CheckArray136_u8)), CheckCString("%s%s = "), (ifx (first != 0) then CheckCString("") else CheckCString(", ")), cast(*u8)(*((field).name)))
+        snprintf(cast(*u8)(*((label_storage_2[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 136))), CheckCString("%s%s = "), (ifx (first != 0) then CheckCString("") else CheckCString(", ")), cast(*u8)(*((field).name)))
         print_literal(out, cast(*u8)(*((label_storage_2[0]).items)))
-        snprintf(cast(*u8)(*((nested_storage_1[0]).items)), cast(usize)(cast(u64)size_of(CheckArray4096_u8)), CheckCString("%s.%s"), access, cast(*u8)(*((field).name)))
+        snprintf(cast(*u8)(*((nested_storage_1[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 4096))), CheckCString("%s.%s"), access, cast(*u8)(*((field).name)))
         print_expand(c, (ifx (owner != cast(*IR.ZirModule)((null))) then owner else module), cast(*u8)(*((field).type)), cast(*u8)(*((nested_storage_1[0]).items)), out, (depth + 1))
         first = 0
     }
@@ -1061,7 +1062,7 @@ print_through_procedure :: (c: *Checker, index: s32) -> s32 {
     number: s32
     cursor: *u8
     hash: u64
-    function_storage_0_value: CheckArray128_u8
+    function_storage_0_value: FixedArray(u8, 128)
     function_storage_0 := *function_storage_0_value
     known: s32
     call: *IR.ZirExpr
@@ -1087,7 +1088,7 @@ print_through_procedure :: (c: *Checker, index: s32) -> s32 {
         cursor = cast(*u8)(cast(usize)(literal) + cast(usize)(1) * size_of(u8))
         while check_loop_223 := (((cursor)[0] != 0) && !((cast(s32)(cast(s8)((cursor)[0])) == 34) && (cast(s32)(cast(s8)((cursor)[1])) == 0))) {
             if ((cast(s32)(cast(s8)((cursor)[0])) == 92) && ((cursor)[1] != 0)) {
-                escape_storage_1_value: CheckArray3_u8
+                escape_storage_1_value: FixedArray(u8, 3)
                 escape_storage_1 := *escape_storage_1_value
                 escape_storage_1[0] = .{items = .{(cursor)[0], (cursor)[1], cast(u8)(0)}}
                 print_literal(out, cast(*u8)(*((escape_storage_1[0]).items)))
@@ -1100,7 +1101,7 @@ print_through_procedure :: (c: *Checker, index: s32) -> s32 {
                 continue check_loop_223
             }
             if (cast(s32)(cast(s8)((cursor)[0])) != 37) {
-                one_storage_2_value: CheckArray2_u8
+                one_storage_2_value: FixedArray(u8, 2)
                 one_storage_2 := *one_storage_2_value
                 one_storage_2[0] = .{items = .{(cursor)[0], cast(u8)(0)}}
                 print_literal(out, cast(*u8)(*((one_storage_2[0]).items)))
@@ -1112,18 +1113,18 @@ print_through_procedure :: (c: *Checker, index: s32) -> s32 {
                 break goto_failed
             }
             type: *u8 = (((fn).exprs)[argument]).type
-            name_storage_3_value: CheckArray32_u8
+            name_storage_3_value: FixedArray(u8, 32)
             name_storage_3 := *name_storage_3_value
-            parameter_storage_4 := cast(*CheckArray4096_u8)AllocateOrExit(size_of(CheckArray4096_u8))
+            parameter_storage_4 := cast(*FixedArray(u8, 4096))AllocateOrExit(size_of(FixedArray(u8, 4096)))
             defer CompilerFree(cast(*void)parameter_storage_4)
-            memset(cast(*void)parameter_storage_4, 0, size_of(CheckArray4096_u8))
-            snprintf(cast(*u8)(*((name_storage_3[0]).items)), cast(usize)(cast(u64)size_of(CheckArray32_u8)), CheckCString("value_%d"), CheckPre14(*(number)))
+            memset(cast(*void)parameter_storage_4, 0, size_of(FixedArray(u8, 4096)))
+            snprintf(cast(*u8)(*((name_storage_3[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 32))), CheckCString("value_%d"), CheckPre14(*(number)))
             by_pointer: s32 = cast(s32)((print_expands(c, type) != 0) && (contains_vec((c).module, type, 0) != 0))
             if ((by_pointer != 0) && !(assignable(c, argument) != 0)) {
                 error(c, (((fn).exprs)[argument]).span, CheckCString("print a value holding a Vec through a variable"), type)
                 break goto_failed
             }
-            snprintf(cast(*u8)(*((parameter_storage_4[0]).items)), cast(usize)(cast(u64)size_of(CheckArray4096_u8)), CheckCString("%s%s: %s%s"), (ifx (number > 1) then CheckCString(", ") else CheckCString("")), cast(*u8)(*((name_storage_3[0]).items)), (ifx (by_pointer != 0) then CheckCString("*") else CheckCString("")), type)
+            snprintf(cast(*u8)(*((parameter_storage_4[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 4096))), CheckCString("%s%s: %s%s"), (ifx (number > 1) then CheckCString(", ") else CheckCString("")), cast(*u8)(*((name_storage_3[0]).items)), (ifx (by_pointer != 0) then CheckCString("*") else CheckCString("")), type)
             print_append(args, cast(usize)((4096 * 2)), cast(*u8)(*((parameter_storage_4[0]).items)), *((out).failed))
             print_append(identity, cast(usize)((4096 * 4)), cast(*u8)(*((parameter_storage_4[0]).items)), *((out).failed))
             if (print_expands(c, type) != 0) {
@@ -1147,7 +1148,7 @@ print_through_procedure :: (c: *Checker, index: s32) -> s32 {
                 CheckPost6(*(p))
             }
         }
-        snprintf(cast(*u8)(*((function_storage_0[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), CheckCString("zi_print_%016llx"), cast(u64)(hash))
+        snprintf(cast(*u8)(*((function_storage_0[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), CheckCString("zi_print_%016llx"), cast(u64)(hash))
         known = 0
         {
             f: s32 = 0
@@ -1176,8 +1177,8 @@ print_through_procedure :: (c: *Checker, index: s32) -> s32 {
             }
             request: *EnumNameRequest = cast(*EnumNameRequest)(cast(usize)((c).enum_names) + cast(usize)(CheckPost0(*((c).enum_name_count))) * size_of(EnumNameRequest))
             (request).owner = (c).module
-            copy_text(cast(*u8)(*(((request).type).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), CheckCString("print"))
-            copy_text(cast(*u8)(*(((request).function).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), cast(*u8)(*((function_storage_0[0]).items)))
+            copy_text(cast(*u8)(*(((request).type).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), CheckCString("print"))
+            copy_text(cast(*u8)(*(((request).function).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), cast(*u8)(*((function_storage_0[0]).items)))
             (request).span = (((fn).exprs)[index]).span
             (request).args = args
             (request).statements = (out).statements
@@ -1206,7 +1207,7 @@ print_through_procedure :: (c: *Checker, index: s32) -> s32 {
                     ExprReset(address)
                     (address).kind = cast(IR.ZirExprKind)(7)
                     (address).text = (saved).text
-                    copy_text(cast(*u8)(*((address).op)), cast(usize)(cast(u64)size_of(CheckArray8_u8)), CheckCString("&"))
+                    copy_text(cast(*u8)(*((address).op)), cast(usize)(cast(u64)size_of(FixedArray(u8, 8))), CheckCString("&"))
                     (address).type = KeepNameFormat(CheckCString("*%s"), (saved).type)
                     (address).left = CheckSet7(*((address).third), CheckSet7(*((address).first_child), (-1)))
                     (address).right = copy_index
@@ -1336,14 +1337,14 @@ program_callable :: (c: *Checker, name: *u8) -> s32 {
 operator_call :: (c: *Checker, index: s32, left: *u8, right: *u8) -> s32 {
     e: *IR.ZirExpr = cast(*IR.ZirExpr)(cast(usize)(((c).fn).exprs) + cast(usize)(index) * size_of(IR.ZirExpr))
     name: *u8 = OperatorProcedureName(cast(*u8)(*((e).op)))
-    callee_storage_0_value: CheckArray128_u8
+    callee_storage_0_value: FixedArray(u8, 128)
     callee_storage_0 := *callee_storage_0_value
     negate: s32 = 0
     if ((name == cast(*u8)((null))) || (!(operator_operand(c, left) != 0) && !(operator_operand(c, right) != 0))) {
         return 0
     }
-    if !(visible_operator(c, name, cast(*u8)(*((callee_storage_0[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8))) != 0) {
-        if ((strcmp(cast(*u8)(*((e).op)), CheckCString("!=")) != 0) || !(visible_operator(c, OperatorProcedureName(CheckCString("==")), cast(*u8)(*((callee_storage_0[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8))) != 0)) {
+    if !(visible_operator(c, name, cast(*u8)(*((callee_storage_0[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128)))) != 0) {
+        if ((strcmp(cast(*u8)(*((e).op)), CheckCString("!=")) != 0) || !(visible_operator(c, OperatorProcedureName(CheckCString("==")), cast(*u8)(*((callee_storage_0[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128)))) != 0)) {
             return 0
         }
         negate = 1
@@ -1380,7 +1381,7 @@ operator_call :: (c: *Checker, index: s32, left: *u8, right: *u8) -> s32 {
     if (negate != 0) {
         e = cast(*IR.ZirExpr)(cast(usize)(((c).fn).exprs) + cast(usize)(index) * size_of(IR.ZirExpr))
         (e).kind = cast(IR.ZirExprKind)(7)
-        copy_text(cast(*u8)(*((e).op)), cast(usize)(cast(u64)size_of(CheckArray8_u8)), CheckCString("!"))
+        copy_text(cast(*u8)(*((e).op)), cast(usize)(cast(u64)size_of(FixedArray(u8, 8))), CheckCString("!"))
         (e).left = (-1)
         (e).right = call_index
         (e).type = CheckCString("")
@@ -1434,7 +1435,7 @@ copy_expression_tree :: (c: *Checker, index: s32) -> s32 {
 #scope_export
 #program_export "private_check_compound_operator_assignment"
 compound_operator_assignment :: (c: *Checker, st: *IR.ZirStmt) -> s32 {
-    op_storage_0_value: CheckArray4_u8
+    op_storage_0_value: FixedArray(u8, 4)
     op_storage_0 := *op_storage_0_value
     length: usize = cast(usize)(CheckCStringLength(cast(*u8)(*((st).assignment_op))))
     if ((((st).lhs_root < 0) || (length < cast(usize)(2))) || (cast(s32)(cast(s8)(((st).assignment_op)[(length - cast(usize)(1))])) != 61)) {
@@ -1444,17 +1445,17 @@ compound_operator_assignment :: (c: *Checker, st: *IR.ZirStmt) -> s32 {
     (op_storage_0[0]).items[(length - cast(usize)(1))] = cast(u8)(0)
     saved_inference: s32 = (c).inference_only
     (c).inference_only = 1
-    lhs_storage_1_value: CheckArray128_u8
+    lhs_storage_1_value: FixedArray(u8, 128)
     lhs_storage_1 := *lhs_storage_1_value
-    copy_text(cast(*u8)(*((lhs_storage_1[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), expression_type(c, (st).lhs_root))
+    copy_text(cast(*u8)(*((lhs_storage_1[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), expression_type(c, (st).lhs_root))
     (c).inference_only = saved_inference
     if !(operator_operand(c, cast(*u8)(*((lhs_storage_1[0]).items))) != 0) {
         return 1
     }
     name: *u8 = OperatorProcedureName(cast(*u8)(*((op_storage_0[0]).items)))
-    callee_storage_2_value: CheckArray128_u8
+    callee_storage_2_value: FixedArray(u8, 128)
     callee_storage_2 := *callee_storage_2_value
-    if ((name == cast(*u8)((null))) || !(visible_operator(c, name, cast(*u8)(*((callee_storage_2[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8))) != 0)) {
+    if ((name == cast(*u8)((null))) || !(visible_operator(c, name, cast(*u8)(*((callee_storage_2[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128)))) != 0)) {
         error(c, (st).span, CheckCString("record compound assignment needs an operator procedure"), cast(*u8)(*((st).assignment_op)))
         return 0
     }
@@ -1464,14 +1465,14 @@ compound_operator_assignment :: (c: *Checker, st: *IR.ZirStmt) -> s32 {
         (c).failed = 1
         return 0
     }
-    copy_text(cast(*u8)(*((binary).op)), cast(usize)(cast(u64)size_of(CheckArray8_u8)), cast(*u8)(*((op_storage_0[0]).items)))
+    copy_text(cast(*u8)(*((binary).op)), cast(usize)(cast(u64)size_of(FixedArray(u8, 8))), cast(*u8)(*((op_storage_0[0]).items)))
     (binary).text = (st).text
     (binary).left = destination
     (binary).right = (st).expr_root
     (binary).third = CheckSet7(*((binary).first_child), CheckSet7(*((binary).next_sibling), (-1)))
     (binary).argument_index = (-1)
     (st).expr_root = cast(s32)(((cast(s64)(cast(isize)(cast(usize)(binary) - cast(usize)(((c).fn).exprs))) / cast(s64)size_of(IR.ZirExpr))))
-    copy_text(cast(*u8)(*((st).assignment_op)), cast(usize)(cast(u64)size_of(CheckArray4_u8)), CheckCString("="))
+    copy_text(cast(*u8)(*((st).assignment_op)), cast(usize)(cast(u64)size_of(FixedArray(u8, 4))), CheckCString("="))
     return 1
 }
 
@@ -1605,15 +1606,15 @@ package_private_declaring :: (module: *IR.ZirModule, name: *u8) -> *u8 {
 
 #scope_file
 name_edit_span :: (c: *Checker, expression: *IR.ZirExpr, span: *IR.ZirSourceSpan) -> s32 {
-    path_storage_0 := cast(*CheckArray2048_u8)AllocateOrExit(size_of(CheckArray2048_u8))
+    path_storage_0 := cast(*FixedArray(u8, 2048))AllocateOrExit(size_of(FixedArray(u8, 2048)))
     defer CompilerFree(cast(*void)path_storage_0)
-    memset(cast(*void)path_storage_0, 0, size_of(CheckArray2048_u8))
+    memset(cast(*void)path_storage_0, 0, size_of(FixedArray(u8, 2048)))
     source: *u8 = SpanPath((expression).span)
     if (((((expression).span).line < 1) || (((expression).span).column < 1)) || !((source)[0] != 0)) {
         return 0
     }
-    length: s32 = snprintf(cast(*u8)(*((path_storage_0[0]).items)), cast(usize)(cast(u64)size_of(CheckArray2048_u8)), CheckCString("%s%s%s"), (ifx (cast(s32)(cast(s8)((source)[0])) == 47) then CheckCString("") else cast(*u8)(*(((c).module).source_root))), (ifx ((cast(s32)(cast(s8)((source)[0])) == 47) || !((((c).module).source_root)[0] != 0)) then CheckCString("") else CheckCString("/")), source)
-    if ((length < 0) || (cast(u64)(cast(usize)(length)) >= cast(u64)size_of(CheckArray2048_u8))) {
+    length: s32 = snprintf(cast(*u8)(*((path_storage_0[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 2048))), CheckCString("%s%s%s"), (ifx (cast(s32)(cast(s8)((source)[0])) == 47) then CheckCString("") else cast(*u8)(*(((c).module).source_root))), (ifx ((cast(s32)(cast(s8)((source)[0])) == 47) || !((((c).module).source_root)[0] != 0)) then CheckCString("") else CheckCString("/")), source)
+    if ((length < 0) || (cast(u64)(cast(usize)(length)) >= cast(u64)size_of(FixedArray(u8, 2048)))) {
         return 0
     }
     document: *ZirDocument = DocumentForSpan((c).module, (expression).span)
@@ -1638,7 +1639,7 @@ name_edit_span :: (c: *Checker, expression: *IR.ZirExpr, span: *IR.ZirSourceSpan
     valid: s32 = cast(s32)((read == cast(usize)(bytes)) && !(ferror(file) != 0))
     CompilerFclose(file)
     (text)[read] = cast(u8)(0)
-    digest_storage_1_value: CheckArray65_u8
+    digest_storage_1_value: FixedArray(u8, 65)
     digest_storage_1 := *digest_storage_1_value
     DocumentDigest(cast(*void)(text), read, cast(*u8)(*((digest_storage_1[0]).items)))
     valid = cast(s32)(((valid != 0) && (read == (document).bytes)) && !(strcmp(cast(*u8)(*((digest_storage_1[0]).items)), cast(*u8)(*(((document).sha256).items))) != 0))
@@ -1741,12 +1742,12 @@ unresolved_error :: (c: *Checker, expression: *IR.ZirExpr, procedures: s32) {
     if (((expression).name)[0] == 0 || is_generated_name((expression).name)) && ((c).errors > 0) { return }
     // A local whose own declaration already failed is not reported again.
     if procedures == 0 && (c).errors > 0 && (c).fn != null && declared_in_function((c).fn, (expression).name) { return }
-    message_storage_0 := cast(*CheckArray4096_u8)AllocateOrExit(size_of(CheckArray4096_u8))
+    message_storage_0 := cast(*FixedArray(u8, 4096))AllocateOrExit(size_of(FixedArray(u8, 4096)))
     defer CompilerFree(cast(*void)message_storage_0)
-    memset(cast(*void)message_storage_0, 0, size_of(CheckArray4096_u8))
+    memset(cast(*void)message_storage_0, 0, size_of(FixedArray(u8, 4096)))
     replacement: *u8 = null
-    detail: *u8 = unresolved_detail(c, (expression).name, procedures, cast(*u8)(*((message_storage_0[0]).items)), cast(usize)(cast(u64)size_of(CheckArray4096_u8)), *(replacement))
-    id_storage_1_value: CheckArray68_u8
+    detail: *u8 = unresolved_detail(c, (expression).name, procedures, cast(*u8)(*((message_storage_0[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 4096))), *(replacement))
+    id_storage_1_value: FixedArray(u8, 68)
     id_storage_1 := *id_storage_1_value
     if ((c).fn != null) {
         FunctionSemanticId((c).module, (c).fn, cast(*u8)(*((id_storage_1[0]).items)))
@@ -1765,7 +1766,7 @@ unresolved_error :: (c: *Checker, expression: *IR.ZirExpr, procedures: s32) {
 
 #scope_file
 BindForeignCall :: (c: *Checker, expression: *IR.ZirExpr, declaration: *IR.ZirImport,
-                    owner: *IR.ZirModule, parameters: *CheckArray4096_u8, count: s32, result_type: *u8) {
+                    owner: *IR.ZirModule, parameters: *FixedArray(u8, 4096), count: s32, result_type: *u8) {
     binding := cast(*IR.ZirImport)AllocateOrExit(size_of(IR.ZirImport))
     defer CompilerFree(cast(*void)binding)
     binding[0] = declaration[0]
@@ -1928,9 +1929,9 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
     type: *u8 = CheckCString("")
     left: *u8 = CheckCString("")
     right: *u8 = CheckCString("")
-    member_type_storage_0_value: CheckArray128_u8
+    member_type_storage_0_value: FixedArray(u8, 128)
     member_type_storage_0 := *member_type_storage_0_value
-    copy_text(cast(*u8)member_type_storage_0, size_of(CheckArray128_u8), CheckCString(""))
+    copy_text(cast(*u8)member_type_storage_0, size_of(FixedArray(u8, 128)), CheckCString(""))
     if ((index < 0) || (index >= ((c).fn).expr_count)) {
         return CheckCString("")
     }
@@ -1958,10 +1959,10 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
         middle: *IR.ZirExpr = cast(*IR.ZirExpr)(cast(usize)(((c).fn).exprs) + cast(usize)((e).left) * size_of(IR.ZirExpr))
         if (((middle).left >= 0) && (cast(s32)(((((c).fn).exprs)[(middle).left]).kind) == 1)) {
             alias: *u8 = ((((c).fn).exprs)[(middle).left]).name
-            qualified_storage_1_value: CheckArray128_u8
+            qualified_storage_1_value: FixedArray(u8, 128)
             qualified_storage_1 := *qualified_storage_1_value
-            length: s32 = snprintf(cast(*u8)(*((qualified_storage_1[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), CheckCString("%s.%s"), alias, (middle).name)
-            if ((!((lookup_lexical(c, alias))[0] != 0) && (length >= 0)) && (cast(u64)(cast(usize)(length)) < cast(u64)size_of(CheckArray128_u8))) {
+            length: s32 = snprintf(cast(*u8)(*((qualified_storage_1[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), CheckCString("%s.%s"), alias, (middle).name)
+            if ((!((lookup_lexical(c, alias))[0] != 0) && (length >= 0)) && (cast(u64)(cast(usize)(length)) < cast(u64)size_of(FixedArray(u8, 128)))) {
                 enumeration: *IR.ZirType = FindType((c).module, cast(*u8)(*((qualified_storage_1[0]).items)), null)
                 if ((enumeration != cast(*IR.ZirType)((null))) && ((enumeration).is_enum != 0)) {
                     return (ifx (lower_enum_reference(c, e, enumeration, cast(*u8)(*((qualified_storage_1[0]).items)), (e).name, 0) != 0) then (e).type else CheckCString(""))
@@ -1979,10 +1980,10 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                     CheckPost0(*(i))
                     continue check_loop_241
                 }
-                qualified_storage_2_value: CheckArray128_u8
+                qualified_storage_2_value: FixedArray(u8, 128)
                 qualified_storage_2 := *qualified_storage_2_value
-                length: s32 = snprintf(cast(*u8)(*((qualified_storage_2[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), CheckCString("%s.%s"), alias, (e).name)
-                if ((length < 0) || (cast(u64)(cast(usize)(length)) >= cast(u64)size_of(CheckArray128_u8))) {
+                length: s32 = snprintf(cast(*u8)(*((qualified_storage_2[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), CheckCString("%s.%s"), alias, (e).name)
+                if ((length < 0) || (cast(u64)(cast(usize)(length)) >= cast(u64)size_of(FixedArray(u8, 128)))) {
                     error(c, (e).span, CheckCString("qualified name is too long"), alias)
                     return CheckCString("")
                 }
@@ -2015,10 +2016,10 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
     if (cast(s32)((e).kind) == 13) {
         size: usize
         alignment: usize
-        resolved_storage_3_value: CheckArray128_u8
+        resolved_storage_3_value: FixedArray(u8, 128)
         resolved_storage_3 := *resolved_storage_3_value
         sized_type: *u8 = (e).name
-        from_value: s32 = TypeOfOperand((e).name, cast(*u8)(*(((buffers).operand).items)), cast(usize)(cast(u64)size_of(CheckArray4096_u8)))
+        from_value: s32 = TypeOfOperand((e).name, cast(*u8)(*(((buffers).operand).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 4096))))
         if (!(from_value != 0) && !(JaiTypeSpelling((e).span, (e).name) != 0)) {
             CheckPost0(*((c).errors))
             return CheckCString("")
@@ -2031,7 +2032,7 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
             (c).fn = *((buffers).probe)
             (c).current_stmt = null
             inferred: *u8 = expression_type(c, root)
-            copy_text(cast(*u8)(*((resolved_storage_3[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), (ifx !(strcmp(inferred, CheckCString("integer")) != 0) then CheckCString("s64") else (ifx !(strcmp(inferred, CheckCString("real")) != 0) then CheckCString("float64") else inferred)))
+            copy_text(cast(*u8)(*((resolved_storage_3[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), (ifx !(strcmp(inferred, CheckCString("integer")) != 0) then CheckCString("s64") else (ifx !(strcmp(inferred, CheckCString("real")) != 0) then CheckCString("float64") else inferred)))
             (c).fn = saved_fn
             (c).current_stmt = saved_stmt
             CompilerFree(cast(*void)(((buffers).probe).exprs))
@@ -2041,7 +2042,7 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
             error(c, (e).span, CheckCString("size_of requires a known sized type"), (e).name)
             return CheckCString("")
         }
-        snprintf(cast(*u8)(*(((buffers).replacement).items)), cast(usize)(cast(u64)size_of(CheckArray4096_u8)), CheckCString("size_of(%s)"), sized_type)
+        snprintf(cast(*u8)(*(((buffers).replacement).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 4096))), CheckCString("size_of(%s)"), sized_type)
         if !(rewrite_checked_text(c, e, cast(*u8)(*(((buffers).replacement).items))) != 0) {
             error(c, (e).span, CheckCString("cannot lower size_of expression"), (e).text)
             return CheckCString("")
@@ -2129,11 +2130,11 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                         CheckPost0(*(i))
                         continue check_loop_242
                     }
-                    qualified_storage_4_value: CheckArray128_u8
+                    qualified_storage_4_value: FixedArray(u8, 128)
                     qualified_storage_4 := *qualified_storage_4_value
-                    length: s32 = snprintf(cast(*u8)(*((qualified_storage_4[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), CheckCString("%s.%s"), alias, (member).name)
+                    length: s32 = snprintf(cast(*u8)(*((qualified_storage_4[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), CheckCString("%s.%s"), alias, (member).name)
                     (e).name = KeepName(cast(*u8)(*((qualified_storage_4[0]).items)))
-                    if ((length < 0) || (cast(u64)(cast(usize)(length)) >= cast(u64)size_of(CheckArray128_u8))) {
+                    if ((length < 0) || (cast(u64)(cast(usize)(length)) >= cast(u64)size_of(FixedArray(u8, 128)))) {
                         error(c, (e).span, CheckCString("qualified call name is too long"), alias)
                     } else {
                         (e).left = (-1)
@@ -2168,30 +2169,30 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
         }
     }
     if (((e).left >= 0) && !((cast(s32)((e).kind) == 5) && (((e).name)[0] != 0))) {
-        copy_text(cast(*u8)(*(((buffers).left).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), expression_type(c, (e).left))
+        copy_text(cast(*u8)(*(((buffers).left).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), expression_type(c, (e).left))
         left = cast(*u8)(*(((buffers).left).items))
         e = cast(*IR.ZirExpr)(cast(usize)(((c).fn).exprs) + cast(usize)(index) * size_of(IR.ZirExpr))
     }
     if ((e).right >= 0) {
-        saved_expected_storage_5_value: CheckArray128_u8
+        saved_expected_storage_5_value: FixedArray(u8, 128)
         saved_expected_storage_5 := *saved_expected_storage_5_value
-        copy_text(cast(*u8)(*((saved_expected_storage_5[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), cast(*u8)(*(((c).expected_type).items)))
+        copy_text(cast(*u8)(*((saved_expected_storage_5[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), cast(*u8)(*(((c).expected_type).items)))
         if (cast(s32)((e).kind) == 6) {
             enumeration: *IR.ZirType = FindType((c).module, left, null)
             if ((enumeration != cast(*IR.ZirType)((null))) && ((enumeration).is_enum != 0)) {
-                copy_text(cast(*u8)(*(((c).expected_type).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), left)
+                copy_text(cast(*u8)(*(((c).expected_type).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), left)
             }
         }
         if e.kind == .CAST {
             cast_slot := FindType(c.module, e.name, null)
             if cast_slot != null && cast_slot.is_procedure_type != 0 && cast_slot.is_c_call == 0 {
-                copy_text(*c.expected_type.items[0], size_of(CheckArray128_u8), e.name)
+                copy_text(*c.expected_type.items[0], size_of(FixedArray(u8, 128)), e.name)
             }
         }
-        copy_text(cast(*u8)(*(((buffers).right).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), expression_type(c, (e).right))
+        copy_text(cast(*u8)(*(((buffers).right).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), expression_type(c, (e).right))
         right = cast(*u8)(*(((buffers).right).items))
         e = cast(*IR.ZirExpr)(cast(usize)(((c).fn).exprs) + cast(usize)(index) * size_of(IR.ZirExpr))
-        copy_text(cast(*u8)(*(((c).expected_type).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), cast(*u8)(*((saved_expected_storage_5[0]).items)))
+        copy_text(cast(*u8)(*(((c).expected_type).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), cast(*u8)(*((saved_expected_storage_5[0]).items)))
     }
     check_choice_243 := (e).kind
     while check_switch_243 := true {
@@ -2208,7 +2209,7 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                 break check_switch_243
             }
             if (cast(s32)(cast(s8)(((e).name)[0])) == 91) {
-                element_storage_6_value: CheckArray128_u8
+                element_storage_6_value: FixedArray(u8, 128)
                 element_storage_6 := *element_storage_6_value
                 capacity: s32 = 0
                 problem: *u8 = local_storage_error((c).module, (e).name)
@@ -2218,7 +2219,7 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                 }
                 declared_array: *u8 = (e).name
                 (e).name = normalized_array((c).module, (e).name)
-                ArrayElementType((e).name, cast(*u8)(*((element_storage_6[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), *(capacity))
+                ArrayElementType((e).name, cast(*u8)(*((element_storage_6[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), *(capacity))
                 if (capacity < 0) {
                     error(c, (e).span, CheckCString("array literals require a resolved capacity"), (e).name)
                 }
@@ -2238,13 +2239,13 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                                 (row).name = KeepName(cast(*u8)(*((element_storage_6[0]).items)))
                             }
                         }
-                        saved_expected_storage_7_value: CheckArray128_u8
+                        saved_expected_storage_7_value: FixedArray(u8, 128)
                         saved_expected_storage_7 := *saved_expected_storage_7_value
-                        copy_text(cast(*u8)(*((saved_expected_storage_7[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), cast(*u8)(*(((c).expected_type).items)))
-                        copy_text(cast(*u8)(*(((c).expected_type).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), cast(*u8)(*((element_storage_6[0]).items)))
+                        copy_text(cast(*u8)(*((saved_expected_storage_7[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), cast(*u8)(*(((c).expected_type).items)))
+                        copy_text(cast(*u8)(*(((c).expected_type).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), cast(*u8)(*((element_storage_6[0]).items)))
                         value_type: *u8 = expression_type(c, (entry).right)
                         entry = cast(*IR.ZirExpr)(cast(usize)(((c).fn).exprs) + cast(usize)(child) * size_of(IR.ZirExpr))
-                        copy_text(cast(*u8)(*(((c).expected_type).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), cast(*u8)(*((saved_expected_storage_7[0]).items)))
+                        copy_text(cast(*u8)(*(((c).expected_type).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), cast(*u8)(*((saved_expected_storage_7[0]).items)))
                         if !(compatible_checked(c, cast(*u8)(*((element_storage_6[0]).items)), value_type) != 0) {
                             error(c, (entry).span, CheckCString("array initializer element type mismatch"), cast(*u8)(*((element_storage_6[0]).items)))
                         }
@@ -2295,8 +2296,8 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                         CheckPost0(*(position))
                     }
                     if (found != 0) {
-                        normalize_array(record_owner, cast(*u8)(*((field).type)), cast(usize)(cast(u64)size_of(CheckArray128_u8)))
-                        if !(record_field_type_at_use((c).module, record_owner, (e).name, cast(*u8)(*((field).type)), cast(usize)(cast(u64)size_of(CheckArray128_u8))) != 0) {
+                        normalize_array(record_owner, cast(*u8)(*((field).type)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))))
+                        if !(record_field_type_at_use((c).module, record_owner, (e).name, cast(*u8)(*((field).type)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128)))) != 0) {
                             error(c, (entry).span, CheckCString("imported record field type is shadowed"), cast(*u8)(*((field).name)))
                         }
                         initializer: *IR.ZirExpr = cast(*IR.ZirExpr)(cast(usize)(((c).fn).exprs) + cast(usize)((entry).right) * size_of(IR.ZirExpr))
@@ -2304,30 +2305,30 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                             (initializer).name = normalized_array(record_owner, (initializer).name)
                         }
                     }
-                    saved_expected_storage_8_value: CheckArray128_u8
+                    saved_expected_storage_8_value: FixedArray(u8, 128)
                     saved_expected_storage_8 := *saved_expected_storage_8_value
-                    copy_text(cast(*u8)(*((saved_expected_storage_8[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), cast(*u8)(*(((c).expected_type).items)))
+                    copy_text(cast(*u8)(*((saved_expected_storage_8[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), cast(*u8)(*(((c).expected_type).items)))
                     if (found != 0) {
-                        copy_text(cast(*u8)(*(((c).expected_type).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), cast(*u8)(*((field).type)))
+                        copy_text(cast(*u8)(*(((c).expected_type).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), cast(*u8)(*((field).type)))
                     }
                     value_type: *u8 = expression_type(c, (entry).right)
                     e = cast(*IR.ZirExpr)(cast(usize)(((c).fn).exprs) + cast(usize)(index) * size_of(IR.ZirExpr))
                     entry = cast(*IR.ZirExpr)(cast(usize)(((c).fn).exprs) + cast(usize)(child) * size_of(IR.ZirExpr))
                     record = FindType((c).module, (e).name, *(record_owner))
-                    copy_text(cast(*u8)(*(((c).expected_type).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), cast(*u8)(*((saved_expected_storage_8[0]).items)))
+                    copy_text(cast(*u8)(*(((c).expected_type).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), cast(*u8)(*((saved_expected_storage_8[0]).items)))
                     if !(found != 0) {
                         if named != 0 {
-                            init_choice_storage := cast(*CheckArray128_u8)(AllocateOrExit(size_of(CheckArray128_u8)))
+                            init_choice_storage := cast(*FixedArray(u8, 128))(AllocateOrExit(size_of(FixedArray(u8, 128))))
                             defer CompilerFree(cast(*void)init_choice_storage)
-                            memset(cast(*void)init_choice_storage, 0, size_of(CheckArray128_u8))
-                            init_choice: *u8 = nearest_record_field(record, (entry).name, cast(*u8)(*((init_choice_storage).items)), size_of(CheckArray128_u8))
-                            init_suggest_storage := cast(*CheckArray4096_u8)AllocateOrExit(size_of(CheckArray4096_u8))
+                            memset(cast(*void)init_choice_storage, 0, size_of(FixedArray(u8, 128)))
+                            init_choice: *u8 = nearest_record_field(record, (entry).name, cast(*u8)(*((init_choice_storage).items)), size_of(FixedArray(u8, 128)))
+                            init_suggest_storage := cast(*FixedArray(u8, 4096))AllocateOrExit(size_of(FixedArray(u8, 4096)))
                             defer CompilerFree(cast(*void)init_suggest_storage)
-                            memset(cast(*void)init_suggest_storage, 0, size_of(CheckArray4096_u8))
+                            memset(cast(*void)init_suggest_storage, 0, size_of(FixedArray(u8, 4096)))
                             if init_choice != null {
-                                snprintf(cast(*u8)(*((init_suggest_storage[0]).items)), cast(usize)(cast(u64)size_of(CheckArray4096_u8)), CheckCString("%s (did you mean %s?)"), (entry).name, init_choice)
+                                snprintf(cast(*u8)(*((init_suggest_storage[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 4096))), CheckCString("%s (did you mean %s?)"), (entry).name, init_choice)
                             } else {
-                                copy_text(cast(*u8)(*((init_suggest_storage[0]).items)), cast(usize)(cast(u64)size_of(CheckArray4096_u8)), (entry).name)
+                                copy_text(cast(*u8)(*((init_suggest_storage[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 4096))), (entry).name)
                             }
                             error_suggested(c, (entry).span, CheckCString("unknown initializer field"), cast(*u8)(*((init_suggest_storage[0]).items)), init_choice)
                         } else {
@@ -2384,12 +2385,12 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
             break check_switch_243
         }
         else if check_choice_243 == cast(IR.ZirExprKind)((8)) || check_choice_243 == cast(IR.ZirExprKind)((9)) {
-            record_name_storage_9_value: CheckArray128_u8
+            record_name_storage_9_value: FixedArray(u8, 128)
             record_name_storage_9 := *record_name_storage_9_value
-            copy_text(cast(*u8)record_name_storage_9, size_of(CheckArray128_u8), CheckCString(""))
+            copy_text(cast(*u8)record_name_storage_9, size_of(FixedArray(u8, 128)), CheckCString(""))
             if ((cast(s32)((e).kind) == 8) && (cast(s32)(cast(s8)((left)[0])) == 42)) {
                 (e).kind = cast(IR.ZirExprKind)(9)
-                copy_text(cast(*u8)(*((e).op)), cast(usize)(cast(u64)size_of(CheckArray8_u8)), CheckCString("->"))
+                copy_text(cast(*u8)(*((e).op)), cast(usize)(cast(u64)size_of(FixedArray(u8, 8))), CheckCString("->"))
             }
             if (cast(s32)((e).kind) == 9) {
                 base: *u8 = skip_ws(left)
@@ -2398,14 +2399,14 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                 }
                 if (cast(s32)(cast(s8)((base)[0])) == 42) {
                     base = skip_ws(cast(*u8)(cast(usize)(base) + cast(usize)(1) * size_of(u8)))
-                    if (!((base)[0] != 0) || (CheckCStringLength(base) >= cast(u64)size_of(CheckArray128_u8))) {
+                    if (!((base)[0] != 0) || (CheckCStringLength(base) >= cast(u64)size_of(FixedArray(u8, 128)))) {
                         error(c, (e).span, CheckCString("pointer member requires a record pointer"), left)
                         break check_switch_243
                     }
-                    copy_text(cast(*u8)(*((record_name_storage_9[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), base)
+                    copy_text(cast(*u8)(*((record_name_storage_9[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), base)
                 } else {
                     star: *u8 = strchr(base, 42)
-                    if ((((star == cast(*u8)((null))) || ((skip_ws(cast(*u8)(cast(usize)(star) + cast(usize)(1) * size_of(u8))))[0] != 0)) || (star == base)) || (cast(u64)(cast(usize)(((cast(s64)(cast(isize)(cast(usize)(star) - cast(usize)(base))) / cast(s64)size_of(u8))))) >= cast(u64)size_of(CheckArray128_u8))) {
+                    if ((((star == cast(*u8)((null))) || ((skip_ws(cast(*u8)(cast(usize)(star) + cast(usize)(1) * size_of(u8))))[0] != 0)) || (star == base)) || (cast(u64)(cast(usize)(((cast(s64)(cast(isize)(cast(usize)(star) - cast(usize)(base))) / cast(s64)size_of(u8))))) >= cast(u64)size_of(FixedArray(u8, 128)))) {
                         error(c, (e).span, CheckCString("pointer member requires a record pointer"), left)
                         break check_switch_243
                     }
@@ -2417,7 +2418,7 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                     (record_name_storage_9[0]).items[length] = cast(u8)(0)
                 }
             } else {
-                copy_text(cast(*u8)(*((record_name_storage_9[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), left)
+                copy_text(cast(*u8)(*((record_name_storage_9[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), left)
             }
             record_owner: *IR.ZirModule = null
             record: *IR.ZirType = FindType((c).module, cast(*u8)(*((record_name_storage_9[0]).items)), *(record_owner))
@@ -2430,10 +2431,10 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                     type = CheckCString("s64")
                     break check_switch_243
                 }
-                element_storage_10_value: CheckArray128_u8
+                element_storage_10_value: FixedArray(u8, 128)
                 element_storage_10 := *element_storage_10_value
-                if (!(strcmp((e).name, CheckCString("data")) != 0) && (ArrayElementType(left, cast(*u8)(*((element_storage_10[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), null) != 0)) {
-                    snprintf(cast(*u8)(*((member_type_storage_0[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), CheckCString("*%s"), cast(*u8)(*((element_storage_10[0]).items)))
+                if (!(strcmp((e).name, CheckCString("data")) != 0) && (ArrayElementType(left, cast(*u8)(*((element_storage_10[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), null) != 0)) {
+                    snprintf(cast(*u8)(*((member_type_storage_0[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), CheckCString("*%s"), cast(*u8)(*((element_storage_10[0]).items)))
                     type = cast(*u8)(*((member_type_storage_0[0]).items))
                     break check_switch_243
                 }
@@ -2456,13 +2457,13 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
             }
             if ((record != cast(*IR.ZirType)((null))) && !((record).is_enum != 0)) {
                 if (strchr((e).name, 46) != cast(*u8)((null))) {
-                    if !(RecordFieldPathType(record_owner, record, (e).name, cast(*u8)(*((member_type_storage_0[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8))) != 0) {
+                    if !(RecordFieldPathType(record_owner, record, (e).name, cast(*u8)(*((member_type_storage_0[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128)))) != 0) {
                         error(c, (e).span, CheckCString("invalid promoted record field path"), (e).name)
                     }
                 } else {
-                    path_storage_11_value: CheckArray128_u8
+                    path_storage_11_value: FixedArray(u8, 128)
                     path_storage_11 := *path_storage_11_value
-                    found: s32 = ResolveRecordField(record_owner, record, (e).name, cast(*u8)(*((path_storage_11[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), cast(*u8)(*((member_type_storage_0[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)))
+                    found: s32 = ResolveRecordField(record_owner, record, (e).name, cast(*u8)(*((path_storage_11[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), cast(*u8)(*((member_type_storage_0[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))))
                     if (found < 0) {
                         error(c, (e).span, CheckCString("ambiguous using record field"), (e).name)
                     } else {
@@ -2472,8 +2473,8 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                     }
                 }
                 if ((cast(*u8)(*((member_type_storage_0[0]).items)))[0] != 0) {
-                    normalize_array(record_owner, cast(*u8)(*((member_type_storage_0[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)))
-                    if !(record_field_type_at_use((c).module, record_owner, cast(*u8)(*((record_name_storage_9[0]).items)), cast(*u8)(*((member_type_storage_0[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8))) != 0) {
+                    normalize_array(record_owner, cast(*u8)(*((member_type_storage_0[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))))
+                    if !(record_field_type_at_use((c).module, record_owner, cast(*u8)(*((record_name_storage_9[0]).items)), cast(*u8)(*((member_type_storage_0[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128)))) != 0) {
                         error(c, (e).span, CheckCString("imported record field type is shadowed"), (e).name)
                     }
                 }
@@ -2482,20 +2483,20 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                 if is_length_spelling((e).name) {
                     error(c, (e).span, CheckCString("strings, slices, arrays and Vecs have .count, and Ziran has no methods; write value.count"), (e).name)
                 } else if (left)[0] != 0 || (c).errors == 0 {
-                    choice_out_storage := cast(*CheckArray128_u8)(AllocateOrExit(size_of(CheckArray128_u8)))
+                    choice_out_storage := cast(*FixedArray(u8, 128))(AllocateOrExit(size_of(FixedArray(u8, 128))))
                     defer CompilerFree(cast(*void)choice_out_storage)
-                    memset(cast(*void)choice_out_storage, 0, size_of(CheckArray128_u8))
+                    memset(cast(*void)choice_out_storage, 0, size_of(FixedArray(u8, 128)))
                     choice: *u8 = null
                     if record != null {
-                        choice = nearest_record_field(record, (e).name, cast(*u8)(*((choice_out_storage).items)), size_of(CheckArray128_u8))
+                        choice = nearest_record_field(record, (e).name, cast(*u8)(*((choice_out_storage).items)), size_of(FixedArray(u8, 128)))
                     }
-                    field_suggest_storage := cast(*CheckArray4096_u8)AllocateOrExit(size_of(CheckArray4096_u8))
+                    field_suggest_storage := cast(*FixedArray(u8, 4096))AllocateOrExit(size_of(FixedArray(u8, 4096)))
                     defer CompilerFree(cast(*void)field_suggest_storage)
-                    memset(cast(*void)field_suggest_storage, 0, size_of(CheckArray4096_u8))
+                    memset(cast(*void)field_suggest_storage, 0, size_of(FixedArray(u8, 4096)))
                     if choice != null {
-                        snprintf(cast(*u8)(*((field_suggest_storage[0]).items)), cast(usize)(cast(u64)size_of(CheckArray4096_u8)), CheckCString("%s (did you mean %s?)"), (e).name, choice)
+                        snprintf(cast(*u8)(*((field_suggest_storage[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 4096))), CheckCString("%s (did you mean %s?)"), (e).name, choice)
                     } else {
-                        copy_text(cast(*u8)(*((field_suggest_storage[0]).items)), cast(usize)(cast(u64)size_of(CheckArray4096_u8)), (e).name)
+                        copy_text(cast(*u8)(*((field_suggest_storage[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 4096))), (e).name)
                     }
                     error_suggested(c, (e).span, CheckCString("unknown record field"), cast(*u8)(*((field_suggest_storage[0]).items)), choice)
                 }
@@ -2505,25 +2506,25 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
             break check_switch_243
         }
         else if check_choice_243 == cast(IR.ZirExprKind)((16)) {
-            element_storage_12_value: CheckArray128_u8
+            element_storage_12_value: FixedArray(u8, 128)
             element_storage_12 := *element_storage_12_value
-            array: s32 = ArrayElementType(left, cast(*u8)(*((element_storage_12[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), null)
+            array: s32 = ArrayElementType(left, cast(*u8)(*((element_storage_12[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), null)
             string_local: s32 = cast(s32)(!(strcmp(left, CheckCString("string")) != 0))
             pointer := left[0] == #char "*"
             if pointer {
-                copy_text(*element_storage_12.items[0], size_of(CheckArray128_u8), skip_ws(cast(*u8)(cast(usize)left + 1)))
+                copy_text(*element_storage_12.items[0], size_of(FixedArray(u8, 128)), skip_ws(cast(*u8)(cast(usize)left + 1)))
                 if e.third < 0 || strcmp(*element_storage_12.items[0], CheckCString("void")) == 0 {
                     error(c, e.span, CheckCString("pointer slice requires a non-void element type and an explicit upper bound"), e.text)
                     break check_switch_243
                 }
             }
             if ((!(string_local != 0) && !(array != 0)) && (VecElementType((c).module, left, null, cast(usize)(0)) != 0)) {
-                copy_text(cast(*u8)(*((member_type_storage_0[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), slice_vec_place(c, index, left))
+                copy_text(cast(*u8)(*((member_type_storage_0[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), slice_vec_place(c, index, left))
                 e = cast(*IR.ZirExpr)(cast(usize)(((c).fn).exprs) + cast(usize)(index) * size_of(IR.ZirExpr))
                 type = cast(*u8)(*((member_type_storage_0[0]).items))
                 break check_switch_243
             }
-            if !pointer && ((!(string_local != 0) && !(array != 0)) && !(SliceElementType(left, cast(*u8)(*((element_storage_12[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8))) != 0)) {
+            if !pointer && ((!(string_local != 0) && !(array != 0)) && !(SliceElementType(left, cast(*u8)(*((element_storage_12[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128)))) != 0)) {
                 error(c, (e).span, CheckCString("slice source requires a string, array, slice, or bounded pointer"), (e).text)
                 break check_switch_243
             }
@@ -2542,13 +2543,13 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
             if (string_local != 0) {
                 type = CheckCString("string")
             } else {
-                snprintf(cast(*u8)(*((member_type_storage_0[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), CheckCString("[]%s"), cast(*u8)(*((element_storage_12[0]).items)))
+                snprintf(cast(*u8)(*((member_type_storage_0[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), CheckCString("[]%s"), cast(*u8)(*((element_storage_12[0]).items)))
                 type = cast(*u8)(*((member_type_storage_0[0]).items))
             }
             break check_switch_243
         }
         else if check_choice_243 == cast(IR.ZirExprKind)((10)) {
-            element_storage_13_value: CheckArray128_u8
+            element_storage_13_value: FixedArray(u8, 128)
             element_storage_13 := *element_storage_13_value
             open: *u8 = (ifx ((e).text != cast(*u8)((null))) then strchr((e).text, 91) else null)
             if ((open != cast(*u8)((null))) && (strstr(open, CheckCString("..")) != cast(*u8)((null)))) {
@@ -2561,19 +2562,19 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                 if !(integer_type(right) != 0) {
                     error(c, (e).span, CheckCString("string index requires an integer operand"), (e).text)
                 }
-                copy_text(cast(*u8)(*((element_storage_13[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), CheckCString("u8"))
+                copy_text(cast(*u8)(*((element_storage_13[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), CheckCString("u8"))
             } else {
                 if (((cast(s32)(cast(s8)((left)[0])) == 42) && ((skip_ws(cast(*u8)(cast(usize)(left) + cast(usize)(1) * size_of(u8))))[0] != 0)) && (strcmp(skip_ws(cast(*u8)(cast(usize)(left) + cast(usize)(1) * size_of(u8))), CheckCString("void")) != 0)) {
-                    copy_text(cast(*u8)(*((element_storage_13[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), skip_ws(cast(*u8)(cast(usize)(left) + cast(usize)(1) * size_of(u8))))
+                    copy_text(cast(*u8)(*((element_storage_13[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), skip_ws(cast(*u8)(cast(usize)(left) + cast(usize)(1) * size_of(u8))))
                     if !(integer_type(right) != 0) {
                         error(c, (e).span, CheckCString("pointer index requires an integer operand"), (e).text)
                     }
                 } else {
-                    if ((!(ArrayElementType(left, cast(*u8)(*((element_storage_13[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), null) != 0) && !(SliceElementType(left, cast(*u8)(*((element_storage_13[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8))) != 0)) && !(VecElementType((c).module, left, cast(*u8)(*((element_storage_13[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8))) != 0)) {
+                    if ((!(ArrayElementType(left, cast(*u8)(*((element_storage_13[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), null) != 0) && !(SliceElementType(left, cast(*u8)(*((element_storage_13[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128)))) != 0)) && !(VecElementType((c).module, left, cast(*u8)(*((element_storage_13[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128)))) != 0)) {
                         if (left)[0] != 0 || (c).errors == 0 {
                             error(c, (e).span, CheckCString("index requires an array, slice, pointer, or string"), (e).text)
                         }
-                        copy_text(cast(*u8)(*((element_storage_13[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), CheckCString("s32"))
+                        copy_text(cast(*u8)(*((element_storage_13[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), CheckCString("s32"))
                     } else {
                         if !(integer_type(right) != 0) {
                             error(c, (e).span, CheckCString("array index requires an integer operand"), (e).text)
@@ -2581,7 +2582,7 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                     }
                 }
             }
-            copy_text(cast(*u8)(*((member_type_storage_0[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), cast(*u8)(*((element_storage_13[0]).items)))
+            copy_text(cast(*u8)(*((member_type_storage_0[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), cast(*u8)(*((element_storage_13[0]).items)))
             type = cast(*u8)(*((member_type_storage_0[0]).items))
             break check_switch_243
         }
@@ -2638,9 +2639,9 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                     type = CheckCString("null")
                 } else {
                     enumeration: *IR.ZirType = null
-                    source_member_storage_14_value: CheckArray128_u8
+                    source_member_storage_14_value: FixedArray(u8, 128)
                     source_member_storage_14 := *source_member_storage_14_value
-                    enum_member: s32 = (ifx (!((lookup_lexical(c, (e).name))[0] != 0) && (global_binding(c, (e).name) == cast(*IR.ZirGlobal)((null)))) then resolve_using_enum(c, (e).name, *(enumeration), cast(*u8)(*((source_member_storage_14[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8))) else 0)
+                    enum_member: s32 = (ifx (!((lookup_lexical(c, (e).name))[0] != 0) && (global_binding(c, (e).name) == cast(*IR.ZirGlobal)((null)))) then resolve_using_enum(c, (e).name, *(enumeration), cast(*u8)(*((source_member_storage_14[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128)))) else 0)
                     if (enum_member < 0) {
                         error(c, (e).span, CheckCString("ambiguous using enum member"), (e).name)
                         break check_switch_243
@@ -2695,7 +2696,7 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                 }
                 string_literal: *u8 = null
                 string_status: s32 = bound_string_constant((c).module, (e).name, 0, *(string_literal))
-                real_status: s32 = (ifx (string_status == 0) then bound_real_constant((c).module, (e).name, 0, cast(*u8)(*(((buffers).literal).items)), cast(usize)(cast(u64)size_of(CheckArray4096_u8))) else 0)
+                real_status: s32 = (ifx (string_status == 0) then bound_real_constant((c).module, (e).name, 0, cast(*u8)(*(((buffers).literal).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 4096)))) else 0)
                 value: s64 = cast(s64)(0)
                 status: s32 = (ifx ((string_status == 0) && (real_status == 0)) then integer_constant((c).module, (e).name, *(value)) else (ifx (string_status != 0) then string_status else real_status))
                 if (string_status == 1) {
@@ -2709,9 +2710,9 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                         type = CheckCString("real")
                     } else {
                         if (status == 1) {
-                            digits_storage_16_value: CheckArray32_u8
+                            digits_storage_16_value: FixedArray(u8, 32)
                             digits_storage_16 := *digits_storage_16_value
-                            snprintf(cast(*u8)(*((digits_storage_16[0]).items)), cast(usize)(cast(u64)size_of(CheckArray32_u8)), CheckCString("%lld"), cast(s64)(value))
+                            snprintf(cast(*u8)(*((digits_storage_16[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 32))), CheckCString("%lld"), cast(s64)(value))
                             (e).text = KeepText(cast(*u8)(*((digits_storage_16[0]).items)))
                             (e).kind = cast(IR.ZirExprKind)(2)
                             type = CheckCString("integer")
@@ -2728,9 +2729,9 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
             break check_switch_243
         }
         else if check_choice_243 == cast(IR.ZirExprKind)((5)) {
-            display_name_storage_17_value: CheckArray128_u8
+            display_name_storage_17_value: FixedArray(u8, 128)
             display_name_storage_17 := *display_name_storage_17_value
-            copy_text(cast(*u8)(*((display_name_storage_17[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), (e).name)
+            copy_text(cast(*u8)(*((display_name_storage_17[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), (e).name)
             if (check_simd_call(c, index, *(type)) != 0) {
                 break check_switch_243
             }
@@ -2753,7 +2754,7 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                     error(c, (e).span, CheckCString("New cannot allocate a value holding a Vec"), (named).name)
                     break check_switch_243
                 }
-                snprintf(cast(*u8)(*((member_type_storage_0[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), CheckCString("*%s"), (named).name)
+                snprintf(cast(*u8)(*((member_type_storage_0[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), CheckCString("*%s"), (named).name)
                 (e).name = KeepName(CheckCString("zi_new"))
                 (e).first_child = (-1)
                 (e).type = KeepName(cast(*u8)(*((member_type_storage_0[0]).items)))
@@ -2816,9 +2817,9 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                 e = cast(*IR.ZirExpr)(cast(usize)(((c).fn).exprs) + cast(usize)(index) * size_of(IR.ZirExpr))
                 if (((cast(s32)(cast(s8)((argument)[0])) == 42) && (OwnedTextType((c).module, cast(*u8)(cast(usize)(argument) + cast(usize)(1) * size_of(u8))) != 0)) && !((c).inference_only != 0)) {
                     saved: IR.ZirExpr = (((c).fn).exprs)[first]
-                    name_storage_18_value: CheckArray128_u8
+                    name_storage_18_value: FixedArray(u8, 128)
                     name_storage_18 := *name_storage_18_value
-                    copy_text(cast(*u8)(*((name_storage_18[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), (saved).name)
+                    copy_text(cast(*u8)(*((name_storage_18[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), (saved).name)
                     added: *IR.ZirExpr = FunctionAddExpr((c).fn, (saved).kind, cast(*u8)(*((name_storage_18[0]).items)), (saved).span)
                     if (added == cast(*IR.ZirExpr)((null))) {
                         (c).failed = 1
@@ -2830,7 +2831,7 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                     deref: *IR.ZirExpr = cast(*IR.ZirExpr)(cast(usize)(((c).fn).exprs) + cast(usize)(first) * size_of(IR.ZirExpr))
                     ExprReset(deref)
                     (deref).kind = cast(IR.ZirExprKind)(7)
-                    copy_text(cast(*u8)(*((deref).op)), cast(usize)(cast(u64)size_of(CheckArray8_u8)), CheckCString("*"))
+                    copy_text(cast(*u8)(*((deref).op)), cast(usize)(cast(u64)size_of(FixedArray(u8, 8))), CheckCString("*"))
                     (deref).text = (saved).text
                     (deref).left = CheckSet7(*((deref).first_child), CheckSet7(*((deref).third), (-1)))
                     (deref).right = pointer
@@ -2936,9 +2937,9 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                             }
                         }
                         if (placeholders != arguments) {
-                            detail_storage_19_value: CheckArray64_u8
+                            detail_storage_19_value: FixedArray(u8, 64)
                             detail_storage_19 := *detail_storage_19_value
-                            snprintf(cast(*u8)(*((detail_storage_19[0]).items)), cast(usize)(cast(u64)size_of(CheckArray64_u8)), CheckCString("%d %% for %d argument%s"), placeholders, arguments, (ifx (arguments == 1) then CheckCString("") else CheckCString("s")))
+                            snprintf(cast(*u8)(*((detail_storage_19[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 64))), CheckCString("%d %% for %d argument%s"), placeholders, arguments, (ifx (arguments == 1) then CheckCString("") else CheckCString("s")))
                             if FormatPrintfSpelling(((((c).fn).exprs)[first]).text, 1) != 0 {
                                 error(c, ((((c).fn).exprs)[first]).span, CheckCString("print format uses a C or Go conversion such as %d or %s; write a bare % for each argument of any type (%% is one percent sign)"), null)
                             } else {
@@ -2981,14 +2982,14 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                     error(c, (e).span, CheckCString("map operation requires a Map value"), (e).name)
                     break check_switch_243
                 }
-                map_type_storage_20_value: CheckArray128_u8
+                map_type_storage_20_value: FixedArray(u8, 128)
                 map_type_storage_20 := *map_type_storage_20_value
-                key_storage_21_value: CheckArray128_u8
+                key_storage_21_value: FixedArray(u8, 128)
                 key_storage_21 := *key_storage_21_value
-                value_storage_22_value: CheckArray128_u8
+                value_storage_22_value: FixedArray(u8, 128)
                 value_storage_22 := *value_storage_22_value
-                copy_text(cast(*u8)(*((map_type_storage_20[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), expression_type(c, first))
-                if !(MapTypePartsAtUse((c).module, cast(*u8)(*((map_type_storage_20[0]).items)), cast(*u8)(*((key_storage_21[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), cast(*u8)(*((value_storage_22[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8))) != 0) {
+                copy_text(cast(*u8)(*((map_type_storage_20[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), expression_type(c, first))
+                if !(MapTypePartsAtUse((c).module, cast(*u8)(*((map_type_storage_20[0]).items)), cast(*u8)(*((key_storage_21[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), cast(*u8)(*((value_storage_22[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128)))) != 0) {
                     error(c, (e).span, CheckCString("map operation requires a Map value"), (e).name)
                     break check_switch_243
                 }
@@ -3004,21 +3005,21 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                     error(c, (e).span, CheckCString("map key type mismatch"), cast(*u8)(*((key_storage_21[0]).items)))
                 }
                 if (set != 0) {
-                    saved_storage_23_value: CheckArray128_u8
+                    saved_storage_23_value: FixedArray(u8, 128)
                     saved_storage_23 := *saved_storage_23_value
-                    copy_text(cast(*u8)(*((saved_storage_23[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), cast(*u8)(*(((c).expected_type).items)))
-                    copy_text(cast(*u8)(*(((c).expected_type).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), cast(*u8)(*((value_storage_22[0]).items)))
+                    copy_text(cast(*u8)(*((saved_storage_23[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), cast(*u8)(*(((c).expected_type).items)))
+                    copy_text(cast(*u8)(*(((c).expected_type).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), cast(*u8)(*((value_storage_22[0]).items)))
                     given: *u8 = expression_type(c, third)
-                    copy_text(cast(*u8)(*(((c).expected_type).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), cast(*u8)(*((saved_storage_23[0]).items)))
+                    copy_text(cast(*u8)(*(((c).expected_type).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), cast(*u8)(*((saved_storage_23[0]).items)))
                     if !(compatible_checked(c, cast(*u8)(*((value_storage_22[0]).items)), given) != 0) {
                         error(c, (e).span, CheckCString("map value type mismatch"), cast(*u8)(*((value_storage_22[0]).items)))
                     }
                 }
                 if (lookup != 0) {
-                    result_storage_24_value: CheckArray128_u8
+                    result_storage_24_value: FixedArray(u8, 128)
                     result_storage_24 := *result_storage_24_value
-                    copy_text(cast(*u8)(*((result_storage_24[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), (e).type)
-                    found: s32 = vec_option_result_type(c, cast(*u8)(*((value_storage_22[0]).items)), (e).span, cast(*u8)(*((result_storage_24[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)))
+                    copy_text(cast(*u8)(*((result_storage_24[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), (e).type)
+                    found: s32 = vec_option_result_type(c, cast(*u8)(*((value_storage_22[0]).items)), (e).span, cast(*u8)(*((result_storage_24[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))))
                     (e).type = KeepName(cast(*u8)(*((result_storage_24[0]).items)))
                     if (found != 0) {
                         type = (e).type
@@ -3029,11 +3030,11 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                         type = (e).type
                     } else {
                         if (keys != 0) {
-                            slice_type_storage_25_value: CheckArray128_u8
+                            slice_type_storage_25_value: FixedArray(u8, 128)
                             slice_type_storage_25 := *slice_type_storage_25_value
-                            length: s32 = snprintf(cast(*u8)(*((slice_type_storage_25[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), CheckCString("[]%s"), cast(*u8)(*((key_storage_21[0]).items)))
+                            length: s32 = snprintf(cast(*u8)(*((slice_type_storage_25[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), CheckCString("[]%s"), cast(*u8)(*((key_storage_21[0]).items)))
                             (e).type = KeepName(cast(*u8)(*((slice_type_storage_25[0]).items)))
-                            if (length >= cast(s32)(cast(u64)size_of(CheckArray128_u8))) {
+                            if (length >= cast(s32)(cast(u64)size_of(FixedArray(u8, 128)))) {
                                 error(c, (e).span, CheckCString("map key slice type is too long"), cast(*u8)(*((key_storage_21[0]).items)))
                             }
                             type = (e).type
@@ -3074,15 +3075,15 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                 text_append: s32 = cast(s32)(!(strcmp((e).name, CheckCString("BuilderAppend")) != 0))
                 text_finish: s32 = cast(s32)(!(strcmp((e).name, CheckCString("BuilderFinish")) != 0))
                 byte_builder: s32 = cast(s32)((text_append != 0) || (text_finish != 0))
-                element_storage_26_value: CheckArray128_u8
+                element_storage_26_value: FixedArray(u8, 128)
                 element_storage_26 := *element_storage_26_value
-                copy_text(cast(*u8)element_storage_26, size_of(CheckArray128_u8), CheckCString(""))
+                copy_text(cast(*u8)element_storage_26, size_of(FixedArray(u8, 128)), CheckCString(""))
                 first_binding: *Binding = lexical_vec_binding(c, first)
                 first_touched: s32 = cast(s32)((first_binding != cast(*Binding)((null))) && ((first_binding).touched != 0))
                 vector_type: *u8 = expression_type(c, first)
                 clone: s32 = cast(s32)(!(strcmp((e).name, CheckCString("VecClone")) != 0))
                 view: s32 = cast(s32)(!(strcmp((e).name, CheckCString("VecSlice")) != 0))
-                vector_known: s32 = cast(s32)((first >= 0) && (VecElementType((c).module, vector_type, cast(*u8)(*((element_storage_26[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8))) != 0))
+                vector_known: s32 = cast(s32)((first >= 0) && (VecElementType((c).module, vector_type, cast(*u8)(*((element_storage_26[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128)))) != 0))
                 if (!(vector_known != 0) || !((get != 0) || (assignable(c, first) != 0))) {
                     error(c, (e).span, CheckCString("Vec operation requires mutable Vec storage"), (ifx ((first >= 0) && (cast(s32)(((((c).fn).exprs)[first]).kind) == 7)) then CheckCString("pass the Vec variable itself, as in VecPush(values, 1)") else (e).name))
                 }
@@ -3122,12 +3123,12 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                             error(c, (e).span, CheckCString("VecPush requires a value"), (e).name)
                         } else {
                             if (vector_known != 0) {
-                                saved_expected_storage_27_value: CheckArray128_u8
+                                saved_expected_storage_27_value: FixedArray(u8, 128)
                                 saved_expected_storage_27 := *saved_expected_storage_27_value
-                                copy_text(cast(*u8)(*((saved_expected_storage_27[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), cast(*u8)(*(((c).expected_type).items)))
-                                copy_text(cast(*u8)(*(((c).expected_type).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), cast(*u8)(*((element_storage_26[0]).items)))
+                                copy_text(cast(*u8)(*((saved_expected_storage_27[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), cast(*u8)(*(((c).expected_type).items)))
+                                copy_text(cast(*u8)(*(((c).expected_type).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), cast(*u8)(*((element_storage_26[0]).items)))
                                 item_type: *u8 = expression_type(c, second)
-                                copy_text(cast(*u8)(*(((c).expected_type).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), cast(*u8)(*((saved_expected_storage_27[0]).items)))
+                                copy_text(cast(*u8)(*(((c).expected_type).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), cast(*u8)(*((saved_expected_storage_27[0]).items)))
                                 e = cast(*IR.ZirExpr)(cast(usize)(((c).fn).exprs) + cast(usize)(index) * size_of(IR.ZirExpr))
                                 if !(compatible_checked(c, cast(*u8)(*((element_storage_26[0]).items)), item_type) != 0) {
                                     error(c, (e).span, CheckCString("VecPush element type mismatch"), cast(*u8)(*((element_storage_26[0]).items)))
@@ -3233,10 +3234,10 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                     }
                 }
                 if (pop != 0) {
-                    result_storage_28_value: CheckArray128_u8
+                    result_storage_28_value: FixedArray(u8, 128)
                     result_storage_28 := *result_storage_28_value
-                    copy_text(cast(*u8)(*((result_storage_28[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), (e).type)
-                    found: s32 = vec_option_result_type(c, cast(*u8)(*((element_storage_26[0]).items)), (e).span, cast(*u8)(*((result_storage_28[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)))
+                    copy_text(cast(*u8)(*((result_storage_28[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), (e).type)
+                    found: s32 = vec_option_result_type(c, cast(*u8)(*((element_storage_26[0]).items)), (e).span, cast(*u8)(*((result_storage_28[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))))
                     (e).type = KeepName(cast(*u8)(*((result_storage_28[0]).items)))
                     if (found != 0) {
                         type = (e).type
@@ -3245,10 +3246,10 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                     }
                 } else {
                     if (get != 0) {
-                        result_storage_29_value: CheckArray128_u8
+                        result_storage_29_value: FixedArray(u8, 128)
                         result_storage_29 := *result_storage_29_value
-                        copy_text(cast(*u8)(*((result_storage_29[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), (e).type)
-                        found: s32 = vec_option_result_type(c, cast(*u8)(*((element_storage_26[0]).items)), (e).span, cast(*u8)(*((result_storage_29[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)))
+                        copy_text(cast(*u8)(*((result_storage_29[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), (e).type)
+                        found: s32 = vec_option_result_type(c, cast(*u8)(*((element_storage_26[0]).items)), (e).span, cast(*u8)(*((result_storage_29[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))))
                         (e).type = KeepName(cast(*u8)(*((result_storage_29[0]).items)))
                         if (found != 0) {
                             type = (e).type
@@ -3257,7 +3258,7 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                         }
                     } else {
                         if (view != 0) {
-                            if (snprintf(cast(*u8)(*(((c).vec_slice_type).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), CheckCString("[]%s"), cast(*u8)(*((element_storage_26[0]).items))) < cast(s32)(cast(u64)size_of(CheckArray128_u8))) {
+                            if (snprintf(cast(*u8)(*(((c).vec_slice_type).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), CheckCString("[]%s"), cast(*u8)(*((element_storage_26[0]).items))) < cast(s32)(cast(u64)size_of(FixedArray(u8, 128)))) {
                                 type = cast(*u8)(*(((c).vec_slice_type).items))
                             } else {
                                 type = CheckCString("")
@@ -3316,9 +3317,9 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                 e = *c.fn.exprs[index]
             }
             ((buffers).specialized_args).items[0] = cast(u8)(0)
-            specialized_return_storage_30_value: CheckArray128_u8
+            specialized_return_storage_30_value: FixedArray(u8, 128)
             specialized_return_storage_30 := *specialized_return_storage_30_value
-            copy_text(cast(*u8)specialized_return_storage_30, size_of(CheckArray128_u8), CheckCString(""))
+            copy_text(cast(*u8)specialized_return_storage_30, size_of(FixedArray(u8, 128)), CheckCString(""))
             if ((callee != cast(*IR.ZirFunction)((null))) && ((callee).is_template != 0)) {
                 owner: *IR.ZirModule = null
                 resolved: *IR.ZirFunction = null
@@ -3326,18 +3327,18 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                     error(c, (e).span, CheckCString("cannot resolve polymorphic procedure"), (e).name)
                     break check_switch_243
                 }
-                parameters: *CheckArray4096_u8 = split_type_parts()
-                if (parameters == cast(*CheckArray4096_u8)((null))) {
+                parameters: *FixedArray(u8, 4096) = split_type_parts()
+                if (parameters == cast(*FixedArray(u8, 4096))((null))) {
                     (c).failed = 1
                     break check_switch_243
                 }
-                parameter_count: s32 = (ifx ((skip_ws(FunctionArgs(callee)))[0] != 0) then split_top_level(FunctionArgs(callee), cast(*u8)(*(((parameters)[0]).items)), 64, cast(usize)(cast(u64)size_of(CheckArray4096_u8))) else 0)
+                parameter_count: s32 = (ifx ((skip_ws(FunctionArgs(callee)))[0] != 0) then split_top_level(FunctionArgs(callee), cast(*u8)(*(((parameters)[0]).items)), 64, cast(usize)(cast(u64)size_of(FixedArray(u8, 4096)))) else 0)
                 if !(bind_call_arguments(c, e, parameters, parameter_count, cast(*u8)(*((display_name_storage_17[0]).items)), FunctionDefaultArgs(callee)) != 0) {
                     CheckScratchRelease(*ScratchKey_split_type_parts, cast(*void)parameters)
                     break check_switch_243
                 }
-                bound: *CheckArray128_u8 = cast(*CheckArray128_u8)(CompilerCalloc(cast(usize)(16), cast(usize)(cast(u64)size_of(CheckArray128_u8))))
-                if (bound == cast(*CheckArray128_u8)((null))) {
+                bound: *FixedArray(u8, 128) = cast(*FixedArray(u8, 128))(CompilerCalloc(cast(usize)(16), cast(usize)(cast(u64)size_of(FixedArray(u8, 128)))))
+                if (bound == cast(*FixedArray(u8, 128))((null))) {
                     CheckScratchRelease(*ScratchKey_split_type_parts, cast(*void)parameters)
                     (c).failed = 1
                     break check_switch_243
@@ -3382,16 +3383,16 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                             continue check_loop_256
                         }
                         concrete: *u8 = cast(*u8)(*(((bound)[which]).items))
-                        saved_expected_storage_31_value: CheckArray128_u8
+                        saved_expected_storage_31_value: FixedArray(u8, 128)
                         saved_expected_storage_31 := *saved_expected_storage_31_value
-                        copy_text(cast(*u8)(*((saved_expected_storage_31[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), cast(*u8)(*(((c).expected_type).items)))
+                        copy_text(cast(*u8)(*((saved_expected_storage_31[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), cast(*u8)(*(((c).expected_type).items)))
                         if (((concrete)[0] != 0) && (prefix == 0)) {
-                            copy_text(cast(*u8)(*(((c).expected_type).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), concrete)
+                            copy_text(cast(*u8)(*(((c).expected_type).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), concrete)
                         }
                         actual_type: *u8 = expression_type(c, child)
                         e = cast(*IR.ZirExpr)(cast(usize)(((c).fn).exprs) + cast(usize)(index) * size_of(IR.ZirExpr))
-                        copy_text(cast(*u8)(*(((c).expected_type).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), cast(*u8)(*((saved_expected_storage_31[0]).items)))
-                        array_element_storage_32_value: CheckArray128_u8
+                        copy_text(cast(*u8)(*(((c).expected_type).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), cast(*u8)(*((saved_expected_storage_31[0]).items)))
+                        array_element_storage_32_value: FixedArray(u8, 128)
                         array_element_storage_32 := *array_element_storage_32_value
                         if (((prefix > 0) && (cast(s32)(cast(s8)((parameter_type)[0])) == 91)) && (cast(s32)(cast(s8)((parameter_type)[1])) != 93)) {
                             expected_count: s32
@@ -3401,7 +3402,7 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                                 child = ((((c).fn).exprs)[child]).next_sibling
                                 continue check_loop_256
                             }
-                            if !(ArrayElementType(actual_type, cast(*u8)(*((array_element_storage_32[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), *(actual_count)) != 0) {
+                            if !(ArrayElementType(actual_type, cast(*u8)(*((array_element_storage_32[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), *(actual_count)) != 0) {
                                 error(c, ((((c).fn).exprs)[child]).span, CheckCString("polymorphic array parameter needs a fixed array"), (e).name)
                                 child = ((((c).fn).exprs)[child]).next_sibling
                                 continue check_loop_256
@@ -3451,15 +3452,15 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                     }
                 }
                 CheckScratchRelease(*ScratchKey_split_type_parts, cast(*void)parameters)
-                concrete_storage_33_value: CheckArray128_u8
+                concrete_storage_33_value: FixedArray(u8, 128)
                 concrete_storage_33 := *concrete_storage_33_value
-                copy_text(cast(*u8)concrete_storage_33, size_of(CheckArray128_u8), CheckCString(""))
+                copy_text(cast(*u8)concrete_storage_33, size_of(FixedArray(u8, 128)), CheckCString(""))
                 inferred: s32 = cast(s32)(bound_count > 0)
                 {
                     i: s32 = 0
                     while check_loop_257 := ((i < bound_count) && (inferred != 0)) {
                         used: usize = cast(usize)(CheckCStringLength(cast(*u8)(*((concrete_storage_33[0]).items))))
-                        if (!(((bound)[i]).items[0] != 0) || (snprintf(cast(*u8)(cast(usize)(cast(*u8)(*((concrete_storage_33[0]).items))) + cast(usize)(used) * size_of(u8)), cast(usize)((cast(u64)size_of(CheckArray128_u8) - cast(u64)(used))), CheckCString("%s%s"), (ifx (i != 0) then CheckCString(",") else CheckCString("")), cast(*u8)(*(((bound)[i]).items))) >= cast(s32)(((cast(u64)size_of(CheckArray128_u8) - cast(u64)(used)))))) {
+                        if (!(((bound)[i]).items[0] != 0) || (snprintf(cast(*u8)(cast(usize)(cast(*u8)(*((concrete_storage_33[0]).items))) + cast(usize)(used) * size_of(u8)), cast(usize)((cast(u64)size_of(FixedArray(u8, 128)) - cast(u64)(used))), CheckCString("%s%s"), (ifx (i != 0) then CheckCString(",") else CheckCString("")), cast(*u8)(*(((bound)[i]).items))) >= cast(s32)(((cast(u64)size_of(FixedArray(u8, 128)) - cast(u64)(used)))))) {
                             inferred = 0
                         }
                         CheckPost0(*(i))
@@ -3471,35 +3472,35 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                     break check_switch_243
                 }
                 template_args: *u8 = FunctionArgs(callee)
-                copy_text(cast(*u8)(*((specialized_return_storage_30[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), cast(*u8)(*((callee).return_type)))
-                if (((!(template_parameters_at_use((c).module, owner, callee, (e).name, *(template_args)) != 0) || !(template_type_at_use((c).module, owner, callee, (e).name, cast(*u8)(*((specialized_return_storage_30[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8))) != 0)) || !(replace_template_type(cast(*u8)(*(((buffers).specialized_args).items)), cast(usize)(cast(u64)size_of(CheckArray4096_u8)), template_args, cast(*u8)(*((callee).template_param)), cast(*u8)(*((concrete_storage_33[0]).items))) != 0)) || !(replace_template_type(cast(*u8)(*((specialized_return_storage_30[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), KeepText(cast(*u8)(*((specialized_return_storage_30[0]).items))), cast(*u8)(*((callee).template_param)), cast(*u8)(*((concrete_storage_33[0]).items))) != 0)) {
+                copy_text(cast(*u8)(*((specialized_return_storage_30[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), cast(*u8)(*((callee).return_type)))
+                if (((!(template_parameters_at_use((c).module, owner, callee, (e).name, *(template_args)) != 0) || !(template_type_at_use((c).module, owner, callee, (e).name, cast(*u8)(*((specialized_return_storage_30[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128)))) != 0)) || !(replace_template_type(cast(*u8)(*(((buffers).specialized_args).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 4096))), template_args, cast(*u8)(*((callee).template_param)), cast(*u8)(*((concrete_storage_33[0]).items))) != 0)) || !(replace_template_type(cast(*u8)(*((specialized_return_storage_30[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), KeepText(cast(*u8)(*((specialized_return_storage_30[0]).items))), cast(*u8)(*((callee).template_param)), cast(*u8)(*((concrete_storage_33[0]).items))) != 0)) {
                     error(c, (e).span, CheckCString("specialized signature is too long"), (e).name)
                     break check_switch_243
                 }
                 if ((strchr(cast(*u8)(*(((buffers).specialized_args).items)), 40) != cast(*u8)((null))) || (strchr(cast(*u8)(*((specialized_return_storage_30[0]).items)), 40) != cast(*u8)((null)))) {
-                    canonical_storage_34 := cast(*CheckArray4096_u8)AllocateOrExit(size_of(CheckArray4096_u8))
+                    canonical_storage_34 := cast(*FixedArray(u8, 4096))AllocateOrExit(size_of(FixedArray(u8, 4096)))
                     defer CompilerFree(cast(*void)canonical_storage_34)
-                    memset(cast(*void)canonical_storage_34, 0, size_of(CheckArray4096_u8))
-                    if !(rewrite_type_applications((c).module, cast(*u8)(*(((buffers).specialized_args).items)), cast(*u8)(*((canonical_storage_34[0]).items)), cast(usize)(cast(u64)size_of(CheckArray4096_u8)), (e).span, 0) != 0) {
+                    memset(cast(*void)canonical_storage_34, 0, size_of(FixedArray(u8, 4096)))
+                    if !(rewrite_type_applications((c).module, cast(*u8)(*(((buffers).specialized_args).items)), cast(*u8)(*((canonical_storage_34[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 4096))), (e).span, 0) != 0) {
                         break check_switch_243
                     }
-                    copy_text(cast(*u8)(*(((buffers).specialized_args).items)), cast(usize)(cast(u64)size_of(CheckArray4096_u8)), cast(*u8)(*((canonical_storage_34[0]).items)))
-                    if (!(rewrite_type_applications((c).module, cast(*u8)(*((specialized_return_storage_30[0]).items)), cast(*u8)(*((canonical_storage_34[0]).items)), cast(usize)(cast(u64)size_of(CheckArray4096_u8)), (e).span, 0) != 0) || !(fill_late_type_instances((c).module, (e).span) != 0)) {
+                    copy_text(cast(*u8)(*(((buffers).specialized_args).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 4096))), cast(*u8)(*((canonical_storage_34[0]).items)))
+                    if (!(rewrite_type_applications((c).module, cast(*u8)(*((specialized_return_storage_30[0]).items)), cast(*u8)(*((canonical_storage_34[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 4096))), (e).span, 0) != 0) || !(fill_late_type_instances((c).module, (e).span) != 0)) {
                         break check_switch_243
                     }
-                    copy_text(cast(*u8)(*((specialized_return_storage_30[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), cast(*u8)(*((canonical_storage_34[0]).items)))
+                    copy_text(cast(*u8)(*((specialized_return_storage_30[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), cast(*u8)(*((canonical_storage_34[0]).items)))
                     e = cast(*IR.ZirExpr)(cast(usize)(((c).fn).exprs) + cast(usize)(index) * size_of(IR.ZirExpr))
                 }
-                name_storage_35_value: CheckArray128_u8
+                name_storage_35_value: FixedArray(u8, 128)
                 name_storage_35 := *name_storage_35_value
                 instance_owner: *IR.ZirModule = owner
                 if (owner != (c).module) {
-                    types: *CheckArray128_u8 = cast(*CheckArray128_u8)(CompilerCalloc(cast(usize)(16), cast(usize)(cast(u64)size_of(CheckArray128_u8))))
-                    if (types == cast(*CheckArray128_u8)((null))) {
+                    types: *FixedArray(u8, 128) = cast(*FixedArray(u8, 128))(CompilerCalloc(cast(usize)(16), cast(usize)(cast(u64)size_of(FixedArray(u8, 128)))))
+                    if (types == cast(*FixedArray(u8, 128))((null))) {
                         (c).failed = 1
                         break check_switch_243
                     }
-                    type_count: s32 = split_top_level(cast(*u8)(*((concrete_storage_33[0]).items)), cast(*u8)(*(((types)[0]).items)), 16, cast(usize)(cast(u64)size_of(CheckArray128_u8)))
+                    type_count: s32 = split_top_level(cast(*u8)(*((concrete_storage_33[0]).items)), cast(*u8)(*(((types)[0]).items)), 16, cast(usize)(cast(u64)size_of(FixedArray(u8, 128))))
                     {
                         i: s32 = 0
                         while check_loop_258 := (i < type_count) {
@@ -3511,7 +3512,7 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                     }
                     CompilerFree(cast(*void)(types))
                 }
-                if !(queue_specialization(c, owner, instance_owner, callee, cast(*u8)(*((concrete_storage_33[0]).items)), cast(*u8)(*((name_storage_35[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), (e).span) != 0) {
+                if !(queue_specialization(c, owner, instance_owner, callee, cast(*u8)(*((concrete_storage_33[0]).items)), cast(*u8)(*((name_storage_35[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), (e).span) != 0) {
                     break check_switch_243
                 }
                 if !specialize_default_arguments(c, index, owner, instance_owner, callee, cast(*u8)concrete_storage_33) {
@@ -3520,10 +3521,10 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                 e = *c.fn.exprs[index]
                 dot: *u8 = (ifx (instance_owner == owner) then strchr((e).name, 46) else null)
                 if (dot != null) {
-                    qualified_storage_36_value: CheckArray128_u8
+                    qualified_storage_36_value: FixedArray(u8, 128)
                     qualified_storage_36 := *qualified_storage_36_value
-                    written: s32 = snprintf(cast(*u8)(*((qualified_storage_36[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), CheckCString("%.*s.%s"), cast(s32)(((cast(s64)(cast(isize)(cast(usize)(dot) - cast(usize)((e).name))) / cast(s64)size_of(u8)))), (e).name, cast(*u8)(*((name_storage_35[0]).items)))
-                    if ((written < 0) || (cast(u64)(cast(usize)(written)) >= cast(u64)size_of(CheckArray128_u8))) {
+                    written: s32 = snprintf(cast(*u8)(*((qualified_storage_36[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), CheckCString("%.*s.%s"), cast(s32)(((cast(s64)(cast(isize)(cast(usize)(dot) - cast(usize)((e).name))) / cast(s64)size_of(u8)))), (e).name, cast(*u8)(*((name_storage_35[0]).items)))
+                    if ((written < 0) || (cast(u64)(cast(usize)(written)) >= cast(u64)size_of(FixedArray(u8, 128)))) {
                         error(c, (e).span, CheckCString("specialized name is too long"), (e).name)
                         break check_switch_243
                     }
@@ -3544,7 +3545,7 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
             }
             if slot != null { callee_owner = slot_owner }
             qualified_host: *IR.ZirImport = null
-            parts: *CheckArray4096_u8 = split_type_parts()
+            parts: *FixedArray(u8, 4096) = split_type_parts()
             actual: s32 = 0
             expected: s32
             varargs: s32 = 0
@@ -3570,9 +3571,9 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                     }
                 } else {
                     if (strchr((e).name, 46) != cast(*u8)((null))) {
-                        base_storage_37_value: CheckArray128_u8
+                        base_storage_37_value: FixedArray(u8, 128)
                         base_storage_37 := *base_storage_37_value
-                        copy_text(cast(*u8)(*((base_storage_37[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), (e).name)
+                        copy_text(cast(*u8)(*((base_storage_37[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), (e).name)
                         field: *u8 = strrchr(cast(*u8)(*((base_storage_37[0]).items)), 46)
                         CheckSet13(CheckPost6(*(field)), cast(u8)(0))
                         base_type: *u8 = lookup(c, cast(*u8)(*((base_storage_37[0]).items)))
@@ -3583,12 +3584,12 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                         field_owner: *IR.ZirModule = null
                         record: *IR.ZirType = FindType((c).module, record_name, *(field_owner))
                         if ((record != cast(*IR.ZirType)((null))) && !((record).is_enum != 0)) {
-                            member_type_storage_38_value: CheckArray128_u8
+                            member_type_storage_38_value: FixedArray(u8, 128)
                             member_type_storage_38 := *member_type_storage_38_value
-                            copy_text(cast(*u8)member_type_storage_38, size_of(CheckArray128_u8), CheckCString(""))
-                            field_path_storage_39_value: CheckArray128_u8
+                            copy_text(cast(*u8)member_type_storage_38, size_of(FixedArray(u8, 128)), CheckCString(""))
+                            field_path_storage_39_value: FixedArray(u8, 128)
                             field_path_storage_39 := *field_path_storage_39_value
-                            found: s32 = (ifx (strchr(field, 46) != cast(*u8)((null))) then RecordFieldPathType(field_owner, record, field, cast(*u8)(*((member_type_storage_38[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8))) else ResolveRecordField(field_owner, record, field, cast(*u8)(*((field_path_storage_39[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), cast(*u8)(*((member_type_storage_38[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8))))
+                            found: s32 = (ifx (strchr(field, 46) != cast(*u8)((null))) then RecordFieldPathType(field_owner, record, field, cast(*u8)(*((member_type_storage_38[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128)))) else ResolveRecordField(field_owner, record, field, cast(*u8)(*((field_path_storage_39[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), cast(*u8)(*((member_type_storage_38[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128)))))
                             field_slot: *IR.ZirType = (ifx ((cast(*u8)(*((member_type_storage_38[0]).items)))[0] != 0) then FindType((c).module, cast(*u8)(*((member_type_storage_38[0]).items)), *slot_owner) else null)
                             if (((found > 0) && (field_slot != cast(*IR.ZirType)((null)))) && ((field_slot).is_procedure_type != 0)) {
                                 (e).slot_type = KeepName(cast(*u8)(*((member_type_storage_38[0]).items)))
@@ -3624,7 +3625,7 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                     }
                 }
             }
-            expected = (ifx ((args != null) && ((skip_ws(args))[0] != 0)) then split_top_level(args, cast(*u8)(*(((parts)[0]).items)), 64, cast(usize)(cast(u64)size_of(CheckArray4096_u8))) else 0)
+            expected = (ifx ((args != null) && ((skip_ws(args))[0] != 0)) then split_top_level(args, cast(*u8)(*(((parts)[0]).items)), 64, cast(usize)(cast(u64)size_of(FixedArray(u8, 4096)))) else 0)
             different_signature_scope := callee_owner != null && (callee_owner != c.module ||
                 callee != null && strcmp(SpanPath(callee.span), *c.module.lookup_path[0]) != 0 ||
                 slot != null && strcmp(SpanPath(slot.span), *c.module.lookup_path[0]) != 0)
@@ -3637,17 +3638,17 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                             CheckPost0(*(parameter))
                             continue check_loop_260
                         }
-                        mapped_storage_40_value: CheckArray128_u8
+                        mapped_storage_40_value: FixedArray(u8, 128)
                         mapped_storage_40 := *mapped_storage_40_value
-                        copy_text(cast(*u8)(*((mapped_storage_40[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), skip_ws(cast(*u8)(cast(usize)(colon) + cast(usize)(1) * size_of(u8))))
+                        copy_text(cast(*u8)(*((mapped_storage_40[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), skip_ws(cast(*u8)(cast(usize)(colon) + cast(usize)(1) * size_of(u8))))
                         trim_in_place(cast(*u8)(*((mapped_storage_40[0]).items)))
-                        if !(record_field_type_at_use((c).module, callee_owner, (ifx slot != null then e.slot_type else e.name), cast(*u8)(*((mapped_storage_40[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8))) != 0) {
+                        if !(record_field_type_at_use((c).module, callee_owner, (ifx slot != null then e.slot_type else e.name), cast(*u8)(*((mapped_storage_40[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128)))) != 0) {
                             error(c, (e).span, CheckCString("imported procedure parameter type is shadowed"), (e).name)
                             CheckPost0(*(parameter))
                             continue check_loop_260
                         }
-                        written: s32 = snprintf(cast(*u8)(cast(usize)(colon) + cast(usize)(1) * size_of(u8)), cast(usize)((cast(u64)size_of(CheckArray4096_u8) - cast(u64)(cast(usize)(((cast(s64)(cast(isize)(cast(usize)(cast(*u8)(cast(usize)(colon) + cast(usize)(1) * size_of(u8))) - cast(usize)(cast(*u8)(*(((parts)[parameter]).items))))) / cast(s64)size_of(u8))))))), CheckCString(" %s"), cast(*u8)(*((mapped_storage_40[0]).items)))
-                        if ((written < 0) || (cast(u64)(cast(usize)(written)) >= (cast(u64)size_of(CheckArray4096_u8) - cast(u64)(cast(usize)(((cast(s64)(cast(isize)(cast(usize)(cast(*u8)(cast(usize)(colon) + cast(usize)(1) * size_of(u8))) - cast(usize)(cast(*u8)(*(((parts)[parameter]).items))))) / cast(s64)size_of(u8)))))))) {
+                        written: s32 = snprintf(cast(*u8)(cast(usize)(colon) + cast(usize)(1) * size_of(u8)), cast(usize)((cast(u64)size_of(FixedArray(u8, 4096)) - cast(u64)(cast(usize)(((cast(s64)(cast(isize)(cast(usize)(cast(*u8)(cast(usize)(colon) + cast(usize)(1) * size_of(u8))) - cast(usize)(cast(*u8)(*(((parts)[parameter]).items))))) / cast(s64)size_of(u8))))))), CheckCString(" %s"), cast(*u8)(*((mapped_storage_40[0]).items)))
+                        if ((written < 0) || (cast(u64)(cast(usize)(written)) >= (cast(u64)size_of(FixedArray(u8, 4096)) - cast(u64)(cast(usize)(((cast(s64)(cast(isize)(cast(usize)(cast(*u8)(cast(usize)(colon) + cast(usize)(1) * size_of(u8))) - cast(usize)(cast(*u8)(*(((parts)[parameter]).items))))) / cast(s64)size_of(u8)))))))) {
                             error(c, (e).span, CheckCString("imported parameter type is too long"), (e).name)
                         }
                         CheckPost0(*(parameter))
@@ -3681,14 +3682,14 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                 while check_loop_261 := (child >= 0) {
                     parameter: s32 = ((((c).fn).exprs)[child]).argument_index
                     expected_type: *u8 = (ifx (((parameter >= 0) && (parameter < expected)) && (parameter < fixed)) then strchr(cast(*u8)(*(((parts)[parameter]).items)), 58) else null)
-                    saved_expected_storage_41_value: CheckArray128_u8
+                    saved_expected_storage_41_value: FixedArray(u8, 128)
                     saved_expected_storage_41 := *saved_expected_storage_41_value
-                    copy_text(cast(*u8)(*((saved_expected_storage_41[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), cast(*u8)(*(((c).expected_type).items)))
+                    copy_text(cast(*u8)(*((saved_expected_storage_41[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), cast(*u8)(*(((c).expected_type).items)))
                     if (expected_type != cast(*u8)((null))) {
                         contextual_slot(c, child, skip_ws(cast(*u8)(cast(usize)(expected_type) + cast(usize)(1) * size_of(u8))))
                     }
                     if (expected_type != cast(*u8)((null))) {
-                        copy_text(cast(*u8)(*(((c).expected_type).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), skip_ws(cast(*u8)(cast(usize)(expected_type) + cast(usize)(1) * size_of(u8))))
+                        copy_text(cast(*u8)(*(((c).expected_type).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), skip_ws(cast(*u8)(cast(usize)(expected_type) + cast(usize)(1) * size_of(u8))))
                     }
                     arg_type: *u8 = expression_type(c, child)
                     e = cast(*IR.ZirExpr)(cast(usize)(((c).fn).exprs) + cast(usize)(index) * size_of(IR.ZirExpr))
@@ -3699,7 +3700,7 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                     if ((!(lends_text != 0) && (contains_vec((c).module, arg_type, 0) != 0)) && (global_vec_source(c, child) != 0)) {
                         error(c, ((((c).fn).exprs)[child]).span, CheckCString("global Vec storage would move into the call and empty the global; pass its address or move it into a local first"), ((((c).fn).exprs)[child]).name)
                     }
-                    copy_text(cast(*u8)(*(((c).expected_type).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), cast(*u8)(*((saved_expected_storage_41[0]).items)))
+                    copy_text(cast(*u8)(*(((c).expected_type).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), cast(*u8)(*((saved_expected_storage_41[0]).items)))
                     if (((args != null) && (parameter >= 0)) && (parameter < fixed)) {
                         colon: *u8 = strchr(cast(*u8)(*(((parts)[parameter]).items)), 58)
                         if ((colon != null) && !(compatible_checked(c, skip_ws(cast(*u8)(cast(usize)(colon) + cast(usize)(1) * size_of(u8))), arg_type) != 0)) {
@@ -3724,9 +3725,9 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                 }
             }
             if (args != null) {
-                saved_checked_type_storage_42_value: CheckArray128_u8
+                saved_checked_type_storage_42_value: FixedArray(u8, 128)
                 saved_checked_type_storage_42 := *saved_checked_type_storage_42_value
-                copy_text(cast(*u8)(*((saved_checked_type_storage_42[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), (e).type)
+                copy_text(cast(*u8)(*((saved_checked_type_storage_42[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), (e).type)
                 type = return_type
                 if ((specialized_return_storage_30[0]).items[0] != 0) {
                     (e).type = KeepName(cast(*u8)(*((specialized_return_storage_30[0]).items)))
@@ -3736,10 +3737,10 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                     if (type != (e).type) {
                         (e).type = KeepName(type)
                     }
-                    field_type_storage_43_value: CheckArray128_u8
+                    field_type_storage_43_value: FixedArray(u8, 128)
                     field_type_storage_43 := *field_type_storage_43_value
-                    copy_text(cast(*u8)(*((field_type_storage_43[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), (e).type)
-                    visible: s32 = record_field_type_at_use((c).module, callee_owner, (e).name, cast(*u8)(*((field_type_storage_43[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)))
+                    copy_text(cast(*u8)(*((field_type_storage_43[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), (e).type)
+                    visible: s32 = record_field_type_at_use((c).module, callee_owner, (e).name, cast(*u8)(*((field_type_storage_43[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))))
                     (e).type = KeepName(cast(*u8)(*((field_type_storage_43[0]).items)))
                     if !(visible != 0) {
                         error(c, (e).span, CheckCString("imported procedure result type is shadowed"), (e).name)
@@ -3750,10 +3751,10 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                     type = (e).type
                 }
                 if ((actual < fixed) && !((c).inference_only != 0)) {
-                    detail_storage_44 := cast(*CheckArray4096_u8)AllocateOrExit(size_of(CheckArray4096_u8))
+                    detail_storage_44 := cast(*FixedArray(u8, 4096))AllocateOrExit(size_of(FixedArray(u8, 4096)))
                     defer CompilerFree(cast(*void)detail_storage_44)
-                    memset(cast(*void)detail_storage_44, 0, size_of(CheckArray4096_u8))
-                    snprintf(cast(*u8)(*((detail_storage_44[0]).items)), cast(usize)(cast(u64)size_of(CheckArray4096_u8)), CheckCString("%s (takes %d, given %d)"), cast(*u8)(*((display_name_storage_17[0]).items)), fixed, actual)
+                    memset(cast(*void)detail_storage_44, 0, size_of(FixedArray(u8, 4096)))
+                    snprintf(cast(*u8)(*((detail_storage_44[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 4096))), CheckCString("%s (takes %d, given %d)"), cast(*u8)(*((display_name_storage_17[0]).items)), fixed, actual)
                     signature_error(c, (e).span, CheckCString("argument count mismatch"), cast(*u8)(*((detail_storage_44[0]).items)))
                 }
             } else {
@@ -3921,9 +3922,9 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
             if ((cast(s32)(cast(s8)((right)[0])) == 91) || (cast(s32)(cast(s8)(((e).name)[0])) == 91)) {
                 foreign: *IR.ZirType = (ifx (cast(s32)(cast(s8)((right)[0])) == 91) then destination else source)
                 slice: *u8 = (ifx (cast(s32)(cast(s8)((right)[0])) == 91) then right else (e).name)
-                element_storage_45_value: CheckArray128_u8
+                element_storage_45_value: FixedArray(u8, 128)
                 element_storage_45 := *element_storage_45_value
-                if (((!(SliceElementType(slice, cast(*u8)(*((element_storage_45[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8))) != 0) || !(foreign != null)) || (strncmp(cast(*u8)(*((foreign).foreign_target)), CheckCString("go:"), cast(usize)(cast(u64)(3))) != 0)) || (contains_vec((c).module, cast(*u8)(*((element_storage_45[0]).items)), 0) != 0)) {
+                if (((!(SliceElementType(slice, cast(*u8)(*((element_storage_45[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128)))) != 0) || !(foreign != null)) || (strncmp(cast(*u8)(*((foreign).foreign_target)), CheckCString("go:"), cast(usize)(cast(u64)(3))) != 0)) || (contains_vec((c).module, cast(*u8)(*((element_storage_45[0]).items)), 0) != 0)) {
                     error(c, (e).span, CheckCString("slice casts require a foreign Go type without owned elements"), (e).name)
                 }
             }
@@ -4005,7 +4006,7 @@ InferExpressionType_with_buffers :: (module: *IR.ZirModule, expression: *u8, spa
     root: s32
     valid: s32
     inferred: *u8
-    copy_text(cast(*u8)(*(((buffers).lookup).lookup_path)), cast(usize)(cast(u64)size_of(CheckArray1024_u8)), SpanPath(span))
+    copy_text(cast(*u8)(*(((buffers).lookup).lookup_path)), cast(usize)(cast(u64)size_of(FixedArray(u8, 1024))), SpanPath(span))
     ((buffers).probe).span = span
     root = ParseExprNoDefaults(*((buffers).probe), *((buffers).lookup), expression, span)
     ((buffers).checker).module = *((buffers).lookup)
@@ -4084,8 +4085,8 @@ scratch_parts :: (count: usize, size: usize) -> *u8 {
 ScratchKey_split_type_parts: u8;
 
 #scope_file
-split_type_parts :: () -> *CheckArray4096_u8 {
-    parts := cast(*CheckArray4096_u8)CheckScratchTake(*ScratchKey_split_type_parts, 64 * size_of(CheckArray4096_u8))
+split_type_parts :: () -> *FixedArray(u8, 4096) {
+    parts := cast(*FixedArray(u8, 4096))CheckScratchTake(*ScratchKey_split_type_parts, 64 * size_of(FixedArray(u8, 4096)))
     i: usize = 0
     while i < 64 {
         parts[i].items[0] = 0

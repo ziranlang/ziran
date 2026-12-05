@@ -1,3 +1,4 @@
+#import, file "../support/fixed_array.zi";
 #import, file "../host/foreign_ir.zi";
 #import, file "../host/foreign.zi";
 // Semantic checker: borrow.
@@ -1732,12 +1733,12 @@ reference_parameter :: (check: *BorrowCheck, place: BorrowPlace) -> s32 {
     if (((place).root == cast(*BorrowBinding)((null))) || (((place).root).parameter < 0)) {
         return 0
     }
-    type_storage_0_value: S12Array128_u8
+    type_storage_0_value: FixedArray(u8, 128)
     type_storage_0 := *type_storage_0_value
-    copy_text(cast(*u8)(*((type_storage_0[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), cast(*u8)(*((((place).root).type).items)))
-    parts_storage_1 := cast(*S12Array64__BorrowPath)AllocateOrExit(size_of(S12Array64__BorrowPath))
+    copy_text(cast(*u8)(*((type_storage_0[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), cast(*u8)(*((((place).root).type).items)))
+    parts_storage_1 := cast(*FixedArray(*S12.BorrowPath, 64))AllocateOrExit(size_of(FixedArray(*S12.BorrowPath, 64)))
     defer CompilerFree(cast(*void)parts_storage_1)
-    memset(cast(*void)parts_storage_1, 0, size_of(S12Array64__BorrowPath))
+    memset(cast(*void)parts_storage_1, 0, size_of(FixedArray(*S12.BorrowPath, 64)))
     count: s32 = 0
     {
         part: *BorrowPath = (place).path
@@ -1757,12 +1758,12 @@ reference_parameter :: (check: *BorrowCheck, place: BorrowPlace) -> s32 {
             }
             part: *BorrowPath = (parts_storage_1[0]).items[(i - 1)]
             if ((part).index != 0) {
-                element_storage_2_value: S12Array128_u8
+                element_storage_2_value: FixedArray(u8, 128)
                 element_storage_2 := *element_storage_2_value
-                if !(ArrayElementType(cast(*u8)(*((type_storage_0[0]).items)), cast(*u8)(*((element_storage_2[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), null) != 0) {
+                if !(ArrayElementType(cast(*u8)(*((type_storage_0[0]).items)), cast(*u8)(*((element_storage_2[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), null) != 0) {
                     return 0
                 }
-                copy_text(cast(*u8)(*((type_storage_0[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), cast(*u8)(*((element_storage_2[0]).items)))
+                copy_text(cast(*u8)(*((type_storage_0[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), cast(*u8)(*((element_storage_2[0]).items)))
             } else {
                 record: *IR.ZirType = FindType(((check).current).module, cast(*u8)(*((type_storage_0[0]).items)), null)
                 field: *IR.ZirTypeField
@@ -1779,7 +1780,7 @@ reference_parameter :: (check: *BorrowCheck, place: BorrowPlace) -> s32 {
                 if !(found != 0) {
                     return 0
                 }
-                copy_text(cast(*u8)(*((type_storage_0[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), cast(*u8)(*((field).type)))
+                copy_text(cast(*u8)(*((type_storage_0[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), cast(*u8)(*((field).type)))
             }
             S12Post0(*(i))
         }
@@ -2064,7 +2065,7 @@ foreign_call :: (check: *BorrowCheck, module: *IR.ZirModule, name: *u8) -> s32 {
     }
     answer: *ForeignAnswer = cast(*ForeignAnswer)(cast(usize)((check).foreign_answers) + cast(usize)(slot) * size_of(ForeignAnswer))
     (answer).module = module
-    copy_text(cast(*u8)(*(((answer).name).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), name)
+    copy_text(cast(*u8)(*(((answer).name).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), name)
     (answer).found = foreign_call_uncached(module, name)
     S12Post5(*((check).foreign_count))
     return (answer).found
@@ -3142,8 +3143,8 @@ check_ranges :: (check: *BorrowCheck, index: s32) {
 add_binding :: (check: *BorrowCheck, name: *u8, type: *u8, origin: Origin, local: s32, depth: s32, captured: s32) -> *BorrowBinding {
     item: *BorrowBinding = cast(*BorrowBinding)(cast(usize)((check).bindings) + cast(usize)(S12Post2(*((check).binding_count))) * size_of(BorrowBinding))
     memset(cast(*void)(item), 0, cast(usize)(cast(u64)size_of(BorrowBinding)))
-    copy_text(cast(*u8)(*(((item).name).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), name)
-    copy_text(cast(*u8)(*(((item).type).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), type)
+    copy_text(cast(*u8)(*(((item).name).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), name)
+    copy_text(cast(*u8)(*(((item).type).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), type)
     (item).origin = origin
     (item).local = local
     (item).depth = depth
@@ -3173,10 +3174,10 @@ reject_return :: (check: *BorrowCheck, span: IR.ZirSourceSpan, source: Origin) {
         }
     }
     if ((((lent >= 0) && !((source).invalid != 0)) && !((source).unknown != 0)) && ((source).depth <= 1)) {
-        related_storage_0 := cast(*S12Array192_u8)AllocateOrExit(size_of(S12Array192_u8))
+        related_storage_0 := cast(*FixedArray(u8, 192))AllocateOrExit(size_of(FixedArray(u8, 192)))
         defer CompilerFree(cast(*void)related_storage_0)
-        memset(cast(*void)related_storage_0, 0, size_of(S12Array192_u8))
-        snprintf(cast(*u8)(*((related_storage_0[0]).items)), cast(usize)(cast(u64)size_of(S12Array192_u8)), CheckCString("pointer parameter %s is declared here"), ((parameters).items[lent]).name)
+        memset(cast(*void)related_storage_0, 0, size_of(FixedArray(u8, 192)))
+        snprintf(cast(*u8)(*((related_storage_0[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 192))), CheckCString("pointer parameter %s is declared here"), ((parameters).items[lent]).name)
         details: State.DiagnosticDetails = .{}
         (details).related_span = (fn).span
         (details).related_message = cast(*u8)(*((related_storage_0[0]).items))
@@ -3736,8 +3737,8 @@ check_slice_lifetimes :: (programs: **IR.ZirProgram, count: s32) -> s32 {
                             item: *BorrowBinding = cast(*BorrowBinding)(cast(usize)((check_storage_0[0]).globals) + cast(usize)(global_index) * size_of(BorrowBinding))
                             (item).module = module
                             (item).global = cast(*IR.ZirGlobal)(cast(usize)((module).globals) + cast(usize)(g) * size_of(IR.ZirGlobal))
-                            copy_text(cast(*u8)(*(((item).name).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), cast(*u8)(*((((module).globals)[g]).name)))
-                            copy_text(cast(*u8)(*(((item).type).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), cast(*u8)(*((((module).globals)[g]).type)))
+                            copy_text(cast(*u8)(*(((item).name).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), cast(*u8)(*((((module).globals)[g]).name)))
+                            copy_text(cast(*u8)(*(((item).type).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), cast(*u8)(*((((module).globals)[g]).type)))
                             if contains_scoped(*(check_storage_0[0]), module, *module.globals[g].type[0]) {
                                 Diagnostic(module.globals[g].span, CheckCString("check.capture_lifetime"),
                                     CheckCString("Scoped callable storage cannot be global"))

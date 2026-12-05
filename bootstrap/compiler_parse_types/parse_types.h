@@ -3,9 +3,9 @@
 #define ZIRAN_PARSE_TYPES_H
 
 #include "zir_string_types.h"
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray8192_u8
-#define ZIRAN_TYPE_FORWARD_ParserArray8192_u8
-typedef struct ParserArray8192_u8 ParserArray8192_u8;
+#ifndef ZIRAN_CONCRETE_FORWARD___type_738c4003d2646def
+#define ZIRAN_CONCRETE_FORWARD___type_738c4003d2646def
+typedef struct __type_738c4003d2646def __type_738c4003d2646def;
 #endif
 #ifndef ZIRAN_TYPE_FORWARD_CanonicalEnumValuesBuffers
 #define ZIRAN_TYPE_FORWARD_CanonicalEnumValuesBuffers
@@ -15,21 +15,21 @@ typedef struct CanonicalEnumValuesBuffers CanonicalEnumValuesBuffers;
 #define ZIRAN_TYPE_FORWARD_CompileParseContext
 typedef struct CompileParseContext CompileParseContext;
 #endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray128_u8
-#define ZIRAN_TYPE_FORWARD_ParserArray128_u8
-typedef struct ParserArray128_u8 ParserArray128_u8;
+#ifndef ZIRAN_CONCRETE_FORWARD___type_96b0e12b62bba748
+#define ZIRAN_CONCRETE_FORWARD___type_96b0e12b62bba748
+typedef struct __type_96b0e12b62bba748 __type_96b0e12b62bba748;
 #endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray64_u8
-#define ZIRAN_TYPE_FORWARD_ParserArray64_u8
-typedef struct ParserArray64_u8 ParserArray64_u8;
+#ifndef ZIRAN_CONCRETE_FORWARD___type_8864f9749fa7e205
+#define ZIRAN_CONCRETE_FORWARD___type_8864f9749fa7e205
+typedef struct __type_8864f9749fa7e205 __type_8864f9749fa7e205;
 #endif
 #ifndef ZIRAN_TYPE_FORWARD_CompileValue
 #define ZIRAN_TYPE_FORWARD_CompileValue
 typedef struct CompileValue CompileValue;
 #endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray1024_u8
-#define ZIRAN_TYPE_FORWARD_ParserArray1024_u8
-typedef struct ParserArray1024_u8 ParserArray1024_u8;
+#ifndef ZIRAN_CONCRETE_FORWARD___type_dc406ab8cf493bb8
+#define ZIRAN_CONCRETE_FORWARD___type_dc406ab8cf493bb8
+typedef struct __type_dc406ab8cf493bb8 __type_dc406ab8cf493bb8;
 #endif
 #ifndef ZIRAN_TYPE_FORWARD_DeferredLine
 #define ZIRAN_TYPE_FORWARD_DeferredLine
@@ -39,37 +39,37 @@ typedef struct DeferredLine DeferredLine;
 #define ZIRAN_TYPE_FORWARD_DeferredLines
 typedef struct DeferredLines DeferredLines;
 #endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray16384_u8
-#define ZIRAN_TYPE_FORWARD_ParserArray16384_u8
-typedef struct ParserArray16384_u8 ParserArray16384_u8;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray24576_u8
-#define ZIRAN_TYPE_FORWARD_ParserArray24576_u8
-typedef struct ParserArray24576_u8 ParserArray24576_u8;
-#endif
 #ifndef ZIRAN_TYPE_FORWARD_ZirCondFrame
 #define ZIRAN_TYPE_FORWARD_ZirCondFrame
 typedef struct ZirCondFrame ZirCondFrame;
 #endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray8_ZirCondFrame
-#define ZIRAN_TYPE_FORWARD_ParserArray8_ZirCondFrame
-typedef struct ParserArray8_ZirCondFrame ParserArray8_ZirCondFrame;
+#ifndef ZIRAN_CONCRETE_FORWARD___type_cb1ca317c3fc2da1
+#define ZIRAN_CONCRETE_FORWARD___type_cb1ca317c3fc2da1
+typedef struct __type_cb1ca317c3fc2da1 __type_cb1ca317c3fc2da1;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_13d4ebbbde7e7455
+#define ZIRAN_CONCRETE_FORWARD___type_13d4ebbbde7e7455
+typedef struct __type_13d4ebbbde7e7455 __type_13d4ebbbde7e7455;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_cdb75ff9c592bceb
+#define ZIRAN_CONCRETE_FORWARD___type_cdb75ff9c592bceb
+typedef struct __type_cdb75ff9c592bceb __type_cdb75ff9c592bceb;
 #endif
 #ifndef ZIRAN_TYPE_FORWARD_DiscoverConditionalTypeBuffers
 #define ZIRAN_TYPE_FORWARD_DiscoverConditionalTypeBuffers
 typedef struct DiscoverConditionalTypeBuffers DiscoverConditionalTypeBuffers;
 #endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray2048_u8
-#define ZIRAN_TYPE_FORWARD_ParserArray2048_u8
-typedef struct ParserArray2048_u8 ParserArray2048_u8;
+#ifndef ZIRAN_CONCRETE_FORWARD___type_3bd20eb078b11689
+#define ZIRAN_CONCRETE_FORWARD___type_3bd20eb078b11689
+typedef struct __type_3bd20eb078b11689 __type_3bd20eb078b11689;
 #endif
 #ifndef ZIRAN_TYPE_FORWARD_DiscoverFileScopeBuffers
 #define ZIRAN_TYPE_FORWARD_DiscoverFileScopeBuffers
 typedef struct DiscoverFileScopeBuffers DiscoverFileScopeBuffers;
 #endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray4096_u8
-#define ZIRAN_TYPE_FORWARD_ParserArray4096_u8
-typedef struct ParserArray4096_u8 ParserArray4096_u8;
+#ifndef ZIRAN_CONCRETE_FORWARD___type_d1d99a9e9293b500
+#define ZIRAN_CONCRETE_FORWARD___type_d1d99a9e9293b500
+typedef struct __type_d1d99a9e9293b500 __type_d1d99a9e9293b500;
 #endif
 #ifndef ZIRAN_TYPE_FORWARD_DiscoverFunctionHeaderBuffers
 #define ZIRAN_TYPE_FORWARD_DiscoverFunctionHeaderBuffers
@@ -99,9 +99,9 @@ typedef struct LowerEnumValuesBuffers LowerEnumValuesBuffers;
 #define ZIRAN_TYPE_FORWARD_LowerSizeOfValueBuffers
 typedef struct LowerSizeOfValueBuffers LowerSizeOfValueBuffers;
 #endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray4100_u8
-#define ZIRAN_TYPE_FORWARD_ParserArray4100_u8
-typedef struct ParserArray4100_u8 ParserArray4100_u8;
+#ifndef ZIRAN_CONCRETE_FORWARD___type_c8e1fb9e8d6957d8
+#define ZIRAN_CONCRETE_FORWARD___type_c8e1fb9e8d6957d8
+typedef struct __type_c8e1fb9e8d6957d8 __type_c8e1fb9e8d6957d8;
 #endif
 #ifndef ZIRAN_TYPE_FORWARD_NormalizeJaiSourceTokensBuffers
 #define ZIRAN_TYPE_FORWARD_NormalizeJaiSourceTokensBuffers
@@ -111,37 +111,37 @@ typedef struct NormalizeJaiSourceTokensBuffers NormalizeJaiSourceTokensBuffers;
 #define ZIRAN_TYPE_FORWARD_ParseCompileCheckBuffers
 typedef struct ParseCompileCheckBuffers ParseCompileCheckBuffers;
 #endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray16_ParserArray128_u8
-#define ZIRAN_TYPE_FORWARD_ParserArray16_ParserArray128_u8
-typedef struct ParserArray16_ParserArray128_u8 ParserArray16_ParserArray128_u8;
+#ifndef ZIRAN_CONCRETE_FORWARD___type_28a4d2eceff2c55b
+#define ZIRAN_CONCRETE_FORWARD___type_28a4d2eceff2c55b
+typedef struct __type_28a4d2eceff2c55b __type_28a4d2eceff2c55b;
 #endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray32768_u8
-#define ZIRAN_TYPE_FORWARD_ParserArray32768_u8
-typedef struct ParserArray32768_u8 ParserArray32768_u8;
+#ifndef ZIRAN_CONCRETE_FORWARD___type_0f7c64bdc779744d
+#define ZIRAN_CONCRETE_FORWARD___type_0f7c64bdc779744d
+typedef struct __type_0f7c64bdc779744d __type_0f7c64bdc779744d;
 #endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray16_ParserArray32768_u8
-#define ZIRAN_TYPE_FORWARD_ParserArray16_ParserArray32768_u8
-typedef struct ParserArray16_ParserArray32768_u8 ParserArray16_ParserArray32768_u8;
+#ifndef ZIRAN_CONCRETE_FORWARD___type_28ab46eceff7f625
+#define ZIRAN_CONCRETE_FORWARD___type_28ab46eceff7f625
+typedef struct __type_28ab46eceff7f625 __type_28ab46eceff7f625;
 #endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray32_ParserArray128_u8
-#define ZIRAN_TYPE_FORWARD_ParserArray32_ParserArray128_u8
-typedef struct ParserArray32_ParserArray128_u8 ParserArray32_ParserArray128_u8;
+#ifndef ZIRAN_CONCRETE_FORWARD___type_ef29503b77e53d41
+#define ZIRAN_CONCRETE_FORWARD___type_ef29503b77e53d41
+typedef struct __type_ef29503b77e53d41 __type_ef29503b77e53d41;
 #endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray32_ParserArray1024_u8
-#define ZIRAN_TYPE_FORWARD_ParserArray32_ParserArray1024_u8
-typedef struct ParserArray32_ParserArray1024_u8 ParserArray32_ParserArray1024_u8;
+#ifndef ZIRAN_CONCRETE_FORWARD___type_3189a77366be57a3
+#define ZIRAN_CONCRETE_FORWARD___type_3189a77366be57a3
+typedef struct __type_3189a77366be57a3 __type_3189a77366be57a3;
 #endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray32_LoadFrame
-#define ZIRAN_TYPE_FORWARD_ParserArray32_LoadFrame
-typedef struct ParserArray32_LoadFrame ParserArray32_LoadFrame;
+#ifndef ZIRAN_CONCRETE_FORWARD___type_9dadb3b766086791
+#define ZIRAN_CONCRETE_FORWARD___type_9dadb3b766086791
+typedef struct __type_9dadb3b766086791 __type_9dadb3b766086791;
 #endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray16_ParserArray4096_u8
-#define ZIRAN_TYPE_FORWARD_ParserArray16_ParserArray4096_u8
-typedef struct ParserArray16_ParserArray4096_u8 ParserArray16_ParserArray4096_u8;
+#ifndef ZIRAN_CONCRETE_FORWARD___type_a64a96eda185ec84
+#define ZIRAN_CONCRETE_FORWARD___type_a64a96eda185ec84
+typedef struct __type_a64a96eda185ec84 __type_a64a96eda185ec84;
 #endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray64_ParserArray4096_u8
-#define ZIRAN_TYPE_FORWARD_ParserArray64_ParserArray4096_u8
-typedef struct ParserArray64_ParserArray4096_u8 ParserArray64_ParserArray4096_u8;
+#ifndef ZIRAN_CONCRETE_FORWARD___type_a6399aeda177801d
+#define ZIRAN_CONCRETE_FORWARD___type_a6399aeda177801d
+typedef struct __type_a6399aeda177801d __type_a6399aeda177801d;
 #endif
 #ifndef ZIRAN_TYPE_FORWARD_ParseSourceBuffers
 #define ZIRAN_TYPE_FORWARD_ParseSourceBuffers
@@ -219,66 +219,6 @@ typedef struct ZirTypes ZirTypes;
 #define ZIRAN_TYPE_FORWARD_ZirUsings
 typedef struct ZirUsings ZirUsings;
 #endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray2_ParserAnonymous4
-#define ZIRAN_TYPE_FORWARD_ParserArray2_ParserAnonymous4
-typedef struct ParserArray2_ParserAnonymous4 ParserArray2_ParserAnonymous4;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray8__u8
-#define ZIRAN_TYPE_FORWARD_ParserArray8__u8
-typedef struct ParserArray8__u8 ParserArray8__u8;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray4_ParserAnonymous5
-#define ZIRAN_TYPE_FORWARD_ParserArray4_ParserAnonymous5
-typedef struct ParserArray4_ParserAnonymous5 ParserArray4_ParserAnonymous5;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray4_u8
-#define ZIRAN_TYPE_FORWARD_ParserArray4_u8
-typedef struct ParserArray4_u8 ParserArray4_u8;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray160_u8
-#define ZIRAN_TYPE_FORWARD_ParserArray160_u8
-typedef struct ParserArray160_u8 ParserArray160_u8;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray3__ZirConsts
-#define ZIRAN_TYPE_FORWARD_ParserArray3__ZirConsts
-typedef struct ParserArray3__ZirConsts ParserArray3__ZirConsts;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray1056_u8
-#define ZIRAN_TYPE_FORWARD_ParserArray1056_u8
-typedef struct ParserArray1056_u8 ParserArray1056_u8;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray2_ParserArray128_u8
-#define ZIRAN_TYPE_FORWARD_ParserArray2_ParserArray128_u8
-typedef struct ParserArray2_ParserArray128_u8 ParserArray2_ParserArray128_u8;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray8_s32
-#define ZIRAN_TYPE_FORWARD_ParserArray8_s32
-typedef struct ParserArray8_s32 ParserArray8_s32;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray64_s32
-#define ZIRAN_TYPE_FORWARD_ParserArray64_s32
-typedef struct ParserArray64_s32 ParserArray64_s32;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray32_s32
-#define ZIRAN_TYPE_FORWARD_ParserArray32_s32
-typedef struct ParserArray32_s32 ParserArray32_s32;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray16_u8
-#define ZIRAN_TYPE_FORWARD_ParserArray16_u8
-typedef struct ParserArray16_u8 ParserArray16_u8;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray3_u8
-#define ZIRAN_TYPE_FORWARD_ParserArray3_u8
-typedef struct ParserArray3_u8 ParserArray3_u8;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray22_u8
-#define ZIRAN_TYPE_FORWARD_ParserArray22_u8
-typedef struct ParserArray22_u8 ParserArray22_u8;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray19_u8
-#define ZIRAN_TYPE_FORWARD_ParserArray19_u8
-typedef struct ParserArray19_u8 ParserArray19_u8;
-#endif
 #ifndef ZIRAN_TYPE_FORWARD_ParserText
 #define ZIRAN_TYPE_FORWARD_ParserText
 typedef struct ParserText ParserText;
@@ -301,19 +241,23 @@ typedef int32_t (*ZirCompileImportResolver)(void*, ZirProgram*, ZirModule*, uint
 typedef void (*Destroy)(void*);
 #endif
 #endif
+#include "fixed_array.h"
 #include "foreign.h"
 #include "ir.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
+#ifndef ZIRAN_CONCRETE___type_738c4003d2646def
+#define ZIRAN_CONCRETE___type_738c4003d2646def
 
-struct ParserArray8192_u8 {
+struct __type_738c4003d2646def {
     uint8_t items[8192];
 };
+#endif
 
 struct CanonicalEnumValuesBuffers {
-    ParserArray8192_u8 canonical;
+    __type_738c4003d2646def canonical;
 };
 
 struct CompileParseContext {
@@ -331,32 +275,41 @@ struct CompileParseContext {
     int32_t authored_only;
     int32_t capture_authored_conditions;
 };
+#ifndef ZIRAN_CONCRETE___type_96b0e12b62bba748
+#define ZIRAN_CONCRETE___type_96b0e12b62bba748
 
-struct ParserArray128_u8 {
+struct __type_96b0e12b62bba748 {
     uint8_t items[128];
 };
+#endif
+#ifndef ZIRAN_CONCRETE___type_8864f9749fa7e205
+#define ZIRAN_CONCRETE___type_8864f9749fa7e205
 
-struct ParserArray64_u8 {
+struct __type_8864f9749fa7e205 {
     uint8_t items[64];
 };
+#endif
 
 struct CompileValue {
     int32_t kind;
     int64_t integer;
     double real;
-    ParserArray128_u8 type;
+    __type_96b0e12b62bba748 type;
     uint8_t* kept;
-    ParserArray64_u8 spelling;
+    __type_8864f9749fa7e205 spelling;
     ZirModule* type_owner;
 };
+#ifndef ZIRAN_CONCRETE___type_dc406ab8cf493bb8
+#define ZIRAN_CONCRETE___type_dc406ab8cf493bb8
 
-struct ParserArray1024_u8 {
+struct __type_dc406ab8cf493bb8 {
     uint8_t items[1024];
 };
+#endif
 
 struct DeferredLine {
     uint8_t* line;
-    ParserArray1024_u8 rel;
+    __type_dc406ab8cf493bb8 rel;
     int32_t line_no;
     int32_t scope_public;
     int32_t scope_file;
@@ -368,14 +321,6 @@ struct DeferredLines {
     int32_t count;
 };
 
-struct ParserArray16384_u8 {
-    uint8_t items[16384];
-};
-
-struct ParserArray24576_u8 {
-    uint8_t items[24576];
-};
-
 struct ZirCondFrame {
     int32_t braces;
     int32_t selected;
@@ -383,46 +328,69 @@ struct ZirCondFrame {
     int32_t parent_active;
     int32_t authored_arm;
 };
+#ifndef ZIRAN_CONCRETE___type_cb1ca317c3fc2da1
+#define ZIRAN_CONCRETE___type_cb1ca317c3fc2da1
 
-struct ParserArray8_ZirCondFrame {
+struct __type_cb1ca317c3fc2da1 {
+    uint8_t items[16384];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_13d4ebbbde7e7455
+#define ZIRAN_CONCRETE___type_13d4ebbbde7e7455
+
+struct __type_13d4ebbbde7e7455 {
+    uint8_t items[24576];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_cdb75ff9c592bceb
+#define ZIRAN_CONCRETE___type_cdb75ff9c592bceb
+
+struct __type_cdb75ff9c592bceb {
     ZirCondFrame items[8];
 };
+#endif
 
 struct DiscoverConditionalTypeBuffers {
-    ParserArray16384_u8 line;
-    ParserArray24576_u8 selected;
-    ParserArray8_ZirCondFrame frames;
+    __type_cb1ca317c3fc2da1 line;
+    __type_13d4ebbbde7e7455 selected;
+    __type_cdb75ff9c592bceb frames;
 };
+#ifndef ZIRAN_CONCRETE___type_3bd20eb078b11689
+#define ZIRAN_CONCRETE___type_3bd20eb078b11689
 
-struct ParserArray2048_u8 {
+struct __type_3bd20eb078b11689 {
     uint8_t items[2048];
 };
+#endif
 
 struct DiscoverFileScopeBuffers {
-    ParserArray16384_u8 line;
-    ParserArray24576_u8 type_source;
-    ParserArray24576_u8 function_source;
-    ParserArray24576_u8 simple_body;
-    ParserArray1024_u8 requested;
-    ParserArray2048_u8 candidate;
-    ParserArray1024_u8 loaded_rel;
+    __type_cb1ca317c3fc2da1 line;
+    __type_13d4ebbbde7e7455 type_source;
+    __type_13d4ebbbde7e7455 function_source;
+    __type_13d4ebbbde7e7455 simple_body;
+    __type_dc406ab8cf493bb8 requested;
+    __type_3bd20eb078b11689 candidate;
+    __type_dc406ab8cf493bb8 loaded_rel;
     ZirModule discovered;
 };
+#ifndef ZIRAN_CONCRETE___type_d1d99a9e9293b500
+#define ZIRAN_CONCRETE___type_d1d99a9e9293b500
 
-struct ParserArray4096_u8 {
+struct __type_d1d99a9e9293b500 {
     uint8_t items[4096];
 };
+#endif
 
 struct DiscoverFunctionHeaderBuffers {
-    ParserArray24576_u8 line;
-    ParserArray4096_u8 args;
+    __type_13d4ebbbde7e7455 line;
+    __type_d1d99a9e9293b500 args;
 };
 
 struct DiscoverNamedTypeBuffers {
-    ParserArray24576_u8 normalized;
-    ParserArray16384_u8 line;
+    __type_13d4ebbbde7e7455 normalized;
+    __type_cb1ca317c3fc2da1 line;
     ZirType type;
-    ParserArray8192_u8 lowered;
+    __type_738c4003d2646def lowered;
 };
 
 struct ImportResolver {
@@ -435,8 +403,8 @@ struct LoadFrame {
     uint8_t* source;
     uint8_t* canonical;
     uint8_t* owned_source;
-    ParserArray1024_u8 rel;
-    ParserArray16384_u8 lookahead;
+    __type_dc406ab8cf493bb8 rel;
+    __type_cb1ca317c3fc2da1 lookahead;
     int32_t line_no;
     int32_t physical_line_no;
     int32_t have_look;
@@ -454,103 +422,130 @@ struct LowerCompileIfxValueBuffers {
 };
 
 struct LowerEnumValuesBuffers {
-    ParserArray8192_u8 lowered;
-    ParserArray8192_u8 flags;
-    ParserArray4096_u8 member;
+    __type_738c4003d2646def lowered;
+    __type_738c4003d2646def flags;
+    __type_d1d99a9e9293b500 member;
 };
 
 struct LowerSizeOfValueBuffers {
     ZirFunction probe;
 };
+#ifndef ZIRAN_CONCRETE___type_c8e1fb9e8d6957d8
+#define ZIRAN_CONCRETE___type_c8e1fb9e8d6957d8
 
-struct ParserArray4100_u8 {
+struct __type_c8e1fb9e8d6957d8 {
     uint8_t items[4100];
 };
+#endif
 
 struct NormalizeJaiSourceTokensBuffers {
-    ParserArray16384_u8 normalized;
-    ParserArray4100_u8 literal;
-    ParserArray1024_u8 directory;
+    __type_cb1ca317c3fc2da1 normalized;
+    __type_c8e1fb9e8d6957d8 literal;
+    __type_dc406ab8cf493bb8 directory;
 };
 
 struct ParseCompileCheckBuffers {
-    ParserArray4096_u8 cond;
-    ParserArray4096_u8 raw;
-    ParserArray4096_u8 msg;
+    __type_d1d99a9e9293b500 cond;
+    __type_d1d99a9e9293b500 raw;
+    __type_d1d99a9e9293b500 msg;
 };
+#ifndef ZIRAN_CONCRETE___type_28a4d2eceff2c55b
+#define ZIRAN_CONCRETE___type_28a4d2eceff2c55b
 
-struct ParserArray16_ParserArray128_u8 {
-    ParserArray128_u8 items[16];
+struct __type_28a4d2eceff2c55b {
+    __type_96b0e12b62bba748 items[16];
 };
+#endif
+#ifndef ZIRAN_CONCRETE___type_9dadb3b766086791
+#define ZIRAN_CONCRETE___type_9dadb3b766086791
 
-struct ParserArray32768_u8 {
+struct __type_9dadb3b766086791 {
     uint8_t items[32768];
 };
+#endif
+#ifndef ZIRAN_CONCRETE___type_0f7c64bdc779744d
+#define ZIRAN_CONCRETE___type_0f7c64bdc779744d
 
-struct ParserArray16_ParserArray32768_u8 {
-    ParserArray32768_u8 items[16];
+struct __type_0f7c64bdc779744d {
+    __type_9dadb3b766086791 items[16];
 };
+#endif
+#ifndef ZIRAN_CONCRETE___type_28ab46eceff7f625
+#define ZIRAN_CONCRETE___type_28ab46eceff7f625
 
-struct ParserArray32_ParserArray128_u8 {
-    ParserArray128_u8 items[32];
+struct __type_28ab46eceff7f625 {
+    __type_96b0e12b62bba748 items[32];
 };
+#endif
+#ifndef ZIRAN_CONCRETE___type_ef29503b77e53d41
+#define ZIRAN_CONCRETE___type_ef29503b77e53d41
 
-struct ParserArray32_ParserArray1024_u8 {
-    ParserArray1024_u8 items[32];
+struct __type_ef29503b77e53d41 {
+    __type_dc406ab8cf493bb8 items[32];
 };
+#endif
+#ifndef ZIRAN_CONCRETE___type_3189a77366be57a3
+#define ZIRAN_CONCRETE___type_3189a77366be57a3
 
-struct ParserArray32_LoadFrame {
+struct __type_3189a77366be57a3 {
     LoadFrame items[32];
 };
+#endif
+#ifndef ZIRAN_CONCRETE___type_a64a96eda185ec84
+#define ZIRAN_CONCRETE___type_a64a96eda185ec84
 
-struct ParserArray16_ParserArray4096_u8 {
-    ParserArray4096_u8 items[16];
+struct __type_a64a96eda185ec84 {
+    __type_d1d99a9e9293b500 items[16];
 };
+#endif
+#ifndef ZIRAN_CONCRETE___type_a6399aeda177801d
+#define ZIRAN_CONCRETE___type_a6399aeda177801d
 
-struct ParserArray64_ParserArray4096_u8 {
-    ParserArray4096_u8 items[64];
+struct __type_a6399aeda177801d {
+    __type_d1d99a9e9293b500 items[64];
 };
+#endif
 
 struct ParseSourceBuffers {
-    ParserArray16384_u8 line;
-    ParserArray1024_u8 rel;
+    __type_cb1ca317c3fc2da1 line;
+    __type_dc406ab8cf493bb8 rel;
     uint8_t* pending;
     size_t pending_capacity;
     uint8_t* logical;
     size_t logical_capacity;
-    ParserArray128_u8 results_record;
-    ParserArray16_ParserArray128_u8 binding_targets;
-    ParserArray4096_u8 binding_value;
-    ParserArray4096_u8 binding_line;
-    ParserArray16384_u8 lookahead;
-    ParserArray16_ParserArray32768_u8 onelineq;
-    ParserArray8_ZirCondFrame tframes;
-    ParserArray8_ZirCondFrame type_frames;
-    ParserArray32_ParserArray128_u8 foreign_library_names;
-    ParserArray32_ParserArray1024_u8 foreign_library_targets;
-    ParserArray32_ParserArray1024_u8 foreign_library_paths;
-    ParserArray32_LoadFrame load_frames;
-    ParserArray16384_u8 raw;
-    ParserArray16384_u8 la;
-    ParserArray32768_u8 head;
-    ParserArray32768_u8 body;
-    ParserArray32768_u8 tail;
-    ParserArray4096_u8 reason;
-    ParserArray4096_u8 payload;
-    ParserArray1024_u8 requested;
-    ParserArray2048_u8 candidate;
-    ParserArray2048_u8 synthetic_path;
-    ParserArray4096_u8 args;
-    ParserArray16_ParserArray4096_u8 parts;
-    ParserArray4096_u8 defaults;
-    ParserArray64_ParserArray4096_u8 parameters;
-    ParserArray4096_u8 run_value;
-    ParserArray4096_u8 selected_value;
-    ParserArray4096_u8 expanded;
+    __type_96b0e12b62bba748 results_record;
+    __type_28a4d2eceff2c55b binding_targets;
+    __type_d1d99a9e9293b500 binding_value;
+    __type_d1d99a9e9293b500 binding_line;
+    __type_cb1ca317c3fc2da1 lookahead;
+    __type_0f7c64bdc779744d onelineq;
+    __type_cdb75ff9c592bceb tframes;
+    __type_cdb75ff9c592bceb type_frames;
+    __type_28ab46eceff7f625 foreign_library_names;
+    __type_ef29503b77e53d41 foreign_library_targets;
+    __type_ef29503b77e53d41 foreign_library_paths;
+    __type_3189a77366be57a3 load_frames;
+    __type_cb1ca317c3fc2da1 raw;
+    __type_cb1ca317c3fc2da1 la;
+    __type_9dadb3b766086791 head;
+    __type_9dadb3b766086791 body;
+    __type_9dadb3b766086791 tail;
+    __type_d1d99a9e9293b500 reason;
+    __type_d1d99a9e9293b500 payload;
+    __type_dc406ab8cf493bb8 requested;
+    __type_3bd20eb078b11689 candidate;
+    __type_3bd20eb078b11689 synthetic_path;
+    __type_d1d99a9e9293b500 args;
+    __type_a64a96eda185ec84 parts;
+    __type_d1d99a9e9293b500 defaults;
+    __type_a6399aeda177801d parameters;
+    __type_d1d99a9e9293b500 run_value;
+    __type_d1d99a9e9293b500 selected_value;
+    __type_d1d99a9e9293b500 expanded;
     ZirModule run_scope;
-    ParserArray32768_u8 parallel_text;
-    ParserArray32768_u8 checks_text;
-    ParserArray32768_u8 using_path_text;
+    __type_9dadb3b766086791 parallel_text;
+    __type_9dadb3b766086791 checks_text;
+    __type_9dadb3b766086791 using_path_text;
 };
 
 struct ParserAnonymous4 {
@@ -564,17 +559,17 @@ struct ParserAnonymous5 {
 };
 
 struct ReadLoweredSourceBuffers {
-    ParserArray8192_u8 bytes;
+    __type_738c4003d2646def bytes;
 };
 
 struct ReplaceCompileIfxBuffers {
-    ParserArray4096_u8 condition;
-    ParserArray4096_u8 rewritten;
+    __type_d1d99a9e9293b500 condition;
+    __type_d1d99a9e9293b500 rewritten;
 };
 
 struct ReplaceSizeOfBuffers {
-    ParserArray4096_u8 rewritten;
-    ParserArray4096_u8 operand;
+    __type_d1d99a9e9293b500 rewritten;
+    __type_d1d99a9e9293b500 operand;
 };
 
 struct SourceBuffer {
@@ -584,10 +579,10 @@ struct SourceBuffer {
 };
 
 struct ZirConst {
-    ParserArray128_u8 name;
+    __type_96b0e12b62bba748 name;
     uint8_t* expr;
-    ParserArray128_u8 type;
-    ParserArray1024_u8 path;
+    __type_96b0e12b62bba748 type;
+    __type_dc406ab8cf493bb8 path;
     int32_t is_file_private;
     int32_t is_public;
     int32_t source_line;
@@ -603,7 +598,7 @@ struct ZirConsts {
 struct ZirDeferredType {
     uint8_t* source;
     uint8_t* path;
-    ParserArray1024_u8 rel;
+    __type_dc406ab8cf493bb8 rel;
     int32_t line;
     int32_t is_public;
     int32_t is_file_private;
@@ -641,8 +636,8 @@ struct ZirImports {
 };
 
 struct ZirInsert {
-    ParserArray128_u8 name;
-    ParserArray1024_u8 rel;
+    __type_96b0e12b62bba748 name;
+    __type_dc406ab8cf493bb8 rel;
     int32_t line;
     uint8_t* text;
 };
@@ -664,66 +659,6 @@ struct ZirUsings {
     ZirUsing* items;
     int32_t count;
     int32_t capacity;
-};
-
-struct ParserArray2_ParserAnonymous4 {
-    ParserAnonymous4 items[2];
-};
-
-struct ParserArray8__u8 {
-    uint8_t* items[8];
-};
-
-struct ParserArray4_ParserAnonymous5 {
-    ParserAnonymous5 items[4];
-};
-
-struct ParserArray4_u8 {
-    uint8_t items[4];
-};
-
-struct ParserArray160_u8 {
-    uint8_t items[160];
-};
-
-struct ParserArray3__ZirConsts {
-    ZirConsts* items[3];
-};
-
-struct ParserArray1056_u8 {
-    uint8_t items[1056];
-};
-
-struct ParserArray2_ParserArray128_u8 {
-    ParserArray128_u8 items[2];
-};
-
-struct ParserArray8_s32 {
-    int32_t items[8];
-};
-
-struct ParserArray64_s32 {
-    int32_t items[64];
-};
-
-struct ParserArray32_s32 {
-    int32_t items[32];
-};
-
-struct ParserArray16_u8 {
-    uint8_t items[16];
-};
-
-struct ParserArray3_u8 {
-    uint8_t items[3];
-};
-
-struct ParserArray22_u8 {
-    uint8_t items[22];
-};
-
-struct ParserArray19_u8 {
-    uint8_t items[19];
 };
 
 struct ParserText {

@@ -1264,31 +1264,7 @@ CExternSymbol :: (imp: *IR.ZirImport, dst: *u8, dst_size: usize) -> bool {
     return true
 }
 
-ExtractExternSignature :: (imp: *IR.ZirImport, ret: *u8, ret_size: usize, args: *u8, args_size: usize) {
-    sig := *imp.signature[0]
-    op := strchr(sig, #char "(")
-    cl := ifx op != null then strchr(op, #char ")") else cast(*u8)null
-    arrow := ifx cl != null then strstr(cl, CStr("->")) else cast(*u8)null
-    snprintf(ret, ret_size, CStr("void"))
-    if arrow != null {
-        r := PtrAdd(arrow, 2)
-        rn: usize = 0
-        while r[0] == #char " " || r[0] == #char "\t" { r = PtrAdd(r, 1) }
-        while r[0] != 0 && r[0] != #char "#" && rn + 1 < ret_size {
-            ret[rn] = r[0]; rn += 1; r = PtrAdd(r, 1)
-        }
-        while rn > 0 && (ret[rn - 1] == #char " " || ret[rn - 1] == #char "\t") { rn -= 1 }
-        ret[rn] = 0
-    }
-    if op != null && cl != null && cast(usize)cl > cast(usize)op {
-        snprintf(args, args_size, CStr("%.*s"), cast(s32)(cast(usize)cl - cast(usize)op - 1), PtrAdd(op, 1))
-    } else {
-        snprintf(args, args_size, CStr("void"))
-    }
-}
-
 EmitExternPrototypeBuffers :: struct {
-    cargs: [LOWER_TEXT_MAX]u8
     abi_args: [LOWER_TEXT_MAX]u8
     conv: [LOWER_TEXT_MAX]u8
     abi: IR.ZirFunction
@@ -1313,15 +1289,12 @@ EmitExternPrototype :: (c: *void, m: *IR.ZirModule, imp: *IR.ZirImport) {
     }
     buffers := cast(*EmitExternPrototypeBuffers)AllocateOrExit(size_of(EmitExternPrototypeBuffers))
     ret: [LOWER_NAME_MAX]u8
-    return_type: [LOWER_NAME_MAX]u8
     symbol: [LOWER_NAME_MAX]u8
     provider: [LOWER_NAME_MAX]u8
     cname := ifx HostCName(imp, *provider[0], LOWER_NAME_MAX) then *provider[0] else *imp.name[0]
-    ExtractExternSignature(imp, *ret[0], LOWER_NAME_MAX, *buffers.cargs[0], LOWER_TEXT_MAX)
-    StripAliasType(m, *ret[0], *return_type[0], LOWER_NAME_MAX)
-    copy_text(*ret[0], LOWER_NAME_MAX, *return_type[0])
+    StripAliasType(m, *imp.return_type[0], *ret[0], LOWER_NAME_MAX)
     memset(cast(*void)*buffers.abi, 0, size_of(IR.ZirFunction))
-    buffers.abi.args_text = CKeepParameters(*buffers.cargs[0])
+    buffers.abi.args_text = CKeepParameters(*imp.args[0])
     copy_text(*buffers.abi.return_type[0], IR.ZIR_NAME_MAX, *ret[0])
     ArrayAbiArgs(*buffers.abi, *buffers.abi_args[0], LOWER_TEXT_MAX)
     ConvertArgs(m, *buffers.abi, *buffers.abi_args[0], *buffers.conv[0], LOWER_TEXT_MAX, 0)
@@ -1334,8 +1307,8 @@ EmitExternPrototype :: (c: *void, m: *IR.ZirModule, imp: *IR.ZirImport) {
         // local name directly to its linker symbol, including varargs.
         EmitSymbolDeclaration(c, ret_s, *local_name[0], *buffers.conv[0], *symbol[0])
     } else {
-        CEmit.NamedCFunction(ret_s, cname, *buffers.conv[0], *buffers.cargs[0], LOWER_TEXT_MAX)
-        fprintf(c, CStr("%s;\n"), *buffers.cargs[0])
+        CEmit.NamedCFunction(ret_s, cname, *buffers.conv[0], *buffers.abi_args[0], LOWER_TEXT_MAX)
+        fprintf(c, CStr("%s;\n"), *buffers.abi_args[0])
     }
     free(cast(*void)buffers)
 }

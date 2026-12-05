@@ -1,3 +1,4 @@
+#import, file "../support/fixed_array.zi";
 #import, file "../host/foreign_ir.zi";
 #import, file "../host/foreign.zi";
 // Parse declaration.
@@ -22,7 +23,7 @@ memcpy :: (__dest: *void, __src: *void, __n: usize) -> *void #foreign libc "memc
 memmove :: (__dest: *void, __src: *void, __n: usize) -> *void #foreign libc "memmove";
 memset :: (__s: *void, __c: s32, __n: usize) -> *void #foreign libc "memset";
 parse_stop :: () #foreign compiler "private_parse_parse_stop";
-prepend_logical_line :: (queue: *ParserArray32768_u8, count: *s32, line: *u8, span: IR.ZirSourceSpan) #foreign compiler "private_parse_prepend_logical_line";
+prepend_logical_line :: (queue: *FixedArray(u8, 32768), count: *s32, line: *u8, span: IR.ZirSourceSpan) #foreign compiler "private_parse_prepend_logical_line";
 source_append :: (buffer: *SourceBuffer, byte: u8) #foreign compiler "private_parse_source_append";
 scratch_lower_template_record_default: u8;
 scratch_add_default_helpers: u8;
@@ -133,7 +134,7 @@ parse_go_method :: (line: *u8, function: *IR.ZirFunction, span: IR.ZirSourceSpan
     method: Declaration.GoMethodDeclaration = Declaration.ParseGoMethod(declaration_text(line), cast(s64)(128))
     check_declaration_error(cast(Declaration.DeclarationError)((method).error), span)
     if (function != cast(*IR.ZirFunction)((null))) {
-        copy_declaration_part(cast(*u8)(*((function).go_method)), cast(usize)size_of(ParserArray128_u8), (method).name, 0)
+        copy_declaration_part(cast(*u8)(*((function).go_method)), cast(usize)size_of(FixedArray(u8, 128)), (method).name, 0)
         (function).go_method_results = cast(s32)((method).results)
         function.go_variadic = cast(s32)method.variadic
     }
@@ -183,9 +184,9 @@ rewrite_parameters :: (args: *u8, cleaned: *u8, strip_defaults: s32, strip_using
 #scope_export
 #program_export "private_parse_separate_parameter_defaults"
 separate_parameter_defaults :: (args: *u8, capacity: usize, defaults: *u8, defaults_capacity: usize, span: IR.ZirSourceSpan) {
-    cleaned_storage_0 := cast(*ParserArray4096_u8)AllocateOrExit(size_of(ParserArray4096_u8))
+    cleaned_storage_0 := cast(*FixedArray(u8, 4096))AllocateOrExit(size_of(FixedArray(u8, 4096)))
     defer CompilerFree(cast(*void)cleaned_storage_0)
-    memset(cast(*void)cleaned_storage_0, 0, size_of(ParserArray4096_u8))
+    memset(cast(*void)cleaned_storage_0, 0, size_of(FixedArray(u8, 4096)))
     result: Declaration.ParameterRewrite = rewrite_parameters(args, cast(*u8)(*((cleaned_storage_0[0]).items)), 1, 0, span)
     if ((result).has_defaults != false) {
         copy_text(defaults, defaults_capacity, args)
@@ -196,9 +197,9 @@ separate_parameter_defaults :: (args: *u8, capacity: usize, defaults: *u8, defau
 #scope_export
 #program_export "private_parse_strip_using_parameters"
 strip_using_parameters :: (args: *u8, capacity: usize, span: IR.ZirSourceSpan) -> u64 {
-    cleaned_storage_0 := cast(*ParserArray4096_u8)AllocateOrExit(size_of(ParserArray4096_u8))
+    cleaned_storage_0 := cast(*FixedArray(u8, 4096))AllocateOrExit(size_of(FixedArray(u8, 4096)))
     defer CompilerFree(cast(*void)cleaned_storage_0)
-    memset(cast(*void)cleaned_storage_0, 0, size_of(ParserArray4096_u8))
+    memset(cast(*void)cleaned_storage_0, 0, size_of(FixedArray(u8, 4096)))
     result: Declaration.ParameterRewrite = rewrite_parameters(args, cast(*u8)(*((cleaned_storage_0[0]).items)), 0, 1, span)
     copy_text(args, capacity, cast(*u8)(*((cleaned_storage_0[0]).items)))
     return (result).using_parameters
@@ -259,24 +260,24 @@ lower_template_record_default_with_buffers :: (module: *IR.ZirModule, function: 
         return 0
     }
     body_length: usize = cast(usize)((((cast(isize)(cast(usize)(closing) - cast(usize)(opening)) / cast(isize)size_of(u8)) - cast(isize)(1))))
-    if (body_length >= cast(usize)size_of(ParserArray4096_u8)) {
+    if (body_length >= cast(usize)size_of(FixedArray(u8, 4096))) {
         die_at((function).span, ParserCString("default record initializer is too long"))
         unreachable
     }
     memcpy(cast(*void)(cast(*u8)(*(((buffers).body).items))), cast(*void)(cast(*u8)(cast(usize)(opening) + cast(usize)(1) * size_of(u8))), body_length)
     ((buffers).body).items[body_length] = cast(u8)(0)
-    fields: *ParserArray4096_u8 = cast(*ParserArray4096_u8)(CompilerCalloc(cast(usize)(65), cast(usize)size_of(ParserArray4096_u8)))
-    if (fields == cast(*ParserArray4096_u8)((null))) {
+    fields: *FixedArray(u8, 4096) = cast(*FixedArray(u8, 4096))(CompilerCalloc(cast(usize)(65), cast(usize)size_of(FixedArray(u8, 4096))))
+    if (fields == cast(*FixedArray(u8, 4096))((null))) {
         die(ParserCString("out of memory lowering default record initializer"))
         unreachable
     }
-    field_count: s32 = (ifx ((skip_ws(cast(*u8)(*(((buffers).body).items))))[0] != 0) then split_top_level(cast(*u8)(*(((buffers).body).items)), cast(*u8)(*((fields)[0]).items[0]), 65, cast(usize)size_of(ParserArray4096_u8)) else 0)
+    field_count: s32 = (ifx ((skip_ws(cast(*u8)(*(((buffers).body).items))))[0] != 0) then split_top_level(cast(*u8)(*(((buffers).body).items)), cast(*u8)(*((fields)[0]).items[0]), 65, cast(usize)size_of(FixedArray(u8, 4096))) else 0)
     if (field_count > 64) {
         die_at((function).span, ParserCString("too many default record initializer fields"))
         unreachable
     }
-    written: s32 = snprintf(cast(*u8)(*(((buffers).normalized).items)), cast(usize)size_of(ParserArray4096_u8), ParserCString("%.*s.{"), cast(s32)(((cast(isize)(cast(usize)(cast(*u8)(cast(usize)(assignment) + cast(usize)(1) * size_of(u8))) - cast(usize)(part)) / cast(isize)size_of(u8)))), part)
-    if ((written < 0) || (cast(usize)(written) >= cast(usize)size_of(ParserArray4096_u8))) {
+    written: s32 = snprintf(cast(*u8)(*(((buffers).normalized).items)), cast(usize)size_of(FixedArray(u8, 4096)), ParserCString("%.*s.{"), cast(s32)(((cast(isize)(cast(usize)(cast(*u8)(cast(usize)(assignment) + cast(usize)(1) * size_of(u8))) - cast(usize)(part)) / cast(isize)size_of(u8)))), part)
+    if ((written < 0) || (cast(usize)(written) >= cast(usize)size_of(FixedArray(u8, 4096)))) {
         die_at((function).span, ParserCString("default parameter expression is too long"))
         unreachable
     }
@@ -287,26 +288,26 @@ lower_template_record_default_with_buffers :: (module: *IR.ZirModule, function: 
             field_assignment: *u8 = top_level_assignment(cast(*u8)(*((fields)[field]).items[0]))
             field_value: *u8 = skip_ws((ifx (field_assignment != cast(*u8)((null))) then cast(*u8)(cast(usize)(field_assignment) + cast(usize)(1) * size_of(u8)) else cast(*u8)(*((fields)[field]).items[0])))
             if !(default_is_scope_independent(field_value, SpanPath((function).span)) != 0) {
-                result_type_storage_0_value: ParserArray128_u8
+                result_type_storage_0_value: FixedArray(u8, 128)
                 result_type_storage_0 := *result_type_storage_0_value
-                if ((!(InferExpressionType(module, field_value, (function).span, cast(*u8)(*((result_type_storage_0[0]).items)), cast(usize)size_of(ParserArray128_u8)) != 0) || !(strcmp(cast(*u8)(*((result_type_storage_0[0]).items)), ParserCString("void")) != 0)) || !(strcmp(cast(*u8)(*((result_type_storage_0[0]).items)), ParserCString("null")) != 0)) {
+                if ((!(InferExpressionType(module, field_value, (function).span, cast(*u8)(*((result_type_storage_0[0]).items)), cast(usize)size_of(FixedArray(u8, 128))) != 0) || !(strcmp(cast(*u8)(*((result_type_storage_0[0]).items)), ParserCString("void")) != 0)) || !(strcmp(cast(*u8)(*((result_type_storage_0[0]).items)), ParserCString("null")) != 0)) {
                     die_at((function).span, ParserCString("cannot resolve polymorphic default field in declaration scope: %s"), cast(*u8)(*((function).name)))
                     unreachable
                 }
                 if !(strcmp(cast(*u8)(*((result_type_storage_0[0]).items)), ParserCString("integer")) != 0) {
-                    copy_text(cast(*u8)(*((result_type_storage_0[0]).items)), cast(usize)size_of(ParserArray128_u8), ParserCString("s64"))
+                    copy_text(cast(*u8)(*((result_type_storage_0[0]).items)), cast(usize)size_of(FixedArray(u8, 128)), ParserCString("s64"))
                 } else {
                     if !(strcmp(cast(*u8)(*((result_type_storage_0[0]).items)), ParserCString("real")) != 0) {
-                        copy_text(cast(*u8)(*((result_type_storage_0[0]).items)), cast(usize)size_of(ParserArray128_u8), ParserCString("float64"))
+                        copy_text(cast(*u8)(*((result_type_storage_0[0]).items)), cast(usize)size_of(FixedArray(u8, 128)), ParserCString("float64"))
                     }
                 }
-                base_name_storage_1_value: ParserArray128_u8
+                base_name_storage_1_value: FixedArray(u8, 128)
                 base_name_storage_1 := *base_name_storage_1_value
-                helper_name_storage_2_value: ParserArray128_u8
+                helper_name_storage_2_value: FixedArray(u8, 128)
                 helper_name_storage_2 := *helper_name_storage_2_value
-                FunctionDefaultHelperName(function, parameter, cast(*u8)(*((base_name_storage_1[0]).items)), cast(usize)size_of(ParserArray128_u8))
-                written = snprintf(cast(*u8)(*((helper_name_storage_2[0]).items)), cast(usize)size_of(ParserArray128_u8), ParserCString("%s_field_%d"), cast(*u8)(*((base_name_storage_1[0]).items)), field)
-                if ((written < 0) || (cast(usize)(written) >= cast(usize)size_of(ParserArray128_u8))) {
+                FunctionDefaultHelperName(function, parameter, cast(*u8)(*((base_name_storage_1[0]).items)), cast(usize)size_of(FixedArray(u8, 128)))
+                written = snprintf(cast(*u8)(*((helper_name_storage_2[0]).items)), cast(usize)size_of(FixedArray(u8, 128)), ParserCString("%s_field_%d"), cast(*u8)(*((base_name_storage_1[0]).items)), field)
+                if ((written < 0) || (cast(usize)(written) >= cast(usize)size_of(FixedArray(u8, 128)))) {
                     die_at((function).span, ParserCString("default field helper name is too long"))
                     unreachable
                 }
@@ -320,8 +321,8 @@ lower_template_record_default_with_buffers :: (module: *IR.ZirModule, function: 
                         S14ParserPost1(*(f))
                     }
                 }
-                written = snprintf(cast(*u8)(*(((buffers).return_text).items)), cast(usize)size_of(ParserArray4096_u8), ParserCString("return %s"), field_value)
-                if ((written < 0) || (cast(usize)(written) >= cast(usize)size_of(ParserArray4096_u8))) {
+                written = snprintf(cast(*u8)(*(((buffers).return_text).items)), cast(usize)size_of(FixedArray(u8, 4096)), ParserCString("return %s"), field_value)
+                if ((written < 0) || (cast(usize)(written) >= cast(usize)size_of(FixedArray(u8, 4096)))) {
                     die_at((function).span, ParserCString("default field expression is too long"))
                     unreachable
                 }
@@ -336,15 +337,15 @@ lower_template_record_default_with_buffers :: (module: *IR.ZirModule, function: 
                     die(ParserCString("out of memory creating default field helper body"))
                     unreachable
                 }
-                written = (ifx (field_assignment != cast(*u8)((null))) then snprintf(cast(*u8)(*(((buffers).rewritten).items)), cast(usize)size_of(ParserArray4096_u8), ParserCString("%.*s %s()"), cast(s32)(((cast(isize)(cast(usize)(cast(*u8)(cast(usize)(field_assignment) + cast(usize)(1) * size_of(u8))) - cast(usize)(cast(*u8)(*((fields)[field]).items[0]))) / cast(isize)size_of(u8)))), cast(*u8)(*((fields)[field]).items[0]), cast(*u8)(*((helper_name_storage_2[0]).items))) else snprintf(cast(*u8)(*(((buffers).rewritten).items)), cast(usize)size_of(ParserArray4096_u8), ParserCString("%s()"), cast(*u8)(*((helper_name_storage_2[0]).items))))
-                if ((written < 0) || (cast(usize)(written) >= cast(usize)size_of(ParserArray4096_u8))) {
+                written = (ifx (field_assignment != cast(*u8)((null))) then snprintf(cast(*u8)(*(((buffers).rewritten).items)), cast(usize)size_of(FixedArray(u8, 4096)), ParserCString("%.*s %s()"), cast(s32)(((cast(isize)(cast(usize)(cast(*u8)(cast(usize)(field_assignment) + cast(usize)(1) * size_of(u8))) - cast(usize)(cast(*u8)(*((fields)[field]).items[0]))) / cast(isize)size_of(u8)))), cast(*u8)(*((fields)[field]).items[0]), cast(*u8)(*((helper_name_storage_2[0]).items))) else snprintf(cast(*u8)(*(((buffers).rewritten).items)), cast(usize)size_of(FixedArray(u8, 4096)), ParserCString("%s()"), cast(*u8)(*((helper_name_storage_2[0]).items))))
+                if ((written < 0) || (cast(usize)(written) >= cast(usize)size_of(FixedArray(u8, 4096)))) {
                     die_at((function).span, ParserCString("default field initializer is too long"))
                     unreachable
                 }
-                copy_text(cast(*u8)(*((fields)[field]).items[0]), cast(usize)size_of(ParserArray4096_u8), cast(*u8)(*(((buffers).rewritten).items)))
+                copy_text(cast(*u8)(*((fields)[field]).items[0]), cast(usize)size_of(FixedArray(u8, 4096)), cast(*u8)(*(((buffers).rewritten).items)))
             }
-            written = snprintf(cast(*u8)(cast(usize)(cast(*u8)(*(((buffers).normalized).items))) + cast(usize)(used) * size_of(u8)), (cast(usize)size_of(ParserArray4096_u8) - used), ParserCString("%s%s"), (ifx (field != 0) then ParserCString(", ") else ParserCString("")), cast(*u8)(*((fields)[field]).items[0]))
-            if ((written < 0) || (cast(usize)(written) >= (cast(usize)size_of(ParserArray4096_u8) - used))) {
+            written = snprintf(cast(*u8)(cast(usize)(cast(*u8)(*(((buffers).normalized).items))) + cast(usize)(used) * size_of(u8)), (cast(usize)size_of(FixedArray(u8, 4096)) - used), ParserCString("%s%s"), (ifx (field != 0) then ParserCString(", ") else ParserCString("")), cast(*u8)(*((fields)[field]).items[0]))
+            if ((written < 0) || (cast(usize)(written) >= (cast(usize)size_of(FixedArray(u8, 4096)) - used))) {
                 die_at((function).span, ParserCString("default record initializer is too long"))
                 unreachable
             }
@@ -352,7 +353,7 @@ lower_template_record_default_with_buffers :: (module: *IR.ZirModule, function: 
             S14ParserPost1(*(field))
         }
     }
-    if ((used + cast(usize)(2)) > cast(usize)size_of(ParserArray4096_u8)) {
+    if ((used + cast(usize)(2)) > cast(usize)size_of(FixedArray(u8, 4096))) {
         die_at((function).span, ParserCString("default record initializer is too long"))
         unreachable
     }
@@ -382,14 +383,14 @@ add_default_helpers_with_buffers :: (program: *IR.ZirProgram, module: *IR.ZirMod
                 S14ParserPost1(*(fi))
                 continue loop_4
             }
-            parameters: *ParserArray4096_u8 = cast(*ParserArray4096_u8)(CompilerCalloc(cast(usize)(64), cast(usize)size_of(ParserArray4096_u8)))
-            defaults: *ParserArray4096_u8 = cast(*ParserArray4096_u8)(CompilerCalloc(cast(usize)(64), cast(usize)size_of(ParserArray4096_u8)))
-            if ((parameters == cast(*ParserArray4096_u8)((null))) || (defaults == cast(*ParserArray4096_u8)((null)))) {
+            parameters: *FixedArray(u8, 4096) = cast(*FixedArray(u8, 4096))(CompilerCalloc(cast(usize)(64), cast(usize)size_of(FixedArray(u8, 4096))))
+            defaults: *FixedArray(u8, 4096) = cast(*FixedArray(u8, 4096))(CompilerCalloc(cast(usize)(64), cast(usize)size_of(FixedArray(u8, 4096))))
+            if ((parameters == cast(*FixedArray(u8, 4096))((null))) || (defaults == cast(*FixedArray(u8, 4096))((null)))) {
                 die(ParserCString("out of memory creating default argument helpers"))
                 unreachable
             }
-            count: s32 = split_top_level(FunctionArgs(function), cast(*u8)(*((parameters)[0]).items[0]), 64, cast(usize)size_of(ParserArray4096_u8))
-            if (split_top_level(FunctionDefaultArgs(function), cast(*u8)(*((defaults)[0]).items[0]), 64, cast(usize)size_of(ParserArray4096_u8)) != count) {
+            count: s32 = split_top_level(FunctionArgs(function), cast(*u8)(*((parameters)[0]).items[0]), 64, cast(usize)size_of(FixedArray(u8, 4096)))
+            if (split_top_level(FunctionDefaultArgs(function), cast(*u8)(*((defaults)[0]).items[0]), 64, cast(usize)size_of(FixedArray(u8, 4096))) != count) {
                 die_at((function).span, ParserCString("invalid default parameter signature"))
                 unreachable
             }
@@ -397,13 +398,13 @@ add_default_helpers_with_buffers :: (program: *IR.ZirProgram, module: *IR.ZirMod
             {
                 i: s32 = 0
                 while loop_5 := (i < count) {
-                    if (lower_procedure_name_expression(cast(*u8)(*((defaults)[i]).items[0]), cast(usize)size_of(ParserArray4096_u8), function) != 0) {
+                    if (lower_procedure_name_expression(cast(*u8)(*((defaults)[i]).items[0]), cast(usize)size_of(FixedArray(u8, 4096)), function) != 0) {
                         inferred = 1
                     }
                     S14ParserPost1(*(i))
                 }
             }
-            contextual_storage_0_value: ParserArray64_u8
+            contextual_storage_0_value: FixedArray(u8, 64)
             contextual_storage_0 := *contextual_storage_0_value
             contextual_storage_0[0] = .{}
             {
@@ -420,12 +421,12 @@ add_default_helpers_with_buffers :: (program: *IR.ZirProgram, module: *IR.ZirMod
                         unreachable
                     }
                     S14ParserSet3(colon, cast(u8)(0))
-                    name_storage_1_value: ParserArray128_u8
+                    name_storage_1_value: FixedArray(u8, 128)
                     name_storage_1 := *name_storage_1_value
-                    type_storage_2_value: ParserArray128_u8
+                    type_storage_2_value: FixedArray(u8, 128)
                     type_storage_2 := *type_storage_2_value
-                    copy_text(cast(*u8)(*((name_storage_1[0]).items)), cast(usize)size_of(ParserArray128_u8), trim(cast(*u8)(*((parameters)[i]).items[0])))
-                    copy_text(cast(*u8)(*(((buffers).value).items)), cast(usize)size_of(ParserArray4096_u8), trim(cast(*u8)(cast(usize)(assignment) + cast(usize)(1) * size_of(u8))))
+                    copy_text(cast(*u8)(*((name_storage_1[0]).items)), cast(usize)size_of(FixedArray(u8, 128)), trim(cast(*u8)(*((parameters)[i]).items[0])))
+                    copy_text(cast(*u8)(*(((buffers).value).items)), cast(usize)size_of(FixedArray(u8, 4096)), trim(cast(*u8)(cast(usize)(assignment) + cast(usize)(1) * size_of(u8))))
                     {
                         imported: s32 = 0
                         while loop_7 := (imported < (module).import_count) {
@@ -457,22 +458,22 @@ add_default_helpers_with_buffers :: (program: *IR.ZirProgram, module: *IR.ZirMod
                     }
                     type_known: s32
                     if (strcmp(cast(*u8)(*(((buffers).value).items)), ParserCString("#caller_location")) == 0) {
-                        copy_text(cast(*u8)(*((type_storage_2[0]).items)), cast(usize)size_of(ParserArray128_u8), ParserCString("Source_Code_Location"))
+                        copy_text(cast(*u8)(*((type_storage_2[0]).items)), cast(usize)size_of(FixedArray(u8, 128)), ParserCString("Source_Code_Location"))
                         type_known = 1
                     } else {
-                        type_known = InferExpressionType(module, cast(*u8)(*(((buffers).value).items)), (function).span, cast(*u8)(*((type_storage_2[0]).items)), cast(usize)size_of(ParserArray128_u8))
+                        type_known = InferExpressionType(module, cast(*u8)(*(((buffers).value).items)), (function).span, cast(*u8)(*((type_storage_2[0]).items)), cast(usize)size_of(FixedArray(u8, 128)))
                     }
                     if (((!(is_identifier_text(cast(*u8)(*((name_storage_1[0]).items))) != 0) || !(type_known != 0)) || !(strcmp(cast(*u8)(*((type_storage_2[0]).items)), ParserCString("void")) != 0)) || !(strcmp(cast(*u8)(*((type_storage_2[0]).items)), ParserCString("null")) != 0)) {
                         die_at((function).span, ParserCString("cannot infer default parameter type: %s"), cast(*u8)(*((name_storage_1[0]).items)))
                         unreachable
                     }
-                    written: s32 = snprintf(cast(*u8)(*((parameters)[i]).items[0]), cast(usize)size_of(ParserArray4096_u8), ParserCString("%s: %s"), cast(*u8)(*((name_storage_1[0]).items)), cast(*u8)(*((type_storage_2[0]).items)))
-                    if ((written < 0) || (cast(usize)(written) >= cast(usize)size_of(ParserArray4096_u8))) {
+                    written: s32 = snprintf(cast(*u8)(*((parameters)[i]).items[0]), cast(usize)size_of(FixedArray(u8, 4096)), ParserCString("%s: %s"), cast(*u8)(*((name_storage_1[0]).items)), cast(*u8)(*((type_storage_2[0]).items)))
+                    if ((written < 0) || (cast(usize)(written) >= cast(usize)size_of(FixedArray(u8, 4096)))) {
                         die_at((function).span, ParserCString("procedure parameters exceed size limit"))
                         unreachable
                     }
-                    written = snprintf(cast(*u8)(*((defaults)[i]).items[0]), cast(usize)size_of(ParserArray4096_u8), ParserCString("%s = %s"), cast(*u8)(*((parameters)[i]).items[0]), cast(*u8)(*(((buffers).value).items)))
-                    if ((written < 0) || (cast(usize)(written) >= cast(usize)size_of(ParserArray4096_u8))) {
+                    written = snprintf(cast(*u8)(*((defaults)[i]).items[0]), cast(usize)size_of(FixedArray(u8, 4096)), ParserCString("%s = %s"), cast(*u8)(*((parameters)[i]).items[0]), cast(*u8)(*(((buffers).value).items)))
+                    if ((written < 0) || (cast(usize)(written) >= cast(usize)size_of(FixedArray(u8, 4096)))) {
                         die_at((function).span, ParserCString("default parameters exceed size limit"))
                         unreachable
                     }
@@ -484,7 +485,7 @@ add_default_helpers_with_buffers :: (program: *IR.ZirProgram, module: *IR.ZirMod
             {
                 i: s32 = 0
                 while loop_9 := (i < count) {
-                    if (S14ParserSet3(cast(*u8)(cast(usize)(cast(*u8)(*((contextual_storage_0[0]).items))) + cast(usize)(i) * size_of(u8)), cast(u8)(lower_template_record_default(module, *((buffers).signature), i, cast(*u8)(*((defaults)[i]).items[0]), cast(usize)size_of(ParserArray4096_u8)))) != 0) {
+                    if (S14ParserSet3(cast(*u8)(cast(usize)(cast(*u8)(*((contextual_storage_0[0]).items))) + cast(usize)(i) * size_of(u8)), cast(u8)(lower_template_record_default(module, *((buffers).signature), i, cast(*u8)(*((defaults)[i]).items[0]), cast(usize)size_of(FixedArray(u8, 4096))))) != 0) {
                         inferred = 1
                     }
                     S14ParserPost1(*(i))
@@ -498,14 +499,14 @@ add_default_helpers_with_buffers :: (program: *IR.ZirProgram, module: *IR.ZirMod
                 {
                     i: s32 = 0
                     while loop_10 := (i < count) {
-                        written: s32 = snprintf(cast(*u8)(cast(usize)(cast(*u8)(*(((buffers).args).items))) + cast(usize)(args_used) * size_of(u8)), (cast(usize)size_of(ParserArray4096_u8) - args_used), ParserCString("%s%s"), (ifx (i != 0) then ParserCString(", ") else ParserCString("")), cast(*u8)(*((parameters)[i]).items[0]))
-                        if ((written < 0) || (cast(usize)(written) >= (cast(usize)size_of(ParserArray4096_u8) - args_used))) {
+                        written: s32 = snprintf(cast(*u8)(cast(usize)(cast(*u8)(*(((buffers).args).items))) + cast(usize)(args_used) * size_of(u8)), (cast(usize)size_of(FixedArray(u8, 4096)) - args_used), ParserCString("%s%s"), (ifx (i != 0) then ParserCString(", ") else ParserCString("")), cast(*u8)(*((parameters)[i]).items[0]))
+                        if ((written < 0) || (cast(usize)(written) >= (cast(usize)size_of(FixedArray(u8, 4096)) - args_used))) {
                             die_at((function).span, ParserCString("procedure parameters exceed size limit"))
                             unreachable
                         }
                         args_used += cast(usize)(written)
-                        written = snprintf(cast(*u8)(cast(usize)(cast(*u8)(*(((buffers).full).items))) + cast(usize)(full_used) * size_of(u8)), (cast(usize)size_of(ParserArray4096_u8) - full_used), ParserCString("%s%s"), (ifx (i != 0) then ParserCString(", ") else ParserCString("")), cast(*u8)(*((defaults)[i]).items[0]))
-                        if ((written < 0) || (cast(usize)(written) >= (cast(usize)size_of(ParserArray4096_u8) - full_used))) {
+                        written = snprintf(cast(*u8)(cast(usize)(cast(*u8)(*(((buffers).full).items))) + cast(usize)(full_used) * size_of(u8)), (cast(usize)size_of(FixedArray(u8, 4096)) - full_used), ParserCString("%s%s"), (ifx (i != 0) then ParserCString(", ") else ParserCString("")), cast(*u8)(*((defaults)[i]).items[0]))
+                        if ((written < 0) || (cast(usize)(written) >= (cast(usize)size_of(FixedArray(u8, 4096)) - full_used))) {
                             die_at((function).span, ParserCString("default parameters exceed size limit"))
                             unreachable
                         }
@@ -548,15 +549,15 @@ add_default_helpers_with_buffers :: (program: *IR.ZirProgram, module: *IR.ZirMod
                         die_at((function).span, ParserCString("default parameter needs a type"))
                         unreachable
                     }
-                    helper_name_storage_3_value: ParserArray128_u8
+                    helper_name_storage_3_value: FixedArray(u8, 128)
                     helper_name_storage_3 := *helper_name_storage_3_value
-                    result_type_storage_4_value: ParserArray128_u8
+                    result_type_storage_4_value: FixedArray(u8, 128)
                     result_type_storage_4 := *result_type_storage_4_value
                     span: IR.ZirSourceSpan = (function).span
                     is_public: s32 = (function).is_public
                     is_file_private: s32 = (function).is_file_private
                     is_package_private: s32 = (function).is_package_private
-                    copy_text(cast(*u8)(*((result_type_storage_4[0]).items)), cast(usize)size_of(ParserArray128_u8), trim(cast(*u8)(cast(usize)(colon) + cast(usize)(1) * size_of(u8))))
+                    copy_text(cast(*u8)(*((result_type_storage_4[0]).items)), cast(usize)size_of(FixedArray(u8, 128)), trim(cast(*u8)(cast(usize)(colon) + cast(usize)(1) * size_of(u8))))
                     // A default that needs the declaration's type binders is
                     // a body in that lexical context, not a caller expression.
                     // Concrete defaults keep their ordinary inferred helpers.
@@ -564,23 +565,23 @@ add_default_helpers_with_buffers :: (program: *IR.ZirProgram, module: *IR.ZirMod
                         (Declaration.UsesTypeParameter(declaration_text(value), declaration_text(*function.template_param[0])) ||
                          Source.ContainsDirective(declaration_text(value), "#closure"))
                     if function.is_template != 0 && !contextual &&
-                        (InferExpressionType(module, value, span, cast(*u8)result_type_storage_4, size_of(ParserArray128_u8)) == 0 ||
+                        (InferExpressionType(module, value, span, cast(*u8)result_type_storage_4, size_of(FixedArray(u8, 128))) == 0 ||
                          strcmp(cast(*u8)result_type_storage_4, ParserCString("void")) == 0 ||
                          strcmp(cast(*u8)result_type_storage_4, ParserCString("null")) == 0) {
                         die_at(span, ParserCString("cannot resolve polymorphic default in declaration scope: %s"), *function.name[0])
                         unreachable
                     }
-                    template_parameters: ParserArray128_u8
-                    template_name: ParserArray128_u8
+                    template_parameters: FixedArray(u8, 128)
+                    template_name: FixedArray(u8, 128)
                     if contextual {
-                        copy_text(*template_parameters.items[0], size_of(ParserArray128_u8), *function.template_param[0])
-                        copy_text(*template_name.items[0], size_of(ParserArray128_u8), *function.name[0])
+                        copy_text(*template_parameters.items[0], size_of(FixedArray(u8, 128)), *function.template_param[0])
+                        copy_text(*template_name.items[0], size_of(FixedArray(u8, 128)), *function.name[0])
                         result := cast(*u8)result_type_storage_4
                         source := trim(*colon[1])
                         used: usize = 0
                         while source[0] != 0 {
                             if source[0] != #char "$" {
-                                if used + 1 >= size_of(ParserArray128_u8) {
+                                if used + 1 >= size_of(FixedArray(u8, 128)) {
                                     die_at(span, ParserCString("generic default parameter type exceeds size limit"))
                                     unreachable
                                 }
@@ -590,7 +591,7 @@ add_default_helpers_with_buffers :: (program: *IR.ZirProgram, module: *IR.ZirMod
                         }
                         result[used] = 0
                     }
-                    FunctionDefaultHelperName(function, i, cast(*u8)(*((helper_name_storage_3[0]).items)), cast(usize)size_of(ParserArray128_u8))
+                    FunctionDefaultHelperName(function, i, cast(*u8)(*((helper_name_storage_3[0]).items)), cast(usize)size_of(FixedArray(u8, 128)))
                     {
                         f: s32 = 0
                         while loop_12 := (f < (module).function_count) {
@@ -601,8 +602,8 @@ add_default_helpers_with_buffers :: (program: *IR.ZirProgram, module: *IR.ZirMod
                             S14ParserPost1(*(f))
                         }
                     }
-                    written: s32 = snprintf(cast(*u8)(*(((buffers).body).items)), cast(usize)size_of(ParserArray4096_u8), ParserCString("return %s"), value)
-                    if ((written < 0) || (cast(usize)(written) >= cast(usize)size_of(ParserArray4096_u8))) {
+                    written: s32 = snprintf(cast(*u8)(*(((buffers).body).items)), cast(usize)size_of(FixedArray(u8, 4096)), ParserCString("return %s"), value)
+                    if ((written < 0) || (cast(usize)(written) >= cast(usize)size_of(FixedArray(u8, 4096)))) {
                         die_at(span, ParserCString("default parameter expression is too long"))
                         unreachable
                     }
@@ -617,8 +618,8 @@ add_default_helpers_with_buffers :: (program: *IR.ZirProgram, module: *IR.ZirMod
                     if contextual {
                         helper.is_template = 1
                         helper.default_parameter = i
-                        copy_text(*helper.template_param[0], size_of(ParserArray128_u8), *template_parameters.items[0])
-                        copy_text(*helper.default_template[0], size_of(ParserArray128_u8), *template_name.items[0])
+                        copy_text(*helper.template_param[0], size_of(FixedArray(u8, 128)), *template_parameters.items[0])
+                        copy_text(*helper.default_template[0], size_of(FixedArray(u8, 128)), *template_name.items[0])
                     }
                     if (FunctionAddStmt(helper, cast(IR.ZirStmtKind)(10), cast(*u8)(*(((buffers).body).items)), span) == cast(*IR.ZirStmt)((null))) {
                         die(ParserCString("out of memory creating default argument body"))
@@ -762,19 +763,19 @@ parse_import_record :: (record: *IR.ZirImport, path: *u8, line_no: s32,
         unreachable
     }
     check_declaration_error(cast(Declaration.DeclarationError)((declaration).error), span)
-    name_storage_0_value: ParserArray128_u8
+    name_storage_0_value: FixedArray(u8, 128)
     name_storage_0 := *name_storage_0_value
-    target_storage_1 := cast(*ParserArray1024_u8)AllocateOrExit(size_of(ParserArray1024_u8))
+    target_storage_1 := cast(*FixedArray(u8, 1024))AllocateOrExit(size_of(FixedArray(u8, 1024)))
     defer CompilerFree(cast(*void)target_storage_1)
-    memset(cast(*void)target_storage_1, 0, size_of(ParserArray1024_u8))
-    signature_storage_2 := cast(*ParserArray4096_u8)AllocateOrExit(size_of(ParserArray4096_u8))
+    memset(cast(*void)target_storage_1, 0, size_of(FixedArray(u8, 1024)))
+    signature_storage_2 := cast(*FixedArray(u8, 4096))AllocateOrExit(size_of(FixedArray(u8, 4096)))
     defer CompilerFree(cast(*void)signature_storage_2)
-    memset(cast(*void)signature_storage_2, 0, size_of(ParserArray4096_u8))
-    copy_text(cast(*u8)signature_storage_2, size_of(ParserArray4096_u8), ParserCString(""))
-    copy_declaration_part(cast(*u8)(*((name_storage_0[0]).items)), cast(usize)size_of(ParserArray128_u8), (declaration).name, 0)
-    copy_declaration_part(cast(*u8)(*((target_storage_1[0]).items)), cast(usize)size_of(ParserArray1024_u8), (declaration).target, 0)
+    memset(cast(*void)signature_storage_2, 0, size_of(FixedArray(u8, 4096)))
+    copy_text(cast(*u8)signature_storage_2, size_of(FixedArray(u8, 4096)), ParserCString(""))
+    copy_declaration_part(cast(*u8)(*((name_storage_0[0]).items)), cast(usize)size_of(FixedArray(u8, 128)), (declaration).name, 0)
+    copy_declaration_part(cast(*u8)(*((target_storage_1[0]).items)), cast(usize)size_of(FixedArray(u8, 1024)), (declaration).target, 0)
     if (cast(s32)(cast(Declaration.ImportMode)((declaration).mode)) != cast(s32)(0)) {
-        snprintf(cast(*u8)(*((signature_storage_2[0]).items)), cast(usize)size_of(ParserArray4096_u8), ParserCString("%s:%.*s"), (ifx (cast(s32)(cast(Declaration.ImportMode)((declaration).mode)) == cast(s32)(2)) then ParserCString("dir") else ParserCString("file")), cast(s32)(cast(usize)(((declaration).path).count)), S14StringData((declaration).path))
+        snprintf(cast(*u8)(*((signature_storage_2[0]).items)), cast(usize)size_of(FixedArray(u8, 4096)), ParserCString("%s:%.*s"), (ifx (cast(s32)(cast(Declaration.ImportMode)((declaration).mode)) == cast(s32)(2)) then ParserCString("dir") else ParserCString("file")), cast(s32)(cast(usize)(((declaration).path).count)), S14StringData((declaration).path))
     }
     kind: IR.ZirImportKind = cast(IR.ZirImportKind)((ifx ((declaration).named != false) then 2 else 1))
     <<record = .{kind = kind, required = scope_public, span = span,
@@ -950,12 +951,12 @@ declare_module_parameters :: (module: *IR.ZirModule, source: *u8, rel: *u8, chec
             entry: Declaration.ParameterEntry = Declaration.NextParameter((directive).list, at, cast(bool)(1), cast(s64)(128), check_fit != 0)
             at = (entry).next
             check_declaration_error(cast(Declaration.DeclarationError)((entry).error), span)
-            name_storage_0_value: ParserArray128_u8
+            name_storage_0_value: FixedArray(u8, 128)
             name_storage_0 := *name_storage_0_value
-            type_storage_1_value: ParserArray128_u8
+            type_storage_1_value: FixedArray(u8, 128)
             type_storage_1 := *type_storage_1_value
-            copy_declaration_part(cast(*u8)(*((name_storage_0[0]).items)), cast(usize)size_of(ParserArray128_u8), (entry).name, 0)
-            copy_declaration_part(cast(*u8)(*((type_storage_1[0]).items)), cast(usize)size_of(ParserArray128_u8), (entry).type, 0)
+            copy_declaration_part(cast(*u8)(*((name_storage_0[0]).items)), cast(usize)size_of(FixedArray(u8, 128)), (entry).name, 0)
+            copy_declaration_part(cast(*u8)(*((type_storage_1[0]).items)), cast(usize)size_of(FixedArray(u8, 128)), (entry).type, 0)
             parameter := ModuleAddParameter(module, cast(*u8)*name_storage_0.items[0],
                 cast(*u8)*type_storage_1.items[0], kept_parameter_value(entry.value), span)
             if parameter == null {
@@ -1012,9 +1013,9 @@ apply_module_parameters :: (module: *IR.ZirModule, source: *u8, rel: *u8, site: 
             }
             constant: *ZirConst = cast(*ZirConst)(cast(usize)((consts).items) + cast(usize)(S14ParserPost1(*((consts).count))) * size_of(ZirConst))
             memset(cast(*void)(constant), 0, cast(usize)size_of(ZirConst))
-            copy_text(cast(*u8)(*(((constant).name).items)), cast(usize)size_of(ParserArray128_u8), cast(*u8)(*((parameter).name)))
+            copy_text(cast(*u8)(*(((constant).name).items)), cast(usize)size_of(FixedArray(u8, 128)), cast(*u8)(*((parameter).name)))
             (constant).expr = (parameter).value
-            copy_text(cast(*u8)(*(((constant).path).items)), cast(usize)size_of(ParserArray1024_u8), rel)
+            copy_text(cast(*u8)(*(((constant).path).items)), cast(usize)size_of(FixedArray(u8, 1024)), rel)
             (constant).is_public = 1
             (constant).source_line = (span).line
             if !(is_identifier_text((parameter).value) != 0) {
@@ -1047,16 +1048,16 @@ parse_insert_line :: (line: *u8, name: *u8, size: usize, span: IR.ZirSourceSpan)
 
 #scope_export
 #program_export "private_parse_parse_foreign_library_line"
-parse_foreign_library_line :: (path: *u8, line_no: s32, line: *u8, names: *ParserArray128_u8, targets: *ParserArray1024_u8, count: *s32) -> s32 {
+parse_foreign_library_line :: (path: *u8, line_no: s32, line: *u8, names: *FixedArray(u8, 128), targets: *FixedArray(u8, 1024), count: *s32) -> s32 {
     declaration: Declaration.LibraryDeclaration = Declaration.SystemLibrary(declaration_text(line), cast(s64)(128), cast(s64)(1024))
     if !((declaration).present != false) {
         return 0
     }
     span: IR.ZirSourceSpan = Span(path, line_no, 1)
     check_declaration_error(cast(Declaration.DeclarationError)((declaration).error), span)
-    name_storage_0_value: ParserArray128_u8
+    name_storage_0_value: FixedArray(u8, 128)
     name_storage_0 := *name_storage_0_value
-    copy_declaration_part(cast(*u8)(*((name_storage_0[0]).items)), cast(usize)size_of(ParserArray128_u8), (declaration).name, 0)
+    copy_declaration_part(cast(*u8)(*((name_storage_0[0]).items)), cast(usize)size_of(FixedArray(u8, 128)), (declaration).name, 0)
     {
         i: s32 = 0
         while loop_28 := (i < (count)[0]) {
@@ -1079,7 +1080,7 @@ parse_foreign_library_line :: (path: *u8, line_no: s32, line: *u8, names: *Parse
 
 #scope_export
 #program_export "private_parse_parse_foreign_line"
-parse_foreign_line :: (module: *IR.ZirModule, path: *u8, line_no: s32, line: *u8, scope_public: s32, scope_package: s32, names: *ParserArray128_u8, targets: *ParserArray1024_u8, paths: *ParserArray1024_u8, file_private: *s32, count: s32) -> s32 {
+parse_foreign_line :: (module: *IR.ZirModule, path: *u8, line_no: s32, line: *u8, scope_public: s32, scope_package: s32, names: *FixedArray(u8, 128), targets: *FixedArray(u8, 1024), paths: *FixedArray(u8, 1024), file_private: *s32, count: s32) -> s32 {
     span: IR.ZirSourceSpan = Span(path, line_no, 1)
     declaration: Declaration.ForeignDeclaration = Declaration.ParseForeign(declaration_text(line), cast(s64)(128))
     check_declaration_error(cast(Declaration.DeclarationError)((declaration).error), span)
@@ -1091,22 +1092,22 @@ parse_foreign_line :: (module: *IR.ZirModule, path: *u8, line_no: s32, line: *u8
         die_at(span, ParserCString("#foreign library is not declared: %.*s"), cast(s32)(cast(usize)(((declaration).library).count)), S14StringData((declaration).library))
         unreachable
     }
-    target_storage_0 := cast(*ParserArray1024_u8)AllocateOrExit(size_of(ParserArray1024_u8))
+    target_storage_0 := cast(*FixedArray(u8, 1024))AllocateOrExit(size_of(FixedArray(u8, 1024)))
     defer CompilerFree(cast(*void)target_storage_0)
-    memset(cast(*void)target_storage_0, 0, size_of(ParserArray1024_u8))
-    name_storage_1_value: ParserArray128_u8
+    memset(cast(*void)target_storage_0, 0, size_of(FixedArray(u8, 1024)))
+    name_storage_1_value: FixedArray(u8, 128)
     name_storage_1 := *name_storage_1_value
-    symbol_storage_2_value: ParserArray128_u8
+    symbol_storage_2_value: FixedArray(u8, 128)
     symbol_storage_2 := *symbol_storage_2_value
-    resolved: Declaration.ForeignTarget = Declaration.ResolveForeignTarget(declaration, declaration_text(library_target), S14Slice(cast(*u8)(cast(*void)(cast(*u8)(*((target_storage_0[0]).items)))), cast(s64)(cast(s64)((cast(usize)size_of(ParserArray1024_u8) - cast(usize)(1))))), cast(s64)(128))
+    resolved: Declaration.ForeignTarget = Declaration.ResolveForeignTarget(declaration, declaration_text(library_target), S14Slice(cast(*u8)(cast(*void)(cast(*u8)(*((target_storage_0[0]).items)))), cast(s64)(cast(s64)((cast(usize)size_of(FixedArray(u8, 1024)) - cast(usize)(1))))), cast(s64)(128))
     check_declaration_error(cast(Declaration.DeclarationError)((resolved).error), span)
-    if (cast(u64)(cast(u64)((resolved).count)) >= cast(u64)(cast(usize)size_of(ParserArray1024_u8))) {
+    if (cast(u64)(cast(u64)((resolved).count)) >= cast(u64)(cast(usize)size_of(FixedArray(u8, 1024)))) {
         die_at(span, ParserCString("#foreign target is too long"))
         unreachable
     }
     (target_storage_0[0]).items[(resolved).count] = cast(u8)(0)
-    copy_declaration_part(cast(*u8)(*((name_storage_1[0]).items)), cast(usize)size_of(ParserArray128_u8), (declaration).name, 0)
-    extern_kind: IR.ZirExternKind = classify_extern_target(cast(*u8)(*((target_storage_0[0]).items)), cast(*u8)(*((symbol_storage_2[0]).items)), cast(usize)size_of(ParserArray128_u8), path, line_no)
+    copy_declaration_part(cast(*u8)(*((name_storage_1[0]).items)), cast(usize)size_of(FixedArray(u8, 128)), (declaration).name, 0)
+    extern_kind: IR.ZirExternKind = classify_extern_target(cast(*u8)(*((target_storage_0[0]).items)), cast(*u8)(*((symbol_storage_2[0]).items)), cast(usize)size_of(FixedArray(u8, 128)), path, line_no)
     if ((declaration).is_type != false) {
         if !(GoForeignTargetValid(cast(*u8)(*((target_storage_0[0]).items))) != 0) {
             die_at(span, ParserCString("foreign types require an explicit go: #system_library"))
@@ -1120,16 +1121,16 @@ parse_foreign_line :: (module: *IR.ZirModule, path: *u8, line_no: s32, line: *u8
         (type).is_extern = 1
         (type).is_public = scope_public
         (type).is_package_private = scope_package
-        copy_text(cast(*u8)(*((type).foreign_target)), cast(usize)size_of(ParserArray1024_u8), cast(*u8)(*((target_storage_0[0]).items)))
+        copy_text(cast(*u8)(*((type).foreign_target)), cast(usize)size_of(FixedArray(u8, 1024)), cast(*u8)(*((target_storage_0[0]).items)))
         return 1
     }
     imp: *IR.ZirImport = ModuleAddImport(module, cast(IR.ZirImportKind)(3), cast(*u8)(*((name_storage_1[0]).items)), (ifx ((target_storage_0[0]).items[0] != 0) then cast(*u8)(*((target_storage_0[0]).items)) else cast(*u8)(*((name_storage_1[0]).items))), line, 1, span)
     if (imp != cast(*IR.ZirImport)((null))) {
-        parsed_name_storage_3_value: ParserArray128_u8
+        parsed_name_storage_3_value: FixedArray(u8, 128)
         parsed_name_storage_3 := *parsed_name_storage_3_value
         (imp).is_public = scope_public
         (imp).is_package_private = scope_package
-        parse_function_header(cast(*u8)(*((parsed_name_storage_3[0]).items)), cast(usize)size_of(ParserArray128_u8), cast(*u8)(*((imp).args)), cast(usize)size_of(ParserArray4096_u8), cast(*u8)(*((imp).return_type)), cast(usize)size_of(ParserArray128_u8), line)
+        parse_function_header(cast(*u8)(*((parsed_name_storage_3[0]).items)), cast(usize)size_of(FixedArray(u8, 128)), cast(*u8)(*((imp).args)), cast(usize)size_of(FixedArray(u8, 4096)), cast(*u8)(*((imp).return_type)), cast(usize)size_of(FixedArray(u8, 128)), line)
         (imp).must_use = function_must_use(line, cast(*u8)(*((imp).return_type)), (imp).span)
         if (function_target(line, (imp).span) != 0) {
             die_at((imp).span, ParserCString("#target needs a procedure body"))
@@ -1148,13 +1149,13 @@ parse_foreign_line :: (module: *IR.ZirModule, path: *u8, line_no: s32, line: *u8
         (imp).go_defer = cast(s32)((declaration).go_defer)
         (imp).go_variadic = cast(s32)((declaration).go_variadic)
         (imp).reads_arguments = cast(s32)((declaration).reads)
-        copy_text(cast(*u8)(*((imp).extern_symbol)), cast(usize)size_of(ParserArray128_u8), cast(*u8)(*((symbol_storage_2[0]).items)))
+        copy_text(cast(*u8)(*((imp).extern_symbol)), cast(usize)size_of(FixedArray(u8, 128)), cast(*u8)(*((symbol_storage_2[0]).items)))
         (imp).is_varargs = cast(s32)(Declaration.ForeignVarargs(declaration_text(cast(*u8)(*((imp).args)))))
     }
     return 1
 }
 
-foreign_library_target :: (library: string, path: *u8, names: *ParserArray128_u8, targets: *ParserArray1024_u8, paths: *ParserArray1024_u8, file_private: *s32, count: s32) -> *u8 {
+foreign_library_target :: (library: string, path: *u8, names: *FixedArray(u8, 128), targets: *FixedArray(u8, 1024), paths: *FixedArray(u8, 1024), file_private: *s32, count: s32) -> *u8 {
     for i: 0..count - 1 {
         if library == declaration_text(*names[i].items[0]) && (file_private[i] == 0 || strcmp(*paths[i].items[0], path) == 0) {
             return *targets[i].items[0]
@@ -1163,7 +1164,7 @@ foreign_library_target :: (library: string, path: *u8, names: *ParserArray128_u8
     return null
 }
 
-parse_foreign_data_line :: (module: *IR.ZirModule, path: *u8, line_no: s32, line: *u8, scope_public: s32, scope_package: s32, names: *ParserArray128_u8, targets: *ParserArray1024_u8, paths: *ParserArray1024_u8, file_private: *s32, count: s32) -> s32 {
+parse_foreign_data_line :: (module: *IR.ZirModule, path: *u8, line_no: s32, line: *u8, scope_public: s32, scope_package: s32, names: *FixedArray(u8, 128), targets: *FixedArray(u8, 1024), paths: *FixedArray(u8, 1024), file_private: *s32, count: s32) -> s32 {
     span := Span(path, line_no, 1)
     data := Declaration.ParseForeignData(declaration_text(line), 128)
     check_declaration_error(data.declaration.error, span)
@@ -1173,23 +1174,23 @@ parse_foreign_data_line :: (module: *IR.ZirModule, path: *u8, line_no: s32, line
         die_at(span, ParserCString("#foreign library is not declared: %.*s"), cast(s32)data.declaration.library.count, S14StringData(data.declaration.library))
         unreachable
     }
-    target: ParserArray1024_u8
-    name: ParserArray128_u8
-    symbol: ParserArray128_u8
-    type: ParserArray128_u8
-    resolved := Declaration.ResolveForeignTarget(data.declaration, declaration_text(library_target), S14Slice(*target.items[0], size_of(ParserArray1024_u8) - 1), 128)
+    target: FixedArray(u8, 1024)
+    name: FixedArray(u8, 128)
+    symbol: FixedArray(u8, 128)
+    type: FixedArray(u8, 128)
+    resolved := Declaration.ResolveForeignTarget(data.declaration, declaration_text(library_target), S14Slice(*target.items[0], size_of(FixedArray(u8, 1024)) - 1), 128)
     check_declaration_error(resolved.error, span)
-    if resolved.count >= size_of(ParserArray1024_u8) {
+    if resolved.count >= size_of(FixedArray(u8, 1024)) {
         die_at(span, ParserCString("#foreign target is too long"))
         unreachable
     }
     target.items[resolved.count] = 0
-    copy_declaration_part(*name.items[0], size_of(ParserArray128_u8), data.declaration.name, 0)
-    if data.type.count >= size_of(ParserArray128_u8) {
+    copy_declaration_part(*name.items[0], size_of(FixedArray(u8, 128)), data.declaration.name, 0)
+    if data.type.count >= size_of(FixedArray(u8, 128)) {
         die_at(span, ParserCString("foreign data type is too long"))
         unreachable
     }
-    copy_declaration_part(*type.items[0], size_of(ParserArray128_u8), data.type, 1)
+    copy_declaration_part(*type.items[0], size_of(FixedArray(u8, 128)), data.type, 1)
     spelled := declaration_text(*type.items[0])
     scalar := spelled == "bool" || spelled == "float32" || spelled == "float64" ||
         spelled == "s8" || spelled == "s16" || spelled == "s32" || spelled == "s64" ||
@@ -1199,7 +1200,7 @@ parse_foreign_data_line :: (module: *IR.ZirModule, path: *u8, line_no: s32, line
         die_at(span, ParserCString("foreign data requires a scalar or pointer type: %s"), *type.items[0])
         unreachable
     }
-    if classify_extern_target(*target.items[0], *symbol.items[0], size_of(ParserArray128_u8), path, line_no) != .C {
+    if classify_extern_target(*target.items[0], *symbol.items[0], size_of(FixedArray(u8, 128)), path, line_no) != .C {
         die_at(span, ParserCString("foreign data requires a C #system_library: %s"), *name.items[0])
         unreachable
     }
@@ -1210,8 +1211,8 @@ parse_foreign_data_line :: (module: *IR.ZirModule, path: *u8, line_no: s32, line
     imp.extern_kind = .C
     imp.is_data = 1
     copy_text(*imp.extern_library[0], IR.ZIR_PATH_MAX, library_target)
-    copy_text(*imp.extern_symbol[0], size_of(ParserArray128_u8), *symbol.items[0])
-    copy_text(*imp.return_type[0], size_of(ParserArray128_u8), *type.items[0])
+    copy_text(*imp.extern_symbol[0], size_of(FixedArray(u8, 128)), *symbol.items[0])
+    copy_text(*imp.return_type[0], size_of(FixedArray(u8, 128)), *type.items[0])
     return 1
 }
 
@@ -1285,7 +1286,7 @@ defer_line :: (lines: *DeferredLines, line: *u8, rel: *u8, line_no: s32, scope_p
         die(ParserCString("out of memory"))
         unreachable
     }
-    copy_text(cast(*u8)(*(((added).rel).items)), cast(usize)size_of(ParserArray1024_u8), rel)
+    copy_text(cast(*u8)(*(((added).rel).items)), cast(usize)size_of(FixedArray(u8, 1024)), rel)
     (added).line_no = line_no
     (added).scope_public = scope_public
     (added).scope_file = scope_file
@@ -1294,7 +1295,7 @@ defer_line :: (lines: *DeferredLines, line: *u8, rel: *u8, line_no: s32, scope_p
 
 #scope_export
 #program_export "private_parse_rename_local_procedures"
-rename_local_procedures :: (line: *u8, capacity: usize, names: *ParserArray2_ParserArray128_u8, count: s32, span: IR.ZirSourceSpan) {
+rename_local_procedures :: (line: *u8, capacity: usize, names: *FixedArray(FixedArray(u8, 128), 2), count: s32, span: IR.ZirSourceSpan) {
     if (count <= 0) {
         return
     }
@@ -1322,7 +1323,7 @@ rename_local_procedures :: (line: *u8, capacity: usize, names: *ParserArray2_Par
 
 #scope_export
 #program_export "private_parse_split_jai_control_line"
-split_jai_control_line :: (line: *u8, capacity: usize, queue: *ParserArray32768_u8, count: *s32, span: IR.ZirSourceSpan) {
+split_jai_control_line :: (line: *u8, capacity: usize, queue: *FixedArray(u8, 32768), count: *s32, span: IR.ZirSourceSpan) {
     result: Statement.ControlLine = Statement.SplitControlLine(declaration_text(line))
     if (cast(s32)(cast(Statement.ControlError)((result).error)) == cast(s32)(1)) {
         die_at(span, ParserCString("if then requires a condition"))
@@ -1384,18 +1385,18 @@ declare_multiple_results :: (module: *IR.ZirModule, name: *u8, ret: *u8, ret_siz
     if !((results).count != 0) {
         return 0
     }
-    record_storage_0_value: ParserArray128_u8
+    record_storage_0_value: FixedArray(u8, 128)
     record_storage_0 := *record_storage_0_value
-    parameters_storage_1_value: ParserArray128_u8
+    parameters_storage_1_value: FixedArray(u8, 128)
     parameters_storage_1 := *parameters_storage_1_value
-    record_size: s64 = Declaration.ResultsRecord(results, S14Slice(cast(*u8)(cast(*void)(cast(*u8)(*((record_storage_0[0]).items)))), cast(s64)(cast(s64)((cast(usize)size_of(ParserArray128_u8) - cast(usize)(1))))))
-    if (cast(usize)(record_size) >= cast(usize)size_of(ParserArray128_u8)) {
+    record_size: s64 = Declaration.ResultsRecord(results, S14Slice(cast(*u8)(cast(*void)(cast(*u8)(*((record_storage_0[0]).items)))), cast(s64)(cast(s64)((cast(usize)size_of(FixedArray(u8, 128)) - cast(usize)(1))))))
+    if (cast(usize)(record_size) >= cast(usize)size_of(FixedArray(u8, 128))) {
         die_at(span, ParserCString("the result types of %s are too long to combine"), name)
         unreachable
     }
     (record_storage_0[0]).items[record_size] = cast(u8)(0)
-    parameter_size: s64 = Declaration.ResultsParameters(results, S14Slice(cast(*u8)(cast(*void)(cast(*u8)(*((parameters_storage_1[0]).items)))), cast(s64)(cast(s64)((cast(usize)size_of(ParserArray128_u8) - cast(usize)(1))))))
-    if (cast(usize)(parameter_size) >= cast(usize)size_of(ParserArray128_u8)) {
+    parameter_size: s64 = Declaration.ResultsParameters(results, S14Slice(cast(*u8)(cast(*void)(cast(*u8)(*((parameters_storage_1[0]).items)))), cast(s64)(cast(s64)((cast(usize)size_of(FixedArray(u8, 128)) - cast(usize)(1))))))
+    if (cast(usize)(parameter_size) >= cast(usize)size_of(FixedArray(u8, 128))) {
         die_at(span, ParserCString("multiple result type parameters exceed the size limit"))
         unreachable
     }
@@ -1436,12 +1437,12 @@ declare_multiple_results :: (module: *IR.ZirModule, name: *u8, ret: *u8, ret_siz
         (type).is_package_private = is_package_private
         (type).is_results = 1
         (type).is_record_template = cast(s32)(cast(s32)(cast(s8)((parameters_storage_1[0]).items[0])) != 0)
-        copy_text(cast(*u8)(*((type).template_params)), cast(usize)size_of(ParserArray128_u8), cast(*u8)(*((parameters_storage_1[0]).items)))
-        if (cast(usize)(used) >= cast(usize)size_of(ParserArray8192_u8)) {
+        copy_text(cast(*u8)(*((type).template_params)), cast(usize)size_of(FixedArray(u8, 128)), cast(*u8)(*((parameters_storage_1[0]).items)))
+        if (cast(usize)(used) >= cast(usize)size_of(FixedArray(u8, 8192))) {
             die_at(span, ParserCString("multiple results exceed the size limit"))
             unreachable
         }
-        copy_text(cast(*u8)(*((type).body)), cast(usize)size_of(ParserArray8192_u8), body)
+        copy_text(cast(*u8)(*((type).body)), cast(usize)size_of(FixedArray(u8, 8192)), body)
     }
     result_length: s32 = (ifx ((parameters_storage_1[0]).items[0] != 0) then snprintf(ret, ret_size, ParserCString("%s(%s)"), cast(*u8)(*((record_storage_0[0]).items)), cast(*u8)(*((parameters_storage_1[0]).items))) else snprintf(ret, ret_size, ParserCString("%s"), cast(*u8)(*((record_storage_0[0]).items))))
     if ((result_length < 0) || (cast(usize)(result_length) >= ret_size)) {
@@ -1476,7 +1477,7 @@ lower_multiple_return :: (text: *u8, size: usize, record: *u8, count: s32, span:
 
 #scope_export
 #program_export "private_parse_split_multiple_binding"
-split_multiple_binding :: (text: *u8, targets: *ParserArray128_u8, max: s32, operator_local: *u8, value: *u8, value_size: usize) -> s32 {
+split_multiple_binding :: (text: *u8, targets: *FixedArray(u8, 128), max: s32, operator_local: *u8, value: *u8, value_size: usize) -> s32 {
     binding: Declaration.ResultBinding = Declaration.MultipleBinding(declaration_text(text), max, cast(s64)(128))
     if !((binding).present != false) {
         return 0
@@ -1498,10 +1499,10 @@ split_multiple_binding :: (text: *u8, targets: *ParserArray128_u8, max: s32, ope
 
 #scope_export
 #program_export "private_parse_expand_builder_print"
-expand_builder_print :: (text: *u8, lines: *ParserArray4096_u8, max: s32, span: IR.ZirSourceSpan) -> s32 {
-    output_storage_0 := cast(*ParserArray64_Declaration_StatementOutput)AllocateOrExit(size_of(ParserArray64_Declaration_StatementOutput))
+expand_builder_print :: (text: *u8, lines: *FixedArray(u8, 4096), max: s32, span: IR.ZirSourceSpan) -> s32 {
+    output_storage_0 := cast(*FixedArray(Declaration.StatementOutput, 64))AllocateOrExit(size_of(FixedArray(Declaration.StatementOutput, 64)))
     defer CompilerFree(cast(*void)output_storage_0)
-    memset(cast(*void)output_storage_0, 0, size_of(ParserArray64_Declaration_StatementOutput))
+    memset(cast(*void)output_storage_0, 0, size_of(FixedArray(Declaration.StatementOutput, 64)))
     slots: s32 = (ifx (max < 64) then max else 64)
     {
         i: s32 = 0

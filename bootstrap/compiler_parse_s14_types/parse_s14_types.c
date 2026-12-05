@@ -15,6 +15,7 @@ static inline uint64_t ZiDivU64(uint64_t a, uint64_t b) {
 }
 #endif
 #endif
+#include "fixed_array.h"
 void* zir_foreign_parse_s14_types__S14Copy(void* dst, void* src, size_t size) ZIRAN_ASM_SYMBOL("memcpy");
 
 size_t

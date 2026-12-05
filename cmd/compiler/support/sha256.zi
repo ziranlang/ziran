@@ -1,3 +1,4 @@
+#import, file "fixed_array.zi";
 // Compiler support: sha256. Algorithms are maintained in Ziran.
 using IR :: #import, file "../ir/ir.zi";
 using Support :: #import, file "../loader/context_types.zi";
@@ -9,8 +10,8 @@ Text :: #import, file "source_text.zi";
 #scope_file
 libc :: #system_library "libc";
 memcpy :: (__dest: *void, __src: *void, __n: usize) -> *void #foreign libc "memcpy";
-sha256_round_constants: ParserArray64_u32 = .{items = .{1116352408, 1899447441, 3049323471, 3921009573, 961987163, 1508970993, 2453635748, 2870763221, 3624381080, 310598401, 607225278, 1426881987, 1925078388, 2162078206, 2614888103, 3248222580, 3835390401, 4022224774, 264347078, 604807628, 770255983, 1249150122, 1555081692, 1996064986, 2554220882, 2821834349, 2952996808, 3210313671, 3336571891, 3584528711, 113926993, 338241895, 666307205, 773529912, 1294757372, 1396182291, 1695183700, 1986661051, 2177026350, 2456956037, 2730485921, 2820302411, 3259730800, 3345764771, 3516065817, 3600352804, 4094571909, 275423344, 430227734, 506948616, 659060556, 883997877, 958139571, 1322822218, 1537002063, 1747873779, 1955562222, 2024104815, 2227730452, 2361852424, 2428436474, 2756734187, 3204031479, 3329325298}};
-sha256_Sha256Begin_initial: ParserArray8_u32 = .{items = .{1779033703, 3144134277, 1013904242, 2773480762, 1359893119, 2600822924, 528734635, 1541459225}};
+sha256_round_constants: FixedArray(u32, 64) = .{items = .{1116352408, 1899447441, 3049323471, 3921009573, 961987163, 1508970993, 2453635748, 2870763221, 3624381080, 310598401, 607225278, 1426881987, 1925078388, 2162078206, 2614888103, 3248222580, 3835390401, 4022224774, 264347078, 604807628, 770255983, 1249150122, 1555081692, 1996064986, 2554220882, 2821834349, 2952996808, 3210313671, 3336571891, 3584528711, 113926993, 338241895, 666307205, 773529912, 1294757372, 1396182291, 1695183700, 1986661051, 2177026350, 2456956037, 2730485921, 2820302411, 3259730800, 3345764771, 3516065817, 3600352804, 4094571909, 275423344, 430227734, 506948616, 659060556, 883997877, 958139571, 1322822218, 1537002063, 1747873779, 1955562222, 2024104815, 2227730452, 2361852424, 2428436474, 2756734187, 3204031479, 3329325298}};
+sha256_Sha256Begin_initial: FixedArray(u32, 8) = .{items = .{1779033703, 3144134277, 1013904242, 2773480762, 1359893119, 2600822924, 528734635, 1541459225}};
 
 #scope_file
 rotate :: (value: u32, bits: s32) -> u32 {
@@ -30,7 +31,7 @@ portable_round :: (a: u32, b: u32, c: u32, d: *u32, e: u32, f: u32, g: u32, h: *
 compress_portable :: (state: *u32, block: *u8, blocks: usize) {
     {
         while check_loop_63 := (blocks > cast(usize)(0)) {
-            w: ParserArray64_u32
+            w: FixedArray(u32, 64)
             {
                 i: s32 = 0
                 while check_loop_64 := (i < 16) {
@@ -112,7 +113,7 @@ compressor :: () -> S15Callback1 {
 #scope_export
 #program_export "Sha256Begin"
 Sha256Begin :: (hash: *Sha256) {
-    memcpy(cast(*void)(cast(*u32)(*(((hash).state).items))), cast(*void)(cast(*u32)(*((sha256_Sha256Begin_initial).items))), cast(usize)size_of(ParserArray8_u32))
+    memcpy(cast(*void)(cast(*u32)(*(((hash).state).items))), cast(*void)(cast(*u32)(*((sha256_Sha256Begin_initial).items))), cast(usize)size_of(FixedArray(u32, 8)))
     (hash).length = cast(u64)(0)
     (hash).used = cast(usize)(0)
 }
@@ -157,7 +158,7 @@ Sha256End :: (hash: *Sha256, digest: *u8) {
     while check_loop_67 := ((hash).used != cast(usize)(56)) {
         Sha256Add(hash, cast(*void)(*(pad)), cast(usize)(1))
     }
-    length: Check.CheckArray8_u8
+    length: FixedArray(u8, 8)
     {
         i: s32 = 0
         while check_loop_68 := (i < 8) {

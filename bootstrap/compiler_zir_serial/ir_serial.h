@@ -6,11 +6,9 @@
 #include <stddef.h>
 #include <stdbool.h>
 #include "zir_slice.h"
-#ifdef ZIRAN_IR_SERIAL_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_ir_serial_ParserArray8192_u8
-#define ZIRAN_TYPE_FORWARD_ir_serial_ParserArray8192_u8
-typedef struct ir_serial_ParserArray8192_u8 ir_serial_ParserArray8192_u8;
-#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_738c4003d2646def
+#define ZIRAN_CONCRETE_FORWARD___type_738c4003d2646def
+typedef struct __type_738c4003d2646def __type_738c4003d2646def;
 #endif
 #ifdef ZIRAN_IR_SERIAL_H_PRIVATE
 #ifndef ZIRAN_TYPE_FORWARD_CheckCanonicalProgramsBuffers
@@ -30,11 +28,9 @@ typedef int32_t FieldKind;
 typedef struct Field Field;
 #endif
 #endif
-#ifdef ZIRAN_IR_SERIAL_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_ir_serial_ParserArray1024_u8
-#define ZIRAN_TYPE_FORWARD_ir_serial_ParserArray1024_u8
-typedef struct ir_serial_ParserArray1024_u8 ir_serial_ParserArray1024_u8;
-#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_dc406ab8cf493bb8
+#define ZIRAN_CONCRETE_FORWARD___type_dc406ab8cf493bb8
+typedef struct __type_dc406ab8cf493bb8 __type_dc406ab8cf493bb8;
 #endif
 #ifdef ZIRAN_IR_SERIAL_H_PRIVATE
 #ifndef ZIRAN_TYPE_FORWARD_Reader
@@ -67,57 +63,9 @@ typedef struct Writer Writer;
 #endif
 #endif
 #ifdef ZIRAN_IR_SERIAL_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_ir_serial_ParserArray128_u8
-#define ZIRAN_TYPE_FORWARD_ir_serial_ParserArray128_u8
-typedef struct ir_serial_ParserArray128_u8 ir_serial_ParserArray128_u8;
-#endif
-#endif
-#ifdef ZIRAN_IR_SERIAL_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_ir_serial_ParserArray4096_u8
-#define ZIRAN_TYPE_FORWARD_ir_serial_ParserArray4096_u8
-typedef struct ir_serial_ParserArray4096_u8 ir_serial_ParserArray4096_u8;
-#endif
-#endif
-#ifdef ZIRAN_IR_SERIAL_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_ir_serial_ParserArray4_u8
-#define ZIRAN_TYPE_FORWARD_ir_serial_ParserArray4_u8
-typedef struct ir_serial_ParserArray4_u8 ir_serial_ParserArray4_u8;
-#endif
-#endif
-#ifdef ZIRAN_IR_SERIAL_H_PRIVATE
 #ifndef ZIRAN_TYPE_FORWARD_SerialFields
 #define ZIRAN_TYPE_FORWARD_SerialFields
 typedef struct SerialFields SerialFields;
-#endif
-#endif
-#ifdef ZIRAN_IR_SERIAL_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_ir_serial_ParserArray16_u8
-#define ZIRAN_TYPE_FORWARD_ir_serial_ParserArray16_u8
-typedef struct ir_serial_ParserArray16_u8 ir_serial_ParserArray16_u8;
-#endif
-#endif
-#ifdef ZIRAN_IR_SERIAL_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_ir_serial_ParserArray8__u8
-#define ZIRAN_TYPE_FORWARD_ir_serial_ParserArray8__u8
-typedef struct ir_serial_ParserArray8__u8 ir_serial_ParserArray8__u8;
-#endif
-#endif
-#ifdef ZIRAN_IR_SERIAL_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray10_u8
-#define ZIRAN_TYPE_FORWARD_ParserArray10_u8
-typedef struct ParserArray10_u8 ParserArray10_u8;
-#endif
-#endif
-#ifdef ZIRAN_IR_SERIAL_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray2_s32
-#define ZIRAN_TYPE_FORWARD_ParserArray2_s32
-typedef struct ParserArray2_s32 ParserArray2_s32;
-#endif
-#endif
-#ifdef ZIRAN_IR_SERIAL_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray2560_u8
-#define ZIRAN_TYPE_FORWARD_ParserArray2560_u8
-typedef struct ParserArray2560_u8 ParserArray2560_u8;
 #endif
 #endif
 #ifdef ZIRAN_IR_SERIAL_H_PRIVATE
@@ -126,12 +74,41 @@ typedef struct ParserArray2560_u8 ParserArray2560_u8;
 typedef struct SaveSite SaveSite;
 #endif
 #endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_96b0e12b62bba748
+#define ZIRAN_CONCRETE_FORWARD___type_96b0e12b62bba748
+typedef struct __type_96b0e12b62bba748 __type_96b0e12b62bba748;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_5e8a053df7b9e2f3
+#define ZIRAN_CONCRETE_FORWARD___type_5e8a053df7b9e2f3
+typedef struct __type_5e8a053df7b9e2f3 __type_5e8a053df7b9e2f3;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_d1d99a9e9293b500
+#define ZIRAN_CONCRETE_FORWARD___type_d1d99a9e9293b500
+typedef struct __type_d1d99a9e9293b500 __type_d1d99a9e9293b500;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_ea874c7d080484b9
+#define ZIRAN_CONCRETE_FORWARD___type_ea874c7d080484b9
+typedef struct __type_ea874c7d080484b9 __type_ea874c7d080484b9;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_8875f3749fb64b06
+#define ZIRAN_CONCRETE_FORWARD___type_8875f3749fb64b06
+typedef struct __type_8875f3749fb64b06 __type_8875f3749fb64b06;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_9a155944a13cc4a2
+#define ZIRAN_CONCRETE_FORWARD___type_9a155944a13cc4a2
+typedef struct __type_9a155944a13cc4a2 __type_9a155944a13cc4a2;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_107bc3b060232e18
+#define ZIRAN_CONCRETE_FORWARD___type_107bc3b060232e18
+typedef struct __type_107bc3b060232e18 __type_107bc3b060232e18;
+#endif
 #ifdef ZIRAN_IR_SERIAL_H_PRIVATE
 #ifndef ZIRAN_CALLABLE_DescribeFields
 #define ZIRAN_CALLABLE_DescribeFields
 typedef size_t (*DescribeFields)(void*, Field*);
 #endif
 #endif
+#include "fixed_array.h"
 #include "foreign_ir.h"
 #include "ir.h"
 #include "parse_types.h"
@@ -156,17 +133,18 @@ extern "C" {
 #ifdef ZIRAN_IR_SERIAL_H_PRIVATE
 #define SerialFieldCapacity 64
 #endif
-#ifdef ZIRAN_IR_SERIAL_H_PRIVATE
+#ifndef ZIRAN_CONCRETE___type_738c4003d2646def
+#define ZIRAN_CONCRETE___type_738c4003d2646def
 
-struct ir_serial_ParserArray8192_u8 {
+struct __type_738c4003d2646def {
     uint8_t items[8192];
 };
 #endif
 #ifdef ZIRAN_IR_SERIAL_H_PRIVATE
 
 struct CheckCanonicalProgramsBuffers {
-    ir_serial_ParserArray8192_u8 left;
-    ir_serial_ParserArray8192_u8 right;
+    __type_738c4003d2646def left;
+    __type_738c4003d2646def right;
 };
 #endif
 #ifdef ZIRAN_IR_SERIAL_H_PRIVATE
@@ -195,9 +173,10 @@ struct Field {
     FieldKind kind;
 };
 #endif
-#ifdef ZIRAN_IR_SERIAL_H_PRIVATE
+#ifndef ZIRAN_CONCRETE___type_dc406ab8cf493bb8
+#define ZIRAN_CONCRETE___type_dc406ab8cf493bb8
 
-struct ir_serial_ParserArray1024_u8 {
+struct __type_dc406ab8cf493bb8 {
     uint8_t items[1024];
 };
 #endif
@@ -212,7 +191,7 @@ struct Reader {
     size_t start_local;
     size_t end_local;
     int32_t last_file;
-    ir_serial_ParserArray1024_u8 last_path;
+    __type_dc406ab8cf493bb8 last_path;
     SerialString* strings;
     uint32_t string_count;
     uint32_t string_capacity;
@@ -232,7 +211,7 @@ struct Reader {
 struct SavedModuleShape {
     int32_t function_count;
     int32_t type_count;
-    ir_serial_ParserArray128_u8* type_names;
+    __type_96b0e12b62bba748* type_names;
 };
 #endif
 #ifdef ZIRAN_IR_SERIAL_H_PRIVATE
@@ -284,56 +263,8 @@ struct Writer {
 #endif
 #ifdef ZIRAN_IR_SERIAL_H_PRIVATE
 
-struct ir_serial_ParserArray128_u8 {
-    uint8_t items[128];
-};
-#endif
-#ifdef ZIRAN_IR_SERIAL_H_PRIVATE
-
-struct ir_serial_ParserArray4096_u8 {
-    uint8_t items[4096];
-};
-#endif
-#ifdef ZIRAN_IR_SERIAL_H_PRIVATE
-
-struct ir_serial_ParserArray4_u8 {
-    uint8_t items[4];
-};
-#endif
-#ifdef ZIRAN_IR_SERIAL_H_PRIVATE
-
 struct SerialFields {
     Field items[64];
-};
-#endif
-#ifdef ZIRAN_IR_SERIAL_H_PRIVATE
-
-struct ir_serial_ParserArray16_u8 {
-    uint8_t items[16];
-};
-#endif
-#ifdef ZIRAN_IR_SERIAL_H_PRIVATE
-
-struct ir_serial_ParserArray8__u8 {
-    uint8_t* items[8];
-};
-#endif
-#ifdef ZIRAN_IR_SERIAL_H_PRIVATE
-
-struct ParserArray10_u8 {
-    uint8_t items[10];
-};
-#endif
-#ifdef ZIRAN_IR_SERIAL_H_PRIVATE
-
-struct ParserArray2_s32 {
-    int32_t items[2];
-};
-#endif
-#ifdef ZIRAN_IR_SERIAL_H_PRIVATE
-
-struct ParserArray2560_u8 {
-    uint8_t items[2560];
 };
 #endif
 #ifdef ZIRAN_IR_SERIAL_H_PRIVATE
@@ -344,6 +275,55 @@ struct SaveSite {
     uint8_t* procedure;
     uint8_t* module;
     ZirSourceSpan span;
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_96b0e12b62bba748
+#define ZIRAN_CONCRETE___type_96b0e12b62bba748
+
+struct __type_96b0e12b62bba748 {
+    uint8_t items[128];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_5e8a053df7b9e2f3
+#define ZIRAN_CONCRETE___type_5e8a053df7b9e2f3
+
+struct __type_5e8a053df7b9e2f3 {
+    uint8_t* items[8];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_d1d99a9e9293b500
+#define ZIRAN_CONCRETE___type_d1d99a9e9293b500
+
+struct __type_d1d99a9e9293b500 {
+    uint8_t items[4096];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_ea874c7d080484b9
+#define ZIRAN_CONCRETE___type_ea874c7d080484b9
+
+struct __type_ea874c7d080484b9 {
+    uint8_t items[4];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_8875f3749fb64b06
+#define ZIRAN_CONCRETE___type_8875f3749fb64b06
+
+struct __type_8875f3749fb64b06 {
+    uint8_t items[10];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_9a155944a13cc4a2
+#define ZIRAN_CONCRETE___type_9a155944a13cc4a2
+
+struct __type_9a155944a13cc4a2 {
+    int32_t items[2];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_107bc3b060232e18
+#define ZIRAN_CONCRETE___type_107bc3b060232e18
+
+struct __type_107bc3b060232e18 {
+    uint8_t items[2560];
 };
 #endif
 int32_t ir_serial_ProgramWrite(ZirProgram* program, void* out);

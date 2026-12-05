@@ -1,3 +1,4 @@
+#import, file "../support/fixed_array.zi";
 // Compiler support: semantic. Algorithms are maintained in Ziran.
 using IR :: #import, file "../ir/ir.zi";
 using Support :: #import, file "../loader/context_types.zi";
@@ -14,18 +15,18 @@ Sha256Add :: (hash: *Sha256, data: *void, size: usize) #foreign compiler "Sha256
 Sha256Begin :: (hash: *Sha256) #foreign compiler "Sha256Begin";
 Sha256End :: (hash: *Sha256, digest: *u8) #foreign compiler "Sha256End";
 memcpy :: (__dest: *void, __src: *void, __n: usize) -> *void #foreign libc "memcpy";
-semantic_SemanticId_hex: S14.ParserArray17_u8 = .{items = .{48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 97, 98, 99, 100, 101, 102, 0}};
+semantic_SemanticId_hex: FixedArray(u8, 17) = .{items = .{48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 97, 98, 99, 100, 101, 102, 0}};
 
 #scope_export
 #program_export "SemanticId"
 SemanticId :: (module: *IR.ZirModule, kind: *u8, name: *u8, signature: *u8, result: *u8, id: *u8) {
     hash: Sha256
-    bytes: S14.ParserArray32_u8
-    parts: S14.ParserArray6__u8 = .{items = .{ParserCString("ziran.symbol.1"), cast(*u8)(*((module).name)), kind, name, signature, result}}
+    bytes: FixedArray(u8, 32)
+    parts: FixedArray(*u8, 6) = .{items = .{ParserCString("ziran.symbol.1"), cast(*u8)(*((module).name)), kind, name, signature, result}}
     Sha256Begin(*(hash))
     {
         i: usize = cast(usize)(0)
-        while check_loop_61 := (i < (cast(usize)size_of(S14.ParserArray6__u8) / cast(usize)size_of(*u8))) {
+        while check_loop_61 := (i < (cast(usize)size_of(FixedArray(*u8, 6)) / cast(usize)size_of(*u8))) {
             Sha256Add(*(hash), cast(*void)((ifx ((parts).items[i] != null) then (parts).items[i] else ParserCString(""))), (strlen((ifx ((parts).items[i] != null) then (parts).items[i] else ParserCString(""))) + cast(usize)(1)))
             S15SupportPost4(*(i))
         }
@@ -46,11 +47,11 @@ SemanticId :: (module: *IR.ZirModule, kind: *u8, name: *u8, signature: *u8, resu
 #scope_export
 #program_export "FunctionSemanticId"
 FunctionSemanticId :: (module: *IR.ZirModule, function: *IR.ZirFunction, id: *u8) {
-    normalized: S14.ParserArray32_u8
+    normalized: FixedArray(u8, 32)
     name: *u8 = (ifx (((function).overload_name)[0] != 0) then cast(*u8)(*((function).overload_name)) else cast(*u8)(*((function).name)))
     operator_local: *u8 = OperatorOfProcedure(name)
     if (operator_local != null) {
-        snprintf(cast(*u8)(*((normalized).items)), cast(usize)size_of(S14.ParserArray32_u8), ParserCString("operator %s"), operator_local)
+        snprintf(cast(*u8)(*((normalized).items)), cast(usize)size_of(FixedArray(u8, 32)), ParserCString("operator %s"), operator_local)
         name = cast(*u8)(*((normalized).items))
     }
     SemanticId(module, ParserCString("function"), name, FunctionArgs(function), cast(*u8)(*((function).return_type)), id)

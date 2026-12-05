@@ -3,6 +3,39 @@
 #define ZIRAN_CHECK_SIMD_H
 
 #include <stdint.h>
+#ifndef ZIRAN_CONCRETE_FORWARD___type_96b0e12b62bba748
+#define ZIRAN_CONCRETE_FORWARD___type_96b0e12b62bba748
+typedef struct __type_96b0e12b62bba748 __type_96b0e12b62bba748;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_886f09749fb051ba
+#define ZIRAN_CONCRETE_FORWARD___type_886f09749fb051ba
+typedef struct __type_886f09749fb051ba __type_886f09749fb051ba;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_96b4612b62beb69f
+#define ZIRAN_CONCRETE_FORWARD___type_96b4612b62beb69f
+typedef struct __type_96b4612b62beb69f __type_96b4612b62beb69f;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_0f0ec39dfa4516d3
+#define ZIRAN_CONCRETE_FORWARD___type_0f0ec39dfa4516d3
+typedef struct __type_0f0ec39dfa4516d3 __type_0f0ec39dfa4516d3;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_28ab45eceff7f472
+#define ZIRAN_CONCRETE_FORWARD___type_28ab45eceff7f472
+typedef struct __type_28ab45eceff7f472 __type_28ab45eceff7f472;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_33e6b70589e2c17b
+#define ZIRAN_CONCRETE_FORWARD___type_33e6b70589e2c17b
+typedef struct __type_33e6b70589e2c17b __type_33e6b70589e2c17b;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_8dfd462b5dcb1db8
+#define ZIRAN_CONCRETE_FORWARD___type_8dfd462b5dcb1db8
+typedef struct __type_8dfd462b5dcb1db8 __type_8dfd462b5dcb1db8;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_96b0db2b62bb9d16
+#define ZIRAN_CONCRETE_FORWARD___type_96b0db2b62bb9d16
+typedef struct __type_96b0db2b62bb9d16 __type_96b0db2b62bb9d16;
+#endif
+#include "fixed_array.h"
 #include "foreign_ir.h"
 #include "ir.h"
 #include "check_types.h"
@@ -11,6 +44,62 @@
 
 #ifdef __cplusplus
 extern "C" {
+#endif
+#ifndef ZIRAN_CONCRETE___type_96b0e12b62bba748
+#define ZIRAN_CONCRETE___type_96b0e12b62bba748
+
+struct __type_96b0e12b62bba748 {
+    uint8_t items[128];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_886f09749fb051ba
+#define ZIRAN_CONCRETE___type_886f09749fb051ba
+
+struct __type_886f09749fb051ba {
+    uint8_t items[32];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_96b4612b62beb69f
+#define ZIRAN_CONCRETE___type_96b4612b62beb69f
+
+struct __type_96b4612b62beb69f {
+    uint8_t items[136];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_0f0ec39dfa4516d3
+#define ZIRAN_CONCRETE___type_0f0ec39dfa4516d3
+
+struct __type_0f0ec39dfa4516d3 {
+    int32_t items[34];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_28ab45eceff7f472
+#define ZIRAN_CONCRETE___type_28ab45eceff7f472
+
+struct __type_28ab45eceff7f472 {
+    __type_96b0e12b62bba748 items[33];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_33e6b70589e2c17b
+#define ZIRAN_CONCRETE___type_33e6b70589e2c17b
+
+struct __type_33e6b70589e2c17b {
+    SimdOperand items[33];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_8dfd462b5dcb1db8
+#define ZIRAN_CONCRETE___type_8dfd462b5dcb1db8
+
+struct __type_8dfd462b5dcb1db8 {
+    uint8_t items[256];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_96b0db2b62bb9d16
+#define ZIRAN_CONCRETE___type_96b0db2b62bb9d16
+
+struct __type_96b0db2b62bb9d16 {
+    uint8_t items[122];
+};
 #endif
 int32_t private_check_check_simd_call(Checker* c, int32_t index, uint8_t** result_type);
 void private_check_check_simd_procedure(Checker* c, ZirFunction* fn);

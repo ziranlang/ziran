@@ -10,6 +10,31 @@
 typedef struct ReturnFlowNode ReturnFlowNode;
 #endif
 #endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_96b0e12b62bba748
+#define ZIRAN_CONCRETE_FORWARD___type_96b0e12b62bba748
+typedef struct __type_96b0e12b62bba748 __type_96b0e12b62bba748;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_d1d99a9e9293b500
+#define ZIRAN_CONCRETE_FORWARD___type_d1d99a9e9293b500
+typedef struct __type_d1d99a9e9293b500 __type_d1d99a9e9293b500;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_dc406ab8cf493bb8
+#define ZIRAN_CONCRETE_FORWARD___type_dc406ab8cf493bb8
+typedef struct __type_dc406ab8cf493bb8 __type_dc406ab8cf493bb8;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_738c4003d2646def
+#define ZIRAN_CONCRETE_FORWARD___type_738c4003d2646def
+typedef struct __type_738c4003d2646def __type_738c4003d2646def;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_ea87587d0804991d
+#define ZIRAN_CONCRETE_FORWARD___type_ea87587d0804991d
+typedef struct __type_ea87587d0804991d __type_ea87587d0804991d;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_9a155a44a13cc655
+#define ZIRAN_CONCRETE_FORWARD___type_9a155a44a13cc655
+typedef struct __type_9a155a44a13cc655 __type_9a155a44a13cc655;
+#endif
+#include "fixed_array.h"
 #include "foreign_ir.h"
 #include "ir.h"
 #include "check_types.h"
@@ -25,6 +50,48 @@ struct ReturnFlowNode {
     int32_t second;
     int32_t parent;
     int32_t close;
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_96b0e12b62bba748
+#define ZIRAN_CONCRETE___type_96b0e12b62bba748
+
+struct __type_96b0e12b62bba748 {
+    uint8_t items[128];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_d1d99a9e9293b500
+#define ZIRAN_CONCRETE___type_d1d99a9e9293b500
+
+struct __type_d1d99a9e9293b500 {
+    uint8_t items[4096];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_dc406ab8cf493bb8
+#define ZIRAN_CONCRETE___type_dc406ab8cf493bb8
+
+struct __type_dc406ab8cf493bb8 {
+    uint8_t items[1024];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_738c4003d2646def
+#define ZIRAN_CONCRETE___type_738c4003d2646def
+
+struct __type_738c4003d2646def {
+    uint8_t items[8192];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_ea87587d0804991d
+#define ZIRAN_CONCRETE___type_ea87587d0804991d
+
+struct __type_ea87587d0804991d {
+    uint8_t items[8];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_9a155a44a13cc655
+#define ZIRAN_CONCRETE___type_9a155a44a13cc655
+
+struct __type_9a155a44a13cc655 {
+    int32_t items[3];
 };
 #endif
 uint8_t* private_check_storage_type_error(ZirModule* module, uint8_t* source, RecordPath* path, int32_t indirect, ValidatedRecords* checked, uint8_t* detail, size_t detail_capacity);

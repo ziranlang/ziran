@@ -1,3 +1,4 @@
+#import, file "../support/fixed_array.zi";
 #import, file "../host/foreign_ir.zi";
 // Law evaluation, reports, and parallel-region checks.
 IR :: #import, file "../ir/ir.zi";
@@ -11,13 +12,13 @@ libc :: #system_library "libc";
 
 AllocateOrExit :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
 Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, format: *u8, varargs: ..any) #foreign compiler "Diagnostic";
-EvaluateBoundCondition :: (condition: *void, exprs: *CoreArray128_u8, values: *s64, truth: *s32) -> s32 #foreign compiler "EvaluateBoundCondition";
-EvaluateCompileConditionBound :: (module: *IR.ZirModule, source: *u8, span: IR.ZirSourceSpan, names: *CoreArray128_u8, types: *CoreArray128_u8, exprs: *CoreArray128_u8, values: *s64, count: s32, truth: *s32) -> s32 #foreign compiler "EvaluateCompileConditionBound";
+EvaluateBoundCondition :: (condition: *void, exprs: *FixedArray(u8, 128), values: *s64, truth: *s32) -> s32 #foreign compiler "EvaluateBoundCondition";
+EvaluateCompileConditionBound :: (module: *IR.ZirModule, source: *u8, span: IR.ZirSourceSpan, names: *FixedArray(u8, 128), types: *FixedArray(u8, 128), exprs: *FixedArray(u8, 128), values: *s64, count: s32, truth: *s32) -> s32 #foreign compiler "EvaluateCompileConditionBound";
 EvaluateEffectLaw :: (module: *IR.ZirModule, law: *IR.ZirLaw, detail: *u8, size: usize) -> s32 #foreign compiler "EvaluateEffectLaw";
 EvaluateTheorem :: (module: *IR.ZirModule, law: *IR.ZirLaw, detail: *u8, size: usize) -> s32 #foreign compiler "EvaluateTheorem";
 FreeBoundCondition :: (condition: *void) #foreign compiler "FreeBoundCondition";
 ParametersOf :: (text: *u8) -> *IR.ZirParameters #foreign compiler "ParametersOf";
-PrepareBoundCondition :: (module: *IR.ZirModule, source: *u8, span: IR.ZirSourceSpan, names: *CoreArray128_u8, types: *CoreArray128_u8, count: s32) -> *void #foreign compiler "PrepareBoundCondition";
+PrepareBoundCondition :: (module: *IR.ZirModule, source: *u8, span: IR.ZirSourceSpan, names: *FixedArray(u8, 128), types: *FixedArray(u8, 128), count: s32) -> *void #foreign compiler "PrepareBoundCondition";
 PrepareLawProofs :: (programs: **IR.ZirProgram, count: s32) -> s32 #foreign compiler "PrepareLawProofs";
 effect_rank :: (name: *u8) -> s32 #foreign compiler "effect_rank";
 fprintf :: (__stream: *void, __format: *u8, varargs: ..any) -> s32 #foreign libc "fprintf";
@@ -25,79 +26,19 @@ memcpy :: (__dest: *void, __src: *void, __n: usize) -> *void #foreign libc "memc
 memset :: (__s: *void, __c: s32, __n: usize) -> *void #foreign libc "memset";
 
 
-CoreArray4096_u8 :: struct {
-    items: [4096]u8
-}
-
 EvaluateBoundsLawBuffers :: struct {
-    type: CoreArray4096_u8
-    resolved: CoreArray4096_u8
-    buffer: CoreArray4096_u8
-}
-
-CoreArray128_u8 :: struct {
-    items: [128]u8
-}
-
-CoreArray8_CoreArray128_u8 :: struct {
-    items: [8]CoreArray128_u8
-}
-
-CoreArray8_CoreArray4096_u8 :: struct {
-    items: [8]CoreArray4096_u8
-}
-
-CoreArray256_s64 :: struct {
-    items: [256]s64
-}
-
-CoreArray8_CoreArray256_s64 :: struct {
-    items: [8]CoreArray256_s64
+    type: FixedArray(u8, 4096)
+    resolved: FixedArray(u8, 4096)
+    buffer: FixedArray(u8, 4096)
 }
 
 ForallBuffers :: struct {
-    names: CoreArray8_CoreArray128_u8
-    types: CoreArray8_CoreArray128_u8
-    head: CoreArray4096_u8
-    parts: CoreArray8_CoreArray4096_u8
-    members: CoreArray8_CoreArray256_s64
-    exprs: CoreArray8_CoreArray128_u8
-}
-
-CoreArray3__u8 :: struct {
-    items: [3]*u8
-}
-
-CoreArray8_s64 :: struct {
-    items: [8]s64
-}
-
-CoreArray8_s32 :: struct {
-    items: [8]s32
-}
-
-CoreArray16_s64 :: struct {
-    items: [16]s64
-}
-
-CoreArray16_u8 :: struct {
-    items: [16]u8
-}
-
-CoreArray2_s32 :: struct {
-    items: [2]s32
-}
-
-CoreArray64__u8 :: struct {
-    items: [64]*u8
-}
-
-CoreArray16__u8 :: struct {
-    items: [16]*u8
-}
-
-CoreArray30__u8 :: struct {
-    items: [30]*u8
+    names: FixedArray(FixedArray(u8, 128), 8)
+    types: FixedArray(FixedArray(u8, 128), 8)
+    head: FixedArray(u8, 4096)
+    parts: FixedArray(FixedArray(u8, 4096), 8)
+    members: FixedArray(FixedArray(s64, 256), 8)
+    exprs: FixedArray(FixedArray(u8, 128), 8)
 }
 
 ParserPost0 :: (p: *s32) -> s32 { old := p[0]; p[0] = p[0] + 1; return old }
@@ -159,7 +100,7 @@ evaluate_type_law :: (module: *IR.ZirModule, law: *IR.ZirLaw, detail: *u8, size:
 
 #scope_file
 evaluate_bounds_law_with_buffers :: (module: *IR.ZirModule, law: *IR.ZirLaw, detail: *u8, size: usize, buffers: *EvaluateBoundsLawBuffers) -> s32 {
-    ops: CoreArray3__u8 = .{items = .{ParserCString("=="), ParserCString(">="), ParserCString("<=")}}
+    ops: FixedArray(*u8, 3) = .{items = .{ParserCString("=="), ParserCString(">="), ParserCString("<=")}}
     {
         o: s32 = 0
         while check_loop_1 := (o < 3) {
@@ -168,17 +109,17 @@ evaluate_bounds_law_with_buffers :: (module: *IR.ZirModule, law: *IR.ZirLaw, det
                 ParserPost0(*(o))
                 continue check_loop_1
             }
-            wanted_text: CoreArray128_u8
+            wanted_text: FixedArray(u8, 128)
             wanted: s64 = cast(s64)(0)
             bound: s64 = cast(s64)(0)
             length: usize = cast(usize)(((cast(isize)(cast(usize)(op) - cast(usize)(cast(*u8)(*((law).payload)))) / cast(isize)size_of(u8))))
-            if ((length == cast(usize)(0)) || (length >= cast(usize)size_of(CoreArray4096_u8))) {
+            if ((length == cast(usize)(0)) || (length >= cast(usize)size_of(FixedArray(u8, 4096)))) {
                 break check_loop_1
             }
             memcpy(cast(*void)(cast(*u8)(*(((buffers).type).items))), cast(*void)(cast(*u8)(*((law).payload))), length)
             ((buffers).type).items[length] = cast(u8)(0)
             trim_in_place(cast(*u8)(*(((buffers).type).items)))
-            snprintf(cast(*u8)(*((wanted_text).items)), cast(usize)size_of(CoreArray128_u8), ParserCString("%s"), skip_ws(cast(*u8)(cast(usize)(op) + cast(usize)(2) * size_of(u8))))
+            snprintf(cast(*u8)(*((wanted_text).items)), cast(usize)size_of(FixedArray(u8, 128)), ParserCString("%s"), skip_ws(cast(*u8)(cast(usize)(op) + cast(usize)(2) * size_of(u8))))
             trim_in_place(cast(*u8)(*((wanted_text).items)))
             if !(EvaluateCompileExpression(module, cast(*u8)(*((wanted_text).items)), (law).span, 0, *(wanted)) != 0) {
                 snprintf(detail, size, ParserCString("comparison bound %s is not a compile-time value"), cast(*u8)(*((wanted_text).items)))
@@ -209,11 +150,11 @@ evaluate_bounds_law_with_buffers :: (module: *IR.ZirModule, law: *IR.ZirLaw, det
                     ParserPost0(*(depth))
                 }
             }
-            snprintf(cast(*u8)(*(((buffers).resolved).items)), cast(usize)size_of(CoreArray4096_u8), ParserCString("%s"), cursor)
+            snprintf(cast(*u8)(*(((buffers).resolved).items)), cast(usize)size_of(FixedArray(u8, 4096)), ParserCString("%s"), cursor)
             trim_in_place(cast(*u8)(*(((buffers).resolved).items)))
             close: *u8 = strchr(cast(*u8)(*(((buffers).resolved).items)), 93)
-            bound_text: CoreArray128_u8
-            if ((close == cast(*u8)((null))) || (cast(usize)((((cast(isize)(cast(usize)(close) - cast(usize)(cast(*u8)(*(((buffers).resolved).items)))) / cast(isize)size_of(u8)) - cast(isize)(1)))) >= cast(usize)size_of(CoreArray128_u8))) {
+            bound_text: FixedArray(u8, 128)
+            if ((close == cast(*u8)((null))) || (cast(usize)((((cast(isize)(cast(usize)(close) - cast(usize)(cast(*u8)(*(((buffers).resolved).items)))) / cast(isize)size_of(u8)) - cast(isize)(1)))) >= cast(usize)size_of(FixedArray(u8, 128)))) {
                 snprintf(detail, size, ParserCString("%s does not name a fixed-array type"), cast(*u8)(*(((buffers).type).items)))
                 return 1
             }
@@ -232,7 +173,7 @@ evaluate_bounds_law_with_buffers :: (module: *IR.ZirModule, law: *IR.ZirLaw, det
     }
     payload: *u8 = skip_ws(cast(*u8)(*((law).payload)))
     resolved: *u8 = payload
-    element: CoreArray128_u8
+    element: FixedArray(u8, 128)
     capacity: s32
     {
         depth: s32 = 0
@@ -258,7 +199,7 @@ evaluate_bounds_law_with_buffers :: (module: *IR.ZirModule, law: *IR.ZirLaw, det
             ParserPost0(*(depth))
         }
     }
-    if ((strlen(resolved) >= cast(usize)size_of(CoreArray4096_u8)) || !(ArrayElementType(resolved, cast(*u8)(*((element).items)), cast(usize)size_of(CoreArray128_u8), *(capacity)) != 0)) {
+    if ((strlen(resolved) >= cast(usize)size_of(FixedArray(u8, 4096))) || !(ArrayElementType(resolved, cast(*u8)(*((element).items)), cast(usize)size_of(FixedArray(u8, 128)), *(capacity)) != 0)) {
         snprintf(detail, size, ParserCString("%s does not name a fixed-array type"), cast(*u8)(*((law).payload)))
         return 1
     }
@@ -267,10 +208,10 @@ evaluate_bounds_law_with_buffers :: (module: *IR.ZirModule, law: *IR.ZirLaw, det
         return 0
     }
     close: *u8 = strchr(resolved, 93)
-    bound: CoreArray128_u8
+    bound: FixedArray(u8, 128)
     value: s64 = cast(s64)(0)
     length: usize
-    if (((close == cast(*u8)((null))) || ((ParserSet1(*(length), cast(usize)((((cast(isize)(cast(usize)(close) - cast(usize)(resolved)) / cast(isize)size_of(u8)) - cast(isize)(1)))))) == cast(usize)(0))) || (length >= cast(usize)size_of(CoreArray128_u8))) {
+    if (((close == cast(*u8)((null))) || ((ParserSet1(*(length), cast(usize)((((cast(isize)(cast(usize)(close) - cast(usize)(resolved)) / cast(isize)size_of(u8)) - cast(isize)(1)))))) == cast(usize)(0))) || (length >= cast(usize)size_of(FixedArray(u8, 128)))) {
         snprintf(detail, size, ParserCString("%s has a malformed bound"), cast(*u8)(*((law).payload)))
         return 1
     }
@@ -302,7 +243,7 @@ evaluate_bounds_law :: (module: *IR.ZirModule, law: *IR.ZirLaw, detail: *u8, siz
 portable_signature_type :: (module: *IR.ZirModule, type: *u8, depth: s32) -> s32 {
     record: *IR.ZirType
     dot: *u8
-    name: CoreArray128_u8
+    name: FixedArray(u8, 128)
     if (depth >= 32) {
         return 0
     }
@@ -311,7 +252,7 @@ portable_signature_type :: (module: *IR.ZirModule, type: *u8, depth: s32) -> s32
         return 1
     }
     dot = strchr(type, 46)
-    if ((dot != cast(*u8)((null))) && ((cast(isize)(cast(usize)(dot) - cast(usize)(type)) / cast(isize)size_of(u8)) < cast(isize)(cast(usize)size_of(CoreArray128_u8)))) {
+    if ((dot != cast(*u8)((null))) && ((cast(isize)(cast(usize)(dot) - cast(usize)(type)) / cast(isize)size_of(u8)) < cast(isize)(cast(usize)size_of(FixedArray(u8, 128))))) {
         memcpy(cast(*void)(cast(*u8)(*((name).items))), cast(*void)(type), cast(usize)(((cast(isize)(cast(usize)(dot) - cast(usize)(type)) / cast(isize)size_of(u8)))))
         (name).items[(cast(isize)(cast(usize)(dot) - cast(usize)(type)) / cast(isize)size_of(u8))] = cast(u8)(0)
         type = cast(*u8)(*((name).items))
@@ -394,13 +335,13 @@ evaluate_abi_law :: (module: *IR.ZirModule, law: *IR.ZirLaw, detail: *u8, size: 
 
 #scope_file
 evaluate_size_law :: (module: *IR.ZirModule, law: *IR.ZirLaw, detail: *u8, size: usize) -> s32 {
-    ops: CoreArray3__u8 = .{items = .{ParserCString("=="), ParserCString(">="), ParserCString("<=")}}
+    ops: FixedArray(*u8, 3) = .{items = .{ParserCString("=="), ParserCString(">="), ParserCString("<=")}}
     {
         o: s32 = 0
         while check_loop_9 := (o < 3) {
             op: *u8 = strstr(cast(*u8)(*((law).payload)), (ops).items[o])
-            type: CoreArray4096_u8
-            wanted_text: CoreArray128_u8
+            type: FixedArray(u8, 4096)
+            wanted_text: FixedArray(u8, 128)
             bytes: usize = cast(usize)(0)
             alignment: usize = cast(usize)(0)
             wanted: s64 = cast(s64)(0)
@@ -410,13 +351,13 @@ evaluate_size_law :: (module: *IR.ZirModule, law: *IR.ZirLaw, detail: *u8, size:
                 continue check_loop_9
             }
             length = cast(usize)(((cast(isize)(cast(usize)(op) - cast(usize)(cast(*u8)(*((law).payload)))) / cast(isize)size_of(u8))))
-            if ((length == cast(usize)(0)) || (length >= cast(usize)size_of(CoreArray4096_u8))) {
+            if ((length == cast(usize)(0)) || (length >= cast(usize)size_of(FixedArray(u8, 4096)))) {
                 break check_loop_9
             }
             memcpy(cast(*void)(cast(*u8)(*((type).items))), cast(*void)(cast(*u8)(*((law).payload))), length)
             (type).items[length] = cast(u8)(0)
             trim_in_place(cast(*u8)(*((type).items)))
-            snprintf(cast(*u8)(*((wanted_text).items)), cast(usize)size_of(CoreArray128_u8), ParserCString("%s"), skip_ws(cast(*u8)(cast(usize)(op) + cast(usize)(2) * size_of(u8))))
+            snprintf(cast(*u8)(*((wanted_text).items)), cast(usize)size_of(FixedArray(u8, 128)), ParserCString("%s"), skip_ws(cast(*u8)(cast(usize)(op) + cast(usize)(2) * size_of(u8))))
             trim_in_place(cast(*u8)(*((wanted_text).items)))
             if !(EvaluateCompileExpression(module, cast(*u8)(*((wanted_text).items)), (law).span, 0, *(wanted)) != 0) {
                 snprintf(detail, size, ParserCString("comparison size %s is not a compile-time value"), cast(*u8)(*((wanted_text).items)))
@@ -463,7 +404,7 @@ forall_enum_members :: (type: *IR.ZirType, values: *s64, max: s32) -> s32 {
     cursor: *u8 = cast(*u8)(*((type).body))
     count: s32 = 0
     while check_loop_10 := ((cursor)[0] != 0) {
-        member: CoreArray128_u8
+        member: FixedArray(u8, 128)
         length: usize = cast(usize)(0)
         value: s64
         while check_loop_11 := ((cast(s32)(cast(s8)((cursor)[0])) == 44) || (isspace(cast(s32)(((cast(u8)((cursor)[0]))))) != 0)) {
@@ -472,7 +413,7 @@ forall_enum_members :: (type: *IR.ZirType, values: *s64, max: s32) -> s32 {
         if (cast(s32)(cast(s8)((cursor)[0])) == 0) {
             break check_loop_10
         }
-        while check_loop_12 := (((isalnum(cast(s32)(((cast(u8)((cursor)[0]))))) != 0) || (cast(s32)(cast(s8)((cursor)[0])) == 95)) && ((length + cast(usize)(1)) < cast(usize)size_of(CoreArray128_u8))) {
+        while check_loop_12 := (((isalnum(cast(s32)(((cast(u8)((cursor)[0]))))) != 0) || (cast(s32)(cast(s8)((cursor)[0])) == 95)) && ((length + cast(usize)(1)) < cast(usize)size_of(FixedArray(u8, 128)))) {
             (member).items[ParserPost4(*(length))] = (ParserPost3(*(cursor)))[0]
         }
         (member).items[length] = cast(u8)(0)
@@ -490,18 +431,18 @@ forall_enum_members :: (type: *IR.ZirType, values: *s64, max: s32) -> s32 {
 
 #scope_file
 evaluate_forall_law_with :: (module: *IR.ZirModule, law: *IR.ZirLaw, detail: *u8, size: usize, buffers: *ForallBuffers, evidence: *IR.ZirLawEvidence) -> s32 {
-    names: *CoreArray128_u8 = cast(*CoreArray128_u8)(*(((buffers).names).items))
-    types: *CoreArray128_u8 = cast(*CoreArray128_u8)(*(((buffers).types).items))
+    names: *FixedArray(u8, 128) = cast(*FixedArray(u8, 128))(*(((buffers).names).items))
+    types: *FixedArray(u8, 128) = cast(*FixedArray(u8, 128))(*(((buffers).types).items))
     head: *u8 = cast(*u8)(*(((buffers).head).items))
-    parts: *CoreArray4096_u8 = cast(*CoreArray4096_u8)(*(((buffers).parts).items))
-    low: CoreArray8_s64
-    span_count: CoreArray8_s64
-    index: CoreArray8_s64
-    values: CoreArray8_s64
-    element_span: CoreArray8_s64
-    is_enum: CoreArray8_s32
-    array_length: CoreArray8_s32
-    exprs: *CoreArray128_u8 = cast(*CoreArray128_u8)(*(((buffers).exprs).items))
+    parts: *FixedArray(u8, 4096) = cast(*FixedArray(u8, 4096))(*(((buffers).parts).items))
+    low: FixedArray(s64, 8)
+    span_count: FixedArray(s64, 8)
+    index: FixedArray(s64, 8)
+    values: FixedArray(s64, 8)
+    element_span: FixedArray(s64, 8)
+    is_enum: FixedArray(s32, 8)
+    array_length: FixedArray(s32, 8)
+    exprs: *FixedArray(u8, 128) = cast(*FixedArray(u8, 128))(*(((buffers).exprs).items))
     arrow: *u8 = strstr(cast(*u8)(*((law).payload)), ParserCString("=>"))
     body: *u8
     total: s64 = cast(s64)(1)
@@ -513,7 +454,7 @@ evaluate_forall_law_with :: (module: *IR.ZirModule, law: *IR.ZirLaw, detail: *u8
     }
     body = skip_ws(cast(*u8)(cast(usize)(arrow) + cast(usize)(2) * size_of(u8)))
     snprintf(head, cast(usize)(4096), ParserCString("%.*s"), cast(s32)(((cast(isize)(cast(usize)(arrow) - cast(usize)(cast(*u8)(*((law).payload)))) / cast(isize)size_of(u8)))), cast(*u8)(*((law).payload)))
-    count = split_top_level(head, cast(*u8)(*((parts)[0]).items[0]), 8, cast(usize)size_of(CoreArray4096_u8))
+    count = split_top_level(head, cast(*u8)(*((parts)[0]).items[0]), 8, cast(usize)size_of(FixedArray(u8, 4096)))
     if ((count <= 0) || (cast(s32)(cast(s8)((body)[0])) == 0)) {
         snprintf(detail, size, ParserCString("forall laws need variables and a condition"))
         return 1
@@ -572,19 +513,19 @@ evaluate_forall_law_with :: (module: *IR.ZirModule, law: *IR.ZirLaw, detail: *u8
             if ((cast(s32)(cast(s8)((skip_ws(cast(*u8)(cast(usize)(colon) + cast(usize)(1) * size_of(u8))))[0])) == 91) && (dots != cast(*u8)((null)))) {
                 open: *u8 = skip_ws(cast(*u8)(cast(usize)(colon) + cast(usize)(1) * size_of(u8)))
                 close: *u8 = strchr(open, 93)
-                length_text: CoreArray128_u8
-                lo_text: CoreArray128_u8
-                hi_text: CoreArray128_u8
+                length_text: FixedArray(u8, 128)
+                lo_text: FixedArray(u8, 128)
+                hi_text: FixedArray(u8, 128)
                 length: s64 = cast(s64)(0)
                 high: s64 = cast(s64)(0)
                 cases: s64 = cast(s64)(1)
-                if (((close == cast(*u8)((null))) || (close > dots)) || (cast(usize)((((cast(isize)(cast(usize)(close) - cast(usize)(open)) / cast(isize)size_of(u8)) - cast(isize)(1)))) >= cast(usize)size_of(CoreArray128_u8))) {
+                if (((close == cast(*u8)((null))) || (close > dots)) || (cast(usize)((((cast(isize)(cast(usize)(close) - cast(usize)(open)) / cast(isize)size_of(u8)) - cast(isize)(1)))) >= cast(usize)size_of(FixedArray(u8, 128)))) {
                     snprintf(detail, size, ParserCString("%s needs `[N]LO..HI`"), cast(*u8)(*((names)[v]).items[0]))
                     return 1
                 }
-                snprintf(cast(*u8)(*((length_text).items)), cast(usize)size_of(CoreArray128_u8), ParserCString("%.*s"), cast(s32)((((cast(isize)(cast(usize)(close) - cast(usize)(open)) / cast(isize)size_of(u8)) - cast(isize)(1)))), cast(*u8)(cast(usize)(open) + cast(usize)(1) * size_of(u8)))
-                snprintf(cast(*u8)(*((lo_text).items)), cast(usize)size_of(CoreArray128_u8), ParserCString("%.*s"), cast(s32)((((cast(isize)(cast(usize)(dots) - cast(usize)(close)) / cast(isize)size_of(u8)) - cast(isize)(1)))), cast(*u8)(cast(usize)(close) + cast(usize)(1) * size_of(u8)))
-                snprintf(cast(*u8)(*((hi_text).items)), cast(usize)size_of(CoreArray128_u8), ParserCString("%s"), cast(*u8)(cast(usize)(dots) + cast(usize)(2) * size_of(u8)))
+                snprintf(cast(*u8)(*((length_text).items)), cast(usize)size_of(FixedArray(u8, 128)), ParserCString("%.*s"), cast(s32)((((cast(isize)(cast(usize)(close) - cast(usize)(open)) / cast(isize)size_of(u8)) - cast(isize)(1)))), cast(*u8)(cast(usize)(open) + cast(usize)(1) * size_of(u8)))
+                snprintf(cast(*u8)(*((lo_text).items)), cast(usize)size_of(FixedArray(u8, 128)), ParserCString("%.*s"), cast(s32)((((cast(isize)(cast(usize)(dots) - cast(usize)(close)) / cast(isize)size_of(u8)) - cast(isize)(1)))), cast(*u8)(cast(usize)(close) + cast(usize)(1) * size_of(u8)))
+                snprintf(cast(*u8)(*((hi_text).items)), cast(usize)size_of(FixedArray(u8, 128)), ParserCString("%s"), cast(*u8)(cast(usize)(dots) + cast(usize)(2) * size_of(u8)))
                 trim_in_place(cast(*u8)(*((length_text).items)))
                 trim_in_place(cast(*u8)(*((lo_text).items)))
                 trim_in_place(cast(*u8)(*((hi_text).items)))
@@ -619,9 +560,9 @@ evaluate_forall_law_with :: (module: *IR.ZirModule, law: *IR.ZirLaw, detail: *u8
             } else {
                 if (dots == cast(*u8)((null))) {
                     type: *IR.ZirType
-                    type_name: CoreArray128_u8
+                    type_name: FixedArray(u8, 128)
                     members: s32
-                    snprintf(cast(*u8)(*((type_name).items)), cast(usize)size_of(CoreArray128_u8), ParserCString("%s"), cast(*u8)(cast(usize)(colon) + cast(usize)(1) * size_of(u8)))
+                    snprintf(cast(*u8)(*((type_name).items)), cast(usize)size_of(FixedArray(u8, 128)), ParserCString("%s"), cast(*u8)(cast(usize)(colon) + cast(usize)(1) * size_of(u8)))
                     trim_in_place(cast(*u8)(*((type_name).items)))
                     type = FindType(module, cast(*u8)(*((type_name).items)), null)
                     if ((type == cast(*IR.ZirType)((null))) || !((type).is_enum != 0)) {
@@ -638,11 +579,11 @@ evaluate_forall_law_with :: (module: *IR.ZirModule, law: *IR.ZirLaw, detail: *u8
                     (low).items[v] = cast(s64)(0)
                     (span_count).items[v] = cast(s64)(members)
                 } else {
-                    lo_text: CoreArray128_u8
-                    hi_text: CoreArray128_u8
+                    lo_text: FixedArray(u8, 128)
+                    hi_text: FixedArray(u8, 128)
                     high: s64 = cast(s64)(0)
-                    snprintf(cast(*u8)(*((lo_text).items)), cast(usize)size_of(CoreArray128_u8), ParserCString("%.*s"), cast(s32)((((cast(isize)(cast(usize)(dots) - cast(usize)(colon)) / cast(isize)size_of(u8)) - cast(isize)(1)))), cast(*u8)(cast(usize)(colon) + cast(usize)(1) * size_of(u8)))
-                    snprintf(cast(*u8)(*((hi_text).items)), cast(usize)size_of(CoreArray128_u8), ParserCString("%s"), cast(*u8)(cast(usize)(dots) + cast(usize)(2) * size_of(u8)))
+                    snprintf(cast(*u8)(*((lo_text).items)), cast(usize)size_of(FixedArray(u8, 128)), ParserCString("%.*s"), cast(s32)((((cast(isize)(cast(usize)(dots) - cast(usize)(colon)) / cast(isize)size_of(u8)) - cast(isize)(1)))), cast(*u8)(cast(usize)(colon) + cast(usize)(1) * size_of(u8)))
+                    snprintf(cast(*u8)(*((hi_text).items)), cast(usize)size_of(FixedArray(u8, 128)), ParserCString("%s"), cast(*u8)(cast(usize)(dots) + cast(usize)(2) * size_of(u8)))
                     trim_in_place(cast(*u8)(*((lo_text).items)))
                     trim_in_place(cast(*u8)(*((hi_text).items)))
                     if (!(EvaluateCompileExpression(module, cast(*u8)(*((lo_text).items)), (law).span, 0, cast(*s64)(cast(usize)(cast(*s64)(*((low).items))) + cast(usize)(v) * size_of(s64))) != 0) || !(EvaluateCompileExpression(module, cast(*u8)(*((hi_text).items)), (law).span, 0, *(high)) != 0)) {
@@ -670,7 +611,7 @@ evaluate_forall_law_with :: (module: *IR.ZirModule, law: *IR.ZirLaw, detail: *u8
             ParserPost0(*(v))
         }
     }
-    condition: *void = PrepareBoundCondition(module, body, (law).span, cast(*CoreArray128_u8)(names), cast(*CoreArray128_u8)(types), count)
+    condition: *void = PrepareBoundCondition(module, body, (law).span, cast(*FixedArray(u8, 128))(names), cast(*FixedArray(u8, 128))(types), count)
     status: s32 = 0
     {
         while check_loop_19 := true {
@@ -681,7 +622,7 @@ evaluate_forall_law_with :: (module: *IR.ZirModule, law: *IR.ZirLaw, detail: *u8
                     ((exprs)[v]).items[0] = cast(u8)(0)
                     (values).items[v] = (ifx ((is_enum).items[v] != 0) then (((buffers).members).items[v]).items[(index).items[v]] else ((low).items[v] + (index).items[v]))
                     if ((array_length).items[v] > 0) {
-                        digits: CoreArray16_s64
+                        digits: FixedArray(s64, 16)
                         rest: s64 = (index).items[v]
                         used: usize = cast(usize)(snprintf(cast(*u8)(*((exprs)[v]).items[0]), cast(usize)(128), ParserCString("s32.[")))
                         {
@@ -706,7 +647,7 @@ evaluate_forall_law_with :: (module: *IR.ZirModule, law: *IR.ZirLaw, detail: *u8
                     ParserPost0(*(v))
                 }
             }
-            if !(EvaluateBoundCondition(condition, cast(*CoreArray128_u8)(exprs), cast(*s64)(*((values).items)), *(truth)) != 0) {
+            if !(EvaluateBoundCondition(condition, cast(*FixedArray(u8, 128))(exprs), cast(*s64)(*((values).items)), *(truth)) != 0) {
                 used: usize = cast(usize)(snprintf(detail, size, ParserCString("condition is outside the compile-time evaluator at")))
                 {
                     v: s32 = 0
@@ -799,13 +740,13 @@ evaluate_law_uncached :: (module: *IR.ZirModule, law: *IR.ZirLaw, detail: *u8, s
     waived: s32 = (evidence).waived
     memset(cast(*void)(evidence), 0, cast(usize)size_of(IR.ZirLawEvidence))
     (evidence).waived = waived
-    copy_text(cast(*u8)(*((evidence).method)), cast(usize)size_of(CoreArray16_u8), (ifx !(strcmp(cast(*u8)(*((law).kind)), ParserCString("theorem")) != 0) then ParserCString("kernel") else (ifx !(strcmp(cast(*u8)(*((law).kind)), ParserCString("forall")) != 0) then ParserCString("exhaustive") else (ifx !(strcmp(cast(*u8)(*((law).kind)), ParserCString("custom")) != 0) then ParserCString("evaluation") else ParserCString("structural")))))
+    copy_text(cast(*u8)(*((evidence).method)), cast(usize)size_of(FixedArray(u8, 16)), (ifx !(strcmp(cast(*u8)(*((law).kind)), ParserCString("theorem")) != 0) then ParserCString("kernel") else (ifx !(strcmp(cast(*u8)(*((law).kind)), ParserCString("forall")) != 0) then ParserCString("exhaustive") else (ifx !(strcmp(cast(*u8)(*((law).kind)), ParserCString("custom")) != 0) then ParserCString("evaluation") else ParserCString("structural")))))
     arrow: *u8 = strstr(cast(*u8)(*((law).payload)), ParserCString("=>"))
     if ((arrow != null) && (!(strcmp(cast(*u8)(*((law).kind)), ParserCString("forall")) != 0) || !(strcmp(cast(*u8)(*((law).kind)), ParserCString("theorem")) != 0))) {
-        snprintf(cast(*u8)(*((evidence).domain)), cast(usize)size_of(CoreArray4096_u8), ParserCString("%.*s"), cast(s32)(((cast(isize)(cast(usize)(arrow) - cast(usize)(cast(*u8)(*((law).payload)))) / cast(isize)size_of(u8)))), cast(*u8)(*((law).payload)))
+        snprintf(cast(*u8)(*((evidence).domain)), cast(usize)size_of(FixedArray(u8, 4096)), ParserCString("%.*s"), cast(s32)(((cast(isize)(cast(usize)(arrow) - cast(usize)(cast(*u8)(*((law).payload)))) / cast(isize)size_of(u8)))), cast(*u8)(*((law).payload)))
         trim_in_place(cast(*u8)(*((evidence).domain)))
     } else {
-        copy_text(cast(*u8)(*((evidence).domain)), cast(usize)size_of(CoreArray4096_u8), cast(*u8)(*((law).payload)))
+        copy_text(cast(*u8)(*((evidence).domain)), cast(usize)size_of(FixedArray(u8, 4096)), cast(*u8)(*((law).payload)))
     }
     (detail)[0] = cast(u8)(0)
     if !(strcmp(cast(*u8)(*((law).kind)), ParserCString("type")) != 0) {
@@ -960,8 +901,8 @@ check_law_gates :: (programs: **IR.ZirProgram, count: s32) -> s32 {
                         l: s32 = 0
                         while check_loop_38 := (l < (module).law_count) {
                             law: *IR.ZirLaw = cast(*IR.ZirLaw)(cast(usize)((module).laws) + cast(usize)(l) * size_of(IR.ZirLaw))
-                            detail: CoreArray4096_u8
-                            status: s32 = EvaluateLaw((programs)[p], module, law, cast(*u8)(*((detail).items)), cast(usize)size_of(CoreArray4096_u8))
+                            detail: FixedArray(u8, 4096)
+                            status: s32 = EvaluateLaw((programs)[p], module, law, cast(*u8)(*((detail).items)), cast(usize)size_of(FixedArray(u8, 4096)))
                             (((cast(*IR.ZirLaw)(law))).evidence).waived = law_waived(programs, count, law)
                             if ((status == 2) && (law_waived(programs, count, law) != 0)) {
                                 ParserPost0(*(l))
@@ -1039,8 +980,8 @@ PrintLawResults :: (programs: **IR.ZirProgram, count: s32, out: *void) {
                         l: s32 = 0
                         while check_loop_42 := (l < (module).law_count) {
                             law: *IR.ZirLaw = cast(*IR.ZirLaw)(cast(usize)((module).laws) + cast(usize)(l) * size_of(IR.ZirLaw))
-                            detail: CoreArray4096_u8
-                            status: s32 = EvaluateLaw((programs)[p], module, law, cast(*u8)(*((detail).items)), cast(usize)size_of(CoreArray4096_u8))
+                            detail: FixedArray(u8, 4096)
+                            status: s32 = EvaluateLaw((programs)[p], module, law, cast(*u8)(*((detail).items)), cast(usize)size_of(FixedArray(u8, 4096)))
                             fprintf(out, ParserCString("{\"law\":"))
                             print_json_string(out, cast(*u8)(*((law).name)))
                             fprintf(out, ParserCString(",\"kind\":"))
@@ -1258,7 +1199,7 @@ owned_array :: (fn: *IR.ZirFunction, before: s32, name: *u8) -> s32 {
 
 #scope_file
 type_refers :: (module: *IR.ZirModule, type: *u8, depth: s32) -> s32 {
-    element: CoreArray128_u8
+    element: FixedArray(u8, 128)
     offset: usize = cast(usize)(0)
     field: IR.ZirTypeField
     status: s32
@@ -1269,7 +1210,7 @@ type_refers :: (module: *IR.ZirModule, type: *u8, depth: s32) -> s32 {
     if ((((cast(s32)(cast(s8)((type)[0])) == 42) || !(strcmp(type, ParserCString("string")) != 0)) || (slice_type(type) != 0)) || (VecElementType(module, type, null, cast(usize)(0)) != 0)) {
         return 1
     }
-    if (ArrayElementType(type, cast(*u8)(*((element).items)), cast(usize)size_of(CoreArray128_u8), null) != 0) {
+    if (ArrayElementType(type, cast(*u8)(*((element).items)), cast(usize)size_of(FixedArray(u8, 128)), null) != 0) {
         return type_refers(module, cast(*u8)(*((element).items)), (depth + 1))
     }
     record: *IR.ZirType = FindType(module, type, null)
@@ -1399,10 +1340,10 @@ check_slot_writes :: (fn: *IR.ZirFunction, while_index: s32, close: s32, binder:
         s: s32 = (while_index + 2)
         while check_loop_53 := (s < close) {
             st: *IR.ZirStmt = cast(*IR.ZirStmt)(cast(usize)((fn).stmts) + cast(usize)(s) * size_of(IR.ZirStmt))
-            name: CoreArray128_u8
+            name: FixedArray(u8, 128)
             through_pointer: s32 = 0
             through_view: s32 = 0
-            if ((stmt_declares_name(st, binder) != 0) || ((((cast(s32)((st).kind) == cast(s32)(4)) && ((st).lhs_root >= 0)) && (destination_identifier(fn, (st).lhs_root, cast(*u8)(*((name).items)), cast(usize)size_of(CoreArray128_u8), *(through_pointer), *(through_view)) != 0)) && (strcmp(cast(*u8)(*((name).items)), binder) == 0))) {
+            if ((stmt_declares_name(st, binder) != 0) || ((((cast(s32)((st).kind) == cast(s32)(4)) && ((st).lhs_root >= 0)) && (destination_identifier(fn, (st).lhs_root, cast(*u8)(*((name).items)), cast(usize)size_of(FixedArray(u8, 128)), *(through_pointer), *(through_view)) != 0)) && (strcmp(cast(*u8)(*((name).items)), binder) == 0))) {
                 Diagnostic((st).span, ParserCString("parallel.memory"), ParserCString("#parallel slot writes need the loop binding unchanged: %s"), binder)
                 return 0
             }
@@ -1423,7 +1364,7 @@ check_slot_writes :: (fn: *IR.ZirFunction, while_index: s32, close: s32, binder:
                 s: s32 = (while_index + 1)
                 while check_loop_55 := (s < close) {
                     st: *IR.ZirStmt = cast(*IR.ZirStmt)(cast(usize)((fn).stmts) + cast(usize)(s) * size_of(IR.ZirStmt))
-                    roots: CoreArray2_s32 = .{items = .{(st).expr_root, (st).lhs_root}}
+                    roots: FixedArray(s32, 2) = .{items = .{(st).expr_root, (st).lhs_root}}
                     {
                         r: s32 = 0
                         while check_loop_56 := (r < 2) {
@@ -1479,7 +1420,7 @@ check_windows :: (fn: *IR.ZirFunction, while_index: s32, close: s32, sources: **
                 s: s32 = (while_index + 1)
                 while check_loop_60 := (s < close) {
                     st: *IR.ZirStmt = cast(*IR.ZirStmt)(cast(usize)((fn).stmts) + cast(usize)(s) * size_of(IR.ZirStmt))
-                    roots: CoreArray2_s32 = .{items = .{(st).expr_root, (st).lhs_root}}
+                    roots: FixedArray(s32, 2) = .{items = .{(st).expr_root, (st).lhs_root}}
                     {
                         r: s32 = 0
                         while check_loop_61 := (r < 2) {
@@ -1518,7 +1459,7 @@ check_view_writes :: (module: *IR.ZirModule, fn: *IR.ZirFunction, while_index: s
         s: s32 = (while_index + 1)
         while check_loop_63 := (s < close) {
             st: *IR.ZirStmt = cast(*IR.ZirStmt)(cast(usize)((fn).stmts) + cast(usize)(s) * size_of(IR.ZirStmt))
-            roots: CoreArray2_s32 = .{items = .{(st).expr_root, (st).lhs_root}}
+            roots: FixedArray(s32, 2) = .{items = .{(st).expr_root, (st).lhs_root}}
             {
                 r: s32 = 0
                 while check_loop_64 := (r < 2) {
@@ -1558,8 +1499,8 @@ check_view_writes :: (module: *IR.ZirModule, fn: *IR.ZirFunction, while_index: s
                                 e = ExprWalkNext(*(walk))
                                 continue check_loop_65
                             }
-                            element: CoreArray128_u8
-                            checked: s32 = cast(s32)((!(strcmp(type, ParserCString("string")) != 0) || ((SliceElementType(type, cast(*u8)(*((element).items)), cast(usize)size_of(CoreArray128_u8)) != 0) && !(type_refers(module, cast(*u8)(*((element).items)), 0) != 0))) || ((ArrayElementType(type, cast(*u8)(*((element).items)), cast(usize)size_of(CoreArray128_u8), null) != 0) && !(type_refers(module, cast(*u8)(*((element).items)), 0) != 0)))
+                            element: FixedArray(u8, 128)
+                            checked: s32 = cast(s32)((!(strcmp(type, ParserCString("string")) != 0) || ((SliceElementType(type, cast(*u8)(*((element).items)), cast(usize)size_of(FixedArray(u8, 128))) != 0) && !(type_refers(module, cast(*u8)(*((element).items)), 0) != 0))) || ((ArrayElementType(type, cast(*u8)(*((element).items)), cast(usize)size_of(FixedArray(u8, 128)), null) != 0) && !(type_refers(module, cast(*u8)(*((element).items)), 0) != 0)))
                             if (!(checked != 0) && (type_refers(module, type, 0) != 0)) {
                                 Diagnostic((st).span, ParserCString("parallel.memory"), ParserCString("#parallel writes through slices; %s refers to storage native code cannot check"), (expr).name)
                                 return 0
@@ -1625,7 +1566,7 @@ parameter_written :: (module: *IR.ZirModule, callee: *IR.ZirFunction, position: 
     if (!(slice_type(type) != 0) && (cast(s32)(cast(s8)((type)[0])) != 42)) {
         return 0
     }
-    views: CoreArray64__u8
+    views: FixedArray(*u8, 64)
     view_count: s32 = 0
     (views).items[ParserPost0(*(view_count))] = ((cast(*IR.ZirParameter)(*(parameters).items[0]))[position]).binding_name
     {
@@ -1654,10 +1595,10 @@ parameter_written :: (module: *IR.ZirModule, callee: *IR.ZirFunction, position: 
         s: s32 = 0
         while check_loop_71 := (s < (callee).stmt_count) {
             st: *IR.ZirStmt = cast(*IR.ZirStmt)(cast(usize)((callee).stmts) + cast(usize)(s) * size_of(IR.ZirStmt))
-            name: CoreArray128_u8
+            name: FixedArray(u8, 128)
             through_pointer: s32 = 0
             through_view: s32 = 0
-            if (((((cast(s32)((st).kind) == cast(s32)(4)) && ((st).lhs_root >= 0)) && (destination_identifier(callee, (st).lhs_root, cast(*u8)(*((name).items)), cast(usize)size_of(CoreArray128_u8), *(through_pointer), *(through_view)) != 0)) && ((through_pointer != 0) || (through_view != 0))) && (name_listed(cast(**u8)(*((views).items)), view_count, cast(*u8)(*((name).items))) != 0)) {
+            if (((((cast(s32)((st).kind) == cast(s32)(4)) && ((st).lhs_root >= 0)) && (destination_identifier(callee, (st).lhs_root, cast(*u8)(*((name).items)), cast(usize)size_of(FixedArray(u8, 128)), *(through_pointer), *(through_view)) != 0)) && ((through_pointer != 0) || (through_view != 0))) && (name_listed(cast(**u8)(*((views).items)), view_count, cast(*u8)(*((name).items))) != 0)) {
                 return 1
             }
             ParserPost0(*(s))
@@ -1805,7 +1746,7 @@ check_parallel_region_in :: (program: *IR.ZirProgram, module: *IR.ZirModule, fn:
                     Diagnostic((st).span, ParserCString("gpu.pointer"), ParserCString("#parallel_gpu storage cannot hold pointers: %s"), ((st).names).name)
                     return 0
                 }
-                roots: CoreArray2_s32 = .{items = .{(st).expr_root, (st).lhs_root}}
+                roots: FixedArray(s32, 2) = .{items = .{(st).expr_root, (st).lhs_root}}
                 {
                     r: s32 = 0
                     while check_loop_79 := (r < 2) {
@@ -1886,12 +1827,12 @@ check_parallel_region_in :: (program: *IR.ZirProgram, module: *IR.ZirModule, fn:
         }
     }
     binder: *u8 = (ifx (cast(s32)((((fn).stmts)[(while_index + 1)]).kind) == cast(s32)(3)) then ((((fn).stmts)[(while_index + 1)]).names).name else null)
-    slot_arrays: CoreArray16__u8
+    slot_arrays: FixedArray(*u8, 16)
     slot_array_count: s32 = 0
-    window_names: CoreArray16__u8
-    window_sources: CoreArray16__u8
+    window_names: FixedArray(*u8, 16)
+    window_sources: FixedArray(*u8, 16)
     window_count: s32 = 0
-    own: CoreArray64__u8
+    own: FixedArray(*u8, 64)
     own_count: s32 = 0
     view_writes: s32 = 0
     {
@@ -1900,7 +1841,7 @@ check_parallel_region_in :: (program: *IR.ZirProgram, module: *IR.ZirModule, fn:
             st: *IR.ZirStmt = cast(*IR.ZirStmt)(cast(usize)((fn).stmts) + cast(usize)(s) * size_of(IR.ZirStmt))
             through_pointer: s32 = 0
             through_view: s32 = 0
-            name: CoreArray128_u8
+            name: FixedArray(u8, 128)
             is_body: s32 = cast(s32)((s > while_index) && (s < close))
             if ((((is_body != 0) && (binder != cast(*u8)((null)))) && (cast(s32)((st).kind) == cast(s32)(3))) && ((st).expr_root >= 0)) {
                 source: *u8 = window_source(fn, (st).expr_root, binder, scan, close, walk)
@@ -1917,8 +1858,8 @@ check_parallel_region_in :: (program: *IR.ZirProgram, module: *IR.ZirModule, fn:
                 return 0
             }
             if ((StatementHasAssembly(st) != 0) && (is_body != 0)) {
-                names: CoreArray30__u8
-                types: CoreArray30__u8
+                names: FixedArray(*u8, 30)
+                types: FixedArray(*u8, 30)
                 outputs: s32 = 0
                 operands: s32 = AssemblyBlockOperands(fn, s, cast(**u8)(*((names).items)), cast(**u8)(*((types).items)), 30, *(outputs))
                 if (operands < 0) {
@@ -1960,7 +1901,7 @@ check_parallel_region_in :: (program: *IR.ZirProgram, module: *IR.ZirModule, fn:
                 }
             } else {
                 if (((cast(s32)((st).kind) == cast(s32)(4)) && ((st).lhs_root >= 0)) && (is_body != 0)) {
-                    if !(destination_identifier(fn, (st).lhs_root, cast(*u8)(*((name).items)), cast(usize)size_of(CoreArray128_u8), *(through_pointer), *(through_view)) != 0) {
+                    if !(destination_identifier(fn, (st).lhs_root, cast(*u8)(*((name).items)), cast(usize)size_of(FixedArray(u8, 128)), *(through_pointer), *(through_view)) != 0) {
                         Diagnostic((st).span, ParserCString("parallel.memory"), ParserCString("#parallel writes need an iteration-local binding"))
                         return 0
                     }
@@ -1980,7 +1921,7 @@ check_parallel_region_in :: (program: *IR.ZirProgram, module: *IR.ZirModule, fn:
                 }
             }
             if (((st).expr_root >= 0) || ((st).lhs_root >= 0)) {
-                roots: CoreArray2_s32 = .{items = .{(st).expr_root, (st).lhs_root}}
+                roots: FixedArray(s32, 2) = .{items = .{(st).expr_root, (st).lhs_root}}
                 {
                     r: s32 = 0
                     while check_loop_88 := (r < 2) {

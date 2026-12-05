@@ -4,6 +4,39 @@
 
 #include "zir_string_types.h"
 #include "zir_slice.h"
+#ifndef ZIRAN_CONCRETE_FORWARD___type_9dadb3b766086791
+#define ZIRAN_CONCRETE_FORWARD___type_9dadb3b766086791
+typedef struct __type_9dadb3b766086791 __type_9dadb3b766086791;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_96b0e12b62bba748
+#define ZIRAN_CONCRETE_FORWARD___type_96b0e12b62bba748
+typedef struct __type_96b0e12b62bba748 __type_96b0e12b62bba748;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_d1d99a9e9293b500
+#define ZIRAN_CONCRETE_FORWARD___type_d1d99a9e9293b500
+typedef struct __type_d1d99a9e9293b500 __type_d1d99a9e9293b500;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_8864f9749fa7e205
+#define ZIRAN_CONCRETE_FORWARD___type_8864f9749fa7e205
+typedef struct __type_8864f9749fa7e205 __type_8864f9749fa7e205;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_dc406ab8cf493bb8
+#define ZIRAN_CONCRETE_FORWARD___type_dc406ab8cf493bb8
+typedef struct __type_dc406ab8cf493bb8 __type_dc406ab8cf493bb8;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_642a4a9f70f4cb42
+#define ZIRAN_CONCRETE_FORWARD___type_642a4a9f70f4cb42
+typedef struct __type_642a4a9f70f4cb42 __type_642a4a9f70f4cb42;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_738c4003d2646def
+#define ZIRAN_CONCRETE_FORWARD___type_738c4003d2646def
+typedef struct __type_738c4003d2646def __type_738c4003d2646def;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_c6144f70b72732a8
+#define ZIRAN_CONCRETE_FORWARD___type_c6144f70b72732a8
+typedef struct __type_c6144f70b72732a8 __type_c6144f70b72732a8;
+#endif
+#include "fixed_array.h"
 #include "foreign_ir.h"
 #include "foreign.h"
 #include "ir.h"
@@ -15,6 +48,62 @@
 
 #ifdef __cplusplus
 extern "C" {
+#endif
+#ifndef ZIRAN_CONCRETE___type_9dadb3b766086791
+#define ZIRAN_CONCRETE___type_9dadb3b766086791
+
+struct __type_9dadb3b766086791 {
+    uint8_t items[32768];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_96b0e12b62bba748
+#define ZIRAN_CONCRETE___type_96b0e12b62bba748
+
+struct __type_96b0e12b62bba748 {
+    uint8_t items[128];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_d1d99a9e9293b500
+#define ZIRAN_CONCRETE___type_d1d99a9e9293b500
+
+struct __type_d1d99a9e9293b500 {
+    uint8_t items[4096];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_8864f9749fa7e205
+#define ZIRAN_CONCRETE___type_8864f9749fa7e205
+
+struct __type_8864f9749fa7e205 {
+    uint8_t items[64];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_dc406ab8cf493bb8
+#define ZIRAN_CONCRETE___type_dc406ab8cf493bb8
+
+struct __type_dc406ab8cf493bb8 {
+    uint8_t items[1024];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_642a4a9f70f4cb42
+#define ZIRAN_CONCRETE___type_642a4a9f70f4cb42
+
+struct __type_642a4a9f70f4cb42 {
+    __type_96b0e12b62bba748 items[2];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_738c4003d2646def
+#define ZIRAN_CONCRETE___type_738c4003d2646def
+
+struct __type_738c4003d2646def {
+    uint8_t items[8192];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_c6144f70b72732a8
+#define ZIRAN_CONCRETE___type_c6144f70b72732a8
+
+struct __type_c6144f70b72732a8 {
+    StatementOutput items[64];
+};
 #endif
 void private_parse_parse_function_header(uint8_t* name, size_t name_size, uint8_t* args, size_t args_size, uint8_t* ret, size_t ret_size, uint8_t* line);
 int32_t private_parse_function_must_use(uint8_t* line, uint8_t* return_type, ZirSourceSpan span);
@@ -36,25 +125,25 @@ int32_t SavedParametersValid(ZirModule* module);
 int32_t private_parse_declare_module_parameters(ZirModule* module, uint8_t* source, uint8_t* rel, int32_t check_fit);
 int32_t private_parse_apply_module_parameters(ZirModule* module, uint8_t* source, uint8_t* rel, ZirImport* site, ZirConsts* consts);
 int32_t private_parse_parse_insert_line(uint8_t* line, uint8_t* name, size_t size, ZirSourceSpan span);
-int32_t private_parse_parse_foreign_library_line(uint8_t* path, int32_t line_no, uint8_t* line, ParserArray128_u8* names, ParserArray1024_u8* targets, int32_t* count);
-int32_t private_parse_parse_foreign_line(ZirModule* module, uint8_t* path, int32_t line_no, uint8_t* line, int32_t scope_public, int32_t scope_package, ParserArray128_u8* names, ParserArray1024_u8* targets, ParserArray1024_u8* paths, int32_t* file_private, int32_t count);
-uint8_t* parse_declaration_foreign_library_target(String library, uint8_t* path, ParserArray128_u8* names, ParserArray1024_u8* targets, ParserArray1024_u8* paths, int32_t* file_private, int32_t count);
-int32_t parse_declaration_parse_foreign_data_line(ZirModule* module, uint8_t* path, int32_t line_no, uint8_t* line, int32_t scope_public, int32_t scope_package, ParserArray128_u8* names, ParserArray1024_u8* targets, ParserArray1024_u8* paths, int32_t* file_private, int32_t count);
+int32_t private_parse_parse_foreign_library_line(uint8_t* path, int32_t line_no, uint8_t* line, __type_96b0e12b62bba748* names, __type_dc406ab8cf493bb8* targets, int32_t* count);
+int32_t private_parse_parse_foreign_line(ZirModule* module, uint8_t* path, int32_t line_no, uint8_t* line, int32_t scope_public, int32_t scope_package, __type_96b0e12b62bba748* names, __type_dc406ab8cf493bb8* targets, __type_dc406ab8cf493bb8* paths, int32_t* file_private, int32_t count);
+uint8_t* parse_declaration_foreign_library_target(String library, uint8_t* path, __type_96b0e12b62bba748* names, __type_dc406ab8cf493bb8* targets, __type_dc406ab8cf493bb8* paths, int32_t* file_private, int32_t count);
+int32_t parse_declaration_parse_foreign_data_line(ZirModule* module, uint8_t* path, int32_t line_no, uint8_t* line, int32_t scope_public, int32_t scope_package, __type_96b0e12b62bba748* names, __type_dc406ab8cf493bb8* targets, __type_dc406ab8cf493bb8* paths, int32_t* file_private, int32_t count);
 int32_t private_parse_brace_outside_literals(uint8_t* text);
 uint8_t* private_parse_opening_brace_outside_literals(uint8_t* text);
 int32_t private_parse_looks_like_function_header(uint8_t* line);
 int32_t private_parse_split_oneline_function(uint8_t* line, uint8_t* head, size_t head_size, uint8_t* body, size_t body_size);
 int32_t private_parse_symmetric_operator_wrapper(uint8_t* header, uint8_t* wrapper, size_t size, ZirSourceSpan span);
 void private_parse_defer_line(DeferredLines* lines, uint8_t* line, uint8_t* rel, int32_t line_no, int32_t scope_public, int32_t scope_file, int32_t scope_package);
-void private_parse_rename_local_procedures(uint8_t* line, size_t capacity, ParserArray2_ParserArray128_u8* names, int32_t count, ZirSourceSpan span);
-void private_parse_split_jai_control_line(uint8_t* line, size_t capacity, ParserArray32768_u8* queue, int32_t* count, ZirSourceSpan span);
+void private_parse_rename_local_procedures(uint8_t* line, size_t capacity, __type_642a4a9f70f4cb42* names, int32_t count, ZirSourceSpan span);
+void private_parse_split_jai_control_line(uint8_t* line, size_t capacity, __type_9dadb3b766086791* queue, int32_t* count, ZirSourceSpan span);
 int32_t private_parse_line_is_compile_else(uint8_t* line);
 int32_t private_parse_parse_cond_start(uint8_t* line, uint8_t** condition);
 int32_t private_parse_line_starts_compile_condition(uint8_t* line);
 int32_t private_parse_declare_multiple_results(ZirModule* module, uint8_t* name, uint8_t* ret, size_t ret_size, int32_t is_public, int32_t is_file_private, int32_t is_package_private, uint8_t* template_parameters, ZirSourceSpan span);
 int32_t private_parse_lower_multiple_return(uint8_t* text, size_t size, uint8_t* record, int32_t count, ZirSourceSpan span);
-int32_t private_parse_split_multiple_binding(uint8_t* text, ParserArray128_u8* targets, int32_t max, uint8_t* operator_local, uint8_t* value, size_t value_size);
-int32_t private_parse_expand_builder_print(uint8_t* text, ParserArray4096_u8* lines, int32_t max, ZirSourceSpan span);
+int32_t private_parse_split_multiple_binding(uint8_t* text, __type_96b0e12b62bba748* targets, int32_t max, uint8_t* operator_local, uint8_t* value, size_t value_size);
+int32_t private_parse_expand_builder_print(uint8_t* text, __type_d1d99a9e9293b500* lines, int32_t max, ZirSourceSpan span);
 Slice parse_declaration_parse_declaration_S14Slice_for_u8(uint8_t* data, int64_t count);
 Slice parse_declaration_parse_declaration_S14Slice_for_Declaration_NameReplacement(NameReplacement* data, int64_t count);
 Slice parse_declaration_parse_declaration_S14Slice_for_Declaration_StatementOutput(StatementOutput* data, int64_t count);

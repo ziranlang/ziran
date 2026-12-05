@@ -11,9 +11,9 @@
 #define ZIRAN_TYPE_FORWARD_Storage
 typedef struct Storage Storage;
 #endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray12_Storage
-#define ZIRAN_TYPE_FORWARD_ParserArray12_Storage
-typedef struct ParserArray12_Storage ParserArray12_Storage;
+#ifndef ZIRAN_CONCRETE_FORWARD___type_49251181d0ee2439
+#define ZIRAN_CONCRETE_FORWARD___type_49251181d0ee2439
+typedef struct __type_49251181d0ee2439 __type_49251181d0ee2439;
 #endif
 #ifndef ZIRAN_TYPE_FORWARD_CompilerContext
 #define ZIRAN_TYPE_FORWARD_CompilerContext
@@ -23,9 +23,9 @@ typedef struct CompilerContext CompilerContext;
 #define ZIRAN_TYPE_FORWARD_CompilerKeptText
 typedef struct CompilerKeptText CompilerKeptText;
 #endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray16__void
-#define ZIRAN_TYPE_FORWARD_ParserArray16__void
-typedef struct ParserArray16__void ParserArray16__void;
+#ifndef ZIRAN_CONCRETE_FORWARD___type_314b7d2a4668b1f7
+#define ZIRAN_CONCRETE_FORWARD___type_314b7d2a4668b1f7
+typedef struct __type_314b7d2a4668b1f7 __type_314b7d2a4668b1f7;
 #endif
 #ifndef ZIRAN_TYPE_FORWARD_CompilerScratch
 #define ZIRAN_TYPE_FORWARD_CompilerScratch
@@ -34,14 +34,6 @@ typedef struct CompilerScratch CompilerScratch;
 #ifndef ZIRAN_TYPE_FORWARD_CompilerScratchCache
 #define ZIRAN_TYPE_FORWARD_CompilerScratchCache
 typedef struct CompilerScratchCache CompilerScratchCache;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray12__void
-#define ZIRAN_TYPE_FORWARD_ParserArray12__void
-typedef struct ParserArray12__void ParserArray12__void;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray128_CompilerKeptText
-#define ZIRAN_TYPE_FORWARD_ParserArray128_CompilerKeptText
-typedef struct ParserArray128_CompilerKeptText ParserArray128_CompilerKeptText;
 #endif
 #ifndef ZIRAN_TYPE_FORWARD_CompilerMessageKind
 #define ZIRAN_TYPE_FORWARD_CompilerMessageKind
@@ -55,13 +47,29 @@ typedef struct CompilerMessage CompilerMessage;
 #define ZIRAN_TYPE_FORWARD_CompilerMessageSink
 typedef struct CompilerMessageSink CompilerMessageSink;
 #endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_314b792a4668ab2b
+#define ZIRAN_CONCRETE_FORWARD___type_314b792a4668ab2b
+typedef struct __type_314b792a4668ab2b __type_314b792a4668ab2b;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_7db685753cd30452
+#define ZIRAN_CONCRETE_FORWARD___type_7db685753cd30452
+typedef struct __type_7db685753cd30452 __type_7db685753cd30452;
+#endif
 #ifndef ZIRAN_TYPE_FORWARD_CompilerThread
 #define ZIRAN_TYPE_FORWARD_CompilerThread
 typedef struct CompilerThread CompilerThread;
 #endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_9dadb3b766086791
+#define ZIRAN_CONCRETE_FORWARD___type_9dadb3b766086791
+typedef struct __type_9dadb3b766086791 __type_9dadb3b766086791;
+#endif
 #ifndef ZIRAN_TYPE_FORWARD_JsonBuffer
 #define ZIRAN_TYPE_FORWARD_JsonBuffer
 typedef struct JsonBuffer JsonBuffer;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_738c4003d2646def
+#define ZIRAN_CONCRETE_FORWARD___type_738c4003d2646def
+typedef struct __type_738c4003d2646def __type_738c4003d2646def;
 #endif
 #ifndef ZIRAN_TYPE_FORWARD_DiagnosticVBuffers
 #define ZIRAN_TYPE_FORWARD_DiagnosticVBuffers
@@ -75,6 +83,10 @@ typedef struct DocumentStore DocumentStore;
 #define ZIRAN_TYPE_FORWARD_ParameterLists
 typedef struct ParameterLists ParameterLists;
 #endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_d1d99a9e9293b500
+#define ZIRAN_CONCRETE_FORWARD___type_d1d99a9e9293b500
+typedef struct __type_d1d99a9e9293b500 __type_d1d99a9e9293b500;
+#endif
 #ifndef ZIRAN_TYPE_FORWARD_PrintFormatPiecesBuffers
 #define ZIRAN_TYPE_FORWARD_PrintFormatPiecesBuffers
 typedef struct PrintFormatPiecesBuffers PrintFormatPiecesBuffers;
@@ -87,17 +99,21 @@ typedef struct S15OverlayState S15OverlayState;
 #define ZIRAN_TYPE_FORWARD_S15RawTexts
 typedef struct S15RawTexts S15RawTexts;
 #endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray256__CompilerScratch
-#define ZIRAN_TYPE_FORWARD_ParserArray256__CompilerScratch
-typedef struct ParserArray256__CompilerScratch ParserArray256__CompilerScratch;
+#ifndef ZIRAN_CONCRETE_FORWARD___type_ec0776bf374edf89
+#define ZIRAN_CONCRETE_FORWARD___type_ec0776bf374edf89
+typedef struct __type_ec0776bf374edf89 __type_ec0776bf374edf89;
 #endif
 #ifndef ZIRAN_TYPE_FORWARD_ScratchPools
 #define ZIRAN_TYPE_FORWARD_ScratchPools
 typedef struct ScratchPools ScratchPools;
 #endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray8_u32
-#define ZIRAN_TYPE_FORWARD_ParserArray8_u32
-typedef struct ParserArray8_u32 ParserArray8_u32;
+#ifndef ZIRAN_CONCRETE_FORWARD___type_c6e7a7186b5ab132
+#define ZIRAN_CONCRETE_FORWARD___type_c6e7a7186b5ab132
+typedef struct __type_c6e7a7186b5ab132 __type_c6e7a7186b5ab132;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_8864f9749fa7e205
+#define ZIRAN_CONCRETE_FORWARD___type_8864f9749fa7e205
+typedef struct __type_8864f9749fa7e205 __type_8864f9749fa7e205;
 #endif
 #ifndef ZIRAN_TYPE_FORWARD_Sha256
 #define ZIRAN_TYPE_FORWARD_Sha256
@@ -106,30 +122,6 @@ typedef struct Sha256 Sha256;
 #ifndef ZIRAN_TYPE_FORWARD_SourceFiles
 #define ZIRAN_TYPE_FORWARD_SourceFiles
 typedef struct SourceFiles SourceFiles;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray5__u8
-#define ZIRAN_TYPE_FORWARD_ParserArray5__u8
-typedef struct ParserArray5__u8 ParserArray5__u8;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray100_u8
-#define ZIRAN_TYPE_FORWARD_ParserArray100_u8
-typedef struct ParserArray100_u8 ParserArray100_u8;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray1_u8
-#define ZIRAN_TYPE_FORWARD_ParserArray1_u8
-typedef struct ParserArray1_u8 ParserArray1_u8;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray256_u8
-#define ZIRAN_TYPE_FORWARD_ParserArray256_u8
-typedef struct ParserArray256_u8 ParserArray256_u8;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray40_u8
-#define ZIRAN_TYPE_FORWARD_ParserArray40_u8
-typedef struct ParserArray40_u8 ParserArray40_u8;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray64_u32
-#define ZIRAN_TYPE_FORWARD_ParserArray64_u32
-typedef struct ParserArray64_u32 ParserArray64_u32;
 #endif
 #ifndef ZIRAN_CALLABLE_S15Callback0
 #define ZIRAN_CALLABLE_S15Callback0
@@ -143,6 +135,7 @@ typedef void (*S15Callback1)(uint32_t*, uint8_t*, size_t);
 #define ZIRAN_CALLABLE_CompilerMessageHandler
 typedef void (*CompilerMessageHandler)(void*, CompilerMessage*);
 #endif
+#include "fixed_array.h"
 #include "ir.h"
 #include "parse_types.h"
 #include "check_types.h"
@@ -157,13 +150,16 @@ struct Storage {
     void* value;
     S15Callback0 destroy;
 };
+#ifndef ZIRAN_CONCRETE___type_49251181d0ee2439
+#define ZIRAN_CONCRETE___type_49251181d0ee2439
 
-struct ParserArray12_Storage {
+struct __type_49251181d0ee2439 {
     Storage items[12];
 };
+#endif
 
 struct CompilerContext {
-    ParserArray12_Storage storage;
+    __type_49251181d0ee2439 storage;
     uint8_t lock;
     size_t references;
     uint64_t identity;
@@ -175,15 +171,18 @@ struct CompilerKeptText {
     uint8_t* text;
     size_t length;
 };
+#ifndef ZIRAN_CONCRETE___type_314b7d2a4668b1f7
+#define ZIRAN_CONCRETE___type_314b7d2a4668b1f7
 
-struct ParserArray16__void {
+struct __type_314b7d2a4668b1f7 {
     void* items[16];
 };
+#endif
 
 struct CompilerScratch {
     void* key;
     S15Callback0 destroy;
-    ParserArray16__void items;
+    __type_314b7d2a4668b1f7 items;
     int32_t count;
     uint8_t lock;
     struct CompilerScratch* next;
@@ -192,14 +191,6 @@ struct CompilerScratch {
 struct CompilerScratchCache {
     uint64_t identity;
     CompilerScratch* pool;
-};
-
-struct ParserArray12__void {
-    void* items[12];
-};
-
-struct ParserArray128_CompilerKeptText {
-    CompilerKeptText items[128];
 };
 
 enum {
@@ -224,6 +215,20 @@ struct CompilerMessageSink {
     CompilerMessageHandler handler;
     void* user;
 };
+#ifndef ZIRAN_CONCRETE___type_314b792a4668ab2b
+#define ZIRAN_CONCRETE___type_314b792a4668ab2b
+
+struct __type_314b792a4668ab2b {
+    void* items[12];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_7db685753cd30452
+#define ZIRAN_CONCRETE___type_7db685753cd30452
+
+struct __type_7db685753cd30452 {
+    CompilerKeptText items[128];
+};
+#endif
 
 struct CompilerThread {
     void* memory;
@@ -231,21 +236,35 @@ struct CompilerThread {
     uint32_t recovery_depth;
     CompilerContext* context_local;
     uint64_t storage_identity;
-    ParserArray12__void storage_hints;
+    __type_314b792a4668ab2b storage_hints;
     uint64_t kept_identity;
-    ParserArray128_CompilerKeptText kept;
+    __type_7db685753cd30452 kept;
     CompilerMessageSink* message_sink;
     bool message_active;
 };
+#ifndef ZIRAN_CONCRETE___type_9dadb3b766086791
+#define ZIRAN_CONCRETE___type_9dadb3b766086791
+
+struct __type_9dadb3b766086791 {
+    uint8_t items[32768];
+};
+#endif
 
 struct JsonBuffer {
-    ParserArray32768_u8 bytes;
+    __type_9dadb3b766086791 bytes;
     size_t count;
     int32_t failed;
 };
+#ifndef ZIRAN_CONCRETE___type_738c4003d2646def
+#define ZIRAN_CONCRETE___type_738c4003d2646def
+
+struct __type_738c4003d2646def {
+    uint8_t items[8192];
+};
+#endif
 
 struct DiagnosticVBuffers {
-    ParserArray8192_u8 message;
+    __type_738c4003d2646def message;
     JsonBuffer json;
 };
 
@@ -261,10 +280,17 @@ struct ParameterLists {
     size_t count;
     size_t slots;
 };
+#ifndef ZIRAN_CONCRETE___type_d1d99a9e9293b500
+#define ZIRAN_CONCRETE___type_d1d99a9e9293b500
+
+struct __type_d1d99a9e9293b500 {
+    uint8_t items[4096];
+};
+#endif
 
 struct PrintFormatPiecesBuffers {
-    ParserArray4096_u8 bytes;
-    ParserArray4096_u8 literal;
+    __type_d1d99a9e9293b500 bytes;
+    __type_d1d99a9e9293b500 literal;
 };
 
 struct S15OverlayState {
@@ -284,24 +310,37 @@ struct S15RawTexts {
     size_t capacity;
     int32_t lock;
 };
+#ifndef ZIRAN_CONCRETE___type_ec0776bf374edf89
+#define ZIRAN_CONCRETE___type_ec0776bf374edf89
 
-struct ParserArray256__CompilerScratch {
+struct __type_ec0776bf374edf89 {
     CompilerScratch* items[256];
 };
+#endif
 
 struct ScratchPools {
-    ParserArray256__CompilerScratch buckets;
+    __type_ec0776bf374edf89 buckets;
     uint8_t lock;
 };
+#ifndef ZIRAN_CONCRETE___type_c6e7a7186b5ab132
+#define ZIRAN_CONCRETE___type_c6e7a7186b5ab132
 
-struct ParserArray8_u32 {
+struct __type_c6e7a7186b5ab132 {
     uint32_t items[8];
 };
+#endif
+#ifndef ZIRAN_CONCRETE___type_8864f9749fa7e205
+#define ZIRAN_CONCRETE___type_8864f9749fa7e205
+
+struct __type_8864f9749fa7e205 {
+    uint8_t items[64];
+};
+#endif
 
 struct Sha256 {
-    ParserArray8_u32 state;
+    __type_c6e7a7186b5ab132 state;
     uint64_t length;
-    ParserArray64_u8 block;
+    __type_8864f9749fa7e205 block;
     size_t used;
 };
 
@@ -312,30 +351,6 @@ struct SourceFiles {
     int32_t* slots;
     size_t slot_count;
     int32_t lock;
-};
-
-struct ParserArray5__u8 {
-    uint8_t* items[5];
-};
-
-struct ParserArray100_u8 {
-    uint8_t items[100];
-};
-
-struct ParserArray1_u8 {
-    uint8_t items[1];
-};
-
-struct ParserArray256_u8 {
-    uint8_t items[256];
-};
-
-struct ParserArray40_u8 {
-    uint8_t items[40];
-};
-
-struct ParserArray64_u32 {
-    uint32_t items[64];
 };
 size_t context_types_S15SupportSet0(size_t* p, size_t value);
 int32_t context_types_S15SupportPost1(int32_t* p);

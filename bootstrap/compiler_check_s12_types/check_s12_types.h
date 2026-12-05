@@ -17,13 +17,13 @@ typedef struct ActiveTextBorrow ActiveTextBorrow;
 #define ZIRAN_TYPE_FORWARD_BorrowBranch
 typedef struct BorrowBranch BorrowBranch;
 #endif
-#ifndef ZIRAN_TYPE_FORWARD_S12Array128_u8
-#define ZIRAN_TYPE_FORWARD_S12Array128_u8
-typedef struct S12Array128_u8 S12Array128_u8;
-#endif
 #ifndef ZIRAN_TYPE_FORWARD_Origin
 #define ZIRAN_TYPE_FORWARD_Origin
 typedef struct Origin Origin;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_96b0e12b62bba748
+#define ZIRAN_CONCRETE_FORWARD___type_96b0e12b62bba748
+typedef struct __type_96b0e12b62bba748 __type_96b0e12b62bba748;
 #endif
 #ifndef ZIRAN_TYPE_FORWARD_BorrowAddresses
 #define ZIRAN_TYPE_FORWARD_BorrowAddresses
@@ -93,25 +93,25 @@ typedef struct BorrowPath BorrowPath;
 #define ZIRAN_TYPE_FORWARD_BorrowSource
 typedef struct BorrowSource BorrowSource;
 #endif
-#ifndef ZIRAN_TYPE_FORWARD_S12Array4096_u8
-#define ZIRAN_TYPE_FORWARD_S12Array4096_u8
-typedef struct S12Array4096_u8 S12Array4096_u8;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_S12Array64_S12Array4096_u8
-#define ZIRAN_TYPE_FORWARD_S12Array64_S12Array4096_u8
-typedef struct S12Array64_S12Array4096_u8 S12Array64_S12Array4096_u8;
+#ifndef ZIRAN_CONCRETE_FORWARD___type_a6399aeda177801d
+#define ZIRAN_CONCRETE_FORWARD___type_a6399aeda177801d
+typedef struct __type_a6399aeda177801d __type_a6399aeda177801d;
 #endif
 #ifndef ZIRAN_TYPE_FORWARD_CheckFunctionBuffers
 #define ZIRAN_TYPE_FORWARD_CheckFunctionBuffers
 typedef struct CheckFunctionBuffers CheckFunctionBuffers;
 #endif
-#ifndef ZIRAN_TYPE_FORWARD_S12Array1024_u8
-#define ZIRAN_TYPE_FORWARD_S12Array1024_u8
-typedef struct S12Array1024_u8 S12Array1024_u8;
+#ifndef ZIRAN_CONCRETE_FORWARD___type_dc406ab8cf493bb8
+#define ZIRAN_CONCRETE_FORWARD___type_dc406ab8cf493bb8
+typedef struct __type_dc406ab8cf493bb8 __type_dc406ab8cf493bb8;
 #endif
-#ifndef ZIRAN_TYPE_FORWARD_S12Array8192_u8
-#define ZIRAN_TYPE_FORWARD_S12Array8192_u8
-typedef struct S12Array8192_u8 S12Array8192_u8;
+#ifndef ZIRAN_CONCRETE_FORWARD___type_d1d99a9e9293b500
+#define ZIRAN_CONCRETE_FORWARD___type_d1d99a9e9293b500
+typedef struct __type_d1d99a9e9293b500 __type_d1d99a9e9293b500;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_738c4003d2646def
+#define ZIRAN_CONCRETE_FORWARD___type_738c4003d2646def
+typedef struct __type_738c4003d2646def __type_738c4003d2646def;
 #endif
 #ifndef ZIRAN_TYPE_FORWARD_CheckProgramsBuffers
 #define ZIRAN_TYPE_FORWARD_CheckProgramsBuffers
@@ -165,74 +165,11 @@ typedef struct RewriteTypeApplicationsBuffers RewriteTypeApplicationsBuffers;
 #define ZIRAN_TYPE_FORWARD_BorrowTypeAnswer
 typedef struct BorrowTypeAnswer BorrowTypeAnswer;
 #endif
-#ifndef ZIRAN_TYPE_FORWARD_S12Array27__u8
-#define ZIRAN_TYPE_FORWARD_S12Array27__u8
-typedef struct S12Array27__u8 S12Array27__u8;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_S12Array32_S12Array128_u8
-#define ZIRAN_TYPE_FORWARD_S12Array32_S12Array128_u8
-typedef struct S12Array32_S12Array128_u8 S12Array32_S12Array128_u8;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_S12Array91_u8
-#define ZIRAN_TYPE_FORWARD_S12Array91_u8
-typedef struct S12Array91_u8 S12Array91_u8;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_S12Array12_u8
-#define ZIRAN_TYPE_FORWARD_S12Array12_u8
-typedef struct S12Array12_u8 S12Array12_u8;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_S12Array7__u8
-#define ZIRAN_TYPE_FORWARD_S12Array7__u8
-typedef struct S12Array7__u8 S12Array7__u8;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_S12Array8_u8
-#define ZIRAN_TYPE_FORWARD_S12Array8_u8
-typedef struct S12Array8_u8 S12Array8_u8;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_S12Array130_u8
-#define ZIRAN_TYPE_FORWARD_S12Array130_u8
-typedef struct S12Array130_u8 S12Array130_u8;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_S12Array32_u8
-#define ZIRAN_TYPE_FORWARD_S12Array32_u8
-typedef struct S12Array32_u8 S12Array32_u8;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_S12Array136_u8
-#define ZIRAN_TYPE_FORWARD_S12Array136_u8
-typedef struct S12Array136_u8 S12Array136_u8;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_S12Array34_s32
-#define ZIRAN_TYPE_FORWARD_S12Array34_s32
-typedef struct S12Array34_s32 S12Array34_s32;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_S12Array33_S12Array128_u8
-#define ZIRAN_TYPE_FORWARD_S12Array33_S12Array128_u8
-typedef struct S12Array33_S12Array128_u8 S12Array33_S12Array128_u8;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_S12Array33_SimdOperand
-#define ZIRAN_TYPE_FORWARD_S12Array33_SimdOperand
-typedef struct S12Array33_SimdOperand S12Array33_SimdOperand;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_S12Array256_u8
-#define ZIRAN_TYPE_FORWARD_S12Array256_u8
-typedef struct S12Array256_u8 S12Array256_u8;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_S12Array122_u8
-#define ZIRAN_TYPE_FORWARD_S12Array122_u8
-typedef struct S12Array122_u8 S12Array122_u8;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_S12Array64__BorrowPath
-#define ZIRAN_TYPE_FORWARD_S12Array64__BorrowPath
-typedef struct S12Array64__BorrowPath S12Array64__BorrowPath;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_S12Array192_u8
-#define ZIRAN_TYPE_FORWARD_S12Array192_u8
-typedef struct S12Array192_u8 S12Array192_u8;
-#endif
 #ifndef ZIRAN_CALLABLE_S12Callback0
 #define ZIRAN_CALLABLE_S12Callback0
 typedef uint8_t* (*S12Callback0)(void*, uint8_t*);
 #endif
+#include "fixed_array.h"
 #include "ir.h"
 #include "check_types.h"
 
@@ -258,10 +195,6 @@ struct BorrowBranch {
     int32_t group;
 };
 
-struct S12Array128_u8 {
-    uint8_t items[128];
-};
-
 struct Origin {
     uint64_t parameters;
     int32_t depth;
@@ -275,6 +208,13 @@ struct Origin {
     uint64_t borrowed_pointers;
     int32_t readonly_bytes;
 };
+#ifndef ZIRAN_CONCRETE___type_96b0e12b62bba748
+#define ZIRAN_CONCRETE___type_96b0e12b62bba748
+
+struct __type_96b0e12b62bba748 {
+    uint8_t items[128];
+};
+#endif
 
 struct BorrowAddresses {
     BorrowSource* places;
@@ -285,8 +225,8 @@ struct BorrowAddresses {
 struct BorrowBinding {
     ZirModule* module;
     ZirGlobal* global;
-    S12Array128_u8 name;
-    S12Array128_u8 type;
+    __type_96b0e12b62bba748 name;
+    __type_96b0e12b62bba748 type;
     Origin origin;
     int32_t local;
     int32_t depth;
@@ -478,44 +418,56 @@ struct BorrowSource {
     struct BorrowSource* next;
     struct BorrowSource* next_allocation;
 };
+#ifndef ZIRAN_CONCRETE___type_d1d99a9e9293b500
+#define ZIRAN_CONCRETE___type_d1d99a9e9293b500
 
-struct S12Array4096_u8 {
+struct __type_d1d99a9e9293b500 {
     uint8_t items[4096];
 };
+#endif
+#ifndef ZIRAN_CONCRETE___type_a6399aeda177801d
+#define ZIRAN_CONCRETE___type_a6399aeda177801d
 
-struct S12Array64_S12Array4096_u8 {
-    S12Array4096_u8 items[64];
+struct __type_a6399aeda177801d {
+    __type_d1d99a9e9293b500 items[64];
 };
+#endif
 
 struct CheckFunctionBuffers {
-    S12Array64_S12Array4096_u8 params;
-    S12Array64_S12Array4096_u8 parameters;
+    __type_a6399aeda177801d params;
+    __type_a6399aeda177801d parameters;
 };
+#ifndef ZIRAN_CONCRETE___type_dc406ab8cf493bb8
+#define ZIRAN_CONCRETE___type_dc406ab8cf493bb8
 
-struct S12Array1024_u8 {
+struct __type_dc406ab8cf493bb8 {
     uint8_t items[1024];
 };
+#endif
+#ifndef ZIRAN_CONCRETE___type_738c4003d2646def
+#define ZIRAN_CONCRETE___type_738c4003d2646def
 
-struct S12Array8192_u8 {
+struct __type_738c4003d2646def {
     uint8_t items[8192];
 };
+#endif
 
 struct CheckProgramsBuffers {
     Checker c;
-    S12Array1024_u8 saved_path;
+    __type_dc406ab8cf493bb8 saved_path;
     Checker scope;
     ZirToken token;
     ZirFunction raw;
     ZirFunction expression;
     Checker initializer;
-    S12Array4096_u8 assignment;
-    S12Array8192_u8 body;
-    S12Array8192_u8 expanded;
+    __type_d1d99a9e9293b500 assignment;
+    __type_738c4003d2646def body;
+    __type_738c4003d2646def expanded;
 };
 
 struct ForeignAnswer {
     ZirModule* module;
-    S12Array128_u8 name;
+    __type_96b0e12b62bba748 name;
     int32_t found;
 };
 
@@ -529,7 +481,7 @@ struct InstantiateSpecializationsBuffers {
 };
 
 struct JaiParameterTypesBuffers {
-    S12Array64_S12Array4096_u8 parameters;
+    __type_a6399aeda177801d parameters;
 };
 
 struct MutationRoot {
@@ -537,17 +489,17 @@ struct MutationRoot {
 };
 
 struct NormalizeFunctionArraysBuffers {
-    S12Array64_S12Array4096_u8 parts;
-    S12Array4096_u8 arguments;
-    S12Array4096_u8 original_type;
-    S12Array4096_u8 normalized;
+    __type_a6399aeda177801d parts;
+    __type_d1d99a9e9293b500 arguments;
+    __type_d1d99a9e9293b500 original_type;
+    __type_d1d99a9e9293b500 normalized;
 };
 
 struct NormalizeTypeApplicationsBuffers {
-    S12Array8192_u8 expanded;
-    S12Array4096_u8 arguments;
-    S12Array4096_u8 canonical;
-    S12Array8192_u8 body;
+    __type_738c4003d2646def expanded;
+    __type_d1d99a9e9293b500 arguments;
+    __type_d1d99a9e9293b500 canonical;
+    __type_738c4003d2646def body;
 };
 
 struct OrderLocalTypesBuffers {
@@ -561,13 +513,13 @@ struct PointerSlot {
 };
 
 struct RewriteFunctionTypeApplicationsBuffers {
-    S12Array8192_u8 expanded;
+    __type_738c4003d2646def expanded;
 };
 
 struct RewriteTypeApplicationsBuffers {
-    S12Array4096_u8 arguments;
-    S12Array4096_u8 expanded;
-    S12Array4096_u8 canonical;
+    __type_d1d99a9e9293b500 arguments;
+    __type_d1d99a9e9293b500 expanded;
+    __type_d1d99a9e9293b500 canonical;
 };
 
 struct BorrowTypeAnswer {
@@ -575,70 +527,6 @@ struct BorrowTypeAnswer {
     uint8_t* type;
     int32_t kind;
     int32_t holds;
-};
-
-struct S12Array27__u8 {
-    uint8_t* items[27];
-};
-
-struct S12Array32_S12Array128_u8 {
-    S12Array128_u8 items[32];
-};
-
-struct S12Array91_u8 {
-    uint8_t items[91];
-};
-
-struct S12Array12_u8 {
-    uint8_t items[12];
-};
-
-struct S12Array7__u8 {
-    uint8_t* items[7];
-};
-
-struct S12Array8_u8 {
-    uint8_t items[8];
-};
-
-struct S12Array130_u8 {
-    uint8_t items[130];
-};
-
-struct S12Array32_u8 {
-    uint8_t items[32];
-};
-
-struct S12Array136_u8 {
-    uint8_t items[136];
-};
-
-struct S12Array34_s32 {
-    int32_t items[34];
-};
-
-struct S12Array33_S12Array128_u8 {
-    S12Array128_u8 items[33];
-};
-
-struct S12Array33_SimdOperand {
-    SimdOperand items[33];
-};
-
-struct S12Array256_u8 {
-    uint8_t items[256];
-};
-
-struct S12Array122_u8 {
-    uint8_t items[122];
-};
-
-struct S12Array64__BorrowPath {
-    BorrowPath* items[64];
-};
-
-struct S12Array192_u8 {
-    uint8_t items[192];
 };
 int32_t check_s12_types_S12Post0(int32_t* p);
 uint8_t* check_s12_types_S12Post1(uint8_t** p);

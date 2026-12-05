@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <stddef.h>
 #include "check_s12_types.h"
+#include "fixed_array.h"
 
 int32_t
 check_s12_types_S12Post0(int32_t* p)

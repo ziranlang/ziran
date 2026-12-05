@@ -15,6 +15,19 @@ typedef int64_t BorrowTypeKind;
 typedef struct BorrowTypePath BorrowTypePath;
 #endif
 #endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_96b0e12b62bba748
+#define ZIRAN_CONCRETE_FORWARD___type_96b0e12b62bba748
+typedef struct __type_96b0e12b62bba748 __type_96b0e12b62bba748;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_9b746f3f3b4081b7
+#define ZIRAN_CONCRETE_FORWARD___type_9b746f3f3b4081b7
+typedef struct __type_9b746f3f3b4081b7 __type_9b746f3f3b4081b7;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_96d65d2b62db9639
+#define ZIRAN_CONCRETE_FORWARD___type_96d65d2b62db9639
+typedef struct __type_96d65d2b62db9639 __type_96d65d2b62db9639;
+#endif
+#include "fixed_array.h"
 #include "foreign_ir.h"
 #include "foreign.h"
 #include "ir.h"
@@ -37,6 +50,27 @@ enum {
 struct BorrowTypePath {
     ZirType* record;
     struct BorrowTypePath* parent;
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_96b0e12b62bba748
+#define ZIRAN_CONCRETE___type_96b0e12b62bba748
+
+struct __type_96b0e12b62bba748 {
+    uint8_t items[128];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_9b746f3f3b4081b7
+#define ZIRAN_CONCRETE___type_9b746f3f3b4081b7
+
+struct __type_9b746f3f3b4081b7 {
+    BorrowPath* items[64];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_96d65d2b62db9639
+#define ZIRAN_CONCRETE___type_96d65d2b62db9639
+
+struct __type_96d65d2b62db9639 {
+    uint8_t items[192];
 };
 #endif
 int32_t CheckSliceLifetimes(ZirProgram** programs, int32_t count);

@@ -1,3 +1,4 @@
+#import, file "../support/fixed_array.zi";
 #import, file "../host/foreign_ir.zi";
 // Read and write the versioned checked IR format and verify canonical saved inputs.
 IR :: #import, file "ir.zi";
@@ -40,13 +41,9 @@ strnlen :: (__string: *u8, __maxlen: usize) -> usize #foreign libc "strnlen";
 
 DescribeFields :: #type (record: *void, output: *Field) -> usize #c_call;
 
-ParserArray8192_u8 :: struct {
-    items: [8192]u8
-}
-
 CheckCanonicalProgramsBuffers :: struct {
-    left: ParserArray8192_u8
-    right: ParserArray8192_u8
+    left: FixedArray(u8, 8192)
+    right: FixedArray(u8, 8192)
 }
 
 FieldKind :: enum s32 { String; Text; Name; Integer; StatementKind; StatementName; StatementText; UsingFilter; FunctionAssembly; AssemblyText; ExpressionText; Unsigned64; Span }
@@ -61,10 +58,6 @@ serial_field :: (record: *void, member: *void, size: usize, kind: FieldKind) -> 
     return .{offset = cast(usize)member - cast(usize)record, size = size, kind = kind}
 }
 
-ParserArray1024_u8 :: struct {
-    items: [1024]u8
-}
-
 Reader :: struct {
     in: *void
     path: *u8
@@ -74,7 +67,7 @@ Reader :: struct {
     start_local: usize
     end_local: usize
     last_file: s32
-    last_path: ParserArray1024_u8
+    last_path: FixedArray(u8, 1024)
     strings: *SerialString
     string_count: u32
     string_capacity: u32
@@ -92,7 +85,7 @@ Reader :: struct {
 SavedModuleShape :: struct {
     function_count: s32
     type_count: s32
-    type_names: *ParserArray128_u8
+    type_names: *FixedArray(u8, 128)
 }
 
 SerialString :: struct {
@@ -138,18 +131,6 @@ Writer :: struct {
     file_hash: *void
 }
 
-ParserArray128_u8 :: struct {
-    items: [128]u8
-}
-
-ParserArray4096_u8 :: struct {
-    items: [4096]u8
-}
-
-ParserArray4_u8 :: struct {
-    items: [4]u8
-}
-
 // Stack storage for one record's field descriptors. The largest schema so
 // far is the revision-71 function with 33 fields; every describe_*_fields
 // helper must stay at or below SerialFieldCapacity, so raise the capacity
@@ -157,26 +138,6 @@ ParserArray4_u8 :: struct {
 SerialFieldCapacity :: 64;
 SerialFields :: struct {
     items: [SerialFieldCapacity]Field
-}
-
-ParserArray16_u8 :: struct {
-    items: [16]u8
-}
-
-ParserArray8__u8 :: struct {
-    items: [8]*u8
-}
-
-ParserArray10_u8 :: struct {
-    items: [10]u8
-}
-
-ParserArray2_s32 :: struct {
-    items: [2]s32
-}
-
-ParserArray2560_u8 :: struct {
-    items: [2560]u8
 }
 
 PersistencePost0 :: (p: *usize) -> usize { old := p[0]; p[0] = p[0] + 1; return old }
@@ -607,10 +568,10 @@ c_prefix_valid :: (prefix: *u8) -> s32 {
 
 #scope_file
 enum_backing_valid :: (backing: *u8) -> s32 {
-    allowed: ParserArray8__u8 = .{items = .{ParserCString("s8"), ParserCString("u8"), ParserCString("s16"), ParserCString("u16"), ParserCString("s32"), ParserCString("u32"), ParserCString("s64"), ParserCString("u64")}}
+    allowed: FixedArray(*u8, 8) = .{items = .{ParserCString("s8"), ParserCString("u8"), ParserCString("s16"), ParserCString("u16"), ParserCString("s32"), ParserCString("u32"), ParserCString("s64"), ParserCString("u64")}}
     {
         i: usize = cast(usize)(0)
-        while check_loop_3 := (i < (cast(usize)size_of(ParserArray8__u8) / cast(usize)size_of(*u8))) {
+        while check_loop_3 := (i < (cast(usize)size_of(FixedArray(*u8, 8)) / cast(usize)size_of(*u8))) {
             if (strcmp(backing, (allowed).items[i]) == 0) {
                 return 1
             }
@@ -679,10 +640,10 @@ specified_enum_body_valid :: (body: *u8) -> s32 {
 #scope_file
 variadic_signature_valid :: (function: *IR.ZirFunction) -> bool {
     if function.go_variadic == 0 { return true }
-    parts := cast(*ParserArray4096_u8)CompilerCalloc(64, size_of(ParserArray4096_u8))
+    parts := cast(*FixedArray(u8, 4096))CompilerCalloc(64, size_of(FixedArray(u8, 4096)))
     if parts == null { return false }
     defer CompilerFree(cast(*void)parts)
-    count := split_top_level(FunctionArgs(function), cast(*u8)*parts[0].items, 64, size_of(ParserArray4096_u8))
+    count := split_top_level(FunctionArgs(function), cast(*u8)*parts[0].items, 64, size_of(FixedArray(u8, 4096)))
     if count <= (ifx function.go_method[0] != 0 then 1 else 0) { return false }
     colon := strchr(cast(*u8)*parts[count-1].items, 58)
     if colon == null { return false }
@@ -695,13 +656,13 @@ default_signature_valid :: (function: *IR.ZirFunction) -> s32 {
     if !((FunctionDefaultArgs(function))[0] != 0) {
         return 1
     }
-    parts: *ParserArray4096_u8 = cast(*ParserArray4096_u8)(CompilerCalloc(cast(usize)(64), cast(usize)size_of(ParserArray4096_u8)))
-    if (parts == cast(*ParserArray4096_u8)((null))) {
+    parts: *FixedArray(u8, 4096) = cast(*FixedArray(u8, 4096))(CompilerCalloc(cast(usize)(64), cast(usize)size_of(FixedArray(u8, 4096))))
+    if (parts == cast(*FixedArray(u8, 4096))((null))) {
         return 0
     }
-    count: s32 = split_top_level(FunctionDefaultArgs(function), cast(*u8)(*((parts)[0]).items[0]), 64, cast(usize)size_of(ParserArray4096_u8))
-    normalized: ParserArray4096_u8
-    copy_text(cast(*u8)*normalized, size_of(ParserArray4096_u8), ParserCString(""))
+    count: s32 = split_top_level(FunctionDefaultArgs(function), cast(*u8)(*((parts)[0]).items[0]), 64, cast(usize)size_of(FixedArray(u8, 4096)))
+    normalized: FixedArray(u8, 4096)
+    copy_text(cast(*u8)*normalized, size_of(FixedArray(u8, 4096)), ParserCString(""))
     used: usize = cast(usize)(0)
     defaults: s32 = 0
     valid: s32 = cast(s32)(count > 0)
@@ -718,8 +679,8 @@ default_signature_valid :: (function: *IR.ZirFunction) -> s32 {
                 trim_in_place(cast(*u8)(*((parts)[i]).items[0]))
                 PersistencePost3(*(defaults))
             }
-            written: s32 = snprintf(cast(*u8)(cast(usize)(cast(*u8)(*((normalized).items))) + cast(usize)(used) * size_of(u8)), (cast(usize)size_of(ParserArray4096_u8) - used), ParserCString("%s%s"), (ifx (i != 0) then ParserCString(", ") else ParserCString("")), cast(*u8)(*((parts)[i]).items[0]))
-            if ((written < 0) || (cast(usize)(written) >= (cast(usize)size_of(ParserArray4096_u8) - used))) {
+            written: s32 = snprintf(cast(*u8)(cast(usize)(cast(*u8)(*((normalized).items))) + cast(usize)(used) * size_of(u8)), (cast(usize)size_of(FixedArray(u8, 4096)) - used), ParserCString("%s%s"), (ifx (i != 0) then ParserCString(", ") else ParserCString("")), cast(*u8)(*((parts)[i]).items[0]))
+            if ((written < 0) || (cast(usize)(written) >= (cast(usize)size_of(FixedArray(u8, 4096)) - used))) {
                 valid = 0
                 break check_loop_11
             }
@@ -748,15 +709,15 @@ describe_module_fields :: (input: *void, output: *Field) -> usize {
 
 #scope_file
 write_version :: (out: *Writer, value: u32) -> s32 {
-    bytes: ParserArray4_u8 = .{items = .{cast(u8)(value), cast(u8)(((value >> cast(u32)(8)))), cast(u8)(((value >> cast(u32)(16)))), cast(u8)(((value >> cast(u32)(24))))}}
-    return write_bytes(out, cast(*void)(cast(*u8)(*((bytes).items))), cast(usize)size_of(ParserArray4_u8))
+    bytes: FixedArray(u8, 4) = .{items = .{cast(u8)(value), cast(u8)(((value >> cast(u32)(8)))), cast(u8)(((value >> cast(u32)(16)))), cast(u8)(((value >> cast(u32)(24))))}}
+    return write_bytes(out, cast(*void)(cast(*u8)(*((bytes).items))), cast(usize)size_of(FixedArray(u8, 4)))
 }
 
 
 #scope_file
 read_version :: (reader: *Reader, value: *u32) -> s32 {
-    bytes: ParserArray4_u8
-    if !(read_bytes(reader, cast(*void)(cast(*u8)(*((bytes).items))), cast(usize)size_of(ParserArray4_u8)) != 0) {
+    bytes: FixedArray(u8, 4)
+    if !(read_bytes(reader, cast(*void)(cast(*u8)(*((bytes).items))), cast(usize)size_of(FixedArray(u8, 4))) != 0) {
         (reader).problem = ParserCString("truncated integer")
         return 0
     }
@@ -767,7 +728,7 @@ read_version :: (reader: *Reader, value: *u32) -> s32 {
 
 #scope_file
 write_u64 :: (out: *Writer, value: u64) -> s32 {
-    bytes: ParserArray10_u8
+    bytes: FixedArray(u8, 10)
     used: usize = cast(usize)(0)
     while check_loop_12 := true {
         byte: u8 = cast(u8)(((value & cast(u64)(127))))
@@ -1217,7 +1178,7 @@ write_span :: (out: *Writer, span: *IR.ZirSourceSpan) -> s32 {
 
 #scope_file
 read_span :: (reader: *Reader, span: *IR.ZirSourceSpan) -> s32 {
-    path: ParserArray1024_u8
+    path: FixedArray(u8, 1024)
     line_bits: u64
     end_line_delta: s32
     end_column_delta: s32
@@ -1233,7 +1194,7 @@ read_span :: (reader: *Reader, span: *IR.ZirSourceSpan) -> s32 {
         return 0
     }
     if (new_file != 0) {
-        if !(read_string(reader, cast(*u8)(*((path).items)), cast(usize)size_of(ParserArray1024_u8)) != 0) {
+        if !(read_string(reader, cast(*u8)(*((path).items)), cast(usize)size_of(FixedArray(u8, 1024))) != 0) {
             return 0
         }
         if (((reader).has_span != 0) && (strcmp(cast(*u8)(*((path).items)), cast(*u8)(*(((reader).last_path).items))) == 0)) {
@@ -1305,7 +1266,7 @@ write_expression_text :: (out: *Writer, expression: *IR.ZirExpr) -> s32 {
     literal: s32 = cast(s32)(((cast(s32)((expression).kind) == cast(s32)(2)) || (cast(s32)((expression).kind) == cast(s32)(3))) || (cast(s32)((expression).kind) == cast(s32)(4)))
     if ((literal == 0) && ((function != cast(*IR.ZirFunction)((null))) && (size <= cast(usize)((2147483647))))) {
         index: s32 = cast(s32)(((cast(isize)(cast(usize)(expression) - cast(usize)((function).exprs)) / cast(isize)size_of(IR.ZirExpr))))
-        candidates: ParserArray2_s32 = .{items = .{(ifx ((out).owners != null) then ((out).owners)[index] else (-1)), (out).last_owner}}
+        candidates: FixedArray(s32, 2) = .{items = .{(ifx ((out).owners != null) then ((out).owners)[index] else (-1)), (out).last_owner}}
         {
             c: s32 = 0
             while check_loop_21 := (c < 2) {
@@ -2411,7 +2372,7 @@ report_write_problem :: (program: *IR.ZirProgram, out: *Writer, report: s32) -> 
 
 #scope_file
 write_program :: (program: *IR.ZirProgram, out: *Writer, validate: s32, report: s32) -> s32 {
-    magic: ParserArray4_u8 = .{items = .{cast(u8)(90), cast(u8)(73), cast(u8)(82), cast(u8)(0)}}
+    magic: FixedArray(u8, 4) = .{items = .{cast(u8)(90), cast(u8)(73), cast(u8)(82), cast(u8)(0)}}
     if program == cast(*IR.ZirProgram)((null)) || out == cast(*Writer)((null)) {
         return report_write_problem(program, out, report)
     }
@@ -2422,7 +2383,7 @@ write_program :: (program: *IR.ZirProgram, out: *Writer, validate: s32, report: 
         if report != 0 { report_save_site(*site) }
         return 0
     }
-    if (((((!(write_bytes(out, cast(*void)(cast(*u8)(*((magic).items))), cast(usize)size_of(ParserArray4_u8)) != 0)) || !(write_version(out, cast(u32)(ifx out.parsed_payload then ZIR_PARSED_FORMAT_VERSION else ifx out.checked_payload then ZIR_CHECKED_FORMAT_VERSION else ZIR_FORMAT_VERSION)) != 0)) || ((program).module_count < 0)) || !(writer_charge(out, cast(usize)((program).module_count), cast(usize)size_of(IR.ZirModule)) != 0)) || !(write_u32(out, cast(u32)((program).module_count)) != 0)) {
+    if (((((!(write_bytes(out, cast(*void)(cast(*u8)(*((magic).items))), cast(usize)size_of(FixedArray(u8, 4))) != 0)) || !(write_version(out, cast(u32)(ifx out.parsed_payload then ZIR_PARSED_FORMAT_VERSION else ifx out.checked_payload then ZIR_CHECKED_FORMAT_VERSION else ZIR_FORMAT_VERSION)) != 0)) || ((program).module_count < 0)) || !(writer_charge(out, cast(usize)((program).module_count), cast(usize)size_of(IR.ZirModule)) != 0)) || !(write_u32(out, cast(u32)((program).module_count)) != 0)) {
         return report_write_problem(program, out, report)
     }
     {
@@ -2497,8 +2458,8 @@ ZirFormatVersion :: () -> s32 {
 
 #scope_file
 ProgramRead_in_context :: (in: *void, path: *u8, validate: s32, checked_payload: bool, report: bool, parsed_payload: bool) -> *IR.ZirProgram {
-    magic: ParserArray4_u8
-    mismatch: ParserArray2560_u8
+    magic: FixedArray(u8, 4)
+    mismatch: FixedArray(u8, 2560)
     version: u32
     count: u32
     reader: Reader
@@ -2517,7 +2478,7 @@ ProgramRead_in_context :: (in: *void, path: *u8, validate: s32, checked_payload:
             (reader).problem = ParserCString("out of memory reading IR")
             break goto_failed
         }
-        if (!(read_bytes(*(reader), cast(*void)(cast(*u8)(*((magic).items))), cast(usize)size_of(ParserArray4_u8)) != 0) || (memcmp(cast(*void)(cast(*u8)(*((magic).items))), cast(*void)(ifx parsed_payload then ParserCString("ZIRP") else ifx checked_payload then ParserCString("ZIRC") else ParserCString("ZIR\000")), cast(usize)size_of(ParserArray4_u8)) != 0)) {
+        if (!(read_bytes(*(reader), cast(*void)(cast(*u8)(*((magic).items))), cast(usize)size_of(FixedArray(u8, 4))) != 0) || (memcmp(cast(*void)(cast(*u8)(*((magic).items))), cast(*void)(ifx parsed_payload then ParserCString("ZIRP") else ifx checked_payload then ParserCString("ZIRC") else ParserCString("ZIR\000")), cast(usize)size_of(FixedArray(u8, 4))) != 0)) {
             (reader).problem = ParserCString("invalid ZIR signature")
             break goto_failed
         }
@@ -2533,12 +2494,12 @@ ProgramRead_in_context :: (in: *void, path: *u8, validate: s32, checked_payload:
             break goto_failed
         }
         if !checked_payload && !parsed_payload && version != cast(u32)ZIR_FORMAT_VERSION {
-            reader_path: ParserArray1024_u8
-            if !(ExecutablePath(cast(*u8)(*((reader_path).items)), cast(usize)size_of(ParserArray1024_u8)) != 0) {
-                copy_text(cast(*u8)(*((reader_path).items)), cast(usize)size_of(ParserArray1024_u8), ParserCString("this tool"))
+            reader_path: FixedArray(u8, 1024)
+            if !(ExecutablePath(cast(*u8)(*((reader_path).items)), cast(usize)size_of(FixedArray(u8, 1024))) != 0) {
+                copy_text(cast(*u8)(*((reader_path).items)), cast(usize)size_of(FixedArray(u8, 1024)), ParserCString("this tool"))
             }
             driver: *u8 = getenv(ParserCString("ZIRAN_DRIVER"))
-            snprintf(cast(*u8)(*((mismatch).items)), cast(usize)size_of(ParserArray2560_u8), ParserCString("unsupported ZIR version %u: %s reads ZIR %u%s%s, so a different Ziran toolchain wrote this file; rebuild it with this toolchain, or rebuild or reinstall the Ziran toolchain so every tool agrees"), cast(u32)(version), cast(*u8)(*((reader_path).items)), cast(u32)ZIR_FORMAT_VERSION, (ifx ((driver != null) && ((driver)[0] != 0)) then ParserCString(" and was started by ") else ParserCString("")), (ifx ((driver != null) && ((driver)[0] != 0)) then driver else ParserCString("")))
+            snprintf(cast(*u8)(*((mismatch).items)), cast(usize)size_of(FixedArray(u8, 2560)), ParserCString("unsupported ZIR version %u: %s reads ZIR %u%s%s, so a different Ziran toolchain wrote this file; rebuild it with this toolchain, or rebuild or reinstall the Ziran toolchain so every tool agrees"), cast(u32)(version), cast(*u8)(*((reader_path).items)), cast(u32)ZIR_FORMAT_VERSION, (ifx ((driver != null) && ((driver)[0] != 0)) then ParserCString(" and was started by ") else ParserCString("")), (ifx ((driver != null) && ((driver)[0] != 0)) then driver else ParserCString("")))
             (reader).problem = cast(*u8)(*((mismatch).items))
             break goto_failed
         }
@@ -2762,14 +2723,14 @@ CheckCanonicalPrograms_with_buffers :: (programs: **IR.ZirProgram, count: s32, i
                                 PersistencePost3(*(m))
                                 continue check_loop_62
                             }
-                            (shape).type_names = cast(*ParserArray128_u8)(CompilerMalloc((cast(usize)((shape).type_count) * cast(usize)size_of(ParserArray128_u8))))
-                            if ((shape).type_names == cast(*ParserArray128_u8)((null))) {
+                            (shape).type_names = cast(*FixedArray(u8, 128))(CompilerMalloc((cast(usize)((shape).type_count) * cast(usize)size_of(FixedArray(u8, 128)))))
+                            if ((shape).type_names == cast(*FixedArray(u8, 128))((null))) {
                                 break goto_failed
                             }
                             {
                                 t: s32 = 0
                                 while check_loop_63 := (t < (shape).type_count) {
-                                    copy_text(cast(*u8)(*(((shape).type_names)[t]).items[0]), cast(usize)size_of(ParserArray128_u8), cast(*u8)(*((((module).types)[t]).name)))
+                                    copy_text(cast(*u8)(*(((shape).type_names)[t]).items[0]), cast(usize)size_of(FixedArray(u8, 128)), cast(*u8)(*((((module).types)[t]).name)))
                                     PersistencePost3(*(t))
                                 }
                             }
@@ -2833,8 +2794,8 @@ CheckCanonicalPrograms_with_buffers :: (programs: **IR.ZirProgram, count: s32, i
                 }
                 {
                     while check_loop_66 := true {
-                        left_count: usize = fread(cast(*void)(cast(*u8)(*(((buffers).left).items))), cast(usize)(1), cast(usize)size_of(ParserArray8192_u8), before)
-                        right_count: usize = fread(cast(*void)(cast(*u8)(*(((buffers).right).items))), cast(usize)(1), cast(usize)size_of(ParserArray8192_u8), after)
+                        left_count: usize = fread(cast(*void)(cast(*u8)(*(((buffers).left).items))), cast(usize)(1), cast(usize)size_of(FixedArray(u8, 8192)), before)
+                        right_count: usize = fread(cast(*void)(cast(*u8)(*(((buffers).right).items))), cast(usize)(1), cast(usize)size_of(FixedArray(u8, 8192)), after)
                         if ((left_count != right_count) || (memcmp(cast(*void)(cast(*u8)(*(((buffers).left).items))), cast(*void)(cast(*u8)(*(((buffers).right).items))), left_count) != 0)) {
                             Diagnostic(Span((ifx (input_paths != cast(**u8)((null))) then (input_paths)[first_saved] else ParserCString("<bundle>")), 1, 1), ParserCString("zir.noncanonical"), ParserCString("saved IR does not match the checked program"))
                             break goto_done

@@ -156,6 +156,7 @@ LINK_C := $(BOOTSTRAP_ROOT)/compiler_link
 LINK_READY := $(LINK_C)/program_link.c $(LINK_C)/program_link.h $(LINK_C)/vec.h
 FOREIGN_C := $(BOOTSTRAP_ROOT)/compiler_foreign
 FOREIGN_IR_C := $(BOOTSTRAP_ROOT)/compiler_foreign_ir
+FIXED_ARRAY_C := $(BOOTSTRAP_ROOT)/compiler_fixed_array
 TYPESCRIPT_REQUEST_C := $(BOOTSTRAP_ROOT)/compiler_typescript_request
 else
 SCANNER_C := $(BUILD_DIR)/compiler-scan
@@ -214,7 +215,7 @@ endif
 # a stale copy of ir.h in compiler-proof must never shadow IR_C.
 override CFLAGS += -I$(IR_C) -I$(SCANNER_C) -I$(TEXT_C) -I$(SOURCE_C) -I$(DECLARATION_C) -I$(ENUM_C) -I$(TYPE_C) -I$(EXPRESSION_C) -I$(STATEMENT_C) -I$(PROOF_KERNEL_C) -I$(PROOF_C) -I$(BUNDLE_C) -I$(LAW_C) -I$(SERVICES_C) -I$(LINK_C)
 ifeq ($(BOOTSTRAP),1)
-override CFLAGS += -I$(FOREIGN_C) -I$(FOREIGN_IR_C) -I$(TYPESCRIPT_REQUEST_C)
+override CFLAGS += -I$(FOREIGN_C) -I$(FOREIGN_IR_C) -I$(FIXED_ARRAY_C) -I$(TYPESCRIPT_REQUEST_C)
 endif
 override CFLAGS += -I$(RUNTIME_EMIT_C)
 ifeq ($(BOOTSTRAP),1)
@@ -1000,6 +1001,7 @@ $(BOOTSTRAP_BIN): $(FRONTEND) $(PARSE_PARTS) $(PERSISTENCE_HOST) \
     $(BOOTSTRAP_ROOT)/compiler_bundle/zx_bundle.c $(BOOTSTRAP_ROOT)/compiler_bundle/zx_bundle.h \
     $(BOOTSTRAP_ROOT)/compiler_ir/ir.c $(BOOTSTRAP_ROOT)/compiler_ir/ir.h \
     $(BOOTSTRAP_ROOT)/compiler_foreign/foreign.h $(BOOTSTRAP_ROOT)/compiler_foreign_ir/foreign_ir.h \
+    $(BOOTSTRAP_ROOT)/compiler_fixed_array/fixed_array.h \
     $(BOOTSTRAP_ROOT)/compiler_typescript_request/typescript_request.h \
     $(BOOTSTRAP_ROOT)/compiler_law/law.c $(BOOTSTRAP_ROOT)/compiler_law/law.h \
     $(BOOTSTRAP_ROOT)/compiler_services/services.c $(BOOTSTRAP_ROOT)/compiler_services/services.h \

@@ -1,3 +1,4 @@
+#import, file "../support/fixed_array.zi";
 #import, file "../host/foreign_ir.zi";
 // Semantic checker: check function.
 // Algorithms are maintained here; foreign calls cross compiler phase or module boundaries.
@@ -240,7 +241,7 @@ check_go_method :: (c: *State.Checker, fn: *IR.ZirFunction) -> s32 {
     if fn.go_method[0] == 0 {
         return cast(s32)(c.errors == errors_before && fn.go_method_results == 0)
     }
-    keywords: S12Array27__u8 = .{items = .{CheckCString("break"), CheckCString("case"), CheckCString("chan"), CheckCString("const"), CheckCString("continue"), CheckCString("default"), CheckCString("defer"), CheckCString("else"), CheckCString("fallthrough"), CheckCString("for"), CheckCString("func"), CheckCString("go"), CheckCString("goto"), CheckCString("if"), CheckCString("import"), CheckCString("interface"), CheckCString("map"), CheckCString("package"), CheckCString("range"), CheckCString("return"), CheckCString("select"), CheckCString("struct"), CheckCString("switch"), CheckCString("type"), CheckCString("var"), CheckCString("_"), null}}
+    keywords: FixedArray(*u8, 27) = .{items = .{CheckCString("break"), CheckCString("case"), CheckCString("chan"), CheckCString("const"), CheckCString("continue"), CheckCString("default"), CheckCString("defer"), CheckCString("else"), CheckCString("fallthrough"), CheckCString("for"), CheckCString("func"), CheckCString("go"), CheckCString("goto"), CheckCString("if"), CheckCString("import"), CheckCString("interface"), CheckCString("map"), CheckCString("package"), CheckCString("range"), CheckCString("return"), CheckCString("select"), CheckCString("struct"), CheckCString("switch"), CheckCString("type"), CheckCString("var"), CheckCString("_"), null}}
     select_lookup_file((c).module, (fn).span)
     {
         i: s32 = 0
@@ -266,9 +267,9 @@ check_go_method :: (c: *State.Checker, fn: *IR.ZirFunction) -> s32 {
     offset: usize = cast(usize)(0)
     field: IR.ZirTypeField
     while check_loop_7 := (TypeNextField(record, *(offset), *(field)) == 1) {
-        native_name_storage_0_value: S12Array128_u8
+        native_name_storage_0_value: FixedArray(u8, 128)
         native_name_storage_0 := *native_name_storage_0_value
-        go_field_ident(cast(*u8)(*((field).name)), cast(*u8)(*((native_name_storage_0[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)))
+        go_field_ident(cast(*u8)(*((field).name)), cast(*u8)(*((native_name_storage_0[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))))
         if !(strcmp(cast(*u8)(*((native_name_storage_0[0]).items)), cast(*u8)(*((fn).go_method))) != 0) {
             error(c, (fn).span, CheckCString("#go_method name conflicts with a record field"), cast(*u8)(*((fn).go_method)))
         }
@@ -429,7 +430,7 @@ check_function_with_buffers :: (c: *State.Checker, fn: *IR.ZirFunction, buffers:
             }
         }
         (fn).uses_host = cast(s32)(((fn).is_extern != 0) && (cast(s32)((fn).extern_kind) == 1))
-        n = (ifx ((skip_ws(FunctionArgs((c).fn)))[0] != 0) then split_top_level(FunctionArgs((c).fn), cast(*u8)(*((((buffers).params).items[0]).items)), 64, cast(usize)(cast(u64)size_of(S12Array4096_u8))) else 0)
+        n = (ifx ((skip_ws(FunctionArgs((c).fn)))[0] != 0) then split_top_level(FunctionArgs((c).fn), cast(*u8)(*((((buffers).params).items[0]).items)), 64, cast(usize)(cast(u64)size_of(FixedArray(u8, 4096)))) else 0)
         {
             a: s32 = 0
             while check_loop_16 := (a < n) {
@@ -477,7 +478,7 @@ check_function_with_buffers :: (c: *State.Checker, fn: *IR.ZirFunction, buffers:
                                 while check_loop_18 := (b < (c).count) {
                                     ((states)[b]).moved = (((c).bindings)[b]).moved
                                     ((states)[b]).moved_path_count = (((c).bindings)[b]).moved_path_count
-                                    memcpy(cast(*void)(cast(*S12Array128_u8)(*((((states)[b]).moved_paths).items))), cast(*void)(cast(*S12Array128_u8)(*(((((c).bindings)[b]).moved_paths).items))), cast(usize)(cast(u64)size_of(S12Array32_S12Array128_u8)))
+                                    memcpy(cast(*void)(cast(*FixedArray(u8, 128))(*((((states)[b]).moved_paths).items))), cast(*void)(cast(*FixedArray(u8, 128))(*(((((c).bindings)[b]).moved_paths).items))), cast(usize)(cast(u64)size_of(FixedArray(FixedArray(u8, 128), 32))))
                                     S12Post2(*(b))
                                 }
                             }
@@ -500,7 +501,7 @@ check_function_with_buffers :: (c: *State.Checker, fn: *IR.ZirFunction, buffers:
                             while check_loop_20 := ((b < (((c).restores).items[r]).count) && (b < (c).count)) {
                                 (((c).bindings)[b]).moved = cast(s32)((((((c).restores).items[r]).states)[b]).moved != 0)
                                 (((c).bindings)[b]).moved_path_count = (((((c).restores).items[r]).states)[b]).moved_path_count
-                                memcpy(cast(*void)(cast(*S12Array128_u8)(*(((((c).bindings)[b]).moved_paths).items))), cast(*void)(cast(*S12Array128_u8)(*(((((((c).restores).items[r]).states)[b]).moved_paths).items))), cast(usize)(cast(u64)size_of(S12Array32_S12Array128_u8)))
+                                memcpy(cast(*void)(cast(*FixedArray(u8, 128))(*(((((c).bindings)[b]).moved_paths).items))), cast(*void)(cast(*FixedArray(u8, 128))(*(((((((c).restores).items[r]).states)[b]).moved_paths).items))), cast(usize)(cast(u64)size_of(FixedArray(FixedArray(u8, 128), 32))))
                                 S12Post2(*(b))
                             }
                         }
@@ -594,14 +595,14 @@ check_function_with_buffers :: (c: *State.Checker, fn: *IR.ZirFunction, buffers:
                 }
                 ((c).expected_type).items[0] = cast(u8)(0)
                 if (cast(s32)((st).kind) == 3) {
-                    copy_text(cast(*u8)(*(((c).expected_type).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), (st).type)
+                    copy_text(cast(*u8)(*(((c).expected_type).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), (st).type)
                 } else {
                     if (cast(s32)((st).kind) == 10) {
-                        copy_text(cast(*u8)(*(((c).expected_type).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), cast(*u8)(*(((c).fn).return_type)))
+                        copy_text(cast(*u8)(*(((c).expected_type).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), cast(*u8)(*(((c).fn).return_type)))
                     } else {
                         if ((cast(s32)((st).kind) == 4) && ((st).lhs_root >= 0)) {
                             (c).assign_destination = 1
-                            copy_text(cast(*u8)(*(((c).expected_type).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), expression_type(c, (st).lhs_root))
+                            copy_text(cast(*u8)(*(((c).expected_type).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), expression_type(c, (st).lhs_root))
                             (c).assign_destination = 0
                         }
                     }
@@ -777,10 +778,10 @@ check_function_with_buffers :: (c: *State.Checker, fn: *IR.ZirFunction, buffers:
                         lhs: *u8 = expression_type(c, (st).lhs_root)
                         (c).assign_destination = 0
                         if (contains_vec((c).module, lhs, 0) != 0) {
-                            path_storage_1 := cast(*S12Array4096_u8)AllocateOrExit(size_of(S12Array4096_u8))
+                            path_storage_1 := cast(*FixedArray(u8, 4096))AllocateOrExit(size_of(FixedArray(u8, 4096)))
                             defer CompilerFree(cast(*void)path_storage_1)
-                            memset(cast(*void)path_storage_1, 0, size_of(S12Array4096_u8))
-                            freed_place: s32 = cast(s32)((global_owned_place(c, (st).lhs_root) != 0) || (local_owned_place(c, (st).lhs_root, cast(*u8)(*((path_storage_1[0]).items)), cast(usize)(cast(u64)size_of(S12Array4096_u8))) != cast(*State.Binding)((null))) || reference_owned_field(c.module, c.fn, st.lhs_root) != 0)
+                            memset(cast(*void)path_storage_1, 0, size_of(FixedArray(u8, 4096)))
+                            freed_place: s32 = cast(s32)((global_owned_place(c, (st).lhs_root) != 0) || (local_owned_place(c, (st).lhs_root, cast(*u8)(*((path_storage_1[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 4096)))) != cast(*State.Binding)((null))) || reference_owned_field(c.module, c.fn, st.lhs_root) != 0)
                             if (strcmp(cast(*u8)(*((st).assignment_op)), CheckCString("=")) != 0) {
                                 error(c, (st).span, CheckCString("Vec compound assignment is not supported"), cast(*u8)(*((st).assignment_op)))
                             } else {
@@ -840,10 +841,10 @@ check_function_with_buffers :: (c: *State.Checker, fn: *IR.ZirFunction, buffers:
                                 if (converted != cast(*u8)((null))) {
                                     type = converted
                                 } else {
-                                    first_storage_2_value: S12Array128_u8
+                                    first_storage_2_value: FixedArray(u8, 128)
                                     first_storage_2 := *first_storage_2_value
                                     dot: *u8 = strrchr(type, 46)
-                                    if (((results_first_type(c, cast(*u8)(*(((c).fn).return_type)), cast(*u8)(*((first_storage_2[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8))) != null) && (dot != cast(*u8)((null)))) && !(strcmp(cast(*u8)(cast(usize)(dot) + cast(usize)(1) * size_of(u8)), cast(*u8)(*(((c).fn).return_type))) != 0)) {
+                                    if (((results_first_type(c, cast(*u8)(*(((c).fn).return_type)), cast(*u8)(*((first_storage_2[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128)))) != null) && (dot != cast(*u8)((null)))) && !(strcmp(cast(*u8)(cast(usize)(dot) + cast(usize)(1) * size_of(u8)), cast(*u8)(*(((c).fn).return_type))) != 0)) {
                                         error(c, (st).span, CheckCString("results from another module must be bound before they are returned; write a, b := F(); return a, b"), cast(*u8)(*(((c).fn).name)))
                                     } else {
                                         type_error(c, (st).span, CheckCString("return type mismatch"), cast(*u8)(*(((c).fn).name)), cast(*u8)(*(((c).fn).return_type)), type, ((c).fn).span)
@@ -1051,13 +1052,13 @@ normalize_function_arrays_with_buffers :: (module: *IR.ZirModule, fn: *IR.ZirFun
     used: usize = cast(usize)(0)
     array_arguments: s32 = cast(s32)(strchr(FunctionArgs(fn), 91) != cast(*u8)((null)))
     argument_alias_changed: s32 = 0
-    count: s32 = (ifx ((skip_ws(FunctionArgs(fn)))[0] != 0) then split_top_level(FunctionArgs(fn), cast(*u8)(*((((buffers).parts).items[0]).items)), 64, cast(usize)(cast(u64)size_of(S12Array4096_u8))) else 0)
+    count: s32 = (ifx ((skip_ws(FunctionArgs(fn)))[0] != 0) then split_top_level(FunctionArgs(fn), cast(*u8)(*((((buffers).parts).items[0]).items)), 64, cast(usize)(cast(u64)size_of(FixedArray(u8, 4096)))) else 0)
     ((buffers).arguments).items[0] = cast(u8)(0)
     {
         i: s32 = (-1)
         while check_loop_30 := (i < count) {
             type: *u8 = cast(*u8)(*((fn).return_type))
-            capacity: usize = cast(usize)(cast(u64)size_of(S12Array128_u8))
+            capacity: usize = cast(usize)(cast(u64)size_of(FixedArray(u8, 128)))
             if (i >= 0) {
                 colon: *u8 = strchr(cast(*u8)(*((((buffers).parts).items[i]).items)), 58)
                 if (colon == cast(*u8)((null))) {
@@ -1066,9 +1067,9 @@ normalize_function_arrays_with_buffers :: (module: *IR.ZirModule, fn: *IR.ZirFun
                 }
                 type = cast(*u8)(cast(usize)(colon) + cast(usize)(1) * size_of(u8))
                 trim_in_place(type)
-                capacity = cast(usize)((cast(u64)size_of(S12Array4096_u8) - cast(u64)(cast(usize)(((cast(s64)(cast(isize)(cast(usize)(type) - cast(usize)(cast(*u8)(*((((buffers).parts).items[i]).items))))) / cast(s64)size_of(u8)))))))
+                capacity = cast(usize)((cast(u64)size_of(FixedArray(u8, 4096)) - cast(u64)(cast(usize)(((cast(s64)(cast(isize)(cast(usize)(type) - cast(usize)(cast(*u8)(*((((buffers).parts).items[i]).items))))) / cast(s64)size_of(u8)))))))
             }
-            copy_text(cast(*u8)(*(((buffers).original_type).items)), cast(usize)(cast(u64)size_of(S12Array4096_u8)), type)
+            copy_text(cast(*u8)(*(((buffers).original_type).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 4096))), type)
             if ((fn).is_template != 0) {
                 normalize_template_array(module, type, capacity, cast(*u8)(*((fn).template_param)))
             } else {
@@ -1093,8 +1094,8 @@ normalize_function_arrays_with_buffers :: (module: *IR.ZirModule, fn: *IR.ZirFun
                 }
             }
             if (i >= 0) {
-                length: s32 = snprintf(cast(*u8)(cast(usize)(cast(*u8)(*(((buffers).arguments).items))) + cast(usize)(used) * size_of(u8)), cast(usize)((cast(u64)size_of(S12Array4096_u8) - cast(u64)(used))), CheckCString("%s%s"), (ifx (used != 0) then CheckCString(", ") else CheckCString("")), cast(*u8)(*((((buffers).parts).items[i]).items)))
-                if ((length < 0) || (cast(u64)(cast(usize)(length)) >= (cast(u64)size_of(S12Array4096_u8) - cast(u64)(used)))) {
+                length: s32 = snprintf(cast(*u8)(cast(usize)(cast(*u8)(*(((buffers).arguments).items))) + cast(usize)(used) * size_of(u8)), cast(usize)((cast(u64)size_of(FixedArray(u8, 4096)) - cast(u64)(used))), CheckCString("%s%s"), (ifx (used != 0) then CheckCString(", ") else CheckCString("")), cast(*u8)(*((((buffers).parts).items[i]).items)))
+                if ((length < 0) || (cast(u64)(cast(usize)(length)) >= (cast(u64)size_of(FixedArray(u8, 4096)) - cast(u64)(used)))) {
                     Diagnostic((fn).span, CheckCString("check.array_signature"), CheckCString("function signature exceeds size limit"))
                     return 0
                 }
@@ -1107,11 +1108,11 @@ normalize_function_arrays_with_buffers :: (module: *IR.ZirModule, fn: *IR.ZirFun
         (fn).args_text = KeepParameters(cast(*u8)(*(((buffers).arguments).items)))
     }
     if (((array_arguments != 0) || (argument_alias_changed != 0)) && ((FunctionDefaultArgs(fn))[0] != 0)) {
-        defaults: *S12Array4096_u8 = cast(*S12Array4096_u8)(CompilerCalloc(cast(usize)(64), cast(usize)(cast(u64)size_of(S12Array4096_u8))))
-        if (defaults == cast(*S12Array4096_u8)((null))) {
+        defaults: *FixedArray(u8, 4096) = cast(*FixedArray(u8, 4096))(CompilerCalloc(cast(usize)(64), cast(usize)(cast(u64)size_of(FixedArray(u8, 4096)))))
+        if (defaults == cast(*FixedArray(u8, 4096))((null))) {
             return 0
         }
-        default_count: s32 = split_top_level(FunctionDefaultArgs(fn), cast(*u8)(*(((defaults)[0]).items)), 64, cast(usize)(cast(u64)size_of(S12Array4096_u8)))
+        default_count: s32 = split_top_level(FunctionDefaultArgs(fn), cast(*u8)(*(((defaults)[0]).items)), 64, cast(usize)(cast(u64)size_of(FixedArray(u8, 4096))))
         written: usize = cast(usize)(0)
         ((buffers).normalized).items[0] = cast(u8)(0)
         if (default_count != count) {
@@ -1124,8 +1125,8 @@ normalize_function_arrays_with_buffers :: (module: *IR.ZirModule, fn: *IR.ZirFun
             while check_loop_31 := (i < count) {
                 assignment: *u8 = top_level_assignment(cast(*u8)(*(((defaults)[i]).items)))
                 default_value: *u8 = (ifx (assignment == cast(*u8)((null))) then CheckCString("") else skip_ws(cast(*u8)(cast(usize)(assignment) + cast(usize)(1) * size_of(u8))))
-                length: s32 = snprintf(cast(*u8)(cast(usize)(cast(*u8)(*(((buffers).normalized).items))) + cast(usize)(written) * size_of(u8)), cast(usize)((cast(u64)size_of(S12Array4096_u8) - cast(u64)(written))), CheckCString("%s%s%s%s"), (ifx (i != 0) then CheckCString(", ") else CheckCString("")), cast(*u8)(*((((buffers).parts).items[i]).items)), (ifx (assignment == cast(*u8)((null))) then CheckCString("") else CheckCString(" = ")), default_value)
-                if ((length < 0) || (cast(u64)(cast(usize)(length)) >= (cast(u64)size_of(S12Array4096_u8) - cast(u64)(written)))) {
+                length: s32 = snprintf(cast(*u8)(cast(usize)(cast(*u8)(*(((buffers).normalized).items))) + cast(usize)(written) * size_of(u8)), cast(usize)((cast(u64)size_of(FixedArray(u8, 4096)) - cast(u64)(written))), CheckCString("%s%s%s%s"), (ifx (i != 0) then CheckCString(", ") else CheckCString("")), cast(*u8)(*((((buffers).parts).items[i]).items)), (ifx (assignment == cast(*u8)((null))) then CheckCString("") else CheckCString(" = ")), default_value)
+                if ((length < 0) || (cast(u64)(cast(usize)(length)) >= (cast(u64)size_of(FixedArray(u8, 4096)) - cast(u64)(written)))) {
                     CompilerFree(cast(*void)(defaults))
                     Diagnostic((fn).span, CheckCString("check.signature"), CheckCString("default argument signature exceeds size limit"))
                     return 0

@@ -1,3 +1,4 @@
+#import, file "../support/fixed_array.zi";
 #import, file "../host/foreign_ir.zi";
 #import, file "../host/foreign.zi";
 // Parse eval.
@@ -147,9 +148,9 @@ expand_compile_text_depth :: (out: *CompileText, consts: *ZirConsts, src: *u8, l
 #scope_export
 #program_export "private_parse_expand_compile_text"
 expand_compile_text :: (consts: *ZirConsts, src: *u8, lookup_path: *u8) -> *u8 {
-    active_storage_0 := cast(*ParserArray17__ZirConst)AllocateOrExit(size_of(ParserArray17__ZirConst))
+    active_storage_0 := cast(*FixedArray(*Parser.ZirConst, 17))AllocateOrExit(size_of(FixedArray(*Parser.ZirConst, 17)))
     defer CompilerFree(cast(*void)active_storage_0)
-    memset(cast(*void)active_storage_0, 0, size_of(ParserArray17__ZirConst))
+    memset(cast(*void)active_storage_0, 0, size_of(FixedArray(*Parser.ZirConst, 17)))
     active_storage_0[0] = .{}
     out_storage_1 := cast(*CompileText)AllocateOrExit(size_of(CompileText))
     defer CompilerFree(cast(*void)out_storage_1)
@@ -283,7 +284,7 @@ find_imported_define :: (module: *IR.ZirModule, lookup_path: *u8, name: *u8, len
 #program_export "compile_set_literal"
 compile_set_literal :: (value: *CompileValue, text: *u8) {
     length: usize = strlen(text)
-    if (length < cast(usize)size_of(ParserArray64_u8)) {
+    if (length < cast(usize)size_of(FixedArray(u8, 64))) {
         memcpy(cast(*void)(cast(*u8)(*(((value).spelling).items))), cast(*void)(text), (length + cast(usize)(1)))
         (value).kept = null
     } else {
@@ -329,15 +330,15 @@ compile_text_put :: (text: *CompileText, piece: *u8) {
 #scope_export
 #program_export "compile_text_string"
 compile_text_string :: (text: *CompileText, bytes: *u8, length: usize) {
-    hex_storage_0_value: ParserArray17_u8
+    hex_storage_0_value: FixedArray(u8, 17)
     hex_storage_0 := *hex_storage_0_value
-    copy_text(cast(*u8)hex_storage_0, size_of(ParserArray17_u8), ParserCString("0123456789abcdef"))
+    copy_text(cast(*u8)hex_storage_0, size_of(FixedArray(u8, 17)), ParserCString("0123456789abcdef"))
     compile_text_add(text, ParserCString("\""), cast(usize)(1))
     {
         i: usize = cast(usize)(0)
         while loop_46 := (i < length) {
             byte: u8 = (bytes)[i]
-            escaped_storage_1_value: ParserArray4_u8
+            escaped_storage_1_value: FixedArray(u8, 4)
             escaped_storage_1 := *escaped_storage_1_value
             escaped_storage_1[0] = .{items = .{cast(u8)(92), cast(u8)(0), cast(u8)(0), cast(u8)(0)}}
             used: usize = cast(usize)(2)
@@ -380,7 +381,7 @@ compile_value_literal :: (value: *CompileValue) -> s32 {
         negative: s32 = cast(s32)((strcmp(cast(*u8)(*(((value).type).items)), ParserCString("u64")) != 0) && ((value).integer < cast(s64)(0)))
         bits := cast(u64)value.integer
         magnitude := ifx negative != 0 then cast(u64)(0) - bits else bits
-        digits_storage_0_value: ParserArray24_u8
+        digits_storage_0_value: FixedArray(u8, 24)
         digits_storage_0 := *digits_storage_0_value
         count: s32 = 0
         while loop_47 := true {
@@ -400,14 +401,14 @@ compile_value_literal :: (value: *CompileValue) -> s32 {
         return 1
     }
     if (cast(u32)((value).kind) == cast(u32)(2)) {
-        written: s32 = snprintf(cast(*u8)(*(((value).spelling).items)), cast(usize)size_of(ParserArray64_u8), ParserCString("%.17g"), (value).real)
-        if ((written < 0) || (cast(usize)(written) >= cast(usize)size_of(ParserArray64_u8))) {
+        written: s32 = snprintf(cast(*u8)(*(((value).spelling).items)), cast(usize)size_of(FixedArray(u8, 64)), ParserCString("%.17g"), (value).real)
+        if ((written < 0) || (cast(usize)(written) >= cast(usize)size_of(FixedArray(u8, 64)))) {
             return 0
         }
         (value).kept = null
         DecimalPointDot(cast(*u8)(*(((value).spelling).items)))
         if (strpbrk(cast(*u8)(*(((value).spelling).items)), ParserCString(".eE")) == cast(*u8)((null))) {
-            if ((cast(usize)(written) + cast(usize)(2)) >= cast(usize)size_of(ParserArray64_u8)) {
+            if ((cast(usize)(written) + cast(usize)(2)) >= cast(usize)size_of(FixedArray(u8, 64))) {
                 return 0
             }
             strcat(cast(*u8)(*(((value).spelling).items)), ParserCString(".0"))
@@ -444,14 +445,14 @@ compile_type_value :: (type: *u8, value: *CompileValue) -> s32 {
         if ((cast(u32)((value).kind) != cast(u32)(1)) || (((value).integer < cast(s64)(0)) && (strcmp(cast(*u8)(*(((value).type).items)), ParserCString("u64")) != 0))) {
             return 0
         }
-        copy_text(cast(*u8)(*(((value).type).items)), cast(usize)size_of(ParserArray128_u8), type)
+        copy_text(cast(*u8)(*(((value).type).items)), cast(usize)size_of(FixedArray(u8, 128)), type)
         return compile_value_literal(value)
     }
     if (eval_integer_type(type, cast(s64)(0)) != 0) {
         if ((cast(u32)((value).kind) != cast(u32)(1)) || !(eval_integer_type(type, (value).integer) != 0)) {
             return 0
         }
-        copy_text(cast(*u8)(*(((value).type).items)), cast(usize)size_of(ParserArray128_u8), type)
+        copy_text(cast(*u8)(*(((value).type).items)), cast(usize)size_of(FixedArray(u8, 128)), type)
         return compile_value_literal(value)
     }
     if (!(strcmp(type, ParserCString("float32")) != 0) || !(strcmp(type, ParserCString("float64")) != 0)) {
@@ -465,7 +466,7 @@ compile_type_value :: (type: *u8, value: *CompileValue) -> s32 {
         if !(strcmp(type, ParserCString("float32")) != 0) {
             (value).real = cast(float64)(cast(float32)((value).real))
         }
-        copy_text(cast(*u8)(*(((value).type).items)), cast(usize)size_of(ParserArray128_u8), type)
+        copy_text(cast(*u8)(*(((value).type).items)), cast(usize)size_of(FixedArray(u8, 128)), type)
         return cast(s32)((S14Finite((value).real) != 0) && (compile_value_literal(value) != 0))
     }
     if !(strcmp(type, ParserCString("string")) != 0) {
@@ -475,7 +476,7 @@ compile_type_value :: (type: *u8, value: *CompileValue) -> s32 {
         if (cast(u32)((value).kind) != cast(u32)(1)) {
             return 0
         }
-        copy_text(cast(*u8)(*(((value).type).items)), cast(usize)size_of(ParserArray128_u8), ParserCString("bool"))
+        copy_text(cast(*u8)(*(((value).type).items)), cast(usize)size_of(FixedArray(u8, 128)), ParserCString("bool"))
         return 1
     }
     if (cast(u32)((value).kind) == cast(u32)(1)) {
@@ -565,7 +566,7 @@ compile_compound_value_in_state :: (evaluation: *EvaluationState, probe: *IR.Zir
     selected := expression[0]
     selected.name = *concrete[0]
     expression = *selected
-    element_storage_0_value: ParserArray128_u8
+    element_storage_0_value: FixedArray(u8, 128)
     element_storage_0 := *element_storage_0_value
     capacity: s32
     array: s32
@@ -578,9 +579,9 @@ compile_compound_value_in_state :: (evaluation: *EvaluationState, probe: *IR.Zir
     mode: s32
     ok: s32
     while goto_done := true {
-        copy_text(cast(*u8)element_storage_0, size_of(ParserArray128_u8), ParserCString(""))
+        copy_text(cast(*u8)element_storage_0, size_of(FixedArray(u8, 128)), ParserCString(""))
         capacity = 0
-        array = ArrayElementType((expression).name, cast(*u8)(*((element_storage_0[0]).items)), cast(usize)size_of(ParserArray128_u8), *(capacity))
+        array = ArrayElementType((expression).name, cast(*u8)(*((element_storage_0[0]).items)), cast(usize)size_of(FixedArray(u8, 128)), *(capacity))
         record = (ifx (array != 0) then null else FindType(type_module, (expression).name, *record_owner))
         if (((array != 0) && (capacity < 0)) || (!(array != 0) && ((((record == cast(*IR.ZirType)((null))) || ((record).is_enum != 0)) || ((record).is_procedure_type != 0)) || ((record).is_record_template != 0)))) {
             return 0
@@ -599,17 +600,17 @@ compile_compound_value_in_state :: (evaluation: *EvaluationState, probe: *IR.Zir
                 defer CompilerFree(cast(*void)value_storage_2)
                 memset(cast(*void)value_storage_2, 0, size_of(CompileValue))
                 compile_value_clear(*(value_storage_2[0]))
-                field_type_storage_3_value: ParserArray128_u8
+                field_type_storage_3_value: FixedArray(u8, 128)
                 field_type_storage_3 := *field_type_storage_3_value
-                field_name_storage_4_value: ParserArray128_u8
+                field_name_storage_4_value: FixedArray(u8, 128)
                 field_name_storage_4 := *field_name_storage_4_value
-                copy_text(cast(*u8)field_name_storage_4, size_of(ParserArray128_u8), ParserCString(""))
+                copy_text(cast(*u8)field_name_storage_4, size_of(FixedArray(u8, 128)), ParserCString(""))
                 named: s32 = cast(s32)(!(strcmp(cast(*u8)(*((entry).op)), ParserCString("=")) != 0))
                 if (array != 0) {
                     if ((named != 0) || (ordinal >= capacity)) {
                         break goto_done
                     }
-                    copy_text(cast(*u8)(*((field_type_storage_3[0]).items)), cast(usize)size_of(ParserArray128_u8), cast(*u8)(*((element_storage_0[0]).items)))
+                    copy_text(cast(*u8)(*((field_type_storage_3[0]).items)), cast(usize)size_of(FixedArray(u8, 128)), cast(*u8)(*((element_storage_0[0]).items)))
                 } else {
                     field: IR.ZirTypeField
                     offset: usize = cast(usize)(0)
@@ -621,8 +622,8 @@ compile_compound_value_in_state :: (evaluation: *EvaluationState, probe: *IR.Zir
                     mode = named
                     while loop_50 := (TypeNextField(record, *(offset), *(field)) == 1) {
                         if ((ifx (named != 0) then cast(s32)(!(strcmp(cast(*u8)(*((field).name)), (entry).name) != 0)) else cast(s32)(position == ordinal)) != 0) {
-                            copy_text(cast(*u8)(*((field_type_storage_3[0]).items)), cast(usize)size_of(ParserArray128_u8), cast(*u8)(*((field).type)))
-                            copy_text(cast(*u8)(*((field_name_storage_4[0]).items)), cast(usize)size_of(ParserArray128_u8), cast(*u8)(*((field).name)))
+                            copy_text(cast(*u8)(*((field_type_storage_3[0]).items)), cast(usize)size_of(FixedArray(u8, 128)), cast(*u8)(*((field).type)))
+                            copy_text(cast(*u8)(*((field_name_storage_4[0]).items)), cast(usize)size_of(FixedArray(u8, 128)), cast(*u8)(*((field).name)))
                             found = 1
                             break loop_50
                         }
@@ -641,7 +642,7 @@ compile_compound_value_in_state :: (evaluation: *EvaluationState, probe: *IR.Zir
                         }
                     }
                 }
-                if record_field_type_at_use(type_module, ifx record_owner != null then record_owner else type_module, expression.name, *field_type_storage_3.items[0], size_of(ParserArray128_u8)) == 0 { break goto_done }
+                if record_field_type_at_use(type_module, ifx record_owner != null then record_owner else type_module, expression.name, *field_type_storage_3.items[0], size_of(FixedArray(u8, 128))) == 0 { break goto_done }
                 if (!(evaluate_typed_node_in_state(evaluation, probe, (entry).right, module, path, (depth + 1), fuel, *(value_storage_2[0])) != 0) || !(compile_type_value_at(type_module, cast(*u8)(*((field_type_storage_3[0]).items)), *(value_storage_2[0])) != 0)) {
                     break goto_done
                 }
@@ -667,7 +668,7 @@ compile_compound_value_in_state :: (evaluation: *EvaluationState, probe: *IR.Zir
         }
         compile_set_literal(result, (text_storage_1[0]).data)
         (result).kind = 4
-        copy_text(cast(*u8)(*(((result).type).items)), cast(usize)size_of(ParserArray128_u8), (expression).name)
+        copy_text(cast(*u8)(*(((result).type).items)), cast(usize)size_of(FixedArray(u8, 128)), (expression).name)
         (result).type_owner = type_module
         ok = 1
         break
@@ -736,10 +737,10 @@ compile_compound_index_with_buffers_in_state :: (evaluation: *EvaluationState, c
     if ((compound).type_owner != cast(*IR.ZirModule)((null))) {
         module = (compound).type_owner
     }
-    element_storage_0_value: ParserArray128_u8
+    element_storage_0_value: FixedArray(u8, 128)
     element_storage_0 := *element_storage_0_value
     capacity: s32 = 0
-    if ((!(ArrayElementType(cast(*u8)(*(((compound).type).items)), cast(*u8)(*((element_storage_0[0]).items)), cast(usize)size_of(ParserArray128_u8), *(capacity)) != 0) || (index < cast(s64)(0))) || (index >= cast(s64)(capacity))) {
+    if ((!(ArrayElementType(cast(*u8)(*(((compound).type).items)), cast(*u8)(*((element_storage_0[0]).items)), cast(usize)size_of(FixedArray(u8, 128)), *(capacity)) != 0) || (index < cast(s64)(0))) || (index >= cast(s64)(capacity))) {
         return 0
     }
     probe: *IR.ZirFunction
@@ -884,9 +885,9 @@ evaluate_imported_typed_define_in_state :: (evaluation: *EvaluationState, module
         while loop_61 := (i < (names_storage_0[0]).count) {
             source: *IR.ZirDefine = cast(*IR.ZirDefine)(cast(usize)((owner).defines) + cast(usize)(i) * size_of(IR.ZirDefine))
             constant: *ZirConst = cast(*ZirConst)(cast(usize)((names_storage_0[0]).items) + cast(usize)(i) * size_of(ZirConst))
-            copy_text(cast(*u8)(*(((constant).name).items)), cast(usize)size_of(ParserArray128_u8), cast(*u8)(*((source).name)))
+            copy_text(cast(*u8)(*(((constant).name).items)), cast(usize)size_of(FixedArray(u8, 128)), cast(*u8)(*((source).name)))
             (constant).expr = KeepText((source).value)
-            copy_text(cast(*u8)(*(((constant).path).items)), cast(usize)size_of(ParserArray1024_u8), SpanPath((source).span))
+            copy_text(cast(*u8)(*(((constant).path).items)), cast(usize)size_of(FixedArray(u8, 1024)), SpanPath((source).span))
             (constant).is_file_private = (source).is_file_private
             (constant).source_line = ((source).span).line
             S14ParserPost1(*(i))

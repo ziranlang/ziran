@@ -1,3 +1,4 @@
+#import, file "../support/fixed_array.zi";
 #import, file "../host/foreign_ir.zi";
 // Shared source and declaration helpers for the frontend.
 using IR :: #import, file "../ir/ir.zi";
@@ -312,7 +313,7 @@ parse_file_global :: (module: *IR.ZirModule, declaration: *u8, span: IR.ZirSourc
         die_at(span, ParserCString("file-scope variable type is too long"))
         unreachable
     }
-    buffer := cast(*ParserArray4096_u8)ParserScratchTake(*file_global_scratch, size_of(ParserArray4096_u8))
+    buffer := cast(*FixedArray(u8, 4096))ParserScratchTake(*file_global_scratch, size_of(FixedArray(u8, 4096)))
     defer ParserScratchRelease(*file_global_scratch, cast(*void)buffer)
     type_text := cast(*u8)*buffer.items
     type_length := trim_declaration_end(value, distance(value, type_end))
@@ -476,7 +477,7 @@ normalize_record_separators :: (body: *u8, split_commas: s32) {
 
 #program_export "private_parse_take_abi_incomplete"
 take_abi_incomplete :: (type: *IR.ZirType) -> s32 {
-    buffer := cast(*ParserArray8192_u8)ParserScratchTake(*abi_incomplete_scratch, size_of(ParserArray8192_u8))
+    buffer := cast(*FixedArray(u8, 8192))ParserScratchTake(*abi_incomplete_scratch, size_of(FixedArray(u8, 8192)))
     defer ParserScratchRelease(*abi_incomplete_scratch, cast(*void)buffer)
     body := cast(*u8)*type.body
     line := body
@@ -490,14 +491,14 @@ take_abi_incomplete :: (type: *IR.ZirType) -> s32 {
             if found || line_is_abi_incomplete(line, length) == 0 { return 0 }
             found = true
         } else {
-            if used + length >= size_of(ParserArray8192_u8) { return 0 }
+            if used + length >= size_of(FixedArray(u8, 8192)) { return 0 }
             memcpy(cast(*void)byte_at(output, used), cast(*void)line, length)
             used += length
         }
         line = byte_at(line, length)
     }
     output[used] = 0
-    copy_text(body, size_of(ParserArray8192_u8), output)
+    copy_text(body, size_of(FixedArray(u8, 8192)), output)
     type.is_abi_incomplete = cast(s32)found
     return 1
 }
@@ -514,7 +515,7 @@ expand_type_this :: (type: *IR.ZirType) -> s32 {
     written := snprintf(replacement_text, IR.ZIR_NAME_MAX, ParserCString("%s%s%s%s"), name, open, params, close)
     if written < 0 || written >= IR.ZIR_NAME_MAX { return 0 }
 
-    buffer := cast(*ParserArray8192_u8)ParserScratchTake(*type_this_scratch, size_of(ParserArray8192_u8))
+    buffer := cast(*FixedArray(u8, 8192))ParserScratchTake(*type_this_scratch, size_of(FixedArray(u8, 8192)))
     defer ParserScratchRelease(*type_this_scratch, cast(*void)buffer)
     output := cast(*u8)*buffer.items
     body := cast(*u8)*type.body
@@ -525,15 +526,15 @@ expand_type_this :: (type: *IR.ZirType) -> s32 {
         byte := cursor[0]
         if quote == 0 && strncmp(cursor, ParserCString("#this"), 5) == 0 && !ident_byte(cursor[5]) {
             length := cast(usize)written
-            if used + length >= size_of(ParserArray8192_u8) { return 0 }
+            if used + length >= size_of(FixedArray(u8, 8192)) { return 0 }
             memcpy(cast(*void)byte_at(output, used), cast(*void)replacement_text, length)
             used += length
             cursor = byte_at(cursor, 5)
             continue
         }
-        if used + 1 >= size_of(ParserArray8192_u8) { return 0 }
+        if used + 1 >= size_of(FixedArray(u8, 8192)) { return 0 }
         if quote != 0 && byte == #char "\\" && cursor[1] != 0 {
-            if used + 2 >= size_of(ParserArray8192_u8) { return 0 }
+            if used + 2 >= size_of(FixedArray(u8, 8192)) { return 0 }
             output[used] = byte
             output[used + 1] = cursor[1]
             used += 2
@@ -549,7 +550,7 @@ expand_type_this :: (type: *IR.ZirType) -> s32 {
         cursor = byte_at(cursor, 1)
     }
     output[used] = 0
-    copy_text(body, size_of(ParserArray8192_u8), output)
+    copy_text(body, size_of(FixedArray(u8, 8192)), output)
     return 1
 }
 
@@ -637,7 +638,7 @@ statement_separator :: (line: *u8) -> *u8 {
 }
 
 #program_export "private_parse_prepend_logical_line"
-prepend_logical_line :: (queue: *ParserArray32768_u8, count: *s32, line: *u8, span: IR.ZirSourceSpan) {
+prepend_logical_line :: (queue: *FixedArray(u8, 32768), count: *s32, line: *u8, span: IR.ZirSourceSpan) {
     if count[0] >= 16 {
         die_at(span, ParserCString("too many statements on one source line"))
         unreachable
@@ -648,7 +649,7 @@ prepend_logical_line :: (queue: *ParserArray32768_u8, count: *s32, line: *u8, sp
             cast(s32)(LOGICAL_LINE_LIMIT - 1))
         unreachable
     }
-    stride := cast(usize)size_of(ParserArray32768_u8)
+    stride := cast(usize)size_of(FixedArray(u8, 32768))
     memmove(cast(*void)*queue[1], cast(*void)*queue[0], cast(usize)count[0] * stride)
     copy_text(cast(*u8)*queue[0], stride, line)
     count[0] += 1

@@ -4,6 +4,35 @@
 
 #include <stdint.h>
 #include <stddef.h>
+#ifndef ZIRAN_CONCRETE_FORWARD___type_a4d204e0253cf509
+#define ZIRAN_CONCRETE_FORWARD___type_a4d204e0253cf509
+typedef struct __type_a4d204e0253cf509 __type_a4d204e0253cf509;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_8864f9749fa7e205
+#define ZIRAN_CONCRETE_FORWARD___type_8864f9749fa7e205
+typedef struct __type_8864f9749fa7e205 __type_8864f9749fa7e205;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_8875f6749fb6501f
+#define ZIRAN_CONCRETE_FORWARD___type_8875f6749fb6501f
+typedef struct __type_8875f6749fb6501f __type_8875f6749fb6501f;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_ea874c7d080484b9
+#define ZIRAN_CONCRETE_FORWARD___type_ea874c7d080484b9
+typedef struct __type_ea874c7d080484b9 __type_ea874c7d080484b9;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_887289749fb36111
+#define ZIRAN_CONCRETE_FORWARD___type_887289749fb36111
+typedef struct __type_887289749fb36111 __type_887289749fb36111;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_96b0e12b62bba748
+#define ZIRAN_CONCRETE_FORWARD___type_96b0e12b62bba748
+typedef struct __type_96b0e12b62bba748 __type_96b0e12b62bba748;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_dc406ab8cf493bb8
+#define ZIRAN_CONCRETE_FORWARD___type_dc406ab8cf493bb8
+typedef struct __type_dc406ab8cf493bb8 __type_dc406ab8cf493bb8;
+#endif
+#include "fixed_array.h"
 #include "foreign_ir.h"
 #include "foreign.h"
 #include "ir.h"
@@ -15,6 +44,55 @@
 
 #ifdef __cplusplus
 extern "C" {
+#endif
+#ifndef ZIRAN_CONCRETE___type_a4d204e0253cf509
+#define ZIRAN_CONCRETE___type_a4d204e0253cf509
+
+struct __type_a4d204e0253cf509 {
+    ZirConst* items[17];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_8864f9749fa7e205
+#define ZIRAN_CONCRETE___type_8864f9749fa7e205
+
+struct __type_8864f9749fa7e205 {
+    uint8_t items[64];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_8875f6749fb6501f
+#define ZIRAN_CONCRETE___type_8875f6749fb6501f
+
+struct __type_8875f6749fb6501f {
+    uint8_t items[17];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_ea874c7d080484b9
+#define ZIRAN_CONCRETE___type_ea874c7d080484b9
+
+struct __type_ea874c7d080484b9 {
+    uint8_t items[4];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_887289749fb36111
+#define ZIRAN_CONCRETE___type_887289749fb36111
+
+struct __type_887289749fb36111 {
+    uint8_t items[24];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_96b0e12b62bba748
+#define ZIRAN_CONCRETE___type_96b0e12b62bba748
+
+struct __type_96b0e12b62bba748 {
+    uint8_t items[128];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_dc406ab8cf493bb8
+#define ZIRAN_CONCRETE___type_dc406ab8cf493bb8
+
+struct __type_dc406ab8cf493bb8 {
+    uint8_t items[1024];
+};
 #endif
 uint8_t* private_parse_expand_compile_text(ZirConsts* consts, uint8_t* src, uint8_t* lookup_path);
 void private_parse_expand_compile_expr(uint8_t* dst, size_t dst_size, ZirConsts* consts, uint8_t* src, uint8_t* lookup_path);

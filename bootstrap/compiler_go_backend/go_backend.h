@@ -24,6 +24,12 @@ typedef struct ZirGoGlobalFunction ZirGoGlobalFunction;
 #endif
 #endif
 #ifdef ZIRAN_GO_BACKEND_H_PRIVATE
+#ifndef ZIRAN_TYPE_FORWARD_GoForeignCallback
+#define ZIRAN_TYPE_FORWARD_GoForeignCallback
+typedef struct GoForeignCallback GoForeignCallback;
+#endif
+#endif
+#ifdef ZIRAN_GO_BACKEND_H_PRIVATE
 #ifndef ZIRAN_TYPE_FORWARD_GoTestModules
 #define ZIRAN_TYPE_FORWARD_GoTestModules
 typedef struct GoTestModules GoTestModules;
@@ -237,6 +243,15 @@ struct ZirGoGlobalFunction {
 #endif
 #ifdef ZIRAN_GO_BACKEND_H_PRIVATE
 
+struct GoForeignCallback {
+    ZirImport* foreign;
+    ZirModule* module;
+    int32_t emitted;
+    struct GoForeignCallback* next;
+};
+#endif
+#ifdef ZIRAN_GO_BACKEND_H_PRIVATE
+
 struct GoTestModules {
     ZirModule** modules;
     size_t count;
@@ -398,6 +413,7 @@ struct GoLowerState {
     int32_t g_extern_capacity;
     int32_t g_function_count;
     ZirGoGlobalFunction* g_functions;
+    GoForeignCallback* foreign_callbacks;
     uint8_t g_guard[256];
     int32_t g_union_unsafe;
     ZirModule* type_scope;

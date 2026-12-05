@@ -15,6 +15,7 @@ static inline int64_t ZiDivS64(int64_t a, int64_t b, int64_t min) {
 }
 #endif
 #endif
+#include "fixed_array.h"
 void* zir_foreign_context_types__S15Copy(void* dst, void* src, size_t count) ZIRAN_ASM_SYMBOL("memcpy");
 
 size_t

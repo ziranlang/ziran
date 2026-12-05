@@ -19,9 +19,9 @@ typedef struct DefineOnce DefineOnce;
 #endif
 #endif
 #ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_CoreArray64_DefineOnce
-#define ZIRAN_TYPE_FORWARD_CoreArray64_DefineOnce
-typedef struct CoreArray64_DefineOnce CoreArray64_DefineOnce;
+#ifndef ZIRAN_CONCRETE_FORWARD___type_1aa6531e9b6747db
+#define ZIRAN_CONCRETE_FORWARD___type_1aa6531e9b6747db
+typedef struct __type_1aa6531e9b6747db __type_1aa6531e9b6747db;
 #endif
 #endif
 #ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
@@ -37,9 +37,9 @@ typedef struct DefineVisit DefineVisit;
 #endif
 #endif
 #ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_CoreArray96_DefineVisit
-#define ZIRAN_TYPE_FORWARD_CoreArray96_DefineVisit
-typedef struct CoreArray96_DefineVisit CoreArray96_DefineVisit;
+#ifndef ZIRAN_CONCRETE_FORWARD___type_e03c436e4232e874
+#define ZIRAN_CONCRETE_FORWARD___type_e03c436e4232e874
+typedef struct __type_e03c436e4232e874 __type_e03c436e4232e874;
 #endif
 #endif
 #ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
@@ -78,11 +78,9 @@ typedef struct GeneratedOutputs GeneratedOutputs;
 typedef struct ModuleFrame ModuleFrame;
 #endif
 #endif
-#ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_CoreArray64__IR_ZirModule
-#define ZIRAN_TYPE_FORWARD_CoreArray64__IR_ZirModule
-typedef struct CoreArray64__IR_ZirModule CoreArray64__IR_ZirModule;
-#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_08a9c1de184810a8
+#define ZIRAN_CONCRETE_FORWARD___type_08a9c1de184810a8
+typedef struct __type_08a9c1de184810a8 __type_08a9c1de184810a8;
 #endif
 #ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
 #ifndef ZIRAN_TYPE_FORWARD_ModuleVisits
@@ -96,11 +94,9 @@ typedef struct ModuleVisits ModuleVisits;
 typedef struct RecordFields RecordFields;
 #endif
 #endif
-#ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_CoreArray8192_u8
-#define ZIRAN_TYPE_FORWARD_CoreArray8192_u8
-typedef struct CoreArray8192_u8 CoreArray8192_u8;
-#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_738c4003d2646def
+#define ZIRAN_CONCRETE_FORWARD___type_738c4003d2646def
+typedef struct __type_738c4003d2646def __type_738c4003d2646def;
 #endif
 #ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
 #ifndef ZIRAN_TYPE_FORWARD_SameFileBytesBuffers
@@ -127,9 +123,9 @@ typedef struct SymbolVisit SymbolVisit;
 #endif
 #endif
 #ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_CoreArray64_SymbolVisit
-#define ZIRAN_TYPE_FORWARD_CoreArray64_SymbolVisit
-typedef struct CoreArray64_SymbolVisit CoreArray64_SymbolVisit;
+#ifndef ZIRAN_CONCRETE_FORWARD___type_532b6868c694336e
+#define ZIRAN_CONCRETE_FORWARD___type_532b6868c694336e
+typedef struct __type_532b6868c694336e __type_532b6868c694336e;
 #endif
 #endif
 #ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
@@ -138,76 +134,14 @@ typedef struct CoreArray64_SymbolVisit CoreArray64_SymbolVisit;
 typedef struct SymbolVisits SymbolVisits;
 #endif
 #endif
-#ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_CoreArray32__IR_ZirModule
-#define ZIRAN_TYPE_FORWARD_CoreArray32__IR_ZirModule
-typedef struct CoreArray32__IR_ZirModule CoreArray32__IR_ZirModule;
-#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_089f31de183ec773
+#define ZIRAN_CONCRETE_FORWARD___type_089f31de183ec773
+typedef struct __type_089f31de183ec773 __type_089f31de183ec773;
 #endif
 #ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
 #ifndef ZIRAN_TYPE_FORWARD_TypeSearch
 #define ZIRAN_TYPE_FORWARD_TypeSearch
 typedef struct TypeSearch TypeSearch;
-#endif
-#endif
-#ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_CoreArray128_u8
-#define ZIRAN_TYPE_FORWARD_CoreArray128_u8
-typedef struct CoreArray128_u8 CoreArray128_u8;
-#endif
-#endif
-#ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_CoreArray16_ModuleFrame
-#define ZIRAN_TYPE_FORWARD_CoreArray16_ModuleFrame
-typedef struct CoreArray16_ModuleFrame CoreArray16_ModuleFrame;
-#endif
-#endif
-#ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_CoreArray1024_u8
-#define ZIRAN_TYPE_FORWARD_CoreArray1024_u8
-typedef struct CoreArray1024_u8 CoreArray1024_u8;
-#endif
-#endif
-#ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_CoreArray4096_u8
-#define ZIRAN_TYPE_FORWARD_CoreArray4096_u8
-typedef struct CoreArray4096_u8 CoreArray4096_u8;
-#endif
-#endif
-#ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_CoreArray3__u8
-#define ZIRAN_TYPE_FORWARD_CoreArray3__u8
-typedef struct CoreArray3__u8 CoreArray3__u8;
-#endif
-#endif
-#ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_CoreArray2_u32
-#define ZIRAN_TYPE_FORWARD_CoreArray2_u32
-typedef struct CoreArray2_u32 CoreArray2_u32;
-#endif
-#endif
-#ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_CoreArray16_u8
-#define ZIRAN_TYPE_FORWARD_CoreArray16_u8
-typedef struct CoreArray16_u8 CoreArray16_u8;
-#endif
-#endif
-#ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_CoreArray256_u8
-#define ZIRAN_TYPE_FORWARD_CoreArray256_u8
-typedef struct CoreArray256_u8 CoreArray256_u8;
-#endif
-#endif
-#ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_CoreArray16_CoreArray128_u8
-#define ZIRAN_TYPE_FORWARD_CoreArray16_CoreArray128_u8
-typedef struct CoreArray16_CoreArray128_u8 CoreArray16_CoreArray128_u8;
-#endif
-#endif
-#ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_CoreArray512_u8
-#define ZIRAN_TYPE_FORWARD_CoreArray512_u8
-typedef struct CoreArray512_u8 CoreArray512_u8;
 #endif
 #endif
 #ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
@@ -232,12 +166,55 @@ typedef struct ForeignSearch ForeignSearch;
 #define ZIRAN_CONCRETE_FORWARD___type_60155c850f812a13
 typedef struct __type_60155c850f812a13 __type_60155c850f812a13;
 #endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_96b0e12b62bba748
+#define ZIRAN_CONCRETE_FORWARD___type_96b0e12b62bba748
+typedef struct __type_96b0e12b62bba748 __type_96b0e12b62bba748;
+#endif
+#ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
+#ifndef ZIRAN_CONCRETE_FORWARD___type_b10dec8e7ca28db1
+#define ZIRAN_CONCRETE_FORWARD___type_b10dec8e7ca28db1
+typedef struct __type_b10dec8e7ca28db1 __type_b10dec8e7ca28db1;
+#endif
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_dc406ab8cf493bb8
+#define ZIRAN_CONCRETE_FORWARD___type_dc406ab8cf493bb8
+typedef struct __type_dc406ab8cf493bb8 __type_dc406ab8cf493bb8;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_d1d99a9e9293b500
+#define ZIRAN_CONCRETE_FORWARD___type_d1d99a9e9293b500
+typedef struct __type_d1d99a9e9293b500 __type_d1d99a9e9293b500;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_5e8a0e3df7b9f23e
+#define ZIRAN_CONCRETE_FORWARD___type_5e8a0e3df7b9f23e
+typedef struct __type_5e8a0e3df7b9f23e __type_5e8a0e3df7b9f23e;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_c6e7ad186b5abb64
+#define ZIRAN_CONCRETE_FORWARD___type_c6e7ad186b5abb64
+typedef struct __type_c6e7ad186b5abb64 __type_c6e7ad186b5abb64;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_8875f5749fb64e6c
+#define ZIRAN_CONCRETE_FORWARD___type_8875f5749fb64e6c
+typedef struct __type_8875f5749fb64e6c __type_8875f5749fb64e6c;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_8dfd462b5dcb1db8
+#define ZIRAN_CONCRETE_FORWARD___type_8dfd462b5dcb1db8
+typedef struct __type_8dfd462b5dcb1db8 __type_8dfd462b5dcb1db8;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_28a4d2eceff2c55b
+#define ZIRAN_CONCRETE_FORWARD___type_28a4d2eceff2c55b
+typedef struct __type_28a4d2eceff2c55b __type_28a4d2eceff2c55b;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_7481c12b4f807aa5
+#define ZIRAN_CONCRETE_FORWARD___type_7481c12b4f807aa5
+typedef struct __type_7481c12b4f807aa5 __type_7481c12b4f807aa5;
+#endif
 #ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
 #ifndef ZIRAN_CALLABLE_CoreCallback0
 #define ZIRAN_CALLABLE_CoreCallback0
 typedef void (*CoreCallback0)(void*);
 #endif
 #endif
+#include "fixed_array.h"
 #include "foreign_ir.h"
 #include "ir.h"
 #include "parse_types.h"
@@ -274,17 +251,20 @@ struct DefineOnce {
 };
 #endif
 #ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
+#ifndef ZIRAN_CONCRETE___type_1aa6531e9b6747db
+#define ZIRAN_CONCRETE___type_1aa6531e9b6747db
 
-struct CoreArray64_DefineOnce {
+struct __type_1aa6531e9b6747db {
     DefineOnce items[64];
 };
+#endif
 #endif
 #ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
 
 struct DefineOnces {
     uint8_t* name;
     int32_t count;
-    CoreArray64_DefineOnce items;
+    __type_1aa6531e9b6747db items;
 };
 #endif
 #ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
@@ -299,17 +279,20 @@ struct DefineVisit {
 };
 #endif
 #ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
+#ifndef ZIRAN_CONCRETE___type_e03c436e4232e874
+#define ZIRAN_CONCRETE___type_e03c436e4232e874
 
-struct CoreArray96_DefineVisit {
+struct __type_e03c436e4232e874 {
     DefineVisit items[96];
 };
+#endif
 #endif
 #ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
 
 struct DefineVisits {
     DefineVisit* head;
     int32_t used;
-    CoreArray96_DefineVisit local;
+    __type_e03c436e4232e874 local;
 };
 #endif
 #ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
@@ -355,16 +338,17 @@ struct ModuleFrame {
     int32_t next;
 };
 #endif
-#ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
+#ifndef ZIRAN_CONCRETE___type_08a9c1de184810a8
+#define ZIRAN_CONCRETE___type_08a9c1de184810a8
 
-struct CoreArray64__IR_ZirModule {
+struct __type_08a9c1de184810a8 {
     ZirModule* items[64];
 };
 #endif
 #ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
 
 struct ModuleVisits {
-    CoreArray64__IR_ZirModule small;
+    __type_08a9c1de184810a8 small;
     ZirModule** slots;
     size_t count;
     size_t capacity;
@@ -385,17 +369,18 @@ struct RecordFields {
     int32_t* field_slots;
 };
 #endif
-#ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
+#ifndef ZIRAN_CONCRETE___type_738c4003d2646def
+#define ZIRAN_CONCRETE___type_738c4003d2646def
 
-struct CoreArray8192_u8 {
+struct __type_738c4003d2646def {
     uint8_t items[8192];
 };
 #endif
 #ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
 
 struct SameFileBytesBuffers {
-    CoreArray8192_u8 abuf;
-    CoreArray8192_u8 bbuf;
+    __type_738c4003d2646def abuf;
+    __type_738c4003d2646def bbuf;
 };
 #endif
 #ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
@@ -436,22 +421,26 @@ struct SymbolVisit {
 };
 #endif
 #ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
+#ifndef ZIRAN_CONCRETE___type_532b6868c694336e
+#define ZIRAN_CONCRETE___type_532b6868c694336e
 
-struct CoreArray64_SymbolVisit {
+struct __type_532b6868c694336e {
     SymbolVisit items[64];
 };
+#endif
 #endif
 #ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
 
 struct SymbolVisits {
     SymbolVisit* head;
     int32_t used;
-    CoreArray64_SymbolVisit local;
+    __type_532b6868c694336e local;
 };
 #endif
-#ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
+#ifndef ZIRAN_CONCRETE___type_089f31de183ec773
+#define ZIRAN_CONCRETE___type_089f31de183ec773
 
-struct CoreArray32__IR_ZirModule {
+struct __type_089f31de183ec773 {
     ZirModule* items[32];
 };
 #endif
@@ -459,70 +448,10 @@ struct CoreArray32__IR_ZirModule {
 
 struct TypeSearch {
     ModuleVisits visits;
-    CoreArray32__IR_ZirModule small;
+    __type_089f31de183ec773 small;
     ZirModule** pending;
     size_t count;
     size_t capacity;
-};
-#endif
-#ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
-
-struct CoreArray128_u8 {
-    uint8_t items[128];
-};
-#endif
-#ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
-
-struct CoreArray16_ModuleFrame {
-    ModuleFrame items[16];
-};
-#endif
-#ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
-
-struct CoreArray1024_u8 {
-    uint8_t items[1024];
-};
-#endif
-#ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
-
-struct CoreArray4096_u8 {
-    uint8_t items[4096];
-};
-#endif
-#ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
-
-struct CoreArray3__u8 {
-    uint8_t* items[3];
-};
-#endif
-#ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
-
-struct CoreArray2_u32 {
-    uint32_t items[2];
-};
-#endif
-#ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
-
-struct CoreArray16_u8 {
-    uint8_t items[16];
-};
-#endif
-#ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
-
-struct CoreArray256_u8 {
-    uint8_t items[256];
-};
-#endif
-#ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
-
-struct CoreArray16_CoreArray128_u8 {
-    CoreArray128_u8 items[16];
-};
-#endif
-#ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
-
-struct CoreArray512_u8 {
-    uint8_t items[512];
 };
 #endif
 #ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
@@ -557,6 +486,78 @@ struct __type_60155c850f812a13 {
     ZirModule** data;
     int64_t count;
     int64_t capacity;
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_96b0e12b62bba748
+#define ZIRAN_CONCRETE___type_96b0e12b62bba748
+
+struct __type_96b0e12b62bba748 {
+    uint8_t items[128];
+};
+#endif
+#ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
+#ifndef ZIRAN_CONCRETE___type_b10dec8e7ca28db1
+#define ZIRAN_CONCRETE___type_b10dec8e7ca28db1
+
+struct __type_b10dec8e7ca28db1 {
+    ModuleFrame items[16];
+};
+#endif
+#endif
+#ifndef ZIRAN_CONCRETE___type_dc406ab8cf493bb8
+#define ZIRAN_CONCRETE___type_dc406ab8cf493bb8
+
+struct __type_dc406ab8cf493bb8 {
+    uint8_t items[1024];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_d1d99a9e9293b500
+#define ZIRAN_CONCRETE___type_d1d99a9e9293b500
+
+struct __type_d1d99a9e9293b500 {
+    uint8_t items[4096];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_5e8a0e3df7b9f23e
+#define ZIRAN_CONCRETE___type_5e8a0e3df7b9f23e
+
+struct __type_5e8a0e3df7b9f23e {
+    uint8_t* items[3];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_c6e7ad186b5abb64
+#define ZIRAN_CONCRETE___type_c6e7ad186b5abb64
+
+struct __type_c6e7ad186b5abb64 {
+    uint32_t items[2];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_8875f5749fb64e6c
+#define ZIRAN_CONCRETE___type_8875f5749fb64e6c
+
+struct __type_8875f5749fb64e6c {
+    uint8_t items[16];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_8dfd462b5dcb1db8
+#define ZIRAN_CONCRETE___type_8dfd462b5dcb1db8
+
+struct __type_8dfd462b5dcb1db8 {
+    uint8_t items[256];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_28a4d2eceff2c55b
+#define ZIRAN_CONCRETE___type_28a4d2eceff2c55b
+
+struct __type_28a4d2eceff2c55b {
+    __type_96b0e12b62bba748 items[16];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_7481c12b4f807aa5
+#define ZIRAN_CONCRETE___type_7481c12b4f807aa5
+
+struct __type_7481c12b4f807aa5 {
+    uint8_t items[512];
 };
 #endif
 void frontend_ir_InitializeCheckedTypeIdentity(ZirModule* owner, ZirType* type);

@@ -1,3 +1,4 @@
+#import, file "../support/fixed_array.zi";
 #import, file "../host/foreign_ir.zi";
 // Compiler IR allocation, lookup, and frontend type caches.
 IR :: #import, file "../ir/ir.zi";
@@ -49,14 +50,10 @@ DefineOnce :: struct {
     owner: *IR.ZirModule
 }
 
-CoreArray64_DefineOnce :: struct {
-    items: [64]DefineOnce
-}
-
 DefineOnces :: struct {
     name: *u8
     count: s32
-    items: CoreArray64_DefineOnce
+    items: FixedArray(DefineOnce, 64)
 }
 
 DefineVisit :: struct {
@@ -68,14 +65,10 @@ DefineVisit :: struct {
     next: *DefineVisit
 }
 
-CoreArray96_DefineVisit :: struct {
-    items: [96]DefineVisit
-}
-
 DefineVisits :: struct {
     head: *DefineVisit
     used: s32
-    local: CoreArray96_DefineVisit
+    local: FixedArray(DefineVisit, 96)
 }
 
 EnumSnapshots :: struct {
@@ -111,12 +104,8 @@ ModuleFrame :: struct {
     next: s32
 }
 
-CoreArray64__IR_ZirModule :: struct {
-    items: [64]*IR.ZirModule
-}
-
 ModuleVisits :: struct {
-    small: CoreArray64__IR_ZirModule
+    small: FixedArray(*IR.ZirModule, 64)
     slots: **IR.ZirModule
     count: usize
     capacity: usize
@@ -135,13 +124,9 @@ RecordFields :: struct {
     field_slots: *s32
 }
 
-CoreArray8192_u8 :: struct {
-    items: [8192]u8
-}
-
 SameFileBytesBuffers :: struct {
-    abuf: CoreArray8192_u8
-    bbuf: CoreArray8192_u8
+    abuf: FixedArray(u8, 8192)
+    bbuf: FixedArray(u8, 8192)
 }
 
 SymbolLookup :: struct {
@@ -175,66 +160,18 @@ SymbolVisit :: struct {
     next: *SymbolVisit
 }
 
-CoreArray64_SymbolVisit :: struct {
-    items: [64]SymbolVisit
-}
-
 SymbolVisits :: struct {
     head: *SymbolVisit
     used: s32
-    local: CoreArray64_SymbolVisit
-}
-
-CoreArray32__IR_ZirModule :: struct {
-    items: [32]*IR.ZirModule
+    local: FixedArray(SymbolVisit, 64)
 }
 
 TypeSearch :: struct {
     visits: ModuleVisits
-    small: CoreArray32__IR_ZirModule
+    small: FixedArray(*IR.ZirModule, 32)
     pending: **IR.ZirModule
     count: usize
     capacity: usize
-}
-
-CoreArray128_u8 :: struct {
-    items: [128]u8
-}
-
-CoreArray16_ModuleFrame :: struct {
-    items: [16]ModuleFrame
-}
-
-CoreArray1024_u8 :: struct {
-    items: [1024]u8
-}
-
-CoreArray4096_u8 :: struct {
-    items: [4096]u8
-}
-
-CoreArray3__u8 :: struct {
-    items: [3]*u8
-}
-
-CoreArray2_u32 :: struct {
-    items: [2]u32
-}
-
-CoreArray16_u8 :: struct {
-    items: [16]u8
-}
-
-CoreArray256_u8 :: struct {
-    items: [256]u8
-}
-
-CoreArray16_CoreArray128_u8 :: struct {
-    items: [16]CoreArray128_u8
-}
-
-CoreArray512_u8 :: struct {
-    items: [512]u8
 }
 
 ParserSet0 :: (p: *s32, value: s32) -> s32 { p[0] = value; return value }
@@ -451,8 +388,8 @@ MapKeyComparable :: (module: *IR.ZirModule, type: *u8, depth: s32) -> s32 {
     if ((ScalarType(type))[0] != 0) {
         return cast(s32)(strcmp(type, ParserCString("void")) != 0)
     }
-    element: CoreArray128_u8
-    if (ArrayElementType(type, cast(*u8)(*((element).items)), cast(usize)size_of(CoreArray128_u8), null) != 0) {
+    element: FixedArray(u8, 128)
+    if (ArrayElementType(type, cast(*u8)(*((element).items)), cast(usize)size_of(FixedArray(u8, 128)), null) != 0) {
         return MapKeyComparable(module, cast(*u8)(*((element).items)), (depth + 1))
     }
     owner: *IR.ZirModule = null
@@ -485,14 +422,14 @@ same_map_argument :: (a_owner: *IR.ZirModule, a_name: *u8, b_owner: *IR.ZirModul
     if (((a_scalar)[0] != 0) || ((b_scalar)[0] != 0)) {
         return cast(s32)(!(strcmp(a_scalar, b_scalar) != 0))
     }
-    a_element: CoreArray128_u8
-    b_element: CoreArray128_u8
+    a_element: FixedArray(u8, 128)
+    b_element: FixedArray(u8, 128)
     a_count: s32
     b_count: s32
-    if ((SliceElementType(a_name, cast(*u8)(*((a_element).items)), cast(usize)size_of(CoreArray128_u8)) != 0) && (SliceElementType(b_name, cast(*u8)(*((b_element).items)), cast(usize)size_of(CoreArray128_u8)) != 0)) {
+    if ((SliceElementType(a_name, cast(*u8)(*((a_element).items)), cast(usize)size_of(FixedArray(u8, 128))) != 0) && (SliceElementType(b_name, cast(*u8)(*((b_element).items)), cast(usize)size_of(FixedArray(u8, 128))) != 0)) {
         return same_map_argument(a_owner, cast(*u8)(*((a_element).items)), b_owner, cast(*u8)(*((b_element).items)), (depth + 1))
     }
-    if ((ArrayElementType(a_name, cast(*u8)(*((a_element).items)), cast(usize)size_of(CoreArray128_u8), *(a_count)) != 0) && (ArrayElementType(b_name, cast(*u8)(*((b_element).items)), cast(usize)size_of(CoreArray128_u8), *(b_count)) != 0)) {
+    if ((ArrayElementType(a_name, cast(*u8)(*((a_element).items)), cast(usize)size_of(FixedArray(u8, 128)), *(a_count)) != 0) && (ArrayElementType(b_name, cast(*u8)(*((b_element).items)), cast(usize)size_of(FixedArray(u8, 128)), *(b_count)) != 0)) {
         return cast(s32)(((a_count >= 0) && (a_count == b_count)) && (same_map_argument(a_owner, cast(*u8)(*((a_element).items)), b_owner, cast(*u8)(*((b_element).items)), (depth + 1)) != 0))
     }
     if ((cast(s32)(cast(s8)((a_name)[0])) == 42) && (cast(s32)(cast(s8)((b_name)[0])) == 42)) {
@@ -512,11 +449,11 @@ same_map_argument :: (a_owner: *IR.ZirModule, a_name: *u8, b_owner: *IR.ZirModul
         return 1
     }
     if (((a).is_map != 0) && ((b).is_map != 0)) {
-        ak: CoreArray128_u8
-        av: CoreArray128_u8
-        bk: CoreArray128_u8
-        bv: CoreArray128_u8
-        return cast(s32)((((MapTypeParts(a_owner, a_name, cast(*u8)(*((ak).items)), cast(usize)size_of(CoreArray128_u8), cast(*u8)(*((av).items)), cast(usize)size_of(CoreArray128_u8)) != 0) && (MapTypeParts(b_owner, b_name, cast(*u8)(*((bk).items)), cast(usize)size_of(CoreArray128_u8), cast(*u8)(*((bv).items)), cast(usize)size_of(CoreArray128_u8)) != 0)) && (same_map_argument((ifx (a_scope != null) then a_scope else a_owner), cast(*u8)(*((ak).items)), (ifx (b_scope != null) then b_scope else b_owner), cast(*u8)(*((bk).items)), (depth + 1)) != 0)) && (same_map_argument((ifx (a_scope != null) then a_scope else a_owner), cast(*u8)(*((av).items)), (ifx (b_scope != null) then b_scope else b_owner), cast(*u8)(*((bv).items)), (depth + 1)) != 0))
+        ak: FixedArray(u8, 128)
+        av: FixedArray(u8, 128)
+        bk: FixedArray(u8, 128)
+        bv: FixedArray(u8, 128)
+        return cast(s32)((((MapTypeParts(a_owner, a_name, cast(*u8)(*((ak).items)), cast(usize)size_of(FixedArray(u8, 128)), cast(*u8)(*((av).items)), cast(usize)size_of(FixedArray(u8, 128))) != 0) && (MapTypeParts(b_owner, b_name, cast(*u8)(*((bk).items)), cast(usize)size_of(FixedArray(u8, 128)), cast(*u8)(*((bv).items)), cast(usize)size_of(FixedArray(u8, 128))) != 0)) && (same_map_argument((ifx (a_scope != null) then a_scope else a_owner), cast(*u8)(*((ak).items)), (ifx (b_scope != null) then b_scope else b_owner), cast(*u8)(*((bk).items)), (depth + 1)) != 0)) && (same_map_argument((ifx (a_scope != null) then a_scope else a_owner), cast(*u8)(*((av).items)), (ifx (b_scope != null) then b_scope else b_owner), cast(*u8)(*((bv).items)), (depth + 1)) != 0))
     }
     return same_type_application(a_scope, a, b_scope, b)
 }
@@ -545,7 +482,7 @@ VecElementType :: (module: *IR.ZirModule, name: *u8, element: *u8, element_size:
     if ((((TypeNextField(type, *(offset), *(field)) != 1) || (strcmp(cast(*u8)(*((field).name)), ParserCString("data")) != 0)) || (cast(s32)(cast(s8)(((field).type)[0])) != 42)) || !(((field).type)[1] != 0)) {
         return 0
     }
-    item: CoreArray128_u8
+    item: FixedArray(u8, 128)
     strcpy(cast(*u8)(*((item).items)), cast(*u8)(cast(usize)(cast(*u8)(*((field).type))) + cast(usize)(1) * size_of(u8)))
     if (((TypeNextField(type, *(offset), *(field)) != 1) || (strcmp(cast(*u8)(*((field).name)), ParserCString("count")) != 0)) || (strcmp(cast(*u8)(*((field).type)), ParserCString("s64")) != 0)) {
         return 0
@@ -561,7 +498,7 @@ VecElementType :: (module: *IR.ZirModule, name: *u8, element: *u8, element_size:
         // module. A borrowed slice or indexed value is checked in the caller's
         // scope, where that module's import alias may name another declaration.
         if owner != null && owner != module &&
-           record_field_type_at_use(module, owner, name, *item.items[0], size_of(CoreArray128_u8)) == 0 { return 0 }
+           record_field_type_at_use(module, owner, name, *item.items[0], size_of(FixedArray(u8, 128))) == 0 { return 0 }
         if (strlen(cast(*u8)(*((item).items))) >= element_size) {
             return 0
         }
@@ -591,14 +528,14 @@ StandardScopedName :: (leaf: *u8, out: *u8, size: usize) -> s32 {
 #scope_export
 #program_export "StandardModuleName"
 StandardModuleName :: (name: *u8, leaf: *u8) -> s32 {
-    scoped: CoreArray128_u8
+    scoped: FixedArray(u8, 128)
     if ((name == cast(*u8)((null))) || (leaf == cast(*u8)((null)))) {
         return 0
     }
     if (!(strcmp(name, leaf) != 0) || (!(strncmp(name, ParserCString("std_"), cast(usize)(4)) != 0) && !(strcmp(cast(*u8)(cast(usize)(name) + cast(usize)(4) * size_of(u8)), leaf) != 0)) || (!(strncmp(name, ParserCString("std__"), cast(usize)(5)) != 0) && !(strcmp(cast(*u8)(cast(usize)(name) + cast(usize)(5) * size_of(u8)), leaf) != 0))) {
         return 1
     }
-    return cast(s32)((StandardScopedName(leaf, cast(*u8)(*((scoped).items)), cast(usize)size_of(CoreArray128_u8)) != 0) && !(strcmp(name, cast(*u8)(*((scoped).items))) != 0))
+    return cast(s32)((StandardScopedName(leaf, cast(*u8)(*((scoped).items)), cast(usize)size_of(FixedArray(u8, 128))) != 0) && !(strcmp(name, cast(*u8)(*((scoped).items))) != 0))
 }
 
 
@@ -615,8 +552,8 @@ OwnedTextType :: (module: *IR.ZirModule, name: *u8) -> s32 {
     }
     offset: usize = cast(usize)(0)
     field: IR.ZirTypeField
-    element: CoreArray128_u8
-    if ((((TypeNextField(type, *(offset), *(field)) != 1) || (strcmp(cast(*u8)(*((field).name)), ParserCString("bytes")) != 0)) || !(VecElementType(owner, cast(*u8)(*((field).type)), cast(*u8)(*((element).items)), cast(usize)size_of(CoreArray128_u8)) != 0)) || (strcmp(cast(*u8)(*((element).items)), ParserCString("u8")) != 0)) {
+    element: FixedArray(u8, 128)
+    if ((((TypeNextField(type, *(offset), *(field)) != 1) || (strcmp(cast(*u8)(*((field).name)), ParserCString("bytes")) != 0)) || !(VecElementType(owner, cast(*u8)(*((field).type)), cast(*u8)(*((element).items)), cast(usize)size_of(FixedArray(u8, 128))) != 0)) || (strcmp(cast(*u8)(*((element).items)), ParserCString("u8")) != 0)) {
         return 0
     }
     return cast(s32)(TypeNextField(type, *(offset), *(field)) == 0)
@@ -1165,14 +1102,14 @@ reachable_module :: (module: *IR.ZirModule, name: *u8, length: usize) -> *IR.Zir
     if ((strlen(cast(*u8)(*((module).name))) == length) && (strncmp(cast(*u8)(*((module).name)), name, length) == 0)) {
         return module
     }
-    small: CoreArray16_ModuleFrame
+    small: FixedArray(ModuleFrame, 16)
     frames: *ModuleFrame = cast(*ModuleFrame)(*((small).items))
     count: usize = cast(usize)(1)
-    capacity: usize = (cast(usize)size_of(CoreArray16_ModuleFrame) / cast(usize)size_of(ModuleFrame))
+    capacity: usize = (cast(usize)size_of(FixedArray(ModuleFrame, 16)) / cast(usize)size_of(ModuleFrame))
     (frames)[0] = ModuleFrame.{module}
     visits: ModuleVisits = .{}
     (visits).slots = cast(**IR.ZirModule)(*(((visits).small).items))
-    (visits).capacity = (cast(usize)size_of(CoreArray64__IR_ZirModule) / cast(usize)size_of(*IR.ZirModule))
+    (visits).capacity = (cast(usize)size_of(FixedArray(*IR.ZirModule, 64)) / cast(usize)size_of(*IR.ZirModule))
     visit_module(*(visits), module)
     found: *IR.ZirModule = null
     while check_loop_18 := (count != 0) {
@@ -1274,9 +1211,9 @@ imported_type :: (module: *IR.ZirModule, name: *u8, source_path: *u8, alias: *u8
     while goto_done := true {
         search = .{}
         ((search).visits).slots = cast(**IR.ZirModule)(*((((search).visits).small).items))
-        ((search).visits).capacity = (cast(usize)size_of(CoreArray64__IR_ZirModule) / cast(usize)size_of(*IR.ZirModule))
+        ((search).visits).capacity = (cast(usize)size_of(FixedArray(*IR.ZirModule, 64)) / cast(usize)size_of(*IR.ZirModule))
         (search).pending = cast(**IR.ZirModule)(*(((search).small).items))
-        (search).capacity = (cast(usize)size_of(CoreArray32__IR_ZirModule) / cast(usize)size_of(*IR.ZirModule))
+        (search).capacity = (cast(usize)size_of(FixedArray(*IR.ZirModule, 32)) / cast(usize)size_of(*IR.ZirModule))
         ParserSet11(type, null)
         ParserSet5(owner, null)
         if (alias_scope != null) {
@@ -1997,9 +1934,9 @@ resolve_record_field :: (owner: *IR.ZirModule, record: *IR.ZirType, name: *u8, p
         if (nested == cast(*IR.ZirType)((null))) {
             return (-1)
         }
-        tail: CoreArray128_u8
-        leaf: CoreArray128_u8
-        found: s32 = resolve_record_field(nested_owner, nested, name, cast(*u8)(*((tail).items)), cast(usize)size_of(CoreArray128_u8), cast(*u8)(*((leaf).items)), cast(usize)size_of(CoreArray128_u8), (depth + 1))
+        tail: FixedArray(u8, 128)
+        leaf: FixedArray(u8, 128)
+        found: s32 = resolve_record_field(nested_owner, nested, name, cast(*u8)(*((tail).items)), cast(usize)size_of(FixedArray(u8, 128)), cast(*u8)(*((leaf).items)), cast(usize)size_of(FixedArray(u8, 128)), (depth + 1))
         if (found < 0) {
             return (-1)
         }
@@ -2040,7 +1977,7 @@ RecordFieldPathType :: (owner: *IR.ZirModule, record: *IR.ZirType, path: *u8, ty
     if ((length == cast(usize)(0)) || (length >= cast(usize)(128))) {
         return 0
     }
-    name: CoreArray128_u8
+    name: FixedArray(u8, 128)
     memcpy(cast(*void)(cast(*u8)(*((name).items))), cast(*void)(path), length)
     (name).items[length] = cast(u8)(0)
     field: IR.ZirTypeField
@@ -2207,8 +2144,8 @@ ProgramAddModule :: (program: *IR.ZirProgram, name: *u8, source_path: *u8, span:
     m = cast(*IR.ZirModule)(cast(usize)((program).modules) + cast(usize)(ParserPost2(*((program).module_count))) * size_of(IR.ZirModule))
     memset(cast(*void)(m), 0, cast(usize)size_of(IR.ZirModule))
     (m).context = (program).context
-    copy_text(cast(*u8)(*((m).name)), cast(usize)size_of(CoreArray128_u8), name)
-    copy_text(cast(*u8)(*((m).source_path)), cast(usize)size_of(CoreArray1024_u8), source_path)
+    copy_text(cast(*u8)(*((m).name)), cast(usize)size_of(FixedArray(u8, 128)), name)
+    copy_text(cast(*u8)(*((m).source_path)), cast(usize)size_of(FixedArray(u8, 1024)), source_path)
     (m).span = span
     return m
 }
@@ -2231,9 +2168,9 @@ ModuleAddImport :: (module: *IR.ZirModule, kind: IR.ZirImportKind, name: *u8, ta
     imp = cast(*IR.ZirImport)(cast(usize)((module).imports) + cast(usize)(ParserPost2(*((module).import_count))) * size_of(IR.ZirImport))
     memset(cast(*void)(imp), 0, cast(usize)size_of(IR.ZirImport))
     (imp).kind = kind
-    copy_text(cast(*u8)(*((imp).name)), cast(usize)size_of(CoreArray128_u8), name)
-    copy_text(cast(*u8)(*((imp).target)), cast(usize)size_of(CoreArray1024_u8), target)
-    copy_text(cast(*u8)(*((imp).signature)), cast(usize)size_of(CoreArray4096_u8), signature)
+    copy_text(cast(*u8)(*((imp).name)), cast(usize)size_of(FixedArray(u8, 128)), name)
+    copy_text(cast(*u8)(*((imp).target)), cast(usize)size_of(FixedArray(u8, 1024)), target)
+    copy_text(cast(*u8)(*((imp).signature)), cast(usize)size_of(FixedArray(u8, 4096)), signature)
     (imp).required = required
     (imp).span = span
     return imp
@@ -2256,9 +2193,9 @@ ModuleAddFunction :: (module: *IR.ZirModule, name: *u8, args: *u8, return_type: 
     (module).functions = functions
     fn = cast(*IR.ZirFunction)(cast(usize)((module).functions) + cast(usize)(ParserPost2(*((module).function_count))) * size_of(IR.ZirFunction))
     memset(cast(*void)(fn), 0, cast(usize)size_of(IR.ZirFunction))
-    copy_text(cast(*u8)(*((fn).name)), cast(usize)size_of(CoreArray128_u8), name)
+    copy_text(cast(*u8)(*((fn).name)), cast(usize)size_of(FixedArray(u8, 128)), name)
     (fn).args_text = KeepParameters(args)
-    copy_text(cast(*u8)(*((fn).return_type)), cast(usize)size_of(CoreArray128_u8), return_type)
+    copy_text(cast(*u8)(*((fn).return_type)), cast(usize)size_of(FixedArray(u8, 128)), return_type)
     (fn).exported = exported
     (fn).span = span
     return fn
@@ -2320,7 +2257,7 @@ DefaultIsLiteral :: (value: *u8) -> s32 {
 FunctionDefaultHelperName :: (function: *IR.ZirFunction, parameter: s32, out: *u8, size: usize) {
     hash: u64 = cast(u64)(cast(usize)(cast(u64)14695981039346656037))
     identity := ifx function.template_original_name[0] != 0 then *function.template_original_name[0] else *function.name[0]
-    pieces: CoreArray3__u8 = .{items = .{SpanPath((function).span), identity, null}}
+    pieces: FixedArray(*u8, 3) = .{items = .{SpanPath((function).span), identity, null}}
     {
         i: s32 = 0
         while check_loop_57 := ((pieces).items[i] != cast(*u8)((null))) {
@@ -2337,10 +2274,10 @@ FunctionDefaultHelperName :: (function: *IR.ZirFunction, parameter: s32, out: *u
             ParserPost2(*(i))
         }
     }
-    numbers: CoreArray2_u32 = .{items = .{cast(u32)(((function).span).line), cast(u32)(parameter)}}
+    numbers: FixedArray(u32, 2) = .{items = .{cast(u32)(((function).span).line), cast(u32)(parameter)}}
     {
         i: usize = cast(usize)(0)
-        while check_loop_59 := (i < (cast(usize)size_of(CoreArray2_u32) / cast(usize)size_of(u32))) {
+        while check_loop_59 := (i < (cast(usize)size_of(FixedArray(u32, 2)) / cast(usize)size_of(u32))) {
             {
                 byte: s32 = 0
                 while check_loop_60 := (byte < 4) {
@@ -2370,8 +2307,8 @@ ModuleAddGlobal :: (module: *IR.ZirModule, name: *u8, type: *u8, init: *u8, span
     }
     (module).globals = globals
     memset(cast(*void)(cast(*IR.ZirGlobal)(cast(usize)((module).globals) + cast(usize)((module).global_count) * size_of(IR.ZirGlobal))), 0, cast(usize)size_of(IR.ZirGlobal))
-    copy_text(cast(*u8)(*((((module).globals)[(module).global_count]).name)), cast(usize)size_of(CoreArray128_u8), name)
-    copy_text(cast(*u8)(*((((module).globals)[(module).global_count]).type)), cast(usize)size_of(CoreArray4096_u8), type)
+    copy_text(cast(*u8)(*((((module).globals)[(module).global_count]).name)), cast(usize)size_of(FixedArray(u8, 128)), name)
+    copy_text(cast(*u8)(*((((module).globals)[(module).global_count]).type)), cast(usize)size_of(FixedArray(u8, 4096)), type)
     (((module).globals)[(module).global_count]).init = KeepText(init)
     (((module).globals)[(module).global_count]).span = span
     ParserPost2(*((module).global_count))
@@ -2424,7 +2361,7 @@ ModuleAddDefine :: (module: *IR.ZirModule, name: *u8, value: *u8, span: IR.ZirSo
     (module).defines = defines
     d = cast(*IR.ZirDefine)(cast(usize)((module).defines) + cast(usize)(ParserPost2(*((module).define_count))) * size_of(IR.ZirDefine))
     memset(cast(*void)(d), 0, cast(usize)size_of(IR.ZirDefine))
-    copy_text(cast(*u8)(*((d).name)), cast(usize)size_of(CoreArray128_u8), name)
+    copy_text(cast(*u8)(*((d).name)), cast(usize)size_of(FixedArray(u8, 128)), name)
     (d).value = KeepText(value)
     (d).is_public = 1
     (d).span = span
@@ -2445,8 +2382,8 @@ ModuleAddParameter :: (module: *IR.ZirModule, name: *u8, type: *u8, default_valu
     (module).parameters = parameters
     parameter: *IR.ZirModuleParameter = cast(*IR.ZirModuleParameter)(cast(usize)((module).parameters) + cast(usize)(ParserPost2(*((module).parameter_count))) * size_of(IR.ZirModuleParameter))
     memset(cast(*void)(parameter), 0, cast(usize)size_of(IR.ZirModuleParameter))
-    copy_text(cast(*u8)(*((parameter).name)), cast(usize)size_of(CoreArray128_u8), name)
-    copy_text(cast(*u8)(*((parameter).type)), cast(usize)size_of(CoreArray128_u8), type)
+    copy_text(cast(*u8)(*((parameter).name)), cast(usize)size_of(FixedArray(u8, 128)), name)
+    copy_text(cast(*u8)(*((parameter).type)), cast(usize)size_of(FixedArray(u8, 128)), type)
     (parameter).default_value = KeepText(default_value)
     (parameter).value = (parameter).default_value
     (parameter).span = span
@@ -2465,9 +2402,9 @@ ModuleAddLaw :: (module: *IR.ZirModule, name: *u8, kind: *u8, payload: *u8, span
     (module).laws = laws
     law = cast(*IR.ZirLaw)(cast(usize)((module).laws) + cast(usize)(ParserPost2(*((module).law_count))) * size_of(IR.ZirLaw))
     memset(cast(*void)(law), 0, cast(usize)size_of(IR.ZirLaw))
-    copy_text(cast(*u8)(*((law).name)), cast(usize)size_of(CoreArray128_u8), name)
-    copy_text(cast(*u8)(*((law).kind)), cast(usize)size_of(CoreArray16_u8), kind)
-    copy_text(cast(*u8)(*((law).payload)), cast(usize)size_of(CoreArray4096_u8), payload)
+    copy_text(cast(*u8)(*((law).name)), cast(usize)size_of(FixedArray(u8, 128)), name)
+    copy_text(cast(*u8)(*((law).kind)), cast(usize)size_of(FixedArray(u8, 16)), kind)
+    copy_text(cast(*u8)(*((law).payload)), cast(usize)size_of(FixedArray(u8, 4096)), payload)
     (law).span = span
     return 1
 }
@@ -2484,8 +2421,8 @@ ModuleAddLawWaiver :: (module: *IR.ZirModule, name: *u8, reason: *u8, span: IR.Z
     (module).law_waivers = waivers
     waiver = cast(*IR.ZirLawWaiver)(cast(usize)((module).law_waivers) + cast(usize)(ParserPost2(*((module).law_waiver_count))) * size_of(IR.ZirLawWaiver))
     memset(cast(*void)(waiver), 0, cast(usize)size_of(IR.ZirLawWaiver))
-    copy_text(cast(*u8)(*((waiver).name)), cast(usize)size_of(CoreArray128_u8), name)
-    copy_text(cast(*u8)(*((waiver).reason)), cast(usize)size_of(CoreArray4096_u8), reason)
+    copy_text(cast(*u8)(*((waiver).name)), cast(usize)size_of(FixedArray(u8, 128)), name)
+    copy_text(cast(*u8)(*((waiver).reason)), cast(usize)size_of(FixedArray(u8, 4096)), reason)
     (waiver).span = span
     return 1
 }
@@ -2504,8 +2441,8 @@ ModuleAddProof :: (module: *IR.ZirModule, name: *u8, source: *u8, span: IR.ZirSo
     (module).proofs = proofs
     proof: *IR.ZirProof = cast(*IR.ZirProof)(cast(usize)(proofs) + cast(usize)(ParserPost2(*((module).proof_count))) * size_of(IR.ZirProof))
     memset(cast(*void)(proof), 0, cast(usize)size_of(IR.ZirProof))
-    copy_text(cast(*u8)(*((proof).name)), cast(usize)size_of(CoreArray128_u8), name)
-    copy_text(cast(*u8)(*((proof).source)), cast(usize)size_of(CoreArray4096_u8), source)
+    copy_text(cast(*u8)(*((proof).name)), cast(usize)size_of(FixedArray(u8, 128)), name)
+    copy_text(cast(*u8)(*((proof).source)), cast(usize)size_of(FixedArray(u8, 4096)), source)
     (proof).span = span
     return 1
 }
@@ -2526,8 +2463,8 @@ ModuleAddAssert :: (module: *IR.ZirModule, condition: *u8, message: *u8, span: I
     (module).asserts = asserts
     a = cast(*IR.ZirAssert)(cast(usize)((module).asserts) + cast(usize)(ParserPost2(*((module).assert_count))) * size_of(IR.ZirAssert))
     memset(cast(*void)(a), 0, cast(usize)size_of(IR.ZirAssert))
-    copy_text(cast(*u8)(*((a).condition)), cast(usize)size_of(CoreArray4096_u8), condition)
-    copy_text(cast(*u8)(*((a).message)), cast(usize)size_of(CoreArray4096_u8), message)
+    copy_text(cast(*u8)(*((a).condition)), cast(usize)size_of(FixedArray(u8, 4096)), condition)
+    copy_text(cast(*u8)(*((a).message)), cast(usize)size_of(FixedArray(u8, 4096)), message)
     (a).span = span
     return 1
 }
@@ -2543,7 +2480,7 @@ ModuleAddUsing :: (module: *IR.ZirModule, path: *u8, span: IR.ZirSourceSpan) -> 
     (module).usings = usings
     using_local: *IR.ZirUsing = cast(*IR.ZirUsing)(cast(usize)((module).usings) + cast(usize)(ParserPost2(*((module).using_count))) * size_of(IR.ZirUsing))
     memset(cast(*void)(using_local), 0, cast(usize)size_of(IR.ZirUsing))
-    copy_text(cast(*u8)(*((using_local).path)), cast(usize)size_of(CoreArray128_u8), path)
+    copy_text(cast(*u8)(*((using_local).path)), cast(usize)size_of(FixedArray(u8, 128)), path)
     (using_local).span = span
     return using_local
 }
@@ -2563,7 +2500,7 @@ ModuleAddType :: (module: *IR.ZirModule, name: *u8, span: IR.ZirSourceSpan) -> *
     }
     (module).types = types
     memset(cast(*void)(cast(*IR.ZirType)(cast(usize)((module).types) + cast(usize)((module).type_count) * size_of(IR.ZirType))), 0, cast(usize)size_of(IR.ZirType))
-    copy_text(cast(*u8)(*((((module).types)[(module).type_count]).name)), cast(usize)size_of(CoreArray128_u8), name)
+    copy_text(cast(*u8)(*((((module).types)[(module).type_count]).name)), cast(usize)size_of(FixedArray(u8, 128)), name)
     (((module).types)[(module).type_count]).is_public = 1
     (((module).types)[(module).type_count]).span = span
     InitializeCheckedTypeIdentity(module, *module.types[module.type_count])
@@ -2909,8 +2846,8 @@ same_file_bytes_with_buffers :: (left: *u8, right: *u8, buffers: *SameFileBytesB
     b: *void = CompilerFopen(right, ParserCString("rb"))
     same: s32 = cast(s32)((a != (null)) && (b != (null)))
     while check_loop_67 := (same != 0) {
-        an: usize = fread(cast(*void)(cast(*u8)(*(((buffers).abuf).items))), cast(usize)(1), cast(usize)size_of(CoreArray8192_u8), a)
-        bn: usize = fread(cast(*void)(cast(*u8)(*(((buffers).bbuf).items))), cast(usize)(1), cast(usize)size_of(CoreArray8192_u8), b)
+        an: usize = fread(cast(*void)(cast(*u8)(*(((buffers).abuf).items))), cast(usize)(1), cast(usize)size_of(FixedArray(u8, 8192)), a)
+        bn: usize = fread(cast(*void)(cast(*u8)(*(((buffers).bbuf).items))), cast(usize)(1), cast(usize)size_of(FixedArray(u8, 8192)), b)
         if ((an != bn) || (memcmp(cast(*void)(cast(*u8)(*(((buffers).abuf).items))), cast(*void)(cast(*u8)(*(((buffers).bbuf).items))), an) != 0)) {
             same = 0
         } else {
@@ -2945,13 +2882,13 @@ GeneratedOutputReplace :: (temp: *u8, path: *u8) -> s32 {
 
 #scope_file
 starts_with_marker :: (path: *u8, marker: *u8) -> s32 {
-    line: CoreArray256_u8
+    line: FixedArray(u8, 256)
     file: *void = CompilerFopen(path, ParserCString("rb"))
     if (file == (null)) {
         return 0
     }
     length: usize = strlen(marker)
-    matches: s32 = cast(s32)(((length < cast(usize)size_of(CoreArray256_u8)) && (fread(cast(*void)(cast(*u8)(*((line).items))), cast(usize)(1), length, file) == length)) && (memcmp(cast(*void)(cast(*u8)(*((line).items))), cast(*void)(marker), length) == 0))
+    matches: s32 = cast(s32)(((length < cast(usize)size_of(FixedArray(u8, 256))) && (fread(cast(*void)(cast(*u8)(*((line).items))), cast(usize)(1), length, file) == length)) && (memcmp(cast(*void)(cast(*u8)(*((line).items))), cast(*void)(marker), length) == 0))
     CompilerFclose(file)
     return matches
 }
@@ -2995,6 +2932,18 @@ same_type_argument :: (target_owner: *IR.ZirModule, target: *u8, source_owner: *
     return cast(s32)(a == b || same_type_application_at_depth(a_owner, a, b_owner, b, depth + 1) != 0)
 }
 
+// Value arguments have already been evaluated and checked against the same
+// template parameter. Keep literal contents; resolve names in enum casts in
+// each consumer's scope, using the identity also used to name applications.
+same_value_argument :: (target_owner: *IR.ZirModule, target: *u8, source_owner: *IR.ZirModule, source: *u8) -> s32 {
+    if strcmp(target, source) == 0 { return 1 }
+    target_identity: [4096]u8
+    source_identity: [4096]u8
+    return cast(s32)(type_application_identity(target_owner, target, *target_identity[0], size_of(type_of(target_identity))) != 0 &&
+        type_application_identity(source_owner, source, *source_identity[0], size_of(type_of(source_identity))) != 0 &&
+        strcmp(*target_identity[0], *source_identity[0]) == 0)
+}
+
 same_type_application_at_depth :: (target_owner: *IR.ZirModule, target: *IR.ZirType, source_owner: *IR.ZirModule, source: *IR.ZirType, depth: s32) -> s32 {
     if (depth > 16) {
         return 0
@@ -3003,15 +2952,21 @@ same_type_application_at_depth :: (target_owner: *IR.ZirModule, target: *IR.ZirT
         target_template: *IR.ZirType = FindType(target_owner, cast(*u8)(*((target).template_name)), null)
         source_template: *IR.ZirType = FindType(source_owner, cast(*u8)(*((source).template_name)), null)
         if ((target_template != cast(*IR.ZirType)((null))) && (target_template == source_template)) {
-            target_args: CoreArray16_CoreArray128_u8
-            source_args: CoreArray16_CoreArray128_u8
+            target_args: FixedArray(FixedArray(u8, 128), 16)
+            source_args: FixedArray(FixedArray(u8, 128), 16)
+            parameters: [16][128]u8
             target_count: s32 = split_top_level(cast(*u8)(*((target).template_args)), cast(*u8)(*((target_args).items[0]).items[0]), 16, cast(usize)(128))
             source_count: s32 = split_top_level(cast(*u8)(*((source).template_args)), cast(*u8)(*((source_args).items[0]).items[0]), 16, cast(usize)(128))
-            same: s32 = cast(s32)(((target_count > 0) && (target_count < 16)) && (target_count == source_count))
+            parameter_count := split_top_level(*target_template.template_params[0], *parameters[0][0], 16, 128)
+            same: s32 = cast(s32)(((target_count > 0) && (target_count < 16)) && (target_count == source_count) && parameter_count == target_count)
             {
                 i: s32 = 0
                 while check_loop_68 := ((i < target_count) && (same != 0)) {
-                    same = same_type_argument(target_owner, cast(*u8)(*((target_args).items[i]).items[0]), source_owner, cast(*u8)(*((source_args).items[i]).items[0]), depth)
+                    if strchr(*parameters[i][0], #char ":") != null {
+                        same = same_value_argument(target_owner, *target_args.items[i].items[0], source_owner, *source_args.items[i].items[0])
+                    } else {
+                        same = same_type_argument(target_owner, cast(*u8)(*((target_args).items[i]).items[0]), source_owner, cast(*u8)(*((source_args).items[i]).items[0]), depth)
+                    }
                     ParserPost2(*(i))
                 }
             }
@@ -3100,8 +3055,8 @@ named_field_slot :: (fields: *RecordFields, name: *u8) -> usize {
 
 #scope_file
 fields_of :: (thread: *Support.CompilerThread, record: *IR.ZirType) -> *RecordFields {
-    length: usize = strnlen(cast(*u8)(*((record).body)), cast(usize)size_of(CoreArray8192_u8))
-    if (length == cast(usize)size_of(CoreArray8192_u8)) {
+    length: usize = strnlen(cast(*u8)(*((record).body)), cast(usize)size_of(FixedArray(u8, 8192)))
+    if (length == cast(usize)size_of(FixedArray(u8, 8192))) {
         return null
     }
     body: *u8 = KeepText(cast(*u8)(*((record).body)))
@@ -3148,11 +3103,11 @@ fields_of :: (thread: *Support.CompilerThread, record: *IR.ZirType) -> *RecordFi
     (result).primitive_fields = 1
     (result).id = ((snapshots).count + cast(usize)(1))
     offset: usize = cast(usize)(0)
-    tags: CoreArray512_u8
+    tags: FixedArray(u8, 512)
     {
         while check_loop_74 := true {
             ProfileCount(ParserCString("record_field_parse"))
-            parsed: TypePolicy.RecordField = TypePolicy.NextField(TextView(IR.CBuffer(body, length)), cast(s64)(offset), (cast(bool)(is_union) != false), cast(s64)(128), cast(s64)(128), CoreSlice(cast(*u8)(cast(*void)(cast(*u8)(*((tags).items)))), cast(s64)(cast(s64)(cast(usize)size_of(CoreArray512_u8)))))
+            parsed: TypePolicy.RecordField = TypePolicy.NextField(TextView(IR.CBuffer(body, length)), cast(s64)(offset), (cast(bool)(is_union) != false), cast(s64)(128), cast(s64)(128), CoreSlice(cast(*u8)(cast(*void)(cast(*u8)(*((tags).items)))), cast(s64)(cast(s64)(cast(usize)size_of(FixedArray(u8, 512))))))
             if ((parsed).status != 1) {
                 (result).terminal = (parsed).status
                 break check_loop_74
@@ -3174,10 +3129,10 @@ fields_of :: (thread: *Support.CompilerThread, record: *IR.ZirType) -> *RecordFi
             }
             field: *IR.ZirTypeField = cast(*IR.ZirTypeField)(cast(usize)((result).items) + cast(usize)(ParserPost9(*((result).count))) * size_of(IR.ZirTypeField))
             memset(cast(*void)(field), 0, cast(usize)size_of(IR.ZirTypeField))
-            copy_part(cast(*u8)(*((field).name)), cast(usize)size_of(CoreArray128_u8), (parsed).name)
-            copy_part(cast(*u8)(*((field).type)), cast(usize)size_of(CoreArray128_u8), (parsed).type)
-            copy_part(cast(*u8)(*((field).go_tag)), cast(usize)size_of(CoreArray512_u8), (parsed).tag)
-            copy_part(cast(*u8)(*((field).c_type)), cast(usize)size_of(CoreArray128_u8), (parsed).c_type)
+            copy_part(cast(*u8)(*((field).name)), cast(usize)size_of(FixedArray(u8, 128)), (parsed).name)
+            copy_part(cast(*u8)(*((field).type)), cast(usize)size_of(FixedArray(u8, 128)), (parsed).type)
+            copy_part(cast(*u8)(*((field).go_tag)), cast(usize)size_of(FixedArray(u8, 512)), (parsed).tag)
+            copy_part(cast(*u8)(*((field).c_type)), cast(usize)size_of(FixedArray(u8, 128)), (parsed).c_type)
             copy_part(*field.note[0], size_of(type_of(field.note)), parsed.note)
             (field).is_using = cast(s32)((parsed).is_using)
             if ((cast(s32)(cast(s8)(((field).type)[0])) != 42) && !(TypePolicy.BuiltinValueName(type_text(cast(*u8)(*((field).type)))) != false)) {
@@ -3684,8 +3639,8 @@ TypeHasOnlyPrimitiveFields :: (record: *IR.ZirType) -> s32 {
 #scope_export
 #program_export "ArrayValueType"
 ArrayValueType :: (type: *u8) -> s32 {
-    element: CoreArray128_u8
-    return cast(s32)(((ArrayElementType(type, cast(*u8)(*((element).items)), cast(usize)size_of(CoreArray128_u8), null) != 0) && (strcmp(cast(*u8)(*((element).items)), ParserCString("char")) != 0)) && (strcmp(cast(*u8)(*((element).items)), ParserCString("const char")) != 0))
+    element: FixedArray(u8, 128)
+    return cast(s32)(((ArrayElementType(type, cast(*u8)(*((element).items)), cast(usize)size_of(FixedArray(u8, 128)), null) != 0) && (strcmp(cast(*u8)(*((element).items)), ParserCString("char")) != 0)) && (strcmp(cast(*u8)(*((element).items)), ParserCString("const char")) != 0))
 }
 
 
@@ -3726,9 +3681,9 @@ free_enum_values :: (pointer: *void) {
 #scope_file
 values_of :: (type: *IR.ZirType) -> *EnumValues {
     snapshots := context_enums()
-    length: usize = strnlen(cast(*u8)(*((type).body)), cast(usize)size_of(CoreArray8192_u8))
-    backing_length: usize = strnlen(cast(*u8)(*((type).enum_backing)), cast(usize)size_of(CoreArray128_u8))
-    if ((length == cast(usize)size_of(CoreArray8192_u8)) || (backing_length == cast(usize)size_of(CoreArray128_u8))) {
+    length: usize = strnlen(cast(*u8)(*((type).body)), cast(usize)size_of(FixedArray(u8, 8192)))
+    backing_length: usize = strnlen(cast(*u8)(*((type).enum_backing)), cast(usize)size_of(FixedArray(u8, 128)))
+    if ((length == cast(usize)size_of(FixedArray(u8, 8192))) || (backing_length == cast(usize)size_of(FixedArray(u8, 128)))) {
         return null
     }
     body: *u8 = KeepText(cast(*u8)(*((type).body)))

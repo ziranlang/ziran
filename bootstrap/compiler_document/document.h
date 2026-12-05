@@ -4,6 +4,23 @@
 
 #include <stdint.h>
 #include <stddef.h>
+#ifndef ZIRAN_CONCRETE_FORWARD___type_8875f6749fb6501f
+#define ZIRAN_CONCRETE_FORWARD___type_8875f6749fb6501f
+typedef struct __type_8875f6749fb6501f __type_8875f6749fb6501f;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_886f09749fb051ba
+#define ZIRAN_CONCRETE_FORWARD___type_886f09749fb051ba
+typedef struct __type_886f09749fb051ba __type_886f09749fb051ba;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_dc406ab8cf493bb8
+#define ZIRAN_CONCRETE_FORWARD___type_dc406ab8cf493bb8
+typedef struct __type_dc406ab8cf493bb8 __type_dc406ab8cf493bb8;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_8864f8749fa7e052
+#define ZIRAN_CONCRETE_FORWARD___type_8864f8749fa7e052
+typedef struct __type_8864f8749fa7e052 __type_8864f8749fa7e052;
+#endif
+#include "fixed_array.h"
 #include "foreign_ir.h"
 #include "ir.h"
 #include "context_types.h"
@@ -15,6 +32,34 @@
 
 #ifdef __cplusplus
 extern "C" {
+#endif
+#ifndef ZIRAN_CONCRETE___type_8875f6749fb6501f
+#define ZIRAN_CONCRETE___type_8875f6749fb6501f
+
+struct __type_8875f6749fb6501f {
+    uint8_t items[17];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_886f09749fb051ba
+#define ZIRAN_CONCRETE___type_886f09749fb051ba
+
+struct __type_886f09749fb051ba {
+    uint8_t items[32];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_dc406ab8cf493bb8
+#define ZIRAN_CONCRETE___type_dc406ab8cf493bb8
+
+struct __type_dc406ab8cf493bb8 {
+    uint8_t items[1024];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_8864f8749fa7e052
+#define ZIRAN_CONCRETE___type_8864f8749fa7e052
+
+struct __type_8864f8749fa7e052 {
+    uint8_t items[65];
+};
 #endif
 void DocumentDigest(void* bytes, size_t count, uint8_t* hex);
 ZirDocument* DocumentFind(uint8_t* path);

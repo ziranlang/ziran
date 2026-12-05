@@ -1,6 +1,6 @@
 # Compiler structure and efficiency
 
-`cmd/compiler/` has 250 maintained Ziran files and 206,445 physical lines.
+`cmd/compiler/` has 251 maintained Ziran files and 206,012 physical lines.
 This count includes comments and blanks; it excludes tests, generated bootstrap
 C, runtime C, command entry points outside `cmd/compiler`, and the standard
 library. The implementation and remaining work below concern sharing.
@@ -14,28 +14,28 @@ cmd/
 ├── zi2c.zi, zi2go.zi, zi2ts.zi, zi2zx.zi, ...  command entry points
 ├── c2zi/, go2zi/, ts2zi/                      source converters
 └── compiler/                                 files    lines
-    ├── check/                                  13    26,253
-    ├── frontend/                               26    26,431
+    ├── check/                                  13    26,054
+    ├── frontend/                               26    26,212
     ├── targets/                                16    18,437
     │   ├── x86_64/
     │   ├── aarch64/
     │   ├── armv7/
     │   └── arm/                         shared ARM byte writer
-    ├── ir/                                     10    19,624
-    ├── c/                                      14    18,358
+    ├── ir/                                     10    19,586
+    ├── c/                                      14    18,340
     ├── machine/                                22    16,031
     ├── runtime/                                13    14,021
-    ├── semantic/                               60    13,357
+    ├── semantic/                               60    13,404
     ├── ts/                                      7     8,665
-    ├── go/                                      4     7,644
-    ├── loader/                                  8     6,332
+    ├── go/                                      4     7,732
+    ├── loader/                                  8     6,256
     ├── opt/                                    12     6,054
-    ├── host/                                    9     5,361
+    ├── host/                                    9     5,362
     ├── wasm/                                    7     4,754
-    ├── link/                                    6     4,606
-    ├── support/                                 4       955
-    ├── laws/                                    4     3,570
-    ├── tools/                                   5     2,205
+    ├── link/                                    6     4,638
+    ├── support/                                 5       961
+    ├── laws/                                    4     3,511
+    ├── tools/                                   5     2,207
     ├── cache/                                   2     1,670
     ├── objects/                                 3     1,813
     └── learning/                                5       304
@@ -67,6 +67,30 @@ adding the frontend to the instruction engine. Bindings involving private
 parser or checker records, or differing signatures, remain beside their consumers.
 Generated C declarations share the platform-specific symbol prefix through
 `ZIRAN_ASM_SYMBOL`; runtime include analysis retains its header when needed.
+
+`support/fixed_array.zi` replaces 159 repeated private fixed-storage wrappers
+with `FixedArray(Element, Count)`. Record fields retain their element types,
+capacities and by-value ownership. Type applications compare type arguments
+by declaration identity and value arguments by their checked canonical value.
+The C exporter consumes checked foreign parameter/result types directly,
+instead of reparsing the authored signature after those types were resolved.
+
+This batch removes 607 net maintained compiler lines. Temporary source and
+saved-IR probes run 36 C/C++ executables and reject eight mismatched value,
+capacity or nominal-type cases; all nine generated C/header pairs match.
+The 209 retained records across the nine former wrapper owners preserve their
+sizes, alignments and all 1,024 field offsets. Deleted wrapper declarations
+are excluded from that retained-record count.
+
+Together with the accompanying Go callback correction, compiler source falls
+from 206,522 to 206,012 physical lines. Listed generated bootstrap C/header
+output grows from 416,923 to 418,600 lines; generic storage applications retain
+concrete records in consumer headers. This batch reduces maintained source;
+generated-output size and compilation speed need separate measurements.
+
+The complete retained suite passes all 272 cases, with no reused results.
+All 97 regenerated bootstrap roots reproduce themselves at the next stage.
+The independent `make check-bootstrap` proof also passes.
 
 ## The shared lowering already exists
 
@@ -103,20 +127,20 @@ ownership and source locations that machine IR has already lowered away.
 
 ## What 80% would mean
 
-An 80% compiler-source reduction would leave 41,005 lines and remove 164,020.
-All `targets/` code is only 9.5% of the compiler. Even counting the entire
-shared `machine/` and `objects/` folders gives 36,994 lines, or 18.0%. Those
+An 80% compiler-source reduction would leave about 41,202 lines and remove 164,810.
+All `targets/` code is only 8.9% of the compiler. Even counting the entire
+shared `machine/` and `objects/` folders gives 36,281 lines, or 17.6%. Those
 folders cannot account for an 80% whole-compiler reduction, and most of their
 code implements necessary behavior rather than duplication.
 
-A scan of exact cross-file 12-line windows covers 2,864 source lines, about
-1.4% of the compiler. Method: trim whitespace, omit blank lines, line comments
+A scan of exact cross-file 12-line windows covers 1,666 source lines, about
+0.8% of the compiler. Method: trim whitespace, omit blank lines, line comments
 and import lines, and retain windows containing at least 240 characters.
 Count each covered line once per file. This is an indicator of obvious
 sharing candidates, not a net deletion estimate: one implementation must
 remain, and equivalent algorithms with different spellings are not counted.
-The strongest pair is the x86-64/AArch64 encoder pair, covering 513 matching
-lines per side; AArch64/ARMv7 covers 470. The two ARM ELF writers share 122.
+The strongest pair is the AArch64/ARMv7 encoder pair, covering 385 matching
+lines per side; x86-64/AArch64 covers 310.
 
 An 80% reduction in compile time means a fivefold speedup. Even eliminating
 one phase entirely cannot achieve that unless it consumes at least 80% of
@@ -362,6 +386,11 @@ whole-compiler timing claim.
 | Instruction descriptions | Parameter, vector, print and SIMD records, lane/operation IDs and shape kinds now have one definition in `ir.zi`; parameter-tail access also lives there. Width/sign/opcode decisions still recur in the target encoders and inline-assembly validation. Use shared descriptors for operand roles, legal widths and effects, with per-target encoding forms. Extend the current `MachineOpcode`, ABI and SIMD metadata instead of creating another semantics model. | Existing encoder and malformed-input cases remain equivalent; measure generated tables as well as handwritten source and build cost. Keep allocator and post-allocation verifier independent. |
 | Checked source export | C has separate expression/statement emitters, while `go_backend.zi` and `ts_source.zi` own large traversals. `portable_body.zi` already shares some body handling. Native lowering and C range analysis share the IR depth-first expression walker; exporters use the same parameter records. Extend it for control-flow walking and checked evaluation order; keep language-specific type spelling, integer rules, exceptions and runtime operations in their respective folders. | Existing C/Go/TS execution, source maps and supported roundtrip fixed points retain their behavior. Do not route source exporters through machine IR or erase language-specific semantics. |
 | Frontend and cache work | The two largest folders are parsing and checking. Profile repeated parsing, canonical-path work, name lookup, hashing and cache restoration separately for cold and warm conversions. Reuse context-owned results only while their source, options and lookup generation remain valid. | Same diagnostics, compile-time execution, invalidation and full-conversion output; measure wall time, CPU time and peak memory on Alpha before and after each change. |
+
+A separate parser stress case remains open: a generic record field such as
+`payload: Tagged("right)side")` is rejected as a malformed field. Consolidate
+field/type delimiter scanning through the existing quote-aware source scanner
+before claiming support for quoted delimiters in value arguments.
 
 Continue from the shared image builder and measured-layout ownership boundary.
 An 80% reduction may be a useful target for repeated scaffolding; it is not

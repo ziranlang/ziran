@@ -24,18 +24,6 @@ typedef struct BodySupport BodySupport;
 #endif
 #endif
 #ifdef ZIRAN_PORTABLE_BODY_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_Parameter
-#define ZIRAN_TYPE_FORWARD_Parameter
-typedef struct Parameter Parameter;
-#endif
-#endif
-#ifdef ZIRAN_PORTABLE_BODY_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_Parameters
-#define ZIRAN_TYPE_FORWARD_Parameters
-typedef struct Parameters Parameters;
-#endif
-#endif
-#ifdef ZIRAN_PORTABLE_BODY_H_PRIVATE
 #ifndef ZIRAN_TYPE_FORWARD_portable_body_StaticText
 #define ZIRAN_TYPE_FORWARD_portable_body_StaticText
 typedef struct portable_body_StaticText portable_body_StaticText;
@@ -85,25 +73,6 @@ struct BodyMemo {
 
 struct BodySupport {
     size_t capacity;
-};
-#endif
-#ifdef ZIRAN_PORTABLE_BODY_H_PRIVATE
-
-struct Parameter {
-    uint8_t* text;
-    uint8_t* name;
-    uint8_t* type;
-    uint8_t* binding_name;
-    uint8_t* value_type;
-    uint8_t* default_value;
-    int32_t is_using;
-};
-#endif
-#ifdef ZIRAN_PORTABLE_BODY_H_PRIVATE
-
-struct Parameters {
-    int32_t count;
-    Parameter items[1];
 };
 #endif
 #ifdef ZIRAN_PORTABLE_BODY_H_PRIVATE

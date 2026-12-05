@@ -210,18 +210,6 @@ TypeSearch :: struct {
     capacity: usize
 }
 
-ZirVector :: struct {
-    name: *u8
-    lane: *u8
-    lanes: s32
-    lane_bits: s32
-    bytes: s32
-    is_signed: s32
-    is_float: s32
-    is_native: s32
-    block: *u8
-}
-
 CoreArray128_u8 :: struct {
     items: [128]u8
 }

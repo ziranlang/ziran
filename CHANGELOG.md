@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Parameter, vector, print and SIMD metadata share one IR definition across
+  checking, native lowering and source exporters. Parameter access and the
+  depth-first expression walker also have one shared implementation.
+
 - Internal guarded lookup gives ordinary procedures precedence over foreign
   declarations under their exact source conditions, including imported names,
   procedure values and loaded-file visibility. Foreign ABI and effect proofs

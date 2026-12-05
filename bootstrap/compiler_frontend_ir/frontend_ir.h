@@ -151,12 +151,6 @@ typedef struct TypeSearch TypeSearch;
 #endif
 #endif
 #ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_frontend_ir_ZirVector
-#define ZIRAN_TYPE_FORWARD_frontend_ir_ZirVector
-typedef struct frontend_ir_ZirVector frontend_ir_ZirVector;
-#endif
-#endif
-#ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
 #ifndef ZIRAN_TYPE_FORWARD_CoreArray128_u8
 #define ZIRAN_TYPE_FORWARD_CoreArray128_u8
 typedef struct CoreArray128_u8 CoreArray128_u8;
@@ -472,20 +466,6 @@ struct TypeSearch {
 #endif
 #ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
 
-struct frontend_ir_ZirVector {
-    uint8_t* name;
-    uint8_t* lane;
-    int32_t lanes;
-    int32_t lane_bits;
-    int32_t bytes;
-    int32_t is_signed;
-    int32_t is_float;
-    int32_t is_native;
-    uint8_t* block;
-};
-#endif
-#ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
-
 struct CoreArray128_u8 {
     uint8_t items[128];
 };
@@ -639,7 +619,7 @@ size_t ScalarByteWidth(uint8_t* type);
 int32_t UnionFieldsSupported(ZirModule* module, ZirType* record, int32_t native);
 int32_t ArrayTypeAlias(uint8_t* value);
 int32_t ArrayElementType(uint8_t* type, uint8_t* element, size_t element_size, int32_t* capacity);
-int32_t VectorType(uint8_t* type, frontend_ir_ZirVector* vector);
+int32_t VectorType(uint8_t* type, ZirVector* vector);
 uint8_t* VectorTypeName(uint8_t* lane, int32_t lanes);
 uint8_t* NativeVectorName(uint8_t* lane);
 int32_t HoldsNativeVector(uint8_t* type);

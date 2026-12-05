@@ -65,11 +65,6 @@ EvaluateCompileLiteral :: (module: *IR.ZirModule, source: *u8, span: IR.ZirSourc
 BoundStringConstant :: (module: *IR.ZirModule, name: *u8, depth: s32, literal: **u8) -> s32 #foreign compiler "private_check_bound_string_constant";
 BoundRealConstant :: (module: *IR.ZirModule, name: *u8, depth: s32, literal: *u8, size: usize) -> s32 #foreign compiler "private_check_bound_real_constant";
 
-PRINT_PIECES_MAX :: 64
-PrintPiece :: struct {
-    is_argument: s32
-    literal: [4096]u8
-}
 PrintFormatPieces :: (fmt: *u8, pieces: *PrintPiece, capacity: s32) -> s32 #foreign compiler "PrintFormatPieces";
 
 // Emitter procedures linked from the expression and SIMD modules.

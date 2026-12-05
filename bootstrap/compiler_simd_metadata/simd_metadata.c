@@ -75,9 +75,9 @@ int32_t zir_foreign_simd_metadata__ArrayElementType(uint8_t* type, uint8_t* elem
 int32_t zir_foreign_simd_metadata__ArrayElementType(uint8_t* type, uint8_t* element, size_t size, int32_t* capacity) __asm__("ArrayElementType");
 #endif
 #ifdef __APPLE__
-int32_t zir_foreign_simd_metadata__VectorType(uint8_t* type, SimdVector* vector) __asm__("_VectorType");
+int32_t zir_foreign_simd_metadata__VectorType(uint8_t* type, ZirVector* vector) __asm__("_VectorType");
 #else
-int32_t zir_foreign_simd_metadata__VectorType(uint8_t* type, SimdVector* vector) __asm__("VectorType");
+int32_t zir_foreign_simd_metadata__VectorType(uint8_t* type, ZirVector* vector) __asm__("VectorType");
 #endif
 #ifdef __APPLE__
 uint8_t* zir_foreign_simd_metadata__VectorTypeName(uint8_t* lane, int32_t lanes) __asm__("_VectorTypeName");
@@ -125,9 +125,9 @@ static uint8_t* simd_metadata_PtrAdd(uint8_t* base, size_t offset) ZIRAN_MAYBE_U
 static void simd_metadata_SetOp(int32_t idx, int32_t id, String name, String snake, String checked, SimdShape shape, uint32_t lanes, int32_t typed) ZIRAN_MAYBE_UNUSED;
 static void simd_metadata_InitializeOps(void) ZIRAN_MAYBE_UNUSED;
 static bool simd_metadata_IntegerScalar(uint8_t* type) ZIRAN_MAYBE_UNUSED;
-static bool simd_metadata_LaneOperand(SimdVector* vector, SimdOperand* operand) ZIRAN_MAYBE_UNUSED;
-static uint8_t* simd_metadata_Wider(SimdVector* vector, int32_t lanes) ZIRAN_MAYBE_UNUSED;
-static bool simd_metadata_VectorOf(SimdOp* op, SimdOperand* operand, SimdVector* vector) ZIRAN_MAYBE_UNUSED;
+static bool simd_metadata_LaneOperand(ZirVector* vector, SimdOperand* operand) ZIRAN_MAYBE_UNUSED;
+static uint8_t* simd_metadata_Wider(ZirVector* vector, int32_t lanes) ZIRAN_MAYBE_UNUSED;
+static bool simd_metadata_VectorOf(SimdOp* op, SimdOperand* operand, ZirVector* vector) ZIRAN_MAYBE_UNUSED;
 static uint8_t* simd_metadata_Fail(uint8_t** message, String text) ZIRAN_MAYBE_UNUSED;
 static uint8_t* simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* operands, int32_t count, uint8_t** message) ZIRAN_MAYBE_UNUSED;
 static void* simd_metadata_Grown(void* items, size_t used, size_t size) ZIRAN_MAYBE_UNUSED;
@@ -323,10 +323,10 @@ simd_metadata_InitializeOps(void)
 }
 
 int32_t
-SimdLaneKind(SimdVector* vector)
+SimdLaneKind(ZirVector* vector)
 {
     (void)sizeof("ziran.c.export-root");
-    uint8_t* value_0 = vector->lane;
+    uint8_t* value_0 = (uint8_t*)vector->lane;
     String value_1 = StringLiteral("u8");
     uint8_t* value_2 = (void *)0;
     {
@@ -336,7 +336,7 @@ SimdLaneKind(SimdVector* vector)
     if (zir_foreign_simd_metadata__strcmp(value_0, value_2) == 0) {
         return 0;
     }
-    uint8_t* value_5 = vector->lane;
+    uint8_t* value_5 = (uint8_t*)vector->lane;
     String value_6 = StringLiteral("s8");
     uint8_t* value_7 = (void *)0;
     {
@@ -346,7 +346,7 @@ SimdLaneKind(SimdVector* vector)
     if (zir_foreign_simd_metadata__strcmp(value_5, value_7) == 0) {
         return 1;
     }
-    uint8_t* value_10 = vector->lane;
+    uint8_t* value_10 = (uint8_t*)vector->lane;
     String value_11 = StringLiteral("u16");
     uint8_t* value_12 = (void *)0;
     {
@@ -356,7 +356,7 @@ SimdLaneKind(SimdVector* vector)
     if (zir_foreign_simd_metadata__strcmp(value_10, value_12) == 0) {
         return 2;
     }
-    uint8_t* value_15 = vector->lane;
+    uint8_t* value_15 = (uint8_t*)vector->lane;
     String value_16 = StringLiteral("s16");
     uint8_t* value_17 = (void *)0;
     {
@@ -366,7 +366,7 @@ SimdLaneKind(SimdVector* vector)
     if (zir_foreign_simd_metadata__strcmp(value_15, value_17) == 0) {
         return 3;
     }
-    uint8_t* value_20 = vector->lane;
+    uint8_t* value_20 = (uint8_t*)vector->lane;
     String value_21 = StringLiteral("u32");
     uint8_t* value_22 = (void *)0;
     {
@@ -376,7 +376,7 @@ SimdLaneKind(SimdVector* vector)
     if (zir_foreign_simd_metadata__strcmp(value_20, value_22) == 0) {
         return 4;
     }
-    uint8_t* value_25 = vector->lane;
+    uint8_t* value_25 = (uint8_t*)vector->lane;
     String value_26 = StringLiteral("s32");
     uint8_t* value_27 = (void *)0;
     {
@@ -386,7 +386,7 @@ SimdLaneKind(SimdVector* vector)
     if (zir_foreign_simd_metadata__strcmp(value_25, value_27) == 0) {
         return 5;
     }
-    uint8_t* value_30 = vector->lane;
+    uint8_t* value_30 = (uint8_t*)vector->lane;
     String value_31 = StringLiteral("u64");
     uint8_t* value_32 = (void *)0;
     {
@@ -396,7 +396,7 @@ SimdLaneKind(SimdVector* vector)
     if (zir_foreign_simd_metadata__strcmp(value_30, value_32) == 0) {
         return 6;
     }
-    uint8_t* value_35 = vector->lane;
+    uint8_t* value_35 = (uint8_t*)vector->lane;
     String value_36 = StringLiteral("s64");
     uint8_t* value_37 = (void *)0;
     {
@@ -406,7 +406,7 @@ SimdLaneKind(SimdVector* vector)
     if (zir_foreign_simd_metadata__strcmp(value_35, value_37) == 0) {
         return 7;
     }
-    uint8_t* value_40 = vector->lane;
+    uint8_t* value_40 = (uint8_t*)vector->lane;
     String value_41 = StringLiteral("float32");
     uint8_t* value_42 = (void *)0;
     {
@@ -416,7 +416,7 @@ SimdLaneKind(SimdVector* vector)
     if (zir_foreign_simd_metadata__strcmp(value_40, value_42) == 0) {
         return 8;
     }
-    uint8_t* value_45 = vector->lane;
+    uint8_t* value_45 = (uint8_t*)vector->lane;
     String value_46 = StringLiteral("float64");
     uint8_t* value_47 = (void *)0;
     {
@@ -536,7 +536,7 @@ SimdModule(ZirModule* module)
 }
 
 int32_t
-SimdBlockLanes(SimdVector* vector)
+SimdBlockLanes(ZirVector* vector)
 {
     (void)sizeof("ziran.c.export-root");
     int32_t value_0 = 0;
@@ -678,7 +678,7 @@ simd_metadata_IntegerScalar(uint8_t* type)
 }
 
 static bool
-simd_metadata_LaneOperand(SimdVector* vector, SimdOperand* operand)
+simd_metadata_LaneOperand(ZirVector* vector, SimdOperand* operand)
 {
     uint8_t* type = (uint8_t*)operand->type;
     uint8_t* scalar = zir_foreign_simd_metadata__ScalarType(type);
@@ -701,7 +701,7 @@ simd_metadata_LaneOperand(SimdVector* vector, SimdOperand* operand)
             bool value_10 = zir_foreign_simd_metadata__strcmp(type, value_7) == 0;
             value_5 = value_10;
         }
-        bool value_11 = value_5 || zir_foreign_simd_metadata__strcmp(scalar, vector->lane) == 0;
+        bool value_11 = value_5 || zir_foreign_simd_metadata__strcmp(scalar, (uint8_t*)vector->lane) == 0;
         bool value_12 = value_11;
         if (!value_12) {
             String value_13 = StringLiteral("float32");
@@ -713,7 +713,7 @@ simd_metadata_LaneOperand(SimdVector* vector, SimdOperand* operand)
             bool value_17 = zir_foreign_simd_metadata__strcmp(scalar, value_14) == 0;
             bool value_18 = value_17;
             if (value_18) {
-                uint8_t* value_19 = vector->lane;
+                uint8_t* value_19 = (uint8_t*)vector->lane;
                 String value_20 = StringLiteral("float64");
                 uint8_t* value_21 = (void *)0;
                 {
@@ -780,14 +780,14 @@ simd_metadata_LaneOperand(SimdVector* vector, SimdOperand* operand)
     if (w == 0U) {
         return false;
     }
-    if (zir_foreign_simd_metadata__strcmp(scalar, vector->lane) == 0) {
+    if (zir_foreign_simd_metadata__strcmp(scalar, (uint8_t*)vector->lane) == 0) {
         return true;
     }
     return (int32_t)(w) < vector->lane_bits && (scalar[0] == 117 || vector->is_signed != 0);
 }
 
 static uint8_t*
-simd_metadata_Wider(SimdVector* vector, int32_t lanes)
+simd_metadata_Wider(ZirVector* vector, int32_t lanes)
 {
     uint8_t lane[8] = {0};
     int32_t value_0 = 0;
@@ -808,7 +808,7 @@ simd_metadata_Wider(SimdVector* vector, int32_t lanes)
 }
 
 static bool
-simd_metadata_VectorOf(SimdOp* op, SimdOperand* operand, SimdVector* vector)
+simd_metadata_VectorOf(SimdOp* op, SimdOperand* operand, ZirVector* vector)
 {
     if (zir_foreign_simd_metadata__VectorType((uint8_t*)operand->type, vector) == 0) {
         return false;
@@ -833,9 +833,9 @@ simd_metadata_Fail(uint8_t** message, String text)
 static uint8_t*
 simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* operands, int32_t count, uint8_t** message)
 {
-    SimdVector a = {0};
-    SimdVector b = {0};
-    SimdVector r = {0};
+    ZirVector a = {0};
+    ZirVector b = {0};
+    ZirVector r = {0};
     uint8_t element[128] = {0};
     String unsupported = StringLiteral("does not take this vector type");
     uint8_t** value_0 = &((*(message)));
@@ -937,7 +937,7 @@ simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* operands, int3
             zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_20(&(lane[0]), 8, value_50, a.lane_bits);
             return zir_foreign_simd_metadata__VectorTypeName(&(lane[0]), a.lanes);
         }
-        return a.name;
+        return (uint8_t*)a.name;
     }
     if (((SimdShape)(op->shape)) == SimdShape_SIMD_UNARY) {
         if (count != 1) {
@@ -976,7 +976,7 @@ simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* operands, int3
             }
             return value_65;
         }
-        return a.name;
+        return (uint8_t*)a.name;
     }
     if (((SimdShape)(op->shape)) == SimdShape_SIMD_SELECT) {
         if (count != 3) {
@@ -1024,7 +1024,7 @@ simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* operands, int3
             }
             return value_91;
         }
-        return a.name;
+        return (uint8_t*)a.name;
     }
     if (((SimdShape)(op->shape)) == SimdShape_SIMD_SHIFT) {
         bool value_99 = count != 2;
@@ -1055,7 +1055,7 @@ simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* operands, int3
             }
             return value_105;
         }
-        return a.name;
+        return (uint8_t*)a.name;
     }
     if (((SimdShape)(op->shape)) == SimdShape_SIMD_SHIFT_LANES) {
         bool value_113 = count != 2;
@@ -1081,7 +1081,7 @@ simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* operands, int3
             }
             return value_117;
         }
-        return a.name;
+        return (uint8_t*)a.name;
     }
     if (((SimdShape)(op->shape)) == SimdShape_SIMD_BYTE_SHIFT) {
         bool value_125 = count != 2;
@@ -1135,7 +1135,7 @@ simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* operands, int3
             }
             return value_143;
         }
-        return a.name;
+        return (uint8_t*)a.name;
     }
     if (((SimdShape)(op->shape)) == SimdShape_SIMD_ALIGN) {
         bool value_151 = count != 3;
@@ -1189,7 +1189,7 @@ simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* operands, int3
             }
             return value_169;
         }
-        return a.name;
+        return (uint8_t*)a.name;
     }
     if (((SimdShape)(op->shape)) == SimdShape_SIMD_MAKE) {
         int32_t kind = SimdLaneKind(&(r));
@@ -1258,7 +1258,7 @@ simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* operands, int3
                 i = (int32_t)((uint32_t)i + 1u);
             }
         }
-        return r.name;
+        return (uint8_t*)r.name;
     }
     if (((SimdShape)(op->shape)) == SimdShape_SIMD_SPLAT) {
         bool value_207 = count != 1;
@@ -1284,7 +1284,7 @@ simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* operands, int3
             }
             return value_211;
         }
-        return r.name;
+        return (uint8_t*)r.name;
     }
     if (((SimdShape)(op->shape)) == SimdShape_SIMD_ZERO) {
         if (count != 0) {
@@ -1305,7 +1305,7 @@ simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* operands, int3
             }
             return value_221;
         }
-        return r.name;
+        return (uint8_t*)r.name;
     }
     if (((SimdShape)(op->shape)) == SimdShape_SIMD_LANE) {
         bool value_229 = count != 2;
@@ -1360,7 +1360,7 @@ simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* operands, int3
             }
             return value_248;
         }
-        return a.lane;
+        return (uint8_t*)a.lane;
     }
     if (((SimdShape)(op->shape)) == SimdShape_SIMD_WITH_LANE) {
         bool value_256 = count != 3;
@@ -1434,11 +1434,11 @@ simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* operands, int3
             }
             return value_286;
         }
-        return a.name;
+        return (uint8_t*)a.name;
     }
     if (((SimdShape)(op->shape)) == SimdShape_SIMD_LOAD) {
         bool value_294 = count != 2 || SimdMemory((uint8_t*)(operands[0]).type, &(element[0]), 128, (void *)0) == 0;
-        bool value_295 = value_294 || zir_foreign_simd_metadata__strcmp(&(element[0]), r.lane) != 0;
+        bool value_295 = value_294 || zir_foreign_simd_metadata__strcmp(&(element[0]), (uint8_t*)r.lane) != 0;
         bool value_296 = value_295;
         if (!value_296) {
             bool value_297 = simd_metadata_IntegerScalar((uint8_t*)(operands[1]).type);
@@ -1462,7 +1462,7 @@ simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* operands, int3
             }
             return value_300;
         }
-        return r.name;
+        return (uint8_t*)r.name;
     }
     if (((SimdShape)(op->shape)) == SimdShape_SIMD_STORE) {
         int32_t value_308 = 0;
@@ -1479,7 +1479,7 @@ simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* operands, int3
             value_310 = !value_311;
         }
         bool value_312 = value_310 || zir_foreign_simd_metadata__VectorType((uint8_t*)(operands[2]).type, &(a)) == 0;
-        if (value_312 || zir_foreign_simd_metadata__strcmp(&(element[0]), a.lane) != 0) {
+        if (value_312 || zir_foreign_simd_metadata__strcmp(&(element[0]), (uint8_t*)a.lane) != 0) {
             uint8_t** value_313 = message;
             String value_314 = StringLiteral("takes a slice or pointer of the vector's lane type, an index and the vector");
             uint8_t* value_315 = (void *)0;
@@ -1657,7 +1657,7 @@ simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* operands, int3
             }
             return value_390;
         }
-        return r.name;
+        return (uint8_t*)r.name;
     }
     if (((SimdShape)(op->shape)) == SimdShape_SIMD_MADD) {
         bool value_398 = count != 2;
@@ -1700,7 +1700,7 @@ simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* operands, int3
         bool value_416 = value_414 || zir_foreign_simd_metadata__VectorType((uint8_t*)(operands[1]).type, &(b)) == 0;
         bool value_417 = value_416;
         if (!value_417) {
-            uint8_t* value_418 = b.lane;
+            uint8_t* value_418 = (uint8_t*)b.lane;
             String value_419 = StringLiteral("s8");
             uint8_t* value_420 = (void *)0;
             {
@@ -1802,7 +1802,7 @@ simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* operands, int3
             }
             value_466 = value_468;
         } else {
-            value_466 = a.lane;
+            value_466 = (uint8_t*)a.lane;
         }
         return value_466;
     }
@@ -1847,7 +1847,7 @@ simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* operands, int3
         bool value_489 = value_487 || zir_foreign_simd_metadata__VectorType((uint8_t*)(operands[1]).type, &(b)) == 0;
         bool value_490 = value_489;
         if (!value_490) {
-            uint8_t* value_491 = b.lane;
+            uint8_t* value_491 = (uint8_t*)b.lane;
             String value_492 = StringLiteral("u8");
             uint8_t* value_493 = (void *)0;
             {
@@ -1875,7 +1875,7 @@ simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* operands, int3
             }
             return value_499;
         }
-        return a.name;
+        return (uint8_t*)a.name;
     }
     if (((SimdShape)(op->shape)) == SimdShape_SIMD_SHUFFLE) {
         bool value_507 = count < 1;
@@ -1960,7 +1960,7 @@ simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* operands, int3
                 i = (int32_t)((uint32_t)i + 1u);
             }
         }
-        return a.name;
+        return (uint8_t*)a.name;
     }
     if (((SimdShape)(op->shape)) == SimdShape_SIMD_REINTERPRET) {
         bool value_544 = count != 1 || zir_foreign_simd_metadata__VectorType((uint8_t*)(operands[0]).type, &(a)) == 0;
@@ -1982,7 +1982,7 @@ simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* operands, int3
             }
             return value_547;
         }
-        return r.name;
+        return (uint8_t*)r.name;
     }
     if (((SimdShape)(op->shape)) == SimdShape_SIMD_CONVERT) {
         bool value_555 = count != 1 || zir_foreign_simd_metadata__VectorType((uint8_t*)(operands[0]).type, &(a)) == 0;
@@ -2004,7 +2004,7 @@ simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* operands, int3
             }
             return value_558;
         }
-        return r.name;
+        return (uint8_t*)r.name;
     }
     if (((SimdShape)(op->shape)) == SimdShape_SIMD_HALF) {
         bool value_566 = count != 1;
@@ -2030,7 +2030,7 @@ simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* operands, int3
             }
             return value_570;
         }
-        return zir_foreign_simd_metadata__VectorTypeName(a.lane, a.lanes / 2);
+        return zir_foreign_simd_metadata__VectorTypeName((uint8_t*)a.lane, a.lanes / 2);
     }
     if (((SimdShape)(op->shape)) == SimdShape_SIMD_COMBINE) {
         bool value_578 = count != 2;
@@ -2057,7 +2057,7 @@ simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* operands, int3
             }
             return value_583;
         }
-        return zir_foreign_simd_metadata__VectorTypeName(a.lane, (int32_t)((uint32_t)(a.lanes) * 2u));
+        return zir_foreign_simd_metadata__VectorTypeName((uint8_t*)a.lane, (int32_t)((uint32_t)(a.lanes) * 2u));
     }
     if (((SimdShape)(op->shape)) == SimdShape_SIMD_COUNT) {
         int32_t value_591 = 0;
@@ -2132,7 +2132,7 @@ uint8_t*
 SimdSignature(SimdOp* op, uint8_t* result, SimdOperand* operands, int32_t count, uint8_t** message)
 {
     (void)sizeof("ziran.c.export-root");
-    SimdVector vector = {0};
+    ZirVector vector = {0};
     int32_t vectors = 0;
     int32_t natives = 0;
     bool value_0 = ((SimdShape)(op->shape)) != SimdShape_SIMD_COUNT && result != ((void *)0);
@@ -2232,7 +2232,7 @@ SimdSignature(SimdOp* op, uint8_t* result, SimdOperand* operands, int32_t count,
             (*value_38) = operands[i];
             if (zir_foreign_simd_metadata__VectorType((uint8_t*)(operands[i]).type, &(vector)) != 0) {
                 const char ** value_39 = &((blocks[i]).type);
-                (*value_39) = (const char *)(vector.block);
+                (*value_39) = (const char *)(((uint8_t*)vector.block));
             }
             if (i == range_last_27) {
                 break;
@@ -2243,14 +2243,14 @@ SimdSignature(SimdOp* op, uint8_t* result, SimdOperand* operands, int32_t count,
     uint8_t* res = result;
     bool value_40 = res != ((void *)0);
     if (value_40 && zir_foreign_simd_metadata__VectorType(res, &(vector)) != 0) {
-        res = vector.block;
+        res = (uint8_t*)vector.block;
     }
     uint8_t* type = simd_metadata_Signature(op, res, &(blocks[0]), count, message);
     bool value_41 = type == ((void *)0);
     if (value_41 || zir_foreign_simd_metadata__VectorType(type, &(vector)) == 0) {
         return type;
     }
-    return zir_foreign_simd_metadata__NativeVectorName(vector.lane);
+    return zir_foreign_simd_metadata__NativeVectorName((uint8_t*)vector.lane);
 }
 
 static void*

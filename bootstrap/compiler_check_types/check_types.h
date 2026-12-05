@@ -133,10 +133,6 @@ typedef struct Parents Parents;
 #define ZIRAN_TYPE_FORWARD_PrintExpansion
 typedef struct PrintExpansion PrintExpansion;
 #endif
-#ifndef ZIRAN_TYPE_FORWARD_PrintPiece
-#define ZIRAN_TYPE_FORWARD_PrintPiece
-typedef struct PrintPiece PrintPiece;
-#endif
 #ifndef ZIRAN_TYPE_FORWARD_RecordPath
 #define ZIRAN_TYPE_FORWARD_RecordPath
 typedef struct RecordPath RecordPath;
@@ -176,22 +172,6 @@ typedef struct CheckArray65_u8 CheckArray65_u8;
 #ifndef ZIRAN_TYPE_FORWARD_ZirDocument
 #define ZIRAN_TYPE_FORWARD_ZirDocument
 typedef struct ZirDocument ZirDocument;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_ZirParameter
-#define ZIRAN_TYPE_FORWARD_ZirParameter
-typedef struct ZirParameter ZirParameter;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_CheckArray1_ZirParameter
-#define ZIRAN_TYPE_FORWARD_CheckArray1_ZirParameter
-typedef struct CheckArray1_ZirParameter CheckArray1_ZirParameter;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_ZirParameters
-#define ZIRAN_TYPE_FORWARD_ZirParameters
-typedef struct ZirParameters ZirParameters;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_ZirVector
-#define ZIRAN_TYPE_FORWARD_ZirVector
-typedef struct ZirVector ZirVector;
 #endif
 #ifndef ZIRAN_TYPE_FORWARD_MoveState
 #define ZIRAN_TYPE_FORWARD_MoveState
@@ -534,11 +514,6 @@ struct PrintExpansion {
     int32_t failed;
 };
 
-struct PrintPiece {
-    int32_t is_argument;
-    CheckArray4096_u8 literal;
-};
-
 struct RecordPath {
     ZirType* record;
     struct RecordPath* parent;
@@ -606,37 +581,6 @@ struct ZirDocument {
     size_t line_count;
     int32_t rewritten;
     size_t* line_offsets;
-};
-
-struct ZirParameter {
-    uint8_t* text;
-    uint8_t* name;
-    uint8_t* type;
-    uint8_t* binding_name;
-    uint8_t* value_type;
-    uint8_t* default_value;
-    int32_t is_using;
-};
-
-struct CheckArray1_ZirParameter {
-    ZirParameter items[1];
-};
-
-struct ZirParameters {
-    int32_t count;
-    CheckArray1_ZirParameter items;
-};
-
-struct ZirVector {
-    uint8_t* name;
-    uint8_t* lane;
-    int32_t lanes;
-    int32_t lane_bits;
-    int32_t bytes;
-    int32_t is_signed;
-    int32_t is_float;
-    int32_t is_native;
-    uint8_t* block;
 };
 
 struct MoveState {

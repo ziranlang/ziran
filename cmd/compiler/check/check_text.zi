@@ -149,7 +149,7 @@ reads_byte_slot_argument :: (slot: *IR.ZirType, fn: *IR.ZirFunction, argument: s
     parameters := ParametersOf(*slot.body[0])
     index := fn.exprs[argument].argument_index
     if index < 0 || index >= parameters.count { return false }
-    parameter := (cast(*ZirParameter)(*parameters.items.items[0]))[index]
+    parameter := (cast(*ZirParameter)(*parameters.items[0]))[index]
     type := ifx parameter.value_type != null then parameter.value_type else parameter.type
     return byte_view_type(type)
 }
@@ -448,7 +448,7 @@ parameter_flow :: (scope: *TextScope, module: *IR.ZirModule, fn: *IR.ZirFunction
     borrowed: s32 = (scope).borrowed
     (scope).borrowed = 1
     parameters: *ZirParameters = ParametersOf(FunctionArgs(fn))
-    item: *ZirParameter = (ifx (parameter < (parameters).count) then cast(*ZirParameter)(cast(usize)(cast(*ZirParameter)(*(((parameters).items).items))) + cast(usize)(parameter) * size_of(ZirParameter)) else null)
+    item: *ZirParameter = (ifx (parameter < (parameters).count) then cast(*ZirParameter)(cast(usize)(cast(*ZirParameter)(*((parameters).items))) + cast(usize)(parameter) * size_of(ZirParameter)) else null)
     name: *u8 = (ifx (item != null) then ((ifx ((item).binding_name != null) then (item).binding_name else (item).name)) else null)
     type: *u8 = (ifx (item != null) then ((ifx ((item).value_type != null) then (item).value_type else (item).type)) else null)
     if (type != cast(*u8)((null))) {
@@ -518,7 +518,7 @@ pointer_parameter :: (fn: *IR.ZirFunction, name: *u8) -> s32 {
     {
         p: s32 = 0
         while check_loop_279 := ((p < (parameters).count) && (p < 64)) {
-            item: *ZirParameter = cast(*ZirParameter)(cast(usize)(cast(*ZirParameter)(*(((parameters).items).items))) + cast(usize)(p) * size_of(ZirParameter))
+            item: *ZirParameter = cast(*ZirParameter)(cast(usize)(cast(*ZirParameter)(*((parameters).items))) + cast(usize)(p) * size_of(ZirParameter))
             bound: *u8 = (ifx ((item).binding_name != null) then (item).binding_name else (item).name)
             type: *u8 = (ifx ((item).value_type != null) then (item).value_type else (item).type)
             if ((bound != cast(*u8)((null))) && !(strcmp(bound, name) != 0)) {
@@ -1695,7 +1695,7 @@ record_local :: (fn: *IR.ZirFunction, name: *u8, decl: *s32) -> s32 {
     {
         p: s32 = 0
         while check_loop_322 := (p < (parameters).count) {
-            item: *ZirParameter = cast(*ZirParameter)(cast(usize)(cast(*ZirParameter)(*(((parameters).items).items))) + cast(usize)(p) * size_of(ZirParameter))
+            item: *ZirParameter = cast(*ZirParameter)(cast(usize)(cast(*ZirParameter)(*((parameters).items))) + cast(usize)(p) * size_of(ZirParameter))
             bound: *u8 = (ifx ((item).binding_name != null) then (item).binding_name else (item).name)
             type: *u8 = (ifx ((item).value_type != null) then (item).value_type else (item).type)
             if ((bound == cast(*u8)((null))) || (strcmp(bound, name) != 0)) {
@@ -2127,7 +2127,7 @@ reads_only :: (scope: *TextScope, owner: *IR.ZirModule, fn: *IR.ZirFunction, kep
     {
         p: s32 = 0
         while check_loop_338 := (p < (parameters).count) {
-            item: *ZirParameter = cast(*ZirParameter)(cast(usize)(cast(*ZirParameter)(*(((parameters).items).items))) + cast(usize)(p) * size_of(ZirParameter))
+            item: *ZirParameter = cast(*ZirParameter)(cast(usize)(cast(*ZirParameter)(*((parameters).items))) + cast(usize)(p) * size_of(ZirParameter))
             name: *u8 = (ifx ((item).binding_name != null) then (item).binding_name else (item).name)
             type: *u8 = skip_ws((ifx ((item).value_type != null) then (item).value_type else (item).type))
             record_owner: *IR.ZirModule = null

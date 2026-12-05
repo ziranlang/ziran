@@ -172,14 +172,14 @@ ReadsUnchanged :: (f: *RangeFacts, root: s32, from: s32, at: s32) -> bool {
     walk := ZirExprWalk.{fn = f.fn, pending = cast(*s32)Allocate(f.fn.expr_count, size_of(s32)), count = 0}
     if walk.pending == null { return false }
     unchanged := true
-    x := WalkFirst(*walk, root)
+    x := IR.ExprWalkFirst(*walk, root)
     while x >= 0 {
         binding := f.binding_of[x]
         if binding >= 0 && !Invariant(f, binding) && !UnchangedBetween(f, binding, from, at) {
             unchanged = false
             break
         }
-        x = WalkNext(*walk)
+        x = IR.ExprWalkNext(*walk)
     }
     Release(walk.pending)
     return unchanged

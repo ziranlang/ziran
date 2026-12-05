@@ -28,9 +28,9 @@ int32_t zir_foreign_portable_body__CNextField(ZirType* record, size_t* offset, Z
 int32_t zir_foreign_portable_body__CNextField(ZirType* record, size_t* offset, ZirTypeField** field) __asm__("TypeNextFieldShared");
 #endif
 #ifdef __APPLE__
-Parameters* zir_foreign_portable_body__CParameters(uint8_t* text) __asm__("_ParametersOf");
+ZirParameters* zir_foreign_portable_body__CParameters(uint8_t* text) __asm__("_ParametersOf");
 #else
-Parameters* zir_foreign_portable_body__CParameters(uint8_t* text) __asm__("ParametersOf");
+ZirParameters* zir_foreign_portable_body__CParameters(uint8_t* text) __asm__("ParametersOf");
 #endif
 #ifdef __APPLE__
 BodyMemo* zir_foreign_portable_body__BodyMemoAddress(void) __asm__("_CompilerBodyMemoAddress");
@@ -154,14 +154,14 @@ portable_body_PortableParameters(ZirModule* module, uint8_t* text, TypePath* pat
     if (text == ((void *)0) || text[0] == 0) {
         return true;
     }
-    Parameters* parameters = zir_foreign_portable_body__CParameters(text);
-    Parameter* items = (Parameter*)(&(parameters->items[0]));
+    ZirParameters* parameters = zir_foreign_portable_body__CParameters(text);
+    ZirParameter* items = (ZirParameter*)(&(parameters->items[0]));
     {
         int32_t range_first_5 = 0;
         int32_t range_last_5 = (int32_t)((uint32_t)(parameters->count) - 1u);
         int32_t i = range_first_5;
         if (i <= range_last_5) for (;;) {
-            uint8_t* type = (items[i]).type;
+            uint8_t* type = (uint8_t*)(items[i]).type;
             if (type == ((void *)0)) {
                 return false;
             }

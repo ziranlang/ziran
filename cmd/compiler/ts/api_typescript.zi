@@ -27,7 +27,7 @@ PackageMapFree :: (map: *void) #foreign compiler "PackageMapFree";
 PackageOwner :: (map: *void, source: *u8) -> *u8 #foreign compiler "PackageOwner";
 FindType :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.ZirType #foreign compiler "FindType";
 TypeNextField :: (record: *IR.ZirType, offset: *usize, field: *IR.ZirTypeField) -> s32 #foreign compiler "TypeNextField";
-ParametersOf :: (text: *u8) -> *Check.ZirParameters #foreign compiler "ParametersOf";
+ParametersOf :: (text: *u8) -> *IR.ZirParameters #foreign compiler "ParametersOf";
 EnumMemberValue :: (record: *IR.ZirType, member: *u8, value: *s64) -> s32 #foreign compiler "EnumMemberValue";
 ScalarType :: (type: *u8) -> *u8 #foreign compiler "ScalarType";
 ArrayCapacity :: (module: *IR.ZirModule, type: *u8, capacity: *s32) -> s32 #foreign compiler "private_check_array_capacity";
@@ -257,14 +257,14 @@ TemplateName :: (parameters: string, name: string) -> bool {
 }
 // Parameter labels have no native ABI meaning. Rename reserved JS bindings
 // deterministically, avoiding every authored label in the same signature.
-ParameterName :: (parameters: *Check.ZirParameters, index: s32, source: string) -> string {
+ParameterName :: (parameters: *IR.ZirParameters, index: s32, source: string) -> string {
     reserved := "|await|break|case|catch|class|const|continue|debugger|default|delete|do|else|enum|export|extends|false|finally|for|function|if|implements|import|in|instanceof|interface|let|new|null|package|private|protected|public|return|static|super|switch|this|throw|true|try|typeof|var|void|while|with|yield|arguments|eval|"
     if !TextContains(reserved, Join("|", source, "|")) { return source }
     name := Join("__nativeArgument", Number(cast(s64)index))
     while true {
         duplicate := false; at: s32 = 0
         while at < parameters.count {
-            if IR.CText(parameters.items.items[at].binding_name) == name { duplicate = true; break }; at += 1
+            if IR.CText(parameters.items[at].binding_name) == name { duplicate = true; break }; at += 1
         }
         if !duplicate { return name }; name = Join(name, "_")
     }
@@ -275,7 +275,7 @@ Arguments :: (state: *State, module: *IR.ZirModule, text: *u8, defaults: *u8,
     default_parameters := ParametersOf(defaults)
     out: Vec(u8); index := skip
     while index < parameters.count && !state.failed {
-        parameter := parameters.items.items[index]
+        parameter := parameters.items[index]
         name := IR.CText(parameter.binding_name)
         if !Identifier(name) { return Fail(state, "unrepresentable procedure parameter:", name) }
         source_type := IR.CText(parameter.value_type)
@@ -285,13 +285,13 @@ Arguments :: (state: *State, module: *IR.ZirModule, text: *u8, defaults: *u8,
         Append(*out, ParameterName(parameters, index, name))
         optional := false
         if index < default_parameters.count {
-            value := default_parameters.items.items[index].default_value
+            value := default_parameters.items[index].default_value
             optional = value != null && value[0] != 0
         }
         later := index + 1
         while optional && later < parameters.count {
             if later >= default_parameters.count { optional = false; break }
-            value := default_parameters.items.items[later].default_value
+            value := default_parameters.items[later].default_value
             if value == null || value[0] == 0 { optional = false }
             later += 1
         }
@@ -938,7 +938,7 @@ Module :: (state: *State, module: *IR.ZirModule) -> string {
         Append(*out, Join("export declare function ", member, "("))
         position: s32 = 0
         while position < parameters.count {
-            parameter := parameters.items.items[position]
+            parameter := parameters.items[position]
             if parameter.value_type == null { break }
             scalar := IR.CText(ScalarType(parameter.value_type))
             label := IR.CText(parameter.binding_name)

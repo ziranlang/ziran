@@ -4716,10 +4716,10 @@ check_statement_conversion_matches(Checker* c, ZirFunction* conversion, uint8_t*
         return 0;
     }
     ZirParameters* parameters = zir_foreign_check_statement__ParametersOf(check_statement_FunctionArgs(conversion));
-    if (parameters->count != 1 || (parameters->items.items[0]).type == (uint8_t*)(((void *)0))) {
+    if (parameters->count != 1 || ((uint8_t*)(parameters->items[0]).type) == (uint8_t*)(((void *)0))) {
         return 0;
     }
-    return zir_foreign_check_statement__compatible((parameters->items.items[0]).type, from);
+    return zir_foreign_check_statement__compatible((uint8_t*)(parameters->items[0]).type, from);
 }
 
 int32_t

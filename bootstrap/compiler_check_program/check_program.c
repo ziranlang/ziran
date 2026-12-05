@@ -1455,7 +1455,7 @@ check_program_check_native_storage(ZirModule* module)
                     while (a < parameters->count && !(crosses != 0)) {
                         bool check_loop_36 = true;
                         (void)check_loop_36;
-                        crosses = check_program_native_type((parameters->items.items[a]).type);
+                        crosses = check_program_native_type((uint8_t*)(parameters->items[a]).type);
                         check_s12_types_S12Post2(&(a));
                     }
                 }

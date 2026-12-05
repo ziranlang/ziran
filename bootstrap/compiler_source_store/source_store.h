@@ -27,7 +27,6 @@ typedef struct KeptTexts KeptTexts;
 #include "context_types.h"
 #include "parse_types.h"
 #include "parse_s14_types.h"
-#include "check_types.h"
 #include "source_text.h"
 #include "foreign.h"
 

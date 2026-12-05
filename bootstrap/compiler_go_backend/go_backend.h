@@ -114,18 +114,6 @@ typedef struct go_backend_TextStream go_backend_TextStream;
 #endif
 #endif
 #ifdef ZIRAN_GO_BACKEND_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_go_backend_ZirParameter
-#define ZIRAN_TYPE_FORWARD_go_backend_ZirParameter
-typedef struct go_backend_ZirParameter go_backend_ZirParameter;
-#endif
-#endif
-#ifdef ZIRAN_GO_BACKEND_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_go_backend_ZirParameters
-#define ZIRAN_TYPE_FORWARD_go_backend_ZirParameters
-typedef struct go_backend_ZirParameters go_backend_ZirParameters;
-#endif
-#endif
-#ifdef ZIRAN_GO_BACKEND_H_PRIVATE
 #ifndef ZIRAN_TYPE_FORWARD_go_backend_StaticText
 #define ZIRAN_TYPE_FORWARD_go_backend_StaticText
 typedef struct go_backend_StaticText go_backend_StaticText;
@@ -270,7 +258,7 @@ struct ZirGoExtern {
     uint8_t go[256];
     uint8_t go_import_path[1024];
     uint8_t go_import_alias[256];
-    go_backend_ZirParameters* parameters;
+    ZirParameters* parameters;
     int32_t pcount;
     uint8_t ret[256];
     uint8_t host_var[264];
@@ -387,25 +375,6 @@ struct go_backend_TextStream {
     size_t length;
     uint8_t** text;
     size_t* size;
-};
-#endif
-#ifdef ZIRAN_GO_BACKEND_H_PRIVATE
-
-struct go_backend_ZirParameter {
-    uint8_t* text;
-    uint8_t* name;
-    uint8_t* type;
-    uint8_t* binding_name;
-    uint8_t* value_type;
-    uint8_t* default_value;
-    int32_t is_using;
-};
-#endif
-#ifdef ZIRAN_GO_BACKEND_H_PRIVATE
-
-struct go_backend_ZirParameters {
-    int32_t count;
-    go_backend_ZirParameter items[1];
 };
 #endif
 #ifdef ZIRAN_GO_BACKEND_H_PRIVATE

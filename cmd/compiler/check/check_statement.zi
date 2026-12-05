@@ -2027,10 +2027,10 @@ conversion_matches :: (c: *Checker, conversion: *IR.ZirFunction, from: *u8, to: 
         return 0
     }
     parameters: *ZirParameters = ParametersOf(FunctionArgs(conversion))
-    if (((parameters).count != 1) || ((((parameters).items).items[0]).type == cast(*u8)((null)))) {
+    if (((parameters).count != 1) || (((parameters).items[0]).type == cast(*u8)((null)))) {
         return 0
     }
-    return compatible((((parameters).items).items[0]).type, from)
+    return compatible(((parameters).items[0]).type, from)
 }
 
 #scope_export

@@ -27,18 +27,6 @@ typedef struct c_backend_TextStream c_backend_TextStream;
 #endif
 #endif
 #ifdef ZIRAN_C_BACKEND_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_ZirParameter
-#define ZIRAN_TYPE_FORWARD_ZirParameter
-typedef struct ZirParameter ZirParameter;
-#endif
-#endif
-#ifdef ZIRAN_C_BACKEND_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_ZirParameters
-#define ZIRAN_TYPE_FORWARD_ZirParameters
-typedef struct ZirParameters ZirParameters;
-#endif
-#endif
-#ifdef ZIRAN_C_BACKEND_H_PRIVATE
 #ifndef ZIRAN_TYPE_FORWARD_ZirCPruneModule
 #define ZIRAN_TYPE_FORWARD_ZirCPruneModule
 typedef struct ZirCPruneModule ZirCPruneModule;
@@ -220,26 +208,6 @@ struct c_backend_TextStream {
     size_t length;
     uint8_t** text;
     size_t* size;
-};
-#endif
-#ifdef ZIRAN_C_BACKEND_H_PRIVATE
-
-struct ZirParameter {
-    uint8_t* text;
-    uint8_t* name;
-    uint8_t* type;
-    uint8_t* binding_name;
-    uint8_t* value_type;
-    uint8_t* default_value;
-    int32_t is_using;
-};
-#endif
-#ifdef ZIRAN_C_BACKEND_H_PRIVATE
-
-struct ZirParameters {
-    int32_t count;
-    int32_t _pad;
-    ZirParameter items[64];
 };
 #endif
 #ifdef ZIRAN_C_BACKEND_H_PRIVATE

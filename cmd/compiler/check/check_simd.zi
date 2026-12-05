@@ -15,14 +15,14 @@ BuiltinTypeName :: (name: *u8) -> s32 #foreign compiler "BuiltinTypeName";
 FindType :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.ZirType #foreign compiler "FindType";
 HoldsNativeVector :: (type: *u8) -> s32 #foreign compiler "HoldsNativeVector";
 KeepName :: (text: *u8) -> *u8 #foreign compiler "KeepName";
-ParametersOf :: (text: *u8) -> *State.ZirParameters #foreign compiler "ParametersOf";
+ParametersOf :: (text: *u8) -> *IR.ZirParameters #foreign compiler "ParametersOf";
 ScalarType :: (type: *u8) -> *u8 #foreign compiler "ScalarType";
 SimdModule :: (module: *IR.ZirModule) -> s32 #foreign compiler "SimdModule";
 SimdOpChecked :: (name: *u8) -> *SimdOp #foreign compiler "SimdOpChecked";
 SimdOpNamed :: (name: *u8) -> *SimdOp #foreign compiler "SimdOpNamed";
 SimdSignature :: (op: *SimdOp, result: *u8, operands: *SimdOperand, count: s32, message: **u8) -> *u8 #foreign compiler "SimdSignature";
 TypeNextFieldShared :: (record: *IR.ZirType, offset: *usize, field: **IR.ZirTypeField) -> s32 #foreign compiler "TypeNextFieldShared";
-VectorType :: (type: *u8, vector: *State.ZirVector) -> s32 #foreign compiler "VectorType";
+VectorType :: (type: *u8, vector: *IR.ZirVector) -> s32 #foreign compiler "VectorType";
 bound_expression :: (module: *IR.ZirModule, expression: *IR.ZirFunction, index: s32, depth: s32, value: *s64) -> s32 #foreign compiler "private_check_bound_expression";
 copy_text :: (dst: *u8, dst_size: usize, src: *u8) #foreign compiler "copy_text";
 error :: (c: *State.Checker, span: IR.ZirSourceSpan, message: *u8, detail: *u8) #foreign compiler "private_check_error";
@@ -89,44 +89,19 @@ named_operation :: (c: *State.Checker, name: *u8) -> *SimdOp {
 
 #scope_file
 constant_position :: (op: *SimdOp, position: s32) -> s32 {
-    check_choice_185 := (op).shape
-    while check_switch_185 := true {
-        if check_choice_185 == (11) || check_choice_185 == (12) || check_choice_185 == (6) {
-            return cast(s32)(position == 1)
-        }
-        else if check_choice_185 == (7) {
-            return cast(s32)(position == 2)
-        }
-        else if check_choice_185 == (27) {
-            return cast(s32)(position >= 1)
-        }
-        else {
-            return 0
-        }
-        break
+    if op.shape == .SIMD_LANE || op.shape == .SIMD_WITH_LANE || op.shape == .SIMD_BYTE_SHIFT {
+        return cast(s32)(position == 1)
     }
-    unreachable
+    if op.shape == .SIMD_ALIGN { return cast(s32)(position == 2) }
+    if op.shape == .SIMD_SHUFFLE { return cast(s32)(position >= 1) }
+    return 0
 }
 
-#scope_file
 lane_position :: (op: *SimdOp, position: s32) -> s32 {
-    check_choice_186 := (op).shape
-    while check_switch_186 := true {
-        if check_choice_186 == (8) {
-            return 1
-        }
-        else if check_choice_186 == (9) {
-            return cast(s32)(position == 0)
-        }
-        else if check_choice_186 == (12) {
-            return cast(s32)(position == 2)
-        }
-        else {
-            return 0
-        }
-        break
-    }
-    unreachable
+    if op.shape == .SIMD_MAKE { return 1 }
+    if op.shape == .SIMD_SPLAT { return cast(s32)(position == 0) }
+    if op.shape == .SIMD_WITH_LANE { return cast(s32)(position == 2) }
+    return 0
 }
 
 #scope_file
@@ -178,7 +153,7 @@ check_simd_count :: (c: *State.Checker, index: s32, op: *SimdOp, children: *s32,
         S12Set10(result_type, (e).type)
         return 1
     }
-    vector: State.ZirVector
+    vector: IR.ZirVector
     named: *IR.ZirExpr = (ifx (count == 1) then cast(*IR.ZirExpr)(cast(usize)(((c).fn).exprs) + cast(usize)((children)[0]) * size_of(IR.ZirExpr)) else null)
     if ((((named == cast(*IR.ZirExpr)((null))) || (cast(s32)((named).kind) != 1)) || ((lookup_lexical(c, (named).name))[0] != 0)) || !(VectorType((named).name, *(vector)) != 0)) {
         error(c, (e).span, CheckCString("takes one vector type, such as s16xN"), display)
@@ -186,9 +161,9 @@ check_simd_count :: (c: *State.Checker, index: s32, op: *SimdOp, children: *s32,
     }
     if !((c).inference_only != 0) {
         if !((vector).is_native != 0) {
-            fold_constant(c, index, cast(s64)((ifx ((op).id == 67) then (vector).lanes else ((vector).bytes / 16))))
+            fold_constant(c, index, cast(s64)((ifx (op.id == ZI_OP_LANES) then (vector).lanes else ((vector).bytes / 16))))
         } else {
-            if ((op).id == 67) {
+            if (op.id == ZI_OP_LANES) {
                 fold_constant(c, (children)[0], cast(s64)((vector).lanes))
             } else {
                 (e).first_child = (-1)
@@ -236,7 +211,7 @@ check_simd_call :: (c: *State.Checker, index: s32, result_type: **u8) -> s32 {
             child = ((((c).fn).exprs)[child]).next_sibling
         }
     }
-    if ((op).shape == 32) {
+    if (op.shape == .SIMD_COUNT) {
         return check_simd_count(c, index, op, cast(*s32)(*((children_storage_1[0]).items)), count, checked, cast(*u8)(*((display_storage_0[0]).items)), result_type)
     }
     result_storage_2_value: S12Array128_u8
@@ -247,7 +222,7 @@ check_simd_call :: (c: *State.Checker, index: s32, result_type: **u8) -> s32 {
         copy_text(cast(*u8)(*((result_storage_2[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), (e).type)
     } else {
         if ((op).type_argument != 0) {
-            vector: State.ZirVector
+            vector: IR.ZirVector
             named: *IR.ZirExpr = (ifx (count > 0) then cast(*IR.ZirExpr)(cast(usize)(((c).fn).exprs) + cast(usize)((children_storage_1[0]).items[0]) * size_of(IR.ZirExpr)) else null)
             if ((((named == cast(*IR.ZirExpr)((null))) || (cast(s32)((named).kind) != 1)) || ((lookup_lexical(c, (named).name))[0] != 0)) || !(VectorType((named).name, *(vector)) != 0)) {
                 error(c, (e).span, CheckCString("takes a vector type first, such as s16x8"), cast(*u8)(*((display_storage_0[0]).items)))
@@ -299,12 +274,12 @@ check_simd_call :: (c: *State.Checker, index: s32, result_type: **u8) -> s32 {
         error(c, (e).span, CheckCString("SIMD operation has the wrong checked type"), cast(*u8)(*((display_storage_0[0]).items)))
         return 1
     }
-    vector: State.ZirVector
+    vector: IR.ZirVector
     lane: *u8 = CheckCString("")
     if (VectorType((ifx ((cast(*u8)(*((result_storage_2[0]).items)))[0] != 0) then cast(*u8)(*((result_storage_2[0]).items)) else signature), *(vector)) != 0) {
         lane = (vector).lane
     }
-    if (((operand_count > 0) && (VectorType(cast(*u8)(*(((types_storage_3[0]).items[0]).items)), *(vector)) != 0)) && ((op).shape == 12)) {
+    if (((operand_count > 0) && (VectorType(cast(*u8)(*(((types_storage_3[0]).items[0]).items)), *(vector)) != 0)) && (op.shape == .SIMD_WITH_LANE)) {
         lane = (vector).lane
     }
     {
@@ -345,7 +320,7 @@ check_simd_call :: (c: *State.Checker, index: s32, result_type: **u8) -> s32 {
 
 #scope_file
 holds_wide_vector :: (module: *IR.ZirModule, type: *u8, depth: s32) -> s32 {
-    vector: State.ZirVector
+    vector: IR.ZirVector
     if ((((depth > 32) || (type == cast(*u8)((null)))) || !((type)[0] != 0)) || (cast(s32)(cast(s8)((type)[0])) == 42)) {
         return 0
     }
@@ -377,7 +352,7 @@ holds_wide_vector :: (module: *IR.ZirModule, type: *u8, depth: s32) -> s32 {
 
 #scope_file
 native_vector :: (type: *u8) -> s32 {
-    vector: State.ZirVector
+    vector: IR.ZirVector
     return cast(s32)(((type != cast(*u8)((null))) && (VectorType(type, *(vector)) != 0)) && ((vector).is_native != 0))
 }
 
@@ -387,16 +362,16 @@ check_native_vectors :: (c: *State.Checker, fn: *IR.ZirFunction) {
     inside_storage_0 := *inside_storage_0_value
     copy_text(cast(*u8)inside_storage_0, size_of(S12Array122_u8), CheckCString("a native vector, such as s16xN, is a plain value: it cannot be part of an array, record, pointer, slice or procedure type"))
     boundary: s32 = cast(s32)((((fn).is_extern != 0) || ((fn).exported != 0)) || ((fn).simd_target != 0))
-    parameters: *State.ZirParameters = ParametersOf(FunctionArgs(fn))
+    parameters: *IR.ZirParameters = ParametersOf(FunctionArgs(fn))
     {
         i: s32 = 0
         while check_loop_191 := (i < (parameters).count) {
-            type: *u8 = (((parameters).items).items[i]).type
+            type: *u8 = ((parameters).items[i]).type
             if (HoldsNativeVector(type) != 0) {
                 error(c, (fn).span, cast(*u8)(*((inside_storage_0[0]).items)), type)
             } else {
                 if ((boundary != 0) && (native_vector(type) != 0)) {
-                    error(c, (fn).span, (ifx ((fn).simd_target != 0) then CheckCString("a #target procedure cannot take a native vector") else CheckCString("a #foreign or #program_export procedure cannot take a native vector")), (((parameters).items).items[i]).name)
+                    error(c, (fn).span, (ifx ((fn).simd_target != 0) then CheckCString("a #target procedure cannot take a native vector") else CheckCString("a #foreign or #program_export procedure cannot take a native vector")), ((parameters).items[i]).name)
                 }
             }
             S12Post2(*(i))
@@ -444,16 +419,16 @@ check_simd_procedure :: (c: *State.Checker, fn: *IR.ZirFunction) {
     if (((fn).assembly_text != null) && (((fn).assembly_text)[0] != 0)) {
         error(c, (fn).span, CheckCString("a #target procedure cannot hold #asm variants"), cast(*u8)(*((fn).name)))
     }
-    parameters: *State.ZirParameters = ParametersOf(FunctionArgs(fn))
+    parameters: *IR.ZirParameters = ParametersOf(FunctionArgs(fn))
     {
         i: s32 = 0
         while check_loop_194 := (i < (parameters).count) {
-            type: *u8 = (((parameters).items).items[i]).type
+            type: *u8 = ((parameters).items[i]).type
             if (((type != cast(*u8)((null))) && (cast(s32)(cast(s8)((type)[0])) == 46)) && (cast(s32)(cast(s8)((type)[1])) == 46)) {
                 error(c, (fn).span, CheckCString("a #target procedure cannot take variadic arguments"), cast(*u8)(*((fn).name)))
             } else {
                 if (holds_wide_vector((c).module, type, 0) != 0) {
-                    error(c, (fn).span, CheckCString("a #target procedure cannot take a 256-bit vector by value; pass it in an array or through a pointer"), (((parameters).items).items[i]).name)
+                    error(c, (fn).span, CheckCString("a #target procedure cannot take a 256-bit vector by value; pass it in an array or through a pointer"), ((parameters).items[i]).name)
                 }
             }
             S12Post2(*(i))

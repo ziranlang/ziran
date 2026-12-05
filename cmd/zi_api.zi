@@ -29,7 +29,7 @@ DocumentOffset :: (document: *Check.ZirDocument, line: s32, column: s32, offset:
 NativePackageStem :: (name: *u8) -> *u8 #foreign compiler "NativePackageStem";
 DocumentDigest :: (bytes: *void, count: usize, hex: *u8) #foreign compiler "DocumentDigest";
 OperatorOfProcedure :: (name: *u8) -> *u8 #foreign compiler "OperatorOfProcedure";
-ParametersOf :: (text: *u8) -> *Check.ZirParameters #foreign compiler "ParametersOf";
+ParametersOf :: (text: *u8) -> *IR.ZirParameters #foreign compiler "ParametersOf";
 FindType :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.ZirType #foreign compiler "FindType";
 TypeNextField :: (record: *IR.ZirType, offset: *usize, field: *IR.ZirTypeField) -> s32 #foreign compiler "TypeNextField";
 VecElementType :: (module: *IR.ZirModule, type: *u8, element: *u8, element_size: usize) -> s32 #foreign compiler "VecElementType";
@@ -828,9 +828,9 @@ ShowFunction :: (module: *IR.ZirModule, fn: *IR.ZirFunction, json: s32) {
         while i < parameters.count {
             if i != 0 { PutChar(#char ",") }
             PutChar(#char "{")
-            JsonMember(CStr("name"), parameters.items.items[i].binding_name)
+            JsonMember(CStr("name"), parameters.items[i].binding_name)
             Put(CStr(",\"mode\":"))
-            OwnershipMode(module, parameters.items.items[i].value_type)
+            OwnershipMode(module, parameters.items[i].value_type)
             PutChar(#char "}")
             i += 1
         }

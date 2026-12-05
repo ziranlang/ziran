@@ -18,12 +18,6 @@ typedef struct CParameters CParameters;
 #endif
 #endif
 #ifdef ZIRAN_C_EMIT_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_ZirVector
-#define ZIRAN_TYPE_FORWARD_ZirVector
-typedef struct ZirVector ZirVector;
-#endif
-#endif
-#ifdef ZIRAN_C_EMIT_H_PRIVATE
 #ifndef ZIRAN_TYPE_FORWARD_c_emit_StaticText
 #define ZIRAN_TYPE_FORWARD_c_emit_StaticText
 typedef struct c_emit_StaticText c_emit_StaticText;
@@ -162,20 +156,6 @@ struct CParameter {
 struct CParameters {
     int32_t count;
     CParameter items[1];
-};
-#endif
-#ifdef ZIRAN_C_EMIT_H_PRIVATE
-
-struct ZirVector {
-    uint8_t* name;
-    uint8_t* lane;
-    int32_t lanes;
-    int32_t lane_bits;
-    int32_t bytes;
-    int32_t is_signed;
-    int32_t is_float;
-    int32_t is_native;
-    uint8_t* block;
 };
 #endif
 #ifdef ZIRAN_C_EMIT_H_PRIVATE

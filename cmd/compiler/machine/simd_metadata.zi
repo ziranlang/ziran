@@ -5,155 +5,11 @@ using Runtime :: #import, file "../host/runtime_emit.zi";
 
 #scope_export
 
-ZI_K_U8 :: 0
-ZI_K_S8 :: 1
-ZI_K_U16 :: 2
-ZI_K_S16 :: 3
-ZI_K_U32 :: 4
-ZI_K_S32 :: 5
-ZI_K_U64 :: 6
-ZI_K_S64 :: 7
-ZI_K_F32 :: 8
-ZI_K_F64 :: 9
-
-ZI_OP_ADD :: 1
-ZI_OP_SUB :: 2
-ZI_OP_MUL :: 3
-ZI_OP_DIV :: 4
-ZI_OP_ADD_SAT :: 5
-ZI_OP_SUB_SAT :: 6
-ZI_OP_MIN :: 7
-ZI_OP_MAX :: 8
-ZI_OP_AVG :: 9
-ZI_OP_MUL_HIGH :: 10
-ZI_OP_MUL_HIGH_ROUND :: 11
-ZI_OP_AND :: 12
-ZI_OP_OR :: 13
-ZI_OP_XOR :: 14
-ZI_OP_AND_NOT :: 15
-ZI_OP_NOT :: 16
-ZI_OP_ABS :: 17
-ZI_OP_NEG :: 18
-ZI_OP_EQ :: 19
-ZI_OP_LT :: 20
-ZI_OP_GT :: 21
-ZI_OP_SELECT :: 22
-ZI_OP_SHL :: 23
-ZI_OP_SHR :: 24
-ZI_OP_SHR_ROUND :: 25
-ZI_OP_SHL_LANES :: 26
-ZI_OP_SHR_LANES :: 27
-ZI_OP_SHL_BYTES :: 28
-ZI_OP_SHR_BYTES :: 29
-ZI_OP_ALIGN_BYTES :: 30
-ZI_OP_MAKE :: 31
-ZI_OP_SPLAT :: 32
-ZI_OP_ZERO :: 33
-ZI_OP_LANE :: 34
-ZI_OP_WITH_LANE :: 35
-ZI_OP_LOAD :: 36
-ZI_OP_LOAD_LOW :: 37
-ZI_OP_STORE :: 38
-ZI_OP_STORE_LOW :: 39
-ZI_OP_GATHER :: 40
-ZI_OP_WIDEN_LOW :: 41
-ZI_OP_WIDEN_HIGH :: 42
-ZI_OP_WIDEN :: 43
-ZI_OP_NARROW :: 44
-ZI_OP_MUL_WIDE_LOW :: 45
-ZI_OP_MUL_WIDE_HIGH :: 46
-ZI_OP_MADD :: 47
-ZI_OP_MADD_SAT :: 48
-ZI_OP_ADD_PAIRS :: 49
-ZI_OP_SAD :: 50
-ZI_OP_REDUCE_ADD :: 51
-ZI_OP_REDUCE_MIN :: 52
-ZI_OP_REDUCE_MAX :: 53
-ZI_OP_REDUCE_MAX_INDEX :: 54
-ZI_OP_ALL_ZERO :: 55
-ZI_OP_BYTE_SHUFFLE :: 56
-ZI_OP_SHUFFLE :: 57
-ZI_OP_REINTERPRET :: 58
-ZI_OP_CONVERT :: 59
-ZI_OP_LOW :: 60
-ZI_OP_HIGH :: 61
-ZI_OP_COMBINE :: 62
-ZI_OP_INTERLEAVE_LOW :: 63
-ZI_OP_INTERLEAVE_HIGH :: 64
-ZI_OP_SIGN :: 65
-ZI_OP_ABS_DIFF :: 66
-ZI_OP_LANES :: 67
-ZI_OP_BLOCKS :: 68
-
 SIMD_MEMORY_NONE :: 0
 SIMD_MEMORY_SLICE :: 1
 SIMD_MEMORY_ARRAY :: 2
 SIMD_MEMORY_POINTER :: 3
 SIMD_MEMORY_STRING :: 4
-
-SimdShape :: enum s32 {
-    SIMD_BINARY :: 0
-    SIMD_UNARY :: 1
-    SIMD_COMPARE :: 2
-    SIMD_SELECT :: 3
-    SIMD_SHIFT :: 4
-    SIMD_SHIFT_LANES :: 5
-    SIMD_BYTE_SHIFT :: 6
-    SIMD_ALIGN :: 7
-    SIMD_MAKE :: 8
-    SIMD_SPLAT :: 9
-    SIMD_ZERO :: 10
-    SIMD_LANE :: 11
-    SIMD_WITH_LANE :: 12
-    SIMD_LOAD :: 13
-    SIMD_STORE :: 14
-    SIMD_GATHER :: 15
-    SIMD_WIDEN_HALF :: 16
-    SIMD_WIDEN :: 17
-    SIMD_NARROW :: 18
-    SIMD_MUL_WIDE :: 19
-    SIMD_MADD :: 20
-    SIMD_MADD_SAT :: 21
-    SIMD_ADD_PAIRS :: 22
-    SIMD_SAD :: 23
-    SIMD_REDUCE :: 24
-    SIMD_ALL_ZERO :: 25
-    SIMD_BYTE_SHUFFLE :: 26
-    SIMD_SHUFFLE :: 27
-    SIMD_REINTERPRET :: 28
-    SIMD_CONVERT :: 29
-    SIMD_HALF :: 30
-    SIMD_COMBINE :: 31
-    SIMD_COUNT :: 32
-}
-
-SimdVector :: struct {
-    name: *u8
-    lane: *u8
-    lanes: s32
-    lane_bits: s32
-    bytes: s32
-    is_signed: s32
-    is_float: s32
-    is_native: s32
-    block: *u8
-}
-
-SimdOp :: struct {
-    id: s32
-    name: *u8 #c "const char *"
-    snake: *u8 #c "const char *"
-    checked: *u8 #c "const char *"
-    shape: SimdShape
-    lanes: u32
-    type_argument: s32
-}
-
-SimdOperand :: struct {
-    type: *u8 #c "const char *"
-    is_constant: s32
-    value: s64
-}
 
 #scope_file
 
@@ -170,7 +26,7 @@ AllocateOrExit :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
 ScalarType :: (type: *u8) -> *u8 #foreign compiler "ScalarType";
 SliceElementType :: (type: *u8, element: *u8, size: usize) -> s32 #foreign compiler "SliceElementType";
 ArrayElementType :: (type: *u8, element: *u8, size: usize, capacity: *s32) -> s32 #foreign compiler "ArrayElementType";
-VectorType :: (type: *u8, vector: *SimdVector) -> s32 #foreign compiler "VectorType";
+VectorType :: (type: *u8, vector: *ZirVector) -> s32 #foreign compiler "VectorType";
 VectorTypeName :: (lane: *u8, lanes: s32) -> *u8 #foreign compiler "VectorTypeName";
 NativeVectorName :: (lane: *u8) -> *u8 #foreign compiler "NativeVectorName";
 
@@ -284,7 +140,7 @@ InitializeOps :: () {
 #scope_export
 
 #program_export "SimdLaneKind"
-SimdLaneKind :: (vector: *SimdVector) -> s32 {
+SimdLaneKind :: (vector: *ZirVector) -> s32 {
     if strcmp(vector.lane, CStr("u8")) == 0 { return 0 }
     if strcmp(vector.lane, CStr("s8")) == 0 { return 1 }
     if strcmp(vector.lane, CStr("u16")) == 0 { return 2 }
@@ -334,7 +190,7 @@ SimdModule :: (module: *IR.ZirModule) -> s32 {
 }
 
 #program_export "SimdBlockLanes"
-SimdBlockLanes :: (vector: *SimdVector) -> s32 {
+SimdBlockLanes :: (vector: *ZirVector) -> s32 {
     return ifx vector.bytes > 16 then vector.lanes / 2 else vector.lanes
 }
 
@@ -385,7 +241,7 @@ IntegerScalar :: (type: *u8) -> bool {
            strcmp(scalar, CStr("isize")) == 0 || strcmp(scalar, CStr("usize")) == 0
 }
 
-LaneOperand :: (vector: *SimdVector, operand: *SimdOperand) -> bool {
+LaneOperand :: (vector: *ZirVector, operand: *SimdOperand) -> bool {
     type := operand.type
     scalar := ScalarType(type)
     if vector.is_float != 0 {
@@ -406,14 +262,14 @@ LaneOperand :: (vector: *SimdVector, operand: *SimdOperand) -> bool {
     return cast(s32)w < vector.lane_bits && (scalar[0] == #char "u" || vector.is_signed != 0)
 }
 
-Wider :: (vector: *SimdVector, lanes: s32) -> *u8 {
+Wider :: (vector: *ZirVector, lanes: s32) -> *u8 {
     lane: [8]u8
     ch: s32 = ifx vector.is_signed != 0 then #char "s" else #char "u"
     snprintf(*lane[0], 8, CStr("%c%d"), ch, vector.lane_bits * 2)
     return VectorTypeName(*lane[0], lanes)
 }
 
-VectorOf :: (op: *SimdOp, operand: *SimdOperand, vector: *SimdVector) -> bool {
+VectorOf :: (op: *SimdOp, operand: *SimdOperand, vector: *ZirVector) -> bool {
     if VectorType(operand.type, vector) == 0 { return false }
     kind := SimdLaneKind(vector)
     return kind >= 0 && (op.lanes & (cast(u32)1 << cast(u32)kind)) != 0
@@ -425,9 +281,9 @@ Fail :: (message: **u8, text: string) -> *u8 {
 }
 
 Signature :: (op: *SimdOp, result: *u8, operands: *SimdOperand, count: s32, message: **u8) -> *u8 {
-    a: SimdVector
-    b: SimdVector
-    r: SimdVector
+    a: ZirVector
+    b: ZirVector
+    r: ZirVector
     element: [IR.ZIR_NAME_MAX]u8
     unsupported := "does not take this vector type"
     message.* = CStr("")
@@ -660,7 +516,7 @@ Signature :: (op: *SimdOp, result: *u8, operands: *SimdOperand, count: s32, mess
 
 #program_export "SimdSignature"
 SimdSignature :: (op: *SimdOp, result: *u8, operands: *SimdOperand, count: s32, message: **u8) -> *u8 {
-    vector: SimdVector
+    vector: ZirVector
     vectors: s32 = 0
     natives: s32 = 0
     if op.shape != .SIMD_COUNT && result != null && VectorType(result, *vector) != 0 {

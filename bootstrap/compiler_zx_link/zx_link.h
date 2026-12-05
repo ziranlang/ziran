@@ -46,14 +46,6 @@ typedef struct LinkState LinkState;
 #define ZIRAN_TYPE_FORWARD_AliasCall
 typedef struct AliasCall AliasCall;
 #endif
-#ifndef ZIRAN_TYPE_FORWARD_Parameter
-#define ZIRAN_TYPE_FORWARD_Parameter
-typedef struct Parameter Parameter;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_Parameters
-#define ZIRAN_TYPE_FORWARD_Parameters
-typedef struct Parameters Parameters;
-#endif
 #ifndef ZIRAN_TYPE_FORWARD_StaticText
 #define ZIRAN_TYPE_FORWARD_StaticText
 typedef struct StaticText StaticText;
@@ -169,21 +161,6 @@ struct AliasCall {
     int32_t module;
     int32_t function;
     uint8_t* name;
-};
-
-struct Parameter {
-    uint8_t* text;
-    uint8_t* name;
-    uint8_t* type;
-    uint8_t* binding_name;
-    uint8_t* value_type;
-    uint8_t* default_value;
-    int32_t is_using;
-};
-
-struct Parameters {
-    int32_t count;
-    Parameter items[1];
 };
 
 struct StaticText {
@@ -465,9 +442,9 @@ int32_t zir_foreign_zx_link__TargetProcedureTypeSupported(uint8_t* target, int32
 int32_t zir_foreign_zx_link__TargetProcedureTypeSupported(uint8_t* target, int32_t c_call) __asm__("TargetProcedureTypeSupported");
 #endif
 #ifdef __APPLE__
-Parameters* zir_foreign_zx_link__ParametersOf(uint8_t* text) __asm__("_ParametersOf");
+ZirParameters* zir_foreign_zx_link__ParametersOf(uint8_t* text) __asm__("_ParametersOf");
 #else
-Parameters* zir_foreign_zx_link__ParametersOf(uint8_t* text) __asm__("ParametersOf");
+ZirParameters* zir_foreign_zx_link__ParametersOf(uint8_t* text) __asm__("ParametersOf");
 #endif
 int32_t zx_link_ConstantBool(ZirFunction* fn, int32_t index, int32_t depth);
 int32_t zx_link_StatementClose(ZirFunction* fn, int32_t begin, int32_t end);
@@ -570,7 +547,6 @@ bool zx_link_CopyKeptModule(LinkState* state, int32_t m, ZirModule* source, ZirM
 bool zx_link_BuildLinked(LinkState* state);
 bool zx_link_CheckLinked(ZirProgram* linked, uint8_t* entry_module, uint8_t* entry_function, bool prune_fields);
 ZirProgram* zx_link_LinkEntry(ZirProgram* program, uint8_t* entry_module, uint8_t* entry_function, int32_t native);
-Parameter* zx_link_ParameterAt(Parameters* parameters, int32_t index);
 uint8_t* zx_link_CStr(String s);
 uint8_t* zx_link_PtrAdd(uint8_t* p, size_t n);
 uint8_t* zx_link_PtrSub(uint8_t* p, size_t n);
@@ -710,8 +686,6 @@ static inline void zx_link_KeepModuleClosure_ziran_inline(LinkState* state);
 #define zx_link_KeepModuleClosure(...) zx_link_KeepModuleClosure_ziran_inline(__VA_ARGS__)
 static inline int32_t zx_link_CountSet_ziran_inline(uint8_t* flags, int32_t count);
 #define zx_link_CountSet(...) zx_link_CountSet_ziran_inline(__VA_ARGS__)
-static inline Parameter* zx_link_ParameterAt_ziran_inline(Parameters* parameters, int32_t index);
-#define zx_link_ParameterAt(...) zx_link_ParameterAt_ziran_inline(__VA_ARGS__)
 static inline uint8_t* zx_link_CStr_ziran_inline(String s);
 #define zx_link_CStr(...) zx_link_CStr_ziran_inline(__VA_ARGS__)
 static inline uint8_t* zx_link_PtrAdd_ziran_inline(uint8_t* p, size_t n);
@@ -1978,12 +1952,6 @@ zx_link_CountSet_ziran_inline(uint8_t* flags, int32_t count)
         }
     }
     return total;
-}
-
-static inline Parameter*
-zx_link_ParameterAt_ziran_inline(Parameters* parameters, int32_t index)
-{
-    return (Parameter*)(((size_t)(&(parameters->items[0])) + ((size_t)(index) * sizeof(Parameter))));
 }
 
 static inline uint8_t*

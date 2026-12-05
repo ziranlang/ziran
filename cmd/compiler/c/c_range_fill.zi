@@ -120,10 +120,10 @@ FillSlots :: (w: *Fill, spelled: *u8, depth: s32) -> s32 {
 
 FillMentions :: (w: *Fill, root: s32) -> bool {
     walk := ZirExprWalk.{fn = w.f.fn, pending = w.pending, count = 0}
-    x := WalkFirst(*walk, root)
+    x := IR.ExprWalkFirst(*walk, root)
     while x >= 0 {
         if w.f.binding_of[x] == w.binding { return true }
-        x = WalkNext(*walk)
+        x = IR.ExprWalkNext(*walk)
     }
     return false
 }

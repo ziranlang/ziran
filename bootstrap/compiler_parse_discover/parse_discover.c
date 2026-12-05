@@ -3963,12 +3963,12 @@ parse_discover_InstantiateOwnedCallable(ZirType* instance, ZirModule* user, bool
         int32_t range_last_17 = (int32_t)((uint32_t)(parameters->count) - 1u);
         int32_t i = range_first_17;
         if (i <= range_last_17) for (;;) {
-            ZirParameter parameter = (parameters->items.items)[i];
+            ZirParameter parameter = (parameters->items)[i];
             uint8_t type[128] = {0};
-            zir_foreign_parse_discover__copy_text(&(type[0]), (128) * (sizeof(uint8_t)), parameter.type);
+            zir_foreign_parse_discover__copy_text(&(type[0]), (128) * (sizeof(uint8_t)), (uint8_t*)parameter.type);
             size_t value_4 = 8192 - (size_t)(used);
             uint8_t* value_5 = parse_types_ParserCString(StringLiteral(", %s: %s"));
-            int32_t length = zir_foreign_parse_discover__snprintf(&(args[used]), value_4, value_5, parameter.name, &(type[0]));
+            int32_t length = zir_foreign_parse_discover__snprintf(&(args[used]), value_4, value_5, (uint8_t*)parameter.name, &(type[0]));
             if (length < 0 || (size_t)(length) >= 8192 - (size_t)(used)) {
                 int32_t cleanup_return_1 = 0;
                 zir_foreign_parse_discover__CompilerFree((void*)(buffers));

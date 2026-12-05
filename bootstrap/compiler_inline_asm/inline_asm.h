@@ -21,14 +21,6 @@ typedef struct BlockBinding BlockBinding;
 #define ZIRAN_TYPE_FORWARD_BlockBindings
 typedef struct BlockBindings BlockBindings;
 #endif
-#ifndef ZIRAN_TYPE_FORWARD_Parameter
-#define ZIRAN_TYPE_FORWARD_Parameter
-typedef struct Parameter Parameter;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_Parameters
-#define ZIRAN_TYPE_FORWARD_Parameters
-typedef struct Parameters Parameters;
-#endif
 #ifndef ZIRAN_TYPE_FORWARD_inline_asm_StaticText
 #define ZIRAN_TYPE_FORWARD_inline_asm_StaticText
 typedef struct inline_asm_StaticText inline_asm_StaticText;
@@ -102,21 +94,6 @@ struct BlockBindings {
     int32_t outputs;
     int32_t inputs;
     BlockBinding items[30];
-};
-
-struct Parameter {
-    uint8_t* text;
-    uint8_t* name;
-    uint8_t* type;
-    uint8_t* binding_name;
-    uint8_t* value_type;
-    uint8_t* default_value;
-    int32_t is_using;
-};
-
-struct Parameters {
-    int32_t count;
-    Parameter items[1];
 };
 
 struct inline_asm_StaticText {
@@ -333,9 +310,9 @@ void zir_foreign_inline_asm__ArrayAbiName(ZirFunction* fn, int32_t parameter, ui
 void zir_foreign_inline_asm__ArrayAbiName(ZirFunction* fn, int32_t parameter, uint8_t* out, size_t size) __asm__("ArrayAbiName");
 #endif
 #ifdef __APPLE__
-Parameters* zir_foreign_inline_asm__ParametersOf(uint8_t* text) __asm__("_ParametersOf");
+ZirParameters* zir_foreign_inline_asm__ParametersOf(uint8_t* text) __asm__("_ParametersOf");
 #else
-Parameters* zir_foreign_inline_asm__ParametersOf(uint8_t* text) __asm__("ParametersOf");
+ZirParameters* zir_foreign_inline_asm__ParametersOf(uint8_t* text) __asm__("ParametersOf");
 #endif
 uint8_t* inline_asm_OutputName(AssemblyOutputs* outputs, int32_t index);
 bool inline_asm_OperandType(uint8_t* type);
@@ -374,8 +351,8 @@ int32_t inline_asm_AssemblyOutputsOf(ZirModule* module, ZirFunction* fn, Assembl
 AssemblyOutputs* inline_asm_NewAssemblyOutputs(void);
 void inline_asm_FreeAssemblyOutputs(AssemblyOutputs* outputs);
 int32_t AssemblyVariantNext(ZirModule* module, ZirFunction* fn, int32_t statement, uint8_t** cursor, AssemblyVariant* variant);
-int32_t inline_asm_CheckProcedureVariant(Assembly* assembly, ZirFunction* fn, AssemblyOutputs* outputs, Parameters* parameters, bool deferred_outputs);
-int32_t inline_asm_CheckProcedureVariants(ZirFunction* fn, AssemblyOutputs* outputs, Parameters* parameters, bool deferred_outputs);
+int32_t inline_asm_CheckProcedureVariant(Assembly* assembly, ZirFunction* fn, AssemblyOutputs* outputs, ZirParameters* parameters, bool deferred_outputs);
+int32_t inline_asm_CheckProcedureVariants(ZirFunction* fn, AssemblyOutputs* outputs, ZirParameters* parameters, bool deferred_outputs);
 int32_t CheckAssembly(ZirModule* module, ZirFunction* fn);
 int32_t AssemblyInputNeedsStorage(uint8_t* constraint);
 int32_t AssemblyTiedOutput(AssemblyVariant* source, uint8_t* constraint);
@@ -398,12 +375,12 @@ void inline_asm_EmitClobbers(void* out, Assembly* assembly, bool implied_memory)
 void inline_asm_AssemblyBody(void* out, ZirModule* module, ZirFunction* fn, ZirTarget target, uint8_t* result_type, Assembly* assembly, AssemblyOutputs* outputs, uint8_t* available);
 AssemblyOutputs* inline_asm_CheckedOutputs(ZirModule* module, ZirFunction* fn);
 void inline_asm_AssemblyHelpers(void* out, ZirModule* module, ZirFunction* fn, ZirTarget target, uint8_t* result_type, uint8_t* args, uint8_t* available);
-bool inline_asm_CheckRegion(ZirFunction* fn, ZirTarget target, Parameter* parameter, uint8_t* size, uint8_t* address, size_t length);
+bool inline_asm_CheckRegion(ZirFunction* fn, ZirTarget target, ZirParameter* parameter, uint8_t* size, uint8_t* address, size_t length);
 void inline_asm_CheckFailure(void* out, ZirFunction* fn, Assembly* assembly, uint8_t* what);
 bool inline_asm_AssemblyCheck(void* out, ZirModule* module, ZirFunction* fn, ZirTarget target, uint8_t* result_type, AssemblyOutputs* outputs);
 uint8_t* inline_asm_LzcntCpuid(void);
 void inline_asm_AssemblyPredicate(void* out, Assembly* assembly);
-void inline_asm_EmitHelperArguments(void* out, ZirFunction* fn, ZirTarget target, Parameters* parameters, uint8_t* available);
+void inline_asm_EmitHelperArguments(void* out, ZirFunction* fn, ZirTarget target, ZirParameters* parameters, uint8_t* available);
 void inline_asm_AssemblyFunction(void* out, ZirModule* module, ZirFunction* fn, ZirTarget target, uint8_t* result_type, uint8_t* available);
 void EmitAssemblyHelpers(void* out, ZirModule* module, ZirFunction* fn, ZirTarget target, uint8_t* result_type, uint8_t* args);
 void EmitAssembly(void* out, ZirModule* module, ZirFunction* fn, ZirTarget target, uint8_t* result_type);
@@ -440,7 +417,6 @@ bool inline_asm_Same(uint8_t* a, uint8_t* b);
 bool inline_asm_SameSpan(uint8_t* name, uint8_t* text, size_t length);
 bool inline_asm_StartsAssembly(uint8_t* text);
 uint8_t* inline_asm_FunctionArgs(ZirFunction* fn);
-Parameter* inline_asm_ParameterAt(Parameters* parameters, int32_t index);
 ZirStmt* inline_asm_StatementAt(ZirFunction* fn, int32_t index);
 bool inline_asm_StatementHasAssembly(ZirStmt* st);
 uint8_t* inline_asm_TargetType(uint8_t* type, ZirTarget target);
@@ -558,8 +534,6 @@ static inline bool inline_asm_IsSpace_ziran_inline(uint8_t c);
 #define inline_asm_IsSpace(...) inline_asm_IsSpace_ziran_inline(__VA_ARGS__)
 static inline uint8_t inline_asm_ToLower_ziran_inline(uint8_t c);
 #define inline_asm_ToLower(...) inline_asm_ToLower_ziran_inline(__VA_ARGS__)
-static inline Parameter* inline_asm_ParameterAt_ziran_inline(Parameters* parameters, int32_t index);
-#define inline_asm_ParameterAt(...) inline_asm_ParameterAt_ziran_inline(__VA_ARGS__)
 static inline ZirStmt* inline_asm_StatementAt_ziran_inline(ZirFunction* fn, int32_t index);
 #define inline_asm_StatementAt(...) inline_asm_StatementAt_ziran_inline(__VA_ARGS__)
 static inline bool inline_asm_StatementHasAssembly_ziran_inline(ZirStmt* st);
@@ -884,12 +858,6 @@ inline_asm_ToLower_ziran_inline(uint8_t c)
         value_0 = c;
     }
     return value_0;
-}
-
-static inline Parameter*
-inline_asm_ParameterAt_ziran_inline(Parameters* parameters, int32_t index)
-{
-    return (Parameter*)(((size_t)(&(parameters->items[0])) + ((size_t)(index) * sizeof(Parameter))));
 }
 
 static inline ZirStmt*

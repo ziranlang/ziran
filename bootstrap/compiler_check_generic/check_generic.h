@@ -457,7 +457,6 @@ int32_t check_generic_Pointee(Graph* graph, int32_t type);
 String check_generic_View(uint8_t* source);
 String check_generic_Stable(String source);
 String check_generic_Trim(String source);
-ZirParameter* check_generic_ParameterAt(ZirParameters* list, int32_t index);
 bool check_generic_OpenScope(Graph* graph);
 bool check_generic_CloseScope(Graph* graph);
 int32_t check_generic_UnaryType(Graph* graph, Kind kind, int32_t element, int64_t capacity);
@@ -543,8 +542,6 @@ static inline String check_generic_View_ziran_inline(uint8_t* source);
 #define check_generic_View(...) check_generic_View_ziran_inline(__VA_ARGS__)
 static inline String check_generic_Stable_ziran_inline(String source);
 #define check_generic_Stable(...) check_generic_Stable_ziran_inline(__VA_ARGS__)
-static inline ZirParameter* check_generic_ParameterAt_ziran_inline(ZirParameters* list, int32_t index);
-#define check_generic_ParameterAt(...) check_generic_ParameterAt_ziran_inline(__VA_ARGS__)
 static inline int32_t check_generic_Substitute_ziran_inline(Slice substitutions, String name);
 #define check_generic_Substitute(...) check_generic_Substitute_ziran_inline(__VA_ARGS__)
 static inline int64_t check_generic_ApplicationOpen_ziran_inline(String source);
@@ -799,15 +796,6 @@ check_generic_Stable_ziran_inline(String source)
     return value_1;
 }
 
-static inline ZirParameter*
-check_generic_ParameterAt_ziran_inline(ZirParameters* list, int32_t index)
-{
-    if (list == ((void *)0) || index < 0 || index >= list->count) {
-        return (void *)0;
-    }
-    return (ZirParameter*)(((size_t)(&(list->items.items[0])) + ((size_t)(index) * sizeof(ZirParameter))));
-}
-
 static inline int32_t
 check_generic_Substitute_ziran_inline(Slice substitutions, String name)
 {
@@ -844,10 +832,10 @@ static inline String
 check_generic_ParameterType_ziran_inline(ZirParameter* parameter)
 {
     uint8_t* value_0 = (void *)0;
-    if (parameter->value_type == ((void *)0)) {
-        value_0 = parameter->text;
+    if (((uint8_t*)parameter->value_type) == ((void *)0)) {
+        value_0 = (uint8_t*)parameter->text;
     } else {
-        value_0 = parameter->value_type;
+        value_0 = (uint8_t*)parameter->value_type;
     }
     String value_1 = StringView(NULL, 0);
     {

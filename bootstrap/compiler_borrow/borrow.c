@@ -1793,7 +1793,7 @@ borrow_loan_roots(BorrowCheck* check, BorrowLoanFrame frame, int32_t index, int3
         int32_t range_last_89 = (int32_t)((uint32_t)(parameters->count) - 1u);
         int32_t parameter = range_first_89;
         if (parameter <= range_last_89) for (;;) {
-            if (zir_foreign_borrow__strcmp((parameters->items.items[parameter]).name, (uint8_t*)expression->name) != 0) {
+            if (zir_foreign_borrow__strcmp((uint8_t*)(parameters->items[parameter]).name, (uint8_t*)expression->name) != 0) {
                 if (parameter == range_last_89) {
                     break;
                 }
@@ -1915,7 +1915,7 @@ borrow_loan_whole_global(BorrowCheck* check, BorrowLoanFrame frame, int32_t inde
         int32_t range_last_25 = (int32_t)((uint32_t)(parameters->count) - 1u);
         int32_t parameter = range_first_25;
         if (parameter <= range_last_25) for (;;) {
-            if (zir_foreign_borrow__strcmp((parameters->items.items[parameter]).name, name) == 0) {
+            if (zir_foreign_borrow__strcmp((uint8_t*)(parameters->items[parameter]).name, name) == 0) {
                 return -1;
             }
             if (parameter == range_last_25) {
@@ -2134,7 +2134,7 @@ borrow_loan_global_place(BorrowCheck* check, BorrowLoanFrame frame, int32_t inde
                     value_4 = (value_5 != 0ULL);
                 }
                 bool value_6 = value_4;
-                bool value_7 = value_6 && zir_foreign_borrow__strcmp((parameters->items.items[parameter]).name, (uint8_t*)expression->name) == 0;
+                bool value_7 = value_6 && zir_foreign_borrow__strcmp((uint8_t*)(parameters->items[parameter]).name, (uint8_t*)expression->name) == 0;
                 bool value_8 = value_7;
                 if (value_8 && borrow_loan_stable_parameter(frame.function->fn, (uint8_t*)expression->name)) {
                     BorrowBinding* value_9 = &(check->globals[frame.view]);
@@ -2300,7 +2300,7 @@ borrow_loan_apply_call(BorrowCheck* check, BorrowLoanFrame frame, int32_t index,
             if (value_13 && callee != ((void *)0)) {
                 ZirParameters* parameters = zir_foreign_borrow__ParametersOf(borrow_FunctionArgs(callee));
                 bool value_14 = parameter < parameters->count;
-                if (value_14 && borrow_loan_stable_parameter(callee, (parameters->items.items[parameter]).name)) {
+                if (value_14 && borrow_loan_stable_parameter(callee, (uint8_t*)(parameters->items[parameter]).name)) {
                     uint64_t* value_15 = &(nested.whole_view_parameters);
                     (*value_15) = (uint64_t)((uint64_t)((*value_15)) | (uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(parameter)), 64))));
                 }
@@ -4521,12 +4521,12 @@ borrow_reads_byte_argument(BorrowCheck* check, ZirExpr* call, int32_t argument)
     if (index < 0 || index >= parameters->count) {
         return false;
     }
-    ZirParameter parameter = ((ZirParameter*)(&(parameters->items.items[0])))[index];
+    ZirParameter parameter = ((ZirParameter*)(&(parameters->items[0])))[index];
     uint8_t* value_0 = (void *)0;
-    if (parameter.value_type != ((void *)0)) {
-        value_0 = parameter.value_type;
+    if (((uint8_t*)parameter.value_type) != ((void *)0)) {
+        value_0 = (uint8_t*)parameter.value_type;
     } else {
-        value_0 = parameter.type;
+        value_0 = (uint8_t*)parameter.type;
     }
     uint8_t* type = value_0;
     uint8_t* value_1 = type;
@@ -4570,7 +4570,7 @@ borrow_check_call_mutations(BorrowCheck* check, ZirExpr* expression)
     SimdOp* value_2 = zir_foreign_borrow__SimdOpChecked((uint8_t*)(name));
     if (value_2 != (SimdOp*)(((void *)0))) {
         SimdOp* op = zir_foreign_borrow__SimdOpChecked((uint8_t*)(name));
-        if (op->shape == 14) {
+        if (((SimdShape)(op->shape)) == SimdShape_SIMD_STORE) {
             borrow_check_storage_mutation(check, expression->first_child, 1, expression->span, 0);
         }
         return;
@@ -7243,7 +7243,7 @@ borrow_reject_return(BorrowCheck* check, ZirSourceSpan span, Origin source)
         S12Array192_u8* related_storage_0 = (S12Array192_u8*)(value_8);
         zir_foreign_borrow__memset((void*)(related_storage_0), 0, sizeof(S12Array192_u8));
         uint8_t* value_9 = check_types_CheckCString(StringLiteral("pointer parameter %s is declared here"));
-        zir_foreign_borrow__snprintf((uint8_t*)(&((related_storage_0[0]).items)), (size_t)((uint64_t)(sizeof(S12Array192_u8))), value_9, (parameters->items.items[lent]).name);
+        zir_foreign_borrow__snprintf((uint8_t*)(&((related_storage_0[0]).items)), (size_t)((uint64_t)(sizeof(S12Array192_u8))), value_9, (uint8_t*)(parameters->items[lent]).name);
         DiagnosticDetails details = {0};
         ZirSourceSpan* value_10 = &(details.related_span);
         (*value_10) = fn->span;
@@ -7253,7 +7253,7 @@ borrow_reject_return(BorrowCheck* check, ZirSourceSpan span, Origin source)
         uint8_t* value_13 = check_types_CheckCString(StringLiteral("check.slice_lifetime"));
         String value_14 = StringLiteral("returned %s borrows backing storage behind pointer parameter %s, which the caller lends only for this call; pass that storage as a slice parameter and return a view of it, or copy the elements");
         uint8_t* value_15 = check_types_CheckCString(value_14);
-        zir_foreign_borrow__DiagnosticDetailed(value_12, value_13, &(details), value_15, kind, (parameters->items.items[lent]).name);
+        zir_foreign_borrow__DiagnosticDetailed(value_12, value_13, &(details), value_15, kind, (uint8_t*)(parameters->items[lent]).name);
         int32_t* value_16 = &(check->failed);
         (*value_16) = 1;
         zir_foreign_borrow__CompilerFree((void*)(related_storage_0));
@@ -7678,8 +7678,8 @@ borrow_check_function(BorrowCheck* check, BorrowFunction* function)
             {
                 bool check_loop_247 = true;
                 (void)check_loop_247;
-                uint8_t* name = (parameters->items.items[i]).name;
-                uint8_t* colon = (parameters->items.items[i]).type;
+                uint8_t* name = (uint8_t*)(parameters->items[i]).name;
+                uint8_t* colon = (uint8_t*)(parameters->items[i]).type;
                 if (colon == (uint8_t*)(((void *)0))) {
                     check_s12_types_S12Post2(&(i));
                     goto zir_loop_continue_1;
@@ -8905,7 +8905,7 @@ borrow_check_slice_lifetimes(ZirProgram** programs, int32_t count)
                                 if (parameter <= range_last_66) for (;;) {
                                     BorrowCheck* value_12 = &(check_storage_0[0]);
                                     ZirModule* value_13 = module;
-                                    uint8_t* value_14 = (parameters->items.items[parameter]).type;
+                                    uint8_t* value_14 = (uint8_t*)(parameters->items[parameter]).type;
                                     bool value_15 = false;
                                     {
                                         BorrowCheck* value_17 = value_12;
@@ -9021,7 +9021,7 @@ borrow_check_slice_lifetimes(ZirProgram** programs, int32_t count)
                                     if (parameter <= range_last_125) for (;;) {
                                         BorrowCheck* value_47 = &(check_storage_0[0]);
                                         ZirModule* value_48 = module;
-                                        uint8_t* value_49 = (parameters->items.items[parameter]).type;
+                                        uint8_t* value_49 = (uint8_t*)(parameters->items[parameter]).type;
                                         bool value_50 = false;
                                         {
                                             BorrowCheck* value_52 = value_47;

@@ -2,6 +2,7 @@
 #define ZIRAN_ZIR_TEXT_H
 
 #include <stddef.h>
+#include "ir.h"
 
 int is_ident_char(int c);
 const char *skip_ws(const char *s);
@@ -16,11 +17,6 @@ size_t escape_c_string(const char *s, char *dst, size_t dst_size);
 int DecodeStringLiteral(const char *source, unsigned char *out,
                         size_t capacity, size_t *length);
 /* One piece of a `print` format: a re-encoded literal or a `%` argument. */
-typedef struct PrintPiece {
-    int is_argument;
-    char literal[4096];
-} PrintPiece;
-enum { PRINT_PIECES_MAX = 64 };
 int PrintFormatPieces(const char *format, PrintPiece *pieces, int capacity);
 void FormatPrintFloat(double value, int single, char *out, size_t capacity);
 /* strtod for Ziran's decimal text, which always uses '.', whatever
@@ -40,21 +36,6 @@ int ZirSignedIntegerLiteral(const char *text, unsigned long long *value,
 /* A parameter list split once. Each parameter is trimmed text as
  * split_top_level gives it, with the name before its first ':' (trimmed)
  * and the type after it; both are NULL without a ':'. */
-typedef struct ZirParameter {
-    const char *text;
-    const char *name;
-    const char *type;
-    /* Semantic declaration view; original name/type/text remain diagnostic
-     * spellings. Defaults and namespace modifiers are parsed once here. */
-    const char *binding_name;
-    const char *value_type;
-    const char *default_value;
-    int is_using;
-} ZirParameter;
-typedef struct ZirParameters {
-    int count;
-    ZirParameter items[];
-} ZirParameters;
 /* TEXT split at top-level commas into at most 64 parameters, as
  * split_top_level(TEXT, parts, 64, ZIR_TEXT_MAX) would; blank TEXT has
  * none. Lists are kept for the whole run and shared by equal texts, so

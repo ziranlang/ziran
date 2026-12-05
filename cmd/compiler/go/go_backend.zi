@@ -51,7 +51,7 @@ ZirGoExtern :: struct {
     go: [256]u8
     go_import_path: [1024]u8
     go_import_alias: [256]u8
-    parameters: *ZirParameters
+    parameters: *IR.ZirParameters
     pcount: s32
     ret: [256]u8
     host_var: [264]u8
@@ -146,21 +146,6 @@ TextStream :: struct {
     size: *usize
 }
 
-ZirParameter :: struct {
-    text: *u8
-    name: *u8
-    type: *u8
-    binding_name: *u8
-    value_type: *u8
-    default_value: *u8
-    is_using: s32
-}
-
-ZirParameters :: struct {
-    count: s32
-    items: [1]ZirParameter
-}
-
 #scope_file
 libc :: #system_library "libc";
 compiler :: #system_library "ziran";
@@ -215,7 +200,7 @@ NativeGoNamesEnd :: () #foreign compiler "NativeGoNamesEnd";
 NativeGoType :: (module: *IR.ZirModule, type: *u8, out: *u8, size: usize) -> s32 #foreign compiler "NativeGoType";
 NativeTypeAtUse :: (module: *IR.ZirModule, type: *u8, out: *u8, size: usize) -> s32 #foreign compiler "NativeTypeAtUse";
 NativeTypeName :: (owner: *IR.ZirModule, type: *IR.ZirType, out: *u8, size: usize) #foreign compiler "NativeTypeName";
-ParametersOf :: (text: *u8) -> *ZirParameters #foreign compiler "ParametersOf";
+ParametersOf :: (text: *u8) -> *IR.ZirParameters #foreign compiler "ParametersOf";
 ProfileEnd :: (phase: *u8, started: u64) #foreign compiler "ProfileEnd";
 ProfileStart :: () -> u64 #foreign compiler "ProfileStart";
 CResolveFunctionAt :: (module: *IR.ZirModule, name: *u8, source_path: *u8, owner: **IR.ZirModule, function: **IR.ZirFunction) -> s32 #foreign compiler "ResolveFunctionAt";
@@ -701,7 +686,7 @@ go_exports_use_testing :: (ctx: *GoLowerState, module: *IR.ZirModule) -> s32 {
                 f += 1
                 continue
             }
-            parameters: *ZirParameters = ParametersOf(FunctionArgs(function))
+            parameters: *IR.ZirParameters = ParametersOf(FunctionArgs(function))
             {
                 p: s32 = 0
                 while true {
@@ -868,7 +853,7 @@ add_extern :: (ctx: *GoLowerState, source: *u8, args: *u8, ret: *u8, target: *u8
         p: s32 = 0
         while true {
             if !((p < (ex).pcount)) { break }
-            parameter: *ZirParameter = *((((ex).parameters).items)[p])
+            parameter: *IR.ZirParameter = *((((ex).parameters).items)[p])
             if (((parameter).name == cast(*u8)(null)) || ((parameter).type == cast(*u8)(null))) {
                 Diagnostic(span, CStr("zir_go.parameter"), CStr("parameters require name: type: %s"), (parameter).text)
                 exit(1)
@@ -1759,7 +1744,7 @@ tx_expr_with_buffers :: (ctx: *GoLowerState, m: *IR.ZirModule, src: *u8, dst: *u
                         }
                     }
                     if !((all_ws != 0)) {
-                        arguments: *ZirParameters = ParametersOf(*((buffers).raw)[0])
+                        arguments: *IR.ZirParameters = ParametersOf(*((buffers).raw)[0])
                         {
                             i: s32 = 0
                             while true {
@@ -1978,7 +1963,7 @@ lower_function_with_buffers :: (ctx: *GoLowerState, f: *void, m: *IR.ZirModule, 
     ctx.zir_go_local_count = 0
     copy_text(*buffers.fname[0], 512, go_function_name(ctx, m, fn))
     {
-        parameters: *ZirParameters = ParametersOf(FunctionArgs(fn))
+        parameters: *IR.ZirParameters = ParametersOf(FunctionArgs(fn))
         if fn.is_file_private != 0 { fputs(CStr("// #scope_file\n"), f) }
         if ((fn).inlining == 2) {
             fputs(CStr("//go:noinline\n"), f)
@@ -1989,7 +1974,7 @@ lower_function_with_buffers :: (ctx: *GoLowerState, f: *void, m: *IR.ZirModule, 
             i: s32 = 0
             while true {
                 if !((i < (parameters).count)) { break }
-                parameter: *ZirParameter = *(((parameters).items)[i])
+                parameter: *IR.ZirParameter = *(((parameters).items)[i])
                 aname: [256]u8
                 gt: [256]u8
                 if (((parameter).name == cast(*u8)(null)) || ((parameter).type == cast(*u8)(null))) {
@@ -2018,7 +2003,7 @@ lower_function_with_buffers :: (ctx: *GoLowerState, f: *void, m: *IR.ZirModule, 
     }
     fprintf(f, CStr("}\n\n"))
     if (((fn).export_symbol)[0] != 0) {
-        parameters: *ZirParameters = ParametersOf(FunctionArgs(fn))
+        parameters: *IR.ZirParameters = ParametersOf(FunctionArgs(fn))
         fprintf(f, CStr("func %s("), *((fn).export_symbol)[0])
         {
             i: s32 = 0
@@ -2066,7 +2051,7 @@ emit_go_method :: (ctx: *GoLowerState, out: *void, module: *IR.ZirModule, fn: *I
     if !((((fn).go_method)[0] != 0)) {
         return
     }
-    parameters: *ZirParameters = ParametersOf(FunctionArgs(fn))
+    parameters: *IR.ZirParameters = ParametersOf(FunctionArgs(fn))
     receiver_type: [256]u8
     function_name := go_function_name(ctx, module, fn)
     require_go_type(ctx, (((parameters).items)[0]).type, *(receiver_type)[0], size_of([256]u8), (fn).span)
@@ -2182,8 +2167,8 @@ go_owned_slot_field :: (ctx: *GoLowerState, record: *IR.ZirType, field: *IR.ZirT
     if (owner == cast(*IR.ZirModule)(null)) {
         owner = ctx.type_scope
     }
-    arguments: *ZirParameters = ParametersOf(*((slot).body)[0])
-    if (arguments == cast(*ZirParameters)(null)) {
+    arguments: *IR.ZirParameters = ParametersOf(*((slot).body)[0])
+    if (arguments == cast(*IR.ZirParameters)(null)) {
         return 0
     }
     result_type: [256]u8
@@ -2509,7 +2494,7 @@ go_global_callbacks :: (ctx: *GoLowerState, out: *void, module: *IR.ZirModule, e
 
 
 go_callback_c_parameters :: (ctx: *GoLowerState, out: *void, slot: *IR.ZirType,
-                            parameters: *ZirParameters, leading: bool) {
+                            parameters: *IR.ZirParameters, leading: bool) {
     for index: 0..parameters.count - 1 {
         parameter: [256]u8
         go_c_type(ctx, parameters.items[index].type, 0, *parameter[0], 256, slot.span)
@@ -2520,7 +2505,7 @@ go_callback_c_parameters :: (ctx: *GoLowerState, out: *void, slot: *IR.ZirType,
 }
 
 go_callback_go_parameters :: (ctx: *GoLowerState, out: *void, slot: *IR.ZirType,
-                             parameters: *ZirParameters, cgo: bool, leading: bool) {
+                             parameters: *IR.ZirParameters, cgo: bool, leading: bool) {
     for index: 0..parameters.count - 1 {
         parameter: [256]u8
         if cgo {
@@ -3546,7 +3531,7 @@ emit_go_foreign_adapters :: (ctx: *GoLowerState, out: *void, module: *IR.ZirModu
             if (go_builtin_bind(ctx, binding) != 0) {
                 owner: *IR.ZirModule = cast(*IR.ZirModule)(null)
                 procedure: *IR.ZirType = CFindType(module, *((binding).ret)[0], *(owner))
-                arguments: *ZirParameters = ParametersOf(*((procedure).body)[0])
+                arguments: *IR.ZirParameters = ParametersOf(*((procedure).body)[0])
                 saved_scope: *IR.ZirModule = ctx.type_scope
                 ctx.type_scope = (ifx (owner != null) then owner else module)
                 fputs(CStr("\treturn func("), out)

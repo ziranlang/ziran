@@ -2097,11 +2097,11 @@ private_check_template_parameters_at_use(ZirModule* module, ZirModule* owner, Zi
             (void)check_loop_90;
             CheckArray128_u8 type_storage_0_value = {0};
             CheckArray128_u8* type_storage_0 = &(type_storage_0_value);
-            if ((parameters->items.items[i]).name == (uint8_t*)(((void *)0))) {
+            if (((uint8_t*)(parameters->items[i]).name) == (uint8_t*)(((void *)0))) {
                 zir_encoded_foreign_78d82e398d0bd879____ziran_foreign_66((void*)(mapped));
                 return 0;
             }
-            zir_foreign_check_value__copy_text((uint8_t*)(&((type_storage_0[0]).items)), (size_t)((uint64_t)(sizeof(CheckArray128_u8))), (parameters->items.items[i]).type);
+            zir_foreign_check_value__copy_text((uint8_t*)(&((type_storage_0[0]).items)), (size_t)((uint64_t)(sizeof(CheckArray128_u8))), (uint8_t*)(parameters->items[i]).type);
             bool value_1 = private_check_template_type_at_use(module, owner, fn, callee, (uint8_t*)(&((type_storage_0[0]).items)), (size_t)((uint64_t)(sizeof(CheckArray128_u8)))) != 0;
             if (!value_1) {
                 zir_encoded_foreign_78d82e398d0bd879____ziran_foreign_66((void*)(mapped));
@@ -2116,7 +2116,7 @@ private_check_template_parameters_at_use(ZirModule* module, ZirModule* owner, Zi
                 uint8_t* value_5 = check_types_CheckCString(StringLiteral(""));
                 value_3 = value_5;
             }
-            int32_t wrote = zir_encoded_foreign_78d82e398d0bd879____ziran_foreign_64((uint8_t*)(((size_t)(mapped) + ((size_t)(used) * sizeof(uint8_t)))), (size_t)(4096LL) - used, value_2, value_3, (parameters->items.items[i]).name, (uint8_t*)(&((type_storage_0[0]).items)));
+            int32_t wrote = zir_encoded_foreign_78d82e398d0bd879____ziran_foreign_64((uint8_t*)(((size_t)(mapped) + ((size_t)(used) * sizeof(uint8_t)))), (size_t)(4096LL) - used, value_2, value_3, (uint8_t*)(parameters->items[i]).name, (uint8_t*)(&((type_storage_0[0]).items)));
             if (wrote < 0 || (size_t)(wrote) >= (size_t)(4096LL) - used) {
                 zir_encoded_foreign_78d82e398d0bd879____ziran_foreign_66((void*)(mapped));
                 return 0;
@@ -5026,8 +5026,8 @@ check_value_slot_signature_equal(ZirModule* left_owner, ZirType* left, ZirModule
         int32_t range_last_11 = (int32_t)((uint32_t)(left_parameters->count) - 1u);
         int32_t i = range_first_11;
         if (i <= range_last_11) for (;;) {
-            uint8_t* left_type = (left_parameters->items.items[i]).type;
-            uint8_t* right_type = (right_parameters->items.items[i]).type;
+            uint8_t* left_type = (uint8_t*)(left_parameters->items[i]).type;
+            uint8_t* right_type = (uint8_t*)(right_parameters->items[i]).type;
             bool value_1 = left_type == ((void *)0) || right_type == ((void *)0);
             bool value_2 = value_1;
             if (!value_2) {
@@ -5215,8 +5215,8 @@ private_check_contextual_slot(Checker* c, int32_t index, uint8_t* expected)
             {
                 bool check_loop_98 = true;
                 (void)check_loop_98;
-                uint8_t* actual_type = (actual->items.items[i]).type;
-                uint8_t* wanted_type = (wanted->items.items[i]).type;
+                uint8_t* actual_type = (uint8_t*)(actual->items[i]).type;
+                uint8_t* wanted_type = (uint8_t*)(wanted->items[i]).type;
                 if (actual_type == (uint8_t*)(((void *)0)) || wanted_type == (uint8_t*)(((void *)0))) {
                     matches = 0;
                     goto zir_loop_break_1;

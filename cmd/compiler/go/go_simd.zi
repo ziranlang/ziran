@@ -21,7 +21,7 @@ ferror :: (stream: *void) -> s32 #foreign libc "ferror";
 
 AllocateOrExit :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
 Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, fmt: *u8, args: ..any) #foreign compiler "Diagnostic";
-VectorType :: (type: *u8, vector: *SimdVector) -> s32 #foreign compiler "VectorType";
+VectorType :: (type: *u8, vector: *ZirVector) -> s32 #foreign compiler "VectorType";
 VectorTypeName :: (lane: *u8, lanes: s32) -> *u8 #foreign compiler "VectorTypeName";
 CTargetType :: (type: *u8, target: Native.ZirTarget) -> *u8 #foreign compiler "TargetTypeZiran";
 GeneratedOutputOpen :: (path: *u8, temp: *u8, temp_size: usize) -> *void #foreign compiler "GeneratedOutputOpen";
@@ -96,15 +96,15 @@ Remember :: (start: *u8, length: usize) {
 
 GoHelper :: struct {
     op: *SimdOp
-    first: SimdVector
-    second: SimdVector
+    first: ZirVector
+    second: ZirVector
     types: s32
     pointer: s32
     string_mem: s32
     checked: s32
 }
 
-VectorComponent :: (start: *u8, length: usize, vector: *SimdVector) -> bool {
+VectorComponent :: (start: *u8, length: usize, vector: *ZirVector) -> bool {
     name: [8]u8
     if length == 0 || length >= 8 { return false }
     memcpy(cast(*void)*name[0], cast(*void)start, length)
@@ -123,7 +123,7 @@ ParseHelper :: (name: *u8, helper: *GoHelper) -> bool {
             underscore = PtrAdd(underscore, cast(usize)-1)
         }
         if cast(usize)underscore <= cast(usize)base3 { break }
-        vector: SimdVector
+        vector: ZirVector
         if !VectorComponent(underscore, cast(usize)end - cast(usize)underscore, *vector) { break }
         if types == 0 { helper.second = vector }
         else { helper.first = vector }
@@ -200,7 +200,7 @@ GoSimdCollect :: (text: *u8) {
 
 #scope_file
 
-LaneName :: (vector: *SimdVector) -> *u8 {
+LaneName :: (vector: *ZirVector) -> *u8 {
     k := SimdLaneKind(vector)
     if k == 0 { return CStr("u8") }
     if k == 1 { return CStr("s8") }
@@ -259,7 +259,7 @@ WriteConversions :: (out: *void) {
     WriteLaneConv(out, "f64", "float64", "math.Float64bits(v)", "math.Float64frombits(b)")
     for i: cast(s32)0..19 {
         name := GoVectorName(i)
-        vector: SimdVector
+        vector: ZirVector
         VectorType(name, *vector)
         lane := LaneName(*vector)
         gt := GoType(name)
@@ -450,12 +450,12 @@ WriteValue :: (out: *void, name: *u8, suffix: *u8, helper: *GoHelper, typed: *Go
         return false
     }
     result := value.result
-    r: SimdVector
+    r: ZirVector
     vector_result := VectorType(result, *r) != 0
     r_kind := ifx vector_result then SimdLaneKind(*r) else (ifx strcmp(result, v.lane) == 0 then SimdLaneKind(v) else cast(s32)ZI_K_S64)
     r_lanes := ifx vector_result then r.lanes else cast(s32)1
     a_type := ifx op.shape == .SIMD_MAKE || op.shape == .SIMD_SPLAT || op.shape == .SIMD_ZERO then result else v.name
-    a: SimdVector
+    a: ZirVector
     VectorType(a_type, *a)
     if typed != null {
         fprintf(out, CStr("\nfunc %s%s(%s) %s {\n%s}\n"), name, suffix, *value.params[0], GoType(result), typed.text)

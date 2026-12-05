@@ -812,7 +812,7 @@ private_check_check_go_method(Checker* c, ZirFunction* fn)
         int32_t receiver_count = value_3;
         uint8_t* value_4 = (void *)0;
         if (parameters->count > receiver_count) {
-            value_4 = (parameters->items.items[((int32_t)((uint32_t)(parameters->count) - 1u))]).type;
+            value_4 = (uint8_t*)(parameters->items[((int32_t)((uint32_t)(parameters->count) - 1u))]).type;
         } else {
             value_4 = (void *)0;
         }
@@ -921,7 +921,7 @@ private_check_check_go_method(Checker* c, ZirFunction* fn)
     ZirParameters* parameters = zir_foreign_check_function__ParametersOf(check_function_FunctionArgs(fn));
     uint8_t* value_48 = (void *)0;
     if (parameters->count > 0) {
-        value_48 = (parameters->items.items[0]).type;
+        value_48 = (uint8_t*)(parameters->items[0]).type;
     } else {
         value_48 = (void *)0;
     }
@@ -978,11 +978,11 @@ private_check_check_go_method(Checker* c, ZirFunction* fn)
                     goto zir_loop_continue_3;
                 }
                 ZirParameters* other_parameters = zir_foreign_check_function__ParametersOf(check_function_FunctionArgs(other));
-                if (other_parameters->count == 0 || (other_parameters->items.items[0]).type == (uint8_t*)(((void *)0))) {
+                if (other_parameters->count == 0 || ((uint8_t*)(other_parameters->items[0]).type) == (uint8_t*)(((void *)0))) {
                     check_s12_types_S12Post2(&(i));
                     goto zir_loop_continue_3;
                 }
-                uint8_t* other_receiver = (other_parameters->items.items[0]).type;
+                uint8_t* other_receiver = (uint8_t*)(other_parameters->items[0]).type;
                 if ((int32_t)((int8_t)(other_receiver[0])) == 42) {
                     check_s12_types_S12Post1(&(other_receiver));
                 }
@@ -1006,12 +1006,12 @@ private_check_check_go_method(Checker* c, ZirFunction* fn)
         while (i < parameters->count) {
             bool check_loop_9 = true;
             (void)check_loop_9;
-            bool value_62 = (parameters->items.items[i]).type != (uint8_t*)(((void *)0));
-            if (value_62 && zir_foreign_check_function__contains_vec(c->module, (parameters->items.items[i]).type, 0) != 0) {
+            bool value_62 = ((uint8_t*)(parameters->items[i]).type) != (uint8_t*)(((void *)0));
+            if (value_62 && zir_foreign_check_function__contains_vec(c->module, (uint8_t*)(parameters->items[i]).type, 0) != 0) {
                 Checker* value_63 = c;
                 ZirSourceSpan value_64 = fn->span;
                 uint8_t* value_65 = check_types_CheckCString(StringLiteral("Vec cannot cross a Go method signature"));
-                zir_foreign_check_function__error(value_63, value_64, value_65, (parameters->items.items[i]).name);
+                zir_foreign_check_function__error(value_63, value_64, value_65, (uint8_t*)(parameters->items[i]).name);
             }
             check_s12_types_S12Post2(&(i));
         }
@@ -2437,7 +2437,7 @@ private_check_check_template_declaration(Checker* c, ZirFunction* fn)
             {
                 bool check_loop_24 = true;
                 (void)check_loop_24;
-                uint8_t* type = (parameters->items.items[i]).type;
+                uint8_t* type = (uint8_t*)(parameters->items[i]).type;
                 if (type == (uint8_t*)(((void *)0))) {
                     valid = 0;
                     goto zir_loop_break_1;

@@ -537,12 +537,12 @@ check_text_reads_byte_slot_argument(ZirType* slot, ZirFunction* fn, int32_t argu
     if (index < 0 || index >= parameters->count) {
         return false;
     }
-    ZirParameter parameter = ((ZirParameter*)(&(parameters->items.items[0])))[index];
+    ZirParameter parameter = ((ZirParameter*)(&(parameters->items[0])))[index];
     uint8_t* value_0 = (void *)0;
-    if (parameter.value_type != ((void *)0)) {
-        value_0 = parameter.value_type;
+    if (((uint8_t*)parameter.value_type) != ((void *)0)) {
+        value_0 = (uint8_t*)parameter.value_type;
     } else {
-        value_0 = parameter.type;
+        value_0 = (uint8_t*)parameter.type;
     }
     uint8_t* type = value_0;
     return check_text_byte_view_type(type);
@@ -1101,8 +1101,8 @@ check_text_parameter_flow(TextScope* scope, ZirModule* module, ZirFunction* fn, 
     ZirParameters* parameters = zir_foreign_check_text__ParametersOf(check_text_FunctionArgs(fn));
     ZirParameter* value_16 = (void *)0;
     if (parameter < parameters->count) {
-        size_t value_17 = (size_t)((ZirParameter*)(&(parameters->items.items))) + ((size_t)(parameter) * sizeof(ZirParameter));
-        value_16 = (ZirParameter*)(value_17);
+        ZirParameter* value_17 = (ZirParameter*)(((size_t)((ZirParameter*)(&(parameters->items))) + ((size_t)(parameter) * sizeof(ZirParameter))));
+        value_16 = value_17;
     } else {
         value_16 = (void *)0;
     }
@@ -1110,10 +1110,10 @@ check_text_parameter_flow(TextScope* scope, ZirModule* module, ZirFunction* fn, 
     uint8_t* value_18 = (void *)0;
     if (item != ((void *)0)) {
         uint8_t* value_19 = (void *)0;
-        if (item->binding_name != ((void *)0)) {
-            value_19 = item->binding_name;
+        if (((uint8_t*)item->binding_name) != ((void *)0)) {
+            value_19 = (uint8_t*)item->binding_name;
         } else {
-            value_19 = item->name;
+            value_19 = (uint8_t*)item->name;
         }
         value_18 = value_19;
     } else {
@@ -1123,10 +1123,10 @@ check_text_parameter_flow(TextScope* scope, ZirModule* module, ZirFunction* fn, 
     uint8_t* value_20 = (void *)0;
     if (item != ((void *)0)) {
         uint8_t* value_21 = (void *)0;
-        if (item->value_type != ((void *)0)) {
-            value_21 = item->value_type;
+        if (((uint8_t*)item->value_type) != ((void *)0)) {
+            value_21 = (uint8_t*)item->value_type;
         } else {
-            value_21 = item->type;
+            value_21 = (uint8_t*)item->type;
         }
         value_20 = value_21;
     } else {
@@ -1365,19 +1365,19 @@ check_text_pointer_parameter(ZirFunction* fn, uint8_t* name)
         while (p < parameters->count && p < 64) {
             bool check_loop_279 = true;
             (void)check_loop_279;
-            ZirParameter* item = (ZirParameter*)(((size_t)((ZirParameter*)(&(parameters->items.items))) + ((size_t)(p) * sizeof(ZirParameter))));
+            ZirParameter* item = (ZirParameter*)(((size_t)((ZirParameter*)(&(parameters->items))) + ((size_t)(p) * sizeof(ZirParameter))));
             uint8_t* value_0 = (void *)0;
-            if (item->binding_name != ((void *)0)) {
-                value_0 = item->binding_name;
+            if (((uint8_t*)item->binding_name) != ((void *)0)) {
+                value_0 = (uint8_t*)item->binding_name;
             } else {
-                value_0 = item->name;
+                value_0 = (uint8_t*)item->name;
             }
             uint8_t* bound = value_0;
             uint8_t* value_1 = (void *)0;
-            if (item->value_type != ((void *)0)) {
-                value_1 = item->value_type;
+            if (((uint8_t*)item->value_type) != ((void *)0)) {
+                value_1 = (uint8_t*)item->value_type;
             } else {
-                value_1 = item->type;
+                value_1 = (uint8_t*)item->type;
             }
             uint8_t* type = value_1;
             bool value_2 = bound != (uint8_t*)(((void *)0));
@@ -3900,19 +3900,19 @@ check_text_record_local(ZirFunction* fn, uint8_t* name, int32_t* decl)
             {
                 bool check_loop_322 = true;
                 (void)check_loop_322;
-                ZirParameter* item = (ZirParameter*)(((size_t)((ZirParameter*)(&(parameters->items.items))) + ((size_t)(p) * sizeof(ZirParameter))));
+                ZirParameter* item = (ZirParameter*)(((size_t)((ZirParameter*)(&(parameters->items))) + ((size_t)(p) * sizeof(ZirParameter))));
                 uint8_t* value_11 = (void *)0;
-                if (item->binding_name != ((void *)0)) {
-                    value_11 = item->binding_name;
+                if (((uint8_t*)item->binding_name) != ((void *)0)) {
+                    value_11 = (uint8_t*)item->binding_name;
                 } else {
-                    value_11 = item->name;
+                    value_11 = (uint8_t*)item->name;
                 }
                 uint8_t* bound = value_11;
                 uint8_t* value_12 = (void *)0;
-                if (item->value_type != ((void *)0)) {
-                    value_12 = item->value_type;
+                if (((uint8_t*)item->value_type) != ((void *)0)) {
+                    value_12 = (uint8_t*)item->value_type;
                 } else {
-                    value_12 = item->type;
+                    value_12 = (uint8_t*)item->type;
                 }
                 uint8_t* type = value_12;
                 bool value_13 = bound == (uint8_t*)(((void *)0));
@@ -4851,19 +4851,19 @@ check_text_reads_only(TextScope* scope, ZirModule* owner, ZirFunction* fn, uint8
             {
                 bool check_loop_338 = true;
                 (void)check_loop_338;
-                ZirParameter* item = (ZirParameter*)(((size_t)((ZirParameter*)(&(parameters->items.items))) + ((size_t)(p) * sizeof(ZirParameter))));
+                ZirParameter* item = (ZirParameter*)(((size_t)((ZirParameter*)(&(parameters->items))) + ((size_t)(p) * sizeof(ZirParameter))));
                 uint8_t* value_0 = (void *)0;
-                if (item->binding_name != ((void *)0)) {
-                    value_0 = item->binding_name;
+                if (((uint8_t*)item->binding_name) != ((void *)0)) {
+                    value_0 = (uint8_t*)item->binding_name;
                 } else {
-                    value_0 = item->name;
+                    value_0 = (uint8_t*)item->name;
                 }
                 uint8_t* name = value_0;
                 uint8_t* value_1 = (void *)0;
-                if (item->value_type != ((void *)0)) {
-                    value_1 = item->value_type;
+                if (((uint8_t*)item->value_type) != ((void *)0)) {
+                    value_1 = (uint8_t*)item->value_type;
                 } else {
-                    value_1 = item->type;
+                    value_1 = (uint8_t*)item->type;
                 }
                 uint8_t* type = zir_foreign_check_text__skip_ws(value_1);
                 ZirModule* record_owner = (void *)0;

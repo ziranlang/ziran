@@ -73,139 +73,6 @@ CParametersOf :: (text: *u8) -> *ZirParameters #foreign compiler "ParametersOf";
 CFindType :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.ZirType #foreign compiler "FindType";
 CTypeNextField :: (record: *IR.ZirType, offset: *usize, field: *IR.ZirTypeField) -> s32 #foreign compiler "TypeNextField";
 
-// C mirrors: records the compiler runtime owns; field order must match.
-ZirParameter :: struct {
-    text: *u8
-    name: *u8
-    type: *u8
-    binding_name: *u8
-    value_type: *u8
-    default_value: *u8
-    is_using: s32
-}
-
-ZirParameters :: struct {
-    count: s32
-    items: [1]ZirParameter  // C flexible array; read through ParameterAt
-}
-
-PrintPiece :: struct {
-    is_argument: s32
-    literal: [4096]u8
-}
-
-PRINT_PIECES_MAX :: 64
-
-ZirVector :: struct {
-    name: *u8
-    lane: *u8
-    lanes: s32
-    lane_bits: s32
-    bytes: s32
-    is_signed: s32
-    is_float: s32
-    is_native: s32
-    block: *u8
-}
-
-// Lane kinds and operation numbers shared with include/ziran_simd.h.
-ZI_K_U8 :: 0
-ZI_K_S8 :: 1
-ZI_K_U16 :: 2
-ZI_K_S16 :: 3
-ZI_K_U32 :: 4
-ZI_K_S32 :: 5
-ZI_K_U64 :: 6
-ZI_K_S64 :: 7
-ZI_K_F32 :: 8
-ZI_K_F64 :: 9
-
-ZI_OP_ADD :: 1
-ZI_OP_SUB :: 2
-ZI_OP_MUL :: 3
-ZI_OP_DIV :: 4
-ZI_OP_ADD_SAT :: 5
-ZI_OP_SUB_SAT :: 6
-ZI_OP_MIN :: 7
-ZI_OP_MAX :: 8
-ZI_OP_AVG :: 9
-ZI_OP_MUL_HIGH :: 10
-ZI_OP_MUL_HIGH_ROUND :: 11
-ZI_OP_AND :: 12
-ZI_OP_OR :: 13
-ZI_OP_XOR :: 14
-ZI_OP_AND_NOT :: 15
-ZI_OP_NOT :: 16
-ZI_OP_ABS :: 17
-ZI_OP_NEG :: 18
-ZI_OP_EQ :: 19
-ZI_OP_LT :: 20
-ZI_OP_GT :: 21
-ZI_OP_SELECT :: 22
-ZI_OP_SHL :: 23
-ZI_OP_SHR :: 24
-ZI_OP_SHR_ROUND :: 25
-ZI_OP_SHL_LANES :: 26
-ZI_OP_SHR_LANES :: 27
-ZI_OP_SHL_BYTES :: 28
-ZI_OP_SHR_BYTES :: 29
-ZI_OP_ALIGN_BYTES :: 30
-ZI_OP_MAKE :: 31
-ZI_OP_SPLAT :: 32
-ZI_OP_ZERO :: 33
-ZI_OP_LANE :: 34
-ZI_OP_WITH_LANE :: 35
-ZI_OP_LOAD :: 36
-ZI_OP_LOAD_LOW :: 37
-ZI_OP_STORE :: 38
-ZI_OP_STORE_LOW :: 39
-ZI_OP_GATHER :: 40
-ZI_OP_WIDEN_LOW :: 41
-ZI_OP_WIDEN_HIGH :: 42
-ZI_OP_WIDEN :: 43
-ZI_OP_NARROW :: 44
-ZI_OP_MUL_WIDE_LOW :: 45
-ZI_OP_MUL_WIDE_HIGH :: 46
-ZI_OP_MADD :: 47
-ZI_OP_MADD_SAT :: 48
-ZI_OP_ADD_PAIRS :: 49
-ZI_OP_SAD :: 50
-ZI_OP_REDUCE_ADD :: 51
-ZI_OP_REDUCE_MIN :: 52
-ZI_OP_REDUCE_MAX :: 53
-ZI_OP_REDUCE_MAX_INDEX :: 54
-ZI_OP_ALL_ZERO :: 55
-ZI_OP_BYTE_SHUFFLE :: 56
-ZI_OP_SHUFFLE :: 57
-ZI_OP_REINTERPRET :: 58
-ZI_OP_CONVERT :: 59
-ZI_OP_LOW :: 60
-ZI_OP_HIGH :: 61
-ZI_OP_COMBINE :: 62
-ZI_OP_INTERLEAVE_LOW :: 63
-ZI_OP_INTERLEAVE_HIGH :: 64
-ZI_OP_SIGN :: 65
-ZI_OP_ABS_DIFF :: 66
-ZI_OP_LANES :: 67
-ZI_OP_BLOCKS :: 68
-
-SimdShape :: enum s32 {
-    Binary; Unary; Compare; Select; Shift; ShiftLanes; ByteShift; Align; Make; Splat;
-    Zero; Lane; WithLane; Load; Store; Gather; WidenHalf; Widen; Narrow; MulWide;
-    Madd; MaddSat; AddPairs; Sad; Reduce; AllZero; ByteShuffle; Shuffle; Reinterpret;
-    Convert; Half; Combine; Count
-}
-
-SimdOp :: struct {
-    id: s32
-    name: *u8
-    snake: *u8
-    checked: *u8
-    shape: SimdShape
-    lanes: u32
-    type_argument: s32
-}
-
 ZIR_BIT_NONE :: 0
 ZIR_BIT_CLZ :: 1
 ZIR_BIT_CTZ :: 2
@@ -792,12 +659,6 @@ StringType :: (program: *AssemblyProgram, span: IR.ZirSourceSpan) -> s32 {
 // Temporary scaffold check; the real lowering follows below.
 #scope_file
 
-// C's ZirParameters flexible array starts after count and its padding.
-ParameterAt :: (parameters: *ZirParameters, index: s32) -> *ZirParameter {
-    items := cast(*ZirParameter)(cast(usize)parameters + 8)
-    return *items[index]
-}
-
 TypeIn :: (program: *AssemblyProgram, module: *IR.ZirModule, name: *u8,
            span: IR.ZirSourceSpan, depth: s32) -> s32 {
     if Spend(program, span) == 0 { return -1 }
@@ -1072,7 +933,7 @@ TypeIn :: (program: *AssemblyProgram, module: *IR.ZirModule, name: *u8,
         if parameters.count > 0 && types == null { return -1 }
         at: s32 = 0
         while at < parameters.count && program.failed == 0 {
-            parameter := ParameterAt(parameters, at)
+            parameter := IR.ZirParameterAt(parameters, at)
             types[at] = TypeIn(program, owner, parameter.value_type, span, depth + 1)
             at += 1
         }
@@ -1458,34 +1319,6 @@ FunctionArgs :: (fn: *IR.ZirFunction) -> *u8 {
     return SVC.Keep("")
 }
 
-// zir.h's ExprWalk: every expression of one tree, depth first. PENDING must
-// have room for every expression of the function.
-WalkPush :: (walk: *IR.ZirExprWalk, index: s32) {
-    if index >= 0 && index < walk.fn.expr_count && walk.count < walk.fn.expr_count {
-        walk.pending[walk.count] = index
-        walk.count += 1
-    }
-}
-
-WalkNext :: (walk: *IR.ZirExprWalk) -> s32 {
-    if walk.count == 0 { return -1 }
-    walk.count -= 1
-    index := walk.pending[walk.count]
-    expr := *walk.fn.exprs[index]
-    WalkPush(walk, expr.next_sibling)
-    WalkPush(walk, expr.third)
-    WalkPush(walk, expr.right)
-    WalkPush(walk, expr.left)
-    WalkPush(walk, expr.first_child)
-    return index
-}
-
-WalkFirst :: (walk: *IR.ZirExprWalk, root: s32) -> s32 {
-    walk.count = 0
-    WalkPush(walk, root)
-    return WalkNext(walk)
-}
-
 FindAddressed :: (program: *AssemblyProgram, function: *AssemblyFunction) -> s32 {
     source := function.source
     parameters := CParametersOf(FunctionArgs(source))
@@ -1506,7 +1339,7 @@ FindAddressed :: (program: *AssemblyProgram, function: *AssemblyFunction) -> s32
     open_count: s32 = 0
     index = 0
     while index < parameters.count {
-        parameter := ParameterAt(parameters, index)
+        parameter := IR.ZirParameterAt(parameters, index)
         name := ifx parameter.binding_name != null then parameter.binding_name else parameter.name
         if name != null && IR.CText(name).count > 0 {
             scope[scope_count].name = name
@@ -1524,13 +1357,13 @@ FindAddressed :: (program: *AssemblyProgram, function: *AssemblyFunction) -> s32
         roots[1] = body.lhs_root
         root: s32 = 0
         while root < 2 {
-            expression := WalkFirst(*walk, roots[root])
+            expression := IR.ExprWalkFirst(*walk, roots[root])
             while expression >= 0 {
                 if Spend(program, source.exprs[expression].span) == 0 { return 0 }
                 value := *source.exprs[expression]
                 if value.kind != ZirExprKind.IDENT || value.is_global_value != 0 ||
                    value.is_function_value != 0 || value.name == null {
-                    expression = WalkNext(*walk)
+                    expression = IR.ExprWalkNext(*walk)
                     continue
                 }
                 binding := scope_count
@@ -1541,7 +1374,7 @@ FindAddressed :: (program: *AssemblyProgram, function: *AssemblyFunction) -> s32
                     }
                     binding -= 1
                 }
-                expression = WalkNext(*walk)
+                expression = IR.ExprWalkNext(*walk)
             }
             root += 1
         }
@@ -5573,8 +5406,8 @@ SimdMemory :: (s: *AssemblySimd, op: *SimdOp, roots: *s32, count: s32,
                type: s32, depth: s32) -> s32 {
     program := s.program
     function := s.function
-    store := op.shape == SimdShape.Store
-    gather := op.shape == SimdShape.Gather
+    store := op.shape == SimdShape.SIMD_STORE
+    gather := op.shape == SimdShape.SIMD_GATHER
     wanted: s32 = 2
     if store == true { wanted = 3 }
     if count != wanted {
@@ -5715,7 +5548,7 @@ Simd :: (program: *AssemblyProgram, function: *AssemblyFunction,
         count = count + 1
         child = function.source.exprs[child].next_sibling
     }
-    if op.shape == SimdShape.Load || op.shape == SimdShape.Store || op.shape == SimdShape.Gather {
+    if op.shape == SimdShape.SIMD_LOAD || op.shape == SimdShape.SIMD_STORE || op.shape == SimdShape.SIMD_GATHER {
         return SimdMemory(s, op, *roots[0], count, type, depth)
     }
     // Operands in order: vectors, constants and scalar lane values.
@@ -5742,7 +5575,7 @@ Simd :: (program: *AssemblyProgram, function: *AssemblyFunction,
         index = index + 1
     }
     if program.failed != 0 { return -1 }
-    if op.shape == SimdShape.Count {
+    if op.shape == SimdShape.SIMD_COUNT {
         // A native vector here is one block: Lanes is its lanes, Blocks 1.
         if scalar_count == 1 { return SimdCast(s, scalars[0], type) }
         return SimdK(s, type, 1)
@@ -5794,13 +5627,13 @@ Simd :: (program: *AssemblyProgram, function: *AssemblyFunction,
     if an * ziKBits(ak) / 8 > 16 { blocks = 2 }
     per := an / blocks
     rper := rn / blocks
-    needs_b := op.shape == SimdShape.Binary || op.shape == SimdShape.Compare ||
-        op.shape == SimdShape.ShiftLanes || op.shape == SimdShape.Align ||
-        op.shape == SimdShape.Narrow || op.shape == SimdShape.MulWide ||
-        op.shape == SimdShape.Madd || op.shape == SimdShape.MaddSat ||
-        op.shape == SimdShape.Sad || op.shape == SimdShape.ByteShuffle ||
-        op.shape == SimdShape.Combine || op.shape == SimdShape.Select
-    if (needs_b == true && b == null) || (op.shape == SimdShape.Select && c == null) {
+    needs_b := op.shape == SimdShape.SIMD_BINARY || op.shape == SimdShape.SIMD_COMPARE ||
+        op.shape == SimdShape.SIMD_SHIFT_LANES || op.shape == SimdShape.SIMD_ALIGN ||
+        op.shape == SimdShape.SIMD_NARROW || op.shape == SimdShape.SIMD_MUL_WIDE ||
+        op.shape == SimdShape.SIMD_MADD || op.shape == SimdShape.SIMD_MADD_SAT ||
+        op.shape == SimdShape.SIMD_SAD || op.shape == SimdShape.SIMD_BYTE_SHUFFLE ||
+        op.shape == SimdShape.SIMD_COMBINE || op.shape == SimdShape.SIMD_SELECT
+    if (needs_b == true && b == null) || (op.shape == SimdShape.SIMD_SELECT && c == null) {
         return Fail(program, s.span, "invalid checked vector operands")
     }
     literal := scalar_count > 0 && k[0] != INT64_MIN
@@ -7754,8 +7587,8 @@ ProgramExport :: (program: *AssemblyProgram, module: *IR.ZirModule,
         return Fail(program, source.span, "program export signature differs from its foreign declaration")
     }
     for index: cast(s32)0..declared.count - 1 {
-        argument := ParameterAt(declared, index)
-        parameter := ParameterAt(defined, index)
+        argument := IR.ZirParameterAt(declared, index)
+        parameter := IR.ZirParameterAt(defined, index)
         if TypeIn(program, module, argument.value_type, source.span, 0) !=
            TypeIn(program, owner, parameter.value_type, provider.span, 0) {
             return Fail(program, source.span, "program export signature differs from its foreign declaration")
@@ -7813,7 +7646,7 @@ Function :: (program: *AssemblyProgram, module: *IR.ZirModule,
     parameters := CParametersOf(FunctionArgs(source))
     parameter_count := parameters.count
     if native && parameter_count > 0 {
-        last := ParameterAt(parameters, parameter_count - 1)
+        last := IR.ZirParameterAt(parameters, parameter_count - 1)
         if strstr(last.text, SVC.Keep("..any")) != null {
             function.result.variadic = true
             parameter_count -= 1
@@ -7822,7 +7655,7 @@ Function :: (program: *AssemblyProgram, module: *IR.ZirModule,
     types := cast(*s32)Allocate(program, cast(usize)parameter_count, size_of(s32))
     index = 0
     while index < parameter_count && program.failed == 0 {
-        parameter := ParameterAt(parameters, index)
+        parameter := IR.ZirParameterAt(parameters, index)
         types[index] = Type(program, function, parameter.value_type, source.span)
         binding := AssemblyBinding.{name = Text(program, parameter.binding_name),
                                     type = types[index], value = -1, storage_type = -1}
@@ -8249,7 +8082,7 @@ BuildDispatch :: (program: *AssemblyProgram, roots: *AssemblyExportRoot, count: 
         name: [48]u8
         index: s32 = 0
         while index < parameters.count && program.failed == 0 {
-            parameter := ParameterAt(parameters, index)
+            parameter := IR.ZirParameterAt(parameters, index)
             snprintf(*name[0], size_of([48]u8), SVC.Keep("arg_%d_%d"), ordinal, index)
             type := signature.parameters[index]
             if HoldsProcedure(program, type, 0) {
@@ -8939,7 +8772,7 @@ HostInterface :: (program: *AssemblyProgram, length: *usize) -> *u8 {
             node: s32 = -1
             if function.native_callsite { node = DescribeNativeNode(program, *text, *nodes, function.result.parameters[at], 0) }
             else {
-                if parameters != null { parameter_type = ParameterAt(parameters, at).value_type }
+                if parameters != null { parameter_type = IR.ZirParameterAt(parameters, at).value_type }
                 node = DescribeNode(program, *text, *nodes, function.module, parameter_type, 0)
             }
             PutTab(*hosts)

@@ -5,6 +5,34 @@
 #include <stdbool.h>
 #include "zir_string.h"
 #include "zir_slice.h"
+#ifndef ZIRAN_TYPE_FORWARD_ZirParameter
+#define ZIRAN_TYPE_FORWARD_ZirParameter
+typedef struct ZirParameter ZirParameter;
+#endif
+#ifndef ZIRAN_TYPE_FORWARD_ZirParameters
+#define ZIRAN_TYPE_FORWARD_ZirParameters
+typedef struct ZirParameters ZirParameters;
+#endif
+#ifndef ZIRAN_TYPE_FORWARD_ZirVector
+#define ZIRAN_TYPE_FORWARD_ZirVector
+typedef struct ZirVector ZirVector;
+#endif
+#ifndef ZIRAN_TYPE_FORWARD_PrintPiece
+#define ZIRAN_TYPE_FORWARD_PrintPiece
+typedef struct PrintPiece PrintPiece;
+#endif
+#ifndef ZIRAN_TYPE_FORWARD_SimdShape
+#define ZIRAN_TYPE_FORWARD_SimdShape
+typedef int32_t SimdShape;
+#endif
+#ifndef ZIRAN_TYPE_FORWARD_SimdOp
+#define ZIRAN_TYPE_FORWARD_SimdOp
+typedef struct SimdOp SimdOp;
+#endif
+#ifndef ZIRAN_TYPE_FORWARD_SimdOperand
+#define ZIRAN_TYPE_FORWARD_SimdOperand
+typedef struct SimdOperand SimdOperand;
+#endif
 #ifndef ZIRAN_TYPE_FORWARD_ZirImportKind
 #define ZIRAN_TYPE_FORWARD_ZirImportKind
 typedef int32_t ZirImportKind;
@@ -284,7 +312,170 @@ extern "C" {
 #define ZIR_PATH_MAX 1024
 #define ZIR_NAME_MAX 128
 #define ZIR_TEXT_MAX 4096
+#define PRINT_PIECES_MAX 64
+#define ZI_K_U8 0
+#define ZI_K_S8 1
+#define ZI_K_U16 2
+#define ZI_K_S16 3
+#define ZI_K_U32 4
+#define ZI_K_S32 5
+#define ZI_K_U64 6
+#define ZI_K_S64 7
+#define ZI_K_F32 8
+#define ZI_K_F64 9
+#define ZI_OP_ADD 1
+#define ZI_OP_SUB 2
+#define ZI_OP_MUL 3
+#define ZI_OP_DIV 4
+#define ZI_OP_ADD_SAT 5
+#define ZI_OP_SUB_SAT 6
+#define ZI_OP_MIN 7
+#define ZI_OP_MAX 8
+#define ZI_OP_AVG 9
+#define ZI_OP_MUL_HIGH 10
+#define ZI_OP_MUL_HIGH_ROUND 11
+#define ZI_OP_AND 12
+#define ZI_OP_OR 13
+#define ZI_OP_XOR 14
+#define ZI_OP_AND_NOT 15
+#define ZI_OP_NOT 16
+#define ZI_OP_ABS 17
+#define ZI_OP_NEG 18
+#define ZI_OP_EQ 19
+#define ZI_OP_LT 20
+#define ZI_OP_GT 21
+#define ZI_OP_SELECT 22
+#define ZI_OP_SHL 23
+#define ZI_OP_SHR 24
+#define ZI_OP_SHR_ROUND 25
+#define ZI_OP_SHL_LANES 26
+#define ZI_OP_SHR_LANES 27
+#define ZI_OP_SHL_BYTES 28
+#define ZI_OP_SHR_BYTES 29
+#define ZI_OP_ALIGN_BYTES 30
+#define ZI_OP_MAKE 31
+#define ZI_OP_SPLAT 32
+#define ZI_OP_ZERO 33
+#define ZI_OP_LANE 34
+#define ZI_OP_WITH_LANE 35
+#define ZI_OP_LOAD 36
+#define ZI_OP_LOAD_LOW 37
+#define ZI_OP_STORE 38
+#define ZI_OP_STORE_LOW 39
+#define ZI_OP_GATHER 40
+#define ZI_OP_WIDEN_LOW 41
+#define ZI_OP_WIDEN_HIGH 42
+#define ZI_OP_WIDEN 43
+#define ZI_OP_NARROW 44
+#define ZI_OP_MUL_WIDE_LOW 45
+#define ZI_OP_MUL_WIDE_HIGH 46
+#define ZI_OP_MADD 47
+#define ZI_OP_MADD_SAT 48
+#define ZI_OP_ADD_PAIRS 49
+#define ZI_OP_SAD 50
+#define ZI_OP_REDUCE_ADD 51
+#define ZI_OP_REDUCE_MIN 52
+#define ZI_OP_REDUCE_MAX 53
+#define ZI_OP_REDUCE_MAX_INDEX 54
+#define ZI_OP_ALL_ZERO 55
+#define ZI_OP_BYTE_SHUFFLE 56
+#define ZI_OP_SHUFFLE 57
+#define ZI_OP_REINTERPRET 58
+#define ZI_OP_CONVERT 59
+#define ZI_OP_LOW 60
+#define ZI_OP_HIGH 61
+#define ZI_OP_COMBINE 62
+#define ZI_OP_INTERLEAVE_LOW 63
+#define ZI_OP_INTERLEAVE_HIGH 64
+#define ZI_OP_SIGN 65
+#define ZI_OP_ABS_DIFF 66
+#define ZI_OP_LANES 67
+#define ZI_OP_BLOCKS 68
 #define ZIR_CHECKED_CACHE_INTERFACE_ONLY 33
+
+struct ZirParameter {
+    const char * text;
+    const char * name;
+    const char * type;
+    const char * binding_name;
+    const char * value_type;
+    const char * default_value;
+    int32_t is_using;
+};
+
+struct ZirParameters {
+    int32_t count;
+    ZirParameter items[1];
+};
+
+struct ZirVector {
+    const char * name;
+    const char * lane;
+    int32_t lanes;
+    int32_t lane_bits;
+    int32_t bytes;
+    int32_t is_signed;
+    int32_t is_float;
+    int32_t is_native;
+    const char * block;
+};
+
+struct PrintPiece {
+    int32_t is_argument;
+    char literal[4096];
+};
+
+enum {
+    SimdShape_SIMD_BINARY = 0,
+    SimdShape_SIMD_UNARY = 1,
+    SimdShape_SIMD_COMPARE = 2,
+    SimdShape_SIMD_SELECT = 3,
+    SimdShape_SIMD_SHIFT = 4,
+    SimdShape_SIMD_SHIFT_LANES = 5,
+    SimdShape_SIMD_BYTE_SHIFT = 6,
+    SimdShape_SIMD_ALIGN = 7,
+    SimdShape_SIMD_MAKE = 8,
+    SimdShape_SIMD_SPLAT = 9,
+    SimdShape_SIMD_ZERO = 10,
+    SimdShape_SIMD_LANE = 11,
+    SimdShape_SIMD_WITH_LANE = 12,
+    SimdShape_SIMD_LOAD = 13,
+    SimdShape_SIMD_STORE = 14,
+    SimdShape_SIMD_GATHER = 15,
+    SimdShape_SIMD_WIDEN_HALF = 16,
+    SimdShape_SIMD_WIDEN = 17,
+    SimdShape_SIMD_NARROW = 18,
+    SimdShape_SIMD_MUL_WIDE = 19,
+    SimdShape_SIMD_MADD = 20,
+    SimdShape_SIMD_MADD_SAT = 21,
+    SimdShape_SIMD_ADD_PAIRS = 22,
+    SimdShape_SIMD_SAD = 23,
+    SimdShape_SIMD_REDUCE = 24,
+    SimdShape_SIMD_ALL_ZERO = 25,
+    SimdShape_SIMD_BYTE_SHUFFLE = 26,
+    SimdShape_SIMD_SHUFFLE = 27,
+    SimdShape_SIMD_REINTERPRET = 28,
+    SimdShape_SIMD_CONVERT = 29,
+    SimdShape_SIMD_HALF = 30,
+    SimdShape_SIMD_COMBINE = 31,
+    SimdShape_SIMD_COUNT = 32,
+};
+
+struct SimdOp {
+    int32_t id;
+    const char * name;
+    const char * snake;
+    const char * checked;
+    SimdShape shape;
+    uint32_t lanes;
+    int32_t type_argument;
+};
+
+struct SimdOperand {
+    const char * type;
+    int32_t is_constant;
+    int64_t value;
+};
 
 enum {
     ZIR_IMPORT_OPEN = 1,
@@ -1202,6 +1393,7 @@ struct ByteDescriptor {
     int64_t length;
 };
 #endif
+ZirParameter* ir_ZirParameterAt(ZirParameters* parameters, int32_t index);
 String ir_CText(uint8_t* value);
 Slice ir_CBuffer(uint8_t* data, size_t count);
 String ir_BufferText(Slice buffer);
@@ -1212,11 +1404,16 @@ bool ir_PackageVisible(ZirModule* viewer, ZirModule* owner, int32_t is_public, i
 bool ir_ErasedStateParameter(uint8_t* parameters);
 bool ir_CallableABI(ZirType* type);
 bool ir_CaptureEnvironmentBinding(ZirFunction* function);
+void ir_ExprWalkPush(ZirExprWalk* walk, int32_t index);
+int32_t ir_ExprWalkNext(ZirExprWalk* walk);
+int32_t ir_ExprWalkFirst(ZirExprWalk* walk, int32_t root);
 
 /* Small procedures other modules inline; ir.c defines them. */
 #if !defined(__cplusplus) && !defined(ZIRAN_IR_H_SOURCE) && !defined(ZIRAN_NO_HEADER_INLINE)
 #include <stdbool.h>
 #include "zir_string.h"
+static inline ZirParameter* ir_ZirParameterAt_ziran_inline(ZirParameters* parameters, int32_t index);
+#define ir_ZirParameterAt(...) ir_ZirParameterAt_ziran_inline(__VA_ARGS__)
 static inline bool ir_CopyText_ziran_inline(Slice output, String text);
 #define ir_CopyText(...) ir_CopyText_ziran_inline(__VA_ARGS__)
 static inline bool ir_HostProviderVisible_ziran_inline(ZirFunction* function);
@@ -1227,6 +1424,18 @@ static inline bool ir_PackageVisible_ziran_inline(ZirModule* viewer, ZirModule* 
 #define ir_PackageVisible(...) ir_PackageVisible_ziran_inline(__VA_ARGS__)
 static inline bool ir_CallableABI_ziran_inline(ZirType* type);
 #define ir_CallableABI(...) ir_CallableABI_ziran_inline(__VA_ARGS__)
+static inline void ir_ExprWalkPush_ziran_inline(ZirExprWalk* walk, int32_t index);
+#define ir_ExprWalkPush(...) ir_ExprWalkPush_ziran_inline(__VA_ARGS__)
+static inline int32_t ir_ExprWalkNext_ziran_inline(ZirExprWalk* walk);
+#define ir_ExprWalkNext(...) ir_ExprWalkNext_ziran_inline(__VA_ARGS__)
+static inline int32_t ir_ExprWalkFirst_ziran_inline(ZirExprWalk* walk, int32_t root);
+#define ir_ExprWalkFirst(...) ir_ExprWalkFirst_ziran_inline(__VA_ARGS__)
+
+static inline ZirParameter*
+ir_ZirParameterAt_ziran_inline(ZirParameters* parameters, int32_t index)
+{
+    return (ZirParameter*)(((size_t)(&(parameters->items[0])) + ((size_t)(index) * sizeof(ZirParameter))));
+}
 
 static inline bool
 ir_CopyText_ziran_inline(Slice output, String text)
@@ -1313,6 +1522,179 @@ ir_CallableABI_ziran_inline(ZirType* type)
     bool value_1 = value_0 && type->is_union == 0 && type->is_extern == 0 && type->is_record_template == 0 && (type->procedure_return_type)[0] != 0;
     bool value_2 = value_1;
     return value_2 && ir_ErasedStateParameter((uint8_t*)(&(type->body[0])));
+}
+
+static inline void
+ir_ExprWalkPush_ziran_inline(ZirExprWalk* walk, int32_t index)
+{
+    if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
+        int32_t* value_0 = &(walk->pending[walk->count]);
+        (*value_0) = index;
+        int32_t* value_1 = &(walk->count);
+        (*value_1) = (int32_t)((uint32_t)((*value_1)) + 1u);
+    }
+}
+
+static inline int32_t
+ir_ExprWalkNext_ziran_inline(ZirExprWalk* walk)
+{
+    if (walk->count == 0) {
+        return -1;
+    }
+    int32_t* value_0 = &(walk->count);
+    (*value_0) = (int32_t)((uint32_t)((*value_0)) - 1u);
+    int32_t index = walk->pending[walk->count];
+    ZirExpr* expr = &(walk->fn->exprs[index]);
+    ZirExprWalk* value_1 = walk;
+    int32_t value_2 = expr->next_sibling;
+    {
+        ZirExprWalk* value_4 = value_1;
+        int32_t value_5 = value_2;
+        if (value_5 >= 0 && value_5 < value_4->fn->expr_count && value_4->count < value_4->fn->expr_count) {
+            int32_t* value_6 = &(value_4->pending[value_4->count]);
+            (*value_6) = value_5;
+            int32_t* value_7 = &(value_4->count);
+            (*value_7) = (int32_t)((uint32_t)((*value_7)) + 1u);
+        }
+    }
+    ZirExprWalk* value_8 = walk;
+    int32_t value_9 = expr->third;
+    {
+        ZirExprWalk* value_11 = value_8;
+        int32_t value_12 = value_9;
+        if (value_12 >= 0 && value_12 < value_11->fn->expr_count && value_11->count < value_11->fn->expr_count) {
+            int32_t* value_13 = &(value_11->pending[value_11->count]);
+            (*value_13) = value_12;
+            int32_t* value_14 = &(value_11->count);
+            (*value_14) = (int32_t)((uint32_t)((*value_14)) + 1u);
+        }
+    }
+    ZirExprWalk* value_15 = walk;
+    int32_t value_16 = expr->right;
+    {
+        ZirExprWalk* value_18 = value_15;
+        int32_t value_19 = value_16;
+        if (value_19 >= 0 && value_19 < value_18->fn->expr_count && value_18->count < value_18->fn->expr_count) {
+            int32_t* value_20 = &(value_18->pending[value_18->count]);
+            (*value_20) = value_19;
+            int32_t* value_21 = &(value_18->count);
+            (*value_21) = (int32_t)((uint32_t)((*value_21)) + 1u);
+        }
+    }
+    ZirExprWalk* value_22 = walk;
+    int32_t value_23 = expr->left;
+    {
+        ZirExprWalk* value_25 = value_22;
+        int32_t value_26 = value_23;
+        if (value_26 >= 0 && value_26 < value_25->fn->expr_count && value_25->count < value_25->fn->expr_count) {
+            int32_t* value_27 = &(value_25->pending[value_25->count]);
+            (*value_27) = value_26;
+            int32_t* value_28 = &(value_25->count);
+            (*value_28) = (int32_t)((uint32_t)((*value_28)) + 1u);
+        }
+    }
+    ZirExprWalk* value_29 = walk;
+    int32_t value_30 = expr->first_child;
+    {
+        ZirExprWalk* value_32 = value_29;
+        int32_t value_33 = value_30;
+        if (value_33 >= 0 && value_33 < value_32->fn->expr_count && value_32->count < value_32->fn->expr_count) {
+            int32_t* value_34 = &(value_32->pending[value_32->count]);
+            (*value_34) = value_33;
+            int32_t* value_35 = &(value_32->count);
+            (*value_35) = (int32_t)((uint32_t)((*value_35)) + 1u);
+        }
+    }
+    return index;
+}
+
+static inline int32_t
+ir_ExprWalkFirst_ziran_inline(ZirExprWalk* walk, int32_t root)
+{
+    int32_t* value_0 = &(walk->count);
+    (*value_0) = 0;
+    ZirExprWalk* value_1 = walk;
+    {
+        ZirExprWalk* value_3 = value_1;
+        int32_t value_4 = root;
+        if (value_4 >= 0 && value_4 < value_3->fn->expr_count && value_3->count < value_3->fn->expr_count) {
+            int32_t* value_5 = &(value_3->pending[value_3->count]);
+            (*value_5) = value_4;
+            int32_t* value_6 = &(value_3->count);
+            (*value_6) = (int32_t)((uint32_t)((*value_6)) + 1u);
+        }
+    }
+    ZirExprWalk* value_7 = walk;
+    int32_t value_8 = 0;
+    {
+        ZirExprWalk* value_10 = value_7;
+        if (value_10->count == 0) {
+            value_8 = -1;
+            goto value_9;
+        }
+        int32_t* value_11 = &(value_10->count);
+        (*value_11) = (int32_t)((uint32_t)((*value_11)) - 1u);
+        int32_t value_12 = value_10->pending[value_10->count];
+        ZirExpr* value_13 = &(value_10->fn->exprs[value_12]);
+        int32_t value_14 = value_13->next_sibling;
+        {
+            ZirExprWalk* value_16 = value_10;
+            int32_t value_17 = value_14;
+            if (value_17 >= 0 && value_17 < value_16->fn->expr_count && value_16->count < value_16->fn->expr_count) {
+                int32_t* value_18 = &(value_16->pending[value_16->count]);
+                (*value_18) = value_17;
+                int32_t* value_19 = &(value_16->count);
+                (*value_19) = (int32_t)((uint32_t)((*value_19)) + 1u);
+            }
+        }
+        int32_t value_20 = value_13->third;
+        {
+            ZirExprWalk* value_22 = value_10;
+            int32_t value_23 = value_20;
+            if (value_23 >= 0 && value_23 < value_22->fn->expr_count && value_22->count < value_22->fn->expr_count) {
+                int32_t* value_24 = &(value_22->pending[value_22->count]);
+                (*value_24) = value_23;
+                int32_t* value_25 = &(value_22->count);
+                (*value_25) = (int32_t)((uint32_t)((*value_25)) + 1u);
+            }
+        }
+        int32_t value_26 = value_13->right;
+        {
+            ZirExprWalk* value_28 = value_10;
+            int32_t value_29 = value_26;
+            if (value_29 >= 0 && value_29 < value_28->fn->expr_count && value_28->count < value_28->fn->expr_count) {
+                int32_t* value_30 = &(value_28->pending[value_28->count]);
+                (*value_30) = value_29;
+                int32_t* value_31 = &(value_28->count);
+                (*value_31) = (int32_t)((uint32_t)((*value_31)) + 1u);
+            }
+        }
+        int32_t value_32 = value_13->left;
+        {
+            ZirExprWalk* value_34 = value_10;
+            int32_t value_35 = value_32;
+            if (value_35 >= 0 && value_35 < value_34->fn->expr_count && value_34->count < value_34->fn->expr_count) {
+                int32_t* value_36 = &(value_34->pending[value_34->count]);
+                (*value_36) = value_35;
+                int32_t* value_37 = &(value_34->count);
+                (*value_37) = (int32_t)((uint32_t)((*value_37)) + 1u);
+            }
+        }
+        int32_t value_38 = value_13->first_child;
+        {
+            ZirExprWalk* value_40 = value_10;
+            int32_t value_41 = value_38;
+            if (value_41 >= 0 && value_41 < value_40->fn->expr_count && value_40->count < value_40->fn->expr_count) {
+                int32_t* value_42 = &(value_40->pending[value_40->count]);
+                (*value_42) = value_41;
+                int32_t* value_43 = &(value_40->count);
+                (*value_43) = (int32_t)((uint32_t)((*value_43)) + 1u);
+            }
+        }
+        value_8 = value_12;
+    value_9: ;
+    }
+    return value_8;
 }
 #endif
 

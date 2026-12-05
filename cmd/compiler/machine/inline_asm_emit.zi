@@ -297,7 +297,7 @@ AssemblyBody :: (out: *void, module: *IR.ZirModule, fn: *IR.ZirFunction, target:
     names: [30]*u8
     for i: cast(s32)0..outputs.count - 1 { names[i] = OutputName(outputs, i) }
     for i: cast(s32)0..parameters.count - 1 {
-        named := ParameterAt(parameters, i)
+        named := IR.ZirParameterAt(parameters, i)
         names[outputs.count + i] = named.name
     }
     result_name: [IR.ZIR_NAME_MAX]u8
@@ -329,7 +329,7 @@ AssemblyBody :: (out: *void, module: *IR.ZirModule, fn: *IR.ZirFunction, target:
     fputs(CStr("\n            : "), out)
     memory := false
     for i: cast(s32)0..parameters.count - 1 {
-        parameter := ParameterAt(parameters, i)
+        parameter := IR.ZirParameterAt(parameters, i)
         name: [512]u8
         TargetBindingName(fn, target, parameter.name, *name[0], NATIVE_NAME_SIZE)
         if i != 0 { fputs(CStr(", "), out) }
@@ -392,7 +392,7 @@ AssemblyHelpers :: (out: *void, module: *IR.ZirModule, fn: *IR.ZirFunction, targ
 // The memory a parameter's assembly may change, which a check compares:
 // a slice's elements, or the scalar a pointer points to. Writes the byte
 // count and address as C expressions; false when there is none.
-CheckRegion :: (fn: *IR.ZirFunction, target: Native.ZirTarget, parameter: *Parameter, size: *u8, address: *u8, length: usize) -> bool {
+CheckRegion :: (fn: *IR.ZirFunction, target: Native.ZirTarget, parameter: *IR.ZirParameter, size: *u8, address: *u8, length: usize) -> bool {
     name: [512]u8
     element: [IR.ZIR_NAME_MAX]u8
     type := parameter.type
@@ -430,7 +430,7 @@ AssemblyCheck :: (out: *void, module: *IR.ZirModule, fn: *IR.ZirFunction, target
                   outputs: *AssemblyOutputs) -> bool {
     parameters := ParametersOf(FunctionArgs(fn))
     for i: cast(s32)0..parameters.count - 1 {
-        argument := ParameterAt(parameters, i)
+        argument := IR.ZirParameterAt(parameters, i)
         element: [IR.ZIR_NAME_MAX]u8
         if argument.type != null && argument.type[0] == #char "*" && SliceElementType(argument.type, *element[0], IR.ZIR_NAME_MAX) == 0 {
             return false
@@ -446,7 +446,7 @@ AssemblyCheck :: (out: *void, module: *IR.ZirModule, fn: *IR.ZirFunction, target
     ArrayAbiName(fn, 65, *flag[0], IR.ZIR_NAME_MAX)
     call[0] = 0
     for i: cast(s32)0..parameters.count - 1 {
-        argument := ParameterAt(parameters, i)
+        argument := IR.ZirParameterAt(parameters, i)
         name: [512]u8
         TargetBindingName(fn, target, argument.name, *name[0], NATIVE_NAME_SIZE)
         used += cast(usize)snprintf(*call[used], IR.ZIR_TEXT_MAX - used, CStr("%s%s"), ifx i != 0 then CStr(", ") else CStr(""), *name[0])
@@ -454,7 +454,7 @@ AssemblyCheck :: (out: *void, module: *IR.ZirModule, fn: *IR.ZirFunction, target
     }
     fprintf(out, CStr("#if defined(ZIRAN_ASM_CHECK) && !defined(ZIRAN_NO_ASM)\n    {\n        static __thread int %s;\n        if(!%s) {\n"), *flag[0], *flag[0])
     for i: cast(s32)0..parameters.count - 1 {
-        if !CheckRegion(fn, target, ParameterAt(parameters, i), *size[0], *address[0], REGION_TEXT_SIZE) { continue }
+        if !CheckRegion(fn, target, IR.ZirParameterAt(parameters, i), *size[0], *address[0], REGION_TEXT_SIZE) { continue }
         fprintf(out, CStr("            size_t ziran_size_%d = %s;\n            unsigned char *ziran_in_%d = malloc(ziran_size_%d + 1), *ziran_port_%d = malloc(ziran_size_%d + 1);\n            if(!ziran_in_%d || !ziran_port_%d) abort();\n            if(ziran_size_%d) memcpy(ziran_in_%d, %s, ziran_size_%d);\n"),
                 i, *size[0], i, i, i, i, i, i, i, i, *address[0], i)
     }
@@ -462,7 +462,7 @@ AssemblyCheck :: (out: *void, module: *IR.ZirModule, fn: *IR.ZirFunction, target
     if outputs.count != 0 { fprintf(out, CStr("%s ziran_portable = "), result_type) }
     fprintf(out, CStr("%s(%s);\n            %s = 0;\n"), *native[0], *call[0], *flag[0])
     for i: cast(s32)0..parameters.count - 1 {
-        if CheckRegion(fn, target, ParameterAt(parameters, i), *size[0], *address[0], REGION_TEXT_SIZE) {
+        if CheckRegion(fn, target, IR.ZirParameterAt(parameters, i), *size[0], *address[0], REGION_TEXT_SIZE) {
             fprintf(out, CStr("            if(ziran_size_%d) memcpy(ziran_port_%d, %s, ziran_size_%d);\n"), i, i, *address[0], i)
         }
     }
@@ -484,7 +484,7 @@ AssemblyCheck :: (out: *void, module: *IR.ZirModule, fn: *IR.ZirFunction, target
         }
         fputs(CStr(") {\n"), out)
         for i: cast(s32)0..parameters.count - 1 {
-            if CheckRegion(fn, target, ParameterAt(parameters, i), *size[0], *address[0], REGION_TEXT_SIZE) {
+            if CheckRegion(fn, target, IR.ZirParameterAt(parameters, i), *size[0], *address[0], REGION_TEXT_SIZE) {
                 fprintf(out, CStr("                if(ziran_size_%d) memcpy(%s, ziran_in_%d, ziran_size_%d);\n"), i, *address[0], i, i)
             }
         }
@@ -505,7 +505,7 @@ AssemblyCheck :: (out: *void, module: *IR.ZirModule, fn: *IR.ZirFunction, target
             CheckFailure(out, fn, *assembly, CStr("its result"))
         }
         for i: cast(s32)0..parameters.count - 1 {
-            compared := ParameterAt(parameters, i)
+            compared := IR.ZirParameterAt(parameters, i)
             if CheckRegion(fn, target, compared, *size[0], *address[0], REGION_TEXT_SIZE) {
                 fprintf(out, CStr("                if(ziran_size_%d && memcmp(%s, ziran_port_%d, ziran_size_%d))"), i, *address[0], i, i)
                 CheckFailure(out, fn, *assembly, compared.name)
@@ -514,7 +514,7 @@ AssemblyCheck :: (out: *void, module: *IR.ZirModule, fn: *IR.ZirFunction, target
         fputs(CStr("            }\n#endif\n"), out)
     }
     for i: cast(s32)0..parameters.count - 1 {
-        if CheckRegion(fn, target, ParameterAt(parameters, i), *size[0], *address[0], REGION_TEXT_SIZE) {
+        if CheckRegion(fn, target, IR.ZirParameterAt(parameters, i), *size[0], *address[0], REGION_TEXT_SIZE) {
             fprintf(out, CStr("            if(ziran_size_%d) memcpy(%s, ziran_port_%d, ziran_size_%d);\n            free(ziran_in_%d); free(ziran_port_%d);\n"),
                     i, *address[0], i, i, i, i)
         }
@@ -554,9 +554,9 @@ AssemblyPredicate :: (out: *void, assembly: *Assembly) {
 
 // The arguments of a call to a feature helper: the procedure's own
 // parameters, then the availability flag of a try call.
-EmitHelperArguments :: (out: *void, fn: *IR.ZirFunction, target: Native.ZirTarget, parameters: *Parameters, available: *u8) {
+EmitHelperArguments :: (out: *void, fn: *IR.ZirFunction, target: Native.ZirTarget, parameters: *IR.ZirParameters, available: *u8) {
     for i: cast(s32)0..parameters.count - 1 {
-        passed := ParameterAt(parameters, i)
+        passed := IR.ZirParameterAt(parameters, i)
         name: [512]u8
         TargetBindingName(fn, target, passed.name, *name[0], NATIVE_NAME_SIZE)
         fprintf(out, CStr("%s%s"), ifx i != 0 then CStr(", ") else CStr(""), *name[0])

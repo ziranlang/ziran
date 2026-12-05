@@ -283,15 +283,6 @@ int TargetProcedureTypeSupported(const char *target, int c_call);
 size_t ScalarByteWidth(const char *type);
 /* Fixed-width SIMD vector types such as u8x16 or f32x8; the spelling rules
  * are in cmd/compiler/frontend/type.zi. Every string is static. */
-typedef struct ZirVector {
-    const char *name; /* canonical spelling */
-    const char *lane; /* u8, s8 ... s64, float32 or float64 */
-    int lanes, lane_bits, bytes, is_signed, is_float;
-    /* A native vector, such as s16xN: one 128-bit block of `lanes` lanes
-     * outside AVX2 code and two in it. `block` is the 128-bit type. */
-    int is_native;
-    const char *block;
-} ZirVector;
 int VectorType(const char *type, ZirVector *vector);
 /* The vector with lane type `lane` and `lanes` lanes, or NULL. */
 const char *VectorTypeName(const char *lane, int lanes);

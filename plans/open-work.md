@@ -210,11 +210,15 @@ runs natively.
   with native checking, retain named-argument identity, and reject duplicate
   declarations under overlapping availability even when unused. Outer defaults
   and `using` do not distinguish overloads; aliases retain their authored names.
-  Program-export directives retain their guarded external symbols in source
-  and parser caches, with binding explicitly pending across declaration joins.
-  The report is not a checked export certificate.
+  Program-export directives bind to procedures in captured reader order under
+  their exact guards, including conditional alternatives and loaded-file
+  boundaries. Duplicate/dangling directives, overlapping external symbols and
+  exported ordinary overloads are rejected. Foreign declarations retain pending
+  bindings without claiming implementation symbols. Source order survives deep
+  copy and private parser caches; malformed pool links and load boundaries are
+  rejected. The report is not a checked export certificate.
   Quantified record declarations, enum attributes, generic/foreign overload
-  sets, guarded program-export binding, laws and resource-bearing globals still
+  sets, foreign implementation exports, laws and resource-bearing globals still
   require proofs independent of an empty body worklist.
   Closed direct-call graphs include recursive components and propagate an
   unresolved callee back through callers under its exact guard. Unused storage

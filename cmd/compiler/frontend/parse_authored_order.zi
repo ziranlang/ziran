@@ -1,0 +1,40 @@
+// Shared storage validation for reader order, also used by the private codec.
+#scope_module
+AuthoredOrderValidate :: (source: *IR.ZirAuthoredSource) -> bool {
+    if source == null || source.event_count < 0 || source.event_cap < source.event_count ||
+        source.event_count > 0 && source.events == null || source.event_load_head != 0 ||
+        source.declaration_count < 0 || source.declaration_count > 0 && source.declarations == null ||
+        source.function_count < 0 || source.function_count > 0 && source.functions == null ||
+        source.import_count < 0 || source.import_count > 0 && source.imports == null { return false }
+    declarations: s32; functions: s32; imports: s32
+    load: s32; previous_load: s32
+    for index: 0..source.event_count - 1 {
+        event := source.events[index]
+        if event.guard < 0 || event.guard >= source.guard_count { return false }
+        if event.kind == .LoadBegin {
+            if event.index <= previous_load || event.parent != load { return false }
+            previous_load = event.index; load = index + 1
+        } else if event.kind == .LoadEnd {
+            if load == 0 || event.parent != load { return false }
+            begin := source.events[load - 1]
+            if event.index != begin.index || event.guard != begin.guard { return false }
+            load = begin.parent
+        } else {
+            if event.parent != 0 { return false }
+            guard: s32
+            if event.kind == .Declaration {
+                if event.index != declarations || declarations >= source.declaration_count { return false }
+                guard = source.declarations[declarations].guard; declarations += 1
+            } else if event.kind == .Procedure {
+                if event.index != functions || functions >= source.function_count { return false }
+                guard = source.functions[functions].guard; functions += 1
+            } else if event.kind == .Import {
+                if event.index != imports || imports >= source.import_count { return false }
+                guard = source.imports[imports].guard; imports += 1
+            } else { return false }
+            if event.guard != guard { return false }
+        }
+    }
+    return load == 0 && declarations == source.declaration_count &&
+        functions == source.function_count && imports == source.import_count
+}

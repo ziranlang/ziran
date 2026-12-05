@@ -150,7 +150,7 @@ extern "C" {
 #define ZIR_CHECKED_FORMAT_VERSION 9
 #endif
 #ifdef ZIRAN_IR_SERIAL_H_PRIVATE
-#define ZIR_PARSED_FORMAT_VERSION 6
+#define ZIR_PARSED_FORMAT_VERSION 7
 #endif
 #ifdef ZIRAN_IR_SERIAL_H_PRIVATE
 #define SerialFieldCapacity 64

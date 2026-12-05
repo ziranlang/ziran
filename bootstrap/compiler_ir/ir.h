@@ -221,6 +221,14 @@ typedef struct ZirAuthoredFunction ZirAuthoredFunction;
 #define ZIRAN_TYPE_FORWARD_ZirAuthoredCapture
 typedef struct ZirAuthoredCapture ZirAuthoredCapture;
 #endif
+#ifndef ZIRAN_TYPE_FORWARD_ZirAuthoredEventKind
+#define ZIRAN_TYPE_FORWARD_ZirAuthoredEventKind
+typedef int32_t ZirAuthoredEventKind;
+#endif
+#ifndef ZIRAN_TYPE_FORWARD_ZirAuthoredEvent
+#define ZIRAN_TYPE_FORWARD_ZirAuthoredEvent
+typedef struct ZirAuthoredEvent ZirAuthoredEvent;
+#endif
 #ifndef ZIRAN_TYPE_FORWARD_ZirAuthoredSource
 #define ZIRAN_TYPE_FORWARD_ZirAuthoredSource
 typedef struct ZirAuthoredSource ZirAuthoredSource;
@@ -993,7 +1001,27 @@ struct ZirAuthoredCapture {
     ZirSourceSpan span;
 };
 
+enum {
+    ZirAuthoredEventKind_Declaration = 0,
+    ZirAuthoredEventKind_Procedure = 1,
+    ZirAuthoredEventKind_Import = 2,
+    ZirAuthoredEventKind_LoadBegin = 3,
+    ZirAuthoredEventKind_LoadEnd = 4,
+};
+
+struct ZirAuthoredEvent {
+    ZirAuthoredEventKind kind;
+    int32_t index;
+    int32_t guard;
+    int32_t parent;
+    ZirSourceSpan span;
+};
+
 struct ZirAuthoredSource {
+    ZirAuthoredEvent* events;
+    int32_t event_count;
+    int32_t event_cap;
+    int32_t event_load_head;
     ZirGuard* guards;
     int32_t guard_count;
     int32_t guard_cap;

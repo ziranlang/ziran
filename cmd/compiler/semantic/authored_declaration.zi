@@ -13,7 +13,12 @@ Evidence :: struct {
     instance: s32; declaration: s32; symbol: s32; guard: s32
     first_value: s64; end_value: s64; pending: bool
 }
+ExportBinding :: struct {
+    instance: s32; declaration: s32; function: s32; guard: s32
+    symbol: string; pending: bool
+}
 Report :: struct {
+    exports: Vec(ExportBinding)
     graph: *Semantic.Graph
     checked: Vec(Evidence)
     values: Vec(Semantic.Bound)
@@ -22,9 +27,11 @@ Report :: struct {
     traversal_complete: bool
 }
 Dispose :: (report: *Report) {
-    VecFree(report.checked); VecFree(report.values); Assertions.Dispose(*report.assertions)
+    VecFree(report.exports); VecFree(report.checked); VecFree(report.values); Assertions.Dispose(*report.assertions)
     report.graph = null; report.pending = false; report.traversal_complete = false
 }
+
+#load "authored_export.zi";
 
 #scope_file
 compiler :: #system_library "ziran";
@@ -110,7 +117,7 @@ CheckSymbol :: (graph: *Semantic.Graph, report: *Report, symbol: s32) -> bool {
 // selected entry point. Conditions and import arguments must already be bound.
 CheckAll :: (graph: *Semantic.Graph, report: *Report) -> bool {
     empty: IR.ZirSourceSpan
-    if graph.environment == null || report.graph != null || report.checked.count != 0 || report.values.count != 0 ||
+    if graph.environment == null || report.graph != null || report.checked.count != 0 || report.values.count != 0 || report.exports.count != 0 ||
         report.assertions.checked.count != 0 || report.assertions.pending || report.pending || report.traversal_complete {
         return Semantic.Fail(graph, empty, "invalid source declaration inventory request")
     }
@@ -121,6 +128,7 @@ CheckAll :: (graph: *Semantic.Graph, report: *Report) -> bool {
     for instance: cast(s32)0..cast(s32)graph.environment.modules.count - 1 {
         if graph.environment.module_availability[instance] == 0 { continue }
         source := Semantic.Source(graph, instance)
+        if !CheckProgramExports(graph, report, instance) { return false }
         // Laws occupy a separate pool; an empty ordinary worklist cannot prove them.
         if source.law_count != 0 { report.pending = true }
         for index: 0..source.declaration_count - 1 {
@@ -135,10 +143,13 @@ CheckAll :: (graph: *Semantic.Graph, report: *Report) -> bool {
             site := Semantic.Site.{instance = instance, statement = -1, depth = -1, guard = guard}
             if declaration.attributes >= 0 && !Semantic.Oblige(graph, .Attribute, site, declaration.attributes, declaration.span) { return false }
             if declaration.kind == .PROGRAM_EXPORT {
-                // The selected native function's scalar export flag cannot
-                // prove a directive that crosses conditional declarations.
-                // Keep the directive and its guard until export binding closes.
-                values.pending = true
+                // Reader-order binding has already checked this directive
+                // under every reachable guard, independently of native flags.
+                for binding: report.exports[:] {
+                    if binding.instance == instance && binding.declaration == index {
+                        values.pending = values.pending || binding.pending
+                    }
+                }
             } else if declaration.kind == .ASSERT {
                 if !Assertions.CheckDeclaration(graph, *report.assertions, instance, index, guard) { return false }
             } else if declaration.kind == .USING {

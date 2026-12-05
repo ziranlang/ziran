@@ -1,0 +1,94 @@
+// Guarded #program_export binding. Read explicit parser events; neither source
+// spans nor the selected native procedure's exported flag establish adjacency.
+#scope_file
+PendingExport :: struct { declaration: s32; remaining: s32 }
+
+ExportProcedureName :: (function: *IR.ZirFunction) -> string {
+    name := IR.BufferText(function.overload_name[:])
+    return ifx name != "" then name else IR.BufferText(function.name[:])
+}
+
+BindProgramExport :: (graph: *Semantic.Graph, report: *Report, instance: s32,
+    declaration: s32, function: s32, guard: s32) -> bool {
+    source := Semantic.Source(graph, instance)
+    directive := source.declarations[declaration]
+    procedure := source.functions[function]
+    if procedure.syntax.is_template != 0 {
+        return Semantic.Fail(graph, directive.span, "source program export requires a concrete procedure")
+    }
+    binding := ExportBinding.{instance = instance, declaration = declaration,
+        function = function, guard = guard, symbol = IR.CText(directive.name)}
+    name := ExportProcedureName(procedure.syntax)
+    if name == "" { return Semantic.Fail(graph, directive.span, "source program export requires a named procedure") }
+    if binding.symbol == "" { binding.symbol = name }
+    // Native foreign declarations do not create an exported implementation.
+    // Their independent ABI/export proof remains open, never a closed binding.
+    binding.pending = procedure.syntax.is_extern != 0 || IR.CText(procedure.foreign_library) != ""
+    if !binding.pending {
+        query: Environment.NameQuery
+        defer Environment.DisposeQuery(*query)
+        if !Environment.TryModuleName(graph.environment, *query, instance, instance,
+            name, guard, procedure.syntax.span, overloads = true) { return false }
+        binding.pending = query.pending
+        for candidate: query.candidates[:] {
+            other := graph.environment.symbols[candidate.symbol]
+            if other.instance != instance || other.kind != .Procedure || other.index == function ||
+                other.parent_function != 0 || Decisions.Disjoint(*graph.environment.boolean, guard, candidate.guard) { continue }
+            syntax := source.functions[other.index].syntax
+            // Native ordinary overload sets exclude templates and foreign bindings.
+            if syntax.is_template != 0 || syntax.is_extern != 0 { continue }
+            return Semantic.Fail(graph, directive.span, "an exported source procedure cannot be overloaded")
+        }
+        for other: report.exports[:] {
+            previous := Semantic.Source(graph, other.instance).functions[other.function]
+            if previous.syntax.is_extern != 0 || IR.CText(previous.foreign_library) != "" { continue }
+            if other.symbol == binding.symbol && (other.instance != instance || other.function != function) &&
+                !Decisions.Disjoint(*graph.environment.boolean, guard, other.guard) {
+                return Semantic.Fail(graph, directive.span, "source program export symbols overlap")
+            }
+        }
+    }
+    report.pending = report.pending || binding.pending
+    return VecPush(report.exports, binding) || Semantic.Fail(graph, directive.span, "cannot retain source program export binding")
+}
+
+#scope_module
+CheckProgramExports :: (graph: *Semantic.Graph, report: *Report, instance: s32) -> bool {
+    source := Semantic.Source(graph, instance)
+    pending: Vec(PendingExport)
+    defer VecFree(pending)
+    for event: source.events[0:source.event_count] {
+        directive := event.kind == .Declaration && source.declarations[event.index].kind == .PROGRAM_EXPORT
+        if event.kind == .Declaration {
+            declaration := source.declarations[event.index]
+            if declaration.parent != 0 || declaration.kind == .ASSERT || declaration.kind == .MODULE_PARAMETER { continue }
+        } else if event.kind == .Procedure && source.functions[event.index].parent_function != 0 { continue }
+        guard := Environment.ModuleGuard(graph.environment, instance, event.guard)
+        if guard < 0 { return Semantic.Fail(graph, event.span, "source program export guard is unbound") }
+        if guard == 0 { continue }
+        for index: 0..pending.count - 1 {
+            overlap := Decisions.All(*graph.environment.boolean, pending[index].remaining, guard)
+            if overlap < 0 { return Semantic.Healthy(graph, event.span) }
+            if overlap == 0 { continue }
+            previous := source.declarations[pending[index].declaration]
+            if directive { return Semantic.Fail(graph, event.span, "source program export must precede exactly one procedure") }
+            if event.kind != .Procedure {
+                return Semantic.Fail(graph, previous.span, "source program export must precede a procedure declaration")
+            }
+            if !BindProgramExport(graph, report, instance, pending[index].declaration, event.index, overlap) { return false }
+            rest := Decisions.All(*graph.environment.boolean, pending[index].remaining,
+                Decisions.Not(*graph.environment.boolean, guard))
+            if rest < 0 { return Semantic.Healthy(graph, event.span) }
+            pending[index].remaining = rest
+        }
+        if directive && !VecPush(pending, PendingExport.{declaration = event.index, remaining = guard}) {
+            return Semantic.Fail(graph, event.span, "cannot retain pending source program export")
+        }
+    }
+    for item: pending[:] {
+        if item.remaining != 0 {
+            return Semantic.Fail(graph, source.declarations[item.declaration].span, "source program export has no following procedure")
+        }
+    }
+    return Semantic.Healthy(graph, graph.environment.modules[instance].module.span)
+}

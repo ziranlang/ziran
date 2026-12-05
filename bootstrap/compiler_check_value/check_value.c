@@ -4534,7 +4534,7 @@ check_value_contextual_owned_closure(Checker* c, int32_t index, uint8_t* expecte
     if (!prepared) {
         ZirModule* value_85 = c->module;
         uint8_t* value_86 = services_KeepName(env_name);
-        ZirType* env = zir_foreign_check_value__ModuleAddType(value_85, value_86, value.span);
+        ZirType* env = zir_foreign_check_value__ModuleAddType(value_85, value_86, invoke->span);
         bool value_87 = env == ((void *)0);
         bool value_88 = value_87;
         if (!value_88) {
@@ -4556,7 +4556,7 @@ check_value_contextual_owned_closure(Checker* c, int32_t index, uint8_t* expecte
         services_LookupsChanged();
     }
     ZirFunction* value_96 = c->fn;
-    ZirSourceSpan value_97 = value.span;
+    ZirSourceSpan value_97 = invoke->span;
     int32_t value_98 = 0;
     {
         ZirFunction* value_100 = value_96;
@@ -4685,7 +4685,7 @@ check_value_contextual_owned_closure(Checker* c, int32_t index, uint8_t* expecte
         Slice value_154 = {invoke->capture_environment, 128};
         ir_CopyText(value_154, env_name);
         String value_155 = StringLiteral("__tsx_state");
-        ZirSourceSpan value_156 = value.span;
+        ZirSourceSpan value_156 = invoke->span;
         String value_157 = StringLiteral("__tsx_state");
         int32_t value_158 = 0;
         {
@@ -4716,7 +4716,7 @@ check_value_contextual_owned_closure(Checker* c, int32_t index, uint8_t* expecte
         ZirFunction* value_172 = invoke;
         ZirExprKind value_173 = (ZirExprKind)(ZIR_EXPR_CAST);
         String value_174 = check_value_closure_join(StringLiteral("cast("), pointer_type, StringLiteral(")(__tsx_state)"));
-        ZirSourceSpan value_175 = value.span;
+        ZirSourceSpan value_175 = invoke->span;
         int32_t value_176 = 0;
         {
             ZirFunction* value_178 = value_172;
@@ -4750,7 +4750,7 @@ check_value_contextual_owned_closure(Checker* c, int32_t index, uint8_t* expecte
         }
         ZirFunction* value_191 = invoke;
         uint8_t* value_192 = services_Keep(declaration_text);
-        ZirStmt* declaration = zir_foreign_check_value__FunctionAddStmt(value_191, ZIR_STMT_DECL, value_192, value.span);
+        ZirStmt* declaration = zir_foreign_check_value__FunctionAddStmt(value_191, ZIR_STMT_DECL, value_192, invoke->span);
         if (declaration == ((void *)0)) {
             Checker* value_193 = c;
             ZirSourceSpan value_194 = value.span;
@@ -4791,7 +4791,7 @@ check_value_contextual_owned_closure(Checker* c, int32_t index, uint8_t* expecte
         return;
     }
     ZirFunction* value_211 = c->fn;
-    ZirSourceSpan value_212 = value.span;
+    ZirSourceSpan value_212 = invoke->span;
     int32_t value_213 = 0;
     {
         ZirFunction* value_215 = value_211;
@@ -4840,7 +4840,7 @@ check_value_contextual_owned_closure(Checker* c, int32_t index, uint8_t* expecte
     }
     if (!prepared) {
         String value_236 = StringLiteral("__tsx_state");
-        ZirSourceSpan value_237 = value.span;
+        ZirSourceSpan value_237 = release->span;
         String value_238 = StringLiteral("__tsx_state");
         int32_t value_239 = 0;
         {
@@ -4867,7 +4867,7 @@ check_value_contextual_owned_closure(Checker* c, int32_t index, uint8_t* expecte
         value_240: ;
         }
         int32_t release_state = value_239;
-        ZirSourceSpan value_253 = value.span;
+        ZirSourceSpan value_253 = release->span;
         int32_t value_254 = 0;
         {
             ZirFunction* value_256 = release;
@@ -4895,7 +4895,7 @@ check_value_contextual_owned_closure(Checker* c, int32_t index, uint8_t* expecte
         int32_t cleanup = value_254;
         ZirFunction* value_268 = release;
         uint8_t* value_269 = services_Keep(drop_name);
-        ZirStmt* st = zir_foreign_check_value__FunctionAddStmt(value_268, ZIR_STMT_EXPR, value_269, value.span);
+        ZirStmt* st = zir_foreign_check_value__FunctionAddStmt(value_268, ZIR_STMT_EXPR, value_269, release->span);
         if (st == ((void *)0)) {
             Checker* value_270 = c;
             ZirSourceSpan value_271 = value.span;
@@ -4907,7 +4907,7 @@ check_value_contextual_owned_closure(Checker* c, int32_t index, uint8_t* expecte
         (*value_273) = cleanup;
     }
     ZirFunction* value_274 = c->fn;
-    ZirSourceSpan value_275 = value.span;
+    ZirSourceSpan value_275 = release->span;
     int32_t value_276 = 0;
     {
         ZirFunction* value_278 = value_274;

@@ -480,7 +480,7 @@ int32_t check_generic_Callable(Graph* graph, int32_t receiver, Slice arguments, 
 int32_t check_generic_CallableMode(Graph* graph, int32_t type);
 int32_t check_generic_CallableSignature(Graph* graph, int32_t type);
 bool check_generic_SameTypeNode(Graph* graph, int32_t left, int32_t right);
-int32_t check_generic_CaptureStatus(Graph* graph, int32_t type);
+int32_t check_generic_CaptureStatus(Graph* graph, int32_t type, __type_03dabf6e228fe315* binders);
 bool check_generic_CaptureBinding(Graph* graph, int32_t binding, int32_t expression);
 bool check_generic_CheckLiteralBody(Graph* graph, int32_t body);
 int32_t check_generic_Literal(Graph* graph, int32_t expression, int32_t expected);

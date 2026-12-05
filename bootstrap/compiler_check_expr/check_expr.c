@@ -4842,7 +4842,7 @@ check_expr_expression_type_with_buffers(Checker* c, int32_t index, ExpressionTyp
         ZirFunction* invoke = (void *)0;
         ZirModule* value_99 = c->module;
         uint8_t* value_100 = (uint8_t*)(c->fn->exprs[e->right]).name;
-        bool value_101 = zir_foreign_check_expr__ResolveFunctionAt(value_99, value_100, zir_foreign_check_expr__SpanPath(e->span), &(invoke_owner), &(invoke)) != 1;
+        bool value_101 = zir_foreign_check_expr__ResolveFunctionAt(value_99, value_100, zir_foreign_check_expr__SpanPath((c->fn->exprs[e->right]).span), &(invoke_owner), &(invoke)) != 1;
         if (value_101 || zir_foreign_check_expr__strcmp(&(invoke->capture_environment[0]), (uint8_t*)e->name) != 0) {
             Checker* value_102 = c;
             ZirSourceSpan value_103 = e->span;

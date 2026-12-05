@@ -349,8 +349,13 @@ borrowed-place behavior on re-import, including scoped pointer updates.
 Source export keeps capture binding identities when TypeScript reserved words
 require renaming. Saved checked IR uses the same projection and retains the
 identity of generated callable ABI signatures; these internal state declarations
-are omitted from source. General ownership constraints and named aliases for
-owned and scoped callable applications remain open.</p>
+are omitted from source. Generic owned captures project a recursive
+<code>NativeCaptureSafe&lt;T&gt;</code> bound that preserves the type argument. The bound checks
+value records and fixed arrays recursively, recognizes owned Vec storage and
+owned callables, and rejects borrowed strings, slices, pointers, foreign records
+and scoped callables. Checked substitutions carry the bound through generic
+forwarding, including record applications. Named aliases for owned and scoped
+callable applications remain open.</p>
 <p>The callable owns an immutable snapshot of its captures. Scalars, enums and
 records containing only ownership-safe fields are accepted; owned Text, Vec
 and other owned callables move into that snapshot. Strings, slices, pointers

@@ -3550,7 +3550,7 @@ check_generic_SameTypeNode(Graph* graph, int32_t left, int32_t right)
 }
 
 int32_t
-check_generic_CaptureStatus(Graph* graph, int32_t type)
+check_generic_CaptureStatus(Graph* graph, int32_t type, __type_03dabf6e228fe315* binders)
 {
     __type_03dabf6e228fe315 pending = {0};
     __type_03dabf6e228fe315* value_0 = &pending;
@@ -3656,6 +3656,72 @@ check_generic_CaptureStatus(Graph* graph, int32_t type)
             }
             if (!scalar) {
                 deferred = true;
+                if (binders != ((void *)0)) {
+                    bool seen_binder = false;
+                    {
+                        int64_t range_first_40 = 0LL;
+                        int64_t range_last_40 = (int64_t)((uint64_t)(binders->count) - UINT64_C(1));
+                        int64_t index = range_first_40;
+                        if (index <= range_last_40) for (;;) {
+                            if ((*(binders)).data[index] == current) {
+                                seen_binder = true;
+                                break;
+                            }
+                            if (index == range_last_40) {
+                                break;
+                            }
+                            index = (int64_t)((uint64_t)index + UINT64_C(1));
+                        }
+                    }
+                    bool value_21 = !seen_binder;
+                    bool value_22 = value_21;
+                    if (value_22) {
+                        int32_t value_23 = current;
+                        bool value_24 = false;
+                        void *value_25 = ZirVecGrow((void *)((*(binders))).data, &((*(binders))).capacity, ((*(binders))).count, sizeof(*((*(binders))).data));
+                        if (value_25 != NULL) {
+                            ((*(binders))).data = value_25;
+                            ((*(binders))).data[((*(binders))).count++] = value_23;
+                            value_24 = true;
+                        }
+                        value_22 = !value_24;
+                    }
+                    if (value_22) {
+                        Graph* value_26 = graph;
+                        String value_27 = StringLiteral("out of memory recording capture bounds");
+                        bool value_28 = false;
+                        {
+                            Graph* value_30 = value_26;
+                            String value_31 = value_27;
+                            int32_t value_32 = -1;
+                            if (!value_30->failed) {
+                                String* value_33 = &(value_30->detail);
+                                (*value_33) = value_31;
+                                int32_t* value_34 = &(value_30->error_expression);
+                                (*value_34) = value_32;
+                                ZirFunction** value_35 = &(value_30->error_function);
+                                (*value_35) = value_30->function;
+                            }
+                            bool* value_36 = &(value_30->failed);
+                            (*value_36) = true;
+                            bool* value_37 = &(value_30->complete);
+                            (*value_37) = false;
+                            value_28 = false;
+                        }
+                        (void)value_28;
+                        int32_t cleanup_return_2 = -1;
+                        free((pending).data);
+                        (pending).data = NULL;
+                        pending.capacity = 0;
+                        pending.count = 0;
+                        int32_t value_38 = cleanup_return_2;
+                        free((*value_0).data);
+                        (*value_0).data = NULL;
+                        (*value_0).capacity = 0;
+                        (*value_0).count = 0;
+                        return value_38;
+                    }
+                }
             }
             continue;
         }
@@ -3664,152 +3730,152 @@ check_generic_CaptureStatus(Graph* graph, int32_t type)
         }
         if (((Kind)(node.kind)) == Kind_Named && node.owner == ((void *)0)) {
             if (StringEqual(node.symbol, StringLiteral("string")) || StringEqual(node.symbol, StringLiteral("void"))) {
-                int32_t cleanup_return_2 = -1;
+                int32_t cleanup_return_3 = -1;
                 free((pending).data);
                 (pending).data = NULL;
                 pending.capacity = 0;
                 pending.count = 0;
-                int32_t value_21 = cleanup_return_2;
+                int32_t value_39 = cleanup_return_3;
                 free((*value_0).data);
                 (*value_0).data = NULL;
                 (*value_0).capacity = 0;
                 (*value_0).count = 0;
-                return value_21;
+                return value_39;
             }
             if (type_BuiltinName(node.symbol)) {
                 continue;
             }
-            int32_t cleanup_return_3 = -1;
+            int32_t cleanup_return_4 = -1;
             free((pending).data);
             (pending).data = NULL;
             pending.capacity = 0;
             pending.count = 0;
-            int32_t value_22 = cleanup_return_3;
+            int32_t value_40 = cleanup_return_4;
             free((*value_0).data);
             (*value_0).data = NULL;
             (*value_0).capacity = 0;
             (*value_0).count = 0;
-            return value_22;
+            return value_40;
         }
-        bool value_23 = ((Kind)(node.kind)) == Kind_Array;
-        bool value_24 = value_23;
-        if (!value_24) {
-            bool value_25 = ((Kind)(node.kind)) == Kind_Application && node.owner != ((void *)0);
-            bool value_26 = value_25;
-            if (value_26) {
-                uint8_t* value_27 = &(node.owner->standard_name[0]);
-                String value_28 = StringView(NULL, 0);
+        bool value_41 = ((Kind)(node.kind)) == Kind_Array;
+        bool value_42 = value_41;
+        if (!value_42) {
+            bool value_43 = ((Kind)(node.kind)) == Kind_Application && node.owner != ((void *)0);
+            bool value_44 = value_43;
+            if (value_44) {
+                uint8_t* value_45 = &(node.owner->standard_name[0]);
+                String value_46 = StringView(NULL, 0);
                 {
-                    uint8_t* value_30 = value_27;
-                    value_28 = ir_CText(value_30);
+                    uint8_t* value_48 = value_45;
+                    value_46 = ir_CText(value_48);
                 }
-                value_26 = (StringEqual(value_28, StringLiteral("vec")));
+                value_44 = (StringEqual(value_46, StringLiteral("vec")));
             }
-            value_24 = (value_26 && StringEqual(node.symbol, StringLiteral("Vec")));
+            value_42 = (value_44 && StringEqual(node.symbol, StringLiteral("Vec")));
         }
-        if (value_24) {
-            Graph* value_31 = graph;
-            int32_t value_32 = 0;
+        if (value_42) {
+            Graph* value_49 = graph;
+            int32_t value_50 = 0;
             {
-                Graph* value_34 = value_31;
-                int32_t value_35 = current;
-                int64_t value_36 = 0LL;
-                int32_t value_37 = check_generic_Root(value_34, value_35);
-                bool value_38 = value_37 < 0 || value_36 < 0LL;
-                if (!value_38) {
-                    int64_t value_39 = ((value_34->types).data[value_37]).count;
-                    value_38 = (value_36 >= value_39);
+                Graph* value_52 = value_49;
+                int32_t value_53 = current;
+                int64_t value_54 = 0LL;
+                int32_t value_55 = check_generic_Root(value_52, value_53);
+                bool value_56 = value_55 < 0 || value_54 < 0LL;
+                if (!value_56) {
+                    int64_t value_57 = ((value_52->types).data[value_55]).count;
+                    value_56 = (value_54 >= value_57);
                 }
-                if (value_38) {
-                    value_32 = -1;
-                    goto value_33;
+                if (value_56) {
+                    value_50 = -1;
+                    goto value_51;
                 }
-                value_32 = check_generic_Root(value_34, (value_34->edges).data[((int64_t)((uint64_t)(((value_34->types).data[value_37]).first) + (uint64_t)value_36))]);
-            value_33: ;
+                value_50 = check_generic_Root(value_52, (value_52->edges).data[((int64_t)((uint64_t)(((value_52->types).data[value_55]).first) + (uint64_t)value_54))]);
+            value_51: ;
             }
-            int32_t value_40 = value_32;
-            bool value_41 = false;
-            void *value_42 = ZirVecGrow((void *)(pending).data, &(pending).capacity, (pending).count, sizeof(*(pending).data));
-            if (value_42 != NULL) {
-                (pending).data = value_42;
-                (pending).data[(pending).count++] = value_40;
-                value_41 = true;
+            int32_t value_58 = value_50;
+            bool value_59 = false;
+            void *value_60 = ZirVecGrow((void *)(pending).data, &(pending).capacity, (pending).count, sizeof(*(pending).data));
+            if (value_60 != NULL) {
+                (pending).data = value_60;
+                (pending).data[(pending).count++] = value_58;
+                value_59 = true;
             }
-            if (!value_41) {
-                Graph* value_43 = graph;
-                String value_44 = StringLiteral("out of memory checking symbolic captures");
-                bool value_45 = false;
+            if (!value_59) {
+                Graph* value_61 = graph;
+                String value_62 = StringLiteral("out of memory checking symbolic captures");
+                bool value_63 = false;
                 {
-                    Graph* value_47 = value_43;
-                    String value_48 = value_44;
-                    int32_t value_49 = -1;
-                    if (!value_47->failed) {
-                        String* value_50 = &(value_47->detail);
-                        (*value_50) = value_48;
-                        int32_t* value_51 = &(value_47->error_expression);
-                        (*value_51) = value_49;
-                        ZirFunction** value_52 = &(value_47->error_function);
-                        (*value_52) = value_47->function;
+                    Graph* value_65 = value_61;
+                    String value_66 = value_62;
+                    int32_t value_67 = -1;
+                    if (!value_65->failed) {
+                        String* value_68 = &(value_65->detail);
+                        (*value_68) = value_66;
+                        int32_t* value_69 = &(value_65->error_expression);
+                        (*value_69) = value_67;
+                        ZirFunction** value_70 = &(value_65->error_function);
+                        (*value_70) = value_65->function;
                     }
-                    bool* value_53 = &(value_47->failed);
-                    (*value_53) = true;
-                    bool* value_54 = &(value_47->complete);
-                    (*value_54) = false;
-                    value_45 = false;
+                    bool* value_71 = &(value_65->failed);
+                    (*value_71) = true;
+                    bool* value_72 = &(value_65->complete);
+                    (*value_72) = false;
+                    value_63 = false;
                 }
-                (void)value_45;
-                int32_t cleanup_return_4 = -1;
+                (void)value_63;
+                int32_t cleanup_return_5 = -1;
                 free((pending).data);
                 (pending).data = NULL;
                 pending.capacity = 0;
                 pending.count = 0;
-                int32_t value_55 = cleanup_return_4;
+                int32_t value_73 = cleanup_return_5;
                 free((*value_0).data);
                 (*value_0).data = NULL;
                 (*value_0).capacity = 0;
                 (*value_0).count = 0;
-                return value_55;
+                return value_73;
             }
             continue;
         }
-        bool value_56 = (((Kind)(node.kind)) != Kind_Named && ((Kind)(node.kind)) != Kind_Application) || node.owner == ((void *)0);
-        if (value_56 || node.parameter < 0 || node.parameter >= node.owner->type_count) {
-            int32_t cleanup_return_5 = -1;
-            free((pending).data);
-            (pending).data = NULL;
-            pending.capacity = 0;
-            pending.count = 0;
-            int32_t value_57 = cleanup_return_5;
-            free((*value_0).data);
-            (*value_0).data = NULL;
-            (*value_0).capacity = 0;
-            (*value_0).count = 0;
-            return value_57;
-        }
-        ZirType* record = &(node.owner->types[node.parameter]);
-        bool value_58 = record->is_enum != 0;
-        if (value_58 || check_generic_CallableMode(graph, current) == 1) {
-            continue;
-        }
-        bool value_59 = check_generic_CallableMode(graph, current) == 2;
-        if (value_59 || record->is_extern != 0 || record->is_union != 0 || record->is_procedure_type != 0 || record->is_map != 0) {
+        bool value_74 = (((Kind)(node.kind)) != Kind_Named && ((Kind)(node.kind)) != Kind_Application) || node.owner == ((void *)0);
+        if (value_74 || node.parameter < 0 || node.parameter >= node.owner->type_count) {
             int32_t cleanup_return_6 = -1;
             free((pending).data);
             (pending).data = NULL;
             pending.capacity = 0;
             pending.count = 0;
-            int32_t value_60 = cleanup_return_6;
+            int32_t value_75 = cleanup_return_6;
             free((*value_0).data);
             (*value_0).data = NULL;
             (*value_0).capacity = 0;
             (*value_0).count = 0;
-            return value_60;
+            return value_75;
+        }
+        ZirType* record = &(node.owner->types[node.parameter]);
+        bool value_76 = record->is_enum != 0;
+        if (value_76 || check_generic_CallableMode(graph, current) == 1) {
+            continue;
+        }
+        bool value_77 = check_generic_CallableMode(graph, current) == 2;
+        if (value_77 || record->is_extern != 0 || record->is_union != 0 || record->is_procedure_type != 0 || record->is_map != 0) {
+            int32_t cleanup_return_7 = -1;
+            free((pending).data);
+            (pending).data = NULL;
+            pending.capacity = 0;
+            pending.count = 0;
+            int32_t value_78 = cleanup_return_7;
+            free((*value_0).data);
+            (*value_0).data = NULL;
+            (*value_0).capacity = 0;
+            (*value_0).count = 0;
+            return value_78;
         }
         __type_d1fc451bab4e8482 substitutions = {0};
-        __type_d1fc451bab4e8482* value_61 = &substitutions;
-        bool value_62 = check_generic_RecordSubstitutions(graph, current, record, &(substitutions));
-        if (!value_62) {
-            int32_t cleanup_return_7 = -1;
+        __type_d1fc451bab4e8482* value_79 = &substitutions;
+        bool value_80 = check_generic_RecordSubstitutions(graph, current, record, &(substitutions));
+        if (!value_80) {
+            int32_t cleanup_return_8 = -1;
             free((substitutions).data);
             (substitutions).data = NULL;
             substitutions.capacity = 0;
@@ -3818,47 +3884,47 @@ check_generic_CaptureStatus(Graph* graph, int32_t type)
             (pending).data = NULL;
             pending.capacity = 0;
             pending.count = 0;
-            int32_t value_63 = cleanup_return_7;
-            free((*value_61).data);
-            (*value_61).data = NULL;
-            (*value_61).capacity = 0;
-            (*value_61).count = 0;
+            int32_t value_81 = cleanup_return_8;
+            free((*value_79).data);
+            (*value_79).data = NULL;
+            (*value_79).capacity = 0;
+            (*value_79).count = 0;
             free((*value_0).data);
             (*value_0).data = NULL;
             (*value_0).capacity = 0;
             (*value_0).count = 0;
-            return value_63;
+            return value_81;
         }
         Lookup lookup = check_generic_EnterLookup(node.owner, record->span);
         size_t offset = 0;
         ZirTypeField field = {0};
         while (services_NextField(record, &(offset), &(field)) == 1) {
-            Graph* value_64 = graph;
-            ZirModule* value_65 = node.owner;
-            uint8_t* value_66 = &(field.type[0]);
-            String value_67 = StringView(NULL, 0);
+            Graph* value_82 = graph;
+            ZirModule* value_83 = node.owner;
+            uint8_t* value_84 = &(field.type[0]);
+            String value_85 = StringView(NULL, 0);
             {
-                uint8_t* value_69 = value_66;
-                value_67 = ir_CText(value_69);
+                uint8_t* value_87 = value_84;
+                value_85 = ir_CText(value_87);
             }
-            Slice value_70 = {(substitutions).data, (substitutions).count};
-            Slice value_71 = SliceRangeAt(value_70, 0LL, substitutions.count, sizeof(*(substitutions).data));
-            int32_t child = check_generic_ParseType(value_64, value_65, value_67, value_71, 0);
-            bool value_72 = child < 0;
-            bool value_73 = value_72;
-            if (!value_73) {
-                int32_t value_74 = child;
-                bool value_75 = false;
-                void *value_76 = ZirVecGrow((void *)(pending).data, &(pending).capacity, (pending).count, sizeof(*(pending).data));
-                if (value_76 != NULL) {
-                    (pending).data = value_76;
-                    (pending).data[(pending).count++] = value_74;
-                    value_75 = true;
+            Slice value_88 = {(substitutions).data, (substitutions).count};
+            Slice value_89 = SliceRangeAt(value_88, 0LL, substitutions.count, sizeof(*(substitutions).data));
+            int32_t child = check_generic_ParseType(value_82, value_83, value_85, value_89, 0);
+            bool value_90 = child < 0;
+            bool value_91 = value_90;
+            if (!value_91) {
+                int32_t value_92 = child;
+                bool value_93 = false;
+                void *value_94 = ZirVecGrow((void *)(pending).data, &(pending).capacity, (pending).count, sizeof(*(pending).data));
+                if (value_94 != NULL) {
+                    (pending).data = value_94;
+                    (pending).data[(pending).count++] = value_92;
+                    value_93 = true;
                 }
-                value_73 = !value_75;
+                value_91 = !value_93;
             }
-            if (value_73) {
-                int32_t cleanup_return_8 = -1;
+            if (value_91) {
+                int32_t cleanup_return_9 = -1;
                 check_generic_LeaveLookup(&(lookup));
                 free((substitutions).data);
                 (substitutions).data = NULL;
@@ -3868,16 +3934,16 @@ check_generic_CaptureStatus(Graph* graph, int32_t type)
                 (pending).data = NULL;
                 pending.capacity = 0;
                 pending.count = 0;
-                int32_t value_77 = cleanup_return_8;
-                free((*value_61).data);
-                (*value_61).data = NULL;
-                (*value_61).capacity = 0;
-                (*value_61).count = 0;
+                int32_t value_95 = cleanup_return_9;
+                free((*value_79).data);
+                (*value_79).data = NULL;
+                (*value_79).capacity = 0;
+                (*value_79).count = 0;
                 free((*value_0).data);
                 (*value_0).data = NULL;
                 (*value_0).capacity = 0;
                 (*value_0).count = 0;
-                return value_77;
+                return value_95;
             }
         }
         check_generic_LeaveLookup(&(lookup));
@@ -3885,28 +3951,28 @@ check_generic_CaptureStatus(Graph* graph, int32_t type)
         (substitutions).data = NULL;
         substitutions.capacity = 0;
         substitutions.count = 0;
-        free((*value_61).data);
-        (*value_61).data = NULL;
-        (*value_61).capacity = 0;
-        (*value_61).count = 0;
+        free((*value_79).data);
+        (*value_79).data = NULL;
+        (*value_79).capacity = 0;
+        (*value_79).count = 0;
     }
-    int32_t value_78 = 0;
+    int32_t value_96 = 0;
     if (deferred) {
-        value_78 = 0;
+        value_96 = 0;
     } else {
-        value_78 = 1;
+        value_96 = 1;
     }
-    int32_t cleanup_return_9 = value_78;
+    int32_t cleanup_return_10 = value_96;
     free((pending).data);
     (pending).data = NULL;
     pending.capacity = 0;
     pending.count = 0;
-    int32_t value_79 = cleanup_return_9;
+    int32_t value_97 = cleanup_return_10;
     free((*value_0).data);
     (*value_0).data = NULL;
     (*value_0).capacity = 0;
     (*value_0).count = 0;
-    return value_79;
+    return value_97;
 }
 
 bool
@@ -9488,7 +9554,7 @@ check_generic_ResolveRequirements(Graph* graph)
                     bool* value_168 = &((ZIRAN_VEC_INDEX((graph->requirements).data, (graph->requirements).count, index)).resolved);
                     (*value_168) = !deferred;
                 } else if (((RequirementKind)(value.kind)) == RequirementKind_CaptureSafe) {
-                    int32_t status = check_generic_CaptureStatus(graph, receiver);
+                    int32_t status = check_generic_CaptureStatus(graph, receiver, (void *)0);
                     if (status < 0) {
                         Graph* value_169 = graph;
                         String value_170 = StringLiteral("owned callback capture contains borrowed storage");

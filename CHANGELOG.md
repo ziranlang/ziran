@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+- Native TypeScript preserves generic owned-capture bounds in declarations and
+  exported source, including forwarding through generic record applications.
+  Recursive constraints retain type arguments, recognize owned storage and
+  reject borrowed captures without widening the native contract. Callbacks
+  register their private environments and generated references in the callback
+  declaration's scope, including file-level initializers and specializations
+  that capture owned Vec values.
+
 - Native TypeScript source export reconstructs concrete owned and scoped
   callbacks from checked capture environments, including nested callbacks,
   record snapshots and scoped pointer updates. Saved IR marks generated
@@ -15,8 +23,7 @@
 - Generic contracts retain nested callback bodies, lexical captures and their
   ownership obligations. TypeScript API declarations preserve numeric bounds
   inferred inside callbacks, including nested owned callbacks and scoped
-  updates. Projection rejects borrowed captures, writes to owned snapshots and
-  ownership bounds it cannot represent.
+  updates. Projection rejects borrowed captures and writes to owned snapshots.
 - Procedure literals inside polymorphic procedures inherit their enclosing
   type bindings. Each specialization has its own checked callback body,
   capture environment and cleanup, including nested literals and parameter

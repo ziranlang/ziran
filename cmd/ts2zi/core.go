@@ -648,18 +648,18 @@ func (l *lowerer) startGeneric(node *ast.Node, hasModification bool) {
 			l.fail(parameter, "contract.modify_parameter", "use the modify predicate to constrain this generic parameter")
 			return
 		}
-		if typ.Constraint != nil && !l.nativeGenericConstraint(typ.Constraint) {
-			l.fail(typ.Constraint, "native.generic_constraint", "native generic constraints require native scalar types, a procedure signature or named required record fields")
+		if typ.Constraint != nil && !l.nativeGenericConstraint(typ.Constraint, l.check.GetSymbolAtLocation(parameter.Name())) {
+			l.fail(typ.Constraint, "native.generic_constraint", "native generic constraints require native scalar types, a procedure signature, named required record fields or capture safety")
 			return
 		}
 		l.genericTypes[l.check.GetSymbolAtLocation(parameter.Name())] = false
 	}
 }
 
-func (l *lowerer) nativeGenericConstraint(node *ast.Node) bool {
+func (l *lowerer) nativeGenericConstraint(node *ast.Node, binder *ast.Symbol) bool {
 	switch node.Kind {
 	case ast.KindParenthesizedType:
-		return l.nativeGenericConstraint(node.Type())
+		return l.nativeGenericConstraint(node.Type(), binder)
 	case ast.KindUnionType:
 		parts := node.AsUnionTypeNode().Types.Nodes
 		if len(parts) == 0 {
@@ -671,7 +671,14 @@ func (l *lowerer) nativeGenericConstraint(node *ast.Node) bool {
 			}
 		}
 		return true
-	case ast.KindTypeReference, ast.KindStringKeyword, ast.KindBooleanKeyword, ast.KindBigIntKeyword, ast.KindNumberKeyword:
+	case ast.KindTypeReference:
+		ref := node.AsTypeReferenceNode()
+		if ref.TypeName.Kind == ast.KindIdentifier && ref.TypeName.Text() == "NativeCaptureSafe" && l.isNative(ref.TypeName) && len(node.TypeArguments()) == 1 {
+			arg := node.TypeArguments()[0]
+			return arg.Kind == ast.KindTypeReference && len(arg.TypeArguments()) == 0 && l.check.GetSymbolAtLocation(arg.AsTypeReferenceNode().TypeName) == binder
+		}
+		return l.nativeScalarConstraint(node)
+	case ast.KindStringKeyword, ast.KindBooleanKeyword, ast.KindBigIntKeyword, ast.KindNumberKeyword:
 		return l.nativeScalarConstraint(node)
 	case ast.KindIntersectionType:
 		parts := node.AsIntersectionTypeNode().Types.Nodes
@@ -679,7 +686,7 @@ func (l *lowerer) nativeGenericConstraint(node *ast.Node) bool {
 			return false
 		}
 		for _, part := range parts {
-			if !l.nativeGenericConstraint(part) {
+			if !l.nativeGenericConstraint(part, binder) {
 				return false
 			}
 		}

@@ -2158,7 +2158,7 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
         e = *c.fn.exprs[index]
         invoke_owner: *IR.ZirModule = null
         invoke: *IR.ZirFunction = null
-        if ResolveFunctionAt(c.module, c.fn.exprs[e.right].name, SpanPath(e.span),
+        if ResolveFunctionAt(c.module, c.fn.exprs[e.right].name, SpanPath(c.fn.exprs[e.right].span),
                              *invoke_owner, *invoke) != 1 ||
            strcmp(*invoke.capture_environment[0], e.name) != 0 {
             error(c, e.span, CheckCString("owned closure invoke environment mismatch"), e.name)

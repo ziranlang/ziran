@@ -15,6 +15,7 @@ type cCallback struct {
 	invoke *ast.FuncDecl
 	params []string
 	result string
+	types  map[string]*cCallback
 }
 type cCallbackAddress struct {
 	name, target, source string
@@ -65,22 +66,32 @@ func callbackScalar(name string, cgo bool) string {
 	}
 	return result
 }
+func (cb *cCallback) abiType(name string, cgo bool) string {
+	if cb.types[name] != nil {
+		prefix := ""
+		if cgo {
+			prefix = "C."
+		}
+		return prefix + "zirC_" + name + "_type"
+	}
+	return callbackScalar(name, cgo)
+}
 func (cb *cCallback) parameters(cgo bool) string {
 	var params []string
 	for i, typ := range cb.params {
 		if cgo {
-			typ = callbackScalar(typ, true)
+			typ = cb.abiType(typ, true)
 		}
 		params = append(params, fmt.Sprintf("a%d %s", i, typ))
 	}
 	return strings.Join(params, ", ")
 }
-func callbackConvert(typ, value string, cgo bool) string {
+func (cb *cCallback) convert(typ, value string, cgo bool) string {
 	target := typ
 	if cgo {
-		target = callbackScalar(typ, true)
+		target = cb.abiType(typ, true)
 	}
-	if strings.HasPrefix(typ, "*") {
+	if strings.HasPrefix(typ, "*") || cb.types[typ] != nil {
 		value = "unsafe.Pointer(" + value + ")"
 	}
 	return "(" + target + ")(" + value + ")"
@@ -90,7 +101,7 @@ func (cb *cCallback) arguments(convert bool) string {
 	for i, typ := range cb.params {
 		arg := fmt.Sprintf("a%d", i)
 		if convert {
-			arg = callbackConvert(typ, arg, true)
+			arg = cb.convert(typ, arg, true)
 		}
 		args = append(args, arg)
 	}
@@ -115,7 +126,7 @@ func (cb *cCallback) invokeText() string {
 	}
 	call := "C.zirC_" + cb.name + "_call(" + args + ")\n"
 	if cb.result != "" {
-		call = "result := " + call + "return " + callbackConvert(cb.result, "result", false) + "\n"
+		call = "result := " + call + "return " + cb.convert(cb.result, "result", false) + "\n"
 	}
 	return "func zirC_" + cb.name + "_invoke(" + params + ") " + cb.result + " {\n" +
 		"if callback == nil {panic(\"C callback is nil\")}\n" +
@@ -125,47 +136,47 @@ func (cb *cCallback) invokeText() string {
 func (cb *cCallback) cTypedef() string {
 	var params []string
 	for _, typ := range cb.params {
-		params = append(params, callbackScalar(typ, false))
+		params = append(params, cb.abiType(typ, false))
 	}
 	if len(params) == 0 {
 		params = append(params, "void")
 	}
-	return "#ifndef ZIR_C_CALLBACK_" + cb.name + "\n#define ZIR_C_CALLBACK_" + cb.name + "\ntypedef " + callbackScalar(cb.result, false) + " (*zirC_" + cb.name + "_type)(" + strings.Join(params, ", ") + ");\n#endif\n"
+	return "#ifndef ZIR_C_CALLBACK_" + cb.name + "\n#define ZIR_C_CALLBACK_" + cb.name + "\ntypedef " + cb.abiType(cb.result, false) + " (*zirC_" + cb.name + "_type)(" + strings.Join(params, ", ") + ");\n#endif\n"
 }
 func (cb *cCallback) cInvoker() string {
 	var params, args []string
 	for i, typ := range cb.params {
-		params = append(params, fmt.Sprintf(", %s a%d", callbackScalar(typ, false), i))
+		params = append(params, fmt.Sprintf(", %s a%d", cb.abiType(typ, false), i))
 		args = append(args, fmt.Sprintf("a%d", i))
 	}
 	ret := ""
 	if cb.result != "" {
 		ret = "return "
 	}
-	return "static inline " + callbackScalar(cb.result, false) + " zirC_" + cb.name + "_call(void *address" + strings.Join(params, "") + ") { " + ret + "((zirC_" + cb.name + "_type)address)(" + strings.Join(args, ", ") + "); }\n"
+	return "static inline " + cb.abiType(cb.result, false) + " zirC_" + cb.name + "_call(void *address" + strings.Join(params, "") + ") { " + ret + "((zirC_" + cb.name + "_type)address)(" + strings.Join(args, ", ") + "); }\n"
 }
 func (cb *cCallback) exportText(address cCallbackAddress) string {
 	var args []string
 	for i, typ := range cb.params {
-		args = append(args, callbackConvert(typ, fmt.Sprintf("a%d", i), false))
+		args = append(args, cb.convert(typ, fmt.Sprintf("a%d", i), false))
 	}
 	call := address.target + "(" + strings.Join(args, ", ") + ")\n"
 	result := ""
 	if cb.result != "" {
-		result = callbackScalar(cb.result, true)
-		call = "result := " + call + "return " + callbackConvert(cb.result, "result", true) + "\n"
+		result = cb.abiType(cb.result, true)
+		call = "result := " + call + "return " + cb.convert(cb.result, "result", true) + "\n"
 	}
 	return "func " + address.name + "_export(" + cb.parameters(true) + ") " + result + " {\n" + call + "}"
 }
 func (cb *cCallback) cAddress(address cCallbackAddress) string {
 	var params []string
 	for i, typ := range cb.params {
-		params = append(params, fmt.Sprintf("%s a%d", callbackScalar(typ, false), i))
+		params = append(params, fmt.Sprintf("%s a%d", cb.abiType(typ, false), i))
 	}
 	if len(params) == 0 {
 		params = append(params, "void")
 	}
-	return "extern " + callbackScalar(cb.result, false) + " " + address.name + "_export(" + strings.Join(params, ", ") + ");\nstatic inline void *" + address.name + "_get(void) { return (void *)&" + address.name + "_export; }\n"
+	return "extern " + cb.abiType(cb.result, false) + " " + address.name + "_export(" + strings.Join(params, ", ") + ");\nstatic inline void *" + address.name + "_get(void) { return (void *)&" + address.name + "_export; }\n"
 }
 func (c *converter) callbackSignature(fn *ast.FuncDecl, skip int) ([]string, string, bool) {
 	if fn.Recv != nil || fn.Type.TypeParams != nil || fn.Type.Params == nil {
@@ -189,11 +200,12 @@ func (c *converter) callbackSignature(fn *ast.FuncDecl, skip int) ([]string, str
 		}
 		result = sourceNode(c.fset, fn.Type.Results.List[0].Type)
 	}
-	if callbackScalar(result, false) == "" {
+	abi := &cCallback{types: c.cCallbacks.types}
+	if abi.abiType(result, false) == "" {
 		return nil, "", false
 	}
 	for _, typ := range params {
-		if callbackScalar(typ, false) == "" {
+		if abi.abiType(typ, false) == "" {
 			return nil, "", false
 		}
 	}
@@ -235,6 +247,22 @@ func (c *converter) prepareCallbacks(files []*ast.File) error {
 		return nil
 	}
 
+	// Discover all callback names before checking signatures that refer to them.
+	c.cCallbacks = recovery
+	for _, f := range companions {
+		for _, decl := range f.Decls {
+			fn, ok := decl.(*ast.FuncDecl)
+			if !ok || !strings.HasPrefix(fn.Name.Name, "zirC_") || !strings.HasSuffix(fn.Name.Name, "_invoke") {
+				continue
+			}
+			name := strings.TrimSuffix(strings.TrimPrefix(fn.Name.Name, "zirC_"), "_invoke")
+			if recovery.types[name] != nil {
+				return c.unsupported(fn, "duplicate exported C callback signature")
+			}
+			recovery.types[name] = &cCallback{name: name, invoke: fn, types: recovery.types}
+		}
+	}
+
 	for _, f := range companions {
 		for _, decl := range f.Decls {
 			fn, ok := decl.(*ast.FuncDecl)
@@ -243,10 +271,10 @@ func (c *converter) prepareCallbacks(files []*ast.File) error {
 			}
 			name := strings.TrimSuffix(strings.TrimPrefix(fn.Name.Name, "zirC_"), "_invoke")
 			params, result, ok := c.callbackSignature(fn, 1)
-			if !ok || len(fn.Type.Params.List) == 0 || len(fn.Type.Params.List[0].Names) != 1 || fn.Type.Params.List[0].Names[0].Name != "callback" || sourceNode(c.fset, fn.Type.Params.List[0].Type) != name || recovery.types[name] != nil {
+			if !ok || len(fn.Type.Params.List) == 0 || len(fn.Type.Params.List[0].Names) != 1 || fn.Type.Params.List[0].Names[0].Name != "callback" || sourceNode(c.fset, fn.Type.Params.List[0].Type) != name {
 				return c.unsupported(fn, "unrecognized exported C callback signature")
 			}
-			recovery.types[name] = &cCallback{name, fn, params, result}
+			recovery.types[name].params, recovery.types[name].result = params, result
 		}
 	}
 	for _, f := range companions {
@@ -287,7 +315,7 @@ func (c *converter) prepareCallbacks(files []*ast.File) error {
 			if !ok {
 				return c.unsupported(fn, "C callback target has an unsupported ABI signature")
 			}
-			cb := &cCallback{params: params, result: result}
+			cb := &cCallback{params: params, result: result, types: recovery.types}
 			fragments[cb.cAddress(address)] = true
 		}
 		preamble := ""
@@ -344,7 +372,7 @@ func (c *converter) prepareCallbacks(files []*ast.File) error {
 				continue
 			}
 			params, result, _ := c.callbackSignature(functions[address.target], 0)
-			cb := &cCallback{params: params, result: result}
+			cb := &cCallback{params: params, result: result, types: recovery.types}
 			if !declared[address.name+"_export"] || counts[cb.cAddress(address)] != 1 {
 				return c.unsupported(f, "incomplete or duplicated C callback address metadata")
 			}
@@ -416,7 +444,7 @@ func (c *converter) prepareCallbacks(files []*ast.File) error {
 			}
 			if address, ok := recovery.addresses[strings.TrimSuffix(name, "_export")]; ok && name == address.name+"_export" {
 				params, result, _ := c.callbackSignature(functions[address.target], 0)
-				valid = c.callbackFunctionMatches(fn, (&cCallback{params: params, result: result}).exportText(address)) && fn.Doc != nil && len(fn.Doc.List) == 1 && fn.Doc.List[0].Text == "//export "+name
+				valid = c.callbackFunctionMatches(fn, (&cCallback{params: params, result: result, types: recovery.types}).exportText(address)) && fn.Doc != nil && len(fn.Doc.List) == 1 && fn.Doc.List[0].Text == "//export "+name
 				keep = false
 			}
 			if !valid {
@@ -459,7 +487,6 @@ func (c *converter) prepareCallbacks(files []*ast.File) error {
 	if !registry {
 		return c.unsupported(companions[0], "C callback registry is unavailable")
 	}
-	c.cCallbacks = recovery
 	return nil
 }
 func (c *converter) indexCCallbacks() error {

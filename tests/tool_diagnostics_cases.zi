@@ -424,7 +424,7 @@ ToolCases :: (test: *NativeTest) -> bool {
     for arg: flags { VecPush(compile, arg) }
     bootstrap := EnvironmentText("BOOTSTRAP_ROOT")
     if bootstrap == "" { bootstrap = CheckPath(test.repo, "bootstrap") }
-    fixture_headers := string.["ir", "foreign", "context_types", "parse_types", "parse_s14_types", "check_types", "text", "statement", "declaration", "source", "scan", "diagnostic"]
+    fixture_headers := string.["ir", "foreign", "foreign_ir", "fixed_array", "context_types", "parse_types", "parse_s14_types", "check_types", "text", "statement", "declaration", "source", "scan", "diagnostic"]
     for module: fixture_headers {
         VecPush(compile, CheckConcat("-I", CheckPath(bootstrap, CheckConcat("compiler_", module))))
     }

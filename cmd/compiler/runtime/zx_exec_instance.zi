@@ -440,7 +440,7 @@ ExecHostsNativeStateStore :: (hosts: *ExecHosts, index: usize, value: *HostValue
     if size > 9223372036854775807 || ImageGrow(*hosts.native_out, cast(s64)size) < 0 { return 0 }
     hosts.native_out.length = 0
     if !ImageToNative(hosts, *hosts.native_out, global.node, GlobalType(bundle, global), image, cast(s64)size, 0, native, 0) { return 0 }
-    return ifx NativeRetain(hosts, 0) then 1 else 0
+    return ifx NativeRetain(hosts, 0, false) then 1 else 0
 }
 
 #program_export

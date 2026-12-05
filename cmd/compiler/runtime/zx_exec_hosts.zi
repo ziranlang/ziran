@@ -66,6 +66,11 @@ ExecHosts :: struct {
     retained_count: usize
     retained_capacity: usize
     retained_bytes: usize
+    // Roots of immutable string results already owned by RETAINED. Mutable
+    // slices and images with copy-back payloads never share their storage.
+    native_strings: **u8
+    native_string_count: usize
+    native_string_capacity: usize
     native_resolve: ExecNativeResolve
     native_create: ExecNativeCreate
     native_pointers: *void
@@ -1025,11 +1030,43 @@ ExecHostsReportFailure :: (hosts: *ExecHosts) -> s32 {
     return 1
 }
 
+// Find an immutable string before creating another native pointer name or
+// retaining another payload. Results from interleaved capabilities can share
+// storage, while every previously returned view remains valid.
+NativeStringRoot :: (hosts: *ExecHosts, image: *u8, size: usize) -> *u8 {
+    if image == null || size < 16 { return null }
+    start := ReadWord(image, 8)
+    bytes := ReadWord(Advance(image, 8), 8)
+    if start > cast(u64)size || bytes > cast(u64)size - start { return null }
+    at: usize = 0
+    while at < hosts.native_string_count {
+        previous := hosts.native_strings[at]
+        if ReadWord(Advance(previous, 8), 8) == bytes {
+            text := NativeAddress(hosts, ReadWord(previous, 8), cast(usize)bytes, 0)
+            if text != null && memcmp(text, Advance(image, cast(usize)start), cast(usize)bytes) == 0 {
+                return previous
+            }
+        }
+        at += 1
+    }
+    return null
+}
+
 // Keeps HOSTS.native_out when it holds more than a result root the caller
 // copies out at once, within the engine's value-byte limit.
-NativeRetain :: (hosts: *ExecHosts, root_bytes: usize) -> bool {
+NativeRetain :: (hosts: *ExecHosts, root_bytes: usize, string_result: bool) -> bool {
     length := hosts.native_out.length
     if length <= root_bytes { return true }
+    if string_result {
+        if hosts.native_string_count == hosts.native_string_capacity {
+            capacity: usize = ifx hosts.native_string_capacity != 0 then hosts.native_string_capacity * 2 else 8
+            if capacity > SizeMax() / size_of(*u8) { return false }
+            grown := cast(**u8)realloc(cast(*u8)hosts.native_strings, capacity * size_of(*u8))
+            if grown == null { return false }
+            hosts.native_strings = grown
+            hosts.native_string_capacity = capacity
+        }
+    }
     limit := cast(usize)Exec.LirExecDefaultLimits().value_bytes
     if hosts.retained_bytes > limit || length > limit - hosts.retained_bytes { return false }
     if hosts.retained_count == hosts.retained_capacity {
@@ -1042,6 +1079,10 @@ NativeRetain :: (hosts: *ExecHosts, root_bytes: usize) -> bool {
     hosts.retained[hosts.retained_count] = hosts.native_out.bytes
     hosts.retained_count += 1
     hosts.retained_bytes += length
+    if string_result {
+        hosts.native_strings[hosts.native_string_count] = hosts.native_out.bytes
+        hosts.native_string_count += 1
+    }
     unused memset(cast(*u8)*hosts.native_out, 0, size_of(ExecImage))
     return true
 }
@@ -1190,13 +1231,22 @@ CallNative :: (hosts: *ExecHosts, host: *ExecHost, index: usize, arguments: *Exe
     if host.result >= 0 && IsAggregateNode(bundle, host.result) && SizeOf(bundle, returned.type) > 0 {
         width := SizeOf(bundle, returned.type)
         root := ImageGrow(*hosts.native_out, width)
-        if root < 0 || !ImageToNative(hosts, *hosts.native_out, host.result, returned.type, returned.bytes, cast(s64)returned.size, 0,
-                                      ImageAt(*hosts.native_out, root), 0) { return false }
+        if root < 0 { return false }
+        previous: *u8 = null
+        if root == 0 && width == 16 && NodeAt(bundle, host.result).class == NODE_STRING {
+            previous = NativeStringRoot(hosts, returned.bytes, returned.size)
+        }
+        if previous != null {
+            unused memcpy(ImageAt(*hosts.native_out, root), previous, cast(usize)width)
+        } else if !ImageToNative(hosts, *hosts.native_out, host.result, returned.type, returned.bytes, cast(s64)returned.size, 0,
+                                ImageAt(*hosts.native_out, root), 0) { return false }
         result.bytes = ImageAt(*hosts.native_out, root)
         result.size = cast(usize)width
         root_bytes = cast(usize)width
     }
-    return NativeRetain(hosts, root_bytes)
+    string_result := host.result >= 0 && NodeAt(bundle, host.result).class == NODE_STRING &&
+                     root_bytes == 16 && result.bytes == hosts.native_out.bytes
+    return NativeRetain(hosts, root_bytes, string_result)
 }
 
 // Writes a changed []T argument's elements back into the caller's storage.
@@ -1252,6 +1302,7 @@ ExecHostsClose :: (hosts: *ExecHosts) {
         at += 1
     }
     free(cast(*u8)hosts.retained)
+    free(cast(*u8)hosts.native_strings)
     free(cast(*u8)hosts.bound)
     free(hosts.failure_message)
     free(cast(*u8)hosts)

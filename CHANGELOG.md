@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Reuse identical immutable native host string results across interleaved
+  calls, preserving older views without exhausting retained bytes or pointer slots.
+
 - Native encoders share typed register validation and aggregate construction;
   ARM encoders also share their function, block and instruction traversal.
   Target checks, emitted bytes, diagnostic locations and work counts remain

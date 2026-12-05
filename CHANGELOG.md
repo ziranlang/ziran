@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+- Compiler fixed storage shares one generic array wrapper instead of 159
+  repeated records. Cross-module generic applications compare checked value
+  arguments as values; C foreign prototypes use their resolved IR types.
+
+- Go source exports preserve raw C function addresses for foreign procedure
+  values and reuse the canonical cgo callback entry for bound program exports,
+  including re-exports and global initializers.
+
 - Guarded body checking consumes validated procedure-attribute evidence under
   its exact source conditions and declaration context. ABI, effect and
   resource obligations retain their independent pending checks.

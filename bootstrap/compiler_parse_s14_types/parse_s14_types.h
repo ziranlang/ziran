@@ -9,6 +9,10 @@
 #define ZIRAN_TYPE_FORWARD_ActionKindBuffers
 typedef struct ActionKindBuffers ActionKindBuffers;
 #endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_d1d99a9e9293b500
+#define ZIRAN_CONCRETE_FORWARD___type_d1d99a9e9293b500
+typedef struct __type_d1d99a9e9293b500 __type_d1d99a9e9293b500;
+#endif
 #ifndef ZIRAN_TYPE_FORWARD_AddDefaultHelpersBuffers
 #define ZIRAN_TYPE_FORWARD_AddDefaultHelpersBuffers
 typedef struct AddDefaultHelpersBuffers AddDefaultHelpersBuffers;
@@ -57,9 +61,13 @@ typedef struct EvaluateTypedExpressionBuffers EvaluateTypedExpressionBuffers;
 #define ZIRAN_TYPE_FORWARD_EvaluateTypedFunctionBuffers
 typedef struct EvaluateTypedFunctionBuffers EvaluateTypedFunctionBuffers;
 #endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray16_CompileValue
-#define ZIRAN_TYPE_FORWARD_ParserArray16_CompileValue
-typedef struct ParserArray16_CompileValue ParserArray16_CompileValue;
+#ifndef ZIRAN_CONCRETE_FORWARD___type_b58e77932fca741a
+#define ZIRAN_CONCRETE_FORWARD___type_b58e77932fca741a
+typedef struct __type_b58e77932fca741a __type_b58e77932fca741a;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_28a4d2eceff2c55b
+#define ZIRAN_CONCRETE_FORWARD___type_28a4d2eceff2c55b
+typedef struct __type_28a4d2eceff2c55b __type_28a4d2eceff2c55b;
 #endif
 #ifndef ZIRAN_TYPE_FORWARD_EvaluateTypedNodeBuffers
 #define ZIRAN_TYPE_FORWARD_EvaluateTypedNodeBuffers
@@ -80,6 +88,10 @@ typedef struct KeptCall KeptCall;
 #ifndef ZIRAN_TYPE_FORWARD_KeptCalls
 #define ZIRAN_TYPE_FORWARD_KeptCalls
 typedef struct KeptCalls KeptCalls;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_96b0e12b62bba748
+#define ZIRAN_CONCRETE_FORWARD___type_96b0e12b62bba748
+typedef struct __type_96b0e12b62bba748 __type_96b0e12b62bba748;
 #endif
 #ifndef ZIRAN_TYPE_FORWARD_LoopScope
 #define ZIRAN_TYPE_FORWARD_LoopScope
@@ -137,9 +149,9 @@ typedef struct TypedBodyStatementsBuffers TypedBodyStatementsBuffers;
 #define ZIRAN_TYPE_FORWARD_TypedParameter
 typedef struct TypedParameter TypedParameter;
 #endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray16_TypedParameter
-#define ZIRAN_TYPE_FORWARD_ParserArray16_TypedParameter
-typedef struct ParserArray16_TypedParameter ParserArray16_TypedParameter;
+#ifndef ZIRAN_CONCRETE_FORWARD___type_b75bd97f75e4037e
+#define ZIRAN_CONCRETE_FORWARD___type_b75bd97f75e4037e
+typedef struct __type_b75bd97f75e4037e __type_b75bd97f75e4037e;
 #endif
 #ifndef ZIRAN_TYPE_FORWARD_TypedSignature
 #define ZIRAN_TYPE_FORWARD_TypedSignature
@@ -157,50 +169,6 @@ typedef struct ZirBoundCondition ZirBoundCondition;
 #define ZIRAN_TYPE_FORWARD_ZirBoundRead
 typedef struct ZirBoundRead ZirBoundRead;
 #endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray64_Declaration_StatementOutput
-#define ZIRAN_TYPE_FORWARD_ParserArray64_Declaration_StatementOutput
-typedef struct ParserArray64_Declaration_StatementOutput ParserArray64_Declaration_StatementOutput;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray17__ZirConst
-#define ZIRAN_TYPE_FORWARD_ParserArray17__ZirConst
-typedef struct ParserArray17__ZirConst ParserArray17__ZirConst;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray17_u8
-#define ZIRAN_TYPE_FORWARD_ParserArray17_u8
-typedef struct ParserArray17_u8 ParserArray17_u8;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray24_u8
-#define ZIRAN_TYPE_FORWARD_ParserArray24_u8
-typedef struct ParserArray24_u8 ParserArray24_u8;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray32_u8
-#define ZIRAN_TYPE_FORWARD_ParserArray32_u8
-typedef struct ParserArray32_u8 ParserArray32_u8;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray6__u8
-#define ZIRAN_TYPE_FORWARD_ParserArray6__u8
-typedef struct ParserArray6__u8 ParserArray6__u8;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray4__u8
-#define ZIRAN_TYPE_FORWARD_ParserArray4__u8
-typedef struct ParserArray4__u8 ParserArray4__u8;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray2_u8
-#define ZIRAN_TYPE_FORWARD_ParserArray2_u8
-typedef struct ParserArray2_u8 ParserArray2_u8;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray16_StoreStep
-#define ZIRAN_TYPE_FORWARD_ParserArray16_StoreStep
-typedef struct ParserArray16_StoreStep ParserArray16_StoreStep;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray16_s32
-#define ZIRAN_TYPE_FORWARD_ParserArray16_s32
-typedef struct ParserArray16_s32 ParserArray16_s32;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray16__u8
-#define ZIRAN_TYPE_FORWARD_ParserArray16__u8
-typedef struct ParserArray16__u8 ParserArray16__u8;
-#endif
 #ifndef ZIRAN_TYPE_FORWARD_EvaluationState
 #define ZIRAN_TYPE_FORWARD_EvaluationState
 typedef struct EvaluationState EvaluationState;
@@ -213,6 +181,7 @@ typedef void (*ParserCallback0)(void*);
 #define ZIRAN_CALLABLE_ParserCallback1
 typedef int32_t (*ParserCallback1)(void*, int64_t, uint8_t*, size_t);
 #endif
+#include "fixed_array.h"
 #include "ir.h"
 #include "parse_types.h"
 #include "statement.h"
@@ -227,19 +196,26 @@ struct ActionKindBuffers {
     ZirToken token;
     ZirFunction temporary;
 };
+#ifndef ZIRAN_CONCRETE___type_d1d99a9e9293b500
+#define ZIRAN_CONCRETE___type_d1d99a9e9293b500
+
+struct __type_d1d99a9e9293b500 {
+    uint8_t items[4096];
+};
+#endif
 
 struct AddDefaultHelpersBuffers {
-    ParserArray4096_u8 value;
+    __type_d1d99a9e9293b500 value;
     ZirFunction signature;
-    ParserArray4096_u8 args;
-    ParserArray4096_u8 full;
-    ParserArray4096_u8 body;
+    __type_d1d99a9e9293b500 args;
+    __type_d1d99a9e9293b500 full;
+    __type_d1d99a9e9293b500 body;
 };
 
 struct BindJaiLoopControlsBuffers {
-    ParserArray4096_u8 first;
-    ParserArray4096_u8 last;
-    ParserArray4096_u8 condition;
+    __type_d1d99a9e9293b500 first;
+    __type_d1d99a9e9293b500 last;
+    __type_d1d99a9e9293b500 condition;
 };
 
 struct BodyNormalizer {
@@ -300,14 +276,31 @@ struct EvaluateTypedExpressionBuffers {
 struct EvaluateTypedFunctionBuffers {
     CompileValue fallback;
 };
+#ifndef ZIRAN_CONCRETE___type_b58e77932fca741a
+#define ZIRAN_CONCRETE___type_b58e77932fca741a
 
-struct ParserArray16_CompileValue {
+struct __type_b58e77932fca741a {
     CompileValue items[16];
 };
+#endif
+#ifndef ZIRAN_CONCRETE___type_96b0e12b62bba748
+#define ZIRAN_CONCRETE___type_96b0e12b62bba748
+
+struct __type_96b0e12b62bba748 {
+    uint8_t items[128];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_28a4d2eceff2c55b
+#define ZIRAN_CONCRETE___type_28a4d2eceff2c55b
+
+struct __type_28a4d2eceff2c55b {
+    __type_96b0e12b62bba748 items[16];
+};
+#endif
 
 struct EvaluateTypedNodeBuffers {
-    ParserArray16_CompileValue args;
-    ParserArray16_ParserArray128_u8 names;
+    __type_b58e77932fca741a args;
+    __type_28a4d2eceff2c55b names;
 };
 
 struct ExpressionCache {
@@ -345,41 +338,41 @@ struct KeptCalls {
 struct LoopScope {
     ZirStmtKind kind;
     int32_t loop_id;
-    ParserArray128_u8 name;
+    __type_96b0e12b62bba748 name;
 };
 
 struct LowerCleanupBuffers {
     ZirFunction out;
     ZirToken name;
     ZirToken token;
-    ParserArray4096_u8 text;
+    __type_d1d99a9e9293b500 text;
 };
 
 struct LowerNamedWhileBuffers {
     ZirFunction output;
-    ParserArray4096_u8 declaration;
-    ParserArray4096_u8 check;
+    __type_d1d99a9e9293b500 declaration;
+    __type_d1d99a9e9293b500 check;
 };
 
 struct LowerOneCollectionBuffers {
-    ParserArray4096_u8 collection;
-    ParserArray4096_u8 line;
+    __type_d1d99a9e9293b500 collection;
+    __type_d1d99a9e9293b500 line;
     ZirFunction out;
 };
 
 struct LowerOneRangeBuffers {
-    ParserArray4096_u8 start;
-    ParserArray4096_u8 end;
-    ParserArray4096_u8 line;
-    ParserArray4096_u8 type;
+    __type_d1d99a9e9293b500 start;
+    __type_d1d99a9e9293b500 end;
+    __type_d1d99a9e9293b500 line;
+    __type_d1d99a9e9293b500 type;
     ZirFunction out;
 };
 
 struct LowerTemplateRecordDefaultBuffers {
-    ParserArray4096_u8 body;
-    ParserArray4096_u8 normalized;
-    ParserArray4096_u8 return_text;
-    ParserArray4096_u8 rewritten;
+    __type_d1d99a9e9293b500 body;
+    __type_d1d99a9e9293b500 normalized;
+    __type_d1d99a9e9293b500 return_text;
+    __type_d1d99a9e9293b500 rewritten;
 };
 
 struct ParseCacheEntry {
@@ -396,7 +389,7 @@ struct ParserSlice {
 };
 
 struct StoreStep {
-    ParserArray128_u8 field;
+    __type_96b0e12b62bba748 field;
     int64_t index;
 };
 
@@ -420,17 +413,17 @@ struct TypedBody {
     int32_t next_serial;
     struct TypedBody* outer;
     ModifyBinding generic;
-    ParserArray128_u8 type_parameters[16];
-    ParserArray128_u8 type_arguments[16];
+    __type_96b0e12b62bba748 type_parameters[16];
+    __type_96b0e12b62bba748 type_arguments[16];
     int32_t type_count;
 };
 
 struct TypedBodyConditionBuffers {
-    ParserArray4096_u8 condition;
+    __type_d1d99a9e9293b500 condition;
 };
 
 struct TypedBodyStatementsBuffers {
-    ParserArray4096_u8 control;
+    __type_d1d99a9e9293b500 control;
 };
 
 struct TypedParameter {
@@ -439,16 +432,19 @@ struct TypedParameter {
     uint8_t* default_value;
     int32_t is_identifier;
 };
+#ifndef ZIRAN_CONCRETE___type_b75bd97f75e4037e
+#define ZIRAN_CONCRETE___type_b75bd97f75e4037e
 
-struct ParserArray16_TypedParameter {
+struct __type_b75bd97f75e4037e {
     TypedParameter items[16];
 };
+#endif
 
 struct TypedSignature {
     uint8_t* args;
     uint8_t* defaults;
     int32_t count;
-    ParserArray16_TypedParameter parameters;
+    __type_b75bd97f75e4037e parameters;
 };
 
 struct TypedSignatures {
@@ -465,8 +461,8 @@ struct ZirBoundCondition {
     int32_t first_variable;
     int32_t variable_count;
     ZirType** enums;
-    ParserArray4096_u8* values;
-    ParserArray4096_u8 input;
+    __type_d1d99a9e9293b500* values;
+    __type_d1d99a9e9293b500 input;
     ZirFunction scratch;
     ZirFunction* probe;
     int32_t root;
@@ -477,50 +473,6 @@ struct ZirBoundRead {
     uint8_t* expr;
     ZirModule* module;
     KeptValue value;
-};
-
-struct ParserArray64_Declaration_StatementOutput {
-    StatementOutput items[64];
-};
-
-struct ParserArray17__ZirConst {
-    ZirConst* items[17];
-};
-
-struct ParserArray17_u8 {
-    uint8_t items[17];
-};
-
-struct ParserArray24_u8 {
-    uint8_t items[24];
-};
-
-struct ParserArray32_u8 {
-    uint8_t items[32];
-};
-
-struct ParserArray6__u8 {
-    uint8_t* items[6];
-};
-
-struct ParserArray4__u8 {
-    uint8_t* items[4];
-};
-
-struct ParserArray2_u8 {
-    uint8_t items[2];
-};
-
-struct ParserArray16_StoreStep {
-    StoreStep items[16];
-};
-
-struct ParserArray16_s32 {
-    int32_t items[16];
-};
-
-struct ParserArray16__u8 {
-    uint8_t* items[16];
 };
 
 struct EvaluationState {

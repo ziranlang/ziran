@@ -3,6 +3,19 @@
 #define ZIRAN_SEMANTIC_H
 
 #include <stdint.h>
+#ifndef ZIRAN_CONCRETE_FORWARD___type_8875f6749fb6501f
+#define ZIRAN_CONCRETE_FORWARD___type_8875f6749fb6501f
+typedef struct __type_8875f6749fb6501f __type_8875f6749fb6501f;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_886f09749fb051ba
+#define ZIRAN_CONCRETE_FORWARD___type_886f09749fb051ba
+typedef struct __type_886f09749fb051ba __type_886f09749fb051ba;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_5e8a133df7b9fabd
+#define ZIRAN_CONCRETE_FORWARD___type_5e8a133df7b9fabd
+typedef struct __type_5e8a133df7b9fabd __type_5e8a133df7b9fabd;
+#endif
+#include "fixed_array.h"
 #include "ir.h"
 #include "context_types.h"
 #include "parse_types.h"
@@ -13,6 +26,27 @@
 
 #ifdef __cplusplus
 extern "C" {
+#endif
+#ifndef ZIRAN_CONCRETE___type_8875f6749fb6501f
+#define ZIRAN_CONCRETE___type_8875f6749fb6501f
+
+struct __type_8875f6749fb6501f {
+    uint8_t items[17];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_886f09749fb051ba
+#define ZIRAN_CONCRETE___type_886f09749fb051ba
+
+struct __type_886f09749fb051ba {
+    uint8_t items[32];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_5e8a133df7b9fabd
+#define ZIRAN_CONCRETE___type_5e8a133df7b9fabd
+
+struct __type_5e8a133df7b9fabd {
+    uint8_t* items[6];
+};
 #endif
 void SemanticId(ZirModule* module, uint8_t* kind, uint8_t* name, uint8_t* signature, uint8_t* result, uint8_t* id);
 void FunctionSemanticId(ZirModule* module, ZirFunction* function, uint8_t* id);

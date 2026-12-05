@@ -29,12 +29,49 @@ typedef struct CheckedCacheKey CheckedCacheKey;
 typedef struct CheckedCacheModule CheckedCacheModule;
 #endif
 #endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_96b0e12b62bba748
+#define ZIRAN_CONCRETE_FORWARD___type_96b0e12b62bba748
+typedef struct __type_96b0e12b62bba748 __type_96b0e12b62bba748;
+#endif
 #ifdef ZIRAN_CHECK_PROGRAM_H_PRIVATE
 #ifndef ZIRAN_TYPE_FORWARD_CheckedSpecialization
 #define ZIRAN_TYPE_FORWARD_CheckedSpecialization
 typedef struct CheckedSpecialization CheckedSpecialization;
 #endif
 #endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_889104749fcd2fa1
+#define ZIRAN_CONCRETE_FORWARD___type_889104749fcd2fa1
+typedef struct __type_889104749fcd2fa1 __type_889104749fcd2fa1;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_8875f1749fb647a0
+#define ZIRAN_CONCRETE_FORWARD___type_8875f1749fb647a0
+typedef struct __type_8875f1749fb647a0 __type_8875f1749fb647a0;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_dc406ab8cf493bb8
+#define ZIRAN_CONCRETE_FORWARD___type_dc406ab8cf493bb8
+typedef struct __type_dc406ab8cf493bb8 __type_dc406ab8cf493bb8;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_d1d99a9e9293b500
+#define ZIRAN_CONCRETE_FORWARD___type_d1d99a9e9293b500
+typedef struct __type_d1d99a9e9293b500 __type_d1d99a9e9293b500;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_738c4003d2646def
+#define ZIRAN_CONCRETE_FORWARD___type_738c4003d2646def
+typedef struct __type_738c4003d2646def __type_738c4003d2646def;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_5e8a123df7b9f90a
+#define ZIRAN_CONCRETE_FORWARD___type_5e8a123df7b9f90a
+typedef struct __type_5e8a123df7b9f90a __type_5e8a123df7b9f90a;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_ea87587d0804991d
+#define ZIRAN_CONCRETE_FORWARD___type_ea87587d0804991d
+typedef struct __type_ea87587d0804991d __type_ea87587d0804991d;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_96b45f2b62beb339
+#define ZIRAN_CONCRETE_FORWARD___type_96b45f2b62beb339
+typedef struct __type_96b45f2b62beb339 __type_96b45f2b62beb339;
+#endif
+#include "fixed_array.h"
 #include "foreign_ir.h"
 #include "ir.h"
 #include "check_types.h"
@@ -75,6 +112,13 @@ struct CheckedCacheModule {
     bool available;
 };
 #endif
+#ifndef ZIRAN_CONCRETE___type_96b0e12b62bba748
+#define ZIRAN_CONCRETE___type_96b0e12b62bba748
+
+struct __type_96b0e12b62bba748 {
+    uint8_t items[128];
+};
+#endif
 #ifdef ZIRAN_CHECK_PROGRAM_H_PRIVATE
 
 struct CheckedSpecialization {
@@ -83,8 +127,64 @@ struct CheckedSpecialization {
     int32_t template_index;
     int32_t caller;
     int32_t expression;
-    CheckArray128_u8 name;
-    CheckArray128_u8 type;
+    __type_96b0e12b62bba748 name;
+    __type_96b0e12b62bba748 type;
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_889104749fcd2fa1
+#define ZIRAN_CONCRETE___type_889104749fcd2fa1
+
+struct __type_889104749fcd2fa1 {
+    uint8_t items[91];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_8875f1749fb647a0
+#define ZIRAN_CONCRETE___type_8875f1749fb647a0
+
+struct __type_8875f1749fb647a0 {
+    uint8_t items[12];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_dc406ab8cf493bb8
+#define ZIRAN_CONCRETE___type_dc406ab8cf493bb8
+
+struct __type_dc406ab8cf493bb8 {
+    uint8_t items[1024];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_d1d99a9e9293b500
+#define ZIRAN_CONCRETE___type_d1d99a9e9293b500
+
+struct __type_d1d99a9e9293b500 {
+    uint8_t items[4096];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_738c4003d2646def
+#define ZIRAN_CONCRETE___type_738c4003d2646def
+
+struct __type_738c4003d2646def {
+    uint8_t items[8192];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_5e8a123df7b9f90a
+#define ZIRAN_CONCRETE___type_5e8a123df7b9f90a
+
+struct __type_5e8a123df7b9f90a {
+    uint8_t* items[7];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_ea87587d0804991d
+#define ZIRAN_CONCRETE___type_ea87587d0804991d
+
+struct __type_ea87587d0804991d {
+    uint8_t items[8];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_96b45f2b62beb339
+#define ZIRAN_CONCRETE___type_96b45f2b62beb339
+
+struct __type_96b45f2b62beb339 {
+    uint8_t items[130];
 };
 #endif
 int32_t LintPrograms(ZirProgram** programs, int32_t count);

@@ -6,11 +6,9 @@
 #include <stddef.h>
 #include <stdbool.h>
 #include "zir_slice.h"
-#ifdef ZIRAN_LOAD_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray32__u8
-#define ZIRAN_TYPE_FORWARD_ParserArray32__u8
-typedef struct ParserArray32__u8 ParserArray32__u8;
-#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_5e883f4bf0f64a64
+#define ZIRAN_CONCRETE_FORWARD___type_5e883f4bf0f64a64
+typedef struct __type_5e883f4bf0f64a64 __type_5e883f4bf0f64a64;
 #endif
 #ifdef ZIRAN_LOAD_H_PRIVATE
 #ifndef ZIRAN_TYPE_FORWARD_LoadContext
@@ -18,52 +16,18 @@ typedef struct ParserArray32__u8 ParserArray32__u8;
 typedef struct LoadContext LoadContext;
 #endif
 #endif
-#ifdef ZIRAN_LOAD_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_load_ParserArray2048_u8
-#define ZIRAN_TYPE_FORWARD_load_ParserArray2048_u8
-typedef struct load_ParserArray2048_u8 load_ParserArray2048_u8;
+#ifndef ZIRAN_CONCRETE_FORWARD___type_3bd20eb078b11689
+#define ZIRAN_CONCRETE_FORWARD___type_3bd20eb078b11689
+typedef struct __type_3bd20eb078b11689 __type_3bd20eb078b11689;
 #endif
-#endif
-#ifdef ZIRAN_LOAD_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray3072_u8
-#define ZIRAN_TYPE_FORWARD_ParserArray3072_u8
-typedef struct ParserArray3072_u8 ParserArray3072_u8;
-#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_86b21ea7858408b1
+#define ZIRAN_CONCRETE_FORWARD___type_86b21ea7858408b1
+typedef struct __type_86b21ea7858408b1 __type_86b21ea7858408b1;
 #endif
 #ifdef ZIRAN_LOAD_H_PRIVATE
 #ifndef ZIRAN_TYPE_FORWARD_LoadImportBuffers
 #define ZIRAN_TYPE_FORWARD_LoadImportBuffers
 typedef struct LoadImportBuffers LoadImportBuffers;
-#endif
-#endif
-#ifdef ZIRAN_LOAD_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_load_ParserArray1024_u8
-#define ZIRAN_TYPE_FORWARD_load_ParserArray1024_u8
-typedef struct load_ParserArray1024_u8 load_ParserArray1024_u8;
-#endif
-#endif
-#ifdef ZIRAN_LOAD_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_load_ParserArray128_u8
-#define ZIRAN_TYPE_FORWARD_load_ParserArray128_u8
-typedef struct load_ParserArray128_u8 load_ParserArray128_u8;
-#endif
-#endif
-#ifdef ZIRAN_LOAD_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray5__IR_ZirModule
-#define ZIRAN_TYPE_FORWARD_ParserArray5__IR_ZirModule
-typedef struct ParserArray5__IR_ZirModule ParserArray5__IR_ZirModule;
-#endif
-#endif
-#ifdef ZIRAN_LOAD_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_load_ParserArray4096_u8
-#define ZIRAN_TYPE_FORWARD_load_ParserArray4096_u8
-typedef struct load_ParserArray4096_u8 load_ParserArray4096_u8;
-#endif
-#endif
-#ifdef ZIRAN_LOAD_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_ParserArray14_u8
-#define ZIRAN_TYPE_FORWARD_ParserArray14_u8
-typedef struct ParserArray14_u8 ParserArray14_u8;
 #endif
 #endif
 #ifdef ZIRAN_LOAD_H_PRIVATE
@@ -150,9 +114,29 @@ typedef struct CachePending CachePending;
 typedef struct FrontendCacheName FrontendCacheName;
 #endif
 #endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_dc406ab8cf493bb8
+#define ZIRAN_CONCRETE_FORWARD___type_dc406ab8cf493bb8
+typedef struct __type_dc406ab8cf493bb8 __type_dc406ab8cf493bb8;
+#endif
 #ifndef ZIRAN_CONCRETE_FORWARD___type_60155c850f812a13
 #define ZIRAN_CONCRETE_FORWARD___type_60155c850f812a13
 typedef struct __type_60155c850f812a13 __type_60155c850f812a13;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_96b0e12b62bba748
+#define ZIRAN_CONCRETE_FORWARD___type_96b0e12b62bba748
+typedef struct __type_96b0e12b62bba748 __type_96b0e12b62bba748;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_cd8d2e9275c1cda5
+#define ZIRAN_CONCRETE_FORWARD___type_cd8d2e9275c1cda5
+typedef struct __type_cd8d2e9275c1cda5 __type_cd8d2e9275c1cda5;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_d1d99a9e9293b500
+#define ZIRAN_CONCRETE_FORWARD___type_d1d99a9e9293b500
+typedef struct __type_d1d99a9e9293b500 __type_d1d99a9e9293b500;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_8875f7749fb651d2
+#define ZIRAN_CONCRETE_FORWARD___type_8875f7749fb651d2
+typedef struct __type_8875f7749fb651d2 __type_8875f7749fb651d2;
 #endif
 #ifdef ZIRAN_LOAD_H_PRIVATE
 #ifndef ZIRAN_CALLABLE_CacheExitHandler
@@ -160,6 +144,7 @@ typedef struct __type_60155c850f812a13 __type_60155c850f812a13;
 typedef void (*CacheExitHandler)(void);
 #endif
 #endif
+#include "fixed_array.h"
 #include "foreign_ir.h"
 #include "ir.h"
 #include "parse_types.h"
@@ -188,9 +173,10 @@ extern "C" {
 #ifdef ZIRAN_LOAD_H_PRIVATE
 #define FrontendCacheDefaultBytes 8589934592
 #endif
-#ifdef ZIRAN_LOAD_H_PRIVATE
+#ifndef ZIRAN_CONCRETE___type_5e883f4bf0f64a64
+#define ZIRAN_CONCRETE___type_5e883f4bf0f64a64
 
-struct ParserArray32__u8 {
+struct __type_5e883f4bf0f64a64 {
     uint8_t* items[32];
 };
 #endif
@@ -204,7 +190,7 @@ struct LoadContext {
     int32_t module_path_count;
     uint8_t** defines;
     int32_t define_count;
-    ParserArray32__u8 active;
+    __type_5e883f4bf0f64a64 active;
     int32_t active_count;
     ZirPackageMap* packages;
     SourceMap converted;
@@ -223,57 +209,29 @@ struct LoadContext {
     int32_t authored_last;
 };
 #endif
-#ifdef ZIRAN_LOAD_H_PRIVATE
+#ifndef ZIRAN_CONCRETE___type_3bd20eb078b11689
+#define ZIRAN_CONCRETE___type_3bd20eb078b11689
 
-struct load_ParserArray2048_u8 {
+struct __type_3bd20eb078b11689 {
     uint8_t items[2048];
 };
 #endif
-#ifdef ZIRAN_LOAD_H_PRIVATE
+#ifndef ZIRAN_CONCRETE___type_86b21ea7858408b1
+#define ZIRAN_CONCRETE___type_86b21ea7858408b1
 
-struct ParserArray3072_u8 {
+struct __type_86b21ea7858408b1 {
     uint8_t items[3072];
 };
 #endif
 #ifdef ZIRAN_LOAD_H_PRIVATE
 
 struct LoadImportBuffers {
-    load_ParserArray2048_u8 directory;
-    ParserArray3072_u8 owner_file;
-    ParserArray3072_u8 mapped_path;
-    ParserArray3072_u8 parent;
-    ParserArray3072_u8 module_root;
-    ParserArray3072_u8 candidate;
-};
-#endif
-#ifdef ZIRAN_LOAD_H_PRIVATE
-
-struct load_ParserArray1024_u8 {
-    uint8_t items[1024];
-};
-#endif
-#ifdef ZIRAN_LOAD_H_PRIVATE
-
-struct load_ParserArray128_u8 {
-    uint8_t items[128];
-};
-#endif
-#ifdef ZIRAN_LOAD_H_PRIVATE
-
-struct ParserArray5__IR_ZirModule {
-    ZirModule* items[5];
-};
-#endif
-#ifdef ZIRAN_LOAD_H_PRIVATE
-
-struct load_ParserArray4096_u8 {
-    uint8_t items[4096];
-};
-#endif
-#ifdef ZIRAN_LOAD_H_PRIVATE
-
-struct ParserArray14_u8 {
-    uint8_t items[14];
+    __type_3bd20eb078b11689 directory;
+    __type_86b21ea7858408b1 owner_file;
+    __type_86b21ea7858408b1 mapped_path;
+    __type_86b21ea7858408b1 parent;
+    __type_86b21ea7858408b1 module_root;
+    __type_86b21ea7858408b1 candidate;
 };
 #endif
 #ifdef ZIRAN_LOAD_H_PRIVATE
@@ -370,6 +328,13 @@ struct FrontendCacheName {
     uint8_t items[71];
 };
 #endif
+#ifndef ZIRAN_CONCRETE___type_dc406ab8cf493bb8
+#define ZIRAN_CONCRETE___type_dc406ab8cf493bb8
+
+struct __type_dc406ab8cf493bb8 {
+    uint8_t items[1024];
+};
+#endif
 #ifndef ZIRAN_CONCRETE___type_60155c850f812a13
 #define ZIRAN_CONCRETE___type_60155c850f812a13
 
@@ -377,6 +342,34 @@ struct __type_60155c850f812a13 {
     ZirModule** data;
     int64_t count;
     int64_t capacity;
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_96b0e12b62bba748
+#define ZIRAN_CONCRETE___type_96b0e12b62bba748
+
+struct __type_96b0e12b62bba748 {
+    uint8_t items[128];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_cd8d2e9275c1cda5
+#define ZIRAN_CONCRETE___type_cd8d2e9275c1cda5
+
+struct __type_cd8d2e9275c1cda5 {
+    ZirModule* items[5];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_d1d99a9e9293b500
+#define ZIRAN_CONCRETE___type_d1d99a9e9293b500
+
+struct __type_d1d99a9e9293b500 {
+    uint8_t items[4096];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_8875f7749fb651d2
+#define ZIRAN_CONCRETE___type_8875f7749fb651d2
+
+struct __type_8875f7749fb651d2 {
+    uint8_t items[14];
 };
 #endif
 uint8_t* load_ToolchainStandardDirectory(void);

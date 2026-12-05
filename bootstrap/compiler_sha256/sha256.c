@@ -41,16 +41,17 @@ static inline uint64_t ZiShrU64(uint64_t a, uint64_t s, int w) {
 #endif
 #endif
 #include "sha256_asm.h"
+#include "fixed_array.h"
 #include "foreign.h"
 void* zir_foreign_sha256__memcpy(void* ziran_keyword___dest_0, void* ziran_keyword___src_0, size_t ziran_keyword___n_0) ZIRAN_ASM_SYMBOL("memcpy");
-int32_t zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_10(void* arg0) ZIRAN_ASM_SYMBOL("S15IntLoad");
-int32_t zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_11(void* arg0) ZIRAN_ASM_SYMBOL("S15FlagTake");
-uint8_t* zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_12(uint8_t* ziran_keyword___name_0) ZIRAN_ASM_SYMBOL("getenv");
-int32_t zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_13(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0) ZIRAN_ASM_SYMBOL("strcmp");
-int32_t zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_14(void) ZIRAN_ASM_SYMBOL("S15ShaHardwareAvailable");
-void zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_15(void* arg0, int32_t arg1) ZIRAN_ASM_SYMBOL("S15IntStore");
-void zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_16(void* arg0) ZIRAN_ASM_SYMBOL("S15FlagClear");
-void zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_17(uint32_t* arg0, uint8_t* arg1, size_t arg2) ZIRAN_ASM_SYMBOL("S15ShaHardwareCompress");
+int32_t zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_12(void* arg0) ZIRAN_ASM_SYMBOL("S15IntLoad");
+int32_t zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_13(void* arg0) ZIRAN_ASM_SYMBOL("S15FlagTake");
+uint8_t* zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_14(uint8_t* ziran_keyword___name_0) ZIRAN_ASM_SYMBOL("getenv");
+int32_t zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_15(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0) ZIRAN_ASM_SYMBOL("strcmp");
+int32_t zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_16(void) ZIRAN_ASM_SYMBOL("S15ShaHardwareAvailable");
+void zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_17(void* arg0, int32_t arg1) ZIRAN_ASM_SYMBOL("S15IntStore");
+void zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_18(void* arg0) ZIRAN_ASM_SYMBOL("S15FlagClear");
+void zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_19(uint32_t* arg0, uint8_t* arg1, size_t arg2) ZIRAN_ASM_SYMBOL("S15ShaHardwareCompress");
 #include "ziran_compiler.h"
 static uint32_t sha256_rotate(uint32_t value, int32_t bits) ZIRAN_MAYBE_UNUSED;
 static void sha256_portable_round(uint32_t a, uint32_t b, uint32_t c, uint32_t* d, uint32_t e, uint32_t f, uint32_t g, uint32_t* h, uint32_t word) ZIRAN_MAYBE_UNUSED;
@@ -58,8 +59,8 @@ static void sha256_compress_portable(uint32_t* state, uint8_t* block, size_t blo
 static S15Callback1 sha256_compressor(void) ZIRAN_MAYBE_UNUSED;
 static void sha256_hardware_blocks(uint32_t* state, uint8_t* block, size_t blocks) ZIRAN_MAYBE_UNUSED;
 static void sha256_compress_asm(uint32_t* state, uint8_t* block, size_t blocks) ZIRAN_MAYBE_UNUSED;
-static ParserArray64_u32 sha256_round_constants = {.items = {1116352408U, 1899447441U, 3049323471U, 3921009573U, 961987163U, 1508970993U, 2453635748U, 2870763221U, 3624381080U, 310598401U, 607225278U, 1426881987U, 1925078388U, 2162078206U, 2614888103U, 3248222580U, 3835390401U, 4022224774U, 264347078U, 604807628U, 770255983U, 1249150122U, 1555081692U, 1996064986U, 2554220882U, 2821834349U, 2952996808U, 3210313671U, 3336571891U, 3584528711U, 113926993U, 338241895U, 666307205U, 773529912U, 1294757372U, 1396182291U, 1695183700U, 1986661051U, 2177026350U, 2456956037U, 2730485921U, 2820302411U, 3259730800U, 3345764771U, 3516065817U, 3600352804U, 4094571909U, 275423344U, 430227734U, 506948616U, 659060556U, 883997877U, 958139571U, 1322822218U, 1537002063U, 1747873779U, 1955562222U, 2024104815U, 2227730452U, 2361852424U, 2428436474U, 2756734187U, 3204031479U, 3329325298U}};
-static ParserArray8_u32 sha256_Sha256Begin_initial = {.items = {1779033703U, 3144134277U, 1013904242U, 2773480762U, 1359893119U, 2600822924U, 528734635U, 1541459225U}};
+static __type_5659007e6b210044 sha256_round_constants = {.items = {1116352408U, 1899447441U, 3049323471U, 3921009573U, 961987163U, 1508970993U, 2453635748U, 2870763221U, 3624381080U, 310598401U, 607225278U, 1426881987U, 1925078388U, 2162078206U, 2614888103U, 3248222580U, 3835390401U, 4022224774U, 264347078U, 604807628U, 770255983U, 1249150122U, 1555081692U, 1996064986U, 2554220882U, 2821834349U, 2952996808U, 3210313671U, 3336571891U, 3584528711U, 113926993U, 338241895U, 666307205U, 773529912U, 1294757372U, 1396182291U, 1695183700U, 1986661051U, 2177026350U, 2456956037U, 2730485921U, 2820302411U, 3259730800U, 3345764771U, 3516065817U, 3600352804U, 4094571909U, 275423344U, 430227734U, 506948616U, 659060556U, 883997877U, 958139571U, 1322822218U, 1537002063U, 1747873779U, 1955562222U, 2024104815U, 2227730452U, 2361852424U, 2428436474U, 2756734187U, 3204031479U, 3329325298U}};
+static __type_c6e7a7186b5ab132 sha256_Sha256Begin_initial = {.items = {1779033703U, 3144134277U, 1013904242U, 2773480762U, 1359893119U, 2600822924U, 528734635U, 1541459225U}};
 static uint8_t choice_lock = {0};
 static int32_t choice_ready = {0};
 static int32_t choice_hardware = {0};
@@ -93,7 +94,7 @@ sha256_compress_portable(uint32_t* state, uint8_t* block, size_t blocks)
         while (blocks > (size_t)(0LL)) {
             bool check_loop_63 = true;
             (void)check_loop_63;
-            ParserArray64_u32 w = {0};
+            __type_5659007e6b210044 w = {0};
             {
                 int32_t i = 0;
                 while (i < 16) {
@@ -179,23 +180,23 @@ sha256_compress_portable(uint32_t* state, uint8_t* block, size_t blocks)
 static S15Callback1
 sha256_compressor(void)
 {
-    if (zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_10((void*)(&(choice_ready))) == 0) {
-        while (zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_11((void*)(&(choice_lock))) != 0) {
+    if (zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_12((void*)(&(choice_ready))) == 0) {
+        while (zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_13((void*)(&(choice_lock))) != 0) {
         }
         if (choice_ready == 0) {
-            uint8_t* portable = zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_12(parse_types_ParserCString(StringLiteral("ZIRAN_SHA256_PORTABLE")));
-            uint8_t* asm_env = zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_12(parse_types_ParserCString(StringLiteral("ZIRAN_SHA256_ASM")));
+            uint8_t* portable = zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_14(parse_types_ParserCString(StringLiteral("ZIRAN_SHA256_PORTABLE")));
+            uint8_t* asm_env = zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_14(parse_types_ParserCString(StringLiteral("ZIRAN_SHA256_ASM")));
             bool value_0 = portable != ((void *)0);
-            if (value_0 && zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_13(portable, parse_types_ParserCString(StringLiteral("1"))) == 0) {
+            if (value_0 && zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_15(portable, parse_types_ParserCString(StringLiteral("1"))) == 0) {
                 choice_hardware = 0;
                 choice_asm = 0;
             } else {
                 bool value_1 = asm_env != ((void *)0);
-                if (value_1 && zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_13(asm_env, parse_types_ParserCString(StringLiteral("1"))) == 0) {
+                if (value_1 && zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_15(asm_env, parse_types_ParserCString(StringLiteral("1"))) == 0) {
                     choice_hardware = 0;
                     choice_asm = 1;
                 } else {
-                    bool value_2 = zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_14() != 0;
+                    bool value_2 = zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_16() != 0;
                     int32_t value_3 = 0;
                     if (value_2) {
                         value_3 = 1;
@@ -208,9 +209,9 @@ sha256_compressor(void)
                     choice_asm = value_4;
                 }
             }
-            zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_15((void*)(&(choice_ready)), 1);
+            zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_17((void*)(&(choice_ready)), 1);
         }
-        zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_16((void*)(&(choice_lock)));
+        zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_18((void*)(&(choice_lock)));
     }
     if (choice_hardware != 0) {
         return sha256_hardware_blocks;
@@ -225,7 +226,7 @@ void
 Sha256Begin(Sha256* hash)
 {
     (void)sizeof("ziran.c.export-root");
-    zir_foreign_sha256__memcpy((void*)((uint32_t*)(&(hash->state.items))), (void*)((uint32_t*)(&(sha256_Sha256Begin_initial.items))), (size_t)(sizeof(ParserArray8_u32)));
+    zir_foreign_sha256__memcpy((void*)((uint32_t*)(&(hash->state.items))), (void*)((uint32_t*)(&(sha256_Sha256Begin_initial.items))), (size_t)(sizeof(__type_c6e7a7186b5ab132)));
     uint64_t* value_0 = &(hash->length);
     (*value_0) = 0ULL;
     size_t* value_1 = &(hash->used);
@@ -283,7 +284,7 @@ Sha256End(Sha256* hash, uint8_t* digest)
         (void)check_loop_67;
         Sha256Add(hash, (void*)(&(pad)), (size_t)(1LL));
     }
-    CheckArray8_u8 length = {0};
+    __type_ea87587d0804991d length = {0};
     {
         int32_t i = 0;
         while (i < 8) {
@@ -316,7 +317,7 @@ Sha256End(Sha256* hash, uint8_t* digest)
 static void
 sha256_hardware_blocks(uint32_t* state, uint8_t* block, size_t blocks)
 {
-    zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_17(state, block, blocks);
+    zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_19(state, block, blocks);
 }
 
 #if defined(ZIRAN_ASM_CHECK) && !defined(ZIRAN_NO_ASM)

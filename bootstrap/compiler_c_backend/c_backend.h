@@ -246,7 +246,6 @@ struct BodySymbols {
 #ifdef ZIRAN_C_BACKEND_H_PRIVATE
 
 struct EmitExternPrototypeBuffers {
-    uint8_t cargs[4096];
     uint8_t abi_args[4096];
     uint8_t conv[4096];
     ZirFunction abi;

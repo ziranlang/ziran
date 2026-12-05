@@ -15,25 +15,26 @@ static inline int32_t ZiShrS32(int32_t a, uint64_t s, int w) {
 }
 #endif
 #endif
+#include "fixed_array.h"
 #include "foreign.h"
 uint8_t* zir_foreign_semantic__OperatorOfProcedure(uint8_t* name) ZIRAN_ASM_SYMBOL("OperatorOfProcedure");
 void zir_foreign_semantic__Sha256Add(Sha256* hash, void* data, size_t size) ZIRAN_ASM_SYMBOL("Sha256Add");
 void zir_foreign_semantic__Sha256Begin(Sha256* hash) ZIRAN_ASM_SYMBOL("Sha256Begin");
 void zir_foreign_semantic__Sha256End(Sha256* hash, uint8_t* digest) ZIRAN_ASM_SYMBOL("Sha256End");
 void* zir_foreign_semantic__memcpy(void* ziran_keyword___dest_0, void* ziran_keyword___src_0, size_t ziran_keyword___n_0) ZIRAN_ASM_SYMBOL("memcpy");
-size_t zir_encoded_foreign_a4bea481b6042f21____ziran_foreign_13(uint8_t* ziran_keyword___s_0) ZIRAN_ASM_SYMBOL("strlen");
-int32_t zir_encoded_foreign_a4bea481b6042f21____ziran_foreign_14(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) ZIRAN_ASM_SYMBOL("snprintf");
+size_t zir_encoded_foreign_a4bea481b6042f21____ziran_foreign_15(uint8_t* ziran_keyword___s_0) ZIRAN_ASM_SYMBOL("strlen");
+int32_t zir_encoded_foreign_a4bea481b6042f21____ziran_foreign_16(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) ZIRAN_ASM_SYMBOL("snprintf");
 #include "ziran_compiler.h"
 static uint8_t* semantic_FunctionArgs(ZirFunction* fn) ZIRAN_MAYBE_UNUSED;
-static ParserArray17_u8 semantic_SemanticId_hex = {.items = {48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 97, 98, 99, 100, 101, 102, 0}};
+static __type_8875f6749fb6501f semantic_SemanticId_hex = {.items = {48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 97, 98, 99, 100, 101, 102, 0}};
 
 void
 SemanticId(ZirModule* module, uint8_t* kind, uint8_t* name, uint8_t* signature, uint8_t* result, uint8_t* id)
 {
     (void)sizeof("ziran.c.export-root");
     Sha256 hash = {0};
-    ParserArray32_u8 bytes = {0};
-    ParserArray6__u8 value_0 = {0};
+    __type_886f09749fb051ba bytes = {0};
+    __type_5e8a133df7b9fabd value_0 = {0};
     uint8_t* value_1[6] = {0};
     uint8_t* value_2 = parse_types_ParserCString(StringLiteral("ziran.symbol.1"));
     value_1[0] = value_2;
@@ -43,11 +44,11 @@ SemanticId(ZirModule* module, uint8_t* kind, uint8_t* name, uint8_t* signature, 
     value_1[4] = signature;
     value_1[5] = result;
     memmove(value_0.items, value_1, sizeof(value_0.items));
-    ParserArray6__u8 parts = value_0;
+    __type_5e8a133df7b9fabd parts = value_0;
     zir_foreign_semantic__Sha256Begin(&(hash));
     {
         size_t i = (size_t)(0LL);
-        while (i < (size_t)(sizeof(ParserArray6__u8)) / (size_t)(sizeof(void *))) {
+        while (i < (size_t)(sizeof(__type_5e8a133df7b9fabd)) / (size_t)(sizeof(void *))) {
             bool check_loop_61 = true;
             (void)check_loop_61;
             uint8_t* value_3 = (void *)0;
@@ -65,7 +66,7 @@ SemanticId(ZirModule* module, uint8_t* kind, uint8_t* name, uint8_t* signature, 
                 uint8_t* value_7 = parse_types_ParserCString(StringLiteral(""));
                 value_6 = value_7;
             }
-            zir_foreign_semantic__Sha256Add(&(hash), value_5, zir_encoded_foreign_a4bea481b6042f21____ziran_foreign_13(value_6) + (size_t)(1LL));
+            zir_foreign_semantic__Sha256Add(&(hash), value_5, zir_encoded_foreign_a4bea481b6042f21____ziran_foreign_15(value_6) + (size_t)(1LL));
             context_types_S15SupportPost4(&(i));
         }
     }
@@ -93,7 +94,7 @@ void
 FunctionSemanticId(ZirModule* module, ZirFunction* function, uint8_t* id)
 {
     (void)sizeof("ziran.c.export-root");
-    ParserArray32_u8 normalized = {0};
+    __type_886f09749fb051ba normalized = {0};
     uint8_t* value_0 = (void *)0;
     if ((function->overload_name)[0] != 0) {
         value_0 = (uint8_t*)(&(function->overload_name));
@@ -104,7 +105,7 @@ FunctionSemanticId(ZirModule* module, ZirFunction* function, uint8_t* id)
     uint8_t* operator_local = zir_foreign_semantic__OperatorOfProcedure(name);
     if (operator_local != ((void *)0)) {
         uint8_t* value_1 = parse_types_ParserCString(StringLiteral("operator %s"));
-        zir_encoded_foreign_a4bea481b6042f21____ziran_foreign_14((uint8_t*)(&(normalized.items)), (size_t)(sizeof(ParserArray32_u8)), value_1, operator_local);
+        zir_encoded_foreign_a4bea481b6042f21____ziran_foreign_16((uint8_t*)(&(normalized.items)), (size_t)(sizeof(__type_886f09749fb051ba)), value_1, operator_local);
         name = (uint8_t*)(&(normalized.items));
     }
     ZirModule* value_2 = module;

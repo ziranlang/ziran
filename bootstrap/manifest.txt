@@ -5,6 +5,7 @@
 #        engine (generated, not linked into the bootstrap compiler).
 scan	compiler	cmd/compiler/frontend/scan.zi	scan.c scan.h
 text	compiler	cmd/compiler/support/source_text.zi	source_text.c source_text.h
+fixed_array	compiler	cmd/compiler/support/fixed_array.zi	fixed_array.h
 source	compiler	cmd/compiler/frontend/source.zi	source.c source.h
 modify	compiler	cmd/compiler/frontend/modify.zi	modify.c modify.h
 declaration	compiler	cmd/compiler/frontend/declaration.zi	declaration.c declaration.h

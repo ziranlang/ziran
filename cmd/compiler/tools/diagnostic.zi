@@ -1,3 +1,4 @@
+#import, file "../support/fixed_array.zi";
 #import, file "../host/foreign_ir.zi";
 // Compiler support: diagnostic. Algorithms are maintained in Ziran.
 using IR :: #import, file "../ir/ir.zi";
@@ -75,7 +76,7 @@ utf8_length :: (at: *u8) -> usize {
 #scope_file
 put :: (out: *JsonBuffer, text: *u8) {
     size: usize = strlen(text)
-    if (size > ((cast(usize)size_of(Parser.ParserArray32768_u8) - cast(usize)(128)) - (out).count)) {
+    if (size > ((cast(usize)size_of(FixedArray(u8, 32768)) - cast(usize)(128)) - (out).count)) {
         (out).failed = 1
         return
     }
@@ -85,8 +86,8 @@ put :: (out: *JsonBuffer, text: *u8) {
 
 #scope_file
 number :: (out: *JsonBuffer, value: usize) {
-    text: S14.ParserArray32_u8
-    snprintf(cast(*u8)(*((text).items)), cast(usize)size_of(S14.ParserArray32_u8), ParserCString("%zu"), value)
+    text: FixedArray(u8, 32)
+    snprintf(cast(*u8)(*((text).items)), cast(usize)size_of(FixedArray(u8, 32)), ParserCString("%zu"), value)
     put(out, cast(*u8)(*((text).items)))
 }
 
@@ -103,13 +104,13 @@ string_local :: (out: *JsonBuffer, value: *u8, limit: usize) -> s32 {
         if (length > (limit - count)) {
             break check_loop_18
         }
-        text: Check.CheckArray8_u8 = .{}
+        text: FixedArray(u8, 8) = .{}
         if ((cast(s32)((cursor)[0]) == 34) || (cast(s32)((cursor)[0]) == 92)) {
             (text).items[0] = cast(u8)(92)
             (text).items[1] = cast(u8)((cursor)[0])
         } else {
             if ((cast(s32)((cursor)[0]) < 32) || ((cast(s32)((cursor)[0]) >= 128) && !(utf8_length(cursor) != 0))) {
-                snprintf(cast(*u8)(*((text).items)), cast(usize)size_of(Check.CheckArray8_u8), ParserCString("\\u%04x"), cast(s32)((cursor)[0]))
+                snprintf(cast(*u8)(*((text).items)), cast(usize)size_of(FixedArray(u8, 8)), ParserCString("\\u%04x"), cast(s32)((cursor)[0]))
             } else {
                 memcpy(cast(*void)(cast(*u8)(*((text).items))), cast(*void)(cursor), length)
             }
@@ -347,7 +348,7 @@ print_caret :: (stream: *void, span: IR.ZirSourceSpan, line: *SourceLine) {
 
 #scope_file
 report :: (span: IR.ZirSourceSpan, severity: *u8, code: *u8, details: *Check.DiagnosticDetails, message: *u8, message_length: s32, buffers: *DiagnosticVBuffers) {
-    snprintf(cast(*u8)(*(((buffers).message).items)), cast(usize)size_of(Parser.ParserArray8192_u8), ParserCString("%s"), message)
+    snprintf(cast(*u8)(*(((buffers).message).items)), cast(usize)size_of(FixedArray(u8, 8192)), ParserCString("%s"), message)
     json: s32 = DiagnosticJsonEnabled()
     warning: s32 = cast(s32)(strcmp(severity, ParserCString("warning")) == 0)
     FrontendCacheDiagnostic()
@@ -370,7 +371,7 @@ report :: (span: IR.ZirSourceSpan, severity: *u8, code: *u8, details: *Check.Dia
         put(out, ParserCString(",\"code\":"))
         omitted |= string_local(out, code, cast(usize)(128))
         put(out, ParserCString(",\"message\":"))
-        clipped: s32 = cast(s32)(((string_local(out, cast(*u8)(*(((buffers).message).items)), cast(usize)(2048)) != 0) || (message_length < 0)) || (cast(usize)(message_length) >= cast(usize)size_of(Parser.ParserArray8192_u8)))
+        clipped: s32 = cast(s32)(((string_local(out, cast(*u8)(*(((buffers).message).items)), cast(usize)(2048)) != 0) || (message_length < 0)) || (cast(usize)(message_length) >= cast(usize)size_of(FixedArray(u8, 8192))))
         put(out, ParserCString(","))
         json_span(out, span)
         omitted |= cast(s32)(strlen(SpanPath(span)) > cast(usize)(1024))
@@ -410,8 +411,8 @@ report :: (span: IR.ZirSourceSpan, severity: *u8, code: *u8, details: *Check.Dia
             omitted = 1
             put(out, ParserCString(",\"cause\":null"))
         }
-        keys: ParserArray5__u8 = .{items = .{ParserCString("expected_type"), ParserCString("actual_type"), ParserCString("target"), ParserCString("capability"), ParserCString("suggested_name")}}
-        values: ParserArray5__u8 = .{items = .{(ifx (details != null) then (details).expected_type else null), (ifx (details != null) then (details).actual_type else null), (ifx (details != null) then (details).target else null), (ifx (details != null) then (details).capability else null), (ifx (details != null) then (details).suggested_name else null)}}
+        keys: FixedArray(*u8, 5) = .{items = .{ParserCString("expected_type"), ParserCString("actual_type"), ParserCString("target"), ParserCString("capability"), ParserCString("suggested_name")}}
+        values: FixedArray(*u8, 5) = .{items = .{(ifx (details != null) then (details).expected_type else null), (ifx (details != null) then (details).actual_type else null), (ifx (details != null) then (details).target else null), (ifx (details != null) then (details).capability else null), (ifx (details != null) then (details).suggested_name else null)}}
         {
             i: usize = cast(usize)(0)
             while check_loop_23 := (i < cast(usize)(5)) {
@@ -473,8 +474,8 @@ report :: (span: IR.ZirSourceSpan, severity: *u8, code: *u8, details: *Check.Dia
             omitted = 1
             put(out, ParserCString(",\"alternatives\":[]"))
         }
-        tail: ParserArray100_u8
-        count: s32 = snprintf(cast(*u8)(*((tail).items)), cast(usize)size_of(ParserArray100_u8), ParserCString(",\"truncation\":{\"message\":%s,\"metadata\":%s}}\n"), (ifx (clipped != 0) then ParserCString("true") else ParserCString("false")), (ifx (omitted != 0) then ParserCString("true") else ParserCString("false")))
+        tail: FixedArray(u8, 100)
+        count: s32 = snprintf(cast(*u8)(*((tail).items)), cast(usize)size_of(FixedArray(u8, 100)), ParserCString(",\"truncation\":{\"message\":%s,\"metadata\":%s}}\n"), (ifx (clipped != 0) then ParserCString("true") else ParserCString("false")), (ifx (omitted != 0) then ParserCString("true") else ParserCString("false")))
         memcpy(cast(*void)(cast(*u8)(cast(usize)(cast(*u8)(*(((out).bytes).items))) + cast(usize)((out).count) * size_of(u8))), cast(*void)(cast(*u8)(*((tail).items))), cast(usize)(count))
         (out).count += cast(usize)(count)
         if (json != 0) {

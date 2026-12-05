@@ -23,6 +23,31 @@ typedef struct KeptEntry KeptEntry;
 typedef struct KeptTexts KeptTexts;
 #endif
 #endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_ea874f7d080489d2
+#define ZIRAN_CONCRETE_FORWARD___type_ea874f7d080489d2
+typedef struct __type_ea874f7d080489d2 __type_ea874f7d080489d2;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_7db685753cd30452
+#define ZIRAN_CONCRETE_FORWARD___type_7db685753cd30452
+typedef struct __type_7db685753cd30452 __type_7db685753cd30452;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_d1d99a9e9293b500
+#define ZIRAN_CONCRETE_FORWARD___type_d1d99a9e9293b500
+typedef struct __type_d1d99a9e9293b500 __type_d1d99a9e9293b500;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_8dfd462b5dcb1db8
+#define ZIRAN_CONCRETE_FORWARD___type_8dfd462b5dcb1db8
+typedef struct __type_8dfd462b5dcb1db8 __type_8dfd462b5dcb1db8;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_886b81749fad34cb
+#define ZIRAN_CONCRETE_FORWARD___type_886b81749fad34cb
+typedef struct __type_886b81749fad34cb __type_886b81749fad34cb;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_887289749fb36111
+#define ZIRAN_CONCRETE_FORWARD___type_887289749fb36111
+typedef struct __type_887289749fb36111 __type_887289749fb36111;
+#endif
+#include "fixed_array.h"
 #include "ir.h"
 #include "context_types.h"
 #include "parse_types.h"
@@ -57,6 +82,48 @@ struct KeptTexts {
     size_t block_used;
     size_t block_size;
     int32_t lock;
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_ea874f7d080489d2
+#define ZIRAN_CONCRETE___type_ea874f7d080489d2
+
+struct __type_ea874f7d080489d2 {
+    uint8_t items[1];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_7db685753cd30452
+#define ZIRAN_CONCRETE___type_7db685753cd30452
+
+struct __type_7db685753cd30452 {
+    CompilerKeptText items[128];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_d1d99a9e9293b500
+#define ZIRAN_CONCRETE___type_d1d99a9e9293b500
+
+struct __type_d1d99a9e9293b500 {
+    uint8_t items[4096];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_8dfd462b5dcb1db8
+#define ZIRAN_CONCRETE___type_8dfd462b5dcb1db8
+
+struct __type_8dfd462b5dcb1db8 {
+    uint8_t items[256];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_886b81749fad34cb
+#define ZIRAN_CONCRETE___type_886b81749fad34cb
+
+struct __type_886b81749fad34cb {
+    uint8_t items[40];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_887289749fb36111
+#define ZIRAN_CONCRETE___type_887289749fb36111
+
+struct __type_887289749fb36111 {
+    uint8_t items[24];
 };
 #endif
 uint8_t* SpanPath(ZirSourceSpan span);

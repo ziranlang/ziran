@@ -1,3 +1,4 @@
+#import, file "../support/fixed_array.zi";
 #import, file "../host/foreign_ir.zi";
 // Compiler support: document. Algorithms are maintained in Ziran.
 using IR :: #import, file "../ir/ir.zi";
@@ -18,7 +19,7 @@ Sha256Begin :: (hash: *Sha256) #foreign compiler "Sha256Begin";
 Sha256End :: (hash: *Sha256, digest: *u8) #foreign compiler "Sha256End";
 exit :: (__status: s32) #foreign libc "exit";
 memcpy :: (__dest: *void, __src: *void, __n: usize) -> *void #foreign libc "memcpy";
-document_DocumentDigest_digits: S14.ParserArray17_u8 = .{items = .{48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 97, 98, 99, 100, 101, 102, 0}};
+document_DocumentDigest_digits: FixedArray(u8, 17) = .{items = .{48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 97, 98, 99, 100, 101, 102, 0}};
 
 #scope_file
 free_documents :: (value: *void) {
@@ -40,14 +41,14 @@ documents :: () -> *DocumentStore {
 #scope_export
 #program_export "DocumentDigest"
 DocumentDigest :: (bytes: *void, count: usize, hex: *u8) {
-    digest: S14.ParserArray32_u8
+    digest: FixedArray(u8, 32)
     hash: Sha256
     Sha256Begin(*(hash))
     Sha256Add(*(hash), bytes, count)
     Sha256End(*(hash), cast(*u8)(*((digest).items)))
     {
         i: usize = cast(usize)(0)
-        while check_loop_12 := (i < cast(usize)size_of(S14.ParserArray32_u8)) {
+        while check_loop_12 := (i < cast(usize)size_of(FixedArray(u8, 32))) {
             (hex)[(i * cast(usize)(2))] = (document_DocumentDigest_digits).items[(cast(s32)((digest).items[i]) >> 4)]
             (hex)[((i * cast(usize)(2)) + cast(usize)(1))] = (document_DocumentDigest_digits).items[(cast(s32)((digest).items[i]) & 15)]
             S15SupportPost4(*(i))
@@ -113,9 +114,9 @@ DocumentForSpan :: (module: *IR.ZirModule, span: IR.ZirSourceSpan) -> *Check.Zir
     if !(strcmp(SpanPath(span), cast(*u8)(*((module).source_path))) != 0) {
         return cast(*Check.ZirDocument)((module).document)
     }
-    path: Parser.ParserArray1024_u8
+    path: FixedArray(u8, 1024)
     source: *u8 = SpanPath(span)
-    if (snprintf(cast(*u8)(*((path).items)), cast(usize)size_of(Parser.ParserArray1024_u8), ParserCString("%s%s%s"), (ifx (cast(s32)(cast(s8)((source)[0])) == 47) then ParserCString("") else cast(*u8)(*((module).source_root))), (ifx ((cast(s32)(cast(s8)((source)[0])) == 47) || !(((module).source_root)[0] != 0)) then ParserCString("") else ParserCString("/")), source) >= cast(s32)(cast(usize)size_of(Parser.ParserArray1024_u8))) {
+    if (snprintf(cast(*u8)(*((path).items)), cast(usize)size_of(FixedArray(u8, 1024)), ParserCString("%s%s%s"), (ifx (cast(s32)(cast(s8)((source)[0])) == 47) then ParserCString("") else cast(*u8)(*((module).source_root))), (ifx ((cast(s32)(cast(s8)((source)[0])) == 47) || !(((module).source_root)[0] != 0)) then ParserCString("") else ParserCString("/")), source) >= cast(s32)(cast(usize)size_of(FixedArray(u8, 1024)))) {
         return null
     }
     previous: *CompilerContext = CompilerContextSelect(cast(*CompilerContext)((module).context))
@@ -138,7 +139,7 @@ DocumentMarkRewritten :: (path: *u8) {
 #program_export "DocumentRecord"
 DocumentRecord :: (path: *u8, bytes: *u8, count: usize) -> *Check.ZirDocument {
     memory: *void = CompilerMemoryPause()
-    hash: Check.CheckArray65_u8
+    hash: FixedArray(u8, 65)
     DocumentDigest(cast(*void)(bytes), count, cast(*u8)(*((hash).items)))
     previous: *Check.ZirDocument = DocumentFind(path)
     if (((previous != null) && ((previous).bytes == count)) && !(strcmp(cast(*u8)(*(((previous).sha256).items)), cast(*u8)(*((hash).items))) != 0)) {
@@ -189,7 +190,7 @@ DocumentRecord :: (path: *u8, bytes: *u8, count: usize) -> *Check.ZirDocument {
     S15SupportPost4(*((store).count))
     (item).context = cast(*void)(CompilerContextCurrent())
     (item).file = SourceFile(path)
-    memcpy(cast(*void)(cast(*u8)(*(((item).sha256).items))), cast(*void)(cast(*u8)(*((hash).items))), cast(usize)size_of(Check.CheckArray65_u8))
+    memcpy(cast(*void)(cast(*u8)(*(((item).sha256).items))), cast(*void)(cast(*u8)(*((hash).items))), cast(usize)size_of(FixedArray(u8, 65)))
     (item).bytes = count
     (item).line_count = lines
     (item).next = (documents()).head

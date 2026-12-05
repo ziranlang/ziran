@@ -1,3 +1,4 @@
+#import, file "../support/fixed_array.zi";
 #import, file "../host/foreign_ir.zi";
 // Load and resolve explicit source or checked IR inputs and their module graph.
 IR :: #import, file "../ir/ir.zi";
@@ -50,10 +51,6 @@ DocumentRecord :: (path: *u8, bytes: *u8, count: usize) -> *Check.ZirDocument #f
 DocumentFind :: (path: *u8) -> *Check.ZirDocument #foreign compiler "DocumentFind";
 
 
-ParserArray32__u8 :: struct {
-    items: [32]*u8
-}
-
 LoadContext :: struct {
     set: *IR.ProgramSet
     root: *u8
@@ -62,7 +59,7 @@ LoadContext :: struct {
     module_path_count: s32
     defines: **u8
     define_count: s32
-    active: ParserArray32__u8
+    active: FixedArray(*u8, 32)
     active_count: s32
     packages: *Packages.ZirPackageMap
     converted: Converted.SourceMap
@@ -89,47 +86,19 @@ load_converted :: (context: *LoadContext) -> *Converted.SourceMap {
     return *context.converted
 }
 
-ParserArray2048_u8 :: struct {
-    items: [2048]u8
-}
-
-ParserArray3072_u8 :: struct {
-    items: [3072]u8
-}
-
 LoadImportBuffers :: struct {
-    directory: ParserArray2048_u8
-    owner_file: ParserArray3072_u8
-    mapped_path: ParserArray3072_u8
-    parent: ParserArray3072_u8
-    module_root: ParserArray3072_u8
-    candidate: ParserArray3072_u8
-}
-
-ParserArray1024_u8 :: struct {
-    items: [1024]u8
-}
-
-ParserArray128_u8 :: struct {
-    items: [128]u8
-}
-
-ParserArray5__IR_ZirModule :: struct {
-    items: [5]*IR.ZirModule
-}
-
-ParserArray4096_u8 :: struct {
-    items: [4096]u8
-}
-
-ParserArray14_u8 :: struct {
-    items: [14]u8
+    directory: FixedArray(u8, 2048)
+    owner_file: FixedArray(u8, 3072)
+    mapped_path: FixedArray(u8, 3072)
+    parent: FixedArray(u8, 3072)
+    module_root: FixedArray(u8, 3072)
+    candidate: FixedArray(u8, 3072)
 }
 
 ToolchainStandardDirectory_resolved: s32;
-ToolchainStandardDirectory_directory: ParserArray1024_u8;
+ToolchainStandardDirectory_directory: FixedArray(u8, 1024);
 ToolchainIncludeDirectory_resolved: s32;
-ToolchainIncludeDirectory_directory: ParserArray1024_u8;
+ToolchainIncludeDirectory_directory: FixedArray(u8, 1024);
 canonical_standard_directory_resolved: s32;
 canonical_standard_directory_directory: *u8;
 PersistenceSet0 :: (p: *u8, value: u8) -> u8 { p[0] = value; return value }
@@ -158,8 +127,8 @@ load_import_scratch :: (context_local: *LoadContext, owner_source: *u8, owner_ro
 
 #scope_file
 toolchain_directory_usable :: (path: *u8, probe_file: *u8) -> s32 {
-    probe: ParserArray1024_u8
-    return cast(s32)((snprintf(cast(*u8)(*((probe).items)), cast(usize)size_of(ParserArray1024_u8), ParserCString("%s/%s"), path, probe_file) < cast(s32)(cast(usize)size_of(ParserArray1024_u8))) && (CompilerPathIsRegular(cast(*u8)(*((probe).items))) != 0))
+    probe: FixedArray(u8, 1024)
+    return cast(s32)((snprintf(cast(*u8)(*((probe).items)), cast(usize)size_of(FixedArray(u8, 1024)), ParserCString("%s/%s"), path, probe_file) < cast(s32)(cast(usize)size_of(FixedArray(u8, 1024)))) && (CompilerPathIsRegular(cast(*u8)(*((probe).items))) != 0))
 }
 
 
@@ -173,8 +142,8 @@ toolchain_directory :: (name: *u8, probe_file: *u8, variable: *u8, built: *u8, d
         }
         return
     }
-    executable: ParserArray1024_u8
-    length: s32 = ExecutablePath(cast(*u8)(*((executable).items)), cast(usize)size_of(ParserArray1024_u8))
+    executable: FixedArray(u8, 1024)
+    length: s32 = ExecutablePath(cast(*u8)(*((executable).items)), cast(usize)size_of(FixedArray(u8, 1024)))
     if (length > 0) {
         (executable).items[length] = cast(u8)(0)
         {
@@ -189,8 +158,8 @@ toolchain_directory :: (name: *u8, probe_file: *u8, variable: *u8, built: *u8, d
                     PersistencePost1(*(up))
                     continue check_loop_1
                 }
-                candidate: ParserArray1024_u8
-                if ((snprintf(cast(*u8)(*((candidate).items)), cast(usize)size_of(ParserArray1024_u8), ParserCString("%s/%s"), cast(*u8)(*((executable).items)), name) < cast(s32)(cast(usize)size_of(ParserArray1024_u8))) && (toolchain_directory_usable(cast(*u8)(*((candidate).items)), probe_file) != 0)) {
+                candidate: FixedArray(u8, 1024)
+                if ((snprintf(cast(*u8)(*((candidate).items)), cast(usize)size_of(FixedArray(u8, 1024)), ParserCString("%s/%s"), cast(*u8)(*((executable).items)), name) < cast(s32)(cast(usize)size_of(FixedArray(u8, 1024)))) && (toolchain_directory_usable(cast(*u8)(*((candidate).items)), probe_file) != 0)) {
                     copy_text(directory, size, cast(*u8)(*((candidate).items)))
                     return
                 }
@@ -207,7 +176,7 @@ toolchain_directory :: (name: *u8, probe_file: *u8, variable: *u8, built: *u8, d
 #scope_export
 ToolchainStandardDirectory :: () -> *u8 {
     if !(ToolchainStandardDirectory_resolved != 0) {
-        toolchain_directory(ParserCString("std"), ParserCString("text.zi"), ParserCString("ZIRAN_STD"), CompilerBuiltinDirectory(0), cast(*u8)(*((ToolchainStandardDirectory_directory).items)), cast(usize)size_of(ParserArray1024_u8))
+        toolchain_directory(ParserCString("std"), ParserCString("text.zi"), ParserCString("ZIRAN_STD"), CompilerBuiltinDirectory(0), cast(*u8)(*((ToolchainStandardDirectory_directory).items)), cast(usize)size_of(FixedArray(u8, 1024)))
     }
     ToolchainStandardDirectory_resolved = 1
     return (ifx ((ToolchainStandardDirectory_directory).items[0] != 0) then cast(*u8)(*((ToolchainStandardDirectory_directory).items)) else null)
@@ -217,7 +186,7 @@ ToolchainStandardDirectory :: () -> *u8 {
 #scope_export
 ToolchainIncludeDirectory :: () -> *u8 {
     if !(ToolchainIncludeDirectory_resolved != 0) {
-        toolchain_directory(ParserCString("include"), ParserCString("zir_string.h"), ParserCString("ZIRAN_INCLUDE"), CompilerBuiltinDirectory(1), cast(*u8)(*((ToolchainIncludeDirectory_directory).items)), cast(usize)size_of(ParserArray1024_u8))
+        toolchain_directory(ParserCString("include"), ParserCString("zir_string.h"), ParserCString("ZIRAN_INCLUDE"), CompilerBuiltinDirectory(1), cast(*u8)(*((ToolchainIncludeDirectory_directory).items)), cast(usize)size_of(FixedArray(u8, 1024)))
     }
     ToolchainIncludeDirectory_resolved = 1
     return (ifx ((ToolchainIncludeDirectory_directory).items[0] != 0) then cast(*u8)(*((ToolchainIncludeDirectory_directory).items)) else null)
@@ -281,12 +250,12 @@ module_loaded :: (set: *IR.ProgramSet, target: *u8) -> s32 {
                 m: s32 = 0
                 while check_loop_6 := (m < (((set).programs)[i]).module_count) {
                     module: *IR.ZirModule = cast(*IR.ZirModule)(cast(usize)((((set).programs)[i]).modules) + cast(usize)(m) * size_of(IR.ZirModule))
-                    stem: ParserArray1024_u8
+                    stem: FixedArray(u8, 1024)
                     length: usize
                     if (strcmp(cast(*u8)(*((module).name)), target) == 0) {
                         return 1
                     }
-                    if (snprintf(cast(*u8)(*((stem).items)), cast(usize)size_of(ParserArray1024_u8), ParserCString("%s"), cast(*u8)(*((module).source_path))) >= cast(s32)(cast(usize)size_of(ParserArray1024_u8))) {
+                    if (snprintf(cast(*u8)(*((stem).items)), cast(usize)size_of(FixedArray(u8, 1024)), ParserCString("%s"), cast(*u8)(*((module).source_path))) >= cast(s32)(cast(usize)size_of(FixedArray(u8, 1024)))) {
                         PersistencePost1(*(m))
                         continue check_loop_6
                     }
@@ -397,7 +366,7 @@ import_loaded :: (context_local: *LoadContext, import_local: *IR.ZirImport, path
             i: s32 = 0
             while check_loop_10 := (i < (set).count) {
                 if ((strcmp((cast(**u8)set.paths)[i], authored) == 0) && ((((set).programs)[i]).module_count == 1)) {
-                    snprintf(cast(*u8)(*((import_local).target)), cast(usize)size_of(ParserArray1024_u8), ParserCString("%s"), cast(*u8)(*((((((set).programs)[i]).modules)[0]).name)))
+                    snprintf(cast(*u8)(*((import_local).target)), cast(usize)size_of(FixedArray(u8, 1024)), ParserCString("%s"), cast(*u8)(*((((((set).programs)[i]).modules)[0]).name)))
                 }
                 PersistencePost1(*(i))
             }
@@ -659,13 +628,13 @@ add_program_named :: (context_local: *LoadContext, path: *u8, root: *u8, identit
         return 0
     }
     if (identity != cast(*u8)((null))) {
-        if (((program).module_count != 1) || (snprintf(cast(*u8)(*((((program).modules)[0]).source_path)), cast(usize)size_of(ParserArray1024_u8), ParserCString("%s.zi"), identity) >= cast(s32)(cast(usize)size_of(ParserArray1024_u8)))) {
+        if (((program).module_count != 1) || (snprintf(cast(*u8)(*((((program).modules)[0]).source_path)), cast(usize)size_of(FixedArray(u8, 1024)), ParserCString("%s.zi"), identity) >= cast(s32)(cast(usize)size_of(FixedArray(u8, 1024))))) {
             Diagnostic(Span(path, 1, 1), ParserCString("module.identity"), ParserCString("directory module has an invalid identity: %s"), identity)
             ProgramFree(program)
             CompilerFree(cast(*void)(canonical))
             return 0
         }
-        snprintf(cast(*u8)(*((((program).modules)[0]).name)), cast(usize)size_of(ParserArray128_u8), ParserCString("%s"), identity)
+        snprintf(cast(*u8)(*((((program).modules)[0]).name)), cast(usize)size_of(FixedArray(u8, 128)), ParserCString("%s"), identity)
     }
     scope: *u8 = module_path_package(context_local, canonical)
     found: *u8 = module_path_package(context_local, path)
@@ -678,14 +647,14 @@ add_program_named :: (context_local: *LoadContext, path: *u8, root: *u8, identit
         return 0
     }
     if (!(Serial.PathIsIR(path) != 0) && (package_scoped(context_local, scope) != 0)) {
-        scoped: ParserArray128_u8
-        if ((((program).module_count != 1) || !(package_identity(scope, cast(*u8)(*((((program).modules)[0]).name)), cast(*u8)(*((scoped).items)), cast(usize)size_of(ParserArray128_u8)) != 0)) || (snprintf(cast(*u8)(*((((program).modules)[0]).source_path)), cast(usize)size_of(ParserArray1024_u8), ParserCString("%s.zi"), cast(*u8)(*((scoped).items))) >= cast(s32)(cast(usize)size_of(ParserArray1024_u8)))) {
+        scoped: FixedArray(u8, 128)
+        if ((((program).module_count != 1) || !(package_identity(scope, cast(*u8)(*((((program).modules)[0]).name)), cast(*u8)(*((scoped).items)), cast(usize)size_of(FixedArray(u8, 128))) != 0)) || (snprintf(cast(*u8)(*((((program).modules)[0]).source_path)), cast(usize)size_of(FixedArray(u8, 1024)), ParserCString("%s.zi"), cast(*u8)(*((scoped).items))) >= cast(s32)(cast(usize)size_of(FixedArray(u8, 1024))))) {
             Diagnostic(Span(path, 1, 1), ParserCString("module.identity"), ParserCString("package module has an invalid identity: %s"), path)
             ProgramFree(program)
             CompilerFree(cast(*void)(canonical))
             return 0
         }
-        snprintf(cast(*u8)(*((((program).modules)[0]).name)), cast(usize)size_of(ParserArray128_u8), ParserCString("%s"), cast(*u8)(*((scoped).items)))
+        snprintf(cast(*u8)(*((((program).modules)[0]).name)), cast(usize)size_of(FixedArray(u8, 128)), ParserCString("%s"), cast(*u8)(*((scoped).items)))
     }
     if (((context_local).packages != cast(*Packages.ZirPackageMap)((null))) && !(Serial.PathIsIR(path) != 0)) {
         mapped: *u8 = Packages.PackageModuleName((context_local).packages, canonical)
@@ -710,7 +679,7 @@ add_program_named :: (context_local: *LoadContext, path: *u8, root: *u8, identit
                 return 0
             }
         } else {
-            if ((((program).module_count != 1) || (snprintf(cast(*u8)(*((((program).modules)[0]).name)), cast(usize)size_of(ParserArray128_u8), ParserCString("%s"), mapped) >= cast(s32)(cast(usize)size_of(ParserArray128_u8)))) || (snprintf(cast(*u8)(*((((program).modules)[0]).source_path)), cast(usize)size_of(ParserArray1024_u8), ParserCString("%s.zi"), mapped) >= cast(s32)(cast(usize)size_of(ParserArray1024_u8)))) {
+            if ((((program).module_count != 1) || (snprintf(cast(*u8)(*((((program).modules)[0]).name)), cast(usize)size_of(FixedArray(u8, 128)), ParserCString("%s"), mapped) >= cast(s32)(cast(usize)size_of(FixedArray(u8, 128))))) || (snprintf(cast(*u8)(*((((program).modules)[0]).source_path)), cast(usize)size_of(FixedArray(u8, 1024)), ParserCString("%s.zi"), mapped) >= cast(s32)(cast(usize)size_of(FixedArray(u8, 1024))))) {
                 Diagnostic(Span(path, 1, 1), ParserCString("package.identity"), ParserCString("invalid mapped module identity"))
                 ProgramFree(program)
                 CompilerFree(cast(*void)(canonical))
@@ -816,11 +785,11 @@ path_within :: (path: *u8, directory: *u8) -> s32 {
 standard_search_path :: (context_local: *LoadContext, i: s32) -> s32 {
     directory: *u8 = ((context_local).module_paths)[i]
     base: *u8 = strrchr(directory, 47)
-    probe: ParserArray2048_u8
+    probe: FixedArray(u8, 2048)
     if (((context_local).module_path_names)[i] != cast(*u8)((null))) {
         return cast(s32)(strcmp(((context_local).module_path_names)[i], ParserCString("std")) == 0)
     }
-    return cast(s32)((((base != cast(*u8)((null))) && (strcmp(cast(*u8)(cast(usize)(base) + cast(usize)(1) * size_of(u8)), ParserCString("std")) == 0)) && (snprintf(cast(*u8)(*((probe).items)), cast(usize)size_of(ParserArray2048_u8), ParserCString("%s/text.zi"), directory) < cast(s32)(cast(usize)size_of(ParserArray2048_u8)))) && (CompilerPathIsRegular(cast(*u8)(*((probe).items))) != 0))
+    return cast(s32)((((base != cast(*u8)((null))) && (strcmp(cast(*u8)(cast(usize)(base) + cast(usize)(1) * size_of(u8)), ParserCString("std")) == 0)) && (snprintf(cast(*u8)(*((probe).items)), cast(usize)size_of(FixedArray(u8, 2048)), ParserCString("%s/text.zi"), directory) < cast(s32)(cast(usize)size_of(FixedArray(u8, 2048))))) && (CompilerPathIsRegular(cast(*u8)(*((probe).items))) != 0))
 }
 
 
@@ -903,12 +872,12 @@ loaded_module_path :: (set: *IR.ProgramSet, target: *u8) -> *u8 {
                 m: s32 = 0
                 while check_loop_17 := (m < (((set).programs)[i]).module_count) {
                     module: *IR.ZirModule = cast(*IR.ZirModule)(cast(usize)((((set).programs)[i]).modules) + cast(usize)(m) * size_of(IR.ZirModule))
-                    stem: ParserArray1024_u8
+                    stem: FixedArray(u8, 1024)
                     length: usize
                     if (strcmp(cast(*u8)(*((module).name)), target) == 0) {
                         return (cast(**u8)set.paths)[i]
                     }
-                    if (snprintf(cast(*u8)(*((stem).items)), cast(usize)size_of(ParserArray1024_u8), ParserCString("%s"), cast(*u8)(*((module).source_path))) >= cast(s32)(cast(usize)size_of(ParserArray1024_u8))) {
+                    if (snprintf(cast(*u8)(*((stem).items)), cast(usize)size_of(FixedArray(u8, 1024)), ParserCString("%s"), cast(*u8)(*((module).source_path))) >= cast(s32)(cast(usize)size_of(FixedArray(u8, 1024)))) {
                         PersistencePost1(*(m))
                         continue check_loop_17
                     }
@@ -998,12 +967,12 @@ module_target :: (target: *u8) -> s32 {
 
 #scope_file
 try_module :: (context_local: *LoadContext, directory: *u8, load_root: *u8, target: *u8, prefer_ir: s32, import_local: *IR.ZirImport) -> s32 {
-    candidate: ParserArray2048_u8
+    candidate: FixedArray(u8, 2048)
     extensions: SourceCandidates = .{items = .{(ifx prefer_ir != 0 then ParserCString(".zir") else ParserCString(".zi")), ParserCString(".ts"), ParserCString(".tsx"), (ifx prefer_ir != 0 then ParserCString(".zi") else ParserCString(".zir")), ParserCString("/module.zi"), ParserCString("/module.ts"), ParserCString("/module.tsx")}}
     {
         i: s32 = 0
         while check_loop_21 := (i < 7) {
-            if (snprintf(cast(*u8)(*((candidate).items)), cast(usize)size_of(ParserArray2048_u8), ParserCString("%s/%s%s"), directory, target, (extensions).items[i]) >= cast(s32)(cast(usize)size_of(ParserArray2048_u8))) {
+            if (snprintf(cast(*u8)(*((candidate).items)), cast(usize)size_of(FixedArray(u8, 2048)), ParserCString("%s/%s%s"), directory, target, (extensions).items[i]) >= cast(s32)(cast(usize)size_of(FixedArray(u8, 2048)))) {
                 PersistencePost1(*(i))
                 continue check_loop_21
             }
@@ -1019,10 +988,10 @@ try_module :: (context_local: *LoadContext, directory: *u8, load_root: *u8, targ
             PersistencePost1(*(i))
         }
     }
-    if (snprintf(cast(*u8)(*((candidate).items)), cast(usize)size_of(ParserArray2048_u8), ParserCString("%s/%s/module.zi"), directory, target) < cast(s32)(cast(usize)size_of(ParserArray2048_u8))) {
+    if (snprintf(cast(*u8)(*((candidate).items)), cast(usize)size_of(FixedArray(u8, 2048)), ParserCString("%s/%s/module.zi"), directory, target) < cast(s32)(cast(usize)size_of(FixedArray(u8, 2048)))) {
         if (CompilerPathIsRegular(cast(*u8)(*((candidate).items))) != 0) {
-            module_root: ParserArray2048_u8
-            if (snprintf(cast(*u8)(*((module_root).items)), cast(usize)size_of(ParserArray2048_u8), ParserCString("%s/%s"), directory, target) >= cast(s32)(cast(usize)size_of(ParserArray2048_u8))) {
+            module_root: FixedArray(u8, 2048)
+            if (snprintf(cast(*u8)(*((module_root).items)), cast(usize)size_of(FixedArray(u8, 2048)), ParserCString("%s/%s"), directory, target) >= cast(s32)(cast(usize)size_of(FixedArray(u8, 2048)))) {
                 return (-1)
             }
             if !(add_program_named(context_local, cast(*u8)(*((candidate).items)), cast(*u8)(*((module_root).items)), target) != 0) {
@@ -1038,13 +1007,13 @@ try_module :: (context_local: *LoadContext, directory: *u8, load_root: *u8, targ
 
 #scope_file
 plain_candidate :: (context_local: *LoadContext, owner_path: *u8, owner_root: *u8, name: *u8,
-    directory: *ParserArray2048_u8, output: *ParserArray3072_u8) -> *u8 {
+    directory: *FixedArray(u8, 2048), output: *FixedArray(u8, 3072)) -> *u8 {
     slash := strrchr(owner_path, #char "/")
     path := *output.items[0]
-    size: usize = size_of(ParserArray3072_u8)
+    size: usize = size_of(FixedArray(u8, 3072))
     if slash != null {
         length := cast(usize)slash - cast(usize)owner_path
-        if length < size_of(ParserArray2048_u8) {
+        if length < size_of(FixedArray(u8, 2048)) {
             unused memcpy(cast(*void)*directory.items[0], cast(*void)owner_path, length)
             directory.items[length] = 0
             if module_candidate(*directory.items[0], name, path, size) != 0 { return path }
@@ -1070,8 +1039,8 @@ plain_candidate :: (context_local: *LoadContext, owner_path: *u8, owner_root: *u
 load_standard_import :: (context_local: *LoadContext, owner_path: *u8, owner_root: *u8, import_local: *IR.ZirImport, buffers: *LoadImportBuffers) -> s32 {
     set: *IR.ProgramSet = (context_local).set
     home: *u8 = null
-    name: ParserArray128_u8
-    if (snprintf(cast(*u8)(*((name).items)), cast(usize)size_of(ParserArray128_u8), ParserCString("%s"), cast(*u8)(*((import_local).target))) >= cast(s32)(cast(usize)size_of(ParserArray128_u8))) {
+    name: FixedArray(u8, 128)
+    if (snprintf(cast(*u8)(*((name).items)), cast(usize)size_of(FixedArray(u8, 128)), ParserCString("%s"), cast(*u8)(*((import_local).target))) >= cast(s32)(cast(usize)size_of(FixedArray(u8, 128)))) {
         return (-1)
     }
     {
@@ -1080,7 +1049,7 @@ load_standard_import :: (context_local: *LoadContext, owner_path: *u8, owner_roo
             {
                 i: s32 = 0
                 while check_loop_24 := ((home == cast(*u8)((null))) && (i < (context_local).module_path_count)) {
-                    if ((((cast(s32)(((context_local).module_path_names)[i] != cast(*u8)((null)))) == (cast(s32)(pass == 0))) && (standard_search_path(context_local, i) != 0)) && (module_candidate(((context_local).module_paths)[i], cast(*u8)(*((name).items)), cast(*u8)(*(((buffers).candidate).items)), cast(usize)size_of(ParserArray3072_u8)) != 0)) {
+                    if ((((cast(s32)(((context_local).module_path_names)[i] != cast(*u8)((null)))) == (cast(s32)(pass == 0))) && (standard_search_path(context_local, i) != 0)) && (module_candidate(((context_local).module_paths)[i], cast(*u8)(*((name).items)), cast(*u8)(*(((buffers).candidate).items)), cast(usize)size_of(FixedArray(u8, 3072))) != 0)) {
                         home = ((context_local).module_paths)[i]
                     }
                     PersistencePost1(*(i))
@@ -1089,7 +1058,7 @@ load_standard_import :: (context_local: *LoadContext, owner_path: *u8, owner_roo
             PersistencePost1(*(pass))
         }
     }
-    if (((home == cast(*u8)((null))) && (ToolchainStandardDirectory() != cast(*u8)((null)))) && (module_candidate(ToolchainStandardDirectory(), cast(*u8)(*((name).items)), cast(*u8)(*(((buffers).candidate).items)), cast(usize)size_of(ParserArray3072_u8)) != 0)) {
+    if (((home == cast(*u8)((null))) && (ToolchainStandardDirectory() != cast(*u8)((null)))) && (module_candidate(ToolchainStandardDirectory(), cast(*u8)(*((name).items)), cast(*u8)(*(((buffers).candidate).items)), cast(usize)size_of(FixedArray(u8, 3072))) != 0)) {
         home = ToolchainStandardDirectory()
     }
     if (home == cast(*u8)((null))) {
@@ -1104,7 +1073,7 @@ load_standard_import :: (context_local: *LoadContext, owner_path: *u8, owner_roo
         while check_loop_25 := (i < (set).count) {
             if (strcmp((cast(**u8)set.paths)[i], canonical) == 0) {
                 if ((((set).programs)[i]).module_count == 1) {
-                    snprintf(cast(*u8)(*((import_local).target)), cast(usize)size_of(ParserArray1024_u8), ParserCString("%s"), cast(*u8)(*((((((set).programs)[i]).modules)[0]).name)))
+                    snprintf(cast(*u8)(*((import_local).target)), cast(usize)size_of(FixedArray(u8, 1024)), ParserCString("%s"), cast(*u8)(*((((((set).programs)[i]).modules)[0]).name)))
                 }
                 CompilerFree(cast(*void)(canonical))
                 return 1
@@ -1127,20 +1096,20 @@ load_standard_import :: (context_local: *LoadContext, owner_path: *u8, owner_roo
         }
         return cast(s32)(try_module(context_local, home, home, cast(*u8)(*((name).items)), 0, import_local) > 0)
     }
-    identity: ParserArray128_u8
-    if (snprintf(cast(*u8)(*((identity).items)), cast(usize)size_of(ParserArray128_u8), ParserCString("std_%s"), cast(*u8)(*((name).items))) >= cast(s32)(cast(usize)size_of(ParserArray128_u8))) {
+    identity: FixedArray(u8, 128)
+    if (snprintf(cast(*u8)(*((identity).items)), cast(usize)size_of(FixedArray(u8, 128)), ParserCString("std_%s"), cast(*u8)(*((name).items))) >= cast(s32)(cast(usize)size_of(FixedArray(u8, 128)))) {
         Diagnostic((import_local).span, ParserCString("module.identity"), ParserCString("standard module identity is too long: std/%s"), cast(*u8)(*((name).items)))
         return 0
     }
     length: usize = strlen(cast(*u8)(*(((buffers).candidate).items)))
-    snprintf(cast(*u8)(*(((buffers).module_root).items)), cast(usize)size_of(ParserArray3072_u8), ParserCString("%s"), home)
+    snprintf(cast(*u8)(*(((buffers).module_root).items)), cast(usize)size_of(FixedArray(u8, 3072)), ParserCString("%s"), home)
     if ((length > cast(usize)(10)) && (strcmp(cast(*u8)(cast(usize)(cast(*u8)(cast(usize)(cast(*u8)(*(((buffers).candidate).items))) + cast(usize)(length) * size_of(u8))) - cast(usize)(10) * size_of(u8)), ParserCString("/module.zi")) == 0)) {
-        snprintf(cast(*u8)(*(((buffers).module_root).items)), cast(usize)size_of(ParserArray3072_u8), ParserCString("%.*s"), cast(s32)(((length - cast(usize)(10)))), cast(*u8)(*(((buffers).candidate).items)))
+        snprintf(cast(*u8)(*(((buffers).module_root).items)), cast(usize)size_of(FixedArray(u8, 3072)), ParserCString("%.*s"), cast(s32)(((length - cast(usize)(10)))), cast(*u8)(*(((buffers).candidate).items)))
     }
     if !(add_program_named(context_local, cast(*u8)(*(((buffers).candidate).items)), cast(*u8)(*(((buffers).module_root).items)), cast(*u8)(*((identity).items))) != 0) {
         return 0
     }
-    snprintf(cast(*u8)(*((import_local).target)), cast(usize)size_of(ParserArray1024_u8), ParserCString("%s"), cast(*u8)(*((identity).items)))
+    snprintf(cast(*u8)(*((import_local).target)), cast(usize)size_of(FixedArray(u8, 1024)), ParserCString("%s"), cast(*u8)(*((identity).items)))
     return 1
 }
 
@@ -1187,8 +1156,8 @@ load_import_with_buffers :: (context_local: *LoadContext, owner_source: *u8, own
         if slash == null { return 0 }
         length := cast(s32)(cast(usize)slash - cast(usize)owner_source)
         candidate := *buffers.candidate.items[0]
-        if snprintf(candidate, size_of(ParserArray3072_u8), ParserCString("%.*s/%s"),
-            length, owner_source, *import_local.signature[3]) >= cast(s32)size_of(ParserArray3072_u8) { return 0 }
+        if snprintf(candidate, size_of(FixedArray(u8, 3072)), ParserCString("%.*s/%s"),
+            length, owner_source, *import_local.signature[3]) >= cast(s32)size_of(FixedArray(u8, 3072)) { return 0 }
         if Serial.PathIsIR(candidate) == 0 || add_program(context_local, candidate, owner_root) == 0 { return 0 }
         canonical := CanonicalPath(candidate)
         defer { CompilerFree(cast(*void)canonical) }
@@ -1205,7 +1174,7 @@ load_import_with_buffers :: (context_local: *LoadContext, owner_source: *u8, own
     }
     if ((((context_local).packages != cast(*Packages.ZirPackageMap)((null))) && (prefer_ir != 0)) && (Packages.PackageModuleName((context_local).packages, owner_source) != cast(*u8)((null)))) {
         owner: *u8 = Packages.PackageOwner((context_local).packages, owner_source)
-        if ((owner == cast(*u8)((null))) || !(Packages.PackageResolveSaved((context_local).packages, owner, target, cast(*u8)(*(((buffers).mapped_path).items)), cast(usize)size_of(ParserArray3072_u8)) != 0)) {
+        if ((owner == cast(*u8)((null))) || !(Packages.PackageResolveSaved((context_local).packages, owner, target, cast(*u8)(*(((buffers).mapped_path).items)), cast(usize)size_of(FixedArray(u8, 3072))) != 0)) {
             Diagnostic((import_local).span, ParserCString("package.not_found"), ParserCString("saved import %s is outside the dependency scope of %s"), target, owner_source)
             return 0
         }
@@ -1216,8 +1185,8 @@ load_import_with_buffers :: (context_local: *LoadContext, owner_source: *u8, own
             return 1
         }
         owner: *u8 = Packages.PackageOwner((context_local).packages, owner_source)
-        mapped_name: ParserArray128_u8
-        if ((owner == cast(*u8)((null))) || !(Packages.PackageResolve((context_local).packages, owner, target, cast(*u8)(*(((buffers).mapped_path).items)), cast(usize)size_of(ParserArray3072_u8), cast(*u8)(*((mapped_name).items)), cast(usize)size_of(ParserArray128_u8)) != 0)) {
+        mapped_name: FixedArray(u8, 128)
+        if ((owner == cast(*u8)((null))) || !(Packages.PackageResolve((context_local).packages, owner, target, cast(*u8)(*(((buffers).mapped_path).items)), cast(usize)size_of(FixedArray(u8, 3072)), cast(*u8)(*((mapped_name).items)), cast(usize)size_of(FixedArray(u8, 128))) != 0)) {
             choices: *u8 = (ifx (owner == cast(*u8)((null))) then null else Packages.PackageAmbiguity((context_local).packages, owner, target))
             if (choices != cast(*u8)((null))) {
                 Diagnostic((import_local).span, ParserCString("package.ambiguous"), ParserCString("module %s is exported by more than one dependency; import one of %s"), target, choices)
@@ -1230,10 +1199,10 @@ load_import_with_buffers :: (context_local: *LoadContext, owner_source: *u8, own
             }
             return 0
         }
-        snprintf(cast(*u8)(*((import_local).target)), cast(usize)size_of(ParserArray1024_u8), ParserCString("%s"), cast(*u8)(*((mapped_name).items)))
+        snprintf(cast(*u8)(*((import_local).target)), cast(usize)size_of(FixedArray(u8, 1024)), ParserCString("%s"), cast(*u8)(*((mapped_name).items)))
         // Reuse is decided by the mapped canonical file in add_program_named,
         // never by an unrelated source that happens to have the same name.
-        snprintf(cast(*u8)(*(((buffers).parent).items)), cast(usize)size_of(ParserArray3072_u8), ParserCString("%s"), cast(*u8)(*(((buffers).mapped_path).items)))
+        snprintf(cast(*u8)(*(((buffers).parent).items)), cast(usize)size_of(FixedArray(u8, 3072)), ParserCString("%s"), cast(*u8)(*(((buffers).mapped_path).items)))
         slash: *u8 = strrchr(cast(*u8)(*(((buffers).parent).items)), 47)
         if (slash == cast(*u8)((null))) {
             return 0
@@ -1258,19 +1227,19 @@ load_import_with_buffers :: (context_local: *LoadContext, owner_source: *u8, own
             Diagnostic((import_local).span, ParserCString("package.project"), ParserCString("package import %s needs a project (run with --project next to a ziran.toml that depends on it) or --module-path %.*s=DIR"), target, cast(s32)(prefix), target)
             return 0
         }
-        package: ParserArray128_u8
-        snprintf(cast(*u8)(*((package).items)), cast(usize)size_of(ParserArray128_u8), ParserCString("%.*s"), cast(s32)(prefix), target)
+        package: FixedArray(u8, 128)
+        snprintf(cast(*u8)(*((package).items)), cast(usize)size_of(FixedArray(u8, 128)), ParserCString("%.*s"), cast(s32)(prefix), target)
         memmove(cast(*void)(cast(*u8)(*((import_local).target))), cast(*void)(cast(*u8)(cast(usize)(cast(*u8)(cast(usize)(target) + cast(usize)(prefix) * size_of(u8))) + cast(usize)(1) * size_of(u8))), (strlen(cast(*u8)(cast(usize)(cast(*u8)(cast(usize)(target) + cast(usize)(prefix) * size_of(u8))) + cast(usize)(1) * size_of(u8))) + cast(usize)(1)))
         standard_import = cast(s32)((strcmp(cast(*u8)(*((package).items)), ParserCString("std")) == 0) && !(package_scoped(context_local, cast(*u8)(*((package).items))) != 0))
         if ((named != 0) && !(standard_import != 0)) {
-            identity: ParserArray128_u8
-            snprintf(cast(*u8)(*((identity).items)), cast(usize)size_of(ParserArray128_u8), ParserCString("%s"), target)
-            if ((package_scoped(context_local, cast(*u8)(*((package).items))) != 0) && !(package_identity(cast(*u8)(*((package).items)), target, cast(*u8)(*((identity).items)), cast(usize)size_of(ParserArray128_u8)) != 0)) {
+            identity: FixedArray(u8, 128)
+            snprintf(cast(*u8)(*((identity).items)), cast(usize)size_of(FixedArray(u8, 128)), ParserCString("%s"), target)
+            if ((package_scoped(context_local, cast(*u8)(*((package).items))) != 0) && !(package_identity(cast(*u8)(*((package).items)), target, cast(*u8)(*((identity).items)), cast(usize)size_of(FixedArray(u8, 128))) != 0)) {
                 Diagnostic((import_local).span, ParserCString("module.identity"), ParserCString("package module identity is too long: %s/%s"), cast(*u8)(*((package).items)), target)
                 return 0
             }
             if (module_loaded(set, cast(*u8)(*((identity).items))) != 0) {
-                snprintf(cast(*u8)(*((import_local).target)), cast(usize)size_of(ParserArray1024_u8), ParserCString("%s"), cast(*u8)(*((identity).items)))
+                snprintf(cast(*u8)(*((import_local).target)), cast(usize)size_of(FixedArray(u8, 1024)), ParserCString("%s"), cast(*u8)(*((identity).items)))
                 return 1
             }
             {
@@ -1298,7 +1267,7 @@ load_import_with_buffers :: (context_local: *LoadContext, owner_source: *u8, own
             if (CompilerPathIsRegular(SpanPath((import_local).span)) != 0) {
                 owner_path = SpanPath((import_local).span)
             } else {
-                if (snprintf(cast(*u8)(*(((buffers).owner_file).items)), cast(usize)size_of(ParserArray3072_u8), ParserCString("%s/%s"), owner_root, SpanPath((import_local).span)) < cast(s32)(cast(usize)size_of(ParserArray3072_u8))) {
+                if (snprintf(cast(*u8)(*(((buffers).owner_file).items)), cast(usize)size_of(FixedArray(u8, 3072)), ParserCString("%s/%s"), owner_root, SpanPath((import_local).span)) < cast(s32)(cast(usize)size_of(FixedArray(u8, 3072)))) {
                     owner_path = cast(*u8)(*(((buffers).owner_file).items))
                 }
             }
@@ -1321,7 +1290,7 @@ load_import_with_buffers :: (context_local: *LoadContext, owner_source: *u8, own
     slash: *u8 = strrchr(owner_path, 47)
     if (!(prefer_ir != 0) && (strncmp(cast(*u8)(*((import_local).signature)), ParserCString("dir:"), cast(usize)(4)) == 0)) {
         directory_length: usize = (ifx (slash == cast(*u8)((null))) then cast(usize)(0) else cast(usize)(((cast(isize)(cast(usize)(slash) - cast(usize)(owner_path)) / cast(isize)size_of(u8)))))
-        if ((((slash == cast(*u8)((null))) || (snprintf(cast(*u8)(*(((buffers).module_root).items)), cast(usize)size_of(ParserArray3072_u8), ParserCString("%.*s/%s"), cast(s32)(directory_length), owner_path, cast(*u8)(cast(usize)(cast(*u8)(*((import_local).signature))) + cast(usize)(4) * size_of(u8))) >= cast(s32)(cast(usize)size_of(ParserArray3072_u8)))) || (snprintf(cast(*u8)(*(((buffers).candidate).items)), cast(usize)size_of(ParserArray3072_u8), ParserCString("%s/module.zi"), cast(*u8)(*(((buffers).module_root).items))) >= cast(s32)(cast(usize)size_of(ParserArray3072_u8)))) || !(CompilerPathIsRegular(cast(*u8)(*(((buffers).candidate).items))) != 0)) {
+        if ((((slash == cast(*u8)((null))) || (snprintf(cast(*u8)(*(((buffers).module_root).items)), cast(usize)size_of(FixedArray(u8, 3072)), ParserCString("%.*s/%s"), cast(s32)(directory_length), owner_path, cast(*u8)(cast(usize)(cast(*u8)(*((import_local).signature))) + cast(usize)(4) * size_of(u8))) >= cast(s32)(cast(usize)size_of(FixedArray(u8, 3072))))) || (snprintf(cast(*u8)(*(((buffers).candidate).items)), cast(usize)size_of(FixedArray(u8, 3072)), ParserCString("%s/module.zi"), cast(*u8)(*(((buffers).module_root).items))) >= cast(s32)(cast(usize)size_of(FixedArray(u8, 3072))))) || !(CompilerPathIsRegular(cast(*u8)(*(((buffers).candidate).items))) != 0)) {
             Diagnostic((import_local).span, ParserCString("module.not_found"), ParserCString("cannot find imported directory module: %s"), cast(*u8)(cast(usize)(cast(*u8)(*((import_local).signature))) + cast(usize)(4) * size_of(u8)))
             return 0
         }
@@ -1336,7 +1305,7 @@ load_import_with_buffers :: (context_local: *LoadContext, owner_source: *u8, own
     }
     if (!(prefer_ir != 0) && (strncmp(cast(*u8)(*((import_local).signature)), ParserCString("file:"), cast(usize)(5)) == 0)) {
         directory_length: usize = (ifx (slash == cast(*u8)((null))) then cast(usize)(0) else cast(usize)(((cast(isize)(cast(usize)(slash) - cast(usize)(owner_path)) / cast(isize)size_of(u8)))))
-        if (((slash == cast(*u8)((null))) || (snprintf(cast(*u8)(*(((buffers).candidate).items)), cast(usize)size_of(ParserArray3072_u8), ParserCString("%.*s/%s"), cast(s32)(directory_length), owner_path, cast(*u8)(cast(usize)(cast(*u8)(*((import_local).signature))) + cast(usize)(5) * size_of(u8))) >= cast(s32)(cast(usize)size_of(ParserArray3072_u8)))) || !(CompilerPathIsRegular(cast(*u8)(*(((buffers).candidate).items))) != 0)) {
+        if (((slash == cast(*u8)((null))) || (snprintf(cast(*u8)(*(((buffers).candidate).items)), cast(usize)size_of(FixedArray(u8, 3072)), ParserCString("%.*s/%s"), cast(s32)(directory_length), owner_path, cast(*u8)(cast(usize)(cast(*u8)(*((import_local).signature))) + cast(usize)(5) * size_of(u8))) >= cast(s32)(cast(usize)size_of(FixedArray(u8, 3072))))) || !(CompilerPathIsRegular(cast(*u8)(*(((buffers).candidate).items))) != 0)) {
             Diagnostic((import_local).span, ParserCString("module.not_found"), ParserCString("cannot find imported file: %s"), cast(*u8)(cast(usize)(cast(*u8)(*((import_local).signature))) + cast(usize)(5) * size_of(u8)))
             return 0
         }
@@ -1363,13 +1332,13 @@ load_import_with_buffers :: (context_local: *LoadContext, owner_source: *u8, own
     }
     owner_package: *u8 = module_path_package(context_local, owner_source)
     if (!(prefer_ir != 0) && (package_scoped(context_local, owner_package) != 0)) {
-        identity: ParserArray128_u8
-        if !(package_identity(owner_package, target, cast(*u8)(*((identity).items)), cast(usize)size_of(ParserArray128_u8)) != 0) {
+        identity: FixedArray(u8, 128)
+        if !(package_identity(owner_package, target, cast(*u8)(*((identity).items)), cast(usize)size_of(FixedArray(u8, 128))) != 0) {
             Diagnostic((import_local).span, ParserCString("module.identity"), ParserCString("package module identity is too long: %s"), target)
             return 0
         }
         result: s32 = module_loaded(set, cast(*u8)(*((identity).items)))
-        if (((result == 0) && (slash != cast(*u8)((null)))) && (cast(usize)(((cast(isize)(cast(usize)(slash) - cast(usize)(owner_path)) / cast(isize)size_of(u8)))) < cast(usize)size_of(ParserArray2048_u8))) {
+        if (((result == 0) && (slash != cast(*u8)((null)))) && (cast(usize)(((cast(isize)(cast(usize)(slash) - cast(usize)(owner_path)) / cast(isize)size_of(u8)))) < cast(usize)size_of(FixedArray(u8, 2048)))) {
             memcpy(cast(*void)(cast(*u8)(*(((buffers).directory).items))), cast(*void)(owner_path), cast(usize)(((cast(isize)(cast(usize)(slash) - cast(usize)(owner_path)) / cast(isize)size_of(u8)))))
             ((buffers).directory).items[(cast(isize)(cast(usize)(slash) - cast(usize)(owner_path)) / cast(isize)size_of(u8))] = cast(u8)(0)
             result = try_module(context_local, cast(*u8)(*(((buffers).directory).items)), owner_root, target, prefer_ir, import_local)
@@ -1384,7 +1353,7 @@ load_import_with_buffers :: (context_local: *LoadContext, owner_source: *u8, own
             }
         }
         if (result > 0) {
-            snprintf(cast(*u8)(*((import_local).target)), cast(usize)size_of(ParserArray1024_u8), ParserCString("%s"), cast(*u8)(*((identity).items)))
+            snprintf(cast(*u8)(*((import_local).target)), cast(usize)size_of(FixedArray(u8, 1024)), ParserCString("%s"), cast(*u8)(*((identity).items)))
         }
         if (result != 0) {
             return cast(s32)(result > 0)
@@ -1395,7 +1364,7 @@ load_import_with_buffers :: (context_local: *LoadContext, owner_source: *u8, own
     }
     if (slash != cast(*u8)((null))) {
         length: usize = cast(usize)(((cast(isize)(cast(usize)(slash) - cast(usize)(owner_path)) / cast(isize)size_of(u8))))
-        if (length < cast(usize)size_of(ParserArray2048_u8)) {
+        if (length < cast(usize)size_of(FixedArray(u8, 2048))) {
             memcpy(cast(*void)(cast(*u8)(*(((buffers).directory).items))), cast(*void)(owner_path), length)
             ((buffers).directory).items[length] = cast(u8)(0)
             result: s32 = try_module(context_local, cast(*u8)(*(((buffers).directory).items)), owner_root, target, prefer_ir, import_local)
@@ -1490,8 +1459,8 @@ loaded_import_target :: (set: *IR.ProgramSet, program: *IR.ZirProgram, import_lo
                 m: s32 = 0
                 while check_loop_33 := (m < (candidates).module_count) {
                     candidate: *IR.ZirModule = cast(*IR.ZirModule)(cast(usize)((candidates).modules) + cast(usize)(m) * size_of(IR.ZirModule))
-                    stem: ParserArray1024_u8
-                    snprintf(cast(*u8)(*((stem).items)), cast(usize)size_of(ParserArray1024_u8), ParserCString("%s"), cast(*u8)(*((candidate).source_path)))
+                    stem: FixedArray(u8, 1024)
+                    snprintf(cast(*u8)(*((stem).items)), cast(usize)size_of(FixedArray(u8, 1024)), ParserCString("%s"), cast(*u8)(*((candidate).source_path)))
                     length: usize = strlen(cast(*u8)(*((stem).items)))
                     if ((length > cast(usize)(3)) && (strcmp(cast(*u8)(cast(usize)(cast(*u8)(cast(usize)(cast(*u8)(*((stem).items))) + cast(usize)(length) * size_of(u8))) - cast(usize)(3) * size_of(u8)), ParserCString(".zi")) == 0)) {
                         (stem).items[(length - cast(usize)(3))] = cast(u8)(0)
@@ -1634,7 +1603,7 @@ check_module_parameters :: (set: *IR.ProgramSet) -> s32 {
 #scope_file
 early_target :: (context_local: *LoadContext, current: *IR.ZirProgram, import_local: *IR.ZirImport) -> *IR.ZirModule {
     found: *IR.ZirModule = null
-    candidates: ParserArray5__IR_ZirModule
+    candidates: FixedArray(*IR.ZirModule, 5)
     candidate_count: s32 = 0
     total: s32 = 0
     {
@@ -1645,9 +1614,9 @@ early_target :: (context_local: *LoadContext, current: *IR.ZirProgram, import_lo
                 m: s32 = 0
                 while check_loop_45 := (m < (program).module_count) {
                     candidate: *IR.ZirModule = cast(*IR.ZirModule)(cast(usize)((program).modules) + cast(usize)(m) * size_of(IR.ZirModule))
-                    stem: ParserArray1024_u8
+                    stem: FixedArray(u8, 1024)
                     length: usize
-                    snprintf(cast(*u8)(*((stem).items)), cast(usize)size_of(ParserArray1024_u8), ParserCString("%s"), cast(*u8)(*((candidate).source_path)))
+                    snprintf(cast(*u8)(*((stem).items)), cast(usize)size_of(FixedArray(u8, 1024)), ParserCString("%s"), cast(*u8)(*((candidate).source_path)))
                     length = strlen(cast(*u8)(*((stem).items)))
                     if ((length > cast(usize)(3)) && (strcmp(cast(*u8)(cast(usize)(cast(*u8)(cast(usize)(cast(*u8)(*((stem).items))) + cast(usize)(length) * size_of(u8))) - cast(usize)(3) * size_of(u8)), ParserCString(".zi")) == 0)) {
                         (stem).items[(length - cast(usize)(3))] = cast(u8)(0)
@@ -1664,7 +1633,7 @@ early_target :: (context_local: *LoadContext, current: *IR.ZirProgram, import_lo
                         continue check_loop_45
                     }
                     PersistencePost1(*(total))
-                    if (candidate_count < cast(s32)(((cast(usize)size_of(ParserArray5__IR_ZirModule) / cast(usize)size_of(*IR.ZirModule))))) {
+                    if (candidate_count < cast(s32)(((cast(usize)size_of(FixedArray(*IR.ZirModule, 5)) / cast(usize)size_of(*IR.ZirModule))))) {
                         (candidates).items[PersistencePost1(*(candidate_count))] = candidate
                     }
                     found = candidate
@@ -1675,23 +1644,23 @@ early_target :: (context_local: *LoadContext, current: *IR.ZirProgram, import_lo
         }
     }
     if (total > 1) {
-        listing: ParserArray4096_u8
+        listing: FixedArray(u8, 4096)
         used: usize = cast(usize)(0)
         (listing).items[0] = cast(u8)(0)
         {
             i: s32 = 0
             while check_loop_46 := (i < candidate_count) {
-                written: s32 = snprintf(cast(*u8)(cast(usize)(cast(*u8)(*((listing).items))) + cast(usize)(used) * size_of(u8)), (cast(usize)size_of(ParserArray4096_u8) - used), ParserCString("%s%s"), (ifx (i != 0) then ParserCString(", ") else ParserCString("")), cast(*u8)(*(((candidates).items[i]).source_path)))
-                if ((written < 0) || (cast(usize)(written) >= (cast(usize)size_of(ParserArray4096_u8) - used))) {
+                written: s32 = snprintf(cast(*u8)(cast(usize)(cast(*u8)(*((listing).items))) + cast(usize)(used) * size_of(u8)), (cast(usize)size_of(FixedArray(u8, 4096)) - used), ParserCString("%s%s"), (ifx (i != 0) then ParserCString(", ") else ParserCString("")), cast(*u8)(*(((candidates).items[i]).source_path)))
+                if ((written < 0) || (cast(usize)(written) >= (cast(usize)size_of(FixedArray(u8, 4096)) - used))) {
                     break check_loop_46
                 }
                 used += cast(usize)(written)
                 PersistencePost1(*(i))
             }
         }
-        if ((total > candidate_count) && ((used + cast(usize)size_of(ParserArray14_u8)) < cast(usize)size_of(ParserArray4096_u8))) {
-            written: s32 = snprintf(cast(*u8)(cast(usize)(cast(*u8)(*((listing).items))) + cast(usize)(used) * size_of(u8)), (cast(usize)size_of(ParserArray4096_u8) - used), ParserCString(" (%d more)"), (total - candidate_count))
-            if ((written > 0) && (cast(usize)(written) < (cast(usize)size_of(ParserArray4096_u8) - used))) {
+        if ((total > candidate_count) && ((used + cast(usize)size_of(FixedArray(u8, 14))) < cast(usize)size_of(FixedArray(u8, 4096)))) {
+            written: s32 = snprintf(cast(*u8)(cast(usize)(cast(*u8)(*((listing).items))) + cast(usize)(used) * size_of(u8)), (cast(usize)size_of(FixedArray(u8, 4096)) - used), ParserCString(" (%d more)"), (total - candidate_count))
+            if ((written > 0) && (cast(usize)(written) < (cast(usize)size_of(FixedArray(u8, 4096)) - used))) {
                 used += cast(usize)(written)
             }
         }
@@ -1726,7 +1695,7 @@ condition_needs_open_layout :: (module: *IR.ZirModule, condition: *u8) -> s32 {
                 cursor = cast(*u8)(cast(usize)(cursor) + cast(usize)(8) * size_of(u8))
                 continue check_loop_47
             }
-            type: ParserArray4096_u8
+            type: FixedArray(u8, 4096)
             memcpy(cast(*void)(cast(*u8)(*((type).items))), cast(*void)(start_local), cast(usize)(((cast(isize)(cast(usize)(end_local) - cast(usize)(start_local)) / cast(isize)size_of(u8)))))
             (type).items[(cast(isize)(cast(usize)(end_local) - cast(usize)(start_local)) / cast(isize)size_of(u8))] = cast(u8)(0)
             size: usize
@@ -2458,8 +2427,8 @@ frontend_cache_executable_write :: (name: *CacheHex) {
 
 frontend_cache_executable_prepare :: () {
     frontend_cache_executable_state = -1
-    executable: ParserArray1024_u8
-    if ExecutablePath(cast(*u8)(*((executable).items)), cast(usize)size_of(ParserArray1024_u8)) <= 0 { return }
+    executable: FixedArray(u8, 1024)
+    if ExecutablePath(cast(*u8)(*((executable).items)), cast(usize)size_of(FixedArray(u8, 1024))) <= 0 { return }
     path := cast(*u8)(*((executable).items))
     name: CacheHex
     memo: CachePath
@@ -3538,9 +3507,9 @@ ResolveTypeScriptImport :: (source: *u8, import_name: *u8, root: *u8, module_pat
     }
     defer { if packages != null { Packages.PackageMapFree(packages) } }
     name := IR.CText(import_name)
-    candidate: ParserArray3072_u8
+    candidate: FixedArray(u8, 3072)
     path := *candidate.items[0]
-    size: usize = size_of(ParserArray3072_u8)
+    size: usize = size_of(FixedArray(u8, 3072))
     explicit := name.count >= 2 && (name[:2] == "./" || name.count >= 3 && name[:3] == "../")
     if explicit {
         if !((name.count > 3 && name[name.count - 3:] == ".zi") ||
@@ -3551,10 +3520,10 @@ ResolveTypeScriptImport :: (source: *u8, import_name: *u8, root: *u8, module_pat
         if snprintf(path, size, ParserCString("%.*s/%s"), count, source, import_name) >= cast(s32)size { return -1 }
     } else if packages != null {
         owner := Packages.PackageOwner(packages, source)
-        identity: ParserArray128_u8
+        identity: FixedArray(u8, 128)
         if owner == null { return 0 }
         if Packages.PackageResolve(packages, owner, import_name, path, size,
-            *identity.items[0], size_of(ParserArray128_u8)) == 0 {
+            *identity.items[0], size_of(FixedArray(u8, 128))) == 0 {
             if Packages.PackageAmbiguity(packages, owner, import_name) != null {
                 Diagnostic(Span(source, 1, 1), ParserCString("package.ambiguous"),
                     ParserCString("module %s is exported by more than one dependency"), import_name)
@@ -3583,7 +3552,7 @@ ResolveTypeScriptImport :: (source: *u8, import_name: *u8, root: *u8, module_pat
                 found = standard != null && module_candidate(standard, local, path, size) != 0
             }
         } else {
-            directory: ParserArray2048_u8
+            directory: FixedArray(u8, 2048)
             context: LoadContext = .{root = root}
             found = plain_candidate(*context, source, root, import_name, *directory, *candidate) != null
             for index: 0..path_count - 1 {

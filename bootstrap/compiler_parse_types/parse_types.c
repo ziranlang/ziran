@@ -4,13 +4,14 @@
 #define ZIRAN_PARSE_TYPES_H_PRIVATE 1
 #include "parse_types.h"
 #undef ZIRAN_PARSE_TYPES_H_PRIVATE
+#include "fixed_array.h"
 #include "foreign.h"
 void* zir_foreign_parse_types__CompilerContextScratch(void* key, Destroy destroy) ZIRAN_ASM_SYMBOL("CompilerContextScratch");
 void* zir_foreign_parse_types__AllocateOrExit(size_t size) ZIRAN_ASM_SYMBOL("AllocateOrExit");
-void zir_encoded_foreign_e07c4d2d6efe5b96____ziran_foreign_5(void* memory) ZIRAN_ASM_SYMBOL("CompilerFree");
-int32_t zir_encoded_foreign_e07c4d2d6efe5b96____ziran_foreign_6(void) ZIRAN_ASM_SYMBOL("CompilerMemoryRecovering");
-void* zir_encoded_foreign_e07c4d2d6efe5b96____ziran_foreign_7(void* pool) ZIRAN_ASM_SYMBOL("CompilerScratchTake");
-int32_t zir_encoded_foreign_e07c4d2d6efe5b96____ziran_foreign_8(void* pool, void* memory) ZIRAN_ASM_SYMBOL("CompilerScratchPut");
+void zir_encoded_foreign_e07c4d2d6efe5b96____ziran_foreign_7(void* memory) ZIRAN_ASM_SYMBOL("CompilerFree");
+int32_t zir_encoded_foreign_e07c4d2d6efe5b96____ziran_foreign_8(void) ZIRAN_ASM_SYMBOL("CompilerMemoryRecovering");
+void* zir_encoded_foreign_e07c4d2d6efe5b96____ziran_foreign_9(void* pool) ZIRAN_ASM_SYMBOL("CompilerScratchTake");
+int32_t zir_encoded_foreign_e07c4d2d6efe5b96____ziran_foreign_10(void* pool, void* memory) ZIRAN_ASM_SYMBOL("CompilerScratchPut");
 #include "ziran_compiler.h"
 static void parse_types_DestroyScratch(void* memory) ZIRAN_MAYBE_UNUSED;
 
@@ -175,15 +176,15 @@ parse_types_ParserCString(String text)
 static void
 parse_types_DestroyScratch(void* memory)
 {
-    zir_encoded_foreign_e07c4d2d6efe5b96____ziran_foreign_5(memory);
+    zir_encoded_foreign_e07c4d2d6efe5b96____ziran_foreign_7(memory);
 }
 
 void*
 parse_types_ParserScratchTake(uint8_t* key, size_t size)
 {
-    if (zir_encoded_foreign_e07c4d2d6efe5b96____ziran_foreign_6() == 0) {
+    if (zir_encoded_foreign_e07c4d2d6efe5b96____ziran_foreign_8() == 0) {
         void* pool = zir_foreign_parse_types__CompilerContextScratch((void*)(key), parse_types_DestroyScratch);
-        void* memory = zir_encoded_foreign_e07c4d2d6efe5b96____ziran_foreign_7(pool);
+        void* memory = zir_encoded_foreign_e07c4d2d6efe5b96____ziran_foreign_9(pool);
         if (memory != ((void *)0)) {
             return memory;
         }
@@ -194,11 +195,11 @@ parse_types_ParserScratchTake(uint8_t* key, size_t size)
 void
 parse_types_ParserScratchRelease(uint8_t* key, void* memory)
 {
-    if (zir_encoded_foreign_e07c4d2d6efe5b96____ziran_foreign_6() == 0) {
+    if (zir_encoded_foreign_e07c4d2d6efe5b96____ziran_foreign_8() == 0) {
         void* pool = zir_foreign_parse_types__CompilerContextScratch((void*)(key), parse_types_DestroyScratch);
-        if (zir_encoded_foreign_e07c4d2d6efe5b96____ziran_foreign_8(pool, memory) != 0) {
+        if (zir_encoded_foreign_e07c4d2d6efe5b96____ziran_foreign_10(pool, memory) != 0) {
             return;
         }
     }
-    zir_encoded_foreign_e07c4d2d6efe5b96____ziran_foreign_5(memory);
+    zir_encoded_foreign_e07c4d2d6efe5b96____ziran_foreign_7(memory);
 }

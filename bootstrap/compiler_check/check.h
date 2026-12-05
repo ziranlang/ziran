@@ -17,6 +17,43 @@ typedef struct TypeDisplayName TypeDisplayName;
 typedef struct ParameterList ParameterList;
 #endif
 #endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_dc406ab8cf493bb8
+#define ZIRAN_CONCRETE_FORWARD___type_dc406ab8cf493bb8
+typedef struct __type_dc406ab8cf493bb8 __type_dc406ab8cf493bb8;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_96b0e12b62bba748
+#define ZIRAN_CONCRETE_FORWARD___type_96b0e12b62bba748
+typedef struct __type_96b0e12b62bba748 __type_96b0e12b62bba748;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_8864f9749fa7e205
+#define ZIRAN_CONCRETE_FORWARD___type_8864f9749fa7e205
+typedef struct __type_8864f9749fa7e205 __type_8864f9749fa7e205;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_d1d99a9e9293b500
+#define ZIRAN_CONCRETE_FORWARD___type_d1d99a9e9293b500
+typedef struct __type_d1d99a9e9293b500 __type_d1d99a9e9293b500;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_8864fd749fa7e8d1
+#define ZIRAN_CONCRETE_FORWARD___type_8864fd749fa7e8d1
+typedef struct __type_8864fd749fa7e8d1 __type_8864fd749fa7e8d1;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_96be712b62c72654
+#define ZIRAN_CONCRETE_FORWARD___type_96be712b62c72654
+typedef struct __type_96be712b62c72654 __type_96be712b62c72654;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_ea87587d0804991d
+#define ZIRAN_CONCRETE_FORWARD___type_ea87587d0804991d
+typedef struct __type_ea87587d0804991d __type_ea87587d0804991d;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_5e8a123df7b9f90a
+#define ZIRAN_CONCRETE_FORWARD___type_5e8a123df7b9f90a
+typedef struct __type_5e8a123df7b9f90a __type_5e8a123df7b9f90a;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_c6e7ad186b5abb64
+#define ZIRAN_CONCRETE_FORWARD___type_c6e7ad186b5abb64
+typedef struct __type_c6e7ad186b5abb64 __type_c6e7ad186b5abb64;
+#endif
+#include "fixed_array.h"
 #include "foreign_ir.h"
 #include "ir.h"
 #include "check_types.h"
@@ -38,6 +75,69 @@ struct ParameterList {
     uint8_t text[1024];
 };
 #endif
+#ifndef ZIRAN_CONCRETE___type_dc406ab8cf493bb8
+#define ZIRAN_CONCRETE___type_dc406ab8cf493bb8
+
+struct __type_dc406ab8cf493bb8 {
+    uint8_t items[1024];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_96b0e12b62bba748
+#define ZIRAN_CONCRETE___type_96b0e12b62bba748
+
+struct __type_96b0e12b62bba748 {
+    uint8_t items[128];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_8864f9749fa7e205
+#define ZIRAN_CONCRETE___type_8864f9749fa7e205
+
+struct __type_8864f9749fa7e205 {
+    uint8_t items[64];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_d1d99a9e9293b500
+#define ZIRAN_CONCRETE___type_d1d99a9e9293b500
+
+struct __type_d1d99a9e9293b500 {
+    uint8_t items[4096];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_8864fd749fa7e8d1
+#define ZIRAN_CONCRETE___type_8864fd749fa7e8d1
+
+struct __type_8864fd749fa7e8d1 {
+    uint8_t items[68];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_96be712b62c72654
+#define ZIRAN_CONCRETE___type_96be712b62c72654
+
+struct __type_96be712b62c72654 {
+    uint8_t items[160];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_ea87587d0804991d
+#define ZIRAN_CONCRETE___type_ea87587d0804991d
+
+struct __type_ea87587d0804991d {
+    uint8_t items[8];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_5e8a123df7b9f90a
+#define ZIRAN_CONCRETE___type_5e8a123df7b9f90a
+
+struct __type_5e8a123df7b9f90a {
+    uint8_t* items[7];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_c6e7ad186b5abb64
+#define ZIRAN_CONCRETE___type_c6e7ad186b5abb64
+
+struct __type_c6e7ad186b5abb64 {
+    uint32_t items[2];
+};
+#endif
 void private_check_select_lookup_file(ZirModule* module, ZirSourceSpan span);
 int32_t private_check_in_lookup_file(ZirModule* module, int32_t is_file_private, ZirSourceSpan span);
 int32_t private_check_check_file_private_expression(ZirModule* module, uint8_t* source, ZirSourceSpan span);
@@ -52,10 +152,10 @@ void private_check_error(Checker* c, ZirSourceSpan span, uint8_t* message, uint8
 void private_check_type_error(Checker* c, ZirSourceSpan span, uint8_t* message, uint8_t* subject, uint8_t* expected, uint8_t* actual, ZirSourceSpan declaration);
 void private_check_signature_error(Checker* c, ZirSourceSpan span, uint8_t* message, uint8_t* name);
 uint8_t* private_check_nearest_record_field(ZirType* record, uint8_t* name, uint8_t* out, size_t size);
-uint8_t* private_check_nearest_parameter_name(CheckArray4096_u8* parts, int32_t count, uint8_t* name, uint8_t* out, size_t size);
+uint8_t* private_check_nearest_parameter_name(__type_d1d99a9e9293b500* parts, int32_t count, uint8_t* name, uint8_t* out, size_t size);
 void private_check_error_suggested(Checker* c, ZirSourceSpan span, uint8_t* message, uint8_t* detail, uint8_t* suggested);
-int32_t private_check_bind_varargs_call(Checker* c, ZirExpr* call, CheckArray4096_u8* parts, int32_t fixed, uint8_t* display_name);
-int32_t private_check_bind_call_arguments(Checker* c, ZirExpr* call, CheckArray4096_u8* parts, int32_t expected, uint8_t* display_name, uint8_t* default_args);
+int32_t private_check_bind_varargs_call(Checker* c, ZirExpr* call, __type_d1d99a9e9293b500* parts, int32_t fixed, uint8_t* display_name);
+int32_t private_check_bind_call_arguments(Checker* c, ZirExpr* call, __type_d1d99a9e9293b500* parts, int32_t expected, uint8_t* display_name, uint8_t* default_args);
 uint8_t* private_check_import_type_alias(ZirModule* module, ZirModule* owner);
 int32_t private_check_qualified_global_type(ZirModule* module, uint8_t* name, ZirModule* owner, uint8_t* type, uint8_t* output, size_t capacity);
 void private_check_bind(Checker* c, uint8_t* name, uint8_t* type, ZirSourceSpan span);

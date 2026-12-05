@@ -1,0 +1,5 @@
+// Fixed storage used by the compiler's private C ABI records. The array
+// element type and capacity retain the layout; the wrapper remains by value.
+FixedArray :: struct($Element: Type, $Count: s64) {
+    items: [Count]Element
+}

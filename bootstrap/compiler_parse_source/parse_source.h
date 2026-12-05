@@ -5,11 +5,31 @@
 #include <stdbool.h>
 #include "zir_string_types.h"
 #include "zir_slice.h"
+#ifndef ZIRAN_CONCRETE_FORWARD___type_96b0e12b62bba748
+#define ZIRAN_CONCRETE_FORWARD___type_96b0e12b62bba748
+typedef struct __type_96b0e12b62bba748 __type_96b0e12b62bba748;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_d1d99a9e9293b500
+#define ZIRAN_CONCRETE_FORWARD___type_d1d99a9e9293b500
+typedef struct __type_d1d99a9e9293b500 __type_d1d99a9e9293b500;
+#endif
 #ifdef ZIRAN_PARSE_SOURCE_H_PRIVATE
 #ifndef ZIRAN_TYPE_FORWARD_InactiveFunctionCapture
 #define ZIRAN_TYPE_FORWARD_InactiveFunctionCapture
 typedef struct InactiveFunctionCapture InactiveFunctionCapture;
 #endif
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_9a155f44a13cced4
+#define ZIRAN_CONCRETE_FORWARD___type_9a155f44a13cced4
+typedef struct __type_9a155f44a13cced4 __type_9a155f44a13cced4;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_0efdc59dfa36a706
+#define ZIRAN_CONCRETE_FORWARD___type_0efdc59dfa36a706
+typedef struct __type_0efdc59dfa36a706 __type_0efdc59dfa36a706;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_0f0ec99dfa452105
+#define ZIRAN_CONCRETE_FORWARD___type_0f0ec99dfa452105
+typedef struct __type_0f0ec99dfa452105 __type_0f0ec99dfa452105;
 #endif
 #ifdef ZIRAN_PARSE_SOURCE_H_PRIVATE
 #ifndef ZIRAN_TYPE_FORWARD_ParseSourceTables
@@ -35,6 +55,47 @@ typedef struct BakeParameter BakeParameter;
 typedef struct BakeGeneric BakeGeneric;
 #endif
 #endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_dc406ab8cf493bb8
+#define ZIRAN_CONCRETE_FORWARD___type_dc406ab8cf493bb8
+typedef struct __type_dc406ab8cf493bb8 __type_dc406ab8cf493bb8;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_9dadb3b766086791
+#define ZIRAN_CONCRETE_FORWARD___type_9dadb3b766086791
+typedef struct __type_9dadb3b766086791 __type_9dadb3b766086791;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_642a4a9f70f4cb42
+#define ZIRAN_CONCRETE_FORWARD___type_642a4a9f70f4cb42
+typedef struct __type_642a4a9f70f4cb42 __type_642a4a9f70f4cb42;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_738c4003d2646def
+#define ZIRAN_CONCRETE_FORWARD___type_738c4003d2646def
+typedef struct __type_738c4003d2646def __type_738c4003d2646def;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_cb1ca317c3fc2da1
+#define ZIRAN_CONCRETE_FORWARD___type_cb1ca317c3fc2da1
+typedef struct __type_cb1ca317c3fc2da1 __type_cb1ca317c3fc2da1;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_8875f5749fb64e6c
+#define ZIRAN_CONCRETE_FORWARD___type_8875f5749fb64e6c
+typedef struct __type_8875f5749fb64e6c __type_8875f5749fb64e6c;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_96be712b62c72654
+#define ZIRAN_CONCRETE_FORWARD___type_96be712b62c72654
+typedef struct __type_96be712b62c72654 __type_96be712b62c72654;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_3189a77366be57a3
+#define ZIRAN_CONCRETE_FORWARD___type_3189a77366be57a3
+typedef struct __type_3189a77366be57a3 __type_3189a77366be57a3;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_3bd20eb078b11689
+#define ZIRAN_CONCRETE_FORWARD___type_3bd20eb078b11689
+typedef struct __type_3bd20eb078b11689 __type_3bd20eb078b11689;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_ea874d7d0804866c
+#define ZIRAN_CONCRETE_FORWARD___type_ea874d7d0804866c
+typedef struct __type_ea874d7d0804866c __type_ea874d7d0804866c;
+#endif
+#include "fixed_array.h"
 #include "foreign_ir.h"
 #include "foreign.h"
 #include "ir.h"
@@ -48,14 +109,49 @@ typedef struct BakeGeneric BakeGeneric;
 #ifdef __cplusplus
 extern "C" {
 #endif
+#ifndef ZIRAN_CONCRETE___type_96b0e12b62bba748
+#define ZIRAN_CONCRETE___type_96b0e12b62bba748
+
+struct __type_96b0e12b62bba748 {
+    uint8_t items[128];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_d1d99a9e9293b500
+#define ZIRAN_CONCRETE___type_d1d99a9e9293b500
+
+struct __type_d1d99a9e9293b500 {
+    uint8_t items[4096];
+};
+#endif
 #ifdef ZIRAN_PARSE_SOURCE_H_PRIVATE
 
 struct InactiveFunctionCapture {
-    ParserArray128_u8 name;
-    ParserArray4096_u8 arguments;
-    ParserArray4096_u8 defaults;
-    ParserArray128_u8 result;
+    __type_96b0e12b62bba748 name;
+    __type_d1d99a9e9293b500 arguments;
+    __type_d1d99a9e9293b500 defaults;
+    __type_96b0e12b62bba748 result;
     ZirFunction function;
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_9a155f44a13cced4
+#define ZIRAN_CONCRETE___type_9a155f44a13cced4
+
+struct __type_9a155f44a13cced4 {
+    int32_t items[8];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_0efdc59dfa36a706
+#define ZIRAN_CONCRETE___type_0efdc59dfa36a706
+
+struct __type_0efdc59dfa36a706 {
+    int32_t items[64];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_0f0ec99dfa452105
+#define ZIRAN_CONCRETE___type_0f0ec99dfa452105
+
+struct __type_0f0ec99dfa452105 {
+    int32_t items[32];
 };
 #endif
 #ifdef ZIRAN_PARSE_SOURCE_H_PRIVATE
@@ -65,7 +161,7 @@ struct ParseSourceTables {
     ZirAuthoredCapture authored_capture;
     ZirAuthoredCapture authored_record_capture;
     CompileParseContext compile_context;
-    ParserArray128_u8 module_name;
+    __type_96b0e12b62bba748 module_name;
     DeferredLines deferred;
     ZirConsts consts;
     ZirConsts future_constants;
@@ -76,13 +172,13 @@ struct ParseSourceTables {
     ZirFunctions future_functions;
     ZirGlobals future_globals;
     ZirDiscoveredFiles discovered_files;
-    ParserArray8_s32 body_mdepth;
-    ParserArray8_s32 body_mselected;
-    ParserArray8_s32 body_mactive;
-    ParserArray8_s32 body_mparent_active;
-    ParserArray64_s32 checks_depth;
-    ParserArray128_u8 program_export_symbol;
-    ParserArray32_s32 foreign_library_file_private;
+    __type_9a155f44a13cced4 body_mdepth;
+    __type_9a155f44a13cced4 body_mselected;
+    __type_9a155f44a13cced4 body_mactive;
+    __type_9a155f44a13cced4 body_mparent_active;
+    __type_0efdc59dfa36a706 checks_depth;
+    __type_96b0e12b62bba748 program_export_symbol;
+    __type_0f0ec99dfa452105 foreign_library_file_private;
     ZirInserts inserts;
     int32_t authored_loads[32];
 };
@@ -114,6 +210,76 @@ struct BakeGeneric {
     String name;
     String actual;
     bool introduced;
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_dc406ab8cf493bb8
+#define ZIRAN_CONCRETE___type_dc406ab8cf493bb8
+
+struct __type_dc406ab8cf493bb8 {
+    uint8_t items[1024];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_9dadb3b766086791
+#define ZIRAN_CONCRETE___type_9dadb3b766086791
+
+struct __type_9dadb3b766086791 {
+    uint8_t items[32768];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_642a4a9f70f4cb42
+#define ZIRAN_CONCRETE___type_642a4a9f70f4cb42
+
+struct __type_642a4a9f70f4cb42 {
+    __type_96b0e12b62bba748 items[2];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_738c4003d2646def
+#define ZIRAN_CONCRETE___type_738c4003d2646def
+
+struct __type_738c4003d2646def {
+    uint8_t items[8192];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_cb1ca317c3fc2da1
+#define ZIRAN_CONCRETE___type_cb1ca317c3fc2da1
+
+struct __type_cb1ca317c3fc2da1 {
+    uint8_t items[16384];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_8875f5749fb64e6c
+#define ZIRAN_CONCRETE___type_8875f5749fb64e6c
+
+struct __type_8875f5749fb64e6c {
+    uint8_t items[16];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_96be712b62c72654
+#define ZIRAN_CONCRETE___type_96be712b62c72654
+
+struct __type_96be712b62c72654 {
+    uint8_t items[160];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_3189a77366be57a3
+#define ZIRAN_CONCRETE___type_3189a77366be57a3
+
+struct __type_3189a77366be57a3 {
+    LoadFrame items[32];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_3bd20eb078b11689
+#define ZIRAN_CONCRETE___type_3bd20eb078b11689
+
+struct __type_3bd20eb078b11689 {
+    uint8_t items[2048];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_ea874d7d0804866c
+#define ZIRAN_CONCRETE___type_ea874d7d0804866c
+
+struct __type_ea874d7d0804866c {
+    uint8_t items[3];
 };
 #endif
 ZirProgram* parse_file_with_imports(uint8_t* path, uint8_t* root, ZirCompileImportResolver resolver, void* context);

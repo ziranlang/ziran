@@ -1,3 +1,4 @@
+#import, file "../support/fixed_array.zi";
 // Private parser evaluation state and C ABI records.
 using IR :: #import, file "../ir/ir.zi";
 using Parser :: #import, file "parse_types.zi";
@@ -14,17 +15,17 @@ ActionKindBuffers :: struct {
 }
 
 AddDefaultHelpersBuffers :: struct {
-    value: ParserArray4096_u8
+    value: FixedArray(u8, 4096)
     signature: IR.ZirFunction
-    args: ParserArray4096_u8
-    full: ParserArray4096_u8
-    body: ParserArray4096_u8
+    args: FixedArray(u8, 4096)
+    full: FixedArray(u8, 4096)
+    body: FixedArray(u8, 4096)
 }
 
 BindJaiLoopControlsBuffers :: struct {
-    first: ParserArray4096_u8
-    last: ParserArray4096_u8
-    condition: ParserArray4096_u8
+    first: FixedArray(u8, 4096)
+    last: FixedArray(u8, 4096)
+    condition: FixedArray(u8, 4096)
 }
 
 BodyNormalizer :: struct {
@@ -86,13 +87,9 @@ EvaluateTypedFunctionBuffers :: struct {
     fallback: CompileValue
 }
 
-ParserArray16_CompileValue :: struct {
-    items: [16]CompileValue
-}
-
 EvaluateTypedNodeBuffers :: struct {
-    args: ParserArray16_CompileValue
-    names: ParserArray16_ParserArray128_u8
+    args: FixedArray(Parser.CompileValue, 16)
+    names: FixedArray(FixedArray(u8, 128), 16)
 }
 
 ExpressionCache :: struct {
@@ -130,41 +127,41 @@ KeptCalls :: struct {
 LoopScope :: struct {
     kind: IR.ZirStmtKind
     loop_id: s32
-    name: ParserArray128_u8
+    name: FixedArray(u8, 128)
 }
 
 LowerCleanupBuffers :: struct {
     out: IR.ZirFunction
     name: IR.ZirToken
     token: IR.ZirToken
-    text: ParserArray4096_u8
+    text: FixedArray(u8, 4096)
 }
 
 LowerNamedWhileBuffers :: struct {
     output: IR.ZirFunction
-    declaration: ParserArray4096_u8
-    check: ParserArray4096_u8
+    declaration: FixedArray(u8, 4096)
+    check: FixedArray(u8, 4096)
 }
 
 LowerOneCollectionBuffers :: struct {
-    collection: ParserArray4096_u8
-    line: ParserArray4096_u8
+    collection: FixedArray(u8, 4096)
+    line: FixedArray(u8, 4096)
     out: IR.ZirFunction
 }
 
 LowerOneRangeBuffers :: struct {
-    start: ParserArray4096_u8
-    end: ParserArray4096_u8
-    line: ParserArray4096_u8
-    type: ParserArray4096_u8
+    start: FixedArray(u8, 4096)
+    end: FixedArray(u8, 4096)
+    line: FixedArray(u8, 4096)
+    type: FixedArray(u8, 4096)
     out: IR.ZirFunction
 }
 
 LowerTemplateRecordDefaultBuffers :: struct {
-    body: ParserArray4096_u8
-    normalized: ParserArray4096_u8
-    return_text: ParserArray4096_u8
-    rewritten: ParserArray4096_u8
+    body: FixedArray(u8, 4096)
+    normalized: FixedArray(u8, 4096)
+    return_text: FixedArray(u8, 4096)
+    rewritten: FixedArray(u8, 4096)
 }
 
 ParseCacheEntry :: struct {
@@ -181,7 +178,7 @@ ParserSlice :: struct {
 }
 
 StoreStep :: struct {
-    field: ParserArray128_u8
+    field: FixedArray(u8, 128)
     index: s64
 }
 
@@ -198,17 +195,17 @@ TypedBody :: struct {
     next_serial: s32
     outer: *TypedBody
     generic: ModifyBinding
-    type_parameters: [16]ParserArray128_u8
-    type_arguments: [16]ParserArray128_u8
+    type_parameters: [16]FixedArray(u8, 128)
+    type_arguments: [16]FixedArray(u8, 128)
     type_count: s32
 }
 
 TypedBodyConditionBuffers :: struct {
-    condition: ParserArray4096_u8
+    condition: FixedArray(u8, 4096)
 }
 
 TypedBodyStatementsBuffers :: struct {
-    control: ParserArray4096_u8
+    control: FixedArray(u8, 4096)
 }
 
 TypedParameter :: struct {
@@ -218,15 +215,11 @@ TypedParameter :: struct {
     is_identifier: s32
 }
 
-ParserArray16_TypedParameter :: struct {
-    items: [16]TypedParameter
-}
-
 TypedSignature :: struct {
     args: *u8
     defaults: *u8
     count: s32
-    parameters: ParserArray16_TypedParameter
+    parameters: FixedArray(TypedParameter, 16)
 }
 
 TypedSignatures :: struct {
@@ -243,8 +236,8 @@ ZirBoundCondition :: struct {
     first_variable: s32
     variable_count: s32
     enums: **IR.ZirType
-    values: *ParserArray4096_u8
-    input: ParserArray4096_u8
+    values: *FixedArray(u8, 4096)
+    input: FixedArray(u8, 4096)
     scratch: IR.ZirFunction
     probe: *IR.ZirFunction
     root: s32
@@ -255,50 +248,6 @@ ZirBoundRead :: struct {
     expr: *u8
     module: *IR.ZirModule
     value: KeptValue
-}
-
-ParserArray64_Declaration_StatementOutput :: struct {
-    items: [64]Declaration.StatementOutput
-}
-
-ParserArray17__ZirConst :: struct {
-    items: [17]*ZirConst
-}
-
-ParserArray17_u8 :: struct {
-    items: [17]u8
-}
-
-ParserArray24_u8 :: struct {
-    items: [24]u8
-}
-
-ParserArray32_u8 :: struct {
-    items: [32]u8
-}
-
-ParserArray6__u8 :: struct {
-    items: [6]*u8
-}
-
-ParserArray4__u8 :: struct {
-    items: [4]*u8
-}
-
-ParserArray2_u8 :: struct {
-    items: [2]u8
-}
-
-ParserArray16_StoreStep :: struct {
-    items: [16]StoreStep
-}
-
-ParserArray16_s32 :: struct {
-    items: [16]s32
-}
-
-ParserArray16__u8 :: struct {
-    items: [16]*u8
 }
 
 S14ParserPost0 :: (p: *usize) -> usize { old := p[0]; p[0] = p[0] - 1; return old }

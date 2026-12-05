@@ -41,12 +41,25 @@ typedef struct AuthoredControlBody AuthoredControlBody;
 typedef struct __type_20c8a997849c970f __type_20c8a997849c970f;
 #endif
 #endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_96b0e12b62bba748
+#define ZIRAN_CONCRETE_FORWARD___type_96b0e12b62bba748
+typedef struct __type_96b0e12b62bba748 __type_96b0e12b62bba748;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_d1d99a9e9293b500
+#define ZIRAN_CONCRETE_FORWARD___type_d1d99a9e9293b500
+typedef struct __type_d1d99a9e9293b500 __type_d1d99a9e9293b500;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_dc406ab8cf493bb8
+#define ZIRAN_CONCRETE_FORWARD___type_dc406ab8cf493bb8
+typedef struct __type_dc406ab8cf493bb8 __type_dc406ab8cf493bb8;
+#endif
 #ifdef ZIRAN_PARSE_CONDITION_H_PRIVATE
 #ifndef ZIRAN_CONCRETE_FORWARD___type_b2823485677bbb4f
 #define ZIRAN_CONCRETE_FORWARD___type_b2823485677bbb4f
 typedef struct __type_b2823485677bbb4f __type_b2823485677bbb4f;
 #endif
 #endif
+#include "fixed_array.h"
 #include "foreign_ir.h"
 #include "foreign.h"
 #include "ir.h"
@@ -121,6 +134,27 @@ struct __type_20c8a997849c970f {
     int64_t capacity;
 };
 #endif
+#endif
+#ifndef ZIRAN_CONCRETE___type_96b0e12b62bba748
+#define ZIRAN_CONCRETE___type_96b0e12b62bba748
+
+struct __type_96b0e12b62bba748 {
+    uint8_t items[128];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_d1d99a9e9293b500
+#define ZIRAN_CONCRETE___type_d1d99a9e9293b500
+
+struct __type_d1d99a9e9293b500 {
+    uint8_t items[4096];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_dc406ab8cf493bb8
+#define ZIRAN_CONCRETE___type_dc406ab8cf493bb8
+
+struct __type_dc406ab8cf493bb8 {
+    uint8_t items[1024];
+};
 #endif
 #ifdef ZIRAN_PARSE_CONDITION_H_PRIVATE
 #ifndef ZIRAN_CONCRETE___type_b2823485677bbb4f

@@ -1,3 +1,4 @@
+#import, file "../support/fixed_array.zi";
 #import, file "../host/foreign_ir.zi";
 #import, file "../host/foreign.zi";
 // Source normalization and discovery of forward declarations.
@@ -134,8 +135,8 @@ type_text_length :: (text: *u8) -> usize {
 
 #scope_file
 normalize_jai_source_tokens_with_buffers :: (line: *u8, path: *u8, physical_path: *u8, line_no: s32, in_string: s32, buffers: *NormalizeJaiSourceTokensBuffers, uses_resizable_arrays: *s32) -> s32 {
-    names: ParserArray2_ParserAnonymous4 = .{items = .{.{ParserCString("int"), ParserCString("s64")}, .{ParserCString("float"), ParserCString("float32")}}}
-    old: ParserArray8__u8 = .{items = .{ParserCString("i8"), ParserCString("i16"), ParserCString("i32"), ParserCString("i64"), ParserCString("f32"), ParserCString("f64"), ParserCString("double"), null}}
+    names: FixedArray(Parser.ParserAnonymous4, 2) = .{items = .{.{ParserCString("int"), ParserCString("s64")}, .{ParserCString("float"), ParserCString("float32")}}}
+    old: FixedArray(*u8, 8) = .{items = .{ParserCString("i8"), ParserCString("i16"), ParserCString("i32"), ParserCString("i64"), ParserCString("f32"), ParserCString("f64"), ParserCString("double"), null}}
     used: usize = cast(usize)(0)
     quote: u8 = cast(u8)((ifx (in_string != 0) then 34 else 0))
     {
@@ -143,7 +144,7 @@ normalize_jai_source_tokens_with_buffers :: (line: *u8, path: *u8, physical_path
         while loop_32 := ((p)[0] != 0) {
             if (((cast(s32)(cast(s8)(quote)) == 0) && (cast(s32)(cast(s8)((p)[0])) == 47)) && (cast(s32)(cast(s8)((p)[1])) == 47)) {
                 remaining: usize = strlen(p)
-                if ((used + remaining) >= cast(usize)size_of(ParserArray16384_u8)) {
+                if ((used + remaining) >= cast(usize)size_of(FixedArray(u8, 16384))) {
                     die_at(Span(path, line_no, 1), ParserCString("source line exceeds size limit"))
                     unreachable
                 }
@@ -154,7 +155,7 @@ normalize_jai_source_tokens_with_buffers :: (line: *u8, path: *u8, physical_path
             if (((cast(s32)(cast(s8)(quote)) != 0) || (cast(s32)(cast(s8)((p)[0])) == 34)) || (cast(s32)(cast(s8)((p)[0])) == 39)) {
                 if (cast(s32)(cast(s8)(quote)) == 0) {
                     quote = (p)[0]
-                    if ((used + cast(usize)(1)) >= cast(usize)size_of(ParserArray16384_u8)) {
+                    if ((used + cast(usize)(1)) >= cast(usize)size_of(FixedArray(u8, 16384))) {
                         die_at(Span(path, line_no, 1), ParserCString("source line exceeds size limit"))
                         unreachable
                     }
@@ -162,13 +163,13 @@ normalize_jai_source_tokens_with_buffers :: (line: *u8, path: *u8, physical_path
                 }
                 while loop_33 := ((p)[0] != 0) {
                     next: u8 = (ParserPost2(*(p)))[0]
-                    if ((used + cast(usize)(1)) >= cast(usize)size_of(ParserArray16384_u8)) {
+                    if ((used + cast(usize)(1)) >= cast(usize)size_of(FixedArray(u8, 16384))) {
                         die_at(Span(path, line_no, 1), ParserCString("source line exceeds size limit"))
                         unreachable
                     }
                     ((buffers).normalized).items[ParserPost5(*(used))] = next
                     if ((cast(s32)(cast(s8)(next)) == 92) && ((p)[0] != 0)) {
-                        if ((used + cast(usize)(1)) >= cast(usize)size_of(ParserArray16384_u8)) {
+                        if ((used + cast(usize)(1)) >= cast(usize)size_of(FixedArray(u8, 16384))) {
                             die_at(Span(path, line_no, 1), ParserCString("source line exceeds size limit"))
                             unreachable
                         }
@@ -201,18 +202,18 @@ normalize_jai_source_tokens_with_buffers :: (line: *u8, path: *u8, physical_path
             if (((directive != cast(*u8)((null))) && !(isalnum(cast(s32)(((cast(u8)((p)[directive_length]))))) != 0)) && (cast(s32)(cast(s8)((p)[directive_length])) != 95)) {
                 written: s32
                 if (strcmp(directive, ParserCString("#line")) == 0) {
-                    written = snprintf(cast(*u8)(*(((buffers).literal).items)), cast(usize)size_of(ParserArray4100_u8), ParserCString("%d"), line_no)
+                    written = snprintf(cast(*u8)(*(((buffers).literal).items)), cast(usize)size_of(FixedArray(u8, 4100)), ParserCString("%d"), line_no)
                 } else {
                     value: *u8 = physical_path
                     if (strcmp(directive, ParserCString("#filepath")) == 0) {
                         slash: *u8 = strrchr(physical_path, 47)
                         length: usize = (ifx (slash == cast(*u8)((null))) then cast(usize)(0) else (ifx (slash == physical_path) then cast(usize)(1) else cast(usize)(((cast(isize)(cast(usize)(slash) - cast(usize)(physical_path)) / cast(isize)size_of(u8))))))
-                        if (length >= cast(usize)size_of(ParserArray1024_u8)) {
+                        if (length >= cast(usize)size_of(FixedArray(u8, 1024))) {
                             die_at(Span(path, line_no, 1), ParserCString("source filepath exceeds size limit"))
                             unreachable
                         }
                         if (length == cast(usize)(0)) {
-                            copy_text(cast(*u8)(*(((buffers).directory).items)), cast(usize)size_of(ParserArray1024_u8), ParserCString("."))
+                            copy_text(cast(*u8)(*(((buffers).directory).items)), cast(usize)size_of(FixedArray(u8, 1024)), ParserCString("."))
                         } else {
                             memcpy(cast(*void)(cast(*u8)(*(((buffers).directory).items))), cast(*void)(physical_path), length)
                             ((buffers).directory).items[length] = cast(u8)(0)
@@ -220,12 +221,12 @@ normalize_jai_source_tokens_with_buffers :: (line: *u8, path: *u8, physical_path
                         value = cast(*u8)(*(((buffers).directory).items))
                     }
                     ((buffers).literal).items[0] = cast(u8)(34)
-                    escaped: usize = escape_c_string(value, cast(*u8)(cast(usize)(cast(*u8)(*(((buffers).literal).items))) + cast(usize)(1) * size_of(u8)), (cast(usize)size_of(ParserArray4100_u8) - cast(usize)(2)))
+                    escaped: usize = escape_c_string(value, cast(*u8)(cast(usize)(cast(*u8)(*(((buffers).literal).items))) + cast(usize)(1) * size_of(u8)), (cast(usize)size_of(FixedArray(u8, 4100)) - cast(usize)(2)))
                     ((buffers).literal).items[(escaped + cast(usize)(1))] = cast(u8)(34)
                     ((buffers).literal).items[(escaped + cast(usize)(2))] = cast(u8)(0)
                     written = (cast(s32)(escaped) + 2)
                 }
-                if ((written < 0) || (cast(usize)(written) >= (cast(usize)size_of(ParserArray16384_u8) - used))) {
+                if ((written < 0) || (cast(usize)(written) >= (cast(usize)size_of(FixedArray(u8, 16384)) - used))) {
                     die_at(Span(path, line_no, 1), ParserCString("source line exceeds size limit"))
                     unreachable
                 }
@@ -255,9 +256,9 @@ normalize_jai_source_tokens_with_buffers :: (line: *u8, path: *u8, physical_path
                         memcpy(cast(*void)(element), cast(*void)(cast(*u8)(cast(usize)(q) + cast(usize)(1) * size_of(u8))), element_length)
                         (element)[element_length] = cast(u8)(0)
                         normalize_jai_source_tokens(element, path, physical_path, line_no, uses_resizable_arrays)
-                        written: s32 = snprintf(cast(*u8)(cast(usize)(cast(*u8)(*(((buffers).normalized).items))) + cast(usize)(used) * size_of(u8)), (cast(usize)size_of(ParserArray16384_u8) - used), ParserCString("Vec(%s)"), skip_ws(element))
+                        written: s32 = snprintf(cast(*u8)(cast(usize)(cast(*u8)(*(((buffers).normalized).items))) + cast(usize)(used) * size_of(u8)), (cast(usize)size_of(FixedArray(u8, 16384)) - used), ParserCString("Vec(%s)"), skip_ws(element))
                         CompilerFree(cast(*void)(element))
-                        if ((written < 0) || (cast(usize)(written) >= (cast(usize)size_of(ParserArray16384_u8) - used))) {
+                        if ((written < 0) || (cast(usize)(written) >= (cast(usize)size_of(FixedArray(u8, 16384)) - used))) {
                             die_at(Span(path, line_no, 1), ParserCString("source line exceeds size limit"))
                             unreachable
                         }
@@ -275,17 +276,17 @@ normalize_jai_source_tokens_with_buffers :: (line: *u8, path: *u8, physical_path
                 }
                 length: usize = cast(usize)(((cast(isize)(cast(usize)(p) - cast(usize)(start)) / cast(isize)size_of(u8))))
                 replacement: *u8 = null
-                array_calls: ParserArray4_ParserAnonymous5 = .{items = .{.{ParserCString("array_add"), ParserCString("VecPush")}, .{ParserCString("array_reset"), ParserCString("VecFree")}, .{ParserCString("array_free"), ParserCString("VecFree")}, .{ParserCString("array_reset_keeping_memory"), ParserCString("VecClear")}}}
+                array_calls: FixedArray(Parser.ParserAnonymous5, 4) = .{items = .{.{ParserCString("array_add"), ParserCString("VecPush")}, .{ParserCString("array_reset"), ParserCString("VecFree")}, .{ParserCString("array_free"), ParserCString("VecFree")}, .{ParserCString("array_reset_keeping_memory"), ParserCString("VecClear")}}}
                 after: *u8 = p
                 while loop_37 := ((cast(s32)(cast(s8)((after)[0])) == 32) || (cast(s32)(cast(s8)((after)[0])) == 9)) {
                     ParserPost2(*(after))
                 }
                 {
                     i: usize = cast(usize)(0)
-                    while loop_38 := ((cast(s32)(cast(s8)((after)[0])) == 40) && (i < (cast(usize)size_of(ParserArray4_ParserAnonymous5) / cast(usize)size_of(ParserAnonymous5)))) {
+                    while loop_38 := ((cast(s32)(cast(s8)((after)[0])) == 40) && (i < (cast(usize)size_of(FixedArray(Parser.ParserAnonymous5, 4)) / cast(usize)size_of(ParserAnonymous5)))) {
                         if ((strlen(((array_calls).items[i]).jai) == length) && (strncmp(start, ((array_calls).items[i]).jai, length) == 0)) {
                             vec_length: usize = strlen(((array_calls).items[i]).vec)
-                            if (((used + vec_length) + cast(usize)(1)) >= cast(usize)size_of(ParserArray16384_u8)) {
+                            if (((used + vec_length) + cast(usize)(1)) >= cast(usize)size_of(FixedArray(u8, 16384))) {
                                 die_at(Span(path, line_no, 1), ParserCString("source line exceeds size limit"))
                                 unreachable
                             }
@@ -316,7 +317,7 @@ normalize_jai_source_tokens_with_buffers :: (line: *u8, path: *u8, physical_path
                 }
                 {
                     i: usize = cast(usize)(0)
-                    while loop_39 := (i < (cast(usize)size_of(ParserArray2_ParserAnonymous4) / cast(usize)size_of(ParserAnonymous4))) {
+                    while loop_39 := (i < (cast(usize)size_of(FixedArray(Parser.ParserAnonymous4, 2)) / cast(usize)size_of(ParserAnonymous4))) {
                         if ((strlen(((names).items[i]).jai) == length) && (strncmp(start, ((names).items[i]).jai, length) == 0)) {
                             replacement = ((names).items[i]).internal
                             break loop_39
@@ -338,7 +339,7 @@ normalize_jai_source_tokens_with_buffers :: (line: *u8, path: *u8, physical_path
                     start = replacement
                     length = strlen(replacement)
                 }
-                if ((used + length) >= cast(usize)size_of(ParserArray16384_u8)) {
+                if ((used + length) >= cast(usize)size_of(FixedArray(u8, 16384))) {
                     die_at(Span(path, line_no, 1), ParserCString("source line exceeds size limit"))
                     unreachable
                 }
@@ -346,7 +347,7 @@ normalize_jai_source_tokens_with_buffers :: (line: *u8, path: *u8, physical_path
                 used += length
                 continue loop_32
             }
-            if ((used + cast(usize)(1)) >= cast(usize)size_of(ParserArray16384_u8)) {
+            if ((used + cast(usize)(1)) >= cast(usize)size_of(FixedArray(u8, 16384))) {
                 die_at(Span(path, line_no, 1), ParserCString("source line exceeds size limit"))
                 unreachable
             }
@@ -456,7 +457,7 @@ normalize_jai_source_line_with_buffers :: (line: *u8, path: *u8, physical_path: 
         length: usize = OperatorTokenLength(op)
         after: *u8 = skip_inline_ws(cast(*u8)(cast(usize)(op) + cast(usize)(length) * size_of(u8)))
         if ((length > cast(usize)(0)) && (strncmp(after, ParserCString("::"), cast(usize)(2)) == 0)) {
-            token_storage_0_value: ParserArray4_u8
+            token_storage_0_value: FixedArray(u8, 4)
             token_storage_0 := *token_storage_0_value
             rewritten: *u8 = cast(*u8)(AllocateOrExit(cast(usize)((16384 * 2))))
             memcpy(cast(*void)(cast(*u8)(*((token_storage_0[0]).items))), cast(*void)(op), length)
@@ -522,10 +523,10 @@ is_named_type_header :: (line: *u8) -> s32 {
     if (colons == cast(*u8)((null))) {
         return 0
     }
-    name_storage_0_value: ParserArray128_u8
+    name_storage_0_value: FixedArray(u8, 128)
     name_storage_0 := *name_storage_0_value
     length: usize = cast(usize)(((cast(isize)(cast(usize)(colons) - cast(usize)(line)) / cast(isize)size_of(u8))))
-    if ((length == cast(usize)(0)) || (length >= cast(usize)size_of(ParserArray128_u8))) {
+    if ((length == cast(usize)(0)) || (length >= cast(usize)size_of(FixedArray(u8, 128)))) {
         return 0
     }
     memcpy(cast(*void)(cast(*u8)(*((name_storage_0[0]).items))), cast(*void)(line), length)
@@ -554,14 +555,14 @@ discover_named_type_with_buffers :: (source: *u8, path: *u8, rel: *u8, line_no: 
         while loop_42 := ((cursor)[0] != 0) {
             end: *u8 = strchr(cursor, 10)
             length: usize = (ifx (end == cast(*u8)((null))) then strlen(cursor) else cast(usize)(((cast(isize)(cast(usize)(end) - cast(usize)(cursor)) / cast(isize)size_of(u8)))))
-            if (length >= cast(usize)size_of(ParserArray16384_u8)) {
+            if (length >= cast(usize)size_of(FixedArray(u8, 16384))) {
                 return
             }
             memcpy(cast(*void)(cast(*u8)(*(((buffers).line).items))), cast(*void)(cursor), length)
             ((buffers).line).items[length] = cast(u8)(0)
             in_string = normalize_jai_source_line_with_buffers(cast(*u8)(*(((buffers).line).items)), rel, path, ParserPost0(*(physical_line)), in_string, uses_resizable_arrays, normalizer)
             length = strlen(cast(*u8)(*(((buffers).line).items)))
-            if (((normalized_length + length) + cast(usize)(2)) >= cast(usize)size_of(ParserArray24576_u8)) {
+            if (((normalized_length + length) + cast(usize)(2)) >= cast(usize)size_of(FixedArray(u8, 24576))) {
                 return
             }
             memcpy(cast(*void)(cast(*u8)(cast(usize)(cast(*u8)(*(((buffers).normalized).items))) + cast(usize)(normalized_length) * size_of(u8))), cast(*void)(cast(*u8)(*(((buffers).line).items))), length)
@@ -619,7 +620,7 @@ discover_named_type_with_buffers :: (source: *u8, path: *u8, rel: *u8, line_no: 
     }
     memset(cast(*void)(*((buffers).type)), 0, cast(usize)size_of(IR.ZirType))
     name_length: usize = cast(usize)(((cast(isize)(cast(usize)(colons) - cast(usize)(source)) / cast(isize)size_of(u8))))
-    if ((name_length == cast(usize)(0)) || (name_length >= cast(usize)size_of(ParserArray128_u8))) {
+    if ((name_length == cast(usize)(0)) || (name_length >= cast(usize)size_of(FixedArray(u8, 128)))) {
         return
     }
     memcpy(cast(*void)(cast(*u8)(*(((buffers).type).name))), cast(*void)(source), name_length)
@@ -638,12 +639,12 @@ discover_named_type_with_buffers :: (source: *u8, path: *u8, rel: *u8, line_no: 
     if (((buffers).type).is_enum != 0) {
         parse_enum_backing(*((buffers).type), after)
     }
-    if (!(((buffers).type).is_enum != 0) && !(parse_type_parameters(after, (ifx (((buffers).type).is_union != 0) then ParserCString("union") else ParserCString("struct")), cast(*u8)(*(((buffers).type).template_params)), cast(usize)size_of(ParserArray128_u8)) != 0)) {
+    if (!(((buffers).type).is_enum != 0) && !(parse_type_parameters(after, (ifx (((buffers).type).is_union != 0) then ParserCString("union") else ParserCString("struct")), cast(*u8)(*(((buffers).type).template_params)), cast(usize)size_of(FixedArray(u8, 128))) != 0)) {
         return
     }
     ((buffers).type).is_record_template = cast(s32)(cast(s32)(cast(s8)((((buffers).type).template_params)[0])) != 0)
     body_length: usize = cast(usize)((((cast(isize)(cast(usize)(close) - cast(usize)(open)) / cast(isize)size_of(u8)) - cast(isize)(1))))
-    if (body_length >= cast(usize)size_of(ParserArray8192_u8)) {
+    if (body_length >= cast(usize)size_of(FixedArray(u8, 8192))) {
         return
     }
     memcpy(cast(*void)(cast(*u8)(*(((buffers).type).body))), cast(*void)(cast(*u8)(cast(usize)(open) + cast(usize)(1) * size_of(u8))), body_length)
@@ -666,14 +667,14 @@ discover_named_type_with_buffers :: (source: *u8, path: *u8, rel: *u8, line_no: 
                 p: *u8 = cast(*u8)(*(((buffers).type).body))
                 while loop_45 := ((p)[0] != 0) {
                     if ((cast(s32)(cast(s8)((p)[0])) == 58) && (cast(s32)(cast(s8)((p)[1])) == 58)) {
-                        if ((used + cast(usize)(3)) >= cast(usize)size_of(ParserArray8192_u8)) {
+                        if ((used + cast(usize)(3)) >= cast(usize)size_of(FixedArray(u8, 8192))) {
                             return
                         }
                         memcpy(cast(*void)(cast(*u8)(cast(usize)(cast(*u8)(*(((buffers).lowered).items))) + cast(usize)(used) * size_of(u8))), cast(*void)(ParserCString(" = ")), cast(usize)(3))
                         used += cast(usize)(3)
                         ParserPost2(*(p))
                     } else {
-                        if ((used + cast(usize)(1)) >= cast(usize)size_of(ParserArray8192_u8)) {
+                        if ((used + cast(usize)(1)) >= cast(usize)size_of(FixedArray(u8, 8192))) {
                             return
                         }
                         ((buffers).lowered).items[ParserPost5(*(used))] = cast(u8)((ifx (cast(s32)(cast(s8)((p)[0])) == 59) then 10 else cast(s32)(cast(s8)((p)[0]))))
@@ -682,7 +683,7 @@ discover_named_type_with_buffers :: (source: *u8, path: *u8, rel: *u8, line_no: 
                 }
             }
             ((buffers).lowered).items[used] = cast(u8)(0)
-            copy_text(cast(*u8)(*(((buffers).type).body)), cast(usize)size_of(ParserArray8192_u8), cast(*u8)(*(((buffers).lowered).items)))
+            copy_text(cast(*u8)(*(((buffers).type).body)), cast(usize)size_of(FixedArray(u8, 8192)), cast(*u8)(*(((buffers).lowered).items)))
             if !(EnumMemberValue(*((buffers).type), null, null) != 0) {
                 return
             }
@@ -758,7 +759,7 @@ defer_conditional_type :: (deferred: *ZirDeferredTypes, source: *u8, path: *u8, 
         die(ParserCString("out of memory discovering conditional types"))
         unreachable
     }
-    copy_text(cast(*u8)(*(((item).rel).items)), cast(usize)size_of(ParserArray1024_u8), rel)
+    copy_text(cast(*u8)(*(((item).rel).items)), cast(usize)size_of(FixedArray(u8, 1024)), rel)
     (item).line = line
     (item).is_public = is_public
     (item).is_file_private = is_file_private
@@ -784,16 +785,16 @@ discover_function_header_with_buffers :: (source: *u8, path: *u8, rel: *u8, line
     if (!(looks_like_function_header(source) != 0) || ((strchr(source, 123) == cast(*u8)((null))) && (strstr(source, ParserCString("#foreign")) == cast(*u8)((null))))) {
         return
     }
-    name_storage_0_value: ParserArray128_u8
+    name_storage_0_value: FixedArray(u8, 128)
     name_storage_0 := *name_storage_0_value
-    result_storage_1_value: ParserArray128_u8
+    result_storage_1_value: FixedArray(u8, 128)
     result_storage_1 := *result_storage_1_value
-    copy_text(cast(*u8)(*(((buffers).line).items)), cast(usize)size_of(ParserArray24576_u8), source)
+    copy_text(cast(*u8)(*(((buffers).line).items)), cast(usize)size_of(FixedArray(u8, 24576)), source)
     normalize_jai_source_tokens(cast(*u8)(*(((buffers).line).items)), rel, path, line_no, uses_resizable_arrays)
     if (closing_parenthesis(strchr(cast(*u8)(*(((buffers).line).items)), 40)) == cast(*u8)((null))) {
         return
     }
-    parse_function_header(cast(*u8)(*((name_storage_0[0]).items)), cast(usize)size_of(ParserArray128_u8), cast(*u8)(*(((buffers).args).items)), cast(usize)size_of(ParserArray4096_u8), cast(*u8)(*((result_storage_1[0]).items)), cast(usize)size_of(ParserArray128_u8), cast(*u8)(*(((buffers).line).items)))
+    parse_function_header(cast(*u8)(*((name_storage_0[0]).items)), cast(usize)size_of(FixedArray(u8, 128)), cast(*u8)(*(((buffers).args).items)), cast(usize)size_of(FixedArray(u8, 4096)), cast(*u8)(*((result_storage_1[0]).items)), cast(usize)size_of(FixedArray(u8, 128)), cast(*u8)(*(((buffers).line).items)))
     if (!(is_identifier_text(cast(*u8)(*((name_storage_0[0]).items))) != 0) || (cast(s32)(cast(s8)((result_storage_1[0]).items[0])) == 0)) {
         return
     }
@@ -809,9 +810,9 @@ discover_function_header_with_buffers :: (source: *u8, path: *u8, rel: *u8, line
     }
     function: *IR.ZirFunction = cast(*IR.ZirFunction)(cast(usize)((future).items) + cast(usize)(ParserPost0(*((future).count))) * size_of(IR.ZirFunction))
     memset(cast(*void)(function), 0, cast(usize)size_of(IR.ZirFunction))
-    copy_text(cast(*u8)(*((function).name)), cast(usize)size_of(ParserArray128_u8), cast(*u8)(*((name_storage_0[0]).items)))
+    copy_text(cast(*u8)(*((function).name)), cast(usize)size_of(FixedArray(u8, 128)), cast(*u8)(*((name_storage_0[0]).items)))
     (function).args_text = KeepParameters(cast(*u8)(*(((buffers).args).items)))
-    copy_text(cast(*u8)(*((function).return_type)), cast(usize)size_of(ParserArray128_u8), cast(*u8)(*((result_storage_1[0]).items)))
+    copy_text(cast(*u8)(*((function).return_type)), cast(usize)size_of(FixedArray(u8, 128)), cast(*u8)(*((result_storage_1[0]).items)))
     (function).span = Span(rel, line_no, 1)
     (function).is_public = scope_public
     (function).is_file_private = scope_file
@@ -1128,13 +1129,13 @@ discover_file_scope_with_buffers :: (source: *u8, path: *u8, rel: *u8, root: *u8
     simple_body_index: s32 = (-1)
     simple_body_overflow: s32 = 0
     simple_body_start_line: s32 = 0
-    while loop_52 := (read_source_line(cast(*u8)(*(((buffers).line).items)), cast(usize)size_of(ParserArray16384_u8), *(source), path, line_no) != cast(*u8)((null))) {
+    while loop_52 := (read_source_line(cast(*u8)(*(((buffers).line).items)), cast(usize)size_of(FixedArray(u8, 16384)), *(source), path, line_no) != cast(*u8)((null))) {
         ParserPost0(*(line_no))
         strip_block_comments(cast(*u8)(*(((buffers).line).items)), *(comment_depth))
         t: *u8 = trim(cast(*u8)(*(((buffers).line).items)))
         brace_delta: s32 = net_block_braces(t)
         if (simple_body_index >= 0) {
-            append_type_source(cast(*u8)(*(((buffers).simple_body).items)), cast(usize)size_of(ParserArray24576_u8), t, *(simple_body_overflow))
+            append_type_source(cast(*u8)(*(((buffers).simple_body).items)), cast(usize)size_of(FixedArray(u8, 24576)), t, *(simple_body_overflow))
             if ((brace_depth + brace_delta) == 0) {
                 if !(simple_body_overflow != 0) {
                     discover_compile_body(cast(*IR.ZirFunction)(cast(usize)((future_functions).items) + cast(usize)(simple_body_index) * size_of(IR.ZirFunction)), cast(*u8)(*(((buffers).simple_body).items)), simple_body_start_line)
@@ -1152,7 +1153,7 @@ discover_file_scope_with_buffers :: (source: *u8, path: *u8, rel: *u8, root: *u8
                     type_scope_public = scope_public
                     type_scope_package = scope_package
                 }
-                append_type_source(cast(*u8)(*(((buffers).type_source).items)), cast(usize)size_of(ParserArray24576_u8), t, *(type_overflow))
+                append_type_source(cast(*u8)(*(((buffers).type_source).items)), cast(usize)size_of(FixedArray(u8, 24576)), t, *(type_overflow))
                 if ((strchr(cast(*u8)(*(((buffers).type_source).items)), 123) != cast(*u8)((null))) && ((brace_depth + brace_delta) == 0)) {
                     if !(type_overflow != 0) {
                         if (contains_source_directive(cast(*u8)(*(((buffers).type_source).items)), ParserCString("#if")) != 0) {
@@ -1174,7 +1175,7 @@ discover_file_scope_with_buffers :: (source: *u8, path: *u8, rel: *u8, root: *u8
                         function_scope_public = scope_public
                         function_scope_package = scope_package
                     }
-                    append_type_source(cast(*u8)(*(((buffers).function_source).items)), cast(usize)size_of(ParserArray24576_u8), t, *(function_overflow))
+                    append_type_source(cast(*u8)(*(((buffers).function_source).items)), cast(usize)size_of(FixedArray(u8, 24576)), t, *(function_overflow))
                     closing: *u8 = (ifx (function_overflow != 0) then null else closing_parenthesis(strchr(cast(*u8)(*(((buffers).function_source).items)), 40)))
                     if ((closing != cast(*u8)((null))) && ((opening_brace_outside_literals(cast(*u8)(cast(usize)(closing) + cast(usize)(1) * size_of(u8))) != cast(*u8)((null))) || (strstr(cast(*u8)(cast(usize)(closing) + cast(usize)(1) * size_of(u8)), ParserCString("#foreign")) != cast(*u8)((null))))) {
                         previous: s32 = (future_functions).count
@@ -1185,7 +1186,7 @@ discover_file_scope_with_buffers :: (source: *u8, path: *u8, rel: *u8, root: *u8
                             simple_body_overflow = 0
                             simple_body_start_line = line_no
                             ((buffers).simple_body).items[0] = cast(u8)(0)
-                            append_type_source(cast(*u8)(*(((buffers).simple_body).items)), cast(usize)size_of(ParserArray24576_u8), cast(*u8)(cast(usize)(open) + cast(usize)(1) * size_of(u8)), *(simple_body_overflow))
+                            append_type_source(cast(*u8)(*(((buffers).simple_body).items)), cast(usize)size_of(FixedArray(u8, 24576)), cast(*u8)(cast(usize)(open) + cast(usize)(1) * size_of(u8)), *(simple_body_overflow))
                             if ((brace_depth + brace_delta) == 0) {
                                 if !(simple_body_overflow != 0) {
                                     discover_compile_body(cast(*IR.ZirFunction)(cast(usize)((future_functions).items) + cast(usize)(simple_body_index) * size_of(IR.ZirFunction)), cast(*u8)(*(((buffers).simple_body).items)), simple_body_start_line)
@@ -1212,10 +1213,10 @@ discover_file_scope_with_buffers :: (source: *u8, path: *u8, rel: *u8, root: *u8
                                 scope_package = cast(s32)(!(strcmp(t, ParserCString("#scope_package")) != 0))
                             } else {
                                 if (starts_word(t, ParserCString("#insert")) != 0) {
-                                    name_storage_0 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
+                                    name_storage_0 := cast(*FixedArray(u8, 128))AllocateOrExit(size_of(FixedArray(u8, 128)))
                                     defer CompilerFree(cast(*void)name_storage_0)
-                                    memset(cast(*void)name_storage_0, 0, size_of(ParserArray128_u8))
-                                    parse_insert_line(t, cast(*u8)(*((name_storage_0[0]).items)), cast(usize)size_of(ParserArray128_u8), Span(rel, line_no, 1))
+                                    memset(cast(*void)name_storage_0, 0, size_of(FixedArray(u8, 128)))
+                                    parse_insert_line(t, cast(*u8)(*((name_storage_0[0]).items)), cast(usize)size_of(FixedArray(u8, 128)), Span(rel, line_no, 1))
                                     if (inserts != cast(*ZirInserts)((null))) {
                                         if ((inserts).count == (inserts).capacity) {
                                             capacity: s32 = (ifx ((inserts).capacity > 0) then ((inserts).capacity * 2) else 4)
@@ -1229,8 +1230,8 @@ discover_file_scope_with_buffers :: (source: *u8, path: *u8, rel: *u8, root: *u8
                                         }
                                         insert: *ZirInsert = cast(*ZirInsert)(cast(usize)((inserts).items) + cast(usize)(ParserPost0(*((inserts).count))) * size_of(ZirInsert))
                                         memset(cast(*void)(insert), 0, cast(usize)size_of(ZirInsert))
-                                        copy_text(cast(*u8)(*(((insert).name).items)), cast(usize)size_of(ParserArray128_u8), cast(*u8)(*((name_storage_0[0]).items)))
-                                        copy_text(cast(*u8)(*(((insert).rel).items)), cast(usize)size_of(ParserArray1024_u8), rel)
+                                        copy_text(cast(*u8)(*(((insert).name).items)), cast(usize)size_of(FixedArray(u8, 128)), cast(*u8)(*((name_storage_0[0]).items)))
+                                        copy_text(cast(*u8)(*(((insert).rel).items)), cast(usize)size_of(FixedArray(u8, 1024)), rel)
                                         (insert).line = line_no
                                     }
                                 } else {
@@ -1239,16 +1240,16 @@ discover_file_scope_with_buffers :: (source: *u8, path: *u8, rel: *u8, root: *u8
                                         end: *u8 = (ifx (cast(s32)(cast(s8)((argument)[0])) == 34) then strchr(cast(*u8)(cast(usize)(argument) + cast(usize)(1) * size_of(u8)), 34) else null)
                                         if ((end != cast(*u8)((null))) && !(strcmp(skip_ws(cast(*u8)(cast(usize)(end) + cast(usize)(1) * size_of(u8))), ParserCString(";")) != 0)) {
                                             length: usize = cast(usize)((((cast(isize)(cast(usize)(end) - cast(usize)(argument)) / cast(isize)size_of(u8)) - cast(isize)(1))))
-                                            if ((length > cast(usize)(3)) && (length < cast(usize)size_of(ParserArray1024_u8))) {
+                                            if ((length > cast(usize)(3)) && (length < cast(usize)size_of(FixedArray(u8, 1024)))) {
                                                 memcpy(cast(*void)(cast(*u8)(*(((buffers).requested).items))), cast(*void)(cast(*u8)(cast(usize)(argument) + cast(usize)(1) * size_of(u8))), length)
                                                 ((buffers).requested).items[length] = cast(u8)(0)
                                                 if ((!(PathIsAbsolute(cast(*u8)(*(((buffers).requested).items))) != 0) && !(strcmp(cast(*u8)(cast(usize)(cast(*u8)(cast(usize)(cast(*u8)(*(((buffers).requested).items))) + cast(usize)(length) * size_of(u8))) - cast(usize)(3) * size_of(u8)), ParserCString(".zi")) != 0)) && (strchr(cast(*u8)(*(((buffers).requested).items)), 92) == cast(*u8)((null)))) {
                                                     slash: *u8 = strrchr(path, 47)
-                                                    written: s32 = (ifx (slash == cast(*u8)((null))) then snprintf(cast(*u8)(*(((buffers).candidate).items)), cast(usize)size_of(ParserArray2048_u8), ParserCString("%s"), cast(*u8)(*(((buffers).requested).items))) else snprintf(cast(*u8)(*(((buffers).candidate).items)), cast(usize)size_of(ParserArray2048_u8), ParserCString("%.*s/%s"), cast(s32)(((cast(isize)(cast(usize)(slash) - cast(usize)(path)) / cast(isize)size_of(u8)))), path, cast(*u8)(*(((buffers).requested).items))))
-                                                    if ((written > 0) && (cast(usize)(written) < cast(usize)size_of(ParserArray2048_u8))) {
+                                                    written: s32 = (ifx (slash == cast(*u8)((null))) then snprintf(cast(*u8)(*(((buffers).candidate).items)), cast(usize)size_of(FixedArray(u8, 2048)), ParserCString("%s"), cast(*u8)(*(((buffers).requested).items))) else snprintf(cast(*u8)(*(((buffers).candidate).items)), cast(usize)size_of(FixedArray(u8, 2048)), ParserCString("%.*s/%s"), cast(s32)(((cast(isize)(cast(usize)(slash) - cast(usize)(path)) / cast(isize)size_of(u8)))), path, cast(*u8)(*(((buffers).requested).items))))
+                                                    if ((written > 0) && (cast(usize)(written) < cast(usize)size_of(FixedArray(u8, 2048)))) {
                                                         loaded_path: *u8 = CanonicalPath(cast(*u8)(*(((buffers).candidate).items)))
                                                         if (loaded_path != cast(*u8)((null))) {
-                                                            copy_text(cast(*u8)(*(((buffers).loaded_rel).items)), cast(usize)size_of(ParserArray1024_u8), relative_path(root, loaded_path))
+                                                            copy_text(cast(*u8)(*(((buffers).loaded_rel).items)), cast(usize)size_of(FixedArray(u8, 1024)), relative_path(root, loaded_path))
                                                             loaded: *u8 = read_lowered_source(loaded_path)
                                                             discover_file_scope(loaded, loaded_path, cast(*u8)(*(((buffers).loaded_rel).items)), root, future_constants, future_usings, future_imports, future_types, deferred_types, future_functions, future_globals, files, inserts, (depth + 1), uses_resizable_arrays)
                                                             CompilerFree(cast(*void)(loaded))
@@ -1261,16 +1262,16 @@ discover_file_scope_with_buffers :: (source: *u8, path: *u8, rel: *u8, root: *u8
                                     } else {
                                         if (((starts_word(t, ParserCString("using")) != 0) || !(strncmp(t, ParserCString("using,"), cast(usize)(6)) != 0)) && (strstr(t, ParserCString("#import")) == cast(*u8)((null)))) {
                                             binding: *u8 = skip_ws(cast(*u8)(cast(usize)(t) + cast(usize)(5) * size_of(u8)))
-                                            filter_storage_1 := cast(*ParserArray160_u8)AllocateOrExit(size_of(ParserArray160_u8))
+                                            filter_storage_1 := cast(*FixedArray(u8, 160))AllocateOrExit(size_of(FixedArray(u8, 160)))
                                             defer CompilerFree(cast(*void)filter_storage_1)
-                                            memset(cast(*void)filter_storage_1, 0, size_of(ParserArray160_u8))
-                                            copy_text(cast(*u8)filter_storage_1, size_of(ParserArray160_u8), ParserCString(""))
-                                            parse_using_modifiers(*(binding), cast(*u8)(*((filter_storage_1[0]).items)), cast(usize)size_of(ParserArray160_u8), rel, line_no)
+                                            memset(cast(*void)filter_storage_1, 0, size_of(FixedArray(u8, 160)))
+                                            copy_text(cast(*u8)filter_storage_1, size_of(FixedArray(u8, 160)), ParserCString(""))
+                                            parse_using_modifiers(*(binding), cast(*u8)(*((filter_storage_1[0]).items)), cast(usize)size_of(FixedArray(u8, 160)), rel, line_no)
                                             length: usize = strlen(binding)
                                             if ((((length > cast(usize)(1)) && (cast(s32)(cast(s8)((binding)[(length - cast(usize)(1))])) == 59)) && (length < cast(usize)(128))) && (strchr(binding, 58) == cast(*u8)((null)))) {
-                                                name_storage_2 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
+                                                name_storage_2 := cast(*FixedArray(u8, 128))AllocateOrExit(size_of(FixedArray(u8, 128)))
                                                 defer CompilerFree(cast(*void)name_storage_2)
-                                                memset(cast(*void)name_storage_2, 0, size_of(ParserArray128_u8))
+                                                memset(cast(*void)name_storage_2, 0, size_of(FixedArray(u8, 128)))
                                                 memcpy(cast(*void)(cast(*u8)(*((name_storage_2[0]).items))), cast(*void)(binding), (length - cast(usize)(1)))
                                                 (name_storage_2[0]).items[(length - cast(usize)(1))] = cast(u8)(0)
                                                 trim_in_place(cast(*u8)(*((name_storage_2[0]).items)))
@@ -1287,8 +1288,8 @@ discover_file_scope_with_buffers :: (source: *u8, path: *u8, rel: *u8, root: *u8
                                                     }
                                                     using_local: *IR.ZirUsing = cast(*IR.ZirUsing)(cast(usize)((future_usings).items) + cast(usize)(ParserPost0(*((future_usings).count))) * size_of(IR.ZirUsing))
                                                     memset(cast(*void)(using_local), 0, cast(usize)size_of(IR.ZirUsing))
-                                                    copy_text(cast(*u8)(*((using_local).path)), cast(usize)size_of(ParserArray128_u8), cast(*u8)(*((name_storage_2[0]).items)))
-                                                    copy_text(cast(*u8)(*((using_local).filter)), cast(usize)size_of(ParserArray160_u8), cast(*u8)(*((filter_storage_1[0]).items)))
+                                                    copy_text(cast(*u8)(*((using_local).path)), cast(usize)size_of(FixedArray(u8, 128)), cast(*u8)(*((name_storage_2[0]).items)))
+                                                    copy_text(cast(*u8)(*((using_local).filter)), cast(usize)size_of(FixedArray(u8, 160)), cast(*u8)(*((filter_storage_1[0]).items)))
                                                     (using_local).is_file_private = scope_file
                                                     (using_local).span = Span(rel, line_no, 1)
                                                 }
@@ -1298,10 +1299,10 @@ discover_file_scope_with_buffers :: (source: *u8, path: *u8, rel: *u8, root: *u8
                                             colons: *u8 = strstr(t, ParserCString("::"))
                                             declaration: *u8 = (ifx (colons != cast(*u8)((null))) then skip_ws(cast(*u8)(cast(usize)(colons) + cast(usize)(2) * size_of(u8))) else t)
                                             if ((starts_word(declaration, ParserCString("#type")) != 0) && (starts_word(skip_ws(cast(*u8)(cast(usize)(declaration) + cast(usize)(strlen(ParserCString("#type"))) * size_of(u8))), ParserCString("#foreign")) != 0)) {
-                                                name_storage_3 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
+                                                name_storage_3 := cast(*FixedArray(u8, 128))AllocateOrExit(size_of(FixedArray(u8, 128)))
                                                 defer CompilerFree(cast(*void)name_storage_3)
-                                                memset(cast(*void)name_storage_3, 0, size_of(ParserArray128_u8))
-                                                if (parse_symbol_before_colons(t, cast(*u8)(*((name_storage_3[0]).items)), cast(usize)size_of(ParserArray128_u8)) != 0) {
+                                                memset(cast(*void)name_storage_3, 0, size_of(FixedArray(u8, 128)))
+                                                if (parse_symbol_before_colons(t, cast(*u8)(*((name_storage_3[0]).items)), cast(usize)size_of(FixedArray(u8, 128))) != 0) {
                                                     if ((future_types).count == (future_types).capacity) {
                                                         capacity: s32 = (ifx ((future_types).capacity > 0) then ((future_types).capacity * 2) else 8)
                                                         items: *IR.ZirType = cast(*IR.ZirType)(CompilerRealloc(cast(*void)((future_types).items), (cast(usize)(capacity) * cast(usize)size_of(IR.ZirType))))
@@ -1314,7 +1315,7 @@ discover_file_scope_with_buffers :: (source: *u8, path: *u8, rel: *u8, root: *u8
                                                     }
                                                     type: *IR.ZirType = cast(*IR.ZirType)(cast(usize)((future_types).items) + cast(usize)(ParserPost0(*((future_types).count))) * size_of(IR.ZirType))
                                                     memset(cast(*void)(type), 0, cast(usize)size_of(IR.ZirType))
-                                                    copy_text(cast(*u8)(*((type).name)), cast(usize)size_of(ParserArray128_u8), cast(*u8)(*((name_storage_3[0]).items)))
+                                                    copy_text(cast(*u8)(*((type).name)), cast(usize)size_of(FixedArray(u8, 128)), cast(*u8)(*((name_storage_3[0]).items)))
                                                     (type).is_extern = 1
                                                     (type).is_public = scope_public
                                                     (type).is_file_private = scope_file
@@ -1350,9 +1351,9 @@ discover_file_scope_with_buffers :: (source: *u8, path: *u8, rel: *u8, root: *u8
                                                 }
                                             }
                                             if (((colons != cast(*u8)((null))) && !(brace_outside_literals(t) != 0)) && !(looks_like_function_header(t) != 0)) {
-                                                name_storage_4 := cast(*ParserArray128_u8)AllocateOrExit(size_of(ParserArray128_u8))
+                                                name_storage_4 := cast(*FixedArray(u8, 128))AllocateOrExit(size_of(FixedArray(u8, 128)))
                                                 defer CompilerFree(cast(*void)name_storage_4)
-                                                memset(cast(*void)name_storage_4, 0, size_of(ParserArray128_u8))
+                                                memset(cast(*void)name_storage_4, 0, size_of(FixedArray(u8, 128)))
                                                 name_length: usize = cast(usize)(((cast(isize)(cast(usize)(colons) - cast(usize)(t)) / cast(isize)size_of(u8))))
                                                 expr: *u8 = skip_ws(cast(*u8)(cast(usize)(colons) + cast(usize)(2) * size_of(u8)))
                                                 expr_length: usize = strlen(expr)
@@ -1364,7 +1365,7 @@ discover_file_scope_with_buffers :: (source: *u8, path: *u8, rel: *u8, root: *u8
                                                     ParserPost9(*(value_length))
                                                 }
                                                 table: *ZirConsts = (ifx ((cast(s32)(cast(s8)((expr)[0])) != 35) || (starts_word(expr, ParserCString("#defined")) != 0)) then future_constants else (ifx ((starts_word(expr, ParserCString("#run")) != 0) && (inserts != cast(*ZirInserts)((null)))) then *((inserts).runs) else null))
-                                                if (((((table != cast(*ZirConsts)((null))) && (name_length > cast(usize)(0))) && (name_length < cast(usize)size_of(ParserArray128_u8))) && (value_length > cast(usize)(0))) && (value_length < cast(usize)(4096))) {
+                                                if (((((table != cast(*ZirConsts)((null))) && (name_length > cast(usize)(0))) && (name_length < cast(usize)size_of(FixedArray(u8, 128)))) && (value_length > cast(usize)(0))) && (value_length < cast(usize)(4096))) {
                                                     memcpy(cast(*void)(cast(*u8)(*((name_storage_4[0]).items))), cast(*void)(t), name_length)
                                                     (name_storage_4[0]).items[name_length] = cast(u8)(0)
                                                     trim_in_place(cast(*u8)(*((name_storage_4[0]).items)))
@@ -1381,14 +1382,14 @@ discover_file_scope_with_buffers :: (source: *u8, path: *u8, rel: *u8, root: *u8
                                                         }
                                                         constant: *ZirConst = cast(*ZirConst)(cast(usize)((table).items) + cast(usize)(ParserPost0(*((table).count))) * size_of(ZirConst))
                                                         memset(cast(*void)(constant), 0, cast(usize)size_of(ZirConst))
-                                                        copy_text(cast(*u8)(*(((constant).name).items)), cast(usize)size_of(ParserArray128_u8), cast(*u8)(*((name_storage_4[0]).items)))
+                                                        copy_text(cast(*u8)(*(((constant).name).items)), cast(usize)size_of(FixedArray(u8, 128)), cast(*u8)(*((name_storage_4[0]).items)))
                                                         expr_text: *u8 = cast(*u8)(AllocateOrExit((value_length + cast(usize)(1))))
                                                         memcpy(cast(*void)(expr_text), cast(*void)(expr), value_length)
                                                         (expr_text)[value_length] = cast(u8)(0)
                                                         trim_in_place(expr_text)
                                                         (constant).expr = KeepText(expr_text)
                                                         CompilerFree(cast(*void)(expr_text))
-                                                        copy_text(cast(*u8)(*(((constant).path).items)), cast(usize)size_of(ParserArray1024_u8), rel)
+                                                        copy_text(cast(*u8)(*(((constant).path).items)), cast(usize)size_of(FixedArray(u8, 1024)), rel)
                                                         (constant).is_file_private = scope_file
                                                         (constant).source_line = line_no
                                                     }
@@ -1420,9 +1421,9 @@ discover_file_scope :: (source: *u8, path: *u8, rel: *u8, root: *u8, future_cons
 
 #scope_file
 insert_constant :: (consts: *ZirConsts, future: *ZirConsts, runs: *ZirConsts, name: *u8, relative: *u8) -> *ZirConst {
-    tables_storage_0 := cast(*ParserArray3__ZirConsts)AllocateOrExit(size_of(ParserArray3__ZirConsts))
+    tables_storage_0 := cast(*FixedArray(*Parser.ZirConsts, 3))AllocateOrExit(size_of(FixedArray(*Parser.ZirConsts, 3)))
     defer CompilerFree(cast(*void)tables_storage_0)
-    memset(cast(*void)tables_storage_0, 0, size_of(ParserArray3__ZirConsts))
+    memset(cast(*void)tables_storage_0, 0, size_of(FixedArray(*Parser.ZirConsts, 3)))
     tables_storage_0[0] = .{items = .{consts, future, runs}}
     {
         t: s32 = 0
@@ -1511,10 +1512,10 @@ evaluate_inserts :: (inserts: *ZirInserts, module: *IR.ZirModule, consts: *ZirCo
             lowered: *u8 = lower_jai_multiline_strings((insert).text, cast(*u8)(*(((insert).rel).items)))
             CompilerFree(cast(*void)((insert).text))
             (insert).text = lowered
-            pseudo_storage_2 := cast(*ParserArray1056_u8)AllocateOrExit(size_of(ParserArray1056_u8))
+            pseudo_storage_2 := cast(*FixedArray(u8, 1056))AllocateOrExit(size_of(FixedArray(u8, 1056)))
             defer CompilerFree(cast(*void)pseudo_storage_2)
-            memset(cast(*void)pseudo_storage_2, 0, size_of(ParserArray1056_u8))
-            snprintf(cast(*u8)(*((pseudo_storage_2[0]).items)), cast(usize)size_of(ParserArray1056_u8), ParserCString("%s#insert%d"), path, i)
+            memset(cast(*void)pseudo_storage_2, 0, size_of(FixedArray(u8, 1056)))
+            snprintf(cast(*u8)(*((pseudo_storage_2[0]).items)), cast(usize)size_of(FixedArray(u8, 1056)), ParserCString("%s#insert%d"), path, i)
             discover_file_scope((insert).text, cast(*u8)(*((pseudo_storage_2[0]).items)), cast(*u8)(*(((insert).rel).items)), root, future_constants, future_usings, future_imports, future_types, deferred_types, future_functions, future_globals, files, null, 1, uses_resizable_arrays)
             ParserPost0(*(i))
         }
@@ -1540,11 +1541,11 @@ free_inserts :: (inserts: *ZirInserts) {
 discover_conditional_type_with_buffers :: (item: *ZirDeferredType, module: *IR.ZirModule, constants: *ZirConsts, context: *CompileParseContext, future: *ZirTypes, allow_defer: s32, buffers: *DiscoverConditionalTypeBuffers, uses_resizable_arrays: *s32) -> s32 {
     source: *u8 = (item).source
     ((buffers).selected).items[0] = cast(u8)(0)
-    memset(cast(*void)(cast(*ZirCondFrame)(*(((buffers).frames).items))), 0, cast(usize)size_of(ParserArray8_ZirCondFrame))
+    memset(cast(*void)(cast(*ZirCondFrame)(*(((buffers).frames).items))), 0, cast(usize)size_of(FixedArray(Parser.ZirCondFrame, 8)))
     frame_count: s32 = 0
     line_no: s32 = ((item).line - 1)
     overflow: s32 = 0
-    while loop_59 := (read_source_line(cast(*u8)(*(((buffers).line).items)), cast(usize)size_of(ParserArray16384_u8), *(source), (item).path, line_no) != cast(*u8)((null))) {
+    while loop_59 := (read_source_line(cast(*u8)(*(((buffers).line).items)), cast(usize)size_of(FixedArray(u8, 16384)), *(source), (item).path, line_no) != cast(*u8)((null))) {
         pending: s32 = 0
         ParserPost0(*(line_no))
         text: *u8 = trim(cast(*u8)(*(((buffers).line).items)))
@@ -1555,7 +1556,7 @@ discover_conditional_type_with_buffers :: (item: *ZirDeferredType, module: *IR.Z
         if ((consumed != 0) || ((frame_count > 0) && !((((buffers).frames).items[(frame_count - 1)]).active != 0))) {
             continue loop_59
         }
-        append_type_source(cast(*u8)(*(((buffers).selected).items)), cast(usize)size_of(ParserArray24576_u8), text, *(overflow))
+        append_type_source(cast(*u8)(*(((buffers).selected).items)), cast(usize)size_of(FixedArray(u8, 24576)), text, *(overflow))
     }
     if (!(overflow != 0) && (frame_count == 0)) {
         discover_named_type(cast(*u8)(*(((buffers).selected).items)), (item).path, cast(*u8)(*(((item).rel).items)), (item).line, (item).is_public, (item).is_file_private, (item).is_package_private, future, uses_resizable_arrays)
@@ -1634,21 +1635,21 @@ canonical_enum_values_with_buffers :: (type: *IR.ZirType, buffers: *CanonicalEnu
         while loop_65 := ((isalnum(cast(s32)(((cast(u8)((cursor)[0]))))) != 0) || (cast(s32)(cast(s8)((cursor)[0])) == 95)) {
             ParserPost2(*(cursor))
         }
-        name_storage_0_value: ParserArray128_u8
+        name_storage_0_value: FixedArray(u8, 128)
         name_storage_0 := *name_storage_0_value
         value: s64
         length: usize = cast(usize)(((cast(isize)(cast(usize)(cursor) - cast(usize)(start)) / cast(isize)size_of(u8))))
-        if ((length == cast(usize)(0)) || (length >= cast(usize)size_of(ParserArray128_u8))) {
+        if ((length == cast(usize)(0)) || (length >= cast(usize)size_of(FixedArray(u8, 128)))) {
             die_at((type).span, ParserCString("invalid enum member; members are written Member :: value and separated by semicolons"))
             unreachable
         }
-        snprintf(cast(*u8)(*((name_storage_0[0]).items)), cast(usize)size_of(ParserArray128_u8), ParserCString("%.*s"), cast(s32)(length), start)
+        snprintf(cast(*u8)(*((name_storage_0[0]).items)), cast(usize)size_of(FixedArray(u8, 128)), ParserCString("%.*s"), cast(s32)(length), start)
         if !(EnumMemberValue(type, cast(*u8)(*((name_storage_0[0]).items)), *(value)) != 0) {
             die_at((type).span, ParserCString("invalid enum member: %s; write Member :: value with an integer value that fits the backing type"), cast(*u8)(*((name_storage_0[0]).items)))
             unreachable
         }
-        written: s32 = snprintf(cast(*u8)(cast(usize)(cast(*u8)(*(((buffers).canonical).items))) + cast(usize)(used) * size_of(u8)), (cast(usize)size_of(ParserArray8192_u8) - used), ParserCString("%s = %lld\n"), cast(*u8)(*((name_storage_0[0]).items)), cast(s64)(value))
-        if ((written < 0) || (cast(usize)(written) >= (cast(usize)size_of(ParserArray8192_u8) - used))) {
+        written: s32 = snprintf(cast(*u8)(cast(usize)(cast(*u8)(*(((buffers).canonical).items))) + cast(usize)(used) * size_of(u8)), (cast(usize)size_of(FixedArray(u8, 8192)) - used), ParserCString("%s = %lld\n"), cast(*u8)(*((name_storage_0[0]).items)), cast(s64)(value))
+        if ((written < 0) || (cast(usize)(written) >= (cast(usize)size_of(FixedArray(u8, 8192)) - used))) {
             die_at((type).span, ParserCString("enum body exceeds size limit"))
             unreachable
         }
@@ -1661,7 +1662,7 @@ canonical_enum_values_with_buffers :: (type: *IR.ZirType, buffers: *CanonicalEnu
         }
     }
     ((buffers).canonical).items[used] = cast(u8)(0)
-    copy_text(cast(*u8)(*((type).body)), cast(usize)size_of(ParserArray8192_u8), cast(*u8)(*(((buffers).canonical).items)))
+    copy_text(cast(*u8)(*((type).body)), cast(usize)size_of(FixedArray(u8, 8192)), cast(*u8)(*(((buffers).canonical).items)))
 }
 
 #scope_file
@@ -1682,7 +1683,7 @@ lower_enum_values_with_buffers :: (type: *IR.ZirType, buffers: *LowerEnumValuesB
                 unreachable
             }
             if ((cast(s32)(cast(s8)((p)[0])) == 58) && (cast(s32)(cast(s8)((p)[1])) == 58)) {
-                if ((used + cast(usize)(3)) >= cast(usize)size_of(ParserArray8192_u8)) {
+                if ((used + cast(usize)(3)) >= cast(usize)size_of(FixedArray(u8, 8192))) {
                     die_at((type).span, ParserCString("enum body exceeds size limit"))
                     unreachable
                 }
@@ -1690,7 +1691,7 @@ lower_enum_values_with_buffers :: (type: *IR.ZirType, buffers: *LowerEnumValuesB
                 used += cast(usize)(3)
                 ParserPost2(*(p))
             } else {
-                if ((used + cast(usize)(1)) >= cast(usize)size_of(ParserArray8192_u8)) {
+                if ((used + cast(usize)(1)) >= cast(usize)size_of(FixedArray(u8, 8192))) {
                     die_at((type).span, ParserCString("enum body exceeds size limit"))
                     unreachable
                 }
@@ -1730,30 +1731,30 @@ lower_enum_values_with_buffers :: (type: *IR.ZirType, buffers: *LowerEnumValuesB
         }
     }
     if !((type).is_enum_flags != 0) {
-        copy_text(cast(*u8)(*((type).body)), cast(usize)size_of(ParserArray8192_u8), cast(*u8)(*(((buffers).lowered).items)))
+        copy_text(cast(*u8)(*((type).body)), cast(usize)size_of(FixedArray(u8, 8192)), cast(*u8)(*(((buffers).lowered).items)))
         if ((type).is_enum != 0) {
             canonical_enum_values(type)
         }
         return
     }
-    previous_storage_0_value: ParserArray128_u8
+    previous_storage_0_value: FixedArray(u8, 128)
     previous_storage_0 := *previous_storage_0_value
-    copy_text(cast(*u8)previous_storage_0, size_of(ParserArray128_u8), ParserCString(""))
+    copy_text(cast(*u8)previous_storage_0, size_of(FixedArray(u8, 128)), ParserCString(""))
     emitted: usize = cast(usize)(0)
     {
         p: *u8 = cast(*u8)(*(((buffers).lowered).items))
         while loop_73 := ((p)[0] != 0) {
-            name_storage_1_value: ParserArray128_u8
+            name_storage_1_value: FixedArray(u8, 128)
             name_storage_1 := *name_storage_1_value
             end: *u8 = p
             while loop_74 := ((((end)[0] != 0) && (cast(s32)(cast(s8)((end)[0])) != 10)) && (cast(s32)(cast(s8)((end)[0])) != 44)) {
                 ParserPost2(*(end))
             }
-            if (cast(usize)(((cast(isize)(cast(usize)(end) - cast(usize)(p)) / cast(isize)size_of(u8)))) >= cast(usize)size_of(ParserArray4096_u8)) {
+            if (cast(usize)(((cast(isize)(cast(usize)(end) - cast(usize)(p)) / cast(isize)size_of(u8)))) >= cast(usize)size_of(FixedArray(u8, 4096))) {
                 die_at((type).span, ParserCString("enum_flags member exceeds size limit"))
                 unreachable
             }
-            snprintf(cast(*u8)(*(((buffers).member).items)), cast(usize)size_of(ParserArray4096_u8), ParserCString("%.*s"), cast(s32)(((cast(isize)(cast(usize)(end) - cast(usize)(p)) / cast(isize)size_of(u8)))), p)
+            snprintf(cast(*u8)(*(((buffers).member).items)), cast(usize)size_of(FixedArray(u8, 4096)), ParserCString("%.*s"), cast(s32)(((cast(isize)(cast(usize)(end) - cast(usize)(p)) / cast(isize)size_of(u8)))), p)
             trim_in_place(cast(*u8)(*(((buffers).member).items)))
             p = (ifx ((end)[0] != 0) then cast(*u8)(cast(usize)(end) + cast(usize)(1) * size_of(u8)) else end)
             if (cast(s32)(cast(s8)(((buffers).member).items[0])) == 0) {
@@ -1763,37 +1764,37 @@ lower_enum_values_with_buffers :: (type: *IR.ZirType, buffers: *LowerEnumValuesB
             while loop_75 := ((isalnum(cast(s32)(((cast(u8)(((buffers).member).items[n]))))) != 0) || (cast(s32)(cast(s8)(((buffers).member).items[n])) == 95)) {
                 ParserPost5(*(n))
             }
-            if (((n == cast(usize)(0)) || (n >= cast(usize)size_of(ParserArray128_u8))) || !((isalpha(cast(s32)(((cast(u8)(((buffers).member).items[0]))))) != 0) || (cast(s32)(cast(s8)(((buffers).member).items[0])) == 95))) {
+            if (((n == cast(usize)(0)) || (n >= cast(usize)size_of(FixedArray(u8, 128)))) || !((isalpha(cast(s32)(((cast(u8)(((buffers).member).items[0]))))) != 0) || (cast(s32)(cast(s8)(((buffers).member).items[0])) == 95))) {
                 die_at((type).span, ParserCString("invalid enum_flags member: %s; write Member :: value or a bare Member, separated by semicolons"), cast(*u8)(*(((buffers).member).items)))
                 unreachable
             }
-            snprintf(cast(*u8)(*((name_storage_1[0]).items)), cast(usize)size_of(ParserArray128_u8), ParserCString("%.*s"), cast(s32)(n), cast(*u8)(*(((buffers).member).items)))
+            snprintf(cast(*u8)(*((name_storage_1[0]).items)), cast(usize)size_of(FixedArray(u8, 128)), ParserCString("%.*s"), cast(s32)(n), cast(*u8)(*(((buffers).member).items)))
             rest: *u8 = skip_ws(cast(*u8)(cast(usize)(cast(*u8)(*(((buffers).member).items))) + cast(usize)(n) * size_of(u8)))
             written: s32
             if (cast(s32)(cast(s8)((rest)[0])) == 61) {
-                written = snprintf(cast(*u8)(cast(usize)(cast(*u8)(*(((buffers).flags).items))) + cast(usize)(emitted) * size_of(u8)), (cast(usize)size_of(ParserArray8192_u8) - emitted), ParserCString("%s\n"), cast(*u8)(*(((buffers).member).items)))
+                written = snprintf(cast(*u8)(cast(usize)(cast(*u8)(*(((buffers).flags).items))) + cast(usize)(emitted) * size_of(u8)), (cast(usize)size_of(FixedArray(u8, 8192)) - emitted), ParserCString("%s\n"), cast(*u8)(*(((buffers).member).items)))
             } else {
                 if ((cast(s32)(cast(s8)((rest)[0])) == 0) && ((previous_storage_0[0]).items[0] != 0)) {
-                    written = snprintf(cast(*u8)(cast(usize)(cast(*u8)(*(((buffers).flags).items))) + cast(usize)(emitted) * size_of(u8)), (cast(usize)size_of(ParserArray8192_u8) - emitted), ParserCString("%s = %s << 1\n"), cast(*u8)(*((name_storage_1[0]).items)), cast(*u8)(*((previous_storage_0[0]).items)))
+                    written = snprintf(cast(*u8)(cast(usize)(cast(*u8)(*(((buffers).flags).items))) + cast(usize)(emitted) * size_of(u8)), (cast(usize)size_of(FixedArray(u8, 8192)) - emitted), ParserCString("%s = %s << 1\n"), cast(*u8)(*((name_storage_1[0]).items)), cast(*u8)(*((previous_storage_0[0]).items)))
                 } else {
                     if (cast(s32)(cast(s8)((rest)[0])) == 0) {
-                        written = snprintf(cast(*u8)(cast(usize)(cast(*u8)(*(((buffers).flags).items))) + cast(usize)(emitted) * size_of(u8)), (cast(usize)size_of(ParserArray8192_u8) - emitted), ParserCString("%s = 1\n"), cast(*u8)(*((name_storage_1[0]).items)))
+                        written = snprintf(cast(*u8)(cast(usize)(cast(*u8)(*(((buffers).flags).items))) + cast(usize)(emitted) * size_of(u8)), (cast(usize)size_of(FixedArray(u8, 8192)) - emitted), ParserCString("%s = 1\n"), cast(*u8)(*((name_storage_1[0]).items)))
                     } else {
                         die_at((type).span, ParserCString("invalid enum_flags member: %s; write Member :: value or a bare Member, separated by semicolons"), cast(*u8)(*(((buffers).member).items)))
                         unreachable
                     }
                 }
             }
-            if ((written < 0) || (cast(usize)(written) >= (cast(usize)size_of(ParserArray8192_u8) - emitted))) {
+            if ((written < 0) || (cast(usize)(written) >= (cast(usize)size_of(FixedArray(u8, 8192)) - emitted))) {
                 die_at((type).span, ParserCString("enum_flags body exceeds size limit"))
                 unreachable
             }
             emitted += cast(usize)(written)
-            copy_text(cast(*u8)(*((previous_storage_0[0]).items)), cast(usize)size_of(ParserArray128_u8), cast(*u8)(*((name_storage_1[0]).items)))
+            copy_text(cast(*u8)(*((previous_storage_0[0]).items)), cast(usize)size_of(FixedArray(u8, 128)), cast(*u8)(*((name_storage_1[0]).items)))
         }
     }
     ((buffers).flags).items[emitted] = cast(u8)(0)
-    copy_text(cast(*u8)(*((type).body)), cast(usize)size_of(ParserArray8192_u8), cast(*u8)(*(((buffers).flags).items)))
+    copy_text(cast(*u8)(*((type).body)), cast(usize)size_of(FixedArray(u8, 8192)), cast(*u8)(*(((buffers).flags).items)))
     canonical_enum_values(type)
 }
 
@@ -1810,16 +1811,16 @@ lower_enum_values :: (type: *IR.ZirType) {
 parse_enum_backing :: (type: *IR.ZirType, header: *u8) {
     start: *u8 = skip_ws(cast(*u8)(cast(usize)(header) + cast(usize)(((ifx ((type).is_enum_flags != 0) then 10 else 4))) * size_of(u8)))
     end: *u8 = strchr(start, 123)
-    backing_storage_0_value: ParserArray128_u8
+    backing_storage_0_value: FixedArray(u8, 128)
     backing_storage_0 := *backing_storage_0_value
     if (end == cast(*u8)((null))) {
         end = cast(*u8)(cast(usize)(start) + cast(usize)(strlen(start)) * size_of(u8))
     }
-    if (cast(usize)(((cast(isize)(cast(usize)(end) - cast(usize)(start)) / cast(isize)size_of(u8)))) >= cast(usize)size_of(ParserArray128_u8)) {
+    if (cast(usize)(((cast(isize)(cast(usize)(end) - cast(usize)(start)) / cast(isize)size_of(u8)))) >= cast(usize)size_of(FixedArray(u8, 128))) {
         die_at((type).span, ParserCString("enum backing type exceeds size limit"))
         unreachable
     }
-    snprintf(cast(*u8)(*((backing_storage_0[0]).items)), cast(usize)size_of(ParserArray128_u8), ParserCString("%.*s"), cast(s32)(((cast(isize)(cast(usize)(end) - cast(usize)(start)) / cast(isize)size_of(u8)))), start)
+    snprintf(cast(*u8)(*((backing_storage_0[0]).items)), cast(usize)size_of(FixedArray(u8, 128)), ParserCString("%.*s"), cast(s32)(((cast(isize)(cast(usize)(end) - cast(usize)(start)) / cast(isize)size_of(u8)))), start)
     trim_in_place(cast(*u8)(*((backing_storage_0[0]).items)))
     c_spelling: *u8 = strchr(cast(*u8)(*((backing_storage_0[0]).items)), 35)
     while loop_76 := ((c_spelling != cast(*u8)((null))) && !((cast(s32)(cast(s8)((c_spelling)[1])) == 99) && (isspace(cast(s32)(((cast(u8)((c_spelling)[2]))))) != 0))) {
@@ -1827,7 +1828,7 @@ parse_enum_backing :: (type: *IR.ZirType, header: *u8) {
     }
     if (c_spelling != cast(*u8)((null))) {
         prefix: ParserText = ParserTextView(Types.CSpelling(IR.CText(c_spelling)))
-        valid: s32 = cast(s32)(((((prefix).length > cast(usize)(0)) && ((prefix).length < cast(usize)size_of(ParserArray128_u8))) && !(isdigit(cast(s32)(((cast(u8)(((prefix).data)[0]))))) != 0)) && ((c_spelling == cast(*u8)(*((backing_storage_0[0]).items))) || (isspace(cast(s32)(((cast(u8)((c_spelling)[(-1)]))))) != 0)))
+        valid: s32 = cast(s32)(((((prefix).length > cast(usize)(0)) && ((prefix).length < cast(usize)size_of(FixedArray(u8, 128)))) && !(isdigit(cast(s32)(((cast(u8)(((prefix).data)[0]))))) != 0)) && ((c_spelling == cast(*u8)(*((backing_storage_0[0]).items))) || (isspace(cast(s32)(((cast(u8)((c_spelling)[(-1)]))))) != 0)))
         {
             i: usize = cast(usize)(0)
             while loop_77 := ((valid != 0) && (i < (prefix).length)) {
@@ -1839,7 +1840,7 @@ parse_enum_backing :: (type: *IR.ZirType, header: *u8) {
             die_at((type).span, ParserCString("enum #c requires a C identifier prefix, last: #c \"PREFIX\""))
             unreachable
         }
-        snprintf(cast(*u8)(*((type).c_prefix)), cast(usize)size_of(ParserArray128_u8), ParserCString("%.*s"), cast(s32)((prefix).length), (prefix).data)
+        snprintf(cast(*u8)(*((type).c_prefix)), cast(usize)size_of(FixedArray(u8, 128)), ParserCString("%.*s"), cast(s32)((prefix).length), (prefix).data)
         ParserSet4(c_spelling, cast(u8)(0))
         trim_in_place(cast(*u8)(*((backing_storage_0[0]).items)))
     }
@@ -1855,18 +1856,18 @@ parse_enum_backing :: (type: *IR.ZirType, header: *u8) {
         (type).is_enum_specified = 1
     }
     if (cast(s32)(cast(s8)((backing_storage_0[0]).items[0])) == 0) {
-        copy_text(cast(*u8)(*((backing_storage_0[0]).items)), cast(usize)size_of(ParserArray128_u8), ParserCString("s64"))
+        copy_text(cast(*u8)(*((backing_storage_0[0]).items)), cast(usize)size_of(FixedArray(u8, 128)), ParserCString("s64"))
     }
     if ((((((((strcmp(cast(*u8)(*((backing_storage_0[0]).items)), ParserCString("s8")) != 0) && (strcmp(cast(*u8)(*((backing_storage_0[0]).items)), ParserCString("u8")) != 0)) && (strcmp(cast(*u8)(*((backing_storage_0[0]).items)), ParserCString("s16")) != 0)) && (strcmp(cast(*u8)(*((backing_storage_0[0]).items)), ParserCString("u16")) != 0)) && (strcmp(cast(*u8)(*((backing_storage_0[0]).items)), ParserCString("s32")) != 0)) && (strcmp(cast(*u8)(*((backing_storage_0[0]).items)), ParserCString("u32")) != 0)) && (strcmp(cast(*u8)(*((backing_storage_0[0]).items)), ParserCString("s64")) != 0)) && (strcmp(cast(*u8)(*((backing_storage_0[0]).items)), ParserCString("u64")) != 0)) {
         die_at((type).span, ParserCString("enum requires an integer backing type: %s; use s8, u8, s16, u16, s32, u32, s64, or u64"), cast(*u8)(*((backing_storage_0[0]).items)))
         unreachable
     }
-    copy_text(cast(*u8)(*((type).enum_backing)), cast(usize)size_of(ParserArray128_u8), cast(*u8)(*((backing_storage_0[0]).items)))
+    copy_text(cast(*u8)(*((type).enum_backing)), cast(usize)size_of(FixedArray(u8, 128)), cast(*u8)(*((backing_storage_0[0]).items)))
 }
 
 #scope_export
 #program_export "SubstituteGenericType"
-SubstituteGenericType :: (source: *u8, output: *u8, capacity: usize, params: *ParserArray128_u8, actual: *ParserArray128_u8, count: s32) -> s32 {
+SubstituteGenericType :: (source: *u8, output: *u8, capacity: usize, params: *FixedArray(u8, 128), actual: *FixedArray(u8, 128), count: s32) -> s32 {
     used: usize = cast(usize)(0)
     while loop_78 := ((source)[0] != 0) {
         replacement: *u8 = null
@@ -1907,7 +1908,7 @@ SubstituteGenericType :: (source: *u8, output: *u8, capacity: usize, params: *Pa
 }
 
 #scope_file
-qualify_generic_field_type :: (type: *u8, out: *u8, size: usize, params: *ParserArray128_u8, parameter_count: s32, owner: *IR.ZirModule, user: *IR.ZirModule) -> s32 {
+qualify_generic_field_type :: (type: *u8, out: *u8, size: usize, params: *FixedArray(u8, 128), parameter_count: s32, owner: *IR.ZirModule, user: *IR.ZirModule) -> s32 {
     used: usize = cast(usize)(0)
     {
         p: *u8 = type
@@ -1923,12 +1924,12 @@ qualify_generic_field_type :: (type: *u8, out: *u8, size: usize, params: *Parser
             while loop_82 := (((isalnum(cast(s32)(((cast(u8)((p)[0]))))) != 0) || (cast(s32)(cast(s8)((p)[0])) == 95)) || ((cast(s32)(cast(s8)((p)[0])) == 46) && ((isalpha(cast(s32)(((cast(u8)((p)[1]))))) != 0) || (cast(s32)(cast(s8)((p)[1])) == 95)))) {
                 ParserPost2(*(p))
             }
-            name_storage_0_value: ParserArray128_u8
+            name_storage_0_value: FixedArray(u8, 128)
             name_storage_0 := *name_storage_0_value
-            qualified_storage_1_value: ParserArray128_u8
+            qualified_storage_1_value: FixedArray(u8, 128)
             qualified_storage_1 := *qualified_storage_1_value
             length: usize = cast(usize)(((cast(isize)(cast(usize)(p) - cast(usize)(start)) / cast(isize)size_of(u8))))
-            if (length >= cast(usize)size_of(ParserArray128_u8)) {
+            if (length >= cast(usize)size_of(FixedArray(u8, 128))) {
                 return 0
             }
             memcpy(cast(*void)(cast(*u8)(*((name_storage_0[0]).items))), cast(*void)(start), length)
@@ -1949,9 +1950,9 @@ qualify_generic_field_type :: (type: *u8, out: *u8, size: usize, params: *Parser
                 declared_in: *IR.ZirModule = null
                 declared := FindType(owner, spelled, *declared_in)
                 if declared != null && declared_in != null && FindType(user, spelled, null) != declared {
-                    written := snprintf(*qualified_storage_1[0].items[0], size_of(ParserArray128_u8),
+                    written := snprintf(*qualified_storage_1[0].items[0], size_of(FixedArray(u8, 128)),
                         ParserCString("%s.%s"), *declared_in.name[0], *declared.name[0])
-                    if written < 0 || cast(usize)written >= size_of(ParserArray128_u8) ||
+                    if written < 0 || cast(usize)written >= size_of(FixedArray(u8, 128)) ||
                         FindType(user, *qualified_storage_1[0].items[0], null) != declared { return 0 }
                     spelled = *qualified_storage_1[0].items[0]
                 }
@@ -2094,7 +2095,7 @@ ValidateOwnedCallableApplication :: (module: *IR.ZirModule, record: *IR.ZirType)
 }
 
 #scope_file
-record_substitute :: (source: *u8, params: *ParserArray128_u8, actual: *ParserArray128_u8, count: s32) -> *u8 {
+record_substitute :: (source: *u8, params: *FixedArray(u8, 128), actual: *FixedArray(u8, 128), count: s32) -> *u8 {
     text := IR.CText(source)
     output: CompileText
     defer CompilerFree(cast(*void)output.data)
@@ -2130,10 +2131,10 @@ record_substitute :: (source: *u8, params: *ParserArray128_u8, actual: *ParserAr
 #scope_export
 #program_export "CanonicalRecordArguments"
 CanonicalRecordArguments :: (module: *IR.ZirModule, owner: *IR.ZirModule, generic: *IR.ZirType, source: *u8, output: *u8, capacity: usize, span: IR.ZirSourceSpan) -> s32 {
-    parameters: [16]ParserArray128_u8
-    actual: [16]ParserArray128_u8
-    count := split_top_level(*generic.template_params[0], cast(*u8)*parameters[0], 16, size_of(ParserArray128_u8))
-    if count < 1 || split_top_level(source, cast(*u8)*actual[0], 16, size_of(ParserArray128_u8)) != count { return 0 }
+    parameters: [16]FixedArray(u8, 128)
+    actual: [16]FixedArray(u8, 128)
+    count := split_top_level(*generic.template_params[0], cast(*u8)*parameters[0], 16, size_of(FixedArray(u8, 128)))
+    if count < 1 || split_top_level(source, cast(*u8)*actual[0], 16, size_of(FixedArray(u8, 128))) != count { return 0 }
     used: usize
     for i: cast(s32)0..count - 1 {
         colon := strchr(*parameters[i].items[0], #char ":")
@@ -2171,21 +2172,21 @@ CanonicalRecordArguments :: (module: *IR.ZirModule, owner: *IR.ZirModule, generi
         if written < 0 || cast(usize)written >= capacity - used { return 0 }
         used += cast(usize)written
         if colon != null {
-            if strlen(value) >= size_of(ParserArray128_u8) { return 0 }
+            if strlen(value) >= size_of(FixedArray(u8, 128)) { return 0 }
             colon[0] = 0
-            copy_text(*actual[i].items[0], size_of(ParserArray128_u8), value)
+            copy_text(*actual[i].items[0], size_of(FixedArray(u8, 128)), value)
         }
     }
     return 1
 }
 
 #scope_file
-rebind_insert_fields :: (module: *IR.ZirModule, source: *u8, params: *ParserArray128_u8, actual: *ParserArray128_u8, count: s32) -> *u8 {
+rebind_insert_fields :: (module: *IR.ZirModule, source: *u8, params: *FixedArray(u8, 128), actual: *FixedArray(u8, 128), count: s32) -> *u8 {
     if count == 0 || contains_source_directive(source, ParserCString("#insert")) != 0 { return source }
-    names: [16]ParserArray128_u8
+    names: [16]FixedArray(u8, 128)
     for i: cast(s32)0..count - 1 {
         if actual[i].items[0] != 0 {
-            copy_text(*names[i].items[0], size_of(ParserArray128_u8), *actual[i].items[0])
+            copy_text(*names[i].items[0], size_of(FixedArray(u8, 128)), *actual[i].items[0])
         }
     }
     record := cast(*IR.ZirType)AllocateOrExit(size_of(IR.ZirType))
@@ -2249,7 +2250,7 @@ record_insert_line_end :: (source: *u8) -> *u8 {
 }
 
 #scope_file
-expand_record_inserts :: (module: *IR.ZirModule, user: *IR.ZirModule, record: *IR.ZirType, params: *ParserArray128_u8, actual: *ParserArray128_u8, count: s32) -> s32 {
+expand_record_inserts :: (module: *IR.ZirModule, user: *IR.ZirModule, record: *IR.ZirType, params: *FixedArray(u8, 128), actual: *FixedArray(u8, 128), count: s32) -> s32 {
     if contains_source_directive(*record.body[0], ParserCString("#insert")) == 0 { return 1 }
     if module == null || record.is_enum != 0 || record.is_procedure_type != 0 { return 0 }
     depth := record_expansion_depth()
@@ -2428,13 +2429,13 @@ InstantiateGenericRecordAt :: (instance: *IR.ZirType, generic: *IR.ZirType, owne
         copy_text(*instance.template_args[0], size_of(type_of(instance.template_args)), *canonical[0])
         return InstantiateOwnedCallable(instance, user, IR.CText(*generic.name[0]) == "Scoped")
     }
-    value_parameters: [16]ParserArray128_u8
-    params_storage_0 := cast(*ParserArray16_ParserArray128_u8)AllocateOrExit(size_of(ParserArray16_ParserArray128_u8))
+    value_parameters: [16]FixedArray(u8, 128)
+    params_storage_0 := cast(*FixedArray(FixedArray(u8, 128), 16))AllocateOrExit(size_of(FixedArray(FixedArray(u8, 128), 16)))
     defer CompilerFree(cast(*void)params_storage_0)
-    memset(cast(*void)params_storage_0, 0, size_of(ParserArray16_ParserArray128_u8))
-    actual_storage_1 := cast(*ParserArray16_ParserArray128_u8)AllocateOrExit(size_of(ParserArray16_ParserArray128_u8))
+    memset(cast(*void)params_storage_0, 0, size_of(FixedArray(FixedArray(u8, 128), 16)))
+    actual_storage_1 := cast(*FixedArray(FixedArray(u8, 128), 16))AllocateOrExit(size_of(FixedArray(FixedArray(u8, 128), 16)))
     defer CompilerFree(cast(*void)actual_storage_1)
-    memset(cast(*void)actual_storage_1, 0, size_of(ParserArray16_ParserArray128_u8))
+    memset(cast(*void)actual_storage_1, 0, size_of(FixedArray(FixedArray(u8, 128), 16)))
     parameter_count: s32
     argument_count: s32
     if (!((instance).is_type_instance != 0) || !((generic).is_record_template != 0)) {
@@ -2442,8 +2443,8 @@ InstantiateGenericRecordAt :: (instance: *IR.ZirType, generic: *IR.ZirType, owne
     }
     if CanonicalRecordArguments(user, owner, generic, *instance.template_args[0], *canonical[0], size_of(type_of(canonical)), instance.span) == 0 { return 0 }
     copy_text(*instance.template_args[0], size_of(type_of(instance.template_args)), *canonical[0])
-    parameter_count = split_top_level(cast(*u8)(*((generic).template_params)), cast(*u8)(*((params_storage_0[0]).items[0]).items[0]), 16, cast(usize)size_of(ParserArray128_u8))
-    argument_count = split_top_level(cast(*u8)(*((instance).template_args)), cast(*u8)(*((actual_storage_1[0]).items[0]).items[0]), 16, cast(usize)size_of(ParserArray128_u8))
+    parameter_count = split_top_level(cast(*u8)(*((generic).template_params)), cast(*u8)(*((params_storage_0[0]).items[0]).items[0]), 16, cast(usize)size_of(FixedArray(u8, 128)))
+    argument_count = split_top_level(cast(*u8)(*((instance).template_args)), cast(*u8)(*((actual_storage_1[0]).items[0]).items[0]), 16, cast(usize)size_of(FixedArray(u8, 128)))
     if ((parameter_count < 1) || (parameter_count != argument_count)) {
         return 0
     }
@@ -2451,7 +2452,7 @@ InstantiateGenericRecordAt :: (instance: *IR.ZirType, generic: *IR.ZirType, owne
         i: s32 = 0
         while loop_84 := (i < parameter_count) {
             parameter_type := strchr(*params_storage_0[0].items[i].items[0], #char ":")
-            if parameter_type != null { parameter_type[0] = 0; copy_text(*value_parameters[i].items[0], size_of(ParserArray128_u8), *params_storage_0[0].items[i].items[0]); trim_in_place(*params_storage_0[0].items[i].items[0]); }
+            if parameter_type != null { parameter_type[0] = 0; copy_text(*value_parameters[i].items[0], size_of(FixedArray(u8, 128)), *params_storage_0[0].items[i].items[0]); trim_in_place(*params_storage_0[0].items[i].items[0]); }
             if (!(is_identifier_text(cast(*u8)(*((params_storage_0[0]).items[i]).items[0])) != 0) || !(((actual_storage_1[0]).items[i]).items[0] != 0)) {
                 return 0
             }
@@ -2480,21 +2481,21 @@ InstantiateGenericRecordAt :: (instance: *IR.ZirType, generic: *IR.ZirType, owne
     status: s32
     field: IR.ZirTypeField
     while loop_86 := ((ParserSet1(*(status), TypeNextField(expanded_record, *(offset), *(field)))) == 1) {
-        type_storage_2_value: ParserArray128_u8
+        type_storage_2_value: FixedArray(u8, 128)
         type_storage_2 := *type_storage_2_value
         if (((owner != cast(*IR.ZirModule)((null))) && (user != cast(*IR.ZirModule)((null)))) && (owner != user)) {
-            qualified_storage_3_value: ParserArray128_u8
+            qualified_storage_3_value: FixedArray(u8, 128)
             qualified_storage_3 := *qualified_storage_3_value
-            if !(qualify_generic_field_type(cast(*u8)(*((field).type)), cast(*u8)(*((qualified_storage_3[0]).items)), cast(usize)size_of(ParserArray128_u8), cast(*ParserArray128_u8)(*((params_storage_0[0]).items)), parameter_count, owner, user) != 0) {
+            if !(qualify_generic_field_type(cast(*u8)(*((field).type)), cast(*u8)(*((qualified_storage_3[0]).items)), cast(usize)size_of(FixedArray(u8, 128)), cast(*FixedArray(u8, 128))(*((params_storage_0[0]).items)), parameter_count, owner, user) != 0) {
                 return 0
             }
-            copy_text(cast(*u8)(*((field).type)), cast(usize)size_of(ParserArray128_u8), cast(*u8)(*((qualified_storage_3[0]).items)))
+            copy_text(cast(*u8)(*((field).type)), cast(usize)size_of(FixedArray(u8, 128)), cast(*u8)(*((qualified_storage_3[0]).items)))
         }
-        if !(SubstituteGenericType(cast(*u8)(*((field).type)), cast(*u8)(*((type_storage_2[0]).items)), cast(usize)size_of(ParserArray128_u8), cast(*ParserArray128_u8)(*((params_storage_0[0]).items)), cast(*ParserArray128_u8)(*((actual_storage_1[0]).items)), parameter_count) != 0) {
+        if !(SubstituteGenericType(cast(*u8)(*((field).type)), cast(*u8)(*((type_storage_2[0]).items)), cast(usize)size_of(FixedArray(u8, 128)), cast(*FixedArray(u8, 128))(*((params_storage_0[0]).items)), cast(*FixedArray(u8, 128))(*((actual_storage_1[0]).items)), parameter_count) != 0) {
             return 0
         }
-        length: s32 = TypeFieldLine(*(field), cast(*u8)(*((type_storage_2[0]).items)), cast(*u8)(cast(usize)(cast(*u8)(*((instance).body))) + cast(usize)(used) * size_of(u8)), (cast(usize)size_of(ParserArray8192_u8) - used))
-        if ((length < 0) || (cast(usize)(length) >= (cast(usize)size_of(ParserArray8192_u8) - used))) {
+        length: s32 = TypeFieldLine(*(field), cast(*u8)(*((type_storage_2[0]).items)), cast(*u8)(cast(usize)(cast(*u8)(*((instance).body))) + cast(usize)(used) * size_of(u8)), (cast(usize)size_of(FixedArray(u8, 8192)) - used))
+        if ((length < 0) || (cast(usize)(length) >= (cast(usize)size_of(FixedArray(u8, 8192)) - used))) {
             return 0
         }
         used += cast(usize)(length)
@@ -2599,7 +2600,7 @@ read_lowered_source_with_buffers :: (path: *u8, buffers: *ReadLoweredSourceBuffe
     memset(cast(*void)input_storage_0, 0, size_of(SourceBuffer))
     input_storage_0[0] = .{}
     count: usize
-    while loop_87 := ((ParserSet11(*(count), fread(cast(*void)(cast(*u8)(*(((buffers).bytes).items))), cast(usize)(1), cast(usize)size_of(ParserArray8192_u8), in))) != cast(usize)(0)) {
+    while loop_87 := ((ParserSet11(*(count), fread(cast(*void)(cast(*u8)(*(((buffers).bytes).items))), cast(usize)(1), cast(usize)size_of(FixedArray(u8, 8192)), in))) != cast(usize)(0)) {
         {
             i: usize = cast(usize)(0)
             while loop_88 := (i < count) {
@@ -2648,9 +2649,9 @@ read_lowered_source :: (path: *u8) -> *u8 {
 import_string_source :: (line: *u8, span: IR.ZirSourceSpan) -> *u8 {
     directive: *u8 = skip_ws(line)
     if (!(starts_word(directive, ParserCString("#import")) != 0) && (strncmp(directive, ParserCString("#import,"), cast(usize)(8)) != 0)) {
-        alias_storage_0_value: ParserArray128_u8
+        alias_storage_0_value: FixedArray(u8, 128)
         alias_storage_0 := *alias_storage_0_value
-        if !(parse_symbol_before_colons(directive, cast(*u8)(*((alias_storage_0[0]).items)), cast(usize)size_of(ParserArray128_u8)) != 0) {
+        if !(parse_symbol_before_colons(directive, cast(*u8)(*((alias_storage_0[0]).items)), cast(usize)size_of(FixedArray(u8, 128))) != 0) {
             return null
         }
         directive = skip_ws(cast(*u8)(cast(usize)(strstr(directive, ParserCString("::"))) + cast(usize)(2) * size_of(u8)))

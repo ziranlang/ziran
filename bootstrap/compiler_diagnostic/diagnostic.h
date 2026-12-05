@@ -9,6 +9,31 @@
 typedef struct SourceLine SourceLine;
 #endif
 #endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_9dadb3b766086791
+#define ZIRAN_CONCRETE_FORWARD___type_9dadb3b766086791
+typedef struct __type_9dadb3b766086791 __type_9dadb3b766086791;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_886f09749fb051ba
+#define ZIRAN_CONCRETE_FORWARD___type_886f09749fb051ba
+typedef struct __type_886f09749fb051ba __type_886f09749fb051ba;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_ea87587d0804991d
+#define ZIRAN_CONCRETE_FORWARD___type_ea87587d0804991d
+typedef struct __type_ea87587d0804991d __type_ea87587d0804991d;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_738c4003d2646def
+#define ZIRAN_CONCRETE_FORWARD___type_738c4003d2646def
+typedef struct __type_738c4003d2646def __type_738c4003d2646def;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_5e8a103df7b9f5a4
+#define ZIRAN_CONCRETE_FORWARD___type_5e8a103df7b9f5a4
+typedef struct __type_5e8a103df7b9f5a4 __type_5e8a103df7b9f5a4;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_96b7e52b62c1ccc2
+#define ZIRAN_CONCRETE_FORWARD___type_96b7e52b62c1ccc2
+typedef struct __type_96b7e52b62c1ccc2 __type_96b7e52b62c1ccc2;
+#endif
+#include "fixed_array.h"
 #include "foreign_ir.h"
 #include "ir.h"
 #include "context_types.h"
@@ -26,6 +51,48 @@ extern "C" {
 struct SourceLine {
     uint8_t text[1024];
     uint8_t caret[1100];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_9dadb3b766086791
+#define ZIRAN_CONCRETE___type_9dadb3b766086791
+
+struct __type_9dadb3b766086791 {
+    uint8_t items[32768];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_886f09749fb051ba
+#define ZIRAN_CONCRETE___type_886f09749fb051ba
+
+struct __type_886f09749fb051ba {
+    uint8_t items[32];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_ea87587d0804991d
+#define ZIRAN_CONCRETE___type_ea87587d0804991d
+
+struct __type_ea87587d0804991d {
+    uint8_t items[8];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_738c4003d2646def
+#define ZIRAN_CONCRETE___type_738c4003d2646def
+
+struct __type_738c4003d2646def {
+    uint8_t items[8192];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_5e8a103df7b9f5a4
+#define ZIRAN_CONCRETE___type_5e8a103df7b9f5a4
+
+struct __type_5e8a103df7b9f5a4 {
+    uint8_t* items[5];
+};
+#endif
+#ifndef ZIRAN_CONCRETE___type_96b7e52b62c1ccc2
+#define ZIRAN_CONCRETE___type_96b7e52b62c1ccc2
+
+struct __type_96b7e52b62c1ccc2 {
+    uint8_t items[100];
 };
 #endif
 int32_t SetDiagnosticFormat(uint8_t* format);

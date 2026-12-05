@@ -1,37 +1,26 @@
+#import, file "../support/fixed_array.zi";
 // Checker state and transitional C ABI records.
 using IR :: #import, file "../ir/ir.zi";
 #import, file "../host/foreign.zi";
 
 
-CheckArray128_u8 :: struct {
-    items: [128]u8
-}
-
-CheckArray32_CheckArray128_u8 :: struct {
-    items: [32]CheckArray128_u8
-}
-
-CheckArray160_u8 :: struct {
-    items: [160]u8
-}
-
 Binding :: struct {
     span: IR.ZirSourceSpan
-    name: CheckArray128_u8
-    type: CheckArray128_u8
-    using_path: CheckArray128_u8
+    name: FixedArray(u8, 128)
+    type: FixedArray(u8, 128)
+    using_path: FixedArray(u8, 128)
     depth: s32
     constant_root: s32  // checked compile-time expression, -1 for runtime storage
     is_using_namespace: s32
     is_enum_namespace: s32
     root_index: s32
     moved: s32
-    moved_paths: CheckArray32_CheckArray128_u8
+    moved_paths: FixedArray(FixedArray(u8, 128), 32)
     moved_path_count: s32
     touched: s32
     borrow_count: s32
     borrows_index: s32
-    using_filter: CheckArray160_u8
+    using_filter: FixedArray(u8, 160)
 }
 
 CheckFilePrivateExpressionBuffers :: struct {
@@ -40,22 +29,10 @@ CheckFilePrivateExpressionBuffers :: struct {
     next: IR.ZirToken
 }
 
-CheckArray16_CheckArray128_u8 :: struct {
-    items: [16]CheckArray128_u8
-}
-
-CheckArray4096_u8 :: struct {
-    items: [4096]u8
-}
-
-CheckArray64_CheckArray4096_u8 :: struct {
-    items: [64]CheckArray4096_u8
-}
-
 CheckTypeDeclarationsBuffers :: struct {
-    parameters: CheckArray16_CheckArray128_u8
-    concrete: CheckArray16_CheckArray128_u8
-    parameters_2: CheckArray64_CheckArray4096_u8
+    parameters: FixedArray(FixedArray(u8, 128), 16)
+    concrete: FixedArray(FixedArray(u8, 128), 16)
+    parameters_2: FixedArray(FixedArray(u8, 4096), 64)
 }
 
 CheckerRestore :: struct {
@@ -64,17 +41,13 @@ CheckerRestore :: struct {
     states: *MoveState
 }
 
-CheckArray64_CheckerRestore :: struct {
-    items: [64]CheckerRestore
-}
-
 Checker :: struct {
     programs: **IR.ZirProgram
     program_count: s32
     module: *IR.ZirModule
     fn: *IR.ZirFunction
     current_stmt: *IR.ZirStmt
-    expected_type: CheckArray128_u8
+    expected_type: FixedArray(u8, 128)
     bindings: *Binding
     count: s32
     capacity: s32
@@ -88,8 +61,8 @@ Checker :: struct {
     destination_was_moved: s32
     conversions_applied: s32
     text_owner: s32
-    vec_slice_type: CheckArray128_u8
-    restores: CheckArray64_CheckerRestore
+    vec_slice_type: FixedArray(u8, 128)
+    restores: FixedArray(CheckerRestore, 64)
     restore_count: s32
     specializations: *SpecializationRequest
     specialization_count: s32
@@ -101,7 +74,7 @@ Checker :: struct {
 
 CompoundConstant :: struct {
     literal: *u8
-    qualifier: CheckArray128_u8
+    qualifier: FixedArray(u8, 128)
     owner: *IR.ZirModule
     is_scalar: bool
     source_path: *u8
@@ -114,9 +87,9 @@ CompoundText :: struct {
 }
 
 DeclaredApplicationValidBuffers :: struct {
-    arguments: CheckArray4096_u8
-    actual: CheckArray16_CheckArray128_u8
-    parameters: CheckArray16_CheckArray128_u8
+    arguments: FixedArray(u8, 4096)
+    actual: FixedArray(FixedArray(u8, 128), 16)
+    parameters: FixedArray(FixedArray(u8, 128), 16)
 }
 
 DiagnosticDetails :: struct {
@@ -140,8 +113,8 @@ DiagnosticDetails :: struct {
 
 EnumNameRequest :: struct {
     owner: *IR.ZirModule
-    type: CheckArray128_u8
-    function: CheckArray128_u8
+    type: FixedArray(u8, 128)
+    function: FixedArray(u8, 128)
     span: IR.ZirSourceSpan
     args: *u8
     statements: *u8
@@ -156,13 +129,13 @@ ExprOrder :: struct {
 }
 
 ExpressionTypeBuffers :: struct {
-    left: CheckArray128_u8
-    right: CheckArray128_u8
-    operand: CheckArray4096_u8
+    left: FixedArray(u8, 128)
+    right: FixedArray(u8, 128)
+    operand: FixedArray(u8, 4096)
     probe: IR.ZirFunction
-    replacement: CheckArray4096_u8
-    literal: CheckArray4096_u8
-    specialized_args: CheckArray4096_u8
+    replacement: FixedArray(u8, 4096)
+    literal: FixedArray(u8, 4096)
+    specialized_args: FixedArray(u8, 4096)
 }
 
 FieldAnswer :: struct {
@@ -189,42 +162,34 @@ LayoutTypeBuffers :: struct {
     probe: IR.ZirFunction
 }
 
-CheckArray1024_u8 :: struct {
-    items: [1024]u8
-}
-
 LowerFileRecordUsingBuffers :: struct {
-    saved_path: CheckArray1024_u8
+    saved_path: FixedArray(u8, 1024)
     scope: Checker
-    output: CheckArray4096_u8
+    output: FixedArray(u8, 4096)
     previous: IR.ZirToken
     current: IR.ZirToken
     next: IR.ZirToken
-    path: CheckArray4096_u8
+    path: FixedArray(u8, 4096)
 }
 
 LowerFileScopeUsingBuffers :: struct {
-    saved_path: CheckArray1024_u8
-    output: CheckArray4096_u8
+    saved_path: FixedArray(u8, 1024)
+    output: FixedArray(u8, 4096)
     previous: IR.ZirToken
     current: IR.ZirToken
     next: IR.ZirToken
 }
 
 LowerIfCaseBuffers :: struct {
-    label: CheckArray4096_u8
-    line: CheckArray4096_u8
-    source: CheckArray4096_u8
-    comparison: CheckArray4096_u8
-}
-
-CheckArray8192_u8 :: struct {
-    items: [8192]u8
+    label: FixedArray(u8, 4096)
+    line: FixedArray(u8, 4096)
+    source: FixedArray(u8, 4096)
+    comparison: FixedArray(u8, 4096)
 }
 
 NormalizeRecordArraysBuffers :: struct {
-    normalized: CheckArray128_u8
-    body: CheckArray8192_u8
+    normalized: FixedArray(u8, 128)
+    body: FixedArray(u8, 8192)
 }
 
 OverloadCandidate :: struct {
@@ -239,8 +204,8 @@ Parents :: struct {
 }
 
 PrintExpansion :: struct {
-    format: CheckArray4096_u8
-    args: CheckArray4096_u8
+    format: FixedArray(u8, 4096)
+    args: FixedArray(u8, 4096)
     placeholders: s32
     statements: *u8
     used: usize
@@ -253,13 +218,9 @@ RecordPath :: struct {
     depth: s32
 }
 
-CheckArray64_u8 :: struct {
-    items: [64]u8
-}
-
 ScopeAnswer :: struct {
     fn: *IR.ZirFunction
-    state: CheckArray64_u8
+    state: FixedArray(u8, 64)
     writes: u8
     through: u64
 }
@@ -268,8 +229,8 @@ SpecializationRequest :: struct {
     template_owner: *IR.ZirModule
     instance_owner: *IR.ZirModule
     template_index: s32
-    name: CheckArray128_u8
-    type: CheckArray128_u8
+    name: FixedArray(u8, 128)
+    type: FixedArray(u8, 128)
     call_span: IR.ZirSourceSpan
 }
 
@@ -277,10 +238,6 @@ TextWalking :: struct {
     fn: *IR.ZirFunction
     s: s32
     path: *u8
-}
-
-CheckArray16_TextWalking :: struct {
-    items: [16]TextWalking
 }
 
 TextScope :: struct {
@@ -291,7 +248,7 @@ TextScope :: struct {
     field_count: usize
     field_capacity: usize
     borrowed: s32
-    walking: CheckArray16_TextWalking
+    walking: FixedArray(TextWalking, 16)
     walking_count: s32
     failed: s32
 }
@@ -301,15 +258,11 @@ ValidatedRecords :: struct {
     count: usize
 }
 
-CheckArray65_u8 :: struct {
-    items: [65]u8
-}
-
 ZirDocument :: struct {
     next: *ZirDocument
     context: *void
     file: s32
-    sha256: CheckArray65_u8
+    sha256: FixedArray(u8, 65)
     bytes: usize
     line_count: usize
     rewritten: s32
@@ -319,83 +272,7 @@ ZirDocument :: struct {
 MoveState :: struct {
     moved: s32
     moved_path_count: s32
-    moved_paths: CheckArray32_CheckArray128_u8
-}
-
-CheckArray8_u8 :: struct {
-    items: [8]u8
-}
-
-CheckArray68_u8 :: struct {
-    items: [68]u8
-}
-
-CheckArray7__u8 :: struct {
-    items: [7]*u8
-}
-
-CheckArray2_u32 :: struct {
-    items: [2]u32
-}
-
-CheckArray9_IntegerWidth :: struct {
-    items: [9]IntegerWidth
-}
-
-CheckArray258_u8 :: struct {
-    items: [258]u8
-}
-
-CheckArray3_s32 :: struct {
-    items: [3]s32
-}
-
-CheckArray3__u8 :: struct {
-    items: [3]*u8
-}
-
-CheckArray64_s32 :: struct {
-    items: [64]s32
-}
-
-CheckArray8208_u8 :: struct {
-    items: [8208]u8
-}
-
-CheckArray136_u8 :: struct {
-    items: [136]u8
-}
-
-CheckArray3_u8 :: struct {
-    items: [3]u8
-}
-
-CheckArray2_u8 :: struct {
-    items: [2]u8
-}
-
-CheckArray32_u8 :: struct {
-    items: [32]u8
-}
-
-CheckArray4_u8 :: struct {
-    items: [4]u8
-}
-
-CheckArray2048_u8 :: struct {
-    items: [2048]u8
-}
-
-CheckArray2_s32 :: struct {
-    items: [2]s32
-}
-
-CheckArray13__u8 :: struct {
-    items: [13]*u8
-}
-
-CheckArray16__u8 :: struct {
-    items: [16]*u8
+    moved_paths: FixedArray(FixedArray(u8, 128), 32)
 }
 
 CheckPost0 :: (p: *s32) -> s32 { old := p[0]; p[0] = p[0] + 1; return old }

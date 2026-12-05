@@ -1,3 +1,4 @@
+#import, file "../support/fixed_array.zi";
 #import, file "../host/foreign_ir.zi";
 // Semantic checker: check program.
 // Algorithms are maintained here; foreign calls cross compiler phase or module boundaries.
@@ -219,8 +220,8 @@ CheckedSpecialization :: struct {
     template_index: s32
     caller: s32
     expression: s32
-    name: State.CheckArray128_u8
-    type: State.CheckArray128_u8
+    name: FixedArray(u8, 128)
+    type: FixedArray(u8, 128)
 }
 
 CheckedRequestRank :: (modules: []CheckedCacheModule, visit: s32, target: *IR.ZirModule) -> s32 {
@@ -284,8 +285,8 @@ CheckedBodyRequests :: (c: *State.Checker, first: s32, modules: []CheckedCacheMo
         // A modifier can execute a current ordinary procedure. Recheck these
         // original call sites until the record tracks the predicate inputs.
         if template.modify_predicate != null && template.modify_predicate[0] != 0 { return false }
-        copy_text(*record.type.items[0], size_of(State.CheckArray128_u8), *request.type.items[0])
-        copy_text(*record.name.items[0], size_of(State.CheckArray128_u8), *request.name.items[0])
+        copy_text(*record.type.items[0], size_of(FixedArray(u8, 128)), *request.type.items[0])
+        copy_text(*record.name.items[0], size_of(FixedArray(u8, 128)), *request.name.items[0])
     }
     return true
 }
@@ -428,9 +429,9 @@ native_type :: (type: *u8) -> s32 {
 
 #scope_file
 check_native_storage :: (module: *IR.ZirModule) -> s32 {
-    message_storage_0_value: S12Array91_u8
+    message_storage_0_value: FixedArray(u8, 91)
     message_storage_0 := *message_storage_0_value
-    copy_text(cast(*u8)message_storage_0, size_of(S12Array91_u8), CheckCString("a native vector, such as s16xN, is a plain value: a global or record field cannot hold one"))
+    copy_text(cast(*u8)message_storage_0, size_of(FixedArray(u8, 91)), CheckCString("a native vector, such as s16xN, is a plain value: a global or record field cannot hold one"))
     {
         g: s32 = 0
         while check_loop_32 := (g < (module).global_count) {
@@ -493,18 +494,18 @@ generated_helper_name :: (name: *u8) -> s32 {
     // The compiler spells these itself: nested local procedures, enum member
     // adapters and the C backend's own names.
     generated: [4]string = .["zi_local_", "zi_closure_", "zi_enum_name_", "zi_print_"]
-    prefix_storage_0 := cast(*S12Array12_u8)AllocateOrExit(size_of(S12Array12_u8))
+    prefix_storage_0 := cast(*FixedArray(u8, 12))AllocateOrExit(size_of(FixedArray(u8, 12)))
     defer CompilerFree(cast(*void)prefix_storage_0)
     name_length: usize = cast(usize)(cast(u64)(strlen(name)))
     for prefix: generated {
-        memset(cast(*void)prefix_storage_0, 0, size_of(S12Array12_u8))
-        copy_text(cast(*u8)prefix_storage_0, size_of(S12Array12_u8), CheckCString(prefix))
+        memset(cast(*void)prefix_storage_0, 0, size_of(FixedArray(u8, 12)))
+        copy_text(cast(*u8)prefix_storage_0, size_of(FixedArray(u8, 12)), CheckCString(prefix))
         width: usize = cast(usize)(cast(u64)prefix.count)
         if name_length >= width && strncmp(name, cast(*u8)(*((prefix_storage_0[0]).items)), width) == 0 { return 1 }
     }
-    memset(cast(*void)prefix_storage_0, 0, size_of(S12Array12_u8))
-    copy_text(cast(*u8)prefix_storage_0, size_of(S12Array12_u8), CheckCString("zi_default_"))
-    at: usize = cast(usize)((cast(u64)size_of(S12Array12_u8) - cast(u64)(1)))
+    memset(cast(*void)prefix_storage_0, 0, size_of(FixedArray(u8, 12)))
+    copy_text(cast(*u8)prefix_storage_0, size_of(FixedArray(u8, 12)), CheckCString("zi_default_"))
+    at: usize = cast(usize)((cast(u64)size_of(FixedArray(u8, 12)) - cast(u64)(1)))
     length: usize = cast(usize)(cast(u64)(strlen(name)))
     if ((length < (at + cast(usize)(16))) || (strncmp(name, cast(*u8)(*((prefix_storage_0[0]).items)), at) != 0)) {
         return 0
@@ -538,9 +539,9 @@ generated_helper_name :: (name: *u8) -> s32 {
 
 #scope_file
 reserved_declaration :: (module: *IR.ZirModule) -> s32 {
-    prefix_storage_0_value: S12Array12_u8
+    prefix_storage_0_value: FixedArray(u8, 12)
     prefix_storage_0 := *prefix_storage_0_value
-    copy_text(cast(*u8)prefix_storage_0, size_of(S12Array12_u8), CheckCString("zi_"))
+    copy_text(cast(*u8)prefix_storage_0, size_of(FixedArray(u8, 12)), CheckCString("zi_"))
     at: usize = cast(usize)((cast(u64)(3)))
     {
         i: s32 = 0
@@ -616,7 +617,7 @@ CheckPrograms_with_buffers :: (programs: **IR.ZirProgram, count: s32, buffers: *
                 m: s32 = 0
                 while check_loop_45 := (m < ((programs)[p]).module_count) {
                     module: *IR.ZirModule = cast(*IR.ZirModule)(cast(usize)(((programs)[p]).modules) + cast(usize)(m) * size_of(IR.ZirModule))
-                    copy_text(cast(*u8)(*(((buffers).saved_path).items)), cast(usize)(cast(u64)size_of(S12Array1024_u8)), cast(*u8)(*((module).lookup_path)))
+                    copy_text(cast(*u8)(*(((buffers).saved_path).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 1024))), cast(*u8)(*((module).lookup_path)))
                     {
                         i: s32 = 0
                         while check_loop_46 := (i < (module).using_count) {
@@ -639,7 +640,7 @@ CheckPrograms_with_buffers :: (programs: **IR.ZirProgram, count: s32, buffers: *
                             S12Post2(*(i))
                         }
                     }
-                    copy_text(cast(*u8)(*((module).lookup_path)), cast(usize)(cast(u64)size_of(S12Array1024_u8)), cast(*u8)(*(((buffers).saved_path).items)))
+                    copy_text(cast(*u8)(*((module).lookup_path)), cast(usize)(cast(u64)size_of(FixedArray(u8, 1024))), cast(*u8)(*(((buffers).saved_path).items)))
                     SymbolLookupsChanged()
                     if !(check_native_storage(module) != 0) {
                         return 0
@@ -668,7 +669,7 @@ CheckPrograms_with_buffers :: (programs: **IR.ZirProgram, count: s32, buffers: *
                                 value: s64 = cast(s64)(0)
                                 select_lookup_file(module, (definition).span)
                                 opened: s32 = opened_file_enum(module, (definition).value, (definition).span, *(value))
-                                copy_text(cast(*u8)(*((module).lookup_path)), cast(usize)(cast(u64)size_of(S12Array1024_u8)), cast(*u8)(*(((buffers).saved_path).items)))
+                                copy_text(cast(*u8)(*((module).lookup_path)), cast(usize)(cast(u64)size_of(FixedArray(u8, 1024))), cast(*u8)(*(((buffers).saved_path).items)))
                                 SymbolLookupsChanged()
                                 if (opened <= 0) {
                                     if (opened == 0) {
@@ -691,7 +692,7 @@ CheckPrograms_with_buffers :: (programs: **IR.ZirProgram, count: s32, buffers: *
                     {
                         a: s32 = 0
                         while check_loop_49 := (a < (module).assert_count) {
-                            if (!(lower_file_record_using(module, cast(*u8)(*((((module).asserts)[a]).condition)), cast(usize)(cast(u64)size_of(S12Array4096_u8)), (((module).asserts)[a]).span) != 0) || !(LowerFileScopeUsing(module, cast(*u8)(*((((module).asserts)[a]).condition)), cast(usize)(cast(u64)size_of(S12Array4096_u8)), (((module).asserts)[a]).span) != 0)) {
+                            if (!(lower_file_record_using(module, cast(*u8)(*((((module).asserts)[a]).condition)), cast(usize)(cast(u64)size_of(FixedArray(u8, 4096))), (((module).asserts)[a]).span) != 0) || !(LowerFileScopeUsing(module, cast(*u8)(*((((module).asserts)[a]).condition)), cast(usize)(cast(u64)size_of(FixedArray(u8, 4096))), (((module).asserts)[a]).span) != 0)) {
                                 return 0
                             }
                             S12Post2(*(a))
@@ -883,7 +884,7 @@ CheckPrograms_with_buffers :: (programs: **IR.ZirProgram, count: s32, buffers: *
                                 }
                                 value = cast(s64)(cast(s32)(cast(s32)(cast(s8)((literal)[0])) == 49))
                             }
-                            snprintf(cast(*u8)(*((assertion).condition)), cast(usize)(cast(u64)size_of(S12Array4096_u8)), CheckCString("%d"), cast(s32)(value != cast(s64)(0)))
+                            snprintf(cast(*u8)(*((assertion).condition)), cast(usize)(cast(u64)size_of(FixedArray(u8, 4096))), CheckCString("%d"), cast(s32)(value != cast(s64)(0)))
                             if !(value != 0) {
                                 Diagnostic((assertion).span, CheckCString("check.assert"), CheckCString("#assert failed: %s"), cast(*u8)(*((assertion).message)))
                                 return 0
@@ -909,16 +910,16 @@ CheckPrograms_with_buffers :: (programs: **IR.ZirProgram, count: s32, buffers: *
                             if (((raw_root >= 0) && (cast(s32)(((((buffers).raw).exprs)[raw_root]).kind) == 4)) && (cast(u64)(strlen(((((buffers).raw).exprs)[raw_root]).text)) >= cast(u64)((4096 / 2)))) {
                                 literal_initializer = 1
                             }
-                            constant_name_storage_0_value: S12Array128_u8
+                            constant_name_storage_0_value: FixedArray(u8, 128)
                             constant_name_storage_0 := *constant_name_storage_0_value
-                            copy_text(cast(*u8)constant_name_storage_0, size_of(S12Array128_u8), CheckCString(""))
+                            copy_text(cast(*u8)constant_name_storage_0, size_of(FixedArray(u8, 128)), CheckCString(""))
                             if ((raw_root >= 0) && (cast(s32)(((((buffers).raw).exprs)[raw_root]).kind) == 1)) {
-                                copy_text(cast(*u8)(*((constant_name_storage_0[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), ((((buffers).raw).exprs)[raw_root]).name)
+                                copy_text(cast(*u8)(*((constant_name_storage_0[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), ((((buffers).raw).exprs)[raw_root]).name)
                             } else {
                                 if ((((raw_root >= 0) && (cast(s32)(((((buffers).raw).exprs)[raw_root]).kind) == 8)) && (((((buffers).raw).exprs)[raw_root]).left >= 0)) && (cast(s32)(((((buffers).raw).exprs)[((((buffers).raw).exprs)[raw_root]).left]).kind) == 1)) {
                                     base: *IR.ZirExpr = cast(*IR.ZirExpr)(cast(usize)(((buffers).raw).exprs) + cast(usize)(((((buffers).raw).exprs)[raw_root]).left) * size_of(IR.ZirExpr))
-                                    written: s32 = snprintf(cast(*u8)(*((constant_name_storage_0[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), CheckCString("%s.%s"), (base).name, ((((buffers).raw).exprs)[raw_root]).name)
-                                    if ((written < 0) || (cast(u64)(cast(usize)(written)) >= cast(u64)size_of(S12Array128_u8))) {
+                                    written: s32 = snprintf(cast(*u8)(*((constant_name_storage_0[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), CheckCString("%s.%s"), (base).name, ((((buffers).raw).exprs)[raw_root]).name)
+                                    if ((written < 0) || (cast(u64)(cast(usize)(written)) >= cast(u64)size_of(FixedArray(u8, 128)))) {
                                         (constant_name_storage_0[0]).items[0] = cast(u8)(0)
                                     }
                                 }
@@ -971,7 +972,7 @@ CheckPrograms_with_buffers :: (programs: **IR.ZirProgram, count: s32, buffers: *
                                 ((buffers).initializer).fn = *((buffers).expression)
                                 ((buffers).initializer).programs = programs
                                 ((buffers).initializer).program_count = count
-                                copy_text(cast(*u8)(*((((buffers).initializer).expected_type).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), cast(*u8)(*((global).type)))
+                                copy_text(cast(*u8)(*((((buffers).initializer).expected_type).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), cast(*u8)(*((global).type)))
                                 if !(reserve_compound_constants(module, *((buffers).expression)) != 0) {
                                     Diagnostic((global).span, CheckCString("check.global"), CheckCString("global initializer expression is too large"))
                                     CompilerFree(cast(*void)(((buffers).expression).exprs))
@@ -1038,12 +1039,12 @@ CheckPrograms_with_buffers :: (programs: **IR.ZirProgram, count: s32, buffers: *
                                 return 0
                             }
                             if (runtime_initializer != 0) {
-                                name_storage_1_value: S12Array128_u8
+                                name_storage_1_value: FixedArray(u8, 128)
                                 name_storage_1 := *name_storage_1_value
                                 serial: s32 = 0
                                 collision: s32
                                 while check_loop_73 := true {
-                                    snprintf(cast(*u8)(*((name_storage_1[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), CheckCString("__global_init_%d_%d"), g, S12Post2(*(serial)))
+                                    snprintf(cast(*u8)(*((name_storage_1[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), CheckCString("__global_init_%d_%d"), g, S12Post2(*(serial)))
                                     collision = 0
                                     {
                                         f: s32 = 0
@@ -1054,8 +1055,8 @@ CheckPrograms_with_buffers :: (programs: **IR.ZirProgram, count: s32, buffers: *
                                     }
                                     if !(collision != 0) { break check_loop_73 }
                                 }
-                                written: s32 = snprintf(cast(*u8)(*(((buffers).assignment).items)), cast(usize)(cast(u64)size_of(S12Array4096_u8)), CheckCString("%s = %s"), cast(*u8)(*((global).name)), (global).init)
-                                if ((written < 0) || (cast(u64)(cast(usize)(written)) >= cast(u64)size_of(S12Array4096_u8))) {
+                                written: s32 = snprintf(cast(*u8)(*(((buffers).assignment).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 4096))), CheckCString("%s = %s"), cast(*u8)(*((global).name)), (global).init)
+                                if ((written < 0) || (cast(u64)(cast(usize)(written)) >= cast(u64)size_of(FixedArray(u8, 4096)))) {
                                     Diagnostic((global).span, CheckCString("check.global"), CheckCString("global initializer expression is too large"))
                                     return 0
                                 }
@@ -1104,12 +1105,12 @@ CheckPrograms_with_buffers :: (programs: **IR.ZirProgram, count: s32, buffers: *
                             select_lookup_file(module, (def).span)
                             value: *u8 = skip_ws((def).value)
                             cursor: *u8 = value
-                            base_storage_2_value: S12Array128_u8
+                            base_storage_2_value: FixedArray(u8, 128)
                             base_storage_2 := *base_storage_2_value
                             length: usize = cast(usize)(0)
                             while check_loop_79 := (((isalnum(cast(s32)(cast(u8)((cursor)[0]))) != 0) || (cast(s32)(cast(s8)((cursor)[0])) == 95) ||
                                 ((cursor)[0] == #char "." && (isalpha(cast(s32)(cast(u8)((cursor)[1]))) != 0 || (cursor)[1] == #char "_"))) &&
-                                (cast(u64)((length + cast(usize)(1))) < cast(u64)size_of(S12Array128_u8))) {
+                                (cast(u64)((length + cast(usize)(1))) < cast(u64)size_of(FixedArray(u8, 128)))) {
                                 (base_storage_2[0]).items[S12Post5(*(length))] = (S12Post1(*(cursor)))[0]
                             }
                             (base_storage_2[0]).items[length] = cast(u8)(0)
@@ -1153,8 +1154,8 @@ CheckPrograms_with_buffers :: (programs: **IR.ZirProgram, count: s32, buffers: *
                             (instance).is_file_private = (def).is_file_private
                             (instance).is_package_private = (def).is_package_private
                             (instance).is_type_instance = 1
-                            copy_text(cast(*u8)(*((instance).template_name)), cast(usize)(cast(u64)size_of(S12Array128_u8)), cast(*u8)(*((base_storage_2[0]).items)))
-                            if (cast(u64)(cast(usize)(((cast(s64)(cast(isize)(cast(usize)(cursor) - cast(usize)(start))) / cast(s64)size_of(u8))))) >= cast(u64)size_of(S12Array4096_u8)) {
+                            copy_text(cast(*u8)(*((instance).template_name)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), cast(*u8)(*((base_storage_2[0]).items)))
+                            if (cast(u64)(cast(usize)(((cast(s64)(cast(isize)(cast(usize)(cursor) - cast(usize)(start))) / cast(s64)size_of(u8))))) >= cast(u64)size_of(FixedArray(u8, 4096))) {
                                 return 0
                             }
                             memcpy(cast(*void)(cast(*u8)(*((instance).template_args))), cast(*void)(start), cast(usize)(((cast(s64)(cast(isize)(cast(usize)(cursor) - cast(usize)(start))) / cast(s64)size_of(u8)))))
@@ -1247,11 +1248,11 @@ CheckPrograms_with_buffers :: (programs: **IR.ZirProgram, count: s32, buffers: *
                                 }
                                 type = cast(*IR.ZirType)(cast(usize)((module).types) + cast(usize)(t) * size_of(IR.ZirType))
                                 if (((type).body)[0] != 0) {
-                                    copy_text(cast(*u8)(*(((buffers).body).items)), cast(usize)(cast(u64)size_of(S12Array8192_u8)), cast(*u8)(*((type).body)))
-                                    if !(rewrite_type_applications(module, cast(*u8)(*(((buffers).body).items)), cast(*u8)(*(((buffers).expanded).items)), cast(usize)(cast(u64)size_of(S12Array8192_u8)), (type).span, 0) != 0) {
+                                    copy_text(cast(*u8)(*(((buffers).body).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 8192))), cast(*u8)(*((type).body)))
+                                    if !(rewrite_type_applications(module, cast(*u8)(*(((buffers).body).items)), cast(*u8)(*(((buffers).expanded).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 8192))), (type).span, 0) != 0) {
                                         return 0
                                     }
-                                    copy_text(cast(*u8)(*((((module).types)[t]).body)), cast(usize)(cast(u64)size_of(S12Array8192_u8)), cast(*u8)(*(((buffers).expanded).items)))
+                                    copy_text(cast(*u8)(*((((module).types)[t]).body)), cast(usize)(cast(u64)size_of(FixedArray(u8, 8192))), cast(*u8)(*(((buffers).expanded).items)))
                                 }
                             }
                             type = cast(*IR.ZirType)(cast(usize)((module).types) + cast(usize)(t) * size_of(IR.ZirType))
@@ -1339,10 +1340,10 @@ CheckPrograms_with_buffers :: (programs: **IR.ZirProgram, count: s32, buffers: *
                     {
                         f: s32 = 0
                         while check_loop_100 := (f < (module).function_count) {
-                            copy_text(cast(*u8)(*(((buffers).saved_path).items)), cast(usize)(cast(u64)size_of(S12Array1024_u8)), cast(*u8)(*((module).lookup_path)))
+                            copy_text(cast(*u8)(*(((buffers).saved_path).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 1024))), cast(*u8)(*((module).lookup_path)))
                             select_lookup_file(module, (((module).functions)[f]).span)
                             normalized: s32 = normalize_function_arrays(module, cast(*IR.ZirFunction)(cast(usize)((module).functions) + cast(usize)(f) * size_of(IR.ZirFunction)))
-                            copy_text(cast(*u8)(*((module).lookup_path)), cast(usize)(cast(u64)size_of(S12Array1024_u8)), cast(*u8)(*(((buffers).saved_path).items)))
+                            copy_text(cast(*u8)(*((module).lookup_path)), cast(usize)(cast(u64)size_of(FixedArray(u8, 1024))), cast(*u8)(*(((buffers).saved_path).items)))
                             SymbolLookupsChanged()
                             if !(normalized != 0) {
                                 return 0
@@ -1378,17 +1379,17 @@ CheckPrograms_with_buffers :: (programs: **IR.ZirProgram, count: s32, buffers: *
                 m: s32 = 0
                 while check_loop_104 := (m < ((programs)[p]).module_count) {
                     module: *IR.ZirModule = cast(*IR.ZirModule)(cast(usize)(((programs)[p]).modules) + cast(usize)(m) * size_of(IR.ZirModule))
-                    copy_text(cast(*u8)(*(((buffers).saved_path).items)), cast(usize)(cast(u64)size_of(S12Array1024_u8)), cast(*u8)(*((module).lookup_path)))
+                    copy_text(cast(*u8)(*(((buffers).saved_path).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 1024))), cast(*u8)(*((module).lookup_path)))
                     {
                         g: s32 = 0
                         while check_loop_105 := (g < (module).global_count) {
                             global: *IR.ZirGlobal = cast(*IR.ZirGlobal)(cast(usize)((module).globals) + cast(usize)(g) * size_of(IR.ZirGlobal))
                             select_lookup_file(module, (global).span)
-                            normalize_array(module, cast(*u8)(*((global).type)), cast(usize)(cast(u64)size_of(S12Array4096_u8)))
+                            normalize_array(module, cast(*u8)(*((global).type)), cast(usize)(cast(u64)size_of(FixedArray(u8, 4096))))
                             S12Post2(*(g))
                         }
                     }
-                    copy_text(cast(*u8)(*((module).lookup_path)), cast(usize)(cast(u64)size_of(S12Array1024_u8)), cast(*u8)(*(((buffers).saved_path).items)))
+                    copy_text(cast(*u8)(*((module).lookup_path)), cast(usize)(cast(u64)size_of(FixedArray(u8, 1024))), cast(*u8)(*(((buffers).saved_path).items)))
                     SymbolLookupsChanged()
                     S12Post2(*(m))
                 }
@@ -1721,7 +1722,7 @@ holds_number_token :: (text: *u8, number: *u8) -> s32 {
 #scope_file
 lint_character :: (fn: *IR.ZirFunction, index: s32) -> s32 {
     compare: *IR.ZirExpr = cast(*IR.ZirExpr)(cast(usize)((fn).exprs) + cast(usize)(index) * size_of(IR.ZirExpr))
-    ops: S12Array7__u8 = .{items = .{CheckCString("=="), CheckCString("!="), CheckCString("<"), CheckCString("<="), CheckCString(">"), CheckCString(">="), null}}
+    ops: FixedArray(*u8, 7) = .{items = .{CheckCString("=="), CheckCString("!="), CheckCString("<"), CheckCString("<="), CheckCString(">"), CheckCString(">="), null}}
     comparison: s32 = 0
     {
         i: s32 = 0
@@ -1745,12 +1746,12 @@ lint_character :: (fn: *IR.ZirFunction, index: s32) -> s32 {
     if (((((end == (number).text) || (cast(s32)(cast(s8)((end)[0])) != 0)) || (value < cast(s64)(32))) || (value > cast(s64)(126))) || !(holds_number_token((compare).text, (number).text) != 0)) {
         return 0
     }
-    spelled_storage_0_value: S12Array8_u8
+    spelled_storage_0_value: FixedArray(u8, 8)
     spelled_storage_0 := *spelled_storage_0_value
     if ((value == cast(s64)(34)) || (value == cast(s64)(92))) {
-        snprintf(cast(*u8)(*((spelled_storage_0[0]).items)), cast(usize)(cast(u64)size_of(S12Array8_u8)), CheckCString("\\%c"), cast(s32)(value))
+        snprintf(cast(*u8)(*((spelled_storage_0[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 8))), CheckCString("\\%c"), cast(s32)(value))
     } else {
-        snprintf(cast(*u8)(*((spelled_storage_0[0]).items)), cast(usize)(cast(u64)size_of(S12Array8_u8)), CheckCString("%c"), cast(s32)(value))
+        snprintf(cast(*u8)(*((spelled_storage_0[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 8))), CheckCString("%c"), cast(s32)(value))
     }
     Warning((compare).span, CheckCString("lint.char"), CheckCString("compare with #char \"%s\" rather than %d"), cast(*u8)(*((spelled_storage_0[0]).items)), cast(s32)value)
     return 1
@@ -1896,9 +1897,9 @@ lint_flags :: (fn: *IR.ZirFunction) -> s32 {
                     S12Post2(*(other))
                 }
             }
-            needle_storage_0_value: S12Array130_u8
+            needle_storage_0_value: FixedArray(u8, 130)
             needle_storage_0 := *needle_storage_0_value
-            snprintf(cast(*u8)(*((needle_storage_0[0]).items)), cast(usize)(cast(u64)size_of(S12Array130_u8)), CheckCString("%s:"), ((decl).names).name)
+            snprintf(cast(*u8)(*((needle_storage_0[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 130))), CheckCString("%s:"), ((decl).names).name)
             if (strstr(FunctionArgs(fn), cast(*u8)(*((needle_storage_0[0]).items))) != cast(*u8)((null))) {
                 ok = 0
             }

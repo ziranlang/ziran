@@ -121,6 +121,7 @@ record_field_type_at_use :: (module: *IR.ZirModule, owner: *IR.ZirModule, name: 
 reserve_compound_constants :: (module: *IR.ZirModule, fn: *IR.ZirFunction) -> s32 #foreign compiler "private_check_reserve_compound_constants";
 rewrite_type_applications :: (module: *IR.ZirModule, source: *u8, output: *u8, capacity: usize, span: IR.ZirSourceSpan, recursion: s32) -> s32 #foreign compiler "private_check_rewrite_type_applications";
 same_type_application :: (target_owner: *IR.ZirModule, target: *IR.ZirType, source_owner: *IR.ZirModule, source: *IR.ZirType) -> s32 #foreign compiler "same_type_application";
+type_application_identity :: (module: *IR.ZirModule, canonical: *u8, output: *u8, capacity: usize) -> s32 #foreign compiler "private_check_type_application_identity";
 select_lookup_file :: (module: *IR.ZirModule, span: IR.ZirSourceSpan) #foreign compiler "private_check_select_lookup_file";
 specialization_hash :: (owner: *IR.ZirModule, instance: *IR.ZirModule, function: *IR.ZirFunction, type: *u8) -> u64 #foreign compiler "private_check_specialization_hash";
 take_abi_incomplete :: (type: *IR.ZirType) -> s32 #foreign compiler "private_parse_take_abi_incomplete";

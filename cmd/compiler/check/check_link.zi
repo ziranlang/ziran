@@ -1,3 +1,4 @@
+#import, file "../support/fixed_array.zi";
 #import, file "../host/foreign_ir.zi";
 // Semantic checker: check link.
 // Algorithms are maintained here; foreign calls cross compiler phase or module boundaries.
@@ -44,9 +45,9 @@ check_foreign_slice_returns :: (programs: **IR.ZirProgram, count: s32) -> s32 {
                         while check_loop_143 := (i < (module).import_count) {
                             import_local: *IR.ZirImport = cast(*IR.ZirImport)(cast(usize)((module).imports) + cast(usize)(i) * size_of(IR.ZirImport))
                             if ((cast(s32)((import_local).kind) == 3) && (SliceElementType(cast(*u8)(*((import_local).return_type)), null, cast(usize)(0)) != 0)) {
-                                element_storage_0_value: S12Array128_u8
+                                element_storage_0_value: FixedArray(u8, 128)
                                 element_storage_0 := *element_storage_0_value
-                                if (((((!(SliceElementType(cast(*u8)(*((import_local).return_type)), cast(*u8)(*((element_storage_0[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8))) != 0) || !((cast(*u8)(*((element_storage_0[0]).items)))[0] != 0)) || (strchr(cast(*u8)(*((element_storage_0[0]).items)), 91) != null)) || !(strcmp(cast(*u8)(*((element_storage_0[0]).items)), CheckCString("char")) != 0)) || !(strcmp(cast(*u8)(*((element_storage_0[0]).items)), CheckCString("const char")) != 0)) || (!((ScalarType(cast(*u8)(*((element_storage_0[0]).items))))[0] != 0) && (FindType(module, cast(*u8)(*((element_storage_0[0]).items)), null) == cast(*IR.ZirType)((null))))) {
+                                if (((((!(SliceElementType(cast(*u8)(*((import_local).return_type)), cast(*u8)(*((element_storage_0[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128)))) != 0) || !((cast(*u8)(*((element_storage_0[0]).items)))[0] != 0)) || (strchr(cast(*u8)(*((element_storage_0[0]).items)), 91) != null)) || !(strcmp(cast(*u8)(*((element_storage_0[0]).items)), CheckCString("char")) != 0)) || !(strcmp(cast(*u8)(*((element_storage_0[0]).items)), CheckCString("const char")) != 0)) || (!((ScalarType(cast(*u8)(*((element_storage_0[0]).items))))[0] != 0) && (FindType(module, cast(*u8)(*((element_storage_0[0]).items)), null) == cast(*IR.ZirType)((null))))) {
                                     Diagnostic((import_local).span, CheckCString("check.slice_signature"), CheckCString("host slice returns need a supported element type"))
                                     return 0
                                 }
@@ -234,10 +235,10 @@ TypeApplicationScope :: (module: *IR.ZirModule, arguments: *u8, template_public:
     cursor: *u8 = arguments
     while check_loop_145 := ((cursor != cast(*u8)((null))) && ((cursor)[0] != 0)) {
         if ((isalpha(cast(s32)(cast(u8)((cursor)[0]))) != 0) || (cast(s32)(cast(s8)((cursor)[0])) == 95)) {
-            name_storage_0_value: S12Array128_u8
+            name_storage_0_value: FixedArray(u8, 128)
             name_storage_0 := *name_storage_0_value
             length: usize = cast(usize)(0)
-            while check_loop_146 := (((isalnum(cast(s32)(cast(u8)((cursor)[0]))) != 0) || (cast(s32)(cast(s8)((cursor)[0])) == 95)) && (cast(u64)((length + cast(usize)(1))) < cast(u64)size_of(S12Array128_u8))) {
+            while check_loop_146 := (((isalnum(cast(s32)(cast(u8)((cursor)[0]))) != 0) || (cast(s32)(cast(s8)((cursor)[0])) == 95)) && (cast(u64)((length + cast(usize)(1))) < cast(u64)size_of(FixedArray(u8, 128)))) {
                 (name_storage_0[0]).items[S12Post5(*(length))] = (S12Post1(*(cursor)))[0]
             }
             (name_storage_0[0]).items[length] = cast(u8)(0)
@@ -312,11 +313,11 @@ rewrite_type_applications_with_buffers :: (module: *IR.ZirModule, source: *u8, o
                 }
                 length: usize = cast(usize)(((cast(s64)(cast(isize)(cast(usize)(cursor) - cast(usize)(start))) / cast(s64)size_of(u8))))
                 opening: *u8 = skip_ws(cursor)
-                base_storage_0_value: S12Array128_u8
+                base_storage_0_value: FixedArray(u8, 128)
                 base_storage_0 := *base_storage_0_value
                 generic: *IR.ZirType = null
                 generic_owner: *IR.ZirModule = null
-                if ((cast(u64)(length) < cast(u64)size_of(S12Array128_u8)) && (cast(s32)(cast(s8)((opening)[0])) == 40)) {
+                if ((cast(u64)(length) < cast(u64)size_of(FixedArray(u8, 128))) && (cast(s32)(cast(s8)((opening)[0])) == 40)) {
                     memcpy(cast(*void)(cast(*u8)(*((base_storage_0[0]).items))), cast(*void)(start), length)
                     (base_storage_0[0]).items[length] = cast(u8)(0)
                     generic = FindType(module, cast(*u8)(*((base_storage_0[0]).items)), *generic_owner)
@@ -342,19 +343,19 @@ rewrite_type_applications_with_buffers :: (module: *IR.ZirModule, source: *u8, o
                     }
                     memcpy(cast(*void)(cast(*u8)(*(((buffers).arguments).items))), cast(*void)(cast(*u8)(cast(usize)(opening) + cast(usize)(1) * size_of(u8))), cast(usize)((((cast(s64)(cast(isize)(cast(usize)(closing) - cast(usize)(opening))) / cast(s64)size_of(u8)) - cast(s64)(1)))))
                     ((buffers).arguments).items[((cast(s64)(cast(isize)(cast(usize)(closing) - cast(usize)(opening))) / cast(s64)size_of(u8)) - cast(s64)(1))] = cast(u8)(0)
-                    if !(rewrite_type_applications(module, cast(*u8)(*(((buffers).arguments).items)), cast(*u8)(*(((buffers).expanded).items)), cast(usize)(cast(u64)size_of(S12Array4096_u8)), span, (recursion + 1)) != 0) {
+                    if !(rewrite_type_applications(module, cast(*u8)(*(((buffers).arguments).items)), cast(*u8)(*(((buffers).expanded).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 4096))), span, (recursion + 1)) != 0) {
                         return 0
                     }
-                    if !(canonical_type_arguments(cast(*u8)(*(((buffers).expanded).items)), cast(*u8)(*(((buffers).canonical).items)), cast(usize)(cast(u64)size_of(S12Array4096_u8))) != 0) {
+                    if !(canonical_type_arguments(cast(*u8)(*(((buffers).expanded).items)), cast(*u8)(*(((buffers).canonical).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 4096)))) != 0) {
                         Diagnostic(span, CheckCString("check.type_application"), CheckCString("type application arguments are too long: %s"), cast(*u8)(*((base_storage_0[0]).items)))
                         return 0
                     }
                     generic = FindType(module, *base_storage_0[0].items[0], *generic_owner)
-                    if generic == null || CanonicalRecordArguments(module, generic_owner, generic, *buffers.canonical.items[0], *buffers.expanded.items[0], size_of(S12Array4096_u8), span) == 0 { return 0 }
-                    copy_text(*buffers.canonical.items[0], size_of(S12Array4096_u8), *buffers.expanded.items[0])
-                    identity_storage := cast(*S12Array4096_u8)AllocateOrExit(size_of(S12Array4096_u8))
+                    if generic == null || CanonicalRecordArguments(module, generic_owner, generic, *buffers.canonical.items[0], *buffers.expanded.items[0], size_of(FixedArray(u8, 4096)), span) == 0 { return 0 }
+                    copy_text(*buffers.canonical.items[0], size_of(FixedArray(u8, 4096)), *buffers.expanded.items[0])
+                    identity_storage := cast(*FixedArray(u8, 4096))AllocateOrExit(size_of(FixedArray(u8, 4096)))
                     defer CompilerFree(cast(*void)identity_storage)
-                    if !(type_application_identity(module, cast(*u8)(*(((buffers).canonical).items)), cast(*u8)(*((identity_storage[0]).items)), cast(usize)(cast(u64)size_of(S12Array4096_u8))) != 0) {
+                    if !(type_application_identity(module, cast(*u8)(*(((buffers).canonical).items)), cast(*u8)(*((identity_storage[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 4096)))) != 0) {
                         Diagnostic(span, CheckCString("check.type_application"), CheckCString("type application arguments are too long: %s"), cast(*u8)(*((base_storage_0[0]).items)))
                         return 0
                     }
@@ -362,9 +363,9 @@ rewrite_type_applications_with_buffers :: (module: *IR.ZirModule, source: *u8, o
                     generic = FindType(module, cast(*u8)(*((base_storage_0[0]).items)), *generic_owner)
                     if generic == null || generic_owner == null { return 0 }
                     hash := type_application_hash(generic_owner, generic, cast(*u8)(*((identity_storage[0]).items)))
-                    name_storage_1_value: S12Array128_u8
+                    name_storage_1_value: FixedArray(u8, 128)
                     name_storage_1 := *name_storage_1_value
-                    snprintf(cast(*u8)(*((name_storage_1[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), CheckCString("__type_%016llx"), cast(u64)(hash))
+                    snprintf(cast(*u8)(*((name_storage_1[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), CheckCString("__type_%016llx"), cast(u64)(hash))
                     instance: *IR.ZirType = null
                     {
                         t: s32 = 0
@@ -376,9 +377,9 @@ rewrite_type_applications_with_buffers :: (module: *IR.ZirModule, source: *u8, o
                             S12Post2(*(t))
                         }
                     }
-                    existing_storage := cast(*S12Array4096_u8)AllocateOrExit(size_of(S12Array4096_u8))
+                    existing_storage := cast(*FixedArray(u8, 4096))AllocateOrExit(size_of(FixedArray(u8, 4096)))
                     defer CompilerFree(cast(*void)existing_storage)
-                    if instance != null && type_application_identity(module, cast(*u8)(*((instance).template_args)), cast(*u8)(*((existing_storage[0]).items)), cast(usize)(cast(u64)size_of(S12Array4096_u8))) == 0 {
+                    if instance != null && type_application_identity(module, cast(*u8)(*((instance).template_args)), cast(*u8)(*((existing_storage[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 4096)))) == 0 {
                         (existing_storage[0]).items[0] = 0
                     }
                     if ((instance != cast(*IR.ZirType)((null))) && (!((instance).is_synthetic_application != 0) || (((instance).is_type_instance != 0) && ((FindType(module, cast(*u8)(*((instance).template_name)), null) != generic) || (strcmp(cast(*u8)(*((existing_storage[0]).items)), cast(*u8)(*((identity_storage[0]).items))) != 0))))) {
@@ -396,8 +397,8 @@ rewrite_type_applications_with_buffers :: (module: *IR.ZirModule, source: *u8, o
                         TypeApplicationScope(module, cast(*u8)(*(((buffers).canonical).items)), generic_public, generic_file_private, generic_package_private, instance)
                         (instance).is_type_instance = 1
                         (instance).is_synthetic_application = 1
-                        copy_text(cast(*u8)(*((instance).template_name)), cast(usize)(cast(u64)size_of(S12Array128_u8)), cast(*u8)(*((base_storage_0[0]).items)))
-                        copy_text(cast(*u8)(*((instance).template_args)), cast(usize)(cast(u64)size_of(S12Array4096_u8)), cast(*u8)(*(((buffers).canonical).items)))
+                        copy_text(cast(*u8)(*((instance).template_name)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), cast(*u8)(*((base_storage_0[0]).items)))
+                        copy_text(cast(*u8)(*((instance).template_args)), cast(usize)(cast(u64)size_of(FixedArray(u8, 4096))), cast(*u8)(*(((buffers).canonical).items)))
                     }
                     name_length: usize = cast(usize)(cast(u64)(strlen(cast(*u8)(*((name_storage_1[0]).items)))))
                     if ((used + name_length) >= capacity) {
@@ -436,7 +437,7 @@ rewrite_type_applications :: (module: *IR.ZirModule, source: *u8, output: *u8, c
 #scope_file
 rewrite_function_type_applications_with_buffers :: (module: *IR.ZirModule, fn: *IR.ZirFunction, buffers: *RewriteFunctionTypeApplicationsBuffers) -> s32 {
     if fn.is_template == 0 && ExpandProcedureInserts(module, module, fn, CheckCString(""), CheckCString("")) == 0 { return 0 }
-    if !(rewrite_type_applications(module, FunctionArgs(fn), cast(*u8)(*(((buffers).expanded).items)), cast(usize)(cast(u64)size_of(S12Array8192_u8)), (fn).span, 0) != 0) {
+    if !(rewrite_type_applications(module, FunctionArgs(fn), cast(*u8)(*(((buffers).expanded).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 8192))), (fn).span, 0) != 0) {
         return 0
     }
     if (cast(u64)(strlen(cast(*u8)(*(((buffers).expanded).items)))) >= cast(u64)(4096)) {
@@ -444,7 +445,7 @@ rewrite_function_type_applications_with_buffers :: (module: *IR.ZirModule, fn: *
     }
     (fn).args_text = KeepParameters(cast(*u8)(*(((buffers).expanded).items)))
     if ((FunctionDefaultArgs(fn))[0] != 0) {
-        if !(rewrite_type_applications(module, FunctionDefaultArgs(fn), cast(*u8)(*(((buffers).expanded).items)), cast(usize)(cast(u64)size_of(S12Array8192_u8)), (fn).span, 0) != 0) {
+        if !(rewrite_type_applications(module, FunctionDefaultArgs(fn), cast(*u8)(*(((buffers).expanded).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 8192))), (fn).span, 0) != 0) {
             return 0
         }
         if (cast(u64)(strlen(cast(*u8)(*(((buffers).expanded).items)))) >= cast(u64)(4096)) {
@@ -452,13 +453,13 @@ rewrite_function_type_applications_with_buffers :: (module: *IR.ZirModule, fn: *
         }
         (fn).default_args_text = KeepParameters(cast(*u8)(*(((buffers).expanded).items)))
     }
-    if !(rewrite_type_applications(module, cast(*u8)(*((fn).return_type)), cast(*u8)(*(((buffers).expanded).items)), cast(usize)(cast(u64)size_of(S12Array8192_u8)), (fn).span, 0) != 0) {
+    if !(rewrite_type_applications(module, cast(*u8)(*((fn).return_type)), cast(*u8)(*(((buffers).expanded).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 8192))), (fn).span, 0) != 0) {
         return 0
     }
-    if (cast(u64)(strlen(cast(*u8)(*(((buffers).expanded).items)))) >= cast(u64)size_of(S12Array128_u8)) {
+    if (cast(u64)(strlen(cast(*u8)(*(((buffers).expanded).items)))) >= cast(u64)size_of(FixedArray(u8, 128))) {
         return 0
     }
-    copy_text(cast(*u8)(*((fn).return_type)), cast(usize)(cast(u64)size_of(S12Array128_u8)), cast(*u8)(*(((buffers).expanded).items)))
+    copy_text(cast(*u8)(*((fn).return_type)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), cast(*u8)(*(((buffers).expanded).items)))
     if fn.from_ir != 0 {
         // Structured frontends and saved IR already own their expression
         // graphs. Specialize their type slots through the common machinery;
@@ -468,25 +469,25 @@ rewrite_function_type_applications_with_buffers :: (module: *IR.ZirModule, fn: *
             statement := *fn.stmts[s]
             if statement.kind != .DECL || statement.type == null || statement.type[0] == 0 { continue }
             if rewrite_type_applications(module, statement.type, expanded,
-                size_of(S12Array8192_u8), statement.span, 0) == 0 { return 0 }
+                size_of(FixedArray(u8, 8192)), statement.span, 0) == 0 { return 0 }
             fn.stmts[s].type = KeepName(expanded)
         }
         for e: cast(s32)0..fn.expr_count - 1 {
             expression := *fn.exprs[e]
             if expression.type != null && expression.type[0] != 0 {
                 if rewrite_type_applications(module, expression.type, expanded,
-                    size_of(S12Array8192_u8), expression.span, 0) == 0 { return 0 }
+                    size_of(FixedArray(u8, 8192)), expression.span, 0) == 0 { return 0 }
                 fn.exprs[e].type = KeepName(expanded)
             }
             if expression.slot_type != null && expression.slot_type[0] != 0 {
                 if rewrite_type_applications(module, expression.slot_type, expanded,
-                    size_of(S12Array8192_u8), expression.span, 0) == 0 { return 0 }
+                    size_of(FixedArray(u8, 8192)), expression.span, 0) == 0 { return 0 }
                 fn.exprs[e].slot_type = KeepName(expanded)
             }
             if expression.kind != .CAST && expression.kind != .COMPOUND && expression.kind != .SIZE_OF && expression.kind != .TYPE_INFO { continue }
             if expression.name == null || expression.name[0] == 0 { continue }
             if rewrite_type_applications(module, expression.name, expanded,
-                size_of(S12Array8192_u8), expression.span, 0) == 0 { return 0 }
+                size_of(FixedArray(u8, 8192)), expression.span, 0) == 0 { return 0 }
             fn.exprs[e].name = KeepName(expanded)
         }
         return 1
@@ -500,7 +501,7 @@ rewrite_function_type_applications_with_buffers :: (module: *IR.ZirModule, fn: *
                 continue check_loop_155
             }
             length: usize = cast(usize)(cast(u64)(strlen((statement).text)))
-            capacity: usize = cast(usize)(cast(u64)size_of(S12Array8192_u8))
+            capacity: usize = cast(usize)(cast(u64)size_of(FixedArray(u8, 8192)))
             expanded: *u8 = cast(*u8)(*(((buffers).expanded).items))
             if (((length * cast(usize)(2)) + cast(usize)(256)) > capacity) {
                 capacity = ((length * cast(usize)(2)) + cast(usize)(256))
@@ -540,30 +541,30 @@ normalize_type_applications_with_buffers :: (module: *IR.ZirModule, buffers: *No
         while check_loop_156 := (t < original_types) {
             type: *IR.ZirType = cast(*IR.ZirType)(cast(usize)((module).types) + cast(usize)(t) * size_of(IR.ZirType))
             if ((type).is_type_instance != 0) {
-                copy_text(cast(*u8)(*(((buffers).arguments).items)), cast(usize)(cast(u64)size_of(S12Array4096_u8)), cast(*u8)(*((type).template_args)))
-                if !(rewrite_type_applications(module, cast(*u8)(*(((buffers).arguments).items)), cast(*u8)(*(((buffers).expanded).items)), cast(usize)(cast(u64)size_of(S12Array8192_u8)), (type).span, 0) != 0) {
+                copy_text(cast(*u8)(*(((buffers).arguments).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 4096))), cast(*u8)(*((type).template_args)))
+                if !(rewrite_type_applications(module, cast(*u8)(*(((buffers).arguments).items)), cast(*u8)(*(((buffers).expanded).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 8192))), (type).span, 0) != 0) {
                     return 0
                 }
-                if !(canonical_type_arguments(cast(*u8)(*(((buffers).expanded).items)), cast(*u8)(*(((buffers).canonical).items)), cast(usize)(cast(u64)size_of(S12Array4096_u8))) != 0) {
+                if !(canonical_type_arguments(cast(*u8)(*(((buffers).expanded).items)), cast(*u8)(*(((buffers).canonical).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 4096)))) != 0) {
                     return 0
                 }
-                copy_text(cast(*u8)(*((((module).types)[t]).template_args)), cast(usize)(cast(u64)size_of(S12Array4096_u8)), cast(*u8)(*(((buffers).canonical).items)))
+                copy_text(cast(*u8)(*((((module).types)[t]).template_args)), cast(usize)(cast(u64)size_of(FixedArray(u8, 4096))), cast(*u8)(*(((buffers).canonical).items)))
             } else {
                 if type.is_record_template == 0 && ExpandRecordInserts(module, type) == 0 { return 0 }
                 if ((!((type).is_record_template != 0) && !((type).is_enum != 0)) && (((type).body)[0] != 0)) {
-                    copy_text(cast(*u8)(*(((buffers).body).items)), cast(usize)(cast(u64)size_of(S12Array8192_u8)), cast(*u8)(*((type).body)))
-                    if !(rewrite_type_applications(module, cast(*u8)(*(((buffers).body).items)), cast(*u8)(*(((buffers).expanded).items)), cast(usize)(cast(u64)size_of(S12Array8192_u8)), (type).span, 0) != 0) {
+                    copy_text(cast(*u8)(*(((buffers).body).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 8192))), cast(*u8)(*((type).body)))
+                    if !(rewrite_type_applications(module, cast(*u8)(*(((buffers).body).items)), cast(*u8)(*(((buffers).expanded).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 8192))), (type).span, 0) != 0) {
                         return 0
                     }
-                    copy_text(cast(*u8)(*((((module).types)[t]).body)), cast(usize)(cast(u64)size_of(S12Array8192_u8)), cast(*u8)(*(((buffers).expanded).items)))
+                    copy_text(cast(*u8)(*((((module).types)[t]).body)), cast(usize)(cast(u64)size_of(FixedArray(u8, 8192))), cast(*u8)(*(((buffers).expanded).items)))
                 }
             }
             if module.types[t].is_procedure_type != 0 {
                 // Rewriting can add an application and relocate module.types.
-                copy_text(cast(*u8)(*buffers.body.items), size_of(S12Array8192_u8),
+                copy_text(cast(*u8)(*buffers.body.items), size_of(FixedArray(u8, 8192)),
                     cast(*u8)(*module.types[t].procedure_return_type))
                 if rewrite_type_applications(module, cast(*u8)(*buffers.body.items),
-                    cast(*u8)(*buffers.expanded.items), size_of(S12Array8192_u8), module.types[t].span, 0) == 0 { return 0 }
+                    cast(*u8)(*buffers.expanded.items), size_of(FixedArray(u8, 8192)), module.types[t].span, 0) == 0 { return 0 }
                 if !IR.CopyText(module.types[t].procedure_return_type[:], IR.CText(cast(*u8)(*buffers.expanded.items))) { return 0 }
             }
             S12Post2(*(t))
@@ -573,13 +574,13 @@ normalize_type_applications_with_buffers :: (module: *IR.ZirModule, buffers: *No
         g: s32 = 0
         while check_loop_157 := (g < (module).global_count) {
             global: *IR.ZirGlobal = cast(*IR.ZirGlobal)(cast(usize)((module).globals) + cast(usize)(g) * size_of(IR.ZirGlobal))
-            if !(rewrite_type_applications(module, cast(*u8)(*((global).type)), cast(*u8)(*(((buffers).expanded).items)), cast(usize)(cast(u64)size_of(S12Array8192_u8)), (global).span, 0) != 0) {
+            if !(rewrite_type_applications(module, cast(*u8)(*((global).type)), cast(*u8)(*(((buffers).expanded).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 8192))), (global).span, 0) != 0) {
                 return 0
             }
-            if (cast(u64)(strlen(cast(*u8)(*(((buffers).expanded).items)))) >= cast(u64)size_of(S12Array4096_u8)) {
+            if (cast(u64)(strlen(cast(*u8)(*(((buffers).expanded).items)))) >= cast(u64)size_of(FixedArray(u8, 4096))) {
                 return 0
             }
-            copy_text(cast(*u8)(*((global).type)), cast(usize)(cast(u64)size_of(S12Array4096_u8)), cast(*u8)(*(((buffers).expanded).items)))
+            copy_text(cast(*u8)(*((global).type)), cast(usize)(cast(u64)size_of(FixedArray(u8, 4096))), cast(*u8)(*(((buffers).expanded).items)))
             S12Post2(*(g))
         }
     }
@@ -591,20 +592,20 @@ normalize_type_applications_with_buffers :: (module: *IR.ZirModule, buffers: *No
                 S12Post2(*(i))
                 continue check_loop_158
             }
-            if !(rewrite_type_applications(module, cast(*u8)(*((binding).args)), cast(*u8)(*(((buffers).expanded).items)), cast(usize)(cast(u64)size_of(S12Array8192_u8)), (binding).span, 0) != 0) {
+            if !(rewrite_type_applications(module, cast(*u8)(*((binding).args)), cast(*u8)(*(((buffers).expanded).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 8192))), (binding).span, 0) != 0) {
                 return 0
             }
-            if (cast(u64)(strlen(cast(*u8)(*(((buffers).expanded).items)))) >= cast(u64)size_of(S12Array4096_u8)) {
+            if (cast(u64)(strlen(cast(*u8)(*(((buffers).expanded).items)))) >= cast(u64)size_of(FixedArray(u8, 4096))) {
                 return 0
             }
-            copy_text(cast(*u8)(*((binding).args)), cast(usize)(cast(u64)size_of(S12Array4096_u8)), cast(*u8)(*(((buffers).expanded).items)))
-            if !(rewrite_type_applications(module, cast(*u8)(*((binding).return_type)), cast(*u8)(*(((buffers).expanded).items)), cast(usize)(cast(u64)size_of(S12Array8192_u8)), (binding).span, 0) != 0) {
+            copy_text(cast(*u8)(*((binding).args)), cast(usize)(cast(u64)size_of(FixedArray(u8, 4096))), cast(*u8)(*(((buffers).expanded).items)))
+            if !(rewrite_type_applications(module, cast(*u8)(*((binding).return_type)), cast(*u8)(*(((buffers).expanded).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 8192))), (binding).span, 0) != 0) {
                 return 0
             }
-            if (cast(u64)(strlen(cast(*u8)(*(((buffers).expanded).items)))) >= cast(u64)size_of(S12Array128_u8)) {
+            if (cast(u64)(strlen(cast(*u8)(*(((buffers).expanded).items)))) >= cast(u64)size_of(FixedArray(u8, 128))) {
                 return 0
             }
-            copy_text(cast(*u8)(*((binding).return_type)), cast(usize)(cast(u64)size_of(S12Array128_u8)), cast(*u8)(*(((buffers).expanded).items)))
+            copy_text(cast(*u8)(*((binding).return_type)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), cast(*u8)(*(((buffers).expanded).items)))
             S12Post2(*(i))
         }
     }
@@ -700,10 +701,10 @@ JaiTypeSpelling :: (span: IR.ZirSourceSpan, type: *u8) -> s32 {
     start: *u8 = skip_ws(type)
     brackets: s32 = 0
     parens: s32 = 0
-    operand_storage_0 := cast(*S12Array4096_u8)AllocateOrExit(size_of(S12Array4096_u8))
+    operand_storage_0 := cast(*FixedArray(u8, 4096))AllocateOrExit(size_of(FixedArray(u8, 4096)))
     defer CompilerFree(cast(*void)operand_storage_0)
-    memset(cast(*void)operand_storage_0, 0, size_of(S12Array4096_u8))
-    if (TypeOfOperand(start, cast(*u8)(*((operand_storage_0[0]).items)), cast(usize)(cast(u64)size_of(S12Array4096_u8))) != 0) {
+    memset(cast(*void)operand_storage_0, 0, size_of(FixedArray(u8, 4096)))
+    if (TypeOfOperand(start, cast(*u8)(*((operand_storage_0[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 4096)))) != 0) {
         return 1
     }
     {
@@ -775,7 +776,7 @@ JaiTypeSpelling :: (span: IR.ZirSourceSpan, type: *u8) -> s32 {
 
 #scope_file
 jai_parameter_types_with_buffers :: (span: IR.ZirSourceSpan, args: *u8, buffers: *JaiParameterTypesBuffers) -> s32 {
-    count: s32 = (ifx ((skip_ws(args))[0] != 0) then split_top_level(args, cast(*u8)(*((((buffers).parameters).items[0]).items)), 64, cast(usize)(cast(u64)size_of(S12Array4096_u8))) else 0)
+    count: s32 = (ifx ((skip_ws(args))[0] != 0) then split_top_level(args, cast(*u8)(*((((buffers).parameters).items[0]).items)), 64, cast(usize)(cast(u64)size_of(FixedArray(u8, 4096)))) else 0)
     {
         i: s32 = 0
         while check_loop_168 := (i < count) {
@@ -918,17 +919,17 @@ fill_late_type_instances :: (module: *IR.ZirModule, span: IR.ZirSourceSpan) -> s
                     continue check_loop_177
                 }
                 if (body == cast(*u8)((null))) {
-                    body = cast(*u8)(CompilerMalloc(cast(usize)(cast(u64)size_of(S12Array8192_u8))))
-                    expanded = cast(*u8)(CompilerMalloc(cast(usize)(cast(u64)size_of(S12Array8192_u8))))
+                    body = cast(*u8)(CompilerMalloc(cast(usize)(cast(u64)size_of(FixedArray(u8, 8192)))))
+                    expanded = cast(*u8)(CompilerMalloc(cast(usize)(cast(u64)size_of(FixedArray(u8, 8192)))))
                     if ((body == cast(*u8)((null))) || (expanded == cast(*u8)((null)))) {
                         break goto_failed
                     }
                 }
-                copy_text(body, cast(usize)(cast(u64)size_of(S12Array8192_u8)), cast(*u8)(*((((module).types)[t]).body)))
-                if !(rewrite_type_applications(module, body, expanded, cast(usize)(cast(u64)size_of(S12Array8192_u8)), (((module).types)[t]).span, 0) != 0) {
+                copy_text(body, cast(usize)(cast(u64)size_of(FixedArray(u8, 8192))), cast(*u8)(*((((module).types)[t]).body)))
+                if !(rewrite_type_applications(module, body, expanded, cast(usize)(cast(u64)size_of(FixedArray(u8, 8192))), (((module).types)[t]).span, 0) != 0) {
                     break goto_failed
                 }
-                copy_text(cast(*u8)(*((((module).types)[t]).body)), cast(usize)(cast(u64)size_of(S12Array8192_u8)), expanded)
+                copy_text(cast(*u8)(*((((module).types)[t]).body)), cast(usize)(cast(u64)size_of(FixedArray(u8, 8192))), expanded)
                 S12Post2(*(t))
             }
         }
@@ -1018,7 +1019,7 @@ retain_template_dependency :: (module: *IR.ZirModule, function: *IR.ZirFunction,
         return 0
     }
     S12Set11(retained, (copy)[0])
-    copy_text(cast(*u8)(*((retained).name)), cast(usize)(cast(u64)size_of(S12Array128_u8)), name)
+    copy_text(cast(*u8)(*((retained).name)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), name)
     // Generated dependency symbols cross module boundaries; the original
     // declaration retains its source visibility. Do not inherit a conflicting
     // package scope when giving this generated symbol external linkage.
@@ -1130,8 +1131,8 @@ instantiate_specializations_with_buffers :: (checker: *State.Checker, buffers: *
                 return 0
             }
             S12Set11(instance, (buffers).original)
-            copy_text(cast(*u8)(*((instance).name)), cast(usize)(cast(u64)size_of(S12Array128_u8)), cast(*u8)(*(((request).name).items)))
-            copy_text(cast(*u8)(*((instance).specialization_type)), cast(usize)(cast(u64)size_of(S12Array128_u8)), cast(*u8)(*(((request).type).items)))
+            copy_text(cast(*u8)(*((instance).name)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), cast(*u8)(*(((request).name).items)))
+            copy_text(cast(*u8)(*((instance).specialization_type)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), cast(*u8)(*(((request).type).items)))
             (instance).is_template = 0
             instance.default_template[0] = 0
             instance.default_parameter = 0
@@ -1177,10 +1178,10 @@ instantiate_specializations_with_buffers :: (checker: *State.Checker, buffers: *
             parameter: *u8 = cast(*u8)(*(((buffers).original).template_param))
             // A literal can enqueue more requests and grow the request array.
             concrete := KeepName(cast(*u8)(*(((request).type).items)))
-            if (((((!(template_parameters_at_use(owner, template_owner, *((buffers).original), CheckCString(""), cast(**u8)(cast(*void)*((instance).args_text))) != 0) || !(template_type_at_use(owner, template_owner, *((buffers).original), CheckCString(""), cast(*u8)(*((instance).return_type)), cast(usize)(cast(u64)size_of(S12Array128_u8))) != 0)) || !(substitute_parameters(cast(**u8)(cast(*void)*((instance).args_text)), parameter, concrete) != 0)) || !(substitute_parameters(cast(**u8)(cast(*void)*((instance).default_args_text)), parameter, concrete) != 0)) || !(substitute_field(cast(*u8)(*((instance).return_type)), cast(usize)(cast(u64)size_of(S12Array128_u8)), parameter, concrete) != 0)) || !(normalize_function_arrays(owner, instance) != 0)) {
+            if (((((!(template_parameters_at_use(owner, template_owner, *((buffers).original), CheckCString(""), cast(**u8)(cast(*void)*((instance).args_text))) != 0) || !(template_type_at_use(owner, template_owner, *((buffers).original), CheckCString(""), cast(*u8)(*((instance).return_type)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128)))) != 0)) || !(substitute_parameters(cast(**u8)(cast(*void)*((instance).args_text)), parameter, concrete) != 0)) || !(substitute_parameters(cast(**u8)(cast(*void)*((instance).default_args_text)), parameter, concrete) != 0)) || !(substitute_field(cast(*u8)(*((instance).return_type)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), parameter, concrete) != 0)) || !(normalize_function_arrays(owner, instance) != 0)) {
                 return 0
             }
-            if (!(canonical_parameters(owner, cast(**u8)(cast(*void)*((instance).args_text)), (instance).span) != 0) || !(canonical_field(owner, cast(*u8)(*((instance).return_type)), cast(usize)(cast(u64)size_of(S12Array128_u8)), (instance).span) != 0)) {
+            if (!(canonical_parameters(owner, cast(**u8)(cast(*void)*((instance).args_text)), (instance).span) != 0) || !(canonical_field(owner, cast(*u8)(*((instance).return_type)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), (instance).span) != 0)) {
                 return 0
             }
             if !instance_default_arguments(instance) { return 0 }
@@ -1188,10 +1189,10 @@ instantiate_specializations_with_buffers :: (checker: *State.Checker, buffers: *
             {
                 s: s32 = 0
                 while check_loop_180 := (s < (instance).stmt_count) {
-                    type_storage_0_value: S12Array128_u8
+                    type_storage_0_value: FixedArray(u8, 128)
                     type_storage_0 := *type_storage_0_value
-                    copy_text(cast(*u8)(*((type_storage_0[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), (((instance).stmts)[s]).type)
-                    if ((!(template_type_at_use(owner, template_owner, *((buffers).original), CheckCString(""), cast(*u8)(*((type_storage_0[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8))) != 0) || !(substitute_field(cast(*u8)(*((type_storage_0[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), parameter, concrete) != 0)) || !(canonical_field(owner, cast(*u8)(*((type_storage_0[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), (((instance).stmts)[s]).span) != 0)) {
+                    copy_text(cast(*u8)(*((type_storage_0[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), (((instance).stmts)[s]).type)
+                    if ((!(template_type_at_use(owner, template_owner, *((buffers).original), CheckCString(""), cast(*u8)(*((type_storage_0[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128)))) != 0) || !(substitute_field(cast(*u8)(*((type_storage_0[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), parameter, concrete) != 0)) || !(canonical_field(owner, cast(*u8)(*((type_storage_0[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), (((instance).stmts)[s]).span) != 0)) {
                         return 0
                     }
                     (((instance).stmts)[s]).type = KeepName(cast(*u8)(*((type_storage_0[0]).items)))
@@ -1214,22 +1215,22 @@ instantiate_specializations_with_buffers :: (checker: *State.Checker, buffers: *
                         expression.name = KeepName(*name[0])
                     }
                     if owner != template_owner && !relocate_template_constant(owner, template_owner, *buffers.original, instance, x, expression_owners[x]) { return 0 }
-                    type_storage_1_value: S12Array128_u8
+                    type_storage_1_value: FixedArray(u8, 128)
                     type_storage_1 := *type_storage_1_value
-                    slot_type_storage_2_value: S12Array128_u8
+                    slot_type_storage_2_value: FixedArray(u8, 128)
                     slot_type_storage_2 := *slot_type_storage_2_value
-                    copy_text(cast(*u8)(*((type_storage_1[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), (expression).type)
-                    copy_text(cast(*u8)(*((slot_type_storage_2[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), (expression).slot_type)
-                    if ((((!(template_type_at_use(owner, template_owner, *((buffers).original), CheckCString(""), cast(*u8)(*((type_storage_1[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8))) != 0) || !(template_type_at_use(owner, template_owner, *((buffers).original), CheckCString(""), cast(*u8)(*((slot_type_storage_2[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8))) != 0)) || !(substitute_field(cast(*u8)(*((type_storage_1[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), parameter, concrete) != 0)) || !(substitute_field(cast(*u8)(*((slot_type_storage_2[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), parameter, concrete) != 0)) || !(canonical_field(owner, cast(*u8)(*((type_storage_1[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), (expression).span) != 0)) {
+                    copy_text(cast(*u8)(*((type_storage_1[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), (expression).type)
+                    copy_text(cast(*u8)(*((slot_type_storage_2[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), (expression).slot_type)
+                    if ((((!(template_type_at_use(owner, template_owner, *((buffers).original), CheckCString(""), cast(*u8)(*((type_storage_1[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128)))) != 0) || !(template_type_at_use(owner, template_owner, *((buffers).original), CheckCString(""), cast(*u8)(*((slot_type_storage_2[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128)))) != 0)) || !(substitute_field(cast(*u8)(*((type_storage_1[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), parameter, concrete) != 0)) || !(substitute_field(cast(*u8)(*((slot_type_storage_2[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), parameter, concrete) != 0)) || !(canonical_field(owner, cast(*u8)(*((type_storage_1[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), (expression).span) != 0)) {
                         return 0
                     }
                     (expression).type = KeepName(cast(*u8)(*((type_storage_1[0]).items)))
                     (expression).slot_type = KeepName(cast(*u8)(*((slot_type_storage_2[0]).items)))
                     if expression.kind == .CAST || expression.kind == .COMPOUND || expression.kind == .SIZE_OF || expression.kind == .TYPE_INFO || expression.kind == .CALL {
-                        name_storage_3_value: S12Array128_u8
+                        name_storage_3_value: FixedArray(u8, 128)
                         name_storage_3 := *name_storage_3_value
-                        copy_text(cast(*u8)(*((name_storage_3[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), (expression).name)
-                        if ((((cast(s32)((expression).kind) != 5) && !(template_type_at_use(owner, template_owner, *((buffers).original), CheckCString(""), cast(*u8)(*((name_storage_3[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8))) != 0)) || !(substitute_field(cast(*u8)(*((name_storage_3[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), parameter, concrete) != 0)) || ((cast(s32)((expression).kind) != 5) && !(canonical_field(owner, cast(*u8)(*((name_storage_3[0]).items)), cast(usize)(cast(u64)size_of(S12Array128_u8)), (expression).span) != 0))) {
+                        copy_text(cast(*u8)(*((name_storage_3[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), (expression).name)
+                        if ((((cast(s32)((expression).kind) != 5) && !(template_type_at_use(owner, template_owner, *((buffers).original), CheckCString(""), cast(*u8)(*((name_storage_3[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128)))) != 0)) || !(substitute_field(cast(*u8)(*((name_storage_3[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), parameter, concrete) != 0)) || ((cast(s32)((expression).kind) != 5) && !(canonical_field(owner, cast(*u8)(*((name_storage_3[0]).items)), cast(usize)(cast(u64)size_of(FixedArray(u8, 128))), (expression).span) != 0))) {
                             return 0
                         }
                         (expression).name = KeepName(cast(*u8)(*((name_storage_3[0]).items)))
@@ -1268,19 +1269,19 @@ instantiate_specializations_with_buffers :: (checker: *State.Checker, buffers: *
                                 imported.resolved_module = callee_owner
                                 qualifier = cast(*u8)*imported.name[0]
                             }
-                            dependency := cast(*S12Array128_u8)AllocateOrExit(size_of(S12Array128_u8))
+                            dependency := cast(*FixedArray(u8, 128))AllocateOrExit(size_of(FixedArray(u8, 128)))
                             defer CompilerFree(cast(*void)dependency)
                             callee_name := cast(*u8)*callee.name
                             if callee.is_public == 0 || callee.is_file_private != 0 {
                                 if retain_template_dependency(callee_owner, callee, *dependency.items[0],
-                                    size_of(S12Array128_u8)) == 0 { return 0 }
+                                    size_of(FixedArray(u8, 128))) == 0 { return 0 }
                                 callee_name = *dependency.items[0]
                             }
-                            qualified := cast(*S12Array128_u8)AllocateOrExit(size_of(S12Array128_u8))
+                            qualified := cast(*FixedArray(u8, 128))AllocateOrExit(size_of(FixedArray(u8, 128)))
                             defer CompilerFree(cast(*void)qualified)
-                            written := snprintf(*qualified.items[0], size_of(S12Array128_u8),
+                            written := snprintf(*qualified.items[0], size_of(FixedArray(u8, 128)),
                                 CheckCString("%s.%s"), qualifier, callee_name)
-                            if written < 0 || cast(usize)written >= size_of(S12Array128_u8) { return 0 }
+                            if written < 0 || cast(usize)written >= size_of(FixedArray(u8, 128)) { return 0 }
                             expression.name = KeepName(*qualified.items[0])
                             expression.left = -1
                         }
@@ -1337,24 +1338,24 @@ FunctionDefaultArgs :: (fn: *IR.ZirFunction) -> *u8 {
 #scope_file
 instance_default_arguments :: (fn: *IR.ZirFunction) -> bool {
     if FunctionDefaultArgs(fn)[0] == 0 { return true }
-    parts := cast(*S12Array4096_u8)AllocateOrExit(64 * size_of(S12Array4096_u8))
+    parts := cast(*FixedArray(u8, 4096))AllocateOrExit(64 * size_of(FixedArray(u8, 4096)))
     defer CompilerFree(cast(*void)parts)
-    defaults := cast(*S12Array4096_u8)AllocateOrExit(64 * size_of(S12Array4096_u8))
+    defaults := cast(*FixedArray(u8, 4096))AllocateOrExit(64 * size_of(FixedArray(u8, 4096)))
     defer CompilerFree(cast(*void)defaults)
-    count := split_top_level(FunctionArgs(fn), *parts[0].items[0], 64, size_of(S12Array4096_u8))
-    if split_top_level(FunctionDefaultArgs(fn), *defaults[0].items[0], 64, size_of(S12Array4096_u8)) != count {
+    count := split_top_level(FunctionArgs(fn), *parts[0].items[0], 64, size_of(FixedArray(u8, 4096)))
+    if split_top_level(FunctionDefaultArgs(fn), *defaults[0].items[0], 64, size_of(FixedArray(u8, 4096))) != count {
         Diagnostic(fn.span, CheckCString("check.signature"), CheckCString("default arguments do not match procedure parameters"))
         return false
     }
-    rebuilt: S12Array4096_u8
+    rebuilt: FixedArray(u8, 4096)
     written: s32 = 0
     for i: 0..count - 1 {
         assignment := top_level_assignment(*defaults[i].items[0])
-        length := snprintf(*rebuilt.items[written], cast(usize)(size_of(S12Array4096_u8) - written), CheckCString("%s%s%s%s"),
+        length := snprintf(*rebuilt.items[written], cast(usize)(size_of(FixedArray(u8, 4096)) - written), CheckCString("%s%s%s%s"),
             ifx i != 0 then CheckCString(", ") else CheckCString(""), *parts[i].items[0],
             ifx assignment == null then CheckCString("") else CheckCString(" = "),
             ifx assignment == null then CheckCString("") else skip_ws(*assignment[1]))
-        if length < 0 || length >= size_of(S12Array4096_u8) - written {
+        if length < 0 || length >= size_of(FixedArray(u8, 4096)) - written {
             Diagnostic(fn.span, CheckCString("check.signature"), CheckCString("default argument signature exceeds size limit"))
             return false
         }

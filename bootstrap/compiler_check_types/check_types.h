@@ -5,17 +5,17 @@
 #include <stdbool.h>
 #include "zir_string_types.h"
 #include <stdlib.h>
-#ifndef ZIRAN_TYPE_FORWARD_CheckArray128_u8
-#define ZIRAN_TYPE_FORWARD_CheckArray128_u8
-typedef struct CheckArray128_u8 CheckArray128_u8;
+#ifndef ZIRAN_CONCRETE_FORWARD___type_96b0e12b62bba748
+#define ZIRAN_CONCRETE_FORWARD___type_96b0e12b62bba748
+typedef struct __type_96b0e12b62bba748 __type_96b0e12b62bba748;
 #endif
-#ifndef ZIRAN_TYPE_FORWARD_CheckArray32_CheckArray128_u8
-#define ZIRAN_TYPE_FORWARD_CheckArray32_CheckArray128_u8
-typedef struct CheckArray32_CheckArray128_u8 CheckArray32_CheckArray128_u8;
+#ifndef ZIRAN_CONCRETE_FORWARD___type_28ab46eceff7f625
+#define ZIRAN_CONCRETE_FORWARD___type_28ab46eceff7f625
+typedef struct __type_28ab46eceff7f625 __type_28ab46eceff7f625;
 #endif
-#ifndef ZIRAN_TYPE_FORWARD_CheckArray160_u8
-#define ZIRAN_TYPE_FORWARD_CheckArray160_u8
-typedef struct CheckArray160_u8 CheckArray160_u8;
+#ifndef ZIRAN_CONCRETE_FORWARD___type_96be712b62c72654
+#define ZIRAN_CONCRETE_FORWARD___type_96be712b62c72654
+typedef struct __type_96be712b62c72654 __type_96be712b62c72654;
 #endif
 #ifndef ZIRAN_TYPE_FORWARD_Binding
 #define ZIRAN_TYPE_FORWARD_Binding
@@ -25,17 +25,13 @@ typedef struct Binding Binding;
 #define ZIRAN_TYPE_FORWARD_CheckFilePrivateExpressionBuffers
 typedef struct CheckFilePrivateExpressionBuffers CheckFilePrivateExpressionBuffers;
 #endif
-#ifndef ZIRAN_TYPE_FORWARD_CheckArray16_CheckArray128_u8
-#define ZIRAN_TYPE_FORWARD_CheckArray16_CheckArray128_u8
-typedef struct CheckArray16_CheckArray128_u8 CheckArray16_CheckArray128_u8;
+#ifndef ZIRAN_CONCRETE_FORWARD___type_28a4d2eceff2c55b
+#define ZIRAN_CONCRETE_FORWARD___type_28a4d2eceff2c55b
+typedef struct __type_28a4d2eceff2c55b __type_28a4d2eceff2c55b;
 #endif
-#ifndef ZIRAN_TYPE_FORWARD_CheckArray4096_u8
-#define ZIRAN_TYPE_FORWARD_CheckArray4096_u8
-typedef struct CheckArray4096_u8 CheckArray4096_u8;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_CheckArray64_CheckArray4096_u8
-#define ZIRAN_TYPE_FORWARD_CheckArray64_CheckArray4096_u8
-typedef struct CheckArray64_CheckArray4096_u8 CheckArray64_CheckArray4096_u8;
+#ifndef ZIRAN_CONCRETE_FORWARD___type_a6399aeda177801d
+#define ZIRAN_CONCRETE_FORWARD___type_a6399aeda177801d
+typedef struct __type_a6399aeda177801d __type_a6399aeda177801d;
 #endif
 #ifndef ZIRAN_TYPE_FORWARD_CheckTypeDeclarationsBuffers
 #define ZIRAN_TYPE_FORWARD_CheckTypeDeclarationsBuffers
@@ -45,9 +41,9 @@ typedef struct CheckTypeDeclarationsBuffers CheckTypeDeclarationsBuffers;
 #define ZIRAN_TYPE_FORWARD_CheckerRestore
 typedef struct CheckerRestore CheckerRestore;
 #endif
-#ifndef ZIRAN_TYPE_FORWARD_CheckArray64_CheckerRestore
-#define ZIRAN_TYPE_FORWARD_CheckArray64_CheckerRestore
-typedef struct CheckArray64_CheckerRestore CheckArray64_CheckerRestore;
+#ifndef ZIRAN_CONCRETE_FORWARD___type_41db47995c9d9727
+#define ZIRAN_CONCRETE_FORWARD___type_41db47995c9d9727
+typedef struct __type_41db47995c9d9727 __type_41db47995c9d9727;
 #endif
 #ifndef ZIRAN_TYPE_FORWARD_Checker
 #define ZIRAN_TYPE_FORWARD_Checker
@@ -60,6 +56,10 @@ typedef struct CompoundConstant CompoundConstant;
 #ifndef ZIRAN_TYPE_FORWARD_CompoundText
 #define ZIRAN_TYPE_FORWARD_CompoundText
 typedef struct CompoundText CompoundText;
+#endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_d1d99a9e9293b500
+#define ZIRAN_CONCRETE_FORWARD___type_d1d99a9e9293b500
+typedef struct __type_d1d99a9e9293b500 __type_d1d99a9e9293b500;
 #endif
 #ifndef ZIRAN_TYPE_FORWARD_DeclaredApplicationValidBuffers
 #define ZIRAN_TYPE_FORWARD_DeclaredApplicationValidBuffers
@@ -97,9 +97,9 @@ typedef struct IntegerWidth IntegerWidth;
 #define ZIRAN_TYPE_FORWARD_LayoutTypeBuffers
 typedef struct LayoutTypeBuffers LayoutTypeBuffers;
 #endif
-#ifndef ZIRAN_TYPE_FORWARD_CheckArray1024_u8
-#define ZIRAN_TYPE_FORWARD_CheckArray1024_u8
-typedef struct CheckArray1024_u8 CheckArray1024_u8;
+#ifndef ZIRAN_CONCRETE_FORWARD___type_dc406ab8cf493bb8
+#define ZIRAN_CONCRETE_FORWARD___type_dc406ab8cf493bb8
+typedef struct __type_dc406ab8cf493bb8 __type_dc406ab8cf493bb8;
 #endif
 #ifndef ZIRAN_TYPE_FORWARD_LowerFileRecordUsingBuffers
 #define ZIRAN_TYPE_FORWARD_LowerFileRecordUsingBuffers
@@ -113,9 +113,9 @@ typedef struct LowerFileScopeUsingBuffers LowerFileScopeUsingBuffers;
 #define ZIRAN_TYPE_FORWARD_LowerIfCaseBuffers
 typedef struct LowerIfCaseBuffers LowerIfCaseBuffers;
 #endif
-#ifndef ZIRAN_TYPE_FORWARD_CheckArray8192_u8
-#define ZIRAN_TYPE_FORWARD_CheckArray8192_u8
-typedef struct CheckArray8192_u8 CheckArray8192_u8;
+#ifndef ZIRAN_CONCRETE_FORWARD___type_738c4003d2646def
+#define ZIRAN_CONCRETE_FORWARD___type_738c4003d2646def
+typedef struct __type_738c4003d2646def __type_738c4003d2646def;
 #endif
 #ifndef ZIRAN_TYPE_FORWARD_NormalizeRecordArraysBuffers
 #define ZIRAN_TYPE_FORWARD_NormalizeRecordArraysBuffers
@@ -137,9 +137,9 @@ typedef struct PrintExpansion PrintExpansion;
 #define ZIRAN_TYPE_FORWARD_RecordPath
 typedef struct RecordPath RecordPath;
 #endif
-#ifndef ZIRAN_TYPE_FORWARD_CheckArray64_u8
-#define ZIRAN_TYPE_FORWARD_CheckArray64_u8
-typedef struct CheckArray64_u8 CheckArray64_u8;
+#ifndef ZIRAN_CONCRETE_FORWARD___type_8864f9749fa7e205
+#define ZIRAN_CONCRETE_FORWARD___type_8864f9749fa7e205
+typedef struct __type_8864f9749fa7e205 __type_8864f9749fa7e205;
 #endif
 #ifndef ZIRAN_TYPE_FORWARD_ScopeAnswer
 #define ZIRAN_TYPE_FORWARD_ScopeAnswer
@@ -153,9 +153,9 @@ typedef struct SpecializationRequest SpecializationRequest;
 #define ZIRAN_TYPE_FORWARD_TextWalking
 typedef struct TextWalking TextWalking;
 #endif
-#ifndef ZIRAN_TYPE_FORWARD_CheckArray16_TextWalking
-#define ZIRAN_TYPE_FORWARD_CheckArray16_TextWalking
-typedef struct CheckArray16_TextWalking CheckArray16_TextWalking;
+#ifndef ZIRAN_CONCRETE_FORWARD___type_6c51c6c5671d2645
+#define ZIRAN_CONCRETE_FORWARD___type_6c51c6c5671d2645
+typedef struct __type_6c51c6c5671d2645 __type_6c51c6c5671d2645;
 #endif
 #ifndef ZIRAN_TYPE_FORWARD_TextScope
 #define ZIRAN_TYPE_FORWARD_TextScope
@@ -165,9 +165,9 @@ typedef struct TextScope TextScope;
 #define ZIRAN_TYPE_FORWARD_ValidatedRecords
 typedef struct ValidatedRecords ValidatedRecords;
 #endif
-#ifndef ZIRAN_TYPE_FORWARD_CheckArray65_u8
-#define ZIRAN_TYPE_FORWARD_CheckArray65_u8
-typedef struct CheckArray65_u8 CheckArray65_u8;
+#ifndef ZIRAN_CONCRETE_FORWARD___type_8864f8749fa7e052
+#define ZIRAN_CONCRETE_FORWARD___type_8864f8749fa7e052
+typedef struct __type_8864f8749fa7e052 __type_8864f8749fa7e052;
 #endif
 #ifndef ZIRAN_TYPE_FORWARD_ZirDocument
 #define ZIRAN_TYPE_FORWARD_ZirDocument
@@ -176,82 +176,6 @@ typedef struct ZirDocument ZirDocument;
 #ifndef ZIRAN_TYPE_FORWARD_MoveState
 #define ZIRAN_TYPE_FORWARD_MoveState
 typedef struct MoveState MoveState;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_CheckArray8_u8
-#define ZIRAN_TYPE_FORWARD_CheckArray8_u8
-typedef struct CheckArray8_u8 CheckArray8_u8;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_CheckArray68_u8
-#define ZIRAN_TYPE_FORWARD_CheckArray68_u8
-typedef struct CheckArray68_u8 CheckArray68_u8;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_CheckArray7__u8
-#define ZIRAN_TYPE_FORWARD_CheckArray7__u8
-typedef struct CheckArray7__u8 CheckArray7__u8;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_CheckArray2_u32
-#define ZIRAN_TYPE_FORWARD_CheckArray2_u32
-typedef struct CheckArray2_u32 CheckArray2_u32;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_CheckArray9_IntegerWidth
-#define ZIRAN_TYPE_FORWARD_CheckArray9_IntegerWidth
-typedef struct CheckArray9_IntegerWidth CheckArray9_IntegerWidth;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_CheckArray258_u8
-#define ZIRAN_TYPE_FORWARD_CheckArray258_u8
-typedef struct CheckArray258_u8 CheckArray258_u8;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_CheckArray3_s32
-#define ZIRAN_TYPE_FORWARD_CheckArray3_s32
-typedef struct CheckArray3_s32 CheckArray3_s32;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_CheckArray3__u8
-#define ZIRAN_TYPE_FORWARD_CheckArray3__u8
-typedef struct CheckArray3__u8 CheckArray3__u8;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_CheckArray64_s32
-#define ZIRAN_TYPE_FORWARD_CheckArray64_s32
-typedef struct CheckArray64_s32 CheckArray64_s32;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_CheckArray8208_u8
-#define ZIRAN_TYPE_FORWARD_CheckArray8208_u8
-typedef struct CheckArray8208_u8 CheckArray8208_u8;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_CheckArray136_u8
-#define ZIRAN_TYPE_FORWARD_CheckArray136_u8
-typedef struct CheckArray136_u8 CheckArray136_u8;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_CheckArray3_u8
-#define ZIRAN_TYPE_FORWARD_CheckArray3_u8
-typedef struct CheckArray3_u8 CheckArray3_u8;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_CheckArray2_u8
-#define ZIRAN_TYPE_FORWARD_CheckArray2_u8
-typedef struct CheckArray2_u8 CheckArray2_u8;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_CheckArray32_u8
-#define ZIRAN_TYPE_FORWARD_CheckArray32_u8
-typedef struct CheckArray32_u8 CheckArray32_u8;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_CheckArray4_u8
-#define ZIRAN_TYPE_FORWARD_CheckArray4_u8
-typedef struct CheckArray4_u8 CheckArray4_u8;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_CheckArray2048_u8
-#define ZIRAN_TYPE_FORWARD_CheckArray2048_u8
-typedef struct CheckArray2048_u8 CheckArray2048_u8;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_CheckArray2_s32
-#define ZIRAN_TYPE_FORWARD_CheckArray2_s32
-typedef struct CheckArray2_s32 CheckArray2_s32;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_CheckArray13__u8
-#define ZIRAN_TYPE_FORWARD_CheckArray13__u8
-typedef struct CheckArray13__u8 CheckArray13__u8;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_CheckArray16__u8
-#define ZIRAN_TYPE_FORWARD_CheckArray16__u8
-typedef struct CheckArray16__u8 CheckArray16__u8;
 #endif
 #ifndef ZIRAN_TYPE_FORWARD_CheckTextDescriptor
 #define ZIRAN_TYPE_FORWARD_CheckTextDescriptor
@@ -263,42 +187,52 @@ typedef struct CheckTextDescriptor CheckTextDescriptor;
 typedef void (*Destroy)(void*);
 #endif
 #endif
+#include "fixed_array.h"
 #include "ir.h"
 #include "foreign.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
+#ifndef ZIRAN_CONCRETE___type_96b0e12b62bba748
+#define ZIRAN_CONCRETE___type_96b0e12b62bba748
 
-struct CheckArray128_u8 {
+struct __type_96b0e12b62bba748 {
     uint8_t items[128];
 };
+#endif
+#ifndef ZIRAN_CONCRETE___type_28ab46eceff7f625
+#define ZIRAN_CONCRETE___type_28ab46eceff7f625
 
-struct CheckArray32_CheckArray128_u8 {
-    CheckArray128_u8 items[32];
+struct __type_28ab46eceff7f625 {
+    __type_96b0e12b62bba748 items[32];
 };
+#endif
+#ifndef ZIRAN_CONCRETE___type_96be712b62c72654
+#define ZIRAN_CONCRETE___type_96be712b62c72654
 
-struct CheckArray160_u8 {
+struct __type_96be712b62c72654 {
     uint8_t items[160];
 };
+#endif
 
 struct Binding {
     ZirSourceSpan span;
-    CheckArray128_u8 name;
-    CheckArray128_u8 type;
-    CheckArray128_u8 using_path;
+    __type_96b0e12b62bba748 name;
+    __type_96b0e12b62bba748 type;
+    __type_96b0e12b62bba748 using_path;
     int32_t depth;
     int32_t constant_root;
     int32_t is_using_namespace;
     int32_t is_enum_namespace;
     int32_t root_index;
     int32_t moved;
-    CheckArray32_CheckArray128_u8 moved_paths;
+    __type_28ab46eceff7f625 moved_paths;
     int32_t moved_path_count;
     int32_t touched;
     int32_t borrow_count;
     int32_t borrows_index;
-    CheckArray160_u8 using_filter;
+    __type_96be712b62c72654 using_filter;
 };
 
 struct CheckFilePrivateExpressionBuffers {
@@ -306,23 +240,32 @@ struct CheckFilePrivateExpressionBuffers {
     ZirToken current;
     ZirToken next;
 };
+#ifndef ZIRAN_CONCRETE___type_28a4d2eceff2c55b
+#define ZIRAN_CONCRETE___type_28a4d2eceff2c55b
 
-struct CheckArray16_CheckArray128_u8 {
-    CheckArray128_u8 items[16];
+struct __type_28a4d2eceff2c55b {
+    __type_96b0e12b62bba748 items[16];
 };
+#endif
+#ifndef ZIRAN_CONCRETE___type_d1d99a9e9293b500
+#define ZIRAN_CONCRETE___type_d1d99a9e9293b500
 
-struct CheckArray4096_u8 {
+struct __type_d1d99a9e9293b500 {
     uint8_t items[4096];
 };
+#endif
+#ifndef ZIRAN_CONCRETE___type_a6399aeda177801d
+#define ZIRAN_CONCRETE___type_a6399aeda177801d
 
-struct CheckArray64_CheckArray4096_u8 {
-    CheckArray4096_u8 items[64];
+struct __type_a6399aeda177801d {
+    __type_d1d99a9e9293b500 items[64];
 };
+#endif
 
 struct CheckTypeDeclarationsBuffers {
-    CheckArray16_CheckArray128_u8 parameters;
-    CheckArray16_CheckArray128_u8 concrete;
-    CheckArray64_CheckArray4096_u8 parameters_2;
+    __type_28a4d2eceff2c55b parameters;
+    __type_28a4d2eceff2c55b concrete;
+    __type_a6399aeda177801d parameters_2;
 };
 
 struct CheckerRestore {
@@ -330,10 +273,13 @@ struct CheckerRestore {
     int32_t count;
     MoveState* states;
 };
+#ifndef ZIRAN_CONCRETE___type_41db47995c9d9727
+#define ZIRAN_CONCRETE___type_41db47995c9d9727
 
-struct CheckArray64_CheckerRestore {
+struct __type_41db47995c9d9727 {
     CheckerRestore items[64];
 };
+#endif
 
 struct Checker {
     ZirProgram** programs;
@@ -341,7 +287,7 @@ struct Checker {
     ZirModule* module;
     ZirFunction* fn;
     ZirStmt* current_stmt;
-    CheckArray128_u8 expected_type;
+    __type_96b0e12b62bba748 expected_type;
     Binding* bindings;
     int32_t count;
     int32_t capacity;
@@ -355,8 +301,8 @@ struct Checker {
     int32_t destination_was_moved;
     int32_t conversions_applied;
     int32_t text_owner;
-    CheckArray128_u8 vec_slice_type;
-    CheckArray64_CheckerRestore restores;
+    __type_96b0e12b62bba748 vec_slice_type;
+    __type_41db47995c9d9727 restores;
     int32_t restore_count;
     SpecializationRequest* specializations;
     int32_t specialization_count;
@@ -368,7 +314,7 @@ struct Checker {
 
 struct CompoundConstant {
     uint8_t* literal;
-    CheckArray128_u8 qualifier;
+    __type_96b0e12b62bba748 qualifier;
     ZirModule* owner;
     bool is_scalar;
     uint8_t* source_path;
@@ -381,9 +327,9 @@ struct CompoundText {
 };
 
 struct DeclaredApplicationValidBuffers {
-    CheckArray4096_u8 arguments;
-    CheckArray16_CheckArray128_u8 actual;
-    CheckArray16_CheckArray128_u8 parameters;
+    __type_d1d99a9e9293b500 arguments;
+    __type_28a4d2eceff2c55b actual;
+    __type_28a4d2eceff2c55b parameters;
 };
 
 struct DiagnosticDetails {
@@ -407,8 +353,8 @@ struct DiagnosticDetails {
 
 struct EnumNameRequest {
     ZirModule* owner;
-    CheckArray128_u8 type;
-    CheckArray128_u8 function;
+    __type_96b0e12b62bba748 type;
+    __type_96b0e12b62bba748 function;
     ZirSourceSpan span;
     uint8_t* args;
     uint8_t* statements;
@@ -423,13 +369,13 @@ struct ExprOrder {
 };
 
 struct ExpressionTypeBuffers {
-    CheckArray128_u8 left;
-    CheckArray128_u8 right;
-    CheckArray4096_u8 operand;
+    __type_96b0e12b62bba748 left;
+    __type_96b0e12b62bba748 right;
+    __type_d1d99a9e9293b500 operand;
     ZirFunction probe;
-    CheckArray4096_u8 replacement;
-    CheckArray4096_u8 literal;
-    CheckArray4096_u8 specialized_args;
+    __type_d1d99a9e9293b500 replacement;
+    __type_d1d99a9e9293b500 literal;
+    __type_d1d99a9e9293b500 specialized_args;
 };
 
 struct FieldAnswer {
@@ -455,43 +401,49 @@ struct LayoutTypeBuffers {
     ZirType instance;
     ZirFunction probe;
 };
+#ifndef ZIRAN_CONCRETE___type_dc406ab8cf493bb8
+#define ZIRAN_CONCRETE___type_dc406ab8cf493bb8
 
-struct CheckArray1024_u8 {
+struct __type_dc406ab8cf493bb8 {
     uint8_t items[1024];
 };
+#endif
 
 struct LowerFileRecordUsingBuffers {
-    CheckArray1024_u8 saved_path;
+    __type_dc406ab8cf493bb8 saved_path;
     Checker scope;
-    CheckArray4096_u8 output;
+    __type_d1d99a9e9293b500 output;
     ZirToken previous;
     ZirToken current;
     ZirToken next;
-    CheckArray4096_u8 path;
+    __type_d1d99a9e9293b500 path;
 };
 
 struct LowerFileScopeUsingBuffers {
-    CheckArray1024_u8 saved_path;
-    CheckArray4096_u8 output;
+    __type_dc406ab8cf493bb8 saved_path;
+    __type_d1d99a9e9293b500 output;
     ZirToken previous;
     ZirToken current;
     ZirToken next;
 };
 
 struct LowerIfCaseBuffers {
-    CheckArray4096_u8 label;
-    CheckArray4096_u8 line;
-    CheckArray4096_u8 source;
-    CheckArray4096_u8 comparison;
+    __type_d1d99a9e9293b500 label;
+    __type_d1d99a9e9293b500 line;
+    __type_d1d99a9e9293b500 source;
+    __type_d1d99a9e9293b500 comparison;
 };
+#ifndef ZIRAN_CONCRETE___type_738c4003d2646def
+#define ZIRAN_CONCRETE___type_738c4003d2646def
 
-struct CheckArray8192_u8 {
+struct __type_738c4003d2646def {
     uint8_t items[8192];
 };
+#endif
 
 struct NormalizeRecordArraysBuffers {
-    CheckArray128_u8 normalized;
-    CheckArray8192_u8 body;
+    __type_96b0e12b62bba748 normalized;
+    __type_738c4003d2646def body;
 };
 
 struct OverloadCandidate {
@@ -506,8 +458,8 @@ struct Parents {
 };
 
 struct PrintExpansion {
-    CheckArray4096_u8 format;
-    CheckArray4096_u8 args;
+    __type_d1d99a9e9293b500 format;
+    __type_d1d99a9e9293b500 args;
     int32_t placeholders;
     uint8_t* statements;
     size_t used;
@@ -519,14 +471,17 @@ struct RecordPath {
     struct RecordPath* parent;
     int32_t depth;
 };
+#ifndef ZIRAN_CONCRETE___type_8864f9749fa7e205
+#define ZIRAN_CONCRETE___type_8864f9749fa7e205
 
-struct CheckArray64_u8 {
+struct __type_8864f9749fa7e205 {
     uint8_t items[64];
 };
+#endif
 
 struct ScopeAnswer {
     ZirFunction* fn;
-    CheckArray64_u8 state;
+    __type_8864f9749fa7e205 state;
     uint8_t writes;
     uint64_t through;
 };
@@ -535,8 +490,8 @@ struct SpecializationRequest {
     ZirModule* template_owner;
     ZirModule* instance_owner;
     int32_t template_index;
-    CheckArray128_u8 name;
-    CheckArray128_u8 type;
+    __type_96b0e12b62bba748 name;
+    __type_96b0e12b62bba748 type;
     ZirSourceSpan call_span;
 };
 
@@ -545,10 +500,13 @@ struct TextWalking {
     int32_t s;
     uint8_t* path;
 };
+#ifndef ZIRAN_CONCRETE___type_6c51c6c5671d2645
+#define ZIRAN_CONCRETE___type_6c51c6c5671d2645
 
-struct CheckArray16_TextWalking {
+struct __type_6c51c6c5671d2645 {
     TextWalking items[16];
 };
+#endif
 
 struct TextScope {
     ScopeAnswer* answers;
@@ -558,7 +516,7 @@ struct TextScope {
     size_t field_count;
     size_t field_capacity;
     int32_t borrowed;
-    CheckArray16_TextWalking walking;
+    __type_6c51c6c5671d2645 walking;
     int32_t walking_count;
     int32_t failed;
 };
@@ -567,16 +525,19 @@ struct ValidatedRecords {
     ZirType** items;
     size_t count;
 };
+#ifndef ZIRAN_CONCRETE___type_8864f8749fa7e052
+#define ZIRAN_CONCRETE___type_8864f8749fa7e052
 
-struct CheckArray65_u8 {
+struct __type_8864f8749fa7e052 {
     uint8_t items[65];
 };
+#endif
 
 struct ZirDocument {
     struct ZirDocument* next;
     void* context;
     int32_t file;
-    CheckArray65_u8 sha256;
+    __type_8864f8749fa7e052 sha256;
     size_t bytes;
     size_t line_count;
     int32_t rewritten;
@@ -586,83 +547,7 @@ struct ZirDocument {
 struct MoveState {
     int32_t moved;
     int32_t moved_path_count;
-    CheckArray32_CheckArray128_u8 moved_paths;
-};
-
-struct CheckArray8_u8 {
-    uint8_t items[8];
-};
-
-struct CheckArray68_u8 {
-    uint8_t items[68];
-};
-
-struct CheckArray7__u8 {
-    uint8_t* items[7];
-};
-
-struct CheckArray2_u32 {
-    uint32_t items[2];
-};
-
-struct CheckArray9_IntegerWidth {
-    IntegerWidth items[9];
-};
-
-struct CheckArray258_u8 {
-    uint8_t items[258];
-};
-
-struct CheckArray3_s32 {
-    int32_t items[3];
-};
-
-struct CheckArray3__u8 {
-    uint8_t* items[3];
-};
-
-struct CheckArray64_s32 {
-    int32_t items[64];
-};
-
-struct CheckArray8208_u8 {
-    uint8_t items[8208];
-};
-
-struct CheckArray136_u8 {
-    uint8_t items[136];
-};
-
-struct CheckArray3_u8 {
-    uint8_t items[3];
-};
-
-struct CheckArray2_u8 {
-    uint8_t items[2];
-};
-
-struct CheckArray32_u8 {
-    uint8_t items[32];
-};
-
-struct CheckArray4_u8 {
-    uint8_t items[4];
-};
-
-struct CheckArray2048_u8 {
-    uint8_t items[2048];
-};
-
-struct CheckArray2_s32 {
-    int32_t items[2];
-};
-
-struct CheckArray13__u8 {
-    uint8_t* items[13];
-};
-
-struct CheckArray16__u8 {
-    uint8_t* items[16];
+    __type_28ab46eceff7f625 moved_paths;
 };
 
 struct CheckTextDescriptor {

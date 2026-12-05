@@ -1,3 +1,4 @@
+#import, file "../support/fixed_array.zi";
 // Checker S12 state and C ABI records.
 using IR :: #import, file "../ir/ir.zi";
 using State :: #import, file "check_types.zi";
@@ -21,10 +22,6 @@ BorrowBranch :: struct {
     group: s32
 }
 
-S12Array128_u8 :: struct {
-    items: [128]u8
-}
-
 Origin :: struct {
     parameters: u64
     depth: s32
@@ -42,8 +39,8 @@ Origin :: struct {
 BorrowBinding :: struct {
     module: *IR.ZirModule
     global: *IR.ZirGlobal
-    name: S12Array128_u8
-    type: S12Array128_u8
+    name: FixedArray(u8, 128)
+    type: FixedArray(u8, 128)
     origin: Origin
     local: s32
     depth: s32
@@ -247,43 +244,27 @@ BorrowAddresses :: struct {
     opaque: bool
 }
 
-S12Array4096_u8 :: struct {
-    items: [4096]u8
-}
-
-S12Array64_S12Array4096_u8 :: struct {
-    items: [64]S12Array4096_u8
-}
-
 CheckFunctionBuffers :: struct {
-    params: S12Array64_S12Array4096_u8
-    parameters: S12Array64_S12Array4096_u8
-}
-
-S12Array1024_u8 :: struct {
-    items: [1024]u8
-}
-
-S12Array8192_u8 :: struct {
-    items: [8192]u8
+    params: FixedArray(FixedArray(u8, 4096), 64)
+    parameters: FixedArray(FixedArray(u8, 4096), 64)
 }
 
 CheckProgramsBuffers :: struct {
     c: State.Checker
-    saved_path: S12Array1024_u8
+    saved_path: FixedArray(u8, 1024)
     scope: State.Checker
     token: IR.ZirToken
     raw: IR.ZirFunction
     expression: IR.ZirFunction
     initializer: State.Checker
-    assignment: S12Array4096_u8
-    body: S12Array8192_u8
-    expanded: S12Array8192_u8
+    assignment: FixedArray(u8, 4096)
+    body: FixedArray(u8, 8192)
+    expanded: FixedArray(u8, 8192)
 }
 
 ForeignAnswer :: struct {
     module: *IR.ZirModule
-    name: S12Array128_u8
+    name: FixedArray(u8, 128)
     found: s32
 }
 
@@ -298,7 +279,7 @@ InstantiateSpecializationsBuffers :: struct {
 }
 
 JaiParameterTypesBuffers :: struct {
-    parameters: S12Array64_S12Array4096_u8
+    parameters: FixedArray(FixedArray(u8, 4096), 64)
 }
 
 MutationRoot :: struct {
@@ -306,17 +287,17 @@ MutationRoot :: struct {
 }
 
 NormalizeFunctionArraysBuffers :: struct {
-    parts: S12Array64_S12Array4096_u8
-    arguments: S12Array4096_u8
-    original_type: S12Array4096_u8
-    normalized: S12Array4096_u8
+    parts: FixedArray(FixedArray(u8, 4096), 64)
+    arguments: FixedArray(u8, 4096)
+    original_type: FixedArray(u8, 4096)
+    normalized: FixedArray(u8, 4096)
 }
 
 NormalizeTypeApplicationsBuffers :: struct {
-    expanded: S12Array8192_u8
-    arguments: S12Array4096_u8
-    canonical: S12Array4096_u8
-    body: S12Array8192_u8
+    expanded: FixedArray(u8, 8192)
+    arguments: FixedArray(u8, 4096)
+    canonical: FixedArray(u8, 4096)
+    body: FixedArray(u8, 8192)
 }
 
 OrderLocalTypesBuffers :: struct {
@@ -330,13 +311,13 @@ PointerSlot :: struct {
 }
 
 RewriteFunctionTypeApplicationsBuffers :: struct {
-    expanded: S12Array8192_u8
+    expanded: FixedArray(u8, 8192)
 }
 
 RewriteTypeApplicationsBuffers :: struct {
-    arguments: S12Array4096_u8
-    expanded: S12Array4096_u8
-    canonical: S12Array4096_u8
+    arguments: FixedArray(u8, 4096)
+    expanded: FixedArray(u8, 4096)
+    canonical: FixedArray(u8, 4096)
 }
 
 BorrowTypeAnswer :: struct {
@@ -344,70 +325,6 @@ BorrowTypeAnswer :: struct {
     type: *u8
     kind: s32
     holds: s32
-}
-
-S12Array27__u8 :: struct {
-    items: [27]*u8
-}
-
-S12Array32_S12Array128_u8 :: struct {
-    items: [32]S12Array128_u8
-}
-
-S12Array91_u8 :: struct {
-    items: [91]u8
-}
-
-S12Array12_u8 :: struct {
-    items: [12]u8
-}
-
-S12Array7__u8 :: struct {
-    items: [7]*u8
-}
-
-S12Array8_u8 :: struct {
-    items: [8]u8
-}
-
-S12Array130_u8 :: struct {
-    items: [130]u8
-}
-
-S12Array32_u8 :: struct {
-    items: [32]u8
-}
-
-S12Array136_u8 :: struct {
-    items: [136]u8
-}
-
-S12Array34_s32 :: struct {
-    items: [34]s32
-}
-
-S12Array33_S12Array128_u8 :: struct {
-    items: [33]S12Array128_u8
-}
-
-S12Array33_SimdOperand :: struct {
-    items: [33]SimdOperand
-}
-
-S12Array256_u8 :: struct {
-    items: [256]u8
-}
-
-S12Array122_u8 :: struct {
-    items: [122]u8
-}
-
-S12Array64__BorrowPath :: struct {
-    items: [64]*BorrowPath
-}
-
-S12Array192_u8 :: struct {
-    items: [192]u8
 }
 
 S12Post0 :: (p: *s32) -> s32 { old := p[0]; p[0] = p[0] - 1; return old }

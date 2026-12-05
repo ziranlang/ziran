@@ -1,3 +1,4 @@
+#import, file "../support/fixed_array.zi";
 #import, file "../host/foreign_ir.zi";
 // Cleanup.
 using IR :: #import, file "ir.zi";
@@ -158,10 +159,10 @@ normalize_control_body :: (n: *BodyNormalizer, depth: s32) -> s32 {
     explicit_block: s32 = header_opens_block((header).text)
     separate_block: s32 = cast(s32)((!(explicit_block != 0) && ((n).cursor < ((n).source).stmt_count)) && (cast(s32)(((((n).source).stmts)[(n).cursor]).kind) == cast(s32)(1)))
     if !(explicit_block != 0) {
-        opened_storage_0 := cast(*ParserArray4096_u8)AllocateOrExit(size_of(ParserArray4096_u8))
+        opened_storage_0 := cast(*FixedArray(u8, 4096))AllocateOrExit(size_of(FixedArray(u8, 4096)))
         defer CompilerFree(cast(*void)opened_storage_0)
-        memset(cast(*void)opened_storage_0, 0, size_of(ParserArray4096_u8))
-        if (snprintf(cast(*u8)(*((opened_storage_0[0]).items)), cast(usize)size_of(ParserArray4096_u8), ParserCString("%s {"), (header).text) >= cast(s32)(cast(usize)size_of(ParserArray4096_u8))) {
+        memset(cast(*void)opened_storage_0, 0, size_of(FixedArray(u8, 4096)))
+        if (snprintf(cast(*u8)(*((opened_storage_0[0]).items)), cast(usize)size_of(FixedArray(u8, 4096)), ParserCString("%s {"), (header).text) >= cast(s32)(cast(usize)size_of(FixedArray(u8, 4096)))) {
             return fail(source, ParserCString("control header exceeds statement limit"))
         }
         (header).text = KeepText(cast(*u8)(*((opened_storage_0[0]).items)))
@@ -538,12 +539,12 @@ LowerCleanup_with_buffers :: (fn: *IR.ZirFunction, buffers: *LowerCleanupBuffers
                         d: s32 = 0
                         while loop_143 := (d < count) {
                             if (cast(s32)(cast(Statement.LoopKind)((header).kind)) != cast(s32)(0)) {
-                                if !(statement_copy((header).value_name, cast(*u8)(*(((buffers).name).text)), cast(usize)size_of(ParserArray4096_u8)) != 0) {
+                                if !(statement_copy((header).value_name, cast(*u8)(*(((buffers).name).text)), cast(usize)size_of(FixedArray(u8, 4096))) != 0) {
                                     break goto_done
                                 }
                                 shadows: s32 = cleanup_mentions(cast(*Cleanup)(cast(usize)(entries) + cast(usize)(d) * size_of(Cleanup)), cast(*u8)(*(((buffers).name).text)))
                                 if (cast(s32)(cast(Statement.LoopKind)((header).kind)) == cast(s32)(2)) {
-                                    if !(statement_copy((header).index_name, cast(*u8)(*(((buffers).name).text)), cast(usize)size_of(ParserArray4096_u8)) != 0) {
+                                    if !(statement_copy((header).index_name, cast(*u8)(*(((buffers).name).text)), cast(usize)size_of(FixedArray(u8, 4096))) != 0) {
                                         break goto_done
                                     }
                                     shadows |= cleanup_mentions(cast(*Cleanup)(cast(usize)(entries) + cast(usize)(d) * size_of(Cleanup)), cast(*u8)(*(((buffers).name).text)))
@@ -623,11 +624,11 @@ LowerCleanup_with_buffers :: (fn: *IR.ZirFunction, buffers: *LowerCleanupBuffers
                     result: IR.ZirStmt = (st)[0]
                     value: *u8 = skip_ws(cast(*u8)(cast(usize)((st).text) + cast(usize)(6) * size_of(u8)))
                     if (((value)[0] != 0) && (strcmp(value, ParserCString(";")) != 0)) {
-                        name_storage_0_value: ParserArray128_u8
+                        name_storage_0_value: FixedArray(u8, 128)
                         name_storage_0 := *name_storage_0_value
                         collision: s32
                         while loop_146 := true {
-                            snprintf(cast(*u8)(*((name_storage_0[0]).items)), cast(usize)size_of(ParserArray128_u8), ParserCString("cleanup_return_%d"), S14ParserPost1(*(serial)))
+                            snprintf(cast(*u8)(*((name_storage_0[0]).items)), cast(usize)size_of(FixedArray(u8, 128)), ParserCString("cleanup_return_%d"), S14ParserPost1(*(serial)))
                             collision = cast(s32)(strstr(FunctionArgs(fn), cast(*u8)(*((name_storage_0[0]).items))) != cast(*u8)((null)))
                             {
                                 k: s32 = 0
@@ -640,7 +641,7 @@ LowerCleanup_with_buffers :: (fn: *IR.ZirFunction, buffers: *LowerCleanupBuffers
                         }
                         (result).kind = cast(IR.ZirStmtKind)(3)
                         (result).expr_root = (st).expr_root
-                        if (snprintf(cast(*u8)(*(((buffers).text).items)), cast(usize)size_of(ParserArray4096_u8), ParserCString("%s: %s = %s"), cast(*u8)(*((name_storage_0[0]).items)), cast(*u8)(*((fn).return_type)), value) >= cast(s32)(cast(usize)size_of(ParserArray4096_u8))) {
+                        if (snprintf(cast(*u8)(*(((buffers).text).items)), cast(usize)size_of(FixedArray(u8, 4096)), ParserCString("%s: %s = %s"), cast(*u8)(*((name_storage_0[0]).items)), cast(*u8)(*((fn).return_type)), value) >= cast(s32)(cast(usize)size_of(FixedArray(u8, 4096)))) {
                             fail(st, ParserCString("return expression exceeds cleanup lowering limit"))
                             break goto_done
                         }
@@ -654,7 +655,7 @@ LowerCleanup_with_buffers :: (fn: *IR.ZirFunction, buffers: *LowerCleanupBuffers
                         (result).authored_id = 0
                         (result).authored_part = 0
                         (result).expr_root = (-1)
-                        snprintf(cast(*u8)(*(((buffers).text).items)), cast(usize)size_of(ParserArray4096_u8), ParserCString("return %s"), cast(*u8)(*((name_storage_0[0]).items)))
+                        snprintf(cast(*u8)(*(((buffers).text).items)), cast(usize)size_of(FixedArray(u8, 4096)), ParserCString("return %s"), cast(*u8)(*((name_storage_0[0]).items)))
                         (result).text = KeepText(cast(*u8)(*(((buffers).text).items)))
                     }
                     if (!(emit(*((buffers).out), entries, count, 0) != 0) || !(append(*((buffers).out), *(result)) != 0)) {
@@ -796,7 +797,7 @@ lower_named_while_with_buffers :: (fn: *IR.ZirFunction, index: s32, name: *u8, c
         // Its scoped Boolean binding is true whenever the body is entered.
         // Keeping the condition here also preserves constant-loop evidence;
         // a generated mutable alias and break would hide that evidence.
-        if ((snprintf(cast(*u8)(*(((buffers).declaration).items)), cast(usize)size_of(ParserArray4096_u8), ParserCString("%s: bool = true"), name) >= cast(s32)(cast(usize)size_of(ParserArray4096_u8))) || (snprintf(cast(*u8)(*(((buffers).check).items)), cast(usize)size_of(ParserArray4096_u8), ParserCString("while %s {"), condition) >= cast(s32)(cast(usize)size_of(ParserArray4096_u8)))) {
+        if ((snprintf(cast(*u8)(*(((buffers).declaration).items)), cast(usize)size_of(FixedArray(u8, 4096)), ParserCString("%s: bool = true"), name) >= cast(s32)(cast(usize)size_of(FixedArray(u8, 4096)))) || (snprintf(cast(*u8)(*(((buffers).check).items)), cast(usize)size_of(FixedArray(u8, 4096)), ParserCString("while %s {"), condition) >= cast(s32)(cast(usize)size_of(FixedArray(u8, 4096))))) {
             return fail(*(header), ParserCString("named while condition exceeds statement limit"))
         }
         {
@@ -868,7 +869,7 @@ BindJaiLoopControls_with_buffers :: (fn: *IR.ZirFunction, buffers: *BindJaiLoopC
                     continue loop_154
                 }
                 if ((cast(s32)((statement).kind) == cast(s32)(11)) || (cast(s32)((statement).kind) == cast(s32)(12))) {
-                    target_storage_0_value: ParserArray128_u8
+                    target_storage_0_value: FixedArray(u8, 128)
                     target_storage_0 := *target_storage_0_value
                     if !(control_name(statement, cast(*u8)(*((target_storage_0[0]).items))) != 0) {
                         fail(statement, ParserCString("invalid named loop control"))
@@ -897,14 +898,14 @@ BindJaiLoopControls_with_buffers :: (fn: *IR.ZirFunction, buffers: *BindJaiLoopC
                 scope: *LoopScope = cast(*LoopScope)(cast(usize)(scopes) + cast(usize)(S14ParserPost1(*(depth))) * size_of(LoopScope))
                 (scope).kind = (statement).kind
                 if (cast(s32)((statement).kind) == cast(s32)(8)) {
-                    name_storage_1_value: ParserArray128_u8
+                    name_storage_1_value: FixedArray(u8, 128)
                     name_storage_1 := *name_storage_1_value
-                    second_storage_2_value: ParserArray128_u8
+                    second_storage_2_value: FixedArray(u8, 128)
                     second_storage_2 := *second_storage_2_value
                     reverse: s32
                     pointer: s32
                     if ((range_header(statement, cast(*u8)(*((name_storage_1[0]).items)), cast(*u8)(*(((buffers).first).items)), cast(*u8)(*(((buffers).last).items)), *(reverse)) != 0) || (collection_header(statement, cast(*u8)(*((name_storage_1[0]).items)), cast(*u8)(*((second_storage_2[0]).items)), cast(*u8)(*(((buffers).first).items)), *(reverse), *(pointer)) != 0)) {
-                        copy_text(cast(*u8)(*(((scope).name).items)), cast(usize)size_of(ParserArray128_u8), cast(*u8)(*((name_storage_1[0]).items)))
+                        copy_text(cast(*u8)(*(((scope).name).items)), cast(usize)size_of(FixedArray(u8, 128)), cast(*u8)(*((name_storage_1[0]).items)))
                         (scope).loop_id = S14ParserSet9(*((statement).loop_id), S14ParserPost1(*(next_id)))
                     }
                 } else {
@@ -924,7 +925,7 @@ BindJaiLoopControls_with_buffers :: (fn: *IR.ZirFunction, buffers: *BindJaiLoopC
         {
             i: s32 = ((fn).stmt_count - 1)
             while loop_156 := (i >= 0) {
-                name_storage_3_value: ParserArray128_u8
+                name_storage_3_value: FixedArray(u8, 128)
                 name_storage_3 := *name_storage_3_value
                 if (((cast(s32)((((fn).stmts)[i]).kind) == cast(s32)(7)) && (named_while_header(cast(*IR.ZirStmt)(cast(usize)((fn).stmts) + cast(usize)(i) * size_of(IR.ZirStmt)), cast(*u8)(*((name_storage_3[0]).items)), cast(*u8)(*(((buffers).condition).items))) != 0)) && !(lower_named_while(fn, i, cast(*u8)(*((name_storage_3[0]).items)), cast(*u8)(*(((buffers).condition).items))) != 0)) {
                     break goto_done
@@ -1003,16 +1004,16 @@ mark_loop_advance :: (out: *IR.ZirFunction, begin: s32) {
 #scope_file
 range_advance :: (out: *IR.ZirFunction, cursor: *u8, terminal: *u8, reverse: s32, span: IR.ZirSourceSpan, target_id: s32, step_of: s32) -> s32 {
     begin := out.stmt_count
-    line_storage_0 := cast(*ParserArray4096_u8)AllocateOrExit(size_of(ParserArray4096_u8))
+    line_storage_0 := cast(*FixedArray(u8, 4096))AllocateOrExit(size_of(FixedArray(u8, 4096)))
     defer CompilerFree(cast(*void)line_storage_0)
-    memset(cast(*void)line_storage_0, 0, size_of(ParserArray4096_u8))
-    if (((terminal)[0] != 0) && ((((snprintf(cast(*u8)(*((line_storage_0[0]).items)), cast(usize)size_of(ParserArray4096_u8), ParserCString("if %s == %s {"), cursor, terminal) >= cast(s32)(cast(usize)size_of(ParserArray4096_u8))) || !(range_line(out, cast(IR.ZirStmtKind)(6), cast(*u8)(*((line_storage_0[0]).items)), span) != 0)) || !(range_line(out, cast(IR.ZirStmtKind)(11), ParserCString("break"), span) != 0)) || !(range_line(out, cast(IR.ZirStmtKind)(2), ParserCString("}"), span) != 0))) {
+    memset(cast(*void)line_storage_0, 0, size_of(FixedArray(u8, 4096)))
+    if (((terminal)[0] != 0) && ((((snprintf(cast(*u8)(*((line_storage_0[0]).items)), cast(usize)size_of(FixedArray(u8, 4096)), ParserCString("if %s == %s {"), cursor, terminal) >= cast(s32)(cast(usize)size_of(FixedArray(u8, 4096)))) || !(range_line(out, cast(IR.ZirStmtKind)(6), cast(*u8)(*((line_storage_0[0]).items)), span) != 0)) || !(range_line(out, cast(IR.ZirStmtKind)(11), ParserCString("break"), span) != 0)) || !(range_line(out, cast(IR.ZirStmtKind)(2), ParserCString("}"), span) != 0))) {
         return 0
     }
     if ((terminal)[0] != 0) {
         (((out).stmts)[((out).stmt_count - 2)]).target_id = target_id
     }
-    if ((snprintf(cast(*u8)(*((line_storage_0[0]).items)), cast(usize)size_of(ParserArray4096_u8), ParserCString("%s %s= 1"), cursor, (ifx (reverse != 0) then ParserCString("-") else ParserCString("+"))) >= cast(s32)(cast(usize)size_of(ParserArray4096_u8))) || !(range_line(out, cast(IR.ZirStmtKind)(4), cast(*u8)(*((line_storage_0[0]).items)), span) != 0)) {
+    if ((snprintf(cast(*u8)(*((line_storage_0[0]).items)), cast(usize)size_of(FixedArray(u8, 4096)), ParserCString("%s %s= 1"), cursor, (ifx (reverse != 0) then ParserCString("-") else ParserCString("+"))) >= cast(s32)(cast(usize)size_of(FixedArray(u8, 4096)))) || !(range_line(out, cast(IR.ZirStmtKind)(4), cast(*u8)(*((line_storage_0[0]).items)), span) != 0)) {
         return 0
     }
     (((out).stmts)[((out).stmt_count - 1)]).for_step = step_of
@@ -1023,13 +1024,13 @@ range_advance :: (out: *IR.ZirFunction, cursor: *u8, terminal: *u8, reverse: s32
 #scope_file
 loop_advance :: (out: *IR.ZirFunction, cursor: *u8, terminal: *u8, reverse: s32, is_range: s32, span: IR.ZirSourceSpan, target_id: s32, step_of: s32) -> s32 {
     begin := out.stmt_count
-    line_storage_0 := cast(*ParserArray4096_u8)AllocateOrExit(size_of(ParserArray4096_u8))
+    line_storage_0 := cast(*FixedArray(u8, 4096))AllocateOrExit(size_of(FixedArray(u8, 4096)))
     defer CompilerFree(cast(*void)line_storage_0)
-    memset(cast(*void)line_storage_0, 0, size_of(ParserArray4096_u8))
+    memset(cast(*void)line_storage_0, 0, size_of(FixedArray(u8, 4096)))
     if (is_range != 0) {
         return range_advance(out, cursor, terminal, reverse, span, target_id, step_of)
     }
-    if ((snprintf(cast(*u8)(*((line_storage_0[0]).items)), cast(usize)size_of(ParserArray4096_u8), ParserCString("%s += 1"), cursor) >= cast(s32)(cast(usize)size_of(ParserArray4096_u8))) || !(range_line(out, cast(IR.ZirStmtKind)(4), cast(*u8)(*((line_storage_0[0]).items)), span) != 0)) {
+    if ((snprintf(cast(*u8)(*((line_storage_0[0]).items)), cast(usize)size_of(FixedArray(u8, 4096)), ParserCString("%s += 1"), cursor) >= cast(s32)(cast(usize)size_of(FixedArray(u8, 4096)))) || !(range_line(out, cast(IR.ZirStmtKind)(4), cast(*u8)(*((line_storage_0[0]).items)), span) != 0)) {
         return 0
     }
     (((out).stmts)[((out).stmt_count - 1)]).for_step = step_of
@@ -1169,7 +1170,7 @@ body_changes :: (fn: *IR.ZirFunction, index: s32, close: s32, name: *u8) -> s32 
 
 #scope_file
 signed_literal :: (text: *u8, value: *s64) -> s32 {
-    digits_storage_0_value: ParserArray128_u8
+    digits_storage_0_value: FixedArray(u8, 128)
     digits_storage_0 := *digits_storage_0_value
     bits: u64
     length: usize
@@ -1181,7 +1182,7 @@ signed_literal :: (text: *u8, value: *s64) -> s32 {
     while loop_167 := ((length > cast(usize)(0)) && (cast(s32)(cast(s8)((text)[(length - cast(usize)(1))])) == 32)) {
         S14ParserPost0(*(length))
     }
-    if ((length == cast(usize)(0)) || (length >= cast(usize)size_of(ParserArray128_u8))) {
+    if ((length == cast(usize)(0)) || (length >= cast(usize)size_of(FixedArray(u8, 128)))) {
         return 0
     }
     memcpy(cast(*void)(cast(*u8)(*((digits_storage_0[0]).items))), cast(*void)(text), length)
@@ -1195,7 +1196,7 @@ signed_literal :: (text: *u8, value: *s64) -> s32 {
 
 #scope_file
 literal_bound :: (fn: *IR.ZirFunction, module: *IR.ZirModule, text: *u8, value: *s64) -> s32 {
-    name_storage_0_value: ParserArray128_u8
+    name_storage_0_value: FixedArray(u8, 128)
     name_storage_0 := *name_storage_0_value
     length: usize
     while loop_168 := (cast(s32)(cast(s8)((text)[0])) == 32) {
@@ -1211,7 +1212,7 @@ literal_bound :: (fn: *IR.ZirFunction, module: *IR.ZirModule, text: *u8, value: 
     while loop_169 := ((length > cast(usize)(0)) && (cast(s32)(cast(s8)((text)[(length - cast(usize)(1))])) == 32)) {
         S14ParserPost0(*(length))
     }
-    if ((length == cast(usize)(0)) || (length >= cast(usize)size_of(ParserArray128_u8))) {
+    if ((length == cast(usize)(0)) || (length >= cast(usize)size_of(FixedArray(u8, 128)))) {
         return 0
     }
     memcpy(cast(*void)(cast(*u8)(*((name_storage_0[0]).items))), cast(*void)(text), length)
@@ -1244,13 +1245,13 @@ literal_bound :: (fn: *IR.ZirFunction, module: *IR.ZirModule, text: *u8, value: 
 lower_one_range_with_buffers :: (fn: *IR.ZirFunction, module: *IR.ZirModule, index: s32, buffers: *LowerOneRangeBuffers) -> s32 {
     header: *IR.ZirStmt
     close: s32
-    binder_storage_0_value: ParserArray128_u8
+    binder_storage_0_value: FixedArray(u8, 128)
     binder_storage_0 := *binder_storage_0_value
-    first_storage_1_value: ParserArray128_u8
+    first_storage_1_value: FixedArray(u8, 128)
     first_storage_1 := *first_storage_1_value
-    last_storage_2_value: ParserArray128_u8
+    last_storage_2_value: FixedArray(u8, 128)
     last_storage_2 := *last_storage_2_value
-    cursor_storage_3_value: ParserArray128_u8
+    cursor_storage_3_value: FixedArray(u8, 128)
     cursor_storage_3 := *cursor_storage_3_value
     reverse: s32
     low: s64
@@ -1284,9 +1285,9 @@ lower_one_range_with_buffers :: (fn: *IR.ZirFunction, module: *IR.ZirModule, ind
         {
             serial: s32 = index
             while loop_172 := true {
-                snprintf(cast(*u8)(*((first_storage_1[0]).items)), cast(usize)size_of(ParserArray128_u8), ParserCString("range_first_%d"), serial)
-                snprintf(cast(*u8)(*((last_storage_2[0]).items)), cast(usize)size_of(ParserArray128_u8), ParserCString("range_last_%d"), serial)
-                snprintf(cast(*u8)(*((cursor_storage_3[0]).items)), cast(usize)size_of(ParserArray128_u8), ParserCString("range_cursor_%d"), serial)
+                snprintf(cast(*u8)(*((first_storage_1[0]).items)), cast(usize)size_of(FixedArray(u8, 128)), ParserCString("range_first_%d"), serial)
+                snprintf(cast(*u8)(*((last_storage_2[0]).items)), cast(usize)size_of(FixedArray(u8, 128)), ParserCString("range_last_%d"), serial)
+                snprintf(cast(*u8)(*((cursor_storage_3[0]).items)), cast(usize)size_of(FixedArray(u8, 128)), ParserCString("range_cursor_%d"), serial)
                 if ((!(range_name_used(fn, module, cast(*u8)(*((first_storage_1[0]).items))) != 0) && !(range_name_used(fn, module, cast(*u8)(*((last_storage_2[0]).items))) != 0)) && !(range_name_used(fn, module, cast(*u8)(*((cursor_storage_3[0]).items))) != 0)) {
                     break loop_172
                 }
@@ -1294,15 +1295,15 @@ lower_one_range_with_buffers :: (fn: *IR.ZirFunction, module: *IR.ZirModule, ind
             }
         }
         if (constant != 0) {
-            snprintf(cast(*u8)(*((first_storage_1[0]).items)), cast(usize)size_of(ParserArray128_u8), ParserCString("%s"), cast(*u8)(*(((buffers).start).items)))
-            snprintf(cast(*u8)(*((last_storage_2[0]).items)), cast(usize)size_of(ParserArray128_u8), ParserCString("%s"), cast(*u8)(*(((buffers).end).items)))
+            snprintf(cast(*u8)(*((first_storage_1[0]).items)), cast(usize)size_of(FixedArray(u8, 128)), ParserCString("%s"), cast(*u8)(*(((buffers).start).items)))
+            snprintf(cast(*u8)(*((last_storage_2[0]).items)), cast(usize)size_of(FixedArray(u8, 128)), ParserCString("%s"), cast(*u8)(*(((buffers).end).items)))
         }
         if (own_cursor != 0) {
-            snprintf(cast(*u8)(*((cursor_storage_3[0]).items)), cast(usize)size_of(ParserArray128_u8), ParserCString("%s"), cast(*u8)(*((binder_storage_0[0]).items)))
+            snprintf(cast(*u8)(*((cursor_storage_3[0]).items)), cast(usize)size_of(FixedArray(u8, 128)), ParserCString("%s"), cast(*u8)(*((binder_storage_0[0]).items)))
         }
         type = ParserCString("s64")
         if (!(constant != 0) && !((header).is_parallel != 0)) {
-            if (snprintf(cast(*u8)(*(((buffers).type).items)), cast(usize)size_of(ParserArray4096_u8), ParserCString("type_of((%s) + (%s))"), cast(*u8)(*(((buffers).start).items)), cast(*u8)(*(((buffers).end).items))) >= cast(s32)(cast(usize)size_of(ParserArray4096_u8))) {
+            if (snprintf(cast(*u8)(*(((buffers).type).items)), cast(usize)size_of(FixedArray(u8, 4096)), ParserCString("type_of((%s) + (%s))"), cast(*u8)(*(((buffers).start).items)), cast(*u8)(*(((buffers).end).items))) >= cast(s32)(cast(usize)size_of(FixedArray(u8, 4096)))) {
                 return fail(header, ParserCString("for range bounds exceed the statement limit"))
             }
             type = cast(*u8)(*(((buffers).type).items))
@@ -1323,27 +1324,27 @@ lower_one_range_with_buffers :: (fn: *IR.ZirFunction, module: *IR.ZirModule, ind
         if !(range_line(*((buffers).out), cast(IR.ZirStmtKind)(1), ParserCString("{"), span) != 0) {
             break goto_done
         }
-        if (!(constant != 0) && ((((snprintf(cast(*u8)(*(((buffers).line).items)), cast(usize)size_of(ParserArray4096_u8), ParserCString("%s: %s = %s"), cast(*u8)(*((first_storage_1[0]).items)), type, cast(*u8)(*(((buffers).start).items))) >= cast(s32)(cast(usize)size_of(ParserArray4096_u8))) || !(range_line(*((buffers).out), cast(IR.ZirStmtKind)(3), cast(*u8)(*(((buffers).line).items)), span) != 0)) || (snprintf(cast(*u8)(*(((buffers).line).items)), cast(usize)size_of(ParserArray4096_u8), ParserCString("%s: %s = %s"), cast(*u8)(*((last_storage_2[0]).items)), type, cast(*u8)(*(((buffers).end).items))) >= cast(s32)(cast(usize)size_of(ParserArray4096_u8)))) || !(range_line(*((buffers).out), cast(IR.ZirStmtKind)(3), cast(*u8)(*(((buffers).line).items)), span) != 0))) {
+        if (!(constant != 0) && ((((snprintf(cast(*u8)(*(((buffers).line).items)), cast(usize)size_of(FixedArray(u8, 4096)), ParserCString("%s: %s = %s"), cast(*u8)(*((first_storage_1[0]).items)), type, cast(*u8)(*(((buffers).start).items))) >= cast(s32)(cast(usize)size_of(FixedArray(u8, 4096)))) || !(range_line(*((buffers).out), cast(IR.ZirStmtKind)(3), cast(*u8)(*(((buffers).line).items)), span) != 0)) || (snprintf(cast(*u8)(*(((buffers).line).items)), cast(usize)size_of(FixedArray(u8, 4096)), ParserCString("%s: %s = %s"), cast(*u8)(*((last_storage_2[0]).items)), type, cast(*u8)(*(((buffers).end).items))) >= cast(s32)(cast(usize)size_of(FixedArray(u8, 4096))))) || !(range_line(*((buffers).out), cast(IR.ZirStmtKind)(3), cast(*u8)(*(((buffers).line).items)), span) != 0))) {
             break goto_done
         }
-        if ((snprintf(cast(*u8)(*(((buffers).line).items)), cast(usize)size_of(ParserArray4096_u8), ParserCString("%s: %s = %s"), cast(*u8)(*((cursor_storage_3[0]).items)), type, (ifx (reverse != 0) then cast(*u8)(*((last_storage_2[0]).items)) else cast(*u8)(*((first_storage_1[0]).items)))) >= cast(s32)(cast(usize)size_of(ParserArray4096_u8))) || !(range_line(*((buffers).out), cast(IR.ZirStmtKind)(3), cast(*u8)(*(((buffers).line).items)), span) != 0)) {
+        if ((snprintf(cast(*u8)(*(((buffers).line).items)), cast(usize)size_of(FixedArray(u8, 4096)), ParserCString("%s: %s = %s"), cast(*u8)(*((cursor_storage_3[0]).items)), type, (ifx (reverse != 0) then cast(*u8)(*((last_storage_2[0]).items)) else cast(*u8)(*((first_storage_1[0]).items)))) >= cast(s32)(cast(usize)size_of(FixedArray(u8, 4096)))) || !(range_line(*((buffers).out), cast(IR.ZirStmtKind)(3), cast(*u8)(*(((buffers).line).items)), span) != 0)) {
             break goto_done
         }
-        if ((snprintf(cast(*u8)(*(((buffers).line).items)), cast(usize)size_of(ParserArray4096_u8), ParserCString("while %s %s %s {"), cast(*u8)(*((cursor_storage_3[0]).items)), (ifx (reverse != 0) then ParserCString(">=") else ParserCString("<=")), (ifx (reverse != 0) then cast(*u8)(*((first_storage_1[0]).items)) else cast(*u8)(*((last_storage_2[0]).items)))) >= cast(s32)(cast(usize)size_of(ParserArray4096_u8))) || !(range_line(*((buffers).out), cast(IR.ZirStmtKind)(7), cast(*u8)(*(((buffers).line).items)), span) != 0)) {
+        if ((snprintf(cast(*u8)(*(((buffers).line).items)), cast(usize)size_of(FixedArray(u8, 4096)), ParserCString("while %s %s %s {"), cast(*u8)(*((cursor_storage_3[0]).items)), (ifx (reverse != 0) then ParserCString(">=") else ParserCString("<=")), (ifx (reverse != 0) then cast(*u8)(*((first_storage_1[0]).items)) else cast(*u8)(*((last_storage_2[0]).items)))) >= cast(s32)(cast(usize)size_of(FixedArray(u8, 4096)))) || !(range_line(*((buffers).out), cast(IR.ZirStmtKind)(7), cast(*u8)(*(((buffers).line).items)), span) != 0)) {
             break goto_done
         }
         while_at = (((buffers).out).stmt_count - 1)
         ((((buffers).out).stmts)[while_at]).loop_id = (header).loop_id
         ((((buffers).out).stmts)[while_at]).is_parallel = (header).is_parallel
         ((((buffers).out).stmts)[while_at]).is_gpu = (header).is_gpu
-        if (!(own_cursor != 0) && ((snprintf(cast(*u8)(*(((buffers).line).items)), cast(usize)size_of(ParserArray4096_u8), ParserCString("%s: %s = %s"), cast(*u8)(*((binder_storage_0[0]).items)), type, cast(*u8)(*((cursor_storage_3[0]).items))) >= cast(s32)(cast(usize)size_of(ParserArray4096_u8))) || !(range_line(*((buffers).out), cast(IR.ZirStmtKind)(3), cast(*u8)(*(((buffers).line).items)), span) != 0))) {
+        if (!(own_cursor != 0) && ((snprintf(cast(*u8)(*(((buffers).line).items)), cast(usize)size_of(FixedArray(u8, 4096)), ParserCString("%s: %s = %s"), cast(*u8)(*((binder_storage_0[0]).items)), type, cast(*u8)(*((cursor_storage_3[0]).items))) >= cast(s32)(cast(usize)size_of(FixedArray(u8, 4096)))) || !(range_line(*((buffers).out), cast(IR.ZirStmtKind)(3), cast(*u8)(*(((buffers).line).items)), span) != 0))) {
             break goto_done
         }
         if (wants_index != 0) {
             if (((constant != 0) && !(reverse != 0)) && (low == cast(s64)(0))) {
-                snprintf(cast(*u8)(*(((buffers).line).items)), cast(usize)size_of(ParserArray4096_u8), ParserCString("it_index: s64 = %s"), cast(*u8)(*((cursor_storage_3[0]).items)))
+                snprintf(cast(*u8)(*(((buffers).line).items)), cast(usize)size_of(FixedArray(u8, 4096)), ParserCString("it_index: s64 = %s"), cast(*u8)(*((cursor_storage_3[0]).items)))
             } else {
-                if (snprintf(cast(*u8)(*(((buffers).line).items)), cast(usize)size_of(ParserArray4096_u8), (ifx (type == cast(*u8)(*(((buffers).type).items))) then ParserCString("it_index: s64 = cast(s64) (%s - %s)") else ParserCString("it_index: s64 = %s - %s")), (ifx (reverse != 0) then cast(*u8)(*((last_storage_2[0]).items)) else cast(*u8)(*((cursor_storage_3[0]).items))), (ifx (reverse != 0) then cast(*u8)(*((cursor_storage_3[0]).items)) else cast(*u8)(*((first_storage_1[0]).items)))) >= cast(s32)(cast(usize)size_of(ParserArray4096_u8))) {
+                if (snprintf(cast(*u8)(*(((buffers).line).items)), cast(usize)size_of(FixedArray(u8, 4096)), (ifx (type == cast(*u8)(*(((buffers).type).items))) then ParserCString("it_index: s64 = cast(s64) (%s - %s)") else ParserCString("it_index: s64 = %s - %s")), (ifx (reverse != 0) then cast(*u8)(*((last_storage_2[0]).items)) else cast(*u8)(*((cursor_storage_3[0]).items))), (ifx (reverse != 0) then cast(*u8)(*((cursor_storage_3[0]).items)) else cast(*u8)(*((first_storage_1[0]).items)))) >= cast(s32)(cast(usize)size_of(FixedArray(u8, 4096)))) {
                     break goto_done
                 }
             }
@@ -1477,19 +1478,19 @@ literal_collection :: (text: *u8) -> s32 {
 lower_one_collection_with_buffers :: (fn: *IR.ZirFunction, module: *IR.ZirModule, index: s32, buffers: *LowerOneCollectionBuffers) -> s32 {
     header: *IR.ZirStmt
     close: s32
-    value_name_storage_0_value: ParserArray128_u8
+    value_name_storage_0_value: FixedArray(u8, 128)
     value_name_storage_0 := *value_name_storage_0_value
-    index_name_storage_1_value: ParserArray128_u8
+    index_name_storage_1_value: FixedArray(u8, 128)
     index_name_storage_1 := *index_name_storage_1_value
-    view_storage_2_value: ParserArray128_u8
+    view_storage_2_value: FixedArray(u8, 128)
     view_storage_2 := *view_storage_2_value
-    items_storage_3_value: ParserArray128_u8
+    items_storage_3_value: FixedArray(u8, 128)
     items_storage_3 := *items_storage_3_value
-    count_storage_4_value: ParserArray128_u8
+    count_storage_4_value: FixedArray(u8, 128)
     count_storage_4 := *count_storage_4_value
-    cursor_storage_5_value: ParserArray128_u8
+    cursor_storage_5_value: FixedArray(u8, 128)
     cursor_storage_5 := *cursor_storage_5_value
-    item_index_storage_6_value: ParserArray128_u8
+    item_index_storage_6_value: FixedArray(u8, 128)
     item_index_storage_6 := *item_index_storage_6_value
     reverse: s32
     pointer: s32
@@ -1508,11 +1509,11 @@ lower_one_collection_with_buffers :: (fn: *IR.ZirFunction, module: *IR.ZirModule
         {
             serial: s32 = index
             while loop_178 := true {
-                snprintf(cast(*u8)(*((view_storage_2[0]).items)), cast(usize)size_of(ParserArray128_u8), ParserCString("loop_view_%d"), serial)
-                snprintf(cast(*u8)(*((count_storage_4[0]).items)), cast(usize)size_of(ParserArray128_u8), ParserCString("loop_count_%d"), serial)
-                snprintf(cast(*u8)(*((cursor_storage_5[0]).items)), cast(usize)size_of(ParserArray128_u8), ParserCString("loop_cursor_%d"), serial)
-                snprintf(cast(*u8)(*((item_index_storage_6[0]).items)), cast(usize)size_of(ParserArray128_u8), ParserCString("loop_index_%d"), serial)
-                snprintf(cast(*u8)(*((items_storage_3[0]).items)), cast(usize)size_of(ParserArray128_u8), ParserCString("loop_items_%d"), serial)
+                snprintf(cast(*u8)(*((view_storage_2[0]).items)), cast(usize)size_of(FixedArray(u8, 128)), ParserCString("loop_view_%d"), serial)
+                snprintf(cast(*u8)(*((count_storage_4[0]).items)), cast(usize)size_of(FixedArray(u8, 128)), ParserCString("loop_count_%d"), serial)
+                snprintf(cast(*u8)(*((cursor_storage_5[0]).items)), cast(usize)size_of(FixedArray(u8, 128)), ParserCString("loop_cursor_%d"), serial)
+                snprintf(cast(*u8)(*((item_index_storage_6[0]).items)), cast(usize)size_of(FixedArray(u8, 128)), ParserCString("loop_index_%d"), serial)
+                snprintf(cast(*u8)(*((items_storage_3[0]).items)), cast(usize)size_of(FixedArray(u8, 128)), ParserCString("loop_items_%d"), serial)
                 if ((((!(range_name_used(fn, module, cast(*u8)(*((view_storage_2[0]).items))) != 0) && !(range_name_used(fn, module, cast(*u8)(*((items_storage_3[0]).items))) != 0)) && !(range_name_used(fn, module, cast(*u8)(*((count_storage_4[0]).items))) != 0)) && !(range_name_used(fn, module, cast(*u8)(*((cursor_storage_5[0]).items))) != 0)) && !(range_name_used(fn, module, cast(*u8)(*((item_index_storage_6[0]).items))) != 0)) {
                     break loop_178
                 }
@@ -1523,10 +1524,10 @@ lower_one_collection_with_buffers :: (fn: *IR.ZirFunction, module: *IR.ZirModule
         wrap = cast(s32)((body_shadows(fn, index, close, cast(*u8)(*((value_name_storage_0[0]).items))) == 2) || (shadows_index == 2))
         direct = cast(s32)((((((!(reverse != 0) && !((header).is_parallel != 0)) && (Statement.PlainName(statement_text(cast(*u8)(*(((buffers).collection).items)))) != false)) && !(body_changes(fn, index, close, cast(*u8)(*(((buffers).collection).items))) != 0)) && !(body_shadows(fn, index, close, cast(*u8)(*(((buffers).collection).items))) != 0)) && !(body_changes(fn, index, close, cast(*u8)(*((index_name_storage_1[0]).items))) != 0)) && !(shadows_index != 0))
         if (direct != 0) {
-            snprintf(cast(*u8)(*((view_storage_2[0]).items)), cast(usize)size_of(ParserArray128_u8), ParserCString("%s"), cast(*u8)(*(((buffers).collection).items)))
-            snprintf(cast(*u8)(*((count_storage_4[0]).items)), cast(usize)size_of(ParserArray128_u8), ParserCString("%s.count"), cast(*u8)(*(((buffers).collection).items)))
-            snprintf(cast(*u8)(*((cursor_storage_5[0]).items)), cast(usize)size_of(ParserArray128_u8), ParserCString("%s"), cast(*u8)(*((index_name_storage_1[0]).items)))
-            snprintf(cast(*u8)(*((item_index_storage_6[0]).items)), cast(usize)size_of(ParserArray128_u8), ParserCString("%s"), cast(*u8)(*((index_name_storage_1[0]).items)))
+            snprintf(cast(*u8)(*((view_storage_2[0]).items)), cast(usize)size_of(FixedArray(u8, 128)), ParserCString("%s"), cast(*u8)(*(((buffers).collection).items)))
+            snprintf(cast(*u8)(*((count_storage_4[0]).items)), cast(usize)size_of(FixedArray(u8, 128)), ParserCString("%s.count"), cast(*u8)(*(((buffers).collection).items)))
+            snprintf(cast(*u8)(*((cursor_storage_5[0]).items)), cast(usize)size_of(FixedArray(u8, 128)), ParserCString("%s"), cast(*u8)(*((index_name_storage_1[0]).items)))
+            snprintf(cast(*u8)(*((item_index_storage_6[0]).items)), cast(usize)size_of(FixedArray(u8, 128)), ParserCString("%s"), cast(*u8)(*((index_name_storage_1[0]).items)))
         }
         memset(cast(*void)(*((buffers).out)), 0, cast(usize)size_of(IR.ZirFunction))
         ((buffers).out).authored_origin = header.authored_id
@@ -1548,18 +1549,18 @@ lower_one_collection_with_buffers :: (fn: *IR.ZirFunction, module: *IR.ZirModule
         // loop's block, so an owned result such as TextLines(s) drops when
         // the loop ends, as the two-line form `lines := TextLines(s)` would.
         if (literal_collection(cast(*u8)(*(((buffers).collection).items))) != 0) || call_collection(cast(*u8)(*(((buffers).collection).items))) {
-            if ((snprintf(cast(*u8)(*(((buffers).line).items)), cast(usize)size_of(ParserArray4096_u8), ParserCString("%s := %s"), cast(*u8)(*((items_storage_3[0]).items)), cast(*u8)(*(((buffers).collection).items))) >= cast(s32)(cast(usize)size_of(ParserArray4096_u8))) || !(range_line(*((buffers).out), cast(IR.ZirStmtKind)(3), cast(*u8)(*(((buffers).line).items)), span) != 0)) {
+            if ((snprintf(cast(*u8)(*(((buffers).line).items)), cast(usize)size_of(FixedArray(u8, 4096)), ParserCString("%s := %s"), cast(*u8)(*((items_storage_3[0]).items)), cast(*u8)(*(((buffers).collection).items))) >= cast(s32)(cast(usize)size_of(FixedArray(u8, 4096)))) || !(range_line(*((buffers).out), cast(IR.ZirStmtKind)(3), cast(*u8)(*(((buffers).line).items)), span) != 0)) {
                 break goto_done
             }
-            copy_text(cast(*u8)(*(((buffers).collection).items)), cast(usize)size_of(ParserArray4096_u8), cast(*u8)(*((items_storage_3[0]).items)))
+            copy_text(cast(*u8)(*(((buffers).collection).items)), cast(usize)size_of(FixedArray(u8, 4096)), cast(*u8)(*((items_storage_3[0]).items)))
         }
-        if (!(direct != 0) && ((((snprintf(cast(*u8)(*(((buffers).line).items)), cast(usize)size_of(ParserArray4096_u8), ParserCString("%s := %s[:]"), cast(*u8)(*((view_storage_2[0]).items)), cast(*u8)(*(((buffers).collection).items))) >= cast(s32)(cast(usize)size_of(ParserArray4096_u8))) || !(range_line(*((buffers).out), cast(IR.ZirStmtKind)(3), cast(*u8)(*(((buffers).line).items)), span) != 0)) || (snprintf(cast(*u8)(*(((buffers).line).items)), cast(usize)size_of(ParserArray4096_u8), ParserCString("%s: s64 = %s.count"), cast(*u8)(*((count_storage_4[0]).items)), cast(*u8)(*((view_storage_2[0]).items))) >= cast(s32)(cast(usize)size_of(ParserArray4096_u8)))) || !(range_line(*((buffers).out), cast(IR.ZirStmtKind)(3), cast(*u8)(*(((buffers).line).items)), span) != 0))) {
+        if (!(direct != 0) && ((((snprintf(cast(*u8)(*(((buffers).line).items)), cast(usize)size_of(FixedArray(u8, 4096)), ParserCString("%s := %s[:]"), cast(*u8)(*((view_storage_2[0]).items)), cast(*u8)(*(((buffers).collection).items))) >= cast(s32)(cast(usize)size_of(FixedArray(u8, 4096)))) || !(range_line(*((buffers).out), cast(IR.ZirStmtKind)(3), cast(*u8)(*(((buffers).line).items)), span) != 0)) || (snprintf(cast(*u8)(*(((buffers).line).items)), cast(usize)size_of(FixedArray(u8, 4096)), ParserCString("%s: s64 = %s.count"), cast(*u8)(*((count_storage_4[0]).items)), cast(*u8)(*((view_storage_2[0]).items))) >= cast(s32)(cast(usize)size_of(FixedArray(u8, 4096))))) || !(range_line(*((buffers).out), cast(IR.ZirStmtKind)(3), cast(*u8)(*(((buffers).line).items)), span) != 0))) {
             break goto_done
         }
-        if ((snprintf(cast(*u8)(*(((buffers).line).items)), cast(usize)size_of(ParserArray4096_u8), ParserCString("%s: s64 = 0"), cast(*u8)(*((cursor_storage_5[0]).items))) >= cast(s32)(cast(usize)size_of(ParserArray4096_u8))) || !(range_line(*((buffers).out), cast(IR.ZirStmtKind)(3), cast(*u8)(*(((buffers).line).items)), span) != 0)) {
+        if ((snprintf(cast(*u8)(*(((buffers).line).items)), cast(usize)size_of(FixedArray(u8, 4096)), ParserCString("%s: s64 = 0"), cast(*u8)(*((cursor_storage_5[0]).items))) >= cast(s32)(cast(usize)size_of(FixedArray(u8, 4096)))) || !(range_line(*((buffers).out), cast(IR.ZirStmtKind)(3), cast(*u8)(*(((buffers).line).items)), span) != 0)) {
             break goto_done
         }
-        if ((snprintf(cast(*u8)(*(((buffers).line).items)), cast(usize)size_of(ParserArray4096_u8), ParserCString("while %s < %s {"), cast(*u8)(*((cursor_storage_5[0]).items)), cast(*u8)(*((count_storage_4[0]).items))) >= cast(s32)(cast(usize)size_of(ParserArray4096_u8))) || !(range_line(*((buffers).out), cast(IR.ZirStmtKind)(7), cast(*u8)(*(((buffers).line).items)), span) != 0)) {
+        if ((snprintf(cast(*u8)(*(((buffers).line).items)), cast(usize)size_of(FixedArray(u8, 4096)), ParserCString("while %s < %s {"), cast(*u8)(*((cursor_storage_5[0]).items)), cast(*u8)(*((count_storage_4[0]).items))) >= cast(s32)(cast(usize)size_of(FixedArray(u8, 4096)))) || !(range_line(*((buffers).out), cast(IR.ZirStmtKind)(7), cast(*u8)(*(((buffers).line).items)), span) != 0)) {
             break goto_done
         }
         ((((buffers).out).stmts)[(((buffers).out).stmt_count - 1)]).loop_id = (header).loop_id
@@ -1570,20 +1571,20 @@ lower_one_collection_with_buffers :: (fn: *IR.ZirFunction, module: *IR.ZirModule
         }
         step_of = (ifx (((direct != 0) && ((header).loop_id != 0)) && !(pointer != 0)) then (header).loop_id else 0)
         if !(direct != 0) {
-            if (snprintf(cast(*u8)(*(((buffers).line).items)), cast(usize)size_of(ParserArray4096_u8), ParserCString("%s: s64 = %s"), cast(*u8)(*((item_index_storage_6[0]).items)), (ifx (reverse != 0) then ParserCString("0") else cast(*u8)(*((cursor_storage_5[0]).items)))) >= cast(s32)(cast(usize)size_of(ParserArray4096_u8))) {
+            if (snprintf(cast(*u8)(*(((buffers).line).items)), cast(usize)size_of(FixedArray(u8, 4096)), ParserCString("%s: s64 = %s"), cast(*u8)(*((item_index_storage_6[0]).items)), (ifx (reverse != 0) then ParserCString("0") else cast(*u8)(*((cursor_storage_5[0]).items)))) >= cast(s32)(cast(usize)size_of(FixedArray(u8, 4096)))) {
                 break goto_done
             }
-            if ((reverse != 0) && (snprintf(cast(*u8)(*(((buffers).line).items)), cast(usize)size_of(ParserArray4096_u8), ParserCString("%s: s64 = %s - %s - 1"), cast(*u8)(*((item_index_storage_6[0]).items)), cast(*u8)(*((count_storage_4[0]).items)), cast(*u8)(*((cursor_storage_5[0]).items))) >= cast(s32)(cast(usize)size_of(ParserArray4096_u8)))) {
+            if ((reverse != 0) && (snprintf(cast(*u8)(*(((buffers).line).items)), cast(usize)size_of(FixedArray(u8, 4096)), ParserCString("%s: s64 = %s - %s - 1"), cast(*u8)(*((item_index_storage_6[0]).items)), cast(*u8)(*((count_storage_4[0]).items)), cast(*u8)(*((cursor_storage_5[0]).items))) >= cast(s32)(cast(usize)size_of(FixedArray(u8, 4096))))) {
                 break goto_done
             }
             if !(range_line(*((buffers).out), cast(IR.ZirStmtKind)(3), cast(*u8)(*(((buffers).line).items)), span) != 0) {
                 break goto_done
             }
         }
-        if ((snprintf(cast(*u8)(*(((buffers).line).items)), cast(usize)size_of(ParserArray4096_u8), ParserCString("%s := %s%s[%s]"), cast(*u8)(*((value_name_storage_0[0]).items)), (ifx (pointer != 0) then ParserCString("*") else ParserCString("")), cast(*u8)(*((view_storage_2[0]).items)), cast(*u8)(*((item_index_storage_6[0]).items))) >= cast(s32)(cast(usize)size_of(ParserArray4096_u8))) || !(range_line(*((buffers).out), cast(IR.ZirStmtKind)(3), cast(*u8)(*(((buffers).line).items)), span) != 0)) {
+        if ((snprintf(cast(*u8)(*(((buffers).line).items)), cast(usize)size_of(FixedArray(u8, 4096)), ParserCString("%s := %s%s[%s]"), cast(*u8)(*((value_name_storage_0[0]).items)), (ifx (pointer != 0) then ParserCString("*") else ParserCString("")), cast(*u8)(*((view_storage_2[0]).items)), cast(*u8)(*((item_index_storage_6[0]).items))) >= cast(s32)(cast(usize)size_of(FixedArray(u8, 4096)))) || !(range_line(*((buffers).out), cast(IR.ZirStmtKind)(3), cast(*u8)(*(((buffers).line).items)), span) != 0)) {
             break goto_done
         }
-        if ((!(direct != 0) && (body_mentions(fn, index, close, cast(*u8)(*((index_name_storage_1[0]).items))) != 0)) && ((snprintf(cast(*u8)(*(((buffers).line).items)), cast(usize)size_of(ParserArray4096_u8), ParserCString("%s: s64 = %s"), cast(*u8)(*((index_name_storage_1[0]).items)), cast(*u8)(*((item_index_storage_6[0]).items))) >= cast(s32)(cast(usize)size_of(ParserArray4096_u8))) || !(range_line(*((buffers).out), cast(IR.ZirStmtKind)(3), cast(*u8)(*(((buffers).line).items)), span) != 0))) {
+        if ((!(direct != 0) && (body_mentions(fn, index, close, cast(*u8)(*((index_name_storage_1[0]).items))) != 0)) && ((snprintf(cast(*u8)(*(((buffers).line).items)), cast(usize)size_of(FixedArray(u8, 4096)), ParserCString("%s: s64 = %s"), cast(*u8)(*((index_name_storage_1[0]).items)), cast(*u8)(*((item_index_storage_6[0]).items))) >= cast(s32)(cast(usize)size_of(FixedArray(u8, 4096)))) || !(range_line(*((buffers).out), cast(IR.ZirStmtKind)(3), cast(*u8)(*(((buffers).line).items)), span) != 0))) {
             break goto_done
         }
         if (((((((wrap != 0) && !(range_line(*((buffers).out), cast(IR.ZirStmtKind)(1), ParserCString("{"), span) != 0)) || !(copy_loop_body(*((buffers).out), fn, index, close, cast(*u8)(*((cursor_storage_5[0]).items)), ParserCString(""), 0, 0, (header).loop_id, step_of) != 0)) || ((wrap != 0) && !(range_line(*((buffers).out), cast(IR.ZirStmtKind)(2), ParserCString("}"), span) != 0))) || !(loop_advance(*((buffers).out), cast(*u8)(*((cursor_storage_5[0]).items)), ParserCString(""), 0, 0, span, 0, step_of) != 0)) || !(range_line(*((buffers).out), cast(IR.ZirStmtKind)(2), ParserCString("}"), span) != 0)) || !(range_line(*((buffers).out), cast(IR.ZirStmtKind)(2), ParserCString("}"), span) != 0)) {

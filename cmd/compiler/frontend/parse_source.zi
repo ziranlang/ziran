@@ -873,7 +873,7 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
                 unreachable
             }
             if closure_depth > 0 || (local_depth == 0 && active_source != 0 && compile_condition_line == 0 &&
-                (mode == 2 && fn != null || mode == 0 && looks_like_function_header(trimmed) == 0)) {
+                (mode == 2 && fn != null || mode == 0)) {
                 if hoist_procedure_literals(trimmed, ifx mode == 2 then fn else null, *closure_depth, *closure_count, *tables.deferred, cast(*u8)*buffers.rel.items[0], line_no, cast(*u8)*buffers.line.items[0]) {
                     snprintf(cast(*u8)*buffers.raw.items[0], size_of(ParserArray16384_u8), ParserCString("%s"), cast(*u8)*buffers.line.items[0])
                     trimmed = trim(cast(*u8)*buffers.raw.items[0])
@@ -3395,9 +3395,6 @@ hoist_procedure_literals :: (line: *u8, fn: *IR.ZirFunction, depth: *s32, count:
         }
         literal := Source.FindProcedureLiteral(text)
         if literal.begin < 0 { break }
-        if fn != null && fn.is_template != 0 {
-            die_at(span, ParserCString("procedure literals in polymorphic procedures are not supported yet")); unreachable
-        }
         changed = true
         <<count += 1
         name: [32]u8
@@ -3455,6 +3452,32 @@ mark_procedure_literals :: (module: *IR.ZirModule, count: s32) {
         release.from_ir = 1
         release.is_file_private = 1
         SymbolLookupsChanged()
+    }
+    // A hoisted body keeps the binders of the declaration that contains its
+    // literal. Nested bodies inherit that context through the same IR edge.
+    changed := true
+    while changed {
+        changed = false
+        for owner: cast(s32)0..module.function_count - 1 {
+            if module.functions[owner].is_template == 0 { continue }
+            for expression: cast(s32)0..module.functions[owner].expr_count - 1 {
+                value := module.functions[owner].exprs[expression]
+                if value.kind != .OWNED_LAMBDA || value.first_child >= 0 { continue }
+                for child: cast(s32)0..module.function_count - 1 {
+                    literal := *module.functions[child]
+                    if literal.is_native_arrow == 0 || strcmp(*literal.name[0], value.name) != 0 { continue }
+                    if literal.is_template != 0 {
+                        if strcmp(*literal.template_param[0], *module.functions[owner].template_param[0]) != 0 {
+                            die_at(value.span, ParserCString("procedure literal binders differ from their enclosing declaration")); unreachable
+                        }
+                        continue
+                    }
+                    literal.is_template = 1
+                    copy_text(*literal.template_param[0], size_of(type_of(literal.template_param)), *module.functions[owner].template_param[0])
+                    changed = true
+                }
+            }
+        }
     }
 }
 

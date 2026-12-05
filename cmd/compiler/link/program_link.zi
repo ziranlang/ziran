@@ -310,7 +310,8 @@ RenameCalls :: (module: *IR.ZirModule, renames: []Rename) {
         for x: 0..caller.expr_count - 1 {
             expression := *caller.exprs[x]
             if !((expression.kind == IR.ZirExprKind.CALL && IR.CText(expression.slot_type).count == 0) ||
-                 (expression.kind == IR.ZirExprKind.IDENT && expression.is_function_value != 0)) ||
+                 (expression.kind == IR.ZirExprKind.IDENT && expression.is_function_value != 0) ||
+                 expression.kind == .OWNED_LAMBDA) ||
             IR.CText(expression.name).count == 0 { continue }
             owner: *IR.ZirModule = null
             target: *IR.ZirFunction = null

@@ -56,7 +56,7 @@ ZirExprKind :: enum s32 #c "ZIR_EXPR_" {
     COMPILE_TIME
     OWNED_CLOSURE
     OWNED_CAPTURE_DROP
-    OWNED_LAMBDA  // frontend-only, contextualized before saving
+    OWNED_LAMBDA  // contextualized in concrete bodies; symbolic in generic declarations
     JSX_CHILDREN  // frontend-only aggregate or deferred child body
     SCOPED_CLOSURE  // borrowed environment and checked invoke slot
     TYPE_INFO

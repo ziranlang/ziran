@@ -592,7 +592,9 @@ add_default_helpers_with_buffers :: (program: *IR.ZirProgram, module: *IR.ZirMod
                     // A default that needs the declaration's type binders is
                     // a body in that lexical context, not a caller expression.
                     // Concrete defaults keep their ordinary inferred helpers.
-                    contextual := function.is_template != 0 && Declaration.UsesTypeParameter(declaration_text(value), declaration_text(*function.template_param[0]))
+                    contextual := function.is_template != 0 &&
+                        (Declaration.UsesTypeParameter(declaration_text(value), declaration_text(*function.template_param[0])) ||
+                         Source.ContainsDirective(declaration_text(value), "#closure"))
                     if function.is_template != 0 && !contextual &&
                         (InferExpressionType(module, value, span, cast(*u8)result_type_storage_4, size_of(ParserArray128_u8)) == 0 ||
                          strcmp(cast(*u8)result_type_storage_4, ParserCString("void")) == 0 ||

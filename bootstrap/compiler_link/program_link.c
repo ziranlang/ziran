@@ -993,7 +993,7 @@ program_link_RenameCalls(ZirModule* module, Slice renames)
                         value_1 = (value_3 == 0LL);
                     }
                     bool value_4 = value_1 || (((ZirExprKind)(expression->kind)) == ZIR_EXPR_IDENT && expression->is_function_value != 0);
-                    bool value_5 = !value_4;
+                    bool value_5 = !(value_4 || ((ZirExprKind)(expression->kind)) == ZIR_EXPR_OWNED_LAMBDA);
                     bool value_6 = value_5;
                     if (!value_6) {
                         String value_7 = ir_CText((uint8_t*)expression->name);

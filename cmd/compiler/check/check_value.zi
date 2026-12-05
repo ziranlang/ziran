@@ -1866,7 +1866,7 @@ literal_capture_operand :: (c: *Checker, name: string, span: IR.ZirSourceSpan) -
 #scope_export
 #program_export "private_check_bind_literal_environment"
 bind_literal_environment :: (fn: *IR.ZirFunction, module: *IR.ZirModule) -> s32 {
-    if fn.capture_environment[0] == 0 || fn.from_ir != 0 { return 1 }
+    if fn.capture_environment[0] == 0 || (fn.from_ir != 0 && fn.is_specialization == 0) { return 1 }
     environment := FindType(module, *fn.capture_environment[0], null)
     if environment == null { return 0 }
     count := fn.expr_count

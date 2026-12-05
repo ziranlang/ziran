@@ -4294,49 +4294,56 @@ bool
 private_check_specialization_name_for_module(ZirFunction* fn, uint8_t* type, uint64_t hash, uint8_t* out, size_t size, uint8_t* module_name)
 {
     (void)sizeof("ziran.c.export-root");
-    if (size < 25) {
+    size_t value_0 = 0;
+    if (fn->is_native_arrow != 0 && size > 5) {
+        value_0 = size - 5;
+    } else {
+        value_0 = size;
+    }
+    size_t limit = value_0;
+    if (limit < 25) {
         return false;
     }
     size_t used = 0;
-    uint8_t* value_0 = (void *)0;
+    uint8_t* value_1 = (void *)0;
     if ((fn->template_original_name)[0] != 0) {
-        value_0 = &(fn->template_original_name[0]);
+        value_1 = &(fn->template_original_name[0]);
     } else {
-        value_0 = &(fn->name[0]);
+        value_1 = &(fn->name[0]);
     }
-    uint8_t* identity = value_0;
-    uint8_t* value_1[5] = {0};
-    value_1[0] = module_name;
-    uint8_t* value_2 = check_types_CheckCString(StringLiteral("_"));
-    value_1[1] = value_2;
-    value_1[2] = identity;
-    uint8_t* value_3 = check_types_CheckCString(StringLiteral("_for_"));
-    value_1[3] = value_3;
-    value_1[4] = type;
+    uint8_t* identity = value_1;
+    uint8_t* value_2[5] = {0};
+    value_2[0] = module_name;
+    uint8_t* value_3 = check_types_CheckCString(StringLiteral("_"));
+    value_2[1] = value_3;
+    value_2[2] = identity;
+    uint8_t* value_4 = check_types_CheckCString(StringLiteral("_for_"));
+    value_2[3] = value_4;
+    value_2[4] = type;
     uint8_t* parts[5] = {0};
-    memmove(parts, value_1, sizeof(parts));
+    memmove(parts, value_2, sizeof(parts));
     for (int64_t it_index = 0LL; it_index < 5; it_index++) {
         uint8_t* part = (parts)[it_index];
         uint8_t* p = part;
-        while (p[0] != 0 && used + 24 < size) {
+        while (p[0] != 0 && used + 24 < limit) {
             uint8_t c = p[0];
             bool identifier = (c >= 97 && c <= 122) || (c >= 65 && c <= 90) || (c >= 48 && c <= 57) || c == 95;
-            uint8_t* value_4 = &(out[used]);
-            uint8_t value_5 = 0;
+            uint8_t* value_5 = &(out[used]);
+            uint8_t value_6 = 0;
             if (identifier) {
-                value_5 = c;
+                value_6 = c;
             } else {
-                value_5 = 95;
+                value_6 = 95;
             }
-            (*value_4) = value_5;
+            (*value_5) = value_6;
             used = used + 1;
             p = (uint8_t*)(((size_t)(p) + 1));
         }
     }
-    uint8_t* value_6 = (uint8_t*)(((size_t)(out) + used));
-    size_t value_7 = size - used;
-    uint8_t* value_8 = check_types_CheckCString(StringLiteral("__spec_%016llx"));
-    int32_t length = zir_encoded_foreign_830cf17637260a67____ziran_foreign_58(value_6, value_7, value_8, hash);
+    uint8_t* value_7 = (uint8_t*)(((size_t)(out) + used));
+    size_t value_8 = limit - used;
+    uint8_t* value_9 = check_types_CheckCString(StringLiteral("__spec_%016llx"));
+    int32_t length = zir_encoded_foreign_830cf17637260a67____ziran_foreign_58(value_7, value_8, value_9, hash);
     return length == 23;
 }
 

@@ -9,10 +9,10 @@ Generic :: #import, file "../check/check_generic.zi";
 Messages :: #import, file "../loader/context_types.zi";
 
 #scope_file
-ZIR_FORMAT_VERSION :: 86
-ZIR_CHECKED_FORMAT_VERSION :: 5
+ZIR_FORMAT_VERSION :: 87
+ZIR_CHECKED_FORMAT_VERSION :: 6
 // Private parser caches retain the source graph as well as selected records.
-ZIR_PARSED_FORMAT_VERSION :: 3
+ZIR_PARSED_FORMAT_VERSION :: 4
 
 compiler :: #system_library "ziran";
 ProcedureHasInsert :: (fn: *IR.ZirFunction) -> s32 #foreign compiler "ProcedureHasInsert";
@@ -2339,6 +2339,8 @@ validate_program :: (program: *IR.ZirProgram, site: *SaveSite, checked_payload: 
                         if !saved_authored_valid(function) { return 0 }
                         if function.go_variadic != 0 && (function.is_extern != 0 || function.is_template != 0 || function.is_specialization != 0 || function.is_global_initializer != 0 || function.is_conversion != 0) { return 0 }
                         if function.is_native_arrow < 0 || function.is_native_arrow > 1 { return 0 }
+                        if function.is_template != 0 && function.is_native_arrow != 0 &&
+                            Generic.LiteralTemplate(module, function) == null { return 0 }
                         if function.modify_predicate != null && function.modify_predicate[0] != 0 && function.is_template == 0 { return 0 }
                         if function.is_package_private != 0 &&
                            (function.is_package_private != 1 || function.is_public != 0 || function.is_file_private != 0) { return 0 }
@@ -2371,7 +2373,11 @@ validate_program :: (program: *IR.ZirProgram, site: *SaveSite, checked_payload: 
                             expression: *IR.ZirExpr = cast(*IR.ZirExpr)(cast(usize)((function).exprs) + cast(usize)(e) * size_of(IR.ZirExpr))
                             site.procedure = cast(*u8)(*(function.name))
                             SaveSiteAt(site, ParserCString("expression"), ExprKindName(expression.kind), expression.span, function.span)
-                            if ((((((((((((((((((cast(s32)((expression).kind) <= cast(s32)(0)) || ((expression.kind > .TYPE_INFO) || expression.kind == .OWNED_LAMBDA || expression.kind == .JSX_CHILDREN)) || ((cast(s32)((expression).kind) == cast(s32)(17)) && ((((((((strcmp((expression).text, ParserCString("#compile_time")) != 0) || (strcmp((expression).type, ParserCString("bool")) != 0)) || (((expression).name)[0] != 0)) || (((expression).op)[0] != 0)) || ((expression).left != (-1))) || ((expression).right != (-1))) || ((expression).third != (-1))) || ((expression).first_child != (-1))))) || (((expression).is_this != 0) && ((expression).is_this != 1))) || (((expression).checked != 0) && ((expression).checked != 1))) || ((((expression).is_this != 0) && (cast(s32)((expression).kind) != cast(s32)(1))) && (cast(s32)((expression).kind) != cast(s32)(5)))) || !(reference_valid((expression).left, (function).expr_count) != 0)) || !(reference_valid((expression).right, (function).expr_count) != 0)) || !(reference_valid((expression).first_child, (function).expr_count) != 0)) || !(reference_valid((expression).next_sibling, (function).expr_count) != 0)) || !(reference_valid((expression).third, (function).expr_count) != 0)) || ((expression).left >= e)) || ((expression).right >= e)) || ((expression).first_child >= e)) || ((expression).third >= e)) || ((expression).argument_index < (-1))) || ((expression).argument_index >= 64)) || (((expression).next_sibling >= 0) && ((expression).next_sibling <= e))) {
+                            if expression.kind == .OWNED_LAMBDA &&
+                                (Generic.LiteralBody(module, function, expression) == null ||
+                                 expression.is_function_value != 0 || expression.is_this != 0 ||
+                                 expression.argument_index != -1 || expression.op[0] != 0) { return 0 }
+                            if ((((((((((((((((((cast(s32)((expression).kind) <= cast(s32)(0)) || ((expression.kind > .TYPE_INFO) || expression.kind == .JSX_CHILDREN)) || ((cast(s32)((expression).kind) == cast(s32)(17)) && ((((((((strcmp((expression).text, ParserCString("#compile_time")) != 0) || (strcmp((expression).type, ParserCString("bool")) != 0)) || (((expression).name)[0] != 0)) || (((expression).op)[0] != 0)) || ((expression).left != (-1))) || ((expression).right != (-1))) || ((expression).third != (-1))) || ((expression).first_child != (-1))))) || (((expression).is_this != 0) && ((expression).is_this != 1))) || (((expression).checked != 0) && ((expression).checked != 1))) || ((((expression).is_this != 0) && (cast(s32)((expression).kind) != cast(s32)(1))) && (cast(s32)((expression).kind) != cast(s32)(5)))) || !(reference_valid((expression).left, (function).expr_count) != 0)) || !(reference_valid((expression).right, (function).expr_count) != 0)) || !(reference_valid((expression).first_child, (function).expr_count) != 0)) || !(reference_valid((expression).next_sibling, (function).expr_count) != 0)) || !(reference_valid((expression).third, (function).expr_count) != 0)) || ((expression).left >= e)) || ((expression).right >= e)) || ((expression).first_child >= e)) || ((expression).third >= e)) || ((expression).argument_index < (-1))) || ((expression).argument_index >= 64)) || (((expression).next_sibling >= 0) && ((expression).next_sibling <= e))) {
                                 return 0
                             }
                             if checked_payload && (cast(u32)expression.is_global_value > 1 ||

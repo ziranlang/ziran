@@ -376,6 +376,8 @@ struct __type_2d1cb4765dc1e183 {
 };
 #endif
 ZirFunction* check_generic_DefaultTemplate(ZirModule* module, ZirFunction* helper);
+ZirFunction* check_generic_LiteralBody(ZirModule* module, ZirFunction* parent, ZirExpr* expression);
+ZirFunction* check_generic_LiteralTemplate(ZirModule* module, ZirFunction* helper);
 ZirFunction* check_generic_TemplateDeclaration(ZirModule* module, ZirFunction* instance, ZirModule** owner);
 bool check_generic_Fail(Graph* graph, String detail, int32_t expression);
 int32_t check_generic_Unsupported(Graph* graph, String detail, int32_t expression);
@@ -445,13 +447,15 @@ Lookup check_generic_EnterLookup(ZirModule* module, ZirSourceSpan span);
 void check_generic_LeaveLookup(Lookup* lookup);
 uint8_t* check_generic_Contract(Graph* graph);
 bool check_generic_MatchesContract(Graph* graph, uint8_t* stored);
-ResolutionKind check_generic_zi_default_ad1c9ef9e5b9e7a3(void);
+ResolutionKind check_generic_zi_default_3415743a5bad36ba(void);
 
 /* Small procedures other modules inline; check_generic.c defines them. */
 #if !defined(__cplusplus) && !defined(ZIRAN_CHECK_GENERIC_H_SOURCE) && !defined(ZIRAN_NO_HEADER_INLINE)
 #include "zir_vec.h"
 #include <stdbool.h>
 #include "zir_string.h"
+static inline ZirFunction* check_generic_LiteralBody_ziran_inline(ZirModule* module, ZirFunction* parent, ZirExpr* expression);
+#define check_generic_LiteralBody(...) check_generic_LiteralBody_ziran_inline(__VA_ARGS__)
 static inline bool check_generic_Fail_ziran_inline(Graph* graph, String detail, int32_t expression);
 #define check_generic_Fail(...) check_generic_Fail_ziran_inline(__VA_ARGS__)
 static inline int32_t check_generic_Add_ziran_inline(Graph* graph, Kind kind, ZirModule* owner, String symbol, int32_t parameter, int64_t capacity);
@@ -488,8 +492,63 @@ static inline bool check_generic_CompleteType_ziran_inline(Graph* graph, int32_t
 #define check_generic_CompleteType(...) check_generic_CompleteType_ziran_inline(__VA_ARGS__)
 static inline bool check_generic_MatchesContract_ziran_inline(Graph* graph, uint8_t* stored);
 #define check_generic_MatchesContract(...) check_generic_MatchesContract_ziran_inline(__VA_ARGS__)
-static inline ResolutionKind check_generic_zi_default_ad1c9ef9e5b9e7a3_ziran_inline(void);
-#define check_generic_zi_default_ad1c9ef9e5b9e7a3(...) check_generic_zi_default_ad1c9ef9e5b9e7a3_ziran_inline(__VA_ARGS__)
+static inline ResolutionKind check_generic_zi_default_3415743a5bad36ba_ziran_inline(void);
+#define check_generic_zi_default_3415743a5bad36ba(...) check_generic_zi_default_3415743a5bad36ba_ziran_inline(__VA_ARGS__)
+
+static inline ZirFunction*
+check_generic_LiteralBody_ziran_inline(ZirModule* module, ZirFunction* parent, ZirExpr* expression)
+{
+    bool value_0 = module == ((void *)0) || parent == ((void *)0) || expression == ((void *)0) || parent->is_template == 0;
+    bool value_1 = value_0 || ((ZirExprKind)(expression->kind)) != ZIR_EXPR_OWNED_LAMBDA || expression->first_child != (-1);
+    if (value_1 || expression->left != (-1) || expression->right != (-1) || expression->third != (-1)) {
+        return (void *)0;
+    }
+    ZirModule* owner = (void *)0;
+    ZirFunction* body = (void *)0;
+    ZirModule* value_2 = module;
+    uint8_t* value_3 = (uint8_t*)expression->name;
+    bool value_4 = services_ResolveFunction(value_2, value_3, services_SpanPath(parent->span), &(owner), &(body)) != 1;
+    bool value_5 = value_4 || owner != module || body == ((void *)0) || body == parent || body->is_native_arrow != 1;
+    bool value_6 = value_5 || body->is_template != 1 || body->is_file_private != 1 || body->is_public != 0 || (body->capture_environment)[0] != 0;
+    bool value_7 = value_6;
+    bool value_8 = value_7;
+    if (!value_8) {
+        uint8_t* value_9 = &(body->template_param[0]);
+        String value_10 = StringView(NULL, 0);
+        {
+            uint8_t* value_12 = value_9;
+            value_10 = ir_CText(value_12);
+        }
+        uint8_t* value_13 = &(parent->template_param[0]);
+        String value_14 = StringView(NULL, 0);
+        {
+            uint8_t* value_16 = value_13;
+            value_14 = ir_CText(value_16);
+        }
+        value_8 = (!StringEqual(value_10, value_14));
+    }
+    bool value_17 = value_8;
+    bool value_18 = value_17;
+    if (!value_18) {
+        uint8_t* value_19 = services_SpanPath(body->span);
+        String value_20 = StringView(NULL, 0);
+        {
+            uint8_t* value_22 = value_19;
+            value_20 = ir_CText(value_22);
+        }
+        uint8_t* value_23 = services_SpanPath(parent->span);
+        String value_24 = StringView(NULL, 0);
+        {
+            uint8_t* value_26 = value_23;
+            value_24 = ir_CText(value_26);
+        }
+        value_18 = (!StringEqual(value_20, value_24));
+    }
+    if (value_18) {
+        return (void *)0;
+    }
+    return body;
+}
 
 static inline bool
 check_generic_Fail_ziran_inline(Graph* graph, String detail, int32_t expression)
@@ -823,7 +882,7 @@ check_generic_MatchesContract_ziran_inline(Graph* graph, uint8_t* stored)
 }
 
 static inline ResolutionKind
-check_generic_zi_default_ad1c9ef9e5b9e7a3_ziran_inline(void)
+check_generic_zi_default_3415743a5bad36ba_ziran_inline(void)
 {
     return ResolutionKind_Value;
 }

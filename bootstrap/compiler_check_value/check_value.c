@@ -3965,7 +3965,7 @@ int32_t
 private_check_bind_literal_environment(ZirFunction* fn, ZirModule* module)
 {
     (void)sizeof("ziran.c.export-root");
-    if ((fn->capture_environment)[0] == 0 || fn->from_ir != 0) {
+    if ((fn->capture_environment)[0] == 0 || (fn->from_ir != 0 && fn->is_specialization == 0)) {
         return 1;
     }
     ZirType* environment = zir_foreign_check_value__FindType(module, &(fn->capture_environment[0]), (void *)0);

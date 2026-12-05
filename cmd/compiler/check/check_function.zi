@@ -422,10 +422,10 @@ check_function_with_buffers :: (c: *State.Checker, fn: *IR.ZirFunction, buffers:
     }
     if !(((c).fn).from_ir != 0) {
         StructureFunction((c).fn, (c).module)
-        if bind_literal_environment(c.fn, c.module) == 0 {
-            error(c, fn.span, CheckCString("cannot bind procedure literal captures"), *fn.name[0])
-            return 0
-        }
+    }
+    if bind_literal_environment(c.fn, c.module) == 0 {
+        error(c, fn.span, CheckCString("cannot bind procedure literal captures"), *fn.name[0])
+        return 0
     }
     if !(reserve_compound_constants((c).module, (c).fn) != 0) {
         error(c, (fn).span, CheckCString("too many aggregate constant expressions"), cast(*u8)(*((fn).name)))
@@ -969,11 +969,17 @@ check_template_declaration :: (c: *State.Checker, fn: *IR.ZirFunction) -> s32 {
     parameters: *State.ZirParameters = ParametersOf(FunctionArgs(fn))
     count: s32 = (parameters).count
     binders: s32 = 0
-    contextual := fn.default_template[0] != 0
-    if contextual && Generic.DefaultTemplate(c.module, fn) == null {
+    contextual_default := fn.default_template[0] != 0
+    if contextual_default && Generic.DefaultTemplate(c.module, fn) == null {
         Diagnostic(fn.span, CheckCString("check.template"), CheckCString("generic default has no matching declaration context"))
         return 0
     }
+    contextual_literal := fn.is_native_arrow != 0
+    if contextual_literal && Generic.LiteralTemplate(c.module, fn) == null {
+        Diagnostic(fn.span, CheckCString("check.template"), CheckCString("generic literal has no matching declaration context"))
+        return 0
+    }
+    contextual := contextual_default || contextual_literal
     valid: s32 = cast(s32)(count > 0 || contextual)
     allowed_using: u64 = (ifx (count >= 64) then (18446744073709551615) else (((1 << cast(u64)(count))) - cast(u64)(1)))
     valid = cast(s32)((valid != 0) && ((((fn).using_parameters & (~allowed_using))) == cast(u64)(0)))

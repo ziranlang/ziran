@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Procedure literals inside polymorphic procedures inherit their enclosing
+  type bindings. Each specialization has its own checked callback body,
+  capture environment and cleanup, including nested literals and parameter
+  defaults. Saved IR retains and validates the symbolic literal relationships.
 - File-scope initializers accept procedure literals, including multiline bodies
   and literals inside aggregate initializers. Generated invokes retain the same
   identity and callable checks as procedure-body literals.

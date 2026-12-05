@@ -232,6 +232,132 @@ check_generic_DefaultTemplate(ZirModule* module, ZirFunction* helper)
 }
 
 ZirFunction*
+check_generic_LiteralBody(ZirModule* module, ZirFunction* parent, ZirExpr* expression)
+{
+    bool value_0 = module == ((void *)0) || parent == ((void *)0) || expression == ((void *)0) || parent->is_template == 0;
+    bool value_1 = value_0 || ((ZirExprKind)(expression->kind)) != ZIR_EXPR_OWNED_LAMBDA || expression->first_child != (-1);
+    if (value_1 || expression->left != (-1) || expression->right != (-1) || expression->third != (-1)) {
+        return (void *)0;
+    }
+    ZirModule* owner = (void *)0;
+    ZirFunction* body = (void *)0;
+    ZirModule* value_2 = module;
+    uint8_t* value_3 = (uint8_t*)expression->name;
+    bool value_4 = services_ResolveFunction(value_2, value_3, services_SpanPath(parent->span), &(owner), &(body)) != 1;
+    bool value_5 = value_4 || owner != module || body == ((void *)0) || body == parent || body->is_native_arrow != 1;
+    bool value_6 = value_5 || body->is_template != 1 || body->is_file_private != 1 || body->is_public != 0 || (body->capture_environment)[0] != 0;
+    bool value_7 = value_6;
+    bool value_8 = value_7;
+    if (!value_8) {
+        uint8_t* value_9 = &(body->template_param[0]);
+        String value_10 = StringView(NULL, 0);
+        {
+            uint8_t* value_12 = value_9;
+            value_10 = ir_CText(value_12);
+        }
+        uint8_t* value_13 = &(parent->template_param[0]);
+        String value_14 = StringView(NULL, 0);
+        {
+            uint8_t* value_16 = value_13;
+            value_14 = ir_CText(value_16);
+        }
+        value_8 = (!StringEqual(value_10, value_14));
+    }
+    bool value_17 = value_8;
+    bool value_18 = value_17;
+    if (!value_18) {
+        uint8_t* value_19 = services_SpanPath(body->span);
+        String value_20 = StringView(NULL, 0);
+        {
+            uint8_t* value_22 = value_19;
+            value_20 = ir_CText(value_22);
+        }
+        uint8_t* value_23 = services_SpanPath(parent->span);
+        String value_24 = StringView(NULL, 0);
+        {
+            uint8_t* value_26 = value_23;
+            value_24 = ir_CText(value_26);
+        }
+        value_18 = (!StringEqual(value_20, value_24));
+    }
+    if (value_18) {
+        return (void *)0;
+    }
+    return body;
+}
+
+ZirFunction*
+check_generic_LiteralTemplate(ZirModule* module, ZirFunction* helper)
+{
+    if (module == ((void *)0) || helper == ((void *)0) || helper->is_native_arrow != 1 || helper->is_template != 1) {
+        return (void *)0;
+    }
+    ZirFunction* current = helper;
+    {
+        int32_t range_first_4 = 0;
+        int32_t range_last_4 = (int32_t)((uint32_t)(module->function_count) - 1u);
+        int32_t depth = range_first_4;
+        if (depth <= range_last_4) for (;;) {
+            ZirFunction* parent = (void *)0;
+            {
+                int32_t range_first_6 = 0;
+                int32_t range_last_6 = (int32_t)((uint32_t)(module->function_count) - 1u);
+                int32_t index = range_first_6;
+                if (index <= range_last_6) for (;;) {
+                    ZirFunction* candidate = &(module->functions[index]);
+                    if (candidate->is_template == 0) {
+                        if (index == range_last_6) {
+                            break;
+                        }
+                        index = (int32_t)((uint32_t)index + 1u);
+                        continue;
+                    }
+                    {
+                        int32_t range_first_11 = 0;
+                        int32_t range_last_11 = (int32_t)((uint32_t)(candidate->expr_count) - 1u);
+                        int32_t expression = range_first_11;
+                        if (expression <= range_last_11) for (;;) {
+                            ZirFunction* value_0 = check_generic_LiteralBody(module, candidate, &(candidate->exprs[expression]));
+                            if (value_0 != current) {
+                                if (expression == range_last_11) {
+                                    break;
+                                }
+                                expression = (int32_t)((uint32_t)expression + 1u);
+                                continue;
+                            }
+                            if (parent != ((void *)0) && parent != candidate) {
+                                return (void *)0;
+                            }
+                            parent = candidate;
+                            if (expression == range_last_11) {
+                                break;
+                            }
+                            expression = (int32_t)((uint32_t)expression + 1u);
+                        }
+                    }
+                    if (index == range_last_6) {
+                        break;
+                    }
+                    index = (int32_t)((uint32_t)index + 1u);
+                }
+            }
+            if (parent == ((void *)0)) {
+                return (void *)0;
+            }
+            if (parent->is_native_arrow == 0) {
+                return parent;
+            }
+            current = parent;
+            if (depth == range_last_4) {
+                break;
+            }
+            depth = (int32_t)((uint32_t)depth + 1u);
+        }
+    }
+    return (void *)0;
+}
+
+ZirFunction*
 check_generic_TemplateDeclaration(ZirModule* module, ZirFunction* instance, ZirModule** owner)
 {
     ZirModule** value_0 = &((*(owner)));
@@ -9032,7 +9158,7 @@ check_generic_MatchesContract(Graph* graph, uint8_t* stored)
 }
 
 ResolutionKind
-check_generic_zi_default_ad1c9ef9e5b9e7a3(void)
+check_generic_zi_default_3415743a5bad36ba(void)
 {
     return ResolutionKind_Value;
 }

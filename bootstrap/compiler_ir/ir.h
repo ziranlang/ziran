@@ -643,6 +643,7 @@ struct ZirType {
     char template_args[4096];
     char foreign_target[1024];
     int32_t is_procedure_type;
+    int32_t is_callable_abi;
     int32_t is_c_call;
     int32_t reads_arguments;
     char procedure_return_type[128];
@@ -1178,6 +1179,8 @@ bool ir_CopyText(Slice output, String text);
 bool ir_HostProviderVisible(ZirFunction* function);
 bool ir_SamePackage(ZirModule* viewer, ZirModule* owner);
 bool ir_PackageVisible(ZirModule* viewer, ZirModule* owner, int32_t is_public, int32_t is_package_private, int32_t is_file_private);
+bool ir_ErasedStateParameter(uint8_t* parameters);
+bool ir_CallableABI(ZirType* type);
 bool ir_CaptureEnvironmentBinding(ZirFunction* function);
 
 /* Small procedures other modules inline; ir.c defines them. */
@@ -1192,6 +1195,8 @@ static inline bool ir_SamePackage_ziran_inline(ZirModule* viewer, ZirModule* own
 #define ir_SamePackage(...) ir_SamePackage_ziran_inline(__VA_ARGS__)
 static inline bool ir_PackageVisible_ziran_inline(ZirModule* viewer, ZirModule* owner, int32_t is_public, int32_t is_package_private, int32_t is_file_private);
 #define ir_PackageVisible(...) ir_PackageVisible_ziran_inline(__VA_ARGS__)
+static inline bool ir_CallableABI_ziran_inline(ZirType* type);
+#define ir_CallableABI(...) ir_CallableABI_ziran_inline(__VA_ARGS__)
 
 static inline bool
 ir_CopyText_ziran_inline(Slice output, String text)
@@ -1269,6 +1274,15 @@ ir_PackageVisible_ziran_inline(ZirModule* viewer, ZirModule* owner, int32_t is_p
         value_0 = value_3;
     }
     return value_0;
+}
+
+static inline bool
+ir_CallableABI_ziran_inline(ZirType* type)
+{
+    bool value_0 = type->is_callable_abi == 1 && type->is_procedure_type == 1 && type->is_c_call == 0 && type->is_enum == 0;
+    bool value_1 = value_0 && type->is_union == 0 && type->is_extern == 0 && type->is_record_template == 0 && (type->procedure_return_type)[0] != 0;
+    bool value_2 = value_1;
+    return value_2 && ir_ErasedStateParameter((uint8_t*)(&(type->body[0])));
 }
 #endif
 

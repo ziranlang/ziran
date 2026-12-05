@@ -4133,16 +4133,17 @@ parse_discover_InstantiateOwnedCallable(ZirType* instance, ZirModule* user, bool
         }
         int32_t* value_8 = &(invoke->is_procedure_type);
         (*value_8) = 1;
-        Slice value_9 = {invoke->body, 8192};
-        Slice value_10 = value_9;
-        ir_CopyText(value_10, ir_CText(&(args[0])));
-        Slice value_11 = {invoke->procedure_return_type, 128};
-        Slice value_12 = value_11;
-        ir_CopyText(value_12, ir_CText(&(result[0])));
+        int32_t* value_9 = &(invoke->is_callable_abi);
+        (*value_9) = 1;
+        Slice value_10 = {invoke->body, 8192};
+        Slice value_11 = value_10;
+        ir_CopyText(value_11, ir_CText(&(args[0])));
+        Slice value_12 = {invoke->procedure_return_type, 128};
+        Slice value_13 = value_12;
+        ir_CopyText(value_13, ir_CText(&(result[0])));
     } else {
-        bool value_13 = invoke->is_procedure_type == 0;
-        bool value_14 = value_13 || zir_foreign_parse_discover__strcmp(&(invoke->body[0]), &(args[0])) != 0;
-        bool value_15 = value_14;
+        bool value_14 = ir_CallableABI(invoke);
+        bool value_15 = !value_14 || zir_foreign_parse_discover__strcmp(&(invoke->body[0]), &(args[0])) != 0;
         if (value_15 || zir_foreign_parse_discover__strcmp(&(invoke->procedure_return_type[0]), &(result[0])) != 0) {
             int32_t cleanup_return_3 = 0;
             zir_foreign_parse_discover__CompilerFree((void*)(buffers));
@@ -4159,14 +4160,15 @@ parse_discover_InstantiateOwnedCallable(ZirType* instance, ZirModule* user, bool
         }
         int32_t* value_16 = &(release->is_procedure_type);
         (*value_16) = 1;
-        Slice value_17 = {release->body, 8192};
-        ir_CopyText(value_17, StringLiteral("__tsx_state: *u8"));
-        Slice value_18 = {release->procedure_return_type, 128};
-        ir_CopyText(value_18, StringLiteral("void"));
+        int32_t* value_17 = &(release->is_callable_abi);
+        (*value_17) = 1;
+        Slice value_18 = {release->body, 8192};
+        ir_CopyText(value_18, StringLiteral("__tsx_state: *u8"));
+        Slice value_19 = {release->procedure_return_type, 128};
+        ir_CopyText(value_19, StringLiteral("void"));
     } else {
-        bool value_19 = release->is_procedure_type == 0;
-        bool value_20 = value_19 || !StringEqual(ir_CText(&(release->body[0])), StringLiteral("__tsx_state: *u8"));
-        bool value_21 = value_20;
+        bool value_20 = ir_CallableABI(release);
+        bool value_21 = !value_20 || !StringEqual(ir_CText(&(release->body[0])), StringLiteral("__tsx_state: *u8"));
         if (value_21 || !StringEqual(ir_CText(&(release->procedure_return_type[0])), StringLiteral("void"))) {
             int32_t cleanup_return_5 = 0;
             zir_foreign_parse_discover__CompilerFree((void*)(buffers));

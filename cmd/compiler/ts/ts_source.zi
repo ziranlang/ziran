@@ -61,6 +61,7 @@ Emitter :: struct {
     fn: *IR.ZirFunction
     generic: *Generic.Graph
     generic_names: Vec(string)  // checked binding identity -> lexical source spelling
+    capture_names: Vec(CaptureName)  // checked environment field -> parent lexical binding
     depth: s64
     failed: bool
     imports: Vec(ImportUse)
@@ -82,6 +83,13 @@ Emitter :: struct {
     narrowed: Vec(string)
     bounds: Vec(string)
     results: Vec(ResultBinding)
+}
+
+CaptureName :: struct {
+    field: string
+    name: string
+    flavor: s32
+    borrowed: bool
 }
 
 ResultBinding :: struct {
@@ -642,6 +650,9 @@ LocalFlavor :: (out: *Emitter, name: string, depth: s32) -> s32 {
 ValueFlavor :: (out: *Emitter, index: s32, depth: s32 = 0) -> s32 {
     if index < 0 { return FLAVOR_NONE }
     expr := Expr(out, index)
+    capture := Captured(out, index)
+    if capture >= 0 { return out.capture_names[capture].flavor }
+    if BorrowedCapture(out, index) >= 0 { return FLAVOR_REF }
     if expr.kind == .IDENT && Text(expr.name) == "null" { return FLAVOR_NULL }
     pointee := Pointee(ExprType(out, index))
     if pointee == "" { return FLAVOR_NONE }
@@ -1499,6 +1510,11 @@ EmitOverload :: (out: *Emitter, index: s32, checked: Generic.Resolution) {
 Emit :: (out: *Emitter, index: s32, expected: string, minimum: s32) {
     if index < 0 { Gap(out, out.fn.span, CString("missing expression")); return }
     expr := Expr(out, index)
+    capture := Captured(out, index)
+    if capture >= 0 { Put(out, out.capture_names[capture].name); return }
+    capture = BorrowedCapture(out, index)
+    if capture >= 0 { Put(out, "nativeRef("); Put(out, out.capture_names[capture].name); Put(out, ")"); return }
+    if expr.kind == .OWNED_CLOSURE || expr.kind == .SCOPED_CLOSURE { ConcreteLiteral(out, index, minimum); return }
     if out.generic != null {
         checked := Generic.Resolved(out.generic, index)[0]
         if checked.kind == .Overload { EmitOverload(out, index, checked); return }
@@ -1899,7 +1915,7 @@ Assign :: (out: *Emitter, statement: *IR.ZirStmt) {
         Put(out, ");\n")
         return
     }
-    if target.kind == .UNARY && (target_op == "*" || target_op == "<<") {
+    if Captured(out, lhs) < 0 && target.kind == .UNARY && (target_op == "*" || target_op == "<<") {
         pointer := ifx target.right >= 0 then target.right else target.left
         compound := op != "="
         if compound && Calls(out, pointer) {
@@ -3091,7 +3107,7 @@ PlanFileNames :: (out: *Emitter) {
     }
     for index: 0..module.type_count - 1 {
         item := *module.types[index]
-        if EmitsRecord(item) { RecordFileName(out, Text(*item.name[0]), item.span, item.is_file_private, item.authored_name) }
+        if EmitsRecord(module, item) { RecordFileName(out, Text(*item.name[0]), item.span, item.is_file_private, item.authored_name) }
     }
     for index: 0..module.global_count - 1 {
         item := *module.globals[index]
@@ -3213,13 +3229,118 @@ OverloadDeclaration :: (out: *Emitter, function: *IR.ZirFunction) {
     Put(out, ", \""); Put(out, base); Put(out, "\", \""); Put(out, OverloadScope(function)); Put(out, "\">;\n")
 }
 
-ProcedureParameters :: (out: *Emitter, function: *IR.ZirFunction, inputs: *Vec(s32)) {
+EnvironmentField :: (out: *Emitter, index: s32) -> s64 {
+    if index < 0 || out.fn.capture_environment[0] == 0 { return -1 }
+    value := Expr(out, index)
+    if (value.kind != .MEMBER && value.kind != .POINTER_MEMBER) || value.left < 0 { return -1 }
+    base := Expr(out, value.left)
+    if base.kind != .IDENT || Text(base.name) != "__tsx_environment" { return -1 }
+    for capture, at: out.capture_names[:] { if capture.field == Text(value.name) { return at } }
+    return -1
+}
+
+Captured :: (out: *Emitter, index: s32) -> s64 {
+    if index < 0 || out.capture_names.count == 0 { return -1 }
+    direct := EnvironmentField(out, index)
+    if direct >= 0 && !out.capture_names[direct].borrowed { return direct }
+    value := Expr(out, index)
+    if value.kind != .UNARY || Text(cast(*u8)*value.op[0]) != "*" { return -1 }
+    field := EnvironmentField(out, value.right)
+    return ifx field >= 0 && out.capture_names[field].borrowed then field else -1
+}
+
+BorrowedCapture :: (out: *Emitter, index: s32) -> s64 {
+    field := EnvironmentField(out, index)
+    return ifx field >= 0 && out.capture_names[field].borrowed then field else -1
+}
+
+CaptureSpelling :: (out: *Emitter, index: s32) -> string {
+    capture := Captured(out, index)
+    if capture >= 0 { return out.capture_names[capture].name }
+    value := Expr(out, index)
+    if value.kind == .IDENT && value.is_global_value == 0 && value.is_function_value == 0 && Local(out, Text(value.name)) {
+        return Mapped(out, Text(value.name))
+    }
+    return ""
+}
+
+ReserveCapture :: (out: *Emitter, binding: string, reserved: string) {
+    if Mapped(out, binding) != reserved { return }
+    name := GenericTS.Join(reserved, "_")
+    while true {
+        taken := Local(out, name)
+        for capture: out.capture_names[:] { if capture.name == name { taken = true; break } }
+        for rename: out.renames[:] { if rename.to == name { taken = true; break } }
+        if !taken { break }
+        name = GenericTS.Join(name, "_")
+    }
+    for *rename: out.renames[:] { if rename.from == binding { rename.to = name; return } }
+    if !VecPush(out.renames, Rename.{from = binding, to = name}) {
+        Gap(out, out.fn.span, CString("out of memory projecting captured names"))
+    }
+}
+
+PlanCaptureNames :: (out: *Emitter) {
+    if out.capture_names.count == 0 { return }
+    parameters := ParametersOf(out.fn.args_text)
+    for capture: out.capture_names[:] {
+        if parameters != null {
+            items := *parameters.items[0]
+            for position: 1..parameters.count - 1 {
+                ReserveCapture(out, Trim(Text(items[position].name)), capture.name)
+            }
+        }
+        for at: 0..out.fn.stmt_count - 1 {
+            declaration := *out.fn.stmts[at]
+            if declaration.kind == .DECL { ReserveCapture(out, Text(declaration.names.name), capture.name) }
+        }
+    }
+}
+
+ConcreteLiteral :: (out: *Emitter, expression: s32, minimum: s32) {
+    value := Expr(out, expression)
+    if value.left < 0 || value.right < 0 { Gap(out, value.span, CString("callback without its checked environment")); return }
+    environment := Expr(out, value.left)
+    invoke := Expr(out, value.right)
+    owner: *IR.ZirModule
+    procedure := ifx invoke.kind == .IDENT then FindFunction(out, Text(invoke.name), *owner) else null
+    if owner != out.module || procedure == null || !IR.CaptureEnvironmentBinding(procedure) ||
+        environment.kind != .COMPOUND || Text(environment.name) != Text(*procedure.capture_environment[0]) ||
+        Text(value.name) != Text(*procedure.capture_environment[0]) {
+        Gap(out, value.span, CString("callback without its checked invoke identity")); return
+    }
+    captures: Vec(CaptureName)
+    defer VecFree(captures)
+    borrowed := value.kind == .SCOPED_CLOSURE
+    child := environment.first_child
+    while child >= 0 {
+        entry := Expr(out, child)
+        if entry.kind != .FIELD_INIT || entry.right < 0 { Gap(out, entry.span, CString("callback without a checked capture binding")); return }
+        operand := entry.right
+        if borrowed {
+            address := Expr(out, operand)
+            if address.kind != .UNARY || Text(cast(*u8)*address.op[0]) != "&" || address.right < 0 {
+                Gap(out, entry.span, CString("scoped callback without a checked capture place")); return
+            }
+            operand = address.right
+        }
+        name := CaptureSpelling(out, operand)
+        if name == "" { Gap(out, entry.span, CString("callback capture without its parent lexical binding")); return }
+        if !VecPush(captures, CaptureName.{field = Text(entry.name), name = name, flavor = ValueFlavor(out, operand), borrowed = borrowed}) {
+            Gap(out, entry.span, CString("out of memory projecting callback captures")); return
+        }
+        child = entry.next_sibling
+    }
+    LiteralBody(out, procedure, minimum, *captures)
+}
+
+ProcedureParameters :: (out: *Emitter, function: *IR.ZirFunction, inputs: *Vec(s32), first: s32 = 0) {
     if function.args_text != null && function.args_text[0] != 0 {
         parameters := ParametersOf(function.args_text)
         if parameters == null { Gap(out, function.span, CString("parameter list")); return }
         items := *parameters.items[0]
-        for position: 0..parameters.count - 1 {
-            if position > 0 { Put(out, ", ") }
+        for position: first..parameters.count - 1 {
+            if position > first { Put(out, ", ") }
             if items[position].is_using != 0 { Gap(out, function.span, CString("using parameter")); return }
             name := Trim(Text(items[position].name))
             type := Text(items[position].type)
@@ -3313,8 +3434,14 @@ ProcedureLiteral :: (out: *Emitter, expression: s32, body: s32, minimum: s32) {
     defer { graph.body = previous_body; graph.function = previous_function }
     graph.body = body
     graph.function = graph.bodies[body].function
+    LiteralBody(out, graph.function, minimum)
+}
+
+LiteralBody :: (out: *Emitter, procedure: *IR.ZirFunction, minimum: s32, captures: *Vec(CaptureName) = null) {
     outer := Emitter.{fn = out.fn, depth = out.depth, statement = out.statement}
     VecSwap(out.renames, outer.renames)
+    VecSwap(out.capture_names, outer.capture_names)
+    if captures != null { VecSwap(out.capture_names, <<captures) }
     VecSwap(out.skipped, outer.skipped)
     VecSwap(out.loops, outer.loops)
     VecSwap(out.bounds, outer.bounds)
@@ -3325,6 +3452,8 @@ ProcedureLiteral :: (out: *Emitter, expression: s32, body: s32, minimum: s32) {
     defer {
         VecFree(out.renames)
         VecSwap(out.renames, outer.renames)
+        VecFree(out.capture_names)
+        VecSwap(out.capture_names, outer.capture_names)
         VecFree(out.skipped)
         VecSwap(out.skipped, outer.skipped)
         VecFree(out.loops)
@@ -3343,8 +3472,8 @@ ProcedureLiteral :: (out: *Emitter, expression: s32, body: s32, minimum: s32) {
         out.depth = outer.depth
         out.statement = outer.statement
     }
-    out.fn = graph.function
-    procedure := out.fn
+    out.fn = procedure
+    hidden := captures != null
     authored: *IR.ZirStmt
     defer CompilerFree(cast(*void)authored)
     view := procedure[0]
@@ -3360,12 +3489,19 @@ ProcedureLiteral :: (out: *Emitter, expression: s32, body: s32, minimum: s32) {
     }
     PlanRenames(out)
     PlanGenericNames(out)
+    PlanCaptureNames(out)
+    if hidden {
+        for at: 0..procedure.stmt_count - 1 {
+            declaration := *procedure.stmts[at]
+            if declaration.kind == .DECL && Text(declaration.names.name) == "__tsx_environment" { unused VecPush(out.skipped, at); break }
+        }
+    }
     wrap := minimum > PREC_CONDITIONAL
     if wrap { Put(out, "(") }
     Put(out, "(")
     inputs: Vec(s32)
     defer VecFree(inputs)
-    ProcedureParameters(out, procedure, *inputs)
+    ProcedureParameters(out, procedure, *inputs, ifx hidden then 1 else 0)
     Put(out, "): ")
     result := Text(*procedure.return_type[0])
     FlavorType(out, ifx result == "" then "void" else result, ResultFlavor(procedure, out.module), procedure.span)
@@ -3848,18 +3984,24 @@ TypeParameters :: (out: *Emitter, text: string) -> bool {
     return true
 }
 
-EmitsRecord :: (type: *IR.ZirType) -> bool {
+EmitsRecord :: (module: *IR.ZirModule, type: *IR.ZirType) -> bool {
+    if type.is_callable_abi != 0 { return false }
+    for index: 0..module.function_count - 1 {
+        procedure := *module.functions[index]
+        if IR.CaptureEnvironmentBinding(procedure) && Text(*procedure.capture_environment[0]) == Text(*type.name[0]) { return false }
+    }
     return !GenericZeroStorage(type) && (type.is_enum != 0 || type.is_union != 0 || type.is_procedure_type != 0 ||
         type.is_synthetic_application == 0 && type.is_type_instance == 0 && type.is_results == 0 && type.template_args[0] == 0)
 }
 
 EmitsFunction :: (module: *IR.ZirModule, function: *IR.ZirFunction) -> bool {
     name := Text(*function.name[0])
+    if IR.CaptureEnvironmentBinding(function) { return false }
     suffix := "_drop"
     if function.is_file_private != 0 && function.from_ir != 0 && name.count > suffix.count && name[name.count - suffix.count:] == suffix {
         for index: 0..module.function_count - 1 {
             literal := *module.functions[index]
-            if literal.is_native_arrow == 1 && literal.is_template == 1 &&
+            if literal.is_native_arrow == 1 && (literal.is_template == 1 || IR.CaptureEnvironmentBinding(literal)) &&
                 Text(*literal.name[0]) == name[:name.count - suffix.count] { return false }
         }
     }
@@ -4133,7 +4275,7 @@ Body :: (out: *Emitter) {
     for index: 0..module.type_count - 1 {
         if out.failed { return }
         item := *module.types[index]
-        if !EmitsRecord(item) { continue }
+        if !EmitsRecord(module, item) { continue }
         out.source_file = item.span.file
         Record(out, item)
         FileDeclaration(out, item.span, "type", Text(*item.name[0]), DeclarationScope(item.is_file_private, item.is_package_private, item.is_public))

@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Native TypeScript source export reconstructs concrete owned and scoped
+  callbacks from checked capture environments, including nested callbacks,
+  record snapshots and scoped pointer updates. Saved IR marks generated
+  callable ABI signatures so source export omits internal state declarations.
+
 - Native TypeScript source export retains generic procedure literals and their
   nested capture bindings as typed arrows. Re-import preserves owned snapshots,
   scoped updates and captured names that require TypeScript renaming. Numeric

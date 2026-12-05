@@ -128,17 +128,13 @@ ir_PackageVisible(ZirModule* viewer, ZirModule* owner, int32_t is_public, int32_
 }
 
 bool
-ir_CaptureEnvironmentBinding(ZirFunction* function)
+ir_ErasedStateParameter(uint8_t* parameters)
 {
-    if ((function->capture_environment)[0] == 0) {
-        return false;
-    }
-    bool value_0 = function->is_native_arrow != 1 || function->is_file_private != 1 || function->is_extern != 0 || function->is_template != 0;
-    if (value_0 || function->stmt_count == 0 || ((uint8_t*)function->args_text) == ((void *)0)) {
+    if (parameters == ((void *)0)) {
         return false;
     }
     String prefix = StringLiteral("__tsx_state:*u8");
-    String args = ir_CText((uint8_t*)function->args_text);
+    String args = ir_CText(parameters);
     int64_t matched = 0LL;
     for (int64_t it_index = 0LL; it_index < (int64_t)(args).length; it_index++) {
         uint8_t byte = (uint8_t)args.data[it_index];
@@ -153,34 +149,59 @@ ir_CaptureEnvironmentBinding(ZirFunction* function)
         }
         matched = (int64_t)((uint64_t)matched + UINT64_C(1));
     }
-    if (matched != (int64_t)(prefix).length) {
+    return matched == (int64_t)(prefix).length;
+}
+
+bool
+ir_CallableABI(ZirType* type)
+{
+    bool value_0 = type->is_callable_abi == 1 && type->is_procedure_type == 1 && type->is_c_call == 0 && type->is_enum == 0;
+    bool value_1 = value_0 && type->is_union == 0 && type->is_extern == 0 && type->is_record_template == 0 && (type->procedure_return_type)[0] != 0;
+    bool value_2 = value_1;
+    return value_2 && ir_ErasedStateParameter((uint8_t*)(&(type->body[0])));
+}
+
+bool
+ir_CaptureEnvironmentBinding(ZirFunction* function)
+{
+    if ((function->capture_environment)[0] == 0) {
+        return false;
+    }
+    bool value_0 = function->is_native_arrow != 1 || function->is_file_private != 1 || function->is_extern != 0 || function->is_template != 0;
+    bool value_1 = value_0 || function->stmt_count == 0;
+    bool value_2 = value_1;
+    if (!value_2) {
+        bool value_3 = ir_ErasedStateParameter((uint8_t*)function->args_text);
+        value_2 = !value_3;
+    }
+    if (value_2) {
         return false;
     }
     ZirStmt declaration = function->stmts[0];
-    bool value_1 = ((ZirStmtKind)(declaration.kind)) != ZIR_STMT_DECL;
-    bool value_2 = value_1 || !StringEqual(ir_CText((uint8_t*)declaration.names.name), StringLiteral("__tsx_environment"));
-    bool value_3 = value_2 || declaration.type[0] != 42;
-    bool value_4 = value_3;
-    if (!value_4) {
-        String value_5 = ir_CText((uint8_t*)(&(declaration.type[1])));
-        bool value_6 = !StringEqual(value_5, ir_CText(&(function->capture_environment[0])));
-        value_4 = value_6;
+    bool value_4 = ((ZirStmtKind)(declaration.kind)) != ZIR_STMT_DECL;
+    bool value_5 = value_4 || !StringEqual(ir_CText((uint8_t*)declaration.names.name), StringLiteral("__tsx_environment"));
+    bool value_6 = value_5 || declaration.type[0] != 42;
+    bool value_7 = value_6;
+    if (!value_7) {
+        String value_8 = ir_CText((uint8_t*)(&(declaration.type[1])));
+        bool value_9 = !StringEqual(value_8, ir_CText(&(function->capture_environment[0])));
+        value_7 = value_9;
     }
-    if (value_4 || declaration.expr_root < 0 || declaration.expr_root >= function->expr_count) {
+    if (value_7 || declaration.expr_root < 0 || declaration.expr_root >= function->expr_count) {
         return false;
     }
     ZirExpr value = function->exprs[declaration.expr_root];
-    bool value_7 = ((ZirExprKind)(value.kind)) != ZIR_EXPR_CAST;
-    bool value_8 = value_7;
-    if (!value_8) {
-        String value_9 = ir_CText((uint8_t*)value.name);
-        bool value_10 = !StringEqual(value_9, ir_CText((uint8_t*)declaration.type));
-        value_8 = value_10;
+    bool value_10 = ((ZirExprKind)(value.kind)) != ZIR_EXPR_CAST;
+    bool value_11 = value_10;
+    if (!value_11) {
+        String value_12 = ir_CText((uint8_t*)value.name);
+        bool value_13 = !StringEqual(value_12, ir_CText((uint8_t*)declaration.type));
+        value_11 = value_13;
     }
-    if (value_8 || value.right < 0 || value.right >= function->expr_count) {
+    if (value_11 || value.right < 0 || value.right >= function->expr_count) {
         return false;
     }
     ZirExpr state = function->exprs[value.right];
-    bool value_11 = ((ZirExprKind)(state.kind)) == ZIR_EXPR_IDENT;
-    return value_11 && StringEqual(ir_CText((uint8_t*)state.name), StringLiteral("__tsx_state"));
+    bool value_14 = ((ZirExprKind)(state.kind)) == ZIR_EXPR_IDENT;
+    return value_14 && StringEqual(ir_CText((uint8_t*)state.name), StringLiteral("__tsx_state"));
 }

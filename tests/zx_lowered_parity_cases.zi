@@ -531,6 +531,48 @@ RenamedCapture :: (token: $T, bias: s64) -> Callable.Owned(Action) {
     return (await_: s64) -> s64 { return await_ + await }
 }
 
+ConcreteMake :: (bias: s64) -> Callable.Owned(Action) {
+    return (value: s64) -> s64 { return value + bias }
+}
+ConcreteNested :: (bias: s64) -> Callable.Owned(Action) {
+    await := bias
+    return (await_: s64) -> s64 {
+        inner: Callable.Owned(Action) = (input: s64) -> s64 { return input + await }
+        return inner(await_)
+    }
+}
+ConcreteSnapshot :: (bias: s64) -> Callable.Owned(Action) {
+    model: CaptureModel = .{bias = bias}
+    callback: Callable.Owned(Action) = (value: s64) -> s64 { return value + model.bias }
+    model.bias += 1
+    return callback
+}
+ConcreteScoped :: (initial: s64) -> s64 {
+    value := initial
+    callback: Callable.Scoped(Action) = (input: s64) -> s64 { value += 1; return input + value }
+    unused callback(0)
+    return value
+}
+ConcreteScopedNested :: (initial: s64) -> s64 {
+    value := initial
+    outer: Callable.Scoped(Action) = (await_: s64) -> s64 {
+        inner: Callable.Scoped(Action) = (input: s64) -> s64 { value += input; return value }
+        return inner(await_)
+    }
+    unused outer(2)
+    return value
+}
+ConcreteScopedPointer :: (initial: s64) -> s64 {
+    value := initial
+    cursor := *value
+    callback: Callable.Scoped(Action) = (input: s64) -> s64 { <<cursor += input; return <<cursor }
+    unused callback(2)
+    return value
+}
+ConcreteBare :: () -> Callable.Owned(Action) {
+    return (value: s64) -> s64 { return value + 1 }
+}
+
 ZIRAN
 
 TypeScriptSourceDriver :: #string ZIRAN
@@ -559,6 +601,12 @@ main :: () -> s32 {
     record := H.RecordSnapshot(false, 2)
     renamed := H.RenamedCapture(true, 3)
     print("% %\n", record(40), renamed(39))
+    concrete := H.ConcreteMake(2)
+    concrete_nested := H.ConcreteNested(3)
+    concrete_snapshot := H.ConcreteSnapshot(2)
+    concrete_bare := H.ConcreteBare()
+    print("% % % % % % %\n", concrete(40), concrete_nested(39), concrete_snapshot(40), H.ConcreteScoped(41),
+        H.ConcreteScopedNested(40), H.ConcreteScopedPointer(40), concrete_bare(41))
     return 0
 }
 ZIRAN
@@ -602,7 +650,7 @@ TypeScriptSourcePair :: (test: *NativeTest, tools: string, ts2zi: string) -> s32
     expected := TypeScriptPairBehavior(test, original, TypeScriptSourceDriver)
     recovered := TypeScriptPairBehavior(test, first, TypeScriptSourceDriver)
     if !NativeAssert(test, expected.code == 0 && recovered.code == 0 && expected.output == recovered.output &&
-        expected.output == "hours 4 3 1 4 -1 0 6\ntrue true 8 true true\n6 12 6 3\n42 42 42 42.5 42 42.5 42 42 42.5\n42 42\n", CheckConcat("zi2ts native source changed the module behavior:\n", CheckConcat(expected.output, CheckConcat(expected.error, CheckConcat(recovered.output, recovered.error))))) { return 1 }
+        expected.output == "hours 4 3 1 4 -1 0 6\ntrue true 8 true true\n6 12 6 3\n42 42 42 42.5 42 42.5 42 42 42.5\n42 42\n42 42 42 42 42 42 42\n", CheckConcat("zi2ts native source changed the module behavior:\n", CheckConcat(expected.output, CheckConcat(expected.error, CheckConcat(recovered.output, recovered.error))))) { return 1 }
     exported[2] = first
     exported[8] = CheckPath(again, "hours.ts")
     exported[9] = CheckPath(first, "hours.zi")

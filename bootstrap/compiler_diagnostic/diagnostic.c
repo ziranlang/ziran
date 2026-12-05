@@ -203,11 +203,9 @@ diagnostic_collector_room(size_t need)
             value_0 = (size_t)(4096LL);
         }
         size_t capacity = value_0;
-        while (true) {
-            bool check_loop_16 = capacity < diagnostic_collector_count + need;
-            if (!check_loop_16) {
-                break;
-            }
+        while (capacity < diagnostic_collector_count + need) {
+            bool check_loop_16 = true;
+            (void)check_loop_16;
             capacity = capacity * (size_t)(2LL);
         }
         void* value_1 = zir_foreign_diagnostic__realloc((void*)(diagnostic_collector), capacity);
@@ -246,11 +244,9 @@ diagnostic_utf8_length(uint8_t* at)
     size_t length = (size_t)(value_0);
     {
         size_t i = (size_t)(1LL);
-        while (true) {
-            bool check_loop_17 = i < length;
-            if (!check_loop_17) {
-                break;
-            }
+        while (i < length) {
+            bool check_loop_17 = true;
+            (void)check_loop_17;
             if ((int32_t)(at[i]) == 0 || (int32_t)(at[i]) < 128 || (int32_t)(at[i]) > 191) {
                 return (size_t)(0LL);
             }
@@ -300,12 +296,10 @@ diagnostic_string_local(JsonBuffer* out, uint8_t* value, size_t limit)
     uint8_t* cursor = (uint8_t*)(value_0);
     size_t count = (size_t)(0LL);
     diagnostic_put(out, parse_types_ParserCString(StringLiteral("\"")));
-    while (true) {
+    while (cursor[0] != 0) {
         {
-            bool check_loop_18 = cursor[0] != 0;
-            if (!check_loop_18) {
-                break;
-            }
+            bool check_loop_18 = true;
+            (void)check_loop_18;
             size_t value_2 = 0;
             if ((int32_t)(cursor[0]) >= 128) {
                 size_t value_3 = diagnostic_utf8_length(cursor);
@@ -472,10 +466,9 @@ SetDiagnosticFormatFromArguments(int32_t argc, uint8_t** argv)
                 bool value_3 = zir_foreign_diagnostic__strcmp(value_2, parse_types_ParserCString(StringLiteral("--"))) != 0;
                 value_1 = value_3;
             }
-            bool check_loop_19 = value_1;
-            if (!check_loop_19) {
-                break;
-            }
+            if (!value_1) { break; }
+            bool check_loop_19 = true;
+            (void)check_loop_19;
             uint8_t* value_4 = argv[i];
             bool value_5 = zir_encoded_foreign_f66dd0a76a35fd5e____ziran_foreign_29(value_4, parse_types_ParserCString(StringLiteral("--diagnostics=")), (size_t)(14LL)) != 0;
             if (!value_5) {
@@ -512,11 +505,9 @@ void
 ZiranDiagnosticsBeginCollection(void)
 {
     (void)sizeof("ziran.c.export-root");
-    while (true) {
-        bool check_loop_20 = zir_foreign_diagnostic__S15FlagTake((void*)(&(diagnostic_diagnostic_lock))) != 0;
-        if (!check_loop_20) {
-            break;
-        }
+    while (zir_foreign_diagnostic__S15FlagTake((void*)(&(diagnostic_diagnostic_lock))) != 0) {
+        bool check_loop_20 = true;
+        (void)check_loop_20;
     }
     diagnostic_collecting = 1;
     diagnostic_collector_count = (size_t)(0LL);
@@ -528,11 +519,9 @@ uint8_t*
 ZiranDiagnosticsEndCollection(void)
 {
     (void)sizeof("ziran.c.export-root");
-    while (true) {
-        bool check_loop_21 = zir_foreign_diagnostic__S15FlagTake((void*)(&(diagnostic_diagnostic_lock))) != 0;
-        if (!check_loop_21) {
-            break;
-        }
+    while (zir_foreign_diagnostic__S15FlagTake((void*)(&(diagnostic_diagnostic_lock))) != 0) {
+        bool check_loop_21 = true;
+        (void)check_loop_21;
     }
     diagnostic_collecting = 0;
     void* value_0 = zir_foreign_diagnostic__malloc(diagnostic_collector_count + (size_t)(1LL));
@@ -777,11 +766,9 @@ diagnostic_report(ZirSourceSpan span, uint8_t* severity, uint8_t* code, Diagnost
     zir_foreign_diagnostic__S15PlatformDiagnosticLog(value_4, value_5, span.line, span.column, (uint8_t*)(&(buffers->message.items)), code);
     CompilerMessage event = {.kind = CompilerMessageKind_Diagnostic, .span = span, .severity = severity, .code = code, .text = &(buffers->message.items[0])};
     zir_foreign_diagnostic__CompilerEmitMessage(&(event));
-    while (true) {
-        bool check_loop_22 = zir_foreign_diagnostic__S15FlagTake((void*)(&(diagnostic_diagnostic_lock))) != 0;
-        if (!check_loop_22) {
-            break;
-        }
+    while (zir_foreign_diagnostic__S15FlagTake((void*)(&(diagnostic_diagnostic_lock))) != 0) {
+        bool check_loop_22 = true;
+        (void)check_loop_22;
     }
     if (json != 0 || diagnostic_collecting != 0) {
         JsonBuffer* out = &(buffers->json);
@@ -973,11 +960,9 @@ diagnostic_report(ZirSourceSpan span, uint8_t* severity, uint8_t* code, Diagnost
         ParserArray5__u8 values = value_62;
         {
             size_t i = (size_t)(0LL);
-            while (true) {
-                bool check_loop_23 = i < (size_t)(5LL);
-                if (!check_loop_23) {
-                    break;
-                }
+            while (i < (size_t)(5LL)) {
+                bool check_loop_23 = true;
+                (void)check_loop_23;
                 if ((values.items)[i] != ((void *)0)) {
                     size_t checkpoint = out->count;
                     JsonBuffer* value_69 = out;

@@ -1395,11 +1395,9 @@ check_program_check_native_storage(ZirModule* module)
     zir_foreign_check_program__copy_text(value_0, sizeof(S12Array91_u8), value_1);
     {
         int32_t g = 0;
-        while (true) {
-            bool check_loop_32 = g < module->global_count;
-            if (!check_loop_32) {
-                break;
-            }
+        while (g < module->global_count) {
+            bool check_loop_32 = true;
+            (void)check_loop_32;
             ZirGlobal* global = (ZirGlobal*)(((size_t)(module->globals) + ((size_t)(g) * sizeof(ZirGlobal))));
             if (check_program_native_type((uint8_t*)(&(global->type))) != 0) {
                 ZirSourceSpan value_2 = global->span;
@@ -1412,12 +1410,10 @@ check_program_check_native_storage(ZirModule* module)
     }
     {
         int32_t t = 0;
-        while (true) {
+        while (t < module->type_count) {
             {
-                bool check_loop_33 = t < module->type_count;
-                if (!check_loop_33) {
-                    break;
-                }
+                bool check_loop_33 = true;
+                (void)check_loop_33;
                 ZirType* record = (ZirType*)(((size_t)(module->types) + ((size_t)(t) * sizeof(ZirType))));
                 if (record->is_enum != 0 || record->is_procedure_type != 0 || record->is_record_template != 0 || record->is_extern != 0) {
                     check_s12_types_S12Post2(&(t));
@@ -1425,11 +1421,9 @@ check_program_check_native_storage(ZirModule* module)
                 }
                 size_t offset = (size_t)(0LL);
                 ZirTypeField* field = (void *)0;
-                while (true) {
-                    bool check_loop_34 = zir_foreign_check_program__TypeNextFieldShared(record, &(offset), &(field)) == 1;
-                    if (!check_loop_34) {
-                        break;
-                    }
+                while (zir_foreign_check_program__TypeNextFieldShared(record, &(offset), &(field)) == 1) {
+                    bool check_loop_34 = true;
+                    (void)check_loop_34;
                     if (check_program_native_type((uint8_t*)(&(field->type))) != 0) {
                         ZirSourceSpan value_4 = record->span;
                         uint8_t* value_5 = check_types_CheckCString(StringLiteral("check.storage"));
@@ -1445,12 +1439,10 @@ check_program_check_native_storage(ZirModule* module)
     }
     {
         int32_t i = 0;
-        while (true) {
+        while (i < module->import_count) {
             {
-                bool check_loop_35 = i < module->import_count;
-                if (!check_loop_35) {
-                    break;
-                }
+                bool check_loop_35 = true;
+                (void)check_loop_35;
                 ZirImport* import_local = (ZirImport*)(((size_t)(module->imports) + ((size_t)(i) * sizeof(ZirImport))));
                 if ((int32_t)(((ZirImportKind)(import_local->kind))) != 3) {
                     check_s12_types_S12Post2(&(i));
@@ -1460,11 +1452,9 @@ check_program_check_native_storage(ZirModule* module)
                 ZirParameters* parameters = zir_foreign_check_program__ParametersOf((uint8_t*)(&(import_local->args)));
                 {
                     int32_t a = 0;
-                    while (true) {
-                        bool check_loop_36 = a < parameters->count && !(crosses != 0);
-                        if (!check_loop_36) {
-                            break;
-                        }
+                    while (a < parameters->count && !(crosses != 0)) {
+                        bool check_loop_36 = true;
+                        (void)check_loop_36;
                         crosses = check_program_native_type((parameters->items.items[a]).type);
                         check_s12_types_S12Post2(&(a));
                     }
@@ -1517,11 +1507,9 @@ check_program_generated_helper_name(uint8_t* name)
     }
     {
         size_t i = at;
-        while (true) {
-            bool check_loop_37 = i < at + (size_t)(16LL);
-            if (!check_loop_37) {
-                break;
-            }
+        while (i < at + (size_t)(16LL)) {
+            bool check_loop_37 = true;
+            (void)check_loop_37;
             bool value_5 = zir_encoded_foreign_1da7e95f57299ed4____ziran_foreign_113((int32_t)(name[i])) != 0;
             if (!value_5) {
                 int32_t cleanup_return_2 = 0;
@@ -1544,11 +1532,9 @@ check_program_generated_helper_name(uint8_t* name)
     }
     {
         size_t i = (at + (size_t)(16LL)) + (size_t)(7LL);
-        while (true) {
-            bool check_loop_38 = i < length;
-            if (!check_loop_38) {
-                break;
-            }
+        while (i < length) {
+            bool check_loop_38 = true;
+            (void)check_loop_38;
             bool value_7 = zir_encoded_foreign_1da7e95f57299ed4____ziran_foreign_114((int32_t)(name[i])) != 0;
             if (!value_7) {
                 int32_t cleanup_return_5 = 0;
@@ -1577,11 +1563,9 @@ check_program_reserved_declaration(ZirModule* module)
     size_t at = (size_t)(3ULL);
     {
         int32_t i = 0;
-        while (true) {
-            bool check_loop_39 = i < module->function_count;
-            if (!check_loop_39) {
-                break;
-            }
+        while (i < module->function_count) {
+            bool check_loop_39 = true;
+            (void)check_loop_39;
             uint8_t* name = (uint8_t*)(&((module->functions[i]).name));
             bool value_1 = (module->functions[i]).is_specialization != 0 || (module->functions[i]).is_global_initializer != 0;
             int32_t value_2 = 0;
@@ -1608,11 +1592,9 @@ check_program_reserved_declaration(ZirModule* module)
     }
     {
         int32_t i = 0;
-        while (true) {
-            bool check_loop_40 = i < module->global_count;
-            if (!check_loop_40) {
-                break;
-            }
+        while (i < module->global_count) {
+            bool check_loop_40 = true;
+            (void)check_loop_40;
             uint8_t* name = (uint8_t*)(&((module->globals[i]).name));
             bool value_10 = zir_encoded_foreign_1da7e95f57299ed4____ziran_foreign_112(name, (uint8_t*)(&((prefix_storage_0[0]).items)), at) == 0;
             bool value_11 = value_10;
@@ -1632,11 +1614,9 @@ check_program_reserved_declaration(ZirModule* module)
     }
     {
         int32_t i = 0;
-        while (true) {
-            bool check_loop_41 = i < module->define_count;
-            if (!check_loop_41) {
-                break;
-            }
+        while (i < module->define_count) {
+            bool check_loop_41 = true;
+            (void)check_loop_41;
             uint8_t* name = (uint8_t*)(&((module->defines[i]).name));
             bool value_16 = zir_encoded_foreign_1da7e95f57299ed4____ziran_foreign_112(name, (uint8_t*)(&((prefix_storage_0[0]).items)), at) == 0;
             bool value_17 = value_16;
@@ -1656,11 +1636,9 @@ check_program_reserved_declaration(ZirModule* module)
     }
     {
         int32_t i = 0;
-        while (true) {
-            bool check_loop_42 = i < module->type_count;
-            if (!check_loop_42) {
-                break;
-            }
+        while (i < module->type_count) {
+            bool check_loop_42 = true;
+            (void)check_loop_42;
             uint8_t* name = (uint8_t*)(&((module->types[i]).name));
             bool value_22 = zir_encoded_foreign_1da7e95f57299ed4____ziran_foreign_112(name, (uint8_t*)(&((prefix_storage_0[0]).items)), at) == 0;
             bool value_23 = value_22;
@@ -1680,11 +1658,9 @@ check_program_reserved_declaration(ZirModule* module)
     }
     {
         int32_t i = 0;
-        while (true) {
-            bool check_loop_43 = i < module->import_count;
-            if (!check_loop_43) {
-                break;
-            }
+        while (i < module->import_count) {
+            bool check_loop_43 = true;
+            (void)check_loop_43;
             uint8_t* name = (uint8_t*)(&((module->imports[i]).name));
             bool value_28 = zir_encoded_foreign_1da7e95f57299ed4____ziran_foreign_112(name, (uint8_t*)(&((prefix_storage_0[0]).items)), at) == 0;
             bool value_29 = value_28;
@@ -1719,27 +1695,21 @@ check_program_CheckPrograms_with_buffers(ZirProgram** programs, int32_t count, C
     }
     {
         int32_t p = 0;
-        while (true) {
-            bool check_loop_44 = p < count;
-            if (!check_loop_44) {
-                break;
-            }
+        while (p < count) {
+            bool check_loop_44 = true;
+            (void)check_loop_44;
             {
                 int32_t m = 0;
-                while (true) {
-                    bool check_loop_45 = m < (programs[p])->module_count;
-                    if (!check_loop_45) {
-                        break;
-                    }
+                while (m < (programs[p])->module_count) {
+                    bool check_loop_45 = true;
+                    (void)check_loop_45;
                     ZirModule* module = (ZirModule*)(((size_t)((programs[p])->modules) + ((size_t)(m) * sizeof(ZirModule))));
                     zir_foreign_check_program__copy_text((uint8_t*)(&(buffers->saved_path.items)), (size_t)((uint64_t)(sizeof(S12Array1024_u8))), (uint8_t*)(&(module->lookup_path)));
                     {
                         int32_t i = 0;
-                        while (true) {
-                            bool check_loop_46 = i < module->using_count;
-                            if (!check_loop_46) {
-                                break;
-                            }
+                        while (i < module->using_count) {
+                            bool check_loop_46 = true;
+                            (void)check_loop_46;
                             ZirUsing* using_local = (ZirUsing*)(((size_t)(module->usings) + ((size_t)(i) * sizeof(ZirUsing))));
                             zir_foreign_check_program__select_lookup_file(module, using_local->span);
                             ZirType* type = zir_foreign_check_program__FindType(module, (uint8_t*)(&(using_local->path)), (void *)0);
@@ -1774,11 +1744,9 @@ check_program_CheckPrograms_with_buffers(ZirProgram** programs, int32_t count, C
                     }
                     {
                         int32_t g = 0;
-                        while (true) {
-                            bool check_loop_47 = g < module->global_count;
-                            if (!check_loop_47) {
-                                break;
-                            }
+                        while (g < module->global_count) {
+                            bool check_loop_47 = true;
+                            (void)check_loop_47;
                             size_t init_capacity = 0;
                             uint8_t* init_edit = zir_foreign_check_program__TextEditBegin((uint8_t*)(module->globals[g]).init, &(init_capacity));
                             bool value_8 = zir_foreign_check_program__lower_file_record_using(module, init_edit, init_capacity, (module->globals[g]).span) != 0;
@@ -1799,11 +1767,9 @@ check_program_CheckPrograms_with_buffers(ZirProgram** programs, int32_t count, C
                     }
                     {
                         int32_t d = 0;
-                        while (true) {
-                            bool check_loop_48 = d < module->define_count;
-                            if (!check_loop_48) {
-                                break;
-                            }
+                        while (d < module->define_count) {
+                            bool check_loop_48 = true;
+                            (void)check_loop_48;
                             ZirDefine* definition = (ZirDefine*)(((size_t)(module->defines) + ((size_t)(d) * sizeof(ZirDefine))));
                             if (definition->requires_open_enum != 0) {
                                 int64_t value = 0LL;
@@ -1843,11 +1809,9 @@ check_program_CheckPrograms_with_buffers(ZirProgram** programs, int32_t count, C
                     }
                     {
                         int32_t a = 0;
-                        while (true) {
-                            bool check_loop_49 = a < module->assert_count;
-                            if (!check_loop_49) {
-                                break;
-                            }
+                        while (a < module->assert_count) {
+                            bool check_loop_49 = true;
+                            (void)check_loop_49;
                             bool value_22 = zir_foreign_check_program__lower_file_record_using(module, (uint8_t*)(&((module->asserts[a]).condition)), (size_t)((uint64_t)(sizeof(S12Array4096_u8))), (module->asserts[a]).span) != 0;
                             bool value_23 = !value_22;
                             if (!value_23) {
@@ -1868,27 +1832,21 @@ check_program_CheckPrograms_with_buffers(ZirProgram** programs, int32_t count, C
     }
     {
         int32_t p = 0;
-        while (true) {
-            bool check_loop_50 = p < count;
-            if (!check_loop_50) {
-                break;
-            }
+        while (p < count) {
+            bool check_loop_50 = true;
+            (void)check_loop_50;
             {
                 int32_t m = 0;
-                while (true) {
-                    bool check_loop_51 = m < (programs[p])->module_count;
-                    if (!check_loop_51) {
-                        break;
-                    }
+                while (m < (programs[p])->module_count) {
+                    bool check_loop_51 = true;
+                    (void)check_loop_51;
                     ZirModule* module = (ZirModule*)(((size_t)((programs[p])->modules) + ((size_t)(m) * sizeof(ZirModule))));
                     {
                         int32_t d = 0;
-                        while (true) {
+                        while (d < module->define_count) {
                             {
-                                bool check_loop_52 = d < module->define_count;
-                                if (!check_loop_52) {
-                                    break;
-                                }
+                                bool check_loop_52 = true;
+                                (void)check_loop_52;
                                 ZirDefine* definition = (ZirDefine*)(((size_t)(module->defines) + ((size_t)(d) * sizeof(ZirDefine))));
                                 uint8_t* value_25 = (uint8_t*)definition->value;
                                 if (zir_foreign_check_program__starts_word(value_25, check_types_CheckCString(StringLiteral("#run"))) != 0) {
@@ -1902,9 +1860,7 @@ check_program_CheckPrograms_with_buffers(ZirProgram** programs, int32_t count, C
                                     while (true) {
                                         {
                                             bool check_loop_53 = true;
-                                            if (!check_loop_53) {
-                                                break;
-                                            }
+                                            (void)check_loop_53;
                                             ZirToken* value_27 = &(buffers->token);
                                             ZirToken value_28 = zir_foreign_check_program__LexerNext(&(lexer));
                                             (*value_27) = value_28;
@@ -1937,28 +1893,22 @@ check_program_CheckPrograms_with_buffers(ZirProgram** programs, int32_t count, C
     }
     {
         int32_t pass = 0;
-        while (true) {
+        while (pass < 128) {
             {
-                bool check_loop_54 = pass < 128;
-                if (!check_loop_54) {
-                    break;
-                }
+                bool check_loop_54 = true;
+                (void)check_loop_54;
                 int32_t pending = 0;
                 int32_t progress = 0;
                 {
                     int32_t p = 0;
-                    while (true) {
-                        bool check_loop_55 = p < count;
-                        if (!check_loop_55) {
-                            break;
-                        }
+                    while (p < count) {
+                        bool check_loop_55 = true;
+                        (void)check_loop_55;
                         {
                             int32_t m = 0;
-                            while (true) {
-                                bool check_loop_56 = m < (programs[p])->module_count;
-                                if (!check_loop_56) {
-                                    break;
-                                }
+                            while (m < (programs[p])->module_count) {
+                                bool check_loop_56 = true;
+                                (void)check_loop_56;
                                 int32_t value_32 = progress;
                                 int32_t value_33 = check_program_CheckedLowerLinkedCompileExpressions(programs[p], &(((programs[p])->modules)[m]), 1);
                                 progress = (int32_t)((uint32_t)value_32 + (uint32_t)value_33);
@@ -1970,27 +1920,21 @@ check_program_CheckPrograms_with_buffers(ZirProgram** programs, int32_t count, C
                 }
                 {
                     int32_t p = 0;
-                    while (true) {
-                        bool check_loop_57 = p < count;
-                        if (!check_loop_57) {
-                            break;
-                        }
+                    while (p < count) {
+                        bool check_loop_57 = true;
+                        (void)check_loop_57;
                         {
                             int32_t m = 0;
-                            while (true) {
-                                bool check_loop_58 = m < (programs[p])->module_count;
-                                if (!check_loop_58) {
-                                    break;
-                                }
+                            while (m < (programs[p])->module_count) {
+                                bool check_loop_58 = true;
+                                (void)check_loop_58;
                                 ZirModule* module = (ZirModule*)(((size_t)((programs[p])->modules) + ((size_t)(m) * sizeof(ZirModule))));
                                 {
                                     int32_t d = 0;
-                                    while (true) {
+                                    while (d < module->define_count) {
                                         {
-                                            bool check_loop_59 = d < module->define_count;
-                                            if (!check_loop_59) {
-                                                break;
-                                            }
+                                            bool check_loop_59 = true;
+                                            (void)check_loop_59;
                                             ZirDefine* definition = (ZirDefine*)(((size_t)(module->defines) + ((size_t)(d) * sizeof(ZirDefine))));
                                             uint8_t* value_34 = (uint8_t*)definition->value;
                                             bool value_35 = zir_foreign_check_program__starts_word(value_34, check_types_CheckCString(StringLiteral("#run"))) != 0;
@@ -2035,27 +1979,21 @@ check_program_CheckPrograms_with_buffers(ZirProgram** programs, int32_t count, C
                     }
                     {
                         int32_t p = 0;
-                        while (true) {
-                            bool check_loop_60 = p < count;
-                            if (!check_loop_60) {
-                                break;
-                            }
+                        while (p < count) {
+                            bool check_loop_60 = true;
+                            (void)check_loop_60;
                             {
                                 int32_t m = 0;
-                                while (true) {
-                                    bool check_loop_61 = m < (programs[p])->module_count;
-                                    if (!check_loop_61) {
-                                        break;
-                                    }
+                                while (m < (programs[p])->module_count) {
+                                    bool check_loop_61 = true;
+                                    (void)check_loop_61;
                                     ZirModule* module = (ZirModule*)(((size_t)((programs[p])->modules) + ((size_t)(m) * sizeof(ZirModule))));
                                     {
                                         int32_t d = 0;
-                                        while (true) {
+                                        while (d < module->define_count) {
                                             {
-                                                bool check_loop_62 = d < module->define_count;
-                                                if (!check_loop_62) {
-                                                    break;
-                                                }
+                                                bool check_loop_62 = true;
+                                                (void)check_loop_62;
                                                 ZirDefine* definition = (ZirDefine*)(((size_t)(module->defines) + ((size_t)(d) * sizeof(ZirDefine))));
                                                 uint8_t* value_41 = (uint8_t*)definition->value;
                                                 bool value_42 = zir_foreign_check_program__starts_word(value_41, check_types_CheckCString(StringLiteral("#run"))) != 0;
@@ -2094,18 +2032,14 @@ check_program_CheckPrograms_with_buffers(ZirProgram** programs, int32_t count, C
     }
     {
         int32_t p = 0;
-        while (true) {
-            bool check_loop_63 = p < count;
-            if (!check_loop_63) {
-                break;
-            }
+        while (p < count) {
+            bool check_loop_63 = true;
+            (void)check_loop_63;
             {
                 int32_t m = 0;
-                while (true) {
-                    bool check_loop_64 = m < (programs[p])->module_count;
-                    if (!check_loop_64) {
-                        break;
-                    }
+                while (m < (programs[p])->module_count) {
+                    bool check_loop_64 = true;
+                    (void)check_loop_64;
                     check_program_CheckedLowerLinkedCompileExpressions(programs[p], &(((programs[p])->modules)[m]), 0);
                     check_s12_types_S12Post2(&(m));
                 }
@@ -2115,18 +2049,14 @@ check_program_CheckPrograms_with_buffers(ZirProgram** programs, int32_t count, C
     }
     {
         int32_t p = 0;
-        while (true) {
-            bool check_loop_65 = p < count;
-            if (!check_loop_65) {
-                break;
-            }
+        while (p < count) {
+            bool check_loop_65 = true;
+            (void)check_loop_65;
             {
                 int32_t m = 0;
-                while (true) {
-                    bool check_loop_66 = m < (programs[p])->module_count;
-                    if (!check_loop_66) {
-                        break;
-                    }
+                while (m < (programs[p])->module_count) {
+                    bool check_loop_66 = true;
+                    (void)check_loop_66;
                     bool value_48 = zir_foreign_check_program__ResolveAssemblyConstants((ZirModule*)(((size_t)((programs[p])->modules) + ((size_t)(m) * sizeof(ZirModule))))) != 0;
                     if (!value_48) {
                         return 0;
@@ -2139,26 +2069,20 @@ check_program_CheckPrograms_with_buffers(ZirProgram** programs, int32_t count, C
     }
     {
         int32_t p = 0;
-        while (true) {
-            bool check_loop_67 = p < count;
-            if (!check_loop_67) {
-                break;
-            }
+        while (p < count) {
+            bool check_loop_67 = true;
+            (void)check_loop_67;
             {
                 int32_t m = 0;
-                while (true) {
-                    bool check_loop_68 = m < (programs[p])->module_count;
-                    if (!check_loop_68) {
-                        break;
-                    }
+                while (m < (programs[p])->module_count) {
+                    bool check_loop_68 = true;
+                    (void)check_loop_68;
                     ZirModule* module = (ZirModule*)(((size_t)((programs[p])->modules) + ((size_t)(m) * sizeof(ZirModule))));
                     {
                         int32_t a = 0;
-                        while (true) {
-                            bool check_loop_69 = a < module->assert_count;
-                            if (!check_loop_69) {
-                                break;
-                            }
+                        while (a < module->assert_count) {
+                            bool check_loop_69 = true;
+                            (void)check_loop_69;
                             ZirAssert* assertion = (ZirAssert*)(((size_t)(module->asserts) + ((size_t)(a) * sizeof(ZirAssert))));
                             int64_t value = 0LL;
                             bool value_49 = zir_foreign_check_program__EvaluateCompileExpression(module, (uint8_t*)(&(assertion->condition)), assertion->span, 0, &(value)) != 0;
@@ -2206,12 +2130,10 @@ check_program_CheckPrograms_with_buffers(ZirProgram** programs, int32_t count, C
                     }
                     {
                         int32_t g = 0;
-                        while (true) {
+                        while (g < module->global_count) {
                             {
-                                bool check_loop_70 = g < module->global_count;
-                                if (!check_loop_70) {
-                                    break;
-                                }
+                                bool check_loop_70 = true;
+                                (void)check_loop_70;
                                 ZirGlobal* global = (ZirGlobal*)(((size_t)(module->globals) + ((size_t)(g) * sizeof(ZirGlobal))));
                                 if (!(global->init[0] != 0)) {
                                     check_s12_types_S12Post2(&(g));
@@ -2376,11 +2298,9 @@ check_program_CheckPrograms_with_buffers(ZirProgram** programs, int32_t count, C
                                     int32_t typed_valid = value_109;
                                     {
                                         int32_t i = 0;
-                                        while (true) {
-                                            bool check_loop_71 = i < buffers->initializer.restore_count;
-                                            if (!check_loop_71) {
-                                                break;
-                                            }
+                                        while (i < buffers->initializer.restore_count) {
+                                            bool check_loop_71 = true;
+                                            (void)check_loop_71;
                                             zir_encoded_foreign_1da7e95f57299ed4____ziran_foreign_110((void*)((buffers->initializer.restores.items[i]).states));
                                             check_s12_types_S12Post2(&(i));
                                         }
@@ -2401,12 +2321,10 @@ check_program_CheckPrograms_with_buffers(ZirProgram** programs, int32_t count, C
                                 if (valid != 0) {
                                     {
                                         int32_t e = 0;
-                                        while (true) {
+                                        while (e < buffers->expression.expr_count) {
                                             {
-                                                bool check_loop_72 = e < buffers->expression.expr_count;
-                                                if (!check_loop_72) {
-                                                    break;
-                                                }
+                                                bool check_loop_72 = true;
+                                                (void)check_loop_72;
                                                 ZirExpr* node = (ZirExpr*)(((size_t)(buffers->expression.exprs) + ((size_t)(e) * sizeof(ZirExpr))));
                                                 ZirModule* owner = (void *)0;
                                                 ZirGlobal* referenced = (void *)0;
@@ -2473,20 +2391,16 @@ check_program_CheckPrograms_with_buffers(ZirProgram** programs, int32_t count, C
                                     while (true) {
                                         {
                                             bool check_loop_73 = true;
-                                            if (!check_loop_73) {
-                                                break;
-                                            }
+                                            (void)check_loop_73;
                                             uint8_t* value_132 = check_types_CheckCString(StringLiteral("__global_init_%d_%d"));
                                             int32_t value_133 = g;
                                             zir_encoded_foreign_1da7e95f57299ed4____ziran_foreign_115((uint8_t*)(&((name_storage_1[0]).items)), (size_t)((uint64_t)(sizeof(S12Array128_u8))), value_132, value_133, check_s12_types_S12Post2(&(serial)));
                                             collision = 0;
                                             {
                                                 int32_t f = 0;
-                                                while (true) {
-                                                    bool check_loop_74 = f < module->function_count;
-                                                    if (!check_loop_74) {
-                                                        break;
-                                                    }
+                                                while (f < module->function_count) {
+                                                    bool check_loop_74 = true;
+                                                    (void)check_loop_74;
                                                     int32_t value_134 = collision;
                                                     bool value_135 = zir_foreign_check_program__strcmp((uint8_t*)(&((module->functions[f]).name)), (uint8_t*)(&((name_storage_1[0]).items))) == 0;
                                                     int32_t value_136 = 0;
@@ -2548,11 +2462,9 @@ check_program_CheckPrograms_with_buffers(ZirProgram** programs, int32_t count, C
                     }
                     {
                         int32_t d = 0;
-                        while (true) {
-                            bool check_loop_75 = d < module->define_count;
-                            if (!check_loop_75) {
-                                break;
-                            }
+                        while (d < module->define_count) {
+                            bool check_loop_75 = true;
+                            (void)check_loop_75;
                             bool value_152 = zir_foreign_check_program__check_file_private_expression(module, (uint8_t*)(module->defines[d]).value, (module->defines[d]).span) != 0;
                             if (!value_152) {
                                 return 0;
@@ -2568,27 +2480,21 @@ check_program_CheckPrograms_with_buffers(ZirProgram** programs, int32_t count, C
     }
     {
         int32_t p = 0;
-        while (true) {
-            bool check_loop_76 = p < count;
-            if (!check_loop_76) {
-                break;
-            }
+        while (p < count) {
+            bool check_loop_76 = true;
+            (void)check_loop_76;
             {
                 int32_t m = 0;
-                while (true) {
-                    bool check_loop_77 = m < (programs[p])->module_count;
-                    if (!check_loop_77) {
-                        break;
-                    }
+                while (m < (programs[p])->module_count) {
+                    bool check_loop_77 = true;
+                    (void)check_loop_77;
                     ZirModule* module = (ZirModule*)(((size_t)((programs[p])->modules) + ((size_t)(m) * sizeof(ZirModule))));
                     {
                         int32_t d = 0;
-                        while (true) {
+                        while (d < module->define_count) {
                             {
-                                bool check_loop_78 = d < module->define_count;
-                                if (!check_loop_78) {
-                                    break;
-                                }
+                                bool check_loop_78 = true;
+                                (void)check_loop_78;
                                 ZirDefine* def = (ZirDefine*)(((size_t)(module->defines) + ((size_t)(d) * sizeof(ZirDefine))));
                                 zir_foreign_check_program__select_lookup_file(module, def->span);
                                 uint8_t* value = zir_foreign_check_program__skip_ws((uint8_t*)def->value);
@@ -2615,10 +2521,9 @@ check_program_CheckPrograms_with_buffers(ZirProgram** programs, int32_t count, C
                                         uint64_t value_161 = (uint64_t)(sizeof(S12Array128_u8));
                                         value_159 = (value_160 < value_161);
                                     }
-                                    bool check_loop_79 = value_159;
-                                    if (!check_loop_79) {
-                                        break;
-                                    }
+                                    if (!value_159) { break; }
+                                    bool check_loop_79 = true;
+                                    (void)check_loop_79;
                                     size_t value_162 = check_s12_types_S12Post5(&(length));
                                     uint8_t* value_163 = &(((base_storage_2[0]).items)[value_162]);
                                     uint8_t* value_164 = check_s12_types_S12Post1(&(cursor));
@@ -2633,11 +2538,9 @@ check_program_CheckPrograms_with_buffers(ZirProgram** programs, int32_t count, C
                                 }
                                 uint8_t* start = check_s12_types_S12Pre6(&(cursor));
                                 int32_t depth = 1;
-                                while (true) {
-                                    bool check_loop_80 = cursor[0] != 0 && depth != 0;
-                                    if (!check_loop_80) {
-                                        break;
-                                    }
+                                while (cursor[0] != 0 && depth != 0) {
+                                    bool check_loop_80 = true;
+                                    (void)check_loop_80;
                                     if ((int32_t)((int8_t)(cursor[0])) == 40) {
                                         check_s12_types_S12Post2(&(depth));
                                     } else {
@@ -2703,18 +2606,14 @@ check_program_CheckPrograms_with_buffers(ZirProgram** programs, int32_t count, C
     }
     {
         int32_t p = 0;
-        while (true) {
-            bool check_loop_81 = p < count;
-            if (!check_loop_81) {
-                break;
-            }
+        while (p < count) {
+            bool check_loop_81 = true;
+            (void)check_loop_81;
             {
                 int32_t m = 0;
-                while (true) {
-                    bool check_loop_82 = m < (programs[p])->module_count;
-                    if (!check_loop_82) {
-                        break;
-                    }
+                while (m < (programs[p])->module_count) {
+                    bool check_loop_82 = true;
+                    (void)check_loop_82;
                     bool value_177 = zir_foreign_check_program__normalize_record_arrays((ZirModule*)(((size_t)((programs[p])->modules) + ((size_t)(m) * sizeof(ZirModule)))), 1) != 0;
                     if (!value_177) {
                         return 0;
@@ -2727,18 +2626,14 @@ check_program_CheckPrograms_with_buffers(ZirProgram** programs, int32_t count, C
     }
     {
         int32_t p = 0;
-        while (true) {
-            bool check_loop_83 = p < count;
-            if (!check_loop_83) {
-                break;
-            }
+        while (p < count) {
+            bool check_loop_83 = true;
+            (void)check_loop_83;
             {
                 int32_t m = 0;
-                while (true) {
-                    bool check_loop_84 = m < (programs[p])->module_count;
-                    if (!check_loop_84) {
-                        break;
-                    }
+                while (m < (programs[p])->module_count) {
+                    bool check_loop_84 = true;
+                    (void)check_loop_84;
                     bool value_178 = zir_foreign_check_program__normalize_type_applications((ZirModule*)(((size_t)((programs[p])->modules) + ((size_t)(m) * sizeof(ZirModule))))) != 0;
                     if (!value_178) {
                         return 0;
@@ -2760,26 +2655,20 @@ check_program_CheckPrograms_with_buffers(ZirProgram** programs, int32_t count, C
     }
     {
         int32_t p = 0;
-        while (true) {
-            bool check_loop_85 = p < count;
-            if (!check_loop_85) {
-                break;
-            }
+        while (p < count) {
+            bool check_loop_85 = true;
+            (void)check_loop_85;
             {
                 int32_t m = 0;
-                while (true) {
-                    bool check_loop_86 = m < (programs[p])->module_count;
-                    if (!check_loop_86) {
-                        break;
-                    }
+                while (m < (programs[p])->module_count) {
+                    bool check_loop_86 = true;
+                    (void)check_loop_86;
                     ZirModule* module = (ZirModule*)(((size_t)((programs[p])->modules) + ((size_t)(m) * sizeof(ZirModule))));
                     {
                         int32_t g = 0;
-                        while (true) {
-                            bool check_loop_87 = g < module->global_count;
-                            if (!check_loop_87) {
-                                break;
-                            }
+                        while (g < module->global_count) {
+                            bool check_loop_87 = true;
+                            (void)check_loop_87;
                             bool value_182 = ((uint8_t*)(module->globals[g]).init)[0] != 0;
                             if (value_182 && zir_foreign_check_program__contains_vec(module, (uint8_t*)(&((module->globals[g]).type)), 0) != 0) {
                                 ZirSourceSpan value_183 = (module->globals[g]).span;
@@ -2798,26 +2687,20 @@ check_program_CheckPrograms_with_buffers(ZirProgram** programs, int32_t count, C
     }
     {
         int32_t p = 0;
-        while (true) {
-            bool check_loop_88 = p < count;
-            if (!check_loop_88) {
-                break;
-            }
+        while (p < count) {
+            bool check_loop_88 = true;
+            (void)check_loop_88;
             {
                 int32_t m = 0;
-                while (true) {
-                    bool check_loop_89 = m < (programs[p])->module_count;
-                    if (!check_loop_89) {
-                        break;
-                    }
+                while (m < (programs[p])->module_count) {
+                    bool check_loop_89 = true;
+                    (void)check_loop_89;
                     ZirModule* module = (ZirModule*)(((size_t)((programs[p])->modules) + ((size_t)(m) * sizeof(ZirModule))));
                     {
                         int32_t t = 0;
-                        while (true) {
-                            bool check_loop_90 = t < module->type_count;
-                            if (!check_loop_90) {
-                                break;
-                            }
+                        while (t < module->type_count) {
+                            bool check_loop_90 = true;
+                            (void)check_loop_90;
                             ZirType* type = (ZirType*)(((size_t)(module->types) + ((size_t)(t) * sizeof(ZirType))));
                             zir_foreign_check_program__select_lookup_file(module, type->span);
                             if (type->is_type_instance != 0) {
@@ -2857,18 +2740,14 @@ check_program_CheckPrograms_with_buffers(ZirProgram** programs, int32_t count, C
     }
     {
         int32_t p = 0;
-        while (true) {
-            bool check_loop_91 = p < count;
-            if (!check_loop_91) {
-                break;
-            }
+        while (p < count) {
+            bool check_loop_91 = true;
+            (void)check_loop_91;
             {
                 int32_t m = 0;
-                while (true) {
-                    bool check_loop_92 = m < (programs[p])->module_count;
-                    if (!check_loop_92) {
-                        break;
-                    }
+                while (m < (programs[p])->module_count) {
+                    bool check_loop_92 = true;
+                    (void)check_loop_92;
                     bool value_191 = zir_foreign_check_program__order_local_types((ZirModule*)(((size_t)((programs[p])->modules) + ((size_t)(m) * sizeof(ZirModule))))) != 0;
                     if (!value_191) {
                         return 0;
@@ -2881,18 +2760,14 @@ check_program_CheckPrograms_with_buffers(ZirProgram** programs, int32_t count, C
     }
     {
         int32_t p = 0;
-        while (true) {
-            bool check_loop_93 = p < count;
-            if (!check_loop_93) {
-                break;
-            }
+        while (p < count) {
+            bool check_loop_93 = true;
+            (void)check_loop_93;
             {
                 int32_t m = 0;
-                while (true) {
-                    bool check_loop_94 = m < (programs[p])->module_count;
-                    if (!check_loop_94) {
-                        break;
-                    }
+                while (m < (programs[p])->module_count) {
+                    bool check_loop_94 = true;
+                    (void)check_loop_94;
                     bool value_192 = zir_foreign_check_program__jai_module_types((ZirModule*)(((size_t)((programs[p])->modules) + ((size_t)(m) * sizeof(ZirModule))))) != 0;
                     if (!value_192) {
                         return 0;
@@ -2905,27 +2780,21 @@ check_program_CheckPrograms_with_buffers(ZirProgram** programs, int32_t count, C
     }
     {
         int32_t p = 0;
-        while (true) {
-            bool check_loop_95 = p < count;
-            if (!check_loop_95) {
-                break;
-            }
+        while (p < count) {
+            bool check_loop_95 = true;
+            (void)check_loop_95;
             {
                 int32_t m = 0;
-                while (true) {
-                    bool check_loop_96 = m < (programs[p])->module_count;
-                    if (!check_loop_96) {
-                        break;
-                    }
+                while (m < (programs[p])->module_count) {
+                    bool check_loop_96 = true;
+                    (void)check_loop_96;
                     ZirModule* module = (ZirModule*)(((size_t)((programs[p])->modules) + ((size_t)(m) * sizeof(ZirModule))));
                     {
                         int32_t d = 0;
-                        while (true) {
+                        while (d < module->define_count) {
                             {
-                                bool check_loop_97 = d < module->define_count;
-                                if (!check_loop_97) {
-                                    break;
-                                }
+                                bool check_loop_97 = true;
+                                (void)check_loop_97;
                                 ZirDefine* definition = (ZirDefine*)(((size_t)(module->defines) + ((size_t)(d) * sizeof(ZirDefine))));
                                 uint8_t* value = zir_foreign_check_program__skip_ws((uint8_t*)definition->value);
                                 zir_foreign_check_program__memset((void*)(&(buffers->expression)), 0, (size_t)((uint64_t)(sizeof(ZirFunction))));
@@ -2963,26 +2832,20 @@ check_program_CheckPrograms_with_buffers(ZirProgram** programs, int32_t count, C
     }
     {
         int32_t p = 0;
-        while (true) {
-            bool check_loop_98 = p < count;
-            if (!check_loop_98) {
-                break;
-            }
+        while (p < count) {
+            bool check_loop_98 = true;
+            (void)check_loop_98;
             {
                 int32_t m = 0;
-                while (true) {
-                    bool check_loop_99 = m < (programs[p])->module_count;
-                    if (!check_loop_99) {
-                        break;
-                    }
+                while (m < (programs[p])->module_count) {
+                    bool check_loop_99 = true;
+                    (void)check_loop_99;
                     ZirModule* module = (ZirModule*)(((size_t)((programs[p])->modules) + ((size_t)(m) * sizeof(ZirModule))));
                     {
                         int32_t f = 0;
-                        while (true) {
-                            bool check_loop_100 = f < module->function_count;
-                            if (!check_loop_100) {
-                                break;
-                            }
+                        while (f < module->function_count) {
+                            bool check_loop_100 = true;
+                            (void)check_loop_100;
                             zir_foreign_check_program__copy_text((uint8_t*)(&(buffers->saved_path.items)), (size_t)((uint64_t)(sizeof(S12Array1024_u8))), (uint8_t*)(&(module->lookup_path)));
                             zir_foreign_check_program__select_lookup_file(module, (module->functions[f]).span);
                             int32_t normalized = zir_foreign_check_program__normalize_function_arrays(module, (ZirFunction*)(((size_t)(module->functions) + ((size_t)(f) * sizeof(ZirFunction)))));
@@ -3002,18 +2865,14 @@ check_program_CheckPrograms_with_buffers(ZirProgram** programs, int32_t count, C
     }
     {
         int32_t p = 0;
-        while (true) {
-            bool check_loop_101 = p < count;
-            if (!check_loop_101) {
-                break;
-            }
+        while (p < count) {
+            bool check_loop_101 = true;
+            (void)check_loop_101;
             {
                 int32_t m = 0;
-                while (true) {
-                    bool check_loop_102 = m < (programs[p])->module_count;
-                    if (!check_loop_102) {
-                        break;
-                    }
+                while (m < (programs[p])->module_count) {
+                    bool check_loop_102 = true;
+                    (void)check_loop_102;
                     bool value_197 = zir_foreign_check_program__check_type_declarations((ZirModule*)(((size_t)((programs[p])->modules) + ((size_t)(m) * sizeof(ZirModule))))) != 0;
                     bool value_198 = !value_197;
                     if (!value_198) {
@@ -3031,27 +2890,21 @@ check_program_CheckPrograms_with_buffers(ZirProgram** programs, int32_t count, C
     }
     {
         int32_t p = 0;
-        while (true) {
-            bool check_loop_103 = p < count;
-            if (!check_loop_103) {
-                break;
-            }
+        while (p < count) {
+            bool check_loop_103 = true;
+            (void)check_loop_103;
             {
                 int32_t m = 0;
-                while (true) {
-                    bool check_loop_104 = m < (programs[p])->module_count;
-                    if (!check_loop_104) {
-                        break;
-                    }
+                while (m < (programs[p])->module_count) {
+                    bool check_loop_104 = true;
+                    (void)check_loop_104;
                     ZirModule* module = (ZirModule*)(((size_t)((programs[p])->modules) + ((size_t)(m) * sizeof(ZirModule))));
                     zir_foreign_check_program__copy_text((uint8_t*)(&(buffers->saved_path.items)), (size_t)((uint64_t)(sizeof(S12Array1024_u8))), (uint8_t*)(&(module->lookup_path)));
                     {
                         int32_t g = 0;
-                        while (true) {
-                            bool check_loop_105 = g < module->global_count;
-                            if (!check_loop_105) {
-                                break;
-                            }
+                        while (g < module->global_count) {
+                            bool check_loop_105 = true;
+                            (void)check_loop_105;
                             ZirGlobal* global = (ZirGlobal*)(((size_t)(module->globals) + ((size_t)(g) * sizeof(ZirGlobal))));
                             zir_foreign_check_program__select_lookup_file(module, global->span);
                             zir_foreign_check_program__normalize_array(module, (uint8_t*)(&(global->type)), (size_t)((uint64_t)(sizeof(S12Array4096_u8))));
@@ -3072,27 +2925,21 @@ check_program_CheckPrograms_with_buffers(ZirProgram** programs, int32_t count, C
     CheckedCacheModule* checked_cache = check_program_CheckedCacheModules(programs, count);
     {
         int32_t p = 0;
-        while (true) {
-            bool check_loop_106 = p < count;
-            if (!check_loop_106) {
-                break;
-            }
+        while (p < count) {
+            bool check_loop_106 = true;
+            (void)check_loop_106;
             {
                 int32_t m = 0;
-                while (true) {
-                    bool check_loop_107 = m < (programs[p])->module_count;
-                    if (!check_loop_107) {
-                        break;
-                    }
+                while (m < (programs[p])->module_count) {
+                    bool check_loop_107 = true;
+                    (void)check_loop_107;
                     ZirModule** value_200 = &(buffers->c.module);
                     (*value_200) = (ZirModule*)(((size_t)((programs[p])->modules) + ((size_t)(m) * sizeof(ZirModule))));
                     {
                         int32_t i = 0;
-                        while (true) {
-                            bool check_loop_108 = i < buffers->c.module->global_count;
-                            if (!check_loop_108) {
-                                break;
-                            }
+                        while (i < buffers->c.module->global_count) {
+                            bool check_loop_108 = true;
+                            (void)check_loop_108;
                             zir_foreign_check_program__select_lookup_file(buffers->c.module, (buffers->c.module->globals[i]).span);
                             uint8_t* type = (uint8_t*)(&((buffers->c.module->globals[i]).type));
                             ValidatedRecords checked = {0};
@@ -3142,12 +2989,10 @@ check_program_CheckPrograms_with_buffers(ZirProgram** programs, int32_t count, C
                     int32_t initial_enums = buffers->c.enum_name_count;
                     {
                         int32_t f = 0;
-                        while (true) {
+                        while (f < buffers->c.module->function_count) {
                             {
-                                bool check_loop_109 = f < buffers->c.module->function_count;
-                                if (!check_loop_109) {
-                                    break;
-                                }
+                                bool check_loop_109 = true;
+                                (void)check_loop_109;
                                 bool value_214 = zir_foreign_check_program__check_go_method(&(buffers->c), (ZirFunction*)(((size_t)(buffers->c.module->functions) + ((size_t)(f) * sizeof(ZirFunction))))) != 0;
                                 if (!value_214) {
                                     zir_encoded_foreign_1da7e95f57299ed4____ziran_foreign_110((void*)(buffers->c.bindings));
@@ -3243,9 +3088,7 @@ check_program_CheckPrograms_with_buffers(ZirProgram** programs, int32_t count, C
         while (true) {
             {
                 bool check_loop_110 = true;
-                if (!check_loop_110) {
-                    break;
-                }
+                (void)check_loop_110;
                 int32_t pending = (int32_t)((uint32_t)(buffers->c.specialization_count) + (uint32_t)(buffers->c.enum_name_count));
                 if (pending == 0) {
                     goto zir_loop_break_67;
@@ -3266,28 +3109,22 @@ check_program_CheckPrograms_with_buffers(ZirProgram** programs, int32_t count, C
                 }
                 {
                     int32_t p = 0;
-                    while (true) {
-                        bool check_loop_111 = p < count;
-                        if (!check_loop_111) {
-                            break;
-                        }
+                    while (p < count) {
+                        bool check_loop_111 = true;
+                        (void)check_loop_111;
                         {
                             int32_t m = 0;
-                            while (true) {
-                                bool check_loop_112 = m < (programs[p])->module_count;
-                                if (!check_loop_112) {
-                                    break;
-                                }
+                            while (m < (programs[p])->module_count) {
+                                bool check_loop_112 = true;
+                                (void)check_loop_112;
                                 ZirModule** value_235 = &(buffers->c.module);
                                 (*value_235) = (ZirModule*)(((size_t)((programs[p])->modules) + ((size_t)(m) * sizeof(ZirModule))));
                                 {
                                     int32_t f = 0;
-                                    while (true) {
+                                    while (f < buffers->c.module->function_count) {
                                         {
-                                            bool check_loop_113 = f < buffers->c.module->function_count;
-                                            if (!check_loop_113) {
-                                                break;
-                                            }
+                                            bool check_loop_113 = true;
+                                            (void)check_loop_113;
                                             ZirFunction* instance = (ZirFunction*)(((size_t)(buffers->c.module->functions) + ((size_t)(f) * sizeof(ZirFunction))));
                                             if (instance->is_template != 0 || instance->checked != 0) {
                                                 check_s12_types_S12Post2(&(f));
@@ -3325,33 +3162,25 @@ check_program_CheckPrograms_with_buffers(ZirProgram** programs, int32_t count, C
     while (true) {
         {
             bool check_loop_114 = true;
-            if (!check_loop_114) {
-                break;
-            }
+            (void)check_loop_114;
             changed = 0;
             {
                 int32_t p = 0;
-                while (true) {
-                    bool check_loop_115 = p < count;
-                    if (!check_loop_115) {
-                        break;
-                    }
+                while (p < count) {
+                    bool check_loop_115 = true;
+                    (void)check_loop_115;
                     {
                         int32_t m = 0;
-                        while (true) {
-                            bool check_loop_116 = m < (programs[p])->module_count;
-                            if (!check_loop_116) {
-                                break;
-                            }
+                        while (m < (programs[p])->module_count) {
+                            bool check_loop_116 = true;
+                            (void)check_loop_116;
                             ZirModule* module = (ZirModule*)(((size_t)((programs[p])->modules) + ((size_t)(m) * sizeof(ZirModule))));
                             {
                                 int32_t f = 0;
-                                while (true) {
+                                while (f < module->function_count) {
                                     {
-                                        bool check_loop_117 = f < module->function_count;
-                                        if (!check_loop_117) {
-                                            break;
-                                        }
+                                        bool check_loop_117 = true;
+                                        (void)check_loop_117;
                                         ZirFunction* fn = (ZirFunction*)(((size_t)(module->functions) + ((size_t)(f) * sizeof(ZirFunction))));
                                         if (fn->uses_host != 0) {
                                             check_s12_types_S12Post2(&(f));
@@ -3359,12 +3188,10 @@ check_program_CheckPrograms_with_buffers(ZirProgram** programs, int32_t count, C
                                         }
                                         {
                                             int32_t x = 0;
-                                            while (true) {
+                                            while (x < fn->expr_count) {
                                                 {
-                                                    bool check_loop_118 = x < fn->expr_count;
-                                                    if (!check_loop_118) {
-                                                        break;
-                                                    }
+                                                    bool check_loop_118 = true;
+                                                    (void)check_loop_118;
                                                     ZirFunction* callee = (void *)0;
                                                     ZirModule* owner = (void *)0;
                                                     bool value_238 = (int32_t)(((ZirExprKind)((fn->exprs[x]).kind))) == 5 || (fn->exprs[x]).is_function_value != 0;
@@ -3422,18 +3249,14 @@ check_program_CheckPrograms_with_buffers(ZirProgram** programs, int32_t count, C
     }
     {
         int32_t p = 0;
-        while (true) {
-            bool check_loop_119 = p < count;
-            if (!check_loop_119) {
-                break;
-            }
+        while (p < count) {
+            bool check_loop_119 = true;
+            (void)check_loop_119;
             {
                 int32_t m = 0;
-                while (true) {
-                    bool check_loop_120 = m < (programs[p])->module_count;
-                    if (!check_loop_120) {
-                        break;
-                    }
+                while (m < (programs[p])->module_count) {
+                    bool check_loop_120 = true;
+                    (void)check_loop_120;
                     bool value_247 = zir_foreign_check_program__program_link_NamePrivate((ZirModule*)(((size_t)((programs[p])->modules) + ((size_t)(m) * sizeof(ZirModule)))));
                     if (!(value_247 != false)) {
                         int32_t cleanup_return_8 = 0;
@@ -3835,11 +3658,9 @@ check_program_holds_number_token(uint8_t* text, uint8_t* number)
     size_t length = (size_t)((uint64_t)(value_0));
     {
         uint8_t* at = zir_foreign_check_program__strstr(text, number);
-        while (true) {
-            bool check_loop_121 = at != (uint8_t*)(((void *)0));
-            if (!check_loop_121) {
-                break;
-            }
+        while (at != (uint8_t*)(((void *)0))) {
+            bool check_loop_121 = true;
+            (void)check_loop_121;
             bool value_1 = at == text;
             if (!value_1) {
                 bool value_2 = zir_encoded_foreign_1da7e95f57299ed4____ziran_foreign_117((int32_t)(at[(-1)])) != 0;
@@ -3883,11 +3704,9 @@ check_program_lint_character(ZirFunction* fn, int32_t index)
     int32_t comparison = 0;
     {
         int32_t i = 0;
-        while (true) {
-            bool check_loop_122 = (ops.items)[i] != (uint8_t*)(((void *)0));
-            if (!check_loop_122) {
-                break;
-            }
+        while ((ops.items)[i] != (uint8_t*)(((void *)0))) {
+            bool check_loop_122 = true;
+            (void)check_loop_122;
             int32_t value_8 = comparison;
             bool value_9 = zir_foreign_check_program__strcmp((uint8_t*)(&(compare->op)), (ops.items)[i]) != 0;
             int32_t value_10 = 0;
@@ -4023,12 +3842,10 @@ check_program_variadic_callee(ZirModule* module, uint8_t* name)
     uint8_t* base = value_0;
     {
         int32_t m = -1;
-        while (true) {
+        while (m < module->import_count) {
             {
-                bool check_loop_123 = m < module->import_count;
-                if (!check_loop_123) {
-                    break;
-                }
+                bool check_loop_123 = true;
+                (void)check_loop_123;
                 ZirModule* value_1 = (void *)0;
                 if (m < 0) {
                     value_1 = module;
@@ -4042,11 +3859,9 @@ check_program_variadic_callee(ZirModule* module, uint8_t* name)
                 }
                 {
                     int32_t f = 0;
-                    while (true) {
-                        bool check_loop_124 = f < scope->function_count;
-                        if (!check_loop_124) {
-                            break;
-                        }
+                    while (f < scope->function_count) {
+                        bool check_loop_124 = true;
+                        (void)check_loop_124;
                         bool value_2 = zir_foreign_check_program__strcmp((uint8_t*)(&((scope->functions[f]).name)), base) != 0;
                         bool value_3 = !value_2;
                         if (!value_3) {
@@ -4067,11 +3882,9 @@ check_program_variadic_callee(ZirModule* module, uint8_t* name)
                 }
                 {
                     int32_t i = 0;
-                    while (true) {
-                        bool check_loop_125 = i < scope->import_count;
-                        if (!check_loop_125) {
-                            break;
-                        }
+                    while (i < scope->import_count) {
+                        bool check_loop_125 = true;
+                        (void)check_loop_125;
                         bool value_8 = (int32_t)(((ZirImportKind)((scope->imports[i]).kind))) == 3;
                         bool value_9 = value_8;
                         if (value_9) {
@@ -4182,11 +3995,9 @@ check_program_lint_flags(ZirFunction* fn)
     }
     {
         int32_t e = 0;
-        while (true) {
-            bool check_loop_126 = e < fn->expr_count;
-            if (!check_loop_126) {
-                break;
-            }
+        while (e < fn->expr_count) {
+            bool check_loop_126 = true;
+            (void)check_loop_126;
             int32_t* value_2 = &(parent[e]);
             (*value_2) = -1;
             check_s12_types_S12Post2(&(e));
@@ -4194,11 +4005,9 @@ check_program_lint_flags(ZirFunction* fn)
     }
     {
         int32_t e = 0;
-        while (true) {
-            bool check_loop_127 = e < fn->expr_count;
-            if (!check_loop_127) {
-                break;
-            }
+        while (e < fn->expr_count) {
+            bool check_loop_127 = true;
+            (void)check_loop_127;
             ZirExpr* x = (ZirExpr*)(((size_t)(fn->exprs) + ((size_t)(e) * sizeof(ZirExpr))));
             if (x->left >= 0 && x->left < fn->expr_count) {
                 int32_t* value_3 = &(parent[x->left]);
@@ -4214,11 +4023,9 @@ check_program_lint_flags(ZirFunction* fn)
             }
             {
                 int32_t child = x->first_child;
-                while (true) {
-                    bool check_loop_128 = child >= 0 && child < fn->expr_count;
-                    if (!check_loop_128) {
-                        break;
-                    }
+                while (child >= 0 && child < fn->expr_count) {
+                    bool check_loop_128 = true;
+                    (void)check_loop_128;
                     int32_t* value_6 = &(parent[child]);
                     (*value_6) = e;
                     child = (fn->exprs[child]).next_sibling;
@@ -4229,12 +4036,10 @@ check_program_lint_flags(ZirFunction* fn)
     }
     {
         int32_t d = 0;
-        while (true) {
+        while (d < fn->stmt_count) {
             {
-                bool check_loop_129 = d < fn->stmt_count;
-                if (!check_loop_129) {
-                    break;
-                }
+                bool check_loop_129 = true;
+                (void)check_loop_129;
                 ZirStmt* decl = (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(d) * sizeof(ZirStmt))));
                 bool value_7 = (int32_t)(((ZirStmtKind)(decl->kind))) != 3;
                 bool value_8 = value_7;
@@ -4288,11 +4093,9 @@ check_program_lint_flags(ZirFunction* fn)
                 int32_t reads = 0;
                 {
                     int32_t other = 0;
-                    while (true) {
-                        bool check_loop_130 = other < fn->stmt_count && ok != 0;
-                        if (!check_loop_130) {
-                            break;
-                        }
+                    while (other < fn->stmt_count && ok != 0) {
+                        bool check_loop_130 = true;
+                        (void)check_loop_130;
                         bool value_30 = other != d && (int32_t)(((ZirStmtKind)((fn->stmts[other]).kind))) == 3;
                         bool value_31 = value_30;
                         if (value_31) {
@@ -4315,11 +4118,9 @@ check_program_lint_flags(ZirFunction* fn)
                 }
                 {
                     int32_t s = 0;
-                    while (true) {
-                        bool check_loop_131 = s < fn->stmt_count && ok != 0;
-                        if (!check_loop_131) {
-                            break;
-                        }
+                    while (s < fn->stmt_count && ok != 0) {
+                        bool check_loop_131 = true;
+                        (void)check_loop_131;
                         ZirStmt* st = (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(s) * sizeof(ZirStmt))));
                         bool value_35 = (int32_t)(((ZirStmtKind)(st->kind))) == 4 && st->lhs_root >= 0 && (int32_t)(((ZirExprKind)((fn->exprs[st->lhs_root]).kind))) == 1;
                         bool value_36 = value_35;
@@ -4347,12 +4148,10 @@ check_program_lint_flags(ZirFunction* fn)
                 }
                 {
                     int32_t e = 0;
-                    while (true) {
+                    while (e < fn->expr_count && ok != 0) {
                         {
-                            bool check_loop_132 = e < fn->expr_count && ok != 0;
-                            if (!check_loop_132) {
-                                break;
-                            }
+                            bool check_loop_132 = true;
+                            (void)check_loop_132;
                             ZirExpr* x = (ZirExpr*)(((size_t)(fn->exprs) + ((size_t)(e) * sizeof(ZirExpr))));
                             bool value_44 = (int32_t)(((ZirExprKind)(x->kind))) != 1;
                             if (value_44 || zir_foreign_check_program__strcmp((uint8_t*)x->name, (uint8_t*)decl->names.name) != 0) {
@@ -4362,11 +4161,9 @@ check_program_lint_flags(ZirFunction* fn)
                             int32_t assigned = 0;
                             {
                                 int32_t s = 0;
-                                while (true) {
-                                    bool check_loop_133 = s < fn->stmt_count;
-                                    if (!check_loop_133) {
-                                        break;
-                                    }
+                                while (s < fn->stmt_count) {
+                                    bool check_loop_133 = true;
+                                    (void)check_loop_133;
                                     if ((int32_t)(((ZirStmtKind)((fn->stmts[s]).kind))) == 4 && (fn->stmts[s]).lhs_root == e) {
                                         assigned = 1;
                                     }
@@ -4705,19 +4502,15 @@ LintPrograms(ZirProgram** programs, int32_t count)
     uint8_t* root = value_0;
     {
         int32_t p = 0;
-        while (true) {
-            bool check_loop_134 = p < count;
-            if (!check_loop_134) {
-                break;
-            }
+        while (p < count) {
+            bool check_loop_134 = true;
+            (void)check_loop_134;
             {
                 int32_t m = 0;
-                while (true) {
+                while (m < (programs[p])->module_count) {
                     {
-                        bool check_loop_135 = m < (programs[p])->module_count;
-                        if (!check_loop_135) {
-                            break;
-                        }
+                        bool check_loop_135 = true;
+                        (void)check_loop_135;
                         ZirModule* module = (ZirModule*)(((size_t)((programs[p])->modules) + ((size_t)(m) * sizeof(ZirModule))));
                         if (zir_foreign_check_program__strcmp((uint8_t*)(&(module->source_root)), root) != 0) {
                             check_s12_types_S12Post2(&(m));
@@ -4728,12 +4521,10 @@ LintPrograms(ZirProgram** programs, int32_t count)
                         warnings = (int32_t)((uint32_t)value_2 + (uint32_t)value_3);
                         {
                             int32_t f = 0;
-                            while (true) {
+                            while (f < module->function_count) {
                                 {
-                                    bool check_loop_136 = f < module->function_count;
-                                    if (!check_loop_136) {
-                                        break;
-                                    }
+                                    bool check_loop_136 = true;
+                                    (void)check_loop_136;
                                     ZirFunction* fn = (ZirFunction*)(((size_t)(module->functions) + ((size_t)(f) * sizeof(ZirFunction))));
                                     bool value_4 = !(fn->checked != 0) || fn->from_ir != 0 || fn->is_template != 0 || fn->is_specialization != 0;
                                     bool value_5 = value_4;
@@ -4752,12 +4543,10 @@ LintPrograms(ZirProgram** programs, int32_t count)
                                     }
                                     {
                                         int32_t s = 0;
-                                        while (true) {
+                                        while (s < fn->stmt_count) {
                                             {
-                                                bool check_loop_137 = s < fn->stmt_count;
-                                                if (!check_loop_137) {
-                                                    break;
-                                                }
+                                                bool check_loop_137 = true;
+                                                (void)check_loop_137;
                                                 ZirStmt* st = (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(s) * sizeof(ZirStmt))));
                                                 if (st->expr_root < 0 || st->expr_root >= fn->expr_count) {
                                                     check_s12_types_S12Post2(&(s));
@@ -4788,12 +4577,10 @@ LintPrograms(ZirProgram** programs, int32_t count)
                                     }
                                     {
                                         int32_t e = 0;
-                                        while (true) {
+                                        while (e < fn->expr_count) {
                                             {
-                                                bool check_loop_138 = e < fn->expr_count;
-                                                if (!check_loop_138) {
-                                                    break;
-                                                }
+                                                bool check_loop_138 = true;
+                                                (void)check_loop_138;
                                                 ZirExpr* call = (ZirExpr*)(((size_t)(fn->exprs) + ((size_t)(e) * sizeof(ZirExpr))));
                                                 bool value_16 = (int32_t)(((ZirExprKind)(call->kind))) != 5 || !(call->name[0] != 0);
                                                 bool value_17 = value_16;
@@ -4846,11 +4633,9 @@ LintPrograms(ZirProgram** programs, int32_t count)
                                                 }
                                                 {
                                                     int32_t child = call->first_child;
-                                                    while (true) {
-                                                        bool check_loop_139 = child >= 0;
-                                                        if (!check_loop_139) {
-                                                            break;
-                                                        }
+                                                    while (child >= 0) {
+                                                        bool check_loop_139 = true;
+                                                        (void)check_loop_139;
                                                         uint8_t* value_43 = &(whole[child]);
                                                         (*value_43) = 1;
                                                         child = (fn->exprs[child]).next_sibling;
@@ -4864,11 +4649,9 @@ LintPrograms(ZirProgram** programs, int32_t count)
                                     }
                                     {
                                         int32_t e = 0;
-                                        while (true) {
-                                            bool check_loop_140 = e < fn->expr_count;
-                                            if (!check_loop_140) {
-                                                break;
-                                            }
+                                        while (e < fn->expr_count) {
+                                            bool check_loop_140 = true;
+                                            (void)check_loop_140;
                                             int32_t value_44 = warnings;
                                             int32_t value_45 = check_program_lint_cast(fn, e, (int32_t)((int8_t)(whole[e])));
                                             int32_t value_46 = (int32_t)((uint32_t)value_45 + (uint32_t)(check_program_lint_character(fn, e)));

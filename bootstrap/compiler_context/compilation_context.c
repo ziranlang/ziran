@@ -211,11 +211,9 @@ compilation_context_storage_in(CompilerThread* thread, CompilerContext* context_
     if (value_0 != value_1) {
         {
             int32_t i = 0;
-            while (true) {
-                bool check_loop_1 = i < 12;
-                if (!check_loop_1) {
-                    break;
-                }
+            while (i < 12) {
+                bool check_loop_1 = true;
+                (void)check_loop_1;
                 void** value_2 = &(thread->storage_hints.items[i]);
                 (*value_2) = (void *)0;
                 context_types_S15SupportPost1(&(i));
@@ -227,11 +225,9 @@ compilation_context_storage_in(CompilerThread* thread, CompilerContext* context_
     if ((thread->storage_hints.items)[key] != ((void *)0)) {
         return (thread->storage_hints.items)[key];
     }
-    while (true) {
-        bool check_loop_2 = zir_foreign_compilation_context__S15FlagTake((void*)(&(context_local->lock))) != 0;
-        if (!check_loop_2) {
-            break;
-        }
+    while (zir_foreign_compilation_context__S15FlagTake((void*)(&(context_local->lock))) != 0) {
+        bool check_loop_2 = true;
+        (void)check_loop_2;
     }
     Storage* slot = (Storage*)(((size_t)((Storage*)(&(context_local->storage.items))) + ((size_t)(key) * sizeof(Storage))));
     if (!(slot->value != ((void *)0))) {
@@ -283,11 +279,9 @@ compilation_context_destroy_context(CompilerContext* context_local)
     }
     {
         int32_t i = 11;
-        while (true) {
-            bool check_loop_3 = i >= 0;
-            if (!check_loop_3) {
-                break;
-            }
+        while (i >= 0) {
+            bool check_loop_3 = true;
+            (void)check_loop_3;
             Storage* slot = (Storage*)(((size_t)((Storage*)(&(context_local->storage.items))) + ((size_t)(i) * sizeof(Storage))));
             if (slot->value != ((void *)0)) {
                 if (slot->destroy != 0) {
@@ -327,24 +321,18 @@ compilation_context_free_scratch_pools(void* value)
     ScratchPools* pools = (ScratchPools*)(value);
     {
         int32_t b = 0;
-        while (true) {
-            bool check_loop_4 = b < 256;
-            if (!check_loop_4) {
-                break;
-            }
-            while (true) {
-                bool check_loop_5 = (pools->buckets.items)[b] != ((void *)0);
-                if (!check_loop_5) {
-                    break;
-                }
+        while (b < 256) {
+            bool check_loop_4 = true;
+            (void)check_loop_4;
+            while ((pools->buckets.items)[b] != ((void *)0)) {
+                bool check_loop_5 = true;
+                (void)check_loop_5;
                 CompilerScratch* pool = (pools->buckets.items)[b];
                 CompilerScratch** value_0 = &(pools->buckets.items[b]);
                 (*value_0) = pool->next;
-                while (true) {
-                    bool check_loop_6 = pool->count != 0;
-                    if (!check_loop_6) {
-                        break;
-                    }
+                while (pool->count != 0) {
+                    bool check_loop_6 = true;
+                    (void)check_loop_6;
                     S15Callback0 value_1 = pool->destroy;
                     int32_t value_2 = context_types_S15SupportPre3(&(pool->count));
                     value_1((pool->items.items)[value_2]);
@@ -362,19 +350,15 @@ CompilerContextScratch(void* key, S15Callback0 destroy)
     (void)sizeof("ziran.c.export-root");
     void* value_0 = CompilerCurrentStorage(11, (size_t)(sizeof(ScratchPools)), compilation_context_free_scratch_pools);
     ScratchPools* pools = (ScratchPools*)(value_0);
-    while (true) {
-        bool check_loop_7 = zir_foreign_compilation_context__S15FlagTake((void*)(&(pools->lock))) != 0;
-        if (!check_loop_7) {
-            break;
-        }
+    while (zir_foreign_compilation_context__S15FlagTake((void*)(&(pools->lock))) != 0) {
+        bool check_loop_7 = true;
+        (void)check_loop_7;
     }
     size_t hash = ((size_t)(key) >> (size_t)(3LL)) & (size_t)(255LL);
     CompilerScratch* pool = (pools->buckets.items)[hash];
-    while (true) {
-        bool check_loop_8 = pool != ((void *)0) && pool->key != key;
-        if (!check_loop_8) {
-            break;
-        }
+    while (pool != ((void *)0) && pool->key != key) {
+        bool check_loop_8 = true;
+        (void)check_loop_8;
         pool = pool->next;
     }
     if (!(pool != ((void *)0))) {
@@ -417,11 +401,9 @@ void*
 CompilerScratchTake(CompilerScratch* scratch)
 {
     (void)sizeof("ziran.c.export-root");
-    while (true) {
-        bool check_loop_9 = zir_foreign_compilation_context__S15FlagTake((void*)(&(scratch->lock))) != 0;
-        if (!check_loop_9) {
-            break;
-        }
+    while (zir_foreign_compilation_context__S15FlagTake((void*)(&(scratch->lock))) != 0) {
+        bool check_loop_9 = true;
+        (void)check_loop_9;
     }
     void* value_0 = (void *)0;
     if (scratch->count != 0) {
@@ -439,11 +421,9 @@ int32_t
 CompilerScratchPut(CompilerScratch* scratch, void* value)
 {
     (void)sizeof("ziran.c.export-root");
-    while (true) {
-        bool check_loop_10 = zir_foreign_compilation_context__S15FlagTake((void*)(&(scratch->lock))) != 0;
-        if (!check_loop_10) {
-            break;
-        }
+    while (zir_foreign_compilation_context__S15FlagTake((void*)(&(scratch->lock))) != 0) {
+        bool check_loop_10 = true;
+        (void)check_loop_10;
     }
     int32_t value_0 = 0;
     if (scratch->count < 16) {

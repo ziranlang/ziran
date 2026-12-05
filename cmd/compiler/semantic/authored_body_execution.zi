@@ -4,17 +4,93 @@
 BodyExecutionNode :: struct {
     statement: s32  // -1 is a guarded dispatch, otherwise original source syntax
     cleanup: s32  // -1 normal execution, otherwise the defer registration
+    reached: s32
 }
 BodyExecutionReport :: struct {
     nodes: Vec(BodyExecutionNode)
     edges: Vec(BodyFlowEdge)  // local execution-node identities; region is always -1
+    may_return_guard: s32
+    may_fallthrough_guard: s32
+    may_unreachable_exit_guard: s32
+    no_fallthrough_guard: s32
     complete: bool
 }
 DisposeBodyExecutionReport :: (report: *BodyExecutionReport) {
-    VecFree(report.nodes); VecFree(report.edges); report.complete = false
+    VecFree(report.nodes); VecFree(report.edges)
+    report.may_return_guard = 0; report.may_fallthrough_guard = 0
+    report.may_unreachable_exit_guard = 0; report.no_fallthrough_guard = 0
+    report.complete = false
 }
 
 #scope_file
+BodyExecutionReach :: (graph: *Graph, report: *BodyExecutionReport, statement: s32,
+    guard: s32, pending: *Vec(s32), queued: *Vec(bool), span: IR.ZirSourceSpan) -> bool {
+    if statement < 0 || guard == 0 { return true }
+    joined := Decisions.Any(*graph.environment.boolean, report.nodes[statement].reached, guard)
+    if joined == report.nodes[statement].reached { return true }
+    report.nodes[statement].reached = joined
+    if !queued.*[statement] {
+        if !VecPush(pending.*, statement) { return Fail(graph, span, "cannot schedule source cleanup reachability") }
+        queued.*[statement] = true
+    }
+    return Healthy(graph, span)
+}
+
+// Result exits belong to the expanded execution graph. A return evaluates its
+// value before cleanup, but an aborting or diverging cleanup never reaches that
+// return's exit. Reachability keeps each cloned continuation and guard distinct.
+BodyExecutionExits :: (graph: *Graph, report: *BodyExecutionReport, guard: s32,
+    span: IR.ZirSourceSpan) -> bool {
+    first_edge: Vec(s64); next_edge: Vec(s64); outgoing: Vec(s32)
+    pending: Vec(s32); queued: Vec(bool)
+    defer VecFree(first_edge); defer VecFree(next_edge); defer VecFree(outgoing)
+    defer VecFree(pending); defer VecFree(queued)
+    if !VecResize(first_edge, report.nodes.count) || !VecResize(next_edge, report.edges.count) ||
+        !VecResize(outgoing, report.nodes.count) || !VecResize(queued, report.nodes.count) {
+        return Fail(graph, span, "cannot index source cleanup reachability")
+    }
+    boolean := *graph.environment.boolean
+    entry: s32 = 0
+    for edge, index: report.edges[:] {
+        if edge.from < 0 {
+            entry = Decisions.Any(boolean, entry, edge.guard)
+            if !BodyExecutionReach(graph, report, edge.to, Decisions.All(boolean, guard, edge.guard), *pending, *queued, span) { return false }
+        } else {
+            outgoing[edge.from] = Decisions.Any(boolean, outgoing[edge.from], edge.guard)
+            next_edge[index] = first_edge[edge.from]
+            first_edge[edge.from] = index + 1
+        }
+    }
+    if !Decisions.Implies(boolean, guard, entry) { return Fail(graph, span, "source cleanup execution has incomplete entry coverage") }
+    while pending.count > 0 {
+        statement := pending[pending.count - 1]
+        unused VecResize(pending, pending.count - 1)
+        queued[statement] = false
+        cursor := first_edge[statement]
+        while cursor > 0 {
+            edge := report.edges[cursor - 1]
+            active := Decisions.All(boolean, report.nodes[statement].reached, edge.guard)
+            if !BodyExecutionReach(graph, report, edge.to, active, *pending, *queued, span) { return false }
+            cursor = next_edge[cursor - 1]
+        }
+    }
+    for node, index: report.nodes[:] {
+        if !Decisions.Implies(boolean, node.reached, outgoing[index]) {
+            return Fail(graph, span, "source cleanup execution has incomplete successor coverage")
+        }
+    }
+    for edge: report.edges[:] {
+        if edge.to >= 0 { continue }
+        reached := ifx edge.from < 0 then guard else report.nodes[edge.from].reached
+        active := Decisions.All(boolean, reached, edge.guard)
+        if edge.kind == .Return { report.may_return_guard = Decisions.Any(boolean, report.may_return_guard, active) }
+        else if edge.kind == .Unreachable { report.may_unreachable_exit_guard = Decisions.Any(boolean, report.may_unreachable_exit_guard, active) }
+        else { report.may_fallthrough_guard = Decisions.Any(boolean, report.may_fallthrough_guard, active) }
+    }
+    report.no_fallthrough_guard = Decisions.All(boolean, guard, Decisions.Not(boolean, report.may_fallthrough_guard))
+    return Healthy(graph, span)
+}
+
 BodyExecutionEdge :: (graph: *Graph, report: *BodyExecutionReport, from: s32, to: s32,
     kind: BodyFlowKind, guard: s32, span: IR.ZirSourceSpan) -> bool {
     if guard == 0 { return true }
@@ -130,7 +206,9 @@ BodyExecutionPrepend :: (graph: *Graph, report: *BodyExecutionReport, flow: *Bod
 #scope_export
 CollectBodyExecution :: (graph: *Graph, report: *BodyExecutionReport, flow: *BodyFlowReport) -> bool {
     source := Source(graph, flow.instance).functions[flow.function - 1]
-    if report.nodes.count != 0 || report.edges.count != 0 || report.complete {
+    if report.nodes.count != 0 || report.edges.count != 0 || report.complete ||
+        report.may_return_guard != 0 || report.may_fallthrough_guard != 0 ||
+        report.may_unreachable_exit_guard != 0 || report.no_fallthrough_guard != 0 {
         return Fail(graph, source.syntax.span, "source execution report is already populated")
     }
     if flow.pending || !flow.structure_complete || flow.incomplete_guard != 0 { return true }
@@ -167,6 +245,7 @@ CollectBodyExecution :: (graph: *Graph, report: *BodyExecutionReport, flow: *Bod
         }
         if !BodyExecutionEdge(graph, report, edge.from, tail, edge.kind, edge.guard, source.syntax.span) { return false }
     }
+    if !BodyExecutionExits(graph, report, flow.guard, source.syntax.span) { return false }
     report.complete = true
     return Healthy(graph, source.syntax.span)
 }

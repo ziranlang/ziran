@@ -1004,16 +1004,19 @@ return_block_end :: (fn: *IR.ZirFunction, begin: s32, end: s32) -> s32 {
     return end
 }
 
+// Move-state restoration retains its conservative structured criterion.
+// Procedure result reachability alone cannot prove ownership across loop
+// transfers: a moved value can reach a later iteration or the loop's exit.
 #scope_file
-branch_returns :: (fn: *IR.ZirFunction, begin: s32, end: s32, last: *s32) -> s32 {
+ownership_branch_exits :: (fn: *IR.ZirFunction, begin: s32, end: s32, last: *s32) -> s32 {
     CheckSet7(last, return_block_end(fn, begin, end))
-    returns: s32 = sequence_returns(fn, (begin + 1), (last)[0])
+    returns: s32 = ownership_sequence_exits(fn, (begin + 1), (last)[0])
     if ((((fn).stmts)[begin]).expr_root < 0) {
         return returns
     }
     next: s32 = ((last)[0] + 1)
     if (((next < end) && (cast(s32)((((fn).stmts)[next]).kind) == 6)) && ((((fn).stmts)[next]).is_else != 0)) {
-        alternative: s32 = branch_returns(fn, next, end, last)
+        alternative: s32 = ownership_branch_exits(fn, next, end, last)
         return cast(s32)((returns != 0) && (alternative != 0))
     }
     return 0
@@ -1026,7 +1029,7 @@ all_arms_return :: (fn: *IR.ZirFunction, begin: s32, last: *s32) -> s32 {
     index: s32 = begin
     while check_loop_147 := (((index < (fn).stmt_count) && (cast(s32)((((fn).stmts)[index]).kind) == 6)) && ((arms == 0) || ((((fn).stmts)[index]).is_else != 0))) {
         close: s32 = return_block_end(fn, index, (fn).stmt_count)
-        if ((close <= (index + 1)) || !(sequence_returns(fn, (index + 2), close) != 0)) {
+        if ((close <= (index + 1)) || !(ownership_sequence_exits(fn, (index + 2), close) != 0)) {
             return 0
         }
         CheckSet7(last, close)
@@ -1037,7 +1040,7 @@ all_arms_return :: (fn: *IR.ZirFunction, begin: s32, last: *s32) -> s32 {
 }
 
 #scope_file
-while_diverges :: (fn: *IR.ZirFunction, begin: s32, close: s32) -> s32 {
+ownership_while_diverges :: (fn: *IR.ZirFunction, begin: s32, close: s32) -> s32 {
     header: *IR.ZirStmt = cast(*IR.ZirStmt)(cast(usize)((fn).stmts) + cast(usize)(begin) * size_of(IR.ZirStmt))
     if (((header).expr_root < 0) || ((header).expr_root >= (fn).expr_count)) {
         return 0
@@ -1103,9 +1106,8 @@ while_diverges :: (fn: *IR.ZirFunction, begin: s32, close: s32) -> s32 {
     return diverges
 }
 
-#scope_export
-#program_export "private_check_sequence_returns"
-sequence_returns :: (fn: *IR.ZirFunction, begin: s32, end: s32) -> s32 {
+#scope_file
+ownership_sequence_exits :: (fn: *IR.ZirFunction, begin: s32, end: s32) -> s32 {
     {
         i: s32 = begin
         while check_loop_150 := (i < end) {
@@ -1118,17 +1120,17 @@ sequence_returns :: (fn: *IR.ZirFunction, begin: s32, end: s32) -> s32 {
             }
             if (cast(s32)(kind) == 6) {
                 last: s32
-                if (branch_returns(fn, i, end, *(last)) != 0) {
+                if (ownership_branch_exits(fn, i, end, *(last)) != 0) {
                     return 1
                 }
                 i = last
             } else {
                 if ((cast(s32)(kind) == 7) || (cast(s32)(kind) == 1)) {
                     last: s32 = return_block_end(fn, i, end)
-                    if ((cast(s32)(kind) == 1) && (sequence_returns(fn, (i + 1), last) != 0)) {
+                    if ((cast(s32)(kind) == 1) && (ownership_sequence_exits(fn, (i + 1), last) != 0)) {
                         return 1
                     }
-                    if ((cast(s32)(kind) == 7) && (while_diverges(fn, i, last) != 0)) {
+                    if ((cast(s32)(kind) == 7) && (ownership_while_diverges(fn, i, last) != 0)) {
                         return 1
                     }
                     i = last
@@ -1138,6 +1140,103 @@ sequence_returns :: (fn: *IR.ZirFunction, begin: s32, end: s32) -> s32 {
         }
     }
     return 0
+}
+
+// Checked native statements already contain each exit's expanded cleanup.
+// Follow their actual successors: a break after aborting cleanup is dead, and
+// a loop only diverges when no reachable edge leaves it. The same graph works
+// for a complete procedure or an isolated arm used while lowering if-case.
+#scope_file
+ReturnFlowNode :: struct { first: s32; second: s32; parent: s32; close: s32 }
+
+return_condition :: (fn: *IR.ZirFunction, root: s32) -> s32 {
+    if root < 0 || root >= fn.expr_count { return -1 }
+    node := fn.exprs[root]
+    if node.kind != .IDENT { return -1 }
+    name := IR.CText(node.name)
+    return ifx name == "true" then 1 else ifx name == "false" then 0 else -1
+}
+
+#scope_export
+#program_export "private_check_sequence_returns"
+sequence_returns :: (fn: *IR.ZirFunction, begin: s32, end: s32) -> s32 {
+    if begin < 0 || end > fn.stmt_count || begin >= end { return 0 }
+    count := end - begin
+    nodes := cast(*ReturnFlowNode)CompilerCalloc(cast(usize)count, size_of(ReturnFlowNode))
+    pending := cast(*s32)CompilerCalloc(cast(usize)count, size_of(s32))
+    reached := cast(*u8)CompilerCalloc(cast(usize)count, size_of(u8))
+    defer CompilerFree(cast(*void)nodes)
+    defer CompilerFree(cast(*void)pending)
+    defer CompilerFree(cast(*void)reached)
+    if nodes == null || pending == null || reached == null { return 0 }
+    depth: s32 = 0
+    for at: cast(s32)0..count - 1 {
+        statement := fn.stmts[begin + at]
+        nodes[at].first = at + 1
+        nodes[at].second = -1
+        nodes[at].close = -1
+        nodes[at].parent = ifx depth > 0 then pending[depth - 1] else -1
+        if statement.kind == .BLOCK_CLOSE {
+            if depth == 0 { return 0 }
+            depth -= 1
+            open := pending[depth]
+            nodes[at].parent = open
+            nodes[open].close = at
+        } else if statement.kind == .IF || statement.kind == .WHILE || statement.kind == .BLOCK_OPEN {
+            pending[depth] = at; depth += 1
+        } else if statement.kind == .IF_CASE || statement.kind == .FOR || statement.kind == .DEFER {
+            return 0
+        }
+    }
+    if depth != 0 { return 0 }
+    // Later arms provide the join after a complete else-if chain.
+    at := count - 1
+    while at >= 0 {
+        statement := fn.stmts[begin + at]
+        if statement.kind == .IF || statement.kind == .WHILE {
+            close := nodes[at].close
+            if close < 0 { return 0 }
+            next := close + 1
+            nodes[at].second = next
+            condition := return_condition(fn, statement.expr_root)
+            if statement.kind == .IF {
+                join := next
+                if next < count && fn.stmts[begin + next].kind == .IF && fn.stmts[begin + next].is_else != 0 {
+                    join = nodes[nodes[next].close].first
+                }
+                nodes[close].first = join
+                if statement.expr_root < 0 { condition = 1 }
+            } else { nodes[close].first = at }
+            if condition == 0 { nodes[at].first = -1 }
+            if condition == 1 { nodes[at].second = -1 }
+        } else if statement.kind == .RETURN || statement.kind == .UNREACHABLE {
+            nodes[at].first = -1
+        } else if statement.kind == .BREAK || statement.kind == .CONTINUE {
+            target := nodes[at].parent
+            while target >= 0 {
+                header := fn.stmts[begin + target]
+                if header.kind == .WHILE && (statement.target_id == 0 || statement.target_id == header.loop_id) { break }
+                target = nodes[target].parent
+            }
+            // Leaving an isolated arm supplies no result-exit evidence.
+            nodes[at].first = ifx target < 0 then count else ifx statement.kind == .CONTINUE then target else nodes[target].close + 1
+        }
+        at -= 1
+    }
+    queued: s32 = 1
+    pending[0] = 0; reached[0] = 1
+    while queued > 0 {
+        queued -= 1
+        here := pending[queued]
+        for choice: cast(s32)0..1 {
+            next := ifx choice == 0 then nodes[here].first else nodes[here].second
+            if next == count { return 0 }
+            if next >= 0 && reached[next] == 0 {
+                reached[next] = 1; pending[queued] = next; queued += 1
+            }
+        }
+    }
+    return 1
 }
 
 #scope_export

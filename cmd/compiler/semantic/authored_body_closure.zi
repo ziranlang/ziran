@@ -122,10 +122,12 @@ CollectReferencedBodyFlow :: (graph: *Graph, report: *BodyReferenceReport) -> bo
             if flow.pending { report.pending = true; return true }
             fact.structure_complete = flow.structure_complete
             fact.incomplete_guard = flow.incomplete_guard
-            fact.may_fallthrough_guard = flow.may_fallthrough_guard
             if flow.structure_complete && flow.incomplete_guard == 0 {
-                if !CheckBodyResultExits(graph, *flow) { return false }
+                execution: BodyExecutionReport
+                defer DisposeBodyExecutionReport(*execution)
+                if !CollectBodyExecution(graph, *execution, *flow) || !CheckBodyResultExits(graph, *flow, *execution) { return false }
                 if flow.pending { report.pending = true; return true }
+                fact.may_fallthrough_guard = execution.may_fallthrough_guard
                 fact.result_exits_checked = true
                 fact.capture_coverage = flow.gaps.count == 0
                 fact.end_fact = graph.facts.count
@@ -135,9 +137,6 @@ CollectReferencedBodyFlow :: (graph: *Graph, report: *BodyReferenceReport) -> bo
                     if !VecPush(report.edges, edge) { return Fail(graph, node.syntax.span, "cannot retain referenced source-body edges") }
                 }
                 fact.end_edge = report.edges.count
-                execution: BodyExecutionReport
-                defer DisposeBodyExecutionReport(*execution)
-                if !CollectBodyExecution(graph, *execution, *flow) { return false }
                 fact.execution_complete = execution.complete
                 fact.first_execution = report.executions.count
                 fact.first_execution_edge = report.execution_edges.count

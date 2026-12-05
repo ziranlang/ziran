@@ -114,11 +114,9 @@ static void
 document_free_documents(void* value)
 {
     ZirDocument* item = ((DocumentStore*)(value))->head;
-    while (true) {
-        bool check_loop_11 = item != ((void *)0);
-        if (!check_loop_11) {
-            break;
-        }
+    while (item != ((void *)0)) {
+        bool check_loop_11 = true;
+        (void)check_loop_11;
         ZirDocument* next = item->next;
         zir_encoded_foreign_8daeb8129dc8e394____ziran_foreign_20((void*)(item->line_offsets));
         zir_encoded_foreign_8daeb8129dc8e394____ziran_foreign_20((void*)(item));
@@ -144,11 +142,9 @@ DocumentDigest(void* bytes, size_t count, uint8_t* hex)
     zir_foreign_document__Sha256End(&(hash), (uint8_t*)(&(digest.items)));
     {
         size_t i = (size_t)(0LL);
-        while (true) {
-            bool check_loop_12 = i < (size_t)(sizeof(ParserArray32_u8));
-            if (!check_loop_12) {
-                break;
-            }
+        while (i < (size_t)(sizeof(ParserArray32_u8))) {
+            bool check_loop_12 = true;
+            (void)check_loop_12;
             uint8_t* value_0 = &(hex[(i * (size_t)(2LL))]);
             uint8_t value_1 = (document_DocumentDigest_digits.items)[(ZiShrS32((int32_t)((digest.items)[i]), (uint64_t)(4), 32))];
             (*value_0) = value_1;
@@ -170,11 +166,9 @@ document_find_document(uint8_t* path)
     {
         DocumentStore* value_0 = document_documents();
         ZirDocument* item = value_0->head;
-        while (true) {
-            bool check_loop_13 = item != ((void *)0);
-            if (!check_loop_13) {
-                break;
-            }
+        while (item != ((void *)0)) {
+            bool check_loop_13 = true;
+            (void)check_loop_13;
             ZirSourceSpan source = {.context = (struct CompilerContext *)((uint8_t*)((CompilerContext*)(item->context))), .file = item->file, .line = 0, .column = 0, .end_line = 0, .end_column = 0};
             bool value_1 = zir_foreign_document__strcmp(zir_foreign_document__SpanPath(source), path) != 0;
             if (!value_1) {
@@ -299,11 +293,9 @@ DocumentRecord(uint8_t* path, uint8_t* bytes, size_t count)
     size_t lines = (size_t)(1LL);
     {
         size_t i = (size_t)(0LL);
-        while (true) {
-            bool check_loop_14 = i < count;
-            if (!check_loop_14) {
-                break;
-            }
+        while (i < count) {
+            bool check_loop_14 = true;
+            (void)check_loop_14;
             if ((int32_t)((int8_t)(bytes[i])) == 10) {
                 context_types_S15SupportPost4(&(lines));
             }
@@ -337,11 +329,9 @@ DocumentRecord(uint8_t* path, uint8_t* bytes, size_t count)
         size_t line = (size_t)(1LL);
         {
             size_t i = (size_t)(0LL);
-            while (true) {
-                bool check_loop_15 = i < count;
-                if (!check_loop_15) {
-                    break;
-                }
+            while (i < count) {
+                bool check_loop_15 = true;
+                (void)check_loop_15;
                 if ((int32_t)((int8_t)(bytes[i])) == 10) {
                     size_t value_8 = context_types_S15SupportPost4(&(line));
                     size_t* value_9 = &(item->line_offsets[value_8]);

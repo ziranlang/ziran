@@ -1182,10 +1182,9 @@ MapKeyComparable(ZirModule* module, uint8_t* type, int32_t depth)
             (*value_12) = value_11;
             value_8 = value_11;
         }
-        bool check_loop_1 = value_8 == 1;
-        if (!check_loop_1) {
-            break;
-        }
+        if (!(value_8 == 1)) { break; }
+        bool check_loop_1 = true;
+        (void)check_loop_1;
         ZirModule* value_13 = (void *)0;
         if (owner != ((void *)0)) {
             value_13 = owner;
@@ -1379,11 +1378,9 @@ StandardScopedName(uint8_t* leaf, uint8_t* out, size_t size)
     {
         uint8_t* value_0 = parse_types_ParserCString(StringLiteral("std"));
         uint8_t* at = (uint8_t*)(value_0);
-        while (true) {
-            bool check_loop_2 = at[0] != 0;
-            if (!check_loop_2) {
-                break;
-            }
+        while (at[0] != 0) {
+            bool check_loop_2 = true;
+            (void)check_loop_2;
             hash = (uint64_t)((uint64_t)hash ^ (uint64_t)(at[0]));
             hash = (uint64_t)((uint64_t)hash * UINT64_C(1099511628211));
             uint8_t** value_1 = &(at);
@@ -1535,11 +1532,9 @@ frontend_ir_symbol_visit(SymbolVisit** visits, ZirModule* module, uint8_t* name,
     uint8_t* path = value_0;
     {
         SymbolVisit* visit = visits[0];
-        while (true) {
-            bool check_loop_3 = visit != (SymbolVisit*)(((void *)0));
-            if (!check_loop_3) {
-                break;
-            }
+        while (visit != (SymbolVisit*)(((void *)0))) {
+            bool check_loop_3 = true;
+            (void)check_loop_3;
             bool value_2 = visit->module == module;
             if (value_2) {
                 int32_t value_3 = 0;
@@ -1626,11 +1621,9 @@ frontend_ir_free_symbol_visits(SymbolVisits* visits)
 {
     {
         SymbolVisit* visit = visits->head;
-        while (true) {
-            bool check_loop_4 = visit != (SymbolVisit*)(((void *)0));
-            if (!check_loop_4) {
-                break;
-            }
+        while (visit != (SymbolVisit*)(((void *)0))) {
+            bool check_loop_4 = true;
+            (void)check_loop_4;
             SymbolVisit* next = visit->next;
             if (visit < (SymbolVisit*)(&(visits->local.items)) || visit >= (SymbolVisit*)(((size_t)((SymbolVisit*)(&(visits->local.items))) + ((size_t)(64LL) * sizeof(SymbolVisit))))) {
                 zir_encoded_foreign_778ce60459726ddd____ziran_foreign_72((void*)(visit));
@@ -1671,12 +1664,10 @@ frontend_ir_resolve_function_uncached(ZirModule* module, uint8_t* name, uint8_t*
         }
         {
             int32_t i = 0;
-            while (true) {
+            while (i < module->import_count) {
                 {
-                    bool check_loop_5 = i < module->import_count;
-                    if (!check_loop_5) {
-                        break;
-                    }
+                    bool check_loop_5 = true;
+                    (void)check_loop_5;
                     ZirImport* import_local = (ZirImport*)(((size_t)(module->imports) + ((size_t)(i) * sizeof(ZirImport))));
                     ZirModule* target = (ZirModule*)import_local->resolved_module;
                     bool value_12 = (int32_t)(((ZirImportKind)(import_local->kind))) != 2 || target == (ZirModule*)(((void *)0));
@@ -1708,11 +1699,9 @@ frontend_ir_resolve_function_uncached(ZirModule* module, uint8_t* name, uint8_t*
                     }
                     {
                         int32_t f = 0;
-                        while (true) {
-                            bool check_loop_6 = f < target->function_count;
-                            if (!check_loop_6) {
-                                break;
-                            }
+                        while (f < target->function_count) {
+                            bool check_loop_6 = true;
+                            (void)check_loop_6;
                             ZirFunction* candidate = (ZirFunction*)(((size_t)(target->functions) + ((size_t)(f) * sizeof(ZirFunction))));
                             bool value_26 = ir_PackageVisible(module, target, candidate->is_public, candidate->is_package_private, candidate->is_file_private);
                             if (value_26 && frontend_ir_name_equal((uint8_t*)(&(candidate->name)), (uint8_t*)(((size_t)(dot) + ((size_t)(1LL) * sizeof(uint8_t)))))) {
@@ -1872,12 +1861,10 @@ frontend_ir_resolve_function_uncached(ZirModule* module, uint8_t* name, uint8_t*
             ZirModule* target = frontend_ir_reachable_module(module, name, alias_length);
             {
                 int32_t f = 0;
-                while (true) {
+                while (target != (ZirModule*)(((void *)0)) && f < target->function_count) {
                     {
-                        bool check_loop_7 = target != (ZirModule*)(((void *)0)) && f < target->function_count;
-                        if (!check_loop_7) {
-                            break;
-                        }
+                        bool check_loop_7 = true;
+                        (void)check_loop_7;
                         ZirFunction* candidate = (ZirFunction*)(((size_t)(target->functions) + ((size_t)(f) * sizeof(ZirFunction))));
                         bool value_107 = ir_PackageVisible(module, target, candidate->is_public, candidate->is_package_private, candidate->is_file_private);
                         if (value_107 && frontend_ir_name_equal((uint8_t*)(&(candidate->name)), (uint8_t*)(((size_t)(dot) + ((size_t)(1LL) * sizeof(uint8_t)))))) {
@@ -1925,12 +1912,10 @@ frontend_ir_resolve_function_uncached(ZirModule* module, uint8_t* name, uint8_t*
     }
     {
         int32_t i = 0;
-        while (true) {
+        while (i < module->function_count) {
             {
-                bool check_loop_8 = i < module->function_count;
-                if (!check_loop_8) {
-                    break;
-                }
+                bool check_loop_8 = true;
+                (void)check_loop_8;
                 ZirFunction* candidate = (ZirFunction*)(((size_t)(module->functions) + ((size_t)(i) * sizeof(ZirFunction))));
                 bool value_125 = frontend_ir_name_equal((uint8_t*)(&(candidate->name)), name);
                 bool value_126 = !value_125;
@@ -2033,12 +2018,10 @@ frontend_ir_resolve_function_uncached(ZirModule* module, uint8_t* name, uint8_t*
     }
     {
         int32_t i = 0;
-        while (true) {
+        while (i < module->import_count) {
             {
-                bool check_loop_9 = i < module->import_count;
-                if (!check_loop_9) {
-                    break;
-                }
+                bool check_loop_9 = true;
+                (void)check_loop_9;
                 if (depth > 0 && !((module->imports[i]).is_using != 0)) {
                     int32_t* value_172 = &(i);
                     int32_t value_173 = 0;
@@ -2092,12 +2075,10 @@ frontend_ir_resolve_function_uncached(ZirModule* module, uint8_t* name, uint8_t*
                 }
                 {
                     int32_t f = 0;
-                    while (true) {
+                    while (f < imported->function_count) {
                         {
-                            bool check_loop_10 = f < imported->function_count;
-                            if (!check_loop_10) {
-                                break;
-                            }
+                            bool check_loop_10 = true;
+                            (void)check_loop_10;
                             ZirFunction* candidate = (ZirFunction*)(((size_t)(imported->functions) + ((size_t)(f) * sizeof(ZirFunction))));
                             bool value_195 = ir_PackageVisible(module, imported, candidate->is_public, candidate->is_package_private, candidate->is_file_private);
                             bool value_196 = !value_195;
@@ -2772,12 +2753,10 @@ frontend_ir_resolve_global_uncached(ZirModule* module, uint8_t* name, uint8_t* s
     if (dot == (uint8_t*)(((void *)0))) {
         {
             int32_t g = 0;
-            while (true) {
+            while (g < module->global_count) {
                 {
-                    bool check_loop_13 = g < module->global_count;
-                    if (!check_loop_13) {
-                        break;
-                    }
+                    bool check_loop_13 = true;
+                    (void)check_loop_13;
                     ZirGlobal* candidate = (ZirGlobal*)(((size_t)(module->globals) + ((size_t)(g) * sizeof(ZirGlobal))));
                     bool value_12 = frontend_ir_name_equal((uint8_t*)(&(candidate->name)), name);
                     bool value_13 = !value_12;
@@ -2891,12 +2870,10 @@ frontend_ir_resolve_global_uncached(ZirModule* module, uint8_t* name, uint8_t* s
     }
     {
         int32_t i = 0;
-        while (true) {
+        while (i < module->import_count) {
             {
-                bool check_loop_14 = i < module->import_count;
-                if (!check_loop_14) {
-                    break;
-                }
+                bool check_loop_14 = true;
+                (void)check_loop_14;
                 ZirImport* import_local = (ZirImport*)(((size_t)(module->imports) + ((size_t)(i) * sizeof(ZirImport))));
                 if (depth > 0 && !(import_local->is_using != 0)) {
                     int32_t* value_62 = &(i);
@@ -2977,12 +2954,10 @@ frontend_ir_resolve_global_uncached(ZirModule* module, uint8_t* name, uint8_t* s
                 uint8_t* symbol = value_93;
                 {
                     int32_t g = 0;
-                    while (true) {
+                    while (g < target->global_count) {
                         {
-                            bool check_loop_15 = g < target->global_count;
-                            if (!check_loop_15) {
-                                break;
-                            }
+                            bool check_loop_15 = true;
+                            (void)check_loop_15;
                             ZirGlobal* candidate = (ZirGlobal*)(((size_t)(target->globals) + ((size_t)(g) * sizeof(ZirGlobal))));
                             bool value_94 = candidate->is_static != 0 || candidate->is_file_private != 0;
                             bool value_95 = value_94;
@@ -3232,11 +3207,9 @@ frontend_ir_module_visit_slot(ZirModule** slots, size_t capacity, ZirModule* mod
     hash = hash * (size_t)(2246822507LL);
     hash = hash ^ (hash >> (size_t)(13LL));
     size_t slot = hash & (capacity - (size_t)(1LL));
-    while (true) {
-        bool check_loop_16 = slots[slot] != (ZirModule*)(((void *)0)) && slots[slot] != module;
-        if (!check_loop_16) {
-            break;
-        }
+    while (slots[slot] != (ZirModule*)(((void *)0)) && slots[slot] != module) {
+        bool check_loop_16 = true;
+        (void)check_loop_16;
         slot = (slot + (size_t)(1LL)) & (capacity - (size_t)(1LL));
     }
     return slot;
@@ -3261,11 +3234,9 @@ frontend_ir_visit_module(ModuleVisits* visits, ZirModule* module)
         zir_foreign_frontend_ir__memset((void*)(slots), 0, capacity * (size_t)(sizeof(void *)));
         {
             size_t i = (size_t)(0LL);
-            while (true) {
-                bool check_loop_17 = i < visits->capacity;
-                if (!check_loop_17) {
-                    break;
-                }
+            while (i < visits->capacity) {
+                bool check_loop_17 = true;
+                (void)check_loop_17;
                 if (visits->slots[i] != (ZirModule*)(((void *)0))) {
                     size_t value_1 = frontend_ir_module_visit_slot(slots, capacity, visits->slots[i]);
                     ZirModule** value_2 = &(slots[value_1]);
@@ -3328,12 +3299,10 @@ frontend_ir_reachable_module(ZirModule* module, uint8_t* name, size_t length)
     (*value_4) = (size_t)(sizeof(CoreArray64__IR_ZirModule)) / (size_t)(sizeof(void *));
     frontend_ir_visit_module(&(visits), module);
     ZirModule* found = (void *)0;
-    while (true) {
+    while (count != 0) {
         {
-            bool check_loop_18 = count != 0;
-            if (!check_loop_18) {
-                break;
-            }
+            bool check_loop_18 = true;
+            (void)check_loop_18;
             ModuleFrame* frame = (ModuleFrame*)(((size_t)(frames) + ((size_t)((count - (size_t)(1LL))) * sizeof(ModuleFrame))));
             if (frame->next >= frame->module->import_count) {
                 size_t* value_5 = &(count);
@@ -3420,11 +3389,9 @@ frontend_ir_local_type(ZirModule* module, uint8_t* name, uint8_t* source_path)
 {
     {
         int32_t i = 0;
-        while (true) {
-            bool check_loop_19 = i < module->type_count;
-            if (!check_loop_19) {
-                break;
-            }
+        while (i < module->type_count) {
+            bool check_loop_19 = true;
+            (void)check_loop_19;
             ZirType* type = (ZirType*)(((size_t)(module->types) + ((size_t)(i) * sizeof(ZirType))));
             bool value_0 = type->is_file_private != 0;
             bool value_1 = value_0;
@@ -3450,11 +3417,9 @@ frontend_ir_local_type(ZirModule* module, uint8_t* name, uint8_t* source_path)
     }
     {
         int32_t i = 0;
-        while (true) {
-            bool check_loop_20 = i < module->type_count;
-            if (!check_loop_20) {
-                break;
-            }
+        while (i < module->type_count) {
+            bool check_loop_20 = true;
+            (void)check_loop_20;
             ZirType* type = (ZirType*)(((size_t)(module->types) + ((size_t)(i) * sizeof(ZirType))));
             bool value_10 = zir_foreign_frontend_ir__strcmp((uint8_t*)(&(type->name)), name) != 0;
             if (!value_10 && frontend_ir_file_scope_visible_at(source_path, type->is_file_private, type->span) != 0) {
@@ -3520,9 +3485,7 @@ frontend_ir_imported_type(ZirModule* module, uint8_t* name, uint8_t* source_path
     while (true) {
         {
             bool goto_done = true;
-            if (!goto_done) {
-                break;
-            }
+            (void)goto_done;
             search = (TypeSearch){0};
             ZirModule*** value_0 = &(search.visits.slots);
             (*value_0) = (ZirModule**)(&(search.visits.small.items));
@@ -3569,12 +3532,10 @@ frontend_ir_imported_type(ZirModule* module, uint8_t* name, uint8_t* source_path
             }
             {
                 int32_t i = 0;
-                while (true) {
+                while (i < module->import_count) {
                     {
-                        bool check_loop_21 = i < module->import_count;
-                        if (!check_loop_21) {
-                            break;
-                        }
+                        bool check_loop_21 = true;
+                        (void)check_loop_21;
                         ZirImport* import_local = (ZirImport*)(((size_t)(module->imports) + ((size_t)(i) * sizeof(ZirImport))));
                         ZirModule* target = (ZirModule*)import_local->resolved_module;
                         bool value_22 = target == (ZirModule*)(((void *)0));
@@ -3660,12 +3621,10 @@ frontend_ir_imported_type(ZirModule* module, uint8_t* name, uint8_t* source_path
                 zir_loop_break_2: ;
             }
             status = 0;
-            while (true) {
+            while (search.count != 0) {
                 {
-                    bool check_loop_22 = search.count != 0;
-                    if (!check_loop_22) {
-                        break;
-                    }
+                    bool check_loop_22 = true;
+                    (void)check_loop_22;
                     size_t* value_58 = &(search.count);
                     size_t value_59 = 0;
                     {
@@ -3680,12 +3639,10 @@ frontend_ir_imported_type(ZirModule* module, uint8_t* name, uint8_t* source_path
                     int32_t declared = 0;
                     {
                         int32_t i = 0;
-                        while (true) {
+                        while (i < scope->type_count) {
                             {
-                                bool check_loop_23 = i < scope->type_count;
-                                if (!check_loop_23) {
-                                    break;
-                                }
+                                bool check_loop_23 = true;
+                                (void)check_loop_23;
                                 ZirType* candidate = (ZirType*)(((size_t)(scope->types) + ((size_t)(i) * sizeof(ZirType))));
                                 bool value_64 = candidate->is_file_private != 0;
                                 bool value_65 = value_64;
@@ -3763,12 +3720,10 @@ frontend_ir_imported_type(ZirModule* module, uint8_t* name, uint8_t* source_path
                     }
                     {
                         int32_t i = 0;
-                        while (true) {
+                        while (i < scope->import_count) {
                             {
-                                bool check_loop_24 = i < scope->import_count;
-                                if (!check_loop_24) {
-                                    break;
-                                }
+                                bool check_loop_24 = true;
+                                (void)check_loop_24;
                                 ZirImport* import_local = (ZirImport*)(((size_t)(scope->imports) + ((size_t)(i) * sizeof(ZirImport))));
                                 bool value_96 = !(import_local->is_using != 0);
                                 bool value_97 = value_96;
@@ -3923,12 +3878,10 @@ frontend_ir_find_type(ZirModule* module, uint8_t* name, uint8_t* source_path, Zi
         ZirModule* target = frontend_ir_reachable_module(module, name, (size_t)(((ptrdiff_t)(((size_t)(dot) - (size_t)(name))) / (ptrdiff_t)(sizeof(uint8_t)))));
         {
             int32_t i = 0;
-            while (true) {
+            while (target != (ZirModule*)(((void *)0)) && i < target->type_count) {
                 {
-                    bool check_loop_25 = target != (ZirModule*)(((void *)0)) && i < target->type_count;
-                    if (!check_loop_25) {
-                        break;
-                    }
+                    bool check_loop_25 = true;
+                    (void)check_loop_25;
                     ZirType* candidate = (ZirType*)(((size_t)(target->types) + ((size_t)(i) * sizeof(ZirType))));
                     bool value_17 = ir_PackageVisible(module, target, candidate->is_public, candidate->is_package_private, candidate->is_file_private);
                     if (value_17 && frontend_ir_name_equal((uint8_t*)(&(candidate->name)), (uint8_t*)(((size_t)(dot) + ((size_t)(1LL) * sizeof(uint8_t)))))) {
@@ -4012,12 +3965,10 @@ frontend_ir_exported_define_uncached(ZirModule* viewer, ZirModule* module, uint8
     (void)value_7;
     {
         int32_t d = 0;
-        while (true) {
+        while (d < module->define_count) {
             {
-                bool check_loop_26 = d < module->define_count;
-                if (!check_loop_26) {
-                    break;
-                }
+                bool check_loop_26 = true;
+                (void)check_loop_26;
                 ZirDefine* candidate = (ZirDefine*)(((size_t)(module->defines) + ((size_t)(d) * sizeof(ZirDefine))));
                 bool value_12 = ir_PackageVisible(viewer, module, candidate->is_public, candidate->is_package_private, candidate->is_file_private);
                 bool value_13 = !value_12;
@@ -4079,12 +4030,10 @@ frontend_ir_exported_define_uncached(ZirModule* viewer, ZirModule* module, uint8
     }
     {
         int32_t i = 0;
-        while (true) {
+        while (i < module->import_count) {
             {
-                bool check_loop_27 = i < module->import_count;
-                if (!check_loop_27) {
-                    break;
-                }
+                bool check_loop_27 = true;
+                (void)check_loop_27;
                 ZirImport* import_local = (ZirImport*)(((size_t)(module->imports) + ((size_t)(i) * sizeof(ZirImport))));
                 bool value_37 = !(import_local->is_using != 0);
                 bool value_38 = value_37;
@@ -4158,11 +4107,9 @@ frontend_ir_exported_define_depth(ZirModule* viewer, ZirModule* module, uint8_t*
 {
     {
         DefineVisit* visit = visits[0];
-        while (true) {
-            bool check_loop_28 = visit != (DefineVisit*)(((void *)0));
-            if (!check_loop_28) {
-                break;
-            }
+        while (visit != (DefineVisit*)(((void *)0))) {
+            bool check_loop_28 = true;
+            (void)check_loop_28;
             if (visit->module == module && visit->depth == depth) {
                 ZirDefine* value_0 = visit->definition;
                 ZirDefine* value_1 = (void *)0;
@@ -4262,12 +4209,10 @@ frontend_ir_define_once(DefineOnces* once, ZirModule* viewer, ZirModule* module,
     }
     {
         int32_t i = 0;
-        while (true) {
+        while (i < once->count) {
             {
-                bool check_loop_29 = i < once->count;
-                if (!check_loop_29) {
-                    break;
-                }
+                bool check_loop_29 = true;
+                (void)check_loop_29;
                 DefineOnce* seen = (DefineOnce*)(((size_t)((DefineOnce*)(&(once->items.items))) + ((size_t)(i) * sizeof(DefineOnce))));
                 if (seen->module != module) {
                     int32_t* value_0 = &(i);
@@ -4350,12 +4295,10 @@ frontend_ir_define_once(DefineOnces* once, ZirModule* viewer, ZirModule* module,
     int32_t tallest = 0;
     {
         int32_t d = 0;
-        while (true) {
+        while (d < module->define_count && status == 0) {
             {
-                bool check_loop_30 = d < module->define_count && status == 0;
-                if (!check_loop_30) {
-                    break;
-                }
+                bool check_loop_30 = true;
+                (void)check_loop_30;
                 ZirDefine* candidate = (ZirDefine*)(((size_t)(module->defines) + ((size_t)(d) * sizeof(ZirDefine))));
                 bool value_36 = ir_PackageVisible(viewer, module, candidate->is_public, candidate->is_package_private, candidate->is_file_private);
                 bool value_37 = !value_36;
@@ -4402,12 +4345,10 @@ frontend_ir_define_once(DefineOnces* once, ZirModule* viewer, ZirModule* module,
     }
     {
         int32_t i = 0;
-        while (true) {
+        while (i < module->import_count && status == 0) {
             {
-                bool check_loop_31 = i < module->import_count && status == 0;
-                if (!check_loop_31) {
-                    break;
-                }
+                bool check_loop_31 = true;
+                (void)check_loop_31;
                 ZirImport* import_local = (ZirImport*)(((size_t)(module->imports) + ((size_t)(i) * sizeof(ZirImport))));
                 bool value_51 = !(import_local->is_using != 0);
                 bool value_52 = value_51;
@@ -4521,11 +4462,9 @@ frontend_ir_exported_define_by_depth(ZirModule* viewer, ZirModule* module, uint8
     int32_t status = frontend_ir_exported_define_depth(viewer, module, name, depth, definition, owner, &(visits.head));
     {
         DefineVisit* visit = visits.head;
-        while (true) {
-            bool check_loop_32 = visit != (DefineVisit*)(((void *)0));
-            if (!check_loop_32) {
-                break;
-            }
+        while (visit != (DefineVisit*)(((void *)0))) {
+            bool check_loop_32 = true;
+            (void)check_loop_32;
             DefineVisit* next = visit->next;
             if (visit < (DefineVisit*)(&(visits.local.items)) || visit >= (DefineVisit*)(((size_t)((DefineVisit*)(&(visits.local.items))) + ((size_t)(96LL) * sizeof(DefineVisit))))) {
                 zir_encoded_foreign_778ce60459726ddd____ziran_foreign_72((void*)(visit));
@@ -4597,12 +4536,10 @@ frontend_ir_resolve_define_uncached(ZirModule* module, uint8_t* name, ZirDefine*
     uint8_t* symbol = value_18;
     {
         int32_t pass = 0;
-        while (true) {
+        while (pass < 2) {
             {
-                bool check_loop_33 = pass < 2;
-                if (!check_loop_33) {
-                    break;
-                }
+                bool check_loop_33 = true;
+                (void)check_loop_33;
                 if (dot != (uint8_t*)(((void *)0)) && pass == 0) {
                     int32_t* value_19 = &(pass);
                     int32_t value_20 = 0;
@@ -4625,12 +4562,10 @@ frontend_ir_resolve_define_uncached(ZirModule* module, uint8_t* name, ZirDefine*
                 int32_t count = value_25;
                 {
                     int32_t i = 0;
-                    while (true) {
+                    while (i < count) {
                         {
-                            bool check_loop_34 = i < count;
-                            if (!check_loop_34) {
-                                break;
-                            }
+                            bool check_loop_34 = true;
+                            (void)check_loop_34;
                             ZirImport* value_26 = (void *)0;
                             if (pass == 0) {
                                 value_26 = (void *)0;
@@ -4717,12 +4652,10 @@ frontend_ir_resolve_define_uncached(ZirModule* module, uint8_t* name, ZirDefine*
                             if (import_local == (ZirImport*)(((void *)0))) {
                                 {
                                     int32_t j = 0;
-                                    while (true) {
+                                    while (j < scope->define_count) {
                                         {
-                                            bool check_loop_35 = j < scope->define_count;
-                                            if (!check_loop_35) {
-                                                break;
-                                            }
+                                            bool check_loop_35 = true;
+                                            (void)check_loop_35;
                                             ZirDefine* candidate = (ZirDefine*)(((size_t)(scope->defines) + ((size_t)(j) * sizeof(ZirDefine))));
                                             bool value_61 = frontend_ir_file_scope_visible(module, candidate->is_file_private, candidate->span) != 0;
                                             bool value_62 = !value_61;
@@ -4892,10 +4825,9 @@ SymbolLookupsChanged(void)
     (void)sizeof("ziran.c.export-root");
     while (true) {
         bool value_0 = frontend_ir_CompilerAtomicFlagTestAndSet(&(symbol_lookup_lock));
-        bool check_loop_36 = value_0 != false;
-        if (!check_loop_36) {
-            break;
-        }
+        if (!(value_0 != false)) { break; }
+        bool check_loop_36 = true;
+        (void)check_loop_36;
     }
     SymbolLookups* lookups = frontend_ir_thread_symbol_lookups(zir_foreign_frontend_ir__CompilerThreadStateAddress());
     size_t* value_1 = &(lookups->generation);
@@ -4940,11 +4872,9 @@ frontend_ir_symbol_lookup_slot(SymbolLookup* items, size_t slots, ZirModule* mod
     size_t value_0 = (((((size_t)(module) >> (size_t)(4LL)) * (size_t)(31LL)) + (((size_t)(name) >> (size_t)(3LL)) * (size_t)(17LL))) + ((size_t)(path) >> (size_t)(3LL))) + (size_t)((uint32_t)(kind));
     size_t slot = (size_t)(((uint64_t)((uint64_t)(value_0) * UINT64_C(11400714819323198485))));
     slot = slot & (slots - (size_t)(1LL));
-    while (true) {
-        bool check_loop_37 = (items[slot]).name != (uint8_t*)(((void *)0)) && ((items[slot]).module != module || (items[slot]).name != name || (items[slot]).path != path || (uint32_t)((items[slot]).kind) != (uint32_t)(kind));
-        if (!check_loop_37) {
-            break;
-        }
+    while ((items[slot]).name != (uint8_t*)(((void *)0)) && ((items[slot]).module != module || (items[slot]).name != name || (items[slot]).path != path || (uint32_t)((items[slot]).kind) != (uint32_t)(kind))) {
+        bool check_loop_37 = true;
+        (void)check_loop_37;
         slot = (slot + (size_t)(1LL)) & (slots - (size_t)(1LL));
     }
     return slot;
@@ -5062,10 +4992,9 @@ frontend_ir_lookup_symbol_persistent(CompilerThread* thread, ZirModule* module, 
 {
     while (true) {
         bool value_0 = frontend_ir_CompilerAtomicFlagTestAndSet(&(symbol_lookup_lock));
-        bool check_loop_38 = value_0 != false;
-        if (!check_loop_38) {
-            break;
-        }
+        if (!(value_0 != false)) { break; }
+        bool check_loop_38 = true;
+        (void)check_loop_38;
     }
     SymbolLookups* lookups = frontend_ir_thread_symbol_lookups(thread);
     if (lookups->verify < 0) {
@@ -5090,11 +5019,9 @@ frontend_ir_lookup_symbol_persistent(CompilerThread* thread, ZirModule* module, 
         size_t live = (size_t)(0LL);
         {
             size_t i = (size_t)(0LL);
-            while (true) {
-                bool check_loop_39 = i < old_slots;
-                if (!check_loop_39) {
-                    break;
-                }
+            while (i < old_slots) {
+                bool check_loop_39 = true;
+                (void)check_loop_39;
                 int32_t value_7 = 0;
                 if ((old[i]).name != (uint8_t*)(((void *)0)) && (old[i]).generation == lookups->generation) {
                     value_7 = 1;
@@ -5113,11 +5040,9 @@ frontend_ir_lookup_symbol_persistent(CompilerThread* thread, ZirModule* module, 
             }
         }
         size_t slots = (size_t)(256LL);
-        while (true) {
-            bool check_loop_40 = slots < live * (size_t)(4LL);
-            if (!check_loop_40) {
-                break;
-            }
+        while (slots < live * (size_t)(4LL)) {
+            bool check_loop_40 = true;
+            (void)check_loop_40;
             slots = slots * (size_t)(2LL);
         }
         SymbolLookup** value_14 = &(lookups->items);
@@ -5133,11 +5058,9 @@ frontend_ir_lookup_symbol_persistent(CompilerThread* thread, ZirModule* module, 
         (*value_17) = (size_t)(0LL);
         {
             size_t i = (size_t)(0LL);
-            while (true) {
-                bool check_loop_41 = i < old_slots;
-                if (!check_loop_41) {
-                    break;
-                }
+            while (i < old_slots) {
+                bool check_loop_41 = true;
+                (void)check_loop_41;
                 if ((old[i]).name != (uint8_t*)(((void *)0)) && (old[i]).generation == lookups->generation) {
                     size_t value_18 = frontend_ir_symbol_lookup_slot(lookups->items, slots, (old[i]).module, (old[i]).name, (old[i]).path, (old[i]).kind);
                     SymbolLookup* value_19 = &(lookups->items[value_18]);
@@ -5460,11 +5383,9 @@ FindTypeAt(ZirModule* module, uint8_t* name, uint8_t* source_path, ZirModule** o
 static ZirType*
 frontend_ir_using_field_record(ZirModule* owner, uint8_t* type, ZirModule** next_owner)
 {
-    while (true) {
-        bool check_loop_42 = zir_encoded_foreign_778ce60459726ddd____ziran_foreign_78((int32_t)(type[0])) != 0;
-        if (!check_loop_42) {
-            break;
-        }
+    while (zir_encoded_foreign_778ce60459726ddd____ziran_foreign_78((int32_t)(type[0])) != 0) {
+        bool check_loop_42 = true;
+        (void)check_loop_42;
         uint8_t** value_0 = &(type);
         uint8_t* value_1 = (void *)0;
         {
@@ -5487,11 +5408,9 @@ frontend_ir_using_field_record(ZirModule* owner, uint8_t* type, ZirModule** next
             value_7 = value_10;
         }
         (void)value_7;
-        while (true) {
-            bool check_loop_43 = zir_encoded_foreign_778ce60459726ddd____ziran_foreign_78((int32_t)(type[0])) != 0;
-            if (!check_loop_43) {
-                break;
-            }
+        while (zir_encoded_foreign_778ce60459726ddd____ziran_foreign_78((int32_t)(type[0])) != 0) {
+            bool check_loop_43 = true;
+            (void)check_loop_43;
             uint8_t** value_12 = &(type);
             uint8_t* value_13 = (void *)0;
             {
@@ -5538,21 +5457,20 @@ frontend_ir_resolve_record_field(ZirModule* owner, ZirType* record, uint8_t* nam
     size_t offset = (size_t)(0LL);
     ZirTypeField field = {0};
     while (true) {
+        int32_t* value_3 = &(status);
+        int32_t value_4 = TypeNextField(record, &(offset), &(field));
+        int32_t value_5 = 0;
         {
-            int32_t* value_3 = &(status);
-            int32_t value_4 = TypeNextField(record, &(offset), &(field));
-            int32_t value_5 = 0;
-            {
-                int32_t* value_7 = value_3;
-                int32_t value_8 = value_4;
-                int32_t* value_9 = &(value_7[0]);
-                (*value_9) = value_8;
-                value_5 = value_8;
-            }
-            bool check_loop_44 = value_5 == 1;
-            if (!check_loop_44) {
-                break;
-            }
+            int32_t* value_7 = value_3;
+            int32_t value_8 = value_4;
+            int32_t* value_9 = &(value_7[0]);
+            (*value_9) = value_8;
+            value_5 = value_8;
+        }
+        if (!(value_5 == 1)) { break; }
+        {
+            bool check_loop_44 = true;
+            (void)check_loop_44;
             if (!(field.is_using != 0)) {
                 goto zir_loop_continue_1;
             }
@@ -6054,11 +5972,9 @@ DefaultIsLiteral(uint8_t* value)
 {
     (void)sizeof("ziran.c.export-root");
     size_t length = 0;
-    while (true) {
-        bool check_loop_53 = (int32_t)((int8_t)(value[0])) == 32 || (int32_t)((int8_t)(value[0])) == 9;
-        if (!check_loop_53) {
-            break;
-        }
+    while ((int32_t)((int8_t)(value[0])) == 32 || (int32_t)((int8_t)(value[0])) == 9) {
+        bool check_loop_53 = true;
+        (void)check_loop_53;
         uint8_t** value_0 = &(value);
         uint8_t* value_1 = (void *)0;
         {
@@ -6071,11 +5987,9 @@ DefaultIsLiteral(uint8_t* value)
         (void)value_1;
     }
     length = zir_encoded_foreign_778ce60459726ddd____ziran_foreign_69(value);
-    while (true) {
-        bool check_loop_54 = length > (size_t)(0LL) && ((int32_t)((int8_t)(value[(length - (size_t)(1LL))])) == 32 || (int32_t)((int8_t)(value[(length - (size_t)(1LL))])) == 9);
-        if (!check_loop_54) {
-            break;
-        }
+    while (length > (size_t)(0LL) && ((int32_t)((int8_t)(value[(length - (size_t)(1LL))])) == 32 || (int32_t)((int8_t)(value[(length - (size_t)(1LL))])) == 9)) {
+        bool check_loop_54 = true;
+        (void)check_loop_54;
         size_t* value_6 = &(length);
         size_t value_7 = 0;
         {
@@ -6127,12 +6041,10 @@ DefaultIsLiteral(uint8_t* value)
     if ((int32_t)((int8_t)(value[0])) == 34) {
         {
             size_t i = (size_t)(1LL);
-            while (true) {
+            while (i + (size_t)(1LL) < length) {
                 {
-                    bool check_loop_55 = i + (size_t)(1LL) < length;
-                    if (!check_loop_55) {
-                        break;
-                    }
+                    bool check_loop_55 = true;
+                    (void)check_loop_55;
                     if ((int32_t)((int8_t)(value[i])) == 92) {
                         size_t* value_28 = &(i);
                         size_t value_29 = 0;
@@ -6197,11 +6109,9 @@ DefaultIsLiteral(uint8_t* value)
         return 0;
     }
     {
-        while (true) {
-            bool check_loop_56 = i < length;
-            if (!check_loop_56) {
-                break;
-            }
+        while (i < length) {
+            bool check_loop_56 = true;
+            (void)check_loop_56;
             bool value_51 = zir_encoded_foreign_778ce60459726ddd____ziran_foreign_81((int32_t)(value[i])) != 0;
             if (!value_51 && (int32_t)((int8_t)(value[i])) != 46 && (int32_t)((int8_t)(value[i])) != 95) {
                 return 0;
@@ -6243,18 +6153,14 @@ FunctionDefaultHelperName(ZirFunction* function, int32_t parameter, uint8_t* out
     CoreArray3__u8 pieces = value_1;
     {
         int32_t i = 0;
-        while (true) {
-            bool check_loop_57 = (pieces.items)[i] != (uint8_t*)(((void *)0));
-            if (!check_loop_57) {
-                break;
-            }
+        while ((pieces.items)[i] != (uint8_t*)(((void *)0))) {
+            bool check_loop_57 = true;
+            (void)check_loop_57;
             {
                 uint8_t* p = (uint8_t*)((pieces.items)[i]);
-                while (true) {
-                    bool check_loop_58 = p[0] != 0;
-                    if (!check_loop_58) {
-                        break;
-                    }
+                while (p[0] != 0) {
+                    bool check_loop_58 = true;
+                    (void)check_loop_58;
                     hash = (uint64_t)((uint64_t)hash ^ (uint64_t)(p[0]));
                     hash = (uint64_t)((uint64_t)hash * (uint64_t)((size_t)(1099511628211LL)));
                     uint8_t** value_4 = &(p);
@@ -6291,18 +6197,14 @@ FunctionDefaultHelperName(ZirFunction* function, int32_t parameter, uint8_t* out
     CoreArray2_u32 numbers = value_16;
     {
         size_t i = (size_t)(0LL);
-        while (true) {
-            bool check_loop_59 = i < (size_t)(sizeof(CoreArray2_u32)) / (size_t)(sizeof(uint32_t));
-            if (!check_loop_59) {
-                break;
-            }
+        while (i < (size_t)(sizeof(CoreArray2_u32)) / (size_t)(sizeof(uint32_t))) {
+            bool check_loop_59 = true;
+            (void)check_loop_59;
             {
                 int32_t byte = 0;
-                while (true) {
-                    bool check_loop_60 = byte < 4;
-                    if (!check_loop_60) {
-                        break;
-                    }
+                while (byte < 4) {
+                    bool check_loop_60 = true;
+                    (void)check_loop_60;
                     uint32_t value_18 = (uint32_t)((uint32_t)((ZiShrU32((numbers.items)[i], (uint64_t)((uint32_t)(((int32_t)((uint32_t)byte * 8u)))), 32))) & 255u);
                     hash = (uint64_t)((uint64_t)hash ^ (uint64_t)(value_18));
                     hash = (uint64_t)((uint64_t)hash * (uint64_t)((size_t)(1099511628211LL)));
@@ -6826,9 +6728,7 @@ ExprKindName(ZirExprKind kind)
     ZirExprKind check_choice_61 = kind;
     while (true) {
         bool check_switch_61 = true;
-        if (!check_switch_61) {
-            break;
-        }
+        (void)check_switch_61;
         if (check_choice_61 == ((ZirExprKind)(1))) {
             return parse_types_ParserCString(StringLiteral("ident"));
         } else if (check_choice_61 == ((ZirExprKind)(2))) {
@@ -6878,9 +6778,7 @@ StmtKindName(ZirStmtKind kind)
     ZirStmtKind check_choice_62 = kind;
     while (true) {
         bool check_switch_62 = true;
-        if (!check_switch_62) {
-            break;
-        }
+        (void)check_switch_62;
         if (check_choice_62 == ((ZirStmtKind)(1))) {
             return parse_types_ParserCString(StringLiteral("block_open"));
         } else if (check_choice_62 == ((ZirStmtKind)(2))) {
@@ -6941,11 +6839,9 @@ frontend_ir_dump_expr(ZirFunction* fn, int32_t index, void* out, int32_t indent)
     expr = (ZirExpr*)(((size_t)(fn->exprs) + ((size_t)(index) * sizeof(ZirExpr))));
     {
         int32_t i = 0;
-        while (true) {
-            bool check_loop_63 = i < indent;
-            if (!check_loop_63) {
-                break;
-            }
+        while (i < indent) {
+            bool check_loop_63 = true;
+            (void)check_loop_63;
             uint8_t* value_0 = parse_types_ParserCString(StringLiteral("  "));
             zir_encoded_foreign_778ce60459726ddd____ziran_foreign_82(value_0, out);
             int32_t* value_1 = &(i);
@@ -6983,11 +6879,9 @@ frontend_ir_dump_expr(ZirFunction* fn, int32_t index, void* out, int32_t indent)
     }
     {
         int32_t child = expr->first_child;
-        while (true) {
-            bool check_loop_64 = child >= 0 && child < fn->expr_count;
-            if (!check_loop_64) {
-                break;
-            }
+        while (child >= 0 && child < fn->expr_count) {
+            bool check_loop_64 = true;
+            (void)check_loop_64;
             frontend_ir_dump_expr(fn, child, out, (int32_t)((uint32_t)indent + 1u));
             child = (fn->exprs[child]).next_sibling;
         }
@@ -7000,11 +6894,9 @@ frontend_ir_free_generated_outputs(void* value)
     GeneratedOutputs* outputs = (GeneratedOutputs*)(value);
     {
         int32_t i = 0;
-        while (true) {
-            bool check_loop_65 = i < outputs->count;
-            if (!check_loop_65) {
-                break;
-            }
+        while (i < outputs->count) {
+            bool check_loop_65 = true;
+            (void)check_loop_65;
             zir_encoded_foreign_778ce60459726ddd____ziran_foreign_72((void*)(outputs->paths[i]));
             int32_t* value_0 = &(i);
             int32_t value_1 = 0;
@@ -7049,11 +6941,9 @@ GeneratedOutputRecord(uint8_t* path)
     uint8_t* name = path;
     {
         int32_t i = 0;
-        while (true) {
-            bool check_loop_66 = i < outputs->count;
-            if (!check_loop_66) {
-                break;
-            }
+        while (i < outputs->count) {
+            bool check_loop_66 = true;
+            (void)check_loop_66;
             if (zir_foreign_frontend_ir__strcmp(outputs->paths[i], name) == 0) {
                 return;
             }
@@ -7146,12 +7036,10 @@ frontend_ir_same_file_bytes_with_buffers(uint8_t* left, uint8_t* right, SameFile
         value_2 = 1;
     }
     int32_t same = value_2;
-    while (true) {
+    while (same != 0) {
         {
-            bool check_loop_67 = same != 0;
-            if (!check_loop_67) {
-                break;
-            }
+            bool check_loop_67 = true;
+            (void)check_loop_67;
             size_t an = zir_foreign_frontend_ir__fread((void*)((uint8_t*)(&(buffers->abuf.items))), (size_t)(1LL), (size_t)(sizeof(CoreArray8192_u8)), a);
             size_t bn = zir_foreign_frontend_ir__fread((void*)((uint8_t*)(&(buffers->bbuf.items))), (size_t)(1LL), (size_t)(sizeof(CoreArray8192_u8)), b);
             bool value_3 = an != bn;
@@ -7297,11 +7185,9 @@ frontend_ir_same_type_application_at_depth(ZirModule* target_owner, ZirType* tar
             int32_t same = value_1;
             {
                 int32_t i = 0;
-                while (true) {
-                    bool check_loop_68 = i < target_count && same != 0;
-                    if (!check_loop_68) {
-                        break;
-                    }
+                while (i < target_count && same != 0) {
+                    bool check_loop_68 = true;
+                    (void)check_loop_68;
                     same = frontend_ir_same_type_argument(target_owner, (uint8_t*)(&(((target_args.items[i]).items)[0])), source_owner, (uint8_t*)(&(((source_args.items[i]).items)[0])), depth);
                     int32_t* value_2 = &(i);
                     int32_t value_3 = 0;
@@ -7365,11 +7251,9 @@ static size_t
 frontend_ir_field_slot(RecordFields** slots, size_t count, uint8_t* body, int32_t is_union)
 {
     size_t at = ((((size_t)(body) >> (size_t)(3LL)) * (size_t)(31LL)) + (size_t)((uint32_t)(is_union))) & (count - (size_t)(1LL));
-    while (true) {
-        bool check_loop_69 = slots[at] != (RecordFields*)(((void *)0)) && ((slots[at])->body != body || (slots[at])->is_union != is_union);
-        if (!check_loop_69) {
-            break;
-        }
+    while (slots[at] != (RecordFields*)(((void *)0)) && ((slots[at])->body != body || (slots[at])->is_union != is_union)) {
+        bool check_loop_69 = true;
+        (void)check_loop_69;
         at = (at + (size_t)(1LL)) & (count - (size_t)(1LL));
     }
     return at;
@@ -7381,11 +7265,9 @@ frontend_ir_free_record_fields(void* value)
     FieldSnapshots* fields = (FieldSnapshots*)(value);
     {
         size_t i = (size_t)(0LL);
-        while (true) {
-            bool check_loop_70 = i < fields->count;
-            if (!check_loop_70) {
-                break;
-            }
+        while (i < fields->count) {
+            bool check_loop_70 = true;
+            (void)check_loop_70;
             zir_encoded_foreign_778ce60459726ddd____ziran_foreign_72((void*)((fields->ids[i])->items));
             zir_encoded_foreign_778ce60459726ddd____ziran_foreign_72((void*)((fields->ids[i])->field_slots));
             zir_encoded_foreign_778ce60459726ddd____ziran_foreign_72((void*)(fields->ids[i]));
@@ -7411,11 +7293,9 @@ frontend_ir_named_field_slot(RecordFields* fields, uint8_t* name)
     size_t hash = (size_t)(2166136261LL);
     {
         uint8_t* at = (uint8_t*)(name);
-        while (true) {
-            bool check_loop_71 = at[0] != 0;
-            if (!check_loop_71) {
-                break;
-            }
+        while (at[0] != 0) {
+            bool check_loop_71 = true;
+            (void)check_loop_71;
             hash = (hash ^ (size_t)(at[0])) * (size_t)(16777619LL);
             uint8_t** value_0 = &(at);
             uint8_t* value_1 = (void *)0;
@@ -7432,10 +7312,9 @@ frontend_ir_named_field_slot(RecordFields* fields, uint8_t* name)
     size_t slot = hash & (fields->field_slot_count - (size_t)(1LL));
     while (true) {
         bool value_6 = fields->field_slots[slot] != 0;
-        bool check_loop_72 = value_6 && zir_foreign_frontend_ir__strcmp((uint8_t*)(&((fields->items[((int32_t)((uint32_t)(fields->field_slots[slot]) - 1u))]).name)), name) != 0;
-        if (!check_loop_72) {
-            break;
-        }
+        if (!(value_6 && zir_foreign_frontend_ir__strcmp((uint8_t*)(&((fields->items[((int32_t)((uint32_t)(fields->field_slots[slot]) - 1u))]).name)), name) != 0)) { break; }
+        bool check_loop_72 = true;
+        (void)check_loop_72;
         slot = (slot + (size_t)(1LL)) & (fields->field_slot_count - (size_t)(1LL));
     }
     return slot;
@@ -7468,11 +7347,9 @@ frontend_ir_fields_of(CompilerThread* thread, ZirType* record)
         zir_foreign_frontend_ir__memset((void*)(slots), 0, count * (size_t)(sizeof(void *)));
         {
             size_t i = (size_t)(0LL);
-            while (true) {
-                bool check_loop_73 = i < snapshots->count;
-                if (!check_loop_73) {
-                    break;
-                }
+            while (i < snapshots->count) {
+                bool check_loop_73 = true;
+                (void)check_loop_73;
                 RecordFields* entry = snapshots->ids[i];
                 size_t value_3 = frontend_ir_field_slot(slots, count, entry->body, entry->is_union);
                 RecordFields** value_4 = &(slots[value_3]);
@@ -7539,9 +7416,7 @@ frontend_ir_fields_of(CompilerThread* thread, ZirType* record)
         while (true) {
             {
                 bool check_loop_74 = true;
-                if (!check_loop_74) {
-                    break;
-                }
+                (void)check_loop_74;
                 zir_foreign_frontend_ir__ProfileCount(parse_types_ParserCString(StringLiteral("record_field_parse")));
                 Slice value_22 = ir_CBuffer(body, length);
                 Slice value_23 = value_22;
@@ -7638,11 +7513,9 @@ frontend_ir_fields_of(CompilerThread* thread, ZirType* record)
     (*value_58) = result;
     if (result->count > (size_t)(0LL)) {
         size_t slots = (size_t)(8LL);
-        while (true) {
-            bool check_loop_75 = slots < result->count * (size_t)(2LL);
-            if (!check_loop_75) {
-                break;
-            }
+        while (slots < result->count * (size_t)(2LL)) {
+            bool check_loop_75 = true;
+            (void)check_loop_75;
             slots = slots * (size_t)(2LL);
         }
         int32_t** value_59 = &(result->field_slots);
@@ -7653,11 +7526,9 @@ frontend_ir_fields_of(CompilerThread* thread, ZirType* record)
         (*value_61) = slots;
         {
             size_t i = (size_t)(0LL);
-            while (true) {
-                bool check_loop_76 = i < result->count;
-                if (!check_loop_76) {
-                    break;
-                }
+            while (i < result->count) {
+                bool check_loop_76 = true;
+                (void)check_loop_76;
                 size_t at = frontend_ir_named_field_slot(result, (uint8_t*)(&((result->items[i]).name)));
                 if (!(result->field_slots[at] != 0)) {
                     int32_t* value_62 = &(result->field_slots[at]);
@@ -7700,10 +7571,9 @@ frontend_ir_next_field_persistent(CompilerThread* thread, ZirType* record, size_
     size_t index = (size_t)(0LL);
     while (true) {
         bool value_5 = frontend_ir_CompilerAtomicFlagTestAndSet(&(record_fields_lock));
-        bool check_loop_77 = value_5 != false;
-        if (!check_loop_77) {
-            break;
-        }
+        if (!(value_5 != false)) { break; }
+        bool check_loop_77 = true;
+        (void)check_loop_77;
     }
     if (cursor[0] == (size_t)(0LL)) {
         fields = frontend_ir_fields_of(thread, record);
@@ -7776,10 +7646,9 @@ frontend_ir_TypeFindField_persistent(CompilerThread* thread, ZirType* record, ui
     }
     while (true) {
         bool value_0 = frontend_ir_CompilerAtomicFlagTestAndSet(&(record_fields_lock));
-        bool check_loop_78 = value_0 != false;
-        if (!check_loop_78) {
-            break;
-        }
+        if (!(value_0 != false)) { break; }
+        bool check_loop_78 = true;
+        (void)check_loop_78;
     }
     RecordFields* fields = frontend_ir_fields_of(thread, record);
     frontend_ir_CompilerAtomicFlagClear(&(record_fields_lock));
@@ -7810,10 +7679,9 @@ frontend_ir_TypeHasOnlyPrimitiveFields_persistent(CompilerThread* thread, ZirTyp
     }
     while (true) {
         bool value_0 = frontend_ir_CompilerAtomicFlagTestAndSet(&(record_fields_lock));
-        bool check_loop_79 = value_0 != false;
-        if (!check_loop_79) {
-            break;
-        }
+        if (!(value_0 != false)) { break; }
+        bool check_loop_79 = true;
+        (void)check_loop_79;
     }
     RecordFields* fields = frontend_ir_fields_of(thread, record);
     frontend_ir_CompilerAtomicFlagClear(&(record_fields_lock));
@@ -7931,10 +7799,9 @@ UnionFieldsSupported(ZirModule* module, ZirType* record, int32_t native)
             (*value_6) = value_5;
             value_2 = value_5;
         }
-        bool check_loop_80 = value_2 == 1;
-        if (!check_loop_80) {
-            break;
-        }
+        if (!(value_2 == 1)) { break; }
+        bool check_loop_80 = true;
+        (void)check_loop_80;
         ZirType* enumeration = FindType(module, (uint8_t*)(&(field.type)), (void *)0);
         uint8_t* value_7 = (void *)0;
         if (enumeration != (ZirType*)(((void *)0)) && enumeration->is_enum != 0) {
@@ -8181,11 +8048,9 @@ BitBuiltin(uint8_t* checked_name)
     }
     {
         int32_t i = 1;
-        while (true) {
-            bool check_loop_81 = i <= 4;
-            if (!check_loop_81) {
-                break;
-            }
+        while (i <= 4) {
+            bool check_loop_81 = true;
+            (void)check_loop_81;
             bool value_1 = zir_foreign_frontend_ir__strcmp(checked_name, parse_types_ParserCString((bit_builtins)[i])) != 0;
             if (!value_1) {
                 return i;
@@ -8211,11 +8076,9 @@ BitBuiltinName(uint8_t* source_name)
     (void)sizeof("ziran.c.export-root");
     {
         int32_t i = 1;
-        while (true) {
-            bool check_loop_82 = i <= 4;
-            if (!check_loop_82) {
-                break;
-            }
+        while (i <= 4) {
+            bool check_loop_82 = true;
+            (void)check_loop_82;
             bool value_0 = source_name != (uint8_t*)(((void *)0));
             bool value_1 = value_0;
             if (value_1) {
@@ -8304,9 +8167,7 @@ GoCHeader(uint8_t* package, uint8_t* header, size_t header_size)
         while (true) {
             {
                 bool check_loop_83 = true;
-                if (!check_loop_83) {
-                    break;
-                }
+                (void)check_loop_83;
                 if ((int32_t)((int8_t)(p[0])) == 47 || (int32_t)((int8_t)(p[0])) == 0) {
                     size_t length = (size_t)(((ptrdiff_t)(((size_t)(p) - (size_t)(segment))) / (ptrdiff_t)(sizeof(uint8_t))));
                     if (length == (size_t)(0LL) || (length == (size_t)(1LL) && (int32_t)((int8_t)(segment[0])) == 46) || (length == (size_t)(2LL) && (int32_t)((int8_t)(segment[0])) == 46 && (int32_t)((int8_t)(segment[1])) == 46)) {
@@ -8853,11 +8714,9 @@ static size_t
 frontend_ir_enum_slot(EnumValues** slots, size_t capacity, uint8_t* body, uint8_t* backing)
 {
     size_t slot = ((((size_t)(body) >> (size_t)(3LL)) * (size_t)(31LL)) + ((size_t)(backing) >> (size_t)(3LL))) & (capacity - (size_t)(1LL));
-    while (true) {
-        bool check_loop_84 = slots[slot] != ((void *)0) && ((slots[slot])->body != body || (slots[slot])->backing != backing);
-        if (!check_loop_84) {
-            break;
-        }
+    while (slots[slot] != ((void *)0) && ((slots[slot])->body != body || (slots[slot])->backing != backing)) {
+        bool check_loop_84 = true;
+        (void)check_loop_84;
         slot = (slot + (size_t)(1LL)) & (capacity - (size_t)(1LL));
     }
     return slot;
@@ -8869,11 +8728,9 @@ frontend_ir_free_enum_values(void* pointer)
     EnumSnapshots* snapshots = (EnumSnapshots*)(pointer);
     {
         size_t i = (size_t)(0LL);
-        while (true) {
-            bool check_loop_85 = i < snapshots->capacity;
-            if (!check_loop_85) {
-                break;
-            }
+        while (i < snapshots->capacity) {
+            bool check_loop_85 = true;
+            (void)check_loop_85;
             EnumValues* values = snapshots->slots[i];
             if (values != ((void *)0)) {
                 zir_encoded_foreign_778ce60459726ddd____ziran_foreign_72((void*)(values->entries));
@@ -8920,11 +8777,9 @@ frontend_ir_values_of(ZirType* type)
         }
         {
             size_t i = (size_t)(0LL);
-            while (true) {
-                bool check_loop_86 = i < (snapshots[0]).capacity;
-                if (!check_loop_86) {
-                    break;
-                }
+            while (i < (snapshots[0]).capacity) {
+                bool check_loop_86 = true;
+                (void)check_loop_86;
                 EnumValues* values = ((snapshots[0]).slots)[i];
                 if (values != ((void *)0)) {
                     size_t value_2 = frontend_ir_enum_slot(slots, capacity, values->body, values->backing);
@@ -9022,10 +8877,9 @@ EnumMemberValue(ZirType* type, uint8_t* wanted, int64_t* value)
     void* memory = zir_encoded_foreign_778ce60459726ddd____ziran_foreign_89();
     while (true) {
         bool value_0 = frontend_ir_CompilerAtomicFlagTestAndSet(&(enum_values_lock));
-        bool check_loop_87 = value_0 != false;
-        if (!check_loop_87) {
-            break;
-        }
+        if (!(value_0 != false)) { break; }
+        bool check_loop_87 = true;
+        (void)check_loop_87;
     }
     EnumValues* values = frontend_ir_values_of(type);
     frontend_ir_CompilerAtomicFlagClear(&(enum_values_lock));
@@ -9041,11 +8895,9 @@ EnumMemberValue(ZirType* type, uint8_t* wanted, int64_t* value)
     String name = StringView((const char *)(value_2).data, (size_t)(value_2).length);
     {
         size_t i = (size_t)(0LL);
-        while (true) {
-            bool check_loop_88 = i < values->count;
-            if (!check_loop_88) {
-                break;
-            }
+        while (i < values->count) {
+            bool check_loop_88 = true;
+            (void)check_loop_88;
             if ((StringEqual((values->entries[i]).name, name)) != false) {
                 if (value != (int64_t*)(((void *)0))) {
                     int64_t* value_3 = value;

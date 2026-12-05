@@ -180,11 +180,9 @@ check_simd_declares(ZirModule* module, uint8_t* name)
 {
     {
         int32_t i = 0;
-        while (true) {
-            bool check_loop_183 = i < module->function_count;
-            if (!check_loop_183) {
-                break;
-            }
+        while (i < module->function_count) {
+            bool check_loop_183 = true;
+            (void)check_loop_183;
             bool value_0 = zir_foreign_check_simd__strcmp((uint8_t*)(&((module->functions[i]).name)), name) != 0;
             if (!value_0) {
                 return 1;
@@ -233,11 +231,9 @@ check_simd_named_operation(Checker* c, uint8_t* name)
         }
         {
             int32_t i = 0;
-            while (true) {
-                bool check_loop_184 = i < c->module->import_count && module == (ZirModule*)(((void *)0));
-                if (!check_loop_184) {
-                    break;
-                }
+            while (i < c->module->import_count && module == (ZirModule*)(((void *)0))) {
+                bool check_loop_184 = true;
+                (void)check_loop_184;
                 ZirImport* import_local = (ZirImport*)(((size_t)(c->module->imports) + ((size_t)(i) * sizeof(ZirImport))));
                 bool value_8 = (int32_t)(((ZirImportKind)(import_local->kind))) == 2;
                 bool value_9 = value_8;
@@ -269,9 +265,7 @@ check_simd_constant_position(SimdOp* op, int32_t position)
     int32_t check_choice_185 = op->shape;
     while (true) {
         bool check_switch_185 = true;
-        if (!check_switch_185) {
-            break;
-        }
+        (void)check_switch_185;
         if (check_choice_185 == 11 || check_choice_185 == 12 || check_choice_185 == 6) {
             int32_t value_0 = 0;
             if (position == 1) {
@@ -304,9 +298,7 @@ check_simd_lane_position(SimdOp* op, int32_t position)
     int32_t check_choice_186 = op->shape;
     while (true) {
         bool check_switch_186 = true;
-        if (!check_switch_186) {
-            break;
-        }
+        (void)check_switch_186;
         if (check_choice_186 == 8) {
             return 1;
         } else if (check_choice_186 == 9) {
@@ -519,11 +511,9 @@ private_check_check_simd_call(Checker* c, int32_t index, uint8_t** result_type)
     int32_t count = 0;
     {
         int32_t child = e->first_child;
-        while (true) {
-            bool check_loop_187 = child >= 0;
-            if (!check_loop_187) {
-                break;
-            }
+        while (child >= 0) {
+            bool check_loop_187 = true;
+            (void)check_loop_187;
             if (count == 34) {
                 ZirSourceSpan value_5 = e->span;
                 zir_foreign_check_simd__error(c, value_5, check_types_CheckCString(StringLiteral("too many operands")), (uint8_t*)(&((display_storage_0[0]).items)));
@@ -608,11 +598,9 @@ private_check_check_simd_call(Checker* c, int32_t index, uint8_t** result_type)
     }
     {
         int32_t i = 0;
-        while (true) {
-            bool check_loop_188 = i < operand_count;
-            if (!check_loop_188) {
-                break;
-            }
+        while (i < operand_count) {
+            bool check_loop_188 = true;
+            (void)check_loop_188;
             int32_t child = ((children_storage_1[0]).items)[((int32_t)((uint32_t)first + (uint32_t)i))];
             uint8_t* type = zir_foreign_check_simd__expression_type(c, child);
             if (!(type[0] != 0)) {
@@ -688,11 +676,9 @@ private_check_check_simd_call(Checker* c, int32_t index, uint8_t** result_type)
     }
     {
         int32_t i = 0;
-        while (true) {
-            bool check_loop_189 = i < operand_count && !(c->inference_only != 0);
-            if (!check_loop_189) {
-                break;
-            }
+        while (i < operand_count && !(c->inference_only != 0)) {
+            bool check_loop_189 = true;
+            (void)check_loop_189;
             int32_t child = ((children_storage_1[0]).items)[((int32_t)((uint32_t)first + (uint32_t)i))];
             int32_t* value_34 = &((c->fn->exprs[child]).argument_index);
             (*value_34) = i;
@@ -782,11 +768,9 @@ check_simd_holds_wide_vector(ZirModule* module, uint8_t* type, int32_t depth)
     }
     size_t offset = (size_t)(0LL);
     ZirTypeField* field = (void *)0;
-    while (true) {
-        bool check_loop_190 = zir_foreign_check_simd__TypeNextFieldShared(record, &(offset), &(field)) == 1;
-        if (!check_loop_190) {
-            break;
-        }
+    while (zir_foreign_check_simd__TypeNextFieldShared(record, &(offset), &(field)) == 1) {
+        bool check_loop_190 = true;
+        (void)check_loop_190;
         ZirModule* value_2 = (void *)0;
         if (owner != ((void *)0)) {
             value_2 = owner;
@@ -829,11 +813,9 @@ check_simd_check_native_vectors(Checker* c, ZirFunction* fn)
     ZirParameters* parameters = zir_foreign_check_simd__ParametersOf(check_simd_FunctionArgs(fn));
     {
         int32_t i = 0;
-        while (true) {
-            bool check_loop_191 = i < parameters->count;
-            if (!check_loop_191) {
-                break;
-            }
+        while (i < parameters->count) {
+            bool check_loop_191 = true;
+            (void)check_loop_191;
             uint8_t* type = (parameters->items.items[i]).type;
             if (zir_foreign_check_simd__HoldsNativeVector(type) != 0) {
                 zir_foreign_check_simd__error(c, fn->span, (uint8_t*)(&((inside_storage_0[0]).items)), type);
@@ -876,11 +858,9 @@ check_simd_check_native_vectors(Checker* c, ZirFunction* fn)
     }
     {
         int32_t i = 0;
-        while (true) {
-            bool check_loop_192 = i < fn->stmt_count;
-            if (!check_loop_192) {
-                break;
-            }
+        while (i < fn->stmt_count) {
+            bool check_loop_192 = true;
+            (void)check_loop_192;
             if (zir_foreign_check_simd__HoldsNativeVector((uint8_t*)(fn->stmts[i]).type) != 0) {
                 zir_foreign_check_simd__error(c, (fn->stmts[i]).span, (uint8_t*)(&((inside_storage_0[0]).items)), (uint8_t*)(fn->stmts[i]).type);
                 return;
@@ -890,11 +870,9 @@ check_simd_check_native_vectors(Checker* c, ZirFunction* fn)
     }
     {
         int32_t x = 0;
-        while (true) {
-            bool check_loop_193 = x < fn->expr_count;
-            if (!check_loop_193) {
-                break;
-            }
+        while (x < fn->expr_count) {
+            bool check_loop_193 = true;
+            (void)check_loop_193;
             if (zir_foreign_check_simd__HoldsNativeVector((uint8_t*)(fn->exprs[x]).type) != 0) {
                 zir_foreign_check_simd__error(c, (fn->exprs[x]).span, (uint8_t*)(&((inside_storage_0[0]).items)), (uint8_t*)(fn->exprs[x]).type);
                 return;
@@ -925,11 +903,9 @@ private_check_check_simd_procedure(Checker* c, ZirFunction* fn)
     ZirParameters* parameters = zir_foreign_check_simd__ParametersOf(check_simd_FunctionArgs(fn));
     {
         int32_t i = 0;
-        while (true) {
-            bool check_loop_194 = i < parameters->count;
-            if (!check_loop_194) {
-                break;
-            }
+        while (i < parameters->count) {
+            bool check_loop_194 = true;
+            (void)check_loop_194;
             uint8_t* type = (parameters->items.items[i]).type;
             if (type != (uint8_t*)(((void *)0)) && (int32_t)((int8_t)(type[0])) == 46 && (int32_t)((int8_t)(type[1])) == 46) {
                 Checker* value_4 = c;
@@ -954,12 +930,10 @@ private_check_check_simd_procedure(Checker* c, ZirFunction* fn)
     }
     {
         int32_t x = 0;
-        while (true) {
+        while (x < fn->expr_count) {
             {
-                bool check_loop_195 = x < fn->expr_count;
-                if (!check_loop_195) {
-                    break;
-                }
+                bool check_loop_195 = true;
+                (void)check_loop_195;
                 ZirExpr* call = (ZirExpr*)(((size_t)(fn->exprs) + ((size_t)(x) * sizeof(ZirExpr))));
                 bool value_12 = (int32_t)(((ZirExprKind)(call->kind))) != 5 || ((uint8_t*)call->name) == (uint8_t*)(((void *)0));
                 bool value_13 = value_12;
@@ -975,11 +949,9 @@ private_check_check_simd_procedure(Checker* c, ZirFunction* fn)
                 int32_t native = check_simd_native_vector((uint8_t*)call->type);
                 {
                     int32_t child = call->first_child;
-                    while (true) {
-                        bool check_loop_196 = child >= 0 && !(wide != 0) && !(native != 0);
-                        if (!check_loop_196) {
-                            break;
-                        }
+                    while (child >= 0 && !(wide != 0) && !(native != 0)) {
+                        bool check_loop_196 = true;
+                        (void)check_loop_196;
                         wide = check_simd_holds_wide_vector(c->module, (uint8_t*)(fn->exprs[child]).type, 0);
                         native = check_simd_native_vector((uint8_t*)(fn->exprs[child]).type);
                         child = (fn->exprs[child]).next_sibling;

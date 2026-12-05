@@ -4,12 +4,27 @@
 
 #include <stdint.h>
 #include <stddef.h>
+#ifdef ZIRAN_CHECK_STATEMENT_H_PRIVATE
+#ifndef ZIRAN_TYPE_FORWARD_ReturnFlowNode
+#define ZIRAN_TYPE_FORWARD_ReturnFlowNode
+typedef struct ReturnFlowNode ReturnFlowNode;
+#endif
+#endif
 #include "ir.h"
 #include "check_types.h"
 #include "foreign.h"
 
 #ifdef __cplusplus
 extern "C" {
+#endif
+#ifdef ZIRAN_CHECK_STATEMENT_H_PRIVATE
+
+struct ReturnFlowNode {
+    int32_t first;
+    int32_t second;
+    int32_t parent;
+    int32_t close;
+};
 #endif
 uint8_t* private_check_storage_type_error(ZirModule* module, uint8_t* source, RecordPath* path, int32_t indirect, ValidatedRecords* checked, uint8_t* detail, size_t detail_capacity);
 uint8_t* private_check_local_storage_error(ZirModule* module, uint8_t* type);

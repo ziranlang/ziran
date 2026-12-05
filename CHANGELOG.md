@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+- Native return-path checking follows reachable statement edges after cleanup
+  expansion. Aborting cleanup before a loop exit and unreachable breaks no
+  longer cause false missing-return errors; reachable fallthrough still fails.
+  Named loops keep their condition on the loop edge, evaluated once per test,
+  while the scoped condition binding remains available in the body. The Go
+  importer restores that binding and labeled exits from exported loops,
+  including conditions with staged calls.
+
 - Native `#reads` callback checking follows local definitions through branch
   joins and loop backedges. Complete overwrites and iteration-local resets
   remove old aliases; surviving copies, returned aliases and byte writes
@@ -11,7 +19,9 @@
   exits, returns, loop transfers and case fallthrough. Cleanup runs in reverse
   registration order, observes aliases at the exit and keeps each continuation
   separate. Return values are checked before cleanup; aborted paths do not run
-  remaining cleanup.
+  remaining cleanup. Result-exit checking follows cleanup execution, accepting
+  aborting or diverging cleanup while still rejecting any reachable path that
+  falls through without a required return value.
 
 - Internal guarded-source callback analysis tracks protected inputs through
   branches and loops, including alias updates and iteration-local resets.

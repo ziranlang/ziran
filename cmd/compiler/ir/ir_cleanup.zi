@@ -801,7 +801,11 @@ lower_named_while_with_buffers :: (fn: *IR.ZirFunction, index: s32, name: *u8, c
         memset(cast(*void)(*((buffers).output)), 0, cast(usize)size_of(IR.ZirFunction))
         header = ((fn).stmts)[index]
         ok = 0
-        if ((snprintf(cast(*u8)(*(((buffers).declaration).items)), cast(usize)size_of(ParserArray4096_u8), ParserCString("%s: bool = %s"), name, condition) >= cast(s32)(cast(usize)size_of(ParserArray4096_u8))) || (snprintf(cast(*u8)(*(((buffers).check).items)), cast(usize)size_of(ParserArray4096_u8), ParserCString("if !%s {"), name) >= cast(s32)(cast(usize)size_of(ParserArray4096_u8)))) {
+        // The condition belongs on the loop edge, evaluated once per test.
+        // Its scoped Boolean binding is true whenever the body is entered.
+        // Keeping the condition here also preserves constant-loop evidence;
+        // a generated mutable alias and break would hide that evidence.
+        if ((snprintf(cast(*u8)(*(((buffers).declaration).items)), cast(usize)size_of(ParserArray4096_u8), ParserCString("%s: bool = true"), name) >= cast(s32)(cast(usize)size_of(ParserArray4096_u8))) || (snprintf(cast(*u8)(*(((buffers).check).items)), cast(usize)size_of(ParserArray4096_u8), ParserCString("while %s {"), condition) >= cast(s32)(cast(usize)size_of(ParserArray4096_u8)))) {
             return fail(*(header), ParserCString("named while condition exceeds statement limit"))
         }
         {
@@ -813,8 +817,8 @@ lower_named_while_with_buffers :: (fn: *IR.ZirFunction, index: s32, name: *u8, c
                 S14ParserPost1(*(i))
             }
         }
-        (header).text = KeepText(ParserCString("while true {"))
-        if ((((!(append(*((buffers).output), *(header)) != 0) || !(range_line(*((buffers).output), cast(IR.ZirStmtKind)(3), cast(*u8)(*(((buffers).declaration).items)), (header).span) != 0)) || !(range_line(*((buffers).output), cast(IR.ZirStmtKind)(6), cast(*u8)(*(((buffers).check).items)), (header).span) != 0)) || !(range_line(*((buffers).output), cast(IR.ZirStmtKind)(11), ParserCString("break"), (header).span) != 0)) || !(range_line(*((buffers).output), cast(IR.ZirStmtKind)(2), ParserCString("}"), (header).span) != 0)) {
+        (header).text = KeepText(cast(*u8)(*(((buffers).check).items)))
+        if (!(append(*((buffers).output), *(header)) != 0) || !(range_line(*((buffers).output), cast(IR.ZirStmtKind)(3), cast(*u8)(*(((buffers).declaration).items)), (header).span) != 0)) {
             break goto_done
         }
         {

@@ -8590,11 +8590,9 @@ private_parse_visible_compile_constants(ZirConsts* parsed, ZirConsts* future)
     }
     {
         int32_t i = 0;
-        while (true) {
-            bool loop_1 = i < parsed->count;
-            if (!loop_1) {
-                break;
-            }
+        while (i < parsed->count) {
+            bool loop_1 = true;
+            (void)loop_1;
             int32_t value_5 = parse_types_ParserPost0(&((visible_storage_0[0]).count));
             ZirConst* value_6 = &(((visible_storage_0[0]).items)[value_5]);
             (*value_6) = parsed->items[i];
@@ -8603,21 +8601,17 @@ private_parse_visible_compile_constants(ZirConsts* parsed, ZirConsts* future)
     }
     {
         int32_t i = 0;
-        while (true) {
-            bool loop_2 = i < extra;
-            if (!loop_2) {
-                break;
-            }
+        while (i < extra) {
+            bool loop_2 = true;
+            (void)loop_2;
             ZirConst* candidate = (ZirConst*)(((size_t)(future->items) + ((size_t)(i) * sizeof(ZirConst))));
             int32_t present = 0;
             {
                 int32_t j = 0;
-                while (true) {
+                while (j < parsed->count) {
                     {
-                        bool loop_3 = j < parsed->count;
-                        if (!loop_3) {
-                            break;
-                        }
+                        bool loop_3 = true;
+                        (void)loop_3;
                         bool value_7 = zir_foreign_parse_condition__strcmp((uint8_t*)(&(((parsed->items[j]).name).items)), (uint8_t*)(&(candidate->name.items))) != 0;
                         bool value_8 = !value_7;
                         if (value_8) {
@@ -8662,11 +8656,9 @@ parse_condition_add_visible_compile_defines(ZirModule* visible, ZirModule* parse
     (*value_2) = 0;
     {
         int32_t i = 0;
-        while (true) {
-            bool loop_4 = i < parsed->define_count;
-            if (!loop_4) {
-                break;
-            }
+        while (i < parsed->define_count) {
+            bool loop_4 = true;
+            (void)loop_4;
             int32_t value_3 = parse_types_ParserPost0(&(visible->define_count));
             ZirDefine* value_4 = &(visible->defines[value_3]);
             (*value_4) = parsed->defines[i];
@@ -8675,22 +8667,18 @@ parse_condition_add_visible_compile_defines(ZirModule* visible, ZirModule* parse
     }
     {
         int32_t i = 0;
-        while (true) {
+        while (i < constants->count) {
             {
-                bool loop_5 = i < constants->count;
-                if (!loop_5) {
-                    break;
-                }
+                bool loop_5 = true;
+                (void)loop_5;
                 ZirConst* constant = (ZirConst*)(((size_t)(constants->items) + ((size_t)(i) * sizeof(ZirConst))));
                 int32_t present = 0;
                 {
                     int32_t j = 0;
-                    while (true) {
+                    while (j < parsed->define_count) {
                         {
-                            bool loop_6 = j < parsed->define_count;
-                            if (!loop_6) {
-                                break;
-                            }
+                            bool loop_6 = true;
+                            (void)loop_6;
                             bool value_5 = zir_foreign_parse_condition__strcmp((uint8_t*)(&((parsed->defines[j]).name)), (uint8_t*)(&(constant->name.items))) != 0;
                             bool value_6 = !value_5;
                             if (value_6) {
@@ -8884,15 +8872,11 @@ private_parse_select_compile_condition(ZirModule* module, ZirConsts* consts, uin
     while (true) {
         {
             bool goto_not_ready = true;
-            if (!goto_not_ready) {
-                break;
-            }
+            (void)goto_not_ready;
             while (true) {
                 {
                     bool goto_selected = true;
-                    if (!goto_selected) {
-                        break;
-                    }
+                    (void)goto_selected;
                     source_module = module;
                     value = 0LL;
                     ZirConsts* value_2 = &(visible_storage_1[0]);
@@ -8998,12 +8982,10 @@ private_parse_select_compile_condition(ZirModule* module, ZirConsts* consts, uin
                     if (!(known != 0) && context != (CompileParseContext*)(((void *)0))) {
                         {
                             int32_t i = 0;
-                            while (true) {
+                            while (i < module->import_count) {
                                 {
-                                    bool loop_7 = i < module->import_count;
-                                    if (!loop_7) {
-                                        break;
-                                    }
+                                    bool loop_7 = true;
+                                    (void)loop_7;
                                     ZirImport* import_local = (ZirImport*)(((size_t)(module->imports) + ((size_t)(i) * sizeof(ZirImport))));
                                     if (((ZirModule*)import_local->resolved_module) != (ZirModule*)(((void *)0)) || ((int32_t)(((ZirImportKind)(import_local->kind))) != 1 && (int32_t)(((ZirImportKind)(import_local->kind))) != 2)) {
                                         parse_types_ParserPost0(&(i));
@@ -9011,12 +8993,10 @@ private_parse_select_compile_condition(ZirModule* module, ZirConsts* consts, uin
                                     }
                                     {
                                         int32_t m = 0;
-                                        while (true) {
+                                        while (m < context->program->module_count) {
                                             {
-                                                bool loop_8 = m < context->program->module_count;
-                                                if (!loop_8) {
-                                                    break;
-                                                }
+                                                bool loop_8 = true;
+                                                (void)loop_8;
                                                 ZirModule* candidate = (ZirModule*)(((size_t)(context->program->modules) + ((size_t)(m) * sizeof(ZirModule))));
                                                 bool value_35 = candidate != source_module;
                                                 if (value_35 && zir_foreign_parse_condition__strcmp((uint8_t*)(&(candidate->name)), (uint8_t*)(&(import_local->target))) == 0) {
@@ -9122,11 +9102,9 @@ parse_condition_outer_compile_ifx(ZirFunction* fn)
     ZirExpr* found = (void *)0;
     {
         int32_t i = 0;
-        while (true) {
-            bool loop_9 = i < fn->expr_count;
-            if (!loop_9) {
-                break;
-            }
+        while (i < fn->expr_count) {
+            bool loop_9 = true;
+            (void)loop_9;
             ZirExpr* expr = (ZirExpr*)(((size_t)(fn->exprs) + ((size_t)(i) * sizeof(ZirExpr))));
             bool value_0 = (int32_t)(((ZirExprKind)(expr->kind))) == 14;
             bool value_1 = value_0;
@@ -9174,11 +9152,9 @@ parse_condition_compile_size_of_ready(ZirModule* module, uint8_t* condition)
     if (value_0 != (uint8_t*)(((void *)0))) {
         {
             int32_t i = 0;
-            while (true) {
-                bool loop_10 = i < module->import_count;
-                if (!loop_10) {
-                    break;
-                }
+            while (i < module->import_count) {
+                bool loop_10 = true;
+                (void)loop_10;
                 bool value_1 = (int32_t)(((ZirImportKind)((module->imports[i]).kind))) == 1 || (int32_t)(((ZirImportKind)((module->imports[i]).kind))) == 2;
                 if (value_1 && ((ZirModule*)(module->imports[i]).resolved_module) == (ZirModule*)(((void *)0))) {
                     return 0;
@@ -9189,11 +9165,9 @@ parse_condition_compile_size_of_ready(ZirModule* module, uint8_t* condition)
     }
     {
         uint8_t* at = private_parse_find_unquoted(condition, parse_types_ParserCString(StringLiteral("size_of")), 1LL != 0);
-        while (true) {
-            bool loop_11 = at != (uint8_t*)(((void *)0));
-            if (!loop_11) {
-                break;
-            }
+        while (at != (uint8_t*)(((void *)0))) {
+            bool loop_11 = true;
+            (void)loop_11;
             uint8_t* value_2 = zir_foreign_parse_condition__skip_ws((uint8_t*)(((size_t)(at) + ((size_t)(7LL) * sizeof(uint8_t)))));
             uint8_t* start = (uint8_t*)(value_2);
             if ((int32_t)((int8_t)(start[0])) != 40) {
@@ -9202,11 +9176,9 @@ parse_condition_compile_size_of_ready(ZirModule* module, uint8_t* condition)
             parse_types_ParserPost2(&(start));
             uint8_t* end = start;
             int32_t depth = 1;
-            while (true) {
-                bool loop_12 = end[0] != 0 && depth > 0;
-                if (!loop_12) {
-                    break;
-                }
+            while (end[0] != 0 && depth > 0) {
+                bool loop_12 = true;
+                (void)loop_12;
                 if ((int32_t)((int8_t)(end[0])) == 40) {
                     parse_types_ParserPost0(&(depth));
                 } else {
@@ -9325,11 +9297,9 @@ parse_condition_lower_compile_ifx_value_with_buffers(uint8_t* value, size_t capa
 {
     {
         int32_t pass = 0;
-        while (true) {
-            bool loop_13 = pass < 128;
-            if (!loop_13) {
-                break;
-            }
+        while (pass < 128) {
+            bool loop_13 = true;
+            (void)loop_13;
             zir_foreign_parse_condition__memset((void*)(&(buffers->probe)), 0, (size_t)(sizeof(ZirFunction)));
             parse_condition_ParseExpr(&(buffers->probe), module, value, span);
             ZirExpr* expr = parse_condition_outer_compile_ifx(&(buffers->probe));
@@ -9374,21 +9344,17 @@ private_parse_lower_compile_ifx_function(ZirFunction* fn, ZirModule* module, Zir
     (void)sizeof("ziran.c.export-root");
     {
         int32_t pass = 0;
-        while (true) {
-            bool loop_14 = pass < 128;
-            if (!loop_14) {
-                break;
-            }
+        while (pass < 128) {
+            bool loop_14 = true;
+            (void)loop_14;
             parse_condition_StructureFunction(fn, module);
             ZirExpr* expr = parse_condition_outer_compile_ifx(fn);
             if (expr == (ZirExpr*)(((void *)0))) {
                 {
                     int32_t i = 0;
-                    while (true) {
-                        bool loop_15 = i < fn->stmt_count;
-                        if (!loop_15) {
-                            break;
-                        }
+                    while (i < fn->stmt_count) {
+                        bool loop_15 = true;
+                        (void)loop_15;
                         uint8_t* value_0 = (uint8_t*)(fn->stmts[i]).text;
                         uint8_t* value_1 = private_parse_find_unquoted(value_0, parse_types_ParserCString(StringLiteral("#ifx")), 0LL != 0);
                         if (value_1 != (uint8_t*)(((void *)0))) {
@@ -9404,12 +9370,10 @@ private_parse_lower_compile_ifx_function(ZirFunction* fn, ZirModule* module, Zir
             int32_t replaced = 0;
             {
                 int32_t i = 0;
-                while (true) {
+                while (i < fn->stmt_count) {
                     {
-                        bool loop_16 = i < fn->stmt_count;
-                        if (!loop_16) {
-                            break;
-                        }
+                        bool loop_16 = true;
+                        (void)loop_16;
                         ZirStmt* st = (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(i) * sizeof(ZirStmt))));
                         uint8_t* value_3 = private_parse_find_unquoted((uint8_t*)st->text, (uint8_t*)expr->text, 0LL != 0);
                         if (value_3 == (uint8_t*)(((void *)0))) {
@@ -9455,11 +9419,9 @@ parse_condition_function_has_compile_ifx(ZirFunction* fn)
 {
     {
         int32_t i = 0;
-        while (true) {
-            bool loop_17 = i < fn->stmt_count;
-            if (!loop_17) {
-                break;
-            }
+        while (i < fn->stmt_count) {
+            bool loop_17 = true;
+            (void)loop_17;
             uint8_t* value_0 = (uint8_t*)(((uint8_t*)(fn->stmts[i]).text));
             uint8_t* value_1 = private_parse_find_unquoted(value_0, parse_types_ParserCString(StringLiteral("#ifx")), 0LL != 0);
             if (value_1 != (uint8_t*)(((void *)0))) {
@@ -9476,11 +9438,9 @@ parse_condition_first_size_of(ZirFunction* fn, int32_t include_type_of)
 {
     {
         int32_t i = 0;
-        while (true) {
-            bool loop_18 = i < fn->expr_count;
-            if (!loop_18) {
-                break;
-            }
+        while (i < fn->expr_count) {
+            bool loop_18 = true;
+            (void)loop_18;
             bool value_0 = (int32_t)(((ZirExprKind)((fn->exprs[i]).kind))) == 13;
             bool value_1 = value_0;
             if (value_1) {
@@ -9566,11 +9526,9 @@ parse_condition_lower_size_of_value_with_buffers(uint8_t* value, size_t capacity
 {
     {
         int32_t pass = 0;
-        while (true) {
-            bool loop_19 = pass < 128;
-            if (!loop_19) {
-                break;
-            }
+        while (pass < 128) {
+            bool loop_19 = true;
+            (void)loop_19;
             zir_foreign_parse_condition__memset((void*)(&(buffers->probe)), 0, (size_t)(sizeof(ZirFunction)));
             parse_condition_ParseExpr(&(buffers->probe), module, value, span);
             ZirExpr* expr = parse_condition_first_size_of(&(buffers->probe), 1);
@@ -9630,11 +9588,9 @@ LowerLinkedCompileExpressions(ZirModule* module, int32_t allow_deferred)
     }
     {
         int32_t i = 0;
-        while (true) {
-            bool loop_20 = i < (constants_storage_0[0]).count;
-            if (!loop_20) {
-                break;
-            }
+        while (i < (constants_storage_0[0]).count) {
+            bool loop_20 = true;
+            (void)loop_20;
             ZirDefine* definition = (ZirDefine*)(((size_t)(module->defines) + ((size_t)(i) * sizeof(ZirDefine))));
             ZirConst* constant = (ZirConst*)(((size_t)((constants_storage_0[0]).items) + ((size_t)(i) * sizeof(ZirConst))));
             zir_foreign_parse_condition__copy_text((uint8_t*)(&(constant->name.items)), (size_t)(sizeof(ParserArray128_u8)), (uint8_t*)(&(definition->name)));
@@ -9649,11 +9605,9 @@ LowerLinkedCompileExpressions(ZirModule* module, int32_t allow_deferred)
     }
     {
         int32_t i = 0;
-        while (true) {
-            bool loop_21 = i < module->define_count;
-            if (!loop_21) {
-                break;
-            }
+        while (i < module->define_count) {
+            bool loop_21 = true;
+            (void)loop_21;
             ZirDefine* definition = (ZirDefine*)(((size_t)(module->defines) + ((size_t)(i) * sizeof(ZirDefine))));
             uint8_t* before = (uint8_t*)definition->value;
             zir_foreign_parse_condition__copy_text((uint8_t*)(&(module->lookup_path)), (size_t)(sizeof(ParserArray1024_u8)), zir_foreign_parse_condition__SpanPath(definition->span));
@@ -9702,11 +9656,9 @@ LowerLinkedCompileExpressions(ZirModule* module, int32_t allow_deferred)
     }
     {
         int32_t i = 0;
-        while (true) {
-            bool loop_22 = i < module->global_count;
-            if (!loop_22) {
-                break;
-            }
+        while (i < module->global_count) {
+            bool loop_22 = true;
+            (void)loop_22;
             ZirGlobal* global = (ZirGlobal*)(((size_t)(module->globals) + ((size_t)(i) * sizeof(ZirGlobal))));
             uint8_t* before = (uint8_t*)global->init;
             zir_foreign_parse_condition__copy_text((uint8_t*)(&(module->lookup_path)), (size_t)(sizeof(ParserArray1024_u8)), zir_foreign_parse_condition__SpanPath(global->span));
@@ -9746,11 +9698,9 @@ LowerLinkedCompileExpressions(ZirModule* module, int32_t allow_deferred)
     }
     {
         int32_t i = 0;
-        while (true) {
-            bool loop_23 = i < module->function_count;
-            if (!loop_23) {
-                break;
-            }
+        while (i < module->function_count) {
+            bool loop_23 = true;
+            (void)loop_23;
             ZirFunction* fn = (ZirFunction*)(((size_t)(module->functions) + ((size_t)(i) * sizeof(ZirFunction))));
             zir_foreign_parse_condition__copy_text((uint8_t*)(&(module->lookup_path)), (size_t)(sizeof(ParserArray1024_u8)), zir_foreign_parse_condition__SpanPath(fn->span));
             zir_foreign_parse_condition__SymbolLookupsChanged();

@@ -74,14 +74,11 @@ func (c *converter) labeledLoop(s *ast.LabeledStmt, out io.Writer, depth int) bo
 	return false
 }
 
-// A named while condition remains a scoped bool in Go, followed by its exit
-// guard. Reconstruct the binding so both its reads and labeled exits survive.
+// A named while keeps its condition on the loop edge and binds a scoped true
+// bool on entry. Staged conditions use the ordinary exporter exit guard.
+// Reconstruct both forms so condition effects and labeled exits survive.
 func (c *converter) namedWhile(loop *ast.ForStmt, label *ast.Ident, out io.Writer, depth int) bool {
-	if loop.Init != nil || loop.Post != nil || len(loop.Body.List) < 2 {
-		return false
-	}
-	truth := ident(loop.Cond)
-	if truth == nil || c.object(truth) != types.Universe.Lookup("true") {
+	if loop.Init != nil || loop.Post != nil {
 		return false
 	}
 	previous := maps.Clone(c.bindings)
@@ -92,43 +89,33 @@ func (c *converter) namedWhile(loop *ast.ForStmt, label *ast.Ident, out io.Write
 		}
 	}()
 	body := loop.Body.List
-	for i := 0; i+1 < len(body); i++ {
-		if i+2 < len(body) && c.shortCircuitTemporary(body[i], body[i+1], body[i+2]) {
-			i++
-			continue
-		}
-		if c.inlineValueTemporary(body[i], body[i+1]) {
-			continue
-		}
-		def, ok := body[i].(*ast.AssignStmt)
-		if !ok || def.Tok != token.DEFINE || len(def.Lhs) != 1 || len(def.Rhs) != 1 {
+	condition := ""
+	if loop.Cond == nil {
+		text, count := c.loopCondition(body)
+		if count == 0 {
 			return false
 		}
-		name := ident(def.Lhs[0])
-		if name == nil || !types.Identical(c.object(name).Type(), types.Typ[types.Bool]) {
-			return false
-		}
-		guard, ok := body[i+1].(*ast.IfStmt)
-		if !ok || guard.Init != nil || guard.Else != nil || len(guard.Body.List) != 1 {
-			return false
-		}
-		negation, ok := ast.Unparen(guard.Cond).(*ast.UnaryExpr)
-		if !ok || negation.Op != token.NOT || !sameExpr(c, negation.X, name) {
-			return false
-		}
-		exit, ok := guard.Body.List[0].(*ast.BranchStmt)
-		if !ok || exit.Tok != token.BREAK || exit.Label != nil {
-			return false
-		}
-		binding := c.expr(name)
-		c.bindLoop(label, binding)
-		writeLine(out, depth, "while "+binding+" := "+c.expr(def.Rhs[0])+" {")
-		c.block(body[i+2:], out, depth+1, nil)
-		writeLine(out, depth, "}")
-		matched = true
-		return true
+		condition = text
+		body = body[count:]
+	} else {
+		condition = c.expr(loop.Cond)
 	}
-	return false
+	if len(body) == 0 {
+		return false
+	}
+	name, value := rangeDefinition(body[0])
+	truth := ident(value)
+	if name == nil || !types.Identical(c.object(name).Type(), types.Typ[types.Bool]) ||
+		truth == nil || c.object(truth) != types.Universe.Lookup("true") {
+		return false
+	}
+	binding := c.expr(name)
+	c.bindLoop(label, binding)
+	writeLine(out, depth, "while "+binding+" := "+condition+" {")
+	c.block(body[1:], out, depth+1, nil)
+	writeLine(out, depth, "}")
+	matched = true
+	return true
 }
 
 func rangeDefinition(stmt ast.Stmt) (*ast.Ident, ast.Expr) {

@@ -286,11 +286,9 @@ DuplicatePrefix(uint8_t* text, size_t limit)
 {
     (void)sizeof("ziran.c.export-root");
     size_t length = (size_t)(0LL);
-    while (true) {
-        bool check_loop_24 = length < limit && (int32_t)((int8_t)(text[length])) != 0;
-        if (!check_loop_24) {
-            break;
-        }
+    while (length < limit && (int32_t)((int8_t)(text[length])) != 0) {
+        bool check_loop_24 = true;
+        (void)check_loop_24;
         context_types_S15SupportPost4(&(length));
     }
     if (length == (size_t)(18446744073709551615ULL)) {
@@ -312,12 +310,10 @@ ReadFileLine(void* file, uint8_t** line, size_t* capacity)
     (void)sizeof("ziran.c.export-root");
     size_t length = (size_t)(0LL);
     int32_t value = 0;
-    while (true) {
+    while (context_types_S15SupportSet5(&(value), zir_encoded_foreign_69f800801812a5f0____ziran_foreign_27(file)) != (-1)) {
         {
-            bool check_loop_25 = context_types_S15SupportSet5(&(value), zir_encoded_foreign_69f800801812a5f0____ziran_foreign_27(file)) != (-1);
-            if (!check_loop_25) {
-                break;
-            }
+            bool check_loop_25 = true;
+            (void)check_loop_25;
             if (length + (size_t)(1LL) >= capacity[0]) {
                 size_t value_0 = 0;
                 if (capacity[0] < (size_t)(128LL)) {

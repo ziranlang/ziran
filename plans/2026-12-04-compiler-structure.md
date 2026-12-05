@@ -1,6 +1,6 @@
 # Compiler structure and efficiency
 
-`cmd/compiler/` has 251 maintained Ziran files and 205,939 physical lines.
+`cmd/compiler/` has 251 maintained Ziran files and 205,855 physical lines.
 This count includes comments and blanks; it excludes tests, generated bootstrap
 C, runtime C, command entry points outside `cmd/compiler`, and the standard
 library. The implementation and remaining work below concern sharing.
@@ -16,14 +16,14 @@ cmd/
 └── compiler/                                 files    lines
     ├── check/                                  13    26,023
     ├── frontend/                               26    26,128
-    ├── targets/                                16    18,437
+    ├── targets/                                16    18,246
     │   ├── x86_64/
     │   ├── aarch64/
     │   ├── armv7/
     │   └── arm/                         shared ARM byte writer
     ├── ir/                                     10    19,586
-    ├── c/                                      14    18,340
-    ├── machine/                                22    16,031
+    ├── c/                                      14    18,347
+    ├── machine/                                22    16,131
     ├── runtime/                                13    14,021
     ├── semantic/                               60    13,404
     ├── ts/                                      7     8,665
@@ -117,6 +117,38 @@ Standalone seed consumers declare their shared header provider paths explicitly.
 All 272 retained cases execute without reused results; the update and independent
 bootstrap proofs both pass for all 97 roots in that exact layout.
 
+## Shared native encoder operands and traversal
+
+`machine/encode.zi` owns typed physical-register validation, aggregate
+construction in member order, and the ARM function/block/instruction walk.
+Target adapters retain their scalar/float-width predicates, allowed registers,
+stack addressing, memory operations, prologues, inline assembly and instruction
+encoding. ARMv7 still excludes its scratch pair from typed values and retains
+its existing float-size acceptance rule.
+
+The shared helpers remove 91 net maintained compiler lines. Both ARM passes
+still charge the same work, visit functions and blocks in the same order, and
+require the writing pass to reproduce measured instruction offsets. Register
+and aggregate errors retain their original first-error fields and output-owner
+behavior. This is a source-size change, with no timing or memory claim.
+
+Temporary comparisons match 65 complete encoded images and 217 full diagnostic
+tuples on x86-64, AArch64 and ARMv7, including function/block/instruction offsets,
+relocations and deterministic work counts. Added aggregate cases cover nested
+stack-record copies and arrays with 0, 1, 2 and 17 elements across each implemented
+Linux, Android and Windows row; x86 Android retains its explicit rejection.
+These images are correctness comparisons, not CPU execution or timing evidence.
+Generated fixture C/header output grows by 53 lines on x86-64, 53 on AArch64
+and 35 on ARMv7, including the concrete callback declarations. The native
+encoder sources do not contribute files to the published bootstrap manifest.
+
+Together with the accompanying callback-name correction, maintained compiler
+source falls from 205,939 to 205,855 physical lines. Published bootstrap C/header
+output grows from 418,702 to 418,711 lines; those nine added lines belong to the
+C emitter correction. All 272 retained cases execute without reused results.
+The bootstrap update and independent proof both pass for all 97 roots in the
+exact published manifest layout.
+
 ## The shared lowering already exists
 
 ```text
@@ -152,20 +184,20 @@ ownership and source locations that machine IR has already lowered away.
 
 ## What 80% would mean
 
-An 80% compiler-source reduction would leave about 41,188 lines and remove 164,751.
+An 80% compiler-source reduction would leave about 41,171 lines and remove 164,684.
 All `targets/` code is only 8.9% of the compiler. Even counting the entire
-shared `machine/` and `objects/` folders gives 36,281 lines, or 17.6%. Those
+shared `machine/` and `objects/` folders gives 36,190 lines, or 17.6%. Those
 folders cannot account for an 80% whole-compiler reduction, and most of their
 code implements necessary behavior rather than duplication.
 
-A scan of exact cross-file 12-line windows covers 1,666 source lines, about
-0.8% of the compiler. Method: trim whitespace, omit blank lines, line comments
+A scan of exact cross-file 12-line windows covers 1,483 source lines, about
+0.72% of the compiler. Method: trim whitespace, omit blank lines, line comments
 and import lines, and retain windows containing at least 240 characters.
 Count each covered line once per file. This is an indicator of obvious
 sharing candidates, not a net deletion estimate: one implementation must
 remain, and equivalent algorithms with different spellings are not counted.
-The strongest pair is the AArch64/ARMv7 encoder pair, covering 385 matching
-lines per side; x86-64/AArch64 covers 310.
+The strongest pair is the AArch64/ARMv7 encoder pair, covering 324 matching
+lines per side; x86-64/AArch64 covers 267.
 
 An 80% reduction in compile time means a fivefold speedup. Even eliminating
 one phase entirely cannot achieve that unless it consumes at least 80% of
@@ -406,7 +438,7 @@ whole-compiler timing claim.
 
 | Area | Evidence and proposed boundary | Acceptance |
 | --- | --- | --- |
-| Encoder lifecycle | Compact function layout, preparation, offset agreement, owner release/exchange and the shared section builder are implemented. Type-member layout and scalar normalization live in `machine_ir.zi`; both verifiers use its relocation predicates, and the 64-bit encoders share relocation consumption and scratch constraints through `encode.zi`. The ARM measure/write lifecycle, native result record and empty diagnostic constructor are shared. x86-64 keeps its cold-trap and inline-frame orchestration. Share further orchestration only where target state and failure ownership remain explicit. | Identical deterministic images, error locations, size limits and failed-output ownership behavior on all three targets. Measure net source reduction after paying for shared helpers. |
+| Encoder lifecycle | Compact function layout, preparation, offset agreement, owner release/exchange and the shared section builder are implemented. Type-member layout and scalar normalization live in `machine_ir.zi`; both verifiers use its relocation predicates, and the 64-bit encoders share relocation consumption and scratch constraints through `encode.zi`. Typed value-register checks, aggregate member traversal, the ARM function/block/instruction walk, measure/write lifecycle, native result record and empty diagnostic constructor are shared. x86-64 keeps its cold-trap and inline-frame orchestration. Share further orchestration only where target state and failure ownership remain explicit. | Identical deterministic images, error locations, size limits and failed-output ownership behavior on all three targets. Measure net source reduction after paying for shared helpers. |
 | Image planning | Canonical function/global offsets, section validation, global initializers, static ARM data/fuel/trap state and ARM segment/text planning are shared. Further common container work should move only where it removes net duplication after paying for target hooks. `x86_image.zi` retains its dynamic linking, archives and host policy. | Preserve page alignment, permissions, zero fill, initialization order and relocation overflow rejection. Keep current dynamic linking and foreign-call support where implemented. |
 | Instruction descriptions | Parameter, vector, print and SIMD records, lane/operation IDs and shape kinds now have one definition in `ir.zi`; parameter-tail access also lives there. Width/sign/opcode decisions still recur in the target encoders and inline-assembly validation. Use shared descriptors for operand roles, legal widths and effects, with per-target encoding forms. Extend the current `MachineOpcode`, ABI and SIMD metadata instead of creating another semantics model. | Existing encoder and malformed-input cases remain equivalent; measure generated tables as well as handwritten source and build cost. Keep allocator and post-allocation verifier independent. |
 | Checked source export | C has separate expression/statement emitters, while `go_backend.zi` and `ts_source.zi` own large traversals. `portable_body.zi` already shares some body handling. Native lowering and C range analysis share the IR depth-first expression walker; exporters use the same parameter records. Extend it for control-flow walking and checked evaluation order; keep language-specific type spelling, integer rules, exceptions and runtime operations in their respective folders. | Existing C/Go/TS execution, source maps and supported roundtrip fixed points retain their behavior. Do not route source exporters through machine IR or erase language-specific semantics. |

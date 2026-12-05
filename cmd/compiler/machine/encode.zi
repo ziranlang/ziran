@@ -151,6 +151,106 @@ PlaceInstruction :: (state: *$S, index: s64, end: bool = false) -> bool {
     return true
 }
 
+ValueSize :: #type (type: MachineType) -> s64;
+RegisterPredicate :: #type (register: s32) -> bool;
+
+// Validate a typed physical operand before target-specific register use.
+// Width and register predicates retain each encoder's accepted forms.
+ValueRegister :: (state: *$S, local: s32, role: MachineOperandRole,
+    class: MachineRegisterClass, size: ValueSize, physical: RegisterPredicate, excluded: s32 = -1) -> s32 {
+    if local < 0 || local >= Current(state).operand_count { unused Fail(state, .Unsupported); return MachineNoId }
+    id := OperandId(state, local)
+    operand := state.program.operands[id]
+    if operand.kind != .Physical || operand.class != class || operand.role != role ||
+        operand.value == MachineNoId || size(TypeOf(state, operand)) < 0 ||
+        !physical(operand.id) || operand.id == excluded {
+        unused Fail(state, .Unsupported, id)
+        return MachineNoId
+    }
+    return operand.id
+}
+
+// Build aggregates in checked member order; targets supply memory operations.
+BuildAggregate :: (state: *$S, stack_memory: $K, copy_memory: $C, scalar_to_memory: $W) -> bool {
+    instruction := Current(state)
+    if instruction.operand_count < 1 { return Fail(state, .Unsupported) }
+    destination := OperandAt(state, 0)
+    if destination.kind != .StackObject || destination.class != .Stack || destination.role != .Define {
+        return Fail(state, .Unsupported, OperandId(state, 0))
+    }
+    memory := stack_memory(state, destination.id, OperandId(state, 0))
+    if state.diagnostic.problem != .None { return false }
+    for local: 1..instruction.operand_count - 1 {
+        source := OperandAt(state, local)
+        member: s32
+        offset: s64
+        if !MachineMember(state.program, TypeIdOf(state, destination), cast(u64)(local - 1), *member, *offset) ||
+            TypeIdOf(state, source) != member {
+            return Fail(state, .Unsupported, OperandId(state, local))
+        }
+        size := state.program.types[member].size
+        if source.class == .Stack {
+            if source.kind != .StackObject { return Fail(state, .Unsupported, OperandId(state, local)) }
+            source_memory := stack_memory(state, source.id, OperandId(state, local))
+            if state.diagnostic.problem != .None || !copy_memory(state, AtOffset(memory, offset), source_memory, size) {
+                return false
+            }
+        } else if !scalar_to_memory(state, source, OperandId(state, local), AtOffset(memory, offset), size) {
+            return false
+        }
+    }
+    aggregate := state.program.types[TypeIdOf(state, destination)]
+    member_count := aggregate.count
+    if aggregate.kind != .Array { member_count = cast(s64)aggregate.fields_count }
+    return instruction.operand_count - 1 == member_count
+}
+
+// The ARM encoders walk the same function/block/instruction layout in both passes.
+ArmPass :: (state: *$S, inline_function: $A, prologue: $P, instruction: $I) -> bool {
+    program := state.program
+    for function_index: cast(s64)0..program.functions.count - 1 {
+        state.function = cast(s32)function_index
+        state.block = MachineNoId
+        state.instruction = MachineNoId
+        function := program.functions[function_index]
+        if function.calling != .Internal {
+            if !Spend(state, 1) || !PlaceFunctionBegin(state, function_index) ||
+                !PlaceOffset(state, *state.functions[function_index].body) ||
+                !PlaceOffset(state, *state.functions[function_index].end) { return false }
+            continue
+        }
+        if !Spend(state, 1) || !PlaceFunctionBegin(state, function_index) { return false }
+        if state.assembly != null {
+            source := state.assembly.functions[function_index]
+            variant := MachineAbiAssemblyVariant(source, state.assembly.checks, program.target, state.features)
+            if variant >= 0 {
+                if !inline_function(state, function, source, source.variants[variant]) { return false }
+                continue
+            }
+        }
+        if !prologue(state) { return false }
+        if state.writer.failed { return Fail(state, .Limit) }
+        for block_id: function.block_begin..function.block_begin + function.block_count - 1 {
+            state.block = block_id
+            state.instruction = MachineNoId
+            state.flags_value = MachineNoId
+            if !Spend(state, 1) || !PlaceOffset(state, *state.block_begin[block_id]) { return false }
+            block := program.blocks[block_id]
+            for instruction_id: block.instruction_begin..block.instruction_begin + block.instruction_count - 1 {
+                state.instruction = instruction_id
+                if !PlaceInstruction(state, instruction_id) || !instruction(state) { return false }
+                if state.writer.failed { return Fail(state, .Limit) }
+                if !PlaceInstruction(state, instruction_id, true) { return false }
+            }
+        }
+        state.block = MachineNoId
+        state.instruction = MachineNoId
+        if !PlaceOffset(state, *state.functions[function_index].end) { return false }
+    }
+    if state.consumed != program.relocations.count { return Fail(state, .Relocation) }
+    return true
+}
+
 Current :: (state: *$S) -> MachineInstruction {
     return state.program.instructions[state.instruction]
 }

@@ -337,30 +337,14 @@ ZeroMemory :: (state: *State, destination: X86Operand, size: s64) -> bool {
 
 // Byte size of a general scalar the encoder can hold in a register, or -1.
 // A general physical register holding a typed value, or MachineNoId.
+ScalarSize :: (type: MachineType) -> s64 { return MachineScalarSize(type) }
+
 Register :: (state: *State, local: s32, role: MachineOperandRole) -> s32 {
-    if local < 0 || local >= Current(state).operand_count { unused Fail(state, .Unsupported); return MachineNoId }
-    id := OperandId(state, local)
-    operand := state.program.operands[id]
-    if operand.kind != .Physical || operand.class != .General || operand.role != role ||
-        operand.value == MachineNoId || MachineScalarSize(TypeOf(state, operand)) < 0 ||
-        !X86Register(operand.id) {
-        unused Fail(state, .Unsupported, id)
-        return MachineNoId
-    }
-    return operand.id
+    return Encode.ValueRegister(state, local, role, .General, ScalarSize, X86Register)
 }
 
 FloatRegister :: (state: *State, local: s32, role: MachineOperandRole) -> s32 {
-    if local < 0 || local >= Current(state).operand_count { unused Fail(state, .Unsupported); return MachineNoId }
-    id := OperandId(state, local)
-    operand := state.program.operands[id]
-    if operand.kind != .Physical || operand.class != .Float || operand.role != role ||
-        operand.value == MachineNoId || MachineFloatSize(TypeOf(state, operand)) < 0 ||
-        !X86Register(operand.id) {
-        unused Fail(state, .Unsupported, id)
-        return MachineNoId
-    }
-    return operand.id
+    return Encode.ValueRegister(state, local, role, .Float, MachineFloatSize, X86Register)
 }
 
 // Whether OBJECT lies in the caller's result memory, which this function's
@@ -1447,39 +1431,15 @@ MemoryToScalar :: (state: *State, operand: MachineOperand, operand_id: s32,
     return CopyMemory(state, destination, source, size)
 }
 
+StackMemoryProcedure :: #type (state: *State, object: s32, operand: s32) -> X86Operand;
+CopyMemoryProcedure :: #type (state: *State, destination: X86Operand, source: X86Operand, size: s64) -> bool;
+ScalarMemoryProcedure :: #type (state: *State, operand: MachineOperand, id: s32, destination: X86Operand, size: s64) -> bool;
+
 AggregateBuild :: (state: *State) -> bool {
-    instruction := Current(state)
-    if instruction.operand_count < 1 { return Fail(state, .Unsupported) }
-    destination := OperandAt(state, 0)
-    if destination.kind != .StackObject || destination.class != .Stack || destination.role != .Define {
-        return Fail(state, .Unsupported, OperandId(state, 0))
-    }
-    memory := StackMemory(state, destination.id, OperandId(state, 0))
-    if state.diagnostic.problem != .None { return false }
-    for local: 1..instruction.operand_count - 1 {
-        source := OperandAt(state, local)
-        member: s32
-        offset: s64
-        if !MachineMember(state.program, TypeIdOf(state, destination), cast(u64)(local - 1), *member, *offset) ||
-            TypeIdOf(state, source) != member {
-            return Fail(state, .Unsupported, OperandId(state, local))
-        }
-        size := state.program.types[member].size
-        if source.class == .Stack {
-            if source.kind != .StackObject { return Fail(state, .Unsupported, OperandId(state, local)) }
-            source_memory := StackMemory(state, source.id, OperandId(state, local))
-            if state.diagnostic.problem != .None || !CopyMemory(state, AtOffset(memory, offset), source_memory, size) {
-                return false
-            }
-        } else {
-            if !ScalarToMemory(state, source, OperandId(state, local),
-                AtOffset(memory, offset), size) { return false }
-        }
-    }
-    aggregate := state.program.types[TypeIdOf(state, destination)]
-    member_count := aggregate.count
-    if aggregate.kind != .Array { member_count = cast(s64)aggregate.fields_count }
-    return instruction.operand_count - 1 == member_count
+    stack_memory: StackMemoryProcedure = StackMemory
+    copy_memory: CopyMemoryProcedure = CopyMemory
+    scalar_to_memory: ScalarMemoryProcedure = ScalarToMemory
+    return Encode.BuildAggregate(state, stack_memory, copy_memory, scalar_to_memory)
 }
 
 // The memory and type of the aggregate operand LOCAL names: its frame object,

@@ -516,30 +516,14 @@ A64FloatRegister :: (register: s32) -> bool {
 }
 
 // A general physical register holding a typed value, or MachineNoId.
+ScalarSize :: (type: MachineType) -> s64 { return MachineScalarSize(type) }
+
 Register :: (state: *State, local: s32, role: MachineOperandRole) -> s32 {
-    if local < 0 || local >= Current(state).operand_count { unused Fail(state, .Unsupported); return MachineNoId }
-    id := OperandId(state, local)
-    operand := state.program.operands[id]
-    if operand.kind != .Physical || operand.class != .General || operand.role != role ||
-        operand.value == MachineNoId || MachineScalarSize(TypeOf(state, operand)) < 0 ||
-        !A64Register(operand.id) {
-        unused Fail(state, .Unsupported, id)
-        return MachineNoId
-    }
-    return operand.id
+    return Encode.ValueRegister(state, local, role, .General, ScalarSize, A64Register)
 }
 
 FloatRegister :: (state: *State, local: s32, role: MachineOperandRole) -> s32 {
-    if local < 0 || local >= Current(state).operand_count { unused Fail(state, .Unsupported); return MachineNoId }
-    id := OperandId(state, local)
-    operand := state.program.operands[id]
-    if operand.kind != .Physical || operand.class != .Float || operand.role != role ||
-        operand.value == MachineNoId || MachineFloatSize(TypeOf(state, operand)) < 0 ||
-        !A64FloatRegister(operand.id) {
-        unused Fail(state, .Unsupported, id)
-        return MachineNoId
-    }
-    return operand.id
+    return Encode.ValueRegister(state, local, role, .Float, MachineFloatSize, A64FloatRegister)
 }
 
 // Re-establishes the register representation of TYPE after an operation
@@ -1289,39 +1273,15 @@ MemoryToScalar :: (state: *State, operand: MachineOperand, operand_id: s32,
 }
 
 // Builds one aggregate stack object member by member.
+StackMemoryProcedure :: #type (state: *State, object: s32, operand: s32) -> A64Memory;
+CopyMemoryProcedure :: #type (state: *State, destination: A64Memory, source: A64Memory, size: s64) -> bool;
+ScalarMemoryProcedure :: #type (state: *State, operand: MachineOperand, id: s32, destination: A64Memory, size: s64) -> bool;
+
 AggregateBuild :: (state: *State) -> bool {
-    instruction := Current(state)
-    if instruction.operand_count < 1 { return Fail(state, .Unsupported) }
-    destination := OperandAt(state, 0)
-    if destination.kind != .StackObject || destination.class != .Stack || destination.role != .Define {
-        return Fail(state, .Unsupported, OperandId(state, 0))
-    }
-    memory := StackMemory(state, destination.id, OperandId(state, 0))
-    if state.diagnostic.problem != .None { return false }
-    for local: 1..instruction.operand_count - 1 {
-        source := OperandAt(state, local)
-        member: s32
-        offset: s64
-        if !MachineMember(state.program, TypeIdOf(state, destination), cast(u64)(local - 1), *member, *offset) ||
-            TypeIdOf(state, source) != member {
-            return Fail(state, .Unsupported, OperandId(state, local))
-        }
-        size := state.program.types[member].size
-        if source.class == .Stack {
-            if source.kind != .StackObject { return Fail(state, .Unsupported, OperandId(state, local)) }
-            source_memory := StackMemory(state, source.id, OperandId(state, local))
-            if state.diagnostic.problem != .None || !CopyMemory(state, AtOffset(memory, offset), source_memory, size) {
-                return false
-            }
-        } else {
-            if !ScalarToMemory(state, source, OperandId(state, local),
-                AtOffset(memory, offset), size) { return false }
-        }
-    }
-    aggregate := state.program.types[TypeIdOf(state, destination)]
-    member_count := aggregate.count
-    if aggregate.kind != .Array { member_count = cast(s64)aggregate.fields_count }
-    return instruction.operand_count - 1 == member_count
+    stack_memory: StackMemoryProcedure = StackMemory
+    copy_memory: CopyMemoryProcedure = CopyMemory
+    scalar_to_memory: ScalarMemoryProcedure = ScalarToMemory
+    return Encode.BuildAggregate(state, stack_memory, copy_memory, scalar_to_memory)
 }
 
 // The memory and type of aggregate operand LOCAL: a frame object, or a
@@ -3091,49 +3051,14 @@ InlineFunction :: (state: *State, function: MachineFunction, source: LirFunction
 
 // The shared two-pass walk: measure, then write into an exactly sized
 // buffer, requiring identical offsets and relocation counts.
+InlineProcedure :: #type (state: *State, function: MachineFunction, source: LirFunction,
+    variant: LirAssemblyVariant) -> bool;
+
 Pass :: (state: *State) -> bool {
-    program := state.program
-    for function_index: cast(s64)0..program.functions.count - 1 {
-        state.function = cast(s32)function_index
-        state.block = MachineNoId
-        state.instruction = MachineNoId
-        function := program.functions[function_index]
-        if function.calling != .Internal {
-            if !Spend(state, 1) || !PlaceFunctionBegin(state, function_index) ||
-                !PlaceOffset(state, *state.functions[function_index].body) ||
-                !PlaceOffset(state, *state.functions[function_index].end) { return false }
-            continue
-        }
-        if !Spend(state, 1) || !PlaceFunctionBegin(state, function_index) { return false }
-        if state.assembly != null {
-            source := state.assembly.functions[function_index]
-            variant := MachineAbiAssemblyVariant(source, state.assembly.checks, program.target, state.features)
-            if variant >= 0 {
-                if !InlineFunction(state, function, source, source.variants[variant]) { return false }
-                continue
-            }
-        }
-        if !Prologue(state) { return false }
-        if state.writer.failed { return Fail(state, .Limit) }
-        for block_id: function.block_begin..function.block_begin + function.block_count - 1 {
-            state.block = block_id
-            state.instruction = MachineNoId
-            state.flags_value = MachineNoId
-            if !Spend(state, 1) || !PlaceOffset(state, *state.block_begin[block_id]) { return false }
-            block := program.blocks[block_id]
-            for instruction_id: block.instruction_begin..block.instruction_begin + block.instruction_count - 1 {
-                state.instruction = instruction_id
-                if !PlaceInstruction(state, instruction_id) || !Instruction(state) { return false }
-                if state.writer.failed { return Fail(state, .Limit) }
-                if !PlaceInstruction(state, instruction_id, true) { return false }
-            }
-        }
-        state.block = MachineNoId
-        state.instruction = MachineNoId
-        if !PlaceOffset(state, *state.functions[function_index].end) { return false }
-    }
-    if state.consumed != program.relocations.count { return Fail(state, .Relocation) }
-    return true
+    inline_function: InlineProcedure = InlineFunction
+    prologue: PassProcedure = Prologue
+    instruction: PassProcedure = Instruction
+    return Encode.ArmPass(state, inline_function, prologue, instruction)
 }
 
 PassProcedure :: #type (state: *State) -> bool;

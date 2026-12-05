@@ -105,6 +105,7 @@ TextEditBegin :: (text: *u8, capacity: *usize) -> *u8 #foreign compiler "TextEdi
 TextEditEnd :: (buffer: *u8) -> *u8 #foreign compiler "TextEditEnd";
 add_default_helpers :: (program: *IR.ZirProgram, module: *IR.ZirModule, source_path: *u8, root: *u8, resolver: ZirCompileImportResolver, resolver_context: *void) #foreign compiler "private_parse_add_default_helpers";
 apply_module_parameters :: (module: *IR.ZirModule, source: *u8, rel: *u8, site: *IR.ZirImport, consts: *ZirConsts) -> s32 #foreign compiler "private_parse_apply_module_parameters";
+declare_module_parameters :: (module: *IR.ZirModule, source: *u8, rel: *u8, check_fit: s32) -> s32 #foreign compiler "private_parse_declare_module_parameters";
 classify_stmt :: (s: *u8) -> IR.ZirStmtKind #foreign compiler "private_parse_classify_stmt";
 closing_parenthesis :: (open: *u8) -> *u8 #foreign compiler "private_parse_closing_parenthesis";
 cond_frame_settle :: (frames: *ZirCondFrame, count: s32) #foreign compiler "private_parse_cond_frame_settle";
@@ -766,7 +767,11 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
         copy_text(cast(*u8)(*((module).source_root)), cast(usize)size_of(ParserArray1024_u8), (ifx (canonical_root != cast(*u8)((null))) then canonical_root else root))
         CompilerFree(cast(*void)(canonical_root))
     }
-    module_parameters_line = apply_module_parameters(module, source, cast(*u8)(*(((buffers).rel).items)), site, *(tables.consts))
+    if authored_only {
+        module_parameters_line = declare_module_parameters(module, source, cast(*u8)*buffers.rel.items[0], 0)
+    } else {
+        module_parameters_line = apply_module_parameters(module, source, cast(*u8)*buffers.rel.items[0], site, *tables.consts)
+    }
     unused AuthoredSourceEnsure(module)
     if !authored_only {
         discover_file_scope(source, path, cast(*u8)(*(((buffers).rel).items)), root, *(tables.future_constants), *(tables.future_usings), *(tables.future_imports), *(tables.future_types), *(tables.deferred_types), *(tables.future_functions), *(tables.future_globals), *(tables.discovered_files), *(tables.inserts), 0, *uses_resizable_arrays)

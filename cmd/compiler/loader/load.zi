@@ -5,6 +5,7 @@ Packages :: #import, file "package_resolve.zi";
 Check :: #import, file "../check/check_types.zi";
 Serial :: #import, file "../ir/ir_serial.zi";
 Converted :: #import, file "converted_sources.zi";
+ModuleParameters :: #import, file "../frontend/declaration.zi";
 using Vectors :: #import "std/vec"
 
 Messages :: #import, file "context_types.zi";
@@ -598,7 +599,6 @@ add_program_named :: (context_local: *LoadContext, path: *u8, root: *u8, identit
     }
     if context_local.authored != null {
         existing := authored_find_instance(context_local, canonical, context_local.site)
-        if existing == -2 { CompilerFree(cast(*void)canonical); return 0 }
         if existing >= 0 {
             context_local.authored_last = existing
             CompilerFree(cast(*void)canonical)
@@ -3286,6 +3286,54 @@ authored_add_binding :: (graph: *IR.ZirAuthoredLoadGraph,
     return true
 }
 
+// Identity is structural before admission. A provided literal stays provided
+// even if its name or range will later fail checking; only an absent name uses
+// the declaration's default. Native instances already own their bound values.
+authored_parameter_literal :: (module: *IR.ZirModule, parameters: string,
+    name: string, bound: bool) -> ModuleParameters.ParameterEntry {
+    if !bound {
+        entry := ModuleParameters.ParameterNamed(parameters, name)
+        if entry.present || entry.error != .None { return entry }
+    }
+    for index: 0..module.parameter_count - 1 {
+        parameter := module.parameters[index]
+        if IR.CText(*parameter.name[0]) == name {
+            return .{present = true, name = name,
+                value = IR.CText(ifx bound then parameter.value else parameter.default_value)}
+        }
+    }
+    return .{}
+}
+
+authored_same_parameters :: (module: *IR.ZirModule,
+    instance: IR.ZirAuthoredModuleInstance, requested: string) -> bool {
+    known := ifx instance.has_site != 0 then IR.CText(instance.site.parameters) else ""
+    bound := instance.kind == .NATIVE
+    for index: 0..module.parameter_count - 1 {
+        name := IR.CText(*module.parameters[index].name[0])
+        left := authored_parameter_literal(module, known, name, bound)
+        right := authored_parameter_literal(module, requested, name, false)
+        if left.error != .None || right.error != .None || !left.present || !right.present ||
+            left.value != right.value { return false }
+    }
+    // Unknown supplied names are part of the environment too. Check both
+    // directions so an invalid environment cannot alias a valid default one.
+    lists := string.[known, requested]
+    for list: lists {
+        at: s64 = ifx list.count == 0 then -1 else 0
+        while at >= 0 {
+            entry := ModuleParameters.NextParameter(list, at, false, 128)
+            if entry.error != .None { return false }
+            at = entry.next
+            left := authored_parameter_literal(module, known, entry.name, bound)
+            right := authored_parameter_literal(module, requested, entry.name, false)
+            if left.error != .None || right.error != .None || !left.present || !right.present ||
+                left.value != right.value { return false }
+        }
+    }
+    return true
+}
+
 authored_find_instance :: (context: *LoadContext, path: *u8, site: *IR.ZirImport) -> s32 {
     graph := context.authored
     for index: 0..graph.instance_count - 1 {
@@ -3297,13 +3345,8 @@ authored_find_instance :: (context: *LoadContext, path: *u8, site: *IR.ZirImport
         // A saved program may contain several modules at the same file path.
         if set.programs[instance.program_index].module_count != 1 &&
             (site == null || strcmp(*site.target[0], *module.name[0]) != 0) { continue }
-        parameters := ifx site != null && site.parameters != null then site.parameters else ParserCString("")
-        span := ifx site != null then site.span else module.span
-        values := cast(**u8)CompilerCalloc(cast(usize)module.parameter_count + 1, size_of(*u8))
-        if values == null { DiagnosticOutOfMemory(); return -2 }
-        same := ModuleParametersBind(module, parameters, span, values, 0) != 0 &&
-            same_parameters(module, values) != 0
-        CompilerFree(cast(*void)values)
+        parameters := ifx site != null then IR.CText(site.parameters) else ""
+        same := authored_same_parameters(module, instance, parameters)
         if same { return index }
     }
     return -1

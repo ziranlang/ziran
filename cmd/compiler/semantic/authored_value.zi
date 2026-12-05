@@ -120,9 +120,16 @@ Add :: (graph: *Graph, kind: Kind, type: s32, children: []s32,
             return Zero(graph, type)
         }
     }
-    if kind == .Unary && operation == .Cast && children.count == 1 && Valid(graph, children[0]) && graph.nodes[children[0]].kind == .Integer {
-        folded := FixedIntegerUnary(graph, type, operation, graph.nodes[children[0]])
-        if folded != -2 { return folded }
+    if kind == .Unary && operation == .Cast && children.count == 1 && Valid(graph, children[0]) {
+        node := graph.nodes[children[0]]
+        if !node.quantified {
+            folded := ConstantRealUnary(graph, type, operation, node)
+            if folded != -2 { return folded }
+            if node.kind == .Integer {
+                folded = FixedIntegerUnary(graph, type, operation, node)
+                if folded != -2 { return folded }
+            }
+        }
     }
     if kind == .Index && children.count == 2 && Valid(graph, children[0]) && Valid(graph, children[1]) {
         owner := graph.nodes[children[0]]; index := graph.nodes[children[1]]
@@ -237,6 +244,8 @@ Unary :: (graph: *Graph, type: s32, operation: Operator, value: s32) -> s32 {
         return Boolean(graph, Decisions.Not(graph.boolean, decision))
     }
     node := graph.nodes[value]
+    real := ConstantRealUnary(graph, type, operation, node)
+    if real != -2 { return real }
     if operation == .Cast {
         if node.type == type { return value }
         if type == Types.Scalar(graph.types, .Bool) && node.kind == .Integer {
@@ -293,6 +302,15 @@ Binary :: (graph: *Graph, type: s32, operation: Operator, left: s32, right: s32)
     }
     a := graph.nodes[left]
     b := graph.nodes[right]
+    if a.kind == .Real && b.kind == .Real {
+        x := (cast(*float64)*a.integer).*
+        y := (cast(*float64)*b.integer).*
+        if operation == .Equal { return Boolean(graph, cast(s32)(x == y)) }
+        if operation == .Less { return Boolean(graph, cast(s32)(x < y)) }
+        if operation == .LessEqual { return Boolean(graph, cast(s32)(x <= y)) }
+        if operation == .Greater { return Boolean(graph, cast(s32)(x > y)) }
+        if operation == .GreaterEqual { return Boolean(graph, cast(s32)(x >= y)) }
+    }
     if a.kind == .Integer && b.kind == .Integer {
         less := ifx a.negative != b.negative then a.negative else ifx a.negative then a.integer > b.integer else a.integer < b.integer
         if operation == .Less { return Boolean(graph, cast(s32)less) }
@@ -368,6 +386,7 @@ Binary :: (graph: *Graph, type: s32, operation: Operator, left: s32, right: s32)
 }
 
 #load "authored_integer.zi";
+#load "authored_real.zi";
 
 Choice :: (graph: *Graph, type: s32, decision: s32, yes: s32, no: s32) -> s32 {
     if !Valid(graph, yes) || !Valid(graph, no) { return Fail(graph, "checked conditional alternative is missing") }

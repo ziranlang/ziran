@@ -687,7 +687,8 @@ ParameterCanonical :: (value: string, output: []u8) -> s64 {
 // The entry of LIST that starts at AT. An import entry is `NAME = value`;
 // a declaration entry is `NAME := value` or `NAME: Type = value`. NEXT is
 // where the following entry starts, or -1 after the last one.
-NextParameter :: (list: string, at: s64, declaration: bool, name_limit: s64) -> ParameterEntry {
+NextParameter :: (list: string, at: s64, declaration: bool, name_limit: s64,
+    check_fit: bool = true) -> ParameterEntry {
     result: ParameterEntry
     if at < 0 || at > list.count { return result }
     range := Text.NextSourcePart(list, at)
@@ -724,6 +725,7 @@ NextParameter :: (list: string, at: s64, declaration: bool, name_limit: s64) -> 
         result.value = Trim(rest[1:])
         result.type = ParameterLiteralType(result.value)
         if result.type == "" { result.error = .ParameterValue }
+        else if check_fit && !ParameterFits(result.type, result.value) { result.error = .ParameterFit }
         return result
     }
     assignment := Text.TopLevelAssignment(rest)
@@ -736,26 +738,40 @@ NextParameter :: (list: string, at: s64, declaration: bool, name_limit: s64) -> 
     result.value = Trim(rest[assignment + 1:])
     if !ParameterTypeName(result.type) { result.error = .ParameterType }
     else if ParameterLiteralType(result.value) == "" { result.error = .ParameterValue }
-    else if !ParameterFits(result.type, result.value) { result.error = .ParameterFit }
+    else if check_fit && !ParameterFits(result.type, result.value) { result.error = .ParameterFit }
     return result
 }
 
 // The first error of LIST read as import or declaration entries, including
 // a name given twice.
-ParameterListError :: (list: string, declaration: bool, name_limit: s64) -> DeclarationError {
+ParameterListError :: (list: string, declaration: bool, name_limit: s64,
+    check_fit: bool = true) -> DeclarationError {
     at: s64 = 0
     while at >= 0 {
-        entry := NextParameter(list, at, declaration, name_limit)
+        entry := NextParameter(list, at, declaration, name_limit, check_fit)
         if entry.error != .None { return entry.error }
         earlier: s64 = 0
         while earlier >= 0 && earlier < at {
-            previous := NextParameter(list, earlier, declaration, name_limit)
+            previous := NextParameter(list, earlier, declaration, name_limit, check_fit)
             if previous.name == entry.name { return .ParameterDuplicate }
             earlier = previous.next
         }
         at = entry.next
     }
     return .None
+}
+
+// Read a normalized import environment without deciding whether its names or
+// literal values belong to a particular module. Missing and malformed entries
+// remain distinct, so an invalid supplied value can never become a default.
+ParameterNamed :: (list: string, name: string, name_limit: s64 = 128) -> ParameterEntry {
+    at: s64 = ifx list.count == 0 then -1 else 0
+    while at >= 0 {
+        entry := NextParameter(list, at, false, name_limit)
+        if entry.error != .None || entry.name == name { return entry }
+        at = entry.next
+    }
+    return .{}
 }
 
 // `#insert NAME;` with an optional line comment after the ';'.
@@ -780,7 +796,8 @@ InsertDeclaration :: (source: string, name_limit: s64) -> InsertDirective {
 
 // `#module_parameters(...)` when it is the first declaration of SOURCE, after
 // blank lines, comments and a `#!` line; absent otherwise.
-ModuleParametersPrefix :: (source: string, name_limit: s64) -> ModuleParameterDirective {
+ModuleParametersPrefix :: (source: string, name_limit: s64,
+    check_fit: bool = true) -> ModuleParameterDirective {
     result: ModuleParameterDirective
     at: s64 = 0
     line: s64 = 1
@@ -825,7 +842,7 @@ ModuleParametersPrefix :: (source: string, name_limit: s64) -> ModuleParameterDi
         return result
     }
     if Trim(result.list).count == 0 { result.error = .ParameterListSyntax; return result }
-    result.error = ParameterListError(result.list, true, name_limit)
+    result.error = ParameterListError(result.list, true, name_limit, check_fit)
     return result
 }
 

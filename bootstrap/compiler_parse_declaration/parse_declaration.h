@@ -31,6 +31,7 @@ int32_t private_parse_parse_authored_import(ZirModule* module, uint8_t* path, in
 int32_t private_parse_publish_authored_import(ZirModule* module, int32_t index, int32_t scope_public, int32_t scope_file, int32_t scope_package);
 int32_t ModuleParametersBind(ZirModule* module, uint8_t* parameters, ZirSourceSpan site, uint8_t** values, int32_t report);
 int32_t SavedParametersValid(ZirModule* module);
+int32_t private_parse_declare_module_parameters(ZirModule* module, uint8_t* source, uint8_t* rel, int32_t check_fit);
 int32_t private_parse_apply_module_parameters(ZirModule* module, uint8_t* source, uint8_t* rel, ZirImport* site, ZirConsts* consts);
 int32_t private_parse_parse_insert_line(uint8_t* line, uint8_t* name, size_t size, ZirSourceSpan span);
 int32_t private_parse_parse_foreign_library_line(uint8_t* path, int32_t line_no, uint8_t* line, ParserArray128_u8* names, ParserArray1024_u8* targets, int32_t* count);

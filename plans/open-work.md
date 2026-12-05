@@ -196,7 +196,13 @@ runs natively.
   Condition coverage and import reachability grow together: known true/false
   regions admit a condition only where its module and evaluation context are
   available, and additional paths revisit only newly admitted regions. Module
-  arguments still bind before admission. Source-only imports capture their
+  argument environments retain supplied literals independently of reachability;
+  the guarded fixed point validates and binds only admitted instances. Unknown
+  names and invalid values remain distinct from omitted defaults, while reordered
+  and explicit default arguments share module identity. Closed environments
+  recheck configuration-input conflicts when their availability grows. Checked
+  floating literal casts and comparisons preserve declared precision.
+  Source-only imports capture their
   declarations, bodies, records and loaded files without configured condition
   selection or assertion execution. Independent expansion of inline modules
   and file-scope inserts remains open on that path, with explicit diagnostics.

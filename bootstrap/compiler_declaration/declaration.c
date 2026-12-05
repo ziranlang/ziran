@@ -1243,7 +1243,7 @@ declaration_ImportDeclaration(String source, int64_t name_limit, int64_t path_li
             String* value_91 = &(result.parameters);
             (*value_91) = StringRangeAt(rest, (int64_t)1LL, (int64_t)close);
             DeclarationError* value_92 = &(result.error);
-            (*value_92) = (DeclarationError)(declaration_ParameterListError(result.parameters, false, name_limit));
+            (*value_92) = (DeclarationError)(declaration_ParameterListError(result.parameters, false, name_limit, true));
             if (((DeclarationError)(result.error)) != DeclarationError_None) {
                 return result;
             }
@@ -1625,7 +1625,7 @@ declaration_ParameterCanonical(String value, Slice output)
 }
 
 ParameterEntry
-declaration_NextParameter(String list, int64_t at, bool declaration, int64_t name_limit)
+declaration_NextParameter(String list, int64_t at, bool declaration, int64_t name_limit, bool check_fit)
 {
     ParameterEntry result = {0};
     if (at < 0LL || at > (int64_t)(list).length) {
@@ -1874,231 +1874,328 @@ declaration_NextParameter(String list, int64_t at, bool declaration, int64_t nam
         if (StringEqual(result.type, StringLiteral(""))) {
             DeclarationError* value_75 = &(result.error);
             (*value_75) = DeclarationError_ParameterValue;
+        } else {
+            bool value_76 = check_fit;
+            if (value_76) {
+                String value_77 = result.type;
+                String value_78 = result.value;
+                bool value_79 = false;
+                {
+                    String value_81 = value_77;
+                    String value_82 = value_78;
+                    String value_83 = StringView(NULL, 0);
+                    {
+                        String value_85 = value_82;
+                        if (StringEqual(value_85, StringLiteral("true")) || StringEqual(value_85, StringLiteral("false"))) {
+                            value_83 = StringLiteral("bool");
+                            goto value_84;
+                        }
+                        bool value_86 = (int64_t)(value_85).length >= 2LL && (uint8_t)value_85.data[0] == 34;
+                        bool value_87 = value_86;
+                        if (value_87) {
+                            int64_t value_88 = declaration_AfterQuoted(value_85, 0LL);
+                            int64_t value_89 = (int64_t)(value_85).length;
+                            value_87 = (value_88 == value_89);
+                        }
+                        if (value_87 && (uint8_t)value_85.data[((int64_t)((uint64_t)((int64_t)(value_85).length) - UINT64_C(1)))] == 34) {
+                            value_83 = StringLiteral("string");
+                            goto value_84;
+                        }
+                        String value_90 = value_85;
+                        if ((int64_t)(value_90).length > 1LL && (uint8_t)value_90.data[0] == 45) {
+                            value_90 = StringRangeAt(value_90, (int64_t)1LL, (int64_t)value_90.length);
+                        }
+                        LiteralBits value_91 = source_text_IntegerLiteral(value_90);
+                        if (value_91.valid) {
+                            value_83 = StringLiteral("s64");
+                            goto value_84;
+                        }
+                        if (declaration_FloatLiteral(value_90)) {
+                            value_83 = StringLiteral("float64");
+                            goto value_84;
+                        }
+                        value_83 = StringLiteral("");
+                    value_84: ;
+                    }
+                    String value_92 = value_83;
+                    if (StringEqual(value_81, StringLiteral("bool")) || StringEqual(value_81, StringLiteral("string"))) {
+                        value_79 = StringEqual(value_92, value_81);
+                        goto value_80;
+                    }
+                    if (StringEqual(value_81, StringLiteral("float32")) || StringEqual(value_81, StringLiteral("float64"))) {
+                        value_79 = StringEqual(value_92, StringLiteral("float64")) || StringEqual(value_92, StringLiteral("s64"));
+                        goto value_80;
+                    }
+                    int64_t value_93 = declaration_IntegerBits(value_81);
+                    if (value_93 == 0LL || !StringEqual(value_92, StringLiteral("s64"))) {
+                        value_79 = false;
+                        goto value_80;
+                    }
+                    bool value_94 = (uint8_t)value_82.data[0] == 45;
+                    String value_95 = StringView(NULL, 0);
+                    if (value_94) {
+                        value_95 = StringRangeAt(value_82, (int64_t)1LL, (int64_t)value_82.length);
+                    } else {
+                        value_95 = value_82;
+                    }
+                    LiteralBits value_96 = source_text_IntegerLiteral(value_95);
+                    uint64_t value_97 = value_96.value;
+                    if ((uint8_t)value_81.data[0] == 117) {
+                        if (value_94) {
+                            value_79 = value_97 == 0ULL;
+                            goto value_80;
+                        }
+                        bool value_98 = value_93 == 64LL;
+                        if (!value_98) {
+                            uint64_t value_99 = ZiShl64(1ULL, (uint64_t)((uint64_t)(value_93)), 64);
+                            value_98 = (value_97 < value_99);
+                        }
+                        value_79 = value_98;
+                        goto value_80;
+                    }
+                    uint64_t value_100 = ZiShl64(1ULL, (uint64_t)((uint64_t)(((int64_t)((uint64_t)value_93 - UINT64_C(1))))), 64);
+                    if (value_94) {
+                        value_79 = value_97 <= value_100;
+                        goto value_80;
+                    }
+                    value_79 = value_97 < value_100;
+                value_80: ;
+                }
+                value_76 = !value_79;
+            }
+            if (value_76) {
+                DeclarationError* value_101 = &(result.error);
+                (*value_101) = DeclarationError_ParameterFit;
+            }
         }
         return result;
     }
     int64_t assignment = source_text_TopLevelAssignment(rest);
     if (assignment < 0LL) {
-        String* value_76 = &(result.type);
-        String value_77 = StringView(NULL, 0);
+        String* value_102 = &(result.type);
+        String value_103 = StringView(NULL, 0);
         {
-            String value_79 = rest;
-            SourceRange value_80 = source_text_TrimRange(value_79);
-            value_77 = StringRangeAt(value_79, (int64_t)value_80.begin, (int64_t)value_80.end);
+            String value_105 = rest;
+            SourceRange value_106 = source_text_TrimRange(value_105);
+            value_103 = StringRangeAt(value_105, (int64_t)value_106.begin, (int64_t)value_106.end);
         }
-        (*value_76) = value_77;
-        DeclarationError* value_81 = &(result.error);
-        String value_82 = result.type;
-        bool value_83 = false;
+        (*value_102) = value_103;
+        DeclarationError* value_107 = &(result.error);
+        String value_108 = result.type;
+        bool value_109 = false;
         {
-            String value_85 = value_82;
-            bool value_86 = StringEqual(value_85, StringLiteral("bool")) || StringEqual(value_85, StringLiteral("string")) || StringEqual(value_85, StringLiteral("float32"));
-            bool value_87 = value_86 || StringEqual(value_85, StringLiteral("float64"));
-            if (!value_87) {
-                int64_t value_88 = declaration_IntegerBits(value_85);
-                value_87 = (value_88 > 0LL);
+            String value_111 = value_108;
+            bool value_112 = StringEqual(value_111, StringLiteral("bool")) || StringEqual(value_111, StringLiteral("string")) || StringEqual(value_111, StringLiteral("float32"));
+            bool value_113 = value_112 || StringEqual(value_111, StringLiteral("float64"));
+            if (!value_113) {
+                int64_t value_114 = declaration_IntegerBits(value_111);
+                value_113 = (value_114 > 0LL);
             }
-            value_83 = value_87;
+            value_109 = value_113;
         }
-        DeclarationError value_89 = (DeclarationError)(0);
-        if (value_83) {
-            value_89 = DeclarationError_ParameterDefault;
+        DeclarationError value_115 = (DeclarationError)(0);
+        if (value_109) {
+            value_115 = DeclarationError_ParameterDefault;
         } else {
-            value_89 = DeclarationError_ParameterType;
+            value_115 = DeclarationError_ParameterType;
         }
-        (*value_81) = value_89;
+        (*value_107) = value_115;
         return result;
     }
-    String* value_90 = &(result.type);
-    String value_91 = StringRangeAt(rest, (int64_t)0LL, (int64_t)assignment);
-    String value_92 = StringView(NULL, 0);
+    String* value_116 = &(result.type);
+    String value_117 = StringRangeAt(rest, (int64_t)0LL, (int64_t)assignment);
+    String value_118 = StringView(NULL, 0);
     {
-        String value_94 = value_91;
-        SourceRange value_95 = source_text_TrimRange(value_94);
-        value_92 = StringRangeAt(value_94, (int64_t)value_95.begin, (int64_t)value_95.end);
+        String value_120 = value_117;
+        SourceRange value_121 = source_text_TrimRange(value_120);
+        value_118 = StringRangeAt(value_120, (int64_t)value_121.begin, (int64_t)value_121.end);
     }
-    (*value_90) = value_92;
-    String* value_96 = &(result.value);
-    String value_97 = StringRangeAt(rest, (int64_t)((int64_t)((uint64_t)assignment + UINT64_C(1))), (int64_t)rest.length);
-    String value_98 = StringView(NULL, 0);
+    (*value_116) = value_118;
+    String* value_122 = &(result.value);
+    String value_123 = StringRangeAt(rest, (int64_t)((int64_t)((uint64_t)assignment + UINT64_C(1))), (int64_t)rest.length);
+    String value_124 = StringView(NULL, 0);
     {
-        String value_100 = value_97;
-        SourceRange value_101 = source_text_TrimRange(value_100);
-        value_98 = StringRangeAt(value_100, (int64_t)value_101.begin, (int64_t)value_101.end);
+        String value_126 = value_123;
+        SourceRange value_127 = source_text_TrimRange(value_126);
+        value_124 = StringRangeAt(value_126, (int64_t)value_127.begin, (int64_t)value_127.end);
     }
-    (*value_96) = value_98;
-    String value_102 = result.type;
-    bool value_103 = false;
+    (*value_122) = value_124;
+    String value_128 = result.type;
+    bool value_129 = false;
     {
-        String value_105 = value_102;
-        bool value_106 = StringEqual(value_105, StringLiteral("bool")) || StringEqual(value_105, StringLiteral("string")) || StringEqual(value_105, StringLiteral("float32"));
-        bool value_107 = value_106 || StringEqual(value_105, StringLiteral("float64"));
-        if (!value_107) {
-            int64_t value_108 = declaration_IntegerBits(value_105);
-            value_107 = (value_108 > 0LL);
+        String value_131 = value_128;
+        bool value_132 = StringEqual(value_131, StringLiteral("bool")) || StringEqual(value_131, StringLiteral("string")) || StringEqual(value_131, StringLiteral("float32"));
+        bool value_133 = value_132 || StringEqual(value_131, StringLiteral("float64"));
+        if (!value_133) {
+            int64_t value_134 = declaration_IntegerBits(value_131);
+            value_133 = (value_134 > 0LL);
         }
-        value_103 = value_107;
+        value_129 = value_133;
     }
-    if (!value_103) {
-        DeclarationError* value_109 = &(result.error);
-        (*value_109) = DeclarationError_ParameterType;
+    if (!value_129) {
+        DeclarationError* value_135 = &(result.error);
+        (*value_135) = DeclarationError_ParameterType;
     } else {
-        String value_110 = result.value;
-        String value_111 = StringView(NULL, 0);
+        String value_136 = result.value;
+        String value_137 = StringView(NULL, 0);
         {
-            String value_113 = value_110;
-            if (StringEqual(value_113, StringLiteral("true")) || StringEqual(value_113, StringLiteral("false"))) {
-                value_111 = StringLiteral("bool");
-                goto value_112;
+            String value_139 = value_136;
+            if (StringEqual(value_139, StringLiteral("true")) || StringEqual(value_139, StringLiteral("false"))) {
+                value_137 = StringLiteral("bool");
+                goto value_138;
             }
-            bool value_114 = (int64_t)(value_113).length >= 2LL && (uint8_t)value_113.data[0] == 34;
-            bool value_115 = value_114;
-            if (value_115) {
-                int64_t value_116 = declaration_AfterQuoted(value_113, 0LL);
-                int64_t value_117 = (int64_t)(value_113).length;
-                value_115 = (value_116 == value_117);
+            bool value_140 = (int64_t)(value_139).length >= 2LL && (uint8_t)value_139.data[0] == 34;
+            bool value_141 = value_140;
+            if (value_141) {
+                int64_t value_142 = declaration_AfterQuoted(value_139, 0LL);
+                int64_t value_143 = (int64_t)(value_139).length;
+                value_141 = (value_142 == value_143);
             }
-            if (value_115 && (uint8_t)value_113.data[((int64_t)((uint64_t)((int64_t)(value_113).length) - UINT64_C(1)))] == 34) {
-                value_111 = StringLiteral("string");
-                goto value_112;
+            if (value_141 && (uint8_t)value_139.data[((int64_t)((uint64_t)((int64_t)(value_139).length) - UINT64_C(1)))] == 34) {
+                value_137 = StringLiteral("string");
+                goto value_138;
             }
-            String value_118 = value_113;
-            if ((int64_t)(value_118).length > 1LL && (uint8_t)value_118.data[0] == 45) {
-                value_118 = StringRangeAt(value_118, (int64_t)1LL, (int64_t)value_118.length);
+            String value_144 = value_139;
+            if ((int64_t)(value_144).length > 1LL && (uint8_t)value_144.data[0] == 45) {
+                value_144 = StringRangeAt(value_144, (int64_t)1LL, (int64_t)value_144.length);
             }
-            LiteralBits value_119 = source_text_IntegerLiteral(value_118);
-            if (value_119.valid) {
-                value_111 = StringLiteral("s64");
-                goto value_112;
+            LiteralBits value_145 = source_text_IntegerLiteral(value_144);
+            if (value_145.valid) {
+                value_137 = StringLiteral("s64");
+                goto value_138;
             }
-            bool value_120 = false;
+            bool value_146 = false;
             {
-                String value_122 = value_118;
-                int64_t value_123 = declaration_Digits(value_122, 0LL);
-                if (value_123 == 0LL || declaration_Byte(value_122, value_123) != 46) {
-                    value_120 = false;
-                    goto value_121;
+                String value_148 = value_144;
+                int64_t value_149 = declaration_Digits(value_148, 0LL);
+                if (value_149 == 0LL || declaration_Byte(value_148, value_149) != 46) {
+                    value_146 = false;
+                    goto value_147;
                 }
-                int64_t value_124 = declaration_Digits(value_122, (int64_t)((uint64_t)value_123 + UINT64_C(1)));
-                if (value_124 == (int64_t)((uint64_t)value_123 + UINT64_C(1))) {
-                    value_120 = false;
-                    goto value_121;
+                int64_t value_150 = declaration_Digits(value_148, (int64_t)((uint64_t)value_149 + UINT64_C(1)));
+                if (value_150 == (int64_t)((uint64_t)value_149 + UINT64_C(1))) {
+                    value_146 = false;
+                    goto value_147;
                 }
-                if (value_124 == (int64_t)(value_122).length) {
-                    value_120 = true;
-                    goto value_121;
+                if (value_150 == (int64_t)(value_148).length) {
+                    value_146 = true;
+                    goto value_147;
                 }
-                if ((uint8_t)value_122.data[value_124] != 101 && (uint8_t)value_122.data[value_124] != 69) {
-                    value_120 = false;
-                    goto value_121;
+                if ((uint8_t)value_148.data[value_150] != 101 && (uint8_t)value_148.data[value_150] != 69) {
+                    value_146 = false;
+                    goto value_147;
                 }
-                int64_t value_125 = (int64_t)((uint64_t)value_124 + UINT64_C(1));
-                bool value_126 = declaration_Byte(value_122, value_125) == 43;
-                if (value_126 || declaration_Byte(value_122, value_125) == 45) {
-                    value_125 = (int64_t)((uint64_t)value_125 + UINT64_C(1));
+                int64_t value_151 = (int64_t)((uint64_t)value_150 + UINT64_C(1));
+                bool value_152 = declaration_Byte(value_148, value_151) == 43;
+                if (value_152 || declaration_Byte(value_148, value_151) == 45) {
+                    value_151 = (int64_t)((uint64_t)value_151 + UINT64_C(1));
                 }
-                int64_t value_127 = declaration_Digits(value_122, value_125);
-                value_120 = value_127 > value_125 && value_127 == (int64_t)(value_122).length;
-            value_121: ;
+                int64_t value_153 = declaration_Digits(value_148, value_151);
+                value_146 = value_153 > value_151 && value_153 == (int64_t)(value_148).length;
+            value_147: ;
             }
-            if (value_120) {
-                value_111 = StringLiteral("float64");
-                goto value_112;
+            if (value_146) {
+                value_137 = StringLiteral("float64");
+                goto value_138;
             }
-            value_111 = StringLiteral("");
-        value_112: ;
+            value_137 = StringLiteral("");
+        value_138: ;
         }
-        if (StringEqual(value_111, StringLiteral(""))) {
-            DeclarationError* value_128 = &(result.error);
-            (*value_128) = DeclarationError_ParameterValue;
+        if (StringEqual(value_137, StringLiteral(""))) {
+            DeclarationError* value_154 = &(result.error);
+            (*value_154) = DeclarationError_ParameterValue;
         } else {
-            String value_129 = result.type;
-            String value_130 = result.value;
-            bool value_131 = false;
-            {
-                String value_133 = value_129;
-                String value_134 = value_130;
-                String value_135 = StringView(NULL, 0);
+            bool value_155 = check_fit;
+            if (value_155) {
+                String value_156 = result.type;
+                String value_157 = result.value;
+                bool value_158 = false;
                 {
-                    String value_137 = value_134;
-                    if (StringEqual(value_137, StringLiteral("true")) || StringEqual(value_137, StringLiteral("false"))) {
-                        value_135 = StringLiteral("bool");
-                        goto value_136;
+                    String value_160 = value_156;
+                    String value_161 = value_157;
+                    String value_162 = StringView(NULL, 0);
+                    {
+                        String value_164 = value_161;
+                        if (StringEqual(value_164, StringLiteral("true")) || StringEqual(value_164, StringLiteral("false"))) {
+                            value_162 = StringLiteral("bool");
+                            goto value_163;
+                        }
+                        bool value_165 = (int64_t)(value_164).length >= 2LL && (uint8_t)value_164.data[0] == 34;
+                        bool value_166 = value_165;
+                        if (value_166) {
+                            int64_t value_167 = declaration_AfterQuoted(value_164, 0LL);
+                            int64_t value_168 = (int64_t)(value_164).length;
+                            value_166 = (value_167 == value_168);
+                        }
+                        if (value_166 && (uint8_t)value_164.data[((int64_t)((uint64_t)((int64_t)(value_164).length) - UINT64_C(1)))] == 34) {
+                            value_162 = StringLiteral("string");
+                            goto value_163;
+                        }
+                        String value_169 = value_164;
+                        if ((int64_t)(value_169).length > 1LL && (uint8_t)value_169.data[0] == 45) {
+                            value_169 = StringRangeAt(value_169, (int64_t)1LL, (int64_t)value_169.length);
+                        }
+                        LiteralBits value_170 = source_text_IntegerLiteral(value_169);
+                        if (value_170.valid) {
+                            value_162 = StringLiteral("s64");
+                            goto value_163;
+                        }
+                        if (declaration_FloatLiteral(value_169)) {
+                            value_162 = StringLiteral("float64");
+                            goto value_163;
+                        }
+                        value_162 = StringLiteral("");
+                    value_163: ;
                     }
-                    bool value_138 = (int64_t)(value_137).length >= 2LL && (uint8_t)value_137.data[0] == 34;
-                    bool value_139 = value_138;
-                    if (value_139) {
-                        int64_t value_140 = declaration_AfterQuoted(value_137, 0LL);
-                        int64_t value_141 = (int64_t)(value_137).length;
-                        value_139 = (value_140 == value_141);
+                    String value_171 = value_162;
+                    if (StringEqual(value_160, StringLiteral("bool")) || StringEqual(value_160, StringLiteral("string"))) {
+                        value_158 = StringEqual(value_171, value_160);
+                        goto value_159;
                     }
-                    if (value_139 && (uint8_t)value_137.data[((int64_t)((uint64_t)((int64_t)(value_137).length) - UINT64_C(1)))] == 34) {
-                        value_135 = StringLiteral("string");
-                        goto value_136;
+                    if (StringEqual(value_160, StringLiteral("float32")) || StringEqual(value_160, StringLiteral("float64"))) {
+                        value_158 = StringEqual(value_171, StringLiteral("float64")) || StringEqual(value_171, StringLiteral("s64"));
+                        goto value_159;
                     }
-                    String value_142 = value_137;
-                    if ((int64_t)(value_142).length > 1LL && (uint8_t)value_142.data[0] == 45) {
-                        value_142 = StringRangeAt(value_142, (int64_t)1LL, (int64_t)value_142.length);
+                    int64_t value_172 = declaration_IntegerBits(value_160);
+                    if (value_172 == 0LL || !StringEqual(value_171, StringLiteral("s64"))) {
+                        value_158 = false;
+                        goto value_159;
                     }
-                    LiteralBits value_143 = source_text_IntegerLiteral(value_142);
-                    if (value_143.valid) {
-                        value_135 = StringLiteral("s64");
-                        goto value_136;
+                    bool value_173 = (uint8_t)value_161.data[0] == 45;
+                    String value_174 = StringView(NULL, 0);
+                    if (value_173) {
+                        value_174 = StringRangeAt(value_161, (int64_t)1LL, (int64_t)value_161.length);
+                    } else {
+                        value_174 = value_161;
                     }
-                    if (declaration_FloatLiteral(value_142)) {
-                        value_135 = StringLiteral("float64");
-                        goto value_136;
+                    LiteralBits value_175 = source_text_IntegerLiteral(value_174);
+                    uint64_t value_176 = value_175.value;
+                    if ((uint8_t)value_160.data[0] == 117) {
+                        if (value_173) {
+                            value_158 = value_176 == 0ULL;
+                            goto value_159;
+                        }
+                        bool value_177 = value_172 == 64LL;
+                        if (!value_177) {
+                            uint64_t value_178 = ZiShl64(1ULL, (uint64_t)((uint64_t)(value_172)), 64);
+                            value_177 = (value_176 < value_178);
+                        }
+                        value_158 = value_177;
+                        goto value_159;
                     }
-                    value_135 = StringLiteral("");
-                value_136: ;
+                    uint64_t value_179 = ZiShl64(1ULL, (uint64_t)((uint64_t)(((int64_t)((uint64_t)value_172 - UINT64_C(1))))), 64);
+                    if (value_173) {
+                        value_158 = value_176 <= value_179;
+                        goto value_159;
+                    }
+                    value_158 = value_176 < value_179;
+                value_159: ;
                 }
-                String value_144 = value_135;
-                if (StringEqual(value_133, StringLiteral("bool")) || StringEqual(value_133, StringLiteral("string"))) {
-                    value_131 = StringEqual(value_144, value_133);
-                    goto value_132;
-                }
-                if (StringEqual(value_133, StringLiteral("float32")) || StringEqual(value_133, StringLiteral("float64"))) {
-                    value_131 = StringEqual(value_144, StringLiteral("float64")) || StringEqual(value_144, StringLiteral("s64"));
-                    goto value_132;
-                }
-                int64_t value_145 = declaration_IntegerBits(value_133);
-                if (value_145 == 0LL || !StringEqual(value_144, StringLiteral("s64"))) {
-                    value_131 = false;
-                    goto value_132;
-                }
-                bool value_146 = (uint8_t)value_134.data[0] == 45;
-                String value_147 = StringView(NULL, 0);
-                if (value_146) {
-                    value_147 = StringRangeAt(value_134, (int64_t)1LL, (int64_t)value_134.length);
-                } else {
-                    value_147 = value_134;
-                }
-                LiteralBits value_148 = source_text_IntegerLiteral(value_147);
-                uint64_t value_149 = value_148.value;
-                if ((uint8_t)value_133.data[0] == 117) {
-                    if (value_146) {
-                        value_131 = value_149 == 0ULL;
-                        goto value_132;
-                    }
-                    bool value_150 = value_145 == 64LL;
-                    if (!value_150) {
-                        uint64_t value_151 = ZiShl64(1ULL, (uint64_t)((uint64_t)(value_145)), 64);
-                        value_150 = (value_149 < value_151);
-                    }
-                    value_131 = value_150;
-                    goto value_132;
-                }
-                uint64_t value_152 = ZiShl64(1ULL, (uint64_t)((uint64_t)(((int64_t)((uint64_t)value_145 - UINT64_C(1))))), 64);
-                if (value_146) {
-                    value_131 = value_149 <= value_152;
-                    goto value_132;
-                }
-                value_131 = value_149 < value_152;
-            value_132: ;
+                value_155 = !value_158;
             }
-            if (!value_131) {
-                DeclarationError* value_153 = &(result.error);
-                (*value_153) = DeclarationError_ParameterFit;
+            if (value_155) {
+                DeclarationError* value_180 = &(result.error);
+                (*value_180) = DeclarationError_ParameterFit;
             }
         }
     }
@@ -2106,17 +2203,17 @@ declaration_NextParameter(String list, int64_t at, bool declaration, int64_t nam
 }
 
 DeclarationError
-declaration_ParameterListError(String list, bool declaration, int64_t name_limit)
+declaration_ParameterListError(String list, bool declaration, int64_t name_limit, bool check_fit)
 {
     int64_t at = 0LL;
     while (at >= 0LL) {
-        ParameterEntry entry = declaration_NextParameter(list, at, declaration, name_limit);
+        ParameterEntry entry = declaration_NextParameter(list, at, declaration, name_limit, check_fit);
         if (((DeclarationError)(entry.error)) != DeclarationError_None) {
             return (DeclarationError)(entry.error);
         }
         int64_t earlier = 0LL;
         while (earlier >= 0LL && earlier < at) {
-            ParameterEntry previous = declaration_NextParameter(list, earlier, declaration, name_limit);
+            ParameterEntry previous = declaration_NextParameter(list, earlier, declaration, name_limit, check_fit);
             if (StringEqual(previous.name, entry.name)) {
                 return DeclarationError_ParameterDuplicate;
             }
@@ -2125,6 +2222,26 @@ declaration_ParameterListError(String list, bool declaration, int64_t name_limit
         at = entry.next;
     }
     return DeclarationError_None;
+}
+
+ParameterEntry
+declaration_ParameterNamed(String list, String name, int64_t name_limit)
+{
+    int64_t value_0 = 0;
+    if ((int64_t)(list).length == 0LL) {
+        value_0 = -1LL;
+    } else {
+        value_0 = 0LL;
+    }
+    int64_t at = value_0;
+    while (at >= 0LL) {
+        ParameterEntry entry = declaration_NextParameter(list, at, false, name_limit, true);
+        if (((DeclarationError)(entry.error)) != DeclarationError_None || StringEqual(entry.name, name)) {
+            return entry;
+        }
+        at = entry.next;
+    }
+    return (ParameterEntry){0};
 }
 
 InsertDirective
@@ -2178,7 +2295,7 @@ declaration_InsertDeclaration(String source, int64_t name_limit)
 }
 
 ModuleParameterDirective
-declaration_ModuleParametersPrefix(String source, int64_t name_limit)
+declaration_ModuleParametersPrefix(String source, int64_t name_limit, bool check_fit)
 {
     ModuleParameterDirective result = {0};
     int64_t at = 0LL;
@@ -2394,7 +2511,7 @@ declaration_ModuleParametersPrefix(String source, int64_t name_limit)
         return result;
     }
     DeclarationError* value_68 = &(result.error);
-    (*value_68) = (DeclarationError)(declaration_ParameterListError(result.list, true, name_limit));
+    (*value_68) = (DeclarationError)(declaration_ParameterListError(result.list, true, name_limit, check_fit));
     return result;
 }
 

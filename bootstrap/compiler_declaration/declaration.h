@@ -404,10 +404,11 @@ String declaration_ParameterLiteralType(String value);
 bool declaration_ParameterTypeName(String type);
 bool declaration_ParameterFits(String type, String value);
 int64_t declaration_ParameterCanonical(String value, Slice output);
-ParameterEntry declaration_NextParameter(String list, int64_t at, bool declaration, int64_t name_limit);
-DeclarationError declaration_ParameterListError(String list, bool declaration, int64_t name_limit);
+ParameterEntry declaration_NextParameter(String list, int64_t at, bool declaration, int64_t name_limit, bool check_fit);
+DeclarationError declaration_ParameterListError(String list, bool declaration, int64_t name_limit, bool check_fit);
+ParameterEntry declaration_ParameterNamed(String list, String name, int64_t name_limit);
 InsertDirective declaration_InsertDeclaration(String source, int64_t name_limit);
-ModuleParameterDirective declaration_ModuleParametersPrefix(String source, int64_t name_limit);
+ModuleParameterDirective declaration_ModuleParametersPrefix(String source, int64_t name_limit, bool check_fit);
 LibraryDeclaration declaration_SystemLibrary(String source, int64_t name_limit, int64_t path_limit);
 MethodSymbol declaration_ForeignMethod(String source, int64_t receiver_limit, int64_t method_limit);
 ForeignDeclaration declaration_ParseForeign(String source, int64_t name_limit);
@@ -436,21 +437,21 @@ PrintRewrite declaration_BuilderPrintPieces(String source, Slice output, int32_t
 #if !defined(__cplusplus) && !defined(ZIRAN_DECLARATION_H_SOURCE) && !defined(ZIRAN_NO_HEADER_INLINE)
 #include <stdbool.h>
 #include "zir_string.h"
-static inline DeclarationError declaration_ParameterListError_ziran_inline(String list, bool declaration, int64_t name_limit);
+static inline DeclarationError declaration_ParameterListError_ziran_inline(String list, bool declaration, int64_t name_limit, bool check_fit);
 #define declaration_ParameterListError(...) declaration_ParameterListError_ziran_inline(__VA_ARGS__)
 
 static inline DeclarationError
-declaration_ParameterListError_ziran_inline(String list, bool declaration, int64_t name_limit)
+declaration_ParameterListError_ziran_inline(String list, bool declaration, int64_t name_limit, bool check_fit)
 {
     int64_t at = 0LL;
     while (at >= 0LL) {
-        ParameterEntry entry = declaration_NextParameter(list, at, declaration, name_limit);
+        ParameterEntry entry = declaration_NextParameter(list, at, declaration, name_limit, check_fit);
         if (((DeclarationError)(entry.error)) != DeclarationError_None) {
             return (DeclarationError)(entry.error);
         }
         int64_t earlier = 0LL;
         while (earlier >= 0LL && earlier < at) {
-            ParameterEntry previous = declaration_NextParameter(list, earlier, declaration, name_limit);
+            ParameterEntry previous = declaration_NextParameter(list, earlier, declaration, name_limit, check_fit);
             if (StringEqual(previous.name, entry.name)) {
                 return DeclarationError_ParameterDuplicate;
             }

@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+- Internal source-only module loading preserves supplied literal arguments
+  without configuring or type-checking unreachable instances. Guarded
+  checking admits and binds arguments as import reachability grows, including
+  cycles, and distinguishes invalid environments from omitted defaults.
+  Checked floating constants retain declared precision through casts and
+  comparisons. Complete guarded source export remains unfinished.
+
 - Internal source capture preserves physical statement and record/enum member
   positions through blank lines, comments and conditional members in native
   and source-only parsing. Guarded `#assert` shares `#if` integer truth
@@ -18,7 +25,7 @@
   from explicit inputs. Conditions retain their checked true and false regions;
   additional import paths revisit only newly available regions, including cycles.
   Imported declarations, bodies and assertions inherit module availability.
-  Module-argument admission and complete guarded source export remain unfinished.
+  Complete guarded source export remains unfinished.
 
 - Internal guarded enum evaluation shares the native enum grammar and checked
   signed-64 arithmetic, including intermediate overflow, division and shift

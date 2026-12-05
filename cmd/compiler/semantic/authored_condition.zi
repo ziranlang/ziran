@@ -5,7 +5,8 @@ CheckConditions :: (graph: *Graph) -> bool {
     if graph.failed { return false }
     while true {
         progressed := false
-        if !Environment.ExpandModuleAvailability(graph.environment, *progressed) { return false }
+        if !Environment.ExpandModuleAvailability(graph.environment, *progressed) ||
+            !BindAvailableModuleArguments(graph, *progressed) { return false }
         after: s64 = -1
         while true {
             at := Environment.NextCondition(graph.environment, after)
@@ -45,8 +46,9 @@ CheckConditions :: (graph: *Graph) -> bool {
             progressed = true
         }
         if !Healthy(graph, graph.environment.modules[0].module.span) ||
-            !Environment.ExpandModuleAvailability(graph.environment, *progressed) { return false }
-        if Environment.ConditionsComplete(graph.environment) { return Environment.BindModuleAvailability(graph.environment) }
+            !Environment.ExpandModuleAvailability(graph.environment, *progressed) ||
+            !BindAvailableModuleArguments(graph, *progressed) { return false }
+        if Environment.ConditionsComplete(graph.environment) && ModuleArgumentsComplete(graph) { return Environment.BindModuleAvailability(graph.environment) }
         if !progressed {
             empty: IR.ZirSourceSpan
             return Fail(graph, empty, "source conditions have unresolved semantic or module argument dependencies")

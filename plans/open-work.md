@@ -227,8 +227,12 @@ runs natively.
   exact guarded declaration contracts; ABI, effect and resource obligations
   remain independent. Native C procedure values preserve qualified foreign
   imports and re-export paths through entry linking from source and saved IR.
-  Go source export still needs foreign C procedure values, including bound
-  program-export identity and native callback addresses.
+  Go source export preserves raw foreign C procedure addresses and reuses
+  the canonical cgo callback entry for bound program exports, including
+  re-export paths, nested callback signatures and global initializers.
+  Go re-import still needs validated recovery of foreign callback address
+  getters and bound aliases. Native ABI, effect and resource evidence retains
+  its independent proofs.
   Quantified record declarations, enum attributes, generic/foreign overload
   sets, foreign implementation exports, laws and resource-bearing globals still
   require proofs independent of an empty body worklist.

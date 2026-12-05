@@ -34,6 +34,15 @@ ZirGoGlobalFunction :: struct {
     callback_emitted: s32
 }
 
+// Emission ownership is per declaration; actual foreign addresses preserve
+// identity even when compatible callback types or import paths differ.
+GoForeignCallback :: struct {
+    foreign: *IR.ZirImport
+    module: *IR.ZirModule
+    emitted: s32
+    next: *GoForeignCallback
+}
+
 GoTestModules :: struct {
     modules: **IR.ZirModule
     count: usize
@@ -212,6 +221,7 @@ GoLowerState :: struct {
     g_extern_capacity: s32
     g_function_count: s32
     g_functions: *ZirGoGlobalFunction
+    foreign_callbacks: *GoForeignCallback
     g_guard: [256]u8
     g_union_unsafe: s32
     type_scope: *IR.ZirModule
@@ -2352,16 +2362,9 @@ go_callback_typedefs :: (ctx: *GoLowerState, out: *void, module: *IR.ZirModule) 
     go_global_callbacks(ctx, out, module, 1, -1)
 }
 
-go_callback_trampoline :: (ctx: *GoLowerState, out: *void, module: *IR.ZirModule,
-                            owner: *IR.ZirModule, slot: *IR.ZirType, name: *u8,
-                            wrapper: *u8, enabled: s32, declarations: bool, source_path: *u8) {
-    // One native entry per target preserves function-address identity across
-    // assignments, modules and differently named compatible callback types.
-    target_index := go_global_function_index(ctx, module, name, strlen(name), source_path)
-    if target_index < 0 {
-        Diagnostic(slot.span, CStr("zir_go.callback"), CStr("cannot resolve C callback target: %s"), name)
-        exit(1)
-    }
+go_callback_function :: (ctx: *GoLowerState, out: *void, module: *IR.ZirModule,
+                          owner: *IR.ZirModule, slot: *IR.ZirType, target_index: s32,
+                          wrapper: *u8, enabled: s32, declarations: bool) {
     target := *ctx.g_functions[target_index]
     if target.callback_module == null { target.callback_module = module }
     flag: s32 = ifx declarations then 1 else ifx enabled != 0 then 2 else 4
@@ -2401,6 +2404,86 @@ go_callback_trampoline :: (ctx: *GoLowerState, out: *void, module: *IR.ZirModule
     go_callback_return(ctx, out, slot, true)
     fputs(CStr("}\n\n"), out)
 }
+
+go_foreign_callback :: (ctx: *GoLowerState, foreign: *IR.ZirImport) -> *GoForeignCallback {
+    entry := ctx.foreign_callbacks
+    while entry != null {
+        if entry.foreign == foreign { return entry }
+        entry = entry.next
+    }
+    entry = cast(*GoForeignCallback)AllocateOrExit(size_of(GoForeignCallback))
+    memset(cast(*void)entry, 0, size_of(GoForeignCallback))
+    entry.foreign = foreign
+    entry.next = ctx.foreign_callbacks
+    ctx.foreign_callbacks = entry
+    return entry
+}
+
+go_callback_trampoline :: (ctx: *GoLowerState, out: *void, module: *IR.ZirModule,
+                            owner: *IR.ZirModule, slot: *IR.ZirType, name: *u8,
+                            wrapper: *u8, enabled: s32, declarations: bool, source_path: *u8) {
+    target_index := go_global_function_index(ctx, module, name, strlen(name), source_path)
+    if target_index >= 0 {
+        go_callback_function(ctx, out, module, owner, slot, target_index, wrapper, enabled, declarations)
+        return
+    }
+    foreign_owner: *IR.ZirModule = null
+    foreign: *IR.ZirImport = null
+    if CResolveForeignImportAt(module, name, source_path, *foreign_owner, *foreign) != 1 ||
+       foreign.extern_kind != .C || foreign.is_data != 0 {
+        Diagnostic(slot.span, CStr("zir_go.callback"), CStr("cannot resolve C callback target: %s"), name)
+        exit(1)
+    }
+    entry := go_foreign_callback(ctx, foreign)
+    if entry.module == null { entry.module = module }
+    flag: s32 = ifx declarations then 1 else ifx enabled != 0 then 2 else 4
+    if entry.module != module || (entry.emitted & flag) != 0 { return }
+    entry.emitted |= flag
+    // A native program export is the same function as an ordinary reference
+    // to its implementation. Reuse its one cgo entry and address registry.
+    if strncmp(*foreign.target[0], CStr("ziran:"), 6) == 0 {
+        for index: 0..ctx.g_function_count - 1 {
+            target := *ctx.g_functions[index]
+            if strcmp(*target.module.name[0], cast(*u8)(cast(usize)*foreign.target[0] + 6)) != 0 ||
+               strcmp(*target.source[0], *foreign.extern_symbol[0]) != 0 { continue }
+            canonical: [512]u8
+            GoCallbackName(target.module, *target.source[0], SpanPath(target.declaration.span), *canonical[0], 512)
+            go_callback_function(ctx, out, module, owner, slot, cast(s32)index, *canonical[0], enabled, declarations)
+            if !declarations {
+                fprintf(out, CStr("func %s_address() unsafe.Pointer { return %s_address() }\n\n"), wrapper, *canonical[0])
+            }
+            return
+        }
+        Diagnostic(foreign.span, CStr("zir_go.bind"), CStr("bound Ziran callback provider is missing: %s:%s"),
+                   *foreign.target[0], *foreign.extern_symbol[0])
+        exit(1)
+    }
+    saved_scope := ctx.type_scope
+    defer { ctx.type_scope = saved_scope }
+    ctx.type_scope = owner
+    if declarations {
+        symbol := ifx foreign.extern_symbol[0] != 0 then *foreign.extern_symbol[0] else *foreign.name[0]
+        for byte, index: IR.CText(symbol) {
+            if !(isalnum(cast(s32)byte) != 0 || byte == #char "_") || (index == 0 && isdigit(cast(s32)byte) != 0) {
+                Diagnostic(foreign.span, CStr("zir_go.import"), CStr("invalid C ABI symbol: %s"), symbol)
+                exit(1)
+            }
+        }
+        result: [256]u8
+        go_c_type(ctx, *slot.procedure_return_type[0], 0, *result[0], 256, slot.span)
+        fprintf(out, CStr("extern %s %s_native("), *result[0], wrapper)
+        go_callback_c_parameters(ctx, out, slot, ParametersOf(*slot.body[0]), false)
+        fprintf(out, CStr(") __asm__(ZIR_C_ASM_NAME(\"%s\"));\nstatic inline void *%s_get(void) { return (void *)&%s_native; }\n"), symbol, wrapper, wrapper)
+        return
+    }
+    fprintf(out, CStr("func %s_address() unsafe.Pointer {\n"), wrapper)
+    if enabled == 0 {
+        fputs(CStr("\tpanic(\"C callbacks require cgo\")\n}\n\n"), out)
+    } else {
+        fprintf(out, CStr("\treturn C.%s_get()\n}\n\n"), wrapper)
+    }
+}
+
 
 GoGlobalCallbackOutput :: struct {
     state: *GoLowerState
@@ -2517,7 +2600,7 @@ emit_go_callbacks :: (ctx: *GoLowerState, module: *IR.ZirModule, path: *u8, pack
         fprintf(out, CStr("// Code generated by zi2go from %s. DO NOT EDIT.\n//go:build %scgo\n\npackage %s\n\n"),
                 *module.source_path[0], ifx enabled != 0 then CStr("") else CStr("!"), package)
         if enabled != 0 {
-            fputs(CStr("/*\n#include <stdint.h>\n#include <stddef.h>\n#include <stdbool.h>\n"), out)
+            fputs(CStr("/*\n#include <stdint.h>\n#include <stddef.h>\n#include <stdbool.h>\n#define ZIR_C_STRINGIFY_(x) #x\n#define ZIR_C_STRINGIFY(x) ZIR_C_STRINGIFY_(x)\n#define ZIR_C_ASM_NAME(symbol) ZIR_C_STRINGIFY(__USER_LABEL_PREFIX__) symbol\n"), out)
             go_callback_typedefs(ctx, out, module)
             // The C invoker preserves raw function addresses, including values
             // returned by a foreign function or loaded from a native library.
@@ -4766,6 +4849,11 @@ LowerInState :: (ctx: *GoLowerState, progs: **IR.ZirProgram, prog_count: s32, ro
     }
     profile_started: u64 = ProfileStart()
     returned: s32 = go_lower_with_buffers(ctx, progs, prog_count, root, out_dir, pkg, no_main, buffers)
+    while ctx.foreign_callbacks != null {
+        entry := ctx.foreign_callbacks
+        ctx.foreign_callbacks = entry.next
+        free(cast(*void)entry)
+    }
     free(cast(*void)ctx.g_functions)
     ctx.g_functions = null
     free(cast(*void)ctx.g_externs)

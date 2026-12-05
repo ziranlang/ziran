@@ -239,7 +239,7 @@ BindVariableAt :: (graph: *Graph, result: *Result, site: Site, symbol: s32,
             next := site; next.guard = type.guard
             if !Visit(graph, *values, next, value_root, type.target) { return false }
             if values.pending { result.pending = true; continue }
-            if !RequireUnique(graph, *values, span) { return false }
+            if !RequireUnique(graph, *values, span) || !RequireCoverage(graph, *values, next.guard, span) { return false }
             for value: values.values[:] {
                 converted: Bound
                 if !Coerce(graph, *converted, next, value, type.target, span, value_root) { return false }

@@ -175,27 +175,15 @@ Aggregate :: (graph: *Semantic.Graph, report: *Report, type: s32, head: Types.No
     owner := Semantic.Site.{instance = head.instance, owner = 0, statement = -1, depth = -1,
         declaration = head.identity + 1, record_type = applied, guard = guard}
     if declaration.kind == .ENUM || declaration.kind == .ENUM_FLAGS {
-        if declaration.type_root < 0 { return Record(graph, report, Fact.{type, guard, 4, 4}, span) }
-        backing: Semantic.Result
-        defer Semantic.DisposeResult(*backing)
-        if !Semantic.BindType(graph, *backing, owner, declaration.type_root) { return false }
-        if backing.pending { return true }
-        if !Semantic.RequireUnique(graph, *backing, span) || !Semantic.RequireCoverage(graph, *backing, guard, span) { return false }
-        for value: backing.values[:] {
-            shape := graph.types.nodes[value.target]
-            if shape.kind != .Builtin { continue }
-            scalar := cast(Types.Builtin)shape.identity
-            if scalar != .S8 && scalar != .U8 && scalar != .S16 && scalar != .U16 &&
-                scalar != .S32 && scalar != .U32 && scalar != .S64 && scalar != .U64 { continue }
-            if !Check(graph, report, value.target, value.guard, span) { return false }
-            end := report.checked.count
-            for index: cast(s64)0..end - 1 {
-                fact := report.checked[index]
-                if fact.type != value.target { continue }
-                fact.guard = Decisions.All(*graph.environment.boolean, fact.guard, value.guard)
-                fact.type = type
-                if !Record(graph, report, fact, span) { return false }
-            }
+        backing := Semantic.EnumBacking(graph, owner, declaration)
+        if backing < 0 || !Check(graph, report, backing, guard, span) { return false }
+        end := report.checked.count
+        for index: cast(s64)0..end - 1 {
+            fact := report.checked[index]
+            if fact.type != backing { continue }
+            fact.guard = Decisions.All(*graph.environment.boolean, fact.guard, guard)
+            fact.type = type
+            if !Record(graph, report, fact, span) { return false }
         }
         return true
     }

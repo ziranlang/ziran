@@ -1,0 +1,76 @@
+IR :: #import, file "../ir/ir.zi";
+Semantic :: #import, file "authored_semantic.zi";
+Declarations :: #import, file "authored_declaration.zi";
+Bodies :: #import, file "authored_body.zi";
+Ownership :: #import, file "authored_ownership.zi";
+Layouts :: #import, file "authored_layout.zi";
+Decisions :: #import, file "authored_guard.zi";
+using Vectors :: #import "std/vec"
+
+// A provisional whole-inventory report, never a persisted checked graph or an
+// export certificate. Assertion failures retain the configurations they reject.
+Report :: struct {
+    graph: *Semantic.Graph
+    declarations: Declarations.Report
+    bodies: Bodies.BodyReferenceReport
+    safety: Bodies.BodySafetyReport
+    pending: bool
+}
+Dispose :: (report: *Report) {
+    Declarations.Dispose(*report.declarations)
+    Bodies.DisposeBodyReferenceReport(*report.bodies); Bodies.DisposeBodySafetyReport(*report.safety)
+    report.graph = null; report.pending = false
+}
+
+Check :: (graph: *Semantic.Graph, report: *Report) -> bool {
+    empty: IR.ZirSourceSpan
+    if report.graph != null || report.pending { return Semantic.Fail(graph, empty, "source module report must be fresh") }
+    report.graph = graph
+    if !Declarations.CheckAll(graph, *report.declarations) { return false }
+    if !report.declarations.traversal_complete { report.pending = true; return true }
+    if !Bodies.CollectReferencedBodyFlow(graph, *report.bodies) || !Bodies.CheckReferencedBodySafety(graph, *report.bodies, *report.safety) { return false }
+    report.pending = report.declarations.pending || report.bodies.pending || report.safety.pending
+    // An unused global may own storage without producing any body facts.
+    for evidence: report.declarations.checked[:] {
+        if evidence.symbol < 0 { continue }
+        symbol := graph.environment.symbols[evidence.symbol]
+        if symbol.kind != .Declaration { continue }
+        for index: evidence.first_value..evidence.end_value - 1 {
+            value := report.declarations.values[index]
+            if value.category == .Type || value.category == .Module { continue }
+            if value.category != .Value { report.pending = true; continue }
+            if !Ownership.Check(graph, *report.safety.ownership, *report.bodies.layouts, value.type, value.guard, symbol.span) { return false }
+            if !Decisions.Implies(*graph.environment.boolean, value.guard, Ownership.Coverage(*report.safety.ownership, value.type)) { report.pending = true }
+        }
+    }
+    // Classify before compacting the worklist: type/layout discovery may append
+    // work. Only plain Storage requests can be discharged by this evidence.
+    index: s64 = 0
+    while index < graph.obligations.count {
+        obligation := graph.obligations[index]; index += 1
+        if obligation.kind != .Layout { continue }
+        request := graph.layouts[obligation.index]
+        if request.purpose != .Storage { continue }
+        if !Ownership.Check(graph, *report.safety.ownership, *report.bodies.layouts,
+            request.type, obligation.site.guard, obligation.span) { return false }
+    }
+    kept: s64 = 0
+    end := graph.obligations.count
+    for at: cast(s64)0..end - 1 {
+        obligation := graph.obligations[at]
+        if obligation.kind == .Layout {
+            request := graph.layouts[obligation.index]
+            if request.purpose == .Storage {
+                coverage := Decisions.All(*graph.environment.boolean,
+                    Ownership.Coverage(*report.safety.ownership, request.type), Layouts.Coverage(*report.bodies.layouts, request.type))
+                obligation.site.guard = Decisions.All(*graph.environment.boolean, obligation.site.guard,
+                    Decisions.Not(*graph.environment.boolean, coverage))
+            }
+        }
+        if obligation.site.guard == 0 { continue }
+        graph.obligations[kept] = obligation; kept += 1
+    }
+    if !VecResize(graph.obligations, kept) { return Semantic.Fail(graph, empty, "cannot compact source module obligations") }
+    report.pending = report.pending || !Semantic.PendingWorkEmpty(graph)
+    return Semantic.Healthy(graph, empty)
+}

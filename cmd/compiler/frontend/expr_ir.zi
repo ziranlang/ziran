@@ -77,6 +77,20 @@ ExprLexicalCallTarget :: (fn: *IR.ZirFunction, index: s32, statement: s32,
     return cast(s32)IR.CopyText(IR.CBuffer(output, capacity), target)
 }
 
+// Resolve a value name only when a parameter or local does not shadow its base.
+#program_export "ExpressionLexicalValueTarget"
+ExprLexicalValueTarget :: (fn: *IR.ZirFunction, index: s32, statement: s32,
+    output: *u8, capacity: usize) -> s32 {
+    if index < 0 || index >= fn.expr_count { return 0 }
+    buffer: [IR.ZIR_NAME_MAX]u8
+    target := CallTarget(fn, index, buffer[:])
+    if target.count == 0 { return 0 }
+    dot := ByteIndex(target, #char ".")
+    base := ifx dot < 0 then target else target[0:dot]
+    if CallNameShadowed(fn, statement, base) { return 0 }
+    return cast(s32)IR.CopyText(IR.CBuffer(output, capacity), target)
+}
+
 // Cache the statement's length and resume line walks at the previous offset.
 ExprStatementCursor :: struct {
     text: *void

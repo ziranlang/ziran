@@ -3298,6 +3298,54 @@ declaration_AfterComment(String source, int64_t at)
 }
 
 bool
+declaration_UsesTypeParameter(String source, String parameters)
+{
+    String previous = StringLiteral("");
+    int64_t at = 0LL;
+    while (at < (int64_t)(source).length) {
+        Scan token = scan_NextToken(source, at, 1, 1);
+        if (((TokenKind)(token.kind)) == TokenKind_Eof) {
+            break;
+        }
+        int64_t comment = declaration_AfterComment(source, token.begin);
+        if (comment != token.begin) {
+            at = comment;
+            continue;
+        }
+        at = token.end;
+        String spelling = StringRangeAt(source, (int64_t)token.begin, (int64_t)token.end);
+        if (((TokenKind)(token.kind)) == TokenKind_Ident && !StringEqual(previous, StringLiteral("."))) {
+            Scan following = scan_NextToken(source, at, 1, 1);
+            bool label = (StringEqual(previous, StringLiteral("{")) || StringEqual(previous, StringLiteral(","))) && StringEqual(StringRangeAt(source, (int64_t)following.begin, (int64_t)following.end), StringLiteral("="));
+            int64_t parameter_at = 0LL;
+            while (!label && parameter_at < (int64_t)(parameters).length) {
+                SourcePart part = source_text_NextSourcePart(parameters, parameter_at);
+                String value_0 = StringRangeAt(parameters, (int64_t)part.begin, (int64_t)part.end);
+                String value_1 = StringView(NULL, 0);
+                {
+                    String value_3 = value_0;
+                    SourceRange value_4 = source_text_TrimRange(value_3);
+                    value_1 = StringRangeAt(value_3, (int64_t)value_4.begin, (int64_t)value_4.end);
+                }
+                String name = value_1;
+                if ((int64_t)(name).length > 0LL && (uint8_t)name.data[0] == 36) {
+                    name = StringRangeAt(name, (int64_t)1LL, (int64_t)name.length);
+                }
+                if (StringEqual(name, spelling)) {
+                    return true;
+                }
+                if (part.next < 0LL) {
+                    break;
+                }
+                parameter_at = part.next;
+            }
+        }
+        previous = spelling;
+    }
+    return false;
+}
+
+bool
 declaration_DefaultScopeIndependent(String source, int64_t token_limit)
 {
     String previous = StringLiteral("");

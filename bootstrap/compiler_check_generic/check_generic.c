@@ -7,6 +7,11 @@
 #include "check_generic.h"
 #undef ZIRAN_CHECK_GENERIC_H_PRIVATE
 #ifdef __APPLE__
+void zir_foreign_check_generic__FunctionDefaultHelperName(ZirFunction* function, int32_t parameter, uint8_t* output, size_t capacity) __asm__("_FunctionDefaultHelperName");
+#else
+void zir_foreign_check_generic__FunctionDefaultHelperName(ZirFunction* function, int32_t parameter, uint8_t* output, size_t capacity) __asm__("FunctionDefaultHelperName");
+#endif
+#ifdef __APPLE__
 ZirParameters* zir_foreign_check_generic__ParametersOf(uint8_t* text) __asm__("_ParametersOf");
 #else
 ZirParameters* zir_foreign_check_generic__ParametersOf(uint8_t* text) __asm__("ParametersOf");
@@ -71,6 +76,160 @@ static bool check_generic_ContractTypes(ContractWriter* writer, Graph* graph) ZI
 static bool check_generic_ContractBindings(ContractWriter* writer, Graph* graph) ZIRAN_MAYBE_UNUSED;
 static bool check_generic_ContractRequirements(ContractWriter* writer, Graph* graph) ZIRAN_MAYBE_UNUSED;
 static bool check_generic_ContractExpressions(ContractWriter* writer, Graph* graph) ZIRAN_MAYBE_UNUSED;
+
+ZirFunction*
+check_generic_DefaultTemplate(ZirModule* module, ZirFunction* helper)
+{
+    bool value_0 = module == ((void *)0) || helper == ((void *)0) || helper->is_template == 0 || (helper->default_template)[0] == 0;
+    bool value_1 = value_0 || helper->default_parameter < 0;
+    bool value_2 = value_1;
+    if (!value_2) {
+        uint8_t* value_3 = (uint8_t*)helper->args_text;
+        String value_4 = StringView(NULL, 0);
+        {
+            uint8_t* value_6 = value_3;
+            value_4 = ir_CText(value_6);
+        }
+        int64_t value_7 = (int64_t)(value_4).length;
+        value_2 = (value_7 != 0LL);
+    }
+    if (value_2) {
+        return (void *)0;
+    }
+    String value_8 = StringView(NULL, 0);
+    if ((helper->template_original_name)[0] != 0) {
+        uint8_t* value_9 = &(helper->template_original_name[0]);
+        String value_10 = StringView(NULL, 0);
+        {
+            uint8_t* value_12 = value_9;
+            value_10 = ir_CText(value_12);
+        }
+        value_8 = value_10;
+    } else {
+        uint8_t* value_13 = &(helper->name[0]);
+        String value_14 = StringView(NULL, 0);
+        {
+            uint8_t* value_16 = value_13;
+            value_14 = ir_CText(value_16);
+        }
+        value_8 = value_14;
+    }
+    String identity = value_8;
+    {
+        int32_t range_first_4 = 0;
+        int32_t range_last_4 = (int32_t)((uint32_t)(module->function_count) - 1u);
+        int32_t index = range_first_4;
+        if (index <= range_last_4) for (;;) {
+            ZirFunction* declaration = &(module->functions[index]);
+            String value_17 = StringView(NULL, 0);
+            if ((declaration->template_original_name)[0] != 0) {
+                uint8_t* value_18 = &(declaration->template_original_name[0]);
+                String value_19 = StringView(NULL, 0);
+                {
+                    uint8_t* value_21 = value_18;
+                    value_19 = ir_CText(value_21);
+                }
+                value_17 = value_19;
+            } else {
+                uint8_t* value_22 = &(declaration->name[0]);
+                String value_23 = StringView(NULL, 0);
+                {
+                    uint8_t* value_25 = value_22;
+                    value_23 = ir_CText(value_25);
+                }
+                value_17 = value_23;
+            }
+            String name = value_17;
+            bool value_26 = declaration->is_template == 0 || (declaration->default_template)[0] != 0;
+            bool value_27 = value_26;
+            if (!value_27) {
+                String value_28 = name;
+                uint8_t* value_29 = &(helper->default_template[0]);
+                String value_30 = StringView(NULL, 0);
+                {
+                    uint8_t* value_32 = value_29;
+                    value_30 = ir_CText(value_32);
+                }
+                value_27 = (!StringEqual(value_28, value_30));
+            }
+            bool value_33 = value_27;
+            bool value_34 = value_33;
+            if (!value_34) {
+                uint8_t* value_35 = &(declaration->template_param[0]);
+                String value_36 = StringView(NULL, 0);
+                {
+                    uint8_t* value_38 = value_35;
+                    value_36 = ir_CText(value_38);
+                }
+                uint8_t* value_39 = &(helper->template_param[0]);
+                String value_40 = StringView(NULL, 0);
+                {
+                    uint8_t* value_42 = value_39;
+                    value_40 = ir_CText(value_42);
+                }
+                value_34 = (!StringEqual(value_36, value_40));
+            }
+            bool value_43 = value_34 || declaration->span.line != helper->span.line || declaration->span.column != helper->span.column;
+            bool value_44 = value_43;
+            bool value_45 = value_44;
+            if (!value_45) {
+                uint8_t* value_46 = services_SpanPath(declaration->span);
+                String value_47 = StringView(NULL, 0);
+                {
+                    uint8_t* value_49 = value_46;
+                    value_47 = ir_CText(value_49);
+                }
+                uint8_t* value_50 = services_SpanPath(helper->span);
+                String value_51 = StringView(NULL, 0);
+                {
+                    uint8_t* value_53 = value_50;
+                    value_51 = ir_CText(value_53);
+                }
+                value_45 = (!StringEqual(value_47, value_51));
+            }
+            if (value_45) {
+                if (index == range_last_4) {
+                    break;
+                }
+                index = (int32_t)((uint32_t)index + 1u);
+                continue;
+            }
+            ZirParameters* parameters = zir_foreign_check_generic__ParametersOf((uint8_t*)declaration->default_args_text);
+            bool value_54 = parameters == ((void *)0) || helper->default_parameter >= parameters->count;
+            bool value_55 = value_54;
+            if (!value_55) {
+                int32_t value_56 = helper->default_parameter;
+                ZirParameter* value_57 = (void *)0;
+                {
+                    ZirParameters* value_59 = parameters;
+                    int32_t value_60 = value_56;
+                    if (value_59 == ((void *)0) || value_60 < 0 || value_60 >= value_59->count) {
+                        value_57 = (void *)0;
+                        goto value_58;
+                    }
+                    value_57 = (ZirParameter*)(((size_t)(&(value_59->items.items[0])) + ((size_t)(value_60) * sizeof(ZirParameter))));
+                value_58: ;
+                }
+                value_55 = (value_57->default_value == ((void *)0));
+            }
+            if (value_55) {
+                return (void *)0;
+            }
+            uint8_t expected[128] = {0};
+            zir_foreign_check_generic__FunctionDefaultHelperName(declaration, helper->default_parameter, &(expected[0]), (128) * (sizeof(uint8_t)));
+            String value_61 = identity;
+            Slice value_62 = {expected, 128};
+            if (StringEqual(value_61, ir_BufferText(value_62))) {
+                return declaration;
+            }
+            if (index == range_last_4) {
+                break;
+            }
+            index = (int32_t)((uint32_t)index + 1u);
+        }
+    }
+    return (void *)0;
+}
 
 ZirFunction*
 check_generic_TemplateDeclaration(ZirModule* module, ZirFunction* instance, ZirModule** owner)
@@ -8873,7 +9032,7 @@ check_generic_MatchesContract(Graph* graph, uint8_t* stored)
 }
 
 ResolutionKind
-check_generic_zi_default_f1242e5e7d45bb86(void)
+check_generic_zi_default_ad1c9ef9e5b9e7a3(void)
 {
     return ResolutionKind_Value;
 }

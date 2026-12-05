@@ -44,10 +44,10 @@ check_types	compiler	cmd/compiler/check/check_types.zi	check_types.c check_types
 check	compiler	cmd/compiler/check/check.zi	check.c check.h
 check_value	compiler	cmd/compiler/check/check_value.zi	check_value.c check_value.h
 check_statement	compiler	cmd/compiler/check/check_statement.zi	check_statement.c check_statement.h
+check_generic	compiler	cmd/compiler/check/check_generic.zi	check_generic.c check_generic.h vec.h
 check_expr	compiler	cmd/compiler/check/check_expr.zi	check_expr.c check_expr.h
 check_text	compiler	cmd/compiler/check/check_text.zi	check_text.c check_text.h
 check_s12_types	compiler	cmd/compiler/check/check_s12_types.zi	check_s12_types.c check_s12_types.h
-check_generic	compiler	cmd/compiler/check/check_generic.zi	check_generic.c check_generic.h vec.h
 check_function	compiler	cmd/compiler/check/check_function.zi	check_function.c check_function.h
 check_program	compiler	cmd/compiler/check/check_program.zi	check_program.c check_program.h
 check_link	compiler	cmd/compiler/check/check_link.zi	check_link.c check_link.h

@@ -7,6 +7,7 @@
 #include "zir_slice.h"
 #include "ir.h"
 #include "check_types.h"
+#include "check_generic.h"
 #include "foreign.h"
 
 #ifdef __cplusplus

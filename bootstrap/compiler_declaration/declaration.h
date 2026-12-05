@@ -421,6 +421,7 @@ int64_t declaration_ResultsParameters(ResultDeclaration results, Slice output);
 int64_t declaration_ResultsBody(ResultDeclaration results, Slice output);
 ResultReturn declaration_RewriteResultReturn(String source, String record, int32_t results, Slice output);
 ResultBinding declaration_MultipleBinding(String source, int32_t maximum, int64_t name_limit);
+bool declaration_UsesTypeParameter(String source, String parameters);
 bool declaration_DefaultScopeIndependent(String source, int64_t token_limit);
 TextRewrite declaration_RewriteProcedureName(String source, String name, Slice output);
 TextRewrite declaration_RewriteLocalNames(String source, Slice names, Slice output);

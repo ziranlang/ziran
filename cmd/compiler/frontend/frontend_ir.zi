@@ -2339,7 +2339,8 @@ DefaultIsLiteral :: (value: *u8) -> s32 {
 #program_export "FunctionDefaultHelperName"
 FunctionDefaultHelperName :: (function: *IR.ZirFunction, parameter: s32, out: *u8, size: usize) {
     hash: u64 = cast(u64)(cast(usize)(cast(u64)14695981039346656037))
-    pieces: CoreArray3__u8 = .{items = .{SpanPath((function).span), cast(*u8)(*((function).name)), null}}
+    identity := ifx function.template_original_name[0] != 0 then *function.template_original_name[0] else *function.name[0]
+    pieces: CoreArray3__u8 = .{items = .{SpanPath((function).span), identity, null}}
     {
         i: s32 = 0
         while check_loop_57 := ((pieces).items[i] != cast(*u8)((null))) {

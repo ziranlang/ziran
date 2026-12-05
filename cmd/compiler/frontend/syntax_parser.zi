@@ -350,13 +350,28 @@ ScalarName :: (name: string) -> bool {
     return name == "void" || name == "string" || name == "isize" || name == "usize" ||
         (name != "integer" && Type.ScalarByteWidth(name) > 0)
 }
+TypeBinder :: (p: *Parser, name: string) -> bool {
+    if p.fn == null || p.fn.is_template == 0 { return false }
+    parameters := IR.BufferText(p.fn.template_param[:])
+    at: s64 = 0
+    while at < parameters.count {
+        part := Text.NextSourcePart(parameters, at)
+        binder := Trim(parameters[part.begin:part.end])
+        if binder.count > 0 && binder[0] == #char "$" { binder = binder[1:] }
+        if binder == name { return true }
+        if part.next < 0 { break }
+        at = part.next
+    }
+    return false
+}
 IsType :: (p: *Parser, name: string) -> bool {
     if name.count >= IR.ZIR_NAME_MAX { return false }
     if p.symbolic_source { return ScalarName(name) }
-    return ScalarName(name) || p.module != null && Services.FindType(p.module, name, null) != null
+    return ScalarName(name) || TypeBinder(p, name) || p.module != null && Services.FindType(p.module, name, null) != null
 }
 IsRecord :: (p: *Parser, name: string) -> bool {
     if name.count >= IR.ZIR_NAME_MAX || p.module == null { return false }
+    if TypeBinder(p, name) { return true }
     record := Services.FindType(p.module, name, null)
     return record != null && record.is_enum == 0
 }

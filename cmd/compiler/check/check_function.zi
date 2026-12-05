@@ -969,7 +969,12 @@ check_template_declaration :: (c: *State.Checker, fn: *IR.ZirFunction) -> s32 {
     parameters: *State.ZirParameters = ParametersOf(FunctionArgs(fn))
     count: s32 = (parameters).count
     binders: s32 = 0
-    valid: s32 = cast(s32)(count > 0)
+    contextual := fn.default_template[0] != 0
+    if contextual && Generic.DefaultTemplate(c.module, fn) == null {
+        Diagnostic(fn.span, CheckCString("check.template"), CheckCString("generic default has no matching declaration context"))
+        return 0
+    }
+    valid: s32 = cast(s32)(count > 0 || contextual)
     allowed_using: u64 = (ifx (count >= 64) then (18446744073709551615) else (((1 << cast(u64)(count))) - cast(u64)(1)))
     valid = cast(s32)((valid != 0) && ((((fn).using_parameters & (~allowed_using))) == cast(u64)(0)))
     {
@@ -1006,7 +1011,7 @@ check_template_declaration :: (c: *State.Checker, fn: *IR.ZirFunction) -> s32 {
             S12Post2(*(i))
         }
     }
-    if (!(valid != 0) || (binders == 0)) {
+    if (!(valid != 0) || (binders == 0 && !contextual)) {
         Diagnostic((fn).span, CheckCString("check.template"), CheckCString("polymorphic procedure requires a direct $Type parameter"))
         return 0
     }

@@ -2,10 +2,12 @@
 // Algorithms are maintained here; foreign calls cross compiler phase or module boundaries.
 using IR :: #import, file "../ir/ir.zi";
 using State :: #import, file "check_types.zi";
+Generic :: #import, file "check_generic.zi";
 #import, file "../host/foreign.zi";
 
 #scope_file
 compiler :: #system_library "ziran";
+ExpressionLexicalCallTarget :: (fn: *IR.ZirFunction, index: s32, statement: s32, output: *u8, capacity: usize) -> s32 #foreign compiler "ExpressionLexicalCallTarget";
 libc :: #system_library "libc";
 
 AllocateOrExit :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
@@ -442,6 +444,75 @@ overload_score :: (c: *Checker, owner: *IR.ZirModule, fn: *IR.ZirFunction, types
 }
 
 #scope_file
+generic_default_argument :: (c: *Checker, index: s32, owner: *IR.ZirModule, declaration: *IR.ZirFunction) -> *IR.ZirFunction {
+    argument := *c.fn.exprs[index]
+    if argument.kind != .CALL || argument.first_child >= 0 { return null }
+    target: [128]u8
+    statement := ifx c.current_stmt == null then -1 else cast(s32)((cast(usize)c.current_stmt - cast(usize)c.fn.stmts) / size_of(IR.ZirStmt))
+    if ExpressionLexicalCallTarget(c.fn, index, statement, *target[0], size_of(type_of(target))) == 0 { return null }
+    helper_owner: *IR.ZirModule = null
+    helper: *IR.ZirFunction = null
+    if ResolveFunctionAt(c.module, *target[0], SpanPath(argument.span), *helper_owner, *helper) != 1 ||
+        helper_owner != owner || helper == null || helper.default_parameter != argument.argument_index ||
+        Generic.DefaultTemplate(owner, helper) != declaration { return null }
+    argument.name = KeepName(*target[0])
+    return helper
+}
+
+// Infer the enclosing call first, then specialize each default in precisely
+// that declaration context. No value arguments are copied into the helper.
+specialize_default_arguments :: (c: *Checker, index: s32, owner: *IR.ZirModule,
+    instance_owner: *IR.ZirModule, declaration: *IR.ZirFunction, concrete: *u8) -> bool {
+    // A supplied argument must not hide an invalid instantiated default.
+    // Check every default body, while only omitted arguments invoke it.
+    if FunctionDefaultArgs(declaration)[0] == 0 { return true }
+    for helper_index: cast(s32)0..owner.function_count - 1 {
+        helper := *owner.functions[helper_index]
+        if helper.default_template[0] == 0 || Generic.DefaultTemplate(owner, helper) != declaration { continue }
+        name: [128]u8
+        if queue_specialization(c, owner, instance_owner, helper, concrete, *name[0], size_of(type_of(name)), c.fn.exprs[index].span) == 0 { return false }
+    }
+    child := c.fn.exprs[index].first_child
+    while child >= 0 {
+        helper := generic_default_argument(c, child, owner, declaration)
+        if helper != null {
+            argument := *c.fn.exprs[child]
+            name: [128]u8
+            result: [128]u8
+            copy_text(*result[0], size_of(type_of(result)), *helper.return_type[0])
+            if template_type_at_use(c.module, owner, helper, argument.name, *result[0], size_of(type_of(result))) == 0 ||
+                replace_template_type(*result[0], size_of(type_of(result)), KeepText(*result[0]),
+                    *helper.template_param[0], concrete) == 0 {
+                error(c, argument.span, CheckCString("specialized default type is too long"), argument.name)
+                return false
+            }
+            canonical: [128]u8
+            if rewrite_type_applications(c.module, *result[0], *canonical[0], size_of(type_of(canonical)), argument.span, 0) == 0 { return false }
+            if queue_specialization(c, owner, instance_owner, helper, concrete, *name[0], size_of(type_of(name)), argument.span) == 0 { return false }
+            dot := ifx instance_owner == owner then strchr(argument.name, 46) else null
+            qualified: [128]u8
+            written: s32
+            if dot == null {
+                written = snprintf(*qualified[0], size_of(type_of(qualified)), CheckCString("%s"), *name[0])
+            } else {
+                written = snprintf(*qualified[0], size_of(type_of(qualified)), CheckCString("%.*s.%s"),
+                    cast(s32)(cast(usize)dot - cast(usize)argument.name), argument.name, *name[0])
+            }
+            if written < 0 || cast(usize)written >= size_of(type_of(qualified)) {
+                error(c, argument.span, CheckCString("specialized default name is too long"), argument.name)
+                return false
+            }
+            c.fn.exprs[child].name = KeepName(*qualified[0])
+            c.fn.exprs[child].type = KeepName(*canonical[0])
+            // The retained declaration is now a direct specialized call;
+            // its untyped module-member spelling is no longer an operand.
+            c.fn.exprs[child].left = -1
+        }
+        child = c.fn.exprs[child].next_sibling
+    }
+    return true
+}
+
 append_overload_defaults :: (c: *Checker, index: s32, fn: *IR.ZirFunction, alias: *u8) {
     if !((FunctionDefaultArgs(fn))[0] != 0) {
         return
@@ -782,7 +853,7 @@ select_overload :: (c: *Checker, index: s32) {
                 }
             }
             if qualifier == null {
-                identity: [65]u8
+                identity: [68]u8
                 FunctionSemanticId(best_owner, best, *identity[0])
                 alias: [128]u8
                 written := snprintf(*alias[0], size_of(type_of(alias)), CheckCString("__zi_overload_%s"), *identity[0])
@@ -3351,6 +3422,10 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                 {
                     child: s32 = (e).first_child
                     while check_loop_256 := (child >= 0) {
+                        if generic_default_argument(c, child, owner, callee) != null {
+                            child = c.fn.exprs[child].next_sibling
+                            continue check_loop_256
+                        }
                         argument: s32 = ((((c).fn).exprs)[child]).argument_index
                         colon: *u8 = strchr(cast(*u8)(*(((parameters)[argument]).items)), 58)
                         if (colon == cast(*u8)((null))) {
@@ -3503,6 +3578,10 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                 if !(queue_specialization(c, owner, instance_owner, callee, cast(*u8)(*((concrete_storage_33[0]).items)), cast(*u8)(*((name_storage_35[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), (e).span) != 0) {
                     break check_switch_243
                 }
+                if !specialize_default_arguments(c, index, owner, instance_owner, callee, cast(*u8)concrete_storage_33) {
+                    break check_switch_243
+                }
+                e = *c.fn.exprs[index]
                 dot: *u8 = (ifx (instance_owner == owner) then strchr((e).name, 46) else null)
                 if (dot != null) {
                     qualified_storage_36_value: CheckArray128_u8

@@ -3,6 +3,7 @@
 using IR :: #import, file "../ir/ir.zi";
 using State :: #import, file "check_types.zi";
 using S12 :: #import, file "check_s12_types.zi";
+Generic :: #import, file "check_generic.zi";
 #import, file "../host/foreign.zi";
 
 #scope_file
@@ -15,6 +16,7 @@ CompilerContextCurrent :: () -> *u8 #foreign compiler "CompilerContextCurrent";
 CompilerContextSelect :: (context: *u8) -> *u8 #foreign compiler "CompilerContextSelect";
 ExpressionOwners :: (fn: *IR.ZirFunction) -> *s32 #foreign compiler "ExpressionOwners";
 ExpressionLexicalCallTarget :: (fn: *IR.ZirFunction, index: s32, statement: s32, output: *u8, capacity: usize) -> s32 #foreign compiler "ExpressionLexicalCallTarget";
+ExpressionLexicalValueTarget :: (fn: *IR.ZirFunction, index: s32, statement: s32, output: *u8, capacity: usize) -> s32 #foreign compiler "ExpressionLexicalValueTarget";
 Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, format: *u8, varargs: ..any) #foreign compiler "Diagnostic";
 EnumMemberValue :: (type: *IR.ZirType, name: *u8, value: *s64) -> s32 #foreign compiler "EnumMemberValue";
 FindType :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.ZirType #foreign compiler "FindType";
@@ -24,9 +26,12 @@ CanonicalRecordArguments :: (module: *IR.ZirModule, owner: *IR.ZirModule, generi
 KeepName :: (text: *u8) -> *u8 #foreign compiler "KeepName";
 KeepParameters :: (text: *u8) -> *u8 #foreign compiler "KeepParameters";
 ModuleAddFunction :: (module: *IR.ZirModule, name: *u8, args: *u8, return_type: *u8, exported: s32, span: IR.ZirSourceSpan) -> *IR.ZirFunction #foreign compiler "ModuleAddFunction";
+ModuleAddDefine :: (module: *IR.ZirModule, name: *u8, value: *u8, span: IR.ZirSourceSpan) -> *IR.ZirDefine #foreign compiler "ModuleAddDefine";
 ModuleAddImport :: (module: *IR.ZirModule, kind: IR.ZirImportKind, name: *u8, target: *u8, signature: *u8, required: s32, span: IR.ZirSourceSpan) -> *IR.ZirImport #foreign compiler "ModuleAddImport";
 ModuleAddType :: (module: *IR.ZirModule, name: *u8, span: IR.ZirSourceSpan) -> *IR.ZirType #foreign compiler "ModuleAddType";
 ResolveFunctionAt :: (module: *IR.ZirModule, name: *u8, source_path: *u8, owner: **IR.ZirModule, function: **IR.ZirFunction) -> s32 #foreign compiler "ResolveFunctionAt";
+ResolveDefine :: (module: *IR.ZirModule, name: *u8, definition: **IR.ZirDefine, owner: **IR.ZirModule, selected_import: **IR.ZirImport) -> s32 #foreign compiler "ResolveDefine";
+SemanticId :: (module: *IR.ZirModule, kind: *u8, name: *u8, signature: *u8, result: *u8, id: *u8) #foreign compiler "SemanticId";
 ScalarType :: (type: *u8) -> *u8 #foreign compiler "ScalarType";
 SliceElementType :: (type: *u8, element: *u8, element_size: usize) -> s32 #foreign compiler "SliceElementType";
 SpanPath :: (span: IR.ZirSourceSpan) -> *u8 #foreign compiler "SpanPath";
@@ -1075,6 +1080,70 @@ retain_template_dependency :: (module: *IR.ZirModule, function: *IR.ZirFunction,
 }
 
 #scope_file
+relocate_template_constant :: (owner: *IR.ZirModule, template_owner: *IR.ZirModule,
+    original: *IR.ZirFunction, instance: *IR.ZirFunction, index: s32, statement: s32) -> bool {
+    expression := *instance.exprs[index]
+    if expression.kind != .IDENT && expression.kind != .MEMBER { return true }
+    target: [128]u8
+    if ExpressionLexicalValueTarget(instance, index, statement, *target[0], size_of(type_of(target))) == 0 { return true }
+    lookup := Generic.EnterLookup(template_owner, original.span)
+    defer Generic.LeaveLookup(*lookup)
+    declaration: *IR.ZirDefine = null
+    declaring: *IR.ZirModule = null
+    found := ResolveDefine(template_owner, *target[0], *declaration, *declaring, null)
+    if found == 0 { return true }
+    if found != 1 || declaration == null || declaring == null { return false }
+    name: [128]u8
+    copy_text(*name[0], size_of(type_of(name)), *declaration.name[0])
+    if declaration.is_public == 0 || declaration.is_file_private != 0 || declaration.is_package_private != 0 {
+        identity: [68]u8
+        SemanticId(declaring, CheckCString("constant"), *declaration.name[0], SpanPath(declaration.span), declaration.value, *identity[0])
+        written := snprintf(*name[0], size_of(type_of(name)), CheckCString("__zi_constant_%s"), *identity[3])
+        if written < 0 || cast(usize)written >= size_of(type_of(name)) { return false }
+        retained: *IR.ZirDefine = null
+        for d: cast(s32)0..declaring.define_count - 1 {
+            if strcmp(*declaring.defines[d].name[0], *name[0]) == 0 { retained = *declaring.defines[d]; break }
+        }
+        if retained == null {
+            value := declaration[0]
+            retained = ModuleAddDefine(declaring, *name[0], value.value, value.span)
+            if retained == null { return false }
+            retained.requires_open_enum = value.requires_open_enum
+        } else if retained.is_public == 0 || retained.is_file_private != 0 || retained.is_package_private != 0 ||
+            strcmp(retained.value, declaration.value) != 0 || strcmp(SpanPath(retained.span), SpanPath(declaration.span)) != 0 ||
+            retained.span.line != declaration.span.line || retained.span.column != declaration.span.column { return false }
+    }
+    qualifier: *u8 = null
+    for i: cast(s32)0..owner.import_count - 1 {
+        imported := *owner.imports[i]
+        if imported.kind == .MODULE && imported.resolved_module == declaring &&
+            (imported.is_file_private == 0 || strcmp(SpanPath(imported.span), SpanPath(instance.span)) == 0) {
+            qualifier = *imported.name[0]; break
+        }
+    }
+    if qualifier == null {
+        identity: [68]u8
+        SemanticId(declaring, CheckCString("module"), CheckCString(""), *declaring.source_path[0], CheckCString(""), *identity[0])
+        alias: [128]u8
+        written := snprintf(*alias[0], size_of(type_of(alias)), CheckCString("__zi_lexical_%.16s"), *identity[3])
+        if written < 0 || cast(usize)written >= size_of(type_of(alias)) { return false }
+        for i: cast(s32)0..owner.import_count - 1 { if strcmp(*owner.imports[i].name[0], *alias[0]) == 0 { return false } }
+        imported := ModuleAddImport(owner, .MODULE, *alias[0], *declaring.name[0], CheckCString(""), 0, instance.span)
+        if imported == null { return false }
+        imported.resolved_module = declaring
+        qualifier = *imported.name[0]
+    }
+    qualified: [128]u8
+    written := snprintf(*qualified[0], size_of(type_of(qualified)), CheckCString("%s.%s"), qualifier, *name[0])
+    if written < 0 || cast(usize)written >= size_of(type_of(qualified)) { return false }
+    expression.kind = .IDENT
+    expression.name = KeepName(*qualified[0])
+    expression.left = -1
+    expression.type = CheckCString("")
+    return true
+}
+
+#scope_file
 instantiate_specializations_with_buffers :: (checker: *State.Checker, buffers: *InstantiateSpecializationsBuffers) -> s32 {
     {
         request_index: s32 = 0
@@ -1091,6 +1160,8 @@ instantiate_specializations_with_buffers :: (checker: *State.Checker, buffers: *
             copy_text(cast(*u8)(*((instance).name)), cast(usize)(cast(u64)size_of(S12Array128_u8)), cast(*u8)(*(((request).name).items)))
             copy_text(cast(*u8)(*((instance).specialization_type)), cast(usize)(cast(u64)size_of(S12Array128_u8)), cast(*u8)(*(((request).type).items)))
             (instance).is_template = 0
+            instance.default_template[0] = 0
+            instance.default_parameter = 0
             instance.template_contract = null
             instance.template_original_name[0] = 0
             copy_text(*instance.template_module[0], cast(usize)IR.ZIR_NAME_MAX, *template_owner.name[0])
@@ -1160,6 +1231,7 @@ instantiate_specializations_with_buffers :: (checker: *State.Checker, buffers: *
                 x: s32 = 0
                 while check_loop_181 := (x < (instance).expr_count) {
                     expression: *IR.ZirExpr = cast(*IR.ZirExpr)(cast(usize)((instance).exprs) + cast(usize)(x) * size_of(IR.ZirExpr))
+                    if owner != template_owner && !relocate_template_constant(owner, template_owner, *buffers.original, instance, x, expression_owners[x]) { return 0 }
                     type_storage_1_value: S12Array128_u8
                     type_storage_1 := *type_storage_1_value
                     slot_type_storage_2_value: S12Array128_u8

@@ -63,7 +63,7 @@ Names :: (graph: *Semantic.Graph, symbol: s32, guard: s32, pending: *bool) -> bo
 CheckSymbol :: (graph: *Semantic.Graph, report: *Report, symbol: s32) -> bool {
     node := graph.environment.symbols[symbol]
     source := Semantic.Source(graph, node.instance)
-    guard := Environment.Guard(graph.environment, node.instance, node.guard)
+    guard := Environment.ModuleGuard(graph.environment, node.instance, node.guard)
     if guard < 0 { return Semantic.Healthy(graph, node.span) && Semantic.Fail(graph, node.span, "source declaration guard is unbound") }
     if guard == 0 { return true }
     site := Semantic.Site.{instance = node.instance, statement = -1, depth = -1, guard = guard}
@@ -111,7 +111,9 @@ CheckAll :: (graph: *Semantic.Graph, report: *Report) -> bool {
     if !Semantic.Healthy(graph, empty) { return false }
     report.graph = graph
     if !Environment.ConditionsComplete(graph.environment) { report.pending = true; return true }
+    if !Environment.BindModuleAvailability(graph.environment) { return false }
     for instance: cast(s32)0..cast(s32)graph.environment.modules.count - 1 {
+        if graph.environment.module_availability[instance] == 0 { continue }
         source := Semantic.Source(graph, instance)
         // Laws occupy a separate pool; an empty ordinary worklist cannot prove them.
         if source.law_count != 0 { report.pending = true }
@@ -119,7 +121,7 @@ CheckAll :: (graph: *Semantic.Graph, report: *Report) -> bool {
             declaration := source.declarations[index]
             if declaration.parent != 0 { continue }
             if declaration.kind != .ASSERT && declaration.kind != .USING && declaration.kind != .LIBRARY { continue }
-            guard := Environment.Guard(graph.environment, instance, declaration.guard)
+            guard := Environment.ModuleGuard(graph.environment, instance, declaration.guard)
             if guard < 0 { return Semantic.Fail(graph, declaration.span, "source declaration guard is unbound") }
             if guard == 0 { continue }
             values: Semantic.Result

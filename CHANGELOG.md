@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+- Internal guarded declaration analysis follows module availability from
+  explicit inputs through guarded import edges. Multiple paths join their
+  conditions, including cycles; loaded dependencies are not implicit roots.
+  Imported declarations, bodies and assertion outcomes retain that availability
+  instead of being checked as unconditionally present. Admitting conditions
+  under module availability and complete guarded source export remain unfinished.
+
 - Internal guarded enum evaluation shares the native enum grammar and checked
   signed-64 arithmetic, including intermediate overflow, division and shift
   rules. Earlier-member references retain their availability guards; implicit

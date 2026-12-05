@@ -188,7 +188,13 @@ runs natively.
   scope; retained guarded values serve repeated lookups.
   Assertion outcomes retain their failing configurations. The provisional
   module report combines that inventory with body and plain-global storage
-  analysis; it is not a checked export certificate. Quantified record
+  analysis. An explicit input-root inventory and a Boolean fixed point over
+  import edges restrict declaration, root-body and assertion evidence to each
+  module's availability, joining every path without enumerating profiles.
+  Local conditions and module parameters are still bound before this closure;
+  checking them only where the module is available requires dependency-aware
+  condition admission, and source-only imports still pass through configured
+  parsing. The report is not a checked export certificate. Quantified record
   declarations, enum attributes, overload-set validity, laws
   and resource-bearing globals still require proofs independent of an empty
   body worklist.

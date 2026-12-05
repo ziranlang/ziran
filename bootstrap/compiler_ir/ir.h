@@ -1138,6 +1138,7 @@ struct ZirAuthoredModuleInstance {
     ZirAuthoredModuleKind kind;
     int32_t program_index;
     int32_t module_index;
+    int32_t is_root;
     int32_t has_site;
     ZirImport site;
 };

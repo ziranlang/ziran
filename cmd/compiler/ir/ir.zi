@@ -894,6 +894,7 @@ ZirAuthoredModuleInstance :: struct {
     kind: ZirAuthoredModuleKind
     program_index: s32
     module_index: s32
+    is_root: s32  // explicit input, not every program reached by native loading
     has_site: s32
     site: ZirImport  // full normalized parameters; target rewrite is private
 }

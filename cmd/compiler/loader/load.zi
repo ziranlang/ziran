@@ -3410,9 +3410,11 @@ ProgramsFreeAuthored :: (graph: *IR.ZirAuthoredLoadGraph) {
 // roots. The native set and its context must outlive this borrowed graph.
 #program_export "ProgramsLoadAuthoredImports"
 ProgramsLoadAuthoredImports :: (native: *IR.ProgramSet, graph: *IR.ZirAuthoredLoadGraph,
-    root: *u8, module_paths: **u8, module_path_count: s32, defines: **u8, define_count: s32) -> s32 {
+    root: *u8, module_paths: **u8, module_path_count: s32, defines: **u8, define_count: s32,
+    inputs: **u8, input_count: s32) -> s32 {
     if native == null || graph == null || graph.sources.count != 0 || graph.instance_count != 0 ||
         graph.import_count != 0 || module_path_count < 0 || define_count < 0 ||
+        input_count <= 0 || inputs == null || native.count <= 0 || native.programs == null || native.paths == null ||
         (module_path_count > 0 && module_paths == null) || (define_count > 0 && defines == null) { return 0 }
     previous := CompilerContextCurrent()
     if native.context == null { return 0 }
@@ -3467,12 +3469,38 @@ ProgramsLoadAuthoredImports :: (native: *IR.ProgramSet, graph: *IR.ZirAuthoredLo
         if !parsed { return 0 }
     }
     graph.sources.context = native.context
+    // Resolve the original inputs through the same canonical/converted identity
+    // as native loading. Native programs also contain imported modules, and
+    // neither their ordinal nor has_site identifies an authored graph root.
+    input_programs := cast(*u8)CompilerCalloc(cast(usize)native.count, size_of(u8))
+    if input_programs == null { DiagnosticOutOfMemory(); return 0 }
+    defer CompilerFree(cast(*void)input_programs)
+    for input: 0..input_count - 1 {
+        path := CanonicalPath(inputs[input])
+        if path == null { return 0 }
+        defer CompilerFree(cast(*void)path)
+        mapped := Converted.Find(*context.converted, path)
+        identity := ifx mapped != null then mapped.authored else path
+        found := false
+        for p: 0..native.count - 1 {
+            if strcmp(native.paths[p], identity) != 0 { continue }
+            input_programs[p] = 1
+            found = true
+        }
+        if !found {
+            Diagnostic(Span(inputs[input], 1, 1), ParserCString("authored.root"),
+                ParserCString("authored source input has no native program identity: %s"), inputs[input])
+            return 0
+        }
+    }
     // Seed every native ordinal once, before appending source-only instances.
     for p: 0..native.count - 1 {
         for m: 0..native.programs[p].module_count - 1 {
-            if authored_add_instance(graph, .NATIVE, p, m, null) < 0 {
+            instance := authored_add_instance(graph, .NATIVE, p, m, null)
+            if instance < 0 {
                 ProgramsFreeAuthored(graph); return 0
             }
+            graph.instances[instance].is_root = cast(s32)input_programs[p]
         }
     }
     if authored_load_all(*context) == 0 { ProgramsFreeAuthored(graph); return 0 }

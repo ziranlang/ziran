@@ -390,7 +390,7 @@ void FrontendCacheDiagnostic(void);
 void CheckedCacheWrite(uint8_t* key, ZirProgram* program, uint8_t* requests, int32_t request_bytes);
 ZirProgram* CheckedCacheRead(uint8_t* key, uint8_t** requests, int32_t* request_bytes);
 void ProgramsFreeAuthored(ZirAuthoredLoadGraph* graph);
-int32_t ProgramsLoadAuthoredImports(ProgramSet* native, ZirAuthoredLoadGraph* graph, uint8_t* root, uint8_t** module_paths, int32_t module_path_count, uint8_t** defines, int32_t define_count);
+int32_t ProgramsLoadAuthoredImports(ProgramSet* native, ZirAuthoredLoadGraph* graph, uint8_t* root, uint8_t** module_paths, int32_t module_path_count, uint8_t** defines, int32_t define_count, uint8_t** inputs, int32_t input_count);
 int32_t ResolveTypeScriptImport(uint8_t* source, uint8_t* import_name, uint8_t* root, uint8_t** module_paths, int32_t path_count, uint8_t* output, size_t capacity);
 
 /* Small procedures other modules inline; load.c defines them. */

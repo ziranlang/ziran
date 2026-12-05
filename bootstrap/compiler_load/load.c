@@ -7811,12 +7811,13 @@ ProgramsFreeAuthored(ZirAuthoredLoadGraph* graph)
 }
 
 int32_t
-ProgramsLoadAuthoredImports(ProgramSet* native, ZirAuthoredLoadGraph* graph, uint8_t* root, uint8_t** module_paths, int32_t module_path_count, uint8_t** defines, int32_t define_count)
+ProgramsLoadAuthoredImports(ProgramSet* native, ZirAuthoredLoadGraph* graph, uint8_t* root, uint8_t** module_paths, int32_t module_path_count, uint8_t** defines, int32_t define_count, uint8_t** inputs, int32_t input_count)
 {
     (void)sizeof("ziran.c.export-root");
     bool value_0 = native == ((void *)0) || graph == ((void *)0) || graph->sources.count != 0 || graph->instance_count != 0;
-    bool value_1 = value_0 || graph->import_count != 0 || module_path_count < 0 || define_count < 0 || (module_path_count > 0 && module_paths == ((void *)0));
-    if (value_1 || (define_count > 0 && defines == ((void *)0))) {
+    bool value_1 = value_0 || graph->import_count != 0 || module_path_count < 0 || define_count < 0 || input_count <= 0;
+    bool value_2 = value_1 || inputs == ((void *)0) || native->count <= 0 || native->programs == ((void *)0) || ((uint8_t**)native->paths) == ((void *)0);
+    if (value_2 || (module_path_count > 0 && module_paths == ((void *)0)) || (define_count > 0 && defines == ((void *)0))) {
         return 0;
     }
     uint8_t* previous = zir_foreign_load__CompilerContextCurrent();
@@ -7831,8 +7832,8 @@ ProgramsLoadAuthoredImports(ProgramSet* native, ZirAuthoredLoadGraph* graph, uin
         {
             zir_foreign_load__CompilerContextSelect(previous);
         }
-        int32_t value_2 = cleanup_return_0;
-        for (size_t value_3 = 0; value_3 < sizeof(((context).active).items) / sizeof((((context).active).items)[0]); ++value_3) {
+        int32_t value_3 = cleanup_return_0;
+        for (size_t value_4 = 0; value_4 < sizeof(((context).active).items) / sizeof((((context).active).items)[0]); ++value_4) {
         }
         free(((context).converted).entries.data);
         ((context).converted).entries.data = NULL;
@@ -7854,14 +7855,14 @@ ProgramsLoadAuthoredImports(ProgramSet* native, ZirAuthoredLoadGraph* graph, uin
         ((context).converted).views.data = NULL;
         ((context).converted).views.capacity = 0;
         ((context).converted).views.count = 0;
-        return value_2;
+        return value_3;
     }
-    uint8_t** value_4 = &(context.root);
-    (*value_4) = canonical;
-    void* value_5 = zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_85((size_t)(module_path_count), sizeof(void *));
-    uint8_t** paths = (uint8_t**)(value_5);
+    uint8_t** value_5 = &(context.root);
+    (*value_5) = canonical;
     void* value_6 = zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_85((size_t)(module_path_count), sizeof(void *));
-    uint8_t** names = (uint8_t**)(value_6);
+    uint8_t** paths = (uint8_t**)(value_6);
+    void* value_7 = zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_85((size_t)(module_path_count), sizeof(void *));
+    uint8_t** names = (uint8_t**)(value_7);
     if (module_path_count > 0 && (paths == ((void *)0) || names == ((void *)0))) {
         zir_foreign_load__DiagnosticOutOfMemory();
         int32_t cleanup_return_1 = 0;
@@ -7894,8 +7895,8 @@ ProgramsLoadAuthoredImports(ProgramSet* native, ZirAuthoredLoadGraph* graph, uin
         {
             zir_foreign_load__CompilerContextSelect(previous);
         }
-        int32_t value_7 = cleanup_return_1;
-        for (size_t value_8 = 0; value_8 < sizeof(((context).active).items) / sizeof((((context).active).items)[0]); ++value_8) {
+        int32_t value_8 = cleanup_return_1;
+        for (size_t value_9 = 0; value_9 < sizeof(((context).active).items) / sizeof((((context).active).items)[0]); ++value_9) {
         }
         free(((context).converted).entries.data);
         ((context).converted).entries.data = NULL;
@@ -7917,7 +7918,7 @@ ProgramsLoadAuthoredImports(ProgramSet* native, ZirAuthoredLoadGraph* graph, uin
         ((context).converted).views.data = NULL;
         ((context).converted).views.capacity = 0;
         ((context).converted).views.count = 0;
-        return value_7;
+        return value_8;
     }
     {
         int32_t range_first_45 = 0;
@@ -7926,17 +7927,17 @@ ProgramsLoadAuthoredImports(ProgramSet* native, ZirAuthoredLoadGraph* graph, uin
         if (index <= range_last_45) for (;;) {
             uint8_t* directory = module_paths[index];
             uint8_t* equals = zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_73(directory, 61);
-            bool value_9 = equals != ((void *)0) && equals > directory;
-            bool value_10 = value_9;
-            if (value_10) {
-                void* value_11 = zir_foreign_load__memchr((void*)(directory), 47, (size_t)(equals) - (size_t)(directory));
-                value_10 = (value_11 == ((void *)0));
+            bool value_10 = equals != ((void *)0) && equals > directory;
+            bool value_11 = value_10;
+            if (value_11) {
+                void* value_12 = zir_foreign_load__memchr((void*)(directory), 47, (size_t)(equals) - (size_t)(directory));
+                value_11 = (value_12 == ((void *)0));
             }
-            bool value_12 = value_10;
-            if (value_12 && load_module_target_part(directory, (size_t)(equals) - (size_t)(directory)) != 0) {
-                uint8_t** value_13 = &(names[index]);
-                uint8_t* value_14 = zir_foreign_load__DuplicatePrefix(directory, (size_t)(equals) - (size_t)(directory));
-                (*value_13) = value_14;
+            bool value_13 = value_11;
+            if (value_13 && load_module_target_part(directory, (size_t)(equals) - (size_t)(directory)) != 0) {
+                uint8_t** value_14 = &(names[index]);
+                uint8_t* value_15 = zir_foreign_load__DuplicatePrefix(directory, (size_t)(equals) - (size_t)(directory));
+                (*value_14) = value_15;
                 if (names[index] == ((void *)0)) {
                     zir_foreign_load__DiagnosticOutOfMemory();
                     int32_t cleanup_return_2 = 0;
@@ -7969,8 +7970,8 @@ ProgramsLoadAuthoredImports(ProgramSet* native, ZirAuthoredLoadGraph* graph, uin
                     {
                         zir_foreign_load__CompilerContextSelect(previous);
                     }
-                    int32_t value_15 = cleanup_return_2;
-                    for (size_t value_16 = 0; value_16 < sizeof(((context).active).items) / sizeof((((context).active).items)[0]); ++value_16) {
+                    int32_t value_16 = cleanup_return_2;
+                    for (size_t value_17 = 0; value_17 < sizeof(((context).active).items) / sizeof((((context).active).items)[0]); ++value_17) {
                     }
                     free(((context).converted).entries.data);
                     ((context).converted).entries.data = NULL;
@@ -7992,13 +7993,13 @@ ProgramsLoadAuthoredImports(ProgramSet* native, ZirAuthoredLoadGraph* graph, uin
                     ((context).converted).views.data = NULL;
                     ((context).converted).views.capacity = 0;
                     ((context).converted).views.count = 0;
-                    return value_15;
+                    return value_16;
                 }
                 directory = (uint8_t*)(((size_t)(equals) + 1));
             }
-            uint8_t** value_17 = &(paths[index]);
-            uint8_t* value_18 = zir_foreign_load__CanonicalPath(directory);
-            (*value_17) = value_18;
+            uint8_t** value_18 = &(paths[index]);
+            uint8_t* value_19 = zir_foreign_load__CanonicalPath(directory);
+            (*value_18) = value_19;
             if (paths[index] == ((void *)0)) {
                 int32_t cleanup_return_3 = 0;
                 {
@@ -8030,8 +8031,8 @@ ProgramsLoadAuthoredImports(ProgramSet* native, ZirAuthoredLoadGraph* graph, uin
                 {
                     zir_foreign_load__CompilerContextSelect(previous);
                 }
-                int32_t value_19 = cleanup_return_3;
-                for (size_t value_20 = 0; value_20 < sizeof(((context).active).items) / sizeof((((context).active).items)[0]); ++value_20) {
+                int32_t value_20 = cleanup_return_3;
+                for (size_t value_21 = 0; value_21 < sizeof(((context).active).items) / sizeof((((context).active).items)[0]); ++value_21) {
                 }
                 free(((context).converted).entries.data);
                 ((context).converted).entries.data = NULL;
@@ -8053,7 +8054,7 @@ ProgramsLoadAuthoredImports(ProgramSet* native, ZirAuthoredLoadGraph* graph, uin
                 ((context).converted).views.data = NULL;
                 ((context).converted).views.capacity = 0;
                 ((context).converted).views.count = 0;
-                return value_19;
+                return value_20;
             }
             if (index == range_last_45) {
                 break;
@@ -8061,17 +8062,17 @@ ProgramsLoadAuthoredImports(ProgramSet* native, ZirAuthoredLoadGraph* graph, uin
             index = (int32_t)((uint32_t)index + 1u);
         }
     }
-    uint8_t*** value_21 = &(context.module_paths);
-    (*value_21) = paths;
-    uint8_t*** value_22 = &(context.module_path_names);
-    (*value_22) = names;
-    int32_t* value_23 = &(context.module_path_count);
-    (*value_23) = module_path_count;
+    uint8_t*** value_22 = &(context.module_paths);
+    (*value_22) = paths;
+    uint8_t*** value_23 = &(context.module_path_names);
+    (*value_23) = names;
+    int32_t* value_24 = &(context.module_path_count);
+    (*value_24) = module_path_count;
     uint8_t* package_path = zir_foreign_load__getenv(parse_types_ParserCString(StringLiteral("ZIRAN_PACKAGE_MAP")));
     if (package_path != ((void *)0) && package_path[0] != 0) {
-        ZirPackageMap** value_24 = &(context.packages);
-        ZirPackageMap* value_25 = package_resolve_PackageMapLoad(package_path);
-        (*value_24) = value_25;
+        ZirPackageMap** value_25 = &(context.packages);
+        ZirPackageMap* value_26 = package_resolve_PackageMapLoad(package_path);
+        (*value_25) = value_26;
         if (context.packages == ((void *)0)) {
             int32_t cleanup_return_4 = 0;
             {
@@ -8103,8 +8104,8 @@ ProgramsLoadAuthoredImports(ProgramSet* native, ZirAuthoredLoadGraph* graph, uin
             {
                 zir_foreign_load__CompilerContextSelect(previous);
             }
-            int32_t value_26 = cleanup_return_4;
-            for (size_t value_27 = 0; value_27 < sizeof(((context).active).items) / sizeof((((context).active).items)[0]); ++value_27) {
+            int32_t value_27 = cleanup_return_4;
+            for (size_t value_28 = 0; value_28 < sizeof(((context).active).items) / sizeof((((context).active).items)[0]); ++value_28) {
             }
             free(((context).converted).entries.data);
             ((context).converted).entries.data = NULL;
@@ -8126,16 +8127,16 @@ ProgramsLoadAuthoredImports(ProgramSet* native, ZirAuthoredLoadGraph* graph, uin
             ((context).converted).views.data = NULL;
             ((context).converted).views.capacity = 0;
             ((context).converted).views.count = 0;
-            return value_26;
+            return value_27;
         }
     }
     uint8_t* source_map = zir_foreign_load__getenv(parse_types_ParserCString(StringLiteral("ZIRAN_CONVERTED_SOURCES")));
     if (source_map != ((void *)0) && source_map[0] != 0) {
         uint8_t* bytes = load_cache_read_text(source_map, ((size_t)(64LL) * 1024) * 1024);
-        bool value_28 = bytes != ((void *)0);
-        bool value_29 = value_28 && converted_sources_Read(&(context.converted), source_map, bytes);
-        bool value_30 = value_29;
-        bool parsed = value_30 && converted_sources_Activate(source_map, bytes);
+        bool value_29 = bytes != ((void *)0);
+        bool value_30 = value_29 && converted_sources_Read(&(context.converted), source_map, bytes);
+        bool value_31 = value_30;
+        bool parsed = value_31 && converted_sources_Activate(source_map, bytes);
         zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_70((void*)(bytes));
         if (!parsed) {
             int32_t cleanup_return_5 = 0;
@@ -8168,8 +8169,8 @@ ProgramsLoadAuthoredImports(ProgramSet* native, ZirAuthoredLoadGraph* graph, uin
             {
                 zir_foreign_load__CompilerContextSelect(previous);
             }
-            int32_t value_31 = cleanup_return_5;
-            for (size_t value_32 = 0; value_32 < sizeof(((context).active).items) / sizeof((((context).active).items)[0]); ++value_32) {
+            int32_t value_32 = cleanup_return_5;
+            for (size_t value_33 = 0; value_33 < sizeof(((context).active).items) / sizeof((((context).active).items)[0]); ++value_33) {
             }
             free(((context).converted).entries.data);
             ((context).converted).entries.data = NULL;
@@ -8191,106 +8192,29 @@ ProgramsLoadAuthoredImports(ProgramSet* native, ZirAuthoredLoadGraph* graph, uin
             ((context).converted).views.data = NULL;
             ((context).converted).views.capacity = 0;
             ((context).converted).views.count = 0;
-            return value_31;
+            return value_32;
         }
     }
-    struct CompilerContext ** value_33 = &(graph->sources.context);
-    (*value_33) = (struct CompilerContext *)(((uint8_t*)native->context));
-    {
-        int32_t range_first_165 = 0;
-        int32_t range_last_165 = (int32_t)((uint32_t)(native->count) - 1u);
-        int32_t p = range_first_165;
-        if (p <= range_last_165) for (;;) {
-            {
-                int32_t range_first_166 = 0;
-                int32_t range_last_166 = (int32_t)((uint32_t)((native->programs[p])->module_count) - 1u);
-                int32_t m = range_first_166;
-                if (m <= range_last_166) for (;;) {
-                    if (load_authored_add_instance(graph, ZIR_AUTHORED_MODULE_NATIVE, p, m, (void *)0) < 0) {
-                        ProgramsFreeAuthored(graph);
-                        int32_t cleanup_return_6 = 0;
-                        {
-                            {
-                                int32_t range_first_171 = 0;
-                                int32_t range_last_171 = (int32_t)((uint32_t)module_path_count - 1u);
-                                int32_t cleanup_index = range_first_171;
-                                if (cleanup_index <= range_last_171) for (;;) {
-                                    if (paths != ((void *)0)) {
-                                        zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_70((void*)(paths[cleanup_index]));
-                                    }
-                                    if (names != ((void *)0)) {
-                                        zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_70((void*)(names[cleanup_index]));
-                                    }
-                                    if (cleanup_index == range_last_171) {
-                                        break;
-                                    }
-                                    cleanup_index = (int32_t)((uint32_t)cleanup_index + 1u);
-                                }
-                            }
-                            zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_70((void*)(paths));
-                            zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_70((void*)(names));
-                            converted_sources_Free(&(context.converted));
-                            PackageMapFree(context.packages);
-                        }
-                        {
-                            zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_70((void*)(canonical));
-                        }
-                        {
-                            zir_foreign_load__CompilerContextSelect(previous);
-                        }
-                        int32_t value_34 = cleanup_return_6;
-                        for (size_t value_35 = 0; value_35 < sizeof(((context).active).items) / sizeof((((context).active).items)[0]); ++value_35) {
-                        }
-                        free(((context).converted).entries.data);
-                        ((context).converted).entries.data = NULL;
-                        ((context).converted).entries.capacity = 0;
-                        ((context).converted).entries.count = 0;
-                        free(((context).converted).imports.data);
-                        ((context).converted).imports.data = NULL;
-                        ((context).converted).imports.capacity = 0;
-                        ((context).converted).imports.count = 0;
-                        free(((context).converted).paths.data);
-                        ((context).converted).paths.data = NULL;
-                        ((context).converted).paths.capacity = 0;
-                        ((context).converted).paths.count = 0;
-                        free(((context).converted).lines.data);
-                        ((context).converted).lines.data = NULL;
-                        ((context).converted).lines.capacity = 0;
-                        ((context).converted).lines.count = 0;
-                        free(((context).converted).views.data);
-                        ((context).converted).views.data = NULL;
-                        ((context).converted).views.capacity = 0;
-                        ((context).converted).views.count = 0;
-                        return value_34;
-                    }
-                    if (m == range_last_166) {
-                        break;
-                    }
-                    m = (int32_t)((uint32_t)m + 1u);
-                }
-            }
-            if (p == range_last_165) {
-                break;
-            }
-            p = (int32_t)((uint32_t)p + 1u);
-        }
-    }
-    if (load_authored_load_all(&(context)) == 0) {
-        ProgramsFreeAuthored(graph);
-        int32_t cleanup_return_7 = 0;
+    struct CompilerContext ** value_34 = &(graph->sources.context);
+    (*value_34) = (struct CompilerContext *)(((uint8_t*)native->context));
+    void* value_35 = zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_85((size_t)(native->count), sizeof(uint8_t));
+    uint8_t* input_programs = (uint8_t*)(value_35);
+    if (input_programs == ((void *)0)) {
+        zir_foreign_load__DiagnosticOutOfMemory();
+        int32_t cleanup_return_6 = 0;
         {
             {
-                int32_t range_first_198 = 0;
-                int32_t range_last_198 = (int32_t)((uint32_t)module_path_count - 1u);
-                int32_t cleanup_index = range_first_198;
-                if (cleanup_index <= range_last_198) for (;;) {
+                int32_t range_first_170 = 0;
+                int32_t range_last_170 = (int32_t)((uint32_t)module_path_count - 1u);
+                int32_t cleanup_index = range_first_170;
+                if (cleanup_index <= range_last_170) for (;;) {
                     if (paths != ((void *)0)) {
                         zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_70((void*)(paths[cleanup_index]));
                     }
                     if (names != ((void *)0)) {
                         zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_70((void*)(names[cleanup_index]));
                     }
-                    if (cleanup_index == range_last_198) {
+                    if (cleanup_index == range_last_170) {
                         break;
                     }
                     cleanup_index = (int32_t)((uint32_t)cleanup_index + 1u);
@@ -8307,7 +8231,7 @@ ProgramsLoadAuthoredImports(ProgramSet* native, ZirAuthoredLoadGraph* graph, uin
         {
             zir_foreign_load__CompilerContextSelect(previous);
         }
-        int32_t value_36 = cleanup_return_7;
+        int32_t value_36 = cleanup_return_6;
         for (size_t value_37 = 0; value_37 < sizeof(((context).active).items) / sizeof((((context).active).items)[0]); ++value_37) {
         }
         free(((context).converted).entries.data);
@@ -8332,20 +8256,324 @@ ProgramsLoadAuthoredImports(ProgramSet* native, ZirAuthoredLoadGraph* graph, uin
         ((context).converted).views.count = 0;
         return value_36;
     }
-    int32_t cleanup_return_8 = 1;
+    {
+        int32_t range_first_191 = 0;
+        int32_t range_last_191 = (int32_t)((uint32_t)input_count - 1u);
+        int32_t input = range_first_191;
+        if (input <= range_last_191) for (;;) {
+            uint8_t* path = zir_foreign_load__CanonicalPath(inputs[input]);
+            if (path == ((void *)0)) {
+                int32_t cleanup_return_7 = 0;
+                zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_70((void*)(input_programs));
+                {
+                    {
+                        int32_t range_first_197 = 0;
+                        int32_t range_last_197 = (int32_t)((uint32_t)module_path_count - 1u);
+                        int32_t cleanup_index = range_first_197;
+                        if (cleanup_index <= range_last_197) for (;;) {
+                            if (paths != ((void *)0)) {
+                                zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_70((void*)(paths[cleanup_index]));
+                            }
+                            if (names != ((void *)0)) {
+                                zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_70((void*)(names[cleanup_index]));
+                            }
+                            if (cleanup_index == range_last_197) {
+                                break;
+                            }
+                            cleanup_index = (int32_t)((uint32_t)cleanup_index + 1u);
+                        }
+                    }
+                    zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_70((void*)(paths));
+                    zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_70((void*)(names));
+                    converted_sources_Free(&(context.converted));
+                    PackageMapFree(context.packages);
+                }
+                {
+                    zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_70((void*)(canonical));
+                }
+                {
+                    zir_foreign_load__CompilerContextSelect(previous);
+                }
+                int32_t value_38 = cleanup_return_7;
+                for (size_t value_39 = 0; value_39 < sizeof(((context).active).items) / sizeof((((context).active).items)[0]); ++value_39) {
+                }
+                free(((context).converted).entries.data);
+                ((context).converted).entries.data = NULL;
+                ((context).converted).entries.capacity = 0;
+                ((context).converted).entries.count = 0;
+                free(((context).converted).imports.data);
+                ((context).converted).imports.data = NULL;
+                ((context).converted).imports.capacity = 0;
+                ((context).converted).imports.count = 0;
+                free(((context).converted).paths.data);
+                ((context).converted).paths.data = NULL;
+                ((context).converted).paths.capacity = 0;
+                ((context).converted).paths.count = 0;
+                free(((context).converted).lines.data);
+                ((context).converted).lines.data = NULL;
+                ((context).converted).lines.capacity = 0;
+                ((context).converted).lines.count = 0;
+                free(((context).converted).views.data);
+                ((context).converted).views.data = NULL;
+                ((context).converted).views.capacity = 0;
+                ((context).converted).views.count = 0;
+                return value_38;
+            }
+            Entry* mapped = converted_sources_Find(&(context.converted), path);
+            uint8_t* value_40 = (void *)0;
+            if (mapped != ((void *)0)) {
+                value_40 = mapped->authored;
+            } else {
+                value_40 = path;
+            }
+            uint8_t* identity = value_40;
+            bool found = false;
+            {
+                int32_t range_first_221 = 0;
+                int32_t range_last_221 = (int32_t)((uint32_t)(native->count) - 1u);
+                int32_t p = range_first_221;
+                if (p <= range_last_221) for (;;) {
+                    if (zir_foreign_load__strcmp(native->paths[p], identity) != 0) {
+                        if (p == range_last_221) {
+                            break;
+                        }
+                        p = (int32_t)((uint32_t)p + 1u);
+                        continue;
+                    }
+                    uint8_t* value_41 = &(input_programs[p]);
+                    (*value_41) = 1;
+                    found = true;
+                    if (p == range_last_221) {
+                        break;
+                    }
+                    p = (int32_t)((uint32_t)p + 1u);
+                }
+            }
+            if (!found) {
+                ZirSourceSpan value_42 = zir_foreign_load__Span(inputs[input], 1, 1);
+                uint8_t* value_43 = parse_types_ParserCString(StringLiteral("authored.root"));
+                uint8_t* value_44 = parse_types_ParserCString(StringLiteral("authored source input has no native program identity: %s"));
+                zir_foreign_load__Diagnostic(value_42, value_43, value_44, inputs[input]);
+                int32_t cleanup_return_8 = 0;
+                zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_70((void*)(path));
+                zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_70((void*)(input_programs));
+                {
+                    {
+                        int32_t range_first_234 = 0;
+                        int32_t range_last_234 = (int32_t)((uint32_t)module_path_count - 1u);
+                        int32_t cleanup_index = range_first_234;
+                        if (cleanup_index <= range_last_234) for (;;) {
+                            if (paths != ((void *)0)) {
+                                zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_70((void*)(paths[cleanup_index]));
+                            }
+                            if (names != ((void *)0)) {
+                                zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_70((void*)(names[cleanup_index]));
+                            }
+                            if (cleanup_index == range_last_234) {
+                                break;
+                            }
+                            cleanup_index = (int32_t)((uint32_t)cleanup_index + 1u);
+                        }
+                    }
+                    zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_70((void*)(paths));
+                    zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_70((void*)(names));
+                    converted_sources_Free(&(context.converted));
+                    PackageMapFree(context.packages);
+                }
+                {
+                    zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_70((void*)(canonical));
+                }
+                {
+                    zir_foreign_load__CompilerContextSelect(previous);
+                }
+                int32_t value_45 = cleanup_return_8;
+                for (size_t value_46 = 0; value_46 < sizeof(((context).active).items) / sizeof((((context).active).items)[0]); ++value_46) {
+                }
+                free(((context).converted).entries.data);
+                ((context).converted).entries.data = NULL;
+                ((context).converted).entries.capacity = 0;
+                ((context).converted).entries.count = 0;
+                free(((context).converted).imports.data);
+                ((context).converted).imports.data = NULL;
+                ((context).converted).imports.capacity = 0;
+                ((context).converted).imports.count = 0;
+                free(((context).converted).paths.data);
+                ((context).converted).paths.data = NULL;
+                ((context).converted).paths.capacity = 0;
+                ((context).converted).paths.count = 0;
+                free(((context).converted).lines.data);
+                ((context).converted).lines.data = NULL;
+                ((context).converted).lines.capacity = 0;
+                ((context).converted).lines.count = 0;
+                free(((context).converted).views.data);
+                ((context).converted).views.data = NULL;
+                ((context).converted).views.capacity = 0;
+                ((context).converted).views.count = 0;
+                return value_45;
+            }
+            zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_70((void*)(path));
+            if (input == range_last_191) {
+                break;
+            }
+            input = (int32_t)((uint32_t)input + 1u);
+        }
+    }
+    {
+        int32_t range_first_257 = 0;
+        int32_t range_last_257 = (int32_t)((uint32_t)(native->count) - 1u);
+        int32_t p = range_first_257;
+        if (p <= range_last_257) for (;;) {
+            {
+                int32_t range_first_258 = 0;
+                int32_t range_last_258 = (int32_t)((uint32_t)((native->programs[p])->module_count) - 1u);
+                int32_t m = range_first_258;
+                if (m <= range_last_258) for (;;) {
+                    int32_t instance = load_authored_add_instance(graph, ZIR_AUTHORED_MODULE_NATIVE, p, m, (void *)0);
+                    if (instance < 0) {
+                        ProgramsFreeAuthored(graph);
+                        int32_t cleanup_return_9 = 0;
+                        zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_70((void*)(input_programs));
+                        {
+                            {
+                                int32_t range_first_265 = 0;
+                                int32_t range_last_265 = (int32_t)((uint32_t)module_path_count - 1u);
+                                int32_t cleanup_index = range_first_265;
+                                if (cleanup_index <= range_last_265) for (;;) {
+                                    if (paths != ((void *)0)) {
+                                        zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_70((void*)(paths[cleanup_index]));
+                                    }
+                                    if (names != ((void *)0)) {
+                                        zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_70((void*)(names[cleanup_index]));
+                                    }
+                                    if (cleanup_index == range_last_265) {
+                                        break;
+                                    }
+                                    cleanup_index = (int32_t)((uint32_t)cleanup_index + 1u);
+                                }
+                            }
+                            zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_70((void*)(paths));
+                            zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_70((void*)(names));
+                            converted_sources_Free(&(context.converted));
+                            PackageMapFree(context.packages);
+                        }
+                        {
+                            zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_70((void*)(canonical));
+                        }
+                        {
+                            zir_foreign_load__CompilerContextSelect(previous);
+                        }
+                        int32_t value_47 = cleanup_return_9;
+                        for (size_t value_48 = 0; value_48 < sizeof(((context).active).items) / sizeof((((context).active).items)[0]); ++value_48) {
+                        }
+                        free(((context).converted).entries.data);
+                        ((context).converted).entries.data = NULL;
+                        ((context).converted).entries.capacity = 0;
+                        ((context).converted).entries.count = 0;
+                        free(((context).converted).imports.data);
+                        ((context).converted).imports.data = NULL;
+                        ((context).converted).imports.capacity = 0;
+                        ((context).converted).imports.count = 0;
+                        free(((context).converted).paths.data);
+                        ((context).converted).paths.data = NULL;
+                        ((context).converted).paths.capacity = 0;
+                        ((context).converted).paths.count = 0;
+                        free(((context).converted).lines.data);
+                        ((context).converted).lines.data = NULL;
+                        ((context).converted).lines.capacity = 0;
+                        ((context).converted).lines.count = 0;
+                        free(((context).converted).views.data);
+                        ((context).converted).views.data = NULL;
+                        ((context).converted).views.capacity = 0;
+                        ((context).converted).views.count = 0;
+                        return value_47;
+                    }
+                    int32_t* value_49 = &((graph->instances[instance]).is_root);
+                    (*value_49) = (int32_t)(input_programs[p]);
+                    if (m == range_last_258) {
+                        break;
+                    }
+                    m = (int32_t)((uint32_t)m + 1u);
+                }
+            }
+            if (p == range_last_257) {
+                break;
+            }
+            p = (int32_t)((uint32_t)p + 1u);
+        }
+    }
+    if (load_authored_load_all(&(context)) == 0) {
+        ProgramsFreeAuthored(graph);
+        int32_t cleanup_return_10 = 0;
+        zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_70((void*)(input_programs));
+        {
+            {
+                int32_t range_first_294 = 0;
+                int32_t range_last_294 = (int32_t)((uint32_t)module_path_count - 1u);
+                int32_t cleanup_index = range_first_294;
+                if (cleanup_index <= range_last_294) for (;;) {
+                    if (paths != ((void *)0)) {
+                        zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_70((void*)(paths[cleanup_index]));
+                    }
+                    if (names != ((void *)0)) {
+                        zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_70((void*)(names[cleanup_index]));
+                    }
+                    if (cleanup_index == range_last_294) {
+                        break;
+                    }
+                    cleanup_index = (int32_t)((uint32_t)cleanup_index + 1u);
+                }
+            }
+            zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_70((void*)(paths));
+            zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_70((void*)(names));
+            converted_sources_Free(&(context.converted));
+            PackageMapFree(context.packages);
+        }
+        {
+            zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_70((void*)(canonical));
+        }
+        {
+            zir_foreign_load__CompilerContextSelect(previous);
+        }
+        int32_t value_50 = cleanup_return_10;
+        for (size_t value_51 = 0; value_51 < sizeof(((context).active).items) / sizeof((((context).active).items)[0]); ++value_51) {
+        }
+        free(((context).converted).entries.data);
+        ((context).converted).entries.data = NULL;
+        ((context).converted).entries.capacity = 0;
+        ((context).converted).entries.count = 0;
+        free(((context).converted).imports.data);
+        ((context).converted).imports.data = NULL;
+        ((context).converted).imports.capacity = 0;
+        ((context).converted).imports.count = 0;
+        free(((context).converted).paths.data);
+        ((context).converted).paths.data = NULL;
+        ((context).converted).paths.capacity = 0;
+        ((context).converted).paths.count = 0;
+        free(((context).converted).lines.data);
+        ((context).converted).lines.data = NULL;
+        ((context).converted).lines.capacity = 0;
+        ((context).converted).lines.count = 0;
+        free(((context).converted).views.data);
+        ((context).converted).views.data = NULL;
+        ((context).converted).views.capacity = 0;
+        ((context).converted).views.count = 0;
+        return value_50;
+    }
+    int32_t cleanup_return_11 = 1;
+    zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_70((void*)(input_programs));
     {
         {
-            int32_t range_first_221 = 0;
-            int32_t range_last_221 = (int32_t)((uint32_t)module_path_count - 1u);
-            int32_t cleanup_index = range_first_221;
-            if (cleanup_index <= range_last_221) for (;;) {
+            int32_t range_first_318 = 0;
+            int32_t range_last_318 = (int32_t)((uint32_t)module_path_count - 1u);
+            int32_t cleanup_index = range_first_318;
+            if (cleanup_index <= range_last_318) for (;;) {
                 if (paths != ((void *)0)) {
                     zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_70((void*)(paths[cleanup_index]));
                 }
                 if (names != ((void *)0)) {
                     zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_70((void*)(names[cleanup_index]));
                 }
-                if (cleanup_index == range_last_221) {
+                if (cleanup_index == range_last_318) {
                     break;
                 }
                 cleanup_index = (int32_t)((uint32_t)cleanup_index + 1u);
@@ -8362,8 +8590,8 @@ ProgramsLoadAuthoredImports(ProgramSet* native, ZirAuthoredLoadGraph* graph, uin
     {
         zir_foreign_load__CompilerContextSelect(previous);
     }
-    int32_t value_38 = cleanup_return_8;
-    for (size_t value_39 = 0; value_39 < sizeof(((context).active).items) / sizeof((((context).active).items)[0]); ++value_39) {
+    int32_t value_52 = cleanup_return_11;
+    for (size_t value_53 = 0; value_53 < sizeof(((context).active).items) / sizeof((((context).active).items)[0]); ++value_53) {
     }
     free(((context).converted).entries.data);
     ((context).converted).entries.data = NULL;
@@ -8385,7 +8613,7 @@ ProgramsLoadAuthoredImports(ProgramSet* native, ZirAuthoredLoadGraph* graph, uin
     ((context).converted).views.data = NULL;
     ((context).converted).views.capacity = 0;
     ((context).converted).views.count = 0;
-    return value_38;
+    return value_52;
 }
 
 int32_t

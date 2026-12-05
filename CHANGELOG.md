@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Internal guarded-source callback analysis tracks protected inputs through
+  branches and loops, including alias updates and iteration-local resets.
+
 - Internal guarded-source analysis preserves integer build conditions and
   `#defined` values. Authored procedure returns retain compile-time conditional
   expressions with the optional separator before `else`, including nested arms.

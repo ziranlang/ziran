@@ -150,6 +150,7 @@ int32_t AuthoredSourceParseLiteral(ZirModule* module, ZirFunction* owner, int32_
 int32_t AuthoredSourceParseType(ZirModule* module, ZirFunction* owner, String text, ZirSourceSpan span);
 void AuthoredSourceBeginBody(ZirModule* module, int32_t function_id, String text, ZirSourceSpan span, ZirAuthoredCapture* capture);
 void AuthoredSourceFeedBody(ZirModule* module, String text, ZirAuthoredCapture* capture);
+void AuthoredSourceLoadBoundary(ZirModule* module, int32_t arm, int32_t load, bool begin, ZirSourceSpan span);
 ZirConsts private_parse_visible_compile_constants(ZirConsts* parsed, ZirConsts* future);
 void private_parse_visible_compile_module(ZirModule* parsed, CompileParseContext* context, ZirConsts* constants, ZirModule* visible);
 void private_parse_free_visible_compile_module(ZirModule* visible);

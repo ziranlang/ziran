@@ -9,6 +9,7 @@ AuthoredEnum :: #import, file "enum.zi";
 AuthoredDeclarationSyntax :: #import, file "declaration.zi";
 AuthoredStatementSyntax :: #import, file "statement.zi";
 #load "parse_authored_law_shape.zi";
+#load "parse_authored_order.zi";
 #load "parse_authored_procedure.zi";
 
 #scope_export
@@ -119,6 +120,7 @@ AddFunction :: (module: *IR.ZirModule, arm: s32, function: *IR.ZirFunction,
     body.authored_stmts = null; body.authored_count = 0
     body.authored_origin = 0; body.authored_next_part = 0
     body.checked = 0
+    AuthoredAddEvent(source, .Procedure, index, source.functions[index].guard, function.span)
     ParseFunctionSignature(module, index + 1, IR.CText(declaration), function.span)
     return index + 1
 }
@@ -191,6 +193,7 @@ AddImport :: (module: *IR.ZirModule, arm: s32, declaration: *IR.ZirImport) -> s3
     item.native_index = -1
     item.visibility = source.visibility_head
     item.declaration = <<declaration
+    AuthoredAddEvent(source, .Import, index, item.guard, declaration.span)
     BindImportVisibility(source, index)
     return index
 }
@@ -226,6 +229,7 @@ SetVisibility :: (module: *IR.ZirModule, arm: s32, scope: IR.ZirVisibilityKind,
 #program_export "AuthoredSourceFree"
 Free :: (source: *IR.ZirAuthoredSource) {
     if source == null { return }
+    AuthoredFree(cast(*void)source.events)
     AuthoredFree(cast(*void)source.guards)
     AuthoredFree(cast(*void)source.arms)
     AuthoredFree(cast(*void)source.imports)
@@ -265,6 +269,7 @@ Copy :: (source: *IR.ZirAuthoredSource) -> *IR.ZirAuthoredSource {
     if source == null { return null }
     copy := cast(*IR.ZirAuthoredSource)AuthoredCalloc(1, size_of(IR.ZirAuthoredSource))
     if copy == null { return null }
+    copy.events = cast(*IR.ZirAuthoredEvent)CopyRecords(cast(*void)source.events, source.event_count, size_of(IR.ZirAuthoredEvent))
     copy.guards = cast(*IR.ZirGuard)CopyRecords(cast(*void)source.guards, source.guard_count, size_of(IR.ZirGuard))
     copy.arms = cast(*IR.ZirAuthoredArm)CopyRecords(cast(*void)source.arms, source.arm_count, size_of(IR.ZirAuthoredArm))
     copy.imports = cast(*IR.ZirAuthoredImport)CopyRecords(cast(*void)source.imports, source.import_count, size_of(IR.ZirAuthoredImport))
@@ -283,7 +288,8 @@ Copy :: (source: *IR.ZirAuthoredSource) -> *IR.ZirAuthoredSource {
     copy.attributes = cast(*IR.ZirAuthoredAttribute)CopyRecords(cast(*void)source.attributes, source.attribute_count, size_of(IR.ZirAuthoredAttribute))
     copy.declaration_expressions.exprs = cast(*IR.ZirExpr)CopyRecords(cast(*void)source.declaration_expressions.exprs,
         source.declaration_expressions.expr_count, size_of(IR.ZirExpr))
-    if source.guard_count > 0 && copy.guards == null ||
+    if source.event_count > 0 && copy.events == null ||
+        source.guard_count > 0 && copy.guards == null ||
         source.arm_count > 0 && copy.arms == null ||
         source.import_count > 0 && copy.imports == null ||
         source.visibility_count > 0 && copy.visibility == null ||
@@ -302,6 +308,8 @@ Copy :: (source: *IR.ZirAuthoredSource) -> *IR.ZirAuthoredSource {
         Free(copy)
         return null
     }
+    copy.event_count = source.event_count; copy.event_cap = source.event_count
+    copy.event_load_head = source.event_load_head
     copy.guard_count = source.guard_count; copy.guard_cap = source.guard_count
     copy.arm_count = source.arm_count; copy.arm_cap = source.arm_count
     copy.import_count = source.import_count; copy.import_cap = source.import_count
@@ -769,6 +777,7 @@ AuthoredAddDeclaration :: (module: *IR.ZirModule, arm: s32, parent: s32,
         guard = ifx arm > 0 then source.arms[arm - 1].guard else 0, visibility = source.visibility_head,
         parent = parent, first_member = -1, last_member = -1, next_member = -1,
         type_root = -1, value_root = -1, parameters = -1, attributes = -1, closed = 1, span = span}
+    AuthoredAddEvent(source, .Declaration, index, source.declarations[index].guard, span)
     if parent > 0 {
         last := source.declarations[parent - 1].last_member
         if last < 0 { source.declarations[parent - 1].first_member = index }
@@ -1137,6 +1146,10 @@ RequireComplete :: (module: *IR.ZirModule) -> s32 {
     }
     source := module.authored_source
     valid := true
+    if !AuthoredOrderValidate(source) {
+        AuthoredServices.Diagnose(module.span, "authored.syntax", "source reader order is incomplete")
+        valid = false
+    }
     for index: 0..source.problem_count - 1 {
         AuthoredServices.Diagnose(source.problems[index].span, "authored.syntax", IR.CText(source.problems[index].detail))
         valid = false
@@ -2074,4 +2087,28 @@ AuthoredCaptureLaw :: (module: *IR.ZirModule, arm: s32, line: string, span: IR.Z
     }
     source.laws[index].closed = 1
     return true
+}
+
+#scope_file
+AuthoredAddEvent :: (source: *IR.ZirAuthoredSource, kind: IR.ZirAuthoredEventKind,
+    index: s32, guard: s32, span: IR.ZirSourceSpan) {
+    source.events = cast(*IR.ZirAuthoredEvent)Grow(cast(*void)source.events,
+        source.event_count, *source.event_cap, size_of(IR.ZirAuthoredEvent))
+    source.events[source.event_count] = .{kind = kind, index = index, guard = guard, span = span}
+    source.event_count += 1
+}
+
+#scope_export
+#program_export "AuthoredSourceLoadBoundary"
+LoadBoundary :: (module: *IR.ZirModule, arm: s32, load: s32, begin: bool, span: IR.ZirSourceSpan) {
+    source := Ensure(module)
+    guard := ifx arm > 0 then source.arms[arm - 1].guard else 0
+    parent := source.event_load_head
+    if !begin && (parent <= 0 || source.events[parent - 1].index != load ||
+        source.events[parent - 1].guard != guard) {
+        AuthoredProblem(source, span, "source load order is unbalanced"); return
+    }
+    AuthoredAddEvent(source, ifx begin then .LoadBegin else .LoadEnd, load, guard, span)
+    source.events[source.event_count - 1].parent = parent
+    source.event_load_head = ifx begin then source.event_count else source.events[parent - 1].parent
 }

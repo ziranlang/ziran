@@ -1,6 +1,7 @@
 IR :: #import, file "../ir/ir.zi";
 Names :: #import, file "../frontend/source.zi";
 #load "../frontend/parse_authored_law_shape.zi";
+#load "../frontend/parse_authored_order.zi";
 using Vectors :: #import "std/vec"
 using Options :: #import "std/option"
 
@@ -518,6 +519,7 @@ Validate :: (source: *IR.ZirAuthoredSource, report: *Report = null) -> bool {
     if report != null { <<report = .{} }
     return SourceStorage(source, report) && Guards(source, report) && TypesAndParameters(source, report) &&
         Declarations(source, report) &&
+        (AuthoredOrderValidate(source) || Fail(report, .Storage, -1, 0, "source reader order is invalid")) &&
         (AuthoredLawShapeValidate(source) || Fail(report, .Law, -1, 0, "source law ownership or syntax is invalid")) && ExpressionLinks(source, -1, report) && ExpressionLinks(source, 0, report) &&
         Functions(source, report) && Cycles(source, report)
 }

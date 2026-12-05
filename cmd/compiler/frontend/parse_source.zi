@@ -849,6 +849,11 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
                     die_at(Span(cast(*u8)(*(((buffers).rel).items)), line_no, 1), ParserCString("unterminated declaration or directive in loaded file"))
                     unreachable
                 }
+                if deferred_next == 0 && inserting == 0 {
+                    arm := ifx tframe_count > 0 then buffers.tframes.items[tframe_count - 1].authored_arm else 0
+                    AuthoredSourceLoadBoundary(module, arm, tables.authored_loads[load_depth], false,
+                        Span(cast(*u8)*buffers.rel.items[0], line_no, 1))
+                }
                 CompilerFree(cast(*void)(owned_source))
                 CompilerFree(cast(*void)(canonical))
                 path = (frame).path
@@ -1553,6 +1558,10 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
                                         child_span := Span(cast(*u8)*buffers.rel.items[0], 1, 1)
                                         tables.authored_loads[load_depth - 1] = AuthoredSourceAddLoad(module, parent_load,
                                             load_site, child_span, IR.CText(cast(*u8)*buffers.requested.items[0]), conditional_or_inserted)
+                                        if deferred_next == 0 {
+                                            arm := ifx tframe_count > 0 then buffers.tframes.items[tframe_count - 1].authored_arm else 0
+                                            AuthoredSourceLoadBoundary(module, arm, tables.authored_loads[load_depth - 1], true, load_site)
+                                        }
                                         line_no = 0
                                         physical_line_no = 0
                                         have_look = 0

@@ -71,6 +71,11 @@ int32_t zir_foreign_parse_source__AuthoredSourceAddLoad(ZirModule* module, int32
 int32_t zir_foreign_parse_source__AuthoredSourceAddLoad(ZirModule* module, int32_t parent, ZirSourceSpan site, ZirSourceSpan child, String requested, bool conditional_or_inserted) __asm__("AuthoredSourceAddLoad");
 #endif
 #ifdef __APPLE__
+void zir_foreign_parse_source__AuthoredSourceLoadBoundary(ZirModule* module, int32_t arm, int32_t load, bool begin, ZirSourceSpan span) __asm__("_AuthoredSourceLoadBoundary");
+#else
+void zir_foreign_parse_source__AuthoredSourceLoadBoundary(ZirModule* module, int32_t arm, int32_t load, bool begin, ZirSourceSpan span) __asm__("AuthoredSourceLoadBoundary");
+#endif
+#ifdef __APPLE__
 void zir_foreign_parse_source__AuthoredSourceSetVisibility(ZirModule* module, int32_t arm, ZirVisibilityKind scope, ZirSourceSpan span) __asm__("_AuthoredSourceSetVisibility");
 #else
 void zir_foreign_parse_source__AuthoredSourceSetVisibility(ZirModule* module, int32_t arm, ZirVisibilityKind scope, ZirSourceSpan span) __asm__("AuthoredSourceSetVisibility");
@@ -2189,6 +2194,20 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                         zir_foreign_parse_source__die_at(value_48, parse_types_ParserCString(StringLiteral("unterminated declaration or directive in loaded file")));
                         abort();
                     }
+                    if (deferred_next == 0 && inserting == 0) {
+                        int32_t value_49 = 0;
+                        if (tframe_count > 0) {
+                            value_49 = (buffers->tframes.items[((int32_t)((uint32_t)tframe_count - 1u))]).authored_arm;
+                        } else {
+                            value_49 = 0;
+                        }
+                        int32_t arm = value_49;
+                        ZirModule* value_50 = module;
+                        int32_t value_51 = arm;
+                        int32_t value_52 = (tables->authored_loads)[load_depth];
+                        bool value_53 = false;
+                        zir_foreign_parse_source__AuthoredSourceLoadBoundary(value_50, value_51, value_52, value_53, zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items[0])), line_no, 1));
+                    }
                     zir_foreign_parse_source__CompilerFree((void*)(owned_source));
                     zir_foreign_parse_source__CompilerFree((void*)(canonical));
                     path = frame->path;
@@ -2203,8 +2222,8 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                     scope_public = frame->scope_public;
                     scope_file = frame->scope_file;
                     scope_package = frame->scope_package;
-                    int32_t* value_49 = &(module->authored_source->visibility_head);
-                    (*value_49) = frame->authored_visibility;
+                    int32_t* value_54 = &(module->authored_source->visibility_head);
+                    (*value_54) = frame->authored_visibility;
                     in_block_comment = frame->in_block_comment;
                     inserting = frame->inserting;
                     goto zir_loop_continue_2;
@@ -2215,11 +2234,11 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                 uint8_t* t = (void *)0;
                 int32_t from_lookahead = 0;
                 zir_foreign_parse_source__copy_text((uint8_t*)(&(module->lookup_path)), (size_t)(sizeof(ParserArray1024_u8)), (uint8_t*)(&(buffers->rel.items)));
-                int32_t value_50 = 0;
+                int32_t value_55 = 0;
                 if (onelineq_count > 0) {
-                    value_50 = 1;
+                    value_55 = 1;
                 }
-                from_queue = value_50;
+                from_queue = value_55;
                 if (onelineq_count > 0) {
                     zir_foreign_parse_source__copy_text((uint8_t*)(&(buffers->line.items)), (size_t)(sizeof(ParserArray16384_u8)), (uint8_t*)(&(((buffers->onelineq.items[0]).items)[0])));
                     zir_foreign_parse_source__memmove((void*)((uint8_t*)(&(((buffers->onelineq.items[0]).items)[0]))), (void*)((uint8_t*)(&(((buffers->onelineq.items[1]).items)[0]))), (size_t)(sizeof(ParserArray32768_u8)) * (size_t)(((int32_t)((uint32_t)onelineq_count - 1u))));
@@ -2234,17 +2253,17 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                 if (!(from_queue != 0) && !(inserting != 0)) {
                     parse_types_ParserPost0(&(line_no));
                 }
-                bool value_51 = line_no == 1 && !(from_queue != 0) && !(from_lookahead != 0) && !(inserting != 0) && (int32_t)((int8_t)((buffers->line.items)[0])) == 35;
-                if (value_51 && (int32_t)((int8_t)((buffers->line.items)[1])) == 33) {
+                bool value_56 = line_no == 1 && !(from_queue != 0) && !(from_lookahead != 0) && !(inserting != 0) && (int32_t)((int8_t)((buffers->line.items)[0])) == 35;
+                if (value_56 && (int32_t)((int8_t)((buffers->line.items)[1])) == 33) {
                     goto zir_loop_continue_2;
                 }
                 if (!(from_queue != 0) && !(from_lookahead != 0)) {
                     zir_foreign_parse_source__strip_block_comments((uint8_t*)(&(buffers->line.items)), &(in_block_comment));
                 }
-                bool value_52 = zir_foreign_parse_source__contains_source_directive((uint8_t*)(&(buffers->line.items)), parse_types_ParserCString(StringLiteral("#else_if"))) != 0;
-                if (value_52 || zir_foreign_parse_source__contains_source_directive((uint8_t*)(&(buffers->line.items)), parse_types_ParserCString(StringLiteral("#else"))) != 0) {
-                    ZirSourceSpan value_53 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                    zir_foreign_parse_source__die_at(value_53, parse_types_ParserCString(StringLiteral("Jai compile-time branches use 'else #if' or 'else', not #else_if/#else")));
+                bool value_57 = zir_foreign_parse_source__contains_source_directive((uint8_t*)(&(buffers->line.items)), parse_types_ParserCString(StringLiteral("#else_if"))) != 0;
+                if (value_57 || zir_foreign_parse_source__contains_source_directive((uint8_t*)(&(buffers->line.items)), parse_types_ParserCString(StringLiteral("#else"))) != 0) {
+                    ZirSourceSpan value_58 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                    zir_foreign_parse_source__die_at(value_58, parse_types_ParserCString(StringLiteral("Jai compile-time branches use 'else #if' or 'else', not #else_if/#else")));
                     abort();
                 }
                 bool was_authored_record = authored_record > 0;
@@ -2269,95 +2288,95 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                     goto zir_loop_continue_2;
                 }
                 int32_t compile_condition_line = zir_foreign_parse_source__line_starts_compile_condition((uint8_t*)(&(buffers->line.items)));
-                bool value_54 = !authored_only;
-                if (value_54) {
-                    bool value_55 = tframe_count == 0 || (buffers->tframes.items[((int32_t)((uint32_t)tframe_count - 1u))]).active != 0;
-                    bool value_56 = value_55 && (type_frame_count == 0 || (buffers->type_frames.items[((int32_t)((uint32_t)type_frame_count - 1u))]).active != 0);
-                    value_54 = value_56;
+                bool value_59 = !authored_only;
+                if (value_59) {
+                    bool value_60 = tframe_count == 0 || (buffers->tframes.items[((int32_t)((uint32_t)tframe_count - 1u))]).active != 0;
+                    bool value_61 = value_60 && (type_frame_count == 0 || (buffers->type_frames.items[((int32_t)((uint32_t)type_frame_count - 1u))]).active != 0);
+                    value_59 = value_61;
                 }
-                bool value_57 = value_54 && (body_mcount == 0 || (tables->body_mactive.items)[((int32_t)((uint32_t)body_mcount - 1u))] != 0);
-                int32_t value_58 = 0;
-                if (value_57) {
-                    value_58 = 1;
+                bool value_62 = value_59 && (body_mcount == 0 || (tables->body_mactive.items)[((int32_t)((uint32_t)body_mcount - 1u))] != 0);
+                int32_t value_63 = 0;
+                if (value_62) {
+                    value_63 = 1;
                 }
-                int32_t active_source = value_58;
+                int32_t active_source = value_63;
                 if (from_queue == 0 && compile_condition_line == 0 && (active_source != 0 || (mode == 2 && authored_function > 0))) {
-                    int32_t* value_59 = (void *)0;
+                    int32_t* value_64 = (void *)0;
                     if (active_source != 0) {
-                        value_59 = &(uses_resizable_arrays);
+                        value_64 = &(uses_resizable_arrays);
                     } else {
-                        value_59 = &(authored_arrays);
+                        value_64 = &(authored_arrays);
                     }
-                    zir_foreign_parse_source__normalize_jai_source_line_with_buffers((uint8_t*)(&(buffers->line.items)), (uint8_t*)(&(buffers->rel.items)), canonical, physical_line_no, in_string, value_59, normalizer);
+                    zir_foreign_parse_source__normalize_jai_source_line_with_buffers((uint8_t*)(&(buffers->line.items)), (uint8_t*)(&(buffers->rel.items)), canonical, physical_line_no, in_string, value_64, normalizer);
                 }
                 zir_foreign_parse_source__snprintf((uint8_t*)(&(buffers->raw.items)), (size_t)(sizeof(ParserArray16384_u8)), parse_types_ParserCString(StringLiteral("%s")), (uint8_t*)(&(buffers->line.items)));
                 size_t raw_length = zir_foreign_parse_source__strlen((uint8_t*)(&(buffers->raw.items[0])));
                 if (raw_length > 0 && (buffers->raw.items)[(raw_length - 1)] == 10) {
                     raw_length = raw_length - 1;
-                    uint8_t* value_60 = &(buffers->raw.items[raw_length]);
-                    (*value_60) = 0;
+                    uint8_t* value_65 = &(buffers->raw.items[raw_length]);
+                    (*value_65) = 0;
                     if (raw_length > 0 && (buffers->raw.items)[(raw_length - 1)] == 13) {
-                        uint8_t* value_61 = &(buffers->raw.items[(raw_length - 1)]);
-                        (*value_61) = 0;
+                        uint8_t* value_66 = &(buffers->raw.items[(raw_length - 1)]);
+                        (*value_66) = 0;
                     }
                 }
-                bool value_62 = mode == 0;
-                bool source_header = value_62 && zir_foreign_parse_source__looks_like_function_header(buffers->pending) != 0;
-                uint8_t* value_63 = (void *)0;
+                bool value_67 = mode == 0;
+                bool source_header = value_67 && zir_foreign_parse_source__looks_like_function_header(buffers->pending) != 0;
+                uint8_t* value_68 = (void *)0;
                 if (pending_len > 0 && (in_string != 0 || source_header)) {
-                    value_63 = (uint8_t*)(&(buffers->raw.items[0]));
+                    value_68 = (uint8_t*)(&(buffers->raw.items[0]));
                 } else {
-                    uint8_t* value_64 = zir_foreign_parse_source__trim((uint8_t*)(&(buffers->raw.items[0])));
-                    value_63 = value_64;
+                    uint8_t* value_69 = zir_foreign_parse_source__trim((uint8_t*)(&(buffers->raw.items[0])));
+                    value_68 = value_69;
                 }
-                uint8_t* trimmed = value_63;
-                int32_t value_65 = 0;
+                uint8_t* trimmed = value_68;
+                int32_t value_70 = 0;
                 if (from_queue != 0) {
-                    value_65 = 1;
+                    value_70 = 1;
                 } else {
-                    int32_t value_66 = zir_foreign_parse_source__source_column_for_trimmed((uint8_t*)(&(buffers->raw.items)), trimmed);
-                    value_65 = value_66;
+                    int32_t value_71 = zir_foreign_parse_source__source_column_for_trimmed((uint8_t*)(&(buffers->raw.items)), trimmed);
+                    value_70 = value_71;
                 }
-                int32_t trimmed_column = value_65;
-                bool value_67 = in_string == 0;
-                bool value_68 = value_67;
-                if (value_68) {
-                    uint8_t* value_69 = zir_foreign_parse_source__skip_ws(trimmed);
-                    bool value_70 = value_69[0] == 0;
-                    bool value_71 = value_70;
-                    if (!value_71) {
-                        uint8_t* value_72 = zir_foreign_parse_source__skip_ws(trimmed);
-                        bool value_73 = zir_foreign_parse_source__strncmp(value_72, parse_types_ParserCString(StringLiteral("//")), 2) == 0;
-                        value_71 = value_73;
+                int32_t trimmed_column = value_70;
+                bool value_72 = in_string == 0;
+                bool value_73 = value_72;
+                if (value_73) {
+                    uint8_t* value_74 = zir_foreign_parse_source__skip_ws(trimmed);
+                    bool value_75 = value_74[0] == 0;
+                    bool value_76 = value_75;
+                    if (!value_76) {
+                        uint8_t* value_77 = zir_foreign_parse_source__skip_ws(trimmed);
+                        bool value_78 = zir_foreign_parse_source__strncmp(value_77, parse_types_ParserCString(StringLiteral("//")), 2) == 0;
+                        value_76 = value_78;
                     }
-                    value_68 = value_71;
+                    value_73 = value_76;
                 }
-                if (value_68) {
+                if (value_73) {
                     if (pending_len == 0) {
                         goto zir_loop_continue_2;
                     }
                     goto zir_loop_continue_2;
                 }
-                bool value_74 = from_queue == 0;
-                bool value_75 = value_74;
-                if (value_75) {
-                    uint8_t* value_76 = trimmed;
-                    bool value_77 = zir_foreign_parse_source__contains_source_directive(value_76, parse_types_ParserCString(StringLiteral("#closure"))) != 0;
-                    value_75 = value_77;
+                bool value_79 = from_queue == 0;
+                bool value_80 = value_79;
+                if (value_80) {
+                    uint8_t* value_81 = trimmed;
+                    bool value_82 = zir_foreign_parse_source__contains_source_directive(value_81, parse_types_ParserCString(StringLiteral("#closure"))) != 0;
+                    value_80 = value_82;
                 }
-                if (value_75) {
-                    ZirSourceSpan value_78 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items[0])), line_no, trimmed_column);
-                    zir_foreign_parse_source__die_at(value_78, parse_types_ParserCString(StringLiteral("unknown expression directive #closure")));
+                if (value_80) {
+                    ZirSourceSpan value_83 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items[0])), line_no, trimmed_column);
+                    zir_foreign_parse_source__die_at(value_83, parse_types_ParserCString(StringLiteral("unknown expression directive #closure")));
                     abort();
                 }
                 if (closure_depth > 0 || (local_depth == 0 && active_source != 0 && compile_condition_line == 0 && ((mode == 2 && fn != ((void *)0)) || mode == 0))) {
-                    ZirFunction* value_79 = (void *)0;
+                    ZirFunction* value_84 = (void *)0;
                     if (mode == 2) {
-                        value_79 = fn;
+                        value_84 = fn;
                     } else {
-                        value_79 = (void *)0;
+                        value_84 = (void *)0;
                     }
-                    if (parse_source_hoist_procedure_literals(trimmed, value_79, &(closure_depth), &(closure_count), &(tables->deferred), (uint8_t*)(&(buffers->rel.items[0])), line_no, (uint8_t*)(&(buffers->line.items[0])))) {
+                    if (parse_source_hoist_procedure_literals(trimmed, value_84, &(closure_depth), &(closure_count), &(tables->deferred), (uint8_t*)(&(buffers->rel.items[0])), line_no, (uint8_t*)(&(buffers->line.items[0])))) {
                         zir_foreign_parse_source__snprintf((uint8_t*)(&(buffers->raw.items[0])), sizeof(ParserArray16384_u8), parse_types_ParserCString(StringLiteral("%s")), (uint8_t*)(&(buffers->line.items[0])));
                         trimmed = zir_foreign_parse_source__trim((uint8_t*)(&(buffers->raw.items[0])));
                         if (trimmed[0] == 0) {
@@ -2365,16 +2384,16 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                         }
                     }
                 } else {
-                    bool value_80 = mode == 1 && active_source != 0 && compile_condition_line == 0;
-                    bool value_81 = value_80;
-                    if (value_81) {
-                        ProcedureLiteral value_82 = source_FindProcedureLiteral(ir_CText(trimmed));
-                        int64_t value_83 = value_82.begin;
-                        value_81 = (value_83 >= 0LL);
+                    bool value_85 = mode == 1 && active_source != 0 && compile_condition_line == 0;
+                    bool value_86 = value_85;
+                    if (value_86) {
+                        ProcedureLiteral value_87 = source_FindProcedureLiteral(ir_CText(trimmed));
+                        int64_t value_88 = value_87.begin;
+                        value_86 = (value_88 >= 0LL);
                     }
-                    if (value_81) {
-                        ZirSourceSpan value_84 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items[0])), line_no, trimmed_column);
-                        zir_foreign_parse_source__die_at(value_84, parse_types_ParserCString(StringLiteral("record field defaults are not supported; fields start at zero")));
+                    if (value_86) {
+                        ZirSourceSpan value_89 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items[0])), line_no, trimmed_column);
+                        zir_foreign_parse_source__die_at(value_89, parse_types_ParserCString(StringLiteral("record field defaults are not supported; fields start at zero")));
                         abort();
                     }
                 }
@@ -2383,109 +2402,109 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                     pending_start_column = trimmed_column;
                 }
                 pending_end_column = zir_foreign_parse_source__source_end_column_for_trimmed((uint8_t*)(&(buffers->raw.items)), trimmed);
-                ParseSourceBuffers* value_85 = buffers;
-                int32_t value_86 = pending_len;
-                uint8_t* value_87 = trimmed;
-                pending_len = parse_source_append_pending_line(value_85, value_86, 10, value_87, zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), pending_start_line, pending_start_column));
+                ParseSourceBuffers* value_90 = buffers;
+                int32_t value_91 = pending_len;
+                uint8_t* value_92 = trimmed;
+                pending_len = parse_source_append_pending_line(value_90, value_91, 10, value_92, zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), pending_start_line, pending_start_column));
                 if (closure_depth > 0 && mode != 2) {
                     goto zir_loop_continue_2;
                 }
                 int32_t header_line = 0;
-                void* value_88 = zir_foreign_parse_source__AllocateOrExit(sizeof(ParserArray16_u8));
-                ParserArray16_u8* w0_storage_20 = (ParserArray16_u8*)(value_88);
+                void* value_93 = zir_foreign_parse_source__AllocateOrExit(sizeof(ParserArray16_u8));
+                ParserArray16_u8* w0_storage_20 = (ParserArray16_u8*)(value_93);
                 zir_foreign_parse_source__memset((void*)(w0_storage_20), 0, sizeof(ParserArray16_u8));
                 size_t wl = (size_t)(0LL);
-                uint8_t* value_89 = trimmed;
-                uint8_t* value_90 = zir_foreign_parse_source__strpbrk(value_89, parse_types_ParserCString(StringLiteral("{}")));
-                if (value_90 != (uint8_t*)(((void *)0))) {
+                uint8_t* value_94 = trimmed;
+                uint8_t* value_95 = zir_foreign_parse_source__strpbrk(value_94, parse_types_ParserCString(StringLiteral("{}")));
+                if (value_95 != (uint8_t*)(((void *)0))) {
                     {
                         uint8_t* w = buffers->pending;
                         while (true) {
-                            bool value_91 = (int32_t)((int8_t)(w[0])) != 0;
-                            bool value_92 = value_91;
-                            if (value_92) {
-                                bool value_93 = zir_foreign_parse_source__isalnum((int32_t)(w[0])) != 0;
-                                value_92 = (value_93 || (int32_t)((int8_t)(w[0])) == 95);
+                            bool value_96 = (int32_t)((int8_t)(w[0])) != 0;
+                            bool value_97 = value_96;
+                            if (value_97) {
+                                bool value_98 = zir_foreign_parse_source__isalnum((int32_t)(w[0])) != 0;
+                                value_97 = (value_98 || (int32_t)((int8_t)(w[0])) == 95);
                             }
-                            if (!(value_92 && wl + (size_t)(1LL) < (size_t)(sizeof(ParserArray16_u8)))) { break; }
+                            if (!(value_97 && wl + (size_t)(1LL) < (size_t)(sizeof(ParserArray16_u8)))) { break; }
                             bool loop_97 = true;
                             (void)loop_97;
-                            size_t value_94 = parse_types_ParserPost5(&(wl));
-                            uint8_t* value_95 = &(((w0_storage_20[0]).items)[value_94]);
-                            (*value_95) = w[0];
+                            size_t value_99 = parse_types_ParserPost5(&(wl));
+                            uint8_t* value_100 = &(((w0_storage_20[0]).items)[value_99]);
+                            (*value_100) = w[0];
                             parse_types_ParserPost2(&(w));
                         }
                     }
-                    uint8_t* value_96 = &(((w0_storage_20[0]).items)[wl]);
-                    (*value_96) = 0;
+                    uint8_t* value_101 = &(((w0_storage_20[0]).items)[wl]);
+                    (*value_101) = 0;
                     uint8_t nc = buffers->pending[wl];
-                    void* value_97 = zir_foreign_parse_source__AllocateOrExit(sizeof(ParserArray128_u8));
-                    ParserArray128_u8* block_callee_storage_21 = (ParserArray128_u8*)(value_97);
+                    void* value_102 = zir_foreign_parse_source__AllocateOrExit(sizeof(ParserArray128_u8));
+                    ParserArray128_u8* block_callee_storage_21 = (ParserArray128_u8*)(value_102);
                     zir_foreign_parse_source__memset((void*)(block_callee_storage_21), 0, sizeof(ParserArray128_u8));
-                    void* value_98 = zir_foreign_parse_source__AllocateOrExit(sizeof(ParserArray128_u8));
-                    ParserArray128_u8* block_name_storage_22 = (ParserArray128_u8*)(value_98);
+                    void* value_103 = zir_foreign_parse_source__AllocateOrExit(sizeof(ParserArray128_u8));
+                    ParserArray128_u8* block_name_storage_22 = (ParserArray128_u8*)(value_103);
                     zir_foreign_parse_source__memset((void*)(block_name_storage_22), 0, sizeof(ParserArray128_u8));
-                    bool value_99 = (int32_t)((int8_t)(buffers->pending[0])) == 35;
-                    bool value_100 = value_99;
-                    if (!value_100) {
-                        uint8_t* value_101 = buffers->pending;
-                        bool value_102 = zir_foreign_parse_source__strcmp(value_101, parse_types_ParserCString(StringLiteral("{"))) == 0;
-                        value_100 = value_102;
-                    }
-                    bool value_103 = value_100;
-                    bool value_104 = value_103 || zir_foreign_parse_source__parse_block_call_header(buffers->pending, (uint8_t*)(&((block_callee_storage_21[0]).items)), (size_t)(sizeof(ParserArray128_u8)), (uint8_t*)(&((block_name_storage_22[0]).items)), (size_t)(sizeof(ParserArray128_u8))) != 0;
+                    bool value_104 = (int32_t)((int8_t)(buffers->pending[0])) == 35;
                     bool value_105 = value_104;
-                    bool value_106 = value_105 || zir_foreign_parse_source__looks_like_function_header(buffers->pending) != 0;
-                    bool value_107 = value_106;
-                    bool value_108 = value_107;
-                    if (!value_108) {
-                        uint8_t* value_109 = buffers->pending;
-                        uint8_t* value_110 = zir_foreign_parse_source__strstr(value_109, parse_types_ParserCString(StringLiteral(" :: ")));
-                        bool value_111 = value_110 != (uint8_t*)(((void *)0));
-                        bool value_112 = value_111;
-                        if (value_112) {
-                            uint8_t* value_113 = buffers->pending;
-                            uint8_t* value_114 = zir_foreign_parse_source__strstr(value_113, parse_types_ParserCString(StringLiteral(" = ")));
-                            value_112 = (value_114 == (uint8_t*)(((void *)0)));
-                        }
-                        value_108 = value_112;
+                    if (!value_105) {
+                        uint8_t* value_106 = buffers->pending;
+                        bool value_107 = zir_foreign_parse_source__strcmp(value_106, parse_types_ParserCString(StringLiteral("{"))) == 0;
+                        value_105 = value_107;
                     }
-                    bool value_115 = value_108;
-                    bool value_116 = value_115;
-                    if (!value_116) {
-                        bool value_117 = (int32_t)((int8_t)(nc)) != 0 && (int32_t)((int8_t)(nc)) != 45 && (int32_t)((int8_t)(nc)) != 46;
-                        bool value_118 = value_117;
-                        if (value_118) {
-                            uint8_t* value_119 = parse_types_ParserCString(StringLiteral(" ({"));
-                            uint8_t* value_120 = zir_foreign_parse_source__strchr(value_119, (int32_t)((int8_t)(nc)));
-                            value_118 = (value_120 != (uint8_t*)(((void *)0)) || (int32_t)((int8_t)(nc)) == 58);
+                    bool value_108 = value_105;
+                    bool value_109 = value_108 || zir_foreign_parse_source__parse_block_call_header(buffers->pending, (uint8_t*)(&((block_callee_storage_21[0]).items)), (size_t)(sizeof(ParserArray128_u8)), (uint8_t*)(&((block_name_storage_22[0]).items)), (size_t)(sizeof(ParserArray128_u8))) != 0;
+                    bool value_110 = value_109;
+                    bool value_111 = value_110 || zir_foreign_parse_source__looks_like_function_header(buffers->pending) != 0;
+                    bool value_112 = value_111;
+                    bool value_113 = value_112;
+                    if (!value_113) {
+                        uint8_t* value_114 = buffers->pending;
+                        uint8_t* value_115 = zir_foreign_parse_source__strstr(value_114, parse_types_ParserCString(StringLiteral(" :: ")));
+                        bool value_116 = value_115 != (uint8_t*)(((void *)0));
+                        bool value_117 = value_116;
+                        if (value_117) {
+                            uint8_t* value_118 = buffers->pending;
+                            uint8_t* value_119 = zir_foreign_parse_source__strstr(value_118, parse_types_ParserCString(StringLiteral(" = ")));
+                            value_117 = (value_119 == (uint8_t*)(((void *)0)));
                         }
-                        bool value_121 = value_118;
-                        bool value_122 = value_121;
-                        if (value_122) {
-                            bool value_123 = zir_foreign_parse_source__strcmp((uint8_t*)(&((w0_storage_20[0]).items)), parse_types_ParserCString(StringLiteral("if"))) == 0;
-                            bool value_124 = value_123 || zir_foreign_parse_source__strcmp((uint8_t*)(&((w0_storage_20[0]).items)), parse_types_ParserCString(StringLiteral("else"))) == 0;
-                            bool value_125 = value_124 || zir_foreign_parse_source__strcmp((uint8_t*)(&((w0_storage_20[0]).items)), parse_types_ParserCString(StringLiteral("while"))) == 0;
-                            bool value_126 = value_125 || zir_foreign_parse_source__strcmp((uint8_t*)(&((w0_storage_20[0]).items)), parse_types_ParserCString(StringLiteral("for"))) == 0;
-                            bool value_127 = value_126 || zir_foreign_parse_source__strcmp((uint8_t*)(&((w0_storage_20[0]).items)), parse_types_ParserCString(StringLiteral("defer"))) == 0;
-                            bool value_128 = value_127 || zir_foreign_parse_source__strcmp((uint8_t*)(&((w0_storage_20[0]).items)), parse_types_ParserCString(StringLiteral("switch"))) == 0;
-                            bool value_129 = value_128 || zir_foreign_parse_source__strcmp((uint8_t*)(&((w0_storage_20[0]).items)), parse_types_ParserCString(StringLiteral("match"))) == 0;
-                            bool value_130 = value_129 || zir_foreign_parse_source__strcmp((uint8_t*)(&((w0_storage_20[0]).items)), parse_types_ParserCString(StringLiteral("do"))) == 0;
-                            bool value_131 = value_130 || zir_foreign_parse_source__strcmp((uint8_t*)(&((w0_storage_20[0]).items)), parse_types_ParserCString(StringLiteral("case"))) == 0;
-                            bool value_132 = value_131 || zir_foreign_parse_source__strcmp((uint8_t*)(&((w0_storage_20[0]).items)), parse_types_ParserCString(StringLiteral("struct"))) == 0;
-                            bool value_133 = value_132 || zir_foreign_parse_source__strcmp((uint8_t*)(&((w0_storage_20[0]).items)), parse_types_ParserCString(StringLiteral("enum"))) == 0;
-                            bool value_134 = value_133 || zir_foreign_parse_source__strcmp((uint8_t*)(&((w0_storage_20[0]).items)), parse_types_ParserCString(StringLiteral("state"))) == 0;
-                            value_122 = value_134;
+                        value_113 = value_117;
+                    }
+                    bool value_120 = value_113;
+                    bool value_121 = value_120;
+                    if (!value_121) {
+                        bool value_122 = (int32_t)((int8_t)(nc)) != 0 && (int32_t)((int8_t)(nc)) != 45 && (int32_t)((int8_t)(nc)) != 46;
+                        bool value_123 = value_122;
+                        if (value_123) {
+                            uint8_t* value_124 = parse_types_ParserCString(StringLiteral(" ({"));
+                            uint8_t* value_125 = zir_foreign_parse_source__strchr(value_124, (int32_t)((int8_t)(nc)));
+                            value_123 = (value_125 != (uint8_t*)(((void *)0)) || (int32_t)((int8_t)(nc)) == 58);
                         }
-                        value_116 = value_122;
+                        bool value_126 = value_123;
+                        bool value_127 = value_126;
+                        if (value_127) {
+                            bool value_128 = zir_foreign_parse_source__strcmp((uint8_t*)(&((w0_storage_20[0]).items)), parse_types_ParserCString(StringLiteral("if"))) == 0;
+                            bool value_129 = value_128 || zir_foreign_parse_source__strcmp((uint8_t*)(&((w0_storage_20[0]).items)), parse_types_ParserCString(StringLiteral("else"))) == 0;
+                            bool value_130 = value_129 || zir_foreign_parse_source__strcmp((uint8_t*)(&((w0_storage_20[0]).items)), parse_types_ParserCString(StringLiteral("while"))) == 0;
+                            bool value_131 = value_130 || zir_foreign_parse_source__strcmp((uint8_t*)(&((w0_storage_20[0]).items)), parse_types_ParserCString(StringLiteral("for"))) == 0;
+                            bool value_132 = value_131 || zir_foreign_parse_source__strcmp((uint8_t*)(&((w0_storage_20[0]).items)), parse_types_ParserCString(StringLiteral("defer"))) == 0;
+                            bool value_133 = value_132 || zir_foreign_parse_source__strcmp((uint8_t*)(&((w0_storage_20[0]).items)), parse_types_ParserCString(StringLiteral("switch"))) == 0;
+                            bool value_134 = value_133 || zir_foreign_parse_source__strcmp((uint8_t*)(&((w0_storage_20[0]).items)), parse_types_ParserCString(StringLiteral("match"))) == 0;
+                            bool value_135 = value_134 || zir_foreign_parse_source__strcmp((uint8_t*)(&((w0_storage_20[0]).items)), parse_types_ParserCString(StringLiteral("do"))) == 0;
+                            bool value_136 = value_135 || zir_foreign_parse_source__strcmp((uint8_t*)(&((w0_storage_20[0]).items)), parse_types_ParserCString(StringLiteral("case"))) == 0;
+                            bool value_137 = value_136 || zir_foreign_parse_source__strcmp((uint8_t*)(&((w0_storage_20[0]).items)), parse_types_ParserCString(StringLiteral("struct"))) == 0;
+                            bool value_138 = value_137 || zir_foreign_parse_source__strcmp((uint8_t*)(&((w0_storage_20[0]).items)), parse_types_ParserCString(StringLiteral("enum"))) == 0;
+                            bool value_139 = value_138 || zir_foreign_parse_source__strcmp((uint8_t*)(&((w0_storage_20[0]).items)), parse_types_ParserCString(StringLiteral("state"))) == 0;
+                            value_127 = value_139;
+                        }
+                        value_121 = value_127;
                     }
-                    int32_t value_135 = 0;
-                    if (value_116) {
-                        value_135 = 1;
+                    int32_t value_140 = 0;
+                    if (value_121) {
+                        value_140 = 1;
                     }
-                    header_line = value_135;
-                    uint8_t* value_136 = buffers->pending;
-                    if (zir_foreign_parse_source__starts_word(value_136, parse_types_ParserCString(StringLiteral("#proof"))) != 0) {
+                    header_line = value_140;
+                    uint8_t* value_141 = buffers->pending;
+                    if (zir_foreign_parse_source__starts_word(value_141, parse_types_ParserCString(StringLiteral("#proof"))) != 0) {
                         header_line = 0;
                     }
                     if (!(header_line != 0) && (int32_t)((int8_t)(buffers->pending[0])) == 125) {
@@ -2495,8 +2514,8 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                             (void)loop_98;
                             parse_types_ParserPost2(&(eq));
                         }
-                        uint8_t* value_137 = eq;
-                        if (zir_foreign_parse_source__starts_word(value_137, parse_types_ParserCString(StringLiteral("else"))) != 0) {
+                        uint8_t* value_142 = eq;
+                        if (zir_foreign_parse_source__starts_word(value_142, parse_types_ParserCString(StringLiteral("else"))) != 0) {
                             header_line = 1;
                         }
                     }
@@ -2528,14 +2547,14 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                                         }
                                     }
                                 } else {
-                                    bool value_138 = (int32_t)((int8_t)(p[0])) == 47 && (int32_t)((int8_t)(p[1])) == 47;
-                                    bool value_139 = value_138;
-                                    if (value_139) {
-                                        uint8_t* value_140 = buffers->pending;
-                                        bool value_141 = zir_foreign_parse_source__starts_word(value_140, parse_types_ParserCString(StringLiteral("#proof"))) != 0;
-                                        value_139 = value_141;
+                                    bool value_143 = (int32_t)((int8_t)(p[0])) == 47 && (int32_t)((int8_t)(p[1])) == 47;
+                                    bool value_144 = value_143;
+                                    if (value_144) {
+                                        uint8_t* value_145 = buffers->pending;
+                                        bool value_146 = zir_foreign_parse_source__starts_word(value_145, parse_types_ParserCString(StringLiteral("#proof"))) != 0;
+                                        value_144 = value_146;
                                     }
-                                    if (value_139) {
+                                    if (value_144) {
                                         goto zir_loop_break_5;
                                     } else {
                                         if ((int32_t)((int8_t)(p[0])) == 34) {
@@ -2596,39 +2615,39 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                     (void)loop_100;
                     parse_types_ParserPost9(&(pl));
                 }
-                int32_t value_142 = 0;
+                int32_t value_147 = 0;
                 if (pl > (size_t)(0LL)) {
-                    value_142 = (int32_t)((int8_t)(buffers->pending[(pl - (size_t)(1LL))]));
+                    value_147 = (int32_t)((int8_t)(buffers->pending[(pl - (size_t)(1LL))]));
                 } else {
-                    value_142 = 0;
+                    value_147 = 0;
                 }
-                last = (uint8_t)(value_142);
-                int32_t value_143 = 0;
+                last = (uint8_t)(value_147);
+                int32_t value_148 = 0;
                 if (pl > (size_t)(1LL)) {
-                    value_143 = (int32_t)((int8_t)(buffers->pending[(pl - (size_t)(2LL))]));
+                    value_148 = (int32_t)((int8_t)(buffers->pending[(pl - (size_t)(2LL))]));
                 } else {
-                    value_143 = 0;
+                    value_148 = 0;
                 }
-                prev = (uint8_t)(value_143);
-                bool value_144 = (int32_t)((int8_t)(last)) == 62 && (int32_t)((int8_t)(prev)) == 61;
-                bool value_145 = value_144;
-                if (value_145) {
-                    uint8_t* value_146 = buffers->pending;
-                    bool value_147 = zir_foreign_parse_source__starts_word(value_146, parse_types_ParserCString(StringLiteral("#law"))) != 0;
-                    value_145 = value_147;
+                prev = (uint8_t)(value_148);
+                bool value_149 = (int32_t)((int8_t)(last)) == 62 && (int32_t)((int8_t)(prev)) == 61;
+                bool value_150 = value_149;
+                if (value_150) {
+                    uint8_t* value_151 = buffers->pending;
+                    bool value_152 = zir_foreign_parse_source__starts_word(value_151, parse_types_ParserCString(StringLiteral("#law"))) != 0;
+                    value_150 = value_152;
                 }
-                if (value_145) {
+                if (value_150) {
                     zir_foreign_parse_source__CompilerFree((void*)(w0_storage_20));
                     goto zir_loop_continue_2;
                 }
-                bool value_148 = (int32_t)((int8_t)(last)) == 44 || (int32_t)((int8_t)(last)) == 61 || (int32_t)((int8_t)(last)) == 37;
-                if (value_148 || ((int32_t)((int8_t)(last)) == 47 && (int32_t)((int8_t)(prev)) != 62)) {
+                bool value_153 = (int32_t)((int8_t)(last)) == 44 || (int32_t)((int8_t)(last)) == 61 || (int32_t)((int8_t)(last)) == 37;
+                if (value_153 || ((int32_t)((int8_t)(last)) == 47 && (int32_t)((int8_t)(prev)) != 62)) {
                     zir_foreign_parse_source__CompilerFree((void*)(w0_storage_20));
                     goto zir_loop_continue_2;
                 }
-                bool value_149 = (int32_t)((int8_t)(last)) == 43 || (int32_t)((int8_t)(last)) == 45 || (int32_t)((int8_t)(last)) == 42;
-                bool value_150 = (value_149 || (int32_t)((int8_t)(last)) == 60 || (int32_t)((int8_t)(last)) == 62) && ((int32_t)((int8_t)(prev)) == 32 || (int32_t)((int8_t)(prev)) == 9);
-                if (value_150 && !((int32_t)((int8_t)(prev)) == (int32_t)((int8_t)(last)))) {
+                bool value_154 = (int32_t)((int8_t)(last)) == 43 || (int32_t)((int8_t)(last)) == 45 || (int32_t)((int8_t)(last)) == 42;
+                bool value_155 = (value_154 || (int32_t)((int8_t)(last)) == 60 || (int32_t)((int8_t)(last)) == 62) && ((int32_t)((int8_t)(prev)) == 32 || (int32_t)((int8_t)(prev)) == 9);
+                if (value_155 && !((int32_t)((int8_t)(prev)) == (int32_t)((int8_t)(last)))) {
                     zir_foreign_parse_source__CompilerFree((void*)(w0_storage_20));
                     goto zir_loop_continue_2;
                 }
@@ -2636,17 +2655,17 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                     zir_foreign_parse_source__CompilerFree((void*)(w0_storage_20));
                     goto zir_loop_continue_2;
                 }
-                bool value_151 = !(from_queue != 0) && !(have_look != 0) && closure_depth == 0;
-                bool value_152 = value_151;
-                if (value_152) {
-                    bool value_153 = mode == 0 && header_line != 0;
-                    bool value_154 = value_153 && zir_foreign_parse_source__net_block_braces(buffers->pending) > 0;
-                    value_152 = !value_154;
+                bool value_156 = !(from_queue != 0) && !(have_look != 0) && closure_depth == 0;
+                bool value_157 = value_156;
+                if (value_157) {
+                    bool value_158 = mode == 0 && header_line != 0;
+                    bool value_159 = value_158 && zir_foreign_parse_source__net_block_braces(buffers->pending) > 0;
+                    value_157 = !value_159;
                 }
-                if (value_152) {
+                if (value_157) {
                     while (true) {
-                        uint8_t* value_155 = zir_foreign_parse_source__read_source_line((uint8_t*)(&(buffers->la.items)), (size_t)(sizeof(ParserArray16384_u8)), &(source), path, line_no);
-                        if (!(value_155 != (uint8_t*)(((void *)0)))) { break; }
+                        uint8_t* value_160 = zir_foreign_parse_source__read_source_line((uint8_t*)(&(buffers->la.items)), (size_t)(sizeof(ParserArray16384_u8)), &(source), path, line_no);
+                        if (!(value_160 != (uint8_t*)(((void *)0)))) { break; }
                         {
                             bool loop_101 = true;
                             (void)loop_101;
@@ -2656,66 +2675,66 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                                 parse_types_ParserPost0(&(physical_line_no));
                             }
                             zir_foreign_parse_source__strip_block_comments((uint8_t*)(&(buffers->la.items)), &(in_block_comment));
-                            bool value_156 = zir_foreign_parse_source__contains_source_directive((uint8_t*)(&(buffers->la.items)), parse_types_ParserCString(StringLiteral("#else_if"))) != 0;
-                            if (value_156 || zir_foreign_parse_source__contains_source_directive((uint8_t*)(&(buffers->la.items)), parse_types_ParserCString(StringLiteral("#else"))) != 0) {
-                                ZirSourceSpan value_157 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), (int32_t)((uint32_t)line_no + 1u), 1);
-                                zir_foreign_parse_source__die_at(value_157, parse_types_ParserCString(StringLiteral("Jai compile-time branches use 'else #if' or 'else', not #else_if/#else")));
+                            bool value_161 = zir_foreign_parse_source__contains_source_directive((uint8_t*)(&(buffers->la.items)), parse_types_ParserCString(StringLiteral("#else_if"))) != 0;
+                            if (value_161 || zir_foreign_parse_source__contains_source_directive((uint8_t*)(&(buffers->la.items)), parse_types_ParserCString(StringLiteral("#else"))) != 0) {
+                                ZirSourceSpan value_162 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), (int32_t)((uint32_t)line_no + 1u), 1);
+                                zir_foreign_parse_source__die_at(value_162, parse_types_ParserCString(StringLiteral("Jai compile-time branches use 'else #if' or 'else', not #else_if/#else")));
                                 abort();
                             }
                             lt = zir_foreign_parse_source__trim((uint8_t*)(&(buffers->la.items)));
-                            bool value_158 = (int32_t)((int8_t)(lt[0])) == 0;
-                            bool value_159 = value_158;
-                            if (!value_159) {
-                                uint8_t* value_160 = lt;
-                                bool value_161 = zir_foreign_parse_source__strncmp(value_160, parse_types_ParserCString(StringLiteral("//")), (size_t)(2LL)) == 0;
-                                value_159 = value_161;
+                            bool value_163 = (int32_t)((int8_t)(lt[0])) == 0;
+                            bool value_164 = value_163;
+                            if (!value_164) {
+                                uint8_t* value_165 = lt;
+                                bool value_166 = zir_foreign_parse_source__strncmp(value_165, parse_types_ParserCString(StringLiteral("//")), (size_t)(2LL)) == 0;
+                                value_164 = value_166;
                             }
-                            if (value_159) {
+                            if (value_164) {
                                 parse_source_capture_authored_line(module, tables, (uint8_t*)(&(buffers->la.items[0])), (uint8_t*)(&(buffers->rel.items[0])), (int32_t)((uint32_t)line_no + 1u), &(authored_record));
                                 if (!(inserting != 0)) {
                                     parse_types_ParserPost0(&(line_no));
                                 }
                                 goto zir_loop_continue_7;
                             }
-                            bool value_162 = (int32_t)((int8_t)(last)) == 125;
-                            bool value_163 = value_162;
-                            if (value_163) {
-                                uint8_t* value_164 = lt;
-                                bool value_165 = zir_foreign_parse_source__starts_word(value_164, parse_types_ParserCString(StringLiteral("else"))) != 0;
-                                value_163 = value_165;
+                            bool value_167 = (int32_t)((int8_t)(last)) == 125;
+                            bool value_168 = value_167;
+                            if (value_168) {
+                                uint8_t* value_169 = lt;
+                                bool value_170 = zir_foreign_parse_source__starts_word(value_169, parse_types_ParserCString(StringLiteral("else"))) != 0;
+                                value_168 = value_170;
                             }
-                            bool value_166 = value_163;
-                            bool value_167 = value_166;
-                            if (!value_167) {
-                                bool value_168 = (uint32_t)(mode) == 0U && (int32_t)((int8_t)(last)) != 123 && (int32_t)((int8_t)(last)) != 125;
-                                bool value_169 = value_168;
-                                if (value_169) {
-                                    uint8_t* value_170 = lt;
-                                    bool value_171 = zir_foreign_parse_source__strncmp(value_170, parse_types_ParserCString(StringLiteral("#asm")), (size_t)(4LL)) == 0;
-                                    value_169 = value_171;
+                            bool value_171 = value_168;
+                            bool value_172 = value_171;
+                            if (!value_172) {
+                                bool value_173 = (uint32_t)(mode) == 0U && (int32_t)((int8_t)(last)) != 123 && (int32_t)((int8_t)(last)) != 125;
+                                bool value_174 = value_173;
+                                if (value_174) {
+                                    uint8_t* value_175 = lt;
+                                    bool value_176 = zir_foreign_parse_source__strncmp(value_175, parse_types_ParserCString(StringLiteral("#asm")), (size_t)(4LL)) == 0;
+                                    value_174 = value_176;
                                 }
-                                bool value_172 = value_169;
-                                bool value_173 = value_172;
-                                if (value_173) {
-                                    bool value_174 = zir_foreign_parse_source__is_ident_char((int32_t)((int8_t)(lt[4]))) != 0;
-                                    value_173 = !value_174;
+                                bool value_177 = value_174;
+                                bool value_178 = value_177;
+                                if (value_178) {
+                                    bool value_179 = zir_foreign_parse_source__is_ident_char((int32_t)((int8_t)(lt[4]))) != 0;
+                                    value_178 = !value_179;
                                 }
-                                value_167 = value_173;
+                                value_172 = value_178;
                             }
-                            bool value_175 = value_167 || (int32_t)((int8_t)(lt[0])) == 46 || (int32_t)((int8_t)(lt[0])) == 44 || (int32_t)((int8_t)(lt[0])) == 43;
-                            bool value_176 = value_175 || (int32_t)((int8_t)(lt[0])) == 47 || (int32_t)((int8_t)(lt[0])) == 37 || ((int32_t)((int8_t)(lt[0])) == 45 && (int32_t)((int8_t)(lt[1])) != 62);
-                            bool value_177 = value_176;
-                            if (!value_177) {
-                                bool value_178 = ((int32_t)((int8_t)(lt[0])) == 38 && (int32_t)((int8_t)(lt[1])) == 38) || ((int32_t)((int8_t)(lt[0])) == 124 && (int32_t)((int8_t)(lt[1])) == 124);
-                                bool value_179 = value_178 || ((int32_t)((int8_t)(lt[0])) == 61 && (int32_t)((int8_t)(lt[1])) == 61) || ((int32_t)((int8_t)(lt[0])) == 33 && (int32_t)((int8_t)(lt[1])) == 61);
-                                bool value_180 = value_179 || ((int32_t)((int8_t)(lt[0])) == 60 && (int32_t)((int8_t)(lt[1])) == 61) || ((int32_t)((int8_t)(lt[0])) == 62 && (int32_t)((int8_t)(lt[1])) == 61);
-                                value_177 = value_180;
+                            bool value_180 = value_172 || (int32_t)((int8_t)(lt[0])) == 46 || (int32_t)((int8_t)(lt[0])) == 44 || (int32_t)((int8_t)(lt[0])) == 43;
+                            bool value_181 = value_180 || (int32_t)((int8_t)(lt[0])) == 47 || (int32_t)((int8_t)(lt[0])) == 37 || ((int32_t)((int8_t)(lt[0])) == 45 && (int32_t)((int8_t)(lt[1])) != 62);
+                            bool value_182 = value_181;
+                            if (!value_182) {
+                                bool value_183 = ((int32_t)((int8_t)(lt[0])) == 38 && (int32_t)((int8_t)(lt[1])) == 38) || ((int32_t)((int8_t)(lt[0])) == 124 && (int32_t)((int8_t)(lt[1])) == 124);
+                                bool value_184 = value_183 || ((int32_t)((int8_t)(lt[0])) == 61 && (int32_t)((int8_t)(lt[1])) == 61) || ((int32_t)((int8_t)(lt[0])) == 33 && (int32_t)((int8_t)(lt[1])) == 61);
+                                bool value_185 = value_184 || ((int32_t)((int8_t)(lt[0])) == 60 && (int32_t)((int8_t)(lt[1])) == 61) || ((int32_t)((int8_t)(lt[0])) == 62 && (int32_t)((int8_t)(lt[1])) == 61);
+                                value_182 = value_185;
                             }
-                            int32_t value_181 = 0;
-                            if (value_177) {
-                                value_181 = 1;
+                            int32_t value_186 = 0;
+                            if (value_182) {
+                                value_186 = 1;
                             }
-                            cont = value_181;
+                            cont = value_186;
                             if (!(cont != 0)) {
                                 zir_foreign_parse_source__snprintf((uint8_t*)(&(buffers->lookahead.items)), (size_t)(sizeof(ParserArray16384_u8)), parse_types_ParserCString(StringLiteral("%s")), (uint8_t*)(&(buffers->la.items)));
                                 have_look = 1;
@@ -2723,42 +2742,42 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                             }
                             parse_source_capture_authored_line(module, tables, (uint8_t*)(&(buffers->la.items[0])), (uint8_t*)(&(buffers->rel.items[0])), (int32_t)((uint32_t)line_no + 1u), &(authored_record));
                             if (compile_condition_line == 0 && (active_source != 0 || (mode == 2 && authored_function > 0))) {
-                                int32_t* value_182 = (void *)0;
+                                int32_t* value_187 = (void *)0;
                                 if (active_source != 0) {
-                                    value_182 = &(uses_resizable_arrays);
+                                    value_187 = &(uses_resizable_arrays);
                                 } else {
-                                    value_182 = &(authored_arrays);
+                                    value_187 = &(authored_arrays);
                                 }
-                                zir_foreign_parse_source__normalize_jai_source_tokens((uint8_t*)(&(buffers->la.items)), (uint8_t*)(&(buffers->rel.items)), canonical, physical_line_no, value_182);
+                                zir_foreign_parse_source__normalize_jai_source_tokens((uint8_t*)(&(buffers->la.items)), (uint8_t*)(&(buffers->rel.items)), canonical, physical_line_no, value_187);
                             }
                             lt = zir_foreign_parse_source__trim((uint8_t*)(&(buffers->la.items)));
                             pending_end_column = zir_foreign_parse_source__source_end_column_for_trimmed((uint8_t*)(&(buffers->la.items)), lt);
-                            ParseSourceBuffers* value_183 = buffers;
-                            int32_t value_184 = pending_len;
-                            bool value_185 = (int32_t)((int8_t)(last)) == 125;
-                            bool value_186 = value_185;
-                            if (value_186) {
-                                uint8_t* value_187 = lt;
-                                bool value_188 = zir_foreign_parse_source__starts_word(value_187, parse_types_ParserCString(StringLiteral("else"))) != 0;
-                                value_186 = value_188;
+                            ParseSourceBuffers* value_188 = buffers;
+                            int32_t value_189 = pending_len;
+                            bool value_190 = (int32_t)((int8_t)(last)) == 125;
+                            bool value_191 = value_190;
+                            if (value_191) {
+                                uint8_t* value_192 = lt;
+                                bool value_193 = zir_foreign_parse_source__starts_word(value_192, parse_types_ParserCString(StringLiteral("else"))) != 0;
+                                value_191 = value_193;
                             }
-                            int64_t value_189 = 0;
-                            if (value_186) {
-                                value_189 = 32LL;
+                            int64_t value_194 = 0;
+                            if (value_191) {
+                                value_194 = 32LL;
                             } else {
-                                value_189 = 10LL;
+                                value_194 = 10LL;
                             }
-                            uint8_t value_190 = (uint8_t)(value_189);
-                            bool value_191 = mode == 0;
-                            bool value_192 = value_191 && zir_foreign_parse_source__looks_like_function_header(buffers->pending) != 0;
-                            uint8_t* value_193 = (void *)0;
-                            if (value_192) {
-                                value_193 = (uint8_t*)(&(buffers->la.items[0]));
+                            uint8_t value_195 = (uint8_t)(value_194);
+                            bool value_196 = mode == 0;
+                            bool value_197 = value_196 && zir_foreign_parse_source__looks_like_function_header(buffers->pending) != 0;
+                            uint8_t* value_198 = (void *)0;
+                            if (value_197) {
+                                value_198 = (uint8_t*)(&(buffers->la.items[0]));
                             } else {
-                                value_193 = lt;
+                                value_198 = lt;
                             }
-                            uint8_t* value_194 = value_193;
-                            pending_len = parse_source_append_pending_line(value_183, value_184, value_190, value_194, zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), pending_start_line, pending_start_column));
+                            uint8_t* value_199 = value_198;
+                            pending_len = parse_source_append_pending_line(value_188, value_189, value_195, value_199, zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), pending_start_line, pending_start_column));
                             if (!(inserting != 0)) {
                                 parse_types_ParserPost0(&(line_no));
                             }
@@ -2769,24 +2788,24 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                 }
                 t = buffers->pending;
                 int32_t export_directive = 0;
-                void* value_195 = zir_foreign_parse_source__AllocateOrExit(sizeof(ParserArray128_u8));
-                ParserArray128_u8* export_directive_symbol_storage_23 = (ParserArray128_u8*)(value_195);
+                void* value_200 = zir_foreign_parse_source__AllocateOrExit(sizeof(ParserArray128_u8));
+                ParserArray128_u8* export_directive_symbol_storage_23 = (ParserArray128_u8*)(value_200);
                 zir_foreign_parse_source__memset((void*)(export_directive_symbol_storage_23), 0, sizeof(ParserArray128_u8));
-                uint8_t* value_196 = (uint8_t*)(export_directive_symbol_storage_23);
-                zir_foreign_parse_source__copy_text(value_196, sizeof(ParserArray128_u8), parse_types_ParserCString(StringLiteral("")));
+                uint8_t* value_201 = (uint8_t*)(export_directive_symbol_storage_23);
+                zir_foreign_parse_source__copy_text(value_201, sizeof(ParserArray128_u8), parse_types_ParserCString(StringLiteral("")));
                 size_t joined = zir_foreign_parse_source__strlen(buffers->pending);
-                size_t value_197 = (joined * (size_t)(2LL)) + (size_t)(65536LL);
-                parse_source_reserve_source_text(&(buffers->logical), &(buffers->logical_capacity), value_197, zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), pending_start_line, pending_start_column));
+                size_t value_202 = (joined * (size_t)(2LL)) + (size_t)(65536LL);
+                parse_source_reserve_source_text(&(buffers->logical), &(buffers->logical_capacity), value_202, zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), pending_start_line, pending_start_column));
                 zir_foreign_parse_source__memcpy((void*)(buffers->logical), (void*)(buffers->pending), joined + (size_t)(1LL));
                 t = buffers->logical;
                 uint8_t* separator = zir_foreign_parse_source__statement_separator(buffers->logical);
                 if (separator != (uint8_t*)(((void *)0))) {
-                    uint8_t* value_198 = zir_foreign_parse_source__skip_ws((uint8_t*)(((size_t)(separator) + ((size_t)(1LL) * sizeof(uint8_t)))));
-                    zir_foreign_parse_source__prepend_logical_line((ParserArray32768_u8*)(&(buffers->onelineq.items)), &(onelineq_count), value_198, zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1));
+                    uint8_t* value_203 = zir_foreign_parse_source__skip_ws((uint8_t*)(((size_t)(separator) + ((size_t)(1LL) * sizeof(uint8_t)))));
+                    zir_foreign_parse_source__prepend_logical_line((ParserArray32768_u8*)(&(buffers->onelineq.items)), &(onelineq_count), value_203, zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1));
                     uint8_t* before = separator;
                     while (true) {
-                        bool value_199 = before > buffers->logical;
-                        if (!(value_199 && zir_foreign_parse_source__isspace((int32_t)(before[(-1)])) != 0)) { break; }
+                        bool value_204 = before > buffers->logical;
+                        if (!(value_204 && zir_foreign_parse_source__isspace((int32_t)(before[(-1)])) != 0)) { break; }
                         bool loop_102 = true;
                         (void)loop_102;
                         parse_types_ParserPost13(&(before));
@@ -2794,40 +2813,40 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                     if (before > buffers->logical && (int32_t)((int8_t)(before[(-1)])) == 125) {
                         parse_types_ParserSet4(before, 0);
                     } else {
-                        uint8_t* value_200 = &(separator[1]);
-                        (*value_200) = 0;
+                        uint8_t* value_205 = &(separator[1]);
+                        (*value_205) = 0;
                     }
                     zir_foreign_parse_source__trim_in_place(buffers->logical);
                 }
                 if ((uint32_t)(mode) == 0U) {
-                    uint8_t* value_201 = buffers->logical;
-                    export_directive = zir_foreign_parse_source__strip_program_export(value_201, (uint8_t*)(&((export_directive_symbol_storage_23[0]).items)), (size_t)(sizeof(ParserArray128_u8)), zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1));
+                    uint8_t* value_206 = buffers->logical;
+                    export_directive = zir_foreign_parse_source__strip_program_export(value_206, (uint8_t*)(&((export_directive_symbol_storage_23[0]).items)), (size_t)(sizeof(ParserArray128_u8)), zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1));
                     if (export_directive != 0 && deferred_next == 0) {
-                        int32_t value_202 = 0;
+                        int32_t value_207 = 0;
                         if (tframe_count > 0) {
-                            value_202 = (buffers->tframes.items[((int32_t)((uint32_t)tframe_count - 1u))]).authored_arm;
+                            value_207 = (buffers->tframes.items[((int32_t)((uint32_t)tframe_count - 1u))]).authored_arm;
                         } else {
-                            value_202 = 0;
+                            value_207 = 0;
                         }
-                        int32_t arm = value_202;
-                        ZirModule* value_203 = module;
-                        int32_t value_204 = arm;
-                        String value_205 = ir_CText((uint8_t*)(export_directive_symbol_storage_23));
-                        zir_foreign_parse_source__AuthoredSourceAddProgramExport(value_203, value_204, value_205, zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items[0])), pending_start_line, pending_start_column));
+                        int32_t arm = value_207;
+                        ZirModule* value_208 = module;
+                        int32_t value_209 = arm;
+                        String value_210 = ir_CText((uint8_t*)(export_directive_symbol_storage_23));
+                        zir_foreign_parse_source__AuthoredSourceAddProgramExport(value_208, value_209, value_210, zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items[0])), pending_start_line, pending_start_column));
                     }
                     t = buffers->logical;
                 }
                 uint8_t* authored_full_declaration = zir_foreign_parse_source__KeepText(t);
                 if ((uint32_t)(mode) == 0U) {
                     if (zir_foreign_parse_source__split_oneline_function(t, (uint8_t*)(&(buffers->head.items)), (size_t)(sizeof(ParserArray32768_u8)), (uint8_t*)(&(buffers->body.items)), (size_t)(sizeof(ParserArray32768_u8))) != 0) {
-                        uint8_t* value_206 = parse_types_ParserCString(StringLiteral("}"));
-                        zir_foreign_parse_source__prepend_logical_line((ParserArray32768_u8*)(&(buffers->onelineq.items)), &(onelineq_count), value_206, zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1));
+                        uint8_t* value_211 = parse_types_ParserCString(StringLiteral("}"));
+                        zir_foreign_parse_source__prepend_logical_line((ParserArray32768_u8*)(&(buffers->onelineq.items)), &(onelineq_count), value_211, zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1));
                         if ((buffers->body.items)[0] != 0) {
                             zir_foreign_parse_source__prepend_logical_line((ParserArray32768_u8*)(&(buffers->onelineq.items)), &(onelineq_count), (uint8_t*)(&(buffers->body.items)), zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1));
                         }
-                        uint8_t* value_207 = buffers->logical;
-                        size_t value_208 = buffers->logical_capacity;
-                        zir_foreign_parse_source__snprintf(value_207, value_208, parse_types_ParserCString(StringLiteral("%s")), (uint8_t*)(&(buffers->head.items)));
+                        uint8_t* value_212 = buffers->logical;
+                        size_t value_213 = buffers->logical_capacity;
+                        zir_foreign_parse_source__snprintf(value_212, value_213, parse_types_ParserCString(StringLiteral("%s")), (uint8_t*)(&(buffers->head.items)));
                         t = buffers->logical;
                     }
                 } else {
@@ -2837,26 +2856,26 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                             zir_foreign_parse_source__prepend_logical_line((ParserArray32768_u8*)(&(buffers->onelineq.items)), &(onelineq_count), (uint8_t*)(&(buffers->tail.items)), zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1));
                         }
                         if (split == 1) {
-                            uint8_t* value_209 = parse_types_ParserCString(StringLiteral("}"));
-                            zir_foreign_parse_source__prepend_logical_line((ParserArray32768_u8*)(&(buffers->onelineq.items)), &(onelineq_count), value_209, zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1));
+                            uint8_t* value_214 = parse_types_ParserCString(StringLiteral("}"));
+                            zir_foreign_parse_source__prepend_logical_line((ParserArray32768_u8*)(&(buffers->onelineq.items)), &(onelineq_count), value_214, zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1));
                         }
                         if ((buffers->body.items)[0] != 0) {
                             zir_foreign_parse_source__prepend_logical_line((ParserArray32768_u8*)(&(buffers->onelineq.items)), &(onelineq_count), (uint8_t*)(&(buffers->body.items)), zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1));
                         }
-                        uint8_t* value_210 = buffers->logical;
-                        size_t value_211 = buffers->logical_capacity;
-                        zir_foreign_parse_source__snprintf(value_210, value_211, parse_types_ParserCString(StringLiteral("%s")), (uint8_t*)(&(buffers->head.items)));
+                        uint8_t* value_215 = buffers->logical;
+                        size_t value_216 = buffers->logical_capacity;
+                        zir_foreign_parse_source__snprintf(value_215, value_216, parse_types_ParserCString(StringLiteral("%s")), (uint8_t*)(&(buffers->head.items)));
                         t = buffers->logical;
                     }
                 }
                 if ((uint32_t)(mode) == 2U) {
-                    uint8_t* value_212 = buffers->logical;
-                    size_t value_213 = parse_source_logical_room(buffers, buffers->logical);
-                    zir_foreign_parse_source__split_jai_control_line(value_212, value_213, (ParserArray32768_u8*)(&(buffers->onelineq.items)), &(onelineq_count), zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1));
+                    uint8_t* value_217 = buffers->logical;
+                    size_t value_218 = parse_source_logical_room(buffers, buffers->logical);
+                    zir_foreign_parse_source__split_jai_control_line(value_217, value_218, (ParserArray32768_u8*)(&(buffers->onelineq.items)), &(onelineq_count), zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1));
                     t = buffers->logical;
                 }
-                uint8_t* value_214 = &(buffers->pending[0]);
-                (*value_214) = 0;
+                uint8_t* value_219 = &(buffers->pending[0]);
+                (*value_219) = 0;
                 pending_len = 0;
                 if ((int32_t)((int8_t)(t[0])) == 0) {
                     zir_foreign_parse_source__CompilerFree((void*)(export_directive_symbol_storage_23));
@@ -2864,15 +2883,15 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                     goto zir_loop_continue_2;
                 }
                 if ((uint32_t)(mode) == 2U && local_depth > 0) {
-                    uint8_t* value_215 = t;
-                    size_t value_216 = parse_source_logical_room(buffers, t);
-                    ParserArray2_ParserArray128_u8* value_217 = local_names;
-                    int32_t value_218 = local_count;
-                    zir_foreign_parse_source__rename_local_procedures(value_215, value_216, value_217, value_218, zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1));
+                    uint8_t* value_220 = t;
+                    size_t value_221 = parse_source_logical_room(buffers, t);
+                    ParserArray2_ParserArray128_u8* value_222 = local_names;
+                    int32_t value_223 = local_count;
+                    zir_foreign_parse_source__rename_local_procedures(value_220, value_221, value_222, value_223, zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1));
                     zir_foreign_parse_source__defer_line(&(tables->deferred), t, (uint8_t*)(&(buffers->rel.items)), line_no, 0, 1, 0);
-                    int32_t value_219 = local_depth;
-                    int32_t value_220 = zir_foreign_parse_source__net_block_braces(t);
-                    local_depth = (int32_t)((uint32_t)value_219 + (uint32_t)value_220);
+                    int32_t value_224 = local_depth;
+                    int32_t value_225 = zir_foreign_parse_source__net_block_braces(t);
+                    local_depth = (int32_t)((uint32_t)value_224 + (uint32_t)value_225);
                     if (local_depth < 0) {
                         local_depth = 0;
                     }
@@ -2882,44 +2901,44 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                 }
                 uint8_t* local_end = t;
                 while (true) {
-                    bool value_221 = zir_foreign_parse_source__isalnum((int32_t)(local_end[0])) != 0;
-                    if (!(value_221 || (int32_t)((int8_t)(local_end[0])) == 95)) { break; }
+                    bool value_226 = zir_foreign_parse_source__isalnum((int32_t)(local_end[0])) != 0;
+                    if (!(value_226 || (int32_t)((int8_t)(local_end[0])) == 95)) { break; }
                     bool loop_103 = true;
                     (void)loop_103;
                     parse_types_ParserPost2(&(local_end));
                 }
-                bool value_222 = (uint32_t)(mode) == 2U && fn != (ZirFunction*)(((void *)0)) && local_end > t;
-                bool value_223 = value_222;
-                if (value_223) {
-                    uint8_t* value_224 = zir_foreign_parse_source__skip_ws(local_end);
-                    bool value_225 = zir_foreign_parse_source__strncmp(value_224, parse_types_ParserCString(StringLiteral("::")), (size_t)(2LL)) == 0;
-                    value_223 = value_225;
+                bool value_227 = (uint32_t)(mode) == 2U && fn != (ZirFunction*)(((void *)0)) && local_end > t;
+                bool value_228 = value_227;
+                if (value_228) {
+                    uint8_t* value_229 = zir_foreign_parse_source__skip_ws(local_end);
+                    bool value_230 = zir_foreign_parse_source__strncmp(value_229, parse_types_ParserCString(StringLiteral("::")), (size_t)(2LL)) == 0;
+                    value_228 = value_230;
                 }
-                bool value_226 = value_223;
-                if (value_226 && zir_foreign_parse_source__looks_like_function_header(t) != 0) {
+                bool value_231 = value_228;
+                if (value_231 && zir_foreign_parse_source__looks_like_function_header(t) != 0) {
                     uint8_t* end = local_end;
                     if (local_count % 16 == 0) {
-                        void* value_227 = zir_foreign_parse_source__CompilerRealloc((void*)(local_names), (size_t)(((int32_t)((uint32_t)local_count + 16u))) * (size_t)(sizeof(ParserArray2_ParserArray128_u8)));
-                        local_names = (ParserArray2_ParserArray128_u8*)(value_227);
+                        void* value_232 = zir_foreign_parse_source__CompilerRealloc((void*)(local_names), (size_t)(((int32_t)((uint32_t)local_count + 16u))) * (size_t)(sizeof(ParserArray2_ParserArray128_u8)));
+                        local_names = (ParserArray2_ParserArray128_u8*)(value_232);
                         if (local_names == (ParserArray2_ParserArray128_u8*)(((void *)0))) {
                             zir_foreign_parse_source__die(parse_types_ParserCString(StringLiteral("out of memory")));
                             abort();
                         }
                     }
-                    uint8_t* value_228 = parse_types_ParserCString(StringLiteral("%.*s"));
-                    zir_foreign_parse_source__snprintf((uint8_t*)(&(((((local_names[local_count]).items)[0]).items)[0])), (size_t)(128LL), value_228, (int32_t)(((ptrdiff_t)(((size_t)(end) - (size_t)(t))) / (ptrdiff_t)(sizeof(uint8_t)))), t);
-                    uint8_t* value_229 = parse_types_ParserCString(StringLiteral("zi_local_%s_%.*s"));
-                    if (zir_foreign_parse_source__snprintf((uint8_t*)(&(((((local_names[local_count]).items)[1]).items)[0])), (size_t)(128LL), value_229, (uint8_t*)(&(fn->name)), (int32_t)(((ptrdiff_t)(((size_t)(end) - (size_t)(t))) / (ptrdiff_t)(sizeof(uint8_t)))), t) >= 128) {
-                        ZirSourceSpan value_230 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                        zir_foreign_parse_source__die_at(value_230, parse_types_ParserCString(StringLiteral("local procedure name is too long")));
+                    uint8_t* value_233 = parse_types_ParserCString(StringLiteral("%.*s"));
+                    zir_foreign_parse_source__snprintf((uint8_t*)(&(((((local_names[local_count]).items)[0]).items)[0])), (size_t)(128LL), value_233, (int32_t)(((ptrdiff_t)(((size_t)(end) - (size_t)(t))) / (ptrdiff_t)(sizeof(uint8_t)))), t);
+                    uint8_t* value_234 = parse_types_ParserCString(StringLiteral("zi_local_%s_%.*s"));
+                    if (zir_foreign_parse_source__snprintf((uint8_t*)(&(((((local_names[local_count]).items)[1]).items)[0])), (size_t)(128LL), value_234, (uint8_t*)(&(fn->name)), (int32_t)(((ptrdiff_t)(((size_t)(end) - (size_t)(t))) / (ptrdiff_t)(sizeof(uint8_t)))), t) >= 128) {
+                        ZirSourceSpan value_235 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                        zir_foreign_parse_source__die_at(value_235, parse_types_ParserCString(StringLiteral("local procedure name is too long")));
                         abort();
                     }
                     parse_types_ParserPost0(&(local_count));
-                    uint8_t* value_231 = t;
-                    size_t value_232 = parse_source_logical_room(buffers, t);
-                    ParserArray2_ParserArray128_u8* value_233 = local_names;
-                    int32_t value_234 = local_count;
-                    zir_foreign_parse_source__rename_local_procedures(value_231, value_232, value_233, value_234, zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1));
+                    uint8_t* value_236 = t;
+                    size_t value_237 = parse_source_logical_room(buffers, t);
+                    ParserArray2_ParserArray128_u8* value_238 = local_names;
+                    int32_t value_239 = local_count;
+                    zir_foreign_parse_source__rename_local_procedures(value_236, value_237, value_238, value_239, zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1));
                     zir_foreign_parse_source__defer_line(&(tables->deferred), t, (uint8_t*)(&(buffers->rel.items)), line_no, 0, 1, 0);
                     local_depth = zir_foreign_parse_source__net_block_braces(t);
                     if (local_depth < 0) {
@@ -2930,60 +2949,60 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                     goto zir_loop_continue_2;
                 }
                 if ((uint32_t)(mode) == 2U && local_count > 0) {
-                    uint8_t* value_235 = t;
-                    size_t value_236 = parse_source_logical_room(buffers, t);
-                    ParserArray2_ParserArray128_u8* value_237 = local_names;
-                    int32_t value_238 = local_count;
-                    zir_foreign_parse_source__rename_local_procedures(value_235, value_236, value_237, value_238, zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1));
+                    uint8_t* value_240 = t;
+                    size_t value_241 = parse_source_logical_room(buffers, t);
+                    ParserArray2_ParserArray128_u8* value_242 = local_names;
+                    int32_t value_243 = local_count;
+                    zir_foreign_parse_source__rename_local_procedures(value_240, value_241, value_242, value_243, zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1));
                 }
                 uint8_t* authored_header = zir_foreign_parse_source__KeepText(t);
                 uint8_t* modify_predicate = (void *)0;
-                bool value_239 = mode == 0;
-                bool value_240 = value_239;
-                if (value_240) {
-                    uint8_t* value_241 = t;
-                    bool value_242 = zir_foreign_parse_source__contains_source_directive(value_241, parse_types_ParserCString(StringLiteral("#modify"))) != 0;
-                    value_240 = value_242;
+                bool value_244 = mode == 0;
+                bool value_245 = value_244;
+                if (value_245) {
+                    uint8_t* value_246 = t;
+                    bool value_247 = zir_foreign_parse_source__contains_source_directive(value_246, parse_types_ParserCString(StringLiteral("#modify"))) != 0;
+                    value_245 = value_247;
                 }
-                if (value_240) {
+                if (value_245) {
                     modify_predicate = parse_source_parse_modify_clause(t, (uint8_t*)(&(buffers->rel.items[0])), line_no);
                 }
                 uint8_t* string_source = (void *)0;
                 uint8_t* assembly_text = (void *)0;
-                bool value_243 = (uint32_t)(mode) == 0U;
-                if (value_243 && zir_foreign_parse_source__looks_like_function_header(t) != 0) {
-                    uint8_t* value_244 = t;
-                    assembly_text = zir_foreign_parse_source__ExtractAssemblyModifiers(value_244, zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1));
+                bool value_248 = (uint32_t)(mode) == 0U;
+                if (value_248 && zir_foreign_parse_source__looks_like_function_header(t) != 0) {
+                    uint8_t* value_249 = t;
+                    assembly_text = zir_foreign_parse_source__ExtractAssemblyModifiers(value_249, zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1));
                 }
                 parse_source_validate_source_modifiers(t, mode, assembly_text, (uint8_t*)(&(buffers->rel.items[0])), line_no, tables, scope_public, scope_file, scope_package);
                 int32_t authored_import = -1;
                 if (mode == 0) {
-                    int32_t* value_245 = &(tables->compile_context.capture_authored_conditions);
-                    int32_t value_246 = 0;
+                    int32_t* value_250 = &(tables->compile_context.capture_authored_conditions);
+                    int32_t value_251 = 0;
                     if (deferred_next == 0) {
-                        value_246 = 1;
+                        value_251 = 1;
                     }
-                    (*value_245) = value_246;
+                    (*value_250) = value_251;
                     int32_t consumed = zir_foreign_parse_source__cond_top_step(t, (ZirCondFrame*)(&(buffers->tframes.items[0])), &(tframe_count), module, &(tables->consts), &(tables->compile_context), path, (uint8_t*)(&(buffers->rel.items[0])), line_no, (void *)0);
-                    int32_t* value_247 = &(tables->compile_context.capture_authored_conditions);
-                    (*value_247) = 0;
+                    int32_t* value_252 = &(tables->compile_context.capture_authored_conditions);
+                    (*value_252) = 0;
                     if (consumed != 0) {
                         zir_foreign_parse_source__CompilerFree((void*)(export_directive_symbol_storage_23));
                         zir_foreign_parse_source__CompilerFree((void*)(w0_storage_20));
                         goto zir_loop_continue_2;
                     }
-                    int32_t value_248 = 0;
+                    int32_t value_253 = 0;
                     if (tframe_count > 0) {
-                        value_248 = (buffers->tframes.items[((int32_t)((uint32_t)tframe_count - 1u))]).authored_arm;
+                        value_253 = (buffers->tframes.items[((int32_t)((uint32_t)tframe_count - 1u))]).authored_arm;
                     } else {
-                        value_248 = 0;
+                        value_253 = 0;
                     }
-                    int32_t arm = value_248;
+                    int32_t arm = value_253;
                     if (deferred_next == 0 && !was_authored_record && (tframe_count == 0 || (arm > 0 && (buffers->tframes.items[((int32_t)((uint32_t)tframe_count - 1u))]).braces <= 2))) {
-                        ZirModule* value_249 = module;
-                        int32_t value_250 = arm;
-                        String value_251 = ir_CText(authored_header);
-                        zir_foreign_parse_source__AuthoredSourceCaptureDeclaration(value_249, value_250, value_251, zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items[0])), pending_start_line, pending_start_column), &(authored_record), &(tables->authored_record_capture));
+                        ZirModule* value_254 = module;
+                        int32_t value_255 = arm;
+                        String value_256 = ir_CText(authored_header);
+                        zir_foreign_parse_source__AuthoredSourceCaptureDeclaration(value_254, value_255, value_256, zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items[0])), pending_start_line, pending_start_column), &(authored_record), &(tables->authored_record_capture));
                     }
                     if (deferred_next == 0 && (tframe_count == 0 || (arm > 0 && (buffers->tframes.items[((int32_t)((uint32_t)tframe_count - 1u))]).braces == 1))) {
                         String directive = ir_CText(t);
@@ -3001,33 +3020,33 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                             is_visibility = false;
                         }
                         if (is_visibility) {
-                            ZirModule* value_252 = module;
-                            int32_t value_253 = arm;
-                            ZirVisibilityKind value_254 = (ZirVisibilityKind)(visibility);
-                            zir_foreign_parse_source__AuthoredSourceSetVisibility(value_252, value_253, value_254, zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items[0])), line_no, 1));
+                            ZirModule* value_257 = module;
+                            int32_t value_258 = arm;
+                            ZirVisibilityKind value_259 = (ZirVisibilityKind)(visibility);
+                            zir_foreign_parse_source__AuthoredSourceSetVisibility(value_257, value_258, value_259, zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items[0])), line_no, 1));
                         } else {
                             authored_import = zir_foreign_parse_source__parse_authored_import(module, (uint8_t*)(&(buffers->rel.items[0])), line_no, t, arm);
                         }
                     }
                     if (!authored_only && tframe_count > 0 && (buffers->tframes.items[((int32_t)((uint32_t)tframe_count - 1u))]).active == 0) {
-                        bool value_255 = arm > 0 && (buffers->tframes.items[((int32_t)((uint32_t)tframe_count - 1u))]).braces == 2;
-                        bool value_256 = value_255 && zir_foreign_parse_source__looks_like_function_header(t) != 0;
-                        bool value_257 = value_256;
-                        bool value_258 = value_257;
-                        if (value_258) {
-                            uint8_t* value_259 = zir_foreign_parse_source__strchr(t, 123);
-                            value_258 = (value_259 != ((void *)0));
+                        bool value_260 = arm > 0 && (buffers->tframes.items[((int32_t)((uint32_t)tframe_count - 1u))]).braces == 2;
+                        bool value_261 = value_260 && zir_foreign_parse_source__looks_like_function_header(t) != 0;
+                        bool value_262 = value_261;
+                        bool value_263 = value_262;
+                        if (value_263) {
+                            uint8_t* value_264 = zir_foreign_parse_source__strchr(t, 123);
+                            value_263 = (value_264 != ((void *)0));
                         }
-                        if (value_258) {
-                            ZirModule* value_260 = module;
-                            int32_t value_261 = arm;
-                            uint8_t* value_262 = authored_header;
-                            authored_function = parse_source_capture_inactive_function(value_260, value_261, value_262, zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items[0])), pending_start_line, pending_start_column), &(tables->inactive_function));
+                        if (value_263) {
+                            ZirModule* value_265 = module;
+                            int32_t value_266 = arm;
+                            uint8_t* value_267 = authored_header;
+                            authored_function = parse_source_capture_inactive_function(value_265, value_266, value_267, zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items[0])), pending_start_line, pending_start_column), &(tables->inactive_function));
                             fn = (module->authored_source->functions[((int32_t)((uint32_t)authored_function - 1u))]).syntax;
-                            ZirModule* value_263 = module;
-                            int32_t value_264 = authored_function;
-                            String value_265 = ir_CText(authored_full_declaration);
-                            zir_foreign_parse_source__AuthoredSourceBeginBody(value_263, value_264, value_265, zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items[0])), pending_start_line, pending_start_column), &(tables->authored_capture));
+                            ZirModule* value_268 = module;
+                            int32_t value_269 = authored_function;
+                            String value_270 = ir_CText(authored_full_declaration);
+                            zir_foreign_parse_source__AuthoredSourceBeginBody(value_268, value_269, value_270, zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items[0])), pending_start_line, pending_start_column), &(tables->authored_capture));
                             mode = 2;
                             depth = 1;
                         }
@@ -3038,8 +3057,8 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                 }
                 if (!authored_only && (uint32_t)(mode) == 0U && export_directive != 0) {
                     if (program_export != 0) {
-                        ZirSourceSpan value_266 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                        zir_foreign_parse_source__die_at(value_266, parse_types_ParserCString(StringLiteral("#program_export must precede exactly one function")));
+                        ZirSourceSpan value_271 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                        zir_foreign_parse_source__die_at(value_271, parse_types_ParserCString(StringLiteral("#program_export must precede exactly one function")));
                         abort();
                     }
                     program_export = 1;
@@ -3053,30 +3072,30 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                 }
                 if (authored_only) {
                     ZirSourceSpan span = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items[0])), pending_start_line, pending_start_column);
-                    bool value_267 = program_export != 0;
-                    if (value_267 && zir_foreign_parse_source__looks_like_function_header(t) == 0) {
-                        ZirSourceSpan value_268 = span;
-                        zir_foreign_parse_source__die_at(value_268, parse_types_ParserCString(StringLiteral("#program_export must precede a function declaration")));
+                    bool value_272 = program_export != 0;
+                    if (value_272 && zir_foreign_parse_source__looks_like_function_header(t) == 0) {
+                        ZirSourceSpan value_273 = span;
+                        zir_foreign_parse_source__die_at(value_273, parse_types_ParserCString(StringLiteral("#program_export must precede a function declaration")));
                         abort();
                     }
-                    bool value_269 = zir_foreign_parse_source__looks_like_function_header(t) != 0;
-                    bool value_270 = value_269;
-                    if (value_270) {
-                        uint8_t* value_271 = zir_foreign_parse_source__strchr(t, 123);
-                        value_270 = (value_271 != ((void *)0));
+                    bool value_274 = zir_foreign_parse_source__looks_like_function_header(t) != 0;
+                    bool value_275 = value_274;
+                    if (value_275) {
+                        uint8_t* value_276 = zir_foreign_parse_source__strchr(t, 123);
+                        value_275 = (value_276 != ((void *)0));
                     }
-                    if (value_270) {
-                        int32_t value_272 = 0;
+                    if (value_275) {
+                        int32_t value_277 = 0;
                         if (tframe_count > 0) {
-                            value_272 = (buffers->tframes.items[((int32_t)((uint32_t)tframe_count - 1u))]).authored_arm;
+                            value_277 = (buffers->tframes.items[((int32_t)((uint32_t)tframe_count - 1u))]).authored_arm;
                         } else {
-                            value_272 = 0;
+                            value_277 = 0;
                         }
-                        int32_t arm = value_272;
+                        int32_t arm = value_277;
                         authored_function = parse_source_capture_source_only_function(module, arm, authored_header, authored_full_declaration, span, &(tables->inactive_function), &(tables->authored_capture), program_export, (uint8_t*)(&(tables->program_export_symbol.items[0])));
                         program_export = 0;
-                        uint8_t* value_273 = &(tables->program_export_symbol.items[0]);
-                        (*value_273) = 0;
+                        uint8_t* value_278 = &(tables->program_export_symbol.items[0]);
+                        (*value_278) = 0;
                         mode = 2;
                         depth = 1;
                         zir_foreign_parse_source__CompilerFree((void*)(export_directive_symbol_storage_23));
@@ -3085,241 +3104,241 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                     }
                     if (program_export != 0) {
                         program_export = 0;
-                        uint8_t* value_274 = &(tables->program_export_symbol.items[0]);
-                        (*value_274) = 0;
+                        uint8_t* value_279 = &(tables->program_export_symbol.items[0]);
+                        (*value_279) = 0;
                     }
-                    uint8_t* value_275 = t;
-                    if (zir_foreign_parse_source__starts_word(value_275, parse_types_ParserCString(StringLiteral("#module_parameters"))) != 0) {
+                    uint8_t* value_280 = t;
+                    if (zir_foreign_parse_source__starts_word(value_280, parse_types_ParserCString(StringLiteral("#module_parameters"))) != 0) {
                         parse_source_validate_module_parameters_location(module_parameters_line, &(module_parameters_seen), load_depth, span);
                         zir_foreign_parse_source__CompilerFree((void*)(export_directive_symbol_storage_23));
                         zir_foreign_parse_source__CompilerFree((void*)(w0_storage_20));
                         goto zir_loop_continue_2;
                     }
-                    uint8_t* value_276 = t;
-                    if (zir_foreign_parse_source__strcmp(value_276, parse_types_ParserCString(StringLiteral("#checks"))) == 0) {
-                        int32_t* value_277 = &(module->checks);
-                        (*value_277) = 1;
+                    uint8_t* value_281 = t;
+                    if (zir_foreign_parse_source__strcmp(value_281, parse_types_ParserCString(StringLiteral("#checks"))) == 0) {
+                        int32_t* value_282 = &(module->checks);
+                        (*value_282) = 1;
                     }
-                    uint8_t* value_278 = t;
-                    bool value_279 = zir_foreign_parse_source__starts_word(value_278, parse_types_ParserCString(StringLiteral("#insert"))) != 0;
-                    bool value_280 = value_279;
-                    if (!value_280) {
-                        bool value_281 = authored_import < 0;
-                        bool value_282 = value_281;
-                        if (value_282) {
-                            uint8_t* value_283 = t;
-                            uint8_t* value_284 = parse_types_ParserCString(StringLiteral("#import"));
-                            uint8_t* value_285 = zir_foreign_parse_source__find_unquoted(value_283, value_284, false);
-                            value_282 = (value_285 != ((void *)0));
+                    uint8_t* value_283 = t;
+                    bool value_284 = zir_foreign_parse_source__starts_word(value_283, parse_types_ParserCString(StringLiteral("#insert"))) != 0;
+                    bool value_285 = value_284;
+                    if (!value_285) {
+                        bool value_286 = authored_import < 0;
+                        bool value_287 = value_286;
+                        if (value_287) {
+                            uint8_t* value_288 = t;
+                            uint8_t* value_289 = parse_types_ParserCString(StringLiteral("#import"));
+                            uint8_t* value_290 = zir_foreign_parse_source__find_unquoted(value_288, value_289, false);
+                            value_287 = (value_290 != ((void *)0));
                         }
-                        value_280 = value_282;
+                        value_285 = value_287;
                     }
-                    if (value_280) {
-                        ZirSourceSpan value_286 = span;
-                        uint8_t* value_287 = parse_types_ParserCString(StringLiteral("source-only import requires independent expansion of #insert or inline module source"));
-                        zir_foreign_parse_source__die_at(value_286, value_287);
+                    if (value_285) {
+                        ZirSourceSpan value_291 = span;
+                        uint8_t* value_292 = parse_types_ParserCString(StringLiteral("source-only import requires independent expansion of #insert or inline module source"));
+                        zir_foreign_parse_source__die_at(value_291, value_292);
                         abort();
                     }
-                    uint8_t* value_288 = t;
-                    if (zir_foreign_parse_source__starts_word(value_288, parse_types_ParserCString(StringLiteral("#load"))) == 0) {
+                    uint8_t* value_293 = t;
+                    if (zir_foreign_parse_source__starts_word(value_293, parse_types_ParserCString(StringLiteral("#load"))) == 0) {
                         zir_foreign_parse_source__CompilerFree((void*)(export_directive_symbol_storage_23));
                         zir_foreign_parse_source__CompilerFree((void*)(w0_storage_20));
                         goto zir_loop_continue_2;
                     }
                 }
-                bool value_289 = (uint32_t)(mode) == 0U;
-                bool value_290 = value_289;
-                if (value_290) {
-                    uint8_t* value_291 = t;
-                    bool value_292 = zir_foreign_parse_source__starts_word(value_291, parse_types_ParserCString(StringLiteral("#proof"))) != 0;
-                    value_290 = value_292;
+                bool value_294 = (uint32_t)(mode) == 0U;
+                bool value_295 = value_294;
+                if (value_295) {
+                    uint8_t* value_296 = t;
+                    bool value_297 = zir_foreign_parse_source__starts_word(value_296, parse_types_ParserCString(StringLiteral("#proof"))) != 0;
+                    value_295 = value_297;
                 }
-                if (value_290) {
+                if (value_295) {
                     ZirSourceSpan proof_span = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), pending_start_line, pending_start_column);
-                    bool value_293 = zir_foreign_parse_source__ParseProofDeclaration(module, t, proof_span) != 0;
-                    if (!value_293) {
-                        ZirSourceSpan value_294 = proof_span;
-                        zir_foreign_parse_source__die_at(value_294, parse_types_ParserCString(StringLiteral("invalid #proof declaration")));
+                    bool value_298 = zir_foreign_parse_source__ParseProofDeclaration(module, t, proof_span) != 0;
+                    if (!value_298) {
+                        ZirSourceSpan value_299 = proof_span;
+                        zir_foreign_parse_source__die_at(value_299, parse_types_ParserCString(StringLiteral("invalid #proof declaration")));
                         abort();
                     }
                     zir_foreign_parse_source__CompilerFree((void*)(export_directive_symbol_storage_23));
                     zir_foreign_parse_source__CompilerFree((void*)(w0_storage_20));
                     goto zir_loop_continue_2;
                 }
-                bool value_295 = (uint32_t)(mode) == 0U;
-                bool value_296 = value_295;
-                if (value_296) {
-                    uint8_t* value_297 = t;
-                    bool value_298 = zir_foreign_parse_source__starts_word(value_297, parse_types_ParserCString(StringLiteral("#law"))) != 0;
-                    bool value_299 = value_298;
-                    if (!value_299) {
-                        uint8_t* value_300 = t;
-                        bool value_301 = zir_foreign_parse_source__starts_word(value_300, parse_types_ParserCString(StringLiteral("#law_waive"))) != 0;
-                        value_299 = value_301;
-                    }
-                    value_296 = value_299;
-                }
-                if (value_296) {
+                bool value_300 = (uint32_t)(mode) == 0U;
+                bool value_301 = value_300;
+                if (value_301) {
                     uint8_t* value_302 = t;
-                    if (zir_foreign_parse_source__starts_word(value_302, parse_types_ParserCString(StringLiteral("#law_waive"))) != 0) {
-                        size_t value_303 = (size_t)(t);
-                        size_t value_304 = zir_foreign_parse_source__strlen(parse_types_ParserCString(StringLiteral("#law_waive")));
-                        uint8_t* body = zir_foreign_parse_source__skip_ws((uint8_t*)((value_303 + ((size_t)(value_304) * sizeof(uint8_t)))));
-                        void* value_305 = zir_foreign_parse_source__AllocateOrExit(sizeof(ParserArray128_u8));
-                        ParserArray128_u8* name_storage_24 = (ParserArray128_u8*)(value_305);
+                    bool value_303 = zir_foreign_parse_source__starts_word(value_302, parse_types_ParserCString(StringLiteral("#law"))) != 0;
+                    bool value_304 = value_303;
+                    if (!value_304) {
+                        uint8_t* value_305 = t;
+                        bool value_306 = zir_foreign_parse_source__starts_word(value_305, parse_types_ParserCString(StringLiteral("#law_waive"))) != 0;
+                        value_304 = value_306;
+                    }
+                    value_301 = value_304;
+                }
+                if (value_301) {
+                    uint8_t* value_307 = t;
+                    if (zir_foreign_parse_source__starts_word(value_307, parse_types_ParserCString(StringLiteral("#law_waive"))) != 0) {
+                        size_t value_308 = (size_t)(t);
+                        size_t value_309 = zir_foreign_parse_source__strlen(parse_types_ParserCString(StringLiteral("#law_waive")));
+                        uint8_t* body = zir_foreign_parse_source__skip_ws((uint8_t*)((value_308 + ((size_t)(value_309) * sizeof(uint8_t)))));
+                        void* value_310 = zir_foreign_parse_source__AllocateOrExit(sizeof(ParserArray128_u8));
+                        ParserArray128_u8* name_storage_24 = (ParserArray128_u8*)(value_310);
                         zir_foreign_parse_source__memset((void*)(name_storage_24), 0, sizeof(ParserArray128_u8));
                         size_t length = (size_t)(0LL);
                         while (true) {
-                            bool value_306 = zir_foreign_parse_source__isalnum((int32_t)(body[0])) != 0;
-                            if (!((value_306 || (int32_t)((int8_t)(body[0])) == 95 || (int32_t)((int8_t)(body[0])) == 46) && length + (size_t)(1LL) < (size_t)(sizeof(ParserArray128_u8)))) { break; }
+                            bool value_311 = zir_foreign_parse_source__isalnum((int32_t)(body[0])) != 0;
+                            if (!((value_311 || (int32_t)((int8_t)(body[0])) == 95 || (int32_t)((int8_t)(body[0])) == 46) && length + (size_t)(1LL) < (size_t)(sizeof(ParserArray128_u8)))) { break; }
                             bool loop_105 = true;
                             (void)loop_105;
-                            size_t value_307 = parse_types_ParserPost5(&(length));
-                            uint8_t* value_308 = &(((name_storage_24[0]).items)[value_307]);
-                            uint8_t* value_309 = parse_types_ParserPost2(&(body));
-                            (*value_308) = value_309[0];
+                            size_t value_312 = parse_types_ParserPost5(&(length));
+                            uint8_t* value_313 = &(((name_storage_24[0]).items)[value_312]);
+                            uint8_t* value_314 = parse_types_ParserPost2(&(body));
+                            (*value_313) = value_314[0];
                         }
-                        uint8_t* value_310 = &(((name_storage_24[0]).items)[length]);
-                        (*value_310) = 0;
+                        uint8_t* value_315 = &(((name_storage_24[0]).items)[length]);
+                        (*value_315) = 0;
                         body = zir_foreign_parse_source__skip_ws(body);
-                        uint8_t* value_311 = (void *)0;
+                        uint8_t* value_316 = (void *)0;
                         if ((int32_t)((int8_t)(body[0])) == 34) {
-                            value_311 = (uint8_t*)(((size_t)(body) + ((size_t)(1LL) * sizeof(uint8_t))));
+                            value_316 = (uint8_t*)(((size_t)(body) + ((size_t)(1LL) * sizeof(uint8_t))));
                         } else {
-                            value_311 = (void *)0;
+                            value_316 = (void *)0;
                         }
-                        uint8_t* quote = value_311;
-                        uint8_t* value_312 = (void *)0;
+                        uint8_t* quote = value_316;
+                        uint8_t* value_317 = (void *)0;
                         if (quote != (uint8_t*)(((void *)0))) {
-                            uint8_t* value_313 = zir_foreign_parse_source__strchr(quote, 34);
-                            value_312 = value_313;
+                            uint8_t* value_318 = zir_foreign_parse_source__strchr(quote, 34);
+                            value_317 = value_318;
                         } else {
-                            value_312 = (void *)0;
+                            value_317 = (void *)0;
                         }
-                        uint8_t* end = value_312;
-                        uint8_t* value_314 = (void *)0;
+                        uint8_t* end = value_317;
+                        uint8_t* value_319 = (void *)0;
                         if (end != (uint8_t*)(((void *)0))) {
-                            uint8_t* value_315 = zir_foreign_parse_source__skip_ws((uint8_t*)(((size_t)(end) + ((size_t)(1LL) * sizeof(uint8_t)))));
-                            value_314 = value_315;
+                            uint8_t* value_320 = zir_foreign_parse_source__skip_ws((uint8_t*)(((size_t)(end) + ((size_t)(1LL) * sizeof(uint8_t)))));
+                            value_319 = value_320;
                         } else {
-                            value_314 = (void *)0;
+                            value_319 = (void *)0;
                         }
-                        uint8_t* semi = value_314;
-                        bool value_316 = quote == (uint8_t*)(((void *)0)) || end == (uint8_t*)(((void *)0)) || semi == (uint8_t*)(((void *)0));
-                        bool value_317 = value_316;
-                        bool value_318 = value_317;
-                        if (!value_318) {
-                            uint8_t* value_319 = semi;
-                            bool value_320 = zir_foreign_parse_source__strcmp(value_319, parse_types_ParserCString(StringLiteral(";"))) != 0;
-                            value_318 = value_320;
+                        uint8_t* semi = value_319;
+                        bool value_321 = quote == (uint8_t*)(((void *)0)) || end == (uint8_t*)(((void *)0)) || semi == (uint8_t*)(((void *)0));
+                        bool value_322 = value_321;
+                        bool value_323 = value_322;
+                        if (!value_323) {
+                            uint8_t* value_324 = semi;
+                            bool value_325 = zir_foreign_parse_source__strcmp(value_324, parse_types_ParserCString(StringLiteral(";"))) != 0;
+                            value_323 = value_325;
                         }
-                        if (value_318) {
-                            ZirSourceSpan value_321 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                            zir_foreign_parse_source__die_at(value_321, parse_types_ParserCString(StringLiteral("#law_waive requires NAME \"reason\";")));
+                        if (value_323) {
+                            ZirSourceSpan value_326 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                            zir_foreign_parse_source__die_at(value_326, parse_types_ParserCString(StringLiteral("#law_waive requires NAME \"reason\";")));
                             abort();
                         }
                         if ((size_t)(((ptrdiff_t)(((size_t)(end) - (size_t)(quote))) / (ptrdiff_t)(sizeof(uint8_t)))) >= (size_t)(sizeof(ParserArray4096_u8))) {
-                            ZirSourceSpan value_322 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                            zir_foreign_parse_source__die_at(value_322, parse_types_ParserCString(StringLiteral("#law_waive reason is too long")));
+                            ZirSourceSpan value_327 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                            zir_foreign_parse_source__die_at(value_327, parse_types_ParserCString(StringLiteral("#law_waive reason is too long")));
                             abort();
                         }
                         zir_foreign_parse_source__memcpy((void*)((uint8_t*)(&(buffers->reason.items))), (void*)(quote), (size_t)(((ptrdiff_t)(((size_t)(end) - (size_t)(quote))) / (ptrdiff_t)(sizeof(uint8_t)))));
-                        uint8_t* value_323 = &(buffers->reason.items[((ptrdiff_t)(((size_t)(end) - (size_t)(quote))) / (ptrdiff_t)(sizeof(uint8_t)))]);
-                        (*value_323) = 0;
-                        ZirModule* value_324 = module;
-                        bool value_325 = zir_foreign_parse_source__ModuleAddLawWaiver(value_324, (uint8_t*)(&((name_storage_24[0]).items)), (uint8_t*)(&(buffers->reason.items)), zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1)) != 0;
-                        if (!value_325) {
-                            ZirSourceSpan value_326 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                            zir_foreign_parse_source__die_at(value_326, parse_types_ParserCString(StringLiteral("out of memory recording law waiver")));
+                        uint8_t* value_328 = &(buffers->reason.items[((ptrdiff_t)(((size_t)(end) - (size_t)(quote))) / (ptrdiff_t)(sizeof(uint8_t)))]);
+                        (*value_328) = 0;
+                        ZirModule* value_329 = module;
+                        bool value_330 = zir_foreign_parse_source__ModuleAddLawWaiver(value_329, (uint8_t*)(&((name_storage_24[0]).items)), (uint8_t*)(&(buffers->reason.items)), zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1)) != 0;
+                        if (!value_330) {
+                            ZirSourceSpan value_331 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                            zir_foreign_parse_source__die_at(value_331, parse_types_ParserCString(StringLiteral("out of memory recording law waiver")));
                             abort();
                         }
                         zir_foreign_parse_source__CompilerFree((void*)(name_storage_24));
                     } else {
-                        size_t value_327 = (size_t)(t);
-                        size_t value_328 = zir_foreign_parse_source__strlen(parse_types_ParserCString(StringLiteral("#law")));
-                        uint8_t* body = zir_foreign_parse_source__skip_ws((uint8_t*)((value_327 + ((size_t)(value_328) * sizeof(uint8_t)))));
-                        void* value_329 = zir_foreign_parse_source__AllocateOrExit(sizeof(ParserArray128_u8));
-                        ParserArray128_u8* name_storage_25 = (ParserArray128_u8*)(value_329);
+                        size_t value_332 = (size_t)(t);
+                        size_t value_333 = zir_foreign_parse_source__strlen(parse_types_ParserCString(StringLiteral("#law")));
+                        uint8_t* body = zir_foreign_parse_source__skip_ws((uint8_t*)((value_332 + ((size_t)(value_333) * sizeof(uint8_t)))));
+                        void* value_334 = zir_foreign_parse_source__AllocateOrExit(sizeof(ParserArray128_u8));
+                        ParserArray128_u8* name_storage_25 = (ParserArray128_u8*)(value_334);
                         zir_foreign_parse_source__memset((void*)(name_storage_25), 0, sizeof(ParserArray128_u8));
-                        void* value_330 = zir_foreign_parse_source__AllocateOrExit(sizeof(ParserArray16_u8));
-                        ParserArray16_u8* kind_storage_26 = (ParserArray16_u8*)(value_330);
+                        void* value_335 = zir_foreign_parse_source__AllocateOrExit(sizeof(ParserArray16_u8));
+                        ParserArray16_u8* kind_storage_26 = (ParserArray16_u8*)(value_335);
                         zir_foreign_parse_source__memset((void*)(kind_storage_26), 0, sizeof(ParserArray16_u8));
                         size_t length = (size_t)(0LL);
                         uint8_t* semi = (void *)0;
                         while (true) {
-                            bool value_331 = zir_foreign_parse_source__isalnum((int32_t)(body[0])) != 0;
-                            if (!((value_331 || (int32_t)((int8_t)(body[0])) == 95) && length + (size_t)(1LL) < (size_t)(sizeof(ParserArray128_u8)))) { break; }
+                            bool value_336 = zir_foreign_parse_source__isalnum((int32_t)(body[0])) != 0;
+                            if (!((value_336 || (int32_t)((int8_t)(body[0])) == 95) && length + (size_t)(1LL) < (size_t)(sizeof(ParserArray128_u8)))) { break; }
                             bool loop_106 = true;
                             (void)loop_106;
-                            size_t value_332 = parse_types_ParserPost5(&(length));
-                            uint8_t* value_333 = &(((name_storage_25[0]).items)[value_332]);
-                            uint8_t* value_334 = parse_types_ParserPost2(&(body));
-                            (*value_333) = value_334[0];
-                        }
-                        uint8_t* value_335 = &(((name_storage_25[0]).items)[length]);
-                        (*value_335) = 0;
-                        body = zir_foreign_parse_source__skip_ws(body);
-                        length = (size_t)(0LL);
-                        while (true) {
-                            bool value_336 = zir_foreign_parse_source__isalnum((int32_t)(body[0])) != 0;
-                            if (!((value_336 || (int32_t)((int8_t)(body[0])) == 95) && length + (size_t)(1LL) < (size_t)(sizeof(ParserArray16_u8)))) { break; }
-                            bool loop_107 = true;
-                            (void)loop_107;
                             size_t value_337 = parse_types_ParserPost5(&(length));
-                            uint8_t* value_338 = &(((kind_storage_26[0]).items)[value_337]);
+                            uint8_t* value_338 = &(((name_storage_25[0]).items)[value_337]);
                             uint8_t* value_339 = parse_types_ParserPost2(&(body));
                             (*value_338) = value_339[0];
                         }
-                        uint8_t* value_340 = &(((kind_storage_26[0]).items)[length]);
+                        uint8_t* value_340 = &(((name_storage_25[0]).items)[length]);
                         (*value_340) = 0;
+                        body = zir_foreign_parse_source__skip_ws(body);
+                        length = (size_t)(0LL);
+                        while (true) {
+                            bool value_341 = zir_foreign_parse_source__isalnum((int32_t)(body[0])) != 0;
+                            if (!((value_341 || (int32_t)((int8_t)(body[0])) == 95) && length + (size_t)(1LL) < (size_t)(sizeof(ParserArray16_u8)))) { break; }
+                            bool loop_107 = true;
+                            (void)loop_107;
+                            size_t value_342 = parse_types_ParserPost5(&(length));
+                            uint8_t* value_343 = &(((kind_storage_26[0]).items)[value_342]);
+                            uint8_t* value_344 = parse_types_ParserPost2(&(body));
+                            (*value_343) = value_344[0];
+                        }
+                        uint8_t* value_345 = &(((kind_storage_26[0]).items)[length]);
+                        (*value_345) = 0;
                         semi = body;
                         while (semi[0] != 0 && (int32_t)((int8_t)(semi[0])) != 59) {
                             bool loop_108 = true;
                             (void)loop_108;
                             parse_types_ParserPost2(&(semi));
                         }
-                        bool value_341 = (int32_t)((int8_t)(((name_storage_25[0]).items)[0])) == 0 || (int32_t)((int8_t)(((kind_storage_26[0]).items)[0])) == 0;
-                        bool value_342 = value_341;
-                        bool value_343 = value_342;
-                        if (!value_343) {
-                            bool value_344 = zir_foreign_parse_source__strcmp((uint8_t*)(&((kind_storage_26[0]).items)), parse_types_ParserCString(StringLiteral("type"))) != 0;
-                            bool value_345 = value_344 && zir_foreign_parse_source__strcmp((uint8_t*)(&((kind_storage_26[0]).items)), parse_types_ParserCString(StringLiteral("effect"))) != 0;
-                            bool value_346 = value_345 && zir_foreign_parse_source__strcmp((uint8_t*)(&((kind_storage_26[0]).items)), parse_types_ParserCString(StringLiteral("bounds"))) != 0;
-                            bool value_347 = value_346 && zir_foreign_parse_source__strcmp((uint8_t*)(&((kind_storage_26[0]).items)), parse_types_ParserCString(StringLiteral("abi"))) != 0;
-                            bool value_348 = value_347 && zir_foreign_parse_source__strcmp((uint8_t*)(&((kind_storage_26[0]).items)), parse_types_ParserCString(StringLiteral("custom"))) != 0;
-                            bool value_349 = value_348 && zir_foreign_parse_source__strcmp((uint8_t*)(&((kind_storage_26[0]).items)), parse_types_ParserCString(StringLiteral("forall"))) != 0;
-                            bool value_350 = value_349 && zir_foreign_parse_source__strcmp((uint8_t*)(&((kind_storage_26[0]).items)), parse_types_ParserCString(StringLiteral("theorem"))) != 0;
-                            bool value_351 = value_350 && zir_foreign_parse_source__strcmp((uint8_t*)(&((kind_storage_26[0]).items)), parse_types_ParserCString(StringLiteral("size"))) != 0;
-                            value_343 = value_351;
+                        bool value_346 = (int32_t)((int8_t)(((name_storage_25[0]).items)[0])) == 0 || (int32_t)((int8_t)(((kind_storage_26[0]).items)[0])) == 0;
+                        bool value_347 = value_346;
+                        bool value_348 = value_347;
+                        if (!value_348) {
+                            bool value_349 = zir_foreign_parse_source__strcmp((uint8_t*)(&((kind_storage_26[0]).items)), parse_types_ParserCString(StringLiteral("type"))) != 0;
+                            bool value_350 = value_349 && zir_foreign_parse_source__strcmp((uint8_t*)(&((kind_storage_26[0]).items)), parse_types_ParserCString(StringLiteral("effect"))) != 0;
+                            bool value_351 = value_350 && zir_foreign_parse_source__strcmp((uint8_t*)(&((kind_storage_26[0]).items)), parse_types_ParserCString(StringLiteral("bounds"))) != 0;
+                            bool value_352 = value_351 && zir_foreign_parse_source__strcmp((uint8_t*)(&((kind_storage_26[0]).items)), parse_types_ParserCString(StringLiteral("abi"))) != 0;
+                            bool value_353 = value_352 && zir_foreign_parse_source__strcmp((uint8_t*)(&((kind_storage_26[0]).items)), parse_types_ParserCString(StringLiteral("custom"))) != 0;
+                            bool value_354 = value_353 && zir_foreign_parse_source__strcmp((uint8_t*)(&((kind_storage_26[0]).items)), parse_types_ParserCString(StringLiteral("forall"))) != 0;
+                            bool value_355 = value_354 && zir_foreign_parse_source__strcmp((uint8_t*)(&((kind_storage_26[0]).items)), parse_types_ParserCString(StringLiteral("theorem"))) != 0;
+                            bool value_356 = value_355 && zir_foreign_parse_source__strcmp((uint8_t*)(&((kind_storage_26[0]).items)), parse_types_ParserCString(StringLiteral("size"))) != 0;
+                            value_348 = value_356;
                         }
-                        bool value_352 = value_343;
-                        bool value_353 = value_352;
-                        if (!value_353) {
-                            uint8_t* value_354 = zir_foreign_parse_source__skip_ws(body);
-                            value_353 = ((int32_t)((int8_t)(value_354[0])) == 0);
+                        bool value_357 = value_348;
+                        bool value_358 = value_357;
+                        if (!value_358) {
+                            uint8_t* value_359 = zir_foreign_parse_source__skip_ws(body);
+                            value_358 = ((int32_t)((int8_t)(value_359[0])) == 0);
                         }
-                        if (value_353 || (int32_t)((int8_t)(semi[0])) != 59 || semi == body) {
-                            ZirSourceSpan value_355 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                            uint8_t* value_356 = parse_types_ParserCString(StringLiteral("#law requires NAME kind payload; with kind type, effect, bounds, abi, custom, forall, size, or theorem"));
-                            zir_foreign_parse_source__die_at(value_355, value_356);
+                        if (value_358 || (int32_t)((int8_t)(semi[0])) != 59 || semi == body) {
+                            ZirSourceSpan value_360 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                            uint8_t* value_361 = parse_types_ParserCString(StringLiteral("#law requires NAME kind payload; with kind type, effect, bounds, abi, custom, forall, size, or theorem"));
+                            zir_foreign_parse_source__die_at(value_360, value_361);
                             abort();
                         }
                         uint8_t* start = zir_foreign_parse_source__skip_ws(body);
                         size_t payload_length = (size_t)(((ptrdiff_t)(((size_t)(semi) - (size_t)(start))) / (ptrdiff_t)(sizeof(uint8_t))));
                         if (payload_length == (size_t)(0LL) || payload_length >= (size_t)(sizeof(ParserArray4096_u8))) {
-                            ZirSourceSpan value_357 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                            zir_foreign_parse_source__die_at(value_357, parse_types_ParserCString(StringLiteral("#law payload is empty or too long")));
+                            ZirSourceSpan value_362 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                            zir_foreign_parse_source__die_at(value_362, parse_types_ParserCString(StringLiteral("#law payload is empty or too long")));
                             abort();
                         }
                         zir_foreign_parse_source__memcpy((void*)((uint8_t*)(&(buffers->payload.items))), (void*)(start), payload_length);
-                        uint8_t* value_358 = &(buffers->payload.items[payload_length]);
-                        (*value_358) = 0;
+                        uint8_t* value_363 = &(buffers->payload.items[payload_length]);
+                        (*value_363) = 0;
                         zir_foreign_parse_source__trim_in_place((uint8_t*)(&(buffers->payload.items)));
-                        ZirModule* value_359 = module;
-                        bool value_360 = zir_foreign_parse_source__ModuleAddLaw(value_359, (uint8_t*)(&((name_storage_25[0]).items)), (uint8_t*)(&((kind_storage_26[0]).items)), (uint8_t*)(&(buffers->payload.items)), zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1)) != 0;
-                        if (!value_360) {
-                            ZirSourceSpan value_361 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                            zir_foreign_parse_source__die_at(value_361, parse_types_ParserCString(StringLiteral("out of memory recording law")));
+                        ZirModule* value_364 = module;
+                        bool value_365 = zir_foreign_parse_source__ModuleAddLaw(value_364, (uint8_t*)(&((name_storage_25[0]).items)), (uint8_t*)(&((kind_storage_26[0]).items)), (uint8_t*)(&(buffers->payload.items)), zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1)) != 0;
+                        if (!value_365) {
+                            ZirSourceSpan value_366 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                            zir_foreign_parse_source__die_at(value_366, parse_types_ParserCString(StringLiteral("out of memory recording law")));
                             abort();
                         }
                         zir_foreign_parse_source__CompilerFree((void*)(kind_storage_26));
@@ -3329,238 +3348,238 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                     zir_foreign_parse_source__CompilerFree((void*)(w0_storage_20));
                     goto zir_loop_continue_2;
                 } else {
-                    bool value_362 = (uint32_t)(mode) == 0U;
-                    if (value_362 && zir_foreign_parse_source__parse_compile_check(module, (uint8_t*)(&(buffers->rel.items)), line_no, t, &(tables->consts)) != 0) {
+                    bool value_367 = (uint32_t)(mode) == 0U;
+                    if (value_367 && zir_foreign_parse_source__parse_compile_check(module, (uint8_t*)(&(buffers->rel.items)), line_no, t, &(tables->consts)) != 0) {
                         zir_foreign_parse_source__CompilerFree((void*)(export_directive_symbol_storage_23));
                         zir_foreign_parse_source__CompilerFree((void*)(w0_storage_20));
                         goto zir_loop_continue_2;
                     } else {
-                        bool value_363 = (uint32_t)(mode) == 0U;
-                        bool value_364 = value_363;
-                        if (value_364) {
-                            uint8_t* value_365 = t;
-                            bool value_366 = zir_foreign_parse_source__strcmp(value_365, parse_types_ParserCString(StringLiteral("#scope_file"))) == 0;
-                            bool value_367 = value_366;
-                            if (!value_367) {
-                                uint8_t* value_368 = t;
-                                bool value_369 = zir_foreign_parse_source__strcmp(value_368, parse_types_ParserCString(StringLiteral("#scope_module"))) == 0;
-                                value_367 = value_369;
+                        bool value_368 = (uint32_t)(mode) == 0U;
+                        bool value_369 = value_368;
+                        if (value_369) {
+                            uint8_t* value_370 = t;
+                            bool value_371 = zir_foreign_parse_source__strcmp(value_370, parse_types_ParserCString(StringLiteral("#scope_file"))) == 0;
+                            bool value_372 = value_371;
+                            if (!value_372) {
+                                uint8_t* value_373 = t;
+                                bool value_374 = zir_foreign_parse_source__strcmp(value_373, parse_types_ParserCString(StringLiteral("#scope_module"))) == 0;
+                                value_372 = value_374;
                             }
-                            bool value_370 = value_367;
-                            if (!value_370) {
-                                uint8_t* value_371 = t;
-                                bool value_372 = zir_foreign_parse_source__strcmp(value_371, parse_types_ParserCString(StringLiteral("#scope_export"))) == 0;
-                                bool value_373 = value_372;
-                                if (!value_373) {
-                                    uint8_t* value_374 = t;
-                                    bool value_375 = zir_foreign_parse_source__strcmp(value_374, parse_types_ParserCString(StringLiteral("#scope_package"))) == 0;
-                                    value_373 = value_375;
+                            bool value_375 = value_372;
+                            if (!value_375) {
+                                uint8_t* value_376 = t;
+                                bool value_377 = zir_foreign_parse_source__strcmp(value_376, parse_types_ParserCString(StringLiteral("#scope_export"))) == 0;
+                                bool value_378 = value_377;
+                                if (!value_378) {
+                                    uint8_t* value_379 = t;
+                                    bool value_380 = zir_foreign_parse_source__strcmp(value_379, parse_types_ParserCString(StringLiteral("#scope_package"))) == 0;
+                                    value_378 = value_380;
                                 }
-                                value_370 = value_373;
+                                value_375 = value_378;
                             }
-                            value_364 = value_370;
+                            value_369 = value_375;
                         }
-                        if (value_364) {
-                            uint8_t* value_376 = t;
-                            bool value_377 = zir_foreign_parse_source__strcmp(value_376, parse_types_ParserCString(StringLiteral("#scope_export"))) == 0;
-                            bool value_378 = value_377;
-                            if (value_378) {
-                                uint8_t* value_379 = t;
-                                bool value_380 = zir_foreign_parse_source__strcmp(value_379, parse_types_ParserCString(StringLiteral("#scope_package"))) != 0;
-                                value_378 = value_380;
-                            }
-                            int32_t value_381 = 0;
-                            if (value_378) {
-                                value_381 = 1;
-                            }
-                            scope_public = value_381;
-                            uint8_t* value_382 = t;
-                            bool value_383 = zir_foreign_parse_source__strcmp(value_382, parse_types_ParserCString(StringLiteral("#scope_file"))) == 0;
-                            int32_t value_384 = 0;
+                        if (value_369) {
+                            uint8_t* value_381 = t;
+                            bool value_382 = zir_foreign_parse_source__strcmp(value_381, parse_types_ParserCString(StringLiteral("#scope_export"))) == 0;
+                            bool value_383 = value_382;
                             if (value_383) {
-                                value_384 = 1;
+                                uint8_t* value_384 = t;
+                                bool value_385 = zir_foreign_parse_source__strcmp(value_384, parse_types_ParserCString(StringLiteral("#scope_package"))) != 0;
+                                value_383 = value_385;
                             }
-                            scope_file = value_384;
-                            uint8_t* value_385 = t;
-                            bool value_386 = zir_foreign_parse_source__strcmp(value_385, parse_types_ParserCString(StringLiteral("#scope_package"))) == 0;
-                            int32_t value_387 = 0;
-                            if (value_386) {
-                                value_387 = 1;
+                            int32_t value_386 = 0;
+                            if (value_383) {
+                                value_386 = 1;
                             }
-                            scope_package = value_387;
+                            scope_public = value_386;
+                            uint8_t* value_387 = t;
+                            bool value_388 = zir_foreign_parse_source__strcmp(value_387, parse_types_ParserCString(StringLiteral("#scope_file"))) == 0;
+                            int32_t value_389 = 0;
+                            if (value_388) {
+                                value_389 = 1;
+                            }
+                            scope_file = value_389;
+                            uint8_t* value_390 = t;
+                            bool value_391 = zir_foreign_parse_source__strcmp(value_390, parse_types_ParserCString(StringLiteral("#scope_package"))) == 0;
+                            int32_t value_392 = 0;
+                            if (value_391) {
+                                value_392 = 1;
+                            }
+                            scope_package = value_392;
                             zir_foreign_parse_source__CompilerFree((void*)(export_directive_symbol_storage_23));
                             zir_foreign_parse_source__CompilerFree((void*)(w0_storage_20));
                             goto zir_loop_continue_2;
                         } else {
-                            bool value_388 = (uint32_t)(mode) == 0U;
-                            bool value_389 = value_388;
-                            if (value_389) {
-                                uint8_t* value_390 = t;
-                                bool value_391 = zir_foreign_parse_source__strcmp(value_390, parse_types_ParserCString(StringLiteral("#checks"))) == 0;
-                                value_389 = value_391;
+                            bool value_393 = (uint32_t)(mode) == 0U;
+                            bool value_394 = value_393;
+                            if (value_394) {
+                                uint8_t* value_395 = t;
+                                bool value_396 = zir_foreign_parse_source__strcmp(value_395, parse_types_ParserCString(StringLiteral("#checks"))) == 0;
+                                value_394 = value_396;
                             }
-                            if (value_389) {
-                                int32_t* value_392 = &(module->checks);
-                                (*value_392) = 1;
+                            if (value_394) {
+                                int32_t* value_397 = &(module->checks);
+                                (*value_397) = 1;
                                 zir_foreign_parse_source__CompilerFree((void*)(export_directive_symbol_storage_23));
                                 zir_foreign_parse_source__CompilerFree((void*)(w0_storage_20));
                                 goto zir_loop_continue_2;
                             } else {
-                                bool value_393 = (uint32_t)(mode) == 0U && program_export != 0;
-                                bool value_394 = value_393;
-                                if (value_394) {
-                                    bool value_395 = zir_foreign_parse_source__looks_like_function_header(t) != 0;
-                                    value_394 = !value_395;
+                                bool value_398 = (uint32_t)(mode) == 0U && program_export != 0;
+                                bool value_399 = value_398;
+                                if (value_399) {
+                                    bool value_400 = zir_foreign_parse_source__looks_like_function_header(t) != 0;
+                                    value_399 = !value_400;
                                 }
-                                if (value_394) {
-                                    ZirSourceSpan value_396 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), program_export_line, 1);
-                                    zir_foreign_parse_source__die_at(value_396, parse_types_ParserCString(StringLiteral("#program_export must precede a function declaration")));
+                                if (value_399) {
+                                    ZirSourceSpan value_401 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), program_export_line, 1);
+                                    zir_foreign_parse_source__die_at(value_401, parse_types_ParserCString(StringLiteral("#program_export must precede a function declaration")));
                                     abort();
                                 } else {
-                                    bool value_397 = (uint32_t)(mode) == 0U;
-                                    bool value_398 = value_397;
-                                    if (value_398) {
-                                        uint8_t* value_399 = t;
-                                        bool value_400 = zir_foreign_parse_source__starts_word(value_399, parse_types_ParserCString(StringLiteral("using"))) != 0;
-                                        bool value_401 = value_400;
-                                        if (!value_401) {
-                                            uint8_t* value_402 = t;
-                                            bool value_403 = zir_foreign_parse_source__strncmp(value_402, parse_types_ParserCString(StringLiteral("using,")), (size_t)(6LL)) == 0;
-                                            value_401 = value_403;
+                                    bool value_402 = (uint32_t)(mode) == 0U;
+                                    bool value_403 = value_402;
+                                    if (value_403) {
+                                        uint8_t* value_404 = t;
+                                        bool value_405 = zir_foreign_parse_source__starts_word(value_404, parse_types_ParserCString(StringLiteral("using"))) != 0;
+                                        bool value_406 = value_405;
+                                        if (!value_406) {
+                                            uint8_t* value_407 = t;
+                                            bool value_408 = zir_foreign_parse_source__strncmp(value_407, parse_types_ParserCString(StringLiteral("using,")), (size_t)(6LL)) == 0;
+                                            value_406 = value_408;
                                         }
-                                        value_398 = value_401;
+                                        value_403 = value_406;
                                     }
-                                    bool value_404 = value_398;
-                                    bool value_405 = value_404;
-                                    if (value_405) {
-                                        uint8_t* value_406 = t;
-                                        uint8_t* value_407 = zir_foreign_parse_source__strstr(value_406, parse_types_ParserCString(StringLiteral("#import")));
-                                        value_405 = (value_407 == (uint8_t*)(((void *)0)));
+                                    bool value_409 = value_403;
+                                    bool value_410 = value_409;
+                                    if (value_410) {
+                                        uint8_t* value_411 = t;
+                                        uint8_t* value_412 = zir_foreign_parse_source__strstr(value_411, parse_types_ParserCString(StringLiteral("#import")));
+                                        value_410 = (value_412 == (uint8_t*)(((void *)0)));
                                     }
-                                    if (value_405) {
-                                        void* value_408 = zir_foreign_parse_source__AllocateOrExit(sizeof(ParserArray128_u8));
-                                        ParserArray128_u8* name_storage_27 = (ParserArray128_u8*)(value_408);
+                                    if (value_410) {
+                                        void* value_413 = zir_foreign_parse_source__AllocateOrExit(sizeof(ParserArray128_u8));
+                                        ParserArray128_u8* name_storage_27 = (ParserArray128_u8*)(value_413);
                                         zir_foreign_parse_source__memset((void*)(name_storage_27), 0, sizeof(ParserArray128_u8));
-                                        void* value_409 = zir_foreign_parse_source__AllocateOrExit(sizeof(ParserArray160_u8));
-                                        ParserArray160_u8* filter_storage_28 = (ParserArray160_u8*)(value_409);
+                                        void* value_414 = zir_foreign_parse_source__AllocateOrExit(sizeof(ParserArray160_u8));
+                                        ParserArray160_u8* filter_storage_28 = (ParserArray160_u8*)(value_414);
                                         zir_foreign_parse_source__memset((void*)(filter_storage_28), 0, sizeof(ParserArray160_u8));
-                                        uint8_t* value_410 = zir_foreign_parse_source__skip_ws((uint8_t*)(((size_t)(t) + ((size_t)(5LL) * sizeof(uint8_t)))));
-                                        uint8_t* value_411 = &(((filter_storage_28[0]).items)[0]);
-                                        (*value_411) = 0;
-                                        zir_foreign_parse_source__parse_using_modifiers(&(value_410), (uint8_t*)(&((filter_storage_28[0]).items)), (size_t)(sizeof(ParserArray160_u8)), (uint8_t*)(&(buffers->rel.items)), line_no);
-                                        uint8_t* value_412 = zir_foreign_parse_source__strchr(value_410, 58);
-                                        if (value_412 != (uint8_t*)(((void *)0))) {
-                                            ZirModule* value_413 = module;
-                                            uint8_t* value_414 = value_410;
-                                            ZirSourceSpan value_415 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                            zir_foreign_parse_source__parse_file_global(value_413, value_414, value_415, scope_public, scope_file, scope_package, (uint8_t*)(&((name_storage_27[0]).items)), (size_t)(sizeof(ParserArray128_u8)));
+                                        uint8_t* value_415 = zir_foreign_parse_source__skip_ws((uint8_t*)(((size_t)(t) + ((size_t)(5LL) * sizeof(uint8_t)))));
+                                        uint8_t* value_416 = &(((filter_storage_28[0]).items)[0]);
+                                        (*value_416) = 0;
+                                        zir_foreign_parse_source__parse_using_modifiers(&(value_415), (uint8_t*)(&((filter_storage_28[0]).items)), (size_t)(sizeof(ParserArray160_u8)), (uint8_t*)(&(buffers->rel.items)), line_no);
+                                        uint8_t* value_417 = zir_foreign_parse_source__strchr(value_415, 58);
+                                        if (value_417 != (uint8_t*)(((void *)0))) {
+                                            ZirModule* value_418 = module;
+                                            uint8_t* value_419 = value_415;
+                                            ZirSourceSpan value_420 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                            zir_foreign_parse_source__parse_file_global(value_418, value_419, value_420, scope_public, scope_file, scope_package, (uint8_t*)(&((name_storage_27[0]).items)), (size_t)(sizeof(ParserArray128_u8)));
                                         } else {
-                                            size_t length = zir_foreign_parse_source__strlen(value_410);
-                                            if (length < (size_t)(2LL) || (int32_t)((int8_t)(value_410[(length - (size_t)(1LL))])) != 59 || length >= (size_t)(sizeof(ParserArray128_u8))) {
-                                                ZirSourceSpan value_416 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                                zir_foreign_parse_source__die_at(value_416, parse_types_ParserCString(StringLiteral("using requires a type or record binding and ';'")));
+                                            size_t length = zir_foreign_parse_source__strlen(value_415);
+                                            if (length < (size_t)(2LL) || (int32_t)((int8_t)(value_415[(length - (size_t)(1LL))])) != 59 || length >= (size_t)(sizeof(ParserArray128_u8))) {
+                                                ZirSourceSpan value_421 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                                zir_foreign_parse_source__die_at(value_421, parse_types_ParserCString(StringLiteral("using requires a type or record binding and ';'")));
                                                 abort();
                                             }
-                                            zir_foreign_parse_source__memcpy((void*)((uint8_t*)(&((name_storage_27[0]).items))), (void*)(value_410), length - (size_t)(1LL));
-                                            uint8_t* value_417 = &(((name_storage_27[0]).items)[(length - (size_t)(1LL))]);
-                                            (*value_417) = 0;
+                                            zir_foreign_parse_source__memcpy((void*)((uint8_t*)(&((name_storage_27[0]).items))), (void*)(value_415), length - (size_t)(1LL));
+                                            uint8_t* value_422 = &(((name_storage_27[0]).items)[(length - (size_t)(1LL))]);
+                                            (*value_422) = 0;
                                             zir_foreign_parse_source__trim_in_place((uint8_t*)(&((name_storage_27[0]).items)));
-                                            bool value_418 = zir_foreign_parse_source__is_member_path_text((uint8_t*)(&((name_storage_27[0]).items))) != 0;
-                                            if (!value_418) {
-                                                ZirSourceSpan value_419 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                                zir_foreign_parse_source__die_at(value_419, parse_types_ParserCString(StringLiteral("using requires a type or record binding name")));
+                                            bool value_423 = zir_foreign_parse_source__is_member_path_text((uint8_t*)(&((name_storage_27[0]).items))) != 0;
+                                            if (!value_423) {
+                                                ZirSourceSpan value_424 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                                zir_foreign_parse_source__die_at(value_424, parse_types_ParserCString(StringLiteral("using requires a type or record binding name")));
                                                 abort();
                                             }
                                         }
-                                        ZirModule* value_420 = module;
-                                        ZirUsing* using_local = zir_foreign_parse_source__ModuleAddUsing(value_420, (uint8_t*)(&((name_storage_27[0]).items)), zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1));
+                                        ZirModule* value_425 = module;
+                                        ZirUsing* using_local = zir_foreign_parse_source__ModuleAddUsing(value_425, (uint8_t*)(&((name_storage_27[0]).items)), zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1));
                                         if (using_local == (ZirUsing*)(((void *)0))) {
-                                            ZirSourceSpan value_421 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                            zir_foreign_parse_source__die_at(value_421, parse_types_ParserCString(StringLiteral("out of memory recording using declaration")));
+                                            ZirSourceSpan value_426 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                            zir_foreign_parse_source__die_at(value_426, parse_types_ParserCString(StringLiteral("out of memory recording using declaration")));
                                             abort();
                                         }
                                         zir_foreign_parse_source__copy_text((uint8_t*)(&(using_local->filter)), (size_t)(sizeof(ParserArray160_u8)), (uint8_t*)(&((filter_storage_28[0]).items)));
-                                        int32_t* value_422 = &(using_local->is_file_private);
-                                        (*value_422) = scope_file;
+                                        int32_t* value_427 = &(using_local->is_file_private);
+                                        (*value_427) = scope_file;
                                         zir_foreign_parse_source__CompilerFree((void*)(filter_storage_28));
                                         zir_foreign_parse_source__CompilerFree((void*)(name_storage_27));
                                         zir_foreign_parse_source__CompilerFree((void*)(export_directive_symbol_storage_23));
                                         zir_foreign_parse_source__CompilerFree((void*)(w0_storage_20));
                                         goto zir_loop_continue_2;
                                     } else {
-                                        bool value_423 = (uint32_t)(mode) == 0U;
-                                        bool value_424 = value_423;
-                                        if (value_424) {
-                                            uint8_t* value_425 = t;
-                                            bool value_426 = zir_foreign_parse_source__starts_word(value_425, parse_types_ParserCString(StringLiteral("#load"))) != 0;
-                                            value_424 = value_426;
+                                        bool value_428 = (uint32_t)(mode) == 0U;
+                                        bool value_429 = value_428;
+                                        if (value_429) {
+                                            uint8_t* value_430 = t;
+                                            bool value_431 = zir_foreign_parse_source__starts_word(value_430, parse_types_ParserCString(StringLiteral("#load"))) != 0;
+                                            value_429 = value_431;
                                         }
-                                        if (value_424) {
-                                            size_t value_427 = (size_t)(t);
-                                            size_t value_428 = zir_foreign_parse_source__strlen(parse_types_ParserCString(StringLiteral("#load")));
-                                            uint8_t* argument = zir_foreign_parse_source__skip_ws((uint8_t*)((value_427 + ((size_t)(value_428) * sizeof(uint8_t)))));
-                                            uint8_t* value_429 = (void *)0;
+                                        if (value_429) {
+                                            size_t value_432 = (size_t)(t);
+                                            size_t value_433 = zir_foreign_parse_source__strlen(parse_types_ParserCString(StringLiteral("#load")));
+                                            uint8_t* argument = zir_foreign_parse_source__skip_ws((uint8_t*)((value_432 + ((size_t)(value_433) * sizeof(uint8_t)))));
+                                            uint8_t* value_434 = (void *)0;
                                             if ((int32_t)((int8_t)(argument[0])) == 34) {
-                                                uint8_t* value_430 = zir_foreign_parse_source__strchr((uint8_t*)(((size_t)(argument) + ((size_t)(1LL) * sizeof(uint8_t)))), 34);
-                                                value_429 = value_430;
+                                                uint8_t* value_435 = zir_foreign_parse_source__strchr((uint8_t*)(((size_t)(argument) + ((size_t)(1LL) * sizeof(uint8_t)))), 34);
+                                                value_434 = value_435;
                                             } else {
-                                                value_429 = (void *)0;
+                                                value_434 = (void *)0;
                                             }
-                                            uint8_t* end = value_429;
+                                            uint8_t* end = value_434;
                                             uint8_t* slash = zir_foreign_parse_source__strrchr(path, 47);
-                                            bool value_431 = end == (uint8_t*)(((void *)0));
-                                            bool value_432 = value_431;
-                                            if (!value_432) {
-                                                uint8_t* value_433 = zir_foreign_parse_source__skip_ws((uint8_t*)(((size_t)(end) + ((size_t)(1LL) * sizeof(uint8_t)))));
-                                                bool value_434 = zir_foreign_parse_source__strcmp(value_433, parse_types_ParserCString(StringLiteral(";"))) != 0;
-                                                value_432 = value_434;
+                                            bool value_436 = end == (uint8_t*)(((void *)0));
+                                            bool value_437 = value_436;
+                                            if (!value_437) {
+                                                uint8_t* value_438 = zir_foreign_parse_source__skip_ws((uint8_t*)(((size_t)(end) + ((size_t)(1LL) * sizeof(uint8_t)))));
+                                                bool value_439 = zir_foreign_parse_source__strcmp(value_438, parse_types_ParserCString(StringLiteral(";"))) != 0;
+                                                value_437 = value_439;
                                             }
-                                            bool value_435 = value_432;
-                                            if (!value_435) {
-                                                ptrdiff_t value_436 = ((ptrdiff_t)(((size_t)(end) - (size_t)(argument))) / (ptrdiff_t)(sizeof(uint8_t))) - (ptrdiff_t)(1LL);
-                                                value_435 = ((size_t)(value_436) >= (size_t)(sizeof(ParserArray1024_u8)));
+                                            bool value_440 = value_437;
+                                            if (!value_440) {
+                                                ptrdiff_t value_441 = ((ptrdiff_t)(((size_t)(end) - (size_t)(argument))) / (ptrdiff_t)(sizeof(uint8_t))) - (ptrdiff_t)(1LL);
+                                                value_440 = ((size_t)(value_441) >= (size_t)(sizeof(ParserArray1024_u8)));
                                             }
-                                            if (value_435) {
-                                                ZirSourceSpan value_437 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                                zir_foreign_parse_source__die_at(value_437, parse_types_ParserCString(StringLiteral("#load requires a quoted relative .zi path and ';'")));
+                                            if (value_440) {
+                                                ZirSourceSpan value_442 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                                zir_foreign_parse_source__die_at(value_442, parse_types_ParserCString(StringLiteral("#load requires a quoted relative .zi path and ';'")));
                                                 abort();
                                             }
-                                            ptrdiff_t value_438 = ((ptrdiff_t)(((size_t)(end) - (size_t)(argument))) / (ptrdiff_t)(sizeof(uint8_t))) - (ptrdiff_t)(1LL);
-                                            zir_foreign_parse_source__memcpy((void*)((uint8_t*)(&(buffers->requested.items))), (void*)((uint8_t*)(((size_t)(argument) + ((size_t)(1LL) * sizeof(uint8_t))))), (size_t)(value_438));
-                                            ptrdiff_t value_439 = ((ptrdiff_t)(((size_t)(end) - (size_t)(argument))) / (ptrdiff_t)(sizeof(uint8_t))) - (ptrdiff_t)(1LL);
-                                            uint8_t* value_440 = &(buffers->requested.items[value_439]);
-                                            (*value_440) = 0;
+                                            ptrdiff_t value_443 = ((ptrdiff_t)(((size_t)(end) - (size_t)(argument))) / (ptrdiff_t)(sizeof(uint8_t))) - (ptrdiff_t)(1LL);
+                                            zir_foreign_parse_source__memcpy((void*)((uint8_t*)(&(buffers->requested.items))), (void*)((uint8_t*)(((size_t)(argument) + ((size_t)(1LL) * sizeof(uint8_t))))), (size_t)(value_443));
+                                            ptrdiff_t value_444 = ((ptrdiff_t)(((size_t)(end) - (size_t)(argument))) / (ptrdiff_t)(sizeof(uint8_t))) - (ptrdiff_t)(1LL);
+                                            uint8_t* value_445 = &(buffers->requested.items[value_444]);
+                                            (*value_445) = 0;
                                             size_t length = zir_foreign_parse_source__strlen((uint8_t*)(&(buffers->requested.items)));
-                                            bool value_441 = zir_foreign_parse_source__PathIsAbsolute((uint8_t*)(&(buffers->requested.items))) != 0;
-                                            bool value_442 = value_441 || length < (size_t)(4LL);
-                                            bool value_443 = value_442;
-                                            if (!value_443) {
-                                                uint8_t* value_444 = (uint8_t*)(((size_t)((uint8_t*)(&(buffers->requested.items))) + ((size_t)(length) * sizeof(uint8_t))));
-                                                uint8_t* value_445 = (uint8_t*)(((size_t)(value_444) - ((size_t)(3LL) * sizeof(uint8_t))));
-                                                bool value_446 = zir_foreign_parse_source__strcmp(value_445, parse_types_ParserCString(StringLiteral(".zi"))) != 0;
-                                                value_443 = value_446;
-                                            }
-                                            bool value_447 = value_443;
+                                            bool value_446 = zir_foreign_parse_source__PathIsAbsolute((uint8_t*)(&(buffers->requested.items))) != 0;
+                                            bool value_447 = value_446 || length < (size_t)(4LL);
                                             bool value_448 = value_447;
                                             if (!value_448) {
-                                                uint8_t* value_449 = zir_foreign_parse_source__strchr((uint8_t*)(&(buffers->requested.items)), 92);
-                                                value_448 = (value_449 != (uint8_t*)(((void *)0)));
+                                                uint8_t* value_449 = (uint8_t*)(((size_t)((uint8_t*)(&(buffers->requested.items))) + ((size_t)(length) * sizeof(uint8_t))));
+                                                uint8_t* value_450 = (uint8_t*)(((size_t)(value_449) - ((size_t)(3LL) * sizeof(uint8_t))));
+                                                bool value_451 = zir_foreign_parse_source__strcmp(value_450, parse_types_ParserCString(StringLiteral(".zi"))) != 0;
+                                                value_448 = value_451;
                                             }
-                                            if (value_448) {
-                                                ZirSourceSpan value_450 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                                zir_foreign_parse_source__die_at(value_450, parse_types_ParserCString(StringLiteral("#load requires a quoted relative .zi path and ';'")));
+                                            bool value_452 = value_448;
+                                            bool value_453 = value_452;
+                                            if (!value_453) {
+                                                uint8_t* value_454 = zir_foreign_parse_source__strchr((uint8_t*)(&(buffers->requested.items)), 92);
+                                                value_453 = (value_454 != (uint8_t*)(((void *)0)));
+                                            }
+                                            if (value_453) {
+                                                ZirSourceSpan value_455 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                                zir_foreign_parse_source__die_at(value_455, parse_types_ParserCString(StringLiteral("#load requires a quoted relative .zi path and ';'")));
                                                 abort();
                                             }
                                             if (load_depth >= (int32_t)(((size_t)(sizeof(ParserArray32_LoadFrame)) / (size_t)(sizeof(LoadFrame))))) {
-                                                ZirSourceSpan value_451 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                                zir_foreign_parse_source__die_at(value_451, parse_types_ParserCString(StringLiteral("#load nesting limit exceeded")));
+                                                ZirSourceSpan value_456 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                                zir_foreign_parse_source__die_at(value_456, parse_types_ParserCString(StringLiteral("#load nesting limit exceeded")));
                                                 abort();
                                             }
                                             if (slash != (uint8_t*)(((void *)0))) {
-                                                uint8_t* value_452 = parse_types_ParserCString(StringLiteral("%.*s/%s"));
-                                                if (zir_foreign_parse_source__snprintf((uint8_t*)(&(buffers->candidate.items)), (size_t)(sizeof(ParserArray2048_u8)), value_452, (int32_t)(((ptrdiff_t)(((size_t)(slash) - (size_t)(path))) / (ptrdiff_t)(sizeof(uint8_t)))), path, (uint8_t*)(&(buffers->requested.items))) >= (int32_t)((size_t)(sizeof(ParserArray2048_u8)))) {
-                                                    ZirSourceSpan value_453 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                                    zir_foreign_parse_source__die_at(value_453, parse_types_ParserCString(StringLiteral("#load path is too long")));
+                                                uint8_t* value_457 = parse_types_ParserCString(StringLiteral("%.*s/%s"));
+                                                if (zir_foreign_parse_source__snprintf((uint8_t*)(&(buffers->candidate.items)), (size_t)(sizeof(ParserArray2048_u8)), value_457, (int32_t)(((ptrdiff_t)(((size_t)(slash) - (size_t)(path))) / (ptrdiff_t)(sizeof(uint8_t)))), path, (uint8_t*)(&(buffers->requested.items))) >= (int32_t)((size_t)(sizeof(ParserArray2048_u8)))) {
+                                                    ZirSourceSpan value_458 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                                    zir_foreign_parse_source__die_at(value_458, parse_types_ParserCString(StringLiteral("#load path is too long")));
                                                     abort();
                                                 }
                                             } else {
@@ -3568,13 +3587,13 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                                             }
                                             uint8_t* next_path = zir_foreign_parse_source__CanonicalPath((uint8_t*)(&(buffers->candidate.items)));
                                             if (next_path == (uint8_t*)(((void *)0))) {
-                                                ZirSourceSpan value_454 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                                zir_foreign_parse_source__die_at(value_454, parse_types_ParserCString(StringLiteral("cannot find loaded file: %s")), (uint8_t*)(&(buffers->requested.items)));
+                                                ZirSourceSpan value_459 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                                zir_foreign_parse_source__die_at(value_459, parse_types_ParserCString(StringLiteral("cannot find loaded file: %s")), (uint8_t*)(&(buffers->requested.items)));
                                                 abort();
                                             }
                                             if (zir_foreign_parse_source__strcmp(next_path, canonical) == 0) {
-                                                ZirSourceSpan value_455 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                                zir_foreign_parse_source__die_at(value_455, parse_types_ParserCString(StringLiteral("cyclic #load: %s")), (uint8_t*)(&(buffers->requested.items)));
+                                                ZirSourceSpan value_460 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                                zir_foreign_parse_source__die_at(value_460, parse_types_ParserCString(StringLiteral("cyclic #load: %s")), (uint8_t*)(&(buffers->requested.items)));
                                                 abort();
                                             }
                                             {
@@ -3583,55 +3602,55 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                                                     bool loop_109 = true;
                                                     (void)loop_109;
                                                     if (zir_foreign_parse_source__strcmp(next_path, (buffers->load_frames.items[i]).canonical) == 0) {
-                                                        ZirSourceSpan value_456 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                                        zir_foreign_parse_source__die_at(value_456, parse_types_ParserCString(StringLiteral("cyclic #load: %s")), (uint8_t*)(&(buffers->requested.items)));
+                                                        ZirSourceSpan value_461 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                                        zir_foreign_parse_source__die_at(value_461, parse_types_ParserCString(StringLiteral("cyclic #load: %s")), (uint8_t*)(&(buffers->requested.items)));
                                                         abort();
                                                     }
                                                     parse_types_ParserPost0(&(i));
                                                 }
                                             }
-                                            int32_t value_457 = parse_types_ParserPost0(&(load_depth));
-                                            size_t value_458 = (size_t)((LoadFrame*)(&(buffers->load_frames.items))) + ((size_t)(value_457) * sizeof(LoadFrame));
-                                            LoadFrame* frame = (LoadFrame*)(value_458);
-                                            uint8_t** value_459 = &(frame->path);
-                                            (*value_459) = path;
-                                            uint8_t** value_460 = &(frame->source);
-                                            (*value_460) = source;
-                                            uint8_t** value_461 = &(frame->canonical);
-                                            (*value_461) = canonical;
-                                            uint8_t** value_462 = &(frame->owned_source);
-                                            (*value_462) = owned_source;
+                                            int32_t value_462 = parse_types_ParserPost0(&(load_depth));
+                                            size_t value_463 = (size_t)((LoadFrame*)(&(buffers->load_frames.items))) + ((size_t)(value_462) * sizeof(LoadFrame));
+                                            LoadFrame* frame = (LoadFrame*)(value_463);
+                                            uint8_t** value_464 = &(frame->path);
+                                            (*value_464) = path;
+                                            uint8_t** value_465 = &(frame->source);
+                                            (*value_465) = source;
+                                            uint8_t** value_466 = &(frame->canonical);
+                                            (*value_466) = canonical;
+                                            uint8_t** value_467 = &(frame->owned_source);
+                                            (*value_467) = owned_source;
                                             zir_foreign_parse_source__copy_text((uint8_t*)(&(frame->rel.items)), (size_t)(sizeof(ParserArray1024_u8)), (uint8_t*)(&(buffers->rel.items)));
                                             zir_foreign_parse_source__copy_text((uint8_t*)(&(frame->lookahead.items)), (size_t)(sizeof(ParserArray16384_u8)), (uint8_t*)(&(buffers->lookahead.items)));
-                                            int32_t* value_463 = &(frame->line_no);
-                                            (*value_463) = line_no;
-                                            int32_t* value_464 = &(frame->physical_line_no);
-                                            (*value_464) = physical_line_no;
-                                            int32_t* value_465 = &(frame->have_look);
-                                            (*value_465) = have_look;
-                                            int32_t* value_466 = &(frame->scope_public);
-                                            (*value_466) = scope_public;
-                                            int32_t* value_467 = &(frame->scope_file);
-                                            (*value_467) = scope_file;
-                                            int32_t* value_468 = &(frame->scope_package);
-                                            (*value_468) = scope_package;
-                                            int32_t* value_469 = &(frame->authored_visibility);
-                                            (*value_469) = module->authored_source->visibility_head;
+                                            int32_t* value_468 = &(frame->line_no);
+                                            (*value_468) = line_no;
+                                            int32_t* value_469 = &(frame->physical_line_no);
+                                            (*value_469) = physical_line_no;
+                                            int32_t* value_470 = &(frame->have_look);
+                                            (*value_470) = have_look;
+                                            int32_t* value_471 = &(frame->scope_public);
+                                            (*value_471) = scope_public;
+                                            int32_t* value_472 = &(frame->scope_file);
+                                            (*value_472) = scope_file;
+                                            int32_t* value_473 = &(frame->scope_package);
+                                            (*value_473) = scope_package;
+                                            int32_t* value_474 = &(frame->authored_visibility);
+                                            (*value_474) = module->authored_source->visibility_head;
                                             ZirSourceSpan load_site = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items[0])), pending_start_line, pending_start_column);
-                                            int32_t value_470 = 0;
+                                            int32_t value_475 = 0;
                                             if (load_depth > 1) {
-                                                value_470 = (tables->authored_loads)[((int32_t)((uint32_t)load_depth - 2u))];
+                                                value_475 = (tables->authored_loads)[((int32_t)((uint32_t)load_depth - 2u))];
                                             } else {
-                                                value_470 = 0;
+                                                value_475 = 0;
                                             }
-                                            int32_t parent_load = value_470;
+                                            int32_t parent_load = value_475;
                                             bool conditional_or_inserted = tframe_count > 0 || inserting != 0 || deferred_next != 0;
-                                            int32_t* value_471 = &(frame->in_block_comment);
-                                            (*value_471) = in_block_comment;
-                                            int32_t* value_472 = &(frame->conditional_depth);
-                                            (*value_472) = tframe_count;
-                                            int32_t* value_473 = &(frame->inserting);
-                                            (*value_473) = inserting;
+                                            int32_t* value_476 = &(frame->in_block_comment);
+                                            (*value_476) = in_block_comment;
+                                            int32_t* value_477 = &(frame->conditional_depth);
+                                            (*value_477) = tframe_count;
+                                            int32_t* value_478 = &(frame->inserting);
+                                            (*value_478) = inserting;
                                             inserting = 0;
                                             canonical = next_path;
                                             path = canonical;
@@ -3639,43 +3658,53 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                                             source = owned_source;
                                             zir_foreign_parse_source__copy_text((uint8_t*)(&(buffers->rel.items)), (size_t)(sizeof(ParserArray1024_u8)), zir_foreign_parse_source__relative_path(root, path));
                                             ZirSourceSpan child_span = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items[0])), 1, 1);
-                                            int32_t* value_474 = &(tables->authored_loads[((int32_t)((uint32_t)load_depth - 1u))]);
-                                            ZirModule* value_475 = module;
-                                            int32_t value_476 = parent_load;
-                                            ZirSourceSpan value_477 = load_site;
-                                            ZirSourceSpan value_478 = child_span;
-                                            String value_479 = ir_CText((uint8_t*)(&(buffers->requested.items[0])));
-                                            int32_t value_480 = zir_foreign_parse_source__AuthoredSourceAddLoad(value_475, value_476, value_477, value_478, value_479, conditional_or_inserted);
-                                            (*value_474) = value_480;
+                                            int32_t* value_479 = &(tables->authored_loads[((int32_t)((uint32_t)load_depth - 1u))]);
+                                            ZirModule* value_480 = module;
+                                            int32_t value_481 = parent_load;
+                                            ZirSourceSpan value_482 = load_site;
+                                            ZirSourceSpan value_483 = child_span;
+                                            String value_484 = ir_CText((uint8_t*)(&(buffers->requested.items[0])));
+                                            int32_t value_485 = zir_foreign_parse_source__AuthoredSourceAddLoad(value_480, value_481, value_482, value_483, value_484, conditional_or_inserted);
+                                            (*value_479) = value_485;
+                                            if (deferred_next == 0) {
+                                                int32_t value_486 = 0;
+                                                if (tframe_count > 0) {
+                                                    value_486 = (buffers->tframes.items[((int32_t)((uint32_t)tframe_count - 1u))]).authored_arm;
+                                                } else {
+                                                    value_486 = 0;
+                                                }
+                                                int32_t arm = value_486;
+                                                zir_foreign_parse_source__AuthoredSourceLoadBoundary(module, arm, (tables->authored_loads)[((int32_t)((uint32_t)load_depth - 1u))], true, load_site);
+                                            }
                                             line_no = 0;
                                             physical_line_no = 0;
                                             have_look = 0;
-                                            uint8_t* value_481 = &(buffers->lookahead.items[0]);
-                                            (*value_481) = 0;
+                                            uint8_t* value_487 = &(buffers->lookahead.items[0]);
+                                            (*value_487) = 0;
                                             scope_public = 1;
                                             scope_file = 0;
                                             scope_package = 0;
-                                            int32_t* value_482 = &(module->authored_source->visibility_head);
-                                            (*value_482) = 0;
+                                            int32_t* value_488 = &(module->authored_source->visibility_head);
+                                            (*value_488) = 0;
                                             in_block_comment = 0;
                                             zir_foreign_parse_source__CompilerFree((void*)(export_directive_symbol_storage_23));
                                             zir_foreign_parse_source__CompilerFree((void*)(w0_storage_20));
                                             goto zir_loop_continue_2;
                                         } else {
-                                            bool value_483 = (uint32_t)(mode) == 0U;
-                                            bool value_484 = value_483;
-                                            if (value_484) {
-                                                uint8_t* value_485 = t;
-                                                uint8_t* value_486 = zir_foreign_parse_source__import_string_source(value_485, zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1));
-                                                uint8_t* value_487 = parse_types_ParserSet12(&(string_source), value_486);
-                                                value_484 = (value_487 != (uint8_t*)(((void *)0)));
+                                            bool value_489 = (uint32_t)(mode) == 0U;
+                                            bool value_490 = value_489;
+                                            if (value_490) {
+                                                uint8_t* value_491 = t;
+                                                uint8_t* value_492 = zir_foreign_parse_source__import_string_source(value_491, zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1));
+                                                uint8_t* value_493 = parse_types_ParserSet12(&(string_source), value_492);
+                                                value_490 = (value_493 != (uint8_t*)(((void *)0)));
                                             }
-                                            if (value_484) {
-                                                void* value_488 = zir_foreign_parse_source__AllocateOrExit(sizeof(ParserArray128_u8));
-                                                ParserArray128_u8* alias_storage_29 = (ParserArray128_u8*)(value_488);
+                                            if (value_490) {
+                                                void* value_494 = zir_foreign_parse_source__AllocateOrExit(sizeof(ParserArray128_u8));
+                                                ParserArray128_u8* alias_storage_29 = (ParserArray128_u8*)(value_494);
                                                 zir_foreign_parse_source__memset((void*)(alias_storage_29), 0, sizeof(ParserArray128_u8));
-                                                void* value_489 = zir_foreign_parse_source__AllocateOrExit(sizeof(ParserArray128_u8));
-                                                ParserArray128_u8* synthetic_name_storage_30 = (ParserArray128_u8*)(value_489);
+                                                void* value_495 = zir_foreign_parse_source__AllocateOrExit(sizeof(ParserArray128_u8));
+                                                ParserArray128_u8* synthetic_name_storage_30 = (ParserArray128_u8*)(value_495);
                                                 zir_foreign_parse_source__memset((void*)(synthetic_name_storage_30), 0, sizeof(ParserArray128_u8));
                                                 uint32_t hash = 2166136261U;
                                                 {
@@ -3697,28 +3726,28 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                                                     }
                                                 }
                                                 hash = (uint32_t)(((uint32_t)hash ^ (uint32_t)(line_no)) * 16777619u);
-                                                uint8_t* value_490 = parse_types_ParserCString(StringLiteral("string_%08x"));
-                                                zir_foreign_parse_source__snprintf((uint8_t*)(&((synthetic_name_storage_30[0]).items)), (size_t)(sizeof(ParserArray128_u8)), value_490, hash);
+                                                uint8_t* value_496 = parse_types_ParserCString(StringLiteral("string_%08x"));
+                                                zir_foreign_parse_source__snprintf((uint8_t*)(&((synthetic_name_storage_30[0]).items)), (size_t)(sizeof(ParserArray128_u8)), value_496, hash);
                                                 uint8_t* slash = zir_foreign_parse_source__strrchr(path, 47);
-                                                int32_t value_491 = 0;
+                                                int32_t value_497 = 0;
                                                 if (slash == (uint8_t*)(((void *)0))) {
-                                                    int32_t value_492 = zir_foreign_parse_source__snprintf((uint8_t*)(&(buffers->synthetic_path.items)), (size_t)(sizeof(ParserArray2048_u8)), parse_types_ParserCString(StringLiteral("%s.zi")), (uint8_t*)(&((synthetic_name_storage_30[0]).items)));
-                                                    value_491 = value_492;
+                                                    int32_t value_498 = zir_foreign_parse_source__snprintf((uint8_t*)(&(buffers->synthetic_path.items)), (size_t)(sizeof(ParserArray2048_u8)), parse_types_ParserCString(StringLiteral("%s.zi")), (uint8_t*)(&((synthetic_name_storage_30[0]).items)));
+                                                    value_497 = value_498;
                                                 } else {
-                                                    uint8_t* value_493 = parse_types_ParserCString(StringLiteral("%.*s/%s.zi"));
-                                                    int32_t value_494 = zir_foreign_parse_source__snprintf((uint8_t*)(&(buffers->synthetic_path.items)), (size_t)(sizeof(ParserArray2048_u8)), value_493, (int32_t)(((ptrdiff_t)(((size_t)(slash) - (size_t)(path))) / (ptrdiff_t)(sizeof(uint8_t)))), path, (uint8_t*)(&((synthetic_name_storage_30[0]).items)));
-                                                    value_491 = value_494;
+                                                    uint8_t* value_499 = parse_types_ParserCString(StringLiteral("%.*s/%s.zi"));
+                                                    int32_t value_500 = zir_foreign_parse_source__snprintf((uint8_t*)(&(buffers->synthetic_path.items)), (size_t)(sizeof(ParserArray2048_u8)), value_499, (int32_t)(((ptrdiff_t)(((size_t)(slash) - (size_t)(path))) / (ptrdiff_t)(sizeof(uint8_t)))), path, (uint8_t*)(&((synthetic_name_storage_30[0]).items)));
+                                                    value_497 = value_500;
                                                 }
-                                                int32_t written = value_491;
+                                                int32_t written = value_497;
                                                 if (written < 0 || (size_t)(written) >= (size_t)(sizeof(ParserArray2048_u8))) {
-                                                    ZirSourceSpan value_495 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                                    zir_foreign_parse_source__die_at(value_495, parse_types_ParserCString(StringLiteral("#import, string source path is too long")));
+                                                    ZirSourceSpan value_501 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                                    zir_foreign_parse_source__die_at(value_501, parse_types_ParserCString(StringLiteral("#import, string source path is too long")));
                                                     abort();
                                                 }
                                                 int32_t named = zir_foreign_parse_source__parse_symbol_before_colons(t, (uint8_t*)(&((alias_storage_29[0]).items)), (size_t)(sizeof(ParserArray128_u8)));
-                                                ZirProgram* value_496 = parse_source_parse_source((uint8_t*)(&(buffers->synthetic_path.items)), root, string_source, resolver, resolver_context, defines, define_count, (void *)0, false, false);
+                                                ZirProgram* value_502 = parse_source_parse_source((uint8_t*)(&(buffers->synthetic_path.items)), root, string_source, resolver, resolver_context, defines, define_count, (void *)0, false, false);
                                                 zir_foreign_parse_source__CompilerFree((void*)(string_source));
-                                                if (value_496 == (ZirProgram*)(((void *)0))) {
+                                                if (value_502 == (ZirProgram*)(((void *)0))) {
                                                     zir_foreign_parse_source__ProgramFree(program);
                                                     zir_foreign_parse_source__CompilerFree((void*)(tables->consts.items));
                                                     zir_foreign_parse_source__CompilerFree((void*)(tables->future_constants.items));
@@ -3744,18 +3773,18 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                                                 }
                                                 {
                                                     int32_t imported = 0;
-                                                    while (imported < value_496->module_count) {
+                                                    while (imported < value_502->module_count) {
                                                         bool loop_112 = true;
                                                         (void)loop_112;
-                                                        ZirModule* incoming = (ZirModule*)(((size_t)(value_496->modules) + ((size_t)(imported) * sizeof(ZirModule))));
+                                                        ZirModule* incoming = (ZirModule*)(((size_t)(value_502->modules) + ((size_t)(imported) * sizeof(ZirModule))));
                                                         {
                                                             int32_t existing = 0;
                                                             while (existing < program->module_count) {
                                                                 bool loop_113 = true;
                                                                 (void)loop_113;
                                                                 if (zir_foreign_parse_source__strcmp((uint8_t*)(&((program->modules[existing]).name)), (uint8_t*)(&(incoming->name))) == 0) {
-                                                                    ZirSourceSpan value_497 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                                                    zir_foreign_parse_source__die_at(value_497, parse_types_ParserCString(StringLiteral("duplicate #import, string module identity")));
+                                                                    ZirSourceSpan value_503 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                                                    zir_foreign_parse_source__die_at(value_503, parse_types_ParserCString(StringLiteral("duplicate #import, string module identity")));
                                                                     abort();
                                                                 }
                                                                 parse_types_ParserPost0(&(existing));
@@ -3771,54 +3800,54 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                                                         parse_types_ParserPost0(&(imported));
                                                     }
                                                 }
-                                                zir_foreign_parse_source__ProgramFree(value_496);
+                                                zir_foreign_parse_source__ProgramFree(value_502);
                                                 module = (ZirModule*)(((size_t)(program->modules) + ((size_t)(0LL) * sizeof(ZirModule))));
-                                                ZirModule* value_498 = module;
-                                                int64_t value_499 = 0;
+                                                ZirModule* value_504 = module;
+                                                int64_t value_505 = 0;
                                                 if (named != 0) {
-                                                    value_499 = 2LL;
+                                                    value_505 = 2LL;
                                                 } else {
-                                                    value_499 = 1LL;
+                                                    value_505 = 1LL;
                                                 }
-                                                ZirImportKind value_500 = (ZirImportKind)((ZirImportKind)((int32_t)(value_499)));
-                                                uint8_t* value_501 = (void *)0;
+                                                ZirImportKind value_506 = (ZirImportKind)((ZirImportKind)((int32_t)(value_505)));
+                                                uint8_t* value_507 = (void *)0;
                                                 if (named != 0) {
-                                                    value_501 = (uint8_t*)(&((alias_storage_29[0]).items));
+                                                    value_507 = (uint8_t*)(&((alias_storage_29[0]).items));
                                                 } else {
-                                                    value_501 = (uint8_t*)(&((synthetic_name_storage_30[0]).items));
+                                                    value_507 = (uint8_t*)(&((synthetic_name_storage_30[0]).items));
                                                 }
-                                                uint8_t* value_502 = value_501;
-                                                uint8_t* value_503 = parse_types_ParserCString(StringLiteral("string"));
-                                                int32_t value_504 = scope_public;
-                                                ZirImport* import_local = zir_foreign_parse_source__ModuleAddImport(value_498, value_500, value_502, (uint8_t*)(&((synthetic_name_storage_30[0]).items)), value_503, value_504, zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1));
+                                                uint8_t* value_508 = value_507;
+                                                uint8_t* value_509 = parse_types_ParserCString(StringLiteral("string"));
+                                                int32_t value_510 = scope_public;
+                                                ZirImport* import_local = zir_foreign_parse_source__ModuleAddImport(value_504, value_506, value_508, (uint8_t*)(&((synthetic_name_storage_30[0]).items)), value_509, value_510, zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1));
                                                 if (import_local == (ZirImport*)(((void *)0))) {
                                                     zir_foreign_parse_source__die(parse_types_ParserCString(StringLiteral("out of memory importing source string")));
                                                     abort();
                                                 }
-                                                int32_t* value_505 = &(import_local->is_file_private);
-                                                (*value_505) = scope_file;
+                                                int32_t* value_511 = &(import_local->is_file_private);
+                                                (*value_511) = scope_file;
                                                 zir_foreign_parse_source__CompilerFree((void*)(synthetic_name_storage_30));
                                                 zir_foreign_parse_source__CompilerFree((void*)(alias_storage_29));
                                                 zir_foreign_parse_source__CompilerFree((void*)(export_directive_symbol_storage_23));
                                                 zir_foreign_parse_source__CompilerFree((void*)(w0_storage_20));
                                                 goto zir_loop_continue_2;
                                             } else {
-                                                bool value_506 = (uint32_t)(mode) == 0U;
-                                                bool value_507 = value_506;
-                                                if (value_507) {
-                                                    uint8_t* value_508 = t;
-                                                    bool value_509 = zir_foreign_parse_source__starts_word(value_508, parse_types_ParserCString(StringLiteral("#insert"))) != 0;
-                                                    value_507 = value_509;
+                                                bool value_512 = (uint32_t)(mode) == 0U;
+                                                bool value_513 = value_512;
+                                                if (value_513) {
+                                                    uint8_t* value_514 = t;
+                                                    bool value_515 = zir_foreign_parse_source__starts_word(value_514, parse_types_ParserCString(StringLiteral("#insert"))) != 0;
+                                                    value_513 = value_515;
                                                 }
-                                                if (value_507) {
-                                                    void* value_510 = zir_foreign_parse_source__AllocateOrExit(sizeof(ParserArray128_u8));
-                                                    ParserArray128_u8* name_storage_31 = (ParserArray128_u8*)(value_510);
+                                                if (value_513) {
+                                                    void* value_516 = zir_foreign_parse_source__AllocateOrExit(sizeof(ParserArray128_u8));
+                                                    ParserArray128_u8* name_storage_31 = (ParserArray128_u8*)(value_516);
                                                     zir_foreign_parse_source__memset((void*)(name_storage_31), 0, sizeof(ParserArray128_u8));
                                                     ZirSourceSpan span = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
                                                     zir_foreign_parse_source__parse_insert_line(t, (uint8_t*)(&((name_storage_31[0]).items)), (size_t)(sizeof(ParserArray128_u8)), span);
                                                     if (inserting != 0) {
-                                                        ZirSourceSpan value_511 = span;
-                                                        zir_foreign_parse_source__die_at(value_511, parse_types_ParserCString(StringLiteral("inserted source cannot #insert")));
+                                                        ZirSourceSpan value_517 = span;
+                                                        zir_foreign_parse_source__die_at(value_517, parse_types_ParserCString(StringLiteral("inserted source cannot #insert")));
                                                         abort();
                                                     }
                                                     ZirInsert* insert = (void *)0;
@@ -3827,32 +3856,32 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                                                         while (i < tables->inserts.count && insert == (ZirInsert*)(((void *)0))) {
                                                             bool loop_114 = true;
                                                             (void)loop_114;
-                                                            bool value_512 = (tables->inserts.items[i]).line == pending_start_line;
-                                                            bool value_513 = value_512;
-                                                            if (value_513) {
-                                                                bool value_514 = zir_foreign_parse_source__strcmp((uint8_t*)(&(((tables->inserts.items[i]).rel).items)), (uint8_t*)(&(buffers->rel.items))) != 0;
-                                                                value_513 = !value_514;
+                                                            bool value_518 = (tables->inserts.items[i]).line == pending_start_line;
+                                                            bool value_519 = value_518;
+                                                            if (value_519) {
+                                                                bool value_520 = zir_foreign_parse_source__strcmp((uint8_t*)(&(((tables->inserts.items[i]).rel).items)), (uint8_t*)(&(buffers->rel.items))) != 0;
+                                                                value_519 = !value_520;
                                                             }
-                                                            bool value_515 = value_513;
-                                                            bool value_516 = value_515;
-                                                            if (value_516) {
-                                                                bool value_517 = zir_foreign_parse_source__strcmp((uint8_t*)(&(((tables->inserts.items[i]).name).items)), (uint8_t*)(&((name_storage_31[0]).items))) != 0;
-                                                                value_516 = !value_517;
+                                                            bool value_521 = value_519;
+                                                            bool value_522 = value_521;
+                                                            if (value_522) {
+                                                                bool value_523 = zir_foreign_parse_source__strcmp((uint8_t*)(&(((tables->inserts.items[i]).name).items)), (uint8_t*)(&((name_storage_31[0]).items))) != 0;
+                                                                value_522 = !value_523;
                                                             }
-                                                            if (value_516) {
+                                                            if (value_522) {
                                                                 insert = (ZirInsert*)(((size_t)(tables->inserts.items) + ((size_t)(i) * sizeof(ZirInsert))));
                                                             }
                                                             parse_types_ParserPost0(&(i));
                                                         }
                                                     }
                                                     if (insert == (ZirInsert*)(((void *)0)) || insert->text == (uint8_t*)(((void *)0)) || tframe_count > 0) {
-                                                        ZirSourceSpan value_518 = span;
-                                                        zir_foreign_parse_source__die_at(value_518, parse_types_ParserCString(StringLiteral("#insert splices at file scope outside #if blocks")));
+                                                        ZirSourceSpan value_524 = span;
+                                                        zir_foreign_parse_source__die_at(value_524, parse_types_ParserCString(StringLiteral("#insert splices at file scope outside #if blocks")));
                                                         abort();
                                                     }
                                                     if (load_depth >= (int32_t)(((size_t)(sizeof(ParserArray32_LoadFrame)) / (size_t)(sizeof(LoadFrame))))) {
-                                                        ZirSourceSpan value_519 = span;
-                                                        zir_foreign_parse_source__die_at(value_519, parse_types_ParserCString(StringLiteral("#load and #insert nesting limit exceeded")));
+                                                        ZirSourceSpan value_525 = span;
+                                                        zir_foreign_parse_source__die_at(value_525, parse_types_ParserCString(StringLiteral("#load and #insert nesting limit exceeded")));
                                                         abort();
                                                     }
                                                     uint8_t* next_canonical = zir_foreign_parse_source__CompilerStrdup(canonical);
@@ -3861,54 +3890,54 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                                                         zir_foreign_parse_source__die(parse_types_ParserCString(StringLiteral("out of memory splicing #insert")));
                                                         abort();
                                                     }
-                                                    int32_t value_520 = parse_types_ParserPost0(&(load_depth));
-                                                    size_t value_521 = (size_t)((LoadFrame*)(&(buffers->load_frames.items))) + ((size_t)(value_520) * sizeof(LoadFrame));
-                                                    LoadFrame* frame = (LoadFrame*)(value_521);
-                                                    uint8_t** value_522 = &(frame->path);
-                                                    (*value_522) = path;
-                                                    uint8_t** value_523 = &(frame->source);
-                                                    (*value_523) = source;
-                                                    uint8_t** value_524 = &(frame->canonical);
-                                                    (*value_524) = canonical;
-                                                    uint8_t** value_525 = &(frame->owned_source);
-                                                    (*value_525) = owned_source;
+                                                    int32_t value_526 = parse_types_ParserPost0(&(load_depth));
+                                                    size_t value_527 = (size_t)((LoadFrame*)(&(buffers->load_frames.items))) + ((size_t)(value_526) * sizeof(LoadFrame));
+                                                    LoadFrame* frame = (LoadFrame*)(value_527);
+                                                    uint8_t** value_528 = &(frame->path);
+                                                    (*value_528) = path;
+                                                    uint8_t** value_529 = &(frame->source);
+                                                    (*value_529) = source;
+                                                    uint8_t** value_530 = &(frame->canonical);
+                                                    (*value_530) = canonical;
+                                                    uint8_t** value_531 = &(frame->owned_source);
+                                                    (*value_531) = owned_source;
                                                     zir_foreign_parse_source__copy_text((uint8_t*)(&(frame->rel.items)), (size_t)(sizeof(ParserArray1024_u8)), (uint8_t*)(&(buffers->rel.items)));
                                                     zir_foreign_parse_source__copy_text((uint8_t*)(&(frame->lookahead.items)), (size_t)(sizeof(ParserArray16384_u8)), (uint8_t*)(&(buffers->lookahead.items)));
-                                                    int32_t* value_526 = &(frame->line_no);
-                                                    (*value_526) = line_no;
-                                                    int32_t* value_527 = &(frame->physical_line_no);
-                                                    (*value_527) = physical_line_no;
-                                                    int32_t* value_528 = &(frame->have_look);
-                                                    (*value_528) = have_look;
-                                                    int32_t* value_529 = &(frame->scope_public);
-                                                    (*value_529) = scope_public;
-                                                    int32_t* value_530 = &(frame->scope_file);
-                                                    (*value_530) = scope_file;
-                                                    int32_t* value_531 = &(frame->scope_package);
-                                                    (*value_531) = scope_package;
-                                                    int32_t* value_532 = &(frame->authored_visibility);
-                                                    (*value_532) = module->authored_source->visibility_head;
-                                                    int32_t* value_533 = &(frame->in_block_comment);
-                                                    (*value_533) = in_block_comment;
-                                                    int32_t* value_534 = &(frame->conditional_depth);
-                                                    (*value_534) = tframe_count;
-                                                    int32_t* value_535 = &(frame->inserting);
-                                                    (*value_535) = inserting;
-                                                    int32_t* value_536 = &(tables->authored_loads[((int32_t)((uint32_t)load_depth - 1u))]);
-                                                    int32_t value_537 = 0;
+                                                    int32_t* value_532 = &(frame->line_no);
+                                                    (*value_532) = line_no;
+                                                    int32_t* value_533 = &(frame->physical_line_no);
+                                                    (*value_533) = physical_line_no;
+                                                    int32_t* value_534 = &(frame->have_look);
+                                                    (*value_534) = have_look;
+                                                    int32_t* value_535 = &(frame->scope_public);
+                                                    (*value_535) = scope_public;
+                                                    int32_t* value_536 = &(frame->scope_file);
+                                                    (*value_536) = scope_file;
+                                                    int32_t* value_537 = &(frame->scope_package);
+                                                    (*value_537) = scope_package;
+                                                    int32_t* value_538 = &(frame->authored_visibility);
+                                                    (*value_538) = module->authored_source->visibility_head;
+                                                    int32_t* value_539 = &(frame->in_block_comment);
+                                                    (*value_539) = in_block_comment;
+                                                    int32_t* value_540 = &(frame->conditional_depth);
+                                                    (*value_540) = tframe_count;
+                                                    int32_t* value_541 = &(frame->inserting);
+                                                    (*value_541) = inserting;
+                                                    int32_t* value_542 = &(tables->authored_loads[((int32_t)((uint32_t)load_depth - 1u))]);
+                                                    int32_t value_543 = 0;
                                                     if (load_depth > 1) {
-                                                        value_537 = (tables->authored_loads)[((int32_t)((uint32_t)load_depth - 2u))];
+                                                        value_543 = (tables->authored_loads)[((int32_t)((uint32_t)load_depth - 2u))];
                                                     } else {
-                                                        value_537 = 0;
+                                                        value_543 = 0;
                                                     }
-                                                    (*value_536) = value_537;
+                                                    (*value_542) = value_543;
                                                     canonical = next_canonical;
                                                     owned_source = text;
                                                     source = owned_source;
                                                     line_no = pending_start_line;
                                                     have_look = 0;
-                                                    uint8_t* value_538 = &(buffers->lookahead.items[0]);
-                                                    (*value_538) = 0;
+                                                    uint8_t* value_544 = &(buffers->lookahead.items[0]);
+                                                    (*value_544) = 0;
                                                     in_block_comment = 0;
                                                     inserting = 1;
                                                     zir_foreign_parse_source__CompilerFree((void*)(name_storage_31));
@@ -3916,110 +3945,110 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                                                     zir_foreign_parse_source__CompilerFree((void*)(w0_storage_20));
                                                     goto zir_loop_continue_2;
                                                 } else {
-                                                    bool value_539 = (uint32_t)(mode) == 0U;
-                                                    bool value_540 = value_539;
-                                                    if (value_540) {
-                                                        uint8_t* value_541 = t;
-                                                        bool value_542 = zir_foreign_parse_source__starts_word(value_541, parse_types_ParserCString(StringLiteral("#module_parameters"))) != 0;
-                                                        value_540 = value_542;
+                                                    bool value_545 = (uint32_t)(mode) == 0U;
+                                                    bool value_546 = value_545;
+                                                    if (value_546) {
+                                                        uint8_t* value_547 = t;
+                                                        bool value_548 = zir_foreign_parse_source__starts_word(value_547, parse_types_ParserCString(StringLiteral("#module_parameters"))) != 0;
+                                                        value_546 = value_548;
                                                     }
-                                                    if (value_540) {
-                                                        int32_t value_543 = module_parameters_line;
-                                                        int32_t value_544 = load_depth;
-                                                        parse_source_validate_module_parameters_location(value_543, &(module_parameters_seen), value_544, zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items[0])), line_no, 1));
+                                                    if (value_546) {
+                                                        int32_t value_549 = module_parameters_line;
+                                                        int32_t value_550 = load_depth;
+                                                        parse_source_validate_module_parameters_location(value_549, &(module_parameters_seen), value_550, zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items[0])), line_no, 1));
                                                         zir_foreign_parse_source__CompilerFree((void*)(export_directive_symbol_storage_23));
                                                         zir_foreign_parse_source__CompilerFree((void*)(w0_storage_20));
                                                         goto zir_loop_continue_2;
                                                     } else {
-                                                        bool value_545 = (uint32_t)(mode) == 0U && (int32_t)((int8_t)(t[0])) == 35;
-                                                        bool value_546 = value_545;
-                                                        if (value_546) {
-                                                            uint8_t* value_547 = t;
-                                                            bool value_548 = zir_foreign_parse_source__starts_word(value_547, parse_types_ParserCString(StringLiteral("#import"))) != 0;
-                                                            value_546 = !value_548;
+                                                        bool value_551 = (uint32_t)(mode) == 0U && (int32_t)((int8_t)(t[0])) == 35;
+                                                        bool value_552 = value_551;
+                                                        if (value_552) {
+                                                            uint8_t* value_553 = t;
+                                                            bool value_554 = zir_foreign_parse_source__starts_word(value_553, parse_types_ParserCString(StringLiteral("#import"))) != 0;
+                                                            value_552 = !value_554;
                                                         }
-                                                        bool value_549 = value_546;
-                                                        bool value_550 = value_549;
-                                                        if (value_550) {
-                                                            uint8_t* value_551 = t;
-                                                            bool value_552 = zir_foreign_parse_source__strncmp(value_551, parse_types_ParserCString(StringLiteral("#import,")), (size_t)(8LL)) != 0;
-                                                            value_550 = value_552;
+                                                        bool value_555 = value_552;
+                                                        bool value_556 = value_555;
+                                                        if (value_556) {
+                                                            uint8_t* value_557 = t;
+                                                            bool value_558 = zir_foreign_parse_source__strncmp(value_557, parse_types_ParserCString(StringLiteral("#import,")), (size_t)(8LL)) != 0;
+                                                            value_556 = value_558;
                                                         }
-                                                        bool value_553 = value_550;
-                                                        bool value_554 = value_553;
-                                                        if (value_554) {
-                                                            uint8_t* value_555 = t;
-                                                            bool value_556 = zir_foreign_parse_source__starts_word(value_555, parse_types_ParserCString(StringLiteral("#enum"))) != 0;
-                                                            value_554 = !value_556;
+                                                        bool value_559 = value_556;
+                                                        bool value_560 = value_559;
+                                                        if (value_560) {
+                                                            uint8_t* value_561 = t;
+                                                            bool value_562 = zir_foreign_parse_source__starts_word(value_561, parse_types_ParserCString(StringLiteral("#enum"))) != 0;
+                                                            value_560 = !value_562;
                                                         }
-                                                        if (value_554) {
-                                                            ZirSourceSpan value_557 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                                            uint8_t* value_558 = parse_types_ParserCString(StringLiteral("unknown directive: %s"));
-                                                            zir_foreign_parse_source__die_at(value_557, value_558, t);
+                                                        if (value_560) {
+                                                            ZirSourceSpan value_563 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                                            uint8_t* value_564 = parse_types_ParserCString(StringLiteral("unknown directive: %s"));
+                                                            zir_foreign_parse_source__die_at(value_563, value_564, t);
                                                             abort();
                                                         } else {
-                                                            bool value_559 = (uint32_t)(mode) == 0U;
-                                                            if (value_559 && zir_foreign_parse_source__parse_foreign_library_line((uint8_t*)(&(buffers->rel.items)), line_no, t, (ParserArray128_u8*)(&(buffers->foreign_library_names.items)), (ParserArray1024_u8*)(&(buffers->foreign_library_targets.items)), &(foreign_library_count)) != 0) {
-                                                                uint8_t* value_560 = &(((buffers->foreign_library_paths.items[((int32_t)((uint32_t)foreign_library_count - 1u))]).items)[0]);
-                                                                zir_foreign_parse_source__copy_text((uint8_t*)(value_560), (size_t)(sizeof(ParserArray1024_u8)), (uint8_t*)(&(buffers->rel.items)));
-                                                                int32_t* value_561 = &(tables->foreign_library_file_private.items[((int32_t)((uint32_t)foreign_library_count - 1u))]);
-                                                                (*value_561) = scope_file;
+                                                            bool value_565 = (uint32_t)(mode) == 0U;
+                                                            if (value_565 && zir_foreign_parse_source__parse_foreign_library_line((uint8_t*)(&(buffers->rel.items)), line_no, t, (ParserArray128_u8*)(&(buffers->foreign_library_names.items)), (ParserArray1024_u8*)(&(buffers->foreign_library_targets.items)), &(foreign_library_count)) != 0) {
+                                                                uint8_t* value_566 = &(((buffers->foreign_library_paths.items[((int32_t)((uint32_t)foreign_library_count - 1u))]).items)[0]);
+                                                                zir_foreign_parse_source__copy_text((uint8_t*)(value_566), (size_t)(sizeof(ParserArray1024_u8)), (uint8_t*)(&(buffers->rel.items)));
+                                                                int32_t* value_567 = &(tables->foreign_library_file_private.items[((int32_t)((uint32_t)foreign_library_count - 1u))]);
+                                                                (*value_567) = scope_file;
                                                                 zir_foreign_parse_source__CompilerFree((void*)(export_directive_symbol_storage_23));
                                                                 zir_foreign_parse_source__CompilerFree((void*)(w0_storage_20));
                                                                 goto zir_loop_continue_2;
                                                             } else {
-                                                                bool value_562 = (uint32_t)(mode) == 0U;
-                                                                bool value_563 = value_562;
-                                                                if (value_563) {
-                                                                    int32_t* value_564 = &(type_count_before);
-                                                                    int32_t value_565 = module->type_count;
-                                                                    bool value_566 = false;
+                                                                bool value_568 = (uint32_t)(mode) == 0U;
+                                                                bool value_569 = value_568;
+                                                                if (value_569) {
+                                                                    int32_t* value_570 = &(type_count_before);
+                                                                    int32_t value_571 = module->type_count;
+                                                                    bool value_572 = false;
                                                                     {
-                                                                        int32_t* value_568 = value_564;
-                                                                        int32_t value_569 = value_565;
-                                                                        int32_t* value_570 = &(value_568[0]);
-                                                                        (*value_570) = value_569;
-                                                                        value_566 = true;
+                                                                        int32_t* value_574 = value_570;
+                                                                        int32_t value_575 = value_571;
+                                                                        int32_t* value_576 = &(value_574[0]);
+                                                                        (*value_576) = value_575;
+                                                                        value_572 = true;
                                                                     }
-                                                                    bool value_571 = value_566;
-                                                                    if (value_571) {
-                                                                        int32_t* value_572 = &(import_count_before);
-                                                                        int32_t value_573 = module->import_count;
-                                                                        bool value_574 = false;
+                                                                    bool value_577 = value_572;
+                                                                    if (value_577) {
+                                                                        int32_t* value_578 = &(import_count_before);
+                                                                        int32_t value_579 = module->import_count;
+                                                                        bool value_580 = false;
                                                                         {
-                                                                            int32_t* value_576 = value_572;
-                                                                            int32_t value_577 = value_573;
-                                                                            int32_t* value_578 = &(value_576[0]);
-                                                                            (*value_578) = value_577;
-                                                                            value_574 = true;
+                                                                            int32_t* value_582 = value_578;
+                                                                            int32_t value_583 = value_579;
+                                                                            int32_t* value_584 = &(value_582[0]);
+                                                                            (*value_584) = value_583;
+                                                                            value_580 = true;
                                                                         }
-                                                                        value_571 = value_574;
+                                                                        value_577 = value_580;
                                                                     }
-                                                                    bool value_579 = value_571;
-                                                                    if (value_579) {
-                                                                        int32_t value_580 = 0;
+                                                                    bool value_585 = value_577;
+                                                                    if (value_585) {
+                                                                        int32_t value_586 = 0;
                                                                         if (authored_import >= 0) {
-                                                                            int32_t value_581 = zir_foreign_parse_source__publish_authored_import(module, authored_import, scope_public, scope_file, scope_package);
-                                                                            value_580 = value_581;
+                                                                            int32_t value_587 = zir_foreign_parse_source__publish_authored_import(module, authored_import, scope_public, scope_file, scope_package);
+                                                                            value_586 = value_587;
                                                                         } else {
-                                                                            int32_t value_582 = zir_foreign_parse_source__parse_import_line(module, (uint8_t*)(&(buffers->rel.items)), line_no, t, scope_public, scope_package);
-                                                                            value_580 = value_582;
+                                                                            int32_t value_588 = zir_foreign_parse_source__parse_import_line(module, (uint8_t*)(&(buffers->rel.items)), line_no, t, scope_public, scope_package);
+                                                                            value_586 = value_588;
                                                                         }
-                                                                        bool value_583 = value_580 != 0;
-                                                                        bool value_584 = value_583 || zir_foreign_parse_source__parse_foreign_line(module, (uint8_t*)(&(buffers->rel.items)), line_no, t, scope_public, scope_package, (ParserArray128_u8*)(&(buffers->foreign_library_names.items)), (ParserArray1024_u8*)(&(buffers->foreign_library_targets.items)), (ParserArray1024_u8*)(&(buffers->foreign_library_paths.items)), (int32_t*)(&(tables->foreign_library_file_private.items)), foreign_library_count) != 0;
-                                                                        value_579 = value_584;
+                                                                        bool value_589 = value_586 != 0;
+                                                                        bool value_590 = value_589 || zir_foreign_parse_source__parse_foreign_line(module, (uint8_t*)(&(buffers->rel.items)), line_no, t, scope_public, scope_package, (ParserArray128_u8*)(&(buffers->foreign_library_names.items)), (ParserArray1024_u8*)(&(buffers->foreign_library_targets.items)), (ParserArray1024_u8*)(&(buffers->foreign_library_paths.items)), (int32_t*)(&(tables->foreign_library_file_private.items)), foreign_library_count) != 0;
+                                                                        value_585 = value_590;
                                                                     }
-                                                                    value_563 = value_579;
+                                                                    value_569 = value_585;
                                                                 }
-                                                                if (value_563) {
+                                                                if (value_569) {
                                                                     program_export = 0;
                                                                     if (module->type_count > type_count_before) {
-                                                                        int32_t* value_585 = &((module->types[((int32_t)((uint32_t)(module->type_count) - 1u))]).is_file_private);
-                                                                        (*value_585) = scope_file;
+                                                                        int32_t* value_591 = &((module->types[((int32_t)((uint32_t)(module->type_count) - 1u))]).is_file_private);
+                                                                        (*value_591) = scope_file;
                                                                     } else {
                                                                         if (module->import_count > import_count_before) {
-                                                                            int32_t* value_586 = &((module->imports[((int32_t)((uint32_t)(module->import_count) - 1u))]).is_file_private);
-                                                                            (*value_586) = scope_file;
+                                                                            int32_t* value_592 = &((module->imports[((int32_t)((uint32_t)(module->import_count) - 1u))]).is_file_private);
+                                                                            (*value_592) = scope_file;
                                                                         }
                                                                     }
                                                                     zir_foreign_parse_source__SymbolLookupsChanged();
@@ -4027,102 +4056,102 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                                                                     zir_foreign_parse_source__CompilerFree((void*)(w0_storage_20));
                                                                     goto zir_loop_continue_2;
                                                                 } else {
-                                                                    bool value_587 = (uint32_t)(mode) == 0U;
-                                                                    bool value_588 = value_587;
-                                                                    if (value_588) {
-                                                                        uint8_t* value_589 = t;
-                                                                        bool value_590 = zir_foreign_parse_source__starts_word(value_589, parse_types_ParserCString(StringLiteral("state"))) != 0;
-                                                                        value_588 = value_590;
+                                                                    bool value_593 = (uint32_t)(mode) == 0U;
+                                                                    bool value_594 = value_593;
+                                                                    if (value_594) {
+                                                                        uint8_t* value_595 = t;
+                                                                        bool value_596 = zir_foreign_parse_source__starts_word(value_595, parse_types_ParserCString(StringLiteral("state"))) != 0;
+                                                                        value_594 = value_596;
                                                                     }
-                                                                    bool value_591 = value_588;
-                                                                    bool value_592 = value_591;
-                                                                    if (value_592) {
-                                                                        uint8_t* value_593 = zir_foreign_parse_source__skip_ws((uint8_t*)(((size_t)(t) + ((size_t)(5LL) * sizeof(uint8_t)))));
-                                                                        value_592 = ((int32_t)((int8_t)(value_593[0])) == 123);
+                                                                    bool value_597 = value_594;
+                                                                    bool value_598 = value_597;
+                                                                    if (value_598) {
+                                                                        uint8_t* value_599 = zir_foreign_parse_source__skip_ws((uint8_t*)(((size_t)(t) + ((size_t)(5LL) * sizeof(uint8_t)))));
+                                                                        value_598 = ((int32_t)((int8_t)(value_599[0])) == 123);
                                                                     }
-                                                                    if (value_592) {
-                                                                        ZirSourceSpan value_594 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                                                        zir_foreign_parse_source__die_at(value_594, parse_types_ParserCString(StringLiteral("state blocks are not Jai syntax; declare named globals")));
+                                                                    if (value_598) {
+                                                                        ZirSourceSpan value_600 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                                                        zir_foreign_parse_source__die_at(value_600, parse_types_ParserCString(StringLiteral("state blocks are not Jai syntax; declare named globals")));
                                                                         abort();
                                                                     } else {
-                                                                        bool value_595 = (uint32_t)(mode) == 0U;
-                                                                        bool value_596 = value_595;
-                                                                        if (value_596) {
-                                                                            uint8_t* value_597 = parse_source_code_colons(t);
-                                                                            value_596 = (value_597 != (uint8_t*)(((void *)0)));
+                                                                        bool value_601 = (uint32_t)(mode) == 0U;
+                                                                        bool value_602 = value_601;
+                                                                        if (value_602) {
+                                                                            uint8_t* value_603 = parse_source_code_colons(t);
+                                                                            value_602 = (value_603 != (uint8_t*)(((void *)0)));
                                                                         }
-                                                                        bool value_598 = value_596;
-                                                                        bool value_599 = value_598;
-                                                                        if (value_599) {
-                                                                            uint8_t* value_600 = parse_source_code_colons(t);
-                                                                            uint8_t* value_601 = zir_foreign_parse_source__skip_ws((uint8_t*)(((size_t)(value_600) + ((size_t)(2LL) * sizeof(uint8_t)))));
-                                                                            bool value_602 = zir_foreign_parse_source__starts_word(value_601, parse_types_ParserCString(StringLiteral("#type"))) != 0;
-                                                                            value_599 = value_602;
+                                                                        bool value_604 = value_602;
+                                                                        bool value_605 = value_604;
+                                                                        if (value_605) {
+                                                                            uint8_t* value_606 = parse_source_code_colons(t);
+                                                                            uint8_t* value_607 = zir_foreign_parse_source__skip_ws((uint8_t*)(((size_t)(value_606) + ((size_t)(2LL) * sizeof(uint8_t)))));
+                                                                            bool value_608 = zir_foreign_parse_source__starts_word(value_607, parse_types_ParserCString(StringLiteral("#type"))) != 0;
+                                                                            value_605 = value_608;
                                                                         }
-                                                                        if (value_599) {
+                                                                        if (value_605) {
                                                                             parse_source_parse_procedure_type_declaration(module, t, line_no, program_export, program_export_line, scope_public, scope_file, scope_package, buffers);
                                                                             zir_foreign_parse_source__CompilerFree((void*)(export_directive_symbol_storage_23));
                                                                             zir_foreign_parse_source__CompilerFree((void*)(w0_storage_20));
                                                                             goto zir_loop_continue_2;
                                                                         } else {
-                                                                            bool value_603 = (uint32_t)(mode) == 0U;
-                                                                            if (value_603 && zir_foreign_parse_source__looks_like_function_header(t) != 0) {
-                                                                                void* value_604 = zir_foreign_parse_source__AllocateOrExit(sizeof(ParserArray128_u8));
-                                                                                ParserArray128_u8* name_storage_34 = (ParserArray128_u8*)(value_604);
+                                                                            bool value_609 = (uint32_t)(mode) == 0U;
+                                                                            if (value_609 && zir_foreign_parse_source__looks_like_function_header(t) != 0) {
+                                                                                void* value_610 = zir_foreign_parse_source__AllocateOrExit(sizeof(ParserArray128_u8));
+                                                                                ParserArray128_u8* name_storage_34 = (ParserArray128_u8*)(value_610);
                                                                                 zir_foreign_parse_source__memset((void*)(name_storage_34), 0, sizeof(ParserArray128_u8));
-                                                                                uint8_t* value_605 = &(buffers->defaults.items[0]);
-                                                                                (*value_605) = 0;
-                                                                                void* value_606 = zir_foreign_parse_source__AllocateOrExit(sizeof(ParserArray128_u8));
-                                                                                ParserArray128_u8* ret_storage_35 = (ParserArray128_u8*)(value_606);
+                                                                                uint8_t* value_611 = &(buffers->defaults.items[0]);
+                                                                                (*value_611) = 0;
+                                                                                void* value_612 = zir_foreign_parse_source__AllocateOrExit(sizeof(ParserArray128_u8));
+                                                                                ParserArray128_u8* ret_storage_35 = (ParserArray128_u8*)(value_612);
                                                                                 zir_foreign_parse_source__memset((void*)(ret_storage_35), 0, sizeof(ParserArray128_u8));
-                                                                                uint8_t* value_607 = zir_foreign_parse_source__strchr(t, 123);
-                                                                                int32_t value_608 = 0;
-                                                                                if (value_607 != (uint8_t*)(((void *)0))) {
-                                                                                    value_608 = 1;
+                                                                                uint8_t* value_613 = zir_foreign_parse_source__strchr(t, 123);
+                                                                                int32_t value_614 = 0;
+                                                                                if (value_613 != (uint8_t*)(((void *)0))) {
+                                                                                    value_614 = 1;
                                                                                 }
-                                                                                int32_t has_body = value_608;
+                                                                                int32_t has_body = value_614;
                                                                                 int32_t conversion = 0;
                                                                                 uint8_t* marker = parse_source_code_colons(t);
                                                                                 if (marker != (uint8_t*)(((void *)0))) {
                                                                                     marker = zir_foreign_parse_source__skip_ws((uint8_t*)(((size_t)(marker) + ((size_t)(2LL) * sizeof(uint8_t)))));
-                                                                                    uint8_t* value_609 = marker;
-                                                                                    if (zir_foreign_parse_source__starts_word(value_609, parse_types_ParserCString(StringLiteral("#as"))) != 0) {
+                                                                                    uint8_t* value_615 = marker;
+                                                                                    if (zir_foreign_parse_source__starts_word(value_615, parse_types_ParserCString(StringLiteral("#as"))) != 0) {
                                                                                         conversion = 1;
-                                                                                        uint8_t* value_610 = zir_foreign_parse_source__skip_ws((uint8_t*)(((size_t)(marker) + ((size_t)(3LL) * sizeof(uint8_t)))));
-                                                                                        if ((int32_t)((int8_t)(value_610[0])) != 40) {
-                                                                                            ZirSourceSpan value_611 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                                                                            zir_foreign_parse_source__die_at(value_611, parse_types_ParserCString(StringLiteral("#as requires (source: Type) -> Result")));
+                                                                                        uint8_t* value_616 = zir_foreign_parse_source__skip_ws((uint8_t*)(((size_t)(marker) + ((size_t)(3LL) * sizeof(uint8_t)))));
+                                                                                        if ((int32_t)((int8_t)(value_616[0])) != 40) {
+                                                                                            ZirSourceSpan value_617 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                                                                            zir_foreign_parse_source__die_at(value_617, parse_types_ParserCString(StringLiteral("#as requires (source: Type) -> Result")));
                                                                                             abort();
                                                                                         }
                                                                                     }
                                                                                 }
                                                                                 zir_foreign_parse_source__parse_function_header((uint8_t*)(&((name_storage_34[0]).items)), (size_t)(sizeof(ParserArray128_u8)), (uint8_t*)(&(buffers->args.items)), (size_t)(sizeof(ParserArray4096_u8)), (uint8_t*)(&((ret_storage_35[0]).items)), (size_t)(sizeof(ParserArray128_u8)), t);
                                                                                 if (!(has_body != 0)) {
-                                                                                    ZirSourceSpan value_612 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                                                                    zir_foreign_parse_source__die_at(value_612, parse_types_ParserCString(StringLiteral("procedure types require Jai #type syntax")));
+                                                                                    ZirSourceSpan value_618 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                                                                    zir_foreign_parse_source__die_at(value_618, parse_types_ParserCString(StringLiteral("procedure types require Jai #type syntax")));
                                                                                     abort();
                                                                                 }
                                                                                 if ((int32_t)((int8_t)(((name_storage_34[0]).items)[0])) != 0) {
                                                                                     zir_foreign_parse_source__separate_parameter_defaults((uint8_t*)(&(buffers->args.items)), (size_t)(sizeof(ParserArray4096_u8)), (uint8_t*)(&(buffers->defaults.items)), (size_t)(sizeof(ParserArray4096_u8)), zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1));
                                                                                     uint64_t using_parameters = zir_foreign_parse_source__strip_using_parameters((uint8_t*)(&(buffers->args.items)), (size_t)(sizeof(ParserArray4096_u8)), zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1));
-                                                                                    bool value_613 = (buffers->defaults.items)[0] != 0;
-                                                                                    bool value_614 = value_613;
-                                                                                    if (value_614) {
-                                                                                        uint64_t value_615 = zir_foreign_parse_source__strip_using_parameters((uint8_t*)(&(buffers->defaults.items)), (size_t)(sizeof(ParserArray4096_u8)), zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1));
-                                                                                        value_614 = (value_615 != using_parameters);
+                                                                                    bool value_619 = (buffers->defaults.items)[0] != 0;
+                                                                                    bool value_620 = value_619;
+                                                                                    if (value_620) {
+                                                                                        uint64_t value_621 = zir_foreign_parse_source__strip_using_parameters((uint8_t*)(&(buffers->defaults.items)), (size_t)(sizeof(ParserArray4096_u8)), zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1));
+                                                                                        value_620 = (value_621 != using_parameters);
                                                                                     }
-                                                                                    if (value_614) {
-                                                                                        ZirSourceSpan value_616 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                                                                        zir_foreign_parse_source__die_at(value_616, parse_types_ParserCString(StringLiteral("inconsistent using parameter defaults")));
+                                                                                    if (value_620) {
+                                                                                        ZirSourceSpan value_622 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                                                                        zir_foreign_parse_source__die_at(value_622, parse_types_ParserCString(StringLiteral("inconsistent using parameter defaults")));
                                                                                         abort();
                                                                                     }
-                                                                                    void* value_617 = zir_foreign_parse_source__AllocateOrExit(sizeof(ParserArray128_u8));
-                                                                                    ParserArray128_u8* overload_name_storage_36 = (ParserArray128_u8*)(value_617);
+                                                                                    void* value_623 = zir_foreign_parse_source__AllocateOrExit(sizeof(ParserArray128_u8));
+                                                                                    ParserArray128_u8* overload_name_storage_36 = (ParserArray128_u8*)(value_623);
                                                                                     zir_foreign_parse_source__memset((void*)(overload_name_storage_36), 0, sizeof(ParserArray128_u8));
-                                                                                    uint8_t* value_618 = (uint8_t*)(overload_name_storage_36);
-                                                                                    zir_foreign_parse_source__copy_text(value_618, sizeof(ParserArray128_u8), parse_types_ParserCString(StringLiteral("")));
-                                                                                    uint8_t* value_619 = zir_foreign_parse_source__strchr((uint8_t*)(&(buffers->args.items)), 36);
-                                                                                    if (value_619 == (uint8_t*)(((void *)0))) {
+                                                                                    uint8_t* value_624 = (uint8_t*)(overload_name_storage_36);
+                                                                                    zir_foreign_parse_source__copy_text(value_624, sizeof(ParserArray128_u8), parse_types_ParserCString(StringLiteral("")));
+                                                                                    uint8_t* value_625 = zir_foreign_parse_source__strchr((uint8_t*)(&(buffers->args.items)), 36);
+                                                                                    if (value_625 == (uint8_t*)(((void *)0))) {
                                                                                         int32_t members = 0;
                                                                                         {
                                                                                             int32_t f = 0;
@@ -4131,33 +4160,33 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                                                                                                     bool loop_116 = true;
                                                                                                     (void)loop_116;
                                                                                                     ZirFunction* other = (ZirFunction*)(((size_t)(module->functions) + ((size_t)(f) * sizeof(ZirFunction))));
-                                                                                                    uint8_t* value_620 = (void *)0;
+                                                                                                    uint8_t* value_626 = (void *)0;
                                                                                                     if ((other->overload_name)[0] != 0) {
-                                                                                                        value_620 = (uint8_t*)(&(other->overload_name));
+                                                                                                        value_626 = (uint8_t*)(&(other->overload_name));
                                                                                                     } else {
-                                                                                                        value_620 = (uint8_t*)(&(other->name));
+                                                                                                        value_626 = (uint8_t*)(&(other->name));
                                                                                                     }
-                                                                                                    uint8_t* source_name = value_620;
-                                                                                                    bool value_621 = zir_foreign_parse_source__strcmp(source_name, (uint8_t*)(&((name_storage_34[0]).items))) != 0;
-                                                                                                    if (value_621 || other->is_template != 0 || other->is_extern != 0) {
+                                                                                                    uint8_t* source_name = value_626;
+                                                                                                    bool value_627 = zir_foreign_parse_source__strcmp(source_name, (uint8_t*)(&((name_storage_34[0]).items))) != 0;
+                                                                                                    if (value_627 || other->is_template != 0 || other->is_extern != 0) {
                                                                                                         parse_types_ParserPost0(&(f));
                                                                                                         goto zir_loop_continue_20;
                                                                                                     }
-                                                                                                    bool value_622 = other->is_file_private != 0 || scope_file != 0;
-                                                                                                    if (value_622 && zir_foreign_parse_source__strcmp(zir_foreign_parse_source__SpanPath(other->span), (uint8_t*)(&(buffers->rel.items))) != 0) {
+                                                                                                    bool value_628 = other->is_file_private != 0 || scope_file != 0;
+                                                                                                    if (value_628 && zir_foreign_parse_source__strcmp(zir_foreign_parse_source__SpanPath(other->span), (uint8_t*)(&(buffers->rel.items))) != 0) {
                                                                                                         parse_types_ParserPost0(&(f));
                                                                                                         goto zir_loop_continue_20;
                                                                                                     }
-                                                                                                    bool value_623 = zir_foreign_parse_source__strcmp(parse_source_FunctionArgs(other), (uint8_t*)(&(buffers->args.items))) != 0;
-                                                                                                    if (!value_623) {
-                                                                                                        ZirSourceSpan value_624 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                                                                                        zir_foreign_parse_source__die_at(value_624, parse_types_ParserCString(StringLiteral("%s is already declared with these parameters")), (uint8_t*)(&((name_storage_34[0]).items)));
+                                                                                                    bool value_629 = zir_foreign_parse_source__strcmp(parse_source_FunctionArgs(other), (uint8_t*)(&(buffers->args.items))) != 0;
+                                                                                                    if (!value_629) {
+                                                                                                        ZirSourceSpan value_630 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                                                                                        zir_foreign_parse_source__die_at(value_630, parse_types_ParserCString(StringLiteral("%s is already declared with these parameters")), (uint8_t*)(&((name_storage_34[0]).items)));
                                                                                                         abort();
                                                                                                     }
                                                                                                     if (!((other->overload_name)[0] != 0)) {
                                                                                                         if (other->exported != 0) {
-                                                                                                            ZirSourceSpan value_625 = other->span;
-                                                                                                            zir_foreign_parse_source__die_at(value_625, parse_types_ParserCString(StringLiteral("an exported procedure cannot be overloaded: %s")), (uint8_t*)(&((name_storage_34[0]).items)));
+                                                                                                            ZirSourceSpan value_631 = other->span;
+                                                                                                            zir_foreign_parse_source__die_at(value_631, parse_types_ParserCString(StringLiteral("an exported procedure cannot be overloaded: %s")), (uint8_t*)(&((name_storage_34[0]).items)));
                                                                                                             abort();
                                                                                                         }
                                                                                                         zir_foreign_parse_source__copy_text((uint8_t*)(&(other->overload_name)), (size_t)(sizeof(ParserArray128_u8)), (uint8_t*)(&((name_storage_34[0]).items)));
@@ -4172,66 +4201,66 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                                                                                         }
                                                                                         if (members > 0) {
                                                                                             if (program_export != 0) {
-                                                                                                ZirSourceSpan value_626 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                                                                                zir_foreign_parse_source__die_at(value_626, parse_types_ParserCString(StringLiteral("an exported procedure cannot be overloaded: %s")), (uint8_t*)(&((name_storage_34[0]).items)));
+                                                                                                ZirSourceSpan value_632 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                                                                                zir_foreign_parse_source__die_at(value_632, parse_types_ParserCString(StringLiteral("an exported procedure cannot be overloaded: %s")), (uint8_t*)(&((name_storage_34[0]).items)));
                                                                                                 abort();
                                                                                             }
                                                                                             zir_foreign_parse_source__copy_text((uint8_t*)(&((overload_name_storage_36[0]).items)), (size_t)(sizeof(ParserArray128_u8)), (uint8_t*)(&((name_storage_34[0]).items)));
-                                                                                            uint8_t* value_627 = parse_types_ParserCString(StringLiteral("%s__overload_%d"));
-                                                                                            zir_foreign_parse_source__snprintf((uint8_t*)(&((name_storage_34[0]).items)), (size_t)(sizeof(ParserArray128_u8)), value_627, (uint8_t*)(&((overload_name_storage_36[0]).items)), (int32_t)((uint32_t)members + 1u));
+                                                                                            uint8_t* value_633 = parse_types_ParserCString(StringLiteral("%s__overload_%d"));
+                                                                                            zir_foreign_parse_source__snprintf((uint8_t*)(&((name_storage_34[0]).items)), (size_t)(sizeof(ParserArray128_u8)), value_633, (uint8_t*)(&((overload_name_storage_36[0]).items)), (int32_t)((uint32_t)members + 1u));
                                                                                         }
                                                                                     }
-                                                                                    ZirModule* value_628 = module;
-                                                                                    fn = zir_foreign_parse_source__ModuleAddFunction(value_628, (uint8_t*)(&((name_storage_34[0]).items)), (uint8_t*)(&(buffers->args.items)), (uint8_t*)(&((ret_storage_35[0]).items)), 0, zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), pending_start_line, pending_start_column));
-                                                                                    const char ** value_629 = &(fn->assembly_text);
-                                                                                    (*value_629) = (const char *)(assembly_text);
+                                                                                    ZirModule* value_634 = module;
+                                                                                    fn = zir_foreign_parse_source__ModuleAddFunction(value_634, (uint8_t*)(&((name_storage_34[0]).items)), (uint8_t*)(&(buffers->args.items)), (uint8_t*)(&((ret_storage_35[0]).items)), 0, zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), pending_start_line, pending_start_column));
+                                                                                    const char ** value_635 = &(fn->assembly_text);
+                                                                                    (*value_635) = (const char *)(assembly_text);
                                                                                     zir_foreign_parse_source__copy_text((uint8_t*)(&(fn->overload_name)), (size_t)(sizeof(ParserArray128_u8)), (uint8_t*)(&((overload_name_storage_36[0]).items)));
                                                                                     if (conversion != 0) {
-                                                                                        uint8_t* value_630 = zir_foreign_parse_source__skip_ws((uint8_t*)(&(buffers->args.items)));
-                                                                                        int32_t value_631 = 0;
-                                                                                        if (value_630[0] != 0) {
-                                                                                            int32_t value_632 = zir_foreign_parse_source__split_top_level((uint8_t*)(&(buffers->args.items)), (uint8_t*)(&(((buffers->parameters.items[0]).items)[0])), 1, (size_t)(sizeof(ParserArray4096_u8)));
-                                                                                            value_631 = value_632;
+                                                                                        uint8_t* value_636 = zir_foreign_parse_source__skip_ws((uint8_t*)(&(buffers->args.items)));
+                                                                                        int32_t value_637 = 0;
+                                                                                        if (value_636[0] != 0) {
+                                                                                            int32_t value_638 = zir_foreign_parse_source__split_top_level((uint8_t*)(&(buffers->args.items)), (uint8_t*)(&(((buffers->parameters.items[0]).items)[0])), 1, (size_t)(sizeof(ParserArray4096_u8)));
+                                                                                            value_637 = value_638;
                                                                                         } else {
-                                                                                            value_631 = 0;
+                                                                                            value_637 = 0;
                                                                                         }
-                                                                                        int32_t count = value_631;
-                                                                                        bool value_633 = count != 1;
-                                                                                        bool value_634 = value_633;
-                                                                                        if (!value_634) {
-                                                                                            uint8_t* value_635 = zir_foreign_parse_source__strchr((uint8_t*)(&(buffers->args.items)), 36);
-                                                                                            value_634 = (value_635 != (uint8_t*)(((void *)0)));
+                                                                                        int32_t count = value_637;
+                                                                                        bool value_639 = count != 1;
+                                                                                        bool value_640 = value_639;
+                                                                                        if (!value_640) {
+                                                                                            uint8_t* value_641 = zir_foreign_parse_source__strchr((uint8_t*)(&(buffers->args.items)), 36);
+                                                                                            value_640 = (value_641 != (uint8_t*)(((void *)0)));
                                                                                         }
-                                                                                        bool value_636 = value_634;
-                                                                                        if (value_636 || zir_foreign_parse_source__strcmp((uint8_t*)(&((ret_storage_35[0]).items)), parse_types_ParserCString(StringLiteral("void"))) == 0) {
-                                                                                            ZirSourceSpan value_637 = fn->span;
-                                                                                            zir_foreign_parse_source__die_at(value_637, parse_types_ParserCString(StringLiteral("#as requires one source parameter and a result")));
+                                                                                        bool value_642 = value_640;
+                                                                                        if (value_642 || zir_foreign_parse_source__strcmp((uint8_t*)(&((ret_storage_35[0]).items)), parse_types_ParserCString(StringLiteral("void"))) == 0) {
+                                                                                            ZirSourceSpan value_643 = fn->span;
+                                                                                            zir_foreign_parse_source__die_at(value_643, parse_types_ParserCString(StringLiteral("#as requires one source parameter and a result")));
                                                                                             abort();
                                                                                         }
-                                                                                        int32_t* value_638 = &(fn->is_conversion);
-                                                                                        (*value_638) = 1;
+                                                                                        int32_t* value_644 = &(fn->is_conversion);
+                                                                                        (*value_644) = 1;
                                                                                     }
-                                                                                    uint64_t* value_639 = &(fn->using_parameters);
-                                                                                    (*value_639) = using_parameters;
-                                                                                    int32_t* value_640 = &(fn->must_use);
-                                                                                    int32_t value_641 = zir_foreign_parse_source__function_must_use(t, (uint8_t*)(&((ret_storage_35[0]).items)), fn->span);
-                                                                                    (*value_640) = value_641;
-                                                                                    int32_t* value_642 = &(fn->inlining);
-                                                                                    int32_t value_643 = zir_foreign_parse_source__function_inlining(t, fn->span);
-                                                                                    (*value_642) = value_643;
-                                                                                    int32_t* value_644 = &(fn->simd_target);
-                                                                                    int32_t value_645 = zir_foreign_parse_source__function_target(t, fn->span);
-                                                                                    (*value_644) = value_645;
+                                                                                    uint64_t* value_645 = &(fn->using_parameters);
+                                                                                    (*value_645) = using_parameters;
+                                                                                    int32_t* value_646 = &(fn->must_use);
+                                                                                    int32_t value_647 = zir_foreign_parse_source__function_must_use(t, (uint8_t*)(&((ret_storage_35[0]).items)), fn->span);
+                                                                                    (*value_646) = value_647;
+                                                                                    int32_t* value_648 = &(fn->inlining);
+                                                                                    int32_t value_649 = zir_foreign_parse_source__function_inlining(t, fn->span);
+                                                                                    (*value_648) = value_649;
+                                                                                    int32_t* value_650 = &(fn->simd_target);
+                                                                                    int32_t value_651 = zir_foreign_parse_source__function_target(t, fn->span);
+                                                                                    (*value_650) = value_651;
                                                                                     zir_foreign_parse_source__parse_go_method(t, fn, fn->span);
-                                                                                    const char ** value_646 = &(fn->default_args_text);
-                                                                                    uint8_t* value_647 = zir_foreign_parse_source__KeepParameters((uint8_t*)(&(buffers->defaults.items)));
-                                                                                    (*value_646) = (const char *)(value_647);
-                                                                                    uint8_t* value_648 = zir_foreign_parse_source__strchr((uint8_t*)(&(buffers->args.items)), 36);
-                                                                                    if (value_648 != (uint8_t*)(((void *)0))) {
+                                                                                    const char ** value_652 = &(fn->default_args_text);
+                                                                                    uint8_t* value_653 = zir_foreign_parse_source__KeepParameters((uint8_t*)(&(buffers->defaults.items)));
+                                                                                    (*value_652) = (const char *)(value_653);
+                                                                                    uint8_t* value_654 = zir_foreign_parse_source__strchr((uint8_t*)(&(buffers->args.items)), 36);
+                                                                                    if (value_654 != (uint8_t*)(((void *)0))) {
                                                                                         int32_t count = zir_foreign_parse_source__split_top_level((uint8_t*)(&(buffers->args.items)), (uint8_t*)(&(((buffers->parameters.items[0]).items)[0])), 64, (size_t)(sizeof(ParserArray4096_u8)));
                                                                                         if (count < 1) {
-                                                                                            ZirSourceSpan value_649 = fn->span;
-                                                                                            zir_foreign_parse_source__die_at(value_649, parse_types_ParserCString(StringLiteral("invalid polymorphic procedure parameters")));
+                                                                                            ZirSourceSpan value_655 = fn->span;
+                                                                                            zir_foreign_parse_source__die_at(value_655, parse_types_ParserCString(StringLiteral("invalid polymorphic procedure parameters")));
                                                                                             abort();
                                                                                         }
                                                                                         {
@@ -4241,39 +4270,39 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                                                                                                     bool loop_117 = true;
                                                                                                     (void)loop_117;
                                                                                                     uint8_t* colon = zir_foreign_parse_source__strchr((uint8_t*)(&(((buffers->parameters.items[parameter]).items)[0])), 58);
-                                                                                                    uint8_t* value_650 = (void *)0;
+                                                                                                    uint8_t* value_656 = (void *)0;
                                                                                                     if (colon == (uint8_t*)(((void *)0))) {
-                                                                                                        value_650 = (void *)0;
+                                                                                                        value_656 = (void *)0;
                                                                                                     } else {
-                                                                                                        uint8_t* value_651 = zir_foreign_parse_source__trim((uint8_t*)(((size_t)(colon) + ((size_t)(1LL) * sizeof(uint8_t)))));
-                                                                                                        value_650 = value_651;
+                                                                                                        uint8_t* value_657 = zir_foreign_parse_source__trim((uint8_t*)(((size_t)(colon) + ((size_t)(1LL) * sizeof(uint8_t)))));
+                                                                                                        value_656 = value_657;
                                                                                                     }
-                                                                                                    uint8_t* type = value_650;
-                                                                                                    bool value_652 = type == (uint8_t*)(((void *)0));
-                                                                                                    bool value_653 = value_652;
-                                                                                                    if (!value_653) {
-                                                                                                        uint8_t* value_654 = zir_foreign_parse_source__strchr(type, 36);
-                                                                                                        value_653 = (value_654 == (uint8_t*)(((void *)0)));
+                                                                                                    uint8_t* type = value_656;
+                                                                                                    bool value_658 = type == (uint8_t*)(((void *)0));
+                                                                                                    bool value_659 = value_658;
+                                                                                                    if (!value_659) {
+                                                                                                        uint8_t* value_660 = zir_foreign_parse_source__strchr(type, 36);
+                                                                                                        value_659 = (value_660 == (uint8_t*)(((void *)0)));
                                                                                                     }
-                                                                                                    if (value_653) {
+                                                                                                    if (value_659) {
                                                                                                         parse_types_ParserPost0(&(parameter));
                                                                                                         goto zir_loop_continue_21;
                                                                                                     }
                                                                                                     int32_t prefix = zir_foreign_parse_source__TemplateBinderPrefix(type);
-                                                                                                    bool value_655 = prefix < 0;
-                                                                                                    bool value_656 = value_655;
-                                                                                                    if (value_656) {
-                                                                                                        uint8_t* value_657 = zir_foreign_parse_source__strchr(type, 40);
-                                                                                                        value_656 = (value_657 != (uint8_t*)(((void *)0)));
+                                                                                                    bool value_661 = prefix < 0;
+                                                                                                    bool value_662 = value_661;
+                                                                                                    if (value_662) {
+                                                                                                        uint8_t* value_663 = zir_foreign_parse_source__strchr(type, 40);
+                                                                                                        value_662 = (value_663 != (uint8_t*)(((void *)0)));
                                                                                                     }
-                                                                                                    bool value_658 = value_656;
-                                                                                                    bool value_659 = value_658;
-                                                                                                    if (value_659) {
-                                                                                                        uint8_t* value_660 = zir_foreign_parse_source__strchr(type, 36);
-                                                                                                        bool value_661 = value_660 > zir_foreign_parse_source__strchr(type, 40);
-                                                                                                        value_659 = value_661;
+                                                                                                    bool value_664 = value_662;
+                                                                                                    bool value_665 = value_664;
+                                                                                                    if (value_665) {
+                                                                                                        uint8_t* value_666 = zir_foreign_parse_source__strchr(type, 36);
+                                                                                                        bool value_667 = value_666 > zir_foreign_parse_source__strchr(type, 40);
+                                                                                                        value_665 = value_667;
                                                                                                     }
-                                                                                                    if (value_659) {
+                                                                                                    if (value_665) {
                                                                                                         {
                                                                                                             uint8_t* mark = zir_foreign_parse_source__strchr(type, 36);
                                                                                                             while (mark != (uint8_t*)(((void *)0))) {
@@ -4281,41 +4310,41 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                                                                                                                 (void)loop_118;
                                                                                                                 size_t length = (size_t)(0LL);
                                                                                                                 while (true) {
-                                                                                                                    bool value_662 = zir_foreign_parse_source__isalnum((int32_t)(mark[((size_t)(1LL) + length)])) != 0;
-                                                                                                                    if (!(value_662 || (int32_t)((int8_t)(mark[((size_t)(1LL) + length)])) == 95)) { break; }
+                                                                                                                    bool value_668 = zir_foreign_parse_source__isalnum((int32_t)(mark[((size_t)(1LL) + length)])) != 0;
+                                                                                                                    if (!(value_668 || (int32_t)((int8_t)(mark[((size_t)(1LL) + length)])) == 95)) { break; }
                                                                                                                     bool loop_119 = true;
                                                                                                                     (void)loop_119;
                                                                                                                     parse_types_ParserPost5(&(length));
                                                                                                                 }
                                                                                                                 if (length == (size_t)(0LL)) {
-                                                                                                                    ZirSourceSpan value_663 = fn->span;
-                                                                                                                    zir_foreign_parse_source__die_at(value_663, parse_types_ParserCString(StringLiteral("invalid polymorphic type parameter")));
+                                                                                                                    ZirSourceSpan value_669 = fn->span;
+                                                                                                                    zir_foreign_parse_source__die_at(value_669, parse_types_ParserCString(StringLiteral("invalid polymorphic type parameter")));
                                                                                                                     abort();
                                                                                                                 }
                                                                                                                 if (zir_foreign_parse_source__TemplateParameterIndex((uint8_t*)(&(fn->template_param)), (uint8_t*)(((size_t)(mark) + ((size_t)(1LL) * sizeof(uint8_t)))), length) >= 0) {
-                                                                                                                    ZirSourceSpan value_664 = fn->span;
-                                                                                                                    uint8_t* value_665 = parse_types_ParserCString(StringLiteral("$%.*s binds its type more than once"));
-                                                                                                                    zir_foreign_parse_source__die_at(value_664, value_665, (int32_t)(length), (uint8_t*)(((size_t)(mark) + ((size_t)(1LL) * sizeof(uint8_t)))));
+                                                                                                                    ZirSourceSpan value_670 = fn->span;
+                                                                                                                    uint8_t* value_671 = parse_types_ParserCString(StringLiteral("$%.*s binds its type more than once"));
+                                                                                                                    zir_foreign_parse_source__die_at(value_670, value_671, (int32_t)(length), (uint8_t*)(((size_t)(mark) + ((size_t)(1LL) * sizeof(uint8_t)))));
                                                                                                                     abort();
                                                                                                                 }
                                                                                                                 size_t used = zir_foreign_parse_source__strlen((uint8_t*)(&(fn->template_param)));
                                                                                                                 if ((used + length) + (size_t)(2LL) >= (size_t)(sizeof(ParserArray128_u8))) {
-                                                                                                                    ZirSourceSpan value_666 = fn->span;
-                                                                                                                    zir_foreign_parse_source__die_at(value_666, parse_types_ParserCString(StringLiteral("too many polymorphic type parameters")));
+                                                                                                                    ZirSourceSpan value_672 = fn->span;
+                                                                                                                    zir_foreign_parse_source__die_at(value_672, parse_types_ParserCString(StringLiteral("too many polymorphic type parameters")));
                                                                                                                     abort();
                                                                                                                 }
-                                                                                                                uint8_t* value_667 = (uint8_t*)(((size_t)((uint8_t*)(&(fn->template_param))) + ((size_t)(used) * sizeof(uint8_t))));
-                                                                                                                size_t value_668 = (size_t)(sizeof(ParserArray128_u8)) - used;
-                                                                                                                uint8_t* value_669 = parse_types_ParserCString(StringLiteral("%s%.*s"));
-                                                                                                                uint8_t* value_670 = (void *)0;
+                                                                                                                uint8_t* value_673 = (uint8_t*)(((size_t)((uint8_t*)(&(fn->template_param))) + ((size_t)(used) * sizeof(uint8_t))));
+                                                                                                                size_t value_674 = (size_t)(sizeof(ParserArray128_u8)) - used;
+                                                                                                                uint8_t* value_675 = parse_types_ParserCString(StringLiteral("%s%.*s"));
+                                                                                                                uint8_t* value_676 = (void *)0;
                                                                                                                 if (used != 0) {
-                                                                                                                    uint8_t* value_671 = parse_types_ParserCString(StringLiteral(","));
-                                                                                                                    value_670 = value_671;
+                                                                                                                    uint8_t* value_677 = parse_types_ParserCString(StringLiteral(","));
+                                                                                                                    value_676 = value_677;
                                                                                                                 } else {
-                                                                                                                    uint8_t* value_672 = parse_types_ParserCString(StringLiteral(""));
-                                                                                                                    value_670 = value_672;
+                                                                                                                    uint8_t* value_678 = parse_types_ParserCString(StringLiteral(""));
+                                                                                                                    value_676 = value_678;
                                                                                                                 }
-                                                                                                                zir_foreign_parse_source__snprintf(value_667, value_668, value_669, value_670, (int32_t)(length), (uint8_t*)(((size_t)(mark) + ((size_t)(1LL) * sizeof(uint8_t)))));
+                                                                                                                zir_foreign_parse_source__snprintf(value_673, value_674, value_675, value_676, (int32_t)(length), (uint8_t*)(((size_t)(mark) + ((size_t)(1LL) * sizeof(uint8_t)))));
                                                                                                                 mark = zir_foreign_parse_source__strchr((uint8_t*)(((size_t)(mark) + ((size_t)(1LL) * sizeof(uint8_t)))), 36);
                                                                                                             }
                                                                                                         }
@@ -4323,44 +4352,44 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                                                                                                         goto zir_loop_continue_21;
                                                                                                     }
                                                                                                     if (prefix < 0) {
-                                                                                                        ZirSourceSpan value_673 = fn->span;
-                                                                                                        uint8_t* value_674 = parse_types_ParserCString(StringLiteral("polymorphic parameters are written $Type, []$Type, [N]$Type, *$Type, or Record($Type)"));
-                                                                                                        zir_foreign_parse_source__die_at(value_673, value_674);
+                                                                                                        ZirSourceSpan value_679 = fn->span;
+                                                                                                        uint8_t* value_680 = parse_types_ParserCString(StringLiteral("polymorphic parameters are written $Type, []$Type, [N]$Type, *$Type, or Record($Type)"));
+                                                                                                        zir_foreign_parse_source__die_at(value_679, value_680);
                                                                                                         abort();
                                                                                                     }
                                                                                                     type = (uint8_t*)(((size_t)(type) + ((size_t)(prefix) * sizeof(uint8_t))));
-                                                                                                    bool value_675 = zir_foreign_parse_source__is_identifier_text((uint8_t*)(((size_t)(type) + ((size_t)(1LL) * sizeof(uint8_t))))) != 0;
-                                                                                                    if (!value_675) {
-                                                                                                        ZirSourceSpan value_676 = fn->span;
-                                                                                                        zir_foreign_parse_source__die_at(value_676, parse_types_ParserCString(StringLiteral("invalid polymorphic type parameter")));
+                                                                                                    bool value_681 = zir_foreign_parse_source__is_identifier_text((uint8_t*)(((size_t)(type) + ((size_t)(1LL) * sizeof(uint8_t))))) != 0;
+                                                                                                    if (!value_681) {
+                                                                                                        ZirSourceSpan value_682 = fn->span;
+                                                                                                        zir_foreign_parse_source__die_at(value_682, parse_types_ParserCString(StringLiteral("invalid polymorphic type parameter")));
                                                                                                         abort();
                                                                                                     }
-                                                                                                    uint8_t* value_677 = (uint8_t*)(((size_t)(type) + ((size_t)(1LL) * sizeof(uint8_t))));
-                                                                                                    if (zir_foreign_parse_source__TemplateParameterIndex((uint8_t*)(&(fn->template_param)), value_677, zir_foreign_parse_source__strlen((uint8_t*)(((size_t)(type) + ((size_t)(1LL) * sizeof(uint8_t)))))) >= 0) {
-                                                                                                        ZirSourceSpan value_678 = fn->span;
-                                                                                                        uint8_t* value_679 = parse_types_ParserCString(StringLiteral("$%s binds its type more than once"));
-                                                                                                        zir_foreign_parse_source__die_at(value_678, value_679, (uint8_t*)(((size_t)(type) + ((size_t)(1LL) * sizeof(uint8_t)))));
+                                                                                                    uint8_t* value_683 = (uint8_t*)(((size_t)(type) + ((size_t)(1LL) * sizeof(uint8_t))));
+                                                                                                    if (zir_foreign_parse_source__TemplateParameterIndex((uint8_t*)(&(fn->template_param)), value_683, zir_foreign_parse_source__strlen((uint8_t*)(((size_t)(type) + ((size_t)(1LL) * sizeof(uint8_t)))))) >= 0) {
+                                                                                                        ZirSourceSpan value_684 = fn->span;
+                                                                                                        uint8_t* value_685 = parse_types_ParserCString(StringLiteral("$%s binds its type more than once"));
+                                                                                                        zir_foreign_parse_source__die_at(value_684, value_685, (uint8_t*)(((size_t)(type) + ((size_t)(1LL) * sizeof(uint8_t)))));
                                                                                                         abort();
                                                                                                     }
                                                                                                     size_t used = zir_foreign_parse_source__strlen((uint8_t*)(&(fn->template_param)));
-                                                                                                    size_t value_680 = used;
-                                                                                                    if ((value_680 + zir_foreign_parse_source__strlen((uint8_t*)(((size_t)(type) + ((size_t)(1LL) * sizeof(uint8_t)))))) + (size_t)(2LL) >= (size_t)(sizeof(ParserArray128_u8))) {
-                                                                                                        ZirSourceSpan value_681 = fn->span;
-                                                                                                        zir_foreign_parse_source__die_at(value_681, parse_types_ParserCString(StringLiteral("too many polymorphic type parameters")));
+                                                                                                    size_t value_686 = used;
+                                                                                                    if ((value_686 + zir_foreign_parse_source__strlen((uint8_t*)(((size_t)(type) + ((size_t)(1LL) * sizeof(uint8_t)))))) + (size_t)(2LL) >= (size_t)(sizeof(ParserArray128_u8))) {
+                                                                                                        ZirSourceSpan value_687 = fn->span;
+                                                                                                        zir_foreign_parse_source__die_at(value_687, parse_types_ParserCString(StringLiteral("too many polymorphic type parameters")));
                                                                                                         abort();
                                                                                                     }
-                                                                                                    uint8_t* value_682 = (uint8_t*)(((size_t)((uint8_t*)(&(fn->template_param))) + ((size_t)(used) * sizeof(uint8_t))));
-                                                                                                    size_t value_683 = (size_t)(sizeof(ParserArray128_u8)) - used;
-                                                                                                    uint8_t* value_684 = parse_types_ParserCString(StringLiteral("%s%s"));
-                                                                                                    uint8_t* value_685 = (void *)0;
+                                                                                                    uint8_t* value_688 = (uint8_t*)(((size_t)((uint8_t*)(&(fn->template_param))) + ((size_t)(used) * sizeof(uint8_t))));
+                                                                                                    size_t value_689 = (size_t)(sizeof(ParserArray128_u8)) - used;
+                                                                                                    uint8_t* value_690 = parse_types_ParserCString(StringLiteral("%s%s"));
+                                                                                                    uint8_t* value_691 = (void *)0;
                                                                                                     if (used != 0) {
-                                                                                                        uint8_t* value_686 = parse_types_ParserCString(StringLiteral(","));
-                                                                                                        value_685 = value_686;
+                                                                                                        uint8_t* value_692 = parse_types_ParserCString(StringLiteral(","));
+                                                                                                        value_691 = value_692;
                                                                                                     } else {
-                                                                                                        uint8_t* value_687 = parse_types_ParserCString(StringLiteral(""));
-                                                                                                        value_685 = value_687;
+                                                                                                        uint8_t* value_693 = parse_types_ParserCString(StringLiteral(""));
+                                                                                                        value_691 = value_693;
                                                                                                     }
-                                                                                                    zir_foreign_parse_source__snprintf(value_682, value_683, value_684, value_685, (uint8_t*)(((size_t)(type) + ((size_t)(1LL) * sizeof(uint8_t)))));
+                                                                                                    zir_foreign_parse_source__snprintf(value_688, value_689, value_690, value_691, (uint8_t*)(((size_t)(type) + ((size_t)(1LL) * sizeof(uint8_t)))));
                                                                                                     parse_types_ParserPost0(&(parameter));
                                                                                                 }
                                                                                                 zir_loop_continue_21: ;
@@ -4368,64 +4397,64 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                                                                                             zir_loop_break_21: ;
                                                                                         }
                                                                                         if ((int32_t)((int8_t)((fn->template_param)[0])) == 0) {
-                                                                                            ZirSourceSpan value_688 = fn->span;
-                                                                                            zir_foreign_parse_source__die_at(value_688, parse_types_ParserCString(StringLiteral("invalid polymorphic procedure parameter")));
+                                                                                            ZirSourceSpan value_694 = fn->span;
+                                                                                            zir_foreign_parse_source__die_at(value_694, parse_types_ParserCString(StringLiteral("invalid polymorphic procedure parameter")));
                                                                                             abort();
                                                                                         }
                                                                                         if (program_export != 0) {
-                                                                                            ZirSourceSpan value_689 = fn->span;
-                                                                                            zir_foreign_parse_source__die_at(value_689, parse_types_ParserCString(StringLiteral("#program_export requires a concrete procedure")));
+                                                                                            ZirSourceSpan value_695 = fn->span;
+                                                                                            zir_foreign_parse_source__die_at(value_695, parse_types_ParserCString(StringLiteral("#program_export requires a concrete procedure")));
                                                                                             abort();
                                                                                         }
-                                                                                        int32_t* value_690 = &(fn->is_template);
-                                                                                        (*value_690) = 1;
+                                                                                        int32_t* value_696 = &(fn->is_template);
+                                                                                        (*value_696) = 1;
                                                                                     }
                                                                                     if (modify_predicate != ((void *)0)) {
                                                                                         if (fn->is_template == 0) {
-                                                                                            ZirSourceSpan value_691 = fn->span;
-                                                                                            zir_foreign_parse_source__die_at(value_691, parse_types_ParserCString(StringLiteral("#modify requires a polymorphic procedure")));
+                                                                                            ZirSourceSpan value_697 = fn->span;
+                                                                                            zir_foreign_parse_source__die_at(value_697, parse_types_ParserCString(StringLiteral("#modify requires a polymorphic procedure")));
                                                                                             abort();
                                                                                         }
-                                                                                        const char ** value_692 = &(fn->modify_predicate);
-                                                                                        (*value_692) = (const char *)(modify_predicate);
+                                                                                        const char ** value_698 = &(fn->modify_predicate);
+                                                                                        (*value_698) = (const char *)(modify_predicate);
                                                                                     }
                                                                                     results_count = zir_foreign_parse_source__declare_multiple_results(module, (uint8_t*)(&((name_storage_34[0]).items)), (uint8_t*)(&((ret_storage_35[0]).items)), (size_t)(sizeof(ParserArray128_u8)), scope_public, scope_file, scope_package, (uint8_t*)(&(fn->template_param)), fn->span);
                                                                                     zir_foreign_parse_source__copy_text((uint8_t*)(&(fn->return_type)), (size_t)(sizeof(ParserArray128_u8)), (uint8_t*)(&((ret_storage_35[0]).items)));
-                                                                                    uint8_t* value_693 = (void *)0;
+                                                                                    uint8_t* value_699 = (void *)0;
                                                                                     if (results_count != 0 && !(fn->is_template != 0)) {
-                                                                                        value_693 = (uint8_t*)(&((ret_storage_35[0]).items));
+                                                                                        value_699 = (uint8_t*)(&((ret_storage_35[0]).items));
                                                                                     } else {
-                                                                                        uint8_t* value_694 = parse_types_ParserCString(StringLiteral(""));
-                                                                                        value_693 = value_694;
+                                                                                        uint8_t* value_700 = parse_types_ParserCString(StringLiteral(""));
+                                                                                        value_699 = value_700;
                                                                                     }
-                                                                                    zir_foreign_parse_source__copy_text((uint8_t*)(&(buffers->results_record.items)), (size_t)(sizeof(ParserArray128_u8)), value_693);
-                                                                                    int32_t* value_695 = &(fn->exported);
-                                                                                    (*value_695) = program_export;
+                                                                                    zir_foreign_parse_source__copy_text((uint8_t*)(&(buffers->results_record.items)), (size_t)(sizeof(ParserArray128_u8)), value_699);
+                                                                                    int32_t* value_701 = &(fn->exported);
+                                                                                    (*value_701) = program_export;
                                                                                     zir_foreign_parse_source__copy_text((uint8_t*)(&(fn->export_symbol)), (size_t)(sizeof(ParserArray128_u8)), (uint8_t*)(&(tables->program_export_symbol.items)));
                                                                                     program_export = 0;
-                                                                                    uint8_t* value_696 = &(tables->program_export_symbol.items[0]);
-                                                                                    (*value_696) = 0;
-                                                                                    int32_t* value_697 = &(fn->is_public);
-                                                                                    (*value_697) = scope_public;
-                                                                                    int32_t* value_698 = &(fn->is_file_private);
-                                                                                    (*value_698) = scope_file;
-                                                                                    int32_t* value_699 = &(fn->is_package_private);
-                                                                                    (*value_699) = scope_package;
+                                                                                    uint8_t* value_702 = &(tables->program_export_symbol.items[0]);
+                                                                                    (*value_702) = 0;
+                                                                                    int32_t* value_703 = &(fn->is_public);
+                                                                                    (*value_703) = scope_public;
+                                                                                    int32_t* value_704 = &(fn->is_file_private);
+                                                                                    (*value_704) = scope_file;
+                                                                                    int32_t* value_705 = &(fn->is_package_private);
+                                                                                    (*value_705) = scope_package;
                                                                                     authored_function = 0;
                                                                                     if (deferred_next == 0) {
-                                                                                        int32_t value_700 = 0;
+                                                                                        int32_t value_706 = 0;
                                                                                         if (tframe_count > 0) {
-                                                                                            value_700 = (buffers->tframes.items[((int32_t)((uint32_t)tframe_count - 1u))]).authored_arm;
+                                                                                            value_706 = (buffers->tframes.items[((int32_t)((uint32_t)tframe_count - 1u))]).authored_arm;
                                                                                         } else {
-                                                                                            value_700 = 0;
+                                                                                            value_706 = 0;
                                                                                         }
-                                                                                        int32_t source_arm = value_700;
+                                                                                        int32_t source_arm = value_706;
                                                                                         authored_function = zir_foreign_parse_source__AuthoredSourceAddFunction(module, source_arm, fn, authored_header, (int32_t)((uint32_t)(module->function_count) - 1u));
                                                                                         parse_source_validate_authored_native_overloads(module, authored_function);
-                                                                                        ZirModule* value_701 = module;
-                                                                                        int32_t value_702 = authored_function;
-                                                                                        String value_703 = ir_CText(authored_full_declaration);
-                                                                                        zir_foreign_parse_source__AuthoredSourceBeginBody(value_701, value_702, value_703, zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items[0])), pending_start_line, pending_start_column), &(tables->authored_capture));
+                                                                                        ZirModule* value_707 = module;
+                                                                                        int32_t value_708 = authored_function;
+                                                                                        String value_709 = ir_CText(authored_full_declaration);
+                                                                                        zir_foreign_parse_source__AuthoredSourceBeginBody(value_707, value_708, value_709, zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items[0])), pending_start_line, pending_start_column), &(tables->authored_capture));
                                                                                     }
                                                                                     zir_foreign_parse_source__SymbolLookupsChanged();
                                                                                     mode = 2;
@@ -4435,351 +4464,351 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                                                                                 zir_foreign_parse_source__CompilerFree((void*)(ret_storage_35));
                                                                                 zir_foreign_parse_source__CompilerFree((void*)(name_storage_34));
                                                                             } else {
-                                                                                bool value_704 = (uint32_t)(mode) == 0U;
-                                                                                bool value_705 = value_704;
-                                                                                if (value_705) {
-                                                                                    uint8_t* value_706 = t;
-                                                                                    bool value_707 = zir_foreign_parse_source__contains_source_directive(value_706, parse_types_ParserCString(StringLiteral("#global"))) != 0;
-                                                                                    value_705 = value_707;
+                                                                                bool value_710 = (uint32_t)(mode) == 0U;
+                                                                                bool value_711 = value_710;
+                                                                                if (value_711) {
+                                                                                    uint8_t* value_712 = t;
+                                                                                    bool value_713 = zir_foreign_parse_source__contains_source_directive(value_712, parse_types_ParserCString(StringLiteral("#global"))) != 0;
+                                                                                    value_711 = value_713;
                                                                                 }
-                                                                                if (value_705) {
-                                                                                    ZirSourceSpan value_708 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                                                                    zir_foreign_parse_source__die_at(value_708, parse_types_ParserCString(StringLiteral("#global is not Jai syntax; declare a variable with name: Type")));
+                                                                                if (value_711) {
+                                                                                    ZirSourceSpan value_714 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                                                                    zir_foreign_parse_source__die_at(value_714, parse_types_ParserCString(StringLiteral("#global is not Jai syntax; declare a variable with name: Type")));
                                                                                     abort();
                                                                                 } else {
-                                                                                    bool value_709 = (uint32_t)(mode) == 0U;
-                                                                                    bool value_710 = value_709;
-                                                                                    if (value_710) {
-                                                                                        bool value_711 = zir_foreign_parse_source__isalpha((int32_t)(t[0])) != 0;
-                                                                                        value_710 = (value_711 || (int32_t)((int8_t)(t[0])) == 95);
-                                                                                    }
-                                                                                    bool value_712 = value_710;
-                                                                                    bool value_713 = value_712;
-                                                                                    if (value_713) {
-                                                                                        uint8_t* value_714 = zir_foreign_parse_source__strchr(t, 58);
-                                                                                        value_713 = (value_714 != (uint8_t*)(((void *)0)));
-                                                                                    }
-                                                                                    bool value_715 = value_713;
+                                                                                    bool value_715 = (uint32_t)(mode) == 0U;
                                                                                     bool value_716 = value_715;
                                                                                     if (value_716) {
-                                                                                        uint8_t* value_717 = parse_source_code_colons(t);
-                                                                                        value_716 = (value_717 == (uint8_t*)(((void *)0)));
+                                                                                        bool value_717 = zir_foreign_parse_source__isalpha((int32_t)(t[0])) != 0;
+                                                                                        value_716 = (value_717 || (int32_t)((int8_t)(t[0])) == 95);
                                                                                     }
-                                                                                    if (value_716) {
-                                                                                        ZirModule* value_718 = module;
-                                                                                        uint8_t* value_719 = t;
-                                                                                        ZirSourceSpan value_720 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                                                                        zir_foreign_parse_source__parse_file_global(value_718, value_719, value_720, scope_public, scope_file, scope_package, (void *)0, (size_t)(0LL));
+                                                                                    bool value_718 = value_716;
+                                                                                    bool value_719 = value_718;
+                                                                                    if (value_719) {
+                                                                                        uint8_t* value_720 = zir_foreign_parse_source__strchr(t, 58);
+                                                                                        value_719 = (value_720 != (uint8_t*)(((void *)0)));
+                                                                                    }
+                                                                                    bool value_721 = value_719;
+                                                                                    bool value_722 = value_721;
+                                                                                    if (value_722) {
+                                                                                        uint8_t* value_723 = parse_source_code_colons(t);
+                                                                                        value_722 = (value_723 == (uint8_t*)(((void *)0)));
+                                                                                    }
+                                                                                    if (value_722) {
+                                                                                        ZirModule* value_724 = module;
+                                                                                        uint8_t* value_725 = t;
+                                                                                        ZirSourceSpan value_726 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                                                                        zir_foreign_parse_source__parse_file_global(value_724, value_725, value_726, scope_public, scope_file, scope_package, (void *)0, (size_t)(0LL));
                                                                                     } else {
-                                                                                        bool value_721 = (uint32_t)(mode) == 0U;
-                                                                                        bool value_722 = value_721;
-                                                                                        if (value_722) {
-                                                                                            uint8_t* value_723 = parse_source_code_colons(t);
-                                                                                            value_722 = (value_723 != (uint8_t*)(((void *)0)));
+                                                                                        bool value_727 = (uint32_t)(mode) == 0U;
+                                                                                        bool value_728 = value_727;
+                                                                                        if (value_728) {
+                                                                                            uint8_t* value_729 = parse_source_code_colons(t);
+                                                                                            value_728 = (value_729 != (uint8_t*)(((void *)0)));
                                                                                         }
-                                                                                        bool value_724 = value_722;
-                                                                                        bool value_725 = value_724;
-                                                                                        if (value_725) {
-                                                                                            uint8_t* value_726 = t;
-                                                                                            bool value_727 = zir_foreign_parse_source__contains_source_directive(value_726, parse_types_ParserCString(StringLiteral("#type"))) != 0;
-                                                                                            value_725 = value_727;
+                                                                                        bool value_730 = value_728;
+                                                                                        bool value_731 = value_730;
+                                                                                        if (value_731) {
+                                                                                            uint8_t* value_732 = t;
+                                                                                            bool value_733 = zir_foreign_parse_source__contains_source_directive(value_732, parse_types_ParserCString(StringLiteral("#type"))) != 0;
+                                                                                            value_731 = value_733;
                                                                                         }
-                                                                                        if (value_725) {
-                                                                                            ZirSourceSpan value_728 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                                                                            zir_foreign_parse_source__die_at(value_728, parse_types_ParserCString(StringLiteral("C declarator #type is not Jai syntax; use Name :: #type (arguments) -> Result;")));
+                                                                                        if (value_731) {
+                                                                                            ZirSourceSpan value_734 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                                                                            zir_foreign_parse_source__die_at(value_734, parse_types_ParserCString(StringLiteral("C declarator #type is not Jai syntax; use Name :: #type (arguments) -> Result;")));
                                                                                             abort();
                                                                                         } else {
-                                                                                            bool value_729 = (uint32_t)(mode) == 0U;
-                                                                                            bool value_730 = value_729;
-                                                                                            if (value_730) {
-                                                                                                uint8_t* value_731 = parse_source_code_colons(t);
-                                                                                                value_730 = (value_731 != (uint8_t*)(((void *)0)));
+                                                                                            bool value_735 = (uint32_t)(mode) == 0U;
+                                                                                            bool value_736 = value_735;
+                                                                                            if (value_736) {
+                                                                                                uint8_t* value_737 = parse_source_code_colons(t);
+                                                                                                value_736 = (value_737 != (uint8_t*)(((void *)0)));
                                                                                             }
-                                                                                            bool value_732 = value_730;
-                                                                                            bool value_733 = value_732;
-                                                                                            if (value_733) {
-                                                                                                uint8_t* value_734 = parse_source_code_colons(t);
-                                                                                                uint8_t* value_735 = zir_foreign_parse_source__skip_ws((uint8_t*)(((size_t)(value_734) + ((size_t)(2LL) * sizeof(uint8_t)))));
-                                                                                                bool value_736 = zir_foreign_parse_source__starts_word(value_735, parse_types_ParserCString(StringLiteral("specialize"))) != 0;
-                                                                                                value_733 = value_736;
+                                                                                            bool value_738 = value_736;
+                                                                                            bool value_739 = value_738;
+                                                                                            if (value_739) {
+                                                                                                uint8_t* value_740 = parse_source_code_colons(t);
+                                                                                                uint8_t* value_741 = zir_foreign_parse_source__skip_ws((uint8_t*)(((size_t)(value_740) + ((size_t)(2LL) * sizeof(uint8_t)))));
+                                                                                                bool value_742 = zir_foreign_parse_source__starts_word(value_741, parse_types_ParserCString(StringLiteral("specialize"))) != 0;
+                                                                                                value_739 = value_742;
                                                                                             }
-                                                                                            if (value_733) {
-                                                                                                ZirSourceSpan value_737 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                                                                                zir_foreign_parse_source__die_at(value_737, parse_types_ParserCString(StringLiteral("use Jai-style type application: Name :: Generic(Type)")));
+                                                                                            if (value_739) {
+                                                                                                ZirSourceSpan value_743 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                                                                                zir_foreign_parse_source__die_at(value_743, parse_types_ParserCString(StringLiteral("use Jai-style type application: Name :: Generic(Type)")));
                                                                                                 abort();
                                                                                             } else {
-                                                                                                bool value_738 = (uint32_t)(mode) == 0U;
-                                                                                                bool value_739 = value_738;
-                                                                                                if (value_739) {
-                                                                                                    uint8_t* value_740 = parse_source_code_colons(t);
-                                                                                                    value_739 = (value_740 != (uint8_t*)(((void *)0)));
+                                                                                                bool value_744 = (uint32_t)(mode) == 0U;
+                                                                                                bool value_745 = value_744;
+                                                                                                if (value_745) {
+                                                                                                    uint8_t* value_746 = parse_source_code_colons(t);
+                                                                                                    value_745 = (value_746 != (uint8_t*)(((void *)0)));
                                                                                                 }
-                                                                                                bool value_741 = value_739;
-                                                                                                bool value_742 = value_741;
-                                                                                                if (value_742) {
-                                                                                                    uint8_t* value_743 = parse_source_code_colons(t);
-                                                                                                    uint8_t* value_744 = zir_foreign_parse_source__skip_ws((uint8_t*)(((size_t)(value_743) + ((size_t)(2LL) * sizeof(uint8_t)))));
-                                                                                                    bool value_745 = zir_foreign_parse_source__starts_word(value_744, parse_types_ParserCString(StringLiteral("struct"))) != 0;
-                                                                                                    value_742 = !value_745;
+                                                                                                bool value_747 = value_745;
+                                                                                                bool value_748 = value_747;
+                                                                                                if (value_748) {
+                                                                                                    uint8_t* value_749 = parse_source_code_colons(t);
+                                                                                                    uint8_t* value_750 = zir_foreign_parse_source__skip_ws((uint8_t*)(((size_t)(value_749) + ((size_t)(2LL) * sizeof(uint8_t)))));
+                                                                                                    bool value_751 = zir_foreign_parse_source__starts_word(value_750, parse_types_ParserCString(StringLiteral("struct"))) != 0;
+                                                                                                    value_748 = !value_751;
                                                                                                 }
-                                                                                                bool value_746 = value_742;
-                                                                                                bool value_747 = value_746;
-                                                                                                if (value_747) {
-                                                                                                    uint8_t* value_748 = parse_source_code_colons(t);
-                                                                                                    uint8_t* value_749 = zir_foreign_parse_source__skip_ws((uint8_t*)(((size_t)(value_748) + ((size_t)(2LL) * sizeof(uint8_t)))));
-                                                                                                    bool value_750 = zir_foreign_parse_source__starts_word(value_749, parse_types_ParserCString(StringLiteral("union"))) != 0;
-                                                                                                    value_747 = !value_750;
+                                                                                                bool value_752 = value_748;
+                                                                                                bool value_753 = value_752;
+                                                                                                if (value_753) {
+                                                                                                    uint8_t* value_754 = parse_source_code_colons(t);
+                                                                                                    uint8_t* value_755 = zir_foreign_parse_source__skip_ws((uint8_t*)(((size_t)(value_754) + ((size_t)(2LL) * sizeof(uint8_t)))));
+                                                                                                    bool value_756 = zir_foreign_parse_source__starts_word(value_755, parse_types_ParserCString(StringLiteral("union"))) != 0;
+                                                                                                    value_753 = !value_756;
                                                                                                 }
-                                                                                                bool value_751 = value_747;
-                                                                                                bool value_752 = value_751;
-                                                                                                if (value_752) {
-                                                                                                    uint8_t* value_753 = parse_source_code_colons(t);
-                                                                                                    uint8_t* value_754 = zir_foreign_parse_source__skip_ws((uint8_t*)(((size_t)(value_753) + ((size_t)(2LL) * sizeof(uint8_t)))));
-                                                                                                    bool value_755 = zir_foreign_parse_source__starts_word(value_754, parse_types_ParserCString(StringLiteral("enum"))) != 0;
-                                                                                                    value_752 = !value_755;
+                                                                                                bool value_757 = value_753;
+                                                                                                bool value_758 = value_757;
+                                                                                                if (value_758) {
+                                                                                                    uint8_t* value_759 = parse_source_code_colons(t);
+                                                                                                    uint8_t* value_760 = zir_foreign_parse_source__skip_ws((uint8_t*)(((size_t)(value_759) + ((size_t)(2LL) * sizeof(uint8_t)))));
+                                                                                                    bool value_761 = zir_foreign_parse_source__starts_word(value_760, parse_types_ParserCString(StringLiteral("enum"))) != 0;
+                                                                                                    value_758 = !value_761;
                                                                                                 }
-                                                                                                bool value_756 = value_752;
-                                                                                                bool value_757 = value_756;
-                                                                                                if (value_757) {
-                                                                                                    uint8_t* value_758 = parse_source_code_colons(t);
-                                                                                                    uint8_t* value_759 = zir_foreign_parse_source__skip_ws((uint8_t*)(((size_t)(value_758) + ((size_t)(2LL) * sizeof(uint8_t)))));
-                                                                                                    bool value_760 = zir_foreign_parse_source__starts_word(value_759, parse_types_ParserCString(StringLiteral("enum_flags"))) != 0;
-                                                                                                    value_757 = !value_760;
+                                                                                                bool value_762 = value_758;
+                                                                                                bool value_763 = value_762;
+                                                                                                if (value_763) {
+                                                                                                    uint8_t* value_764 = parse_source_code_colons(t);
+                                                                                                    uint8_t* value_765 = zir_foreign_parse_source__skip_ws((uint8_t*)(((size_t)(value_764) + ((size_t)(2LL) * sizeof(uint8_t)))));
+                                                                                                    bool value_766 = zir_foreign_parse_source__starts_word(value_765, parse_types_ParserCString(StringLiteral("enum_flags"))) != 0;
+                                                                                                    value_763 = !value_766;
                                                                                                 }
-                                                                                                bool value_761 = value_757;
-                                                                                                bool value_762 = value_761;
-                                                                                                if (value_762) {
-                                                                                                    uint8_t* value_763 = parse_source_code_colons(t);
-                                                                                                    uint8_t* value_764 = zir_foreign_parse_source__skip_ws((uint8_t*)(((size_t)(value_763) + ((size_t)(2LL) * sizeof(uint8_t)))));
-                                                                                                    bool value_765 = zir_foreign_parse_source__starts_word(value_764, parse_types_ParserCString(StringLiteral("variant"))) != 0;
-                                                                                                    value_762 = !value_765;
+                                                                                                bool value_767 = value_763;
+                                                                                                bool value_768 = value_767;
+                                                                                                if (value_768) {
+                                                                                                    uint8_t* value_769 = parse_source_code_colons(t);
+                                                                                                    uint8_t* value_770 = zir_foreign_parse_source__skip_ws((uint8_t*)(((size_t)(value_769) + ((size_t)(2LL) * sizeof(uint8_t)))));
+                                                                                                    bool value_771 = zir_foreign_parse_source__starts_word(value_770, parse_types_ParserCString(StringLiteral("variant"))) != 0;
+                                                                                                    value_768 = !value_771;
                                                                                                 }
-                                                                                                bool value_766 = value_762;
-                                                                                                bool value_767 = value_766;
-                                                                                                if (value_767) {
-                                                                                                    bool value_768 = zir_foreign_parse_source__looks_like_function_header(t) != 0;
-                                                                                                    value_767 = !value_768;
+                                                                                                bool value_772 = value_768;
+                                                                                                bool value_773 = value_772;
+                                                                                                if (value_773) {
+                                                                                                    bool value_774 = zir_foreign_parse_source__looks_like_function_header(t) != 0;
+                                                                                                    value_773 = !value_774;
                                                                                                 }
-                                                                                                if (value_767) {
+                                                                                                if (value_773) {
                                                                                                     parse_source_parse_file_constant(t, path, line_no, module, buffers, &(tables->consts), &(tables->future_constants), &(tables->compile_context), scope_public, scope_file, scope_package);
                                                                                                 } else {
-                                                                                                    bool value_769 = (uint32_t)(mode) == 0U;
-                                                                                                    bool value_770 = value_769;
-                                                                                                    if (value_770) {
-                                                                                                        uint8_t* value_771 = parse_source_code_colons(t);
-                                                                                                        value_770 = (value_771 != (uint8_t*)(((void *)0)));
+                                                                                                    bool value_775 = (uint32_t)(mode) == 0U;
+                                                                                                    bool value_776 = value_775;
+                                                                                                    if (value_776) {
+                                                                                                        uint8_t* value_777 = parse_source_code_colons(t);
+                                                                                                        value_776 = (value_777 != (uint8_t*)(((void *)0)));
                                                                                                     }
-                                                                                                    if (value_770) {
+                                                                                                    if (value_776) {
                                                                                                         uint8_t* colons = parse_source_code_colons(t);
                                                                                                         uint8_t* after = (uint8_t*)(((size_t)(colons) + ((size_t)(2LL) * sizeof(uint8_t))));
-                                                                                                        void* value_772 = zir_foreign_parse_source__AllocateOrExit(sizeof(ParserArray128_u8));
-                                                                                                        ParserArray128_u8* tname_storage_40 = (ParserArray128_u8*)(value_772);
+                                                                                                        void* value_778 = zir_foreign_parse_source__AllocateOrExit(sizeof(ParserArray128_u8));
+                                                                                                        ParserArray128_u8* tname_storage_40 = (ParserArray128_u8*)(value_778);
                                                                                                         zir_foreign_parse_source__memset((void*)(tname_storage_40), 0, sizeof(ParserArray128_u8));
                                                                                                         size_t tn = (size_t)(0LL);
                                                                                                         after = zir_foreign_parse_source__skip_ws(after);
-                                                                                                        uint8_t* value_773 = after;
-                                                                                                        if (zir_foreign_parse_source__starts_word(value_773, parse_types_ParserCString(StringLiteral("variant"))) != 0) {
-                                                                                                            ZirSourceSpan value_774 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                                                                                            zir_foreign_parse_source__die_at(value_774, parse_types_ParserCString(StringLiteral("variant declarations are not Jai syntax; use a struct or union")));
+                                                                                                        uint8_t* value_779 = after;
+                                                                                                        if (zir_foreign_parse_source__starts_word(value_779, parse_types_ParserCString(StringLiteral("variant"))) != 0) {
+                                                                                                            ZirSourceSpan value_780 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                                                                                            zir_foreign_parse_source__die_at(value_780, parse_types_ParserCString(StringLiteral("variant declarations are not Jai syntax; use a struct or union")));
                                                                                                             abort();
                                                                                                         }
-                                                                                                        uint8_t* value_775 = after;
-                                                                                                        bool value_776 = zir_foreign_parse_source__strncmp(value_775, parse_types_ParserCString(StringLiteral("enum_flags")), (size_t)(10LL)) == 0;
-                                                                                                        bool value_777 = value_776;
-                                                                                                        if (value_777) {
-                                                                                                            bool value_778 = (int32_t)((int8_t)(after[10])) == 0;
-                                                                                                            bool value_779 = value_778 || zir_foreign_parse_source__isspace((int32_t)(after[10])) != 0;
-                                                                                                            value_777 = (value_779 || (int32_t)((int8_t)(after[10])) == 123);
+                                                                                                        uint8_t* value_781 = after;
+                                                                                                        bool value_782 = zir_foreign_parse_source__strncmp(value_781, parse_types_ParserCString(StringLiteral("enum_flags")), (size_t)(10LL)) == 0;
+                                                                                                        bool value_783 = value_782;
+                                                                                                        if (value_783) {
+                                                                                                            bool value_784 = (int32_t)((int8_t)(after[10])) == 0;
+                                                                                                            bool value_785 = value_784 || zir_foreign_parse_source__isspace((int32_t)(after[10])) != 0;
+                                                                                                            value_783 = (value_785 || (int32_t)((int8_t)(after[10])) == 123);
                                                                                                         }
-                                                                                                        int32_t value_780 = 0;
-                                                                                                        if (value_777) {
-                                                                                                            value_780 = 1;
+                                                                                                        int32_t value_786 = 0;
+                                                                                                        if (value_783) {
+                                                                                                            value_786 = 1;
                                                                                                         }
-                                                                                                        int32_t enum_flags = value_780;
-                                                                                                        bool value_781 = enum_flags != 0;
-                                                                                                        bool value_782 = value_781;
-                                                                                                        if (!value_782) {
-                                                                                                            uint8_t* value_783 = after;
-                                                                                                            bool value_784 = zir_foreign_parse_source__strncmp(value_783, parse_types_ParserCString(StringLiteral("enum")), (size_t)(4LL)) == 0;
-                                                                                                            bool value_785 = value_784;
-                                                                                                            if (value_785) {
-                                                                                                                bool value_786 = (int32_t)((int8_t)(after[4])) == 0;
-                                                                                                                bool value_787 = value_786 || zir_foreign_parse_source__isspace((int32_t)(after[4])) != 0;
-                                                                                                                value_785 = (value_787 || (int32_t)((int8_t)(after[4])) == 123);
+                                                                                                        int32_t enum_flags = value_786;
+                                                                                                        bool value_787 = enum_flags != 0;
+                                                                                                        bool value_788 = value_787;
+                                                                                                        if (!value_788) {
+                                                                                                            uint8_t* value_789 = after;
+                                                                                                            bool value_790 = zir_foreign_parse_source__strncmp(value_789, parse_types_ParserCString(StringLiteral("enum")), (size_t)(4LL)) == 0;
+                                                                                                            bool value_791 = value_790;
+                                                                                                            if (value_791) {
+                                                                                                                bool value_792 = (int32_t)((int8_t)(after[4])) == 0;
+                                                                                                                bool value_793 = value_792 || zir_foreign_parse_source__isspace((int32_t)(after[4])) != 0;
+                                                                                                                value_791 = (value_793 || (int32_t)((int8_t)(after[4])) == 123);
                                                                                                             }
-                                                                                                            value_782 = value_785;
+                                                                                                            value_788 = value_791;
                                                                                                         }
-                                                                                                        int32_t value_788 = 0;
-                                                                                                        if (value_782) {
-                                                                                                            value_788 = 1;
+                                                                                                        int32_t value_794 = 0;
+                                                                                                        if (value_788) {
+                                                                                                            value_794 = 1;
                                                                                                         }
-                                                                                                        int32_t named_enum = value_788;
-                                                                                                        uint8_t* value_789 = after;
-                                                                                                        bool value_790 = zir_foreign_parse_source__strncmp(value_789, parse_types_ParserCString(StringLiteral("union")), (size_t)(5LL)) == 0;
-                                                                                                        bool value_791 = value_790;
-                                                                                                        if (value_791) {
-                                                                                                            bool value_792 = (int32_t)((int8_t)(after[5])) == 0 || (int32_t)((int8_t)(after[5])) == 32 || (int32_t)((int8_t)(after[5])) == 40;
-                                                                                                            value_791 = (value_792 || (int32_t)((int8_t)(after[5])) == 123);
+                                                                                                        int32_t named_enum = value_794;
+                                                                                                        uint8_t* value_795 = after;
+                                                                                                        bool value_796 = zir_foreign_parse_source__strncmp(value_795, parse_types_ParserCString(StringLiteral("union")), (size_t)(5LL)) == 0;
+                                                                                                        bool value_797 = value_796;
+                                                                                                        if (value_797) {
+                                                                                                            bool value_798 = (int32_t)((int8_t)(after[5])) == 0 || (int32_t)((int8_t)(after[5])) == 32 || (int32_t)((int8_t)(after[5])) == 40;
+                                                                                                            value_797 = (value_798 || (int32_t)((int8_t)(after[5])) == 123);
                                                                                                         }
-                                                                                                        int32_t value_793 = 0;
-                                                                                                        if (value_791) {
-                                                                                                            value_793 = 1;
+                                                                                                        int32_t value_799 = 0;
+                                                                                                        if (value_797) {
+                                                                                                            value_799 = 1;
                                                                                                         }
-                                                                                                        int32_t named_union = value_793;
-                                                                                                        uint8_t* value_794 = after;
-                                                                                                        bool value_795 = zir_foreign_parse_source__strncmp(value_794, parse_types_ParserCString(StringLiteral("struct")), (size_t)(6LL)) == 0;
-                                                                                                        bool value_796 = value_795;
-                                                                                                        if (value_796) {
-                                                                                                            bool value_797 = (int32_t)((int8_t)(after[6])) == 0 || (int32_t)((int8_t)(after[6])) == 32 || (int32_t)((int8_t)(after[6])) == 40;
-                                                                                                            value_796 = (value_797 || (int32_t)((int8_t)(after[6])) == 123);
+                                                                                                        int32_t named_union = value_799;
+                                                                                                        uint8_t* value_800 = after;
+                                                                                                        bool value_801 = zir_foreign_parse_source__strncmp(value_800, parse_types_ParserCString(StringLiteral("struct")), (size_t)(6LL)) == 0;
+                                                                                                        bool value_802 = value_801;
+                                                                                                        if (value_802) {
+                                                                                                            bool value_803 = (int32_t)((int8_t)(after[6])) == 0 || (int32_t)((int8_t)(after[6])) == 32 || (int32_t)((int8_t)(after[6])) == 40;
+                                                                                                            value_802 = (value_803 || (int32_t)((int8_t)(after[6])) == 123);
                                                                                                         }
-                                                                                                        if (value_796 || named_union != 0 || named_enum != 0) {
+                                                                                                        if (value_802 || named_union != 0 || named_enum != 0) {
                                                                                                             uint8_t* q = t;
                                                                                                             ZirType* ty = (void *)0;
                                                                                                             while (true) {
-                                                                                                                bool value_798 = q < colons;
-                                                                                                                bool value_799 = value_798;
-                                                                                                                if (value_799) {
-                                                                                                                    bool value_800 = zir_foreign_parse_source__isalnum((int32_t)(q[0])) != 0;
-                                                                                                                    value_799 = (value_800 || (int32_t)((int8_t)(q[0])) == 95);
+                                                                                                                bool value_804 = q < colons;
+                                                                                                                bool value_805 = value_804;
+                                                                                                                if (value_805) {
+                                                                                                                    bool value_806 = zir_foreign_parse_source__isalnum((int32_t)(q[0])) != 0;
+                                                                                                                    value_805 = (value_806 || (int32_t)((int8_t)(q[0])) == 95);
                                                                                                                 }
-                                                                                                                if (!(value_799 && tn + (size_t)(1LL) < (size_t)(sizeof(ParserArray128_u8)))) { break; }
+                                                                                                                if (!(value_805 && tn + (size_t)(1LL) < (size_t)(sizeof(ParserArray128_u8)))) { break; }
                                                                                                                 bool loop_128 = true;
                                                                                                                 (void)loop_128;
-                                                                                                                size_t value_801 = parse_types_ParserPost5(&(tn));
-                                                                                                                uint8_t* value_802 = &(((tname_storage_40[0]).items)[value_801]);
-                                                                                                                uint8_t* value_803 = parse_types_ParserPost2(&(q));
-                                                                                                                (*value_802) = value_803[0];
+                                                                                                                size_t value_807 = parse_types_ParserPost5(&(tn));
+                                                                                                                uint8_t* value_808 = &(((tname_storage_40[0]).items)[value_807]);
+                                                                                                                uint8_t* value_809 = parse_types_ParserPost2(&(q));
+                                                                                                                (*value_808) = value_809[0];
                                                                                                             }
-                                                                                                            uint8_t* value_804 = &(((tname_storage_40[0]).items)[tn]);
-                                                                                                            (*value_804) = 0;
-                                                                                                            void* value_805 = zir_foreign_parse_source__AllocateOrExit(sizeof(ParserArray128_u8));
-                                                                                                            ParserArray128_u8* parameters_storage_41 = (ParserArray128_u8*)(value_805);
+                                                                                                            uint8_t* value_810 = &(((tname_storage_40[0]).items)[tn]);
+                                                                                                            (*value_810) = 0;
+                                                                                                            void* value_811 = zir_foreign_parse_source__AllocateOrExit(sizeof(ParserArray128_u8));
+                                                                                                            ParserArray128_u8* parameters_storage_41 = (ParserArray128_u8*)(value_811);
                                                                                                             zir_foreign_parse_source__memset((void*)(parameters_storage_41), 0, sizeof(ParserArray128_u8));
-                                                                                                            uint8_t* value_806 = (uint8_t*)(parameters_storage_41);
-                                                                                                            zir_foreign_parse_source__copy_text(value_806, sizeof(ParserArray128_u8), parse_types_ParserCString(StringLiteral("")));
-                                                                                                            uint8_t* value_807 = zir_foreign_parse_source__skip_ws(q);
-                                                                                                            if (value_807 != colons) {
-                                                                                                                ZirSourceSpan value_808 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                                                                                                zir_foreign_parse_source__die_at(value_808, parse_types_ParserCString(StringLiteral("type declarations require a plain name before ::")));
+                                                                                                            uint8_t* value_812 = (uint8_t*)(parameters_storage_41);
+                                                                                                            zir_foreign_parse_source__copy_text(value_812, sizeof(ParserArray128_u8), parse_types_ParserCString(StringLiteral("")));
+                                                                                                            uint8_t* value_813 = zir_foreign_parse_source__skip_ws(q);
+                                                                                                            if (value_813 != colons) {
+                                                                                                                ZirSourceSpan value_814 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                                                                                                zir_foreign_parse_source__die_at(value_814, parse_types_ParserCString(StringLiteral("type declarations require a plain name before ::")));
                                                                                                                 abort();
                                                                                                             }
-                                                                                                            bool value_809 = zir_foreign_parse_source__is_identifier_text((uint8_t*)(&((tname_storage_40[0]).items))) != 0;
-                                                                                                            if (!value_809) {
-                                                                                                                ZirSourceSpan value_810 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                                                                                                zir_foreign_parse_source__die_at(value_810, parse_types_ParserCString(StringLiteral("invalid type name")));
+                                                                                                            bool value_815 = zir_foreign_parse_source__is_identifier_text((uint8_t*)(&((tname_storage_40[0]).items))) != 0;
+                                                                                                            if (!value_815) {
+                                                                                                                ZirSourceSpan value_816 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                                                                                                zir_foreign_parse_source__die_at(value_816, parse_types_ParserCString(StringLiteral("invalid type name")));
                                                                                                                 abort();
                                                                                                             }
-                                                                                                            uint8_t* value_811 = after;
-                                                                                                            bool value_812 = zir_foreign_parse_source__strncmp(value_811, parse_types_ParserCString(StringLiteral("struct")), (size_t)(6LL)) == 0;
-                                                                                                            bool value_813 = value_812 || named_union != 0;
-                                                                                                            bool value_814 = value_813;
-                                                                                                            if (value_814) {
-                                                                                                                uint8_t* value_815 = after;
-                                                                                                                uint8_t* value_816 = (void *)0;
+                                                                                                            uint8_t* value_817 = after;
+                                                                                                            bool value_818 = zir_foreign_parse_source__strncmp(value_817, parse_types_ParserCString(StringLiteral("struct")), (size_t)(6LL)) == 0;
+                                                                                                            bool value_819 = value_818 || named_union != 0;
+                                                                                                            bool value_820 = value_819;
+                                                                                                            if (value_820) {
+                                                                                                                uint8_t* value_821 = after;
+                                                                                                                uint8_t* value_822 = (void *)0;
                                                                                                                 if (named_union != 0) {
-                                                                                                                    uint8_t* value_817 = parse_types_ParserCString(StringLiteral("union"));
-                                                                                                                    value_816 = value_817;
+                                                                                                                    uint8_t* value_823 = parse_types_ParserCString(StringLiteral("union"));
+                                                                                                                    value_822 = value_823;
                                                                                                                 } else {
-                                                                                                                    uint8_t* value_818 = parse_types_ParserCString(StringLiteral("struct"));
-                                                                                                                    value_816 = value_818;
+                                                                                                                    uint8_t* value_824 = parse_types_ParserCString(StringLiteral("struct"));
+                                                                                                                    value_822 = value_824;
                                                                                                                 }
-                                                                                                                bool value_819 = zir_foreign_parse_source__parse_type_parameters(value_815, value_816, (uint8_t*)(&((parameters_storage_41[0]).items)), (size_t)(sizeof(ParserArray128_u8))) != 0;
-                                                                                                                value_814 = !value_819;
+                                                                                                                bool value_825 = zir_foreign_parse_source__parse_type_parameters(value_821, value_822, (uint8_t*)(&((parameters_storage_41[0]).items)), (size_t)(sizeof(ParserArray128_u8))) != 0;
+                                                                                                                value_820 = !value_825;
                                                                                                             }
-                                                                                                            if (value_814) {
-                                                                                                                ZirSourceSpan value_820 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                                                                                                zir_foreign_parse_source__die_at(value_820, parse_types_ParserCString(StringLiteral("polymorphic type parameters require (T: Type, ...)")));
+                                                                                                            if (value_820) {
+                                                                                                                ZirSourceSpan value_826 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                                                                                                zir_foreign_parse_source__die_at(value_826, parse_types_ParserCString(StringLiteral("polymorphic type parameters require (T: Type, ...)")));
                                                                                                                 abort();
                                                                                                             }
-                                                                                                            ZirModule* value_821 = module;
-                                                                                                            ty = zir_foreign_parse_source__ModuleAddType(value_821, (uint8_t*)(&((tname_storage_40[0]).items)), zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1));
+                                                                                                            ZirModule* value_827 = module;
+                                                                                                            ty = zir_foreign_parse_source__ModuleAddType(value_827, (uint8_t*)(&((tname_storage_40[0]).items)), zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1));
                                                                                                             if (ty != (ZirType*)(((void *)0))) {
-                                                                                                                int32_t* value_822 = &(ty->is_public);
-                                                                                                                (*value_822) = scope_public;
-                                                                                                                int32_t* value_823 = &(ty->is_file_private);
-                                                                                                                (*value_823) = scope_file;
-                                                                                                                int32_t* value_824 = &(ty->is_package_private);
-                                                                                                                (*value_824) = scope_package;
-                                                                                                                int32_t* value_825 = &(ty->is_enum);
-                                                                                                                (*value_825) = named_enum;
-                                                                                                                int32_t* value_826 = &(ty->is_union);
-                                                                                                                (*value_826) = named_union;
-                                                                                                                int32_t* value_827 = &(ty->is_enum_flags);
-                                                                                                                (*value_827) = enum_flags;
+                                                                                                                int32_t* value_828 = &(ty->is_public);
+                                                                                                                (*value_828) = scope_public;
+                                                                                                                int32_t* value_829 = &(ty->is_file_private);
+                                                                                                                (*value_829) = scope_file;
+                                                                                                                int32_t* value_830 = &(ty->is_package_private);
+                                                                                                                (*value_830) = scope_package;
+                                                                                                                int32_t* value_831 = &(ty->is_enum);
+                                                                                                                (*value_831) = named_enum;
+                                                                                                                int32_t* value_832 = &(ty->is_union);
+                                                                                                                (*value_832) = named_union;
+                                                                                                                int32_t* value_833 = &(ty->is_enum_flags);
+                                                                                                                (*value_833) = enum_flags;
                                                                                                                 if (ty->is_enum != 0) {
                                                                                                                     zir_foreign_parse_source__parse_enum_backing(ty, after);
                                                                                                                 }
-                                                                                                                int32_t* value_828 = &(ty->is_record_template);
-                                                                                                                bool value_829 = (int32_t)((int8_t)(((parameters_storage_41[0]).items)[0])) != 0;
-                                                                                                                bool value_830 = value_829;
-                                                                                                                if (value_830) {
-                                                                                                                    uint8_t* value_831 = after;
-                                                                                                                    bool value_832 = zir_foreign_parse_source__strncmp(value_831, parse_types_ParserCString(StringLiteral("struct")), (size_t)(6LL)) == 0;
-                                                                                                                    value_830 = (value_832 || named_union != 0);
+                                                                                                                int32_t* value_834 = &(ty->is_record_template);
+                                                                                                                bool value_835 = (int32_t)((int8_t)(((parameters_storage_41[0]).items)[0])) != 0;
+                                                                                                                bool value_836 = value_835;
+                                                                                                                if (value_836) {
+                                                                                                                    uint8_t* value_837 = after;
+                                                                                                                    bool value_838 = zir_foreign_parse_source__strncmp(value_837, parse_types_ParserCString(StringLiteral("struct")), (size_t)(6LL)) == 0;
+                                                                                                                    value_836 = (value_838 || named_union != 0);
                                                                                                                 }
-                                                                                                                int32_t value_833 = 0;
-                                                                                                                if (value_830) {
-                                                                                                                    value_833 = 1;
+                                                                                                                int32_t value_839 = 0;
+                                                                                                                if (value_836) {
+                                                                                                                    value_839 = 1;
                                                                                                                 }
-                                                                                                                (*value_828) = value_833;
+                                                                                                                (*value_834) = value_839;
                                                                                                                 zir_foreign_parse_source__copy_text((uint8_t*)(&(ty->template_params)), (size_t)(sizeof(ParserArray128_u8)), (uint8_t*)(&((parameters_storage_41[0]).items)));
-                                                                                                                uint8_t* value_834 = after;
-                                                                                                                uint8_t* value_835 = zir_foreign_parse_source__strstr(value_834, parse_types_ParserCString(StringLiteral("#extern")));
-                                                                                                                if (value_835 != (uint8_t*)(((void *)0))) {
-                                                                                                                    ZirSourceSpan value_836 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                                                                                                    zir_foreign_parse_source__die_at(value_836, parse_types_ParserCString(StringLiteral("#extern is not Jai syntax for a type declaration")));
+                                                                                                                uint8_t* value_840 = after;
+                                                                                                                uint8_t* value_841 = zir_foreign_parse_source__strstr(value_840, parse_types_ParserCString(StringLiteral("#extern")));
+                                                                                                                if (value_841 != (uint8_t*)(((void *)0))) {
+                                                                                                                    ZirSourceSpan value_842 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                                                                                                    zir_foreign_parse_source__die_at(value_842, parse_types_ParserCString(StringLiteral("#extern is not Jai syntax for a type declaration")));
                                                                                                                     abort();
                                                                                                                 }
                                                                                                                 uint8_t* opening = zir_foreign_parse_source__strchr(after, 123);
                                                                                                                 uint8_t* closing = parse_source_record_body_close(opening);
                                                                                                                 if (closing != (uint8_t*)(((void *)0))) {
-                                                                                                                    ptrdiff_t value_837 = ((ptrdiff_t)(((size_t)(closing) - (size_t)(opening))) / (ptrdiff_t)(sizeof(uint8_t))) - (ptrdiff_t)(1LL);
-                                                                                                                    size_t body_length = (size_t)(value_837);
+                                                                                                                    ptrdiff_t value_843 = ((ptrdiff_t)(((size_t)(closing) - (size_t)(opening))) / (ptrdiff_t)(sizeof(uint8_t))) - (ptrdiff_t)(1LL);
+                                                                                                                    size_t body_length = (size_t)(value_843);
                                                                                                                     if (ty->is_record_template != 0) {
                                                                                                                         if (body_length + (size_t)(1LL) >= (size_t)(sizeof(ParserArray8192_u8))) {
-                                                                                                                            ZirSourceSpan value_838 = ty->span;
-                                                                                                                            zir_foreign_parse_source__die_at(value_838, parse_types_ParserCString(StringLiteral("generic record body exceeds size limit")));
+                                                                                                                            ZirSourceSpan value_844 = ty->span;
+                                                                                                                            zir_foreign_parse_source__die_at(value_844, parse_types_ParserCString(StringLiteral("generic record body exceeds size limit")));
                                                                                                                             abort();
                                                                                                                         }
                                                                                                                         zir_foreign_parse_source__memcpy((void*)((uint8_t*)(&(ty->body))), (void*)((uint8_t*)(((size_t)(opening) + ((size_t)(1LL) * sizeof(uint8_t))))), body_length);
-                                                                                                                        uint8_t* value_839 = &(ty->body[body_length]);
-                                                                                                                        (*value_839) = 0;
+                                                                                                                        uint8_t* value_845 = &(ty->body[body_length]);
+                                                                                                                        (*value_845) = 0;
                                                                                                                         zir_foreign_parse_source__normalize_record_separators((uint8_t*)(&(ty->body)), 1);
-                                                                                                                        uint8_t* value_840 = &(ty->body[body_length]);
-                                                                                                                        (*value_840) = 10;
-                                                                                                                        uint8_t* value_841 = &(ty->body[(body_length + (size_t)(1LL))]);
-                                                                                                                        (*value_841) = 0;
+                                                                                                                        uint8_t* value_846 = &(ty->body[body_length]);
+                                                                                                                        (*value_846) = 10;
+                                                                                                                        uint8_t* value_847 = &(ty->body[(body_length + (size_t)(1LL))]);
+                                                                                                                        (*value_847) = 0;
                                                                                                                     } else {
                                                                                                                         if (body_length >= (size_t)(sizeof(ParserArray8192_u8))) {
-                                                                                                                            ZirSourceSpan value_842 = ty->span;
-                                                                                                                            zir_foreign_parse_source__die_at(value_842, parse_types_ParserCString(StringLiteral("enum body exceeds size limit")));
+                                                                                                                            ZirSourceSpan value_848 = ty->span;
+                                                                                                                            zir_foreign_parse_source__die_at(value_848, parse_types_ParserCString(StringLiteral("enum body exceeds size limit")));
                                                                                                                             abort();
                                                                                                                         }
                                                                                                                         zir_foreign_parse_source__memcpy((void*)((uint8_t*)(&(ty->body))), (void*)((uint8_t*)(((size_t)(opening) + ((size_t)(1LL) * sizeof(uint8_t))))), body_length);
-                                                                                                                        uint8_t* value_843 = &(ty->body[body_length]);
-                                                                                                                        (*value_843) = 0;
+                                                                                                                        uint8_t* value_849 = &(ty->body[body_length]);
+                                                                                                                        (*value_849) = 0;
                                                                                                                         zir_foreign_parse_source__normalize_record_separators((uint8_t*)(&(ty->body)), 0);
                                                                                                                         if (ty->is_enum != 0) {
                                                                                                                             zir_foreign_parse_source__lower_enum_values(ty);
                                                                                                                         }
                                                                                                                     }
-                                                                                                                    bool value_844 = zir_foreign_parse_source__take_abi_incomplete(ty) != 0;
-                                                                                                                    if (!value_844) {
-                                                                                                                        ZirSourceSpan value_845 = ty->span;
-                                                                                                                        zir_foreign_parse_source__die_at(value_845, parse_types_ParserCString(StringLiteral("#abi_incomplete must appear alone in a record body")));
+                                                                                                                    bool value_850 = zir_foreign_parse_source__take_abi_incomplete(ty) != 0;
+                                                                                                                    if (!value_850) {
+                                                                                                                        ZirSourceSpan value_851 = ty->span;
+                                                                                                                        zir_foreign_parse_source__die_at(value_851, parse_types_ParserCString(StringLiteral("#abi_incomplete must appear alone in a record body")));
                                                                                                                         abort();
                                                                                                                     }
-                                                                                                                    bool value_846 = zir_foreign_parse_source__take_go_anonymous(ty) != 0;
-                                                                                                                    if (!value_846) {
-                                                                                                                        ZirSourceSpan value_847 = ty->span;
-                                                                                                                        zir_foreign_parse_source__die_at(value_847, parse_types_ParserCString(StringLiteral("#go_anonymous must appear once alone in an ordinary record body")));
+                                                                                                                    bool value_852 = zir_foreign_parse_source__take_go_anonymous(ty) != 0;
+                                                                                                                    if (!value_852) {
+                                                                                                                        ZirSourceSpan value_853 = ty->span;
+                                                                                                                        zir_foreign_parse_source__die_at(value_853, parse_types_ParserCString(StringLiteral("#go_anonymous must appear once alone in an ordinary record body")));
                                                                                                                         abort();
                                                                                                                     }
-                                                                                                                    bool value_848 = zir_foreign_parse_source__expand_type_this(ty) != 0;
-                                                                                                                    if (!value_848) {
-                                                                                                                        ZirSourceSpan value_849 = ty->span;
-                                                                                                                        zir_foreign_parse_source__die_at(value_849, parse_types_ParserCString(StringLiteral("#this type body exceeds size limit")));
+                                                                                                                    bool value_854 = zir_foreign_parse_source__expand_type_this(ty) != 0;
+                                                                                                                    if (!value_854) {
+                                                                                                                        ZirSourceSpan value_855 = ty->span;
+                                                                                                                        zir_foreign_parse_source__die_at(value_855, parse_types_ParserCString(StringLiteral("#this type body exceeds size limit")));
                                                                                                                         abort();
                                                                                                                     }
                                                                                                                 } else {
@@ -4792,16 +4821,16 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                                                                                                         }
                                                                                                         zir_foreign_parse_source__CompilerFree((void*)(tname_storage_40));
                                                                                                     } else {
-                                                                                                        bool value_850 = (uint32_t)(mode) == 0U || (uint32_t)(mode) == 1U;
-                                                                                                        bool value_851 = value_850;
-                                                                                                        if (value_851) {
-                                                                                                            uint8_t* value_852 = t;
-                                                                                                            bool value_853 = zir_foreign_parse_source__starts_word(value_852, parse_types_ParserCString(StringLiteral("#enum"))) != 0;
-                                                                                                            value_851 = value_853;
+                                                                                                        bool value_856 = (uint32_t)(mode) == 0U || (uint32_t)(mode) == 1U;
+                                                                                                        bool value_857 = value_856;
+                                                                                                        if (value_857) {
+                                                                                                            uint8_t* value_858 = t;
+                                                                                                            bool value_859 = zir_foreign_parse_source__starts_word(value_858, parse_types_ParserCString(StringLiteral("#enum"))) != 0;
+                                                                                                            value_857 = value_859;
                                                                                                         }
-                                                                                                        if (value_851) {
-                                                                                                            ZirSourceSpan value_854 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                                                                                            zir_foreign_parse_source__die_at(value_854, parse_types_ParserCString(StringLiteral("#enum is not Jai syntax; use Name :: enum { ... }")));
+                                                                                                        if (value_857) {
+                                                                                                            ZirSourceSpan value_860 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                                                                                            zir_foreign_parse_source__die_at(value_860, parse_types_ParserCString(StringLiteral("#enum is not Jai syntax; use Name :: enum { ... }")));
                                                                                                             abort();
                                                                                                         } else {
                                                                                                             if ((uint32_t)(mode) == 1U) {
@@ -4816,24 +4845,24 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                                                                                                                     goto zir_loop_continue_2;
                                                                                                                 }
                                                                                                                 if ((int32_t)((int8_t)(t[0])) == 125) {
-                                                                                                                    size_t value_855 = (size_t)(module->types) + ((size_t)(((int32_t)((uint32_t)(module->type_count) - 1u))) * sizeof(ZirType));
-                                                                                                                    ZirType* ty = (ZirType*)(value_855);
-                                                                                                                    bool value_856 = zir_foreign_parse_source__take_abi_incomplete(ty) != 0;
-                                                                                                                    if (!value_856) {
-                                                                                                                        ZirSourceSpan value_857 = ty->span;
-                                                                                                                        zir_foreign_parse_source__die_at(value_857, parse_types_ParserCString(StringLiteral("#abi_incomplete must appear alone in a record body")));
+                                                                                                                    size_t value_861 = (size_t)(module->types) + ((size_t)(((int32_t)((uint32_t)(module->type_count) - 1u))) * sizeof(ZirType));
+                                                                                                                    ZirType* ty = (ZirType*)(value_861);
+                                                                                                                    bool value_862 = zir_foreign_parse_source__take_abi_incomplete(ty) != 0;
+                                                                                                                    if (!value_862) {
+                                                                                                                        ZirSourceSpan value_863 = ty->span;
+                                                                                                                        zir_foreign_parse_source__die_at(value_863, parse_types_ParserCString(StringLiteral("#abi_incomplete must appear alone in a record body")));
                                                                                                                         abort();
                                                                                                                     }
-                                                                                                                    bool value_858 = zir_foreign_parse_source__take_go_anonymous(ty) != 0;
-                                                                                                                    if (!value_858) {
-                                                                                                                        ZirSourceSpan value_859 = ty->span;
-                                                                                                                        zir_foreign_parse_source__die_at(value_859, parse_types_ParserCString(StringLiteral("#go_anonymous must appear once alone in an ordinary record body")));
+                                                                                                                    bool value_864 = zir_foreign_parse_source__take_go_anonymous(ty) != 0;
+                                                                                                                    if (!value_864) {
+                                                                                                                        ZirSourceSpan value_865 = ty->span;
+                                                                                                                        zir_foreign_parse_source__die_at(value_865, parse_types_ParserCString(StringLiteral("#go_anonymous must appear once alone in an ordinary record body")));
                                                                                                                         abort();
                                                                                                                     }
-                                                                                                                    bool value_860 = zir_foreign_parse_source__expand_type_this(ty) != 0;
-                                                                                                                    if (!value_860) {
-                                                                                                                        ZirSourceSpan value_861 = ty->span;
-                                                                                                                        zir_foreign_parse_source__die_at(value_861, parse_types_ParserCString(StringLiteral("#this type body exceeds size limit")));
+                                                                                                                    bool value_866 = zir_foreign_parse_source__expand_type_this(ty) != 0;
+                                                                                                                    if (!value_866) {
+                                                                                                                        ZirSourceSpan value_867 = ty->span;
+                                                                                                                        zir_foreign_parse_source__die_at(value_867, parse_types_ParserCString(StringLiteral("#this type body exceeds size limit")));
                                                                                                                         abort();
                                                                                                                     }
                                                                                                                     if (ty->is_enum != 0) {
@@ -4842,61 +4871,61 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                                                                                                                     mode = 0;
                                                                                                                     zir_foreign_parse_source__cond_frame_settle((ZirCondFrame*)(&(buffers->tframes.items)), tframe_count);
                                                                                                                 } else {
-                                                                                                                    uint8_t* value_862 = t;
-                                                                                                                    bool value_863 = zir_foreign_parse_source__strcmp(value_862, parse_types_ParserCString(StringLiteral("{"))) == 0;
-                                                                                                                    if (value_863 && (int32_t)((int8_t)(((module->types[((int32_t)((uint32_t)(module->type_count) - 1u))]).body)[0])) == 0) {
+                                                                                                                    uint8_t* value_868 = t;
+                                                                                                                    bool value_869 = zir_foreign_parse_source__strcmp(value_868, parse_types_ParserCString(StringLiteral("{"))) == 0;
+                                                                                                                    if (value_869 && (int32_t)((int8_t)(((module->types[((int32_t)((uint32_t)(module->type_count) - 1u))]).body)[0])) == 0) {
                                                                                                                     } else {
-                                                                                                                        uint8_t* value_864 = t;
-                                                                                                                        if (zir_foreign_parse_source__starts_word(value_864, parse_types_ParserCString(StringLiteral("#abi_incomplete"))) != 0) {
-                                                                                                                            size_t value_865 = (size_t)(module->types) + ((size_t)(((int32_t)((uint32_t)(module->type_count) - 1u))) * sizeof(ZirType));
-                                                                                                                            ZirType* ty = (ZirType*)(value_865);
+                                                                                                                        uint8_t* value_870 = t;
+                                                                                                                        if (zir_foreign_parse_source__starts_word(value_870, parse_types_ParserCString(StringLiteral("#abi_incomplete"))) != 0) {
+                                                                                                                            size_t value_871 = (size_t)(module->types) + ((size_t)(((int32_t)((uint32_t)(module->type_count) - 1u))) * sizeof(ZirType));
+                                                                                                                            ZirType* ty = (ZirType*)(value_871);
                                                                                                                             size_t length = zir_foreign_parse_source__strlen(t);
-                                                                                                                            bool value_866 = ty->is_enum != 0 || ty->is_abi_incomplete != 0;
-                                                                                                                            bool value_867 = value_866;
-                                                                                                                            if (!value_867) {
-                                                                                                                                bool value_868 = zir_foreign_parse_source__line_is_abi_incomplete(t, length) != 0;
-                                                                                                                                value_867 = !value_868;
+                                                                                                                            bool value_872 = ty->is_enum != 0 || ty->is_abi_incomplete != 0;
+                                                                                                                            bool value_873 = value_872;
+                                                                                                                            if (!value_873) {
+                                                                                                                                bool value_874 = zir_foreign_parse_source__line_is_abi_incomplete(t, length) != 0;
+                                                                                                                                value_873 = !value_874;
                                                                                                                             }
-                                                                                                                            if (value_867) {
-                                                                                                                                ZirSourceSpan value_869 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                                                                                                                zir_foreign_parse_source__die_at(value_869, parse_types_ParserCString(StringLiteral("#abi_incomplete must appear alone in a record body")));
+                                                                                                                            if (value_873) {
+                                                                                                                                ZirSourceSpan value_875 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                                                                                                                zir_foreign_parse_source__die_at(value_875, parse_types_ParserCString(StringLiteral("#abi_incomplete must appear alone in a record body")));
                                                                                                                                 abort();
                                                                                                                             }
-                                                                                                                            int32_t* value_870 = &(ty->is_abi_incomplete);
-                                                                                                                            (*value_870) = 1;
+                                                                                                                            int32_t* value_876 = &(ty->is_abi_incomplete);
+                                                                                                                            (*value_876) = 1;
                                                                                                                         } else {
-                                                                                                                            bool value_871 = (int32_t)((int8_t)(t[0])) == 35;
-                                                                                                                            bool value_872 = value_871;
-                                                                                                                            if (value_872) {
-                                                                                                                                uint8_t* value_873 = t;
-                                                                                                                                bool value_874 = zir_foreign_parse_source__starts_word(value_873, parse_types_ParserCString(StringLiteral("#insert"))) == 0;
-                                                                                                                                value_872 = value_874;
+                                                                                                                            bool value_877 = (int32_t)((int8_t)(t[0])) == 35;
+                                                                                                                            bool value_878 = value_877;
+                                                                                                                            if (value_878) {
+                                                                                                                                uint8_t* value_879 = t;
+                                                                                                                                bool value_880 = zir_foreign_parse_source__starts_word(value_879, parse_types_ParserCString(StringLiteral("#insert"))) == 0;
+                                                                                                                                value_878 = value_880;
                                                                                                                             }
-                                                                                                                            bool value_875 = value_872;
-                                                                                                                            bool value_876 = value_875;
-                                                                                                                            if (value_876) {
-                                                                                                                                uint8_t* value_877 = t;
-                                                                                                                                bool value_878 = zir_foreign_parse_source__contains_source_directive(value_877, parse_types_ParserCString(StringLiteral("#go_anonymous"))) != 0;
-                                                                                                                                value_876 = !value_878;
+                                                                                                                            bool value_881 = value_878;
+                                                                                                                            bool value_882 = value_881;
+                                                                                                                            if (value_882) {
+                                                                                                                                uint8_t* value_883 = t;
+                                                                                                                                bool value_884 = zir_foreign_parse_source__contains_source_directive(value_883, parse_types_ParserCString(StringLiteral("#go_anonymous"))) != 0;
+                                                                                                                                value_882 = !value_884;
                                                                                                                             }
-                                                                                                                            if (value_876) {
-                                                                                                                                ZirSourceSpan value_879 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                                                                                                                uint8_t* value_880 = parse_types_ParserCString(StringLiteral("unknown type-body directive: %s"));
-                                                                                                                                zir_foreign_parse_source__die_at(value_879, value_880, t);
+                                                                                                                            if (value_882) {
+                                                                                                                                ZirSourceSpan value_885 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                                                                                                                uint8_t* value_886 = parse_types_ParserCString(StringLiteral("unknown type-body directive: %s"));
+                                                                                                                                zir_foreign_parse_source__die_at(value_885, value_886, t);
                                                                                                                                 abort();
                                                                                                                             } else {
-                                                                                                                                size_t value_881 = (size_t)(module->types) + ((size_t)(((int32_t)((uint32_t)(module->type_count) - 1u))) * sizeof(ZirType));
-                                                                                                                                ZirType* ty = (ZirType*)(value_881);
+                                                                                                                                size_t value_887 = (size_t)(module->types) + ((size_t)(((int32_t)((uint32_t)(module->type_count) - 1u))) * sizeof(ZirType));
+                                                                                                                                ZirType* ty = (ZirType*)(value_887);
                                                                                                                                 uint8_t* body = (uint8_t*)(&(ty->body));
                                                                                                                                 size_t capacity = (size_t)(sizeof(ParserArray8192_u8));
                                                                                                                                 size_t used = zir_foreign_parse_source__strlen(body);
-                                                                                                                                uint8_t* value_882 = (uint8_t*)(((size_t)(body) + ((size_t)(used) * sizeof(uint8_t))));
-                                                                                                                                size_t value_883 = capacity - used;
-                                                                                                                                uint8_t* value_884 = parse_types_ParserCString(StringLiteral("%s\n"));
-                                                                                                                                int32_t written = zir_foreign_parse_source__snprintf(value_882, value_883, value_884, t);
+                                                                                                                                uint8_t* value_888 = (uint8_t*)(((size_t)(body) + ((size_t)(used) * sizeof(uint8_t))));
+                                                                                                                                size_t value_889 = capacity - used;
+                                                                                                                                uint8_t* value_890 = parse_types_ParserCString(StringLiteral("%s\n"));
+                                                                                                                                int32_t written = zir_foreign_parse_source__snprintf(value_888, value_889, value_890, t);
                                                                                                                                 if (written < 0 || (size_t)(written) >= capacity - used) {
-                                                                                                                                    ZirSourceSpan value_885 = ty->span;
-                                                                                                                                    zir_foreign_parse_source__die_at(value_885, parse_types_ParserCString(StringLiteral("type body exceeds size limit")));
+                                                                                                                                    ZirSourceSpan value_891 = ty->span;
+                                                                                                                                    zir_foreign_parse_source__die_at(value_891, parse_types_ParserCString(StringLiteral("type body exceeds size limit")));
                                                                                                                                     abort();
                                                                                                                                 }
                                                                                                                                 if (!(ty->is_record_template != 0)) {
@@ -4912,39 +4941,39 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                                                                                                                     int32_t bck = 0;
                                                                                                                     int32_t parallel_for = 0;
                                                                                                                     int32_t parallel_gpu = 0;
-                                                                                                                    uint8_t* value_886 = t;
-                                                                                                                    if (zir_foreign_parse_source__starts_word(value_886, parse_types_ParserCString(StringLiteral("#parallel_gpu"))) != 0) {
-                                                                                                                        size_t value_887 = (size_t)(t);
-                                                                                                                        size_t value_888 = zir_foreign_parse_source__strlen(parse_types_ParserCString(StringLiteral("#parallel_gpu")));
-                                                                                                                        uint8_t* after = zir_foreign_parse_source__skip_ws((uint8_t*)((value_887 + ((size_t)(value_888) * sizeof(uint8_t)))));
-                                                                                                                        uint8_t* value_889 = after;
-                                                                                                                        bool value_890 = zir_foreign_parse_source__starts_word(value_889, parse_types_ParserCString(StringLiteral("for"))) != 0;
-                                                                                                                        if (!value_890) {
-                                                                                                                            ZirSourceSpan value_891 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                                                                                                            zir_foreign_parse_source__die_at(value_891, parse_types_ParserCString(StringLiteral("#parallel_gpu requires a for region")));
+                                                                                                                    uint8_t* value_892 = t;
+                                                                                                                    if (zir_foreign_parse_source__starts_word(value_892, parse_types_ParserCString(StringLiteral("#parallel_gpu"))) != 0) {
+                                                                                                                        size_t value_893 = (size_t)(t);
+                                                                                                                        size_t value_894 = zir_foreign_parse_source__strlen(parse_types_ParserCString(StringLiteral("#parallel_gpu")));
+                                                                                                                        uint8_t* after = zir_foreign_parse_source__skip_ws((uint8_t*)((value_893 + ((size_t)(value_894) * sizeof(uint8_t)))));
+                                                                                                                        uint8_t* value_895 = after;
+                                                                                                                        bool value_896 = zir_foreign_parse_source__starts_word(value_895, parse_types_ParserCString(StringLiteral("for"))) != 0;
+                                                                                                                        if (!value_896) {
+                                                                                                                            ZirSourceSpan value_897 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                                                                                                            zir_foreign_parse_source__die_at(value_897, parse_types_ParserCString(StringLiteral("#parallel_gpu requires a for region")));
                                                                                                                             abort();
                                                                                                                         }
                                                                                                                         parallel_for = 1;
                                                                                                                         parallel_gpu = 1;
-                                                                                                                        uint8_t* value_892 = parse_types_ParserCString(StringLiteral("%s"));
-                                                                                                                        zir_foreign_parse_source__snprintf((uint8_t*)(&(buffers->parallel_text.items)), (size_t)(sizeof(ParserArray32768_u8)), value_892, after);
+                                                                                                                        uint8_t* value_898 = parse_types_ParserCString(StringLiteral("%s"));
+                                                                                                                        zir_foreign_parse_source__snprintf((uint8_t*)(&(buffers->parallel_text.items)), (size_t)(sizeof(ParserArray32768_u8)), value_898, after);
                                                                                                                         t = zir_foreign_parse_source__trim((uint8_t*)(&(buffers->parallel_text.items)));
                                                                                                                     } else {
-                                                                                                                        uint8_t* value_893 = t;
-                                                                                                                        if (zir_foreign_parse_source__starts_word(value_893, parse_types_ParserCString(StringLiteral("#parallel"))) != 0) {
-                                                                                                                            size_t value_894 = (size_t)(t);
-                                                                                                                            size_t value_895 = zir_foreign_parse_source__strlen(parse_types_ParserCString(StringLiteral("#parallel")));
-                                                                                                                            uint8_t* after = zir_foreign_parse_source__skip_ws((uint8_t*)((value_894 + ((size_t)(value_895) * sizeof(uint8_t)))));
-                                                                                                                            uint8_t* value_896 = after;
-                                                                                                                            bool value_897 = zir_foreign_parse_source__starts_word(value_896, parse_types_ParserCString(StringLiteral("for"))) != 0;
-                                                                                                                            if (!value_897) {
-                                                                                                                                ZirSourceSpan value_898 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                                                                                                                zir_foreign_parse_source__die_at(value_898, parse_types_ParserCString(StringLiteral("#parallel requires a for region")));
+                                                                                                                        uint8_t* value_899 = t;
+                                                                                                                        if (zir_foreign_parse_source__starts_word(value_899, parse_types_ParserCString(StringLiteral("#parallel"))) != 0) {
+                                                                                                                            size_t value_900 = (size_t)(t);
+                                                                                                                            size_t value_901 = zir_foreign_parse_source__strlen(parse_types_ParserCString(StringLiteral("#parallel")));
+                                                                                                                            uint8_t* after = zir_foreign_parse_source__skip_ws((uint8_t*)((value_900 + ((size_t)(value_901) * sizeof(uint8_t)))));
+                                                                                                                            uint8_t* value_902 = after;
+                                                                                                                            bool value_903 = zir_foreign_parse_source__starts_word(value_902, parse_types_ParserCString(StringLiteral("for"))) != 0;
+                                                                                                                            if (!value_903) {
+                                                                                                                                ZirSourceSpan value_904 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                                                                                                                zir_foreign_parse_source__die_at(value_904, parse_types_ParserCString(StringLiteral("#parallel requires a for region")));
                                                                                                                                 abort();
                                                                                                                             }
                                                                                                                             parallel_for = 1;
-                                                                                                                            uint8_t* value_899 = parse_types_ParserCString(StringLiteral("%s"));
-                                                                                                                            zir_foreign_parse_source__snprintf((uint8_t*)(&(buffers->parallel_text.items)), (size_t)(sizeof(ParserArray32768_u8)), value_899, after);
+                                                                                                                            uint8_t* value_905 = parse_types_ParserCString(StringLiteral("%s"));
+                                                                                                                            zir_foreign_parse_source__snprintf((uint8_t*)(&(buffers->parallel_text.items)), (size_t)(sizeof(ParserArray32768_u8)), value_905, after);
                                                                                                                             t = zir_foreign_parse_source__trim((uint8_t*)(&(buffers->parallel_text.items)));
                                                                                                                         }
                                                                                                                     }
@@ -4953,131 +4982,131 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                                                                                                                         (void)loop_129;
                                                                                                                         parse_types_ParserPost3(&(checks_count));
                                                                                                                     }
-                                                                                                                    int32_t value_900 = 0;
+                                                                                                                    int32_t value_906 = 0;
                                                                                                                     if (checks_count > 0) {
-                                                                                                                        value_900 = 1;
+                                                                                                                        value_906 = 1;
                                                                                                                     }
-                                                                                                                    int32_t statement_checks = value_900;
-                                                                                                                    uint8_t* value_901 = t;
-                                                                                                                    if (zir_foreign_parse_source__starts_word(value_901, parse_types_ParserCString(StringLiteral("#checks"))) != 0) {
-                                                                                                                        size_t value_902 = (size_t)(t);
-                                                                                                                        size_t value_903 = zir_foreign_parse_source__strlen(parse_types_ParserCString(StringLiteral("#checks")));
-                                                                                                                        uint8_t* after = zir_foreign_parse_source__skip_ws((uint8_t*)((value_902 + ((size_t)(value_903) * sizeof(uint8_t)))));
+                                                                                                                    int32_t statement_checks = value_906;
+                                                                                                                    uint8_t* value_907 = t;
+                                                                                                                    if (zir_foreign_parse_source__starts_word(value_907, parse_types_ParserCString(StringLiteral("#checks"))) != 0) {
+                                                                                                                        size_t value_908 = (size_t)(t);
+                                                                                                                        size_t value_909 = zir_foreign_parse_source__strlen(parse_types_ParserCString(StringLiteral("#checks")));
+                                                                                                                        uint8_t* after = zir_foreign_parse_source__skip_ws((uint8_t*)((value_908 + ((size_t)(value_909) * sizeof(uint8_t)))));
                                                                                                                         if ((int32_t)((int8_t)(after[0])) == 0) {
-                                                                                                                            ZirSourceSpan value_904 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                                                                                                            zir_foreign_parse_source__die_at(value_904, parse_types_ParserCString(StringLiteral("#checks needs a block or a statement after it")));
+                                                                                                                            ZirSourceSpan value_910 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                                                                                                            zir_foreign_parse_source__die_at(value_910, parse_types_ParserCString(StringLiteral("#checks needs a block or a statement after it")));
                                                                                                                             abort();
                                                                                                                         }
                                                                                                                         if ((int32_t)((int8_t)(after[0])) == 123) {
                                                                                                                             if (checks_count >= 64) {
-                                                                                                                                ZirSourceSpan value_905 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                                                                                                                zir_foreign_parse_source__die_at(value_905, parse_types_ParserCString(StringLiteral("too many nested #checks blocks")));
+                                                                                                                                ZirSourceSpan value_911 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                                                                                                                zir_foreign_parse_source__die_at(value_911, parse_types_ParserCString(StringLiteral("too many nested #checks blocks")));
                                                                                                                                 abort();
                                                                                                                             }
-                                                                                                                            int32_t value_906 = parse_types_ParserPost0(&(checks_count));
-                                                                                                                            int32_t* value_907 = &(tables->checks_depth.items[value_906]);
-                                                                                                                            (*value_907) = depth;
+                                                                                                                            int32_t value_912 = parse_types_ParserPost0(&(checks_count));
+                                                                                                                            int32_t* value_913 = &(tables->checks_depth.items[value_912]);
+                                                                                                                            (*value_913) = depth;
                                                                                                                         }
                                                                                                                         statement_checks = 1;
-                                                                                                                        uint8_t* value_908 = parse_types_ParserCString(StringLiteral("%s"));
-                                                                                                                        zir_foreign_parse_source__snprintf((uint8_t*)(&(buffers->checks_text.items)), (size_t)(sizeof(ParserArray32768_u8)), value_908, after);
+                                                                                                                        uint8_t* value_914 = parse_types_ParserCString(StringLiteral("%s"));
+                                                                                                                        zir_foreign_parse_source__snprintf((uint8_t*)(&(buffers->checks_text.items)), (size_t)(sizeof(ParserArray32768_u8)), value_914, after);
                                                                                                                         t = zir_foreign_parse_source__trim((uint8_t*)(&(buffers->checks_text.items)));
                                                                                                                     }
                                                                                                                     bck = zir_foreign_parse_source__parse_cond_start(t, &(bcnd));
-                                                                                                                    bool value_909 = !(from_queue != 0) && body_mcount > 0 && depth == (tables->body_mdepth.items)[((int32_t)((uint32_t)body_mcount - 1u))];
-                                                                                                                    bool value_910 = value_909;
-                                                                                                                    bool value_911 = value_910 && zir_foreign_parse_source__line_is_compile_else(t) != 0;
-                                                                                                                    int32_t value_912 = 0;
-                                                                                                                    if (value_911) {
-                                                                                                                        value_912 = 1;
+                                                                                                                    bool value_915 = !(from_queue != 0) && body_mcount > 0 && depth == (tables->body_mdepth.items)[((int32_t)((uint32_t)body_mcount - 1u))];
+                                                                                                                    bool value_916 = value_915;
+                                                                                                                    bool value_917 = value_916 && zir_foreign_parse_source__line_is_compile_else(t) != 0;
+                                                                                                                    int32_t value_918 = 0;
+                                                                                                                    if (value_917) {
+                                                                                                                        value_918 = 1;
                                                                                                                     }
-                                                                                                                    int32_t compile_else = value_912;
-                                                                                                                    bool value_913 = bck == 2 && body_mcount > 0 && depth == (tables->body_mdepth.items)[((int32_t)((uint32_t)body_mcount - 1u))];
-                                                                                                                    int32_t value_914 = 0;
-                                                                                                                    if (value_913) {
-                                                                                                                        value_914 = 1;
+                                                                                                                    int32_t compile_else = value_918;
+                                                                                                                    bool value_919 = bck == 2 && body_mcount > 0 && depth == (tables->body_mdepth.items)[((int32_t)((uint32_t)body_mcount - 1u))];
+                                                                                                                    int32_t value_920 = 0;
+                                                                                                                    if (value_919) {
+                                                                                                                        value_920 = 1;
                                                                                                                     }
-                                                                                                                    int32_t compile_else_if = value_914;
+                                                                                                                    int32_t compile_else_if = value_920;
                                                                                                                     if (bck == 1) {
-                                                                                                                        bool value_915 = (body_mcount == 0 || (tables->body_mactive.items)[((int32_t)((uint32_t)body_mcount - 1u))] != 0) && (tframe_count == 0 || (buffers->tframes.items[((int32_t)((uint32_t)tframe_count - 1u))]).active != 0);
-                                                                                                                        int32_t value_916 = 0;
-                                                                                                                        if (value_915) {
-                                                                                                                            value_916 = 1;
+                                                                                                                        bool value_921 = (body_mcount == 0 || (tables->body_mactive.items)[((int32_t)((uint32_t)body_mcount - 1u))] != 0) && (tframe_count == 0 || (buffers->tframes.items[((int32_t)((uint32_t)tframe_count - 1u))]).active != 0);
+                                                                                                                        int32_t value_922 = 0;
+                                                                                                                        if (value_921) {
+                                                                                                                            value_922 = 1;
                                                                                                                         }
-                                                                                                                        int32_t parent_active = value_916;
-                                                                                                                        bool value_917 = parent_active != 0;
-                                                                                                                        bool value_918 = value_917;
-                                                                                                                        if (value_918) {
-                                                                                                                            ZirModule* value_919 = module;
-                                                                                                                            uint8_t* value_920 = bcnd;
-                                                                                                                            ZirSourceSpan value_921 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                                                                                                            bool value_922 = zir_foreign_parse_source__select_compile_condition(value_919, &(tables->consts), value_920, value_921, &(tables->compile_context), path, (void *)0) != 0;
-                                                                                                                            value_918 = value_922;
+                                                                                                                        int32_t parent_active = value_922;
+                                                                                                                        bool value_923 = parent_active != 0;
+                                                                                                                        bool value_924 = value_923;
+                                                                                                                        if (value_924) {
+                                                                                                                            ZirModule* value_925 = module;
+                                                                                                                            uint8_t* value_926 = bcnd;
+                                                                                                                            ZirSourceSpan value_927 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                                                                                                            bool value_928 = zir_foreign_parse_source__select_compile_condition(value_925, &(tables->consts), value_926, value_927, &(tables->compile_context), path, (void *)0) != 0;
+                                                                                                                            value_924 = value_928;
                                                                                                                         }
-                                                                                                                        int32_t value_923 = 0;
-                                                                                                                        if (value_918) {
-                                                                                                                            value_923 = 1;
-                                                                                                                        }
-                                                                                                                        int32_t chosen = value_923;
-                                                                                                                        if (body_mcount >= 8) {
-                                                                                                                            ZirSourceSpan value_924 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                                                                                                            zir_foreign_parse_source__die_at(value_924, parse_types_ParserCString(StringLiteral("too many nested #if blocks")));
-                                                                                                                            abort();
-                                                                                                                        }
-                                                                                                                        int32_t* value_925 = &(tables->body_mdepth.items[body_mcount]);
-                                                                                                                        (*value_925) = depth;
-                                                                                                                        int32_t* value_926 = &(tables->body_mselected.items[body_mcount]);
-                                                                                                                        (*value_926) = chosen;
-                                                                                                                        int32_t* value_927 = &(tables->body_mparent_active.items[body_mcount]);
-                                                                                                                        (*value_927) = parent_active;
-                                                                                                                        int32_t* value_928 = &(tables->body_mactive.items[body_mcount]);
                                                                                                                         int32_t value_929 = 0;
-                                                                                                                        if (parent_active != 0 && chosen != 0) {
+                                                                                                                        if (value_924) {
                                                                                                                             value_929 = 1;
                                                                                                                         }
-                                                                                                                        (*value_928) = value_929;
+                                                                                                                        int32_t chosen = value_929;
+                                                                                                                        if (body_mcount >= 8) {
+                                                                                                                            ZirSourceSpan value_930 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                                                                                                            zir_foreign_parse_source__die_at(value_930, parse_types_ParserCString(StringLiteral("too many nested #if blocks")));
+                                                                                                                            abort();
+                                                                                                                        }
+                                                                                                                        int32_t* value_931 = &(tables->body_mdepth.items[body_mcount]);
+                                                                                                                        (*value_931) = depth;
+                                                                                                                        int32_t* value_932 = &(tables->body_mselected.items[body_mcount]);
+                                                                                                                        (*value_932) = chosen;
+                                                                                                                        int32_t* value_933 = &(tables->body_mparent_active.items[body_mcount]);
+                                                                                                                        (*value_933) = parent_active;
+                                                                                                                        int32_t* value_934 = &(tables->body_mactive.items[body_mcount]);
+                                                                                                                        int32_t value_935 = 0;
+                                                                                                                        if (parent_active != 0 && chosen != 0) {
+                                                                                                                            value_935 = 1;
+                                                                                                                        }
+                                                                                                                        (*value_934) = value_935;
                                                                                                                         parse_types_ParserPost0(&(body_mcount));
                                                                                                                     } else {
                                                                                                                         if (compile_else_if != 0) {
                                                                                                                             int32_t i = (int32_t)((uint32_t)body_mcount - 1u);
-                                                                                                                            bool value_930 = (tables->body_mparent_active.items)[i] != 0 && !((tables->body_mselected.items)[i] != 0);
-                                                                                                                            bool value_931 = value_930;
-                                                                                                                            if (value_931) {
-                                                                                                                                ZirModule* value_932 = module;
-                                                                                                                                uint8_t* value_933 = bcnd;
-                                                                                                                                ZirSourceSpan value_934 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                                                                                                                bool value_935 = zir_foreign_parse_source__select_compile_condition(value_932, &(tables->consts), value_933, value_934, &(tables->compile_context), path, (void *)0) != 0;
-                                                                                                                                value_931 = value_935;
+                                                                                                                            bool value_936 = (tables->body_mparent_active.items)[i] != 0 && !((tables->body_mselected.items)[i] != 0);
+                                                                                                                            bool value_937 = value_936;
+                                                                                                                            if (value_937) {
+                                                                                                                                ZirModule* value_938 = module;
+                                                                                                                                uint8_t* value_939 = bcnd;
+                                                                                                                                ZirSourceSpan value_940 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                                                                                                                bool value_941 = zir_foreign_parse_source__select_compile_condition(value_938, &(tables->consts), value_939, value_940, &(tables->compile_context), path, (void *)0) != 0;
+                                                                                                                                value_937 = value_941;
                                                                                                                             }
-                                                                                                                            int32_t value_936 = 0;
-                                                                                                                            if (value_931) {
-                                                                                                                                value_936 = 1;
+                                                                                                                            int32_t value_942 = 0;
+                                                                                                                            if (value_937) {
+                                                                                                                                value_942 = 1;
                                                                                                                             }
-                                                                                                                            int32_t chosen = value_936;
-                                                                                                                            int32_t* value_937 = &(tables->body_mactive.items[i]);
-                                                                                                                            bool value_938 = (tables->body_mparent_active.items)[i] != 0 && !((tables->body_mselected.items)[i] != 0) && chosen != 0;
-                                                                                                                            int32_t value_939 = 0;
-                                                                                                                            if (value_938) {
-                                                                                                                                value_939 = 1;
+                                                                                                                            int32_t chosen = value_942;
+                                                                                                                            int32_t* value_943 = &(tables->body_mactive.items[i]);
+                                                                                                                            bool value_944 = (tables->body_mparent_active.items)[i] != 0 && !((tables->body_mselected.items)[i] != 0) && chosen != 0;
+                                                                                                                            int32_t value_945 = 0;
+                                                                                                                            if (value_944) {
+                                                                                                                                value_945 = 1;
                                                                                                                             }
-                                                                                                                            (*value_937) = value_939;
-                                                                                                                            int32_t* value_940 = &(tables->body_mselected.items[i]);
-                                                                                                                            (*value_940) = (int32_t)((uint32_t)((*value_940)) | (uint32_t)chosen);
+                                                                                                                            (*value_943) = value_945;
+                                                                                                                            int32_t* value_946 = &(tables->body_mselected.items[i]);
+                                                                                                                            (*value_946) = (int32_t)((uint32_t)((*value_946)) | (uint32_t)chosen);
                                                                                                                         } else {
                                                                                                                             if (compile_else != 0) {
                                                                                                                                 int32_t i = (int32_t)((uint32_t)body_mcount - 1u);
-                                                                                                                                int32_t* value_941 = &(tables->body_mactive.items[i]);
-                                                                                                                                int32_t value_942 = 0;
+                                                                                                                                int32_t* value_947 = &(tables->body_mactive.items[i]);
+                                                                                                                                int32_t value_948 = 0;
                                                                                                                                 if ((tables->body_mparent_active.items)[i] != 0 && !((tables->body_mselected.items)[i] != 0)) {
-                                                                                                                                    value_942 = 1;
+                                                                                                                                    value_948 = 1;
                                                                                                                                 }
-                                                                                                                                (*value_941) = value_942;
-                                                                                                                                int32_t* value_943 = &(tables->body_mselected.items[i]);
-                                                                                                                                (*value_943) = 1;
+                                                                                                                                (*value_947) = value_948;
+                                                                                                                                int32_t* value_949 = &(tables->body_mselected.items[i]);
+                                                                                                                                (*value_949) = 1;
                                                                                                                             } else {
                                                                                                                                 if (bck == 2) {
-                                                                                                                                    ZirSourceSpan value_944 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                                                                                                                    zir_foreign_parse_source__die_at(value_944, parse_types_ParserCString(StringLiteral("else #if without a matching #if")));
+                                                                                                                                    ZirSourceSpan value_950 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                                                                                                                    zir_foreign_parse_source__die_at(value_950, parse_types_ParserCString(StringLiteral("else #if without a matching #if")));
                                                                                                                                     abort();
                                                                                                                                 } else {
                                                                                                                                     if ((int32_t)((int8_t)(t[0])) == 125 && body_mcount > 0 && depth == (tables->body_mdepth.items)[((int32_t)((uint32_t)body_mcount - 1u))]) {
@@ -5085,9 +5114,9 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                                                                                                                                     } else {
                                                                                                                                         bool inactive_source_function = authored_function > 0 && (module->authored_source->functions[((int32_t)((uint32_t)authored_function - 1u))]).native_index < 0;
                                                                                                                                         if (inactive_source_function || (body_mcount > 0 && !((tables->body_mactive.items)[((int32_t)((uint32_t)body_mcount - 1u))] != 0))) {
-                                                                                                                                            int32_t value_945 = depth;
-                                                                                                                                            int32_t value_946 = zir_foreign_parse_source__net_block_braces(t);
-                                                                                                                                            depth = (int32_t)((uint32_t)value_945 + (uint32_t)value_946);
+                                                                                                                                            int32_t value_951 = depth;
+                                                                                                                                            int32_t value_952 = zir_foreign_parse_source__net_block_braces(t);
+                                                                                                                                            depth = (int32_t)((uint32_t)value_951 + (uint32_t)value_952);
                                                                                                                                             if (inactive_source_function && depth == 0 && body_mcount == 0) {
                                                                                                                                                 mode = 0;
                                                                                                                                                 zir_foreign_parse_source__cond_frame_settle((ZirCondFrame*)(&(buffers->tframes.items[0])), tframe_count);
@@ -5096,44 +5125,44 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                                                                                                                                                 local_count = 0;
                                                                                                                                             }
                                                                                                                                         } else {
-                                                                                                                                            uint8_t* value_947 = t;
-                                                                                                                                            if (zir_foreign_parse_source__starts_word(value_947, parse_types_ParserCString(StringLiteral("#insert"))) != 0) {
-                                                                                                                                                ZirFunction* value_948 = fn;
-                                                                                                                                                uint8_t* value_949 = t;
-                                                                                                                                                zir_foreign_parse_source__FunctionAddStmt(value_948, ZIR_STMT_EXPR, value_949, zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1));
+                                                                                                                                            uint8_t* value_953 = t;
+                                                                                                                                            if (zir_foreign_parse_source__starts_word(value_953, parse_types_ParserCString(StringLiteral("#insert"))) != 0) {
+                                                                                                                                                ZirFunction* value_954 = fn;
+                                                                                                                                                uint8_t* value_955 = t;
+                                                                                                                                                zir_foreign_parse_source__FunctionAddStmt(value_954, ZIR_STMT_EXPR, value_955, zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1));
                                                                                                                                             } else {
-                                                                                                                                                bool value_950 = (int32_t)((int8_t)(t[0])) == 35;
-                                                                                                                                                bool value_951 = value_950;
-                                                                                                                                                if (value_951) {
-                                                                                                                                                    uint8_t* value_952 = t;
-                                                                                                                                                    bool value_953 = zir_foreign_parse_source__strcmp(value_952, parse_types_ParserCString(StringLiteral("#through"))) != 0;
-                                                                                                                                                    value_951 = value_953;
+                                                                                                                                                bool value_956 = (int32_t)((int8_t)(t[0])) == 35;
+                                                                                                                                                bool value_957 = value_956;
+                                                                                                                                                if (value_957) {
+                                                                                                                                                    uint8_t* value_958 = t;
+                                                                                                                                                    bool value_959 = zir_foreign_parse_source__strcmp(value_958, parse_types_ParserCString(StringLiteral("#through"))) != 0;
+                                                                                                                                                    value_957 = value_959;
                                                                                                                                                 }
-                                                                                                                                                bool value_954 = value_951;
-                                                                                                                                                bool value_955 = value_954;
-                                                                                                                                                if (value_955) {
-                                                                                                                                                    uint8_t* value_956 = t;
-                                                                                                                                                    bool value_957 = zir_foreign_parse_source__strcmp(value_956, parse_types_ParserCString(StringLiteral("#through;"))) != 0;
-                                                                                                                                                    value_955 = value_957;
+                                                                                                                                                bool value_960 = value_957;
+                                                                                                                                                bool value_961 = value_960;
+                                                                                                                                                if (value_961) {
+                                                                                                                                                    uint8_t* value_962 = t;
+                                                                                                                                                    bool value_963 = zir_foreign_parse_source__strcmp(value_962, parse_types_ParserCString(StringLiteral("#through;"))) != 0;
+                                                                                                                                                    value_961 = value_963;
                                                                                                                                                 }
-                                                                                                                                                bool value_958 = value_955;
-                                                                                                                                                bool value_959 = value_958;
-                                                                                                                                                if (value_959) {
-                                                                                                                                                    uint8_t* value_960 = t;
-                                                                                                                                                    bool value_961 = zir_foreign_parse_source__starts_word(value_960, parse_types_ParserCString(StringLiteral("#asm"))) != 0;
-                                                                                                                                                    value_959 = !value_961;
+                                                                                                                                                bool value_964 = value_961;
+                                                                                                                                                bool value_965 = value_964;
+                                                                                                                                                if (value_965) {
+                                                                                                                                                    uint8_t* value_966 = t;
+                                                                                                                                                    bool value_967 = zir_foreign_parse_source__starts_word(value_966, parse_types_ParserCString(StringLiteral("#asm"))) != 0;
+                                                                                                                                                    value_965 = !value_967;
                                                                                                                                                 }
-                                                                                                                                                bool value_962 = value_959;
-                                                                                                                                                bool value_963 = value_962;
-                                                                                                                                                if (value_963) {
-                                                                                                                                                    uint8_t* value_964 = t;
-                                                                                                                                                    bool value_965 = zir_foreign_parse_source__starts_word(value_964, parse_types_ParserCString(StringLiteral("#parallel"))) != 0;
-                                                                                                                                                    value_963 = !value_965;
+                                                                                                                                                bool value_968 = value_965;
+                                                                                                                                                bool value_969 = value_968;
+                                                                                                                                                if (value_969) {
+                                                                                                                                                    uint8_t* value_970 = t;
+                                                                                                                                                    bool value_971 = zir_foreign_parse_source__starts_word(value_970, parse_types_ParserCString(StringLiteral("#parallel"))) != 0;
+                                                                                                                                                    value_969 = !value_971;
                                                                                                                                                 }
-                                                                                                                                                if (value_963) {
-                                                                                                                                                    ZirSourceSpan value_966 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                                                                                                                                    uint8_t* value_967 = parse_types_ParserCString(StringLiteral("unknown function-body directive: %s"));
-                                                                                                                                                    zir_foreign_parse_source__die_at(value_966, value_967, t);
+                                                                                                                                                if (value_969) {
+                                                                                                                                                    ZirSourceSpan value_972 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                                                                                                                                    uint8_t* value_973 = parse_types_ParserCString(StringLiteral("unknown function-body directive: %s"));
+                                                                                                                                                    zir_foreign_parse_source__die_at(value_972, value_973, t);
                                                                                                                                                     abort();
                                                                                                                                                 } else {
                                                                                                                                                     if ((int32_t)((int8_t)(t[0])) == 125) {
@@ -5143,26 +5172,26 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                                                                                                                                                             (void)loop_130;
                                                                                                                                                             parse_types_ParserPost2(&(eq));
                                                                                                                                                         }
-                                                                                                                                                        bool value_968 = depth > 1;
-                                                                                                                                                        bool value_969 = value_968;
-                                                                                                                                                        if (value_969) {
-                                                                                                                                                            uint8_t* value_970 = eq;
-                                                                                                                                                            bool value_971 = zir_foreign_parse_source__starts_word(value_970, parse_types_ParserCString(StringLiteral("else"))) != 0;
-                                                                                                                                                            value_969 = value_971;
+                                                                                                                                                        bool value_974 = depth > 1;
+                                                                                                                                                        bool value_975 = value_974;
+                                                                                                                                                        if (value_975) {
+                                                                                                                                                            uint8_t* value_976 = eq;
+                                                                                                                                                            bool value_977 = zir_foreign_parse_source__starts_word(value_976, parse_types_ParserCString(StringLiteral("else"))) != 0;
+                                                                                                                                                            value_975 = value_977;
                                                                                                                                                         }
-                                                                                                                                                        if (value_969) {
-                                                                                                                                                            uint8_t* value_972 = (uint8_t*)(eq);
-                                                                                                                                                            size_t value_973 = parse_source_logical_room(buffers, eq);
-                                                                                                                                                            zir_foreign_parse_source__split_jai_control_line(value_972, value_973, (ParserArray32768_u8*)(&(buffers->onelineq.items)), &(onelineq_count), zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1));
-                                                                                                                                                            int32_t value_974 = (int32_t)((uint32_t)pending_start_column + (uint32_t)(((ptrdiff_t)(((size_t)(eq) - (size_t)(t))) / (ptrdiff_t)(sizeof(uint8_t)))));
-                                                                                                                                                            ZirSourceSpan span = zir_foreign_parse_source__SpanEnd((uint8_t*)(&(buffers->rel.items)), line_no, value_974, line_no, pending_end_column);
-                                                                                                                                                            ZirFunction* value_975 = fn;
-                                                                                                                                                            uint8_t* value_976 = parse_types_ParserCString(StringLiteral("}"));
-                                                                                                                                                            zir_foreign_parse_source__FunctionAddStmt(value_975, (ZirStmtKind)(2), value_976, zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1));
+                                                                                                                                                        if (value_975) {
+                                                                                                                                                            uint8_t* value_978 = (uint8_t*)(eq);
+                                                                                                                                                            size_t value_979 = parse_source_logical_room(buffers, eq);
+                                                                                                                                                            zir_foreign_parse_source__split_jai_control_line(value_978, value_979, (ParserArray32768_u8*)(&(buffers->onelineq.items)), &(onelineq_count), zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1));
+                                                                                                                                                            int32_t value_980 = (int32_t)((uint32_t)pending_start_column + (uint32_t)(((ptrdiff_t)(((size_t)(eq) - (size_t)(t))) / (ptrdiff_t)(sizeof(uint8_t)))));
+                                                                                                                                                            ZirSourceSpan span = zir_foreign_parse_source__SpanEnd((uint8_t*)(&(buffers->rel.items)), line_no, value_980, line_no, pending_end_column);
+                                                                                                                                                            ZirFunction* value_981 = fn;
+                                                                                                                                                            uint8_t* value_982 = parse_types_ParserCString(StringLiteral("}"));
+                                                                                                                                                            zir_foreign_parse_source__FunctionAddStmt(value_981, (ZirStmtKind)(2), value_982, zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1));
                                                                                                                                                             zir_foreign_parse_source__FunctionAddStmt(fn, (ZirStmtKind)(6), eq, span);
-                                                                                                                                                            int32_t value_977 = depth;
-                                                                                                                                                            int32_t value_978 = zir_foreign_parse_source__net_block_braces(t);
-                                                                                                                                                            depth = (int32_t)((uint32_t)value_977 + (uint32_t)value_978);
+                                                                                                                                                            int32_t value_983 = depth;
+                                                                                                                                                            int32_t value_984 = zir_foreign_parse_source__net_block_braces(t);
+                                                                                                                                                            depth = (int32_t)((uint32_t)value_983 + (uint32_t)value_984);
                                                                                                                                                         } else {
                                                                                                                                                             if (depth > 0) {
                                                                                                                                                                 parse_types_ParserPost3(&(depth));
@@ -5174,43 +5203,43 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                                                                                                                                                                 authored_function = 0;
                                                                                                                                                                 local_count = 0;
                                                                                                                                                             } else {
-                                                                                                                                                                ZirFunction* value_979 = fn;
-                                                                                                                                                                uint8_t* value_980 = t;
-                                                                                                                                                                zir_foreign_parse_source__FunctionAddStmt(value_979, (ZirStmtKind)(2), value_980, zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1));
+                                                                                                                                                                ZirFunction* value_985 = fn;
+                                                                                                                                                                uint8_t* value_986 = t;
+                                                                                                                                                                zir_foreign_parse_source__FunctionAddStmt(value_985, (ZirStmtKind)(2), value_986, zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1));
                                                                                                                                                             }
                                                                                                                                                         }
                                                                                                                                                     } else {
                                                                                                                                                         int32_t using_binding = 0;
-                                                                                                                                                        void* value_981 = zir_foreign_parse_source__AllocateOrExit(sizeof(ParserArray160_u8));
-                                                                                                                                                        ParserArray160_u8* using_filter_storage_42 = (ParserArray160_u8*)(value_981);
+                                                                                                                                                        void* value_987 = zir_foreign_parse_source__AllocateOrExit(sizeof(ParserArray160_u8));
+                                                                                                                                                        ParserArray160_u8* using_filter_storage_42 = (ParserArray160_u8*)(value_987);
                                                                                                                                                         zir_foreign_parse_source__memset((void*)(using_filter_storage_42), 0, sizeof(ParserArray160_u8));
-                                                                                                                                                        uint8_t* value_982 = &(((using_filter_storage_42[0]).items)[0]);
-                                                                                                                                                        (*value_982) = 0;
-                                                                                                                                                        uint8_t* value_983 = &(buffers->using_path_text.items[0]);
-                                                                                                                                                        (*value_983) = 0;
-                                                                                                                                                        uint8_t* value_984 = t;
-                                                                                                                                                        bool value_985 = zir_foreign_parse_source__starts_word(value_984, parse_types_ParserCString(StringLiteral("using"))) != 0;
-                                                                                                                                                        bool value_986 = value_985;
-                                                                                                                                                        if (!value_986) {
-                                                                                                                                                            uint8_t* value_987 = t;
-                                                                                                                                                            bool value_988 = zir_foreign_parse_source__strncmp(value_987, parse_types_ParserCString(StringLiteral("using,")), (size_t)(6LL)) == 0;
-                                                                                                                                                            value_986 = value_988;
+                                                                                                                                                        uint8_t* value_988 = &(((using_filter_storage_42[0]).items)[0]);
+                                                                                                                                                        (*value_988) = 0;
+                                                                                                                                                        uint8_t* value_989 = &(buffers->using_path_text.items[0]);
+                                                                                                                                                        (*value_989) = 0;
+                                                                                                                                                        uint8_t* value_990 = t;
+                                                                                                                                                        bool value_991 = zir_foreign_parse_source__starts_word(value_990, parse_types_ParserCString(StringLiteral("using"))) != 0;
+                                                                                                                                                        bool value_992 = value_991;
+                                                                                                                                                        if (!value_992) {
+                                                                                                                                                            uint8_t* value_993 = t;
+                                                                                                                                                            bool value_994 = zir_foreign_parse_source__strncmp(value_993, parse_types_ParserCString(StringLiteral("using,")), (size_t)(6LL)) == 0;
+                                                                                                                                                            value_992 = value_994;
                                                                                                                                                         }
-                                                                                                                                                        if (value_986) {
-                                                                                                                                                            bool value_989 = zir_foreign_parse_source__isspace((int32_t)(t[5])) != 0;
-                                                                                                                                                            if (!value_989 && (int32_t)((int8_t)(t[5])) != 44) {
-                                                                                                                                                                ZirSourceSpan value_990 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                                                                                                                                                zir_foreign_parse_source__die_at(value_990, parse_types_ParserCString(StringLiteral("using modifiers are not supported")));
+                                                                                                                                                        if (value_992) {
+                                                                                                                                                            bool value_995 = zir_foreign_parse_source__isspace((int32_t)(t[5])) != 0;
+                                                                                                                                                            if (!value_995 && (int32_t)((int8_t)(t[5])) != 44) {
+                                                                                                                                                                ZirSourceSpan value_996 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                                                                                                                                                zir_foreign_parse_source__die_at(value_996, parse_types_ParserCString(StringLiteral("using modifiers are not supported")));
                                                                                                                                                                 abort();
                                                                                                                                                             }
                                                                                                                                                             uint8_t* after = zir_foreign_parse_source__skip_ws((uint8_t*)(((size_t)(t) + ((size_t)(5LL) * sizeof(uint8_t)))));
                                                                                                                                                             zir_foreign_parse_source__parse_using_modifiers(&(after), (uint8_t*)(&((using_filter_storage_42[0]).items)), (size_t)(sizeof(ParserArray160_u8)), (uint8_t*)(&(buffers->rel.items)), line_no);
-                                                                                                                                                            uint8_t* value_991 = parse_types_ParserCString(StringLiteral("%s"));
-                                                                                                                                                            zir_foreign_parse_source__snprintf((uint8_t*)(&(buffers->using_path_text.items)), (size_t)(sizeof(ParserArray32768_u8)), value_991, after);
+                                                                                                                                                            uint8_t* value_997 = parse_types_ParserCString(StringLiteral("%s"));
+                                                                                                                                                            zir_foreign_parse_source__snprintf((uint8_t*)(&(buffers->using_path_text.items)), (size_t)(sizeof(ParserArray32768_u8)), value_997, after);
                                                                                                                                                             t = zir_foreign_parse_source__trim((uint8_t*)(&(buffers->using_path_text.items)));
                                                                                                                                                             if ((int32_t)((int8_t)(t[0])) == 0) {
-                                                                                                                                                                ZirSourceSpan value_992 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                                                                                                                                                zir_foreign_parse_source__die_at(value_992, parse_types_ParserCString(StringLiteral("using needs a record binding")));
+                                                                                                                                                                ZirSourceSpan value_998 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                                                                                                                                                zir_foreign_parse_source__die_at(value_998, parse_types_ParserCString(StringLiteral("using needs a record binding")));
                                                                                                                                                                 abort();
                                                                                                                                                             }
                                                                                                                                                             using_binding = 1;
@@ -5218,34 +5247,34 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                                                                                                                                                         int32_t foreign_column = 0;
                                                                                                                                                         uint8_t* foreign_hint = zir_foreign_parse_source__foreign_syntax_hint(t, &(foreign_column));
                                                                                                                                                         if (foreign_hint != ((void *)0)) {
-                                                                                                                                                            ZirSourceSpan value_993 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                                                                                                                                            zir_foreign_parse_source__die_at(value_993, foreign_hint);
+                                                                                                                                                            ZirSourceSpan value_999 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                                                                                                                                            zir_foreign_parse_source__die_at(value_999, foreign_hint);
                                                                                                                                                             abort();
                                                                                                                                                         }
-                                                                                                                                                        uint8_t* value_994 = t;
-                                                                                                                                                        if (zir_foreign_parse_source__starts_word(value_994, parse_types_ParserCString(StringLiteral("match"))) != 0) {
+                                                                                                                                                        uint8_t* value_1000 = t;
+                                                                                                                                                        if (zir_foreign_parse_source__starts_word(value_1000, parse_types_ParserCString(StringLiteral("match"))) != 0) {
                                                                                                                                                             uint8_t* after_match = zir_foreign_parse_source__skip_ws((uint8_t*)(((size_t)(t) + ((size_t)(5LL) * sizeof(uint8_t)))));
-                                                                                                                                                            bool value_995 = (int32_t)((int8_t)(t[5])) == 33 || (int32_t)((int8_t)(t[5])) == 63;
-                                                                                                                                                            bool value_996 = value_995;
-                                                                                                                                                            if (!value_996) {
-                                                                                                                                                                bool value_997 = zir_foreign_parse_source__isspace((int32_t)(t[5])) != 0;
-                                                                                                                                                                bool value_998 = value_997 && (int32_t)((int8_t)(after_match[0])) != 61 && (int32_t)((int8_t)(after_match[0])) != 58;
-                                                                                                                                                                bool value_999 = value_998 && (int32_t)((int8_t)(after_match[0])) != 43 && (int32_t)((int8_t)(after_match[0])) != 45;
-                                                                                                                                                                bool value_1000 = value_999 && (int32_t)((int8_t)(after_match[0])) != 42 && (int32_t)((int8_t)(after_match[0])) != 47;
-                                                                                                                                                                bool value_1001 = value_1000 && (int32_t)((int8_t)(after_match[0])) != 37 && (int32_t)((int8_t)(after_match[0])) != 38;
-                                                                                                                                                                bool value_1002 = value_1001 && (int32_t)((int8_t)(after_match[0])) != 124 && (int32_t)((int8_t)(after_match[0])) != 94;
-                                                                                                                                                                bool value_1003 = value_1002 && (int32_t)((int8_t)(after_match[0])) != 46 && (int32_t)((int8_t)(after_match[0])) != 40;
-                                                                                                                                                                value_996 = value_1003;
+                                                                                                                                                            bool value_1001 = (int32_t)((int8_t)(t[5])) == 33 || (int32_t)((int8_t)(t[5])) == 63;
+                                                                                                                                                            bool value_1002 = value_1001;
+                                                                                                                                                            if (!value_1002) {
+                                                                                                                                                                bool value_1003 = zir_foreign_parse_source__isspace((int32_t)(t[5])) != 0;
+                                                                                                                                                                bool value_1004 = value_1003 && (int32_t)((int8_t)(after_match[0])) != 61 && (int32_t)((int8_t)(after_match[0])) != 58;
+                                                                                                                                                                bool value_1005 = value_1004 && (int32_t)((int8_t)(after_match[0])) != 43 && (int32_t)((int8_t)(after_match[0])) != 45;
+                                                                                                                                                                bool value_1006 = value_1005 && (int32_t)((int8_t)(after_match[0])) != 42 && (int32_t)((int8_t)(after_match[0])) != 47;
+                                                                                                                                                                bool value_1007 = value_1006 && (int32_t)((int8_t)(after_match[0])) != 37 && (int32_t)((int8_t)(after_match[0])) != 38;
+                                                                                                                                                                bool value_1008 = value_1007 && (int32_t)((int8_t)(after_match[0])) != 124 && (int32_t)((int8_t)(after_match[0])) != 94;
+                                                                                                                                                                bool value_1009 = value_1008 && (int32_t)((int8_t)(after_match[0])) != 46 && (int32_t)((int8_t)(after_match[0])) != 40;
+                                                                                                                                                                value_1002 = value_1009;
                                                                                                                                                             }
-                                                                                                                                                            bool value_1004 = value_996;
-                                                                                                                                                            bool value_1005 = value_1004;
-                                                                                                                                                            if (value_1005) {
-                                                                                                                                                                uint8_t* value_1006 = zir_foreign_parse_source__strchr(t, 123);
-                                                                                                                                                                value_1005 = (value_1006 != (uint8_t*)(((void *)0)));
+                                                                                                                                                            bool value_1010 = value_1002;
+                                                                                                                                                            bool value_1011 = value_1010;
+                                                                                                                                                            if (value_1011) {
+                                                                                                                                                                uint8_t* value_1012 = zir_foreign_parse_source__strchr(t, 123);
+                                                                                                                                                                value_1011 = (value_1012 != (uint8_t*)(((void *)0)));
                                                                                                                                                             }
-                                                                                                                                                            if (value_1005) {
-                                                                                                                                                                ZirSourceSpan value_1007 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                                                                                                                                                zir_foreign_parse_source__die_at(value_1007, parse_types_ParserCString(StringLiteral("match is not Jai syntax; use if value == { case ... }")));
+                                                                                                                                                            if (value_1011) {
+                                                                                                                                                                ZirSourceSpan value_1013 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                                                                                                                                                zir_foreign_parse_source__die_at(value_1013, parse_types_ParserCString(StringLiteral("match is not Jai syntax; use if value == { case ... }")));
                                                                                                                                                                 abort();
                                                                                                                                                             }
                                                                                                                                                         }
@@ -5254,120 +5283,120 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                                                                                                                                                             kind = (ZirStmtKind)(5);
                                                                                                                                                         }
                                                                                                                                                         if (using_binding != 0 && (int32_t)(kind) != 3 && (int32_t)(kind) != 5) {
-                                                                                                                                                            ZirSourceSpan value_1008 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                                                                                                                                            zir_foreign_parse_source__die_at(value_1008, parse_types_ParserCString(StringLiteral("using needs a record binding")));
+                                                                                                                                                            ZirSourceSpan value_1014 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                                                                                                                                            zir_foreign_parse_source__die_at(value_1014, parse_types_ParserCString(StringLiteral("using needs a record binding")));
                                                                                                                                                             abort();
                                                                                                                                                         }
                                                                                                                                                         int32_t brace_delta = zir_foreign_parse_source__net_block_braces(t);
-                                                                                                                                                        int32_t value_1009 = 0;
+                                                                                                                                                        int32_t value_1015 = 0;
                                                                                                                                                         if (fn != (ZirFunction*)(((void *)0))) {
-                                                                                                                                                            value_1009 = fn->stmt_count;
+                                                                                                                                                            value_1015 = fn->stmt_count;
                                                                                                                                                         } else {
-                                                                                                                                                            value_1009 = 0;
+                                                                                                                                                            value_1015 = 0;
                                                                                                                                                         }
-                                                                                                                                                        int32_t first_statement = value_1009;
-                                                                                                                                                        void* value_1010 = zir_foreign_parse_source__AllocateOrExit(sizeof(ParserArray128_u8));
-                                                                                                                                                        ParserArray128_u8* block_callee_storage_43 = (ParserArray128_u8*)(value_1010);
+                                                                                                                                                        int32_t first_statement = value_1015;
+                                                                                                                                                        void* value_1016 = zir_foreign_parse_source__AllocateOrExit(sizeof(ParserArray128_u8));
+                                                                                                                                                        ParserArray128_u8* block_callee_storage_43 = (ParserArray128_u8*)(value_1016);
                                                                                                                                                         zir_foreign_parse_source__memset((void*)(block_callee_storage_43), 0, sizeof(ParserArray128_u8));
-                                                                                                                                                        void* value_1011 = zir_foreign_parse_source__AllocateOrExit(sizeof(ParserArray128_u8));
-                                                                                                                                                        ParserArray128_u8* block_name_storage_44 = (ParserArray128_u8*)(value_1011);
+                                                                                                                                                        void* value_1017 = zir_foreign_parse_source__AllocateOrExit(sizeof(ParserArray128_u8));
+                                                                                                                                                        ParserArray128_u8* block_name_storage_44 = (ParserArray128_u8*)(value_1017);
                                                                                                                                                         zir_foreign_parse_source__memset((void*)(block_name_storage_44), 0, sizeof(ParserArray128_u8));
-                                                                                                                                                        uint8_t* value_1012 = t;
-                                                                                                                                                        if (zir_foreign_parse_source__looks_like_non_jai_control(value_1012, parse_types_ParserCString(StringLiteral("guard"))) != 0) {
-                                                                                                                                                            ZirSourceSpan value_1013 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                                                                                                                                            zir_foreign_parse_source__die_at(value_1013, parse_types_ParserCString(StringLiteral("guard is not Jai syntax; use if and return")));
+                                                                                                                                                        uint8_t* value_1018 = t;
+                                                                                                                                                        if (zir_foreign_parse_source__looks_like_non_jai_control(value_1018, parse_types_ParserCString(StringLiteral("guard"))) != 0) {
+                                                                                                                                                            ZirSourceSpan value_1019 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                                                                                                                                            zir_foreign_parse_source__die_at(value_1019, parse_types_ParserCString(StringLiteral("guard is not Jai syntax; use if and return")));
                                                                                                                                                             abort();
                                                                                                                                                         }
-                                                                                                                                                        bool value_1014 = (int32_t)((int8_t)(t[0])) == 99;
-                                                                                                                                                        if (value_1014 && zir_foreign_parse_source__isspace((int32_t)(t[1])) != 0) {
+                                                                                                                                                        bool value_1020 = (int32_t)((int8_t)(t[0])) == 99;
+                                                                                                                                                        if (value_1020 && zir_foreign_parse_source__isspace((int32_t)(t[1])) != 0) {
                                                                                                                                                             uint8_t* rest = zir_foreign_parse_source__skip_ws((uint8_t*)(((size_t)(t) + ((size_t)(1LL) * sizeof(uint8_t)))));
-                                                                                                                                                            bool value_1015 = zir_foreign_parse_source__isalpha((int32_t)(rest[0])) != 0;
-                                                                                                                                                            if (value_1015 || (int32_t)((int8_t)(rest[0])) == 95) {
-                                                                                                                                                                ZirSourceSpan value_1016 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                                                                                                                                                zir_foreign_parse_source__die_at(value_1016, parse_types_ParserCString(StringLiteral("raw C statements are not Jai syntax; use #foreign")));
+                                                                                                                                                            bool value_1021 = zir_foreign_parse_source__isalpha((int32_t)(rest[0])) != 0;
+                                                                                                                                                            if (value_1021 || (int32_t)((int8_t)(rest[0])) == 95) {
+                                                                                                                                                                ZirSourceSpan value_1022 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                                                                                                                                                zir_foreign_parse_source__die_at(value_1022, parse_types_ParserCString(StringLiteral("raw C statements are not Jai syntax; use #foreign")));
                                                                                                                                                                 abort();
                                                                                                                                                             }
                                                                                                                                                         }
-                                                                                                                                                        uint8_t* value_1017 = t;
-                                                                                                                                                        if (zir_foreign_parse_source__looks_like_non_jai_control(value_1017, parse_types_ParserCString(StringLiteral("switch"))) != 0) {
-                                                                                                                                                            ZirSourceSpan value_1018 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                                                                                                                                            zir_foreign_parse_source__die_at(value_1018, parse_types_ParserCString(StringLiteral("switch is not Jai syntax; use if value == { case ... }")));
+                                                                                                                                                        uint8_t* value_1023 = t;
+                                                                                                                                                        if (zir_foreign_parse_source__looks_like_non_jai_control(value_1023, parse_types_ParserCString(StringLiteral("switch"))) != 0) {
+                                                                                                                                                            ZirSourceSpan value_1024 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                                                                                                                                            zir_foreign_parse_source__die_at(value_1024, parse_types_ParserCString(StringLiteral("switch is not Jai syntax; use if value == { case ... }")));
                                                                                                                                                             abort();
                                                                                                                                                         }
-                                                                                                                                                        uint8_t* value_1019 = t;
-                                                                                                                                                        bool value_1020 = zir_foreign_parse_source__looks_like_non_jai_control(value_1019, parse_types_ParserCString(StringLiteral("goto"))) != 0;
-                                                                                                                                                        if (value_1020 || zir_foreign_parse_source__looks_like_label(t) != 0) {
-                                                                                                                                                            ZirSourceSpan value_1021 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                                                                                                                                            zir_foreign_parse_source__die_at(value_1021, parse_types_ParserCString(StringLiteral("goto and labels are not Jai syntax; use structured control flow")));
+                                                                                                                                                        uint8_t* value_1025 = t;
+                                                                                                                                                        bool value_1026 = zir_foreign_parse_source__looks_like_non_jai_control(value_1025, parse_types_ParserCString(StringLiteral("goto"))) != 0;
+                                                                                                                                                        if (value_1026 || zir_foreign_parse_source__looks_like_label(t) != 0) {
+                                                                                                                                                            ZirSourceSpan value_1027 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                                                                                                                                            zir_foreign_parse_source__die_at(value_1027, parse_types_ParserCString(StringLiteral("goto and labels are not Jai syntax; use structured control flow")));
                                                                                                                                                             abort();
                                                                                                                                                         }
-                                                                                                                                                        bool value_1022 = (int32_t)(kind) == 3;
-                                                                                                                                                        bool value_1023 = value_1022;
-                                                                                                                                                        if (value_1023) {
-                                                                                                                                                            uint8_t* value_1024 = zir_foreign_parse_source__strchr(t, 58);
-                                                                                                                                                            value_1023 = (value_1024 == (uint8_t*)(((void *)0)));
+                                                                                                                                                        bool value_1028 = (int32_t)(kind) == 3;
+                                                                                                                                                        bool value_1029 = value_1028;
+                                                                                                                                                        if (value_1029) {
+                                                                                                                                                            uint8_t* value_1030 = zir_foreign_parse_source__strchr(t, 58);
+                                                                                                                                                            value_1029 = (value_1030 == (uint8_t*)(((void *)0)));
                                                                                                                                                         }
-                                                                                                                                                        if (value_1023) {
-                                                                                                                                                            ZirSourceSpan value_1025 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                                                                                                                                            zir_foreign_parse_source__die_at(value_1025, parse_types_ParserCString(StringLiteral("C-style local declarations are not Jai syntax; use name: Type")));
+                                                                                                                                                        if (value_1029) {
+                                                                                                                                                            ZirSourceSpan value_1031 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                                                                                                                                            zir_foreign_parse_source__die_at(value_1031, parse_types_ParserCString(StringLiteral("C-style local declarations are not Jai syntax; use name: Type")));
                                                                                                                                                             abort();
                                                                                                                                                         }
                                                                                                                                                         if (zir_foreign_parse_source__parse_block_call_header(t, (uint8_t*)(&((block_callee_storage_43[0]).items)), (size_t)(sizeof(ParserArray128_u8)), (uint8_t*)(&((block_name_storage_44[0]).items)), (size_t)(sizeof(ParserArray128_u8))) != 0) {
-                                                                                                                                                            ZirSourceSpan value_1026 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                                                                                                                                            zir_foreign_parse_source__die_at(value_1026, parse_types_ParserCString(StringLiteral("block calls are not Jai syntax; call with a record literal")));
+                                                                                                                                                            ZirSourceSpan value_1032 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                                                                                                                                            zir_foreign_parse_source__die_at(value_1032, parse_types_ParserCString(StringLiteral("block calls are not Jai syntax; call with a record literal")));
                                                                                                                                                             abort();
                                                                                                                                                         }
                                                                                                                                                         ZirSourceSpan span = zir_foreign_parse_source__SpanEnd((uint8_t*)(&(buffers->rel.items)), pending_start_line, pending_start_column, line_no, pending_end_column);
-                                                                                                                                                        bool value_1027 = (int32_t)(kind) == 6;
-                                                                                                                                                        bool value_1028 = value_1027;
-                                                                                                                                                        if (value_1028) {
-                                                                                                                                                            uint8_t* value_1029 = t;
-                                                                                                                                                            bool value_1030 = zir_foreign_parse_source__starts_word(value_1029, parse_types_ParserCString(StringLiteral("if"))) != 0;
-                                                                                                                                                            value_1028 = value_1030;
+                                                                                                                                                        bool value_1033 = (int32_t)(kind) == 6;
+                                                                                                                                                        bool value_1034 = value_1033;
+                                                                                                                                                        if (value_1034) {
+                                                                                                                                                            uint8_t* value_1035 = t;
+                                                                                                                                                            bool value_1036 = zir_foreign_parse_source__starts_word(value_1035, parse_types_ParserCString(StringLiteral("if"))) != 0;
+                                                                                                                                                            value_1034 = value_1036;
                                                                                                                                                         }
-                                                                                                                                                        if (value_1028) {
+                                                                                                                                                        if (value_1034) {
                                                                                                                                                             uint8_t* condition = zir_foreign_parse_source__skip_ws((uint8_t*)(((size_t)(t) + ((size_t)(2LL) * sizeof(uint8_t)))));
-                                                                                                                                                            uint8_t* value_1031 = condition;
-                                                                                                                                                            if (zir_foreign_parse_source__starts_word(value_1031, parse_types_ParserCString(StringLiteral("#complete"))) != 0) {
-                                                                                                                                                                size_t value_1032 = (size_t)(condition);
-                                                                                                                                                                size_t value_1033 = zir_foreign_parse_source__strlen(parse_types_ParserCString(StringLiteral("#complete")));
-                                                                                                                                                                condition = zir_foreign_parse_source__skip_ws((uint8_t*)((value_1032 + ((size_t)(value_1033) * sizeof(uint8_t)))));
+                                                                                                                                                            uint8_t* value_1037 = condition;
+                                                                                                                                                            if (zir_foreign_parse_source__starts_word(value_1037, parse_types_ParserCString(StringLiteral("#complete"))) != 0) {
+                                                                                                                                                                size_t value_1038 = (size_t)(condition);
+                                                                                                                                                                size_t value_1039 = zir_foreign_parse_source__strlen(parse_types_ParserCString(StringLiteral("#complete")));
+                                                                                                                                                                condition = zir_foreign_parse_source__skip_ws((uint8_t*)((value_1038 + ((size_t)(value_1039) * sizeof(uint8_t)))));
                                                                                                                                                             }
-                                                                                                                                                            uint8_t* value_1034 = condition;
-                                                                                                                                                            uint8_t* equals = zir_foreign_parse_source__strstr(value_1034, parse_types_ParserCString(StringLiteral("==")));
-                                                                                                                                                            bool value_1035 = equals != (uint8_t*)(((void *)0));
-                                                                                                                                                            bool value_1036 = value_1035;
-                                                                                                                                                            if (value_1036) {
-                                                                                                                                                                uint8_t* value_1037 = zir_foreign_parse_source__skip_ws((uint8_t*)(((size_t)(equals) + ((size_t)(2LL) * sizeof(uint8_t)))));
-                                                                                                                                                                value_1036 = ((int32_t)((int8_t)(value_1037[0])) == 123);
+                                                                                                                                                            uint8_t* value_1040 = condition;
+                                                                                                                                                            uint8_t* equals = zir_foreign_parse_source__strstr(value_1040, parse_types_ParserCString(StringLiteral("==")));
+                                                                                                                                                            bool value_1041 = equals != (uint8_t*)(((void *)0));
+                                                                                                                                                            bool value_1042 = value_1041;
+                                                                                                                                                            if (value_1042) {
+                                                                                                                                                                uint8_t* value_1043 = zir_foreign_parse_source__skip_ws((uint8_t*)(((size_t)(equals) + ((size_t)(2LL) * sizeof(uint8_t)))));
+                                                                                                                                                                value_1042 = ((int32_t)((int8_t)(value_1043[0])) == 123);
                                                                                                                                                             }
-                                                                                                                                                            bool value_1038 = value_1036;
-                                                                                                                                                            bool value_1039 = value_1038;
-                                                                                                                                                            if (value_1039) {
-                                                                                                                                                                uint8_t* value_1040 = zir_foreign_parse_source__skip_ws((uint8_t*)(((size_t)(equals) + ((size_t)(2LL) * sizeof(uint8_t)))));
-                                                                                                                                                                uint8_t* value_1041 = zir_foreign_parse_source__skip_ws((uint8_t*)(((size_t)(value_1040) + ((size_t)(1LL) * sizeof(uint8_t)))));
-                                                                                                                                                                value_1039 = ((int32_t)((int8_t)(value_1041[0])) == 0);
+                                                                                                                                                            bool value_1044 = value_1042;
+                                                                                                                                                            bool value_1045 = value_1044;
+                                                                                                                                                            if (value_1045) {
+                                                                                                                                                                uint8_t* value_1046 = zir_foreign_parse_source__skip_ws((uint8_t*)(((size_t)(equals) + ((size_t)(2LL) * sizeof(uint8_t)))));
+                                                                                                                                                                uint8_t* value_1047 = zir_foreign_parse_source__skip_ws((uint8_t*)(((size_t)(value_1046) + ((size_t)(1LL) * sizeof(uint8_t)))));
+                                                                                                                                                                value_1045 = ((int32_t)((int8_t)(value_1047[0])) == 0);
                                                                                                                                                             }
-                                                                                                                                                            if (value_1039) {
+                                                                                                                                                            if (value_1045) {
                                                                                                                                                                 kind = (ZirStmtKind)(16);
                                                                                                                                                             }
                                                                                                                                                         }
                                                                                                                                                         if ((int32_t)(kind) == 10 && results_count > 0) {
-                                                                                                                                                            uint8_t* value_1042 = t;
-                                                                                                                                                            size_t value_1043 = parse_source_logical_room(buffers, t);
-                                                                                                                                                            zir_foreign_parse_source__lower_multiple_return(value_1042, value_1043, (uint8_t*)(&(buffers->results_record.items)), results_count, span);
+                                                                                                                                                            uint8_t* value_1048 = t;
+                                                                                                                                                            size_t value_1049 = parse_source_logical_room(buffers, t);
+                                                                                                                                                            zir_foreign_parse_source__lower_multiple_return(value_1048, value_1049, (uint8_t*)(&(buffers->results_record.items)), results_count, span);
                                                                                                                                                         }
                                                                                                                                                         if ((int32_t)(kind) == 5 && !(using_binding != 0) && !(parallel_for != 0)) {
-                                                                                                                                                            void* value_1044 = zir_foreign_parse_source__AllocateOrExit((size_t)(64LL) * (size_t)(sizeof(ParserArray4096_u8)));
-                                                                                                                                                            ParserArray4096_u8* pieces = (ParserArray4096_u8*)(value_1044);
+                                                                                                                                                            void* value_1050 = zir_foreign_parse_source__AllocateOrExit((size_t)(64LL) * (size_t)(sizeof(ParserArray4096_u8)));
+                                                                                                                                                            ParserArray4096_u8* pieces = (ParserArray4096_u8*)(value_1050);
                                                                                                                                                             int32_t piece_count = zir_foreign_parse_source__expand_builder_print(t, pieces, 64, span);
                                                                                                                                                             {
                                                                                                                                                                 int32_t piece = 0;
                                                                                                                                                                 while (piece < piece_count) {
                                                                                                                                                                     bool loop_131 = true;
                                                                                                                                                                     (void)loop_131;
-                                                                                                                                                                    ZirStmt* value_1045 = zir_foreign_parse_source__FunctionAddStmt(fn, (ZirStmtKind)(5), (uint8_t*)(&(((pieces[piece]).items)[0])), span);
-                                                                                                                                                                    if (value_1045 == (ZirStmt*)(((void *)0))) {
+                                                                                                                                                                    ZirStmt* value_1051 = zir_foreign_parse_source__FunctionAddStmt(fn, (ZirStmtKind)(5), (uint8_t*)(&(((pieces[piece]).items)[0])), span);
+                                                                                                                                                                    if (value_1051 == (ZirStmt*)(((void *)0))) {
                                                                                                                                                                         zir_foreign_parse_source__die(parse_types_ParserCString(StringLiteral("out of memory expanding BuilderPrint")));
                                                                                                                                                                         abort();
                                                                                                                                                                     }
@@ -5390,29 +5419,29 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                                                                                                                                                                 goto zir_loop_continue_2;
                                                                                                                                                             }
                                                                                                                                                         }
-                                                                                                                                                        void* value_1046 = zir_foreign_parse_source__AllocateOrExit(sizeof(ParserArray3_u8));
-                                                                                                                                                        ParserArray3_u8* binding_operator_storage_45 = (ParserArray3_u8*)(value_1046);
+                                                                                                                                                        void* value_1052 = zir_foreign_parse_source__AllocateOrExit(sizeof(ParserArray3_u8));
+                                                                                                                                                        ParserArray3_u8* binding_operator_storage_45 = (ParserArray3_u8*)(value_1052);
                                                                                                                                                         zir_foreign_parse_source__memset((void*)(binding_operator_storage_45), 0, sizeof(ParserArray3_u8));
-                                                                                                                                                        uint8_t* value_1047 = (uint8_t*)(binding_operator_storage_45);
-                                                                                                                                                        zir_foreign_parse_source__copy_text(value_1047, sizeof(ParserArray3_u8), parse_types_ParserCString(StringLiteral("")));
-                                                                                                                                                        bool value_1048 = ((int32_t)(kind) == 3 || (int32_t)(kind) == 4 || (int32_t)(kind) == 5) && !(using_binding != 0) && !(parallel_for != 0);
-                                                                                                                                                        int32_t value_1049 = 0;
-                                                                                                                                                        if (value_1048) {
-                                                                                                                                                            int32_t value_1050 = zir_foreign_parse_source__split_multiple_binding(t, (ParserArray128_u8*)(&(buffers->binding_targets.items)), 16, (uint8_t*)(&((binding_operator_storage_45[0]).items)), (uint8_t*)(&(buffers->binding_value.items)), (size_t)(sizeof(ParserArray4096_u8)));
-                                                                                                                                                            value_1049 = value_1050;
+                                                                                                                                                        uint8_t* value_1053 = (uint8_t*)(binding_operator_storage_45);
+                                                                                                                                                        zir_foreign_parse_source__copy_text(value_1053, sizeof(ParserArray3_u8), parse_types_ParserCString(StringLiteral("")));
+                                                                                                                                                        bool value_1054 = ((int32_t)(kind) == 3 || (int32_t)(kind) == 4 || (int32_t)(kind) == 5) && !(using_binding != 0) && !(parallel_for != 0);
+                                                                                                                                                        int32_t value_1055 = 0;
+                                                                                                                                                        if (value_1054) {
+                                                                                                                                                            int32_t value_1056 = zir_foreign_parse_source__split_multiple_binding(t, (ParserArray128_u8*)(&(buffers->binding_targets.items)), 16, (uint8_t*)(&((binding_operator_storage_45[0]).items)), (uint8_t*)(&(buffers->binding_value.items)), (size_t)(sizeof(ParserArray4096_u8)));
+                                                                                                                                                            value_1055 = value_1056;
                                                                                                                                                         } else {
-                                                                                                                                                            value_1049 = 0;
+                                                                                                                                                            value_1055 = 0;
                                                                                                                                                         }
-                                                                                                                                                        int32_t bound = value_1049;
+                                                                                                                                                        int32_t bound = value_1055;
                                                                                                                                                         if (bound != 0) {
-                                                                                                                                                            void* value_1051 = zir_foreign_parse_source__AllocateOrExit(sizeof(ParserArray128_u8));
-                                                                                                                                                            ParserArray128_u8* temporary_storage_46 = (ParserArray128_u8*)(value_1051);
+                                                                                                                                                            void* value_1057 = zir_foreign_parse_source__AllocateOrExit(sizeof(ParserArray128_u8));
+                                                                                                                                                            ParserArray128_u8* temporary_storage_46 = (ParserArray128_u8*)(value_1057);
                                                                                                                                                             zir_foreign_parse_source__memset((void*)(temporary_storage_46), 0, sizeof(ParserArray128_u8));
-                                                                                                                                                            uint8_t* value_1052 = parse_types_ParserCString(StringLiteral("results_%d_"));
-                                                                                                                                                            zir_foreign_parse_source__snprintf((uint8_t*)(&((temporary_storage_46[0]).items)), (size_t)(sizeof(ParserArray128_u8)), value_1052, parse_types_ParserPre7(&(results_serial)));
+                                                                                                                                                            uint8_t* value_1058 = parse_types_ParserCString(StringLiteral("results_%d_"));
+                                                                                                                                                            zir_foreign_parse_source__snprintf((uint8_t*)(&((temporary_storage_46[0]).items)), (size_t)(sizeof(ParserArray128_u8)), value_1058, parse_types_ParserPre7(&(results_serial)));
                                                                                                                                                             zir_foreign_parse_source__snprintf((uint8_t*)(&(buffers->binding_line.items)), (size_t)(sizeof(ParserArray4096_u8)), parse_types_ParserCString(StringLiteral("%s := %s;")), (uint8_t*)(&((temporary_storage_46[0]).items)), (uint8_t*)(&(buffers->binding_value.items)));
-                                                                                                                                                            ZirStmt* value_1053 = zir_foreign_parse_source__FunctionAddStmt(fn, (ZirStmtKind)(3), (uint8_t*)(&(buffers->binding_line.items)), span);
-                                                                                                                                                            if (value_1053 == (ZirStmt*)(((void *)0))) {
+                                                                                                                                                            ZirStmt* value_1059 = zir_foreign_parse_source__FunctionAddStmt(fn, (ZirStmtKind)(3), (uint8_t*)(&(buffers->binding_line.items)), span);
+                                                                                                                                                            if (value_1059 == (ZirStmt*)(((void *)0))) {
                                                                                                                                                                 zir_foreign_parse_source__die(parse_types_ParserCString(StringLiteral("out of memory binding several results")));
                                                                                                                                                                 abort();
                                                                                                                                                             }
@@ -5422,21 +5451,21 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                                                                                                                                                                     {
                                                                                                                                                                         bool loop_132 = true;
                                                                                                                                                                         (void)loop_132;
-                                                                                                                                                                        bool value_1054 = zir_foreign_parse_source__strcmp((uint8_t*)(&(((buffers->binding_targets.items[target]).items)[0])), parse_types_ParserCString(StringLiteral("_"))) != 0;
-                                                                                                                                                                        if (!value_1054) {
+                                                                                                                                                                        bool value_1060 = zir_foreign_parse_source__strcmp((uint8_t*)(&(((buffers->binding_targets.items[target]).items)[0])), parse_types_ParserCString(StringLiteral("_"))) != 0;
+                                                                                                                                                                        if (!value_1060) {
                                                                                                                                                                             parse_types_ParserPost0(&(target));
                                                                                                                                                                             goto zir_loop_continue_28;
                                                                                                                                                                         }
-                                                                                                                                                                        uint8_t* value_1055 = parse_types_ParserCString(StringLiteral("%s %s %s.value_%d;"));
-                                                                                                                                                                        zir_foreign_parse_source__snprintf((uint8_t*)(&(buffers->binding_line.items)), (size_t)(sizeof(ParserArray4096_u8)), value_1055, (uint8_t*)(&(((buffers->binding_targets.items[target]).items)[0])), (uint8_t*)(&((binding_operator_storage_45[0]).items)), (uint8_t*)(&((temporary_storage_46[0]).items)), target);
-                                                                                                                                                                        int64_t value_1056 = 0;
+                                                                                                                                                                        uint8_t* value_1061 = parse_types_ParserCString(StringLiteral("%s %s %s.value_%d;"));
+                                                                                                                                                                        zir_foreign_parse_source__snprintf((uint8_t*)(&(buffers->binding_line.items)), (size_t)(sizeof(ParserArray4096_u8)), value_1061, (uint8_t*)(&(((buffers->binding_targets.items[target]).items)[0])), (uint8_t*)(&((binding_operator_storage_45[0]).items)), (uint8_t*)(&((temporary_storage_46[0]).items)), target);
+                                                                                                                                                                        int64_t value_1062 = 0;
                                                                                                                                                                         if ((int32_t)((int8_t)(((binding_operator_storage_45[0]).items)[0])) == 58) {
-                                                                                                                                                                            value_1056 = 3LL;
+                                                                                                                                                                            value_1062 = 3LL;
                                                                                                                                                                         } else {
-                                                                                                                                                                            value_1056 = 4LL;
+                                                                                                                                                                            value_1062 = 4LL;
                                                                                                                                                                         }
-                                                                                                                                                                        ZirStmt* value_1057 = zir_foreign_parse_source__FunctionAddStmt(fn, (ZirStmtKind)((int32_t)(value_1056)), (uint8_t*)(&(buffers->binding_line.items)), span);
-                                                                                                                                                                        if (value_1057 == (ZirStmt*)(((void *)0))) {
+                                                                                                                                                                        ZirStmt* value_1063 = zir_foreign_parse_source__FunctionAddStmt(fn, (ZirStmtKind)((int32_t)(value_1062)), (uint8_t*)(&(buffers->binding_line.items)), span);
+                                                                                                                                                                        if (value_1063 == (ZirStmt*)(((void *)0))) {
                                                                                                                                                                             zir_foreign_parse_source__die(parse_types_ParserCString(StringLiteral("out of memory binding several results")));
                                                                                                                                                                             abort();
                                                                                                                                                                         }
@@ -5464,14 +5493,14 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                                                                                                                                                         parse_source_mark_checks(fn, first_statement, statement_checks);
                                                                                                                                                         if (statement != (ZirStmt*)(((void *)0)) && parallel_for != 0) {
                                                                                                                                                             if ((int32_t)(kind) != 8) {
-                                                                                                                                                                ZirSourceSpan value_1058 = span;
-                                                                                                                                                                zir_foreign_parse_source__die_at(value_1058, parse_types_ParserCString(StringLiteral("#parallel requires a for region")));
+                                                                                                                                                                ZirSourceSpan value_1064 = span;
+                                                                                                                                                                zir_foreign_parse_source__die_at(value_1064, parse_types_ParserCString(StringLiteral("#parallel requires a for region")));
                                                                                                                                                                 abort();
                                                                                                                                                             }
-                                                                                                                                                            int32_t* value_1059 = &(statement->is_parallel);
-                                                                                                                                                            (*value_1059) = 1;
-                                                                                                                                                            int32_t* value_1060 = &(statement->is_gpu);
-                                                                                                                                                            (*value_1060) = parallel_gpu;
+                                                                                                                                                            int32_t* value_1065 = &(statement->is_parallel);
+                                                                                                                                                            (*value_1065) = 1;
+                                                                                                                                                            int32_t* value_1066 = &(statement->is_gpu);
+                                                                                                                                                            (*value_1066) = parallel_gpu;
                                                                                                                                                         }
                                                                                                                                                         if (statement != ((void *)0) && using_binding != 0) {
                                                                                                                                                             parse_source_finish_source_using(statement, kind, t, &(((using_filter_storage_42[0]).items)[0]), span);
@@ -5495,8 +5524,8 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
                                                                                                                     }
                                                                                                                 } else {
                                                                                                                     if ((uint32_t)(mode) == 0U && (int32_t)((int8_t)(t[0])) != 0) {
-                                                                                                                        ZirSourceSpan value_1061 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-                                                                                                                        zir_foreign_parse_source__die_at(value_1061, parse_types_ParserCString(StringLiteral("invalid top-level declaration")));
+                                                                                                                        ZirSourceSpan value_1067 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+                                                                                                                        zir_foreign_parse_source__die_at(value_1067, parse_types_ParserCString(StringLiteral("invalid top-level declaration")));
                                                                                                                         abort();
                                                                                                                     }
                                                                                                                 }
@@ -5532,31 +5561,31 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
         zir_loop_break_2: ;
     }
     if ((uint32_t)(mode) != 0U) {
-        ZirSourceSpan value_1062 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-        zir_foreign_parse_source__die_at(value_1062, parse_types_ParserCString(StringLiteral("unterminated declaration or function body")));
+        ZirSourceSpan value_1068 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+        zir_foreign_parse_source__die_at(value_1068, parse_types_ParserCString(StringLiteral("unterminated declaration or function body")));
         abort();
     }
     if (tframe_count > 0 || type_frame_count > 0 || body_mcount > 0) {
-        ZirSourceSpan value_1063 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
-        zir_foreign_parse_source__die_at(value_1063, parse_types_ParserCString(StringLiteral("unterminated #if block")));
+        ZirSourceSpan value_1069 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), line_no, 1);
+        zir_foreign_parse_source__die_at(value_1069, parse_types_ParserCString(StringLiteral("unterminated #if block")));
         abort();
     }
     if (program_export != 0) {
-        ZirSourceSpan value_1064 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), program_export_line, 1);
-        zir_foreign_parse_source__die_at(value_1064, parse_types_ParserCString(StringLiteral("#program_export must precede a function declaration")));
+        ZirSourceSpan value_1070 = zir_foreign_parse_source__Span((uint8_t*)(&(buffers->rel.items)), program_export_line, 1);
+        zir_foreign_parse_source__die_at(value_1070, parse_types_ParserCString(StringLiteral("#program_export must precede a function declaration")));
         abort();
     }
     module = &(program->modules[0]);
     if (!authored_only) {
         parse_source_add_open_enum_defines(module, &(tables->consts));
     }
-    bool value_1065 = !authored_only && !fragment;
-    bool value_1066 = value_1065;
-    if (value_1066) {
-        bool value_1067 = parse_source_finish_module_bodies(program, path, root, resolver, resolver_context, &(tables->consts));
-        value_1066 = !value_1067;
+    bool value_1071 = !authored_only && !fragment;
+    bool value_1072 = value_1071;
+    if (value_1072) {
+        bool value_1073 = parse_source_finish_module_bodies(program, path, root, resolver, resolver_context, &(tables->consts));
+        value_1072 = !value_1073;
     }
-    if (value_1066) {
+    if (value_1072) {
         zir_foreign_parse_source__ProgramFree(program);
         zir_foreign_parse_source__CompilerFree((void*)(tables->consts.items));
         zir_foreign_parse_source__CompilerFree((void*)(tables->future_constants.items));
@@ -5582,20 +5611,20 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
     }
     uint8_t* relative_path = (uint8_t*)(&(buffers->rel.items[0]));
     if (uses_formatting != 0) {
-        ZirModule* value_1068 = module;
-        uint8_t* value_1069 = relative_path;
-        uint8_t* value_1070 = parse_types_ParserCString(StringLiteral("std/format"));
-        uint8_t* value_1071 = parse_types_ParserCString(StringLiteral("format"));
-        parse_source_ensure_source_import(value_1068, value_1069, value_1070, value_1071, parse_types_ParserCString(StringLiteral("#import \"std/format\";")));
+        ZirModule* value_1074 = module;
+        uint8_t* value_1075 = relative_path;
+        uint8_t* value_1076 = parse_types_ParserCString(StringLiteral("std/format"));
+        uint8_t* value_1077 = parse_types_ParserCString(StringLiteral("format"));
+        parse_source_ensure_source_import(value_1074, value_1075, value_1076, value_1077, parse_types_ParserCString(StringLiteral("#import \"std/format\";")));
     }
     parse_source_capture_authored_format_import(module, relative_path);
-    bool value_1072 = uses_resizable_arrays != 0;
-    if (value_1072 || parse_source_names_vec_types(module) != 0) {
-        ZirModule* value_1073 = module;
-        uint8_t* value_1074 = relative_path;
-        uint8_t* value_1075 = parse_types_ParserCString(StringLiteral("std/vec"));
-        uint8_t* value_1076 = parse_types_ParserCString(StringLiteral("vec"));
-        parse_source_ensure_source_import(value_1073, value_1074, value_1075, value_1076, parse_types_ParserCString(StringLiteral("#import \"std/vec\";")));
+    bool value_1078 = uses_resizable_arrays != 0;
+    if (value_1078 || parse_source_names_vec_types(module) != 0) {
+        ZirModule* value_1079 = module;
+        uint8_t* value_1080 = relative_path;
+        uint8_t* value_1081 = parse_types_ParserCString(StringLiteral("std/vec"));
+        uint8_t* value_1082 = parse_types_ParserCString(StringLiteral("vec"));
+        parse_source_ensure_source_import(value_1079, value_1080, value_1081, value_1082, parse_types_ParserCString(StringLiteral("#import \"std/vec\";")));
     }
     {
         int32_t i = 0;

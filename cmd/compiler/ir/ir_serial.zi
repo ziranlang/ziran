@@ -12,7 +12,7 @@ Messages :: #import, file "../loader/context_types.zi";
 ZIR_FORMAT_VERSION :: 90
 ZIR_CHECKED_FORMAT_VERSION :: 9
 // Private parser caches retain the source graph as well as selected records.
-ZIR_PARSED_FORMAT_VERSION :: 6
+ZIR_PARSED_FORMAT_VERSION :: 7
 
 compiler :: #system_library "ziran";
 ProcedureHasInsert :: (fn: *IR.ZirFunction) -> s32 #foreign compiler "ProcedureHasInsert";
@@ -3000,7 +3000,19 @@ StatementHasAssembly :: (statement: *IR.ZirStmt) -> s32 {
 // This schema stores AST links and kept spellings directly; it never replays source.
 #scope_file
 
+#load "../frontend/parse_authored_order.zi";
+
 SerialAuthoredComplete :: (module: *IR.ZirModule) -> s32 #foreign compiler "AuthoredSourceRequireComplete";
+
+describe_authored_event_fields :: (input: *void, output: *Field) -> usize {
+    record := cast(*IR.ZirAuthoredEvent)input
+    output[0] = serial_field(input, cast(*void)*record.kind, size_of(type_of(record.kind)), .Integer)
+    output[1] = serial_field(input, cast(*void)*record.index, size_of(type_of(record.index)), .Integer)
+    output[2] = serial_field(input, cast(*void)*record.guard, size_of(type_of(record.guard)), .Integer)
+    output[3] = serial_field(input, cast(*void)*record.parent, size_of(type_of(record.parent)), .Integer)
+    output[4] = serial_field(input, cast(*void)*record.span, size_of(type_of(record.span)), .Span)
+    return 5
+}
 
 describe_authored_guard_fields :: (input: *void, output: *Field) -> usize {
     record := cast(*IR.ZirGuard)input
@@ -3335,6 +3347,9 @@ write_authored_source :: (out: *Writer, module: *IR.ZirModule, require_complete:
         write_authored_syntax(out, *source.conditions) == 0 ||
         write_authored_syntax(out, *source.declaration_expressions) == 0 { return 0 }
 
+    if write_records(out, cast(*void)source.events, source.event_count,
+        size_of(IR.ZirAuthoredEvent), describe_authored_event_fields) == 0 { return 0 }
+
     if write_records(out, cast(*void)source.guards, source.guard_count,
         size_of(IR.ZirGuard), describe_authored_guard_fields) == 0 { return 0 }
 
@@ -3402,6 +3417,9 @@ read_authored_source :: (reader: *Reader, module: *IR.ZirModule, require_complet
     if read_s32(reader, *source.visibility_head) == 0 ||
         read_authored_syntax(reader, *source.conditions) == 0 ||
         read_authored_syntax(reader, *source.declaration_expressions) == 0 { return 0 }
+
+    if read_authored_records(reader, cast(**void)*source.events, *source.event_count,
+        *source.event_cap, size_of(IR.ZirAuthoredEvent), describe_authored_event_fields) == 0 { return 0 }
 
     if read_authored_records(reader, cast(**void)*source.guards, *source.guard_count,
         *source.guard_cap, size_of(IR.ZirGuard), describe_authored_guard_fields) == 0 { return 0 }
@@ -3484,6 +3502,7 @@ authored_source_links_valid :: (source: *IR.ZirAuthoredSource) -> bool {
         source.visibility_count < 1 || source.visibility == null ||
         source.visibility_head < 0 || source.visibility_head >= source.visibility_count ||
         source.guards[0].kind != .ALWAYS || source.guards[1].kind != .NEVER { return false }
+    if !AuthoredOrderValidate(source) { return false }
     if !authored_table_valid(cast(*void)source.arms, source.arm_count) { return false }
     if !authored_table_valid(cast(*void)source.imports, source.import_count) { return false }
     if !authored_table_valid(cast(*void)source.visibility_cases, source.visibility_case_count) { return false }

@@ -725,9 +725,24 @@ ZirAuthoredCapture :: struct {
     span: ZirSourceSpan
 }
 
+// Initial-reader order across the separate source pools. Load boundaries are
+// balanced and retain their guard; spans are diagnostic, never an ordering key.
+ZirAuthoredEventKind :: enum s32 { Declaration; Procedure; Import; LoadBegin; LoadEnd }
+ZirAuthoredEvent :: struct {
+    kind: ZirAuthoredEventKind
+    index: s32
+    guard: s32
+    parent: s32  // one-based enclosing/matching LoadBegin event, 0 otherwise
+    span: ZirSourceSpan
+}
+
 // Parser-owned until guard bindings and inactive declarations have been checked.
 // This provisional graph is not part of the checked ZIR serialized format.
 ZirAuthoredSource :: struct {
+    events: *ZirAuthoredEvent
+    event_count: s32
+    event_cap: s32
+    event_load_head: s32  // parser-only open load stack; zero in complete storage
     guards: *ZirGuard
     guard_count: s32
     guard_cap: s32

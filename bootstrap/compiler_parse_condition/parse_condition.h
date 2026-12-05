@@ -6,6 +6,24 @@
 #include "zir_string_types.h"
 #include "zir_slice.h"
 #ifdef ZIRAN_PARSE_CONDITION_H_PRIVATE
+#ifndef ZIRAN_TYPE_FORWARD_AuthoredSignaturePool
+#define ZIRAN_TYPE_FORWARD_AuthoredSignaturePool
+typedef int32_t AuthoredSignaturePool;
+#endif
+#endif
+#ifdef ZIRAN_PARSE_CONDITION_H_PRIVATE
+#ifndef ZIRAN_TYPE_FORWARD_AuthoredSignaturePair
+#define ZIRAN_TYPE_FORWARD_AuthoredSignaturePair
+typedef struct AuthoredSignaturePair AuthoredSignaturePair;
+#endif
+#endif
+#ifdef ZIRAN_PARSE_CONDITION_H_PRIVATE
+#ifndef ZIRAN_TYPE_FORWARD_AuthoredSignatureMatch
+#define ZIRAN_TYPE_FORWARD_AuthoredSignatureMatch
+typedef int32_t AuthoredSignatureMatch;
+#endif
+#endif
+#ifdef ZIRAN_PARSE_CONDITION_H_PRIVATE
 #ifndef ZIRAN_TYPE_FORWARD_AuthoredVariableParts
 #define ZIRAN_TYPE_FORWARD_AuthoredVariableParts
 typedef struct AuthoredVariableParts AuthoredVariableParts;
@@ -15,6 +33,18 @@ typedef struct AuthoredVariableParts AuthoredVariableParts;
 #ifndef ZIRAN_TYPE_FORWARD_AuthoredControlBody
 #define ZIRAN_TYPE_FORWARD_AuthoredControlBody
 typedef struct AuthoredControlBody AuthoredControlBody;
+#endif
+#endif
+#ifdef ZIRAN_PARSE_CONDITION_H_PRIVATE
+#ifndef ZIRAN_CONCRETE_FORWARD___type_20c8a997849c970f
+#define ZIRAN_CONCRETE_FORWARD___type_20c8a997849c970f
+typedef struct __type_20c8a997849c970f __type_20c8a997849c970f;
+#endif
+#endif
+#ifdef ZIRAN_PARSE_CONDITION_H_PRIVATE
+#ifndef ZIRAN_CONCRETE_FORWARD___type_b2823485677bbb4f
+#define ZIRAN_CONCRETE_FORWARD___type_b2823485677bbb4f
+typedef struct __type_b2823485677bbb4f __type_b2823485677bbb4f;
 #endif
 #endif
 #include "ir.h"
@@ -30,6 +60,34 @@ typedef struct AuthoredControlBody AuthoredControlBody;
 
 #ifdef __cplusplus
 extern "C" {
+#endif
+#ifdef ZIRAN_PARSE_CONDITION_H_PRIVATE
+
+enum {
+    AuthoredSignaturePool_Type = 0,
+    AuthoredSignaturePool_Parameter = 1,
+    AuthoredSignaturePool_Expression = 2,
+    AuthoredSignaturePool_Attribute = 3,
+};
+#endif
+#ifdef ZIRAN_PARSE_CONDITION_H_PRIVATE
+
+struct AuthoredSignaturePair {
+    AuthoredSignaturePool pool;
+    int32_t left;
+    int32_t right;
+    int32_t left_function;
+    int32_t right_function;
+    bool outer_parameters;
+};
+#endif
+#ifdef ZIRAN_PARSE_CONDITION_H_PRIVATE
+
+enum {
+    AuthoredSignatureMatch_Different = 0,
+    AuthoredSignatureMatch_Same = 1,
+    AuthoredSignatureMatch_Invalid = 2,
+};
 #endif
 #ifdef ZIRAN_PARSE_CONDITION_H_PRIVATE
 
@@ -51,12 +109,35 @@ struct AuthoredControlBody {
     int32_t form;
 };
 #endif
+#ifdef ZIRAN_PARSE_CONDITION_H_PRIVATE
+#ifndef ZIRAN_CONCRETE___type_20c8a997849c970f
+#define ZIRAN_CONCRETE___type_20c8a997849c970f
+
+struct __type_20c8a997849c970f {
+    AuthoredSignaturePair* data;
+    int64_t count;
+    int64_t capacity;
+};
+#endif
+#endif
+#ifdef ZIRAN_PARSE_CONDITION_H_PRIVATE
+#ifndef ZIRAN_CONCRETE___type_b2823485677bbb4f
+#define ZIRAN_CONCRETE___type_b2823485677bbb4f
+
+struct __type_b2823485677bbb4f {
+    bool has_value;
+    AuthoredSignaturePair value;
+};
+#endif
+#endif
+int32_t AuthoredSourceProcedurePair(ZirAuthoredSource* source, int32_t left, int32_t right);
 ZirAuthoredSource* AuthoredSourceEnsure(ZirModule* module);
 int32_t AuthoredSourceBeginArm(ZirModule* module, int32_t parent_arm, String condition, ZirSourceSpan span, int32_t function_index, int32_t statement_anchor, int32_t lexical_depth, int32_t selected);
 int32_t AuthoredSourceNextArm(ZirModule* module, int32_t previous_arm, String condition, bool is_else, ZirSourceSpan span, int32_t statement_anchor, int32_t selected);
 void AuthoredSourceCloseArm(ZirModule* module, int32_t arm, int32_t statement_end);
 void AuthoredSourceBindArmBody(ZirModule* module, int32_t arm, int32_t function_id);
 int32_t AuthoredSourceAddFunction(ZirModule* module, int32_t arm, ZirFunction* function, uint8_t* declaration, int32_t native_index);
+void AuthoredSourceAddProgramExport(ZirModule* module, int32_t arm, String symbol, ZirSourceSpan span);
 ZirStmt* AuthoredSourceAddStatement(ZirModule* module, int32_t function_id, int32_t arm, int32_t lexical_depth, int32_t native_anchor, ZirStmtKind kind, uint8_t* text, ZirSourceSpan span, int32_t checks);
 int32_t AuthoredSourceAddImport(ZirModule* module, int32_t arm, ZirImport* declaration);
 int32_t AuthoredSourceAddLoad(ZirModule* module, int32_t parent, ZirSourceSpan site, ZirSourceSpan child, String requested, bool conditional_or_inserted);

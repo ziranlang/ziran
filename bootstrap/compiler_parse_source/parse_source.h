@@ -41,6 +41,7 @@ typedef struct BakeGeneric BakeGeneric;
 #include "scan.h"
 #include "source.h"
 #include "source_text.h"
+#include "declaration.h"
 
 #ifdef __cplusplus
 extern "C" {

@@ -5,7 +5,37 @@ Modify :: #import, file "modify.zi";
 Scan :: #import, file "scan.zi";
 Source :: #import, file "source.zi";
 Text :: #import, file "../support/source_text.zi";
+Declaration :: #import, file "declaration.zi";
 #load "../semantic/authored_source.zi";
+
+#scope_file
+validate_authored_native_overloads :: (module: *IR.ZirModule, function_id: s32) {
+    source := module.authored_source
+    current := source.functions[function_id - 1]
+    function := current.syntax
+    if function.overload_name[0] == 0 { return }
+    name := IR.BufferText(function.overload_name[:])
+    if name == "" { name = IR.BufferText(function.name[:]) }
+    for index: 0..function_id - 2 {
+        other := source.functions[index]
+        if other.native_index < 0 || other.parent_function != current.parent_function { continue }
+        other_name := IR.BufferText(other.syntax.overload_name[:])
+        if other_name == "" { other_name = IR.BufferText(other.syntax.name[:]) }
+        if name != other_name { continue }
+        if (function.is_file_private != 0 || other.syntax.is_file_private != 0) &&
+            IR.CText(SpanPath(function.span)) != IR.CText(SpanPath(other.syntax.span)) { continue }
+        result := cast(Declaration.ProcedurePairResult)AuthoredSourceProcedurePair(source, index, function_id - 1)
+        if result == .Duplicate {
+            die_at(function.span, ParserCString("%s is already declared with these parameters"), ParserCString(name)); unreachable
+        }
+        if result == .Distinct && (function.exported != 0 || other.syntax.exported != 0) {
+            die_at(function.span, ParserCString("an exported procedure cannot be overloaded: %s"), ParserCString(name)); unreachable
+        }
+        if result == .Invalid {
+            die_at(function.span, ParserCString("cannot compare source procedure declarations")); unreachable
+        }
+    }
+}
 
 #scope_file
 record_body_close :: (opening: *u8) -> *u8 {
@@ -1134,6 +1164,11 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
             }
             if (cast(u32)(mode) == cast(u32)(0)) {
                 export_directive = strip_program_export((buffers).logical, cast(*u8)(*((export_directive_symbol_storage_23[0]).items)), cast(usize)size_of(ParserArray128_u8), Span(cast(*u8)(*(((buffers).rel).items)), line_no, 1))
+                if export_directive != 0 && deferred_next == 0 {
+                    arm := ifx tframe_count > 0 then buffers.tframes.items[tframe_count - 1].authored_arm else 0
+                    AuthoredSourceAddProgramExport(module, arm, IR.CText(cast(*u8)export_directive_symbol_storage_23),
+                        Span(cast(*u8)*buffers.rel.items[0], pending_start_line, pending_start_column))
+                }
                 t = (buffers).logical
             }
             authored_full_declaration := KeepText(t)
@@ -1263,7 +1298,7 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
                     continue loop_96
                 }
             }
-            if ((cast(u32)(mode) == cast(u32)(0)) && (export_directive != 0)) {
+            if !authored_only && ((cast(u32)(mode) == cast(u32)(0)) && (export_directive != 0)) {
                 if (program_export != 0) {
                     die_at(Span(cast(*u8)(*(((buffers).rel).items)), line_no, 1), ParserCString("#program_export must precede exactly one function"))
                     unreachable
@@ -1900,6 +1935,7 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
                                                                                 if deferred_next == 0 {
                                                                                     source_arm := ifx tframe_count > 0 then buffers.tframes.items[tframe_count - 1].authored_arm else 0
                                                                                     authored_function = AuthoredSourceAddFunction(module, source_arm, fn, authored_header, module.function_count - 1)
+                                                                                    validate_authored_native_overloads(module, authored_function)
                                                                                     AuthoredSourceBeginBody(module, authored_function, IR.CText(authored_full_declaration),
                                                                                         Span(cast(*u8)*buffers.rel.items[0], pending_start_line, pending_start_column), *tables.authored_capture)
                                                                                 }

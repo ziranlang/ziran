@@ -221,7 +221,7 @@ Declarations :: (source: *IR.ZirAuthoredSource, report: *Report) -> bool {
     for index: 0..source.declaration_count - 1 {
         node := source.declarations[index]
         if cast(s32)node.kind <= cast(s32)IR.ZirAuthoredDeclarationKind.UNKNOWN ||
-            cast(s32)node.kind > cast(s32)IR.ZirAuthoredDeclarationKind.MODULE_PARAMETER || node.closed != 1 ||
+            cast(s32)node.kind > cast(s32)IR.ZirAuthoredDeclarationKind.PROGRAM_EXPORT || node.closed != 1 ||
             node.arm < 0 || node.arm > source.arm_count || !Required(node.guard, source.guard_count) ||
             !Required(node.visibility, source.visibility_count) || node.parent < 0 || node.parent > index ||
             !Optional(node.first_member, source.declaration_count) || !Optional(node.last_member, source.declaration_count) ||
@@ -236,6 +236,13 @@ Declarations :: (source: *IR.ZirAuthoredSource, report: *Report) -> bool {
             (node.kind == .BINDING || node.kind == .LIBRARY || node.kind == .ASSERT) && node.value_root < 0 ||
             node.kind == .GLOBAL && node.type_root < 0 && node.value_root < 0 {
             return Fail(report, .Declaration, index, 0, "source declaration operand is missing")
+        }
+        if node.kind == .PROGRAM_EXPORT &&
+            (IR.CText(node.name) != "" && !Names.IdentifierText(IR.CText(node.name), false) ||
+             node.parent != 0 || node.first_member != -1 || node.last_member != -1 || node.next_member != -1 ||
+             node.type_root != -1 || node.value_root != -1 || node.parameters != -1 || node.attributes != -1 ||
+             node.is_using != 0 || IR.CText(node.foreign_library) != "" || IR.CText(node.foreign_symbol) != "") {
+            return Fail(report, .Declaration, index, 0, "source program export directive shape is invalid")
         }
         if (node.kind == .ASSERT) != (IR.CText(node.message) != "") ||
             node.kind == .ASSERT && (IR.CText(node.name) != "" || node.parent != 0 || node.type_root != -1 ||

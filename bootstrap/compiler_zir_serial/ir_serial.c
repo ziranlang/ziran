@@ -8608,7 +8608,7 @@ ir_serial_write_program(ZirProgram* program, Writer* out, int32_t validate, int3
     if (!value_7) {
         int64_t value_8 = 0;
         if (out->parsed_payload) {
-            value_8 = 5LL;
+            value_8 = 6LL;
         } else {
             int64_t value_9 = 0;
             if (out->checked_payload) {
@@ -8826,7 +8826,7 @@ ir_serial_ProgramRead_in_context(void* in, uint8_t* path, int32_t validate, bool
             if (!value_18) {
                 goto zir_loop_break_1;
             }
-            if (parsed_payload && version != 5U) {
+            if (parsed_payload && version != 6U) {
                 uint8_t** value_19 = &(reader.problem);
                 uint8_t* value_20 = parse_types_ParserCString(StringLiteral("unsupported private parser-cache version"));
                 (*value_19) = value_20;

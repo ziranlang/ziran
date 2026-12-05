@@ -9,6 +9,10 @@
 #define ZIRAN_TYPE_FORWARD_DeclarationError
 typedef int32_t DeclarationError;
 #endif
+#ifndef ZIRAN_TYPE_FORWARD_ProcedurePairResult
+#define ZIRAN_TYPE_FORWARD_ProcedurePairResult
+typedef int32_t ProcedurePairResult;
+#endif
 #ifndef ZIRAN_TYPE_FORWARD_GoMethodDeclaration
 #define ZIRAN_TYPE_FORWARD_GoMethodDeclaration
 typedef struct GoMethodDeclaration GoMethodDeclaration;
@@ -205,6 +209,13 @@ enum {
     DeclarationError_ParameterDefault = 76,
     DeclarationError_ParameterFit = 77,
     DeclarationError_InsertSyntax = 78,
+};
+
+enum {
+    ProcedurePairResult_Distinct = 0,
+    ProcedurePairResult_Deferred = 1,
+    ProcedurePairResult_Duplicate = 2,
+    ProcedurePairResult_Invalid = 3,
 };
 
 struct GoMethodDeclaration {

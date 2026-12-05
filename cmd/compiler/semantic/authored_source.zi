@@ -14,6 +14,9 @@ AuthoredSourceCloseArm :: (module: *IR.ZirModule, arm: s32, statement_end: s32) 
 AuthoredSourceBindArmBody :: (module: *IR.ZirModule, arm: s32, function_id: s32) #foreign authored_storage "AuthoredSourceBindArmBody";
 AuthoredSourceAddFunction :: (module: *IR.ZirModule, arm: s32, function: *IR.ZirFunction,
     declaration: *u8, native_index: s32) -> s32 #foreign authored_storage "AuthoredSourceAddFunction";
+AuthoredSourceAddProgramExport :: (module: *IR.ZirModule, arm: s32, symbol: string,
+    span: IR.ZirSourceSpan) #foreign authored_storage "AuthoredSourceAddProgramExport";
+AuthoredSourceProcedurePair :: (source: *IR.ZirAuthoredSource, left: s32, right: s32) -> s32 #foreign authored_storage "AuthoredSourceProcedurePair";
 AuthoredSourceAddStatement :: (module: *IR.ZirModule, function_id: s32, arm: s32, lexical_depth: s32,
     native_anchor: s32, kind: IR.ZirStmtKind, text: *u8, span: IR.ZirSourceSpan, checks: s32) -> *IR.ZirStmt #foreign authored_storage "AuthoredSourceAddStatement";
 AuthoredSourceAddImport :: (module: *IR.ZirModule, arm: s32, declaration: *IR.ZirImport) -> s32 #foreign authored_storage "AuthoredSourceAddImport";

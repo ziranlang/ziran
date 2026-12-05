@@ -1008,7 +1008,9 @@ $(BOOTSTRAP_BIN): $(FRONTEND) $(PARSE_PARTS) $(PERSISTENCE_HOST) \
     $(BOOTSTRAP_ROOT)/compiler_runtime_emit/file.h $(BOOTSTRAP_ROOT)/compiler_runtime_emit/file_linux.c \
     $(BOOTSTRAP_ROOT)/compiler_runtime_emit/file_linux.h $(BOOTSTRAP_ROOT)/compiler_runtime_emit/c_string.c \
     $(BOOTSTRAP_ROOT)/compiler_runtime_emit/c_string.h $(BOOTSTRAP_ROOT)/compiler_runtime_emit/result.h $(BOOTSTRAP_ROOT)/compiler_runtime_emit/vec.c \
-    $(BOOTSTRAP_ROOT)/compiler_runtime_emit/vec.h Makefile \
+    $(BOOTSTRAP_ROOT)/compiler_runtime_emit/vec.h \
+    $(BOOTSTRAP_ROOT)/compiler_parse_condition/vec.h \
+    $(BOOTSTRAP_ROOT)/compiler_parse_condition/option.h Makefile \
     $(BOOTSTRAP_ROOT)/compiler_native_names/native_names.c \
     $(BOOTSTRAP_ROOT)/compiler_native_names/native_names.h \
     $(BOOTSTRAP_ROOT)/compiler_lowered_ir/lowered_ir.c $(BOOTSTRAP_ROOT)/compiler_lowered_ir/lowered_ir.h \
@@ -1055,7 +1057,7 @@ endif
 PARSE_PORT_IMPORTS := cmd/compiler/ir/ir.zi cmd/compiler/frontend/parse_types.zi
 PARSE_PORT_HEADERS := $(IR_READY) $(call compiler-port-ready,parse_types)
 $(eval $(call compiler-port-rules,parse_types,$(IR_READY),cmd/compiler/ir/ir.zi))
-$(eval $(call compiler-port-rules,parse_condition,$(PARSE_PORT_HEADERS) $(SOURCE_READY) $(TEXT_READY),$(PARSE_PORT_IMPORTS) cmd/compiler/frontend/source.zi cmd/compiler/support/source_text.zi cmd/compiler/frontend/scan.zi))
+$(eval $(call compiler-port-rules,parse_condition,$(PARSE_PORT_HEADERS) $(SOURCE_READY) $(TEXT_READY),$(PARSE_PORT_IMPORTS) cmd/compiler/frontend/source.zi cmd/compiler/support/source_text.zi cmd/compiler/frontend/scan.zi std/vec.zi std/option.zi))
 $(eval $(call compiler-port-rules,parse_discover,$(PARSE_PORT_HEADERS) $(TYPE_READY) $(SERVICES_READY) $(call compiler-port-ready,check_types) $(call compiler-port-ready,parse_s14_types),$(PARSE_PORT_IMPORTS) cmd/compiler/frontend/type.zi cmd/compiler/frontend/source.zi cmd/compiler/support/source_text.zi cmd/compiler/frontend/scan.zi cmd/compiler/host/services.zi cmd/compiler/check/check_types.zi cmd/compiler/frontend/parse_s14_types.zi))
 $(eval $(call compiler-port-rules,modify,$(SOURCE_READY) $(TEXT_READY) $(SCANNER_READY),cmd/compiler/frontend/source.zi cmd/compiler/support/source_text.zi cmd/compiler/frontend/scan.zi))
 $(eval $(call compiler-port-rules,parse_source,$(PARSE_PORT_HEADERS) $(call compiler-port-ready,modify),$(PARSE_PORT_IMPORTS) cmd/compiler/frontend/modify.zi cmd/compiler/frontend/source.zi cmd/compiler/support/source_text.zi cmd/compiler/frontend/scan.zi))

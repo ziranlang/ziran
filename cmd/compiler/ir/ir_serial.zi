@@ -12,7 +12,7 @@ Messages :: #import, file "../loader/context_types.zi";
 ZIR_FORMAT_VERSION :: 90
 ZIR_CHECKED_FORMAT_VERSION :: 9
 // Private parser caches retain the source graph as well as selected records.
-ZIR_PARSED_FORMAT_VERSION :: 5
+ZIR_PARSED_FORMAT_VERSION :: 6
 
 compiler :: #system_library "ziran";
 ProcedureHasInsert :: (fn: *IR.ZirFunction) -> s32 #foreign compiler "ProcedureHasInsert";

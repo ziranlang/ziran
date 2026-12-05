@@ -613,6 +613,7 @@ ZirAuthoredDeclarationKind :: enum s32 {
     USING
     ASSERT
     MODULE_PARAMETER
+    PROGRAM_EXPORT  // guarded directive; name is the external symbol
 }
 
 ZirAuthoredDeclaration :: struct {

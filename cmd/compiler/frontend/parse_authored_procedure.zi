@@ -1,0 +1,118 @@
+// Shared declaration identity for native and guarded source checking. Walk
+// captured syntax, never a signature spelling or the configured native types.
+#scope_file
+using AuthoredProcedureVectors :: #import "std/vec"
+using AuthoredProcedureOptions :: #import "std/option"
+AuthoredSignaturePool :: enum s32 { Type; Parameter; Expression; Attribute }
+AuthoredSignaturePair :: struct {
+    pool: AuthoredSignaturePool
+    left: s32; right: s32
+    left_function: s32; right_function: s32
+    outer_parameters: bool
+}
+AuthoredSignatureMatch :: enum s32 { Different; Same; Invalid }
+
+AuthoredSignatureExpressions :: (source: *IR.ZirAuthoredSource, function: s32) -> *IR.ZirFunction {
+    if function == -1 { return *source.conditions }
+    if function == 0 { return *source.declaration_expressions }
+    if function < 0 || function > source.function_count { return null }
+    return source.functions[function - 1].syntax
+}
+
+AuthoredSameParameters :: (source: *IR.ZirAuthoredSource, left: s32, right: s32) -> AuthoredSignatureMatch {
+    work: Vec(AuthoredSignaturePair)
+    visited: Vec(AuthoredSignaturePair)
+    defer VecFree(work); defer VecFree(visited)
+    if !VecPush(work, AuthoredSignaturePair.{pool = .Parameter, left = left, right = right,
+        outer_parameters = true}) { return .Invalid }
+    while work.count > 0 {
+        pair := work[work.count - 1]; unused VecPop(work)
+        if pair.left < -1 || pair.right < -1 { return .Invalid }
+        if pair.left < 0 || pair.right < 0 {
+            if pair.left != pair.right { return .Different }
+            continue
+        }
+        seen := false
+        for known: visited[:] {
+            if known.pool == pair.pool && known.left == pair.left && known.right == pair.right &&
+                known.left_function == pair.left_function && known.right_function == pair.right_function &&
+                known.outer_parameters == pair.outer_parameters { seen = true; break }
+        }
+        if seen { continue }
+        if !VecPush(visited, pair) { return .Invalid }
+        if pair.pool == .Parameter {
+            if pair.left >= source.parameter_count || pair.right >= source.parameter_count { return .Invalid }
+            a := source.parameters[pair.left]; b := source.parameters[pair.right]
+            if IR.CText(a.name) != IR.CText(b.name) || a.is_template != b.is_template ||
+                !pair.outer_parameters && a.is_using != b.is_using { return .Different }
+            if !VecPush(work, AuthoredSignaturePair.{pool = .Type, left = a.type_root, right = b.type_root}) ||
+                !VecPush(work, AuthoredSignaturePair.{pool = .Parameter, left = a.next, right = b.next,
+                    outer_parameters = pair.outer_parameters}) { return .Invalid }
+            // Native overload identity strips outer defaults and `using`.
+            // Names remain significant for named-argument overload selection.
+            if !pair.outer_parameters && !VecPush(work, AuthoredSignaturePair.{pool = .Expression,
+                left = a.default_root, right = b.default_root,
+                left_function = a.expression_function, right_function = b.expression_function}) { return .Invalid }
+        } else if pair.pool == .Type {
+            if pair.left >= source.type_count || pair.right >= source.type_count { return .Invalid }
+            a := source.types[pair.left]; b := source.types[pair.right]
+            if a.kind != b.kind || IR.CText(a.name) != IR.CText(b.name) { return .Different }
+            if !VecPush(work, AuthoredSignaturePair.{pool = .Type, left = a.child, right = b.child}) ||
+                !VecPush(work, AuthoredSignaturePair.{pool = .Type, left = a.next, right = b.next}) ||
+                !VecPush(work, AuthoredSignaturePair.{pool = .Type, left = a.result, right = b.result}) ||
+                !VecPush(work, AuthoredSignaturePair.{pool = .Parameter, left = a.parameters, right = b.parameters}) ||
+                !VecPush(work, AuthoredSignaturePair.{pool = .Attribute, left = a.attributes, right = b.attributes}) ||
+                !VecPush(work, AuthoredSignaturePair.{pool = .Expression, left = a.expression, right = b.expression,
+                    left_function = a.expression_function, right_function = b.expression_function}) { return .Invalid }
+        } else if pair.pool == .Attribute {
+            if pair.left >= source.attribute_count || pair.right >= source.attribute_count { return .Invalid }
+            a := source.attributes[pair.left]; b := source.attributes[pair.right]
+            if IR.CText(a.name) != IR.CText(b.name) { return .Different }
+            if !VecPush(work, AuthoredSignaturePair.{pool = .Attribute, left = a.next, right = b.next}) ||
+                !VecPush(work, AuthoredSignaturePair.{pool = .Expression, left = a.value, right = b.value,
+                    left_function = a.expression_function, right_function = b.expression_function}) { return .Invalid }
+        } else {
+            first := AuthoredSignatureExpressions(source, pair.left_function)
+            second := AuthoredSignatureExpressions(source, pair.right_function)
+            if first == null || second == null || pair.left >= first.expr_count || pair.right >= second.expr_count { return .Invalid }
+            a := first.exprs[pair.left]; b := second.exprs[pair.right]
+            if a.kind != b.kind || a.is_this != b.is_this || a.authored_function != b.authored_function ||
+                IR.CText(a.name) != IR.CText(b.name) ||
+                IR.CText(a.argument_name) != IR.CText(b.argument_name) ||
+                IR.BufferText(a.op[:]) != IR.BufferText(b.op[:]) { return .Different }
+            // Compound expression text is diagnostic spelling. Its operator
+            // and child syntax carry identity independently of whitespace.
+            literal := a.kind == .INT || a.kind == .FLOAT || a.kind == .STRING ||
+                a.kind == .UNKNOWN || a.kind == .COMPILE_TIME || a.kind == .JSX_CHILDREN
+            if literal && IR.CText(a.text) != IR.CText(b.text) { return .Different }
+            first_edges := s32.[a.left, a.right, a.third, a.first_child, a.next_sibling]
+            second_edges := s32.[b.left, b.right, b.third, b.first_child, b.next_sibling]
+            for index: 0..first_edges.count - 1 {
+                if !VecPush(work, AuthoredSignaturePair.{pool = .Expression,
+                    left = first_edges[index], right = second_edges[index],
+                    left_function = pair.left_function, right_function = pair.right_function}) { return .Invalid }
+            }
+            if !VecPush(work, AuthoredSignaturePair.{pool = .Type, left = a.authored_type, right = b.authored_type}) { return .Invalid }
+        }
+    }
+    return .Same
+}
+
+#scope_export
+#program_export "AuthoredSourceProcedurePair"
+AuthoredProcedurePair :: (source: *IR.ZirAuthoredSource, left: s32, right: s32) -> s32 {
+    if source == null || left < 0 || right < 0 || left >= source.function_count || right >= source.function_count || left == right {
+        return cast(s32)AuthoredDeclarationSyntax.ProcedurePairResult.Invalid
+    }
+    a := source.functions[left]; b := source.functions[right]
+    if a.signature_closed != 1 || b.signature_closed != 1 || a.syntax == null || b.syntax == null {
+        return cast(s32)AuthoredDeclarationSyntax.ProcedurePairResult.Invalid
+    }
+    if a.syntax.is_template != 0 || b.syntax.is_template != 0 || a.syntax.is_extern != 0 || b.syntax.is_extern != 0 {
+        return cast(s32)AuthoredDeclarationSyntax.ProcedurePairResult.Deferred
+    }
+    same := AuthoredSameParameters(source, a.parameters, b.parameters)
+    if same == .Invalid { return cast(s32)AuthoredDeclarationSyntax.ProcedurePairResult.Invalid }
+    if same == .Same { return cast(s32)AuthoredDeclarationSyntax.ProcedurePairResult.Duplicate }
+    return cast(s32)AuthoredDeclarationSyntax.ProcedurePairResult.Distinct
+}

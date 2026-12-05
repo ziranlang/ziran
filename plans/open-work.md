@@ -140,12 +140,12 @@ runs natively.
   native, including renamed and open imports with requester-specific package access.
   Native C and Go preserve ordinary file-private bare-import calls and procedure
   values from source and saved IR, including the callee scope during C inlining.
-  Generic procedure literals execute on the native and portable targets, but
-  `zi2ts --module` still lacks closure source projection. Generic contracts now
-  retain lexical capture relationships and numeric capture bounds in API
-  declarations. Complete the source renderer and projection of ownership bounds;
-  test source/saved projection and the TS/Ziran fixpoint in
-  `tests/zx_lowered_parity_cases.zi`.
+  Generic contracts retain lexical captures and numeric capture bounds. Native
+  source projection retains generic literal bodies, including nested callbacks,
+  owned snapshots and scoped updates; source and saved IR share the projection.
+  Complete general ownership-bound projection and source reconstruction of
+  already lowered concrete capture environments. Keep the source, checked IR
+  and optimized IR fixpoint gate in `tests/zx_lowered_parity_cases.zi`.
   Preserve
   authored build conditions and their branches through source export and
   re-import; a single configured checked graph cannot recover its discarded

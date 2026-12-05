@@ -247,13 +247,13 @@ TypeScriptSaved :: (test: *NativeTest, tools: string, tsgo: string) {
     unused NativeAssert(test, result.code == 0, "repeated export of saved ZIR differs")
 }
 
-TypeScriptPairArtifacts :: (test: *NativeTest, tools: string, root: string, saved: string, lowered: string) {
-    scalar := CheckPath(root, "scalar.zi")
+TypeScriptPairArtifacts :: (test: *NativeTest, tools: string, root: string, saved: string, lowered: string, module: string = "scalar", entry: string = "scalar:Calculate") {
+    scalar := CheckPath(root, CheckConcat(module, ".zi"))
     std := CheckPath(test.repo, "std")
     save := string.[test.ziran, "ir", "--root", root, "--module-path", std, "-o", saved, scalar]
     unused NativeRun(test, save[:])
     zx := CheckPath(tools, "zi2zx")
-    optimize := string.[zx, "--root", root, "--module-path", std, "--library", "scalar", "--export", "scalar:Calculate",
+    optimize := string.[zx, "--root", root, "--module-path", std, "--library", module, "--export", entry,
         "--emit", "lir", "--opt", "-o", lowered, scalar]
     unused NativeRun(test, optimize[:])
 }
@@ -491,6 +491,46 @@ Peak :: (activity: Activity) -> s32 {
     }
     return peak
 }
+Callable :: #import "std/callable"
+Action :: #type (value: s64) -> s64;
+NumericAction :: #type (value: float64) -> float64;
+Make :: (token: $T, bias: s64) -> Callable.Owned(Action) {
+    return (value: s64) -> s64 { return value + bias }
+}
+Nested :: (token: $T, bias: s64) -> Callable.Owned(Action) {
+    await := bias
+    return (value: s64) -> s64 {
+        inner: Callable.Owned(Action) = (input: s64) -> s64 { return input + await }
+        return inner(value)
+    }
+}
+Snapshot :: (delta: $T) -> Callable.Owned(NumericAction) {
+    saved := delta
+    callback: Callable.Owned(NumericAction) = (value: float64) -> float64 { return value + cast(float64)saved }
+    saved += 1
+    return callback
+}
+ScopedStep :: (initial: $T) -> T {
+    value := initial
+    callback: Callable.Scoped(NumericAction) = (input: float64) -> float64 { value += 1; return input + cast(float64)value }
+    unused callback(0.0)
+    return value
+}
+Bare :: (token: $T) -> Action { return (value: s64) -> s64 { return value + 1 } }
+LiteralMath :: (value: $T) -> T { value += 1; return 2 + value + 3 }
+
+CaptureModel :: struct { bias: s64; }
+RecordSnapshot :: (token: $T, initial: s64) -> Callable.Owned(Action) {
+    model: CaptureModel = .{bias = initial}
+    callback: Callable.Owned(Action) = (value: s64) -> s64 { return value + model.bias }
+    model.bias += 1
+    return callback
+}
+RenamedCapture :: (token: $T, bias: s64) -> Callable.Owned(Action) {
+    await := bias
+    return (await_: s64) -> s64 { return await_ + await }
+}
+
 ZIRAN
 
 TypeScriptSourceDriver :: #string ZIRAN
@@ -509,6 +549,16 @@ main :: () -> s32 {
     print("% % % % % % % %\n", H.LABEL, activity.total, activity.counts[1], H.Busiest(activity), H.Total(*activity), H.Total(null), first, stepped)
     print("% % % % %\n", H.Pick(cursor, -1) == null, H.Pick(cursor, 0) == *activity, H.Peek(*cursor), H.Latest(cursor) == *activity, H.Forward(cursor) == *activity)
     print("% % % %\n", H.Flags(activity, .MODE_ON), H.GREETING.count, H.Sum(42), H.Peak(activity))
+    make := H.Make(cast(s32)1, 2)
+    nested := H.Nested(cast(float64)1.0, 3)
+    snapshot := H.Snapshot(cast(s32)2)
+    real_snapshot := H.Snapshot(cast(float64)2.5)
+    bare := H.Bare(true)
+    print("% % % % % % % % %\n", make(40), nested(39), snapshot(40.0), real_snapshot(40.0),
+        H.ScopedStep(cast(s16)41), H.ScopedStep(cast(float64)41.5), bare(41), H.LiteralMath(cast(s8)36), H.LiteralMath(cast(float64)36.5))
+    record := H.RecordSnapshot(false, 2)
+    renamed := H.RenamedCapture(true, 3)
+    print("% %\n", record(40), renamed(39))
     return 0
 }
 ZIRAN
@@ -539,12 +589,20 @@ TypeScriptSourcePair :: (test: *NativeTest, tools: string, ts2zi: string) -> s32
     exported := string.[CheckPath(tools, "zi2ts"), "--root", original, "--module-path", std, "--module", "hours",
         "-o", CheckPath(authored, "hours.ts"), CheckPath(original, "hours.zi")]
     unused NativeRun(test, exported[:])
+    saved := CheckPath(work, "saved")
+    save := string.[CheckPath(tools, "zi2zir"), "--root", original, "--module-path", std, "-o", saved, CheckPath(original, "hours.zi")]
+    unused NativeRun(test, save[:])
+    exported[8] = CheckPath(work, "saved.ts")
+    exported[9] = CheckPath(saved, "hours.zir")
+    unused NativeRun(test, exported[:])
+    if !NativeAssert(test, NativeRead(test, CheckPath(authored, "hours.ts")) == NativeRead(test, exported[8]),
+        "saved checked lexical bodies changed TypeScript source projection") { return 1 }
     TypeScriptSourceConvert(test, tools, ts2zi, api, authored, first)
     if test.failed { return 1 }
     expected := TypeScriptPairBehavior(test, original, TypeScriptSourceDriver)
     recovered := TypeScriptPairBehavior(test, first, TypeScriptSourceDriver)
     if !NativeAssert(test, expected.code == 0 && recovered.code == 0 && expected.output == recovered.output &&
-        expected.output == "hours 4 3 1 4 -1 0 6\ntrue true 8 true true\n6 12 6 3\n", "zi2ts native source changed the module behavior") { return 1 }
+        expected.output == "hours 4 3 1 4 -1 0 6\ntrue true 8 true true\n6 12 6 3\n42 42 42 42.5 42 42.5 42 42 42.5\n42 42\n", CheckConcat("zi2ts native source changed the module behavior:\n", CheckConcat(expected.output, CheckConcat(expected.error, CheckConcat(recovered.output, recovered.error))))) { return 1 }
     exported[2] = first
     exported[8] = CheckPath(again, "hours.ts")
     exported[9] = CheckPath(first, "hours.zi")
@@ -554,7 +612,25 @@ TypeScriptSourcePair :: (test: *NativeTest, tools: string, ts2zi: string) -> s32
     if !NativeAssert(test, NativeRead(test, CheckPath(authored, "hours.ts")) == NativeRead(test, CheckPath(again, "hours.ts")) &&
         NativeRead(test, CheckPath(first, "hours.zi")) == NativeRead(test, CheckPath(second, "hours.zi")),
         "zi2ts native source and ts2zi did not reach a fixpoint") { return 1 }
-    print("zi2ts native source and ts2zi pair kept the module behavior and reached a TypeScript and Ziran fixpoint\n")
+    repeated := CheckPath(work, "repeated")
+    TypeScriptSourceConvert(test, tools, ts2zi, api, again, repeated)
+    sources := string.[first, second, repeated]
+    zir_hash := ""
+    lir_hash := ""
+    for root, index: sources {
+        unused NativeWrite(test, CheckPath(root, "app.zi"), TypeScriptSourceDriver)
+        checked := CheckPath(work, CheckConcat("checked-", CheckNumber(index)))
+        lowered := CheckPath(work, CheckConcat("optimized-", CheckNumber(index)))
+        TypeScriptPairArtifacts(test, tools, root, checked, lowered, "app", "app:main")
+        if test.failed { return 1 }
+        zir := CheckHash(CheckPath(checked, "hours.zir"))
+        lir := CheckHash(lowered)
+        if index == 0 { zir_hash = zir; lir_hash = lir }
+        if !NativeAssert(test, zir != "" && lir != "" && zir == zir_hash && lir == lir_hash &&
+            NativeRead(test, CheckPath(root, "hours.zi")) == NativeRead(test, CheckPath(first, "hours.zi")),
+            "native source pair changed checked or optimized IR across repeated conversions") { return 1 }
+    }
+    print("zi2ts native source and ts2zi pair kept behavior and reached source, checked IR and optimized IR fixpoints\n")
     return 0
 }
 

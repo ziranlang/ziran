@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Native TypeScript source export retains generic procedure literals and their
+  nested capture bindings as typed arrows. Re-import preserves owned snapshots,
+  scoped updates and captured names that require TypeScript renaming. Numeric
+  generic contracts accept contextual integer literals in arithmetic and
+  compound assignments without widening their native result type.
 - Generic contracts retain nested callback bodies, lexical captures and their
   ownership obligations. TypeScript API declarations preserve numeric bounds
   inferred inside callbacks, including nested owned callbacks and scoped

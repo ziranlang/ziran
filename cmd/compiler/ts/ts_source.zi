@@ -60,6 +60,7 @@ Emitter :: struct {
     module: *IR.ZirModule
     fn: *IR.ZirFunction
     generic: *Generic.Graph
+    generic_names: Vec(string)  // checked binding identity -> lexical source spelling
     depth: s64
     failed: bool
     imports: Vec(ImportUse)
@@ -1071,6 +1072,7 @@ SymbolicNative :: (out: *Emitter, type: s32, depth: s32 = 0) -> string {
         return BuilderFinish(bytes)
     }
     if node.kind == .Procedure && node.owner != null && node.symbol.count > 0 {
+        if node.owner == out.module { return node.symbol }
         return GenericTS.Join(GenericTS.Join(Text(*node.owner.name[0]), "."), node.symbol)
     }
     Gap(out, out.fn.span, CString("generic type without a native storage representation"))
@@ -1081,7 +1083,7 @@ StatementType :: (out: *Emitter, index: s32) -> string {
     if out.generic != null {
         checked := ifx out.authored_checked.count > 0 then out.authored_checked[index] else index
         for binding: out.generic.bindings[:] {
-            if binding.statement == checked { return SymbolicNative(out, binding.type) }
+            if binding.body == out.generic.body && binding.statement == checked { return SymbolicNative(out, binding.type) }
         }
         Gap(out, Statement(out, index).span, CString("generic declaration without a checked binding"))
         return ""
@@ -1092,8 +1094,9 @@ StatementType :: (out: *Emitter, index: s32) -> string {
 ExprType :: (out: *Emitter, index: s32) -> string {
     if index < 0 { return "" }
     if out.generic != null {
-        if index >= out.generic.expressions.count { Gap(out, out.fn.span, CString("missing generic expression identity")); return "" }
-        return SymbolicNative(out, out.generic.expressions[index].type)
+        checked := Generic.Resolved(out.generic, index)
+        if checked == null { Gap(out, out.fn.span, CString("missing generic expression identity")); return "" }
+        return SymbolicNative(out, checked.type)
     }
     type := Text(Expr(out, index).type)
     if Untyped(type) { return "" }
@@ -1239,7 +1242,7 @@ Arguments :: (out: *Emitter, first: s32, callee: *IR.ZirFunction, call: IR.ZirSo
         argument := Expr(out, child)
         if DefaultArgument(out, child, call, callee, position) { Gap(out, argument.span, CString("default argument before a supplied one")); return }
         if position > 0 { Put(out, ", ") }
-        slot := ifx out.generic != null && out.generic.expressions[child].argument >= 0 then out.generic.expressions[child].argument else ifx argument.argument_index >= 0 then argument.argument_index else position
+        slot := ifx out.generic != null && Generic.Resolved(out.generic, child)[0].argument >= 0 then Generic.Resolved(out.generic, child)[0].argument else ifx argument.argument_index >= 0 then argument.argument_index else position
         if argument.argument_name != null && argument.argument_name[0] != 0 && slot != position {
             Gap(out, argument.span, CString("named argument out of order"))
         }
@@ -1336,7 +1339,7 @@ Compound :: (out: *Emitter, index: s32, expr: *IR.ZirExpr, expected: string) {
         field_type := Text(*field.type[0])
         if out.generic != null {
             graph := out.generic
-            receiver := graph.expressions[index].type
+            receiver := Generic.Resolved(graph, index)[0].type
             substitutions: Vec(Generic.Substitution)
             defer VecFree(substitutions)
             if !Generic.RecordSubstitutions(graph, receiver, record, *substitutions) { Gap(out, expr.span, CString(graph.detail)); return }
@@ -1394,7 +1397,7 @@ Reference :: (out: *Emitter, name: string) -> string {
 
 GenericScalarResult :: (out: *Emitter, index: s32) -> bool {
     if out.generic == null || index < 0 { return false }
-    at := Generic.Root(out.generic, out.generic.expressions[index].type)
+    at := Generic.Root(out.generic, Generic.Resolved(out.generic, index)[0].type)
     return at >= 0 && out.generic.types[at].kind == .Binder
 }
 
@@ -1497,8 +1500,20 @@ Emit :: (out: *Emitter, index: s32, expected: string, minimum: s32) {
     if index < 0 { Gap(out, out.fn.span, CString("missing expression")); return }
     expr := Expr(out, index)
     if out.generic != null {
-        checked := out.generic.expressions[index]
+        checked := Generic.Resolved(out.generic, index)[0]
         if checked.kind == .Overload { EmitOverload(out, index, checked); return }
+        if checked.kind == .Literal { ProcedureLiteral(out, index, checked.binding, minimum); return }
+        if checked.binding >= 0 && (expr.kind == .IDENT || expr.kind == .CALL && checked.kind == .Requirement) {
+            name := out.generic_names[checked.binding]
+            if name == "" { Gap(out, expr.span, CString("generic binding without a lexical spelling")); return }
+            Put(out, name)
+            if expr.kind == .CALL {
+                Put(out, "(")
+                Arguments(out, expr.first_child, null, expr.span)
+                Put(out, ")")
+            }
+            return
+        }
         op := Text(cast(*u8)*expr.op[0])
         arithmetic := expr.kind == .BINARY || expr.kind == .UNARY && (op == "+" || op == "-" || op == "~")
         if GenericScalarResult(out, index) && arithmetic {
@@ -1515,8 +1530,8 @@ Emit :: (out: *Emitter, index: s32, expected: string, minimum: s32) {
             return
         }
     }
-    if out.generic != null && out.generic.expressions[index].kind == .Enum {
-        at := Generic.Root(out.generic, out.generic.expressions[index].type)
+    if out.generic != null && Generic.Resolved(out.generic, index)[0].kind == .Enum {
+        at := Generic.Root(out.generic, Generic.Resolved(out.generic, index)[0].type)
         if at < 0 { Gap(out, expr.span, CString("generic enum without a checked declaration")); return }
         type := out.generic.types[at]
         Put(out, OutName(out, type.owner, type.symbol))
@@ -1689,7 +1704,7 @@ Emit :: (out: *Emitter, index: s32, expected: string, minimum: s32) {
         if name.count == 0 {
             if expr.left < 0 { Gap(out, expr.span, CString("call without a callee")); return }
             if out.generic != null {
-                checked := out.generic.expressions[index]
+                checked := Generic.Resolved(out.generic, index)[0]
                 if checked.kind == .Function && checked.owner != null && checked.declaration >= 0 {
                     callee := *checked.owner.functions[checked.declaration]
                     name = OutName(out, checked.owner, Text(*callee.name[0]))
@@ -3068,7 +3083,7 @@ PlanFileNames :: (out: *Emitter) {
     module := out.module
     for index: 0..module.function_count - 1 {
         item := *module.functions[index]
-        if EmitsFunction(item) { RecordFileName(out, Text(*item.name[0]), item.span, item.is_file_private, item.authored_name) }
+        if EmitsFunction(out.module, item) { RecordFileName(out, Text(*item.name[0]), item.span, item.is_file_private, item.authored_name) }
     }
     for index: 0..module.define_count - 1 {
         item := *module.defines[index]
@@ -3198,6 +3213,172 @@ OverloadDeclaration :: (out: *Emitter, function: *IR.ZirFunction) {
     Put(out, ", \""); Put(out, base); Put(out, "\", \""); Put(out, OverloadScope(function)); Put(out, "\">;\n")
 }
 
+ProcedureParameters :: (out: *Emitter, function: *IR.ZirFunction, inputs: *Vec(s32)) {
+    if function.args_text != null && function.args_text[0] != 0 {
+        parameters := ParametersOf(function.args_text)
+        if parameters == null { Gap(out, function.span, CString("parameter list")); return }
+        items := *parameters.items[0]
+        for position: 0..parameters.count - 1 {
+            if position > 0 { Put(out, ", ") }
+            if items[position].is_using != 0 { Gap(out, function.span, CString("using parameter")); return }
+            name := Trim(Text(items[position].name))
+            type := Text(items[position].type)
+            if InputParameter(out, function, type) {
+                copy := InputCopy(function, name)
+                if copy >= 0 { unused VecPush(out.skipped, copy) }
+                if copy < 0 && Local(out, InputName(name)) { Gap(out, function.span, CString("record parameter input name")); return }
+                Put(out, ifx copy >= 0 then Mapped(out, name) else InputName(Mapped(out, name)))
+                Put(out, ": NativeInput<")
+                Type(out, type, function.span)
+                Put(out, ">")
+                unused VecPush(<<inputs, position)
+            } else {
+                Put(out, Mapped(out, name))
+                Put(out, ": ")
+                FlavorType(out, type, ParameterFlavor(function, type, name), function.span)
+            }
+            fallback := DefaultValue(function, name)
+            if fallback == ".{}" {
+                Put(out, " = ")
+                if InputParameter(out, function, type) { Put(out, "{}") } else { Zero(out, type, function.span) }
+            } else if fallback != "" {
+                Put(out, " = ")
+                if !GlobalLiteral(out, fallback, Trim(type)) { Gap(out, function.span, CString("default parameter value")); return }
+            }
+        }
+    }
+}
+
+ProcedureInputs :: (out: *Emitter, function: *IR.ZirFunction, inputs: []s32) {
+    for position: inputs {
+        name := ParameterNamed(function, position)
+        type := ParameterType(function, position)
+        copy := InputCopy(function, name)
+        Indent(out)
+        Put(out, "let ")
+        Put(out, Mapped(out, ifx copy >= 0 then Text(Statement(out, copy).names.name) else name))
+        Put(out, " = nativeInit<")
+        Type(out, type, function.span)
+        Put(out, ">(")
+        Put(out, ifx copy >= 0 then Mapped(out, name) else InputName(Mapped(out, name)))
+        Put(out, ");\n")
+    }
+}
+
+PlanGenericNames :: (out: *Emitter) {
+    if out.generic == null { return }
+    if !VecResize(out.generic_names, out.generic.bindings.count) {
+        Gap(out, out.fn.span, CString("out of memory projecting lexical binding names")); return
+    }
+    // A projected parent name can collide with an otherwise ordinary child
+    // parameter (for example await -> await_, followed by an await_ parameter).
+    // Captures use binding identities, so reserve their already chosen spellings.
+    for capture: out.generic.captures[:] {
+        if capture.body != out.generic.body { continue }
+        captured := out.generic_names[capture.binding]
+        for binding: out.generic.bindings[:] {
+            if binding.body != out.generic.body || Mapped(out, binding.name) != captured { continue }
+            name := GenericTS.Join(captured, "_")
+            while true {
+                taken := Local(out, name)
+                for known: out.generic_names[:] { if known == name { taken = true; break } }
+                for rename: out.renames[:] { if rename.to == name { taken = true; break } }
+                if !taken { break }
+                name = GenericTS.Join(name, "_")
+            }
+            replaced := false
+            for *rename: out.renames[:] {
+                if rename.from == binding.name { rename.to = name; replaced = true; break }
+            }
+            if !replaced && !VecPush(out.renames, Rename.{from = binding.name, to = name}) {
+                Gap(out, out.fn.span, CString("out of memory projecting captured names")); return
+            }
+        }
+    }
+    for binding, identity: out.generic.bindings[:] {
+        if binding.body == out.generic.body { out.generic_names[identity] = Mapped(out, binding.name) }
+    }
+}
+
+// These arrows retain the contextual native Owned/Scoped type. Re-import uses
+// the common checker's snapshot or borrowed-place semantics for that type.
+ProcedureLiteral :: (out: *Emitter, expression: s32, body: s32, minimum: s32) {
+    graph := out.generic
+    if graph == null || body <= 0 || body >= graph.bodies.count ||
+        graph.bodies[body].parent != graph.body || graph.bodies[body].expression != expression {
+        Gap(out, Expr(out, expression).span, CString("literal without its checked lexical body")); return
+    }
+    previous_body := graph.body
+    previous_function := graph.function
+    defer { graph.body = previous_body; graph.function = previous_function }
+    graph.body = body
+    graph.function = graph.bodies[body].function
+    outer := Emitter.{fn = out.fn, depth = out.depth, statement = out.statement}
+    VecSwap(out.renames, outer.renames)
+    VecSwap(out.skipped, outer.skipped)
+    VecSwap(out.loops, outer.loops)
+    VecSwap(out.bounds, outer.bounds)
+    VecSwap(out.results, outer.results)
+    VecSwap(out.narrowed, outer.narrowed)
+    VecSwap(out.authored_checked, outer.authored_checked)
+    VecSwap(out.authored_steps, outer.authored_steps)
+    defer {
+        VecFree(out.renames)
+        VecSwap(out.renames, outer.renames)
+        VecFree(out.skipped)
+        VecSwap(out.skipped, outer.skipped)
+        VecFree(out.loops)
+        VecSwap(out.loops, outer.loops)
+        VecFree(out.bounds)
+        VecSwap(out.bounds, outer.bounds)
+        VecFree(out.results)
+        VecSwap(out.results, outer.results)
+        VecFree(out.narrowed)
+        VecSwap(out.narrowed, outer.narrowed)
+        VecFree(out.authored_checked)
+        VecSwap(out.authored_checked, outer.authored_checked)
+        VecFree(out.authored_steps)
+        VecSwap(out.authored_steps, outer.authored_steps)
+        out.fn = outer.fn
+        out.depth = outer.depth
+        out.statement = outer.statement
+    }
+    out.fn = graph.function
+    procedure := out.fn
+    authored: *IR.ZirStmt
+    defer CompilerFree(cast(*void)authored)
+    view := procedure[0]
+    if procedure.authored_count > 0 {
+        authored = cast(*IR.ZirStmt)CompilerCalloc(cast(usize)procedure.authored_count, size_of(IR.ZirStmt))
+        if authored == null { Gap(out, procedure.span, CString("out of memory projecting authored literal")); return }
+        if !AuthoredView(out, procedure, authored) { return }
+        view.stmts = authored
+        view.stmt_count = procedure.authored_count
+        view.stmt_cap = view.stmt_count
+        out.fn = *view
+        procedure = *view
+    }
+    PlanRenames(out)
+    PlanGenericNames(out)
+    wrap := minimum > PREC_CONDITIONAL
+    if wrap { Put(out, "(") }
+    Put(out, "(")
+    inputs: Vec(s32)
+    defer VecFree(inputs)
+    ProcedureParameters(out, procedure, *inputs)
+    Put(out, "): ")
+    result := Text(*procedure.return_type[0])
+    FlavorType(out, ifx result == "" then "void" else result, ResultFlavor(procedure, out.module), procedure.span)
+    Put(out, " => {\n")
+    out.depth += 1
+    ProcedureInputs(out, procedure, inputs[:])
+    Sequence(out, 0, procedure.stmt_count)
+    out.depth -= 1
+    Indent(out)
+    Put(out, "}")
+    if wrap { Put(out, ")") }
+}
+
 Function :: (out: *Emitter, function: *IR.ZirFunction) {
     overload := Text(*function.overload_name[0]) != ""
     if overload && !CheckOverloadMember(out, function, function.span) { return }
@@ -3226,6 +3407,7 @@ Function :: (out: *Emitter, function: *IR.ZirFunction) {
     defer CompilerFree(cast(*void)authored)
     defer VecFree(out.authored_checked)
     defer VecFree(out.authored_steps)
+    defer VecFree(out.generic_names)
     view := function[0]
     if function.authored_count > 0 {
         authored = cast(*IR.ZirStmt)CompilerCalloc(cast(usize)function.authored_count, size_of(IR.ZirStmt))
@@ -3241,6 +3423,7 @@ Function :: (out: *Emitter, function: *IR.ZirFunction) {
     unused VecResize(out.bounds, 0)
     unused VecResize(out.results, 0)
     PlanRenames(out)
+    PlanGenericNames(out)
     if ifx overload then function.is_public != 0 || function.is_package_private != 0 else ScopedFileExport(out, OverloadScope(function)) {
         Put(out, "export ")
     }
@@ -3250,57 +3433,13 @@ Function :: (out: *Emitter, function: *IR.ZirFunction) {
     Put(out, "(")
     inputs: Vec(s32)
     defer VecFree(inputs)
-    if function.args_text != null && function.args_text[0] != 0 {
-        parameters := ParametersOf(function.args_text)
-        if parameters == null { Gap(out, function.span, CString("parameter list")); return }
-        items := *parameters.items[0]
-        for position: 0..parameters.count - 1 {
-            if position > 0 { Put(out, ", ") }
-            if items[position].is_using != 0 { Gap(out, function.span, CString("using parameter")); return }
-            name := Trim(Text(items[position].name))
-            type := Text(items[position].type)
-            if InputParameter(out, function, type) {
-                copy := InputCopy(function, name)
-                if copy >= 0 { unused VecPush(out.skipped, copy) }
-                if copy < 0 && Local(out, InputName(name)) { Gap(out, function.span, CString("record parameter input name")); return }
-                Put(out, ifx copy >= 0 then Mapped(out, name) else InputName(Mapped(out, name)))
-                Put(out, ": NativeInput<")
-                Type(out, type, function.span)
-                Put(out, ">")
-                unused VecPush(inputs, position)
-            } else {
-                Put(out, Mapped(out, name))
-                Put(out, ": ")
-                FlavorType(out, type, ParameterFlavor(function, type, name), function.span)
-            }
-            fallback := DefaultValue(function, name)
-            if fallback == ".{}" {
-                Put(out, " = ")
-                if InputParameter(out, function, type) { Put(out, "{}") } else { Zero(out, type, function.span) }
-            } else if fallback != "" {
-                Put(out, " = ")
-                if !GlobalLiteral(out, fallback, Trim(type)) { Gap(out, function.span, CString("default parameter value")); return }
-            }
-        }
-    }
+    ProcedureParameters(out, function, *inputs)
     Put(out, "): ")
     result := Text(*function.return_type[0])
     FlavorType(out, ifx result == "" then "void" else result, ResultFlavor(function, out.module), function.span)
     Put(out, " {\n")
     out.depth = 1
-    for position: inputs[:] {
-        name := ParameterNamed(function, position)
-        type := ParameterType(function, position)
-        copy := InputCopy(function, name)
-        Indent(out)
-        Put(out, "let ")
-        Put(out, Mapped(out, ifx copy >= 0 then Text(Statement(out, copy).names.name) else name))
-        Put(out, " = nativeInit<")
-        Type(out, type, function.span)
-        Put(out, ">(")
-        Put(out, ifx copy >= 0 then Mapped(out, name) else InputName(Mapped(out, name)))
-        Put(out, ");\n")
-    }
+    ProcedureInputs(out, function, inputs[:])
     Sequence(out, 0, function.stmt_count)
     out.depth = 0
     Put(out, "}\n")
@@ -3714,9 +3853,18 @@ EmitsRecord :: (type: *IR.ZirType) -> bool {
         type.is_synthetic_application == 0 && type.is_type_instance == 0 && type.is_results == 0 && type.template_args[0] == 0)
 }
 
-EmitsFunction :: (function: *IR.ZirFunction) -> bool {
+EmitsFunction :: (module: *IR.ZirModule, function: *IR.ZirFunction) -> bool {
     name := Text(*function.name[0])
-    return function.is_global_initializer == 0 && function.is_specialization == 0 && !Hidden(name) && !DefaultHelper(name)
+    suffix := "_drop"
+    if function.is_file_private != 0 && function.from_ir != 0 && name.count > suffix.count && name[name.count - suffix.count:] == suffix {
+        for index: 0..module.function_count - 1 {
+            literal := *module.functions[index]
+            if literal.is_native_arrow == 1 && literal.is_template == 1 &&
+                Text(*literal.name[0]) == name[:name.count - suffix.count] { return false }
+        }
+    }
+    return function.is_global_initializer == 0 && function.is_specialization == 0 &&
+        !(function.is_native_arrow != 0 && function.is_template != 0) && !Hidden(name) && !DefaultHelper(name)
 }
 
 Record :: (out: *Emitter, type: *IR.ZirType) {
@@ -4012,7 +4160,7 @@ Body :: (out: *Emitter) {
     for index: 0..module.function_count - 1 {
         if out.failed { return }
         function := *module.functions[index]
-        if !EmitsFunction(function) { continue }
+        if !EmitsFunction(module, function) { continue }
         out.source_file = function.span.file
         Function(out, function)
     }
@@ -4028,7 +4176,7 @@ EmitNativeTypeScript :: (file: *void, module: *IR.ZirModule) -> bool {
     overloads := false
     for index: 0..module.function_count - 1 {
         function := *module.functions[index]
-        if EmitsFunction(function) && Text(*function.overload_name[0]) != "" { overloads = true; break }
+        if EmitsFunction(module, function) && Text(*function.overload_name[0]) != "" { overloads = true; break }
     }
     if overloads && !LoadTree(*out) { return false }
     map_path := getenv(CString("ZIRAN_PACKAGE_MAP"))

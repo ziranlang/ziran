@@ -21,7 +21,6 @@ static int64_t declaration_Find(String source, String needle) ZIRAN_MAYBE_UNUSED
 static String declaration_Trim(String source) ZIRAN_MAYBE_UNUSED;
 static void declaration_Put(Slice output, int64_t* used, String source) ZIRAN_MAYBE_UNUSED;
 static uint8_t declaration_Byte(String source, int64_t at) ZIRAN_MAYBE_UNUSED;
-static int64_t declaration_AfterQuoted(String source, int64_t at) ZIRAN_MAYBE_UNUSED;
 static int64_t declaration_Digits(String source, int64_t at) ZIRAN_MAYBE_UNUSED;
 static bool declaration_FloatLiteral(String source) ZIRAN_MAYBE_UNUSED;
 static int64_t declaration_IntegerBits(String name) ZIRAN_MAYBE_UNUSED;
@@ -89,24 +88,6 @@ declaration_Byte(String source, int64_t at)
         return 0;
     }
     return (uint8_t)source.data[at];
-}
-
-static int64_t
-declaration_AfterQuoted(String source, int64_t at)
-{
-    uint8_t quote = (uint8_t)source.data[at];
-    at = (int64_t)((uint64_t)at + UINT64_C(1));
-    while (at < (int64_t)(source).length) {
-        uint8_t byte = (uint8_t)source.data[at];
-        at = (int64_t)((uint64_t)at + UINT64_C(1));
-        if (byte == quote) {
-            return at;
-        }
-        if (byte == 92 && at < (int64_t)(source).length) {
-            at = (int64_t)((uint64_t)at + UINT64_C(1));
-        }
-    }
-    return (int64_t)((uint64_t)((int64_t)(source).length) + UINT64_C(1));
 }
 
 static int64_t
@@ -1296,7 +1277,7 @@ declaration_ParameterLiteralType(String value)
     bool value_0 = (int64_t)(value).length >= 2LL && (uint8_t)value.data[0] == 34;
     bool value_1 = value_0;
     if (value_1) {
-        int64_t value_2 = declaration_AfterQuoted(value, 0LL);
+        int64_t value_2 = source_text_ClosedQuote(value, 0LL);
         int64_t value_3 = (int64_t)(value).length;
         value_1 = (value_2 == value_3);
     }
@@ -1413,7 +1394,7 @@ declaration_ParameterFits(String type, String value)
         bool value_4 = (int64_t)(value_3).length >= 2LL && (uint8_t)value_3.data[0] == 34;
         bool value_5 = value_4;
         if (value_5) {
-            int64_t value_6 = declaration_AfterQuoted(value_3, 0LL);
+            int64_t value_6 = source_text_ClosedQuote(value_3, 0LL);
             int64_t value_7 = (int64_t)(value_3).length;
             value_5 = (value_6 == value_7);
         }
@@ -1520,7 +1501,7 @@ declaration_ParameterCanonical(String value, Slice output)
         bool value_4 = (int64_t)(value_3).length >= 2LL && (uint8_t)value_3.data[0] == 34;
         bool value_5 = value_4;
         if (value_5) {
-            int64_t value_6 = declaration_AfterQuoted(value_3, 0LL);
+            int64_t value_6 = source_text_ClosedQuote(value_3, 0LL);
             int64_t value_7 = (int64_t)(value_3).length;
             value_5 = (value_6 == value_7);
         }
@@ -1722,7 +1703,7 @@ declaration_NextParameter(String list, int64_t at, bool declaration, int64_t nam
             bool value_33 = (int64_t)(value_32).length >= 2LL && (uint8_t)value_32.data[0] == 34;
             bool value_34 = value_33;
             if (value_34) {
-                int64_t value_35 = declaration_AfterQuoted(value_32, 0LL);
+                int64_t value_35 = source_text_ClosedQuote(value_32, 0LL);
                 int64_t value_36 = (int64_t)(value_32).length;
                 value_34 = (value_35 == value_36);
             }
@@ -1816,7 +1797,7 @@ declaration_NextParameter(String list, int64_t at, bool declaration, int64_t nam
             bool value_61 = (int64_t)(value_60).length >= 2LL && (uint8_t)value_60.data[0] == 34;
             bool value_62 = value_61;
             if (value_62) {
-                int64_t value_63 = declaration_AfterQuoted(value_60, 0LL);
+                int64_t value_63 = source_text_ClosedQuote(value_60, 0LL);
                 int64_t value_64 = (int64_t)(value_60).length;
                 value_62 = (value_63 == value_64);
             }
@@ -1893,7 +1874,7 @@ declaration_NextParameter(String list, int64_t at, bool declaration, int64_t nam
                         bool value_86 = (int64_t)(value_85).length >= 2LL && (uint8_t)value_85.data[0] == 34;
                         bool value_87 = value_86;
                         if (value_87) {
-                            int64_t value_88 = declaration_AfterQuoted(value_85, 0LL);
+                            int64_t value_88 = source_text_ClosedQuote(value_85, 0LL);
                             int64_t value_89 = (int64_t)(value_85).length;
                             value_87 = (value_88 == value_89);
                         }
@@ -2047,7 +2028,7 @@ declaration_NextParameter(String list, int64_t at, bool declaration, int64_t nam
             bool value_140 = (int64_t)(value_139).length >= 2LL && (uint8_t)value_139.data[0] == 34;
             bool value_141 = value_140;
             if (value_141) {
-                int64_t value_142 = declaration_AfterQuoted(value_139, 0LL);
+                int64_t value_142 = source_text_ClosedQuote(value_139, 0LL);
                 int64_t value_143 = (int64_t)(value_139).length;
                 value_141 = (value_142 == value_143);
             }
@@ -2123,7 +2104,7 @@ declaration_NextParameter(String list, int64_t at, bool declaration, int64_t nam
                         bool value_165 = (int64_t)(value_164).length >= 2LL && (uint8_t)value_164.data[0] == 34;
                         bool value_166 = value_165;
                         if (value_166) {
-                            int64_t value_167 = declaration_AfterQuoted(value_164, 0LL);
+                            int64_t value_167 = source_text_ClosedQuote(value_164, 0LL);
                             int64_t value_168 = (int64_t)(value_164).length;
                             value_166 = (value_167 == value_168);
                         }

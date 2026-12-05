@@ -138,7 +138,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
         .{"compiler_enum", "compiler-enum compiler-text bootstrap/runtime compiler-ir", "-pthread", "cmd/compiler/frontend/enum.zi"},
         .{"compiler_expression", "compiler-expression compiler-text compiler-source compiler-scan bootstrap/runtime compiler-ir", "", "cmd/compiler/frontend/expression.zi"},
         .{"compiler_proof_kernel", "compiler-proof-kernel", "-pthread -lm", "cmd/compiler/laws/proof_kernel.zi"},
-        .{"compiler_source", "compiler-source", "", "cmd/compiler/frontend/source.zi"},
+        .{"compiler_source", "compiler-source compiler-text", "", "cmd/compiler/frontend/source.zi"},
         .{"compiler_statement", "compiler-statement compiler-text compiler-source compiler-scan bootstrap/runtime compiler-ir", "-lm", "cmd/compiler/frontend/statement.zi"},
         .{"compiler_text", "bootstrap/runtime compiler-ir", "", "cmd/compiler/support/source_text.zi"},
         .{"compiler_type", "compiler-type compiler-text bootstrap/runtime compiler-ir", "", "cmd/compiler/frontend/type.zi"},

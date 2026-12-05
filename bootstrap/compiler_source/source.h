@@ -49,6 +49,7 @@ typedef int32_t InliningModifier;
 #define ZIRAN_TYPE_FORWARD_TargetModifier
 typedef int32_t TargetModifier;
 #endif
+#include "source_text.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -177,10 +178,24 @@ TargetModifier source_ProcedureTarget(String source);
 #if !defined(__cplusplus) && !defined(ZIRAN_SOURCE_H_SOURCE) && !defined(ZIRAN_NO_HEADER_INLINE)
 #include <stdbool.h>
 #include "zir_string_types.h"
+static inline int64_t source_FindUnquoted_ziran_inline(String source, String needle, bool word);
+#define source_FindUnquoted(...) source_FindUnquoted_ziran_inline(__VA_ARGS__)
 static inline void source_NormalizeRecordSeparators_ziran_inline(Slice body, bool split_commas);
 #define source_NormalizeRecordSeparators(...) source_NormalizeRecordSeparators_ziran_inline(__VA_ARGS__)
+static inline int32_t source_NetBlockBraces_ziran_inline(String source);
+#define source_NetBlockBraces(...) source_NetBlockBraces_ziran_inline(__VA_ARGS__)
+static inline int64_t source_ClosingParenthesis_ziran_inline(String source);
+#define source_ClosingParenthesis(...) source_ClosingParenthesis_ziran_inline(__VA_ARGS__)
+static inline int64_t source_OpeningBraceOutsideLiterals_ziran_inline(String source);
+#define source_OpeningBraceOutsideLiterals(...) source_OpeningBraceOutsideLiterals_ziran_inline(__VA_ARGS__)
 static inline bool source_BraceOutsideLiterals_ziran_inline(String source);
 #define source_BraceOutsideLiterals(...) source_BraceOutsideLiterals_ziran_inline(__VA_ARGS__)
+
+static inline int64_t
+source_FindUnquoted_ziran_inline(String source, String needle, bool word)
+{
+    return source_text_FindUnquoted(source, needle, word);
+}
 
 static inline void
 source_NormalizeRecordSeparators_ziran_inline(Slice body, bool split_commas)
@@ -208,6 +223,72 @@ source_NormalizeRecordSeparators_ziran_inline(Slice body, bool split_commas)
         }
         at = (int64_t)((uint64_t)at + UINT64_C(1));
     }
+}
+
+static inline int32_t
+source_NetBlockBraces_ziran_inline(String source)
+{
+    int64_t at = 0LL;
+    int32_t parentheses = 0;
+    int32_t result = 0;
+    while (at < (int64_t)(source).length) {
+        uint8_t byte = (uint8_t)source.data[at];
+        if (byte == 34 || byte == 39) {
+            at = source_text_AfterQuote(source, at);
+            continue;
+        }
+        if (byte == 40 || byte == 91) {
+            parentheses = (int32_t)((uint32_t)parentheses + 1u);
+        } else if (byte == 41 || byte == 93) {
+            if (parentheses > 0) {
+                parentheses = (int32_t)((uint32_t)parentheses - 1u);
+            }
+        } else if (parentheses == 0) {
+            if (byte == 123) {
+                result = (int32_t)((uint32_t)result + 1u);
+            } else if (byte == 125) {
+                result = (int32_t)((uint32_t)result - 1u);
+            }
+        }
+        at = (int64_t)((uint64_t)at + UINT64_C(1));
+    }
+    return result;
+}
+
+static inline int64_t
+source_ClosingParenthesis_ziran_inline(String source)
+{
+    return source_text_ClosingParenthesis(source);
+}
+
+static inline int64_t
+source_OpeningBraceOutsideLiterals_ziran_inline(String source)
+{
+    int64_t at = 0LL;
+    int64_t depth = 0LL;
+    while (at < (int64_t)(source).length) {
+        uint8_t byte = (uint8_t)source.data[at];
+        if (byte == 92) {
+            at = (int64_t)((uint64_t)at + UINT64_C(1));
+            if (at < (int64_t)(source).length) {
+                at = (int64_t)((uint64_t)at + UINT64_C(1));
+            }
+        } else if (byte == 34 || byte == 39) {
+            at = source_text_AfterQuote(source, at);
+        } else {
+            if (byte == 123 && depth == 0LL) {
+                return at;
+            }
+            if (byte == 40 || byte == 91) {
+                depth = (int64_t)((uint64_t)depth + UINT64_C(1));
+            }
+            if (depth > 0LL && (byte == 41 || byte == 93)) {
+                depth = (int64_t)((uint64_t)depth - UINT64_C(1));
+            }
+            at = (int64_t)((uint64_t)at + UINT64_C(1));
+        }
+    }
+    return -1LL;
 }
 
 static inline bool

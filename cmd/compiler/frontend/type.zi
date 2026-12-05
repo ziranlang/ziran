@@ -21,26 +21,9 @@ TypeOfOperand :: (source: string) -> string {
     if source.count <= 7 || source[0:7] != "type_of" || Text.IdentifierByte(source[7]) { return "" }
     open := Text.SkipSpace(source, 7, false)
     if open >= source.count || source[open] != 40 { return "" }
-    depth: s64 = 0
-    quote: u8 = 0
-    at := open
-    while at < source.count {
-        byte := source[at]
-        if quote != 0 {
-            if byte == 92 && at + 1 < source.count { at += 1 }
-            else if byte == quote { quote = 0 }
-        } else if byte == 34 || byte == 39 { quote = byte }
-        else if byte == 40 { depth += 1 }
-        else if byte == 41 {
-            depth -= 1
-            if depth == 0 {
-                if Trim(source[at + 1:]).count != 0 { return "" }
-                return Trim(source[open + 1:at])
-            }
-        }
-        at += 1
-    }
-    return ""
+    close := Text.ClosingParenthesis(source[open:])
+    if close < 0 || Trim(source[open + close + 1:]).count != 0 { return "" }
+    return Trim(source[open + 1:open + close])
 }
 
 TargetKnown :: (target: string) -> bool {
@@ -121,7 +104,7 @@ NextField :: (body: string, at: s64, union_record: bool, name_limit: s64,
         if colon < 0 { return result }
         name := Trim(line[0:colon])
         type := Trim(line[colon + 1:])
-        tag := Find(type, #char "#", 0)
+        tag := Text.FindUnquoted(type, "#", false)
         if tag >= 0 {
             directive := type[tag:]
             type = Trim(type[0:tag])
@@ -130,13 +113,8 @@ NextField :: (body: string, at: s64, union_record: bool, name_limit: s64,
                 while split < directive.count && !Text.SpaceByte(directive[split]) { split += 1 }
                 start := Text.SkipSpace(directive, split, false)
                 if start >= directive.count || directive[start] != #char "\"" { return result }
-                stop := start + 1
-                while stop < directive.count && directive[stop] != #char "\"" {
-                    if directive[stop] == #char "\\" { stop += 1 }
-                    stop += 1
-                }
-                if stop >= directive.count { return result }
-                stop += 1
+                stop := Text.ClosedQuote(directive, start)
+                if stop < 0 { return result }
                 literal := directive[start:stop]
                 key := directive[0:split]
                 if key == "#c" {

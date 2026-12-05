@@ -375,16 +375,10 @@ parse_type_parameters :: (after: *u8, keyword: *u8, names: *u8, capacity: usize)
     open := skip_ws(byte_at(after, strlen(keyword)))
     if open[0] != #char "(" { return 1 }
     start := byte_at(open, 1)
-    length: usize
-    depth: s32 = 1
-    while start[length] != 0 {
-        if start[length] == #char "(" { depth += 1 }
-        else if start[length] == #char ")" { depth -= 1 }
-        if depth == 0 { break }
-        length += 1
-    }
-    if depth != 0 || length == 0 || length >= IR.ZIR_TEXT_MAX ||
-        skip_ws(byte_at(start, length + 1))[0] != #char "{" { return 0 }
+    close := Source.ClosingParenthesis(source_view(open))
+    if close <= 1 || close - 1 >= IR.ZIR_TEXT_MAX ||
+        skip_ws(byte_at(open, cast(usize)close + 1))[0] != #char "{" { return 0 }
+    length := cast(usize)(close - 1)
 
     source: [IR.ZIR_TEXT_MAX]u8
     parts: [16][IR.ZIR_NAME_MAX]u8

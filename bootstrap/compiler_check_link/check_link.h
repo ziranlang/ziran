@@ -23,6 +23,7 @@ typedef struct __type_738c4003d2646def __type_738c4003d2646def;
 #include "check_types.h"
 #include "check_s12_types.h"
 #include "check_generic.h"
+#include "source_text.h"
 #include "foreign.h"
 
 #ifdef __cplusplus

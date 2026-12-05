@@ -144,18 +144,6 @@ Byte :: (source: string, at: s64) -> u8 {
     if at < 0 || at >= source.count { return 0 }
     return source[at]
 }
-// The index after the quoted literal that starts at AT, past escapes.
-AfterQuoted :: (source: string, at: s64) -> s64 {
-    quote := source[at]
-    at += 1
-    while at < source.count {
-        byte := source[at]
-        at += 1
-        if byte == quote { return at }
-        if byte == #char "\\" && at < source.count { at += 1 }
-    }
-    return source.count + 1
-}
 Digits :: (source: string, at: s64) -> s64 {
     while at < source.count && source[at] >= #char "0" && source[at] <= #char "9" { at += 1 }
     return at
@@ -625,7 +613,7 @@ ImportDeclaration :: (source: string, name_limit: s64, path_limit: s64) -> Modul
 // for a float, or "" when VALUE is not a module parameter literal.
 ParameterLiteralType :: (value: string) -> string {
     if value == "true" || value == "false" { return "bool" }
-    if value.count >= 2 && value[0] == #char "\"" && AfterQuoted(value, 0) == value.count &&
+    if value.count >= 2 && value[0] == #char "\"" && Text.ClosedQuote(value, 0) == value.count &&
     value[value.count - 1] == #char "\"" { return "string" }
     digits := value
     if digits.count > 1 && digits[0] == #char "-" { digits = digits[1:] }

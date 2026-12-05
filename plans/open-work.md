@@ -230,10 +230,14 @@ runs natively.
   Go source export preserves raw foreign C procedure addresses and reuses
   the canonical cgo callback entry for bound program exports, including
   re-export paths, nested callback signatures and global initializers.
-  Go re-import recovers nested callback signatures after validating their
-  complete type graph, C declarations and Go conversion bodies. It still
-  needs validated recovery of foreign callback address
-  getters and bound aliases. Native ABI, effect and resource evidence retains
+  Go re-import recovers nested callback signatures and declaration identity
+  across modules and program exports after validating the complete type
+  graph, C declarations and Go conversion bodies. Recovered retention flags
+  preserve callback names on repeated Go export. C re-import escapes reserved
+  external names, including module-prefixed exports, without changing their
+  linker symbols or ordinary retained declaration names. Foreign callback address
+  getters, bound aliases and typed-pointer invokers still need validated
+  recovery. Native ABI, effect and resource evidence retains
   its independent proofs.
   Quantified record declarations, enum attributes, generic/foreign overload
   sets, foreign implementation exports, laws and resource-bearing globals still

@@ -1369,6 +1369,12 @@ NativeCFunctionName :: (module: *IR.ZirModule, fn: *IR.ZirFunction, out: *u8, si
         NativeExportName(module, fn, out, size)
         return
     }
+    NativeInternalFunctionName(module, fn, out, size)
+}
+
+#program_export
+NativeInternalFunctionName :: (module: *IR.ZirModule, fn: *IR.ZirFunction, out: *u8, size: usize) {
+    // Declaration identity is independent of external export and retention flags.
     readable: [IR.ZIR_NAME_MAX]u8
     ReadableFunctionName(module, fn, *readable[0], IR.ZIR_NAME_MAX)
     if module.name[0] != 0 && strcmp(*module.name[0], CStr("main")) != 0 {

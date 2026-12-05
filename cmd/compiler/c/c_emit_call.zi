@@ -51,6 +51,7 @@ CSlotNativeType :: (source: *u8, target: Native.ZirTarget, out: *u8, size: usize
 CSlotTypeAtUse :: (source: *u8, target: Native.ZirTarget, resolve_type: CEmit.ZirResolveTarget,
                    context: *void, out: *u8, size: usize) #foreign compiler "zir_emit_slot_type_at_use";
 CNativeFunctionName :: (module: *IR.ZirModule, fn: *IR.ZirFunction, out: *u8, size: usize) #foreign compiler "NativeCFunctionName";
+CInternalFunctionName :: (module: *IR.ZirModule, fn: *IR.ZirFunction, out: *u8, size: usize) #foreign compiler "NativeInternalFunctionName";
 CNumberPrefix :: (module: *IR.ZirModule, out: *u8, size: usize) #foreign compiler "zir_emit_number_prefix";
 CTargetFieldName :: (record: *IR.ZirType, target: Native.ZirTarget, name: *u8, out: *u8, size: usize) #foreign compiler "TargetFieldName";
 
@@ -102,7 +103,7 @@ GoCallbackName :: (module: *IR.ZirModule, name: *u8, source_path: *u8, out: *u8,
     resolved := CResolveFunctionAt(module, name, source_path, *owner, *function)
     native: [256]u8
     if resolved == 1 && function != null {
-        CNativeFunctionName(owner, function, *native[0], 256)
+        CInternalFunctionName(owner, function, *native[0], 256)
         CheckFormat(snprintf(out, size, CStr("zirC_callback_%s"), *native[0]), size)
         return
     }

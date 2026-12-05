@@ -276,6 +276,7 @@ int32_t NativeGoType(ZirModule* module, uint8_t* type, uint8_t* dst, size_t dst_
 int32_t NativeEnumMemberName(ZirModule* owner, ZirType* type, uint8_t* member, uint8_t* out, size_t size);
 void NativeExportName(ZirModule* module, ZirFunction* fn, uint8_t* out, size_t size);
 void NativeCFunctionName(ZirModule* module, ZirFunction* fn, uint8_t* out, size_t size);
+void NativeInternalFunctionName(ZirModule* module, ZirFunction* fn, uint8_t* out, size_t size);
 void NativeCForeignName(ZirModule* module, ZirImport* foreign, uint8_t* out, size_t size);
 void NativeCModuleInitName(ZirModule* module, uint8_t* out, size_t size);
 ZirModule** ModuleStartupDependencies(ZirModule* module, int32_t* count);

@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Go re-import preserves C callback declaration identity across module
+  boundaries and program exports, including lowercase external symbols.
+  Callback names stay stable when recovered functions are retained for Go.
+  C re-import escapes external symbols that collide with Ziran names while
+  preserving their linker spelling and retained module identities.
+
 - Compiler source and type parsing share quote and delimiter scans. Quoted
   parentheses and directive markers in generic value arguments retain their
   literal meaning during type rewriting and record-field parsing.

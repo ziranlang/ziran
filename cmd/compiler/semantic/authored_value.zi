@@ -1,3 +1,4 @@
+#import, file "../host/foreign.zi";
 Types :: #import, file "authored_type.zi";
 Decisions :: #import, file "authored_guard.zi";
 Text :: #import, file "../support/source_text.zi";
@@ -35,8 +36,6 @@ Graph :: struct {
 }
 
 #scope_file
-libc :: #system_library "libc";
-strtod :: (text: *u8, end: **u8) -> float64 #foreign libc "strtod";
 
 Fail :: (graph: *Graph, detail: string) -> s32 {
     if !graph.failed { graph.detail = detail }

@@ -2612,11 +2612,6 @@ FreeScratch :: (state: *Alloc) {
     VecFree(state.pending)
 }
 
-NoDiagnostic :: () -> MachineDiagnostic {
-    return .{problem = .None, function = MachineNoId, block = MachineNoId,
-        instruction = MachineNoId, operand = MachineNoId, virtual = MachineNoId}
-}
-
 Run :: (state: *Alloc) -> bool {
     program := state.input
     for bank: cast(s32)0..2 {
@@ -2675,7 +2670,7 @@ Run :: (state: *Alloc) -> bool {
 // function, block, instruction, operand and virtual. The replacement itself
 // only exchanges storage, so nothing can fail after the owner changes.
 RegAllocAllocate :: (owner: *MachineOwner, target: TargetDescription, limits: MachineLimits) -> MachineDiagnostic {
-    diagnostic := NoDiagnostic()
+    diagnostic := MachineNoDiagnostic()
     if owner == null || !owner.valid { diagnostic.problem = .Owner; return diagnostic }
     program := owner.program
     if program.stage != .Virtual { diagnostic.problem = .Stage; return diagnostic }
@@ -2695,7 +2690,7 @@ RegAllocAllocate :: (owner: *MachineOwner, target: TargetDescription, limits: Ma
 Attempt :: (owner: *MachineOwner, program: MachineProgram, target: TargetDescription, limits: MachineLimits) -> MachineDiagnostic {
     built: MachineOwner
     state := Alloc.{input = program, target = target, limits = limits, out = *built,
-        diagnostic = NoDiagnostic(), remaining = limits.work, function_id = MachineNoId, origin = MachineNoId}
+        diagnostic = MachineNoDiagnostic(), remaining = limits.work, function_id = MachineNoId, origin = MachineNoId}
     if !Run(*state) {
         FreeScratch(*state)
         Release(*built)
@@ -2713,5 +2708,5 @@ Attempt :: (owner: *MachineOwner, program: MachineProgram, target: TargetDescrip
     Exchange(owner, *built)
     Publish(owner, target, program.entry, state.scratch[0], state.scratch[1], program.checks, program.executable)
     Release(*built)
-    return NoDiagnostic()
+    return MachineNoDiagnostic()
 }

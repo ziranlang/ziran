@@ -1,3 +1,4 @@
+#import, file "../host/foreign_ir.zi";
 // The ZX command runner of zi2zx and the web playground. It runs verified
 // executable ZX on the portable instruction engine with the platform console
 // bound, opens a bundle's dependency modules from roots or from an exact image
@@ -29,7 +30,6 @@ calloc :: (count: usize, size: usize) -> *u8 #foreign libc "calloc";
 free :: (memory: *u8) #foreign libc "free";
 memcmp :: (a: *u8, b: *u8, count: usize) -> s32 #foreign libc "memcmp";
 memset :: (dst: *u8, value: s32, count: usize) -> *u8 #foreign libc "memset";
-strcmp :: (a: *u8, b: *u8) -> s32 #foreign libc "strcmp";
 // C long is pointer-sized on every target, wasm32 included.
 ftell :: (file: *void) -> isize #foreign libc "ftell";
 fread :: (data: *u8, size: usize, count: usize, file: *void) -> usize #foreign libc "fread";
@@ -37,9 +37,7 @@ ferror :: (file: *void) -> s32 #foreign libc "ferror";
 fprintf :: (file: *void, fmt: *u8, args: ..any) -> s32 #foreign libc "fprintf";
 
 Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, fmt: *u8, args: ..any) #foreign compiler "Diagnostic";
-DiagnosticOutOfMemory :: () #foreign compiler "DiagnosticOutOfMemory";
 Span :: (path: *u8, line: s32, column: s32) -> IR.ZirSourceSpan #foreign compiler "Span";
-FindType :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.ZirType #foreign compiler "FindType";
 ScalarWidth :: (type: *u8) -> u32 #foreign compiler "ScalarWidthZiran";
 // zir_text.h's ZirParameters begins with its count.
 ParameterCount :: struct { count: s32 }

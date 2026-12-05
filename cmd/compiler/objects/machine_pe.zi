@@ -101,13 +101,8 @@ Layout :: struct {
     image_size: s64
 }
 
-NoDiagnostic :: () -> MachineDiagnostic {
-    return .{problem = .None, function = MachineNoId, block = MachineNoId,
-        instruction = MachineNoId, operand = MachineNoId, virtual = MachineNoId}
-}
-
 Failure :: (problem: MachineProblem) -> MachinePeResult {
-    result := MachinePeResult.{diagnostic = NoDiagnostic()}
+    result := MachinePeResult.{diagnostic = MachineNoDiagnostic()}
     result.diagnostic.problem = problem
     return result
 }

@@ -48,13 +48,8 @@ Bytes :: (text: string) -> []u8 {
     return result
 }
 
-NoDiagnostic :: () -> MachineDiagnostic {
-    return .{problem = .None, function = MachineNoId, block = MachineNoId,
-        instruction = MachineNoId, operand = MachineNoId, virtual = MachineNoId}
-}
-
 Problem :: (problem: MachineProblem) -> MachineDiagnostic {
-    result := NoDiagnostic()
+    result := MachineNoDiagnostic()
     result.problem = problem
     return result
 }
@@ -244,7 +239,7 @@ HostImports :: (lir: LirProgram, program: MachineProgram, links: MachineHostLink
         if !VecPush(<<target, MachineX64HostImport.{function = cast(s32)function_id, library = provider,
             symbol = symbol, parameters = source.parameters, result = source.result, archive = archive, data = source.foreign_data}) { return Problem(.Allocation) }
     }
-    return NoDiagnostic()
+    return MachineNoDiagnostic()
 }
 
 // The program's host function a static capability NAME, a slice of
@@ -292,7 +287,7 @@ MachineX64ObjectsLoad :: (program: MachineProgram, links: MachineHostLinks, stat
         }
         VecPush(<<objects, object)
     }
-    return NoDiagnostic()
+    return MachineNoDiagnostic()
 }
 
 // Releases every loaded object of OBJECTS, then the vector.
@@ -446,7 +441,7 @@ Build :: (lir: LirProgram, target: TargetDescription, limits: MachineLimits,
         built.valid = true
         NativeExchange(output, *built)
         MachineNativeFree(*built)
-        return NoDiagnostic()
+        return MachineNoDiagnostic()
     }
     // Allocation verified PROGRAM; the encoders do not verify it again.
     diagnostic = MachineX64EncodeAssembly(program, limits, *built.encoded, *lir, features, options.fuel)
@@ -491,7 +486,7 @@ Build :: (lir: LirProgram, target: TargetDescription, limits: MachineLimits,
     built.valid = true
     NativeExchange(output, *built)
     MachineNativeFree(*built)
-    return NoDiagnostic()
+    return MachineNoDiagnostic()
 }
 
 MachineCodeBuild :: (lir: LirProgram, target: TargetDescription, limits: MachineLimits,

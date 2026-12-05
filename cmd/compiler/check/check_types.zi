@@ -446,8 +446,6 @@ libc :: #system_library "libc";
 LibcStringLength :: (text: *u8) -> usize #foreign libc "strlen";
 Destroy :: #type (memory: *void) #c_call;
 CompilerContextScratch :: (key: *void, destroy: Destroy) -> *void #foreign compiler "CompilerContextScratch";
-CompilerScratchTake :: (pool: *void) -> *void #foreign compiler "CompilerScratchTake";
-CompilerScratchPut :: (pool: *void, memory: *void) -> s32 #foreign compiler "CompilerScratchPut";
 AllocateOrExit :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
 CheckDestroy :: (memory: *void) { CompilerFree(memory) }
 #scope_export

@@ -17,116 +17,29 @@ static inline int32_t ZiDivS32(int32_t a, int32_t b, int32_t min) {
 }
 #endif
 #endif
-#ifdef __APPLE__
-void zir_foreign_c_emit_simd__free(void* memory) __asm__("_free");
-#else
-void zir_foreign_c_emit_simd__free(void* memory) __asm__("free");
-#endif
-#ifdef __APPLE__
-void zir_foreign_c_emit_simd__exit(int32_t status) __asm__("_exit");
-#else
-void zir_foreign_c_emit_simd__exit(int32_t status) __asm__("exit");
-#endif
-#ifdef __APPLE__
-size_t zir_foreign_c_emit_simd__strlen(uint8_t* s) __asm__("_strlen");
-#else
-size_t zir_foreign_c_emit_simd__strlen(uint8_t* s) __asm__("strlen");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_c_emit_simd__strcmp(uint8_t* a, uint8_t* b) __asm__("_strcmp");
-#else
-int32_t zir_foreign_c_emit_simd__strcmp(uint8_t* a, uint8_t* b) __asm__("strcmp");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_c_emit_simd__strchr(uint8_t* s, int32_t c) __asm__("_strchr");
-#else
-uint8_t* zir_foreign_c_emit_simd__strchr(uint8_t* s, int32_t c) __asm__("strchr");
-#endif
-#ifdef __APPLE__
-ptrdiff_t zir_foreign_c_emit_simd__strtol(uint8_t* s, uint8_t** end, int32_t base) __asm__("_strtol");
-#else
-ptrdiff_t zir_foreign_c_emit_simd__strtol(uint8_t* s, uint8_t** end, int32_t base) __asm__("strtol");
-#endif
-#ifdef __APPLE__
-int64_t zir_foreign_c_emit_simd__strtoll(uint8_t* s, uint8_t** end, int32_t base) __asm__("_strtoll");
-#else
-int64_t zir_foreign_c_emit_simd__strtoll(uint8_t* s, uint8_t** end, int32_t base) __asm__("strtoll");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_c_emit_simd__snprintf(uint8_t* out, size_t size, uint8_t* fmt, ...) __asm__("_snprintf");
-#else
-int32_t zir_foreign_c_emit_simd__snprintf(uint8_t* out, size_t size, uint8_t* fmt, ...) __asm__("snprintf");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_c_emit_simd__fprintf(void* stream, uint8_t* fmt, ...) __asm__("_fprintf");
-#else
-int32_t zir_foreign_c_emit_simd__fprintf(void* stream, uint8_t* fmt, ...) __asm__("fprintf");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_c_emit_simd__fputs(uint8_t* s, void* stream) __asm__("_fputs");
-#else
-int32_t zir_foreign_c_emit_simd__fputs(uint8_t* s, void* stream) __asm__("fputs");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_c_emit_simd__AllocateOrExit(size_t size) __asm__("_AllocateOrExit");
-#else
-void* zir_foreign_c_emit_simd__AllocateOrExit(size_t size) __asm__("AllocateOrExit");
-#endif
-#ifdef __APPLE__
-void zir_foreign_c_emit_simd__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* fmt, ...) __asm__("_Diagnostic");
-#else
-void zir_foreign_c_emit_simd__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* fmt, ...) __asm__("Diagnostic");
-#endif
-#ifdef __APPLE__
-void zir_foreign_c_emit_simd__copy_text(uint8_t* dst, size_t size, uint8_t* src) __asm__("_copy_text");
-#else
-void zir_foreign_c_emit_simd__copy_text(uint8_t* dst, size_t size, uint8_t* src) __asm__("copy_text");
-#endif
-#ifdef __APPLE__
-size_t zir_foreign_c_emit_simd__ScalarByteWidth(uint8_t* type) __asm__("_ScalarByteWidth");
-#else
-size_t zir_foreign_c_emit_simd__ScalarByteWidth(uint8_t* type) __asm__("ScalarByteWidth");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_c_emit_simd__VectorType(uint8_t* type, ZirVector* vector) __asm__("_VectorType");
-#else
-int32_t zir_foreign_c_emit_simd__VectorType(uint8_t* type, ZirVector* vector) __asm__("VectorType");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_c_emit_simd__VectorTypeName(uint8_t* lane, int32_t lanes) __asm__("_VectorTypeName");
-#else
-uint8_t* zir_foreign_c_emit_simd__VectorTypeName(uint8_t* lane, int32_t lanes) __asm__("VectorTypeName");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_c_emit_simd__NativeVectorName(uint8_t* lane) __asm__("_NativeVectorName");
-#else
-uint8_t* zir_foreign_c_emit_simd__NativeVectorName(uint8_t* lane) __asm__("NativeVectorName");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_c_emit_simd__CTargetType(uint8_t* type, ZirTarget target) __asm__("_TargetTypeZiran");
-#else
-uint8_t* zir_foreign_c_emit_simd__CTargetType(uint8_t* type, ZirTarget target) __asm__("TargetTypeZiran");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_c_emit_simd__CVectorTypeHere(uint8_t* type, ZirTarget target) __asm__("_VectorTypeHereZiran");
-#else
-uint8_t* zir_foreign_c_emit_simd__CVectorTypeHere(uint8_t* type, ZirTarget target) __asm__("VectorTypeHereZiran");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_c_emit_simd__CCanonical(uint8_t* type) __asm__("_zir_emit_canonical");
-#else
-uint8_t* zir_foreign_c_emit_simd__CCanonical(uint8_t* type) __asm__("zir_emit_canonical");
-#endif
-#ifdef __APPLE__
-void zir_foreign_c_emit_simd__emit_expr(Emitter* e, int32_t index, uint8_t* expected, uint8_t* out, size_t size) __asm__("_zir_emit_emit_expr");
-#else
-void zir_foreign_c_emit_simd__emit_expr(Emitter* e, int32_t index, uint8_t* expected, uint8_t* out, size_t size) __asm__("zir_emit_emit_expr");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_c_emit_simd__emit_constant_array_read(Emitter* e, int32_t index, uint8_t* out, size_t size) __asm__("_zir_emit_emit_constant_array_read");
-#else
-int32_t zir_foreign_c_emit_simd__emit_constant_array_read(Emitter* e, int32_t index, uint8_t* out, size_t size) __asm__("zir_emit_emit_constant_array_read");
-#endif
+#include "foreign.h"
+void zir_foreign_c_emit_simd__free(void* memory) ZIRAN_ASM_SYMBOL("free");
+void zir_foreign_c_emit_simd__exit(int32_t status) ZIRAN_ASM_SYMBOL("exit");
+ptrdiff_t zir_foreign_c_emit_simd__strtol(uint8_t* s, uint8_t** end, int32_t base) ZIRAN_ASM_SYMBOL("strtol");
+int32_t zir_foreign_c_emit_simd__fprintf(void* stream, uint8_t* fmt, ...) ZIRAN_ASM_SYMBOL("fprintf");
+void* zir_foreign_c_emit_simd__AllocateOrExit(size_t size) ZIRAN_ASM_SYMBOL("AllocateOrExit");
+void zir_foreign_c_emit_simd__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* fmt, ...) ZIRAN_ASM_SYMBOL("Diagnostic");
+int32_t zir_foreign_c_emit_simd__VectorType(uint8_t* type, ZirVector* vector) ZIRAN_ASM_SYMBOL("VectorType");
+uint8_t* zir_foreign_c_emit_simd__CTargetType(uint8_t* type, ZirTarget target) ZIRAN_ASM_SYMBOL("TargetTypeZiran");
+uint8_t* zir_foreign_c_emit_simd__CVectorTypeHere(uint8_t* type, ZirTarget target) ZIRAN_ASM_SYMBOL("VectorTypeHereZiran");
+void zir_foreign_c_emit_simd__emit_expr(Emitter* e, int32_t index, uint8_t* expected, uint8_t* out, size_t size) ZIRAN_ASM_SYMBOL("zir_emit_emit_expr");
+int32_t zir_foreign_c_emit_simd__emit_constant_array_read(Emitter* e, int32_t index, uint8_t* out, size_t size) ZIRAN_ASM_SYMBOL("zir_emit_emit_constant_array_read");
+int32_t zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_18(uint8_t* s, void* stream) ZIRAN_ASM_SYMBOL("fputs");
+uint8_t* zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_19(uint8_t* ziran_keyword___s_0, int32_t ziran_keyword___c_0) ZIRAN_ASM_SYMBOL("strchr");
+int32_t zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_20(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0) ZIRAN_ASM_SYMBOL("strcmp");
+int32_t zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_21(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) ZIRAN_ASM_SYMBOL("snprintf");
+size_t zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_22(uint8_t* ziran_keyword___s_0) ZIRAN_ASM_SYMBOL("strlen");
+void zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_23(uint8_t* dst, size_t dst_size, uint8_t* src) ZIRAN_ASM_SYMBOL("copy_text");
+size_t zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_24(uint8_t* type) ZIRAN_ASM_SYMBOL("ScalarByteWidth");
+uint8_t* zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_25(uint8_t* type) ZIRAN_ASM_SYMBOL("zir_emit_canonical");
+int64_t zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_26(uint8_t* s, uint8_t** end, int32_t base) ZIRAN_ASM_SYMBOL("strtoll");
+uint8_t* zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_27(uint8_t* lane) ZIRAN_ASM_SYMBOL("NativeVectorName");
+uint8_t* zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_28(uint8_t* lane, int32_t lanes) ZIRAN_ASM_SYMBOL("VectorTypeName");
 #include "ziran_compiler.h"
 static uint8_t* c_emit_simd_CStr(String s) ZIRAN_MAYBE_UNUSED;
 static uint8_t* c_emit_simd_PtrAdd(uint8_t* base, size_t offset) ZIRAN_MAYBE_UNUSED;
@@ -215,7 +128,7 @@ c_emit_simd_EmitIndent(Emitter* e)
         int32_t range_last_1 = (int32_t)((uint32_t)(e->indent) - 1u);
         int32_t i = range_first_1;
         if (i <= range_last_1) for (;;) {
-            zir_foreign_c_emit_simd__fputs(unit, e->out);
+            zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_18(unit, e->out);
             if (i == range_last_1) {
                 break;
             }
@@ -270,7 +183,7 @@ c_emit_simd_ModuleProcedure(ZirModule* module, uint8_t* name)
     bool value_0 = name[0] == 0;
     bool value_1 = value_0;
     if (!value_1) {
-        uint8_t* value_2 = zir_foreign_c_emit_simd__strchr(name, 46);
+        uint8_t* value_2 = zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_19(name, 46);
         value_1 = (value_2 != ((void *)0));
     }
     if (value_1) {
@@ -281,7 +194,7 @@ c_emit_simd_ModuleProcedure(ZirModule* module, uint8_t* name)
         int32_t range_last_4 = (int32_t)((uint32_t)(module->function_count) - 1u);
         int32_t i = range_first_4;
         if (i <= range_last_4) for (;;) {
-            if (zir_foreign_c_emit_simd__strcmp(&(((module->functions[i]).name)[0]), name) == 0) {
+            if (zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_20(&(((module->functions[i]).name)[0]), name) == 0) {
                 if (found != ((void *)0)) {
                     return (void *)0;
                 }
@@ -337,7 +250,7 @@ c_emit_simd_HelperPrefix(Emitter* e, SimdOp* op, uint8_t* out, size_t size)
             String value_3 = value_0;
             value_1 = ((c_emit_simd_StaticText*)(&(value_3)))->data;
         }
-        c_emit_simd_CheckFormat(zir_foreign_c_emit_simd__snprintf(out, size, value_1, e->simd_tier), size);
+        c_emit_simd_CheckFormat(zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_21(out, size, value_1, e->simd_tier), size);
     } else {
         String value_4 = StringLiteral("zi_");
         uint8_t* value_5 = (void *)0;
@@ -345,7 +258,7 @@ c_emit_simd_HelperPrefix(Emitter* e, SimdOp* op, uint8_t* out, size_t size)
             String value_7 = value_4;
             value_5 = ((c_emit_simd_StaticText*)(&(value_7)))->data;
         }
-        c_emit_simd_CheckFormat(zir_foreign_c_emit_simd__snprintf(out, size, value_5), size);
+        c_emit_simd_CheckFormat(zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_21(out, size, value_5), size);
     }
 }
 
@@ -358,7 +271,7 @@ c_emit_simd_HelperName(Emitter* e, SimdOp* op, uint8_t* operand, uint8_t* result
     bool value_1 = value_0 && native_names_Blocks() == 2;
     bool value_2 = value_1;
     if (value_2 && SimdNativeHelper(op) != 0) {
-        size_t used = zir_foreign_c_emit_simd__strlen(&(prefix[0]));
+        size_t used = zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_22(&(prefix[0]));
         uint8_t* value_3 = &(prefix[0]);
         uint8_t* value_4 = (void *)0;
         {
@@ -372,7 +285,7 @@ c_emit_simd_HelperName(Emitter* e, SimdOp* op, uint8_t* operand, uint8_t* result
             String value_11 = value_8;
             value_9 = ((c_emit_simd_StaticText*)(&(value_11)))->data;
         }
-        c_emit_simd_CheckFormat(zir_foreign_c_emit_simd__snprintf(value_4, 24 - used, value_9), 24 - used);
+        c_emit_simd_CheckFormat(zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_21(value_4, 24 - used, value_9), 24 - used);
     }
     bool value_12 = ((SimdShape)(op->shape)) == SimdShape_SIMD_NARROW || ((SimdShape)(op->shape)) == SimdShape_SIMD_REINTERPRET;
     if (value_12 || ((SimdShape)(op->shape)) == SimdShape_SIMD_CONVERT || ((SimdShape)(op->shape)) == SimdShape_SIMD_GATHER) {
@@ -382,27 +295,28 @@ c_emit_simd_HelperName(Emitter* e, SimdOp* op, uint8_t* operand, uint8_t* result
             String value_16 = value_13;
             value_14 = ((c_emit_simd_StaticText*)(&(value_16)))->data;
         }
-        c_emit_simd_CheckFormat(zir_foreign_c_emit_simd__snprintf(out, size, value_14, &(prefix[0]), (uint8_t*)op->snake, operand, result), size);
+        int32_t value_17 = zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_21(out, size, value_14, &(prefix[0]), (uint8_t*)op->snake, operand, result);
+        c_emit_simd_CheckFormat(value_17, size);
         return;
     }
-    bool value_17 = ((SimdShape)(op->shape)) == SimdShape_SIMD_MAKE || ((SimdShape)(op->shape)) == SimdShape_SIMD_SPLAT;
-    if (value_17 || ((SimdShape)(op->shape)) == SimdShape_SIMD_ZERO || ((SimdShape)(op->shape)) == SimdShape_SIMD_LOAD) {
-        String value_18 = StringLiteral("%s%s_%s");
-        uint8_t* value_19 = (void *)0;
+    bool value_18 = ((SimdShape)(op->shape)) == SimdShape_SIMD_MAKE || ((SimdShape)(op->shape)) == SimdShape_SIMD_SPLAT;
+    if (value_18 || ((SimdShape)(op->shape)) == SimdShape_SIMD_ZERO || ((SimdShape)(op->shape)) == SimdShape_SIMD_LOAD) {
+        String value_19 = StringLiteral("%s%s_%s");
+        uint8_t* value_20 = (void *)0;
         {
-            String value_21 = value_18;
-            value_19 = ((c_emit_simd_StaticText*)(&(value_21)))->data;
+            String value_22 = value_19;
+            value_20 = ((c_emit_simd_StaticText*)(&(value_22)))->data;
         }
-        c_emit_simd_CheckFormat(zir_foreign_c_emit_simd__snprintf(out, size, value_19, &(prefix[0]), (uint8_t*)op->snake, result), size);
+        c_emit_simd_CheckFormat(zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_21(out, size, value_20, &(prefix[0]), (uint8_t*)op->snake, result), size);
         return;
     }
-    String value_22 = StringLiteral("%s%s_%s");
-    uint8_t* value_23 = (void *)0;
+    String value_23 = StringLiteral("%s%s_%s");
+    uint8_t* value_24 = (void *)0;
     {
-        String value_25 = value_22;
-        value_23 = ((c_emit_simd_StaticText*)(&(value_25)))->data;
+        String value_26 = value_23;
+        value_24 = ((c_emit_simd_StaticText*)(&(value_26)))->data;
     }
-    c_emit_simd_CheckFormat(zir_foreign_c_emit_simd__snprintf(out, size, value_23, &(prefix[0]), (uint8_t*)op->snake, operand), size);
+    c_emit_simd_CheckFormat(zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_21(out, size, value_24, &(prefix[0]), (uint8_t*)op->snake, operand), size);
 }
 
 static bool
@@ -425,7 +339,7 @@ c_emit_simd_NativeCount(Emitter* e, ptrdiff_t lanes, uint8_t* out, size_t size)
             String value_4 = value_1;
             value_2 = ((c_emit_simd_StaticText*)(&(value_4)))->data;
         }
-        c_emit_simd_CheckFormat(zir_foreign_c_emit_simd__snprintf(out, size, value_2, lanes), size);
+        c_emit_simd_CheckFormat(zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_21(out, size, value_2, lanes), size);
     } else {
         ptrdiff_t value_5 = 0;
         if (((ZirTarget)(e->target)) == ZirTarget_ZIR_C) {
@@ -441,7 +355,7 @@ c_emit_simd_NativeCount(Emitter* e, ptrdiff_t lanes, uint8_t* out, size_t size)
             String value_10 = value_7;
             value_8 = ((c_emit_simd_StaticText*)(&(value_10)))->data;
         }
-        c_emit_simd_CheckFormat(zir_foreign_c_emit_simd__snprintf(out, size, value_8, lanes * blocks), size);
+        c_emit_simd_CheckFormat(zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_21(out, size, value_8, lanes * blocks), size);
     }
 }
 
@@ -487,7 +401,7 @@ c_emit_simd_TouchedLanes(Emitter* e, SimdOp* op, uint8_t* type, uint8_t* out, si
         String value_8 = value_5;
         value_6 = ((c_emit_simd_StaticText*)(&(value_8)))->data;
     }
-    c_emit_simd_CheckFormat(zir_foreign_c_emit_simd__snprintf(out, size, value_6, n), size);
+    c_emit_simd_CheckFormat(zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_21(out, size, value_6, n), size);
     return n;
 }
 
@@ -515,7 +429,7 @@ c_emit_simd_MemoryOperand(Emitter* e, int32_t child, int32_t kind, int32_t writa
         uint8_t temporary[128] = {0};
         zir_emit_fresh(e, &(temporary[0]));
         zir_emit_declare(e, &(temporary[0]), (uint8_t*)memory->type, out);
-        zir_foreign_c_emit_simd__copy_text(out, size, &(temporary[0]));
+        zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_23(out, size, &(temporary[0]));
     }
 }
 
@@ -555,7 +469,7 @@ c_emit_simd_CAddress(Emitter* e, int32_t memory_child_in, int32_t at, uint8_t* i
     int32_t capacity = 0;
     int32_t kind = SimdMemory(type, &(element[0]), 128, &(capacity));
     uint8_t* lane = zir_foreign_c_emit_simd__CTargetType(&(element[0]), ZirTarget_ZIR_C);
-    size_t value_1 = zir_foreign_c_emit_simd__ScalarByteWidth(&(element[0]));
+    size_t value_1 = zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_24(&(element[0]));
     uint32_t bytes = (uint32_t)(value_1);
     if (lane == ((void *)0) || bytes == 0U) {
         zir_foreign_c_emit_simd__free((void*)(base));
@@ -654,7 +568,7 @@ c_emit_simd_CAddress(Emitter* e, int32_t memory_child_in, int32_t at, uint8_t* i
             String value_51 = value_48;
             value_49 = ((c_emit_simd_StaticText*)(&(value_51)))->data;
         }
-        int32_t value_52 = zir_foreign_c_emit_simd__snprintf(value_46, value_47, value_49, q, q, lane, base, dot, index);
+        int32_t value_52 = zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_21(value_46, value_47, value_49, q, q, lane, base, dot, index);
         c_emit_simd_CheckFormat(value_52, size);
         zir_foreign_c_emit_simd__free((void*)(base));
         return;
@@ -687,7 +601,7 @@ c_emit_simd_CAddress(Emitter* e, int32_t memory_child_in, int32_t at, uint8_t* i
             String value_67 = value_64;
             value_65 = ((c_emit_simd_StaticText*)(&(value_67)))->data;
         }
-        int32_t value_68 = zir_foreign_c_emit_simd__snprintf(value_62, value_63, value_65, cast_p, base, base, index, lanes, bytes);
+        int32_t value_68 = zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_21(value_62, value_63, value_65, cast_p, base, base, index, lanes, bytes);
         c_emit_simd_CheckFormat(value_68, size);
     } else {
         uint8_t* value_69 = out;
@@ -698,7 +612,7 @@ c_emit_simd_CAddress(Emitter* e, int32_t memory_child_in, int32_t at, uint8_t* i
             String value_74 = value_71;
             value_72 = ((c_emit_simd_StaticText*)(&(value_74)))->data;
         }
-        int32_t value_75 = zir_foreign_c_emit_simd__snprintf(value_69, value_70, value_72, cast_p, base, capacity, index, lanes, bytes);
+        int32_t value_75 = zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_21(value_69, value_70, value_72, cast_p, base, capacity, index, lanes, bytes);
         c_emit_simd_CheckFormat(value_75, size);
     }
     zir_foreign_c_emit_simd__free((void*)(base));
@@ -724,7 +638,7 @@ c_emit_simd_GoMemory(Emitter* e, int32_t child, int32_t kind, int32_t writable, 
             zir_foreign_c_emit_simd__emit_expr(e, child, (uint8_t*)memory->type, text, 4096);
             zir_emit_fresh(e, &(temporary[0]));
             zir_emit_declare(e, &(temporary[0]), (uint8_t*)memory->type, text);
-            zir_foreign_c_emit_simd__copy_text(text, 4096, &(temporary[0]));
+            zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_23(text, 4096, &(temporary[0]));
         }
     }
     uint8_t* value_3 = out;
@@ -735,7 +649,7 @@ c_emit_simd_GoMemory(Emitter* e, int32_t child, int32_t kind, int32_t writable, 
         String value_8 = value_5;
         value_6 = ((c_emit_simd_StaticText*)(&(value_8)))->data;
     }
-    int32_t value_9 = zir_foreign_c_emit_simd__snprintf(value_3, value_4, value_6, text);
+    int32_t value_9 = zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_21(value_3, value_4, value_6, text);
     c_emit_simd_CheckFormat(value_9, size);
     zir_foreign_c_emit_simd__free((void*)(text));
 }
@@ -792,7 +706,7 @@ c_emit_simd_GoName(SimdOp* op, int32_t kind, bool checked, uint8_t* types, uint8
         String value_24 = value_21;
         value_22 = ((c_emit_simd_StaticText*)(&(value_24)))->data;
     }
-    c_emit_simd_CheckFormat(zir_foreign_c_emit_simd__snprintf(out, size, value_22, (uint8_t*)op->snake, k_str, c_str, types), size);
+    c_emit_simd_CheckFormat(zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_21(out, size, value_22, (uint8_t*)op->snake, k_str, c_str, types), size);
 }
 
 static void
@@ -829,14 +743,14 @@ c_emit_simd_CGather(Emitter* e, SimdOp* op, int32_t* children, uint8_t* result, 
             String value_6 = value_3;
             value_4 = ((c_emit_simd_StaticText*)(&(value_6)))->data;
         }
-        c_emit_simd_CheckFormat(zir_foreign_c_emit_simd__snprintf(&(lanes[0]), 48, value_4, index.lanes), 48);
+        c_emit_simd_CheckFormat(zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_21(&(lanes[0]), 48, value_4, index.lanes), 48);
     }
     c_emit_simd_MemoryOperand(e, table_child, kind, 0, table, 4096);
     zir_foreign_c_emit_simd__emit_expr(e, children[1], index_type, indices, 4096);
     if (zir_emit_plain_identifier(indices) == 0) {
         zir_emit_fresh(e, &(temporary[0]));
         zir_emit_declare(e, &(temporary[0]), index_type, indices);
-        zir_foreign_c_emit_simd__copy_text(indices, 4096, &(temporary[0]));
+        zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_23(indices, 4096, &(temporary[0]));
     }
     c_emit_simd_HelperName(e, op, zir_foreign_c_emit_simd__CVectorTypeHere((uint8_t*)index.name, ZirTarget_ZIR_C), result, 0, &(name[0]), 128 * 2);
     if (kind == 3) {
@@ -846,7 +760,7 @@ c_emit_simd_CGather(Emitter* e, SimdOp* op, int32_t* children, uint8_t* result, 
             String value_10 = value_7;
             value_8 = ((c_emit_simd_StaticText*)(&(value_10)))->data;
         }
-        c_emit_simd_CheckFormat(zir_foreign_c_emit_simd__snprintf(out, size, value_8, &(name[0]), table, indices), size);
+        c_emit_simd_CheckFormat(zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_21(out, size, value_8, &(name[0]), table, indices), size);
         zir_foreign_c_emit_simd__free((void*)(table));
         zir_foreign_c_emit_simd__free((void*)(indices));
         return;
@@ -878,7 +792,7 @@ c_emit_simd_CGather(Emitter* e, SimdOp* op, int32_t* children, uint8_t* result, 
             String value_25 = value_22;
             value_23 = ((c_emit_simd_StaticText*)(&(value_25)))->data;
         }
-        c_emit_simd_CheckFormat(zir_foreign_c_emit_simd__snprintf(out, size, value_23, &(name[0]), table, indices), size);
+        c_emit_simd_CheckFormat(zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_21(out, size, value_23, &(name[0]), table, indices), size);
     } else {
         if (checked) {
             c_emit_simd_EmitIndent(e);
@@ -897,7 +811,7 @@ c_emit_simd_CGather(Emitter* e, SimdOp* op, int32_t* children, uint8_t* result, 
             String value_34 = value_31;
             value_32 = ((c_emit_simd_StaticText*)(&(value_34)))->data;
         }
-        c_emit_simd_CheckFormat(zir_foreign_c_emit_simd__snprintf(out, size, value_32, &(name[0]), table, indices), size);
+        c_emit_simd_CheckFormat(zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_21(out, size, value_32, &(name[0]), table, indices), size);
     }
     zir_foreign_c_emit_simd__free((void*)(table));
     zir_foreign_c_emit_simd__free((void*)(indices));
@@ -932,7 +846,7 @@ c_emit_simd_GoMemoryCall(Emitter* e, SimdOp* op, int32_t* children, uint8_t* res
     }
     c_emit_simd_GoMemory(e, children[0], kind, value_0, memory, 4096 * 2);
     if (((SimdShape)(op->shape)) == SimdShape_SIMD_GATHER) {
-        uint8_t* index_type = zir_foreign_c_emit_simd__CVectorTypeHere(zir_foreign_c_emit_simd__CCanonical((uint8_t*)(e->fn->exprs[children[1]]).type), ZirTarget_ZIR_GO);
+        uint8_t* index_type = zir_foreign_c_emit_simd__CVectorTypeHere(zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_25((uint8_t*)(e->fn->exprs[children[1]]).type), ZirTarget_ZIR_GO);
         zir_foreign_c_emit_simd__emit_expr(e, children[1], index_type, index, 4096);
         String value_1 = StringLiteral("%s_%s");
         uint8_t* value_2 = (void *)0;
@@ -940,7 +854,7 @@ c_emit_simd_GoMemoryCall(Emitter* e, SimdOp* op, int32_t* children, uint8_t* res
             String value_4 = value_1;
             value_2 = ((c_emit_simd_StaticText*)(&(value_4)))->data;
         }
-        c_emit_simd_CheckFormat(zir_foreign_c_emit_simd__snprintf(&(buffers->piece[0]), 4096 + 64, value_2, index_type, result), 4096 + 64);
+        c_emit_simd_CheckFormat(zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_21(&(buffers->piece[0]), 4096 + 64, value_2, index_type, result), 4096 + 64);
         SimdOp* value_5 = op;
         int32_t value_6 = kind;
         Emitter* value_7 = e;
@@ -960,7 +874,7 @@ c_emit_simd_GoMemoryCall(Emitter* e, SimdOp* op, int32_t* children, uint8_t* res
             String value_18 = value_15;
             value_16 = ((c_emit_simd_StaticText*)(&(value_18)))->data;
         }
-        int32_t value_19 = zir_foreign_c_emit_simd__snprintf(value_13, value_14, value_16, &(buffers->name[0]), memory, index);
+        int32_t value_19 = zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_21(value_13, value_14, value_16, &(buffers->name[0]), memory, index);
         c_emit_simd_CheckFormat(value_19, size);
         int32_t* value_20 = &(e->pure);
         (*value_20) = 0;
@@ -968,7 +882,7 @@ c_emit_simd_GoMemoryCall(Emitter* e, SimdOp* op, int32_t* children, uint8_t* res
     }
     zir_foreign_c_emit_simd__emit_expr(e, children[1], (uint8_t*)(e->fn->exprs[children[1]]).type, index, 4096);
     if (((SimdShape)(op->shape)) == SimdShape_SIMD_STORE) {
-        uint8_t* vector = zir_foreign_c_emit_simd__CVectorTypeHere(zir_foreign_c_emit_simd__CCanonical((uint8_t*)(e->fn->exprs[children[2]]).type), ZirTarget_ZIR_GO);
+        uint8_t* vector = zir_foreign_c_emit_simd__CVectorTypeHere(zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_25((uint8_t*)(e->fn->exprs[children[2]]).type), ZirTarget_ZIR_GO);
         Emitter* value_21 = e;
         int32_t value_22 = children[2];
         uint8_t* value_23 = (uint8_t*)(e->fn->exprs[children[2]]).type;
@@ -1050,7 +964,7 @@ c_emit_simd_GoMemoryCall(Emitter* e, SimdOp* op, int32_t* children, uint8_t* res
         String value_76 = value_73;
         value_74 = ((c_emit_simd_StaticText*)(&(value_76)))->data;
     }
-    int32_t value_77 = zir_foreign_c_emit_simd__snprintf(value_71, value_72, value_74, &(buffers->name[0]), memory, index);
+    int32_t value_77 = zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_21(value_71, value_72, value_74, &(buffers->name[0]), memory, index);
     c_emit_simd_CheckFormat(value_77, size);
     int32_t* value_78 = &(e->pure);
     (*value_78) = 0;
@@ -1068,9 +982,9 @@ c_emit_simd_GoCount(ZirExpr* operand, uint8_t* text, uint8_t* out, size_t size)
             String value_3 = value_0;
             value_1 = ((c_emit_simd_StaticText*)(&(value_3)))->data;
         }
-        c_emit_simd_CheckFormat(zir_foreign_c_emit_simd__snprintf(out, size, value_1, bits), size);
+        c_emit_simd_CheckFormat(zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_21(out, size, value_1, bits), size);
     } else if (((ZirExprKind)(operand->kind)) == ZIR_EXPR_INT && text[0] == 45) {
-        int64_t value_4 = zir_foreign_c_emit_simd__strtoll(text, (void *)0, 0);
+        int64_t value_4 = zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_26(text, (void *)0, 0);
         uint64_t v = (uint64_t)(value_4);
         String value_5 = StringLiteral("uint64(%llu)");
         uint8_t* value_6 = (void *)0;
@@ -1078,7 +992,7 @@ c_emit_simd_GoCount(ZirExpr* operand, uint8_t* text, uint8_t* out, size_t size)
             String value_8 = value_5;
             value_6 = ((c_emit_simd_StaticText*)(&(value_8)))->data;
         }
-        c_emit_simd_CheckFormat(zir_foreign_c_emit_simd__snprintf(out, size, value_6, v), size);
+        c_emit_simd_CheckFormat(zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_21(out, size, value_6, v), size);
     } else {
         String value_9 = StringLiteral("uint64(%s)");
         uint8_t* value_10 = (void *)0;
@@ -1086,7 +1000,7 @@ c_emit_simd_GoCount(ZirExpr* operand, uint8_t* text, uint8_t* out, size_t size)
             String value_12 = value_9;
             value_10 = ((c_emit_simd_StaticText*)(&(value_12)))->data;
         }
-        c_emit_simd_CheckFormat(zir_foreign_c_emit_simd__snprintf(out, size, value_10, text), size);
+        c_emit_simd_CheckFormat(zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_21(out, size, value_10, text), size);
     }
 }
 
@@ -1155,17 +1069,17 @@ c_emit_simd_EmitSimdWithBuffers(Emitter* e, ZirExpr* expr, uint8_t* out, size_t 
             }
             value_15 = value_21;
         }
-        int32_t value_24 = zir_foreign_c_emit_simd__snprintf(value_13, value_14, value_15, &(value[0]));
+        int32_t value_24 = zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_21(value_13, value_14, value_15, &(value[0]));
         c_emit_simd_CheckFormat(value_24, size);
         int32_t* value_25 = &(e->pure);
         (*value_25) = 1;
         return 0;
     }
-    uint8_t* value_26 = zir_foreign_c_emit_simd__CCanonical((uint8_t*)expr->type);
+    uint8_t* value_26 = zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_25((uint8_t*)expr->type);
     uint8_t* result = zir_foreign_c_emit_simd__CVectorTypeHere(value_26, (ZirTarget)(e->target));
     uint8_t* value_27 = (void *)0;
     if (count > 0) {
-        uint8_t* value_28 = zir_foreign_c_emit_simd__CCanonical((uint8_t*)(e->fn->exprs[(children)[0]]).type);
+        uint8_t* value_28 = zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_25((uint8_t*)(e->fn->exprs[(children)[0]]).type);
         value_27 = value_28;
     } else {
         String value_29 = StringLiteral("");
@@ -1219,7 +1133,7 @@ c_emit_simd_EmitSimdWithBuffers(Emitter* e, ZirExpr* expr, uint8_t* out, size_t 
         } else {
             value_41 = (uint8_t*)expr->type;
         }
-        uint8_t* type = zir_foreign_c_emit_simd__CCanonical(value_41);
+        uint8_t* type = zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_25(value_41);
         uint8_t* here = zir_foreign_c_emit_simd__CVectorTypeHere(type, ZirTarget_ZIR_C);
         uint8_t lanes[48] = {0};
         zir_foreign_c_emit_simd__emit_expr(e, (children)[1], (uint8_t*)(e->fn->exprs[(children)[1]]).type, &(buffers->index[0]), 4096);
@@ -1304,7 +1218,7 @@ c_emit_simd_EmitSimdWithBuffers(Emitter* e, ZirExpr* expr, uint8_t* out, size_t 
             String value_87 = value_84;
             value_85 = ((c_emit_simd_StaticText*)(&(value_87)))->data;
         }
-        int32_t value_88 = zir_foreign_c_emit_simd__snprintf(value_82, value_83, value_85, name, &(buffers->address[0]));
+        int32_t value_88 = zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_21(value_82, value_83, value_85, name, &(buffers->address[0]));
         c_emit_simd_CheckFormat(value_88, size);
         int32_t* value_89 = &(e->pure);
         (*value_89) = 0;
@@ -1344,7 +1258,7 @@ c_emit_simd_EmitSimdWithBuffers(Emitter* e, ZirExpr* expr, uint8_t* out, size_t 
         }
     }
     bool value_105 = ((SimdShape)(op->shape)) == SimdShape_SIMD_REINTERPRET;
-    if (value_105 && zir_foreign_c_emit_simd__strcmp(first, result) == 0) {
+    if (value_105 && zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_20(first, result) == 0) {
         uint8_t* value_106 = out;
         size_t value_107 = size;
         SimdBuffers* value_108 = buffers;
@@ -1362,14 +1276,14 @@ c_emit_simd_EmitSimdWithBuffers(Emitter* e, ZirExpr* expr, uint8_t* out, size_t 
             }
             value_109 = value_115;
         }
-        zir_foreign_c_emit_simd__copy_text(value_106, value_107, value_109);
+        zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_23(value_106, value_107, value_109);
         int32_t* value_119 = &(e->pure);
         (*value_119) = pure;
         return 0;
     }
     uint8_t* value_120 = (void *)0;
     if (((SimdShape)(op->shape)) == SimdShape_SIMD_SELECT && count > 1) {
-        uint8_t* value_121 = zir_foreign_c_emit_simd__CCanonical((uint8_t*)(e->fn->exprs[(children)[1]]).type);
+        uint8_t* value_121 = zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_25((uint8_t*)(e->fn->exprs[(children)[1]]).type);
         uint8_t* value_122 = zir_foreign_c_emit_simd__CVectorTypeHere(value_121, (ZirTarget)(e->target));
         value_120 = value_122;
     } else {
@@ -1409,17 +1323,17 @@ c_emit_simd_EmitSimdWithBuffers(Emitter* e, ZirExpr* expr, uint8_t* out, size_t 
                     String value_138 = value_135;
                     value_136 = ((c_emit_simd_StaticText*)(&(value_138)))->data;
                 }
-                c_emit_simd_CheckFormat(zir_foreign_c_emit_simd__snprintf(&(lane[0]), 8, value_136, mask.lane_bits), 8);
+                c_emit_simd_CheckFormat(zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_21(&(lane[0]), 8, value_136, mask.lane_bits), 8);
                 uint8_t* value_139 = (void *)0;
                 if (mask.is_native != 0) {
-                    uint8_t* value_140 = zir_foreign_c_emit_simd__NativeVectorName(&(lane[0]));
+                    uint8_t* value_140 = zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_27(&(lane[0]));
                     value_139 = value_140;
                 } else {
-                    uint8_t* value_141 = zir_foreign_c_emit_simd__VectorTypeName(&(lane[0]), mask.lanes);
+                    uint8_t* value_141 = zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_28(&(lane[0]), mask.lanes);
                     value_139 = value_141;
                 }
                 uint8_t* unsigned_mask = value_139;
-                if (zir_foreign_c_emit_simd__strcmp(first, unsigned_mask) != 0) {
+                if (zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_20(first, unsigned_mask) != 0) {
                     uint8_t prefix[16] = {0};
                     c_emit_simd_HelperPrefix(e, (void *)0, &(prefix[0]), 16);
                     String value_142 = StringLiteral("%sreinterpret_%s_%s(%s)");
@@ -1428,126 +1342,127 @@ c_emit_simd_EmitSimdWithBuffers(Emitter* e, ZirExpr* expr, uint8_t* out, size_t 
                         String value_145 = value_142;
                         value_143 = ((c_emit_simd_StaticText*)(&(value_145)))->data;
                     }
-                    c_emit_simd_CheckFormat(zir_foreign_c_emit_simd__snprintf(&(buffers->piece[0]), 4096 + 64, value_143, &(prefix[0]), first, unsigned_mask, value), 4096 + 64);
+                    int32_t value_146 = zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_21(&(buffers->piece[0]), 4096 + 64, value_143, &(prefix[0]), first, unsigned_mask, value);
+                    c_emit_simd_CheckFormat(value_146, 4096 + 64);
                     value = &(buffers->piece[0]);
                 }
             } else if (((SimdShape)(op->shape)) == SimdShape_SIMD_SHIFT && i == 1) {
                 if (go) {
                     c_emit_simd_GoCount(&(e->fn->exprs[(children)[i]]), value, &(buffers->piece[0]), 4096 + 64);
                 } else {
-                    String value_146 = StringLiteral("(uint64_t)(%s)");
-                    uint8_t* value_147 = (void *)0;
+                    String value_147 = StringLiteral("(uint64_t)(%s)");
+                    uint8_t* value_148 = (void *)0;
                     {
-                        String value_149 = value_146;
-                        value_147 = ((c_emit_simd_StaticText*)(&(value_149)))->data;
+                        String value_150 = value_147;
+                        value_148 = ((c_emit_simd_StaticText*)(&(value_150)))->data;
                     }
-                    c_emit_simd_CheckFormat(zir_foreign_c_emit_simd__snprintf(&(buffers->piece[0]), 4096 + 64, value_147, value), 4096 + 64);
+                    c_emit_simd_CheckFormat(zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_21(&(buffers->piece[0]), 4096 + 64, value_148, value), 4096 + 64);
                 }
                 value = &(buffers->piece[0]);
             } else {
-                bool value_150 = ((SimdShape)(op->shape)) == SimdShape_SIMD_LANE || ((SimdShape)(op->shape)) == SimdShape_SIMD_WITH_LANE;
-                if (value_150 && i == 1) {
-                    uint8_t* value_151 = (void *)0;
+                bool value_151 = ((SimdShape)(op->shape)) == SimdShape_SIMD_LANE || ((SimdShape)(op->shape)) == SimdShape_SIMD_WITH_LANE;
+                if (value_151 && i == 1) {
+                    uint8_t* value_152 = (void *)0;
                     if (go) {
-                        String value_152 = StringLiteral("int(%s)");
-                        uint8_t* value_153 = (void *)0;
+                        String value_153 = StringLiteral("int(%s)");
+                        uint8_t* value_154 = (void *)0;
                         {
-                            String value_155 = value_152;
-                            value_153 = ((c_emit_simd_StaticText*)(&(value_155)))->data;
+                            String value_156 = value_153;
+                            value_154 = ((c_emit_simd_StaticText*)(&(value_156)))->data;
                         }
-                        value_151 = value_153;
+                        value_152 = value_154;
                     } else {
-                        String value_156 = StringLiteral("(int)(%s)");
-                        uint8_t* value_157 = (void *)0;
+                        String value_157 = StringLiteral("(int)(%s)");
+                        uint8_t* value_158 = (void *)0;
                         {
-                            String value_159 = value_156;
-                            value_157 = ((c_emit_simd_StaticText*)(&(value_159)))->data;
+                            String value_160 = value_157;
+                            value_158 = ((c_emit_simd_StaticText*)(&(value_160)))->data;
                         }
-                        value_151 = value_157;
+                        value_152 = value_158;
                     }
-                    c_emit_simd_CheckFormat(zir_foreign_c_emit_simd__snprintf(&(buffers->piece[0]), 4096 + 64, value_151, value), 4096 + 64);
+                    c_emit_simd_CheckFormat(zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_21(&(buffers->piece[0]), 4096 + 64, value_152, value), 4096 + 64);
                     value = &(buffers->piece[0]);
                 } else {
-                    bool value_160 = go;
-                    if (value_160) {
-                        bool value_161 = ((SimdShape)(op->shape)) == SimdShape_SIMD_MAKE || ((SimdShape)(op->shape)) == SimdShape_SIMD_SPLAT;
-                        value_160 = (value_161 || (((SimdShape)(op->shape)) == SimdShape_SIMD_WITH_LANE && i == 2));
+                    bool value_161 = go;
+                    if (value_161) {
+                        bool value_162 = ((SimdShape)(op->shape)) == SimdShape_SIMD_MAKE || ((SimdShape)(op->shape)) == SimdShape_SIMD_SPLAT;
+                        value_161 = (value_162 || (((SimdShape)(op->shape)) == SimdShape_SIMD_WITH_LANE && i == 2));
                     }
-                    if (value_160) {
+                    if (value_161) {
                         ZirVector vector = {0};
-                        uint8_t* value_162 = (void *)0;
+                        uint8_t* value_163 = (void *)0;
                         if (((SimdShape)(op->shape)) == SimdShape_SIMD_WITH_LANE) {
-                            value_162 = first;
+                            value_163 = first;
                         } else {
-                            value_162 = result;
+                            value_163 = result;
                         }
-                        zir_foreign_c_emit_simd__VectorType(value_162, &(vector));
-                        String value_163 = StringLiteral("%s(%s)");
-                        uint8_t* value_164 = (void *)0;
+                        zir_foreign_c_emit_simd__VectorType(value_163, &(vector));
+                        String value_164 = StringLiteral("%s(%s)");
+                        uint8_t* value_165 = (void *)0;
                         {
-                            String value_166 = value_163;
-                            value_164 = ((c_emit_simd_StaticText*)(&(value_166)))->data;
+                            String value_167 = value_164;
+                            value_165 = ((c_emit_simd_StaticText*)(&(value_167)))->data;
                         }
-                        uint8_t* value_167 = zir_foreign_c_emit_simd__CTargetType((uint8_t*)vector.lane, ZirTarget_ZIR_GO);
-                        c_emit_simd_CheckFormat(zir_foreign_c_emit_simd__snprintf(&(buffers->piece[0]), 4096 + 64, value_164, value_167, value), 4096 + 64);
+                        uint8_t* value_168 = zir_foreign_c_emit_simd__CTargetType((uint8_t*)vector.lane, ZirTarget_ZIR_GO);
+                        c_emit_simd_CheckFormat(zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_21(&(buffers->piece[0]), 4096 + 64, value_165, value_168, value), 4096 + 64);
                         value = &(buffers->piece[0]);
                     }
                 }
             }
-            size_t used = zir_foreign_c_emit_simd__strlen(&(buffers->arguments[0]));
-            uint8_t* value_168 = (void *)0;
+            size_t used = zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_22(&(buffers->arguments[0]));
+            uint8_t* value_169 = (void *)0;
             if (i != 0) {
-                String value_169 = StringLiteral(", ");
-                uint8_t* value_170 = (void *)0;
+                String value_170 = StringLiteral(", ");
+                uint8_t* value_171 = (void *)0;
                 {
-                    String value_172 = value_169;
-                    value_170 = ((c_emit_simd_StaticText*)(&(value_172)))->data;
+                    String value_173 = value_170;
+                    value_171 = ((c_emit_simd_StaticText*)(&(value_173)))->data;
                 }
-                value_168 = value_170;
+                value_169 = value_171;
             } else {
-                String value_173 = StringLiteral("");
-                uint8_t* value_174 = (void *)0;
+                String value_174 = StringLiteral("");
+                uint8_t* value_175 = (void *)0;
                 {
-                    String value_176 = value_173;
-                    value_174 = ((c_emit_simd_StaticText*)(&(value_176)))->data;
+                    String value_177 = value_174;
+                    value_175 = ((c_emit_simd_StaticText*)(&(value_177)))->data;
                 }
-                value_168 = value_174;
+                value_169 = value_175;
             }
-            uint8_t* sep = value_168;
-            uint8_t* value_177 = &(buffers->arguments[0]);
-            uint8_t* value_178 = (void *)0;
+            uint8_t* sep = value_169;
+            uint8_t* value_178 = &(buffers->arguments[0]);
+            uint8_t* value_179 = (void *)0;
             {
-                uint8_t* value_180 = value_177;
-                size_t value_181 = used;
-                value_178 = (uint8_t*)(((size_t)(value_180) + value_181));
+                uint8_t* value_181 = value_178;
+                size_t value_182 = used;
+                value_179 = (uint8_t*)(((size_t)(value_181) + value_182));
             }
-            size_t value_182 = (4096 * 2) - used;
-            String value_183 = StringLiteral("%s%s");
-            uint8_t* value_184 = (void *)0;
+            size_t value_183 = (4096 * 2) - used;
+            String value_184 = StringLiteral("%s%s");
+            uint8_t* value_185 = (void *)0;
             {
-                String value_186 = value_183;
-                value_184 = ((c_emit_simd_StaticText*)(&(value_186)))->data;
+                String value_187 = value_184;
+                value_185 = ((c_emit_simd_StaticText*)(&(value_187)))->data;
             }
-            int32_t value_187 = zir_foreign_c_emit_simd__snprintf(value_178, value_182, value_184, sep, value);
-            c_emit_simd_CheckFormat(value_187, (4096 * 2) - used);
+            int32_t value_188 = zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_21(value_179, value_183, value_185, sep, value);
+            c_emit_simd_CheckFormat(value_188, (4096 * 2) - used);
             if (i == range_last_74) {
                 break;
             }
             i = (int32_t)((uint32_t)i + 1u);
         }
     }
-    uint8_t* value_188 = out;
-    size_t value_189 = size;
-    String value_190 = StringLiteral("%s(%s)");
-    uint8_t* value_191 = (void *)0;
+    uint8_t* value_189 = out;
+    size_t value_190 = size;
+    String value_191 = StringLiteral("%s(%s)");
+    uint8_t* value_192 = (void *)0;
     {
-        String value_193 = value_190;
-        value_191 = ((c_emit_simd_StaticText*)(&(value_193)))->data;
+        String value_194 = value_191;
+        value_192 = ((c_emit_simd_StaticText*)(&(value_194)))->data;
     }
-    int32_t value_194 = zir_foreign_c_emit_simd__snprintf(value_188, value_189, value_191, name, &(buffers->arguments[0]));
-    c_emit_simd_CheckFormat(value_194, size);
-    int32_t* value_195 = &(e->pure);
-    (*value_195) = pure;
+    int32_t value_195 = zir_encoded_foreign_6a9db54c8377ecec____ziran_foreign_21(value_189, value_190, value_192, name, &(buffers->arguments[0]));
+    c_emit_simd_CheckFormat(value_195, size);
+    int32_t* value_196 = &(e->pure);
+    (*value_196) = pure;
     return 0;
 }
 

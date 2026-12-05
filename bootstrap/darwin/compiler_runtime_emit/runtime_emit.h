@@ -65,6 +65,7 @@ typedef struct __type_4749d37805fdf0ed __type_4749d37805fdf0ed;
 #define ZIRAN_CONCRETE_FORWARD___type_03c9bb6e22816916
 typedef struct __type_03c9bb6e22816916 __type_03c9bb6e22816916;
 #endif
+#include "foreign.h"
 #include "file.h"
 #include "vec.h"
 

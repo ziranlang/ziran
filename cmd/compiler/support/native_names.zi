@@ -130,8 +130,6 @@ PrepareNativeNames :: (programs: **IR.ZirProgram, count: s32) -> s32 {
 StaticText :: struct { data: *u8; count: usize }
 compiler :: #system_library "ziran";
 
-CScalarType :: (type: *u8) -> *u8 #foreign compiler "ScalarType";
-CSliceElementType :: (type: *u8, element: *u8, size: usize) -> s32 #foreign compiler "SliceElementType";
 TargetBindingName :: (function: *IR.ZirFunction, target: ZirTarget, name: *u8,
     output: *u8, size: usize) #foreign compiler "TargetBindingName";
 NativeNamesReset :: () #foreign compiler "NativeNamesReset";
@@ -150,7 +148,6 @@ CSameMapType :: (target_owner: *IR.ZirModule, target: *IR.ZirType,
     return CSameMapTypeRaw(cast(*void)target_owner, target,
         cast(*void)source_owner, source)
 }
-DiagnosticOutOfMemory :: () #foreign compiler "DiagnosticOutOfMemory";
 
 // Kept text is interned per compiler context, so equal names share one
 // pointer without a cache here; a process-wide cache would outlive the

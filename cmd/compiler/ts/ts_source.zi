@@ -1,3 +1,5 @@
+#import, file "../host/foreign_ir.zi";
+#import, file "../host/foreign.zi";
 IR :: #import, file "../ir/ir.zi";
 Packages :: #import, file "../loader/package_resolve.zi";
 Parse :: #import, file "../frontend/parse_types.zi";
@@ -12,15 +14,11 @@ using Vectors :: #import "vec"
 libc :: #system_library "libc";
 compiler :: #system_library "ziran";
 fwrite :: (data: *void, size: usize, count: usize, file: *void) -> usize #foreign libc "fwrite";
-getenv :: (name: *u8) -> *u8 #foreign libc "getenv";
 EvaluateConstant :: (module: *IR.ZirModule, source: *u8, span: IR.ZirSourceSpan, result: *Parse.CompileValue) -> s32 #foreign compiler "EvaluateCompileValue";
 PackageMapLoad :: (path: *u8) -> *Packages.ZirPackageMap #foreign compiler "PackageMapLoad";
 PackageMapFree :: (map: *Packages.ZirPackageMap) #foreign compiler "PackageMapFree";
 Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, format: *u8, arguments: ..any) #foreign compiler "Diagnostic";
-TypeNextField :: (record: *IR.ZirType, offset: *usize, field: *IR.ZirTypeField) -> s32 #foreign compiler "TypeNextField";
 ParametersOf :: (text: *u8) -> *IR.ZirParameters #foreign compiler "ParametersOf";
-CompilerCalloc :: (count: usize, size: usize) -> *void #foreign compiler "CompilerCalloc";
-CompilerFree :: (pointer: *void) #foreign compiler "CompilerFree";
 
 TextParts :: struct { data: *u8; count: s64 }
 CString :: (text: string) -> *u8 { return (cast(*TextParts)*text).data }

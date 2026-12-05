@@ -86,6 +86,7 @@ typedef struct HeaderPrelude HeaderPrelude;
 typedef struct HeaderDefinitionWalk HeaderDefinitionWalk;
 #endif
 #endif
+#include "foreign_ir.h"
 #include "ir.h"
 #include "native_names.h"
 #include "parse_types.h"

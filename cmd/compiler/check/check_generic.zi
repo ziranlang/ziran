@@ -1,3 +1,5 @@
+#import, file "../host/foreign_ir.zi";
+#import, file "../host/foreign.zi";
 IR :: #import, file "../ir/ir.zi";
 Services :: #import, file "../host/services.zi";
 Text :: #import, file "../support/source_text.zi";
@@ -622,15 +624,9 @@ ResolveField :: (graph: *Graph, requirement: s32) -> bool {
 
 #scope_file
 compiler :: #system_library "ziran";
-FunctionDefaultHelperName :: (function: *IR.ZirFunction, parameter: s32, output: *u8, capacity: usize) #foreign compiler "FunctionDefaultHelperName";
-libc :: #system_library "libc";
 ParametersOf :: (text: *u8) -> *IR.ZirParameters #foreign compiler "ParametersOf";
-ArrayCapacity :: (module: *IR.ZirModule, type: *u8, capacity: *s32) -> s32 #foreign compiler "private_check_array_capacity";
-strlen :: (text: *u8) -> usize #foreign libc "strlen";
-ResolveGlobal :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule, global: **IR.ZirGlobal) -> s32 #foreign compiler "ResolveGlobal";
 ResolveForeignImportAt :: (module: *IR.ZirModule, name: *u8, source_path: *u8,
     owner: **IR.ZirModule, declaration: **IR.ZirImport) -> s32 #foreign compiler "ResolveForeignImportAt";
-EnumMemberValue :: (type: *IR.ZirType, name: *u8, value: *s64) -> s32 #foreign compiler "EnumMemberValue";
 
 #scope_export
 PointerStorageViewsValid :: (fn: *IR.ZirFunction) -> bool {

@@ -1,3 +1,4 @@
+#import, file "../host/foreign_ir.zi";
 // ZIR -> LIR lowering: the portable engine's scalar programs. This module
 // ports cmd/zi2zx/zir_asm_lower.c: one checked ZIR program becomes a
 // LirProgram of scalar values, blocks and instructions that the verified-ZX
@@ -23,13 +24,11 @@ realloc :: (memory: *void, size: usize) -> *void #foreign libc "realloc";
 free :: (memory: *void) #foreign libc "free";
 memcpy :: (destination: *void, source: *void, count: usize) -> *void #foreign libc "memcpy";
 memmove :: (destination: *void, source: *void, count: usize) -> *void #foreign libc "memmove";
-strcmp :: (left: *u8, right: *u8) -> s32 #foreign libc "strcmp";
 memcmp :: (left: *void, right: *void, count: usize) -> s32 #foreign libc "memcmp";
 
 Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, format: *u8, arguments: ..any) #foreign compiler "Diagnostic";
 DiagnosticTarget :: (span: IR.ZirSourceSpan, code: *u8, target: *u8, capability: *u8,
                      format: *u8, arguments: ..any) #foreign compiler "DiagnosticTarget";
-DiagnosticOutOfMemory :: () #foreign compiler "DiagnosticOutOfMemory";
 
 CheckedAssemblyOperand :: struct { constraint: *u8; alias: *u8; binding: *u8; type: *u8 }
 CheckedAssemblyVariant :: struct {
@@ -54,24 +53,17 @@ ParseExprTyped :: (fn: *IR.ZirFunction, module: *IR.ZirModule, text: *void,
                    span: IR.ZirSourceSpan, expected_type: *void) -> s32 #foreign compiler "CompilerParseExprTyped";
 EvaluateCompileExpression :: (module: *IR.ZirModule, text: *u8, span: IR.ZirSourceSpan,
                               executing: s32, value: *s64) -> s32 #foreign compiler "EvaluateCompileExpression";
-BoundStringConstant :: (module: *IR.ZirModule, name: *u8, depth: s32, literal: **u8) -> s32 #foreign compiler "private_check_bound_string_constant";
-BoundRealConstant :: (module: *IR.ZirModule, name: *u8, depth: s32, literal: *u8, size: usize) -> s32 #foreign compiler "private_check_bound_real_constant";
 CZirIntegerLiteral :: (text: *u8, value: *u64) -> s32 #foreign compiler "ZirIntegerLiteral";
 CSameTypeApplication :: (target_owner: *IR.ZirModule, target: *IR.ZirType,
                          source_owner: *IR.ZirModule, source: *IR.ZirType) -> s32 #foreign compiler "same_type_application";
 CEnumMemberValue :: (type: *IR.ZirType, name: *u8, value: *s64) -> s32 #foreign compiler "EnumMemberValue";
 CArrayElementType :: (type: *u8, element: *u8, size: usize, capacity: *s32) -> s32 #foreign compiler "ArrayElementType";
-CSliceElementType :: (type: *u8, element: *u8, size: usize) -> s32 #foreign compiler "SliceElementType";
 CVectorType :: (type: *u8, vector: *ZirVector) -> s32 #foreign compiler "VectorType";
 CSimdOpChecked :: (name: *u8) -> *SimdOp #foreign compiler "SimdOpChecked";
 CPrintFormatPieces :: (format: *u8, pieces: *PrintPiece, capacity: s32) -> s32 #foreign compiler "PrintFormatPieces";
 CModuleNeedsStartup :: (module: *IR.ZirModule) -> s32 #foreign compiler "ModuleNeedsStartup";
 CModuleStartupDependencies :: (module: *IR.ZirModule, count: *s32) -> **IR.ZirModule #foreign compiler "ModuleStartupDependencies";
-BitBuiltin :: (name: *u8) -> s32 #foreign compiler "BitBuiltin";
-CScalarType :: (type: *u8) -> *u8 #foreign compiler "ScalarType";
 CParametersOf :: (text: *u8) -> *ZirParameters #foreign compiler "ParametersOf";
-CFindType :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.ZirType #foreign compiler "FindType";
-CTypeNextField :: (record: *IR.ZirType, offset: *usize, field: *IR.ZirTypeField) -> s32 #foreign compiler "TypeNextField";
 
 ZIR_BIT_NONE :: 0
 ZIR_BIT_CLZ :: 1
@@ -6161,7 +6153,6 @@ ExpressionFor :: (program: *AssemblyProgram, function: *AssemblyFunction,
 }
 
 
-UnionFieldsSupported :: (module: *IR.ZirModule, record: *IR.ZirType, native: s32) -> s32 #foreign compiler "UnionFieldsSupported";
 ResolveFunctionAt :: (module: *IR.ZirModule, name: *u8, path: *u8, owner: **IR.ZirModule,
                       callee: **IR.ZirFunction) -> s32 #foreign compiler "ResolveFunctionAt";
 ResolveForeignImportAt :: (module: *IR.ZirModule, name: *u8, path: *u8,

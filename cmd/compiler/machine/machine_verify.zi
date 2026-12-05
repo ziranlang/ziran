@@ -12,11 +12,6 @@ VerifyState :: struct {
     remaining: s64
 }
 
-NoDiagnostic :: () -> MachineDiagnostic {
-    return .{problem = .None, function = MachineNoId, block = MachineNoId,
-        instruction = MachineNoId, operand = MachineNoId, virtual = MachineNoId}
-}
-
 Fail :: (state: *VerifyState, problem: MachineProblem, function: s32 = MachineNoId,
     block: s32 = MachineNoId, instruction: s32 = MachineNoId,
     operand: s32 = MachineNoId, virtual: s32 = MachineNoId) -> bool {
@@ -842,7 +837,7 @@ CheckedMemory :: (state: *VerifyState, program: MachineProgram, limits: MachineL
 #scope_export
 
 MachineVerify :: (program: MachineProgram, limits: MachineLimits) -> MachineDiagnostic {
-    state := VerifyState.{.diagnostic = NoDiagnostic(), .remaining = limits.work}
+    state := VerifyState.{.diagnostic = MachineNoDiagnostic(), .remaining = limits.work}
     if program.version != MachineVersion { Fail(*state, .Version); return state.diagnostic }
     if program.stage != .Virtual { Fail(*state, .Stage); return state.diagnostic }
     if !TargetValid(program.target) { Fail(*state, .Target); return state.diagnostic }

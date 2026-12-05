@@ -20,6 +20,7 @@ typedef struct Edit Edit;
 #define ZIRAN_TYPE_FORWARD_TokenPair
 typedef struct TokenPair TokenPair;
 #endif
+#include "foreign_ir.h"
 #include "ir.h"
 #include "check_types.h"
 #include "foreign.h"
@@ -76,161 +77,28 @@ struct TokenPair {
     ZirToken b;
 };
 extern uint8_t digest_buffer[65];
-#ifdef __APPLE__
-void* zir_foreign_semantic_edit__malloc(size_t size) __asm__("_malloc");
-#else
-void* zir_foreign_semantic_edit__malloc(size_t size) __asm__("malloc");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_semantic_edit__calloc(size_t count, size_t size) __asm__("_calloc");
-#else
-void* zir_foreign_semantic_edit__calloc(size_t count, size_t size) __asm__("calloc");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_semantic_edit__realloc(void* memory, size_t size) __asm__("_realloc");
-#else
-void* zir_foreign_semantic_edit__realloc(void* memory, size_t size) __asm__("realloc");
-#endif
-#ifdef __APPLE__
-void zir_foreign_semantic_edit__free(void* memory) __asm__("_free");
-#else
-void zir_foreign_semantic_edit__free(void* memory) __asm__("free");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_semantic_edit__memcpy(void* output, void* input, size_t count) __asm__("_memcpy");
-#else
-void* zir_foreign_semantic_edit__memcpy(void* output, void* input, size_t count) __asm__("memcpy");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_semantic_edit__memcmp(void* left, void* right, size_t count) __asm__("_memcmp");
-#else
-int32_t zir_foreign_semantic_edit__memcmp(void* left, void* right, size_t count) __asm__("memcmp");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_semantic_edit__memchr(void* data, int32_t byte, size_t count) __asm__("_memchr");
-#else
-void* zir_foreign_semantic_edit__memchr(void* data, int32_t byte, size_t count) __asm__("memchr");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_semantic_edit__strcmp(uint8_t* left, uint8_t* right) __asm__("_strcmp");
-#else
-int32_t zir_foreign_semantic_edit__strcmp(uint8_t* left, uint8_t* right) __asm__("strcmp");
-#endif
-#ifdef __APPLE__
-ptrdiff_t zir_foreign_semantic_edit__pread(int32_t descriptor, void* output, size_t count, int64_t offset) __asm__("_pread");
-#else
-ptrdiff_t zir_foreign_semantic_edit__pread(int32_t descriptor, void* output, size_t count, int64_t offset) __asm__("pread");
-#endif
-#ifdef __APPLE__
-ptrdiff_t zir_foreign_semantic_edit__write(int32_t descriptor, void* bytes, size_t count) __asm__("_write");
-#else
-ptrdiff_t zir_foreign_semantic_edit__write(int32_t descriptor, void* bytes, size_t count) __asm__("write");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_semantic_edit__close(int32_t descriptor) __asm__("_close");
-#else
-int32_t zir_foreign_semantic_edit__close(int32_t descriptor) __asm__("close");
-#endif
-#ifdef __APPLE__
-void zir_foreign_semantic_edit__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* format, ...) __asm__("_Diagnostic");
-#else
-void zir_foreign_semantic_edit__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* format, ...) __asm__("Diagnostic");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_semantic_edit__SetDiagnosticFormat(uint8_t* format) __asm__("_SetDiagnosticFormat");
-#else
-int32_t zir_foreign_semantic_edit__SetDiagnosticFormat(uint8_t* format) __asm__("SetDiagnosticFormat");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_semantic_edit__DiagnosticJsonEnabled(void) __asm__("_DiagnosticJsonEnabled");
-#else
-int32_t zir_foreign_semantic_edit__DiagnosticJsonEnabled(void) __asm__("DiagnosticJsonEnabled");
-#endif
-#ifdef __APPLE__
-void zir_foreign_semantic_edit__DocumentDigest(uint8_t* text, size_t count, uint8_t* output) __asm__("_DocumentDigest");
-#else
-void zir_foreign_semantic_edit__DocumentDigest(uint8_t* text, size_t count, uint8_t* output) __asm__("DocumentDigest");
-#endif
-#ifdef __APPLE__
-ZirDocument* zir_foreign_semantic_edit__DocumentForSpan(ZirModule* module, ZirSourceSpan span) __asm__("_DocumentForSpan");
-#else
-ZirDocument* zir_foreign_semantic_edit__DocumentForSpan(ZirModule* module, ZirSourceSpan span) __asm__("DocumentForSpan");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_semantic_edit__DocumentOffset(ZirDocument* document, int32_t line, int32_t column, size_t* offset) __asm__("_DocumentOffset");
-#else
-int32_t zir_foreign_semantic_edit__DocumentOffset(ZirDocument* document, int32_t line, int32_t column, size_t* offset) __asm__("DocumentOffset");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_semantic_edit__SpanPath(ZirSourceSpan span) __asm__("_SpanPath");
-#else
-uint8_t* zir_foreign_semantic_edit__SpanPath(ZirSourceSpan span) __asm__("SpanPath");
-#endif
-#ifdef __APPLE__
-void zir_foreign_semantic_edit__SemanticId(ZirModule* module, uint8_t* kind, uint8_t* name, uint8_t* signature, uint8_t* result, uint8_t* id) __asm__("_SemanticId");
-#else
-void zir_foreign_semantic_edit__SemanticId(ZirModule* module, uint8_t* kind, uint8_t* name, uint8_t* signature, uint8_t* result, uint8_t* id) __asm__("SemanticId");
-#endif
-#ifdef __APPLE__
-void zir_foreign_semantic_edit__FunctionSemanticId(ZirModule* module, ZirFunction* function, uint8_t* id) __asm__("_FunctionSemanticId");
-#else
-void zir_foreign_semantic_edit__FunctionSemanticId(ZirModule* module, ZirFunction* function, uint8_t* id) __asm__("FunctionSemanticId");
-#endif
-#ifdef __APPLE__
-void zir_foreign_semantic_edit__LexerInit(ZirLexer* lexer, void* source, void* path) __asm__("_CompilerLexerInit");
-#else
-void zir_foreign_semantic_edit__LexerInit(ZirLexer* lexer, void* source, void* path) __asm__("CompilerLexerInit");
-#endif
-#ifdef __APPLE__
-ZirToken zir_foreign_semantic_edit__LexerNext(ZirLexer* lexer) __asm__("_LexerNext");
-#else
-ZirToken zir_foreign_semantic_edit__LexerNext(ZirLexer* lexer) __asm__("LexerNext");
-#endif
-#ifdef __APPLE__
-ZirToken zir_foreign_semantic_edit__LexerNextCode(ZirLexer* lexer) __asm__("_LexerNextCode");
-#else
-ZirToken zir_foreign_semantic_edit__LexerNextCode(ZirLexer* lexer) __asm__("LexerNextCode");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_semantic_edit__SourceOverlayBegin(uint8_t* path, uint8_t* source, size_t count) __asm__("_SourceOverlayBegin");
-#else
-int32_t zir_foreign_semantic_edit__SourceOverlayBegin(uint8_t* path, uint8_t* source, size_t count) __asm__("SourceOverlayBegin");
-#endif
-#ifdef __APPLE__
-void zir_foreign_semantic_edit__SourceOverlayRestrict(uint8_t* root, uint8_t* standard) __asm__("_SourceOverlayRestrict");
-#else
-void zir_foreign_semantic_edit__SourceOverlayRestrict(uint8_t* root, uint8_t* standard) __asm__("SourceOverlayRestrict");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_semantic_edit__SourceOverlayPermitRoot(uint8_t* root) __asm__("_SourceOverlayPermitRoot");
-#else
-int32_t zir_foreign_semantic_edit__SourceOverlayPermitRoot(uint8_t* root) __asm__("SourceOverlayPermitRoot");
-#endif
-#ifdef __APPLE__
-void zir_foreign_semantic_edit__SourceOverlayEnd(void) __asm__("_SourceOverlayEnd");
-#else
-void zir_foreign_semantic_edit__SourceOverlayEnd(void) __asm__("SourceOverlayEnd");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_semantic_edit__ToolchainStandardDirectory(void) __asm__("_ToolchainStandardDirectory");
-#else
-uint8_t* zir_foreign_semantic_edit__ToolchainStandardDirectory(void) __asm__("ToolchainStandardDirectory");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_semantic_edit__ProgramsLoadWithDefines(ProgramSet* set, uint8_t* root, uint8_t** module_paths, int32_t module_path_count, uint8_t** defines, int32_t define_count, uint8_t** inputs, int32_t input_count) __asm__("_ProgramsLoadWithDefines");
-#else
-int32_t zir_foreign_semantic_edit__ProgramsLoadWithDefines(ProgramSet* set, uint8_t* root, uint8_t** module_paths, int32_t module_path_count, uint8_t** defines, int32_t define_count, uint8_t** inputs, int32_t input_count) __asm__("ProgramsLoadWithDefines");
-#endif
-#ifdef __APPLE__
-void zir_foreign_semantic_edit__ProgramsFree(ProgramSet* set) __asm__("_ProgramsFree");
-#else
-void zir_foreign_semantic_edit__ProgramsFree(ProgramSet* set) __asm__("ProgramsFree");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_semantic_edit__CheckCanonicalPrograms(ZirProgram** programs, int32_t count, uint8_t** input_paths) __asm__("_CheckCanonicalPrograms");
-#else
-int32_t zir_foreign_semantic_edit__CheckCanonicalPrograms(ZirProgram** programs, int32_t count, uint8_t** input_paths) __asm__("CheckCanonicalPrograms");
-#endif
+void* zir_foreign_semantic_edit__malloc(size_t size) ZIRAN_ASM_SYMBOL("malloc");
+void* zir_foreign_semantic_edit__calloc(size_t count, size_t size) ZIRAN_ASM_SYMBOL("calloc");
+void* zir_foreign_semantic_edit__realloc(void* memory, size_t size) ZIRAN_ASM_SYMBOL("realloc");
+void zir_foreign_semantic_edit__free(void* memory) ZIRAN_ASM_SYMBOL("free");
+void* zir_foreign_semantic_edit__memcpy(void* output, void* input, size_t count) ZIRAN_ASM_SYMBOL("memcpy");
+int32_t zir_foreign_semantic_edit__memcmp(void* left, void* right, size_t count) ZIRAN_ASM_SYMBOL("memcmp");
+void* zir_foreign_semantic_edit__memchr(void* data, int32_t byte, size_t count) ZIRAN_ASM_SYMBOL("memchr");
+ptrdiff_t zir_foreign_semantic_edit__pread(int32_t descriptor, void* output, size_t count, int64_t offset) ZIRAN_ASM_SYMBOL("pread");
+ptrdiff_t zir_foreign_semantic_edit__write(int32_t descriptor, void* bytes, size_t count) ZIRAN_ASM_SYMBOL("write");
+int32_t zir_foreign_semantic_edit__close(int32_t descriptor) ZIRAN_ASM_SYMBOL("close");
+void zir_foreign_semantic_edit__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* format, ...) ZIRAN_ASM_SYMBOL("Diagnostic");
+void zir_foreign_semantic_edit__DocumentDigest(uint8_t* text, size_t count, uint8_t* output) ZIRAN_ASM_SYMBOL("DocumentDigest");
+ZirDocument* zir_foreign_semantic_edit__DocumentForSpan(ZirModule* module, ZirSourceSpan span) ZIRAN_ASM_SYMBOL("DocumentForSpan");
+int32_t zir_foreign_semantic_edit__DocumentOffset(ZirDocument* document, int32_t line, int32_t column, size_t* offset) ZIRAN_ASM_SYMBOL("DocumentOffset");
+void zir_foreign_semantic_edit__LexerInit(ZirLexer* lexer, void* source, void* path) ZIRAN_ASM_SYMBOL("CompilerLexerInit");
+int32_t zir_foreign_semantic_edit__SourceOverlayBegin(uint8_t* path, uint8_t* source, size_t count) ZIRAN_ASM_SYMBOL("SourceOverlayBegin");
+void zir_foreign_semantic_edit__SourceOverlayRestrict(uint8_t* root, uint8_t* standard) ZIRAN_ASM_SYMBOL("SourceOverlayRestrict");
+int32_t zir_foreign_semantic_edit__SourceOverlayPermitRoot(uint8_t* root) ZIRAN_ASM_SYMBOL("SourceOverlayPermitRoot");
+void zir_foreign_semantic_edit__SourceOverlayEnd(void) ZIRAN_ASM_SYMBOL("SourceOverlayEnd");
+int32_t zir_foreign_semantic_edit__ProgramsLoadWithDefines(ProgramSet* set, uint8_t* root, uint8_t** module_paths, int32_t module_path_count, uint8_t** defines, int32_t define_count, uint8_t** inputs, int32_t input_count) ZIRAN_ASM_SYMBOL("ProgramsLoadWithDefines");
+void zir_foreign_semantic_edit__ProgramsFree(ProgramSet* set) ZIRAN_ASM_SYMBOL("ProgramsFree");
+int32_t zir_foreign_semantic_edit__CheckCanonicalPrograms(ZirProgram** programs, int32_t count, uint8_t** input_paths) ZIRAN_ASM_SYMBOL("CheckCanonicalPrograms");
 uint8_t* semantic_edit_CStr(String s);
 uint8_t* semantic_edit_Raw(String s);
 int32_t semantic_edit_Fail(uint8_t* message);

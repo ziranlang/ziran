@@ -1,3 +1,5 @@
+#import, file "foreign_ir.zi";
+#import, file "foreign.zi";
 // Kept text, diagnostics, and symbol operations for compiler modules.
 // A string argument is a length-delimited view. A *u8 argument or result
 // at the native interface is a C string.
@@ -53,8 +55,6 @@ libc :: #system_library "libc";
 AllocateOrExit :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
 CopyBytes :: (output: *void, input: *void, size: usize) -> *void #foreign libc "memcpy";
 ReportDiagnostic :: (span: IR.ZirSourceSpan, code: *u8, format: *u8, args: ..any) #foreign compiler "Diagnostic";
-CSpanPath :: (span: IR.ZirSourceSpan) -> *u8 #foreign compiler "SpanPath";
-SymbolLookupsChanged :: () #foreign compiler "SymbolLookupsChanged";
 ResolveFunctionAt :: (module: *IR.ZirModule, name: *u8, path: *u8, owner: **IR.ZirModule,
                       function: **IR.ZirFunction) -> s32 #foreign compiler "ResolveFunctionAt";
 AddCImport :: (module: *IR.ZirModule, kind: IR.ZirImportKind, name: *u8, target: *u8,
@@ -142,6 +142,4 @@ Fatal :: (span: IR.ZirSourceSpan, code: string, message: string) {
 FunctionAddExpr :: (fn: *IR.ZirFunction, kind: IR.ZirExprKind, text: *u8,
                     span: IR.ZirSourceSpan) -> *IR.ZirExpr #foreign compiler "FunctionAddExpr";
 CKeepTextSlice :: (text: *u8, length: usize) -> *u8 #foreign compiler "KeepTextSlice";
-CFindType :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.ZirType #foreign compiler "FindType";
-TypeNextField :: (record: *IR.ZirType, offset: *usize, field: *IR.ZirTypeField) -> s32 #foreign compiler "TypeNextField";
 exit :: (status: s32) #foreign compiler "exit";

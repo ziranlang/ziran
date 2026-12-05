@@ -531,356 +531,72 @@ struct ZxRunControl {
 extern ModuleService module_services[9];
 extern uint8_t handle_lock;
 extern uint64_t handles_issued;
-#ifdef __APPLE__
-size_t zir_foreign_host_api__ExecInstanceStateCount(void* instance) __asm__("_ExecInstanceStateCount");
-#else
-size_t zir_foreign_host_api__ExecInstanceStateCount(void* instance) __asm__("ExecInstanceStateCount");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_host_api__ExecInstanceStateAt(void* instance, size_t index, uint8_t** module, uint8_t** name, uint8_t** type, HostValue* value) __asm__("_ExecInstanceStateAt");
-#else
-int32_t zir_foreign_host_api__ExecInstanceStateAt(void* instance, size_t index, uint8_t** module, uint8_t** name, uint8_t** type, HostValue* value) __asm__("ExecInstanceStateAt");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_host_api__ExecInstanceStateStore(void* instance, HostValue** values) __asm__("_ExecInstanceStateStore");
-#else
-int32_t zir_foreign_host_api__ExecInstanceStateStore(void* instance, HostValue** values) __asm__("ExecInstanceStateStore");
-#endif
-#ifdef __APPLE__
-size_t zir_foreign_host_api__ExecInstanceLiveBytes(void* instance) __asm__("_ExecInstanceLiveBytes");
-#else
-size_t zir_foreign_host_api__ExecInstanceLiveBytes(void* instance) __asm__("ExecInstanceLiveBytes");
-#endif
-#ifdef __APPLE__
-size_t zir_foreign_host_api__ZxWasmStateCount(void* wasm) __asm__("_ZxWasmStateCount");
-#else
-size_t zir_foreign_host_api__ZxWasmStateCount(void* wasm) __asm__("ZxWasmStateCount");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_host_api__ZxWasmStateAt(void* wasm, size_t index, uint8_t** module, uint8_t** name, uint8_t** type, HostValue* value) __asm__("_ZxWasmStateAt");
-#else
-int32_t zir_foreign_host_api__ZxWasmStateAt(void* wasm, size_t index, uint8_t** module, uint8_t** name, uint8_t** type, HostValue* value) __asm__("ZxWasmStateAt");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_host_api__ZxWasmStateStore(void* wasm, HostValue** values) __asm__("_ZxWasmStateStore");
-#else
-int32_t zir_foreign_host_api__ZxWasmStateStore(void* wasm, HostValue** values) __asm__("ZxWasmStateStore");
-#endif
-#ifdef __APPLE__
-size_t zir_foreign_host_api__ZxWasmLiveBytes(void* wasm) __asm__("_ZxWasmLiveBytes");
-#else
-size_t zir_foreign_host_api__ZxWasmLiveBytes(void* wasm) __asm__("ZxWasmLiveBytes");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_host_api__NativeInstanceStateAt(void* instance, size_t index, uint8_t** module, uint8_t** name, uint8_t** type, HostValue* value) __asm__("_NativeInstanceStateAt");
-#else
-int32_t zir_foreign_host_api__NativeInstanceStateAt(void* instance, size_t index, uint8_t** module, uint8_t** name, uint8_t** type, HostValue* value) __asm__("NativeInstanceStateAt");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_host_api__NativeInstanceStateStore(void* instance, HostValue** values) __asm__("_NativeInstanceStateStore");
-#else
-int32_t zir_foreign_host_api__NativeInstanceStateStore(void* instance, HostValue** values) __asm__("NativeInstanceStateStore");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_host_api__realloc(uint8_t* memory, size_t size) __asm__("_realloc");
-#else
-uint8_t* zir_foreign_host_api__realloc(uint8_t* memory, size_t size) __asm__("realloc");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_host_api__memchr(uint8_t* data, int32_t c, size_t count) __asm__("_memchr");
-#else
-uint8_t* zir_foreign_host_api__memchr(uint8_t* data, int32_t c, size_t count) __asm__("memchr");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_host_api__ferror(void* file) __asm__("_ferror");
-#else
-int32_t zir_foreign_host_api__ferror(void* file) __asm__("ferror");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_host_api__ExecBundleModuleLinkage(void* exec, size_t* length) __asm__("_ExecBundleModuleLinkage");
-#else
-uint8_t* zir_foreign_host_api__ExecBundleModuleLinkage(void* exec, size_t* length) __asm__("ExecBundleModuleLinkage");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_host_api__ExecBundleModuleEntry(void* exec) __asm__("_ExecBundleModuleEntry");
-#else
-int32_t zir_foreign_host_api__ExecBundleModuleEntry(void* exec) __asm__("ExecBundleModuleEntry");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_host_api__ExecBundleModuleType(void* exec, size_t host, int32_t parameter) __asm__("_ExecBundleModuleType");
-#else
-uint8_t* zir_foreign_host_api__ExecBundleModuleType(void* exec, size_t host, int32_t parameter) __asm__("ExecBundleModuleType");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_host_api__ExecBundleModuleTypeEqual(void* left, size_t left_host, int32_t left_parameter, void* right, size_t right_host, int32_t right_parameter) __asm__("_ExecBundleModuleTypeEqual");
-#else
-int32_t zir_foreign_host_api__ExecBundleModuleTypeEqual(void* left, size_t left_host, int32_t left_parameter, void* right, size_t right_host, int32_t right_parameter) __asm__("ExecBundleModuleTypeEqual");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_host_api__ExecBundleModuleParameterCount(void* exec, size_t host) __asm__("_ExecBundleModuleParameterCount");
-#else
-int32_t zir_foreign_host_api__ExecBundleModuleParameterCount(void* exec, size_t host) __asm__("ExecBundleModuleParameterCount");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_host_api__malloc(size_t size) __asm__("_malloc");
-#else
-uint8_t* zir_foreign_host_api__malloc(size_t size) __asm__("malloc");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_host_api__calloc(size_t count, size_t size) __asm__("_calloc");
-#else
-uint8_t* zir_foreign_host_api__calloc(size_t count, size_t size) __asm__("calloc");
-#endif
-#ifdef __APPLE__
-void zir_foreign_host_api__free(uint8_t* memory) __asm__("_free");
-#else
-void zir_foreign_host_api__free(uint8_t* memory) __asm__("free");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_host_api__memcpy(uint8_t* dst, uint8_t* src, size_t count) __asm__("_memcpy");
-#else
-uint8_t* zir_foreign_host_api__memcpy(uint8_t* dst, uint8_t* src, size_t count) __asm__("memcpy");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_host_api__memset(uint8_t* dst, int32_t value, size_t count) __asm__("_memset");
-#else
-uint8_t* zir_foreign_host_api__memset(uint8_t* dst, int32_t value, size_t count) __asm__("memset");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_host_api__strcmp(uint8_t* a, uint8_t* b) __asm__("_strcmp");
-#else
-int32_t zir_foreign_host_api__strcmp(uint8_t* a, uint8_t* b) __asm__("strcmp");
-#endif
-#ifdef __APPLE__
-ptrdiff_t zir_foreign_host_api__ftell(void* file) __asm__("_ftell");
-#else
-ptrdiff_t zir_foreign_host_api__ftell(void* file) __asm__("ftell");
-#endif
-#ifdef __APPLE__
-size_t zir_foreign_host_api__fread(uint8_t* data, size_t size, size_t count, void* file) __asm__("_fread");
-#else
-size_t zir_foreign_host_api__fread(uint8_t* data, size_t size, size_t count, void* file) __asm__("fread");
-#endif
-#ifdef __APPLE__
-void zir_foreign_host_api__qsort(uint8_t* base, size_t count, size_t size, BindingOrder order) __asm__("_qsort");
-#else
-void zir_foreign_host_api__qsort(uint8_t* base, size_t count, size_t size, BindingOrder order) __asm__("qsort");
-#endif
-#ifdef __APPLE__
-void zir_foreign_host_api__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* fmt, ...) __asm__("_Diagnostic");
-#else
-void zir_foreign_host_api__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* fmt, ...) __asm__("Diagnostic");
-#endif
-#ifdef __APPLE__
-ZirSourceSpan zir_foreign_host_api__Span(uint8_t* path, int32_t line, int32_t column) __asm__("_Span");
-#else
-ZirSourceSpan zir_foreign_host_api__Span(uint8_t* path, int32_t line, int32_t column) __asm__("Span");
-#endif
-#ifdef __APPLE__
-uint64_t zir_foreign_host_api__ProfileStart(void) __asm__("_ProfileStart");
-#else
-uint64_t zir_foreign_host_api__ProfileStart(void) __asm__("ProfileStart");
-#endif
-#ifdef __APPLE__
-void zir_foreign_host_api__ProfileEnd(uint8_t* phase, uint64_t started) __asm__("_ProfileEnd");
-#else
-void zir_foreign_host_api__ProfileEnd(uint8_t* phase, uint64_t started) __asm__("ProfileEnd");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_host_api__SliceElementType(uint8_t* type, uint8_t* element, size_t size) __asm__("_SliceElementType");
-#else
-int32_t zir_foreign_host_api__SliceElementType(uint8_t* type, uint8_t* element, size_t size) __asm__("SliceElementType");
-#endif
-#ifdef __APPLE__
-void zir_foreign_host_api__Sha256Begin(Sha256* hash) __asm__("_Sha256Begin");
-#else
-void zir_foreign_host_api__Sha256Begin(Sha256* hash) __asm__("Sha256Begin");
-#endif
-#ifdef __APPLE__
-void zir_foreign_host_api__Sha256Add(Sha256* hash, uint8_t* data, size_t size) __asm__("_Sha256Add");
-#else
-void zir_foreign_host_api__Sha256Add(Sha256* hash, uint8_t* data, size_t size) __asm__("Sha256Add");
-#endif
-#ifdef __APPLE__
-void zir_foreign_host_api__Sha256End(Sha256* hash, uint8_t* digest) __asm__("_Sha256End");
-#else
-void zir_foreign_host_api__Sha256End(Sha256* hash, uint8_t* digest) __asm__("Sha256End");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_host_api__ExecBundleOpenWithRelease(uint8_t* bytes, size_t size, uint8_t* name, BundleImageRelease consumed, void* context) __asm__("_ExecBundleOpenWithRelease");
-#else
-void* zir_foreign_host_api__ExecBundleOpenWithRelease(uint8_t* bytes, size_t size, uint8_t* name, BundleImageRelease consumed, void* context) __asm__("ExecBundleOpenWithRelease");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_host_api__ExecBundleOpenReadAt(uint64_t size, BundleReadAt read_at, void* context, uint8_t* digest, int32_t* unsupported, int32_t engine_only, BundleShrink shrink) __asm__("_ExecBundleOpenReadAt");
-#else
-void* zir_foreign_host_api__ExecBundleOpenReadAt(uint64_t size, BundleReadAt read_at, void* context, uint8_t* digest, int32_t* unsupported, int32_t engine_only, BundleShrink shrink) __asm__("ExecBundleOpenReadAt");
-#endif
-#ifdef __APPLE__
-void zir_foreign_host_api__ExecBundleClose(void* bundle) __asm__("_ExecBundleClose");
-#else
-void zir_foreign_host_api__ExecBundleClose(void* bundle) __asm__("ExecBundleClose");
-#endif
-#ifdef __APPLE__
-size_t zir_foreign_host_api__ExecBundleCapabilityCount(void* bundle) __asm__("_ExecBundleCapabilityCount");
-#else
-size_t zir_foreign_host_api__ExecBundleCapabilityCount(void* bundle) __asm__("ExecBundleCapabilityCount");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_host_api__ExecBundleCapabilityModule(void* bundle, size_t index) __asm__("_ExecBundleCapabilityModule");
-#else
-uint8_t* zir_foreign_host_api__ExecBundleCapabilityModule(void* bundle, size_t index) __asm__("ExecBundleCapabilityModule");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_host_api__ExecBundleCapabilityFunction(void* bundle, size_t index) __asm__("_ExecBundleCapabilityFunction");
-#else
-uint8_t* zir_foreign_host_api__ExecBundleCapabilityFunction(void* bundle, size_t index) __asm__("ExecBundleCapabilityFunction");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_host_api__ExecBundleCapabilityAbi(void* bundle, size_t index, BundleCapabilityAbi* abi) __asm__("_ExecBundleCapabilityAbi");
-#else
-int32_t zir_foreign_host_api__ExecBundleCapabilityAbi(void* bundle, size_t index, BundleCapabilityAbi* abi) __asm__("ExecBundleCapabilityAbi");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_host_api__ExecBundleRequiresAssembly(void* bundle) __asm__("_ExecBundleRequiresAssembly");
-#else
-int32_t zir_foreign_host_api__ExecBundleRequiresAssembly(void* bundle) __asm__("ExecBundleRequiresAssembly");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_host_api__ExecBundleEntryArguments(void* bundle) __asm__("_ExecBundleEntryArguments");
-#else
-uint8_t* zir_foreign_host_api__ExecBundleEntryArguments(void* bundle) __asm__("ExecBundleEntryArguments");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_host_api__ExecBundleEntryReturnType(void* bundle) __asm__("_ExecBundleEntryReturnType");
-#else
-uint8_t* zir_foreign_host_api__ExecBundleEntryReturnType(void* bundle) __asm__("ExecBundleEntryReturnType");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_host_api__ExecBundleEntryModule(void* bundle) __asm__("_ExecBundleEntryModule");
-#else
-uint8_t* zir_foreign_host_api__ExecBundleEntryModule(void* bundle) __asm__("ExecBundleEntryModule");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_host_api__ExecBundleEntryFunction(void* bundle) __asm__("_ExecBundleEntryFunction");
-#else
-uint8_t* zir_foreign_host_api__ExecBundleEntryFunction(void* bundle) __asm__("ExecBundleEntryFunction");
-#endif
-#ifdef __APPLE__
-size_t zir_foreign_host_api__ExecBundleAssetCount(void* bundle) __asm__("_ExecBundleAssetCount");
-#else
-size_t zir_foreign_host_api__ExecBundleAssetCount(void* bundle) __asm__("ExecBundleAssetCount");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_host_api__ExecBundleAssetName(void* bundle, size_t index) __asm__("_ExecBundleAssetName");
-#else
-uint8_t* zir_foreign_host_api__ExecBundleAssetName(void* bundle, size_t index) __asm__("ExecBundleAssetName");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_host_api__ExecBundleAssetData(void* bundle, size_t index) __asm__("_ExecBundleAssetData");
-#else
-uint8_t* zir_foreign_host_api__ExecBundleAssetData(void* bundle, size_t index) __asm__("ExecBundleAssetData");
-#endif
-#ifdef __APPLE__
-size_t zir_foreign_host_api__ExecBundleAssetSize(void* bundle, size_t index) __asm__("_ExecBundleAssetSize");
-#else
-size_t zir_foreign_host_api__ExecBundleAssetSize(void* bundle, size_t index) __asm__("ExecBundleAssetSize");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_host_api__ExecInstanceOpen(void* bundle, FindBinding find, void* context, int64_t max_steps, BundleConsoleWrite write, void* console_context, ZxRunControl* control, int32_t* status) __asm__("_ExecInstanceOpen");
-#else
-void* zir_foreign_host_api__ExecInstanceOpen(void* bundle, FindBinding find, void* context, int64_t max_steps, BundleConsoleWrite write, void* console_context, ZxRunControl* control, int32_t* status) __asm__("ExecInstanceOpen");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_host_api__ExecInstanceRun(void* instance, int64_t* result, int32_t* has_result, ZxRunControl* control) __asm__("_ExecInstanceRun");
-#else
-int32_t zir_foreign_host_api__ExecInstanceRun(void* instance, int64_t* result, int32_t* has_result, ZxRunControl* control) __asm__("ExecInstanceRun");
-#endif
-#ifdef __APPLE__
-void zir_foreign_host_api__ExecInstanceLimitSteps(void* instance, int64_t max_steps) __asm__("_ExecInstanceLimitSteps");
-#else
-void zir_foreign_host_api__ExecInstanceLimitSteps(void* instance, int64_t max_steps) __asm__("ExecInstanceLimitSteps");
-#endif
-#ifdef __APPLE__
-void zir_foreign_host_api__ExecInstanceMatchFieldsByName(void* instance, int32_t enabled) __asm__("_ExecInstanceMatchFieldsByName");
-#else
-void zir_foreign_host_api__ExecInstanceMatchFieldsByName(void* instance, int32_t enabled) __asm__("ExecInstanceMatchFieldsByName");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_host_api__ExecInstanceBorrowHostView(void* instance, uint8_t* module, uint8_t* function, size_t parameter, int32_t string_view) __asm__("_ExecInstanceBorrowHostView");
-#else
-int32_t zir_foreign_host_api__ExecInstanceBorrowHostView(void* instance, uint8_t* module, uint8_t* function, size_t parameter, int32_t string_view) __asm__("ExecInstanceBorrowHostView");
-#endif
-#ifdef __APPLE__
-void zir_foreign_host_api__ExecInstanceClose(void* instance) __asm__("_ExecInstanceClose");
-#else
-void zir_foreign_host_api__ExecInstanceClose(void* instance) __asm__("ExecInstanceClose");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_host_api__ZxWasmOpenExec(void* bundle, FindBinding find, void* context, int64_t max_steps) __asm__("_ZxWasmOpenExec");
-#else
-void* zir_foreign_host_api__ZxWasmOpenExec(void* bundle, FindBinding find, void* context, int64_t max_steps) __asm__("ZxWasmOpenExec");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_host_api__ZxWasmRun(void* wasm, int64_t* result, int32_t* has_result) __asm__("_ZxWasmRun");
-#else
-int32_t zir_foreign_host_api__ZxWasmRun(void* wasm, int64_t* result, int32_t* has_result) __asm__("ZxWasmRun");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_host_api__ExecInstanceFailure(void* instance, uint8_t** message, size_t* length, int32_t* status) __asm__("_ExecInstanceFailure");
-#else
-int32_t zir_foreign_host_api__ExecInstanceFailure(void* instance, uint8_t** message, size_t* length, int32_t* status) __asm__("ExecInstanceFailure");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_host_api__ZxWasmFailure(void* wasm, uint8_t** message, size_t* length, int32_t* status) __asm__("_ZxWasmFailure");
-#else
-int32_t zir_foreign_host_api__ZxWasmFailure(void* wasm, uint8_t** message, size_t* length, int32_t* status) __asm__("ZxWasmFailure");
-#endif
-#ifdef __APPLE__
-void zir_foreign_host_api__ZxWasmLimitSteps(void* wasm, int64_t max_steps) __asm__("_ZxWasmLimitSteps");
-#else
-void zir_foreign_host_api__ZxWasmLimitSteps(void* wasm, int64_t max_steps) __asm__("ZxWasmLimitSteps");
-#endif
-#ifdef __APPLE__
-void zir_foreign_host_api__ZxWasmMatchFieldsByName(void* wasm, int32_t enabled) __asm__("_ZxWasmMatchFieldsByName");
-#else
-void zir_foreign_host_api__ZxWasmMatchFieldsByName(void* wasm, int32_t enabled) __asm__("ZxWasmMatchFieldsByName");
-#endif
-#ifdef __APPLE__
-void zir_foreign_host_api__ZxWasmClose(void* wasm) __asm__("_ZxWasmClose");
-#else
-void zir_foreign_host_api__ZxWasmClose(void* wasm) __asm__("ZxWasmClose");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_host_api__ZxWasmPlatformActive(void) __asm__("_ZxWasmPlatformActive");
-#else
-void* zir_foreign_host_api__ZxWasmPlatformActive(void) __asm__("ZxWasmPlatformActive");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_host_api__NativeBundleSlotCode(NativeBundleSlot* slot, void* bundle, int32_t unbounded) __asm__("_NativeBundleSlotCode");
-#else
-void* zir_foreign_host_api__NativeBundleSlotCode(NativeBundleSlot* slot, void* bundle, int32_t unbounded) __asm__("NativeBundleSlotCode");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_host_api__NativeBundleSlotProblem(NativeBundleSlot* slot, void* bundle) __asm__("_NativeBundleSlotProblem");
-#else
-uint8_t* zir_foreign_host_api__NativeBundleSlotProblem(NativeBundleSlot* slot, void* bundle) __asm__("NativeBundleSlotProblem");
-#endif
-#ifdef __APPLE__
-void zir_foreign_host_api__NativeBundleSlotClose(NativeBundleSlot* slot) __asm__("_NativeBundleSlotClose");
-#else
-void zir_foreign_host_api__NativeBundleSlotClose(NativeBundleSlot* slot) __asm__("NativeBundleSlotClose");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_host_api__NativeInstanceOpen(void* code, void* bundle, FindBinding find, void* context, int64_t max_steps) __asm__("_NativeInstanceOpen");
-#else
-void* zir_foreign_host_api__NativeInstanceOpen(void* code, void* bundle, FindBinding find, void* context, int64_t max_steps) __asm__("NativeInstanceOpen");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_host_api__AutoPlatformBackend(void) __asm__("_BundleAutoPlatformBackend");
-#else
-int32_t zir_foreign_host_api__AutoPlatformBackend(void) __asm__("BundleAutoPlatformBackend");
-#endif
+size_t zir_foreign_host_api__ExecInstanceStateCount(void* instance) ZIRAN_ASM_SYMBOL("ExecInstanceStateCount");
+int32_t zir_foreign_host_api__ExecInstanceStateAt(void* instance, size_t index, uint8_t** module, uint8_t** name, uint8_t** type, HostValue* value) ZIRAN_ASM_SYMBOL("ExecInstanceStateAt");
+int32_t zir_foreign_host_api__ExecInstanceStateStore(void* instance, HostValue** values) ZIRAN_ASM_SYMBOL("ExecInstanceStateStore");
+size_t zir_foreign_host_api__ExecInstanceLiveBytes(void* instance) ZIRAN_ASM_SYMBOL("ExecInstanceLiveBytes");
+size_t zir_foreign_host_api__ZxWasmStateCount(void* wasm) ZIRAN_ASM_SYMBOL("ZxWasmStateCount");
+int32_t zir_foreign_host_api__ZxWasmStateAt(void* wasm, size_t index, uint8_t** module, uint8_t** name, uint8_t** type, HostValue* value) ZIRAN_ASM_SYMBOL("ZxWasmStateAt");
+int32_t zir_foreign_host_api__ZxWasmStateStore(void* wasm, HostValue** values) ZIRAN_ASM_SYMBOL("ZxWasmStateStore");
+size_t zir_foreign_host_api__ZxWasmLiveBytes(void* wasm) ZIRAN_ASM_SYMBOL("ZxWasmLiveBytes");
+int32_t zir_foreign_host_api__NativeInstanceStateAt(void* instance, size_t index, uint8_t** module, uint8_t** name, uint8_t** type, HostValue* value) ZIRAN_ASM_SYMBOL("NativeInstanceStateAt");
+int32_t zir_foreign_host_api__NativeInstanceStateStore(void* instance, HostValue** values) ZIRAN_ASM_SYMBOL("NativeInstanceStateStore");
+uint8_t* zir_foreign_host_api__realloc(uint8_t* memory, size_t size) ZIRAN_ASM_SYMBOL("realloc");
+uint8_t* zir_foreign_host_api__memchr(uint8_t* data, int32_t c, size_t count) ZIRAN_ASM_SYMBOL("memchr");
+int32_t zir_foreign_host_api__ferror(void* file) ZIRAN_ASM_SYMBOL("ferror");
+uint8_t* zir_foreign_host_api__ExecBundleModuleLinkage(void* exec, size_t* length) ZIRAN_ASM_SYMBOL("ExecBundleModuleLinkage");
+int32_t zir_foreign_host_api__ExecBundleModuleEntry(void* exec) ZIRAN_ASM_SYMBOL("ExecBundleModuleEntry");
+uint8_t* zir_foreign_host_api__ExecBundleModuleType(void* exec, size_t host, int32_t parameter) ZIRAN_ASM_SYMBOL("ExecBundleModuleType");
+int32_t zir_foreign_host_api__ExecBundleModuleTypeEqual(void* left, size_t left_host, int32_t left_parameter, void* right, size_t right_host, int32_t right_parameter) ZIRAN_ASM_SYMBOL("ExecBundleModuleTypeEqual");
+int32_t zir_foreign_host_api__ExecBundleModuleParameterCount(void* exec, size_t host) ZIRAN_ASM_SYMBOL("ExecBundleModuleParameterCount");
+uint8_t* zir_foreign_host_api__malloc(size_t size) ZIRAN_ASM_SYMBOL("malloc");
+uint8_t* zir_foreign_host_api__calloc(size_t count, size_t size) ZIRAN_ASM_SYMBOL("calloc");
+void zir_foreign_host_api__free(uint8_t* memory) ZIRAN_ASM_SYMBOL("free");
+uint8_t* zir_foreign_host_api__memcpy(uint8_t* dst, uint8_t* src, size_t count) ZIRAN_ASM_SYMBOL("memcpy");
+uint8_t* zir_foreign_host_api__memset(uint8_t* dst, int32_t value, size_t count) ZIRAN_ASM_SYMBOL("memset");
+ptrdiff_t zir_foreign_host_api__ftell(void* file) ZIRAN_ASM_SYMBOL("ftell");
+size_t zir_foreign_host_api__fread(uint8_t* data, size_t size, size_t count, void* file) ZIRAN_ASM_SYMBOL("fread");
+void zir_foreign_host_api__qsort(uint8_t* base, size_t count, size_t size, BindingOrder order) ZIRAN_ASM_SYMBOL("qsort");
+void zir_foreign_host_api__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* fmt, ...) ZIRAN_ASM_SYMBOL("Diagnostic");
+ZirSourceSpan zir_foreign_host_api__Span(uint8_t* path, int32_t line, int32_t column) ZIRAN_ASM_SYMBOL("Span");
+void zir_foreign_host_api__Sha256Begin(Sha256* hash) ZIRAN_ASM_SYMBOL("Sha256Begin");
+void zir_foreign_host_api__Sha256Add(Sha256* hash, uint8_t* data, size_t size) ZIRAN_ASM_SYMBOL("Sha256Add");
+void zir_foreign_host_api__Sha256End(Sha256* hash, uint8_t* digest) ZIRAN_ASM_SYMBOL("Sha256End");
+void* zir_foreign_host_api__ExecBundleOpenWithRelease(uint8_t* bytes, size_t size, uint8_t* name, BundleImageRelease consumed, void* context) ZIRAN_ASM_SYMBOL("ExecBundleOpenWithRelease");
+void* zir_foreign_host_api__ExecBundleOpenReadAt(uint64_t size, BundleReadAt read_at, void* context, uint8_t* digest, int32_t* unsupported, int32_t engine_only, BundleShrink shrink) ZIRAN_ASM_SYMBOL("ExecBundleOpenReadAt");
+void zir_foreign_host_api__ExecBundleClose(void* bundle) ZIRAN_ASM_SYMBOL("ExecBundleClose");
+size_t zir_foreign_host_api__ExecBundleCapabilityCount(void* bundle) ZIRAN_ASM_SYMBOL("ExecBundleCapabilityCount");
+uint8_t* zir_foreign_host_api__ExecBundleCapabilityModule(void* bundle, size_t index) ZIRAN_ASM_SYMBOL("ExecBundleCapabilityModule");
+uint8_t* zir_foreign_host_api__ExecBundleCapabilityFunction(void* bundle, size_t index) ZIRAN_ASM_SYMBOL("ExecBundleCapabilityFunction");
+int32_t zir_foreign_host_api__ExecBundleCapabilityAbi(void* bundle, size_t index, BundleCapabilityAbi* abi) ZIRAN_ASM_SYMBOL("ExecBundleCapabilityAbi");
+int32_t zir_foreign_host_api__ExecBundleRequiresAssembly(void* bundle) ZIRAN_ASM_SYMBOL("ExecBundleRequiresAssembly");
+uint8_t* zir_foreign_host_api__ExecBundleEntryArguments(void* bundle) ZIRAN_ASM_SYMBOL("ExecBundleEntryArguments");
+uint8_t* zir_foreign_host_api__ExecBundleEntryReturnType(void* bundle) ZIRAN_ASM_SYMBOL("ExecBundleEntryReturnType");
+uint8_t* zir_foreign_host_api__ExecBundleEntryModule(void* bundle) ZIRAN_ASM_SYMBOL("ExecBundleEntryModule");
+uint8_t* zir_foreign_host_api__ExecBundleEntryFunction(void* bundle) ZIRAN_ASM_SYMBOL("ExecBundleEntryFunction");
+size_t zir_foreign_host_api__ExecBundleAssetCount(void* bundle) ZIRAN_ASM_SYMBOL("ExecBundleAssetCount");
+uint8_t* zir_foreign_host_api__ExecBundleAssetName(void* bundle, size_t index) ZIRAN_ASM_SYMBOL("ExecBundleAssetName");
+uint8_t* zir_foreign_host_api__ExecBundleAssetData(void* bundle, size_t index) ZIRAN_ASM_SYMBOL("ExecBundleAssetData");
+size_t zir_foreign_host_api__ExecBundleAssetSize(void* bundle, size_t index) ZIRAN_ASM_SYMBOL("ExecBundleAssetSize");
+void* zir_foreign_host_api__ExecInstanceOpen(void* bundle, FindBinding find, void* context, int64_t max_steps, BundleConsoleWrite write, void* console_context, ZxRunControl* control, int32_t* status) ZIRAN_ASM_SYMBOL("ExecInstanceOpen");
+int32_t zir_foreign_host_api__ExecInstanceRun(void* instance, int64_t* result, int32_t* has_result, ZxRunControl* control) ZIRAN_ASM_SYMBOL("ExecInstanceRun");
+void zir_foreign_host_api__ExecInstanceLimitSteps(void* instance, int64_t max_steps) ZIRAN_ASM_SYMBOL("ExecInstanceLimitSteps");
+void zir_foreign_host_api__ExecInstanceMatchFieldsByName(void* instance, int32_t enabled) ZIRAN_ASM_SYMBOL("ExecInstanceMatchFieldsByName");
+int32_t zir_foreign_host_api__ExecInstanceBorrowHostView(void* instance, uint8_t* module, uint8_t* function, size_t parameter, int32_t string_view) ZIRAN_ASM_SYMBOL("ExecInstanceBorrowHostView");
+void zir_foreign_host_api__ExecInstanceClose(void* instance) ZIRAN_ASM_SYMBOL("ExecInstanceClose");
+void* zir_foreign_host_api__ZxWasmOpenExec(void* bundle, FindBinding find, void* context, int64_t max_steps) ZIRAN_ASM_SYMBOL("ZxWasmOpenExec");
+int32_t zir_foreign_host_api__ZxWasmRun(void* wasm, int64_t* result, int32_t* has_result) ZIRAN_ASM_SYMBOL("ZxWasmRun");
+int32_t zir_foreign_host_api__ExecInstanceFailure(void* instance, uint8_t** message, size_t* length, int32_t* status) ZIRAN_ASM_SYMBOL("ExecInstanceFailure");
+int32_t zir_foreign_host_api__ZxWasmFailure(void* wasm, uint8_t** message, size_t* length, int32_t* status) ZIRAN_ASM_SYMBOL("ZxWasmFailure");
+void zir_foreign_host_api__ZxWasmLimitSteps(void* wasm, int64_t max_steps) ZIRAN_ASM_SYMBOL("ZxWasmLimitSteps");
+void zir_foreign_host_api__ZxWasmMatchFieldsByName(void* wasm, int32_t enabled) ZIRAN_ASM_SYMBOL("ZxWasmMatchFieldsByName");
+void zir_foreign_host_api__ZxWasmClose(void* wasm) ZIRAN_ASM_SYMBOL("ZxWasmClose");
+void* zir_foreign_host_api__ZxWasmPlatformActive(void) ZIRAN_ASM_SYMBOL("ZxWasmPlatformActive");
+void* zir_foreign_host_api__NativeBundleSlotCode(NativeBundleSlot* slot, void* bundle, int32_t unbounded) ZIRAN_ASM_SYMBOL("NativeBundleSlotCode");
+uint8_t* zir_foreign_host_api__NativeBundleSlotProblem(NativeBundleSlot* slot, void* bundle) ZIRAN_ASM_SYMBOL("NativeBundleSlotProblem");
+void zir_foreign_host_api__NativeBundleSlotClose(NativeBundleSlot* slot) ZIRAN_ASM_SYMBOL("NativeBundleSlotClose");
+void* zir_foreign_host_api__NativeInstanceOpen(void* code, void* bundle, FindBinding find, void* context, int64_t max_steps) ZIRAN_ASM_SYMBOL("NativeInstanceOpen");
+int32_t zir_foreign_host_api__AutoPlatformBackend(void) ZIRAN_ASM_SYMBOL("BundleAutoPlatformBackend");
 void host_api_StateBudgetAdd(StateBudget* budget, size_t bytes);
 HostValue* host_api_ValueAt(HostValue* values, size_t index);
 HostField* host_api_FieldAt(HostField* fields, size_t index);

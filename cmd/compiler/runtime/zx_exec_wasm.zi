@@ -1,3 +1,4 @@
+#import, file "../host/foreign.zi";
 // Revision-28 bundles executed as WebAssembly through the installed provider.
 // Mirrors the instruction engine's instance contract so the embedding API
 // picks between engines at one seam. The module comes from the engine's Wasm
@@ -20,7 +21,6 @@ WASM_VOID :: 0
 WASM_BITS :: 1
 WASM_IMAGE :: 2
 
-DiagnosticOutOfMemory :: () #foreign compiler "DiagnosticOutOfMemory";
 // The load-time provider install (zir_zx_wasm_install.c, or the web bridge).
 
 // zir_zx_wasm_platform.h's provider seam, field for field.

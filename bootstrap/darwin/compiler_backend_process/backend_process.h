@@ -70,6 +70,7 @@ typedef struct __type_9cf9a9d7541ba597 __type_9cf9a9d7541ba597;
 #define ZIRAN_CONCRETE_FORWARD___type_2a5907b4defe32c3
 typedef struct __type_2a5907b4defe32c3 __type_2a5907b4defe32c3;
 #endif
+#include "foreign.h"
 #include "file.h"
 #include "vec.h"
 #include "file_tree_linux.h"
@@ -80,7 +81,6 @@ typedef struct __type_2a5907b4defe32c3 __type_2a5907b4defe32c3;
 #include "c_string.h"
 #include "backend_cache.h"
 #include "ir.h"
-#include "foreign.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -202,87 +202,19 @@ struct __type_2a5907b4defe32c3 {
     int64_t capacity;
 };
 #endif
-extern __type_9f828aa1372cb21a zir_g_f15dc65b46e64c60;
-#ifdef __APPLE__
-int64_t zir_foreign_backend_process__SysconfByName(int32_t name) __asm__("_sysconf");
-#else
-int64_t zir_foreign_backend_process__SysconfByName(int32_t name) __asm__("sysconf");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_backend_process__ForkRaw(void) __asm__("_fork");
-#else
-int32_t zir_foreign_backend_process__ForkRaw(void) __asm__("fork");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_backend_process__DupRaw(int32_t source, int32_t destination) __asm__("_dup2");
-#else
-int32_t zir_foreign_backend_process__DupRaw(int32_t source, int32_t destination) __asm__("dup2");
-#endif
-#ifdef __APPLE__
-void zir_foreign_backend_process__ExitChild(int32_t code) __asm__("__exit");
-#else
-void zir_foreign_backend_process__ExitChild(int32_t code) __asm__("_exit");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_backend_process__WaitRaw(int32_t process, int32_t* status, int32_t options) __asm__("_waitpid");
-#else
-int32_t zir_foreign_backend_process__WaitRaw(int32_t process, int32_t* status, int32_t options) __asm__("waitpid");
-#endif
-#ifdef __APPLE__
-int32_t* zir_foreign_backend_process__ErrnoLocation(void) __asm__("___error");
-#else
-int32_t* zir_foreign_backend_process__ErrnoLocation(void) __asm__("__error");
-#endif
-#ifdef __APPLE__
-void zir_foreign_backend_process__FreeRaw(void* memory) __asm__("_free");
-#else
-void zir_foreign_backend_process__FreeRaw(void* memory) __asm__("free");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_backend_process__DiagnosticJsonEnabled(void) __asm__("_DiagnosticJsonEnabled");
-#else
-int32_t zir_foreign_backend_process__DiagnosticJsonEnabled(void) __asm__("DiagnosticJsonEnabled");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_backend_process__GeneratedOutputPath(int32_t index) __asm__("_GeneratedOutputPath");
-#else
-uint8_t* zir_foreign_backend_process__GeneratedOutputPath(int32_t index) __asm__("GeneratedOutputPath");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_backend_process__ToolchainIncludeDirectory(void) __asm__("_ToolchainIncludeDirectory");
-#else
-uint8_t* zir_foreign_backend_process__ToolchainIncludeDirectory(void) __asm__("ToolchainIncludeDirectory");
-#endif
-#ifdef __APPLE__
-uint64_t zir_foreign_backend_process__ProfileStart(void) __asm__("_ProfileStart");
-#else
-uint64_t zir_foreign_backend_process__ProfileStart(void) __asm__("ProfileStart");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_backend_process__PollRaw(PollRecord* fds, uint64_t count, int32_t timeout) __asm__("_poll");
-#else
-int32_t zir_foreign_backend_process__PollRaw(PollRecord* fds, uint64_t count, int32_t timeout) __asm__("poll");
-#endif
-#ifdef __APPLE__
-int64_t zir_foreign_backend_process__WriteDescriptor(int32_t descriptor, uint8_t* output, size_t count) __asm__("_write");
-#else
-int64_t zir_foreign_backend_process__WriteDescriptor(int32_t descriptor, uint8_t* output, size_t count) __asm__("write");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_backend_process__ExecRaw(uint8_t* path, CapturePointer* arguments) __asm__("_execvp");
-#else
-int32_t zir_foreign_backend_process__ExecRaw(uint8_t* path, CapturePointer* arguments) __asm__("execvp");
-#endif
-#ifdef __APPLE__
-void zir_foreign_backend_process__WarningForeign(ZirSourceSpan span, uint8_t* code, uint8_t* format, ...) __asm__("_Warning");
-#else
-void zir_foreign_backend_process__WarningForeign(ZirSourceSpan span, uint8_t* code, uint8_t* format, ...) __asm__("Warning");
-#endif
-#ifdef __APPLE__
-void zir_foreign_backend_process__DiagnosticTargetForeign(ZirSourceSpan span, uint8_t* code, uint8_t* target, uint8_t* capability, uint8_t* format, ...) __asm__("_DiagnosticTarget");
-#else
-void zir_foreign_backend_process__DiagnosticTargetForeign(ZirSourceSpan span, uint8_t* code, uint8_t* target, uint8_t* capability, uint8_t* format, ...) __asm__("DiagnosticTarget");
-#endif
+extern __type_9f828aa1372cb21a zir_g_039e7c727077fe2f;
+int64_t zir_foreign_backend_process__SysconfByName(int32_t name) ZIRAN_ASM_SYMBOL("sysconf");
+int32_t zir_foreign_backend_process__ForkRaw(void) ZIRAN_ASM_SYMBOL("fork");
+int32_t zir_foreign_backend_process__DupRaw(int32_t source, int32_t destination) ZIRAN_ASM_SYMBOL("dup2");
+void zir_foreign_backend_process__ExitChild(int32_t code) ZIRAN_ASM_SYMBOL("_exit");
+int32_t zir_foreign_backend_process__WaitRaw(int32_t process, int32_t* status, int32_t options) ZIRAN_ASM_SYMBOL("waitpid");
+int32_t* zir_foreign_backend_process__ErrnoLocation(void) ZIRAN_ASM_SYMBOL("__error");
+uint8_t* zir_foreign_backend_process__ToolchainIncludeDirectory(void) ZIRAN_ASM_SYMBOL("ToolchainIncludeDirectory");
+int32_t zir_foreign_backend_process__PollRaw(PollRecord* fds, uint64_t count, int32_t timeout) ZIRAN_ASM_SYMBOL("poll");
+int64_t zir_foreign_backend_process__WriteDescriptor(int32_t descriptor, uint8_t* output, size_t count) ZIRAN_ASM_SYMBOL("write");
+int32_t zir_foreign_backend_process__ExecRaw(uint8_t* path, CapturePointer* arguments) ZIRAN_ASM_SYMBOL("execvp");
+void zir_foreign_backend_process__WarningForeign(ZirSourceSpan span, uint8_t* code, uint8_t* format, ...) ZIRAN_ASM_SYMBOL("Warning");
+void zir_foreign_backend_process__DiagnosticTargetForeign(ZirSourceSpan span, uint8_t* code, uint8_t* target, uint8_t* capability, uint8_t* format, ...) ZIRAN_ASM_SYMBOL("DiagnosticTarget");
 int32_t backend_process_WorkerLimit(void);
 int32_t backend_process_BuildLock(String directory);
 void backend_process_ReleasePointerVector(__type_6897586eed124d12* values);

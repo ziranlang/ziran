@@ -46,13 +46,8 @@ MachineImageStaticLayout :: struct {
 
 #scope_file
 
-NoDiagnostic :: () -> MachineDiagnostic {
-    return .{problem = .None, function = MachineNoId, block = MachineNoId,
-        instruction = MachineNoId, operand = MachineNoId, virtual = MachineNoId}
-}
-
 Problem :: (problem: MachineProblem) -> MachineDiagnostic {
-    diagnostic := NoDiagnostic()
+    diagnostic := MachineNoDiagnostic()
     diagnostic.problem = problem
     return diagnostic
 }
@@ -124,7 +119,7 @@ MachineImageGlobalsSection :: (program: MachineProgram, offsets: []s64,
         at += type.size
     }
     <<size = at
-    return NoDiagnostic()
+    return MachineNoDiagnostic()
 }
 
 MachineImageGlobalsMeasure :: (program: MachineProgram, image: MachineImage,
@@ -160,7 +155,7 @@ MachineImageDataMeasure :: (program: MachineProgram, needs: MachineImageNeeds,
     }
     layout.size = at
     layout.memory = ifx needs.pointer then layout.arena + MachinePointerArenaBytes else at
-    return NoDiagnostic()
+    return MachineNoDiagnostic()
 }
 
 // The static ARM containers share segment planning. Their header sizes and
@@ -191,7 +186,7 @@ MachineImageStaticPrepare :: (program: MachineProgram, code: MachineImage, layou
     layout.trap = 0
     if layout.needs.trap { layout.trap = end; end += trap_size }
     layout.text_end = Align(end, alignment)
-    return NoDiagnostic()
+    return MachineNoDiagnostic()
 }
 
 // Runtime emission has measured RUNTIME_END before constants and the
@@ -209,7 +204,7 @@ MachineImageStaticFinish :: (layout: *MachineImageStaticLayout, runtime_end: s64
         layout.data_file = Align(read_end, page)
         layout.data = layout.data_file + page
     }
-    return NoDiagnostic()
+    return MachineNoDiagnostic()
 }
 
 MachineImageStaticResult :: (layout: *MachineImageStaticLayout, result: *$R) {

@@ -147,11 +147,6 @@ State :: struct {
     remaining: s64
 }
 
-NoDiagnostic :: () -> MachineDiagnostic {
-    return .{problem = .None, function = MachineNoId, block = MachineNoId,
-        instruction = MachineNoId, operand = MachineNoId, virtual = MachineNoId}
-}
-
 Fail :: (state: *State, problem: MachineProblem, function: s32 = MachineNoId,
     block: s32 = MachineNoId, instruction: s32 = MachineNoId,
     operand: s32 = MachineNoId, virtual: s32 = MachineNoId) -> bool {
@@ -1394,13 +1389,13 @@ Values :: (state: *State, program: MachineProgram, limits: MachineLimits, functi
 // either stage: every CFG cycle contains a fuel check, and every function a
 // call can reach charges fuel on entry before any call.
 MachineVerifyFuel :: (program: MachineProgram, limits: MachineLimits) -> MachineDiagnostic {
-    state := State.{.diagnostic = NoDiagnostic(), .remaining = limits.work}
+    state := State.{.diagnostic = MachineNoDiagnostic(), .remaining = limits.work}
     unused FuelPlacement(*state, program, limits)
     return state.diagnostic
 }
 
 MachineVerifyAllocated :: (program: MachineProgram, limits: MachineLimits) -> MachineDiagnostic {
-    state := State.{.diagnostic = NoDiagnostic(), .remaining = limits.work}
+    state := State.{.diagnostic = MachineNoDiagnostic(), .remaining = limits.work}
     if program.version != MachineVersion { unused Fail(*state, .Version); return state.diagnostic }
     if program.stage != .Allocated { unused Fail(*state, .Stage); return state.diagnostic }
     if !TargetValid(program.target) { unused Fail(*state, .Target); return state.diagnostic }
@@ -1433,6 +1428,6 @@ MachineVerifySelfBuiltSet :: (enabled: s32) {
 
 #program_export "MachineVerifySelfBuilt"
 MachineVerifySelfBuilt :: (program: MachineProgram, limits: MachineLimits) -> MachineDiagnostic {
-    if verify_self_built == 0 { return NoDiagnostic() }
+    if verify_self_built == 0 { return MachineNoDiagnostic() }
     return MachineVerifyAllocated(program, limits)
 }

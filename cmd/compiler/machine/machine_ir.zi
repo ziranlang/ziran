@@ -354,6 +354,19 @@ MachineDiagnostic :: struct {
     virtual: s32
 }
 
+// Measurements from every native encoder have the same contract.
+MachineEncodeResult :: struct {
+    diagnostic: MachineDiagnostic
+    code_bytes: s64
+    relocations: s64
+    work: s64
+}
+
+MachineNoDiagnostic :: () -> MachineDiagnostic {
+    return .{problem = .None, function = MachineNoId, block = MachineNoId,
+        instruction = MachineNoId, operand = MachineNoId, virtual = MachineNoId}
+}
+
 MachineOptions :: struct {
     preserve_origins: bool
     // Whether code charges fuel; an AOT executable with an unbounded budget

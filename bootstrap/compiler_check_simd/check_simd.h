@@ -3,6 +3,7 @@
 #define ZIRAN_CHECK_SIMD_H
 
 #include <stdint.h>
+#include "foreign_ir.h"
 #include "ir.h"
 #include "check_types.h"
 #include "check_s12_types.h"

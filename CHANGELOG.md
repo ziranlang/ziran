@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Compiler runtime bindings share compatible signatures and canonical IR types.
+  ARM encoders share their measure/write lifecycle; native encoders use one
+  result record and machine stages share one empty-diagnostic constructor.
+  C callback names use the shared foreign-binding resolver, including imports.
+  Generated C shares platform-specific symbol spelling through one macro.
+
 - Native foreign calls use the shared visibility and ambiguity resolver for
   local and imported names. Guarded calls and procedure values also reject
   overlapping foreign aliases before argument types can select a signature.

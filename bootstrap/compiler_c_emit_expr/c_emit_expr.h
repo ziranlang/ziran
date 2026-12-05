@@ -40,6 +40,8 @@ typedef struct EmitExprBuffers EmitExprBuffers;
 typedef struct c_emit_expr_StaticText c_emit_expr_StaticText;
 #endif
 #endif
+#include "foreign_ir.h"
+#include "foreign.h"
 #include "ir.h"
 #include "native_names.h"
 #include "c_range.h"
@@ -107,6 +109,8 @@ struct EmitVecCallBuffers {
 #ifdef ZIRAN_C_EMIT_EXPR_H_PRIVATE
 
 struct EmitExprBuffers {
+    uint8_t temp[128];
+    uint8_t native_type[256];
     uint8_t a[4096];
     uint8_t b[4096];
     uint8_t result[4096];

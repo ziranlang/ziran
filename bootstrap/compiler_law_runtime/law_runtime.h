@@ -106,6 +106,7 @@ typedef struct CoreArray16__u8 CoreArray16__u8;
 typedef struct CoreArray30__u8 CoreArray30__u8;
 #endif
 #endif
+#include "foreign_ir.h"
 #include "ir.h"
 #include "parse_types.h"
 #include "check_types.h"

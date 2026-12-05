@@ -131,6 +131,8 @@ typedef struct __type_0b8b94a6b7d2072b __type_0b8b94a6b7d2072b;
 #define ZIRAN_CONCRETE_FORWARD___type_2d1cb4765dc1e183
 typedef struct __type_2d1cb4765dc1e183 __type_2d1cb4765dc1e183;
 #endif
+#include "foreign_ir.h"
+#include "foreign.h"
 #include "ir.h"
 #include "services.h"
 #include "source_text.h"
@@ -513,7 +515,7 @@ Lookup check_generic_EnterLookup(ZirModule* module, ZirSourceSpan span);
 void check_generic_LeaveLookup(Lookup* lookup);
 uint8_t* check_generic_Contract(Graph* graph);
 bool check_generic_MatchesContract(Graph* graph, uint8_t* stored);
-ResolutionKind check_generic_zi_default_df6515ebd671cdf7(void);
+ResolutionKind check_generic_zi_default_21af7775b60e62e9(void);
 
 /* Small procedures other modules inline; check_generic.c defines them. */
 #if !defined(__cplusplus) && !defined(ZIRAN_CHECK_GENERIC_H_SOURCE) && !defined(ZIRAN_NO_HEADER_INLINE)
@@ -560,8 +562,8 @@ static inline bool check_generic_CompleteType_ziran_inline(Graph* graph, int32_t
 #define check_generic_CompleteType(...) check_generic_CompleteType_ziran_inline(__VA_ARGS__)
 static inline bool check_generic_MatchesContract_ziran_inline(Graph* graph, uint8_t* stored);
 #define check_generic_MatchesContract(...) check_generic_MatchesContract_ziran_inline(__VA_ARGS__)
-static inline ResolutionKind check_generic_zi_default_df6515ebd671cdf7_ziran_inline(void);
-#define check_generic_zi_default_df6515ebd671cdf7(...) check_generic_zi_default_df6515ebd671cdf7_ziran_inline(__VA_ARGS__)
+static inline ResolutionKind check_generic_zi_default_21af7775b60e62e9_ziran_inline(void);
+#define check_generic_zi_default_21af7775b60e62e9(...) check_generic_zi_default_21af7775b60e62e9_ziran_inline(__VA_ARGS__)
 
 static inline ZirFunction*
 check_generic_LiteralBody_ziran_inline(ZirModule* module, ZirFunction* parent, ZirExpr* expression)
@@ -1031,7 +1033,7 @@ check_generic_MatchesContract_ziran_inline(Graph* graph, uint8_t* stored)
 }
 
 static inline ResolutionKind
-check_generic_zi_default_df6515ebd671cdf7_ziran_inline(void)
+check_generic_zi_default_21af7775b60e62e9_ziran_inline(void)
 {
     return ResolutionKind_Value;
 }

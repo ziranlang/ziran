@@ -1,10 +1,10 @@
+#import, file "../host/foreign_ir.zi";
+#import, file "../host/foreign.zi";
 IR :: #import, file "../ir/ir.zi";
 
 #scope_file
 compiler :: #system_library "ziran";
 ParametersOf :: (text: *u8) -> *IR.ZirParameters #foreign compiler "ParametersOf";
-ResolveGlobalAt :: (module: *IR.ZirModule, name: *u8, source_path: *u8, owner: **IR.ZirModule, global: **IR.ZirGlobal) -> s32 #foreign compiler "ResolveGlobalAt";
-SpanPath :: (span: IR.ZirSourceSpan) -> *u8 #foreign compiler "SpanPath";
 
 Trim :: (text: string) -> string {
     start: s64 = 0

@@ -16,6 +16,7 @@ typedef struct c_emit_simd_StaticText c_emit_simd_StaticText;
 typedef struct SimdBuffers SimdBuffers;
 #endif
 #endif
+#include "foreign.h"
 #include "ir.h"
 #include "native_names.h"
 #include "c_range.h"

@@ -13,7 +13,7 @@ unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
 # ordinary and seed builds must refresh its bytes, then preserve its timestamp.
 "$ziran" run --target=c --root "$repo/tests" "$repo/tests/native_inline_cases.zi" -- "$ziran" "$work" headers-refresh
 "${CC:-cc}" ${VM_CFLAGS:-} -std=c11 -D_GNU_SOURCE -I"$repo/include" -I"$repo/bootstrap/runtime" \
-    -I"$bootstrap/compiler_ir" -I"$bootstrap/compiler_foreign" -I"$bootstrap/compiler_services" \
+    -I"$bootstrap/compiler_ir" -I"$bootstrap/compiler_foreign" -I"$bootstrap/compiler_foreign_ir" -I"$bootstrap/compiler_services" \
     -I"$bootstrap/compiler_native_names" \
     "$repo/tests/native_helpers_test.c" "${ZIRAN_LIB:-$repo/build/libziran.a}" \
     -lm -pthread -o "$work/helpers"
@@ -137,7 +137,7 @@ C
 sh "$repo/scripts/embed_headers.sh" "$repo/include/zir_string.h" \
     "$repo/include/zir_string_types.h" > "$work/embedded.c"
 "${CC:-cc}" ${VM_CFLAGS:-} -std=c11 -D_GNU_SOURCE -I"$repo/include" -I"$repo/bootstrap/runtime" \
-    -I"$bootstrap/compiler_ir" -I"$bootstrap/compiler_foreign" -I"$bootstrap/compiler_runtime_emit" \
+    -I"$bootstrap/compiler_ir" -I"$bootstrap/compiler_foreign" -I"$bootstrap/compiler_foreign_ir" -I"$bootstrap/compiler_runtime_emit" \
     "$work/copy.c" "$bootstrap/compiler_runtime_emit/runtime_emit.c" \
         "$bootstrap/compiler_runtime_emit/file.c" \
         "$bootstrap/compiler_runtime_emit/file_linux.c" \

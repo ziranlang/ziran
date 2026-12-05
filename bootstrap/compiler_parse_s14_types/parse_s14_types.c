@@ -15,11 +15,7 @@ static inline uint64_t ZiDivU64(uint64_t a, uint64_t b) {
 }
 #endif
 #endif
-#ifdef __APPLE__
-void* zir_foreign_parse_s14_types__S14Copy(void* dst, void* src, size_t size) __asm__("_memcpy");
-#else
-void* zir_foreign_parse_s14_types__S14Copy(void* dst, void* src, size_t size) __asm__("memcpy");
-#endif
+void* zir_foreign_parse_s14_types__S14Copy(void* dst, void* src, size_t size) ZIRAN_ASM_SYMBOL("memcpy");
 
 size_t
 parse_s14_types_S14ParserPost0(size_t* p)

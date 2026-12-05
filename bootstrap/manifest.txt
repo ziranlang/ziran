@@ -16,6 +16,7 @@ proof_kernel	compiler	cmd/compiler/laws/proof_kernel.zi	proof_kernel.c proof_ker
 bundle	compiler	cmd/compiler/link/zx_bundle.zi	zx_bundle.c zx_bundle.h
 ir	compiler	cmd/compiler/ir/ir.zi	ir.c ir.h
 foreign	compiler	cmd/compiler/host/foreign.zi	foreign.h
+foreign_ir	compiler	cmd/compiler/host/foreign_ir.zi	foreign_ir.h
 services	compiler	cmd/compiler/host/services.zi	services.c services.h
 link	compiler	cmd/compiler/link/program_link.zi	program_link.c program_link.h vec.h
 runtime_emit	platform	cmd/compiler/host/runtime_emit.zi	c_string.c c_string.h runtime_emit.c runtime_emit.h file.c file.h file_linux.c file_linux.h result.h utf8.c utf8.h vec.c vec.h

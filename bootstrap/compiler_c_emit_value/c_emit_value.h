@@ -35,6 +35,8 @@ typedef struct ZirFunction ZirFunction;
 #define ZIRAN_CALLABLE_ZirAssemblyBlockEmitter
 typedef int32_t (*ZirAssemblyBlockEmitter)(void*, ZirModule*, ZirFunction*, int32_t, void*);
 #endif
+#include "foreign_ir.h"
+#include "foreign.h"
 #include "ir.h"
 #include "native_names.h"
 #include "c_range.h"

@@ -1,3 +1,4 @@
+#import, file "../host/foreign.zi";
 // Emission of std/simd operations for C and Go targets.
 using IR :: #import, file "../ir/ir.zi";
 using Native :: #import, file "../support/native_names.zi";
@@ -12,26 +13,15 @@ compiler :: #system_library "ziran";
 
 free :: (memory: *void) #foreign libc "free";
 exit :: (status: s32) #foreign libc "exit";
-strlen :: (s: *u8) -> usize #foreign libc "strlen";
-strcmp :: (a: *u8, b: *u8) -> s32 #foreign libc "strcmp";
-strchr :: (s: *u8, c: s32) -> *u8 #foreign libc "strchr";
 strtol :: (s: *u8, end: **u8, base: s32) -> isize #foreign libc "strtol";
-strtoll :: (s: *u8, end: **u8, base: s32) -> s64 #foreign libc "strtoll";
-snprintf :: (out: *u8, size: usize, fmt: *u8, args: ..any) -> s32 #foreign libc "snprintf";
 fprintf :: (stream: *void, fmt: *u8, args: ..any) -> s32 #foreign libc "fprintf";
-fputs :: (s: *u8, stream: *void) -> s32 #foreign libc "fputs";
 
 AllocateOrExit :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
 Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, fmt: *u8, args: ..any) #foreign compiler "Diagnostic";
-copy_text :: (dst: *u8, size: usize, src: *u8) #foreign compiler "copy_text";
-ScalarByteWidth :: (type: *u8) -> usize #foreign compiler "ScalarByteWidth";
 VectorType :: (type: *u8, vector: *ZirVector) -> s32 #foreign compiler "VectorType";
-VectorTypeName :: (lane: *u8, lanes: s32) -> *u8 #foreign compiler "VectorTypeName";
-NativeVectorName :: (lane: *u8) -> *u8 #foreign compiler "NativeVectorName";
 
 CTargetType :: (type: *u8, target: Native.ZirTarget) -> *u8 #foreign compiler "TargetTypeZiran";
 CVectorTypeHere :: (type: *u8, target: Native.ZirTarget) -> *u8 #foreign compiler "VectorTypeHereZiran";
-CCanonical :: (type: *u8) -> *u8 #foreign compiler "zir_emit_canonical";
 emit_expr :: (e: *Emitter, index: s32, expected: *u8, out: *u8, size: usize) #foreign compiler "zir_emit_emit_expr";
 emit_constant_array_read :: (e: *Emitter, index: s32, out: *u8, size: usize) -> s32 #foreign compiler "zir_emit_emit_constant_array_read";
 

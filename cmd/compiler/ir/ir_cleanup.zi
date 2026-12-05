@@ -1,3 +1,4 @@
+#import, file "../host/foreign_ir.zi";
 // Cleanup.
 using IR :: #import, file "ir.zi";
 using Parser :: #import, file "../frontend/parse_types.zi";
@@ -10,21 +11,11 @@ Declaration :: #import, file "../frontend/declaration.zi";
 #scope_file
 compiler :: #system_library "ziran";
 libc :: #system_library "libc";
-ZirLawEvaluationAddress :: () -> *s32 #foreign compiler "ZirLawEvaluationAddress";
 AllocateOrExit :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
-CompilerLexerInit :: (lexer: *IR.ZirLexer, source: *void, path: *void) #foreign compiler "CompilerLexerInit";
-CompilerStructureFunction :: (arg0: *IR.ZirFunction, arg1: *IR.ZirModule) #foreign compiler "CompilerStructureFunction";
 Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, format: *u8, varargs: ..any) #foreign compiler "Diagnostic";
-FunctionAddStmt :: (fn: *IR.ZirFunction, kind: IR.ZirStmtKind, text: *u8, span: IR.ZirSourceSpan) -> *IR.ZirStmt #foreign compiler "FunctionAddStmt";
-LexerNext :: (lx: *IR.ZirLexer) -> IR.ZirToken #foreign compiler "LexerNext";
-SpanPath :: (span: IR.ZirSourceSpan) -> *u8 #foreign compiler "SpanPath";
-StmtReset :: (stmt: *IR.ZirStmt) #foreign compiler "StmtReset";
 ZirSignedIntegerLiteral :: (text: *u8, value: *u64, negative: *s32) -> s32 #foreign compiler "ZirSignedIntegerLiteral";
-copy_text :: (dst: *u8, dst_size: usize, src: *u8) #foreign compiler "copy_text";
 memcpy :: (__dest: *void, __src: *void, __n: usize) -> *void #foreign libc "memcpy";
 memset :: (__s: *void, __c: s32, __n: usize) -> *void #foreign libc "memset";
-skip_ws :: (s: *u8) -> *u8 #foreign compiler "skip_ws";
-strcmp :: (__s1: *u8, __s2: *u8) -> s32 #foreign libc "strcmp";
 scratch_action_kind: u8;
 scratch_LowerCleanup: u8;
 scratch_lower_named_while: u8;

@@ -5,116 +5,28 @@
 #include "syntax_parser.h"
 #undef ZIRAN_SYNTAX_PARSER_H_PRIVATE
 #include "source.h"
-#ifdef __APPLE__
-size_t zir_foreign_syntax_parser__TokenLength(uint8_t* text) __asm__("_strlen");
-#else
-size_t zir_foreign_syntax_parser__TokenLength(uint8_t* text) __asm__("strlen");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_syntax_parser__CopyToken(void* output, void* source, size_t count) __asm__("_memcpy");
-#else
-void* zir_foreign_syntax_parser__CopyToken(void* output, void* source, size_t count) __asm__("memcpy");
-#endif
-#ifdef __APPLE__
-ZirSourceSpan zir_foreign_syntax_parser__TokenSpan(uint8_t* path, int32_t line, int32_t column) __asm__("_Span");
-#else
-ZirSourceSpan zir_foreign_syntax_parser__TokenSpan(uint8_t* path, int32_t line, int32_t column) __asm__("Span");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_syntax_parser__ExprMalloc(size_t bytes) __asm__("_CompilerMalloc");
-#else
-void* zir_foreign_syntax_parser__ExprMalloc(size_t bytes) __asm__("CompilerMalloc");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_syntax_parser__ExprAllocate(size_t bytes) __asm__("_AllocateOrExit");
-#else
-void* zir_foreign_syntax_parser__ExprAllocate(size_t bytes) __asm__("AllocateOrExit");
-#endif
-#ifdef __APPLE__
-void zir_foreign_syntax_parser__ExprFree(void* memory) __asm__("_CompilerFree");
-#else
-void zir_foreign_syntax_parser__ExprFree(void* memory) __asm__("CompilerFree");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_syntax_parser__ExprRawExpand(uint8_t* text) __asm__("_RawTextExpand");
-#else
-uint8_t* zir_foreign_syntax_parser__ExprRawExpand(uint8_t* text) __asm__("RawTextExpand");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_syntax_parser__ExprAbsolutePath(uint8_t* path) __asm__("_PathIsAbsolute");
-#else
-int32_t zir_foreign_syntax_parser__ExprAbsolutePath(uint8_t* path) __asm__("PathIsAbsolute");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_syntax_parser__ExprCanonicalPath(uint8_t* path) __asm__("_CanonicalPath");
-#else
-uint8_t* zir_foreign_syntax_parser__ExprCanonicalPath(uint8_t* path) __asm__("CanonicalPath");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_syntax_parser__ExprAssemblyBlockText(uint8_t* text, ZirSourceSpan span) __asm__("_AssemblyBlockText");
-#else
-uint8_t* zir_foreign_syntax_parser__ExprAssemblyBlockText(uint8_t* text, ZirSourceSpan span) __asm__("AssemblyBlockText");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_syntax_parser__ExprDefaultIsLiteral(uint8_t* text) __asm__("_DefaultIsLiteral");
-#else
-int32_t zir_foreign_syntax_parser__ExprDefaultIsLiteral(uint8_t* text) __asm__("DefaultIsLiteral");
-#endif
-#ifdef __APPLE__
-void zir_foreign_syntax_parser__ExprDefaultHelperName(ZirFunction* function, int32_t parameter, uint8_t* output, size_t size) __asm__("_FunctionDefaultHelperName");
-#else
-void zir_foreign_syntax_parser__ExprDefaultHelperName(ZirFunction* function, int32_t parameter, uint8_t* output, size_t size) __asm__("FunctionDefaultHelperName");
-#endif
-#ifdef __APPLE__
-void zir_foreign_syntax_parser__ExprExit(int32_t status) __asm__("_exit");
-#else
-void zir_foreign_syntax_parser__ExprExit(int32_t status) __asm__("exit");
-#endif
-#ifdef __APPLE__
-size_t zir_foreign_syntax_parser__ExprStrlen(void* text) __asm__("_strlen");
-#else
-size_t zir_foreign_syntax_parser__ExprStrlen(void* text) __asm__("strlen");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_syntax_parser__ExprMemchr(void* text, int32_t byte, size_t bytes) __asm__("_memchr");
-#else
-void* zir_foreign_syntax_parser__ExprMemchr(void* text, int32_t byte, size_t bytes) __asm__("memchr");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_syntax_parser__ExprFopen(uint8_t* path, uint8_t* mode) __asm__("_fopen");
-#else
-void* zir_foreign_syntax_parser__ExprFopen(uint8_t* path, uint8_t* mode) __asm__("fopen");
-#endif
-#ifdef __APPLE__
-size_t zir_foreign_syntax_parser__ExprFread(void* buffer, size_t size, size_t count, void* file) __asm__("_fread");
-#else
-size_t zir_foreign_syntax_parser__ExprFread(void* buffer, size_t size, size_t count, void* file) __asm__("fread");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_syntax_parser__ExprFclose(void* file) __asm__("_fclose");
-#else
-int32_t zir_foreign_syntax_parser__ExprFclose(void* file) __asm__("fclose");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_syntax_parser__AuthoredHeaderAllocate(size_t size) __asm__("_AllocateOrExit");
-#else
-void* zir_foreign_syntax_parser__AuthoredHeaderAllocate(size_t size) __asm__("AllocateOrExit");
-#endif
-#ifdef __APPLE__
-void zir_foreign_syntax_parser__AuthoredHeaderFree(void* pointer) __asm__("_CompilerFree");
-#else
-void zir_foreign_syntax_parser__AuthoredHeaderFree(void* pointer) __asm__("CompilerFree");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_syntax_parser__ParseLiteralSource(ZirModule* module, ZirFunction* owner, int32_t statement, String text, ZirSourceSpan span) __asm__("_AuthoredSourceParseLiteral");
-#else
-int32_t zir_foreign_syntax_parser__ParseLiteralSource(ZirModule* module, ZirFunction* owner, int32_t statement, String text, ZirSourceSpan span) __asm__("AuthoredSourceParseLiteral");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_syntax_parser__ParseTypeSource(ZirModule* module, ZirFunction* owner, String text, ZirSourceSpan span) __asm__("_AuthoredSourceParseType");
-#else
-int32_t zir_foreign_syntax_parser__ParseTypeSource(ZirModule* module, ZirFunction* owner, String text, ZirSourceSpan span) __asm__("AuthoredSourceParseType");
-#endif
+size_t zir_foreign_syntax_parser__TokenLength(uint8_t* text) ZIRAN_ASM_SYMBOL("strlen");
+void* zir_foreign_syntax_parser__CopyToken(void* output, void* source, size_t count) ZIRAN_ASM_SYMBOL("memcpy");
+ZirSourceSpan zir_foreign_syntax_parser__TokenSpan(uint8_t* path, int32_t line, int32_t column) ZIRAN_ASM_SYMBOL("Span");
+void* zir_foreign_syntax_parser__ExprMalloc(size_t bytes) ZIRAN_ASM_SYMBOL("CompilerMalloc");
+void* zir_foreign_syntax_parser__ExprAllocate(size_t bytes) ZIRAN_ASM_SYMBOL("AllocateOrExit");
+void zir_foreign_syntax_parser__ExprFree(void* memory) ZIRAN_ASM_SYMBOL("CompilerFree");
+uint8_t* zir_foreign_syntax_parser__ExprRawExpand(uint8_t* text) ZIRAN_ASM_SYMBOL("RawTextExpand");
+int32_t zir_foreign_syntax_parser__ExprAbsolutePath(uint8_t* path) ZIRAN_ASM_SYMBOL("PathIsAbsolute");
+uint8_t* zir_foreign_syntax_parser__ExprCanonicalPath(uint8_t* path) ZIRAN_ASM_SYMBOL("CanonicalPath");
+uint8_t* zir_foreign_syntax_parser__ExprAssemblyBlockText(uint8_t* text, ZirSourceSpan span) ZIRAN_ASM_SYMBOL("AssemblyBlockText");
+int32_t zir_foreign_syntax_parser__ExprDefaultIsLiteral(uint8_t* text) ZIRAN_ASM_SYMBOL("DefaultIsLiteral");
+void zir_foreign_syntax_parser__ExprDefaultHelperName(ZirFunction* function, int32_t parameter, uint8_t* output, size_t size) ZIRAN_ASM_SYMBOL("FunctionDefaultHelperName");
+void zir_foreign_syntax_parser__ExprExit(int32_t status) ZIRAN_ASM_SYMBOL("exit");
+size_t zir_foreign_syntax_parser__ExprStrlen(void* text) ZIRAN_ASM_SYMBOL("strlen");
+void* zir_foreign_syntax_parser__ExprMemchr(void* text, int32_t byte, size_t bytes) ZIRAN_ASM_SYMBOL("memchr");
+void* zir_foreign_syntax_parser__ExprFopen(uint8_t* path, uint8_t* mode) ZIRAN_ASM_SYMBOL("fopen");
+size_t zir_foreign_syntax_parser__ExprFread(void* buffer, size_t size, size_t count, void* file) ZIRAN_ASM_SYMBOL("fread");
+int32_t zir_foreign_syntax_parser__ExprFclose(void* file) ZIRAN_ASM_SYMBOL("fclose");
+void* zir_foreign_syntax_parser__AuthoredHeaderAllocate(size_t size) ZIRAN_ASM_SYMBOL("AllocateOrExit");
+void zir_foreign_syntax_parser__AuthoredHeaderFree(void* pointer) ZIRAN_ASM_SYMBOL("CompilerFree");
+int32_t zir_foreign_syntax_parser__ParseLiteralSource(ZirModule* module, ZirFunction* owner, int32_t statement, String text, ZirSourceSpan span) ZIRAN_ASM_SYMBOL("AuthoredSourceParseLiteral");
+int32_t zir_foreign_syntax_parser__ParseTypeSource(ZirModule* module, ZirFunction* owner, String text, ZirSourceSpan span) ZIRAN_ASM_SYMBOL("AuthoredSourceParseType");
 #include "ziran_compiler.h"
 static uint8_t* syntax_parser_TokenCString(String text) ZIRAN_MAYBE_UNUSED;
 static String syntax_parser_LexerSource(ZirLexer* lexer) ZIRAN_MAYBE_UNUSED;

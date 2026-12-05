@@ -9,6 +9,7 @@
 typedef struct CleanupLoopScope CleanupLoopScope;
 #endif
 #endif
+#include "foreign_ir.h"
 #include "ir.h"
 #include "parse_types.h"
 #include "parse_s14_types.h"

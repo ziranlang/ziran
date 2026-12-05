@@ -1,3 +1,5 @@
+#import, file "../host/foreign_ir.zi";
+#import, file "../host/foreign.zi";
 // Parse declaration.
 using IR :: #import, file "../ir/ir.zi";
 using Parser :: #import, file "parse_types.zi";
@@ -10,54 +12,20 @@ Declaration :: #import, file "declaration.zi";
 #scope_file
 compiler :: #system_library "ziran";
 libc :: #system_library "libc";
-ZirLawEvaluationAddress :: () -> *s32 #foreign compiler "ZirLawEvaluationAddress";
 AllocateOrExit :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
-CompilerCalloc :: (count: usize, size: usize) -> *void #foreign compiler "CompilerCalloc";
-CompilerFree :: (pointer: *void) #foreign compiler "CompilerFree";
-CompilerRealloc :: (pointer: *void, size: usize) -> *void #foreign compiler "CompilerRealloc";
-CompilerStrdup :: (text: *u8) -> *u8 #foreign compiler "CompilerStrdup";
-DefaultIsLiteral :: (value: *u8) -> s32 #foreign compiler "DefaultIsLiteral";
 Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, format: *u8, varargs: ..any) #foreign compiler "Diagnostic";
-FunctionAddStmt :: (fn: *IR.ZirFunction, kind: IR.ZirStmtKind, text: *u8, span: IR.ZirSourceSpan) -> *IR.ZirStmt #foreign compiler "FunctionAddStmt";
-FunctionDefaultHelperName :: (function: *IR.ZirFunction, parameter: s32, out: *u8, size: usize) #foreign compiler "FunctionDefaultHelperName";
-GoForeignTargetValid :: (target: *u8) -> s32 #foreign compiler "GoForeignTargetValid";
-InferExpressionType :: (module: *IR.ZirModule, expression: *u8, span: IR.ZirSourceSpan, type: *u8, capacity: usize) -> s32 #foreign compiler "InferExpressionType";
-KeepParameters :: (text: *u8) -> *u8 #foreign compiler "KeepParameters";
-KeepText :: (text: *u8) -> *u8 #foreign compiler "KeepText";
-ModuleAddDefine :: (module: *IR.ZirModule, name: *u8, value: *u8, span: IR.ZirSourceSpan) -> *IR.ZirDefine #foreign compiler "ModuleAddDefine";
-ModuleAddFunction :: (module: *IR.ZirModule, name: *u8, args: *u8, return_type: *u8, exported: s32, span: IR.ZirSourceSpan) -> *IR.ZirFunction #foreign compiler "ModuleAddFunction";
-ModuleAddImport :: (module: *IR.ZirModule, kind: IR.ZirImportKind, name: *u8, target: *u8, signature: *u8, required: s32, span: IR.ZirSourceSpan) -> *IR.ZirImport #foreign compiler "ModuleAddImport";
 ModuleAddParameter :: (module: *IR.ZirModule, name: *u8, type: *u8, default_value: *u8, span: IR.ZirSourceSpan) -> *IR.ZirModuleParameter #foreign compiler "ModuleAddParameter";
-ModuleAddType :: (module: *IR.ZirModule, name: *u8, span: IR.ZirSourceSpan) -> *IR.ZirType #foreign compiler "ModuleAddType";
 Span :: (path: *u8, line: s32, column: s32) -> IR.ZirSourceSpan #foreign compiler "Span";
-SpanPath :: (span: IR.ZirSourceSpan) -> *u8 #foreign compiler "SpanPath";
-SymbolLookupsChanged :: () #foreign compiler "SymbolLookupsChanged";
 classify_extern_target :: (target: *u8, symbol: *u8, symbol_size: usize, path: *u8, line_no: s32) -> IR.ZirExternKind #foreign compiler "private_parse_classify_extern_target";
-copy_text :: (dst: *u8, dst_size: usize, src: *u8) #foreign compiler "copy_text";
-die :: (fmt: *u8, varargs: ..any) #foreign compiler "private_parse_die";
-die_at :: (span: IR.ZirSourceSpan, fmt: *u8, varargs: ..any) #foreign compiler "private_parse_die_at";
-is_identifier_text :: (text: *u8) -> s32 #foreign compiler "private_parse_is_identifier_text";
 memcmp :: (__s1: *void, __s2: *void, __n: usize) -> s32 #foreign libc "memcmp";
 memcpy :: (__dest: *void, __src: *void, __n: usize) -> *void #foreign libc "memcpy";
 memmove :: (__dest: *void, __src: *void, __n: usize) -> *void #foreign libc "memmove";
 memset :: (__s: *void, __c: s32, __n: usize) -> *void #foreign libc "memset";
 parse_stop :: () #foreign compiler "private_parse_parse_stop";
 prepend_logical_line :: (queue: *ParserArray32768_u8, count: *s32, line: *u8, span: IR.ZirSourceSpan) #foreign compiler "private_parse_prepend_logical_line";
-skip_ws :: (s: *u8) -> *u8 #foreign compiler "skip_ws";
-snprintf :: (__s: *u8, __maxlen: usize, __format: *u8, varargs: ..any) -> s32 #foreign libc "snprintf";
 source_append :: (buffer: *SourceBuffer, byte: u8) #foreign compiler "private_parse_source_append";
-split_top_level :: (s: *u8, parts: *u8, max: s32, part_size: usize) -> s32 #foreign compiler "split_top_level";
-strchr :: (__s: *u8, __c: s32) -> *u8 #foreign libc "strchr";
-strcmp :: (__s1: *u8, __s2: *u8) -> s32 #foreign libc "strcmp";
-strlen :: (__s: *u8) -> usize #foreign libc "strlen";
-strncmp :: (__s1: *u8, __s2: *u8, __n: usize) -> s32 #foreign libc "strncmp";
-strstr :: (__haystack: *u8, __needle: *u8) -> *u8 #foreign libc "strstr";
-top_level_assignment :: (s: *u8) -> *u8 #foreign compiler "top_level_assignment";
-trim :: (s: *u8) -> *u8 #foreign compiler "trim";
-trim_in_place :: (s: *u8) -> *u8 #foreign compiler "trim_in_place";
 scratch_lower_template_record_default: u8;
 scratch_add_default_helpers: u8;
-isspace :: (character: s32) -> s32 #foreign libc "isspace";
 
 #scope_file
 S14Slice :: (data: *$T, count: s64) -> []T {

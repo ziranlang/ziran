@@ -208,13 +208,8 @@ Align :: (value: s64, alignment: s64) -> s64 {
     return (value + alignment - 1) & ~(alignment - 1)
 }
 
-NoDiagnostic :: () -> MachineDiagnostic {
-    return .{problem = .None, function = MachineNoId, block = MachineNoId,
-        instruction = MachineNoId, operand = MachineNoId, virtual = MachineNoId}
-}
-
 Problem :: (problem: MachineProblem) -> MachineDiagnostic {
-    result := NoDiagnostic()
+    result := MachineNoDiagnostic()
     result.problem = problem
     return result
 }
@@ -464,7 +459,7 @@ ScanMember :: (object: *MachineX64Object, bytes: []u8, member: s64, capability: 
             source = ifx piece == MachineX64ObjectBss then -1 else source}) { return Problem(.Allocation) }
         record.section_count += 1
     }
-    if symbol_table < 0 { return NoDiagnostic() }
+    if symbol_table < 0 { return MachineNoDiagnostic() }
     symbol: s64 = 1
     while symbol < symbol_count {
         at := symbol_table + symbol * SymbolSize
@@ -497,7 +492,7 @@ ScanMember :: (object: *MachineX64Object, bytes: []u8, member: s64, capability: 
             object.globals[existing].definition = entry
         }
     }
-    return NoDiagnostic()
+    return MachineNoDiagnostic()
 }
 
 // Phase B: the members the capabilities reach, each once. A root names a
@@ -529,7 +524,7 @@ Include :: (object: *MachineX64Object, member: s64, capability: []u8, work: *Vec
             return Problem(.Allocation)
         }
     }
-    return NoDiagnostic()
+    return MachineNoDiagnostic()
 }
 
 MemberName :: (object: *MachineX64Object, member: s64) -> []u8 {
@@ -565,7 +560,7 @@ Close :: (object: *MachineX64Object, roots: []MachineX64ArchiveRoot) -> MachineD
         diagnostic := Include(object, object.globals[global].candidate, capability, *work, *from, *by)
         if diagnostic.problem != .None { return diagnostic }
     }
-    return NoDiagnostic()
+    return MachineNoDiagnostic()
 }
 
 // Grows the KIND piece to END and copies SIZE bytes of BYTES from SOURCE
@@ -649,7 +644,7 @@ Relocations :: (object: *MachineX64Object, bytes: []u8, member: s64, capability:
             }
         }
     }
-    return NoDiagnostic()
+    return MachineNoDiagnostic()
 }
 
 // Phase C: the included members' pieces in archive order, each section at its
@@ -723,7 +718,7 @@ Layout :: (object: *MachineX64Object) -> MachineDiagnostic {
     object.bss_size = bss_end
     object.got_at = Align(constants_end, 8)
     object.constants_size = object.got_at + object.got_count * 8
-    return NoDiagnostic()
+    return MachineNoDiagnostic()
 }
 
 // Whether TARGET + ADDEND - FIELD is a 32-bit signed displacement.
@@ -876,7 +871,7 @@ MachineX64ObjectPlace :: (object: *MachineX64Object, data: s64) -> MachineDiagno
         if symbol.section != 0 || symbol.global < 0 { continue }
         symbol.position = object.globals[symbol.global].position
     }
-    return NoDiagnostic()
+    return MachineNoDiagnostic()
 }
 
 // Applies the relocations with the image at BASE: absolute words take the
@@ -947,7 +942,7 @@ MachineX64ObjectResolve :: (object: *MachineX64Object, base: u64) -> MachineDiag
         }
         Put(object, section.kind, section.offset + reloc.offset, value, width)
     }
-    return NoDiagnostic()
+    return MachineNoDiagnostic()
 }
 
 // Copies a resolved object's text and constants to their positions and its

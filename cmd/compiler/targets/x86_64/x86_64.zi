@@ -97,13 +97,6 @@ MachineX64Image :: struct {
     entry: s32
 }
 
-MachineX64Result :: struct {
-    diagnostic: MachineDiagnostic
-    code_bytes: s64
-    relocations: s64
-    work: s64
-}
-
 MachineX64Owner :: struct {
     valid: bool
     image: MachineX64Image
@@ -188,11 +181,6 @@ State :: struct {
     // Inside a sequence whose length a probe measured at another position,
     // branches keep their place: BranchPad adds nothing.
     fixed: s64
-}
-
-NoDiagnostic :: () -> MachineDiagnostic {
-    return .{problem = .None, function = MachineNoId, block = MachineNoId,
-        instruction = MachineNoId, operand = MachineNoId, virtual = MachineNoId}
 }
 
 Fail :: (state: *State, problem: MachineProblem, operand: s32 = MachineNoId) -> bool {
@@ -3112,12 +3100,6 @@ Pass :: (state: *State) -> bool {
     return true
 }
 
-Failure :: (problem: MachineProblem) -> MachineX64Result {
-    result := MachineX64Result.{diagnostic = NoDiagnostic()}
-    result.diagnostic.problem = problem
-    return result
-}
-
 ImageRelocationKind :: (kind: MachineX64RelocationKind) -> Image.MachineRelocationKind {
     if kind == .ForeignIndirect { return .ForeignIndirect }
     if kind == .FunctionAddress { return .FunctionAddress }
@@ -3154,13 +3136,13 @@ BuildMachineImage :: (program: MachineProgram, output: *MachineX64Owner,
 // image there. Every diagnostic from verification, form checks or measuring
 // returns before OUTPUT is touched.
 Process :: (program: MachineProgram, limits: MachineLimits, output: *MachineX64Owner, verify: bool = true,
-    assembly: *LirProgram = null, features: u64 = 0, inline_fuel: bool = false) -> MachineX64Result {
+    assembly: *LirProgram = null, features: u64 = 0, inline_fuel: bool = false) -> MachineEncodeResult {
     if verify {
         verified := MachineVerifySelfBuilt(program, limits)
         if verified.problem != .None { return .{diagnostic = verified} }
     }
     if program.target.arch != .X86_64 || !TargetMachineLoweringSupported(program.target) {
-        return Failure(.UnsupportedTarget)
+        return Encode.EncoderFailure(.UnsupportedTarget)
     }
     layout: Layout
     defer LayoutFree(*layout)
@@ -3168,11 +3150,11 @@ Process :: (program: MachineProgram, limits: MachineLimits, output: *MachineX64O
     defer VecFree(instructions)
     functions: Vec(MachineX64Function)
     defer VecFree(functions)
-    if !Encode.LayoutPrepare(program, *layout, *functions, *instructions) { return Failure(.Allocation) }
+    if !Encode.LayoutPrepare(program, *layout, *functions, *instructions) { return Encode.EncoderFailure(.Allocation) }
     for index: cast(s64)0..program.functions.count - 1 {
         functions[index].frame = -1; functions[index].cold = -1
     }
-    if !VecResizeBounded(layout.heads, program.blocks.count, program.blocks.count) { return Failure(.Allocation) }
+    if !VecResizeBounded(layout.heads, program.blocks.count, program.blocks.count) { return Encode.EncoderFailure(.Allocation) }
     for function: program.functions {
         for block_id: function.block_begin..function.block_begin + function.block_count - 1 {
             block := program.blocks[block_id]
@@ -3189,7 +3171,7 @@ Process :: (program: MachineProgram, limits: MachineLimits, output: *MachineX64O
     if relocation_diagnostic.problem != .None { return .{diagnostic = relocation_diagnostic} }
     limit := limits.bytes
     if limit > CodeLimit { limit = CodeLimit }
-    state := State.{program = program, assembly = assembly, features = features, inline_fuel = inline_fuel, writer = .{limit = limit}, diagnostic = NoDiagnostic(),
+    state := State.{program = program, assembly = assembly, features = features, inline_fuel = inline_fuel, writer = .{limit = limit}, diagnostic = MachineNoDiagnostic(),
         remaining = limits.work,
         functions = functions[:], block_begin = layout.block_begin[:],
         instructions = instructions[:],
@@ -3208,7 +3190,7 @@ Process :: (program: MachineProgram, limits: MachineLimits, output: *MachineX64O
         if state.diagnostic.problem == .None { unused Fail(*state, .Instruction) }
         return .{diagnostic = state.diagnostic, work = state.used}
     }
-    measured := MachineX64Result.{diagnostic = state.diagnostic, code_bytes = state.writer.at,
+    measured := MachineEncodeResult.{diagnostic = state.diagnostic, code_bytes = state.writer.at,
         relocations = state.relocation_count, work = state.used}
     if output == null { return measured }
 
@@ -3218,7 +3200,7 @@ Process :: (program: MachineProgram, limits: MachineLimits, output: *MachineX64O
         !VecResizeBounded(output.inline_frames, state.inline_count, state.inline_count) ||
         (state.inline_count > 0 && !VecResizeBounded(output.inline_frame_ids, program.functions.count, program.functions.count)) {
         MachineX64Free(output)
-        return Failure(.Allocation)
+        return Encode.EncoderFailure(.Allocation)
     }
     for index: cast(s64)0..output.inline_frame_ids.count - 1 { output.inline_frame_ids[index] = -1 }
     state.inline_frames = output.inline_frames[:]
@@ -3236,8 +3218,8 @@ Process :: (program: MachineProgram, limits: MachineLimits, output: *MachineX64O
     state.used = 0
     if !Pass(*state) || state.writer.at != measured.code_bytes || state.relocation_count != measured.relocations ||
         state.inline_count != output.inline_frames.count {
-        result := MachineX64Result.{diagnostic = state.diagnostic}
-        if result.diagnostic.problem == .None { result = Failure(.Instruction) }
+        result := MachineEncodeResult.{diagnostic = state.diagnostic}
+        if result.diagnostic.problem == .None { result = Encode.EncoderFailure(.Instruction) }
         MachineX64Free(output)
         return result
     }
@@ -3250,7 +3232,7 @@ Process :: (program: MachineProgram, limits: MachineLimits, output: *MachineX64O
         inline_frames = output.inline_frames[:], inline_frame_ids = output.inline_frame_ids[:], entry = program.entry}
     if !BuildMachineImage(program, output, layout.relocation_of[:], limits) {
         MachineX64Free(output)
-        return Failure(.Allocation)
+        return Encode.EncoderFailure(.Allocation)
     }
     output.image.global_offsets = output.machine_image.image.global_offsets
     output.image.constant_offsets = output.machine_image.image.constant_offsets
@@ -3313,26 +3295,26 @@ MachineX64Validate :: (program: MachineProgram, limits: MachineLimits) -> Machin
     return Process(program, limits, null).diagnostic
 }
 
-MachineX64Measure :: (program: MachineProgram, limits: MachineLimits) -> MachineX64Result {
+MachineX64Measure :: (program: MachineProgram, limits: MachineLimits) -> MachineEncodeResult {
     return Process(program, limits, null)
 }
 
 // Publishes the encoded image in OUTPUT. A diagnostic from verification,
 // form checks or measuring leaves OUTPUT exactly as it was.
 MachineX64Encode :: (program: MachineProgram, limits: MachineLimits, output: *MachineX64Owner) -> MachineDiagnostic {
-    if output == null { return Failure(.Owner).diagnostic }
+    if output == null { return Encode.EncoderFailure(.Owner).diagnostic }
     return Process(program, limits, output).diagnostic
 }
 
 // MachineX64Encode for the program RegAllocAllocate just published, which it
 // verified, so it is not verified again.
 MachineX64EncodeAllocated :: (program: MachineProgram, limits: MachineLimits, output: *MachineX64Owner) -> MachineDiagnostic {
-    if output == null { return Failure(.Owner).diagnostic }
+    if output == null { return Encode.EncoderFailure(.Owner).diagnostic }
     return Process(program, limits, output, false).diagnostic
 }
 
 MachineX64EncodeAssembly :: (program: MachineProgram, limits: MachineLimits, output: *MachineX64Owner,
     lir: *LirProgram, features: u64, fuel: bool) -> MachineDiagnostic {
-    if output == null { return Failure(.Owner).diagnostic }
+    if output == null { return Encode.EncoderFailure(.Owner).diagnostic }
     return Process(program, limits, output, false, lir, features, fuel).diagnostic
 }

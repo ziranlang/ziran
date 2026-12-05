@@ -1,3 +1,5 @@
+#import, file "../host/foreign_ir.zi";
+#import, file "../host/foreign.zi";
 // Native C/Go call, slot wrapper, global initializer, and print emitter.
 using IR :: #import, file "../ir/ir.zi";
 using Native :: #import, file "../support/native_names.zi";
@@ -24,13 +26,7 @@ memcpy :: (dst: *void, src: *void, count: usize) -> *void #foreign libc "memcpy"
 memmove :: (dst: *void, src: *void, count: usize) -> *void #foreign libc "memmove";
 memset :: (dst: *void, value: s32, count: usize) -> *void #foreign libc "memset";
 memchr :: (s: *void, c: s32, n: usize) -> *void #foreign libc "memchr";
-strlen :: (s: *u8) -> usize #foreign libc "strlen";
-strcmp :: (a: *u8, b: *u8) -> s32 #foreign libc "strcmp";
-strncmp :: (a: *u8, b: *u8, n: usize) -> s32 #foreign libc "strncmp";
-strchr :: (s: *u8, c: s32) -> *u8 #foreign libc "strchr";
-snprintf :: (out: *u8, size: usize, fmt: *u8, args: ..any) -> s32 #foreign libc "snprintf";
 fprintf :: (stream: *void, fmt: *u8, args: ..any) -> s32 #foreign libc "fprintf";
-fputs :: (s: *u8, stream: *void) -> s32 #foreign libc "fputs";
 ZirTextStreamOpen :: (stream: *TextStream, text: **u8, size: *usize) -> *void #foreign compiler "ZirTextStreamOpen";
 ZirTextStreamClose :: (stream: *TextStream) -> s32 #foreign compiler "ZirTextStreamClose";
 
@@ -41,29 +37,8 @@ TextStream :: struct {
     text: **u8
     size: *usize
 }
-CTypeHasZeroArray :: (module: *IR.ZirModule, type: *u8) -> s32 #foreign compiler "TypeHasZeroArray";
 AllocateOrExit :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
-CWidth :: (type: *u8) -> s32 #foreign compiler "zir_emit_width";
 Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, fmt: *u8, args: ..any) #foreign compiler "Diagnostic";
-KeepText :: (text: *u8) -> *u8 #foreign compiler "KeepText";
-copy_text :: (dst: *u8, size: usize, src: *u8) #foreign compiler "copy_text";
-skip_ws :: (s: *u8) -> *u8 #foreign compiler "skip_ws";
-trim_in_place :: (s: *u8) -> *u8 #foreign compiler "trim_in_place";
-split_top_level :: (s: *u8, parts: *u8, max: s32, part_size: usize) -> s32 #foreign compiler "split_top_level";
-ArrayElementType :: (type: *u8, element: *u8, size: usize, capacity: *s32) -> s32 #foreign compiler "ArrayElementType";
-ArrayValueType :: (type: *u8) -> s32 #foreign compiler "ArrayValueType";
-ScalarType :: (type: *u8) -> *u8 #foreign compiler "ScalarType";
-CFindType :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.ZirType #foreign compiler "FindType";
-CTypeNextField :: (record: *IR.ZirType, offset: *usize, field: *IR.ZirTypeField) -> s32 #foreign compiler "TypeNextField";
-CTypeNextFieldShared :: (record: *IR.ZirType, offset: *usize, field: **IR.ZirTypeField) -> s32 #foreign compiler "TypeNextFieldShared";
-CResolveFunctionAt :: (module: *IR.ZirModule, name: *u8, source_path: *u8, owner: **IR.ZirModule, fn: **IR.ZirFunction) -> s32 #foreign compiler "ResolveFunctionAt";
-SpanPath :: (span: IR.ZirSourceSpan) -> *u8 #foreign compiler "SpanPath";
-CanEmitBody :: (module: *IR.ZirModule, fn: *IR.ZirFunction) -> s32 #foreign compiler "CanEmitBody";
-DecodeStringLiteral :: (source: *u8, out: *u8, capacity: usize, length: *usize) -> s32 #foreign compiler "DecodeStringLiteral";
-CompilerParseExprTyped :: (fn: *IR.ZirFunction, module: *IR.ZirModule, text: *void, span: IR.ZirSourceSpan, expected: *void) -> s32 #foreign compiler "CompilerParseExprTyped";
-EvaluateCompileLiteral :: (module: *IR.ZirModule, source: *u8, span: IR.ZirSourceSpan, executing: s32, literal: **u8, type_owner: **IR.ZirModule) -> s32 #foreign compiler "EvaluateCompileLiteral";
-BoundStringConstant :: (module: *IR.ZirModule, name: *u8, depth: s32, literal: **u8) -> s32 #foreign compiler "private_check_bound_string_constant";
-BoundRealConstant :: (module: *IR.ZirModule, name: *u8, depth: s32, literal: *u8, size: usize) -> s32 #foreign compiler "private_check_bound_real_constant";
 
 PrintFormatPieces :: (fmt: *u8, pieces: *PrintPiece, capacity: s32) -> s32 #foreign compiler "PrintFormatPieces";
 
@@ -72,16 +47,12 @@ emit_expr :: (e: *Emitter, index: s32, expected: *u8, out: *u8, size: usize) #fo
 SimdTierCopyCall :: (e: *Emitter, call: *IR.ZirExpr) -> s32 #foreign compiler "zir_emit_SimdTierCopyCall";
 
 // From c_emit.zi.
-CCanonical :: (type: *u8) -> *u8 #foreign compiler "zir_emit_canonical";
 CSlotNativeType :: (source: *u8, target: Native.ZirTarget, out: *u8, size: usize) #foreign compiler "zir_emit_slot_native_type";
 CSlotTypeAtUse :: (source: *u8, target: Native.ZirTarget, resolve_type: CEmit.ZirResolveTarget,
                    context: *void, out: *u8, size: usize) #foreign compiler "zir_emit_slot_type_at_use";
-CEnumType :: (module: *IR.ZirModule, type: *u8) -> s32 #foreign compiler "zir_emit_enum_type";
 CNativeFunctionName :: (module: *IR.ZirModule, fn: *IR.ZirFunction, out: *u8, size: usize) #foreign compiler "NativeCFunctionName";
 CNumberPrefix :: (module: *IR.ZirModule, out: *u8, size: usize) #foreign compiler "zir_emit_number_prefix";
 CTargetFieldName :: (record: *IR.ZirType, target: Native.ZirTarget, name: *u8, out: *u8, size: usize) #foreign compiler "TargetFieldName";
-CNativeGoType :: (module: *IR.ZirModule, type: *u8, dst: *u8, dst_size: usize) -> s32 #foreign compiler "NativeGoType";
-go_field_ident :: (s: *u8, dst: *u8, dst_size: usize) #foreign compiler "go_field_ident";
 
 StaticText :: struct { data: *u8; length: usize }
 CStr :: (s: string) -> *u8 { return (cast(*StaticText)(*s)).data }

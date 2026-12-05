@@ -28,67 +28,23 @@ static inline int32_t ZiShrS32(int32_t a, uint64_t s, int w) {
 #endif
 #endif
 #include "foreign.h"
-#ifdef __APPLE__
-int32_t zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_29(uint8_t* path, int32_t flags, ...) __asm__("_open");
-#else
-int32_t zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_29(uint8_t* path, int32_t flags, ...) __asm__("open");
-#endif
-#ifdef __APPLE__
-int32_t zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_30(int32_t descriptor) __asm__("_close");
-#else
-int32_t zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_30(int32_t descriptor) __asm__("close");
-#endif
-#ifdef __APPLE__
-int32_t zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_31(int32_t descriptor, int32_t operation) __asm__("_flock");
-#else
-int32_t zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_31(int32_t descriptor, int32_t operation) __asm__("flock");
-#endif
-#ifdef __APPLE__
-int32_t zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_32(int32_t* fds) __asm__("_pipe");
-#else
-int32_t zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_32(int32_t* fds) __asm__("pipe");
-#endif
-#ifdef __APPLE__
-int32_t zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_33(void* file) __asm__("_fflush");
-#else
-int32_t zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_33(void* file) __asm__("fflush");
-#endif
-#ifdef __APPLE__
-void* zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_34(size_t count, size_t size) __asm__("_calloc");
-#else
-void* zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_34(size_t count, size_t size) __asm__("calloc");
-#endif
-#ifdef __APPLE__
-int64_t zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_35(int32_t descriptor, uint8_t* output, size_t count) __asm__("_read");
-#else
-int64_t zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_35(int32_t descriptor, uint8_t* output, size_t count) __asm__("read");
-#endif
-#ifdef __APPLE__
-int32_t zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_36(uint8_t* path, int32_t mode) __asm__("_mkdir");
-#else
-int32_t zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_36(uint8_t* path, int32_t mode) __asm__("mkdir");
-#endif
-#ifdef __APPLE__
-int32_t zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_37(int32_t descriptor, int32_t command, ...) __asm__("_fcntl");
-#else
-int32_t zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_37(int32_t descriptor, int32_t command, ...) __asm__("fcntl");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_38(int32_t number) __asm__("_strerror");
-#else
-uint8_t* zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_38(int32_t number) __asm__("strerror");
-#endif
-#ifdef __APPLE__
-void zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_39(uint8_t* name) __asm__("_ProfileCount");
-#else
-void zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_39(uint8_t* name) __asm__("ProfileCount");
-#endif
-#ifdef __APPLE__
-void zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_40(uint8_t* phase, uint64_t started) __asm__("_ProfileEnd");
-#else
-void zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_40(uint8_t* phase, uint64_t started) __asm__("ProfileEnd");
-#endif
-__type_9f828aa1372cb21a zir_g_f15dc65b46e64c60 = {0};
+int32_t zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_26(uint8_t* path, int32_t flags, ...) ZIRAN_ASM_SYMBOL("open");
+int32_t zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_27(int32_t descriptor) ZIRAN_ASM_SYMBOL("close");
+int32_t zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_28(int32_t descriptor, int32_t operation) ZIRAN_ASM_SYMBOL("flock");
+void zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_29(void* memory) ZIRAN_ASM_SYMBOL("free");
+int32_t zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_30(int32_t* fds) ZIRAN_ASM_SYMBOL("pipe");
+int32_t zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_31(void* file) ZIRAN_ASM_SYMBOL("fflush");
+void* zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_32(size_t count, size_t size) ZIRAN_ASM_SYMBOL("calloc");
+int64_t zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_33(int32_t descriptor, uint8_t* output, size_t count) ZIRAN_ASM_SYMBOL("read");
+uint8_t* zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_34(int32_t index) ZIRAN_ASM_SYMBOL("GeneratedOutputPath");
+uint64_t zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_35(void) ZIRAN_ASM_SYMBOL("ProfileStart");
+int32_t zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_36(void) ZIRAN_ASM_SYMBOL("DiagnosticJsonEnabled");
+int32_t zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_37(uint8_t* path, int32_t mode) ZIRAN_ASM_SYMBOL("mkdir");
+int32_t zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_38(int32_t descriptor, int32_t command, ...) ZIRAN_ASM_SYMBOL("fcntl");
+uint8_t* zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_39(int32_t number) ZIRAN_ASM_SYMBOL("strerror");
+void zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_40(uint8_t* name) ZIRAN_ASM_SYMBOL("ProfileCount");
+void zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_41(uint8_t* phase, uint64_t started) ZIRAN_ASM_SYMBOL("ProfileEnd");
+__type_9f828aa1372cb21a zir_g_039e7c727077fe2f = {0};
 
 int32_t
 backend_process_WorkerLimit(void)
@@ -157,7 +113,7 @@ backend_process_BuildLock(String directory)
         return cleanup_return_0;
     }
     int32_t inherited_by_compilers = 131138;
-    int32_t descriptor = zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_29(&(name[0]), inherited_by_compilers, 384LL);
+    int32_t descriptor = zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_26(&(name[0]), inherited_by_compilers, 384LL);
     if (descriptor < 0) {
         int32_t cleanup_return_1 = -1;
         {
@@ -167,15 +123,15 @@ backend_process_BuildLock(String directory)
     }
     PathInfo info = file_tree_linux_PathStatus(lock_path, false);
     if (((PathKind)(info.kind)) != PathKind_File) {
-        zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_30(descriptor);
+        zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_27(descriptor);
         int32_t cleanup_return_2 = -1;
         {
             backend_process_ReleaseOwnedText(lock_path);
         }
         return cleanup_return_2;
     }
-    if (zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_31(descriptor, 2) != 0) {
-        zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_30(descriptor);
+    if (zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_28(descriptor, 2) != 0) {
+        zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_27(descriptor);
         int32_t cleanup_return_3 = -1;
         {
             backend_process_ReleaseOwnedText(lock_path);
@@ -199,7 +155,7 @@ backend_process_ReleasePointerVector(__type_6897586eed124d12* values)
     (*(values)) = value_1;
     for (int64_t it_index = 0LL; it_index < owned.count; it_index++) {
         uint8_t* value = (owned).data[it_index];
-        zir_foreign_backend_process__FreeRaw((void*)(value));
+        zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_29((void*)(value));
     }
     free((owned).data);
     (owned).data = NULL;
@@ -248,7 +204,7 @@ backend_process_StartJob(Slice commands, bool capture, bool report_error)
         return value_7;
     }
     int32_t pipes[2] = {-1, -1};
-    if (capture && zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_32(&(pipes[0])) != 0) {
+    if (capture && zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_30(&(pipes[0])) != 0) {
         __type_6897586eed124d12 value_8 = pointers;
         pointers.data = NULL;
         pointers.capacity = 0;
@@ -273,11 +229,11 @@ backend_process_StartJob(Slice commands, bool capture, bool report_error)
         backend_process_SetCloexec((pipes)[0]);
         backend_process_SetCloexec((pipes)[1]);
     }
-    zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_33((void *)0);
+    zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_31((void *)0);
     int32_t process = zir_foreign_backend_process__ForkRaw();
     if (process == 0) {
         if (capture) {
-            zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_30((pipes)[0]);
+            zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_27((pipes)[0]);
         }
         if (capture) {
             bool value_11 = zir_foreign_backend_process__DupRaw((pipes)[1], 1) < 0;
@@ -285,7 +241,7 @@ backend_process_StartJob(Slice commands, bool capture, bool report_error)
                 zir_foreign_backend_process__ExitChild(127);
             }
             if ((pipes)[1] > 2) {
-                zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_30((pipes)[1]);
+                zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_27((pipes)[1]);
             }
         }
         CapturePointer slots[1024] = {0};
@@ -306,7 +262,7 @@ backend_process_StartJob(Slice commands, bool capture, bool report_error)
         zir_foreign_backend_process__ExitChild(127);
     }
     if (capture) {
-        zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_30((pipes)[1]);
+        zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_27((pipes)[1]);
     }
     __type_6897586eed124d12 value_13 = pointers;
     pointers.data = NULL;
@@ -315,7 +271,7 @@ backend_process_StartJob(Slice commands, bool capture, bool report_error)
     backend_process_FreePointers(value_13);
     if (process < 0) {
         if (capture) {
-            zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_30((pipes)[0]);
+            zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_27((pipes)[0]);
         }
         Job value_14 = result;
         (result).output.data = NULL;
@@ -404,7 +360,7 @@ void
 backend_process_FreeJob(Job* job)
 {
     if (job->descriptor >= 0) {
-        zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_30(job->descriptor);
+        zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_27(job->descriptor);
         int32_t* value_0 = &(job->descriptor);
         (*value_0) = -1;
     }
@@ -609,13 +565,13 @@ backend_process_ReleaseOwnedText(String value)
         return;
     }
     OwnedText* descriptor = (OwnedText*)(&(value));
-    zir_foreign_backend_process__FreeRaw((void*)(descriptor->data));
+    zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_29((void*)(descriptor->data));
 }
 
 uint8_t*
 backend_process_AllocateText(String value)
 {
-    void* memory = zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_34(1, (size_t)(((int64_t)((uint64_t)((int64_t)(value).length) + UINT64_C(1)))));
+    void* memory = zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_32(1, (size_t)(((int64_t)((uint64_t)((int64_t)(value).length) + UINT64_C(1)))));
     if (memory == ((void *)0)) {
         return (void *)0;
     }
@@ -670,7 +626,7 @@ backend_process_FreePointers(__type_6897586eed124d12 values)
         while (loop_cursor_0 < loop_count_0) {
             int64_t loop_index_0 = loop_cursor_0;
             uint8_t* value = ((uint8_t* *)(loop_view_0).data)[loop_index_0];
-            zir_foreign_backend_process__FreeRaw((void*)(value));
+            zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_29((void*)(value));
             loop_cursor_0 = (int64_t)((uint64_t)loop_cursor_0 + UINT64_C(1));
         }
     }
@@ -763,7 +719,7 @@ backend_process_EnvironmentWords(String name, __type_6897586eed124d12* output)
 uint8_t*
 backend_process_LinkFlag(String name)
 {
-    void* memory = zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_34(1, (size_t)(((int64_t)((uint64_t)((int64_t)(name).length) + UINT64_C(3)))));
+    void* memory = zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_32(1, (size_t)(((int64_t)((uint64_t)((int64_t)(name).length) + UINT64_C(3)))));
     if (memory == ((void *)0)) {
         return (void *)0;
     }
@@ -795,24 +751,24 @@ backend_process_ReadMapBytes(uint8_t* path, int64_t* length)
 {
     int64_t* value_0 = &(length[0]);
     (*value_0) = 0LL;
-    int32_t descriptor = zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_29(path, 0);
+    int32_t descriptor = zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_26(path, 0);
     if (descriptor < 0) {
         return (void *)0;
     }
     int64_t capacity = 65536LL;
     int64_t filled = 0LL;
-    void* memory = zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_34(1, (size_t)(capacity));
+    void* memory = zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_32(1, (size_t)(capacity));
     if (memory == ((void *)0)) {
-        zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_30(descriptor);
+        zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_27(descriptor);
         return (void *)0;
     }
     uint8_t* target = (uint8_t*)(memory);
     uint8_t chunk[65536] = {0};
     while (true) {
-        int64_t read = zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_35(descriptor, &(chunk[0]), 65536);
+        int64_t read = zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_33(descriptor, &(chunk[0]), 65536);
         if (read < 0LL) {
-            zir_foreign_backend_process__FreeRaw(memory);
-            zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_30(descriptor);
+            zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_29(memory);
+            zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_27(descriptor);
             return (void *)0;
         }
         if (read == 0LL) {
@@ -820,10 +776,10 @@ backend_process_ReadMapBytes(uint8_t* path, int64_t* length)
         }
         if ((int64_t)(((uint64_t)filled + (uint64_t)read) + UINT64_C(1)) > capacity) {
             capacity = (int64_t)((uint64_t)(((uint64_t)filled + (uint64_t)read) + UINT64_C(1)) * UINT64_C(2));
-            void* grown = zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_34(1, (size_t)(capacity));
+            void* grown = zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_32(1, (size_t)(capacity));
             if (grown == ((void *)0)) {
-                zir_foreign_backend_process__FreeRaw(memory);
-                zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_30(descriptor);
+                zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_29(memory);
+                zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_27(descriptor);
                 return (void *)0;
             }
             uint8_t* grown_target = (uint8_t*)(grown);
@@ -840,7 +796,7 @@ backend_process_ReadMapBytes(uint8_t* path, int64_t* length)
                     index = (int64_t)((uint64_t)index + UINT64_C(1));
                 }
             }
-            zir_foreign_backend_process__FreeRaw(memory);
+            zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_29(memory);
             memory = grown;
             target = grown_target;
         }
@@ -859,7 +815,7 @@ backend_process_ReadMapBytes(uint8_t* path, int64_t* length)
         }
         filled = (int64_t)((uint64_t)filled + (uint64_t)read);
     }
-    zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_30(descriptor);
+    zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_27(descriptor);
     uint8_t* value_3 = &(target[filled]);
     (*value_3) = 0;
     int64_t* value_4 = &(length[0]);
@@ -880,7 +836,7 @@ backend_process_AppendIncludedLinks(__type_6897586eed124d12* files, __type_68975
     }
     int64_t length = 0;
     uint8_t* memory = backend_process_ReadMapBytes(map_path, &(length));
-    zir_foreign_backend_process__FreeRaw((void*)(map_path));
+    zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_29((void*)(map_path));
     if (memory == ((void *)0)) {
         return true;
     }
@@ -1084,7 +1040,7 @@ backend_process_AppendIncludedLinks(__type_6897586eed124d12* files, __type_68975
     (links).data = NULL;
     links.capacity = 0;
     links.count = 0;
-    zir_foreign_backend_process__FreeRaw((void*)(memory));
+    zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_29((void*)(memory));
     bool value_36 = ok;
     free((*value_10).data);
     (*value_10).data = NULL;
@@ -1461,7 +1417,7 @@ backend_process_FinishCompile(String out, String name, bool forced_language, __t
     int32_t index = 0;
     bool added = false;
     while (true) {
-        uint8_t* generated = zir_foreign_backend_process__GeneratedOutputPath(index);
+        uint8_t* generated = zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_34(index);
         if (generated == ((void *)0)) {
             break;
         }
@@ -1579,7 +1535,7 @@ backend_process_FinishCompile(String out, String name, bool forced_language, __t
                 value_21 = true;
             }
             if (!value_21) {
-                zir_foreign_backend_process__FreeRaw((void*)(object));
+                zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_29((void*)(object));
                 backend_process_ReleaseBuildValues(base, tail, files, objects, log);
                 return false;
             }
@@ -1878,13 +1834,13 @@ backend_process_CompileAndLink(String out, String name, bool forced_language, __
             slot = (int32_t)((uint32_t)slot + 1u);
         }
     }
-    uint64_t identity_started = zir_foreign_backend_process__ProfileStart();
+    uint64_t identity_started = zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_35();
     backend_process_ProfileEnd(StringLiteral("native.toolchain"), identity_started);
-    uint64_t objects_started = zir_foreign_backend_process__ProfileStart();
+    uint64_t objects_started = zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_35();
     __type_2a5907b4defe32c3 outputs = {0};
     __type_2a5907b4defe32c3* value_8 = &outputs;
     bool outputs_ready = true;
-    bool capture = zir_foreign_backend_process__DiagnosticJsonEnabled() != 0;
+    bool capture = zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_36() != 0;
     bool compile_ok = true;
     SlotOutput slots[16] = {0};
     Job jobs[16] = {0};
@@ -2155,7 +2111,7 @@ backend_process_CompileAndLink(String out, String name, bool forced_language, __
                         compile_ok = false;
                     }
                     if ((jobs[slot]).ok && cache != ((void *)0)) {
-                        uint64_t record_started = zir_foreign_backend_process__ProfileStart();
+                        uint64_t record_started = zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_35();
                         backend_cache_Record(cache, object, backend_process_CText((*(files)).data[(slots[slot]).file]));
                         backend_process_ProfileEnd(StringLiteral("native.cache.record"), record_started);
                     }
@@ -2358,7 +2314,7 @@ backend_process_CloneTexts(__type_6897586eed124d12* source)
         }
         if (value_4) {
             if (owned_text != ((void *)0)) {
-                zir_foreign_backend_process__FreeRaw((void*)(owned_text));
+                zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_29((void*)(owned_text));
             }
             backend_process_FreeArguments(&(result));
             __type_9f828aa1372cb21a value_9 = (__type_9f828aa1372cb21a){0};
@@ -2463,7 +2419,7 @@ backend_process_AddTextArgument(__type_9f828aa1372cb21a* output, String flag, St
         value_2 = true;
     }
     if (!value_2) {
-        zir_foreign_backend_process__FreeRaw((void*)(left));
+        zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_29((void*)(left));
         return false;
     }
     if ((int64_t)(value).length == 0LL) {
@@ -2648,9 +2604,9 @@ backend_process_LinkOwnedObjects(String out, String name, bool forced_language, 
         (*value_2).count = 0;
         return value_8;
     }
-    uint64_t link_started = zir_foreign_backend_process__ProfileStart();
+    uint64_t link_started = zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_35();
     Slice value_9 = {(arguments).data, (arguments).count};
-    bool value_10 = zir_foreign_backend_process__DiagnosticJsonEnabled() != 0;
+    bool value_10 = zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_36() != 0;
     Job job = backend_process_StartJob(SliceRangeAt(value_9, 0LL, arguments.count, sizeof(*(arguments).data)), value_10, true);
     backend_process_FreeArguments(&(arguments));
     bool value_11 = job.process >= 0;
@@ -2906,7 +2862,7 @@ backend_process_Report(bool ok, String code, String message)
             if (format != ((void *)0)) {
                 zir_foreign_backend_process__WarningForeign((ZirSourceSpan){0}, code_pointer, format, message_pointer);
             }
-            zir_foreign_backend_process__FreeRaw((void*)(format));
+            zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_29((void*)(format));
         } else {
             uint8_t* target = backend_process_AllocateText(StringLiteral("c"));
             uint8_t* capability = backend_process_AllocateText(StringLiteral("toolchain.native"));
@@ -2914,14 +2870,14 @@ backend_process_Report(bool ok, String code, String message)
             if (target != ((void *)0) && capability != ((void *)0) && format != ((void *)0)) {
                 zir_foreign_backend_process__DiagnosticTargetForeign((ZirSourceSpan){0}, code_pointer, target, capability, format, message_pointer, empty);
             }
-            zir_foreign_backend_process__FreeRaw((void*)(target));
-            zir_foreign_backend_process__FreeRaw((void*)(capability));
-            zir_foreign_backend_process__FreeRaw((void*)(format));
+            zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_29((void*)(target));
+            zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_29((void*)(capability));
+            zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_29((void*)(format));
         }
     }
-    zir_foreign_backend_process__FreeRaw((void*)(message_pointer));
-    zir_foreign_backend_process__FreeRaw((void*)(empty));
-    zir_foreign_backend_process__FreeRaw((void*)(code_pointer));
+    zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_29((void*)(message_pointer));
+    zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_29((void*)(empty));
+    zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_29((void*)(code_pointer));
 }
 
 int64_t
@@ -2953,13 +2909,13 @@ backend_process_AvailableMemory(void)
     if (!value_1) {
         return -1LL;
     }
-    int32_t descriptor = zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_29(&(name[0]), 0);
+    int32_t descriptor = zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_26(&(name[0]), 0);
     if (descriptor < 0) {
         return -1LL;
     }
     uint8_t bytes[4096] = {0};
-    int64_t count = zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_35(descriptor, &(bytes[0]), 4095);
-    zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_30(descriptor);
+    int64_t count = zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_33(descriptor, &(bytes[0]), 4095);
+    zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_27(descriptor);
     if (count <= 0LL) {
         return -1LL;
     }
@@ -3048,7 +3004,7 @@ backend_process_CreateDirectories(String path)
         }
         uint8_t* value_3 = &(name[at]);
         (*value_3) = 0;
-        int32_t status = zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_36(&(name[0]), 493);
+        int32_t status = zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_37(&(name[0]), 493);
         if (status != 0 && backend_process_ErrnoValue() != 17) {
             return false;
         }
@@ -3056,7 +3012,7 @@ backend_process_CreateDirectories(String path)
         (*value_4) = 47;
         at = (int64_t)((uint64_t)at + UINT64_C(1));
     }
-    int32_t status = zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_36(&(name[0]), 493);
+    int32_t status = zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_37(&(name[0]), 493);
     return status == 0 || backend_process_ErrnoValue() == 17;
 }
 
@@ -3070,7 +3026,7 @@ backend_process_ErrnoValue(void)
 void
 backend_process_SetCloexec(int32_t descriptor)
 {
-    zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_37(descriptor, 2, 1LL);
+    zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_38(descriptor, 2, 1LL);
 }
 
 void
@@ -3088,18 +3044,18 @@ backend_process_ReadJobOutput(Job* job)
 {
     uint8_t bytes[4096] = {0};
     int64_t count = 0;
-    count = zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_35(job->descriptor, &(bytes[0]), 4096);
+    count = zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_33(job->descriptor, &(bytes[0]), 4096);
     while (count < 0LL && backend_process_ErrnoValue() == 4) {
-        count = zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_35(job->descriptor, &(bytes[0]), 4096);
+        count = zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_33(job->descriptor, &(bytes[0]), 4096);
     }
     if (count < 0LL) {
-        zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_30(job->descriptor);
+        zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_27(job->descriptor);
         int32_t* value_0 = &(job->descriptor);
         (*value_0) = -1;
         return false;
     }
     if (count == 0LL) {
-        zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_30(job->descriptor);
+        zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_27(job->descriptor);
         int32_t* value_1 = &(job->descriptor);
         (*value_1) = -1;
         return true;
@@ -3133,28 +3089,28 @@ backend_process_ExecChild(uint8_t* path, CapturePointer* arguments, bool report_
         String value = backend_process_CText(path);
         uint8_t* prefix_message = backend_process_AllocateText(prefix);
         uint8_t* path_message = backend_process_AllocateText(value);
-        uint8_t* reason = zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_38(backend_process_ErrnoValue());
+        uint8_t* reason = zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_39(backend_process_ErrnoValue());
         String reason_text = backend_process_CText(reason);
         uint8_t* separator = backend_process_AllocateText(StringLiteral(": "));
         uint8_t* ending = backend_process_AllocateText(StringLiteral("\n"));
         if (prefix_message != ((void *)0)) {
             zir_foreign_backend_process__WriteDescriptor(2, prefix_message, (size_t)((int64_t)(prefix).length));
-            zir_foreign_backend_process__FreeRaw((void*)(prefix_message));
+            zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_29((void*)(prefix_message));
         }
         if (path_message != ((void *)0)) {
             zir_foreign_backend_process__WriteDescriptor(2, path_message, (size_t)((int64_t)(value).length));
-            zir_foreign_backend_process__FreeRaw((void*)(path_message));
+            zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_29((void*)(path_message));
         }
         if (separator != ((void *)0)) {
             zir_foreign_backend_process__WriteDescriptor(2, separator, (size_t)(2LL));
-            zir_foreign_backend_process__FreeRaw((void*)(separator));
+            zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_29((void*)(separator));
         }
         if (reason != ((void *)0)) {
             zir_foreign_backend_process__WriteDescriptor(2, reason, (size_t)((int64_t)(reason_text).length));
         }
         if (ending != ((void *)0)) {
             zir_foreign_backend_process__WriteDescriptor(2, ending, (size_t)(1LL));
-            zir_foreign_backend_process__FreeRaw((void*)(ending));
+            zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_29((void*)(ending));
         }
     }
 }
@@ -3164,7 +3120,7 @@ backend_process_ProfileCount(String counter)
 {
     uint8_t* value = backend_process_ProfileName(counter);
     if (value != ((void *)0)) {
-        zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_39(value);
+        zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_40(value);
     }
 }
 
@@ -3175,14 +3131,14 @@ backend_process_ProfileEnd(String phase, uint64_t started)
     if (value == ((void *)0)) {
         return;
     }
-    zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_40(value, started);
+    zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_41(value, started);
 }
 
 uint8_t*
 backend_process_ProfileName(String name)
 {
-    for (int64_t it_index = 0LL; it_index < zir_g_f15dc65b46e64c60.count; it_index++) {
-        String value = (zir_g_f15dc65b46e64c60).data[it_index];
+    for (int64_t it_index = 0LL; it_index < zir_g_039e7c727077fe2f.count; it_index++) {
+        String value = (zir_g_039e7c727077fe2f).data[it_index];
         if (StringEqual(value, name)) {
             OwnedText* descriptor = (OwnedText*)(&(value));
             return descriptor->data;
@@ -3195,14 +3151,14 @@ backend_process_ProfileName(String name)
     String owned = backend_process_CText(pointer);
     String value_0 = owned;
     bool value_1 = false;
-    void *value_2 = ZirVecGrow((void *)(zir_g_f15dc65b46e64c60).data, &(zir_g_f15dc65b46e64c60).capacity, (zir_g_f15dc65b46e64c60).count, sizeof(*(zir_g_f15dc65b46e64c60).data));
+    void *value_2 = ZirVecGrow((void *)(zir_g_039e7c727077fe2f).data, &(zir_g_039e7c727077fe2f).capacity, (zir_g_039e7c727077fe2f).count, sizeof(*(zir_g_039e7c727077fe2f).data));
     if (value_2 != NULL) {
-        (zir_g_f15dc65b46e64c60).data = value_2;
-        (zir_g_f15dc65b46e64c60).data[(zir_g_f15dc65b46e64c60).count++] = value_0;
+        (zir_g_039e7c727077fe2f).data = value_2;
+        (zir_g_039e7c727077fe2f).data[(zir_g_039e7c727077fe2f).count++] = value_0;
         value_1 = true;
     }
     if (!value_1) {
-        zir_foreign_backend_process__FreeRaw((void*)(pointer));
+        zir_encoded_foreign_c0e4f7636258394d____ziran_foreign_29((void*)(pointer));
         return (void *)0;
     }
     OwnedText* descriptor = (OwnedText*)(&(owned));

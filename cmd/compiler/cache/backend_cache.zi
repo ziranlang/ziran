@@ -62,11 +62,8 @@ StoreItem :: struct { name: string; size: s64; used: s64 }
 PathIndex :: struct { slots: Vectors.Vec(s64); count: s64 }
 
 libc :: #system_library "libc";
-compiler :: #system_library "ziran";
 ClockRaw :: (clock: s32, value: *ClockValue) -> s32 #foreign libc "clock_gettime";
 ClockValue :: struct { seconds: isize; nanoseconds: isize }
-ShaBegin :: (hash: *void) #foreign compiler "Sha256Begin";
-ShaEnd :: (hash: *void, output: *u8) #foreign compiler "Sha256End";
 LockRaw :: (descriptor: s32, operation: s32) -> s32 #foreign libc "flock";
 CloseRaw :: (descriptor: s32) -> s32 #foreign libc "close";
 ProfileNames: Vectors.Vec(string);

@@ -53,36 +53,9 @@ extern size_t profile_phase_count;
 extern size_t profile_counter_count;
 extern int32_t profile_lock;
 extern int32_t profile_state;
-#ifdef __APPLE__
-uint8_t* zir_foreign_profile__getenv(uint8_t* name) __asm__("_getenv");
-#else
-uint8_t* zir_foreign_profile__getenv(uint8_t* name) __asm__("getenv");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_profile__strcmp(uint8_t* a, uint8_t* b) __asm__("_strcmp");
-#else
-int32_t zir_foreign_profile__strcmp(uint8_t* a, uint8_t* b) __asm__("strcmp");
-#endif
-#ifdef __APPLE__
-void zir_foreign_profile__exit(int32_t code) __asm__("_exit");
-#else
-void zir_foreign_profile__exit(int32_t code) __asm__("exit");
-#endif
-#ifdef __APPLE__
-void zir_foreign_profile__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* fmt, ...) __asm__("_Diagnostic");
-#else
-void zir_foreign_profile__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* fmt, ...) __asm__("Diagnostic");
-#endif
-#ifdef __APPLE__
-ZirSourceSpan zir_foreign_profile__Span(uint8_t* path, int32_t line, int32_t column) __asm__("_Span");
-#else
-ZirSourceSpan zir_foreign_profile__Span(uint8_t* path, int32_t line, int32_t column) __asm__("Span");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_profile__S15FlagTake(void* arg0) __asm__("_S15FlagTake");
-#else
-int32_t zir_foreign_profile__S15FlagTake(void* arg0) __asm__("S15FlagTake");
-#endif
+void zir_foreign_profile__exit(int32_t code) ZIRAN_ASM_SYMBOL("exit");
+void zir_foreign_profile__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* fmt, ...) ZIRAN_ASM_SYMBOL("Diagnostic");
+ZirSourceSpan zir_foreign_profile__Span(uint8_t* path, int32_t line, int32_t column) ZIRAN_ASM_SYMBOL("Span");
 uint8_t* profile_CStr(String s);
 void profile_LockProfile(void);
 void profile_UnlockProfile(void);

@@ -16,31 +16,11 @@ static inline uint64_t ZiShl64(uint64_t a, uint64_t s, int w) {
 }
 #endif
 #endif
-#ifdef __APPLE__
-int32_t zir_foreign_ts_backend__fprintf(void* file, uint8_t* format, ...) __asm__("_fprintf");
-#else
-int32_t zir_foreign_ts_backend__fprintf(void* file, uint8_t* format, ...) __asm__("fprintf");
-#endif
-#ifdef __APPLE__
-size_t zir_foreign_ts_backend__fwrite(void* data, size_t size, size_t count, void* file) __asm__("_fwrite");
-#else
-size_t zir_foreign_ts_backend__fwrite(void* data, size_t size, size_t count, void* file) __asm__("fwrite");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_ts_backend__memcpy(void* target, void* source, size_t size) __asm__("_memcpy");
-#else
-void* zir_foreign_ts_backend__memcpy(void* target, void* source, size_t size) __asm__("memcpy");
-#endif
-#ifdef __APPLE__
-void zir_foreign_ts_backend__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* format, ...) __asm__("_Diagnostic");
-#else
-void zir_foreign_ts_backend__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* format, ...) __asm__("Diagnostic");
-#endif
-#ifdef __APPLE__
-ZirSourceSpan zir_foreign_ts_backend__Span(uint8_t* path, int32_t line, int32_t column) __asm__("_Span");
-#else
-ZirSourceSpan zir_foreign_ts_backend__Span(uint8_t* path, int32_t line, int32_t column) __asm__("Span");
-#endif
+int32_t zir_foreign_ts_backend__fprintf(void* file, uint8_t* format, ...) ZIRAN_ASM_SYMBOL("fprintf");
+size_t zir_foreign_ts_backend__fwrite(void* data, size_t size, size_t count, void* file) ZIRAN_ASM_SYMBOL("fwrite");
+void* zir_foreign_ts_backend__memcpy(void* target, void* source, size_t size) ZIRAN_ASM_SYMBOL("memcpy");
+void zir_foreign_ts_backend__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* format, ...) ZIRAN_ASM_SYMBOL("Diagnostic");
+ZirSourceSpan zir_foreign_ts_backend__Span(uint8_t* path, int32_t line, int32_t column) ZIRAN_ASM_SYMBOL("Span");
 #include "ziran_compiler.h"
 static uint8_t* ts_backend_CString(String text) ZIRAN_MAYBE_UNUSED;
 static void ts_backend_Put(Emitter* out, String text) ZIRAN_MAYBE_UNUSED;

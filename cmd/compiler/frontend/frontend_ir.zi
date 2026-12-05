@@ -1,3 +1,4 @@
+#import, file "../host/foreign_ir.zi";
 // Compiler IR allocation, lookup, and frontend type caches.
 IR :: #import, file "../ir/ir.zi";
 using Parser :: #import, file "parse_types.zi";
@@ -16,34 +17,20 @@ libc :: #system_library "libc";
 
 AllocateOrExit :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
 CompilerContextCurrent :: () -> *u8 #foreign compiler "CompilerContextCurrent";
-CompilerContextDispose :: (context_local: *u8) #foreign compiler "CompilerContextDispose";
 CompilerContextRelease :: (context_local: *u8) #foreign compiler "CompilerContextRelease";
-CompilerContextRetain :: (context_local: *u8) #foreign compiler "CompilerContextRetain";
 CompilerContextSelect :: (context_local: *u8) -> *u8 #foreign compiler "CompilerContextSelect";
 CompilerCurrentStorage :: (key: s32, size: usize, destroy: CoreCallback0) -> *void #foreign compiler "CompilerCurrentStorage";
 CompilerMemoryCleanup :: (pointer: *void, destroy: CoreCallback0) #foreign compiler "CompilerMemoryCleanup";
 CompilerThreadStorage :: (thread: *Support.CompilerThread, key: s32, size: usize, destroy: CoreCallback0) -> *void #foreign compiler "CompilerThreadStorage";
 Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, format: *u8, varargs: ..any) #foreign compiler "Diagnostic";
-DiagnosticOutOfMemory :: () #foreign compiler "DiagnosticOutOfMemory";
-KeepParameters :: (text: *u8) -> *u8 #foreign compiler "KeepParameters";
-ProfileCount :: (counter: *u8) #foreign compiler "ProfileCount";
-ScalarType :: (type: *u8) -> *u8 #foreign compiler "ScalarType";
-ExpandRecordInserts :: (module: *IR.ZirModule, record: *IR.ZirType) -> s32 #foreign compiler "ExpandRecordInserts";
 ReflectionRecordAt :: (module: *IR.ZirModule, type: *u8, temporary: *IR.ZirType, owner: **IR.ZirModule) -> *IR.ZirType #foreign compiler "ReflectionRecordAt";
-TypeLayout :: (module: *IR.ZirModule, type: *u8, size: *usize, alignment: *usize) -> s32 #foreign compiler "TypeLayout";
-local_storage_error :: (module: *IR.ZirModule, type: *u8) -> *u8 #foreign compiler "private_check_local_storage_error";
-record_field_type_at_use :: (module: *IR.ZirModule, record_owner: *IR.ZirModule, record_name: *u8, field_type: *u8, size: usize) -> s32 #foreign compiler "private_check_record_field_type_at_use";
-SpanPath :: (span: IR.ZirSourceSpan) -> *u8 #foreign compiler "SpanPath";
 exit :: (__status: s32) #foreign libc "exit";
 fprintf :: (__stream: *void, __format: *u8, varargs: ..any) -> s32 #foreign libc "fprintf";
 fread :: (__ptr: *void, __size: usize, __n: usize, __stream: *void) -> usize #foreign libc "fread";
-getenv :: (__name: *u8) -> *u8 #foreign libc "getenv";
 memcmp :: (__s1: *void, __s2: *void, __n: usize) -> s32 #foreign libc "memcmp";
 memcpy :: (__dest: *void, __src: *void, __n: usize) -> *void #foreign libc "memcpy";
 memmove :: (__dest: *void, __src: *void, __n: usize) -> *void #foreign libc "memmove";
 memset :: (__s: *void, __c: s32, __n: usize) -> *void #foreign libc "memset";
-split_top_level :: (s: *u8, parts: *u8, max: s32, part_size: usize) -> s32 #foreign compiler "split_top_level";
-strcmp :: (__s1: *u8, __s2: *u8) -> s32 #foreign libc "strcmp";
 strnlen :: (__string: *u8, __maxlen: usize) -> usize #foreign libc "strnlen";
 
 CoreCallback0 :: #type (a0: *void) #c_call;
@@ -299,7 +286,6 @@ ParserSet22 :: (p: **IR.ZirTypeField, value: *IR.ZirTypeField) -> *IR.ZirTypeFie
 ParserSet23 :: (p: *s64, value: s64) -> s64 { p[0] = value; return value }
 
 CompilerThreadStateAddress :: () -> *Support.CompilerThread #foreign compiler "CompilerThreadStateAddress";
-S15FlagTake :: (flag: *void) -> s32 #foreign compiler "S15FlagTake";
 CompilerAtomicFlagTestAndSet :: (flag: *u8) -> bool { return S15FlagTake(cast(*void)flag) != 0 }
 CompilerAtomicFlagClear :: (flag: *u8) { S15FlagClear(cast(*void)flag) }
 
@@ -391,7 +377,6 @@ same_file_bytes :: (left: *u8, right: *u8) -> s32 {
     return same_file_bytes_with_buffers(left, right, buffers)
 }
 
-CompilerDirectoryOpen :: (path: *u8) -> *void #foreign compiler "CompilerDirectoryOpen";
 
 // Only regular files can carry a marker. Hidden entries and directories
 // reached through links are skipped by the target's directory policy.

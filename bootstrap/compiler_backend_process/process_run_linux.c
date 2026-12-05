@@ -17,91 +17,23 @@ static inline int32_t ZiShrS32(int32_t a, uint64_t s, int w) {
 #endif
 #endif
 #include "c_string.h"
-#ifdef __APPLE__
-int32_t zir_foreign_process_run_linux__ForkRaw(void) __asm__("_fork");
-#else
-int32_t zir_foreign_process_run_linux__ForkRaw(void) __asm__("fork");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_process_run_linux__DupRaw(int32_t source, int32_t destination) __asm__("_dup2");
-#else
-int32_t zir_foreign_process_run_linux__DupRaw(int32_t source, int32_t destination) __asm__("dup2");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_process_run_linux__CloseRaw(int32_t fd) __asm__("_close");
-#else
-int32_t zir_foreign_process_run_linux__CloseRaw(int32_t fd) __asm__("close");
-#endif
-#ifdef __APPLE__
-ptrdiff_t zir_foreign_process_run_linux__ReadRaw(int32_t fd, uint8_t* output, size_t count) __asm__("_read");
-#else
-ptrdiff_t zir_foreign_process_run_linux__ReadRaw(int32_t fd, uint8_t* output, size_t count) __asm__("read");
-#endif
-#ifdef __APPLE__
-ptrdiff_t zir_foreign_process_run_linux__WriteRaw(int32_t fd, uint8_t* input, size_t count) __asm__("_write");
-#else
-ptrdiff_t zir_foreign_process_run_linux__WriteRaw(int32_t fd, uint8_t* input, size_t count) __asm__("write");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_process_run_linux__OpenRaw(uint8_t* path, int32_t flags, ...) __asm__("_open");
-#else
-int32_t zir_foreign_process_run_linux__OpenRaw(uint8_t* path, int32_t flags, ...) __asm__("open");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_process_run_linux__ExecRaw(uint8_t* path, ProcessArgumentSlot* arguments) __asm__("_execvp");
-#else
-int32_t zir_foreign_process_run_linux__ExecRaw(uint8_t* path, ProcessArgumentSlot* arguments) __asm__("execvp");
-#endif
-#ifdef __APPLE__
-void zir_foreign_process_run_linux__ExitRaw(int32_t code) __asm__("__exit");
-#else
-void zir_foreign_process_run_linux__ExitRaw(int32_t code) __asm__("_exit");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_process_run_linux__WaitRaw(int32_t pid, int32_t* status, int32_t options) __asm__("_waitpid");
-#else
-int32_t zir_foreign_process_run_linux__WaitRaw(int32_t pid, int32_t* status, int32_t options) __asm__("waitpid");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_process_run_linux__KillRaw(int32_t pid, int32_t signal_number) __asm__("_kill");
-#else
-int32_t zir_foreign_process_run_linux__KillRaw(int32_t pid, int32_t signal_number) __asm__("kill");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_process_run_linux__ChangeDirectoryRaw(uint8_t* path) __asm__("_chdir");
-#else
-int32_t zir_foreign_process_run_linux__ChangeDirectoryRaw(uint8_t* path) __asm__("chdir");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_process_run_linux__SetEnvironmentRaw(uint8_t* name, uint8_t* value, int32_t overwrite) __asm__("_setenv");
-#else
-int32_t zir_foreign_process_run_linux__SetEnvironmentRaw(uint8_t* name, uint8_t* value, int32_t overwrite) __asm__("setenv");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_process_run_linux__UnsetEnvironmentRaw(uint8_t* name) __asm__("_unsetenv");
-#else
-int32_t zir_foreign_process_run_linux__UnsetEnvironmentRaw(uint8_t* name) __asm__("unsetenv");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_process_run_linux__SessionRaw(void) __asm__("_setsid");
-#else
-int32_t zir_foreign_process_run_linux__SessionRaw(void) __asm__("setsid");
-#endif
-#ifdef __APPLE__
-SignalHandler zir_foreign_process_run_linux__SignalRaw(int32_t signal_number, SignalHandler handler) __asm__("_signal");
-#else
-SignalHandler zir_foreign_process_run_linux__SignalRaw(int32_t signal_number, SignalHandler handler) __asm__("signal");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_process_run_linux__Pipe2Raw(int32_t* fds, int32_t flags) __asm__("_pipe2");
-#else
-int32_t zir_foreign_process_run_linux__Pipe2Raw(int32_t* fds, int32_t flags) __asm__("pipe2");
-#endif
-#ifdef __APPLE__
-int32_t* zir_foreign_process_run_linux__ErrnoRaw(void) __asm__("___errno_location");
-#else
-int32_t* zir_foreign_process_run_linux__ErrnoRaw(void) __asm__("__errno_location");
-#endif
+int32_t zir_foreign_process_run_linux__ForkRaw(void) ZIRAN_ASM_SYMBOL("fork");
+int32_t zir_foreign_process_run_linux__DupRaw(int32_t source, int32_t destination) ZIRAN_ASM_SYMBOL("dup2");
+int32_t zir_foreign_process_run_linux__CloseRaw(int32_t fd) ZIRAN_ASM_SYMBOL("close");
+ptrdiff_t zir_foreign_process_run_linux__ReadRaw(int32_t fd, uint8_t* output, size_t count) ZIRAN_ASM_SYMBOL("read");
+ptrdiff_t zir_foreign_process_run_linux__WriteRaw(int32_t fd, uint8_t* input, size_t count) ZIRAN_ASM_SYMBOL("write");
+int32_t zir_foreign_process_run_linux__OpenRaw(uint8_t* path, int32_t flags, ...) ZIRAN_ASM_SYMBOL("open");
+int32_t zir_foreign_process_run_linux__ExecRaw(uint8_t* path, ProcessArgumentSlot* arguments) ZIRAN_ASM_SYMBOL("execvp");
+void zir_foreign_process_run_linux__ExitRaw(int32_t code) ZIRAN_ASM_SYMBOL("_exit");
+int32_t zir_foreign_process_run_linux__WaitRaw(int32_t pid, int32_t* status, int32_t options) ZIRAN_ASM_SYMBOL("waitpid");
+int32_t zir_foreign_process_run_linux__KillRaw(int32_t pid, int32_t signal_number) ZIRAN_ASM_SYMBOL("kill");
+int32_t zir_foreign_process_run_linux__ChangeDirectoryRaw(uint8_t* path) ZIRAN_ASM_SYMBOL("chdir");
+int32_t zir_foreign_process_run_linux__SetEnvironmentRaw(uint8_t* name, uint8_t* value, int32_t overwrite) ZIRAN_ASM_SYMBOL("setenv");
+int32_t zir_foreign_process_run_linux__UnsetEnvironmentRaw(uint8_t* name) ZIRAN_ASM_SYMBOL("unsetenv");
+int32_t zir_foreign_process_run_linux__SessionRaw(void) ZIRAN_ASM_SYMBOL("setsid");
+SignalHandler zir_foreign_process_run_linux__SignalRaw(int32_t signal_number, SignalHandler handler) ZIRAN_ASM_SYMBOL("signal");
+int32_t zir_foreign_process_run_linux__Pipe2Raw(int32_t* fds, int32_t flags) ZIRAN_ASM_SYMBOL("pipe2");
+int32_t* zir_foreign_process_run_linux__ErrnoRaw(void) ZIRAN_ASM_SYMBOL("__errno_location");
 #include "ziran_compiler.h"
 static int64_t process_run_linux_Put(Prepared* prepared, String text) ZIRAN_MAYBE_UNUSED;
 static bool process_run_linux_Prepare(ProcessOptions options, Prepared* prepared) ZIRAN_MAYBE_UNUSED;

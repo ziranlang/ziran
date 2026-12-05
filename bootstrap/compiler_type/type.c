@@ -3,11 +3,7 @@
 #include <stdbool.h>
 #include "zir_string.h"
 #include "type.h"
-#ifdef __APPLE__
-int32_t zir_foreign_type__IsAlnum(int32_t byte) __asm__("_isalnum");
-#else
-int32_t zir_foreign_type__IsAlnum(int32_t byte) __asm__("isalnum");
-#endif
+int32_t zir_foreign_type__IsAlnum(int32_t byte) ZIRAN_ASM_SYMBOL("isalnum");
 #include "ziran_compiler.h"
 static int64_t type_VectorIndex(String name) ZIRAN_MAYBE_UNUSED;
 static bool type_VectorIdentifierByte(uint8_t byte) ZIRAN_MAYBE_UNUSED;

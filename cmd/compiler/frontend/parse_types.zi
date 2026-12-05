@@ -1,3 +1,4 @@
+#import, file "../host/foreign.zi";
 // Parser records shared by source parsing, discovery, and condition selection.
 using IR :: #import, file "../ir/ir.zi";
 
@@ -447,10 +448,6 @@ ParserCString :: (text: string) -> *u8 { return ParserTextView(text).data }
 compiler :: #system_library "ziran";
 Destroy :: #type (memory: *void) #c_call;
 CompilerContextScratch :: (key: *void, destroy: Destroy) -> *void #foreign compiler "CompilerContextScratch";
-CompilerScratchTake :: (pool: *void) -> *void #foreign compiler "CompilerScratchTake";
-CompilerScratchPut :: (pool: *void, memory: *void) -> s32 #foreign compiler "CompilerScratchPut";
-CompilerMemoryRecovering :: () -> s32 #foreign compiler "CompilerMemoryRecovering";
-CompilerFree :: (memory: *void) #foreign compiler "CompilerFree";
 DestroyScratch :: (memory: *void) { CompilerFree(memory) }
 AllocateOrExit :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
 

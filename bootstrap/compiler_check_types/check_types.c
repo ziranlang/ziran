@@ -18,41 +18,13 @@ static inline uint64_t ZiDivU64(uint64_t a, uint64_t b) {
 #endif
 #endif
 #include "foreign.h"
-#ifdef __APPLE__
-size_t zir_foreign_check_types__LibcStringLength(uint8_t* text) __asm__("_strlen");
-#else
-size_t zir_foreign_check_types__LibcStringLength(uint8_t* text) __asm__("strlen");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_check_types__CompilerContextScratch(void* key, Destroy destroy) __asm__("_CompilerContextScratch");
-#else
-void* zir_foreign_check_types__CompilerContextScratch(void* key, Destroy destroy) __asm__("CompilerContextScratch");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_check_types__CompilerScratchTake(void* pool) __asm__("_CompilerScratchTake");
-#else
-void* zir_foreign_check_types__CompilerScratchTake(void* pool) __asm__("CompilerScratchTake");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_check_types__CompilerScratchPut(void* pool, void* memory) __asm__("_CompilerScratchPut");
-#else
-int32_t zir_foreign_check_types__CompilerScratchPut(void* pool, void* memory) __asm__("CompilerScratchPut");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_check_types__AllocateOrExit(size_t size) __asm__("_AllocateOrExit");
-#else
-void* zir_foreign_check_types__AllocateOrExit(size_t size) __asm__("AllocateOrExit");
-#endif
-#ifdef __APPLE__
-void zir_encoded_foreign_19108789556731e9____ziran_foreign_8(void* memory) __asm__("_CompilerFree");
-#else
-void zir_encoded_foreign_19108789556731e9____ziran_foreign_8(void* memory) __asm__("CompilerFree");
-#endif
-#ifdef __APPLE__
-int32_t zir_encoded_foreign_19108789556731e9____ziran_foreign_9(void) __asm__("_CompilerMemoryRecovering");
-#else
-int32_t zir_encoded_foreign_19108789556731e9____ziran_foreign_9(void) __asm__("CompilerMemoryRecovering");
-#endif
+size_t zir_foreign_check_types__LibcStringLength(uint8_t* text) ZIRAN_ASM_SYMBOL("strlen");
+void* zir_foreign_check_types__CompilerContextScratch(void* key, Destroy destroy) ZIRAN_ASM_SYMBOL("CompilerContextScratch");
+void* zir_foreign_check_types__AllocateOrExit(size_t size) ZIRAN_ASM_SYMBOL("AllocateOrExit");
+void zir_encoded_foreign_19108789556731e9____ziran_foreign_6(void* memory) ZIRAN_ASM_SYMBOL("CompilerFree");
+int32_t zir_encoded_foreign_19108789556731e9____ziran_foreign_7(void) ZIRAN_ASM_SYMBOL("CompilerMemoryRecovering");
+void* zir_encoded_foreign_19108789556731e9____ziran_foreign_8(void* pool) ZIRAN_ASM_SYMBOL("CompilerScratchTake");
+int32_t zir_encoded_foreign_19108789556731e9____ziran_foreign_9(void* pool, void* memory) ZIRAN_ASM_SYMBOL("CompilerScratchPut");
 #include "ziran_compiler.h"
 static void check_types_CheckDestroy(void* memory) ZIRAN_MAYBE_UNUSED;
 
@@ -299,16 +271,16 @@ check_types_CheckCStringLength(uint8_t* text)
 static void
 check_types_CheckDestroy(void* memory)
 {
-    zir_encoded_foreign_19108789556731e9____ziran_foreign_8(memory);
+    zir_encoded_foreign_19108789556731e9____ziran_foreign_6(memory);
 }
 
 void*
 check_types_CheckScratchTake(uint8_t* key, size_t size)
 {
     void* memory = (void *)0;
-    if (zir_encoded_foreign_19108789556731e9____ziran_foreign_9() == 0) {
+    if (zir_encoded_foreign_19108789556731e9____ziran_foreign_7() == 0) {
         void* pool = zir_foreign_check_types__CompilerContextScratch((void*)(key), check_types_CheckDestroy);
-        memory = zir_foreign_check_types__CompilerScratchTake(pool);
+        memory = zir_encoded_foreign_19108789556731e9____ziran_foreign_8(pool);
     }
     if (memory == ((void *)0)) {
         memory = zir_foreign_check_types__AllocateOrExit(size);
@@ -319,11 +291,11 @@ check_types_CheckScratchTake(uint8_t* key, size_t size)
 void
 check_types_CheckScratchRelease(uint8_t* key, void* memory)
 {
-    if (zir_encoded_foreign_19108789556731e9____ziran_foreign_9() == 0) {
+    if (zir_encoded_foreign_19108789556731e9____ziran_foreign_7() == 0) {
         void* pool = zir_foreign_check_types__CompilerContextScratch((void*)(key), check_types_CheckDestroy);
-        if (zir_foreign_check_types__CompilerScratchPut(pool, memory) != 0) {
+        if (zir_encoded_foreign_19108789556731e9____ziran_foreign_9(pool, memory) != 0) {
             return;
         }
     }
-    zir_encoded_foreign_19108789556731e9____ziran_foreign_8(memory);
+    zir_encoded_foreign_19108789556731e9____ziran_foreign_6(memory);
 }

@@ -29,96 +29,24 @@ static inline uint64_t ZiShl64(uint64_t a, uint64_t s, int w) {
 #endif
 #endif
 #include "foreign.h"
-#ifdef __APPLE__
-void zir_foreign_simd_metadata__free(void* memory) __asm__("_free");
-#else
-void zir_foreign_simd_metadata__free(void* memory) __asm__("free");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_simd_metadata__memcpy(void* dst, void* src, size_t count) __asm__("_memcpy");
-#else
-void* zir_foreign_simd_metadata__memcpy(void* dst, void* src, size_t count) __asm__("memcpy");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_simd_metadata__memset(void* dst, int32_t value, size_t count) __asm__("_memset");
-#else
-void* zir_foreign_simd_metadata__memset(void* dst, int32_t value, size_t count) __asm__("memset");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_simd_metadata__memcmp(void* a, void* b, size_t count) __asm__("_memcmp");
-#else
-int32_t zir_foreign_simd_metadata__memcmp(void* a, void* b, size_t count) __asm__("memcmp");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_simd_metadata__strcmp(uint8_t* a, uint8_t* b) __asm__("_strcmp");
-#else
-int32_t zir_foreign_simd_metadata__strcmp(uint8_t* a, uint8_t* b) __asm__("strcmp");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_simd_metadata__AllocateOrExit(size_t size) __asm__("_AllocateOrExit");
-#else
-void* zir_foreign_simd_metadata__AllocateOrExit(size_t size) __asm__("AllocateOrExit");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_simd_metadata__ScalarType(uint8_t* type) __asm__("_ScalarType");
-#else
-uint8_t* zir_foreign_simd_metadata__ScalarType(uint8_t* type) __asm__("ScalarType");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_simd_metadata__SliceElementType(uint8_t* type, uint8_t* element, size_t size) __asm__("_SliceElementType");
-#else
-int32_t zir_foreign_simd_metadata__SliceElementType(uint8_t* type, uint8_t* element, size_t size) __asm__("SliceElementType");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_simd_metadata__ArrayElementType(uint8_t* type, uint8_t* element, size_t size, int32_t* capacity) __asm__("_ArrayElementType");
-#else
-int32_t zir_foreign_simd_metadata__ArrayElementType(uint8_t* type, uint8_t* element, size_t size, int32_t* capacity) __asm__("ArrayElementType");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_simd_metadata__VectorType(uint8_t* type, ZirVector* vector) __asm__("_VectorType");
-#else
-int32_t zir_foreign_simd_metadata__VectorType(uint8_t* type, ZirVector* vector) __asm__("VectorType");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_simd_metadata__VectorTypeName(uint8_t* lane, int32_t lanes) __asm__("_VectorTypeName");
-#else
-uint8_t* zir_foreign_simd_metadata__VectorTypeName(uint8_t* lane, int32_t lanes) __asm__("VectorTypeName");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_simd_metadata__NativeVectorName(uint8_t* lane) __asm__("_NativeVectorName");
-#else
-uint8_t* zir_foreign_simd_metadata__NativeVectorName(uint8_t* lane) __asm__("NativeVectorName");
-#endif
-#ifdef __APPLE__
-void zir_foreign_simd_metadata__ZirSimdInitialize(SimdInitializer initialize) __asm__("_ZirSimdInitialize");
-#else
-void zir_foreign_simd_metadata__ZirSimdInitialize(SimdInitializer initialize) __asm__("ZirSimdInitialize");
-#endif
-#ifdef __APPLE__
-int32_t zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_17(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0, size_t ziran_keyword___n_0) __asm__("_strncmp");
-#else
-int32_t zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_17(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0, size_t ziran_keyword___n_0) __asm__("strncmp");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_18(uint8_t* dst, uint8_t* src) __asm__("_strcpy");
-#else
-uint8_t* zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_18(uint8_t* dst, uint8_t* src) __asm__("strcpy");
-#endif
-#ifdef __APPLE__
-size_t zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_19(uint8_t* ziran_keyword___s_0) __asm__("_strlen");
-#else
-size_t zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_19(uint8_t* ziran_keyword___s_0) __asm__("strlen");
-#endif
-#ifdef __APPLE__
-int32_t zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_20(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) __asm__("_snprintf");
-#else
-int32_t zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_20(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) __asm__("snprintf");
-#endif
-#ifdef __APPLE__
-uint32_t zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_21(void* type) __asm__("_ScalarWidthZiran");
-#else
-uint32_t zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_21(void* type) __asm__("ScalarWidthZiran");
-#endif
+void zir_foreign_simd_metadata__free(void* memory) ZIRAN_ASM_SYMBOL("free");
+void* zir_foreign_simd_metadata__memcpy(void* dst, void* src, size_t count) ZIRAN_ASM_SYMBOL("memcpy");
+void* zir_foreign_simd_metadata__memset(void* dst, int32_t value, size_t count) ZIRAN_ASM_SYMBOL("memset");
+int32_t zir_foreign_simd_metadata__memcmp(void* a, void* b, size_t count) ZIRAN_ASM_SYMBOL("memcmp");
+void* zir_foreign_simd_metadata__AllocateOrExit(size_t size) ZIRAN_ASM_SYMBOL("AllocateOrExit");
+int32_t zir_foreign_simd_metadata__VectorType(uint8_t* type, ZirVector* vector) ZIRAN_ASM_SYMBOL("VectorType");
+void zir_foreign_simd_metadata__ZirSimdInitialize(SimdInitializer initialize) ZIRAN_ASM_SYMBOL("ZirSimdInitialize");
+int32_t zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_11(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0) ZIRAN_ASM_SYMBOL("strcmp");
+int32_t zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_12(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0, size_t ziran_keyword___n_0) ZIRAN_ASM_SYMBOL("strncmp");
+uint8_t* zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_13(uint8_t* type) ZIRAN_ASM_SYMBOL("ScalarType");
+uint8_t* zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_14(uint8_t* dst, uint8_t* src) ZIRAN_ASM_SYMBOL("strcpy");
+int32_t zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_15(uint8_t* type, uint8_t* element, size_t element_size) ZIRAN_ASM_SYMBOL("SliceElementType");
+int32_t zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_16(uint8_t* type, uint8_t* element, size_t element_size, int32_t* capacity) ZIRAN_ASM_SYMBOL("ArrayElementType");
+size_t zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_17(uint8_t* ziran_keyword___s_0) ZIRAN_ASM_SYMBOL("strlen");
+int32_t zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_18(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) ZIRAN_ASM_SYMBOL("snprintf");
+uint32_t zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_19(void* type) ZIRAN_ASM_SYMBOL("ScalarWidthZiran");
+uint8_t* zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_20(uint8_t* lane, int32_t lanes) ZIRAN_ASM_SYMBOL("VectorTypeName");
+uint8_t* zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_21(uint8_t* lane) ZIRAN_ASM_SYMBOL("NativeVectorName");
 #include "ziran_compiler.h"
 static uint8_t* simd_metadata_CStr(String s) ZIRAN_MAYBE_UNUSED;
 static uint8_t* simd_metadata_PtrAdd(uint8_t* base, size_t offset) ZIRAN_MAYBE_UNUSED;
@@ -333,7 +261,7 @@ SimdLaneKind(ZirVector* vector)
         String value_4 = value_1;
         value_2 = ((StaticText*)(&(value_4)))->data;
     }
-    if (zir_foreign_simd_metadata__strcmp(value_0, value_2) == 0) {
+    if (zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_11(value_0, value_2) == 0) {
         return 0;
     }
     uint8_t* value_5 = (uint8_t*)vector->lane;
@@ -343,7 +271,7 @@ SimdLaneKind(ZirVector* vector)
         String value_9 = value_6;
         value_7 = ((StaticText*)(&(value_9)))->data;
     }
-    if (zir_foreign_simd_metadata__strcmp(value_5, value_7) == 0) {
+    if (zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_11(value_5, value_7) == 0) {
         return 1;
     }
     uint8_t* value_10 = (uint8_t*)vector->lane;
@@ -353,7 +281,7 @@ SimdLaneKind(ZirVector* vector)
         String value_14 = value_11;
         value_12 = ((StaticText*)(&(value_14)))->data;
     }
-    if (zir_foreign_simd_metadata__strcmp(value_10, value_12) == 0) {
+    if (zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_11(value_10, value_12) == 0) {
         return 2;
     }
     uint8_t* value_15 = (uint8_t*)vector->lane;
@@ -363,7 +291,7 @@ SimdLaneKind(ZirVector* vector)
         String value_19 = value_16;
         value_17 = ((StaticText*)(&(value_19)))->data;
     }
-    if (zir_foreign_simd_metadata__strcmp(value_15, value_17) == 0) {
+    if (zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_11(value_15, value_17) == 0) {
         return 3;
     }
     uint8_t* value_20 = (uint8_t*)vector->lane;
@@ -373,7 +301,7 @@ SimdLaneKind(ZirVector* vector)
         String value_24 = value_21;
         value_22 = ((StaticText*)(&(value_24)))->data;
     }
-    if (zir_foreign_simd_metadata__strcmp(value_20, value_22) == 0) {
+    if (zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_11(value_20, value_22) == 0) {
         return 4;
     }
     uint8_t* value_25 = (uint8_t*)vector->lane;
@@ -383,7 +311,7 @@ SimdLaneKind(ZirVector* vector)
         String value_29 = value_26;
         value_27 = ((StaticText*)(&(value_29)))->data;
     }
-    if (zir_foreign_simd_metadata__strcmp(value_25, value_27) == 0) {
+    if (zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_11(value_25, value_27) == 0) {
         return 5;
     }
     uint8_t* value_30 = (uint8_t*)vector->lane;
@@ -393,7 +321,7 @@ SimdLaneKind(ZirVector* vector)
         String value_34 = value_31;
         value_32 = ((StaticText*)(&(value_34)))->data;
     }
-    if (zir_foreign_simd_metadata__strcmp(value_30, value_32) == 0) {
+    if (zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_11(value_30, value_32) == 0) {
         return 6;
     }
     uint8_t* value_35 = (uint8_t*)vector->lane;
@@ -403,7 +331,7 @@ SimdLaneKind(ZirVector* vector)
         String value_39 = value_36;
         value_37 = ((StaticText*)(&(value_39)))->data;
     }
-    if (zir_foreign_simd_metadata__strcmp(value_35, value_37) == 0) {
+    if (zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_11(value_35, value_37) == 0) {
         return 7;
     }
     uint8_t* value_40 = (uint8_t*)vector->lane;
@@ -413,7 +341,7 @@ SimdLaneKind(ZirVector* vector)
         String value_44 = value_41;
         value_42 = ((StaticText*)(&(value_44)))->data;
     }
-    if (zir_foreign_simd_metadata__strcmp(value_40, value_42) == 0) {
+    if (zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_11(value_40, value_42) == 0) {
         return 8;
     }
     uint8_t* value_45 = (uint8_t*)vector->lane;
@@ -423,7 +351,7 @@ SimdLaneKind(ZirVector* vector)
         String value_49 = value_46;
         value_47 = ((StaticText*)(&(value_49)))->data;
     }
-    if (zir_foreign_simd_metadata__strcmp(value_45, value_47) == 0) {
+    if (zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_11(value_45, value_47) == 0) {
         return 9;
     }
     return -1;
@@ -453,7 +381,7 @@ SimdOpNamed(uint8_t* name)
         int32_t range_last_4 = 67;
         int32_t i = range_first_4;
         if (i <= range_last_4) for (;;) {
-            if (zir_foreign_simd_metadata__strcmp(name, (uint8_t*)(g_ops[i]).name) == 0) {
+            if (zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_11(name, (uint8_t*)(g_ops[i]).name) == 0) {
                 return &(g_ops[i]);
             }
             if (i == range_last_4) {
@@ -478,7 +406,7 @@ SimdOpChecked(uint8_t* name)
             String value_5 = value_2;
             value_3 = ((StaticText*)(&(value_5)))->data;
         }
-        bool value_6 = zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_17(name, value_3, 8) != 0;
+        bool value_6 = zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_12(name, value_3, 8) != 0;
         value_1 = value_6;
     }
     if (value_1) {
@@ -498,7 +426,7 @@ SimdOpChecked(uint8_t* name)
         int32_t i = range_first_5;
         if (i <= range_last_5) for (;;) {
             bool value_11 = ((g_ops[i]).snake)[0] == rest[0];
-            if (value_11 && zir_foreign_simd_metadata__strcmp(rest, (uint8_t*)(g_ops[i]).snake) == 0) {
+            if (value_11 && zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_11(rest, (uint8_t*)(g_ops[i]).snake) == 0) {
                 return &(g_ops[i]);
             }
             if (i == range_last_5) {
@@ -523,7 +451,7 @@ SimdModule(ZirModule* module)
             String value_5 = value_2;
             value_3 = ((StaticText*)(&(value_5)))->data;
         }
-        bool value_6 = zir_foreign_simd_metadata__strcmp(&(module->standard_name[0]), value_3) == 0;
+        bool value_6 = zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_11(&(module->standard_name[0]), value_3) == 0;
         value_1 = value_6;
     }
     int32_t value_7 = 0;
@@ -569,14 +497,14 @@ SimdMemory(uint8_t* type, uint8_t* element, size_t size, int32_t* capacity)
     if (type == ((void *)0)) {
         return 0;
     }
-    uint8_t* value_0 = zir_foreign_simd_metadata__ScalarType(type);
+    uint8_t* value_0 = zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_13(type);
     String value_1 = StringLiteral("string");
     uint8_t* value_2 = (void *)0;
     {
         String value_4 = value_1;
         value_2 = ((StaticText*)(&(value_4)))->data;
     }
-    if (zir_foreign_simd_metadata__strcmp(value_0, value_2) == 0) {
+    if (zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_11(value_0, value_2) == 0) {
         kind = 4;
         String value_5 = StringLiteral("u8");
         uint8_t* value_6 = (void *)0;
@@ -584,10 +512,10 @@ SimdMemory(uint8_t* type, uint8_t* element, size_t size, int32_t* capacity)
             String value_8 = value_5;
             value_6 = ((StaticText*)(&(value_8)))->data;
         }
-        zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_18(&(inner[0]), value_6);
-    } else if (zir_foreign_simd_metadata__SliceElementType(type, &(inner[0]), 128) != 0) {
+        zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_14(&(inner[0]), value_6);
+    } else if (zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_15(type, &(inner[0]), 128) != 0) {
         kind = 1;
-    } else if (zir_foreign_simd_metadata__ArrayElementType(type, &(inner[0]), 128, &(count)) != 0) {
+    } else if (zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_16(type, &(inner[0]), 128, &(count)) != 0) {
         kind = 2;
     } else {
         bool value_9 = type[0] == 42;
@@ -599,7 +527,7 @@ SimdMemory(uint8_t* type, uint8_t* element, size_t size, int32_t* capacity)
                 size_t value_14 = 1;
                 value_11 = (uint8_t*)(((size_t)(value_13) + value_14));
             }
-            bool value_15 = zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_19(value_11) < 128;
+            bool value_15 = zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_17(value_11) < 128;
             value_10 = value_15;
         }
         if (value_10) {
@@ -610,12 +538,12 @@ SimdMemory(uint8_t* type, uint8_t* element, size_t size, int32_t* capacity)
                 size_t value_19 = 1;
                 value_16 = (uint8_t*)(((size_t)(value_18) + value_19));
             }
-            zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_18(&(inner[0]), value_16);
+            zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_14(&(inner[0]), value_16);
         } else {
             return 0;
         }
     }
-    uint8_t* scalar = zir_foreign_simd_metadata__ScalarType(&(inner[0]));
+    uint8_t* scalar = zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_13(&(inner[0]));
     if (element != ((void *)0)) {
         String value_20 = StringLiteral("%s");
         uint8_t* value_21 = (void *)0;
@@ -629,7 +557,7 @@ SimdMemory(uint8_t* type, uint8_t* element, size_t size, int32_t* capacity)
         } else {
             value_24 = &(inner[0]);
         }
-        zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_20(element, size, value_21, value_24);
+        zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_18(element, size, value_21, value_24);
     }
     if (capacity != ((void *)0)) {
         int32_t* value_25 = &((*(capacity)));
@@ -647,11 +575,11 @@ simd_metadata_IntegerScalar(uint8_t* type)
         String value_3 = value_0;
         value_1 = ((StaticText*)(&(value_3)))->data;
     }
-    if (zir_foreign_simd_metadata__strcmp(type, value_1) == 0) {
+    if (zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_11(type, value_1) == 0) {
         return true;
     }
-    uint8_t* scalar = zir_foreign_simd_metadata__ScalarType(type);
-    bool value_4 = zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_21((void*)(scalar)) > 0U;
+    uint8_t* scalar = zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_13(type);
+    bool value_4 = zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_19((void*)(scalar)) > 0U;
     bool value_5 = value_4;
     if (!value_5) {
         String value_6 = StringLiteral("isize");
@@ -660,7 +588,7 @@ simd_metadata_IntegerScalar(uint8_t* type)
             String value_9 = value_6;
             value_7 = ((StaticText*)(&(value_9)))->data;
         }
-        bool value_10 = zir_foreign_simd_metadata__strcmp(scalar, value_7) == 0;
+        bool value_10 = zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_11(scalar, value_7) == 0;
         value_5 = value_10;
     }
     bool value_11 = value_5;
@@ -671,7 +599,7 @@ simd_metadata_IntegerScalar(uint8_t* type)
             String value_15 = value_12;
             value_13 = ((StaticText*)(&(value_15)))->data;
         }
-        bool value_16 = zir_foreign_simd_metadata__strcmp(scalar, value_13) == 0;
+        bool value_16 = zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_11(scalar, value_13) == 0;
         value_11 = value_16;
     }
     return value_11;
@@ -681,7 +609,7 @@ static bool
 simd_metadata_LaneOperand(ZirVector* vector, SimdOperand* operand)
 {
     uint8_t* type = (uint8_t*)operand->type;
-    uint8_t* scalar = zir_foreign_simd_metadata__ScalarType(type);
+    uint8_t* scalar = zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_13(type);
     if (vector->is_float != 0) {
         String value_0 = StringLiteral("real");
         uint8_t* value_1 = (void *)0;
@@ -689,7 +617,7 @@ simd_metadata_LaneOperand(ZirVector* vector, SimdOperand* operand)
             String value_3 = value_0;
             value_1 = ((StaticText*)(&(value_3)))->data;
         }
-        bool value_4 = zir_foreign_simd_metadata__strcmp(type, value_1) == 0;
+        bool value_4 = zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_11(type, value_1) == 0;
         bool value_5 = value_4;
         if (!value_5) {
             String value_6 = StringLiteral("integer");
@@ -698,10 +626,10 @@ simd_metadata_LaneOperand(ZirVector* vector, SimdOperand* operand)
                 String value_9 = value_6;
                 value_7 = ((StaticText*)(&(value_9)))->data;
             }
-            bool value_10 = zir_foreign_simd_metadata__strcmp(type, value_7) == 0;
+            bool value_10 = zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_11(type, value_7) == 0;
             value_5 = value_10;
         }
-        bool value_11 = value_5 || zir_foreign_simd_metadata__strcmp(scalar, (uint8_t*)vector->lane) == 0;
+        bool value_11 = value_5 || zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_11(scalar, (uint8_t*)vector->lane) == 0;
         bool value_12 = value_11;
         if (!value_12) {
             String value_13 = StringLiteral("float32");
@@ -710,7 +638,7 @@ simd_metadata_LaneOperand(ZirVector* vector, SimdOperand* operand)
                 String value_16 = value_13;
                 value_14 = ((StaticText*)(&(value_16)))->data;
             }
-            bool value_17 = zir_foreign_simd_metadata__strcmp(scalar, value_14) == 0;
+            bool value_17 = zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_11(scalar, value_14) == 0;
             bool value_18 = value_17;
             if (value_18) {
                 uint8_t* value_19 = (uint8_t*)vector->lane;
@@ -720,7 +648,7 @@ simd_metadata_LaneOperand(ZirVector* vector, SimdOperand* operand)
                     String value_23 = value_20;
                     value_21 = ((StaticText*)(&(value_23)))->data;
                 }
-                bool value_24 = zir_foreign_simd_metadata__strcmp(value_19, value_21) == 0;
+                bool value_24 = zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_11(value_19, value_21) == 0;
                 value_18 = value_24;
             }
             value_12 = value_18;
@@ -733,7 +661,7 @@ simd_metadata_LaneOperand(ZirVector* vector, SimdOperand* operand)
         String value_28 = value_25;
         value_26 = ((StaticText*)(&(value_28)))->data;
     }
-    if (zir_foreign_simd_metadata__strcmp(type, value_26) == 0) {
+    if (zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_11(type, value_26) == 0) {
         if (operand->is_constant == 0) {
             return true;
         }
@@ -771,7 +699,7 @@ simd_metadata_LaneOperand(ZirVector* vector, SimdOperand* operand)
     }
     uint32_t value_38 = 0;
     if (scalar[0] != 0) {
-        uint32_t value_39 = zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_21((void*)(scalar));
+        uint32_t value_39 = zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_19((void*)(scalar));
         value_38 = value_39;
     } else {
         value_38 = 0U;
@@ -780,7 +708,7 @@ simd_metadata_LaneOperand(ZirVector* vector, SimdOperand* operand)
     if (w == 0U) {
         return false;
     }
-    if (zir_foreign_simd_metadata__strcmp(scalar, (uint8_t*)vector->lane) == 0) {
+    if (zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_11(scalar, (uint8_t*)vector->lane) == 0) {
         return true;
     }
     return (int32_t)(w) < vector->lane_bits && (scalar[0] == 117 || vector->is_signed != 0);
@@ -803,8 +731,8 @@ simd_metadata_Wider(ZirVector* vector, int32_t lanes)
         String value_4 = value_1;
         value_2 = ((StaticText*)(&(value_4)))->data;
     }
-    zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_20(&(lane[0]), 8, value_2, ch, (int32_t)((uint32_t)(vector->lane_bits) * 2u));
-    return zir_foreign_simd_metadata__VectorTypeName(&(lane[0]), lanes);
+    zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_18(&(lane[0]), 8, value_2, ch, (int32_t)((uint32_t)(vector->lane_bits) * 2u));
+    return zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_20(&(lane[0]), lanes);
 }
 
 static bool
@@ -908,7 +836,7 @@ simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* operands, int3
             }
             return value_31;
         }
-        if (zir_foreign_simd_metadata__strcmp((uint8_t*)(operands[0]).type, (uint8_t*)(operands[1]).type) != 0) {
+        if (zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_11((uint8_t*)(operands[0]).type, (uint8_t*)(operands[1]).type) != 0) {
             uint8_t** value_39 = message;
             String value_40 = StringLiteral("takes two vectors of one type");
             uint8_t* value_41 = (void *)0;
@@ -934,8 +862,8 @@ simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* operands, int3
                 String value_52 = value_49;
                 value_50 = ((StaticText*)(&(value_52)))->data;
             }
-            zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_20(&(lane[0]), 8, value_50, a.lane_bits);
-            return zir_foreign_simd_metadata__VectorTypeName(&(lane[0]), a.lanes);
+            zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_18(&(lane[0]), 8, value_50, a.lane_bits);
+            return zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_20(&(lane[0]), a.lanes);
         }
         return (uint8_t*)a.name;
     }
@@ -1005,7 +933,7 @@ simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* operands, int3
             value_85 = !value_86;
         }
         bool value_87 = value_85;
-        bool value_88 = value_87 || zir_foreign_simd_metadata__strcmp((uint8_t*)(operands[1]).type, (uint8_t*)(operands[2]).type) != 0;
+        bool value_88 = value_87 || zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_11((uint8_t*)(operands[1]).type, (uint8_t*)(operands[2]).type) != 0;
         if (value_88 || b.lanes != a.lanes || b.lane_bits != a.lane_bits) {
             uint8_t** value_89 = message;
             String value_90 = StringLiteral("takes an integer mask with the vectors' lane width, then two vectors of one type");
@@ -1063,7 +991,7 @@ simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* operands, int3
             bool value_114 = simd_metadata_VectorOf(op, &(operands[0]), &(a));
             value_113 = !value_114;
         }
-        if (value_113 || zir_foreign_simd_metadata__strcmp((uint8_t*)(operands[0]).type, (uint8_t*)(operands[1]).type) != 0) {
+        if (value_113 || zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_11((uint8_t*)(operands[0]).type, (uint8_t*)(operands[1]).type) != 0) {
             uint8_t** value_115 = message;
             String value_116 = StringLiteral("takes an integer vector and a vector of counts of the same type");
             uint8_t* value_117 = (void *)0;
@@ -1143,7 +1071,7 @@ simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* operands, int3
             bool value_152 = simd_metadata_VectorOf(op, &(operands[0]), &(a));
             value_151 = !value_152;
         }
-        if (value_151 || zir_foreign_simd_metadata__strcmp((uint8_t*)(operands[0]).type, (uint8_t*)(operands[1]).type) != 0) {
+        if (value_151 || zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_11((uint8_t*)(operands[0]).type, (uint8_t*)(operands[1]).type) != 0) {
             uint8_t** value_153 = message;
             String value_154 = StringLiteral("takes two integer vectors of one type and a constant byte count");
             uint8_t* value_155 = (void *)0;
@@ -1438,7 +1366,7 @@ simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* operands, int3
     }
     if (((SimdShape)(op->shape)) == SimdShape_SIMD_LOAD) {
         bool value_294 = count != 2 || SimdMemory((uint8_t*)(operands[0]).type, &(element[0]), 128, (void *)0) == 0;
-        bool value_295 = value_294 || zir_foreign_simd_metadata__strcmp(&(element[0]), (uint8_t*)r.lane) != 0;
+        bool value_295 = value_294 || zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_11(&(element[0]), (uint8_t*)r.lane) != 0;
         bool value_296 = value_295;
         if (!value_296) {
             bool value_297 = simd_metadata_IntegerScalar((uint8_t*)(operands[1]).type);
@@ -1479,7 +1407,7 @@ simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* operands, int3
             value_310 = !value_311;
         }
         bool value_312 = value_310 || zir_foreign_simd_metadata__VectorType((uint8_t*)(operands[2]).type, &(a)) == 0;
-        if (value_312 || zir_foreign_simd_metadata__strcmp(&(element[0]), (uint8_t*)a.lane) != 0) {
+        if (value_312 || zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_11(&(element[0]), (uint8_t*)a.lane) != 0) {
             uint8_t** value_313 = message;
             String value_314 = StringLiteral("takes a slice or pointer of the vector's lane type, an index and the vector");
             uint8_t* value_315 = (void *)0;
@@ -1521,7 +1449,7 @@ simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* operands, int3
                 String value_335 = value_332;
                 value_333 = ((StaticText*)(&(value_335)))->data;
             }
-            bool value_336 = zir_foreign_simd_metadata__strcmp(&(element[0]), value_333) != 0;
+            bool value_336 = zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_11(&(element[0]), value_333) != 0;
             bool value_337 = value_336;
             if (value_337) {
                 String value_338 = StringLiteral("u32");
@@ -1530,7 +1458,7 @@ simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* operands, int3
                     String value_341 = value_338;
                     value_339 = ((StaticText*)(&(value_341)))->data;
                 }
-                bool value_342 = zir_foreign_simd_metadata__strcmp(&(element[0]), value_339) != 0;
+                bool value_342 = zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_11(&(element[0]), value_339) != 0;
                 value_337 = value_342;
             }
             bool value_343 = value_337;
@@ -1541,7 +1469,7 @@ simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* operands, int3
                     String value_347 = value_344;
                     value_345 = ((StaticText*)(&(value_347)))->data;
                 }
-                bool value_348 = zir_foreign_simd_metadata__strcmp(&(element[0]), value_345) != 0;
+                bool value_348 = zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_11(&(element[0]), value_345) != 0;
                 value_343 = value_348;
             }
             value_331 = value_343;
@@ -1564,7 +1492,7 @@ simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* operands, int3
             }
             return value_351;
         }
-        return zir_foreign_simd_metadata__VectorTypeName(&(element[0]), a.lanes);
+        return zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_20(&(element[0]), a.lanes);
     }
     bool value_359 = ((SimdShape)(op->shape)) == SimdShape_SIMD_WIDEN_HALF || ((SimdShape)(op->shape)) == SimdShape_SIMD_MUL_WIDE;
     if (value_359 || ((SimdShape)(op->shape)) == SimdShape_SIMD_ADD_PAIRS) {
@@ -1580,7 +1508,7 @@ simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* operands, int3
             bool value_362 = simd_metadata_VectorOf(op, &(operands[0]), &(a));
             value_361 = !value_362;
         }
-        if (value_361 || (count == 2 && zir_foreign_simd_metadata__strcmp((uint8_t*)(operands[0]).type, (uint8_t*)(operands[1]).type) != 0)) {
+        if (value_361 || (count == 2 && zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_11((uint8_t*)(operands[0]).type, (uint8_t*)(operands[1]).type) != 0)) {
             String value_363 = StringView(NULL, 0);
             if (((SimdShape)(op->shape)) == SimdShape_SIMD_MUL_WIDE) {
                 value_363 = StringLiteral("takes two integer vectors of one type with lanes up to 32 bits");
@@ -1638,7 +1566,7 @@ simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* operands, int3
             bool value_386 = simd_metadata_VectorOf(op, &(operands[0]), &(a));
             value_385 = !value_386;
         }
-        bool value_387 = value_385 || zir_foreign_simd_metadata__strcmp((uint8_t*)(operands[0]).type, (uint8_t*)(operands[1]).type) != 0;
+        bool value_387 = value_385 || zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_11((uint8_t*)(operands[0]).type, (uint8_t*)(operands[1]).type) != 0;
         if (value_387 || r.is_float != 0 || (int32_t)((uint32_t)(r.lane_bits) * 2u) != a.lane_bits || r.lanes != (int32_t)((uint32_t)(a.lanes) * 2u)) {
             uint8_t** value_388 = message;
             String value_389 = StringLiteral("takes the narrower result type and two integer vectors of one type");
@@ -1665,7 +1593,7 @@ simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* operands, int3
             bool value_399 = simd_metadata_VectorOf(op, &(operands[0]), &(a));
             value_398 = !value_399;
         }
-        if (value_398 || zir_foreign_simd_metadata__strcmp((uint8_t*)(operands[0]).type, (uint8_t*)(operands[1]).type) != 0) {
+        if (value_398 || zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_11((uint8_t*)(operands[0]).type, (uint8_t*)(operands[1]).type) != 0) {
             uint8_t** value_400 = message;
             String value_401 = StringLiteral("takes two s16 vectors of one type");
             uint8_t* value_402 = (void *)0;
@@ -1689,7 +1617,7 @@ simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* operands, int3
             String value_413 = value_410;
             value_411 = ((StaticText*)(&(value_413)))->data;
         }
-        return zir_foreign_simd_metadata__VectorTypeName(value_411, a.lanes / 2);
+        return zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_20(value_411, a.lanes / 2);
     }
     if (((SimdShape)(op->shape)) == SimdShape_SIMD_MADD_SAT) {
         bool value_414 = count != 2;
@@ -1707,7 +1635,7 @@ simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* operands, int3
                 String value_422 = value_419;
                 value_420 = ((StaticText*)(&(value_422)))->data;
             }
-            bool value_423 = zir_foreign_simd_metadata__strcmp(value_418, value_420) != 0;
+            bool value_423 = zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_11(value_418, value_420) != 0;
             value_417 = value_423;
         }
         if (value_417 || b.lanes != a.lanes) {
@@ -1734,7 +1662,7 @@ simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* operands, int3
             String value_437 = value_434;
             value_435 = ((StaticText*)(&(value_437)))->data;
         }
-        return zir_foreign_simd_metadata__VectorTypeName(value_435, a.lanes / 2);
+        return zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_20(value_435, a.lanes / 2);
     }
     if (((SimdShape)(op->shape)) == SimdShape_SIMD_SAD) {
         bool value_438 = count != 2;
@@ -1742,7 +1670,7 @@ simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* operands, int3
             bool value_439 = simd_metadata_VectorOf(op, &(operands[0]), &(a));
             value_438 = !value_439;
         }
-        if (value_438 || zir_foreign_simd_metadata__strcmp((uint8_t*)(operands[0]).type, (uint8_t*)(operands[1]).type) != 0) {
+        if (value_438 || zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_11((uint8_t*)(operands[0]).type, (uint8_t*)(operands[1]).type) != 0) {
             uint8_t** value_440 = message;
             String value_441 = StringLiteral("takes two u8 vectors of one type");
             uint8_t* value_442 = (void *)0;
@@ -1766,7 +1694,7 @@ simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* operands, int3
             String value_453 = value_450;
             value_451 = ((StaticText*)(&(value_453)))->data;
         }
-        return zir_foreign_simd_metadata__VectorTypeName(value_451, a.lanes / 8);
+        return zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_20(value_451, a.lanes / 8);
     }
     if (((SimdShape)(op->shape)) == SimdShape_SIMD_REDUCE) {
         bool value_454 = count != 1;
@@ -1854,7 +1782,7 @@ simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* operands, int3
                 String value_495 = value_492;
                 value_493 = ((StaticText*)(&(value_495)))->data;
             }
-            bool value_496 = zir_foreign_simd_metadata__strcmp(value_491, value_493) != 0;
+            bool value_496 = zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_11(value_491, value_493) != 0;
             value_490 = value_496;
         }
         if (value_490 || b.lanes != a.lanes) {
@@ -2030,7 +1958,7 @@ simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* operands, int3
             }
             return value_570;
         }
-        return zir_foreign_simd_metadata__VectorTypeName((uint8_t*)a.lane, a.lanes / 2);
+        return zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_20((uint8_t*)a.lane, a.lanes / 2);
     }
     if (((SimdShape)(op->shape)) == SimdShape_SIMD_COMBINE) {
         bool value_578 = count != 2;
@@ -2039,7 +1967,7 @@ simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* operands, int3
             value_578 = !value_579;
         }
         bool value_580 = value_578 || a.bytes != 16;
-        if (value_580 || zir_foreign_simd_metadata__strcmp((uint8_t*)(operands[0]).type, (uint8_t*)(operands[1]).type) != 0) {
+        if (value_580 || zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_11((uint8_t*)(operands[0]).type, (uint8_t*)(operands[1]).type) != 0) {
             uint8_t** value_581 = message;
             String value_582 = StringLiteral("takes two 128-bit vectors of one type");
             uint8_t* value_583 = (void *)0;
@@ -2057,7 +1985,7 @@ simd_metadata_Signature(SimdOp* op, uint8_t* result, SimdOperand* operands, int3
             }
             return value_583;
         }
-        return zir_foreign_simd_metadata__VectorTypeName((uint8_t*)a.lane, (int32_t)((uint32_t)(a.lanes) * 2u));
+        return zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_20((uint8_t*)a.lane, (int32_t)((uint32_t)(a.lanes) * 2u));
     }
     if (((SimdShape)(op->shape)) == SimdShape_SIMD_COUNT) {
         int32_t value_591 = 0;
@@ -2250,7 +2178,7 @@ SimdSignature(SimdOp* op, uint8_t* result, SimdOperand* operands, int32_t count,
     if (value_41 || zir_foreign_simd_metadata__VectorType(type, &(vector)) == 0) {
         return type;
     }
-    return zir_foreign_simd_metadata__NativeVectorName((uint8_t*)vector.lane);
+    return zir_encoded_foreign_fdf4446879b87c08____ziran_foreign_21((uint8_t*)vector.lane);
 }
 
 static void*

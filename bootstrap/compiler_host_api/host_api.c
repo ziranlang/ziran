@@ -17,116 +17,32 @@ static inline uint32_t ZiShl32(uint32_t a, uint64_t s, int w) {
 #endif
 #endif
 #include "foreign.h"
-#ifdef __APPLE__
-size_t zir_encoded_foreign_0b79b29776142680____ziran_foreign_72(uint8_t* ziran_keyword___s_0) __asm__("_strlen");
-#else
-size_t zir_encoded_foreign_0b79b29776142680____ziran_foreign_72(uint8_t* ziran_keyword___s_0) __asm__("strlen");
-#endif
-#ifdef __APPLE__
-size_t zir_encoded_foreign_0b79b29776142680____ziran_foreign_73(void* instance) __asm__("_NativeInstanceStateCount");
-#else
-size_t zir_encoded_foreign_0b79b29776142680____ziran_foreign_73(void* instance) __asm__("NativeInstanceStateCount");
-#endif
-#ifdef __APPLE__
-size_t zir_encoded_foreign_0b79b29776142680____ziran_foreign_74(void* instance) __asm__("_NativeInstanceLiveBytes");
-#else
-size_t zir_encoded_foreign_0b79b29776142680____ziran_foreign_74(void* instance) __asm__("NativeInstanceLiveBytes");
-#endif
-#ifdef __APPLE__
-int32_t zir_encoded_foreign_0b79b29776142680____ziran_foreign_75(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) __asm__("_snprintf");
-#else
-int32_t zir_encoded_foreign_0b79b29776142680____ziran_foreign_75(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) __asm__("snprintf");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_encoded_foreign_0b79b29776142680____ziran_foreign_76(uint8_t* ziran_keyword___s_0, int32_t ziran_keyword___c_0) __asm__("_strchr");
-#else
-uint8_t* zir_encoded_foreign_0b79b29776142680____ziran_foreign_76(uint8_t* ziran_keyword___s_0, int32_t ziran_keyword___c_0) __asm__("strchr");
-#endif
-#ifdef __APPLE__
-int32_t zir_encoded_foreign_0b79b29776142680____ziran_foreign_77(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0, size_t ziran_keyword___n_0) __asm__("_strncmp");
-#else
-int32_t zir_encoded_foreign_0b79b29776142680____ziran_foreign_77(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0, size_t ziran_keyword___n_0) __asm__("strncmp");
-#endif
-#ifdef __APPLE__
-int32_t zir_encoded_foreign_0b79b29776142680____ziran_foreign_78(uint8_t* path, uint64_t* device, uint64_t* inode, int32_t* regular) __asm__("_S15FileIdentity");
-#else
-int32_t zir_encoded_foreign_0b79b29776142680____ziran_foreign_78(uint8_t* path, uint64_t* device, uint64_t* inode, int32_t* regular) __asm__("S15FileIdentity");
-#endif
-#ifdef __APPLE__
-void* zir_encoded_foreign_0b79b29776142680____ziran_foreign_79(uint8_t* path, uint8_t* mode) __asm__("_fopen");
-#else
-void* zir_encoded_foreign_0b79b29776142680____ziran_foreign_79(uint8_t* path, uint8_t* mode) __asm__("fopen");
-#endif
-#ifdef __APPLE__
-int32_t zir_encoded_foreign_0b79b29776142680____ziran_foreign_80(void* stream, ptrdiff_t offset, int32_t whence) __asm__("_fseek");
-#else
-int32_t zir_encoded_foreign_0b79b29776142680____ziran_foreign_80(void* stream, ptrdiff_t offset, int32_t whence) __asm__("fseek");
-#endif
-#ifdef __APPLE__
-int32_t zir_encoded_foreign_0b79b29776142680____ziran_foreign_81(void* stream) __asm__("_fgetc");
-#else
-int32_t zir_encoded_foreign_0b79b29776142680____ziran_foreign_81(void* stream) __asm__("fgetc");
-#endif
-#ifdef __APPLE__
-int32_t zir_encoded_foreign_0b79b29776142680____ziran_foreign_82(void* stream) __asm__("_fclose");
-#else
-int32_t zir_encoded_foreign_0b79b29776142680____ziran_foreign_82(void* stream) __asm__("fclose");
-#endif
-#ifdef __APPLE__
-int32_t zir_encoded_foreign_0b79b29776142680____ziran_foreign_83(void* flag) __asm__("_S15FlagTake");
-#else
-int32_t zir_encoded_foreign_0b79b29776142680____ziran_foreign_83(void* flag) __asm__("S15FlagTake");
-#endif
-#ifdef __APPLE__
-void zir_encoded_foreign_0b79b29776142680____ziran_foreign_84(void* flag) __asm__("_S15FlagClear");
-#else
-void zir_encoded_foreign_0b79b29776142680____ziran_foreign_84(void* flag) __asm__("S15FlagClear");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_encoded_foreign_0b79b29776142680____ziran_foreign_85(uint8_t* s) __asm__("_strdup");
-#else
-uint8_t* zir_encoded_foreign_0b79b29776142680____ziran_foreign_85(uint8_t* s) __asm__("strdup");
-#endif
-#ifdef __APPLE__
-void zir_encoded_foreign_0b79b29776142680____ziran_foreign_86(void* slot, int32_t value) __asm__("_S15IntStore");
-#else
-void zir_encoded_foreign_0b79b29776142680____ziran_foreign_86(void* slot, int32_t value) __asm__("S15IntStore");
-#endif
-#ifdef __APPLE__
-int32_t zir_encoded_foreign_0b79b29776142680____ziran_foreign_87(void* slot) __asm__("_S15IntLoad");
-#else
-int32_t zir_encoded_foreign_0b79b29776142680____ziran_foreign_87(void* slot) __asm__("S15IntLoad");
-#endif
-#ifdef __APPLE__
-int32_t zir_encoded_foreign_0b79b29776142680____ziran_foreign_88(void) __asm__("_BundleNativePlatformBackend");
-#else
-int32_t zir_encoded_foreign_0b79b29776142680____ziran_foreign_88(void) __asm__("BundleNativePlatformBackend");
-#endif
-#ifdef __APPLE__
-int32_t zir_encoded_foreign_0b79b29776142680____ziran_foreign_89(void* instance, int64_t* result, int32_t* has_result) __asm__("_NativeInstanceRun");
-#else
-int32_t zir_encoded_foreign_0b79b29776142680____ziran_foreign_89(void* instance, int64_t* result, int32_t* has_result) __asm__("NativeInstanceRun");
-#endif
-#ifdef __APPLE__
-int32_t zir_encoded_foreign_0b79b29776142680____ziran_foreign_90(void* instance, uint8_t** message, size_t* length, int32_t* status) __asm__("_NativeInstanceFailure");
-#else
-int32_t zir_encoded_foreign_0b79b29776142680____ziran_foreign_90(void* instance, uint8_t** message, size_t* length, int32_t* status) __asm__("NativeInstanceFailure");
-#endif
-#ifdef __APPLE__
-void zir_encoded_foreign_0b79b29776142680____ziran_foreign_91(void* instance, int64_t max_steps) __asm__("_NativeInstanceLimitSteps");
-#else
-void zir_encoded_foreign_0b79b29776142680____ziran_foreign_91(void* instance, int64_t max_steps) __asm__("NativeInstanceLimitSteps");
-#endif
-#ifdef __APPLE__
-void zir_encoded_foreign_0b79b29776142680____ziran_foreign_92(void* instance, int32_t enabled) __asm__("_NativeInstanceMatchFieldsByName");
-#else
-void zir_encoded_foreign_0b79b29776142680____ziran_foreign_92(void* instance, int32_t enabled) __asm__("NativeInstanceMatchFieldsByName");
-#endif
-#ifdef __APPLE__
-void zir_encoded_foreign_0b79b29776142680____ziran_foreign_93(void* instance) __asm__("_NativeInstanceClose");
-#else
-void zir_encoded_foreign_0b79b29776142680____ziran_foreign_93(void* instance) __asm__("NativeInstanceClose");
-#endif
+int32_t zir_encoded_foreign_0b79b29776142680____ziran_foreign_69(uint8_t* type, uint8_t* element, size_t element_size) ZIRAN_ASM_SYMBOL("SliceElementType");
+size_t zir_encoded_foreign_0b79b29776142680____ziran_foreign_70(uint8_t* ziran_keyword___s_0) ZIRAN_ASM_SYMBOL("strlen");
+size_t zir_encoded_foreign_0b79b29776142680____ziran_foreign_71(void* instance) ZIRAN_ASM_SYMBOL("NativeInstanceStateCount");
+size_t zir_encoded_foreign_0b79b29776142680____ziran_foreign_72(void* instance) ZIRAN_ASM_SYMBOL("NativeInstanceLiveBytes");
+int32_t zir_encoded_foreign_0b79b29776142680____ziran_foreign_73(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) ZIRAN_ASM_SYMBOL("snprintf");
+int32_t zir_encoded_foreign_0b79b29776142680____ziran_foreign_74(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0) ZIRAN_ASM_SYMBOL("strcmp");
+uint8_t* zir_encoded_foreign_0b79b29776142680____ziran_foreign_75(uint8_t* ziran_keyword___s_0, int32_t ziran_keyword___c_0) ZIRAN_ASM_SYMBOL("strchr");
+int32_t zir_encoded_foreign_0b79b29776142680____ziran_foreign_76(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0, size_t ziran_keyword___n_0) ZIRAN_ASM_SYMBOL("strncmp");
+int32_t zir_encoded_foreign_0b79b29776142680____ziran_foreign_77(uint8_t* path, uint64_t* device, uint64_t* inode, int32_t* regular) ZIRAN_ASM_SYMBOL("S15FileIdentity");
+void* zir_encoded_foreign_0b79b29776142680____ziran_foreign_78(uint8_t* path, uint8_t* mode) ZIRAN_ASM_SYMBOL("fopen");
+int32_t zir_encoded_foreign_0b79b29776142680____ziran_foreign_79(void* stream, ptrdiff_t offset, int32_t whence) ZIRAN_ASM_SYMBOL("fseek");
+int32_t zir_encoded_foreign_0b79b29776142680____ziran_foreign_80(void* stream) ZIRAN_ASM_SYMBOL("fgetc");
+int32_t zir_encoded_foreign_0b79b29776142680____ziran_foreign_81(void* stream) ZIRAN_ASM_SYMBOL("fclose");
+int32_t zir_encoded_foreign_0b79b29776142680____ziran_foreign_82(void* flag) ZIRAN_ASM_SYMBOL("S15FlagTake");
+void zir_encoded_foreign_0b79b29776142680____ziran_foreign_83(void* flag) ZIRAN_ASM_SYMBOL("S15FlagClear");
+uint8_t* zir_encoded_foreign_0b79b29776142680____ziran_foreign_84(uint8_t* s) ZIRAN_ASM_SYMBOL("strdup");
+uint64_t zir_encoded_foreign_0b79b29776142680____ziran_foreign_85(void) ZIRAN_ASM_SYMBOL("ProfileStart");
+void zir_encoded_foreign_0b79b29776142680____ziran_foreign_86(uint8_t* phase, uint64_t started) ZIRAN_ASM_SYMBOL("ProfileEnd");
+void zir_encoded_foreign_0b79b29776142680____ziran_foreign_87(void* slot, int32_t value) ZIRAN_ASM_SYMBOL("S15IntStore");
+int32_t zir_encoded_foreign_0b79b29776142680____ziran_foreign_88(void* slot) ZIRAN_ASM_SYMBOL("S15IntLoad");
+int32_t zir_encoded_foreign_0b79b29776142680____ziran_foreign_89(void) ZIRAN_ASM_SYMBOL("BundleNativePlatformBackend");
+int32_t zir_encoded_foreign_0b79b29776142680____ziran_foreign_90(void* instance, int64_t* result, int32_t* has_result) ZIRAN_ASM_SYMBOL("NativeInstanceRun");
+int32_t zir_encoded_foreign_0b79b29776142680____ziran_foreign_91(void* instance, uint8_t** message, size_t* length, int32_t* status) ZIRAN_ASM_SYMBOL("NativeInstanceFailure");
+void zir_encoded_foreign_0b79b29776142680____ziran_foreign_92(void* instance, int64_t max_steps) ZIRAN_ASM_SYMBOL("NativeInstanceLimitSteps");
+void zir_encoded_foreign_0b79b29776142680____ziran_foreign_93(void* instance, int32_t enabled) ZIRAN_ASM_SYMBOL("NativeInstanceMatchFieldsByName");
+void zir_encoded_foreign_0b79b29776142680____ziran_foreign_94(void* instance) ZIRAN_ASM_SYMBOL("NativeInstanceClose");
 ModuleService module_services[9] = {{.name = {"HostLoad", sizeof("HostLoad") - 1}, .kind = BindingKind_Load, .result = {"u64", sizeof("u64") - 1}, .arity = 1, .first = {"string", sizeof("string") - 1}}, {.name = {"HostRelease", sizeof("HostRelease") - 1}, .kind = BindingKind_Release, .result = {"bool", sizeof("bool") - 1}, .arity = 1, .first = {"u64", sizeof("u64") - 1}}, {.name = {"HostExportCount", sizeof("HostExportCount") - 1}, .kind = BindingKind_ExportCount, .result = {"s32", sizeof("s32") - 1}, .arity = 1, .first = {"u64", sizeof("u64") - 1}}, {.name = {"HostExportName", sizeof("HostExportName") - 1}, .kind = BindingKind_ExportName, .result = {"string", sizeof("string") - 1}, .arity = 2, .first = {"u64", sizeof("u64") - 1}, .second = {"s32", sizeof("s32") - 1}}, {.name = {"HostParameterCount", sizeof("HostParameterCount") - 1}, .kind = BindingKind_ParameterCount, .result = {"s32", sizeof("s32") - 1}, .arity = 2, .first = {"u64", sizeof("u64") - 1}, .second = {"s32", sizeof("s32") - 1}}, {.name = {"HostParameterType", sizeof("HostParameterType") - 1}, .kind = BindingKind_ParameterType, .result = {"string", sizeof("string") - 1}, .arity = 3, .first = {"u64", sizeof("u64") - 1}, .second = {"s32", sizeof("s32") - 1}, .third = {"s32", sizeof("s32") - 1}}, {.name = {"HostResultType", sizeof("HostResultType") - 1}, .kind = BindingKind_ResultType, .result = {"string", sizeof("string") - 1}, .arity = 2, .first = {"u64", sizeof("u64") - 1}, .second = {"s32", sizeof("s32") - 1}}, {.name = {"HostReplace", sizeof("HostReplace") - 1}, .kind = BindingKind_Replace, .result = {"bool", sizeof("bool") - 1}, .arity = 2, .first = {"u64", sizeof("u64") - 1}, .second = {"string", sizeof("string") - 1}}, {.name = {"HostProblem", sizeof("HostProblem") - 1}, .kind = BindingKind_Problem, .result = {"string", sizeof("string") - 1}, .arity = 0}};
 uint8_t handle_lock = {0};
 uint64_t handles_issued = {0};
@@ -227,7 +143,7 @@ bool
 host_api_StateTypePortable(uint8_t* type)
 {
     bool value_0 = type != ((void *)0) && type[0] != 42;
-    return value_0 && zir_foreign_host_api__SliceElementType(type, (void *)0, 0) == 0;
+    return value_0 && zir_encoded_foreign_0b79b29776142680____ziran_foreign_69(type, (void *)0, 0) == 0;
 }
 
 uint8_t*
@@ -236,7 +152,7 @@ host_api_CloneStateName(uint8_t* name, StateBudget* budget)
     if (name == ((void *)0)) {
         return (void *)0;
     }
-    size_t length = zir_encoded_foreign_0b79b29776142680____ziran_foreign_72(name);
+    size_t length = zir_encoded_foreign_0b79b29776142680____ziran_foreign_70(name);
     size_t value_0 = 0;
     {
         size_t value_2 = 0;
@@ -673,7 +589,7 @@ size_t
 host_api_StateCount(BundleInstance* instance)
 {
     if (instance->native != ((void *)0)) {
-        return zir_encoded_foreign_0b79b29776142680____ziran_foreign_73(instance->native);
+        return zir_encoded_foreign_0b79b29776142680____ziran_foreign_71(instance->native);
     }
     if (instance->wasm != ((void *)0)) {
         return zir_foreign_host_api__ZxWasmStateCount(instance->wasm);
@@ -1567,7 +1483,7 @@ BundleComponentLiveValueBytes(BundleComponent* component)
         return zir_foreign_host_api__ZxWasmLiveBytes(instance->wasm);
     }
     if (instance->native != ((void *)0)) {
-        return zir_encoded_foreign_0b79b29776142680____ziran_foreign_74(instance->native);
+        return zir_encoded_foreign_0b79b29776142680____ziran_foreign_72(instance->native);
     }
     return zir_foreign_host_api__ExecInstanceLiveBytes(instance->exec);
 }
@@ -1667,7 +1583,7 @@ int32_t
 host_api_Problem(ZxModuleLoader* loader, uint8_t* format, uint8_t* a, uint8_t* b, uint8_t* c, uint8_t* d)
 {
     if (loader != ((void *)0)) {
-        zir_encoded_foreign_0b79b29776142680____ziran_foreign_75(&(loader->error[0]), 512, format, a, b, c, d);
+        zir_encoded_foreign_0b79b29776142680____ziran_foreign_73(&(loader->error[0]), 512, format, a, b, c, d);
     }
     return 0;
 }
@@ -1821,7 +1737,7 @@ host_api_FindRequirement(ModuleImage* image, uint8_t* interface)
             size_t value_4 = mid;
             value_1 = &(value_3->requires[value_4]);
         }
-        int32_t order = zir_foreign_host_api__strcmp(interface, value_1->interface);
+        int32_t order = zir_encoded_foreign_0b79b29776142680____ziran_foreign_74(interface, value_1->interface);
         if (order == 0) {
             ModuleImage* value_5 = image;
             ModuleRequirement* value_6 = (void *)0;
@@ -1855,7 +1771,7 @@ host_api_FindExport(ModuleImage* image, uint8_t* name)
             size_t value_4 = mid;
             value_1 = &(value_3->exports[value_4]);
         }
-        int32_t order = zir_foreign_host_api__strcmp(name, value_1->name);
+        int32_t order = zir_encoded_foreign_0b79b29776142680____ziran_foreign_74(name, value_1->name);
         if (order == 0) {
             return mid;
         }
@@ -1887,7 +1803,7 @@ host_api_InvalidLinkage(ZxModuleLoader* loader, size_t line_number)
             String value_3 = value_0;
             value_1 = ((StaticText*)(&(value_3)))->data;
         }
-        zir_encoded_foreign_0b79b29776142680____ziran_foreign_75(&(loader->error[0]), 512, value_1, line_number + 1);
+        zir_encoded_foreign_0b79b29776142680____ziran_foreign_73(&(loader->error[0]), 512, value_1, line_number + 1);
     }
     return 0;
 }
@@ -1940,7 +1856,7 @@ host_api_LinkageFields(uint8_t* line, uint8_t** field)
     uint8_t** value_0 = &(field[0]);
     (*value_0) = line;
     int32_t count = 1;
-    uint8_t* tab = zir_encoded_foreign_0b79b29776142680____ziran_foreign_76(line, 9);
+    uint8_t* tab = zir_encoded_foreign_0b79b29776142680____ziran_foreign_75(line, 9);
     while (tab != ((void *)0)) {
         if (count == 5) {
             return 0;
@@ -1962,7 +1878,7 @@ host_api_LinkageFields(uint8_t* line, uint8_t** field)
             size_t value_10 = 1;
             value_7 = (uint8_t*)(((size_t)(value_9) + value_10));
         }
-        tab = zir_encoded_foreign_0b79b29776142680____ziran_foreign_76(value_7, 9);
+        tab = zir_encoded_foreign_0b79b29776142680____ziran_foreign_75(value_7, 9);
     }
     return count;
 }
@@ -2010,7 +1926,7 @@ host_api_ReadLinkage(ZxModuleLoader* loader, ModuleImage* image)
     size_t line_number = 0;
     uint8_t* line = image->text;
     while (line[0] != 0) {
-        uint8_t* end = zir_encoded_foreign_0b79b29776142680____ziran_foreign_76(line, 10);
+        uint8_t* end = zir_encoded_foreign_0b79b29776142680____ziran_foreign_75(line, 10);
         if (end == ((void *)0)) {
             return host_api_InvalidLinkage(loader, line_number);
         }
@@ -2075,7 +1991,7 @@ host_api_ReadLinkage(ZxModuleLoader* loader, ModuleImage* image)
                             size_t value_45 = value_41;
                             value_42 = &(value_44->exports[value_45]);
                         }
-                        bool value_46 = zir_foreign_host_api__strcmp(value_42->name, (field)[1]) >= 0;
+                        bool value_46 = zir_encoded_foreign_0b79b29776142680____ziran_foreign_74(value_42->name, (field)[1]) >= 0;
                         value_39 = value_46;
                     }
                     value_38 = value_39;
@@ -2179,7 +2095,7 @@ host_api_ReadLinkage(ZxModuleLoader* loader, ModuleImage* image)
                                 size_t value_94 = value_90;
                                 value_91 = &(value_93->requires[value_94]);
                             }
-                            bool value_95 = zir_foreign_host_api__strcmp(value_91->interface, (field)[1]) >= 0;
+                            bool value_95 = zir_encoded_foreign_0b79b29776142680____ziran_foreign_74(value_91->interface, (field)[1]) >= 0;
                             value_88 = value_95;
                         }
                         value_87 = value_88;
@@ -2270,8 +2186,8 @@ host_api_ReadLinkage(ZxModuleLoader* loader, ModuleImage* image)
                                 value_129 = &(value_131->imports[value_132]);
                             }
                             ModuleImport* last = value_129;
-                            int32_t order = zir_foreign_host_api__strcmp(last->module, (field)[1]);
-                            if (order > 0 || (order == 0 && zir_foreign_host_api__strcmp(last->function, (field)[2]) >= 0)) {
+                            int32_t order = zir_encoded_foreign_0b79b29776142680____ziran_foreign_74(last->module, (field)[1]);
+                            if (order > 0 || (order == 0 && zir_encoded_foreign_0b79b29776142680____ziran_foreign_74(last->function, (field)[2]) >= 0)) {
                                 return host_api_InvalidLinkage(loader, line_number);
                             }
                         }
@@ -2498,7 +2414,7 @@ host_api_ReadDispatch(ModuleImage* image, size_t cap, uint8_t* name)
         String value_22 = value_19;
         value_20 = ((StaticText*)(&(value_22)))->data;
     }
-    bool argument = zir_encoded_foreign_0b79b29776142680____ziran_foreign_77(name, value_20, 4) == 0;
+    bool argument = zir_encoded_foreign_0b79b29776142680____ziran_foreign_76(name, value_20, 4) == 0;
     bool value_23 = !argument;
     if (value_23) {
         String value_24 = StringLiteral("result_");
@@ -2507,7 +2423,7 @@ host_api_ReadDispatch(ModuleImage* image, size_t cap, uint8_t* name)
             String value_27 = value_24;
             value_25 = ((StaticText*)(&(value_27)))->data;
         }
-        bool value_28 = zir_encoded_foreign_0b79b29776142680____ziran_foreign_77(name, value_25, 7) != 0;
+        bool value_28 = zir_encoded_foreign_0b79b29776142680____ziran_foreign_76(name, value_25, 7) != 0;
         value_23 = value_28;
     }
     if (value_23) {
@@ -3080,7 +2996,7 @@ host_api_ImportMismatch(ZxModuleLoader* loader, ModuleImport* import, ModuleImag
             String value_3 = value_0;
             value_1 = ((StaticText*)(&(value_3)))->data;
         }
-        zir_encoded_foreign_0b79b29776142680____ziran_foreign_75(&(loader->error[0]), 512, value_1, import->module, import->function, provider->name, method->name, what);
+        zir_encoded_foreign_0b79b29776142680____ziran_foreign_73(&(loader->error[0]), 512, value_1, import->module, import->function, provider->name, method->name, what);
     }
     return 0;
 }
@@ -3145,7 +3061,7 @@ host_api_VerifyImports(ZxModuleLoader* loader, ModuleImage* image)
                     String value_25 = value_22;
                     value_23 = ((StaticText*)(&(value_25)))->data;
                 }
-                zir_encoded_foreign_0b79b29776142680____ziran_foreign_75(&(what[0]), 32, value_23, p);
+                zir_encoded_foreign_0b79b29776142680____ziran_foreign_73(&(what[0]), 32, value_23, p);
                 return host_api_ImportMismatch(loader, import, provider, method, &(what[0]));
             }
             p = (int32_t)((uint32_t)p + 1u);
@@ -3184,8 +3100,8 @@ uint8_t*
 host_api_CandidatePath(ZxModuleLoader* loader, size_t index, uint8_t* name)
 {
     uint8_t* root = loader->roots[index];
-    size_t root_length = zir_encoded_foreign_0b79b29776142680____ziran_foreign_72(root);
-    size_t name_length = zir_encoded_foreign_0b79b29776142680____ziran_foreign_72(name);
+    size_t root_length = zir_encoded_foreign_0b79b29776142680____ziran_foreign_70(root);
+    size_t name_length = zir_encoded_foreign_0b79b29776142680____ziran_foreign_70(name);
     uint8_t* path = (void *)0;
     size_t value_0 = 0;
     {
@@ -3240,7 +3156,7 @@ host_api_CandidatePath(ZxModuleLoader* loader, size_t index, uint8_t* name)
                 String value_25 = value_22;
                 value_23 = ((StaticText*)(&(value_25)))->data;
             }
-            zir_encoded_foreign_0b79b29776142680____ziran_foreign_75(path, length, value_23, root, separator, name);
+            zir_encoded_foreign_0b79b29776142680____ziran_foreign_73(path, length, value_23, root, separator, name);
         }
     }
     if (path == ((void *)0)) {
@@ -3281,7 +3197,7 @@ host_api_ResolveHostPath(ZxModuleLoader* loader, uint8_t* name)
         uint64_t device = 0ULL;
         uint64_t inode = 0ULL;
         int32_t regular = 0;
-        int32_t status = zir_encoded_foreign_0b79b29776142680____ziran_foreign_78(path, &(device), &(inode), &(regular));
+        int32_t status = zir_encoded_foreign_0b79b29776142680____ziran_foreign_77(path, &(device), &(inode), &(regular));
         bool failed = false;
         if (status < 0) {
             String value_0 = StringLiteral("cannot resolve ZX module %s at %s");
@@ -3622,20 +3538,20 @@ host_api_ReadModuleFile(uint8_t* path, ptrdiff_t limit, size_t* size)
         String value_3 = value_0;
         value_1 = ((StaticText*)(&(value_3)))->data;
     }
-    void* stream = zir_encoded_foreign_0b79b29776142680____ziran_foreign_79(path, value_1);
+    void* stream = zir_encoded_foreign_0b79b29776142680____ziran_foreign_78(path, value_1);
     if (stream == ((void *)0)) {
         return (void *)0;
     }
     uint8_t* bytes = (void *)0;
     bool ok = false;
-    if (zir_encoded_foreign_0b79b29776142680____ziran_foreign_80(stream, 0, 2) == 0) {
+    if (zir_encoded_foreign_0b79b29776142680____ziran_foreign_79(stream, 0, 2) == 0) {
         ptrdiff_t length = zir_foreign_host_api__ftell(stream);
-        if (length >= 0 && length <= limit && zir_encoded_foreign_0b79b29776142680____ziran_foreign_80(stream, 0, 0) == 0) {
+        if (length >= 0 && length <= limit && zir_encoded_foreign_0b79b29776142680____ziran_foreign_79(stream, 0, 0) == 0) {
             bytes = zir_foreign_host_api__malloc((size_t)(length) + 1);
             bool value_4 = bytes != ((void *)0);
             bool value_5 = value_4 && zir_foreign_host_api__fread(bytes, 1, (size_t)(length), stream) == (size_t)(length);
             bool value_6 = value_5;
-            bool value_7 = value_6 && zir_encoded_foreign_0b79b29776142680____ziran_foreign_81(stream) < 0;
+            bool value_7 = value_6 && zir_encoded_foreign_0b79b29776142680____ziran_foreign_80(stream) < 0;
             bool value_8 = value_7;
             if (value_8 && zir_foreign_host_api__ferror(stream) == 0) {
                 uint8_t* value_9 = &(bytes[length]);
@@ -3646,7 +3562,7 @@ host_api_ReadModuleFile(uint8_t* path, ptrdiff_t limit, size_t* size)
             }
         }
     }
-    if (zir_encoded_foreign_0b79b29776142680____ziran_foreign_82(stream) != 0) {
+    if (zir_encoded_foreign_0b79b29776142680____ziran_foreign_81(stream) != 0) {
         ok = false;
     }
     if (!ok) {
@@ -4202,7 +4118,7 @@ host_api_ReleaseSlot(ModuleScope* owner, uint64_t handle)
 uint64_t
 host_api_NextHandle(void)
 {
-    while (zir_encoded_foreign_0b79b29776142680____ziran_foreign_83((void*)(&(handle_lock))) != 0) {
+    while (zir_encoded_foreign_0b79b29776142680____ziran_foreign_82((void*)(&(handle_lock))) != 0) {
     }
     uint64_t handle = 0ULL;
     uint64_t last = 0ULL;
@@ -4210,7 +4126,7 @@ host_api_NextHandle(void)
         handles_issued = (uint64_t)((uint64_t)handles_issued + UINT64_C(1));
         handle = handles_issued;
     }
-    zir_encoded_foreign_0b79b29776142680____ziran_foreign_84((void*)(&(handle_lock)));
+    zir_encoded_foreign_0b79b29776142680____ziran_foreign_83((void*)(&(handle_lock)));
     return handle;
 }
 
@@ -4724,7 +4640,7 @@ host_api_SetText(HostValue* result, uint8_t* text)
     size_t* value_2 = &(result->length);
     size_t value_3 = 0;
     if (text != ((void *)0)) {
-        size_t value_4 = zir_encoded_foreign_0b79b29776142680____ziran_foreign_72(text);
+        size_t value_4 = zir_encoded_foreign_0b79b29776142680____ziran_foreign_70(text);
         value_3 = value_4;
     } else {
         value_3 = 0;
@@ -5333,7 +5249,7 @@ ZxModuleLoaderOpenConfigured(ZxModuleLoaderConfig* config)
         uint8_t* root = roots[loader->root_count];
         uint8_t* value_23 = (void *)0;
         if (root != ((void *)0) && root[0] != 0) {
-            uint8_t* value_24 = zir_encoded_foreign_0b79b29776142680____ziran_foreign_85(root);
+            uint8_t* value_24 = zir_encoded_foreign_0b79b29776142680____ziran_foreign_84(root);
             value_23 = value_24;
         } else {
             value_23 = (void *)0;
@@ -6008,7 +5924,7 @@ host_api_CStr(String s)
 bool
 host_api_Same(uint8_t* a, uint8_t* b)
 {
-    return zir_foreign_host_api__strcmp(a, b) == 0;
+    return zir_encoded_foreign_0b79b29776142680____ziran_foreign_74(a, b) == 0;
 }
 
 size_t
@@ -6095,7 +6011,7 @@ host_api_OpenBundle(uint8_t* bytes, size_t size, uint8_t* name, BundleImageRelea
     (*value_3) = &(bundle->digest[0]);
     bool* value_4 = &(owner.pending);
     (*value_4) = owned;
-    uint64_t started = zir_foreign_host_api__ProfileStart();
+    uint64_t started = zir_encoded_foreign_0b79b29776142680____ziran_foreign_85();
     if (owned) {
         void** value_5 = &(bundle->exec);
         void* value_6 = zir_foreign_host_api__ExecBundleOpenWithRelease(bytes, size, name, host_api_BundleImageConsumed, (void*)(&(owner)));
@@ -6123,7 +6039,7 @@ host_api_OpenBundle(uint8_t* bytes, size_t size, uint8_t* name, BundleImageRelea
         String value_13 = value_10;
         value_11 = ((StaticText*)(&(value_13)))->data;
     }
-    zir_foreign_host_api__ProfileEnd(value_11, started);
+    zir_encoded_foreign_0b79b29776142680____ziran_foreign_86(value_11, started);
     return bundle;
 }
 
@@ -6144,15 +6060,15 @@ host_api_ReadBundleFile(uint8_t* path, ptrdiff_t* size)
         String value_3 = value_0;
         value_1 = ((StaticText*)(&(value_3)))->data;
     }
-    void* file = zir_encoded_foreign_0b79b29776142680____ziran_foreign_79(path, value_1);
+    void* file = zir_encoded_foreign_0b79b29776142680____ziran_foreign_78(path, value_1);
     if (file == ((void *)0)) {
         return (void *)0;
     }
     uint8_t* bytes = (void *)0;
     ptrdiff_t length = -1;
-    if (zir_encoded_foreign_0b79b29776142680____ziran_foreign_80(file, 0, 2) == 0) {
+    if (zir_encoded_foreign_0b79b29776142680____ziran_foreign_79(file, 0, 2) == 0) {
         length = zir_foreign_host_api__ftell(file);
-        if (length >= 0 && zir_encoded_foreign_0b79b29776142680____ziran_foreign_80(file, 0, 0) == 0) {
+        if (length >= 0 && zir_encoded_foreign_0b79b29776142680____ziran_foreign_79(file, 0, 0) == 0) {
             size_t value_4 = 0;
             if (length != 0) {
                 value_4 = (size_t)(length);
@@ -6167,7 +6083,7 @@ host_api_ReadBundleFile(uint8_t* path, ptrdiff_t* size)
             }
         }
     }
-    zir_encoded_foreign_0b79b29776142680____ziran_foreign_82(file);
+    zir_encoded_foreign_0b79b29776142680____ziran_foreign_81(file);
     ptrdiff_t* value_6 = &((*(size)));
     (*value_6) = length;
     return bytes;
@@ -6255,7 +6171,7 @@ host_api_OpenBundleReadAt(uint64_t size, BundleReadAt read_at, void* context, in
     if (bundle == ((void *)0)) {
         return (void *)0;
     }
-    uint64_t started = zir_foreign_host_api__ProfileStart();
+    uint64_t started = zir_encoded_foreign_0b79b29776142680____ziran_foreign_85();
     int32_t* value_1 = &(bundle->engine_only);
     (*value_1) = engine_only;
     void** value_2 = &(bundle->exec);
@@ -6271,7 +6187,7 @@ host_api_OpenBundleReadAt(uint64_t size, BundleReadAt read_at, void* context, in
         String value_7 = value_4;
         value_5 = ((StaticText*)(&(value_7)))->data;
     }
-    zir_foreign_host_api__ProfileEnd(value_5, started);
+    zir_encoded_foreign_0b79b29776142680____ziran_foreign_86(value_5, started);
     return bundle;
 }
 
@@ -6870,7 +6786,7 @@ ZxRunControlCreate(void)
     uint8_t* value_0 = zir_foreign_host_api__malloc(sizeof(ZxRunControl));
     ZxRunControl* control = (ZxRunControl*)(value_0);
     if (control != ((void *)0)) {
-        zir_encoded_foreign_0b79b29776142680____ziran_foreign_86((void*)(&(control->requested)), 0);
+        zir_encoded_foreign_0b79b29776142680____ziran_foreign_87((void*)(&(control->requested)), 0);
     }
     return control;
 }
@@ -6880,7 +6796,7 @@ ZxRunControlRequest(ZxRunControl* control)
 {
     (void)sizeof("ziran.c.export-root");
     if (control != ((void *)0)) {
-        zir_encoded_foreign_0b79b29776142680____ziran_foreign_86((void*)(&(control->requested)), 1);
+        zir_encoded_foreign_0b79b29776142680____ziran_foreign_87((void*)(&(control->requested)), 1);
     }
 }
 
@@ -6891,7 +6807,7 @@ ZxRunControlRequested(ZxRunControl* control)
     if (control == ((void *)0)) {
         return 0;
     }
-    bool value_0 = zir_encoded_foreign_0b79b29776142680____ziran_foreign_87((void*)(&(control->requested))) != 0;
+    bool value_0 = zir_encoded_foreign_0b79b29776142680____ziran_foreign_88((void*)(&(control->requested))) != 0;
     int32_t value_1 = 0;
     if (value_0) {
         value_1 = 1;
@@ -6917,12 +6833,12 @@ host_api_BindingAt(HostBinding* bindings, size_t index)
 int32_t
 host_api_CompareBindingRecords(HostBinding* a, HostBinding* b)
 {
-    int32_t module = zir_foreign_host_api__strcmp(a->module, b->module);
+    int32_t module = zir_encoded_foreign_0b79b29776142680____ziran_foreign_74(a->module, b->module);
     int32_t value_0 = 0;
     if (module != 0) {
         value_0 = module;
     } else {
-        int32_t value_1 = zir_foreign_host_api__strcmp(a->function, b->function);
+        int32_t value_1 = zir_encoded_foreign_0b79b29776142680____ziran_foreign_74(a->function, b->function);
         value_0 = value_1;
     }
     return value_0;
@@ -7065,7 +6981,7 @@ host_api_BindingCopyBytes(HostBinding* bindings, size_t count)
         if (binding->module == ((void *)0) || binding->function == ((void *)0) || binding->call == ((void *)0)) {
             return 0;
         }
-        size_t length = zir_encoded_foreign_0b79b29776142680____ziran_foreign_72(binding->module);
+        size_t length = zir_encoded_foreign_0b79b29776142680____ziran_foreign_70(binding->module);
         size_t value_8 = 0;
         {
             size_t value_10 = 0;
@@ -7075,7 +6991,7 @@ host_api_BindingCopyBytes(HostBinding* bindings, size_t count)
             return 0;
         }
         bytes = bytes + (length + 1);
-        length = zir_encoded_foreign_0b79b29776142680____ziran_foreign_72(binding->function);
+        length = zir_encoded_foreign_0b79b29776142680____ziran_foreign_70(binding->function);
         size_t value_11 = 0;
         {
             size_t value_13 = 0;
@@ -7123,12 +7039,12 @@ host_api_CopyBindings(BundleInstance* instance, HostBinding* bindings, size_t co
             HostBinding* copy = value_9;
             HostBinding* value_13 = &((*(copy)));
             (*value_13) = *(source);
-            size_t length = zir_encoded_foreign_0b79b29776142680____ziran_foreign_72(source->module) + 1;
+            size_t length = zir_encoded_foreign_0b79b29776142680____ziran_foreign_70(source->module) + 1;
             zir_foreign_host_api__memcpy(name, source->module, length);
             uint8_t** value_14 = &(copy->module);
             (*value_14) = name;
             name = (uint8_t*)(((size_t)(name) + length));
-            length = zir_encoded_foreign_0b79b29776142680____ziran_foreign_72(source->function) + 1;
+            length = zir_encoded_foreign_0b79b29776142680____ziran_foreign_70(source->function) + 1;
             zir_foreign_host_api__memcpy(name, source->function, length);
             uint8_t** value_15 = &(copy->function);
             (*value_15) = name;
@@ -7161,7 +7077,7 @@ host_api_OpenBackend(BundleInstance* instance, Bundle* bundle, int32_t selected,
         (*value_3) = 2;
     } else {
         int32_t value_4 = selected;
-        if (value_4 == zir_encoded_foreign_0b79b29776142680____ziran_foreign_88()) {
+        if (value_4 == zir_encoded_foreign_0b79b29776142680____ziran_foreign_89()) {
             NativeBundleSlot* value_5 = (void *)0;
             if (unbounded != 0) {
                 value_5 = &(bundle->unbounded);
@@ -7196,7 +7112,7 @@ host_api_SelectedBackend(int32_t policy)
         return 1;
     }
     if (policy == 2) {
-        return zir_encoded_foreign_0b79b29776142680____ziran_foreign_88();
+        return zir_encoded_foreign_0b79b29776142680____ziran_foreign_89();
     }
     return zir_foreign_host_api__AutoPlatformBackend();
 }
@@ -7666,7 +7582,7 @@ BundleInstanceRunControlled(BundleInstance* instance, int64_t* result, int32_t* 
     if (instance->wasm != ((void *)0)) {
         ran = zir_foreign_host_api__ZxWasmRun(instance->wasm, result, has_result);
     } else {
-        ran = zir_encoded_foreign_0b79b29776142680____ziran_foreign_89(instance->native, result, has_result);
+        ran = zir_encoded_foreign_0b79b29776142680____ziran_foreign_90(instance->native, result, has_result);
     }
     int32_t value_0 = 0;
     if (ran != 0) {
@@ -7691,7 +7607,7 @@ BundleInstanceFailure(BundleInstance* instance, uint8_t** message, size_t* lengt
         return zir_foreign_host_api__ZxWasmFailure(instance->wasm, message, length, status);
     }
     if (instance->native != ((void *)0)) {
-        return zir_encoded_foreign_0b79b29776142680____ziran_foreign_90(instance->native, message, length, status);
+        return zir_encoded_foreign_0b79b29776142680____ziran_foreign_91(instance->native, message, length, status);
     }
     return 0;
 }
@@ -7706,7 +7622,7 @@ BundleInstanceLimitSteps(BundleInstance* instance, int32_t max_steps)
     if (instance->wasm != ((void *)0)) {
         zir_foreign_host_api__ZxWasmLimitSteps(instance->wasm, (int64_t)(max_steps));
     } else if (instance->native != ((void *)0)) {
-        zir_encoded_foreign_0b79b29776142680____ziran_foreign_91(instance->native, (int64_t)(max_steps));
+        zir_encoded_foreign_0b79b29776142680____ziran_foreign_92(instance->native, (int64_t)(max_steps));
     } else {
         zir_foreign_host_api__ExecInstanceLimitSteps(instance->exec, (int64_t)(max_steps));
     }
@@ -7722,7 +7638,7 @@ BundleInstanceMatchFieldsByName(BundleInstance* instance, int32_t enabled)
     if (instance->wasm != ((void *)0)) {
         zir_foreign_host_api__ZxWasmMatchFieldsByName(instance->wasm, enabled);
     } else if (instance->native != ((void *)0)) {
-        zir_encoded_foreign_0b79b29776142680____ziran_foreign_92(instance->native, enabled);
+        zir_encoded_foreign_0b79b29776142680____ziran_foreign_93(instance->native, enabled);
     } else if (instance->exec != ((void *)0)) {
         zir_foreign_host_api__ExecInstanceMatchFieldsByName(instance->exec, enabled);
     }
@@ -7771,7 +7687,7 @@ BundleInstanceClose(BundleInstance* instance)
     }
     zir_foreign_host_api__ExecInstanceClose(instance->exec);
     zir_foreign_host_api__ZxWasmClose(instance->wasm);
-    zir_encoded_foreign_0b79b29776142680____ziran_foreign_93(instance->native);
+    zir_encoded_foreign_0b79b29776142680____ziran_foreign_94(instance->native);
     zir_foreign_host_api__free((uint8_t*)(instance->owned_bindings));
     zir_foreign_host_api__free((uint8_t*)(instance));
 }

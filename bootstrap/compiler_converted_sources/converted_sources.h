@@ -45,6 +45,7 @@ typedef struct __type_10f31e255dafe909 __type_10f31e255dafe909;
 #define ZIRAN_TYPE_FORWARD_SourceMap
 typedef struct SourceMap SourceMap;
 #endif
+#include "foreign_ir.h"
 #include "vec.h"
 #include "ir.h"
 #include "check_generic.h"

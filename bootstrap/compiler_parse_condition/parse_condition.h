@@ -47,6 +47,8 @@ typedef struct __type_20c8a997849c970f __type_20c8a997849c970f;
 typedef struct __type_b2823485677bbb4f __type_b2823485677bbb4f;
 #endif
 #endif
+#include "foreign_ir.h"
+#include "foreign.h"
 #include "ir.h"
 #include "parse_types.h"
 #include "source.h"

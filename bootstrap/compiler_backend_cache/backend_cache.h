@@ -208,31 +208,9 @@ struct __type_bbeecabc1b7703cc {
 };
 #endif
 extern __type_9f828aa1372cb21a ProfileNames;
-#ifdef __APPLE__
-int32_t zir_foreign_backend_cache__ClockRaw(int32_t clock, ClockValue* value) __asm__("_clock_gettime");
-#else
-int32_t zir_foreign_backend_cache__ClockRaw(int32_t clock, ClockValue* value) __asm__("clock_gettime");
-#endif
-#ifdef __APPLE__
-void zir_foreign_backend_cache__ShaBegin(void* hash) __asm__("_Sha256Begin");
-#else
-void zir_foreign_backend_cache__ShaBegin(void* hash) __asm__("Sha256Begin");
-#endif
-#ifdef __APPLE__
-void zir_foreign_backend_cache__ShaEnd(void* hash, uint8_t* output) __asm__("_Sha256End");
-#else
-void zir_foreign_backend_cache__ShaEnd(void* hash, uint8_t* output) __asm__("Sha256End");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_backend_cache__LockRaw(int32_t descriptor, int32_t operation) __asm__("_flock");
-#else
-int32_t zir_foreign_backend_cache__LockRaw(int32_t descriptor, int32_t operation) __asm__("flock");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_backend_cache__CloseRaw(int32_t descriptor) __asm__("_close");
-#else
-int32_t zir_foreign_backend_cache__CloseRaw(int32_t descriptor) __asm__("close");
-#endif
+int32_t zir_foreign_backend_cache__ClockRaw(int32_t clock, ClockValue* value) ZIRAN_ASM_SYMBOL("clock_gettime");
+int32_t zir_foreign_backend_cache__LockRaw(int32_t descriptor, int32_t operation) ZIRAN_ASM_SYMBOL("flock");
+int32_t zir_foreign_backend_cache__CloseRaw(int32_t descriptor) ZIRAN_ASM_SYMBOL("close");
 HashState backend_cache_HashNew(void);
 void backend_cache_HashBytes(HashState* hash, String value);
 void backend_cache_HashInteger(HashState* hash, uint64_t value);

@@ -10,7 +10,6 @@ Text :: #import, file "../support/source_text.zi";
 compiler :: #system_library "ziran";
 libc :: #system_library "libc";
 CompilerThreadStateAddress :: () -> *CompilerThread #foreign compiler "CompilerThreadStateAddress";
-S15FlagTake :: (arg0: *void) -> s32 #foreign compiler "S15FlagTake";
 calloc :: (__nmemb: usize, __size: usize) -> *void #foreign libc "calloc";
 free :: (__ptr: *void) #foreign libc "free";
 context_shared: CompilerContext = .{.{}, 0, (1), 1};

@@ -16,51 +16,16 @@ static inline uint64_t ZiShrU64(uint64_t a, uint64_t s, int w) {
 }
 #endif
 #endif
-#ifdef __APPLE__
-int64_t zir_foreign_runtime_emit__RuntimeHeaderCountForeign(void) __asm__("_CompilerRuntimeHeaderCount");
-#else
-int64_t zir_foreign_runtime_emit__RuntimeHeaderCountForeign(void) __asm__("CompilerRuntimeHeaderCount");
-#endif
-#ifdef __APPLE__
-RuntimeHeader* zir_foreign_runtime_emit__RuntimeHeaderAtForeign(int64_t index) __asm__("_CompilerRuntimeHeaderAt");
-#else
-RuntimeHeader* zir_foreign_runtime_emit__RuntimeHeaderAtForeign(int64_t index) __asm__("CompilerRuntimeHeaderAt");
-#endif
-#ifdef __APPLE__
-int64_t zir_foreign_runtime_emit__SimdNamesFind(SimdNames* names, uint8_t* name, size_t length, int32_t add) __asm__("_SimdNamesFind");
-#else
-int64_t zir_foreign_runtime_emit__SimdNamesFind(SimdNames* names, uint8_t* name, size_t length, int32_t add) __asm__("SimdNamesFind");
-#endif
-#ifdef __APPLE__
-void zir_foreign_runtime_emit__SimdNamesFree(SimdNames* names) __asm__("_SimdNamesFree");
-#else
-void zir_foreign_runtime_emit__SimdNamesFree(SimdNames* names) __asm__("SimdNamesFree");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_runtime_emit__SimdHelperWord(uint8_t** word, size_t* length) __asm__("_SimdHelperWord");
-#else
-int32_t zir_foreign_runtime_emit__SimdHelperWord(uint8_t** word, size_t* length) __asm__("SimdHelperWord");
-#endif
-#ifdef __APPLE__
-void zir_foreign_runtime_emit__GeneratedOutputRecord(uint8_t* path) __asm__("_GeneratedOutputRecord");
-#else
-void zir_foreign_runtime_emit__GeneratedOutputRecord(uint8_t* path) __asm__("GeneratedOutputRecord");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_runtime_emit__GeneratedOutputPath(int32_t index) __asm__("_GeneratedOutputPath");
-#else
-uint8_t* zir_foreign_runtime_emit__GeneratedOutputPath(int32_t index) __asm__("GeneratedOutputPath");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_runtime_emit__ProcessId(void) __asm__("_getpid");
-#else
-int32_t zir_foreign_runtime_emit__ProcessId(void) __asm__("getpid");
-#endif
-#ifdef __APPLE__
-void zir_foreign_runtime_emit__FreeRaw(void* memory) __asm__("_free");
-#else
-void zir_foreign_runtime_emit__FreeRaw(void* memory) __asm__("free");
-#endif
+#include "foreign.h"
+int64_t zir_foreign_runtime_emit__RuntimeHeaderCountForeign(void) ZIRAN_ASM_SYMBOL("CompilerRuntimeHeaderCount");
+RuntimeHeader* zir_foreign_runtime_emit__RuntimeHeaderAtForeign(int64_t index) ZIRAN_ASM_SYMBOL("CompilerRuntimeHeaderAt");
+int64_t zir_foreign_runtime_emit__SimdNamesFind(SimdNames* names, uint8_t* name, size_t length, int32_t add) ZIRAN_ASM_SYMBOL("SimdNamesFind");
+void zir_foreign_runtime_emit__SimdNamesFree(SimdNames* names) ZIRAN_ASM_SYMBOL("SimdNamesFree");
+int32_t zir_foreign_runtime_emit__SimdHelperWord(uint8_t** word, size_t* length) ZIRAN_ASM_SYMBOL("SimdHelperWord");
+int32_t zir_foreign_runtime_emit__ProcessId(void) ZIRAN_ASM_SYMBOL("getpid");
+void zir_encoded_foreign_b7d1b5baf12eef9f____ziran_foreign_10(uint8_t* path) ZIRAN_ASM_SYMBOL("GeneratedOutputRecord");
+uint8_t* zir_encoded_foreign_b7d1b5baf12eef9f____ziran_foreign_11(int32_t index) ZIRAN_ASM_SYMBOL("GeneratedOutputPath");
+void zir_encoded_foreign_b7d1b5baf12eef9f____ziran_foreign_12(void* memory) ZIRAN_ASM_SYMBOL("free");
 #include "ziran_compiler.h"
 static void runtime_emit_ReleaseOwnedText(String value) ZIRAN_MAYBE_UNUSED;
 static String runtime_emit_CText(uint8_t* value) ZIRAN_MAYBE_UNUSED;
@@ -176,7 +141,7 @@ runtime_emit_RecordPath(String path)
         value_15 = value_18->data;
     value_16: ;
     }
-    zir_foreign_runtime_emit__GeneratedOutputRecord(value_15);
+    zir_encoded_foreign_b7d1b5baf12eef9f____ziran_foreign_10(value_15);
     bool value_19 = true;
     free((*value_2).data);
     (*value_2).data = NULL;
@@ -196,7 +161,7 @@ runtime_emit_GeneratedPathCount(void)
 {
     int64_t count = 0LL;
     while (true) {
-        uint8_t* value_0 = zir_foreign_runtime_emit__GeneratedOutputPath((int32_t)(count));
+        uint8_t* value_0 = zir_encoded_foreign_b7d1b5baf12eef9f____ziran_foreign_11((int32_t)(count));
         if (!(value_0 != ((void *)0))) { break; }
         count = (int64_t)((uint64_t)count + UINT64_C(1));
     }
@@ -209,7 +174,7 @@ runtime_emit_GeneratedPath(int64_t index)
     if (index < 0LL || index > 2147483647LL) {
         return (void *)0;
     }
-    return zir_foreign_runtime_emit__GeneratedOutputPath((int32_t)(index));
+    return zir_encoded_foreign_b7d1b5baf12eef9f____ziran_foreign_11((int32_t)(index));
 }
 
 bool
@@ -900,7 +865,7 @@ runtime_emit_ReleaseOwnedText(String value)
         return;
     }
     TextDescriptor* descriptor = (TextDescriptor*)(&(value));
-    zir_foreign_runtime_emit__FreeRaw((void*)(descriptor->data));
+    zir_encoded_foreign_b7d1b5baf12eef9f____ziran_foreign_12((void*)(descriptor->data));
 }
 
 static String

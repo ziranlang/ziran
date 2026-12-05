@@ -13,13 +13,10 @@ CompilerContextStorage :: (context_local: *CompilerContext, key: s32, size: usiz
 CompilerThreadIdentity :: (thread: *CompilerThread) -> u64 #foreign compiler "CompilerThreadIdentity";
 CompilerThreadStateAddress :: () -> *CompilerThread #foreign compiler "CompilerThreadStateAddress";
 CompilerThreadStorage :: (thread: *CompilerThread, key: s32, size: usize, destroy: S15Callback0) -> *void #foreign compiler "CompilerThreadStorage";
-DiagnosticOutOfMemory :: () #foreign compiler "DiagnosticOutOfMemory";
 ProfileAllocation :: (bytes: usize) #foreign compiler "ProfileAllocation";
-ProfileCount :: (counter: *u8) #foreign compiler "ProfileCount";
 exit :: (__status: s32) #foreign libc "exit";
 memcpy :: (__dest: *void, __src: *void, __n: usize) -> *void #foreign libc "memcpy";
 memset :: (__s: *void, __c: s32, __n: usize) -> *void #foreign libc "memset";
-strcmp :: (__s1: *u8, __s2: *u8) -> s32 #foreign libc "strcmp";
 strnlen :: (__string: *u8, __maxlen: usize) -> usize #foreign libc "strnlen";
 storage_empty_text: ParserArray1_u8 = .{items = .{0}};
 storage_raw_texts: S15RawTexts;
@@ -599,9 +596,6 @@ CompilerThreadResume :: (thread: *CompilerThread, memory: *void) {
 #scope_file
 AllocateOrExit :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
 CompilerCurrentStorage :: (key: s32, size: usize, destroy: S15Callback0) -> *void #foreign compiler "CompilerCurrentStorage";
-KeepName :: (text: *u8) -> *u8 #foreign compiler "KeepName";
-S15FlagTake :: (arg0: *void) -> s32 #foreign compiler "S15FlagTake";
-copy_text :: (dst: *u8, dst_size: usize, src: *u8) #foreign compiler "copy_text";
 memmove :: (__dest: *void, __src: *void, __n: usize) -> *void #foreign libc "memmove";
 text_parameter_lock: u8 = 0;
 

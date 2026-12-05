@@ -1,3 +1,4 @@
+#import, file "../host/foreign_ir.zi";
 // Read and write the versioned checked IR format and verify canonical saved inputs.
 IR :: #import, file "ir.zi";
 using Parser :: #import, file "../frontend/parse_types.zi";
@@ -15,54 +16,27 @@ ZIR_CHECKED_FORMAT_VERSION :: 9
 ZIR_PARSED_FORMAT_VERSION :: 7
 
 compiler :: #system_library "ziran";
-ProcedureHasInsert :: (fn: *IR.ZirFunction) -> s32 #foreign compiler "ProcedureHasInsert";
 CompilerEmitPhase :: (kind: Messages.CompilerMessageKind, status: s32, program_count: s32) #foreign compiler "CompilerEmitPhase";
 libc :: #system_library "libc";
-TypeNextField :: (record: *IR.ZirType, offset: *usize, field: *IR.ZirTypeField) -> s32 #foreign compiler "TypeNextField";
-FindType :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.ZirType #foreign compiler "FindType";
 ExprKindName :: (kind: IR.ZirExprKind) -> *u8 #foreign compiler "ExprKindName";
 StmtKindName :: (kind: IR.ZirStmtKind) -> *u8 #foreign compiler "StmtKindName";
 
-CheckPrograms :: (programs: **IR.ZirProgram, count: s32) -> s32 #foreign compiler "CheckPrograms";
-CompilerContextClose :: (context_local: *u8) -> s32 #foreign compiler "CompilerContextClose";
 CompilerContextCurrent :: () -> *u8 #foreign compiler "CompilerContextCurrent";
-CompilerContextOpen :: () -> *u8 #foreign compiler "CompilerContextOpen";
-CompilerContextRetain :: (context_local: *u8) #foreign compiler "CompilerContextRetain";
 CompilerContextSelect :: (context_local: *u8) -> *u8 #foreign compiler "CompilerContextSelect";
 Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, format: *u8, varargs: ..any) #foreign compiler "Diagnostic";
-DiagnosticOutOfMemory :: () #foreign compiler "DiagnosticOutOfMemory";
-ExecutablePath :: (output: *u8, capacity: usize) -> s32 #foreign compiler "ExecutablePath";
 ExprSavedCursorLength :: (cursor: *Expr.ExprStatementCursor, text: *void, line: s32) -> usize #foreign compiler "ExprSavedCursorLength";
 ExprSavedSourceOffset :: (cursor: *Expr.ExprStatementCursor, text: *void, base: IR.ZirSourceSpan, span: IR.ZirSourceSpan) -> s64 #foreign compiler "ExprSavedSourceOffset";
-ExpressionOwners :: (fn: *IR.ZirFunction) -> *s32 #foreign compiler "ExpressionOwners";
-GoForeignTargetValid :: (target: *u8) -> s32 #foreign compiler "GoForeignTargetValid";
-MapTypeParts :: (module: *IR.ZirModule, name: *u8, key: *u8, key_size: usize, value: *u8, value_size: usize) -> s32 #foreign compiler "MapTypeParts";
 PrepareNativeNames :: (programs: **IR.ZirProgram, count: s32) -> s32 #foreign compiler "PrepareNativeNames";
-ProfileEnd :: (phase: *u8, started: u64) #foreign compiler "ProfileEnd";
-ProfileStart :: () -> u64 #foreign compiler "ProfileStart";
-ProgramFree :: (program: *IR.ZirProgram) #foreign compiler "ProgramFree";
-ProgramNew :: () -> *IR.ZirProgram #foreign compiler "ProgramNew";
 SavedParametersValid :: (module: *IR.ZirModule) -> s32 #foreign compiler "SavedParametersValid";
-SourceFile :: (path: *u8) -> s32 #foreign compiler "SourceFile";
 Span :: (path: *u8, line: s32, column: s32) -> IR.ZirSourceSpan #foreign compiler "Span";
-SpanPath :: (span: IR.ZirSourceSpan) -> *u8 #foreign compiler "SpanPath";
-SymbolLookupsChanged :: () #foreign compiler "SymbolLookupsChanged";
-VecElementType :: (module: *IR.ZirModule, type: *u8, element: *u8, element_size: usize) -> s32 #foreign compiler "VecElementType";
-copy_text :: (dst: *u8, dst_size: usize, src: *u8) #foreign compiler "copy_text";
 ferror :: (__stream: *void) -> s32 #foreign libc "ferror";
 fread :: (__ptr: *void, __size: usize, __n: usize, __stream: *void) -> usize #foreign libc "fread";
 fwrite :: (__ptr: *void, __size: usize, __n: usize, __s: *void) -> usize #foreign libc "fwrite";
-getenv :: (__name: *u8) -> *u8 #foreign libc "getenv";
 memchr :: (__s: *void, __c: s32, __n: usize) -> *void #foreign libc "memchr";
 memcmp :: (__s1: *void, __s2: *void, __n: usize) -> s32 #foreign libc "memcmp";
 memcpy :: (__dest: *void, __src: *void, __n: usize) -> *void #foreign libc "memcpy";
 parse_file :: (path: *u8, root: *u8) -> *IR.ZirProgram #foreign compiler "parse_file";
-skip_ws :: (s: *u8) -> *u8 #foreign compiler "skip_ws";
-split_top_level :: (s: *u8, parts: *u8, max: s32, part_size: usize) -> s32 #foreign compiler "split_top_level";
-strcmp :: (__s1: *u8, __s2: *u8) -> s32 #foreign libc "strcmp";
 strnlen :: (__string: *u8, __maxlen: usize) -> usize #foreign libc "strnlen";
-top_level_assignment :: (s: *u8) -> *u8 #foreign compiler "top_level_assignment";
-trim_in_place :: (s: *u8) -> *u8 #foreign compiler "trim_in_place";
 
 DescribeFields :: #type (record: *void, output: *Field) -> usize #c_call;
 

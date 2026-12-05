@@ -42,51 +42,15 @@ static inline uint64_t ZiShrU64(uint64_t a, uint64_t s, int w) {
 #endif
 #include "sha256_asm.h"
 #include "foreign.h"
-#ifdef __APPLE__
-uint8_t* zir_foreign_sha256__getenv(uint8_t* ziran_keyword___name_0) __asm__("_getenv");
-#else
-uint8_t* zir_foreign_sha256__getenv(uint8_t* ziran_keyword___name_0) __asm__("getenv");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_sha256__memcpy(void* ziran_keyword___dest_0, void* ziran_keyword___src_0, size_t ziran_keyword___n_0) __asm__("_memcpy");
-#else
-void* zir_foreign_sha256__memcpy(void* ziran_keyword___dest_0, void* ziran_keyword___src_0, size_t ziran_keyword___n_0) __asm__("memcpy");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_sha256__strcmp(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0) __asm__("_strcmp");
-#else
-int32_t zir_foreign_sha256__strcmp(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0) __asm__("strcmp");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_sha256__S15FlagTake(void* lock) __asm__("_S15FlagTake");
-#else
-int32_t zir_foreign_sha256__S15FlagTake(void* lock) __asm__("S15FlagTake");
-#endif
-#ifdef __APPLE__
-int32_t zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_13(void* arg0) __asm__("_S15IntLoad");
-#else
-int32_t zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_13(void* arg0) __asm__("S15IntLoad");
-#endif
-#ifdef __APPLE__
-int32_t zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_14(void) __asm__("_S15ShaHardwareAvailable");
-#else
-int32_t zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_14(void) __asm__("S15ShaHardwareAvailable");
-#endif
-#ifdef __APPLE__
-void zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_15(void* arg0, int32_t arg1) __asm__("_S15IntStore");
-#else
-void zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_15(void* arg0, int32_t arg1) __asm__("S15IntStore");
-#endif
-#ifdef __APPLE__
-void zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_16(void* arg0) __asm__("_S15FlagClear");
-#else
-void zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_16(void* arg0) __asm__("S15FlagClear");
-#endif
-#ifdef __APPLE__
-void zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_17(uint32_t* arg0, uint8_t* arg1, size_t arg2) __asm__("_S15ShaHardwareCompress");
-#else
-void zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_17(uint32_t* arg0, uint8_t* arg1, size_t arg2) __asm__("S15ShaHardwareCompress");
-#endif
+void* zir_foreign_sha256__memcpy(void* ziran_keyword___dest_0, void* ziran_keyword___src_0, size_t ziran_keyword___n_0) ZIRAN_ASM_SYMBOL("memcpy");
+int32_t zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_10(void* arg0) ZIRAN_ASM_SYMBOL("S15IntLoad");
+int32_t zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_11(void* arg0) ZIRAN_ASM_SYMBOL("S15FlagTake");
+uint8_t* zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_12(uint8_t* ziran_keyword___name_0) ZIRAN_ASM_SYMBOL("getenv");
+int32_t zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_13(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0) ZIRAN_ASM_SYMBOL("strcmp");
+int32_t zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_14(void) ZIRAN_ASM_SYMBOL("S15ShaHardwareAvailable");
+void zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_15(void* arg0, int32_t arg1) ZIRAN_ASM_SYMBOL("S15IntStore");
+void zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_16(void* arg0) ZIRAN_ASM_SYMBOL("S15FlagClear");
+void zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_17(uint32_t* arg0, uint8_t* arg1, size_t arg2) ZIRAN_ASM_SYMBOL("S15ShaHardwareCompress");
 #include "ziran_compiler.h"
 static uint32_t sha256_rotate(uint32_t value, int32_t bits) ZIRAN_MAYBE_UNUSED;
 static void sha256_portable_round(uint32_t a, uint32_t b, uint32_t c, uint32_t* d, uint32_t e, uint32_t f, uint32_t g, uint32_t* h, uint32_t word) ZIRAN_MAYBE_UNUSED;
@@ -215,19 +179,19 @@ sha256_compress_portable(uint32_t* state, uint8_t* block, size_t blocks)
 static S15Callback1
 sha256_compressor(void)
 {
-    if (zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_13((void*)(&(choice_ready))) == 0) {
-        while (zir_foreign_sha256__S15FlagTake((void*)(&(choice_lock))) != 0) {
+    if (zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_10((void*)(&(choice_ready))) == 0) {
+        while (zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_11((void*)(&(choice_lock))) != 0) {
         }
         if (choice_ready == 0) {
-            uint8_t* portable = zir_foreign_sha256__getenv(parse_types_ParserCString(StringLiteral("ZIRAN_SHA256_PORTABLE")));
-            uint8_t* asm_env = zir_foreign_sha256__getenv(parse_types_ParserCString(StringLiteral("ZIRAN_SHA256_ASM")));
+            uint8_t* portable = zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_12(parse_types_ParserCString(StringLiteral("ZIRAN_SHA256_PORTABLE")));
+            uint8_t* asm_env = zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_12(parse_types_ParserCString(StringLiteral("ZIRAN_SHA256_ASM")));
             bool value_0 = portable != ((void *)0);
-            if (value_0 && zir_foreign_sha256__strcmp(portable, parse_types_ParserCString(StringLiteral("1"))) == 0) {
+            if (value_0 && zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_13(portable, parse_types_ParserCString(StringLiteral("1"))) == 0) {
                 choice_hardware = 0;
                 choice_asm = 0;
             } else {
                 bool value_1 = asm_env != ((void *)0);
-                if (value_1 && zir_foreign_sha256__strcmp(asm_env, parse_types_ParserCString(StringLiteral("1"))) == 0) {
+                if (value_1 && zir_encoded_foreign_31c5f470214e1c5a____ziran_foreign_13(asm_env, parse_types_ParserCString(StringLiteral("1"))) == 0) {
                     choice_hardware = 0;
                     choice_asm = 1;
                 } else {

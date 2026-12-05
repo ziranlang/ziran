@@ -65,21 +65,9 @@ static inline int64_t ZiShrS64(int64_t a, uint64_t s, int w) {
 }
 #endif
 #endif
-#ifdef __APPLE__
-int32_t zir_foreign_c_range_fill__CVectorType(uint8_t* type, RangeVector* vector) __asm__("_VectorType");
-#else
-int32_t zir_foreign_c_range_fill__CVectorType(uint8_t* type, RangeVector* vector) __asm__("VectorType");
-#endif
-#ifdef __APPLE__
-RangeSimdOp* zir_foreign_c_range_fill__CSimdOpChecked(uint8_t* name) __asm__("_SimdOpChecked");
-#else
-RangeSimdOp* zir_foreign_c_range_fill__CSimdOpChecked(uint8_t* name) __asm__("SimdOpChecked");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_c_range_fill__CTypeNextFieldShared(ZirType* record, size_t* offset, ZirTypeField** field) __asm__("_TypeNextFieldShared");
-#else
-int32_t zir_foreign_c_range_fill__CTypeNextFieldShared(ZirType* record, size_t* offset, ZirTypeField** field) __asm__("TypeNextFieldShared");
-#endif
+int32_t zir_foreign_c_range_fill__CVectorType(uint8_t* type, RangeVector* vector) ZIRAN_ASM_SYMBOL("VectorType");
+RangeSimdOp* zir_foreign_c_range_fill__CSimdOpChecked(uint8_t* name) ZIRAN_ASM_SYMBOL("SimdOpChecked");
+int32_t zir_foreign_c_range_fill__CTypeNextFieldShared(ZirType* record, size_t* offset, ZirTypeField** field) ZIRAN_ASM_SYMBOL("TypeNextFieldShared");
 #include "ziran_compiler.h"
 static ZirType* c_range_fill_FillRecord(Fill* w, uint8_t* type) ZIRAN_MAYBE_UNUSED;
 static int32_t c_range_fill_FillSlots(Fill* w, uint8_t* spelled, int32_t depth) ZIRAN_MAYBE_UNUSED;

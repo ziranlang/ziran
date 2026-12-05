@@ -1,3 +1,4 @@
+#import, file "../host/foreign_ir.zi";
 // Semantic checker: check text.
 // Algorithms are maintained here; foreign calls cross compiler phase or module boundaries.
 using IR :: #import, file "../ir/ir.zi";
@@ -9,28 +10,13 @@ compiler :: #system_library "ziran";
 libc :: #system_library "libc";
 
 AllocateOrExit :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
-ArrayElementType :: (type: *u8, element: *u8, element_size: usize, capacity: *s32) -> s32 #foreign compiler "ArrayElementType";
-CompilerParseExprTyped :: (arg0: *IR.ZirFunction, arg1: *IR.ZirModule, arg2: *void, arg3: IR.ZirSourceSpan, arg4: *void) -> s32 #foreign compiler "CompilerParseExprTyped";
 Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, format: *u8, varargs: ..any) #foreign compiler "Diagnostic";
-FindType :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.ZirType #foreign compiler "FindType";
-FunctionAddExpr :: (fn: *IR.ZirFunction, kind: IR.ZirExprKind, text: *u8, span: IR.ZirSourceSpan) -> *IR.ZirExpr #foreign compiler "FunctionAddExpr";
-KeepName :: (text: *u8) -> *u8 #foreign compiler "KeepName";
 ParametersOf :: (text: *u8) -> *ZirParameters #foreign compiler "ParametersOf";
-ResolveFunction :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule, function: **IR.ZirFunction) -> s32 #foreign compiler "ResolveFunction";
-ResolveForeignImportAt :: (module: *IR.ZirModule, name: *u8, source_path: *u8, owner: **IR.ZirModule, declaration: **IR.ZirImport) -> s32 #foreign compiler "ResolveForeignImportAt";
-SpanPath :: (span: IR.ZirSourceSpan) -> *u8 #foreign compiler "SpanPath";
 StandardModuleName :: (name: *u8, leaf: *u8) -> s32 #foreign compiler "StandardModuleName";
-StandardScopedName :: (leaf: *u8, out: *u8, size: usize) -> s32 #foreign compiler "StandardScopedName";
-StmtReset :: (stmt: *IR.ZirStmt) #foreign compiler "StmtReset";
-TypeNextField :: (record: *IR.ZirType, offset: *usize, field: *IR.ZirTypeField) -> s32 #foreign compiler "TypeNextField";
-copy_text :: (dst: *u8, dst_size: usize, src: *u8) #foreign compiler "copy_text";
 fprintf :: (__stream: *void, __format: *u8, varargs: ..any) -> s32 #foreign compiler "fprintf";
 memcpy :: (__dest: *void, __src: *void, __n: usize) -> *void #foreign libc "memcpy";
 memmove :: (__dest: *void, __src: *void, __n: usize) -> *void #foreign libc "memmove";
 memset :: (__s: *void, __c: s32, __n: usize) -> *void #foreign libc "memset";
-rebuild_conversion_layout :: (fn: *IR.ZirFunction) -> s32 #foreign compiler "private_check_rebuild_conversion_layout";
-skip_ws :: (s: *u8) -> *u8 #foreign compiler "skip_ws";
-strcmp :: (__s1: *u8, __s2: *u8) -> s32 #foreign libc "strcmp";
 
 #scope_file
 parents_build :: (fn: *IR.ZirFunction, parents: *Parents) -> s32 {

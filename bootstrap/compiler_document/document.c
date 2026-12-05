@@ -13,97 +13,26 @@ static inline int32_t ZiShrS32(int32_t a, uint64_t s, int w) {
 }
 #endif
 #endif
+#include "foreign_ir.h"
 #include "foreign.h"
-#ifdef __APPLE__
-CompilerContext* zir_foreign_document__CompilerContextCurrent(void) __asm__("_CompilerContextCurrent");
-#else
-CompilerContext* zir_foreign_document__CompilerContextCurrent(void) __asm__("CompilerContextCurrent");
-#endif
-#ifdef __APPLE__
-CompilerContext* zir_foreign_document__CompilerContextSelect(CompilerContext* context_local) __asm__("_CompilerContextSelect");
-#else
-CompilerContext* zir_foreign_document__CompilerContextSelect(CompilerContext* context_local) __asm__("CompilerContextSelect");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_document__CompilerCurrentStorage(int32_t key, size_t size, S15Callback0 destroy) __asm__("_CompilerCurrentStorage");
-#else
-void* zir_foreign_document__CompilerCurrentStorage(int32_t key, size_t size, S15Callback0 destroy) __asm__("CompilerCurrentStorage");
-#endif
-#ifdef __APPLE__
-void zir_foreign_document__DiagnosticOutOfMemory(void) __asm__("_DiagnosticOutOfMemory");
-#else
-void zir_foreign_document__DiagnosticOutOfMemory(void) __asm__("DiagnosticOutOfMemory");
-#endif
-#ifdef __APPLE__
-void zir_foreign_document__Sha256Add(Sha256* hash, void* data, size_t size) __asm__("_Sha256Add");
-#else
-void zir_foreign_document__Sha256Add(Sha256* hash, void* data, size_t size) __asm__("Sha256Add");
-#endif
-#ifdef __APPLE__
-void zir_foreign_document__Sha256Begin(Sha256* hash) __asm__("_Sha256Begin");
-#else
-void zir_foreign_document__Sha256Begin(Sha256* hash) __asm__("Sha256Begin");
-#endif
-#ifdef __APPLE__
-void zir_foreign_document__Sha256End(Sha256* hash, uint8_t* digest) __asm__("_Sha256End");
-#else
-void zir_foreign_document__Sha256End(Sha256* hash, uint8_t* digest) __asm__("Sha256End");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_document__SourceFile(uint8_t* path) __asm__("_SourceFile");
-#else
-int32_t zir_foreign_document__SourceFile(uint8_t* path) __asm__("SourceFile");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_document__SpanPath(ZirSourceSpan span) __asm__("_SpanPath");
-#else
-uint8_t* zir_foreign_document__SpanPath(ZirSourceSpan span) __asm__("SpanPath");
-#endif
-#ifdef __APPLE__
-void zir_foreign_document__exit(int32_t ziran_keyword___status_0) __asm__("_exit");
-#else
-void zir_foreign_document__exit(int32_t ziran_keyword___status_0) __asm__("exit");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_document__memcpy(void* ziran_keyword___dest_0, void* ziran_keyword___src_0, size_t ziran_keyword___n_0) __asm__("_memcpy");
-#else
-void* zir_foreign_document__memcpy(void* ziran_keyword___dest_0, void* ziran_keyword___src_0, size_t ziran_keyword___n_0) __asm__("memcpy");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_document__strcmp(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0) __asm__("_strcmp");
-#else
-int32_t zir_foreign_document__strcmp(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0) __asm__("strcmp");
-#endif
-#ifdef __APPLE__
-void zir_encoded_foreign_8daeb8129dc8e394____ziran_foreign_20(void* memory) __asm__("_CompilerFree");
-#else
-void zir_encoded_foreign_8daeb8129dc8e394____ziran_foreign_20(void* memory) __asm__("CompilerFree");
-#endif
-#ifdef __APPLE__
-int32_t zir_encoded_foreign_8daeb8129dc8e394____ziran_foreign_21(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) __asm__("_snprintf");
-#else
-int32_t zir_encoded_foreign_8daeb8129dc8e394____ziran_foreign_21(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) __asm__("snprintf");
-#endif
-#ifdef __APPLE__
-void* zir_encoded_foreign_8daeb8129dc8e394____ziran_foreign_22(void) __asm__("_CompilerMemoryPause");
-#else
-void* zir_encoded_foreign_8daeb8129dc8e394____ziran_foreign_22(void) __asm__("CompilerMemoryPause");
-#endif
-#ifdef __APPLE__
-void zir_encoded_foreign_8daeb8129dc8e394____ziran_foreign_23(void* memory) __asm__("_CompilerMemoryResume");
-#else
-void zir_encoded_foreign_8daeb8129dc8e394____ziran_foreign_23(void* memory) __asm__("CompilerMemoryResume");
-#endif
-#ifdef __APPLE__
-void* zir_encoded_foreign_8daeb8129dc8e394____ziran_foreign_24(size_t count, size_t size) __asm__("_CompilerCalloc");
-#else
-void* zir_encoded_foreign_8daeb8129dc8e394____ziran_foreign_24(size_t count, size_t size) __asm__("CompilerCalloc");
-#endif
-#ifdef __APPLE__
-void* zir_encoded_foreign_8daeb8129dc8e394____ziran_foreign_25(size_t size) __asm__("_CompilerMalloc");
-#else
-void* zir_encoded_foreign_8daeb8129dc8e394____ziran_foreign_25(size_t size) __asm__("CompilerMalloc");
-#endif
+CompilerContext* zir_foreign_document__CompilerContextCurrent(void) ZIRAN_ASM_SYMBOL("CompilerContextCurrent");
+CompilerContext* zir_foreign_document__CompilerContextSelect(CompilerContext* context_local) ZIRAN_ASM_SYMBOL("CompilerContextSelect");
+void* zir_foreign_document__CompilerCurrentStorage(int32_t key, size_t size, S15Callback0 destroy) ZIRAN_ASM_SYMBOL("CompilerCurrentStorage");
+void zir_foreign_document__Sha256Add(Sha256* hash, void* data, size_t size) ZIRAN_ASM_SYMBOL("Sha256Add");
+void zir_foreign_document__Sha256Begin(Sha256* hash) ZIRAN_ASM_SYMBOL("Sha256Begin");
+void zir_foreign_document__Sha256End(Sha256* hash, uint8_t* digest) ZIRAN_ASM_SYMBOL("Sha256End");
+void zir_foreign_document__exit(int32_t ziran_keyword___status_0) ZIRAN_ASM_SYMBOL("exit");
+void* zir_foreign_document__memcpy(void* ziran_keyword___dest_0, void* ziran_keyword___src_0, size_t ziran_keyword___n_0) ZIRAN_ASM_SYMBOL("memcpy");
+void zir_encoded_foreign_8daeb8129dc8e394____ziran_foreign_18(void* memory) ZIRAN_ASM_SYMBOL("CompilerFree");
+uint8_t* zir_encoded_foreign_8daeb8129dc8e394____ziran_foreign_19(ZirSourceSpan span) ZIRAN_ASM_SYMBOL("SpanPath");
+int32_t zir_encoded_foreign_8daeb8129dc8e394____ziran_foreign_20(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0) ZIRAN_ASM_SYMBOL("strcmp");
+int32_t zir_encoded_foreign_8daeb8129dc8e394____ziran_foreign_21(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) ZIRAN_ASM_SYMBOL("snprintf");
+void* zir_encoded_foreign_8daeb8129dc8e394____ziran_foreign_22(void) ZIRAN_ASM_SYMBOL("CompilerMemoryPause");
+void zir_encoded_foreign_8daeb8129dc8e394____ziran_foreign_23(void* memory) ZIRAN_ASM_SYMBOL("CompilerMemoryResume");
+void* zir_encoded_foreign_8daeb8129dc8e394____ziran_foreign_24(size_t count, size_t size) ZIRAN_ASM_SYMBOL("CompilerCalloc");
+void zir_encoded_foreign_8daeb8129dc8e394____ziran_foreign_25(void) ZIRAN_ASM_SYMBOL("DiagnosticOutOfMemory");
+void* zir_encoded_foreign_8daeb8129dc8e394____ziran_foreign_26(size_t size) ZIRAN_ASM_SYMBOL("CompilerMalloc");
+int32_t zir_encoded_foreign_8daeb8129dc8e394____ziran_foreign_27(uint8_t* path) ZIRAN_ASM_SYMBOL("SourceFile");
 #include "ziran_compiler.h"
 static void document_free_documents(void* value) ZIRAN_MAYBE_UNUSED;
 static DocumentStore* document_documents(void) ZIRAN_MAYBE_UNUSED;
@@ -118,8 +47,8 @@ document_free_documents(void* value)
         bool check_loop_11 = true;
         (void)check_loop_11;
         ZirDocument* next = item->next;
-        zir_encoded_foreign_8daeb8129dc8e394____ziran_foreign_20((void*)(item->line_offsets));
-        zir_encoded_foreign_8daeb8129dc8e394____ziran_foreign_20((void*)(item));
+        zir_encoded_foreign_8daeb8129dc8e394____ziran_foreign_18((void*)(item->line_offsets));
+        zir_encoded_foreign_8daeb8129dc8e394____ziran_foreign_18((void*)(item));
         item = next;
     }
 }
@@ -170,7 +99,7 @@ document_find_document(uint8_t* path)
             bool check_loop_13 = true;
             (void)check_loop_13;
             ZirSourceSpan source = {.context = (struct CompilerContext *)((uint8_t*)((CompilerContext*)(item->context))), .file = item->file, .line = 0, .column = 0, .end_line = 0, .end_column = 0};
-            bool value_1 = zir_foreign_document__strcmp(zir_foreign_document__SpanPath(source), path) != 0;
+            bool value_1 = zir_encoded_foreign_8daeb8129dc8e394____ziran_foreign_20(zir_encoded_foreign_8daeb8129dc8e394____ziran_foreign_19(source), path) != 0;
             if (!value_1) {
                 return item;
             }
@@ -200,7 +129,7 @@ DocumentWithSuffix(uint8_t* path)
     ZirDocument* item = value_0->head;
     while (item != ((void *)0)) {
         ZirSourceSpan source = {.context = (struct CompilerContext *)((uint8_t*)((CompilerContext*)(item->context))), .file = item->file, .line = 0, .column = 0, .end_line = 0, .end_column = 0};
-        String whole = ir_CText(zir_foreign_document__SpanPath(source));
+        String whole = ir_CText(zir_encoded_foreign_8daeb8129dc8e394____ziran_foreign_19(source));
         bool value_1 = (int64_t)(whole).length > (int64_t)(wanted).length;
         if (value_1) {
             int64_t value_2 = (int64_t)(((uint64_t)((int64_t)(whole).length) - (uint64_t)((int64_t)(wanted).length)) - UINT64_C(1));
@@ -224,12 +153,12 @@ DocumentForSpan(ZirModule* module, ZirSourceSpan span)
     if (!(module != ((void *)0)) || !((ZirDocument*)(((uint8_t*)module->document)) != ((void *)0))) {
         return (void *)0;
     }
-    bool value_0 = zir_foreign_document__strcmp(zir_foreign_document__SpanPath(span), (uint8_t*)(&(module->source_path))) != 0;
+    bool value_0 = zir_encoded_foreign_8daeb8129dc8e394____ziran_foreign_20(zir_encoded_foreign_8daeb8129dc8e394____ziran_foreign_19(span), (uint8_t*)(&(module->source_path))) != 0;
     if (!value_0) {
         return (ZirDocument*)(((uint8_t*)module->document));
     }
     ParserArray1024_u8 path = {0};
-    uint8_t* source = zir_foreign_document__SpanPath(span);
+    uint8_t* source = zir_encoded_foreign_8daeb8129dc8e394____ziran_foreign_19(span);
     uint8_t* value_1 = parse_types_ParserCString(StringLiteral("%s%s%s"));
     uint8_t* value_2 = (void *)0;
     if ((int32_t)((int8_t)(source[0])) == 47) {
@@ -278,7 +207,7 @@ DocumentRecord(uint8_t* path, uint8_t* bytes, size_t count)
     bool value_0 = previous != ((void *)0) && previous->bytes == count;
     bool value_1 = value_0;
     if (value_1) {
-        bool value_2 = zir_foreign_document__strcmp((uint8_t*)(&(previous->sha256.items)), (uint8_t*)(&(hash.items))) != 0;
+        bool value_2 = zir_encoded_foreign_8daeb8129dc8e394____ziran_foreign_20((uint8_t*)(&(previous->sha256.items)), (uint8_t*)(&(hash.items))) != 0;
         value_1 = !value_2;
     }
     if (value_1) {
@@ -305,7 +234,7 @@ DocumentRecord(uint8_t* path, uint8_t* bytes, size_t count)
     void* value_3 = zir_encoded_foreign_8daeb8129dc8e394____ziran_foreign_24((size_t)(1LL), (size_t)(sizeof(ZirDocument)));
     ZirDocument* item = (ZirDocument*)(value_3);
     if (item == (ZirDocument*)(((void *)0))) {
-        zir_foreign_document__DiagnosticOutOfMemory();
+        zir_encoded_foreign_8daeb8129dc8e394____ziran_foreign_25();
         zir_foreign_document__exit(1);
     }
     size_t value_4 = 0;
@@ -317,11 +246,11 @@ DocumentRecord(uint8_t* path, uint8_t* bytes, size_t count)
     size_t offset_bytes = value_4;
     if (offset_bytes <= (size_t)(1048576LL) && offset_bytes <= (size_t)(8388608LL) - store->bytes) {
         size_t** value_5 = &(item->line_offsets);
-        void* value_6 = zir_encoded_foreign_8daeb8129dc8e394____ziran_foreign_25(offset_bytes);
+        void* value_6 = zir_encoded_foreign_8daeb8129dc8e394____ziran_foreign_26(offset_bytes);
         (*value_5) = (size_t*)(value_6);
         if (item->line_offsets == (size_t*)(((void *)0))) {
-            zir_encoded_foreign_8daeb8129dc8e394____ziran_foreign_20((void*)(item));
-            zir_foreign_document__DiagnosticOutOfMemory();
+            zir_encoded_foreign_8daeb8129dc8e394____ziran_foreign_18((void*)(item));
+            zir_encoded_foreign_8daeb8129dc8e394____ziran_foreign_25();
             zir_foreign_document__exit(1);
         }
         size_t* value_7 = &(item->line_offsets[0]);
@@ -348,7 +277,7 @@ DocumentRecord(uint8_t* path, uint8_t* bytes, size_t count)
     CompilerContext* value_12 = zir_foreign_document__CompilerContextCurrent();
     (*value_11) = (void*)(value_12);
     int32_t* value_13 = &(item->file);
-    int32_t value_14 = zir_foreign_document__SourceFile(path);
+    int32_t value_14 = zir_encoded_foreign_8daeb8129dc8e394____ziran_foreign_27(path);
     (*value_13) = value_14;
     zir_foreign_document__memcpy((void*)((uint8_t*)(&(item->sha256.items))), (void*)((uint8_t*)(&(hash.items))), (size_t)(sizeof(CheckArray65_u8)));
     size_t* value_15 = &(item->bytes);

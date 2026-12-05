@@ -188,6 +188,11 @@ def generate_stage(compiler, entries, root, kinds=None, environment=None, seed_r
             raise FixedPointError(
                 f"generate {entry.name}: {compiler} exited {result.returncode}\n"
                 f"{result.stderr.strip()}")
+        # Check and compile the exact layout atomic_update publishes. Extra
+        # dependency headers would otherwise hide missing provider paths.
+        for file in os.listdir(output):
+            if file.endswith((".c", ".h")) and file not in entry.files:
+                os.unlink(os.path.join(output, file))
     return root
 
 

@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Bootstrap proofs validate the published manifest layout, without unlisted
+  dependency headers masking missing include paths in seed consumers.
+
+- Go re-import recovers C callback signatures that accept or return other
+  callbacks, validating their C ABI declarations and Go conversions.
+
 - Compiler fixed storage shares one generic array wrapper instead of 159
   repeated records. Cross-module generic applications compare checked value
   arguments as values; C foreign prototypes use their resolved IR types.

@@ -479,6 +479,12 @@ import {checks, modify, run, typeInfo} from "ziran:contracts";
 - `modify(predicate)` is the first statement of a generic procedure, with
   parameters inferred from typed arguments.
 - `checks(expression)` lowers to Ziran's `#checks` for that expression.
+- `nativeDefined("FEATURE")` tests whether the native define is present.
+  Conditions using it, `nativeTarget` or `nativeOS` lower to `#if`,
+  with boolean `!`, `&&`, `||`, `===` and `!==`. Module-level `const`
+  bindings can name these guards and refer to other guard constants,
+  including imported names. Runtime operands cannot enter a compile-time
+  guard.
 - `nativeZero<T>()` is the zero value of native storage.
   `nativePtrCast<T>(pointer)` converts a reference or pointer to
   `NativePtr<T>`. `nativePtrAt(pointer, index)` names the element `index`

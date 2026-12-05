@@ -150,6 +150,8 @@ runs natively.
   signature and declaration identity in API and source projection.
   Keep the source, checked IR and optimized IR
   fixpoint gate in `tests/zx_lowered_parity_cases.zi`.
+  TypeScript module constants retain named build guards, imported aliases and
+  boolean comparisons as compile-time conditions on native re-import.
   Preserve
   authored build conditions and their branches through source export and
   re-import; a single configured checked graph cannot recover its discarded

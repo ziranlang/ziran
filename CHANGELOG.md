@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Internal source capture preserves physical statement and record/enum member
+  positions through blank lines, comments and conditional members in native
+  and source-only parsing. Guarded `#assert` shares `#if` integer truth
+  conversion and retains passing and failing configuration regions.
+
 - Internal source-only import loading captures all conditional declarations,
   records, procedure bodies and loaded files without selecting build branches
   or executing assertions. Guarded checking admits those expressions under

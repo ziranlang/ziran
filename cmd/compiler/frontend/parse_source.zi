@@ -443,6 +443,19 @@ ParseSourceTables :: struct {
 }
 
 #scope_file
+capture_authored_line :: (module: *IR.ZirModule, tables: *ParseSourceTables,
+    line: *u8, path: *u8, line_no: s32, record: *s32) {
+    if record[0] > 0 {
+        arm := module.authored_source.declarations[record[0] - 1].arm
+        AuthoredSourceCaptureDeclaration(module, arm, IR.CText(line), Span(path, line_no, 1),
+            record, *tables.authored_record_capture)
+    }
+    if tables.authored_capture.function > 0 {
+        AuthoredSourceFeedBody(module, IR.CText(line), *tables.authored_capture)
+    }
+}
+
+#scope_file
 validate_source_modifiers :: (t: *u8, mode: s32, assembly_text: *u8,
     path: *u8, line_no: s32, tables: *ParseSourceTables,
     scope_public: s32, scope_file: s32, scope_package: s32) {
@@ -851,19 +864,16 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
                 die_at(Span(cast(*u8)(*(((buffers).rel).items)), line_no, 1), ParserCString("Jai compile-time branches use 'else #if' or 'else', not #else_if/#else"))
                 unreachable
             }
-            // Source-only records are read as a complete syntax tree. Their
-            // member conditions belong to the record reader, never to the
-            // configured file-scope selector or its native type table.
-            if authored_only && authored_record > 0 {
-                record_arm := module.authored_source.declarations[authored_record - 1].arm
-                AuthoredSourceCaptureDeclaration(module, record_arm, IR.CText(cast(*u8)*buffers.line.items[0]),
-                    Span(cast(*u8)*buffers.rel.items[0], line_no, 1),
-                    *authored_record, *tables.authored_record_capture)
-                if authored_record == 0 { cond_frame_settle(cast(*ZirCondFrame)*buffers.tframes.items[0], tframe_count) }
-                continue loop_96
-            }
-            if from_queue == 0 && tables.authored_capture.function > 0 {
-                AuthoredSourceFeedBody(module, IR.CText(cast(*u8)*buffers.line.items[0]), *tables.authored_capture)
+            // Capture physical record lines before native normalization and
+            // continuation assembly can remove indentation or blank lines.
+            was_authored_record := authored_record > 0
+            if from_queue == 0 {
+                capture_authored_line(module, tables, cast(*u8)*buffers.line.items[0],
+                    cast(*u8)*buffers.rel.items[0], line_no, *authored_record)
+                if authored_only && was_authored_record {
+                    if authored_record == 0 { cond_frame_settle(cast(*ZirCondFrame)*buffers.tframes.items[0], tframe_count) }
+                    continue loop_96
+                }
             }
             // Inactive procedures have no native body to assemble. The
             // independent reader has already consumed their original bytes;
@@ -1052,7 +1062,8 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
             if (((cast(s32)(cast(s8)(last)) == 38) || (cast(s32)(cast(s8)(last)) == 124)) && (((cast(s32)(cast(s8)(prev)) == cast(s32)(cast(s8)(last))) || (cast(s32)(cast(s8)(prev)) == 32)) || (cast(s32)(cast(s8)(prev)) == 9))) {
                 continue loop_96
             }
-            if !(from_queue != 0) && !(have_look != 0) && closure_depth == 0 {
+            if !(from_queue != 0) && !(have_look != 0) && closure_depth == 0 &&
+                !(mode == 0 && header_line != 0 && net_block_braces(buffers.pending) > 0) {
                 while loop_101 := (read_source_line(cast(*u8)(*(((buffers).la).items)), cast(usize)size_of(ParserArray16384_u8), *(source), path, line_no) != cast(*u8)((null))) {
                     lt: *u8
                     cont: s32
@@ -1066,6 +1077,8 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
                     }
                     lt = trim(cast(*u8)(*(((buffers).la).items)))
                     if ((cast(s32)(cast(s8)((lt)[0])) == 0) || (strncmp(lt, ParserCString("//"), cast(usize)(2)) == 0)) {
+                        capture_authored_line(module, tables, cast(*u8)*buffers.la.items[0],
+                            cast(*u8)*buffers.rel.items[0], line_no + 1, *authored_record)
                         if !(inserting != 0) {
                             ParserPost0(*(line_no))
                         }
@@ -1077,9 +1090,8 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
                         have_look = 1
                         break loop_101
                     }
-                    if tables.authored_capture.function > 0 {
-                        AuthoredSourceFeedBody(module, IR.CText(cast(*u8)*buffers.la.items[0]), *tables.authored_capture)
-                    }
+                    capture_authored_line(module, tables, cast(*u8)*buffers.la.items[0],
+                        cast(*u8)*buffers.rel.items[0], line_no + 1, *authored_record)
                     if compile_condition_line == 0 && (active_source != 0 || mode == 2 && authored_function > 0) {
                         normalize_jai_source_tokens(cast(*u8)(*(((buffers).la).items)), cast(*u8)(*(((buffers).rel).items)), canonical, physical_line_no, ifx active_source != 0 then *uses_resizable_arrays else *authored_arrays)
                     }
@@ -1206,13 +1218,6 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
             validate_source_modifiers(t, mode, assembly_text,
                 cast(*u8)*buffers.rel.items[0], line_no, tables, scope_public, scope_file, scope_package)
             authored_import: s32 = -1
-            was_authored_record := authored_record > 0
-            if was_authored_record {
-                record_arm := module.authored_source.declarations[authored_record - 1].arm
-                AuthoredSourceCaptureDeclaration(module, record_arm, IR.CText(authored_header),
-                    Span(cast(*u8)*buffers.rel.items[0], pending_start_line, pending_start_column),
-                    *authored_record, *tables.authored_record_capture)
-            }
             if mode == 0 {
                 tables.compile_context.capture_authored_conditions = cast(s32)(deferred_next == 0)
                 consumed := cond_top_step(t, cast(*ZirCondFrame)*buffers.tframes.items[0],

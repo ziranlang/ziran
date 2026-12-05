@@ -1,7 +1,6 @@
 IR :: #import, file "../ir/ir.zi";
 Semantic :: #import, file "authored_semantic.zi";
 Environment :: #import, file "authored_check.zi";
-Types :: #import, file "authored_type.zi";
 Terms :: #import, file "authored_value.zi";
 Decisions :: #import, file "authored_guard.zi";
 using Vectors :: #import "std/vec"
@@ -66,16 +65,16 @@ CheckDeclaration :: (graph: *Semantic.Graph, report: *Report, instance: s32,
         guard = active, compile_time_condition = true, module_scope = true}
     values: Semantic.Result
     defer Semantic.DisposeResult(*values)
-    if !Semantic.Visit(graph, *values, site, node.value_root, Types.Scalar(*graph.types, .Bool)) { return false }
+    if !Semantic.Visit(graph, *values, site, node.value_root) { return false }
     if values.pending { return Defer(report) }
     if !Semantic.RequireUnique(graph, *values, node.span) || !Semantic.RequireCoverage(graph, *values, active, node.span) { return false }
     passed: s32 = 0
     failed: s32 = 0
     for value: values.values[:] {
-        if value.category != .Value || value.type != Types.Scalar(*graph.types, .Bool) || value.term < 0 {
-            return Semantic.Fail(graph, node.span, "source #assert requires a checked compile-time bool")
-        }
-        truth := Terms.BooleanDecision(*graph.terms, value.term)
+        converted: Semantic.Bound
+        if !Semantic.ConditionValue(graph, *converted, value, true, node.span) { return false }
+        if converted.term < 0 { return Semantic.Fail(graph, node.span, "source #assert requires a checked compile-time value") }
+        truth := Terms.BooleanDecision(*graph.terms, converted.term)
         passed = Decisions.Any(*graph.environment.boolean, passed,
             Decisions.All(*graph.environment.boolean, value.guard, truth))
         failed = Decisions.Any(*graph.environment.boolean, failed,

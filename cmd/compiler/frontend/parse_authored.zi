@@ -793,21 +793,28 @@ CaptureSourceMembers :: (module: *IR.ZirModule, owner: s32, text: string, span: 
     source := module.authored_source
     kind := source.declarations[owner - 1].kind
     enumeration := kind == .ENUM || kind == .ENUM_FLAGS
-    while text != "" {
-        if AuthoredSourceSyntax.StartsWord(text, "#if") {
-            consumed := CaptureConditionalMembers(module, owner, arm, text, span)
+    cursor: s64 = 0
+    while cursor < text.count {
+        token := AuthoredScan.NextCodeToken(text, cursor, 1, 1)
+        if token.kind == .Eof { break }
+        begin := token.begin
+        member_span := AuthoredOffsetSpan(text[cursor:], begin - cursor, span)
+        tail := text[begin:]
+        if AuthoredSourceSyntax.StartsWord(tail, "#if") {
+            consumed := CaptureConditionalMembers(module, owner, arm, tail, member_span)
             if consumed <= 0 { return }
-            span = AuthoredOffsetSpan(text, consumed, span)
-            text = AuthoredTrim(text[consumed:])
+            cursor = begin + consumed
+            span = AuthoredOffsetSpan(tail, consumed, member_span)
             continue
         }
-        separator := AuthoredMemberSeparator(text, enumeration)
-        end := ifx separator < 0 then text.count else separator
-        member := AuthoredTrim(text[0:end])
-        text = ifx separator < 0 then "" else AuthoredTrim(text[separator + 1:])
+        separator := AuthoredMemberSeparator(tail, enumeration)
+        end := ifx separator < 0 then tail.count else separator
+        member := AuthoredTrim(tail[0:end])
+        cursor = ifx separator < 0 then text.count else begin + separator + 1
+        span = AuthoredOffsetSpan(tail, cursor - begin, member_span)
         if member == "" { continue }
         if member[0] == #char "#" {
-            attributes := ParseSourceAttributes(module, 0, *source.declaration_expressions, member, span)
+            attributes := ParseSourceAttributes(module, 0, *source.declaration_expressions, member, member_span)
             if source.declarations[owner - 1].attributes < 0 { source.declarations[owner - 1].attributes = attributes }
             else {
                 last := source.declarations[owner - 1].attributes
@@ -819,25 +826,25 @@ CaptureSourceMembers :: (module: *IR.ZirModule, owner: s32, text: string, span: 
         if enumeration {
             binding := AuthoredTop(member, "::")
             name := AuthoredTrim(ifx binding < 0 then member else member[0:binding])
-            index := AuthoredAddDeclaration(module, arm, owner, .ENUM_VALUE, name, span)
-            if !AuthoredSourceSyntax.IdentifierText(name, false) { AuthoredProblem(source, span, "unsupported source enum member") }
+            index := AuthoredAddDeclaration(module, arm, owner, .ENUM_VALUE, name, member_span)
+            if !AuthoredSourceSyntax.IdentifierText(name, false) { AuthoredProblem(source, member_span, "unsupported source enum member") }
             if binding >= 0 {
                 if !AuthoredEnum.ExpressionSyntax(member[binding + 2:]) {
-                    AuthoredProblem(source, span, "source enum expression does not follow the native enum grammar")
+                    AuthoredProblem(source, member_span, "source enum expression does not follow the native enum grammar")
                 }
-                root := AuthoredParse.ParseAuthoredExpression(*source.declaration_expressions, module, member[binding + 2:], span)
+                root := AuthoredParse.ParseAuthoredExpression(*source.declaration_expressions, module, member[binding + 2:], member_span)
                 source.declarations[index].value_root = root
             }
         } else {
             is_using := AuthoredSourceSyntax.StartsWord(member, "using")
             if is_using { member = AuthoredTrim(member[5:]) }
             parts := AuthoredSourceParts(member)
-            index := AuthoredAddDeclaration(module, arm, owner, .FIELD, parts.name, span)
+            index := AuthoredAddDeclaration(module, arm, owner, .FIELD, parts.name, member_span)
             source.declarations[index].is_using = cast(s32)is_using
-            root := ParseSourceType(module, 0, *source.declaration_expressions, parts.type, span, 0)
+            root := ParseSourceType(module, 0, *source.declaration_expressions, parts.type, member_span, 0)
             source.declarations[index].type_root = root
             if parts.has_value {
-                value := AuthoredParse.ParseAuthoredExpression(*source.declaration_expressions, module, parts.value, span)
+                value := AuthoredParse.ParseAuthoredExpression(*source.declaration_expressions, module, parts.value, member_span)
                 source.declarations[index].value_root = value
             }
         }
@@ -855,7 +862,7 @@ CaptureConditionalMembers :: (module: *IR.ZirModule, owner: s32, parent: s32,
     if closing < 0 { AuthoredProblem(source, span, "source member condition is unclosed"); return -1 }
     closing += opening
     arm := BeginArm(module, parent, AuthoredTrim(text[3:opening]), span, -1, -1, 0, -1)
-    CaptureSourceMembers(module, owner, AuthoredTrim(text[opening + 1:closing]),
+    CaptureSourceMembers(module, owner, text[opening + 1:closing],
         AuthoredOffsetSpan(text, opening + 1, span), arm)
     CloseArm(module, arm, -1)
     cursor := closing + 1
@@ -873,7 +880,7 @@ CaptureConditionalMembers :: (module: *IR.ZirModule, owner: s32, parent: s32,
         if conditional { condition = AuthoredTrim(condition[3:]) }
         else if condition != "" { AuthoredProblem(source, span, "unsupported member else arm"); return -1 }
         arm = NextArm(module, arm, condition, !conditional, AuthoredOffsetSpan(text, token.begin, span), -1, -1)
-        CaptureSourceMembers(module, owner, AuthoredTrim(remainder[opening + 1:closing]),
+        CaptureSourceMembers(module, owner, remainder[opening + 1:closing],
             AuthoredOffsetSpan(text, token.end + opening + 1, span), arm)
         CloseArm(module, arm, -1)
         cursor = token.end + closing + 1
@@ -980,13 +987,13 @@ AuthoredUsingComplete :: (source: *IR.ZirAuthoredSource, activation: IR.ZirAutho
 CaptureDeclaration :: (module: *IR.ZirModule, arm: s32, line: string,
     span: IR.ZirSourceSpan, open_record: *s32, capture: *IR.ZirAuthoredCapture) {
     source := Ensure(module)
-    line = AuthoredTrim(line)
-    if line == "" { return }
     if <<open_record > 0 {
         FeedRecord(module, line, capture)
         if capture.function == 0 { <<open_record = 0 }
         return
     }
+    line = AuthoredTrim(line)
+    if line == "" { return }
     if line.count >= 7 && line[0:7] == "#assert" &&
         (line.count == 7 || AuthoredText.SpaceByte(line[7])) {
         begin := AuthoredText.SkipSpace(line, 7, false)
@@ -1029,7 +1036,8 @@ CaptureDeclaration :: (module: *IR.ZirModule, arm: s32, line: string,
     colons := AuthoredTop(line, "::")
     if colons >= 0 {
         name := AuthoredTrim(line[0:colons])
-        tail := AuthoredWithoutSemicolon(line[colons + 2:])
+        tail_begin := AuthoredText.SkipSpace(line, colons + 2, false)
+        tail := AuthoredWithoutSemicolon(line[tail_begin:])
         if AuthoredSourceSyntax.StartsWord(tail, "#import") || AuthoredSourceSyntax.FindUnquoted(tail, "#import", false) == 0 { return }
         token := AuthoredScan.NextToken(tail, 0, 1, 1)
         word := tail[token.begin:token.end]
@@ -1067,7 +1075,7 @@ CaptureDeclaration :: (module: *IR.ZirModule, arm: s32, line: string,
             <<open_record = index + 1
             capture.function = index + 1
             capture.depth = 1
-            capture.span = AuthoredOffsetSpan(line, colons + 2 + opening + 1, span)
+            capture.span = AuthoredOffsetSpan(line, tail_begin + opening + 1, span)
             FeedRecord(module, tail[opening + 1:], capture)
             if capture.function == 0 { <<open_record = 0 }
         } else if kind == .PROCEDURE_TYPE && AuthoredSourceSyntax.StartsWord(AuthoredTrim(tail[5:]), "#foreign") {
@@ -1707,7 +1715,7 @@ FeedRecord :: (module: *IR.ZirModule, text: string, capture: *IR.ZirAuthoredCapt
     if !AppendCapture(text, capture) { return }
     source := module.authored_source
     owner := capture.function
-    CaptureSourceMembers(module, owner, AuthoredTrim(IR.BufferText(IR.CBuffer(capture.text, capture.count))),
+    CaptureSourceMembers(module, owner, IR.BufferText(IR.CBuffer(capture.text, capture.count)),
         capture.span, source.declarations[owner - 1].arm)
     source.declarations[owner - 1].closed = 1
     AuthoredFree(cast(*void)capture.text)

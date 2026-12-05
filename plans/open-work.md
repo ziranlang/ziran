@@ -186,8 +186,10 @@ runs natively.
   libraries and using targets across all source guards. Enum expressions share
   native syntax and checked signed-64 arithmetic with ordered earlier-member
   scope; retained guarded values serve repeated lookups.
-  Assertion outcomes retain their failing configurations. The provisional
-  module report combines that inventory with body and plain-global storage
+  Physical statement and member positions survive comments, blank lines and
+  conditional record/enum capture. Assertions share compile-time integer truth
+  conversion with conditions; outcomes retain their failing configurations.
+  The provisional module report combines that inventory with body and plain-global storage
   analysis. An explicit input-root inventory and a Boolean fixed point over
   import edges restrict declaration, root-body and assertion evidence to each
   module's availability, joining every path without enumerating profiles.

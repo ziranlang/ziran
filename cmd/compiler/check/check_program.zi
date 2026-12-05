@@ -1149,7 +1149,9 @@ CheckPrograms_with_buffers :: (programs: **IR.ZirProgram, count: s32, buffers: *
                             base_storage_2_value: S12Array128_u8
                             base_storage_2 := *base_storage_2_value
                             length: usize = cast(usize)(0)
-                            while check_loop_79 := (((isalnum(cast(s32)(cast(u8)((cursor)[0]))) != 0) || (cast(s32)(cast(s8)((cursor)[0])) == 95)) && (cast(u64)((length + cast(usize)(1))) < cast(u64)size_of(S12Array128_u8))) {
+                            while check_loop_79 := (((isalnum(cast(s32)(cast(u8)((cursor)[0]))) != 0) || (cast(s32)(cast(s8)((cursor)[0])) == 95) ||
+                                ((cursor)[0] == #char "." && (isalpha(cast(s32)(cast(u8)((cursor)[1]))) != 0 || (cursor)[1] == #char "_"))) &&
+                                (cast(u64)((length + cast(usize)(1))) < cast(u64)size_of(S12Array128_u8))) {
                                 (base_storage_2[0]).items[S12Post5(*(length))] = (S12Post1(*(cursor)))[0]
                             }
                             (base_storage_2[0]).items[length] = cast(u8)(0)
@@ -1191,6 +1193,7 @@ CheckPrograms_with_buffers :: (programs: **IR.ZirProgram, count: s32, buffers: *
                             }
                             (instance).is_public = (def).is_public
                             (instance).is_file_private = (def).is_file_private
+                            (instance).is_package_private = (def).is_package_private
                             (instance).is_type_instance = 1
                             copy_text(cast(*u8)(*((instance).template_name)), cast(usize)(cast(u64)size_of(S12Array128_u8)), cast(*u8)(*((base_storage_2[0]).items)))
                             if (cast(u64)(cast(usize)(((cast(s64)(cast(isize)(cast(usize)(cursor) - cast(usize)(start))) / cast(s64)size_of(u8))))) >= cast(u64)size_of(S12Array4096_u8)) {

@@ -373,6 +373,10 @@ ModeDefault :: Mode.On
 Action :: #type (model: Model) -> void;
 Props :: struct { model: Model; action: Owned(Action); }
 Block :: #type () -> void;
+OwnedBlock :: Callables.Owned( Block )
+ScopedBlock :: Scoped(Block)
+AliasKeep :: () -> OwnedBlock { return () {} }
+AliasInvoke :: (action: ScopedBlock) { action() }
 PanelProps :: struct { children: Scoped(Block); }
 Panel :: (props: PanelProps) { props.children() }
 Widget :: (props: Props) { props.action(props.model) }
@@ -450,6 +454,8 @@ export function Render(): void {
     const keptModel: Owned<Domain.Block> = Domain.ForwardKeep(model);
     const keptBox: Owned<Domain.Block> = Domain.BoxKeep(s32(42));
     const keptValues: Owned<Domain.Block> = Domain.KeepCount(values);
+    const alias: Domain.OwnedBlock = Domain.AliasKeep();
+    Domain.AliasInvoke((): void => {});
 }
 TSX
     if !NativeWrite(test, CheckPath(root, "native_domain.zi"), native) ||
@@ -472,7 +478,7 @@ TSX
     expected := string.["interface Box<T>", "interface Model", "\"id\": bigint", "readonly On: 7", "const ModeDefault: import(", "function Identity<T>(value: T): T", "function Defaulted(value?: bigint): bigint", "function Wide(): bigint", "const Runit: bigint", "const Enabled: boolean", "const FeatureDependent: boolean", "const ConstantCall: 15n & {", "const ExportCall: 16n & {", "function Reserved(__nativeArgument0_: string, __nativeArgument1: bigint, __nativeArgument0: bigint): bigint", "type HostCall = (__nativeArgument0_: string, __nativeArgument1: bigint, __nativeArgument0: bigint) => bigint"]
     for part: expected { if !NativeAssert(test, TextContains(declaration, part), CheckConcat("declaration missing checked type: ", part)) { return false } }
     globals := NativeRead(test, CheckPath(output, "native.d.ts"))
-    projected := string.["function RecordWidget(props: NativeInput<", "interface PanelProps", "\"children\": import(", ").Scoped<", "function Read(): bigint", "namespace Read", "export type Token<T>", "function Offset<T extends (s8 |", "function NestedOffset<T extends (s8 |", "function ScopedStep<T extends (s8 |", "function Keep<T extends NativeCaptureSafe<T>>", "function ForwardKeep<T extends NativeCaptureSafe<T>>", "function BoxKeep<T extends NativeCaptureSafe<T>>"]
+    projected := string.["function RecordWidget(props: NativeInput<", "interface PanelProps", "\"children\": import(", ").Scoped<", "function Read(): bigint", "namespace Read", "export type Token<T>", "function Offset<T extends (s8 |", "function NestedOffset<T extends (s8 |", "function ScopedStep<T extends (s8 |", "function Keep<T extends NativeCaptureSafe<T>>", "function ForwardKeep<T extends NativeCaptureSafe<T>>", "function BoxKeep<T extends NativeCaptureSafe<T>>", "export type OwnedBlock = import(", "export type ScopedBlock = import("]
     for part: projected { if !NativeAssert(test, TextContains(declaration, part), CheckConcat("declaration missing native input contract: ", part)) { return false } }
     primitives := string.["nativeInit<T = never>", "NativeInput<NoInfer<T>>", "NativeJsxChild<T>", "function VecPush<T>", "function VecPop<T>", "function VecClone<T>(destination:", "source:", "function TextView(value: string): string", "function TextView(value: NativeSlice<bigint>): string"]
     for part: primitives { if !NativeAssert(test, TextContains(globals, part), CheckConcat("native declarations missing checked primitive: ", part)) { return false } }

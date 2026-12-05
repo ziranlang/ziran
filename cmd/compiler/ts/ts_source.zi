@@ -541,7 +541,10 @@ TypeFrom :: (out: *Emitter, context: *IR.ZirModule, text: string, span: IR.ZirSo
         Put(out, "]")
         return
     }
-    if record != null && (record.is_owned_callable != 0 || record.is_scoped_callable != 0) { Gap(out, span, CString("owned or scoped callable type")); return }
+    if record != null && (record.is_owned_callable != 0 || record.is_scoped_callable != 0) {
+        Put(out, ForeignName(out, context, type))
+        return
+    }
     open := -1
     for byte, index: type { if byte == #char "(" { open = index; break } }
     if open > 0 {
@@ -3991,6 +3994,7 @@ EmitsRecord :: (module: *IR.ZirModule, type: *IR.ZirType) -> bool {
         if IR.CaptureEnvironmentBinding(procedure) && Text(*procedure.capture_environment[0]) == Text(*type.name[0]) { return false }
     }
     return !GenericZeroStorage(type) && (type.is_enum != 0 || type.is_union != 0 || type.is_procedure_type != 0 ||
+        (type.is_owned_callable != 0 || type.is_scoped_callable != 0) && type.is_synthetic_application == 0 ||
         type.is_synthetic_application == 0 && type.is_type_instance == 0 && type.is_results == 0 && type.template_args[0] == 0)
 }
 
@@ -4014,6 +4018,18 @@ Record :: (out: *Emitter, type: *IR.ZirType) {
     if type.is_enum != 0 { Enum(out, type); return }
     if type.is_union != 0 { Gap(out, type.span, CString("union declaration")); return }
     if type.is_procedure_type != 0 { ProcedureType(out, type); return }
+    if type.is_owned_callable != 0 || type.is_scoped_callable != 0 {
+        if type.is_synthetic_application != 0 { return }
+        if type.template_name[0] == 0 || type.template_args[0] == 0 { Gap(out, type.span, CString("callable alias without its checked application")); return }
+        if ScopedFileExport(out, DeclarationScope(type.is_file_private, type.is_package_private, type.is_public)) { Put(out, "export ") }
+        Put(out, "type ")
+        Put(out, FileSpelling(out, Text(*type.name[0]), type.span.file))
+        Put(out, " = ")
+        Put(out, ForeignName(out, out.module, Text(*type.template_name[0])))
+        TypeList(out, out.module, Text(*type.template_args[0]), "<", ">", type.span)
+        Put(out, ";\n")
+        return
+    }
     if type.is_synthetic_application != 0 || type.is_type_instance != 0 || type.is_results != 0 || type.template_args[0] != 0 { return }
     if ScopedFileExport(out, DeclarationScope(type.is_file_private, type.is_package_private, type.is_public)) { Put(out, "export ") }
     Put(out, "interface ")

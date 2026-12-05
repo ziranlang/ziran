@@ -389,8 +389,11 @@ are omitted from source. Generic owned captures project a recursive
 value records and fixed arrays recursively, recognizes owned Vec storage and
 owned callables, and rejects borrowed strings, slices, pointers, foreign records
 and scoped callables. Checked substitutions carry the bound through generic
-forwarding, including record applications. Named aliases for owned and scoped
-callable applications remain open.
+forwarding, including record applications. Named applications such as
+`OwnedAction :: Callable.Owned(Action)` and `ScopedAction :: Callable.Scoped(Action)`
+retain their signature identity in API declarations, source export and saved
+IR. The checker verifies that each retained application matches its callable
+ABI before source projection.
 
 The callable owns an immutable snapshot of its captures. Scalars, enums and
 records containing only ownership-safe fields are accepted; owned Text, Vec

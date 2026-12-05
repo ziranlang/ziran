@@ -146,7 +146,8 @@ runs natively.
   and scoped pointer updates; source and saved IR share the projection.
   Recursive generic ownership bounds now retain capture requirements through
   checked substitutions, including generic record applications and owned Vec
-  storage. Complete named aliases for owned and scoped callable applications.
+  storage. Named owned and scoped callable applications retain their checked
+  signature and declaration identity in API and source projection.
   Keep the source, checked IR and optimized IR
   fixpoint gate in `tests/zx_lowered_parity_cases.zi`.
   Preserve

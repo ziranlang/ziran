@@ -156,7 +156,13 @@ runs natively.
   branches. Guarded analysis retains integer `#defined` values and accepts
   the language's integer compile-time conditions; whole-body ownership,
   storage/layout and effect obligations still prevent publishing a complete
-  guarded graph. Referenced bodies retain cleanup execution in reverse
+  guarded graph. Canonical layout evidence now retains guarded sizes,
+  alignments and field offsets for concrete records, unions, enums, arrays
+  and instantiated generics, including guarded capacity arithmetic. Typed
+  requests keep this evidence separate from runtime target layouts, callback
+  environments, foreign ABI and reflection. Slice elements with unresolved
+  storage, record attributes and abstract types still require layout proofs;
+  canonical evidence does not discharge the original obligations. Referenced bodies retain cleanup execution in reverse
   registration order at scope exits, returns, named loop transfers and case
   fallthrough, with separate continuations and return values evaluated first.
   Read-only raw callback evidence follows protected inputs through this graph,

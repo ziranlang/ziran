@@ -211,7 +211,7 @@ TypedExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirExpr
     for type: types.values[:] {
         next := site; next.guard = type.guard
         if node.kind == .TYPE_INFO {
-            return Oblige(graph, .Layout, next, index, node.span) &&
+            return RequireLayout(graph, .Reflection, next, type.target, node.span, index) &&
                 Fail(graph, node.span, "source type_info requires checked target reflection")
         }
         if node.kind == .SIZE_OF {
@@ -224,7 +224,7 @@ TypedExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirExpr
             term: s32 = -1
             if width > 0 { term = Terms.Integer(*graph.terms, integer_type, cast(u64)(width / 8)) }
             else {
-                if !Oblige(graph, .Layout, next, type.target, node.span) { return false }
+                if !RequireLayout(graph, .SizeOf, next, type.target, node.span, index) { return false }
                 term = Terms.Add(*graph.terms, .SizeOf, integer_type, operands, identity = type.target)
             }
             if !Value(graph, result, type.guard, integer_type, term, node.span) { return false }

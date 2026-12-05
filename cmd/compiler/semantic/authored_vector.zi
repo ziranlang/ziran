@@ -100,7 +100,7 @@ VectorExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirExp
             if result.pending { continue }
             // Growing initialized length still requires checking recursive
             // element defaults and drop behavior before this work is complete.
-            if name != "VecReserve" && !Oblige(graph, .Layout, next, element, node.span) { return false }
+            if name != "VecReserve" && !RequireLayout(graph, .Element, next, element, node.span) { return false }
             type = Types.Scalar(*graph.types, .Bool)
         }
         if swap {

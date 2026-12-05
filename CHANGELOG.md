@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Internal guarded-source analysis validates scalar-only procedure bodies,
+  including recursive direct calls, bare scalar mutations and deferred cleanup.
+  It discharges body and mutation obligations only under the proved guards;
+  pointers, borrowed or owned storage, foreign calls and indirect calls retain
+  their pending checks.
+
 - Native TypeScript module constants retain checked build guards and their
   aliases across imports. Boolean comparisons compose with native build
   conditions, and `nativeDefined` retains its boolean type in constants.

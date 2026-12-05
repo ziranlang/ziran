@@ -174,7 +174,12 @@ runs natively.
   return. Ordinary and guarded fallthrough paths still require return values.
   Native result-exit checking also follows reachable checked statement edges
   after cleanup expansion, including named loop transfers and dead breaks.
-  Cleanup execution alone does not discharge the whole-body obligations.
+  Scalar-only bodies now discharge whole-body and bare scalar mutation
+  obligations after complete expression, control, cleanup and result checking.
+  Closed direct-call graphs include recursive components and propagate an
+  unresolved callee back through callers under its exact guard. Unused storage
+  is checked too. Pointer, borrowed and owned storage, nested environments,
+  foreign and indirect calls still require their remaining proofs.
   Native callback eligibility follows individual
   string and byte-view definitions through checked control flow, including
   overwrites, alias copies and loop-local resets; general record-field storage

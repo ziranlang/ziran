@@ -953,3 +953,5 @@ CollectBodyControlFlow :: (graph: *Graph, report: *BodyFlowReport, instance: s32
 #load "authored_procedure_capture.zi";
 
 #load "authored_procedure_reads.zi";
+
+#load "authored_body_safety.zi";

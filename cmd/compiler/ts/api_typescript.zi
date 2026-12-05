@@ -521,7 +521,9 @@ GenericParameters :: (state: *State, module: *IR.ZirModule, fn: *IR.ZirFunction)
     graph := Generic.Graph.{project_overloads = true}
     defer Generic.Dispose(*graph)
     if !Generic.Build(*graph, module, fn) {
-        if graph.error_expression >= 0 && graph.error_expression < fn.expr_count { state.span = fn.exprs[graph.error_expression].span }
+        if graph.error_function != null && graph.error_expression >= 0 && graph.error_expression < graph.error_function.expr_count {
+            state.span = graph.error_function.exprs[graph.error_expression].span
+        }
         return Fail(state, "generic body has no complete checked contract:", graph.detail)
     }
     if !Generic.MatchesContract(*graph, fn.template_contract) {

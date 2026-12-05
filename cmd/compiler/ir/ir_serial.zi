@@ -9,8 +9,8 @@ Generic :: #import, file "../check/check_generic.zi";
 Messages :: #import, file "../loader/context_types.zi";
 
 #scope_file
-ZIR_FORMAT_VERSION :: 87
-ZIR_CHECKED_FORMAT_VERSION :: 6
+ZIR_FORMAT_VERSION :: 88
+ZIR_CHECKED_FORMAT_VERSION :: 7
 // Private parser caches retain the source graph as well as selected records.
 ZIR_PARSED_FORMAT_VERSION :: 4
 

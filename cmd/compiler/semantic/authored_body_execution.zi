@@ -1,0 +1,188 @@
+// Loaded by authored_body. Execution expands each exit's cleanup continuation
+// without selecting a configuration or merging different exit continuations.
+#scope_export
+BodyExecutionNode :: struct {
+    statement: s32  // -1 is a guarded dispatch, otherwise original source syntax
+    cleanup: s32  // -1 normal execution, otherwise the defer registration
+}
+BodyExecutionReport :: struct {
+    nodes: Vec(BodyExecutionNode)
+    edges: Vec(BodyFlowEdge)  // local execution-node identities; region is always -1
+    complete: bool
+}
+DisposeBodyExecutionReport :: (report: *BodyExecutionReport) {
+    VecFree(report.nodes); VecFree(report.edges); report.complete = false
+}
+
+#scope_file
+BodyExecutionEdge :: (graph: *Graph, report: *BodyExecutionReport, from: s32, to: s32,
+    kind: BodyFlowKind, guard: s32, span: IR.ZirSourceSpan) -> bool {
+    if guard == 0 { return true }
+    if from < -1 || to < -1 || cast(s64)from >= report.nodes.count || cast(s64)to >= report.nodes.count {
+        return Fail(graph, span, "source cleanup continuation has an invalid execution identity")
+    }
+    return VecPush(report.edges, BodyFlowEdge.{from, to, kind, guard, -1}) ||
+        Fail(graph, span, "cannot retain source cleanup execution edge")
+}
+
+BodyExecutionContains :: (flow: *BodyFlowReport, scope: s32, statement: s32) -> bool {
+    if statement < 0 { return false }
+    parent := flow.nodes[statement].parent
+    while parent >= 0 && parent != scope { parent = flow.nodes[parent].parent }
+    return parent == scope
+}
+
+// Semicolon cases have an implicit cleanup scope even though they do not
+// introduce a braced source node. Select the last available case symbolically.
+BodyExecutionCase :: (graph: *Graph, flow: *BodyFlowReport, owner: s32, selected: s32,
+    statement: s32, guard: s32) -> s32 {
+    source := Source(graph, flow.instance).functions[flow.function - 1]
+    if statement < 0 || statement == flow.nodes[owner].close { return 0 }
+    point := statement
+    while point >= 0 && flow.nodes[point].parent != owner { point = flow.nodes[point].parent }
+    if point < 0 || source.syntax.stmts[point].kind == .CASE { return 0 }
+    boolean := *graph.environment.boolean
+    cursor := point
+    remaining := guard
+    while cursor > owner && remaining != 0 {
+        if source.syntax.stmts[cursor].kind == .CASE && flow.nodes[cursor].parent == owner {
+            active := Decisions.All(boolean, remaining, flow.nodes[cursor].guard)
+            if cursor == selected { return active }
+            remaining = Decisions.All(boolean, remaining, Decisions.Not(boolean, flow.nodes[cursor].guard))
+        }
+        cursor -= 1
+    }
+    return 0
+}
+
+BodyExecutionCleanupGuard :: (graph: *Graph, flow: *BodyFlowReport, edge: BodyFlowEdge,
+    registration: s32) -> s32 {
+    source := Source(graph, flow.instance).functions[flow.function - 1]
+    node := flow.nodes[registration]
+    boolean := *graph.environment.boolean
+    active := Decisions.All(boolean, edge.guard, node.guard)
+    if active == 0 || !BodyExecutionContains(flow, node.parent, edge.from) { return 0 }
+    if node.parent >= 0 && source.syntax.stmts[node.parent].kind == .IF_CASE {
+        // A direct defer in an unbraced case belongs to that case, rather
+        // than the surrounding match. #through exits that implicit scope.
+        remaining := active
+        selected: s32 = 0
+        cursor := registration - 1
+        while cursor > node.parent && remaining != 0 {
+            if source.syntax.stmts[cursor].kind == .CASE && flow.nodes[cursor].parent == node.parent {
+                own := Decisions.All(boolean, remaining, flow.nodes[cursor].guard)
+                entered := BodyExecutionCase(graph, flow, node.parent, cursor, edge.from, own)
+                stays := BodyExecutionCase(graph, flow, node.parent, cursor, edge.to, own)
+                selected = Decisions.Any(boolean, selected, Decisions.All(boolean, entered, Decisions.Not(boolean, stays)))
+                remaining = Decisions.All(boolean, remaining, Decisions.Not(boolean, flow.nodes[cursor].guard))
+            }
+            cursor -= 1
+        }
+        return selected
+    }
+    return ifx BodyExecutionContains(flow, node.parent, edge.to) then 0 else active
+}
+
+BodyExecutionPrepend :: (graph: *Graph, report: *BodyExecutionReport, flow: *BodyFlowReport,
+    registration: s32, tail: s32, guard: s32, continuation: BodyFlowEdge, entry: *s32) -> bool {
+    source := Source(graph, flow.instance).functions[flow.function - 1]
+    statement := source.syntax.stmts[registration]
+    boolean := *graph.environment.boolean
+    start := cast(s32)report.nodes.count
+    if !VecPush(report.nodes, BodyExecutionNode.{-1, registration}) {
+        return Fail(graph, statement.span, "cannot retain source cleanup dispatch")
+    }
+    entry.* = start
+    bypass := Decisions.All(boolean, continuation.guard, Decisions.Not(boolean, guard))
+    if !BodyExecutionEdge(graph, report, start, tail, continuation.kind, bypass, statement.span) { return false }
+    if statement.cleanup_kind != .UNKNOWN {
+        action := cast(s32)report.nodes.count
+        return (VecPush(report.nodes, BodyExecutionNode.{registration, registration}) ||
+            Fail(graph, statement.span, "cannot retain deferred source expression")) &&
+            BodyExecutionEdge(graph, report, start, action, .Entry, guard, statement.span) &&
+            BodyExecutionEdge(graph, report, action, tail, continuation.kind, guard, statement.span)
+    }
+    mapping: Vec(s32)
+    defer VecFree(mapping)
+    if !VecResize(mapping, flow.nodes.count) { return Fail(graph, statement.span, "cannot index deferred source execution") }
+    for index: cast(s32)0..cast(s32)flow.nodes.count - 1 {
+        mapping[index] = -1
+        if flow.nodes[index].region != registration { continue }
+        mapping[index] = cast(s32)report.nodes.count
+        if !VecPush(report.nodes, BodyExecutionNode.{index, registration}) {
+            return Fail(graph, statement.span, "cannot retain deferred source body")
+        }
+    }
+    coverage: s32 = 0
+    for edge: flow.edges[:] {
+        if edge.region != registration { continue }
+        active := Decisions.All(boolean, guard, edge.guard)
+        from := ifx edge.from < 0 then start else mapping[edge.from]
+        to := ifx edge.kind == .Unreachable then -1 else ifx edge.to < 0 then tail else mapping[edge.to]
+        if edge.from < 0 { coverage = Decisions.Any(boolean, coverage, active) }
+        kind := ifx edge.to < 0 && edge.kind != .Unreachable then continuation.kind else edge.kind
+        if !BodyExecutionEdge(graph, report, from, to, kind, active, statement.span) { return false }
+    }
+    return Decisions.Implies(boolean, guard, coverage) ||
+        Fail(graph, statement.span, "deferred source execution has incomplete entry coverage")
+}
+
+#scope_export
+CollectBodyExecution :: (graph: *Graph, report: *BodyExecutionReport, flow: *BodyFlowReport) -> bool {
+    source := Source(graph, flow.instance).functions[flow.function - 1]
+    if report.nodes.count != 0 || report.edges.count != 0 || report.complete {
+        return Fail(graph, source.syntax.span, "source execution report is already populated")
+    }
+    if flow.pending || !flow.structure_complete || flow.incomplete_guard != 0 { return true }
+    registrations: Vec(s32)
+    defer VecFree(registrations)
+    for index: cast(s32)0..cast(s32)flow.nodes.count - 1 {
+        statement := source.syntax.stmts[index]
+        // Native deferred blocks cannot register another cleanup or leave
+        // their region. Keep the source and configured checker aligned.
+        if flow.nodes[index].region >= 0 && flow.nodes[index].guard != 0 &&
+            (statement.kind == .DEFER || statement.kind == .RETURN || statement.kind == .BREAK || statement.kind == .CONTINUE) {
+            return Fail(graph, statement.span, "unsupported control flow inside a source defer block")
+        }
+        if statement.kind == .DEFER && statement.cleanup_kind != .UNKNOWN &&
+            statement.cleanup_kind != .EXPR && statement.cleanup_kind != .ASSIGN && statement.cleanup_kind != .UNUSED {
+            return Fail(graph, statement.span, "source defer has no checked cleanup action")
+        }
+        if statement.kind == .DEFER && flow.nodes[index].region < 0 && flow.nodes[index].guard != 0 &&
+            !VecPush(registrations, index) { return Fail(graph, statement.span, "cannot index source cleanup registrations") }
+        if !VecPush(report.nodes, BodyExecutionNode.{index, -1}) { return Fail(graph, statement.span, "cannot retain source execution node") }
+    }
+    for edge: flow.edges[:] {
+        if edge.region >= 0 { continue }
+        tail := edge.to
+        if edge.from >= 0 && source.syntax.stmts[edge.from].kind != .UNREACHABLE {
+            // Prepending in registration order executes in reverse order.
+            // Each edge owns its copies; cleanup exits cannot resume a
+            // different return, break, continue or ordinary continuation.
+            for registration: registrations[:] {
+                if registration > edge.from { break }
+                active := BodyExecutionCleanupGuard(graph, flow, edge, registration)
+                if active != 0 && !BodyExecutionPrepend(graph, report, flow, registration, tail, active, edge, *tail) { return false }
+            }
+        }
+        if !BodyExecutionEdge(graph, report, edge.from, tail, edge.kind, edge.guard, source.syntax.span) { return false }
+    }
+    report.complete = true
+    return Healthy(graph, source.syntax.span)
+}
+
+// A registration has no runtime expression. Its action is evaluated on the
+// selected exit, after a return's value has already been evaluated.
+BodyExecutionStatement :: (syntax: *IR.ZirFunction, node: BodyExecutionNode) -> IR.ZirStmt {
+    statement: IR.ZirStmt
+    if node.statement < 0 {
+        statement.kind = .UNUSED; statement.expr_root = -1; statement.lhs_root = -1
+        return statement
+    }
+    statement = syntax.stmts[node.statement]
+    if statement.kind == .DEFER {
+        if node.cleanup >= 0 { statement.kind = statement.cleanup_kind }
+        else { statement.kind = .UNUSED; statement.expr_root = -1; statement.lhs_root = -1 }
+    }
+    return statement
+}

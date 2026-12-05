@@ -154,11 +154,15 @@ runs natively.
   authored build conditions and their branches through source export and
   re-import; a single configured checked graph cannot recover its discarded
   branches. Guarded analysis retains integer `#defined` values and accepts
-  the language's integer compile-time conditions; whole-body ownership and
-  cleanup obligations still prevent publishing a complete guarded graph.
-  Read-only raw callback evidence follows protected inputs through guarded
-  control-flow joins and loop backedges; general call effects and deferred
-  cleanup remain unresolved. Native callback eligibility follows individual
+  the language's integer compile-time conditions; whole-body ownership,
+  storage/layout and effect obligations still prevent publishing a complete
+  guarded graph. Referenced bodies retain cleanup execution in reverse
+  registration order at scope exits, returns, named loop transfers and case
+  fallthrough, with separate continuations and return values evaluated first.
+  Read-only raw callback evidence follows protected inputs through this graph,
+  guarded joins and loop backedges; general call effects remain unresolved.
+  Cleanup execution alone does not discharge the whole-body obligations.
+  Native callback eligibility follows individual
   string and byte-view definitions through checked control flow, including
   overwrites, alias copies and loop-local resets; general record-field storage
   updates still use the existing conservative proof.

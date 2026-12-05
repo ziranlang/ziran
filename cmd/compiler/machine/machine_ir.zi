@@ -478,3 +478,132 @@ MachineCallReferences :: (program: MachineProgram, references: *Vec(s32), bytes:
     }
     return true
 }
+
+// Type and relocation rules shared by verifiers and native encoders.
+// MachineRelocationFormValid requires checked instruction and operand indices.
+MachineMember :: (program: MachineProgram, type_id: s32, index: u64, member: *s32, offset: *s64) -> bool {
+    if type_id < 0 || type_id >= program.types.count { return false }
+    type := program.types[type_id]
+    <<offset = 0
+    if type.kind == .Array {
+        if index >= cast(u64)type.count || type.element < 0 { return false }
+        <<member = type.element
+        <<offset = cast(s64)index * program.types[type.element].size
+        return true
+    }
+    if type.kind != .Record || index >= cast(u64)type.fields_count { return false }
+    member_offset: s64
+    for at: cast(s32)0..cast(s32)index {
+        field := program.type_ids[type.fields_begin + at]
+        field_type := program.types[field]
+        // Records place every member at its natural alignment; the type
+        // table carries the alignment LirTypeAlign defines.
+        if field_type.size < 0 || field_type.alignment <= 0 { return false }
+        align := cast(s64)field_type.alignment
+        padding := (align - member_offset % align) % align
+        available := type.size - member_offset
+        if padding > available || field_type.size > available - padding { return false }
+        member_offset += padding
+        if at == cast(s32)index {
+            <<member = field
+            <<offset = member_offset
+            return true
+        }
+        member_offset += field_type.size
+    }
+    return false
+}
+
+MachineScalarSize :: (type: MachineType, pointer_size: s64 = 8) -> s64 {
+    if type.class != .General { return -1 }
+    if type.kind == .Bool { return ifx type.size == 1 then cast(s64)1 else -1 }
+    if type.kind == .Pointer || type.kind == .Function { return ifx type.size == pointer_size then pointer_size else -1 }
+    if type.kind == .Integer && (type.bits == 8 || type.bits == 16 || type.bits == 32 || type.bits == 64) &&
+        type.size == cast(s64)(type.bits / 8) { return type.size }
+    return -1
+}
+
+MachineFloatSize :: (type: MachineType) -> s64 {
+    if type.class != .Float || type.kind != .Float ||
+        (type.bits != 32 && type.bits != 64) || type.size != cast(s64)(type.bits / 8) { return -1 }
+    return type.size
+}
+
+MachineSigned :: (type: MachineType) -> bool { return type.kind == .Integer && type.is_signed }
+
+MachineInteger :: (type: MachineType) -> bool { return type.kind == .Integer && MachineScalarSize(type) > 0 }
+
+MachineNormalizeConstant :: (value: u64, type: MachineType) -> u64 {
+    size := MachineScalarSize(type)
+    if type.kind != .Integer || size == 8 { return value }
+    bits := cast(u64)(size * 8)
+    mask := (cast(u64)1 << bits) - 1
+    low := value & mask
+    if type.is_signed && ((low >> (bits - 1)) & 1) != 0 { return low | ~mask }
+    return low
+}
+
+MachineRelocationKindValid :: (kind: MachineRelocationKind) -> bool {
+    return kind == .FunctionAddress || kind == .FunctionCall || kind == .GlobalAddress ||
+        kind == .FuelCounter || kind == .ConstantAddress || kind == .RuntimeTrap ||
+        kind == .PlatformService || kind == .HostCapability || kind == .EntryPoint || kind == .RuntimeResize
+}
+
+MachineRelocationSymbolValid :: (program: MachineProgram, relocation: MachineRelocation) -> bool {
+    if relocation.native_abi && relocation.kind != .FunctionAddress { return false }
+    symbol := relocation.symbol
+    if relocation.kind == .FunctionAddress || relocation.kind == .FunctionCall ||
+        relocation.kind == .EntryPoint {
+        return symbol >= 0 && symbol < program.functions.count &&
+            (program.functions[symbol].calling == .Internal ||
+             relocation.kind == .FunctionAddress && relocation.native_abi && program.functions[symbol].calling == .Host)
+    }
+    if relocation.kind == .GlobalAddress {
+        return symbol >= 0 && symbol < program.globals.count && program.globals[symbol].writable
+    }
+    if relocation.kind == .ConstantAddress {
+        return symbol >= 0 && symbol < program.globals.count && !program.globals[symbol].writable
+    }
+    if relocation.kind == .FuelCounter || relocation.kind == .RuntimeTrap ||
+        relocation.kind == .RuntimeResize { return symbol == 0 }
+    if relocation.kind == .HostCapability {
+        return symbol >= 0 && symbol < program.functions.count &&
+            program.functions[symbol].calling == .Host
+    }
+    if relocation.kind == .PlatformService {
+        return symbol >= 0 && symbol < program.functions.count &&
+            program.functions[symbol].calling == .Platform
+    }
+    return false
+}
+
+MachineRelocationFormValid :: (program: MachineProgram, relocation: MachineRelocation) -> bool {
+    instruction := program.instructions[relocation.instruction]
+    operand := program.operands[relocation.operand]
+    if relocation.kind == .FunctionCall {
+        return instruction.opcode == .CallDirect && operand.kind == .Function &&
+            operand.id == relocation.symbol
+    }
+    if relocation.kind == .FunctionAddress || relocation.kind == .EntryPoint {
+        return instruction.opcode == .FunctionAddress && operand.kind == .Function &&
+            operand.id == relocation.symbol
+    }
+    if relocation.kind == .GlobalAddress || relocation.kind == .ConstantAddress {
+        return instruction.opcode == .GlobalAddress && operand.kind == .Global &&
+            operand.id == relocation.symbol
+    }
+    if relocation.kind == .FuelCounter {
+        return instruction.opcode == .Fuel && operand.kind == .Immediate
+    }
+    if relocation.kind == .RuntimeTrap {
+        return instruction.opcode == .Trap && operand.kind == .Immediate
+    }
+    if relocation.kind == .RuntimeResize {
+        return instruction.opcode == .Resize && operand.kind == .Immediate
+    }
+    if relocation.kind == .HostCapability || relocation.kind == .PlatformService {
+        return instruction.opcode == .CallDirect && operand.kind == .Function &&
+            operand.id == relocation.symbol
+    }
+    return false
+}

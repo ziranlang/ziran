@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+- SHA-256 expands its scheduled scalar assembly at compile time from one round
+  description, preserving the original assembly bytes. Native encoders and
+  machine verifiers share type-layout, scalar and relocation rules. Together
+  these changes remove 3,755 maintained compiler source lines.
+
+- Internal guarded checking binds program-export directives in captured reader
+  order, preserving conditional alternatives and rejecting dangling or
+  overlapping exports and loaded-file boundary crossings. This remains
+  provisional source evidence; complete checked-source export is unfinished.
+
 - Native and internal guarded checking compare captured procedure parameter
   syntax for duplicate overload declarations, including unused and inactive
   declarations. Parameter names remain significant; outer defaults and `using`

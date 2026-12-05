@@ -177,71 +177,6 @@ Optional :: (id: s32, total: s64) -> bool {
     return id == MachineNoId || id >= 0 && cast(s64)id < total
 }
 
-RelocationKindValid :: (kind: MachineRelocationKind) -> bool {
-    return kind == .FunctionAddress || kind == .FunctionCall || kind == .GlobalAddress ||
-        kind == .FuelCounter || kind == .ConstantAddress || kind == .RuntimeTrap ||
-        kind == .PlatformService || kind == .HostCapability || kind == .EntryPoint || kind == .RuntimeResize
-}
-
-RelocationSymbolValid :: (program: MachineProgram, relocation: MachineRelocation) -> bool {
-    if relocation.native_abi && relocation.kind != .FunctionAddress { return false }
-    symbol := relocation.symbol
-    if relocation.kind == .FunctionAddress || relocation.kind == .FunctionCall ||
-        relocation.kind == .EntryPoint {
-        return symbol >= 0 && symbol < program.functions.count &&
-            (program.functions[symbol].calling == .Internal ||
-             relocation.kind == .FunctionAddress && relocation.native_abi && program.functions[symbol].calling == .Host)
-    }
-    if relocation.kind == .GlobalAddress {
-        return symbol >= 0 && symbol < program.globals.count && program.globals[symbol].writable
-    }
-    if relocation.kind == .ConstantAddress {
-        return symbol >= 0 && symbol < program.globals.count && !program.globals[symbol].writable
-    }
-    if relocation.kind == .FuelCounter || relocation.kind == .RuntimeTrap ||
-        relocation.kind == .RuntimeResize { return symbol == 0 }
-    if relocation.kind == .HostCapability {
-        return symbol >= 0 && symbol < program.functions.count &&
-            program.functions[symbol].calling == .Host
-    }
-    if relocation.kind == .PlatformService {
-        return symbol >= 0 && symbol < program.functions.count &&
-            program.functions[symbol].calling == .Platform
-    }
-    return false
-}
-
-RelocationFormValid :: (program: MachineProgram, relocation: MachineRelocation) -> bool {
-    instruction := program.instructions[relocation.instruction]
-    operand := program.operands[relocation.operand]
-    if relocation.kind == .FunctionCall {
-        return instruction.opcode == .CallDirect && operand.kind == .Function &&
-            operand.id == relocation.symbol
-    }
-    if relocation.kind == .FunctionAddress || relocation.kind == .EntryPoint {
-        return instruction.opcode == .FunctionAddress && operand.kind == .Function &&
-            operand.id == relocation.symbol
-    }
-    if relocation.kind == .GlobalAddress || relocation.kind == .ConstantAddress {
-        return instruction.opcode == .GlobalAddress && operand.kind == .Global &&
-            operand.id == relocation.symbol
-    }
-    if relocation.kind == .FuelCounter {
-        return instruction.opcode == .Fuel && operand.kind == .Immediate
-    }
-    if relocation.kind == .RuntimeTrap {
-        return instruction.opcode == .Trap && operand.kind == .Immediate
-    }
-    if relocation.kind == .RuntimeResize {
-        return instruction.opcode == .Resize && operand.kind == .Immediate
-    }
-    if relocation.kind == .HostCapability || relocation.kind == .PlatformService {
-        return instruction.opcode == .CallDirect && operand.kind == .Function &&
-            operand.id == relocation.symbol
-    }
-    return false
-}
-
 RoundEight :: (value: s64) -> s64 {
     if value < 0 || value > 9223372036854775799 { return -1 }
     return (value + 7) & ~cast(s64)7
@@ -622,7 +557,7 @@ CallsAndRelocations :: (state: *State, program: MachineProgram, limits: MachineL
         if !Spend(state, 1) { return false }
         relocation := program.relocations[relocation_id]
         if relocation.instruction < 0 || relocation.instruction >= program.instructions.count ||
-            !RelocationKindValid(relocation.kind) {
+            !MachineRelocationKindValid(relocation.kind) {
             return Fail(state, .Relocation, instruction = relocation.instruction, operand = relocation.operand)
         }
         instruction := program.instructions[relocation.instruction]
@@ -631,7 +566,7 @@ CallsAndRelocations :: (state: *State, program: MachineProgram, limits: MachineL
             return Fail(state, .Relocation, instruction = relocation.instruction, operand = relocation.operand)
         }
         operand := program.operands[relocation.operand]
-        if !RelocationSymbolValid(program, relocation) || !RelocationFormValid(program, relocation) ||
+        if !MachineRelocationSymbolValid(program, relocation) || !MachineRelocationFormValid(program, relocation) ||
             relocation.kind == .FuelCounter && relocation.operand != instruction.operand_begin + 1 ||
             !MachineAbiRelocationAddend(target, relocation.kind, relocation.addend) {
             return Fail(state, .Relocation, instruction = relocation.instruction, operand = relocation.operand)

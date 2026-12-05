@@ -6,6 +6,7 @@
 using Bytes :: #import, file "../targets/arm/arm_bytes.zi";
 using Image :: #import, file "machine_image.zi";
 using ImageBuild :: #import, file "image_build.zi";
+using ABI :: #import, file "abi.zi";
 using Machine :: #import, file "machine_ir.zi";
 using Vectors :: #import "std/vec"
 
@@ -318,4 +319,28 @@ BuildMachineImage :: (program: MachineProgram, output: *$O,
             relocation.symbol, relocation.addend)
     }
     return MachineImageBuild(program, output.code[:], limits, owner)
+}
+
+// Shared relocation consumption and scratch constraints for the 64-bit encoders.
+Relocation :: (state: *$S, kind: MachineRelocationKind, operand: s32, zero_addend: bool) -> s32 {
+    id := state.relocation_of[state.instruction]
+    if id < 0 { unused Fail(state, .Relocation, operand); return MachineNoId }
+    relocation := state.program.relocations[id]
+    if relocation.kind != kind || relocation.operand != operand || zero_addend && relocation.addend != 0 {
+        unused Fail(state, .Relocation, operand)
+        return MachineNoId
+    }
+    state.consumed += 1
+    return id
+}
+
+FloatConvertScratch :: (state: *$S) -> bool {
+    general := OperandAt(state, 2)
+    floating := OperandAt(state, 3)
+    return general.kind == .Physical && general.class == .General &&
+        general.id == MachineAbiScratchRegister(state.program.target) &&
+        general.role == .Define && general.value == MachineNoId &&
+        floating.kind == .Physical && floating.class == .Float &&
+        floating.id == MachineAbiScratchFloatRegister(state.program.target) &&
+        floating.role == .Define && floating.value == MachineNoId
 }

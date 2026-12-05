@@ -1,0 +1,26 @@
+// Loaded by authored_value. Real constants own an IEEE binary64 value; a
+// float32 cast rounds through binary32 before storing the widened value.
+#scope_module
+ConstantRealUnary :: (graph: *Graph, type: s32, operation: Operator, node: Node) -> s32 {
+    if !Types.Valid(graph.types, type) || graph.types.nodes[type].kind != .Builtin { return -2 }
+    builtin := cast(Types.Builtin)graph.types.nodes[type].identity
+    if builtin != .Float32 && builtin != .Float64 && builtin != .RealLiteral { return -2 }
+    value: float64
+    if node.kind == .Real {
+        if operation != .Cast && operation != .Negate { return -2 }
+        value = (cast(*float64)*node.integer).*
+        if operation == .Negate { value = -value }
+    } else if node.kind == .Integer && operation == .Cast {
+        // Round directly to the destination precision, including large u64
+        // magnitudes; an intermediate binary64 conversion can double-round.
+        if builtin == .Float32 { value = cast(float64)cast(float32)node.integer }
+        else { value = cast(float64)node.integer }
+        if node.negative { value = -value }
+    } else { return -2 }
+    if builtin == .Float32 { value = cast(float64)cast(float32)value }
+    bits := (cast(*u64)*value).*
+    empty: []s32
+    return Add(graph, .Real, type, empty, integer = bits)
+}
+
+#scope_export

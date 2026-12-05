@@ -1413,7 +1413,7 @@ parse_declaration_canonical_parameters(String list)
         while (at >= 0LL) {
             bool loop_13 = true;
             (void)loop_13;
-            ParameterEntry entry = declaration_NextParameter(list, at, 0LL != 0, 128LL);
+            ParameterEntry entry = declaration_NextParameter(list, at, 0LL != 0, 128LL, true);
             at = entry.next;
             if ((text_storage_0[0]).length > (size_t)(0LL)) {
                 zir_foreign_parse_declaration__source_append(&(text_storage_0[0]), 44);
@@ -1701,7 +1701,7 @@ ModuleParametersBind(ZirModule* module, uint8_t* parameters, ZirSourceSpan site,
         while (at >= 0LL) {
             bool loop_20 = true;
             (void)loop_20;
-            ParameterEntry entry = declaration_NextParameter(list, at, 0LL != 0, 128LL);
+            ParameterEntry entry = declaration_NextParameter(list, at, 0LL != 0, 128LL, true);
             at = entry.next;
             int32_t value_2 = 0;
             if ((int32_t)(((DeclarationError)(entry.error))) == 0) {
@@ -1898,7 +1898,7 @@ SavedParametersValid(ZirModule* module)
                 bool value_33 = value_32 || (int32_t)((int8_t)((import_local->signature)[0])) != 0;
                 bool value_34 = value_33;
                 if (!value_34) {
-                    DeclarationError value_35 = (DeclarationError)(declaration_ParameterListError(list, 0LL != 0, 128LL));
+                    DeclarationError value_35 = (DeclarationError)(declaration_ParameterListError(list, 0LL != 0, 128LL, true));
                     value_34 = ((int32_t)(value_35) != 0);
                 }
                 bool value_36 = value_34;
@@ -1921,86 +1921,110 @@ SavedParametersValid(ZirModule* module)
 }
 
 int32_t
-private_parse_apply_module_parameters(ZirModule* module, uint8_t* source, uint8_t* rel, ZirImport* site, ZirConsts* consts)
+private_parse_declare_module_parameters(ZirModule* module, uint8_t* source, uint8_t* rel, int32_t check_fit)
 {
     (void)sizeof("ziran.c.export-root");
-    ModuleParameterDirective directive = declaration_ModuleParametersPrefix(parse_declaration_declaration_text(source), 128LL);
-    int32_t value_0 = 0;
+    String value_0 = parse_declaration_declaration_text(source);
+    ModuleParameterDirective directive = declaration_ModuleParametersPrefix(value_0, 128LL, check_fit != 0);
+    int32_t value_1 = 0;
     if (directive.present != false) {
-        value_0 = (int32_t)(directive.line);
+        value_1 = (int32_t)(directive.line);
     } else {
-        value_0 = 1;
+        value_1 = 1;
     }
-    ZirSourceSpan span = zir_foreign_parse_declaration__Span(rel, value_0, 1);
+    ZirSourceSpan span = zir_foreign_parse_declaration__Span(rel, value_1, 1);
     parse_declaration_check_declaration_error((DeclarationError)(directive.error), span);
     {
-        int64_t value_1 = 0;
+        int64_t value_2 = 0;
         if (directive.present != false) {
-            value_1 = 0LL;
+            value_2 = 0LL;
         } else {
-            value_1 = -1LL;
+            value_2 = -1LL;
         }
-        int64_t at = value_1;
+        int64_t at = value_2;
         while (at >= 0LL) {
             bool loop_25 = true;
             (void)loop_25;
-            ParameterEntry entry = declaration_NextParameter(directive.list, at, 1LL != 0, 128LL);
+            ParameterEntry entry = declaration_NextParameter(directive.list, at, 1LL != 0, 128LL, check_fit != 0);
             at = entry.next;
             parse_declaration_check_declaration_error((DeclarationError)(entry.error), span);
             ParserArray128_u8 name_storage_0_value = {0};
             ParserArray128_u8* name_storage_0 = &(name_storage_0_value);
             ParserArray128_u8 type_storage_1_value = {0};
             ParserArray128_u8* type_storage_1 = &(type_storage_1_value);
-            uint8_t* value_2 = (uint8_t*)(&((name_storage_0[0]).items));
-            size_t value_3 = (size_t)(sizeof(ParserArray128_u8));
-            String value_4 = entry.name;
+            uint8_t* value_3 = (uint8_t*)(&((name_storage_0[0]).items));
+            size_t value_4 = (size_t)(sizeof(ParserArray128_u8));
+            String value_5 = entry.name;
             {
-                uint8_t* value_6 = value_2;
-                size_t value_7 = value_3;
-                String value_8 = value_4;
-                int32_t value_9 = 0;
-                source_CopyProcedureText(value_8, parse_declaration_parse_declaration_S14Slice_for_u8((uint8_t*)((void*)(value_6)), (int64_t)(value_7)), value_9 != 0);
+                uint8_t* value_7 = value_3;
+                size_t value_8 = value_4;
+                String value_9 = value_5;
+                int32_t value_10 = 0;
+                source_CopyProcedureText(value_9, parse_declaration_parse_declaration_S14Slice_for_u8((uint8_t*)((void*)(value_7)), (int64_t)(value_8)), value_10 != 0);
             }
-            uint8_t* value_10 = (uint8_t*)(&((type_storage_1[0]).items));
-            size_t value_11 = (size_t)(sizeof(ParserArray128_u8));
-            String value_12 = entry.type;
+            uint8_t* value_11 = (uint8_t*)(&((type_storage_1[0]).items));
+            size_t value_12 = (size_t)(sizeof(ParserArray128_u8));
+            String value_13 = entry.type;
             {
-                uint8_t* value_14 = value_10;
-                size_t value_15 = value_11;
-                String value_16 = value_12;
-                int32_t value_17 = 0;
-                source_CopyProcedureText(value_16, parse_declaration_parse_declaration_S14Slice_for_u8((uint8_t*)((void*)(value_14)), (int64_t)(value_15)), value_17 != 0);
+                uint8_t* value_15 = value_11;
+                size_t value_16 = value_12;
+                String value_17 = value_13;
+                int32_t value_18 = 0;
+                source_CopyProcedureText(value_17, parse_declaration_parse_declaration_S14Slice_for_u8((uint8_t*)((void*)(value_15)), (int64_t)(value_16)), value_18 != 0);
             }
-            ZirModule* value_18 = module;
-            uint8_t* value_19 = parse_declaration_kept_parameter_value(entry.value);
-            ZirModuleParameter* value_20 = zir_foreign_parse_declaration__ModuleAddParameter(value_18, (uint8_t*)(&((name_storage_0[0]).items)), (uint8_t*)(&((type_storage_1[0]).items)), value_19, span);
-            if (value_20 == (ZirModuleParameter*)(((void *)0))) {
+            ZirModule* value_19 = module;
+            uint8_t* value_20 = parse_declaration_kept_parameter_value(entry.value);
+            ZirModuleParameter* parameter = zir_foreign_parse_declaration__ModuleAddParameter(value_19, (uint8_t*)(&(name_storage_0->items[0])), (uint8_t*)(&(type_storage_1->items[0])), value_20, span);
+            if (parameter == ((void *)0)) {
                 zir_foreign_parse_declaration__die(parse_types_ParserCString(StringLiteral("out of memory declaring module parameters")));
                 abort();
             }
+            const char ** value_21 = &(parameter->value);
+            (*value_21) = (const char *)(((void *)0));
         }
     }
-    uint8_t* value_21 = (void *)0;
-    if (site != (ZirImport*)(((void *)0)) && ((uint8_t*)site->parameters) != (uint8_t*)(((void *)0))) {
-        value_21 = (uint8_t*)site->parameters;
+    int32_t value_22 = 0;
+    if (directive.present) {
+        value_22 = (int32_t)(directive.line);
     } else {
-        uint8_t* value_22 = parse_types_ParserCString(StringLiteral(""));
-        value_21 = value_22;
+        value_22 = 0;
     }
-    uint8_t* parameters = value_21;
+    return value_22;
+}
+
+int32_t
+private_parse_apply_module_parameters(ZirModule* module, uint8_t* source, uint8_t* rel, ZirImport* site, ZirConsts* consts)
+{
+    (void)sizeof("ziran.c.export-root");
+    int32_t line = private_parse_declare_module_parameters(module, source, rel, 1);
+    int32_t value_0 = 0;
+    if (line > 0) {
+        value_0 = line;
+    } else {
+        value_0 = 1;
+    }
+    ZirSourceSpan span = zir_foreign_parse_declaration__Span(rel, value_0, 1);
+    uint8_t* value_1 = (void *)0;
+    if (site != (ZirImport*)(((void *)0)) && ((uint8_t*)site->parameters) != (uint8_t*)(((void *)0))) {
+        value_1 = (uint8_t*)site->parameters;
+    } else {
+        uint8_t* value_2 = parse_types_ParserCString(StringLiteral(""));
+        value_1 = value_2;
+    }
+    uint8_t* parameters = value_1;
     if (module->parameter_count == 0 && (int32_t)((int8_t)(parameters[0])) == 0) {
         return 0;
     }
-    void* value_23 = zir_foreign_parse_declaration__AllocateOrExit((size_t)(((int32_t)((uint32_t)(module->parameter_count) + 1u))) * (size_t)(sizeof(void *)));
-    uint8_t** values = (uint8_t**)(value_23);
-    ZirSourceSpan value_24 = {0};
+    void* value_3 = zir_foreign_parse_declaration__AllocateOrExit((size_t)(((int32_t)((uint32_t)(module->parameter_count) + 1u))) * (size_t)(sizeof(void *)));
+    uint8_t** values = (uint8_t**)(value_3);
+    ZirSourceSpan value_4 = {0};
     if (site != (ZirImport*)(((void *)0))) {
-        value_24 = site->span;
+        value_4 = site->span;
     } else {
-        value_24 = span;
+        value_4 = span;
     }
-    bool value_25 = ModuleParametersBind(module, parameters, value_24, values, 1) != 0;
-    if (!value_25) {
+    bool value_5 = ModuleParametersBind(module, parameters, value_4, values, 1) != 0;
+    if (!value_5) {
         zir_foreign_parse_declaration__CompilerFree((void*)(values));
         zir_foreign_parse_declaration__parse_stop();
         abort();
@@ -2011,74 +2035,68 @@ private_parse_apply_module_parameters(ZirModule* module, uint8_t* source, uint8_
             bool loop_26 = true;
             (void)loop_26;
             ZirModuleParameter* parameter = (ZirModuleParameter*)(((size_t)(module->parameters) + ((size_t)(i) * sizeof(ZirModuleParameter))));
-            const char ** value_26 = &(parameter->value);
-            (*value_26) = (const char *)(values[i]);
+            const char ** value_6 = &(parameter->value);
+            (*value_6) = (const char *)(values[i]);
             {
                 int32_t c = 0;
                 while (c < consts->count) {
                     bool loop_27 = true;
                     (void)loop_27;
-                    bool value_27 = zir_foreign_parse_declaration__strcmp((uint8_t*)(&(((consts->items[c]).name).items)), (uint8_t*)(&(parameter->name))) != 0;
-                    if (!value_27) {
-                        ZirSourceSpan value_28 = span;
-                        zir_foreign_parse_declaration__die_at(value_28, parse_types_ParserCString(StringLiteral("module parameter %s is also a --define name")), (uint8_t*)(&(parameter->name)));
+                    bool value_7 = zir_foreign_parse_declaration__strcmp((uint8_t*)(&(((consts->items[c]).name).items)), (uint8_t*)(&(parameter->name))) != 0;
+                    if (!value_7) {
+                        ZirSourceSpan value_8 = span;
+                        zir_foreign_parse_declaration__die_at(value_8, parse_types_ParserCString(StringLiteral("module parameter %s is also a --define name")), (uint8_t*)(&(parameter->name)));
                         abort();
                     }
                     parse_s14_types_S14ParserPost1(&(c));
                 }
             }
             if (consts->count == consts->capacity) {
-                int32_t value_29 = 0;
+                int32_t value_9 = 0;
                 if (consts->capacity > 0) {
-                    value_29 = (int32_t)((uint32_t)(consts->capacity) * 2u);
+                    value_9 = (int32_t)((uint32_t)(consts->capacity) * 2u);
                 } else {
-                    value_29 = 16;
+                    value_9 = 16;
                 }
-                int32_t capacity = value_29;
-                void* value_30 = zir_foreign_parse_declaration__CompilerRealloc((void*)(consts->items), (size_t)(capacity) * (size_t)(sizeof(ZirConst)));
-                ZirConst* items = (ZirConst*)(value_30);
+                int32_t capacity = value_9;
+                void* value_10 = zir_foreign_parse_declaration__CompilerRealloc((void*)(consts->items), (size_t)(capacity) * (size_t)(sizeof(ZirConst)));
+                ZirConst* items = (ZirConst*)(value_10);
                 if (items == (ZirConst*)(((void *)0))) {
                     zir_foreign_parse_declaration__die(parse_types_ParserCString(StringLiteral("out of memory binding module parameters")));
                     abort();
                 }
-                ZirConst** value_31 = &(consts->items);
-                (*value_31) = items;
-                int32_t* value_32 = &(consts->capacity);
-                (*value_32) = capacity;
+                ZirConst** value_11 = &(consts->items);
+                (*value_11) = items;
+                int32_t* value_12 = &(consts->capacity);
+                (*value_12) = capacity;
             }
-            size_t value_33 = (size_t)(consts->items);
-            int32_t value_34 = parse_s14_types_S14ParserPost1(&(consts->count));
-            ZirConst* constant = (ZirConst*)((value_33 + ((size_t)(value_34) * sizeof(ZirConst))));
+            size_t value_13 = (size_t)(consts->items);
+            int32_t value_14 = parse_s14_types_S14ParserPost1(&(consts->count));
+            ZirConst* constant = (ZirConst*)((value_13 + ((size_t)(value_14) * sizeof(ZirConst))));
             zir_foreign_parse_declaration__memset((void*)(constant), 0, (size_t)(sizeof(ZirConst)));
             zir_foreign_parse_declaration__copy_text((uint8_t*)(&(constant->name.items)), (size_t)(sizeof(ParserArray128_u8)), (uint8_t*)(&(parameter->name)));
-            uint8_t** value_35 = &(constant->expr);
-            (*value_35) = (uint8_t*)parameter->value;
+            uint8_t** value_15 = &(constant->expr);
+            (*value_15) = (uint8_t*)parameter->value;
             zir_foreign_parse_declaration__copy_text((uint8_t*)(&(constant->path.items)), (size_t)(sizeof(ParserArray1024_u8)), rel);
-            int32_t* value_36 = &(constant->is_public);
-            (*value_36) = 1;
-            int32_t* value_37 = &(constant->source_line);
-            (*value_37) = span.line;
-            bool value_38 = zir_foreign_parse_declaration__is_identifier_text((uint8_t*)parameter->value) != 0;
-            if (!value_38) {
+            int32_t* value_16 = &(constant->is_public);
+            (*value_16) = 1;
+            int32_t* value_17 = &(constant->source_line);
+            (*value_17) = span.line;
+            bool value_18 = zir_foreign_parse_declaration__is_identifier_text((uint8_t*)parameter->value) != 0;
+            if (!value_18) {
                 ZirDefine* define = zir_foreign_parse_declaration__ModuleAddDefine(module, (uint8_t*)(&(parameter->name)), (uint8_t*)parameter->value, span);
                 if (define == (ZirDefine*)(((void *)0))) {
                     zir_foreign_parse_declaration__die(parse_types_ParserCString(StringLiteral("out of memory binding module parameters")));
                     abort();
                 }
-                int32_t* value_39 = &(define->is_public);
-                (*value_39) = 1;
+                int32_t* value_19 = &(define->is_public);
+                (*value_19) = 1;
             }
             parse_s14_types_S14ParserPost1(&(i));
         }
     }
     zir_foreign_parse_declaration__CompilerFree((void*)(values));
-    int32_t value_40 = 0;
-    if (directive.present != false) {
-        value_40 = (int32_t)(directive.line);
-    } else {
-        value_40 = 0;
-    }
-    return value_40;
+    return line;
 }
 
 int32_t

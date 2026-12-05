@@ -166,6 +166,7 @@ typedef void (*CacheExitHandler)(void);
 #include "check_types.h"
 #include "ir_serial.h"
 #include "converted_sources.h"
+#include "declaration.h"
 #include "vec.h"
 #include "context_types.h"
 #include "foreign.h"

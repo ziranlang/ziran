@@ -971,15 +971,15 @@ SavedParametersValid :: (module: *IR.ZirModule) -> s32 {
 }
 
 #scope_export
-#program_export "private_parse_apply_module_parameters"
-apply_module_parameters :: (module: *IR.ZirModule, source: *u8, rel: *u8, site: *IR.ZirImport, consts: *ZirConsts) -> s32 {
-    directive: Declaration.ModuleParameterDirective = Declaration.ModuleParametersPrefix(declaration_text(source), cast(s64)(128))
+#program_export "private_parse_declare_module_parameters"
+declare_module_parameters :: (module: *IR.ZirModule, source: *u8, rel: *u8, check_fit: s32) -> s32 {
+    directive: Declaration.ModuleParameterDirective = Declaration.ModuleParametersPrefix(declaration_text(source), cast(s64)(128), check_fit != 0)
     span: IR.ZirSourceSpan = Span(rel, (ifx ((directive).present != false) then cast(s32)((directive).line) else 1), 1)
     check_declaration_error(cast(Declaration.DeclarationError)((directive).error), span)
     {
         at: s64 = cast(s64)((ifx ((directive).present != false) then 0 else (-1)))
         while loop_25 := (at >= cast(s64)(0)) {
-            entry: Declaration.ParameterEntry = Declaration.NextParameter((directive).list, at, cast(bool)(1), cast(s64)(128))
+            entry: Declaration.ParameterEntry = Declaration.NextParameter((directive).list, at, cast(bool)(1), cast(s64)(128), check_fit != 0)
             at = (entry).next
             check_declaration_error(cast(Declaration.DeclarationError)((entry).error), span)
             name_storage_0_value: ParserArray128_u8
@@ -988,12 +988,25 @@ apply_module_parameters :: (module: *IR.ZirModule, source: *u8, rel: *u8, site: 
             type_storage_1 := *type_storage_1_value
             copy_declaration_part(cast(*u8)(*((name_storage_0[0]).items)), cast(usize)size_of(ParserArray128_u8), (entry).name, 0)
             copy_declaration_part(cast(*u8)(*((type_storage_1[0]).items)), cast(usize)size_of(ParserArray128_u8), (entry).type, 0)
-            if (ModuleAddParameter(module, cast(*u8)(*((name_storage_0[0]).items)), cast(*u8)(*((type_storage_1[0]).items)), kept_parameter_value((entry).value), span) == cast(*IR.ZirModuleParameter)((null))) {
+            parameter := ModuleAddParameter(module, cast(*u8)*name_storage_0.items[0],
+                cast(*u8)*type_storage_1.items[0], kept_parameter_value(entry.value), span)
+            if parameter == null {
                 die(ParserCString("out of memory declaring module parameters"))
                 unreachable
             }
+            // Source-only instances have no configured environment. The
+            // guarded checker owns the eventual typed argument binding.
+            parameter.value = null
         }
     }
+    return ifx directive.present then cast(s32)directive.line else 0
+}
+
+#scope_export
+#program_export "private_parse_apply_module_parameters"
+apply_module_parameters :: (module: *IR.ZirModule, source: *u8, rel: *u8, site: *IR.ZirImport, consts: *ZirConsts) -> s32 {
+    line := declare_module_parameters(module, source, rel, 1)
+    span := Span(rel, ifx line > 0 then line else 1, 1)
     parameters: *u8 = (ifx ((site != cast(*IR.ZirImport)((null))) && ((site).parameters != cast(*u8)((null)))) then (site).parameters else ParserCString(""))
     if (((module).parameter_count == 0) && (cast(s32)(cast(s8)((parameters)[0])) == 0)) {
         return 0
@@ -1048,7 +1061,7 @@ apply_module_parameters :: (module: *IR.ZirModule, source: *u8, rel: *u8, site: 
         }
     }
     CompilerFree(cast(*void)(values))
-    return (ifx ((directive).present != false) then cast(s32)((directive).line) else 0)
+    return line
 }
 
 #scope_export

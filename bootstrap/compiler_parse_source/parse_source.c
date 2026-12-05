@@ -366,6 +366,11 @@ int32_t zir_foreign_parse_source__apply_module_parameters(ZirModule* module, uin
 int32_t zir_foreign_parse_source__apply_module_parameters(ZirModule* module, uint8_t* source, uint8_t* rel, ZirImport* site, ZirConsts* consts) __asm__("private_parse_apply_module_parameters");
 #endif
 #ifdef __APPLE__
+int32_t zir_foreign_parse_source__declare_module_parameters(ZirModule* module, uint8_t* source, uint8_t* rel, int32_t check_fit) __asm__("_private_parse_declare_module_parameters");
+#else
+int32_t zir_foreign_parse_source__declare_module_parameters(ZirModule* module, uint8_t* source, uint8_t* rel, int32_t check_fit) __asm__("private_parse_declare_module_parameters");
+#endif
+#ifdef __APPLE__
 ZirStmtKind zir_foreign_parse_source__classify_stmt(uint8_t* s) __asm__("_private_parse_classify_stmt");
 #else
 ZirStmtKind zir_foreign_parse_source__classify_stmt(uint8_t* s) __asm__("private_parse_classify_stmt");
@@ -2020,7 +2025,11 @@ parse_source_parse_source_with_buffers(uint8_t* path, uint8_t* root, uint8_t* so
         zir_foreign_parse_source__copy_text((uint8_t*)(&(module->source_root)), (size_t)(sizeof(ParserArray1024_u8)), value_35);
         zir_foreign_parse_source__CompilerFree((void*)(canonical_root));
     }
-    module_parameters_line = zir_foreign_parse_source__apply_module_parameters(module, source, (uint8_t*)(&(buffers->rel.items)), site, &(tables->consts));
+    if (authored_only) {
+        module_parameters_line = zir_foreign_parse_source__declare_module_parameters(module, source, (uint8_t*)(&(buffers->rel.items[0])), 0);
+    } else {
+        module_parameters_line = zir_foreign_parse_source__apply_module_parameters(module, source, (uint8_t*)(&(buffers->rel.items[0])), site, &(tables->consts));
+    }
     zir_foreign_parse_source__AuthoredSourceEnsure(module);
     if (!authored_only) {
         zir_foreign_parse_source__discover_file_scope(source, path, (uint8_t*)(&(buffers->rel.items)), root, &(tables->future_constants), &(tables->future_usings), &(tables->future_imports), &(tables->future_types), &(tables->deferred_types), &(tables->future_functions), &(tables->future_globals), &(tables->discovered_files), &(tables->inserts), 0, &(uses_resizable_arrays));

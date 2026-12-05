@@ -396,7 +396,7 @@ CloseModuleArguments :: (graph: *Graph, instance: s32) -> bool {
 // A caller can inspect provisional facts; this is never a publication gate.
 PendingWorkEmpty :: (graph: *Graph) -> bool {
     return !graph.failed && !graph.types.failed && !graph.terms.failed &&
-        Environment.ConditionsComplete(graph.environment) && graph.obligations.count == 0 &&
+        Environment.ConditionsComplete(graph.environment) && ModuleArgumentsComplete(graph) && graph.obligations.count == 0 &&
         graph.constraints.count == 0 && graph.terms.relations.count == 0 && graph.active.count == 0
 }
 
@@ -407,6 +407,7 @@ PendingWorkEmpty :: (graph: *Graph) -> bool {
 #load "authored_vector.zi";
 #load "authored_visit.zi";
 
+#load "authored_argument_binding.zi";
 #load "authored_condition.zi";
 
 #load "authored_enum.zi";

@@ -33,10 +33,10 @@ CheckConditions :: (graph: *Graph) -> bool {
             if !RequireUnique(graph, *values, condition.span) { return false }
             decision: s32 = 0
             for value: values.values[:] {
-                if value.category != .Value || value.type != Types.Scalar(*graph.types, .Bool) || value.term < 0 {
-                    return Fail(graph, condition.span, "source #if requires a checked compile-time bool")
-                }
-                truth := Terms.BooleanDecision(*graph.terms, value.term)
+                converted: Bound
+                if !ConditionValue(graph, *converted, value, true, condition.span) { return false }
+                if converted.term < 0 { return Fail(graph, condition.span, "source #if requires a checked compile-time value") }
+                truth := Terms.BooleanDecision(*graph.terms, converted.term)
                 decision = Decisions.Any(*graph.environment.boolean, decision,
                     Decisions.All(*graph.environment.boolean, value.guard, truth))
             }

@@ -153,7 +153,10 @@ runs natively.
   Preserve
   authored build conditions and their branches through source export and
   re-import; a single configured checked graph cannot recover its discarded
-  branches. The general `zi2ts` runtime
+  branches. Guarded analysis retains integer `#defined` values and accepts
+  the language's integer compile-time conditions; whole-body ownership and
+  cleanup obligations still prevent publishing a complete guarded graph.
+  The general `zi2ts` runtime
   (`Map`, byte views, exceptions, Node APIs) must re-import with complete
   TypeScript semantics. Publish compiler and website status at the coverage
   the gates verify.

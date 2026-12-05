@@ -1368,6 +1368,7 @@ AuthoredLineContinues :: (before: string, after: string) -> bool {
 AuthoredBodyEnd :: (text: string, begin: s64) -> s64 {
     at := begin
     depth: s32 = 0
+    conditional_arms: s32 = 0
     while at < text.count {
         token := AuthoredScan.NextCodeToken(text, at, 1, 1)
         if depth == 0 {
@@ -1382,7 +1383,16 @@ AuthoredBodyEnd :: (text: string, begin: s64) -> s64 {
         }
         word := text[token.begin:token.end]
         if token.kind == .Eof { return text.count }
-        if depth == 0 && word == ";" { return token.end }
+        if depth == 0 {
+            if word == "ifx" || word == "#ifx" { conditional_arms += 1 }
+            else if word == "else" && conditional_arms > 0 { conditional_arms -= 1 }
+            if word == ";" {
+                following := AuthoredScan.NextCodeToken(text, token.end, 1, 1)
+                // The optional separator before an expression's else arm
+                // belongs to that expression, including nested conditionals.
+                if conditional_arms == 0 || text[following.begin:following.end] != "else" { return token.end }
+            }
+        }
         if word == "(" || word == "[" || word == "{" { depth += 1 }
         else if word == ")" || word == "]" || word == "}" { depth -= 1 }
         if depth < 0 { return token.begin }

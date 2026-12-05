@@ -1,0 +1,110 @@
+IR :: #import, file "../ir/ir.zi";
+Semantic :: #import, file "authored_semantic.zi";
+Types :: #import, file "authored_type.zi";
+Layouts :: #import, file "authored_layout.zi";
+Decisions :: #import, file "authored_guard.zi";
+using Vectors :: #import "std/vec"
+
+// Plain values copy without transferring a resource or extending a borrow.
+// This is a guarded type property, not a lifetime or foreign-ABI proof.
+Report :: struct {
+    graph: *Semantic.Graph
+    layouts: *Layouts.Report
+    examined: Vec(s32)
+    plain: Vec(s32)
+    active: Vec(s32)
+    depth: s32
+}
+Dispose :: (report: *Report) {
+    VecFree(report.examined); VecFree(report.plain); VecFree(report.active)
+    report.graph = null; report.layouts = null; report.depth = 0
+}
+
+#scope_file
+Without :: (graph: *Semantic.Graph, guard: s32, excluded: s32) -> s32 {
+    return Decisions.All(*graph.environment.boolean, guard, Decisions.Not(*graph.environment.boolean, excluded))
+}
+Scalar :: (graph: *Semantic.Graph, type: s32) -> bool {
+    node := graph.types.nodes[type]
+    if node.kind != .Builtin { return false }
+    kind := cast(Types.Builtin)node.identity
+    return kind <= .Float64 || kind == .IntegerLiteral || kind == .RealLiteral ||
+        kind == .OperatingSystem || kind == .CpuArchitecture || kind == .TargetBackend
+}
+Leave :: (report: *Report, type: s32, guard: s32) {
+    report.active[type] = Without(report.graph, report.active[type], guard)
+    report.depth -= 1
+}
+Core :: (graph: *Semantic.Graph, report: *Report, type: s32, guard: s32,
+    span: IR.ZirSourceSpan, plain: *s32) -> bool {
+    plain.* = 0
+    shape := graph.types.nodes[type]
+    if Scalar(graph, type) { plain.* = guard; return true }
+    if shape.kind == .Results {
+        plain.* = guard
+        for index: 0..shape.count - 1 {
+            child := Types.Child(*graph.types, type, index)
+            if !Check(graph, report, report.layouts, child, plain.*, span) { return false }
+            plain.* = Decisions.All(*graph.environment.boolean, plain.*, Coverage(report, child))
+        }
+        return true
+    }
+    head := shape
+    if shape.kind == .Application { head = graph.types.nodes[Types.Child(*graph.types, type, 0)] }
+    if shape.kind != .Array && head.kind != .Nominal { return true }
+    if !Layouts.Check(graph, report.layouts, type, guard, span) { return false }
+    plain.* = Decisions.All(*graph.environment.boolean, guard, Layouts.Coverage(report.layouts, type))
+    if plain.* == 0 { return true }
+    if shape.kind == .Array {
+        child := Types.Child(*graph.types, type, 0)
+        if !Check(graph, report, report.layouts, child, plain.*, span) { return false }
+        plain.* = Decisions.All(*graph.environment.boolean, plain.*, Coverage(report, child))
+        return true
+    }
+    declaration := Semantic.Source(graph, head.instance).declarations[head.identity]
+    if declaration.kind == .ENUM || declaration.kind == .ENUM_FLAGS { return true }
+    if declaration.kind != .RECORD && declaration.kind != .UNION { plain.* = 0; return true }
+    // Freeze the range and copy each field before recursive checking, which
+    // may grow layout/type vectors. All union alternatives must be plain.
+    end := report.layouts.fields.count
+    for index: cast(s64)0..end - 1 {
+        field := report.layouts.fields[index]
+        if field.owner != type { continue }
+        active := Decisions.All(*graph.environment.boolean, plain.*, field.guard)
+        if !Check(graph, report, report.layouts, field.type, active, span) { return false }
+        plain.* = Without(graph, plain.*, Without(graph, active, Coverage(report, field.type)))
+    }
+    return true
+}
+
+#scope_export
+Coverage :: (report: *Report, type: s32) -> s32 {
+    if type < 0 || cast(s64)type >= report.plain.count { return 0 }
+    return report.plain[type]
+}
+Check :: (graph: *Semantic.Graph, report: *Report, layouts: *Layouts.Report,
+    type: s32, guard: s32, span: IR.ZirSourceSpan) -> bool {
+    if graph.environment == null || report.graph != null && report.graph != graph ||
+        report.layouts != null && report.layouts != layouts || layouts == null ||
+        layouts.graph != null && layouts.graph != graph || !Types.Valid(*graph.types, type) ||
+        guard < 0 || cast(s64)guard >= graph.environment.boolean.decisions.count {
+        return Semantic.Fail(graph, span, "invalid source ownership type request")
+    }
+    if !Semantic.Healthy(graph, span) { return false }
+    report.graph = graph; report.layouts = layouts
+    if !VecResize(report.examined, graph.types.nodes.count) || !VecResize(report.plain, graph.types.nodes.count) ||
+        !VecResize(report.active, graph.types.nodes.count) { return Semantic.Fail(graph, span, "cannot index source ownership types") }
+    active := Without(graph, guard, report.examined[type])
+    if active == 0 { return true }
+    // A budget or recursive query supplies no evidence. Recursive value
+    // layouts are diagnosed by the layout checker, never assumed plain.
+    if report.depth >= 128 || !Decisions.Disjoint(*graph.environment.boolean, active, report.active[type]) { return true }
+    report.active[type] = Decisions.Any(*graph.environment.boolean, report.active[type], active)
+    report.depth += 1
+    defer Leave(report, type, active)
+    plain: s32
+    if !Core(graph, report, type, active, span, *plain) { return false }
+    report.plain[type] = Decisions.Any(*graph.environment.boolean, report.plain[type], plain)
+    report.examined[type] = Decisions.Any(*graph.environment.boolean, report.examined[type], active)
+    return Semantic.Healthy(graph, span)
+}

@@ -620,6 +620,7 @@ ModuleNamespaces :: (graph: *Graph, query: *NameQuery, instance: s32, user: s32,
     if !VecResize(visited, graph.modules.count) { return Fail(graph, use, "out of memory recording module lookup paths") }
     if !ModuleName(graph, query, instance, user, name, guard, use, reachable, *visited,
         include_open, overloads, false) { return false }
+    if query.pending { return true }
     remaining := Decisions.All(*graph.boolean, guard, Decisions.Not(*graph.boolean, query.coverage))
     if remaining < 0 { return Fail(graph, use, graph.boolean.detail) }
     if remaining == 0 { return true }
@@ -630,6 +631,24 @@ ModuleNamespaces :: (graph: *Graph, query: *NameQuery, instance: s32, user: s32,
 
 #scope_export
 DisposeQuery :: (query: *NameQuery) { VecFree(query.candidates); query.coverage = 0; query.pending = false }
+
+// A foreign name used as a value names one declaration, even when signatures
+// differ. Raw declaration inventories can still inspect unused alternatives.
+RequireUniqueForeignName :: (graph: *Graph, query: *NameQuery, use: IR.ZirSourceSpan) -> bool {
+    if graph.failed { return false }
+    if query.pending { return true }
+    covered: s32 = 0
+    for candidate: query.candidates[:] {
+        if !ForeignProcedure(graph, graph.symbols[candidate.symbol]) { continue }
+        // AddCandidate merges repeated import paths to the same symbol.
+        overlap := Decisions.All(*graph.boolean, covered, candidate.guard)
+        if overlap < 0 { return Fail(graph, use, graph.boolean.detail) }
+        if overlap != 0 { return Fail(graph, use, "source foreign name has overlapping declarations") }
+        covered = Decisions.Any(*graph.boolean, covered, candidate.guard)
+    }
+    if graph.boolean.failed { return Fail(graph, use, graph.boolean.detail) }
+    return true
+}
 
 // Module namespace lookup after condition binding. Lexical lookup and type
 // checking retain these guarded alternatives rather than choosing a native

@@ -220,6 +220,10 @@ runs natively.
   Ordinary names precede the foreign namespace under their exact guards,
   including procedure values, imports, file-private loads and cycles; foreign
   declarations cannot make an otherwise invalid ordinary call type-check.
+  Foreign value uses require one declaration under each guard, independently
+  of argument types. Local native calls share the imported-name ambiguity and
+  visibility resolver; unused aliases and repeated import paths retain their
+  declaration identities.
   Quantified record declarations, enum attributes, generic/foreign overload
   sets, foreign implementation exports, laws and resource-bearing globals still
   require proofs independent of an empty body worklist.

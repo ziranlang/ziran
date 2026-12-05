@@ -376,6 +376,7 @@ ResolveName :: (graph: *Graph, result: *Result, site: Site, name: string, span: 
         site.instance, site.function, site.statement, name, site.guard, span, site.depth, overloads) else Environment.TryModuleName(graph.environment, *query, site.instance, site.instance, name, site.guard, span, overloads = overloads)
     if !resolved { return Healthy(graph, span) && Fail(graph, span, "cannot resolve a source name") }
     if query.pending { result.pending = true; return true }
+    if !Environment.RequireUniqueForeignName(graph.environment, *query, span) { return false }
     for candidate: query.candidates[:] {
         if !BindSymbol(graph, result, candidate.symbol, candidate.guard, overloads, site.specialization) { return false }
     }

@@ -756,7 +756,7 @@ func (l *lowerer) declaredName(node *ast.Node) string {
 	}
 	if l.globals != "" {
 		switch name {
-		case "NativeRef", "NativePtr", "NativeNullableRef", "NativeNullableProcedure", "NativeInput", "NativeSlice", "NativeArray", "nativeInit", "nativeRef", "nativeDeref", "nativePtrDeref", "nativePtrSet", "nativeAt", "nativeSet", "nativeSlice", "nativeCallerLocation", "nativePrint":
+		case "NativeCaptureSafe", "NativeCaptureBorrowed", "NativeOwnedStorage", "NativeRef", "NativePtr", "NativeNullableRef", "NativeNullableProcedure", "NativeInput", "NativeSlice", "NativeArray", "nativeInit", "nativeRef", "nativeDeref", "nativePtrDeref", "nativePtrSet", "nativeAt", "nativeSet", "nativeSlice", "nativeCallerLocation", "nativePrint":
 			return l.fail(node, "native.reserved_binding", "this identifier is reserved for a native TypeScript intrinsic")
 		}
 	}

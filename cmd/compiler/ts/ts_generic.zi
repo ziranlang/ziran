@@ -122,18 +122,77 @@ OverloadColumn :: (out: *Renderer, accepted: s32, position: s64) -> string {
     return BuilderFinish(bytes)
 }
 
-OverloadConstraint :: struct { binder: s32; text: string }
-OverloadVisit :: struct { fn: *IR.ZirFunction; first: s64; count: s64 }
-OverloadProjection :: struct {
-    constraints: Vec(OverloadConstraint)
-    visits: Vec(OverloadVisit)
+ProjectedConstraint :: struct { binder: s32; text: string }
+ProjectionVisit :: struct { fn: *IR.ZirFunction; first: s64; count: s64 }
+ConstraintProjection :: struct {
+    constraints: Vec(ProjectedConstraint)
+    visits: Vec(ProjectionVisit)
     binders: Vec(s32)
 }
 
-// Trace the checked substitution of each callee binder back to a binder of
-// the exported declaration. Concrete arguments do not constrain its binders.
-// A repeated declaration and substitution contributes the same requirements.
-ForwardedOverloads :: (out: *Renderer, graph: *Generic.Graph, bindings: []s32, projection: *OverloadProjection) -> bool {
+// Substitute a callee's symbolic types into the exported declaration's graph.
+// Applications retain their record identity, so capture checks inspect the
+// actual fields, including phantom arguments and nested owned storage.
+ProjectedType :: (out: *Renderer, graph: *Generic.Graph, type: s32, bindings: []s32, depth: s32 = 0) -> s32 {
+    at := Generic.Root(graph, type)
+    if at < 0 || depth > 128 { unused Fail(out, "forwarded generic type cannot be resolved"); return -1 }
+    node := graph.types[at]
+    if node.kind == .Binder {
+        if node.parameter < 0 || cast(s64)node.parameter >= bindings.count { unused Fail(out, "forwarded call has an invalid caller binder"); return -1 }
+        return bindings[node.parameter]
+    }
+    children: Vec(s32)
+    defer VecFree(children)
+    for index: 0..node.count - 1 {
+        child := ProjectedType(out, graph, Generic.Child(graph, at, index), bindings, depth + 1)
+        if child < 0 || !VecPush(children, child) { return -1 }
+    }
+    for candidate: 0..out.graph.types.count - 1 {
+        existing := out.graph.types[candidate]
+        if existing.parent >= 0 || existing.kind != node.kind || existing.owner != node.owner ||
+            existing.parameter != node.parameter || existing.symbol != node.symbol || existing.capacity != node.capacity ||
+            existing.count != children.count { continue }
+        same := true
+        for child, index: children[:] { if Generic.Child(out.graph, cast(s32)candidate, index) != child { same = false; break } }
+        if same { return cast(s32)candidate }
+    }
+    return Generic.AddChildren(out.graph, node.kind, children[:], node.owner, node.symbol, node.parameter, node.capacity)
+}
+
+CaptureConstraints :: (out: *Renderer, graph: *Generic.Graph, bindings: []s32, projection: *ConstraintProjection) -> bool {
+    binders: Vec(s32)
+    defer VecFree(binders)
+    for requirement: graph.requirements[:] {
+        if requirement.resolved || requirement.kind != .CaptureSafe { continue }
+        type := ProjectedType(out, graph, requirement.receiver, bindings)
+        if type < 0 || Generic.CaptureStatus(out.graph, type, *binders) < 0 {
+            unused Fail(out, "forwarded owned callback capture contains borrowed storage"); return false
+        }
+    }
+    for binder: binders[:] {
+        node := out.graph.types[binder]
+        if node.kind != .Binder { unused Fail(out, "capture bound has no exported type binder"); return false }
+        text := Join("NativeCaptureSafe<", node.symbol, ">")
+        seen := false
+        for constraint: projection.constraints[:] { if constraint.binder == node.parameter && constraint.text == text { seen = true; break } }
+        if !seen && !VecPush(projection.constraints, ProjectedConstraint.{node.parameter, text}) { return false }
+    }
+    return true
+}
+
+HasBinder :: (graph: *Generic.Graph, type: s32) -> bool {
+    at := Generic.Root(graph, type)
+    if at < 0 { return false }
+    node := graph.types[at]
+    if node.kind == .Binder { return true }
+    for index: 0..node.count - 1 { if HasBinder(graph, Generic.Child(graph, at, index)) { return true } }
+    return false
+}
+
+// Trace each checked substitution back to types of the exported declaration.
+// Repeated declarations with identical substitutions contribute the same bounds.
+ForwardedConstraints :: (out: *Renderer, graph: *Generic.Graph, bindings: []s32, projection: *ConstraintProjection, depth: s32 = 0) -> bool {
+    if depth > 128 { unused Fail(out, "forwarded generic constraints do not converge"); return false }
     mapped: Vec(s32)
     defer VecFree(mapped)
     for call: graph.expressions[:] {
@@ -141,18 +200,9 @@ ForwardedOverloads :: (out: *Renderer, graph: *Generic.Graph, bindings: []s32, p
         VecClear(mapped)
         relevant := false
         for slot: call.first_call_binder..call.first_call_binder + call.call_binder_count - 1 {
-            actual := Generic.Root(graph, graph.call_binders[slot])
-            binder: s32 = -1
-            if actual >= 0 && graph.types[actual].kind == .Binder {
-                ordinal := graph.types[actual].parameter
-                if ordinal < 0 || cast(s64)ordinal >= bindings.count {
-                    unused Fail(out, "forwarded call has an invalid caller binder")
-                    return false
-                }
-                binder = bindings[ordinal]
-            }
-            if !VecPush(mapped, binder) { return false }
-            relevant = relevant || binder >= 0
+            actual := ProjectedType(out, graph, graph.call_binders[slot], bindings)
+            if actual < 0 || !VecPush(mapped, actual) { return false }
+            relevant = relevant || HasBinder(out.graph, actual)
         }
         if !relevant { continue }
         callee := *call.owner.functions[call.declaration]
@@ -166,7 +216,7 @@ ForwardedOverloads :: (out: *Renderer, graph: *Generic.Graph, bindings: []s32, p
             if equal { visited = true; break }
         }
         if visited { continue }
-        if !VecPush(projection.visits, OverloadVisit.{callee, projection.binders.count, mapped.count}) { return false }
+        if !VecPush(projection.visits, ProjectionVisit.{callee, projection.binders.count, mapped.count}) { return false }
         for binder: mapped[:] { if !VecPush(projection.binders, binder) { return false } }
         dependency := Generic.Graph.{project_overloads = true}
         defer Generic.Dispose(*dependency)
@@ -179,6 +229,7 @@ ForwardedOverloads :: (out: *Renderer, graph: *Generic.Graph, bindings: []s32, p
             unused Fail(out, "forwarded generic contract does not match checked IR")
             return false
         }
+        if !CaptureConstraints(out, *dependency, mapped[:], projection) { return false }
         renderer := out[0]
         renderer.graph = *dependency
         for requirement: dependency.requirements[:] {
@@ -198,18 +249,19 @@ ForwardedOverloads :: (out: *Renderer, graph: *Generic.Graph, bindings: []s32, p
                     unused Fail(out, "forwarded overload has an invalid callee binder")
                     return false
                 }
-                binder := mapped[ordinal]
-                if binder < 0 { continue }
+                actual_binder := Generic.Root(out.graph, mapped[ordinal])
+                if actual_binder < 0 || out.graph.types[actual_binder].kind != .Binder { continue }
+                binder := out.graph.types[actual_binder].parameter
                 column := OverloadColumn(*renderer, accepted, position)
                 if renderer.failed { unused Fail(out, renderer.detail); return false }
                 existing := false
                 for constraint: projection.constraints[:] {
                     if constraint.binder == binder && constraint.text == column { existing = true; break }
                 }
-                if !existing && !VecPush(projection.constraints, OverloadConstraint.{binder, column}) { return false }
+                if !existing && !VecPush(projection.constraints, ProjectedConstraint.{binder, column}) { return false }
             }
         }
-        if !ForwardedOverloads(out, *dependency, mapped[:], projection) { return false }
+        if !ForwardedConstraints(out, *dependency, mapped[:], projection, depth + 1) { return false }
     }
     return true
 }
@@ -217,27 +269,22 @@ ForwardedOverloads :: (out: *Renderer, graph: *Generic.Graph, bindings: []s32, p
 Constraints :: (out: *Renderer) -> string {
     graph := out.graph
     if graph == null || !graph.complete { return Fail(out, "generic declaration has no complete checked contract") }
-    for requirement: graph.requirements[:] {
-        if requirement.kind == .CaptureSafe && !requirement.resolved {
-            return Fail(out, "symbolic capture safety requires a representable ownership constraint")
-        }
-    }
-    inherited: OverloadProjection
+    inherited: ConstraintProjection
     defer VecFree(inherited.constraints)
     defer VecFree(inherited.visits)
     defer VecFree(inherited.binders)
-    if graph.call_binders.count > 0 {
-        bindings: Vec(s32)
-        defer VecFree(bindings)
-        for index: 0..graph.binders.count - 1 {
-            if !VecPush(bindings, cast(s32)index) || !VecPush(inherited.binders, cast(s32)index) {
-                return Fail(out, "cannot project symbolic overload forwarding")
-            }
+    bindings: Vec(s32)
+    defer VecFree(bindings)
+    for binder: graph.binders[:] {
+        if !VecPush(bindings, Generic.Root(graph, binder.type)) || !VecPush(inherited.binders, Generic.Root(graph, binder.type)) {
+            return Fail(out, "cannot project symbolic generic forwarding")
         }
-        if !VecPush(inherited.visits, OverloadVisit.{graph.function, 0, bindings.count}) ||
-            !ForwardedOverloads(out, graph, bindings[:], *inherited) {
-            return Fail(out, "cannot project symbolic overload forwarding")
-        }
+    }
+    if !CaptureConstraints(out, graph, bindings[:], *inherited) ||
+        !VecPush(inherited.visits, ProjectionVisit.{graph.function, 0, bindings.count}) ||
+        !ForwardedConstraints(out, graph, bindings[:], *inherited) {
+        if out.failed { return "" }
+        return Fail(out, "cannot project symbolic generic forwarding")
     }
     bytes: Vec(u8)
     for binder, position: graph.binders[:] {
@@ -250,7 +297,7 @@ Constraints :: (out: *Renderer) -> string {
             if !requirement.resolved && Generic.Root(graph, requirement.receiver) == receiver && requirement.kind == .Integral { integral = true }
         }
         for requirement: graph.requirements[:] {
-            if requirement.resolved { continue }
+            if requirement.resolved || requirement.kind == .CaptureSafe { continue }
             if requirement.kind == .OneOf {
                 actual := Generic.Root(graph, requirement.receiver)
                 accepted := Generic.Root(graph, requirement.type)

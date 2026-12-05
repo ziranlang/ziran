@@ -469,9 +469,10 @@ Record :: (state: *State, module: *IR.ZirModule, record: *IR.ZirType) -> string 
     }
     out: Vec(u8); Append(*out, Join("export interface ", name))
     if templates.count > 0 { Append(*out, Join("<", templates, ">")) }
-    if standard == "vec" && name == "Vec" { Append(*out, " extends NativeSlice<T>, NativeZeroInitialized") }
+    if standard == "vec" && name == "Vec" { Append(*out, " extends NativeSlice<T>, NativeZeroInitialized, NativeOwnedStorage<T>") }
     else if record.requires_all_fields == 0 { Append(*out, " extends NativeZeroInitialized") }
     Append(*out, " {\n")
+    if record.is_extern != 0 { Append(*out, "  readonly [nativeBorrowedStorage]?: true;\n") }
     if record.is_extern != 0 && (record.is_abi_incomplete != 0 || record.body[0] == 0) {
         Append(*out, Join("  readonly [nativeOpaque]: ", JsonQuote(name), ";\n"))
     } else {
@@ -987,6 +988,9 @@ declare const nativeOpaque: unique symbol;
 declare const nativeInitialization: unique symbol;
 declare const nativeEmptyStorage: unique symbol;
 declare const nativeCallable: unique symbol;
+declare const nativeOwnedElements: unique symbol;
+declare const nativeBorrowedStorage: unique symbol;
+declare const nativeCaptureRejected: unique symbol;
 interface NativeZeroInitialized { readonly [nativeInitialization]?: true; }
 type NativeRef<T> = { readonly [nativeReference]: (value: T) => T } & (T extends object ? T : {});
 type NativePtr<T> = { readonly [nativePointer]: (value: T) => T } | null;
@@ -1000,9 +1004,22 @@ interface NativeSlice<T> {
 }
 type NativeArrayLength<N extends bigint> = `${N}` extends `${infer Length extends number}` ? Length : never;
 type NativeArray<T, N extends bigint> = Pick<T[], number | "count" | typeof Symbol.iterator> &
-    (N extends 0n ? [] : { 0: T }) & { readonly length: NativeArrayLength<N> };
+    (N extends 0n ? [] : { 0: T }) & { readonly length: NativeArrayLength<N> } & NativeOwnedStorage<T>;
 type NativeOwned<F> = F & { readonly [nativeCallable]?: "owned" };
 type NativeScoped<F> = F & { readonly [nativeCallable]?: "scoped" };
+interface NativeOwnedStorage<T> { readonly [nativeOwnedElements]?: T; }
+type NativeCaptureBorrowed<T> = T extends string | null | undefined ? true :
+    typeof nativeReference extends keyof T ? true : typeof nativePointer extends keyof T ? true :
+    typeof nativeBorrowedStorage extends keyof T ? true :
+    typeof nativeOwnedElements extends keyof T ? false : T extends readonly unknown[] ? number extends T["length"] ? true : false :
+    typeof nativeEmptyStorage extends keyof T ? true :
+    T extends (...args: never[]) => unknown ? typeof nativeCallable extends keyof T ? false : true : false;
+type NativeCaptureSafe<T> = {
+    [K in keyof T]: T extends number | bigint | boolean ? T[K] :
+        K extends typeof nativeCallable ? "owned" | undefined : K extends typeof nativeInitialization ? T[K] :
+        typeof nativeOwnedElements extends keyof T ? K extends typeof nativeOwnedElements ? NativeCaptureSafe<Exclude<T[K], undefined>> | undefined : T[K] :
+        NativeCaptureSafe<T[K]>
+} & { [K in typeof nativeCaptureRejected as NativeCaptureBorrowed<T> extends false ? never : K]: never };
 type NativeInput<T> = typeof nativeReference extends keyof T ? T :
     T extends (...args: never[]) => unknown ? T :
     typeof nativeInitialization extends keyof T ? { [K in keyof T]?: NativeInput<T[K]> } :

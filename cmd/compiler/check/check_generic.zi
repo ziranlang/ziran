@@ -816,7 +816,7 @@ SameTypeNode :: (graph: *Graph, left: s32, right: s32) -> bool {
 // 1 proves ownership safety, 0 leaves a type-binder obligation, -1 rejects
 // borrowed storage. Traverse declaration identities so recursive owned records
 // do not need an arbitrary nesting cutoff.
-CaptureStatus :: (graph: *Graph, type: s32) -> s32 {
+CaptureStatus :: (graph: *Graph, type: s32, binders: *Vec(s32) = null) -> s32 {
     pending: Vec(s32)
     defer VecFree(pending)
     if !VecPush(pending, type) { unused Fail(graph, "out of memory checking symbolic captures"); return -1 }
@@ -836,7 +836,14 @@ CaptureStatus :: (graph: *Graph, type: s32) -> s32 {
                 if Root(graph, requirement.receiver) == current &&
                     (requirement.kind == .Numeric || requirement.kind == .Integral) { scalar = true; break }
             }
-            if !scalar { deferred = true }
+            if !scalar {
+                deferred = true
+                if binders != null {
+                    seen_binder := false
+                    for index: 0..binders.count - 1 { if binders.*[index] == current { seen_binder = true; break } }
+                    if !seen_binder && !VecPush(binders.*, current) { unused Fail(graph, "out of memory recording capture bounds"); return -1 }
+                }
+            }
             continue
         }
         if node.kind == .IntegerLiteral || node.kind == .RealLiteral { continue }

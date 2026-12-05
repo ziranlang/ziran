@@ -144,8 +144,10 @@ runs natively.
   source projection retains generic literal bodies and reconstructs concrete
   checked capture environments, including nested callbacks, owned snapshots
   and scoped pointer updates; source and saved IR share the projection.
-  Complete general ownership-bound projection and named aliases for owned and
-  scoped callable applications. Keep the source, checked IR and optimized IR
+  Recursive generic ownership bounds now retain capture requirements through
+  checked substitutions, including generic record applications and owned Vec
+  storage. Complete named aliases for owned and scoped callable applications.
+  Keep the source, checked IR and optimized IR
   fixpoint gate in `tests/zx_lowered_parity_cases.zi`.
   Preserve
   authored build conditions and their branches through source export and

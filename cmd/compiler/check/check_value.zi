@@ -2036,7 +2036,10 @@ contextual_owned_closure :: (c: *Checker, index: s32, expected: *u8, owned: *IR.
         error(c, value.span, CheckCString("callback environment changed between checks"), value.name); return
     }
     if !prepared {
-        env := ModuleAddType(c.module, Services.KeepName(env_name), value.span)
+        // The callback declaration owns its private environment, including
+        // specializations and file-level initializers. The enclosing check
+        // can use a synthetic probe without a source declaration span.
+        env := ModuleAddType(c.module, Services.KeepName(env_name), invoke.span)
         if env == null || !IR.CopyText(env.body[:], body) {
             error(c, value.span, CheckCString("callback capture record is too large"), value.name); return
         }
@@ -2044,7 +2047,7 @@ contextual_owned_closure :: (c: *Checker, index: s32, expected: *u8, owned: *IR.
         env.is_file_private = 1
         Services.LookupsChanged()
     }
-    environment := closure_node(c.fn, .COMPOUND, env_name, value.span, env_name)
+    environment := closure_node(c.fn, .COMPOUND, env_name, invoke.span, env_name)
     if environment < 0 { error(c, value.span, CheckCString("cannot allocate callback environment"), value.name); return }
     c.fn.exprs[environment].first_child = head
     c.fn.exprs[environment].type = Services.KeepName(env_name)
@@ -2074,16 +2077,16 @@ contextual_owned_closure :: (c: *Checker, index: s32, expected: *u8, owned: *IR.
         invoke.args_text = Services.KeepParameters(hidden_args)
         invoke.default_args_text = null
         unused IR.CopyText(invoke.capture_environment[:], env_name)
-        state := closure_node(invoke, .IDENT, "__tsx_state", value.span, "__tsx_state")
+        state := closure_node(invoke, .IDENT, "__tsx_state", invoke.span, "__tsx_state")
         pointer_type := closure_join("*", env_name)
         cast_env := closure_node(invoke, .CAST, closure_join("cast(", pointer_type, ")(__tsx_state)"),
-            value.span, pointer_type, -1, state)
+            invoke.span, pointer_type, -1, state)
         old_count := invoke.stmt_count
         declaration_text := "__tsx_environment"
         if invoke.from_ir == 0 {
             declaration_text = closure_join("__tsx_environment: ", pointer_type, closure_join(" = cast(", pointer_type, ")(__tsx_state)"))
         }
-        declaration := FunctionAddStmt(invoke, .DECL, Services.Keep(declaration_text), value.span)
+        declaration := FunctionAddStmt(invoke, .DECL, Services.Keep(declaration_text), invoke.span)
         if declaration == null { error(c, value.span, CheckCString("cannot allocate callback environment binding"), value.name); return }
         declaration.names = .{name = Services.KeepName("__tsx_environment")}
         declaration.type = Services.KeepName(pointer_type)
@@ -2102,7 +2105,7 @@ contextual_owned_closure :: (c: *Checker, index: s32, expected: *u8, owned: *IR.
     if ResolveFunction(c.module, Services.KeepName(drop_name), *owner, *release) != 1 {
         error(c, value.span, CheckCString("callback cleanup declaration is missing"), value.name); return
     }
-    function_value := closure_node(c.fn, .IDENT, callback_name, value.span, callback_name)
+    function_value := closure_node(c.fn, .IDENT, callback_name, invoke.span, callback_name)
     contextual_slot(c, function_value, *invoke_type[0])
     if scoped {
         c.fn.exprs[index].kind = .SCOPED_CLOSURE
@@ -2116,13 +2119,13 @@ contextual_owned_closure :: (c: *Checker, index: s32, expected: *u8, owned: *IR.
         return
     }
     if !prepared {
-        release_state := closure_node(release, .IDENT, "__tsx_state", value.span, "__tsx_state")
-        cleanup := closure_node(release, .OWNED_CAPTURE_DROP, drop_name, value.span, env_name, release_state)
-        st := FunctionAddStmt(release, .EXPR, Services.Keep(drop_name), value.span)
+        release_state := closure_node(release, .IDENT, "__tsx_state", release.span, "__tsx_state")
+        cleanup := closure_node(release, .OWNED_CAPTURE_DROP, drop_name, release.span, env_name, release_state)
+        st := FunctionAddStmt(release, .EXPR, Services.Keep(drop_name), release.span)
         if st == null { error(c, value.span, CheckCString("cannot allocate callback cleanup"), value.name); return }
         st.expr_root = cleanup
     }
-    release_value := closure_node(c.fn, .IDENT, drop_name, value.span, drop_name)
+    release_value := closure_node(c.fn, .IDENT, drop_name, release.span, drop_name)
     contextual_slot(c, function_value, *invoke_type[0])
     contextual_slot(c, release_value, *drop_type[0])
     // Retain the original operand's span and sibling link for the parent call.

@@ -492,6 +492,7 @@ Peak :: (activity: Activity) -> s32 {
     return peak
 }
 Callable :: #import "std/callable"
+Vectors :: #import "std/vec"
 Action :: #type (value: s64) -> s64;
 NumericAction :: #type (value: float64) -> float64;
 Make :: (token: $T, bias: s64) -> Callable.Owned(Action) {
@@ -529,6 +530,28 @@ RecordSnapshot :: (token: $T, initial: s64) -> Callable.Owned(Action) {
 RenamedCapture :: (token: $T, bias: s64) -> Callable.Owned(Action) {
     await := bias
     return (await_: s64) -> s64 { return await_ + await }
+}
+
+CaptureBox :: struct($T: Type) { value: T; }
+PhantomBox :: struct($T: Type) { tag: s64; }
+PhantomKeep :: (value: $T) -> Callable.Owned(Action) {
+    box: PhantomBox(T) = .{tag = 0}
+    return KeepValue(box)
+}
+KeepCount :: (value: $T) -> Callable.Owned(Action) {
+    return (input: s64) -> s64 { count: s64 = value.count; return input + count }
+}
+KeepValue :: (value: $T) -> Callable.Owned(Action) {
+    return (input: s64) -> s64 { unused value; return input }
+}
+ForwardKeep :: (value: $T) -> Callable.Owned(Action) { return KeepValue(value) }
+BoxKeep :: (value: $T) -> Callable.Owned(Action) {
+    box: CaptureBox(T) = .{value = value}
+    return KeepValue(box)
+}
+NestedKeep :: (value: $T) -> Callable.Owned(Action) {
+    box: CaptureBox(T) = .{value = value}
+    return (input: s64) -> s64 { unused box; return input }
 }
 
 ConcreteMake :: (bias: s64) -> Callable.Owned(Action) {
@@ -577,6 +600,7 @@ ZIRAN
 
 TypeScriptSourceDriver :: #string ZIRAN
 H :: #import "hours"
+using Vectors :: #import "std/vec"
 Double :: (value: s32) -> s32 { return value * 2 }
 main :: () -> s32 {
     activity: H.Activity
@@ -607,6 +631,15 @@ main :: () -> s32 {
     concrete_bare := H.ConcreteBare()
     print("% % % % % % %\n", concrete(40), concrete_nested(39), concrete_snapshot(40), H.ConcreteScoped(41),
         H.ConcreteScopedNested(40), H.ConcreteScopedPointer(40), concrete_bare(41))
+    kept := H.KeepValue(cast(s32)7)
+    forwarded := H.ForwardKeep(H.CaptureModel.{bias = 2})
+    boxed := H.BoxKeep(cast(s16)7)
+    nested_kept := H.NestedKeep(cast(s64)7)
+    phantom := H.PhantomKeep("borrowed but not captured")
+    array := H.KeepValue(s32.[1, 2])
+    values: Vec(s32)
+    kept_values := H.KeepCount(values)
+    print("% % % % % % %\n", kept(42), forwarded(42), boxed(42), nested_kept(42), phantom(42), array(42), kept_values(42))
     return 0
 }
 ZIRAN
@@ -650,7 +683,7 @@ TypeScriptSourcePair :: (test: *NativeTest, tools: string, ts2zi: string) -> s32
     expected := TypeScriptPairBehavior(test, original, TypeScriptSourceDriver)
     recovered := TypeScriptPairBehavior(test, first, TypeScriptSourceDriver)
     if !NativeAssert(test, expected.code == 0 && recovered.code == 0 && expected.output == recovered.output &&
-        expected.output == "hours 4 3 1 4 -1 0 6\ntrue true 8 true true\n6 12 6 3\n42 42 42 42.5 42 42.5 42 42 42.5\n42 42\n42 42 42 42 42 42 42\n", CheckConcat("zi2ts native source changed the module behavior:\n", CheckConcat(expected.output, CheckConcat(expected.error, CheckConcat(recovered.output, recovered.error))))) { return 1 }
+        expected.output == "hours 4 3 1 4 -1 0 6\ntrue true 8 true true\n6 12 6 3\n42 42 42 42.5 42 42.5 42 42 42.5\n42 42\n42 42 42 42 42 42 42\n42 42 42 42 42 42 42\n", CheckConcat("zi2ts native source changed the module behavior:\n", CheckConcat(expected.output, CheckConcat(expected.error, CheckConcat(recovered.output, recovered.error))))) { return 1 }
     exported[2] = first
     exported[8] = CheckPath(again, "hours.ts")
     exported[9] = CheckPath(first, "hours.zi")

@@ -7,6 +7,7 @@ Decisions :: #import, file "authored_guard.zi";
 Services :: #import, file "../host/services.zi";
 FormattingSyntax :: #import, file "../frontend/declaration.zi";
 using Vectors :: #import "std/vec"
+using Maps :: #import "std/hash_map"
 
 // This visitor owns its facts and constraints. It never mutates the source
 // syntax, a selected native body, or a borrowed native declaration table.
@@ -383,8 +384,9 @@ CloseModuleArguments :: (graph: *Graph, instance: s32) -> bool {
     return true
 }
 
-// There is deliberately no completed-check entry point. A caller can inspect
-// provisional facts, but no checked graph exists while any obligation remains.
+// This inspects only work already requested by a visitor. It does not establish
+// that every module declaration was visited or that assertions admit a build.
+// A caller can inspect provisional facts; this is never a publication gate.
 PendingWorkEmpty :: (graph: *Graph) -> bool {
     return !graph.failed && !graph.types.failed && !graph.terms.failed &&
         Environment.ConditionsComplete(graph.environment) && graph.obligations.count == 0 &&

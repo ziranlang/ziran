@@ -1,0 +1,151 @@
+IR :: #import, file "../ir/ir.zi";
+Semantic :: #import, file "authored_semantic.zi";
+Environment :: #import, file "authored_check.zi";
+Assertions :: #import, file "authored_assertion.zi";
+ForeignContracts :: #import, file "authored_foreign.zi";
+Decisions :: #import, file "authored_guard.zi";
+using Vectors :: #import "std/vec"
+
+// Declaration binding is separate from body reachability and from storage,
+// effects and proof discharge. Values borrow the semantic graph's identities.
+Evidence :: struct {
+    instance: s32; declaration: s32; symbol: s32; guard: s32
+    first_value: s64; end_value: s64; pending: bool
+}
+Report :: struct {
+    graph: *Semantic.Graph
+    checked: Vec(Evidence)
+    values: Vec(Semantic.Bound)
+    assertions: Assertions.Report
+    pending: bool
+    traversal_complete: bool
+}
+Dispose :: (report: *Report) {
+    VecFree(report.checked); VecFree(report.values); Assertions.Dispose(*report.assertions)
+    report.graph = null; report.pending = false; report.traversal_complete = false
+}
+
+#scope_file
+Record :: (graph: *Semantic.Graph, report: *Report, evidence: Evidence, values: *Semantic.Result,
+    span: IR.ZirSourceSpan) -> bool {
+    evidence.first_value = report.values.count
+    for value: values.values[:] {
+        if !VecPush(report.values, value) { return Semantic.Fail(graph, span, "cannot retain source declaration values") }
+    }
+    evidence.end_value = report.values.count
+    evidence.pending = evidence.pending || values.pending
+    report.pending = report.pending || evidence.pending
+    return VecPush(report.checked, evidence) || Semantic.Fail(graph, span, "cannot retain source declaration evidence")
+}
+
+Names :: (graph: *Semantic.Graph, symbol: s32, guard: s32, pending: *bool) -> bool {
+    node := graph.environment.symbols[symbol]
+    if node.name == "" { return true }
+    query: Environment.NameQuery
+    defer Environment.DisposeQuery(*query)
+    if !Environment.TryModuleName(graph.environment, *query, node.instance, node.instance,
+        node.name, guard, node.span, overloads = true) { return Semantic.Healthy(graph, node.span) }
+    if query.pending { pending.* = true; return true }
+    for candidate: query.candidates[:] {
+        if candidate.symbol == symbol || Decisions.Disjoint(*graph.environment.boolean, guard, candidate.guard) { continue }
+        other := graph.environment.symbols[candidate.symbol]
+        // Imported names are looked up at their use; they may be shadowed by
+        // local declarations. Libraries have their separate foreign namespace.
+        if other.instance != node.instance { continue }
+        if other.kind == .Declaration && Semantic.Source(graph, other.instance).declarations[other.index].kind == .LIBRARY { continue }
+        if node.kind == .Procedure && other.kind == .Procedure {
+            pending.* = true // overload-set validity needs its own declaration proof
+        } else { return Semantic.Fail(graph, node.span, "source module declarations have overlapping names") }
+    }
+    return Semantic.Healthy(graph, node.span)
+}
+
+CheckSymbol :: (graph: *Semantic.Graph, report: *Report, symbol: s32) -> bool {
+    node := graph.environment.symbols[symbol]
+    source := Semantic.Source(graph, node.instance)
+    guard := Environment.Guard(graph.environment, node.instance, node.guard)
+    if guard < 0 { return Semantic.Healthy(graph, node.span) && Semantic.Fail(graph, node.span, "source declaration guard is unbound") }
+    if guard == 0 { return true }
+    site := Semantic.Site.{instance = node.instance, statement = -1, depth = -1, guard = guard}
+    evidence := Evidence.{instance = node.instance, declaration = -1, symbol = symbol, guard = guard}
+    values: Semantic.Result
+    defer Semantic.DisposeResult(*values)
+    if !Names(graph, symbol, guard, *evidence.pending) || !Semantic.BindSymbol(graph, *values, symbol, guard) { return false }
+    if !values.pending && (!Semantic.RequireUnique(graph, *values, node.span) || !Semantic.RequireCoverage(graph, *values, guard, node.span)) { return false }
+    if node.kind == .Declaration {
+        declaration := source.declarations[node.index]
+        evidence.declaration = node.index
+        if declaration.attributes >= 0 && !Semantic.Oblige(graph, .Attribute, site, declaration.attributes, declaration.span) { return false }
+        if declaration.kind == .RECORD || declaration.kind == .UNION || declaration.kind == .ENUM || declaration.kind == .ENUM_FLAGS {
+            for value: values.values[:] {
+                members: Semantic.Result
+                defer Semantic.DisposeResult(*members)
+                owner := site; owner.guard = value.guard
+                if declaration.kind == .RECORD || declaration.kind == .UNION {
+                    if declaration.parameters >= 0 { evidence.pending = true; continue }
+                    if !Semantic.CheckRecordFields(graph, *members, owner, value.target, node.span) { return false }
+                } else if !Semantic.CheckEnumDeclaration(graph, *members, owner, value.target, node.span) { return false }
+                evidence.pending = evidence.pending || members.pending
+            }
+        } else if declaration.kind == .MODULE_PARAMETER && declaration.value_root >= 0 {
+            defaults: Semantic.Result
+            defer Semantic.DisposeResult(*defaults)
+            // Validate the authored default even when an import overrides it.
+            if !Semantic.BindVariableAt(graph, *defaults, site, -1, node.span,
+                declaration.type_root, declaration.value_root, false) { return false }
+            evidence.pending = evidence.pending || defaults.pending
+        } else if declaration.kind == .OPAQUE { evidence.pending = true }
+    }
+    return Record(graph, report, evidence, *values, node.span)
+}
+
+#scope_export
+// Request every root declaration and procedure, not merely names reached by a
+// selected entry point. Conditions and import arguments must already be bound.
+CheckAll :: (graph: *Semantic.Graph, report: *Report) -> bool {
+    empty: IR.ZirSourceSpan
+    if graph.environment == null || report.graph != null || report.checked.count != 0 || report.values.count != 0 ||
+        report.assertions.checked.count != 0 || report.assertions.pending || report.pending || report.traversal_complete {
+        return Semantic.Fail(graph, empty, "invalid source declaration inventory request")
+    }
+    if !Semantic.Healthy(graph, empty) { return false }
+    report.graph = graph
+    if !Environment.ConditionsComplete(graph.environment) { report.pending = true; return true }
+    for instance: cast(s32)0..cast(s32)graph.environment.modules.count - 1 {
+        source := Semantic.Source(graph, instance)
+        // Laws occupy a separate pool; an empty ordinary worklist cannot prove them.
+        if source.law_count != 0 { report.pending = true }
+        for index: 0..source.declaration_count - 1 {
+            declaration := source.declarations[index]
+            if declaration.parent != 0 { continue }
+            if declaration.kind != .ASSERT && declaration.kind != .USING && declaration.kind != .LIBRARY { continue }
+            guard := Environment.Guard(graph.environment, instance, declaration.guard)
+            if guard < 0 { return Semantic.Fail(graph, declaration.span, "source declaration guard is unbound") }
+            if guard == 0 { continue }
+            values: Semantic.Result
+            defer Semantic.DisposeResult(*values)
+            site := Semantic.Site.{instance = instance, statement = -1, depth = -1, guard = guard}
+            if declaration.attributes >= 0 && !Semantic.Oblige(graph, .Attribute, site, declaration.attributes, declaration.span) { return false }
+            if declaration.kind == .ASSERT {
+                if !Assertions.CheckDeclaration(graph, *report.assertions, instance, index, guard) { return false }
+            } else if declaration.kind == .USING {
+                if !Semantic.CheckUsingDeclaration(graph, site, index, *values.pending) { return false }
+            } else {
+                libraries: ForeignContracts.Report
+                defer ForeignContracts.Dispose(*libraries)
+                if !ForeignContracts.CheckLibraryDeclaration(graph, *libraries, instance, index, guard) { return false }
+                values.pending = libraries.pending
+            }
+            if !Record(graph, report, Evidence.{instance = instance, declaration = index, symbol = -1, guard = guard}, *values, declaration.span) { return false }
+        }
+    }
+    // The immutable environment symbol table cannot grow during semantic visits.
+    for symbol, index: graph.environment.symbols[:] {
+        if symbol.parent_function != 0 || symbol.kind != .Declaration && symbol.kind != .Procedure && symbol.kind != .Import { continue }
+        if symbol.kind == .Declaration && Semantic.Source(graph, symbol.instance).declarations[symbol.index].kind == .LIBRARY { continue }
+        if !CheckSymbol(graph, report, cast(s32)index) { return false }
+    }
+    report.pending = report.pending || report.assertions.pending
+    report.traversal_complete = true
+    return Semantic.Healthy(graph, empty)
+}

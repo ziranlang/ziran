@@ -176,6 +176,17 @@ Record :: (graph: *Semantic.Graph, report: *Report, evidence: Evidence, span: IR
 }
 
 #scope_export
+CheckLibraryDeclaration :: (graph: *Semantic.Graph, report: *Report, instance: s32,
+    declaration: s32, guard: s32) -> bool {
+    source := Semantic.Source(graph, instance)
+    node := source.declarations[declaration]
+    target: string
+    alternatives: Vec(Library)
+    defer VecFree(alternatives)
+    return LibraryTarget(graph, source, node, *target) &&
+        Libraries(graph, report, *alternatives, instance, IR.CText(node.name), guard, node.span)
+}
+
 CheckProcedure :: (graph: *Semantic.Graph, report: *Report, instance: s32, function: s32, guard: s32) -> bool {
     empty: IR.ZirSourceSpan
     if graph.environment == null || instance < 0 || cast(s64)instance >= graph.environment.modules.count ||

@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+- Internal guarded-source analysis visits unused file-scope declarations and
+  procedure roots, including inactive platform branches. Declaration evidence
+  retains constants, record fields, enum values, defaults, namespace targets
+  and assertion outcomes separately from body work. Generic declarations,
+  complex enum evaluation, overload validity and resource-bearing global
+  storage retain their unresolved checks; an empty body worklist cannot
+  certify a module. Canonical default enum and flag layouts now match the
+  native compiler's `s64` backing.
+
 - Internal guarded-source analysis validates procedure bodies with plain
   scalar, record, union, enum and fixed-array storage, including instantiated
   generics, recursive direct calls and deferred cleanup. Guarded field types

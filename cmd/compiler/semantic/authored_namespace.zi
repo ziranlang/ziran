@@ -2,7 +2,7 @@
 // environment at the declaration and the guarded binding visible at each use.
 #scope_export
 EnumMemberLiterals :: (graph: *Graph, result: *Result, site: Site, type: s32,
-    name: string, span: IR.ZirSourceSpan) -> bool {
+    name: string, span: IR.ZirSourceSpan, check_all: bool = false, backing: s32 = -1) -> bool {
     shape := graph.types.nodes[type]
     source := Source(graph, shape.instance)
     declaration := source.declarations[shape.identity]
@@ -21,6 +21,7 @@ EnumMemberLiterals :: (graph: *Graph, result: *Result, site: Site, type: s32,
         }
         member = source.declarations[member].next_member; visits += 1
     }
+    if check_all { available = site.guard }
     if available == 0 { return true }
     site.guard = available
     integer := Types.Scalar(*graph.types, .IntegerLiteral)
@@ -29,11 +30,23 @@ EnumMemberLiterals :: (graph: *Graph, result: *Result, site: Site, type: s32,
     if !Value(graph, *next, site.guard, integer,
         Terms.Integer(*graph.terms, integer, cast(u64)(declaration.kind == .ENUM_FLAGS)), span) { return false }
     member = declaration.first_member; visits = 0
+    names: HashMap(string, s32)
+    defer HashMapFree(*names)
+    present: s32 = 0
     while member >= 0 {
         field := source.declarations[member]
         active := Environment.MaskGuard(graph.environment, shape.instance, field.guard, site.guard)
         if active == -2 { result.pending = true; return true }
         if active < 0 { return false }
+        if check_all && active != 0 {
+            previous: s32
+            unused HashMapGet(*names, IR.CText(field.name), *previous)
+            if !Decisions.Disjoint(*graph.environment.boolean, previous, active) {
+                return Fail(graph, field.span, "source enum member has overlapping declarations")
+            }
+            HashMapSet(*names, IR.CText(field.name), Decisions.Any(*graph.environment.boolean, previous, active))
+            present = Decisions.Any(*graph.environment.boolean, present, active)
+        }
         values: Result; advanced: Result
         defer DisposeResult(*values); defer DisposeResult(*advanced)
         owner := Site.{instance = shape.instance, owner = 0, statement = -1,
@@ -43,7 +56,7 @@ EnumMemberLiterals :: (graph: *Graph, result: *Result, site: Site, type: s32,
             defer DisposeResult(*explicit)
             if !Visit(graph, *explicit, owner, field.value_root) { return false }
             if explicit.pending { result.pending = true; return true }
-            if !RequireUnique(graph, *explicit, field.span) { return false }
+            if !RequireUnique(graph, *explicit, field.span) || !RequireCoverage(graph, *explicit, active, field.span) { return false }
             for value: explicit.values[:] {
                 if value.category != .Value || !Integral(graph, value.type) || value.term < 0 {
                     return Fail(graph, field.span, "source enum member requires an integer constant")
@@ -59,7 +72,31 @@ EnumMemberLiterals :: (graph: *Graph, result: *Result, site: Site, type: s32,
                 if !Value(graph, *values, guard, integer, value.term, field.span) { return false }
             }
         }
-        if IR.CText(field.name) == name {
+        if check_all && active != 0 {
+            if field.attributes >= 0 && !Oblige(graph, .Attribute, owner, field.attributes, field.span) { return false }
+            // Literal and implicit values share the native signed-64 enum domain.
+            // General expression evaluation still owes the native enum grammar,
+            // earlier-member visibility and checked intermediate arithmetic.
+            if field.value_root >= 0 {
+                expression := source.declaration_expressions.exprs[field.value_root]
+                literal := expression.kind == .INT
+                if expression.kind == .UNARY && (IR.BufferText(expression.op[:]) == "+" || IR.BufferText(expression.op[:]) == "-") {
+                    literal = source.declaration_expressions.exprs[expression.right].kind == .INT
+                }
+                if !literal {
+                    result.pending = true
+                    if !Oblige(graph, .Constraint, owner, field.value_root, field.span) { return false }
+                }
+            }
+            if !RequireCoverage(graph, *values, active, field.span) { return false }
+            for value: values.values[:] {
+                complete := true
+                if !IntegerLiteralRange(graph, value.term, cast(s32)Types.Builtin.S64, value.guard, *complete, field.span) ||
+                    !IntegerLiteralRange(graph, value.term, Builtin(graph, backing), value.guard, *complete, field.span) { return false }
+                if !complete { result.pending = true }
+            }
+        }
+        if !check_all && IR.CText(field.name) == name {
             if !Decisions.Disjoint(*graph.environment.boolean, Coverage(graph, result), Coverage(graph, *values)) {
                 return Fail(graph, field.span, "source enum member has overlapping declarations")
             }
@@ -79,7 +116,37 @@ EnumMemberLiterals :: (graph: *Graph, result: *Result, site: Site, type: s32,
         VecSwap(next.values, advanced.values)
         member = field.next_member; visits += 1
     }
+    if check_all && !Decisions.Implies(*graph.environment.boolean, site.guard, present) {
+        return Fail(graph, span, "source enum requires a member in every admitted configuration")
+    }
     return Healthy(graph, span)
+}
+
+// Native enums accept these exact backing spellings, with s64 as the default.
+// Aliases and target-sized integers do not change that language rule.
+EnumBacking :: (graph: *Graph, site: Site, declaration: IR.ZirAuthoredDeclaration) -> s32 {
+    name := "s64"
+    if declaration.type_root >= 0 {
+        node := Source(graph, site.instance).types[declaration.type_root]
+        if node.kind != .NAME {
+            unused Fail(graph, node.span, "source enum requires an integer backing spelling"); return -1
+        }
+        name = IR.CText(node.name)
+    }
+    if name != "s8" && name != "u8" && name != "s16" && name != "u16" &&
+        name != "s32" && name != "u32" && name != "s64" && name != "u64" {
+        unused Fail(graph, declaration.span, "source enum requires s8, u8, s16, u16, s32, u32, s64 or u64 backing"); return -1
+    }
+    return ScalarName(graph, name)
+}
+
+CheckEnumDeclaration :: (graph: *Graph, result: *Result, site: Site, type: s32,
+    span: IR.ZirSourceSpan) -> bool {
+    shape := graph.types.nodes[type]
+    declaration := Source(graph, shape.instance).declarations[shape.identity]
+    owner := site; owner.instance = shape.instance; owner.declaration = shape.identity + 1
+    backing := EnumBacking(graph, owner, declaration)
+    return backing >= 0 && EnumMemberLiterals(graph, result, owner, type, "", span, true, backing)
 }
 
 // The projection identity distinguishes opened places even when the runtime
@@ -413,6 +480,19 @@ CheckLocalUsing :: (graph: *Graph, site: Site, statement: IR.ZirStmt,
     if !UsingTargets(graph, *targets, LocalUsingOrigin(site, statement, metadata), metadata.activation, statement.span) { return false }
     <<pending = targets.pending
     return true
+}
+
+CheckUsingDeclaration :: (graph: *Graph, site: Site, declaration: s32, pending: *bool) -> bool {
+    source := Source(graph, site.instance)
+    node := source.declarations[declaration]
+    targets: UsingPlaces
+    defer VecFree(targets.items)
+    work := Work.{.Namespace, site.instance, 0, 0, declaration, site.guard}
+    if !Enter(graph, work, node.span) { return false }
+    defer Leave(graph)
+    if !UsingTargets(graph, *targets, site, node.activation, node.span) { return false }
+    if targets.pending { pending.* = true }
+    return Healthy(graph, node.span)
 }
 
 CheckFileUsings :: (graph: *Graph, site: Site, use: IR.ZirSourceSpan, pending: *bool) -> bool {

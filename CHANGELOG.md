@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Native encoders share typed register validation and aggregate construction;
+  ARM encoders also share their function, block and instruction traversal.
+  Target checks, emitted bytes, diagnostic locations and work counts remain
+  equivalent, with 91 fewer maintained compiler lines.
+
 - Go re-import preserves C callback declaration identity across module
   boundaries and program exports, including lowercase external symbols.
   Callback names stay stable when recovered functions are retained for Go.

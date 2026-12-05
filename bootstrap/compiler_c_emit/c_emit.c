@@ -3531,110 +3531,117 @@ NativeCFunctionName(ZirModule* module, ZirFunction* fn, uint8_t* out, size_t siz
         NativeExportName(module, fn, out, size);
         return;
     }
+    NativeInternalFunctionName(module, fn, out, size);
+}
+
+void
+NativeInternalFunctionName(ZirModule* module, ZirFunction* fn, uint8_t* out, size_t size)
+{
+    (void)sizeof("ziran.c.export-root");
     uint8_t readable[128] = {0};
     c_emit_ReadableFunctionName(module, fn, &(readable[0]), 128);
-    bool value_18 = (module->name)[0] != 0;
-    bool value_19 = value_18;
-    if (value_19) {
-        String value_20 = StringLiteral("main");
-        uint8_t* value_21 = (void *)0;
+    bool value_0 = (module->name)[0] != 0;
+    bool value_1 = value_0;
+    if (value_1) {
+        String value_2 = StringLiteral("main");
+        uint8_t* value_3 = (void *)0;
         {
-            String value_23 = value_20;
-            value_21 = ((c_emit_StaticText*)(&(value_23)))->data;
+            String value_5 = value_2;
+            value_3 = ((c_emit_StaticText*)(&(value_5)))->data;
         }
-        bool value_24 = zir_encoded_foreign_2a7a72cefcddeda4____ziran_foreign_35(&(module->name[0]), value_21) != 0;
-        value_19 = value_24;
+        bool value_6 = zir_encoded_foreign_2a7a72cefcddeda4____ziran_foreign_35(&(module->name[0]), value_3) != 0;
+        value_1 = value_6;
     }
-    if (value_19) {
+    if (value_1) {
         uint8_t prefix[256] = {0};
         size_t used = 0;
-        uint8_t value_25 = (module->name)[0];
-        bool value_26 = false;
+        uint8_t value_7 = (module->name)[0];
+        bool value_8 = false;
         {
-            uint8_t value_28 = value_25;
-            value_26 = value_28 >= 48 && value_28 <= 57;
+            uint8_t value_10 = value_7;
+            value_8 = value_10 >= 48 && value_10 <= 57;
         }
-        bool needs_encoding = value_26;
+        bool needs_encoding = value_8;
         uint8_t* p = &(module->name[0]);
         while (p[0] != 0) {
-            uint8_t value_29 = p[0];
-            bool value_30 = false;
+            uint8_t value_11 = p[0];
+            bool value_12 = false;
             {
-                uint8_t value_32 = value_29;
-                value_30 = (value_32 >= 97 && value_32 <= 122) || (value_32 >= 65 && value_32 <= 90) || (value_32 >= 48 && value_32 <= 57);
+                uint8_t value_14 = value_11;
+                value_12 = (value_14 >= 97 && value_14 <= 122) || (value_14 >= 65 && value_14 <= 90) || (value_14 >= 48 && value_14 <= 57);
             }
-            if (!value_30 && p[0] != 95) {
+            if (!value_12 && p[0] != 95) {
                 needs_encoding = true;
             }
-            uint8_t* value_33 = p;
-            uint8_t* value_34 = (void *)0;
+            uint8_t* value_15 = p;
+            uint8_t* value_16 = (void *)0;
             {
-                uint8_t* value_36 = value_33;
-                size_t value_37 = 1;
-                value_34 = (uint8_t*)(((size_t)(value_36) + value_37));
+                uint8_t* value_18 = value_15;
+                size_t value_19 = 1;
+                value_16 = (uint8_t*)(((size_t)(value_18) + value_19));
             }
-            p = value_34;
+            p = value_16;
         }
         if (needs_encoding) {
-            uint64_t value_38 = 0;
+            uint64_t value_20 = 0;
             {
-                value_38 = 14695981039346656037ULL;
+                value_20 = 14695981039346656037ULL;
             }
-            uint64_t hash = value_38;
+            uint64_t hash = value_20;
             uint8_t* r = &(module->name[0]);
             while (r[0] != 0) {
                 hash = (uint64_t)(((uint64_t)hash ^ (uint64_t)(r[0])) * UINT64_C(1099511628211));
-                uint8_t* value_40 = (void *)0;
+                uint8_t* value_22 = (void *)0;
                 {
-                    uint8_t* value_42 = r;
-                    size_t value_43 = 1;
-                    value_40 = (uint8_t*)(((size_t)(value_42) + value_43));
+                    uint8_t* value_24 = r;
+                    size_t value_25 = 1;
+                    value_22 = (uint8_t*)(((size_t)(value_24) + value_25));
                 }
-                r = value_40;
+                r = value_22;
             }
-            uint8_t* value_44 = out;
-            size_t value_45 = size;
-            String value_46 = StringLiteral("zir_m_%016llx_%s");
-            uint8_t* value_47 = (void *)0;
+            uint8_t* value_26 = out;
+            size_t value_27 = size;
+            String value_28 = StringLiteral("zir_m_%016llx_%s");
+            uint8_t* value_29 = (void *)0;
             {
-                String value_49 = value_46;
-                value_47 = ((c_emit_StaticText*)(&(value_49)))->data;
+                String value_31 = value_28;
+                value_29 = ((c_emit_StaticText*)(&(value_31)))->data;
             }
-            int32_t value_50 = zir_encoded_foreign_2a7a72cefcddeda4____ziran_foreign_41(value_44, value_45, value_47, hash, &(readable[0]));
-            c_emit_CheckFormat(value_50, size);
+            int32_t value_32 = zir_encoded_foreign_2a7a72cefcddeda4____ziran_foreign_41(value_26, value_27, value_29, hash, &(readable[0]));
+            c_emit_CheckFormat(value_32, size);
             return;
         }
         uint8_t* s = &(module->name[0]);
         while (s[0] != 0 && used + 1 < 256) {
-            uint8_t* value_51 = &(prefix[used]);
-            uint8_t value_52 = 0;
+            uint8_t* value_33 = &(prefix[used]);
+            uint8_t value_34 = 0;
             if (s[0] == 46) {
-                value_52 = 95;
+                value_34 = 95;
             } else {
-                value_52 = s[0];
+                value_34 = s[0];
             }
-            (*value_51) = value_52;
+            (*value_33) = value_34;
             used = used + 1;
-            uint8_t* value_53 = (void *)0;
+            uint8_t* value_35 = (void *)0;
             {
-                uint8_t* value_55 = s;
-                size_t value_56 = 1;
-                value_53 = (uint8_t*)(((size_t)(value_55) + value_56));
+                uint8_t* value_37 = s;
+                size_t value_38 = 1;
+                value_35 = (uint8_t*)(((size_t)(value_37) + value_38));
             }
-            s = value_53;
+            s = value_35;
         }
-        uint8_t* value_57 = &(prefix[used]);
-        (*value_57) = 0;
-        uint8_t* value_58 = out;
-        size_t value_59 = size;
-        String value_60 = StringLiteral("%s_%s");
-        uint8_t* value_61 = (void *)0;
+        uint8_t* value_39 = &(prefix[used]);
+        (*value_39) = 0;
+        uint8_t* value_40 = out;
+        size_t value_41 = size;
+        String value_42 = StringLiteral("%s_%s");
+        uint8_t* value_43 = (void *)0;
         {
-            String value_63 = value_60;
-            value_61 = ((c_emit_StaticText*)(&(value_63)))->data;
+            String value_45 = value_42;
+            value_43 = ((c_emit_StaticText*)(&(value_45)))->data;
         }
-        int32_t value_64 = zir_encoded_foreign_2a7a72cefcddeda4____ziran_foreign_41(value_58, value_59, value_61, &(prefix[0]), &(readable[0]));
-        c_emit_CheckFormat(value_64, size);
+        int32_t value_46 = zir_encoded_foreign_2a7a72cefcddeda4____ziran_foreign_41(value_40, value_41, value_43, &(prefix[0]), &(readable[0]));
+        c_emit_CheckFormat(value_46, size);
     } else {
         zir_encoded_foreign_2a7a72cefcddeda4____ziran_foreign_40(out, size, &(readable[0]));
     }

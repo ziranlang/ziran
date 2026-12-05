@@ -28,11 +28,15 @@ CHasReturn :: (c: *CTranslation, node: s32) -> bool {
     return false
 }
 
-CFunctionName :: (c: *CTranslation, original: string) -> string {
+CFunctionName :: (c: *CTranslation, declaration: s32) -> string {
+    original := CField(c, declaration, "name")
+    export_root := c.generated && CExportRootMarker(c, CChild(c, CBody(c, declaration)))
+    // Keep the checked identity of module-prefixed definitions. Explicit
+    // linker symbols can also have that prefix, so escape their source names.
     if c.generated && TextHasPrefix(original, c.module_name) && original.count > c.module_name.count + 1 && original[c.module_name.count] == #char "_" {
-        return CSourceName(c, original[c.module_name.count + 1:])
+        return CSourceName(c, original[c.module_name.count + 1:], !export_root)
     }
-    return CSourceName(c, original)
+    return CSourceName(c, original, false)
 }
 
 CCollectBindings :: (c: *CTranslation, symbols: *Vec(CExternalBinding)) {
@@ -52,7 +56,7 @@ CCollectBindings :: (c: *CTranslation, symbols: *Vec(CExternalBinding)) {
                     return
                 }
             }
-            name := ifx function then CFunctionName(c, symbol) else CSourceName(c, symbol)
+            name := ifx function then CFunctionName(c, declaration) else CSourceName(c, symbol)
             alias: Vec(u8)
             BuilderPrint(*alias, "c2zi_unit_%", c.module_name)
             alias_name := BuilderFinish(alias)
@@ -81,7 +85,7 @@ CCollectBindings :: (c: *CTranslation, symbols: *Vec(CExternalBinding)) {
 CRegisterFunction :: (c: *CTranslation, node: s32) {
     original := CField(c, node, "name")
     if !CIdentifier(original) { CFail(c, node, "c2zi.identifier", original); return }
-    name := CFunctionName(c, original)
+    name := CFunctionName(c, node)
     for index: 0..c.bindings.count - 1 {
         if c.bindings[index].kind != "TypedefDecl" && c.bindings[index].name == name {
             CFail(c, node, "c2zi.identifier.collision", name)
@@ -670,7 +674,7 @@ CFunctionReferenced :: (c: *CTranslation, node: s32, name: string) -> bool {
 CUnusedGeneratedFunction :: (c: *CTranslation, declaration: s32, body: s32) -> bool {
     name := CField(c, declaration, "name")
     for index: 0..c.inline_calls.count - 1 { if c.inline_calls[index].callee == declaration { return false } }
-    if !COwnDeclaration(c, declaration) || CFunctionName(c, name) == name ||
+    if !COwnDeclaration(c, declaration) || CFunctionName(c, declaration) == name ||
         CExportRootMarker(c, CChild(c, body)) || CFlag(c, declaration, "isUsed") { return false }
     child := CChild(c, declaration)
     while child >= 0 {

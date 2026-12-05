@@ -89,7 +89,8 @@ func (c *converter) indexAdapters(m *module) {
 		if !ok || fn.Body == nil {
 			continue
 		}
-		if fn.Recv == nil && (!fn.Name.IsExported() || strings.HasPrefix(fn.Name.Name, m.guard+"_")) {
+		// Explicit generated exports may use lowercase external symbols.
+		if fn.Recv == nil && strings.HasPrefix(fn.Name.Name, m.guard+"_") {
 			continue
 		}
 		obj := c.object(fn.Name)

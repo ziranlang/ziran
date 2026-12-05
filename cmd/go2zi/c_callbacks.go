@@ -230,6 +230,7 @@ func (c *converter) prepareCallbacks(files []*ast.File) error {
 	}
 	var companions []*ast.File
 	functions := make(map[string]*ast.FuncDecl)
+	owners := make(map[string]*ast.File)
 	for _, f := range files {
 		for _, decl := range f.Decls {
 			if fn, ok := decl.(*ast.FuncDecl); ok && fn.Recv == nil {
@@ -237,6 +238,7 @@ func (c *converter) prepareCallbacks(files []*ast.File) error {
 					return c.unsupported(fn, "duplicate exported C callback procedure")
 				}
 				functions[fn.Name.Name] = fn
+				owners[fn.Name.Name] = f
 			}
 		}
 		if strings.HasSuffix(c.fset.Position(f.Pos()).Filename, ".callbacks.cgo.go") && sourceOf(f) != "" {
@@ -296,8 +298,14 @@ func (c *converter) prepareCallbacks(files []*ast.File) error {
 			if !c.callbackFunctionMatches(fn, expected) || functions[target] == nil {
 				return c.unsupported(fn, "unrecognized exported C callback address")
 			}
-			source := strings.TrimPrefix(name, "zirC_callback_"+strings.TrimSuffix(filepath.Base(sourceOf(f)), ".zi")+"_")
-			if source == name || camel(source) != strings.TrimPrefix(target, camel(strings.TrimSuffix(filepath.Base(sourceOf(f)), ".zi"))+"_") {
+			owner := strings.TrimSuffix(filepath.Base(sourceOf(owners[target])), ".zi")
+			prefix := "zirC_callback_"
+			if owner != "main" {
+				prefix += owner + "_"
+			}
+			source, named := strings.CutPrefix(name, prefix)
+			goSource, qualified := strings.CutPrefix(target, camel(owner)+"_")
+			if owner == "" || !named || !qualified || source == "" || camel(source) != goSource {
 				return c.unsupported(fn, "C callback source identity is unavailable")
 			}
 			recovery.addresses[name] = cCallbackAddress{name, target, source}

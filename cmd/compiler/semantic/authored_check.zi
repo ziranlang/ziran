@@ -63,6 +63,8 @@ Graph :: struct {
     native: *IR.ProgramSet
     loaded: *IR.ZirAuthoredLoadGraph
     modules: Vec(ModuleView)
+    module_availability: Vec(s32)  // import-reachability decisions, not source guards
+    availability_bound: bool
     guards: Vec(GuardState)
     symbols: Vec(Symbol)
     scopes: Vec(Scope)
@@ -163,6 +165,7 @@ Refresh :: (graph: *Graph, instance: s32) -> bool {
 #scope_export
 Dispose :: (graph: *Graph) {
     VecFree(graph.modules)
+    VecFree(graph.module_availability)
     VecFree(graph.guards)
     VecFree(graph.symbols)
     VecFree(graph.scopes)
@@ -176,6 +179,7 @@ Dispose :: (graph: *Graph) {
     Decisions.Dispose(*graph.boolean)
     graph.native = null
     graph.loaded = null
+    graph.availability_bound = false
     graph.failed = false
     graph.detail = ""
 }
@@ -187,7 +191,7 @@ Initialize :: (graph: *Graph, native: *IR.ProgramSet, loaded: *IR.ZirAuthoredLoa
     empty: IR.ZirSourceSpan
     if graph.failed || graph.modules.count != 0 || graph.guards.count != 0 || graph.symbols.count != 0 ||
         graph.laws.count != 0 || graph.law_reachability.count != 0 || graph.law_reachable_modules.count != 0 ||
-        graph.native != null || graph.loaded != null {
+        graph.native != null || graph.loaded != null || graph.availability_bound || graph.module_availability.count != 0 {
         return Fail(graph, empty, "source checker storage is already initialized")
     }
     if native == null || loaded == null || loaded.instance_count <= 0 ||
@@ -199,6 +203,9 @@ Initialize :: (graph: *Graph, native: *IR.ProgramSet, loaded: *IR.ZirAuthoredLoa
     if Decisions.Constant(*graph.boolean, false) < 0 { return Fail(graph, empty, graph.boolean.detail) }
     for instance: 0..loaded.instance_count - 1 {
         identity := loaded.instances[instance]
+        if identity.is_root != 0 && (identity.is_root != 1 || identity.kind != .NATIVE) {
+            return Fail(graph, empty, "source module root identity is malformed")
+        }
         set := native
         if identity.kind == .SOURCE { set = *loaded.sources }
         else if identity.kind != .NATIVE { return Fail(graph, empty, "unknown source module instance kind") }
@@ -851,3 +858,4 @@ UsingGuard :: (graph: *Graph, instance: s32, declaration: s32, guard: s32,
 }
 
 #load "authored_law.zi";
+#load "authored_imports.zi";

@@ -1,0 +1,74 @@
+// Loaded by authored_check. Condition and module-argument checking precedes
+// this closure. Keep local guard identities intact: availability is a separate
+// fact, and a condition may have queried another module while being bound.
+#scope_export
+BindModuleAvailability :: (graph: *Graph) -> bool {
+    empty: IR.ZirSourceSpan
+    if graph.failed { return false }
+    if graph.availability_bound { return true }
+    if !ConditionsComplete(graph) { return Fail(graph, empty, "source module availability requires bound conditions") }
+    if graph.loaded == null || graph.loaded.instance_count != graph.modules.count || graph.module_availability.count != 0 {
+        return Fail(graph, empty, "source module availability has no loader identities")
+    }
+    heads: Vec(s32)
+    next: Vec(s32)
+    queue: Vec(s32)
+    queued: Vec(u8)
+    defer { VecFree(heads); VecFree(next); VecFree(queue); VecFree(queued) }
+    if !VecResize(graph.module_availability, graph.modules.count) || !VecResize(heads, graph.modules.count) ||
+        !VecResize(queued, graph.modules.count) || !VecResize(next, cast(s64)graph.loaded.import_count) {
+        return Fail(graph, empty, "cannot retain source module availability")
+    }
+    for instance: cast(s32)0..cast(s32)graph.modules.count - 1 {
+        heads[instance] = -1
+        if graph.loaded.instances[instance].is_root == 0 { continue }
+        graph.module_availability[instance] = 1
+        queued[instance] = 1
+        if !VecPush(queue, instance) { return Fail(graph, empty, "cannot queue source module root") }
+    }
+    if queue.count == 0 { return Fail(graph, empty, "source module graph has no explicit input roots") }
+    for index: 0..graph.loaded.import_count - 1 {
+        edge := graph.loaded.imports[index]
+        // BuildSymbols validated each edge against its exact declaration.
+        next[index] = heads[edge.owner_instance]
+        heads[edge.owner_instance] = index
+    }
+    cursor: s64 = 0
+    while cursor < queue.count {
+        owner := queue[cursor]; cursor += 1
+        queued[owner] = 0
+        edge_index := heads[owner]
+        while edge_index >= 0 {
+            edge := graph.loaded.imports[edge_index]
+            local := Guard(graph, owner, edge.guard)
+            if local < 0 { return false }
+            incoming := Decisions.All(*graph.boolean, graph.module_availability[owner], local)
+            joined := Decisions.Any(*graph.boolean, graph.module_availability[edge.target_instance], incoming)
+            if joined < 0 { return Fail(graph, empty, graph.boolean.detail) }
+            if joined != graph.module_availability[edge.target_instance] {
+                graph.module_availability[edge.target_instance] = joined
+                if queued[edge.target_instance] == 0 {
+                    if !VecPush(queue, edge.target_instance) { return Fail(graph, empty, "cannot queue source module import") }
+                    queued[edge.target_instance] = 1
+                }
+            }
+            edge_index = next[edge_index]
+        }
+    }
+    graph.availability_bound = true
+    return true
+}
+
+ModuleGuard :: (graph: *Graph, instance: s32, source_guard: s32) -> s32 {
+    empty: IR.ZirSourceSpan
+    if graph.failed { return -1 }
+    if !graph.availability_bound || instance < 0 || cast(s64)instance >= graph.module_availability.count {
+        unused Fail(graph, empty, "source module availability is unbound")
+        return -1
+    }
+    local := Guard(graph, instance, source_guard)
+    if local < 0 { return -1 }
+    result := Decisions.All(*graph.boolean, graph.module_availability[instance], local)
+    if result < 0 { unused Fail(graph, empty, graph.boolean.detail) }
+    return result
+}

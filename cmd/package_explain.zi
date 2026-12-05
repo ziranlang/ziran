@@ -38,6 +38,7 @@ authored.declaration_syntax
 authored.expression_syntax
 authored.parameter_syntax
 authored.procedure_syntax
+authored.root
 authored.semantic
 authored.statement_syntax
 authored.syntax

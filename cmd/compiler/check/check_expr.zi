@@ -3623,27 +3623,6 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                 error(c, (e).span, CheckCString("binding is not a callable function"), (e).name)
             }
             if (!(callee != null) && (slot == cast(*IR.ZirType)((null)))) {
-                {
-                    i: s32 = 0
-                    while check_loop_259 := (i < ((c).module).import_count) {
-                        imp: *IR.ZirImport = cast(*IR.ZirImport)(cast(usize)(((c).module).imports) + cast(usize)(i) * size_of(IR.ZirImport))
-                        if (((cast(s32)((imp).kind) == 3) && (in_lookup_file((c).module, (imp).is_file_private, (imp).span) != 0)) && !(strcmp(cast(*u8)(*((imp).name)), (e).name) != 0)) {
-                            if (cast(s32)((imp).extern_kind) == 1) {
-                                ((c).fn).uses_host = 1
-                            }
-                            args = cast(*u8)(*((imp).args))
-                            return_type = KeepName(cast(*u8)(*((imp).return_type)))
-                            varargs = (imp).is_varargs
-                            if (((imp).go_defer != 0) && ((!((c).current_stmt != null) || (cast(s32)(((c).current_stmt).kind) != 5)) || (((c).current_stmt).expr_root != index))) {
-                                error(c, (e).span, CheckCString("#go_defer requires a standalone call statement"), (e).name)
-                            }
-                            break check_loop_259
-                        }
-                        CheckPost0(*(i))
-                    }
-                }
-            }
-            if (!(callee != null) && (slot == cast(*IR.ZirType)((null)))) {
                 if ((cast(s32)(cast(s8)(((e).name)[0])) == 0) && ((e).left >= 0)) {
                     indirect: *IR.ZirType = FindType((c).module, left, *slot_owner)
                     if ((indirect != cast(*IR.ZirType)((null))) && ((indirect).is_procedure_type != 0)) {
@@ -3700,7 +3679,7 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                     qualified_host = cast(*IR.ZirImport)AllocateOrExit(size_of(IR.ZirImport))
                     qualified_host[0] = declaration[0]
                     args = *qualified_host.args[0]
-                    return_type = *qualified_host.return_type[0]
+                    return_type = KeepName(*qualified_host.return_type[0])
                     varargs = qualified_host.is_varargs
                     if qualified_host.extern_kind == .HOST { c.fn.uses_host = 1 }
                     if qualified_host.go_defer != 0 && (c.current_stmt == null ||
@@ -3844,7 +3823,7 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
             } else {
                 unresolved_error(c, e, 1)
             }
-            if qualified_host != null && c.failed == 0 {
+            if qualified_host != null && callee_owner != c.module && c.failed == 0 {
                 BindForeignCall(c, e, qualified_host, callee_owner, parts, expected, type)
             }
             CompilerFree(cast(*void)qualified_host)

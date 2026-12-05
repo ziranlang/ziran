@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Native foreign calls use the shared visibility and ambiguity resolver for
+  local and imported names. Guarded calls and procedure values also reject
+  overlapping foreign aliases before argument types can select a signature.
+  Disjoint source conditions and repeated paths to one declaration remain valid.
+
 - Parameter, vector, print and SIMD metadata share one IR definition across
   checking, native lowering and source exporters. Parameter access and the
   depth-first expression walker also have one shared implementation.

@@ -914,7 +914,7 @@ law_runtime_evaluate_abi_law(ZirModule* module, ZirLaw* law, uint8_t* detail, si
         while (p < count) {
             bool check_loop_8 = true;
             (void)check_loop_8;
-            uint8_t* type = (((ZirParameter*)(&(parameters->items.items[0])))[p]).type;
+            uint8_t* type = (uint8_t*)(((ZirParameter*)(&(parameters->items[0])))[p]).type;
             bool value_8 = type == (uint8_t*)(((void *)0));
             bool value_9 = value_8;
             if (!value_9) {
@@ -2940,20 +2940,21 @@ law_runtime_binding_type(ZirFunction* fn, int32_t before, uint8_t* name)
         while (p < parameters->count) {
             bool check_loop_50 = true;
             (void)check_loop_50;
-            bool value_6 = (((ZirParameter*)(&(parameters->items.items[0])))[p]).binding_name != (uint8_t*)(((void *)0));
-            if (value_6 && zir_foreign_law_runtime__strcmp((((ZirParameter*)(&(parameters->items.items[0])))[p]).binding_name, name) == 0) {
-                return (((ZirParameter*)(&(parameters->items.items[0])))[p]).value_type;
+            bool value_6 = ((uint8_t*)(((ZirParameter*)(&(parameters->items[0])))[p]).binding_name) != (uint8_t*)(((void *)0));
+            bool value_7 = value_6;
+            if (value_7 && zir_foreign_law_runtime__strcmp((uint8_t*)(((ZirParameter*)(&(parameters->items[0])))[p]).binding_name, name) == 0) {
+                return (uint8_t*)(((ZirParameter*)(&(parameters->items[0])))[p]).value_type;
             }
-            int32_t* value_7 = &(p);
-            int32_t value_8 = 0;
+            int32_t* value_8 = &(p);
+            int32_t value_9 = 0;
             {
-                int32_t* value_10 = value_7;
-                int32_t value_11 = value_10[0];
-                int32_t* value_12 = &(value_10[0]);
-                (*value_12) = (int32_t)((uint32_t)(value_10[0]) + 1u);
-                value_8 = value_11;
+                int32_t* value_11 = value_8;
+                int32_t value_12 = value_11[0];
+                int32_t* value_13 = &(value_11[0]);
+                (*value_13) = (int32_t)((uint32_t)(value_11[0]) + 1u);
+                value_9 = value_12;
             }
-            (void)value_8;
+            (void)value_9;
         }
     }
     return (void *)0;
@@ -4478,8 +4479,8 @@ law_runtime_parameter_written(ZirModule* module, ZirFunction* callee, int32_t po
     if (position < 0 || position >= parameters->count) {
         return 0;
     }
-    uint8_t* type = (((ZirParameter*)(&(parameters->items.items[0])))[position]).value_type;
-    if (type == (uint8_t*)(((void *)0)) || (((ZirParameter*)(&(parameters->items.items[0])))[position]).binding_name == (uint8_t*)(((void *)0))) {
+    uint8_t* type = (uint8_t*)(((ZirParameter*)(&(parameters->items[0])))[position]).value_type;
+    if (type == (uint8_t*)(((void *)0)) || ((uint8_t*)(((ZirParameter*)(&(parameters->items[0])))[position]).binding_name) == (uint8_t*)(((void *)0))) {
         return 1;
     }
     type = zir_foreign_law_runtime__skip_ws(type);
@@ -4499,7 +4500,7 @@ law_runtime_parameter_written(ZirModule* module, ZirFunction* callee, int32_t po
         value_2 = value_5;
     }
     uint8_t** value_7 = &(views.items[value_2]);
-    (*value_7) = (((ZirParameter*)(&(parameters->items.items[0])))[position]).binding_name;
+    (*value_7) = (uint8_t*)(((ZirParameter*)(&(parameters->items[0])))[position]).binding_name;
     {
         int32_t changed = 1;
         while (changed != 0) {

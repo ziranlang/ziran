@@ -54,8 +54,8 @@ struct go_simd_StaticText {
 
 struct GoHelper {
     SimdOp* op;
-    SimdVector first;
-    SimdVector second;
+    ZirVector first;
+    ZirVector second;
     int32_t types;
     int32_t pointer;
     int32_t string_mem;

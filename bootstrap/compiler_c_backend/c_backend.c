@@ -3429,13 +3429,13 @@ c_backend_LowerBody(void* out, ZirModule* module, ZirCModuleSyms* symbols, int32
         if (i <= range_last_4) for (;;) {
             ZirParameter* parameter = &(parameters->items[i]);
             uint8_t name[128] = {0};
-            bool value_1 = parameter->name == ((void *)0) || parameter->name[0] == 0;
+            bool value_1 = ((uint8_t*)parameter->name) == ((void *)0) || parameter->name[0] == 0;
             bool value_2 = value_1;
             if (!value_2) {
-                bool value_3 = parameter->type != ((void *)0);
+                bool value_3 = ((uint8_t*)parameter->type) != ((void *)0);
                 bool value_4 = value_3;
                 if (value_4) {
-                    uint8_t* value_5 = parameter->type;
+                    uint8_t* value_5 = (uint8_t*)parameter->type;
                     String value_6 = StringLiteral("..any");
                     uint8_t* value_7 = (void *)0;
                     {
@@ -3454,7 +3454,7 @@ c_backend_LowerBody(void* out, ZirModule* module, ZirCModuleSyms* symbols, int32
                 i = (int32_t)((uint32_t)i + 1u);
                 continue;
             }
-            zir_foreign_c_backend__TargetBindingName(function, ZirTarget_ZIR_C, parameter->name, &(name[0]), 128);
+            zir_foreign_c_backend__TargetBindingName(function, ZirTarget_ZIR_C, (uint8_t*)parameter->name, &(name[0]), 128);
             uint8_t value_11 = (name)[0];
             bool value_12 = false;
             {
@@ -3636,12 +3636,12 @@ c_backend_LowerMain(void* out, ZirModule* module, ZirCModuleSyms* symbols, int32
     (*value_17) = 0;
     int32_t use0 = 0;
     int32_t use1 = 0;
-    if (parameters->count >= 1 && (parameters->items[0]).name != ((void *)0) && ((parameters->items[0]).name)[0] != 0) {
-        zir_foreign_c_backend__TargetBindingName(function, ZirTarget_ZIR_C, (parameters->items[0]).name, &(name0[0]), 128);
+    if (parameters->count >= 1 && ((uint8_t*)(parameters->items[0]).name) != ((void *)0) && ((parameters->items[0]).name)[0] != 0) {
+        zir_foreign_c_backend__TargetBindingName(function, ZirTarget_ZIR_C, (uint8_t*)(parameters->items[0]).name, &(name0[0]), 128);
         use0 = c_backend_MainParameterUse(text, &(name0[0]));
     }
-    if (parameters->count >= 2 && (parameters->items[1]).name != ((void *)0) && ((parameters->items[1]).name)[0] != 0) {
-        zir_foreign_c_backend__TargetBindingName(function, ZirTarget_ZIR_C, (parameters->items[1]).name, &(name1[0]), 128);
+    if (parameters->count >= 2 && ((uint8_t*)(parameters->items[1]).name) != ((void *)0) && ((parameters->items[1]).name)[0] != 0) {
+        zir_foreign_c_backend__TargetBindingName(function, ZirTarget_ZIR_C, (uint8_t*)(parameters->items[1]).name, &(name1[0]), 128);
         use1 = c_backend_MainParameterUse(text, &(name1[0]));
     }
     if (use0 == 0 && use1 == 0) {
@@ -3653,8 +3653,8 @@ c_backend_LowerMain(void* out, ZirModule* module, ZirCModuleSyms* symbols, int32
         }
         zir_encoded_foreign_fcd9b15c3fb2c105____ziran_foreign_108(value_19, out);
     } else {
-        uint8_t* count_type = (parameters->items[0]).type;
-        uint8_t* value_22 = (parameters->items[1]).type;
+        uint8_t* count_type = (uint8_t*)(parameters->items[0]).type;
+        uint8_t* value_22 = (uint8_t*)(parameters->items[1]).type;
         String value_23 = StringLiteral("**s8");
         uint8_t* value_24 = (void *)0;
         {
@@ -4592,7 +4592,7 @@ c_backend_EmitTargetDispatch(void* c, ZirFunction* fn, uint8_t* cret, uint8_t* c
                 int32_t i = range_first_12;
                 if (i <= range_last_12) for (;;) {
                     uint8_t name[128] = {0};
-                    zir_foreign_c_backend__TargetBindingName(fn, ZirTarget_ZIR_C, (parameters->items[i]).name, &(name[0]), 128);
+                    zir_foreign_c_backend__TargetBindingName(fn, ZirTarget_ZIR_C, (uint8_t*)(parameters->items[i]).name, &(name[0]), 128);
                     String value_57 = StringLiteral("%s%s");
                     uint8_t* value_58 = (void *)0;
                     {
@@ -5174,7 +5174,7 @@ c_backend_HeaderParametersUse(ZirModule* m, uint8_t* args, uint8_t use, ZirCHead
         int32_t range_last_1 = (int32_t)((uint32_t)(parameters->count) - 1u);
         int32_t i = range_first_1;
         if (i <= range_last_1) for (;;) {
-            c_backend_HeaderTypeUse(m, (parameters->items[i]).type, use, uses);
+            c_backend_HeaderTypeUse(m, (uint8_t*)(parameters->items[i]).type, use, uses);
             if (i == range_last_1) {
                 break;
             }
@@ -5320,7 +5320,7 @@ c_backend_HeaderVisibleTypes(ZirModule* m)
                 int32_t i = range_first_24;
                 if (i <= range_last_24) for (;;) {
                     ZirModule* value_20 = m;
-                    uint8_t* value_21 = (parameters->items[i]).type;
+                    uint8_t* value_21 = (uint8_t*)(parameters->items[i]).type;
                     uint8_t* value_22 = visible;
                     int32_t* value_23 = stack;
                     int32_t* value_24 = &(depth);
@@ -5929,7 +5929,7 @@ c_backend_SignaturePublic(ZirModule* m, ZirFunction* fn)
         int32_t range_last_4 = (int32_t)((uint32_t)(parameters->count) - 1u);
         int32_t i = range_first_4;
         if (i <= range_last_4) for (;;) {
-            bool value_10 = c_backend_InlineTypeOk(m, (parameters->items[i]).type);
+            bool value_10 = c_backend_InlineTypeOk(m, (uint8_t*)(parameters->items[i]).type);
             if (!value_10) {
                 return false;
             }
@@ -7704,7 +7704,7 @@ c_backend_HeaderTypePrelude(void* h, ZirModule* m, ZirType* type, bool hidden, u
             int32_t range_last_8 = (int32_t)((uint32_t)(parameters->count) - 1u);
             int32_t i = range_first_8;
             if (i <= range_last_8) for (;;) {
-                c_backend_HeaderSignaturePrelude(h, m, (parameters->items[i]).type, hidden, guard, prelude);
+                c_backend_HeaderSignaturePrelude(h, m, (uint8_t*)(parameters->items[i]).type, hidden, guard, prelude);
                 if (i == range_last_8) {
                     break;
                 }

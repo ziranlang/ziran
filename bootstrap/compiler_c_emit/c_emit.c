@@ -5748,7 +5748,7 @@ zir_emit_zero_value(uint8_t* type, ZirTarget target)
             return value_14;
         }
         String go_zeros[20] = {StringLiteral("[16]uint8{}"), StringLiteral("[16]int8{}"), StringLiteral("[8]uint16{}"), StringLiteral("[8]int16{}"), StringLiteral("[4]uint32{}"), StringLiteral("[4]int32{}"), StringLiteral("[2]uint64{}"), StringLiteral("[2]int64{}"), StringLiteral("[4]float32{}"), StringLiteral("[2]float64{}"), StringLiteral("[32]uint8{}"), StringLiteral("[32]int8{}"), StringLiteral("[16]uint16{}"), StringLiteral("[16]int16{}"), StringLiteral("[8]uint32{}"), StringLiteral("[8]int32{}"), StringLiteral("[4]uint64{}"), StringLiteral("[4]int64{}"), StringLiteral("[8]float32{}"), StringLiteral("[4]float64{}")};
-        void* value_17 = TargetTypeZiran((void*)(vector.name), ZirTarget_ZIR_GO);
+        void* value_17 = TargetTypeZiran((void*)(((uint8_t*)vector.name)), ZirTarget_ZIR_GO);
         uint8_t* native = (uint8_t*)(value_17);
         size_t nlen = zir_foreign_c_emit__strlen(native);
         for (int64_t i = 0LL; i <= 19LL; i++) {

@@ -3330,21 +3330,14 @@ zx_link_GoExportRoot(ZirModule* module, ZirFunction* function)
         }
         value_0 = value_3;
     }
-    Parameters* parameters = zir_foreign_zx_link__ParametersOf(value_0);
+    ZirParameters* parameters = zir_foreign_zx_link__ParametersOf(value_0);
     {
         int32_t range_first_4 = 0;
         int32_t range_last_4 = (int32_t)((uint32_t)(parameters->count) - 1u);
         int32_t p = range_first_4;
         if (p <= range_last_4) for (;;) {
-            Parameters* value_8 = parameters;
-            Parameter* value_9 = (void *)0;
-            {
-                Parameters* value_11 = value_8;
-                int32_t value_12 = p;
-                value_9 = (Parameter*)(((size_t)(&(value_11->items[0])) + ((size_t)(value_12) * sizeof(Parameter))));
-            }
-            Parameter* parameter = value_9;
-            if (zx_link_GoRejectsType(module, parameter->type)) {
+            ZirParameter* parameter = ir_ZirParameterAt(parameters, p);
+            if (zx_link_GoRejectsType(module, (uint8_t*)parameter->type)) {
                 return false;
             }
             if (p == range_last_4) {
@@ -3353,8 +3346,8 @@ zx_link_GoExportRoot(ZirModule* module, ZirFunction* function)
             p = (int32_t)((uint32_t)p + 1u);
         }
     }
-    bool value_13 = zx_link_GoRejectsType(module, &(function->return_type[0]));
-    return !value_13;
+    bool value_8 = zx_link_GoRejectsType(module, &(function->return_type[0]));
+    return !value_8;
 }
 
 bool
@@ -3377,7 +3370,7 @@ zx_link_MarkParameters(ZirProgram* program, ZirModule* module, ZirFunction* func
         }
         value_0 = value_3;
     }
-    Parameters* parameters = zir_foreign_zx_link__ParametersOf(value_0);
+    ZirParameters* parameters = zir_foreign_zx_link__ParametersOf(value_0);
     if (parameters == ((void *)0)) {
         return false;
     }
@@ -3386,16 +3379,9 @@ zx_link_MarkParameters(ZirProgram* program, ZirModule* module, ZirFunction* func
         int32_t range_last_4 = (int32_t)((uint32_t)(parameters->count) - 1u);
         int32_t index = range_first_4;
         if (index <= range_last_4) for (;;) {
-            Parameters* value_8 = parameters;
-            int32_t value_9 = index;
-            Parameter* value_10 = (void *)0;
-            {
-                Parameters* value_12 = value_8;
-                int32_t value_13 = value_9;
-                value_10 = (Parameter*)(((size_t)(&(value_12->items[0])) + ((size_t)(value_13) * sizeof(Parameter))));
-            }
-            bool value_14 = zx_link_MarkType(program, module, value_10->type, keep_types, changed);
-            if (!value_14) {
+            ZirParameter* value_8 = ir_ZirParameterAt(parameters, index);
+            bool value_9 = zx_link_MarkType(program, module, (uint8_t*)value_8->type, keep_types, changed);
+            if (!value_9) {
                 return false;
             }
             if (index == range_last_4) {
@@ -7071,23 +7057,17 @@ zx_link_KeepGoMethods(LinkState* state)
                         }
                         value_10 = value_13;
                     }
-                    Parameters* parameters = zir_foreign_zx_link__ParametersOf(value_10);
-                    Parameters* value_18 = parameters;
-                    Parameter* value_19 = (void *)0;
-                    {
-                        Parameters* value_21 = value_18;
-                        int32_t value_22 = 0;
-                        value_19 = (Parameter*)(((size_t)(&(value_21->items[0])) + ((size_t)(value_22) * sizeof(Parameter))));
-                    }
-                    uint8_t* receiver = value_19->type;
+                    ZirParameters* parameters = zir_foreign_zx_link__ParametersOf(value_10);
+                    ZirParameter* value_18 = ir_ZirParameterAt(parameters, 0);
+                    uint8_t* receiver = (uint8_t*)value_18->type;
                     if (receiver[0] == 42) {
-                        uint8_t* value_23 = (void *)0;
+                        uint8_t* value_19 = (void *)0;
                         {
-                            uint8_t* value_25 = receiver;
-                            size_t value_26 = 1;
-                            value_23 = (uint8_t*)(((size_t)(value_25) + value_26));
+                            uint8_t* value_21 = receiver;
+                            size_t value_22 = 1;
+                            value_19 = (uint8_t*)(((size_t)(value_21) + value_22));
                         }
-                        receiver = value_23;
+                        receiver = value_19;
                     }
                     ZirType* record = zir_foreign_zx_link__FindType(module, receiver, (void *)0);
                     {
@@ -7095,15 +7075,15 @@ zx_link_KeepGoMethods(LinkState* state)
                         int32_t range_last_15 = (int32_t)((uint32_t)(module->type_count) - 1u);
                         int32_t t = range_first_15;
                         if (t <= range_last_15) for (;;) {
-                            ZirType* value_27 = record;
-                            ZirModule* value_28 = module;
-                            ZirType* value_29 = (void *)0;
+                            ZirType* value_23 = record;
+                            ZirModule* value_24 = module;
+                            ZirType* value_25 = (void *)0;
                             {
-                                ZirModule* value_31 = value_28;
-                                int32_t value_32 = t;
-                                value_29 = &(value_31->types[value_32]);
+                                ZirModule* value_27 = value_24;
+                                int32_t value_28 = t;
+                                value_25 = &(value_27->types[value_28]);
                             }
-                            if (value_27 == value_29 && state->keep_types[m][t] != 0) {
+                            if (value_23 == value_25 && state->keep_types[m][t] != 0) {
                                 zx_link_KeepFlag(&(state->keep[m][f]));
                                 added = true;
                             }
@@ -8366,12 +8346,6 @@ zx_link_LinkEntry(ZirProgram* program, uint8_t* entry_module, uint8_t* entry_fun
     return linked;
 }
 
-Parameter*
-zx_link_ParameterAt(Parameters* parameters, int32_t index)
-{
-    return (Parameter*)(((size_t)(&(parameters->items[0])) + ((size_t)(index) * sizeof(Parameter))));
-}
-
 uint8_t*
 zx_link_CStr(String s)
 {
@@ -9000,7 +8974,7 @@ zx_link_BindImport(ZirImport* matched, uint8_t* provider_module, uint8_t* functi
 bool
 zx_link_HostProviderMatches(ZirModule* module, ZirImport* imported, ZirModule* provider, ZirFunction* function)
 {
-    Parameters* wanted = zir_foreign_zx_link__ParametersOf(&(imported->args[0]));
+    ZirParameters* wanted = zir_foreign_zx_link__ParametersOf(&(imported->args[0]));
     uint8_t* value_0 = (void *)0;
     {
         ZirFunction* value_2 = function;
@@ -9018,7 +8992,7 @@ zx_link_HostProviderMatches(ZirModule* module, ZirImport* imported, ZirModule* p
         }
         value_0 = value_3;
     }
-    Parameters* actual = zir_foreign_zx_link__ParametersOf(value_0);
+    ZirParameters* actual = zir_foreign_zx_link__ParametersOf(value_0);
     bool value_8 = imported->is_varargs == 0 && wanted->count == actual->count;
     bool matches = value_8 && zir_foreign_zx_link__callback_type_equal(module, &(imported->return_type[0]), provider, &(function->return_type[0]), 0) != 0;
     if (matches) {
@@ -9028,21 +9002,11 @@ zx_link_HostProviderMatches(ZirModule* module, ZirImport* imported, ZirModule* p
             int32_t i = range_first_4;
             if (i <= range_last_4) for (;;) {
                 ZirModule* value_9 = module;
-                Parameter* value_10 = (void *)0;
-                {
-                    Parameters* value_12 = wanted;
-                    int32_t value_13 = i;
-                    value_10 = (Parameter*)(((size_t)(&(value_12->items[0])) + ((size_t)(value_13) * sizeof(Parameter))));
-                }
-                uint8_t* value_14 = value_10->type;
-                ZirModule* value_15 = provider;
-                Parameter* value_16 = (void *)0;
-                {
-                    Parameters* value_18 = actual;
-                    int32_t value_19 = i;
-                    value_16 = (Parameter*)(((size_t)(&(value_18->items[0])) + ((size_t)(value_19) * sizeof(Parameter))));
-                }
-                if (zir_foreign_zx_link__callback_type_equal(value_9, value_14, value_15, value_16->type, 0) == 0) {
+                ZirParameter* value_10 = ir_ZirParameterAt(wanted, i);
+                uint8_t* value_11 = (uint8_t*)value_10->type;
+                ZirModule* value_12 = provider;
+                ZirParameter* value_13 = ir_ZirParameterAt(actual, i);
+                if (zir_foreign_zx_link__callback_type_equal(value_9, value_11, value_12, (uint8_t*)value_13->type, 0) == 0) {
                     matches = false;
                     break;
                 }
@@ -9054,20 +9018,20 @@ zx_link_HostProviderMatches(ZirModule* module, ZirImport* imported, ZirModule* p
         }
     }
     if (!matches) {
-        ZirSourceSpan value_20 = imported->span;
-        String value_21 = StringLiteral("host.bind");
-        uint8_t* value_22 = (void *)0;
+        ZirSourceSpan value_14 = imported->span;
+        String value_15 = StringLiteral("host.bind");
+        uint8_t* value_16 = (void *)0;
         {
-            String value_24 = value_21;
-            value_22 = ((StaticText*)(&(value_24)))->data;
+            String value_18 = value_15;
+            value_16 = ((StaticText*)(&(value_18)))->data;
         }
-        String value_25 = StringLiteral("host provider signature mismatch: %s:%s cannot implement %s:%s");
-        uint8_t* value_26 = (void *)0;
+        String value_19 = StringLiteral("host provider signature mismatch: %s:%s cannot implement %s:%s");
+        uint8_t* value_20 = (void *)0;
         {
-            String value_28 = value_25;
-            value_26 = ((StaticText*)(&(value_28)))->data;
+            String value_22 = value_19;
+            value_20 = ((StaticText*)(&(value_22)))->data;
         }
-        zir_foreign_zx_link__Diagnostic(value_20, value_22, value_26, &(provider->name[0]), &(function->name[0]), &(module->name[0]), &(imported->name[0]));
+        zir_foreign_zx_link__Diagnostic(value_14, value_16, value_20, &(provider->name[0]), &(function->name[0]), &(module->name[0]), &(imported->name[0]));
     }
     return matches;
 }

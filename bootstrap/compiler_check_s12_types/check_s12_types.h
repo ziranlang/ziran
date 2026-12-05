@@ -161,14 +161,6 @@ typedef struct RewriteFunctionTypeApplicationsBuffers RewriteFunctionTypeApplica
 #define ZIRAN_TYPE_FORWARD_RewriteTypeApplicationsBuffers
 typedef struct RewriteTypeApplicationsBuffers RewriteTypeApplicationsBuffers;
 #endif
-#ifndef ZIRAN_TYPE_FORWARD_SimdOp
-#define ZIRAN_TYPE_FORWARD_SimdOp
-typedef struct SimdOp SimdOp;
-#endif
-#ifndef ZIRAN_TYPE_FORWARD_SimdOperand
-#define ZIRAN_TYPE_FORWARD_SimdOperand
-typedef struct SimdOperand SimdOperand;
-#endif
 #ifndef ZIRAN_TYPE_FORWARD_BorrowTypeAnswer
 #define ZIRAN_TYPE_FORWARD_BorrowTypeAnswer
 typedef struct BorrowTypeAnswer BorrowTypeAnswer;
@@ -576,22 +568,6 @@ struct RewriteTypeApplicationsBuffers {
     S12Array4096_u8 arguments;
     S12Array4096_u8 expanded;
     S12Array4096_u8 canonical;
-};
-
-struct SimdOp {
-    int32_t id;
-    uint8_t* name;
-    uint8_t* snake;
-    uint8_t* checked;
-    int32_t shape;
-    uint32_t lanes;
-    int32_t type_argument;
-};
-
-struct SimdOperand {
-    uint8_t* type;
-    int32_t is_constant;
-    int64_t value;
 };
 
 struct BorrowTypeAnswer {

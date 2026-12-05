@@ -601,7 +601,7 @@ go_asm_local_name_used(ZirFunction* fn, uint8_t* name)
             if (!(i < parameters->count)) {
                 break;
             }
-            zir_foreign_go_asm__TargetBindingName(fn, (int32_t)(ZirTarget_ZIR_GO), (parameters->items[i]).name, &(native[0]), (512) * (sizeof(uint8_t)));
+            zir_foreign_go_asm__TargetBindingName(fn, (int32_t)(ZirTarget_ZIR_GO), (uint8_t*)(parameters->items[i]).name, &(native[0]), (512) * (sizeof(uint8_t)));
             bool value_9 = zir_foreign_go_asm__strcmp(&(native[0]), name) != 0;
             if (!value_9) {
                 return 1;
@@ -1154,7 +1154,7 @@ GoAssemblyFunction(void* out, GoAssembly* assembly, ZirFunction* function)
                 break;
             }
             uint8_t name[512] = {0};
-            zir_foreign_go_asm__TargetBindingName(function, (int32_t)(ZirTarget_ZIR_GO), (parameters->items[i]).name, &(name[0]), (512) * (sizeof(uint8_t)));
+            zir_foreign_go_asm__TargetBindingName(function, (int32_t)(ZirTarget_ZIR_GO), (uint8_t*)(parameters->items[i]).name, &(name[0]), (512) * (sizeof(uint8_t)));
             void* value_23 = out;
             String value_24 = StringLiteral("%s%s%s%s");
             uint8_t* value_25 = (void *)0;
@@ -1603,8 +1603,8 @@ go_asm_c_function(void* out, ZirModule* module, GoAssemblySite* site)
             }
             uint8_t type[128] = {0};
             uint8_t name[512] = {0};
-            go_asm_c_type((parameters->items[i]).type, &(type[0]), (128) * (sizeof(uint8_t)));
-            zir_foreign_go_asm__TargetBindingName(fn, (int32_t)(ZirTarget_ZIR_C), (parameters->items[i]).name, &(name[0]), (512) * (sizeof(uint8_t)));
+            go_asm_c_type((uint8_t*)(parameters->items[i]).type, &(type[0]), (128) * (sizeof(uint8_t)));
+            zir_foreign_go_asm__TargetBindingName(fn, (int32_t)(ZirTarget_ZIR_C), (uint8_t*)(parameters->items[i]).name, &(name[0]), (512) * (sizeof(uint8_t)));
             uint8_t* value_11 = (uint8_t*)(((size_t)(args) + ((size_t)(used) * sizeof(uint8_t))));
             size_t value_12 = capacity - used;
             String value_13 = StringLiteral("%s%s %s");
@@ -1682,7 +1682,7 @@ go_asm_c_function(void* out, ZirModule* module, GoAssemblySite* site)
                 break;
             }
             uint8_t name[512] = {0};
-            zir_foreign_go_asm__TargetBindingName(fn, (int32_t)(ZirTarget_ZIR_C), (parameters->items[i]).name, &(name[0]), (512) * (sizeof(uint8_t)));
+            zir_foreign_go_asm__TargetBindingName(fn, (int32_t)(ZirTarget_ZIR_C), (uint8_t*)(parameters->items[i]).name, &(name[0]), (512) * (sizeof(uint8_t)));
             void* value_46 = out;
             String value_47 = StringLiteral("    (void)%s;\n");
             uint8_t* value_48 = (void *)0;
@@ -1762,7 +1762,7 @@ go_asm_c_function(void* out, ZirModule* module, GoAssemblySite* site)
                 break;
             }
             uint8_t type[128] = {0};
-            go_asm_c_type((parameters->items[i]).type, &(type[0]), (128) * (sizeof(uint8_t)));
+            go_asm_c_type((uint8_t*)(parameters->items[i]).type, &(type[0]), (128) * (sizeof(uint8_t)));
             void* value_80 = out;
             String value_81 = StringLiteral("%s%s a%d");
             uint8_t* value_82 = (void *)0;

@@ -116,7 +116,7 @@ GoExportRoot :: (module: *IR.ZirModule, function: *IR.ZirFunction) -> bool {
     if function.exported == 0 || function.is_extern != 0 { return false }
     parameters := ParametersOf(FunctionArgs(function))
     for p: 0..parameters.count - 1 {
-        parameter := ParameterAt(parameters, p)
+        parameter := IR.ZirParameterAt(parameters, p)
         if GoRejectsType(module, parameter.type) { return false }
     }
     return !GoRejectsType(module, *function.return_type[0])
@@ -127,7 +127,7 @@ MarkParameters :: (program: *IR.ZirProgram, module: *IR.ZirModule, function: *IR
     parameters := ParametersOf(FunctionArgs(function))
     if parameters == null { return false }
     for index: 0..parameters.count - 1 {
-        if !MarkType(program, module, ParameterAt(parameters, index).type, keep_types, changed) { return false }
+        if !MarkType(program, module, IR.ZirParameterAt(parameters, index).type, keep_types, changed) { return false }
     }
     return true
 }
@@ -1315,7 +1315,7 @@ KeepGoMethods :: (state: *LinkState) -> bool {
             function := FunctionAt(module, f)
             if state.keep[m][f] != 0 || function.go_method[0] == 0 { continue }
             parameters := ParametersOf(FunctionArgs(function))
-            receiver := ParameterAt(parameters, 0).type
+            receiver := IR.ZirParameterAt(parameters, 0).type
             if receiver[0] == #char "*" { receiver = PtrAdd(receiver, 1) }
             record := FindType(module, receiver, null)
             for t: 0..module.type_count - 1 {

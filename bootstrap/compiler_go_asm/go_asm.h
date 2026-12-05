@@ -13,18 +13,6 @@ typedef struct GoAssemblySite GoAssemblySite;
 typedef struct GoAssembly GoAssembly;
 #endif
 #ifdef ZIRAN_GO_ASM_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_ZirParameter
-#define ZIRAN_TYPE_FORWARD_ZirParameter
-typedef struct ZirParameter ZirParameter;
-#endif
-#endif
-#ifdef ZIRAN_GO_ASM_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_ZirParameters
-#define ZIRAN_TYPE_FORWARD_ZirParameters
-typedef struct ZirParameters ZirParameters;
-#endif
-#endif
-#ifdef ZIRAN_GO_ASM_H_PRIVATE
 #ifndef ZIRAN_TYPE_FORWARD_go_asm_StaticText
 #define ZIRAN_TYPE_FORWARD_go_asm_StaticText
 typedef struct go_asm_StaticText go_asm_StaticText;
@@ -59,25 +47,6 @@ struct GoAssembly {
     int32_t count;
     GoAssemblySite* sites;
 };
-#ifdef ZIRAN_GO_ASM_H_PRIVATE
-
-struct ZirParameter {
-    uint8_t* text;
-    uint8_t* name;
-    uint8_t* type;
-    uint8_t* binding_name;
-    uint8_t* value_type;
-    uint8_t* default_value;
-    int32_t is_using;
-};
-#endif
-#ifdef ZIRAN_GO_ASM_H_PRIVATE
-
-struct ZirParameters {
-    int32_t count;
-    ZirParameter items[1];
-};
-#endif
 #ifdef ZIRAN_GO_ASM_H_PRIVATE
 
 struct go_asm_StaticText {

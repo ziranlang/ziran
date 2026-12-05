@@ -31,7 +31,7 @@ typedef struct Fill Fill;
 extern "C" {
 #endif
 #ifdef ZIRAN_C_RANGE_FILL_H_PRIVATE
-#define ZI_OP_STORE 38
+#define zir_d_a5f96990350909fa 38
 #endif
 #ifdef ZIRAN_C_RANGE_FILL_H_PRIVATE
 #define NameMax 128

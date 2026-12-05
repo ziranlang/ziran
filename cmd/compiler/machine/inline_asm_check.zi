@@ -572,7 +572,7 @@ BlockBindingType :: (fn: *IR.ZirFunction, statement: s32, name: *u8) -> *u8 {
     }
     parameters := ParametersOf(FunctionArgs(fn))
     for i: cast(s32)0..parameters.count - 1 {
-        parameter := ParameterAt(parameters, i)
+        parameter := IR.ZirParameterAt(parameters, i)
         if parameter.name != null && Same(parameter.name, name) { return parameter.type }
     }
     return null
@@ -824,7 +824,7 @@ AssemblyVariantNext :: (module: *IR.ZirModule, fn: *IR.ZirFunction, statement: s
         }
     }
     for i: cast(s32)0..input_count - 1 {
-        parameter := ParameterAt(parameters, i)
+        parameter := IR.ZirParameterAt(parameters, i)
         variant.operands[output_count + i].constraint = input_items[i]
         variant.operands[output_count + i].alias = parameter.name
         variant.operands[output_count + i].binding = parameter.name
@@ -836,7 +836,7 @@ AssemblyVariantNext :: (module: *IR.ZirModule, fn: *IR.ZirFunction, statement: s
 
 // One procedure variant's constraint lists against its results and
 // parameters, then its clobbers and template. 0 after a diagnostic.
-CheckProcedureVariant :: (assembly: *Assembly, fn: *IR.ZirFunction, outputs: *AssemblyOutputs, parameters: *Parameters,
+CheckProcedureVariant :: (assembly: *Assembly, fn: *IR.ZirFunction, outputs: *AssemblyOutputs, parameters: *IR.ZirParameters,
                           deferred_outputs: bool) -> s32 {
     output_items: [30]*u8
     input_items: [30]*u8
@@ -867,7 +867,7 @@ CheckProcedureVariant :: (assembly: *Assembly, fn: *IR.ZirFunction, outputs: *As
         constraints[i] = output_items[i]
     }
     for i: cast(s32)0..input_count - 1 {
-        parameter := ParameterAt(parameters, i)
+        parameter := IR.ZirParameterAt(parameters, i)
         aliases[output_count + i] = parameter.name
         constraints[output_count + i] = input_items[i]
     }
@@ -876,7 +876,7 @@ CheckProcedureVariant :: (assembly: *Assembly, fn: *IR.ZirFunction, outputs: *As
 
 // Every variant of a procedure: distinct per architecture, and none hidden
 // behind an earlier baseline or feature subset. 0 after a diagnostic.
-CheckProcedureVariants :: (fn: *IR.ZirFunction, outputs: *AssemblyOutputs, parameters: *Parameters, deferred_outputs: bool) -> s32 {
+CheckProcedureVariants :: (fn: *IR.ZirFunction, outputs: *AssemblyOutputs, parameters: *IR.ZirParameters, deferred_outputs: bool) -> s32 {
     architecture: [30]s32
     platforms: [30]s32
     features: [30]u64
@@ -929,7 +929,7 @@ CheckAssembly :: (module: *IR.ZirModule, fn: *IR.ZirFunction) -> s32 {
         return AssemblyError(fn.span, CStr("#asm needs scalar/pointer operands or a record of scalar/pointer results (at most 30 operands)"))
     }
     for i: cast(s32)0..parameters.count - 1 {
-        parameter := ParameterAt(parameters, i)
+        parameter := IR.ZirParameterAt(parameters, i)
         declared := ifx parameter.type != null then FindType(module, parameter.type, null) else null
         procedure := declared != null && declared.is_procedure_type != 0
         if parameter.name == null || (!TemplateOperandType(fn, parameter.type) && !SliceOperand(parameter.type) && !procedure) {

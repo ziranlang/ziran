@@ -190,12 +190,12 @@ static bool
 c_range_fill_FillMentions(Fill* w, int32_t root)
 {
     ZirExprWalk walk = {.fn = (const ZirFunction *)(w->f->fn), .pending = (int *)(w->pending), .count = 0};
-    int32_t x = c_range_facts_WalkFirst(&(walk), root);
+    int32_t x = ir_ExprWalkFirst(&(walk), root);
     while (x >= 0) {
         if (w->f->binding_of[x] == w->binding) {
             return true;
         }
-        x = c_range_facts_WalkNext(&(walk));
+        x = ir_ExprWalkNext(&(walk));
     }
     return false;
 }

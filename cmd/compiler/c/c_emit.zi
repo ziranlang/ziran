@@ -90,17 +90,6 @@ TypeFindField :: (record: *IR.ZirType, name: *u8, field: *IR.ZirTypeField) -> s3
 EvaluateCompileExpression :: (module: *IR.ZirModule, text: *u8, span: IR.ZirSourceSpan, executing: s32, value: *s64) -> s32 #foreign compiler "EvaluateCompileExpression";
 
 // The host's VectorType writes the entire ZirVector record from zir.h.
-ZirVector :: struct {
-    name: *u8
-    lane: *u8
-    lanes: s32
-    lane_bits: s32
-    bytes: s32
-    is_signed: s32
-    is_float: s32
-    is_native: s32
-    block: *u8
-}
 VectorType :: (type: *u8, out: *ZirVector) -> s32 #foreign compiler "VectorType";
 SimdUsesNote :: (uses: *void, word: *u8, length: usize) #foreign compiler "SimdUsesNote";
 

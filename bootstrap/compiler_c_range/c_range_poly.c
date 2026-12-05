@@ -453,7 +453,7 @@ c_range_poly_ReadsUnchanged(RangeFacts* f, int32_t root, int32_t from, int32_t a
         return false;
     }
     bool unchanged = true;
-    int32_t x = c_range_facts_WalkFirst(&(walk), root);
+    int32_t x = ir_ExprWalkFirst(&(walk), root);
     while (x >= 0) {
         int32_t binding = f->binding_of[x];
         bool value_2 = binding >= 0;
@@ -470,7 +470,7 @@ c_range_poly_ReadsUnchanged(RangeFacts* f, int32_t root, int32_t from, int32_t a
             unchanged = false;
             break;
         }
-        x = c_range_facts_WalkNext(&(walk));
+        x = ir_ExprWalkNext(&(walk));
     }
     c_range_facts_c_range_facts_Release_for_s32((int32_t*)walk.pending);
     return unchanged;

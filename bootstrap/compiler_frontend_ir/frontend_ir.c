@@ -459,7 +459,7 @@ static size_t frontend_ir_ParserPre17(size_t* p) ZIRAN_MAYBE_UNUSED;
 static SymbolLookup frontend_ir_ParserSet18(SymbolLookup* p, SymbolLookup value) ZIRAN_MAYBE_UNUSED;
 static size_t frontend_ir_ParserSet19(size_t* p, size_t value) ZIRAN_MAYBE_UNUSED;
 static ZirTypeField frontend_ir_ParserSet20(ZirTypeField* p, ZirTypeField value) ZIRAN_MAYBE_UNUSED;
-static frontend_ir_ZirVector frontend_ir_ParserSet21(frontend_ir_ZirVector* p, frontend_ir_ZirVector value) ZIRAN_MAYBE_UNUSED;
+static ZirVector frontend_ir_ParserSet21(ZirVector* p, ZirVector value) ZIRAN_MAYBE_UNUSED;
 static ZirTypeField* frontend_ir_ParserSet22(ZirTypeField** p, ZirTypeField* value) ZIRAN_MAYBE_UNUSED;
 static int64_t frontend_ir_ParserSet23(int64_t* p, int64_t value) ZIRAN_MAYBE_UNUSED;
 static bool frontend_ir_CompilerAtomicFlagTestAndSet(uint8_t* flag) ZIRAN_MAYBE_UNUSED;
@@ -910,10 +910,10 @@ frontend_ir_ParserSet20(ZirTypeField* p, ZirTypeField value)
     return value;
 }
 
-static frontend_ir_ZirVector
-frontend_ir_ParserSet21(frontend_ir_ZirVector* p, frontend_ir_ZirVector value)
+static ZirVector
+frontend_ir_ParserSet21(ZirVector* p, ZirVector value)
 {
-    frontend_ir_ZirVector* value_0 = &(p[0]);
+    ZirVector* value_0 = &(p[0]);
     (*value_0) = value;
     return value;
 }
@@ -7898,7 +7898,7 @@ ArrayElementType(uint8_t* type, uint8_t* element, size_t element_size, int32_t* 
 }
 
 int32_t
-VectorType(uint8_t* type, frontend_ir_ZirVector* vector)
+VectorType(uint8_t* type, ZirVector* vector)
 {
     (void)sizeof("ziran.c.export-root");
     if (type == (uint8_t*)(((void *)0)) || ((int32_t)((int8_t)(type[0])) != 117 && (int32_t)((int8_t)(type[0])) != 115 && (int32_t)((int8_t)(type[0])) != 102)) {
@@ -7910,7 +7910,7 @@ VectorType(uint8_t* type, frontend_ir_ZirVector* vector)
     if (spelling == (VectorSpelling*)(((void *)0))) {
         return 0;
     }
-    if (vector != (frontend_ir_ZirVector*)(((void *)0))) {
+    if (vector != (ZirVector*)(((void *)0))) {
         uint8_t* value_2 = parse_types_ParserCString(spelling->lane);
         uint8_t* lane = (uint8_t*)(value_2);
         uint8_t* value_3 = parse_types_ParserCString(spelling->name);
@@ -7920,10 +7920,10 @@ VectorType(uint8_t* type, frontend_ir_ZirVector* vector)
             value_4 = 1;
         }
         int32_t native = value_4;
-        frontend_ir_ZirVector* value_5 = vector;
-        frontend_ir_ZirVector value_6 = {0};
-        value_6.name = name;
-        value_6.lane = lane;
+        ZirVector* value_5 = vector;
+        ZirVector value_6 = {0};
+        value_6.name = (const char *)(name);
+        value_6.lane = (const char *)(lane);
         value_6.lanes = spelling->lanes;
         value_6.lane_bits = spelling->bits;
         value_6.bytes = ((int32_t)((uint32_t)(spelling->lanes) * (uint32_t)(spelling->bits))) / 8;
@@ -7945,12 +7945,12 @@ VectorType(uint8_t* type, frontend_ir_ZirVector* vector)
         } else {
             value_9 = name;
         }
-        value_6.block = value_9;
-        frontend_ir_ZirVector value_11 = {0};
+        value_6.block = (const char *)(value_9);
+        ZirVector value_11 = {0};
         {
-            frontend_ir_ZirVector* value_13 = value_5;
-            frontend_ir_ZirVector value_14 = value_6;
-            frontend_ir_ZirVector* value_15 = &(value_13[0]);
+            ZirVector* value_13 = value_5;
+            ZirVector value_14 = value_6;
+            ZirVector* value_15 = &(value_13[0]);
             (*value_15) = value_14;
             value_11 = value_14;
         }

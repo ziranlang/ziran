@@ -21,7 +21,7 @@ DefaultTemplate :: (module: *IR.ZirModule, helper: *IR.ZirFunction) -> *IR.ZirFu
             View(Services.SpanPath(declaration.span)) != View(Services.SpanPath(helper.span)) { continue }
         parameters := ParametersOf(declaration.default_args_text)
         if parameters == null || helper.default_parameter >= parameters.count ||
-            ParameterAt(parameters, helper.default_parameter).default_value == null { return null }
+            IR.ZirParameterAt(parameters, helper.default_parameter).default_value == null { return null }
         expected: [IR.ZIR_NAME_MAX]u8
         FunctionDefaultHelperName(declaration, helper.default_parameter, *expected[0], size_of(type_of(expected)))
         if identity == IR.BufferText(expected[:]) { return declaration }
@@ -399,11 +399,6 @@ Trim :: (source: string) -> string {
     return source[range.begin:range.end]
 }
 
-ParameterAt :: (list: *State.ZirParameters, index: s32) -> *State.ZirParameter {
-    if list == null || index < 0 || index >= list.count { return null }
-    return cast(*State.ZirParameter)(cast(usize)*list.items.items[0] + cast(usize)index * size_of(State.ZirParameter))
-}
-
 OpenScope :: (graph: *Graph) -> bool {
     if !VecPush(graph.scopes, graph.active.count) { return Fail(graph, "out of memory recording symbolic scope") }
     graph.depth += 1
@@ -447,7 +442,7 @@ ParseArguments :: (graph: *Graph, module: *IR.ZirModule, source: string,
     return true
 }
 
-ParameterType :: (parameter: *State.ZirParameter) -> string {
+ParameterType :: (parameter: *IR.ZirParameter) -> string {
     return View(ifx parameter.value_type == null then parameter.text else parameter.value_type)
 }
 
@@ -458,7 +453,7 @@ ProcedureType :: (graph: *Graph, module: *IR.ZirModule, arguments: *u8,
     children: Vec(s32)
     defer VecFree(children)
     for index: 0..parameters.count - 1 {
-        parameter := ParameterAt(parameters, index)
+        parameter := IR.ZirParameterAt(parameters, index)
         type := ParseType(graph, module, ParameterType(parameter), substitutions, depth + 1)
         if type < 0 || !VecPush(children, type) { return -1 }
     }
@@ -572,7 +567,7 @@ RecordSubstitutions :: (graph: *Graph, receiver: s32, record: *IR.ZirType,
     declared := ParametersOf(Services.KeepParameters(View(*record.template_params[0])))
     if declared == null || cast(s64)declared.count != type.count { return Fail(graph, "symbolic record declaration arity mismatch") }
     for index: 0..declared.count - 1 {
-        parameter := ParameterAt(declared, index)
+        parameter := IR.ZirParameterAt(declared, index)
         name := Trim(ifx parameter.name == null then View(parameter.text) else View(parameter.binding_name))
         if parameter.name != null && ParameterType(parameter) != "Type" {
             unused Unsupported(graph, "symbolic record value parameters are unavailable")
@@ -629,7 +624,7 @@ ResolveField :: (graph: *Graph, requirement: s32) -> bool {
 compiler :: #system_library "ziran";
 FunctionDefaultHelperName :: (function: *IR.ZirFunction, parameter: s32, output: *u8, capacity: usize) #foreign compiler "FunctionDefaultHelperName";
 libc :: #system_library "libc";
-ParametersOf :: (text: *u8) -> *State.ZirParameters #foreign compiler "ParametersOf";
+ParametersOf :: (text: *u8) -> *IR.ZirParameters #foreign compiler "ParametersOf";
 ArrayCapacity :: (module: *IR.ZirModule, type: *u8, capacity: *s32) -> s32 #foreign compiler "private_check_array_capacity";
 strlen :: (text: *u8) -> usize #foreign libc "strlen";
 ResolveGlobal :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule, global: **IR.ZirGlobal) -> s32 #foreign compiler "ResolveGlobal";
@@ -648,7 +643,7 @@ PointerStorageViewsValid :: (fn: *IR.ZirFunction) -> bool {
     for view, index: views {
         if view == #char "-" { continue }
         if view != #char "p" { return false }
-        type := Trim(ifx index == 0 then View(*fn.return_type[0]) else View(parameters.items.items[index - 1].value_type))
+        type := Trim(ifx index == 0 then View(*fn.return_type[0]) else View(parameters.items[index - 1].value_type))
         if type.count < 2 || type[0] != #char "*" { return false }
         marked = true
     }
@@ -693,7 +688,7 @@ Initialize :: (graph: *Graph, module: *IR.ZirModule, function: *IR.ZirFunction) 
     parameters := ParametersOf(function.args_text)
     if parameters == null { return Fail(graph, "invalid symbolic parameter declaration") }
     for index: 0..parameters.count - 1 {
-        parameter := ParameterAt(parameters, index)
+        parameter := IR.ZirParameterAt(parameters, index)
         type := ParseType(graph, module, ParameterType(parameter), graph.binders[:])
         if type < 0 || !VecPush(graph.parameters, type) { return false }
         if AddBinding(graph, View(parameter.binding_name), type, -1, cast(s32)index) < 0 { return false }
@@ -918,7 +913,7 @@ CheckLiteralBody :: (graph: *Graph, body: s32) -> bool {
     parameters := ParametersOf(frame.function.args_text)
     if parameters == null { return Fail(graph, "invalid symbolic literal parameters") }
     for index: 0..parameters.count - 1 {
-        parameter := ParameterAt(parameters, index)
+        parameter := IR.ZirParameterAt(parameters, index)
         type := graph.parameters[frame.first_parameter + index]
         if AddBinding(graph, View(parameter.binding_name), type, -1, cast(s32)index) < 0 { return false }
     }
@@ -1023,7 +1018,7 @@ DeclaredCall :: (graph: *Graph, expression: s32, owner: *IR.ZirModule,
     bound: Vec(bool)
     defer VecFree(bound)
     for index: 0..parameters.count - 1 {
-        parameter := ParameterAt(parameters, index)
+        parameter := IR.ZirParameterAt(parameters, index)
         type := ParseType(graph, owner, ParameterType(parameter), substitutions[:])
         if type < 0 || !VecPush(formals, type) || !VecPush(bound, false) { return -1 }
     }
@@ -1040,7 +1035,7 @@ DeclaredCall :: (graph: *Graph, expression: s32, owner: *IR.ZirModule,
         position: s64 = 0
         while position < bound.count {
             if name.count > 0 {
-                if View(ParameterAt(parameters, cast(s32)position).binding_name) == name { break }
+                if View(IR.ZirParameterAt(parameters, cast(s32)position).binding_name) == name { break }
             } else if !bound[position] { break }
             position += 1
         }

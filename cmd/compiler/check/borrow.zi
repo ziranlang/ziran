@@ -18,7 +18,7 @@ Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, format: *u8, varargs: ..any) #
 DiagnosticDetailed :: (span: IR.ZirSourceSpan, code: *u8, details: *State.DiagnosticDetails, format: *u8, varargs: ..any) #foreign compiler "DiagnosticDetailed";
 FindType :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.ZirType #foreign compiler "FindType";
 OwnedTextType :: (module: *IR.ZirModule, type: *u8) -> s32 #foreign compiler "OwnedTextType";
-ParametersOf :: (text: *u8) -> *State.ZirParameters #foreign compiler "ParametersOf";
+ParametersOf :: (text: *u8) -> *IR.ZirParameters #foreign compiler "ParametersOf";
 ProfileEnd :: (phase: *u8, started: u64) #foreign compiler "ProfileEnd";
 ProfileStart :: () -> u64 #foreign compiler "ProfileStart";
 ResolveFunction :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule, function: **IR.ZirFunction) -> s32 #foreign compiler "ResolveFunction";
@@ -737,7 +737,7 @@ loan_roots :: (check: *BorrowCheck, frame: BorrowLoanFrame, index: s32, statemen
     }
     parameters := ParametersOf(FunctionArgs(fn))
     for parameter: cast(s32)0..parameters.count - 1 {
-        if strcmp(parameters.items.items[parameter].name, expression.name) != 0 { continue }
+        if strcmp(parameters.items[parameter].name, expression.name) != 0 { continue }
         if parameter >= 64 { return aliases | 4 }
         bit := 1 << cast(u64)parameter
         if (frame.view_parameters & bit) != 0 { aliases |= 1 }
@@ -784,7 +784,7 @@ loan_whole_global :: (check: *BorrowCheck, frame: BorrowLoanFrame, index: s32, s
     }
     parameters := ParametersOf(FunctionArgs(fn))
     for parameter: cast(s32)0..parameters.count - 1 {
-        if strcmp(parameters.items.items[parameter].name, name) == 0 { return -1 }
+        if strcmp(parameters.items[parameter].name, name) == 0 { return -1 }
     }
     return loan_global(check, frame.function.module, name)
 }
@@ -873,7 +873,7 @@ loan_global_place :: (check: *BorrowCheck, frame: BorrowLoanFrame, index: s32, s
         parameters := ParametersOf(FunctionArgs(frame.function.fn))
         for parameter: cast(s32)0..parameters.count - 1 {
             if parameter < 64 && (frame.whole_view_parameters & (1 << cast(u64)parameter)) != 0 &&
-            strcmp(parameters.items.items[parameter].name, expression.name) == 0 &&
+            strcmp(parameters.items[parameter].name, expression.name) == 0 &&
             loan_stable_parameter(frame.function.fn, expression.name) {
                 return root_place(*check.globals[frame.view])
             }
@@ -942,7 +942,7 @@ loan_apply_call :: (check: *BorrowCheck, frame: BorrowLoanFrame, index: s32, sta
             if owner_place.root != null && owner_place.path == null &&
             frame.function.fn.exprs[child].type[0] == #char "*" && callee != null {
                 parameters := ParametersOf(FunctionArgs(callee))
-                if parameter < parameters.count && loan_stable_parameter(callee, parameters.items.items[parameter].name) {
+                if parameter < parameters.count && loan_stable_parameter(callee, parameters.items[parameter].name) {
                     nested.whole_view_parameters |= 1 << cast(u64)parameter
                 }
             }
@@ -2097,7 +2097,7 @@ reads_byte_argument :: (check: *BorrowCheck, call: *IR.ZirExpr, argument: s32) -
     parameters := ParametersOf(*slot.body[0])
     index := check.current.fn.exprs[argument].argument_index
     if index < 0 || index >= parameters.count { return false }
-    parameter := (cast(*State.ZirParameter)(*parameters.items.items[0]))[index]
+    parameter := (cast(*IR.ZirParameter)(*parameters.items[0]))[index]
     type := ifx parameter.value_type != null then parameter.value_type else parameter.type
     return text_is(type, CheckCString("*u8")) || text_is(type, CheckCString("*s8")) ||
     text_is(type, CheckCString("[]u8")) || text_is(type, CheckCString("[]s8"))
@@ -2115,7 +2115,7 @@ check_call_mutations :: (check: *BorrowCheck, expression: *IR.ZirExpr) {
     }
     if (SimdOpChecked(cast(*u8)((name))) != cast(*SimdOp)((null))) {
         op: *SimdOp = SimdOpChecked(cast(*u8)((name)))
-        if ((op).shape == 14) {
+        if (op.shape == .SIMD_STORE) {
             check_storage_mutation(check, expression.first_child, 1, expression.span)
         }
         return
@@ -3180,7 +3180,7 @@ reject_return :: (check: *BorrowCheck, span: IR.ZirSourceSpan, source: Origin) {
     if ((check).failed != 0) {
         return
     }
-    parameters: *State.ZirParameters = ParametersOf(FunctionArgs(fn))
+    parameters: *IR.ZirParameters = ParametersOf(FunctionArgs(fn))
     lent: s32 = (-1)
     {
         i: s32 = 0
@@ -3195,11 +3195,11 @@ reject_return :: (check: *BorrowCheck, span: IR.ZirSourceSpan, source: Origin) {
         related_storage_0 := cast(*S12Array192_u8)AllocateOrExit(size_of(S12Array192_u8))
         defer CompilerFree(cast(*void)related_storage_0)
         memset(cast(*void)related_storage_0, 0, size_of(S12Array192_u8))
-        snprintf(cast(*u8)(*((related_storage_0[0]).items)), cast(usize)(cast(u64)size_of(S12Array192_u8)), CheckCString("pointer parameter %s is declared here"), (((parameters).items).items[lent]).name)
+        snprintf(cast(*u8)(*((related_storage_0[0]).items)), cast(usize)(cast(u64)size_of(S12Array192_u8)), CheckCString("pointer parameter %s is declared here"), ((parameters).items[lent]).name)
         details: State.DiagnosticDetails = .{}
         (details).related_span = (fn).span
         (details).related_message = cast(*u8)(*((related_storage_0[0]).items))
-        DiagnosticDetailed(span, CheckCString("check.slice_lifetime"), *(details), CheckCString("returned %s borrows backing storage behind pointer parameter %s, which the caller lends only for this call; pass that storage as a slice parameter and return a view of it, or copy the elements"), kind, (((parameters).items).items[lent]).name)
+        DiagnosticDetailed(span, CheckCString("check.slice_lifetime"), *(details), CheckCString("returned %s borrows backing storage behind pointer parameter %s, which the caller lends only for this call; pass that storage as a slice parameter and return a view of it, or copy the elements"), kind, ((parameters).items[lent]).name)
         (check).failed = 1
         return
     }
@@ -3399,12 +3399,12 @@ check_function :: (check: *BorrowCheck, function: *BorrowFunction) {
         return
     }
     (check).active_capacity = ((fn).stmt_count + 1)
-    parameters: *State.ZirParameters = ParametersOf(FunctionArgs(fn))
+    parameters: *IR.ZirParameters = ParametersOf(FunctionArgs(fn))
     {
         i: s32 = 0
         while check_loop_247 := (i < (parameters).count) {
-            name: *u8 = (((parameters).items).items[i]).name
-            colon: *u8 = (((parameters).items).items[i]).type
+            name: *u8 = ((parameters).items[i]).name
+            colon: *u8 = ((parameters).items[i]).type
             if (colon == cast(*u8)((null))) {
                 S12Post2(*(i))
                 continue check_loop_247
@@ -3742,7 +3742,7 @@ check_slice_lifetimes :: (programs: **IR.ZirProgram, count: s32) -> s32 {
                         if foreign.kind != .EXTERN { continue }
                         parameters := ParametersOf(*foreign.args[0])
                         for parameter: cast(s32)0..parameters.count - 1 {
-                            if contains_scoped(*(check_storage_0[0]), module, parameters.items.items[parameter].type) {
+                            if contains_scoped(*(check_storage_0[0]), module, parameters.items[parameter].type) {
                                 Diagnostic(foreign.span, CheckCString("check.capture_lifetime"),
                                     CheckCString("Scoped parameters require a checked nonescaping procedure body"))
                                 check_storage_0.failed = 1
@@ -3799,7 +3799,7 @@ check_slice_lifetimes :: (programs: **IR.ZirProgram, count: s32) -> s32 {
                             if function.fn.is_extern != 0 {
                                 parameters := ParametersOf(FunctionArgs(function.fn))
                                 for parameter: cast(s32)0..parameters.count - 1 {
-                                    if contains_scoped(*(check_storage_0[0]), module, parameters.items.items[parameter].type) {
+                                    if contains_scoped(*(check_storage_0[0]), module, parameters.items[parameter].type) {
                                         Diagnostic(function.fn.span, CheckCString("check.capture_lifetime"),
                                             CheckCString("Scoped parameters require a checked nonescaping procedure body"))
                                         check_storage_0.failed = 1

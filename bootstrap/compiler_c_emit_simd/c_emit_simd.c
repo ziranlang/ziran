@@ -88,9 +88,9 @@ size_t zir_foreign_c_emit_simd__ScalarByteWidth(uint8_t* type) __asm__("_ScalarB
 size_t zir_foreign_c_emit_simd__ScalarByteWidth(uint8_t* type) __asm__("ScalarByteWidth");
 #endif
 #ifdef __APPLE__
-int32_t zir_foreign_c_emit_simd__VectorType(uint8_t* type, SimdVector* vector) __asm__("_VectorType");
+int32_t zir_foreign_c_emit_simd__VectorType(uint8_t* type, ZirVector* vector) __asm__("_VectorType");
 #else
-int32_t zir_foreign_c_emit_simd__VectorType(uint8_t* type, SimdVector* vector) __asm__("VectorType");
+int32_t zir_foreign_c_emit_simd__VectorType(uint8_t* type, ZirVector* vector) __asm__("VectorType");
 #endif
 #ifdef __APPLE__
 uint8_t* zir_foreign_c_emit_simd__VectorTypeName(uint8_t* lane, int32_t lanes) __asm__("_VectorTypeName");
@@ -408,7 +408,7 @@ c_emit_simd_HelperName(Emitter* e, SimdOp* op, uint8_t* operand, uint8_t* result
 static bool
 c_emit_simd_NativeVector(uint8_t* type)
 {
-    SimdVector vector = {0};
+    ZirVector vector = {0};
     bool value_0 = type != ((void *)0);
     bool value_1 = value_0 && zir_foreign_c_emit_simd__VectorType(type, &(vector)) != 0;
     return value_1 && vector.is_native != 0;
@@ -448,7 +448,7 @@ c_emit_simd_NativeCount(Emitter* e, ptrdiff_t lanes, uint8_t* out, size_t size)
 static int32_t
 c_emit_simd_TouchedLanes(Emitter* e, SimdOp* op, uint8_t* type, uint8_t* out, size_t size)
 {
-    SimdVector vector = {0};
+    ZirVector vector = {0};
     zir_foreign_c_emit_simd__VectorType(type, &(vector));
     bool low = op->id == 37 || op->id == 39;
     if (vector.is_native != 0) {
@@ -818,7 +818,7 @@ c_emit_simd_CGather(Emitter* e, SimdOp* op, int32_t* children, uint8_t* result, 
     uint8_t lanes[48] = {0};
     int32_t capacity = 0;
     int32_t kind = SimdMemory(table_type, &(element[0]), 128, &(capacity));
-    SimdVector index = {0};
+    ZirVector index = {0};
     zir_foreign_c_emit_simd__VectorType(index_type, &(index));
     if (index.is_native != 0) {
         c_emit_simd_NativeCount(e, (ptrdiff_t)(index.lanes), &(lanes[0]), 48);
@@ -838,7 +838,7 @@ c_emit_simd_CGather(Emitter* e, SimdOp* op, int32_t* children, uint8_t* result, 
         zir_emit_declare(e, &(temporary[0]), index_type, indices);
         zir_foreign_c_emit_simd__copy_text(indices, 4096, &(temporary[0]));
     }
-    c_emit_simd_HelperName(e, op, zir_foreign_c_emit_simd__CVectorTypeHere(index.name, ZirTarget_ZIR_C), result, 0, &(name[0]), 128 * 2);
+    c_emit_simd_HelperName(e, op, zir_foreign_c_emit_simd__CVectorTypeHere((uint8_t*)index.name, ZirTarget_ZIR_C), result, 0, &(name[0]), 128 * 2);
     if (kind == 3) {
         String value_7 = StringLiteral("%s((const void *)(%s), %s)");
         uint8_t* value_8 = (void *)0;
@@ -1400,7 +1400,7 @@ c_emit_simd_EmitSimdWithBuffers(Emitter* e, ZirExpr* expr, uint8_t* out, size_t 
             }
             uint8_t* value = value_125;
             if (((SimdShape)(op->shape)) == SimdShape_SIMD_SELECT && i == 0) {
-                SimdVector mask = {0};
+                ZirVector mask = {0};
                 zir_foreign_c_emit_simd__VectorType(first, &(mask));
                 uint8_t lane[8] = {0};
                 String value_135 = StringLiteral("u%d");
@@ -1474,7 +1474,7 @@ c_emit_simd_EmitSimdWithBuffers(Emitter* e, ZirExpr* expr, uint8_t* out, size_t 
                         value_160 = (value_161 || (((SimdShape)(op->shape)) == SimdShape_SIMD_WITH_LANE && i == 2));
                     }
                     if (value_160) {
-                        SimdVector vector = {0};
+                        ZirVector vector = {0};
                         uint8_t* value_162 = (void *)0;
                         if (((SimdShape)(op->shape)) == SimdShape_SIMD_WITH_LANE) {
                             value_162 = first;
@@ -1488,7 +1488,7 @@ c_emit_simd_EmitSimdWithBuffers(Emitter* e, ZirExpr* expr, uint8_t* out, size_t 
                             String value_166 = value_163;
                             value_164 = ((c_emit_simd_StaticText*)(&(value_166)))->data;
                         }
-                        uint8_t* value_167 = zir_foreign_c_emit_simd__CTargetType(vector.lane, ZirTarget_ZIR_GO);
+                        uint8_t* value_167 = zir_foreign_c_emit_simd__CTargetType((uint8_t*)vector.lane, ZirTarget_ZIR_GO);
                         c_emit_simd_CheckFormat(zir_foreign_c_emit_simd__snprintf(&(buffers->piece[0]), 4096 + 64, value_164, value_167, value), 4096 + 64);
                         value = &(buffers->piece[0]);
                     }

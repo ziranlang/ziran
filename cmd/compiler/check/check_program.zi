@@ -39,7 +39,7 @@ LowerLinkedCompileExpressions :: (module: *IR.ZirModule, allow_deferred: s32) ->
 MapPrimitiveName :: (name: *u8) -> s32 #foreign compiler "MapPrimitiveName";
 ModuleAddFunction :: (module: *IR.ZirModule, name: *u8, args: *u8, return_type: *u8, exported: s32, span: IR.ZirSourceSpan) -> *IR.ZirFunction #foreign compiler "ModuleAddFunction";
 ModuleAddType :: (module: *IR.ZirModule, name: *u8, span: IR.ZirSourceSpan) -> *IR.ZirType #foreign compiler "ModuleAddType";
-ParametersOf :: (text: *u8) -> *State.ZirParameters #foreign compiler "ParametersOf";
+ParametersOf :: (text: *u8) -> *IR.ZirParameters #foreign compiler "ParametersOf";
 ProfileEnd :: (phase: *u8, started: u64) #foreign compiler "ProfileEnd";
 ProfileStart :: () -> u64 #foreign compiler "ProfileStart";
 ResolveAssemblyConstants :: (module: *IR.ZirModule) -> s32 #foreign compiler "ResolveAssemblyConstants";
@@ -52,7 +52,7 @@ SymbolLookupsChanged :: () #foreign compiler "SymbolLookupsChanged";
 TextEditBegin :: (text: *u8, capacity: *usize) -> *u8 #foreign compiler "TextEditBegin";
 TextEditEnd :: (buffer: *u8) -> *u8 #foreign compiler "TextEditEnd";
 TypeNextFieldShared :: (record: *IR.ZirType, offset: *usize, field: **IR.ZirTypeField) -> s32 #foreign compiler "TypeNextFieldShared";
-VectorType :: (type: *u8, vector: *State.ZirVector) -> s32 #foreign compiler "VectorType";
+VectorType :: (type: *u8, vector: *IR.ZirVector) -> s32 #foreign compiler "VectorType";
 Warning :: (span: IR.ZirSourceSpan, code: *u8, format: *u8, varargs: ..any) #foreign compiler "Warning";
 activate_using_filtered :: (c: *State.Checker, path: *u8, filter: *u8, span: IR.ZirSourceSpan) #foreign compiler "private_check_activate_using_filtered";
 bound_compound_constant :: (module: *IR.ZirModule, name: *u8, depth: s32, result: *State.CompoundConstant) -> s32 #foreign compiler "private_check_bound_compound_constant";
@@ -464,7 +464,7 @@ CheckedRestoreBodies :: (key: *CheckedCacheKey, c: *State.Checker, modules: []Ch
 
 #scope_file
 native_type :: (type: *u8) -> s32 {
-    vector: State.ZirVector
+    vector: IR.ZirVector
     return cast(s32)((HoldsNativeVector(type) != 0) || ((VectorType(type, *(vector)) != 0) && ((vector).is_native != 0)))
 }
 
@@ -512,11 +512,11 @@ check_native_storage :: (module: *IR.ZirModule) -> s32 {
                 continue check_loop_35
             }
             crosses: s32 = native_type(cast(*u8)(*((import_local).return_type)))
-            parameters: *State.ZirParameters = ParametersOf(cast(*u8)(*((import_local).args)))
+            parameters: *IR.ZirParameters = ParametersOf(cast(*u8)(*((import_local).args)))
             {
                 a: s32 = 0
                 while check_loop_36 := ((a < (parameters).count) && !(crosses != 0)) {
-                    crosses = native_type((((parameters).items).items[a]).type)
+                    crosses = native_type(((parameters).items[a]).type)
                     S12Post2(*(a))
                 }
             }

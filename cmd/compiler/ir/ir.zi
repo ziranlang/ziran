@@ -9,6 +9,180 @@ ZIR_NAME_MAX :: 128
 // table literal, has no length cap; saved IR bounds it by its read budget.
 ZIR_TEXT_MAX :: 4096
 
+// Shared compiler metadata, including the records read at the C boundary.
+ZirParameter :: struct {
+    text: *u8 #c "const char *"
+    name: *u8 #c "const char *"
+    type: *u8 #c "const char *"
+    binding_name: *u8 #c "const char *"
+    value_type: *u8 #c "const char *"
+    default_value: *u8 #c "const char *"
+    is_using: s32
+}
+
+ZirParameters :: struct {
+    count: s32
+    items: [1]ZirParameter  // variable-length tail; read through ZirParameterAt
+}
+
+// Parameter lists are immutable and kept for the whole compiler run. Their
+// tail has COUNT entries; the one-element field supplies its ABI offset.
+ZirParameterAt :: (parameters: *ZirParameters, index: s32) -> *ZirParameter {
+    return cast(*ZirParameter)(cast(usize)(*parameters.items[0]) + cast(usize)index * size_of(ZirParameter))
+}
+
+ZirVector :: struct {
+    name: *u8 #c "const char *"
+    lane: *u8 #c "const char *"
+    lanes: s32
+    lane_bits: s32
+    bytes: s32
+    is_signed: s32
+    is_float: s32
+    is_native: s32
+    block: *u8 #c "const char *"
+}
+
+PrintPiece :: struct {
+    is_argument: s32
+    literal: [ZIR_TEXT_MAX]u8 #c "char"
+}
+
+PRINT_PIECES_MAX :: 64
+
+// Lane kinds and operation IDs match include/ziran_simd.h.
+ZI_K_U8 :: 0
+ZI_K_S8 :: 1
+ZI_K_U16 :: 2
+ZI_K_S16 :: 3
+ZI_K_U32 :: 4
+ZI_K_S32 :: 5
+ZI_K_U64 :: 6
+ZI_K_S64 :: 7
+ZI_K_F32 :: 8
+ZI_K_F64 :: 9
+
+ZI_OP_ADD :: 1
+ZI_OP_SUB :: 2
+ZI_OP_MUL :: 3
+ZI_OP_DIV :: 4
+ZI_OP_ADD_SAT :: 5
+ZI_OP_SUB_SAT :: 6
+ZI_OP_MIN :: 7
+ZI_OP_MAX :: 8
+ZI_OP_AVG :: 9
+ZI_OP_MUL_HIGH :: 10
+ZI_OP_MUL_HIGH_ROUND :: 11
+ZI_OP_AND :: 12
+ZI_OP_OR :: 13
+ZI_OP_XOR :: 14
+ZI_OP_AND_NOT :: 15
+ZI_OP_NOT :: 16
+ZI_OP_ABS :: 17
+ZI_OP_NEG :: 18
+ZI_OP_EQ :: 19
+ZI_OP_LT :: 20
+ZI_OP_GT :: 21
+ZI_OP_SELECT :: 22
+ZI_OP_SHL :: 23
+ZI_OP_SHR :: 24
+ZI_OP_SHR_ROUND :: 25
+ZI_OP_SHL_LANES :: 26
+ZI_OP_SHR_LANES :: 27
+ZI_OP_SHL_BYTES :: 28
+ZI_OP_SHR_BYTES :: 29
+ZI_OP_ALIGN_BYTES :: 30
+ZI_OP_MAKE :: 31
+ZI_OP_SPLAT :: 32
+ZI_OP_ZERO :: 33
+ZI_OP_LANE :: 34
+ZI_OP_WITH_LANE :: 35
+ZI_OP_LOAD :: 36
+ZI_OP_LOAD_LOW :: 37
+ZI_OP_STORE :: 38
+ZI_OP_STORE_LOW :: 39
+ZI_OP_GATHER :: 40
+ZI_OP_WIDEN_LOW :: 41
+ZI_OP_WIDEN_HIGH :: 42
+ZI_OP_WIDEN :: 43
+ZI_OP_NARROW :: 44
+ZI_OP_MUL_WIDE_LOW :: 45
+ZI_OP_MUL_WIDE_HIGH :: 46
+ZI_OP_MADD :: 47
+ZI_OP_MADD_SAT :: 48
+ZI_OP_ADD_PAIRS :: 49
+ZI_OP_SAD :: 50
+ZI_OP_REDUCE_ADD :: 51
+ZI_OP_REDUCE_MIN :: 52
+ZI_OP_REDUCE_MAX :: 53
+ZI_OP_REDUCE_MAX_INDEX :: 54
+ZI_OP_ALL_ZERO :: 55
+ZI_OP_BYTE_SHUFFLE :: 56
+ZI_OP_SHUFFLE :: 57
+ZI_OP_REINTERPRET :: 58
+ZI_OP_CONVERT :: 59
+ZI_OP_LOW :: 60
+ZI_OP_HIGH :: 61
+ZI_OP_COMBINE :: 62
+ZI_OP_INTERLEAVE_LOW :: 63
+ZI_OP_INTERLEAVE_HIGH :: 64
+ZI_OP_SIGN :: 65
+ZI_OP_ABS_DIFF :: 66
+ZI_OP_LANES :: 67
+ZI_OP_BLOCKS :: 68
+
+SimdShape :: enum s32 {
+    SIMD_BINARY :: 0
+    SIMD_UNARY :: 1
+    SIMD_COMPARE :: 2
+    SIMD_SELECT :: 3
+    SIMD_SHIFT :: 4
+    SIMD_SHIFT_LANES :: 5
+    SIMD_BYTE_SHIFT :: 6
+    SIMD_ALIGN :: 7
+    SIMD_MAKE :: 8
+    SIMD_SPLAT :: 9
+    SIMD_ZERO :: 10
+    SIMD_LANE :: 11
+    SIMD_WITH_LANE :: 12
+    SIMD_LOAD :: 13
+    SIMD_STORE :: 14
+    SIMD_GATHER :: 15
+    SIMD_WIDEN_HALF :: 16
+    SIMD_WIDEN :: 17
+    SIMD_NARROW :: 18
+    SIMD_MUL_WIDE :: 19
+    SIMD_MADD :: 20
+    SIMD_MADD_SAT :: 21
+    SIMD_ADD_PAIRS :: 22
+    SIMD_SAD :: 23
+    SIMD_REDUCE :: 24
+    SIMD_ALL_ZERO :: 25
+    SIMD_BYTE_SHUFFLE :: 26
+    SIMD_SHUFFLE :: 27
+    SIMD_REINTERPRET :: 28
+    SIMD_CONVERT :: 29
+    SIMD_HALF :: 30
+    SIMD_COMBINE :: 31
+    SIMD_COUNT :: 32
+}
+
+SimdOp :: struct {
+    id: s32
+    name: *u8 #c "const char *"
+    snake: *u8 #c "const char *"
+    checked: *u8 #c "const char *"
+    shape: SimdShape
+    lanes: u32
+    type_argument: s32
+}
+
+SimdOperand :: struct {
+    type: *u8 #c "const char *"
+    is_constant: s32
+    value: s64
+}
+
 ZirImportKind :: enum s32 #c "ZIR_IMPORT_" { OPEN :: 1; MODULE; EXTERN }
 
 ZirExternKind :: enum s32 #c "ZIR_EXTERN_" { NONE; HOST; GO; C }
@@ -1041,4 +1215,30 @@ CaptureEnvironmentBinding :: (function: *ZirFunction) -> bool {
        value.right < 0 || value.right >= function.expr_count { return false }
     state := function.exprs[value.right]
     return state.kind == .IDENT && CText(state.name) == "__tsx_state"
+}
+
+ExprWalkPush :: (walk: *ZirExprWalk, index: s32) {
+    if index >= 0 && index < walk.fn.expr_count && walk.count < walk.fn.expr_count {
+        walk.pending[walk.count] = index
+        walk.count += 1
+    }
+}
+
+ExprWalkNext :: (walk: *ZirExprWalk) -> s32 {
+    if walk.count == 0 { return -1 }
+    walk.count -= 1
+    index := walk.pending[walk.count]
+    expr := *walk.fn.exprs[index]
+    ExprWalkPush(walk, expr.next_sibling)
+    ExprWalkPush(walk, expr.third)
+    ExprWalkPush(walk, expr.right)
+    ExprWalkPush(walk, expr.left)
+    ExprWalkPush(walk, expr.first_child)
+    return index
+}
+
+ExprWalkFirst :: (walk: *ZirExprWalk, root: s32) -> s32 {
+    walk.count = 0
+    ExprWalkPush(walk, root)
+    return ExprWalkNext(walk)
 }

@@ -11,12 +11,6 @@ typedef struct TextStream TextStream;
 #endif
 #endif
 #ifdef ZIRAN_C_EMIT_CALL_H_PRIVATE
-#ifndef ZIRAN_TYPE_FORWARD_PrintPiece
-#define ZIRAN_TYPE_FORWARD_PrintPiece
-typedef struct PrintPiece PrintPiece;
-#endif
-#endif
-#ifdef ZIRAN_C_EMIT_CALL_H_PRIVATE
 #ifndef ZIRAN_TYPE_FORWARD_c_emit_call_StaticText
 #define ZIRAN_TYPE_FORWARD_c_emit_call_StaticText
 typedef struct c_emit_call_StaticText c_emit_call_StaticText;
@@ -77,9 +71,6 @@ typedef void (*ZirGlobalFieldRewrite)(ZirType*, uint8_t*, uint8_t*, size_t, void
 extern "C" {
 #endif
 #ifdef ZIRAN_C_EMIT_CALL_H_PRIVATE
-#define PRINT_PIECES_MAX 64
-#endif
-#ifdef ZIRAN_C_EMIT_CALL_H_PRIVATE
 
 struct TextStream {
     void* file;
@@ -87,13 +78,6 @@ struct TextStream {
     size_t length;
     uint8_t** text;
     size_t* size;
-};
-#endif
-#ifdef ZIRAN_C_EMIT_CALL_H_PRIVATE
-
-struct PrintPiece {
-    int32_t is_argument;
-    uint8_t literal[4096];
 };
 #endif
 #ifdef ZIRAN_C_EMIT_CALL_H_PRIVATE

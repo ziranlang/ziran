@@ -346,7 +346,6 @@ static int32_t zir_lower_VecElement(AssemblyProgram* program, int32_t identity) 
 static bool zir_lower_OwnedCallable(AssemblyProgram* program, int32_t identity) ZIRAN_MAYBE_UNUSED;
 static int32_t zir_lower_OwnsStorage(AssemblyProgram* program, int32_t identity, int32_t depth) ZIRAN_MAYBE_UNUSED;
 static int32_t zir_lower_StringType(AssemblyProgram* program, ZirSourceSpan span) ZIRAN_MAYBE_UNUSED;
-static ZirParameter* zir_lower_ParameterAt(ZirParameters* parameters, int32_t index) ZIRAN_MAYBE_UNUSED;
 static int32_t zir_lower_TypeIn(AssemblyProgram* program, ZirModule* module, uint8_t* name, ZirSourceSpan span, int32_t depth) ZIRAN_MAYBE_UNUSED;
 static int32_t zir_lower_ViewElement(AssemblyProgram* program, int32_t identity) ZIRAN_MAYBE_UNUSED;
 static int32_t zir_lower_IndexableElement(AssemblyProgram* program, int32_t identity) ZIRAN_MAYBE_UNUSED;
@@ -368,9 +367,6 @@ static int32_t zir_lower_GlobalSymbol(AssemblyProgram* program, ZirModule* owner
 static int32_t zir_lower_GlobalAddress(AssemblyProgram* program, AssemblyFunction* function, uint8_t* name, ZirSourceSpan span) ZIRAN_MAYBE_UNUSED;
 static int32_t zir_lower_Indexed(AssemblyProgram* program, AssemblyFunction* function, LirOp op, int32_t type, int32_t* operands, int32_t count, uint64_t index, ZirSourceSpan span) ZIRAN_MAYBE_UNUSED;
 static uint8_t* zir_lower_FunctionArgs(ZirFunction* fn) ZIRAN_MAYBE_UNUSED;
-static void zir_lower_WalkPush(ZirExprWalk* walk, int32_t index) ZIRAN_MAYBE_UNUSED;
-static int32_t zir_lower_WalkNext(ZirExprWalk* walk) ZIRAN_MAYBE_UNUSED;
-static int32_t zir_lower_WalkFirst(ZirExprWalk* walk, int32_t root) ZIRAN_MAYBE_UNUSED;
 static int32_t zir_lower_FindAddressed(AssemblyProgram* program, AssemblyFunction* function) ZIRAN_MAYBE_UNUSED;
 static int32_t zir_lower_PromoteBinding(AssemblyProgram* program, AssemblyFunction* function, int32_t binding_index, ZirSourceSpan span) ZIRAN_MAYBE_UNUSED;
 static int64_t zir_lower_LayoutSize(AssemblyProgram* program, int32_t identity, int64_t* alignment, int32_t depth) ZIRAN_MAYBE_UNUSED;
@@ -1322,13 +1318,6 @@ zir_lower_StringType(AssemblyProgram* program, ZirSourceSpan span)
     return identity;
 }
 
-static ZirParameter*
-zir_lower_ParameterAt(ZirParameters* parameters, int32_t index)
-{
-    ZirParameter* items = (ZirParameter*)(((size_t)(parameters) + 8));
-    return &(items[index]);
-}
-
 static int32_t
 zir_lower_TypeIn(AssemblyProgram* program, ZirModule* module, uint8_t* name, ZirSourceSpan span, int32_t depth)
 {
@@ -1913,7 +1902,7 @@ zir_lower_TypeIn(AssemblyProgram* program, ZirModule* module, uint8_t* name, Zir
     }
     ZirVector vector = {0};
     if (zir_foreign_zir_lower__CVectorType(name, &(vector)) != 0) {
-        int32_t lane = zir_lower_TypeIn(program, module, vector.lane, span, (int32_t)((uint32_t)depth + 1u));
+        int32_t lane = zir_lower_TypeIn(program, module, (uint8_t*)vector.lane, span, (int32_t)((uint32_t)depth + 1u));
         if (program->failed != 0) {
             return -1;
         }
@@ -2179,35 +2168,27 @@ zir_lower_TypeIn(AssemblyProgram* program, ZirModule* module, uint8_t* name, Zir
         }
         int32_t at = 0;
         while (at < parameters->count && program->failed == 0) {
-            ZirParameters* value_270 = parameters;
-            ZirParameter* value_271 = (void *)0;
-            {
-                ZirParameters* value_273 = value_270;
-                int32_t value_274 = at;
-                ZirParameter* value_275 = (ZirParameter*)(((size_t)(value_273) + 8));
-                value_271 = &(value_275[value_274]);
-            }
-            ZirParameter* parameter = value_271;
-            int32_t* value_276 = &(types[at]);
-            int32_t value_277 = zir_lower_TypeIn(program, owner, parameter->value_type, span, (int32_t)((uint32_t)depth + 1u));
-            (*value_276) = value_277;
+            ZirParameter* parameter = ir_ZirParameterAt(parameters, at);
+            int32_t* value_270 = &(types[at]);
+            int32_t value_271 = zir_lower_TypeIn(program, owner, (uint8_t*)parameter->value_type, span, (int32_t)((uint32_t)depth + 1u));
+            (*value_270) = value_271;
             at = (int32_t)((uint32_t)at + 1u);
         }
         int32_t returns = zir_lower_TypeIn(program, owner, &(record->procedure_return_type[0]), span, (int32_t)((uint32_t)depth + 1u));
-        AssemblyProgram* value_278 = program;
-        int32_t value_279 = identity;
-        LirType* value_280 = (void *)0;
+        AssemblyProgram* value_272 = program;
+        int32_t value_273 = identity;
+        LirType* value_274 = (void *)0;
         {
-            AssemblyProgram* value_282 = value_278;
-            int32_t value_283 = value_279;
-            value_280 = &(value_282->types.data[value_283]);
+            AssemblyProgram* value_276 = value_272;
+            int32_t value_277 = value_273;
+            value_274 = &(value_276->types.data[value_277]);
         }
-        LirType* saved = value_280;
-        Slice* value_284 = &(saved->parameters);
-        Slice value_285 = zir_lower_S32Items(types, (int64_t)(parameters->count));
-        (*value_284) = value_285;
-        int32_t* value_286 = &(saved->result);
-        (*value_286) = returns;
+        LirType* saved = value_274;
+        Slice* value_278 = &(saved->parameters);
+        Slice value_279 = zir_lower_S32Items(types, (int64_t)(parameters->count));
+        (*value_278) = value_279;
+        int32_t* value_280 = &(saved->result);
+        (*value_280) = returns;
     } else if (((LirTypeKind)(held.kind)) == LirTypeKind_Record) {
         __type_60cc4708a9ad0f31 fields = {0};
         size_t cursor = 0;
@@ -2215,80 +2196,80 @@ zir_lower_TypeIn(AssemblyProgram* program, ZirModule* module, uint8_t* name, Zir
         int32_t status = services_NextField(record, &(cursor), &(field));
         while (status == 1 && program->failed == 0) {
             int32_t field_type = zir_lower_TypeIn(program, owner, &(field.type[0]), span, (int32_t)((uint32_t)depth + 1u));
-            AssemblyProgram* value_287 = program;
-            __type_60cc4708a9ad0f31* value_288 = &(fields);
-            bool value_289 = false;
+            AssemblyProgram* value_281 = program;
+            __type_60cc4708a9ad0f31* value_282 = &(fields);
+            bool value_283 = false;
             {
-                AssemblyProgram* value_291 = value_287;
-                __type_60cc4708a9ad0f31* value_292 = value_288;
-                int32_t value_293 = field_type;
-                value_289 = zir_lower_Push(value_291, (RawVector*)(value_292), sizeof(int32_t), (void*)(&(value_293)));
+                AssemblyProgram* value_285 = value_281;
+                __type_60cc4708a9ad0f31* value_286 = value_282;
+                int32_t value_287 = field_type;
+                value_283 = zir_lower_Push(value_285, (RawVector*)(value_286), sizeof(int32_t), (void*)(&(value_287)));
             }
-            (void)value_289;
+            (void)value_283;
             status = services_NextField(record, &(cursor), &(field));
         }
         if (status < 0) {
-            AssemblyProgram* value_294 = program;
-            ZirSourceSpan value_295 = span;
-            String value_296 = StringLiteral("invalid checked record fields");
-            int32_t value_297 = 0;
+            AssemblyProgram* value_288 = program;
+            ZirSourceSpan value_289 = span;
+            String value_290 = StringLiteral("invalid checked record fields");
+            int32_t value_291 = 0;
             {
-                AssemblyProgram* value_299 = value_294;
-                ZirSourceSpan value_300 = value_295;
-                String value_301 = value_296;
-                if (value_299->failed == 0) {
-                    zir_lower_SayTarget(value_300, StringLiteral("assembly.lower"), value_301);
+                AssemblyProgram* value_293 = value_288;
+                ZirSourceSpan value_294 = value_289;
+                String value_295 = value_290;
+                if (value_293->failed == 0) {
+                    zir_lower_SayTarget(value_294, StringLiteral("assembly.lower"), value_295);
                 }
-                int32_t* value_302 = &(value_299->failed);
-                (*value_302) = 1;
-                value_297 = -1;
+                int32_t* value_296 = &(value_293->failed);
+                (*value_296) = 1;
+                value_291 = -1;
             }
-            return value_297;
+            return value_291;
         }
-        AssemblyProgram* value_303 = program;
-        int32_t value_304 = identity;
-        LirType* value_305 = (void *)0;
+        AssemblyProgram* value_297 = program;
+        int32_t value_298 = identity;
+        LirType* value_299 = (void *)0;
         {
-            AssemblyProgram* value_307 = value_303;
-            int32_t value_308 = value_304;
-            value_305 = &(value_307->types.data[value_308]);
+            AssemblyProgram* value_301 = value_297;
+            int32_t value_302 = value_298;
+            value_299 = &(value_301->types.data[value_302]);
         }
-        LirType* saved = value_305;
-        Slice* value_309 = &(saved->fields);
-        Slice value_310 = zir_lower_S32Items(fields.data, (int64_t)(fields.count));
-        (*value_309) = value_310;
+        LirType* saved = value_299;
+        Slice* value_303 = &(saved->fields);
+        Slice value_304 = zir_lower_S32Items(fields.data, (int64_t)(fields.count));
+        (*value_303) = value_304;
         if (record->is_owned_vec != 0) {
             int32_t* members = fields.data;
-            bool value_311 = fields.count != 3;
-            bool value_312 = value_311;
-            if (!value_312) {
-                AssemblyProgram* value_313 = program;
-                int32_t value_314 = members[0];
-                LirType* value_315 = (void *)0;
+            bool value_305 = fields.count != 3;
+            bool value_306 = value_305;
+            if (!value_306) {
+                AssemblyProgram* value_307 = program;
+                int32_t value_308 = members[0];
+                LirType* value_309 = (void *)0;
                 {
-                    AssemblyProgram* value_317 = value_313;
-                    int32_t value_318 = value_314;
-                    value_315 = &(value_317->types.data[value_318]);
+                    AssemblyProgram* value_311 = value_307;
+                    int32_t value_312 = value_308;
+                    value_309 = &(value_311->types.data[value_312]);
                 }
-                value_312 = (((LirTypeKind)(value_315->kind)) != LirTypeKind_Pointer);
+                value_306 = (((LirTypeKind)(value_309->kind)) != LirTypeKind_Pointer);
             }
-            if (value_312 || members[1] != 8 || members[2] != 8) {
-                AssemblyProgram* value_319 = program;
-                ZirSourceSpan value_320 = span;
-                String value_321 = StringLiteral("owned vector has an unexpected record shape");
-                int32_t value_322 = 0;
+            if (value_306 || members[1] != 8 || members[2] != 8) {
+                AssemblyProgram* value_313 = program;
+                ZirSourceSpan value_314 = span;
+                String value_315 = StringLiteral("owned vector has an unexpected record shape");
+                int32_t value_316 = 0;
                 {
-                    AssemblyProgram* value_324 = value_319;
-                    ZirSourceSpan value_325 = value_320;
-                    String value_326 = value_321;
-                    if (value_324->failed == 0) {
-                        zir_lower_SayTarget(value_325, StringLiteral("assembly.lower"), value_326);
+                    AssemblyProgram* value_318 = value_313;
+                    ZirSourceSpan value_319 = value_314;
+                    String value_320 = value_315;
+                    if (value_318->failed == 0) {
+                        zir_lower_SayTarget(value_319, StringLiteral("assembly.lower"), value_320);
                     }
-                    int32_t* value_327 = &(value_324->failed);
-                    (*value_327) = 1;
-                    value_322 = -1;
+                    int32_t* value_321 = &(value_318->failed);
+                    (*value_321) = 1;
+                    value_316 = -1;
                 }
-                return value_322;
+                return value_316;
             }
         }
     }
@@ -3094,179 +3075,6 @@ zir_lower_FunctionArgs(ZirFunction* fn)
     return services_Keep(StringLiteral(""));
 }
 
-static void
-zir_lower_WalkPush(ZirExprWalk* walk, int32_t index)
-{
-    if (index >= 0 && index < walk->fn->expr_count && walk->count < walk->fn->expr_count) {
-        int32_t* value_0 = &(walk->pending[walk->count]);
-        (*value_0) = index;
-        int32_t* value_1 = &(walk->count);
-        (*value_1) = (int32_t)((uint32_t)((*value_1)) + 1u);
-    }
-}
-
-static int32_t
-zir_lower_WalkNext(ZirExprWalk* walk)
-{
-    if (walk->count == 0) {
-        return -1;
-    }
-    int32_t* value_0 = &(walk->count);
-    (*value_0) = (int32_t)((uint32_t)((*value_0)) - 1u);
-    int32_t index = walk->pending[walk->count];
-    ZirExpr* expr = &(walk->fn->exprs[index]);
-    ZirExprWalk* value_1 = walk;
-    int32_t value_2 = expr->next_sibling;
-    {
-        ZirExprWalk* value_4 = value_1;
-        int32_t value_5 = value_2;
-        if (value_5 >= 0 && value_5 < value_4->fn->expr_count && value_4->count < value_4->fn->expr_count) {
-            int32_t* value_6 = &(value_4->pending[value_4->count]);
-            (*value_6) = value_5;
-            int32_t* value_7 = &(value_4->count);
-            (*value_7) = (int32_t)((uint32_t)((*value_7)) + 1u);
-        }
-    }
-    ZirExprWalk* value_8 = walk;
-    int32_t value_9 = expr->third;
-    {
-        ZirExprWalk* value_11 = value_8;
-        int32_t value_12 = value_9;
-        if (value_12 >= 0 && value_12 < value_11->fn->expr_count && value_11->count < value_11->fn->expr_count) {
-            int32_t* value_13 = &(value_11->pending[value_11->count]);
-            (*value_13) = value_12;
-            int32_t* value_14 = &(value_11->count);
-            (*value_14) = (int32_t)((uint32_t)((*value_14)) + 1u);
-        }
-    }
-    ZirExprWalk* value_15 = walk;
-    int32_t value_16 = expr->right;
-    {
-        ZirExprWalk* value_18 = value_15;
-        int32_t value_19 = value_16;
-        if (value_19 >= 0 && value_19 < value_18->fn->expr_count && value_18->count < value_18->fn->expr_count) {
-            int32_t* value_20 = &(value_18->pending[value_18->count]);
-            (*value_20) = value_19;
-            int32_t* value_21 = &(value_18->count);
-            (*value_21) = (int32_t)((uint32_t)((*value_21)) + 1u);
-        }
-    }
-    ZirExprWalk* value_22 = walk;
-    int32_t value_23 = expr->left;
-    {
-        ZirExprWalk* value_25 = value_22;
-        int32_t value_26 = value_23;
-        if (value_26 >= 0 && value_26 < value_25->fn->expr_count && value_25->count < value_25->fn->expr_count) {
-            int32_t* value_27 = &(value_25->pending[value_25->count]);
-            (*value_27) = value_26;
-            int32_t* value_28 = &(value_25->count);
-            (*value_28) = (int32_t)((uint32_t)((*value_28)) + 1u);
-        }
-    }
-    ZirExprWalk* value_29 = walk;
-    int32_t value_30 = expr->first_child;
-    {
-        ZirExprWalk* value_32 = value_29;
-        int32_t value_33 = value_30;
-        if (value_33 >= 0 && value_33 < value_32->fn->expr_count && value_32->count < value_32->fn->expr_count) {
-            int32_t* value_34 = &(value_32->pending[value_32->count]);
-            (*value_34) = value_33;
-            int32_t* value_35 = &(value_32->count);
-            (*value_35) = (int32_t)((uint32_t)((*value_35)) + 1u);
-        }
-    }
-    return index;
-}
-
-static int32_t
-zir_lower_WalkFirst(ZirExprWalk* walk, int32_t root)
-{
-    int32_t* value_0 = &(walk->count);
-    (*value_0) = 0;
-    ZirExprWalk* value_1 = walk;
-    {
-        ZirExprWalk* value_3 = value_1;
-        int32_t value_4 = root;
-        if (value_4 >= 0 && value_4 < value_3->fn->expr_count && value_3->count < value_3->fn->expr_count) {
-            int32_t* value_5 = &(value_3->pending[value_3->count]);
-            (*value_5) = value_4;
-            int32_t* value_6 = &(value_3->count);
-            (*value_6) = (int32_t)((uint32_t)((*value_6)) + 1u);
-        }
-    }
-    ZirExprWalk* value_7 = walk;
-    int32_t value_8 = 0;
-    {
-        ZirExprWalk* value_10 = value_7;
-        if (value_10->count == 0) {
-            value_8 = -1;
-            goto value_9;
-        }
-        int32_t* value_11 = &(value_10->count);
-        (*value_11) = (int32_t)((uint32_t)((*value_11)) - 1u);
-        int32_t value_12 = value_10->pending[value_10->count];
-        ZirExpr* value_13 = &(value_10->fn->exprs[value_12]);
-        int32_t value_14 = value_13->next_sibling;
-        {
-            ZirExprWalk* value_16 = value_10;
-            int32_t value_17 = value_14;
-            if (value_17 >= 0 && value_17 < value_16->fn->expr_count && value_16->count < value_16->fn->expr_count) {
-                int32_t* value_18 = &(value_16->pending[value_16->count]);
-                (*value_18) = value_17;
-                int32_t* value_19 = &(value_16->count);
-                (*value_19) = (int32_t)((uint32_t)((*value_19)) + 1u);
-            }
-        }
-        int32_t value_20 = value_13->third;
-        {
-            ZirExprWalk* value_22 = value_10;
-            int32_t value_23 = value_20;
-            if (value_23 >= 0 && value_23 < value_22->fn->expr_count && value_22->count < value_22->fn->expr_count) {
-                int32_t* value_24 = &(value_22->pending[value_22->count]);
-                (*value_24) = value_23;
-                int32_t* value_25 = &(value_22->count);
-                (*value_25) = (int32_t)((uint32_t)((*value_25)) + 1u);
-            }
-        }
-        int32_t value_26 = value_13->right;
-        {
-            ZirExprWalk* value_28 = value_10;
-            int32_t value_29 = value_26;
-            if (value_29 >= 0 && value_29 < value_28->fn->expr_count && value_28->count < value_28->fn->expr_count) {
-                int32_t* value_30 = &(value_28->pending[value_28->count]);
-                (*value_30) = value_29;
-                int32_t* value_31 = &(value_28->count);
-                (*value_31) = (int32_t)((uint32_t)((*value_31)) + 1u);
-            }
-        }
-        int32_t value_32 = value_13->left;
-        {
-            ZirExprWalk* value_34 = value_10;
-            int32_t value_35 = value_32;
-            if (value_35 >= 0 && value_35 < value_34->fn->expr_count && value_34->count < value_34->fn->expr_count) {
-                int32_t* value_36 = &(value_34->pending[value_34->count]);
-                (*value_36) = value_35;
-                int32_t* value_37 = &(value_34->count);
-                (*value_37) = (int32_t)((uint32_t)((*value_37)) + 1u);
-            }
-        }
-        int32_t value_38 = value_13->first_child;
-        {
-            ZirExprWalk* value_40 = value_10;
-            int32_t value_41 = value_38;
-            if (value_41 >= 0 && value_41 < value_40->fn->expr_count && value_40->count < value_40->fn->expr_count) {
-                int32_t* value_42 = &(value_40->pending[value_40->count]);
-                (*value_42) = value_41;
-                int32_t* value_43 = &(value_40->count);
-                (*value_43) = (int32_t)((uint32_t)((*value_43)) + 1u);
-            }
-        }
-        value_8 = value_12;
-    value_9: ;
-    }
-    return value_8;
-}
-
 static int32_t
 zir_lower_FindAddressed(AssemblyProgram* program, AssemblyFunction* function)
 {
@@ -3309,35 +3117,26 @@ zir_lower_FindAddressed(AssemblyProgram* program, AssemblyFunction* function)
     int32_t open_count = 0;
     index = 0;
     while (index < parameters->count) {
-        ZirParameters* value_11 = parameters;
-        int32_t value_12 = index;
-        ZirParameter* value_13 = (void *)0;
-        {
-            ZirParameters* value_15 = value_11;
-            int32_t value_16 = value_12;
-            ZirParameter* value_17 = (ZirParameter*)(((size_t)(value_15) + 8));
-            value_13 = &(value_17[value_16]);
-        }
-        ZirParameter* parameter = value_13;
-        uint8_t* value_18 = (void *)0;
-        if (parameter->binding_name != ((void *)0)) {
-            value_18 = parameter->binding_name;
+        ZirParameter* parameter = ir_ZirParameterAt(parameters, index);
+        uint8_t* value_11 = (void *)0;
+        if (((uint8_t*)parameter->binding_name) != ((void *)0)) {
+            value_11 = (uint8_t*)parameter->binding_name;
         } else {
-            value_18 = parameter->name;
+            value_11 = (uint8_t*)parameter->name;
         }
-        uint8_t* name = value_18;
-        bool value_19 = name != ((void *)0);
-        bool value_20 = value_19;
-        if (value_20) {
-            String value_21 = ir_CText(name);
-            int64_t value_22 = (int64_t)(value_21).length;
-            value_20 = (value_22 > 0LL);
+        uint8_t* name = value_11;
+        bool value_12 = name != ((void *)0);
+        bool value_13 = value_12;
+        if (value_13) {
+            String value_14 = ir_CText(name);
+            int64_t value_15 = (int64_t)(value_14).length;
+            value_13 = (value_15 > 0LL);
         }
-        if (value_20) {
-            uint8_t** value_23 = &((scope[scope_count]).name);
-            (*value_23) = name;
-            int32_t* value_24 = &((scope[scope_count]).source);
-            (*value_24) = (int32_t)((uint32_t)(source->stmt_count) + (uint32_t)index);
+        if (value_13) {
+            uint8_t** value_16 = &((scope[scope_count]).name);
+            (*value_16) = name;
+            int32_t* value_17 = &((scope[scope_count]).source);
+            (*value_17) = (int32_t)((uint32_t)(source->stmt_count) + (uint32_t)index);
             scope_count = (int32_t)((uint32_t)scope_count + 1u);
         }
         index = (int32_t)((uint32_t)index + 1u);
@@ -3347,266 +3146,87 @@ zir_lower_FindAddressed(AssemblyProgram* program, AssemblyFunction* function)
     while (statement < source->stmt_count && program->failed == 0) {
         ZirStmt* body = &(source->stmts[statement]);
         int32_t roots[2];
-        int32_t* value_25 = &(roots[0]);
-        (*value_25) = body->expr_root;
-        int32_t* value_26 = &(roots[1]);
-        (*value_26) = body->lhs_root;
+        int32_t* value_18 = &(roots[0]);
+        (*value_18) = body->expr_root;
+        int32_t* value_19 = &(roots[1]);
+        (*value_19) = body->lhs_root;
         int32_t root = 0;
         while (root < 2) {
-            ZirExprWalk* value_27 = &(walk);
-            int32_t value_28 = (roots)[root];
-            int32_t value_29 = 0;
-            {
-                ZirExprWalk* value_31 = value_27;
-                int32_t value_32 = value_28;
-                int32_t* value_33 = &(value_31->count);
-                (*value_33) = 0;
-                {
-                    ZirExprWalk* value_35 = value_31;
-                    int32_t value_36 = value_32;
-                    if (value_36 >= 0 && value_36 < value_35->fn->expr_count && value_35->count < value_35->fn->expr_count) {
-                        int32_t* value_37 = &(value_35->pending[value_35->count]);
-                        (*value_37) = value_36;
-                        int32_t* value_38 = &(value_35->count);
-                        (*value_38) = (int32_t)((uint32_t)((*value_38)) + 1u);
-                    }
-                }
-                int32_t value_39 = 0;
-                {
-                    ZirExprWalk* value_41 = value_31;
-                    if (value_41->count == 0) {
-                        value_39 = -1;
-                        goto value_40;
-                    }
-                    int32_t* value_42 = &(value_41->count);
-                    (*value_42) = (int32_t)((uint32_t)((*value_42)) - 1u);
-                    int32_t value_43 = value_41->pending[value_41->count];
-                    ZirExpr* value_44 = &(value_41->fn->exprs[value_43]);
-                    zir_lower_WalkPush(value_41, value_44->next_sibling);
-                    zir_lower_WalkPush(value_41, value_44->third);
-                    zir_lower_WalkPush(value_41, value_44->right);
-                    zir_lower_WalkPush(value_41, value_44->left);
-                    zir_lower_WalkPush(value_41, value_44->first_child);
-                    value_39 = value_43;
-                value_40: ;
-                }
-                value_29 = value_39;
-            }
-            int32_t expression = value_29;
+            int32_t expression = ir_ExprWalkFirst(&(walk), (roots)[root]);
             while (expression >= 0) {
-                AssemblyProgram* value_45 = program;
-                ZirSourceSpan value_46 = (source->exprs[expression]).span;
-                int32_t value_47 = 0;
+                AssemblyProgram* value_20 = program;
+                ZirSourceSpan value_21 = (source->exprs[expression]).span;
+                int32_t value_22 = 0;
                 {
-                    AssemblyProgram* value_49 = value_45;
-                    ZirSourceSpan value_50 = value_46;
-                    if (value_49->failed != 0) {
-                        value_47 = 0;
-                        goto value_48;
+                    AssemblyProgram* value_24 = value_20;
+                    ZirSourceSpan value_25 = value_21;
+                    if (value_24->failed != 0) {
+                        value_22 = 0;
+                        goto value_23;
                     }
-                    int64_t value_51 = value_49->work;
-                    if (value_51 > 0LL) {
-                        int64_t* value_52 = &(value_49->work);
-                        (*value_52) = (int64_t)((uint64_t)((*value_52)) - UINT64_C(1));
-                        value_47 = 1;
-                        goto value_48;
+                    int64_t value_26 = value_24->work;
+                    if (value_26 > 0LL) {
+                        int64_t* value_27 = &(value_24->work);
+                        (*value_27) = (int64_t)((uint64_t)((*value_27)) - UINT64_C(1));
+                        value_22 = 1;
+                        goto value_23;
                     }
-                    String value_53 = StringLiteral("lowering work budget exhausted");
-                    int32_t value_54 = 0;
+                    String value_28 = StringLiteral("lowering work budget exhausted");
+                    int32_t value_29 = 0;
                     {
-                        AssemblyProgram* value_56 = value_49;
-                        ZirSourceSpan value_57 = value_50;
-                        String value_58 = value_53;
-                        if (value_56->failed == 0) {
-                            zir_lower_SayTarget(value_57, StringLiteral("assembly.lower"), value_58);
+                        AssemblyProgram* value_31 = value_24;
+                        ZirSourceSpan value_32 = value_25;
+                        String value_33 = value_28;
+                        if (value_31->failed == 0) {
+                            zir_lower_SayTarget(value_32, StringLiteral("assembly.lower"), value_33);
                         }
-                        int32_t* value_59 = &(value_56->failed);
-                        (*value_59) = 1;
-                        value_54 = -1;
+                        int32_t* value_34 = &(value_31->failed);
+                        (*value_34) = 1;
+                        value_29 = -1;
                     }
-                    (void)value_54;
-                    value_47 = 0;
-                value_48: ;
+                    (void)value_29;
+                    value_22 = 0;
+                value_23: ;
                 }
-                if (value_47 == 0) {
+                if (value_22 == 0) {
                     return 0;
                 }
                 ZirExpr* value = &(source->exprs[expression]);
-                bool value_60 = ((ZirExprKind)(value->kind)) != ZIR_EXPR_IDENT || value->is_global_value != 0 || value->is_function_value != 0;
-                if (value_60 || ((uint8_t*)value->name) == ((void *)0)) {
-                    ZirExprWalk* value_61 = &(walk);
-                    int32_t value_62 = 0;
-                    {
-                        ZirExprWalk* value_64 = value_61;
-                        if (value_64->count == 0) {
-                            value_62 = -1;
-                            goto value_63;
-                        }
-                        int32_t* value_65 = &(value_64->count);
-                        (*value_65) = (int32_t)((uint32_t)((*value_65)) - 1u);
-                        int32_t value_66 = value_64->pending[value_64->count];
-                        ZirExpr* value_67 = &(value_64->fn->exprs[value_66]);
-                        int32_t value_68 = value_67->next_sibling;
-                        {
-                            ZirExprWalk* value_70 = value_64;
-                            int32_t value_71 = value_68;
-                            if (value_71 >= 0 && value_71 < value_70->fn->expr_count && value_70->count < value_70->fn->expr_count) {
-                                int32_t* value_72 = &(value_70->pending[value_70->count]);
-                                (*value_72) = value_71;
-                                int32_t* value_73 = &(value_70->count);
-                                (*value_73) = (int32_t)((uint32_t)((*value_73)) + 1u);
-                            }
-                        }
-                        int32_t value_74 = value_67->third;
-                        {
-                            ZirExprWalk* value_76 = value_64;
-                            int32_t value_77 = value_74;
-                            if (value_77 >= 0 && value_77 < value_76->fn->expr_count && value_76->count < value_76->fn->expr_count) {
-                                int32_t* value_78 = &(value_76->pending[value_76->count]);
-                                (*value_78) = value_77;
-                                int32_t* value_79 = &(value_76->count);
-                                (*value_79) = (int32_t)((uint32_t)((*value_79)) + 1u);
-                            }
-                        }
-                        int32_t value_80 = value_67->right;
-                        {
-                            ZirExprWalk* value_82 = value_64;
-                            int32_t value_83 = value_80;
-                            if (value_83 >= 0 && value_83 < value_82->fn->expr_count && value_82->count < value_82->fn->expr_count) {
-                                int32_t* value_84 = &(value_82->pending[value_82->count]);
-                                (*value_84) = value_83;
-                                int32_t* value_85 = &(value_82->count);
-                                (*value_85) = (int32_t)((uint32_t)((*value_85)) + 1u);
-                            }
-                        }
-                        int32_t value_86 = value_67->left;
-                        {
-                            ZirExprWalk* value_88 = value_64;
-                            int32_t value_89 = value_86;
-                            if (value_89 >= 0 && value_89 < value_88->fn->expr_count && value_88->count < value_88->fn->expr_count) {
-                                int32_t* value_90 = &(value_88->pending[value_88->count]);
-                                (*value_90) = value_89;
-                                int32_t* value_91 = &(value_88->count);
-                                (*value_91) = (int32_t)((uint32_t)((*value_91)) + 1u);
-                            }
-                        }
-                        int32_t value_92 = value_67->first_child;
-                        {
-                            ZirExprWalk* value_94 = value_64;
-                            int32_t value_95 = value_92;
-                            if (value_95 >= 0 && value_95 < value_94->fn->expr_count && value_94->count < value_94->fn->expr_count) {
-                                int32_t* value_96 = &(value_94->pending[value_94->count]);
-                                (*value_96) = value_95;
-                                int32_t* value_97 = &(value_94->count);
-                                (*value_97) = (int32_t)((uint32_t)((*value_97)) + 1u);
-                            }
-                        }
-                        value_62 = value_66;
-                    value_63: ;
-                    }
-                    expression = value_62;
+                bool value_35 = ((ZirExprKind)(value->kind)) != ZIR_EXPR_IDENT || value->is_global_value != 0 || value->is_function_value != 0;
+                if (value_35 || ((uint8_t*)value->name) == ((void *)0)) {
+                    expression = ir_ExprWalkNext(&(walk));
                     continue;
                 }
                 int32_t binding = scope_count;
                 while (binding > 0) {
-                    String value_98 = ir_CText((scope[((int32_t)((uint32_t)binding - 1u))]).name);
-                    if (StringEqual(value_98, ir_CText((uint8_t*)value->name))) {
-                        int32_t* value_99 = &(binding_of[expression]);
-                        (*value_99) = (scope[((int32_t)((uint32_t)binding - 1u))]).source;
+                    String value_36 = ir_CText((scope[((int32_t)((uint32_t)binding - 1u))]).name);
+                    if (StringEqual(value_36, ir_CText((uint8_t*)value->name))) {
+                        int32_t* value_37 = &(binding_of[expression]);
+                        (*value_37) = (scope[((int32_t)((uint32_t)binding - 1u))]).source;
                         break;
                     }
                     binding = (int32_t)((uint32_t)binding - 1u);
                 }
-                ZirExprWalk* value_100 = &(walk);
-                int32_t value_101 = 0;
-                {
-                    ZirExprWalk* value_103 = value_100;
-                    if (value_103->count == 0) {
-                        value_101 = -1;
-                        goto value_102;
-                    }
-                    int32_t* value_104 = &(value_103->count);
-                    (*value_104) = (int32_t)((uint32_t)((*value_104)) - 1u);
-                    int32_t value_105 = value_103->pending[value_103->count];
-                    ZirExpr* value_106 = &(value_103->fn->exprs[value_105]);
-                    int32_t value_107 = value_106->next_sibling;
-                    {
-                        ZirExprWalk* value_109 = value_103;
-                        int32_t value_110 = value_107;
-                        if (value_110 >= 0 && value_110 < value_109->fn->expr_count && value_109->count < value_109->fn->expr_count) {
-                            int32_t* value_111 = &(value_109->pending[value_109->count]);
-                            (*value_111) = value_110;
-                            int32_t* value_112 = &(value_109->count);
-                            (*value_112) = (int32_t)((uint32_t)((*value_112)) + 1u);
-                        }
-                    }
-                    int32_t value_113 = value_106->third;
-                    {
-                        ZirExprWalk* value_115 = value_103;
-                        int32_t value_116 = value_113;
-                        if (value_116 >= 0 && value_116 < value_115->fn->expr_count && value_115->count < value_115->fn->expr_count) {
-                            int32_t* value_117 = &(value_115->pending[value_115->count]);
-                            (*value_117) = value_116;
-                            int32_t* value_118 = &(value_115->count);
-                            (*value_118) = (int32_t)((uint32_t)((*value_118)) + 1u);
-                        }
-                    }
-                    int32_t value_119 = value_106->right;
-                    {
-                        ZirExprWalk* value_121 = value_103;
-                        int32_t value_122 = value_119;
-                        if (value_122 >= 0 && value_122 < value_121->fn->expr_count && value_121->count < value_121->fn->expr_count) {
-                            int32_t* value_123 = &(value_121->pending[value_121->count]);
-                            (*value_123) = value_122;
-                            int32_t* value_124 = &(value_121->count);
-                            (*value_124) = (int32_t)((uint32_t)((*value_124)) + 1u);
-                        }
-                    }
-                    int32_t value_125 = value_106->left;
-                    {
-                        ZirExprWalk* value_127 = value_103;
-                        int32_t value_128 = value_125;
-                        if (value_128 >= 0 && value_128 < value_127->fn->expr_count && value_127->count < value_127->fn->expr_count) {
-                            int32_t* value_129 = &(value_127->pending[value_127->count]);
-                            (*value_129) = value_128;
-                            int32_t* value_130 = &(value_127->count);
-                            (*value_130) = (int32_t)((uint32_t)((*value_130)) + 1u);
-                        }
-                    }
-                    int32_t value_131 = value_106->first_child;
-                    {
-                        ZirExprWalk* value_133 = value_103;
-                        int32_t value_134 = value_131;
-                        if (value_134 >= 0 && value_134 < value_133->fn->expr_count && value_133->count < value_133->fn->expr_count) {
-                            int32_t* value_135 = &(value_133->pending[value_133->count]);
-                            (*value_135) = value_134;
-                            int32_t* value_136 = &(value_133->count);
-                            (*value_136) = (int32_t)((uint32_t)((*value_136)) + 1u);
-                        }
-                    }
-                    value_101 = value_105;
-                value_102: ;
-                }
-                expression = value_101;
+                expression = ir_ExprWalkNext(&(walk));
             }
             root = (int32_t)((uint32_t)root + 1u);
         }
-        bool value_137 = ((ZirStmtKind)(body->kind)) == ZIR_STMT_DECL && ((uint8_t*)body->names.name) != ((void *)0);
-        bool value_138 = value_137;
-        if (value_138) {
-            String value_139 = ir_CText((uint8_t*)body->names.name);
-            int64_t value_140 = (int64_t)(value_139).length;
-            value_138 = (value_140 > 0LL);
+        bool value_38 = ((ZirStmtKind)(body->kind)) == ZIR_STMT_DECL && ((uint8_t*)body->names.name) != ((void *)0);
+        bool value_39 = value_38;
+        if (value_39) {
+            String value_40 = ir_CText((uint8_t*)body->names.name);
+            int64_t value_41 = (int64_t)(value_40).length;
+            value_39 = (value_41 > 0LL);
         }
-        if (value_138) {
-            uint8_t** value_141 = &((scope[scope_count]).name);
-            (*value_141) = (uint8_t*)body->names.name;
-            int32_t* value_142 = &((scope[scope_count]).source);
-            (*value_142) = statement;
+        if (value_39) {
+            uint8_t** value_42 = &((scope[scope_count]).name);
+            (*value_42) = (uint8_t*)body->names.name;
+            int32_t* value_43 = &((scope[scope_count]).source);
+            (*value_43) = statement;
             scope_count = (int32_t)((uint32_t)scope_count + 1u);
         }
-        bool value_143 = ((ZirStmtKind)(body->kind)) == ZIR_STMT_BLOCK_OPEN && ((uint8_t*)body->names.assembly_text) != ((void *)0);
-        if (value_143 && body->names.assembly_text[0] != 0) {
+        bool value_44 = ((ZirStmtKind)(body->kind)) == ZIR_STMT_BLOCK_OPEN && ((uint8_t*)body->names.assembly_text) != ((void *)0);
+        if (value_44 && body->names.assembly_text[0] != 0) {
             uint8_t* cursor = (uint8_t*)body->names.assembly_text;
             CheckedAssemblyVariant variant = {0};
             while (zir_foreign_zir_lower__AssemblyVariantNext(function->module, source, statement, &(cursor), &(variant)) == 1) {
@@ -3616,8 +3236,8 @@ zir_lower_FindAddressed(AssemblyProgram* program, AssemblyFunction* function)
                     int32_t operand = range_first_70;
                     if (operand <= range_last_70) for (;;) {
                         CheckedAssemblyOperand value = (variant.operands)[operand];
-                        bool value_144 = lowered_ir_LirAssemblyUsesMemory(ir_CText(value.constraint));
-                        if (!value_144) {
+                        bool value_45 = lowered_ir_LirAssemblyUsesMemory(ir_CText(value.constraint));
+                        if (!value_45) {
                             if (operand == range_last_70) {
                                 break;
                             }
@@ -3627,12 +3247,12 @@ zir_lower_FindAddressed(AssemblyProgram* program, AssemblyFunction* function)
                         int32_t binding = scope_count;
                         while (binding > 0) {
                             binding = (int32_t)((uint32_t)binding - 1u);
-                            String value_145 = ir_CText((scope[binding]).name);
-                            if (!StringEqual(value_145, ir_CText(value.binding))) {
+                            String value_46 = ir_CText((scope[binding]).name);
+                            if (!StringEqual(value_46, ir_CText(value.binding))) {
                                 continue;
                             }
-                            uint8_t* value_146 = &(function->addressed[(scope[binding]).source]);
-                            (*value_146) = 1;
+                            uint8_t* value_47 = &(function->addressed[(scope[binding]).source]);
+                            (*value_47) = 1;
                             break;
                         }
                         if (operand == range_last_70) {
@@ -3644,28 +3264,28 @@ zir_lower_FindAddressed(AssemblyProgram* program, AssemblyFunction* function)
             }
         }
         if (((ZirStmtKind)(body->kind)) == ZIR_STMT_IF || ((ZirStmtKind)(body->kind)) == ZIR_STMT_WHILE || ((ZirStmtKind)(body->kind)) == ZIR_STMT_BLOCK_OPEN) {
-            int32_t* value_147 = &(opens[open_count]);
-            (*value_147) = scope_count;
+            int32_t* value_48 = &(opens[open_count]);
+            (*value_48) = scope_count;
             open_count = (int32_t)((uint32_t)open_count + 1u);
         }
         if (((ZirStmtKind)(body->kind)) == ZIR_STMT_BLOCK_CLOSE) {
             if (open_count == 0) {
-                AssemblyProgram* value_148 = program;
-                ZirSourceSpan value_149 = body->span;
-                String value_150 = StringLiteral("unbalanced checked statement blocks");
-                int32_t value_151 = 0;
+                AssemblyProgram* value_49 = program;
+                ZirSourceSpan value_50 = body->span;
+                String value_51 = StringLiteral("unbalanced checked statement blocks");
+                int32_t value_52 = 0;
                 {
-                    AssemblyProgram* value_153 = value_148;
-                    ZirSourceSpan value_154 = value_149;
-                    String value_155 = value_150;
-                    if (value_153->failed == 0) {
-                        zir_lower_SayTarget(value_154, StringLiteral("assembly.lower"), value_155);
+                    AssemblyProgram* value_54 = value_49;
+                    ZirSourceSpan value_55 = value_50;
+                    String value_56 = value_51;
+                    if (value_54->failed == 0) {
+                        zir_lower_SayTarget(value_55, StringLiteral("assembly.lower"), value_56);
                     }
-                    int32_t* value_156 = &(value_153->failed);
-                    (*value_156) = 1;
-                    value_151 = -1;
+                    int32_t* value_57 = &(value_54->failed);
+                    (*value_57) = 1;
+                    value_52 = -1;
                 }
-                (void)value_151;
+                (void)value_52;
                 return 0;
             }
             open_count = (int32_t)((uint32_t)open_count - 1u);
@@ -3677,18 +3297,18 @@ zir_lower_FindAddressed(AssemblyProgram* program, AssemblyFunction* function)
     while (index < source->expr_count && program->failed == 0) {
         ZirExpr* expression = &(source->exprs[index]);
         int32_t target = -1;
-        bool value_157 = ((ZirExprKind)(expression->kind)) == ZIR_EXPR_UNARY;
-        if (value_157 && StringEqual(ir_CText(&(expression->op[0])), StringLiteral("&"))) {
+        bool value_58 = ((ZirExprKind)(expression->kind)) == ZIR_EXPR_UNARY;
+        if (value_58 && StringEqual(ir_CText(&(expression->op[0])), StringLiteral("&"))) {
             target = expression->right;
         } else {
-            bool value_158 = ((ZirExprKind)(expression->kind)) == ZIR_EXPR_SLICE && expression->left >= 0;
-            if (value_158 && zir_encoded_foreign_25e8e62fca0eb274____ziran_foreign_43((uint8_t*)(source->exprs[expression->left]).type) != 0) {
+            bool value_59 = ((ZirExprKind)(expression->kind)) == ZIR_EXPR_SLICE && expression->left >= 0;
+            if (value_59 && zir_encoded_foreign_25e8e62fca0eb274____ziran_foreign_43((uint8_t*)(source->exprs[expression->left]).type) != 0) {
                 target = expression->left;
             } else {
-                bool value_159 = ((ZirExprKind)(expression->kind)) == ZIR_EXPR_MEMBER && expression->left >= 0;
-                bool value_160 = value_159 && StringEqual(ir_CText((uint8_t*)expression->name), StringLiteral("data"));
-                bool value_161 = value_160;
-                if (value_161 && zir_encoded_foreign_25e8e62fca0eb274____ziran_foreign_43((uint8_t*)(source->exprs[expression->left]).type) != 0) {
+                bool value_60 = ((ZirExprKind)(expression->kind)) == ZIR_EXPR_MEMBER && expression->left >= 0;
+                bool value_61 = value_60 && StringEqual(ir_CText((uint8_t*)expression->name), StringLiteral("data"));
+                bool value_62 = value_61;
+                if (value_62 && zir_encoded_foreign_25e8e62fca0eb274____ziran_foreign_43((uint8_t*)(source->exprs[expression->left]).type) != 0) {
                     target = expression->left;
                 }
             }
@@ -3701,8 +3321,8 @@ zir_lower_FindAddressed(AssemblyProgram* program, AssemblyFunction* function)
             target = (source->exprs[target]).left;
         }
         if (target >= 0 && target < source->expr_count && binding_of[target] >= 0) {
-            uint8_t* value_162 = &(function->addressed[binding_of[target]]);
-            (*value_162) = 1;
+            uint8_t* value_63 = &(function->addressed[binding_of[target]]);
+            (*value_63) = 1;
         }
         index = (int32_t)((uint32_t)index + 1u);
     }
@@ -24046,8 +23666,8 @@ zir_lower_SimdMemory(AssemblySimd* s, SimdOp* op, int32_t* roots, int32_t count,
 {
     AssemblyProgram* program = s->program;
     AssemblyFunction* function = s->function;
-    bool store = ((SimdShape)(op->shape)) == SimdShape_Store;
-    bool gather = ((SimdShape)(op->shape)) == SimdShape_Gather;
+    bool store = ((SimdShape)(op->shape)) == SimdShape_SIMD_STORE;
+    bool gather = ((SimdShape)(op->shape)) == SimdShape_SIMD_GATHER;
     int32_t wanted = 2;
     if (store == true) {
         wanted = 3;
@@ -24764,7 +24384,8 @@ zir_lower_Simd(AssemblyProgram* program, AssemblyFunction* function, ZirExpr* ex
         count = (int32_t)((uint32_t)count + 1u);
         child = (function->source->exprs[child]).next_sibling;
     }
-    if (((SimdShape)(op->shape)) == SimdShape_Load || ((SimdShape)(op->shape)) == SimdShape_Store || ((SimdShape)(op->shape)) == SimdShape_Gather) {
+    bool value_21 = ((SimdShape)(op->shape)) == SimdShape_SIMD_LOAD || ((SimdShape)(op->shape)) == SimdShape_SIMD_STORE;
+    if (value_21 || ((SimdShape)(op->shape)) == SimdShape_SIMD_GATHER) {
         return zir_lower_SimdMemory(s, op, &(roots[0]), count, type, depth);
     }
     AssemblyLanes vectors[3] = {0};
@@ -24774,95 +24395,95 @@ zir_lower_Simd(AssemblyProgram* program, AssemblyFunction* function, ZirExpr* ex
     int32_t scalar_count = 0;
     int32_t index = 0;
     while (index < count) {
-        AssemblyProgram* value_21 = program;
-        AssemblyFunction* value_22 = function;
-        int32_t value_23 = (roots)[index];
-        int32_t value_24 = (int32_t)((uint32_t)depth + 1u);
-        int32_t value_25 = 0;
+        AssemblyProgram* value_22 = program;
+        AssemblyFunction* value_23 = function;
+        int32_t value_24 = (roots)[index];
+        int32_t value_25 = (int32_t)((uint32_t)depth + 1u);
+        int32_t value_26 = 0;
         {
-            AssemblyProgram* value_27 = value_21;
-            AssemblyFunction* value_28 = value_22;
-            int32_t value_29 = value_23;
+            AssemblyProgram* value_28 = value_22;
+            AssemblyFunction* value_29 = value_23;
             int32_t value_30 = value_24;
-            bool value_31 = value_28->checking;
-            if (value_29 >= 0 && value_29 < value_28->source->expr_count && (value_28->source->exprs[value_29]).checked != 0) {
-                bool* value_32 = &(value_28->checking);
-                (*value_32) = true;
+            int32_t value_31 = value_25;
+            bool value_32 = value_29->checking;
+            if (value_30 >= 0 && value_30 < value_29->source->expr_count && (value_29->source->exprs[value_30]).checked != 0) {
+                bool* value_33 = &(value_29->checking);
+                (*value_33) = true;
             }
-            int32_t value_33 = zir_lower_ExpressionValue(value_27, value_28, value_29, value_30);
-            bool* value_34 = &(value_28->checking);
-            (*value_34) = value_31;
-            bool value_35 = value_27->failed != 0 || value_33 < 0 || value_29 < 0 || value_29 >= value_28->source->expr_count;
-            if (value_35 || (value_28->source->exprs[value_29]).is_move == 0) {
-                value_25 = value_33;
-                goto value_26;
+            int32_t value_34 = zir_lower_ExpressionValue(value_28, value_29, value_30, value_31);
+            bool* value_35 = &(value_29->checking);
+            (*value_35) = value_32;
+            bool value_36 = value_28->failed != 0 || value_34 < 0 || value_30 < 0 || value_30 >= value_29->source->expr_count;
+            if (value_36 || (value_29->source->exprs[value_30]).is_move == 0) {
+                value_26 = value_34;
+                goto value_27;
             }
-            zir_lower_MoveOut(value_27, value_28, value_29, value_28->values.data[value_33], value_33, (value_28->source->exprs[value_29]).span);
-            value_25 = value_33;
-        value_26: ;
+            zir_lower_MoveOut(value_28, value_29, value_30, value_29->values.data[value_34], value_34, (value_29->source->exprs[value_30]).span);
+            value_26 = value_34;
+        value_27: ;
         }
-        int32_t value = value_25;
+        int32_t value = value_26;
         if (program->failed != 0) {
             return -1;
         }
         bool take_lanes = op->id != 34 && op->id != 35;
-        bool value_36 = vector_count < 3;
-        bool value_37 = value_36;
-        if (value_37) {
-            bool value_38 = zir_lower_SimdVector(s, value, &(vectors[vector_count]), take_lanes);
-            value_37 = (value_38 == true);
+        bool value_37 = vector_count < 3;
+        bool value_38 = value_37;
+        if (value_38) {
+            bool value_39 = zir_lower_SimdVector(s, value, &(vectors[vector_count]), take_lanes);
+            value_38 = (value_39 == true);
         }
-        if (value_37) {
+        if (value_38) {
             vector_count = (int32_t)((uint32_t)vector_count + 1u);
             index = (int32_t)((uint32_t)index + 1u);
             continue;
         }
-        bool value_39 = zir_lower_SimdConstant(s, value, &(k[scalar_count]));
-        if (value_39 == false) {
-            int64_t* value_40 = &(k[scalar_count]);
-            (*value_40) = -INT64_C(9223372036854775807)-1;
+        bool value_40 = zir_lower_SimdConstant(s, value, &(k[scalar_count]));
+        if (value_40 == false) {
+            int64_t* value_41 = &(k[scalar_count]);
+            (*value_41) = -INT64_C(9223372036854775807)-1;
         }
-        int32_t* value_41 = &(scalars[scalar_count]);
-        (*value_41) = value;
+        int32_t* value_42 = &(scalars[scalar_count]);
+        (*value_42) = value;
         scalar_count = (int32_t)((uint32_t)scalar_count + 1u);
         index = (int32_t)((uint32_t)index + 1u);
     }
     if (program->failed != 0) {
         return -1;
     }
-    if (((SimdShape)(op->shape)) == SimdShape_Count) {
+    if (((SimdShape)(op->shape)) == SimdShape_SIMD_COUNT) {
         if (scalar_count == 1) {
-            AssemblySimd* value_42 = s;
-            int32_t value_43 = (scalars)[0];
-            int32_t value_44 = type;
-            int32_t value_45 = 0;
+            AssemblySimd* value_43 = s;
+            int32_t value_44 = (scalars)[0];
+            int32_t value_45 = type;
+            int32_t value_46 = 0;
             {
-                AssemblySimd* value_47 = value_42;
-                int32_t value_48 = value_43;
+                AssemblySimd* value_48 = value_43;
                 int32_t value_49 = value_44;
-                value_45 = zir_lower_Convert(value_47->program, value_47->function, value_48, value_49, value_47->span);
+                int32_t value_50 = value_45;
+                value_46 = zir_lower_Convert(value_48->program, value_48->function, value_49, value_50, value_48->span);
             }
-            return value_45;
+            return value_46;
         }
-        AssemblySimd* value_50 = s;
-        int32_t value_51 = type;
-        int32_t value_52 = 0;
+        AssemblySimd* value_51 = s;
+        int32_t value_52 = type;
+        int32_t value_53 = 0;
         {
-            AssemblySimd* value_54 = value_50;
-            int32_t value_55 = value_51;
-            uint64_t value_56 = 1ULL;
-            value_52 = zir_lower_Constant(value_54->program, value_54->function, value_55, value_56, value_54->span);
+            AssemblySimd* value_55 = value_51;
+            int32_t value_56 = value_52;
+            uint64_t value_57 = 1ULL;
+            value_53 = zir_lower_Constant(value_55->program, value_55->function, value_56, value_57, value_55->span);
         }
-        return value_52;
+        return value_53;
     }
-    AssemblyProgram* value_57 = program;
-    LirType* value_58 = (void *)0;
+    AssemblyProgram* value_58 = program;
+    LirType* value_59 = (void *)0;
     {
-        AssemblyProgram* value_60 = value_57;
-        int32_t value_61 = type;
-        value_58 = &(value_60->types.data[value_61]);
+        AssemblyProgram* value_61 = value_58;
+        int32_t value_62 = type;
+        value_59 = &(value_61->types.data[value_62]);
     }
-    LirType* result = value_58;
+    LirType* result = value_59;
     int32_t rn = 1;
     if (((LirTypeKind)(result->kind)) == LirTypeKind_Array) {
         rn = (int32_t)(result->count);
@@ -24871,87 +24492,87 @@ zir_lower_Simd(AssemblyProgram* program, AssemblyFunction* function, ZirExpr* ex
     if (((LirTypeKind)(result->kind)) == LirTypeKind_Array) {
         rt = result->element;
     }
-    AssemblySimd* value_62 = s;
-    int32_t value_63 = 0;
+    AssemblySimd* value_63 = s;
+    int32_t value_64 = 0;
     {
-        AssemblySimd* value_65 = value_62;
-        int32_t value_66 = rt;
-        if (value_66 < 0) {
-            value_63 = -1;
-            goto value_64;
+        AssemblySimd* value_66 = value_63;
+        int32_t value_67 = rt;
+        if (value_67 < 0) {
+            value_64 = -1;
+            goto value_65;
         }
-        AssemblyProgram* value_67 = value_65->program;
-        LirType* value_68 = (void *)0;
+        AssemblyProgram* value_68 = value_66->program;
+        LirType* value_69 = (void *)0;
         {
-            AssemblyProgram* value_70 = value_67;
-            int32_t value_71 = value_66;
-            value_68 = &(value_70->types.data[value_71]);
+            AssemblyProgram* value_71 = value_68;
+            int32_t value_72 = value_67;
+            value_69 = &(value_71->types.data[value_72]);
         }
-        LirType* value_72 = value_68;
-        if (((LirTypeKind)(value_72->kind)) == LirTypeKind_Float) {
-            int32_t value_73 = 0;
-            if (value_72->bits == 32) {
-                value_73 = 8;
+        LirType* value_73 = value_69;
+        if (((LirTypeKind)(value_73->kind)) == LirTypeKind_Float) {
+            int32_t value_74 = 0;
+            if (value_73->bits == 32) {
+                value_74 = 8;
             } else {
-                value_73 = 9;
+                value_74 = 9;
             }
-            int32_t value_74 = value_73;
-            value_63 = value_74;
-            goto value_64;
+            int32_t value_75 = value_74;
+            value_64 = value_75;
+            goto value_65;
         }
-        if (((LirTypeKind)(value_72->kind)) != LirTypeKind_Integer) {
-            value_63 = -1;
-            goto value_64;
+        if (((LirTypeKind)(value_73->kind)) != LirTypeKind_Integer) {
+            value_64 = -1;
+            goto value_65;
         }
-        int32_t value_75 = 0;
-        if (value_72->bits == 8) {
-            value_75 = 0;
+        int32_t value_76 = 0;
+        if (value_73->bits == 8) {
+            value_76 = 0;
         } else {
-            int32_t value_76 = 0;
-            if (value_72->bits == 16) {
-                value_76 = 2;
+            int32_t value_77 = 0;
+            if (value_73->bits == 16) {
+                value_77 = 2;
             } else {
-                int32_t value_77 = 0;
-                if (value_72->bits == 32) {
-                    value_77 = 4;
+                int32_t value_78 = 0;
+                if (value_73->bits == 32) {
+                    value_78 = 4;
                 } else {
-                    value_77 = 6;
+                    value_78 = 6;
                 }
-                value_76 = value_77;
+                value_77 = value_78;
             }
-            value_75 = value_76;
+            value_76 = value_77;
         }
-        int32_t value_78 = value_75;
-        int32_t value_79 = 0;
-        if (value_72->is_signed == true) {
-            value_79 = 1;
+        int32_t value_79 = value_76;
+        int32_t value_80 = 0;
+        if (value_73->is_signed == true) {
+            value_80 = 1;
         } else {
-            value_79 = 0;
+            value_80 = 0;
         }
-        int32_t value_80 = value_79;
-        value_63 = (int32_t)((uint32_t)value_78 + (uint32_t)value_80);
-    value_64: ;
+        int32_t value_81 = value_80;
+        value_64 = (int32_t)((uint32_t)value_79 + (uint32_t)value_81);
+    value_65: ;
     }
-    int32_t r = value_63;
+    int32_t r = value_64;
     int32_t out[32] = {0};
     int32_t id = op->id;
     if (rn > 32) {
-        AssemblyProgram* value_81 = program;
-        ZirSourceSpan value_82 = s->span;
-        String value_83 = StringLiteral("vector has more lanes than the portable lowering handles");
-        int32_t value_84 = 0;
+        AssemblyProgram* value_82 = program;
+        ZirSourceSpan value_83 = s->span;
+        String value_84 = StringLiteral("vector has more lanes than the portable lowering handles");
+        int32_t value_85 = 0;
         {
-            AssemblyProgram* value_86 = value_81;
-            ZirSourceSpan value_87 = value_82;
-            String value_88 = value_83;
-            if (value_86->failed == 0) {
-                zir_lower_SayTarget(value_87, StringLiteral("assembly.lower"), value_88);
+            AssemblyProgram* value_87 = value_82;
+            ZirSourceSpan value_88 = value_83;
+            String value_89 = value_84;
+            if (value_87->failed == 0) {
+                zir_lower_SayTarget(value_88, StringLiteral("assembly.lower"), value_89);
             }
-            int32_t* value_89 = &(value_86->failed);
-            (*value_89) = 1;
-            value_84 = -1;
+            int32_t* value_90 = &(value_87->failed);
+            (*value_90) = 1;
+            value_85 = -1;
         }
-        return value_84;
+        return value_85;
     }
     if (id == 33 || id == 32 || id == 31) {
         int32_t wanted = rn;
@@ -24959,77 +24580,77 @@ zir_lower_Simd(AssemblyProgram* program, AssemblyFunction* function, ZirExpr* ex
             wanted = 1;
         }
         if (id != 33 && scalar_count != wanted) {
-            AssemblyProgram* value_90 = program;
-            ZirSourceSpan value_91 = s->span;
-            String value_92 = StringLiteral("invalid checked vector construction");
-            int32_t value_93 = 0;
+            AssemblyProgram* value_91 = program;
+            ZirSourceSpan value_92 = s->span;
+            String value_93 = StringLiteral("invalid checked vector construction");
+            int32_t value_94 = 0;
             {
-                AssemblyProgram* value_95 = value_90;
-                ZirSourceSpan value_96 = value_91;
-                String value_97 = value_92;
-                if (value_95->failed == 0) {
-                    zir_lower_SayTarget(value_96, StringLiteral("assembly.lower"), value_97);
+                AssemblyProgram* value_96 = value_91;
+                ZirSourceSpan value_97 = value_92;
+                String value_98 = value_93;
+                if (value_96->failed == 0) {
+                    zir_lower_SayTarget(value_97, StringLiteral("assembly.lower"), value_98);
                 }
-                int32_t* value_98 = &(value_95->failed);
-                (*value_98) = 1;
-                value_93 = -1;
+                int32_t* value_99 = &(value_96->failed);
+                (*value_99) = 1;
+                value_94 = -1;
             }
-            return value_93;
+            return value_94;
         }
         int32_t lane = 0;
         while (lane < rn) {
             if (id == 33) {
-                int32_t* value_99 = &(out[lane]);
-                AssemblySimd* value_100 = s;
-                int32_t value_101 = 0;
+                int32_t* value_100 = &(out[lane]);
+                AssemblySimd* value_101 = s;
+                int32_t value_102 = 0;
                 {
-                    AssemblySimd* value_103 = value_100;
-                    int32_t value_104 = rt;
-                    uint64_t value_105 = 0ULL;
-                    value_101 = zir_lower_Constant(value_103->program, value_103->function, value_104, value_105, value_103->span);
+                    AssemblySimd* value_104 = value_101;
+                    int32_t value_105 = rt;
+                    uint64_t value_106 = 0ULL;
+                    value_102 = zir_lower_Constant(value_104->program, value_104->function, value_105, value_106, value_104->span);
                 }
-                (*value_99) = value_101;
+                (*value_100) = value_102;
             } else if (lane != 0 && id == 32) {
-                int32_t* value_106 = &(out[lane]);
-                (*value_106) = (out)[0];
+                int32_t* value_107 = &(out[lane]);
+                (*value_107) = (out)[0];
             } else {
                 int32_t source = lane;
                 if (id == 32) {
                     source = 0;
                 }
-                int32_t* value_107 = &(out[lane]);
-                AssemblySimd* value_108 = s;
-                int32_t value_109 = (scalars)[source];
-                int32_t value_110 = 0;
+                int32_t* value_108 = &(out[lane]);
+                AssemblySimd* value_109 = s;
+                int32_t value_110 = (scalars)[source];
+                int32_t value_111 = 0;
                 {
-                    AssemblySimd* value_112 = value_108;
-                    int32_t value_113 = value_109;
-                    int32_t value_114 = rt;
-                    value_110 = zir_lower_Convert(value_112->program, value_112->function, value_113, value_114, value_112->span);
+                    AssemblySimd* value_113 = value_109;
+                    int32_t value_114 = value_110;
+                    int32_t value_115 = rt;
+                    value_111 = zir_lower_Convert(value_113->program, value_113->function, value_114, value_115, value_113->span);
                 }
-                (*value_107) = value_110;
+                (*value_108) = value_111;
             }
             lane = (int32_t)((uint32_t)lane + 1u);
         }
         return zir_lower_Emit(program, function, LirOp_Aggregate, type, &(out[0]), rn, -1, s->span);
     }
     if (vector_count < 1) {
-        AssemblyProgram* value_115 = program;
-        ZirSourceSpan value_116 = s->span;
-        String value_117 = StringLiteral("this vector operation needs a vector operand");
-        int32_t value_118 = 0;
+        AssemblyProgram* value_116 = program;
+        ZirSourceSpan value_117 = s->span;
+        String value_118 = StringLiteral("this vector operation needs a vector operand");
+        int32_t value_119 = 0;
         {
-            AssemblyProgram* value_120 = value_115;
-            ZirSourceSpan value_121 = value_116;
-            String value_122 = value_117;
-            if (value_120->failed == 0) {
-                zir_lower_SayTarget(value_121, StringLiteral("assembly.lower"), value_122);
+            AssemblyProgram* value_121 = value_116;
+            ZirSourceSpan value_122 = value_117;
+            String value_123 = value_118;
+            if (value_121->failed == 0) {
+                zir_lower_SayTarget(value_122, StringLiteral("assembly.lower"), value_123);
             }
-            int32_t* value_123 = &(value_120->failed);
-            (*value_123) = 1;
-            value_118 = -1;
+            int32_t* value_124 = &(value_121->failed);
+            (*value_124) = 1;
+            value_119 = -1;
         }
-        return value_118;
+        return value_119;
     }
     AssemblyLanes* a = &(vectors[0]);
     AssemblyLanes* b = (void *)0;
@@ -25042,1086 +24663,1086 @@ zir_lower_Simd(AssemblyProgram* program, AssemblyFunction* function, ZirExpr* ex
     }
     int32_t ak = a->kind;
     int32_t an = a->count;
-    AssemblySimd* value_124 = s;
-    int32_t value_125 = 0;
+    AssemblySimd* value_125 = s;
+    int32_t value_126 = 0;
     {
-        AssemblySimd* value_127 = value_124;
-        int32_t value_128 = ak;
-        bool value_129 = false;
+        AssemblySimd* value_128 = value_125;
+        int32_t value_129 = ak;
+        bool value_130 = false;
         {
-            int32_t value_131 = value_128;
-            value_129 = value_131 >= 8;
+            int32_t value_132 = value_129;
+            value_130 = value_132 >= 8;
         }
-        if (value_129 == true) {
-            uint8_t* value_132 = services_Keep(StringLiteral("float64"));
-            if (value_128 == 8) {
-                value_132 = services_Keep(StringLiteral("float32"));
+        if (value_130 == true) {
+            uint8_t* value_133 = services_Keep(StringLiteral("float64"));
+            if (value_129 == 8) {
+                value_133 = services_Keep(StringLiteral("float32"));
             }
-            value_125 = zir_lower_TypeIn(value_127->program, value_127->function->module, value_132, value_127->span, 0);
-            goto value_126;
+            value_126 = zir_lower_TypeIn(value_128->program, value_128->function->module, value_133, value_128->span, 0);
+            goto value_127;
         }
-        bool value_133 = false;
+        bool value_134 = false;
         {
-            int32_t value_135 = value_128;
-            value_133 = value_135 <= 7 && ((int32_t)((uint32_t)value_135 & 1u)) == 1;
+            int32_t value_136 = value_129;
+            value_134 = value_136 <= 7 && ((int32_t)((uint32_t)value_136 & 1u)) == 1;
         }
-        int32_t value_136 = 0;
-        if (value_133 == true) {
-            value_136 = 0;
+        int32_t value_137 = 0;
+        if (value_134 == true) {
+            value_137 = 0;
         } else {
-            value_136 = 1;
+            value_137 = 1;
         }
-        int32_t value_137 = value_136;
-        value_125 = (int32_t)((uint32_t)(2u + ((uint32_t)((value_128 / 2)) * 2u)) + (uint32_t)value_137);
-    value_126: ;
+        int32_t value_138 = value_137;
+        value_126 = (int32_t)((uint32_t)(2u + ((uint32_t)((value_129 / 2)) * 2u)) + (uint32_t)value_138);
+    value_127: ;
     }
-    int32_t at = value_125;
+    int32_t at = value_126;
     int32_t blocks = 1;
-    int32_t value_138 = an;
-    int32_t value_139 = 0;
+    int32_t value_139 = an;
+    int32_t value_140 = 0;
     {
-        int32_t value_141 = ak;
-        if (value_141 == 8) {
-            value_139 = 32;
-            goto value_140;
+        int32_t value_142 = ak;
+        if (value_142 == 8) {
+            value_140 = 32;
+            goto value_141;
         }
-        if (value_141 == 9) {
-            value_139 = 64;
-            goto value_140;
+        if (value_142 == 9) {
+            value_140 = 64;
+            goto value_141;
         }
-        value_139 = (int32_t)ZiShl32(8, (uint64_t)((value_141 / 2)), 32);
-    value_140: ;
+        value_140 = (int32_t)ZiShl32(8, (uint64_t)((value_142 / 2)), 32);
+    value_141: ;
     }
-    if (((int32_t)((uint32_t)value_138 * (uint32_t)value_139)) / 8 > 16) {
+    if (((int32_t)((uint32_t)value_139 * (uint32_t)value_140)) / 8 > 16) {
         blocks = 2;
     }
     int32_t per = ZiDivS32(an, blocks, INT32_MIN);
     int32_t rper = ZiDivS32(rn, blocks, INT32_MIN);
-    bool value_142 = ((SimdShape)(op->shape)) == SimdShape_Binary || ((SimdShape)(op->shape)) == SimdShape_Compare || ((SimdShape)(op->shape)) == SimdShape_ShiftLanes;
-    bool value_143 = value_142 || ((SimdShape)(op->shape)) == SimdShape_Align || ((SimdShape)(op->shape)) == SimdShape_Narrow;
-    bool value_144 = value_143 || ((SimdShape)(op->shape)) == SimdShape_MulWide || ((SimdShape)(op->shape)) == SimdShape_Madd;
-    bool value_145 = value_144 || ((SimdShape)(op->shape)) == SimdShape_MaddSat || ((SimdShape)(op->shape)) == SimdShape_Sad;
-    bool value_146 = value_145 || ((SimdShape)(op->shape)) == SimdShape_ByteShuffle || ((SimdShape)(op->shape)) == SimdShape_Combine;
-    bool needs_b = value_146 || ((SimdShape)(op->shape)) == SimdShape_Select;
-    if ((needs_b == true && b == ((void *)0)) || (((SimdShape)(op->shape)) == SimdShape_Select && c == ((void *)0))) {
-        AssemblyProgram* value_147 = program;
-        ZirSourceSpan value_148 = s->span;
-        String value_149 = StringLiteral("invalid checked vector operands");
-        int32_t value_150 = 0;
+    bool value_143 = ((SimdShape)(op->shape)) == SimdShape_SIMD_BINARY || ((SimdShape)(op->shape)) == SimdShape_SIMD_COMPARE;
+    bool value_144 = value_143 || ((SimdShape)(op->shape)) == SimdShape_SIMD_SHIFT_LANES || ((SimdShape)(op->shape)) == SimdShape_SIMD_ALIGN;
+    bool value_145 = value_144 || ((SimdShape)(op->shape)) == SimdShape_SIMD_NARROW || ((SimdShape)(op->shape)) == SimdShape_SIMD_MUL_WIDE;
+    bool value_146 = value_145 || ((SimdShape)(op->shape)) == SimdShape_SIMD_MADD || ((SimdShape)(op->shape)) == SimdShape_SIMD_MADD_SAT;
+    bool value_147 = value_146 || ((SimdShape)(op->shape)) == SimdShape_SIMD_SAD || ((SimdShape)(op->shape)) == SimdShape_SIMD_BYTE_SHUFFLE;
+    bool needs_b = value_147 || ((SimdShape)(op->shape)) == SimdShape_SIMD_COMBINE || ((SimdShape)(op->shape)) == SimdShape_SIMD_SELECT;
+    if ((needs_b == true && b == ((void *)0)) || (((SimdShape)(op->shape)) == SimdShape_SIMD_SELECT && c == ((void *)0))) {
+        AssemblyProgram* value_148 = program;
+        ZirSourceSpan value_149 = s->span;
+        String value_150 = StringLiteral("invalid checked vector operands");
+        int32_t value_151 = 0;
         {
-            AssemblyProgram* value_152 = value_147;
-            ZirSourceSpan value_153 = value_148;
-            String value_154 = value_149;
-            if (value_152->failed == 0) {
-                zir_lower_SayTarget(value_153, StringLiteral("assembly.lower"), value_154);
+            AssemblyProgram* value_153 = value_148;
+            ZirSourceSpan value_154 = value_149;
+            String value_155 = value_150;
+            if (value_153->failed == 0) {
+                zir_lower_SayTarget(value_154, StringLiteral("assembly.lower"), value_155);
             }
-            int32_t* value_155 = &(value_152->failed);
-            (*value_155) = 1;
-            value_150 = -1;
+            int32_t* value_156 = &(value_153->failed);
+            (*value_156) = 1;
+            value_151 = -1;
         }
-        return value_150;
+        return value_151;
     }
-    bool value_156 = scalar_count > 0;
-    if (value_156) {
-        int64_t value_157 = (k)[0];
-        int64_t value_158 = -INT64_C(9223372036854775807)-1;
-        value_156 = (value_157 != value_158);
+    bool value_157 = scalar_count > 0;
+    if (value_157) {
+        int64_t value_158 = (k)[0];
+        int64_t value_159 = -INT64_C(9223372036854775807)-1;
+        value_157 = (value_158 != value_159);
     }
-    bool literal = value_156;
+    bool literal = value_157;
     if (id == 34 || id == 35) {
-        bool value_159 = literal == false;
-        if (!value_159) {
-            int64_t value_160 = (k)[0];
-            value_159 = (value_160 < 0LL);
+        bool value_160 = literal == false;
+        if (!value_160) {
+            int64_t value_161 = (k)[0];
+            value_160 = (value_161 < 0LL);
         }
-        bool value_161 = value_159;
-        if (!value_161) {
-            int64_t value_162 = (k)[0];
-            int64_t value_163 = (int64_t)(an);
-            value_161 = (value_162 >= value_163);
+        bool value_162 = value_160;
+        if (!value_162) {
+            int64_t value_163 = (k)[0];
+            int64_t value_164 = (int64_t)(an);
+            value_162 = (value_163 >= value_164);
         }
-        if (value_161 || (id == 35 && scalar_count != 2)) {
-            AssemblyProgram* value_164 = program;
-            ZirSourceSpan value_165 = s->span;
-            String value_166 = StringLiteral("a vector lane is chosen by a constant inside the vector");
-            int32_t value_167 = 0;
+        if (value_162 || (id == 35 && scalar_count != 2)) {
+            AssemblyProgram* value_165 = program;
+            ZirSourceSpan value_166 = s->span;
+            String value_167 = StringLiteral("a vector lane is chosen by a constant inside the vector");
+            int32_t value_168 = 0;
             {
-                AssemblyProgram* value_169 = value_164;
-                ZirSourceSpan value_170 = value_165;
-                String value_171 = value_166;
-                if (value_169->failed == 0) {
-                    zir_lower_SayTarget(value_170, StringLiteral("assembly.lower"), value_171);
+                AssemblyProgram* value_170 = value_165;
+                ZirSourceSpan value_171 = value_166;
+                String value_172 = value_167;
+                if (value_170->failed == 0) {
+                    zir_lower_SayTarget(value_171, StringLiteral("assembly.lower"), value_172);
                 }
-                int32_t* value_172 = &(value_169->failed);
-                (*value_172) = 1;
-                value_167 = -1;
+                int32_t* value_173 = &(value_170->failed);
+                (*value_173) = 1;
+                value_168 = -1;
             }
-            return value_167;
+            return value_168;
         }
         if (id == 34) {
-            AssemblySimd* value_173 = s;
-            AssemblyProgram* value_174 = program;
-            AssemblyFunction* value_175 = function;
-            int32_t* value_176 = &(a->value);
-            uint64_t value_177 = (uint64_t)((k)[0]);
-            ZirSourceSpan value_178 = s->span;
-            int32_t value_179 = 0;
+            AssemblySimd* value_174 = s;
+            AssemblyProgram* value_175 = program;
+            AssemblyFunction* value_176 = function;
+            int32_t* value_177 = &(a->value);
+            uint64_t value_178 = (uint64_t)((k)[0]);
+            ZirSourceSpan value_179 = s->span;
+            int32_t value_180 = 0;
             {
-                AssemblyProgram* value_181 = value_174;
-                AssemblyFunction* value_182 = value_175;
-                LirOp value_183 = (LirOp)(LirOp_Extract);
-                int32_t value_184 = at;
-                int32_t* value_185 = value_176;
-                int32_t value_186 = 1;
-                uint64_t value_187 = value_177;
-                ZirSourceSpan value_188 = value_178;
-                int32_t value_189 = zir_lower_Emit(value_181, value_182, value_183, value_184, value_185, value_186, -1, value_188);
-                if (value_181->failed == 0 && value_182->current >= 0) {
-                    int32_t value_190 = value_182->current;
-                    AssemblyBlock* value_191 = (void *)0;
+                AssemblyProgram* value_182 = value_175;
+                AssemblyFunction* value_183 = value_176;
+                LirOp value_184 = (LirOp)(LirOp_Extract);
+                int32_t value_185 = at;
+                int32_t* value_186 = value_177;
+                int32_t value_187 = 1;
+                uint64_t value_188 = value_178;
+                ZirSourceSpan value_189 = value_179;
+                int32_t value_190 = zir_lower_Emit(value_182, value_183, value_184, value_185, value_186, value_187, -1, value_189);
+                if (value_182->failed == 0 && value_183->current >= 0) {
+                    int32_t value_191 = value_183->current;
+                    AssemblyBlock* value_192 = (void *)0;
                     {
-                        AssemblyFunction* value_193 = value_182;
-                        int32_t value_194 = value_190;
-                        value_191 = &(value_193->blocks.data[value_194]);
+                        AssemblyFunction* value_194 = value_183;
+                        int32_t value_195 = value_191;
+                        value_192 = &(value_194->blocks.data[value_195]);
                     }
-                    AssemblyBlock* value_195 = value_191;
-                    LirInstruction* value_196 = value_195->instructions.data;
-                    uint64_t* value_197 = &((value_196[((int32_t)((uint32_t)(value_195->instructions.count) - 1u))]).immediate);
-                    (*value_197) = value_187;
+                    AssemblyBlock* value_196 = value_192;
+                    LirInstruction* value_197 = value_196->instructions.data;
+                    uint64_t* value_198 = &((value_197[((int32_t)((uint32_t)(value_196->instructions.count) - 1u))]).immediate);
+                    (*value_198) = value_188;
                 }
-                value_179 = value_189;
+                value_180 = value_190;
             }
-            int32_t value_198 = type;
-            int32_t value_199 = 0;
+            int32_t value_199 = type;
+            int32_t value_200 = 0;
             {
-                AssemblySimd* value_201 = value_173;
-                int32_t value_202 = value_179;
-                int32_t value_203 = value_198;
-                value_199 = zir_lower_Convert(value_201->program, value_201->function, value_202, value_203, value_201->span);
+                AssemblySimd* value_202 = value_174;
+                int32_t value_203 = value_180;
+                int32_t value_204 = value_199;
+                value_200 = zir_lower_Convert(value_202->program, value_202->function, value_203, value_204, value_202->span);
             }
-            return value_199;
+            return value_200;
         }
-        void* value_204 = zir_lower_Allocate(program, 2, sizeof(int32_t));
-        int32_t* pair = (int32_t*)(value_204);
+        void* value_205 = zir_lower_Allocate(program, 2, sizeof(int32_t));
+        int32_t* pair = (int32_t*)(value_205);
         if (pair == ((void *)0)) {
             return -1;
         }
-        int32_t* value_205 = &(pair[0]);
-        (*value_205) = a->value;
-        int32_t* value_206 = &(pair[1]);
-        AssemblySimd* value_207 = s;
-        int32_t value_208 = (scalars)[1];
-        int32_t value_209 = 0;
+        int32_t* value_206 = &(pair[0]);
+        (*value_206) = a->value;
+        int32_t* value_207 = &(pair[1]);
+        AssemblySimd* value_208 = s;
+        int32_t value_209 = (scalars)[1];
+        int32_t value_210 = 0;
         {
-            AssemblySimd* value_211 = value_207;
-            int32_t value_212 = value_208;
-            int32_t value_213 = at;
-            value_209 = zir_lower_Convert(value_211->program, value_211->function, value_212, value_213, value_211->span);
+            AssemblySimd* value_212 = value_208;
+            int32_t value_213 = value_209;
+            int32_t value_214 = at;
+            value_210 = zir_lower_Convert(value_212->program, value_212->function, value_213, value_214, value_212->span);
         }
-        (*value_206) = value_209;
-        AssemblyProgram* value_214 = program;
-        AssemblyFunction* value_215 = function;
-        LirOp value_216 = (LirOp)(LirOp_Insert);
-        AssemblySimd* value_217 = s;
-        int32_t value_218 = a->value;
-        int32_t value_219 = 0;
+        (*value_207) = value_210;
+        AssemblyProgram* value_215 = program;
+        AssemblyFunction* value_216 = function;
+        LirOp value_217 = (LirOp)(LirOp_Insert);
+        AssemblySimd* value_218 = s;
+        int32_t value_219 = a->value;
+        int32_t value_220 = 0;
         {
-            AssemblySimd* value_221 = value_217;
-            int32_t value_222 = value_218;
-            if (value_222 < 0 || value_221->program->failed != 0) {
-                value_219 = -1;
-                goto value_220;
+            AssemblySimd* value_222 = value_218;
+            int32_t value_223 = value_219;
+            if (value_223 < 0 || value_222->program->failed != 0) {
+                value_220 = -1;
+                goto value_221;
             }
-            value_219 = value_221->function->values.data[value_222];
-        value_220: ;
+            value_220 = value_222->function->values.data[value_223];
+        value_221: ;
         }
-        uint64_t value_223 = (uint64_t)((k)[0]);
-        ZirSourceSpan value_224 = s->span;
-        int32_t value_225 = 0;
+        uint64_t value_224 = (uint64_t)((k)[0]);
+        ZirSourceSpan value_225 = s->span;
+        int32_t value_226 = 0;
         {
-            AssemblyProgram* value_227 = value_214;
-            AssemblyFunction* value_228 = value_215;
-            LirOp value_229 = (LirOp)(value_216);
-            int32_t value_230 = value_219;
-            int32_t* value_231 = pair;
-            int32_t value_232 = 2;
-            uint64_t value_233 = value_223;
-            ZirSourceSpan value_234 = value_224;
-            int32_t value_235 = zir_lower_Emit(value_227, value_228, value_229, value_230, value_231, value_232, -1, value_234);
-            if (value_227->failed == 0 && value_228->current >= 0) {
-                int32_t value_236 = value_228->current;
-                AssemblyBlock* value_237 = (void *)0;
+            AssemblyProgram* value_228 = value_215;
+            AssemblyFunction* value_229 = value_216;
+            LirOp value_230 = (LirOp)(value_217);
+            int32_t value_231 = value_220;
+            int32_t* value_232 = pair;
+            int32_t value_233 = 2;
+            uint64_t value_234 = value_224;
+            ZirSourceSpan value_235 = value_225;
+            int32_t value_236 = zir_lower_Emit(value_228, value_229, value_230, value_231, value_232, value_233, -1, value_235);
+            if (value_228->failed == 0 && value_229->current >= 0) {
+                int32_t value_237 = value_229->current;
+                AssemblyBlock* value_238 = (void *)0;
                 {
-                    AssemblyFunction* value_239 = value_228;
-                    int32_t value_240 = value_236;
-                    value_237 = &(value_239->blocks.data[value_240]);
+                    AssemblyFunction* value_240 = value_229;
+                    int32_t value_241 = value_237;
+                    value_238 = &(value_240->blocks.data[value_241]);
                 }
-                AssemblyBlock* value_241 = value_237;
-                LirInstruction* value_242 = value_241->instructions.data;
-                uint64_t* value_243 = &((value_242[((int32_t)((uint32_t)(value_241->instructions.count) - 1u))]).immediate);
-                (*value_243) = value_233;
+                AssemblyBlock* value_242 = value_238;
+                LirInstruction* value_243 = value_242->instructions.data;
+                uint64_t* value_244 = &((value_243[((int32_t)((uint32_t)(value_242->instructions.count) - 1u))]).immediate);
+                (*value_244) = value_234;
             }
-            value_225 = value_235;
+            value_226 = value_236;
         }
-        return value_225;
+        return value_226;
     }
     if (id == 55) {
-        AssemblySimd* value_244 = s;
-        int32_t value_245 = (a->lanes)[0];
-        int32_t value_246 = 0;
+        AssemblySimd* value_245 = s;
+        int32_t value_246 = (a->lanes)[0];
+        int32_t value_247 = 0;
         {
-            AssemblySimd* value_248 = value_244;
-            int32_t value_249 = value_245;
-            int32_t value_250 = ak;
-            bool value_251 = false;
+            AssemblySimd* value_249 = value_245;
+            int32_t value_250 = value_246;
+            int32_t value_251 = ak;
+            bool value_252 = false;
             {
-                int32_t value_253 = value_250;
-                value_251 = value_253 >= 8;
+                int32_t value_254 = value_251;
+                value_252 = value_254 >= 8;
             }
-            if (value_251 == true) {
-                AssemblySimd* value_254 = value_248;
-                LirOp value_255 = (LirOp)(LirOp_Bitcast);
-                int32_t value_256 = 0;
+            if (value_252 == true) {
+                AssemblySimd* value_255 = value_249;
+                LirOp value_256 = (LirOp)(LirOp_Bitcast);
+                int32_t value_257 = 0;
                 {
-                    int32_t value_258 = value_250;
-                    value_256 = zir_lower_UnsignedOf(zir_lower_ziKBits(value_258));
+                    int32_t value_259 = value_251;
+                    value_257 = zir_lower_UnsignedOf(zir_lower_ziKBits(value_259));
                 }
-                int32_t value_259 = 0;
+                int32_t value_260 = 0;
                 {
-                    AssemblySimd* value_261 = value_254;
-                    LirOp value_262 = (LirOp)(value_255);
-                    int32_t value_263 = value_256;
-                    int32_t value_264 = value_249;
-                    if (value_264 < 0) {
-                        value_259 = -1;
-                        goto value_260;
+                    AssemblySimd* value_262 = value_255;
+                    LirOp value_263 = (LirOp)(value_256);
+                    int32_t value_264 = value_257;
+                    int32_t value_265 = value_250;
+                    if (value_265 < 0) {
+                        value_260 = -1;
+                        goto value_261;
                     }
-                    value_259 = zir_lower_Emit(value_261->program, value_261->function, value_262, value_263, &(value_264), 1, -1, value_261->span);
-                value_260: ;
+                    value_260 = zir_lower_Emit(value_262->program, value_262->function, value_263, value_264, &(value_265), 1, -1, value_262->span);
+                value_261: ;
                 }
-                value_246 = value_259;
-                goto value_247;
+                value_247 = value_260;
+                goto value_248;
             }
-            AssemblySimd* value_265 = value_248;
-            int32_t value_266 = value_249;
-            int32_t value_267 = 0;
+            AssemblySimd* value_266 = value_249;
+            int32_t value_267 = value_250;
+            int32_t value_268 = 0;
             {
-                int32_t value_269 = value_250;
-                value_267 = zir_lower_UnsignedOf(zir_lower_ziKBits(value_269));
+                int32_t value_270 = value_251;
+                value_268 = zir_lower_UnsignedOf(zir_lower_ziKBits(value_270));
             }
-            int32_t value_270 = 0;
+            int32_t value_271 = 0;
             {
-                AssemblySimd* value_272 = value_265;
-                int32_t value_273 = value_266;
+                AssemblySimd* value_273 = value_266;
                 int32_t value_274 = value_267;
-                value_270 = zir_lower_Convert(value_272->program, value_272->function, value_273, value_274, value_272->span);
+                int32_t value_275 = value_268;
+                value_271 = zir_lower_Convert(value_273->program, value_273->function, value_274, value_275, value_273->span);
             }
-            value_246 = value_270;
-        value_247: ;
+            value_247 = value_271;
+        value_248: ;
         }
-        int32_t any = value_246;
+        int32_t any = value_247;
         int64_t lane = 1LL;
         while (lane < (int64_t)(an)) {
-            AssemblySimd* value_275 = s;
-            LirOp value_276 = (LirOp)(LirOp_BitOr);
-            int32_t value_277 = 0;
+            AssemblySimd* value_276 = s;
+            LirOp value_277 = (LirOp)(LirOp_BitOr);
+            int32_t value_278 = 0;
             {
-                int32_t value_279 = ak;
-                int32_t value_280 = 0;
+                int32_t value_280 = ak;
+                int32_t value_281 = 0;
                 {
-                    int32_t value_282 = value_279;
-                    if (value_282 == 8) {
-                        value_280 = 32;
-                        goto value_281;
+                    int32_t value_283 = value_280;
+                    if (value_283 == 8) {
+                        value_281 = 32;
+                        goto value_282;
                     }
-                    if (value_282 == 9) {
-                        value_280 = 64;
-                        goto value_281;
+                    if (value_283 == 9) {
+                        value_281 = 64;
+                        goto value_282;
                     }
-                    value_280 = (int32_t)ZiShl32(8, (uint64_t)((value_282 / 2)), 32);
-                value_281: ;
+                    value_281 = (int32_t)ZiShl32(8, (uint64_t)((value_283 / 2)), 32);
+                value_282: ;
                 }
-                int32_t value_283 = 0;
+                int32_t value_284 = 0;
                 {
-                    int32_t value_285 = value_280;
-                    int32_t value_286 = 0;
-                    if (value_285 == 8) {
-                        value_286 = 3;
+                    int32_t value_286 = value_281;
+                    int32_t value_287 = 0;
+                    if (value_286 == 8) {
+                        value_287 = 3;
                     } else {
-                        int32_t value_287 = 0;
-                        if (value_285 == 16) {
-                            value_287 = 5;
+                        int32_t value_288 = 0;
+                        if (value_286 == 16) {
+                            value_288 = 5;
                         } else {
-                            int32_t value_288 = 0;
-                            if (value_285 == 32) {
-                                value_288 = 7;
+                            int32_t value_289 = 0;
+                            if (value_286 == 32) {
+                                value_289 = 7;
                             } else {
-                                value_288 = 9;
+                                value_289 = 9;
                             }
-                            value_287 = value_288;
+                            value_288 = value_289;
                         }
-                        value_286 = value_287;
+                        value_287 = value_288;
                     }
-                    value_283 = value_286;
+                    value_284 = value_287;
                 }
-                value_277 = value_283;
+                value_278 = value_284;
             }
-            int32_t value_289 = value_277;
-            int32_t value_290 = any;
-            AssemblySimd* value_291 = s;
-            int32_t value_292 = (a->lanes)[lane];
-            int32_t value_293 = 0;
+            int32_t value_290 = value_278;
+            int32_t value_291 = any;
+            AssemblySimd* value_292 = s;
+            int32_t value_293 = (a->lanes)[lane];
+            int32_t value_294 = 0;
             {
-                AssemblySimd* value_295 = value_291;
-                int32_t value_296 = value_292;
-                int32_t value_297 = ak;
-                bool value_298 = false;
+                AssemblySimd* value_296 = value_292;
+                int32_t value_297 = value_293;
+                int32_t value_298 = ak;
+                bool value_299 = false;
                 {
-                    int32_t value_300 = value_297;
-                    value_298 = value_300 >= 8;
+                    int32_t value_301 = value_298;
+                    value_299 = value_301 >= 8;
                 }
-                if (value_298 == true) {
-                    AssemblySimd* value_301 = value_295;
-                    LirOp value_302 = (LirOp)(LirOp_Bitcast);
-                    int32_t value_303 = 0;
+                if (value_299 == true) {
+                    AssemblySimd* value_302 = value_296;
+                    LirOp value_303 = (LirOp)(LirOp_Bitcast);
+                    int32_t value_304 = 0;
                     {
-                        int32_t value_305 = value_297;
-                        value_303 = zir_lower_UnsignedOf(zir_lower_ziKBits(value_305));
+                        int32_t value_306 = value_298;
+                        value_304 = zir_lower_UnsignedOf(zir_lower_ziKBits(value_306));
                     }
-                    int32_t value_306 = 0;
+                    int32_t value_307 = 0;
                     {
-                        AssemblySimd* value_308 = value_301;
-                        LirOp value_309 = (LirOp)(value_302);
-                        int32_t value_310 = value_303;
-                        int32_t value_311 = value_296;
-                        if (value_311 < 0) {
-                            value_306 = -1;
-                            goto value_307;
+                        AssemblySimd* value_309 = value_302;
+                        LirOp value_310 = (LirOp)(value_303);
+                        int32_t value_311 = value_304;
+                        int32_t value_312 = value_297;
+                        if (value_312 < 0) {
+                            value_307 = -1;
+                            goto value_308;
                         }
-                        value_306 = zir_lower_Emit(value_308->program, value_308->function, value_309, value_310, &(value_311), 1, -1, value_308->span);
-                    value_307: ;
+                        value_307 = zir_lower_Emit(value_309->program, value_309->function, value_310, value_311, &(value_312), 1, -1, value_309->span);
+                    value_308: ;
                     }
-                    value_293 = value_306;
-                    goto value_294;
+                    value_294 = value_307;
+                    goto value_295;
                 }
-                AssemblySimd* value_312 = value_295;
-                int32_t value_313 = value_296;
-                int32_t value_314 = 0;
+                AssemblySimd* value_313 = value_296;
+                int32_t value_314 = value_297;
+                int32_t value_315 = 0;
                 {
-                    int32_t value_316 = value_297;
-                    value_314 = zir_lower_UnsignedOf(zir_lower_ziKBits(value_316));
+                    int32_t value_317 = value_298;
+                    value_315 = zir_lower_UnsignedOf(zir_lower_ziKBits(value_317));
                 }
-                int32_t value_317 = 0;
+                int32_t value_318 = 0;
                 {
-                    AssemblySimd* value_319 = value_312;
-                    int32_t value_320 = value_313;
+                    AssemblySimd* value_320 = value_313;
                     int32_t value_321 = value_314;
-                    value_317 = zir_lower_Convert(value_319->program, value_319->function, value_320, value_321, value_319->span);
+                    int32_t value_322 = value_315;
+                    value_318 = zir_lower_Convert(value_320->program, value_320->function, value_321, value_322, value_320->span);
                 }
-                value_293 = value_317;
-            value_294: ;
+                value_294 = value_318;
+            value_295: ;
             }
-            int32_t value_322 = 0;
+            int32_t value_323 = 0;
             {
-                AssemblySimd* value_324 = value_275;
-                LirOp value_325 = (LirOp)(value_276);
-                int32_t value_326 = value_289;
+                AssemblySimd* value_325 = value_276;
+                LirOp value_326 = (LirOp)(value_277);
                 int32_t value_327 = value_290;
-                int32_t value_328 = value_293;
-                if (value_327 < 0 || value_328 < 0) {
-                    value_322 = -1;
-                    goto value_323;
+                int32_t value_328 = value_291;
+                int32_t value_329 = value_294;
+                if (value_328 < 0 || value_329 < 0) {
+                    value_323 = -1;
+                    goto value_324;
                 }
-                void* value_329 = zir_lower_Allocate(value_324->program, 2, sizeof(int32_t));
-                int32_t* value_330 = (int32_t*)(value_329);
-                if (value_330 == ((void *)0)) {
-                    value_322 = -1;
-                    goto value_323;
+                void* value_330 = zir_lower_Allocate(value_325->program, 2, sizeof(int32_t));
+                int32_t* value_331 = (int32_t*)(value_330);
+                if (value_331 == ((void *)0)) {
+                    value_323 = -1;
+                    goto value_324;
                 }
-                int32_t* value_331 = &(value_330[0]);
-                (*value_331) = value_327;
-                int32_t* value_332 = &(value_330[1]);
+                int32_t* value_332 = &(value_331[0]);
                 (*value_332) = value_328;
-                value_322 = zir_lower_Emit(value_324->program, value_324->function, value_325, value_326, value_330, 2, -1, value_324->span);
-            value_323: ;
+                int32_t* value_333 = &(value_331[1]);
+                (*value_333) = value_329;
+                value_323 = zir_lower_Emit(value_325->program, value_325->function, value_326, value_327, value_331, 2, -1, value_325->span);
+            value_324: ;
             }
-            any = value_322;
+            any = value_323;
             lane = (int64_t)((uint64_t)lane + UINT64_C(1));
         }
-        AssemblySimd* value_333 = s;
-        LirOp value_334 = (LirOp)(LirOp_Equal);
-        int32_t value_335 = any;
-        AssemblySimd* value_336 = s;
-        int32_t value_337 = 0;
+        AssemblySimd* value_334 = s;
+        LirOp value_335 = (LirOp)(LirOp_Equal);
+        int32_t value_336 = any;
+        AssemblySimd* value_337 = s;
+        int32_t value_338 = 0;
         {
-            int32_t value_339 = ak;
-            int32_t value_340 = 0;
+            int32_t value_340 = ak;
+            int32_t value_341 = 0;
             {
-                int32_t value_342 = value_339;
-                if (value_342 == 8) {
-                    value_340 = 32;
-                    goto value_341;
+                int32_t value_343 = value_340;
+                if (value_343 == 8) {
+                    value_341 = 32;
+                    goto value_342;
                 }
-                if (value_342 == 9) {
-                    value_340 = 64;
-                    goto value_341;
+                if (value_343 == 9) {
+                    value_341 = 64;
+                    goto value_342;
                 }
-                value_340 = (int32_t)ZiShl32(8, (uint64_t)((value_342 / 2)), 32);
-            value_341: ;
+                value_341 = (int32_t)ZiShl32(8, (uint64_t)((value_343 / 2)), 32);
+            value_342: ;
             }
-            int32_t value_343 = 0;
+            int32_t value_344 = 0;
             {
-                int32_t value_345 = value_340;
-                int32_t value_346 = 0;
-                if (value_345 == 8) {
-                    value_346 = 3;
+                int32_t value_346 = value_341;
+                int32_t value_347 = 0;
+                if (value_346 == 8) {
+                    value_347 = 3;
                 } else {
-                    int32_t value_347 = 0;
-                    if (value_345 == 16) {
-                        value_347 = 5;
+                    int32_t value_348 = 0;
+                    if (value_346 == 16) {
+                        value_348 = 5;
                     } else {
-                        int32_t value_348 = 0;
-                        if (value_345 == 32) {
-                            value_348 = 7;
+                        int32_t value_349 = 0;
+                        if (value_346 == 32) {
+                            value_349 = 7;
                         } else {
-                            value_348 = 9;
+                            value_349 = 9;
                         }
-                        value_347 = value_348;
+                        value_348 = value_349;
                     }
-                    value_346 = value_347;
+                    value_347 = value_348;
                 }
-                value_343 = value_346;
+                value_344 = value_347;
             }
-            value_337 = value_343;
+            value_338 = value_344;
         }
-        int32_t value_349 = 0;
+        int32_t value_350 = 0;
         {
-            AssemblySimd* value_351 = value_336;
-            int32_t value_352 = value_337;
-            uint64_t value_353 = 0ULL;
-            value_349 = zir_lower_Constant(value_351->program, value_351->function, value_352, value_353, value_351->span);
+            AssemblySimd* value_352 = value_337;
+            int32_t value_353 = value_338;
+            uint64_t value_354 = 0ULL;
+            value_350 = zir_lower_Constant(value_352->program, value_352->function, value_353, value_354, value_352->span);
         }
-        int32_t value_354 = 0;
+        int32_t value_355 = 0;
         {
-            AssemblySimd* value_356 = value_333;
-            LirOp value_357 = (LirOp)(value_334);
-            int32_t value_358 = 1;
-            int32_t value_359 = value_335;
-            int32_t value_360 = value_349;
-            if (value_359 < 0 || value_360 < 0) {
-                value_354 = -1;
-                goto value_355;
+            AssemblySimd* value_357 = value_334;
+            LirOp value_358 = (LirOp)(value_335);
+            int32_t value_359 = 1;
+            int32_t value_360 = value_336;
+            int32_t value_361 = value_350;
+            if (value_360 < 0 || value_361 < 0) {
+                value_355 = -1;
+                goto value_356;
             }
-            void* value_361 = zir_lower_Allocate(value_356->program, 2, sizeof(int32_t));
-            int32_t* value_362 = (int32_t*)(value_361);
-            if (value_362 == ((void *)0)) {
-                value_354 = -1;
-                goto value_355;
+            void* value_362 = zir_lower_Allocate(value_357->program, 2, sizeof(int32_t));
+            int32_t* value_363 = (int32_t*)(value_362);
+            if (value_363 == ((void *)0)) {
+                value_355 = -1;
+                goto value_356;
             }
-            int32_t* value_363 = &(value_362[0]);
-            (*value_363) = value_359;
-            int32_t* value_364 = &(value_362[1]);
+            int32_t* value_364 = &(value_363[0]);
             (*value_364) = value_360;
-            value_354 = zir_lower_Emit(value_356->program, value_356->function, value_357, value_358, value_362, 2, -1, value_356->span);
-        value_355: ;
+            int32_t* value_365 = &(value_363[1]);
+            (*value_365) = value_361;
+            value_355 = zir_lower_Emit(value_357->program, value_357->function, value_358, value_359, value_363, 2, -1, value_357->span);
+        value_356: ;
         }
-        return value_354;
+        return value_355;
     }
     if (id == 51) {
         int32_t sum = (a->lanes)[0];
         int64_t lane = 1LL;
         while (lane < (int64_t)(an)) {
-            AssemblySimd* value_365 = s;
-            int32_t value_366 = (a->lanes)[lane];
-            int32_t value_367 = 0;
+            AssemblySimd* value_366 = s;
+            int32_t value_367 = (a->lanes)[lane];
+            int32_t value_368 = 0;
             {
-                AssemblySimd* value_369 = value_365;
-                LirOp value_370 = (LirOp)(LirOp_Add);
-                int32_t value_371 = at;
-                int32_t value_372 = sum;
-                int32_t value_373 = value_366;
-                if (value_372 < 0 || value_373 < 0) {
-                    value_367 = -1;
-                    goto value_368;
+                AssemblySimd* value_370 = value_366;
+                LirOp value_371 = (LirOp)(LirOp_Add);
+                int32_t value_372 = at;
+                int32_t value_373 = sum;
+                int32_t value_374 = value_367;
+                if (value_373 < 0 || value_374 < 0) {
+                    value_368 = -1;
+                    goto value_369;
                 }
-                void* value_374 = zir_lower_Allocate(value_369->program, 2, sizeof(int32_t));
-                int32_t* value_375 = (int32_t*)(value_374);
-                if (value_375 == ((void *)0)) {
-                    value_367 = -1;
-                    goto value_368;
+                void* value_375 = zir_lower_Allocate(value_370->program, 2, sizeof(int32_t));
+                int32_t* value_376 = (int32_t*)(value_375);
+                if (value_376 == ((void *)0)) {
+                    value_368 = -1;
+                    goto value_369;
                 }
-                int32_t* value_376 = &(value_375[0]);
-                (*value_376) = value_372;
-                int32_t* value_377 = &(value_375[1]);
+                int32_t* value_377 = &(value_376[0]);
                 (*value_377) = value_373;
-                value_367 = zir_lower_Emit(value_369->program, value_369->function, value_370, value_371, value_375, 2, -1, value_369->span);
-            value_368: ;
+                int32_t* value_378 = &(value_376[1]);
+                (*value_378) = value_374;
+                value_368 = zir_lower_Emit(value_370->program, value_370->function, value_371, value_372, value_376, 2, -1, value_370->span);
+            value_369: ;
             }
-            sum = value_367;
+            sum = value_368;
             lane = (int64_t)((uint64_t)lane + UINT64_C(1));
         }
-        AssemblySimd* value_378 = s;
-        int32_t value_379 = type;
-        int32_t value_380 = 0;
+        AssemblySimd* value_379 = s;
+        int32_t value_380 = type;
+        int32_t value_381 = 0;
         {
-            AssemblySimd* value_382 = value_378;
-            int32_t value_383 = sum;
-            int32_t value_384 = value_379;
-            value_380 = zir_lower_Convert(value_382->program, value_382->function, value_383, value_384, value_382->span);
+            AssemblySimd* value_383 = value_379;
+            int32_t value_384 = sum;
+            int32_t value_385 = value_380;
+            value_381 = zir_lower_Convert(value_383->program, value_383->function, value_384, value_385, value_383->span);
         }
-        return value_380;
+        return value_381;
     }
     if (id == 52 || id == 53 || id == 54) {
         int32_t best = (a->lanes)[0];
-        AssemblySimd* value_385 = s;
-        int32_t value_386 = 0;
+        AssemblySimd* value_386 = s;
+        int32_t value_387 = 0;
         {
-            AssemblySimd* value_388 = value_385;
-            int32_t value_389 = 8;
-            uint64_t value_390 = 0ULL;
-            value_386 = zir_lower_Constant(value_388->program, value_388->function, value_389, value_390, value_388->span);
+            AssemblySimd* value_389 = value_386;
+            int32_t value_390 = 8;
+            uint64_t value_391 = 0ULL;
+            value_387 = zir_lower_Constant(value_389->program, value_389->function, value_390, value_391, value_389->span);
         }
-        int32_t value_391 = value_386;
+        int32_t value_392 = value_387;
         int64_t lane = 1LL;
         while (lane < (int64_t)(an)) {
-            LirOp value_392 = (LirOp)(LirOp_Greater);
+            LirOp value_393 = (LirOp)(LirOp_Greater);
             if (id == 52) {
-                value_392 = LirOp_Less;
+                value_393 = LirOp_Less;
             }
-            AssemblySimd* value_393 = s;
-            int32_t value_394 = (a->lanes)[lane];
-            int32_t value_395 = 0;
+            AssemblySimd* value_394 = s;
+            int32_t value_395 = (a->lanes)[lane];
+            int32_t value_396 = 0;
             {
-                AssemblySimd* value_397 = value_393;
-                LirOp value_398 = (LirOp)(value_392);
-                int32_t value_399 = 1;
-                int32_t value_400 = value_394;
-                int32_t value_401 = best;
-                if (value_400 < 0 || value_401 < 0) {
-                    value_395 = -1;
-                    goto value_396;
+                AssemblySimd* value_398 = value_394;
+                LirOp value_399 = (LirOp)(value_393);
+                int32_t value_400 = 1;
+                int32_t value_401 = value_395;
+                int32_t value_402 = best;
+                if (value_401 < 0 || value_402 < 0) {
+                    value_396 = -1;
+                    goto value_397;
                 }
-                void* value_402 = zir_lower_Allocate(value_397->program, 2, sizeof(int32_t));
-                int32_t* value_403 = (int32_t*)(value_402);
-                if (value_403 == ((void *)0)) {
-                    value_395 = -1;
-                    goto value_396;
+                void* value_403 = zir_lower_Allocate(value_398->program, 2, sizeof(int32_t));
+                int32_t* value_404 = (int32_t*)(value_403);
+                if (value_404 == ((void *)0)) {
+                    value_396 = -1;
+                    goto value_397;
                 }
-                int32_t* value_404 = &(value_403[0]);
-                (*value_404) = value_400;
-                int32_t* value_405 = &(value_403[1]);
+                int32_t* value_405 = &(value_404[0]);
                 (*value_405) = value_401;
-                value_395 = zir_lower_Emit(value_397->program, value_397->function, value_398, value_399, value_403, 2, -1, value_397->span);
-            value_396: ;
+                int32_t* value_406 = &(value_404[1]);
+                (*value_406) = value_402;
+                value_396 = zir_lower_Emit(value_398->program, value_398->function, value_399, value_400, value_404, 2, -1, value_398->span);
+            value_397: ;
             }
-            int32_t better = value_395;
-            AssemblySimd* value_406 = s;
-            int32_t value_407 = (a->lanes)[lane];
-            int32_t value_408 = 0;
+            int32_t better = value_396;
+            AssemblySimd* value_407 = s;
+            int32_t value_408 = (a->lanes)[lane];
+            int32_t value_409 = 0;
             {
-                AssemblySimd* value_410 = value_406;
-                int32_t value_411 = better;
-                int32_t value_412 = value_407;
-                int32_t value_413 = best;
-                AssemblySimd* value_414 = value_410;
-                int32_t value_415 = 0;
+                AssemblySimd* value_411 = value_407;
+                int32_t value_412 = better;
+                int32_t value_413 = value_408;
+                int32_t value_414 = best;
+                AssemblySimd* value_415 = value_411;
+                int32_t value_416 = 0;
                 {
-                    AssemblySimd* value_417 = value_410;
-                    int32_t value_418 = value_412;
-                    if (value_418 < 0 || value_417->program->failed != 0) {
-                        value_415 = -1;
-                        goto value_416;
+                    AssemblySimd* value_418 = value_411;
+                    int32_t value_419 = value_413;
+                    if (value_419 < 0 || value_418->program->failed != 0) {
+                        value_416 = -1;
+                        goto value_417;
                     }
-                    value_415 = value_417->function->values.data[value_418];
-                value_416: ;
+                    value_416 = value_418->function->values.data[value_419];
+                value_417: ;
                 }
-                int32_t value_419 = 0;
+                int32_t value_420 = 0;
                 {
-                    AssemblySimd* value_421 = value_414;
-                    int32_t value_422 = value_415;
-                    if (value_422 < 0) {
-                        value_419 = -1;
-                        goto value_420;
+                    AssemblySimd* value_422 = value_415;
+                    int32_t value_423 = value_416;
+                    if (value_423 < 0) {
+                        value_420 = -1;
+                        goto value_421;
                     }
-                    LirType* value_423 = zir_lower_TypeAt(value_421->program, value_422);
-                    if (((LirTypeKind)(value_423->kind)) == LirTypeKind_Float) {
-                        int32_t value_424 = 0;
-                        if (value_423->bits == 32) {
-                            value_424 = 8;
+                    LirType* value_424 = zir_lower_TypeAt(value_422->program, value_423);
+                    if (((LirTypeKind)(value_424->kind)) == LirTypeKind_Float) {
+                        int32_t value_425 = 0;
+                        if (value_424->bits == 32) {
+                            value_425 = 8;
                         } else {
-                            value_424 = 9;
+                            value_425 = 9;
                         }
-                        int32_t value_425 = value_424;
-                        value_419 = value_425;
-                        goto value_420;
+                        int32_t value_426 = value_425;
+                        value_420 = value_426;
+                        goto value_421;
                     }
-                    if (((LirTypeKind)(value_423->kind)) != LirTypeKind_Integer) {
-                        value_419 = -1;
-                        goto value_420;
+                    if (((LirTypeKind)(value_424->kind)) != LirTypeKind_Integer) {
+                        value_420 = -1;
+                        goto value_421;
                     }
-                    int32_t value_426 = 0;
-                    if (value_423->bits == 8) {
-                        value_426 = 0;
+                    int32_t value_427 = 0;
+                    if (value_424->bits == 8) {
+                        value_427 = 0;
                     } else {
-                        int32_t value_427 = 0;
-                        if (value_423->bits == 16) {
-                            value_427 = 2;
+                        int32_t value_428 = 0;
+                        if (value_424->bits == 16) {
+                            value_428 = 2;
                         } else {
-                            int32_t value_428 = 0;
-                            if (value_423->bits == 32) {
-                                value_428 = 4;
+                            int32_t value_429 = 0;
+                            if (value_424->bits == 32) {
+                                value_429 = 4;
                             } else {
-                                value_428 = 6;
+                                value_429 = 6;
                             }
-                            value_427 = value_428;
+                            value_428 = value_429;
                         }
-                        value_426 = value_427;
+                        value_427 = value_428;
                     }
-                    int32_t value_429 = value_426;
-                    int32_t value_430 = 0;
-                    if (value_423->is_signed == true) {
-                        value_430 = 1;
+                    int32_t value_430 = value_427;
+                    int32_t value_431 = 0;
+                    if (value_424->is_signed == true) {
+                        value_431 = 1;
                     } else {
-                        value_430 = 0;
+                        value_431 = 0;
                     }
-                    int32_t value_431 = value_430;
-                    value_419 = (int32_t)((uint32_t)value_429 + (uint32_t)value_431);
-                value_420: ;
+                    int32_t value_432 = value_431;
+                    value_420 = (int32_t)((uint32_t)value_430 + (uint32_t)value_432);
+                value_421: ;
                 }
-                int32_t value_432 = value_419;
-                if (value_432 < 0 || value_411 < 0 || value_413 < 0) {
-                    value_408 = -1;
-                    goto value_409;
+                int32_t value_433 = value_420;
+                if (value_433 < 0 || value_412 < 0 || value_414 < 0) {
+                    value_409 = -1;
+                    goto value_410;
                 }
-                int32_t value_433 = 0;
+                int32_t value_434 = 0;
                 {
-                    int32_t value_435 = value_432;
-                    value_433 = zir_lower_UnsignedOf(zir_lower_ziKBits(value_435));
+                    int32_t value_436 = value_433;
+                    value_434 = zir_lower_UnsignedOf(zir_lower_ziKBits(value_436));
                 }
-                int32_t value_436 = value_433;
-                AssemblySimd* value_437 = value_410;
-                LirOp value_438 = (LirOp)(LirOp_Negate);
-                int32_t value_439 = value_436;
-                int32_t value_440 = 0;
+                int32_t value_437 = value_434;
+                AssemblySimd* value_438 = value_411;
+                LirOp value_439 = (LirOp)(LirOp_Negate);
+                int32_t value_440 = value_437;
+                int32_t value_441 = 0;
                 {
-                    AssemblySimd* value_442 = value_410;
-                    int32_t value_443 = value_411;
-                    int32_t value_444 = value_436;
-                    value_440 = zir_lower_Convert(value_442->program, value_442->function, value_443, value_444, value_442->span);
+                    AssemblySimd* value_443 = value_411;
+                    int32_t value_444 = value_412;
+                    int32_t value_445 = value_437;
+                    value_441 = zir_lower_Convert(value_443->program, value_443->function, value_444, value_445, value_443->span);
                 }
-                int32_t value_445 = 0;
+                int32_t value_446 = 0;
                 {
-                    AssemblySimd* value_447 = value_437;
-                    LirOp value_448 = (LirOp)(value_438);
-                    int32_t value_449 = value_439;
+                    AssemblySimd* value_448 = value_438;
+                    LirOp value_449 = (LirOp)(value_439);
                     int32_t value_450 = value_440;
-                    if (value_450 < 0) {
-                        value_445 = -1;
-                        goto value_446;
+                    int32_t value_451 = value_441;
+                    if (value_451 < 0) {
+                        value_446 = -1;
+                        goto value_447;
                     }
-                    value_445 = zir_lower_Emit(value_447->program, value_447->function, value_448, value_449, &(value_450), 1, -1, value_447->span);
-                value_446: ;
+                    value_446 = zir_lower_Emit(value_448->program, value_448->function, value_449, value_450, &(value_451), 1, -1, value_448->span);
+                value_447: ;
                 }
-                int32_t value_451 = value_445;
-                int32_t value_452 = 0;
+                int32_t value_452 = value_446;
+                int32_t value_453 = 0;
                 {
-                    AssemblySimd* value_454 = value_410;
-                    int32_t value_455 = value_412;
-                    int32_t value_456 = value_432;
-                    bool value_457 = zir_lower_ziKFloat(value_456);
-                    if (value_457 == true) {
-                        value_452 = zir_lower_SimdOne(value_454, LirOp_Bitcast, zir_lower_SimdUnsigned(value_456), value_455);
-                        goto value_453;
+                    AssemblySimd* value_455 = value_411;
+                    int32_t value_456 = value_413;
+                    int32_t value_457 = value_433;
+                    bool value_458 = zir_lower_ziKFloat(value_457);
+                    if (value_458 == true) {
+                        value_453 = zir_lower_SimdOne(value_455, LirOp_Bitcast, zir_lower_SimdUnsigned(value_457), value_456);
+                        goto value_454;
                     }
-                    value_452 = zir_lower_SimdCast(value_454, value_455, zir_lower_SimdUnsigned(value_456));
-                value_453: ;
+                    value_453 = zir_lower_SimdCast(value_455, value_456, zir_lower_SimdUnsigned(value_457));
+                value_454: ;
                 }
-                int32_t value_458 = value_452;
-                int32_t value_459 = 0;
+                int32_t value_459 = value_453;
+                int32_t value_460 = 0;
                 {
-                    AssemblySimd* value_461 = value_410;
-                    int32_t value_462 = value_413;
-                    int32_t value_463 = value_432;
-                    bool value_464 = zir_lower_ziKFloat(value_463);
-                    if (value_464 == true) {
-                        value_459 = zir_lower_SimdOne(value_461, LirOp_Bitcast, zir_lower_SimdUnsigned(value_463), value_462);
-                        goto value_460;
+                    AssemblySimd* value_462 = value_411;
+                    int32_t value_463 = value_414;
+                    int32_t value_464 = value_433;
+                    bool value_465 = zir_lower_ziKFloat(value_464);
+                    if (value_465 == true) {
+                        value_460 = zir_lower_SimdOne(value_462, LirOp_Bitcast, zir_lower_SimdUnsigned(value_464), value_463);
+                        goto value_461;
                     }
-                    value_459 = zir_lower_SimdCast(value_461, value_462, zir_lower_SimdUnsigned(value_463));
-                value_460: ;
+                    value_460 = zir_lower_SimdCast(value_462, value_463, zir_lower_SimdUnsigned(value_464));
+                value_461: ;
                 }
-                int32_t value_465 = value_459;
-                AssemblySimd* value_466 = value_410;
-                LirOp value_467 = (LirOp)(LirOp_BitAnd);
-                int32_t value_468 = value_436;
-                int32_t value_469 = 0;
+                int32_t value_466 = value_460;
+                AssemblySimd* value_467 = value_411;
+                LirOp value_468 = (LirOp)(LirOp_BitAnd);
+                int32_t value_469 = value_437;
+                int32_t value_470 = 0;
                 {
-                    AssemblySimd* value_471 = value_410;
-                    LirOp value_472 = (LirOp)(LirOp_BitXor);
-                    int32_t value_473 = value_436;
-                    int32_t value_474 = value_458;
-                    int32_t value_475 = value_465;
-                    if (value_474 < 0 || value_475 < 0) {
-                        value_469 = -1;
-                        goto value_470;
+                    AssemblySimd* value_472 = value_411;
+                    LirOp value_473 = (LirOp)(LirOp_BitXor);
+                    int32_t value_474 = value_437;
+                    int32_t value_475 = value_459;
+                    int32_t value_476 = value_466;
+                    if (value_475 < 0 || value_476 < 0) {
+                        value_470 = -1;
+                        goto value_471;
                     }
-                    void* value_476 = zir_lower_Allocate(value_471->program, 2, sizeof(int32_t));
-                    int32_t* value_477 = (int32_t*)(value_476);
-                    if (value_477 == ((void *)0)) {
-                        value_469 = -1;
-                        goto value_470;
+                    void* value_477 = zir_lower_Allocate(value_472->program, 2, sizeof(int32_t));
+                    int32_t* value_478 = (int32_t*)(value_477);
+                    if (value_478 == ((void *)0)) {
+                        value_470 = -1;
+                        goto value_471;
                     }
-                    int32_t* value_478 = &(value_477[0]);
-                    (*value_478) = value_474;
-                    int32_t* value_479 = &(value_477[1]);
+                    int32_t* value_479 = &(value_478[0]);
                     (*value_479) = value_475;
-                    value_469 = zir_lower_Emit(value_471->program, value_471->function, value_472, value_473, value_477, 2, -1, value_471->span);
-                value_470: ;
+                    int32_t* value_480 = &(value_478[1]);
+                    (*value_480) = value_476;
+                    value_470 = zir_lower_Emit(value_472->program, value_472->function, value_473, value_474, value_478, 2, -1, value_472->span);
+                value_471: ;
                 }
-                int32_t value_480 = 0;
+                int32_t value_481 = 0;
                 {
-                    AssemblySimd* value_482 = value_466;
-                    LirOp value_483 = (LirOp)(value_467);
-                    int32_t value_484 = value_468;
+                    AssemblySimd* value_483 = value_467;
+                    LirOp value_484 = (LirOp)(value_468);
                     int32_t value_485 = value_469;
-                    int32_t value_486 = value_451;
-                    if (value_485 < 0 || value_486 < 0) {
-                        value_480 = -1;
-                        goto value_481;
+                    int32_t value_486 = value_470;
+                    int32_t value_487 = value_452;
+                    if (value_486 < 0 || value_487 < 0) {
+                        value_481 = -1;
+                        goto value_482;
                     }
-                    void* value_487 = zir_lower_Allocate(value_482->program, 2, sizeof(int32_t));
-                    int32_t* value_488 = (int32_t*)(value_487);
-                    if (value_488 == ((void *)0)) {
-                        value_480 = -1;
-                        goto value_481;
+                    void* value_488 = zir_lower_Allocate(value_483->program, 2, sizeof(int32_t));
+                    int32_t* value_489 = (int32_t*)(value_488);
+                    if (value_489 == ((void *)0)) {
+                        value_481 = -1;
+                        goto value_482;
                     }
-                    int32_t* value_489 = &(value_488[0]);
-                    (*value_489) = value_485;
-                    int32_t* value_490 = &(value_488[1]);
+                    int32_t* value_490 = &(value_489[0]);
                     (*value_490) = value_486;
-                    value_480 = zir_lower_Emit(value_482->program, value_482->function, value_483, value_484, value_488, 2, -1, value_482->span);
-                value_481: ;
+                    int32_t* value_491 = &(value_489[1]);
+                    (*value_491) = value_487;
+                    value_481 = zir_lower_Emit(value_483->program, value_483->function, value_484, value_485, value_489, 2, -1, value_483->span);
+                value_482: ;
                 }
-                int32_t value_491 = value_480;
-                AssemblySimd* value_492 = value_410;
-                int32_t value_493 = 0;
+                int32_t value_492 = value_481;
+                AssemblySimd* value_493 = value_411;
+                int32_t value_494 = 0;
                 {
-                    AssemblySimd* value_495 = value_410;
-                    LirOp value_496 = (LirOp)(LirOp_BitXor);
-                    int32_t value_497 = value_436;
-                    int32_t value_498 = value_465;
-                    int32_t value_499 = value_491;
-                    if (value_498 < 0 || value_499 < 0) {
-                        value_493 = -1;
-                        goto value_494;
+                    AssemblySimd* value_496 = value_411;
+                    LirOp value_497 = (LirOp)(LirOp_BitXor);
+                    int32_t value_498 = value_437;
+                    int32_t value_499 = value_466;
+                    int32_t value_500 = value_492;
+                    if (value_499 < 0 || value_500 < 0) {
+                        value_494 = -1;
+                        goto value_495;
                     }
-                    void* value_500 = zir_lower_Allocate(value_495->program, 2, sizeof(int32_t));
-                    int32_t* value_501 = (int32_t*)(value_500);
-                    if (value_501 == ((void *)0)) {
-                        value_493 = -1;
-                        goto value_494;
+                    void* value_501 = zir_lower_Allocate(value_496->program, 2, sizeof(int32_t));
+                    int32_t* value_502 = (int32_t*)(value_501);
+                    if (value_502 == ((void *)0)) {
+                        value_494 = -1;
+                        goto value_495;
                     }
-                    int32_t* value_502 = &(value_501[0]);
-                    (*value_502) = value_498;
-                    int32_t* value_503 = &(value_501[1]);
+                    int32_t* value_503 = &(value_502[0]);
                     (*value_503) = value_499;
-                    value_493 = zir_lower_Emit(value_495->program, value_495->function, value_496, value_497, value_501, 2, -1, value_495->span);
-                value_494: ;
+                    int32_t* value_504 = &(value_502[1]);
+                    (*value_504) = value_500;
+                    value_494 = zir_lower_Emit(value_496->program, value_496->function, value_497, value_498, value_502, 2, -1, value_496->span);
+                value_495: ;
                 }
-                int32_t value_504 = 0;
+                int32_t value_505 = 0;
                 {
-                    AssemblySimd* value_506 = value_492;
-                    int32_t value_507 = value_493;
-                    int32_t value_508 = value_432;
-                    int32_t value_509 = zir_lower_SimdLaneType(value_506, value_508);
-                    bool value_510 = zir_lower_ziKFloat(value_508);
-                    if (value_510 == true) {
-                        value_504 = zir_lower_SimdOne(value_506, LirOp_Bitcast, value_509, value_507);
-                        goto value_505;
+                    AssemblySimd* value_507 = value_493;
+                    int32_t value_508 = value_494;
+                    int32_t value_509 = value_433;
+                    int32_t value_510 = zir_lower_SimdLaneType(value_507, value_509);
+                    bool value_511 = zir_lower_ziKFloat(value_509);
+                    if (value_511 == true) {
+                        value_505 = zir_lower_SimdOne(value_507, LirOp_Bitcast, value_510, value_508);
+                        goto value_506;
                     }
-                    value_504 = zir_lower_SimdCast(value_506, value_507, value_509);
-                value_505: ;
+                    value_505 = zir_lower_SimdCast(value_507, value_508, value_510);
+                value_506: ;
                 }
-                value_408 = value_504;
-            value_409: ;
+                value_409 = value_505;
+            value_410: ;
             }
-            best = value_408;
+            best = value_409;
             if (id == 54) {
-                AssemblySimd* value_511 = s;
-                int32_t value_512 = better;
-                AssemblySimd* value_513 = s;
-                uint64_t value_514 = (uint64_t)(lane);
-                int32_t value_515 = 0;
+                AssemblySimd* value_512 = s;
+                int32_t value_513 = better;
+                AssemblySimd* value_514 = s;
+                uint64_t value_515 = (uint64_t)(lane);
+                int32_t value_516 = 0;
                 {
-                    AssemblySimd* value_517 = value_513;
-                    int32_t value_518 = 8;
-                    uint64_t value_519 = value_514;
-                    value_515 = zir_lower_Constant(value_517->program, value_517->function, value_518, value_519, value_517->span);
+                    AssemblySimd* value_518 = value_514;
+                    int32_t value_519 = 8;
+                    uint64_t value_520 = value_515;
+                    value_516 = zir_lower_Constant(value_518->program, value_518->function, value_519, value_520, value_518->span);
                 }
-                int32_t value_520 = 0;
+                int32_t value_521 = 0;
                 {
-                    AssemblySimd* value_522 = value_511;
-                    int32_t value_523 = value_512;
-                    int32_t value_524 = value_515;
-                    int32_t value_525 = value_391;
-                    AssemblySimd* value_526 = value_522;
-                    int32_t value_527 = 0;
+                    AssemblySimd* value_523 = value_512;
+                    int32_t value_524 = value_513;
+                    int32_t value_525 = value_516;
+                    int32_t value_526 = value_392;
+                    AssemblySimd* value_527 = value_523;
+                    int32_t value_528 = 0;
                     {
-                        AssemblySimd* value_529 = value_522;
-                        int32_t value_530 = value_524;
-                        if (value_530 < 0 || value_529->program->failed != 0) {
-                            value_527 = -1;
-                            goto value_528;
+                        AssemblySimd* value_530 = value_523;
+                        int32_t value_531 = value_525;
+                        if (value_531 < 0 || value_530->program->failed != 0) {
+                            value_528 = -1;
+                            goto value_529;
                         }
-                        value_527 = value_529->function->values.data[value_530];
-                    value_528: ;
+                        value_528 = value_530->function->values.data[value_531];
+                    value_529: ;
                     }
-                    int32_t value_531 = 0;
+                    int32_t value_532 = 0;
                     {
-                        AssemblySimd* value_533 = value_526;
-                        int32_t value_534 = value_527;
-                        if (value_534 < 0) {
-                            value_531 = -1;
-                            goto value_532;
+                        AssemblySimd* value_534 = value_527;
+                        int32_t value_535 = value_528;
+                        if (value_535 < 0) {
+                            value_532 = -1;
+                            goto value_533;
                         }
-                        LirType* value_535 = zir_lower_TypeAt(value_533->program, value_534);
-                        if (((LirTypeKind)(value_535->kind)) == LirTypeKind_Float) {
-                            int32_t value_536 = 0;
-                            if (value_535->bits == 32) {
-                                value_536 = 8;
+                        LirType* value_536 = zir_lower_TypeAt(value_534->program, value_535);
+                        if (((LirTypeKind)(value_536->kind)) == LirTypeKind_Float) {
+                            int32_t value_537 = 0;
+                            if (value_536->bits == 32) {
+                                value_537 = 8;
                             } else {
-                                value_536 = 9;
+                                value_537 = 9;
                             }
-                            int32_t value_537 = value_536;
-                            value_531 = value_537;
-                            goto value_532;
+                            int32_t value_538 = value_537;
+                            value_532 = value_538;
+                            goto value_533;
                         }
-                        if (((LirTypeKind)(value_535->kind)) != LirTypeKind_Integer) {
-                            value_531 = -1;
-                            goto value_532;
+                        if (((LirTypeKind)(value_536->kind)) != LirTypeKind_Integer) {
+                            value_532 = -1;
+                            goto value_533;
                         }
-                        int32_t value_538 = 0;
-                        if (value_535->bits == 8) {
-                            value_538 = 0;
+                        int32_t value_539 = 0;
+                        if (value_536->bits == 8) {
+                            value_539 = 0;
                         } else {
-                            int32_t value_539 = 0;
-                            if (value_535->bits == 16) {
-                                value_539 = 2;
+                            int32_t value_540 = 0;
+                            if (value_536->bits == 16) {
+                                value_540 = 2;
                             } else {
-                                int32_t value_540 = 0;
-                                if (value_535->bits == 32) {
-                                    value_540 = 4;
+                                int32_t value_541 = 0;
+                                if (value_536->bits == 32) {
+                                    value_541 = 4;
                                 } else {
-                                    value_540 = 6;
+                                    value_541 = 6;
                                 }
-                                value_539 = value_540;
+                                value_540 = value_541;
                             }
-                            value_538 = value_539;
+                            value_539 = value_540;
                         }
-                        int32_t value_541 = value_538;
-                        int32_t value_542 = 0;
-                        if (value_535->is_signed == true) {
-                            value_542 = 1;
+                        int32_t value_542 = value_539;
+                        int32_t value_543 = 0;
+                        if (value_536->is_signed == true) {
+                            value_543 = 1;
                         } else {
-                            value_542 = 0;
+                            value_543 = 0;
                         }
-                        int32_t value_543 = value_542;
-                        value_531 = (int32_t)((uint32_t)value_541 + (uint32_t)value_543);
-                    value_532: ;
+                        int32_t value_544 = value_543;
+                        value_532 = (int32_t)((uint32_t)value_542 + (uint32_t)value_544);
+                    value_533: ;
                     }
-                    int32_t value_544 = value_531;
-                    if (value_544 < 0 || value_523 < 0 || value_525 < 0) {
-                        value_520 = -1;
-                        goto value_521;
+                    int32_t value_545 = value_532;
+                    if (value_545 < 0 || value_524 < 0 || value_526 < 0) {
+                        value_521 = -1;
+                        goto value_522;
                     }
-                    int32_t value_545 = 0;
+                    int32_t value_546 = 0;
                     {
-                        int32_t value_547 = value_544;
-                        value_545 = zir_lower_UnsignedOf(zir_lower_ziKBits(value_547));
+                        int32_t value_548 = value_545;
+                        value_546 = zir_lower_UnsignedOf(zir_lower_ziKBits(value_548));
                     }
-                    int32_t value_548 = value_545;
-                    AssemblySimd* value_549 = value_522;
-                    LirOp value_550 = (LirOp)(LirOp_Negate);
-                    int32_t value_551 = value_548;
-                    int32_t value_552 = 0;
+                    int32_t value_549 = value_546;
+                    AssemblySimd* value_550 = value_523;
+                    LirOp value_551 = (LirOp)(LirOp_Negate);
+                    int32_t value_552 = value_549;
+                    int32_t value_553 = 0;
                     {
-                        AssemblySimd* value_554 = value_522;
-                        int32_t value_555 = value_523;
-                        int32_t value_556 = value_548;
-                        value_552 = zir_lower_Convert(value_554->program, value_554->function, value_555, value_556, value_554->span);
+                        AssemblySimd* value_555 = value_523;
+                        int32_t value_556 = value_524;
+                        int32_t value_557 = value_549;
+                        value_553 = zir_lower_Convert(value_555->program, value_555->function, value_556, value_557, value_555->span);
                     }
-                    int32_t value_557 = 0;
+                    int32_t value_558 = 0;
                     {
-                        AssemblySimd* value_559 = value_549;
-                        LirOp value_560 = (LirOp)(value_550);
-                        int32_t value_561 = value_551;
+                        AssemblySimd* value_560 = value_550;
+                        LirOp value_561 = (LirOp)(value_551);
                         int32_t value_562 = value_552;
-                        if (value_562 < 0) {
-                            value_557 = -1;
-                            goto value_558;
+                        int32_t value_563 = value_553;
+                        if (value_563 < 0) {
+                            value_558 = -1;
+                            goto value_559;
                         }
-                        value_557 = zir_lower_Emit(value_559->program, value_559->function, value_560, value_561, &(value_562), 1, -1, value_559->span);
-                    value_558: ;
+                        value_558 = zir_lower_Emit(value_560->program, value_560->function, value_561, value_562, &(value_563), 1, -1, value_560->span);
+                    value_559: ;
                     }
-                    int32_t value_563 = value_557;
-                    int32_t value_564 = 0;
+                    int32_t value_564 = value_558;
+                    int32_t value_565 = 0;
                     {
-                        AssemblySimd* value_566 = value_522;
-                        int32_t value_567 = value_524;
-                        int32_t value_568 = value_544;
-                        bool value_569 = zir_lower_ziKFloat(value_568);
-                        if (value_569 == true) {
-                            value_564 = zir_lower_SimdOne(value_566, LirOp_Bitcast, zir_lower_SimdUnsigned(value_568), value_567);
-                            goto value_565;
+                        AssemblySimd* value_567 = value_523;
+                        int32_t value_568 = value_525;
+                        int32_t value_569 = value_545;
+                        bool value_570 = zir_lower_ziKFloat(value_569);
+                        if (value_570 == true) {
+                            value_565 = zir_lower_SimdOne(value_567, LirOp_Bitcast, zir_lower_SimdUnsigned(value_569), value_568);
+                            goto value_566;
                         }
-                        value_564 = zir_lower_SimdCast(value_566, value_567, zir_lower_SimdUnsigned(value_568));
-                    value_565: ;
+                        value_565 = zir_lower_SimdCast(value_567, value_568, zir_lower_SimdUnsigned(value_569));
+                    value_566: ;
                     }
-                    int32_t value_570 = value_564;
-                    int32_t value_571 = 0;
+                    int32_t value_571 = value_565;
+                    int32_t value_572 = 0;
                     {
-                        AssemblySimd* value_573 = value_522;
-                        int32_t value_574 = value_525;
-                        int32_t value_575 = value_544;
-                        bool value_576 = zir_lower_ziKFloat(value_575);
-                        if (value_576 == true) {
-                            value_571 = zir_lower_SimdOne(value_573, LirOp_Bitcast, zir_lower_SimdUnsigned(value_575), value_574);
-                            goto value_572;
+                        AssemblySimd* value_574 = value_523;
+                        int32_t value_575 = value_526;
+                        int32_t value_576 = value_545;
+                        bool value_577 = zir_lower_ziKFloat(value_576);
+                        if (value_577 == true) {
+                            value_572 = zir_lower_SimdOne(value_574, LirOp_Bitcast, zir_lower_SimdUnsigned(value_576), value_575);
+                            goto value_573;
                         }
-                        value_571 = zir_lower_SimdCast(value_573, value_574, zir_lower_SimdUnsigned(value_575));
-                    value_572: ;
+                        value_572 = zir_lower_SimdCast(value_574, value_575, zir_lower_SimdUnsigned(value_576));
+                    value_573: ;
                     }
-                    int32_t value_577 = value_571;
-                    AssemblySimd* value_578 = value_522;
-                    LirOp value_579 = (LirOp)(LirOp_BitAnd);
-                    int32_t value_580 = value_548;
-                    int32_t value_581 = 0;
+                    int32_t value_578 = value_572;
+                    AssemblySimd* value_579 = value_523;
+                    LirOp value_580 = (LirOp)(LirOp_BitAnd);
+                    int32_t value_581 = value_549;
+                    int32_t value_582 = 0;
                     {
-                        AssemblySimd* value_583 = value_522;
-                        LirOp value_584 = (LirOp)(LirOp_BitXor);
-                        int32_t value_585 = value_548;
-                        int32_t value_586 = value_570;
-                        int32_t value_587 = value_577;
-                        if (value_586 < 0 || value_587 < 0) {
-                            value_581 = -1;
-                            goto value_582;
+                        AssemblySimd* value_584 = value_523;
+                        LirOp value_585 = (LirOp)(LirOp_BitXor);
+                        int32_t value_586 = value_549;
+                        int32_t value_587 = value_571;
+                        int32_t value_588 = value_578;
+                        if (value_587 < 0 || value_588 < 0) {
+                            value_582 = -1;
+                            goto value_583;
                         }
-                        void* value_588 = zir_lower_Allocate(value_583->program, 2, sizeof(int32_t));
-                        int32_t* value_589 = (int32_t*)(value_588);
-                        if (value_589 == ((void *)0)) {
-                            value_581 = -1;
-                            goto value_582;
+                        void* value_589 = zir_lower_Allocate(value_584->program, 2, sizeof(int32_t));
+                        int32_t* value_590 = (int32_t*)(value_589);
+                        if (value_590 == ((void *)0)) {
+                            value_582 = -1;
+                            goto value_583;
                         }
-                        int32_t* value_590 = &(value_589[0]);
-                        (*value_590) = value_586;
-                        int32_t* value_591 = &(value_589[1]);
+                        int32_t* value_591 = &(value_590[0]);
                         (*value_591) = value_587;
-                        value_581 = zir_lower_Emit(value_583->program, value_583->function, value_584, value_585, value_589, 2, -1, value_583->span);
-                    value_582: ;
+                        int32_t* value_592 = &(value_590[1]);
+                        (*value_592) = value_588;
+                        value_582 = zir_lower_Emit(value_584->program, value_584->function, value_585, value_586, value_590, 2, -1, value_584->span);
+                    value_583: ;
                     }
-                    int32_t value_592 = 0;
+                    int32_t value_593 = 0;
                     {
-                        AssemblySimd* value_594 = value_578;
-                        LirOp value_595 = (LirOp)(value_579);
-                        int32_t value_596 = value_580;
+                        AssemblySimd* value_595 = value_579;
+                        LirOp value_596 = (LirOp)(value_580);
                         int32_t value_597 = value_581;
-                        int32_t value_598 = value_563;
-                        if (value_597 < 0 || value_598 < 0) {
-                            value_592 = -1;
-                            goto value_593;
+                        int32_t value_598 = value_582;
+                        int32_t value_599 = value_564;
+                        if (value_598 < 0 || value_599 < 0) {
+                            value_593 = -1;
+                            goto value_594;
                         }
-                        void* value_599 = zir_lower_Allocate(value_594->program, 2, sizeof(int32_t));
-                        int32_t* value_600 = (int32_t*)(value_599);
-                        if (value_600 == ((void *)0)) {
-                            value_592 = -1;
-                            goto value_593;
+                        void* value_600 = zir_lower_Allocate(value_595->program, 2, sizeof(int32_t));
+                        int32_t* value_601 = (int32_t*)(value_600);
+                        if (value_601 == ((void *)0)) {
+                            value_593 = -1;
+                            goto value_594;
                         }
-                        int32_t* value_601 = &(value_600[0]);
-                        (*value_601) = value_597;
-                        int32_t* value_602 = &(value_600[1]);
+                        int32_t* value_602 = &(value_601[0]);
                         (*value_602) = value_598;
-                        value_592 = zir_lower_Emit(value_594->program, value_594->function, value_595, value_596, value_600, 2, -1, value_594->span);
-                    value_593: ;
+                        int32_t* value_603 = &(value_601[1]);
+                        (*value_603) = value_599;
+                        value_593 = zir_lower_Emit(value_595->program, value_595->function, value_596, value_597, value_601, 2, -1, value_595->span);
+                    value_594: ;
                     }
-                    int32_t value_603 = value_592;
-                    AssemblySimd* value_604 = value_522;
-                    int32_t value_605 = 0;
+                    int32_t value_604 = value_593;
+                    AssemblySimd* value_605 = value_523;
+                    int32_t value_606 = 0;
                     {
-                        AssemblySimd* value_607 = value_522;
-                        LirOp value_608 = (LirOp)(LirOp_BitXor);
-                        int32_t value_609 = value_548;
-                        int32_t value_610 = value_577;
-                        int32_t value_611 = value_603;
-                        if (value_610 < 0 || value_611 < 0) {
-                            value_605 = -1;
-                            goto value_606;
+                        AssemblySimd* value_608 = value_523;
+                        LirOp value_609 = (LirOp)(LirOp_BitXor);
+                        int32_t value_610 = value_549;
+                        int32_t value_611 = value_578;
+                        int32_t value_612 = value_604;
+                        if (value_611 < 0 || value_612 < 0) {
+                            value_606 = -1;
+                            goto value_607;
                         }
-                        void* value_612 = zir_lower_Allocate(value_607->program, 2, sizeof(int32_t));
-                        int32_t* value_613 = (int32_t*)(value_612);
-                        if (value_613 == ((void *)0)) {
-                            value_605 = -1;
-                            goto value_606;
+                        void* value_613 = zir_lower_Allocate(value_608->program, 2, sizeof(int32_t));
+                        int32_t* value_614 = (int32_t*)(value_613);
+                        if (value_614 == ((void *)0)) {
+                            value_606 = -1;
+                            goto value_607;
                         }
-                        int32_t* value_614 = &(value_613[0]);
-                        (*value_614) = value_610;
-                        int32_t* value_615 = &(value_613[1]);
+                        int32_t* value_615 = &(value_614[0]);
                         (*value_615) = value_611;
-                        value_605 = zir_lower_Emit(value_607->program, value_607->function, value_608, value_609, value_613, 2, -1, value_607->span);
-                    value_606: ;
+                        int32_t* value_616 = &(value_614[1]);
+                        (*value_616) = value_612;
+                        value_606 = zir_lower_Emit(value_608->program, value_608->function, value_609, value_610, value_614, 2, -1, value_608->span);
+                    value_607: ;
                     }
-                    int32_t value_616 = 0;
+                    int32_t value_617 = 0;
                     {
-                        AssemblySimd* value_618 = value_604;
-                        int32_t value_619 = value_605;
-                        int32_t value_620 = value_544;
-                        int32_t value_621 = zir_lower_SimdLaneType(value_618, value_620);
-                        bool value_622 = zir_lower_ziKFloat(value_620);
-                        if (value_622 == true) {
-                            value_616 = zir_lower_SimdOne(value_618, LirOp_Bitcast, value_621, value_619);
-                            goto value_617;
+                        AssemblySimd* value_619 = value_605;
+                        int32_t value_620 = value_606;
+                        int32_t value_621 = value_545;
+                        int32_t value_622 = zir_lower_SimdLaneType(value_619, value_621);
+                        bool value_623 = zir_lower_ziKFloat(value_621);
+                        if (value_623 == true) {
+                            value_617 = zir_lower_SimdOne(value_619, LirOp_Bitcast, value_622, value_620);
+                            goto value_618;
                         }
-                        value_616 = zir_lower_SimdCast(value_618, value_619, value_621);
-                    value_617: ;
+                        value_617 = zir_lower_SimdCast(value_619, value_620, value_622);
+                    value_618: ;
                     }
-                    value_520 = value_616;
-                value_521: ;
+                    value_521 = value_617;
+                value_522: ;
                 }
-                value_391 = value_520;
+                value_392 = value_521;
             }
             lane = (int64_t)((uint64_t)lane + UINT64_C(1));
         }
         int32_t chosen = best;
         if (id == 54) {
-            chosen = value_391;
+            chosen = value_392;
         }
-        AssemblySimd* value_623 = s;
-        int32_t value_624 = type;
-        int32_t value_625 = 0;
+        AssemblySimd* value_624 = s;
+        int32_t value_625 = type;
+        int32_t value_626 = 0;
         {
-            AssemblySimd* value_627 = value_623;
-            int32_t value_628 = chosen;
-            int32_t value_629 = value_624;
-            value_625 = zir_lower_Convert(value_627->program, value_627->function, value_628, value_629, value_627->span);
+            AssemblySimd* value_628 = value_624;
+            int32_t value_629 = chosen;
+            int32_t value_630 = value_625;
+            value_626 = zir_lower_Convert(value_628->program, value_628->function, value_629, value_630, value_628->span);
         }
-        return value_625;
+        return value_626;
     }
     if (((LirTypeKind)(result->kind)) != LirTypeKind_Array || r < 0) {
-        AssemblyProgram* value_630 = program;
-        ZirSourceSpan value_631 = s->span;
-        String value_632 = StringLiteral("invalid checked vector result");
-        int32_t value_633 = 0;
+        AssemblyProgram* value_631 = program;
+        ZirSourceSpan value_632 = s->span;
+        String value_633 = StringLiteral("invalid checked vector result");
+        int32_t value_634 = 0;
         {
-            AssemblyProgram* value_635 = value_630;
-            ZirSourceSpan value_636 = value_631;
-            String value_637 = value_632;
-            if (value_635->failed == 0) {
-                zir_lower_SayTarget(value_636, StringLiteral("assembly.lower"), value_637);
+            AssemblyProgram* value_636 = value_631;
+            ZirSourceSpan value_637 = value_632;
+            String value_638 = value_633;
+            if (value_636->failed == 0) {
+                zir_lower_SayTarget(value_637, StringLiteral("assembly.lower"), value_638);
             }
-            int32_t* value_638 = &(value_635->failed);
-            (*value_638) = 1;
-            value_633 = -1;
+            int32_t* value_639 = &(value_636->failed);
+            (*value_639) = 1;
+            value_634 = -1;
         }
-        return value_633;
+        return value_634;
     }
     if (id == 1 || id == 2 || id == 3 || id == 4) {
         LirOp scalar = (LirOp)(LirOp_Add);
@@ -26136,856 +25757,856 @@ zir_lower_Simd(AssemblyProgram* program, AssemblyFunction* function, ZirExpr* ex
         }
         int64_t lane = 0LL;
         while (lane < (int64_t)(an)) {
-            int32_t* value_639 = &(out[lane]);
-            AssemblySimd* value_640 = s;
-            int32_t value_641 = (a->lanes)[lane];
-            int32_t value_642 = (b->lanes)[lane];
-            int32_t value_643 = 0;
+            int32_t* value_640 = &(out[lane]);
+            AssemblySimd* value_641 = s;
+            int32_t value_642 = (a->lanes)[lane];
+            int32_t value_643 = (b->lanes)[lane];
+            int32_t value_644 = 0;
             {
-                AssemblySimd* value_645 = value_640;
-                LirOp value_646 = (LirOp)(scalar);
-                int32_t value_647 = at;
-                int32_t value_648 = value_641;
+                AssemblySimd* value_646 = value_641;
+                LirOp value_647 = (LirOp)(scalar);
+                int32_t value_648 = at;
                 int32_t value_649 = value_642;
-                if (value_648 < 0 || value_649 < 0) {
-                    value_643 = -1;
-                    goto value_644;
+                int32_t value_650 = value_643;
+                if (value_649 < 0 || value_650 < 0) {
+                    value_644 = -1;
+                    goto value_645;
                 }
-                void* value_650 = zir_lower_Allocate(value_645->program, 2, sizeof(int32_t));
-                int32_t* value_651 = (int32_t*)(value_650);
-                if (value_651 == ((void *)0)) {
-                    value_643 = -1;
-                    goto value_644;
+                void* value_651 = zir_lower_Allocate(value_646->program, 2, sizeof(int32_t));
+                int32_t* value_652 = (int32_t*)(value_651);
+                if (value_652 == ((void *)0)) {
+                    value_644 = -1;
+                    goto value_645;
                 }
-                int32_t* value_652 = &(value_651[0]);
-                (*value_652) = value_648;
-                int32_t* value_653 = &(value_651[1]);
+                int32_t* value_653 = &(value_652[0]);
                 (*value_653) = value_649;
-                value_643 = zir_lower_Emit(value_645->program, value_645->function, value_646, value_647, value_651, 2, -1, value_645->span);
-            value_644: ;
+                int32_t* value_654 = &(value_652[1]);
+                (*value_654) = value_650;
+                value_644 = zir_lower_Emit(value_646->program, value_646->function, value_647, value_648, value_652, 2, -1, value_646->span);
+            value_645: ;
             }
-            (*value_639) = value_643;
+            (*value_640) = value_644;
             lane = (int64_t)((uint64_t)lane + UINT64_C(1));
         }
     } else if (id == 5 || id == 6) {
         int64_t lane = 0LL;
         while (lane < (int64_t)(an)) {
-            LirOp value_654 = (LirOp)(LirOp_Subtract);
+            LirOp value_655 = (LirOp)(LirOp_Subtract);
             if (id == 5) {
-                value_654 = LirOp_Add;
+                value_655 = LirOp_Add;
             }
-            int32_t* value_655 = &(out[lane]);
-            AssemblySimd* value_656 = s;
+            int32_t* value_656 = &(out[lane]);
             AssemblySimd* value_657 = s;
-            LirOp value_658 = (LirOp)(value_654);
-            AssemblySimd* value_659 = s;
-            int32_t value_660 = (a->lanes)[lane];
-            int32_t value_661 = 0;
+            AssemblySimd* value_658 = s;
+            LirOp value_659 = (LirOp)(value_655);
+            AssemblySimd* value_660 = s;
+            int32_t value_661 = (a->lanes)[lane];
+            int32_t value_662 = 0;
             {
-                AssemblySimd* value_663 = value_659;
-                int32_t value_664 = value_660;
-                int32_t value_665 = 6;
-                value_661 = zir_lower_Convert(value_663->program, value_663->function, value_664, value_665, value_663->span);
+                AssemblySimd* value_664 = value_660;
+                int32_t value_665 = value_661;
+                int32_t value_666 = 6;
+                value_662 = zir_lower_Convert(value_664->program, value_664->function, value_665, value_666, value_664->span);
             }
-            int32_t value_666 = value_661;
-            AssemblySimd* value_667 = s;
-            int32_t value_668 = (b->lanes)[lane];
-            int32_t value_669 = 0;
+            int32_t value_667 = value_662;
+            AssemblySimd* value_668 = s;
+            int32_t value_669 = (b->lanes)[lane];
+            int32_t value_670 = 0;
             {
-                AssemblySimd* value_671 = value_667;
-                int32_t value_672 = value_668;
-                int32_t value_673 = 6;
-                value_669 = zir_lower_Convert(value_671->program, value_671->function, value_672, value_673, value_671->span);
+                AssemblySimd* value_672 = value_668;
+                int32_t value_673 = value_669;
+                int32_t value_674 = 6;
+                value_670 = zir_lower_Convert(value_672->program, value_672->function, value_673, value_674, value_672->span);
             }
-            int32_t value_674 = 0;
+            int32_t value_675 = 0;
             {
-                AssemblySimd* value_676 = value_657;
-                LirOp value_677 = (LirOp)(value_658);
-                int32_t value_678 = 6;
-                int32_t value_679 = value_666;
-                int32_t value_680 = value_669;
-                if (value_679 < 0 || value_680 < 0) {
-                    value_674 = -1;
-                    goto value_675;
+                AssemblySimd* value_677 = value_658;
+                LirOp value_678 = (LirOp)(value_659);
+                int32_t value_679 = 6;
+                int32_t value_680 = value_667;
+                int32_t value_681 = value_670;
+                if (value_680 < 0 || value_681 < 0) {
+                    value_675 = -1;
+                    goto value_676;
                 }
-                void* value_681 = zir_lower_Allocate(value_676->program, 2, sizeof(int32_t));
-                int32_t* value_682 = (int32_t*)(value_681);
-                if (value_682 == ((void *)0)) {
-                    value_674 = -1;
-                    goto value_675;
+                void* value_682 = zir_lower_Allocate(value_677->program, 2, sizeof(int32_t));
+                int32_t* value_683 = (int32_t*)(value_682);
+                if (value_683 == ((void *)0)) {
+                    value_675 = -1;
+                    goto value_676;
                 }
-                int32_t* value_683 = &(value_682[0]);
-                (*value_683) = value_679;
-                int32_t* value_684 = &(value_682[1]);
+                int32_t* value_684 = &(value_683[0]);
                 (*value_684) = value_680;
-                value_674 = zir_lower_Emit(value_676->program, value_676->function, value_677, value_678, value_682, 2, -1, value_676->span);
-            value_675: ;
+                int32_t* value_685 = &(value_683[1]);
+                (*value_685) = value_681;
+                value_675 = zir_lower_Emit(value_677->program, value_677->function, value_678, value_679, value_683, 2, -1, value_677->span);
+            value_676: ;
             }
-            int32_t value_685 = 0;
+            int32_t value_686 = 0;
             {
-                AssemblySimd* value_687 = value_656;
-                int32_t value_688 = value_674;
-                int32_t value_689 = ak;
-                int32_t value_690 = 0;
+                AssemblySimd* value_688 = value_657;
+                int32_t value_689 = value_675;
+                int32_t value_690 = ak;
+                int32_t value_691 = 0;
                 {
-                    AssemblySimd* value_692 = value_687;
-                    int32_t value_693 = value_688;
-                    if (value_693 < 0 || value_692->program->failed != 0) {
-                        value_690 = -1;
-                        goto value_691;
+                    AssemblySimd* value_693 = value_688;
+                    int32_t value_694 = value_689;
+                    if (value_694 < 0 || value_693->program->failed != 0) {
+                        value_691 = -1;
+                        goto value_692;
                     }
-                    value_690 = value_692->function->values.data[value_693];
-                value_691: ;
+                    value_691 = value_693->function->values.data[value_694];
+                value_692: ;
                 }
-                int32_t value_694 = value_690;
-                if (value_694 < 0) {
-                    value_685 = -1;
-                    goto value_686;
+                int32_t value_695 = value_691;
+                if (value_695 < 0) {
+                    value_686 = -1;
+                    goto value_687;
                 }
-                AssemblyProgram* value_695 = value_687->program;
-                LirType* value_696 = (void *)0;
+                AssemblyProgram* value_696 = value_688->program;
+                LirType* value_697 = (void *)0;
                 {
-                    AssemblyProgram* value_698 = value_695;
-                    int32_t value_699 = value_694;
-                    value_696 = &(value_698->types.data[value_699]);
+                    AssemblyProgram* value_699 = value_696;
+                    int32_t value_700 = value_695;
+                    value_697 = &(value_699->types.data[value_700]);
                 }
-                bool value_700 = value_696->is_signed;
-                uint64_t value_701 = 0;
+                bool value_701 = value_697->is_signed;
+                uint64_t value_702 = 0;
                 {
-                    int32_t value_703 = value_689;
-                    int32_t value_704 = zir_lower_ziKBits(value_703);
-                    if (value_704 >= 64) {
-                        value_701 = 18446744073709551615ULL;
-                        goto value_702;
+                    int32_t value_704 = value_690;
+                    int32_t value_705 = zir_lower_ziKBits(value_704);
+                    if (value_705 >= 64) {
+                        value_702 = 18446744073709551615ULL;
+                        goto value_703;
                     }
-                    value_701 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(value_704)), 64))) - UINT64_C(1));
-                value_702: ;
+                    value_702 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(value_705)), 64))) - UINT64_C(1));
+                value_703: ;
                 }
-                uint64_t value_705 = value_701;
-                bool value_706 = false;
+                uint64_t value_706 = value_702;
+                bool value_707 = false;
                 {
-                    int32_t value_708 = value_689;
-                    value_706 = value_708 <= 7 && ((int32_t)((uint32_t)value_708 & 1u)) == 1;
+                    int32_t value_709 = value_690;
+                    value_707 = value_709 <= 7 && ((int32_t)((uint32_t)value_709 & 1u)) == 1;
                 }
-                if (value_706 == true) {
-                    uint64_t value_709 = 0;
+                if (value_707 == true) {
+                    uint64_t value_710 = 0;
                     {
-                        int32_t value_711 = value_689;
-                        int32_t value_712 = zir_lower_ziKBits(value_711);
-                        if (value_712 >= 64) {
-                            value_709 = 18446744073709551615ULL;
-                            goto value_710;
+                        int32_t value_712 = value_690;
+                        int32_t value_713 = zir_lower_ziKBits(value_712);
+                        if (value_713 >= 64) {
+                            value_710 = 18446744073709551615ULL;
+                            goto value_711;
                         }
-                        value_709 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(value_712)), 64))) - UINT64_C(1));
-                    value_710: ;
+                        value_710 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(value_713)), 64))) - UINT64_C(1));
+                    value_711: ;
                     }
-                    value_705 = value_709 >> 1;
+                    value_706 = value_710 >> 1;
                 }
-                int32_t value_713 = 0;
+                int32_t value_714 = 0;
                 {
-                    AssemblySimd* value_715 = value_687;
-                    int32_t value_716 = value_694;
-                    uint64_t value_717 = value_705;
-                    value_713 = zir_lower_Constant(value_715->program, value_715->function, value_716, value_717, value_715->span);
+                    AssemblySimd* value_716 = value_688;
+                    int32_t value_717 = value_695;
+                    uint64_t value_718 = value_706;
+                    value_714 = zir_lower_Constant(value_716->program, value_716->function, value_717, value_718, value_716->span);
                 }
-                int32_t value_718 = value_713;
-                AssemblySimd* value_719 = value_687;
-                int32_t value_720 = 0;
+                int32_t value_719 = value_714;
+                AssemblySimd* value_720 = value_688;
+                int32_t value_721 = 0;
                 {
-                    AssemblySimd* value_722 = value_687;
-                    LirOp value_723 = (LirOp)(LirOp_Greater);
-                    int32_t value_724 = 1;
-                    int32_t value_725 = value_688;
-                    int32_t value_726 = value_718;
-                    if (value_725 < 0 || value_726 < 0) {
-                        value_720 = -1;
-                        goto value_721;
+                    AssemblySimd* value_723 = value_688;
+                    LirOp value_724 = (LirOp)(LirOp_Greater);
+                    int32_t value_725 = 1;
+                    int32_t value_726 = value_689;
+                    int32_t value_727 = value_719;
+                    if (value_726 < 0 || value_727 < 0) {
+                        value_721 = -1;
+                        goto value_722;
                     }
-                    void* value_727 = zir_lower_Allocate(value_722->program, 2, sizeof(int32_t));
-                    int32_t* value_728 = (int32_t*)(value_727);
-                    if (value_728 == ((void *)0)) {
-                        value_720 = -1;
-                        goto value_721;
+                    void* value_728 = zir_lower_Allocate(value_723->program, 2, sizeof(int32_t));
+                    int32_t* value_729 = (int32_t*)(value_728);
+                    if (value_729 == ((void *)0)) {
+                        value_721 = -1;
+                        goto value_722;
                     }
-                    int32_t* value_729 = &(value_728[0]);
-                    (*value_729) = value_725;
-                    int32_t* value_730 = &(value_728[1]);
+                    int32_t* value_730 = &(value_729[0]);
                     (*value_730) = value_726;
-                    value_720 = zir_lower_Emit(value_722->program, value_722->function, value_723, value_724, value_728, 2, -1, value_722->span);
-                value_721: ;
+                    int32_t* value_731 = &(value_729[1]);
+                    (*value_731) = value_727;
+                    value_721 = zir_lower_Emit(value_723->program, value_723->function, value_724, value_725, value_729, 2, -1, value_723->span);
+                value_722: ;
                 }
-                int32_t value_731 = 0;
+                int32_t value_732 = 0;
                 {
-                    AssemblySimd* value_733 = value_719;
-                    int32_t value_734 = value_720;
-                    int32_t value_735 = value_718;
-                    int32_t value_736 = value_688;
-                    int32_t value_737 = zir_lower_SimdKind(value_733, zir_lower_SimdType(value_733, value_735));
-                    if (value_737 < 0 || value_734 < 0 || value_736 < 0) {
-                        value_731 = -1;
-                        goto value_732;
+                    AssemblySimd* value_734 = value_720;
+                    int32_t value_735 = value_721;
+                    int32_t value_736 = value_719;
+                    int32_t value_737 = value_689;
+                    int32_t value_738 = zir_lower_SimdKind(value_734, zir_lower_SimdType(value_734, value_736));
+                    if (value_738 < 0 || value_735 < 0 || value_737 < 0) {
+                        value_732 = -1;
+                        goto value_733;
                     }
-                    int32_t value_738 = zir_lower_SimdUnsigned(value_737);
-                    int32_t value_739 = zir_lower_SimdOne(value_733, LirOp_Negate, value_738, zir_lower_SimdCast(value_733, value_734, value_738));
-                    int32_t value_740 = zir_lower_SimdBits(value_733, value_735, value_737);
-                    int32_t value_741 = zir_lower_SimdBits(value_733, value_736, value_737);
-                    int32_t value_742 = zir_lower_SimdTwo(value_733, LirOp_BitAnd, value_738, zir_lower_SimdTwo(value_733, LirOp_BitXor, value_738, value_740, value_741), value_739);
-                    value_731 = zir_lower_SimdUnbits(value_733, zir_lower_SimdTwo(value_733, LirOp_BitXor, value_738, value_741, value_742), value_737);
-                value_732: ;
+                    int32_t value_739 = zir_lower_SimdUnsigned(value_738);
+                    int32_t value_740 = zir_lower_SimdOne(value_734, LirOp_Negate, value_739, zir_lower_SimdCast(value_734, value_735, value_739));
+                    int32_t value_741 = zir_lower_SimdBits(value_734, value_736, value_738);
+                    int32_t value_742 = zir_lower_SimdBits(value_734, value_737, value_738);
+                    int32_t value_743 = zir_lower_SimdTwo(value_734, LirOp_BitAnd, value_739, zir_lower_SimdTwo(value_734, LirOp_BitXor, value_739, value_741, value_742), value_740);
+                    value_732 = zir_lower_SimdUnbits(value_734, zir_lower_SimdTwo(value_734, LirOp_BitXor, value_739, value_742, value_743), value_738);
+                value_733: ;
                 }
-                value_688 = value_731;
-                if (value_700 == true) {
-                    uint64_t value_743 = 0ULL;
-                    bool value_744 = false;
+                value_689 = value_732;
+                if (value_701 == true) {
+                    uint64_t value_744 = 0ULL;
+                    bool value_745 = false;
                     {
-                        int32_t value_746 = value_689;
-                        value_744 = value_746 <= 7 && ((int32_t)((uint32_t)value_746 & 1u)) == 1;
+                        int32_t value_747 = value_690;
+                        value_745 = value_747 <= 7 && ((int32_t)((uint32_t)value_747 & 1u)) == 1;
                     }
-                    if (value_744 == true) {
-                        value_743 = (uint64_t)~(uint64_t)value_705;
+                    if (value_745 == true) {
+                        value_744 = (uint64_t)~(uint64_t)value_706;
                     }
-                    int32_t value_747 = 0;
+                    int32_t value_748 = 0;
                     {
-                        AssemblySimd* value_749 = value_687;
-                        int32_t value_750 = value_694;
-                        uint64_t value_751 = value_743;
-                        value_747 = zir_lower_Constant(value_749->program, value_749->function, value_750, value_751, value_749->span);
+                        AssemblySimd* value_750 = value_688;
+                        int32_t value_751 = value_695;
+                        uint64_t value_752 = value_744;
+                        value_748 = zir_lower_Constant(value_750->program, value_750->function, value_751, value_752, value_750->span);
                     }
-                    int32_t value_752 = value_747;
-                    AssemblySimd* value_753 = value_687;
-                    int32_t value_754 = 0;
+                    int32_t value_753 = value_748;
+                    AssemblySimd* value_754 = value_688;
+                    int32_t value_755 = 0;
                     {
-                        AssemblySimd* value_756 = value_687;
-                        LirOp value_757 = (LirOp)(LirOp_Less);
-                        int32_t value_758 = 1;
-                        int32_t value_759 = value_688;
-                        int32_t value_760 = value_752;
-                        if (value_759 < 0 || value_760 < 0) {
-                            value_754 = -1;
-                            goto value_755;
+                        AssemblySimd* value_757 = value_688;
+                        LirOp value_758 = (LirOp)(LirOp_Less);
+                        int32_t value_759 = 1;
+                        int32_t value_760 = value_689;
+                        int32_t value_761 = value_753;
+                        if (value_760 < 0 || value_761 < 0) {
+                            value_755 = -1;
+                            goto value_756;
                         }
-                        void* value_761 = zir_lower_Allocate(value_756->program, 2, sizeof(int32_t));
-                        int32_t* value_762 = (int32_t*)(value_761);
-                        if (value_762 == ((void *)0)) {
-                            value_754 = -1;
-                            goto value_755;
+                        void* value_762 = zir_lower_Allocate(value_757->program, 2, sizeof(int32_t));
+                        int32_t* value_763 = (int32_t*)(value_762);
+                        if (value_763 == ((void *)0)) {
+                            value_755 = -1;
+                            goto value_756;
                         }
-                        int32_t* value_763 = &(value_762[0]);
-                        (*value_763) = value_759;
-                        int32_t* value_764 = &(value_762[1]);
+                        int32_t* value_764 = &(value_763[0]);
                         (*value_764) = value_760;
-                        value_754 = zir_lower_Emit(value_756->program, value_756->function, value_757, value_758, value_762, 2, -1, value_756->span);
-                    value_755: ;
+                        int32_t* value_765 = &(value_763[1]);
+                        (*value_765) = value_761;
+                        value_755 = zir_lower_Emit(value_757->program, value_757->function, value_758, value_759, value_763, 2, -1, value_757->span);
+                    value_756: ;
                     }
-                    int32_t value_765 = 0;
+                    int32_t value_766 = 0;
                     {
-                        AssemblySimd* value_767 = value_753;
-                        int32_t value_768 = value_754;
-                        int32_t value_769 = value_752;
-                        int32_t value_770 = value_688;
-                        int32_t value_771 = zir_lower_SimdKind(value_767, zir_lower_SimdType(value_767, value_769));
-                        if (value_771 < 0 || value_768 < 0 || value_770 < 0) {
-                            value_765 = -1;
-                            goto value_766;
+                        AssemblySimd* value_768 = value_754;
+                        int32_t value_769 = value_755;
+                        int32_t value_770 = value_753;
+                        int32_t value_771 = value_689;
+                        int32_t value_772 = zir_lower_SimdKind(value_768, zir_lower_SimdType(value_768, value_770));
+                        if (value_772 < 0 || value_769 < 0 || value_771 < 0) {
+                            value_766 = -1;
+                            goto value_767;
                         }
-                        int32_t value_772 = zir_lower_SimdUnsigned(value_771);
-                        int32_t value_773 = zir_lower_SimdOne(value_767, LirOp_Negate, value_772, zir_lower_SimdCast(value_767, value_768, value_772));
-                        int32_t value_774 = zir_lower_SimdBits(value_767, value_769, value_771);
-                        int32_t value_775 = zir_lower_SimdBits(value_767, value_770, value_771);
-                        int32_t value_776 = zir_lower_SimdTwo(value_767, LirOp_BitAnd, value_772, zir_lower_SimdTwo(value_767, LirOp_BitXor, value_772, value_774, value_775), value_773);
-                        value_765 = zir_lower_SimdUnbits(value_767, zir_lower_SimdTwo(value_767, LirOp_BitXor, value_772, value_775, value_776), value_771);
-                    value_766: ;
+                        int32_t value_773 = zir_lower_SimdUnsigned(value_772);
+                        int32_t value_774 = zir_lower_SimdOne(value_768, LirOp_Negate, value_773, zir_lower_SimdCast(value_768, value_769, value_773));
+                        int32_t value_775 = zir_lower_SimdBits(value_768, value_770, value_772);
+                        int32_t value_776 = zir_lower_SimdBits(value_768, value_771, value_772);
+                        int32_t value_777 = zir_lower_SimdTwo(value_768, LirOp_BitAnd, value_773, zir_lower_SimdTwo(value_768, LirOp_BitXor, value_773, value_775, value_776), value_774);
+                        value_766 = zir_lower_SimdUnbits(value_768, zir_lower_SimdTwo(value_768, LirOp_BitXor, value_773, value_776, value_777), value_772);
+                    value_767: ;
                     }
-                    value_688 = value_765;
+                    value_689 = value_766;
                 }
-                AssemblySimd* value_777 = value_687;
-                int32_t value_778 = value_688;
-                int32_t value_779 = 0;
+                AssemblySimd* value_778 = value_688;
+                int32_t value_779 = value_689;
+                int32_t value_780 = 0;
                 {
-                    AssemblySimd* value_781 = value_687;
-                    int32_t value_782 = value_689;
-                    bool value_783 = zir_lower_ziKFloat(value_782);
-                    if (value_783 == true) {
-                        uint8_t* value_784 = services_Keep(StringLiteral("float64"));
-                        if (value_782 == 8) {
-                            value_784 = services_Keep(StringLiteral("float32"));
+                    AssemblySimd* value_782 = value_688;
+                    int32_t value_783 = value_690;
+                    bool value_784 = zir_lower_ziKFloat(value_783);
+                    if (value_784 == true) {
+                        uint8_t* value_785 = services_Keep(StringLiteral("float64"));
+                        if (value_783 == 8) {
+                            value_785 = services_Keep(StringLiteral("float32"));
                         }
-                        value_779 = zir_lower_TypeIn(value_781->program, value_781->function->module, value_784, value_781->span, 0);
-                        goto value_780;
+                        value_780 = zir_lower_TypeIn(value_782->program, value_782->function->module, value_785, value_782->span, 0);
+                        goto value_781;
                     }
-                    bool value_785 = zir_lower_ziKSigned(value_782);
-                    int32_t value_786 = 0;
-                    if (value_785 == true) {
-                        value_786 = 0;
+                    bool value_786 = zir_lower_ziKSigned(value_783);
+                    int32_t value_787 = 0;
+                    if (value_786 == true) {
+                        value_787 = 0;
                     } else {
-                        value_786 = 1;
+                        value_787 = 1;
                     }
-                    int32_t value_787 = value_786;
-                    value_779 = (int32_t)((uint32_t)(2u + ((uint32_t)((value_782 / 2)) * 2u)) + (uint32_t)value_787);
-                value_780: ;
+                    int32_t value_788 = value_787;
+                    value_780 = (int32_t)((uint32_t)(2u + ((uint32_t)((value_783 / 2)) * 2u)) + (uint32_t)value_788);
+                value_781: ;
                 }
-                int32_t value_788 = 0;
+                int32_t value_789 = 0;
                 {
-                    AssemblySimd* value_790 = value_777;
-                    int32_t value_791 = value_778;
+                    AssemblySimd* value_791 = value_778;
                     int32_t value_792 = value_779;
-                    value_788 = zir_lower_Convert(value_790->program, value_790->function, value_791, value_792, value_790->span);
+                    int32_t value_793 = value_780;
+                    value_789 = zir_lower_Convert(value_791->program, value_791->function, value_792, value_793, value_791->span);
                 }
-                value_685 = value_788;
-            value_686: ;
+                value_686 = value_789;
+            value_687: ;
             }
-            (*value_655) = value_685;
+            (*value_656) = value_686;
             lane = (int64_t)((uint64_t)lane + UINT64_C(1));
         }
     } else if (id == 7 || id == 8) {
         int64_t lane = 0LL;
         while (lane < (int64_t)(an)) {
-            LirOp value_793 = (LirOp)(LirOp_Greater);
+            LirOp value_794 = (LirOp)(LirOp_Greater);
             if (id == 7) {
-                value_793 = LirOp_Less;
+                value_794 = LirOp_Less;
             }
-            int32_t* value_794 = &(out[lane]);
-            AssemblySimd* value_795 = s;
+            int32_t* value_795 = &(out[lane]);
             AssemblySimd* value_796 = s;
-            int32_t value_797 = (a->lanes)[lane];
-            int32_t value_798 = (b->lanes)[lane];
-            int32_t value_799 = 0;
+            AssemblySimd* value_797 = s;
+            int32_t value_798 = (a->lanes)[lane];
+            int32_t value_799 = (b->lanes)[lane];
+            int32_t value_800 = 0;
             {
-                AssemblySimd* value_801 = value_796;
-                LirOp value_802 = (LirOp)(value_793);
-                int32_t value_803 = 1;
-                int32_t value_804 = value_797;
+                AssemblySimd* value_802 = value_797;
+                LirOp value_803 = (LirOp)(value_794);
+                int32_t value_804 = 1;
                 int32_t value_805 = value_798;
-                if (value_804 < 0 || value_805 < 0) {
-                    value_799 = -1;
-                    goto value_800;
+                int32_t value_806 = value_799;
+                if (value_805 < 0 || value_806 < 0) {
+                    value_800 = -1;
+                    goto value_801;
                 }
-                void* value_806 = zir_lower_Allocate(value_801->program, 2, sizeof(int32_t));
-                int32_t* value_807 = (int32_t*)(value_806);
-                if (value_807 == ((void *)0)) {
-                    value_799 = -1;
-                    goto value_800;
+                void* value_807 = zir_lower_Allocate(value_802->program, 2, sizeof(int32_t));
+                int32_t* value_808 = (int32_t*)(value_807);
+                if (value_808 == ((void *)0)) {
+                    value_800 = -1;
+                    goto value_801;
                 }
-                int32_t* value_808 = &(value_807[0]);
-                (*value_808) = value_804;
-                int32_t* value_809 = &(value_807[1]);
+                int32_t* value_809 = &(value_808[0]);
                 (*value_809) = value_805;
-                value_799 = zir_lower_Emit(value_801->program, value_801->function, value_802, value_803, value_807, 2, -1, value_801->span);
-            value_800: ;
+                int32_t* value_810 = &(value_808[1]);
+                (*value_810) = value_806;
+                value_800 = zir_lower_Emit(value_802->program, value_802->function, value_803, value_804, value_808, 2, -1, value_802->span);
+            value_801: ;
             }
-            int32_t value_810 = (a->lanes)[lane];
-            int32_t value_811 = (b->lanes)[lane];
-            int32_t value_812 = 0;
+            int32_t value_811 = (a->lanes)[lane];
+            int32_t value_812 = (b->lanes)[lane];
+            int32_t value_813 = 0;
             {
-                AssemblySimd* value_814 = value_795;
-                int32_t value_815 = value_799;
-                int32_t value_816 = value_810;
+                AssemblySimd* value_815 = value_796;
+                int32_t value_816 = value_800;
                 int32_t value_817 = value_811;
-                AssemblySimd* value_818 = value_814;
-                int32_t value_819 = 0;
+                int32_t value_818 = value_812;
+                AssemblySimd* value_819 = value_815;
+                int32_t value_820 = 0;
                 {
-                    AssemblySimd* value_821 = value_814;
-                    int32_t value_822 = value_816;
-                    if (value_822 < 0 || value_821->program->failed != 0) {
-                        value_819 = -1;
-                        goto value_820;
+                    AssemblySimd* value_822 = value_815;
+                    int32_t value_823 = value_817;
+                    if (value_823 < 0 || value_822->program->failed != 0) {
+                        value_820 = -1;
+                        goto value_821;
                     }
-                    value_819 = value_821->function->values.data[value_822];
-                value_820: ;
+                    value_820 = value_822->function->values.data[value_823];
+                value_821: ;
                 }
-                int32_t value_823 = 0;
+                int32_t value_824 = 0;
                 {
-                    AssemblySimd* value_825 = value_818;
-                    int32_t value_826 = value_819;
-                    if (value_826 < 0) {
-                        value_823 = -1;
-                        goto value_824;
+                    AssemblySimd* value_826 = value_819;
+                    int32_t value_827 = value_820;
+                    if (value_827 < 0) {
+                        value_824 = -1;
+                        goto value_825;
                     }
-                    LirType* value_827 = zir_lower_TypeAt(value_825->program, value_826);
-                    if (((LirTypeKind)(value_827->kind)) == LirTypeKind_Float) {
-                        int32_t value_828 = 0;
-                        if (value_827->bits == 32) {
-                            value_828 = 8;
+                    LirType* value_828 = zir_lower_TypeAt(value_826->program, value_827);
+                    if (((LirTypeKind)(value_828->kind)) == LirTypeKind_Float) {
+                        int32_t value_829 = 0;
+                        if (value_828->bits == 32) {
+                            value_829 = 8;
                         } else {
-                            value_828 = 9;
+                            value_829 = 9;
                         }
-                        int32_t value_829 = value_828;
-                        value_823 = value_829;
-                        goto value_824;
+                        int32_t value_830 = value_829;
+                        value_824 = value_830;
+                        goto value_825;
                     }
-                    if (((LirTypeKind)(value_827->kind)) != LirTypeKind_Integer) {
-                        value_823 = -1;
-                        goto value_824;
+                    if (((LirTypeKind)(value_828->kind)) != LirTypeKind_Integer) {
+                        value_824 = -1;
+                        goto value_825;
                     }
-                    int32_t value_830 = 0;
-                    if (value_827->bits == 8) {
-                        value_830 = 0;
+                    int32_t value_831 = 0;
+                    if (value_828->bits == 8) {
+                        value_831 = 0;
                     } else {
-                        int32_t value_831 = 0;
-                        if (value_827->bits == 16) {
-                            value_831 = 2;
+                        int32_t value_832 = 0;
+                        if (value_828->bits == 16) {
+                            value_832 = 2;
                         } else {
-                            int32_t value_832 = 0;
-                            if (value_827->bits == 32) {
-                                value_832 = 4;
+                            int32_t value_833 = 0;
+                            if (value_828->bits == 32) {
+                                value_833 = 4;
                             } else {
-                                value_832 = 6;
+                                value_833 = 6;
                             }
-                            value_831 = value_832;
+                            value_832 = value_833;
                         }
-                        value_830 = value_831;
+                        value_831 = value_832;
                     }
-                    int32_t value_833 = value_830;
-                    int32_t value_834 = 0;
-                    if (value_827->is_signed == true) {
-                        value_834 = 1;
+                    int32_t value_834 = value_831;
+                    int32_t value_835 = 0;
+                    if (value_828->is_signed == true) {
+                        value_835 = 1;
                     } else {
-                        value_834 = 0;
+                        value_835 = 0;
                     }
-                    int32_t value_835 = value_834;
-                    value_823 = (int32_t)((uint32_t)value_833 + (uint32_t)value_835);
-                value_824: ;
+                    int32_t value_836 = value_835;
+                    value_824 = (int32_t)((uint32_t)value_834 + (uint32_t)value_836);
+                value_825: ;
                 }
-                int32_t value_836 = value_823;
-                if (value_836 < 0 || value_815 < 0 || value_817 < 0) {
-                    value_812 = -1;
-                    goto value_813;
+                int32_t value_837 = value_824;
+                if (value_837 < 0 || value_816 < 0 || value_818 < 0) {
+                    value_813 = -1;
+                    goto value_814;
                 }
-                int32_t value_837 = 0;
+                int32_t value_838 = 0;
                 {
-                    int32_t value_839 = value_836;
-                    value_837 = zir_lower_UnsignedOf(zir_lower_ziKBits(value_839));
+                    int32_t value_840 = value_837;
+                    value_838 = zir_lower_UnsignedOf(zir_lower_ziKBits(value_840));
                 }
-                int32_t value_840 = value_837;
-                AssemblySimd* value_841 = value_814;
-                LirOp value_842 = (LirOp)(LirOp_Negate);
-                int32_t value_843 = value_840;
-                int32_t value_844 = 0;
+                int32_t value_841 = value_838;
+                AssemblySimd* value_842 = value_815;
+                LirOp value_843 = (LirOp)(LirOp_Negate);
+                int32_t value_844 = value_841;
+                int32_t value_845 = 0;
                 {
-                    AssemblySimd* value_846 = value_814;
-                    int32_t value_847 = value_815;
-                    int32_t value_848 = value_840;
-                    value_844 = zir_lower_Convert(value_846->program, value_846->function, value_847, value_848, value_846->span);
+                    AssemblySimd* value_847 = value_815;
+                    int32_t value_848 = value_816;
+                    int32_t value_849 = value_841;
+                    value_845 = zir_lower_Convert(value_847->program, value_847->function, value_848, value_849, value_847->span);
                 }
-                int32_t value_849 = 0;
+                int32_t value_850 = 0;
                 {
-                    AssemblySimd* value_851 = value_841;
-                    LirOp value_852 = (LirOp)(value_842);
-                    int32_t value_853 = value_843;
+                    AssemblySimd* value_852 = value_842;
+                    LirOp value_853 = (LirOp)(value_843);
                     int32_t value_854 = value_844;
-                    if (value_854 < 0) {
-                        value_849 = -1;
-                        goto value_850;
+                    int32_t value_855 = value_845;
+                    if (value_855 < 0) {
+                        value_850 = -1;
+                        goto value_851;
                     }
-                    value_849 = zir_lower_Emit(value_851->program, value_851->function, value_852, value_853, &(value_854), 1, -1, value_851->span);
-                value_850: ;
+                    value_850 = zir_lower_Emit(value_852->program, value_852->function, value_853, value_854, &(value_855), 1, -1, value_852->span);
+                value_851: ;
                 }
-                int32_t value_855 = value_849;
-                int32_t value_856 = 0;
+                int32_t value_856 = value_850;
+                int32_t value_857 = 0;
                 {
-                    AssemblySimd* value_858 = value_814;
-                    int32_t value_859 = value_816;
-                    int32_t value_860 = value_836;
-                    bool value_861 = zir_lower_ziKFloat(value_860);
-                    if (value_861 == true) {
-                        value_856 = zir_lower_SimdOne(value_858, LirOp_Bitcast, zir_lower_SimdUnsigned(value_860), value_859);
-                        goto value_857;
+                    AssemblySimd* value_859 = value_815;
+                    int32_t value_860 = value_817;
+                    int32_t value_861 = value_837;
+                    bool value_862 = zir_lower_ziKFloat(value_861);
+                    if (value_862 == true) {
+                        value_857 = zir_lower_SimdOne(value_859, LirOp_Bitcast, zir_lower_SimdUnsigned(value_861), value_860);
+                        goto value_858;
                     }
-                    value_856 = zir_lower_SimdCast(value_858, value_859, zir_lower_SimdUnsigned(value_860));
-                value_857: ;
+                    value_857 = zir_lower_SimdCast(value_859, value_860, zir_lower_SimdUnsigned(value_861));
+                value_858: ;
                 }
-                int32_t value_862 = value_856;
-                int32_t value_863 = 0;
+                int32_t value_863 = value_857;
+                int32_t value_864 = 0;
                 {
-                    AssemblySimd* value_865 = value_814;
-                    int32_t value_866 = value_817;
-                    int32_t value_867 = value_836;
-                    bool value_868 = zir_lower_ziKFloat(value_867);
-                    if (value_868 == true) {
-                        value_863 = zir_lower_SimdOne(value_865, LirOp_Bitcast, zir_lower_SimdUnsigned(value_867), value_866);
-                        goto value_864;
+                    AssemblySimd* value_866 = value_815;
+                    int32_t value_867 = value_818;
+                    int32_t value_868 = value_837;
+                    bool value_869 = zir_lower_ziKFloat(value_868);
+                    if (value_869 == true) {
+                        value_864 = zir_lower_SimdOne(value_866, LirOp_Bitcast, zir_lower_SimdUnsigned(value_868), value_867);
+                        goto value_865;
                     }
-                    value_863 = zir_lower_SimdCast(value_865, value_866, zir_lower_SimdUnsigned(value_867));
-                value_864: ;
+                    value_864 = zir_lower_SimdCast(value_866, value_867, zir_lower_SimdUnsigned(value_868));
+                value_865: ;
                 }
-                int32_t value_869 = value_863;
-                AssemblySimd* value_870 = value_814;
-                LirOp value_871 = (LirOp)(LirOp_BitAnd);
-                int32_t value_872 = value_840;
-                int32_t value_873 = 0;
+                int32_t value_870 = value_864;
+                AssemblySimd* value_871 = value_815;
+                LirOp value_872 = (LirOp)(LirOp_BitAnd);
+                int32_t value_873 = value_841;
+                int32_t value_874 = 0;
                 {
-                    AssemblySimd* value_875 = value_814;
-                    LirOp value_876 = (LirOp)(LirOp_BitXor);
-                    int32_t value_877 = value_840;
-                    int32_t value_878 = value_862;
-                    int32_t value_879 = value_869;
-                    if (value_878 < 0 || value_879 < 0) {
-                        value_873 = -1;
-                        goto value_874;
+                    AssemblySimd* value_876 = value_815;
+                    LirOp value_877 = (LirOp)(LirOp_BitXor);
+                    int32_t value_878 = value_841;
+                    int32_t value_879 = value_863;
+                    int32_t value_880 = value_870;
+                    if (value_879 < 0 || value_880 < 0) {
+                        value_874 = -1;
+                        goto value_875;
                     }
-                    void* value_880 = zir_lower_Allocate(value_875->program, 2, sizeof(int32_t));
-                    int32_t* value_881 = (int32_t*)(value_880);
-                    if (value_881 == ((void *)0)) {
-                        value_873 = -1;
-                        goto value_874;
+                    void* value_881 = zir_lower_Allocate(value_876->program, 2, sizeof(int32_t));
+                    int32_t* value_882 = (int32_t*)(value_881);
+                    if (value_882 == ((void *)0)) {
+                        value_874 = -1;
+                        goto value_875;
                     }
-                    int32_t* value_882 = &(value_881[0]);
-                    (*value_882) = value_878;
-                    int32_t* value_883 = &(value_881[1]);
+                    int32_t* value_883 = &(value_882[0]);
                     (*value_883) = value_879;
-                    value_873 = zir_lower_Emit(value_875->program, value_875->function, value_876, value_877, value_881, 2, -1, value_875->span);
-                value_874: ;
+                    int32_t* value_884 = &(value_882[1]);
+                    (*value_884) = value_880;
+                    value_874 = zir_lower_Emit(value_876->program, value_876->function, value_877, value_878, value_882, 2, -1, value_876->span);
+                value_875: ;
                 }
-                int32_t value_884 = 0;
+                int32_t value_885 = 0;
                 {
-                    AssemblySimd* value_886 = value_870;
-                    LirOp value_887 = (LirOp)(value_871);
-                    int32_t value_888 = value_872;
+                    AssemblySimd* value_887 = value_871;
+                    LirOp value_888 = (LirOp)(value_872);
                     int32_t value_889 = value_873;
-                    int32_t value_890 = value_855;
-                    if (value_889 < 0 || value_890 < 0) {
-                        value_884 = -1;
-                        goto value_885;
+                    int32_t value_890 = value_874;
+                    int32_t value_891 = value_856;
+                    if (value_890 < 0 || value_891 < 0) {
+                        value_885 = -1;
+                        goto value_886;
                     }
-                    void* value_891 = zir_lower_Allocate(value_886->program, 2, sizeof(int32_t));
-                    int32_t* value_892 = (int32_t*)(value_891);
-                    if (value_892 == ((void *)0)) {
-                        value_884 = -1;
-                        goto value_885;
+                    void* value_892 = zir_lower_Allocate(value_887->program, 2, sizeof(int32_t));
+                    int32_t* value_893 = (int32_t*)(value_892);
+                    if (value_893 == ((void *)0)) {
+                        value_885 = -1;
+                        goto value_886;
                     }
-                    int32_t* value_893 = &(value_892[0]);
-                    (*value_893) = value_889;
-                    int32_t* value_894 = &(value_892[1]);
+                    int32_t* value_894 = &(value_893[0]);
                     (*value_894) = value_890;
-                    value_884 = zir_lower_Emit(value_886->program, value_886->function, value_887, value_888, value_892, 2, -1, value_886->span);
-                value_885: ;
+                    int32_t* value_895 = &(value_893[1]);
+                    (*value_895) = value_891;
+                    value_885 = zir_lower_Emit(value_887->program, value_887->function, value_888, value_889, value_893, 2, -1, value_887->span);
+                value_886: ;
                 }
-                int32_t value_895 = value_884;
-                AssemblySimd* value_896 = value_814;
-                int32_t value_897 = 0;
+                int32_t value_896 = value_885;
+                AssemblySimd* value_897 = value_815;
+                int32_t value_898 = 0;
                 {
-                    AssemblySimd* value_899 = value_814;
-                    LirOp value_900 = (LirOp)(LirOp_BitXor);
-                    int32_t value_901 = value_840;
-                    int32_t value_902 = value_869;
-                    int32_t value_903 = value_895;
-                    if (value_902 < 0 || value_903 < 0) {
-                        value_897 = -1;
-                        goto value_898;
+                    AssemblySimd* value_900 = value_815;
+                    LirOp value_901 = (LirOp)(LirOp_BitXor);
+                    int32_t value_902 = value_841;
+                    int32_t value_903 = value_870;
+                    int32_t value_904 = value_896;
+                    if (value_903 < 0 || value_904 < 0) {
+                        value_898 = -1;
+                        goto value_899;
                     }
-                    void* value_904 = zir_lower_Allocate(value_899->program, 2, sizeof(int32_t));
-                    int32_t* value_905 = (int32_t*)(value_904);
-                    if (value_905 == ((void *)0)) {
-                        value_897 = -1;
-                        goto value_898;
+                    void* value_905 = zir_lower_Allocate(value_900->program, 2, sizeof(int32_t));
+                    int32_t* value_906 = (int32_t*)(value_905);
+                    if (value_906 == ((void *)0)) {
+                        value_898 = -1;
+                        goto value_899;
                     }
-                    int32_t* value_906 = &(value_905[0]);
-                    (*value_906) = value_902;
-                    int32_t* value_907 = &(value_905[1]);
+                    int32_t* value_907 = &(value_906[0]);
                     (*value_907) = value_903;
-                    value_897 = zir_lower_Emit(value_899->program, value_899->function, value_900, value_901, value_905, 2, -1, value_899->span);
-                value_898: ;
+                    int32_t* value_908 = &(value_906[1]);
+                    (*value_908) = value_904;
+                    value_898 = zir_lower_Emit(value_900->program, value_900->function, value_901, value_902, value_906, 2, -1, value_900->span);
+                value_899: ;
                 }
-                int32_t value_908 = 0;
+                int32_t value_909 = 0;
                 {
-                    AssemblySimd* value_910 = value_896;
-                    int32_t value_911 = value_897;
-                    int32_t value_912 = value_836;
-                    int32_t value_913 = zir_lower_SimdLaneType(value_910, value_912);
-                    bool value_914 = zir_lower_ziKFloat(value_912);
-                    if (value_914 == true) {
-                        value_908 = zir_lower_SimdOne(value_910, LirOp_Bitcast, value_913, value_911);
-                        goto value_909;
+                    AssemblySimd* value_911 = value_897;
+                    int32_t value_912 = value_898;
+                    int32_t value_913 = value_837;
+                    int32_t value_914 = zir_lower_SimdLaneType(value_911, value_913);
+                    bool value_915 = zir_lower_ziKFloat(value_913);
+                    if (value_915 == true) {
+                        value_909 = zir_lower_SimdOne(value_911, LirOp_Bitcast, value_914, value_912);
+                        goto value_910;
                     }
-                    value_908 = zir_lower_SimdCast(value_910, value_911, value_913);
-                value_909: ;
+                    value_909 = zir_lower_SimdCast(value_911, value_912, value_914);
+                value_910: ;
                 }
-                value_812 = value_908;
-            value_813: ;
+                value_813 = value_909;
+            value_814: ;
             }
-            (*value_794) = value_812;
+            (*value_795) = value_813;
             lane = (int64_t)((uint64_t)lane + UINT64_C(1));
         }
     } else if (id == 9) {
         int64_t lane = 0LL;
         while (lane < (int64_t)(an)) {
-            AssemblySimd* value_915 = s;
-            LirOp value_916 = (LirOp)(LirOp_Add);
-            AssemblySimd* value_917 = s;
-            int32_t value_918 = (a->lanes)[lane];
-            int32_t value_919 = 0;
+            AssemblySimd* value_916 = s;
+            LirOp value_917 = (LirOp)(LirOp_Add);
+            AssemblySimd* value_918 = s;
+            int32_t value_919 = (a->lanes)[lane];
+            int32_t value_920 = 0;
             {
-                AssemblySimd* value_921 = value_917;
-                int32_t value_922 = value_918;
-                int32_t value_923 = 7;
-                value_919 = zir_lower_Convert(value_921->program, value_921->function, value_922, value_923, value_921->span);
+                AssemblySimd* value_922 = value_918;
+                int32_t value_923 = value_919;
+                int32_t value_924 = 7;
+                value_920 = zir_lower_Convert(value_922->program, value_922->function, value_923, value_924, value_922->span);
             }
-            int32_t value_924 = value_919;
-            AssemblySimd* value_925 = s;
-            int32_t value_926 = (b->lanes)[lane];
-            int32_t value_927 = 0;
+            int32_t value_925 = value_920;
+            AssemblySimd* value_926 = s;
+            int32_t value_927 = (b->lanes)[lane];
+            int32_t value_928 = 0;
             {
-                AssemblySimd* value_929 = value_925;
-                int32_t value_930 = value_926;
-                int32_t value_931 = 7;
-                value_927 = zir_lower_Convert(value_929->program, value_929->function, value_930, value_931, value_929->span);
+                AssemblySimd* value_930 = value_926;
+                int32_t value_931 = value_927;
+                int32_t value_932 = 7;
+                value_928 = zir_lower_Convert(value_930->program, value_930->function, value_931, value_932, value_930->span);
             }
-            int32_t value_932 = 0;
+            int32_t value_933 = 0;
             {
-                AssemblySimd* value_934 = value_915;
-                LirOp value_935 = (LirOp)(value_916);
-                int32_t value_936 = 7;
-                int32_t value_937 = value_924;
-                int32_t value_938 = value_927;
-                if (value_937 < 0 || value_938 < 0) {
-                    value_932 = -1;
-                    goto value_933;
+                AssemblySimd* value_935 = value_916;
+                LirOp value_936 = (LirOp)(value_917);
+                int32_t value_937 = 7;
+                int32_t value_938 = value_925;
+                int32_t value_939 = value_928;
+                if (value_938 < 0 || value_939 < 0) {
+                    value_933 = -1;
+                    goto value_934;
                 }
-                void* value_939 = zir_lower_Allocate(value_934->program, 2, sizeof(int32_t));
-                int32_t* value_940 = (int32_t*)(value_939);
-                if (value_940 == ((void *)0)) {
-                    value_932 = -1;
-                    goto value_933;
+                void* value_940 = zir_lower_Allocate(value_935->program, 2, sizeof(int32_t));
+                int32_t* value_941 = (int32_t*)(value_940);
+                if (value_941 == ((void *)0)) {
+                    value_933 = -1;
+                    goto value_934;
                 }
-                int32_t* value_941 = &(value_940[0]);
-                (*value_941) = value_937;
-                int32_t* value_942 = &(value_940[1]);
+                int32_t* value_942 = &(value_941[0]);
                 (*value_942) = value_938;
-                value_932 = zir_lower_Emit(value_934->program, value_934->function, value_935, value_936, value_940, 2, -1, value_934->span);
-            value_933: ;
+                int32_t* value_943 = &(value_941[1]);
+                (*value_943) = value_939;
+                value_933 = zir_lower_Emit(value_935->program, value_935->function, value_936, value_937, value_941, 2, -1, value_935->span);
+            value_934: ;
             }
-            int32_t sum = value_932;
-            AssemblySimd* value_943 = s;
-            LirOp value_944 = (LirOp)(LirOp_Add);
-            int32_t value_945 = sum;
-            AssemblySimd* value_946 = s;
-            int32_t value_947 = 0;
+            int32_t sum = value_933;
+            AssemblySimd* value_944 = s;
+            LirOp value_945 = (LirOp)(LirOp_Add);
+            int32_t value_946 = sum;
+            AssemblySimd* value_947 = s;
+            int32_t value_948 = 0;
             {
-                AssemblySimd* value_949 = value_946;
-                int32_t value_950 = 7;
-                uint64_t value_951 = 1ULL;
-                value_947 = zir_lower_Constant(value_949->program, value_949->function, value_950, value_951, value_949->span);
+                AssemblySimd* value_950 = value_947;
+                int32_t value_951 = 7;
+                uint64_t value_952 = 1ULL;
+                value_948 = zir_lower_Constant(value_950->program, value_950->function, value_951, value_952, value_950->span);
             }
-            int32_t value_952 = 0;
+            int32_t value_953 = 0;
             {
-                AssemblySimd* value_954 = value_943;
-                LirOp value_955 = (LirOp)(value_944);
-                int32_t value_956 = 7;
-                int32_t value_957 = value_945;
-                int32_t value_958 = value_947;
-                if (value_957 < 0 || value_958 < 0) {
-                    value_952 = -1;
-                    goto value_953;
+                AssemblySimd* value_955 = value_944;
+                LirOp value_956 = (LirOp)(value_945);
+                int32_t value_957 = 7;
+                int32_t value_958 = value_946;
+                int32_t value_959 = value_948;
+                if (value_958 < 0 || value_959 < 0) {
+                    value_953 = -1;
+                    goto value_954;
                 }
-                void* value_959 = zir_lower_Allocate(value_954->program, 2, sizeof(int32_t));
-                int32_t* value_960 = (int32_t*)(value_959);
-                if (value_960 == ((void *)0)) {
-                    value_952 = -1;
-                    goto value_953;
+                void* value_960 = zir_lower_Allocate(value_955->program, 2, sizeof(int32_t));
+                int32_t* value_961 = (int32_t*)(value_960);
+                if (value_961 == ((void *)0)) {
+                    value_953 = -1;
+                    goto value_954;
                 }
-                int32_t* value_961 = &(value_960[0]);
-                (*value_961) = value_957;
-                int32_t* value_962 = &(value_960[1]);
+                int32_t* value_962 = &(value_961[0]);
                 (*value_962) = value_958;
-                value_952 = zir_lower_Emit(value_954->program, value_954->function, value_955, value_956, value_960, 2, -1, value_954->span);
-            value_953: ;
+                int32_t* value_963 = &(value_961[1]);
+                (*value_963) = value_959;
+                value_953 = zir_lower_Emit(value_955->program, value_955->function, value_956, value_957, value_961, 2, -1, value_955->span);
+            value_954: ;
             }
-            sum = value_952;
-            int32_t* value_963 = &(out[lane]);
-            AssemblySimd* value_964 = s;
+            sum = value_953;
+            int32_t* value_964 = &(out[lane]);
             AssemblySimd* value_965 = s;
-            LirOp value_966 = (LirOp)(LirOp_ShiftRight);
-            int32_t value_967 = sum;
-            AssemblySimd* value_968 = s;
-            int32_t value_969 = 0;
+            AssemblySimd* value_966 = s;
+            LirOp value_967 = (LirOp)(LirOp_ShiftRight);
+            int32_t value_968 = sum;
+            AssemblySimd* value_969 = s;
+            int32_t value_970 = 0;
             {
-                AssemblySimd* value_971 = value_968;
-                int32_t value_972 = 7;
-                uint64_t value_973 = 1ULL;
-                value_969 = zir_lower_Constant(value_971->program, value_971->function, value_972, value_973, value_971->span);
+                AssemblySimd* value_972 = value_969;
+                int32_t value_973 = 7;
+                uint64_t value_974 = 1ULL;
+                value_970 = zir_lower_Constant(value_972->program, value_972->function, value_973, value_974, value_972->span);
             }
-            int32_t value_974 = 0;
+            int32_t value_975 = 0;
             {
-                AssemblySimd* value_976 = value_965;
-                LirOp value_977 = (LirOp)(value_966);
-                int32_t value_978 = 7;
-                int32_t value_979 = value_967;
-                int32_t value_980 = value_969;
-                if (value_979 < 0 || value_980 < 0) {
-                    value_974 = -1;
-                    goto value_975;
+                AssemblySimd* value_977 = value_966;
+                LirOp value_978 = (LirOp)(value_967);
+                int32_t value_979 = 7;
+                int32_t value_980 = value_968;
+                int32_t value_981 = value_970;
+                if (value_980 < 0 || value_981 < 0) {
+                    value_975 = -1;
+                    goto value_976;
                 }
-                void* value_981 = zir_lower_Allocate(value_976->program, 2, sizeof(int32_t));
-                int32_t* value_982 = (int32_t*)(value_981);
-                if (value_982 == ((void *)0)) {
-                    value_974 = -1;
-                    goto value_975;
+                void* value_982 = zir_lower_Allocate(value_977->program, 2, sizeof(int32_t));
+                int32_t* value_983 = (int32_t*)(value_982);
+                if (value_983 == ((void *)0)) {
+                    value_975 = -1;
+                    goto value_976;
                 }
-                int32_t* value_983 = &(value_982[0]);
-                (*value_983) = value_979;
-                int32_t* value_984 = &(value_982[1]);
+                int32_t* value_984 = &(value_983[0]);
                 (*value_984) = value_980;
-                value_974 = zir_lower_Emit(value_976->program, value_976->function, value_977, value_978, value_982, 2, -1, value_976->span);
-            value_975: ;
+                int32_t* value_985 = &(value_983[1]);
+                (*value_985) = value_981;
+                value_975 = zir_lower_Emit(value_977->program, value_977->function, value_978, value_979, value_983, 2, -1, value_977->span);
+            value_976: ;
             }
-            int32_t value_985 = 0;
+            int32_t value_986 = 0;
             {
-                AssemblySimd* value_987 = value_964;
-                int32_t value_988 = value_974;
-                int32_t value_989 = at;
-                value_985 = zir_lower_Convert(value_987->program, value_987->function, value_988, value_989, value_987->span);
+                AssemblySimd* value_988 = value_965;
+                int32_t value_989 = value_975;
+                int32_t value_990 = at;
+                value_986 = zir_lower_Convert(value_988->program, value_988->function, value_989, value_990, value_988->span);
             }
-            (*value_963) = value_985;
+            (*value_964) = value_986;
             lane = (int64_t)((uint64_t)lane + UINT64_C(1));
         }
     } else if (id == 10 || id == 11) {
         int32_t wide = 7;
-        bool value_990 = false;
+        bool value_991 = false;
         {
-            int32_t value_992 = ak;
-            value_990 = value_992 <= 7 && ((int32_t)((uint32_t)value_992 & 1u)) == 1;
+            int32_t value_993 = ak;
+            value_991 = value_993 <= 7 && ((int32_t)((uint32_t)value_993 & 1u)) == 1;
         }
-        if (value_990 == true) {
+        if (value_991 == true) {
             wide = 6;
         }
         int64_t lane = 0LL;
         while (lane < (int64_t)(an)) {
-            AssemblySimd* value_993 = s;
-            LirOp value_994 = (LirOp)(LirOp_Multiply);
-            int32_t value_995 = wide;
-            AssemblySimd* value_996 = s;
-            int32_t value_997 = (a->lanes)[lane];
-            int32_t value_998 = 0;
+            AssemblySimd* value_994 = s;
+            LirOp value_995 = (LirOp)(LirOp_Multiply);
+            int32_t value_996 = wide;
+            AssemblySimd* value_997 = s;
+            int32_t value_998 = (a->lanes)[lane];
+            int32_t value_999 = 0;
             {
-                AssemblySimd* value_1000 = value_996;
-                int32_t value_1001 = value_997;
-                int32_t value_1002 = wide;
-                value_998 = zir_lower_Convert(value_1000->program, value_1000->function, value_1001, value_1002, value_1000->span);
+                AssemblySimd* value_1001 = value_997;
+                int32_t value_1002 = value_998;
+                int32_t value_1003 = wide;
+                value_999 = zir_lower_Convert(value_1001->program, value_1001->function, value_1002, value_1003, value_1001->span);
             }
-            int32_t value_1003 = value_998;
-            AssemblySimd* value_1004 = s;
-            int32_t value_1005 = (b->lanes)[lane];
-            int32_t value_1006 = 0;
+            int32_t value_1004 = value_999;
+            AssemblySimd* value_1005 = s;
+            int32_t value_1006 = (b->lanes)[lane];
+            int32_t value_1007 = 0;
             {
-                AssemblySimd* value_1008 = value_1004;
-                int32_t value_1009 = value_1005;
-                int32_t value_1010 = wide;
-                value_1006 = zir_lower_Convert(value_1008->program, value_1008->function, value_1009, value_1010, value_1008->span);
+                AssemblySimd* value_1009 = value_1005;
+                int32_t value_1010 = value_1006;
+                int32_t value_1011 = wide;
+                value_1007 = zir_lower_Convert(value_1009->program, value_1009->function, value_1010, value_1011, value_1009->span);
             }
-            int32_t value_1011 = 0;
+            int32_t value_1012 = 0;
             {
-                AssemblySimd* value_1013 = value_993;
-                LirOp value_1014 = (LirOp)(value_994);
-                int32_t value_1015 = value_995;
-                int32_t value_1016 = value_1003;
-                int32_t value_1017 = value_1006;
-                if (value_1016 < 0 || value_1017 < 0) {
-                    value_1011 = -1;
-                    goto value_1012;
+                AssemblySimd* value_1014 = value_994;
+                LirOp value_1015 = (LirOp)(value_995);
+                int32_t value_1016 = value_996;
+                int32_t value_1017 = value_1004;
+                int32_t value_1018 = value_1007;
+                if (value_1017 < 0 || value_1018 < 0) {
+                    value_1012 = -1;
+                    goto value_1013;
                 }
-                void* value_1018 = zir_lower_Allocate(value_1013->program, 2, sizeof(int32_t));
-                int32_t* value_1019 = (int32_t*)(value_1018);
-                if (value_1019 == ((void *)0)) {
-                    value_1011 = -1;
-                    goto value_1012;
+                void* value_1019 = zir_lower_Allocate(value_1014->program, 2, sizeof(int32_t));
+                int32_t* value_1020 = (int32_t*)(value_1019);
+                if (value_1020 == ((void *)0)) {
+                    value_1012 = -1;
+                    goto value_1013;
                 }
-                int32_t* value_1020 = &(value_1019[0]);
-                (*value_1020) = value_1016;
-                int32_t* value_1021 = &(value_1019[1]);
+                int32_t* value_1021 = &(value_1020[0]);
                 (*value_1021) = value_1017;
-                value_1011 = zir_lower_Emit(value_1013->program, value_1013->function, value_1014, value_1015, value_1019, 2, -1, value_1013->span);
-            value_1012: ;
+                int32_t* value_1022 = &(value_1020[1]);
+                (*value_1022) = value_1018;
+                value_1012 = zir_lower_Emit(value_1014->program, value_1014->function, value_1015, value_1016, value_1020, 2, -1, value_1014->span);
+            value_1013: ;
             }
-            int32_t product = value_1011;
+            int32_t product = value_1012;
             if (id == 11) {
-                AssemblySimd* value_1022 = s;
-                LirOp value_1023 = (LirOp)(LirOp_Add);
-                int32_t value_1024 = wide;
-                int32_t value_1025 = product;
-                AssemblySimd* value_1026 = s;
-                int32_t value_1027 = 0;
+                AssemblySimd* value_1023 = s;
+                LirOp value_1024 = (LirOp)(LirOp_Add);
+                int32_t value_1025 = wide;
+                int32_t value_1026 = product;
+                AssemblySimd* value_1027 = s;
+                int32_t value_1028 = 0;
                 {
-                    AssemblySimd* value_1029 = value_1026;
-                    int32_t value_1030 = wide;
-                    uint64_t value_1031 = 16384ULL;
-                    value_1027 = zir_lower_Constant(value_1029->program, value_1029->function, value_1030, value_1031, value_1029->span);
+                    AssemblySimd* value_1030 = value_1027;
+                    int32_t value_1031 = wide;
+                    uint64_t value_1032 = 16384ULL;
+                    value_1028 = zir_lower_Constant(value_1030->program, value_1030->function, value_1031, value_1032, value_1030->span);
                 }
-                int32_t value_1032 = 0;
+                int32_t value_1033 = 0;
                 {
-                    AssemblySimd* value_1034 = value_1022;
-                    LirOp value_1035 = (LirOp)(value_1023);
-                    int32_t value_1036 = value_1024;
+                    AssemblySimd* value_1035 = value_1023;
+                    LirOp value_1036 = (LirOp)(value_1024);
                     int32_t value_1037 = value_1025;
-                    int32_t value_1038 = value_1027;
-                    if (value_1037 < 0 || value_1038 < 0) {
-                        value_1032 = -1;
-                        goto value_1033;
+                    int32_t value_1038 = value_1026;
+                    int32_t value_1039 = value_1028;
+                    if (value_1038 < 0 || value_1039 < 0) {
+                        value_1033 = -1;
+                        goto value_1034;
                     }
-                    void* value_1039 = zir_lower_Allocate(value_1034->program, 2, sizeof(int32_t));
-                    int32_t* value_1040 = (int32_t*)(value_1039);
-                    if (value_1040 == ((void *)0)) {
-                        value_1032 = -1;
-                        goto value_1033;
+                    void* value_1040 = zir_lower_Allocate(value_1035->program, 2, sizeof(int32_t));
+                    int32_t* value_1041 = (int32_t*)(value_1040);
+                    if (value_1041 == ((void *)0)) {
+                        value_1033 = -1;
+                        goto value_1034;
                     }
-                    int32_t* value_1041 = &(value_1040[0]);
-                    (*value_1041) = value_1037;
-                    int32_t* value_1042 = &(value_1040[1]);
+                    int32_t* value_1042 = &(value_1041[0]);
                     (*value_1042) = value_1038;
-                    value_1032 = zir_lower_Emit(value_1034->program, value_1034->function, value_1035, value_1036, value_1040, 2, -1, value_1034->span);
-                value_1033: ;
+                    int32_t* value_1043 = &(value_1041[1]);
+                    (*value_1043) = value_1039;
+                    value_1033 = zir_lower_Emit(value_1035->program, value_1035->function, value_1036, value_1037, value_1041, 2, -1, value_1035->span);
+                value_1034: ;
                 }
-                product = value_1032;
+                product = value_1033;
             }
             uint64_t shift = 15ULL;
             if (id == 10) {
                 shift = 16ULL;
             }
-            int32_t* value_1043 = &(out[lane]);
-            AssemblySimd* value_1044 = s;
+            int32_t* value_1044 = &(out[lane]);
             AssemblySimd* value_1045 = s;
-            LirOp value_1046 = (LirOp)(LirOp_ShiftRight);
-            int32_t value_1047 = wide;
-            int32_t value_1048 = product;
-            AssemblySimd* value_1049 = s;
-            int32_t value_1050 = 0;
+            AssemblySimd* value_1046 = s;
+            LirOp value_1047 = (LirOp)(LirOp_ShiftRight);
+            int32_t value_1048 = wide;
+            int32_t value_1049 = product;
+            AssemblySimd* value_1050 = s;
+            int32_t value_1051 = 0;
             {
-                AssemblySimd* value_1052 = value_1049;
-                int32_t value_1053 = 7;
-                uint64_t value_1054 = shift;
-                value_1050 = zir_lower_Constant(value_1052->program, value_1052->function, value_1053, value_1054, value_1052->span);
+                AssemblySimd* value_1053 = value_1050;
+                int32_t value_1054 = 7;
+                uint64_t value_1055 = shift;
+                value_1051 = zir_lower_Constant(value_1053->program, value_1053->function, value_1054, value_1055, value_1053->span);
             }
-            int32_t value_1055 = 0;
+            int32_t value_1056 = 0;
             {
-                AssemblySimd* value_1057 = value_1045;
-                LirOp value_1058 = (LirOp)(value_1046);
-                int32_t value_1059 = value_1047;
+                AssemblySimd* value_1058 = value_1046;
+                LirOp value_1059 = (LirOp)(value_1047);
                 int32_t value_1060 = value_1048;
-                int32_t value_1061 = value_1050;
-                if (value_1060 < 0 || value_1061 < 0) {
-                    value_1055 = -1;
-                    goto value_1056;
+                int32_t value_1061 = value_1049;
+                int32_t value_1062 = value_1051;
+                if (value_1061 < 0 || value_1062 < 0) {
+                    value_1056 = -1;
+                    goto value_1057;
                 }
-                void* value_1062 = zir_lower_Allocate(value_1057->program, 2, sizeof(int32_t));
-                int32_t* value_1063 = (int32_t*)(value_1062);
-                if (value_1063 == ((void *)0)) {
-                    value_1055 = -1;
-                    goto value_1056;
+                void* value_1063 = zir_lower_Allocate(value_1058->program, 2, sizeof(int32_t));
+                int32_t* value_1064 = (int32_t*)(value_1063);
+                if (value_1064 == ((void *)0)) {
+                    value_1056 = -1;
+                    goto value_1057;
                 }
-                int32_t* value_1064 = &(value_1063[0]);
-                (*value_1064) = value_1060;
-                int32_t* value_1065 = &(value_1063[1]);
+                int32_t* value_1065 = &(value_1064[0]);
                 (*value_1065) = value_1061;
-                value_1055 = zir_lower_Emit(value_1057->program, value_1057->function, value_1058, value_1059, value_1063, 2, -1, value_1057->span);
-            value_1056: ;
+                int32_t* value_1066 = &(value_1064[1]);
+                (*value_1066) = value_1062;
+                value_1056 = zir_lower_Emit(value_1058->program, value_1058->function, value_1059, value_1060, value_1064, 2, -1, value_1058->span);
+            value_1057: ;
             }
-            int32_t value_1066 = 0;
+            int32_t value_1067 = 0;
             {
-                AssemblySimd* value_1068 = value_1044;
-                int32_t value_1069 = value_1055;
-                int32_t value_1070 = at;
-                value_1066 = zir_lower_Convert(value_1068->program, value_1068->function, value_1069, value_1070, value_1068->span);
+                AssemblySimd* value_1069 = value_1045;
+                int32_t value_1070 = value_1056;
+                int32_t value_1071 = at;
+                value_1067 = zir_lower_Convert(value_1069->program, value_1069->function, value_1070, value_1071, value_1069->span);
             }
-            (*value_1043) = value_1066;
+            (*value_1044) = value_1067;
             lane = (int64_t)((uint64_t)lane + UINT64_C(1));
         }
     } else if (id == 12 || id == 13 || id == 14 || id == 15) {
@@ -26993,3071 +26614,3071 @@ zir_lower_Simd(AssemblyProgram* program, AssemblyFunction* function, ZirExpr* ex
         while (lane < (int64_t)(an)) {
             int32_t right = (b->lanes)[lane];
             if (id == 15) {
-                AssemblySimd* value_1071 = s;
-                int32_t value_1072 = (b->lanes)[lane];
-                int32_t value_1073 = 0;
+                AssemblySimd* value_1072 = s;
+                int32_t value_1073 = (b->lanes)[lane];
+                int32_t value_1074 = 0;
                 {
-                    AssemblySimd* value_1075 = value_1071;
-                    LirOp value_1076 = (LirOp)(LirOp_BitNot);
-                    int32_t value_1077 = at;
-                    int32_t value_1078 = value_1072;
-                    if (value_1078 < 0) {
-                        value_1073 = -1;
-                        goto value_1074;
+                    AssemblySimd* value_1076 = value_1072;
+                    LirOp value_1077 = (LirOp)(LirOp_BitNot);
+                    int32_t value_1078 = at;
+                    int32_t value_1079 = value_1073;
+                    if (value_1079 < 0) {
+                        value_1074 = -1;
+                        goto value_1075;
                     }
-                    value_1073 = zir_lower_Emit(value_1075->program, value_1075->function, value_1076, value_1077, &(value_1078), 1, -1, value_1075->span);
-                value_1074: ;
+                    value_1074 = zir_lower_Emit(value_1076->program, value_1076->function, value_1077, value_1078, &(value_1079), 1, -1, value_1076->span);
+                value_1075: ;
                 }
-                right = value_1073;
+                right = value_1074;
             }
-            LirOp value_1079 = (LirOp)(LirOp_BitAnd);
+            LirOp value_1080 = (LirOp)(LirOp_BitAnd);
             if (id == 13) {
-                value_1079 = LirOp_BitOr;
+                value_1080 = LirOp_BitOr;
             }
             if (id == 14) {
-                value_1079 = LirOp_BitXor;
+                value_1080 = LirOp_BitXor;
             }
-            int32_t* value_1080 = &(out[lane]);
-            AssemblySimd* value_1081 = s;
-            int32_t value_1082 = (a->lanes)[lane];
-            int32_t value_1083 = right;
-            int32_t value_1084 = 0;
+            int32_t* value_1081 = &(out[lane]);
+            AssemblySimd* value_1082 = s;
+            int32_t value_1083 = (a->lanes)[lane];
+            int32_t value_1084 = right;
+            int32_t value_1085 = 0;
             {
-                AssemblySimd* value_1086 = value_1081;
-                LirOp value_1087 = (LirOp)(value_1079);
-                int32_t value_1088 = at;
-                int32_t value_1089 = value_1082;
+                AssemblySimd* value_1087 = value_1082;
+                LirOp value_1088 = (LirOp)(value_1080);
+                int32_t value_1089 = at;
                 int32_t value_1090 = value_1083;
-                if (value_1089 < 0 || value_1090 < 0) {
-                    value_1084 = -1;
-                    goto value_1085;
+                int32_t value_1091 = value_1084;
+                if (value_1090 < 0 || value_1091 < 0) {
+                    value_1085 = -1;
+                    goto value_1086;
                 }
-                void* value_1091 = zir_lower_Allocate(value_1086->program, 2, sizeof(int32_t));
-                int32_t* value_1092 = (int32_t*)(value_1091);
-                if (value_1092 == ((void *)0)) {
-                    value_1084 = -1;
-                    goto value_1085;
+                void* value_1092 = zir_lower_Allocate(value_1087->program, 2, sizeof(int32_t));
+                int32_t* value_1093 = (int32_t*)(value_1092);
+                if (value_1093 == ((void *)0)) {
+                    value_1085 = -1;
+                    goto value_1086;
                 }
-                int32_t* value_1093 = &(value_1092[0]);
-                (*value_1093) = value_1089;
-                int32_t* value_1094 = &(value_1092[1]);
+                int32_t* value_1094 = &(value_1093[0]);
                 (*value_1094) = value_1090;
-                value_1084 = zir_lower_Emit(value_1086->program, value_1086->function, value_1087, value_1088, value_1092, 2, -1, value_1086->span);
-            value_1085: ;
+                int32_t* value_1095 = &(value_1093[1]);
+                (*value_1095) = value_1091;
+                value_1085 = zir_lower_Emit(value_1087->program, value_1087->function, value_1088, value_1089, value_1093, 2, -1, value_1087->span);
+            value_1086: ;
             }
-            (*value_1080) = value_1084;
+            (*value_1081) = value_1085;
             lane = (int64_t)((uint64_t)lane + UINT64_C(1));
         }
     } else if (id == 16) {
         int64_t lane = 0LL;
         while (lane < (int64_t)(an)) {
-            int32_t* value_1095 = &(out[lane]);
-            AssemblySimd* value_1096 = s;
-            int32_t value_1097 = (a->lanes)[lane];
-            int32_t value_1098 = 0;
+            int32_t* value_1096 = &(out[lane]);
+            AssemblySimd* value_1097 = s;
+            int32_t value_1098 = (a->lanes)[lane];
+            int32_t value_1099 = 0;
             {
-                AssemblySimd* value_1100 = value_1096;
-                LirOp value_1101 = (LirOp)(LirOp_BitNot);
-                int32_t value_1102 = at;
-                int32_t value_1103 = value_1097;
-                if (value_1103 < 0) {
-                    value_1098 = -1;
-                    goto value_1099;
+                AssemblySimd* value_1101 = value_1097;
+                LirOp value_1102 = (LirOp)(LirOp_BitNot);
+                int32_t value_1103 = at;
+                int32_t value_1104 = value_1098;
+                if (value_1104 < 0) {
+                    value_1099 = -1;
+                    goto value_1100;
                 }
-                value_1098 = zir_lower_Emit(value_1100->program, value_1100->function, value_1101, value_1102, &(value_1103), 1, -1, value_1100->span);
-            value_1099: ;
+                value_1099 = zir_lower_Emit(value_1101->program, value_1101->function, value_1102, value_1103, &(value_1104), 1, -1, value_1101->span);
+            value_1100: ;
             }
-            (*value_1095) = value_1098;
+            (*value_1096) = value_1099;
             lane = (int64_t)((uint64_t)lane + UINT64_C(1));
         }
     } else if (id == 17) {
         int64_t lane = 0LL;
         while (lane < (int64_t)(an)) {
-            bool value_1104 = false;
+            bool value_1105 = false;
             {
-                int32_t value_1106 = ak;
-                value_1104 = value_1106 >= 8;
+                int32_t value_1107 = ak;
+                value_1105 = value_1107 >= 8;
             }
-            if (value_1104 == true) {
-                AssemblySimd* value_1107 = s;
-                LirOp value_1108 = (LirOp)(LirOp_BitAnd);
-                int32_t value_1109 = 0;
+            if (value_1105 == true) {
+                AssemblySimd* value_1108 = s;
+                LirOp value_1109 = (LirOp)(LirOp_BitAnd);
+                int32_t value_1110 = 0;
                 {
-                    int32_t value_1111 = ak;
-                    int32_t value_1112 = 0;
+                    int32_t value_1112 = ak;
+                    int32_t value_1113 = 0;
                     {
-                        int32_t value_1114 = value_1111;
-                        if (value_1114 == 8) {
-                            value_1112 = 32;
-                            goto value_1113;
+                        int32_t value_1115 = value_1112;
+                        if (value_1115 == 8) {
+                            value_1113 = 32;
+                            goto value_1114;
                         }
-                        if (value_1114 == 9) {
-                            value_1112 = 64;
-                            goto value_1113;
+                        if (value_1115 == 9) {
+                            value_1113 = 64;
+                            goto value_1114;
                         }
-                        value_1112 = (int32_t)ZiShl32(8, (uint64_t)((value_1114 / 2)), 32);
-                    value_1113: ;
+                        value_1113 = (int32_t)ZiShl32(8, (uint64_t)((value_1115 / 2)), 32);
+                    value_1114: ;
                     }
-                    int32_t value_1115 = 0;
+                    int32_t value_1116 = 0;
                     {
-                        int32_t value_1117 = value_1112;
-                        int32_t value_1118 = 0;
-                        if (value_1117 == 8) {
-                            value_1118 = 3;
+                        int32_t value_1118 = value_1113;
+                        int32_t value_1119 = 0;
+                        if (value_1118 == 8) {
+                            value_1119 = 3;
                         } else {
-                            int32_t value_1119 = 0;
-                            if (value_1117 == 16) {
-                                value_1119 = 5;
+                            int32_t value_1120 = 0;
+                            if (value_1118 == 16) {
+                                value_1120 = 5;
                             } else {
-                                int32_t value_1120 = 0;
-                                if (value_1117 == 32) {
-                                    value_1120 = 7;
+                                int32_t value_1121 = 0;
+                                if (value_1118 == 32) {
+                                    value_1121 = 7;
                                 } else {
-                                    value_1120 = 9;
+                                    value_1121 = 9;
                                 }
-                                value_1119 = value_1120;
+                                value_1120 = value_1121;
                             }
-                            value_1118 = value_1119;
+                            value_1119 = value_1120;
                         }
-                        value_1115 = value_1118;
+                        value_1116 = value_1119;
                     }
-                    value_1109 = value_1115;
+                    value_1110 = value_1116;
                 }
-                int32_t value_1121 = value_1109;
-                AssemblySimd* value_1122 = s;
-                int32_t value_1123 = (a->lanes)[lane];
-                int32_t value_1124 = 0;
+                int32_t value_1122 = value_1110;
+                AssemblySimd* value_1123 = s;
+                int32_t value_1124 = (a->lanes)[lane];
+                int32_t value_1125 = 0;
                 {
-                    AssemblySimd* value_1126 = value_1122;
-                    int32_t value_1127 = value_1123;
-                    int32_t value_1128 = ak;
-                    bool value_1129 = false;
+                    AssemblySimd* value_1127 = value_1123;
+                    int32_t value_1128 = value_1124;
+                    int32_t value_1129 = ak;
+                    bool value_1130 = false;
                     {
-                        int32_t value_1131 = value_1128;
-                        value_1129 = value_1131 >= 8;
+                        int32_t value_1132 = value_1129;
+                        value_1130 = value_1132 >= 8;
                     }
-                    if (value_1129 == true) {
-                        AssemblySimd* value_1132 = value_1126;
-                        LirOp value_1133 = (LirOp)(LirOp_Bitcast);
-                        int32_t value_1134 = 0;
+                    if (value_1130 == true) {
+                        AssemblySimd* value_1133 = value_1127;
+                        LirOp value_1134 = (LirOp)(LirOp_Bitcast);
+                        int32_t value_1135 = 0;
                         {
-                            int32_t value_1136 = value_1128;
-                            value_1134 = zir_lower_UnsignedOf(zir_lower_ziKBits(value_1136));
+                            int32_t value_1137 = value_1129;
+                            value_1135 = zir_lower_UnsignedOf(zir_lower_ziKBits(value_1137));
                         }
-                        int32_t value_1137 = 0;
+                        int32_t value_1138 = 0;
                         {
-                            AssemblySimd* value_1139 = value_1132;
-                            LirOp value_1140 = (LirOp)(value_1133);
-                            int32_t value_1141 = value_1134;
-                            int32_t value_1142 = value_1127;
-                            if (value_1142 < 0) {
-                                value_1137 = -1;
-                                goto value_1138;
+                            AssemblySimd* value_1140 = value_1133;
+                            LirOp value_1141 = (LirOp)(value_1134);
+                            int32_t value_1142 = value_1135;
+                            int32_t value_1143 = value_1128;
+                            if (value_1143 < 0) {
+                                value_1138 = -1;
+                                goto value_1139;
                             }
-                            value_1137 = zir_lower_Emit(value_1139->program, value_1139->function, value_1140, value_1141, &(value_1142), 1, -1, value_1139->span);
-                        value_1138: ;
+                            value_1138 = zir_lower_Emit(value_1140->program, value_1140->function, value_1141, value_1142, &(value_1143), 1, -1, value_1140->span);
+                        value_1139: ;
                         }
-                        value_1124 = value_1137;
-                        goto value_1125;
+                        value_1125 = value_1138;
+                        goto value_1126;
                     }
-                    AssemblySimd* value_1143 = value_1126;
-                    int32_t value_1144 = value_1127;
-                    int32_t value_1145 = 0;
+                    AssemblySimd* value_1144 = value_1127;
+                    int32_t value_1145 = value_1128;
+                    int32_t value_1146 = 0;
                     {
-                        int32_t value_1147 = value_1128;
-                        value_1145 = zir_lower_UnsignedOf(zir_lower_ziKBits(value_1147));
+                        int32_t value_1148 = value_1129;
+                        value_1146 = zir_lower_UnsignedOf(zir_lower_ziKBits(value_1148));
                     }
-                    int32_t value_1148 = 0;
+                    int32_t value_1149 = 0;
                     {
-                        AssemblySimd* value_1150 = value_1143;
-                        int32_t value_1151 = value_1144;
+                        AssemblySimd* value_1151 = value_1144;
                         int32_t value_1152 = value_1145;
-                        value_1148 = zir_lower_Convert(value_1150->program, value_1150->function, value_1151, value_1152, value_1150->span);
+                        int32_t value_1153 = value_1146;
+                        value_1149 = zir_lower_Convert(value_1151->program, value_1151->function, value_1152, value_1153, value_1151->span);
                     }
-                    value_1124 = value_1148;
-                value_1125: ;
+                    value_1125 = value_1149;
+                value_1126: ;
                 }
-                int32_t value_1153 = value_1124;
-                AssemblySimd* value_1154 = s;
-                int32_t value_1155 = 0;
+                int32_t value_1154 = value_1125;
+                AssemblySimd* value_1155 = s;
+                int32_t value_1156 = 0;
                 {
-                    int32_t value_1157 = ak;
-                    int32_t value_1158 = 0;
+                    int32_t value_1158 = ak;
+                    int32_t value_1159 = 0;
                     {
-                        int32_t value_1160 = value_1157;
-                        if (value_1160 == 8) {
-                            value_1158 = 32;
-                            goto value_1159;
+                        int32_t value_1161 = value_1158;
+                        if (value_1161 == 8) {
+                            value_1159 = 32;
+                            goto value_1160;
                         }
-                        if (value_1160 == 9) {
-                            value_1158 = 64;
-                            goto value_1159;
+                        if (value_1161 == 9) {
+                            value_1159 = 64;
+                            goto value_1160;
                         }
-                        value_1158 = (int32_t)ZiShl32(8, (uint64_t)((value_1160 / 2)), 32);
-                    value_1159: ;
+                        value_1159 = (int32_t)ZiShl32(8, (uint64_t)((value_1161 / 2)), 32);
+                    value_1160: ;
                     }
-                    int32_t value_1161 = 0;
+                    int32_t value_1162 = 0;
                     {
-                        int32_t value_1163 = value_1158;
-                        int32_t value_1164 = 0;
-                        if (value_1163 == 8) {
-                            value_1164 = 3;
+                        int32_t value_1164 = value_1159;
+                        int32_t value_1165 = 0;
+                        if (value_1164 == 8) {
+                            value_1165 = 3;
                         } else {
-                            int32_t value_1165 = 0;
-                            if (value_1163 == 16) {
-                                value_1165 = 5;
+                            int32_t value_1166 = 0;
+                            if (value_1164 == 16) {
+                                value_1166 = 5;
                             } else {
-                                int32_t value_1166 = 0;
-                                if (value_1163 == 32) {
-                                    value_1166 = 7;
+                                int32_t value_1167 = 0;
+                                if (value_1164 == 32) {
+                                    value_1167 = 7;
                                 } else {
-                                    value_1166 = 9;
+                                    value_1167 = 9;
                                 }
-                                value_1165 = value_1166;
+                                value_1166 = value_1167;
                             }
-                            value_1164 = value_1165;
+                            value_1165 = value_1166;
                         }
-                        value_1161 = value_1164;
+                        value_1162 = value_1165;
                     }
-                    value_1155 = value_1161;
+                    value_1156 = value_1162;
                 }
-                int32_t value_1167 = value_1155;
-                uint64_t value_1168 = 0;
+                int32_t value_1168 = value_1156;
+                uint64_t value_1169 = 0;
                 {
-                    int32_t value_1170 = ak;
-                    int32_t value_1171 = 0;
+                    int32_t value_1171 = ak;
+                    int32_t value_1172 = 0;
                     {
-                        int32_t value_1173 = value_1170;
-                        if (value_1173 == 8) {
-                            value_1171 = 32;
-                            goto value_1172;
+                        int32_t value_1174 = value_1171;
+                        if (value_1174 == 8) {
+                            value_1172 = 32;
+                            goto value_1173;
                         }
-                        if (value_1173 == 9) {
-                            value_1171 = 64;
-                            goto value_1172;
+                        if (value_1174 == 9) {
+                            value_1172 = 64;
+                            goto value_1173;
                         }
-                        value_1171 = (int32_t)ZiShl32(8, (uint64_t)((value_1173 / 2)), 32);
-                    value_1172: ;
+                        value_1172 = (int32_t)ZiShl32(8, (uint64_t)((value_1174 / 2)), 32);
+                    value_1173: ;
                     }
-                    int32_t value_1174 = value_1171;
-                    if (value_1174 >= 64) {
-                        value_1168 = 18446744073709551615ULL;
-                        goto value_1169;
+                    int32_t value_1175 = value_1172;
+                    if (value_1175 >= 64) {
+                        value_1169 = 18446744073709551615ULL;
+                        goto value_1170;
                     }
-                    value_1168 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(value_1174)), 64))) - UINT64_C(1));
-                value_1169: ;
+                    value_1169 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(value_1175)), 64))) - UINT64_C(1));
+                value_1170: ;
                 }
-                uint64_t value_1175 = value_1168 >> 1;
-                int32_t value_1176 = 0;
+                uint64_t value_1176 = value_1169 >> 1;
+                int32_t value_1177 = 0;
                 {
-                    AssemblySimd* value_1178 = value_1154;
-                    int32_t value_1179 = value_1167;
-                    uint64_t value_1180 = value_1175;
-                    value_1176 = zir_lower_Constant(value_1178->program, value_1178->function, value_1179, value_1180, value_1178->span);
+                    AssemblySimd* value_1179 = value_1155;
+                    int32_t value_1180 = value_1168;
+                    uint64_t value_1181 = value_1176;
+                    value_1177 = zir_lower_Constant(value_1179->program, value_1179->function, value_1180, value_1181, value_1179->span);
                 }
-                int32_t value_1181 = 0;
+                int32_t value_1182 = 0;
                 {
-                    AssemblySimd* value_1183 = value_1107;
-                    LirOp value_1184 = (LirOp)(value_1108);
-                    int32_t value_1185 = value_1121;
-                    int32_t value_1186 = value_1153;
-                    int32_t value_1187 = value_1176;
-                    if (value_1186 < 0 || value_1187 < 0) {
-                        value_1181 = -1;
-                        goto value_1182;
+                    AssemblySimd* value_1184 = value_1108;
+                    LirOp value_1185 = (LirOp)(value_1109);
+                    int32_t value_1186 = value_1122;
+                    int32_t value_1187 = value_1154;
+                    int32_t value_1188 = value_1177;
+                    if (value_1187 < 0 || value_1188 < 0) {
+                        value_1182 = -1;
+                        goto value_1183;
                     }
-                    void* value_1188 = zir_lower_Allocate(value_1183->program, 2, sizeof(int32_t));
-                    int32_t* value_1189 = (int32_t*)(value_1188);
-                    if (value_1189 == ((void *)0)) {
-                        value_1181 = -1;
-                        goto value_1182;
+                    void* value_1189 = zir_lower_Allocate(value_1184->program, 2, sizeof(int32_t));
+                    int32_t* value_1190 = (int32_t*)(value_1189);
+                    if (value_1190 == ((void *)0)) {
+                        value_1182 = -1;
+                        goto value_1183;
                     }
-                    int32_t* value_1190 = &(value_1189[0]);
-                    (*value_1190) = value_1186;
-                    int32_t* value_1191 = &(value_1189[1]);
+                    int32_t* value_1191 = &(value_1190[0]);
                     (*value_1191) = value_1187;
-                    value_1181 = zir_lower_Emit(value_1183->program, value_1183->function, value_1184, value_1185, value_1189, 2, -1, value_1183->span);
-                value_1182: ;
+                    int32_t* value_1192 = &(value_1190[1]);
+                    (*value_1192) = value_1188;
+                    value_1182 = zir_lower_Emit(value_1184->program, value_1184->function, value_1185, value_1186, value_1190, 2, -1, value_1184->span);
+                value_1183: ;
                 }
-                int32_t bits = value_1181;
-                int32_t* value_1192 = &(out[lane]);
-                AssemblySimd* value_1193 = s;
-                int32_t value_1194 = bits;
-                int32_t value_1195 = 0;
+                int32_t bits = value_1182;
+                int32_t* value_1193 = &(out[lane]);
+                AssemblySimd* value_1194 = s;
+                int32_t value_1195 = bits;
+                int32_t value_1196 = 0;
                 {
-                    AssemblySimd* value_1197 = value_1193;
-                    int32_t value_1198 = value_1194;
-                    int32_t value_1199 = ak;
-                    int32_t value_1200 = 0;
+                    AssemblySimd* value_1198 = value_1194;
+                    int32_t value_1199 = value_1195;
+                    int32_t value_1200 = ak;
+                    int32_t value_1201 = 0;
                     {
-                        AssemblySimd* value_1202 = value_1197;
-                        int32_t value_1203 = value_1199;
-                        bool value_1204 = zir_lower_ziKFloat(value_1203);
-                        if (value_1204 == true) {
-                            uint8_t* value_1205 = services_Keep(StringLiteral("float64"));
-                            if (value_1203 == 8) {
-                                value_1205 = services_Keep(StringLiteral("float32"));
+                        AssemblySimd* value_1203 = value_1198;
+                        int32_t value_1204 = value_1200;
+                        bool value_1205 = zir_lower_ziKFloat(value_1204);
+                        if (value_1205 == true) {
+                            uint8_t* value_1206 = services_Keep(StringLiteral("float64"));
+                            if (value_1204 == 8) {
+                                value_1206 = services_Keep(StringLiteral("float32"));
                             }
-                            value_1200 = zir_lower_TypeIn(value_1202->program, value_1202->function->module, value_1205, value_1202->span, 0);
-                            goto value_1201;
+                            value_1201 = zir_lower_TypeIn(value_1203->program, value_1203->function->module, value_1206, value_1203->span, 0);
+                            goto value_1202;
                         }
-                        bool value_1206 = zir_lower_ziKSigned(value_1203);
-                        int32_t value_1207 = 0;
-                        if (value_1206 == true) {
-                            value_1207 = 0;
+                        bool value_1207 = zir_lower_ziKSigned(value_1204);
+                        int32_t value_1208 = 0;
+                        if (value_1207 == true) {
+                            value_1208 = 0;
                         } else {
-                            value_1207 = 1;
+                            value_1208 = 1;
                         }
-                        int32_t value_1208 = value_1207;
-                        value_1200 = (int32_t)((uint32_t)(2u + ((uint32_t)((value_1203 / 2)) * 2u)) + (uint32_t)value_1208);
-                    value_1201: ;
+                        int32_t value_1209 = value_1208;
+                        value_1201 = (int32_t)((uint32_t)(2u + ((uint32_t)((value_1204 / 2)) * 2u)) + (uint32_t)value_1209);
+                    value_1202: ;
                     }
-                    int32_t value_1209 = value_1200;
-                    bool value_1210 = false;
+                    int32_t value_1210 = value_1201;
+                    bool value_1211 = false;
                     {
-                        int32_t value_1212 = value_1199;
-                        value_1210 = value_1212 >= 8;
+                        int32_t value_1213 = value_1200;
+                        value_1211 = value_1213 >= 8;
                     }
-                    if (value_1210 == true) {
-                        int32_t value_1213 = 0;
+                    if (value_1211 == true) {
+                        int32_t value_1214 = 0;
                         {
-                            AssemblySimd* value_1215 = value_1197;
-                            LirOp value_1216 = (LirOp)(LirOp_Bitcast);
-                            int32_t value_1217 = value_1209;
-                            int32_t value_1218 = value_1198;
-                            if (value_1218 < 0) {
-                                value_1213 = -1;
-                                goto value_1214;
+                            AssemblySimd* value_1216 = value_1198;
+                            LirOp value_1217 = (LirOp)(LirOp_Bitcast);
+                            int32_t value_1218 = value_1210;
+                            int32_t value_1219 = value_1199;
+                            if (value_1219 < 0) {
+                                value_1214 = -1;
+                                goto value_1215;
                             }
-                            value_1213 = zir_lower_Emit(value_1215->program, value_1215->function, value_1216, value_1217, &(value_1218), 1, -1, value_1215->span);
-                        value_1214: ;
+                            value_1214 = zir_lower_Emit(value_1216->program, value_1216->function, value_1217, value_1218, &(value_1219), 1, -1, value_1216->span);
+                        value_1215: ;
                         }
-                        value_1195 = value_1213;
-                        goto value_1196;
+                        value_1196 = value_1214;
+                        goto value_1197;
                     }
-                    int32_t value_1219 = 0;
+                    int32_t value_1220 = 0;
                     {
-                        AssemblySimd* value_1221 = value_1197;
-                        int32_t value_1222 = value_1198;
-                        int32_t value_1223 = value_1209;
-                        value_1219 = zir_lower_Convert(value_1221->program, value_1221->function, value_1222, value_1223, value_1221->span);
+                        AssemblySimd* value_1222 = value_1198;
+                        int32_t value_1223 = value_1199;
+                        int32_t value_1224 = value_1210;
+                        value_1220 = zir_lower_Convert(value_1222->program, value_1222->function, value_1223, value_1224, value_1222->span);
                     }
-                    value_1195 = value_1219;
-                value_1196: ;
+                    value_1196 = value_1220;
+                value_1197: ;
                 }
-                (*value_1192) = value_1195;
+                (*value_1193) = value_1196;
             } else {
-                int32_t* value_1224 = &(out[lane]);
-                AssemblySimd* value_1225 = s;
+                int32_t* value_1225 = &(out[lane]);
                 AssemblySimd* value_1226 = s;
-                LirOp value_1227 = (LirOp)(LirOp_Less);
-                int32_t value_1228 = (a->lanes)[lane];
-                AssemblySimd* value_1229 = s;
-                int32_t value_1230 = 0;
+                AssemblySimd* value_1227 = s;
+                LirOp value_1228 = (LirOp)(LirOp_Less);
+                int32_t value_1229 = (a->lanes)[lane];
+                AssemblySimd* value_1230 = s;
+                int32_t value_1231 = 0;
                 {
-                    AssemblySimd* value_1232 = value_1229;
-                    int32_t value_1233 = at;
-                    uint64_t value_1234 = 0ULL;
-                    value_1230 = zir_lower_Constant(value_1232->program, value_1232->function, value_1233, value_1234, value_1232->span);
+                    AssemblySimd* value_1233 = value_1230;
+                    int32_t value_1234 = at;
+                    uint64_t value_1235 = 0ULL;
+                    value_1231 = zir_lower_Constant(value_1233->program, value_1233->function, value_1234, value_1235, value_1233->span);
                 }
-                int32_t value_1235 = 0;
+                int32_t value_1236 = 0;
                 {
-                    AssemblySimd* value_1237 = value_1226;
-                    LirOp value_1238 = (LirOp)(value_1227);
-                    int32_t value_1239 = 1;
-                    int32_t value_1240 = value_1228;
-                    int32_t value_1241 = value_1230;
-                    if (value_1240 < 0 || value_1241 < 0) {
-                        value_1235 = -1;
-                        goto value_1236;
+                    AssemblySimd* value_1238 = value_1227;
+                    LirOp value_1239 = (LirOp)(value_1228);
+                    int32_t value_1240 = 1;
+                    int32_t value_1241 = value_1229;
+                    int32_t value_1242 = value_1231;
+                    if (value_1241 < 0 || value_1242 < 0) {
+                        value_1236 = -1;
+                        goto value_1237;
                     }
-                    void* value_1242 = zir_lower_Allocate(value_1237->program, 2, sizeof(int32_t));
-                    int32_t* value_1243 = (int32_t*)(value_1242);
-                    if (value_1243 == ((void *)0)) {
-                        value_1235 = -1;
-                        goto value_1236;
+                    void* value_1243 = zir_lower_Allocate(value_1238->program, 2, sizeof(int32_t));
+                    int32_t* value_1244 = (int32_t*)(value_1243);
+                    if (value_1244 == ((void *)0)) {
+                        value_1236 = -1;
+                        goto value_1237;
                     }
-                    int32_t* value_1244 = &(value_1243[0]);
-                    (*value_1244) = value_1240;
-                    int32_t* value_1245 = &(value_1243[1]);
+                    int32_t* value_1245 = &(value_1244[0]);
                     (*value_1245) = value_1241;
-                    value_1235 = zir_lower_Emit(value_1237->program, value_1237->function, value_1238, value_1239, value_1243, 2, -1, value_1237->span);
-                value_1236: ;
+                    int32_t* value_1246 = &(value_1244[1]);
+                    (*value_1246) = value_1242;
+                    value_1236 = zir_lower_Emit(value_1238->program, value_1238->function, value_1239, value_1240, value_1244, 2, -1, value_1238->span);
+                value_1237: ;
                 }
-                int32_t value_1246 = value_1235;
-                AssemblySimd* value_1247 = s;
-                LirOp value_1248 = (LirOp)(LirOp_Subtract);
-                int32_t value_1249 = at;
-                AssemblySimd* value_1250 = s;
-                int32_t value_1251 = 0;
+                int32_t value_1247 = value_1236;
+                AssemblySimd* value_1248 = s;
+                LirOp value_1249 = (LirOp)(LirOp_Subtract);
+                int32_t value_1250 = at;
+                AssemblySimd* value_1251 = s;
+                int32_t value_1252 = 0;
                 {
-                    AssemblySimd* value_1253 = value_1250;
-                    int32_t value_1254 = at;
-                    uint64_t value_1255 = 0ULL;
-                    value_1251 = zir_lower_Constant(value_1253->program, value_1253->function, value_1254, value_1255, value_1253->span);
+                    AssemblySimd* value_1254 = value_1251;
+                    int32_t value_1255 = at;
+                    uint64_t value_1256 = 0ULL;
+                    value_1252 = zir_lower_Constant(value_1254->program, value_1254->function, value_1255, value_1256, value_1254->span);
                 }
-                int32_t value_1256 = (a->lanes)[lane];
-                int32_t value_1257 = 0;
+                int32_t value_1257 = (a->lanes)[lane];
+                int32_t value_1258 = 0;
                 {
-                    AssemblySimd* value_1259 = value_1247;
-                    LirOp value_1260 = (LirOp)(value_1248);
-                    int32_t value_1261 = value_1249;
-                    int32_t value_1262 = value_1251;
-                    int32_t value_1263 = value_1256;
-                    if (value_1262 < 0 || value_1263 < 0) {
-                        value_1257 = -1;
-                        goto value_1258;
+                    AssemblySimd* value_1260 = value_1248;
+                    LirOp value_1261 = (LirOp)(value_1249);
+                    int32_t value_1262 = value_1250;
+                    int32_t value_1263 = value_1252;
+                    int32_t value_1264 = value_1257;
+                    if (value_1263 < 0 || value_1264 < 0) {
+                        value_1258 = -1;
+                        goto value_1259;
                     }
-                    void* value_1264 = zir_lower_Allocate(value_1259->program, 2, sizeof(int32_t));
-                    int32_t* value_1265 = (int32_t*)(value_1264);
-                    if (value_1265 == ((void *)0)) {
-                        value_1257 = -1;
-                        goto value_1258;
+                    void* value_1265 = zir_lower_Allocate(value_1260->program, 2, sizeof(int32_t));
+                    int32_t* value_1266 = (int32_t*)(value_1265);
+                    if (value_1266 == ((void *)0)) {
+                        value_1258 = -1;
+                        goto value_1259;
                     }
-                    int32_t* value_1266 = &(value_1265[0]);
-                    (*value_1266) = value_1262;
-                    int32_t* value_1267 = &(value_1265[1]);
+                    int32_t* value_1267 = &(value_1266[0]);
                     (*value_1267) = value_1263;
-                    value_1257 = zir_lower_Emit(value_1259->program, value_1259->function, value_1260, value_1261, value_1265, 2, -1, value_1259->span);
-                value_1258: ;
+                    int32_t* value_1268 = &(value_1266[1]);
+                    (*value_1268) = value_1264;
+                    value_1258 = zir_lower_Emit(value_1260->program, value_1260->function, value_1261, value_1262, value_1266, 2, -1, value_1260->span);
+                value_1259: ;
                 }
-                int32_t value_1268 = (a->lanes)[lane];
-                int32_t value_1269 = 0;
+                int32_t value_1269 = (a->lanes)[lane];
+                int32_t value_1270 = 0;
                 {
-                    AssemblySimd* value_1271 = value_1225;
-                    int32_t value_1272 = value_1246;
-                    int32_t value_1273 = value_1257;
-                    int32_t value_1274 = value_1268;
-                    AssemblySimd* value_1275 = value_1271;
-                    int32_t value_1276 = 0;
+                    AssemblySimd* value_1272 = value_1226;
+                    int32_t value_1273 = value_1247;
+                    int32_t value_1274 = value_1258;
+                    int32_t value_1275 = value_1269;
+                    AssemblySimd* value_1276 = value_1272;
+                    int32_t value_1277 = 0;
                     {
-                        AssemblySimd* value_1278 = value_1271;
-                        int32_t value_1279 = value_1273;
-                        if (value_1279 < 0 || value_1278->program->failed != 0) {
-                            value_1276 = -1;
-                            goto value_1277;
+                        AssemblySimd* value_1279 = value_1272;
+                        int32_t value_1280 = value_1274;
+                        if (value_1280 < 0 || value_1279->program->failed != 0) {
+                            value_1277 = -1;
+                            goto value_1278;
                         }
-                        value_1276 = value_1278->function->values.data[value_1279];
-                    value_1277: ;
+                        value_1277 = value_1279->function->values.data[value_1280];
+                    value_1278: ;
                     }
-                    int32_t value_1280 = 0;
+                    int32_t value_1281 = 0;
                     {
-                        AssemblySimd* value_1282 = value_1275;
-                        int32_t value_1283 = value_1276;
-                        if (value_1283 < 0) {
-                            value_1280 = -1;
-                            goto value_1281;
+                        AssemblySimd* value_1283 = value_1276;
+                        int32_t value_1284 = value_1277;
+                        if (value_1284 < 0) {
+                            value_1281 = -1;
+                            goto value_1282;
                         }
-                        LirType* value_1284 = zir_lower_TypeAt(value_1282->program, value_1283);
-                        if (((LirTypeKind)(value_1284->kind)) == LirTypeKind_Float) {
-                            int32_t value_1285 = 0;
-                            if (value_1284->bits == 32) {
-                                value_1285 = 8;
+                        LirType* value_1285 = zir_lower_TypeAt(value_1283->program, value_1284);
+                        if (((LirTypeKind)(value_1285->kind)) == LirTypeKind_Float) {
+                            int32_t value_1286 = 0;
+                            if (value_1285->bits == 32) {
+                                value_1286 = 8;
                             } else {
-                                value_1285 = 9;
+                                value_1286 = 9;
                             }
-                            int32_t value_1286 = value_1285;
-                            value_1280 = value_1286;
-                            goto value_1281;
+                            int32_t value_1287 = value_1286;
+                            value_1281 = value_1287;
+                            goto value_1282;
                         }
-                        if (((LirTypeKind)(value_1284->kind)) != LirTypeKind_Integer) {
-                            value_1280 = -1;
-                            goto value_1281;
+                        if (((LirTypeKind)(value_1285->kind)) != LirTypeKind_Integer) {
+                            value_1281 = -1;
+                            goto value_1282;
                         }
-                        int32_t value_1287 = 0;
-                        if (value_1284->bits == 8) {
-                            value_1287 = 0;
+                        int32_t value_1288 = 0;
+                        if (value_1285->bits == 8) {
+                            value_1288 = 0;
                         } else {
-                            int32_t value_1288 = 0;
-                            if (value_1284->bits == 16) {
-                                value_1288 = 2;
+                            int32_t value_1289 = 0;
+                            if (value_1285->bits == 16) {
+                                value_1289 = 2;
                             } else {
-                                int32_t value_1289 = 0;
-                                if (value_1284->bits == 32) {
-                                    value_1289 = 4;
+                                int32_t value_1290 = 0;
+                                if (value_1285->bits == 32) {
+                                    value_1290 = 4;
                                 } else {
-                                    value_1289 = 6;
+                                    value_1290 = 6;
                                 }
-                                value_1288 = value_1289;
+                                value_1289 = value_1290;
                             }
-                            value_1287 = value_1288;
+                            value_1288 = value_1289;
                         }
-                        int32_t value_1290 = value_1287;
-                        int32_t value_1291 = 0;
-                        if (value_1284->is_signed == true) {
-                            value_1291 = 1;
+                        int32_t value_1291 = value_1288;
+                        int32_t value_1292 = 0;
+                        if (value_1285->is_signed == true) {
+                            value_1292 = 1;
                         } else {
-                            value_1291 = 0;
+                            value_1292 = 0;
                         }
-                        int32_t value_1292 = value_1291;
-                        value_1280 = (int32_t)((uint32_t)value_1290 + (uint32_t)value_1292);
-                    value_1281: ;
+                        int32_t value_1293 = value_1292;
+                        value_1281 = (int32_t)((uint32_t)value_1291 + (uint32_t)value_1293);
+                    value_1282: ;
                     }
-                    int32_t value_1293 = value_1280;
-                    if (value_1293 < 0 || value_1272 < 0 || value_1274 < 0) {
-                        value_1269 = -1;
-                        goto value_1270;
+                    int32_t value_1294 = value_1281;
+                    if (value_1294 < 0 || value_1273 < 0 || value_1275 < 0) {
+                        value_1270 = -1;
+                        goto value_1271;
                     }
-                    int32_t value_1294 = 0;
+                    int32_t value_1295 = 0;
                     {
-                        int32_t value_1296 = value_1293;
-                        value_1294 = zir_lower_UnsignedOf(zir_lower_ziKBits(value_1296));
+                        int32_t value_1297 = value_1294;
+                        value_1295 = zir_lower_UnsignedOf(zir_lower_ziKBits(value_1297));
                     }
-                    int32_t value_1297 = value_1294;
-                    AssemblySimd* value_1298 = value_1271;
-                    LirOp value_1299 = (LirOp)(LirOp_Negate);
-                    int32_t value_1300 = value_1297;
-                    int32_t value_1301 = 0;
+                    int32_t value_1298 = value_1295;
+                    AssemblySimd* value_1299 = value_1272;
+                    LirOp value_1300 = (LirOp)(LirOp_Negate);
+                    int32_t value_1301 = value_1298;
+                    int32_t value_1302 = 0;
                     {
-                        AssemblySimd* value_1303 = value_1271;
-                        int32_t value_1304 = value_1272;
-                        int32_t value_1305 = value_1297;
-                        value_1301 = zir_lower_Convert(value_1303->program, value_1303->function, value_1304, value_1305, value_1303->span);
+                        AssemblySimd* value_1304 = value_1272;
+                        int32_t value_1305 = value_1273;
+                        int32_t value_1306 = value_1298;
+                        value_1302 = zir_lower_Convert(value_1304->program, value_1304->function, value_1305, value_1306, value_1304->span);
                     }
-                    int32_t value_1306 = 0;
+                    int32_t value_1307 = 0;
                     {
-                        AssemblySimd* value_1308 = value_1298;
-                        LirOp value_1309 = (LirOp)(value_1299);
-                        int32_t value_1310 = value_1300;
+                        AssemblySimd* value_1309 = value_1299;
+                        LirOp value_1310 = (LirOp)(value_1300);
                         int32_t value_1311 = value_1301;
-                        if (value_1311 < 0) {
-                            value_1306 = -1;
-                            goto value_1307;
+                        int32_t value_1312 = value_1302;
+                        if (value_1312 < 0) {
+                            value_1307 = -1;
+                            goto value_1308;
                         }
-                        value_1306 = zir_lower_Emit(value_1308->program, value_1308->function, value_1309, value_1310, &(value_1311), 1, -1, value_1308->span);
-                    value_1307: ;
+                        value_1307 = zir_lower_Emit(value_1309->program, value_1309->function, value_1310, value_1311, &(value_1312), 1, -1, value_1309->span);
+                    value_1308: ;
                     }
-                    int32_t value_1312 = value_1306;
-                    int32_t value_1313 = 0;
+                    int32_t value_1313 = value_1307;
+                    int32_t value_1314 = 0;
                     {
-                        AssemblySimd* value_1315 = value_1271;
-                        int32_t value_1316 = value_1273;
-                        int32_t value_1317 = value_1293;
-                        bool value_1318 = zir_lower_ziKFloat(value_1317);
-                        if (value_1318 == true) {
-                            value_1313 = zir_lower_SimdOne(value_1315, LirOp_Bitcast, zir_lower_SimdUnsigned(value_1317), value_1316);
-                            goto value_1314;
+                        AssemblySimd* value_1316 = value_1272;
+                        int32_t value_1317 = value_1274;
+                        int32_t value_1318 = value_1294;
+                        bool value_1319 = zir_lower_ziKFloat(value_1318);
+                        if (value_1319 == true) {
+                            value_1314 = zir_lower_SimdOne(value_1316, LirOp_Bitcast, zir_lower_SimdUnsigned(value_1318), value_1317);
+                            goto value_1315;
                         }
-                        value_1313 = zir_lower_SimdCast(value_1315, value_1316, zir_lower_SimdUnsigned(value_1317));
-                    value_1314: ;
+                        value_1314 = zir_lower_SimdCast(value_1316, value_1317, zir_lower_SimdUnsigned(value_1318));
+                    value_1315: ;
                     }
-                    int32_t value_1319 = value_1313;
-                    int32_t value_1320 = 0;
+                    int32_t value_1320 = value_1314;
+                    int32_t value_1321 = 0;
                     {
-                        AssemblySimd* value_1322 = value_1271;
-                        int32_t value_1323 = value_1274;
-                        int32_t value_1324 = value_1293;
-                        bool value_1325 = zir_lower_ziKFloat(value_1324);
-                        if (value_1325 == true) {
-                            value_1320 = zir_lower_SimdOne(value_1322, LirOp_Bitcast, zir_lower_SimdUnsigned(value_1324), value_1323);
-                            goto value_1321;
+                        AssemblySimd* value_1323 = value_1272;
+                        int32_t value_1324 = value_1275;
+                        int32_t value_1325 = value_1294;
+                        bool value_1326 = zir_lower_ziKFloat(value_1325);
+                        if (value_1326 == true) {
+                            value_1321 = zir_lower_SimdOne(value_1323, LirOp_Bitcast, zir_lower_SimdUnsigned(value_1325), value_1324);
+                            goto value_1322;
                         }
-                        value_1320 = zir_lower_SimdCast(value_1322, value_1323, zir_lower_SimdUnsigned(value_1324));
-                    value_1321: ;
+                        value_1321 = zir_lower_SimdCast(value_1323, value_1324, zir_lower_SimdUnsigned(value_1325));
+                    value_1322: ;
                     }
-                    int32_t value_1326 = value_1320;
-                    AssemblySimd* value_1327 = value_1271;
-                    LirOp value_1328 = (LirOp)(LirOp_BitAnd);
-                    int32_t value_1329 = value_1297;
-                    int32_t value_1330 = 0;
+                    int32_t value_1327 = value_1321;
+                    AssemblySimd* value_1328 = value_1272;
+                    LirOp value_1329 = (LirOp)(LirOp_BitAnd);
+                    int32_t value_1330 = value_1298;
+                    int32_t value_1331 = 0;
                     {
-                        AssemblySimd* value_1332 = value_1271;
-                        LirOp value_1333 = (LirOp)(LirOp_BitXor);
-                        int32_t value_1334 = value_1297;
-                        int32_t value_1335 = value_1319;
-                        int32_t value_1336 = value_1326;
-                        if (value_1335 < 0 || value_1336 < 0) {
-                            value_1330 = -1;
-                            goto value_1331;
+                        AssemblySimd* value_1333 = value_1272;
+                        LirOp value_1334 = (LirOp)(LirOp_BitXor);
+                        int32_t value_1335 = value_1298;
+                        int32_t value_1336 = value_1320;
+                        int32_t value_1337 = value_1327;
+                        if (value_1336 < 0 || value_1337 < 0) {
+                            value_1331 = -1;
+                            goto value_1332;
                         }
-                        void* value_1337 = zir_lower_Allocate(value_1332->program, 2, sizeof(int32_t));
-                        int32_t* value_1338 = (int32_t*)(value_1337);
-                        if (value_1338 == ((void *)0)) {
-                            value_1330 = -1;
-                            goto value_1331;
+                        void* value_1338 = zir_lower_Allocate(value_1333->program, 2, sizeof(int32_t));
+                        int32_t* value_1339 = (int32_t*)(value_1338);
+                        if (value_1339 == ((void *)0)) {
+                            value_1331 = -1;
+                            goto value_1332;
                         }
-                        int32_t* value_1339 = &(value_1338[0]);
-                        (*value_1339) = value_1335;
-                        int32_t* value_1340 = &(value_1338[1]);
+                        int32_t* value_1340 = &(value_1339[0]);
                         (*value_1340) = value_1336;
-                        value_1330 = zir_lower_Emit(value_1332->program, value_1332->function, value_1333, value_1334, value_1338, 2, -1, value_1332->span);
-                    value_1331: ;
+                        int32_t* value_1341 = &(value_1339[1]);
+                        (*value_1341) = value_1337;
+                        value_1331 = zir_lower_Emit(value_1333->program, value_1333->function, value_1334, value_1335, value_1339, 2, -1, value_1333->span);
+                    value_1332: ;
                     }
-                    int32_t value_1341 = 0;
+                    int32_t value_1342 = 0;
                     {
-                        AssemblySimd* value_1343 = value_1327;
-                        LirOp value_1344 = (LirOp)(value_1328);
-                        int32_t value_1345 = value_1329;
+                        AssemblySimd* value_1344 = value_1328;
+                        LirOp value_1345 = (LirOp)(value_1329);
                         int32_t value_1346 = value_1330;
-                        int32_t value_1347 = value_1312;
-                        if (value_1346 < 0 || value_1347 < 0) {
-                            value_1341 = -1;
-                            goto value_1342;
+                        int32_t value_1347 = value_1331;
+                        int32_t value_1348 = value_1313;
+                        if (value_1347 < 0 || value_1348 < 0) {
+                            value_1342 = -1;
+                            goto value_1343;
                         }
-                        void* value_1348 = zir_lower_Allocate(value_1343->program, 2, sizeof(int32_t));
-                        int32_t* value_1349 = (int32_t*)(value_1348);
-                        if (value_1349 == ((void *)0)) {
-                            value_1341 = -1;
-                            goto value_1342;
+                        void* value_1349 = zir_lower_Allocate(value_1344->program, 2, sizeof(int32_t));
+                        int32_t* value_1350 = (int32_t*)(value_1349);
+                        if (value_1350 == ((void *)0)) {
+                            value_1342 = -1;
+                            goto value_1343;
                         }
-                        int32_t* value_1350 = &(value_1349[0]);
-                        (*value_1350) = value_1346;
-                        int32_t* value_1351 = &(value_1349[1]);
+                        int32_t* value_1351 = &(value_1350[0]);
                         (*value_1351) = value_1347;
-                        value_1341 = zir_lower_Emit(value_1343->program, value_1343->function, value_1344, value_1345, value_1349, 2, -1, value_1343->span);
-                    value_1342: ;
+                        int32_t* value_1352 = &(value_1350[1]);
+                        (*value_1352) = value_1348;
+                        value_1342 = zir_lower_Emit(value_1344->program, value_1344->function, value_1345, value_1346, value_1350, 2, -1, value_1344->span);
+                    value_1343: ;
                     }
-                    int32_t value_1352 = value_1341;
-                    AssemblySimd* value_1353 = value_1271;
-                    int32_t value_1354 = 0;
+                    int32_t value_1353 = value_1342;
+                    AssemblySimd* value_1354 = value_1272;
+                    int32_t value_1355 = 0;
                     {
-                        AssemblySimd* value_1356 = value_1271;
-                        LirOp value_1357 = (LirOp)(LirOp_BitXor);
-                        int32_t value_1358 = value_1297;
-                        int32_t value_1359 = value_1326;
-                        int32_t value_1360 = value_1352;
-                        if (value_1359 < 0 || value_1360 < 0) {
-                            value_1354 = -1;
-                            goto value_1355;
+                        AssemblySimd* value_1357 = value_1272;
+                        LirOp value_1358 = (LirOp)(LirOp_BitXor);
+                        int32_t value_1359 = value_1298;
+                        int32_t value_1360 = value_1327;
+                        int32_t value_1361 = value_1353;
+                        if (value_1360 < 0 || value_1361 < 0) {
+                            value_1355 = -1;
+                            goto value_1356;
                         }
-                        void* value_1361 = zir_lower_Allocate(value_1356->program, 2, sizeof(int32_t));
-                        int32_t* value_1362 = (int32_t*)(value_1361);
-                        if (value_1362 == ((void *)0)) {
-                            value_1354 = -1;
-                            goto value_1355;
+                        void* value_1362 = zir_lower_Allocate(value_1357->program, 2, sizeof(int32_t));
+                        int32_t* value_1363 = (int32_t*)(value_1362);
+                        if (value_1363 == ((void *)0)) {
+                            value_1355 = -1;
+                            goto value_1356;
                         }
-                        int32_t* value_1363 = &(value_1362[0]);
-                        (*value_1363) = value_1359;
-                        int32_t* value_1364 = &(value_1362[1]);
+                        int32_t* value_1364 = &(value_1363[0]);
                         (*value_1364) = value_1360;
-                        value_1354 = zir_lower_Emit(value_1356->program, value_1356->function, value_1357, value_1358, value_1362, 2, -1, value_1356->span);
-                    value_1355: ;
+                        int32_t* value_1365 = &(value_1363[1]);
+                        (*value_1365) = value_1361;
+                        value_1355 = zir_lower_Emit(value_1357->program, value_1357->function, value_1358, value_1359, value_1363, 2, -1, value_1357->span);
+                    value_1356: ;
                     }
-                    int32_t value_1365 = 0;
+                    int32_t value_1366 = 0;
                     {
-                        AssemblySimd* value_1367 = value_1353;
-                        int32_t value_1368 = value_1354;
-                        int32_t value_1369 = value_1293;
-                        int32_t value_1370 = zir_lower_SimdLaneType(value_1367, value_1369);
-                        bool value_1371 = zir_lower_ziKFloat(value_1369);
-                        if (value_1371 == true) {
-                            value_1365 = zir_lower_SimdOne(value_1367, LirOp_Bitcast, value_1370, value_1368);
-                            goto value_1366;
+                        AssemblySimd* value_1368 = value_1354;
+                        int32_t value_1369 = value_1355;
+                        int32_t value_1370 = value_1294;
+                        int32_t value_1371 = zir_lower_SimdLaneType(value_1368, value_1370);
+                        bool value_1372 = zir_lower_ziKFloat(value_1370);
+                        if (value_1372 == true) {
+                            value_1366 = zir_lower_SimdOne(value_1368, LirOp_Bitcast, value_1371, value_1369);
+                            goto value_1367;
                         }
-                        value_1365 = zir_lower_SimdCast(value_1367, value_1368, value_1370);
-                    value_1366: ;
+                        value_1366 = zir_lower_SimdCast(value_1368, value_1369, value_1371);
+                    value_1367: ;
                     }
-                    value_1269 = value_1365;
-                value_1270: ;
+                    value_1270 = value_1366;
+                value_1271: ;
                 }
-                (*value_1224) = value_1269;
+                (*value_1225) = value_1270;
             }
             lane = (int64_t)((uint64_t)lane + UINT64_C(1));
         }
     } else if (id == 18) {
         int64_t lane = 0LL;
         while (lane < (int64_t)(an)) {
-            bool value_1372 = false;
+            bool value_1373 = false;
             {
-                int32_t value_1374 = ak;
-                value_1372 = value_1374 >= 8;
+                int32_t value_1375 = ak;
+                value_1373 = value_1375 >= 8;
             }
-            if (value_1372 == true) {
-                int32_t* value_1375 = &(out[lane]);
-                AssemblySimd* value_1376 = s;
-                int32_t value_1377 = (a->lanes)[lane];
-                int32_t value_1378 = 0;
+            if (value_1373 == true) {
+                int32_t* value_1376 = &(out[lane]);
+                AssemblySimd* value_1377 = s;
+                int32_t value_1378 = (a->lanes)[lane];
+                int32_t value_1379 = 0;
                 {
-                    AssemblySimd* value_1380 = value_1376;
-                    LirOp value_1381 = (LirOp)(LirOp_Negate);
-                    int32_t value_1382 = at;
-                    int32_t value_1383 = value_1377;
-                    if (value_1383 < 0) {
-                        value_1378 = -1;
-                        goto value_1379;
+                    AssemblySimd* value_1381 = value_1377;
+                    LirOp value_1382 = (LirOp)(LirOp_Negate);
+                    int32_t value_1383 = at;
+                    int32_t value_1384 = value_1378;
+                    if (value_1384 < 0) {
+                        value_1379 = -1;
+                        goto value_1380;
                     }
-                    value_1378 = zir_lower_Emit(value_1380->program, value_1380->function, value_1381, value_1382, &(value_1383), 1, -1, value_1380->span);
-                value_1379: ;
+                    value_1379 = zir_lower_Emit(value_1381->program, value_1381->function, value_1382, value_1383, &(value_1384), 1, -1, value_1381->span);
+                value_1380: ;
                 }
-                (*value_1375) = value_1378;
+                (*value_1376) = value_1379;
             } else {
-                int32_t* value_1384 = &(out[lane]);
-                AssemblySimd* value_1385 = s;
-                LirOp value_1386 = (LirOp)(LirOp_Subtract);
-                int32_t value_1387 = at;
-                AssemblySimd* value_1388 = s;
-                int32_t value_1389 = 0;
+                int32_t* value_1385 = &(out[lane]);
+                AssemblySimd* value_1386 = s;
+                LirOp value_1387 = (LirOp)(LirOp_Subtract);
+                int32_t value_1388 = at;
+                AssemblySimd* value_1389 = s;
+                int32_t value_1390 = 0;
                 {
-                    AssemblySimd* value_1391 = value_1388;
-                    int32_t value_1392 = at;
-                    uint64_t value_1393 = 0ULL;
-                    value_1389 = zir_lower_Constant(value_1391->program, value_1391->function, value_1392, value_1393, value_1391->span);
+                    AssemblySimd* value_1392 = value_1389;
+                    int32_t value_1393 = at;
+                    uint64_t value_1394 = 0ULL;
+                    value_1390 = zir_lower_Constant(value_1392->program, value_1392->function, value_1393, value_1394, value_1392->span);
                 }
-                int32_t value_1394 = (a->lanes)[lane];
-                int32_t value_1395 = 0;
+                int32_t value_1395 = (a->lanes)[lane];
+                int32_t value_1396 = 0;
                 {
-                    AssemblySimd* value_1397 = value_1385;
-                    LirOp value_1398 = (LirOp)(value_1386);
-                    int32_t value_1399 = value_1387;
-                    int32_t value_1400 = value_1389;
-                    int32_t value_1401 = value_1394;
-                    if (value_1400 < 0 || value_1401 < 0) {
-                        value_1395 = -1;
-                        goto value_1396;
+                    AssemblySimd* value_1398 = value_1386;
+                    LirOp value_1399 = (LirOp)(value_1387);
+                    int32_t value_1400 = value_1388;
+                    int32_t value_1401 = value_1390;
+                    int32_t value_1402 = value_1395;
+                    if (value_1401 < 0 || value_1402 < 0) {
+                        value_1396 = -1;
+                        goto value_1397;
                     }
-                    void* value_1402 = zir_lower_Allocate(value_1397->program, 2, sizeof(int32_t));
-                    int32_t* value_1403 = (int32_t*)(value_1402);
-                    if (value_1403 == ((void *)0)) {
-                        value_1395 = -1;
-                        goto value_1396;
+                    void* value_1403 = zir_lower_Allocate(value_1398->program, 2, sizeof(int32_t));
+                    int32_t* value_1404 = (int32_t*)(value_1403);
+                    if (value_1404 == ((void *)0)) {
+                        value_1396 = -1;
+                        goto value_1397;
                     }
-                    int32_t* value_1404 = &(value_1403[0]);
-                    (*value_1404) = value_1400;
-                    int32_t* value_1405 = &(value_1403[1]);
+                    int32_t* value_1405 = &(value_1404[0]);
                     (*value_1405) = value_1401;
-                    value_1395 = zir_lower_Emit(value_1397->program, value_1397->function, value_1398, value_1399, value_1403, 2, -1, value_1397->span);
-                value_1396: ;
+                    int32_t* value_1406 = &(value_1404[1]);
+                    (*value_1406) = value_1402;
+                    value_1396 = zir_lower_Emit(value_1398->program, value_1398->function, value_1399, value_1400, value_1404, 2, -1, value_1398->span);
+                value_1397: ;
                 }
-                (*value_1384) = value_1395;
+                (*value_1385) = value_1396;
             }
             lane = (int64_t)((uint64_t)lane + UINT64_C(1));
         }
     } else if (id == 65) {
         int64_t lane = 0LL;
         while (lane < (int64_t)(an)) {
-            AssemblySimd* value_1406 = s;
-            int32_t value_1407 = 0;
+            AssemblySimd* value_1407 = s;
+            int32_t value_1408 = 0;
             {
-                AssemblySimd* value_1409 = value_1406;
-                int32_t value_1410 = at;
-                uint64_t value_1411 = 0ULL;
-                value_1407 = zir_lower_Constant(value_1409->program, value_1409->function, value_1410, value_1411, value_1409->span);
+                AssemblySimd* value_1410 = value_1407;
+                int32_t value_1411 = at;
+                uint64_t value_1412 = 0ULL;
+                value_1408 = zir_lower_Constant(value_1410->program, value_1410->function, value_1411, value_1412, value_1410->span);
             }
-            int32_t zero = value_1407;
-            AssemblySimd* value_1412 = s;
+            int32_t zero = value_1408;
             AssemblySimd* value_1413 = s;
-            int32_t value_1414 = (b->lanes)[lane];
-            int32_t value_1415 = 0;
+            AssemblySimd* value_1414 = s;
+            int32_t value_1415 = (b->lanes)[lane];
+            int32_t value_1416 = 0;
             {
-                AssemblySimd* value_1417 = value_1413;
-                LirOp value_1418 = (LirOp)(LirOp_Equal);
-                int32_t value_1419 = 1;
-                int32_t value_1420 = value_1414;
-                int32_t value_1421 = zero;
-                if (value_1420 < 0 || value_1421 < 0) {
-                    value_1415 = -1;
-                    goto value_1416;
+                AssemblySimd* value_1418 = value_1414;
+                LirOp value_1419 = (LirOp)(LirOp_Equal);
+                int32_t value_1420 = 1;
+                int32_t value_1421 = value_1415;
+                int32_t value_1422 = zero;
+                if (value_1421 < 0 || value_1422 < 0) {
+                    value_1416 = -1;
+                    goto value_1417;
                 }
-                void* value_1422 = zir_lower_Allocate(value_1417->program, 2, sizeof(int32_t));
-                int32_t* value_1423 = (int32_t*)(value_1422);
-                if (value_1423 == ((void *)0)) {
-                    value_1415 = -1;
-                    goto value_1416;
+                void* value_1423 = zir_lower_Allocate(value_1418->program, 2, sizeof(int32_t));
+                int32_t* value_1424 = (int32_t*)(value_1423);
+                if (value_1424 == ((void *)0)) {
+                    value_1416 = -1;
+                    goto value_1417;
                 }
-                int32_t* value_1424 = &(value_1423[0]);
-                (*value_1424) = value_1420;
-                int32_t* value_1425 = &(value_1423[1]);
+                int32_t* value_1425 = &(value_1424[0]);
                 (*value_1425) = value_1421;
-                value_1415 = zir_lower_Emit(value_1417->program, value_1417->function, value_1418, value_1419, value_1423, 2, -1, value_1417->span);
-            value_1416: ;
+                int32_t* value_1426 = &(value_1424[1]);
+                (*value_1426) = value_1422;
+                value_1416 = zir_lower_Emit(value_1418->program, value_1418->function, value_1419, value_1420, value_1424, 2, -1, value_1418->span);
+            value_1417: ;
             }
-            int32_t value_1426 = (a->lanes)[lane];
-            int32_t value_1427 = 0;
+            int32_t value_1427 = (a->lanes)[lane];
+            int32_t value_1428 = 0;
             {
-                AssemblySimd* value_1429 = value_1412;
-                int32_t value_1430 = value_1415;
-                int32_t value_1431 = zero;
-                int32_t value_1432 = value_1426;
-                AssemblySimd* value_1433 = value_1429;
-                int32_t value_1434 = 0;
+                AssemblySimd* value_1430 = value_1413;
+                int32_t value_1431 = value_1416;
+                int32_t value_1432 = zero;
+                int32_t value_1433 = value_1427;
+                AssemblySimd* value_1434 = value_1430;
+                int32_t value_1435 = 0;
                 {
-                    AssemblySimd* value_1436 = value_1429;
-                    int32_t value_1437 = value_1431;
-                    if (value_1437 < 0 || value_1436->program->failed != 0) {
-                        value_1434 = -1;
-                        goto value_1435;
+                    AssemblySimd* value_1437 = value_1430;
+                    int32_t value_1438 = value_1432;
+                    if (value_1438 < 0 || value_1437->program->failed != 0) {
+                        value_1435 = -1;
+                        goto value_1436;
                     }
-                    value_1434 = value_1436->function->values.data[value_1437];
-                value_1435: ;
+                    value_1435 = value_1437->function->values.data[value_1438];
+                value_1436: ;
                 }
-                int32_t value_1438 = 0;
+                int32_t value_1439 = 0;
                 {
-                    AssemblySimd* value_1440 = value_1433;
-                    int32_t value_1441 = value_1434;
-                    if (value_1441 < 0) {
-                        value_1438 = -1;
-                        goto value_1439;
+                    AssemblySimd* value_1441 = value_1434;
+                    int32_t value_1442 = value_1435;
+                    if (value_1442 < 0) {
+                        value_1439 = -1;
+                        goto value_1440;
                     }
-                    LirType* value_1442 = zir_lower_TypeAt(value_1440->program, value_1441);
-                    if (((LirTypeKind)(value_1442->kind)) == LirTypeKind_Float) {
-                        int32_t value_1443 = 0;
-                        if (value_1442->bits == 32) {
-                            value_1443 = 8;
+                    LirType* value_1443 = zir_lower_TypeAt(value_1441->program, value_1442);
+                    if (((LirTypeKind)(value_1443->kind)) == LirTypeKind_Float) {
+                        int32_t value_1444 = 0;
+                        if (value_1443->bits == 32) {
+                            value_1444 = 8;
                         } else {
-                            value_1443 = 9;
+                            value_1444 = 9;
                         }
-                        int32_t value_1444 = value_1443;
-                        value_1438 = value_1444;
-                        goto value_1439;
+                        int32_t value_1445 = value_1444;
+                        value_1439 = value_1445;
+                        goto value_1440;
                     }
-                    if (((LirTypeKind)(value_1442->kind)) != LirTypeKind_Integer) {
-                        value_1438 = -1;
-                        goto value_1439;
+                    if (((LirTypeKind)(value_1443->kind)) != LirTypeKind_Integer) {
+                        value_1439 = -1;
+                        goto value_1440;
                     }
-                    int32_t value_1445 = 0;
-                    if (value_1442->bits == 8) {
-                        value_1445 = 0;
+                    int32_t value_1446 = 0;
+                    if (value_1443->bits == 8) {
+                        value_1446 = 0;
                     } else {
-                        int32_t value_1446 = 0;
-                        if (value_1442->bits == 16) {
-                            value_1446 = 2;
+                        int32_t value_1447 = 0;
+                        if (value_1443->bits == 16) {
+                            value_1447 = 2;
                         } else {
-                            int32_t value_1447 = 0;
-                            if (value_1442->bits == 32) {
-                                value_1447 = 4;
+                            int32_t value_1448 = 0;
+                            if (value_1443->bits == 32) {
+                                value_1448 = 4;
                             } else {
-                                value_1447 = 6;
+                                value_1448 = 6;
                             }
-                            value_1446 = value_1447;
+                            value_1447 = value_1448;
                         }
-                        value_1445 = value_1446;
+                        value_1446 = value_1447;
                     }
-                    int32_t value_1448 = value_1445;
-                    int32_t value_1449 = 0;
-                    if (value_1442->is_signed == true) {
-                        value_1449 = 1;
+                    int32_t value_1449 = value_1446;
+                    int32_t value_1450 = 0;
+                    if (value_1443->is_signed == true) {
+                        value_1450 = 1;
                     } else {
-                        value_1449 = 0;
+                        value_1450 = 0;
                     }
-                    int32_t value_1450 = value_1449;
-                    value_1438 = (int32_t)((uint32_t)value_1448 + (uint32_t)value_1450);
-                value_1439: ;
+                    int32_t value_1451 = value_1450;
+                    value_1439 = (int32_t)((uint32_t)value_1449 + (uint32_t)value_1451);
+                value_1440: ;
                 }
-                int32_t value_1451 = value_1438;
-                if (value_1451 < 0 || value_1430 < 0 || value_1432 < 0) {
-                    value_1427 = -1;
-                    goto value_1428;
+                int32_t value_1452 = value_1439;
+                if (value_1452 < 0 || value_1431 < 0 || value_1433 < 0) {
+                    value_1428 = -1;
+                    goto value_1429;
                 }
-                int32_t value_1452 = 0;
+                int32_t value_1453 = 0;
                 {
-                    int32_t value_1454 = value_1451;
-                    value_1452 = zir_lower_UnsignedOf(zir_lower_ziKBits(value_1454));
+                    int32_t value_1455 = value_1452;
+                    value_1453 = zir_lower_UnsignedOf(zir_lower_ziKBits(value_1455));
                 }
-                int32_t value_1455 = value_1452;
-                AssemblySimd* value_1456 = value_1429;
-                LirOp value_1457 = (LirOp)(LirOp_Negate);
-                int32_t value_1458 = value_1455;
-                int32_t value_1459 = 0;
+                int32_t value_1456 = value_1453;
+                AssemblySimd* value_1457 = value_1430;
+                LirOp value_1458 = (LirOp)(LirOp_Negate);
+                int32_t value_1459 = value_1456;
+                int32_t value_1460 = 0;
                 {
-                    AssemblySimd* value_1461 = value_1429;
-                    int32_t value_1462 = value_1430;
-                    int32_t value_1463 = value_1455;
-                    value_1459 = zir_lower_Convert(value_1461->program, value_1461->function, value_1462, value_1463, value_1461->span);
+                    AssemblySimd* value_1462 = value_1430;
+                    int32_t value_1463 = value_1431;
+                    int32_t value_1464 = value_1456;
+                    value_1460 = zir_lower_Convert(value_1462->program, value_1462->function, value_1463, value_1464, value_1462->span);
                 }
-                int32_t value_1464 = 0;
+                int32_t value_1465 = 0;
                 {
-                    AssemblySimd* value_1466 = value_1456;
-                    LirOp value_1467 = (LirOp)(value_1457);
-                    int32_t value_1468 = value_1458;
+                    AssemblySimd* value_1467 = value_1457;
+                    LirOp value_1468 = (LirOp)(value_1458);
                     int32_t value_1469 = value_1459;
-                    if (value_1469 < 0) {
-                        value_1464 = -1;
-                        goto value_1465;
+                    int32_t value_1470 = value_1460;
+                    if (value_1470 < 0) {
+                        value_1465 = -1;
+                        goto value_1466;
                     }
-                    value_1464 = zir_lower_Emit(value_1466->program, value_1466->function, value_1467, value_1468, &(value_1469), 1, -1, value_1466->span);
-                value_1465: ;
+                    value_1465 = zir_lower_Emit(value_1467->program, value_1467->function, value_1468, value_1469, &(value_1470), 1, -1, value_1467->span);
+                value_1466: ;
                 }
-                int32_t value_1470 = value_1464;
-                int32_t value_1471 = 0;
+                int32_t value_1471 = value_1465;
+                int32_t value_1472 = 0;
                 {
-                    AssemblySimd* value_1473 = value_1429;
-                    int32_t value_1474 = value_1431;
-                    int32_t value_1475 = value_1451;
-                    bool value_1476 = zir_lower_ziKFloat(value_1475);
-                    if (value_1476 == true) {
-                        value_1471 = zir_lower_SimdOne(value_1473, LirOp_Bitcast, zir_lower_SimdUnsigned(value_1475), value_1474);
-                        goto value_1472;
+                    AssemblySimd* value_1474 = value_1430;
+                    int32_t value_1475 = value_1432;
+                    int32_t value_1476 = value_1452;
+                    bool value_1477 = zir_lower_ziKFloat(value_1476);
+                    if (value_1477 == true) {
+                        value_1472 = zir_lower_SimdOne(value_1474, LirOp_Bitcast, zir_lower_SimdUnsigned(value_1476), value_1475);
+                        goto value_1473;
                     }
-                    value_1471 = zir_lower_SimdCast(value_1473, value_1474, zir_lower_SimdUnsigned(value_1475));
-                value_1472: ;
+                    value_1472 = zir_lower_SimdCast(value_1474, value_1475, zir_lower_SimdUnsigned(value_1476));
+                value_1473: ;
                 }
-                int32_t value_1477 = value_1471;
-                int32_t value_1478 = 0;
+                int32_t value_1478 = value_1472;
+                int32_t value_1479 = 0;
                 {
-                    AssemblySimd* value_1480 = value_1429;
-                    int32_t value_1481 = value_1432;
-                    int32_t value_1482 = value_1451;
-                    bool value_1483 = zir_lower_ziKFloat(value_1482);
-                    if (value_1483 == true) {
-                        value_1478 = zir_lower_SimdOne(value_1480, LirOp_Bitcast, zir_lower_SimdUnsigned(value_1482), value_1481);
-                        goto value_1479;
+                    AssemblySimd* value_1481 = value_1430;
+                    int32_t value_1482 = value_1433;
+                    int32_t value_1483 = value_1452;
+                    bool value_1484 = zir_lower_ziKFloat(value_1483);
+                    if (value_1484 == true) {
+                        value_1479 = zir_lower_SimdOne(value_1481, LirOp_Bitcast, zir_lower_SimdUnsigned(value_1483), value_1482);
+                        goto value_1480;
                     }
-                    value_1478 = zir_lower_SimdCast(value_1480, value_1481, zir_lower_SimdUnsigned(value_1482));
-                value_1479: ;
+                    value_1479 = zir_lower_SimdCast(value_1481, value_1482, zir_lower_SimdUnsigned(value_1483));
+                value_1480: ;
                 }
-                int32_t value_1484 = value_1478;
-                AssemblySimd* value_1485 = value_1429;
-                LirOp value_1486 = (LirOp)(LirOp_BitAnd);
-                int32_t value_1487 = value_1455;
-                int32_t value_1488 = 0;
+                int32_t value_1485 = value_1479;
+                AssemblySimd* value_1486 = value_1430;
+                LirOp value_1487 = (LirOp)(LirOp_BitAnd);
+                int32_t value_1488 = value_1456;
+                int32_t value_1489 = 0;
                 {
-                    AssemblySimd* value_1490 = value_1429;
-                    LirOp value_1491 = (LirOp)(LirOp_BitXor);
-                    int32_t value_1492 = value_1455;
-                    int32_t value_1493 = value_1477;
-                    int32_t value_1494 = value_1484;
-                    if (value_1493 < 0 || value_1494 < 0) {
-                        value_1488 = -1;
-                        goto value_1489;
+                    AssemblySimd* value_1491 = value_1430;
+                    LirOp value_1492 = (LirOp)(LirOp_BitXor);
+                    int32_t value_1493 = value_1456;
+                    int32_t value_1494 = value_1478;
+                    int32_t value_1495 = value_1485;
+                    if (value_1494 < 0 || value_1495 < 0) {
+                        value_1489 = -1;
+                        goto value_1490;
                     }
-                    void* value_1495 = zir_lower_Allocate(value_1490->program, 2, sizeof(int32_t));
-                    int32_t* value_1496 = (int32_t*)(value_1495);
-                    if (value_1496 == ((void *)0)) {
-                        value_1488 = -1;
-                        goto value_1489;
+                    void* value_1496 = zir_lower_Allocate(value_1491->program, 2, sizeof(int32_t));
+                    int32_t* value_1497 = (int32_t*)(value_1496);
+                    if (value_1497 == ((void *)0)) {
+                        value_1489 = -1;
+                        goto value_1490;
                     }
-                    int32_t* value_1497 = &(value_1496[0]);
-                    (*value_1497) = value_1493;
-                    int32_t* value_1498 = &(value_1496[1]);
+                    int32_t* value_1498 = &(value_1497[0]);
                     (*value_1498) = value_1494;
-                    value_1488 = zir_lower_Emit(value_1490->program, value_1490->function, value_1491, value_1492, value_1496, 2, -1, value_1490->span);
-                value_1489: ;
+                    int32_t* value_1499 = &(value_1497[1]);
+                    (*value_1499) = value_1495;
+                    value_1489 = zir_lower_Emit(value_1491->program, value_1491->function, value_1492, value_1493, value_1497, 2, -1, value_1491->span);
+                value_1490: ;
                 }
-                int32_t value_1499 = 0;
+                int32_t value_1500 = 0;
                 {
-                    AssemblySimd* value_1501 = value_1485;
-                    LirOp value_1502 = (LirOp)(value_1486);
-                    int32_t value_1503 = value_1487;
+                    AssemblySimd* value_1502 = value_1486;
+                    LirOp value_1503 = (LirOp)(value_1487);
                     int32_t value_1504 = value_1488;
-                    int32_t value_1505 = value_1470;
-                    if (value_1504 < 0 || value_1505 < 0) {
-                        value_1499 = -1;
-                        goto value_1500;
+                    int32_t value_1505 = value_1489;
+                    int32_t value_1506 = value_1471;
+                    if (value_1505 < 0 || value_1506 < 0) {
+                        value_1500 = -1;
+                        goto value_1501;
                     }
-                    void* value_1506 = zir_lower_Allocate(value_1501->program, 2, sizeof(int32_t));
-                    int32_t* value_1507 = (int32_t*)(value_1506);
-                    if (value_1507 == ((void *)0)) {
-                        value_1499 = -1;
-                        goto value_1500;
+                    void* value_1507 = zir_lower_Allocate(value_1502->program, 2, sizeof(int32_t));
+                    int32_t* value_1508 = (int32_t*)(value_1507);
+                    if (value_1508 == ((void *)0)) {
+                        value_1500 = -1;
+                        goto value_1501;
                     }
-                    int32_t* value_1508 = &(value_1507[0]);
-                    (*value_1508) = value_1504;
-                    int32_t* value_1509 = &(value_1507[1]);
+                    int32_t* value_1509 = &(value_1508[0]);
                     (*value_1509) = value_1505;
-                    value_1499 = zir_lower_Emit(value_1501->program, value_1501->function, value_1502, value_1503, value_1507, 2, -1, value_1501->span);
-                value_1500: ;
+                    int32_t* value_1510 = &(value_1508[1]);
+                    (*value_1510) = value_1506;
+                    value_1500 = zir_lower_Emit(value_1502->program, value_1502->function, value_1503, value_1504, value_1508, 2, -1, value_1502->span);
+                value_1501: ;
                 }
-                int32_t value_1510 = value_1499;
-                AssemblySimd* value_1511 = value_1429;
-                int32_t value_1512 = 0;
+                int32_t value_1511 = value_1500;
+                AssemblySimd* value_1512 = value_1430;
+                int32_t value_1513 = 0;
                 {
-                    AssemblySimd* value_1514 = value_1429;
-                    LirOp value_1515 = (LirOp)(LirOp_BitXor);
-                    int32_t value_1516 = value_1455;
-                    int32_t value_1517 = value_1484;
-                    int32_t value_1518 = value_1510;
-                    if (value_1517 < 0 || value_1518 < 0) {
-                        value_1512 = -1;
-                        goto value_1513;
+                    AssemblySimd* value_1515 = value_1430;
+                    LirOp value_1516 = (LirOp)(LirOp_BitXor);
+                    int32_t value_1517 = value_1456;
+                    int32_t value_1518 = value_1485;
+                    int32_t value_1519 = value_1511;
+                    if (value_1518 < 0 || value_1519 < 0) {
+                        value_1513 = -1;
+                        goto value_1514;
                     }
-                    void* value_1519 = zir_lower_Allocate(value_1514->program, 2, sizeof(int32_t));
-                    int32_t* value_1520 = (int32_t*)(value_1519);
-                    if (value_1520 == ((void *)0)) {
-                        value_1512 = -1;
-                        goto value_1513;
+                    void* value_1520 = zir_lower_Allocate(value_1515->program, 2, sizeof(int32_t));
+                    int32_t* value_1521 = (int32_t*)(value_1520);
+                    if (value_1521 == ((void *)0)) {
+                        value_1513 = -1;
+                        goto value_1514;
                     }
-                    int32_t* value_1521 = &(value_1520[0]);
-                    (*value_1521) = value_1517;
-                    int32_t* value_1522 = &(value_1520[1]);
+                    int32_t* value_1522 = &(value_1521[0]);
                     (*value_1522) = value_1518;
-                    value_1512 = zir_lower_Emit(value_1514->program, value_1514->function, value_1515, value_1516, value_1520, 2, -1, value_1514->span);
-                value_1513: ;
+                    int32_t* value_1523 = &(value_1521[1]);
+                    (*value_1523) = value_1519;
+                    value_1513 = zir_lower_Emit(value_1515->program, value_1515->function, value_1516, value_1517, value_1521, 2, -1, value_1515->span);
+                value_1514: ;
                 }
-                int32_t value_1523 = 0;
+                int32_t value_1524 = 0;
                 {
-                    AssemblySimd* value_1525 = value_1511;
-                    int32_t value_1526 = value_1512;
-                    int32_t value_1527 = value_1451;
-                    int32_t value_1528 = zir_lower_SimdLaneType(value_1525, value_1527);
-                    bool value_1529 = zir_lower_ziKFloat(value_1527);
-                    if (value_1529 == true) {
-                        value_1523 = zir_lower_SimdOne(value_1525, LirOp_Bitcast, value_1528, value_1526);
-                        goto value_1524;
+                    AssemblySimd* value_1526 = value_1512;
+                    int32_t value_1527 = value_1513;
+                    int32_t value_1528 = value_1452;
+                    int32_t value_1529 = zir_lower_SimdLaneType(value_1526, value_1528);
+                    bool value_1530 = zir_lower_ziKFloat(value_1528);
+                    if (value_1530 == true) {
+                        value_1524 = zir_lower_SimdOne(value_1526, LirOp_Bitcast, value_1529, value_1527);
+                        goto value_1525;
                     }
-                    value_1523 = zir_lower_SimdCast(value_1525, value_1526, value_1528);
-                value_1524: ;
+                    value_1524 = zir_lower_SimdCast(value_1526, value_1527, value_1529);
+                value_1525: ;
                 }
-                value_1427 = value_1523;
-            value_1428: ;
+                value_1428 = value_1524;
+            value_1429: ;
             }
-            int32_t kept = value_1427;
-            int32_t* value_1530 = &(out[lane]);
-            AssemblySimd* value_1531 = s;
+            int32_t kept = value_1428;
+            int32_t* value_1531 = &(out[lane]);
             AssemblySimd* value_1532 = s;
-            int32_t value_1533 = (b->lanes)[lane];
-            int32_t value_1534 = 0;
+            AssemblySimd* value_1533 = s;
+            int32_t value_1534 = (b->lanes)[lane];
+            int32_t value_1535 = 0;
             {
-                AssemblySimd* value_1536 = value_1532;
-                LirOp value_1537 = (LirOp)(LirOp_Less);
-                int32_t value_1538 = 1;
-                int32_t value_1539 = value_1533;
-                int32_t value_1540 = zero;
-                if (value_1539 < 0 || value_1540 < 0) {
-                    value_1534 = -1;
-                    goto value_1535;
+                AssemblySimd* value_1537 = value_1533;
+                LirOp value_1538 = (LirOp)(LirOp_Less);
+                int32_t value_1539 = 1;
+                int32_t value_1540 = value_1534;
+                int32_t value_1541 = zero;
+                if (value_1540 < 0 || value_1541 < 0) {
+                    value_1535 = -1;
+                    goto value_1536;
                 }
-                void* value_1541 = zir_lower_Allocate(value_1536->program, 2, sizeof(int32_t));
-                int32_t* value_1542 = (int32_t*)(value_1541);
-                if (value_1542 == ((void *)0)) {
-                    value_1534 = -1;
-                    goto value_1535;
+                void* value_1542 = zir_lower_Allocate(value_1537->program, 2, sizeof(int32_t));
+                int32_t* value_1543 = (int32_t*)(value_1542);
+                if (value_1543 == ((void *)0)) {
+                    value_1535 = -1;
+                    goto value_1536;
                 }
-                int32_t* value_1543 = &(value_1542[0]);
-                (*value_1543) = value_1539;
-                int32_t* value_1544 = &(value_1542[1]);
+                int32_t* value_1544 = &(value_1543[0]);
                 (*value_1544) = value_1540;
-                value_1534 = zir_lower_Emit(value_1536->program, value_1536->function, value_1537, value_1538, value_1542, 2, -1, value_1536->span);
-            value_1535: ;
+                int32_t* value_1545 = &(value_1543[1]);
+                (*value_1545) = value_1541;
+                value_1535 = zir_lower_Emit(value_1537->program, value_1537->function, value_1538, value_1539, value_1543, 2, -1, value_1537->span);
+            value_1536: ;
             }
-            int32_t value_1545 = value_1534;
-            AssemblySimd* value_1546 = s;
-            int32_t value_1547 = (a->lanes)[lane];
-            int32_t value_1548 = 0;
+            int32_t value_1546 = value_1535;
+            AssemblySimd* value_1547 = s;
+            int32_t value_1548 = (a->lanes)[lane];
+            int32_t value_1549 = 0;
             {
-                AssemblySimd* value_1550 = value_1546;
-                LirOp value_1551 = (LirOp)(LirOp_Subtract);
-                int32_t value_1552 = at;
-                int32_t value_1553 = zero;
-                int32_t value_1554 = value_1547;
-                if (value_1553 < 0 || value_1554 < 0) {
-                    value_1548 = -1;
-                    goto value_1549;
+                AssemblySimd* value_1551 = value_1547;
+                LirOp value_1552 = (LirOp)(LirOp_Subtract);
+                int32_t value_1553 = at;
+                int32_t value_1554 = zero;
+                int32_t value_1555 = value_1548;
+                if (value_1554 < 0 || value_1555 < 0) {
+                    value_1549 = -1;
+                    goto value_1550;
                 }
-                void* value_1555 = zir_lower_Allocate(value_1550->program, 2, sizeof(int32_t));
-                int32_t* value_1556 = (int32_t*)(value_1555);
-                if (value_1556 == ((void *)0)) {
-                    value_1548 = -1;
-                    goto value_1549;
+                void* value_1556 = zir_lower_Allocate(value_1551->program, 2, sizeof(int32_t));
+                int32_t* value_1557 = (int32_t*)(value_1556);
+                if (value_1557 == ((void *)0)) {
+                    value_1549 = -1;
+                    goto value_1550;
                 }
-                int32_t* value_1557 = &(value_1556[0]);
-                (*value_1557) = value_1553;
-                int32_t* value_1558 = &(value_1556[1]);
+                int32_t* value_1558 = &(value_1557[0]);
                 (*value_1558) = value_1554;
-                value_1548 = zir_lower_Emit(value_1550->program, value_1550->function, value_1551, value_1552, value_1556, 2, -1, value_1550->span);
-            value_1549: ;
+                int32_t* value_1559 = &(value_1557[1]);
+                (*value_1559) = value_1555;
+                value_1549 = zir_lower_Emit(value_1551->program, value_1551->function, value_1552, value_1553, value_1557, 2, -1, value_1551->span);
+            value_1550: ;
             }
-            int32_t value_1559 = 0;
+            int32_t value_1560 = 0;
             {
-                AssemblySimd* value_1561 = value_1531;
-                int32_t value_1562 = value_1545;
-                int32_t value_1563 = value_1548;
-                int32_t value_1564 = kept;
-                AssemblySimd* value_1565 = value_1561;
-                int32_t value_1566 = 0;
+                AssemblySimd* value_1562 = value_1532;
+                int32_t value_1563 = value_1546;
+                int32_t value_1564 = value_1549;
+                int32_t value_1565 = kept;
+                AssemblySimd* value_1566 = value_1562;
+                int32_t value_1567 = 0;
                 {
-                    AssemblySimd* value_1568 = value_1561;
-                    int32_t value_1569 = value_1563;
-                    if (value_1569 < 0 || value_1568->program->failed != 0) {
-                        value_1566 = -1;
-                        goto value_1567;
+                    AssemblySimd* value_1569 = value_1562;
+                    int32_t value_1570 = value_1564;
+                    if (value_1570 < 0 || value_1569->program->failed != 0) {
+                        value_1567 = -1;
+                        goto value_1568;
                     }
-                    value_1566 = value_1568->function->values.data[value_1569];
-                value_1567: ;
+                    value_1567 = value_1569->function->values.data[value_1570];
+                value_1568: ;
                 }
-                int32_t value_1570 = 0;
+                int32_t value_1571 = 0;
                 {
-                    AssemblySimd* value_1572 = value_1565;
-                    int32_t value_1573 = value_1566;
-                    if (value_1573 < 0) {
-                        value_1570 = -1;
-                        goto value_1571;
+                    AssemblySimd* value_1573 = value_1566;
+                    int32_t value_1574 = value_1567;
+                    if (value_1574 < 0) {
+                        value_1571 = -1;
+                        goto value_1572;
                     }
-                    LirType* value_1574 = zir_lower_TypeAt(value_1572->program, value_1573);
-                    if (((LirTypeKind)(value_1574->kind)) == LirTypeKind_Float) {
-                        int32_t value_1575 = 0;
-                        if (value_1574->bits == 32) {
-                            value_1575 = 8;
+                    LirType* value_1575 = zir_lower_TypeAt(value_1573->program, value_1574);
+                    if (((LirTypeKind)(value_1575->kind)) == LirTypeKind_Float) {
+                        int32_t value_1576 = 0;
+                        if (value_1575->bits == 32) {
+                            value_1576 = 8;
                         } else {
-                            value_1575 = 9;
+                            value_1576 = 9;
                         }
-                        int32_t value_1576 = value_1575;
-                        value_1570 = value_1576;
-                        goto value_1571;
+                        int32_t value_1577 = value_1576;
+                        value_1571 = value_1577;
+                        goto value_1572;
                     }
-                    if (((LirTypeKind)(value_1574->kind)) != LirTypeKind_Integer) {
-                        value_1570 = -1;
-                        goto value_1571;
+                    if (((LirTypeKind)(value_1575->kind)) != LirTypeKind_Integer) {
+                        value_1571 = -1;
+                        goto value_1572;
                     }
-                    int32_t value_1577 = 0;
-                    if (value_1574->bits == 8) {
-                        value_1577 = 0;
+                    int32_t value_1578 = 0;
+                    if (value_1575->bits == 8) {
+                        value_1578 = 0;
                     } else {
-                        int32_t value_1578 = 0;
-                        if (value_1574->bits == 16) {
-                            value_1578 = 2;
+                        int32_t value_1579 = 0;
+                        if (value_1575->bits == 16) {
+                            value_1579 = 2;
                         } else {
-                            int32_t value_1579 = 0;
-                            if (value_1574->bits == 32) {
-                                value_1579 = 4;
+                            int32_t value_1580 = 0;
+                            if (value_1575->bits == 32) {
+                                value_1580 = 4;
                             } else {
-                                value_1579 = 6;
+                                value_1580 = 6;
                             }
-                            value_1578 = value_1579;
+                            value_1579 = value_1580;
                         }
-                        value_1577 = value_1578;
+                        value_1578 = value_1579;
                     }
-                    int32_t value_1580 = value_1577;
-                    int32_t value_1581 = 0;
-                    if (value_1574->is_signed == true) {
-                        value_1581 = 1;
+                    int32_t value_1581 = value_1578;
+                    int32_t value_1582 = 0;
+                    if (value_1575->is_signed == true) {
+                        value_1582 = 1;
                     } else {
-                        value_1581 = 0;
+                        value_1582 = 0;
                     }
-                    int32_t value_1582 = value_1581;
-                    value_1570 = (int32_t)((uint32_t)value_1580 + (uint32_t)value_1582);
-                value_1571: ;
+                    int32_t value_1583 = value_1582;
+                    value_1571 = (int32_t)((uint32_t)value_1581 + (uint32_t)value_1583);
+                value_1572: ;
                 }
-                int32_t value_1583 = value_1570;
-                if (value_1583 < 0 || value_1562 < 0 || value_1564 < 0) {
-                    value_1559 = -1;
-                    goto value_1560;
+                int32_t value_1584 = value_1571;
+                if (value_1584 < 0 || value_1563 < 0 || value_1565 < 0) {
+                    value_1560 = -1;
+                    goto value_1561;
                 }
-                int32_t value_1584 = 0;
+                int32_t value_1585 = 0;
                 {
-                    int32_t value_1586 = value_1583;
-                    value_1584 = zir_lower_UnsignedOf(zir_lower_ziKBits(value_1586));
+                    int32_t value_1587 = value_1584;
+                    value_1585 = zir_lower_UnsignedOf(zir_lower_ziKBits(value_1587));
                 }
-                int32_t value_1587 = value_1584;
-                AssemblySimd* value_1588 = value_1561;
-                LirOp value_1589 = (LirOp)(LirOp_Negate);
-                int32_t value_1590 = value_1587;
-                int32_t value_1591 = 0;
+                int32_t value_1588 = value_1585;
+                AssemblySimd* value_1589 = value_1562;
+                LirOp value_1590 = (LirOp)(LirOp_Negate);
+                int32_t value_1591 = value_1588;
+                int32_t value_1592 = 0;
                 {
-                    AssemblySimd* value_1593 = value_1561;
-                    int32_t value_1594 = value_1562;
-                    int32_t value_1595 = value_1587;
-                    value_1591 = zir_lower_Convert(value_1593->program, value_1593->function, value_1594, value_1595, value_1593->span);
+                    AssemblySimd* value_1594 = value_1562;
+                    int32_t value_1595 = value_1563;
+                    int32_t value_1596 = value_1588;
+                    value_1592 = zir_lower_Convert(value_1594->program, value_1594->function, value_1595, value_1596, value_1594->span);
                 }
-                int32_t value_1596 = 0;
+                int32_t value_1597 = 0;
                 {
-                    AssemblySimd* value_1598 = value_1588;
-                    LirOp value_1599 = (LirOp)(value_1589);
-                    int32_t value_1600 = value_1590;
+                    AssemblySimd* value_1599 = value_1589;
+                    LirOp value_1600 = (LirOp)(value_1590);
                     int32_t value_1601 = value_1591;
-                    if (value_1601 < 0) {
-                        value_1596 = -1;
-                        goto value_1597;
+                    int32_t value_1602 = value_1592;
+                    if (value_1602 < 0) {
+                        value_1597 = -1;
+                        goto value_1598;
                     }
-                    value_1596 = zir_lower_Emit(value_1598->program, value_1598->function, value_1599, value_1600, &(value_1601), 1, -1, value_1598->span);
-                value_1597: ;
+                    value_1597 = zir_lower_Emit(value_1599->program, value_1599->function, value_1600, value_1601, &(value_1602), 1, -1, value_1599->span);
+                value_1598: ;
                 }
-                int32_t value_1602 = value_1596;
-                int32_t value_1603 = 0;
+                int32_t value_1603 = value_1597;
+                int32_t value_1604 = 0;
                 {
-                    AssemblySimd* value_1605 = value_1561;
-                    int32_t value_1606 = value_1563;
-                    int32_t value_1607 = value_1583;
-                    bool value_1608 = zir_lower_ziKFloat(value_1607);
-                    if (value_1608 == true) {
-                        value_1603 = zir_lower_SimdOne(value_1605, LirOp_Bitcast, zir_lower_SimdUnsigned(value_1607), value_1606);
-                        goto value_1604;
+                    AssemblySimd* value_1606 = value_1562;
+                    int32_t value_1607 = value_1564;
+                    int32_t value_1608 = value_1584;
+                    bool value_1609 = zir_lower_ziKFloat(value_1608);
+                    if (value_1609 == true) {
+                        value_1604 = zir_lower_SimdOne(value_1606, LirOp_Bitcast, zir_lower_SimdUnsigned(value_1608), value_1607);
+                        goto value_1605;
                     }
-                    value_1603 = zir_lower_SimdCast(value_1605, value_1606, zir_lower_SimdUnsigned(value_1607));
-                value_1604: ;
+                    value_1604 = zir_lower_SimdCast(value_1606, value_1607, zir_lower_SimdUnsigned(value_1608));
+                value_1605: ;
                 }
-                int32_t value_1609 = value_1603;
-                int32_t value_1610 = 0;
+                int32_t value_1610 = value_1604;
+                int32_t value_1611 = 0;
                 {
-                    AssemblySimd* value_1612 = value_1561;
-                    int32_t value_1613 = value_1564;
-                    int32_t value_1614 = value_1583;
-                    bool value_1615 = zir_lower_ziKFloat(value_1614);
-                    if (value_1615 == true) {
-                        value_1610 = zir_lower_SimdOne(value_1612, LirOp_Bitcast, zir_lower_SimdUnsigned(value_1614), value_1613);
-                        goto value_1611;
+                    AssemblySimd* value_1613 = value_1562;
+                    int32_t value_1614 = value_1565;
+                    int32_t value_1615 = value_1584;
+                    bool value_1616 = zir_lower_ziKFloat(value_1615);
+                    if (value_1616 == true) {
+                        value_1611 = zir_lower_SimdOne(value_1613, LirOp_Bitcast, zir_lower_SimdUnsigned(value_1615), value_1614);
+                        goto value_1612;
                     }
-                    value_1610 = zir_lower_SimdCast(value_1612, value_1613, zir_lower_SimdUnsigned(value_1614));
-                value_1611: ;
+                    value_1611 = zir_lower_SimdCast(value_1613, value_1614, zir_lower_SimdUnsigned(value_1615));
+                value_1612: ;
                 }
-                int32_t value_1616 = value_1610;
-                AssemblySimd* value_1617 = value_1561;
-                LirOp value_1618 = (LirOp)(LirOp_BitAnd);
-                int32_t value_1619 = value_1587;
-                int32_t value_1620 = 0;
+                int32_t value_1617 = value_1611;
+                AssemblySimd* value_1618 = value_1562;
+                LirOp value_1619 = (LirOp)(LirOp_BitAnd);
+                int32_t value_1620 = value_1588;
+                int32_t value_1621 = 0;
                 {
-                    AssemblySimd* value_1622 = value_1561;
-                    LirOp value_1623 = (LirOp)(LirOp_BitXor);
-                    int32_t value_1624 = value_1587;
-                    int32_t value_1625 = value_1609;
-                    int32_t value_1626 = value_1616;
-                    if (value_1625 < 0 || value_1626 < 0) {
-                        value_1620 = -1;
-                        goto value_1621;
+                    AssemblySimd* value_1623 = value_1562;
+                    LirOp value_1624 = (LirOp)(LirOp_BitXor);
+                    int32_t value_1625 = value_1588;
+                    int32_t value_1626 = value_1610;
+                    int32_t value_1627 = value_1617;
+                    if (value_1626 < 0 || value_1627 < 0) {
+                        value_1621 = -1;
+                        goto value_1622;
                     }
-                    void* value_1627 = zir_lower_Allocate(value_1622->program, 2, sizeof(int32_t));
-                    int32_t* value_1628 = (int32_t*)(value_1627);
-                    if (value_1628 == ((void *)0)) {
-                        value_1620 = -1;
-                        goto value_1621;
+                    void* value_1628 = zir_lower_Allocate(value_1623->program, 2, sizeof(int32_t));
+                    int32_t* value_1629 = (int32_t*)(value_1628);
+                    if (value_1629 == ((void *)0)) {
+                        value_1621 = -1;
+                        goto value_1622;
                     }
-                    int32_t* value_1629 = &(value_1628[0]);
-                    (*value_1629) = value_1625;
-                    int32_t* value_1630 = &(value_1628[1]);
+                    int32_t* value_1630 = &(value_1629[0]);
                     (*value_1630) = value_1626;
-                    value_1620 = zir_lower_Emit(value_1622->program, value_1622->function, value_1623, value_1624, value_1628, 2, -1, value_1622->span);
-                value_1621: ;
+                    int32_t* value_1631 = &(value_1629[1]);
+                    (*value_1631) = value_1627;
+                    value_1621 = zir_lower_Emit(value_1623->program, value_1623->function, value_1624, value_1625, value_1629, 2, -1, value_1623->span);
+                value_1622: ;
                 }
-                int32_t value_1631 = 0;
+                int32_t value_1632 = 0;
                 {
-                    AssemblySimd* value_1633 = value_1617;
-                    LirOp value_1634 = (LirOp)(value_1618);
-                    int32_t value_1635 = value_1619;
+                    AssemblySimd* value_1634 = value_1618;
+                    LirOp value_1635 = (LirOp)(value_1619);
                     int32_t value_1636 = value_1620;
-                    int32_t value_1637 = value_1602;
-                    if (value_1636 < 0 || value_1637 < 0) {
-                        value_1631 = -1;
-                        goto value_1632;
+                    int32_t value_1637 = value_1621;
+                    int32_t value_1638 = value_1603;
+                    if (value_1637 < 0 || value_1638 < 0) {
+                        value_1632 = -1;
+                        goto value_1633;
                     }
-                    void* value_1638 = zir_lower_Allocate(value_1633->program, 2, sizeof(int32_t));
-                    int32_t* value_1639 = (int32_t*)(value_1638);
-                    if (value_1639 == ((void *)0)) {
-                        value_1631 = -1;
-                        goto value_1632;
+                    void* value_1639 = zir_lower_Allocate(value_1634->program, 2, sizeof(int32_t));
+                    int32_t* value_1640 = (int32_t*)(value_1639);
+                    if (value_1640 == ((void *)0)) {
+                        value_1632 = -1;
+                        goto value_1633;
                     }
-                    int32_t* value_1640 = &(value_1639[0]);
-                    (*value_1640) = value_1636;
-                    int32_t* value_1641 = &(value_1639[1]);
+                    int32_t* value_1641 = &(value_1640[0]);
                     (*value_1641) = value_1637;
-                    value_1631 = zir_lower_Emit(value_1633->program, value_1633->function, value_1634, value_1635, value_1639, 2, -1, value_1633->span);
-                value_1632: ;
+                    int32_t* value_1642 = &(value_1640[1]);
+                    (*value_1642) = value_1638;
+                    value_1632 = zir_lower_Emit(value_1634->program, value_1634->function, value_1635, value_1636, value_1640, 2, -1, value_1634->span);
+                value_1633: ;
                 }
-                int32_t value_1642 = value_1631;
-                AssemblySimd* value_1643 = value_1561;
-                int32_t value_1644 = 0;
+                int32_t value_1643 = value_1632;
+                AssemblySimd* value_1644 = value_1562;
+                int32_t value_1645 = 0;
                 {
-                    AssemblySimd* value_1646 = value_1561;
-                    LirOp value_1647 = (LirOp)(LirOp_BitXor);
-                    int32_t value_1648 = value_1587;
-                    int32_t value_1649 = value_1616;
-                    int32_t value_1650 = value_1642;
-                    if (value_1649 < 0 || value_1650 < 0) {
-                        value_1644 = -1;
-                        goto value_1645;
+                    AssemblySimd* value_1647 = value_1562;
+                    LirOp value_1648 = (LirOp)(LirOp_BitXor);
+                    int32_t value_1649 = value_1588;
+                    int32_t value_1650 = value_1617;
+                    int32_t value_1651 = value_1643;
+                    if (value_1650 < 0 || value_1651 < 0) {
+                        value_1645 = -1;
+                        goto value_1646;
                     }
-                    void* value_1651 = zir_lower_Allocate(value_1646->program, 2, sizeof(int32_t));
-                    int32_t* value_1652 = (int32_t*)(value_1651);
-                    if (value_1652 == ((void *)0)) {
-                        value_1644 = -1;
-                        goto value_1645;
+                    void* value_1652 = zir_lower_Allocate(value_1647->program, 2, sizeof(int32_t));
+                    int32_t* value_1653 = (int32_t*)(value_1652);
+                    if (value_1653 == ((void *)0)) {
+                        value_1645 = -1;
+                        goto value_1646;
                     }
-                    int32_t* value_1653 = &(value_1652[0]);
-                    (*value_1653) = value_1649;
-                    int32_t* value_1654 = &(value_1652[1]);
+                    int32_t* value_1654 = &(value_1653[0]);
                     (*value_1654) = value_1650;
-                    value_1644 = zir_lower_Emit(value_1646->program, value_1646->function, value_1647, value_1648, value_1652, 2, -1, value_1646->span);
-                value_1645: ;
+                    int32_t* value_1655 = &(value_1653[1]);
+                    (*value_1655) = value_1651;
+                    value_1645 = zir_lower_Emit(value_1647->program, value_1647->function, value_1648, value_1649, value_1653, 2, -1, value_1647->span);
+                value_1646: ;
                 }
-                int32_t value_1655 = 0;
+                int32_t value_1656 = 0;
                 {
-                    AssemblySimd* value_1657 = value_1643;
-                    int32_t value_1658 = value_1644;
-                    int32_t value_1659 = value_1583;
-                    int32_t value_1660 = zir_lower_SimdLaneType(value_1657, value_1659);
-                    bool value_1661 = zir_lower_ziKFloat(value_1659);
-                    if (value_1661 == true) {
-                        value_1655 = zir_lower_SimdOne(value_1657, LirOp_Bitcast, value_1660, value_1658);
-                        goto value_1656;
+                    AssemblySimd* value_1658 = value_1644;
+                    int32_t value_1659 = value_1645;
+                    int32_t value_1660 = value_1584;
+                    int32_t value_1661 = zir_lower_SimdLaneType(value_1658, value_1660);
+                    bool value_1662 = zir_lower_ziKFloat(value_1660);
+                    if (value_1662 == true) {
+                        value_1656 = zir_lower_SimdOne(value_1658, LirOp_Bitcast, value_1661, value_1659);
+                        goto value_1657;
                     }
-                    value_1655 = zir_lower_SimdCast(value_1657, value_1658, value_1660);
-                value_1656: ;
+                    value_1656 = zir_lower_SimdCast(value_1658, value_1659, value_1661);
+                value_1657: ;
                 }
-                value_1559 = value_1655;
-            value_1560: ;
+                value_1560 = value_1656;
+            value_1561: ;
             }
-            (*value_1530) = value_1559;
+            (*value_1531) = value_1560;
             lane = (int64_t)((uint64_t)lane + UINT64_C(1));
         }
     } else if (id == 66) {
         int64_t lane = 0LL;
         while (lane < (int64_t)(an)) {
-            AssemblySimd* value_1662 = s;
-            int32_t value_1663 = (a->lanes)[lane];
-            int32_t value_1664 = (b->lanes)[lane];
-            int32_t value_1665 = 0;
+            AssemblySimd* value_1663 = s;
+            int32_t value_1664 = (a->lanes)[lane];
+            int32_t value_1665 = (b->lanes)[lane];
+            int32_t value_1666 = 0;
             {
-                AssemblySimd* value_1667 = value_1662;
-                LirOp value_1668 = (LirOp)(LirOp_Less);
-                int32_t value_1669 = 1;
-                int32_t value_1670 = value_1663;
+                AssemblySimd* value_1668 = value_1663;
+                LirOp value_1669 = (LirOp)(LirOp_Less);
+                int32_t value_1670 = 1;
                 int32_t value_1671 = value_1664;
-                if (value_1670 < 0 || value_1671 < 0) {
-                    value_1665 = -1;
-                    goto value_1666;
+                int32_t value_1672 = value_1665;
+                if (value_1671 < 0 || value_1672 < 0) {
+                    value_1666 = -1;
+                    goto value_1667;
                 }
-                void* value_1672 = zir_lower_Allocate(value_1667->program, 2, sizeof(int32_t));
-                int32_t* value_1673 = (int32_t*)(value_1672);
-                if (value_1673 == ((void *)0)) {
-                    value_1665 = -1;
-                    goto value_1666;
+                void* value_1673 = zir_lower_Allocate(value_1668->program, 2, sizeof(int32_t));
+                int32_t* value_1674 = (int32_t*)(value_1673);
+                if (value_1674 == ((void *)0)) {
+                    value_1666 = -1;
+                    goto value_1667;
                 }
-                int32_t* value_1674 = &(value_1673[0]);
-                (*value_1674) = value_1670;
-                int32_t* value_1675 = &(value_1673[1]);
+                int32_t* value_1675 = &(value_1674[0]);
                 (*value_1675) = value_1671;
-                value_1665 = zir_lower_Emit(value_1667->program, value_1667->function, value_1668, value_1669, value_1673, 2, -1, value_1667->span);
-            value_1666: ;
+                int32_t* value_1676 = &(value_1674[1]);
+                (*value_1676) = value_1672;
+                value_1666 = zir_lower_Emit(value_1668->program, value_1668->function, value_1669, value_1670, value_1674, 2, -1, value_1668->span);
+            value_1667: ;
             }
-            int32_t below = value_1665;
-            int32_t* value_1676 = &(out[lane]);
-            AssemblySimd* value_1677 = s;
+            int32_t below = value_1666;
+            int32_t* value_1677 = &(out[lane]);
             AssemblySimd* value_1678 = s;
-            int32_t value_1679 = below;
-            AssemblySimd* value_1680 = s;
-            int32_t value_1681 = (b->lanes)[lane];
-            int32_t value_1682 = (a->lanes)[lane];
-            int32_t value_1683 = 0;
+            AssemblySimd* value_1679 = s;
+            int32_t value_1680 = below;
+            AssemblySimd* value_1681 = s;
+            int32_t value_1682 = (b->lanes)[lane];
+            int32_t value_1683 = (a->lanes)[lane];
+            int32_t value_1684 = 0;
             {
-                AssemblySimd* value_1685 = value_1680;
-                LirOp value_1686 = (LirOp)(LirOp_Subtract);
-                int32_t value_1687 = at;
-                int32_t value_1688 = value_1681;
+                AssemblySimd* value_1686 = value_1681;
+                LirOp value_1687 = (LirOp)(LirOp_Subtract);
+                int32_t value_1688 = at;
                 int32_t value_1689 = value_1682;
-                if (value_1688 < 0 || value_1689 < 0) {
-                    value_1683 = -1;
-                    goto value_1684;
+                int32_t value_1690 = value_1683;
+                if (value_1689 < 0 || value_1690 < 0) {
+                    value_1684 = -1;
+                    goto value_1685;
                 }
-                void* value_1690 = zir_lower_Allocate(value_1685->program, 2, sizeof(int32_t));
-                int32_t* value_1691 = (int32_t*)(value_1690);
-                if (value_1691 == ((void *)0)) {
-                    value_1683 = -1;
-                    goto value_1684;
+                void* value_1691 = zir_lower_Allocate(value_1686->program, 2, sizeof(int32_t));
+                int32_t* value_1692 = (int32_t*)(value_1691);
+                if (value_1692 == ((void *)0)) {
+                    value_1684 = -1;
+                    goto value_1685;
                 }
-                int32_t* value_1692 = &(value_1691[0]);
-                (*value_1692) = value_1688;
-                int32_t* value_1693 = &(value_1691[1]);
+                int32_t* value_1693 = &(value_1692[0]);
                 (*value_1693) = value_1689;
-                value_1683 = zir_lower_Emit(value_1685->program, value_1685->function, value_1686, value_1687, value_1691, 2, -1, value_1685->span);
-            value_1684: ;
+                int32_t* value_1694 = &(value_1692[1]);
+                (*value_1694) = value_1690;
+                value_1684 = zir_lower_Emit(value_1686->program, value_1686->function, value_1687, value_1688, value_1692, 2, -1, value_1686->span);
+            value_1685: ;
             }
-            int32_t value_1694 = value_1683;
-            AssemblySimd* value_1695 = s;
-            int32_t value_1696 = (a->lanes)[lane];
-            int32_t value_1697 = (b->lanes)[lane];
-            int32_t value_1698 = 0;
+            int32_t value_1695 = value_1684;
+            AssemblySimd* value_1696 = s;
+            int32_t value_1697 = (a->lanes)[lane];
+            int32_t value_1698 = (b->lanes)[lane];
+            int32_t value_1699 = 0;
             {
-                AssemblySimd* value_1700 = value_1695;
-                LirOp value_1701 = (LirOp)(LirOp_Subtract);
-                int32_t value_1702 = at;
-                int32_t value_1703 = value_1696;
+                AssemblySimd* value_1701 = value_1696;
+                LirOp value_1702 = (LirOp)(LirOp_Subtract);
+                int32_t value_1703 = at;
                 int32_t value_1704 = value_1697;
-                if (value_1703 < 0 || value_1704 < 0) {
-                    value_1698 = -1;
-                    goto value_1699;
+                int32_t value_1705 = value_1698;
+                if (value_1704 < 0 || value_1705 < 0) {
+                    value_1699 = -1;
+                    goto value_1700;
                 }
-                void* value_1705 = zir_lower_Allocate(value_1700->program, 2, sizeof(int32_t));
-                int32_t* value_1706 = (int32_t*)(value_1705);
-                if (value_1706 == ((void *)0)) {
-                    value_1698 = -1;
-                    goto value_1699;
+                void* value_1706 = zir_lower_Allocate(value_1701->program, 2, sizeof(int32_t));
+                int32_t* value_1707 = (int32_t*)(value_1706);
+                if (value_1707 == ((void *)0)) {
+                    value_1699 = -1;
+                    goto value_1700;
                 }
-                int32_t* value_1707 = &(value_1706[0]);
-                (*value_1707) = value_1703;
-                int32_t* value_1708 = &(value_1706[1]);
+                int32_t* value_1708 = &(value_1707[0]);
                 (*value_1708) = value_1704;
-                value_1698 = zir_lower_Emit(value_1700->program, value_1700->function, value_1701, value_1702, value_1706, 2, -1, value_1700->span);
-            value_1699: ;
+                int32_t* value_1709 = &(value_1707[1]);
+                (*value_1709) = value_1705;
+                value_1699 = zir_lower_Emit(value_1701->program, value_1701->function, value_1702, value_1703, value_1707, 2, -1, value_1701->span);
+            value_1700: ;
             }
-            int32_t value_1709 = 0;
+            int32_t value_1710 = 0;
             {
-                AssemblySimd* value_1711 = value_1678;
-                int32_t value_1712 = value_1679;
-                int32_t value_1713 = value_1694;
-                int32_t value_1714 = value_1698;
-                AssemblySimd* value_1715 = value_1711;
-                int32_t value_1716 = 0;
+                AssemblySimd* value_1712 = value_1679;
+                int32_t value_1713 = value_1680;
+                int32_t value_1714 = value_1695;
+                int32_t value_1715 = value_1699;
+                AssemblySimd* value_1716 = value_1712;
+                int32_t value_1717 = 0;
                 {
-                    AssemblySimd* value_1718 = value_1711;
-                    int32_t value_1719 = value_1713;
-                    if (value_1719 < 0 || value_1718->program->failed != 0) {
-                        value_1716 = -1;
-                        goto value_1717;
+                    AssemblySimd* value_1719 = value_1712;
+                    int32_t value_1720 = value_1714;
+                    if (value_1720 < 0 || value_1719->program->failed != 0) {
+                        value_1717 = -1;
+                        goto value_1718;
                     }
-                    value_1716 = value_1718->function->values.data[value_1719];
-                value_1717: ;
+                    value_1717 = value_1719->function->values.data[value_1720];
+                value_1718: ;
                 }
-                int32_t value_1720 = 0;
+                int32_t value_1721 = 0;
                 {
-                    AssemblySimd* value_1722 = value_1715;
-                    int32_t value_1723 = value_1716;
-                    if (value_1723 < 0) {
-                        value_1720 = -1;
-                        goto value_1721;
+                    AssemblySimd* value_1723 = value_1716;
+                    int32_t value_1724 = value_1717;
+                    if (value_1724 < 0) {
+                        value_1721 = -1;
+                        goto value_1722;
                     }
-                    LirType* value_1724 = zir_lower_TypeAt(value_1722->program, value_1723);
-                    if (((LirTypeKind)(value_1724->kind)) == LirTypeKind_Float) {
-                        int32_t value_1725 = 0;
-                        if (value_1724->bits == 32) {
-                            value_1725 = 8;
+                    LirType* value_1725 = zir_lower_TypeAt(value_1723->program, value_1724);
+                    if (((LirTypeKind)(value_1725->kind)) == LirTypeKind_Float) {
+                        int32_t value_1726 = 0;
+                        if (value_1725->bits == 32) {
+                            value_1726 = 8;
                         } else {
-                            value_1725 = 9;
+                            value_1726 = 9;
                         }
-                        int32_t value_1726 = value_1725;
-                        value_1720 = value_1726;
-                        goto value_1721;
+                        int32_t value_1727 = value_1726;
+                        value_1721 = value_1727;
+                        goto value_1722;
                     }
-                    if (((LirTypeKind)(value_1724->kind)) != LirTypeKind_Integer) {
-                        value_1720 = -1;
-                        goto value_1721;
+                    if (((LirTypeKind)(value_1725->kind)) != LirTypeKind_Integer) {
+                        value_1721 = -1;
+                        goto value_1722;
                     }
-                    int32_t value_1727 = 0;
-                    if (value_1724->bits == 8) {
-                        value_1727 = 0;
+                    int32_t value_1728 = 0;
+                    if (value_1725->bits == 8) {
+                        value_1728 = 0;
                     } else {
-                        int32_t value_1728 = 0;
-                        if (value_1724->bits == 16) {
-                            value_1728 = 2;
+                        int32_t value_1729 = 0;
+                        if (value_1725->bits == 16) {
+                            value_1729 = 2;
                         } else {
-                            int32_t value_1729 = 0;
-                            if (value_1724->bits == 32) {
-                                value_1729 = 4;
+                            int32_t value_1730 = 0;
+                            if (value_1725->bits == 32) {
+                                value_1730 = 4;
                             } else {
-                                value_1729 = 6;
+                                value_1730 = 6;
                             }
-                            value_1728 = value_1729;
+                            value_1729 = value_1730;
                         }
-                        value_1727 = value_1728;
+                        value_1728 = value_1729;
                     }
-                    int32_t value_1730 = value_1727;
-                    int32_t value_1731 = 0;
-                    if (value_1724->is_signed == true) {
-                        value_1731 = 1;
+                    int32_t value_1731 = value_1728;
+                    int32_t value_1732 = 0;
+                    if (value_1725->is_signed == true) {
+                        value_1732 = 1;
                     } else {
-                        value_1731 = 0;
+                        value_1732 = 0;
                     }
-                    int32_t value_1732 = value_1731;
-                    value_1720 = (int32_t)((uint32_t)value_1730 + (uint32_t)value_1732);
-                value_1721: ;
+                    int32_t value_1733 = value_1732;
+                    value_1721 = (int32_t)((uint32_t)value_1731 + (uint32_t)value_1733);
+                value_1722: ;
                 }
-                int32_t value_1733 = value_1720;
-                if (value_1733 < 0 || value_1712 < 0 || value_1714 < 0) {
-                    value_1709 = -1;
-                    goto value_1710;
+                int32_t value_1734 = value_1721;
+                if (value_1734 < 0 || value_1713 < 0 || value_1715 < 0) {
+                    value_1710 = -1;
+                    goto value_1711;
                 }
-                int32_t value_1734 = 0;
+                int32_t value_1735 = 0;
                 {
-                    int32_t value_1736 = value_1733;
-                    value_1734 = zir_lower_UnsignedOf(zir_lower_ziKBits(value_1736));
+                    int32_t value_1737 = value_1734;
+                    value_1735 = zir_lower_UnsignedOf(zir_lower_ziKBits(value_1737));
                 }
-                int32_t value_1737 = value_1734;
-                AssemblySimd* value_1738 = value_1711;
-                LirOp value_1739 = (LirOp)(LirOp_Negate);
-                int32_t value_1740 = value_1737;
-                int32_t value_1741 = 0;
+                int32_t value_1738 = value_1735;
+                AssemblySimd* value_1739 = value_1712;
+                LirOp value_1740 = (LirOp)(LirOp_Negate);
+                int32_t value_1741 = value_1738;
+                int32_t value_1742 = 0;
                 {
-                    AssemblySimd* value_1743 = value_1711;
-                    int32_t value_1744 = value_1712;
-                    int32_t value_1745 = value_1737;
-                    value_1741 = zir_lower_Convert(value_1743->program, value_1743->function, value_1744, value_1745, value_1743->span);
+                    AssemblySimd* value_1744 = value_1712;
+                    int32_t value_1745 = value_1713;
+                    int32_t value_1746 = value_1738;
+                    value_1742 = zir_lower_Convert(value_1744->program, value_1744->function, value_1745, value_1746, value_1744->span);
                 }
-                int32_t value_1746 = 0;
+                int32_t value_1747 = 0;
                 {
-                    AssemblySimd* value_1748 = value_1738;
-                    LirOp value_1749 = (LirOp)(value_1739);
-                    int32_t value_1750 = value_1740;
+                    AssemblySimd* value_1749 = value_1739;
+                    LirOp value_1750 = (LirOp)(value_1740);
                     int32_t value_1751 = value_1741;
-                    if (value_1751 < 0) {
-                        value_1746 = -1;
-                        goto value_1747;
+                    int32_t value_1752 = value_1742;
+                    if (value_1752 < 0) {
+                        value_1747 = -1;
+                        goto value_1748;
                     }
-                    value_1746 = zir_lower_Emit(value_1748->program, value_1748->function, value_1749, value_1750, &(value_1751), 1, -1, value_1748->span);
-                value_1747: ;
+                    value_1747 = zir_lower_Emit(value_1749->program, value_1749->function, value_1750, value_1751, &(value_1752), 1, -1, value_1749->span);
+                value_1748: ;
                 }
-                int32_t value_1752 = value_1746;
-                int32_t value_1753 = 0;
+                int32_t value_1753 = value_1747;
+                int32_t value_1754 = 0;
                 {
-                    AssemblySimd* value_1755 = value_1711;
-                    int32_t value_1756 = value_1713;
-                    int32_t value_1757 = value_1733;
-                    bool value_1758 = zir_lower_ziKFloat(value_1757);
-                    if (value_1758 == true) {
-                        value_1753 = zir_lower_SimdOne(value_1755, LirOp_Bitcast, zir_lower_SimdUnsigned(value_1757), value_1756);
-                        goto value_1754;
+                    AssemblySimd* value_1756 = value_1712;
+                    int32_t value_1757 = value_1714;
+                    int32_t value_1758 = value_1734;
+                    bool value_1759 = zir_lower_ziKFloat(value_1758);
+                    if (value_1759 == true) {
+                        value_1754 = zir_lower_SimdOne(value_1756, LirOp_Bitcast, zir_lower_SimdUnsigned(value_1758), value_1757);
+                        goto value_1755;
                     }
-                    value_1753 = zir_lower_SimdCast(value_1755, value_1756, zir_lower_SimdUnsigned(value_1757));
-                value_1754: ;
+                    value_1754 = zir_lower_SimdCast(value_1756, value_1757, zir_lower_SimdUnsigned(value_1758));
+                value_1755: ;
                 }
-                int32_t value_1759 = value_1753;
-                int32_t value_1760 = 0;
+                int32_t value_1760 = value_1754;
+                int32_t value_1761 = 0;
                 {
-                    AssemblySimd* value_1762 = value_1711;
-                    int32_t value_1763 = value_1714;
-                    int32_t value_1764 = value_1733;
-                    bool value_1765 = zir_lower_ziKFloat(value_1764);
-                    if (value_1765 == true) {
-                        value_1760 = zir_lower_SimdOne(value_1762, LirOp_Bitcast, zir_lower_SimdUnsigned(value_1764), value_1763);
-                        goto value_1761;
+                    AssemblySimd* value_1763 = value_1712;
+                    int32_t value_1764 = value_1715;
+                    int32_t value_1765 = value_1734;
+                    bool value_1766 = zir_lower_ziKFloat(value_1765);
+                    if (value_1766 == true) {
+                        value_1761 = zir_lower_SimdOne(value_1763, LirOp_Bitcast, zir_lower_SimdUnsigned(value_1765), value_1764);
+                        goto value_1762;
                     }
-                    value_1760 = zir_lower_SimdCast(value_1762, value_1763, zir_lower_SimdUnsigned(value_1764));
-                value_1761: ;
+                    value_1761 = zir_lower_SimdCast(value_1763, value_1764, zir_lower_SimdUnsigned(value_1765));
+                value_1762: ;
                 }
-                int32_t value_1766 = value_1760;
-                AssemblySimd* value_1767 = value_1711;
-                LirOp value_1768 = (LirOp)(LirOp_BitAnd);
-                int32_t value_1769 = value_1737;
-                int32_t value_1770 = 0;
+                int32_t value_1767 = value_1761;
+                AssemblySimd* value_1768 = value_1712;
+                LirOp value_1769 = (LirOp)(LirOp_BitAnd);
+                int32_t value_1770 = value_1738;
+                int32_t value_1771 = 0;
                 {
-                    AssemblySimd* value_1772 = value_1711;
-                    LirOp value_1773 = (LirOp)(LirOp_BitXor);
-                    int32_t value_1774 = value_1737;
-                    int32_t value_1775 = value_1759;
-                    int32_t value_1776 = value_1766;
-                    if (value_1775 < 0 || value_1776 < 0) {
-                        value_1770 = -1;
-                        goto value_1771;
+                    AssemblySimd* value_1773 = value_1712;
+                    LirOp value_1774 = (LirOp)(LirOp_BitXor);
+                    int32_t value_1775 = value_1738;
+                    int32_t value_1776 = value_1760;
+                    int32_t value_1777 = value_1767;
+                    if (value_1776 < 0 || value_1777 < 0) {
+                        value_1771 = -1;
+                        goto value_1772;
                     }
-                    void* value_1777 = zir_lower_Allocate(value_1772->program, 2, sizeof(int32_t));
-                    int32_t* value_1778 = (int32_t*)(value_1777);
-                    if (value_1778 == ((void *)0)) {
-                        value_1770 = -1;
-                        goto value_1771;
+                    void* value_1778 = zir_lower_Allocate(value_1773->program, 2, sizeof(int32_t));
+                    int32_t* value_1779 = (int32_t*)(value_1778);
+                    if (value_1779 == ((void *)0)) {
+                        value_1771 = -1;
+                        goto value_1772;
                     }
-                    int32_t* value_1779 = &(value_1778[0]);
-                    (*value_1779) = value_1775;
-                    int32_t* value_1780 = &(value_1778[1]);
+                    int32_t* value_1780 = &(value_1779[0]);
                     (*value_1780) = value_1776;
-                    value_1770 = zir_lower_Emit(value_1772->program, value_1772->function, value_1773, value_1774, value_1778, 2, -1, value_1772->span);
-                value_1771: ;
+                    int32_t* value_1781 = &(value_1779[1]);
+                    (*value_1781) = value_1777;
+                    value_1771 = zir_lower_Emit(value_1773->program, value_1773->function, value_1774, value_1775, value_1779, 2, -1, value_1773->span);
+                value_1772: ;
                 }
-                int32_t value_1781 = 0;
+                int32_t value_1782 = 0;
                 {
-                    AssemblySimd* value_1783 = value_1767;
-                    LirOp value_1784 = (LirOp)(value_1768);
-                    int32_t value_1785 = value_1769;
+                    AssemblySimd* value_1784 = value_1768;
+                    LirOp value_1785 = (LirOp)(value_1769);
                     int32_t value_1786 = value_1770;
-                    int32_t value_1787 = value_1752;
-                    if (value_1786 < 0 || value_1787 < 0) {
-                        value_1781 = -1;
-                        goto value_1782;
+                    int32_t value_1787 = value_1771;
+                    int32_t value_1788 = value_1753;
+                    if (value_1787 < 0 || value_1788 < 0) {
+                        value_1782 = -1;
+                        goto value_1783;
                     }
-                    void* value_1788 = zir_lower_Allocate(value_1783->program, 2, sizeof(int32_t));
-                    int32_t* value_1789 = (int32_t*)(value_1788);
-                    if (value_1789 == ((void *)0)) {
-                        value_1781 = -1;
-                        goto value_1782;
+                    void* value_1789 = zir_lower_Allocate(value_1784->program, 2, sizeof(int32_t));
+                    int32_t* value_1790 = (int32_t*)(value_1789);
+                    if (value_1790 == ((void *)0)) {
+                        value_1782 = -1;
+                        goto value_1783;
                     }
-                    int32_t* value_1790 = &(value_1789[0]);
-                    (*value_1790) = value_1786;
-                    int32_t* value_1791 = &(value_1789[1]);
+                    int32_t* value_1791 = &(value_1790[0]);
                     (*value_1791) = value_1787;
-                    value_1781 = zir_lower_Emit(value_1783->program, value_1783->function, value_1784, value_1785, value_1789, 2, -1, value_1783->span);
-                value_1782: ;
+                    int32_t* value_1792 = &(value_1790[1]);
+                    (*value_1792) = value_1788;
+                    value_1782 = zir_lower_Emit(value_1784->program, value_1784->function, value_1785, value_1786, value_1790, 2, -1, value_1784->span);
+                value_1783: ;
                 }
-                int32_t value_1792 = value_1781;
-                AssemblySimd* value_1793 = value_1711;
-                int32_t value_1794 = 0;
+                int32_t value_1793 = value_1782;
+                AssemblySimd* value_1794 = value_1712;
+                int32_t value_1795 = 0;
                 {
-                    AssemblySimd* value_1796 = value_1711;
-                    LirOp value_1797 = (LirOp)(LirOp_BitXor);
-                    int32_t value_1798 = value_1737;
-                    int32_t value_1799 = value_1766;
-                    int32_t value_1800 = value_1792;
-                    if (value_1799 < 0 || value_1800 < 0) {
-                        value_1794 = -1;
-                        goto value_1795;
+                    AssemblySimd* value_1797 = value_1712;
+                    LirOp value_1798 = (LirOp)(LirOp_BitXor);
+                    int32_t value_1799 = value_1738;
+                    int32_t value_1800 = value_1767;
+                    int32_t value_1801 = value_1793;
+                    if (value_1800 < 0 || value_1801 < 0) {
+                        value_1795 = -1;
+                        goto value_1796;
                     }
-                    void* value_1801 = zir_lower_Allocate(value_1796->program, 2, sizeof(int32_t));
-                    int32_t* value_1802 = (int32_t*)(value_1801);
-                    if (value_1802 == ((void *)0)) {
-                        value_1794 = -1;
-                        goto value_1795;
+                    void* value_1802 = zir_lower_Allocate(value_1797->program, 2, sizeof(int32_t));
+                    int32_t* value_1803 = (int32_t*)(value_1802);
+                    if (value_1803 == ((void *)0)) {
+                        value_1795 = -1;
+                        goto value_1796;
                     }
-                    int32_t* value_1803 = &(value_1802[0]);
-                    (*value_1803) = value_1799;
-                    int32_t* value_1804 = &(value_1802[1]);
+                    int32_t* value_1804 = &(value_1803[0]);
                     (*value_1804) = value_1800;
-                    value_1794 = zir_lower_Emit(value_1796->program, value_1796->function, value_1797, value_1798, value_1802, 2, -1, value_1796->span);
-                value_1795: ;
+                    int32_t* value_1805 = &(value_1803[1]);
+                    (*value_1805) = value_1801;
+                    value_1795 = zir_lower_Emit(value_1797->program, value_1797->function, value_1798, value_1799, value_1803, 2, -1, value_1797->span);
+                value_1796: ;
                 }
-                int32_t value_1805 = 0;
+                int32_t value_1806 = 0;
                 {
-                    AssemblySimd* value_1807 = value_1793;
-                    int32_t value_1808 = value_1794;
-                    int32_t value_1809 = value_1733;
-                    int32_t value_1810 = zir_lower_SimdLaneType(value_1807, value_1809);
-                    bool value_1811 = zir_lower_ziKFloat(value_1809);
-                    if (value_1811 == true) {
-                        value_1805 = zir_lower_SimdOne(value_1807, LirOp_Bitcast, value_1810, value_1808);
-                        goto value_1806;
+                    AssemblySimd* value_1808 = value_1794;
+                    int32_t value_1809 = value_1795;
+                    int32_t value_1810 = value_1734;
+                    int32_t value_1811 = zir_lower_SimdLaneType(value_1808, value_1810);
+                    bool value_1812 = zir_lower_ziKFloat(value_1810);
+                    if (value_1812 == true) {
+                        value_1806 = zir_lower_SimdOne(value_1808, LirOp_Bitcast, value_1811, value_1809);
+                        goto value_1807;
                     }
-                    value_1805 = zir_lower_SimdCast(value_1807, value_1808, value_1810);
-                value_1806: ;
+                    value_1806 = zir_lower_SimdCast(value_1808, value_1809, value_1811);
+                value_1807: ;
                 }
-                value_1709 = value_1805;
-            value_1710: ;
+                value_1710 = value_1806;
+            value_1711: ;
             }
-            int32_t value_1812 = 0;
+            int32_t value_1813 = 0;
             {
-                AssemblySimd* value_1814 = value_1677;
-                int32_t value_1815 = value_1709;
-                int32_t value_1816 = rt;
-                value_1812 = zir_lower_Convert(value_1814->program, value_1814->function, value_1815, value_1816, value_1814->span);
+                AssemblySimd* value_1815 = value_1678;
+                int32_t value_1816 = value_1710;
+                int32_t value_1817 = rt;
+                value_1813 = zir_lower_Convert(value_1815->program, value_1815->function, value_1816, value_1817, value_1815->span);
             }
-            (*value_1676) = value_1812;
+            (*value_1677) = value_1813;
             lane = (int64_t)((uint64_t)lane + UINT64_C(1));
         }
     } else if (id == 19 || id == 20 || id == 21) {
         int64_t lane = 0LL;
         while (lane < (int64_t)(an)) {
-            LirOp value_1817 = (LirOp)(LirOp_Greater);
+            LirOp value_1818 = (LirOp)(LirOp_Greater);
             if (id == 19) {
-                value_1817 = LirOp_Equal;
+                value_1818 = LirOp_Equal;
             }
             if (id == 20) {
-                value_1817 = LirOp_Less;
+                value_1818 = LirOp_Less;
             }
-            int32_t* value_1818 = &(out[lane]);
-            AssemblySimd* value_1819 = s;
+            int32_t* value_1819 = &(out[lane]);
             AssemblySimd* value_1820 = s;
-            int32_t value_1821 = (a->lanes)[lane];
-            int32_t value_1822 = (b->lanes)[lane];
-            int32_t value_1823 = 0;
+            AssemblySimd* value_1821 = s;
+            int32_t value_1822 = (a->lanes)[lane];
+            int32_t value_1823 = (b->lanes)[lane];
+            int32_t value_1824 = 0;
             {
-                AssemblySimd* value_1825 = value_1820;
-                LirOp value_1826 = (LirOp)(value_1817);
-                int32_t value_1827 = 1;
-                int32_t value_1828 = value_1821;
+                AssemblySimd* value_1826 = value_1821;
+                LirOp value_1827 = (LirOp)(value_1818);
+                int32_t value_1828 = 1;
                 int32_t value_1829 = value_1822;
-                if (value_1828 < 0 || value_1829 < 0) {
-                    value_1823 = -1;
-                    goto value_1824;
+                int32_t value_1830 = value_1823;
+                if (value_1829 < 0 || value_1830 < 0) {
+                    value_1824 = -1;
+                    goto value_1825;
                 }
-                void* value_1830 = zir_lower_Allocate(value_1825->program, 2, sizeof(int32_t));
-                int32_t* value_1831 = (int32_t*)(value_1830);
-                if (value_1831 == ((void *)0)) {
-                    value_1823 = -1;
-                    goto value_1824;
+                void* value_1831 = zir_lower_Allocate(value_1826->program, 2, sizeof(int32_t));
+                int32_t* value_1832 = (int32_t*)(value_1831);
+                if (value_1832 == ((void *)0)) {
+                    value_1824 = -1;
+                    goto value_1825;
                 }
-                int32_t* value_1832 = &(value_1831[0]);
-                (*value_1832) = value_1828;
-                int32_t* value_1833 = &(value_1831[1]);
+                int32_t* value_1833 = &(value_1832[0]);
                 (*value_1833) = value_1829;
-                value_1823 = zir_lower_Emit(value_1825->program, value_1825->function, value_1826, value_1827, value_1831, 2, -1, value_1825->span);
-            value_1824: ;
+                int32_t* value_1834 = &(value_1832[1]);
+                (*value_1834) = value_1830;
+                value_1824 = zir_lower_Emit(value_1826->program, value_1826->function, value_1827, value_1828, value_1832, 2, -1, value_1826->span);
+            value_1825: ;
             }
-            int32_t value_1834 = 0;
+            int32_t value_1835 = 0;
             {
-                AssemblySimd* value_1836 = value_1819;
-                int32_t value_1837 = value_1823;
-                int32_t value_1838 = rt;
-                AssemblySimd* value_1839 = value_1836;
-                LirOp value_1840 = (LirOp)(LirOp_Negate);
-                int32_t value_1841 = value_1838;
-                int32_t value_1842 = 0;
+                AssemblySimd* value_1837 = value_1820;
+                int32_t value_1838 = value_1824;
+                int32_t value_1839 = rt;
+                AssemblySimd* value_1840 = value_1837;
+                LirOp value_1841 = (LirOp)(LirOp_Negate);
+                int32_t value_1842 = value_1839;
+                int32_t value_1843 = 0;
                 {
-                    AssemblySimd* value_1844 = value_1836;
-                    int32_t value_1845 = value_1837;
+                    AssemblySimd* value_1845 = value_1837;
                     int32_t value_1846 = value_1838;
-                    value_1842 = zir_lower_Convert(value_1844->program, value_1844->function, value_1845, value_1846, value_1844->span);
+                    int32_t value_1847 = value_1839;
+                    value_1843 = zir_lower_Convert(value_1845->program, value_1845->function, value_1846, value_1847, value_1845->span);
                 }
-                int32_t value_1847 = 0;
+                int32_t value_1848 = 0;
                 {
-                    AssemblySimd* value_1849 = value_1839;
-                    LirOp value_1850 = (LirOp)(value_1840);
-                    int32_t value_1851 = value_1841;
+                    AssemblySimd* value_1850 = value_1840;
+                    LirOp value_1851 = (LirOp)(value_1841);
                     int32_t value_1852 = value_1842;
-                    if (value_1852 < 0) {
-                        value_1847 = -1;
-                        goto value_1848;
+                    int32_t value_1853 = value_1843;
+                    if (value_1853 < 0) {
+                        value_1848 = -1;
+                        goto value_1849;
                     }
-                    value_1847 = zir_lower_Emit(value_1849->program, value_1849->function, value_1850, value_1851, &(value_1852), 1, -1, value_1849->span);
-                value_1848: ;
+                    value_1848 = zir_lower_Emit(value_1850->program, value_1850->function, value_1851, value_1852, &(value_1853), 1, -1, value_1850->span);
+                value_1849: ;
                 }
-                value_1834 = value_1847;
+                value_1835 = value_1848;
             }
-            (*value_1818) = value_1834;
+            (*value_1819) = value_1835;
             lane = (int64_t)((uint64_t)lane + UINT64_C(1));
         }
     } else if (id == 22) {
         int64_t lane = 0LL;
         while (lane < (int64_t)(rn)) {
-            int32_t value_1853 = b->kind;
-            int32_t value_1854 = 0;
+            int32_t value_1854 = b->kind;
+            int32_t value_1855 = 0;
             {
-                int32_t value_1856 = value_1853;
-                int32_t value_1857 = 0;
+                int32_t value_1857 = value_1854;
+                int32_t value_1858 = 0;
                 {
-                    int32_t value_1859 = value_1856;
-                    if (value_1859 == 8) {
-                        value_1857 = 32;
-                        goto value_1858;
+                    int32_t value_1860 = value_1857;
+                    if (value_1860 == 8) {
+                        value_1858 = 32;
+                        goto value_1859;
                     }
-                    if (value_1859 == 9) {
-                        value_1857 = 64;
-                        goto value_1858;
+                    if (value_1860 == 9) {
+                        value_1858 = 64;
+                        goto value_1859;
                     }
-                    value_1857 = (int32_t)ZiShl32(8, (uint64_t)((value_1859 / 2)), 32);
-                value_1858: ;
+                    value_1858 = (int32_t)ZiShl32(8, (uint64_t)((value_1860 / 2)), 32);
+                value_1859: ;
                 }
-                int32_t value_1860 = 0;
+                int32_t value_1861 = 0;
                 {
-                    int32_t value_1862 = value_1857;
-                    int32_t value_1863 = 0;
-                    if (value_1862 == 8) {
-                        value_1863 = 3;
+                    int32_t value_1863 = value_1858;
+                    int32_t value_1864 = 0;
+                    if (value_1863 == 8) {
+                        value_1864 = 3;
                     } else {
-                        int32_t value_1864 = 0;
-                        if (value_1862 == 16) {
-                            value_1864 = 5;
+                        int32_t value_1865 = 0;
+                        if (value_1863 == 16) {
+                            value_1865 = 5;
                         } else {
-                            int32_t value_1865 = 0;
-                            if (value_1862 == 32) {
-                                value_1865 = 7;
+                            int32_t value_1866 = 0;
+                            if (value_1863 == 32) {
+                                value_1866 = 7;
                             } else {
-                                value_1865 = 9;
+                                value_1866 = 9;
                             }
-                            value_1864 = value_1865;
+                            value_1865 = value_1866;
                         }
-                        value_1863 = value_1864;
+                        value_1864 = value_1865;
                     }
-                    value_1860 = value_1863;
+                    value_1861 = value_1864;
                 }
-                value_1854 = value_1860;
+                value_1855 = value_1861;
             }
-            int32_t unsigned_type = value_1854;
-            AssemblySimd* value_1866 = s;
-            int32_t value_1867 = (a->lanes)[lane];
-            int32_t value_1868 = 0;
+            int32_t unsigned_type = value_1855;
+            AssemblySimd* value_1867 = s;
+            int32_t value_1868 = (a->lanes)[lane];
+            int32_t value_1869 = 0;
             {
-                AssemblySimd* value_1870 = value_1866;
-                int32_t value_1871 = value_1867;
-                int32_t value_1872 = ak;
-                bool value_1873 = false;
+                AssemblySimd* value_1871 = value_1867;
+                int32_t value_1872 = value_1868;
+                int32_t value_1873 = ak;
+                bool value_1874 = false;
                 {
-                    int32_t value_1875 = value_1872;
-                    value_1873 = value_1875 >= 8;
+                    int32_t value_1876 = value_1873;
+                    value_1874 = value_1876 >= 8;
                 }
-                if (value_1873 == true) {
-                    AssemblySimd* value_1876 = value_1870;
-                    LirOp value_1877 = (LirOp)(LirOp_Bitcast);
-                    int32_t value_1878 = 0;
+                if (value_1874 == true) {
+                    AssemblySimd* value_1877 = value_1871;
+                    LirOp value_1878 = (LirOp)(LirOp_Bitcast);
+                    int32_t value_1879 = 0;
                     {
-                        int32_t value_1880 = value_1872;
-                        value_1878 = zir_lower_UnsignedOf(zir_lower_ziKBits(value_1880));
+                        int32_t value_1881 = value_1873;
+                        value_1879 = zir_lower_UnsignedOf(zir_lower_ziKBits(value_1881));
                     }
-                    int32_t value_1881 = 0;
+                    int32_t value_1882 = 0;
                     {
-                        AssemblySimd* value_1883 = value_1876;
-                        LirOp value_1884 = (LirOp)(value_1877);
-                        int32_t value_1885 = value_1878;
-                        int32_t value_1886 = value_1871;
-                        if (value_1886 < 0) {
-                            value_1881 = -1;
-                            goto value_1882;
+                        AssemblySimd* value_1884 = value_1877;
+                        LirOp value_1885 = (LirOp)(value_1878);
+                        int32_t value_1886 = value_1879;
+                        int32_t value_1887 = value_1872;
+                        if (value_1887 < 0) {
+                            value_1882 = -1;
+                            goto value_1883;
                         }
-                        value_1881 = zir_lower_Emit(value_1883->program, value_1883->function, value_1884, value_1885, &(value_1886), 1, -1, value_1883->span);
-                    value_1882: ;
+                        value_1882 = zir_lower_Emit(value_1884->program, value_1884->function, value_1885, value_1886, &(value_1887), 1, -1, value_1884->span);
+                    value_1883: ;
                     }
-                    value_1868 = value_1881;
-                    goto value_1869;
+                    value_1869 = value_1882;
+                    goto value_1870;
                 }
-                AssemblySimd* value_1887 = value_1870;
-                int32_t value_1888 = value_1871;
-                int32_t value_1889 = 0;
+                AssemblySimd* value_1888 = value_1871;
+                int32_t value_1889 = value_1872;
+                int32_t value_1890 = 0;
                 {
-                    int32_t value_1891 = value_1872;
-                    value_1889 = zir_lower_UnsignedOf(zir_lower_ziKBits(value_1891));
+                    int32_t value_1892 = value_1873;
+                    value_1890 = zir_lower_UnsignedOf(zir_lower_ziKBits(value_1892));
                 }
-                int32_t value_1892 = 0;
+                int32_t value_1893 = 0;
                 {
-                    AssemblySimd* value_1894 = value_1887;
-                    int32_t value_1895 = value_1888;
+                    AssemblySimd* value_1895 = value_1888;
                     int32_t value_1896 = value_1889;
-                    value_1892 = zir_lower_Convert(value_1894->program, value_1894->function, value_1895, value_1896, value_1894->span);
+                    int32_t value_1897 = value_1890;
+                    value_1893 = zir_lower_Convert(value_1895->program, value_1895->function, value_1896, value_1897, value_1895->span);
                 }
-                value_1868 = value_1892;
-            value_1869: ;
+                value_1869 = value_1893;
+            value_1870: ;
             }
-            int32_t mask = value_1868;
-            AssemblySimd* value_1897 = s;
-            int32_t value_1898 = (b->lanes)[lane];
-            int32_t value_1899 = b->kind;
-            int32_t value_1900 = 0;
+            int32_t mask = value_1869;
+            AssemblySimd* value_1898 = s;
+            int32_t value_1899 = (b->lanes)[lane];
+            int32_t value_1900 = b->kind;
+            int32_t value_1901 = 0;
             {
-                AssemblySimd* value_1902 = value_1897;
-                int32_t value_1903 = value_1898;
+                AssemblySimd* value_1903 = value_1898;
                 int32_t value_1904 = value_1899;
-                bool value_1905 = false;
+                int32_t value_1905 = value_1900;
+                bool value_1906 = false;
                 {
-                    int32_t value_1907 = value_1904;
-                    value_1905 = value_1907 >= 8;
+                    int32_t value_1908 = value_1905;
+                    value_1906 = value_1908 >= 8;
                 }
-                if (value_1905 == true) {
-                    AssemblySimd* value_1908 = value_1902;
-                    LirOp value_1909 = (LirOp)(LirOp_Bitcast);
-                    int32_t value_1910 = 0;
+                if (value_1906 == true) {
+                    AssemblySimd* value_1909 = value_1903;
+                    LirOp value_1910 = (LirOp)(LirOp_Bitcast);
+                    int32_t value_1911 = 0;
                     {
-                        int32_t value_1912 = value_1904;
-                        value_1910 = zir_lower_UnsignedOf(zir_lower_ziKBits(value_1912));
+                        int32_t value_1913 = value_1905;
+                        value_1911 = zir_lower_UnsignedOf(zir_lower_ziKBits(value_1913));
                     }
-                    int32_t value_1913 = 0;
+                    int32_t value_1914 = 0;
                     {
-                        AssemblySimd* value_1915 = value_1908;
-                        LirOp value_1916 = (LirOp)(value_1909);
-                        int32_t value_1917 = value_1910;
-                        int32_t value_1918 = value_1903;
-                        if (value_1918 < 0) {
-                            value_1913 = -1;
-                            goto value_1914;
+                        AssemblySimd* value_1916 = value_1909;
+                        LirOp value_1917 = (LirOp)(value_1910);
+                        int32_t value_1918 = value_1911;
+                        int32_t value_1919 = value_1904;
+                        if (value_1919 < 0) {
+                            value_1914 = -1;
+                            goto value_1915;
                         }
-                        value_1913 = zir_lower_Emit(value_1915->program, value_1915->function, value_1916, value_1917, &(value_1918), 1, -1, value_1915->span);
-                    value_1914: ;
+                        value_1914 = zir_lower_Emit(value_1916->program, value_1916->function, value_1917, value_1918, &(value_1919), 1, -1, value_1916->span);
+                    value_1915: ;
                     }
-                    value_1900 = value_1913;
-                    goto value_1901;
+                    value_1901 = value_1914;
+                    goto value_1902;
                 }
-                AssemblySimd* value_1919 = value_1902;
-                int32_t value_1920 = value_1903;
-                int32_t value_1921 = 0;
+                AssemblySimd* value_1920 = value_1903;
+                int32_t value_1921 = value_1904;
+                int32_t value_1922 = 0;
                 {
-                    int32_t value_1923 = value_1904;
-                    value_1921 = zir_lower_UnsignedOf(zir_lower_ziKBits(value_1923));
+                    int32_t value_1924 = value_1905;
+                    value_1922 = zir_lower_UnsignedOf(zir_lower_ziKBits(value_1924));
                 }
-                int32_t value_1924 = 0;
+                int32_t value_1925 = 0;
                 {
-                    AssemblySimd* value_1926 = value_1919;
-                    int32_t value_1927 = value_1920;
+                    AssemblySimd* value_1927 = value_1920;
                     int32_t value_1928 = value_1921;
-                    value_1924 = zir_lower_Convert(value_1926->program, value_1926->function, value_1927, value_1928, value_1926->span);
+                    int32_t value_1929 = value_1922;
+                    value_1925 = zir_lower_Convert(value_1927->program, value_1927->function, value_1928, value_1929, value_1927->span);
                 }
-                value_1900 = value_1924;
-            value_1901: ;
+                value_1901 = value_1925;
+            value_1902: ;
             }
-            int32_t yes = value_1900;
-            AssemblySimd* value_1929 = s;
-            int32_t value_1930 = (c->lanes)[lane];
-            int32_t value_1931 = c->kind;
-            int32_t value_1932 = 0;
+            int32_t yes = value_1901;
+            AssemblySimd* value_1930 = s;
+            int32_t value_1931 = (c->lanes)[lane];
+            int32_t value_1932 = c->kind;
+            int32_t value_1933 = 0;
             {
-                AssemblySimd* value_1934 = value_1929;
-                int32_t value_1935 = value_1930;
+                AssemblySimd* value_1935 = value_1930;
                 int32_t value_1936 = value_1931;
-                bool value_1937 = false;
+                int32_t value_1937 = value_1932;
+                bool value_1938 = false;
                 {
-                    int32_t value_1939 = value_1936;
-                    value_1937 = value_1939 >= 8;
+                    int32_t value_1940 = value_1937;
+                    value_1938 = value_1940 >= 8;
                 }
-                if (value_1937 == true) {
-                    AssemblySimd* value_1940 = value_1934;
-                    LirOp value_1941 = (LirOp)(LirOp_Bitcast);
-                    int32_t value_1942 = 0;
+                if (value_1938 == true) {
+                    AssemblySimd* value_1941 = value_1935;
+                    LirOp value_1942 = (LirOp)(LirOp_Bitcast);
+                    int32_t value_1943 = 0;
                     {
-                        int32_t value_1944 = value_1936;
-                        value_1942 = zir_lower_UnsignedOf(zir_lower_ziKBits(value_1944));
+                        int32_t value_1945 = value_1937;
+                        value_1943 = zir_lower_UnsignedOf(zir_lower_ziKBits(value_1945));
                     }
-                    int32_t value_1945 = 0;
+                    int32_t value_1946 = 0;
                     {
-                        AssemblySimd* value_1947 = value_1940;
-                        LirOp value_1948 = (LirOp)(value_1941);
-                        int32_t value_1949 = value_1942;
-                        int32_t value_1950 = value_1935;
-                        if (value_1950 < 0) {
-                            value_1945 = -1;
-                            goto value_1946;
+                        AssemblySimd* value_1948 = value_1941;
+                        LirOp value_1949 = (LirOp)(value_1942);
+                        int32_t value_1950 = value_1943;
+                        int32_t value_1951 = value_1936;
+                        if (value_1951 < 0) {
+                            value_1946 = -1;
+                            goto value_1947;
                         }
-                        value_1945 = zir_lower_Emit(value_1947->program, value_1947->function, value_1948, value_1949, &(value_1950), 1, -1, value_1947->span);
-                    value_1946: ;
+                        value_1946 = zir_lower_Emit(value_1948->program, value_1948->function, value_1949, value_1950, &(value_1951), 1, -1, value_1948->span);
+                    value_1947: ;
                     }
-                    value_1932 = value_1945;
-                    goto value_1933;
+                    value_1933 = value_1946;
+                    goto value_1934;
                 }
-                AssemblySimd* value_1951 = value_1934;
-                int32_t value_1952 = value_1935;
-                int32_t value_1953 = 0;
+                AssemblySimd* value_1952 = value_1935;
+                int32_t value_1953 = value_1936;
+                int32_t value_1954 = 0;
                 {
-                    int32_t value_1955 = value_1936;
-                    value_1953 = zir_lower_UnsignedOf(zir_lower_ziKBits(value_1955));
+                    int32_t value_1956 = value_1937;
+                    value_1954 = zir_lower_UnsignedOf(zir_lower_ziKBits(value_1956));
                 }
-                int32_t value_1956 = 0;
+                int32_t value_1957 = 0;
                 {
-                    AssemblySimd* value_1958 = value_1951;
-                    int32_t value_1959 = value_1952;
+                    AssemblySimd* value_1959 = value_1952;
                     int32_t value_1960 = value_1953;
-                    value_1956 = zir_lower_Convert(value_1958->program, value_1958->function, value_1959, value_1960, value_1958->span);
+                    int32_t value_1961 = value_1954;
+                    value_1957 = zir_lower_Convert(value_1959->program, value_1959->function, value_1960, value_1961, value_1959->span);
                 }
-                value_1932 = value_1956;
-            value_1933: ;
+                value_1933 = value_1957;
+            value_1934: ;
             }
-            int32_t no = value_1932;
-            AssemblySimd* value_1961 = s;
-            LirOp value_1962 = (LirOp)(LirOp_BitAnd);
-            int32_t value_1963 = unsigned_type;
-            AssemblySimd* value_1964 = s;
-            int32_t value_1965 = 0;
+            int32_t no = value_1933;
+            AssemblySimd* value_1962 = s;
+            LirOp value_1963 = (LirOp)(LirOp_BitAnd);
+            int32_t value_1964 = unsigned_type;
+            AssemblySimd* value_1965 = s;
+            int32_t value_1966 = 0;
             {
-                AssemblySimd* value_1967 = value_1964;
-                LirOp value_1968 = (LirOp)(LirOp_BitXor);
-                int32_t value_1969 = unsigned_type;
-                int32_t value_1970 = yes;
-                int32_t value_1971 = no;
-                if (value_1970 < 0 || value_1971 < 0) {
-                    value_1965 = -1;
-                    goto value_1966;
+                AssemblySimd* value_1968 = value_1965;
+                LirOp value_1969 = (LirOp)(LirOp_BitXor);
+                int32_t value_1970 = unsigned_type;
+                int32_t value_1971 = yes;
+                int32_t value_1972 = no;
+                if (value_1971 < 0 || value_1972 < 0) {
+                    value_1966 = -1;
+                    goto value_1967;
                 }
-                void* value_1972 = zir_lower_Allocate(value_1967->program, 2, sizeof(int32_t));
-                int32_t* value_1973 = (int32_t*)(value_1972);
-                if (value_1973 == ((void *)0)) {
-                    value_1965 = -1;
-                    goto value_1966;
+                void* value_1973 = zir_lower_Allocate(value_1968->program, 2, sizeof(int32_t));
+                int32_t* value_1974 = (int32_t*)(value_1973);
+                if (value_1974 == ((void *)0)) {
+                    value_1966 = -1;
+                    goto value_1967;
                 }
-                int32_t* value_1974 = &(value_1973[0]);
-                (*value_1974) = value_1970;
-                int32_t* value_1975 = &(value_1973[1]);
+                int32_t* value_1975 = &(value_1974[0]);
                 (*value_1975) = value_1971;
-                value_1965 = zir_lower_Emit(value_1967->program, value_1967->function, value_1968, value_1969, value_1973, 2, -1, value_1967->span);
-            value_1966: ;
+                int32_t* value_1976 = &(value_1974[1]);
+                (*value_1976) = value_1972;
+                value_1966 = zir_lower_Emit(value_1968->program, value_1968->function, value_1969, value_1970, value_1974, 2, -1, value_1968->span);
+            value_1967: ;
             }
-            int32_t value_1976 = 0;
+            int32_t value_1977 = 0;
             {
-                AssemblySimd* value_1978 = value_1961;
-                LirOp value_1979 = (LirOp)(value_1962);
-                int32_t value_1980 = value_1963;
-                int32_t value_1981 = value_1965;
-                int32_t value_1982 = mask;
-                if (value_1981 < 0 || value_1982 < 0) {
-                    value_1976 = -1;
-                    goto value_1977;
+                AssemblySimd* value_1979 = value_1962;
+                LirOp value_1980 = (LirOp)(value_1963);
+                int32_t value_1981 = value_1964;
+                int32_t value_1982 = value_1966;
+                int32_t value_1983 = mask;
+                if (value_1982 < 0 || value_1983 < 0) {
+                    value_1977 = -1;
+                    goto value_1978;
                 }
-                void* value_1983 = zir_lower_Allocate(value_1978->program, 2, sizeof(int32_t));
-                int32_t* value_1984 = (int32_t*)(value_1983);
-                if (value_1984 == ((void *)0)) {
-                    value_1976 = -1;
-                    goto value_1977;
+                void* value_1984 = zir_lower_Allocate(value_1979->program, 2, sizeof(int32_t));
+                int32_t* value_1985 = (int32_t*)(value_1984);
+                if (value_1985 == ((void *)0)) {
+                    value_1977 = -1;
+                    goto value_1978;
                 }
-                int32_t* value_1985 = &(value_1984[0]);
-                (*value_1985) = value_1981;
-                int32_t* value_1986 = &(value_1984[1]);
+                int32_t* value_1986 = &(value_1985[0]);
                 (*value_1986) = value_1982;
-                value_1976 = zir_lower_Emit(value_1978->program, value_1978->function, value_1979, value_1980, value_1984, 2, -1, value_1978->span);
-            value_1977: ;
+                int32_t* value_1987 = &(value_1985[1]);
+                (*value_1987) = value_1983;
+                value_1977 = zir_lower_Emit(value_1979->program, value_1979->function, value_1980, value_1981, value_1985, 2, -1, value_1979->span);
+            value_1978: ;
             }
-            int32_t mixed = value_1976;
-            int32_t* value_1987 = &(out[lane]);
-            AssemblySimd* value_1988 = s;
+            int32_t mixed = value_1977;
+            int32_t* value_1988 = &(out[lane]);
             AssemblySimd* value_1989 = s;
-            int32_t value_1990 = 0;
+            AssemblySimd* value_1990 = s;
+            int32_t value_1991 = 0;
             {
-                AssemblySimd* value_1992 = value_1989;
-                LirOp value_1993 = (LirOp)(LirOp_BitXor);
-                int32_t value_1994 = unsigned_type;
-                int32_t value_1995 = no;
-                int32_t value_1996 = mixed;
-                if (value_1995 < 0 || value_1996 < 0) {
-                    value_1990 = -1;
-                    goto value_1991;
+                AssemblySimd* value_1993 = value_1990;
+                LirOp value_1994 = (LirOp)(LirOp_BitXor);
+                int32_t value_1995 = unsigned_type;
+                int32_t value_1996 = no;
+                int32_t value_1997 = mixed;
+                if (value_1996 < 0 || value_1997 < 0) {
+                    value_1991 = -1;
+                    goto value_1992;
                 }
-                void* value_1997 = zir_lower_Allocate(value_1992->program, 2, sizeof(int32_t));
-                int32_t* value_1998 = (int32_t*)(value_1997);
-                if (value_1998 == ((void *)0)) {
-                    value_1990 = -1;
-                    goto value_1991;
+                void* value_1998 = zir_lower_Allocate(value_1993->program, 2, sizeof(int32_t));
+                int32_t* value_1999 = (int32_t*)(value_1998);
+                if (value_1999 == ((void *)0)) {
+                    value_1991 = -1;
+                    goto value_1992;
                 }
-                int32_t* value_1999 = &(value_1998[0]);
-                (*value_1999) = value_1995;
-                int32_t* value_2000 = &(value_1998[1]);
+                int32_t* value_2000 = &(value_1999[0]);
                 (*value_2000) = value_1996;
-                value_1990 = zir_lower_Emit(value_1992->program, value_1992->function, value_1993, value_1994, value_1998, 2, -1, value_1992->span);
-            value_1991: ;
+                int32_t* value_2001 = &(value_1999[1]);
+                (*value_2001) = value_1997;
+                value_1991 = zir_lower_Emit(value_1993->program, value_1993->function, value_1994, value_1995, value_1999, 2, -1, value_1993->span);
+            value_1992: ;
             }
-            int32_t value_2001 = b->kind;
-            int32_t value_2002 = 0;
+            int32_t value_2002 = b->kind;
+            int32_t value_2003 = 0;
             {
-                AssemblySimd* value_2004 = value_1988;
-                int32_t value_2005 = value_1990;
-                int32_t value_2006 = value_2001;
-                int32_t value_2007 = 0;
+                AssemblySimd* value_2005 = value_1989;
+                int32_t value_2006 = value_1991;
+                int32_t value_2007 = value_2002;
+                int32_t value_2008 = 0;
                 {
-                    AssemblySimd* value_2009 = value_2004;
-                    int32_t value_2010 = value_2006;
-                    bool value_2011 = zir_lower_ziKFloat(value_2010);
-                    if (value_2011 == true) {
-                        uint8_t* value_2012 = services_Keep(StringLiteral("float64"));
-                        if (value_2010 == 8) {
-                            value_2012 = services_Keep(StringLiteral("float32"));
+                    AssemblySimd* value_2010 = value_2005;
+                    int32_t value_2011 = value_2007;
+                    bool value_2012 = zir_lower_ziKFloat(value_2011);
+                    if (value_2012 == true) {
+                        uint8_t* value_2013 = services_Keep(StringLiteral("float64"));
+                        if (value_2011 == 8) {
+                            value_2013 = services_Keep(StringLiteral("float32"));
                         }
-                        value_2007 = zir_lower_TypeIn(value_2009->program, value_2009->function->module, value_2012, value_2009->span, 0);
-                        goto value_2008;
+                        value_2008 = zir_lower_TypeIn(value_2010->program, value_2010->function->module, value_2013, value_2010->span, 0);
+                        goto value_2009;
                     }
-                    bool value_2013 = zir_lower_ziKSigned(value_2010);
-                    int32_t value_2014 = 0;
-                    if (value_2013 == true) {
-                        value_2014 = 0;
+                    bool value_2014 = zir_lower_ziKSigned(value_2011);
+                    int32_t value_2015 = 0;
+                    if (value_2014 == true) {
+                        value_2015 = 0;
                     } else {
-                        value_2014 = 1;
+                        value_2015 = 1;
                     }
-                    int32_t value_2015 = value_2014;
-                    value_2007 = (int32_t)((uint32_t)(2u + ((uint32_t)((value_2010 / 2)) * 2u)) + (uint32_t)value_2015);
-                value_2008: ;
+                    int32_t value_2016 = value_2015;
+                    value_2008 = (int32_t)((uint32_t)(2u + ((uint32_t)((value_2011 / 2)) * 2u)) + (uint32_t)value_2016);
+                value_2009: ;
                 }
-                int32_t value_2016 = value_2007;
-                bool value_2017 = false;
+                int32_t value_2017 = value_2008;
+                bool value_2018 = false;
                 {
-                    int32_t value_2019 = value_2006;
-                    value_2017 = value_2019 >= 8;
+                    int32_t value_2020 = value_2007;
+                    value_2018 = value_2020 >= 8;
                 }
-                if (value_2017 == true) {
-                    int32_t value_2020 = 0;
+                if (value_2018 == true) {
+                    int32_t value_2021 = 0;
                     {
-                        AssemblySimd* value_2022 = value_2004;
-                        LirOp value_2023 = (LirOp)(LirOp_Bitcast);
-                        int32_t value_2024 = value_2016;
-                        int32_t value_2025 = value_2005;
-                        if (value_2025 < 0) {
-                            value_2020 = -1;
-                            goto value_2021;
+                        AssemblySimd* value_2023 = value_2005;
+                        LirOp value_2024 = (LirOp)(LirOp_Bitcast);
+                        int32_t value_2025 = value_2017;
+                        int32_t value_2026 = value_2006;
+                        if (value_2026 < 0) {
+                            value_2021 = -1;
+                            goto value_2022;
                         }
-                        value_2020 = zir_lower_Emit(value_2022->program, value_2022->function, value_2023, value_2024, &(value_2025), 1, -1, value_2022->span);
-                    value_2021: ;
+                        value_2021 = zir_lower_Emit(value_2023->program, value_2023->function, value_2024, value_2025, &(value_2026), 1, -1, value_2023->span);
+                    value_2022: ;
                     }
-                    value_2002 = value_2020;
-                    goto value_2003;
+                    value_2003 = value_2021;
+                    goto value_2004;
                 }
-                int32_t value_2026 = 0;
+                int32_t value_2027 = 0;
                 {
-                    AssemblySimd* value_2028 = value_2004;
-                    int32_t value_2029 = value_2005;
-                    int32_t value_2030 = value_2016;
-                    value_2026 = zir_lower_Convert(value_2028->program, value_2028->function, value_2029, value_2030, value_2028->span);
+                    AssemblySimd* value_2029 = value_2005;
+                    int32_t value_2030 = value_2006;
+                    int32_t value_2031 = value_2017;
+                    value_2027 = zir_lower_Convert(value_2029->program, value_2029->function, value_2030, value_2031, value_2029->span);
                 }
-                value_2002 = value_2026;
-            value_2003: ;
+                value_2003 = value_2027;
+            value_2004: ;
             }
-            (*value_1987) = value_2002;
+            (*value_1988) = value_2003;
             lane = (int64_t)((uint64_t)lane + UINT64_C(1));
         }
     } else if (id == 23 || id == 24 || id == 25) {
         if (scalar_count != 1) {
-            AssemblyProgram* value_2031 = program;
-            ZirSourceSpan value_2032 = s->span;
-            String value_2033 = StringLiteral("a vector shift takes one count");
-            int32_t value_2034 = 0;
+            AssemblyProgram* value_2032 = program;
+            ZirSourceSpan value_2033 = s->span;
+            String value_2034 = StringLiteral("a vector shift takes one count");
+            int32_t value_2035 = 0;
             {
-                AssemblyProgram* value_2036 = value_2031;
-                ZirSourceSpan value_2037 = value_2032;
-                String value_2038 = value_2033;
-                if (value_2036->failed == 0) {
-                    zir_lower_SayTarget(value_2037, StringLiteral("assembly.lower"), value_2038);
+                AssemblyProgram* value_2037 = value_2032;
+                ZirSourceSpan value_2038 = value_2033;
+                String value_2039 = value_2034;
+                if (value_2037->failed == 0) {
+                    zir_lower_SayTarget(value_2038, StringLiteral("assembly.lower"), value_2039);
                 }
-                int32_t* value_2039 = &(value_2036->failed);
-                (*value_2039) = 1;
-                value_2034 = -1;
+                int32_t* value_2040 = &(value_2037->failed);
+                (*value_2040) = 1;
+                value_2035 = -1;
             }
-            return value_2034;
+            return value_2035;
         }
         bool right = id != 23;
-        AssemblySimd* value_2040 = s;
-        int32_t value_2041 = (scalars)[0];
-        int32_t value_2042 = 0;
+        AssemblySimd* value_2041 = s;
+        int32_t value_2042 = (scalars)[0];
+        int32_t value_2043 = 0;
         {
-            AssemblySimd* value_2044 = value_2040;
-            int32_t value_2045 = value_2041;
-            int32_t value_2046 = 9;
-            value_2042 = zir_lower_Convert(value_2044->program, value_2044->function, value_2045, value_2046, value_2044->span);
+            AssemblySimd* value_2045 = value_2041;
+            int32_t value_2046 = value_2042;
+            int32_t value_2047 = 9;
+            value_2043 = zir_lower_Convert(value_2045->program, value_2045->function, value_2046, value_2047, value_2045->span);
         }
-        int32_t count64 = value_2042;
+        int32_t count64 = value_2043;
         int32_t inside = -1;
         int32_t safe = -1;
-        AssemblySimd* value_2047 = s;
-        bool value_2048 = right;
-        int32_t* value_2049 = &(inside);
-        int32_t* value_2050 = &(safe);
+        AssemblySimd* value_2048 = s;
+        bool value_2049 = right;
+        int32_t* value_2050 = &(inside);
+        int32_t* value_2051 = &(safe);
         {
-            AssemblySimd* value_2052 = value_2047;
-            int32_t value_2053 = count64;
-            bool value_2054 = value_2048;
-            int32_t value_2055 = ak;
-            int32_t* value_2056 = value_2049;
+            AssemblySimd* value_2053 = value_2048;
+            int32_t value_2054 = count64;
+            bool value_2055 = value_2049;
+            int32_t value_2056 = ak;
             int32_t* value_2057 = value_2050;
-            bool value_2058 = value_2054 == true;
-            bool value_2059 = value_2058;
-            if (value_2059) {
-                bool value_2060 = false;
+            int32_t* value_2058 = value_2051;
+            bool value_2059 = value_2055 == true;
+            bool value_2060 = value_2059;
+            if (value_2060) {
+                bool value_2061 = false;
                 {
-                    int32_t value_2062 = value_2055;
-                    value_2060 = value_2062 <= 7 && ((int32_t)((uint32_t)value_2062 & 1u)) == 1;
+                    int32_t value_2063 = value_2056;
+                    value_2061 = value_2063 <= 7 && ((int32_t)((uint32_t)value_2063 & 1u)) == 1;
                 }
-                value_2059 = (value_2060 == true);
+                value_2060 = (value_2061 == true);
             }
-            bool value_2063 = value_2059;
-            AssemblySimd* value_2064 = value_2052;
-            LirOp value_2065 = (LirOp)(LirOp_Less);
-            int32_t value_2066 = value_2053;
-            AssemblySimd* value_2067 = value_2052;
-            int32_t value_2068 = 0;
+            bool value_2064 = value_2060;
+            AssemblySimd* value_2065 = value_2053;
+            LirOp value_2066 = (LirOp)(LirOp_Less);
+            int32_t value_2067 = value_2054;
+            AssemblySimd* value_2068 = value_2053;
+            int32_t value_2069 = 0;
             {
-                int32_t value_2070 = value_2055;
-                if (value_2070 == 8) {
-                    value_2068 = 32;
-                    goto value_2069;
+                int32_t value_2071 = value_2056;
+                if (value_2071 == 8) {
+                    value_2069 = 32;
+                    goto value_2070;
                 }
-                if (value_2070 == 9) {
-                    value_2068 = 64;
-                    goto value_2069;
+                if (value_2071 == 9) {
+                    value_2069 = 64;
+                    goto value_2070;
                 }
-                value_2068 = (int32_t)ZiShl32(8, (uint64_t)((value_2070 / 2)), 32);
-            value_2069: ;
+                value_2069 = (int32_t)ZiShl32(8, (uint64_t)((value_2071 / 2)), 32);
+            value_2070: ;
             }
-            uint64_t value_2071 = (uint64_t)(value_2068);
-            int32_t value_2072 = 0;
+            uint64_t value_2072 = (uint64_t)(value_2069);
+            int32_t value_2073 = 0;
             {
-                AssemblySimd* value_2074 = value_2067;
-                int32_t value_2075 = 9;
-                uint64_t value_2076 = value_2071;
-                value_2072 = zir_lower_Constant(value_2074->program, value_2074->function, value_2075, value_2076, value_2074->span);
+                AssemblySimd* value_2075 = value_2068;
+                int32_t value_2076 = 9;
+                uint64_t value_2077 = value_2072;
+                value_2073 = zir_lower_Constant(value_2075->program, value_2075->function, value_2076, value_2077, value_2075->span);
             }
-            int32_t value_2077 = 0;
+            int32_t value_2078 = 0;
             {
-                AssemblySimd* value_2079 = value_2064;
-                LirOp value_2080 = (LirOp)(value_2065);
-                int32_t value_2081 = 1;
-                int32_t value_2082 = value_2066;
-                int32_t value_2083 = value_2072;
-                if (value_2082 < 0 || value_2083 < 0) {
-                    value_2077 = -1;
-                    goto value_2078;
+                AssemblySimd* value_2080 = value_2065;
+                LirOp value_2081 = (LirOp)(value_2066);
+                int32_t value_2082 = 1;
+                int32_t value_2083 = value_2067;
+                int32_t value_2084 = value_2073;
+                if (value_2083 < 0 || value_2084 < 0) {
+                    value_2078 = -1;
+                    goto value_2079;
                 }
-                void* value_2084 = zir_lower_Allocate(value_2079->program, 2, sizeof(int32_t));
-                int32_t* value_2085 = (int32_t*)(value_2084);
-                if (value_2085 == ((void *)0)) {
-                    value_2077 = -1;
-                    goto value_2078;
+                void* value_2085 = zir_lower_Allocate(value_2080->program, 2, sizeof(int32_t));
+                int32_t* value_2086 = (int32_t*)(value_2085);
+                if (value_2086 == ((void *)0)) {
+                    value_2078 = -1;
+                    goto value_2079;
                 }
-                int32_t* value_2086 = &(value_2085[0]);
-                (*value_2086) = value_2082;
-                int32_t* value_2087 = &(value_2085[1]);
+                int32_t* value_2087 = &(value_2086[0]);
                 (*value_2087) = value_2083;
-                value_2077 = zir_lower_Emit(value_2079->program, value_2079->function, value_2080, value_2081, value_2085, 2, -1, value_2079->span);
-            value_2078: ;
+                int32_t* value_2088 = &(value_2086[1]);
+                (*value_2088) = value_2084;
+                value_2078 = zir_lower_Emit(value_2080->program, value_2080->function, value_2081, value_2082, value_2086, 2, -1, value_2080->span);
+            value_2079: ;
             }
-            int32_t value_2088 = value_2077;
-            uint64_t value_2089 = 0ULL;
-            if (value_2063 == true) {
-                int32_t value_2090 = 0;
+            int32_t value_2089 = value_2078;
+            uint64_t value_2090 = 0ULL;
+            if (value_2064 == true) {
+                int32_t value_2091 = 0;
                 {
-                    int32_t value_2092 = value_2055;
-                    if (value_2092 == 8) {
-                        value_2090 = 32;
-                        goto value_2091;
+                    int32_t value_2093 = value_2056;
+                    if (value_2093 == 8) {
+                        value_2091 = 32;
+                        goto value_2092;
                     }
-                    if (value_2092 == 9) {
-                        value_2090 = 64;
-                        goto value_2091;
+                    if (value_2093 == 9) {
+                        value_2091 = 64;
+                        goto value_2092;
                     }
-                    value_2090 = (int32_t)ZiShl32(8, (uint64_t)((value_2092 / 2)), 32);
-                value_2091: ;
+                    value_2091 = (int32_t)ZiShl32(8, (uint64_t)((value_2093 / 2)), 32);
+                value_2092: ;
                 }
-                value_2089 = (uint64_t)((uint64_t)(value_2090) - UINT64_C(1));
+                value_2090 = (uint64_t)((uint64_t)(value_2091) - UINT64_C(1));
             }
-            AssemblySimd* value_2093 = value_2052;
-            int32_t value_2094 = value_2088;
-            int32_t value_2095 = value_2053;
-            int32_t value_2096 = 0;
+            AssemblySimd* value_2094 = value_2053;
+            int32_t value_2095 = value_2089;
+            int32_t value_2096 = value_2054;
+            int32_t value_2097 = 0;
             {
-                AssemblySimd* value_2098 = value_2052;
-                int32_t value_2099 = 9;
-                uint64_t value_2100 = value_2089;
-                value_2096 = zir_lower_Constant(value_2098->program, value_2098->function, value_2099, value_2100, value_2098->span);
+                AssemblySimd* value_2099 = value_2053;
+                int32_t value_2100 = 9;
+                uint64_t value_2101 = value_2090;
+                value_2097 = zir_lower_Constant(value_2099->program, value_2099->function, value_2100, value_2101, value_2099->span);
             }
-            int32_t value_2101 = 0;
+            int32_t value_2102 = 0;
             {
-                AssemblySimd* value_2103 = value_2093;
-                int32_t value_2104 = value_2094;
+                AssemblySimd* value_2104 = value_2094;
                 int32_t value_2105 = value_2095;
                 int32_t value_2106 = value_2096;
-                int32_t value_2107 = zir_lower_SimdKind(value_2103, zir_lower_SimdType(value_2103, value_2105));
-                if (value_2107 < 0 || value_2104 < 0 || value_2106 < 0) {
-                    value_2101 = -1;
-                    goto value_2102;
+                int32_t value_2107 = value_2097;
+                int32_t value_2108 = zir_lower_SimdKind(value_2104, zir_lower_SimdType(value_2104, value_2106));
+                if (value_2108 < 0 || value_2105 < 0 || value_2107 < 0) {
+                    value_2102 = -1;
+                    goto value_2103;
                 }
-                int32_t value_2108 = zir_lower_SimdUnsigned(value_2107);
-                int32_t value_2109 = zir_lower_SimdOne(value_2103, LirOp_Negate, value_2108, zir_lower_SimdCast(value_2103, value_2104, value_2108));
-                int32_t value_2110 = zir_lower_SimdBits(value_2103, value_2105, value_2107);
-                int32_t value_2111 = zir_lower_SimdBits(value_2103, value_2106, value_2107);
-                int32_t value_2112 = zir_lower_SimdTwo(value_2103, LirOp_BitAnd, value_2108, zir_lower_SimdTwo(value_2103, LirOp_BitXor, value_2108, value_2110, value_2111), value_2109);
-                value_2101 = zir_lower_SimdUnbits(value_2103, zir_lower_SimdTwo(value_2103, LirOp_BitXor, value_2108, value_2111, value_2112), value_2107);
-            value_2102: ;
+                int32_t value_2109 = zir_lower_SimdUnsigned(value_2108);
+                int32_t value_2110 = zir_lower_SimdOne(value_2104, LirOp_Negate, value_2109, zir_lower_SimdCast(value_2104, value_2105, value_2109));
+                int32_t value_2111 = zir_lower_SimdBits(value_2104, value_2106, value_2108);
+                int32_t value_2112 = zir_lower_SimdBits(value_2104, value_2107, value_2108);
+                int32_t value_2113 = zir_lower_SimdTwo(value_2104, LirOp_BitAnd, value_2109, zir_lower_SimdTwo(value_2104, LirOp_BitXor, value_2109, value_2111, value_2112), value_2110);
+                value_2102 = zir_lower_SimdUnbits(value_2104, zir_lower_SimdTwo(value_2104, LirOp_BitXor, value_2109, value_2112, value_2113), value_2108);
+            value_2103: ;
             }
-            int32_t value_2113 = value_2101;
-            int32_t* value_2114 = &((*(value_2056)));
-            (*value_2114) = value_2088;
+            int32_t value_2114 = value_2102;
             int32_t* value_2115 = &((*(value_2057)));
-            (*value_2115) = value_2113;
+            (*value_2115) = value_2089;
+            int32_t* value_2116 = &((*(value_2058)));
+            (*value_2116) = value_2114;
         }
         int32_t inside_less = -1;
         int32_t safe_less = -1;
         int32_t none = -1;
         if (id == 25) {
-            AssemblySimd* value_2116 = s;
-            LirOp value_2117 = (LirOp)(LirOp_Subtract);
-            int32_t value_2118 = count64;
-            AssemblySimd* value_2119 = s;
-            int32_t value_2120 = 0;
+            AssemblySimd* value_2117 = s;
+            LirOp value_2118 = (LirOp)(LirOp_Subtract);
+            int32_t value_2119 = count64;
+            AssemblySimd* value_2120 = s;
+            int32_t value_2121 = 0;
             {
-                AssemblySimd* value_2122 = value_2119;
-                int32_t value_2123 = 9;
-                uint64_t value_2124 = 1ULL;
-                value_2120 = zir_lower_Constant(value_2122->program, value_2122->function, value_2123, value_2124, value_2122->span);
+                AssemblySimd* value_2123 = value_2120;
+                int32_t value_2124 = 9;
+                uint64_t value_2125 = 1ULL;
+                value_2121 = zir_lower_Constant(value_2123->program, value_2123->function, value_2124, value_2125, value_2123->span);
             }
-            int32_t value_2125 = 0;
+            int32_t value_2126 = 0;
             {
-                AssemblySimd* value_2127 = value_2116;
-                LirOp value_2128 = (LirOp)(value_2117);
-                int32_t value_2129 = 9;
-                int32_t value_2130 = value_2118;
-                int32_t value_2131 = value_2120;
-                if (value_2130 < 0 || value_2131 < 0) {
-                    value_2125 = -1;
-                    goto value_2126;
+                AssemblySimd* value_2128 = value_2117;
+                LirOp value_2129 = (LirOp)(value_2118);
+                int32_t value_2130 = 9;
+                int32_t value_2131 = value_2119;
+                int32_t value_2132 = value_2121;
+                if (value_2131 < 0 || value_2132 < 0) {
+                    value_2126 = -1;
+                    goto value_2127;
                 }
-                void* value_2132 = zir_lower_Allocate(value_2127->program, 2, sizeof(int32_t));
-                int32_t* value_2133 = (int32_t*)(value_2132);
-                if (value_2133 == ((void *)0)) {
-                    value_2125 = -1;
-                    goto value_2126;
+                void* value_2133 = zir_lower_Allocate(value_2128->program, 2, sizeof(int32_t));
+                int32_t* value_2134 = (int32_t*)(value_2133);
+                if (value_2134 == ((void *)0)) {
+                    value_2126 = -1;
+                    goto value_2127;
                 }
-                int32_t* value_2134 = &(value_2133[0]);
-                (*value_2134) = value_2130;
-                int32_t* value_2135 = &(value_2133[1]);
+                int32_t* value_2135 = &(value_2134[0]);
                 (*value_2135) = value_2131;
-                value_2125 = zir_lower_Emit(value_2127->program, value_2127->function, value_2128, value_2129, value_2133, 2, -1, value_2127->span);
-            value_2126: ;
+                int32_t* value_2136 = &(value_2134[1]);
+                (*value_2136) = value_2132;
+                value_2126 = zir_lower_Emit(value_2128->program, value_2128->function, value_2129, value_2130, value_2134, 2, -1, value_2128->span);
+            value_2127: ;
             }
-            int32_t reduced = value_2125;
-            AssemblySimd* value_2136 = s;
-            int32_t* value_2137 = &(inside_less);
-            int32_t* value_2138 = &(safe_less);
+            int32_t reduced = value_2126;
+            AssemblySimd* value_2137 = s;
+            int32_t* value_2138 = &(inside_less);
+            int32_t* value_2139 = &(safe_less);
             {
-                AssemblySimd* value_2140 = value_2136;
-                int32_t value_2141 = reduced;
-                bool value_2142 = true;
-                int32_t value_2143 = ak;
-                int32_t* value_2144 = value_2137;
+                AssemblySimd* value_2141 = value_2137;
+                int32_t value_2142 = reduced;
+                bool value_2143 = true;
+                int32_t value_2144 = ak;
                 int32_t* value_2145 = value_2138;
-                bool value_2146 = value_2142 == true;
-                bool value_2147 = value_2146;
-                if (value_2147) {
-                    bool value_2148 = false;
+                int32_t* value_2146 = value_2139;
+                bool value_2147 = value_2143 == true;
+                bool value_2148 = value_2147;
+                if (value_2148) {
+                    bool value_2149 = false;
                     {
-                        int32_t value_2150 = value_2143;
-                        value_2148 = value_2150 <= 7 && ((int32_t)((uint32_t)value_2150 & 1u)) == 1;
+                        int32_t value_2151 = value_2144;
+                        value_2149 = value_2151 <= 7 && ((int32_t)((uint32_t)value_2151 & 1u)) == 1;
                     }
-                    value_2147 = (value_2148 == true);
+                    value_2148 = (value_2149 == true);
                 }
-                bool value_2151 = value_2147;
-                AssemblySimd* value_2152 = value_2140;
-                LirOp value_2153 = (LirOp)(LirOp_Less);
-                int32_t value_2154 = value_2141;
-                AssemblySimd* value_2155 = value_2140;
-                int32_t value_2156 = 0;
+                bool value_2152 = value_2148;
+                AssemblySimd* value_2153 = value_2141;
+                LirOp value_2154 = (LirOp)(LirOp_Less);
+                int32_t value_2155 = value_2142;
+                AssemblySimd* value_2156 = value_2141;
+                int32_t value_2157 = 0;
                 {
-                    int32_t value_2158 = value_2143;
-                    if (value_2158 == 8) {
-                        value_2156 = 32;
-                        goto value_2157;
+                    int32_t value_2159 = value_2144;
+                    if (value_2159 == 8) {
+                        value_2157 = 32;
+                        goto value_2158;
                     }
-                    if (value_2158 == 9) {
-                        value_2156 = 64;
-                        goto value_2157;
+                    if (value_2159 == 9) {
+                        value_2157 = 64;
+                        goto value_2158;
                     }
-                    value_2156 = (int32_t)ZiShl32(8, (uint64_t)((value_2158 / 2)), 32);
-                value_2157: ;
+                    value_2157 = (int32_t)ZiShl32(8, (uint64_t)((value_2159 / 2)), 32);
+                value_2158: ;
                 }
-                uint64_t value_2159 = (uint64_t)(value_2156);
-                int32_t value_2160 = 0;
+                uint64_t value_2160 = (uint64_t)(value_2157);
+                int32_t value_2161 = 0;
                 {
-                    AssemblySimd* value_2162 = value_2155;
-                    int32_t value_2163 = 9;
-                    uint64_t value_2164 = value_2159;
-                    value_2160 = zir_lower_Constant(value_2162->program, value_2162->function, value_2163, value_2164, value_2162->span);
+                    AssemblySimd* value_2163 = value_2156;
+                    int32_t value_2164 = 9;
+                    uint64_t value_2165 = value_2160;
+                    value_2161 = zir_lower_Constant(value_2163->program, value_2163->function, value_2164, value_2165, value_2163->span);
                 }
-                int32_t value_2165 = 0;
+                int32_t value_2166 = 0;
                 {
-                    AssemblySimd* value_2167 = value_2152;
-                    LirOp value_2168 = (LirOp)(value_2153);
-                    int32_t value_2169 = 1;
-                    int32_t value_2170 = value_2154;
-                    int32_t value_2171 = value_2160;
-                    if (value_2170 < 0 || value_2171 < 0) {
-                        value_2165 = -1;
-                        goto value_2166;
+                    AssemblySimd* value_2168 = value_2153;
+                    LirOp value_2169 = (LirOp)(value_2154);
+                    int32_t value_2170 = 1;
+                    int32_t value_2171 = value_2155;
+                    int32_t value_2172 = value_2161;
+                    if (value_2171 < 0 || value_2172 < 0) {
+                        value_2166 = -1;
+                        goto value_2167;
                     }
-                    void* value_2172 = zir_lower_Allocate(value_2167->program, 2, sizeof(int32_t));
-                    int32_t* value_2173 = (int32_t*)(value_2172);
-                    if (value_2173 == ((void *)0)) {
-                        value_2165 = -1;
-                        goto value_2166;
+                    void* value_2173 = zir_lower_Allocate(value_2168->program, 2, sizeof(int32_t));
+                    int32_t* value_2174 = (int32_t*)(value_2173);
+                    if (value_2174 == ((void *)0)) {
+                        value_2166 = -1;
+                        goto value_2167;
                     }
-                    int32_t* value_2174 = &(value_2173[0]);
-                    (*value_2174) = value_2170;
-                    int32_t* value_2175 = &(value_2173[1]);
+                    int32_t* value_2175 = &(value_2174[0]);
                     (*value_2175) = value_2171;
-                    value_2165 = zir_lower_Emit(value_2167->program, value_2167->function, value_2168, value_2169, value_2173, 2, -1, value_2167->span);
-                value_2166: ;
+                    int32_t* value_2176 = &(value_2174[1]);
+                    (*value_2176) = value_2172;
+                    value_2166 = zir_lower_Emit(value_2168->program, value_2168->function, value_2169, value_2170, value_2174, 2, -1, value_2168->span);
+                value_2167: ;
                 }
-                int32_t value_2176 = value_2165;
-                uint64_t value_2177 = 0ULL;
-                if (value_2151 == true) {
-                    int32_t value_2178 = 0;
+                int32_t value_2177 = value_2166;
+                uint64_t value_2178 = 0ULL;
+                if (value_2152 == true) {
+                    int32_t value_2179 = 0;
                     {
-                        int32_t value_2180 = value_2143;
-                        if (value_2180 == 8) {
-                            value_2178 = 32;
-                            goto value_2179;
+                        int32_t value_2181 = value_2144;
+                        if (value_2181 == 8) {
+                            value_2179 = 32;
+                            goto value_2180;
                         }
-                        if (value_2180 == 9) {
-                            value_2178 = 64;
-                            goto value_2179;
+                        if (value_2181 == 9) {
+                            value_2179 = 64;
+                            goto value_2180;
                         }
-                        value_2178 = (int32_t)ZiShl32(8, (uint64_t)((value_2180 / 2)), 32);
-                    value_2179: ;
+                        value_2179 = (int32_t)ZiShl32(8, (uint64_t)((value_2181 / 2)), 32);
+                    value_2180: ;
                     }
-                    value_2177 = (uint64_t)((uint64_t)(value_2178) - UINT64_C(1));
+                    value_2178 = (uint64_t)((uint64_t)(value_2179) - UINT64_C(1));
                 }
-                AssemblySimd* value_2181 = value_2140;
-                int32_t value_2182 = value_2176;
-                int32_t value_2183 = value_2141;
-                int32_t value_2184 = 0;
+                AssemblySimd* value_2182 = value_2141;
+                int32_t value_2183 = value_2177;
+                int32_t value_2184 = value_2142;
+                int32_t value_2185 = 0;
                 {
-                    AssemblySimd* value_2186 = value_2140;
-                    int32_t value_2187 = 9;
-                    uint64_t value_2188 = value_2177;
-                    value_2184 = zir_lower_Constant(value_2186->program, value_2186->function, value_2187, value_2188, value_2186->span);
+                    AssemblySimd* value_2187 = value_2141;
+                    int32_t value_2188 = 9;
+                    uint64_t value_2189 = value_2178;
+                    value_2185 = zir_lower_Constant(value_2187->program, value_2187->function, value_2188, value_2189, value_2187->span);
                 }
-                int32_t value_2189 = 0;
+                int32_t value_2190 = 0;
                 {
-                    AssemblySimd* value_2191 = value_2181;
-                    int32_t value_2192 = value_2182;
+                    AssemblySimd* value_2192 = value_2182;
                     int32_t value_2193 = value_2183;
                     int32_t value_2194 = value_2184;
-                    int32_t value_2195 = zir_lower_SimdKind(value_2191, zir_lower_SimdType(value_2191, value_2193));
-                    if (value_2195 < 0 || value_2192 < 0 || value_2194 < 0) {
-                        value_2189 = -1;
-                        goto value_2190;
+                    int32_t value_2195 = value_2185;
+                    int32_t value_2196 = zir_lower_SimdKind(value_2192, zir_lower_SimdType(value_2192, value_2194));
+                    if (value_2196 < 0 || value_2193 < 0 || value_2195 < 0) {
+                        value_2190 = -1;
+                        goto value_2191;
                     }
-                    int32_t value_2196 = zir_lower_SimdUnsigned(value_2195);
-                    int32_t value_2197 = zir_lower_SimdOne(value_2191, LirOp_Negate, value_2196, zir_lower_SimdCast(value_2191, value_2192, value_2196));
-                    int32_t value_2198 = zir_lower_SimdBits(value_2191, value_2193, value_2195);
-                    int32_t value_2199 = zir_lower_SimdBits(value_2191, value_2194, value_2195);
-                    int32_t value_2200 = zir_lower_SimdTwo(value_2191, LirOp_BitAnd, value_2196, zir_lower_SimdTwo(value_2191, LirOp_BitXor, value_2196, value_2198, value_2199), value_2197);
-                    value_2189 = zir_lower_SimdUnbits(value_2191, zir_lower_SimdTwo(value_2191, LirOp_BitXor, value_2196, value_2199, value_2200), value_2195);
-                value_2190: ;
+                    int32_t value_2197 = zir_lower_SimdUnsigned(value_2196);
+                    int32_t value_2198 = zir_lower_SimdOne(value_2192, LirOp_Negate, value_2197, zir_lower_SimdCast(value_2192, value_2193, value_2197));
+                    int32_t value_2199 = zir_lower_SimdBits(value_2192, value_2194, value_2196);
+                    int32_t value_2200 = zir_lower_SimdBits(value_2192, value_2195, value_2196);
+                    int32_t value_2201 = zir_lower_SimdTwo(value_2192, LirOp_BitAnd, value_2197, zir_lower_SimdTwo(value_2192, LirOp_BitXor, value_2197, value_2199, value_2200), value_2198);
+                    value_2190 = zir_lower_SimdUnbits(value_2192, zir_lower_SimdTwo(value_2192, LirOp_BitXor, value_2197, value_2200, value_2201), value_2196);
+                value_2191: ;
                 }
-                int32_t value_2201 = value_2189;
-                int32_t* value_2202 = &((*(value_2144)));
-                (*value_2202) = value_2176;
+                int32_t value_2202 = value_2190;
                 int32_t* value_2203 = &((*(value_2145)));
-                (*value_2203) = value_2201;
+                (*value_2203) = value_2177;
+                int32_t* value_2204 = &((*(value_2146)));
+                (*value_2204) = value_2202;
             }
-            AssemblySimd* value_2204 = s;
-            LirOp value_2205 = (LirOp)(LirOp_Equal);
-            int32_t value_2206 = count64;
-            AssemblySimd* value_2207 = s;
-            int32_t value_2208 = 0;
+            AssemblySimd* value_2205 = s;
+            LirOp value_2206 = (LirOp)(LirOp_Equal);
+            int32_t value_2207 = count64;
+            AssemblySimd* value_2208 = s;
+            int32_t value_2209 = 0;
             {
-                AssemblySimd* value_2210 = value_2207;
-                int32_t value_2211 = 9;
-                uint64_t value_2212 = 0ULL;
-                value_2208 = zir_lower_Constant(value_2210->program, value_2210->function, value_2211, value_2212, value_2210->span);
+                AssemblySimd* value_2211 = value_2208;
+                int32_t value_2212 = 9;
+                uint64_t value_2213 = 0ULL;
+                value_2209 = zir_lower_Constant(value_2211->program, value_2211->function, value_2212, value_2213, value_2211->span);
             }
-            int32_t value_2213 = 0;
+            int32_t value_2214 = 0;
             {
-                AssemblySimd* value_2215 = value_2204;
-                LirOp value_2216 = (LirOp)(value_2205);
-                int32_t value_2217 = 1;
-                int32_t value_2218 = value_2206;
-                int32_t value_2219 = value_2208;
-                if (value_2218 < 0 || value_2219 < 0) {
-                    value_2213 = -1;
-                    goto value_2214;
+                AssemblySimd* value_2216 = value_2205;
+                LirOp value_2217 = (LirOp)(value_2206);
+                int32_t value_2218 = 1;
+                int32_t value_2219 = value_2207;
+                int32_t value_2220 = value_2209;
+                if (value_2219 < 0 || value_2220 < 0) {
+                    value_2214 = -1;
+                    goto value_2215;
                 }
-                void* value_2220 = zir_lower_Allocate(value_2215->program, 2, sizeof(int32_t));
-                int32_t* value_2221 = (int32_t*)(value_2220);
-                if (value_2221 == ((void *)0)) {
-                    value_2213 = -1;
-                    goto value_2214;
+                void* value_2221 = zir_lower_Allocate(value_2216->program, 2, sizeof(int32_t));
+                int32_t* value_2222 = (int32_t*)(value_2221);
+                if (value_2222 == ((void *)0)) {
+                    value_2214 = -1;
+                    goto value_2215;
                 }
-                int32_t* value_2222 = &(value_2221[0]);
-                (*value_2222) = value_2218;
-                int32_t* value_2223 = &(value_2221[1]);
+                int32_t* value_2223 = &(value_2222[0]);
                 (*value_2223) = value_2219;
-                value_2213 = zir_lower_Emit(value_2215->program, value_2215->function, value_2216, value_2217, value_2221, 2, -1, value_2215->span);
-            value_2214: ;
+                int32_t* value_2224 = &(value_2222[1]);
+                (*value_2224) = value_2220;
+                value_2214 = zir_lower_Emit(value_2216->program, value_2216->function, value_2217, value_2218, value_2222, 2, -1, value_2216->span);
+            value_2215: ;
             }
-            none = value_2213;
+            none = value_2214;
         }
         int64_t lane = 0LL;
         while (lane < (int64_t)(an)) {
-            int32_t* value_2224 = &(out[lane]);
-            AssemblySimd* value_2225 = s;
-            int32_t value_2226 = (a->lanes)[lane];
-            bool value_2227 = right;
-            int32_t value_2228 = inside;
-            int32_t value_2229 = safe;
-            int32_t value_2230 = 0;
+            int32_t* value_2225 = &(out[lane]);
+            AssemblySimd* value_2226 = s;
+            int32_t value_2227 = (a->lanes)[lane];
+            bool value_2228 = right;
+            int32_t value_2229 = inside;
+            int32_t value_2230 = safe;
+            int32_t value_2231 = 0;
             {
-                AssemblySimd* value_2232 = value_2225;
-                int32_t value_2233 = value_2226;
-                bool value_2234 = value_2227;
-                int32_t value_2235 = ak;
-                int32_t value_2236 = value_2228;
+                AssemblySimd* value_2233 = value_2226;
+                int32_t value_2234 = value_2227;
+                bool value_2235 = value_2228;
+                int32_t value_2236 = ak;
                 int32_t value_2237 = value_2229;
-                int32_t value_2238 = 0;
+                int32_t value_2238 = value_2230;
+                int32_t value_2239 = 0;
                 {
-                    AssemblySimd* value_2240 = value_2232;
-                    int32_t value_2241 = value_2235;
-                    bool value_2242 = zir_lower_ziKFloat(value_2241);
-                    if (value_2242 == true) {
-                        uint8_t* value_2243 = services_Keep(StringLiteral("float64"));
-                        if (value_2241 == 8) {
-                            value_2243 = services_Keep(StringLiteral("float32"));
+                    AssemblySimd* value_2241 = value_2233;
+                    int32_t value_2242 = value_2236;
+                    bool value_2243 = zir_lower_ziKFloat(value_2242);
+                    if (value_2243 == true) {
+                        uint8_t* value_2244 = services_Keep(StringLiteral("float64"));
+                        if (value_2242 == 8) {
+                            value_2244 = services_Keep(StringLiteral("float32"));
                         }
-                        value_2238 = zir_lower_TypeIn(value_2240->program, value_2240->function->module, value_2243, value_2240->span, 0);
-                        goto value_2239;
+                        value_2239 = zir_lower_TypeIn(value_2241->program, value_2241->function->module, value_2244, value_2241->span, 0);
+                        goto value_2240;
                     }
-                    bool value_2244 = zir_lower_ziKSigned(value_2241);
-                    int32_t value_2245 = 0;
-                    if (value_2244 == true) {
-                        value_2245 = 0;
+                    bool value_2245 = zir_lower_ziKSigned(value_2242);
+                    int32_t value_2246 = 0;
+                    if (value_2245 == true) {
+                        value_2246 = 0;
                     } else {
-                        value_2245 = 1;
+                        value_2246 = 1;
                     }
-                    int32_t value_2246 = value_2245;
-                    value_2238 = (int32_t)((uint32_t)(2u + ((uint32_t)((value_2241 / 2)) * 2u)) + (uint32_t)value_2246);
-                value_2239: ;
+                    int32_t value_2247 = value_2246;
+                    value_2239 = (int32_t)((uint32_t)(2u + ((uint32_t)((value_2242 / 2)) * 2u)) + (uint32_t)value_2247);
+                value_2240: ;
                 }
-                int32_t value_2247 = value_2238;
-                LirOp value_2248 = (LirOp)(LirOp_ShiftLeft);
-                if (value_2234 == true) {
-                    value_2248 = LirOp_ShiftRight;
+                int32_t value_2248 = value_2239;
+                LirOp value_2249 = (LirOp)(LirOp_ShiftLeft);
+                if (value_2235 == true) {
+                    value_2249 = LirOp_ShiftRight;
                 }
-                int32_t value_2249 = 0;
+                int32_t value_2250 = 0;
                 {
-                    AssemblySimd* value_2251 = value_2232;
-                    LirOp value_2252 = (LirOp)(value_2248);
-                    int32_t value_2253 = value_2247;
-                    int32_t value_2254 = value_2233;
-                    int32_t value_2255 = value_2237;
-                    if (value_2254 < 0 || value_2255 < 0) {
-                        value_2249 = -1;
-                        goto value_2250;
+                    AssemblySimd* value_2252 = value_2233;
+                    LirOp value_2253 = (LirOp)(value_2249);
+                    int32_t value_2254 = value_2248;
+                    int32_t value_2255 = value_2234;
+                    int32_t value_2256 = value_2238;
+                    if (value_2255 < 0 || value_2256 < 0) {
+                        value_2250 = -1;
+                        goto value_2251;
                     }
-                    void* value_2256 = zir_lower_Allocate(value_2251->program, 2, sizeof(int32_t));
-                    int32_t* value_2257 = (int32_t*)(value_2256);
-                    if (value_2257 == ((void *)0)) {
-                        value_2249 = -1;
-                        goto value_2250;
+                    void* value_2257 = zir_lower_Allocate(value_2252->program, 2, sizeof(int32_t));
+                    int32_t* value_2258 = (int32_t*)(value_2257);
+                    if (value_2258 == ((void *)0)) {
+                        value_2250 = -1;
+                        goto value_2251;
                     }
-                    int32_t* value_2258 = &(value_2257[0]);
-                    (*value_2258) = value_2254;
-                    int32_t* value_2259 = &(value_2257[1]);
+                    int32_t* value_2259 = &(value_2258[0]);
                     (*value_2259) = value_2255;
-                    value_2249 = zir_lower_Emit(value_2251->program, value_2251->function, value_2252, value_2253, value_2257, 2, -1, value_2251->span);
-                value_2250: ;
+                    int32_t* value_2260 = &(value_2258[1]);
+                    (*value_2260) = value_2256;
+                    value_2250 = zir_lower_Emit(value_2252->program, value_2252->function, value_2253, value_2254, value_2258, 2, -1, value_2252->span);
+                value_2251: ;
                 }
-                int32_t value_2260 = value_2249;
-                bool value_2261 = value_2234 == true;
-                bool value_2262 = value_2261;
-                if (value_2262) {
-                    bool value_2263 = false;
+                int32_t value_2261 = value_2250;
+                bool value_2262 = value_2235 == true;
+                bool value_2263 = value_2262;
+                if (value_2263) {
+                    bool value_2264 = false;
                     {
-                        int32_t value_2265 = value_2235;
-                        value_2263 = value_2265 <= 7 && ((int32_t)((uint32_t)value_2265 & 1u)) == 1;
+                        int32_t value_2266 = value_2236;
+                        value_2264 = value_2266 <= 7 && ((int32_t)((uint32_t)value_2266 & 1u)) == 1;
                     }
-                    value_2262 = (value_2263 == true);
+                    value_2263 = (value_2264 == true);
                 }
-                if (value_2262) {
-                    value_2230 = value_2260;
-                    goto value_2231;
+                if (value_2263) {
+                    value_2231 = value_2261;
+                    goto value_2232;
                 }
-                AssemblySimd* value_2266 = value_2232;
-                int32_t value_2267 = value_2236;
-                int32_t value_2268 = value_2260;
-                int32_t value_2269 = 0;
+                AssemblySimd* value_2267 = value_2233;
+                int32_t value_2268 = value_2237;
+                int32_t value_2269 = value_2261;
+                int32_t value_2270 = 0;
                 {
-                    AssemblySimd* value_2271 = value_2232;
-                    int32_t value_2272 = value_2247;
-                    uint64_t value_2273 = 0ULL;
-                    value_2269 = zir_lower_Constant(value_2271->program, value_2271->function, value_2272, value_2273, value_2271->span);
+                    AssemblySimd* value_2272 = value_2233;
+                    int32_t value_2273 = value_2248;
+                    uint64_t value_2274 = 0ULL;
+                    value_2270 = zir_lower_Constant(value_2272->program, value_2272->function, value_2273, value_2274, value_2272->span);
                 }
-                int32_t value_2274 = 0;
+                int32_t value_2275 = 0;
                 {
-                    AssemblySimd* value_2276 = value_2266;
-                    int32_t value_2277 = value_2267;
+                    AssemblySimd* value_2277 = value_2267;
                     int32_t value_2278 = value_2268;
                     int32_t value_2279 = value_2269;
-                    int32_t value_2280 = zir_lower_SimdKind(value_2276, zir_lower_SimdType(value_2276, value_2278));
-                    if (value_2280 < 0 || value_2277 < 0 || value_2279 < 0) {
-                        value_2274 = -1;
-                        goto value_2275;
+                    int32_t value_2280 = value_2270;
+                    int32_t value_2281 = zir_lower_SimdKind(value_2277, zir_lower_SimdType(value_2277, value_2279));
+                    if (value_2281 < 0 || value_2278 < 0 || value_2280 < 0) {
+                        value_2275 = -1;
+                        goto value_2276;
                     }
-                    int32_t value_2281 = zir_lower_SimdUnsigned(value_2280);
-                    int32_t value_2282 = zir_lower_SimdOne(value_2276, LirOp_Negate, value_2281, zir_lower_SimdCast(value_2276, value_2277, value_2281));
-                    int32_t value_2283 = zir_lower_SimdBits(value_2276, value_2278, value_2280);
-                    int32_t value_2284 = zir_lower_SimdBits(value_2276, value_2279, value_2280);
-                    int32_t value_2285 = zir_lower_SimdTwo(value_2276, LirOp_BitAnd, value_2281, zir_lower_SimdTwo(value_2276, LirOp_BitXor, value_2281, value_2283, value_2284), value_2282);
-                    value_2274 = zir_lower_SimdUnbits(value_2276, zir_lower_SimdTwo(value_2276, LirOp_BitXor, value_2281, value_2284, value_2285), value_2280);
-                value_2275: ;
+                    int32_t value_2282 = zir_lower_SimdUnsigned(value_2281);
+                    int32_t value_2283 = zir_lower_SimdOne(value_2277, LirOp_Negate, value_2282, zir_lower_SimdCast(value_2277, value_2278, value_2282));
+                    int32_t value_2284 = zir_lower_SimdBits(value_2277, value_2279, value_2281);
+                    int32_t value_2285 = zir_lower_SimdBits(value_2277, value_2280, value_2281);
+                    int32_t value_2286 = zir_lower_SimdTwo(value_2277, LirOp_BitAnd, value_2282, zir_lower_SimdTwo(value_2277, LirOp_BitXor, value_2282, value_2284, value_2285), value_2283);
+                    value_2275 = zir_lower_SimdUnbits(value_2277, zir_lower_SimdTwo(value_2277, LirOp_BitXor, value_2282, value_2285, value_2286), value_2281);
+                value_2276: ;
                 }
-                value_2230 = value_2274;
-            value_2231: ;
+                value_2231 = value_2275;
+            value_2232: ;
             }
-            (*value_2224) = value_2230;
+            (*value_2225) = value_2231;
             if (id == 25) {
-                AssemblySimd* value_2286 = s;
-                LirOp value_2287 = (LirOp)(LirOp_BitAnd);
-                int32_t value_2288 = at;
-                AssemblySimd* value_2289 = s;
-                int32_t value_2290 = (a->lanes)[lane];
-                int32_t value_2291 = 0;
+                AssemblySimd* value_2287 = s;
+                LirOp value_2288 = (LirOp)(LirOp_BitAnd);
+                int32_t value_2289 = at;
+                AssemblySimd* value_2290 = s;
+                int32_t value_2291 = (a->lanes)[lane];
+                int32_t value_2292 = 0;
                 {
-                    AssemblySimd* value_2293 = value_2289;
-                    int32_t value_2294 = value_2290;
-                    bool value_2295 = true;
-                    int32_t value_2296 = ak;
-                    int32_t value_2297 = inside_less;
-                    int32_t value_2298 = safe_less;
-                    int32_t value_2299 = 0;
+                    AssemblySimd* value_2294 = value_2290;
+                    int32_t value_2295 = value_2291;
+                    bool value_2296 = true;
+                    int32_t value_2297 = ak;
+                    int32_t value_2298 = inside_less;
+                    int32_t value_2299 = safe_less;
+                    int32_t value_2300 = 0;
                     {
-                        AssemblySimd* value_2301 = value_2293;
-                        int32_t value_2302 = value_2296;
-                        bool value_2303 = zir_lower_ziKFloat(value_2302);
-                        if (value_2303 == true) {
-                            uint8_t* value_2304 = services_Keep(StringLiteral("float64"));
-                            if (value_2302 == 8) {
-                                value_2304 = services_Keep(StringLiteral("float32"));
+                        AssemblySimd* value_2302 = value_2294;
+                        int32_t value_2303 = value_2297;
+                        bool value_2304 = zir_lower_ziKFloat(value_2303);
+                        if (value_2304 == true) {
+                            uint8_t* value_2305 = services_Keep(StringLiteral("float64"));
+                            if (value_2303 == 8) {
+                                value_2305 = services_Keep(StringLiteral("float32"));
                             }
-                            value_2299 = zir_lower_TypeIn(value_2301->program, value_2301->function->module, value_2304, value_2301->span, 0);
-                            goto value_2300;
+                            value_2300 = zir_lower_TypeIn(value_2302->program, value_2302->function->module, value_2305, value_2302->span, 0);
+                            goto value_2301;
                         }
-                        bool value_2305 = zir_lower_ziKSigned(value_2302);
-                        int32_t value_2306 = 0;
-                        if (value_2305 == true) {
-                            value_2306 = 0;
+                        bool value_2306 = zir_lower_ziKSigned(value_2303);
+                        int32_t value_2307 = 0;
+                        if (value_2306 == true) {
+                            value_2307 = 0;
                         } else {
-                            value_2306 = 1;
+                            value_2307 = 1;
                         }
-                        int32_t value_2307 = value_2306;
-                        value_2299 = (int32_t)((uint32_t)(2u + ((uint32_t)((value_2302 / 2)) * 2u)) + (uint32_t)value_2307);
-                    value_2300: ;
+                        int32_t value_2308 = value_2307;
+                        value_2300 = (int32_t)((uint32_t)(2u + ((uint32_t)((value_2303 / 2)) * 2u)) + (uint32_t)value_2308);
+                    value_2301: ;
                     }
-                    int32_t value_2308 = value_2299;
-                    LirOp value_2309 = (LirOp)(LirOp_ShiftLeft);
-                    if (value_2295 == true) {
-                        value_2309 = LirOp_ShiftRight;
+                    int32_t value_2309 = value_2300;
+                    LirOp value_2310 = (LirOp)(LirOp_ShiftLeft);
+                    if (value_2296 == true) {
+                        value_2310 = LirOp_ShiftRight;
                     }
-                    int32_t value_2310 = 0;
+                    int32_t value_2311 = 0;
                     {
-                        AssemblySimd* value_2312 = value_2293;
-                        LirOp value_2313 = (LirOp)(value_2309);
-                        int32_t value_2314 = value_2308;
-                        int32_t value_2315 = value_2294;
-                        int32_t value_2316 = value_2298;
-                        if (value_2315 < 0 || value_2316 < 0) {
-                            value_2310 = -1;
-                            goto value_2311;
+                        AssemblySimd* value_2313 = value_2294;
+                        LirOp value_2314 = (LirOp)(value_2310);
+                        int32_t value_2315 = value_2309;
+                        int32_t value_2316 = value_2295;
+                        int32_t value_2317 = value_2299;
+                        if (value_2316 < 0 || value_2317 < 0) {
+                            value_2311 = -1;
+                            goto value_2312;
                         }
-                        void* value_2317 = zir_lower_Allocate(value_2312->program, 2, sizeof(int32_t));
-                        int32_t* value_2318 = (int32_t*)(value_2317);
-                        if (value_2318 == ((void *)0)) {
-                            value_2310 = -1;
-                            goto value_2311;
+                        void* value_2318 = zir_lower_Allocate(value_2313->program, 2, sizeof(int32_t));
+                        int32_t* value_2319 = (int32_t*)(value_2318);
+                        if (value_2319 == ((void *)0)) {
+                            value_2311 = -1;
+                            goto value_2312;
                         }
-                        int32_t* value_2319 = &(value_2318[0]);
-                        (*value_2319) = value_2315;
-                        int32_t* value_2320 = &(value_2318[1]);
+                        int32_t* value_2320 = &(value_2319[0]);
                         (*value_2320) = value_2316;
-                        value_2310 = zir_lower_Emit(value_2312->program, value_2312->function, value_2313, value_2314, value_2318, 2, -1, value_2312->span);
-                    value_2311: ;
+                        int32_t* value_2321 = &(value_2319[1]);
+                        (*value_2321) = value_2317;
+                        value_2311 = zir_lower_Emit(value_2313->program, value_2313->function, value_2314, value_2315, value_2319, 2, -1, value_2313->span);
+                    value_2312: ;
                     }
-                    int32_t value_2321 = value_2310;
-                    bool value_2322 = value_2295 == true;
-                    bool value_2323 = value_2322;
-                    if (value_2323) {
-                        bool value_2324 = false;
+                    int32_t value_2322 = value_2311;
+                    bool value_2323 = value_2296 == true;
+                    bool value_2324 = value_2323;
+                    if (value_2324) {
+                        bool value_2325 = false;
                         {
-                            int32_t value_2326 = value_2296;
-                            value_2324 = value_2326 <= 7 && ((int32_t)((uint32_t)value_2326 & 1u)) == 1;
+                            int32_t value_2327 = value_2297;
+                            value_2325 = value_2327 <= 7 && ((int32_t)((uint32_t)value_2327 & 1u)) == 1;
                         }
-                        value_2323 = (value_2324 == true);
+                        value_2324 = (value_2325 == true);
                     }
-                    if (value_2323) {
-                        value_2291 = value_2321;
-                        goto value_2292;
+                    if (value_2324) {
+                        value_2292 = value_2322;
+                        goto value_2293;
                     }
-                    AssemblySimd* value_2327 = value_2293;
-                    int32_t value_2328 = value_2297;
-                    int32_t value_2329 = value_2321;
-                    int32_t value_2330 = 0;
+                    AssemblySimd* value_2328 = value_2294;
+                    int32_t value_2329 = value_2298;
+                    int32_t value_2330 = value_2322;
+                    int32_t value_2331 = 0;
                     {
-                        AssemblySimd* value_2332 = value_2293;
-                        int32_t value_2333 = value_2308;
-                        uint64_t value_2334 = 0ULL;
-                        value_2330 = zir_lower_Constant(value_2332->program, value_2332->function, value_2333, value_2334, value_2332->span);
+                        AssemblySimd* value_2333 = value_2294;
+                        int32_t value_2334 = value_2309;
+                        uint64_t value_2335 = 0ULL;
+                        value_2331 = zir_lower_Constant(value_2333->program, value_2333->function, value_2334, value_2335, value_2333->span);
                     }
-                    int32_t value_2335 = 0;
+                    int32_t value_2336 = 0;
                     {
-                        AssemblySimd* value_2337 = value_2327;
-                        int32_t value_2338 = value_2328;
+                        AssemblySimd* value_2338 = value_2328;
                         int32_t value_2339 = value_2329;
                         int32_t value_2340 = value_2330;
-                        int32_t value_2341 = zir_lower_SimdKind(value_2337, zir_lower_SimdType(value_2337, value_2339));
-                        if (value_2341 < 0 || value_2338 < 0 || value_2340 < 0) {
-                            value_2335 = -1;
-                            goto value_2336;
+                        int32_t value_2341 = value_2331;
+                        int32_t value_2342 = zir_lower_SimdKind(value_2338, zir_lower_SimdType(value_2338, value_2340));
+                        if (value_2342 < 0 || value_2339 < 0 || value_2341 < 0) {
+                            value_2336 = -1;
+                            goto value_2337;
                         }
-                        int32_t value_2342 = zir_lower_SimdUnsigned(value_2341);
-                        int32_t value_2343 = zir_lower_SimdOne(value_2337, LirOp_Negate, value_2342, zir_lower_SimdCast(value_2337, value_2338, value_2342));
-                        int32_t value_2344 = zir_lower_SimdBits(value_2337, value_2339, value_2341);
-                        int32_t value_2345 = zir_lower_SimdBits(value_2337, value_2340, value_2341);
-                        int32_t value_2346 = zir_lower_SimdTwo(value_2337, LirOp_BitAnd, value_2342, zir_lower_SimdTwo(value_2337, LirOp_BitXor, value_2342, value_2344, value_2345), value_2343);
-                        value_2335 = zir_lower_SimdUnbits(value_2337, zir_lower_SimdTwo(value_2337, LirOp_BitXor, value_2342, value_2345, value_2346), value_2341);
-                    value_2336: ;
+                        int32_t value_2343 = zir_lower_SimdUnsigned(value_2342);
+                        int32_t value_2344 = zir_lower_SimdOne(value_2338, LirOp_Negate, value_2343, zir_lower_SimdCast(value_2338, value_2339, value_2343));
+                        int32_t value_2345 = zir_lower_SimdBits(value_2338, value_2340, value_2342);
+                        int32_t value_2346 = zir_lower_SimdBits(value_2338, value_2341, value_2342);
+                        int32_t value_2347 = zir_lower_SimdTwo(value_2338, LirOp_BitAnd, value_2343, zir_lower_SimdTwo(value_2338, LirOp_BitXor, value_2343, value_2345, value_2346), value_2344);
+                        value_2336 = zir_lower_SimdUnbits(value_2338, zir_lower_SimdTwo(value_2338, LirOp_BitXor, value_2343, value_2346, value_2347), value_2342);
+                    value_2337: ;
                     }
-                    value_2291 = value_2335;
-                value_2292: ;
+                    value_2292 = value_2336;
+                value_2293: ;
                 }
-                int32_t value_2347 = value_2291;
-                AssemblySimd* value_2348 = s;
-                int32_t value_2349 = 0;
+                int32_t value_2348 = value_2292;
+                AssemblySimd* value_2349 = s;
+                int32_t value_2350 = 0;
                 {
-                    AssemblySimd* value_2351 = value_2348;
-                    int32_t value_2352 = at;
-                    uint64_t value_2353 = 1ULL;
-                    value_2349 = zir_lower_Constant(value_2351->program, value_2351->function, value_2352, value_2353, value_2351->span);
+                    AssemblySimd* value_2352 = value_2349;
+                    int32_t value_2353 = at;
+                    uint64_t value_2354 = 1ULL;
+                    value_2350 = zir_lower_Constant(value_2352->program, value_2352->function, value_2353, value_2354, value_2352->span);
                 }
-                int32_t value_2354 = 0;
+                int32_t value_2355 = 0;
                 {
-                    AssemblySimd* value_2356 = value_2286;
-                    LirOp value_2357 = (LirOp)(value_2287);
-                    int32_t value_2358 = value_2288;
-                    int32_t value_2359 = value_2347;
-                    int32_t value_2360 = value_2349;
-                    if (value_2359 < 0 || value_2360 < 0) {
-                        value_2354 = -1;
-                        goto value_2355;
+                    AssemblySimd* value_2357 = value_2287;
+                    LirOp value_2358 = (LirOp)(value_2288);
+                    int32_t value_2359 = value_2289;
+                    int32_t value_2360 = value_2348;
+                    int32_t value_2361 = value_2350;
+                    if (value_2360 < 0 || value_2361 < 0) {
+                        value_2355 = -1;
+                        goto value_2356;
                     }
-                    void* value_2361 = zir_lower_Allocate(value_2356->program, 2, sizeof(int32_t));
-                    int32_t* value_2362 = (int32_t*)(value_2361);
-                    if (value_2362 == ((void *)0)) {
-                        value_2354 = -1;
-                        goto value_2355;
+                    void* value_2362 = zir_lower_Allocate(value_2357->program, 2, sizeof(int32_t));
+                    int32_t* value_2363 = (int32_t*)(value_2362);
+                    if (value_2363 == ((void *)0)) {
+                        value_2355 = -1;
+                        goto value_2356;
                     }
-                    int32_t* value_2363 = &(value_2362[0]);
-                    (*value_2363) = value_2359;
-                    int32_t* value_2364 = &(value_2362[1]);
+                    int32_t* value_2364 = &(value_2363[0]);
                     (*value_2364) = value_2360;
-                    value_2354 = zir_lower_Emit(value_2356->program, value_2356->function, value_2357, value_2358, value_2362, 2, -1, value_2356->span);
-                value_2355: ;
+                    int32_t* value_2365 = &(value_2363[1]);
+                    (*value_2365) = value_2361;
+                    value_2355 = zir_lower_Emit(value_2357->program, value_2357->function, value_2358, value_2359, value_2363, 2, -1, value_2357->span);
+                value_2356: ;
                 }
-                int32_t half = value_2354;
-                int32_t* value_2365 = &(out[lane]);
-                AssemblySimd* value_2366 = s;
-                int32_t value_2367 = none;
-                int32_t value_2368 = (a->lanes)[lane];
-                AssemblySimd* value_2369 = s;
-                int32_t value_2370 = (out)[lane];
-                int32_t value_2371 = 0;
+                int32_t half = value_2355;
+                int32_t* value_2366 = &(out[lane]);
+                AssemblySimd* value_2367 = s;
+                int32_t value_2368 = none;
+                int32_t value_2369 = (a->lanes)[lane];
+                AssemblySimd* value_2370 = s;
+                int32_t value_2371 = (out)[lane];
+                int32_t value_2372 = 0;
                 {
-                    AssemblySimd* value_2373 = value_2369;
-                    LirOp value_2374 = (LirOp)(LirOp_Add);
-                    int32_t value_2375 = at;
-                    int32_t value_2376 = value_2370;
-                    int32_t value_2377 = half;
-                    if (value_2376 < 0 || value_2377 < 0) {
-                        value_2371 = -1;
-                        goto value_2372;
+                    AssemblySimd* value_2374 = value_2370;
+                    LirOp value_2375 = (LirOp)(LirOp_Add);
+                    int32_t value_2376 = at;
+                    int32_t value_2377 = value_2371;
+                    int32_t value_2378 = half;
+                    if (value_2377 < 0 || value_2378 < 0) {
+                        value_2372 = -1;
+                        goto value_2373;
                     }
-                    void* value_2378 = zir_lower_Allocate(value_2373->program, 2, sizeof(int32_t));
-                    int32_t* value_2379 = (int32_t*)(value_2378);
-                    if (value_2379 == ((void *)0)) {
-                        value_2371 = -1;
-                        goto value_2372;
+                    void* value_2379 = zir_lower_Allocate(value_2374->program, 2, sizeof(int32_t));
+                    int32_t* value_2380 = (int32_t*)(value_2379);
+                    if (value_2380 == ((void *)0)) {
+                        value_2372 = -1;
+                        goto value_2373;
                     }
-                    int32_t* value_2380 = &(value_2379[0]);
-                    (*value_2380) = value_2376;
-                    int32_t* value_2381 = &(value_2379[1]);
+                    int32_t* value_2381 = &(value_2380[0]);
                     (*value_2381) = value_2377;
-                    value_2371 = zir_lower_Emit(value_2373->program, value_2373->function, value_2374, value_2375, value_2379, 2, -1, value_2373->span);
-                value_2372: ;
+                    int32_t* value_2382 = &(value_2380[1]);
+                    (*value_2382) = value_2378;
+                    value_2372 = zir_lower_Emit(value_2374->program, value_2374->function, value_2375, value_2376, value_2380, 2, -1, value_2374->span);
+                value_2373: ;
                 }
-                int32_t value_2382 = 0;
+                int32_t value_2383 = 0;
                 {
-                    AssemblySimd* value_2384 = value_2366;
-                    int32_t value_2385 = value_2367;
+                    AssemblySimd* value_2385 = value_2367;
                     int32_t value_2386 = value_2368;
-                    int32_t value_2387 = value_2371;
-                    AssemblySimd* value_2388 = value_2384;
-                    int32_t value_2389 = 0;
+                    int32_t value_2387 = value_2369;
+                    int32_t value_2388 = value_2372;
+                    AssemblySimd* value_2389 = value_2385;
+                    int32_t value_2390 = 0;
                     {
-                        AssemblySimd* value_2391 = value_2384;
-                        int32_t value_2392 = value_2386;
-                        if (value_2392 < 0 || value_2391->program->failed != 0) {
-                            value_2389 = -1;
-                            goto value_2390;
+                        AssemblySimd* value_2392 = value_2385;
+                        int32_t value_2393 = value_2387;
+                        if (value_2393 < 0 || value_2392->program->failed != 0) {
+                            value_2390 = -1;
+                            goto value_2391;
                         }
-                        value_2389 = value_2391->function->values.data[value_2392];
-                    value_2390: ;
+                        value_2390 = value_2392->function->values.data[value_2393];
+                    value_2391: ;
                     }
-                    int32_t value_2393 = 0;
+                    int32_t value_2394 = 0;
                     {
-                        AssemblySimd* value_2395 = value_2388;
-                        int32_t value_2396 = value_2389;
-                        if (value_2396 < 0) {
-                            value_2393 = -1;
-                            goto value_2394;
+                        AssemblySimd* value_2396 = value_2389;
+                        int32_t value_2397 = value_2390;
+                        if (value_2397 < 0) {
+                            value_2394 = -1;
+                            goto value_2395;
                         }
-                        LirType* value_2397 = zir_lower_TypeAt(value_2395->program, value_2396);
-                        if (((LirTypeKind)(value_2397->kind)) == LirTypeKind_Float) {
-                            int32_t value_2398 = 0;
-                            if (value_2397->bits == 32) {
-                                value_2398 = 8;
+                        LirType* value_2398 = zir_lower_TypeAt(value_2396->program, value_2397);
+                        if (((LirTypeKind)(value_2398->kind)) == LirTypeKind_Float) {
+                            int32_t value_2399 = 0;
+                            if (value_2398->bits == 32) {
+                                value_2399 = 8;
                             } else {
-                                value_2398 = 9;
+                                value_2399 = 9;
                             }
-                            int32_t value_2399 = value_2398;
-                            value_2393 = value_2399;
-                            goto value_2394;
+                            int32_t value_2400 = value_2399;
+                            value_2394 = value_2400;
+                            goto value_2395;
                         }
-                        if (((LirTypeKind)(value_2397->kind)) != LirTypeKind_Integer) {
-                            value_2393 = -1;
-                            goto value_2394;
+                        if (((LirTypeKind)(value_2398->kind)) != LirTypeKind_Integer) {
+                            value_2394 = -1;
+                            goto value_2395;
                         }
-                        int32_t value_2400 = 0;
-                        if (value_2397->bits == 8) {
-                            value_2400 = 0;
+                        int32_t value_2401 = 0;
+                        if (value_2398->bits == 8) {
+                            value_2401 = 0;
                         } else {
-                            int32_t value_2401 = 0;
-                            if (value_2397->bits == 16) {
-                                value_2401 = 2;
+                            int32_t value_2402 = 0;
+                            if (value_2398->bits == 16) {
+                                value_2402 = 2;
                             } else {
-                                int32_t value_2402 = 0;
-                                if (value_2397->bits == 32) {
-                                    value_2402 = 4;
+                                int32_t value_2403 = 0;
+                                if (value_2398->bits == 32) {
+                                    value_2403 = 4;
                                 } else {
-                                    value_2402 = 6;
+                                    value_2403 = 6;
                                 }
-                                value_2401 = value_2402;
+                                value_2402 = value_2403;
                             }
-                            value_2400 = value_2401;
+                            value_2401 = value_2402;
                         }
-                        int32_t value_2403 = value_2400;
-                        int32_t value_2404 = 0;
-                        if (value_2397->is_signed == true) {
-                            value_2404 = 1;
+                        int32_t value_2404 = value_2401;
+                        int32_t value_2405 = 0;
+                        if (value_2398->is_signed == true) {
+                            value_2405 = 1;
                         } else {
-                            value_2404 = 0;
+                            value_2405 = 0;
                         }
-                        int32_t value_2405 = value_2404;
-                        value_2393 = (int32_t)((uint32_t)value_2403 + (uint32_t)value_2405);
-                    value_2394: ;
+                        int32_t value_2406 = value_2405;
+                        value_2394 = (int32_t)((uint32_t)value_2404 + (uint32_t)value_2406);
+                    value_2395: ;
                     }
-                    int32_t value_2406 = value_2393;
-                    if (value_2406 < 0 || value_2385 < 0 || value_2387 < 0) {
-                        value_2382 = -1;
-                        goto value_2383;
+                    int32_t value_2407 = value_2394;
+                    if (value_2407 < 0 || value_2386 < 0 || value_2388 < 0) {
+                        value_2383 = -1;
+                        goto value_2384;
                     }
-                    int32_t value_2407 = 0;
+                    int32_t value_2408 = 0;
                     {
-                        int32_t value_2409 = value_2406;
-                        value_2407 = zir_lower_UnsignedOf(zir_lower_ziKBits(value_2409));
+                        int32_t value_2410 = value_2407;
+                        value_2408 = zir_lower_UnsignedOf(zir_lower_ziKBits(value_2410));
                     }
-                    int32_t value_2410 = value_2407;
-                    AssemblySimd* value_2411 = value_2384;
-                    LirOp value_2412 = (LirOp)(LirOp_Negate);
-                    int32_t value_2413 = value_2410;
-                    int32_t value_2414 = 0;
+                    int32_t value_2411 = value_2408;
+                    AssemblySimd* value_2412 = value_2385;
+                    LirOp value_2413 = (LirOp)(LirOp_Negate);
+                    int32_t value_2414 = value_2411;
+                    int32_t value_2415 = 0;
                     {
-                        AssemblySimd* value_2416 = value_2384;
-                        int32_t value_2417 = value_2385;
-                        int32_t value_2418 = value_2410;
-                        value_2414 = zir_lower_Convert(value_2416->program, value_2416->function, value_2417, value_2418, value_2416->span);
+                        AssemblySimd* value_2417 = value_2385;
+                        int32_t value_2418 = value_2386;
+                        int32_t value_2419 = value_2411;
+                        value_2415 = zir_lower_Convert(value_2417->program, value_2417->function, value_2418, value_2419, value_2417->span);
                     }
-                    int32_t value_2419 = 0;
+                    int32_t value_2420 = 0;
                     {
-                        AssemblySimd* value_2421 = value_2411;
-                        LirOp value_2422 = (LirOp)(value_2412);
-                        int32_t value_2423 = value_2413;
+                        AssemblySimd* value_2422 = value_2412;
+                        LirOp value_2423 = (LirOp)(value_2413);
                         int32_t value_2424 = value_2414;
-                        if (value_2424 < 0) {
-                            value_2419 = -1;
-                            goto value_2420;
+                        int32_t value_2425 = value_2415;
+                        if (value_2425 < 0) {
+                            value_2420 = -1;
+                            goto value_2421;
                         }
-                        value_2419 = zir_lower_Emit(value_2421->program, value_2421->function, value_2422, value_2423, &(value_2424), 1, -1, value_2421->span);
-                    value_2420: ;
+                        value_2420 = zir_lower_Emit(value_2422->program, value_2422->function, value_2423, value_2424, &(value_2425), 1, -1, value_2422->span);
+                    value_2421: ;
                     }
-                    int32_t value_2425 = value_2419;
-                    int32_t value_2426 = 0;
+                    int32_t value_2426 = value_2420;
+                    int32_t value_2427 = 0;
                     {
-                        AssemblySimd* value_2428 = value_2384;
-                        int32_t value_2429 = value_2386;
-                        int32_t value_2430 = value_2406;
-                        bool value_2431 = zir_lower_ziKFloat(value_2430);
-                        if (value_2431 == true) {
-                            value_2426 = zir_lower_SimdOne(value_2428, LirOp_Bitcast, zir_lower_SimdUnsigned(value_2430), value_2429);
-                            goto value_2427;
+                        AssemblySimd* value_2429 = value_2385;
+                        int32_t value_2430 = value_2387;
+                        int32_t value_2431 = value_2407;
+                        bool value_2432 = zir_lower_ziKFloat(value_2431);
+                        if (value_2432 == true) {
+                            value_2427 = zir_lower_SimdOne(value_2429, LirOp_Bitcast, zir_lower_SimdUnsigned(value_2431), value_2430);
+                            goto value_2428;
                         }
-                        value_2426 = zir_lower_SimdCast(value_2428, value_2429, zir_lower_SimdUnsigned(value_2430));
-                    value_2427: ;
+                        value_2427 = zir_lower_SimdCast(value_2429, value_2430, zir_lower_SimdUnsigned(value_2431));
+                    value_2428: ;
                     }
-                    int32_t value_2432 = value_2426;
-                    int32_t value_2433 = 0;
+                    int32_t value_2433 = value_2427;
+                    int32_t value_2434 = 0;
                     {
-                        AssemblySimd* value_2435 = value_2384;
-                        int32_t value_2436 = value_2387;
-                        int32_t value_2437 = value_2406;
-                        bool value_2438 = zir_lower_ziKFloat(value_2437);
-                        if (value_2438 == true) {
-                            value_2433 = zir_lower_SimdOne(value_2435, LirOp_Bitcast, zir_lower_SimdUnsigned(value_2437), value_2436);
-                            goto value_2434;
+                        AssemblySimd* value_2436 = value_2385;
+                        int32_t value_2437 = value_2388;
+                        int32_t value_2438 = value_2407;
+                        bool value_2439 = zir_lower_ziKFloat(value_2438);
+                        if (value_2439 == true) {
+                            value_2434 = zir_lower_SimdOne(value_2436, LirOp_Bitcast, zir_lower_SimdUnsigned(value_2438), value_2437);
+                            goto value_2435;
                         }
-                        value_2433 = zir_lower_SimdCast(value_2435, value_2436, zir_lower_SimdUnsigned(value_2437));
-                    value_2434: ;
+                        value_2434 = zir_lower_SimdCast(value_2436, value_2437, zir_lower_SimdUnsigned(value_2438));
+                    value_2435: ;
                     }
-                    int32_t value_2439 = value_2433;
-                    AssemblySimd* value_2440 = value_2384;
-                    LirOp value_2441 = (LirOp)(LirOp_BitAnd);
-                    int32_t value_2442 = value_2410;
-                    int32_t value_2443 = 0;
+                    int32_t value_2440 = value_2434;
+                    AssemblySimd* value_2441 = value_2385;
+                    LirOp value_2442 = (LirOp)(LirOp_BitAnd);
+                    int32_t value_2443 = value_2411;
+                    int32_t value_2444 = 0;
                     {
-                        AssemblySimd* value_2445 = value_2384;
-                        LirOp value_2446 = (LirOp)(LirOp_BitXor);
-                        int32_t value_2447 = value_2410;
-                        int32_t value_2448 = value_2432;
-                        int32_t value_2449 = value_2439;
-                        if (value_2448 < 0 || value_2449 < 0) {
-                            value_2443 = -1;
-                            goto value_2444;
+                        AssemblySimd* value_2446 = value_2385;
+                        LirOp value_2447 = (LirOp)(LirOp_BitXor);
+                        int32_t value_2448 = value_2411;
+                        int32_t value_2449 = value_2433;
+                        int32_t value_2450 = value_2440;
+                        if (value_2449 < 0 || value_2450 < 0) {
+                            value_2444 = -1;
+                            goto value_2445;
                         }
-                        void* value_2450 = zir_lower_Allocate(value_2445->program, 2, sizeof(int32_t));
-                        int32_t* value_2451 = (int32_t*)(value_2450);
-                        if (value_2451 == ((void *)0)) {
-                            value_2443 = -1;
-                            goto value_2444;
+                        void* value_2451 = zir_lower_Allocate(value_2446->program, 2, sizeof(int32_t));
+                        int32_t* value_2452 = (int32_t*)(value_2451);
+                        if (value_2452 == ((void *)0)) {
+                            value_2444 = -1;
+                            goto value_2445;
                         }
-                        int32_t* value_2452 = &(value_2451[0]);
-                        (*value_2452) = value_2448;
-                        int32_t* value_2453 = &(value_2451[1]);
+                        int32_t* value_2453 = &(value_2452[0]);
                         (*value_2453) = value_2449;
-                        value_2443 = zir_lower_Emit(value_2445->program, value_2445->function, value_2446, value_2447, value_2451, 2, -1, value_2445->span);
-                    value_2444: ;
+                        int32_t* value_2454 = &(value_2452[1]);
+                        (*value_2454) = value_2450;
+                        value_2444 = zir_lower_Emit(value_2446->program, value_2446->function, value_2447, value_2448, value_2452, 2, -1, value_2446->span);
+                    value_2445: ;
                     }
-                    int32_t value_2454 = 0;
+                    int32_t value_2455 = 0;
                     {
-                        AssemblySimd* value_2456 = value_2440;
-                        LirOp value_2457 = (LirOp)(value_2441);
-                        int32_t value_2458 = value_2442;
+                        AssemblySimd* value_2457 = value_2441;
+                        LirOp value_2458 = (LirOp)(value_2442);
                         int32_t value_2459 = value_2443;
-                        int32_t value_2460 = value_2425;
-                        if (value_2459 < 0 || value_2460 < 0) {
-                            value_2454 = -1;
-                            goto value_2455;
+                        int32_t value_2460 = value_2444;
+                        int32_t value_2461 = value_2426;
+                        if (value_2460 < 0 || value_2461 < 0) {
+                            value_2455 = -1;
+                            goto value_2456;
                         }
-                        void* value_2461 = zir_lower_Allocate(value_2456->program, 2, sizeof(int32_t));
-                        int32_t* value_2462 = (int32_t*)(value_2461);
-                        if (value_2462 == ((void *)0)) {
-                            value_2454 = -1;
-                            goto value_2455;
+                        void* value_2462 = zir_lower_Allocate(value_2457->program, 2, sizeof(int32_t));
+                        int32_t* value_2463 = (int32_t*)(value_2462);
+                        if (value_2463 == ((void *)0)) {
+                            value_2455 = -1;
+                            goto value_2456;
                         }
-                        int32_t* value_2463 = &(value_2462[0]);
-                        (*value_2463) = value_2459;
-                        int32_t* value_2464 = &(value_2462[1]);
+                        int32_t* value_2464 = &(value_2463[0]);
                         (*value_2464) = value_2460;
-                        value_2454 = zir_lower_Emit(value_2456->program, value_2456->function, value_2457, value_2458, value_2462, 2, -1, value_2456->span);
-                    value_2455: ;
+                        int32_t* value_2465 = &(value_2463[1]);
+                        (*value_2465) = value_2461;
+                        value_2455 = zir_lower_Emit(value_2457->program, value_2457->function, value_2458, value_2459, value_2463, 2, -1, value_2457->span);
+                    value_2456: ;
                     }
-                    int32_t value_2465 = value_2454;
-                    AssemblySimd* value_2466 = value_2384;
-                    int32_t value_2467 = 0;
+                    int32_t value_2466 = value_2455;
+                    AssemblySimd* value_2467 = value_2385;
+                    int32_t value_2468 = 0;
                     {
-                        AssemblySimd* value_2469 = value_2384;
-                        LirOp value_2470 = (LirOp)(LirOp_BitXor);
-                        int32_t value_2471 = value_2410;
-                        int32_t value_2472 = value_2439;
-                        int32_t value_2473 = value_2465;
-                        if (value_2472 < 0 || value_2473 < 0) {
-                            value_2467 = -1;
-                            goto value_2468;
+                        AssemblySimd* value_2470 = value_2385;
+                        LirOp value_2471 = (LirOp)(LirOp_BitXor);
+                        int32_t value_2472 = value_2411;
+                        int32_t value_2473 = value_2440;
+                        int32_t value_2474 = value_2466;
+                        if (value_2473 < 0 || value_2474 < 0) {
+                            value_2468 = -1;
+                            goto value_2469;
                         }
-                        void* value_2474 = zir_lower_Allocate(value_2469->program, 2, sizeof(int32_t));
-                        int32_t* value_2475 = (int32_t*)(value_2474);
-                        if (value_2475 == ((void *)0)) {
-                            value_2467 = -1;
-                            goto value_2468;
+                        void* value_2475 = zir_lower_Allocate(value_2470->program, 2, sizeof(int32_t));
+                        int32_t* value_2476 = (int32_t*)(value_2475);
+                        if (value_2476 == ((void *)0)) {
+                            value_2468 = -1;
+                            goto value_2469;
                         }
-                        int32_t* value_2476 = &(value_2475[0]);
-                        (*value_2476) = value_2472;
-                        int32_t* value_2477 = &(value_2475[1]);
+                        int32_t* value_2477 = &(value_2476[0]);
                         (*value_2477) = value_2473;
-                        value_2467 = zir_lower_Emit(value_2469->program, value_2469->function, value_2470, value_2471, value_2475, 2, -1, value_2469->span);
-                    value_2468: ;
+                        int32_t* value_2478 = &(value_2476[1]);
+                        (*value_2478) = value_2474;
+                        value_2468 = zir_lower_Emit(value_2470->program, value_2470->function, value_2471, value_2472, value_2476, 2, -1, value_2470->span);
+                    value_2469: ;
                     }
-                    int32_t value_2478 = 0;
+                    int32_t value_2479 = 0;
                     {
-                        AssemblySimd* value_2480 = value_2466;
-                        int32_t value_2481 = value_2467;
-                        int32_t value_2482 = value_2406;
-                        int32_t value_2483 = zir_lower_SimdLaneType(value_2480, value_2482);
-                        bool value_2484 = zir_lower_ziKFloat(value_2482);
-                        if (value_2484 == true) {
-                            value_2478 = zir_lower_SimdOne(value_2480, LirOp_Bitcast, value_2483, value_2481);
-                            goto value_2479;
+                        AssemblySimd* value_2481 = value_2467;
+                        int32_t value_2482 = value_2468;
+                        int32_t value_2483 = value_2407;
+                        int32_t value_2484 = zir_lower_SimdLaneType(value_2481, value_2483);
+                        bool value_2485 = zir_lower_ziKFloat(value_2483);
+                        if (value_2485 == true) {
+                            value_2479 = zir_lower_SimdOne(value_2481, LirOp_Bitcast, value_2484, value_2482);
+                            goto value_2480;
                         }
-                        value_2478 = zir_lower_SimdCast(value_2480, value_2481, value_2483);
-                    value_2479: ;
+                        value_2479 = zir_lower_SimdCast(value_2481, value_2482, value_2484);
+                    value_2480: ;
                     }
-                    value_2382 = value_2478;
-                value_2383: ;
+                    value_2383 = value_2479;
+                value_2384: ;
                 }
-                (*value_2365) = value_2382;
+                (*value_2366) = value_2383;
             }
             lane = (int64_t)((uint64_t)lane + UINT64_C(1));
         }
     } else if (id == 26 || id == 27) {
         int64_t lane = 0LL;
         while (lane < (int64_t)(an)) {
-            int32_t* value_2485 = &(out[lane]);
-            AssemblySimd* value_2486 = s;
-            int32_t value_2487 = (a->lanes)[lane];
-            bool value_2488 = id == 27;
-            int32_t value_2489 = ak;
-            AssemblySimd* value_2490 = s;
+            int32_t* value_2486 = &(out[lane]);
+            AssemblySimd* value_2487 = s;
+            int32_t value_2488 = (a->lanes)[lane];
+            bool value_2489 = id == 27;
+            int32_t value_2490 = ak;
             AssemblySimd* value_2491 = s;
-            int32_t value_2492 = (b->lanes)[lane];
-            int32_t value_2493 = 0;
+            AssemblySimd* value_2492 = s;
+            int32_t value_2493 = (b->lanes)[lane];
+            int32_t value_2494 = 0;
             {
-                AssemblySimd* value_2495 = value_2491;
-                int32_t value_2496 = value_2492;
-                int32_t value_2497 = ak;
-                bool value_2498 = false;
+                AssemblySimd* value_2496 = value_2492;
+                int32_t value_2497 = value_2493;
+                int32_t value_2498 = ak;
+                bool value_2499 = false;
                 {
-                    int32_t value_2500 = value_2497;
-                    value_2498 = value_2500 >= 8;
+                    int32_t value_2501 = value_2498;
+                    value_2499 = value_2501 >= 8;
                 }
-                if (value_2498 == true) {
-                    AssemblySimd* value_2501 = value_2495;
-                    LirOp value_2502 = (LirOp)(LirOp_Bitcast);
-                    int32_t value_2503 = 0;
+                if (value_2499 == true) {
+                    AssemblySimd* value_2502 = value_2496;
+                    LirOp value_2503 = (LirOp)(LirOp_Bitcast);
+                    int32_t value_2504 = 0;
                     {
-                        int32_t value_2505 = value_2497;
-                        value_2503 = zir_lower_UnsignedOf(zir_lower_ziKBits(value_2505));
+                        int32_t value_2506 = value_2498;
+                        value_2504 = zir_lower_UnsignedOf(zir_lower_ziKBits(value_2506));
                     }
-                    int32_t value_2506 = 0;
+                    int32_t value_2507 = 0;
                     {
-                        AssemblySimd* value_2508 = value_2501;
-                        LirOp value_2509 = (LirOp)(value_2502);
-                        int32_t value_2510 = value_2503;
-                        int32_t value_2511 = value_2496;
-                        if (value_2511 < 0) {
-                            value_2506 = -1;
-                            goto value_2507;
+                        AssemblySimd* value_2509 = value_2502;
+                        LirOp value_2510 = (LirOp)(value_2503);
+                        int32_t value_2511 = value_2504;
+                        int32_t value_2512 = value_2497;
+                        if (value_2512 < 0) {
+                            value_2507 = -1;
+                            goto value_2508;
                         }
-                        value_2506 = zir_lower_Emit(value_2508->program, value_2508->function, value_2509, value_2510, &(value_2511), 1, -1, value_2508->span);
-                    value_2507: ;
+                        value_2507 = zir_lower_Emit(value_2509->program, value_2509->function, value_2510, value_2511, &(value_2512), 1, -1, value_2509->span);
+                    value_2508: ;
                     }
-                    value_2493 = value_2506;
-                    goto value_2494;
+                    value_2494 = value_2507;
+                    goto value_2495;
                 }
-                AssemblySimd* value_2512 = value_2495;
-                int32_t value_2513 = value_2496;
-                int32_t value_2514 = 0;
+                AssemblySimd* value_2513 = value_2496;
+                int32_t value_2514 = value_2497;
+                int32_t value_2515 = 0;
                 {
-                    int32_t value_2516 = value_2497;
-                    value_2514 = zir_lower_UnsignedOf(zir_lower_ziKBits(value_2516));
+                    int32_t value_2517 = value_2498;
+                    value_2515 = zir_lower_UnsignedOf(zir_lower_ziKBits(value_2517));
                 }
-                int32_t value_2517 = 0;
+                int32_t value_2518 = 0;
                 {
-                    AssemblySimd* value_2519 = value_2512;
-                    int32_t value_2520 = value_2513;
+                    AssemblySimd* value_2520 = value_2513;
                     int32_t value_2521 = value_2514;
-                    value_2517 = zir_lower_Convert(value_2519->program, value_2519->function, value_2520, value_2521, value_2519->span);
+                    int32_t value_2522 = value_2515;
+                    value_2518 = zir_lower_Convert(value_2520->program, value_2520->function, value_2521, value_2522, value_2520->span);
                 }
-                value_2493 = value_2517;
-            value_2494: ;
+                value_2494 = value_2518;
+            value_2495: ;
             }
-            int32_t value_2522 = 0;
+            int32_t value_2523 = 0;
             {
-                AssemblySimd* value_2524 = value_2490;
-                int32_t value_2525 = value_2493;
-                int32_t value_2526 = 9;
-                value_2522 = zir_lower_Convert(value_2524->program, value_2524->function, value_2525, value_2526, value_2524->span);
+                AssemblySimd* value_2525 = value_2491;
+                int32_t value_2526 = value_2494;
+                int32_t value_2527 = 9;
+                value_2523 = zir_lower_Convert(value_2525->program, value_2525->function, value_2526, value_2527, value_2525->span);
             }
-            int32_t value_2527 = 0;
+            int32_t value_2528 = 0;
             {
-                AssemblySimd* value_2529 = value_2486;
-                int32_t value_2530 = value_2487;
-                bool value_2531 = value_2488;
-                int32_t value_2532 = value_2489;
-                int32_t value_2533 = value_2522;
-                int32_t value_2534 = -1;
+                AssemblySimd* value_2530 = value_2487;
+                int32_t value_2531 = value_2488;
+                bool value_2532 = value_2489;
+                int32_t value_2533 = value_2490;
+                int32_t value_2534 = value_2523;
                 int32_t value_2535 = -1;
-                int32_t* value_2536 = &(value_2534);
+                int32_t value_2536 = -1;
                 int32_t* value_2537 = &(value_2535);
+                int32_t* value_2538 = &(value_2536);
                 {
-                    AssemblySimd* value_2539 = value_2529;
-                    int32_t value_2540 = value_2533;
-                    bool value_2541 = value_2531;
-                    int32_t value_2542 = value_2532;
-                    int32_t* value_2543 = value_2536;
+                    AssemblySimd* value_2540 = value_2530;
+                    int32_t value_2541 = value_2534;
+                    bool value_2542 = value_2532;
+                    int32_t value_2543 = value_2533;
                     int32_t* value_2544 = value_2537;
-                    bool value_2545 = value_2541 == true;
-                    bool value_2546 = value_2545;
-                    if (value_2546) {
-                        bool value_2547 = zir_lower_ziKSigned(value_2542);
-                        value_2546 = (value_2547 == true);
+                    int32_t* value_2545 = value_2538;
+                    bool value_2546 = value_2542 == true;
+                    bool value_2547 = value_2546;
+                    if (value_2547) {
+                        bool value_2548 = zir_lower_ziKSigned(value_2543);
+                        value_2547 = (value_2548 == true);
                     }
-                    bool value_2548 = value_2546;
-                    int32_t value_2549 = zir_lower_ziKBits(value_2542);
-                    int32_t value_2550 = zir_lower_SimdTwo(value_2539, LirOp_Less, 1, value_2540, zir_lower_SimdK(value_2539, 9, (uint64_t)(value_2549)));
-                    uint64_t value_2551 = 0ULL;
-                    if (value_2548 == true) {
-                        int32_t value_2552 = zir_lower_ziKBits(value_2542);
-                        value_2551 = (uint64_t)((uint64_t)(value_2552) - UINT64_C(1));
+                    bool value_2549 = value_2547;
+                    int32_t value_2550 = zir_lower_ziKBits(value_2543);
+                    int32_t value_2551 = zir_lower_SimdTwo(value_2540, LirOp_Less, 1, value_2541, zir_lower_SimdK(value_2540, 9, (uint64_t)(value_2550)));
+                    uint64_t value_2552 = 0ULL;
+                    if (value_2549 == true) {
+                        int32_t value_2553 = zir_lower_ziKBits(value_2543);
+                        value_2552 = (uint64_t)((uint64_t)(value_2553) - UINT64_C(1));
                     }
-                    int32_t value_2553 = zir_lower_SimdPick(value_2539, value_2550, value_2540, zir_lower_SimdK(value_2539, 9, value_2551));
-                    int32_t* value_2554 = &((*(value_2543)));
-                    (*value_2554) = value_2550;
+                    int32_t value_2554 = zir_lower_SimdPick(value_2540, value_2551, value_2541, zir_lower_SimdK(value_2540, 9, value_2552));
                     int32_t* value_2555 = &((*(value_2544)));
-                    (*value_2555) = value_2553;
+                    (*value_2555) = value_2551;
+                    int32_t* value_2556 = &((*(value_2545)));
+                    (*value_2556) = value_2554;
                 }
-                int32_t value_2556 = 0;
+                int32_t value_2557 = 0;
                 {
-                    AssemblySimd* value_2558 = value_2529;
-                    int32_t value_2559 = value_2530;
-                    bool value_2560 = value_2531;
-                    int32_t value_2561 = value_2532;
-                    int32_t value_2562 = value_2534;
+                    AssemblySimd* value_2559 = value_2530;
+                    int32_t value_2560 = value_2531;
+                    bool value_2561 = value_2532;
+                    int32_t value_2562 = value_2533;
                     int32_t value_2563 = value_2535;
-                    int32_t value_2564 = zir_lower_SimdLaneType(value_2558, value_2561);
-                    LirOp value_2565 = (LirOp)(LirOp_ShiftLeft);
-                    if (value_2560 == true) {
-                        value_2565 = LirOp_ShiftRight;
+                    int32_t value_2564 = value_2536;
+                    int32_t value_2565 = zir_lower_SimdLaneType(value_2559, value_2562);
+                    LirOp value_2566 = (LirOp)(LirOp_ShiftLeft);
+                    if (value_2561 == true) {
+                        value_2566 = LirOp_ShiftRight;
                     }
-                    int32_t value_2566 = zir_lower_SimdTwo(value_2558, value_2565, value_2564, value_2559, value_2563);
-                    bool value_2567 = value_2560 == true;
-                    bool value_2568 = value_2567;
-                    if (value_2568) {
-                        bool value_2569 = zir_lower_ziKSigned(value_2561);
-                        value_2568 = (value_2569 == true);
+                    int32_t value_2567 = zir_lower_SimdTwo(value_2559, value_2566, value_2565, value_2560, value_2564);
+                    bool value_2568 = value_2561 == true;
+                    bool value_2569 = value_2568;
+                    if (value_2569) {
+                        bool value_2570 = zir_lower_ziKSigned(value_2562);
+                        value_2569 = (value_2570 == true);
                     }
-                    if (value_2568) {
-                        value_2556 = value_2566;
-                        goto value_2557;
+                    if (value_2569) {
+                        value_2557 = value_2567;
+                        goto value_2558;
                     }
-                    value_2556 = zir_lower_SimdPick(value_2558, value_2562, value_2566, zir_lower_SimdK(value_2558, value_2564, 0ULL));
-                value_2557: ;
+                    value_2557 = zir_lower_SimdPick(value_2559, value_2563, value_2567, zir_lower_SimdK(value_2559, value_2565, 0ULL));
+                value_2558: ;
                 }
-                value_2527 = value_2556;
+                value_2528 = value_2557;
             }
-            (*value_2485) = value_2527;
+            (*value_2486) = value_2528;
             lane = (int64_t)((uint64_t)lane + UINT64_C(1));
         }
     } else if (id == 28 || id == 29 || id == 30) {
@@ -30066,22 +29687,22 @@ zir_lower_Simd(AssemblyProgram* program, AssemblyFunction* function, ZirExpr* ex
             shift = (int32_t)((k)[0]);
         }
         if (shift < 0 || shift > 16) {
-            AssemblyProgram* value_2570 = program;
-            ZirSourceSpan value_2571 = s->span;
-            String value_2572 = StringLiteral("a byte shift takes a constant count from 0 to 16");
-            int32_t value_2573 = 0;
+            AssemblyProgram* value_2571 = program;
+            ZirSourceSpan value_2572 = s->span;
+            String value_2573 = StringLiteral("a byte shift takes a constant count from 0 to 16");
+            int32_t value_2574 = 0;
             {
-                AssemblyProgram* value_2575 = value_2570;
-                ZirSourceSpan value_2576 = value_2571;
-                String value_2577 = value_2572;
-                if (value_2575->failed == 0) {
-                    zir_lower_SayTarget(value_2576, StringLiteral("assembly.lower"), value_2577);
+                AssemblyProgram* value_2576 = value_2571;
+                ZirSourceSpan value_2577 = value_2572;
+                String value_2578 = value_2573;
+                if (value_2576->failed == 0) {
+                    zir_lower_SayTarget(value_2577, StringLiteral("assembly.lower"), value_2578);
                 }
-                int32_t* value_2578 = &(value_2575->failed);
-                (*value_2578) = 1;
-                value_2573 = -1;
+                int32_t* value_2579 = &(value_2576->failed);
+                (*value_2579) = 1;
+                value_2574 = -1;
             }
-            return value_2573;
+            return value_2574;
         }
         int32_t x[32] = {0};
         int32_t y[32] = {0};
@@ -30104,22 +29725,22 @@ zir_lower_Simd(AssemblyProgram* program, AssemblyFunction* function, ZirExpr* ex
             }
             int64_t from = (int64_t)(((uint64_t)at_byte & UINT64_C(15)) + (uint64_t)(offset));
             if (from >= 0LL && from < 16LL) {
-                int32_t* value_2579 = &(z[at_byte]);
-                (*value_2579) = (x)[((int64_t)((uint64_t)base + (uint64_t)from))];
-            } else if (pick_b == true && from >= 16LL && from < 32LL) {
                 int32_t* value_2580 = &(z[at_byte]);
-                (*value_2580) = (y)[((int64_t)(((uint64_t)base + (uint64_t)from) - UINT64_C(16)))];
-            } else {
+                (*value_2580) = (x)[((int64_t)((uint64_t)base + (uint64_t)from))];
+            } else if (pick_b == true && from >= 16LL && from < 32LL) {
                 int32_t* value_2581 = &(z[at_byte]);
-                AssemblySimd* value_2582 = s;
-                int32_t value_2583 = 0;
+                (*value_2581) = (y)[((int64_t)(((uint64_t)base + (uint64_t)from) - UINT64_C(16)))];
+            } else {
+                int32_t* value_2582 = &(z[at_byte]);
+                AssemblySimd* value_2583 = s;
+                int32_t value_2584 = 0;
                 {
-                    AssemblySimd* value_2585 = value_2582;
-                    int32_t value_2586 = 3;
-                    uint64_t value_2587 = 0ULL;
-                    value_2583 = zir_lower_Constant(value_2585->program, value_2585->function, value_2586, value_2587, value_2585->span);
+                    AssemblySimd* value_2586 = value_2583;
+                    int32_t value_2587 = 3;
+                    uint64_t value_2588 = 0ULL;
+                    value_2584 = zir_lower_Constant(value_2586->program, value_2586->function, value_2587, value_2588, value_2586->span);
                 }
-                (*value_2581) = value_2583;
+                (*value_2582) = value_2584;
             }
             at_byte = (int64_t)((uint64_t)at_byte + UINT64_C(1));
         }
@@ -30133,17 +29754,17 @@ zir_lower_Simd(AssemblyProgram* program, AssemblyFunction* function, ZirExpr* ex
                 if (id == 42) {
                     from = (int64_t)((uint64_t)(((uint64_t)block * (uint64_t)(per)) + (uint64_t)lane) + (uint64_t)((per / 2)));
                 }
-                int32_t* value_2588 = &(out[((int64_t)(((uint64_t)block * (uint64_t)(rper)) + (uint64_t)lane))]);
-                AssemblySimd* value_2589 = s;
-                int32_t value_2590 = (a->lanes)[from];
-                int32_t value_2591 = 0;
+                int32_t* value_2589 = &(out[((int64_t)(((uint64_t)block * (uint64_t)(rper)) + (uint64_t)lane))]);
+                AssemblySimd* value_2590 = s;
+                int32_t value_2591 = (a->lanes)[from];
+                int32_t value_2592 = 0;
                 {
-                    AssemblySimd* value_2593 = value_2589;
-                    int32_t value_2594 = value_2590;
-                    int32_t value_2595 = rt;
-                    value_2591 = zir_lower_Convert(value_2593->program, value_2593->function, value_2594, value_2595, value_2593->span);
+                    AssemblySimd* value_2594 = value_2590;
+                    int32_t value_2595 = value_2591;
+                    int32_t value_2596 = rt;
+                    value_2592 = zir_lower_Convert(value_2594->program, value_2594->function, value_2595, value_2596, value_2594->span);
                 }
-                (*value_2588) = value_2591;
+                (*value_2589) = value_2592;
                 lane = (int64_t)((uint64_t)lane + UINT64_C(1));
             }
             block = (int64_t)((uint64_t)block + UINT64_C(1));
@@ -30151,17 +29772,17 @@ zir_lower_Simd(AssemblyProgram* program, AssemblyFunction* function, ZirExpr* ex
     } else if (id == 43) {
         int64_t lane = 0LL;
         while (lane < (int64_t)(rn)) {
-            int32_t* value_2596 = &(out[lane]);
-            AssemblySimd* value_2597 = s;
-            int32_t value_2598 = (a->lanes)[lane];
-            int32_t value_2599 = 0;
+            int32_t* value_2597 = &(out[lane]);
+            AssemblySimd* value_2598 = s;
+            int32_t value_2599 = (a->lanes)[lane];
+            int32_t value_2600 = 0;
             {
-                AssemblySimd* value_2601 = value_2597;
-                int32_t value_2602 = value_2598;
-                int32_t value_2603 = rt;
-                value_2599 = zir_lower_Convert(value_2601->program, value_2601->function, value_2602, value_2603, value_2601->span);
+                AssemblySimd* value_2602 = value_2598;
+                int32_t value_2603 = value_2599;
+                int32_t value_2604 = rt;
+                value_2600 = zir_lower_Convert(value_2602->program, value_2602->function, value_2603, value_2604, value_2602->span);
             }
-            (*value_2596) = value_2599;
+            (*value_2597) = value_2600;
             lane = (int64_t)((uint64_t)lane + UINT64_C(1));
         }
     } else if (id == 44) {
@@ -30175,224 +29796,224 @@ zir_lower_Simd(AssemblyProgram* program, AssemblyFunction* function, ZirExpr* ex
                     if (half != 0LL) {
                         from = b;
                     }
-                    int64_t value_2604 = (int64_t)((uint64_t)(((uint64_t)block * (uint64_t)(rper)) + ((uint64_t)half * (uint64_t)(per))) + (uint64_t)lane);
-                    int32_t* value_2605 = &(out[value_2604]);
-                    AssemblySimd* value_2606 = s;
-                    int32_t value_2607 = (from->lanes)[((int64_t)(((uint64_t)block * (uint64_t)(per)) + (uint64_t)lane))];
-                    int32_t value_2608 = 0;
+                    int64_t value_2605 = (int64_t)((uint64_t)(((uint64_t)block * (uint64_t)(rper)) + ((uint64_t)half * (uint64_t)(per))) + (uint64_t)lane);
+                    int32_t* value_2606 = &(out[value_2605]);
+                    AssemblySimd* value_2607 = s;
+                    int32_t value_2608 = (from->lanes)[((int64_t)(((uint64_t)block * (uint64_t)(per)) + (uint64_t)lane))];
+                    int32_t value_2609 = 0;
                     {
-                        AssemblySimd* value_2610 = value_2606;
-                        int32_t value_2611 = value_2607;
-                        int32_t value_2612 = r;
-                        int32_t value_2613 = 0;
+                        AssemblySimd* value_2611 = value_2607;
+                        int32_t value_2612 = value_2608;
+                        int32_t value_2613 = r;
+                        int32_t value_2614 = 0;
                         {
-                            AssemblySimd* value_2615 = value_2610;
-                            int32_t value_2616 = value_2611;
-                            if (value_2616 < 0 || value_2615->program->failed != 0) {
-                                value_2613 = -1;
-                                goto value_2614;
+                            AssemblySimd* value_2616 = value_2611;
+                            int32_t value_2617 = value_2612;
+                            if (value_2617 < 0 || value_2616->program->failed != 0) {
+                                value_2614 = -1;
+                                goto value_2615;
                             }
-                            value_2613 = value_2615->function->values.data[value_2616];
-                        value_2614: ;
+                            value_2614 = value_2616->function->values.data[value_2617];
+                        value_2615: ;
                         }
-                        int32_t value_2617 = value_2613;
-                        if (value_2617 < 0) {
-                            value_2608 = -1;
-                            goto value_2609;
+                        int32_t value_2618 = value_2614;
+                        if (value_2618 < 0) {
+                            value_2609 = -1;
+                            goto value_2610;
                         }
-                        AssemblyProgram* value_2618 = value_2610->program;
-                        LirType* value_2619 = (void *)0;
+                        AssemblyProgram* value_2619 = value_2611->program;
+                        LirType* value_2620 = (void *)0;
                         {
-                            AssemblyProgram* value_2621 = value_2618;
-                            int32_t value_2622 = value_2617;
-                            value_2619 = &(value_2621->types.data[value_2622]);
+                            AssemblyProgram* value_2622 = value_2619;
+                            int32_t value_2623 = value_2618;
+                            value_2620 = &(value_2622->types.data[value_2623]);
                         }
-                        bool value_2623 = value_2619->is_signed;
-                        uint64_t value_2624 = 0;
+                        bool value_2624 = value_2620->is_signed;
+                        uint64_t value_2625 = 0;
                         {
-                            int32_t value_2626 = value_2612;
-                            int32_t value_2627 = zir_lower_ziKBits(value_2626);
-                            if (value_2627 >= 64) {
-                                value_2624 = 18446744073709551615ULL;
-                                goto value_2625;
+                            int32_t value_2627 = value_2613;
+                            int32_t value_2628 = zir_lower_ziKBits(value_2627);
+                            if (value_2628 >= 64) {
+                                value_2625 = 18446744073709551615ULL;
+                                goto value_2626;
                             }
-                            value_2624 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(value_2627)), 64))) - UINT64_C(1));
-                        value_2625: ;
+                            value_2625 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(value_2628)), 64))) - UINT64_C(1));
+                        value_2626: ;
                         }
-                        uint64_t value_2628 = value_2624;
-                        bool value_2629 = false;
+                        uint64_t value_2629 = value_2625;
+                        bool value_2630 = false;
                         {
-                            int32_t value_2631 = value_2612;
-                            value_2629 = value_2631 <= 7 && ((int32_t)((uint32_t)value_2631 & 1u)) == 1;
+                            int32_t value_2632 = value_2613;
+                            value_2630 = value_2632 <= 7 && ((int32_t)((uint32_t)value_2632 & 1u)) == 1;
                         }
-                        if (value_2629 == true) {
-                            uint64_t value_2632 = 0;
+                        if (value_2630 == true) {
+                            uint64_t value_2633 = 0;
                             {
-                                int32_t value_2634 = value_2612;
-                                int32_t value_2635 = zir_lower_ziKBits(value_2634);
-                                if (value_2635 >= 64) {
-                                    value_2632 = 18446744073709551615ULL;
-                                    goto value_2633;
+                                int32_t value_2635 = value_2613;
+                                int32_t value_2636 = zir_lower_ziKBits(value_2635);
+                                if (value_2636 >= 64) {
+                                    value_2633 = 18446744073709551615ULL;
+                                    goto value_2634;
                                 }
-                                value_2632 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(value_2635)), 64))) - UINT64_C(1));
-                            value_2633: ;
+                                value_2633 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(value_2636)), 64))) - UINT64_C(1));
+                            value_2634: ;
                             }
-                            value_2628 = value_2632 >> 1;
+                            value_2629 = value_2633 >> 1;
                         }
-                        int32_t value_2636 = 0;
+                        int32_t value_2637 = 0;
                         {
-                            AssemblySimd* value_2638 = value_2610;
-                            int32_t value_2639 = value_2617;
-                            uint64_t value_2640 = value_2628;
-                            value_2636 = zir_lower_Constant(value_2638->program, value_2638->function, value_2639, value_2640, value_2638->span);
+                            AssemblySimd* value_2639 = value_2611;
+                            int32_t value_2640 = value_2618;
+                            uint64_t value_2641 = value_2629;
+                            value_2637 = zir_lower_Constant(value_2639->program, value_2639->function, value_2640, value_2641, value_2639->span);
                         }
-                        int32_t value_2641 = value_2636;
-                        AssemblySimd* value_2642 = value_2610;
-                        int32_t value_2643 = 0;
+                        int32_t value_2642 = value_2637;
+                        AssemblySimd* value_2643 = value_2611;
+                        int32_t value_2644 = 0;
                         {
-                            AssemblySimd* value_2645 = value_2610;
-                            LirOp value_2646 = (LirOp)(LirOp_Greater);
-                            int32_t value_2647 = 1;
-                            int32_t value_2648 = value_2611;
-                            int32_t value_2649 = value_2641;
-                            if (value_2648 < 0 || value_2649 < 0) {
-                                value_2643 = -1;
-                                goto value_2644;
+                            AssemblySimd* value_2646 = value_2611;
+                            LirOp value_2647 = (LirOp)(LirOp_Greater);
+                            int32_t value_2648 = 1;
+                            int32_t value_2649 = value_2612;
+                            int32_t value_2650 = value_2642;
+                            if (value_2649 < 0 || value_2650 < 0) {
+                                value_2644 = -1;
+                                goto value_2645;
                             }
-                            void* value_2650 = zir_lower_Allocate(value_2645->program, 2, sizeof(int32_t));
-                            int32_t* value_2651 = (int32_t*)(value_2650);
-                            if (value_2651 == ((void *)0)) {
-                                value_2643 = -1;
-                                goto value_2644;
+                            void* value_2651 = zir_lower_Allocate(value_2646->program, 2, sizeof(int32_t));
+                            int32_t* value_2652 = (int32_t*)(value_2651);
+                            if (value_2652 == ((void *)0)) {
+                                value_2644 = -1;
+                                goto value_2645;
                             }
-                            int32_t* value_2652 = &(value_2651[0]);
-                            (*value_2652) = value_2648;
-                            int32_t* value_2653 = &(value_2651[1]);
+                            int32_t* value_2653 = &(value_2652[0]);
                             (*value_2653) = value_2649;
-                            value_2643 = zir_lower_Emit(value_2645->program, value_2645->function, value_2646, value_2647, value_2651, 2, -1, value_2645->span);
-                        value_2644: ;
+                            int32_t* value_2654 = &(value_2652[1]);
+                            (*value_2654) = value_2650;
+                            value_2644 = zir_lower_Emit(value_2646->program, value_2646->function, value_2647, value_2648, value_2652, 2, -1, value_2646->span);
+                        value_2645: ;
                         }
-                        int32_t value_2654 = 0;
+                        int32_t value_2655 = 0;
                         {
-                            AssemblySimd* value_2656 = value_2642;
-                            int32_t value_2657 = value_2643;
-                            int32_t value_2658 = value_2641;
-                            int32_t value_2659 = value_2611;
-                            int32_t value_2660 = zir_lower_SimdKind(value_2656, zir_lower_SimdType(value_2656, value_2658));
-                            if (value_2660 < 0 || value_2657 < 0 || value_2659 < 0) {
-                                value_2654 = -1;
-                                goto value_2655;
+                            AssemblySimd* value_2657 = value_2643;
+                            int32_t value_2658 = value_2644;
+                            int32_t value_2659 = value_2642;
+                            int32_t value_2660 = value_2612;
+                            int32_t value_2661 = zir_lower_SimdKind(value_2657, zir_lower_SimdType(value_2657, value_2659));
+                            if (value_2661 < 0 || value_2658 < 0 || value_2660 < 0) {
+                                value_2655 = -1;
+                                goto value_2656;
                             }
-                            int32_t value_2661 = zir_lower_SimdUnsigned(value_2660);
-                            int32_t value_2662 = zir_lower_SimdOne(value_2656, LirOp_Negate, value_2661, zir_lower_SimdCast(value_2656, value_2657, value_2661));
-                            int32_t value_2663 = zir_lower_SimdBits(value_2656, value_2658, value_2660);
-                            int32_t value_2664 = zir_lower_SimdBits(value_2656, value_2659, value_2660);
-                            int32_t value_2665 = zir_lower_SimdTwo(value_2656, LirOp_BitAnd, value_2661, zir_lower_SimdTwo(value_2656, LirOp_BitXor, value_2661, value_2663, value_2664), value_2662);
-                            value_2654 = zir_lower_SimdUnbits(value_2656, zir_lower_SimdTwo(value_2656, LirOp_BitXor, value_2661, value_2664, value_2665), value_2660);
-                        value_2655: ;
+                            int32_t value_2662 = zir_lower_SimdUnsigned(value_2661);
+                            int32_t value_2663 = zir_lower_SimdOne(value_2657, LirOp_Negate, value_2662, zir_lower_SimdCast(value_2657, value_2658, value_2662));
+                            int32_t value_2664 = zir_lower_SimdBits(value_2657, value_2659, value_2661);
+                            int32_t value_2665 = zir_lower_SimdBits(value_2657, value_2660, value_2661);
+                            int32_t value_2666 = zir_lower_SimdTwo(value_2657, LirOp_BitAnd, value_2662, zir_lower_SimdTwo(value_2657, LirOp_BitXor, value_2662, value_2664, value_2665), value_2663);
+                            value_2655 = zir_lower_SimdUnbits(value_2657, zir_lower_SimdTwo(value_2657, LirOp_BitXor, value_2662, value_2665, value_2666), value_2661);
+                        value_2656: ;
                         }
-                        value_2611 = value_2654;
-                        if (value_2623 == true) {
-                            uint64_t value_2666 = 0ULL;
-                            bool value_2667 = false;
+                        value_2612 = value_2655;
+                        if (value_2624 == true) {
+                            uint64_t value_2667 = 0ULL;
+                            bool value_2668 = false;
                             {
-                                int32_t value_2669 = value_2612;
-                                value_2667 = value_2669 <= 7 && ((int32_t)((uint32_t)value_2669 & 1u)) == 1;
+                                int32_t value_2670 = value_2613;
+                                value_2668 = value_2670 <= 7 && ((int32_t)((uint32_t)value_2670 & 1u)) == 1;
                             }
-                            if (value_2667 == true) {
-                                value_2666 = (uint64_t)~(uint64_t)value_2628;
+                            if (value_2668 == true) {
+                                value_2667 = (uint64_t)~(uint64_t)value_2629;
                             }
-                            int32_t value_2670 = 0;
+                            int32_t value_2671 = 0;
                             {
-                                AssemblySimd* value_2672 = value_2610;
-                                int32_t value_2673 = value_2617;
-                                uint64_t value_2674 = value_2666;
-                                value_2670 = zir_lower_Constant(value_2672->program, value_2672->function, value_2673, value_2674, value_2672->span);
+                                AssemblySimd* value_2673 = value_2611;
+                                int32_t value_2674 = value_2618;
+                                uint64_t value_2675 = value_2667;
+                                value_2671 = zir_lower_Constant(value_2673->program, value_2673->function, value_2674, value_2675, value_2673->span);
                             }
-                            int32_t value_2675 = value_2670;
-                            AssemblySimd* value_2676 = value_2610;
-                            int32_t value_2677 = 0;
+                            int32_t value_2676 = value_2671;
+                            AssemblySimd* value_2677 = value_2611;
+                            int32_t value_2678 = 0;
                             {
-                                AssemblySimd* value_2679 = value_2610;
-                                LirOp value_2680 = (LirOp)(LirOp_Less);
-                                int32_t value_2681 = 1;
-                                int32_t value_2682 = value_2611;
-                                int32_t value_2683 = value_2675;
-                                if (value_2682 < 0 || value_2683 < 0) {
-                                    value_2677 = -1;
-                                    goto value_2678;
+                                AssemblySimd* value_2680 = value_2611;
+                                LirOp value_2681 = (LirOp)(LirOp_Less);
+                                int32_t value_2682 = 1;
+                                int32_t value_2683 = value_2612;
+                                int32_t value_2684 = value_2676;
+                                if (value_2683 < 0 || value_2684 < 0) {
+                                    value_2678 = -1;
+                                    goto value_2679;
                                 }
-                                void* value_2684 = zir_lower_Allocate(value_2679->program, 2, sizeof(int32_t));
-                                int32_t* value_2685 = (int32_t*)(value_2684);
-                                if (value_2685 == ((void *)0)) {
-                                    value_2677 = -1;
-                                    goto value_2678;
+                                void* value_2685 = zir_lower_Allocate(value_2680->program, 2, sizeof(int32_t));
+                                int32_t* value_2686 = (int32_t*)(value_2685);
+                                if (value_2686 == ((void *)0)) {
+                                    value_2678 = -1;
+                                    goto value_2679;
                                 }
-                                int32_t* value_2686 = &(value_2685[0]);
-                                (*value_2686) = value_2682;
-                                int32_t* value_2687 = &(value_2685[1]);
+                                int32_t* value_2687 = &(value_2686[0]);
                                 (*value_2687) = value_2683;
-                                value_2677 = zir_lower_Emit(value_2679->program, value_2679->function, value_2680, value_2681, value_2685, 2, -1, value_2679->span);
-                            value_2678: ;
+                                int32_t* value_2688 = &(value_2686[1]);
+                                (*value_2688) = value_2684;
+                                value_2678 = zir_lower_Emit(value_2680->program, value_2680->function, value_2681, value_2682, value_2686, 2, -1, value_2680->span);
+                            value_2679: ;
                             }
-                            int32_t value_2688 = 0;
+                            int32_t value_2689 = 0;
                             {
-                                AssemblySimd* value_2690 = value_2676;
-                                int32_t value_2691 = value_2677;
-                                int32_t value_2692 = value_2675;
-                                int32_t value_2693 = value_2611;
-                                int32_t value_2694 = zir_lower_SimdKind(value_2690, zir_lower_SimdType(value_2690, value_2692));
-                                if (value_2694 < 0 || value_2691 < 0 || value_2693 < 0) {
-                                    value_2688 = -1;
-                                    goto value_2689;
+                                AssemblySimd* value_2691 = value_2677;
+                                int32_t value_2692 = value_2678;
+                                int32_t value_2693 = value_2676;
+                                int32_t value_2694 = value_2612;
+                                int32_t value_2695 = zir_lower_SimdKind(value_2691, zir_lower_SimdType(value_2691, value_2693));
+                                if (value_2695 < 0 || value_2692 < 0 || value_2694 < 0) {
+                                    value_2689 = -1;
+                                    goto value_2690;
                                 }
-                                int32_t value_2695 = zir_lower_SimdUnsigned(value_2694);
-                                int32_t value_2696 = zir_lower_SimdOne(value_2690, LirOp_Negate, value_2695, zir_lower_SimdCast(value_2690, value_2691, value_2695));
-                                int32_t value_2697 = zir_lower_SimdBits(value_2690, value_2692, value_2694);
-                                int32_t value_2698 = zir_lower_SimdBits(value_2690, value_2693, value_2694);
-                                int32_t value_2699 = zir_lower_SimdTwo(value_2690, LirOp_BitAnd, value_2695, zir_lower_SimdTwo(value_2690, LirOp_BitXor, value_2695, value_2697, value_2698), value_2696);
-                                value_2688 = zir_lower_SimdUnbits(value_2690, zir_lower_SimdTwo(value_2690, LirOp_BitXor, value_2695, value_2698, value_2699), value_2694);
-                            value_2689: ;
+                                int32_t value_2696 = zir_lower_SimdUnsigned(value_2695);
+                                int32_t value_2697 = zir_lower_SimdOne(value_2691, LirOp_Negate, value_2696, zir_lower_SimdCast(value_2691, value_2692, value_2696));
+                                int32_t value_2698 = zir_lower_SimdBits(value_2691, value_2693, value_2695);
+                                int32_t value_2699 = zir_lower_SimdBits(value_2691, value_2694, value_2695);
+                                int32_t value_2700 = zir_lower_SimdTwo(value_2691, LirOp_BitAnd, value_2696, zir_lower_SimdTwo(value_2691, LirOp_BitXor, value_2696, value_2698, value_2699), value_2697);
+                                value_2689 = zir_lower_SimdUnbits(value_2691, zir_lower_SimdTwo(value_2691, LirOp_BitXor, value_2696, value_2699, value_2700), value_2695);
+                            value_2690: ;
                             }
-                            value_2611 = value_2688;
+                            value_2612 = value_2689;
                         }
-                        AssemblySimd* value_2700 = value_2610;
-                        int32_t value_2701 = value_2611;
-                        int32_t value_2702 = 0;
+                        AssemblySimd* value_2701 = value_2611;
+                        int32_t value_2702 = value_2612;
+                        int32_t value_2703 = 0;
                         {
-                            AssemblySimd* value_2704 = value_2610;
-                            int32_t value_2705 = value_2612;
-                            bool value_2706 = zir_lower_ziKFloat(value_2705);
-                            if (value_2706 == true) {
-                                uint8_t* value_2707 = services_Keep(StringLiteral("float64"));
-                                if (value_2705 == 8) {
-                                    value_2707 = services_Keep(StringLiteral("float32"));
+                            AssemblySimd* value_2705 = value_2611;
+                            int32_t value_2706 = value_2613;
+                            bool value_2707 = zir_lower_ziKFloat(value_2706);
+                            if (value_2707 == true) {
+                                uint8_t* value_2708 = services_Keep(StringLiteral("float64"));
+                                if (value_2706 == 8) {
+                                    value_2708 = services_Keep(StringLiteral("float32"));
                                 }
-                                value_2702 = zir_lower_TypeIn(value_2704->program, value_2704->function->module, value_2707, value_2704->span, 0);
-                                goto value_2703;
+                                value_2703 = zir_lower_TypeIn(value_2705->program, value_2705->function->module, value_2708, value_2705->span, 0);
+                                goto value_2704;
                             }
-                            bool value_2708 = zir_lower_ziKSigned(value_2705);
-                            int32_t value_2709 = 0;
-                            if (value_2708 == true) {
-                                value_2709 = 0;
+                            bool value_2709 = zir_lower_ziKSigned(value_2706);
+                            int32_t value_2710 = 0;
+                            if (value_2709 == true) {
+                                value_2710 = 0;
                             } else {
-                                value_2709 = 1;
+                                value_2710 = 1;
                             }
-                            int32_t value_2710 = value_2709;
-                            value_2702 = (int32_t)((uint32_t)(2u + ((uint32_t)((value_2705 / 2)) * 2u)) + (uint32_t)value_2710);
-                        value_2703: ;
+                            int32_t value_2711 = value_2710;
+                            value_2703 = (int32_t)((uint32_t)(2u + ((uint32_t)((value_2706 / 2)) * 2u)) + (uint32_t)value_2711);
+                        value_2704: ;
                         }
-                        int32_t value_2711 = 0;
+                        int32_t value_2712 = 0;
                         {
-                            AssemblySimd* value_2713 = value_2700;
-                            int32_t value_2714 = value_2701;
+                            AssemblySimd* value_2714 = value_2701;
                             int32_t value_2715 = value_2702;
-                            value_2711 = zir_lower_Convert(value_2713->program, value_2713->function, value_2714, value_2715, value_2713->span);
+                            int32_t value_2716 = value_2703;
+                            value_2712 = zir_lower_Convert(value_2714->program, value_2714->function, value_2715, value_2716, value_2714->span);
                         }
-                        value_2608 = value_2711;
-                    value_2609: ;
+                        value_2609 = value_2712;
+                    value_2610: ;
                     }
-                    (*value_2605) = value_2608;
+                    (*value_2606) = value_2609;
                     half = (int64_t)((uint64_t)half + UINT64_C(1));
                 }
                 lane = (int64_t)((uint64_t)lane + UINT64_C(1));
@@ -30408,54 +30029,54 @@ zir_lower_Simd(AssemblyProgram* program, AssemblyFunction* function, ZirExpr* ex
                 if (id == 46) {
                     from = (int64_t)((uint64_t)(((uint64_t)block * (uint64_t)(per)) + (uint64_t)lane) + (uint64_t)((per / 2)));
                 }
-                int32_t* value_2716 = &(out[((int64_t)(((uint64_t)block * (uint64_t)(rper)) + (uint64_t)lane))]);
-                AssemblySimd* value_2717 = s;
-                LirOp value_2718 = (LirOp)(LirOp_Multiply);
-                int32_t value_2719 = rt;
-                AssemblySimd* value_2720 = s;
-                int32_t value_2721 = (a->lanes)[from];
-                int32_t value_2722 = 0;
+                int32_t* value_2717 = &(out[((int64_t)(((uint64_t)block * (uint64_t)(rper)) + (uint64_t)lane))]);
+                AssemblySimd* value_2718 = s;
+                LirOp value_2719 = (LirOp)(LirOp_Multiply);
+                int32_t value_2720 = rt;
+                AssemblySimd* value_2721 = s;
+                int32_t value_2722 = (a->lanes)[from];
+                int32_t value_2723 = 0;
                 {
-                    AssemblySimd* value_2724 = value_2720;
-                    int32_t value_2725 = value_2721;
-                    int32_t value_2726 = rt;
-                    value_2722 = zir_lower_Convert(value_2724->program, value_2724->function, value_2725, value_2726, value_2724->span);
+                    AssemblySimd* value_2725 = value_2721;
+                    int32_t value_2726 = value_2722;
+                    int32_t value_2727 = rt;
+                    value_2723 = zir_lower_Convert(value_2725->program, value_2725->function, value_2726, value_2727, value_2725->span);
                 }
-                int32_t value_2727 = value_2722;
-                AssemblySimd* value_2728 = s;
-                int32_t value_2729 = (b->lanes)[from];
-                int32_t value_2730 = 0;
+                int32_t value_2728 = value_2723;
+                AssemblySimd* value_2729 = s;
+                int32_t value_2730 = (b->lanes)[from];
+                int32_t value_2731 = 0;
                 {
-                    AssemblySimd* value_2732 = value_2728;
-                    int32_t value_2733 = value_2729;
-                    int32_t value_2734 = rt;
-                    value_2730 = zir_lower_Convert(value_2732->program, value_2732->function, value_2733, value_2734, value_2732->span);
+                    AssemblySimd* value_2733 = value_2729;
+                    int32_t value_2734 = value_2730;
+                    int32_t value_2735 = rt;
+                    value_2731 = zir_lower_Convert(value_2733->program, value_2733->function, value_2734, value_2735, value_2733->span);
                 }
-                int32_t value_2735 = 0;
+                int32_t value_2736 = 0;
                 {
-                    AssemblySimd* value_2737 = value_2717;
-                    LirOp value_2738 = (LirOp)(value_2718);
-                    int32_t value_2739 = value_2719;
-                    int32_t value_2740 = value_2727;
-                    int32_t value_2741 = value_2730;
-                    if (value_2740 < 0 || value_2741 < 0) {
-                        value_2735 = -1;
-                        goto value_2736;
+                    AssemblySimd* value_2738 = value_2718;
+                    LirOp value_2739 = (LirOp)(value_2719);
+                    int32_t value_2740 = value_2720;
+                    int32_t value_2741 = value_2728;
+                    int32_t value_2742 = value_2731;
+                    if (value_2741 < 0 || value_2742 < 0) {
+                        value_2736 = -1;
+                        goto value_2737;
                     }
-                    void* value_2742 = zir_lower_Allocate(value_2737->program, 2, sizeof(int32_t));
-                    int32_t* value_2743 = (int32_t*)(value_2742);
-                    if (value_2743 == ((void *)0)) {
-                        value_2735 = -1;
-                        goto value_2736;
+                    void* value_2743 = zir_lower_Allocate(value_2738->program, 2, sizeof(int32_t));
+                    int32_t* value_2744 = (int32_t*)(value_2743);
+                    if (value_2744 == ((void *)0)) {
+                        value_2736 = -1;
+                        goto value_2737;
                     }
-                    int32_t* value_2744 = &(value_2743[0]);
-                    (*value_2744) = value_2740;
-                    int32_t* value_2745 = &(value_2743[1]);
+                    int32_t* value_2745 = &(value_2744[0]);
                     (*value_2745) = value_2741;
-                    value_2735 = zir_lower_Emit(value_2737->program, value_2737->function, value_2738, value_2739, value_2743, 2, -1, value_2737->span);
-                value_2736: ;
+                    int32_t* value_2746 = &(value_2744[1]);
+                    (*value_2746) = value_2742;
+                    value_2736 = zir_lower_Emit(value_2738->program, value_2738->function, value_2739, value_2740, value_2744, 2, -1, value_2738->span);
+                value_2737: ;
                 }
-                (*value_2716) = value_2735;
+                (*value_2717) = value_2736;
                 lane = (int64_t)((uint64_t)lane + UINT64_C(1));
             }
             block = (int64_t)((uint64_t)block + UINT64_C(1));
@@ -30470,1427 +30091,1427 @@ zir_lower_Simd(AssemblyProgram* program, AssemblyFunction* function, ZirExpr* ex
             int32_t terms[2] = {0};
             int64_t pair = 0LL;
             while (pair < 2LL) {
-                AssemblySimd* value_2746 = s;
-                int32_t value_2747 = (a->lanes)[((int64_t)((uint64_t)(UINT64_C(2) * (uint64_t)lane) + (uint64_t)pair))];
-                int32_t value_2748 = 0;
+                AssemblySimd* value_2747 = s;
+                int32_t value_2748 = (a->lanes)[((int64_t)((uint64_t)(UINT64_C(2) * (uint64_t)lane) + (uint64_t)pair))];
+                int32_t value_2749 = 0;
                 {
-                    AssemblySimd* value_2750 = value_2746;
-                    int32_t value_2751 = value_2747;
-                    int32_t value_2752 = wide;
-                    value_2748 = zir_lower_Convert(value_2750->program, value_2750->function, value_2751, value_2752, value_2750->span);
+                    AssemblySimd* value_2751 = value_2747;
+                    int32_t value_2752 = value_2748;
+                    int32_t value_2753 = wide;
+                    value_2749 = zir_lower_Convert(value_2751->program, value_2751->function, value_2752, value_2753, value_2751->span);
                 }
-                int32_t left = value_2748;
+                int32_t left = value_2749;
                 if (id == 49) {
-                    int32_t* value_2753 = &(terms[pair]);
-                    (*value_2753) = left;
-                } else {
                     int32_t* value_2754 = &(terms[pair]);
-                    AssemblySimd* value_2755 = s;
-                    LirOp value_2756 = (LirOp)(LirOp_Multiply);
-                    int32_t value_2757 = wide;
-                    int32_t value_2758 = left;
-                    AssemblySimd* value_2759 = s;
-                    int32_t value_2760 = (b->lanes)[((int64_t)((uint64_t)(UINT64_C(2) * (uint64_t)lane) + (uint64_t)pair))];
-                    int32_t value_2761 = 0;
+                    (*value_2754) = left;
+                } else {
+                    int32_t* value_2755 = &(terms[pair]);
+                    AssemblySimd* value_2756 = s;
+                    LirOp value_2757 = (LirOp)(LirOp_Multiply);
+                    int32_t value_2758 = wide;
+                    int32_t value_2759 = left;
+                    AssemblySimd* value_2760 = s;
+                    int32_t value_2761 = (b->lanes)[((int64_t)((uint64_t)(UINT64_C(2) * (uint64_t)lane) + (uint64_t)pair))];
+                    int32_t value_2762 = 0;
                     {
-                        AssemblySimd* value_2763 = value_2759;
-                        int32_t value_2764 = value_2760;
-                        int32_t value_2765 = wide;
-                        value_2761 = zir_lower_Convert(value_2763->program, value_2763->function, value_2764, value_2765, value_2763->span);
+                        AssemblySimd* value_2764 = value_2760;
+                        int32_t value_2765 = value_2761;
+                        int32_t value_2766 = wide;
+                        value_2762 = zir_lower_Convert(value_2764->program, value_2764->function, value_2765, value_2766, value_2764->span);
                     }
-                    int32_t value_2766 = 0;
+                    int32_t value_2767 = 0;
                     {
-                        AssemblySimd* value_2768 = value_2755;
-                        LirOp value_2769 = (LirOp)(value_2756);
-                        int32_t value_2770 = value_2757;
+                        AssemblySimd* value_2769 = value_2756;
+                        LirOp value_2770 = (LirOp)(value_2757);
                         int32_t value_2771 = value_2758;
-                        int32_t value_2772 = value_2761;
-                        if (value_2771 < 0 || value_2772 < 0) {
-                            value_2766 = -1;
-                            goto value_2767;
+                        int32_t value_2772 = value_2759;
+                        int32_t value_2773 = value_2762;
+                        if (value_2772 < 0 || value_2773 < 0) {
+                            value_2767 = -1;
+                            goto value_2768;
                         }
-                        void* value_2773 = zir_lower_Allocate(value_2768->program, 2, sizeof(int32_t));
-                        int32_t* value_2774 = (int32_t*)(value_2773);
-                        if (value_2774 == ((void *)0)) {
-                            value_2766 = -1;
-                            goto value_2767;
+                        void* value_2774 = zir_lower_Allocate(value_2769->program, 2, sizeof(int32_t));
+                        int32_t* value_2775 = (int32_t*)(value_2774);
+                        if (value_2775 == ((void *)0)) {
+                            value_2767 = -1;
+                            goto value_2768;
                         }
-                        int32_t* value_2775 = &(value_2774[0]);
-                        (*value_2775) = value_2771;
-                        int32_t* value_2776 = &(value_2774[1]);
+                        int32_t* value_2776 = &(value_2775[0]);
                         (*value_2776) = value_2772;
-                        value_2766 = zir_lower_Emit(value_2768->program, value_2768->function, value_2769, value_2770, value_2774, 2, -1, value_2768->span);
-                    value_2767: ;
+                        int32_t* value_2777 = &(value_2775[1]);
+                        (*value_2777) = value_2773;
+                        value_2767 = zir_lower_Emit(value_2769->program, value_2769->function, value_2770, value_2771, value_2775, 2, -1, value_2769->span);
+                    value_2768: ;
                     }
-                    (*value_2754) = value_2766;
+                    (*value_2755) = value_2767;
                 }
                 pair = (int64_t)((uint64_t)pair + UINT64_C(1));
             }
-            AssemblySimd* value_2777 = s;
-            int32_t value_2778 = (terms)[0];
-            int32_t value_2779 = (terms)[1];
-            int32_t value_2780 = 0;
+            AssemblySimd* value_2778 = s;
+            int32_t value_2779 = (terms)[0];
+            int32_t value_2780 = (terms)[1];
+            int32_t value_2781 = 0;
             {
-                AssemblySimd* value_2782 = value_2777;
-                LirOp value_2783 = (LirOp)(LirOp_Add);
-                int32_t value_2784 = wide;
-                int32_t value_2785 = value_2778;
+                AssemblySimd* value_2783 = value_2778;
+                LirOp value_2784 = (LirOp)(LirOp_Add);
+                int32_t value_2785 = wide;
                 int32_t value_2786 = value_2779;
-                if (value_2785 < 0 || value_2786 < 0) {
-                    value_2780 = -1;
-                    goto value_2781;
+                int32_t value_2787 = value_2780;
+                if (value_2786 < 0 || value_2787 < 0) {
+                    value_2781 = -1;
+                    goto value_2782;
                 }
-                void* value_2787 = zir_lower_Allocate(value_2782->program, 2, sizeof(int32_t));
-                int32_t* value_2788 = (int32_t*)(value_2787);
-                if (value_2788 == ((void *)0)) {
-                    value_2780 = -1;
-                    goto value_2781;
+                void* value_2788 = zir_lower_Allocate(value_2783->program, 2, sizeof(int32_t));
+                int32_t* value_2789 = (int32_t*)(value_2788);
+                if (value_2789 == ((void *)0)) {
+                    value_2781 = -1;
+                    goto value_2782;
                 }
-                int32_t* value_2789 = &(value_2788[0]);
-                (*value_2789) = value_2785;
-                int32_t* value_2790 = &(value_2788[1]);
+                int32_t* value_2790 = &(value_2789[0]);
                 (*value_2790) = value_2786;
-                value_2780 = zir_lower_Emit(value_2782->program, value_2782->function, value_2783, value_2784, value_2788, 2, -1, value_2782->span);
-            value_2781: ;
+                int32_t* value_2791 = &(value_2789[1]);
+                (*value_2791) = value_2787;
+                value_2781 = zir_lower_Emit(value_2783->program, value_2783->function, value_2784, value_2785, value_2789, 2, -1, value_2783->span);
+            value_2782: ;
             }
-            int32_t sum = value_2780;
+            int32_t sum = value_2781;
             if (id == 48) {
-                int32_t* value_2791 = &(out[lane]);
-                AssemblySimd* value_2792 = s;
-                int32_t value_2793 = 0;
+                int32_t* value_2792 = &(out[lane]);
+                AssemblySimd* value_2793 = s;
+                int32_t value_2794 = 0;
                 {
-                    AssemblySimd* value_2795 = value_2792;
-                    int32_t value_2796 = sum;
-                    int32_t value_2797 = r;
-                    int32_t value_2798 = 0;
+                    AssemblySimd* value_2796 = value_2793;
+                    int32_t value_2797 = sum;
+                    int32_t value_2798 = r;
+                    int32_t value_2799 = 0;
                     {
-                        AssemblySimd* value_2800 = value_2795;
-                        int32_t value_2801 = value_2796;
-                        if (value_2801 < 0 || value_2800->program->failed != 0) {
-                            value_2798 = -1;
-                            goto value_2799;
+                        AssemblySimd* value_2801 = value_2796;
+                        int32_t value_2802 = value_2797;
+                        if (value_2802 < 0 || value_2801->program->failed != 0) {
+                            value_2799 = -1;
+                            goto value_2800;
                         }
-                        value_2798 = value_2800->function->values.data[value_2801];
-                    value_2799: ;
+                        value_2799 = value_2801->function->values.data[value_2802];
+                    value_2800: ;
                     }
-                    int32_t value_2802 = value_2798;
-                    if (value_2802 < 0) {
-                        value_2793 = -1;
-                        goto value_2794;
+                    int32_t value_2803 = value_2799;
+                    if (value_2803 < 0) {
+                        value_2794 = -1;
+                        goto value_2795;
                     }
-                    AssemblyProgram* value_2803 = value_2795->program;
-                    LirType* value_2804 = (void *)0;
+                    AssemblyProgram* value_2804 = value_2796->program;
+                    LirType* value_2805 = (void *)0;
                     {
-                        AssemblyProgram* value_2806 = value_2803;
-                        int32_t value_2807 = value_2802;
-                        value_2804 = &(value_2806->types.data[value_2807]);
+                        AssemblyProgram* value_2807 = value_2804;
+                        int32_t value_2808 = value_2803;
+                        value_2805 = &(value_2807->types.data[value_2808]);
                     }
-                    bool value_2808 = value_2804->is_signed;
-                    uint64_t value_2809 = 0;
+                    bool value_2809 = value_2805->is_signed;
+                    uint64_t value_2810 = 0;
                     {
-                        int32_t value_2811 = value_2797;
-                        int32_t value_2812 = zir_lower_ziKBits(value_2811);
-                        if (value_2812 >= 64) {
-                            value_2809 = 18446744073709551615ULL;
-                            goto value_2810;
+                        int32_t value_2812 = value_2798;
+                        int32_t value_2813 = zir_lower_ziKBits(value_2812);
+                        if (value_2813 >= 64) {
+                            value_2810 = 18446744073709551615ULL;
+                            goto value_2811;
                         }
-                        value_2809 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(value_2812)), 64))) - UINT64_C(1));
-                    value_2810: ;
+                        value_2810 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(value_2813)), 64))) - UINT64_C(1));
+                    value_2811: ;
                     }
-                    uint64_t value_2813 = value_2809;
-                    bool value_2814 = false;
+                    uint64_t value_2814 = value_2810;
+                    bool value_2815 = false;
                     {
-                        int32_t value_2816 = value_2797;
-                        value_2814 = value_2816 <= 7 && ((int32_t)((uint32_t)value_2816 & 1u)) == 1;
+                        int32_t value_2817 = value_2798;
+                        value_2815 = value_2817 <= 7 && ((int32_t)((uint32_t)value_2817 & 1u)) == 1;
                     }
-                    if (value_2814 == true) {
-                        uint64_t value_2817 = 0;
+                    if (value_2815 == true) {
+                        uint64_t value_2818 = 0;
                         {
-                            int32_t value_2819 = value_2797;
-                            int32_t value_2820 = zir_lower_ziKBits(value_2819);
-                            if (value_2820 >= 64) {
-                                value_2817 = 18446744073709551615ULL;
-                                goto value_2818;
+                            int32_t value_2820 = value_2798;
+                            int32_t value_2821 = zir_lower_ziKBits(value_2820);
+                            if (value_2821 >= 64) {
+                                value_2818 = 18446744073709551615ULL;
+                                goto value_2819;
                             }
-                            value_2817 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(value_2820)), 64))) - UINT64_C(1));
-                        value_2818: ;
+                            value_2818 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(value_2821)), 64))) - UINT64_C(1));
+                        value_2819: ;
                         }
-                        value_2813 = value_2817 >> 1;
+                        value_2814 = value_2818 >> 1;
                     }
-                    int32_t value_2821 = 0;
+                    int32_t value_2822 = 0;
                     {
-                        AssemblySimd* value_2823 = value_2795;
-                        int32_t value_2824 = value_2802;
-                        uint64_t value_2825 = value_2813;
-                        value_2821 = zir_lower_Constant(value_2823->program, value_2823->function, value_2824, value_2825, value_2823->span);
+                        AssemblySimd* value_2824 = value_2796;
+                        int32_t value_2825 = value_2803;
+                        uint64_t value_2826 = value_2814;
+                        value_2822 = zir_lower_Constant(value_2824->program, value_2824->function, value_2825, value_2826, value_2824->span);
                     }
-                    int32_t value_2826 = value_2821;
-                    AssemblySimd* value_2827 = value_2795;
-                    int32_t value_2828 = 0;
+                    int32_t value_2827 = value_2822;
+                    AssemblySimd* value_2828 = value_2796;
+                    int32_t value_2829 = 0;
                     {
-                        AssemblySimd* value_2830 = value_2795;
-                        LirOp value_2831 = (LirOp)(LirOp_Greater);
-                        int32_t value_2832 = 1;
-                        int32_t value_2833 = value_2796;
-                        int32_t value_2834 = value_2826;
-                        if (value_2833 < 0 || value_2834 < 0) {
-                            value_2828 = -1;
-                            goto value_2829;
+                        AssemblySimd* value_2831 = value_2796;
+                        LirOp value_2832 = (LirOp)(LirOp_Greater);
+                        int32_t value_2833 = 1;
+                        int32_t value_2834 = value_2797;
+                        int32_t value_2835 = value_2827;
+                        if (value_2834 < 0 || value_2835 < 0) {
+                            value_2829 = -1;
+                            goto value_2830;
                         }
-                        void* value_2835 = zir_lower_Allocate(value_2830->program, 2, sizeof(int32_t));
-                        int32_t* value_2836 = (int32_t*)(value_2835);
-                        if (value_2836 == ((void *)0)) {
-                            value_2828 = -1;
-                            goto value_2829;
+                        void* value_2836 = zir_lower_Allocate(value_2831->program, 2, sizeof(int32_t));
+                        int32_t* value_2837 = (int32_t*)(value_2836);
+                        if (value_2837 == ((void *)0)) {
+                            value_2829 = -1;
+                            goto value_2830;
                         }
-                        int32_t* value_2837 = &(value_2836[0]);
-                        (*value_2837) = value_2833;
-                        int32_t* value_2838 = &(value_2836[1]);
+                        int32_t* value_2838 = &(value_2837[0]);
                         (*value_2838) = value_2834;
-                        value_2828 = zir_lower_Emit(value_2830->program, value_2830->function, value_2831, value_2832, value_2836, 2, -1, value_2830->span);
-                    value_2829: ;
+                        int32_t* value_2839 = &(value_2837[1]);
+                        (*value_2839) = value_2835;
+                        value_2829 = zir_lower_Emit(value_2831->program, value_2831->function, value_2832, value_2833, value_2837, 2, -1, value_2831->span);
+                    value_2830: ;
                     }
-                    int32_t value_2839 = 0;
+                    int32_t value_2840 = 0;
                     {
-                        AssemblySimd* value_2841 = value_2827;
-                        int32_t value_2842 = value_2828;
-                        int32_t value_2843 = value_2826;
-                        int32_t value_2844 = value_2796;
-                        int32_t value_2845 = zir_lower_SimdKind(value_2841, zir_lower_SimdType(value_2841, value_2843));
-                        if (value_2845 < 0 || value_2842 < 0 || value_2844 < 0) {
-                            value_2839 = -1;
-                            goto value_2840;
+                        AssemblySimd* value_2842 = value_2828;
+                        int32_t value_2843 = value_2829;
+                        int32_t value_2844 = value_2827;
+                        int32_t value_2845 = value_2797;
+                        int32_t value_2846 = zir_lower_SimdKind(value_2842, zir_lower_SimdType(value_2842, value_2844));
+                        if (value_2846 < 0 || value_2843 < 0 || value_2845 < 0) {
+                            value_2840 = -1;
+                            goto value_2841;
                         }
-                        int32_t value_2846 = zir_lower_SimdUnsigned(value_2845);
-                        int32_t value_2847 = zir_lower_SimdOne(value_2841, LirOp_Negate, value_2846, zir_lower_SimdCast(value_2841, value_2842, value_2846));
-                        int32_t value_2848 = zir_lower_SimdBits(value_2841, value_2843, value_2845);
-                        int32_t value_2849 = zir_lower_SimdBits(value_2841, value_2844, value_2845);
-                        int32_t value_2850 = zir_lower_SimdTwo(value_2841, LirOp_BitAnd, value_2846, zir_lower_SimdTwo(value_2841, LirOp_BitXor, value_2846, value_2848, value_2849), value_2847);
-                        value_2839 = zir_lower_SimdUnbits(value_2841, zir_lower_SimdTwo(value_2841, LirOp_BitXor, value_2846, value_2849, value_2850), value_2845);
-                    value_2840: ;
+                        int32_t value_2847 = zir_lower_SimdUnsigned(value_2846);
+                        int32_t value_2848 = zir_lower_SimdOne(value_2842, LirOp_Negate, value_2847, zir_lower_SimdCast(value_2842, value_2843, value_2847));
+                        int32_t value_2849 = zir_lower_SimdBits(value_2842, value_2844, value_2846);
+                        int32_t value_2850 = zir_lower_SimdBits(value_2842, value_2845, value_2846);
+                        int32_t value_2851 = zir_lower_SimdTwo(value_2842, LirOp_BitAnd, value_2847, zir_lower_SimdTwo(value_2842, LirOp_BitXor, value_2847, value_2849, value_2850), value_2848);
+                        value_2840 = zir_lower_SimdUnbits(value_2842, zir_lower_SimdTwo(value_2842, LirOp_BitXor, value_2847, value_2850, value_2851), value_2846);
+                    value_2841: ;
                     }
-                    value_2796 = value_2839;
-                    if (value_2808 == true) {
-                        uint64_t value_2851 = 0ULL;
-                        bool value_2852 = false;
+                    value_2797 = value_2840;
+                    if (value_2809 == true) {
+                        uint64_t value_2852 = 0ULL;
+                        bool value_2853 = false;
                         {
-                            int32_t value_2854 = value_2797;
-                            value_2852 = value_2854 <= 7 && ((int32_t)((uint32_t)value_2854 & 1u)) == 1;
+                            int32_t value_2855 = value_2798;
+                            value_2853 = value_2855 <= 7 && ((int32_t)((uint32_t)value_2855 & 1u)) == 1;
                         }
-                        if (value_2852 == true) {
-                            value_2851 = (uint64_t)~(uint64_t)value_2813;
+                        if (value_2853 == true) {
+                            value_2852 = (uint64_t)~(uint64_t)value_2814;
                         }
-                        int32_t value_2855 = 0;
+                        int32_t value_2856 = 0;
                         {
-                            AssemblySimd* value_2857 = value_2795;
-                            int32_t value_2858 = value_2802;
-                            uint64_t value_2859 = value_2851;
-                            value_2855 = zir_lower_Constant(value_2857->program, value_2857->function, value_2858, value_2859, value_2857->span);
+                            AssemblySimd* value_2858 = value_2796;
+                            int32_t value_2859 = value_2803;
+                            uint64_t value_2860 = value_2852;
+                            value_2856 = zir_lower_Constant(value_2858->program, value_2858->function, value_2859, value_2860, value_2858->span);
                         }
-                        int32_t value_2860 = value_2855;
-                        AssemblySimd* value_2861 = value_2795;
-                        int32_t value_2862 = 0;
+                        int32_t value_2861 = value_2856;
+                        AssemblySimd* value_2862 = value_2796;
+                        int32_t value_2863 = 0;
                         {
-                            AssemblySimd* value_2864 = value_2795;
-                            LirOp value_2865 = (LirOp)(LirOp_Less);
-                            int32_t value_2866 = 1;
-                            int32_t value_2867 = value_2796;
-                            int32_t value_2868 = value_2860;
-                            if (value_2867 < 0 || value_2868 < 0) {
-                                value_2862 = -1;
-                                goto value_2863;
+                            AssemblySimd* value_2865 = value_2796;
+                            LirOp value_2866 = (LirOp)(LirOp_Less);
+                            int32_t value_2867 = 1;
+                            int32_t value_2868 = value_2797;
+                            int32_t value_2869 = value_2861;
+                            if (value_2868 < 0 || value_2869 < 0) {
+                                value_2863 = -1;
+                                goto value_2864;
                             }
-                            void* value_2869 = zir_lower_Allocate(value_2864->program, 2, sizeof(int32_t));
-                            int32_t* value_2870 = (int32_t*)(value_2869);
-                            if (value_2870 == ((void *)0)) {
-                                value_2862 = -1;
-                                goto value_2863;
+                            void* value_2870 = zir_lower_Allocate(value_2865->program, 2, sizeof(int32_t));
+                            int32_t* value_2871 = (int32_t*)(value_2870);
+                            if (value_2871 == ((void *)0)) {
+                                value_2863 = -1;
+                                goto value_2864;
                             }
-                            int32_t* value_2871 = &(value_2870[0]);
-                            (*value_2871) = value_2867;
-                            int32_t* value_2872 = &(value_2870[1]);
+                            int32_t* value_2872 = &(value_2871[0]);
                             (*value_2872) = value_2868;
-                            value_2862 = zir_lower_Emit(value_2864->program, value_2864->function, value_2865, value_2866, value_2870, 2, -1, value_2864->span);
-                        value_2863: ;
+                            int32_t* value_2873 = &(value_2871[1]);
+                            (*value_2873) = value_2869;
+                            value_2863 = zir_lower_Emit(value_2865->program, value_2865->function, value_2866, value_2867, value_2871, 2, -1, value_2865->span);
+                        value_2864: ;
                         }
-                        int32_t value_2873 = 0;
+                        int32_t value_2874 = 0;
                         {
-                            AssemblySimd* value_2875 = value_2861;
-                            int32_t value_2876 = value_2862;
-                            int32_t value_2877 = value_2860;
-                            int32_t value_2878 = value_2796;
-                            int32_t value_2879 = zir_lower_SimdKind(value_2875, zir_lower_SimdType(value_2875, value_2877));
-                            if (value_2879 < 0 || value_2876 < 0 || value_2878 < 0) {
-                                value_2873 = -1;
-                                goto value_2874;
+                            AssemblySimd* value_2876 = value_2862;
+                            int32_t value_2877 = value_2863;
+                            int32_t value_2878 = value_2861;
+                            int32_t value_2879 = value_2797;
+                            int32_t value_2880 = zir_lower_SimdKind(value_2876, zir_lower_SimdType(value_2876, value_2878));
+                            if (value_2880 < 0 || value_2877 < 0 || value_2879 < 0) {
+                                value_2874 = -1;
+                                goto value_2875;
                             }
-                            int32_t value_2880 = zir_lower_SimdUnsigned(value_2879);
-                            int32_t value_2881 = zir_lower_SimdOne(value_2875, LirOp_Negate, value_2880, zir_lower_SimdCast(value_2875, value_2876, value_2880));
-                            int32_t value_2882 = zir_lower_SimdBits(value_2875, value_2877, value_2879);
-                            int32_t value_2883 = zir_lower_SimdBits(value_2875, value_2878, value_2879);
-                            int32_t value_2884 = zir_lower_SimdTwo(value_2875, LirOp_BitAnd, value_2880, zir_lower_SimdTwo(value_2875, LirOp_BitXor, value_2880, value_2882, value_2883), value_2881);
-                            value_2873 = zir_lower_SimdUnbits(value_2875, zir_lower_SimdTwo(value_2875, LirOp_BitXor, value_2880, value_2883, value_2884), value_2879);
-                        value_2874: ;
+                            int32_t value_2881 = zir_lower_SimdUnsigned(value_2880);
+                            int32_t value_2882 = zir_lower_SimdOne(value_2876, LirOp_Negate, value_2881, zir_lower_SimdCast(value_2876, value_2877, value_2881));
+                            int32_t value_2883 = zir_lower_SimdBits(value_2876, value_2878, value_2880);
+                            int32_t value_2884 = zir_lower_SimdBits(value_2876, value_2879, value_2880);
+                            int32_t value_2885 = zir_lower_SimdTwo(value_2876, LirOp_BitAnd, value_2881, zir_lower_SimdTwo(value_2876, LirOp_BitXor, value_2881, value_2883, value_2884), value_2882);
+                            value_2874 = zir_lower_SimdUnbits(value_2876, zir_lower_SimdTwo(value_2876, LirOp_BitXor, value_2881, value_2884, value_2885), value_2880);
+                        value_2875: ;
                         }
-                        value_2796 = value_2873;
+                        value_2797 = value_2874;
                     }
-                    AssemblySimd* value_2885 = value_2795;
-                    int32_t value_2886 = value_2796;
-                    int32_t value_2887 = 0;
+                    AssemblySimd* value_2886 = value_2796;
+                    int32_t value_2887 = value_2797;
+                    int32_t value_2888 = 0;
                     {
-                        AssemblySimd* value_2889 = value_2795;
-                        int32_t value_2890 = value_2797;
-                        bool value_2891 = zir_lower_ziKFloat(value_2890);
-                        if (value_2891 == true) {
-                            uint8_t* value_2892 = services_Keep(StringLiteral("float64"));
-                            if (value_2890 == 8) {
-                                value_2892 = services_Keep(StringLiteral("float32"));
+                        AssemblySimd* value_2890 = value_2796;
+                        int32_t value_2891 = value_2798;
+                        bool value_2892 = zir_lower_ziKFloat(value_2891);
+                        if (value_2892 == true) {
+                            uint8_t* value_2893 = services_Keep(StringLiteral("float64"));
+                            if (value_2891 == 8) {
+                                value_2893 = services_Keep(StringLiteral("float32"));
                             }
-                            value_2887 = zir_lower_TypeIn(value_2889->program, value_2889->function->module, value_2892, value_2889->span, 0);
-                            goto value_2888;
+                            value_2888 = zir_lower_TypeIn(value_2890->program, value_2890->function->module, value_2893, value_2890->span, 0);
+                            goto value_2889;
                         }
-                        bool value_2893 = zir_lower_ziKSigned(value_2890);
-                        int32_t value_2894 = 0;
-                        if (value_2893 == true) {
-                            value_2894 = 0;
+                        bool value_2894 = zir_lower_ziKSigned(value_2891);
+                        int32_t value_2895 = 0;
+                        if (value_2894 == true) {
+                            value_2895 = 0;
                         } else {
-                            value_2894 = 1;
+                            value_2895 = 1;
                         }
-                        int32_t value_2895 = value_2894;
-                        value_2887 = (int32_t)((uint32_t)(2u + ((uint32_t)((value_2890 / 2)) * 2u)) + (uint32_t)value_2895);
-                    value_2888: ;
+                        int32_t value_2896 = value_2895;
+                        value_2888 = (int32_t)((uint32_t)(2u + ((uint32_t)((value_2891 / 2)) * 2u)) + (uint32_t)value_2896);
+                    value_2889: ;
                     }
-                    int32_t value_2896 = 0;
+                    int32_t value_2897 = 0;
                     {
-                        AssemblySimd* value_2898 = value_2885;
-                        int32_t value_2899 = value_2886;
+                        AssemblySimd* value_2899 = value_2886;
                         int32_t value_2900 = value_2887;
-                        value_2896 = zir_lower_Convert(value_2898->program, value_2898->function, value_2899, value_2900, value_2898->span);
+                        int32_t value_2901 = value_2888;
+                        value_2897 = zir_lower_Convert(value_2899->program, value_2899->function, value_2900, value_2901, value_2899->span);
                     }
-                    value_2793 = value_2896;
-                value_2794: ;
+                    value_2794 = value_2897;
+                value_2795: ;
                 }
-                (*value_2791) = value_2793;
+                (*value_2792) = value_2794;
             } else {
-                int32_t* value_2901 = &(out[lane]);
-                AssemblySimd* value_2902 = s;
-                int32_t value_2903 = 0;
+                int32_t* value_2902 = &(out[lane]);
+                AssemblySimd* value_2903 = s;
+                int32_t value_2904 = 0;
                 {
-                    AssemblySimd* value_2905 = value_2902;
-                    int32_t value_2906 = sum;
-                    int32_t value_2907 = rt;
-                    value_2903 = zir_lower_Convert(value_2905->program, value_2905->function, value_2906, value_2907, value_2905->span);
+                    AssemblySimd* value_2906 = value_2903;
+                    int32_t value_2907 = sum;
+                    int32_t value_2908 = rt;
+                    value_2904 = zir_lower_Convert(value_2906->program, value_2906->function, value_2907, value_2908, value_2906->span);
                 }
-                (*value_2901) = value_2903;
+                (*value_2902) = value_2904;
             }
             lane = (int64_t)((uint64_t)lane + UINT64_C(1));
         }
     } else if (id == 50) {
         int64_t lane = 0LL;
         while (lane < (int64_t)(rn)) {
-            AssemblySimd* value_2908 = s;
-            int32_t value_2909 = 0;
+            AssemblySimd* value_2909 = s;
+            int32_t value_2910 = 0;
             {
-                AssemblySimd* value_2911 = value_2908;
-                int32_t value_2912 = rt;
-                uint64_t value_2913 = 0ULL;
-                value_2909 = zir_lower_Constant(value_2911->program, value_2911->function, value_2912, value_2913, value_2911->span);
+                AssemblySimd* value_2912 = value_2909;
+                int32_t value_2913 = rt;
+                uint64_t value_2914 = 0ULL;
+                value_2910 = zir_lower_Constant(value_2912->program, value_2912->function, value_2913, value_2914, value_2912->span);
             }
-            int32_t sum = value_2909;
+            int32_t sum = value_2910;
             int64_t part = 0LL;
             while (part < 8LL) {
                 int32_t x = (a->lanes)[((int64_t)((uint64_t)(UINT64_C(8) * (uint64_t)lane) + (uint64_t)part))];
                 int32_t y = (b->lanes)[((int64_t)((uint64_t)(UINT64_C(8) * (uint64_t)lane) + (uint64_t)part))];
-                AssemblySimd* value_2914 = s;
                 AssemblySimd* value_2915 = s;
-                int32_t value_2916 = 0;
+                AssemblySimd* value_2916 = s;
+                int32_t value_2917 = 0;
                 {
-                    AssemblySimd* value_2918 = value_2915;
-                    LirOp value_2919 = (LirOp)(LirOp_Greater);
-                    int32_t value_2920 = 1;
-                    int32_t value_2921 = x;
-                    int32_t value_2922 = y;
-                    if (value_2921 < 0 || value_2922 < 0) {
-                        value_2916 = -1;
-                        goto value_2917;
+                    AssemblySimd* value_2919 = value_2916;
+                    LirOp value_2920 = (LirOp)(LirOp_Greater);
+                    int32_t value_2921 = 1;
+                    int32_t value_2922 = x;
+                    int32_t value_2923 = y;
+                    if (value_2922 < 0 || value_2923 < 0) {
+                        value_2917 = -1;
+                        goto value_2918;
                     }
-                    void* value_2923 = zir_lower_Allocate(value_2918->program, 2, sizeof(int32_t));
-                    int32_t* value_2924 = (int32_t*)(value_2923);
-                    if (value_2924 == ((void *)0)) {
-                        value_2916 = -1;
-                        goto value_2917;
+                    void* value_2924 = zir_lower_Allocate(value_2919->program, 2, sizeof(int32_t));
+                    int32_t* value_2925 = (int32_t*)(value_2924);
+                    if (value_2925 == ((void *)0)) {
+                        value_2917 = -1;
+                        goto value_2918;
                     }
-                    int32_t* value_2925 = &(value_2924[0]);
-                    (*value_2925) = value_2921;
-                    int32_t* value_2926 = &(value_2924[1]);
+                    int32_t* value_2926 = &(value_2925[0]);
                     (*value_2926) = value_2922;
-                    value_2916 = zir_lower_Emit(value_2918->program, value_2918->function, value_2919, value_2920, value_2924, 2, -1, value_2918->span);
-                value_2917: ;
+                    int32_t* value_2927 = &(value_2925[1]);
+                    (*value_2927) = value_2923;
+                    value_2917 = zir_lower_Emit(value_2919->program, value_2919->function, value_2920, value_2921, value_2925, 2, -1, value_2919->span);
+                value_2918: ;
                 }
-                int32_t value_2927 = value_2916;
-                AssemblySimd* value_2928 = s;
-                int32_t value_2929 = 0;
+                int32_t value_2928 = value_2917;
+                AssemblySimd* value_2929 = s;
+                int32_t value_2930 = 0;
                 {
-                    AssemblySimd* value_2931 = value_2928;
-                    LirOp value_2932 = (LirOp)(LirOp_Subtract);
-                    int32_t value_2933 = at;
-                    int32_t value_2934 = x;
-                    int32_t value_2935 = y;
-                    if (value_2934 < 0 || value_2935 < 0) {
-                        value_2929 = -1;
-                        goto value_2930;
+                    AssemblySimd* value_2932 = value_2929;
+                    LirOp value_2933 = (LirOp)(LirOp_Subtract);
+                    int32_t value_2934 = at;
+                    int32_t value_2935 = x;
+                    int32_t value_2936 = y;
+                    if (value_2935 < 0 || value_2936 < 0) {
+                        value_2930 = -1;
+                        goto value_2931;
                     }
-                    void* value_2936 = zir_lower_Allocate(value_2931->program, 2, sizeof(int32_t));
-                    int32_t* value_2937 = (int32_t*)(value_2936);
-                    if (value_2937 == ((void *)0)) {
-                        value_2929 = -1;
-                        goto value_2930;
+                    void* value_2937 = zir_lower_Allocate(value_2932->program, 2, sizeof(int32_t));
+                    int32_t* value_2938 = (int32_t*)(value_2937);
+                    if (value_2938 == ((void *)0)) {
+                        value_2930 = -1;
+                        goto value_2931;
                     }
-                    int32_t* value_2938 = &(value_2937[0]);
-                    (*value_2938) = value_2934;
-                    int32_t* value_2939 = &(value_2937[1]);
+                    int32_t* value_2939 = &(value_2938[0]);
                     (*value_2939) = value_2935;
-                    value_2929 = zir_lower_Emit(value_2931->program, value_2931->function, value_2932, value_2933, value_2937, 2, -1, value_2931->span);
-                value_2930: ;
+                    int32_t* value_2940 = &(value_2938[1]);
+                    (*value_2940) = value_2936;
+                    value_2930 = zir_lower_Emit(value_2932->program, value_2932->function, value_2933, value_2934, value_2938, 2, -1, value_2932->span);
+                value_2931: ;
                 }
-                int32_t value_2940 = value_2929;
-                AssemblySimd* value_2941 = s;
-                int32_t value_2942 = 0;
+                int32_t value_2941 = value_2930;
+                AssemblySimd* value_2942 = s;
+                int32_t value_2943 = 0;
                 {
-                    AssemblySimd* value_2944 = value_2941;
-                    LirOp value_2945 = (LirOp)(LirOp_Subtract);
-                    int32_t value_2946 = at;
-                    int32_t value_2947 = y;
-                    int32_t value_2948 = x;
-                    if (value_2947 < 0 || value_2948 < 0) {
-                        value_2942 = -1;
-                        goto value_2943;
+                    AssemblySimd* value_2945 = value_2942;
+                    LirOp value_2946 = (LirOp)(LirOp_Subtract);
+                    int32_t value_2947 = at;
+                    int32_t value_2948 = y;
+                    int32_t value_2949 = x;
+                    if (value_2948 < 0 || value_2949 < 0) {
+                        value_2943 = -1;
+                        goto value_2944;
                     }
-                    void* value_2949 = zir_lower_Allocate(value_2944->program, 2, sizeof(int32_t));
-                    int32_t* value_2950 = (int32_t*)(value_2949);
-                    if (value_2950 == ((void *)0)) {
-                        value_2942 = -1;
-                        goto value_2943;
+                    void* value_2950 = zir_lower_Allocate(value_2945->program, 2, sizeof(int32_t));
+                    int32_t* value_2951 = (int32_t*)(value_2950);
+                    if (value_2951 == ((void *)0)) {
+                        value_2943 = -1;
+                        goto value_2944;
                     }
-                    int32_t* value_2951 = &(value_2950[0]);
-                    (*value_2951) = value_2947;
-                    int32_t* value_2952 = &(value_2950[1]);
+                    int32_t* value_2952 = &(value_2951[0]);
                     (*value_2952) = value_2948;
-                    value_2942 = zir_lower_Emit(value_2944->program, value_2944->function, value_2945, value_2946, value_2950, 2, -1, value_2944->span);
-                value_2943: ;
+                    int32_t* value_2953 = &(value_2951[1]);
+                    (*value_2953) = value_2949;
+                    value_2943 = zir_lower_Emit(value_2945->program, value_2945->function, value_2946, value_2947, value_2951, 2, -1, value_2945->span);
+                value_2944: ;
                 }
-                int32_t value_2953 = 0;
+                int32_t value_2954 = 0;
                 {
-                    AssemblySimd* value_2955 = value_2914;
-                    int32_t value_2956 = value_2927;
-                    int32_t value_2957 = value_2940;
-                    int32_t value_2958 = value_2942;
-                    AssemblySimd* value_2959 = value_2955;
-                    int32_t value_2960 = 0;
+                    AssemblySimd* value_2956 = value_2915;
+                    int32_t value_2957 = value_2928;
+                    int32_t value_2958 = value_2941;
+                    int32_t value_2959 = value_2943;
+                    AssemblySimd* value_2960 = value_2956;
+                    int32_t value_2961 = 0;
                     {
-                        AssemblySimd* value_2962 = value_2955;
-                        int32_t value_2963 = value_2957;
-                        if (value_2963 < 0 || value_2962->program->failed != 0) {
-                            value_2960 = -1;
-                            goto value_2961;
+                        AssemblySimd* value_2963 = value_2956;
+                        int32_t value_2964 = value_2958;
+                        if (value_2964 < 0 || value_2963->program->failed != 0) {
+                            value_2961 = -1;
+                            goto value_2962;
                         }
-                        value_2960 = value_2962->function->values.data[value_2963];
-                    value_2961: ;
+                        value_2961 = value_2963->function->values.data[value_2964];
+                    value_2962: ;
                     }
-                    int32_t value_2964 = 0;
+                    int32_t value_2965 = 0;
                     {
-                        AssemblySimd* value_2966 = value_2959;
-                        int32_t value_2967 = value_2960;
-                        if (value_2967 < 0) {
-                            value_2964 = -1;
-                            goto value_2965;
+                        AssemblySimd* value_2967 = value_2960;
+                        int32_t value_2968 = value_2961;
+                        if (value_2968 < 0) {
+                            value_2965 = -1;
+                            goto value_2966;
                         }
-                        LirType* value_2968 = zir_lower_TypeAt(value_2966->program, value_2967);
-                        if (((LirTypeKind)(value_2968->kind)) == LirTypeKind_Float) {
-                            int32_t value_2969 = 0;
-                            if (value_2968->bits == 32) {
-                                value_2969 = 8;
+                        LirType* value_2969 = zir_lower_TypeAt(value_2967->program, value_2968);
+                        if (((LirTypeKind)(value_2969->kind)) == LirTypeKind_Float) {
+                            int32_t value_2970 = 0;
+                            if (value_2969->bits == 32) {
+                                value_2970 = 8;
                             } else {
-                                value_2969 = 9;
+                                value_2970 = 9;
                             }
-                            int32_t value_2970 = value_2969;
-                            value_2964 = value_2970;
-                            goto value_2965;
+                            int32_t value_2971 = value_2970;
+                            value_2965 = value_2971;
+                            goto value_2966;
                         }
-                        if (((LirTypeKind)(value_2968->kind)) != LirTypeKind_Integer) {
-                            value_2964 = -1;
-                            goto value_2965;
+                        if (((LirTypeKind)(value_2969->kind)) != LirTypeKind_Integer) {
+                            value_2965 = -1;
+                            goto value_2966;
                         }
-                        int32_t value_2971 = 0;
-                        if (value_2968->bits == 8) {
-                            value_2971 = 0;
+                        int32_t value_2972 = 0;
+                        if (value_2969->bits == 8) {
+                            value_2972 = 0;
                         } else {
-                            int32_t value_2972 = 0;
-                            if (value_2968->bits == 16) {
-                                value_2972 = 2;
+                            int32_t value_2973 = 0;
+                            if (value_2969->bits == 16) {
+                                value_2973 = 2;
                             } else {
-                                int32_t value_2973 = 0;
-                                if (value_2968->bits == 32) {
-                                    value_2973 = 4;
+                                int32_t value_2974 = 0;
+                                if (value_2969->bits == 32) {
+                                    value_2974 = 4;
                                 } else {
-                                    value_2973 = 6;
+                                    value_2974 = 6;
                                 }
-                                value_2972 = value_2973;
+                                value_2973 = value_2974;
                             }
-                            value_2971 = value_2972;
+                            value_2972 = value_2973;
                         }
-                        int32_t value_2974 = value_2971;
-                        int32_t value_2975 = 0;
-                        if (value_2968->is_signed == true) {
-                            value_2975 = 1;
+                        int32_t value_2975 = value_2972;
+                        int32_t value_2976 = 0;
+                        if (value_2969->is_signed == true) {
+                            value_2976 = 1;
                         } else {
-                            value_2975 = 0;
+                            value_2976 = 0;
                         }
-                        int32_t value_2976 = value_2975;
-                        value_2964 = (int32_t)((uint32_t)value_2974 + (uint32_t)value_2976);
-                    value_2965: ;
+                        int32_t value_2977 = value_2976;
+                        value_2965 = (int32_t)((uint32_t)value_2975 + (uint32_t)value_2977);
+                    value_2966: ;
                     }
-                    int32_t value_2977 = value_2964;
-                    if (value_2977 < 0 || value_2956 < 0 || value_2958 < 0) {
-                        value_2953 = -1;
-                        goto value_2954;
+                    int32_t value_2978 = value_2965;
+                    if (value_2978 < 0 || value_2957 < 0 || value_2959 < 0) {
+                        value_2954 = -1;
+                        goto value_2955;
                     }
-                    int32_t value_2978 = 0;
+                    int32_t value_2979 = 0;
                     {
-                        int32_t value_2980 = value_2977;
-                        value_2978 = zir_lower_UnsignedOf(zir_lower_ziKBits(value_2980));
+                        int32_t value_2981 = value_2978;
+                        value_2979 = zir_lower_UnsignedOf(zir_lower_ziKBits(value_2981));
                     }
-                    int32_t value_2981 = value_2978;
-                    AssemblySimd* value_2982 = value_2955;
-                    LirOp value_2983 = (LirOp)(LirOp_Negate);
-                    int32_t value_2984 = value_2981;
-                    int32_t value_2985 = 0;
+                    int32_t value_2982 = value_2979;
+                    AssemblySimd* value_2983 = value_2956;
+                    LirOp value_2984 = (LirOp)(LirOp_Negate);
+                    int32_t value_2985 = value_2982;
+                    int32_t value_2986 = 0;
                     {
-                        AssemblySimd* value_2987 = value_2955;
-                        int32_t value_2988 = value_2956;
-                        int32_t value_2989 = value_2981;
-                        value_2985 = zir_lower_Convert(value_2987->program, value_2987->function, value_2988, value_2989, value_2987->span);
+                        AssemblySimd* value_2988 = value_2956;
+                        int32_t value_2989 = value_2957;
+                        int32_t value_2990 = value_2982;
+                        value_2986 = zir_lower_Convert(value_2988->program, value_2988->function, value_2989, value_2990, value_2988->span);
                     }
-                    int32_t value_2990 = 0;
+                    int32_t value_2991 = 0;
                     {
-                        AssemblySimd* value_2992 = value_2982;
-                        LirOp value_2993 = (LirOp)(value_2983);
-                        int32_t value_2994 = value_2984;
+                        AssemblySimd* value_2993 = value_2983;
+                        LirOp value_2994 = (LirOp)(value_2984);
                         int32_t value_2995 = value_2985;
-                        if (value_2995 < 0) {
-                            value_2990 = -1;
-                            goto value_2991;
+                        int32_t value_2996 = value_2986;
+                        if (value_2996 < 0) {
+                            value_2991 = -1;
+                            goto value_2992;
                         }
-                        value_2990 = zir_lower_Emit(value_2992->program, value_2992->function, value_2993, value_2994, &(value_2995), 1, -1, value_2992->span);
-                    value_2991: ;
+                        value_2991 = zir_lower_Emit(value_2993->program, value_2993->function, value_2994, value_2995, &(value_2996), 1, -1, value_2993->span);
+                    value_2992: ;
                     }
-                    int32_t value_2996 = value_2990;
-                    int32_t value_2997 = 0;
+                    int32_t value_2997 = value_2991;
+                    int32_t value_2998 = 0;
                     {
-                        AssemblySimd* value_2999 = value_2955;
-                        int32_t value_3000 = value_2957;
-                        int32_t value_3001 = value_2977;
-                        bool value_3002 = zir_lower_ziKFloat(value_3001);
-                        if (value_3002 == true) {
-                            value_2997 = zir_lower_SimdOne(value_2999, LirOp_Bitcast, zir_lower_SimdUnsigned(value_3001), value_3000);
-                            goto value_2998;
+                        AssemblySimd* value_3000 = value_2956;
+                        int32_t value_3001 = value_2958;
+                        int32_t value_3002 = value_2978;
+                        bool value_3003 = zir_lower_ziKFloat(value_3002);
+                        if (value_3003 == true) {
+                            value_2998 = zir_lower_SimdOne(value_3000, LirOp_Bitcast, zir_lower_SimdUnsigned(value_3002), value_3001);
+                            goto value_2999;
                         }
-                        value_2997 = zir_lower_SimdCast(value_2999, value_3000, zir_lower_SimdUnsigned(value_3001));
-                    value_2998: ;
+                        value_2998 = zir_lower_SimdCast(value_3000, value_3001, zir_lower_SimdUnsigned(value_3002));
+                    value_2999: ;
                     }
-                    int32_t value_3003 = value_2997;
-                    int32_t value_3004 = 0;
+                    int32_t value_3004 = value_2998;
+                    int32_t value_3005 = 0;
                     {
-                        AssemblySimd* value_3006 = value_2955;
-                        int32_t value_3007 = value_2958;
-                        int32_t value_3008 = value_2977;
-                        bool value_3009 = zir_lower_ziKFloat(value_3008);
-                        if (value_3009 == true) {
-                            value_3004 = zir_lower_SimdOne(value_3006, LirOp_Bitcast, zir_lower_SimdUnsigned(value_3008), value_3007);
-                            goto value_3005;
+                        AssemblySimd* value_3007 = value_2956;
+                        int32_t value_3008 = value_2959;
+                        int32_t value_3009 = value_2978;
+                        bool value_3010 = zir_lower_ziKFloat(value_3009);
+                        if (value_3010 == true) {
+                            value_3005 = zir_lower_SimdOne(value_3007, LirOp_Bitcast, zir_lower_SimdUnsigned(value_3009), value_3008);
+                            goto value_3006;
                         }
-                        value_3004 = zir_lower_SimdCast(value_3006, value_3007, zir_lower_SimdUnsigned(value_3008));
-                    value_3005: ;
+                        value_3005 = zir_lower_SimdCast(value_3007, value_3008, zir_lower_SimdUnsigned(value_3009));
+                    value_3006: ;
                     }
-                    int32_t value_3010 = value_3004;
-                    AssemblySimd* value_3011 = value_2955;
-                    LirOp value_3012 = (LirOp)(LirOp_BitAnd);
-                    int32_t value_3013 = value_2981;
-                    int32_t value_3014 = 0;
+                    int32_t value_3011 = value_3005;
+                    AssemblySimd* value_3012 = value_2956;
+                    LirOp value_3013 = (LirOp)(LirOp_BitAnd);
+                    int32_t value_3014 = value_2982;
+                    int32_t value_3015 = 0;
                     {
-                        AssemblySimd* value_3016 = value_2955;
-                        LirOp value_3017 = (LirOp)(LirOp_BitXor);
-                        int32_t value_3018 = value_2981;
-                        int32_t value_3019 = value_3003;
-                        int32_t value_3020 = value_3010;
-                        if (value_3019 < 0 || value_3020 < 0) {
-                            value_3014 = -1;
-                            goto value_3015;
+                        AssemblySimd* value_3017 = value_2956;
+                        LirOp value_3018 = (LirOp)(LirOp_BitXor);
+                        int32_t value_3019 = value_2982;
+                        int32_t value_3020 = value_3004;
+                        int32_t value_3021 = value_3011;
+                        if (value_3020 < 0 || value_3021 < 0) {
+                            value_3015 = -1;
+                            goto value_3016;
                         }
-                        void* value_3021 = zir_lower_Allocate(value_3016->program, 2, sizeof(int32_t));
-                        int32_t* value_3022 = (int32_t*)(value_3021);
-                        if (value_3022 == ((void *)0)) {
-                            value_3014 = -1;
-                            goto value_3015;
+                        void* value_3022 = zir_lower_Allocate(value_3017->program, 2, sizeof(int32_t));
+                        int32_t* value_3023 = (int32_t*)(value_3022);
+                        if (value_3023 == ((void *)0)) {
+                            value_3015 = -1;
+                            goto value_3016;
                         }
-                        int32_t* value_3023 = &(value_3022[0]);
-                        (*value_3023) = value_3019;
-                        int32_t* value_3024 = &(value_3022[1]);
+                        int32_t* value_3024 = &(value_3023[0]);
                         (*value_3024) = value_3020;
-                        value_3014 = zir_lower_Emit(value_3016->program, value_3016->function, value_3017, value_3018, value_3022, 2, -1, value_3016->span);
-                    value_3015: ;
+                        int32_t* value_3025 = &(value_3023[1]);
+                        (*value_3025) = value_3021;
+                        value_3015 = zir_lower_Emit(value_3017->program, value_3017->function, value_3018, value_3019, value_3023, 2, -1, value_3017->span);
+                    value_3016: ;
                     }
-                    int32_t value_3025 = 0;
+                    int32_t value_3026 = 0;
                     {
-                        AssemblySimd* value_3027 = value_3011;
-                        LirOp value_3028 = (LirOp)(value_3012);
-                        int32_t value_3029 = value_3013;
+                        AssemblySimd* value_3028 = value_3012;
+                        LirOp value_3029 = (LirOp)(value_3013);
                         int32_t value_3030 = value_3014;
-                        int32_t value_3031 = value_2996;
-                        if (value_3030 < 0 || value_3031 < 0) {
-                            value_3025 = -1;
-                            goto value_3026;
+                        int32_t value_3031 = value_3015;
+                        int32_t value_3032 = value_2997;
+                        if (value_3031 < 0 || value_3032 < 0) {
+                            value_3026 = -1;
+                            goto value_3027;
                         }
-                        void* value_3032 = zir_lower_Allocate(value_3027->program, 2, sizeof(int32_t));
-                        int32_t* value_3033 = (int32_t*)(value_3032);
-                        if (value_3033 == ((void *)0)) {
-                            value_3025 = -1;
-                            goto value_3026;
+                        void* value_3033 = zir_lower_Allocate(value_3028->program, 2, sizeof(int32_t));
+                        int32_t* value_3034 = (int32_t*)(value_3033);
+                        if (value_3034 == ((void *)0)) {
+                            value_3026 = -1;
+                            goto value_3027;
                         }
-                        int32_t* value_3034 = &(value_3033[0]);
-                        (*value_3034) = value_3030;
-                        int32_t* value_3035 = &(value_3033[1]);
+                        int32_t* value_3035 = &(value_3034[0]);
                         (*value_3035) = value_3031;
-                        value_3025 = zir_lower_Emit(value_3027->program, value_3027->function, value_3028, value_3029, value_3033, 2, -1, value_3027->span);
-                    value_3026: ;
+                        int32_t* value_3036 = &(value_3034[1]);
+                        (*value_3036) = value_3032;
+                        value_3026 = zir_lower_Emit(value_3028->program, value_3028->function, value_3029, value_3030, value_3034, 2, -1, value_3028->span);
+                    value_3027: ;
                     }
-                    int32_t value_3036 = value_3025;
-                    AssemblySimd* value_3037 = value_2955;
-                    int32_t value_3038 = 0;
+                    int32_t value_3037 = value_3026;
+                    AssemblySimd* value_3038 = value_2956;
+                    int32_t value_3039 = 0;
                     {
-                        AssemblySimd* value_3040 = value_2955;
-                        LirOp value_3041 = (LirOp)(LirOp_BitXor);
-                        int32_t value_3042 = value_2981;
-                        int32_t value_3043 = value_3010;
-                        int32_t value_3044 = value_3036;
-                        if (value_3043 < 0 || value_3044 < 0) {
-                            value_3038 = -1;
-                            goto value_3039;
+                        AssemblySimd* value_3041 = value_2956;
+                        LirOp value_3042 = (LirOp)(LirOp_BitXor);
+                        int32_t value_3043 = value_2982;
+                        int32_t value_3044 = value_3011;
+                        int32_t value_3045 = value_3037;
+                        if (value_3044 < 0 || value_3045 < 0) {
+                            value_3039 = -1;
+                            goto value_3040;
                         }
-                        void* value_3045 = zir_lower_Allocate(value_3040->program, 2, sizeof(int32_t));
-                        int32_t* value_3046 = (int32_t*)(value_3045);
-                        if (value_3046 == ((void *)0)) {
-                            value_3038 = -1;
-                            goto value_3039;
+                        void* value_3046 = zir_lower_Allocate(value_3041->program, 2, sizeof(int32_t));
+                        int32_t* value_3047 = (int32_t*)(value_3046);
+                        if (value_3047 == ((void *)0)) {
+                            value_3039 = -1;
+                            goto value_3040;
                         }
-                        int32_t* value_3047 = &(value_3046[0]);
-                        (*value_3047) = value_3043;
-                        int32_t* value_3048 = &(value_3046[1]);
+                        int32_t* value_3048 = &(value_3047[0]);
                         (*value_3048) = value_3044;
-                        value_3038 = zir_lower_Emit(value_3040->program, value_3040->function, value_3041, value_3042, value_3046, 2, -1, value_3040->span);
-                    value_3039: ;
+                        int32_t* value_3049 = &(value_3047[1]);
+                        (*value_3049) = value_3045;
+                        value_3039 = zir_lower_Emit(value_3041->program, value_3041->function, value_3042, value_3043, value_3047, 2, -1, value_3041->span);
+                    value_3040: ;
                     }
-                    int32_t value_3049 = 0;
+                    int32_t value_3050 = 0;
                     {
-                        AssemblySimd* value_3051 = value_3037;
-                        int32_t value_3052 = value_3038;
-                        int32_t value_3053 = value_2977;
-                        int32_t value_3054 = zir_lower_SimdLaneType(value_3051, value_3053);
-                        bool value_3055 = zir_lower_ziKFloat(value_3053);
-                        if (value_3055 == true) {
-                            value_3049 = zir_lower_SimdOne(value_3051, LirOp_Bitcast, value_3054, value_3052);
-                            goto value_3050;
+                        AssemblySimd* value_3052 = value_3038;
+                        int32_t value_3053 = value_3039;
+                        int32_t value_3054 = value_2978;
+                        int32_t value_3055 = zir_lower_SimdLaneType(value_3052, value_3054);
+                        bool value_3056 = zir_lower_ziKFloat(value_3054);
+                        if (value_3056 == true) {
+                            value_3050 = zir_lower_SimdOne(value_3052, LirOp_Bitcast, value_3055, value_3053);
+                            goto value_3051;
                         }
-                        value_3049 = zir_lower_SimdCast(value_3051, value_3052, value_3054);
-                    value_3050: ;
+                        value_3050 = zir_lower_SimdCast(value_3052, value_3053, value_3055);
+                    value_3051: ;
                     }
-                    value_2953 = value_3049;
-                value_2954: ;
+                    value_2954 = value_3050;
+                value_2955: ;
                 }
-                int32_t difference = value_2953;
-                AssemblySimd* value_3056 = s;
-                LirOp value_3057 = (LirOp)(LirOp_Add);
-                int32_t value_3058 = rt;
-                int32_t value_3059 = sum;
-                AssemblySimd* value_3060 = s;
-                int32_t value_3061 = 0;
+                int32_t difference = value_2954;
+                AssemblySimd* value_3057 = s;
+                LirOp value_3058 = (LirOp)(LirOp_Add);
+                int32_t value_3059 = rt;
+                int32_t value_3060 = sum;
+                AssemblySimd* value_3061 = s;
+                int32_t value_3062 = 0;
                 {
-                    AssemblySimd* value_3063 = value_3060;
-                    int32_t value_3064 = difference;
-                    int32_t value_3065 = rt;
-                    value_3061 = zir_lower_Convert(value_3063->program, value_3063->function, value_3064, value_3065, value_3063->span);
+                    AssemblySimd* value_3064 = value_3061;
+                    int32_t value_3065 = difference;
+                    int32_t value_3066 = rt;
+                    value_3062 = zir_lower_Convert(value_3064->program, value_3064->function, value_3065, value_3066, value_3064->span);
                 }
-                int32_t value_3066 = 0;
+                int32_t value_3067 = 0;
                 {
-                    AssemblySimd* value_3068 = value_3056;
-                    LirOp value_3069 = (LirOp)(value_3057);
-                    int32_t value_3070 = value_3058;
+                    AssemblySimd* value_3069 = value_3057;
+                    LirOp value_3070 = (LirOp)(value_3058);
                     int32_t value_3071 = value_3059;
-                    int32_t value_3072 = value_3061;
-                    if (value_3071 < 0 || value_3072 < 0) {
-                        value_3066 = -1;
-                        goto value_3067;
+                    int32_t value_3072 = value_3060;
+                    int32_t value_3073 = value_3062;
+                    if (value_3072 < 0 || value_3073 < 0) {
+                        value_3067 = -1;
+                        goto value_3068;
                     }
-                    void* value_3073 = zir_lower_Allocate(value_3068->program, 2, sizeof(int32_t));
-                    int32_t* value_3074 = (int32_t*)(value_3073);
-                    if (value_3074 == ((void *)0)) {
-                        value_3066 = -1;
-                        goto value_3067;
+                    void* value_3074 = zir_lower_Allocate(value_3069->program, 2, sizeof(int32_t));
+                    int32_t* value_3075 = (int32_t*)(value_3074);
+                    if (value_3075 == ((void *)0)) {
+                        value_3067 = -1;
+                        goto value_3068;
                     }
-                    int32_t* value_3075 = &(value_3074[0]);
-                    (*value_3075) = value_3071;
-                    int32_t* value_3076 = &(value_3074[1]);
+                    int32_t* value_3076 = &(value_3075[0]);
                     (*value_3076) = value_3072;
-                    value_3066 = zir_lower_Emit(value_3068->program, value_3068->function, value_3069, value_3070, value_3074, 2, -1, value_3068->span);
-                value_3067: ;
+                    int32_t* value_3077 = &(value_3075[1]);
+                    (*value_3077) = value_3073;
+                    value_3067 = zir_lower_Emit(value_3069->program, value_3069->function, value_3070, value_3071, value_3075, 2, -1, value_3069->span);
+                value_3068: ;
                 }
-                sum = value_3066;
+                sum = value_3067;
                 part = (int64_t)((uint64_t)part + UINT64_C(1));
             }
-            int32_t* value_3077 = &(out[lane]);
-            (*value_3077) = sum;
+            int32_t* value_3078 = &(out[lane]);
+            (*value_3078) = sum;
             lane = (int64_t)((uint64_t)lane + UINT64_C(1));
         }
     } else if (id == 56) {
         int64_t lane = 0LL;
         while (lane < (int64_t)(rn)) {
-            AssemblySimd* value_3078 = s;
-            int32_t value_3079 = (b->lanes)[lane];
-            int32_t value_3080 = 0;
+            AssemblySimd* value_3079 = s;
+            int32_t value_3080 = (b->lanes)[lane];
+            int32_t value_3081 = 0;
             {
-                AssemblySimd* value_3082 = value_3078;
-                int32_t value_3083 = value_3079;
-                int32_t value_3084 = 8;
-                value_3080 = zir_lower_Convert(value_3082->program, value_3082->function, value_3083, value_3084, value_3082->span);
+                AssemblySimd* value_3083 = value_3079;
+                int32_t value_3084 = value_3080;
+                int32_t value_3085 = 8;
+                value_3081 = zir_lower_Convert(value_3083->program, value_3083->function, value_3084, value_3085, value_3083->span);
             }
-            int32_t value_3085 = value_3080;
-            AssemblySimd* value_3086 = s;
-            LirOp value_3087 = (LirOp)(LirOp_Less);
-            int32_t value_3088 = value_3085;
-            AssemblySimd* value_3089 = s;
-            int32_t value_3090 = 0;
+            int32_t value_3086 = value_3081;
+            AssemblySimd* value_3087 = s;
+            LirOp value_3088 = (LirOp)(LirOp_Less);
+            int32_t value_3089 = value_3086;
+            AssemblySimd* value_3090 = s;
+            int32_t value_3091 = 0;
             {
-                AssemblySimd* value_3092 = value_3089;
-                int32_t value_3093 = 8;
-                uint64_t value_3094 = 16ULL;
-                value_3090 = zir_lower_Constant(value_3092->program, value_3092->function, value_3093, value_3094, value_3092->span);
+                AssemblySimd* value_3093 = value_3090;
+                int32_t value_3094 = 8;
+                uint64_t value_3095 = 16ULL;
+                value_3091 = zir_lower_Constant(value_3093->program, value_3093->function, value_3094, value_3095, value_3093->span);
             }
-            int32_t value_3095 = 0;
+            int32_t value_3096 = 0;
             {
-                AssemblySimd* value_3097 = value_3086;
-                LirOp value_3098 = (LirOp)(value_3087);
-                int32_t value_3099 = 1;
-                int32_t value_3100 = value_3088;
-                int32_t value_3101 = value_3090;
-                if (value_3100 < 0 || value_3101 < 0) {
-                    value_3095 = -1;
-                    goto value_3096;
+                AssemblySimd* value_3098 = value_3087;
+                LirOp value_3099 = (LirOp)(value_3088);
+                int32_t value_3100 = 1;
+                int32_t value_3101 = value_3089;
+                int32_t value_3102 = value_3091;
+                if (value_3101 < 0 || value_3102 < 0) {
+                    value_3096 = -1;
+                    goto value_3097;
                 }
-                void* value_3102 = zir_lower_Allocate(value_3097->program, 2, sizeof(int32_t));
-                int32_t* value_3103 = (int32_t*)(value_3102);
-                if (value_3103 == ((void *)0)) {
-                    value_3095 = -1;
-                    goto value_3096;
+                void* value_3103 = zir_lower_Allocate(value_3098->program, 2, sizeof(int32_t));
+                int32_t* value_3104 = (int32_t*)(value_3103);
+                if (value_3104 == ((void *)0)) {
+                    value_3096 = -1;
+                    goto value_3097;
                 }
-                int32_t* value_3104 = &(value_3103[0]);
-                (*value_3104) = value_3100;
-                int32_t* value_3105 = &(value_3103[1]);
+                int32_t* value_3105 = &(value_3104[0]);
                 (*value_3105) = value_3101;
-                value_3095 = zir_lower_Emit(value_3097->program, value_3097->function, value_3098, value_3099, value_3103, 2, -1, value_3097->span);
-            value_3096: ;
+                int32_t* value_3106 = &(value_3104[1]);
+                (*value_3106) = value_3102;
+                value_3096 = zir_lower_Emit(value_3098->program, value_3098->function, value_3099, value_3100, value_3104, 2, -1, value_3098->span);
+            value_3097: ;
             }
-            int32_t inside = value_3095;
-            AssemblySimd* value_3106 = s;
-            LirOp value_3107 = (LirOp)(LirOp_Add);
-            AssemblySimd* value_3108 = s;
-            int32_t value_3109 = inside;
-            int32_t value_3110 = value_3085;
-            AssemblySimd* value_3111 = s;
-            int32_t value_3112 = 0;
+            int32_t inside = value_3096;
+            AssemblySimd* value_3107 = s;
+            LirOp value_3108 = (LirOp)(LirOp_Add);
+            AssemblySimd* value_3109 = s;
+            int32_t value_3110 = inside;
+            int32_t value_3111 = value_3086;
+            AssemblySimd* value_3112 = s;
+            int32_t value_3113 = 0;
             {
-                AssemblySimd* value_3114 = value_3111;
-                int32_t value_3115 = 8;
-                uint64_t value_3116 = 0ULL;
-                value_3112 = zir_lower_Constant(value_3114->program, value_3114->function, value_3115, value_3116, value_3114->span);
+                AssemblySimd* value_3115 = value_3112;
+                int32_t value_3116 = 8;
+                uint64_t value_3117 = 0ULL;
+                value_3113 = zir_lower_Constant(value_3115->program, value_3115->function, value_3116, value_3117, value_3115->span);
             }
-            int32_t value_3117 = 0;
+            int32_t value_3118 = 0;
             {
-                AssemblySimd* value_3119 = value_3108;
-                int32_t value_3120 = value_3109;
+                AssemblySimd* value_3120 = value_3109;
                 int32_t value_3121 = value_3110;
-                int32_t value_3122 = value_3112;
-                AssemblySimd* value_3123 = value_3119;
-                int32_t value_3124 = 0;
+                int32_t value_3122 = value_3111;
+                int32_t value_3123 = value_3113;
+                AssemblySimd* value_3124 = value_3120;
+                int32_t value_3125 = 0;
                 {
-                    AssemblySimd* value_3126 = value_3119;
-                    int32_t value_3127 = value_3121;
-                    if (value_3127 < 0 || value_3126->program->failed != 0) {
-                        value_3124 = -1;
-                        goto value_3125;
+                    AssemblySimd* value_3127 = value_3120;
+                    int32_t value_3128 = value_3122;
+                    if (value_3128 < 0 || value_3127->program->failed != 0) {
+                        value_3125 = -1;
+                        goto value_3126;
                     }
-                    value_3124 = value_3126->function->values.data[value_3127];
-                value_3125: ;
+                    value_3125 = value_3127->function->values.data[value_3128];
+                value_3126: ;
                 }
-                int32_t value_3128 = 0;
+                int32_t value_3129 = 0;
                 {
-                    AssemblySimd* value_3130 = value_3123;
-                    int32_t value_3131 = value_3124;
-                    if (value_3131 < 0) {
-                        value_3128 = -1;
-                        goto value_3129;
+                    AssemblySimd* value_3131 = value_3124;
+                    int32_t value_3132 = value_3125;
+                    if (value_3132 < 0) {
+                        value_3129 = -1;
+                        goto value_3130;
                     }
-                    LirType* value_3132 = zir_lower_TypeAt(value_3130->program, value_3131);
-                    if (((LirTypeKind)(value_3132->kind)) == LirTypeKind_Float) {
-                        int32_t value_3133 = 0;
-                        if (value_3132->bits == 32) {
-                            value_3133 = 8;
+                    LirType* value_3133 = zir_lower_TypeAt(value_3131->program, value_3132);
+                    if (((LirTypeKind)(value_3133->kind)) == LirTypeKind_Float) {
+                        int32_t value_3134 = 0;
+                        if (value_3133->bits == 32) {
+                            value_3134 = 8;
                         } else {
-                            value_3133 = 9;
+                            value_3134 = 9;
                         }
-                        int32_t value_3134 = value_3133;
-                        value_3128 = value_3134;
-                        goto value_3129;
+                        int32_t value_3135 = value_3134;
+                        value_3129 = value_3135;
+                        goto value_3130;
                     }
-                    if (((LirTypeKind)(value_3132->kind)) != LirTypeKind_Integer) {
-                        value_3128 = -1;
-                        goto value_3129;
+                    if (((LirTypeKind)(value_3133->kind)) != LirTypeKind_Integer) {
+                        value_3129 = -1;
+                        goto value_3130;
                     }
-                    int32_t value_3135 = 0;
-                    if (value_3132->bits == 8) {
-                        value_3135 = 0;
+                    int32_t value_3136 = 0;
+                    if (value_3133->bits == 8) {
+                        value_3136 = 0;
                     } else {
-                        int32_t value_3136 = 0;
-                        if (value_3132->bits == 16) {
-                            value_3136 = 2;
+                        int32_t value_3137 = 0;
+                        if (value_3133->bits == 16) {
+                            value_3137 = 2;
                         } else {
-                            int32_t value_3137 = 0;
-                            if (value_3132->bits == 32) {
-                                value_3137 = 4;
+                            int32_t value_3138 = 0;
+                            if (value_3133->bits == 32) {
+                                value_3138 = 4;
                             } else {
-                                value_3137 = 6;
+                                value_3138 = 6;
                             }
-                            value_3136 = value_3137;
+                            value_3137 = value_3138;
                         }
-                        value_3135 = value_3136;
+                        value_3136 = value_3137;
                     }
-                    int32_t value_3138 = value_3135;
-                    int32_t value_3139 = 0;
-                    if (value_3132->is_signed == true) {
-                        value_3139 = 1;
+                    int32_t value_3139 = value_3136;
+                    int32_t value_3140 = 0;
+                    if (value_3133->is_signed == true) {
+                        value_3140 = 1;
                     } else {
-                        value_3139 = 0;
+                        value_3140 = 0;
                     }
-                    int32_t value_3140 = value_3139;
-                    value_3128 = (int32_t)((uint32_t)value_3138 + (uint32_t)value_3140);
-                value_3129: ;
+                    int32_t value_3141 = value_3140;
+                    value_3129 = (int32_t)((uint32_t)value_3139 + (uint32_t)value_3141);
+                value_3130: ;
                 }
-                int32_t value_3141 = value_3128;
-                if (value_3141 < 0 || value_3120 < 0 || value_3122 < 0) {
-                    value_3117 = -1;
-                    goto value_3118;
+                int32_t value_3142 = value_3129;
+                if (value_3142 < 0 || value_3121 < 0 || value_3123 < 0) {
+                    value_3118 = -1;
+                    goto value_3119;
                 }
-                int32_t value_3142 = 0;
+                int32_t value_3143 = 0;
                 {
-                    int32_t value_3144 = value_3141;
-                    value_3142 = zir_lower_UnsignedOf(zir_lower_ziKBits(value_3144));
+                    int32_t value_3145 = value_3142;
+                    value_3143 = zir_lower_UnsignedOf(zir_lower_ziKBits(value_3145));
                 }
-                int32_t value_3145 = value_3142;
-                AssemblySimd* value_3146 = value_3119;
-                LirOp value_3147 = (LirOp)(LirOp_Negate);
-                int32_t value_3148 = value_3145;
-                int32_t value_3149 = 0;
+                int32_t value_3146 = value_3143;
+                AssemblySimd* value_3147 = value_3120;
+                LirOp value_3148 = (LirOp)(LirOp_Negate);
+                int32_t value_3149 = value_3146;
+                int32_t value_3150 = 0;
                 {
-                    AssemblySimd* value_3151 = value_3119;
-                    int32_t value_3152 = value_3120;
-                    int32_t value_3153 = value_3145;
-                    value_3149 = zir_lower_Convert(value_3151->program, value_3151->function, value_3152, value_3153, value_3151->span);
+                    AssemblySimd* value_3152 = value_3120;
+                    int32_t value_3153 = value_3121;
+                    int32_t value_3154 = value_3146;
+                    value_3150 = zir_lower_Convert(value_3152->program, value_3152->function, value_3153, value_3154, value_3152->span);
                 }
-                int32_t value_3154 = 0;
+                int32_t value_3155 = 0;
                 {
-                    AssemblySimd* value_3156 = value_3146;
-                    LirOp value_3157 = (LirOp)(value_3147);
-                    int32_t value_3158 = value_3148;
+                    AssemblySimd* value_3157 = value_3147;
+                    LirOp value_3158 = (LirOp)(value_3148);
                     int32_t value_3159 = value_3149;
-                    if (value_3159 < 0) {
-                        value_3154 = -1;
-                        goto value_3155;
+                    int32_t value_3160 = value_3150;
+                    if (value_3160 < 0) {
+                        value_3155 = -1;
+                        goto value_3156;
                     }
-                    value_3154 = zir_lower_Emit(value_3156->program, value_3156->function, value_3157, value_3158, &(value_3159), 1, -1, value_3156->span);
-                value_3155: ;
+                    value_3155 = zir_lower_Emit(value_3157->program, value_3157->function, value_3158, value_3159, &(value_3160), 1, -1, value_3157->span);
+                value_3156: ;
                 }
-                int32_t value_3160 = value_3154;
-                int32_t value_3161 = 0;
+                int32_t value_3161 = value_3155;
+                int32_t value_3162 = 0;
                 {
-                    AssemblySimd* value_3163 = value_3119;
-                    int32_t value_3164 = value_3121;
-                    int32_t value_3165 = value_3141;
-                    bool value_3166 = zir_lower_ziKFloat(value_3165);
-                    if (value_3166 == true) {
-                        value_3161 = zir_lower_SimdOne(value_3163, LirOp_Bitcast, zir_lower_SimdUnsigned(value_3165), value_3164);
-                        goto value_3162;
+                    AssemblySimd* value_3164 = value_3120;
+                    int32_t value_3165 = value_3122;
+                    int32_t value_3166 = value_3142;
+                    bool value_3167 = zir_lower_ziKFloat(value_3166);
+                    if (value_3167 == true) {
+                        value_3162 = zir_lower_SimdOne(value_3164, LirOp_Bitcast, zir_lower_SimdUnsigned(value_3166), value_3165);
+                        goto value_3163;
                     }
-                    value_3161 = zir_lower_SimdCast(value_3163, value_3164, zir_lower_SimdUnsigned(value_3165));
-                value_3162: ;
+                    value_3162 = zir_lower_SimdCast(value_3164, value_3165, zir_lower_SimdUnsigned(value_3166));
+                value_3163: ;
                 }
-                int32_t value_3167 = value_3161;
-                int32_t value_3168 = 0;
+                int32_t value_3168 = value_3162;
+                int32_t value_3169 = 0;
                 {
-                    AssemblySimd* value_3170 = value_3119;
-                    int32_t value_3171 = value_3122;
-                    int32_t value_3172 = value_3141;
-                    bool value_3173 = zir_lower_ziKFloat(value_3172);
-                    if (value_3173 == true) {
-                        value_3168 = zir_lower_SimdOne(value_3170, LirOp_Bitcast, zir_lower_SimdUnsigned(value_3172), value_3171);
-                        goto value_3169;
+                    AssemblySimd* value_3171 = value_3120;
+                    int32_t value_3172 = value_3123;
+                    int32_t value_3173 = value_3142;
+                    bool value_3174 = zir_lower_ziKFloat(value_3173);
+                    if (value_3174 == true) {
+                        value_3169 = zir_lower_SimdOne(value_3171, LirOp_Bitcast, zir_lower_SimdUnsigned(value_3173), value_3172);
+                        goto value_3170;
                     }
-                    value_3168 = zir_lower_SimdCast(value_3170, value_3171, zir_lower_SimdUnsigned(value_3172));
-                value_3169: ;
+                    value_3169 = zir_lower_SimdCast(value_3171, value_3172, zir_lower_SimdUnsigned(value_3173));
+                value_3170: ;
                 }
-                int32_t value_3174 = value_3168;
-                AssemblySimd* value_3175 = value_3119;
-                LirOp value_3176 = (LirOp)(LirOp_BitAnd);
-                int32_t value_3177 = value_3145;
-                int32_t value_3178 = 0;
+                int32_t value_3175 = value_3169;
+                AssemblySimd* value_3176 = value_3120;
+                LirOp value_3177 = (LirOp)(LirOp_BitAnd);
+                int32_t value_3178 = value_3146;
+                int32_t value_3179 = 0;
                 {
-                    AssemblySimd* value_3180 = value_3119;
-                    LirOp value_3181 = (LirOp)(LirOp_BitXor);
-                    int32_t value_3182 = value_3145;
-                    int32_t value_3183 = value_3167;
-                    int32_t value_3184 = value_3174;
-                    if (value_3183 < 0 || value_3184 < 0) {
-                        value_3178 = -1;
-                        goto value_3179;
+                    AssemblySimd* value_3181 = value_3120;
+                    LirOp value_3182 = (LirOp)(LirOp_BitXor);
+                    int32_t value_3183 = value_3146;
+                    int32_t value_3184 = value_3168;
+                    int32_t value_3185 = value_3175;
+                    if (value_3184 < 0 || value_3185 < 0) {
+                        value_3179 = -1;
+                        goto value_3180;
                     }
-                    void* value_3185 = zir_lower_Allocate(value_3180->program, 2, sizeof(int32_t));
-                    int32_t* value_3186 = (int32_t*)(value_3185);
-                    if (value_3186 == ((void *)0)) {
-                        value_3178 = -1;
-                        goto value_3179;
+                    void* value_3186 = zir_lower_Allocate(value_3181->program, 2, sizeof(int32_t));
+                    int32_t* value_3187 = (int32_t*)(value_3186);
+                    if (value_3187 == ((void *)0)) {
+                        value_3179 = -1;
+                        goto value_3180;
                     }
-                    int32_t* value_3187 = &(value_3186[0]);
-                    (*value_3187) = value_3183;
-                    int32_t* value_3188 = &(value_3186[1]);
+                    int32_t* value_3188 = &(value_3187[0]);
                     (*value_3188) = value_3184;
-                    value_3178 = zir_lower_Emit(value_3180->program, value_3180->function, value_3181, value_3182, value_3186, 2, -1, value_3180->span);
-                value_3179: ;
+                    int32_t* value_3189 = &(value_3187[1]);
+                    (*value_3189) = value_3185;
+                    value_3179 = zir_lower_Emit(value_3181->program, value_3181->function, value_3182, value_3183, value_3187, 2, -1, value_3181->span);
+                value_3180: ;
                 }
-                int32_t value_3189 = 0;
+                int32_t value_3190 = 0;
                 {
-                    AssemblySimd* value_3191 = value_3175;
-                    LirOp value_3192 = (LirOp)(value_3176);
-                    int32_t value_3193 = value_3177;
+                    AssemblySimd* value_3192 = value_3176;
+                    LirOp value_3193 = (LirOp)(value_3177);
                     int32_t value_3194 = value_3178;
-                    int32_t value_3195 = value_3160;
-                    if (value_3194 < 0 || value_3195 < 0) {
-                        value_3189 = -1;
-                        goto value_3190;
+                    int32_t value_3195 = value_3179;
+                    int32_t value_3196 = value_3161;
+                    if (value_3195 < 0 || value_3196 < 0) {
+                        value_3190 = -1;
+                        goto value_3191;
                     }
-                    void* value_3196 = zir_lower_Allocate(value_3191->program, 2, sizeof(int32_t));
-                    int32_t* value_3197 = (int32_t*)(value_3196);
-                    if (value_3197 == ((void *)0)) {
-                        value_3189 = -1;
-                        goto value_3190;
+                    void* value_3197 = zir_lower_Allocate(value_3192->program, 2, sizeof(int32_t));
+                    int32_t* value_3198 = (int32_t*)(value_3197);
+                    if (value_3198 == ((void *)0)) {
+                        value_3190 = -1;
+                        goto value_3191;
                     }
-                    int32_t* value_3198 = &(value_3197[0]);
-                    (*value_3198) = value_3194;
-                    int32_t* value_3199 = &(value_3197[1]);
+                    int32_t* value_3199 = &(value_3198[0]);
                     (*value_3199) = value_3195;
-                    value_3189 = zir_lower_Emit(value_3191->program, value_3191->function, value_3192, value_3193, value_3197, 2, -1, value_3191->span);
-                value_3190: ;
+                    int32_t* value_3200 = &(value_3198[1]);
+                    (*value_3200) = value_3196;
+                    value_3190 = zir_lower_Emit(value_3192->program, value_3192->function, value_3193, value_3194, value_3198, 2, -1, value_3192->span);
+                value_3191: ;
                 }
-                int32_t value_3200 = value_3189;
-                AssemblySimd* value_3201 = value_3119;
-                int32_t value_3202 = 0;
+                int32_t value_3201 = value_3190;
+                AssemblySimd* value_3202 = value_3120;
+                int32_t value_3203 = 0;
                 {
-                    AssemblySimd* value_3204 = value_3119;
-                    LirOp value_3205 = (LirOp)(LirOp_BitXor);
-                    int32_t value_3206 = value_3145;
-                    int32_t value_3207 = value_3174;
-                    int32_t value_3208 = value_3200;
-                    if (value_3207 < 0 || value_3208 < 0) {
-                        value_3202 = -1;
-                        goto value_3203;
+                    AssemblySimd* value_3205 = value_3120;
+                    LirOp value_3206 = (LirOp)(LirOp_BitXor);
+                    int32_t value_3207 = value_3146;
+                    int32_t value_3208 = value_3175;
+                    int32_t value_3209 = value_3201;
+                    if (value_3208 < 0 || value_3209 < 0) {
+                        value_3203 = -1;
+                        goto value_3204;
                     }
-                    void* value_3209 = zir_lower_Allocate(value_3204->program, 2, sizeof(int32_t));
-                    int32_t* value_3210 = (int32_t*)(value_3209);
-                    if (value_3210 == ((void *)0)) {
-                        value_3202 = -1;
-                        goto value_3203;
+                    void* value_3210 = zir_lower_Allocate(value_3205->program, 2, sizeof(int32_t));
+                    int32_t* value_3211 = (int32_t*)(value_3210);
+                    if (value_3211 == ((void *)0)) {
+                        value_3203 = -1;
+                        goto value_3204;
                     }
-                    int32_t* value_3211 = &(value_3210[0]);
-                    (*value_3211) = value_3207;
-                    int32_t* value_3212 = &(value_3210[1]);
+                    int32_t* value_3212 = &(value_3211[0]);
                     (*value_3212) = value_3208;
-                    value_3202 = zir_lower_Emit(value_3204->program, value_3204->function, value_3205, value_3206, value_3210, 2, -1, value_3204->span);
-                value_3203: ;
+                    int32_t* value_3213 = &(value_3211[1]);
+                    (*value_3213) = value_3209;
+                    value_3203 = zir_lower_Emit(value_3205->program, value_3205->function, value_3206, value_3207, value_3211, 2, -1, value_3205->span);
+                value_3204: ;
                 }
-                int32_t value_3213 = 0;
+                int32_t value_3214 = 0;
                 {
-                    AssemblySimd* value_3215 = value_3201;
-                    int32_t value_3216 = value_3202;
-                    int32_t value_3217 = value_3141;
-                    int32_t value_3218 = zir_lower_SimdLaneType(value_3215, value_3217);
-                    bool value_3219 = zir_lower_ziKFloat(value_3217);
-                    if (value_3219 == true) {
-                        value_3213 = zir_lower_SimdOne(value_3215, LirOp_Bitcast, value_3218, value_3216);
-                        goto value_3214;
+                    AssemblySimd* value_3216 = value_3202;
+                    int32_t value_3217 = value_3203;
+                    int32_t value_3218 = value_3142;
+                    int32_t value_3219 = zir_lower_SimdLaneType(value_3216, value_3218);
+                    bool value_3220 = zir_lower_ziKFloat(value_3218);
+                    if (value_3220 == true) {
+                        value_3214 = zir_lower_SimdOne(value_3216, LirOp_Bitcast, value_3219, value_3217);
+                        goto value_3215;
                     }
-                    value_3213 = zir_lower_SimdCast(value_3215, value_3216, value_3218);
-                value_3214: ;
+                    value_3214 = zir_lower_SimdCast(value_3216, value_3217, value_3219);
+                value_3215: ;
                 }
-                value_3117 = value_3213;
-            value_3118: ;
+                value_3118 = value_3214;
+            value_3119: ;
             }
-            int32_t value_3220 = value_3117;
-            AssemblySimd* value_3221 = s;
-            uint64_t value_3222 = (uint64_t)(((int64_t)((uint64_t)lane & (uint64_t)((-16LL)))));
-            int32_t value_3223 = 0;
+            int32_t value_3221 = value_3118;
+            AssemblySimd* value_3222 = s;
+            uint64_t value_3223 = (uint64_t)(((int64_t)((uint64_t)lane & (uint64_t)((-16LL)))));
+            int32_t value_3224 = 0;
             {
-                AssemblySimd* value_3225 = value_3221;
-                int32_t value_3226 = 8;
-                uint64_t value_3227 = value_3222;
-                value_3223 = zir_lower_Constant(value_3225->program, value_3225->function, value_3226, value_3227, value_3225->span);
+                AssemblySimd* value_3226 = value_3222;
+                int32_t value_3227 = 8;
+                uint64_t value_3228 = value_3223;
+                value_3224 = zir_lower_Constant(value_3226->program, value_3226->function, value_3227, value_3228, value_3226->span);
             }
-            int32_t value_3228 = 0;
+            int32_t value_3229 = 0;
             {
-                AssemblySimd* value_3230 = value_3106;
-                LirOp value_3231 = (LirOp)(value_3107);
-                int32_t value_3232 = 8;
-                int32_t value_3233 = value_3220;
-                int32_t value_3234 = value_3223;
-                if (value_3233 < 0 || value_3234 < 0) {
-                    value_3228 = -1;
-                    goto value_3229;
+                AssemblySimd* value_3231 = value_3107;
+                LirOp value_3232 = (LirOp)(value_3108);
+                int32_t value_3233 = 8;
+                int32_t value_3234 = value_3221;
+                int32_t value_3235 = value_3224;
+                if (value_3234 < 0 || value_3235 < 0) {
+                    value_3229 = -1;
+                    goto value_3230;
                 }
-                void* value_3235 = zir_lower_Allocate(value_3230->program, 2, sizeof(int32_t));
-                int32_t* value_3236 = (int32_t*)(value_3235);
-                if (value_3236 == ((void *)0)) {
-                    value_3228 = -1;
-                    goto value_3229;
+                void* value_3236 = zir_lower_Allocate(value_3231->program, 2, sizeof(int32_t));
+                int32_t* value_3237 = (int32_t*)(value_3236);
+                if (value_3237 == ((void *)0)) {
+                    value_3229 = -1;
+                    goto value_3230;
                 }
-                int32_t* value_3237 = &(value_3236[0]);
-                (*value_3237) = value_3233;
-                int32_t* value_3238 = &(value_3236[1]);
+                int32_t* value_3238 = &(value_3237[0]);
                 (*value_3238) = value_3234;
-                value_3228 = zir_lower_Emit(value_3230->program, value_3230->function, value_3231, value_3232, value_3236, 2, -1, value_3230->span);
-            value_3229: ;
+                int32_t* value_3239 = &(value_3237[1]);
+                (*value_3239) = value_3235;
+                value_3229 = zir_lower_Emit(value_3231->program, value_3231->function, value_3232, value_3233, value_3237, 2, -1, value_3231->span);
+            value_3230: ;
             }
-            int32_t picked = value_3228;
-            void* value_3239 = zir_lower_Allocate(program, 2, sizeof(int32_t));
-            int32_t* pair = (int32_t*)(value_3239);
+            int32_t picked = value_3229;
+            void* value_3240 = zir_lower_Allocate(program, 2, sizeof(int32_t));
+            int32_t* pair = (int32_t*)(value_3240);
             if (pair == ((void *)0)) {
                 return -1;
             }
-            int32_t* value_3240 = &(pair[0]);
-            (*value_3240) = a->value;
-            int32_t* value_3241 = &(pair[1]);
-            (*value_3241) = picked;
-            AssemblyProgram* value_3242 = program;
-            AssemblyFunction* value_3243 = function;
-            ZirSourceSpan value_3244 = s->span;
-            int32_t value_3245 = 0;
+            int32_t* value_3241 = &(pair[0]);
+            (*value_3241) = a->value;
+            int32_t* value_3242 = &(pair[1]);
+            (*value_3242) = picked;
+            AssemblyProgram* value_3243 = program;
+            AssemblyFunction* value_3244 = function;
+            ZirSourceSpan value_3245 = s->span;
+            int32_t value_3246 = 0;
             {
-                AssemblyProgram* value_3247 = value_3242;
-                AssemblyFunction* value_3248 = value_3243;
-                LirOp value_3249 = (LirOp)(LirOp_Extract);
-                int32_t value_3250 = at;
-                int32_t* value_3251 = pair;
-                int32_t value_3252 = 2;
-                uint64_t value_3253 = 0ULL;
-                ZirSourceSpan value_3254 = value_3244;
-                int32_t value_3255 = zir_lower_Emit(value_3247, value_3248, value_3249, value_3250, value_3251, value_3252, -1, value_3254);
-                if (value_3247->failed == 0 && value_3248->current >= 0) {
-                    int32_t value_3256 = value_3248->current;
-                    AssemblyBlock* value_3257 = (void *)0;
+                AssemblyProgram* value_3248 = value_3243;
+                AssemblyFunction* value_3249 = value_3244;
+                LirOp value_3250 = (LirOp)(LirOp_Extract);
+                int32_t value_3251 = at;
+                int32_t* value_3252 = pair;
+                int32_t value_3253 = 2;
+                uint64_t value_3254 = 0ULL;
+                ZirSourceSpan value_3255 = value_3245;
+                int32_t value_3256 = zir_lower_Emit(value_3248, value_3249, value_3250, value_3251, value_3252, value_3253, -1, value_3255);
+                if (value_3248->failed == 0 && value_3249->current >= 0) {
+                    int32_t value_3257 = value_3249->current;
+                    AssemblyBlock* value_3258 = (void *)0;
                     {
-                        AssemblyFunction* value_3259 = value_3248;
-                        int32_t value_3260 = value_3256;
-                        value_3257 = &(value_3259->blocks.data[value_3260]);
+                        AssemblyFunction* value_3260 = value_3249;
+                        int32_t value_3261 = value_3257;
+                        value_3258 = &(value_3260->blocks.data[value_3261]);
                     }
-                    AssemblyBlock* value_3261 = value_3257;
-                    LirInstruction* value_3262 = value_3261->instructions.data;
-                    uint64_t* value_3263 = &((value_3262[((int32_t)((uint32_t)(value_3261->instructions.count) - 1u))]).immediate);
-                    (*value_3263) = value_3253;
+                    AssemblyBlock* value_3262 = value_3258;
+                    LirInstruction* value_3263 = value_3262->instructions.data;
+                    uint64_t* value_3264 = &((value_3263[((int32_t)((uint32_t)(value_3262->instructions.count) - 1u))]).immediate);
+                    (*value_3264) = value_3254;
                 }
-                value_3245 = value_3255;
+                value_3246 = value_3256;
             }
-            int32_t byte = value_3245;
-            int32_t* value_3264 = &(out[lane]);
-            AssemblySimd* value_3265 = s;
-            int32_t value_3266 = inside;
-            int32_t value_3267 = byte;
-            AssemblySimd* value_3268 = s;
-            int32_t value_3269 = 0;
+            int32_t byte = value_3246;
+            int32_t* value_3265 = &(out[lane]);
+            AssemblySimd* value_3266 = s;
+            int32_t value_3267 = inside;
+            int32_t value_3268 = byte;
+            AssemblySimd* value_3269 = s;
+            int32_t value_3270 = 0;
             {
-                AssemblySimd* value_3271 = value_3268;
-                int32_t value_3272 = at;
-                uint64_t value_3273 = 0ULL;
-                value_3269 = zir_lower_Constant(value_3271->program, value_3271->function, value_3272, value_3273, value_3271->span);
+                AssemblySimd* value_3272 = value_3269;
+                int32_t value_3273 = at;
+                uint64_t value_3274 = 0ULL;
+                value_3270 = zir_lower_Constant(value_3272->program, value_3272->function, value_3273, value_3274, value_3272->span);
             }
-            int32_t value_3274 = 0;
+            int32_t value_3275 = 0;
             {
-                AssemblySimd* value_3276 = value_3265;
-                int32_t value_3277 = value_3266;
+                AssemblySimd* value_3277 = value_3266;
                 int32_t value_3278 = value_3267;
-                int32_t value_3279 = value_3269;
-                AssemblySimd* value_3280 = value_3276;
-                int32_t value_3281 = 0;
+                int32_t value_3279 = value_3268;
+                int32_t value_3280 = value_3270;
+                AssemblySimd* value_3281 = value_3277;
+                int32_t value_3282 = 0;
                 {
-                    AssemblySimd* value_3283 = value_3276;
-                    int32_t value_3284 = value_3278;
-                    if (value_3284 < 0 || value_3283->program->failed != 0) {
-                        value_3281 = -1;
-                        goto value_3282;
+                    AssemblySimd* value_3284 = value_3277;
+                    int32_t value_3285 = value_3279;
+                    if (value_3285 < 0 || value_3284->program->failed != 0) {
+                        value_3282 = -1;
+                        goto value_3283;
                     }
-                    value_3281 = value_3283->function->values.data[value_3284];
-                value_3282: ;
+                    value_3282 = value_3284->function->values.data[value_3285];
+                value_3283: ;
                 }
-                int32_t value_3285 = 0;
+                int32_t value_3286 = 0;
                 {
-                    AssemblySimd* value_3287 = value_3280;
-                    int32_t value_3288 = value_3281;
-                    if (value_3288 < 0) {
-                        value_3285 = -1;
-                        goto value_3286;
+                    AssemblySimd* value_3288 = value_3281;
+                    int32_t value_3289 = value_3282;
+                    if (value_3289 < 0) {
+                        value_3286 = -1;
+                        goto value_3287;
                     }
-                    LirType* value_3289 = zir_lower_TypeAt(value_3287->program, value_3288);
-                    if (((LirTypeKind)(value_3289->kind)) == LirTypeKind_Float) {
-                        int32_t value_3290 = 0;
-                        if (value_3289->bits == 32) {
-                            value_3290 = 8;
+                    LirType* value_3290 = zir_lower_TypeAt(value_3288->program, value_3289);
+                    if (((LirTypeKind)(value_3290->kind)) == LirTypeKind_Float) {
+                        int32_t value_3291 = 0;
+                        if (value_3290->bits == 32) {
+                            value_3291 = 8;
                         } else {
-                            value_3290 = 9;
+                            value_3291 = 9;
                         }
-                        int32_t value_3291 = value_3290;
-                        value_3285 = value_3291;
-                        goto value_3286;
+                        int32_t value_3292 = value_3291;
+                        value_3286 = value_3292;
+                        goto value_3287;
                     }
-                    if (((LirTypeKind)(value_3289->kind)) != LirTypeKind_Integer) {
-                        value_3285 = -1;
-                        goto value_3286;
+                    if (((LirTypeKind)(value_3290->kind)) != LirTypeKind_Integer) {
+                        value_3286 = -1;
+                        goto value_3287;
                     }
-                    int32_t value_3292 = 0;
-                    if (value_3289->bits == 8) {
-                        value_3292 = 0;
+                    int32_t value_3293 = 0;
+                    if (value_3290->bits == 8) {
+                        value_3293 = 0;
                     } else {
-                        int32_t value_3293 = 0;
-                        if (value_3289->bits == 16) {
-                            value_3293 = 2;
+                        int32_t value_3294 = 0;
+                        if (value_3290->bits == 16) {
+                            value_3294 = 2;
                         } else {
-                            int32_t value_3294 = 0;
-                            if (value_3289->bits == 32) {
-                                value_3294 = 4;
+                            int32_t value_3295 = 0;
+                            if (value_3290->bits == 32) {
+                                value_3295 = 4;
                             } else {
-                                value_3294 = 6;
+                                value_3295 = 6;
                             }
-                            value_3293 = value_3294;
+                            value_3294 = value_3295;
                         }
-                        value_3292 = value_3293;
+                        value_3293 = value_3294;
                     }
-                    int32_t value_3295 = value_3292;
-                    int32_t value_3296 = 0;
-                    if (value_3289->is_signed == true) {
-                        value_3296 = 1;
+                    int32_t value_3296 = value_3293;
+                    int32_t value_3297 = 0;
+                    if (value_3290->is_signed == true) {
+                        value_3297 = 1;
                     } else {
-                        value_3296 = 0;
+                        value_3297 = 0;
                     }
-                    int32_t value_3297 = value_3296;
-                    value_3285 = (int32_t)((uint32_t)value_3295 + (uint32_t)value_3297);
-                value_3286: ;
+                    int32_t value_3298 = value_3297;
+                    value_3286 = (int32_t)((uint32_t)value_3296 + (uint32_t)value_3298);
+                value_3287: ;
                 }
-                int32_t value_3298 = value_3285;
-                if (value_3298 < 0 || value_3277 < 0 || value_3279 < 0) {
-                    value_3274 = -1;
-                    goto value_3275;
+                int32_t value_3299 = value_3286;
+                if (value_3299 < 0 || value_3278 < 0 || value_3280 < 0) {
+                    value_3275 = -1;
+                    goto value_3276;
                 }
-                int32_t value_3299 = 0;
+                int32_t value_3300 = 0;
                 {
-                    int32_t value_3301 = value_3298;
-                    value_3299 = zir_lower_UnsignedOf(zir_lower_ziKBits(value_3301));
+                    int32_t value_3302 = value_3299;
+                    value_3300 = zir_lower_UnsignedOf(zir_lower_ziKBits(value_3302));
                 }
-                int32_t value_3302 = value_3299;
-                AssemblySimd* value_3303 = value_3276;
-                LirOp value_3304 = (LirOp)(LirOp_Negate);
-                int32_t value_3305 = value_3302;
-                int32_t value_3306 = 0;
+                int32_t value_3303 = value_3300;
+                AssemblySimd* value_3304 = value_3277;
+                LirOp value_3305 = (LirOp)(LirOp_Negate);
+                int32_t value_3306 = value_3303;
+                int32_t value_3307 = 0;
                 {
-                    AssemblySimd* value_3308 = value_3276;
-                    int32_t value_3309 = value_3277;
-                    int32_t value_3310 = value_3302;
-                    value_3306 = zir_lower_Convert(value_3308->program, value_3308->function, value_3309, value_3310, value_3308->span);
+                    AssemblySimd* value_3309 = value_3277;
+                    int32_t value_3310 = value_3278;
+                    int32_t value_3311 = value_3303;
+                    value_3307 = zir_lower_Convert(value_3309->program, value_3309->function, value_3310, value_3311, value_3309->span);
                 }
-                int32_t value_3311 = 0;
+                int32_t value_3312 = 0;
                 {
-                    AssemblySimd* value_3313 = value_3303;
-                    LirOp value_3314 = (LirOp)(value_3304);
-                    int32_t value_3315 = value_3305;
+                    AssemblySimd* value_3314 = value_3304;
+                    LirOp value_3315 = (LirOp)(value_3305);
                     int32_t value_3316 = value_3306;
-                    if (value_3316 < 0) {
-                        value_3311 = -1;
-                        goto value_3312;
+                    int32_t value_3317 = value_3307;
+                    if (value_3317 < 0) {
+                        value_3312 = -1;
+                        goto value_3313;
                     }
-                    value_3311 = zir_lower_Emit(value_3313->program, value_3313->function, value_3314, value_3315, &(value_3316), 1, -1, value_3313->span);
-                value_3312: ;
+                    value_3312 = zir_lower_Emit(value_3314->program, value_3314->function, value_3315, value_3316, &(value_3317), 1, -1, value_3314->span);
+                value_3313: ;
                 }
-                int32_t value_3317 = value_3311;
-                int32_t value_3318 = 0;
+                int32_t value_3318 = value_3312;
+                int32_t value_3319 = 0;
                 {
-                    AssemblySimd* value_3320 = value_3276;
-                    int32_t value_3321 = value_3278;
-                    int32_t value_3322 = value_3298;
-                    bool value_3323 = zir_lower_ziKFloat(value_3322);
-                    if (value_3323 == true) {
-                        value_3318 = zir_lower_SimdOne(value_3320, LirOp_Bitcast, zir_lower_SimdUnsigned(value_3322), value_3321);
-                        goto value_3319;
+                    AssemblySimd* value_3321 = value_3277;
+                    int32_t value_3322 = value_3279;
+                    int32_t value_3323 = value_3299;
+                    bool value_3324 = zir_lower_ziKFloat(value_3323);
+                    if (value_3324 == true) {
+                        value_3319 = zir_lower_SimdOne(value_3321, LirOp_Bitcast, zir_lower_SimdUnsigned(value_3323), value_3322);
+                        goto value_3320;
                     }
-                    value_3318 = zir_lower_SimdCast(value_3320, value_3321, zir_lower_SimdUnsigned(value_3322));
-                value_3319: ;
+                    value_3319 = zir_lower_SimdCast(value_3321, value_3322, zir_lower_SimdUnsigned(value_3323));
+                value_3320: ;
                 }
-                int32_t value_3324 = value_3318;
-                int32_t value_3325 = 0;
+                int32_t value_3325 = value_3319;
+                int32_t value_3326 = 0;
                 {
-                    AssemblySimd* value_3327 = value_3276;
-                    int32_t value_3328 = value_3279;
-                    int32_t value_3329 = value_3298;
-                    bool value_3330 = zir_lower_ziKFloat(value_3329);
-                    if (value_3330 == true) {
-                        value_3325 = zir_lower_SimdOne(value_3327, LirOp_Bitcast, zir_lower_SimdUnsigned(value_3329), value_3328);
-                        goto value_3326;
+                    AssemblySimd* value_3328 = value_3277;
+                    int32_t value_3329 = value_3280;
+                    int32_t value_3330 = value_3299;
+                    bool value_3331 = zir_lower_ziKFloat(value_3330);
+                    if (value_3331 == true) {
+                        value_3326 = zir_lower_SimdOne(value_3328, LirOp_Bitcast, zir_lower_SimdUnsigned(value_3330), value_3329);
+                        goto value_3327;
                     }
-                    value_3325 = zir_lower_SimdCast(value_3327, value_3328, zir_lower_SimdUnsigned(value_3329));
-                value_3326: ;
+                    value_3326 = zir_lower_SimdCast(value_3328, value_3329, zir_lower_SimdUnsigned(value_3330));
+                value_3327: ;
                 }
-                int32_t value_3331 = value_3325;
-                AssemblySimd* value_3332 = value_3276;
-                LirOp value_3333 = (LirOp)(LirOp_BitAnd);
-                int32_t value_3334 = value_3302;
-                int32_t value_3335 = 0;
+                int32_t value_3332 = value_3326;
+                AssemblySimd* value_3333 = value_3277;
+                LirOp value_3334 = (LirOp)(LirOp_BitAnd);
+                int32_t value_3335 = value_3303;
+                int32_t value_3336 = 0;
                 {
-                    AssemblySimd* value_3337 = value_3276;
-                    LirOp value_3338 = (LirOp)(LirOp_BitXor);
-                    int32_t value_3339 = value_3302;
-                    int32_t value_3340 = value_3324;
-                    int32_t value_3341 = value_3331;
-                    if (value_3340 < 0 || value_3341 < 0) {
-                        value_3335 = -1;
-                        goto value_3336;
+                    AssemblySimd* value_3338 = value_3277;
+                    LirOp value_3339 = (LirOp)(LirOp_BitXor);
+                    int32_t value_3340 = value_3303;
+                    int32_t value_3341 = value_3325;
+                    int32_t value_3342 = value_3332;
+                    if (value_3341 < 0 || value_3342 < 0) {
+                        value_3336 = -1;
+                        goto value_3337;
                     }
-                    void* value_3342 = zir_lower_Allocate(value_3337->program, 2, sizeof(int32_t));
-                    int32_t* value_3343 = (int32_t*)(value_3342);
-                    if (value_3343 == ((void *)0)) {
-                        value_3335 = -1;
-                        goto value_3336;
+                    void* value_3343 = zir_lower_Allocate(value_3338->program, 2, sizeof(int32_t));
+                    int32_t* value_3344 = (int32_t*)(value_3343);
+                    if (value_3344 == ((void *)0)) {
+                        value_3336 = -1;
+                        goto value_3337;
                     }
-                    int32_t* value_3344 = &(value_3343[0]);
-                    (*value_3344) = value_3340;
-                    int32_t* value_3345 = &(value_3343[1]);
+                    int32_t* value_3345 = &(value_3344[0]);
                     (*value_3345) = value_3341;
-                    value_3335 = zir_lower_Emit(value_3337->program, value_3337->function, value_3338, value_3339, value_3343, 2, -1, value_3337->span);
-                value_3336: ;
+                    int32_t* value_3346 = &(value_3344[1]);
+                    (*value_3346) = value_3342;
+                    value_3336 = zir_lower_Emit(value_3338->program, value_3338->function, value_3339, value_3340, value_3344, 2, -1, value_3338->span);
+                value_3337: ;
                 }
-                int32_t value_3346 = 0;
+                int32_t value_3347 = 0;
                 {
-                    AssemblySimd* value_3348 = value_3332;
-                    LirOp value_3349 = (LirOp)(value_3333);
-                    int32_t value_3350 = value_3334;
+                    AssemblySimd* value_3349 = value_3333;
+                    LirOp value_3350 = (LirOp)(value_3334);
                     int32_t value_3351 = value_3335;
-                    int32_t value_3352 = value_3317;
-                    if (value_3351 < 0 || value_3352 < 0) {
-                        value_3346 = -1;
-                        goto value_3347;
+                    int32_t value_3352 = value_3336;
+                    int32_t value_3353 = value_3318;
+                    if (value_3352 < 0 || value_3353 < 0) {
+                        value_3347 = -1;
+                        goto value_3348;
                     }
-                    void* value_3353 = zir_lower_Allocate(value_3348->program, 2, sizeof(int32_t));
-                    int32_t* value_3354 = (int32_t*)(value_3353);
-                    if (value_3354 == ((void *)0)) {
-                        value_3346 = -1;
-                        goto value_3347;
+                    void* value_3354 = zir_lower_Allocate(value_3349->program, 2, sizeof(int32_t));
+                    int32_t* value_3355 = (int32_t*)(value_3354);
+                    if (value_3355 == ((void *)0)) {
+                        value_3347 = -1;
+                        goto value_3348;
                     }
-                    int32_t* value_3355 = &(value_3354[0]);
-                    (*value_3355) = value_3351;
-                    int32_t* value_3356 = &(value_3354[1]);
+                    int32_t* value_3356 = &(value_3355[0]);
                     (*value_3356) = value_3352;
-                    value_3346 = zir_lower_Emit(value_3348->program, value_3348->function, value_3349, value_3350, value_3354, 2, -1, value_3348->span);
-                value_3347: ;
+                    int32_t* value_3357 = &(value_3355[1]);
+                    (*value_3357) = value_3353;
+                    value_3347 = zir_lower_Emit(value_3349->program, value_3349->function, value_3350, value_3351, value_3355, 2, -1, value_3349->span);
+                value_3348: ;
                 }
-                int32_t value_3357 = value_3346;
-                AssemblySimd* value_3358 = value_3276;
-                int32_t value_3359 = 0;
+                int32_t value_3358 = value_3347;
+                AssemblySimd* value_3359 = value_3277;
+                int32_t value_3360 = 0;
                 {
-                    AssemblySimd* value_3361 = value_3276;
-                    LirOp value_3362 = (LirOp)(LirOp_BitXor);
-                    int32_t value_3363 = value_3302;
-                    int32_t value_3364 = value_3331;
-                    int32_t value_3365 = value_3357;
-                    if (value_3364 < 0 || value_3365 < 0) {
-                        value_3359 = -1;
-                        goto value_3360;
+                    AssemblySimd* value_3362 = value_3277;
+                    LirOp value_3363 = (LirOp)(LirOp_BitXor);
+                    int32_t value_3364 = value_3303;
+                    int32_t value_3365 = value_3332;
+                    int32_t value_3366 = value_3358;
+                    if (value_3365 < 0 || value_3366 < 0) {
+                        value_3360 = -1;
+                        goto value_3361;
                     }
-                    void* value_3366 = zir_lower_Allocate(value_3361->program, 2, sizeof(int32_t));
-                    int32_t* value_3367 = (int32_t*)(value_3366);
-                    if (value_3367 == ((void *)0)) {
-                        value_3359 = -1;
-                        goto value_3360;
+                    void* value_3367 = zir_lower_Allocate(value_3362->program, 2, sizeof(int32_t));
+                    int32_t* value_3368 = (int32_t*)(value_3367);
+                    if (value_3368 == ((void *)0)) {
+                        value_3360 = -1;
+                        goto value_3361;
                     }
-                    int32_t* value_3368 = &(value_3367[0]);
-                    (*value_3368) = value_3364;
-                    int32_t* value_3369 = &(value_3367[1]);
+                    int32_t* value_3369 = &(value_3368[0]);
                     (*value_3369) = value_3365;
-                    value_3359 = zir_lower_Emit(value_3361->program, value_3361->function, value_3362, value_3363, value_3367, 2, -1, value_3361->span);
-                value_3360: ;
+                    int32_t* value_3370 = &(value_3368[1]);
+                    (*value_3370) = value_3366;
+                    value_3360 = zir_lower_Emit(value_3362->program, value_3362->function, value_3363, value_3364, value_3368, 2, -1, value_3362->span);
+                value_3361: ;
                 }
-                int32_t value_3370 = 0;
+                int32_t value_3371 = 0;
                 {
-                    AssemblySimd* value_3372 = value_3358;
-                    int32_t value_3373 = value_3359;
-                    int32_t value_3374 = value_3298;
-                    int32_t value_3375 = zir_lower_SimdLaneType(value_3372, value_3374);
-                    bool value_3376 = zir_lower_ziKFloat(value_3374);
-                    if (value_3376 == true) {
-                        value_3370 = zir_lower_SimdOne(value_3372, LirOp_Bitcast, value_3375, value_3373);
-                        goto value_3371;
+                    AssemblySimd* value_3373 = value_3359;
+                    int32_t value_3374 = value_3360;
+                    int32_t value_3375 = value_3299;
+                    int32_t value_3376 = zir_lower_SimdLaneType(value_3373, value_3375);
+                    bool value_3377 = zir_lower_ziKFloat(value_3375);
+                    if (value_3377 == true) {
+                        value_3371 = zir_lower_SimdOne(value_3373, LirOp_Bitcast, value_3376, value_3374);
+                        goto value_3372;
                     }
-                    value_3370 = zir_lower_SimdCast(value_3372, value_3373, value_3375);
-                value_3371: ;
+                    value_3371 = zir_lower_SimdCast(value_3373, value_3374, value_3376);
+                value_3372: ;
                 }
-                value_3274 = value_3370;
-            value_3275: ;
+                value_3275 = value_3371;
+            value_3276: ;
             }
-            (*value_3264) = value_3274;
+            (*value_3265) = value_3275;
             lane = (int64_t)((uint64_t)lane + UINT64_C(1));
         }
     } else if (id == 57) {
         if (scalar_count != per) {
-            AssemblyProgram* value_3377 = program;
-            ZirSourceSpan value_3378 = s->span;
-            String value_3379 = StringLiteral("a shuffle takes one constant index for each lane of a block");
-            int32_t value_3380 = 0;
+            AssemblyProgram* value_3378 = program;
+            ZirSourceSpan value_3379 = s->span;
+            String value_3380 = StringLiteral("a shuffle takes one constant index for each lane of a block");
+            int32_t value_3381 = 0;
             {
-                AssemblyProgram* value_3382 = value_3377;
-                ZirSourceSpan value_3383 = value_3378;
-                String value_3384 = value_3379;
-                if (value_3382->failed == 0) {
-                    zir_lower_SayTarget(value_3383, StringLiteral("assembly.lower"), value_3384);
+                AssemblyProgram* value_3383 = value_3378;
+                ZirSourceSpan value_3384 = value_3379;
+                String value_3385 = value_3380;
+                if (value_3383->failed == 0) {
+                    zir_lower_SayTarget(value_3384, StringLiteral("assembly.lower"), value_3385);
                 }
-                int32_t* value_3385 = &(value_3382->failed);
-                (*value_3385) = 1;
-                value_3380 = -1;
+                int32_t* value_3386 = &(value_3383->failed);
+                (*value_3386) = 1;
+                value_3381 = -1;
             }
-            return value_3380;
+            return value_3381;
         }
         int64_t lane = 0LL;
         while (lane < (int64_t)(per)) {
-            int64_t value_3386 = (k)[lane];
-            bool value_3387 = value_3386 < 0LL;
-            if (!value_3387) {
-                int64_t value_3388 = (k)[lane];
-                int64_t value_3389 = (int64_t)(per);
-                value_3387 = (value_3388 >= value_3389);
+            int64_t value_3387 = (k)[lane];
+            bool value_3388 = value_3387 < 0LL;
+            if (!value_3388) {
+                int64_t value_3389 = (k)[lane];
+                int64_t value_3390 = (int64_t)(per);
+                value_3388 = (value_3389 >= value_3390);
             }
-            if (value_3387) {
-                AssemblyProgram* value_3390 = program;
-                ZirSourceSpan value_3391 = s->span;
-                String value_3392 = StringLiteral("a shuffle takes constant lane indices within one block");
-                int32_t value_3393 = 0;
+            if (value_3388) {
+                AssemblyProgram* value_3391 = program;
+                ZirSourceSpan value_3392 = s->span;
+                String value_3393 = StringLiteral("a shuffle takes constant lane indices within one block");
+                int32_t value_3394 = 0;
                 {
-                    AssemblyProgram* value_3395 = value_3390;
-                    ZirSourceSpan value_3396 = value_3391;
-                    String value_3397 = value_3392;
-                    if (value_3395->failed == 0) {
-                        zir_lower_SayTarget(value_3396, StringLiteral("assembly.lower"), value_3397);
+                    AssemblyProgram* value_3396 = value_3391;
+                    ZirSourceSpan value_3397 = value_3392;
+                    String value_3398 = value_3393;
+                    if (value_3396->failed == 0) {
+                        zir_lower_SayTarget(value_3397, StringLiteral("assembly.lower"), value_3398);
                     }
-                    int32_t* value_3398 = &(value_3395->failed);
-                    (*value_3398) = 1;
-                    value_3393 = -1;
+                    int32_t* value_3399 = &(value_3396->failed);
+                    (*value_3399) = 1;
+                    value_3394 = -1;
                 }
-                return value_3393;
+                return value_3394;
             }
             lane = (int64_t)((uint64_t)lane + UINT64_C(1));
         }
         int64_t block = 0LL;
         while (block < (int64_t)(blocks)) {
-            int64_t value_3399 = 0LL;
-            while (value_3399 < (int64_t)(per)) {
-                int32_t* value_3400 = &(out[((int64_t)(((uint64_t)block * (uint64_t)(per)) + (uint64_t)value_3399))]);
-                int32_t value_3401 = (a->lanes)[((int64_t)(((uint64_t)block * (uint64_t)(per)) + (uint64_t)((int32_t)((k)[value_3399]))))];
-                (*value_3400) = value_3401;
-                value_3399 = (int64_t)((uint64_t)value_3399 + UINT64_C(1));
+            int64_t value_3400 = 0LL;
+            while (value_3400 < (int64_t)(per)) {
+                int32_t* value_3401 = &(out[((int64_t)(((uint64_t)block * (uint64_t)(per)) + (uint64_t)value_3400))]);
+                int32_t value_3402 = (a->lanes)[((int64_t)(((uint64_t)block * (uint64_t)(per)) + (uint64_t)((int32_t)((k)[value_3400]))))];
+                (*value_3401) = value_3402;
+                value_3400 = (int64_t)((uint64_t)value_3400 + UINT64_C(1));
             }
             block = (int64_t)((uint64_t)block + UINT64_C(1));
         }
     } else if (id == 58) {
         int32_t parts[32] = {0};
-        int32_t value_3402 = 0;
+        int32_t value_3403 = 0;
         {
-            int32_t value_3404 = ak;
-            if (value_3404 == 8) {
-                value_3402 = 32;
-                goto value_3403;
+            int32_t value_3405 = ak;
+            if (value_3405 == 8) {
+                value_3403 = 32;
+                goto value_3404;
             }
-            if (value_3404 == 9) {
-                value_3402 = 64;
-                goto value_3403;
+            if (value_3405 == 9) {
+                value_3403 = 64;
+                goto value_3404;
             }
-            value_3402 = (int32_t)ZiShl32(8, (uint64_t)((value_3404 / 2)), 32);
-        value_3403: ;
+            value_3403 = (int32_t)ZiShl32(8, (uint64_t)((value_3405 / 2)), 32);
+        value_3404: ;
         }
-        int32_t bits = value_3402;
-        int32_t value_3405 = 0;
+        int32_t bits = value_3403;
+        int32_t value_3406 = 0;
         {
-            int32_t value_3407 = r;
-            if (value_3407 == 8) {
-                value_3405 = 32;
-                goto value_3406;
+            int32_t value_3408 = r;
+            if (value_3408 == 8) {
+                value_3406 = 32;
+                goto value_3407;
             }
-            if (value_3407 == 9) {
-                value_3405 = 64;
-                goto value_3406;
+            if (value_3408 == 9) {
+                value_3406 = 64;
+                goto value_3407;
             }
-            value_3405 = (int32_t)ZiShl32(8, (uint64_t)((value_3407 / 2)), 32);
-        value_3406: ;
+            value_3406 = (int32_t)ZiShl32(8, (uint64_t)((value_3408 / 2)), 32);
+        value_3407: ;
         }
-        if (value_3405 < bits) {
-            int32_t value_3408 = 0;
+        if (value_3406 < bits) {
+            int32_t value_3409 = 0;
             {
-                int32_t value_3410 = r;
-                if (value_3410 == 8) {
-                    value_3408 = 32;
-                    goto value_3409;
+                int32_t value_3411 = r;
+                if (value_3411 == 8) {
+                    value_3409 = 32;
+                    goto value_3410;
                 }
-                if (value_3410 == 9) {
-                    value_3408 = 64;
-                    goto value_3409;
+                if (value_3411 == 9) {
+                    value_3409 = 64;
+                    goto value_3410;
                 }
-                value_3408 = (int32_t)ZiShl32(8, (uint64_t)((value_3410 / 2)), 32);
-            value_3409: ;
+                value_3409 = (int32_t)ZiShl32(8, (uint64_t)((value_3411 / 2)), 32);
+            value_3410: ;
             }
-            bits = value_3408;
+            bits = value_3409;
         }
         int32_t total = zir_lower_SimdParts(s, a, bits, &(parts[0]));
         zir_lower_SimdFromParts(s, &(parts[0]), total, bits, r, &(out[0]));
     } else if (id == 59) {
         int64_t lane = 0LL;
         while (lane < (int64_t)(an)) {
-            bool value_3411 = false;
+            bool value_3412 = false;
             {
-                int32_t value_3413 = ak;
-                value_3411 = value_3413 >= 8;
+                int32_t value_3414 = ak;
+                value_3412 = value_3414 >= 8;
             }
-            if (value_3411 == true) {
-                int32_t* value_3414 = &(out[lane]);
-                int32_t value_3415 = zir_lower_SimdFloatToInt(s, (a->lanes)[lane], ak, r);
-                (*value_3414) = value_3415;
+            if (value_3412 == true) {
+                int32_t* value_3415 = &(out[lane]);
+                int32_t value_3416 = zir_lower_SimdFloatToInt(s, (a->lanes)[lane], ak, r);
+                (*value_3415) = value_3416;
             } else {
-                int32_t* value_3416 = &(out[lane]);
-                AssemblySimd* value_3417 = s;
-                int32_t value_3418 = (a->lanes)[lane];
-                int32_t value_3419 = 0;
+                int32_t* value_3417 = &(out[lane]);
+                AssemblySimd* value_3418 = s;
+                int32_t value_3419 = (a->lanes)[lane];
+                int32_t value_3420 = 0;
                 {
-                    AssemblySimd* value_3421 = value_3417;
-                    int32_t value_3422 = value_3418;
-                    int32_t value_3423 = rt;
-                    value_3419 = zir_lower_Convert(value_3421->program, value_3421->function, value_3422, value_3423, value_3421->span);
+                    AssemblySimd* value_3422 = value_3418;
+                    int32_t value_3423 = value_3419;
+                    int32_t value_3424 = rt;
+                    value_3420 = zir_lower_Convert(value_3422->program, value_3422->function, value_3423, value_3424, value_3422->span);
                 }
-                (*value_3416) = value_3419;
+                (*value_3417) = value_3420;
             }
             lane = (int64_t)((uint64_t)lane + UINT64_C(1));
         }
@@ -31901,17 +31522,17 @@ zir_lower_Simd(AssemblyProgram* program, AssemblyFunction* function, ZirExpr* ex
             if (id == 61) {
                 offset = (int64_t)(rn);
             }
-            int32_t* value_3424 = &(out[lane]);
-            (*value_3424) = (a->lanes)[((int64_t)((uint64_t)lane + (uint64_t)offset))];
+            int32_t* value_3425 = &(out[lane]);
+            (*value_3425) = (a->lanes)[((int64_t)((uint64_t)lane + (uint64_t)offset))];
             lane = (int64_t)((uint64_t)lane + UINT64_C(1));
         }
     } else if (id == 62) {
         int64_t lane = 0LL;
         while (lane < (int64_t)(an)) {
-            int32_t* value_3425 = &(out[lane]);
-            (*value_3425) = (a->lanes)[lane];
-            int32_t* value_3426 = &(out[((int64_t)((uint64_t)(an) + (uint64_t)lane))]);
-            (*value_3426) = (b->lanes)[lane];
+            int32_t* value_3426 = &(out[lane]);
+            (*value_3426) = (a->lanes)[lane];
+            int32_t* value_3427 = &(out[((int64_t)((uint64_t)(an) + (uint64_t)lane))]);
+            (*value_3427) = (b->lanes)[lane];
             lane = (int64_t)((uint64_t)lane + UINT64_C(1));
         }
     } else if (id == 63 || id == 64) {
@@ -31919,38 +31540,38 @@ zir_lower_Simd(AssemblyProgram* program, AssemblyFunction* function, ZirExpr* ex
         while (block < (int64_t)(blocks)) {
             int64_t lane = 0LL;
             while (true) {
-                int64_t value_3427 = (int64_t)((per / 2));
-                if (!(lane < value_3427)) { break; }
+                int64_t value_3428 = (int64_t)((per / 2));
+                if (!(lane < value_3428)) { break; }
                 int64_t from = (int64_t)(((uint64_t)block * (uint64_t)(per)) + (uint64_t)lane);
                 if (id == 64) {
                     from = (int64_t)((uint64_t)(((uint64_t)block * (uint64_t)(per)) + (uint64_t)lane) + (uint64_t)((per / 2)));
                 }
-                int32_t* value_3428 = &(out[((int64_t)(((uint64_t)block * (uint64_t)(per)) + (uint64_t)(UINT64_C(2) * (uint64_t)lane)))]);
-                (*value_3428) = (a->lanes)[from];
-                int64_t value_3429 = (int64_t)((uint64_t)(((uint64_t)block * (uint64_t)(per)) + (uint64_t)(UINT64_C(2) * (uint64_t)lane)) + UINT64_C(1));
-                int32_t* value_3430 = &(out[value_3429]);
-                (*value_3430) = (b->lanes)[from];
+                int32_t* value_3429 = &(out[((int64_t)(((uint64_t)block * (uint64_t)(per)) + (uint64_t)(UINT64_C(2) * (uint64_t)lane)))]);
+                (*value_3429) = (a->lanes)[from];
+                int64_t value_3430 = (int64_t)((uint64_t)(((uint64_t)block * (uint64_t)(per)) + (uint64_t)(UINT64_C(2) * (uint64_t)lane)) + UINT64_C(1));
+                int32_t* value_3431 = &(out[value_3430]);
+                (*value_3431) = (b->lanes)[from];
                 lane = (int64_t)((uint64_t)lane + UINT64_C(1));
             }
             block = (int64_t)((uint64_t)block + UINT64_C(1));
         }
     } else {
-        AssemblyProgram* value_3431 = program;
-        ZirSourceSpan value_3432 = s->span;
-        String value_3433 = StringLiteral("this vector operation is not lowered yet");
-        int32_t value_3434 = 0;
+        AssemblyProgram* value_3432 = program;
+        ZirSourceSpan value_3433 = s->span;
+        String value_3434 = StringLiteral("this vector operation is not lowered yet");
+        int32_t value_3435 = 0;
         {
-            AssemblyProgram* value_3436 = value_3431;
-            ZirSourceSpan value_3437 = value_3432;
-            String value_3438 = value_3433;
-            if (value_3436->failed == 0) {
-                zir_lower_SayTarget(value_3437, StringLiteral("assembly.lower"), value_3438);
+            AssemblyProgram* value_3437 = value_3432;
+            ZirSourceSpan value_3438 = value_3433;
+            String value_3439 = value_3434;
+            if (value_3437->failed == 0) {
+                zir_lower_SayTarget(value_3438, StringLiteral("assembly.lower"), value_3439);
             }
-            int32_t* value_3439 = &(value_3436->failed);
-            (*value_3439) = 1;
-            value_3434 = -1;
+            int32_t* value_3440 = &(value_3437->failed);
+            (*value_3440) = 1;
+            value_3435 = -1;
         }
-        return value_3434;
+        return value_3435;
     }
     if (program->failed != 0) {
         return -1;
@@ -36655,42 +36276,26 @@ zir_lower_ProgramExport(AssemblyProgram* program, ZirModule* module, ZirFunction
         int32_t range_last_42 = (int32_t)((uint32_t)(declared->count) - 1u);
         int32_t index = range_first_42;
         if (index <= range_last_42) for (;;) {
-            int32_t value_33 = index;
-            ZirParameter* value_34 = (void *)0;
-            {
-                ZirParameters* value_36 = declared;
-                int32_t value_37 = value_33;
-                ZirParameter* value_38 = (ZirParameter*)(((size_t)(value_36) + 8));
-                value_34 = &(value_38[value_37]);
-            }
-            ZirParameter* argument = value_34;
-            int32_t value_39 = index;
-            ZirParameter* value_40 = (void *)0;
-            {
-                ZirParameters* value_42 = defined;
-                int32_t value_43 = value_39;
-                ZirParameter* value_44 = (ZirParameter*)(((size_t)(value_42) + 8));
-                value_40 = &(value_44[value_43]);
-            }
-            ZirParameter* parameter = value_40;
-            int32_t value_45 = zir_lower_TypeIn(program, module, argument->value_type, source->span, 0);
-            if (value_45 != zir_lower_TypeIn(program, owner, parameter->value_type, provider->span, 0)) {
-                AssemblyProgram* value_46 = program;
-                ZirSourceSpan value_47 = source->span;
-                String value_48 = StringLiteral("program export signature differs from its foreign declaration");
-                int32_t value_49 = 0;
+            ZirParameter* argument = ir_ZirParameterAt(declared, index);
+            ZirParameter* parameter = ir_ZirParameterAt(defined, index);
+            int32_t value_33 = zir_lower_TypeIn(program, module, (uint8_t*)argument->value_type, source->span, 0);
+            if (value_33 != zir_lower_TypeIn(program, owner, (uint8_t*)parameter->value_type, provider->span, 0)) {
+                AssemblyProgram* value_34 = program;
+                ZirSourceSpan value_35 = source->span;
+                String value_36 = StringLiteral("program export signature differs from its foreign declaration");
+                int32_t value_37 = 0;
                 {
-                    AssemblyProgram* value_51 = value_46;
-                    ZirSourceSpan value_52 = value_47;
-                    String value_53 = value_48;
-                    if (value_51->failed == 0) {
-                        zir_lower_SayTarget(value_52, StringLiteral("assembly.lower"), value_53);
+                    AssemblyProgram* value_39 = value_34;
+                    ZirSourceSpan value_40 = value_35;
+                    String value_41 = value_36;
+                    if (value_39->failed == 0) {
+                        zir_lower_SayTarget(value_40, StringLiteral("assembly.lower"), value_41);
                     }
-                    int32_t* value_54 = &(value_51->failed);
-                    (*value_54) = 1;
-                    value_49 = -1;
+                    int32_t* value_42 = &(value_39->failed);
+                    (*value_42) = 1;
+                    value_37 = -1;
                 }
-                return value_49;
+                return value_37;
             }
             if (index == range_last_42) {
                 break;
@@ -36818,80 +36423,62 @@ zir_lower_Function(AssemblyProgram* program, ZirModule* module, ZirFunction* sou
     ZirParameters* parameters = zir_foreign_zir_lower__CParametersOf(value_38);
     int32_t parameter_count = parameters->count;
     if (native && parameter_count > 0) {
-        ZirParameters* value_41 = parameters;
-        int32_t value_42 = (int32_t)((uint32_t)parameter_count - 1u);
-        ZirParameter* value_43 = (void *)0;
-        {
-            ZirParameters* value_45 = value_41;
-            int32_t value_46 = value_42;
-            ZirParameter* value_47 = (ZirParameter*)(((size_t)(value_45) + 8));
-            value_43 = &(value_47[value_46]);
-        }
-        ZirParameter* last = value_43;
-        uint8_t* value_48 = last->text;
-        uint8_t* value_49 = zir_encoded_foreign_25e8e62fca0eb274____ziran_foreign_49(value_48, services_Keep(StringLiteral("..any")));
-        if (value_49 != ((void *)0)) {
-            bool* value_50 = &(function->result.variadic);
-            (*value_50) = true;
+        ZirParameter* last = ir_ZirParameterAt(parameters, (int32_t)((uint32_t)parameter_count - 1u));
+        uint8_t* value_41 = (uint8_t*)last->text;
+        uint8_t* value_42 = zir_encoded_foreign_25e8e62fca0eb274____ziran_foreign_49(value_41, services_Keep(StringLiteral("..any")));
+        if (value_42 != ((void *)0)) {
+            bool* value_43 = &(function->result.variadic);
+            (*value_43) = true;
             parameter_count = (int32_t)((uint32_t)parameter_count - 1u);
         }
     }
-    void* value_51 = zir_lower_Allocate(program, (size_t)(parameter_count), sizeof(int32_t));
-    int32_t* types = (int32_t*)(value_51);
+    void* value_44 = zir_lower_Allocate(program, (size_t)(parameter_count), sizeof(int32_t));
+    int32_t* types = (int32_t*)(value_44);
     index = 0;
     while (index < parameter_count && program->failed == 0) {
-        ZirParameters* value_52 = parameters;
-        int32_t value_53 = index;
-        ZirParameter* value_54 = (void *)0;
+        ZirParameter* parameter = ir_ZirParameterAt(parameters, index);
+        int32_t* value_45 = &(types[index]);
+        AssemblyProgram* value_46 = program;
+        AssemblyFunction* value_47 = function;
+        uint8_t* value_48 = (uint8_t*)parameter->value_type;
+        ZirSourceSpan value_49 = source->span;
+        int32_t value_50 = 0;
         {
-            ZirParameters* value_56 = value_52;
-            int32_t value_57 = value_53;
-            ZirParameter* value_58 = (ZirParameter*)(((size_t)(value_56) + 8));
-            value_54 = &(value_58[value_57]);
+            AssemblyProgram* value_52 = value_46;
+            AssemblyFunction* value_53 = value_47;
+            uint8_t* value_54 = value_48;
+            ZirSourceSpan value_55 = value_49;
+            value_50 = zir_lower_TypeIn(value_52, value_53->module, value_54, value_55, 0);
         }
-        ZirParameter* parameter = value_54;
-        int32_t* value_59 = &(types[index]);
-        AssemblyProgram* value_60 = program;
-        AssemblyFunction* value_61 = function;
-        uint8_t* value_62 = parameter->value_type;
-        ZirSourceSpan value_63 = source->span;
-        int32_t value_64 = 0;
-        {
-            AssemblyProgram* value_66 = value_60;
-            AssemblyFunction* value_67 = value_61;
-            uint8_t* value_68 = value_62;
-            ZirSourceSpan value_69 = value_63;
-            value_64 = zir_lower_TypeIn(value_66, value_67->module, value_68, value_69, 0);
-        }
-        (*value_59) = value_64;
-        AssemblyBinding value_70 = {0};
-        uint8_t* value_71 = zir_lower_Text(program, parameter->binding_name);
-        value_70.name = value_71;
-        value_70.type = types[index];
-        value_70.value = -1;
-        value_70.storage_type = -1;
-        AssemblyBinding binding = value_70;
+        (*value_45) = value_50;
+        AssemblyBinding value_56 = {0};
+        uint8_t* value_57 = zir_lower_Text(program, (uint8_t*)parameter->binding_name);
+        value_56.name = value_57;
+        value_56.type = types[index];
+        value_56.value = -1;
+        value_56.storage_type = -1;
+        AssemblyBinding binding = value_56;
         zir_lower_Push(program, (RawVector*)(&(function->bindings)), sizeof(AssemblyBinding), (void*)(&(binding)));
         index = (int32_t)((uint32_t)index + 1u);
     }
     SliceParts* parameter_parts = (SliceParts*)(&(function->result.parameters));
-    void** value_72 = &(parameter_parts->data);
-    (*value_72) = (void*)(types);
-    int64_t* value_73 = &(parameter_parts->length);
-    (*value_73) = (int64_t)(parameter_count);
-    bool value_74 = !host && !native;
-    bool value_75 = value_74;
-    if (value_75) {
-        bool value_76 = zir_lower_FunctionVariants(program, function, source, -1, (uint8_t*)source->assembly_text, source->span);
-        value_75 = !value_76;
+    void** value_58 = &(parameter_parts->data);
+    (*value_58) = (void*)(types);
+    int64_t* value_59 = &(parameter_parts->length);
+    (*value_59) = (int64_t)(parameter_count);
+    bool value_60 = !host && !native;
+    bool value_61 = value_60;
+    if (value_61) {
+        bool value_62 = zir_lower_FunctionVariants(program, function, source, -1, (uint8_t*)source->assembly_text, source->span);
+        value_61 = !value_62;
     }
-    if (value_75) {
+    if (value_61) {
         return -1;
     }
     zir_lower_FindAddressed(program, function);
     int32_t identity = program->functions.count;
-    bool value_77 = zir_lower_Push(program, (RawVector*)(&(program->functions)), sizeof(void *), (void*)(&(function)));
-    if (value_77 == false) {
+    bool value_63 = zir_lower_Push(program, (RawVector*)(&(program->functions)), sizeof(void *), (void*)(&(function)));
+    if (value_63 == false) {
         return -1;
     }
     return identity;
@@ -38260,192 +37847,183 @@ zir_lower_BuildDispatch(AssemblyProgram* program, AssemblyExportRoot* roots, int
         uint8_t name[48] = {0};
         int32_t index = 0;
         while (index < parameters->count && program->failed == 0) {
-            ZirParameters* value_60 = parameters;
-            int32_t value_61 = index;
-            ZirParameter* value_62 = (void *)0;
-            {
-                ZirParameters* value_64 = value_60;
-                int32_t value_65 = value_61;
-                ZirParameter* value_66 = (ZirParameter*)(((size_t)(value_64) + 8));
-                value_62 = &(value_66[value_65]);
-            }
-            ZirParameter* parameter = value_62;
-            uint8_t* value_67 = services_Keep(StringLiteral("arg_%d_%d"));
-            zir_encoded_foreign_25e8e62fca0eb274____ziran_foreign_44(&(name[0]), (48) * (sizeof(uint8_t)), value_67, ordinal, index);
+            ZirParameter* parameter = ir_ZirParameterAt(parameters, index);
+            uint8_t* value_60 = services_Keep(StringLiteral("arg_%d_%d"));
+            zir_encoded_foreign_25e8e62fca0eb274____ziran_foreign_44(&(name[0]), (48) * (sizeof(uint8_t)), value_60, ordinal, index);
             int32_t type = ((int32_t *)(signature.parameters).data)[index];
             if (zir_lower_HoldsProcedure(program, type, 0)) {
-                AssemblyProgram* value_68 = program;
-                ZirSourceSpan value_69 = export_span;
-                uint8_t* value_70 = services_Keep(StringLiteral("parameter"));
-                zir_lower_ExportProcedureValue(value_68, value_69, &(root.function->name[0]), value_70, parameter->text);
+                AssemblyProgram* value_61 = program;
+                ZirSourceSpan value_62 = export_span;
+                uint8_t* value_63 = services_Keep(StringLiteral("parameter"));
+                zir_lower_ExportProcedureValue(value_61, value_62, &(root.function->name[0]), value_63, (uint8_t*)parameter->text);
                 return;
             }
-            AssemblyProgram* value_71 = program;
-            ZirModule* value_72 = root.module;
-            uint8_t* value_73 = &(name[0]);
-            uint8_t* value_74 = parameter->value_type;
-            int32_t value_75 = 0;
+            AssemblyProgram* value_64 = program;
+            ZirModule* value_65 = root.module;
+            uint8_t* value_66 = &(name[0]);
+            uint8_t* value_67 = (uint8_t*)parameter->value_type;
+            int32_t value_68 = 0;
             {
-                AssemblyProgram* value_77 = value_71;
-                ZirModule* value_78 = value_72;
-                ZirSourceSpan value_79 = export_span;
-                uint8_t* value_80 = value_73;
-                uint8_t* value_81 = value_74;
-                int32_t value_82 = type;
-                int32_t value_83 = 0;
-                void* value_84 = zir_lower_Allocate(value_77, 1, sizeof(AssemblyFunction));
-                AssemblyFunction* value_85 = (AssemblyFunction*)(value_84);
-                if (value_85 == ((void *)0)) {
-                    value_75 = -1;
-                    goto value_76;
+                AssemblyProgram* value_70 = value_64;
+                ZirModule* value_71 = value_65;
+                ZirSourceSpan value_72 = export_span;
+                uint8_t* value_73 = value_66;
+                uint8_t* value_74 = value_67;
+                int32_t value_75 = type;
+                int32_t value_76 = 0;
+                void* value_77 = zir_lower_Allocate(value_70, 1, sizeof(AssemblyFunction));
+                AssemblyFunction* value_78 = (AssemblyFunction*)(value_77);
+                if (value_78 == ((void *)0)) {
+                    value_68 = -1;
+                    goto value_69;
                 }
-                ZirModule** value_86 = &(value_85->module);
-                (*value_86) = value_78;
-                uint8_t** value_87 = &(value_85->dispatch_type);
-                (*value_87) = value_81;
-                LirFunction* value_88 = &(value_85->result);
-                LirFunction value_89 = {0};
-                AssemblyProgram* value_90 = value_77;
-                int32_t value_91 = zir_lower_Name(value_90, &(value_77->modules), services_Keep(StringLiteral("__zx_module_dispatch")));
-                value_89.module = value_91;
-                String value_92 = zir_lower_Owned(zir_lower_Text(value_77, value_80));
-                value_89.name = value_92;
-                value_89.result = value_82;
-                value_89.calling = LirCalling_Host;
-                value_89.external = true;
-                value_89.entry = -1;
-                int32_t value_93 = zir_lower_Origin(value_77, value_79);
-                value_89.origin = value_93;
-                (*value_88) = value_89;
-                if (value_83 != 0) {
-                    void* value_94 = zir_lower_Allocate(value_77, 1, sizeof(int32_t));
-                    int32_t* value_95 = (int32_t*)(value_94);
-                    if (value_95 == ((void *)0)) {
-                        value_75 = -1;
-                        goto value_76;
+                ZirModule** value_79 = &(value_78->module);
+                (*value_79) = value_71;
+                uint8_t** value_80 = &(value_78->dispatch_type);
+                (*value_80) = value_74;
+                LirFunction* value_81 = &(value_78->result);
+                LirFunction value_82 = {0};
+                AssemblyProgram* value_83 = value_70;
+                int32_t value_84 = zir_lower_Name(value_83, &(value_70->modules), services_Keep(StringLiteral("__zx_module_dispatch")));
+                value_82.module = value_84;
+                String value_85 = zir_lower_Owned(zir_lower_Text(value_70, value_73));
+                value_82.name = value_85;
+                value_82.result = value_75;
+                value_82.calling = LirCalling_Host;
+                value_82.external = true;
+                value_82.entry = -1;
+                int32_t value_86 = zir_lower_Origin(value_70, value_72);
+                value_82.origin = value_86;
+                (*value_81) = value_82;
+                if (value_76 != 0) {
+                    void* value_87 = zir_lower_Allocate(value_70, 1, sizeof(int32_t));
+                    int32_t* value_88 = (int32_t*)(value_87);
+                    if (value_88 == ((void *)0)) {
+                        value_68 = -1;
+                        goto value_69;
                     }
-                    int32_t* value_96 = &((*(value_95)));
-                    (*value_96) = value_83;
-                    Slice* value_97 = &(value_85->result.parameters);
-                    Slice value_98 = zir_lower_S32Items(value_95, 1LL);
-                    (*value_97) = value_98;
+                    int32_t* value_89 = &((*(value_88)));
+                    (*value_89) = value_76;
+                    Slice* value_90 = &(value_78->result.parameters);
+                    Slice value_91 = zir_lower_S32Items(value_88, 1LL);
+                    (*value_90) = value_91;
                 }
-                int32_t value_99 = value_77->functions.count;
-                __type_12c4e6d394eadb38* value_100 = &(value_77->functions);
-                bool value_101 = false;
+                int32_t value_92 = value_70->functions.count;
+                __type_12c4e6d394eadb38* value_93 = &(value_70->functions);
+                bool value_94 = false;
                 {
-                    AssemblyProgram* value_103 = value_77;
-                    __type_12c4e6d394eadb38* value_104 = value_100;
-                    AssemblyFunction* value_105 = value_85;
-                    value_101 = zir_lower_Push(value_103, (RawVector*)(value_104), sizeof(void *), (void*)(&(value_105)));
+                    AssemblyProgram* value_96 = value_70;
+                    __type_12c4e6d394eadb38* value_97 = value_93;
+                    AssemblyFunction* value_98 = value_78;
+                    value_94 = zir_lower_Push(value_96, (RawVector*)(value_97), sizeof(void *), (void*)(&(value_98)));
                 }
-                if (value_101) {
-                    value_75 = value_99;
-                    goto value_76;
+                if (value_94) {
+                    value_68 = value_92;
+                    goto value_69;
                 }
-                value_75 = -1;
-            value_76: ;
+                value_68 = -1;
+            value_69: ;
             }
-            int32_t host = value_75;
-            int32_t* value_106 = &(arguments[index]);
-            int32_t value_107 = zir_lower_Emit(program, entry, LirOp_HostCall, type, (void *)0, 0, host, export_span);
-            (*value_106) = value_107;
+            int32_t host = value_68;
+            int32_t* value_99 = &(arguments[index]);
+            int32_t value_100 = zir_lower_Emit(program, entry, LirOp_HostCall, type, (void *)0, 0, host, export_span);
+            (*value_99) = value_100;
             index = (int32_t)((uint32_t)index + 1u);
         }
         int32_t value = zir_lower_Emit(program, entry, LirOp_Call, signature.result, arguments, parameters->count, called, export_span);
-        uint8_t* value_108 = services_Keep(StringLiteral("result_%d"));
-        zir_encoded_foreign_25e8e62fca0eb274____ziran_foreign_44(&(name[0]), (48) * (sizeof(uint8_t)), value_108, ordinal);
-        uint8_t* value_109 = (void *)0;
+        uint8_t* value_101 = services_Keep(StringLiteral("result_%d"));
+        zir_encoded_foreign_25e8e62fca0eb274____ziran_foreign_44(&(name[0]), (48) * (sizeof(uint8_t)), value_101, ordinal);
+        uint8_t* value_102 = (void *)0;
         if (signature.result != 0) {
-            value_109 = &(root.function->return_type[0]);
+            value_102 = &(root.function->return_type[0]);
         } else {
-            uint8_t* value_110 = services_Keep(StringLiteral("void"));
-            value_109 = value_110;
+            uint8_t* value_103 = services_Keep(StringLiteral("void"));
+            value_102 = value_103;
         }
-        uint8_t* spelling = value_109;
-        bool value_111 = signature.result != 0;
-        if (value_111 && zir_lower_HoldsProcedure(program, signature.result, 0)) {
-            AssemblyProgram* value_112 = program;
-            ZirSourceSpan value_113 = export_span;
-            uint8_t* value_114 = services_Keep(StringLiteral("result"));
-            zir_lower_ExportProcedureValue(value_112, value_113, &(root.function->name[0]), value_114, spelling);
+        uint8_t* spelling = value_102;
+        bool value_104 = signature.result != 0;
+        if (value_104 && zir_lower_HoldsProcedure(program, signature.result, 0)) {
+            AssemblyProgram* value_105 = program;
+            ZirSourceSpan value_106 = export_span;
+            uint8_t* value_107 = services_Keep(StringLiteral("result"));
+            zir_lower_ExportProcedureValue(value_105, value_106, &(root.function->name[0]), value_107, spelling);
             return;
         }
-        AssemblyProgram* value_115 = program;
-        ZirModule* value_116 = root.module;
-        uint8_t* value_117 = &(name[0]);
-        uint8_t* value_118 = spelling;
-        int32_t value_119 = signature.result;
-        int32_t value_120 = 0;
+        AssemblyProgram* value_108 = program;
+        ZirModule* value_109 = root.module;
+        uint8_t* value_110 = &(name[0]);
+        uint8_t* value_111 = spelling;
+        int32_t value_112 = signature.result;
+        int32_t value_113 = 0;
         {
-            AssemblyProgram* value_122 = value_115;
-            ZirModule* value_123 = value_116;
-            ZirSourceSpan value_124 = export_span;
-            uint8_t* value_125 = value_117;
-            uint8_t* value_126 = value_118;
-            int32_t value_127 = 0;
-            int32_t value_128 = value_119;
-            void* value_129 = zir_lower_Allocate(value_122, 1, sizeof(AssemblyFunction));
-            AssemblyFunction* value_130 = (AssemblyFunction*)(value_129);
-            if (value_130 == ((void *)0)) {
-                value_120 = -1;
-                goto value_121;
+            AssemblyProgram* value_115 = value_108;
+            ZirModule* value_116 = value_109;
+            ZirSourceSpan value_117 = export_span;
+            uint8_t* value_118 = value_110;
+            uint8_t* value_119 = value_111;
+            int32_t value_120 = 0;
+            int32_t value_121 = value_112;
+            void* value_122 = zir_lower_Allocate(value_115, 1, sizeof(AssemblyFunction));
+            AssemblyFunction* value_123 = (AssemblyFunction*)(value_122);
+            if (value_123 == ((void *)0)) {
+                value_113 = -1;
+                goto value_114;
             }
-            ZirModule** value_131 = &(value_130->module);
-            (*value_131) = value_123;
-            uint8_t** value_132 = &(value_130->dispatch_type);
-            (*value_132) = value_126;
-            LirFunction* value_133 = &(value_130->result);
-            LirFunction value_134 = {0};
-            AssemblyProgram* value_135 = value_122;
-            int32_t value_136 = zir_lower_Name(value_135, &(value_122->modules), services_Keep(StringLiteral("__zx_module_dispatch")));
-            value_134.module = value_136;
-            String value_137 = zir_lower_Owned(zir_lower_Text(value_122, value_125));
-            value_134.name = value_137;
-            value_134.result = value_127;
-            value_134.calling = LirCalling_Host;
-            value_134.external = true;
-            value_134.entry = -1;
-            int32_t value_138 = zir_lower_Origin(value_122, value_124);
-            value_134.origin = value_138;
-            (*value_133) = value_134;
-            if (value_128 != 0) {
-                void* value_139 = zir_lower_Allocate(value_122, 1, sizeof(int32_t));
-                int32_t* value_140 = (int32_t*)(value_139);
-                if (value_140 == ((void *)0)) {
-                    value_120 = -1;
-                    goto value_121;
+            ZirModule** value_124 = &(value_123->module);
+            (*value_124) = value_116;
+            uint8_t** value_125 = &(value_123->dispatch_type);
+            (*value_125) = value_119;
+            LirFunction* value_126 = &(value_123->result);
+            LirFunction value_127 = {0};
+            AssemblyProgram* value_128 = value_115;
+            int32_t value_129 = zir_lower_Name(value_128, &(value_115->modules), services_Keep(StringLiteral("__zx_module_dispatch")));
+            value_127.module = value_129;
+            String value_130 = zir_lower_Owned(zir_lower_Text(value_115, value_118));
+            value_127.name = value_130;
+            value_127.result = value_120;
+            value_127.calling = LirCalling_Host;
+            value_127.external = true;
+            value_127.entry = -1;
+            int32_t value_131 = zir_lower_Origin(value_115, value_117);
+            value_127.origin = value_131;
+            (*value_126) = value_127;
+            if (value_121 != 0) {
+                void* value_132 = zir_lower_Allocate(value_115, 1, sizeof(int32_t));
+                int32_t* value_133 = (int32_t*)(value_132);
+                if (value_133 == ((void *)0)) {
+                    value_113 = -1;
+                    goto value_114;
                 }
-                int32_t* value_141 = &((*(value_140)));
-                (*value_141) = value_128;
-                Slice* value_142 = &(value_130->result.parameters);
-                Slice value_143 = zir_lower_S32Items(value_140, 1LL);
-                (*value_142) = value_143;
+                int32_t* value_134 = &((*(value_133)));
+                (*value_134) = value_121;
+                Slice* value_135 = &(value_123->result.parameters);
+                Slice value_136 = zir_lower_S32Items(value_133, 1LL);
+                (*value_135) = value_136;
             }
-            int32_t value_144 = value_122->functions.count;
-            __type_12c4e6d394eadb38* value_145 = &(value_122->functions);
-            bool value_146 = false;
+            int32_t value_137 = value_115->functions.count;
+            __type_12c4e6d394eadb38* value_138 = &(value_115->functions);
+            bool value_139 = false;
             {
-                AssemblyProgram* value_148 = value_122;
-                __type_12c4e6d394eadb38* value_149 = value_145;
-                AssemblyFunction* value_150 = value_130;
-                value_146 = zir_lower_Push(value_148, (RawVector*)(value_149), sizeof(void *), (void*)(&(value_150)));
+                AssemblyProgram* value_141 = value_115;
+                __type_12c4e6d394eadb38* value_142 = value_138;
+                AssemblyFunction* value_143 = value_123;
+                value_139 = zir_lower_Push(value_141, (RawVector*)(value_142), sizeof(void *), (void*)(&(value_143)));
             }
-            if (value_146) {
-                value_120 = value_144;
-                goto value_121;
+            if (value_139) {
+                value_113 = value_137;
+                goto value_114;
             }
-            value_120 = -1;
-        value_121: ;
+            value_113 = -1;
+        value_114: ;
         }
-        int32_t host = value_120;
-        int32_t value_151 = 0;
+        int32_t host = value_113;
+        int32_t value_144 = 0;
         if (signature.result != 0) {
-            value_151 = 1;
+            value_144 = 1;
         } else {
-            value_151 = 0;
+            value_144 = 0;
         }
-        zir_lower_Emit(program, entry, LirOp_HostCall, 0, &(value), value_151, host, export_span);
+        zir_lower_Emit(program, entry, LirOp_HostCall, 0, &(value), value_144, host, export_span);
         zir_lower_Emit(program, entry, LirOp_Return, 0, (void *)0, 0, -1, export_span);
         if (program->failed != 0) {
             return;
@@ -39248,7 +38826,7 @@ zir_lower_DescribeNode(AssemblyProgram* program, InterfaceText* text, __type_b6e
     ZirType* record = (void *)0;
     if (zir_foreign_zir_lower__CVectorType(spelling, &(vector)) == 1) {
         class_id = 1;
-        child = zir_lower_DescribeNode(program, text, nodes, module, vector.lane, (int32_t)((uint32_t)depth + 1u));
+        child = zir_lower_DescribeNode(program, text, nodes, module, (uint8_t*)vector.lane, (int32_t)((uint32_t)depth + 1u));
     } else if (zir_foreign_zir_lower__CArrayElementType(spelling, &(element[0]), (size_t)(128LL), &(count)) == 1) {
         class_id = 1;
         child = zir_lower_DescribeNode(program, text, nodes, module, &(element[0]), (int32_t)((uint32_t)depth + 1u));
@@ -39641,15 +39219,8 @@ AssemblyHostInterface(AssemblyProgram* program, size_t* length)
                 node = zir_lower_DescribeNativeNode(program, &(text), &(nodes), ((int32_t *)(function->result.parameters).data)[at], 0);
             } else {
                 if (parameters != ((void *)0)) {
-                    ZirParameters* value_6 = parameters;
-                    ZirParameter* value_7 = (void *)0;
-                    {
-                        ZirParameters* value_9 = value_6;
-                        int32_t value_10 = at;
-                        ZirParameter* value_11 = (ZirParameter*)(((size_t)(value_9) + 8));
-                        value_7 = &(value_11[value_10]);
-                    }
-                    parameter_type = value_7->value_type;
+                    ZirParameter* value_6 = ir_ZirParameterAt(parameters, at);
+                    parameter_type = (uint8_t*)value_6->value_type;
                 }
                 node = zir_lower_DescribeNode(program, &(text), &(nodes), function->module, parameter_type, 0);
             }
@@ -39687,8 +39258,16 @@ AssemblyHostInterface(AssemblyProgram* program, size_t* length)
         zir_lower_PutTab(&(hosts));
         zir_lower_InterfacePut(&(hosts), zir_lower_NumberBytes(&(number[0]), (int64_t)(reads_flag)));
         if (declared != ((void *)0)) {
+            InterfaceText* value_7 = &(hosts);
+            uint8_t* value_8 = &(declared->signature[0]);
+            {
+                InterfaceText* value_10 = value_7;
+                uint8_t* value_11 = value_8;
+                zir_lower_PutTab(value_10);
+                zir_lower_InterfaceSpelling(value_10, value_11);
+            }
             InterfaceText* value_12 = &(hosts);
-            uint8_t* value_13 = &(declared->signature[0]);
+            uint8_t* value_13 = &(declared->args[0]);
             {
                 InterfaceText* value_15 = value_12;
                 uint8_t* value_16 = value_13;
@@ -39696,46 +39275,53 @@ AssemblyHostInterface(AssemblyProgram* program, size_t* length)
                 zir_lower_InterfaceSpelling(value_15, value_16);
             }
             InterfaceText* value_17 = &(hosts);
-            uint8_t* value_18 = &(declared->args[0]);
+            uint8_t* value_18 = &(declared->return_type[0]);
             {
                 InterfaceText* value_20 = value_17;
                 uint8_t* value_21 = value_18;
                 zir_lower_PutTab(value_20);
                 zir_lower_InterfaceSpelling(value_20, value_21);
             }
+        } else if (source != ((void *)0)) {
             InterfaceText* value_22 = &(hosts);
-            uint8_t* value_23 = &(declared->return_type[0]);
+            uint8_t* value_23 = services_Keep(StringLiteral(""));
             {
                 InterfaceText* value_25 = value_22;
                 uint8_t* value_26 = value_23;
                 zir_lower_PutTab(value_25);
                 zir_lower_InterfaceSpelling(value_25, value_26);
             }
-        } else if (source != ((void *)0)) {
             InterfaceText* value_27 = &(hosts);
-            uint8_t* value_28 = services_Keep(StringLiteral(""));
+            uint8_t* value_28 = (void *)0;
             {
-                InterfaceText* value_30 = value_27;
-                uint8_t* value_31 = value_28;
-                zir_lower_PutTab(value_30);
-                zir_lower_InterfaceSpelling(value_30, value_31);
-            }
-            InterfaceText* value_32 = &(hosts);
-            uint8_t* value_33 = (void *)0;
-            {
-                ZirFunction* value_35 = source;
-                if (((uint8_t*)value_35->args_text) != ((void *)0)) {
-                    value_33 = (uint8_t*)value_35->args_text;
-                    goto value_34;
+                ZirFunction* value_30 = source;
+                if (((uint8_t*)value_30->args_text) != ((void *)0)) {
+                    value_28 = (uint8_t*)value_30->args_text;
+                    goto value_29;
                 }
-                value_33 = services_Keep(StringLiteral(""));
-            value_34: ;
+                value_28 = services_Keep(StringLiteral(""));
+            value_29: ;
             }
             {
-                InterfaceText* value_37 = value_32;
-                uint8_t* value_38 = value_33;
-                zir_lower_PutTab(value_37);
-                zir_lower_InterfaceSpelling(value_37, value_38);
+                InterfaceText* value_32 = value_27;
+                uint8_t* value_33 = value_28;
+                zir_lower_PutTab(value_32);
+                zir_lower_InterfaceSpelling(value_32, value_33);
+            }
+            InterfaceText* value_34 = &(hosts);
+            {
+                InterfaceText* value_36 = value_34;
+                uint8_t* value_37 = spelling;
+                zir_lower_PutTab(value_36);
+                zir_lower_InterfaceSpelling(value_36, value_37);
+            }
+        } else {
+            zir_lower_PutTab(&(hosts));
+            zir_lower_PutTab(&(hosts));
+            int64_t value_38 = (int64_t)(function->result.parameters).length;
+            if (value_38 != 0LL) {
+                zir_lower_InterfacePut(&(hosts), services_Keep(StringLiteral("value: ")));
+                zir_lower_InterfaceSpelling(&(hosts), function->dispatch_type);
             }
             InterfaceText* value_39 = &(hosts);
             {
@@ -39744,42 +39330,27 @@ AssemblyHostInterface(AssemblyProgram* program, size_t* length)
                 zir_lower_PutTab(value_41);
                 zir_lower_InterfaceSpelling(value_41, value_42);
             }
-        } else {
-            zir_lower_PutTab(&(hosts));
-            zir_lower_PutTab(&(hosts));
-            int64_t value_43 = (int64_t)(function->result.parameters).length;
-            if (value_43 != 0LL) {
-                zir_lower_InterfacePut(&(hosts), services_Keep(StringLiteral("value: ")));
-                zir_lower_InterfaceSpelling(&(hosts), function->dispatch_type);
-            }
-            InterfaceText* value_44 = &(hosts);
-            {
-                InterfaceText* value_46 = value_44;
-                uint8_t* value_47 = spelling;
-                zir_lower_PutTab(value_46);
-                zir_lower_InterfaceSpelling(value_46, value_47);
-            }
         }
         zir_lower_PutNewline(&(hosts));
         if (((LirCalling)(function->result.calling)) == LirCalling_C) {
             zir_lower_InterfacePut(&(hosts), services_Keep(StringLiteral("native")));
             zir_lower_PutTab(&(hosts));
             zir_lower_InterfacePut(&(hosts), zir_lower_NumberBytes(&(number[0]), (int64_t)(index)));
+            InterfaceText* value_43 = &(hosts);
+            uint8_t* value_44 = services_Keep(function->result.foreign_library);
+            {
+                InterfaceText* value_46 = value_43;
+                uint8_t* value_47 = value_44;
+                zir_lower_PutTab(value_46);
+                zir_lower_InterfaceSpelling(value_46, value_47);
+            }
             InterfaceText* value_48 = &(hosts);
-            uint8_t* value_49 = services_Keep(function->result.foreign_library);
+            uint8_t* value_49 = services_Keep(function->result.foreign_symbol);
             {
                 InterfaceText* value_51 = value_48;
                 uint8_t* value_52 = value_49;
                 zir_lower_PutTab(value_51);
                 zir_lower_InterfaceSpelling(value_51, value_52);
-            }
-            InterfaceText* value_53 = &(hosts);
-            uint8_t* value_54 = services_Keep(function->result.foreign_symbol);
-            {
-                InterfaceText* value_56 = value_53;
-                uint8_t* value_57 = value_54;
-                zir_lower_PutTab(value_56);
-                zir_lower_InterfaceSpelling(value_56, value_57);
             }
             zir_lower_PutNewline(&(hosts));
         }
@@ -39807,31 +39378,31 @@ AssemblyHostInterface(AssemblyProgram* program, size_t* length)
         AssemblyFunction* entry = functions[0];
         if (entry->source != ((void *)0)) {
             zir_lower_InterfacePut(&(hosts), services_Keep(StringLiteral("entry")));
-            InterfaceText* value_58 = &(hosts);
-            ZirFunction* value_59 = entry->source;
-            uint8_t* value_60 = (void *)0;
+            InterfaceText* value_53 = &(hosts);
+            ZirFunction* value_54 = entry->source;
+            uint8_t* value_55 = (void *)0;
             {
-                ZirFunction* value_62 = value_59;
-                if (((uint8_t*)value_62->args_text) != ((void *)0)) {
-                    value_60 = (uint8_t*)value_62->args_text;
-                    goto value_61;
+                ZirFunction* value_57 = value_54;
+                if (((uint8_t*)value_57->args_text) != ((void *)0)) {
+                    value_55 = (uint8_t*)value_57->args_text;
+                    goto value_56;
                 }
-                value_60 = services_Keep(StringLiteral(""));
-            value_61: ;
+                value_55 = services_Keep(StringLiteral(""));
+            value_56: ;
             }
             {
-                InterfaceText* value_64 = value_58;
-                uint8_t* value_65 = value_60;
+                InterfaceText* value_59 = value_53;
+                uint8_t* value_60 = value_55;
+                zir_lower_PutTab(value_59);
+                zir_lower_InterfaceSpelling(value_59, value_60);
+            }
+            InterfaceText* value_61 = &(hosts);
+            uint8_t* value_62 = &(entry->source->return_type[0]);
+            {
+                InterfaceText* value_64 = value_61;
+                uint8_t* value_65 = value_62;
                 zir_lower_PutTab(value_64);
                 zir_lower_InterfaceSpelling(value_64, value_65);
-            }
-            InterfaceText* value_66 = &(hosts);
-            uint8_t* value_67 = &(entry->source->return_type[0]);
-            {
-                InterfaceText* value_69 = value_66;
-                uint8_t* value_70 = value_67;
-                zir_lower_PutTab(value_69);
-                zir_lower_InterfaceSpelling(value_69, value_70);
             }
             zir_lower_PutNewline(&(hosts));
         } else {
@@ -39854,24 +39425,24 @@ AssemblyHostInterface(AssemblyProgram* program, size_t* length)
     zir_foreign_zir_lower__free((void*)(hosts.data));
     if (text.failed != 0 || hosts.failed != 0 || program->failed != 0) {
         if ((text.type)[0] != 0) {
-            ZirSourceSpan value_71 = span;
-            uint8_t* value_72 = services_Keep(StringLiteral("assembly.container"));
-            zir_foreign_zir_lower__Diagnostic(value_71, value_72, services_Keep(StringLiteral("the host interface cannot describe type %s")), &(text.type[0]));
+            ZirSourceSpan value_66 = span;
+            uint8_t* value_67 = services_Keep(StringLiteral("assembly.container"));
+            zir_foreign_zir_lower__Diagnostic(value_66, value_67, services_Keep(StringLiteral("the host interface cannot describe type %s")), &(text.type[0]));
         }
         if ((text.type)[0] == 0 && program->failed == 0) {
             zir_foreign_zir_lower__DiagnosticOutOfMemory();
         }
         zir_foreign_zir_lower__free((void*)(text.data));
-        int32_t* value_73 = &(program->failed);
-        (*value_73) = 1;
+        int32_t* value_68 = &(program->failed);
+        (*value_68) = 1;
         return (void *)0;
     }
-    uint8_t** value_74 = &(program->interface);
-    (*value_74) = text.data;
-    size_t* value_75 = &(program->interface_length);
-    (*value_75) = text.length;
-    size_t* value_76 = &((*(length)));
-    (*value_76) = text.length;
+    uint8_t** value_69 = &(program->interface);
+    (*value_69) = text.data;
+    size_t* value_70 = &(program->interface_length);
+    (*value_70) = text.length;
+    size_t* value_71 = &((*(length)));
+    (*value_71) = text.length;
     return text.data;
 }
 

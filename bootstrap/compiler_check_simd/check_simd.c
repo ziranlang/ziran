@@ -262,63 +262,52 @@ check_simd_named_operation(Checker* c, uint8_t* name)
 static int32_t
 check_simd_constant_position(SimdOp* op, int32_t position)
 {
-    int32_t check_choice_185 = op->shape;
-    while (true) {
-        bool check_switch_185 = true;
-        (void)check_switch_185;
-        if (check_choice_185 == 11 || check_choice_185 == 12 || check_choice_185 == 6) {
-            int32_t value_0 = 0;
-            if (position == 1) {
-                value_0 = 1;
-            }
-            return value_0;
-        } else if (check_choice_185 == 7) {
-            int32_t value_1 = 0;
-            if (position == 2) {
-                value_1 = 1;
-            }
-            return value_1;
-        } else if (check_choice_185 == 27) {
-            int32_t value_2 = 0;
-            if (position >= 1) {
-                value_2 = 1;
-            }
-            return value_2;
-        } else {
-            return 0;
+    bool value_0 = ((SimdShape)(op->shape)) == SimdShape_SIMD_LANE || ((SimdShape)(op->shape)) == SimdShape_SIMD_WITH_LANE;
+    if (value_0 || ((SimdShape)(op->shape)) == SimdShape_SIMD_BYTE_SHIFT) {
+        int32_t value_1 = 0;
+        if (position == 1) {
+            value_1 = 1;
         }
-        break;
+        return value_1;
     }
-    abort();
+    if (((SimdShape)(op->shape)) == SimdShape_SIMD_ALIGN) {
+        int32_t value_2 = 0;
+        if (position == 2) {
+            value_2 = 1;
+        }
+        return value_2;
+    }
+    if (((SimdShape)(op->shape)) == SimdShape_SIMD_SHUFFLE) {
+        int32_t value_3 = 0;
+        if (position >= 1) {
+            value_3 = 1;
+        }
+        return value_3;
+    }
+    return 0;
 }
 
 static int32_t
 check_simd_lane_position(SimdOp* op, int32_t position)
 {
-    int32_t check_choice_186 = op->shape;
-    while (true) {
-        bool check_switch_186 = true;
-        (void)check_switch_186;
-        if (check_choice_186 == 8) {
-            return 1;
-        } else if (check_choice_186 == 9) {
-            int32_t value_0 = 0;
-            if (position == 0) {
-                value_0 = 1;
-            }
-            return value_0;
-        } else if (check_choice_186 == 12) {
-            int32_t value_1 = 0;
-            if (position == 2) {
-                value_1 = 1;
-            }
-            return value_1;
-        } else {
-            return 0;
-        }
-        break;
+    if (((SimdShape)(op->shape)) == SimdShape_SIMD_MAKE) {
+        return 1;
     }
-    abort();
+    if (((SimdShape)(op->shape)) == SimdShape_SIMD_SPLAT) {
+        int32_t value_0 = 0;
+        if (position == 0) {
+            value_0 = 1;
+        }
+        return value_0;
+    }
+    if (((SimdShape)(op->shape)) == SimdShape_SIMD_WITH_LANE) {
+        int32_t value_1 = 0;
+        if (position == 2) {
+            value_1 = 1;
+        }
+        return value_1;
+    }
+    return 0;
 }
 
 static int32_t
@@ -387,7 +376,7 @@ check_simd_check_simd_count(Checker* c, int32_t index, SimdOp* op, int32_t* chil
         SimdOperand* value_1 = &(operand_storage_0[0]);
         SimdOperand value_2 = {0};
         uint8_t* value_3 = check_types_CheckCString(StringLiteral("s64"));
-        value_2.type = value_3;
+        value_2.type = (const char *)(value_3);
         (*value_1) = value_2;
         ZirExpr* value_4 = (void *)0;
         if (count == 1) {
@@ -470,7 +459,7 @@ check_simd_check_simd_count(Checker* c, int32_t index, SimdOp* op, int32_t* chil
         e = (ZirExpr*)(((size_t)(c->fn->exprs) + ((size_t)(index) * sizeof(ZirExpr))));
         if (vector.is_native != 0) {
             const char ** value_25 = &(e->name);
-            uint8_t* value_26 = zir_foreign_check_simd__KeepName(op->checked);
+            uint8_t* value_26 = zir_foreign_check_simd__KeepName((uint8_t*)op->checked);
             (*value_25) = (const char *)(value_26);
         }
     }
@@ -503,7 +492,7 @@ private_check_check_simd_call(Checker* c, int32_t index, uint8_t** result_type)
     S12Array136_u8 display_storage_0_value = {0};
     S12Array136_u8* display_storage_0 = &(display_storage_0_value);
     uint8_t* value_3 = check_types_CheckCString(StringLiteral("Simd.%s"));
-    zir_encoded_foreign_d00dad217ee10e51____ziran_foreign_30((uint8_t*)(&((display_storage_0[0]).items)), (size_t)((uint64_t)(sizeof(S12Array136_u8))), value_3, op->name);
+    zir_encoded_foreign_d00dad217ee10e51____ziran_foreign_30((uint8_t*)(&((display_storage_0[0]).items)), (size_t)((uint64_t)(sizeof(S12Array136_u8))), value_3, (uint8_t*)op->name);
     check_s12_types_S12Set10(result_type, check_types_CheckCString(StringLiteral("")));
     void* value_4 = zir_foreign_check_simd__AllocateOrExit(sizeof(S12Array34_s32));
     S12Array34_s32* children_storage_1 = (S12Array34_s32*)(value_4);
@@ -534,7 +523,7 @@ private_check_check_simd_call(Checker* c, int32_t index, uint8_t** result_type)
             child = (c->fn->exprs[child]).next_sibling;
         }
     }
-    if (op->shape == 32) {
+    if (((SimdShape)(op->shape)) == SimdShape_SIMD_COUNT) {
         int32_t cleanup_return_2 = check_simd_check_simd_count(c, index, op, (int32_t*)(&((children_storage_1[0]).items)), count, checked, (uint8_t*)(&((display_storage_0[0]).items)), result_type);
         zir_encoded_foreign_d00dad217ee10e51____ziran_foreign_33((void*)(children_storage_1));
         return cleanup_return_2;
@@ -576,7 +565,7 @@ private_check_check_simd_call(Checker* c, int32_t index, uint8_t** result_type)
                 zir_encoded_foreign_d00dad217ee10e51____ziran_foreign_33((void*)(children_storage_1));
                 return cleanup_return_3;
             }
-            zir_foreign_check_simd__copy_text((uint8_t*)(&((result_storage_2[0]).items)), (size_t)((uint64_t)(sizeof(S12Array128_u8))), vector.name);
+            zir_foreign_check_simd__copy_text((uint8_t*)(&((result_storage_2[0]).items)), (size_t)((uint64_t)(sizeof(S12Array128_u8))), (uint8_t*)vector.name);
             first = 1;
         }
     }
@@ -612,8 +601,8 @@ private_check_check_simd_call(Checker* c, int32_t index, uint8_t** result_type)
             }
             zir_foreign_check_simd__copy_text((uint8_t*)(&((((types_storage_3[0]).items)[i]).items)), (size_t)((uint64_t)(sizeof(S12Array128_u8))), type);
             int64_t value = 0LL;
-            uint8_t** value_22 = &((((operands_storage_4[0]).items)[i]).type);
-            (*value_22) = (uint8_t*)(&((((types_storage_3[0]).items)[i]).items));
+            const char ** value_22 = &((((operands_storage_4[0]).items)[i]).type);
+            (*value_22) = (const char *)((uint8_t*)(&((((types_storage_3[0]).items)[i]).items)));
             int32_t* value_23 = &((((operands_storage_4[0]).items)[i]).is_constant);
             bool value_24 = zir_foreign_check_simd__bound_expression(c->module, c->fn, child, 0, &(value)) == 1;
             int32_t value_25 = 0;
@@ -668,11 +657,11 @@ private_check_check_simd_call(Checker* c, int32_t index, uint8_t** result_type)
         value_32 = signature;
     }
     if (zir_foreign_check_simd__VectorType(value_32, &(vector)) != 0) {
-        lane = vector.lane;
+        lane = (uint8_t*)vector.lane;
     }
     bool value_33 = operand_count > 0 && zir_foreign_check_simd__VectorType((uint8_t*)(&((((types_storage_3[0]).items)[0]).items)), &(vector)) != 0;
-    if (value_33 && op->shape == 12) {
-        lane = vector.lane;
+    if (value_33 && ((SimdShape)(op->shape)) == SimdShape_SIMD_WITH_LANE) {
+        lane = (uint8_t*)vector.lane;
     }
     {
         int32_t i = 0;
@@ -682,17 +671,78 @@ private_check_check_simd_call(Checker* c, int32_t index, uint8_t** result_type)
             int32_t child = ((children_storage_1[0]).items)[((int32_t)((uint32_t)first + (uint32_t)i))];
             int32_t* value_34 = &((c->fn->exprs[child]).argument_index);
             (*value_34) = i;
-            if (check_simd_constant_position(op, i) != 0) {
-                bool value_35 = (int32_t)(((ZirExprKind)((c->fn->exprs[child]).kind))) != 2;
-                if (value_35 || zir_foreign_check_simd__strcmp((uint8_t*)(&((((types_storage_3[0]).items)[i]).items)), check_types_CheckCString(StringLiteral("s64"))) != 0) {
+            SimdOp* value_35 = op;
+            int32_t value_36 = 0;
+            {
+                SimdOp* value_38 = value_35;
+                int32_t value_39 = i;
+                bool value_40 = ((SimdShape)(value_38->shape)) == SimdShape_SIMD_LANE || ((SimdShape)(value_38->shape)) == SimdShape_SIMD_WITH_LANE;
+                if (value_40 || ((SimdShape)(value_38->shape)) == SimdShape_SIMD_BYTE_SHIFT) {
+                    int32_t value_41 = 0;
+                    if (value_39 == 1) {
+                        value_41 = 1;
+                    }
+                    value_36 = value_41;
+                    goto value_37;
+                }
+                if (((SimdShape)(value_38->shape)) == SimdShape_SIMD_ALIGN) {
+                    int32_t value_42 = 0;
+                    if (value_39 == 2) {
+                        value_42 = 1;
+                    }
+                    value_36 = value_42;
+                    goto value_37;
+                }
+                if (((SimdShape)(value_38->shape)) == SimdShape_SIMD_SHUFFLE) {
+                    int32_t value_43 = 0;
+                    if (value_39 >= 1) {
+                        value_43 = 1;
+                    }
+                    value_36 = value_43;
+                    goto value_37;
+                }
+                value_36 = 0;
+            value_37: ;
+            }
+            if (value_36 != 0) {
+                bool value_44 = (int32_t)(((ZirExprKind)((c->fn->exprs[child]).kind))) != 2;
+                if (value_44 || zir_foreign_check_simd__strcmp((uint8_t*)(&((((types_storage_3[0]).items)[i]).items)), check_types_CheckCString(StringLiteral("s64"))) != 0) {
                     check_simd_fold_constant(c, child, (((operands_storage_4[0]).items)[i]).value);
                 }
             } else {
-                if (check_simd_lane_position(op, i) != 0) {
-                    bool value_36 = check_simd_settle_lane(c, child, (uint8_t*)(&((((types_storage_3[0]).items)[i]).items)), lane) != 0;
-                    if (!value_36) {
-                        int32_t* value_37 = &(c->failed);
-                        (*value_37) = 1;
+                SimdOp* value_45 = op;
+                int32_t value_46 = 0;
+                {
+                    SimdOp* value_48 = value_45;
+                    int32_t value_49 = i;
+                    if (((SimdShape)(value_48->shape)) == SimdShape_SIMD_MAKE) {
+                        value_46 = 1;
+                        goto value_47;
+                    }
+                    if (((SimdShape)(value_48->shape)) == SimdShape_SIMD_SPLAT) {
+                        int32_t value_50 = 0;
+                        if (value_49 == 0) {
+                            value_50 = 1;
+                        }
+                        value_46 = value_50;
+                        goto value_47;
+                    }
+                    if (((SimdShape)(value_48->shape)) == SimdShape_SIMD_WITH_LANE) {
+                        int32_t value_51 = 0;
+                        if (value_49 == 2) {
+                            value_51 = 1;
+                        }
+                        value_46 = value_51;
+                        goto value_47;
+                    }
+                    value_46 = 0;
+                value_47: ;
+                }
+                if (value_46 != 0) {
+                    bool value_52 = check_simd_settle_lane(c, child, (uint8_t*)(&((((types_storage_3[0]).items)[i]).items)), lane) != 0;
+                    if (!value_52) {
+                        int32_t* value_53 = &(c->failed);
+                        (*value_53) = 1;
                         int32_t cleanup_return_8 = 1;
                         zir_encoded_foreign_d00dad217ee10e51____ziran_foreign_33((void*)(operands_storage_4));
                         zir_encoded_foreign_d00dad217ee10e51____ziran_foreign_33((void*)(types_storage_3));
@@ -700,11 +750,11 @@ private_check_check_simd_call(Checker* c, int32_t index, uint8_t** result_type)
                         return cleanup_return_8;
                     }
                 } else {
-                    bool value_38 = zir_foreign_check_simd__strcmp((uint8_t*)(&((((types_storage_3[0]).items)[i]).items)), check_types_CheckCString(StringLiteral("integer"))) != 0;
-                    if (!value_38) {
-                        const char ** value_39 = &((c->fn->exprs[child]).type);
-                        uint8_t* value_40 = zir_foreign_check_simd__KeepName(check_types_CheckCString(StringLiteral("s64")));
-                        (*value_39) = (const char *)(value_40);
+                    bool value_54 = zir_foreign_check_simd__strcmp((uint8_t*)(&((((types_storage_3[0]).items)[i]).items)), check_types_CheckCString(StringLiteral("integer"))) != 0;
+                    if (!value_54) {
+                        const char ** value_55 = &((c->fn->exprs[child]).type);
+                        uint8_t* value_56 = zir_foreign_check_simd__KeepName(check_types_CheckCString(StringLiteral("s64")));
+                        (*value_55) = (const char *)(value_56);
                     }
                 }
             }
@@ -713,23 +763,23 @@ private_check_check_simd_call(Checker* c, int32_t index, uint8_t** result_type)
     }
     e = (ZirExpr*)(((size_t)(c->fn->exprs) + ((size_t)(index) * sizeof(ZirExpr))));
     if (!(c->inference_only != 0)) {
-        const char ** value_41 = &(e->name);
-        uint8_t* value_42 = zir_foreign_check_simd__KeepName(op->checked);
-        (*value_41) = (const char *)(value_42);
+        const char ** value_57 = &(e->name);
+        uint8_t* value_58 = zir_foreign_check_simd__KeepName((uint8_t*)op->checked);
+        (*value_57) = (const char *)(value_58);
         if (first != 0) {
-            int32_t* value_43 = &(e->first_child);
-            int32_t value_44 = 0;
+            int32_t* value_59 = &(e->first_child);
+            int32_t value_60 = 0;
             if (count > 1) {
-                value_44 = ((children_storage_1[0]).items)[1];
+                value_60 = ((children_storage_1[0]).items)[1];
             } else {
-                value_44 = -1;
+                value_60 = -1;
             }
-            (*value_43) = value_44;
+            (*value_59) = value_60;
         }
     }
-    const char ** value_45 = &(e->type);
-    uint8_t* value_46 = zir_foreign_check_simd__KeepName(signature);
-    (*value_45) = (const char *)(value_46);
+    const char ** value_61 = &(e->type);
+    uint8_t* value_62 = zir_foreign_check_simd__KeepName(signature);
+    (*value_61) = (const char *)(value_62);
     check_s12_types_S12Set10(result_type, (uint8_t*)e->type);
     int32_t cleanup_return_9 = 1;
     zir_encoded_foreign_d00dad217ee10e51____ziran_foreign_33((void*)(operands_storage_4));
@@ -816,7 +866,7 @@ check_simd_check_native_vectors(Checker* c, ZirFunction* fn)
         while (i < parameters->count) {
             bool check_loop_191 = true;
             (void)check_loop_191;
-            uint8_t* type = (parameters->items.items[i]).type;
+            uint8_t* type = (uint8_t*)(parameters->items[i]).type;
             if (zir_foreign_check_simd__HoldsNativeVector(type) != 0) {
                 zir_foreign_check_simd__error(c, fn->span, (uint8_t*)(&((inside_storage_0[0]).items)), type);
             } else {
@@ -832,7 +882,7 @@ check_simd_check_native_vectors(Checker* c, ZirFunction* fn)
                         uint8_t* value_8 = check_types_CheckCString(StringLiteral("a #foreign or #program_export procedure cannot take a native vector"));
                         value_6 = value_8;
                     }
-                    zir_foreign_check_simd__error(value_4, value_5, value_6, (parameters->items.items[i]).name);
+                    zir_foreign_check_simd__error(value_4, value_5, value_6, (uint8_t*)(parameters->items[i]).name);
                 }
             }
             check_s12_types_S12Post2(&(i));
@@ -906,7 +956,7 @@ private_check_check_simd_procedure(Checker* c, ZirFunction* fn)
         while (i < parameters->count) {
             bool check_loop_194 = true;
             (void)check_loop_194;
-            uint8_t* type = (parameters->items.items[i]).type;
+            uint8_t* type = (uint8_t*)(parameters->items[i]).type;
             if (type != (uint8_t*)(((void *)0)) && (int32_t)((int8_t)(type[0])) == 46 && (int32_t)((int8_t)(type[1])) == 46) {
                 Checker* value_4 = c;
                 ZirSourceSpan value_5 = fn->span;
@@ -916,7 +966,7 @@ private_check_check_simd_procedure(Checker* c, ZirFunction* fn)
                     Checker* value_6 = c;
                     ZirSourceSpan value_7 = fn->span;
                     uint8_t* value_8 = check_types_CheckCString(StringLiteral("a #target procedure cannot take a 256-bit vector by value; pass it in an array or through a pointer"));
-                    zir_foreign_check_simd__error(value_6, value_7, value_8, (parameters->items.items[i]).name);
+                    zir_foreign_check_simd__error(value_6, value_7, value_8, (uint8_t*)(parameters->items[i]).name);
                 }
             }
             check_s12_types_S12Post2(&(i));

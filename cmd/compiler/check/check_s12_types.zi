@@ -339,22 +339,6 @@ RewriteTypeApplicationsBuffers :: struct {
     canonical: S12Array4096_u8
 }
 
-SimdOp :: struct {
-    id: s32
-    name: *u8
-    snake: *u8
-    checked: *u8
-    shape: s32
-    lanes: u32
-    type_argument: s32
-}
-
-SimdOperand :: struct {
-    type: *u8
-    is_constant: s32
-    value: s64
-}
-
 BorrowTypeAnswer :: struct {
     module: *IR.ZirModule
     type: *u8

@@ -284,34 +284,6 @@ ParameterType :: (fn: *ZirFunction, index: s32) -> *u8 {
 }
 ParameterUsing :: (fn: *ZirFunction, index: s32) -> bool { return ParameterAt(fn, index).is_using != 0 }
 
-// zir.h's ExprWalk: every expression of one tree, depth first. PENDING must
-// have room for every expression of the function.
-WalkFirst :: (walk: *ZirExprWalk, root: s32) -> s32 {
-    walk.count = 0
-    WalkPush(walk, root)
-    return WalkNext(walk)
-}
-
-WalkPush :: (walk: *ZirExprWalk, index: s32) {
-    if index >= 0 && index < walk.fn.expr_count && walk.count < walk.fn.expr_count {
-        walk.pending[walk.count] = index
-        walk.count += 1
-    }
-}
-
-WalkNext :: (walk: *ZirExprWalk) -> s32 {
-    if walk.count == 0 { return -1 }
-    walk.count -= 1
-    index := walk.pending[walk.count]
-    expr := *walk.fn.exprs[index]
-    WalkPush(walk, expr.next_sibling)
-    WalkPush(walk, expr.third)
-    WalkPush(walk, expr.right)
-    WalkPush(walk, expr.left)
-    WalkPush(walk, expr.first_child)
-    return index
-}
-
 TypeRange :: (type: *u8, out: *Range) -> bool {
     if type == null { return false }
     name := CText(Canonical(type))
@@ -427,10 +399,10 @@ SupportedStatement :: (st: *ZirStmt) -> bool {
 MarkUnknown :: (f: *RangeFacts, root: s32) -> bool {
     walk := ZirExprWalk.{fn = f.fn, pending = cast(*s32)Allocate(f.fn.expr_count, size_of(s32)), count = 0}
     if walk.pending == null { return false }
-    x := WalkFirst(*walk, root)
+    x := IR.ExprWalkFirst(*walk, root)
     while x >= 0 {
         if f.binding_of[x] >= 0 { f.unknown[f.binding_of[x]] = 1 }
-        x = WalkNext(*walk)
+        x = IR.ExprWalkNext(*walk)
     }
     Release(walk.pending)
     return true
@@ -581,7 +553,7 @@ ResolveScopes :: (f: *RangeFacts, scope: *Scope, walk: *ZirExprWalk, opens: *s32
         f.prev_guard[s] = guards[open_count]
         if f.loop_of[s] >= 0 && fn.stmts[f.loop_of[s]].kind != ZirStmtKind.WHILE { f.loop_of[s] = f.loop_of[f.loop_of[s]] }
         for r: 0..1 {
-            x := WalkFirst(walk, roots[r])
+            x := IR.ExprWalkFirst(walk, roots[r])
             while x >= 0 {
                 expr := *fn.exprs[x]
                 f.statement_of[x] = s
@@ -591,7 +563,7 @@ ResolveScopes :: (f: *RangeFacts, scope: *Scope, walk: *ZirExprWalk, opens: *s32
                     found := ScopeFind(scope, expr.name)
                     if found >= 0 { f.binding_of[x] = found }
                 }
-                x = WalkNext(walk)
+                x = IR.ExprWalkNext(walk)
             }
         }
         if st.kind == ZirStmtKind.DECL && st.name != null {

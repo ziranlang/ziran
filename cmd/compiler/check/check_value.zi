@@ -1004,16 +1004,16 @@ template_parameters_at_use :: (module: *IR.ZirModule, owner: *IR.ZirModule, fn: 
         while check_loop_90 := (i < (parameters).count) {
             type_storage_0_value: CheckArray128_u8
             type_storage_0 := *type_storage_0_value
-            if ((((parameters).items).items[i]).name == cast(*u8)((null))) {
+            if (((parameters).items[i]).name == cast(*u8)((null))) {
                 CompilerFree(cast(*void)(mapped))
                 return 0
             }
-            copy_text(cast(*u8)(*((type_storage_0[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), (((parameters).items).items[i]).type)
+            copy_text(cast(*u8)(*((type_storage_0[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), ((parameters).items[i]).type)
             if !(template_type_at_use(module, owner, fn, callee, cast(*u8)(*((type_storage_0[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8))) != 0) {
                 CompilerFree(cast(*void)(mapped))
                 return 0
             }
-            wrote: s32 = snprintf(cast(*u8)(cast(usize)(mapped) + cast(usize)(used) * size_of(u8)), (cast(usize)(4096) - used), CheckCString("%s%s: %s"), (ifx (i != 0) then CheckCString(", ") else CheckCString("")), (((parameters).items).items[i]).name, cast(*u8)(*((type_storage_0[0]).items)))
+            wrote: s32 = snprintf(cast(*u8)(cast(usize)(mapped) + cast(usize)(used) * size_of(u8)), (cast(usize)(4096) - used), CheckCString("%s%s: %s"), (ifx (i != 0) then CheckCString(", ") else CheckCString("")), ((parameters).items[i]).name, cast(*u8)(*((type_storage_0[0]).items)))
             if ((wrote < 0) || (cast(usize)(wrote) >= (cast(usize)(4096) - used))) {
                 CompilerFree(cast(*void)(mapped))
                 return 0
@@ -2195,8 +2195,8 @@ slot_signature_equal :: (left_owner: *IR.ZirModule, left: *IR.ZirType, right_own
     right_parameters := ParametersOf(*right.body[0])
     if left_parameters.count != right_parameters.count { return false }
     for i: 0..left_parameters.count - 1 {
-        left_type := left_parameters.items.items[i].type
-        right_type := right_parameters.items.items[i].type
+        left_type := left_parameters.items[i].type
+        right_type := right_parameters.items[i].type
         if left_type == null || right_type == null || !slot_part_equal(left_owner, left_type, right_owner, right_type) { return false }
     }
     return true
@@ -2291,8 +2291,8 @@ contextual_slot :: (c: *Checker, index: s32, expected: *u8) {
     {
         i: s32 = 0
         while check_loop_98 := ((matches != 0) && (i < (wanted).count)) {
-            actual_type: *u8 = (((actual).items).items[i]).type
-            wanted_type: *u8 = (((wanted).items).items[i]).type
+            actual_type: *u8 = ((actual).items[i]).type
+            wanted_type: *u8 = ((wanted).items[i]).type
             if ((actual_type == cast(*u8)((null))) || (wanted_type == cast(*u8)((null)))) {
                 matches = 0
                 break check_loop_98

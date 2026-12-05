@@ -3,7 +3,6 @@ using IR :: #import, file "../ir/ir.zi";
 using Support :: #import, file "context_types.zi";
 using Parser :: #import, file "../frontend/parse_types.zi";
 S14 :: #import, file "../frontend/parse_s14_types.zi";
-Check :: #import, file "../check/check_types.zi";
 Text :: #import, file "../support/source_text.zi";
 #import, file "../host/foreign.zi";
 #scope_file
@@ -756,22 +755,25 @@ parameter_slot :: (kept: *u8) -> usize {
 }
 
 #scope_file
-split_parameters :: (text: *u8) -> *Check.ZirParameters {
+split_parameters :: (text: *u8) -> *IR.ZirParameters {
     parts: *Parser.ParserArray4096_u8 = null
     count: s32 = 0
     if ((skip_ws(text))[0] != 0) {
         parts = cast(*Parser.ParserArray4096_u8)(AllocateOrExit((cast(usize)(64) * cast(usize)size_of(Parser.ParserArray4096_u8))))
         count = split_top_level(text, cast(*u8)(*((parts)[0]).items[0]), 64, cast(usize)size_of(Parser.ParserArray4096_u8))
     }
-    list: *Check.ZirParameters = cast(*Check.ZirParameters)(AllocateOrExit((S15ParametersHeaderSize() + (cast(usize)(count) * cast(usize)size_of(Check.ZirParameter)))))
+    list: *IR.ZirParameters = cast(*IR.ZirParameters)(AllocateOrExit((S15ParametersHeaderSize() + (cast(usize)(count) * cast(usize)size_of(IR.ZirParameter)))))
     (list).count = count
     {
         i: s32 = 0
         while check_loop_41 := (i < count) {
-            parameter: *Check.ZirParameter = cast(*Check.ZirParameter)(cast(usize)(cast(*Check.ZirParameter)(cast(usize)(list) + S15ParametersHeaderSize())) + cast(usize)(i) * size_of(Check.ZirParameter))
+            parameter: *IR.ZirParameter = cast(*IR.ZirParameter)(cast(usize)(cast(*IR.ZirParameter)(cast(usize)(list) + S15ParametersHeaderSize())) + cast(usize)(i) * size_of(IR.ZirParameter))
             (parameter).text = KeepText(cast(*u8)(*((parts)[i]).items[0]))
-            (parameter).name = S15SupportSet6(*((parameter).type), null)
-            (parameter).binding_name = S15SupportSet6(*((parameter).value_type), S15SupportSet6(*((parameter).default_value), null))
+            parameter.name = null
+            parameter.type = null
+            parameter.binding_name = null
+            parameter.value_type = null
+            parameter.default_value = null
             (parameter).is_using = 0
             colon: *u8 = strchr(cast(*u8)(*((parts)[i]).items[0]), 58)
             if (colon != cast(*u8)((null))) {
@@ -802,7 +804,7 @@ split_parameters :: (text: *u8) -> *Check.ZirParameters {
 }
 
 #scope_file
-ParametersOf_persistent :: (text: *u8) -> *Check.ZirParameters {
+ParametersOf_persistent :: (text: *u8) -> *IR.ZirParameters {
     parameters := context_parameters()
     kept: *u8 = KeepText(text)
     while check_loop_42 := (S15FlagTake(cast(*void)(*(text_parameter_lock))) != 0) {
@@ -810,11 +812,11 @@ ParametersOf_persistent :: (text: *u8) -> *Check.ZirParameters {
     if (((((parameters)[0])).count * cast(usize)(2)) >= (((parameters)[0])).slots) {
         old_slots: usize = (((parameters)[0])).slots
         old_texts: **u8 = (((parameters)[0])).texts
-        old_lists: **Check.ZirParameters = (((parameters)[0])).lists
+        old_lists: **IR.ZirParameters = (((parameters)[0])).lists
         (((parameters)[0])).slots = (ifx (old_slots != 0) then (old_slots * cast(usize)(2)) else cast(usize)(1024))
         (((parameters)[0])).texts = cast(**u8)(CompilerCalloc((((parameters)[0])).slots, cast(usize)size_of(*u8)))
-        (((parameters)[0])).lists = cast(**Check.ZirParameters)(CompilerCalloc((((parameters)[0])).slots, cast(usize)size_of(*Check.ZirParameters)))
-        if (((((parameters)[0])).texts == cast(**u8)((null))) || ((((parameters)[0])).lists == cast(**Check.ZirParameters)((null)))) {
+        (((parameters)[0])).lists = cast(**IR.ZirParameters)(CompilerCalloc((((parameters)[0])).slots, cast(usize)size_of(*IR.ZirParameters)))
+        if (((((parameters)[0])).texts == cast(**u8)((null))) || ((((parameters)[0])).lists == cast(**IR.ZirParameters)((null)))) {
             DiagnosticOutOfMemory()
             exit(1)
         }
@@ -838,7 +840,7 @@ ParametersOf_persistent :: (text: *u8) -> *Check.ZirParameters {
         ((((parameters)[0])).lists)[slot] = split_parameters(kept)
         S15SupportPost4(*((((parameters)[0])).count))
     }
-    list: *Check.ZirParameters = ((((parameters)[0])).lists)[slot]
+    list: *IR.ZirParameters = ((((parameters)[0])).lists)[slot]
     S15FlagClear(cast(*void)(*(text_parameter_lock)))
     return list
     unreachable
@@ -865,7 +867,7 @@ DecodeStringLiteral :: (source: *u8, out: *u8, capacity: usize, length: *usize) 
 }
 
 #scope_file
-print_format_pieces :: (format: *u8, pieces: *Check.PrintPiece, capacity: s32, buffers: *PrintFormatPiecesBuffers) -> s32 {
+print_format_pieces :: (format: *u8, pieces: *IR.PrintPiece, capacity: s32, buffers: *PrintFormatPiecesBuffers) -> s32 {
     length: usize
     if !(DecodeStringLiteral(format, cast(*u8)(*(((buffers).bytes).items)), cast(usize)size_of(Parser.ParserArray4096_u8), *(length)) != 0) {
         return (-1)
@@ -886,7 +888,7 @@ print_format_pieces :: (format: *u8, pieces: *Check.PrintPiece, capacity: s32, b
                 return (-1)
             }
             ((pieces)[count]).is_argument = cast(s32)((step).argument)
-            memcpy(cast(*void)(cast(*u8)(*((((pieces)[count]).literal).items))), cast(*void)(cast(*u8)(*(((buffers).literal).items))), (strlen(cast(*u8)(*(((buffers).literal).items))) + cast(usize)(1)))
+            memcpy(cast(*void)*pieces[count].literal[0], cast(*void)*buffers.literal.items[0], strlen(*buffers.literal.items[0]) + 1)
             S15SupportPost1(*(count))
             at = (step).next
         }
@@ -896,7 +898,7 @@ print_format_pieces :: (format: *u8, pieces: *Check.PrintPiece, capacity: s32, b
 
 #scope_export
 #program_export "PrintFormatPieces"
-PrintFormatPieces :: (format: *u8, pieces: *Check.PrintPiece, capacity: s32) -> s32 {
+PrintFormatPieces :: (format: *u8, pieces: *IR.PrintPiece, capacity: s32) -> s32 {
     buffers: *PrintFormatPiecesBuffers = cast(*PrintFormatPiecesBuffers)(AllocateOrExit(cast(usize)size_of(PrintFormatPiecesBuffers)))
     returned: s32 = print_format_pieces(format, pieces, capacity, buffers)
     CompilerFree(cast(*void)(buffers))
@@ -1110,9 +1112,9 @@ OperatorOfProcedure :: (name: *u8) -> *u8 {
 
 #scope_export
 #program_export "ParametersOf"
-ParametersOf :: (text: *u8) -> *Check.ZirParameters {
+ParametersOf :: (text: *u8) -> *IR.ZirParameters {
     memory: *void = CompilerMemoryPause()
-    result: *Check.ZirParameters = ParametersOf_persistent(text)
+    result: *IR.ZirParameters = ParametersOf_persistent(text)
     CompilerMemoryResume(memory)
     return result
     unreachable

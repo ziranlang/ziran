@@ -107,7 +107,7 @@ DocumentStore :: struct {
 
 ParameterLists :: struct {
     texts: **u8
-    lists: **Check.ZirParameters
+    lists: **IR.ZirParameters
     count: usize
     slots: usize
 }

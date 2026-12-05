@@ -23,7 +23,7 @@ FindType :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.Zir
 FindVisibleLaw :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.ZirLaw #foreign compiler "FindVisibleLaw";
 FreeBoundCondition :: (condition: *void) #foreign compiler "FreeBoundCondition";
 MapPrimitiveName :: (name: *u8) -> s32 #foreign compiler "MapPrimitiveName";
-ParametersOf :: (text: *u8) -> *Check.ZirParameters #foreign compiler "ParametersOf";
+ParametersOf :: (text: *u8) -> *IR.ZirParameters #foreign compiler "ParametersOf";
 PrepareBoundCondition :: (module: *IR.ZirModule, source: *u8, span: IR.ZirSourceSpan, names: *CoreArray128_u8, types: *CoreArray128_u8, count: s32) -> *void #foreign compiler "PrepareBoundCondition";
 PrepareLawProofs :: (programs: **IR.ZirProgram, count: s32) -> s32 #foreign compiler "PrepareLawProofs";
 ProfileEnd :: (phase: *u8, started: u64) #foreign compiler "ProfileEnd";
@@ -392,12 +392,12 @@ evaluate_abi_law :: (module: *IR.ZirModule, law: *IR.ZirLaw, detail: *u8, size: 
         snprintf(detail, size, ParserCString("%s is foreign; its ABI is the host contract"), cast(*u8)(*((law).payload)))
         return 2
     }
-    parameters: *Check.ZirParameters = ParametersOf(FunctionArgs(fn))
+    parameters: *IR.ZirParameters = ParametersOf(FunctionArgs(fn))
     count = (parameters).count
     {
         p: s32 = 0
         while check_loop_8 := (p < count) {
-            type: *u8 = ((cast(*Check.ZirParameter)(*(parameters).items.items[0]))[p]).type
+            type: *u8 = ((cast(*IR.ZirParameter)(*(parameters).items[0]))[p]).type
             if ((type == cast(*u8)((null))) || !(portable_signature_type(module, type, 0) != 0)) {
                 snprintf(detail, size, ParserCString("%s parameter %d is outside the portable ABI"), cast(*u8)(*((law).payload)), p)
                 return 1
@@ -1251,12 +1251,12 @@ binding_type :: (fn: *IR.ZirFunction, before: s32, name: *u8) -> *u8 {
             ParserPost7(*(s))
         }
     }
-    parameters: *Check.ZirParameters = ParametersOf(FunctionArgs(fn))
+    parameters: *IR.ZirParameters = ParametersOf(FunctionArgs(fn))
     {
         p: s32 = 0
         while check_loop_50 := (p < (parameters).count) {
-            if ((((cast(*Check.ZirParameter)(*(parameters).items.items[0]))[p]).binding_name != cast(*u8)((null))) && (strcmp(((cast(*Check.ZirParameter)(*(parameters).items.items[0]))[p]).binding_name, name) == 0)) {
-                return ((cast(*Check.ZirParameter)(*(parameters).items.items[0]))[p]).value_type
+            if ((((cast(*IR.ZirParameter)(*(parameters).items[0]))[p]).binding_name != cast(*u8)((null))) && (strcmp(((cast(*IR.ZirParameter)(*(parameters).items[0]))[p]).binding_name, name) == 0)) {
+                return ((cast(*IR.ZirParameter)(*(parameters).items[0]))[p]).value_type
             }
             ParserPost0(*(p))
         }
@@ -1635,12 +1635,12 @@ parameter_written :: (module: *IR.ZirModule, callee: *IR.ZirFunction, position: 
     if ((depth > 16) || ((callee).is_extern != 0)) {
         return 1
     }
-    parameters: *Check.ZirParameters = ParametersOf(FunctionArgs(callee))
+    parameters: *IR.ZirParameters = ParametersOf(FunctionArgs(callee))
     if ((position < 0) || (position >= (parameters).count)) {
         return 0
     }
-    type: *u8 = ((cast(*Check.ZirParameter)(*(parameters).items.items[0]))[position]).value_type
-    if ((type == cast(*u8)((null))) || (((cast(*Check.ZirParameter)(*(parameters).items.items[0]))[position]).binding_name == cast(*u8)((null)))) {
+    type: *u8 = ((cast(*IR.ZirParameter)(*(parameters).items[0]))[position]).value_type
+    if ((type == cast(*u8)((null))) || (((cast(*IR.ZirParameter)(*(parameters).items[0]))[position]).binding_name == cast(*u8)((null)))) {
         return 1
     }
     type = skip_ws(type)
@@ -1649,7 +1649,7 @@ parameter_written :: (module: *IR.ZirModule, callee: *IR.ZirFunction, position: 
     }
     views: CoreArray64__u8
     view_count: s32 = 0
-    (views).items[ParserPost0(*(view_count))] = ((cast(*Check.ZirParameter)(*(parameters).items.items[0]))[position]).binding_name
+    (views).items[ParserPost0(*(view_count))] = ((cast(*IR.ZirParameter)(*(parameters).items[0]))[position]).binding_name
     {
         changed: s32 = 1
         while check_loop_69 := (changed != 0) {

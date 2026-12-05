@@ -13,7 +13,6 @@ ZxRun :: #import, file "compiler/runtime/zx_run.zi";
 ExecLink :: #import, file "compiler/runtime/exec_link.zi";
 Host :: #import, file "compiler/host/host_api.zi";
 BundleMod :: #import, file "compiler/link/zx_bundle.zi";
-Check :: #import, file "compiler/check/check_types.zi";
 NativeArtifacts :: #import, file "compiler/runtime/zx_native_artifacts.zi";
 BuildScript :: #import "std/compiler_build"
 Package :: #import "package_common"
@@ -52,7 +51,7 @@ LinkImports :: (programs: **IR.ZirProgram, count: s32) -> s32 #foreign compiler 
 BindHostProvider :: (program: *IR.ZirProgram, binding: *u8) -> s32 #foreign compiler "BindHostProvider";
 BindHostModule :: (program: *IR.ZirProgram, module: *u8) -> s32 #foreign compiler "BindHostModule";
 CompilerConfigureTarget :: (backend: s32, os: s32, cpu: s32) #foreign compiler "CompilerConfigureTarget";
-ParametersOf :: (text: *u8) -> *Check.ZirParameters #foreign compiler "ParametersOf";
+ParametersOf :: (text: *u8) -> *IR.ZirParameters #foreign compiler "ParametersOf";
 SymbolLookupsChanged :: () #foreign compiler "SymbolLookupsChanged";
 AssemblyPrintLir :: (program: *Lowered.LirProgram, output: *void) -> s32 #foreign compiler "AssemblyPrintLir";
 GeneratedOutputOpen :: (path: *u8, temporary: *u8, size: usize) -> *void #foreign compiler "GeneratedOutputOpen";
@@ -332,8 +331,8 @@ PrepareModuleLink :: (program: *IR.ZirProgram, library: *u8, records: *LinkRecor
         }
         parameters := ParametersOf(cast(*u8)*declaration.args)
         if parameters == null || parameters.count == 0 ||
-           parameters.items.items[0].value_type == null ||
-           strcmp(parameters.items.items[0].value_type, CStr("u64")) != 0 {
+           parameters.items[0].value_type == null ||
+           strcmp(parameters.items[0].value_type, CStr("u64")) != 0 {
             Diagnostic(declaration.span, CStr("zx.module-import"),
                        CStr("module import must take a u64 handle as its first parameter"))
             return 0

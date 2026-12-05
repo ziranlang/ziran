@@ -5,6 +5,7 @@ CheckConditions :: (graph: *Graph) -> bool {
     if graph.failed { return false }
     while true {
         progressed := false
+        if !Environment.ExpandModuleAvailability(graph.environment, *progressed) { return false }
         after: s64 = -1
         while true {
             at := Environment.NextCondition(graph.environment, after)
@@ -13,7 +14,7 @@ CheckConditions :: (graph: *Graph) -> bool {
             state := graph.environment.guards[at]
             source := Source(graph, state.instance)
             condition := source.guards[state.source_index]
-            guard := Environment.Guard(graph.environment, state.instance, condition.evaluation_guard)
+            guard := Environment.ConditionGuard(graph.environment, at)
             if guard < 0 { return Healthy(graph, condition.span) }
             site := Site.{instance = state.instance, owner = -1, statement = -1, depth = -1, guard = guard}
             found := false
@@ -30,7 +31,7 @@ CheckConditions :: (graph: *Graph) -> bool {
             defer DisposeResult(*values)
             if !Visit(graph, *values, site, condition.expr_root) { return false }
             if values.pending { continue }
-            if !RequireUnique(graph, *values, condition.span) { return false }
+            if !RequireUnique(graph, *values, condition.span) || !RequireCoverage(graph, *values, guard, condition.span) { return false }
             decision: s32 = 0
             for value: values.values[:] {
                 converted: Bound
@@ -40,10 +41,12 @@ CheckConditions :: (graph: *Graph) -> bool {
                 decision = Decisions.Any(*graph.environment.boolean, decision,
                     Decisions.All(*graph.environment.boolean, value.guard, truth))
             }
-            if !Healthy(graph, condition.span) || !Environment.BindCondition(graph.environment, at, decision) { return false }
+            if !Healthy(graph, condition.span) || !Environment.BindCondition(graph.environment, at, decision, guard) { return false }
             progressed = true
         }
-        if Environment.ConditionsComplete(graph.environment) { return true }
+        if !Healthy(graph, graph.environment.modules[0].module.span) ||
+            !Environment.ExpandModuleAvailability(graph.environment, *progressed) { return false }
+        if Environment.ConditionsComplete(graph.environment) { return Environment.BindModuleAvailability(graph.environment) }
         if !progressed {
             empty: IR.ZirSourceSpan
             return Fail(graph, empty, "source conditions have unresolved semantic or module argument dependencies")

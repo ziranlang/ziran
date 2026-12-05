@@ -191,10 +191,12 @@ runs natively.
   analysis. An explicit input-root inventory and a Boolean fixed point over
   import edges restrict declaration, root-body and assertion evidence to each
   module's availability, joining every path without enumerating profiles.
-  Local conditions and module parameters are still bound before this closure;
-  checking them only where the module is available requires dependency-aware
-  condition admission, and source-only imports still pass through configured
-  parsing. The report is not a checked export certificate. Quantified record
+  Condition coverage and import reachability grow together: known true/false
+  regions admit a condition only where its module and evaluation context are
+  available, and additional paths revisit only newly admitted regions. Module
+  arguments still bind before admission, and source-only imports still pass
+  through configured parsing. The report is not a checked export certificate.
+  Quantified record
   declarations, enum attributes, overload-set validity, laws
   and resource-bearing globals still require proofs independent of an empty
   body worklist.

@@ -111,7 +111,7 @@ CollectReferencedBodyFlow :: (graph: *Graph, report: *BodyReferenceReport) -> bo
             return Fail(graph, empty, "referenced source-body declaration is missing")
         }
         node := Source(graph, identity.instance).functions[identity.function - 1]
-        declared := Environment.Guard(graph.environment, identity.instance, node.guard)
+        declared := Environment.MaskGuard(graph.environment, identity.instance, node.guard, guard)
         if declared < 0 { return Healthy(graph, node.syntax.span) && Fail(graph, node.syntax.span, "referenced source-body guard is unavailable") }
         if !Decisions.Implies(*graph.environment.boolean, guard, declared) {
             return Fail(graph, node.syntax.span, "referenced source body is unavailable under part of its use guard")

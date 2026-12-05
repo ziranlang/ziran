@@ -298,9 +298,10 @@ CheckBodyExpressions :: (graph: *Graph, report: *BodyExpressionReport, instance:
         return Fail(graph, graph.environment.modules[instance].module.span, "invalid source body expression request")
     }
     node := source.functions[function - 1]
-    declared := Environment.Guard(graph.environment, instance, node.guard)
+    if guard < 0 { guard = Environment.ModuleGuard(graph.environment, instance, node.guard) }
+    declared := Environment.MaskGuard(graph.environment, instance, node.guard, guard)
+    if declared == -2 { report.pending = true; return true }
     if declared < 0 { return Healthy(graph, node.syntax.span) }
-    if guard < 0 { guard = declared }
     if cast(s64)guard >= graph.environment.boolean.decisions.count { return Fail(graph, node.syntax.span, "source body use guard is missing") }
     guard = Decisions.All(*graph.environment.boolean, guard, declared)
     report.instance = instance; report.function = function; report.guard = guard; report.specialization = specialization

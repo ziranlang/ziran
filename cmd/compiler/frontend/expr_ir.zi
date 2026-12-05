@@ -192,7 +192,8 @@ ExprStructureFunction :: (fn: *IR.ZirFunction, module: *IR.ZirModule) {
             statement.lhs_root = ParseSourceExpr(fn, module, parts.lhs, PartSpan(text, parts.lhs, statement.span), "", i, 0)
         }
         if parts.has_value {
-            expected := ifx statement.kind == IR.ZirStmtKind.DECL then IR.CText(statement.type) else ""
+            expected := ifx statement.kind == IR.ZirStmtKind.DECL ||
+                (fn.is_global_initializer != 0 && statement.kind == .ASSIGN) then IR.CText(statement.type) else ""
             statement.expr_root = ParseSourceExpr(fn, module, parts.value, PartSpan(text, parts.value, statement.span), expected, i, 0)
         }
     }

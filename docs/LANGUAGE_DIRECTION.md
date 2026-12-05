@@ -247,8 +247,9 @@ captured values into the callable; `Scoped(F)` borrows the captured places for
 calls within their lexical scope, including writes. Captures follow the same
 ownership, borrow and escape rules as native TypeScript arrows, and lower to
 the same checked closure IR, so source and saved IR behave alike on every
-target. Literals in file-scope initializers, record field defaults and
-polymorphic procedures are the next step and are rejected for now.
+target. File-scope initializers can contain noncapturing literals, including
+record and array members; references to globals read their current storage.
+Literals in polymorphic procedures and record field defaults remain unsupported.
 Procedure type results are checked across the portable runtime and generated
 targets. `#c_call` procedure types use C callback pointers in native C
 output and may be stored in native records. A named Ziran function with

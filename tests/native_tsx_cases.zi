@@ -80,6 +80,15 @@ ActionProps :: struct { action: Transform; value: float64; }
 OwnedActionProps :: struct { action: Owned(Domain.Action); value: float64; }
 ScopeProps :: struct { children: Scoped(Visit); }
 trace: s32;
+literalSeed: float64 = 2;
+literalGlobal: Transform = (value: float64) -> float64 { return value + literalSeed };
+literalOwned: Owned(Domain.Action) = (value: float64) -> float64 { return value + 5 };
+literalRecord: ActionProps = .{action = (value: float64) -> float64 { return value + 4 }, value = 1};
+literalArray: [2]Transform = .[(value: float64) -> float64 { return value + 1 }, (value: float64) -> float64 { return value + 2 }];
+literalMultiline: Transform = (value: float64) -> float64 {
+    inner: Transform = (input: float64) -> float64 { return input + 3 }
+    return inner(value)
+};
 Apply :: (props: ActionProps) -> float64 { return props.action(props.value) }
 ApplyOwned :: (props: OwnedActionProps) -> float64 { return props.action(props.value) }
 Scope :: (props: ScopeProps) { props.children() }
@@ -96,6 +105,10 @@ TextAction :: () -> Owned(Domain.Action) {
     return (value: float64) -> float64 { return value + cast(float64)TextView(label).count }
 }
 Run :: () -> s32 {
+    if literalGlobal(40) != 42 || literalOwned(37) != 42 || literalMultiline(39) != 42 || Apply(literalRecord) != 5 ||
+        literalArray[0](41) != 42 || literalArray[1](40) != 42 { return 18 }
+    literalSeed = 3
+    if literalGlobal(39) != 42 { return 19 }
     snapshot := Domain.Snapshot()
     recordDelta: s64 = 8
     recordAction: Owned(Domain.RecordAction) = (instance: Domain.Instance) { Domain.MarkRecord(recordDelta) }
@@ -2201,7 +2214,6 @@ main :: (argc: s32, argv: **u8) -> s32 {
         !LiteralReject(*test, root, "literal_capture_write", "main :: () -> s32 {\n    value: float64 = 1\n    action: Owned(Action) = () -> float64 {\n        value = 2\n        return value\n    }\n    return 0\n}", "callback captures are immutable snapshots") ||
         !LiteralReject(*test, root, "literal_capture_move", "main :: () -> s32 { text: Text = TextCopy(\"owned\"); action: Owned(Action) = () -> float64 { return cast(float64)TextView(text).count }; return cast(s32)TextView(text).count }", "after moving") ||
         !LiteralReject(*test, root, "literal_callback", "Step :: #type (value: float64) -> float64;\nmain :: () -> s32 { action: Step = (value: bool) -> float64 { return 1 }; return 0 }", "does not match slot signature") ||
-        !LiteralReject(*test, root, "literal_file_scope", "handler: Action = () -> float64 { return 1 };\n", "procedure literals are supported in procedure bodies") ||
         !LiteralReject(*test, root, "literal_polymorphic", "Each :: (value: $T) -> s32 { action: Action = () -> float64 { return 1 }; return 0 }", "procedure literals in polymorphic procedures are not supported yet") ||
         !LiteralReject(*test, root, "literal_directive", "main :: () -> s32 { action := #closure zi_closure_1; return 0 }", "unknown expression directive #closure") ||
         !TsxReject(*test, root, "closing", "interface Props { children: string[]; } function Item(props: Props): s32 { return s32(0); } export function main(): s32 { return <Item>text</Other>; }", "TS17002") { return 1 }

@@ -87,6 +87,7 @@ normalized_array :: (module: *IR.ZirModule, type: *u8) -> *u8 #foreign compiler 
 normalize_function_arrays :: (module: *IR.ZirModule, fn: *IR.ZirFunction) -> s32 #foreign compiler "private_check_normalize_function_arrays";
 normalize_record_arrays :: (module: *IR.ZirModule, templates_only: s32) -> s32 #foreign compiler "private_check_normalize_record_arrays";
 normalize_type_applications :: (module: *IR.ZirModule) -> s32 #foreign compiler "private_check_normalize_type_applications";
+canonical_field :: (module: *IR.ZirModule, field: *u8, capacity: usize, span: IR.ZirSourceSpan) -> s32 #foreign compiler "private_check_canonical_field";
 opened_file_enum :: (module: *IR.ZirModule, name: *u8, span: IR.ZirSourceSpan, value: *s64) -> s32 #foreign compiler "private_check_opened_file_enum";
 order_local_types :: (module: *IR.ZirModule) -> s32 #foreign compiler "private_check_order_local_types";
 reserve_compound_constants :: (module: *IR.ZirModule, fn: *IR.ZirFunction) -> s32 #foreign compiler "private_check_reserve_compound_constants";
@@ -941,6 +942,9 @@ CheckPrograms_with_buffers :: (programs: **IR.ZirProgram, count: s32, buffers: *
                                 continue check_loop_70
                             }
                             select_lookup_file(module, (global).span)
+                            // Callable contexts must be concrete before checking their
+                            // initializers, including Owned/Scoped applications.
+                            if canonical_field(module, *global.type[0], size_of(type_of(global.type)), global.span) == 0 { return 0 }
                             memset(cast(*void)(*((buffers).raw)), 0, cast(usize)(cast(u64)size_of(IR.ZirFunction)))
                             raw_root: s32 = ParseExpr(*((buffers).raw), module, (global).init, (global).span)
                             literal_initializer: s32 = cast(s32)((raw_root >= 0) && (cast(s32)(((((buffers).raw).exprs)[raw_root]).kind) == 12))
@@ -1098,9 +1102,14 @@ CheckPrograms_with_buffers :: (programs: **IR.ZirProgram, count: s32, buffers: *
                                     return 0
                                 }
                                 startup: *IR.ZirFunction = ModuleAddFunction(module, cast(*u8)(*((name_storage_1[0]).items)), CheckCString(""), CheckCString("void"), 0, (global).span)
-                                if ((startup == cast(*IR.ZirFunction)((null))) || (FunctionAddStmt(startup, cast(IR.ZirStmtKind)(4), cast(*u8)(*(((buffers).assignment).items)), (global).span) == cast(*IR.ZirStmt)((null)))) {
+                                if startup == null { return 0 }
+                                initialization := FunctionAddStmt(startup, .ASSIGN, cast(*u8)*buffers.assignment.items[0], global.span)
+                                if initialization == null {
                                     return 0
                                 }
+                                // Keep the declaration's context when its initializer
+                                // becomes a startup assignment (notably for .[...]).
+                                initialization.type = KeepCName(*global.type[0])
                                 (startup).is_global_initializer = 1
                                 (startup).is_file_private = 1
                                 (global).init = CheckCString("")

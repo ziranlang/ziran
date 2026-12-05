@@ -77,8 +77,8 @@ line when the work lands. Keep detail in the referenced plan.
   (ASSEMBLY/README.md); then measure
   the Records kernel against C on Alpha (receipt
   wasm-tier-alpha-2026-11-15-native.json).
-- Procedure literals in file-scope initializers, record field defaults and
-  polymorphic procedure bodies (each rejected today). Test: add those
+- Procedure literals in polymorphic procedure bodies and record field defaults
+  (record defaults themselves are unsupported today). Test: add those
   positions to the `.zi` closure module in `tests/native_tsx_cases.zi` on C,
   Go, the engine, native and Wasm from source and saved IR.
 - Metaprogramming gaps: generated local procedure declarations and literals

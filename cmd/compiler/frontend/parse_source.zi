@@ -872,15 +872,16 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
                 die_at(Span(cast(*u8)*buffers.rel.items[0], line_no, trimmed_column), ParserCString("unknown expression directive #closure"))
                 unreachable
             }
-            if closure_depth > 0 || (mode == 2 && fn != null && local_depth == 0 && active_source != 0 && compile_condition_line == 0) {
-                if hoist_procedure_literals(trimmed, fn, *closure_depth, *closure_count, *tables.deferred, cast(*u8)*buffers.rel.items[0], line_no, cast(*u8)*buffers.line.items[0]) {
+            if closure_depth > 0 || (local_depth == 0 && active_source != 0 && compile_condition_line == 0 &&
+                (mode == 2 && fn != null || mode == 0 && looks_like_function_header(trimmed) == 0)) {
+                if hoist_procedure_literals(trimmed, ifx mode == 2 then fn else null, *closure_depth, *closure_count, *tables.deferred, cast(*u8)*buffers.rel.items[0], line_no, cast(*u8)*buffers.line.items[0]) {
                     snprintf(cast(*u8)*buffers.raw.items[0], size_of(ParserArray16384_u8), ParserCString("%s"), cast(*u8)*buffers.line.items[0])
                     trimmed = trim(cast(*u8)*buffers.raw.items[0])
                     if trimmed[0] == 0 { continue loop_96 }
                 }
-            } else if active_source != 0 && compile_condition_line == 0 && local_depth == 0 &&
-                looks_like_function_header(trimmed) == 0 && Source.FindProcedureLiteral(IR.CText(trimmed)).begin >= 0 {
-                die_at(Span(cast(*u8)*buffers.rel.items[0], line_no, trimmed_column), ParserCString("procedure literals are supported in procedure bodies; file-scope initializers and record field defaults are not yet"))
+            } else if mode == 1 && active_source != 0 && compile_condition_line == 0 &&
+                Source.FindProcedureLiteral(IR.CText(trimmed)).begin >= 0 {
+                die_at(Span(cast(*u8)*buffers.rel.items[0], line_no, trimmed_column), ParserCString("record field defaults are not supported; fields start at zero"))
                 unreachable
             }
             if (pending_len == 0) {
@@ -889,6 +890,7 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
             }
             pending_end_column = source_end_column_for_trimmed(cast(*u8)(*(((buffers).raw).items)), trimmed)
             pending_len = append_pending_line(buffers, pending_len, cast(u8)(10), trimmed, Span(cast(*u8)(*(((buffers).rel).items)), pending_start_line, pending_start_column))
+            if closure_depth > 0 && mode != 2 { continue loop_96 }
             header_line: s32 = 0
             w0_storage_20 := cast(*ParserArray16_u8)AllocateOrExit(size_of(ParserArray16_u8))
             defer CompilerFree(cast(*void)w0_storage_20)
@@ -2376,7 +2378,7 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
         return null
     }
     module = *program.modules[0]
-    if !fragment { mark_procedure_literals(module) }
+    if !fragment { mark_procedure_literals(module, closure_count) }
     relative_path := cast(*u8)*buffers.rel.items[0]
     if uses_formatting != 0 {
         ensure_source_import(module, relative_path, ParserCString("std/format"), ParserCString("format"), ParserCString("#import \"std/format\";"))
@@ -3393,7 +3395,7 @@ hoist_procedure_literals :: (line: *u8, fn: *IR.ZirFunction, depth: *s32, count:
         }
         literal := Source.FindProcedureLiteral(text)
         if literal.begin < 0 { break }
-        if fn.is_template != 0 {
+        if fn != null && fn.is_template != 0 {
             die_at(span, ParserCString("procedure literals in polymorphic procedures are not supported yet")); unreachable
         }
         changed = true
@@ -3430,31 +3432,29 @@ hoist_procedure_literals :: (line: *u8, fn: *IR.ZirFunction, depth: *s32, count:
     return true
 }
 
-mark_procedure_literals :: (module: *IR.ZirModule) {
-    function_count := module.function_count
-    for owner: cast(s32)0..function_count - 1 {
-        expression_count := module.functions[owner].expr_count
-        for index: cast(s32)0..expression_count - 1 {
-            value := module.functions[owner].exprs[index]
-            if value.kind != .OWNED_LAMBDA || value.first_child >= 0 { continue }
-            name := IR.CText(value.name)
-            literal: s32 = -1
-            for candidate: cast(s32)0..module.function_count - 1 {
-                if IR.CText(*module.functions[candidate].name[0]) == name { literal = candidate }
-            }
-            if literal < 0 { die_at(value.span, ParserCString("procedure literal body is missing: %s"), value.name); unreachable }
-            module.functions[literal].is_native_arrow = 1
-            module.functions[literal].is_public = 0
-            module.functions[literal].is_file_private = 1
-            drop: [48]u8
-            unused snprintf(*drop[0], size_of(type_of(drop)), ParserCString("%s_drop"), value.name)
-            release := ModuleAddFunction(module, KeepName(*drop[0]), KeepParameters(ParserCString("__tsx_state: *u8")),
-                KeepName(ParserCString("void")), 0, module.functions[literal].span)
-            if release == null { die_at(value.span, ParserCString("cannot allocate procedure literal cleanup")); unreachable }
-            release.from_ir = 1
-            release.is_file_private = 1
-            SymbolLookupsChanged()
+mark_procedure_literals :: (module: *IR.ZirModule, count: s32) {
+    // Global initializers are parsed into executable graphs after the source
+    // parser has finished, so mark every literal recorded by the hoister.
+    for index: cast(s32)1..count {
+        name: [32]u8
+        unused snprintf(*name[0], size_of(type_of(name)), ParserCString("zi_closure_%d"), index)
+        literal: s32 = -1
+        for candidate: cast(s32)0..module.function_count - 1 {
+            if strcmp(*module.functions[candidate].name[0], *name[0]) == 0 { literal = candidate }
         }
+        if literal < 0 { die_at(module.span, ParserCString("procedure literal body is missing: %s"), *name[0]); unreachable }
+        span := module.functions[literal].span
+        module.functions[literal].is_native_arrow = 1
+        module.functions[literal].is_public = 0
+        module.functions[literal].is_file_private = 1
+        drop: [48]u8
+        unused snprintf(*drop[0], size_of(type_of(drop)), ParserCString("%s_drop"), *name[0])
+        release := ModuleAddFunction(module, KeepName(*drop[0]), KeepParameters(ParserCString("__tsx_state: *u8")),
+            KeepName(ParserCString("void")), 0, span)
+        if release == null { die_at(span, ParserCString("cannot allocate procedure literal cleanup")); unreachable }
+        release.from_ir = 1
+        release.is_file_private = 1
+        SymbolLookupsChanged()
     }
 }
 

@@ -17,7 +17,8 @@ ModuleView :: struct {
 GuardState :: struct {
     instance: s32
     source_index: s32
-    decision: s32
+    decision: s32  // known true region; never assumes a value outside coverage
+    coverage: s32  // known true or false region
 }
 SymbolKind :: enum s32 { Declaration; Procedure; Import; Parameter; Local; LoopValue; LoopIndex }
 Symbol :: struct {
@@ -131,33 +132,46 @@ GuardShape :: (graph: *Graph, module: *IR.ZirModule) -> bool {
     return true
 }
 
-// Refresh only composes conditions already bound by the semantic visitor.
-// An unresolved condition stays unresolved; it is never selected, guessed,
-// interned by text, or treated as either Boolean terminal.
+// Every guard retains disjoint known-true and known-false regions. Conditions
+// gain coverage only where their module and evaluation environment are known;
+// a later import path can request more without invalidating earlier facts.
+FalseRegion :: (graph: *Graph, state: GuardState) -> s32 {
+    return Decisions.All(*graph.boolean, state.coverage, Decisions.Not(*graph.boolean, state.decision))
+}
+
 Refresh :: (graph: *Graph, instance: s32) -> bool {
     view := graph.modules[instance]
     source := view.module.authored_source
     for index: 0..view.guard_count - 1 {
         at := view.first_guard + index
-        if graph.guards[at].decision >= 0 { continue }
         node := source.guards[index]
-        result: s32 = -1
-        if node.kind == .NOT {
-            left := graph.guards[view.first_guard + node.left].decision
-            if left >= 0 { result = Decisions.Not(*graph.boolean, left) }
+        truth := graph.guards[at].decision
+        coverage := graph.guards[at].coverage
+        if node.kind == .CONDITION {
+            outside := FalseRegion(graph, graph.guards[view.first_guard + node.evaluation_guard])
+            coverage = Decisions.Any(*graph.boolean, coverage, outside)
+        } else if node.kind == .NOT {
+            child := graph.guards[view.first_guard + node.left]
+            truth = FalseRegion(graph, child)
+            coverage = child.coverage
         } else if node.kind == .ALL || node.kind == .ANY {
-            left := graph.guards[view.first_guard + node.left].decision
-            right := graph.guards[view.first_guard + node.right].decision
-            if left >= 0 && right >= 0 {
-                result = ifx node.kind == .ALL then Decisions.All(*graph.boolean, left, right) else Decisions.Any(*graph.boolean, left, right)
-            } else if node.kind == .ALL && (left == 0 || right == 0) {
-                result = 0
-            } else if node.kind == .ANY && (left == 1 || right == 1) {
-                result = 1
+            left := graph.guards[view.first_guard + node.left]
+            right := graph.guards[view.first_guard + node.right]
+            left_false := FalseRegion(graph, left)
+            right_false := FalseRegion(graph, right)
+            false_region: s32 = 0
+            if node.kind == .ALL {
+                truth = Decisions.All(*graph.boolean, left.decision, right.decision)
+                false_region = Decisions.Any(*graph.boolean, left_false, right_false)
+            } else {
+                truth = Decisions.Any(*graph.boolean, left.decision, right.decision)
+                false_region = Decisions.All(*graph.boolean, left_false, right_false)
             }
+            coverage = Decisions.Any(*graph.boolean, truth, false_region)
         }
         if graph.boolean.failed { return Fail(graph, node.span, graph.boolean.detail) }
-        if result >= 0 { graph.guards[at].decision = result }
+        graph.guards[at].decision = truth
+        graph.guards[at].coverage = coverage
     }
     return true
 }
@@ -226,8 +240,9 @@ Initialize :: (graph: *Graph, native: *IR.ProgramSet, loaded: *IR.ZirAuthoredLoa
         view := ModuleView.{module, graph.guards.count, module.authored_source.guard_count}
         if !VecPush(graph.modules, view) { return Fail(graph, module.span, "out of memory recording source module instances") }
         for index: 0..view.guard_count - 1 {
-            decision: s32 = ifx index == 0 then 1 else ifx index == 1 then 0 else -1
-            if !VecPush(graph.guards, GuardState.{instance, index, decision}) {
+            decision: s32 = ifx index == 0 then 1 else 0
+            coverage: s32 = ifx index <= 1 then 1 else 0
+            if !VecPush(graph.guards, GuardState.{instance, index, decision, coverage}) {
                 return Fail(graph, module.span, "out of memory recording checked source guards")
             }
         }
@@ -236,60 +251,74 @@ Initialize :: (graph: *Graph, native: *IR.ProgramSet, loaded: *IR.ZirAuthoredLoa
     return BuildSymbols(graph) && BuildLaws(graph) && BuildScopes(graph)
 }
 
-// Return an unbound condition whose evaluation environment is already bound.
-// The caller resolves its AST in that environment before supplying its
-// canonical predicate/Boolean identity to BindCondition.
-NextCondition :: (graph: *Graph, after: s64 = -1) -> s64 {
-    if graph.failed { return -1 }
-    for at: after + 1..graph.guards.count - 1 {
-        state := graph.guards[at]
-        if state.decision >= 0 { continue }
-        view := graph.modules[state.instance]
-        condition := view.module.authored_source.guards[state.source_index]
-        if condition.kind == .CONDITION && graph.guards[view.first_guard + condition.evaluation_guard].decision >= 0 {
-            return at
-        }
-    }
-    return -1
-}
-
-BindCondition :: (graph: *Graph, condition: s64, decision: s32) -> bool {
+// A condition can become eligible again when another import path expands
+// its module. Only the newly admitted part of its environment is requested.
+ConditionGuard :: (graph: *Graph, condition: s64) -> s32 {
     empty: IR.ZirSourceSpan
-    if graph.failed { return false }
-    if condition < 0 || condition >= graph.guards.count || decision < 0 || cast(s64)decision >= graph.boolean.decisions.count {
-        return Fail(graph, empty, "checked source condition identity is missing")
+    if graph.failed { return -1 }
+    if condition < 0 || condition >= graph.guards.count || graph.module_availability.count != graph.modules.count {
+        unused Fail(graph, empty, "source condition admission has no module environment")
+        return -1
     }
     state := graph.guards[condition]
     view := graph.modules[state.instance]
     node := view.module.authored_source.guards[state.source_index]
-    if node.kind != .CONDITION || state.decision >= 0 ||
-        graph.guards[view.first_guard + node.evaluation_guard].decision < 0 {
-        return Fail(graph, node.span, "source condition was bound outside its guarded environment")
+    if node.kind != .CONDITION {
+        unused Fail(graph, node.span, "source condition admission requires a condition")
+        return -1
     }
-    graph.guards[condition].decision = decision
+    evaluation := graph.guards[view.first_guard + node.evaluation_guard].decision
+    available := Decisions.All(*graph.boolean, graph.module_availability[state.instance], evaluation)
+    result := Decisions.All(*graph.boolean, available, Decisions.Not(*graph.boolean, state.coverage))
+    if result < 0 { unused Fail(graph, node.span, graph.boolean.detail) }
+    return result
+}
+
+NextCondition :: (graph: *Graph, after: s64 = -1) -> s64 {
+    if graph.failed { return -1 }
+    for at: after + 1..graph.guards.count - 1 {
+        state := graph.guards[at]
+        source := graph.modules[state.instance].module.authored_source
+        if source.guards[state.source_index].kind != .CONDITION { continue }
+        guard := ConditionGuard(graph, at)
+        if guard < 0 { return -1 }
+        if guard != 0 { return at }
+    }
+    return -1
+}
+
+BindCondition :: (graph: *Graph, condition: s64, decision: s32, under: s32) -> bool {
+    empty: IR.ZirSourceSpan
+    if graph.failed { return false }
+    if condition < 0 || condition >= graph.guards.count || decision < 0 || cast(s64)decision >= graph.boolean.decisions.count ||
+        under <= 0 || cast(s64)under >= graph.boolean.decisions.count || graph.availability_bound {
+        return Fail(graph, empty, "checked source condition identity is missing or closed")
+    }
+    state := graph.guards[condition]
+    view := graph.modules[state.instance]
+    node := view.module.authored_source.guards[state.source_index]
+    admitted := ConditionGuard(graph, condition)
+    if admitted < 0 { return false }
+    if !Decisions.Implies(*graph.boolean, under, admitted) || !Decisions.Implies(*graph.boolean, decision, under) {
+        return Fail(graph, node.span, "source condition was bound outside its admitted environment")
+    }
+    graph.guards[condition].decision = Decisions.Any(*graph.boolean, state.decision, decision)
+    graph.guards[condition].coverage = Decisions.Any(*graph.boolean, state.coverage, under)
     return Refresh(graph, state.instance)
 }
 
 Guard :: (graph: *Graph, instance: s32, source_guard: s32) -> s32 {
-    empty: IR.ZirSourceSpan
-    if graph.failed { return -1 }
-    if instance < 0 || cast(s64)instance >= graph.modules.count {
-        unused Fail(graph, empty, "checked source module instance is missing")
+    result := MaskGuard(graph, instance, source_guard, 1)
+    if result == -2 {
+        unused Fail(graph, graph.modules[instance].module.span, "source condition has not been semantically bound throughout its use")
         return -1
     }
-    view := graph.modules[instance]
-    if source_guard < 0 || source_guard >= view.guard_count {
-        unused Fail(graph, view.module.span, "checked source guard identity is missing")
-        return -1
-    }
-    result := graph.guards[view.first_guard + source_guard].decision
-    if result < 0 { unused Fail(graph, view.module.span, "source condition has not been semantically bound") }
     return result
 }
 
-// Resolve only the part relevant to a known use guard. -2 means that this
-// lookup must wait for a condition dependency; it is never a Boolean value.
-// Earlier-edge storage makes this iterative even for a long else-if chain.
+// -2 means that the requested region still depends on an unchecked condition.
+// Known-false regions short circuit combinations without guessing an unknown
+// condition, including when module availability later grows around a cycle.
 MaskGuard :: (graph: *Graph, instance: s32, source_guard: s32, under: s32) -> s32 {
     empty: IR.ZirSourceSpan
     if graph.failed { return -1 }
@@ -303,46 +332,31 @@ MaskGuard :: (graph: *Graph, instance: s32, source_guard: s32, under: s32) -> s3
         unused Fail(graph, view.module.span, "source guard dependency is missing")
         return -1
     }
-    if under == 0 { return 0 }
-    known := graph.guards[view.first_guard + source_guard].decision
-    if known >= 0 { return Decisions.All(*graph.boolean, under, known) }
-    values: Vec(s32)
-    defer VecFree(values)
-    if !VecResize(values, cast(s64)source_guard + 1) {
-        unused Fail(graph, view.module.span, "out of memory resolving source guard dependencies")
-        return -1
+    state := graph.guards[view.first_guard + source_guard]
+    if !Decisions.Implies(*graph.boolean, under, state.coverage) {
+        if graph.boolean.failed { unused Fail(graph, view.module.span, graph.boolean.detail); return -1 }
+        return -2
     }
-    source := view.module.authored_source
-    for index: 0..source_guard {
-        value: s32 = -2
-        bound := graph.guards[view.first_guard + index].decision
-        node := source.guards[index]
-        if bound >= 0 { value = Decisions.All(*graph.boolean, under, bound) }
-        else if node.kind == .NOT {
-            child := values[node.left]
-            if child >= 0 { value = Decisions.All(*graph.boolean, under, Decisions.Not(*graph.boolean, child)) }
-        } else if node.kind == .ALL || node.kind == .ANY {
-            left := values[node.left]
-            right := values[node.right]
-            if node.kind == .ALL && (left == 0 || right == 0) { value = 0 }
-            else if node.kind == .ANY && (left == under || right == under) { value = under }
-            else if left >= 0 && right >= 0 {
-                value = ifx node.kind == .ALL then Decisions.All(*graph.boolean, left, right) else Decisions.Any(*graph.boolean, left, right)
-            }
-        }
-        if graph.boolean.failed {
-            unused Fail(graph, node.span, graph.boolean.detail)
-            return -1
-        }
-        values[index] = value
-    }
-    return values[source_guard]
+    result := Decisions.All(*graph.boolean, under, state.decision)
+    if result < 0 { unused Fail(graph, view.module.span, graph.boolean.detail) }
+    return result
 }
 
 ConditionsComplete :: (graph: *Graph) -> bool {
-    if graph.failed || graph.boolean.failed { return false }
-    for guard: graph.guards[:] { if guard.decision < 0 { return false } }
-    return true
+    if graph.failed || graph.boolean.failed || graph.module_availability.count != graph.modules.count { return false }
+    for state: graph.guards[:] {
+        if !Decisions.Implies(*graph.boolean, graph.module_availability[state.instance], state.coverage) { return false }
+    }
+    // Complete local coverage also needs a closed import graph: another known
+    // edge may admit a target whose conditions have not been visited yet.
+    for index: 0..graph.loaded.import_count - 1 {
+        edge := graph.loaded.imports[index]
+        view := graph.modules[edge.owner_instance]
+        incoming := Decisions.All(*graph.boolean, graph.module_availability[edge.owner_instance],
+            graph.guards[view.first_guard + edge.guard].decision)
+        if !Decisions.Implies(*graph.boolean, incoming, graph.module_availability[edge.target_instance]) { return false }
+    }
+    return !graph.boolean.failed
 }
 
 

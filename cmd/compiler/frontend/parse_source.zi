@@ -88,6 +88,7 @@ ProcedureHasInsert :: (fn: *IR.ZirFunction) -> s32 #foreign compiler "ProcedureH
 NormalizeJaiBodies :: (fn: *IR.ZirFunction) -> s32 #foreign compiler "NormalizeJaiBodies";
 ParseProofDeclaration :: (module: *IR.ZirModule, source: *u8, span: IR.ZirSourceSpan) -> s32 #foreign compiler "ParseProofDeclaration";
 ParserWithRecovery :: (path: *u8, root: *u8, source: *u8, resolver: ZirCompileImportResolver, context: *void, defines: **u8, define_count: s32, site: *IR.ZirImport) -> *IR.ZirProgram #foreign compiler "private_parse_ParserWithRecovery";
+ParserAuthoredWithRecovery :: (path: *u8, root: *u8, site: *IR.ZirImport) -> *IR.ZirProgram #foreign compiler "private_parse_ParserAuthoredWithRecovery";
 ParseRememberSource :: (text: *u8) #foreign compiler "private_parse_ParseRememberSource";
 PathIsAbsolute :: (path: *u8) -> s32 #foreign compiler "PathIsAbsolute";
 ProgramAddModule :: (program: *IR.ZirProgram, name: *u8, source_path: *u8, span: IR.ZirSourceSpan) -> *IR.ZirModule #foreign compiler "ProgramAddModule";
@@ -328,6 +329,26 @@ capture_inactive_function :: (module: *IR.ZirModule, arm: s32, text: *u8,
     return AuthoredSourceAddFunction(module, arm, *buffers.function, KeepText(text), -1)
 }
 
+
+#scope_file
+capture_source_only_function :: (module: *IR.ZirModule, arm: s32, header: *u8, full: *u8,
+    span: IR.ZirSourceSpan, buffers: *InactiveFunctionCapture, capture: *IR.ZirAuthoredCapture,
+    exported: s32, export_symbol: *u8) -> s32 {
+    function := capture_inactive_function(module, arm, header, span, buffers)
+    syntax := module.authored_source.functions[function - 1].syntax
+    syntax.exported = exported
+    copy_text(cast(*u8)*syntax.export_symbol[0], size_of(ParserArray128_u8), export_symbol)
+    AuthoredSourceBeginBody(module, function, IR.CText(full), span, capture)
+    return function
+}
+
+#scope_file
+validate_module_parameters_location :: (entry_line: s32, seen: *s32, load_depth: s32, span: IR.ZirSourceSpan) {
+    if entry_line == 0 || <<seen != 0 || load_depth > 0 {
+        die_at(span, ParserCString("#module_parameters must be the first declaration of a module's entry file")); unreachable
+    }
+    <<seen = 1
+}
 
 #scope_file
 plain_number_array :: (text: *u8) -> s32 {
@@ -601,7 +622,7 @@ parse_procedure_type_declaration :: (module: *IR.ZirModule, t: *u8, line_no: s32
     parse_procedure_type_parameters(cast(*u8)(*(((buffers).args).items)), cast(*u8)(*((slot).body)), cast(usize)size_of(ParserArray8192_u8), (slot).span)
 }
 
-parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCompileImportResolver, resolver_context: *void, defines: **u8, define_count: s32, site: *IR.ZirImport, fragment: bool, buffers: *ParseSourceBuffers) -> *IR.ZirProgram {
+parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCompileImportResolver, resolver_context: *void, defines: **u8, define_count: s32, site: *IR.ZirImport, fragment: bool, authored_only: bool, buffers: *ParseSourceBuffers) -> *IR.ZirProgram {
     normalizer := cast(*NormalizeJaiSourceTokensBuffers)ParserScratchTake(*source_normalize_scratch, size_of(NormalizeJaiSourceTokensBuffers))
     defer ParserScratchRelease(*source_normalize_scratch, cast(*void)normalizer)
     tables := cast(*ParseSourceTables)AllocateOrExit(size_of(ParseSourceTables))
@@ -708,6 +729,7 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
         unreachable
     }
     (tables.compile_context).program = program
+    tables.compile_context.authored_only = cast(s32)authored_only
     (tables.compile_context).root = root
     (tables.compile_context).resolver = resolver
     (tables.compile_context).resolver_context = resolver_context
@@ -733,9 +755,11 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
     }
     module_parameters_line = apply_module_parameters(module, source, cast(*u8)(*(((buffers).rel).items)), site, *(tables.consts))
     unused AuthoredSourceEnsure(module)
-    discover_file_scope(source, path, cast(*u8)(*(((buffers).rel).items)), root, *(tables.future_constants), *(tables.future_usings), *(tables.future_imports), *(tables.future_types), *(tables.deferred_types), *(tables.future_functions), *(tables.future_globals), *(tables.discovered_files), *(tables.inserts), 0, *uses_resizable_arrays)
-    evaluate_inserts(*(tables.inserts), module, *(tables.consts), *(tables.future_constants), *(tables.future_usings), *(tables.future_imports), *(tables.future_types), *(tables.deferred_types), *(tables.future_functions), *(tables.future_globals), *(tables.discovered_files), *(tables.compile_context), path, root, *uses_resizable_arrays)
-    discover_conditional_types(*(tables.deferred_types), module, *(tables.consts), *(tables.compile_context), *(tables.future_types), *uses_resizable_arrays)
+    if !authored_only {
+        discover_file_scope(source, path, cast(*u8)(*(((buffers).rel).items)), root, *(tables.future_constants), *(tables.future_usings), *(tables.future_imports), *(tables.future_types), *(tables.deferred_types), *(tables.future_functions), *(tables.future_globals), *(tables.discovered_files), *(tables.inserts), 0, *uses_resizable_arrays)
+        evaluate_inserts(*(tables.inserts), module, *(tables.consts), *(tables.future_constants), *(tables.future_usings), *(tables.future_imports), *(tables.future_types), *(tables.deferred_types), *(tables.future_functions), *(tables.future_globals), *(tables.discovered_files), *(tables.compile_context), path, root, *uses_resizable_arrays)
+        discover_conditional_types(*(tables.deferred_types), module, *(tables.consts), *(tables.compile_context), *(tables.future_types), *uses_resizable_arrays)
+    }
     {
         while loop_96 := true {
             if ((!(have_look != 0) && (onelineq_count == 0)) && (read_source_line(cast(*u8)(*(((buffers).line).items)), cast(usize)size_of(ParserArray16384_u8), *(source), path, line_no) == cast(*u8)((null)))) {
@@ -827,6 +851,17 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
                 die_at(Span(cast(*u8)(*(((buffers).rel).items)), line_no, 1), ParserCString("Jai compile-time branches use 'else #if' or 'else', not #else_if/#else"))
                 unreachable
             }
+            // Source-only records are read as a complete syntax tree. Their
+            // member conditions belong to the record reader, never to the
+            // configured file-scope selector or its native type table.
+            if authored_only && authored_record > 0 {
+                record_arm := module.authored_source.declarations[authored_record - 1].arm
+                AuthoredSourceCaptureDeclaration(module, record_arm, IR.CText(cast(*u8)*buffers.line.items[0]),
+                    Span(cast(*u8)*buffers.rel.items[0], line_no, 1),
+                    *authored_record, *tables.authored_record_capture)
+                if authored_record == 0 { cond_frame_settle(cast(*ZirCondFrame)*buffers.tframes.items[0], tframe_count) }
+                continue loop_96
+            }
             if from_queue == 0 && tables.authored_capture.function > 0 {
                 AuthoredSourceFeedBody(module, IR.CText(cast(*u8)*buffers.line.items[0]), *tables.authored_capture)
             }
@@ -845,7 +880,7 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
                 continue loop_96
             }
             compile_condition_line: s32 = line_starts_compile_condition(cast(*u8)(*(((buffers).line).items)))
-            active_source: s32 = cast(s32)((((tframe_count == 0) || ((((buffers).tframes).items[(tframe_count - 1)]).active != 0)) && ((type_frame_count == 0) || ((((buffers).type_frames).items[(type_frame_count - 1)]).active != 0))) && ((body_mcount == 0) || ((tables.body_mactive).items[(body_mcount - 1)] != 0)))
+            active_source: s32 = cast(s32)(!authored_only && (((tframe_count == 0) || ((((buffers).tframes).items[(tframe_count - 1)]).active != 0)) && ((type_frame_count == 0) || ((((buffers).type_frames).items[(type_frame_count - 1)]).active != 0))) && ((body_mcount == 0) || ((tables.body_mactive).items[(body_mcount - 1)] != 0)))
             if from_queue == 0 && compile_condition_line == 0 &&
                 (active_source != 0 || mode == 2 && authored_function > 0) {
                 normalize_jai_source_line_with_buffers(cast(*u8)(*(((buffers).line).items)), cast(*u8)(*(((buffers).rel).items)), canonical, physical_line_no, in_string, ifx active_source != 0 then *uses_resizable_arrays else *authored_arrays, normalizer)
@@ -1205,7 +1240,7 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
                         AuthoredSourceSetVisibility(module, arm, visibility, Span(cast(*u8)*buffers.rel.items[0], line_no, 1))
                     } else { authored_import = parse_authored_import(module, cast(*u8)*buffers.rel.items[0], line_no, t, arm) }
                 }
-                if tframe_count > 0 && buffers.tframes.items[tframe_count - 1].active == 0 {
+                if !authored_only && tframe_count > 0 && buffers.tframes.items[tframe_count - 1].active == 0 {
                     if arm > 0 && buffers.tframes.items[tframe_count - 1].braces == 2 &&
                         looks_like_function_header(t) != 0 && strchr(t, #char "{") != null {
                         authored_function = capture_inactive_function(module, arm, authored_header,
@@ -1229,6 +1264,41 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
                 if (export_directive == 1) {
                     continue loop_96
                 }
+            }
+            if authored_only {
+                span := Span(cast(*u8)*buffers.rel.items[0], pending_start_line, pending_start_column)
+                if program_export != 0 && looks_like_function_header(t) == 0 {
+                    die_at(span, ParserCString("#program_export must precede a function declaration")); unreachable
+                }
+                if looks_like_function_header(t) != 0 && strchr(t, #char "{") != null {
+                    arm := ifx tframe_count > 0 then buffers.tframes.items[tframe_count - 1].authored_arm else 0
+                    authored_function = capture_source_only_function(module, arm, authored_header, authored_full_declaration,
+                        span, *tables.inactive_function, *tables.authored_capture,
+                        program_export, cast(*u8)*tables.program_export_symbol.items[0])
+                    program_export = 0
+                    tables.program_export_symbol.items[0] = 0
+                    mode = 2; depth = 1
+                    continue loop_96
+                }
+                if program_export != 0 {
+                    program_export = 0
+                    tables.program_export_symbol.items[0] = 0
+                }
+                if starts_word(t, ParserCString("#module_parameters")) != 0 {
+                    validate_module_parameters_location(module_parameters_line, *module_parameters_seen, load_depth, span)
+                    continue loop_96
+                }
+                if strcmp(t, ParserCString("#checks")) == 0 { module.checks = 1 }
+                // A source graph must not silently omit generated declarations
+                // or inline modules. These need independent guarded expansion.
+                if starts_word(t, ParserCString("#insert")) != 0 ||
+                    authored_import < 0 && find_unquoted(t, ParserCString("#import"), false) != null {
+                    die_at(span, ParserCString("source-only import requires independent expansion of #insert or inline module source")); unreachable
+                }
+                // Reuse ordinary #load path, cycle and document handling below.
+                // All other declarations are already captured without native
+                // constant evaluation, type lowering or assertion execution.
+                if starts_word(t, ParserCString("#load")) == 0 { continue loop_96 }
             }
             if ((cast(u32)(mode) == cast(u32)(0)) && (starts_word(t, ParserCString("#proof")) != 0)) {
                 proof_span: IR.ZirSourceSpan = Span(cast(*u8)(*(((buffers).rel).items)), pending_start_line, pending_start_column)
@@ -1480,7 +1550,7 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
                                                 unreachable
                                             }
                                             named: s32 = parse_symbol_before_colons(t, cast(*u8)(*((alias_storage_29[0]).items)), cast(usize)size_of(ParserArray128_u8))
-                                            fragment: *IR.ZirProgram = parse_source(cast(*u8)(*(((buffers).synthetic_path).items)), root, string_source, resolver, resolver_context, defines, define_count, null, false)
+                                            fragment: *IR.ZirProgram = parse_source(cast(*u8)(*(((buffers).synthetic_path).items)), root, string_source, resolver, resolver_context, defines, define_count, null, false, false)
                                             CompilerFree(cast(*void)(string_source))
                                             if (fragment == cast(*IR.ZirProgram)((null))) {
                                                 ProgramFree(program)
@@ -1594,11 +1664,8 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
                                                 continue loop_96
                                             } else {
                                                 if ((cast(u32)(mode) == cast(u32)(0)) && (starts_word(t, ParserCString("#module_parameters")) != 0)) {
-                                                    if (((module_parameters_line == 0) || (module_parameters_seen != 0)) || (load_depth > 0)) {
-                                                        die_at(Span(cast(*u8)(*(((buffers).rel).items)), line_no, 1), ParserCString("#module_parameters must be the first declaration of a module's entry file"))
-                                                        unreachable
-                                                    }
-                                                    module_parameters_seen = 1
+                                                    validate_module_parameters_location(module_parameters_line, *module_parameters_seen, load_depth,
+                                                        Span(cast(*u8)*buffers.rel.items[0], line_no, 1))
                                                     continue loop_96
                                                 } else {
                                                     if (((((cast(u32)(mode) == cast(u32)(0)) && (cast(s32)(cast(s8)((t)[0])) == 35)) && !(starts_word(t, ParserCString("#import")) != 0)) && (strncmp(t, ParserCString("#import,"), cast(usize)(8)) != 0)) && !(starts_word(t, ParserCString("#enum")) != 0)) {
@@ -2361,8 +2428,8 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
         unreachable
     }
     module = *program.modules[0]
-    add_open_enum_defines(module, *tables.consts)
-    if !fragment && !finish_module_bodies(program, path, root, resolver, resolver_context, *tables.consts) {
+    if !authored_only { add_open_enum_defines(module, *tables.consts) }
+    if !authored_only && !fragment && !finish_module_bodies(program, path, root, resolver, resolver_context, *tables.consts) {
         ProgramFree(program)
         CompilerFree(cast(*void)((tables.consts).items))
         CompilerFree(cast(*void)((tables.future_constants).items))
@@ -2378,7 +2445,7 @@ parse_source_with_buffers :: (path: *u8, root: *u8, source: *u8, resolver: ZirCo
         return null
     }
     module = *program.modules[0]
-    if !fragment { mark_procedure_literals(module, closure_count) }
+    if !authored_only && !fragment { mark_procedure_literals(module, closure_count) }
     relative_path := cast(*u8)*buffers.rel.items[0]
     if uses_formatting != 0 {
         ensure_source_import(module, relative_path, ParserCString("std/format"), ParserCString("format"), ParserCString("#import \"std/format\";"))
@@ -3283,6 +3350,14 @@ parse_module_with_imports :: (path: *u8, root: *u8, resolver: ZirCompileImportRe
     return ParserWithRecovery(path, root, null, resolver, context, defines, define_count, site)
 }
 
+// A source-only module contributes syntax and import identities, never a
+// configured native declaration table. Guarded checking admits its conditions.
+#scope_export
+#program_export "parse_authored_module"
+parse_authored_module :: (path: *u8, root: *u8, site: *IR.ZirImport) -> *IR.ZirProgram {
+    return ParserAuthoredWithRecovery(path, root, site)
+}
+
 #scope_export
 #program_export "parse_file"
 parse_file :: (path: *u8, root: *u8) -> *IR.ZirProgram {
@@ -3322,14 +3397,14 @@ StructureFunction :: (fn: *IR.ZirFunction, module: *IR.ZirModule) {
 }
 
 #scope_file
-parse_source :: (path: *u8, root: *u8, source: *u8, resolver: ZirCompileImportResolver, resolver_context: *void, defines: **u8, define_count: s32, site: *IR.ZirImport, fragment: bool) -> *IR.ZirProgram {
+parse_source :: (path: *u8, root: *u8, source: *u8, resolver: ZirCompileImportResolver, resolver_context: *void, defines: **u8, define_count: s32, site: *IR.ZirImport, fragment: bool, authored_only: bool) -> *IR.ZirProgram {
     buffers := cast(*ParseSourceBuffers)AllocateOrExit(size_of(ParseSourceBuffers))
     buffers.pending = null
     buffers.logical = null
     buffers.pending_capacity = 0
     buffers.logical_capacity = 0
     started := ProfileStart()
-    returned := parse_source_with_buffers(path, root, source, resolver, resolver_context, defines, define_count, site, fragment, buffers)
+    returned := parse_source_with_buffers(path, root, source, resolver, resolver_context, defines, define_count, site, fragment, authored_only, buffers)
     ProfileEnd(ParserCString("parse"), started)
     free_parse_source_buffers(cast(*void)buffers)
     return returned
@@ -3337,7 +3412,7 @@ parse_source :: (path: *u8, root: *u8, source: *u8, resolver: ZirCompileImportRe
 
 #scope_export
 #program_export "private_parse_ParserParseOperationBody"
-ParserParseOperationBody :: (path: *u8, root: *u8, source: *u8, resolver: ZirCompileImportResolver, context: *void, defines: **u8, define_count: s32, site: *IR.ZirImport) -> *IR.ZirProgram {
+ParserParseOperationBody :: (path: *u8, root: *u8, source: *u8, resolver: ZirCompileImportResolver, context: *void, defines: **u8, define_count: s32, site: *IR.ZirImport, authored_only: s32) -> *IR.ZirProgram {
     if source != null && DocumentRecord(path, source, strlen(source)) == null {
         die_at(Span(path, 0, 0), ParserCString("source document identity limit exceeded"))
         unreachable
@@ -3348,7 +3423,7 @@ ParserParseOperationBody :: (path: *u8, root: *u8, source: *u8, resolver: ZirCom
     imports := ImportResolver.{resolve = resolver, context = context}
     callback: ZirCompileImportResolver = cast(ZirCompileImportResolver)null
     if resolver != cast(ZirCompileImportResolver)null { callback = resolve_imports_outside_operation }
-    program := parse_source(path, root, lowered, callback, cast(*void)*imports, defines, define_count, site, false)
+    program := parse_source(path, root, lowered, callback, cast(*void)*imports, defines, define_count, site, false, authored_only != 0)
     if program != null { CompilerFree(cast(*void)lowered) }
     return program
 }
@@ -3490,7 +3565,7 @@ ParseProcedureSource :: (source: *u8) -> *IR.ZirProgram {
     path := ParserCString("inserted_body.zi")
     lowered := lower_jai_multiline_strings(source, path)
     defer CompilerFree(cast(*void)lowered)
-    return parse_source(path, ParserCString("."), lowered, cast(ZirCompileImportResolver)null, null, null, 0, null, true)
+    return parse_source(path, ParserCString("."), lowered, cast(ZirCompileImportResolver)null, null, null, 0, null, true, false)
 }
 
 #program_export "FinishProcedureBody"

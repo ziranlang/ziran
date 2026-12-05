@@ -327,6 +327,7 @@ struct CompileParseContext {
     ZirTypes* future_types;
     ZirFunctions* future_functions;
     ZirGlobals* future_globals;
+    int32_t authored_only;
     int32_t capture_authored_conditions;
 };
 

@@ -190,7 +190,7 @@ static ZirProgram *
 ParserAttempt(const char *path, const char *root, const char *source,
               ZirCompileImportResolver resolver, void *context,
               const char *const *defines, int define_count, const ZirImport *site,
-              char **failed_source, int *error_line)
+              int authored_only, char **failed_source, int *error_line)
 {
     *failed_source = NULL;
     *error_line = 0;
@@ -224,7 +224,7 @@ ParserAttempt(const char *path, const char *root, const char *source,
     ZirProgram *volatile program = NULL;
     if(setjmp(recovery->jump) == 0)
         program = ParserParseOperationBody(path, root, source, resolver, context,
-                                           defines, define_count, site);
+                                           defines, define_count, site, authored_only);
     /* The lowered source belongs to the operation's memory, which ends next;
      * copy it first so recovery can blank the failing declaration. */
     if(!program && ZirParseSourceText) *failed_source = CopyText(ZirParseSourceText);
@@ -253,16 +253,17 @@ failed:
     return NULL;
 }
 
-ZirProgram *
-ParserWithRecovery(const char *path, const char *root, const char *source,
-                   ZirCompileImportResolver resolver, void *context,
-                   const char *const *defines, int define_count, const ZirImport *site)
+static ZirProgram *
+ParserRecover(const char *path, const char *root, const char *source,
+              ZirCompileImportResolver resolver, void *context,
+              const char *const *defines, int define_count, const ZirImport *site,
+              int authored_only)
 {
     char *failed = NULL;
     int line = 0;
     ZirParseSeenMessage = NULL;
     ZirProgram *program = ParserAttempt(path, root, source, resolver, context,
-                                        defines, define_count, site, &failed, &line);
+                                        defines, define_count, site, authored_only, &failed, &line);
     if(program) return program;
     /* A syntax error was reported. Blank its declaration and parse again to
      * reach the next one. A retry that reaches the same error means an earlier
@@ -277,7 +278,7 @@ ParserWithRecovery(const char *path, const char *root, const char *source,
         line = 0;
         ZirParseRetry = 1;
         program = ParserAttempt(path, root, blanked, resolver, context,
-                                defines, define_count, site, &failed, &line);
+                                defines, define_count, site, authored_only, &failed, &line);
         ZirParseRetry = 0;
         free(blanked);
         if(program) {
@@ -289,6 +290,21 @@ ParserWithRecovery(const char *path, const char *root, const char *source,
     }
     free(failed);
     return NULL;
+}
+
+ZirProgram *
+ParserWithRecovery(const char *path, const char *root, const char *source,
+                   ZirCompileImportResolver resolver, void *context,
+                   const char *const *defines, int define_count, const ZirImport *site)
+{
+    return ParserRecover(path, root, source, resolver, context, defines,
+                         define_count, site, 0);
+}
+
+ZirProgram *
+ParserAuthoredWithRecovery(const char *path, const char *root, const ZirImport *site)
+{
+    return ParserRecover(path, root, NULL, NULL, NULL, NULL, 0, site, 1);
 }
 
 void

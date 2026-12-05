@@ -23,6 +23,7 @@ CompileParseContext :: struct {
     future_types: *ZirTypes
     future_functions: *ZirFunctions
     future_globals: *ZirGlobals
+    authored_only: s32  // capture syntax without configured native evaluation
     capture_authored_conditions: s32  // main source pass only, never discovery
 }
 

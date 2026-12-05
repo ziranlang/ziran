@@ -48,6 +48,7 @@ memchr :: (__s: *void, __c: s32, __n: usize) -> *void #foreign libc "memchr";
 memcpy :: (__dest: *void, __src: *void, __n: usize) -> *void #foreign libc "memcpy";
 memmove :: (__dest: *void, __src: *void, __n: usize) -> *void #foreign libc "memmove";
 parse_module_with_imports :: (path: *u8, root: *u8, resolver: ZirCompileImportResolver, context_local: *void, defines: **u8, define_count: s32, site: *IR.ZirImport) -> *IR.ZirProgram #foreign compiler "parse_module_with_imports";
+parse_authored_module :: (path: *u8, root: *u8, site: *IR.ZirImport) -> *IR.ZirProgram #foreign compiler "parse_authored_module";
 strcmp :: (__s1: *u8, __s2: *u8) -> s32 #foreign libc "strcmp";
 SetTypeScriptProjectionRequest :: (path: *u8) -> *u8 #foreign compiler;
 TypeScriptProjectionRequest :: () -> *u8 #foreign compiler;
@@ -3182,8 +3183,7 @@ frontend_load :: (context_local: *LoadContext, lexical: *u8, root: *u8, length: 
     }
     // A provisional symbolic source graph cannot be recovered from format81.
     if context_local.authored != null {
-        return parse_module_with_imports(lexical, root, cast(ZirCompileImportResolver)(early_resolve_imports),
-            cast(*void)context_local, context_local.defines, context_local.define_count, context_local.site)
+        return parse_authored_module(lexical, root, context_local.site)
     }
     text: *u8 = cache_source_text(lexical, canonical)
     defer CompilerFree(cast(*void)text)

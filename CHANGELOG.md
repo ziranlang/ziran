@@ -2,12 +2,18 @@
 
 ## [Unreleased]
 
+- Internal source-only import loading captures all conditional declarations,
+  records, procedure bodies and loaded files without selecting build branches
+  or executing assertions. Guarded checking admits those expressions under
+  module availability. Inline modules and generated file-scope inserts require
+  independent expansion and report an explicit diagnostic on this path;
+  complete guarded source export remains unfinished.
+
 - Internal guarded condition analysis and import reachability grow together
   from explicit inputs. Conditions retain their checked true and false regions;
   additional import paths revisit only newly available regions, including cycles.
   Imported declarations, bodies and assertions inherit module availability.
-  Module-argument admission, unconfigured source loading and complete guarded
-  source export remain unfinished.
+  Module-argument admission and complete guarded source export remain unfinished.
 
 - Internal guarded enum evaluation shares the native enum grammar and checked
   signed-64 arithmetic, including intermediate overflow, division and shift

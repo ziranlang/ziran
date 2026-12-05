@@ -369,6 +369,7 @@ ZirProgram *ParserWithRecovery(const char *path, const char *root, const char *s
                                ZirCompileImportResolver resolver, void *context,
                                const char *const *defines, int define_count,
                                const ZirImport *site);
+ZirProgram *ParserAuthoredWithRecovery(const char *path, const char *root, const ZirImport *site);
 void ParseRememberSource(const char *text);
 int *ZirLawEvaluationAddress(void);
 double ParseDecimalRange(const char *text, char **end, int *range_error);

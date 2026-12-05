@@ -33,6 +33,16 @@ int32_t zir_foreign_parse_declaration__AuthoredSourceAddFunction(ZirModule* modu
 int32_t zir_foreign_parse_declaration__AuthoredSourceAddFunction(ZirModule* module, int32_t arm, ZirFunction* function, uint8_t* declaration, int32_t native_index) __asm__("AuthoredSourceAddFunction");
 #endif
 #ifdef __APPLE__
+void zir_foreign_parse_declaration__AuthoredSourceAddProgramExport(ZirModule* module, int32_t arm, String symbol, ZirSourceSpan span) __asm__("_AuthoredSourceAddProgramExport");
+#else
+void zir_foreign_parse_declaration__AuthoredSourceAddProgramExport(ZirModule* module, int32_t arm, String symbol, ZirSourceSpan span) __asm__("AuthoredSourceAddProgramExport");
+#endif
+#ifdef __APPLE__
+int32_t zir_foreign_parse_declaration__AuthoredSourceProcedurePair(ZirAuthoredSource* source, int32_t left, int32_t right) __asm__("_AuthoredSourceProcedurePair");
+#else
+int32_t zir_foreign_parse_declaration__AuthoredSourceProcedurePair(ZirAuthoredSource* source, int32_t left, int32_t right) __asm__("AuthoredSourceProcedurePair");
+#endif
+#ifdef __APPLE__
 ZirStmt* zir_foreign_parse_declaration__AuthoredSourceAddStatement(ZirModule* module, int32_t function_id, int32_t arm, int32_t lexical_depth, int32_t native_anchor, ZirStmtKind kind, uint8_t* text, ZirSourceSpan span, int32_t checks) __asm__("_AuthoredSourceAddStatement");
 #else
 ZirStmt* zir_foreign_parse_declaration__AuthoredSourceAddStatement(ZirModule* module, int32_t function_id, int32_t arm, int32_t lexical_depth, int32_t native_anchor, ZirStmtKind kind, uint8_t* text, ZirSourceSpan span, int32_t checks) __asm__("AuthoredSourceAddStatement");

@@ -25,6 +25,9 @@ DeclarationError :: enum s32 {
     ParameterValue; ParameterDuplicate; ParameterType; ParameterDefault; ParameterFit;
     InsertSyntax;
 }
+// Result for two same-name procedures in an overlapping declaration scope.
+// Generics and foreign declarations retain their independent pending proofs.
+ProcedurePairResult :: enum s32 { Distinct; Deferred; Duplicate; Invalid }
 GoMethodDeclaration :: struct {
     error: DeclarationError
     name: string

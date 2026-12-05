@@ -53,7 +53,7 @@ check_program	compiler	cmd/compiler/check/check_program.zi	check_program.c check
 check_link	compiler	cmd/compiler/check/check_link.zi	check_link.c check_link.h
 check_simd	compiler	cmd/compiler/check/check_simd.zi	check_simd.c check_simd.h
 borrow	compiler	cmd/compiler/check/borrow.zi	borrow.c borrow.h
-parse_condition	compiler	cmd/compiler/frontend/parse_condition.zi	parse_condition.c parse_condition.h
+parse_condition	compiler	cmd/compiler/frontend/parse_condition.zi	parse_condition.c parse_condition.h vec.h option.h
 parse_s14_types	compiler	cmd/compiler/frontend/parse_s14_types.zi	parse_s14_types.c parse_s14_types.h
 parse_discover	compiler	cmd/compiler/frontend/parse_discover.zi	parse_discover.c parse_discover.h
 parse_source	compiler	cmd/compiler/frontend/parse_source.zi	parse_source.c parse_source.h

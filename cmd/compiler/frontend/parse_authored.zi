@@ -9,6 +9,7 @@ AuthoredEnum :: #import, file "enum.zi";
 AuthoredDeclarationSyntax :: #import, file "declaration.zi";
 AuthoredStatementSyntax :: #import, file "statement.zi";
 #load "parse_authored_law_shape.zi";
+#load "parse_authored_procedure.zi";
 
 #scope_export
 #program_export "AuthoredSourceEnsure"
@@ -120,6 +121,12 @@ AddFunction :: (module: *IR.ZirModule, arm: s32, function: *IR.ZirFunction,
     body.checked = 0
     ParseFunctionSignature(module, index + 1, IR.CText(declaration), function.span)
     return index + 1
+}
+
+#scope_export
+#program_export "AuthoredSourceAddProgramExport"
+AddProgramExport :: (module: *IR.ZirModule, arm: s32, symbol: string, span: IR.ZirSourceSpan) {
+    unused AuthoredAddDeclaration(module, arm, 0, .PROGRAM_EXPORT, symbol, span)
 }
 
 #scope_export
@@ -1178,6 +1185,14 @@ RequireComplete :: (module: *IR.ZirModule) -> s32 {
     }
     for index: 0..source.declaration_count - 1 {
         declaration := *source.declarations[index]
+        if declaration.kind == .PROGRAM_EXPORT &&
+            (IR.CText(declaration.name) != "" && !AuthoredSourceSyntax.IdentifierText(IR.CText(declaration.name), false) ||
+             declaration.parent != 0 || declaration.first_member != -1 || declaration.last_member != -1 || declaration.next_member != -1 ||
+             declaration.type_root != -1 || declaration.value_root != -1 || declaration.parameters != -1 || declaration.attributes != -1 ||
+             declaration.is_using != 0 || IR.CText(declaration.foreign_library) != "" || IR.CText(declaration.foreign_symbol) != "") {
+            AuthoredServices.Diagnose(declaration.span, "authored.declaration_syntax", "source program export directive shape is invalid")
+            valid = false
+        }
         if declaration.kind == .UNKNOWN || declaration.closed != 1 ||
             (declaration.kind == .ASSERT) != (IR.CText(declaration.message) != "") ||
             declaration.kind == .ASSERT && (IR.CText(declaration.name) != "" || declaration.parent != 0 ||

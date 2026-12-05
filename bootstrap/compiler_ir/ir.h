@@ -854,6 +854,7 @@ enum {
     ZirAuthoredDeclarationKind_USING = 12,
     ZirAuthoredDeclarationKind_ASSERT = 13,
     ZirAuthoredDeclarationKind_MODULE_PARAMETER = 14,
+    ZirAuthoredDeclarationKind_PROGRAM_EXPORT = 15,
 };
 
 struct ZirAuthoredDeclaration {

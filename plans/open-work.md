@@ -206,11 +206,16 @@ runs natively.
   declarations, bodies, records and loaded files without configured condition
   selection or assertion execution. Independent expansion of inline modules
   and file-scope inserts remains open on that path, with explicit diagnostics.
+  Ordinary overload declarations now share structural parameter comparison
+  with native checking, retain named-argument identity, and reject duplicate
+  declarations under overlapping availability even when unused. Outer defaults
+  and `using` do not distinguish overloads; aliases retain their authored names.
+  Program-export directives retain their guarded external symbols in source
+  and parser caches, with binding explicitly pending across declaration joins.
   The report is not a checked export certificate.
-  Quantified record
-  declarations, enum attributes, overload-set validity, laws
-  and resource-bearing globals still require proofs independent of an empty
-  body worklist.
+  Quantified record declarations, enum attributes, generic/foreign overload
+  sets, guarded program-export binding, laws and resource-bearing globals still
+  require proofs independent of an empty body worklist.
   Closed direct-call graphs include recursive components and propagate an
   unresolved callee back through callers under its exact guard. Unused storage
   is checked too. Pointer, borrowed and owned storage, nested environments,

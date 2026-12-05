@@ -3,6 +3,7 @@ Semantic :: #import, file "authored_semantic.zi";
 Environment :: #import, file "authored_check.zi";
 Assertions :: #import, file "authored_assertion.zi";
 ForeignContracts :: #import, file "authored_foreign.zi";
+DeclarationSyntax :: #import, file "../frontend/declaration.zi";
 Decisions :: #import, file "authored_guard.zi";
 using Vectors :: #import "std/vec"
 
@@ -26,6 +27,8 @@ Dispose :: (report: *Report) {
 }
 
 #scope_file
+compiler :: #system_library "ziran";
+ProcedurePair :: (source: *IR.ZirAuthoredSource, left: s32, right: s32) -> s32 #foreign compiler "AuthoredSourceProcedurePair";
 Record :: (graph: *Semantic.Graph, report: *Report, evidence: Evidence, values: *Semantic.Result,
     span: IR.ZirSourceSpan) -> bool {
     evidence.first_value = report.values.count
@@ -54,7 +57,10 @@ Names :: (graph: *Semantic.Graph, symbol: s32, guard: s32, pending: *bool) -> bo
         if other.instance != node.instance { continue }
         if other.kind == .Declaration && Semantic.Source(graph, other.instance).declarations[other.index].kind == .LIBRARY { continue }
         if node.kind == .Procedure && other.kind == .Procedure {
-            pending.* = true // overload-set validity needs its own declaration proof
+            pair := cast(DeclarationSyntax.ProcedurePairResult)ProcedurePair(Semantic.Source(graph, node.instance), node.index, other.index)
+            if pair == .Deferred { pending.* = true }
+            else if pair == .Duplicate { return Semantic.Fail(graph, node.span, "source procedure is already declared with these parameters") }
+            else if pair != .Distinct { return Semantic.Fail(graph, node.span, "cannot compare source procedure declarations") }
         } else { return Semantic.Fail(graph, node.span, "source module declarations have overlapping names") }
     }
     return Semantic.Healthy(graph, node.span)
@@ -120,7 +126,7 @@ CheckAll :: (graph: *Semantic.Graph, report: *Report) -> bool {
         for index: 0..source.declaration_count - 1 {
             declaration := source.declarations[index]
             if declaration.parent != 0 { continue }
-            if declaration.kind != .ASSERT && declaration.kind != .USING && declaration.kind != .LIBRARY { continue }
+            if declaration.kind != .ASSERT && declaration.kind != .USING && declaration.kind != .LIBRARY && declaration.kind != .PROGRAM_EXPORT { continue }
             guard := Environment.ModuleGuard(graph.environment, instance, declaration.guard)
             if guard < 0 { return Semantic.Fail(graph, declaration.span, "source declaration guard is unbound") }
             if guard == 0 { continue }
@@ -128,7 +134,12 @@ CheckAll :: (graph: *Semantic.Graph, report: *Report) -> bool {
             defer Semantic.DisposeResult(*values)
             site := Semantic.Site.{instance = instance, statement = -1, depth = -1, guard = guard}
             if declaration.attributes >= 0 && !Semantic.Oblige(graph, .Attribute, site, declaration.attributes, declaration.span) { return false }
-            if declaration.kind == .ASSERT {
+            if declaration.kind == .PROGRAM_EXPORT {
+                // The selected native function's scalar export flag cannot
+                // prove a directive that crosses conditional declarations.
+                // Keep the directive and its guard until export binding closes.
+                values.pending = true
+            } else if declaration.kind == .ASSERT {
                 if !Assertions.CheckDeclaration(graph, *report.assertions, instance, index, guard) { return false }
             } else if declaration.kind == .USING {
                 if !Semantic.CheckUsingDeclaration(graph, site, index, *values.pending) { return false }

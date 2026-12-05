@@ -371,7 +371,7 @@ BuildSymbols :: (graph: *Graph) -> bool {
         source := graph.modules[instance].module.authored_source
         for index: 0..source.declaration_count - 1 {
             declaration := source.declarations[index]
-            if declaration.parent != 0 || IR.CText(declaration.name) == "" { continue }
+            if declaration.parent != 0 || declaration.kind == .PROGRAM_EXPORT || IR.CText(declaration.name) == "" { continue }
             if !AddSymbol(graph, Symbol.{kind = .Declaration, instance = instance, index = index,
                 name = IR.CText(declaration.name), guard = declaration.guard, visibility = declaration.visibility,
                 target_instance = -1, scope = -1, statement = -1, span = declaration.span}) { return false }

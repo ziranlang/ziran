@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+- Native and internal guarded checking compare captured procedure parameter
+  syntax for duplicate overload declarations, including unused and inactive
+  declarations. Parameter names remain significant; outer defaults and `using`
+  do not distinguish overloads. Guarded export directives retain their symbol
+  and condition as unresolved declaration evidence. Complete guarded source
+  export remains unfinished.
+
 - Internal source-only module loading preserves supplied literal arguments
   without configuring or type-checking unreachable instances. Guarded
   checking admits and binds arguments as import reachability grows, including

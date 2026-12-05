@@ -9,10 +9,10 @@ Generic :: #import, file "../check/check_generic.zi";
 Messages :: #import, file "../loader/context_types.zi";
 
 #scope_file
-ZIR_FORMAT_VERSION :: 88
-ZIR_CHECKED_FORMAT_VERSION :: 7
+ZIR_FORMAT_VERSION :: 89
+ZIR_CHECKED_FORMAT_VERSION :: 8
 // Private parser caches retain the source graph as well as selected records.
-ZIR_PARSED_FORMAT_VERSION :: 4
+ZIR_PARSED_FORMAT_VERSION :: 5
 
 compiler :: #system_library "ziran";
 ProcedureHasInsert :: (fn: *IR.ZirFunction) -> s32 #foreign compiler "ProcedureHasInsert";
@@ -609,7 +609,8 @@ describe_type_fields :: (input: *void, output: *Field) -> usize {
     output[30] = serial_field(input, cast(*void)*record.is_package_private, size_of(type_of(record.is_package_private)), .Integer)
     output[31] = serial_field(input, cast(*void)*record.authored_name, IR.ZIR_NAME_MAX, .Name)
     output[32] = serial_field(input, cast(*void)*record.checked_identity, size_of(type_of(record.checked_identity)), .String)
-    return 33
+    output[33] = serial_field(input, cast(*void)*record.is_callable_abi, size_of(type_of(record.is_callable_abi)), .Integer)
+    return 34
 }
 
 
@@ -2278,6 +2279,7 @@ validate_program :: (program: *IR.ZirProgram, site: *SaveSite, checked_payload: 
                         }
                     }
                     if type.requires_all_fields != 0 && type.requires_all_fields != 1 { return 0 }
+                    if type.is_callable_abi != 0 && !IR.CallableABI(type) { return 0 }
                     if type.is_package_private != 0 && (type.is_package_private != 1 || type.is_public != 0 || type.is_file_private != 0) { return 0 }
                     if type.is_owned_callable != 0 || type.is_scoped_callable != 0 {
                         if (type.is_owned_callable != 0 && type.is_owned_callable != 1) ||
@@ -2297,13 +2299,13 @@ validate_program :: (program: *IR.ZirProgram, site: *SaveSite, checked_payload: 
                         // common declaration checker once that graph is loaded.
                         if invoke == null {
                             if strchr(*field.type[0], #char ".") == null { return 0 }
-                        } else if invoke.is_procedure_type == 0 { return 0 }
+                        } else if !IR.CallableABI(invoke) { return 0 }
                         if type.is_owned_callable != 0 {
                         if TypeNextField(type, *offset, *field) != 1 || IR.CText(*field.name[0]) != "release" { return 0 }
                         release := FindType(module, *field.type[0], null)
                         if release == null {
                             if strchr(*field.type[0], #char ".") == null { return 0 }
-                        } else if release.is_procedure_type == 0 ||
+                        } else if !IR.CallableABI(release) ||
                            IR.CText(*release.body[0]) != "__tsx_state: *u8" ||
                            IR.CText(*release.procedure_return_type[0]) != "void" { return 0 }
                         }

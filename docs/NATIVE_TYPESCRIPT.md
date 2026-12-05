@@ -377,13 +377,15 @@ function Offset(delta: number): Owned<Action> {
 }
 ```
 
-Native source export retains procedure literals inside generic procedures as
-typed arrows, including nested bodies. Their contextual `Owned` and `Scoped`
-types preserve native snapshot and borrowed-place behavior on re-import.
+Native source export retains generic procedure literals and reconstructs
+concrete checked capture environments as typed arrows, including nested bodies.
+Their contextual `Owned` and `Scoped` types preserve native snapshots and
+borrowed-place behavior on re-import, including scoped pointer updates.
 Source export keeps capture binding identities when TypeScript reserved words
-require renaming, and saved checked IR uses the same projection. General
-ownership constraints and source projection of already lowered concrete
-capture environments remain open.
+require renaming. Saved checked IR uses the same projection and retains the
+identity of generated callable ABI signatures; these internal state declarations
+are omitted from source. General ownership constraints and named aliases for
+owned and scoped callable applications remain open.
 
 The callable owns an immutable snapshot of its captures. Scalars, enums and
 records containing only ownership-safe fields are accepted; owned Text, Vec

@@ -104,7 +104,11 @@ expression and binding scopes. Owned captures require ownership-safe storage;
 scoped captures retain the captured places. Internal literal bodies are checked
 in their enclosing declaration's context. Consumers reconstruct these
 relationships before comparing the saved contract.
-Checked snapshots use revision 7 and parser snapshots use revision 4.
+Format 89 distinguishes generated callable ABI signatures from authored
+procedure types. The reader validates their hidden erased-state parameter.
+Source converters reconstruct typed arrows from checked invoke and capture
+identities and omit these internal ABI declarations.
+Checked snapshots use revision 8 and parser snapshots use revision 5.
 
 Architecture-specific `#asm` metadata accompanies the checked portable body.
 C and Go can select supported variants; ZX uses the portable body. See
@@ -121,7 +125,7 @@ Builds recheck saved modules. Use the same toolchain to write and consume a
 module; ZIR is a compiler interchange format. Linked [ZX](ZX.md) executables
 are the portable distribution format.
 
-Private compiler snapshots use the separate `ZIRC` version 7 schema. They retain
+Private compiler snapshots use the separate `ZIRC` version 8 schema. They retain
 the checked expression flags for moves, global bindings and owned text results.
 Restoring a checked graph also requires its current import links, checking
 options and graph-wide native symbol names before emission. Public `.zir`

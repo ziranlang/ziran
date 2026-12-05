@@ -2086,9 +2086,10 @@ InstantiateOwnedCallable :: (instance: *IR.ZirType, user: *IR.ZirModule, scoped:
         invoke = ModuleAddType(signature_owner, *invoke_name[0], signature_copy.span)
         if invoke == null { return 0 }
         invoke.is_procedure_type = 1
+        invoke.is_callable_abi = 1
         unused IR.CopyText(invoke.body[:], IR.CText(*args[0]))
         unused IR.CopyText(invoke.procedure_return_type[:], IR.CText(*result[0]))
-    } else if invoke.is_procedure_type == 0 ||
+    } else if !IR.CallableABI(invoke) ||
         strcmp(*invoke.body[0], *args[0]) != 0 ||
         strcmp(*invoke.procedure_return_type[0], *result[0]) != 0 { return 0 }
     release := FindType(signature_owner, *release_name[0], null)
@@ -2096,9 +2097,10 @@ InstantiateOwnedCallable :: (instance: *IR.ZirType, user: *IR.ZirModule, scoped:
         release = ModuleAddType(signature_owner, *release_name[0], signature_copy.span)
         if release == null { return 0 }
         release.is_procedure_type = 1
+        release.is_callable_abi = 1
         unused IR.CopyText(release.body[:], "__tsx_state: *u8")
         unused IR.CopyText(release.procedure_return_type[:], "void")
-    } else if release.is_procedure_type == 0 ||
+    } else if !IR.CallableABI(release) ||
         IR.CText(*release.body[0]) != "__tsx_state: *u8" ||
         IR.CText(*release.procedure_return_type[0]) != "void" { return 0 }
     if record_field_type_at_use(user, signature_owner, signature_name, *invoke_name[0], size_of(type_of(invoke_name))) == 0 ||

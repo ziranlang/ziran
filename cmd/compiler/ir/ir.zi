@@ -387,6 +387,7 @@ ZirType :: struct {
     template_args: [ZIR_TEXT_MAX]u8 #c "char"
     foreign_target: [ZIR_PATH_MAX]u8 #c "char"  // opaque Go type: go:package.Type
     is_procedure_type: s32  // named procedure type; body holds parameters
+    is_callable_abi: s32  // generated erased-state invoke/release signature, not an authored declaration
     is_c_call: s32  // procedure type uses the native C callback ABI
     // `#reads`: each procedure stored in the type only reads its string
     // parameters and the string fields of its record parameters.
@@ -988,15 +989,10 @@ PackageVisible :: (viewer: *ZirModule, owner: *ZirModule, is_public: s32,
 
 // Only generated callback invokes may give erased state a typed, invocation-local
 // lifetime. Persist and validate this provenance with the binding it describes.
-CaptureEnvironmentBinding :: (function: *ZirFunction) -> bool {
-    if function.capture_environment[0] == 0 { return false }
-    if function.is_native_arrow != 1 || function.is_file_private != 1 ||
-       function.is_extern != 0 || function.is_template != 0 ||
-       function.stmt_count == 0 || function.args_text == null { return false }
-    // Signature canonicalization changes whitespace when a checked graph is
-    // linked or loaded. Validate the hidden parameter's tokens in either form.
+ErasedStateParameter :: (parameters: *u8) -> bool {
+    if parameters == null { return false }
     prefix := "__tsx_state:*u8"
-    args := CText(function.args_text)
+    args := CText(parameters)
     matched: s64 = 0
     for byte: args {
         if byte == #char "," { break }
@@ -1004,7 +1000,21 @@ CaptureEnvironmentBinding :: (function: *ZirFunction) -> bool {
         if matched >= prefix.count || byte != prefix[matched] { return false }
         matched += 1
     }
-    if matched != prefix.count { return false }
+    return matched == prefix.count
+}
+
+CallableABI :: (type: *ZirType) -> bool {
+    return type.is_callable_abi == 1 && type.is_procedure_type == 1 &&
+        type.is_c_call == 0 && type.is_enum == 0 && type.is_union == 0 &&
+        type.is_extern == 0 && type.is_record_template == 0 &&
+        type.procedure_return_type[0] != 0 && ErasedStateParameter(cast(*u8)*type.body[0])
+}
+
+CaptureEnvironmentBinding :: (function: *ZirFunction) -> bool {
+    if function.capture_environment[0] == 0 { return false }
+    if function.is_native_arrow != 1 || function.is_file_private != 1 ||
+       function.is_extern != 0 || function.is_template != 0 ||
+       function.stmt_count == 0 || !ErasedStateParameter(function.args_text) { return false }
     declaration := function.stmts[0]
     if declaration.kind != .DECL || CText(declaration.names.name) != "__tsx_environment" ||
        declaration.type[0] != #char "*" || CText(cast(*u8)*declaration.type[1]) != CText(*function.capture_environment[0]) ||

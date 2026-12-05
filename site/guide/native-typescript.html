@@ -159,7 +159,9 @@ standard-library coverage remains on the roadmap.</p>
   retain a checked native numeric type parameter. <code>nativeScalarAssign(operator,
   nativeRef(place), value)</code> performs its compound update with one evaluation of
   the place. The operators are literal strings; shifts and bitwise operations
-  require native integer types.</li>
+  require native integer types. Contextual integer literals such as <code>1n</code>
+  retain the generic operand type; the native checker checks their range
+  when the procedure is specialized.</li>
 <li><code>NativeSlice&lt;T&gt;</code> names a checked native borrowed slice, including slices
   returned by Ziran actions and <code>nativeSlice(array)</code>. It supports native
   indexing with explicit native integers and <code>.count</code>, with the same borrowing
@@ -340,6 +342,13 @@ function Offset(delta: number): Owned&lt;Action&gt; {
     return (value: number): number =&gt; value + delta;
 }
 </code></pre>
+<p>Native source export retains procedure literals inside generic procedures as
+typed arrows, including nested bodies. Their contextual <code>Owned</code> and <code>Scoped</code>
+types preserve native snapshot and borrowed-place behavior on re-import.
+Source export keeps capture binding identities when TypeScript reserved words
+require renaming, and saved checked IR uses the same projection. General
+ownership constraints and source projection of already lowered concrete
+capture environments remain open.</p>
 <p>The callable owns an immutable snapshot of its captures. Scalars, enums and
 records containing only ownership-safe fields are accepted; owned Text, Vec
 and other owned callables move into that snapshot. Strings, slices, pointers

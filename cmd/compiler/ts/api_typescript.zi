@@ -1102,13 +1102,21 @@ declare module "ziran:contracts" {
     export function nativeDefined(name: string): boolean;
     export function nativeUnreachable(): never;
     export function nativeZero<T = never>(): T;
+    // Contextual integer literals keep their checked native operand type.
+    type IntegerLiteral<Value extends bigint> = Value & (bigint extends Value ? never : unknown);
     export function nativeBinary<T extends number | bigint>(operator: "+" | "-" | "*" | "/", left: T, right: NoInfer<T>): T;
     export function nativeBinary<T extends bigint>(operator: "%" | "&" | "|" | "^", left: T, right: NoInfer<T>): T;
+    export function nativeBinary<T extends number | bigint, const Value extends bigint>(operator: "+" | "-" | "*" | "/", left: T, right: IntegerLiteral<Value>): T;
+    export function nativeBinary<T extends number | bigint, const Value extends bigint>(operator: "+" | "-" | "*" | "/", left: IntegerLiteral<Value>, right: T): T;
+    export function nativeBinary<T extends bigint, const Value extends bigint>(operator: "%" | "&" | "|" | "^", left: T, right: IntegerLiteral<Value>): T;
+    export function nativeBinary<T extends bigint, const Value extends bigint>(operator: "%" | "&" | "|" | "^", left: IntegerLiteral<Value>, right: T): T;
     export function nativeBinary<T extends bigint>(operator: "<<" | ">>", left: T, right: bigint): T;
     export function nativeUnary<T extends number | bigint>(operator: "+" | "-", value: T): T;
     export function nativeUnary<T extends bigint>(operator: "~", value: T): T;
     export function nativeScalarAssign<T extends number | bigint>(operator: "+" | "-" | "*" | "/", target: NativeRef<T>, value: NoInfer<T>): void;
     export function nativeScalarAssign<T extends bigint>(operator: "%" | "&" | "|" | "^", target: NativeRef<T>, value: NoInfer<T>): void;
+    export function nativeScalarAssign<T extends number | bigint, const Value extends bigint>(operator: "+" | "-" | "*" | "/", target: NativeRef<T>, value: IntegerLiteral<Value>): void;
+    export function nativeScalarAssign<T extends bigint, const Value extends bigint>(operator: "%" | "&" | "|" | "^", target: NativeRef<T>, value: IntegerLiteral<Value>): void;
     export function nativeScalarAssign<T extends bigint>(operator: "<<" | ">>", target: NativeRef<T>, value: bigint): void;
     type NativePointerSource = { readonly [nativeReference]: (value: never) => unknown } |
         { readonly [nativePointer]: (value: never) => unknown } | null;

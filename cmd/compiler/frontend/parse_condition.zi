@@ -880,7 +880,7 @@ cond_frame_settle :: (frames: *ZirCondFrame, count: s32) {
 #program_export "private_parse_strip_block_comments"
 strip_block_comments :: (s: *u8, comment_depth: *s32) {
     length: usize = strlen(s)
-    result := Source.StripComments(IR.CText(s), IR.CBuffer(s, length), comment_depth[0])
+    result := Source.StripComments(IR.CText(s), IR.CBuffer(s, length), comment_depth[0], preserve_columns = true)
     s[result.count] = 0
     comment_depth[0] = result.depth
 }

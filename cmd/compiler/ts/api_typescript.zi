@@ -379,17 +379,8 @@ Type :: (state: *State, module: *IR.ZirModule, source: string, templates: string
             if application.count > 0 { return Application(state, owner, application, arguments, templates, depth + 1) }
         }
         if record.is_owned_callable != 0 || record.is_scoped_callable != 0 {
-            offset: usize = 0; field: IR.ZirTypeField
-            while TypeNextField(record, *offset, *field) == 1 {
-                if IR.CText(*field.name[0]) == "invoke" {
-                    invoke_owner: *IR.ZirModule = null
-                    invoke := FindType(owner, *field.type[0], *invoke_owner)
-                    if invoke == null || invoke.is_procedure_type == 0 { break }
-                    mode := ifx record.is_owned_callable != 0 then "NativeOwned<" else "NativeScoped<"
-                    return Join(mode, Procedure(state, invoke_owner, invoke, templates, 1, depth + 1), ">")
-                }
-            }
-            return Fail(state, "callable has no checked invoke signature:", text)
+            if record.is_synthetic_application != 0 { return Fail(state, "callable has no checked application:", text) }
+            return TypeReference(state, owner, record)
         }
         if record.is_results != 0 {
             out: Vec(u8); Append(*out, "["); offset: usize = 0; field: IR.ZirTypeField
@@ -466,6 +457,11 @@ Record :: (state: *State, module: *IR.ZirModule, record: *IR.ZirType) -> string 
     }
     if record.is_procedure_type != 0 {
         return Join(Join("export type ", name, " = "), Procedure(state, module, record, templates, 0, 0), ";\n")
+    }
+    if record.is_owned_callable != 0 || record.is_scoped_callable != 0 {
+        if record.template_name[0] == 0 || record.template_args[0] == 0 { return Fail(state, "callable alias has no checked application:", name) }
+        return Join(Join("export type ", name, " = "),
+            Application(state, module, IR.CText(*record.template_name[0]), IR.CText(*record.template_args[0]), templates, 0), ";\n")
     }
     out: Vec(u8); Append(*out, Join("export interface ", name))
     if templates.count > 0 { Append(*out, Join("<", templates, ">")) }

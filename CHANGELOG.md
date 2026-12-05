@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Native TypeScript source and API declarations preserve named owned and scoped
+  callable applications, including qualified generic names. Saved IR retains
+  and checks each alias's application against its concrete callable ABI.
+  Current public IR is format 90 and checked snapshots use revision 9.
+
 - Native TypeScript preserves generic owned-capture bounds in declarations and
   exported source, including forwarding through generic record applications.
   Recursive constraints retain type arguments, recognize owned storage and

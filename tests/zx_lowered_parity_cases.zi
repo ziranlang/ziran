@@ -495,13 +495,18 @@ Callable :: #import "std/callable"
 Vectors :: #import "std/vec"
 Action :: #type (value: s64) -> s64;
 NumericAction :: #type (value: float64) -> float64;
-Make :: (token: $T, bias: s64) -> Callable.Owned(Action) {
+OwnedAlias :: Callable.Owned( Action )
+ScopedAlias :: Callable.Scoped(Action)
+#scope_file
+PrivateScopedAlias :: Callable.Scoped(Action)
+#scope_export
+Make :: (token: $T, bias: s64) -> OwnedAlias {
     return (value: s64) -> s64 { return value + bias }
 }
 Nested :: (token: $T, bias: s64) -> Callable.Owned(Action) {
     await := bias
     return (value: s64) -> s64 {
-        inner: Callable.Owned(Action) = (input: s64) -> s64 { return input + await }
+        inner: OwnedAlias = (input: s64) -> s64 { return input + await }
         return inner(value)
     }
 }
@@ -554,13 +559,13 @@ NestedKeep :: (value: $T) -> Callable.Owned(Action) {
     return (input: s64) -> s64 { unused box; return input }
 }
 
-ConcreteMake :: (bias: s64) -> Callable.Owned(Action) {
+ConcreteMake :: (bias: s64) -> OwnedAlias {
     return (value: s64) -> s64 { return value + bias }
 }
-ConcreteNested :: (bias: s64) -> Callable.Owned(Action) {
+ConcreteNested :: (bias: s64) -> OwnedAlias {
     await := bias
     return (await_: s64) -> s64 {
-        inner: Callable.Owned(Action) = (input: s64) -> s64 { return input + await }
+        inner: OwnedAlias = (input: s64) -> s64 { return input + await }
         return inner(await_)
     }
 }
@@ -572,13 +577,13 @@ ConcreteSnapshot :: (bias: s64) -> Callable.Owned(Action) {
 }
 ConcreteScoped :: (initial: s64) -> s64 {
     value := initial
-    callback: Callable.Scoped(Action) = (input: s64) -> s64 { value += 1; return input + value }
+    callback: ScopedAlias = (input: s64) -> s64 { value += 1; return input + value }
     unused callback(0)
     return value
 }
 ConcreteScopedNested :: (initial: s64) -> s64 {
     value := initial
-    outer: Callable.Scoped(Action) = (await_: s64) -> s64 {
+    outer: PrivateScopedAlias = (await_: s64) -> s64 {
         inner: Callable.Scoped(Action) = (input: s64) -> s64 { value += input; return value }
         return inner(await_)
     }

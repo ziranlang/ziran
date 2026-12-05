@@ -2044,7 +2044,7 @@ OwnedCallableBuffers :: struct {
     args: [8192]u8
 }
 
-InstantiateOwnedCallable :: (instance: *IR.ZirType, user: *IR.ZirModule, scoped: bool) -> s32 {
+InstantiateOwnedCallable :: (instance: *IR.ZirType, user: *IR.ZirModule, scoped: bool, validate_only: bool = false) -> s32 {
     index := (cast(usize)instance - cast(usize)user.types) / size_of(IR.ZirType)
     buffers := cast(*OwnedCallableBuffers)AllocateOrExit(size_of(OwnedCallableBuffers))
     defer CompilerFree(cast(*void)buffers)
@@ -2083,6 +2083,7 @@ InstantiateOwnedCallable :: (instance: *IR.ZirType, user: *IR.ZirModule, scoped:
     unused snprintf(*release_name[0], size_of(type_of(release_name)), ParserCString("__owned_release_%016llx"), hash)
     invoke := FindType(signature_owner, *invoke_name[0], null)
     if invoke == null {
+        if validate_only { return 0 }
         invoke = ModuleAddType(signature_owner, *invoke_name[0], signature_copy.span)
         if invoke == null { return 0 }
         invoke.is_procedure_type = 1
@@ -2092,19 +2093,24 @@ InstantiateOwnedCallable :: (instance: *IR.ZirType, user: *IR.ZirModule, scoped:
     } else if !IR.CallableABI(invoke) ||
         strcmp(*invoke.body[0], *args[0]) != 0 ||
         strcmp(*invoke.procedure_return_type[0], *result[0]) != 0 { return 0 }
-    release := FindType(signature_owner, *release_name[0], null)
-    if release == null {
-        release = ModuleAddType(signature_owner, *release_name[0], signature_copy.span)
-        if release == null { return 0 }
-        release.is_procedure_type = 1
-        release.is_callable_abi = 1
-        unused IR.CopyText(release.body[:], "__tsx_state: *u8")
-        unused IR.CopyText(release.procedure_return_type[:], "void")
-    } else if !IR.CallableABI(release) ||
-        IR.CText(*release.body[0]) != "__tsx_state: *u8" ||
-        IR.CText(*release.procedure_return_type[0]) != "void" { return 0 }
-    if record_field_type_at_use(user, signature_owner, signature_name, *invoke_name[0], size_of(type_of(invoke_name))) == 0 ||
-       record_field_type_at_use(user, signature_owner, signature_name, *release_name[0], size_of(type_of(release_name))) == 0 { return 0 }
+    if !scoped {
+        // Scoped storage borrows its state and has no release slot. Reached
+        // module projection can therefore omit an otherwise unused release ABI.
+        release := FindType(signature_owner, *release_name[0], null)
+        if release == null {
+            if validate_only { return 0 }
+            release = ModuleAddType(signature_owner, *release_name[0], signature_copy.span)
+            if release == null { return 0 }
+            release.is_procedure_type = 1
+            release.is_callable_abi = 1
+            unused IR.CopyText(release.body[:], "__tsx_state: *u8")
+            unused IR.CopyText(release.procedure_return_type[:], "void")
+        } else if !IR.CallableABI(release) ||
+            IR.CText(*release.body[0]) != "__tsx_state: *u8" ||
+            IR.CText(*release.procedure_return_type[0]) != "void" { return 0 }
+        if record_field_type_at_use(user, signature_owner, signature_name, *release_name[0], size_of(type_of(release_name))) == 0 { return 0 }
+    }
+    if record_field_type_at_use(user, signature_owner, signature_name, *invoke_name[0], size_of(type_of(invoke_name))) == 0 { return 0 }
     value.is_type_instance = 0
     value.is_owned_callable = ifx scoped then 0 else 1
     value.is_scoped_callable = ifx scoped then 1 else 0
@@ -2115,13 +2121,43 @@ InstantiateOwnedCallable :: (instance: *IR.ZirType, user: *IR.ZirModule, scoped:
         unused snprintf(*value.body[0], size_of(type_of(value.body)),
             ParserCString("state: *u8; invoke: %s; release: %s;"), *invoke_name[0], *release_name[0])
     }
-    if value.is_synthetic_application == 0 {
-        value.template_name[0] = 0
-        value.template_args[0] = 0
+    if validate_only {
+        if instance.is_owned_callable != value.is_owned_callable ||
+           instance.is_scoped_callable != value.is_scoped_callable { return 0 }
+        // Saved and specialized records normalize field separators and import
+        // aliases. Compare the parsed layout and nominal ABI types instead.
+        actual_offset: usize
+        expected_offset: usize
+        actual: IR.ZirTypeField
+        expected: IR.ZirTypeField
+        while true {
+            status := TypeNextField(instance, *actual_offset, *actual)
+            if status < 0 || status != TypeNextField(value, *expected_offset, *expected) { return 0 }
+            if status == 0 { return 1 }
+            if strcmp(*actual.name[0], *expected.name[0]) != 0 || actual.is_using != 0 ||
+               actual.go_tag[0] != 0 || actual.c_type[0] != 0 || actual.note[0] != 0 { return 0 }
+            if strcmp(*actual.type[0], *expected.type[0]) != 0 {
+                declared := FindType(user, *expected.type[0], null)
+                if declared == null || FindType(user, *actual.type[0], null) != declared { return 0 }
+            }
+        }
     }
+    // Keep the checked application for named callable aliases as well as
+    // synthetic storage types. Its signature identity is part of the source API.
     user.types[index] = value[0]
     Services.LookupsChanged()
     return 1
+}
+
+#scope_export
+#program_export "ValidateOwnedCallableApplication"
+ValidateOwnedCallableApplication :: (module: *IR.ZirModule, record: *IR.ZirType) -> s32 {
+    owner: *IR.ZirModule = null
+    generic := FindType(module, *record.template_name[0], *owner)
+    if generic == null || owner == null || IR.CText(*owner.standard_name[0]) != "callable" || generic.is_record_template == 0 { return 0 }
+    name := IR.CText(*generic.name[0])
+    if name != "Owned" && name != "Scoped" { return 0 }
+    return InstantiateOwnedCallable(record, module, name == "Scoped", true)
 }
 
 #scope_file
@@ -2452,8 +2488,11 @@ ExpandRecordInserts :: (module: *IR.ZirModule, record: *IR.ZirType) -> s32 {
 #scope_export
 #program_export "InstantiateGenericRecordAt"
 InstantiateGenericRecordAt :: (instance: *IR.ZirType, generic: *IR.ZirType, owner: *IR.ZirModule, user: *IR.ZirModule) -> s32 {
+    canonical: [IR.ZIR_TEXT_MAX]u8
     if owner != null && user != null && IR.CText(*owner.standard_name[0]) == "callable" &&
        (IR.CText(*generic.name[0]) == "Owned" || IR.CText(*generic.name[0]) == "Scoped") {
+        if CanonicalRecordArguments(user, owner, generic, *instance.template_args[0], *canonical[0], size_of(type_of(canonical)), instance.span) == 0 { return 0 }
+        copy_text(*instance.template_args[0], size_of(type_of(instance.template_args)), *canonical[0])
         return InstantiateOwnedCallable(instance, user, IR.CText(*generic.name[0]) == "Scoped")
     }
     value_parameters: [16]ParserArray128_u8
@@ -2468,7 +2507,6 @@ InstantiateGenericRecordAt :: (instance: *IR.ZirType, generic: *IR.ZirType, owne
     if (!((instance).is_type_instance != 0) || !((generic).is_record_template != 0)) {
         return 0
     }
-    canonical: [IR.ZIR_TEXT_MAX]u8
     if CanonicalRecordArguments(user, owner, generic, *instance.template_args[0], *canonical[0], size_of(type_of(canonical)), instance.span) == 0 { return 0 }
     copy_text(*instance.template_args[0], size_of(type_of(instance.template_args)), *canonical[0])
     parameter_count = split_top_level(cast(*u8)(*((generic).template_params)), cast(*u8)(*((params_storage_0[0]).items[0]).items[0]), 16, cast(usize)size_of(ParserArray128_u8))

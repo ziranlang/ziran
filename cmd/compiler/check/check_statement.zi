@@ -38,6 +38,7 @@ TypeFieldLine :: (field: *IR.ZirTypeField, type: *u8, out: *u8, size: usize) -> 
 RequireTypeScriptStorageType :: (module: *IR.ZirModule, type: *u8) #foreign compiler;
 TypeNextField :: (record: *IR.ZirType, offset: *usize, field: *IR.ZirTypeField) -> s32 #foreign compiler "TypeNextField";
 VecElementType :: (module: *IR.ZirModule, type: *u8, element: *u8, element_size: usize) -> s32 #foreign compiler "VecElementType";
+ValidateOwnedCallableApplication :: (module: *IR.ZirModule, record: *IR.ZirType) -> s32 #foreign compiler "ValidateOwnedCallableApplication";
 array_capacity :: (module: *IR.ZirModule, type: *u8, capacity: *s32) -> s32 #foreign compiler "private_check_array_capacity";
 callback_type_equal :: (left_module: *IR.ZirModule, left: *u8, right_module: *IR.ZirModule, right: *u8, depth: s32) -> s32 #foreign compiler "private_check_callback_type_equal";
 compatible :: (to: *u8, from: *u8) -> s32 #foreign compiler "private_check_compatible";
@@ -633,6 +634,9 @@ go_c_abi_type :: (module: *IR.ZirModule, source: *u8, allow_void: s32) -> s32 {
 // Private callable ABI references may belong to an imported signature's
 // module. Resolve them here after import loading, for source and saved IR.
 check_owned_callable_storage :: (module: *IR.ZirModule, record: *IR.ZirType) -> s32 {
+    if ValidateOwnedCallableApplication(module, record) == 0 {
+        return record_declaration_error(record, CheckCString("owned callable application does not match its checked ABI"), null)
+    }
     offset: usize = 0
     field: IR.ZirTypeField
     if TypeNextField(record, *offset, *field) != 1 ||

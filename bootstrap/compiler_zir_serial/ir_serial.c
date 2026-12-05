@@ -7892,7 +7892,7 @@ ir_serial_validate_program(ZirProgram* program, SaveSite* site, bool checked_pay
                         bool value_162 = (type->is_owned_callable != 0 && type->is_owned_callable != 1) || (type->is_scoped_callable != 0 && type->is_scoped_callable != 1);
                         bool value_163 = value_162 || (type->is_owned_callable != 0 && type->is_scoped_callable != 0) || type->is_procedure_type != 0;
                         bool value_164 = value_163 || type->is_enum != 0 || type->is_union != 0 || type->is_extern != 0 || type->is_record_template != 0;
-                        if (value_164 || type->is_owned_vec != 0 || type->is_map != 0) {
+                        if (value_164 || type->is_owned_vec != 0 || type->is_map != 0 || (type->template_name)[0] == 0 || (type->template_args)[0] == 0) {
                             return 0;
                         }
                         size_t offset = 0;
@@ -8046,29 +8046,33 @@ ir_serial_validate_program(ZirProgram* program, SaveSite* site, bool checked_pay
                         }
                         value_219 = value_220;
                     }
-                    bool value_222 = value_219 || (!(type->is_synthetic_application != 0) && ((type->template_name)[0] != 0 || (type->template_args)[0] != 0));
-                    bool value_223 = value_222;
-                    if (!value_223) {
-                        bool value_224 = type->is_record_template != 0;
-                        if (value_224) {
-                            bool value_225 = type->is_enum != 0 || type->is_procedure_type != 0 || type->is_extern != 0 || !((type->template_params)[0] != 0);
-                            value_224 = (value_225 || !((type->body)[0] != 0));
-                        }
-                        value_223 = value_224;
+                    bool value_222 = value_219;
+                    if (!value_222) {
+                        bool value_223 = !(type->is_synthetic_application != 0) && type->is_owned_callable == 0 && type->is_scoped_callable == 0;
+                        value_222 = (value_223 && ((type->template_name)[0] != 0 || (type->template_args)[0] != 0));
                     }
-                    if (value_223 || (!(type->is_record_template != 0) && (type->template_params)[0] != 0)) {
+                    bool value_224 = value_222;
+                    if (!value_224) {
+                        bool value_225 = type->is_record_template != 0;
+                        if (value_225) {
+                            bool value_226 = type->is_enum != 0 || type->is_procedure_type != 0 || type->is_extern != 0 || !((type->template_params)[0] != 0);
+                            value_225 = (value_226 || !((type->body)[0] != 0));
+                        }
+                        value_224 = value_225;
+                    }
+                    if (value_224 || (!(type->is_record_template != 0) && (type->template_params)[0] != 0)) {
                         return 0;
                     }
-                    int32_t* value_226 = &(t);
-                    int32_t value_227 = 0;
+                    int32_t* value_227 = &(t);
+                    int32_t value_228 = 0;
                     {
-                        int32_t* value_229 = value_226;
-                        int32_t value_230 = value_229[0];
-                        int32_t* value_231 = &(value_229[0]);
-                        (*value_231) = (int32_t)((uint32_t)(value_229[0]) + 1u);
-                        value_227 = value_230;
+                        int32_t* value_230 = value_227;
+                        int32_t value_231 = value_230[0];
+                        int32_t* value_232 = &(value_230[0]);
+                        (*value_232) = (int32_t)((uint32_t)(value_230[0]) + 1u);
+                        value_228 = value_231;
                     }
-                    (void)value_227;
+                    (void)value_228;
                 }
             }
             {
@@ -8079,157 +8083,157 @@ ir_serial_validate_program(ZirProgram* program, SaveSite* site, bool checked_pay
                         break;
                     }
                     ZirFunction* function = (ZirFunction*)(((size_t)(module->functions) + ((size_t)(f) * sizeof(ZirFunction))));
-                    uint8_t** value_232 = &(site->procedure);
-                    (*value_232) = (void *)0;
-                    SaveSite* value_233 = site;
-                    uint8_t* value_234 = parse_types_ParserCString(StringLiteral("procedure"));
-                    uint8_t* value_235 = (uint8_t*)(&(function->name));
-                    ZirSourceSpan value_236 = function->span;
-                    ZirSourceSpan value_237 = module->span;
+                    uint8_t** value_233 = &(site->procedure);
+                    (*value_233) = (void *)0;
+                    SaveSite* value_234 = site;
+                    uint8_t* value_235 = parse_types_ParserCString(StringLiteral("procedure"));
+                    uint8_t* value_236 = (uint8_t*)(&(function->name));
+                    ZirSourceSpan value_237 = function->span;
+                    ZirSourceSpan value_238 = module->span;
                     {
-                        SaveSite* value_239 = value_233;
-                        uint8_t* value_240 = value_234;
+                        SaveSite* value_240 = value_234;
                         uint8_t* value_241 = value_235;
-                        ZirSourceSpan value_242 = value_236;
+                        uint8_t* value_242 = value_236;
                         ZirSourceSpan value_243 = value_237;
-                        uint8_t** value_244 = &(value_239->construct);
-                        (*value_244) = value_240;
-                        uint8_t** value_245 = &(value_239->name);
+                        ZirSourceSpan value_244 = value_238;
+                        uint8_t** value_245 = &(value_240->construct);
                         (*value_245) = value_241;
-                        ZirSourceSpan* value_246 = &(value_239->span);
-                        ZirSourceSpan value_247 = {0};
-                        if (value_242.line > 0) {
-                            value_247 = value_242;
+                        uint8_t** value_246 = &(value_240->name);
+                        (*value_246) = value_242;
+                        ZirSourceSpan* value_247 = &(value_240->span);
+                        ZirSourceSpan value_248 = {0};
+                        if (value_243.line > 0) {
+                            value_248 = value_243;
                         } else {
-                            value_247 = value_243;
+                            value_248 = value_244;
                         }
-                        (*value_246) = value_247;
+                        (*value_247) = value_248;
                     }
-                    bool value_248 = !((function->name)[0] != 0);
-                    bool value_249 = value_248;
-                    if (!value_249) {
-                        bool value_250 = ir_serial_default_signature_valid(function) != 0;
-                        value_249 = !value_250;
+                    bool value_249 = !((function->name)[0] != 0);
+                    bool value_250 = value_249;
+                    if (!value_250) {
+                        bool value_251 = ir_serial_default_signature_valid(function) != 0;
+                        value_250 = !value_251;
                     }
-                    bool value_251 = value_249;
-                    bool value_252 = value_251;
-                    if (!value_252) {
-                        bool value_253 = ir_serial_export_symbol_valid((uint8_t*)(&(function->export_symbol))) != 0;
-                        value_252 = !value_253;
+                    bool value_252 = value_250;
+                    bool value_253 = value_252;
+                    if (!value_253) {
+                        bool value_254 = ir_serial_export_symbol_valid((uint8_t*)(&(function->export_symbol))) != 0;
+                        value_253 = !value_254;
                     }
-                    bool value_254 = value_252;
-                    bool value_255 = value_254;
-                    if (!value_255) {
-                        bool value_256 = ir_serial_export_symbol_valid((uint8_t*)(&(function->go_method))) != 0;
-                        value_255 = !value_256;
+                    bool value_255 = value_253;
+                    bool value_256 = value_255;
+                    if (!value_256) {
+                        bool value_257 = ir_serial_export_symbol_valid((uint8_t*)(&(function->go_method))) != 0;
+                        value_256 = !value_257;
                     }
-                    bool value_257 = value_255 || (function->go_method_results != 0 && function->go_method_results != 1) || (function->go_method_results != 0 && !((function->go_method)[0] != 0));
-                    bool value_258 = value_257 || ((function->go_method)[0] != 0 && (function->is_extern != 0 || function->is_template != 0 || function->is_specialization != 0 || function->is_global_initializer != 0));
-                    bool value_259 = value_258 || ((function->export_symbol)[0] != 0 && !(function->exported != 0)) || (function->must_use != 0 && function->must_use != 1);
-                    bool value_260 = value_259 || function->inlining < 0 || function->inlining > 2 || (function->simd_target != 0 && function->simd_target != 1);
-                    bool value_261 = value_260 || (function->simd_target != 0 && function->is_extern != 0) || (function->inlining != 0 && function->is_extern != 0);
-                    bool value_262 = value_261;
+                    bool value_258 = value_256 || (function->go_method_results != 0 && function->go_method_results != 1) || (function->go_method_results != 0 && !((function->go_method)[0] != 0));
+                    bool value_259 = value_258 || ((function->go_method)[0] != 0 && (function->is_extern != 0 || function->is_template != 0 || function->is_specialization != 0 || function->is_global_initializer != 0));
+                    bool value_260 = value_259 || ((function->export_symbol)[0] != 0 && !(function->exported != 0)) || (function->must_use != 0 && function->must_use != 1);
+                    bool value_261 = value_260 || function->inlining < 0 || function->inlining > 2 || (function->simd_target != 0 && function->simd_target != 1);
+                    bool value_262 = value_261 || (function->simd_target != 0 && function->is_extern != 0) || (function->inlining != 0 && function->is_extern != 0);
                     bool value_263 = value_262;
-                    if (!value_263) {
-                        bool value_264 = function->must_use != 0;
-                        bool value_265 = value_264;
-                        if (value_265) {
-                            bool value_266 = zir_foreign_ir_serial__strcmp((uint8_t*)(&(function->return_type)), parse_types_ParserCString(StringLiteral("void"))) != 0;
-                            value_265 = !value_266;
+                    bool value_264 = value_263;
+                    if (!value_264) {
+                        bool value_265 = function->must_use != 0;
+                        bool value_266 = value_265;
+                        if (value_266) {
+                            bool value_267 = zir_foreign_ir_serial__strcmp((uint8_t*)(&(function->return_type)), parse_types_ParserCString(StringLiteral("void"))) != 0;
+                            value_266 = !value_267;
                         }
-                        value_263 = value_265;
+                        value_264 = value_266;
                     }
-                    bool value_267 = value_263 || (function->is_file_private != 0 && function->is_file_private != 1) || (function->is_file_private != 0 && function->is_public != 0);
-                    bool value_268 = value_267 || (function->is_template != 0 && function->is_template != 1);
-                    if (!value_268) {
-                        uint64_t value_269 = function->using_parameters;
-                        value_268 = (value_269 != 0ULL && !(function->is_template != 0));
+                    bool value_268 = value_264 || (function->is_file_private != 0 && function->is_file_private != 1) || (function->is_file_private != 0 && function->is_public != 0);
+                    bool value_269 = value_268 || (function->is_template != 0 && function->is_template != 1);
+                    if (!value_269) {
+                        uint64_t value_270 = function->using_parameters;
+                        value_269 = (value_270 != 0ULL && !(function->is_template != 0));
                     }
-                    bool value_270 = value_268 || (function->is_specialization != 0 && function->is_specialization != 1) || (function->is_global_initializer != 0 && function->is_global_initializer != 1);
-                    bool value_271 = value_270;
+                    bool value_271 = value_269 || (function->is_specialization != 0 && function->is_specialization != 1) || (function->is_global_initializer != 0 && function->is_global_initializer != 1);
                     bool value_272 = value_271;
-                    if (!value_272) {
-                        bool value_273 = function->is_global_initializer != 0;
-                        bool value_274 = value_273;
-                        if (value_274) {
-                            bool value_275 = function->exported != 0 || function->is_public != 0 || function->is_extern != 0 || function->is_template != 0;
-                            bool value_276 = value_275 || function->is_specialization != 0 || !(function->is_file_private != 0);
-                            bool value_277 = value_276;
-                            if (!value_277) {
-                                uint8_t* value_278 = ir_serial_FunctionArgs(function);
-                                value_277 = (value_278[0] != 0);
+                    bool value_273 = value_272;
+                    if (!value_273) {
+                        bool value_274 = function->is_global_initializer != 0;
+                        bool value_275 = value_274;
+                        if (value_275) {
+                            bool value_276 = function->exported != 0 || function->is_public != 0 || function->is_extern != 0 || function->is_template != 0;
+                            bool value_277 = value_276 || function->is_specialization != 0 || !(function->is_file_private != 0);
+                            bool value_278 = value_277;
+                            if (!value_278) {
+                                uint8_t* value_279 = ir_serial_FunctionArgs(function);
+                                value_278 = (value_279[0] != 0);
                             }
-                            bool value_279 = value_277;
-                            bool value_280 = value_279 || zir_foreign_ir_serial__strcmp((uint8_t*)(&(function->return_type)), parse_types_ParserCString(StringLiteral("void"))) != 0;
-                            value_274 = (value_280 || function->stmt_count == 0);
+                            bool value_280 = value_278;
+                            bool value_281 = value_280 || zir_foreign_ir_serial__strcmp((uint8_t*)(&(function->return_type)), parse_types_ParserCString(StringLiteral("void"))) != 0;
+                            value_275 = (value_281 || function->stmt_count == 0);
                         }
-                        value_272 = value_274;
+                        value_273 = value_275;
                     }
-                    bool value_281 = value_272;
-                    if (!value_281) {
-                        bool value_282 = function->is_template != 0;
-                        if (value_282) {
-                            bool value_283 = function->is_specialization != 0 || function->is_extern != 0 || function->exported != 0 || !((function->template_param)[0] != 0);
-                            value_282 = (value_283 || (function->specialization_type)[0] != 0);
+                    bool value_282 = value_273;
+                    if (!value_282) {
+                        bool value_283 = function->is_template != 0;
+                        if (value_283) {
+                            bool value_284 = function->is_specialization != 0 || function->is_extern != 0 || function->exported != 0 || !((function->template_param)[0] != 0);
+                            value_283 = (value_284 || (function->specialization_type)[0] != 0);
                         }
-                        value_281 = value_282;
+                        value_282 = value_283;
                     }
-                    bool value_284 = value_281;
-                    bool value_285 = value_284;
-                    if (!value_285) {
-                        bool value_286 = function->is_specialization != 0;
-                        bool value_287 = value_286;
-                        if (value_287) {
-                            bool value_288 = function->is_extern != 0 || !((function->template_param)[0] != 0) || !((function->specialization_type)[0] != 0);
-                            bool value_289 = value_288;
+                    bool value_285 = value_282;
+                    bool value_286 = value_285;
+                    if (!value_286) {
+                        bool value_287 = function->is_specialization != 0;
+                        bool value_288 = value_287;
+                        if (value_288) {
+                            bool value_289 = function->is_extern != 0 || !((function->template_param)[0] != 0) || !((function->specialization_type)[0] != 0);
                             bool value_290 = value_289;
-                            if (!value_290) {
-                                uint8_t* value_291 = zir_encoded_foreign_7ef132c238ab38ab____ziran_foreign_66((uint8_t*)(&(function->specialization_type)), 36);
-                                value_290 = (value_291 != (uint8_t*)(((void *)0)));
+                            bool value_291 = value_290;
+                            if (!value_291) {
+                                uint8_t* value_292 = zir_encoded_foreign_7ef132c238ab38ab____ziran_foreign_66((uint8_t*)(&(function->specialization_type)), 36);
+                                value_291 = (value_292 != (uint8_t*)(((void *)0)));
                             }
-                            value_287 = value_290;
+                            value_288 = value_291;
                         }
-                        value_285 = value_287;
+                        value_286 = value_288;
                     }
-                    if (value_285 || (!(function->is_template != 0) && !(function->is_specialization != 0) && ((function->template_param)[0] != 0 || (function->specialization_type)[0] != 0))) {
+                    if (value_286 || (!(function->is_template != 0) && !(function->is_specialization != 0) && ((function->template_param)[0] != 0 || (function->specialization_type)[0] != 0))) {
                         return 0;
                     }
                     {
-                        bool value_292 = function->go_variadic < 0 || function->go_variadic > 1;
-                        bool value_293 = value_292;
-                        if (!value_293) {
-                            bool value_294 = ir_serial_variadic_signature_valid(function);
-                            value_293 = !value_294;
+                        bool value_293 = function->go_variadic < 0 || function->go_variadic > 1;
+                        bool value_294 = value_293;
+                        if (!value_294) {
+                            bool value_295 = ir_serial_variadic_signature_valid(function);
+                            value_294 = !value_295;
                         }
-                        if (value_293) {
+                        if (value_294) {
                             return 0;
                         }
-                        bool value_295 = check_generic_PointerStorageViewsValid(function);
-                        if (!value_295) {
-                            return 0;
-                        }
-                        bool value_296 = ir_serial_saved_authored_valid(function);
+                        bool value_296 = check_generic_PointerStorageViewsValid(function);
                         if (!value_296) {
                             return 0;
                         }
-                        bool value_297 = function->go_variadic != 0;
-                        if (value_297) {
-                            bool value_298 = function->is_extern != 0 || function->is_template != 0 || function->is_specialization != 0 || function->is_global_initializer != 0;
-                            value_297 = (value_298 || function->is_conversion != 0);
+                        bool value_297 = ir_serial_saved_authored_valid(function);
+                        if (!value_297) {
+                            return 0;
                         }
-                        if (value_297) {
+                        bool value_298 = function->go_variadic != 0;
+                        if (value_298) {
+                            bool value_299 = function->is_extern != 0 || function->is_template != 0 || function->is_specialization != 0 || function->is_global_initializer != 0;
+                            value_298 = (value_299 || function->is_conversion != 0);
+                        }
+                        if (value_298) {
                             return 0;
                         }
                         if (function->is_native_arrow < 0 || function->is_native_arrow > 1) {
                             return 0;
                         }
-                        bool value_299 = function->is_template != 0 && function->is_native_arrow != 0;
-                        bool value_300 = value_299;
-                        if (value_300) {
-                            ZirFunction* value_301 = check_generic_LiteralTemplate(module, function);
-                            value_300 = (value_301 == ((void *)0));
+                        bool value_300 = function->is_template != 0 && function->is_native_arrow != 0;
+                        bool value_301 = value_300;
+                        if (value_301) {
+                            ZirFunction* value_302 = check_generic_LiteralTemplate(module, function);
+                            value_301 = (value_302 == ((void *)0));
                         }
-                        if (value_300) {
+                        if (value_301) {
                             return 0;
                         }
                         if (((uint8_t*)function->modify_predicate) != ((void *)0) && function->modify_predicate[0] != 0 && function->is_template == 0) {
@@ -8238,22 +8242,22 @@ ir_serial_validate_program(ZirProgram* program, SaveSite* site, bool checked_pay
                         if (function->is_package_private != 0 && (function->is_package_private != 1 || function->is_public != 0 || function->is_file_private != 0)) {
                             return 0;
                         }
-                        bool value_302 = (function->capture_environment)[0] != 0;
-                        bool value_303 = value_302;
-                        if (value_303) {
-                            bool value_304 = ir_CaptureEnvironmentBinding(function);
-                            bool value_305 = !value_304;
-                            if (!value_305) {
-                                ZirType* value_306 = zir_foreign_ir_serial__FindType(module, &(function->capture_environment[0]), (void *)0);
-                                value_305 = (value_306 == ((void *)0));
+                        bool value_303 = (function->capture_environment)[0] != 0;
+                        bool value_304 = value_303;
+                        if (value_304) {
+                            bool value_305 = ir_CaptureEnvironmentBinding(function);
+                            bool value_306 = !value_305;
+                            if (!value_306) {
+                                ZirType* value_307 = zir_foreign_ir_serial__FindType(module, &(function->capture_environment[0]), (void *)0);
+                                value_306 = (value_307 == ((void *)0));
                             }
-                            value_303 = value_305;
+                            value_304 = value_306;
                         }
-                        if (value_303) {
+                        if (value_304) {
                             return 0;
                         }
-                        bool value_307 = function->is_template != 0 && function->expr_count == 0;
-                        bool pending_body = value_307 && zir_foreign_ir_serial__ProcedureHasInsert(function) != 0;
+                        bool value_308 = function->is_template != 0 && function->expr_count == 0;
+                        bool pending_body = value_308 && zir_foreign_ir_serial__ProcedureHasInsert(function) != 0;
                         int32_t s = 0;
                         while (true) {
                             bool check_loop_51 = s < function->stmt_count;
@@ -8261,136 +8265,136 @@ ir_serial_validate_program(ZirProgram* program, SaveSite* site, bool checked_pay
                                 break;
                             }
                             ZirStmt* statement = (ZirStmt*)(((size_t)(function->stmts) + ((size_t)(s) * sizeof(ZirStmt))));
-                            uint8_t** value_308 = &(site->procedure);
-                            (*value_308) = (uint8_t*)(&(function->name));
-                            SaveSite* value_309 = site;
-                            uint8_t* value_310 = parse_types_ParserCString(StringLiteral("statement"));
-                            uint8_t* value_311 = value_310;
-                            uint8_t* value_312 = zir_foreign_ir_serial__StmtKindName((ZirStmtKind)(statement->kind));
-                            ZirSourceSpan value_313 = statement->span;
-                            ZirSourceSpan value_314 = function->span;
+                            uint8_t** value_309 = &(site->procedure);
+                            (*value_309) = (uint8_t*)(&(function->name));
+                            SaveSite* value_310 = site;
+                            uint8_t* value_311 = parse_types_ParserCString(StringLiteral("statement"));
+                            uint8_t* value_312 = value_311;
+                            uint8_t* value_313 = zir_foreign_ir_serial__StmtKindName((ZirStmtKind)(statement->kind));
+                            ZirSourceSpan value_314 = statement->span;
+                            ZirSourceSpan value_315 = function->span;
                             {
-                                SaveSite* value_316 = value_309;
-                                uint8_t* value_317 = value_311;
+                                SaveSite* value_317 = value_310;
                                 uint8_t* value_318 = value_312;
-                                ZirSourceSpan value_319 = value_313;
+                                uint8_t* value_319 = value_313;
                                 ZirSourceSpan value_320 = value_314;
-                                uint8_t** value_321 = &(value_316->construct);
-                                (*value_321) = value_317;
-                                uint8_t** value_322 = &(value_316->name);
+                                ZirSourceSpan value_321 = value_315;
+                                uint8_t** value_322 = &(value_317->construct);
                                 (*value_322) = value_318;
-                                ZirSourceSpan* value_323 = &(value_316->span);
-                                ZirSourceSpan value_324 = {0};
-                                if (value_319.line > 0) {
-                                    value_324 = value_319;
+                                uint8_t** value_323 = &(value_317->name);
+                                (*value_323) = value_319;
+                                ZirSourceSpan* value_324 = &(value_317->span);
+                                ZirSourceSpan value_325 = {0};
+                                if (value_320.line > 0) {
+                                    value_325 = value_320;
                                 } else {
-                                    value_324 = value_320;
+                                    value_325 = value_321;
                                 }
-                                (*value_323) = value_324;
+                                (*value_324) = value_325;
                             }
                             if (statement->is_constant < 0 || statement->is_constant > 1 || (statement->is_constant != 0 && (((ZirStmtKind)(statement->kind)) != ZIR_STMT_DECL || (statement->expr_root < 0 && !pending_body) || statement->lhs_root != (-1)))) {
                                 return 0;
                             }
-                            bool value_325 = (int32_t)(((ZirStmtKind)(statement->kind))) <= 0 || (int32_t)(((ZirStmtKind)(statement->kind))) > 16;
-                            bool value_326 = value_325 || ((int32_t)(((ZirStmtKind)(statement->kind))) == 16 && !pending_body) || (statement->is_else != 0 && statement->is_else != 1);
-                            bool value_327 = value_326 || (statement->is_using != 0 && statement->is_using != 1);
-                            bool value_328 = value_327;
-                            if (!value_328) {
-                                bool value_329 = statement->is_using != 0;
-                                bool value_330 = value_329;
-                                if (value_330) {
-                                    bool value_331 = !(function->is_template != 0) || ((int32_t)(((ZirStmtKind)(statement->kind))) != 3 && (int32_t)(((ZirStmtKind)(statement->kind))) != 5);
-                                    bool value_332 = value_331;
+                            bool value_326 = (int32_t)(((ZirStmtKind)(statement->kind))) <= 0 || (int32_t)(((ZirStmtKind)(statement->kind))) > 16;
+                            bool value_327 = value_326 || ((int32_t)(((ZirStmtKind)(statement->kind))) == 16 && !pending_body) || (statement->is_else != 0 && statement->is_else != 1);
+                            bool value_328 = value_327 || (statement->is_using != 0 && statement->is_using != 1);
+                            bool value_329 = value_328;
+                            if (!value_329) {
+                                bool value_330 = statement->is_using != 0;
+                                bool value_331 = value_330;
+                                if (value_331) {
+                                    bool value_332 = !(function->is_template != 0) || ((int32_t)(((ZirStmtKind)(statement->kind))) != 3 && (int32_t)(((ZirStmtKind)(statement->kind))) != 5);
                                     bool value_333 = value_332;
-                                    if (!value_333) {
-                                        int32_t value_334 = 0;
+                                    bool value_334 = value_333;
+                                    if (!value_334) {
+                                        int32_t value_335 = 0;
                                         if ((int32_t)(((ZirStmtKind)(statement->kind))) == 5) {
-                                            value_334 = 1;
+                                            value_335 = 1;
                                         }
-                                        bool value_335 = ir_serial_using_path_valid((uint8_t*)statement->names.name, value_334) != 0;
-                                        value_333 = !value_335;
+                                        bool value_336 = ir_serial_using_path_valid((uint8_t*)statement->names.name, value_335) != 0;
+                                        value_334 = !value_336;
                                     }
-                                    value_330 = value_333;
+                                    value_331 = value_334;
                                 }
-                                value_328 = value_330;
+                                value_329 = value_331;
                             }
-                            bool value_336 = value_328 || (statement->is_else != 0 && (int32_t)(((ZirStmtKind)(statement->kind))) != 6) || statement->loop_id < 0;
-                            bool value_337 = value_336 || statement->target_id < 0 || (statement->loop_id != 0 && (int32_t)(((ZirStmtKind)(statement->kind))) != 7);
-                            bool value_338 = value_337 || statement->for_form < 0 || statement->for_form > 2 || (statement->for_form != 0 && !(statement->loop_id != 0));
-                            bool value_339 = value_338 || statement->for_step < 0 || (statement->for_step != 0 && (int32_t)(((ZirStmtKind)(statement->kind))) != 4);
-                            bool value_340 = value_339 || (statement->target_id != 0 && (int32_t)(((ZirStmtKind)(statement->kind))) != 11 && (int32_t)(((ZirStmtKind)(statement->kind))) != 12);
-                            bool value_341 = value_340;
+                            bool value_337 = value_329 || (statement->is_else != 0 && (int32_t)(((ZirStmtKind)(statement->kind))) != 6) || statement->loop_id < 0;
+                            bool value_338 = value_337 || statement->target_id < 0 || (statement->loop_id != 0 && (int32_t)(((ZirStmtKind)(statement->kind))) != 7);
+                            bool value_339 = value_338 || statement->for_form < 0 || statement->for_form > 2 || (statement->for_form != 0 && !(statement->loop_id != 0));
+                            bool value_340 = value_339 || statement->for_step < 0 || (statement->for_step != 0 && (int32_t)(((ZirStmtKind)(statement->kind))) != 4);
+                            bool value_341 = value_340 || (statement->target_id != 0 && (int32_t)(((ZirStmtKind)(statement->kind))) != 11 && (int32_t)(((ZirStmtKind)(statement->kind))) != 12);
                             bool value_342 = value_341;
-                            if (!value_342) {
-                                int32_t value_343 = statement->expr_root;
-                                int32_t value_344 = function->expr_count;
-                                int32_t value_345 = 0;
+                            bool value_343 = value_342;
+                            if (!value_343) {
+                                int32_t value_344 = statement->expr_root;
+                                int32_t value_345 = function->expr_count;
+                                int32_t value_346 = 0;
                                 {
-                                    int32_t value_347 = value_343;
                                     int32_t value_348 = value_344;
-                                    int32_t value_349 = 0;
-                                    if (value_347 >= (-1) && value_347 < value_348) {
-                                        value_349 = 1;
+                                    int32_t value_349 = value_345;
+                                    int32_t value_350 = 0;
+                                    if (value_348 >= (-1) && value_348 < value_349) {
+                                        value_350 = 1;
                                     }
-                                    value_345 = value_349;
+                                    value_346 = value_350;
                                 }
-                                value_342 = !(value_345 != 0);
+                                value_343 = !(value_346 != 0);
                             }
-                            bool value_350 = value_342;
-                            bool value_351 = value_350;
-                            if (!value_351) {
-                                int32_t value_352 = statement->lhs_root;
-                                int32_t value_353 = function->expr_count;
-                                int32_t value_354 = 0;
+                            bool value_351 = value_343;
+                            bool value_352 = value_351;
+                            if (!value_352) {
+                                int32_t value_353 = statement->lhs_root;
+                                int32_t value_354 = function->expr_count;
+                                int32_t value_355 = 0;
                                 {
-                                    int32_t value_356 = value_352;
                                     int32_t value_357 = value_353;
-                                    int32_t value_358 = 0;
-                                    if (value_356 >= (-1) && value_356 < value_357) {
-                                        value_358 = 1;
+                                    int32_t value_358 = value_354;
+                                    int32_t value_359 = 0;
+                                    if (value_357 >= (-1) && value_357 < value_358) {
+                                        value_359 = 1;
                                     }
-                                    value_354 = value_358;
+                                    value_355 = value_359;
                                 }
-                                value_351 = !(value_354 != 0);
+                                value_352 = !(value_355 != 0);
                             }
-                            if (value_351) {
+                            if (value_352) {
                                 return 0;
                             }
-                            int32_t value_359 = statement->declared_type_root;
-                            int32_t value_360 = function->expr_count;
-                            int32_t value_361 = 0;
+                            int32_t value_360 = statement->declared_type_root;
+                            int32_t value_361 = function->expr_count;
+                            int32_t value_362 = 0;
                             {
-                                int32_t value_363 = value_359;
                                 int32_t value_364 = value_360;
-                                int32_t value_365 = 0;
-                                if (value_363 >= (-1) && value_363 < value_364) {
-                                    value_365 = 1;
+                                int32_t value_365 = value_361;
+                                int32_t value_366 = 0;
+                                if (value_364 >= (-1) && value_364 < value_365) {
+                                    value_366 = 1;
                                 }
-                                value_361 = value_365;
+                                value_362 = value_366;
                             }
-                            if (value_361 == 0 || (statement->declared_type_root >= 0 && ((ZirStmtKind)(statement->kind)) != ZIR_STMT_DECL)) {
+                            if (value_362 == 0 || (statement->declared_type_root >= 0 && ((ZirStmtKind)(statement->kind)) != ZIR_STMT_DECL)) {
                                 return 0;
                             }
                             String filter = ir_CText((uint8_t*)statement->using_filter);
-                            bool value_366 = !StringEqual(filter, StringLiteral(""));
-                            if (value_366) {
-                                bool value_367 = ((ZirStmtKind)(statement->kind)) != ZIR_STMT_DECL || statement->is_using == 0 || (int64_t)(filter).length < 3LL;
-                                bool value_368 = value_367 || (uint8_t)filter.data[1] != 58 || ((uint8_t)filter.data[0] != 79 && (uint8_t)filter.data[0] != 69 && (uint8_t)filter.data[0] != 77);
-                                value_366 = value_368;
+                            bool value_367 = !StringEqual(filter, StringLiteral(""));
+                            if (value_367) {
+                                bool value_368 = ((ZirStmtKind)(statement->kind)) != ZIR_STMT_DECL || statement->is_using == 0 || (int64_t)(filter).length < 3LL;
+                                bool value_369 = value_368 || (uint8_t)filter.data[1] != 58 || ((uint8_t)filter.data[0] != 79 && (uint8_t)filter.data[0] != 69 && (uint8_t)filter.data[0] != 77);
+                                value_367 = value_369;
                             }
-                            if (value_366) {
+                            if (value_367) {
                                 return 0;
                             }
-                            int32_t* value_369 = &(s);
-                            int32_t value_370 = 0;
+                            int32_t* value_370 = &(s);
+                            int32_t value_371 = 0;
                             {
-                                int32_t* value_372 = value_369;
-                                int32_t value_373 = value_372[0];
-                                int32_t* value_374 = &(value_372[0]);
-                                (*value_374) = (int32_t)((uint32_t)(value_372[0]) + 1u);
-                                value_370 = value_373;
+                                int32_t* value_373 = value_370;
+                                int32_t value_374 = value_373[0];
+                                int32_t* value_375 = &(value_373[0]);
+                                (*value_375) = (int32_t)((uint32_t)(value_373[0]) + 1u);
+                                value_371 = value_374;
                             }
-                            (void)value_370;
+                            (void)value_371;
                         }
                     }
                     {
@@ -8401,203 +8405,203 @@ ir_serial_validate_program(ZirProgram* program, SaveSite* site, bool checked_pay
                                 break;
                             }
                             ZirExpr* expression = (ZirExpr*)(((size_t)(function->exprs) + ((size_t)(e) * sizeof(ZirExpr))));
-                            uint8_t** value_375 = &(site->procedure);
-                            (*value_375) = (uint8_t*)(&(function->name));
-                            SaveSite* value_376 = site;
-                            uint8_t* value_377 = parse_types_ParserCString(StringLiteral("expression"));
-                            uint8_t* value_378 = value_377;
-                            uint8_t* value_379 = zir_foreign_ir_serial__ExprKindName((ZirExprKind)(expression->kind));
-                            ZirSourceSpan value_380 = expression->span;
-                            ZirSourceSpan value_381 = function->span;
+                            uint8_t** value_376 = &(site->procedure);
+                            (*value_376) = (uint8_t*)(&(function->name));
+                            SaveSite* value_377 = site;
+                            uint8_t* value_378 = parse_types_ParserCString(StringLiteral("expression"));
+                            uint8_t* value_379 = value_378;
+                            uint8_t* value_380 = zir_foreign_ir_serial__ExprKindName((ZirExprKind)(expression->kind));
+                            ZirSourceSpan value_381 = expression->span;
+                            ZirSourceSpan value_382 = function->span;
                             {
-                                SaveSite* value_383 = value_376;
-                                uint8_t* value_384 = value_378;
+                                SaveSite* value_384 = value_377;
                                 uint8_t* value_385 = value_379;
-                                ZirSourceSpan value_386 = value_380;
+                                uint8_t* value_386 = value_380;
                                 ZirSourceSpan value_387 = value_381;
-                                uint8_t** value_388 = &(value_383->construct);
-                                (*value_388) = value_384;
-                                uint8_t** value_389 = &(value_383->name);
+                                ZirSourceSpan value_388 = value_382;
+                                uint8_t** value_389 = &(value_384->construct);
                                 (*value_389) = value_385;
-                                ZirSourceSpan* value_390 = &(value_383->span);
-                                ZirSourceSpan value_391 = {0};
-                                if (value_386.line > 0) {
-                                    value_391 = value_386;
+                                uint8_t** value_390 = &(value_384->name);
+                                (*value_390) = value_386;
+                                ZirSourceSpan* value_391 = &(value_384->span);
+                                ZirSourceSpan value_392 = {0};
+                                if (value_387.line > 0) {
+                                    value_392 = value_387;
                                 } else {
-                                    value_391 = value_387;
+                                    value_392 = value_388;
                                 }
-                                (*value_390) = value_391;
+                                (*value_391) = value_392;
                             }
-                            bool value_392 = ((ZirExprKind)(expression->kind)) == ZIR_EXPR_OWNED_LAMBDA;
-                            bool value_393 = value_392;
-                            if (value_393) {
-                                ZirFunction* value_394 = check_generic_LiteralBody(module, function, expression);
-                                bool value_395 = value_394 == ((void *)0) || expression->is_function_value != 0 || expression->is_this != 0 || expression->argument_index != (-1);
-                                value_393 = (value_395 || (expression->op)[0] != 0);
+                            bool value_393 = ((ZirExprKind)(expression->kind)) == ZIR_EXPR_OWNED_LAMBDA;
+                            bool value_394 = value_393;
+                            if (value_394) {
+                                ZirFunction* value_395 = check_generic_LiteralBody(module, function, expression);
+                                bool value_396 = value_395 == ((void *)0) || expression->is_function_value != 0 || expression->is_this != 0 || expression->argument_index != (-1);
+                                value_394 = (value_396 || (expression->op)[0] != 0);
                             }
-                            if (value_393) {
+                            if (value_394) {
                                 return 0;
                             }
-                            bool value_396 = (int32_t)(((ZirExprKind)(expression->kind))) <= 0 || ((ZirExprKind)(expression->kind)) > ZIR_EXPR_TYPE_INFO || ((ZirExprKind)(expression->kind)) == ZIR_EXPR_JSX_CHILDREN;
-                            bool value_397 = value_396;
+                            bool value_397 = (int32_t)(((ZirExprKind)(expression->kind))) <= 0 || ((ZirExprKind)(expression->kind)) > ZIR_EXPR_TYPE_INFO || ((ZirExprKind)(expression->kind)) == ZIR_EXPR_JSX_CHILDREN;
                             bool value_398 = value_397;
-                            if (!value_398) {
-                                bool value_399 = (int32_t)(((ZirExprKind)(expression->kind))) == 17;
-                                bool value_400 = value_399;
-                                if (value_400) {
-                                    uint8_t* value_401 = (uint8_t*)expression->text;
-                                    bool value_402 = zir_foreign_ir_serial__strcmp(value_401, parse_types_ParserCString(StringLiteral("#compile_time"))) != 0;
-                                    bool value_403 = value_402;
-                                    if (!value_403) {
-                                        uint8_t* value_404 = (uint8_t*)expression->type;
-                                        bool value_405 = zir_foreign_ir_serial__strcmp(value_404, parse_types_ParserCString(StringLiteral("bool"))) != 0;
-                                        value_403 = value_405;
+                            bool value_399 = value_398;
+                            if (!value_399) {
+                                bool value_400 = (int32_t)(((ZirExprKind)(expression->kind))) == 17;
+                                bool value_401 = value_400;
+                                if (value_401) {
+                                    uint8_t* value_402 = (uint8_t*)expression->text;
+                                    bool value_403 = zir_foreign_ir_serial__strcmp(value_402, parse_types_ParserCString(StringLiteral("#compile_time"))) != 0;
+                                    bool value_404 = value_403;
+                                    if (!value_404) {
+                                        uint8_t* value_405 = (uint8_t*)expression->type;
+                                        bool value_406 = zir_foreign_ir_serial__strcmp(value_405, parse_types_ParserCString(StringLiteral("bool"))) != 0;
+                                        value_404 = value_406;
                                     }
-                                    bool value_406 = value_403 || expression->name[0] != 0 || (expression->op)[0] != 0 || expression->left != (-1) || expression->right != (-1);
-                                    value_400 = (value_406 || expression->third != (-1) || expression->first_child != (-1));
+                                    bool value_407 = value_404 || expression->name[0] != 0 || (expression->op)[0] != 0 || expression->left != (-1) || expression->right != (-1);
+                                    value_401 = (value_407 || expression->third != (-1) || expression->first_child != (-1));
                                 }
-                                value_398 = value_400;
+                                value_399 = value_401;
                             }
-                            bool value_407 = value_398 || (expression->is_this != 0 && expression->is_this != 1) || (expression->checked != 0 && expression->checked != 1);
-                            bool value_408 = value_407 || (expression->is_this != 0 && (int32_t)(((ZirExprKind)(expression->kind))) != 1 && (int32_t)(((ZirExprKind)(expression->kind))) != 5);
-                            bool value_409 = value_408;
+                            bool value_408 = value_399 || (expression->is_this != 0 && expression->is_this != 1) || (expression->checked != 0 && expression->checked != 1);
+                            bool value_409 = value_408 || (expression->is_this != 0 && (int32_t)(((ZirExprKind)(expression->kind))) != 1 && (int32_t)(((ZirExprKind)(expression->kind))) != 5);
                             bool value_410 = value_409;
-                            if (!value_410) {
-                                int32_t value_411 = expression->left;
-                                int32_t value_412 = function->expr_count;
-                                int32_t value_413 = 0;
+                            bool value_411 = value_410;
+                            if (!value_411) {
+                                int32_t value_412 = expression->left;
+                                int32_t value_413 = function->expr_count;
+                                int32_t value_414 = 0;
                                 {
-                                    int32_t value_415 = value_411;
                                     int32_t value_416 = value_412;
-                                    int32_t value_417 = 0;
-                                    if (value_415 >= (-1) && value_415 < value_416) {
-                                        value_417 = 1;
+                                    int32_t value_417 = value_413;
+                                    int32_t value_418 = 0;
+                                    if (value_416 >= (-1) && value_416 < value_417) {
+                                        value_418 = 1;
                                     }
-                                    value_413 = value_417;
+                                    value_414 = value_418;
                                 }
-                                value_410 = !(value_413 != 0);
+                                value_411 = !(value_414 != 0);
                             }
-                            bool value_418 = value_410;
-                            bool value_419 = value_418;
-                            if (!value_419) {
-                                int32_t value_420 = expression->right;
-                                int32_t value_421 = function->expr_count;
-                                int32_t value_422 = 0;
+                            bool value_419 = value_411;
+                            bool value_420 = value_419;
+                            if (!value_420) {
+                                int32_t value_421 = expression->right;
+                                int32_t value_422 = function->expr_count;
+                                int32_t value_423 = 0;
                                 {
-                                    int32_t value_424 = value_420;
                                     int32_t value_425 = value_421;
-                                    int32_t value_426 = 0;
-                                    if (value_424 >= (-1) && value_424 < value_425) {
-                                        value_426 = 1;
+                                    int32_t value_426 = value_422;
+                                    int32_t value_427 = 0;
+                                    if (value_425 >= (-1) && value_425 < value_426) {
+                                        value_427 = 1;
                                     }
-                                    value_422 = value_426;
+                                    value_423 = value_427;
                                 }
-                                value_419 = !(value_422 != 0);
+                                value_420 = !(value_423 != 0);
                             }
-                            bool value_427 = value_419;
-                            bool value_428 = value_427;
-                            if (!value_428) {
-                                int32_t value_429 = expression->first_child;
-                                int32_t value_430 = function->expr_count;
-                                int32_t value_431 = 0;
+                            bool value_428 = value_420;
+                            bool value_429 = value_428;
+                            if (!value_429) {
+                                int32_t value_430 = expression->first_child;
+                                int32_t value_431 = function->expr_count;
+                                int32_t value_432 = 0;
                                 {
-                                    int32_t value_433 = value_429;
                                     int32_t value_434 = value_430;
-                                    int32_t value_435 = 0;
-                                    if (value_433 >= (-1) && value_433 < value_434) {
-                                        value_435 = 1;
+                                    int32_t value_435 = value_431;
+                                    int32_t value_436 = 0;
+                                    if (value_434 >= (-1) && value_434 < value_435) {
+                                        value_436 = 1;
                                     }
-                                    value_431 = value_435;
+                                    value_432 = value_436;
                                 }
-                                value_428 = !(value_431 != 0);
+                                value_429 = !(value_432 != 0);
                             }
-                            bool value_436 = value_428;
-                            bool value_437 = value_436;
-                            if (!value_437) {
-                                int32_t value_438 = expression->next_sibling;
-                                int32_t value_439 = function->expr_count;
-                                int32_t value_440 = 0;
+                            bool value_437 = value_429;
+                            bool value_438 = value_437;
+                            if (!value_438) {
+                                int32_t value_439 = expression->next_sibling;
+                                int32_t value_440 = function->expr_count;
+                                int32_t value_441 = 0;
                                 {
-                                    int32_t value_442 = value_438;
                                     int32_t value_443 = value_439;
-                                    int32_t value_444 = 0;
-                                    if (value_442 >= (-1) && value_442 < value_443) {
-                                        value_444 = 1;
+                                    int32_t value_444 = value_440;
+                                    int32_t value_445 = 0;
+                                    if (value_443 >= (-1) && value_443 < value_444) {
+                                        value_445 = 1;
                                     }
-                                    value_440 = value_444;
+                                    value_441 = value_445;
                                 }
-                                value_437 = !(value_440 != 0);
+                                value_438 = !(value_441 != 0);
                             }
-                            bool value_445 = value_437;
-                            bool value_446 = value_445;
-                            if (!value_446) {
-                                int32_t value_447 = expression->third;
-                                int32_t value_448 = function->expr_count;
-                                int32_t value_449 = 0;
+                            bool value_446 = value_438;
+                            bool value_447 = value_446;
+                            if (!value_447) {
+                                int32_t value_448 = expression->third;
+                                int32_t value_449 = function->expr_count;
+                                int32_t value_450 = 0;
                                 {
-                                    int32_t value_451 = value_447;
                                     int32_t value_452 = value_448;
-                                    int32_t value_453 = 0;
-                                    if (value_451 >= (-1) && value_451 < value_452) {
-                                        value_453 = 1;
+                                    int32_t value_453 = value_449;
+                                    int32_t value_454 = 0;
+                                    if (value_452 >= (-1) && value_452 < value_453) {
+                                        value_454 = 1;
                                     }
-                                    value_449 = value_453;
+                                    value_450 = value_454;
                                 }
-                                value_446 = !(value_449 != 0);
+                                value_447 = !(value_450 != 0);
                             }
-                            bool value_454 = value_446 || expression->left >= e || expression->right >= e || expression->first_child >= e || expression->third >= e;
-                            if (value_454 || expression->argument_index < (-1) || expression->argument_index >= 64 || (expression->next_sibling >= 0 && expression->next_sibling <= e)) {
+                            bool value_455 = value_447 || expression->left >= e || expression->right >= e || expression->first_child >= e || expression->third >= e;
+                            if (value_455 || expression->argument_index < (-1) || expression->argument_index >= 64 || (expression->next_sibling >= 0 && expression->next_sibling <= e)) {
                                 return 0;
                             }
                             if (checked_payload && ((uint32_t)(expression->is_global_value) > 1U || (uint32_t)(expression->is_move) > 1U || (uint32_t)(expression->text_owned) > 1U)) {
                                 return 0;
                             }
-                            bool value_455 = ((ZirExprKind)(expression->kind)) == ZIR_EXPR_TYPE_INFO;
-                            bool value_456 = value_455;
-                            if (value_456) {
-                                bool value_457 = ir_serial_saved_type_info_valid(function, expression);
-                                value_456 = !value_457;
+                            bool value_456 = ((ZirExprKind)(expression->kind)) == ZIR_EXPR_TYPE_INFO;
+                            bool value_457 = value_456;
+                            if (value_457) {
+                                bool value_458 = ir_serial_saved_type_info_valid(function, expression);
+                                value_457 = !value_458;
                             }
-                            if (value_456) {
+                            if (value_457) {
                                 return 0;
                             }
                             if (((ZirExprKind)(expression->kind)) == ZIR_EXPR_OWNED_CLOSURE || ((ZirExprKind)(expression->kind)) == ZIR_EXPR_SCOPED_CLOSURE) {
                                 bool scoped = ((ZirExprKind)(expression->kind)) == ZIR_EXPR_SCOPED_CLOSURE;
                                 ZirType* owned = zir_foreign_ir_serial__FindType(module, (uint8_t*)expression->type, (void *)0);
                                 ZirType* env = zir_foreign_ir_serial__FindType(module, (uint8_t*)expression->name, (void *)0);
-                                bool value_458 = false;
+                                bool value_459 = false;
                                 if (owned == ((void *)0)) {
-                                    bool value_459 = ir_serial_unresolved_imported_type(module, (uint8_t*)expression->type);
-                                    value_458 = !value_459;
+                                    bool value_460 = ir_serial_unresolved_imported_type(module, (uint8_t*)expression->type);
+                                    value_459 = !value_460;
                                 } else {
-                                    bool value_460 = false;
+                                    bool value_461 = false;
                                     if (scoped) {
-                                        value_460 = owned->is_scoped_callable == 0;
+                                        value_461 = owned->is_scoped_callable == 0;
                                     } else {
-                                        value_460 = owned->is_owned_callable == 0;
+                                        value_461 = owned->is_owned_callable == 0;
                                     }
-                                    value_458 = value_460;
+                                    value_459 = value_461;
                                 }
-                                bool value_461 = value_458 || env == ((void *)0) || expression->left < 0 || expression->right < 0;
-                                if (!value_461) {
-                                    bool value_462 = false;
+                                bool value_462 = value_459 || env == ((void *)0) || expression->left < 0 || expression->right < 0;
+                                if (!value_462) {
+                                    bool value_463 = false;
                                     if (scoped) {
-                                        value_462 = expression->third != (-1);
+                                        value_463 = expression->third != (-1);
                                     } else {
-                                        value_462 = expression->third < 0;
+                                        value_463 = expression->third < 0;
                                     }
-                                    value_461 = value_462;
+                                    value_462 = value_463;
                                 }
-                                bool value_463 = value_461 || expression->first_child != (-1) || ((ZirExprKind)((function->exprs[expression->left]).kind)) != ZIR_EXPR_COMPOUND;
-                                if (value_463 || (function->exprs[expression->right]).is_function_value != 1 || (!scoped && (function->exprs[expression->third]).is_function_value != 1)) {
+                                bool value_464 = value_462 || expression->first_child != (-1) || ((ZirExprKind)((function->exprs[expression->left]).kind)) != ZIR_EXPR_COMPOUND;
+                                if (value_464 || (function->exprs[expression->right]).is_function_value != 1 || (!scoped && (function->exprs[expression->third]).is_function_value != 1)) {
                                     return 0;
                                 }
                             }
                             if (((ZirExprKind)(expression->kind)) == ZIR_EXPR_OWNED_CAPTURE_DROP) {
                                 ZirType* env = zir_foreign_ir_serial__FindType(module, (uint8_t*)expression->name, (void *)0);
-                                bool value_464 = env == ((void *)0) || expression->left < 0 || expression->right != (-1) || expression->third != (-1);
-                                bool value_465 = value_464 || expression->first_child != (-1);
-                                if (value_465 || !StringEqual(ir_CText((uint8_t*)expression->type), StringLiteral("void"))) {
+                                bool value_465 = env == ((void *)0) || expression->left < 0 || expression->right != (-1) || expression->third != (-1);
+                                bool value_466 = value_465 || expression->first_child != (-1);
+                                if (value_466 || !StringEqual(ir_CText((uint8_t*)expression->type), StringLiteral("void"))) {
                                     return 0;
                                 }
                             }
@@ -8614,40 +8618,40 @@ ir_serial_validate_program(ZirProgram* program, SaveSite* site, bool checked_pay
                                     child = (function->exprs[child]).next_sibling;
                                 }
                             }
-                            int32_t* value_466 = &(e);
-                            int32_t value_467 = 0;
+                            int32_t* value_467 = &(e);
+                            int32_t value_468 = 0;
                             {
-                                int32_t* value_469 = value_466;
-                                int32_t value_470 = value_469[0];
-                                int32_t* value_471 = &(value_469[0]);
-                                (*value_471) = (int32_t)((uint32_t)(value_469[0]) + 1u);
-                                value_467 = value_470;
+                                int32_t* value_470 = value_467;
+                                int32_t value_471 = value_470[0];
+                                int32_t* value_472 = &(value_470[0]);
+                                (*value_472) = (int32_t)((uint32_t)(value_470[0]) + 1u);
+                                value_468 = value_471;
                             }
-                            (void)value_467;
+                            (void)value_468;
                         }
                     }
-                    int32_t* value_472 = &(f);
-                    int32_t value_473 = 0;
+                    int32_t* value_473 = &(f);
+                    int32_t value_474 = 0;
                     {
-                        int32_t* value_475 = value_472;
-                        int32_t value_476 = value_475[0];
-                        int32_t* value_477 = &(value_475[0]);
-                        (*value_477) = (int32_t)((uint32_t)(value_475[0]) + 1u);
-                        value_473 = value_476;
+                        int32_t* value_476 = value_473;
+                        int32_t value_477 = value_476[0];
+                        int32_t* value_478 = &(value_476[0]);
+                        (*value_478) = (int32_t)((uint32_t)(value_476[0]) + 1u);
+                        value_474 = value_477;
                     }
-                    (void)value_473;
+                    (void)value_474;
                 }
             }
-            int32_t* value_478 = &(m);
-            int32_t value_479 = 0;
+            int32_t* value_479 = &(m);
+            int32_t value_480 = 0;
             {
-                int32_t* value_481 = value_478;
-                int32_t value_482 = value_481[0];
-                int32_t* value_483 = &(value_481[0]);
-                (*value_483) = (int32_t)((uint32_t)(value_481[0]) + 1u);
-                value_479 = value_482;
+                int32_t* value_482 = value_479;
+                int32_t value_483 = value_482[0];
+                int32_t* value_484 = &(value_482[0]);
+                (*value_484) = (int32_t)((uint32_t)(value_482[0]) + 1u);
+                value_480 = value_483;
             }
-            (void)value_479;
+            (void)value_480;
         }
     }
     return 1;
@@ -8708,9 +8712,9 @@ ir_serial_write_program(ZirProgram* program, Writer* out, int32_t validate, int3
         } else {
             int64_t value_9 = 0;
             if (out->checked_payload) {
-                value_9 = 8LL;
+                value_9 = 9LL;
             } else {
-                value_9 = 89LL;
+                value_9 = 90LL;
             }
             value_8 = value_9;
         }
@@ -8806,7 +8810,7 @@ CheckedInterfaceDigest(ZirModule* module, uint8_t* digest, bool declarations_onl
         int32_t* value_1 = &(projection.function_count);
         (*value_1) = 0;
     }
-    bool value_2 = ir_serial_write_version(&(writer), 8U) != 0;
+    bool value_2 = ir_serial_write_version(&(writer), 9U) != 0;
     bool result = value_2 && ir_serial_write_module(&(writer), &(projection)) != 0;
     ir_serial_writer_free_strings(&(writer));
     if (result) {
@@ -8856,7 +8860,7 @@ ir_serial_ProgramWriteCacheQuiet(ZirProgram* program, void* out, bool checked, v
 int32_t
 ir_serial_ZirFormatVersion(void)
 {
-    return 89;
+    return 90;
 }
 
 static ZirProgram*
@@ -8932,13 +8936,13 @@ ir_serial_ProgramRead_in_context(void* in, uint8_t* path, int32_t validate, bool
                 (*value_19) = value_20;
                 goto zir_loop_break_1;
             }
-            if (checked_payload && version != 8U) {
+            if (checked_payload && version != 9U) {
                 uint8_t** value_21 = &(reader.problem);
                 uint8_t* value_22 = parse_types_ParserCString(StringLiteral("unsupported private checked IR version"));
                 (*value_21) = value_22;
                 goto zir_loop_break_1;
             }
-            if (!checked_payload && !parsed_payload && version != 89U) {
+            if (!checked_payload && !parsed_payload && version != 90U) {
                 ir_serial_ParserArray1024_u8 reader_path = {0};
                 bool value_23 = zir_foreign_ir_serial__ExecutablePath((uint8_t*)(&(reader_path.items)), (size_t)(sizeof(ir_serial_ParserArray1024_u8))) != 0;
                 if (!value_23) {
@@ -8964,7 +8968,7 @@ ir_serial_ProgramRead_in_context(void* in, uint8_t* path, int32_t validate, bool
                     uint8_t* value_32 = parse_types_ParserCString(StringLiteral(""));
                     value_31 = value_32;
                 }
-                zir_encoded_foreign_7ef132c238ab38ab____ziran_foreign_67((uint8_t*)(&(mismatch.items)), (size_t)(sizeof(ParserArray2560_u8)), value_25, value_26, (uint8_t*)(&(reader_path.items)), 89U, value_30, value_31);
+                zir_encoded_foreign_7ef132c238ab38ab____ziran_foreign_67((uint8_t*)(&(mismatch.items)), (size_t)(sizeof(ParserArray2560_u8)), value_25, value_26, (uint8_t*)(&(reader_path.items)), 90U, value_30, value_31);
                 uint8_t** value_33 = &(reader.problem);
                 (*value_33) = (uint8_t*)(&(mismatch.items));
                 goto zir_loop_break_1;

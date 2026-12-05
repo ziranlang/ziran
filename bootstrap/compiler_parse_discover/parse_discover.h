@@ -62,6 +62,7 @@ void private_parse_discover_conditional_types(ZirDeferredTypes* deferred, ZirMod
 void private_parse_lower_enum_values(ZirType* type);
 void private_parse_parse_enum_backing(ZirType* type, uint8_t* header);
 int32_t SubstituteGenericType(uint8_t* source, uint8_t* output, size_t capacity, ParserArray128_u8* params, ParserArray128_u8* actual, int32_t count);
+int32_t ValidateOwnedCallableApplication(ZirModule* module, ZirType* record);
 int32_t CanonicalRecordArguments(ZirModule* module, ZirModule* owner, ZirType* generic, uint8_t* source, uint8_t* output, size_t capacity, ZirSourceSpan span);
 int32_t RecordHasInsert(ZirType* record);
 int32_t ProcedureHasInsert(ZirFunction* fn);

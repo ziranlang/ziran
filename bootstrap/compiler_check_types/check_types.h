@@ -391,6 +391,7 @@ struct CompoundConstant {
     CheckArray128_u8 qualifier;
     ZirModule* owner;
     bool is_scalar;
+    uint8_t* source_path;
 };
 
 struct CompoundText {

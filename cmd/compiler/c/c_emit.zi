@@ -1221,7 +1221,7 @@ NativeTypeAtUse :: (module: *IR.ZirModule, type: *u8, out: *u8, size: usize) -> 
     declared := CFindType(module, type, *owner)
     if declared == null || owner == null ||
        (declared.is_extern != 0 && declared.foreign_target[0] == 0) ||
-       (declared.native_name_mangled == 0 && strchr(type, #char ".") == null) ||
+       (declared.native_name_mangled == 0 && type[0] != #char "@" && strchr(type, #char ".") == null) ||
        BuiltinType(*declared.name[0]) == declared {
         return 0
     }
@@ -1318,7 +1318,7 @@ NativeGoType :: (module: *IR.ZirModule, type: *u8, dst: *u8, dst_size: usize) ->
         c = PtrAdd(c, 1)
     }
     owner: *IR.ZirModule = null
-    declared := ifx identish && module != null then CFindType(module, *t[0], *owner) else null
+    declared := ifx (identish || t[0] == #char "@") && module != null then CFindType(module, *t[0], *owner) else null
     if declared != null {
         if declared.is_enum != 0 && declared.native_name_mangled == 0 {
             camel_ident(*declared.name[0], dst, dst_size)

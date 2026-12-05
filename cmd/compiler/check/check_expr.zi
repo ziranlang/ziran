@@ -3710,7 +3710,10 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                 }
             }
             expected = (ifx ((args != null) && ((skip_ws(args))[0] != 0)) then split_top_level(args, cast(*u8)(*(((parts)[0]).items)), 64, cast(usize)(cast(u64)size_of(CheckArray4096_u8))) else 0)
-            if ((callee_owner != cast(*IR.ZirModule)((null))) && (callee_owner != (c).module)) {
+            different_signature_scope := callee_owner != null && (callee_owner != c.module ||
+                callee != null && strcmp(SpanPath(callee.span), *c.module.lookup_path[0]) != 0 ||
+                slot != null && strcmp(SpanPath(slot.span), *c.module.lookup_path[0]) != 0)
+            if different_signature_scope {
                 {
                     parameter: s32 = 0
                     while check_loop_260 := (parameter < expected) {
@@ -3814,7 +3817,7 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                     (e).type = KeepName(cast(*u8)(*((specialized_return_storage_30[0]).items)))
                     type = (e).type
                 }
-                if ((callee_owner != cast(*IR.ZirModule)((null))) && (callee_owner != (c).module)) {
+                if different_signature_scope {
                     if (type != (e).type) {
                         (e).type = KeepName(type)
                     }

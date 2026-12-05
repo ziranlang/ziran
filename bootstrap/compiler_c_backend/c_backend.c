@@ -3176,9 +3176,14 @@ c_backend_ResolveBodySymbol(void* context, uint8_t* text, uint8_t* out, size_t s
         c_backend_StripAliasType(symbols->module, text, out, size);
         return;
     }
-    uint8_t* value_0 = zir_encoded_foreign_fcd9b15c3fb2c105____ziran_foreign_107(text, 46);
-    bool value_1 = value_0 != ((void *)0);
-    if (value_1 && zir_foreign_c_backend__NativeTypeAtUse(symbols->module, text, out, size) != 0) {
+    bool value_0 = text[0] == 64;
+    bool value_1 = value_0;
+    if (!value_1) {
+        uint8_t* value_2 = zir_encoded_foreign_fcd9b15c3fb2c105____ziran_foreign_107(text, 46);
+        value_1 = (value_2 != ((void *)0));
+    }
+    bool value_3 = value_1;
+    if (value_3 && zir_foreign_c_backend__NativeTypeAtUse(symbols->module, text, out, size) != 0) {
         return;
     }
     if (zir_foreign_c_backend__ResolveGlobalAt(symbols->module, text, symbols->source_path, &(owner), &(global)) == 1) {
@@ -3202,8 +3207,8 @@ c_backend_ResolveBodySymbol(void* context, uint8_t* text, uint8_t* out, size_t s
     }
     ZirModule* data_owner = (void *)0;
     ZirImport* data = (void *)0;
-    bool value_2 = zir_foreign_c_backend__ResolveForeignImportAt(symbols->module, text, symbols->source_path, &(data_owner), &(data)) == 1;
-    if (value_2 && data->is_data != 0) {
+    bool value_4 = zir_foreign_c_backend__ResolveForeignImportAt(symbols->module, text, symbols->source_path, &(data_owner), &(data)) == 1;
+    if (value_4 && data->is_data != 0) {
         zir_foreign_c_backend__NativeCForeignName(data_owner, data, out, size);
         return;
     }

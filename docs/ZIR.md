@@ -87,6 +87,14 @@ source graph, including build-condition branches and proof syntax. Restoring a
 parse does not establish semantic or proof evidence; the source checker still
 validates those obligations. Public checked IR retains its selected graph.
 
+Format 86 retains opaque nominal identities on type declarations. Checked
+field and result types can refer to those declarations when their names are
+private or shadowed in a consuming module. The reference survives inference,
+package rebinding and serialization; it does not export the declaring name.
+These references are internal to checked IR; source obtains such types through
+inference or `type_of` on an accessible value.
+Checked snapshots use revision 5 and parser snapshots use revision 3.
+
 Architecture-specific `#asm` metadata accompanies the checked portable body.
 C and Go can select supported variants; ZX uses the portable body. See
 [assembly](USAGE.md#assembly-with-a-portable-body).
@@ -102,7 +110,7 @@ Builds recheck saved modules. Use the same toolchain to write and consume a
 module; ZIR is a compiler interchange format. Linked [ZX](ZX.md) executables
 are the portable distribution format.
 
-Private compiler snapshots use the separate `ZIRC` version 2 schema. They retain
+Private compiler snapshots use the separate `ZIRC` version 5 schema. They retain
 the checked expression flags for moves, global bindings and owned text results.
 Restoring a checked graph also requires its current import links, checking
 options and graph-wide native symbol names before emission. Public `.zir`

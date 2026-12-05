@@ -5,6 +5,7 @@
 #include <stdint.h>
 #include <stddef.h>
 #include <stdbool.h>
+#include "zir_slice.h"
 #ifdef ZIRAN_IR_SERIAL_H_PRIVATE
 #ifndef ZIRAN_TYPE_FORWARD_ir_serial_ParserArray8192_u8
 #define ZIRAN_TYPE_FORWARD_ir_serial_ParserArray8192_u8
@@ -143,13 +144,13 @@ typedef size_t (*DescribeFields)(void*, Field*);
 extern "C" {
 #endif
 #ifdef ZIRAN_IR_SERIAL_H_PRIVATE
-#define ZIR_FORMAT_VERSION 85
+#define ZIR_FORMAT_VERSION 86
 #endif
 #ifdef ZIRAN_IR_SERIAL_H_PRIVATE
-#define ZIR_CHECKED_FORMAT_VERSION 4
+#define ZIR_CHECKED_FORMAT_VERSION 5
 #endif
 #ifdef ZIRAN_IR_SERIAL_H_PRIVATE
-#define ZIR_PARSED_FORMAT_VERSION 2
+#define ZIR_PARSED_FORMAT_VERSION 3
 #endif
 #ifdef ZIRAN_IR_SERIAL_H_PRIVATE
 #define SerialFieldCapacity 64
@@ -366,7 +367,7 @@ static inline int32_t ir_serial_ZirFormatVersion_ziran_inline(void);
 static inline int32_t
 ir_serial_ZirFormatVersion_ziran_inline(void)
 {
-    return 85;
+    return 86;
 }
 #endif
 

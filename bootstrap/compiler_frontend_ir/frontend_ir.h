@@ -234,6 +234,10 @@ typedef struct ForeignVisit ForeignVisit;
 typedef struct ForeignSearch ForeignSearch;
 #endif
 #endif
+#ifndef ZIRAN_CONCRETE_FORWARD___type_60155c850f812a13
+#define ZIRAN_CONCRETE_FORWARD___type_60155c850f812a13
+typedef struct __type_60155c850f812a13 __type_60155c850f812a13;
+#endif
 #ifdef ZIRAN_FRONTEND_IR_H_PRIVATE
 #ifndef ZIRAN_CALLABLE_CoreCallback0
 #define ZIRAN_CALLABLE_CoreCallback0
@@ -247,6 +251,7 @@ typedef void (*CoreCallback0)(void*);
 #include "type.h"
 #include "source_text.h"
 #include "enum.h"
+#include "vec.h"
 #include "foreign.h"
 
 #ifdef __cplusplus
@@ -564,6 +569,18 @@ struct ForeignSearch {
     bool ambiguous;
 };
 #endif
+#ifndef ZIRAN_CONCRETE___type_60155c850f812a13
+#define ZIRAN_CONCRETE___type_60155c850f812a13
+
+struct __type_60155c850f812a13 {
+    ZirModule** data;
+    int64_t count;
+    int64_t capacity;
+};
+#endif
+void frontend_ir_InitializeCheckedTypeIdentity(ZirModule* owner, ZirType* type);
+bool CheckedTypeReference(ZirModule* owner, ZirType* type, uint8_t* out, size_t capacity);
+ZirType* frontend_ir_ResolveCheckedTypeReference(ZirModule* module, uint8_t* reference, ZirModule** owner);
 ZirType* BuiltinType(uint8_t* name);
 int32_t MapTypeParts(ZirModule* module, uint8_t* name, uint8_t* key, size_t key_size, uint8_t* value, size_t value_size);
 int32_t MapKeyComparable(ZirModule* module, uint8_t* type, int32_t depth);
@@ -581,6 +598,7 @@ size_t SymbolLookupsGeneration(void);
 int32_t ResolveFunctionAt(ZirModule* module, uint8_t* name, uint8_t* source_path, ZirModule** owner, ZirFunction** function);
 int32_t ResolveDefine(ZirModule* module, uint8_t* name, ZirDefine** definition, ZirModule** owner, ZirImport** selected_import);
 ZirType* FindType(ZirModule* module, uint8_t* name, ZirModule** owner);
+ZirType* FindTypeAt(ZirModule* module, uint8_t* name, uint8_t* source_path, ZirModule** owner);
 int32_t ResolveRecordField(ZirModule* owner, ZirType* record, uint8_t* name, uint8_t* path, size_t path_size, uint8_t* type, size_t type_size);
 int32_t RecordFieldPathType(ZirModule* owner, ZirType* record, uint8_t* path, uint8_t* type, size_t type_size);
 void copy_text(uint8_t* dst, size_t dst_size, uint8_t* src);

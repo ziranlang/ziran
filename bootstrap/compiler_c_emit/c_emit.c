@@ -3202,7 +3202,7 @@ NativeTypeAtUse(ZirModule* module, uint8_t* type, uint8_t* out, size_t size)
     bool value_1 = value_0;
     bool value_2 = value_1;
     if (!value_2) {
-        bool value_3 = declared->native_name_mangled == 0;
+        bool value_3 = declared->native_name_mangled == 0 && type[0] != 64;
         bool value_4 = value_3;
         if (value_4) {
             uint8_t* value_5 = zir_foreign_c_emit__strchr(type, 46);
@@ -3485,7 +3485,7 @@ NativeGoType(ZirModule* module, uint8_t* type, uint8_t* dst, size_t dst_size)
     }
     ZirModule* owner = (void *)0;
     ZirType* value_76 = (void *)0;
-    if (identish && module != ((void *)0)) {
+    if ((identish || (t)[0] == 64) && module != ((void *)0)) {
         ZirType* value_77 = zir_foreign_c_emit__CFindType(module, &(t[0]), &(owner));
         value_76 = value_77;
     } else {

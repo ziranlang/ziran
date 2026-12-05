@@ -1105,6 +1105,7 @@ $(call compiler-port-object,parse_condition): $(PARSE_READY) $(EXPRESSION_READY)
 ifneq ($(BOOTSTRAP),1)
 $(call compiler-port-dir,parse_condition)/.generated: cmd/compiler/frontend/parse_authored.zi $(PARSE_COMPILER_SOURCES)
 $(foreach module,parse_source parse_declaration frontend_ir zx_link,$(call compiler-port-dir,$(module))/.generated): cmd/compiler/semantic/authored_source.zi
+$(call compiler-port-dir,frontend_ir)/.generated: cmd/compiler/semantic/type_identity.zi
 endif
 SERIAL_IMPORTS := $(PARSE_COMPILER_SOURCES) $(PARSE_PORT_IMPORTS) cmd/compiler/check/check_types.zi cmd/compiler/check/check_generic.zi
 SERIAL_HEADERS := $(PARSE_PORT_HEADERS) $(CHECK_PORT_HEADERS) $(call compiler-port-ready,check_generic) $(PARSE_READY) \

@@ -991,7 +991,7 @@ ResolveBodySymbol :: (context: *void, text: *u8, out: *u8, size: usize) {
         StripAliasType(symbols.module, text, out, size)
         return
     }
-    if strchr(text, #char ".") != null && NativeTypeAtUse(symbols.module, text, out, size) != 0 {
+    if (text[0] == #char "@" || strchr(text, #char ".") != null) && NativeTypeAtUse(symbols.module, text, out, size) != 0 {
         return
     }
     if ResolveGlobalAt(symbols.module, text, symbols.source_path, *owner, *global) == 1 {

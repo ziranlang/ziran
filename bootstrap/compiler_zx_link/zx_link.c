@@ -3362,126 +3362,32 @@ zx_link_MarkParameters(ZirProgram* program, ZirModule* module, ZirFunction* func
         }
         value_0 = value_3;
     }
-    uint8_t* cursor = value_0;
-    while (cursor[0] != 0) {
-        uint8_t* colon = zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_73(cursor, 58);
-        if (colon == ((void *)0)) {
-            return false;
-        }
-        uint8_t* value_8 = (void *)0;
-        {
-            uint8_t* value_10 = colon;
-            size_t value_11 = 1;
-            value_8 = (uint8_t*)(((size_t)(value_10) + value_11));
-        }
-        cursor = value_8;
-        while (true) {
-            uint8_t value_12 = cursor[0];
-            bool value_13 = false;
+    Parameters* parameters = zir_foreign_zx_link__ParametersOf(value_0);
+    if (parameters == ((void *)0)) {
+        return false;
+    }
+    {
+        int32_t range_first_4 = 0;
+        int32_t range_last_4 = (int32_t)((uint32_t)(parameters->count) - 1u);
+        int32_t index = range_first_4;
+        if (index <= range_last_4) for (;;) {
+            Parameters* value_8 = parameters;
+            int32_t value_9 = index;
+            Parameter* value_10 = (void *)0;
             {
-                uint8_t value_15 = value_12;
-                value_13 = value_15 == 32 || (value_15 >= 9 && value_15 <= 13);
+                Parameters* value_12 = value_8;
+                int32_t value_13 = value_9;
+                value_10 = (Parameter*)(((size_t)(&(value_12->items[0])) + ((size_t)(value_13) * sizeof(Parameter))));
             }
-            if (!value_13) { break; }
-            uint8_t* value_16 = (void *)0;
-            {
-                uint8_t* value_18 = cursor;
-                size_t value_19 = 1;
-                value_16 = (uint8_t*)(((size_t)(value_18) + value_19));
-            }
-            cursor = value_16;
-        }
-        uint8_t type[128] = {0};
-        size_t length = 0;
-        while (cursor[0] == 42 && length + 1 < 128) {
-            uint8_t* value_20 = &(type[length]);
-            (*value_20) = cursor[0];
-            length = length + 1;
-            uint8_t* value_21 = (void *)0;
-            {
-                uint8_t* value_23 = cursor;
-                size_t value_24 = 1;
-                value_21 = (uint8_t*)(((size_t)(value_23) + value_24));
-            }
-            cursor = value_21;
-        }
-        if (cursor[0] == 91) {
-            while (true) {
-                if (length + 1 >= 128) {
-                    return false;
-                }
-                uint8_t* value_25 = &(type[length]);
-                (*value_25) = cursor[0];
-                length = length + 1;
-                uint8_t* value_26 = (void *)0;
-                {
-                    uint8_t* value_28 = cursor;
-                    size_t value_29 = 1;
-                    value_26 = (uint8_t*)(((size_t)(value_28) + value_29));
-                }
-                cursor = value_26;
-                if (cursor[0] == 0 || (type)[(length - 1)] == 93) {
-                    break;
-                }
-            }
-            if ((type)[(length - 1)] != 93) {
+            bool value_14 = zx_link_MarkType(program, module, value_10->type, keep_types, changed);
+            if (!value_14) {
                 return false;
             }
-        }
-        while (true) {
-            uint8_t value_30 = cursor[0];
-            bool value_31 = false;
-            {
-                uint8_t value_33 = value_30;
-                bool value_34 = false;
-                {
-                    uint8_t value_36 = value_33;
-                    value_34 = (value_36 >= 97 && value_36 <= 122) || (value_36 >= 65 && value_36 <= 90);
-                }
-                bool value_37 = value_34;
-                if (!value_37) {
-                    bool value_38 = false;
-                    {
-                        uint8_t value_40 = value_33;
-                        value_38 = value_40 >= 48 && value_40 <= 57;
-                    }
-                    value_37 = value_38;
-                }
-                value_31 = value_37;
+            if (index == range_last_4) {
+                break;
             }
-            if (!((value_31 || cursor[0] == 95 || cursor[0] == 46) && length + 1 < 128)) { break; }
-            uint8_t* value_41 = &(type[length]);
-            (*value_41) = cursor[0];
-            length = length + 1;
-            uint8_t* value_42 = (void *)0;
-            {
-                uint8_t* value_44 = cursor;
-                size_t value_45 = 1;
-                value_42 = (uint8_t*)(((size_t)(value_44) + value_45));
-            }
-            cursor = value_42;
+            index = (int32_t)((uint32_t)index + 1u);
         }
-        uint8_t* value_46 = &(type[length]);
-        (*value_46) = 0;
-        bool value_47 = length == 0;
-        if (!value_47) {
-            bool value_48 = zx_link_MarkType(program, module, &(type[0]), keep_types, changed);
-            value_47 = !value_48;
-        }
-        if (value_47) {
-            return false;
-        }
-        cursor = zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_73(cursor, 44);
-        if (cursor == ((void *)0)) {
-            break;
-        }
-        uint8_t* value_49 = (void *)0;
-        {
-            uint8_t* value_51 = cursor;
-            size_t value_52 = 1;
-            value_49 = (uint8_t*)(((size_t)(value_51) + value_52));
-        }
-        cursor = value_49;
     }
     return true;
 }

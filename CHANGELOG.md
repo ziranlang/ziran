@@ -7,6 +7,12 @@
   remove old aliases; surviving copies, returned aliases and byte writes
   still reject the read-only contract.
 
+- Internal guarded-source callback analysis follows deferred cleanup at scope
+  exits, returns, loop transfers and case fallthrough. Cleanup runs in reverse
+  registration order, observes aliases at the exit and keeps each continuation
+  separate. Return values are checked before cleanup; aborted paths do not run
+  remaining cleanup.
+
 - Internal guarded-source callback analysis tracks protected inputs through
   branches and loops, including alias updates and iteration-local resets.
 

@@ -45,6 +45,7 @@ RawReadsFlow :: struct {
     procedure: ProcedureIdentity
     specialization: s32
     facts: []Fact
+    execution: []BodyExecutionNode
     syntax: *IR.ZirFunction
     aliases: Vec(RawReadsAlias)
     origins: Vec(RawReadsOrigin)
@@ -382,7 +383,7 @@ RawReadsLoadState :: (flow: *RawReadsFlow, states: *RawReadsStates, statement: s
     }
     node := states.nodes[statement]
     flow.facts = states.facts[node.first_fact:node.first_fact + node.fact_count]
-    flow.statement = statement
+    flow.statement = flow.execution[statement].statement
     return true
 }
 
@@ -425,16 +426,19 @@ RawReadsAnalyzeBody :: (graph: *Graph, report: *RawReadsReport, evidence: *RawRe
     source := Source(graph, identity.instance)
     function := source.functions[identity.function - 1]
     if body.first_fact < 0 || body.end_fact < body.first_fact || body.end_fact > graph.facts.count ||
-        body.first_edge < 0 || body.end_edge < body.first_edge || body.end_edge > bodies.edges.count {
+        body.first_execution < 0 || body.end_execution < body.first_execution || body.end_execution > bodies.executions.count ||
+        body.first_execution_edge < 0 || body.end_execution_edge < body.first_execution_edge || body.end_execution_edge > bodies.execution_edges.count {
         return Fail(graph, evidence.use.span, "source #reads coverage has invalid fact ranges")
     }
     flow := RawReadsFlow.{graph = graph, report = report, procedure = identity, specialization = body.specialization,
-        facts = graph.facts[body.first_fact:body.end_fact], syntax = function.syntax, span = evidence.use.span}
+        facts = graph.facts[body.first_fact:body.end_fact], execution = bodies.executions[body.first_execution:body.end_execution],
+        syntax = function.syntax, span = evidence.use.span}
     defer VecFree(flow.aliases); defer VecFree(flow.origins)
     states: RawReadsStates
     defer VecFree(states.nodes); defer VecFree(states.aliases); defer VecFree(states.next_edge); defer VecFree(states.pending); defer VecFree(states.facts)
-    edges := bodies.edges[body.first_edge:body.end_edge]
-    if !VecResize(states.nodes, cast(s64)function.syntax.stmt_count) || !VecResize(states.next_edge, edges.count) {
+    edges := bodies.execution_edges[body.first_execution_edge:body.end_execution_edge]
+    if flow.execution.count < function.syntax.stmt_count { return Fail(graph, flow.span, "source #reads execution coverage is missing") }
+    if !VecResize(states.nodes, flow.execution.count) || !VecResize(states.next_edge, edges.count) {
         return Fail(graph, flow.span, "cannot allocate source #reads flow")
     }
     // Facts from nested signature/default work can share this body's range.
@@ -458,14 +462,20 @@ RawReadsAnalyzeBody :: (graph: *Graph, report: *RawReadsReport, evidence: *RawRe
         states.facts[node.first_fact + node.fact_count] = fact
         states.nodes[fact.site.statement].fact_count += 1
     }
+    for index: cast(s32)function.syntax.stmt_count..cast(s32)flow.execution.count - 1 {
+        original := flow.execution[index].statement
+        if original < 0 { continue }
+        if original >= function.syntax.stmt_count { return Fail(graph, flow.span, "source #reads execution statement is missing") }
+        states.nodes[index].first_fact = states.nodes[original].first_fact
+        states.nodes[index].fact_count = states.nodes[original].fact_count
+    }
     unresolved: s32 = 0
     if !RawReadsSeed(*flow, evidence.use, guard, *unresolved) { return false }
     for edge, index: edges {
-        if edge.region >= 0 { continue }
         if edge.from < 0 {
             if !RawReadsJoin(*flow, *states, edge.to, Decisions.All(boolean, guard, edge.guard)) { return false }
         } else {
-            if edge.from >= function.syntax.stmt_count { return Fail(graph, flow.span, "source #reads predecessor is missing") }
+            if cast(s64)edge.from >= flow.execution.count { return Fail(graph, flow.span, "source #reads predecessor is missing") }
             states.next_edge[index] = states.nodes[edge.from].first_edge
             states.nodes[edge.from].first_edge = index + 1
         }
@@ -475,7 +485,7 @@ RawReadsAnalyzeBody :: (graph: *Graph, report: *RawReadsReport, evidence: *RawRe
         unused VecResize(states.pending, states.pending.count - 1)
         states.nodes[index].queued = false
         if !RawReadsLoadState(*flow, *states, index) ||
-            !RawReadsTransfer(*flow, function.syntax.stmts[index], states.nodes[index].guard) { return false }
+            !RawReadsTransfer(*flow, BodyExecutionStatement(function.syntax, flow.execution[index]), states.nodes[index].guard) { return false }
         cursor := states.nodes[index].first_edge
         while cursor > 0 {
             edge := edges[cursor - 1]
@@ -485,12 +495,16 @@ RawReadsAnalyzeBody :: (graph: *Graph, report: *RawReadsReport, evidence: *RawRe
         }
     }
     first_witness := report.witnesses.count
-    for index: 0..function.syntax.stmt_count - 1 {
+    for index: cast(s32)0..cast(s32)flow.execution.count - 1 {
         active := states.nodes[index].guard
         if active == 0 { continue }
         if !RawReadsLoadState(*flow, *states, index) { return false }
-        metadata := function.statements[index]
-        statement := function.syntax.stmts[index]
+        if flow.statement < 0 { continue }
+        // A defer registers syntax; its facts execute only in the exit's
+        // cleanup copy. An abort can leave the action entirely unexecuted.
+        if flow.execution[index].cleanup < 0 && function.syntax.stmts[flow.statement].kind == .DEFER { continue }
+        metadata := function.statements[flow.statement]
+        statement := BodyExecutionStatement(function.syntax, flow.execution[index])
         gap: s32 = 0
         if IR.CText(metadata.activation.path) != "" { gap = active }
         else if !RawReadsStatement(*flow, statement, active, *gap) { return false }
@@ -514,7 +528,7 @@ RawReadsAnalyzeBody :: (graph: *Graph, report: *RawReadsReport, evidence: *RawRe
 }
 
 RawReadsCovered :: (body: BodyReferenceFact) -> bool {
-    return body.capture_coverage && body.result_exits_checked && body.structure_complete && !body.external && body.incomplete_guard == 0
+    return body.capture_coverage && body.result_exits_checked && body.structure_complete && body.execution_complete && !body.external && body.incomplete_guard == 0
 }
 
 RawReadsIndexConcrete :: (graph: *Graph, concrete: []u8) {

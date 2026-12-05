@@ -423,7 +423,8 @@ CheckBodyExpressions :: (graph: *Graph, report: *BodyExpressionReport, instance:
                 if !BodyDiscardedResults(graph, site, statement.expr_root, first_call) { return false }
             } else if kind == .BREAK || kind == .CONTINUE {
                 if !BodyLoopExit(graph, report, site, statement, metadata, controls[:]) { return false }
-            } else if kind != .CASE_THROUGH && kind != .UNREACHABLE {
+            } else if kind != .CASE_THROUGH && kind != .UNREACHABLE &&
+                !(kind == .DEFER && statement.cleanup_kind == .UNUSED) {
                 return Fail(graph, statement.span, "source statement has no completed expression visitor")
             }
         }
@@ -939,6 +940,8 @@ CollectBodyControlFlow :: (graph: *Graph, report: *BodyFlowReport, instance: s32
     if report.pending { return true }
     return BodyFlowEdges(graph, report) && BodyFlowReachability(graph, report)
 }
+
+#load "authored_body_execution.zi";
 
 #load "authored_body_closure.zi";
 

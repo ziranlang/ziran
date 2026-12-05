@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+- Internal guarded-source analysis retains canonical size, alignment and field
+  offsets for each configuration of concrete records, unions, enums, arrays
+  and generic applications. Capacity arithmetic retains guarded alternatives
+  and rejects invalid bounds and overflowing layouts. Typed layout requests
+  distinguish storage and `size_of` from callable captures, foreign ABI and
+  reflection; canonical evidence leaves those obligations intact and does
+  not fold backend-dependent runtime `size_of` expressions.
+
 - Native return-path checking follows reachable statement edges after cleanup
   expansion. Aborting cleanup before a loop exit and unreachable breaks no
   longer cause false missing-return errors; reachable fallthrough still fails.

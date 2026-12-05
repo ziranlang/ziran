@@ -53,7 +53,7 @@ CoerceCallable :: (graph: *Graph, output: *Bound, site: Site, value: Bound,
     // Neither a matching signature nor a scoped wrapper proves the captures
     // safe. The ownership checker still has to check the lexical environment.
     if !Constrain(graph, .Callable, site, type, value.type, expression, span) ||
-        !Oblige(graph, .Layout, site, type, span) ||
+        !RequireLayout(graph, .Capture, site, type, span) ||
         !Oblige(graph, .Borrow, site, expression, span) { return false }
     output.* = value; output.type = type; output.category = .Value; output.target = -1
     if value.term >= 0 {

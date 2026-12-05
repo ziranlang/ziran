@@ -1,5 +1,6 @@
 // Loaded by authored_semantic. Validate stored value shapes under
-// their availability guards. Size, alignment and generic layouts stay work.
+// their availability guards. Typed layout work retains the separate canonical,
+// target representation and captured-environment proof requirements.
 #scope_export
 CheckStoredShape :: (graph: *Graph, result: *Result, site: Site, type: s32,
     span: IR.ZirSourceSpan) -> bool {
@@ -30,7 +31,7 @@ CheckStoredShape :: (graph: *Graph, result: *Result, site: Site, type: s32,
 StoredShapeCore :: (graph: *Graph, result: *Result, site: Site, type: s32,
     span: IR.ZirSourceSpan) -> bool {
     shape := graph.types.nodes[type]
-    if Abstract(graph, type) { return Oblige(graph, .Layout, site, type, span) }
+    if Abstract(graph, type) { return RequireLayout(graph, .Storage, site, type, span) }
     if shape.kind == .Builtin {
         if shape.identity == cast(s32)Types.Builtin.Void { return Fail(graph, span, "source stored values cannot have void type") }
         return true
@@ -39,24 +40,24 @@ StoredShapeCore :: (graph: *Graph, result: *Result, site: Site, type: s32,
     // its pointee identity; no pointee field occupies this value's storage.
     if shape.kind == .Pointer || shape.kind == .Procedure { return true }
     if shape.kind == .Slice || shape.kind == .Resizable {
-        return Oblige(graph, .Layout, site, type, span)
+        return RequireLayout(graph, .Storage, site, type, span)
     }
     if shape.kind == .Array {
         if !CheckStoredShape(graph, result, site, Types.Child(*graph.types, type, 0), span) { return false }
-        return result.pending || Oblige(graph, .Layout, site, type, span)
+        return result.pending || RequireLayout(graph, .Storage, site, type, span)
     }
     signature: s32; scoped: bool
     if !CallableSignature(graph, type, *signature, *scoped, span) { return false }
-    if signature >= 0 { return Oblige(graph, .Layout, site, type, span) }
+    if signature >= 0 { return RequireLayout(graph, .Storage, site, type, span) }
     head := shape
     if shape.kind == .Application { head = graph.types.nodes[Types.Child(*graph.types, type, 0)] }
     if head.kind != .Nominal { return Fail(graph, span, "source stored type has no value shape") }
     declaration := Source(graph, head.instance).declarations[head.identity]
     if declaration.kind == .ENUM || declaration.kind == .ENUM_FLAGS || declaration.kind == .OPAQUE {
-        return Oblige(graph, .Layout, site, type, span)
+        return RequireLayout(graph, .Storage, site, type, span)
     }
     if !CheckRecordFields(graph, result, site, type, span) { return false }
-    return result.pending || Oblige(graph, .Layout, site, type, span)
+    return result.pending || RequireLayout(graph, .Storage, site, type, span)
 }
 
 StoredRecordHead :: (graph: *Graph, type: s32) -> s32 {

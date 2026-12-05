@@ -1,0 +1,385 @@
+IR :: #import, file "../ir/ir.zi";
+Semantic :: #import, file "authored_semantic.zi";
+Environment :: #import, file "authored_check.zi";
+Types :: #import, file "authored_type.zi";
+Terms :: #import, file "authored_value.zi";
+Decisions :: #import, file "authored_guard.zi";
+using Vectors :: #import "std/vec"
+
+// Canonical compile-time layout, matching the portable size_of contract.
+// These facts never prove a target ABI, runtime size_of, reflection, or the
+// captured environment of a callable. Layout obligations remain intact.
+Fact :: struct { type: s32; guard: s32; size: u64; alignment: u64 }
+Field :: struct { owner: s32; member: s32; type: s32; guard: s32; offset: u64; size: u64; alignment: u64 }
+Report :: struct {
+    graph: *Semantic.Graph
+    checked: Vec(Fact)
+    fields: Vec(Field)
+    active: Vec(Fact)
+    pending: bool
+    deferred: s32
+}
+Dispose :: (report: *Report) {
+    VecFree(report.checked); VecFree(report.fields); VecFree(report.active)
+    report.graph = null; report.pending = false; report.deferred = 0
+}
+
+#scope_file
+State :: struct { guard: s32; size: u64; alignment: u64; has_field: bool }
+Constant :: struct { guard: s32; term: s32 }
+Leave :: (report: *Report) { unused VecResize(report.active, report.active.count - 1) }
+
+Record :: (graph: *Semantic.Graph, report: *Report, fact: Fact, span: IR.ZirSourceSpan) -> bool {
+    if fact.guard == 0 { return true }
+    merge: s64 = -1
+    for index: cast(s64)0..report.checked.count - 1 {
+        previous := *report.checked[index]
+        if previous.type != fact.type { continue }
+        if previous.size == fact.size && previous.alignment == fact.alignment {
+            merge = index; continue
+        }
+        if !Decisions.Disjoint(*graph.environment.boolean, previous.guard, fact.guard) {
+            return Semantic.Fail(graph, span, "source canonical layout alternatives overlap")
+        }
+    }
+    if merge >= 0 {
+        report.checked[merge].guard = Decisions.Any(*graph.environment.boolean, report.checked[merge].guard, fact.guard)
+        return Semantic.Healthy(graph, span)
+    }
+    return VecPush(report.checked, fact) || Semantic.Fail(graph, span, "cannot retain source canonical layout")
+}
+
+RecordField :: (graph: *Semantic.Graph, report: *Report, field: Field, span: IR.ZirSourceSpan) -> bool {
+    if field.guard == 0 { return true }
+    for index: cast(s64)0..report.fields.count - 1 {
+        previous := *report.fields[index]
+        if previous.owner == field.owner && previous.member == field.member && previous.type == field.type &&
+            previous.offset == field.offset && previous.size == field.size && previous.alignment == field.alignment {
+            previous.guard = Decisions.Any(*graph.environment.boolean, previous.guard, field.guard)
+            return Semantic.Healthy(graph, span)
+        }
+    }
+    return VecPush(report.fields, field) || Semantic.Fail(graph, span, "cannot retain source canonical field layout")
+}
+
+PushState :: (graph: *Semantic.Graph, states: *Vec(State), state: State, span: IR.ZirSourceSpan) -> bool {
+    if state.guard == 0 { return true }
+    for index: cast(s64)0..states.count - 1 {
+        previous := *states.*[index]
+        if previous.size == state.size && previous.alignment == state.alignment && previous.has_field == state.has_field {
+            previous.guard = Decisions.Any(*graph.environment.boolean, previous.guard, state.guard)
+            return Semantic.Healthy(graph, span)
+        }
+    }
+    return VecPush(states.*, state) || Semantic.Fail(graph, span, "cannot retain guarded source layout product")
+}
+
+Align :: (graph: *Semantic.Graph, size: u64, alignment: u64, output: *u64, span: IR.ZirSourceSpan) -> bool {
+    if alignment == 0 { return Semantic.Fail(graph, span, "source canonical alignment is missing") }
+    extra := (alignment - size % alignment) % alignment
+    if size > cast(u64)18446744073709551615 - extra { return Semantic.Fail(graph, span, "source canonical layout size overflows") }
+    output.* = size + extra
+    return true
+}
+
+// Split compile-time choices, then reuse the term engine's typed arithmetic.
+// Unresolved calls, symbols and value theories supply no capacity evidence.
+Constants :: (graph: *Semantic.Graph, report: *Report, term: s32, guard: s32,
+    output: *Vec(Constant), span: IR.ZirSourceSpan, depth: s32 = 0) -> bool {
+    if guard == 0 { return true }
+    if !Terms.Valid(*graph.terms, term) { return Semantic.Fail(graph, span, "source array capacity term is missing") }
+    if depth >= 128 { return true }
+    node := graph.terms.nodes[term]
+    if node.kind == .Integer {
+        return VecPush(output.*, Constant.{guard, term}) || Semantic.Fail(graph, span, "cannot retain source array capacity")
+    }
+    if node.kind == .Choice {
+        yes := Decisions.All(*graph.environment.boolean, guard, node.identity)
+        no := Decisions.All(*graph.environment.boolean, guard, Decisions.Not(*graph.environment.boolean, node.identity))
+        return Constants(graph, report, graph.terms.edges[node.first], yes, output, span, depth + 1) &&
+            Constants(graph, report, graph.terms.edges[node.first + 1], no, output, span, depth + 1)
+    }
+    if node.kind == .SizeOf {
+        if !Check(graph, report, node.identity, guard, span) { return false }
+        // Checking can grow both term and layout vectors. Iterate by index,
+        // copy each fact, and freeze the range before constructing literals.
+        end := report.checked.count
+        for index: cast(s64)0..end - 1 {
+            fact := report.checked[index]
+            if fact.type != node.identity { continue }
+            active := Decisions.All(*graph.environment.boolean, guard, fact.guard)
+            if active == 0 { continue }
+            if fact.size > 9223372036854775807 { return Semantic.Fail(graph, span, "source canonical size_of exceeds s64") }
+            folded := Terms.Integer(*graph.terms, node.type, fact.size)
+            if folded < 0 || !VecPush(output.*, Constant.{active, folded}) { return Semantic.Fail(graph, span, "cannot retain source canonical size_of") }
+        }
+        return Semantic.Healthy(graph, span)
+    }
+    if node.kind != .Unary && node.kind != .Binary { return true }
+    left: Vec(Constant); right: Vec(Constant)
+    defer VecFree(left); defer VecFree(right)
+    if !Constants(graph, report, graph.terms.edges[node.first], guard, *left, span, depth + 1) { return false }
+    if node.kind == .Unary {
+        for value: left[:] {
+            folded := Terms.Unary(*graph.terms, node.type, node.operation, value.term)
+            if !Constants(graph, report, folded, value.guard, output, span, depth + 1) { return false }
+        }
+        return true
+    }
+    if !Constants(graph, report, graph.terms.edges[node.first + 1], guard, *right, span, depth + 1) { return false }
+    for a: left[:] {
+        for b: right[:] {
+            active := Decisions.All(*graph.environment.boolean, a.guard, b.guard)
+            if active == 0 { continue }
+            folded := Terms.Binary(*graph.terms, node.type, node.operation, a.term, b.term)
+            if !Constants(graph, report, folded, active, output, span, depth + 1) { return false }
+        }
+    }
+    return Semantic.Healthy(graph, span)
+}
+
+Array :: (graph: *Semantic.Graph, report: *Report, type: s32, guard: s32, span: IR.ZirSourceSpan) -> bool {
+    shape := graph.types.nodes[type]
+    element := Types.Child(*graph.types, type, 0)
+    if !Check(graph, report, element, guard, span) { return false }
+    capacities: Vec(Constant)
+    defer VecFree(capacities)
+    if !Constants(graph, report, shape.value, guard, *capacities, span) { return false }
+    end := report.checked.count
+    for capacity: capacities[:] {
+        value := graph.terms.nodes[capacity.term]
+        if value.kind != .Integer { continue }
+        if value.negative || value.integer > 2147483647 {
+            return Semantic.Fail(graph, span, "source array capacity is outside 0..2147483647")
+        }
+        for index: cast(s64)0..end - 1 {
+            fact := report.checked[index]
+            if fact.type != element { continue }
+            active := Decisions.All(*graph.environment.boolean, capacity.guard, fact.guard)
+            if active == 0 { continue }
+            if value.integer != 0 && fact.size > cast(u64)18446744073709551615 / value.integer {
+                return Semantic.Fail(graph, span, "source canonical array layout size overflows")
+            }
+            if !Record(graph, report, Fact.{type, active, fact.size * value.integer, fact.alignment}, span) { return false }
+        }
+    }
+    return Semantic.Healthy(graph, span)
+}
+
+Aggregate :: (graph: *Semantic.Graph, report: *Report, type: s32, head: Types.Node,
+    guard: s32, span: IR.ZirSourceSpan) -> bool {
+    source := Semantic.Source(graph, head.instance)
+    declaration := source.declarations[head.identity]
+    if declaration.attributes >= 0 { return true }
+    applied := ifx graph.types.nodes[type].kind == .Application then type + 1 else 0
+    owner := Semantic.Site.{instance = head.instance, owner = 0, statement = -1, depth = -1,
+        declaration = head.identity + 1, record_type = applied, guard = guard}
+    if declaration.kind == .ENUM || declaration.kind == .ENUM_FLAGS {
+        if declaration.type_root < 0 { return Record(graph, report, Fact.{type, guard, 4, 4}, span) }
+        backing: Semantic.Result
+        defer Semantic.DisposeResult(*backing)
+        if !Semantic.BindType(graph, *backing, owner, declaration.type_root) { return false }
+        if backing.pending { return true }
+        if !Semantic.RequireUnique(graph, *backing, span) || !Semantic.RequireCoverage(graph, *backing, guard, span) { return false }
+        for value: backing.values[:] {
+            shape := graph.types.nodes[value.target]
+            if shape.kind != .Builtin { continue }
+            scalar := cast(Types.Builtin)shape.identity
+            if scalar != .S8 && scalar != .U8 && scalar != .S16 && scalar != .U16 &&
+                scalar != .S32 && scalar != .U32 && scalar != .S64 && scalar != .U64 { continue }
+            if !Check(graph, report, value.target, value.guard, span) { return false }
+            end := report.checked.count
+            for index: cast(s64)0..end - 1 {
+                fact := report.checked[index]
+                if fact.type != value.target { continue }
+                fact.guard = Decisions.All(*graph.environment.boolean, fact.guard, value.guard)
+                fact.type = type
+                if !Record(graph, report, fact, span) { return false }
+            }
+        }
+        return true
+    }
+    if declaration.kind != .RECORD && declaration.kind != .UNION { return true }
+    stored: Semantic.Result
+    defer Semantic.DisposeResult(*stored)
+    if !Semantic.CheckStoredShape(graph, *stored, owner, type, span) { return false }
+    if stored.pending { return true }
+    states: Vec(State); fields: Vec(Field)
+    defer VecFree(states); defer VecFree(fields)
+    if !PushState(graph, *states, State.{guard, 0, 1, false}, span) { return false }
+    member := declaration.first_member
+    visits: s32 = 0
+    while member >= 0 {
+        if member >= source.declaration_count || visits >= source.declaration_count { return Semantic.Fail(graph, span, "cyclic source layout member list") }
+        field_identity := member
+        field := source.declarations[member]
+        member = field.next_member; visits += 1
+        if field.kind != .FIELD { continue }
+        present := Environment.MaskGuard(graph.environment, head.instance, field.guard, guard)
+        if present == -2 { return true }
+        if present < 0 { return false }
+        if present == 0 { continue }
+        next: Vec(State)
+        defer VecFree(next)
+        absent := Decisions.Not(*graph.environment.boolean, present)
+        for state: states[:] {
+            missing := state; missing.guard = Decisions.All(*graph.environment.boolean, state.guard, absent)
+            if !PushState(graph, *next, missing, field.span) { return false }
+        }
+        if field.attributes < 0 {
+            bound: Semantic.Result
+            defer Semantic.DisposeResult(*bound)
+            site := owner; site.guard = present
+            if !Semantic.BindType(graph, *bound, site, field.type_root) { return false }
+            if !bound.pending {
+                if !Semantic.RequireUnique(graph, *bound, field.span) || !Semantic.RequireCoverage(graph, *bound, present, field.span) { return false }
+                for value: bound.values[:] {
+                    if !Check(graph, report, value.target, value.guard, field.span) { return false }
+                    end := report.checked.count
+                    for index: cast(s64)0..end - 1 {
+                        fact := report.checked[index]
+                        if fact.type != value.target { continue }
+                        available := Decisions.All(*graph.environment.boolean, fact.guard, value.guard)
+                        for state: states[:] {
+                            active := Decisions.All(*graph.environment.boolean, state.guard, available)
+                            if active == 0 { continue }
+                            offset: u64 = 0; size := state.size
+                            if declaration.kind == .UNION {
+                                if fact.size > size { size = fact.size }
+                            } else {
+                                if !Align(graph, state.size, fact.alignment, *offset, field.span) { return false }
+                                if offset > cast(u64)18446744073709551615 - fact.size { return Semantic.Fail(graph, field.span, "source canonical record layout size overflows") }
+                                size = offset + fact.size
+                            }
+                            alignment := ifx fact.alignment > state.alignment then fact.alignment else state.alignment
+                            if !PushState(graph, *next, State.{active, size, alignment, true}, field.span) ||
+                                !VecPush(fields, Field.{type, field_identity, value.target, active, offset, fact.size, fact.alignment}) {
+                                return Semantic.Fail(graph, field.span, "cannot retain source canonical field product")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        VecSwap(states, next)
+    }
+    covered: s32 = 0
+    for state: states[:] {
+        if !state.has_field { continue }
+        size: u64
+        if !Align(graph, state.size, state.alignment, *size, span) ||
+            !Record(graph, report, Fact.{type, state.guard, size, state.alignment}, span) { return false }
+        covered = Decisions.Any(*graph.environment.boolean, covered, state.guard)
+    }
+    for field: fields[:] {
+        selected := field; selected.guard = Decisions.All(*graph.environment.boolean, field.guard, covered)
+        if !RecordField(graph, report, selected, span) { return false }
+    }
+    return Semantic.Healthy(graph, span)
+}
+
+Core :: (graph: *Semantic.Graph, report: *Report, type: s32, guard: s32, span: IR.ZirSourceSpan) -> bool {
+    shape := graph.types.nodes[type]
+    if shape.kind == .Builtin {
+        scalar := cast(Types.Builtin)shape.identity
+        size: u64 = 0
+        if scalar == .Bool || scalar == .S8 || scalar == .U8 { size = 1 }
+        else if scalar == .S16 || scalar == .U16 { size = 2 }
+        else if scalar == .S32 || scalar == .U32 || scalar == .Float32 { size = 4 }
+        else if scalar == .S64 || scalar == .U64 || scalar == .Float64 || scalar == .Isize || scalar == .Usize { size = 8 }
+        else if scalar == .String { return Record(graph, report, Fact.{type, guard, 16, 8}, span) }
+        if size != 0 { return Record(graph, report, Fact.{type, guard, size, size}, span) }
+        return true
+    }
+    if shape.kind == .Pointer { return Record(graph, report, Fact.{type, guard, 8, 8}, span) }
+    if shape.kind == .Procedure {
+        size: u64 = ifx (shape.procedure_flags & 2) != 0 then 8 else 16
+        return Record(graph, report, Fact.{type, guard, size, 8}, span)
+    }
+    if shape.kind == .Slice {
+        element := graph.types.nodes[Types.Child(*graph.types, type, 0)]
+        // These element forms have independently known storage. Recursive
+        // records, nested descriptors and abstract elements still owe their
+        // element-storage proof; descriptor size alone cannot supply it.
+        known := element.kind == .Pointer || element.kind == .Procedure
+        if element.kind == .Builtin {
+            scalar := cast(Types.Builtin)element.identity
+            known = scalar == .Bool || scalar == .S8 || scalar == .U8 || scalar == .S16 || scalar == .U16 ||
+                scalar == .S32 || scalar == .U32 || scalar == .S64 || scalar == .U64 ||
+                scalar == .Isize || scalar == .Usize || scalar == .Float32 || scalar == .Float64 || scalar == .String
+        }
+        if known { return Record(graph, report, Fact.{type, guard, 16, 8}, span) }
+        return true
+    }
+    if shape.kind == .Array { return Array(graph, report, type, guard, span) }
+    head := shape
+    if shape.kind == .Application { head = graph.types.nodes[Types.Child(*graph.types, type, 0)] }
+    if head.kind == .Nominal {
+        if head.instance < 0 || cast(s64)head.instance >= graph.environment.modules.count ||
+            head.identity < 0 || head.identity >= Semantic.Source(graph, head.instance).declaration_count {
+            return Semantic.Fail(graph, span, "source canonical layout declaration is missing")
+        }
+        return Aggregate(graph, report, type, head, guard, span)
+    }
+    return true
+}
+
+#scope_export
+Coverage :: (report: *Report, type: s32) -> s32 {
+    if report.graph == null { return 0 }
+    result: s32 = 0
+    for fact: report.checked[:] {
+        if fact.type == type { result = Decisions.Any(*report.graph.environment.boolean, result, fact.guard) }
+    }
+    return result
+}
+
+Check :: (graph: *Semantic.Graph, report: *Report, type: s32, guard: s32, span: IR.ZirSourceSpan) -> bool {
+    if graph.environment == null || report.graph != null && report.graph != graph || !Types.Valid(*graph.types, type) ||
+        guard < 0 || cast(s64)guard >= graph.environment.boolean.decisions.count {
+        return Semantic.Fail(graph, span, "invalid source canonical layout request")
+    }
+    if !Semantic.Healthy(graph, span) { return false }
+    report.graph = graph
+    active := Decisions.All(*graph.environment.boolean, guard, Decisions.Not(*graph.environment.boolean, Coverage(report, type)))
+    if active == 0 { return true }
+    for item: report.active[:] {
+        if item.type == type && !Decisions.Disjoint(*graph.environment.boolean, active, item.guard) {
+            return Semantic.Fail(graph, span, "recursive source canonical value layout")
+        }
+    }
+    // Open generic expansion stays pending; it never acquires a proof from
+    // a recursion budget or a selected native instantiation.
+    if report.active.count >= 128 { report.pending = true; return true }
+    if !VecPush(report.active, Fact.{type, active, 0, 0}) { return Semantic.Fail(graph, span, "cannot retain source layout recursion") }
+    defer Leave(report)
+    if !Core(graph, report, type, active, span) { return false }
+    if !Decisions.Implies(*graph.environment.boolean, active, Coverage(report, type)) { report.pending = true }
+    return Semantic.Healthy(graph, span)
+}
+
+Covers :: (graph: *Semantic.Graph, report: *Report, type: s32, guard: s32) -> bool {
+    empty: IR.ZirSourceSpan
+    if report.graph != graph || graph.environment == null || !Types.Valid(*graph.types, type) ||
+        guard < 0 || cast(s64)guard >= graph.environment.boolean.decisions.count || !Semantic.Healthy(graph, empty) { return false }
+    return Decisions.Implies(*graph.environment.boolean, guard, Coverage(report, type))
+}
+
+CheckPending :: (graph: *Semantic.Graph, report: *Report) -> bool {
+    empty: IR.ZirSourceSpan
+    if graph.environment == null || report.graph != null && report.graph != graph { return Semantic.Fail(graph, empty, "invalid source layout report") }
+    report.graph = graph; report.pending = false; report.deferred = 0
+    index: s64 = 0
+    while index < graph.obligations.count {
+        obligation := graph.obligations[index]; index += 1
+        if obligation.kind != .Layout || obligation.site.guard == 0 { continue }
+        if obligation.index < 0 || cast(s64)obligation.index >= graph.layouts.count { return Semantic.Fail(graph, obligation.span, "source layout work has no typed request") }
+        request := graph.layouts[obligation.index]
+        supported := request.purpose == .Storage || request.purpose == .SizeOf || request.purpose == .Element
+        if supported && !Check(graph, report, request.type, obligation.site.guard, obligation.span) { return false }
+        if !supported || !Decisions.Implies(*graph.environment.boolean, obligation.site.guard, Coverage(report, request.type)) {
+            report.pending = true; report.deferred += 1
+        }
+    }
+    return Semantic.Healthy(graph, empty)
+}

@@ -89,7 +89,10 @@ RawProcedureUse :: struct {
 }
 SourceLocation :: struct { instance: s32; span: IR.ZirSourceSpan; deferred: bool }
 ObligationKind :: enum s32 { ConstantCall; Constraint; Body; Attribute; ImportArguments; Layout; Borrow; Mutation; Proof }
-// Body indexes name graph.procedures; other kinds use their source-pool identity.
+// Layout indexes name graph.layouts; Body indexes name graph.procedures.
+// Other kinds use their source-pool identity.
+LayoutPurpose :: enum s32 { Storage; SizeOf; Element; Capture; ProcedureAbi; Reflection }
+LayoutRequest :: struct { purpose: LayoutPurpose; type: s32; expression: s32 }
 Obligation :: struct { kind: ObligationKind; site: Site; index: s32; span: IR.ZirSourceSpan }
 ConstraintKind :: enum s32 { Assignable; Cast; Application; Member; Callable; Invocation; Integral; Layout; Primitive; Initializer }
 Constraint :: struct { kind: ConstraintKind; site: Site; left: s32; right: s32; expression: s32; span: IR.ZirSourceSpan }
@@ -110,6 +113,7 @@ Graph :: struct {
     invocation_arguments: Vec(InvocationArgument)
     primitives: Vec(PrimitiveCall)
     defaults: Vec(ParameterDefault)
+    layouts: Vec(LayoutRequest)
     storage_shapes: Vec(s32)  // type identity -> provisionally validated shape guard
     procedures: Vec(ProcedureIdentity)
     specializations: Vec(ProcedureSpecialization)
@@ -210,12 +214,35 @@ Oblige :: (graph: *Graph, kind: ObligationKind, site: Site, index: s32, span: IR
     if kind == .Body && (index < 0 || cast(s64)index >= graph.procedures.count) {
         return Fail(graph, span, "source body obligation has no procedure identity")
     }
+    if kind == .Layout && (index < 0 || cast(s64)index >= graph.layouts.count) {
+        return Fail(graph, span, "source layout obligation has no typed request")
+    }
     for known: graph.obligations[:] {
         if known.kind == kind && known.site.instance == site.instance && known.site.function == site.function &&
             SameSite(known.site, site) && known.site.guard == site.guard && known.index == index { return true }
     }
     return VecPush(graph.obligations, Obligation.{kind, site, index, span}) ||
         Fail(graph, span, "out of memory recording unresolved source semantics")
+}
+
+RequireLayout :: (graph: *Graph, purpose: LayoutPurpose, site: Site, type: s32,
+    span: IR.ZirSourceSpan, expression: s32 = -1) -> bool {
+    if !Types.Valid(*graph.types, type) { return Fail(graph, span, "source layout type is missing") }
+    if cast(s32)purpose < cast(s32)LayoutPurpose.Storage || cast(s32)purpose > cast(s32)LayoutPurpose.Reflection || expression < -1 {
+        return Fail(graph, span, "invalid source layout request purpose")
+    }
+    index: s32 = -1
+    for request, identity: graph.layouts[:] {
+        if request.purpose == purpose && request.type == type && request.expression == expression {
+            index = cast(s32)identity; break
+        }
+    }
+    if index < 0 {
+        if graph.layouts.count >= 2147483647 { return Fail(graph, span, "source layout requests exceed the index domain") }
+        index = cast(s32)graph.layouts.count
+        if !VecPush(graph.layouts, LayoutRequest.{purpose, type, expression}) { return Fail(graph, span, "cannot record source layout request") }
+    }
+    return Oblige(graph, .Layout, site, index, span)
 }
 
 Constrain :: (graph: *Graph, kind: ConstraintKind, site: Site, left: s32, right: s32,
@@ -294,7 +321,7 @@ Dispose :: (graph: *Graph) {
     Terms.Dispose(*graph.terms); Types.Dispose(*graph.types)
     VecFree(graph.inputs); VecFree(graph.configuration); VecFree(graph.module_arguments); VecFree(graph.module_arguments_closed)
     VecFree(graph.binders); VecFree(graph.law_parameters); VecFree(graph.active); VecFree(graph.facts); VecFree(graph.procedures); VecFree(graph.obligations)
-    VecFree(graph.raw_procedures); VecFree(graph.constraints); VecFree(graph.locations); VecFree(graph.calls); VecFree(graph.primitives); VecFree(graph.storage_shapes); VecFree(graph.defaults)
+    VecFree(graph.raw_procedures); VecFree(graph.constraints); VecFree(graph.locations); VecFree(graph.calls); VecFree(graph.primitives); VecFree(graph.storage_shapes); VecFree(graph.layouts); VecFree(graph.defaults)
     VecFree(graph.specializations); VecFree(graph.procedure_type_bindings)
     VecFree(graph.invocations); VecFree(graph.invocation_arguments)
     graph.environment = null; graph.failed = false; graph.detail = ""

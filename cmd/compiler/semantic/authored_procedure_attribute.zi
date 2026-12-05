@@ -78,7 +78,7 @@ CheckType :: (graph: *Semantic.Graph, report: *Report, site: Semantic.Site, type
         active := Decisions.All(*graph.environment.boolean, site.guard, value.guard)
         if active == 0 { continue }
         // A C calling-convention marker is not a target ABI layout proof.
-        if (flags & Contracts.C_CALL) != 0 && !Semantic.Oblige(graph, .Layout, site, value.target, node.span) { return false }
+        if (flags & Contracts.C_CALL) != 0 && !Semantic.RequireLayout(graph, .ProcedureAbi, site, value.target, node.span) { return false }
         if !Record(graph, report, Evidence.{site, type, node.attributes, value.target, flags, active}, node.span) { return false }
     }
     return Semantic.Healthy(graph, node.span)

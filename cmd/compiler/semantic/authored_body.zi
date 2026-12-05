@@ -8,6 +8,7 @@ Decisions :: #import, file "authored_guard.zi";
 Attributes :: #import, file "authored_attribute.zi";
 ForeignContracts :: #import, file "authored_foreign.zi";
 ProcedureAttributes :: #import, file "authored_procedure_attribute.zi";
+Layouts :: #import, file "authored_layout.zi";
 using Vectors :: #import "std/vec"
 
 // These reports retain a whole-body obligation: expression coverage and

@@ -553,7 +553,26 @@ Defined :: (graph: *Graph, result: *Result, site: Site, name: string, span: IR.Z
                 Decisions.All(*graph.environment.boolean, site.guard, input.availability))
         }
     }
-    return Value(graph, result, site.guard, Types.Scalar(*graph.types, .Bool), Terms.Boolean(*graph.terms, available), span)
+    // The configured evaluator gives #defined the integer value 0 or 1.
+    // Keep the two alternatives under their checked guards rather than
+    // introducing an unrelated comparison predicate for a choice term.
+    type := Types.Scalar(*graph.types, .IntegerLiteral)
+    return Value(graph, result, available, type, Terms.Integer(*graph.terms, type, 1), span) &&
+        Value(graph, result, Decisions.All(*graph.environment.boolean, site.guard,
+            Decisions.Not(*graph.environment.boolean, available)), type, Terms.Integer(*graph.terms, type, 0), span)
+}
+
+ConditionValue :: (graph: *Graph, out: *Bound, value: Bound, compile_time: bool, span: IR.ZirSourceSpan) -> bool {
+    out.* = value
+    boolean := Types.Scalar(*graph.types, .Bool)
+    if value.category == .Value && value.type == boolean { return true }
+    if compile_time && value.category == .Value && Integral(graph, value.type) && value.term >= 0 {
+        out.type = boolean
+        out.term = Terms.Binary(*graph.terms, boolean, .NotEqual, value.term, Terms.Integer(*graph.terms, value.type, 0))
+        out.writable = false
+        return Healthy(graph, span)
+    }
+    return Fail(graph, span, ifx compile_time then "source compile-time condition requires a bool or integer value" else "source condition requires bool")
 }
 
 BinaryOperator :: (text: string) -> Terms.Operator {
@@ -589,7 +608,9 @@ BinaryValues :: (graph: *Graph, result: *Result, site: Site, left: *Result, righ
             guarded_a := a; guarded_b := b
             guarded_a.guard = guard; guarded_b.guard = guard
             next := site; next.guard = guard
-            if !Coerce(graph, *x, next, guarded_a, common, span, left_root) ||
+            if logical && (site.owner == -1 || site.compile_time_condition) {
+                if !ConditionValue(graph, *x, guarded_a, true, span) || !ConditionValue(graph, *y, guarded_b, true, span) { return false }
+            } else if !Coerce(graph, *x, next, guarded_a, common, span, left_root) ||
                 !Coerce(graph, *y, next, guarded_b, common, span, right_root) { return false }
             if comparison && operation != .Equal && operation != .NotEqual && !Numeric(graph, common) && !Abstract(graph, common) {
                 return Fail(graph, span, "source ordering requires numeric operands")

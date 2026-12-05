@@ -60,7 +60,9 @@ UnaryExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirExpr
             type = Types.Child(*graph.types, type, 0)
             writable = true
         } else if op == "!" {
-            if type != Types.Scalar(*graph.types, .Bool) { return Fail(graph, node.span, "source logical negation requires bool") }
+            condition: Bound
+            if !ConditionValue(graph, *condition, value, site.owner == -1 || site.compile_time_condition, node.span) { return false }
+            value = condition; type = condition.type
             operation = .Not
         } else if op == "~" {
             if !Integral(graph, type) && !Abstract(graph, type) { return Fail(graph, node.span, "source complement requires an integer") }
@@ -84,9 +86,9 @@ LogicalExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.ZirEx
     if !Visit(graph, *left, site, node.left) { return false }
     if left.pending { result.pending = true; return true }
     for value: left.values[:] {
-        if value.category != .Value || value.type != Types.Scalar(*graph.types, .Bool) {
-            return Fail(graph, node.span, "source logical operator requires bool")
-        }
+        condition: Bound
+        if !ConditionValue(graph, *condition, value, site.owner == -1 || site.compile_time_condition, node.span) { return false }
+        value = condition
         // Runtime short-circuiting changes execution, not type checking.
         // Compile-time predicates alone may protect unavailable operands.
         if site.owner != -1 && !site.compile_time_condition ||
@@ -130,9 +132,9 @@ ConditionalExpression :: (graph: *Graph, result: *Result, site: Site, node: IR.Z
     if !Visit(graph, *conditions, condition_site, node.left) { return false }
     if conditions.pending { result.pending = true; return true }
     for condition: conditions.values[:] {
-        if condition.category != .Value || condition.type != Types.Scalar(*graph.types, .Bool) {
-            return Fail(graph, node.span, "source conditional requires bool")
-        }
+        truth: Bound
+        if !ConditionValue(graph, *truth, condition, compile_time, node.span) { return false }
+        condition = truth
         yes_site := site; no_site := site
         yes_site.guard = condition.guard; no_site.guard = condition.guard
         selects_build := compile_time && condition.term >= 0 && !graph.terms.nodes[condition.term].quantified

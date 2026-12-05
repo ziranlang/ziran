@@ -6265,14 +6265,15 @@ parse_condition_AuthoredBodyEnd(String text, int64_t begin)
 {
     int64_t at = begin;
     int32_t depth = 0;
+    int32_t conditional_arms = 0;
     while (at < (int64_t)(text).length) {
         Scan token = scan_NextCodeToken(text, at, 1, 1);
         if (depth == 0) {
             {
-                int64_t range_first_5 = at;
-                int64_t range_last_5 = (int64_t)((uint64_t)(token.begin) - UINT64_C(1));
-                int64_t gap = range_first_5;
-                if (gap <= range_last_5) for (;;) {
+                int64_t range_first_6 = at;
+                int64_t range_last_6 = (int64_t)((uint64_t)(token.begin) - UINT64_C(1));
+                int64_t gap = range_first_6;
+                if (gap <= range_last_6) for (;;) {
                     if ((uint8_t)text.data[gap] == 10) {
                         bool value_0 = parse_condition_AuthoredLineContinues(StringRangeAt(text, (int64_t)begin, (int64_t)at), StringRangeAt(text, (int64_t)token.begin, (int64_t)token.end));
                         if (!value_0) {
@@ -6280,7 +6281,7 @@ parse_condition_AuthoredBodyEnd(String text, int64_t begin)
                         }
                         break;
                     }
-                    if (gap == range_last_5) {
+                    if (gap == range_last_6) {
                         break;
                     }
                     gap = (int64_t)((uint64_t)gap + UINT64_C(1));
@@ -6291,8 +6292,18 @@ parse_condition_AuthoredBodyEnd(String text, int64_t begin)
         if (((TokenKind)(token.kind)) == TokenKind_Eof) {
             return (int64_t)(text).length;
         }
-        if (depth == 0 && StringEqual(word, StringLiteral(";"))) {
-            return token.end;
+        if (depth == 0) {
+            if (StringEqual(word, StringLiteral("ifx")) || StringEqual(word, StringLiteral("#ifx"))) {
+                conditional_arms = (int32_t)((uint32_t)conditional_arms + 1u);
+            } else if (StringEqual(word, StringLiteral("else")) && conditional_arms > 0) {
+                conditional_arms = (int32_t)((uint32_t)conditional_arms - 1u);
+            }
+            if (StringEqual(word, StringLiteral(";"))) {
+                Scan following = scan_NextCodeToken(text, token.end, 1, 1);
+                if (conditional_arms == 0 || !StringEqual(StringRangeAt(text, (int64_t)following.begin, (int64_t)following.end), StringLiteral("else"))) {
+                    return token.end;
+                }
+            }
         }
         if ((((StringEqual(word, StringLiteral("("))) || StringEqual(word, StringLiteral("["))) || StringEqual(word, StringLiteral("{")))) {
             depth = (int32_t)((uint32_t)depth + 1u);

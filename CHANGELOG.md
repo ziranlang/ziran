@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Internal guarded-source analysis preserves integer build conditions and
+  `#defined` values. Authored procedure returns retain compile-time conditional
+  expressions with the optional separator before `else`, including nested arms.
+
 - Native TypeScript source and API declarations preserve named owned and scoped
   callable applications, including qualified generic names. Saved IR retains
   and checks each alias's application against its concrete callable ABI.

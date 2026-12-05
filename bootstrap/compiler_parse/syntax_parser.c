@@ -2212,12 +2212,27 @@ syntax_parser_ParseAuthoredReturnValues(ZirFunction* fn, ZirModule* module, Stri
     int64_t begin = keyword.end;
     int64_t at = begin;
     int32_t depth = 0;
+    int32_t conditional_arms = 0;
     int32_t first = -1;
     int32_t last = -1;
     Parser positions = {.source = text, .span = span, .span_cursor = span};
     while (true) {
         Scan token = scan_NextToken(text, at, 1, 1);
         String spelling = StringRangeAt(text, (int64_t)token.begin, (int64_t)token.end);
+        if (depth == 0) {
+            if (StringEqual(spelling, StringLiteral("#ifx")) || StringEqual(spelling, StringLiteral("ifx"))) {
+                conditional_arms = (int32_t)((uint32_t)conditional_arms + 1u);
+            } else if (StringEqual(spelling, StringLiteral("else")) && conditional_arms > 0) {
+                conditional_arms = (int32_t)((uint32_t)conditional_arms - 1u);
+            }
+            if (StringEqual(spelling, StringLiteral(";")) && conditional_arms > 0) {
+                Scan following = scan_NextCodeToken(text, token.end, 1, 1);
+                if (StringEqual(StringRangeAt(text, (int64_t)following.begin, (int64_t)following.end), StringLiteral("else"))) {
+                    at = token.end;
+                    continue;
+                }
+            }
+        }
         if (((TokenKind)(token.kind)) == TokenKind_Eof || (depth == 0 && (StringEqual(spelling, StringLiteral(",")) || StringEqual(spelling, StringLiteral(";"))))) {
             String value = StringRangeAt(text, (int64_t)begin, (int64_t)token.begin);
             bool value_0 = first < 0;

@@ -7823,27 +7823,40 @@ zx_link_KeepModuleClosure(LinkState* state)
                             value_6 = &(value_8->imports[value_9]);
                         }
                         ZirImport* imported = value_6;
-                        ZirModule* dependency = (ZirModule*)imported->resolved_module;
-                        int32_t d = zx_link_ModuleIndex(program, dependency);
-                        bool value_10 = ((ZirImportKind)(imported->kind)) == ZIR_IMPORT_OPEN || ((ZirImportKind)(imported->kind)) == ZIR_IMPORT_MODULE;
-                        bool value_11 = value_10 && d >= 0;
-                        bool value_12 = value_11;
-                        if (value_12) {
-                            bool value_13 = module->law_count != 0 || module->proof_count != 0;
-                            bool value_14 = value_13 || zx_link_UsesImportedConstant(&(state->uses), module, state->keep[m], state->keep_types[m], state->keep_defines[m], state->keep_defines[d], dependency);
-                            value_12 = value_14;
-                        }
-                        if (value_12) {
-                            uint8_t* value_15 = &(state->keep_modules[d]);
-                            int32_t* value_16 = &(changed);
+                        int32_t d = zx_link_ModuleIndex(program, (ZirModule*)imported->resolved_module);
+                        bool value_10 = d >= 0;
+                        bool value_11 = value_10;
+                        if (value_11) {
+                            LinkState* value_12 = state;
+                            ZirModule* value_13 = module;
+                            int32_t value_14 = m;
+                            ZirImport* value_15 = imported;
+                            bool value_16 = false;
                             {
-                                uint8_t* value_18 = value_15;
-                                int32_t* value_19 = value_16;
-                                if (value_18[0] == 0) {
-                                    uint8_t* value_20 = &(value_18[0]);
-                                    (*value_20) = 1;
-                                    int32_t* value_21 = &((*(value_19)));
-                                    (*value_21) = 1;
+                                LinkState* value_18 = value_12;
+                                ZirModule* value_19 = value_13;
+                                int32_t value_20 = value_14;
+                                ZirImport* value_21 = value_15;
+                                bool value_22 = value_19->law_count != 0 || value_19->proof_count != 0 || value_21->is_using != 0;
+                                bool value_23 = value_22 || zx_link_ImportIsUsed(value_18->program, value_19, value_18->keep[value_20], value_18->keep, &(value_18->uses), value_18->keep_types, value_18->keep_defines, value_21);
+                                bool value_24 = value_23;
+                                bool value_25 = value_24 || zx_link_LawNamesImport(value_19, value_21);
+                                bool value_26 = value_25;
+                                value_16 = value_26 || zx_link_AliasPathKept(value_18, value_19, value_21);
+                            }
+                            value_11 = value_16;
+                        }
+                        if (value_11) {
+                            uint8_t* value_27 = &(state->keep_modules[d]);
+                            int32_t* value_28 = &(changed);
+                            {
+                                uint8_t* value_30 = value_27;
+                                int32_t* value_31 = value_28;
+                                if (value_30[0] == 0) {
+                                    uint8_t* value_32 = &(value_30[0]);
+                                    (*value_32) = 1;
+                                    int32_t* value_33 = &((*(value_31)));
+                                    (*value_33) = 1;
                                 }
                             }
                         }
@@ -7854,83 +7867,6 @@ zx_link_KeepModuleClosure(LinkState* state)
                     }
                 }
                 if (m == range_last_4) {
-                    break;
-                }
-                m = (int32_t)((uint32_t)m + 1u);
-            }
-        }
-    }
-    changed = 1;
-    while (changed != 0) {
-        changed = 0;
-        {
-            int32_t range_first_22 = 0;
-            int32_t range_last_22 = (int32_t)((uint32_t)(program->module_count) - 1u);
-            int32_t m = range_first_22;
-            if (m <= range_last_22) for (;;) {
-                if (state->keep_modules[m] == 0) {
-                    if (m == range_last_22) {
-                        break;
-                    }
-                    m = (int32_t)((uint32_t)m + 1u);
-                    continue;
-                }
-                ZirProgram* value_22 = program;
-                ZirModule* value_23 = (void *)0;
-                {
-                    ZirProgram* value_25 = value_22;
-                    int32_t value_26 = m;
-                    value_23 = &(value_25->modules[value_26]);
-                }
-                ZirModule* module = value_23;
-                {
-                    int32_t range_first_27 = 0;
-                    int32_t range_last_27 = (int32_t)((uint32_t)(module->import_count) - 1u);
-                    int32_t i = range_first_27;
-                    if (i <= range_last_27) for (;;) {
-                        ZirModule* value_27 = module;
-                        ZirImport* value_28 = (void *)0;
-                        {
-                            ZirModule* value_30 = value_27;
-                            int32_t value_31 = i;
-                            value_28 = &(value_30->imports[value_31]);
-                        }
-                        ZirImport* imported = value_28;
-                        int32_t d = zx_link_ModuleIndex(program, (ZirModule*)imported->resolved_module);
-                        bool value_32 = d >= 0;
-                        bool value_33 = value_32;
-                        if (value_33) {
-                            bool value_34 = imported->is_using != 0;
-                            bool value_35 = value_34;
-                            if (!value_35) {
-                                bool value_36 = ((ZirImportKind)(imported->kind)) == ZIR_IMPORT_OPEN || ((ZirImportKind)(imported->kind)) == ZIR_IMPORT_MODULE;
-                                bool value_37 = value_36;
-                                bool value_38 = value_37 && zx_link_ReexportsKept(&(state->uses), (ZirModule*)imported->resolved_module, state->keep, state->keep_types);
-                                value_35 = value_38;
-                            }
-                            value_33 = value_35;
-                        }
-                        if (value_33) {
-                            uint8_t* value_39 = &(state->keep_modules[d]);
-                            int32_t* value_40 = &(changed);
-                            {
-                                uint8_t* value_42 = value_39;
-                                int32_t* value_43 = value_40;
-                                if (value_42[0] == 0) {
-                                    uint8_t* value_44 = &(value_42[0]);
-                                    (*value_44) = 1;
-                                    int32_t* value_45 = &((*(value_43)));
-                                    (*value_45) = 1;
-                                }
-                            }
-                        }
-                        if (i == range_last_27) {
-                            break;
-                        }
-                        i = (int32_t)((uint32_t)i + 1u);
-                    }
-                }
-                if (m == range_last_22) {
                     break;
                 }
                 m = (int32_t)((uint32_t)m + 1u);

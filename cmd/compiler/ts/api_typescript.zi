@@ -85,7 +85,8 @@ vec_builtins: [18]Builtin = .{
 };
 
 TypeUse :: struct { projection: s32; record: *IR.ZirType; }
-Projection :: struct { module: *IR.ZirModule; viewer: *IR.ZirModule; scope: *IR.ZirModule; text: string; }
+Projection :: struct { module: *IR.ZirModule; viewer: *IR.ZirModule; scope: *IR.ZirModule; text: string; all: bool; }
+SymbolUse :: struct { projection: s32; name: string; }
 NamespaceModule :: struct { module: *IR.ZirModule; viewer: *IR.ZirModule; }
 ExportName :: struct { name: string; kind: s32; owner: *IR.ZirModule; target: *IR.ZirModule; }
 NamespaceUse :: struct { module: *IR.ZirModule; viewer: *IR.ZirModule; name: string; target: *IR.ZirModule; }
@@ -99,6 +100,8 @@ State :: struct {
     viewer: *IR.ZirModule
     requesters: Vec(*IR.ZirModule)
     projections: Vec(Projection)
+    symbols: Vec(SymbolUse)
+    generation: s64
     used: Vec(TypeUse)
     builtins: []Builtin
     source_root: *u8
@@ -142,8 +145,36 @@ ProjectionIndex :: (state: *State, module: *IR.ZirModule) -> s32 {
     }
     if ModuleIndex(state, module) < 0 { unused Fail(state, "declaration owner is absent from the checked graph"); return -1 }
     index := cast(s32)state.projections.count
-    unused VecPush(state.projections, Projection.{module = module, viewer = state.viewer})
+    unused VecPush(state.projections, Projection.{module = module, viewer = state.viewer, all = !state.checker_views})
+    state.generation += 1
     return index
+}
+Request :: (state: *State, module: *IR.ZirModule, name: string) {
+    projection := ProjectionIndex(state, module); if projection < 0 || state.projections[projection].all { return }
+    if name.count == 0 { state.projections[projection].all = true; state.generation += 1; return }
+    for use: state.symbols { if use.projection == projection && use.name == name { return } }
+    unused VecPush(state.symbols, SymbolUse.{projection, name}); state.generation += 1
+}
+Wanted :: (state: *State, module: *IR.ZirModule, name: string, members: bool = true) -> bool {
+    projection := ProjectionIndex(state, module); if projection < 0 { return false }
+    if state.projections[projection].all { return true }
+    prefix := Join(name, ".")
+    for use: state.symbols {
+        if use.projection == projection && (use.name == name || members && TextHasPrefix(use.name, prefix)) { return true }
+    }
+    return false
+}
+// Module aliases preserve member paths. Merely naming a namespace, including
+// reflection or escape, observes all of its visible exports.
+NamespaceRequests :: (state: *State, module: *IR.ZirModule, name: string, target: *IR.ZirModule) {
+    projection := ProjectionIndex(state, module); if projection < 0 { return }
+    if state.projections[projection].all { Request(state, target, ""); return }
+    prefix := Join(name, "."); count := state.symbols.count
+    for index: cast(s64)0..count - 1 {
+        use := state.symbols[index]; if use.projection != projection { continue }
+        if use.name == name { Request(state, target, "") }
+        else if TextHasPrefix(use.name, prefix) { Request(state, target, use.name[prefix.count:]) }
+    }
 }
 // Resolve an explicitly qualified export using the original requester's
 // package identity, without inheriting the target's plain internal imports.
@@ -171,7 +202,8 @@ ExportScope :: (state: *State, module: *IR.ZirModule) -> *IR.ZirModule {
     return scope
 }
 ExportSymbol :: (name: string) -> *u8 { return Services.KeepName(Join("Native.", name)) }
-Reference :: (state: *State, module: *IR.ZirModule, name: string) -> string {
+Reference :: (state: *State, module: *IR.ZirModule, name: string, request: bool = true) -> string {
+    if request { Request(state, module, name) }
     index := ProjectionIndex(state, module)
     if index < 0 { return "" }
     if !Identifier(name) { return Fail(state, "native name has no TypeScript identifier:", name) }
@@ -187,12 +219,14 @@ RecordName :: (state: *State, module: *IR.ZirModule, record: *IR.ZirType) -> str
     return IR.CText(*record.name[0])
 }
 TypeReference :: (state: *State, module: *IR.ZirModule, record: *IR.ZirType) -> string {
-    if !VisibleType(state, module, record) {
+    // A signature's type dependency does not observe a module alias or a
+    // procedure with the same spelling. Emit that checked record by identity.
+    if state.checker_views || !VisibleType(state, module, record) {
         projection := ProjectionIndex(state, module); found := false
         for use: state.used { if use.record == record && use.projection == projection { found = true; break } }
         if !found { unused VecPush(state.used, TypeUse.{projection = projection, record = record}) }
     }
-    return Reference(state, module, RecordName(state, module, record))
+    return Reference(state, module, RecordName(state, module, record), false)
 }
 // Checked type arguments may contain nested applications and array extents.
 Parts :: (text: string) -> Vec(string) {
@@ -676,6 +710,8 @@ NamespaceTarget :: (state: *State, module: *IR.ZirModule, name: string) -> *IR.Z
     return null
 }
 CallableNamespace :: (state: *State, module: *IR.ZirModule, target: *IR.ZirModule, name: string) -> string {
+    // Qualified namespace access does not also observe a same-named call.
+    if !Wanted(state, module, name, false) { return "" }
     owner: *IR.ZirModule; selected: *IR.ZirFunction
     if ResolveFunction(ExportScope(state, module), ExportSymbol(name), *owner, *selected) != 1 { return "" }
     if selected == null || !VisibleFunction(state, owner, selected) { return "" }
@@ -694,6 +730,7 @@ CallableNamespace :: (state: *State, module: *IR.ZirModule, target: *IR.ZirModul
     Append(*out, Join("export declare namespace ", name, " {\n"))
     rows: Vec(ExportName); visited: Vec(*IR.ZirModule); ExportNames(state, target, *rows, *visited)
     for row, position: rows {
+        if row.kind != TypeScriptReexport && !Wanted(state, target, row.name) { continue }
         duplicate := false
         for earlier: 0..position - 1 { if rows[earlier].name == row.name && rows[earlier].kind == row.kind { duplicate = true; break } }
         if duplicate { continue }
@@ -740,6 +777,8 @@ Reexports :: (state: *State, module: *IR.ZirModule) -> string {
             if target < 0 { return Fail(state, "TypeScript re-export target is absent from the graph:", row.name) }
             Append(*out, Join("export * from ", JsonQuote(ModuleSpecifier(target)), ";\n")); continue
         }
+        if !Wanted(state, module, row.name) { continue }
+        if row.kind != 5 && NamespaceTarget(state, module, row.name) != null && !Wanted(state, module, row.name, false) { continue }
         duplicate := false
         for earlier: 0..position - 1 { if rows[earlier].name == row.name && rows[earlier].kind == row.kind { duplicate = true; break } }
         if duplicate { continue }
@@ -786,12 +825,14 @@ Reexports :: (state: *State, module: *IR.ZirModule) -> string {
             // imports; a bare re-export also claims the native type's name.
             target := ProjectionIndex(state, row.target)
             if target < 0 { return Fail(state, "namespace target is absent from the graph:", row.name) }
+            NamespaceRequests(state, module, row.name, row.target)
             merged := CallableNamespace(state, module, row.target, row.name)
             if merged.count > 0 { Append(*out, merged); continue }
             Append(*out, Join(Join("export * as ", row.name, " from "), JsonQuote(ModuleSpecifier(target)), ";\n")); continue
         }
         target := ProjectionIndex(state, owner)
         if target < 0 { return Fail(state, "re-export owner is absent from the graph:", row.name) }
+        Request(state, owner, row.name)
         if record != null && record.is_enum == 0 {
             // A native type and a module namespace can share a name. A local
             // type alias preserves that distinction in TypeScript; a combined
@@ -814,14 +855,17 @@ Module :: (state: *State, module: *IR.ZirModule) -> string {
         if item.kind == .MODULE && item.resolved_module != null {
             alias := IR.CText(*item.name[0])
             if TextHasPrefix(alias, "__") { continue }
+            if !Wanted(state, module, alias) { continue }
             if !Identifier(alias) { return Fail(state, "module alias has no TypeScript identifier:", alias) }
             target := ProjectionIndex(state, item.resolved_module)
             if target < 0 { return Fail(state, "resolved import is absent from the graph") }
+            NamespaceRequests(state, module, alias, item.resolved_module)
             merged := CallableNamespace(state, module, item.resolved_module, alias)
             if merged.count > 0 { Append(*out, merged) }
             else { Append(*out, Join(Join("export * as ", alias, " from "), JsonQuote(ModuleSpecifier(target)), ";\n")) }
         } else if item.kind == .EXTERN && item.resolved_module == null {
             state.span = item.span; name := IR.CText(*item.name[0])
+            if !Wanted(state, module, name) { continue }
             if !Identifier(name) { return Fail(state, "foreign procedure has no TypeScript identifier:", name) }
             args := Arguments(state, module, *item.args[0], Services.Keep(""), "")
             Append(*out, Join(Join("export declare function ", name, "("), args, "): "))
@@ -830,12 +874,21 @@ Module :: (state: *State, module: *IR.ZirModule) -> string {
     }
     Append(*out, Reexports(state, module))
     index = 0
-    while index < module.type_count { record := *module.types[index]; if VisibleType(state, module, record) { Append(*out, Record(state, module, record)) }; index += 1 }
+    while index < module.type_count {
+        record := *module.types[index]; index += 1; name := IR.CText(*record.name[0])
+        if VisibleType(state, module, record) && Wanted(state, module, name) &&
+            (NamespaceTarget(state, module, name) == null || Wanted(state, module, name, false)) {
+            if state.checker_views { unused TypeReference(state, module, record) }
+            else { Append(*out, Record(state, module, record)) }
+        }
+    }
     index = 0
     while index < module.define_count {
         item := *module.defines[index]
         if IR.PackageVisible(state.viewer, module, item.is_public, item.is_package_private, item.is_file_private) && item.requires_open_enum == 0 {
             state.span = item.span; name := IR.CText(*item.name[0])
+            if !Wanted(state, module, name) { index += 1; continue }
+            if NamespaceTarget(state, module, name) != null && !Wanted(state, module, name, false) { index += 1; continue }
             if !Identifier(name) { return Fail(state, "constant has no TypeScript identifier:", name) }
             if MergedValue(state, module, name).count > 0 { index += 1; continue }
             Append(*out, Join(Join("export declare const ", name, ": "), ConstantType(state, module, item), ";\n"))
@@ -847,6 +900,8 @@ Module :: (state: *State, module: *IR.ZirModule) -> string {
         item := *module.globals[index]
         if item.is_static == 0 && item.is_file_private == 0 {
             state.span = item.span; name := IR.CText(*item.name[0])
+            if !Wanted(state, module, name) { index += 1; continue }
+            if NamespaceTarget(state, module, name) != null && !Wanted(state, module, name, false) { index += 1; continue }
             if !Identifier(name) { return Fail(state, "global has no TypeScript identifier:", name) }
             Append(*out, Join(Join("export declare let ", name, ": "), StorageType(state, module, IR.CText(*item.type[0])), ";\n"))
         }
@@ -857,6 +912,7 @@ Module :: (state: *State, module: *IR.ZirModule) -> string {
         fn := *module.functions[index]; index += 1
         if !VisibleFunction(state, module, fn) { continue }
         name := FunctionName(fn)
+        if !Wanted(state, module, name) && !Wanted(state, module, IR.CText(*fn.name[0])) { continue }
         if NamespaceTarget(state, module, name) == null {
             merged := MergedValue(state, module, name)
             if merged.count > 0 {
@@ -1200,7 +1256,12 @@ RequestedViews :: (state: *State, document: *JsonDocument, resolutions: s32, vie
         edge := JsonFirst(*request, source)
         while edge >= 0 && !state.failed {
             specifier := JsonKey(*request, edge)
-            target := JsonString(*request, edge)
+            target_node := JsonMember(*request, edge, "target")
+            symbols := JsonMember(*request, edge, "symbols")
+            if JsonKindOf(*request, edge) != .Object || JsonKindOf(*request, target_node) != .String || JsonKindOf(*request, symbols) != .Array {
+                unused Fail(state, "invalid TypeScript symbol view request:", TextView(specifier)); break
+            }
+            target := JsonString(*request, target_node)
             spelling := TextView(specifier)
             target_path := TextView(target)
             module: *IR.ZirModule
@@ -1212,6 +1273,13 @@ RequestedViews :: (state: *State, document: *JsonDocument, resolutions: s32, vie
             }
             if module == null { unused Fail(state, "declaration target is absent from the checked graph:", target_path); break }
             AddResolution(state, document, entries, spelling, module)
+            symbol := JsonFirst(*request, symbols)
+            while symbol >= 0 && !state.failed {
+                if JsonKindOf(*request, symbol) != .String { unused Fail(state, "invalid requested native symbol:", spelling); break }
+                symbol_name := JsonString(*request, symbol)
+                Request(state, module, TextView(symbol_name))
+                symbol = JsonNext(*request, symbol)
+            }
             edge = JsonNext(*request, edge)
         }
         source = JsonNext(*request, source)
@@ -1444,19 +1512,25 @@ Emit :: (programs: *IR.ProgramSet, modules: **IR.ZirModule, module_count: s32, d
     document: JsonDocument
     manifest_root := Manifest(*state, *document, views_path)
     state.viewer = null; globals := Globals(*state)
-    module_position: s64 = 0; type_position: s64 = 0
-    while !state.failed && (module_position < state.projections.count || type_position < state.used.count) {
-        if module_position < state.projections.count {
+    // Signature dependencies can reach an earlier module (including cycles).
+    // Regenerate from the monotonically growing demand set until every view
+    // includes those dependencies, rather than depending on traversal order.
+    while !state.failed {
+        generation := state.generation
+        module_position: s64 = 0; type_position: s64 = 0
+        while module_position < state.projections.count && !state.failed {
             projection := state.projections[module_position]; state.viewer = projection.viewer
             text := Module(*state, projection.module)
             state.projections[module_position].text = text; module_position += 1
-        } else {
+        }
+        while type_position < state.used.count && !state.failed {
             use := state.used[type_position]; projection := state.projections[use.projection]
             state.viewer = projection.viewer
             text := Record(*state, projection.module, use.record)
             state.projections[use.projection].text = Join(state.projections[use.projection].text, text)
             type_position += 1
         }
+        if generation == state.generation { break }
     }
     if state.failed { return 1 }
     if !Directories(output) || !Clean(output) { unused Fail(*state, "cannot prepare output directory:", output); return 1 }

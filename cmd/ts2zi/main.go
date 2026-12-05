@@ -220,9 +220,9 @@ func convert(ctx context.Context, project, root string, sources, checker []strin
 					}
 					return frontendError{code: "ts2zi.std", message: message}
 				}
-				// An authored tsconfig excludes injected prelude sources from
-				// discovery. Retain their authoritative resolutions so the API
-				// projection and final checker use the same standard modules.
+				// Injected prelude roots can live outside the authored tsconfig.
+				// Resolve their standard modules before symbol discovery so the
+				// API projection and final checker share authoritative paths.
 				for _, source := range preludeRoots {
 					seeded[discoveredImport{source: source, name: name}] = tspath.ToRootedFilePath(filepath.ToSlash(path), "")
 				}

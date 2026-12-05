@@ -33,6 +33,13 @@ in the same way as Ziran imports; an import of a Ziran module reads its actual
 checked declarations. Do not write a duplicate TypeScript interface for a
 Ziran record or action.
 
+Native declaration discovery follows named imports and namespace member uses,
+including the types reached by their checked signatures. An unrelated native
+export with an unsupported type does not block those imports. Passing,
+reflecting on or exporting a namespace requests its complete visible API;
+requested unsupported signatures still produce a diagnostic. Re-exports keep
+the importing package's visibility throughout native lookup.
+
 Conversion leaves the selected package map unchanged. When a package map is
 active, `ts2zi` publishes `package-map.tsv` beside the checked generated
 sources; ordinary `ziran` commands select it automatically. Direct compiler

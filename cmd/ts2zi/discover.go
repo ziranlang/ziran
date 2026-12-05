@@ -28,6 +28,13 @@ type discoveredImport struct {
 	name   string
 }
 
+// Empty paths denote an observed whole namespace. An empty list denotes a
+// side-effect-only edge; neither case is inferred from projection failures.
+type nativeView struct {
+	Target  string   `json:"target"`
+	Symbols []string `json:"symbols"`
+}
+
 type nativeDiscoveryHost struct {
 	resolve func(key discoveredImport, root string) (string, error)
 	project func(root string, native []string, views []byte, output, sourceMap string) (nativeProjection, error)
@@ -129,6 +136,23 @@ func (session *nativeProjectionSession) discover(ctx context.Context, root strin
 	if err != nil {
 		return "", nil, nil, err
 	}
+	// Match the final checker: authored tsconfigs select authored roots, while
+	// injected prelude implementations remain checked compilation inputs.
+	// Their native imports need the same per-symbol discovery as authored code.
+	injected := preludeInjectedSources(sources)
+	files := slices.Clone(parsed.FileNames())
+	for _, source := range sources {
+		if !injected[source] {
+			continue
+		}
+		path := tspath.ToRootedFilePath(filepath.ToSlash(source), "")
+		if !slices.Contains(files, path) {
+			files = append(files, path)
+		}
+	}
+	if len(files) != len(parsed.FileNames()) {
+		parsed = parsed.WithFileNames(files)
+	}
 	root = parsed.BaseDirectory().AsString()
 	discovery := &nativeDiscovery{host: session.host, root: root, targets: make(map[discoveredImport]tspath.RootedFilePath), seeded: session.seeded}
 	for {
@@ -136,7 +160,8 @@ func (session *nativeProjectionSession) discover(ctx context.Context, root strin
 		if err != nil {
 			return "", nil, nil, err
 		}
-		globals, imports, nativeRoots, err := session.project(ctx, discovery, modules)
+		views := discovery.symbolViews(ctx, probe)
+		globals, imports, nativeRoots, err := session.project(ctx, discovery, modules, views)
 		if err != nil {
 			return "", nil, nil, err
 		}
@@ -183,7 +208,7 @@ func (discovery *nativeDiscovery) probe(ctx context.Context, fs vfs.FS, parsed *
 	return probe, nil
 }
 
-func (session *nativeProjectionSession) project(ctx context.Context, discovery *nativeDiscovery, modules map[string]string) (string, nativeImportTable, []tspath.RootedFilePath, error) {
+func (session *nativeProjectionSession) project(ctx context.Context, discovery *nativeDiscovery, modules map[string]string, views map[string]map[string]*nativeView) (string, nativeImportTable, []tspath.RootedFilePath, error) {
 	var native []string
 	for _, target := range discovery.seeded {
 		if nativeSource(target.AsString()) {
@@ -199,29 +224,6 @@ func (session *nativeProjectionSession) project(ctx context.Context, discovery *
 	native = slices.Compact(native)
 	if len(native) == 0 {
 		return "", discovery.imports(), nil, nil
-	}
-	views := make(map[string]map[string]string)
-	for key, target := range discovery.seeded {
-		if !nativeSource(target.AsString()) {
-			continue
-		}
-		entries := views[key.source.AsString()]
-		if entries == nil {
-			entries = make(map[string]string)
-			views[key.source.AsString()] = entries
-		}
-		entries[key.name] = target.AsString()
-	}
-	for key, target := range discovery.targets {
-		if !nativeSource(target.AsString()) {
-			continue
-		}
-		entries := views[key.source.AsString()]
-		if entries == nil {
-			entries = make(map[string]string)
-			views[key.source.AsString()] = entries
-		}
-		entries[key.name] = target.AsString()
 	}
 	encoded, err := json.Marshal(views)
 	if err != nil {

@@ -16,10 +16,13 @@ BodyReferenceFact :: struct {
     end_fact: s64
     first_call: s64
     end_call: s64
+    first_edge: s64
+    end_edge: s64
 }
 BodyReferenceReport :: struct {
     graph: *Graph
     bodies: Vec(BodyReferenceFact)
+    edges: Vec(BodyFlowEdge)
     attributes: Attributes.Report
     foreign_contracts: ForeignContracts.Report
     procedure_attributes: ProcedureAttributes.Report
@@ -29,7 +32,7 @@ BodyReferenceReport :: struct {
     traversal_complete: bool
 }
 DisposeBodyReferenceReport :: (report: *BodyReferenceReport) {
-    VecFree(report.bodies); Attributes.Dispose(*report.attributes)
+    VecFree(report.bodies); VecFree(report.edges); Attributes.Dispose(*report.attributes)
     ForeignContracts.Dispose(*report.foreign_contracts)
     ProcedureAttributes.Dispose(*report.procedure_attributes)
     DisposeRawCaptureReport(*report.raw_captures); DisposeRawReadsReport(*report.raw_reads)
@@ -37,7 +40,7 @@ DisposeBodyReferenceReport :: (report: *BodyReferenceReport) {
 }
 CollectReferencedBodyFlow :: (graph: *Graph, report: *BodyReferenceReport) -> bool {
     empty: IR.ZirSourceSpan
-    if graph.environment == null || report.graph != null || report.bodies.count != 0 || report.attributes.checked.count != 0 ||
+    if graph.environment == null || report.graph != null || report.bodies.count != 0 || report.edges.count != 0 || report.attributes.checked.count != 0 ||
         report.attributes.pending || report.foreign_contracts.checked.count != 0 ||
         report.foreign_contracts.pending || report.procedure_attributes.checked.count != 0 ||
         report.procedure_attributes.pending || report.raw_captures.uses.count != 0 ||
@@ -118,6 +121,11 @@ CollectReferencedBodyFlow :: (graph: *Graph, report: *BodyReferenceReport) -> bo
                 fact.capture_coverage = flow.gaps.count == 0
                 fact.end_fact = graph.facts.count
                 fact.end_call = graph.calls.count
+                fact.first_edge = report.edges.count
+                for edge: flow.edges[:] {
+                    if !VecPush(report.edges, edge) { return Fail(graph, node.syntax.span, "cannot retain referenced source-body edges") }
+                }
+                fact.end_edge = report.edges.count
             }
             if !VecPush(report.bodies, fact) { return Fail(graph, node.syntax.span, "cannot record referenced source-body flow") }
             if !flow.structure_complete || flow.gaps.count != 0 { return true }

@@ -156,6 +156,12 @@ runs natively.
   branches. Guarded analysis retains integer `#defined` values and accepts
   the language's integer compile-time conditions; whole-body ownership and
   cleanup obligations still prevent publishing a complete guarded graph.
+  Read-only raw callback evidence follows protected inputs through guarded
+  control-flow joins and loop backedges; general call effects and deferred
+  cleanup remain unresolved. Native callback eligibility in
+  `cmd/compiler/check/check_text.zi` still conservatively retains aliases
+  overwritten in every arm or reset at a loop-local declaration; align its
+  `parameter_flow` proof with those guarded storage updates.
   The general `zi2ts` runtime
   (`Map`, byte views, exceptions, Node APIs) must re-import with complete
   TypeScript semantics. Publish compiler and website status at the coverage

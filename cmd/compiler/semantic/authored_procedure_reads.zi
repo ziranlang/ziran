@@ -1,5 +1,5 @@
-// Loaded by authored_body. This finite check follows guarded,
-// straight-line lexical storage of protected callback inputs.
+// Loaded by authored_body. Protected callback origins flow to a fixed point
+// over the checked control-flow edges, retaining compile-time availability.
 ReadsContracts :: #import, file "authored_procedure_contract.zi";
 ReadsDiagnostics :: #import, file "../host/services.zi";
 
@@ -27,6 +27,18 @@ DisposeRawReadsReport :: (report: *RawReadsReport) { VecFree(report.uses); VecFr
 RawReadsType :: enum s32 { Scalar; Protected; Unresolved }
 RawReadsOrigin :: struct { parameter: s32; guard: s32 }
 RawReadsAlias :: struct { symbol: s32; origin: RawReadsOrigin }
+RawReadsState :: struct {
+    guard: s32; first_alias: s64; first_edge: s64; queued: bool
+    first_fact: s64; fact_count: s64
+}
+RawReadsStateAlias :: struct { alias: RawReadsAlias; next: s64 }
+RawReadsStates :: struct {
+    nodes: Vec(RawReadsState)
+    aliases: Vec(RawReadsStateAlias)
+    next_edge: Vec(s64)
+    pending: Vec(s32)
+    facts: Vec(Fact)
+}
 RawReadsFlow :: struct {
     graph: *Graph
     report: *RawReadsReport
@@ -255,7 +267,10 @@ RawReadsStatement :: (flow: *RawReadsFlow, statement: IR.ZirStmt, guard: s32, ga
         return true
     }
     if statement.kind == .BLOCK_CLOSE || statement.kind == .UNREACHABLE { return true }
-    if statement.kind != .DECL && statement.kind != .ASSIGN && statement.kind != .RETURN &&
+    control := statement.kind == .IF || statement.kind == .WHILE || statement.kind == .FOR ||
+        statement.kind == .IF_CASE || statement.kind == .CASE || statement.kind == .CASE_THROUGH ||
+        statement.kind == .BREAK || statement.kind == .CONTINUE
+    if !control && statement.kind != .DECL && statement.kind != .ASSIGN && statement.kind != .RETURN &&
         statement.kind != .UNUSED && statement.kind != .EXPR {
         gap.* = guard
         return true
@@ -265,7 +280,7 @@ RawReadsStatement :: (flow: *RawReadsFlow, statement: IR.ZirStmt, guard: s32, ga
         if active != 0 && !RawReadsAllowFact(flow, fact, active) { gap.* = Decisions.Any(boolean, gap.*, active) }
     }
     guard = RawReadsWithout(graph, guard, gap.*)
-    if guard == 0 || statement.expr_root < 0 || statement.kind == .EXPR || statement.kind == .UNUSED { return Healthy(graph, flow.span) }
+    if guard == 0 || control || statement.expr_root < 0 || statement.kind == .EXPR || statement.kind == .UNUSED { return Healthy(graph, flow.span) }
     root := statement.expr_root
     if statement.kind == .RETURN {
         while root >= 0 {
@@ -321,36 +336,177 @@ RawReadsSeed :: (flow: *RawReadsFlow, use: RawProcedureUse, guard: s32, gap: *s3
     return Healthy(graph, use.span)
 }
 
+RawReadsJoin :: (flow: *RawReadsFlow, states: *RawReadsStates, statement: s32, guard: s32) -> bool {
+    if guard == 0 || statement < 0 { return true }
+    graph := flow.graph
+    boolean := *graph.environment.boolean
+    if cast(s64)statement >= states.nodes.count { return Fail(graph, flow.span, "source #reads successor is missing") }
+    joined := Decisions.Any(boolean, states.nodes[statement].guard, guard)
+    changed := joined != states.nodes[statement].guard
+    states.nodes[statement].guard = joined
+    for alias: flow.aliases[:] {
+        active := Decisions.All(boolean, guard, alias.origin.guard)
+        if active == 0 { continue }
+        cursor := states.nodes[statement].first_alias
+        found := false
+        while cursor > 0 {
+            known := states.aliases[cursor - 1]
+            if known.alias.symbol == alias.symbol && known.alias.origin.parameter == alias.origin.parameter {
+                merged := Decisions.Any(boolean, known.alias.origin.guard, active)
+                if merged != known.alias.origin.guard { states.aliases[cursor - 1].alias.origin.guard = merged; changed = true }
+                found = true; break
+            }
+            cursor = known.next
+        }
+        if !found {
+            entry := RawReadsStateAlias.{RawReadsAlias.{alias.symbol, RawReadsOrigin.{alias.origin.parameter, active}}, states.nodes[statement].first_alias}
+            if !VecPush(states.aliases, entry) { return Fail(graph, flow.span, "cannot join source #reads origins") }
+            states.nodes[statement].first_alias = states.aliases.count
+            changed = true
+        }
+    }
+    if changed && !states.nodes[statement].queued {
+        if !VecPush(states.pending, statement) { return Fail(graph, flow.span, "cannot schedule source #reads flow") }
+        states.nodes[statement].queued = true
+    }
+    return Healthy(graph, flow.span)
+}
+
+RawReadsLoadState :: (flow: *RawReadsFlow, states: *RawReadsStates, statement: s32) -> bool {
+    unused VecResize(flow.aliases, 0)
+    cursor := states.nodes[statement].first_alias
+    while cursor > 0 {
+        known := states.aliases[cursor - 1]
+        if !VecPush(flow.aliases, known.alias) { return Fail(flow.graph, flow.span, "cannot load source #reads flow") }
+        cursor = known.next
+    }
+    node := states.nodes[statement]
+    flow.facts = states.facts[node.first_fact:node.first_fact + node.fact_count]
+    flow.statement = statement
+    return true
+}
+
+// Transfer only lexical aliases here. Validation waits for convergence: an
+// origin arriving on a later predecessor must not create a provisional error.
+RawReadsTransfer :: (flow: *RawReadsFlow, statement: IR.ZirStmt, guard: s32) -> bool {
+    graph := flow.graph
+    if statement.kind != .DECL && statement.kind != .ASSIGN { return true }
+    if statement.kind == .ASSIGN && IR.BufferText(statement.assignment_op[:]) != "=" { return true }
+    unused VecResize(flow.origins, 0)
+    gap: s32 = 0
+    if statement.expr_root >= 0 && !RawReadsCopyOrigins(flow, statement.expr_root, guard, *gap) { return false }
+    if statement.kind == .DECL {
+        // Re-entering a loop declaration starts its binding again, including
+        // a static or default initializer with no protected origin.
+        for symbol, index: graph.environment.symbols[:] {
+            if symbol.kind == .Local && symbol.instance == flow.procedure.instance &&
+                symbol.parent_function == flow.procedure.function && symbol.statement == flow.statement {
+                if !RawReadsReplace(flow, cast(s32)index, flow.origins[:], guard) { return false }
+            }
+        }
+        return Healthy(graph, flow.span)
+    }
+    root := statement.lhs_root
+    for fact: flow.facts {
+        if fact.expression != root || !RawReadsBare(graph, flow.syntax.exprs[root], fact.binding.symbol) { continue }
+        active := RawReadsFactGuard(flow, fact, guard)
+        if active == 0 { continue }
+        symbol := graph.environment.symbols[fact.binding.symbol]
+        if symbol.instance == flow.procedure.instance && symbol.parent_function == flow.procedure.function &&
+            (symbol.kind == .Local || symbol.kind == .Parameter) &&
+            !RawReadsReplace(flow, fact.binding.symbol, flow.origins[:], active) { return false }
+    }
+    return Healthy(graph, flow.span)
+}
+
 RawReadsAnalyzeBody :: (graph: *Graph, report: *RawReadsReport, evidence: *RawReadsEvidence,
-    body: BodyReferenceFact, identity: ProcedureIdentity, guard: s32) -> bool {
+    bodies: *BodyReferenceReport, body: BodyReferenceFact, identity: ProcedureIdentity, guard: s32) -> bool {
     boolean := *graph.environment.boolean
     source := Source(graph, identity.instance)
     function := source.functions[identity.function - 1]
-    if body.first_fact < 0 || body.end_fact < body.first_fact || body.end_fact > graph.facts.count {
+    if body.first_fact < 0 || body.end_fact < body.first_fact || body.end_fact > graph.facts.count ||
+        body.first_edge < 0 || body.end_edge < body.first_edge || body.end_edge > bodies.edges.count {
         return Fail(graph, evidence.use.span, "source #reads coverage has invalid fact ranges")
     }
     flow := RawReadsFlow.{graph = graph, report = report, procedure = identity, specialization = body.specialization,
         facts = graph.facts[body.first_fact:body.end_fact], syntax = function.syntax, span = evidence.use.span}
     defer VecFree(flow.aliases); defer VecFree(flow.origins)
+    states: RawReadsStates
+    defer VecFree(states.nodes); defer VecFree(states.aliases); defer VecFree(states.next_edge); defer VecFree(states.pending); defer VecFree(states.facts)
+    edges := bodies.edges[body.first_edge:body.end_edge]
+    if !VecResize(states.nodes, cast(s64)function.syntax.stmt_count) || !VecResize(states.next_edge, edges.count) {
+        return Fail(graph, flow.span, "cannot allocate source #reads flow")
+    }
+    // Facts from nested signature/default work can share this body's range.
+    // Bucket only this specialization's runtime facts by their statement.
+    for fact: flow.facts {
+        if fact.site.specialization == body.specialization && RawReadsInBody(identity, fact.site) {
+            if fact.site.statement >= function.syntax.stmt_count { return Fail(graph, flow.span, "source #reads fact statement is missing") }
+            states.nodes[fact.site.statement].fact_count += 1
+        }
+    }
+    total: s64 = 0
+    for index: 0..function.syntax.stmt_count - 1 {
+        states.nodes[index].first_fact = total
+        total += states.nodes[index].fact_count
+        states.nodes[index].fact_count = 0
+    }
+    if !VecResize(states.facts, total) { return Fail(graph, flow.span, "cannot index source #reads facts") }
+    for fact: flow.facts {
+        if fact.site.specialization != body.specialization || !RawReadsInBody(identity, fact.site) { continue }
+        node := states.nodes[fact.site.statement]
+        states.facts[node.first_fact + node.fact_count] = fact
+        states.nodes[fact.site.statement].fact_count += 1
+    }
     unresolved: s32 = 0
     if !RawReadsSeed(*flow, evidence.use, guard, *unresolved) { return false }
-    live := guard
+    for edge, index: edges {
+        if edge.region >= 0 { continue }
+        if edge.from < 0 {
+            if !RawReadsJoin(*flow, *states, edge.to, Decisions.All(boolean, guard, edge.guard)) { return false }
+        } else {
+            if edge.from >= function.syntax.stmt_count { return Fail(graph, flow.span, "source #reads predecessor is missing") }
+            states.next_edge[index] = states.nodes[edge.from].first_edge
+            states.nodes[edge.from].first_edge = index + 1
+        }
+    }
+    while states.pending.count > 0 {
+        index := states.pending[states.pending.count - 1]
+        unused VecResize(states.pending, states.pending.count - 1)
+        states.nodes[index].queued = false
+        if !RawReadsLoadState(*flow, *states, index) ||
+            !RawReadsTransfer(*flow, function.syntax.stmts[index], states.nodes[index].guard) { return false }
+        cursor := states.nodes[index].first_edge
+        while cursor > 0 {
+            edge := edges[cursor - 1]
+            active := Decisions.All(boolean, states.nodes[index].guard, edge.guard)
+            if !RawReadsJoin(*flow, *states, edge.to, active) { return false }
+            cursor = states.next_edge[cursor - 1]
+        }
+    }
+    first_witness := report.witnesses.count
     for index: 0..function.syntax.stmt_count - 1 {
-        if live == 0 { break }
-        flow.statement = index
-        metadata := function.statements[index]
-        active := Environment.MaskGuard(graph.environment, identity.instance, metadata.guard, live)
-        if active < 0 { return Fail(graph, flow.span, "source #reads statement guard is unavailable") }
+        active := states.nodes[index].guard
         if active == 0 { continue }
+        if !RawReadsLoadState(*flow, *states, index) { return false }
+        metadata := function.statements[index]
         statement := function.syntax.stmts[index]
         gap: s32 = 0
         if IR.CText(metadata.activation.path) != "" { gap = active }
         else if !RawReadsStatement(*flow, statement, active, *gap) { return false }
         unresolved = Decisions.Any(boolean, unresolved, gap)
-        stop := Decisions.Any(boolean, gap, flow.violation)
-        if statement.kind == .RETURN || statement.kind == .UNREACHABLE { stop = Decisions.Any(boolean, stop, active) }
-        live = RawReadsWithout(graph, live, stop)
     }
+    // Unsupported operations keep this configuration unresolved. They can
+    // also alter storage, so later may-origins are not a diagnostic proof.
+    flow.violation = RawReadsWithout(graph, flow.violation, unresolved)
+    write := first_witness
+    for index: first_witness..report.witnesses.count - 1 {
+        witness := report.witnesses[index]
+        witness.guard = RawReadsWithout(graph, witness.guard, unresolved)
+        if witness.guard == 0 { continue }
+        report.witnesses[write] = witness; write += 1
+    }
+    unused VecResize(report.witnesses, write)
     evidence.violation_guard = Decisions.Any(boolean, evidence.violation_guard, flow.violation)
     accepted := RawReadsWithout(graph, guard, Decisions.Any(boolean, unresolved, flow.violation))
     evidence.read_only_guard = Decisions.Any(boolean, evidence.read_only_guard, accepted)
@@ -413,7 +569,7 @@ CheckRawProcedureReads :: (graph: *Graph, bodies: *BodyReferenceReport, report: 
         for body: bodies.bodies[:] {
             if body.procedure != use.procedure || body.specialization != use.specialization || !RawReadsCovered(body) { continue }
             covered := Decisions.All(boolean, active, body.guard)
-            if covered != 0 && !RawReadsAnalyzeBody(graph, report, *evidence, body, identity, covered) { return false }
+            if covered != 0 && !RawReadsAnalyzeBody(graph, report, *evidence, bodies, body, identity, covered) { return false }
         }
         evidence.unresolved_guard = RawReadsWithout(graph, use.site.guard,
             Decisions.Any(boolean, evidence.read_only_guard, evidence.violation_guard))

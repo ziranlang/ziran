@@ -4,11 +4,13 @@ Text :: #import, file "../support/source_text.zi";
 
 Entry :: struct { name: string; value: s64 }
 Evaluation :: struct { valid: bool; found: bool; value: s64; count: s64 }
+Operation :: enum { Add; Subtract; Multiply; Divide; Remainder; ShiftLeft }
+Arithmetic :: struct { valid: bool; value: s64 }
 
 #scope_file
 Minimum :: (-9223372036854775807 - 1);
 Maximum :: 9223372036854775807;
-Cursor :: struct { source: string; at: s64; valid: bool }
+Cursor :: struct { source: string; at: s64; valid: bool; syntax_only: bool }
 
 Space :: (cursor: *Cursor) {
     cursor.at = Text.SkipSpace(cursor.source, cursor.at, false)
@@ -21,12 +23,14 @@ IdentifierStart :: (byte: u8) -> bool {
 Number :: (cursor: *Cursor, negative: bool) -> s64 {
     begin := cursor.at
     while cursor.at < cursor.source.count && Text.IdentifierByte(cursor.source[cursor.at]) { cursor.at += 1 }
-    literal := Text.IntegerLiteral(cursor.source[begin:cursor.at])
-    limit: u64 = 0x7fffffffffffffff
-    if negative { limit += 1 }
-    if !literal.valid || literal.value > limit { cursor.valid = false; return 0 }
-    if negative { return cast(s64)(cast(u64)0 - literal.value) }
-    return cast(s64)literal.value
+    token := cursor.source[begin:cursor.at]
+    if cursor.syntax_only {
+        cursor.valid = Text.IntegerLiteral(token).valid
+        return 0
+    }
+    result := Literal(token, negative)
+    cursor.valid = result.valid
+    return result.value
 }
 Term :: (cursor: *Cursor, entries: []Entry) -> s64 {
     Space(cursor)
@@ -44,11 +48,13 @@ Term :: (cursor: *Cursor, entries: []Entry) -> s64 {
     begin := cursor.at
     while cursor.at < cursor.source.count && Text.IdentifierByte(cursor.source[cursor.at]) { cursor.at += 1 }
     name := cursor.source[begin:cursor.at]
+    if cursor.syntax_only { return 0 }
     for entry: entries {
         if entry.name == name {
             if !negative { return entry.value }
-            if entry.value == Minimum { cursor.valid = false; return 0 }
-            return -entry.value
+            result := Negate(entry.value)
+            cursor.valid = result.valid
+            return result.value
         }
     }
     cursor.valid = false
@@ -64,16 +70,11 @@ Product :: (cursor: *Cursor, entries: []Entry) -> s64 {
         cursor.at += 1
         right := Term(cursor, entries)
         if !cursor.valid { return 0 }
-        if op == #char "*" {
-            if (value > 0 && right > 0 && value > Maximum / right) ||
-            (value > 0 && right < 0 && right < Minimum / value) ||
-            (value < 0 && right > 0 && value < Minimum / right) ||
-            (value < 0 && right < 0 && right < Maximum / value) { cursor.valid = false; return 0 }
-            value *= right
-        } else {
-            if right == 0 || (value == Minimum && right == -1) { cursor.valid = false; return 0 }
-            if op == #char "/" { value /= right }
-            else { value %= right }
+        if !cursor.syntax_only {
+            operation := ifx op == #char "*" then Operation.Multiply else ifx op == #char "/" then Operation.Divide else Operation.Remainder
+            result := Apply(operation, value, right)
+            cursor.valid = result.valid
+            value = result.value
         }
     }
     return 0
@@ -88,12 +89,11 @@ Sum :: (cursor: *Cursor, entries: []Entry) -> s64 {
         cursor.at += 1
         right := Product(cursor, entries)
         if !cursor.valid { return 0 }
-        if (op == #char "+" && ((right > 0 && value > Maximum - right) ||
-            (right < 0 && value < Minimum - right))) ||
-        (op == #char "-" && ((right < 0 && value > Maximum + right) ||
-            (right > 0 && value < Minimum + right))) { cursor.valid = false; return 0 }
-        if op == #char "+" { value += right }
-        else { value -= right }
+        if !cursor.syntax_only {
+            result := Apply(ifx op == #char "+" then Operation.Add else Operation.Subtract, value, right)
+            cursor.valid = result.valid
+            value = result.value
+        }
     }
     return 0
 }
@@ -104,11 +104,12 @@ Expression :: (cursor: *Cursor, entries: []Entry) -> s64 {
         if cursor.at + 1 >= cursor.source.count || cursor.source[cursor.at:cursor.at + 2] != "<<" { break }
         cursor.at += 2
         amount := Sum(cursor, entries)
-        if !cursor.valid || amount < 0 || amount >= 63 || value < 0 || value > cast(s64)Maximum >> amount {
-            cursor.valid = false
-            return 0
+        if !cursor.valid { return 0 }
+        if !cursor.syntax_only {
+            result := Apply(.ShiftLeft, value, amount)
+            cursor.valid = result.valid
+            value = result.value
         }
-        value <<= amount
     }
     Space(cursor)
     if cursor.at != cursor.source.count { cursor.valid = false }
@@ -116,6 +117,57 @@ Expression :: (cursor: *Cursor, entries: []Entry) -> s64 {
 }
 
 #scope_export
+// Native and guarded enum checking share one signed-64 arithmetic domain.
+Literal :: (token: string, negative: bool = false) -> Arithmetic {
+    literal := Text.IntegerLiteral(token)
+    limit: u64 = 0x7fffffffffffffff
+    if negative { limit += 1 }
+    if !literal.valid || literal.value > limit { return .{} }
+    return .{true, ifx negative then cast(s64)(cast(u64)0 - literal.value) else cast(s64)literal.value}
+}
+
+Negate :: (value: s64) -> Arithmetic {
+    if value == Minimum { return .{} }
+    return .{true, -value}
+}
+
+Apply :: (operation: Operation, value: s64, right: s64) -> Arithmetic {
+    if operation == .Add {
+        if (right > 0 && value > Maximum - right) || (right < 0 && value < Minimum - right) { return .{} }
+        return .{true, value + right}
+    }
+    if operation == .Subtract {
+        if (right < 0 && value > Maximum + right) || (right > 0 && value < Minimum + right) { return .{} }
+        return .{true, value - right}
+    }
+    if operation == .Multiply {
+        if (value > 0 && right > 0 && value > Maximum / right) ||
+        (value > 0 && right < 0 && right < Minimum / value) ||
+        (value < 0 && right > 0 && value < Minimum / right) ||
+        (value < 0 && right < 0 && right < Maximum / value) { return .{} }
+        return .{true, value * right}
+    }
+    if operation == .Divide || operation == .Remainder {
+        if right == 0 || (value == Minimum && right == -1) { return .{} }
+        return .{true, ifx operation == .Divide then value / right else value % right}
+    }
+    if operation == .ShiftLeft {
+        if right < 0 || right >= 63 || value < 0 || value > cast(s64)Maximum >> right { return .{} }
+        return .{true, value << right}
+    }
+    return .{}
+}
+
+// Check the native surface grammar before the general expression parser can
+// erase grouping. Identifier values and intermediate arithmetic are checked
+// later against the ordered member environment, not dummy syntax values.
+ExpressionSyntax :: (text: string) -> bool {
+    cursor := Cursor.{text, 0, true, true}
+    entries: []Entry
+    unused Expression(*cursor, entries)
+    return cursor.valid
+}
+
 FitsBacking :: (backing: string, value: s64) -> bool {
     if backing == "s64" { return true }
     if backing == "u64" { return value >= 0 }
@@ -147,7 +199,7 @@ MemberValue :: (body: string, backing: string, wanted: string, entries: []Entry,
         name := body[begin:at]
         if name.count >= name_limit || result.count >= entries.count { return .{} }
         for entry: entries[0:result.count] { if entry.name == name { return .{} } }
-        cursor := Cursor.{body[at:end], 0, true}
+        cursor := Cursor.{body[at:end], 0, true, false}
         Space(*cursor)
         value := next
         if cursor.at < cursor.source.count {

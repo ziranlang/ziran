@@ -88,20 +88,41 @@ enum_Number(Cursor* cursor, bool negative)
         (*value_3) = (int64_t)((uint64_t)((*value_3)) + UINT64_C(1));
     }
     String value_4 = cursor->source;
-    LiteralBits literal = source_text_IntegerLiteral(StringRangeAt(value_4, (int64_t)begin, (int64_t)cursor->at));
-    uint64_t limit = 9223372036854775807ULL;
-    if (negative) {
-        limit = (uint64_t)((uint64_t)limit + UINT64_C(1));
-    }
-    if (!literal.valid || literal.value > limit) {
+    String token = StringRangeAt(value_4, (int64_t)begin, (int64_t)cursor->at);
+    if (cursor->syntax_only) {
         bool* value_5 = &(cursor->valid);
-        (*value_5) = false;
+        LiteralBits value_6 = source_text_IntegerLiteral(token);
+        (*value_5) = value_6.valid;
         return 0LL;
     }
-    if (negative) {
-        return (int64_t)(((uint64_t)(UINT64_C(0) - (uint64_t)(literal.value))));
+    String value_7 = token;
+    bool value_8 = negative;
+    Arithmetic value_9 = {0};
+    {
+        String value_11 = value_7;
+        bool value_12 = value_8;
+        LiteralBits value_13 = source_text_IntegerLiteral(value_11);
+        uint64_t value_14 = 9223372036854775807ULL;
+        if (value_12) {
+            value_14 = (uint64_t)((uint64_t)value_14 + UINT64_C(1));
+        }
+        if (!value_13.valid || value_13.value > value_14) {
+            value_9 = (Arithmetic){0};
+            goto value_10;
+        }
+        int64_t value_15 = 0;
+        if (value_12) {
+            value_15 = (int64_t)(((uint64_t)(UINT64_C(0) - (uint64_t)(value_13.value))));
+        } else {
+            value_15 = (int64_t)(value_13.value);
+        }
+        value_9 = (Arithmetic){.valid = true, .value = value_15};
+    value_10: ;
     }
-    return (int64_t)(literal.value);
+    Arithmetic result = value_9;
+    bool* value_16 = &(cursor->valid);
+    (*value_16) = result.valid;
+    return result.value;
 }
 
 static int64_t
@@ -161,22 +182,34 @@ enum_Term(Cursor* cursor, Slice entries)
     }
     String value_24 = cursor->source;
     String name = StringRangeAt(value_24, (int64_t)begin, (int64_t)cursor->at);
+    if (cursor->syntax_only) {
+        return 0LL;
+    }
     for (int64_t it_index = 0LL; it_index < (int64_t)(entries).length; it_index++) {
         Entry entry = ((Entry *)(entries).data)[it_index];
         if (StringEqual(entry.name, name)) {
             if (!negative) {
                 return entry.value;
             }
-            if (entry.value == (-INT64_C(9223372036854775807)-1)) {
-                bool* value_25 = &(cursor->valid);
-                (*value_25) = false;
-                return 0LL;
+            int64_t value_25 = entry.value;
+            Arithmetic value_26 = {0};
+            {
+                int64_t value_28 = value_25;
+                if (value_28 == (-INT64_C(9223372036854775807)-1)) {
+                    value_26 = (Arithmetic){0};
+                    goto value_27;
+                }
+                value_26 = (Arithmetic){.valid = true, .value = (int64_t)(UINT64_C(0) - (uint64_t)value_28)};
+            value_27: ;
             }
-            return (int64_t)(UINT64_C(0) - (uint64_t)(entry.value));
+            Arithmetic result = value_26;
+            bool* value_29 = &(cursor->valid);
+            (*value_29) = result.valid;
+            return result.value;
         }
     }
-    bool* value_26 = &(cursor->valid);
-    (*value_26) = false;
+    bool* value_30 = &(cursor->valid);
+    (*value_30) = false;
     return 0LL;
 }
 
@@ -207,56 +240,24 @@ enum_Product(Cursor* cursor, Slice entries)
         if (!cursor->valid) {
             return 0LL;
         }
-        if (op == 42) {
-            bool value_8 = value > 0LL && right > 0LL;
-            if (value_8) {
-                int64_t value_9 = ZiDivS64(9223372036854775807LL, right, INT64_MIN);
-                value_8 = (value > value_9);
-            }
-            bool value_10 = value_8;
-            if (!value_10) {
-                bool value_11 = value > 0LL && right < 0LL;
-                if (value_11) {
-                    int64_t value_12 = ZiDivS64((-INT64_C(9223372036854775807)-1), value, INT64_MIN);
-                    value_11 = (right < value_12);
-                }
-                value_10 = value_11;
-            }
-            bool value_13 = value_10;
-            if (!value_13) {
-                bool value_14 = value < 0LL && right > 0LL;
-                if (value_14) {
-                    int64_t value_15 = ZiDivS64((-INT64_C(9223372036854775807)-1), right, INT64_MIN);
-                    value_14 = (value < value_15);
-                }
-                value_13 = value_14;
-            }
-            bool value_16 = value_13;
-            if (!value_16) {
-                bool value_17 = value < 0LL && right < 0LL;
-                if (value_17) {
-                    int64_t value_18 = ZiDivS64(9223372036854775807LL, value, INT64_MIN);
-                    value_17 = (right < value_18);
-                }
-                value_16 = value_17;
-            }
-            if (value_16) {
-                bool* value_19 = &(cursor->valid);
-                (*value_19) = false;
-                return 0LL;
-            }
-            value = (int64_t)((uint64_t)value * (uint64_t)right);
-        } else {
-            if (right == 0LL || (value == (-INT64_C(9223372036854775807)-1) && right == (-1LL))) {
-                bool* value_20 = &(cursor->valid);
-                (*value_20) = false;
-                return 0LL;
-            }
-            if (op == 47) {
-                value = ZiDivS64(value, right, INT64_MIN);
+        if (!cursor->syntax_only) {
+            Operation value_8 = (Operation)(0);
+            if (op == 42) {
+                value_8 = Operation_Multiply;
             } else {
-                value = ZiRemS64(value, right);
+                Operation value_9 = (Operation)(0);
+                if (op == 47) {
+                    value_9 = Operation_Divide;
+                } else {
+                    value_9 = Operation_Remainder;
+                }
+                value_8 = value_9;
             }
+            Operation operation = value_8;
+            Arithmetic result = enum_Apply(operation, value, right);
+            bool* value_10 = &(cursor->valid);
+            (*value_10) = result.valid;
+            value = result.value;
         }
     }
     return 0LL;
@@ -289,16 +290,17 @@ enum_Sum(Cursor* cursor, Slice entries)
         if (!cursor->valid) {
             return 0LL;
         }
-        bool value_8 = op == 43 && ((right > 0LL && value > (int64_t)(UINT64_C(9223372036854775807) - (uint64_t)right)) || (right < 0LL && value < (int64_t)((uint64_t)((-INT64_C(9223372036854775807)-1)) - (uint64_t)right)));
-        if (value_8 || (op == 45 && ((right < 0LL && value > (int64_t)(UINT64_C(9223372036854775807) + (uint64_t)right)) || (right > 0LL && value < (int64_t)((uint64_t)((-INT64_C(9223372036854775807)-1)) + (uint64_t)right))))) {
+        if (!cursor->syntax_only) {
+            Operation value_8 = (Operation)(0);
+            if (op == 43) {
+                value_8 = Operation_Add;
+            } else {
+                value_8 = Operation_Subtract;
+            }
+            Arithmetic result = enum_Apply(value_8, value, right);
             bool* value_9 = &(cursor->valid);
-            (*value_9) = false;
-            return 0LL;
-        }
-        if (op == 43) {
-            value = (int64_t)((uint64_t)value + (uint64_t)right);
-        } else {
-            value = (int64_t)((uint64_t)value - (uint64_t)right);
+            (*value_9) = result.valid;
+            value = result.value;
         }
     }
     return 0LL;
@@ -330,32 +332,147 @@ enum_Expression(Cursor* cursor, Slice entries)
         int64_t* value_10 = &(cursor->at);
         (*value_10) = (int64_t)((uint64_t)((*value_10)) + UINT64_C(2));
         int64_t amount = enum_Sum(cursor, entries);
-        bool value_11 = !cursor->valid || amount < 0LL || amount >= 63LL || value < 0LL;
-        if (!value_11) {
-            int64_t value_12 = ZiShrS64(9223372036854775807LL, (uint64_t)(amount), 64);
-            value_11 = (value > value_12);
-        }
-        if (value_11) {
-            bool* value_13 = &(cursor->valid);
-            (*value_13) = false;
+        if (!cursor->valid) {
             return 0LL;
         }
-        value = (int64_t)ZiShl64(value, (uint64_t)(amount), 64);
+        if (!cursor->syntax_only) {
+            Arithmetic result = enum_Apply(Operation_ShiftLeft, value, amount);
+            bool* value_11 = &(cursor->valid);
+            (*value_11) = result.valid;
+            value = result.value;
+        }
     }
-    Cursor* value_14 = cursor;
+    Cursor* value_12 = cursor;
     {
-        Cursor* value_16 = value_14;
-        int64_t* value_17 = &(value_16->at);
-        int64_t value_18 = source_text_SkipSpace(value_16->source, value_16->at, false);
-        (*value_17) = value_18;
+        Cursor* value_14 = value_12;
+        int64_t* value_15 = &(value_14->at);
+        int64_t value_16 = source_text_SkipSpace(value_14->source, value_14->at, false);
+        (*value_15) = value_16;
     }
-    int64_t value_19 = cursor->at;
-    int64_t value_20 = (int64_t)(cursor->source).length;
-    if (value_19 != value_20) {
-        bool* value_21 = &(cursor->valid);
-        (*value_21) = false;
+    int64_t value_17 = cursor->at;
+    int64_t value_18 = (int64_t)(cursor->source).length;
+    if (value_17 != value_18) {
+        bool* value_19 = &(cursor->valid);
+        (*value_19) = false;
     }
     return value;
+}
+
+Arithmetic
+enum_Literal(String token, bool negative)
+{
+    LiteralBits literal = source_text_IntegerLiteral(token);
+    uint64_t limit = 9223372036854775807ULL;
+    if (negative) {
+        limit = (uint64_t)((uint64_t)limit + UINT64_C(1));
+    }
+    if (!literal.valid || literal.value > limit) {
+        return (Arithmetic){0};
+    }
+    int64_t value_0 = 0;
+    if (negative) {
+        value_0 = (int64_t)(((uint64_t)(UINT64_C(0) - (uint64_t)(literal.value))));
+    } else {
+        value_0 = (int64_t)(literal.value);
+    }
+    return (Arithmetic){.valid = true, .value = value_0};
+}
+
+Arithmetic
+enum_Negate(int64_t value)
+{
+    if (value == (-INT64_C(9223372036854775807)-1)) {
+        return (Arithmetic){0};
+    }
+    return (Arithmetic){.valid = true, .value = (int64_t)(UINT64_C(0) - (uint64_t)value)};
+}
+
+Arithmetic
+enum_Apply(Operation operation, int64_t value, int64_t right)
+{
+    if (operation == Operation_Add) {
+        if ((right > 0LL && value > (int64_t)(UINT64_C(9223372036854775807) - (uint64_t)right)) || (right < 0LL && value < (int64_t)((uint64_t)((-INT64_C(9223372036854775807)-1)) - (uint64_t)right))) {
+            return (Arithmetic){0};
+        }
+        return (Arithmetic){.valid = true, .value = (int64_t)((uint64_t)value + (uint64_t)right)};
+    }
+    if (operation == Operation_Subtract) {
+        if ((right < 0LL && value > (int64_t)(UINT64_C(9223372036854775807) + (uint64_t)right)) || (right > 0LL && value < (int64_t)((uint64_t)((-INT64_C(9223372036854775807)-1)) + (uint64_t)right))) {
+            return (Arithmetic){0};
+        }
+        return (Arithmetic){.valid = true, .value = (int64_t)((uint64_t)value - (uint64_t)right)};
+    }
+    if (operation == Operation_Multiply) {
+        bool value_0 = value > 0LL && right > 0LL;
+        if (value_0) {
+            int64_t value_1 = ZiDivS64(9223372036854775807LL, right, INT64_MIN);
+            value_0 = (value > value_1);
+        }
+        bool value_2 = value_0;
+        if (!value_2) {
+            bool value_3 = value > 0LL && right < 0LL;
+            if (value_3) {
+                int64_t value_4 = ZiDivS64((-INT64_C(9223372036854775807)-1), value, INT64_MIN);
+                value_3 = (right < value_4);
+            }
+            value_2 = value_3;
+        }
+        bool value_5 = value_2;
+        if (!value_5) {
+            bool value_6 = value < 0LL && right > 0LL;
+            if (value_6) {
+                int64_t value_7 = ZiDivS64((-INT64_C(9223372036854775807)-1), right, INT64_MIN);
+                value_6 = (value < value_7);
+            }
+            value_5 = value_6;
+        }
+        bool value_8 = value_5;
+        if (!value_8) {
+            bool value_9 = value < 0LL && right < 0LL;
+            if (value_9) {
+                int64_t value_10 = ZiDivS64(9223372036854775807LL, value, INT64_MIN);
+                value_9 = (right < value_10);
+            }
+            value_8 = value_9;
+        }
+        if (value_8) {
+            return (Arithmetic){0};
+        }
+        return (Arithmetic){.valid = true, .value = (int64_t)((uint64_t)value * (uint64_t)right)};
+    }
+    if (operation == Operation_Divide || operation == Operation_Remainder) {
+        if (right == 0LL || (value == (-INT64_C(9223372036854775807)-1) && right == (-1LL))) {
+            return (Arithmetic){0};
+        }
+        int64_t value_11 = 0;
+        if (operation == Operation_Divide) {
+            value_11 = ZiDivS64(value, right, INT64_MIN);
+        } else {
+            value_11 = ZiRemS64(value, right);
+        }
+        return (Arithmetic){.valid = true, .value = value_11};
+    }
+    if (operation == Operation_ShiftLeft) {
+        bool value_12 = right < 0LL || right >= 63LL || value < 0LL;
+        if (!value_12) {
+            int64_t value_13 = ZiShrS64(9223372036854775807LL, (uint64_t)(right), 64);
+            value_12 = (value > value_13);
+        }
+        if (value_12) {
+            return (Arithmetic){0};
+        }
+        return (Arithmetic){.valid = true, .value = (int64_t)ZiShl64(value, (uint64_t)(right), 64)};
+    }
+    return (Arithmetic){0};
+}
+
+bool
+enum_ExpressionSyntax(String text)
+{
+    Cursor cursor = {.source = text, .at = 0LL, .valid = true, .syntax_only = true};
+    Slice entries = {0};
+    enum_Expression(&(cursor), entries);
+    return cursor.valid;
 }
 
 bool
@@ -448,7 +565,7 @@ enum_MemberValue(String body, String backing, String wanted, Slice entries, int6
                 loop_cursor_26 = (int64_t)((uint64_t)loop_cursor_26 + UINT64_C(1));
             }
         }
-        Cursor cursor = {.source = StringRangeAt(body, (int64_t)at, (int64_t)end), .at = 0LL, .valid = true};
+        Cursor cursor = {.source = StringRangeAt(body, (int64_t)at, (int64_t)end), .at = 0LL, .valid = true, .syntax_only = false};
         Cursor* value_11 = &(cursor);
         {
             Cursor* value_13 = value_11;

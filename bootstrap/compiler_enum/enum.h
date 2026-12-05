@@ -13,6 +13,14 @@ typedef struct Entry Entry;
 #define ZIRAN_TYPE_FORWARD_Evaluation
 typedef struct Evaluation Evaluation;
 #endif
+#ifndef ZIRAN_TYPE_FORWARD_Operation
+#define ZIRAN_TYPE_FORWARD_Operation
+typedef int64_t Operation;
+#endif
+#ifndef ZIRAN_TYPE_FORWARD_Arithmetic
+#define ZIRAN_TYPE_FORWARD_Arithmetic
+typedef struct Arithmetic Arithmetic;
+#endif
 #ifdef ZIRAN_ENUM_H_PRIVATE
 #ifndef ZIRAN_TYPE_FORWARD_Cursor
 #define ZIRAN_TYPE_FORWARD_Cursor
@@ -42,14 +50,33 @@ struct Evaluation {
     int64_t value;
     int64_t count;
 };
+
+enum {
+    Operation_Add = 0,
+    Operation_Subtract = 1,
+    Operation_Multiply = 2,
+    Operation_Divide = 3,
+    Operation_Remainder = 4,
+    Operation_ShiftLeft = 5,
+};
+
+struct Arithmetic {
+    bool valid;
+    int64_t value;
+};
 #ifdef ZIRAN_ENUM_H_PRIVATE
 
 struct Cursor {
     String source;
     int64_t at;
     bool valid;
+    bool syntax_only;
 };
 #endif
+Arithmetic enum_Literal(String token, bool negative);
+Arithmetic enum_Negate(int64_t value);
+Arithmetic enum_Apply(Operation operation, int64_t value, int64_t right);
+bool enum_ExpressionSyntax(String text);
 bool enum_FitsBacking(String backing, int64_t value);
 Evaluation enum_MemberValue(String body, String backing, String wanted, Slice entries, int64_t name_limit);
 

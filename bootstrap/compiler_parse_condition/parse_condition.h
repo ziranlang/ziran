@@ -24,6 +24,7 @@ typedef struct AuthoredControlBody AuthoredControlBody;
 #include "syntax_parser.h"
 #include "services.h"
 #include "scan.h"
+#include "enum.h"
 #include "declaration.h"
 #include "statement.h"
 

@@ -4119,142 +4119,164 @@ parse_condition_CaptureSourceMembers(ZirModule* module, int32_t owner, String te
                 }
             }
             if (binding >= 0LL) {
-                String value_38 = StringRangeAt(member, (int64_t)((int64_t)((uint64_t)binding + UINT64_C(2))), (int64_t)member.length);
-                int32_t root = syntax_parser_ParseAuthoredExpression(&(source->declaration_expressions), module, value_38, span, false);
-                int32_t* value_39 = &((source->declarations[index]).value_root);
-                (*value_39) = root;
+                bool value_38 = enum_ExpressionSyntax(StringRangeAt(member, (int64_t)((int64_t)((uint64_t)binding + UINT64_C(2))), (int64_t)member.length));
+                if (!value_38) {
+                    ZirAuthoredSource* value_39 = source;
+                    ZirSourceSpan value_40 = span;
+                    String value_41 = StringLiteral("source enum expression does not follow the native enum grammar");
+                    {
+                        ZirAuthoredSource* value_43 = value_39;
+                        ZirSourceSpan value_44 = value_40;
+                        String value_45 = value_41;
+                        ZirAuthoredProblem** value_46 = &(value_43->problems);
+                        void* value_47 = parse_condition_Grow((void*)(value_43->problems), value_43->problem_count, &(value_43->problem_cap), sizeof(ZirAuthoredProblem));
+                        (*value_46) = (ZirAuthoredProblem*)(value_47);
+                        ZirAuthoredProblem* value_48 = &(value_43->problems[value_43->problem_count]);
+                        ZirAuthoredProblem value_49 = {0};
+                        value_49.span = value_44;
+                        uint8_t* value_50 = services_Keep(value_45);
+                        value_49.detail = (const char *)(value_50);
+                        (*value_48) = value_49;
+                        int32_t* value_51 = &(value_43->problem_count);
+                        (*value_51) = (int32_t)((uint32_t)((*value_51)) + 1u);
+                    }
+                }
+                String value_52 = StringRangeAt(member, (int64_t)((int64_t)((uint64_t)binding + UINT64_C(2))), (int64_t)member.length);
+                int32_t root = syntax_parser_ParseAuthoredExpression(&(source->declaration_expressions), module, value_52, span, false);
+                int32_t* value_53 = &((source->declarations[index]).value_root);
+                (*value_53) = root;
             }
         } else {
             bool is_using = source_StartsWord(member, StringLiteral("using"));
             if (is_using) {
-                String value_40 = StringRangeAt(member, (int64_t)5LL, (int64_t)member.length);
-                String value_41 = StringView(NULL, 0);
+                String value_54 = StringRangeAt(member, (int64_t)5LL, (int64_t)member.length);
+                String value_55 = StringView(NULL, 0);
                 {
-                    String value_43 = value_40;
-                    SourceRange value_44 = source_text_TrimRange(value_43);
-                    value_41 = StringRangeAt(value_43, (int64_t)value_44.begin, (int64_t)value_44.end);
+                    String value_57 = value_54;
+                    SourceRange value_58 = source_text_TrimRange(value_57);
+                    value_55 = StringRangeAt(value_57, (int64_t)value_58.begin, (int64_t)value_58.end);
                 }
-                member = value_41;
+                member = value_55;
             }
-            AuthoredVariableParts value_45 = {0};
+            AuthoredVariableParts value_59 = {0};
             {
-                String value_47 = member;
-                int64_t value_48 = parse_condition_AuthoredTop(value_47, StringLiteral(":="));
-                if (value_48 >= 0LL) {
-                    AuthoredVariableParts value_49 = {0};
-                    String value_50 = StringRangeAt(value_47, (int64_t)0LL, (int64_t)value_48);
-                    String value_51 = StringView(NULL, 0);
+                String value_61 = member;
+                int64_t value_62 = parse_condition_AuthoredTop(value_61, StringLiteral(":="));
+                if (value_62 >= 0LL) {
+                    AuthoredVariableParts value_63 = {0};
+                    String value_64 = StringRangeAt(value_61, (int64_t)0LL, (int64_t)value_62);
+                    String value_65 = StringView(NULL, 0);
                     {
-                        String value_53 = value_50;
-                        SourceRange value_54 = source_text_TrimRange(value_53);
-                        value_51 = StringRangeAt(value_53, (int64_t)value_54.begin, (int64_t)value_54.end);
+                        String value_67 = value_64;
+                        SourceRange value_68 = source_text_TrimRange(value_67);
+                        value_65 = StringRangeAt(value_67, (int64_t)value_68.begin, (int64_t)value_68.end);
                     }
-                    value_49.name = value_51;
-                    String value_55 = StringRangeAt(value_47, (int64_t)((int64_t)((uint64_t)value_48 + UINT64_C(2))), (int64_t)value_47.length);
-                    String value_56 = StringView(NULL, 0);
+                    value_63.name = value_65;
+                    String value_69 = StringRangeAt(value_61, (int64_t)((int64_t)((uint64_t)value_62 + UINT64_C(2))), (int64_t)value_61.length);
+                    String value_70 = StringView(NULL, 0);
                     {
-                        String value_58 = value_55;
-                        value_58 = parse_condition_AuthoredTrim(value_58);
-                        if ((int64_t)(value_58).length > 0LL && (uint8_t)value_58.data[((int64_t)((uint64_t)((int64_t)(value_58).length) - UINT64_C(1)))] == 59) {
-                            value_58 = parse_condition_AuthoredTrim(StringRangeAt(value_58, (int64_t)0LL, (int64_t)((int64_t)((uint64_t)((int64_t)(value_58).length) - UINT64_C(1)))));
+                        String value_72 = value_69;
+                        value_72 = parse_condition_AuthoredTrim(value_72);
+                        if ((int64_t)(value_72).length > 0LL && (uint8_t)value_72.data[((int64_t)((uint64_t)((int64_t)(value_72).length) - UINT64_C(1)))] == 59) {
+                            value_72 = parse_condition_AuthoredTrim(StringRangeAt(value_72, (int64_t)0LL, (int64_t)((int64_t)((uint64_t)((int64_t)(value_72).length) - UINT64_C(1)))));
                         }
-                        value_56 = value_58;
+                        value_70 = value_72;
                     }
-                    value_49.value = value_56;
-                    value_49.has_value = true;
-                    value_45 = value_49;
-                    goto value_46;
+                    value_63.value = value_70;
+                    value_63.has_value = true;
+                    value_59 = value_63;
+                    goto value_60;
                 }
-                int64_t value_59 = parse_condition_AuthoredTop(value_47, StringLiteral(":"));
-                if (value_59 < 0LL) {
-                    value_45 = (AuthoredVariableParts){.name = value_47};
-                    goto value_46;
+                int64_t value_73 = parse_condition_AuthoredTop(value_61, StringLiteral(":"));
+                if (value_73 < 0LL) {
+                    value_59 = (AuthoredVariableParts){.name = value_61};
+                    goto value_60;
                 }
-                String value_60 = StringRangeAt(value_47, (int64_t)0LL, (int64_t)value_59);
-                String value_61 = StringView(NULL, 0);
+                String value_74 = StringRangeAt(value_61, (int64_t)0LL, (int64_t)value_73);
+                String value_75 = StringView(NULL, 0);
                 {
-                    String value_63 = value_60;
-                    SourceRange value_64 = source_text_TrimRange(value_63);
-                    value_61 = StringRangeAt(value_63, (int64_t)value_64.begin, (int64_t)value_64.end);
+                    String value_77 = value_74;
+                    SourceRange value_78 = source_text_TrimRange(value_77);
+                    value_75 = StringRangeAt(value_77, (int64_t)value_78.begin, (int64_t)value_78.end);
                 }
-                String value_65 = value_61;
-                String value_66 = StringRangeAt(value_47, (int64_t)((int64_t)((uint64_t)value_59 + UINT64_C(1))), (int64_t)value_47.length);
-                String value_67 = StringView(NULL, 0);
+                String value_79 = value_75;
+                String value_80 = StringRangeAt(value_61, (int64_t)((int64_t)((uint64_t)value_73 + UINT64_C(1))), (int64_t)value_61.length);
+                String value_81 = StringView(NULL, 0);
                 {
-                    String value_69 = value_66;
-                    value_69 = parse_condition_AuthoredTrim(value_69);
-                    if ((int64_t)(value_69).length > 0LL && (uint8_t)value_69.data[((int64_t)((uint64_t)((int64_t)(value_69).length) - UINT64_C(1)))] == 59) {
-                        value_69 = parse_condition_AuthoredTrim(StringRangeAt(value_69, (int64_t)0LL, (int64_t)((int64_t)((uint64_t)((int64_t)(value_69).length) - UINT64_C(1)))));
+                    String value_83 = value_80;
+                    value_83 = parse_condition_AuthoredTrim(value_83);
+                    if ((int64_t)(value_83).length > 0LL && (uint8_t)value_83.data[((int64_t)((uint64_t)((int64_t)(value_83).length) - UINT64_C(1)))] == 59) {
+                        value_83 = parse_condition_AuthoredTrim(StringRangeAt(value_83, (int64_t)0LL, (int64_t)((int64_t)((uint64_t)((int64_t)(value_83).length) - UINT64_C(1)))));
                     }
-                    value_67 = value_69;
+                    value_81 = value_83;
                 }
-                String value_70 = value_67;
-                int64_t value_71 = parse_condition_AuthoredTop(value_70, StringLiteral("="));
-                if (value_71 < 0LL) {
-                    value_45 = (AuthoredVariableParts){.name = value_65, .type = value_70};
-                    goto value_46;
+                String value_84 = value_81;
+                int64_t value_85 = parse_condition_AuthoredTop(value_84, StringLiteral("="));
+                if (value_85 < 0LL) {
+                    value_59 = (AuthoredVariableParts){.name = value_79, .type = value_84};
+                    goto value_60;
                 }
-                AuthoredVariableParts value_72 = {0};
-                value_72.name = value_65;
-                String value_73 = StringRangeAt(value_70, (int64_t)0LL, (int64_t)value_71);
-                String value_74 = StringView(NULL, 0);
+                AuthoredVariableParts value_86 = {0};
+                value_86.name = value_79;
+                String value_87 = StringRangeAt(value_84, (int64_t)0LL, (int64_t)value_85);
+                String value_88 = StringView(NULL, 0);
                 {
-                    String value_76 = value_73;
-                    SourceRange value_77 = source_text_TrimRange(value_76);
-                    value_74 = StringRangeAt(value_76, (int64_t)value_77.begin, (int64_t)value_77.end);
+                    String value_90 = value_87;
+                    SourceRange value_91 = source_text_TrimRange(value_90);
+                    value_88 = StringRangeAt(value_90, (int64_t)value_91.begin, (int64_t)value_91.end);
                 }
-                value_72.type = value_74;
-                String value_78 = StringRangeAt(value_70, (int64_t)((int64_t)((uint64_t)value_71 + UINT64_C(1))), (int64_t)value_70.length);
-                String value_79 = StringView(NULL, 0);
+                value_86.type = value_88;
+                String value_92 = StringRangeAt(value_84, (int64_t)((int64_t)((uint64_t)value_85 + UINT64_C(1))), (int64_t)value_84.length);
+                String value_93 = StringView(NULL, 0);
                 {
-                    String value_81 = value_78;
-                    SourceRange value_82 = source_text_TrimRange(value_81);
-                    value_79 = StringRangeAt(value_81, (int64_t)value_82.begin, (int64_t)value_82.end);
+                    String value_95 = value_92;
+                    SourceRange value_96 = source_text_TrimRange(value_95);
+                    value_93 = StringRangeAt(value_95, (int64_t)value_96.begin, (int64_t)value_96.end);
                 }
-                value_72.value = value_79;
-                value_72.has_value = true;
-                value_45 = value_72;
-            value_46: ;
+                value_86.value = value_93;
+                value_86.has_value = true;
+                value_59 = value_86;
+            value_60: ;
             }
-            AuthoredVariableParts parts = value_45;
+            AuthoredVariableParts parts = value_59;
             int32_t index = parse_condition_AuthoredAddDeclaration(module, arm, owner, ZirAuthoredDeclarationKind_FIELD, parts.name, span);
-            int32_t* value_83 = &((source->declarations[index]).is_using);
-            int32_t value_84 = 0;
+            int32_t* value_97 = &((source->declarations[index]).is_using);
+            int32_t value_98 = 0;
             if (is_using) {
-                value_84 = 1;
+                value_98 = 1;
             }
-            (*value_83) = value_84;
-            ZirModule* value_85 = module;
-            ZirFunction* value_86 = &(source->declaration_expressions);
-            String value_87 = parts.type;
-            ZirSourceSpan value_88 = span;
-            int32_t value_89 = 0;
+            (*value_97) = value_98;
+            ZirModule* value_99 = module;
+            ZirFunction* value_100 = &(source->declaration_expressions);
+            String value_101 = parts.type;
+            ZirSourceSpan value_102 = span;
+            int32_t value_103 = 0;
             {
-                ZirModule* value_91 = value_85;
-                int32_t value_92 = 0;
-                ZirFunction* value_93 = value_86;
-                String value_94 = value_87;
-                ZirSourceSpan value_95 = value_88;
-                int32_t value_96 = 0;
-                int64_t value_97 = parse_condition_AuthoredAttributeStart(value_94);
-                if (value_97 < 0LL) {
-                    value_89 = parse_condition_ParseSourceTypeCore(value_91, value_92, value_93, value_94, value_95, value_96);
-                    goto value_90;
+                ZirModule* value_105 = value_99;
+                int32_t value_106 = 0;
+                ZirFunction* value_107 = value_100;
+                String value_108 = value_101;
+                ZirSourceSpan value_109 = value_102;
+                int32_t value_110 = 0;
+                int64_t value_111 = parse_condition_AuthoredAttributeStart(value_108);
+                if (value_111 < 0LL) {
+                    value_103 = parse_condition_ParseSourceTypeCore(value_105, value_106, value_107, value_108, value_109, value_110);
+                    goto value_104;
                 }
-                int32_t value_98 = parse_condition_ParseSourceTypeCore(value_91, value_92, value_93, StringRangeAt(value_94, (int64_t)0LL, (int64_t)value_97), value_95, value_96);
-                int32_t value_99 = parse_condition_ParseSourceAttributes(value_91, value_92, value_93, StringRangeAt(value_94, (int64_t)value_97, (int64_t)value_94.length), value_95);
-                int32_t* value_100 = &((value_91->authored_source->types[value_98]).attributes);
-                (*value_100) = value_99;
-                value_89 = value_98;
-            value_90: ;
+                int32_t value_112 = parse_condition_ParseSourceTypeCore(value_105, value_106, value_107, StringRangeAt(value_108, (int64_t)0LL, (int64_t)value_111), value_109, value_110);
+                int32_t value_113 = parse_condition_ParseSourceAttributes(value_105, value_106, value_107, StringRangeAt(value_108, (int64_t)value_111, (int64_t)value_108.length), value_109);
+                int32_t* value_114 = &((value_105->authored_source->types[value_112]).attributes);
+                (*value_114) = value_113;
+                value_103 = value_112;
+            value_104: ;
             }
-            int32_t root = value_89;
-            int32_t* value_101 = &((source->declarations[index]).type_root);
-            (*value_101) = root;
+            int32_t root = value_103;
+            int32_t* value_115 = &((source->declarations[index]).type_root);
+            (*value_115) = root;
             if (parts.has_value) {
                 int32_t value = syntax_parser_ParseAuthoredExpression(&(source->declaration_expressions), module, parts.value, span, false);
-                int32_t* value_102 = &((source->declarations[index]).value_root);
-                (*value_102) = value;
+                int32_t* value_116 = &((source->declarations[index]).value_root);
+                (*value_116) = value;
             }
         }
     }

@@ -6,6 +6,7 @@ Terms :: #import, file "authored_value.zi";
 Decisions :: #import, file "authored_guard.zi";
 Services :: #import, file "../host/services.zi";
 FormattingSyntax :: #import, file "../frontend/declaration.zi";
+EnumRules :: #import, file "../frontend/enum.zi";
 using Vectors :: #import "std/vec"
 using Maps :: #import "std/hash_map"
 
@@ -59,6 +60,9 @@ LawParameter :: struct { instance: s32; law: s32; domain: s32; name: string; gua
 WorkKind :: enum s32 { Expression; Type; Symbol; Signature; Namespace; Storage }
 Work :: struct { kind: WorkKind; instance: s32; function: s32; owner: s32; index: s32; guard: s32; specialization: s32 }
 Fact :: struct { site: Site; expression: s32; binding: Bound }
+// Complete numeric evidence for an enum guard; attributes remain separate work.
+EnumEvidence :: struct { type: s32; guard: s32; first: s64; count: s64 }
+EnumValueFact :: struct { member: s32; guard: s32; term: s32 }
 CallTarget :: struct { site: Site; expression: s32; binding: Bound }
 // Arguments stay in evaluation order; guarded alternatives share an ordinal.
 // Parameter and type name the required signature slot and type, or -1 while
@@ -109,6 +113,8 @@ Graph :: struct {
     law_parameters: Vec(LawParameter)
     active: Vec(Work)
     facts: Vec(Fact)
+    enums: Vec(EnumEvidence)
+    enum_values: Vec(EnumValueFact)
     calls: Vec(CallTarget)
     invocations: Vec(Invocation)
     invocation_arguments: Vec(InvocationArgument)
@@ -325,6 +331,7 @@ Dispose :: (graph: *Graph) {
     VecFree(graph.raw_procedures); VecFree(graph.constraints); VecFree(graph.locations); VecFree(graph.calls); VecFree(graph.primitives); VecFree(graph.storage_shapes); VecFree(graph.layouts); VecFree(graph.defaults)
     VecFree(graph.specializations); VecFree(graph.procedure_type_bindings)
     VecFree(graph.invocations); VecFree(graph.invocation_arguments)
+    VecFree(graph.enums); VecFree(graph.enum_values)
     graph.environment = null; graph.failed = false; graph.detail = ""
 }
 
@@ -402,6 +409,7 @@ PendingWorkEmpty :: (graph: *Graph) -> bool {
 
 #load "authored_condition.zi";
 
+#load "authored_enum.zi";
 #load "authored_namespace.zi";
 
 #load "authored_parameter_using.zi";

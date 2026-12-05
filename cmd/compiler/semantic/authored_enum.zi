@@ -1,0 +1,314 @@
+// Loaded by authored_semantic. Enums have a closed, ordered constant scope:
+// only earlier members participate, under their exact availability guards.
+#scope_export
+EnumStoredValue :: struct { member: s32; guard: s32; term: s32; previous: s64 }
+EnumScope :: struct { values: Vec(EnumStoredValue); names: HashMap(string, s64) }
+EnumNext :: struct { guard: s32; value: s64; valid: bool }
+
+EnumSigned :: (graph: *Graph, term: s32) -> s64 {
+    value := graph.terms.nodes[term]
+    return ifx value.negative then cast(s64)(cast(u64)0 - value.integer) else cast(s64)value.integer
+}
+
+EnumConstant :: (graph: *Graph, result: *Result, guard: s32, value: s64,
+    span: IR.ZirSourceSpan) -> bool {
+    integer := Types.Scalar(*graph.types, .IntegerLiteral)
+    magnitude := ifx value < 0 then cast(u64)0 - cast(u64)value else cast(u64)value
+    return Value(graph, result, guard, integer, Terms.Integer(*graph.terms, integer, magnitude, value < 0), span)
+}
+
+EnumExpressionFacts :: (graph: *Graph, result: *Result, site: Site, index: s32,
+    span: IR.ZirSourceSpan) -> bool {
+    if !RequireUnique(graph, result, span) || !RequireCoverage(graph, result, site.guard, span) { return false }
+    for value: result.values[:] {
+        if !VecPush(graph.facts, Fact.{site, index, value}) { return Fail(graph, span, "cannot record checked source enum expression") }
+    }
+    return Healthy(graph, span)
+}
+
+EnumName :: (graph: *Graph, result: *Result, scope: *EnumScope, site: Site,
+    name: string, span: IR.ZirSourceSpan) -> bool {
+    head: s64
+    unused HashMapGet(*scope.names, name, *head)
+    if head == 0 { return Fail(graph, span, "source enum expression requires an earlier member integer constant") }
+    while head > 0 {
+        prior := scope.values[head - 1]
+        guard := Decisions.All(*graph.environment.boolean, site.guard, prior.guard)
+        if !EnumConstant(graph, result, guard, EnumSigned(graph, prior.term), span) { return false }
+        head = prior.previous
+    }
+    return RequireCoverage(graph, result, site.guard, span)
+}
+
+EnumAtom :: (graph: *Graph, result: *Result, scope: *EnumScope, site: Site,
+    node: IR.ZirExpr) -> bool {
+    op := IR.BufferText(node.op[:])
+    if node.kind == .INT {
+        literal := EnumRules.Literal(IR.CText(node.text))
+        if !literal.valid { return Fail(graph, node.span, "source enum integer constant does not fit signed-64 arithmetic") }
+        return EnumConstant(graph, result, site.guard, literal.value, node.span)
+    }
+    if node.kind == .IDENT { return EnumName(graph, result, scope, site, IR.CText(node.name), node.span) }
+    if node.kind == .UNARY && (op == "+" || op == "-") {
+        syntax := Expressions(graph, site)
+        if node.right < 0 || node.right >= syntax.expr_count { return Fail(graph, node.span, "source enum unary operand is missing") }
+        operand := syntax.exprs[node.right]
+        if operand.kind == .INT {
+            // A signed literal is atomic: the magnitude of MIN is not itself
+            // a positive signed-64 enum value.
+            literal := EnumRules.Literal(IR.CText(operand.text), op == "-")
+            if !literal.valid { return Fail(graph, node.span, "source enum integer constant does not fit signed-64 arithmetic") }
+            return EnumConstant(graph, result, site.guard, literal.value, node.span)
+        }
+        if operand.kind != .IDENT { return Fail(graph, node.span, "source enum sign requires a literal or earlier member") }
+        bindings: Result
+        defer DisposeResult(*bindings)
+        if !EnumName(graph, *bindings, scope, site, IR.CText(operand.name), operand.span) ||
+            !EnumExpressionFacts(graph, *bindings, site, node.right, operand.span) { return false }
+        for value: bindings.values[:] {
+            constant := EnumSigned(graph, value.term)
+            checked := ifx op == "-" then EnumRules.Negate(constant) else EnumRules.Arithmetic.{true, constant}
+            if !checked.valid { return Fail(graph, node.span, "source enum integer constant does not fit signed-64 arithmetic") }
+            if !EnumConstant(graph, result, value.guard, checked.value, node.span) { return false }
+        }
+        return true
+    }
+    return Fail(graph, node.span, "source enum member requires an earlier member or integer constant")
+}
+
+EnumExpressionFrame :: struct { index: s32; done: bool }
+EnumExpressionValue :: struct { first: s64; count: s64 }
+EnumLeaveExpression :: (graph: *Graph, active_start: s64) {
+    unused VecResize(graph.active, active_start)
+}
+
+EnumExpression :: (graph: *Graph, result: *Result, scope: *EnumScope, site: Site,
+    index: s32) -> bool {
+    syntax := Expressions(graph, site)
+    span := Source(graph, site.instance).declarations[site.declaration - 1].span
+    if syntax == null || index < 0 || index >= syntax.expr_count { return Fail(graph, span, "source enum expression root is missing") }
+    if site.guard == 0 { return true }
+    // A flat source expression has a left-deep AST, although native parsing
+    // uses constant stack space. Evaluate that AST iteratively, memoizing DAG
+    // children and keeping active ancestors separate from completed values.
+    pending: Vec(EnumExpressionFrame)
+    computed: Vec(EnumExpressionValue)
+    data: Vec(Bound)
+    heads: HashMap(s32, s64)
+    defer VecFree(pending); defer VecFree(computed); defer VecFree(data); defer HashMapFree(*heads)
+    active_start := graph.active.count
+    defer EnumLeaveExpression(graph, active_start)
+    if !VecPush(pending, EnumExpressionFrame.{index, false}) { return Fail(graph, span, "cannot traverse source enum expression") }
+    while pending.count > 0 {
+        frame := pending[pending.count - 1]
+        unused VecResize(pending, pending.count - 1)
+        if frame.index < 0 || frame.index >= syntax.expr_count { return Fail(graph, span, "source enum expression operand is missing") }
+        node := syntax.exprs[frame.index]
+        if !frame.done {
+            known: s64
+            if HashMapGet(*heads, frame.index, *known) { continue }
+            if !Enter(graph, Work.{.Expression, site.instance, 0, 0, frame.index, site.guard, 0}, node.span) { return false }
+            if node.kind == .BINARY {
+                if !VecPush(pending, EnumExpressionFrame.{frame.index, true}) ||
+                    !VecPush(pending, EnumExpressionFrame.{node.right, false}) ||
+                    !VecPush(pending, EnumExpressionFrame.{node.left, false}) { return Fail(graph, node.span, "cannot traverse source enum operands") }
+                continue
+            }
+        }
+        bindings: Result
+        defer DisposeResult(*bindings)
+        if node.kind == .BINARY {
+            op := IR.BufferText(node.op[:])
+            operation: EnumRules.Operation
+            if op == "+" { operation = .Add }
+            else if op == "-" { operation = .Subtract }
+            else if op == "*" { operation = .Multiply }
+            else if op == "/" { operation = .Divide }
+            else if op == "%" { operation = .Remainder }
+            else if op == "<<" { operation = .ShiftLeft }
+            else { return Fail(graph, node.span, "source enum expression has an unsupported operator") }
+            left: s64; right: s64
+            if !HashMapGet(*heads, node.left, *left) || !HashMapGet(*heads, node.right, *right) {
+                return Fail(graph, node.span, "source enum operand has no checked value")
+            }
+            a := computed[left - 1]; b := computed[right - 1]
+            for ai: a.first..a.first + a.count - 1 {
+                for bi: b.first..b.first + b.count - 1 {
+                    guard := Decisions.All(*graph.environment.boolean, data[ai].guard, data[bi].guard)
+                    if guard == 0 { continue }
+                    checked := EnumRules.Apply(operation, EnumSigned(graph, data[ai].term), EnumSigned(graph, data[bi].term))
+                    if !checked.valid { return Fail(graph, node.span, "source enum integer constant has invalid signed-64 arithmetic") }
+                    if !EnumConstant(graph, *bindings, guard, checked.value, node.span) { return false }
+                }
+            }
+        } else if !EnumAtom(graph, *bindings, scope, site, node) { return false }
+        if !EnumExpressionFacts(graph, *bindings, site, frame.index, node.span) { return false }
+        first := data.count
+        for value: bindings.values[:] {
+            if !VecPush(data, value) { return Fail(graph, node.span, "cannot retain source enum operand values") }
+        }
+        if !VecPush(computed, EnumExpressionValue.{first, data.count - first}) { return Fail(graph, node.span, "cannot retain source enum expression values") }
+        HashMapSet(*heads, frame.index, computed.count)
+        Leave(graph)
+    }
+    root: s64
+    if !HashMapGet(*heads, index, *root) { return Fail(graph, span, "source enum expression has no checked root") }
+    values := computed[root - 1]
+    for at: values.first..values.first + values.count - 1 {
+        if !Put(graph, result, data[at], span) { return false }
+    }
+    return Healthy(graph, span)
+}
+
+EnumAdvance :: (graph: *Graph, states: *Vec(EnumNext), state: EnumNext,
+    span: IR.ZirSourceSpan) -> bool {
+    if state.guard == 0 { return true }
+    if !state.valid { state.value = 0 }
+    for index: cast(s64)0..states.count - 1 {
+        if states.*[index].value == state.value && states.*[index].valid == state.valid {
+            states.*[index].guard = Decisions.Any(*graph.environment.boolean, states.*[index].guard, state.guard)
+            return Healthy(graph, span)
+        }
+    }
+    return VecPush(states.*, state) || Fail(graph, span, "cannot retain guarded enum successor")
+}
+
+// Native enums accept these exact backing spellings, with s64 as the default.
+EnumBacking :: (graph: *Graph, site: Site, declaration: IR.ZirAuthoredDeclaration) -> s32 {
+    name := "s64"
+    if declaration.parameters >= 0 {
+        unused Fail(graph, declaration.span, "source enum cannot declare generic parameters"); return -1
+    }
+    if declaration.type_root >= 0 {
+        node := Source(graph, site.instance).types[declaration.type_root]
+        if node.kind != .NAME {
+            unused Fail(graph, node.span, "source enum requires an integer backing spelling"); return -1
+        }
+        name = IR.CText(node.name)
+    }
+    if name != "s8" && name != "u8" && name != "s16" && name != "u16" &&
+        name != "s32" && name != "u32" && name != "s64" && name != "u64" {
+        unused Fail(graph, declaration.span, "source enum requires s8, u8, s16, u16, s32, u32, s64 or u64 backing"); return -1
+    }
+    return ScalarName(graph, name)
+}
+
+EnumMemberLiterals :: (graph: *Graph, result: *Result, site: Site, type: s32,
+    name: string, span: IR.ZirSourceSpan, check_all: bool = false) -> bool {
+    shape := graph.types.nodes[type]
+    source := Source(graph, shape.instance)
+    declaration := source.declarations[shape.identity]
+    site.instance = shape.instance; site.function = 0; site.owner = 0
+    site.declaration = shape.identity + 1; site.statement = -1; site.depth = -1
+    backing := EnumBacking(graph, site, declaration)
+    if backing < 0 { return false }
+    // Successful evidence always covers the whole enum, including members
+    // after a requested name. Repeated uses only intersect retained guards.
+    for proof: graph.enums[:] {
+        if proof.type != type { continue }
+        active := Decisions.All(*graph.environment.boolean, site.guard, proof.guard)
+        if active == 0 { continue }
+        if !check_all {
+            for index: proof.first..proof.first + proof.count - 1 {
+                value := graph.enum_values[index]
+                if IR.CText(source.declarations[value.member].name) != name { continue }
+                guard := Decisions.All(*graph.environment.boolean, active, value.guard)
+                if !EnumConstant(graph, result, guard, EnumSigned(graph, value.term), span) { return false }
+            }
+        }
+        site.guard = Decisions.All(*graph.environment.boolean, site.guard, Decisions.Not(*graph.environment.boolean, proof.guard))
+    }
+    if site.guard == 0 { return Healthy(graph, span) }
+    scope: EnumScope
+    defer VecFree(scope.values); defer HashMapFree(*scope.names)
+    next: Vec(EnumNext)
+    defer VecFree(next)
+    if !EnumAdvance(graph, *next, EnumNext.{site.guard, cast(s64)(declaration.kind == .ENUM_FLAGS), true}, span) { return false }
+    member := declaration.first_member
+    visits: s32 = 0
+    present: s32 = 0
+    while member >= 0 {
+        if member >= source.declaration_count || visits >= source.declaration_count { return Fail(graph, span, "cyclic source enum member list") }
+        field := source.declarations[member]
+        if field.kind != .ENUM_VALUE { return Fail(graph, field.span, "source enum has a non-member declaration") }
+        active := Environment.MaskGuard(graph.environment, shape.instance, field.guard, site.guard)
+        if active == -2 { result.pending = true; return true }
+        if active < 0 { return false }
+        owner := site; owner.guard = active
+        bindings: Result
+        defer DisposeResult(*bindings)
+        if active != 0 {
+            head: s64
+            unused HashMapGet(*scope.names, IR.CText(field.name), *head)
+            prior := head
+            while prior > 0 {
+                value := scope.values[prior - 1]
+                if !Decisions.Disjoint(*graph.environment.boolean, active, value.guard) {
+                    return Fail(graph, field.span, "source enum member has overlapping declarations")
+                }
+                prior = value.previous
+            }
+            present = Decisions.Any(*graph.environment.boolean, present, active)
+            if field.value_root >= 0 {
+                if !EnumExpression(graph, *bindings, *scope, owner, field.value_root) { return false }
+            } else {
+                for value: next[:] {
+                    guard := Decisions.All(*graph.environment.boolean, active, value.guard)
+                    if guard == 0 { continue }
+                    if !value.valid { return Fail(graph, field.span, "source enum implicit value does not fit signed-64 arithmetic") }
+                    if !EnumConstant(graph, *bindings, guard, value.value, field.span) { return false }
+                }
+            }
+            if !RequireCoverage(graph, *bindings, active, field.span) { return false }
+            for value: bindings.values[:] {
+                complete := true
+                if !IntegerLiteralRange(graph, value.term, Builtin(graph, backing), value.guard, *complete, field.span) { return false }
+                if !complete { return Fail(graph, field.span, "source enum value is not a checked integer constant") }
+                if !VecPush(scope.values, EnumStoredValue.{member, value.guard, value.term, head}) {
+                    return Fail(graph, field.span, "cannot retain ordered source enum values")
+                }
+                head = scope.values.count
+            }
+            HashMapSet(*scope.names, IR.CText(field.name), head)
+            if field.attributes >= 0 {
+                result.pending = true
+                if !Oblige(graph, .Attribute, owner, field.attributes, field.span) { return false }
+            }
+        }
+        advanced: Vec(EnumNext)
+        defer VecFree(advanced)
+        absent := Decisions.Not(*graph.environment.boolean, active)
+        for value: next[:] {
+            value.guard = Decisions.All(*graph.environment.boolean, absent, value.guard)
+            if !EnumAdvance(graph, *advanced, value, field.span) { return false }
+        }
+        for value: bindings.values[:] {
+            operation := ifx declaration.kind == .ENUM_FLAGS then EnumRules.Operation.ShiftLeft else EnumRules.Operation.Add
+            checked := EnumRules.Apply(operation, EnumSigned(graph, value.term), 1)
+            if !EnumAdvance(graph, *advanced, EnumNext.{value.guard, checked.value, checked.valid}, field.span) { return false }
+        }
+        VecSwap(next, advanced)
+        member = field.next_member; visits += 1
+    }
+    if !Decisions.Implies(*graph.environment.boolean, site.guard, present) {
+        return Fail(graph, span, "source enum requires a member in every admitted configuration")
+    }
+    first := graph.enum_values.count
+    for value: scope.values[:] {
+        if !check_all && IR.CText(source.declarations[value.member].name) == name {
+            if !EnumConstant(graph, result, value.guard, EnumSigned(graph, value.term), span) { return false }
+        }
+        if !result.pending && !VecPush(graph.enum_values, EnumValueFact.{value.member, value.guard, value.term}) {
+            return Fail(graph, span, "cannot retain checked source enum values")
+        }
+    }
+    if !result.pending && !VecPush(graph.enums, EnumEvidence.{type, site.guard, first, graph.enum_values.count - first}) {
+        return Fail(graph, span, "cannot retain checked source enum guard")
+    }
+    return Healthy(graph, span)
+}
+
+CheckEnumDeclaration :: (graph: *Graph, result: *Result, site: Site, type: s32,
+    span: IR.ZirSourceSpan) -> bool {
+    return EnumMemberLiterals(graph, result, site, type, "", span, true)
+}

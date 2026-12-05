@@ -182,12 +182,14 @@ runs natively.
   writable access paths through nested fields and fixed-array elements;
   indexing retains the source's runtime check policy.
   A separate declaration inventory seeds every root procedure and validates
-  unused constants, globals, concrete record fields, literal/implicit enum
-  values, defaults, libraries and using targets across all source guards.
+  unused constants, globals, concrete record fields, enum values, defaults,
+  libraries and using targets across all source guards. Enum expressions share
+  native syntax and checked signed-64 arithmetic with ordered earlier-member
+  scope; retained guarded values serve repeated lookups.
   Assertion outcomes retain their failing configurations. The provisional
   module report combines that inventory with body and plain-global storage
   analysis; it is not a checked export certificate. Quantified record
-  declarations, full enum expression evaluation, overload-set validity, laws
+  declarations, enum attributes, overload-set validity, laws
   and resource-bearing globals still require proofs independent of an empty
   body worklist.
   Closed direct-call graphs include recursive components and propagate an

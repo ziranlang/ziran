@@ -5,6 +5,7 @@ AuthoredServices :: #import, file "../host/services.zi";
 AuthoredSourceSyntax :: #import, file "source.zi";
 AuthoredScan :: #import, file "scan.zi";
 AuthoredText :: #import, file "../support/source_text.zi";
+AuthoredEnum :: #import, file "enum.zi";
 AuthoredDeclarationSyntax :: #import, file "declaration.zi";
 AuthoredStatementSyntax :: #import, file "statement.zi";
 #load "parse_authored_law_shape.zi";
@@ -821,6 +822,9 @@ CaptureSourceMembers :: (module: *IR.ZirModule, owner: s32, text: string, span: 
             index := AuthoredAddDeclaration(module, arm, owner, .ENUM_VALUE, name, span)
             if !AuthoredSourceSyntax.IdentifierText(name, false) { AuthoredProblem(source, span, "unsupported source enum member") }
             if binding >= 0 {
+                if !AuthoredEnum.ExpressionSyntax(member[binding + 2:]) {
+                    AuthoredProblem(source, span, "source enum expression does not follow the native enum grammar")
+                }
                 root := AuthoredParse.ParseAuthoredExpression(*source.declaration_expressions, module, member[binding + 2:], span)
                 source.declarations[index].value_root = root
             }

@@ -907,6 +907,8 @@ AliasCall :: struct {
     module: s32
     function: s32
     name: *u8
+    foreign_owner: *IR.ZirModule
+    foreign: *IR.ZirImport
 }
 
 // Whether NAME, a call written through two or more module aliases such as
@@ -933,6 +935,8 @@ AliasPathPasses :: (caller: *IR.ZirModule, name: *u8, module: *IR.ZirModule, imp
     return false
 }
 
+// Retain alias paths and exact foreign callback declarations only when
+// their referring procedure is reached. Ordinary names keep lookup priority.
 AliasCallsCollect :: (state: *LinkState) -> bool {
     program := state.program
     capacity: s32 = 0
@@ -944,15 +948,28 @@ AliasCallsCollect :: (state: *LinkState) -> bool {
                 expression := ExprAt(function, e)
                 direct_call := expression.kind == .CALL && expression.slot_type[0] == 0
                 if !direct_call && expression.is_function_value == 0 { continue }
+                foreign_owner: *IR.ZirModule = null
+                foreign: *IR.ZirImport = null
+                if expression.is_function_value != 0 {
+                    ordinary_owner: *IR.ZirModule = null
+                    ordinary: *IR.ZirFunction = null
+                    if ResolveFunctionAt(module, expression.name, SpanPath(expression.span), *ordinary_owner, *ordinary) == 0 {
+                        if ResolveForeignImportAt(module, expression.name, SpanPath(expression.span), *foreign_owner, *foreign) != 1 {
+                            foreign_owner = null; foreign = null
+                        }
+                    }
+                }
                 dot := strchr(expression.name, #char ".")
-                if dot == null || strchr(PtrAdd(dot, 1), #char ".") == null { continue }
+                nested := dot != null && strchr(PtrAdd(dot, 1), #char ".") != null
+                if !nested && foreign == null { continue }
                 if state.alias_call_count == capacity {
                     capacity = ifx capacity == 0 then 16 else capacity * 2
                     grown := cast(*AliasCall)realloc(cast(*u8)state.alias_calls, cast(usize)capacity * size_of(AliasCall))
                     if grown == null { return false }
                     state.alias_calls = grown
                 }
-                state.alias_calls[state.alias_call_count] = .{module = m, function = f, name = expression.name}
+                state.alias_calls[state.alias_call_count] = .{module = m, function = f, name = expression.name,
+                    foreign_owner = foreign_owner, foreign = foreign}
                 state.alias_call_count += 1
             }
         }
@@ -964,7 +981,14 @@ AliasPathKept :: (state: *LinkState, module: *IR.ZirModule, imported: *IR.ZirImp
     for i: 0..state.alias_call_count - 1 {
         call := state.alias_calls[i]
         if state.keep[call.module][call.function] == 0 { continue }
-        if AliasPathPasses(ModuleAt(state.program, call.module), call.name, module, imported) { return true }
+        caller := ModuleAt(state.program, call.module)
+        if call.foreign != null {
+            if module == call.foreign_owner && imported == call.foreign { return true }
+            if caller == module && strchr(call.name, #char ".") == null &&
+               (imported.kind == .OPEN || (imported.kind == .MODULE && imported.is_using != 0)) &&
+               ReexportsModule(*state.uses, imported.resolved_module, call.foreign_owner) { return true }
+        }
+        if AliasPathPasses(caller, call.name, module, imported) { return true }
     }
     return false
 }
@@ -1118,11 +1142,19 @@ FollowCall :: (state: *LinkState, module: *IR.ZirModule, expression: *IR.ZirExpr
     }
     owner: *IR.ZirModule = null
     callee: *IR.ZirFunction = null
-    if ResolveFunctionAt(module, expression.name, SpanPath(expression.span), *owner, *callee) == 1 && owner != null && callee != null {
+    resolved := ResolveFunctionAt(module, expression.name, SpanPath(expression.span), *owner, *callee)
+    if resolved == 1 && owner != null && callee != null {
         if KeepFunction(program, owner, callee, keep, changed) { return true }
         Diagnostic(expression.span, CStr("zx.call"), CStr("call is outside the linked program: %s"), expression.name)
         return false
     }
+    if resolved == 0 {
+        foreign_owner: *IR.ZirModule = null
+        foreign: *IR.ZirImport = null
+        if ResolveForeignImportAt(module, expression.name, SpanPath(expression.span), *foreign_owner, *foreign) == 1 {
+            external = foreign
+        } else { external = null }
+    } else { external = null }
     if unbound != null {
         Diagnostic(unbound.span, CStr("zx.bind"), CStr("bound Ziran host provider is missing or ambiguous: %s"), *unbound.name[0])
         return false

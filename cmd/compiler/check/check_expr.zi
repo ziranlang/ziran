@@ -2682,9 +2682,7 @@ expression_type_with_buffers :: (c: *Checker, index: s32, buffers: *ExpressionTy
                 }
                 if (((((c).expected_type).items[0] != 0) && !((e).is_this != 0)) && !((lookup_lexical(c, (e).name))[0] != 0)) {
                     expected_slot: *IR.ZirType = FindType((c).module, cast(*u8)(*(((c).expected_type).items)), null)
-                    decl_owner: *IR.ZirModule = null
-                    declaration: *IR.ZirFunction = null
-                    if (((expected_slot != cast(*IR.ZirType)((null))) && ((expected_slot).is_procedure_type != 0)) && (ResolveFunction((c).module, (e).name, *(decl_owner), *(declaration)) == 1)) {
+                    if expected_slot != null && expected_slot.is_procedure_type != 0 {
                         contextual_slot(c, index, cast(*u8)(*(((c).expected_type).items)))
                         if ((c).failed != 0) {
                             break check_switch_243

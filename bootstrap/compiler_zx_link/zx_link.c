@@ -62,18 +62,19 @@ void zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_69(uint8_t* dst, size
 int32_t zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_70(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0) ZIRAN_ASM_SYMBOL("strcmp");
 uint8_t* zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_71(uint8_t* s, int32_t c) ZIRAN_ASM_SYMBOL("strrchr");
 void zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_72(void) ZIRAN_ASM_SYMBOL("DiagnosticOutOfMemory");
-ZirLaw* zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_73(ZirModule* module, uint8_t* name, ZirModule** owner) ZIRAN_ASM_SYMBOL("FindVisibleLaw");
-int32_t zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_74(ZirModule* module) ZIRAN_ASM_SYMBOL("ModuleNeedsStartup");
-uint8_t* zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_75(uint8_t* text) ZIRAN_ASM_SYMBOL("KeepParameters");
-uint8_t* zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_76(uint8_t* s) ZIRAN_ASM_SYMBOL("skip_ws");
-void zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_77(void) ZIRAN_ASM_SYMBOL("SymbolLookupsChanged");
-ZirProgram* zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_78(void) ZIRAN_ASM_SYMBOL("ProgramNew");
-int32_t zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_79(ZirProgram** programs, int32_t count) ZIRAN_ASM_SYMBOL("LinkImports");
-int32_t zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_80(ZirProgram** programs, int32_t count) ZIRAN_ASM_SYMBOL("CheckPrograms");
-int32_t zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_81(ZirProgram** programs, int32_t count) ZIRAN_ASM_SYMBOL("CheckLawGates");
-void zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_82(ZirProgram* program) ZIRAN_ASM_SYMBOL("ProgramFree");
-uint8_t* zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_83(uint8_t* ziran_keyword___name_0) ZIRAN_ASM_SYMBOL("getenv");
-int32_t zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_84(ZirModule* left_module, uint8_t* left, ZirModule* right_module, uint8_t* right, int32_t depth) ZIRAN_ASM_SYMBOL("private_check_callback_type_equal");
+int32_t zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_73(ZirModule* module, uint8_t* name, uint8_t* source_path, ZirModule** owner, ZirImport** declaration) ZIRAN_ASM_SYMBOL("ResolveForeignImportAt");
+ZirLaw* zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_74(ZirModule* module, uint8_t* name, ZirModule** owner) ZIRAN_ASM_SYMBOL("FindVisibleLaw");
+int32_t zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_75(ZirModule* module) ZIRAN_ASM_SYMBOL("ModuleNeedsStartup");
+uint8_t* zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_76(uint8_t* text) ZIRAN_ASM_SYMBOL("KeepParameters");
+uint8_t* zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_77(uint8_t* s) ZIRAN_ASM_SYMBOL("skip_ws");
+void zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_78(void) ZIRAN_ASM_SYMBOL("SymbolLookupsChanged");
+ZirProgram* zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_79(void) ZIRAN_ASM_SYMBOL("ProgramNew");
+int32_t zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_80(ZirProgram** programs, int32_t count) ZIRAN_ASM_SYMBOL("LinkImports");
+int32_t zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_81(ZirProgram** programs, int32_t count) ZIRAN_ASM_SYMBOL("CheckPrograms");
+int32_t zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_82(ZirProgram** programs, int32_t count) ZIRAN_ASM_SYMBOL("CheckLawGates");
+void zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_83(ZirProgram* program) ZIRAN_ASM_SYMBOL("ProgramFree");
+uint8_t* zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_84(uint8_t* ziran_keyword___name_0) ZIRAN_ASM_SYMBOL("getenv");
+int32_t zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_85(ZirModule* left_module, uint8_t* left, ZirModule* right_module, uint8_t* right, int32_t depth) ZIRAN_ASM_SYMBOL("private_check_callback_type_equal");
 #include "ziran_compiler.h"
 static void zx_link___global_init_0_0(void) ZIRAN_MAYBE_UNUSED;
 uint8_t* builtin_calls[18] = {0};
@@ -5507,20 +5508,35 @@ zx_link_AliasCallsCollect(LinkState* state)
                                 e = (int32_t)((uint32_t)e + 1u);
                                 continue;
                             }
-                            uint8_t* dot = zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_54((uint8_t*)expression->name, 46);
-                            bool value_14 = dot == ((void *)0);
-                            bool value_15 = value_14;
-                            if (!value_15) {
-                                uint8_t* value_16 = (void *)0;
-                                {
-                                    uint8_t* value_18 = dot;
-                                    size_t value_19 = 1;
-                                    value_16 = (uint8_t*)(((size_t)(value_18) + value_19));
+                            ZirModule* foreign_owner = (void *)0;
+                            ZirImport* foreign = (void *)0;
+                            if (expression->is_function_value != 0) {
+                                ZirModule* ordinary_owner = (void *)0;
+                                ZirFunction* ordinary = (void *)0;
+                                uint8_t* value_14 = (uint8_t*)expression->name;
+                                if (zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_66(module, value_14, zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_64(expression->span), &(ordinary_owner), &(ordinary)) == 0) {
+                                    uint8_t* value_15 = (uint8_t*)expression->name;
+                                    if (zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_73(module, value_15, zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_64(expression->span), &(foreign_owner), &(foreign)) != 1) {
+                                        foreign_owner = (void *)0;
+                                        foreign = (void *)0;
+                                    }
                                 }
-                                uint8_t* value_20 = zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_54(value_16, 46);
-                                value_15 = (value_20 == ((void *)0));
                             }
-                            if (value_15) {
+                            uint8_t* dot = zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_54((uint8_t*)expression->name, 46);
+                            bool value_16 = dot != ((void *)0);
+                            bool value_17 = value_16;
+                            if (value_17) {
+                                uint8_t* value_18 = (void *)0;
+                                {
+                                    uint8_t* value_20 = dot;
+                                    size_t value_21 = 1;
+                                    value_18 = (uint8_t*)(((size_t)(value_20) + value_21));
+                                }
+                                uint8_t* value_22 = zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_54(value_18, 46);
+                                value_17 = (value_22 != ((void *)0));
+                            }
+                            bool nested = value_17;
+                            if (!nested && foreign == ((void *)0)) {
                                 if (e == range_last_6) {
                                     break;
                                 }
@@ -5528,25 +5544,25 @@ zx_link_AliasCallsCollect(LinkState* state)
                                 continue;
                             }
                             if (state->alias_call_count == capacity) {
-                                int32_t value_21 = 0;
+                                int32_t value_23 = 0;
                                 if (capacity == 0) {
-                                    value_21 = 16;
+                                    value_23 = 16;
                                 } else {
-                                    value_21 = (int32_t)((uint32_t)capacity * 2u);
+                                    value_23 = (int32_t)((uint32_t)capacity * 2u);
                                 }
-                                capacity = value_21;
-                                uint8_t* value_22 = zir_foreign_zx_link__realloc((uint8_t*)(state->alias_calls), (size_t)(capacity) * sizeof(AliasCall));
-                                AliasCall* grown = (AliasCall*)(value_22);
+                                capacity = value_23;
+                                uint8_t* value_24 = zir_foreign_zx_link__realloc((uint8_t*)(state->alias_calls), (size_t)(capacity) * sizeof(AliasCall));
+                                AliasCall* grown = (AliasCall*)(value_24);
                                 if (grown == ((void *)0)) {
                                     return false;
                                 }
-                                AliasCall** value_23 = &(state->alias_calls);
-                                (*value_23) = grown;
+                                AliasCall** value_25 = &(state->alias_calls);
+                                (*value_25) = grown;
                             }
-                            AliasCall* value_24 = &(state->alias_calls[state->alias_call_count]);
-                            (*value_24) = (AliasCall){.module = m, .function = f, .name = (uint8_t*)expression->name};
-                            int32_t* value_25 = &(state->alias_call_count);
-                            (*value_25) = (int32_t)((uint32_t)((*value_25)) + 1u);
+                            AliasCall* value_26 = &(state->alias_calls[state->alias_call_count]);
+                            (*value_26) = (AliasCall){.module = m, .function = f, .name = (uint8_t*)expression->name, .foreign_owner = foreign_owner, .foreign = foreign};
+                            int32_t* value_27 = &(state->alias_call_count);
+                            (*value_27) = (int32_t)((uint32_t)((*value_27)) + 1u);
                             if (e == range_last_6) {
                                 break;
                             }
@@ -5592,7 +5608,24 @@ zx_link_AliasPathKept(LinkState* state, ZirModule* module, ZirImport* imported)
                 int32_t value_5 = value_1;
                 value_2 = &(value_4->modules[value_5]);
             }
-            if (zx_link_AliasPathPasses(value_2, call.name, module, imported)) {
+            ZirModule* caller = value_2;
+            if (call.foreign != ((void *)0)) {
+                if (module == call.foreign_owner && imported == call.foreign) {
+                    return true;
+                }
+                bool value_6 = caller == module;
+                bool value_7 = value_6;
+                if (value_7) {
+                    uint8_t* value_8 = zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_54(call.name, 46);
+                    value_7 = (value_8 == ((void *)0));
+                }
+                bool value_9 = value_7 && (((ZirImportKind)(imported->kind)) == ZIR_IMPORT_OPEN || (((ZirImportKind)(imported->kind)) == ZIR_IMPORT_MODULE && imported->is_using != 0));
+                bool value_10 = value_9;
+                if (value_10 && zx_link_ReexportsModule(&(state->uses), (ZirModule*)imported->resolved_module, call.foreign_owner)) {
+                    return true;
+                }
+            }
+            if (zx_link_AliasPathPasses(caller, call.name, module, imported)) {
                 return true;
             }
             if (i == range_last_0) {
@@ -6077,7 +6110,7 @@ zx_link_MarkVerificationRoots(LinkState* state)
                     ZirProof* proof = value_22;
                     ZirModule* scope = module;
                     ZirModule* law_owner = (void *)0;
-                    ZirLaw* value_26 = zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_73(module, &(proof->name[0]), &(law_owner));
+                    ZirLaw* value_26 = zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_74(module, &(proof->name[0]), &(law_owner));
                     if (value_26 != ((void *)0)) {
                         scope = law_owner;
                     }
@@ -6189,124 +6222,137 @@ zx_link_FollowCall(LinkState* state, ZirModule* module, ZirExpr* expression, int
     ZirFunction* callee = (void *)0;
     ZirModule* value_12 = module;
     uint8_t* value_13 = (uint8_t*)expression->name;
-    bool value_14 = zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_66(value_12, value_13, zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_64(expression->span), &(owner), &(callee)) == 1;
-    if (value_14 && owner != ((void *)0) && callee != ((void *)0)) {
+    int32_t resolved = zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_66(value_12, value_13, zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_64(expression->span), &(owner), &(callee));
+    if (resolved == 1 && owner != ((void *)0) && callee != ((void *)0)) {
         if (zx_link_KeepFunction(program, owner, callee, keep, changed)) {
             return true;
         }
-        ZirSourceSpan value_15 = expression->span;
-        String value_16 = StringLiteral("zx.call");
-        uint8_t* value_17 = (void *)0;
+        ZirSourceSpan value_14 = expression->span;
+        String value_15 = StringLiteral("zx.call");
+        uint8_t* value_16 = (void *)0;
         {
-            String value_19 = value_16;
-            value_17 = ((StaticText*)(&(value_19)))->data;
+            String value_18 = value_15;
+            value_16 = ((StaticText*)(&(value_18)))->data;
         }
-        String value_20 = StringLiteral("call is outside the linked program: %s");
-        uint8_t* value_21 = (void *)0;
+        String value_19 = StringLiteral("call is outside the linked program: %s");
+        uint8_t* value_20 = (void *)0;
         {
-            String value_23 = value_20;
-            value_21 = ((StaticText*)(&(value_23)))->data;
+            String value_22 = value_19;
+            value_20 = ((StaticText*)(&(value_22)))->data;
         }
-        zir_foreign_zx_link__Diagnostic(value_15, value_17, value_21, (uint8_t*)expression->name);
+        zir_foreign_zx_link__Diagnostic(value_14, value_16, value_20, (uint8_t*)expression->name);
         return false;
     }
+    if (resolved == 0) {
+        ZirModule* foreign_owner = (void *)0;
+        ZirImport* foreign = (void *)0;
+        ZirModule* value_23 = module;
+        uint8_t* value_24 = (uint8_t*)expression->name;
+        if (zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_73(value_23, value_24, zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_64(expression->span), &(foreign_owner), &(foreign)) == 1) {
+            external = foreign;
+        } else {
+            external = (void *)0;
+        }
+    } else {
+        external = (void *)0;
+    }
     if (unbound != ((void *)0)) {
-        ZirSourceSpan value_24 = unbound->span;
-        String value_25 = StringLiteral("zx.bind");
-        uint8_t* value_26 = (void *)0;
+        ZirSourceSpan value_25 = unbound->span;
+        String value_26 = StringLiteral("zx.bind");
+        uint8_t* value_27 = (void *)0;
         {
-            String value_28 = value_25;
-            value_26 = ((StaticText*)(&(value_28)))->data;
+            String value_29 = value_26;
+            value_27 = ((StaticText*)(&(value_29)))->data;
         }
-        String value_29 = StringLiteral("bound Ziran host provider is missing or ambiguous: %s");
-        uint8_t* value_30 = (void *)0;
+        String value_30 = StringLiteral("bound Ziran host provider is missing or ambiguous: %s");
+        uint8_t* value_31 = (void *)0;
         {
-            String value_32 = value_29;
-            value_30 = ((StaticText*)(&(value_32)))->data;
+            String value_33 = value_30;
+            value_31 = ((StaticText*)(&(value_33)))->data;
         }
-        zir_foreign_zx_link__Diagnostic(value_24, value_26, value_30, &(unbound->name[0]));
+        zir_foreign_zx_link__Diagnostic(value_25, value_27, value_31, &(unbound->name[0]));
         return false;
     }
     if (external == ((void *)0)) {
-        ZirSourceSpan value_33 = expression->span;
-        String value_34 = StringLiteral("zx.call");
-        uint8_t* value_35 = (void *)0;
+        ZirSourceSpan value_34 = expression->span;
+        String value_35 = StringLiteral("zx.call");
+        uint8_t* value_36 = (void *)0;
         {
-            String value_37 = value_34;
-            value_35 = ((StaticText*)(&(value_37)))->data;
+            String value_38 = value_35;
+            value_36 = ((StaticText*)(&(value_38)))->data;
         }
-        String value_38 = StringLiteral("unresolved portable call: %s");
-        uint8_t* value_39 = (void *)0;
+        String value_39 = StringLiteral("unresolved portable call: %s");
+        uint8_t* value_40 = (void *)0;
         {
-            String value_41 = value_38;
-            value_39 = ((StaticText*)(&(value_41)))->data;
+            String value_42 = value_39;
+            value_40 = ((StaticText*)(&(value_42)))->data;
         }
-        zir_foreign_zx_link__Diagnostic(value_33, value_35, value_39, (uint8_t*)expression->name);
+        zir_foreign_zx_link__Diagnostic(value_34, value_36, value_40, (uint8_t*)expression->name);
         return false;
     }
     if (state->native == 0) {
         return true;
     }
-    uint8_t* value_42 = (void *)0;
+    uint8_t* value_43 = (void *)0;
     if ((external->extern_symbol)[0] != 0) {
-        value_42 = &(external->extern_symbol[0]);
+        value_43 = &(external->extern_symbol[0]);
     } else {
-        value_42 = &(external->name[0]);
+        value_43 = &(external->name[0]);
     }
-    uint8_t* symbol = value_42;
+    uint8_t* symbol = value_43;
     {
-        int32_t range_first_35 = 0;
-        int32_t range_last_35 = (int32_t)((uint32_t)(program->module_count) - 1u);
-        int32_t candidate = range_first_35;
-        if (candidate <= range_last_35) for (;;) {
-            ZirProgram* value_43 = program;
-            ZirModule* value_44 = (void *)0;
+        int32_t range_first_49 = 0;
+        int32_t range_last_49 = (int32_t)((uint32_t)(program->module_count) - 1u);
+        int32_t candidate = range_first_49;
+        if (candidate <= range_last_49) for (;;) {
+            ZirProgram* value_44 = program;
+            ZirModule* value_45 = (void *)0;
             {
-                ZirProgram* value_46 = value_43;
-                int32_t value_47 = candidate;
-                value_44 = &(value_46->modules[value_47]);
+                ZirProgram* value_47 = value_44;
+                int32_t value_48 = candidate;
+                value_45 = &(value_47->modules[value_48]);
             }
-            ZirModule* provider = value_44;
+            ZirModule* provider = value_45;
             {
-                int32_t range_first_37 = 0;
-                int32_t range_last_37 = (int32_t)((uint32_t)(provider->function_count) - 1u);
-                int32_t exported = range_first_37;
-                if (exported <= range_last_37) for (;;) {
-                    ZirFunction* value_48 = (void *)0;
+                int32_t range_first_51 = 0;
+                int32_t range_last_51 = (int32_t)((uint32_t)(provider->function_count) - 1u);
+                int32_t exported = range_first_51;
+                if (exported <= range_last_51) for (;;) {
+                    ZirFunction* value_49 = (void *)0;
                     {
-                        ZirModule* value_50 = provider;
-                        int32_t value_51 = exported;
-                        value_48 = &(value_50->functions[value_51]);
+                        ZirModule* value_51 = provider;
+                        int32_t value_52 = exported;
+                        value_49 = &(value_51->functions[value_52]);
                     }
-                    ZirFunction* implementation = value_48;
-                    uint8_t* value_52 = (void *)0;
+                    ZirFunction* implementation = value_49;
+                    uint8_t* value_53 = (void *)0;
                     if ((implementation->export_symbol)[0] != 0) {
-                        value_52 = &(implementation->export_symbol[0]);
+                        value_53 = &(implementation->export_symbol[0]);
                     } else {
-                        value_52 = &(implementation->name[0]);
+                        value_53 = &(implementation->name[0]);
                     }
-                    uint8_t* provided = value_52;
-                    bool value_53 = implementation->exported != 0 && implementation->is_extern == 0;
-                    if (value_53 && zx_link_Same(provided, symbol)) {
-                        uint8_t* value_54 = &(keep[candidate][exported]);
-                        int32_t* value_55 = changed;
+                    uint8_t* provided = value_53;
+                    bool value_54 = implementation->exported != 0 && implementation->is_extern == 0;
+                    if (value_54 && zx_link_Same(provided, symbol)) {
+                        uint8_t* value_55 = &(keep[candidate][exported]);
+                        int32_t* value_56 = changed;
                         {
-                            uint8_t* value_57 = value_54;
-                            int32_t* value_58 = value_55;
-                            if (value_57[0] == 0) {
-                                zx_link_KeepFlag(value_57);
-                                int32_t* value_59 = &((*(value_58)));
-                                (*value_59) = 1;
+                            uint8_t* value_58 = value_55;
+                            int32_t* value_59 = value_56;
+                            if (value_58[0] == 0) {
+                                zx_link_KeepFlag(value_58);
+                                int32_t* value_60 = &((*(value_59)));
+                                (*value_60) = 1;
                             }
                         }
                     }
-                    if (exported == range_last_37) {
+                    if (exported == range_last_51) {
                         break;
                     }
                     exported = (int32_t)((uint32_t)exported + 1u);
                 }
             }
-            if (candidate == range_last_35) {
+            if (candidate == range_last_49) {
                 break;
             }
             candidate = (int32_t)((uint32_t)candidate + 1u);
@@ -6460,7 +6506,7 @@ zx_link_ReachModule(LinkState* state, int32_t m, int32_t* changed)
                 ZirModule* dependency = (ZirModule*)value_48->resolved_module;
                 int32_t d = zx_link_ModuleIndex(program, dependency);
                 bool value_52 = d >= 0;
-                if (value_52 && zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_74(dependency) != 0) {
+                if (value_52 && zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_75(dependency) != 0) {
                     uint8_t* value_53 = &(state->startup_path[d]);
                     int32_t* value_54 = changed;
                     {
@@ -6558,7 +6604,7 @@ zx_link_MarkImportSignature(LinkState* state, ZirModule* module, ZirImport* impo
 {
     zir_foreign_zx_link__memset((uint8_t*)(state->signature), 0, sizeof(ZirFunction));
     const char ** value_0 = &(state->signature->args_text);
-    uint8_t* value_1 = zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_75(&(imported->args[0]));
+    uint8_t* value_1 = zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_76(&(imported->args[0]));
     (*value_0) = (const char *)(value_1);
     bool value_2 = zx_link_MarkType(state->program, module, &(imported->return_type[0]), state->keep_types, changed);
     return value_2 && zx_link_MarkParameters(state->program, module, state->signature, state->keep_types, changed);
@@ -6737,7 +6783,7 @@ zx_link_MarkTypeDependencies(LinkState* state, ZirModule* module, ZirType* type,
             return false;
         }
         const char ** value_16 = &(state->signature->args_text);
-        uint8_t* value_17 = zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_75(&(type->body[0]));
+        uint8_t* value_17 = zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_76(&(type->body[0]));
         (*value_16) = (const char *)(value_17);
         return zx_link_MarkParameters(program, module, state->signature, keep_types, changed);
     }
@@ -7258,7 +7304,7 @@ zx_link_LawEffectName(ZirLaw* law, uint8_t* name)
 void
 zx_link_KeepLawBound(LinkState* state, int32_t m, ZirModule* module, ZirLaw* law)
 {
-    uint8_t* resolved = zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_76(&(law->payload[0]));
+    uint8_t* resolved = zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_77(&(law->payload[0]));
     for (int64_t depth = 0LL; depth <= 7LL; depth++) {
         if (resolved[0] == 91) {
             break;
@@ -7290,7 +7336,7 @@ zx_link_KeepLawBound(LinkState* state, int32_t m, ZirModule* module, ZirLaw* law
         if (found == ((void *)0)) {
             break;
         }
-        resolved = zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_76((uint8_t*)found->value);
+        resolved = zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_77((uint8_t*)found->value);
     }
     if (resolved[0] == 91) {
         uint8_t* close = zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_54(resolved, 93);
@@ -7790,7 +7836,7 @@ zx_link_CopyKeptModule(LinkState* state, int32_t m, ZirModule* source, ZirModule
         }
         int32_t* value_18 = &(target->define_cap);
         (*value_18) = kept_defines;
-        zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_77();
+        zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_78();
     }
     int32_t kept_globals = 0;
     {
@@ -8006,7 +8052,7 @@ zx_link_CopyKeptModule(LinkState* state, int32_t m, ZirModule* source, ZirModule
         }
     }
     if (kept_types > 0) {
-        zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_77();
+        zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_78();
         ZirType** value_102 = &(target->types);
         uint8_t* value_103 = zir_foreign_zx_link__calloc((size_t)(kept_types), sizeof(ZirType));
         (*value_102) = (ZirType*)(value_103);
@@ -8127,7 +8173,7 @@ zx_link_BuildLinked(LinkState* state)
     ZirProgram* program = state->program;
     int32_t selected = zx_link_CountSet(state->keep_modules, program->module_count);
     ZirProgram** value_0 = &(state->linked);
-    ZirProgram* value_1 = zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_78();
+    ZirProgram* value_1 = zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_79();
     (*value_0) = value_1;
     ZirProgram* linked = state->linked;
     if (linked == ((void *)0)) {
@@ -8185,7 +8231,7 @@ zx_link_BuildLinked(LinkState* state)
         }
     }
     zir_foreign_zx_link__qsort((uint8_t*)(linked->modules), (size_t)(linked->module_count), sizeof(ZirModule), zx_link_ModuleNameOrder);
-    return zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_79(&(linked), 1) != 0;
+    return zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_80(&(linked), 1) != 0;
 }
 
 bool
@@ -8237,8 +8283,8 @@ zx_link_CheckLinked(ZirProgram* linked, uint8_t* entry_module, uint8_t* entry_fu
             m = (int32_t)((uint32_t)m + 1u);
         }
     }
-    bool value_12 = zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_80(&(linked), 1) != 0;
-    return value_12 && zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_81(&(linked), 1) != 0;
+    bool value_12 = zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_81(&(linked), 1) != 0;
+    return value_12 && zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_82(&(linked), 1) != 0;
 }
 
 ZirProgram*
@@ -8268,7 +8314,7 @@ zx_link_LinkEntry(ZirProgram* program, uint8_t* entry_module, uint8_t* entry_fun
     zx_link_LinkStateFree(state);
     zir_foreign_zx_link__free((uint8_t*)(state));
     if (!ok) {
-        zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_82(linked);
+        zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_83(linked);
         return (void *)0;
     }
     return linked;
@@ -8625,7 +8671,7 @@ zx_link_ResolveBindingModule(ZirProgram* program, uint8_t* module)
         String value_4 = value_1;
         value_2 = ((StaticText*)(&(value_4)))->data;
     }
-    uint8_t* path = zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_83(value_2);
+    uint8_t* path = zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_84(value_2);
     uint8_t identity[128] = {0};
     if (path != ((void *)0) && path[0] != 0) {
         uint8_t* map = zir_foreign_zx_link__PackageMapLoad(path);
@@ -8922,7 +8968,7 @@ zx_link_HostProviderMatches(ZirModule* module, ZirImport* imported, ZirModule* p
     }
     ZirParameters* actual = zir_foreign_zx_link__ParametersOf(value_0);
     bool value_8 = imported->is_varargs == 0 && wanted->count == actual->count;
-    bool matches = value_8 && zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_84(module, &(imported->return_type[0]), provider, &(function->return_type[0]), 0) != 0;
+    bool matches = value_8 && zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_85(module, &(imported->return_type[0]), provider, &(function->return_type[0]), 0) != 0;
     if (matches) {
         {
             int32_t range_first_4 = 0;
@@ -8934,7 +8980,7 @@ zx_link_HostProviderMatches(ZirModule* module, ZirImport* imported, ZirModule* p
                 uint8_t* value_11 = (uint8_t*)value_10->type;
                 ZirModule* value_12 = provider;
                 ZirParameter* value_13 = ir_ZirParameterAt(actual, i);
-                if (zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_84(value_9, value_11, value_12, (uint8_t*)value_13->type, 0) == 0) {
+                if (zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_85(value_9, value_11, value_12, (uint8_t*)value_13->type, 0) == 0) {
                     matches = false;
                     break;
                 }
@@ -9897,7 +9943,7 @@ zx_link_ClearModuleCopy(ZirModule* to, ZirModule* from, uint8_t* context)
     (*value_24) = 0;
     int32_t* value_25 = &(to->import_cap);
     (*value_25) = 0;
-    zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_77();
+    zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_78();
     ZirFunction** value_26 = &(to->functions);
     (*value_26) = (void *)0;
     int32_t* value_27 = &(to->function_count);
@@ -10099,7 +10145,7 @@ zx_link_CopyModule(ZirModule* to, ZirModule* from, uint8_t* context)
 ZirProgram*
 zx_link_CopyProgram(ZirProgram* source)
 {
-    ZirProgram* result = zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_78();
+    ZirProgram* result = zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_79();
     if (result == ((void *)0)) {
         return (void *)0;
     }
@@ -10153,13 +10199,13 @@ zx_link_CopyProgram(ZirProgram* source)
         }
     }
     if (copied) {
-        copied = zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_79(&(result), 1) != 0;
+        copied = zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_80(&(result), 1) != 0;
     }
     if (copied) {
-        copied = zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_81(&(result), 1) != 0;
+        copied = zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_82(&(result), 1) != 0;
     }
     if (!copied) {
-        zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_82(result);
+        zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_83(result);
         return (void *)0;
     }
     return result;
@@ -10178,7 +10224,7 @@ zx_link_LinkNative(ZirProgram* program, uint8_t* entry_module, uint8_t* entry_fu
         value_0 = !value_1;
     }
     if (value_0) {
-        zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_82(optimized);
+        zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_83(optimized);
         return (void *)0;
     }
     {
@@ -10207,7 +10253,7 @@ zx_link_LinkNative(ZirProgram* program, uint8_t* entry_module, uint8_t* entry_fu
                     }
                     bool value_11 = zx_link_PruneFunction(value_7, true);
                     if (!value_11) {
-                        zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_82(optimized);
+                        zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_83(optimized);
                         return (void *)0;
                     }
                     if (f == range_last_10) {
@@ -10223,7 +10269,7 @@ zx_link_LinkNative(ZirProgram* program, uint8_t* entry_module, uint8_t* entry_fu
         }
     }
     ZirProgram* linked = zx_link_LinkEntry(optimized, entry_module, entry_function, native);
-    zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_82(optimized);
+    zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_83(optimized);
     while (native == 1 && linked != ((void *)0)) {
         bool changed = zx_link_FoldUnwrittenGlobals(linked);
         bool value_12 = zx_link_FoldTrivialCalls(linked);
@@ -10257,7 +10303,7 @@ zx_link_LinkNative(ZirProgram* program, uint8_t* entry_module, uint8_t* entry_fu
                         }
                         bool value_22 = zx_link_PruneFunction(value_18, true);
                         if (!value_22) {
-                            zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_82(linked);
+                            zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_83(linked);
                             return (void *)0;
                         }
                         if (f == range_last_27) {
@@ -10274,7 +10320,7 @@ zx_link_LinkNative(ZirProgram* program, uint8_t* entry_module, uint8_t* entry_fu
         }
         ZirProgram* previous = linked;
         linked = zx_link_LinkEntry(previous, entry_module, entry_function, native);
-        zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_82(previous);
+        zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_83(previous);
     }
     bool value_23 = linked != ((void *)0);
     bool value_24 = value_23;
@@ -10283,7 +10329,7 @@ zx_link_LinkNative(ZirProgram* program, uint8_t* entry_module, uint8_t* entry_fu
         value_24 = !value_25;
     }
     if (value_24) {
-        zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_82(linked);
+        zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_83(linked);
         return (void *)0;
     }
     return linked;
@@ -10473,7 +10519,7 @@ CheckedLink(ZirProgram* program, uint8_t* entry_module, uint8_t* entry_function)
                     }
                     bool value_14 = zx_link_PruneFunction(value_10, false);
                     if (!value_14) {
-                        zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_82(compacted);
+                        zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_83(compacted);
                         zir_foreign_zx_link__CompilerContextSelect(previous);
                         return (void *)0;
                     }
@@ -10490,7 +10536,7 @@ CheckedLink(ZirProgram* program, uint8_t* entry_module, uint8_t* entry_function)
         }
     }
     ZirProgram* linked = zx_link_LinkEntry(compacted, entry_module, entry_function, 1);
-    zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_82(compacted);
+    zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_83(compacted);
     bool value_15 = linked != ((void *)0);
     bool value_16 = value_15;
     if (value_16) {
@@ -10498,7 +10544,7 @@ CheckedLink(ZirProgram* program, uint8_t* entry_module, uint8_t* entry_function)
         value_16 = !value_17;
     }
     if (value_16) {
-        zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_82(linked);
+        zir_encoded_foreign_1f5c370adf324d40____ziran_foreign_83(linked);
         linked = (void *)0;
     }
     zir_foreign_zx_link__CompilerContextSelect(previous);

@@ -1,0 +1,66 @@
+// Checked nominal identities, loaded by frontend_ir.zi (which imports IR).
+using Vectors :: #import "std/vec"
+
+#scope_file
+type_identity_compiler :: #system_library "ziran";
+type_identity_libc :: #system_library "libc";
+IdentitySemanticId :: (module: *IR.ZirModule, kind: *u8, name: *u8, signature: *u8, result: *u8, id: *u8) #foreign type_identity_compiler "SemanticId";
+IdentitySpanPath :: (span: IR.ZirSourceSpan) -> *u8 #foreign type_identity_compiler "SpanPath";
+IdentityFormat :: (out: *u8, capacity: usize, format: *u8, args: ..any) -> s32 #foreign type_identity_libc "snprintf";
+
+#scope_export
+
+// A checked type can flow through an accessible value without making its
+// declaring name accessible. This reference is not an authored identifier.
+// Persist its identity on the declaration: package rebinding, file-private
+// renaming and pruning must not change already checked references.
+InitializeCheckedTypeIdentity :: (owner: *IR.ZirModule, type: *IR.ZirType) {
+    if type.checked_identity[0] == 0 {
+        location: [64]u8
+        unused IdentityFormat(*location[0], size_of(type_of(location)), ParserCString("%d:%d"), type.span.line, type.span.column)
+        IdentitySemanticId(owner, ParserCString("checked-type"), *type.name[0], IdentitySpanPath(type.span), *location[0], *type.checked_identity[0])
+    }
+}
+
+#program_export "CheckedTypeReference"
+CheckedTypeReference :: (owner: *IR.ZirModule, type: *IR.ZirType, out: *u8, capacity: usize) -> bool {
+    if owner == null || type == null { return false }
+    InitializeCheckedTypeIdentity(owner, type)
+    written := IdentityFormat(out, capacity, ParserCString("@%s"), *type.checked_identity[0])
+    return written >= 0 && cast(usize)written < capacity
+}
+
+// Resolve semantic references through the loaded graph, rather than through
+// lexical imports. Ordinary names continue to use the normal scope rules.
+ResolveCheckedTypeReference :: (module: *IR.ZirModule, reference: *u8, owner: **IR.ZirModule) -> *IR.ZirType {
+    if owner != null { owner.* = null }
+    if module == null || reference == null || reference[0] != #char "@" { return null }
+    identity := IR.CText(cast(*u8)(cast(usize)reference + 1))
+    if identity.count != 67 { return null }
+    pending: Vec(*IR.ZirModule)
+    defer VecFree(pending)
+    if !VecPush(pending, module) { return null }
+    found: *IR.ZirType = null
+    declaring: *IR.ZirModule = null
+    at: s64 = 0
+    while at < pending.count {
+        current := pending[at]
+        at += 1
+        for index: 0..current.type_count - 1 {
+            type := *current.types[index]
+            if IR.BufferText(type.checked_identity[:]) != identity { continue }
+            if found != null && found != type { return null }
+            found = type
+            declaring = current
+        }
+        for index: 0..current.import_count - 1 {
+            next := current.imports[index].resolved_module
+            if next == null { continue }
+            seen := false
+            for known: pending[:] { if known == next { seen = true; break } }
+            if !seen && !VecPush(pending, next) { return null }
+        }
+    }
+    if owner != null { owner.* = declaring }
+    return found
+}

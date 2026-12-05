@@ -670,6 +670,7 @@ struct ZirType {
     int32_t native_name_mangled;
     ZirSourceSpan span;
     const char * authored_name;
+    char checked_identity[68];
 };
 
 struct ZirTypeField {

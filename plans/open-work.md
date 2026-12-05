@@ -77,13 +77,6 @@ line when the work lands. Keep detail in the referenced plan.
   (ASSEMBLY/README.md); then measure
   the Records kernel against C on Alpha (receipt
   wasm-tier-alpha-2026-11-15-native.json).
-- Imported record field identity: an exported record containing a file-private
-  record can pass through native calls, but selecting its nested field from
-  another module fails with `type.identity`. Preserve the declaring record's
-  identity through field typing without making its private name visible.
-  Location: `compound_type_at_use` in `cmd/compiler/check/check_value.zi`.
-  Check the same nested access in native and TypeScript source and saved IR
-  on C, Go, engine, native and Wasm.
 - Procedure literals in file-scope initializers, record field defaults and
   polymorphic procedure bodies (each rejected today). Test: add those
   positions to the `.zi` closure module in `tests/native_tsx_cases.zi` on C,

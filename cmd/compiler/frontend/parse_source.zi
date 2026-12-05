@@ -425,6 +425,19 @@ ParseSourceTables :: struct {
 validate_source_modifiers :: (t: *u8, mode: s32, assembly_text: *u8,
     path: *u8, line_no: s32, tables: *ParseSourceTables,
     scope_public: s32, scope_file: s32, scope_package: s32) {
+    // Nominal references belong to checked IR. Source can infer a private
+    // type from an accessible value, but cannot spell its internal identity.
+    if strchr(t, #char "@") != null {
+        source := IR.CText(t)
+        token := Scan.NextCodeToken(source, 0, line_no, 1)
+        while token.kind != .Eof {
+            if token.kind == .Unknown && source[token.begin:token.end] == "@" {
+                die_at(Span(path, token.line, token.column), ParserCString("checked nominal references are not source syntax; infer the type from an accessible value"))
+                unreachable
+            }
+            token = Scan.NextCodeToken(source, token.end, token.after_line, token.after_column)
+        }
+    }
     if ((assembly_text != null) && (contains_source_directive(t, ParserCString("#foreign")) != 0)) {
         die_at(Span(path, line_no, 1), ParserCString("#asm requires an ordinary procedure with a portable body"))
         unreachable

@@ -7,6 +7,7 @@ TypePolicy :: #import, file "type.zi";
 TextPolicy :: #import, file "../support/source_text.zi";
 EnumPolicy :: #import, file "enum.zi";
 #load "../semantic/authored_source.zi";
+#load "../semantic/type_identity.zi";
 #import, file "../host/foreign.zi";
 
 #scope_file
@@ -1245,12 +1246,12 @@ reachable_module :: (module: *IR.ZirModule, name: *u8, length: usize) -> *IR.Zir
 
 
 #scope_file
-local_type :: (module: *IR.ZirModule, name: *u8) -> *IR.ZirType {
+local_type :: (module: *IR.ZirModule, name: *u8, source_path: *u8) -> *IR.ZirType {
     {
         i: s32 = 0
         while check_loop_19 := (i < (module).type_count) {
             type: *IR.ZirType = cast(*IR.ZirType)(cast(usize)((module).types) + cast(usize)(i) * size_of(IR.ZirType))
-            if ((((type).is_file_private != 0) && !(strcmp(cast(*u8)(*((type).name)), name) != 0)) && (file_scope_visible(module, 1, (type).span) != 0)) {
+            if ((((type).is_file_private != 0) && !(strcmp(cast(*u8)(*((type).name)), name) != 0)) && (file_scope_visible_at(source_path, 1, (type).span) != 0)) {
                 return type
             }
             ParserPost2(*(i))
@@ -1260,7 +1261,7 @@ local_type :: (module: *IR.ZirModule, name: *u8) -> *IR.ZirType {
         i: s32 = 0
         while check_loop_20 := (i < (module).type_count) {
             type: *IR.ZirType = cast(*IR.ZirType)(cast(usize)((module).types) + cast(usize)(i) * size_of(IR.ZirType))
-            if (!(strcmp(cast(*u8)(*((type).name)), name) != 0) && (file_scope_visible(module, (type).is_file_private, (type).span) != 0)) {
+            if (!(strcmp(cast(*u8)(*((type).name)), name) != 0) && (file_scope_visible_at(source_path, (type).is_file_private, (type).span) != 0)) {
                 return type
             }
             ParserPost2(*(i))
@@ -1294,7 +1295,7 @@ push_type_module :: (search: *TypeSearch, module: *IR.ZirModule) {
 
 
 #scope_file
-imported_type :: (module: *IR.ZirModule, name: *u8, alias: *u8, alias_length: usize, type: **IR.ZirType, owner: **IR.ZirModule, alias_scope: **IR.ZirModule) -> s32 {
+imported_type :: (module: *IR.ZirModule, name: *u8, source_path: *u8, alias: *u8, alias_length: usize, type: **IR.ZirType, owner: **IR.ZirModule, alias_scope: **IR.ZirModule) -> s32 {
     search: TypeSearch
     status: s32
     while goto_done := true {
@@ -1316,7 +1317,7 @@ imported_type :: (module: *IR.ZirModule, name: *u8, alias: *u8, alias_length: us
             while check_loop_21 := (i < (module).import_count) {
                 import_local: *IR.ZirImport = cast(*IR.ZirImport)(cast(usize)((module).imports) + cast(usize)(i) * size_of(IR.ZirImport))
                 target: *IR.ZirModule = (import_local).resolved_module
-                if ((target == cast(*IR.ZirModule)((null))) || !(file_scope_visible(module, (import_local).is_file_private, (import_local).span) != 0)) {
+                if ((target == cast(*IR.ZirModule)((null))) || !(file_scope_visible_at(source_path, (import_local).is_file_private, (import_local).span) != 0)) {
                     ParserPost2(*(i))
                     continue check_loop_21
                 }
@@ -1398,13 +1399,13 @@ imported_type :: (module: *IR.ZirModule, name: *u8, alias: *u8, alias_length: us
 
 
 #scope_file
-find_type :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.ZirType {
+find_type :: (module: *IR.ZirModule, name: *u8, source_path: *u8, owner: **IR.ZirModule) -> *IR.ZirType {
     if (owner != null) {
         ParserSet5(owner, null)
     }
     dot: *u8 = strchr(name, 46)
     if (dot == cast(*u8)((null))) {
-        local: *IR.ZirType = local_type(module, name)
+        local: *IR.ZirType = local_type(module, name, source_path)
         if (local != cast(*IR.ZirType)((null))) {
             if (owner != null) {
                 ParserSet5(owner, module)
@@ -1419,7 +1420,7 @@ find_type :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.Zi
     type: *IR.ZirType = null
     scope: *IR.ZirModule = null
     alias_scope: *IR.ZirModule = null
-    status: s32 = imported_type(module, (ifx (dot != null) then cast(*u8)(cast(usize)(dot) + cast(usize)(1) * size_of(u8)) else name), (ifx (dot != null) then name else null), (ifx (dot != null) then cast(usize)(((cast(isize)(cast(usize)(dot) - cast(usize)(name)) / cast(isize)size_of(u8)))) else cast(usize)(0)), *(type), *(scope), *(alias_scope))
+    status: s32 = imported_type(module, (ifx (dot != null) then cast(*u8)(cast(usize)(dot) + cast(usize)(1) * size_of(u8)) else name), source_path, (ifx (dot != null) then name else null), (ifx (dot != null) then cast(usize)(((cast(isize)(cast(usize)(dot) - cast(usize)(name)) / cast(isize)size_of(u8)))) else cast(usize)(0)), *(type), *(scope), *(alias_scope))
     if (status < 0) {
         return null
     }
@@ -1814,7 +1815,7 @@ fresh_symbol_lookup :: (lookups: *SymbolLookups, module: *IR.ZirModule, name: *u
         return answer
     }
     if (cast(u32)(kind) == cast(u32)(0)) {
-        (answer).symbol = cast(*void)(find_type(module, name, *((answer).owner)))
+        (answer).symbol = cast(*void)(find_type(module, name, path, *((answer).owner)))
         (answer).status = cast(s32)((answer).symbol != (null))
     } else {
         if (cast(u32)(kind) == cast(u32)(1)) {
@@ -1964,13 +1965,19 @@ ResolveDefine :: (module: *IR.ZirModule, name: *u8, definition: **IR.ZirDefine, 
 #scope_export
 #program_export "FindType"
 FindType :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.ZirType {
+    return FindTypeAt(module, name, ifx module != null then *module.lookup_path[0] else null, owner)
+}
+
+#program_export "FindTypeAt"
+FindTypeAt :: (module: *IR.ZirModule, name: *u8, source_path: *u8, owner: **IR.ZirModule) -> *IR.ZirType {
+    if name != null && name[0] == #char "@" { return ResolveCheckedTypeReference(module, name, owner) }
     if ((((((module == cast(*IR.ZirModule)((null))) || (name == cast(*u8)((null)))) || !((name)[0] != 0)) || (cast(s32)(cast(s8)((name)[0])) == 42)) || (cast(s32)(cast(s8)((name)[0])) == 91)) || (BuiltinTypeName(name) != 0)) {
         if (owner != null) {
             ParserSet5(owner, null)
         }
         return null
     }
-    return cast(*IR.ZirType)(lookup_symbol(module, name, cast(*u8)(*((module).lookup_path)), 0, owner, null, null))
+    return cast(*IR.ZirType)(lookup_symbol(module, name, source_path, 0, owner, null, null))
 }
 
 
@@ -2586,6 +2593,7 @@ ModuleAddType :: (module: *IR.ZirModule, name: *u8, span: IR.ZirSourceSpan) -> *
     copy_text(cast(*u8)(*((((module).types)[(module).type_count]).name)), cast(usize)size_of(CoreArray128_u8), name)
     (((module).types)[(module).type_count]).is_public = 1
     (((module).types)[(module).type_count]).span = span
+    InitializeCheckedTypeIdentity(module, *module.types[module.type_count])
     return cast(*IR.ZirType)(cast(usize)((module).types) + cast(usize)(ParserPost2(*((module).type_count))) * size_of(IR.ZirType))
 }
 

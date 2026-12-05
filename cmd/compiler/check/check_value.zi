@@ -23,6 +23,8 @@ CompilerParseExpr :: (arg0: *IR.ZirFunction, arg1: *IR.ZirModule, arg2: *void, a
 Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, format: *u8, varargs: ..any) #foreign compiler "Diagnostic";
 EnumMemberValue :: (type: *IR.ZirType, name: *u8, value: *s64) -> s32 #foreign compiler "EnumMemberValue";
 FindType :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.ZirType #foreign compiler "FindType";
+FindTypeAt :: (module: *IR.ZirModule, name: *u8, source_path: *u8, owner: **IR.ZirModule) -> *IR.ZirType #foreign compiler "FindTypeAt";
+CheckedTypeReference :: (owner: *IR.ZirModule, type: *IR.ZirType, out: *u8, capacity: usize) -> bool #foreign compiler "CheckedTypeReference";
 InstantiateGenericRecordAt :: (instance: *IR.ZirType, generic: *IR.ZirType, owner: *IR.ZirModule, user: *IR.ZirModule) -> s32 #foreign compiler "InstantiateGenericRecordAt";
 KeepName :: (text: *u8) -> *u8 #foreign compiler "KeepName";
 MapTypeParts :: (module: *IR.ZirModule, name: *u8, key: *u8, key_size: usize, value: *u8, value_size: usize) -> s32 #foreign compiler "MapTypeParts";
@@ -844,12 +846,9 @@ compound_type_at_use :: (module: *IR.ZirModule, compound: *CompoundConstant, sou
         return cast(s32)((written >= 0) && (cast(usize)(written) < size))
     }
     declaring: *IR.ZirModule = null
-    declared: *IR.ZirType = FindType((compound).owner, source, *(declaring))
+    source_path := ifx compound.source_path != null then compound.source_path else *compound.owner.lookup_path[0]
+    declared: *IR.ZirType = FindTypeAt((compound).owner, source, source_path, *(declaring))
     if (declared == cast(*IR.ZirType)((null))) {
-        copy_text(target, size, source)
-        return cast(s32)(CheckCStringLength(source) < cast(u64)(size))
-    }
-    if ((compound).owner == module) {
         copy_text(target, size, source)
         return cast(s32)(CheckCStringLength(source) < cast(u64)(size))
     }
@@ -871,6 +870,9 @@ compound_type_at_use :: (module: *IR.ZirModule, compound: *CompoundConstant, sou
             return 1
         }
     }
+    if CheckedTypeReference(declaring, declared, target, size) && FindType(module, target, null) == declared {
+        return 1
+    }
     if (visible != declared) {
         Diagnostic(declared.span, CheckCString("type.identity"),
             CheckCString("cannot qualify type %s from module %s at its use in %s"),
@@ -884,8 +886,26 @@ compound_type_at_use :: (module: *IR.ZirModule, compound: *CompoundConstant, sou
 #scope_export
 #program_export "private_check_record_field_type_at_use"
 record_field_type_at_use :: (module: *IR.ZirModule, record_owner: *IR.ZirModule, record_name: *u8, field_type: *u8, size: usize) -> s32 {
+    return record_type_at_use(module, record_owner, record_name, field_type, size, null)
+}
+
+#scope_file
+record_type_at_use :: (module: *IR.ZirModule, record_owner: *IR.ZirModule, record_name: *u8, field_type: *u8, size: usize, source_path: *u8) -> s32 {
     context: CompoundConstant = .{}
     (context).owner = record_owner
+    context.source_path = source_path
+    if source_path == null && record_name[0] != 0 {
+        declaring: *IR.ZirModule = null
+        record := FindType(module, record_name, *declaring)
+        if record != null && declaring == record_owner {
+            context.source_path = SpanPath(record.span)
+        } else {
+            function: *IR.ZirFunction = null
+            if ResolveFunction(module, record_name, *declaring, *function) == 1 && declaring == record_owner {
+                context.source_path = SpanPath(function.span)
+            }
+        }
+    }
     dot: *u8 = strchr(record_name, 46)
     if ((dot != cast(*u8)((null))) && (cast(u64)(cast(usize)(((cast(s64)(cast(isize)(cast(usize)(dot) - cast(usize)(record_name))) / cast(s64)size_of(u8))))) < cast(u64)size_of(CheckArray128_u8))) {
         memcpy(cast(*void)(cast(*u8)(*(((context).qualifier).items))), cast(*void)(record_name), cast(usize)(((cast(s64)(cast(isize)(cast(usize)(dot) - cast(usize)(record_name))) / cast(s64)size_of(u8)))))
@@ -924,7 +944,12 @@ template_type_at_use :: (module: *IR.ZirModule, owner: *IR.ZirModule, fn: *IR.Zi
         at: *u8 = type
         while check_loop_88 := ((at)[0] != 0) {
             start: *u8 = at
-            if ((isalpha(cast(s32)(cast(u8)((at)[0]))) != 0) || (cast(s32)(cast(s8)((at)[0])) == 95)) {
+            if at[0] == #char "@" {
+                // A checked nominal reference is one type atom. Its prefix
+                // and digest cannot be rebound as template identifiers.
+                CheckPost6(*at)
+                while is_ident_char(cast(s32)at[0]) != 0 || at[0] == #char ":" { CheckPost6(*at) }
+            } else if ((isalpha(cast(s32)(cast(u8)((at)[0]))) != 0) || (cast(s32)(cast(s8)((at)[0])) == 95)) {
                 while check_loop_89 := true {
                     CheckPost6(*(at))
                     if !((is_ident_char(cast(s32)(cast(s8)((at)[0]))) != 0) || ((cast(s32)(cast(s8)((at)[0])) == 46) && ((isalpha(cast(s32)(cast(u8)((at)[1]))) != 0) || (cast(s32)(cast(s8)((at)[1])) == 95)))) { break check_loop_89 }
@@ -944,7 +969,7 @@ template_type_at_use :: (module: *IR.ZirModule, owner: *IR.ZirModule, fn: *IR.Zi
                 }
                 memcpy(cast(*void)(cast(*u8)(*((word_storage_1[0]).items))), cast(*void)(start), length)
                 (word_storage_1[0]).items[length] = cast(u8)(0)
-                if !(record_field_type_at_use(module, owner, callee, cast(*u8)(*((word_storage_1[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8))) != 0) {
+                if !(record_type_at_use(module, owner, callee, cast(*u8)(*((word_storage_1[0]).items)), cast(usize)(cast(u64)size_of(CheckArray128_u8)), SpanPath(fn.span)) != 0) {
                     CompilerFree(cast(*void)(mapped))
                     return 0
                 }
@@ -1162,6 +1187,7 @@ bound_literal_constant :: (module: *IR.ZirModule, name: *u8, depth: s32, result:
             literal_compound_graph(expression_storage_0, root) != 0) {
             (result).literal = (definition).value
             (result).owner = owner
+            result.source_path = SpanPath(definition.span)
             result.is_scalar = expression_storage_0.exprs[root].kind != .COMPOUND
             ((result).qualifier).items[0] = cast(u8)(0)
             if ((selected_import != cast(*IR.ZirImport)((null))) && (cast(s32)((selected_import).kind) == 2)) {

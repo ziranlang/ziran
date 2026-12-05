@@ -124,39 +124,10 @@ GoExportRoot :: (module: *IR.ZirModule, function: *IR.ZirFunction) -> bool {
 
 // Marks the type of every parameter of FUNCTION; false for a malformed list.
 MarkParameters :: (program: *IR.ZirProgram, module: *IR.ZirModule, function: *IR.ZirFunction, keep_types: **u8, changed: *s32) -> bool {
-    cursor := FunctionArgs(function)
-    while cursor[0] != 0 {
-        colon := strchr(cursor, #char ":")
-        if colon == null { return false }
-        cursor = PtrAdd(colon, 1)
-        while IsSpace(cursor[0]) { cursor = PtrAdd(cursor, 1) }
-        type: [IR.ZIR_NAME_MAX]u8
-        length: usize = 0
-        while cursor[0] == #char "*" && length + 1 < IR.ZIR_NAME_MAX {
-            type[length] = cursor[0]
-            length += 1
-            cursor = PtrAdd(cursor, 1)
-        }
-        if cursor[0] == #char "[" {
-            while true {
-                if length + 1 >= IR.ZIR_NAME_MAX { return false }
-                type[length] = cursor[0]
-                length += 1
-                cursor = PtrAdd(cursor, 1)
-                if cursor[0] == 0 || type[length - 1] == #char "]" { break }
-            }
-            if type[length - 1] != #char "]" { return false }
-        }
-        while (IsAlnum(cursor[0]) || cursor[0] == #char "_" || cursor[0] == #char ".") && length + 1 < IR.ZIR_NAME_MAX {
-            type[length] = cursor[0]
-            length += 1
-            cursor = PtrAdd(cursor, 1)
-        }
-        type[length] = 0
-        if length == 0 || !MarkType(program, module, *type[0], keep_types, changed) { return false }
-        cursor = strchr(cursor, #char ",")
-        if cursor == null { break }
-        cursor = PtrAdd(cursor, 1)
+    parameters := ParametersOf(FunctionArgs(function))
+    if parameters == null { return false }
+    for index: 0..parameters.count - 1 {
+        if !MarkType(program, module, ParameterAt(parameters, index).type, keep_types, changed) { return false }
     }
     return true
 }

@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Inferred native record fields and procedure results retain their declaring
+  type when its name is private or shadowed in the caller. Checked nominal
+  references survive specialization, entry linking and saved IR without
+  exporting private names. Declaration-side lookup keeps its source file
+  when companion files contain colliding private type names.
 - Native TypeScript imports project the requested bindings and checked
   signature dependencies. Namespace member paths retain requester visibility
   through native re-exports; namespace escape and reflection request the full

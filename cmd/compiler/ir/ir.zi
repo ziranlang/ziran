@@ -416,6 +416,7 @@ ZirType :: struct {
     native_name_mangled: s32  // in-memory: shared spelling or target keyword
     span: ZirSourceSpan
     authored_name: *u8 #c "const char *"
+    checked_identity: [68]u8 #c "char"  // opaque nominal reference, independent of use-site visibility
 }
 
 ZirTypeField :: struct {

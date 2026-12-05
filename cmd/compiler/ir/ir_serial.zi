@@ -9,10 +9,10 @@ Generic :: #import, file "../check/check_generic.zi";
 Messages :: #import, file "../loader/context_types.zi";
 
 #scope_file
-ZIR_FORMAT_VERSION :: 85
-ZIR_CHECKED_FORMAT_VERSION :: 4
+ZIR_FORMAT_VERSION :: 86
+ZIR_CHECKED_FORMAT_VERSION :: 5
 // Private parser caches retain the source graph as well as selected records.
-ZIR_PARSED_FORMAT_VERSION :: 2
+ZIR_PARSED_FORMAT_VERSION :: 3
 
 compiler :: #system_library "ziran";
 ProcedureHasInsert :: (fn: *IR.ZirFunction) -> s32 #foreign compiler "ProcedureHasInsert";
@@ -608,7 +608,8 @@ describe_type_fields :: (input: *void, output: *Field) -> usize {
     output[29] = serial_field(input, cast(*void)*record.requires_all_fields, size_of(type_of(record.requires_all_fields)), .Integer)
     output[30] = serial_field(input, cast(*void)*record.is_package_private, size_of(type_of(record.is_package_private)), .Integer)
     output[31] = serial_field(input, cast(*void)*record.authored_name, IR.ZIR_NAME_MAX, .Name)
-    return 32
+    output[32] = serial_field(input, cast(*void)*record.checked_identity, size_of(type_of(record.checked_identity)), .String)
+    return 33
 }
 
 
@@ -2269,6 +2270,13 @@ validate_program :: (program: *IR.ZirProgram, site: *SaveSite, checked_payload: 
                 while check_loop_49 := (t < (module).type_count) {
                     type: *IR.ZirType = cast(*IR.ZirType)(cast(usize)((module).types) + cast(usize)(t) * size_of(IR.ZirType))
                     SaveSiteAt(site, ParserCString("type"), cast(*u8)(*(type.name)), type.span, module.span)
+                    identity := IR.BufferText(type.checked_identity[:])
+                    if identity.count != 0 {
+                        if identity.count != 67 || identity[0:3] != "zi:" { return 0 }
+                        for digit: identity[3:] {
+                            if !(digit >= #char "0" && digit <= #char "9" || digit >= #char "a" && digit <= #char "f") { return 0 }
+                        }
+                    }
                     if type.requires_all_fields != 0 && type.requires_all_fields != 1 { return 0 }
                     if type.is_package_private != 0 && (type.is_package_private != 1 || type.is_public != 0 || type.is_file_private != 0) { return 0 }
                     if type.is_owned_callable != 0 || type.is_scoped_callable != 0 {

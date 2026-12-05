@@ -5,96 +5,24 @@
 #include "file_linux.h"
 #undef ZIRAN_FILE_LINUX_H_PRIVATE
 #include "c_string.h"
-#ifdef __APPLE__
-ptrdiff_t zir_foreign_file_linux__ReadLinkRaw(uint8_t* path, uint8_t* output, size_t capacity) __asm__("_readlink");
-#else
-ptrdiff_t zir_foreign_file_linux__ReadLinkRaw(uint8_t* path, uint8_t* output, size_t capacity) __asm__("readlink");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_file_linux__OpenRaw(uint8_t* path, int32_t flags, ...) __asm__("_open");
-#else
-int32_t zir_foreign_file_linux__OpenRaw(uint8_t* path, int32_t flags, ...) __asm__("open");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_file_linux__CloseRaw(int32_t fd) __asm__("_close");
-#else
-int32_t zir_foreign_file_linux__CloseRaw(int32_t fd) __asm__("close");
-#endif
-#ifdef __APPLE__
-ptrdiff_t zir_foreign_file_linux__ReadRaw(int32_t fd, uint8_t* output, size_t count) __asm__("_read");
-#else
-ptrdiff_t zir_foreign_file_linux__ReadRaw(int32_t fd, uint8_t* output, size_t count) __asm__("read");
-#endif
-#ifdef __APPLE__
-ptrdiff_t zir_foreign_file_linux__WriteRaw(int32_t fd, uint8_t* input, size_t count) __asm__("_write");
-#else
-ptrdiff_t zir_foreign_file_linux__WriteRaw(int32_t fd, uint8_t* input, size_t count) __asm__("write");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_file_linux__OpenDirectoryRaw(uint8_t* path) __asm__("_opendir");
-#else
-void* zir_foreign_file_linux__OpenDirectoryRaw(uint8_t* path) __asm__("opendir");
-#endif
-#ifdef __APPLE__
-DirectoryMetadata* zir_foreign_file_linux__ReadDirectoryRaw(void* directory) __asm__("_readdir64");
-#else
-DirectoryMetadata* zir_foreign_file_linux__ReadDirectoryRaw(void* directory) __asm__("readdir64");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_file_linux__CloseDirectoryRaw(void* directory) __asm__("_closedir");
-#else
-int32_t zir_foreign_file_linux__CloseDirectoryRaw(void* directory) __asm__("closedir");
-#endif
-#ifdef __APPLE__
-int32_t* zir_foreign_file_linux__DirectoryErrno(void) __asm__("___errno_location");
-#else
-int32_t* zir_foreign_file_linux__DirectoryErrno(void) __asm__("__errno_location");
-#endif
-#ifdef __APPLE__
-int64_t zir_foreign_file_linux__SeekRaw(int32_t fd, int64_t offset, int32_t origin) __asm__("_lseek");
-#else
-int64_t zir_foreign_file_linux__SeekRaw(int32_t fd, int64_t offset, int32_t origin) __asm__("lseek");
-#endif
-#ifdef __APPLE__
-ptrdiff_t zir_foreign_file_linux__ReadAtRaw(int32_t fd, uint8_t* output, size_t count, int64_t offset) __asm__("_pread");
-#else
-ptrdiff_t zir_foreign_file_linux__ReadAtRaw(int32_t fd, uint8_t* output, size_t count, int64_t offset) __asm__("pread");
-#endif
-#ifdef __APPLE__
-ptrdiff_t zir_foreign_file_linux__WriteAtRaw(int32_t fd, uint8_t* input, size_t count, int64_t offset) __asm__("_pwrite");
-#else
-ptrdiff_t zir_foreign_file_linux__WriteAtRaw(int32_t fd, uint8_t* input, size_t count, int64_t offset) __asm__("pwrite");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_file_linux__MakeDirectoryRaw(uint8_t* path, int32_t mode) __asm__("_mkdir");
-#else
-int32_t zir_foreign_file_linux__MakeDirectoryRaw(uint8_t* path, int32_t mode) __asm__("mkdir");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_file_linux__UnlinkRaw(uint8_t* path) __asm__("_unlink");
-#else
-int32_t zir_foreign_file_linux__UnlinkRaw(uint8_t* path) __asm__("unlink");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_file_linux__LinkRaw(uint8_t* source, uint8_t* destination) __asm__("_link");
-#else
-int32_t zir_foreign_file_linux__LinkRaw(uint8_t* source, uint8_t* destination) __asm__("link");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_file_linux__RenameAtRaw(int32_t old_directory, uint8_t* source, int32_t new_directory, uint8_t* destination) __asm__("_renameat");
-#else
-int32_t zir_foreign_file_linux__RenameAtRaw(int32_t old_directory, uint8_t* source, int32_t new_directory, uint8_t* destination) __asm__("renameat");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_file_linux__RenameAt2Raw(int32_t old_directory, uint8_t* source, int32_t new_directory, uint8_t* destination, uint32_t flags) __asm__("_renameat2");
-#else
-int32_t zir_foreign_file_linux__RenameAt2Raw(int32_t old_directory, uint8_t* source, int32_t new_directory, uint8_t* destination, uint32_t flags) __asm__("renameat2");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_file_linux__SyncRaw(int32_t fd) __asm__("_fsync");
-#else
-int32_t zir_foreign_file_linux__SyncRaw(int32_t fd) __asm__("fsync");
-#endif
+ptrdiff_t zir_foreign_file_linux__ReadLinkRaw(uint8_t* path, uint8_t* output, size_t capacity) ZIRAN_ASM_SYMBOL("readlink");
+int32_t zir_foreign_file_linux__OpenRaw(uint8_t* path, int32_t flags, ...) ZIRAN_ASM_SYMBOL("open");
+int32_t zir_foreign_file_linux__CloseRaw(int32_t fd) ZIRAN_ASM_SYMBOL("close");
+ptrdiff_t zir_foreign_file_linux__ReadRaw(int32_t fd, uint8_t* output, size_t count) ZIRAN_ASM_SYMBOL("read");
+ptrdiff_t zir_foreign_file_linux__WriteRaw(int32_t fd, uint8_t* input, size_t count) ZIRAN_ASM_SYMBOL("write");
+void* zir_foreign_file_linux__OpenDirectoryRaw(uint8_t* path) ZIRAN_ASM_SYMBOL("opendir");
+DirectoryMetadata* zir_foreign_file_linux__ReadDirectoryRaw(void* directory) ZIRAN_ASM_SYMBOL("readdir64");
+int32_t zir_foreign_file_linux__CloseDirectoryRaw(void* directory) ZIRAN_ASM_SYMBOL("closedir");
+int32_t* zir_foreign_file_linux__DirectoryErrno(void) ZIRAN_ASM_SYMBOL("__errno_location");
+int64_t zir_foreign_file_linux__SeekRaw(int32_t fd, int64_t offset, int32_t origin) ZIRAN_ASM_SYMBOL("lseek");
+ptrdiff_t zir_foreign_file_linux__ReadAtRaw(int32_t fd, uint8_t* output, size_t count, int64_t offset) ZIRAN_ASM_SYMBOL("pread");
+ptrdiff_t zir_foreign_file_linux__WriteAtRaw(int32_t fd, uint8_t* input, size_t count, int64_t offset) ZIRAN_ASM_SYMBOL("pwrite");
+int32_t zir_foreign_file_linux__MakeDirectoryRaw(uint8_t* path, int32_t mode) ZIRAN_ASM_SYMBOL("mkdir");
+int32_t zir_foreign_file_linux__UnlinkRaw(uint8_t* path) ZIRAN_ASM_SYMBOL("unlink");
+int32_t zir_foreign_file_linux__LinkRaw(uint8_t* source, uint8_t* destination) ZIRAN_ASM_SYMBOL("link");
+int32_t zir_foreign_file_linux__RenameAtRaw(int32_t old_directory, uint8_t* source, int32_t new_directory, uint8_t* destination) ZIRAN_ASM_SYMBOL("renameat");
+int32_t zir_foreign_file_linux__RenameAt2Raw(int32_t old_directory, uint8_t* source, int32_t new_directory, uint8_t* destination, uint32_t flags) ZIRAN_ASM_SYMBOL("renameat2");
+int32_t zir_foreign_file_linux__SyncRaw(int32_t fd) ZIRAN_ASM_SYMBOL("fsync");
 #include "ziran_compiler.h"
 static int32_t file_linux_OpenPath(uint8_t* path, int32_t flags, int32_t mode) ZIRAN_MAYBE_UNUSED;
 static FileHandle file_linux_OpenWithFlags(String path, int32_t flags) ZIRAN_MAYBE_UNUSED;

@@ -7,12 +7,10 @@ Check :: #import, file "../check/check_types.zi";
 Text :: #import, file "../support/source_text.zi";
 #import, file "../host/foreign.zi";
 #scope_file
-compiler :: #system_library "ziran";
 libc :: #system_library "libc";
 memcpy :: (out: *void, source: *void, size: usize) -> *void #foreign libc "memcpy";
 memmove :: (out: *void, source: *void, size: usize) -> *void #foreign libc "memmove";
 ferror :: (file: *void) -> s32 #foreign libc "ferror";
-S15HostOS :: () -> s32 #foreign compiler "S15HostOS";
 
 #scope_export
 #program_export "PathIsAbsolute"

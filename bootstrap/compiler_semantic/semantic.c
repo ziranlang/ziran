@@ -16,41 +16,13 @@ static inline int32_t ZiShrS32(int32_t a, uint64_t s, int w) {
 #endif
 #endif
 #include "foreign.h"
-#ifdef __APPLE__
-uint8_t* zir_foreign_semantic__OperatorOfProcedure(uint8_t* name) __asm__("_OperatorOfProcedure");
-#else
-uint8_t* zir_foreign_semantic__OperatorOfProcedure(uint8_t* name) __asm__("OperatorOfProcedure");
-#endif
-#ifdef __APPLE__
-void zir_foreign_semantic__Sha256Add(Sha256* hash, void* data, size_t size) __asm__("_Sha256Add");
-#else
-void zir_foreign_semantic__Sha256Add(Sha256* hash, void* data, size_t size) __asm__("Sha256Add");
-#endif
-#ifdef __APPLE__
-void zir_foreign_semantic__Sha256Begin(Sha256* hash) __asm__("_Sha256Begin");
-#else
-void zir_foreign_semantic__Sha256Begin(Sha256* hash) __asm__("Sha256Begin");
-#endif
-#ifdef __APPLE__
-void zir_foreign_semantic__Sha256End(Sha256* hash, uint8_t* digest) __asm__("_Sha256End");
-#else
-void zir_foreign_semantic__Sha256End(Sha256* hash, uint8_t* digest) __asm__("Sha256End");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_semantic__memcpy(void* ziran_keyword___dest_0, void* ziran_keyword___src_0, size_t ziran_keyword___n_0) __asm__("_memcpy");
-#else
-void* zir_foreign_semantic__memcpy(void* ziran_keyword___dest_0, void* ziran_keyword___src_0, size_t ziran_keyword___n_0) __asm__("memcpy");
-#endif
-#ifdef __APPLE__
-size_t zir_encoded_foreign_a4bea481b6042f21____ziran_foreign_13(uint8_t* ziran_keyword___s_0) __asm__("_strlen");
-#else
-size_t zir_encoded_foreign_a4bea481b6042f21____ziran_foreign_13(uint8_t* ziran_keyword___s_0) __asm__("strlen");
-#endif
-#ifdef __APPLE__
-int32_t zir_encoded_foreign_a4bea481b6042f21____ziran_foreign_14(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) __asm__("_snprintf");
-#else
-int32_t zir_encoded_foreign_a4bea481b6042f21____ziran_foreign_14(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) __asm__("snprintf");
-#endif
+uint8_t* zir_foreign_semantic__OperatorOfProcedure(uint8_t* name) ZIRAN_ASM_SYMBOL("OperatorOfProcedure");
+void zir_foreign_semantic__Sha256Add(Sha256* hash, void* data, size_t size) ZIRAN_ASM_SYMBOL("Sha256Add");
+void zir_foreign_semantic__Sha256Begin(Sha256* hash) ZIRAN_ASM_SYMBOL("Sha256Begin");
+void zir_foreign_semantic__Sha256End(Sha256* hash, uint8_t* digest) ZIRAN_ASM_SYMBOL("Sha256End");
+void* zir_foreign_semantic__memcpy(void* ziran_keyword___dest_0, void* ziran_keyword___src_0, size_t ziran_keyword___n_0) ZIRAN_ASM_SYMBOL("memcpy");
+size_t zir_encoded_foreign_a4bea481b6042f21____ziran_foreign_13(uint8_t* ziran_keyword___s_0) ZIRAN_ASM_SYMBOL("strlen");
+int32_t zir_encoded_foreign_a4bea481b6042f21____ziran_foreign_14(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) ZIRAN_ASM_SYMBOL("snprintf");
 #include "ziran_compiler.h"
 static uint8_t* semantic_FunctionArgs(ZirFunction* fn) ZIRAN_MAYBE_UNUSED;
 static ParserArray17_u8 semantic_SemanticId_hex = {.items = {48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 97, 98, 99, 100, 101, 102, 0}};

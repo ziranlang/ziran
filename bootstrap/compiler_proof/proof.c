@@ -29,51 +29,15 @@ static inline uint64_t ZiShl64(uint64_t a, uint64_t s, int w) {
 #endif
 #endif
 #include "vec.h"
-#ifdef __APPLE__
-ZirType* zir_foreign_proof__FindType(ZirModule* m, uint8_t* name, ZirModule** owner) __asm__("_FindType");
-#else
-ZirType* zir_foreign_proof__FindType(ZirModule* m, uint8_t* name, ZirModule** owner) __asm__("FindType");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_proof__EnumMemberValue(ZirType* type, uint8_t* name, int64_t* value) __asm__("_EnumMemberValue");
-#else
-int32_t zir_foreign_proof__EnumMemberValue(ZirType* type, uint8_t* name, int64_t* value) __asm__("EnumMemberValue");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_proof__ResolveFunction(ZirModule* m, uint8_t* name, ZirModule** owner, ZirFunction** fn) __asm__("_ResolveFunction");
-#else
-int32_t zir_foreign_proof__ResolveFunction(ZirModule* m, uint8_t* name, ZirModule** owner, ZirFunction** fn) __asm__("ResolveFunction");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_proof__ParseExpr(ZirFunction* fn, ZirModule* m, void* text, ZirSourceSpan span) __asm__("_CompilerParseExprNoDefaults");
-#else
-int32_t zir_foreign_proof__ParseExpr(ZirFunction* fn, ZirModule* m, void* text, ZirSourceSpan span) __asm__("CompilerParseExprNoDefaults");
-#endif
-#ifdef __APPLE__
-ZirStmt* zir_foreign_proof__FunctionAddStmt(ZirFunction* fn, ZirStmtKind kind, uint8_t* text, ZirSourceSpan span) __asm__("_FunctionAddStmt");
-#else
-ZirStmt* zir_foreign_proof__FunctionAddStmt(ZirFunction* fn, ZirStmtKind kind, uint8_t* text, ZirSourceSpan span) __asm__("FunctionAddStmt");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_proof__ModuleAddProof(ZirModule* m, uint8_t* name, uint8_t* body, ZirSourceSpan span) __asm__("_ModuleAddProof");
-#else
-int32_t zir_foreign_proof__ModuleAddProof(ZirModule* m, uint8_t* name, uint8_t* body, ZirSourceSpan span) __asm__("ModuleAddProof");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_proof__calloc(size_t count, size_t size) __asm__("_calloc");
-#else
-uint8_t* zir_foreign_proof__calloc(size_t count, size_t size) __asm__("calloc");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_proof__realloc(uint8_t* data, size_t size) __asm__("_realloc");
-#else
-uint8_t* zir_foreign_proof__realloc(uint8_t* data, size_t size) __asm__("realloc");
-#endif
-#ifdef __APPLE__
-void zir_foreign_proof__free(uint8_t* data) __asm__("_free");
-#else
-void zir_foreign_proof__free(uint8_t* data) __asm__("free");
-#endif
+ZirType* zir_foreign_proof__FindType(ZirModule* m, uint8_t* name, ZirModule** owner) ZIRAN_ASM_SYMBOL("FindType");
+int32_t zir_foreign_proof__EnumMemberValue(ZirType* type, uint8_t* name, int64_t* value) ZIRAN_ASM_SYMBOL("EnumMemberValue");
+int32_t zir_foreign_proof__ResolveFunction(ZirModule* m, uint8_t* name, ZirModule** owner, ZirFunction** fn) ZIRAN_ASM_SYMBOL("ResolveFunction");
+int32_t zir_foreign_proof__ParseExpr(ZirFunction* fn, ZirModule* m, void* text, ZirSourceSpan span) ZIRAN_ASM_SYMBOL("CompilerParseExprNoDefaults");
+ZirStmt* zir_foreign_proof__FunctionAddStmt(ZirFunction* fn, ZirStmtKind kind, uint8_t* text, ZirSourceSpan span) ZIRAN_ASM_SYMBOL("FunctionAddStmt");
+int32_t zir_foreign_proof__ModuleAddProof(ZirModule* m, uint8_t* name, uint8_t* body, ZirSourceSpan span) ZIRAN_ASM_SYMBOL("ModuleAddProof");
+uint8_t* zir_foreign_proof__calloc(size_t count, size_t size) ZIRAN_ASM_SYMBOL("calloc");
+uint8_t* zir_foreign_proof__realloc(uint8_t* data, size_t size) ZIRAN_ASM_SYMBOL("realloc");
+void zir_foreign_proof__free(uint8_t* data) ZIRAN_ASM_SYMBOL("free");
 #include "ziran_compiler.h"
 static Spelled proof_C(String text) ZIRAN_MAYBE_UNUSED;
 static Long proof_CLong(String text) ZIRAN_MAYBE_UNUSED;

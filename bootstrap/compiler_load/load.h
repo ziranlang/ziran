@@ -160,6 +160,7 @@ typedef struct __type_60155c850f812a13 __type_60155c850f812a13;
 typedef void (*CacheExitHandler)(void);
 #endif
 #endif
+#include "foreign_ir.h"
 #include "ir.h"
 #include "parse_types.h"
 #include "package_resolve.h"

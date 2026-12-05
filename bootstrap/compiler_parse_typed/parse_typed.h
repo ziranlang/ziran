@@ -4,6 +4,8 @@
 
 #include <stdint.h>
 #include "zir_slice.h"
+#include "foreign_ir.h"
+#include "foreign.h"
 #include "ir.h"
 #include "parse_types.h"
 #include "parse_s14_types.h"

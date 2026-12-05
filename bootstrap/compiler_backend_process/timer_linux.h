@@ -2,9 +2,8 @@
 #ifndef ZIRAN_TIMER_LINUX_H
 #define ZIRAN_TIMER_LINUX_H
 
-#include <stdint.h>
-#include <stddef.h>
 #include <stdbool.h>
+#include "zir_string_types.h"
 #ifndef ZIRAN_TYPE_FORWARD_timer_linux_ClockValue
 #define ZIRAN_TYPE_FORWARD_timer_linux_ClockValue
 typedef struct timer_linux_ClockValue timer_linux_ClockValue;
@@ -19,16 +18,8 @@ struct timer_linux_ClockValue {
     ptrdiff_t seconds;
     ptrdiff_t nanoseconds;
 };
-#ifdef __APPLE__
-int32_t zir_foreign_timer_linux__ClockGetTimeRaw(int32_t clock, timer_linux_ClockValue* value) __asm__("_clock_gettime");
-#else
-int32_t zir_foreign_timer_linux__ClockGetTimeRaw(int32_t clock, timer_linux_ClockValue* value) __asm__("clock_gettime");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_timer_linux__ClockSleepRaw(int32_t clock, int32_t flags, timer_linux_ClockValue* request, timer_linux_ClockValue* remaining) __asm__("_clock_nanosleep");
-#else
-int32_t zir_foreign_timer_linux__ClockSleepRaw(int32_t clock, int32_t flags, timer_linux_ClockValue* request, timer_linux_ClockValue* remaining) __asm__("clock_nanosleep");
-#endif
+int32_t zir_foreign_timer_linux__ClockGetTimeRaw(int32_t clock, timer_linux_ClockValue* value) ZIRAN_ASM_SYMBOL("clock_gettime");
+int32_t zir_foreign_timer_linux__ClockSleepRaw(int32_t clock, int32_t flags, timer_linux_ClockValue* request, timer_linux_ClockValue* remaining) ZIRAN_ASM_SYMBOL("clock_nanosleep");
 int64_t MonotonicNanoseconds(void);
 int64_t MonotonicMilliseconds(void);
 timer_linux_ClockValue timer_linux_MakeClockValue(int64_t milliseconds);

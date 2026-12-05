@@ -35,6 +35,8 @@ typedef struct BakeParameter BakeParameter;
 typedef struct BakeGeneric BakeGeneric;
 #endif
 #endif
+#include "foreign_ir.h"
+#include "foreign.h"
 #include "ir.h"
 #include "parse_types.h"
 #include "modify.h"

@@ -17,6 +17,7 @@ typedef struct EffectFunction EffectFunction;
 typedef struct Spelled Spelled;
 #endif
 #endif
+#include "foreign.h"
 #include "ir.h"
 #include "services.h"
 #include "source_text.h"

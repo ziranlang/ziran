@@ -201,6 +201,8 @@ typedef int32_t (*GoGlobalRewrite)(ZirModule*, uint8_t*, uint8_t*, size_t, void*
 typedef void (*GoGlobalFieldRewrite)(ZirType*, uint8_t*, uint8_t*, size_t, void*);
 #endif
 #endif
+#include "foreign_ir.h"
+#include "foreign.h"
 #include "ir.h"
 #include "native_names.h"
 #include "go_asm.h"

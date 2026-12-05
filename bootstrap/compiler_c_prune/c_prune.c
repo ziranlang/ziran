@@ -5,21 +5,9 @@
 #define ZIRAN_C_PRUNE_H_PRIVATE 1
 #include "c_prune.h"
 #undef ZIRAN_C_PRUNE_H_PRIVATE
-#ifdef __APPLE__
-void zir_foreign_c_prune__Free(void* memory) __asm__("_free");
-#else
-void zir_foreign_c_prune__Free(void* memory) __asm__("free");
-#endif
-#ifdef __APPLE__
-int64_t zir_foreign_c_prune__SimdNamesFind(void* names, uint8_t* name, size_t length, int32_t add) __asm__("_SimdNamesFind");
-#else
-int64_t zir_foreign_c_prune__SimdNamesFind(void* names, uint8_t* name, size_t length, int32_t add) __asm__("SimdNamesFind");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_c_prune__PruneInlineText(uint8_t* stem, uint8_t* guard, int32_t vector_operations, uint8_t* declarations, uint8_t* bodies, void* simd) __asm__("_PruneInlineText");
-#else
-uint8_t* zir_foreign_c_prune__PruneInlineText(uint8_t* stem, uint8_t* guard, int32_t vector_operations, uint8_t* declarations, uint8_t* bodies, void* simd) __asm__("PruneInlineText");
-#endif
+void zir_foreign_c_prune__Free(void* memory) ZIRAN_ASM_SYMBOL("free");
+int64_t zir_foreign_c_prune__SimdNamesFind(void* names, uint8_t* name, size_t length, int32_t add) ZIRAN_ASM_SYMBOL("SimdNamesFind");
+uint8_t* zir_foreign_c_prune__PruneInlineText(uint8_t* stem, uint8_t* guard, int32_t vector_operations, uint8_t* declarations, uint8_t* bodies, void* simd) ZIRAN_ASM_SYMBOL("PruneInlineText");
 #include "ziran_compiler.h"
 static bool c_prune_Declares(int64_t kind) ZIRAN_MAYBE_UNUSED;
 static bool c_prune_WordByte(uint8_t c) ZIRAN_MAYBE_UNUSED;

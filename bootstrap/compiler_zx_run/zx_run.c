@@ -6,237 +6,54 @@
 #define ZIRAN_ZX_RUN_H_PRIVATE 1
 #include "zx_run.h"
 #undef ZIRAN_ZX_RUN_H_PRIVATE
+#include "foreign_ir.h"
 #include "foreign.h"
-#ifdef __APPLE__
-uint8_t* zir_foreign_zx_run__malloc(size_t size) __asm__("_malloc");
-#else
-uint8_t* zir_foreign_zx_run__malloc(size_t size) __asm__("malloc");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_zx_run__calloc(size_t count, size_t size) __asm__("_calloc");
-#else
-uint8_t* zir_foreign_zx_run__calloc(size_t count, size_t size) __asm__("calloc");
-#endif
-#ifdef __APPLE__
-void zir_foreign_zx_run__free(uint8_t* memory) __asm__("_free");
-#else
-void zir_foreign_zx_run__free(uint8_t* memory) __asm__("free");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zx_run__memcmp(uint8_t* a, uint8_t* b, size_t count) __asm__("_memcmp");
-#else
-int32_t zir_foreign_zx_run__memcmp(uint8_t* a, uint8_t* b, size_t count) __asm__("memcmp");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_zx_run__memset(uint8_t* dst, int32_t value, size_t count) __asm__("_memset");
-#else
-uint8_t* zir_foreign_zx_run__memset(uint8_t* dst, int32_t value, size_t count) __asm__("memset");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zx_run__strcmp(uint8_t* a, uint8_t* b) __asm__("_strcmp");
-#else
-int32_t zir_foreign_zx_run__strcmp(uint8_t* a, uint8_t* b) __asm__("strcmp");
-#endif
-#ifdef __APPLE__
-ptrdiff_t zir_foreign_zx_run__ftell(void* file) __asm__("_ftell");
-#else
-ptrdiff_t zir_foreign_zx_run__ftell(void* file) __asm__("ftell");
-#endif
-#ifdef __APPLE__
-size_t zir_foreign_zx_run__fread(uint8_t* data, size_t size, size_t count, void* file) __asm__("_fread");
-#else
-size_t zir_foreign_zx_run__fread(uint8_t* data, size_t size, size_t count, void* file) __asm__("fread");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zx_run__ferror(void* file) __asm__("_ferror");
-#else
-int32_t zir_foreign_zx_run__ferror(void* file) __asm__("ferror");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zx_run__fprintf(void* file, uint8_t* fmt, ...) __asm__("_fprintf");
-#else
-int32_t zir_foreign_zx_run__fprintf(void* file, uint8_t* fmt, ...) __asm__("fprintf");
-#endif
-#ifdef __APPLE__
-void zir_foreign_zx_run__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* fmt, ...) __asm__("_Diagnostic");
-#else
-void zir_foreign_zx_run__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* fmt, ...) __asm__("Diagnostic");
-#endif
-#ifdef __APPLE__
-void zir_foreign_zx_run__DiagnosticOutOfMemory(void) __asm__("_DiagnosticOutOfMemory");
-#else
-void zir_foreign_zx_run__DiagnosticOutOfMemory(void) __asm__("DiagnosticOutOfMemory");
-#endif
-#ifdef __APPLE__
-ZirSourceSpan zir_foreign_zx_run__Span(uint8_t* path, int32_t line, int32_t column) __asm__("_Span");
-#else
-ZirSourceSpan zir_foreign_zx_run__Span(uint8_t* path, int32_t line, int32_t column) __asm__("Span");
-#endif
-#ifdef __APPLE__
-ZirType* zir_foreign_zx_run__FindType(ZirModule* module, uint8_t* name, ZirModule** owner) __asm__("_FindType");
-#else
-ZirType* zir_foreign_zx_run__FindType(ZirModule* module, uint8_t* name, ZirModule** owner) __asm__("FindType");
-#endif
-#ifdef __APPLE__
-uint32_t zir_foreign_zx_run__ScalarWidth(uint8_t* type) __asm__("_ScalarWidthZiran");
-#else
-uint32_t zir_foreign_zx_run__ScalarWidth(uint8_t* type) __asm__("ScalarWidthZiran");
-#endif
-#ifdef __APPLE__
-ParameterCount* zir_foreign_zx_run__ParametersOf(uint8_t* text) __asm__("_ParametersOf");
-#else
-ParameterCount* zir_foreign_zx_run__ParametersOf(uint8_t* text) __asm__("ParametersOf");
-#endif
-#ifdef __APPLE__
-void zir_foreign_zx_run__Sha256Begin(Sha256* hash) __asm__("_Sha256Begin");
-#else
-void zir_foreign_zx_run__Sha256Begin(Sha256* hash) __asm__("Sha256Begin");
-#endif
-#ifdef __APPLE__
-void zir_foreign_zx_run__Sha256Add(Sha256* hash, uint8_t* data, size_t size) __asm__("_Sha256Add");
-#else
-void zir_foreign_zx_run__Sha256Add(Sha256* hash, uint8_t* data, size_t size) __asm__("Sha256Add");
-#endif
-#ifdef __APPLE__
-void zir_foreign_zx_run__Sha256End(Sha256* hash, uint8_t* digest) __asm__("_Sha256End");
-#else
-void zir_foreign_zx_run__Sha256End(Sha256* hash, uint8_t* digest) __asm__("Sha256End");
-#endif
-#ifdef __APPLE__
-LirExecProblem zir_foreign_zx_run__ZxBindConsole(LirExecInstance* instance, LirProgram* program, ZxConsole* console) __asm__("_ZxBindConsole");
-#else
-LirExecProblem zir_foreign_zx_run__ZxBindConsole(LirExecInstance* instance, LirProgram* program, ZxConsole* console) __asm__("ZxBindConsole");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zx_run__ZxConsoleFlush(ZxConsole* console) __asm__("_ZxConsoleFlush");
-#else
-int32_t zir_foreign_zx_run__ZxConsoleFlush(ZxConsole* console) __asm__("ZxConsoleFlush");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_zx_run__ZxExecProblemText(LirExecProblem problem) __asm__("_ZxExecProblemText");
-#else
-uint8_t* zir_foreign_zx_run__ZxExecProblemText(LirExecProblem problem) __asm__("ZxExecProblemText");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_zx_run__BundleInstantiateWithOptions(void* bundle, void* bindings, size_t count, zx_run_BundleInstanceOptions* options) __asm__("_BundleInstantiateWithOptions");
-#else
-void* zir_foreign_zx_run__BundleInstantiateWithOptions(void* bundle, void* bindings, size_t count, zx_run_BundleInstanceOptions* options) __asm__("BundleInstantiateWithOptions");
-#endif
-#ifdef __APPLE__
-size_t zir_foreign_zx_run__BundleCapabilityCount(void* bundle) __asm__("_BundleCapabilityCount");
-#else
-size_t zir_foreign_zx_run__BundleCapabilityCount(void* bundle) __asm__("BundleCapabilityCount");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_zx_run__BundleCapabilityModule(void* bundle, size_t index) __asm__("_BundleCapabilityModule");
-#else
-uint8_t* zir_foreign_zx_run__BundleCapabilityModule(void* bundle, size_t index) __asm__("BundleCapabilityModule");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_zx_run__BundleCapabilityFunction(void* bundle, size_t index) __asm__("_BundleCapabilityFunction");
-#else
-uint8_t* zir_foreign_zx_run__BundleCapabilityFunction(void* bundle, size_t index) __asm__("BundleCapabilityFunction");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zx_run__BundleInstanceRun(void* instance, int64_t* result, int32_t* has_result) __asm__("_BundleInstanceRun");
-#else
-int32_t zir_foreign_zx_run__BundleInstanceRun(void* instance, int64_t* result, int32_t* has_result) __asm__("BundleInstanceRun");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zx_run__BundleInstanceFailure(void* instance, uint8_t** message, size_t* length, int32_t* status) __asm__("_BundleInstanceFailure");
-#else
-int32_t zir_foreign_zx_run__BundleInstanceFailure(void* instance, uint8_t** message, size_t* length, int32_t* status) __asm__("BundleInstanceFailure");
-#endif
-#ifdef __APPLE__
-void zir_foreign_zx_run__BundleInstanceClose(void* instance) __asm__("_BundleInstanceClose");
-#else
-void zir_foreign_zx_run__BundleInstanceClose(void* instance) __asm__("BundleInstanceClose");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zx_run__ZxModuleProgramNeedsLoader(void* bundle) __asm__("_ZxModuleProgramNeedsLoader");
-#else
-int32_t zir_foreign_zx_run__ZxModuleProgramNeedsLoader(void* bundle) __asm__("ZxModuleProgramNeedsLoader");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_zx_run__ZxModuleLoaderOpenConfigured(ZxModuleLoaderConfig* config) __asm__("_ZxModuleLoaderOpenConfigured");
-#else
-void* zir_foreign_zx_run__ZxModuleLoaderOpenConfigured(ZxModuleLoaderConfig* config) __asm__("ZxModuleLoaderOpenConfigured");
-#endif
-#ifdef __APPLE__
-void zir_foreign_zx_run__ZxModuleLoaderClose(void* loader) __asm__("_ZxModuleLoaderClose");
-#else
-void zir_foreign_zx_run__ZxModuleLoaderClose(void* loader) __asm__("ZxModuleLoaderClose");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_zx_run__ZxModuleLoaderError(void* loader) __asm__("_ZxModuleLoaderError");
-#else
-uint8_t* zir_foreign_zx_run__ZxModuleLoaderError(void* loader) __asm__("ZxModuleLoaderError");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_zx_run__ZxModuleProgramOpen(void* loader, void* bundle, void* bindings, size_t count) __asm__("_ZxModuleProgramOpen");
-#else
-void* zir_foreign_zx_run__ZxModuleProgramOpen(void* loader, void* bundle, void* bindings, size_t count) __asm__("ZxModuleProgramOpen");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zx_run__ZxModuleProgramRun(void* program, int64_t* result, int32_t* has_result) __asm__("_ZxModuleProgramRun");
-#else
-int32_t zir_foreign_zx_run__ZxModuleProgramRun(void* program, int64_t* result, int32_t* has_result) __asm__("ZxModuleProgramRun");
-#endif
-#ifdef __APPLE__
-void zir_foreign_zx_run__ZxModuleProgramClose(void* program) __asm__("_ZxModuleProgramClose");
-#else
-void zir_foreign_zx_run__ZxModuleProgramClose(void* program) __asm__("ZxModuleProgramClose");
-#endif
-#ifdef __APPLE__
-int32_t zir_encoded_foreign_85caba0600d63d25____ziran_foreign_49(void* ziran_keyword___stream_0) __asm__("_fflush");
-#else
-int32_t zir_encoded_foreign_85caba0600d63d25____ziran_foreign_49(void* ziran_keyword___stream_0) __asm__("fflush");
-#endif
-#ifdef __APPLE__
-void* zir_encoded_foreign_85caba0600d63d25____ziran_foreign_50(void) __asm__("_CompilerStandardError");
-#else
-void* zir_encoded_foreign_85caba0600d63d25____ziran_foreign_50(void) __asm__("CompilerStandardError");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_encoded_foreign_85caba0600d63d25____ziran_foreign_51(uint8_t* ziran_keyword___s_0, int32_t ziran_keyword___c_0) __asm__("_strchr");
-#else
-uint8_t* zir_encoded_foreign_85caba0600d63d25____ziran_foreign_51(uint8_t* ziran_keyword___s_0, int32_t ziran_keyword___c_0) __asm__("strchr");
-#endif
-#ifdef __APPLE__
-void* zir_encoded_foreign_85caba0600d63d25____ziran_foreign_52(uint8_t* path, uint8_t* mode) __asm__("_fopen");
-#else
-void* zir_encoded_foreign_85caba0600d63d25____ziran_foreign_52(uint8_t* path, uint8_t* mode) __asm__("fopen");
-#endif
-#ifdef __APPLE__
-int32_t zir_encoded_foreign_85caba0600d63d25____ziran_foreign_53(void* stream, ptrdiff_t offset, int32_t whence) __asm__("_fseek");
-#else
-int32_t zir_encoded_foreign_85caba0600d63d25____ziran_foreign_53(void* stream, ptrdiff_t offset, int32_t whence) __asm__("fseek");
-#endif
-#ifdef __APPLE__
-int32_t zir_encoded_foreign_85caba0600d63d25____ziran_foreign_54(void* stream) __asm__("_fgetc");
-#else
-int32_t zir_encoded_foreign_85caba0600d63d25____ziran_foreign_54(void* stream) __asm__("fgetc");
-#endif
-#ifdef __APPLE__
-int32_t zir_encoded_foreign_85caba0600d63d25____ziran_foreign_55(void* stream) __asm__("_fclose");
-#else
-int32_t zir_encoded_foreign_85caba0600d63d25____ziran_foreign_55(void* stream) __asm__("fclose");
-#endif
-#ifdef __APPLE__
-size_t zir_encoded_foreign_85caba0600d63d25____ziran_foreign_56(uint8_t* ziran_keyword___s_0) __asm__("_strlen");
-#else
-size_t zir_encoded_foreign_85caba0600d63d25____ziran_foreign_56(uint8_t* ziran_keyword___s_0) __asm__("strlen");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_encoded_foreign_85caba0600d63d25____ziran_foreign_57(uint8_t* s, int32_t c) __asm__("_strrchr");
-#else
-uint8_t* zir_encoded_foreign_85caba0600d63d25____ziran_foreign_57(uint8_t* s, int32_t c) __asm__("strrchr");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_encoded_foreign_85caba0600d63d25____ziran_foreign_58(uint8_t* s, size_t count) __asm__("_strndup");
-#else
-uint8_t* zir_encoded_foreign_85caba0600d63d25____ziran_foreign_58(uint8_t* s, size_t count) __asm__("strndup");
-#endif
+uint8_t* zir_foreign_zx_run__malloc(size_t size) ZIRAN_ASM_SYMBOL("malloc");
+uint8_t* zir_foreign_zx_run__calloc(size_t count, size_t size) ZIRAN_ASM_SYMBOL("calloc");
+void zir_foreign_zx_run__free(uint8_t* memory) ZIRAN_ASM_SYMBOL("free");
+int32_t zir_foreign_zx_run__memcmp(uint8_t* a, uint8_t* b, size_t count) ZIRAN_ASM_SYMBOL("memcmp");
+uint8_t* zir_foreign_zx_run__memset(uint8_t* dst, int32_t value, size_t count) ZIRAN_ASM_SYMBOL("memset");
+ptrdiff_t zir_foreign_zx_run__ftell(void* file) ZIRAN_ASM_SYMBOL("ftell");
+size_t zir_foreign_zx_run__fread(uint8_t* data, size_t size, size_t count, void* file) ZIRAN_ASM_SYMBOL("fread");
+int32_t zir_foreign_zx_run__ferror(void* file) ZIRAN_ASM_SYMBOL("ferror");
+int32_t zir_foreign_zx_run__fprintf(void* file, uint8_t* fmt, ...) ZIRAN_ASM_SYMBOL("fprintf");
+void zir_foreign_zx_run__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* fmt, ...) ZIRAN_ASM_SYMBOL("Diagnostic");
+ZirSourceSpan zir_foreign_zx_run__Span(uint8_t* path, int32_t line, int32_t column) ZIRAN_ASM_SYMBOL("Span");
+uint32_t zir_foreign_zx_run__ScalarWidth(uint8_t* type) ZIRAN_ASM_SYMBOL("ScalarWidthZiran");
+ParameterCount* zir_foreign_zx_run__ParametersOf(uint8_t* text) ZIRAN_ASM_SYMBOL("ParametersOf");
+void zir_foreign_zx_run__Sha256Begin(Sha256* hash) ZIRAN_ASM_SYMBOL("Sha256Begin");
+void zir_foreign_zx_run__Sha256Add(Sha256* hash, uint8_t* data, size_t size) ZIRAN_ASM_SYMBOL("Sha256Add");
+void zir_foreign_zx_run__Sha256End(Sha256* hash, uint8_t* digest) ZIRAN_ASM_SYMBOL("Sha256End");
+LirExecProblem zir_foreign_zx_run__ZxBindConsole(LirExecInstance* instance, LirProgram* program, ZxConsole* console) ZIRAN_ASM_SYMBOL("ZxBindConsole");
+int32_t zir_foreign_zx_run__ZxConsoleFlush(ZxConsole* console) ZIRAN_ASM_SYMBOL("ZxConsoleFlush");
+uint8_t* zir_foreign_zx_run__ZxExecProblemText(LirExecProblem problem) ZIRAN_ASM_SYMBOL("ZxExecProblemText");
+void* zir_foreign_zx_run__BundleInstantiateWithOptions(void* bundle, void* bindings, size_t count, zx_run_BundleInstanceOptions* options) ZIRAN_ASM_SYMBOL("BundleInstantiateWithOptions");
+size_t zir_foreign_zx_run__BundleCapabilityCount(void* bundle) ZIRAN_ASM_SYMBOL("BundleCapabilityCount");
+uint8_t* zir_foreign_zx_run__BundleCapabilityModule(void* bundle, size_t index) ZIRAN_ASM_SYMBOL("BundleCapabilityModule");
+uint8_t* zir_foreign_zx_run__BundleCapabilityFunction(void* bundle, size_t index) ZIRAN_ASM_SYMBOL("BundleCapabilityFunction");
+int32_t zir_foreign_zx_run__BundleInstanceRun(void* instance, int64_t* result, int32_t* has_result) ZIRAN_ASM_SYMBOL("BundleInstanceRun");
+int32_t zir_foreign_zx_run__BundleInstanceFailure(void* instance, uint8_t** message, size_t* length, int32_t* status) ZIRAN_ASM_SYMBOL("BundleInstanceFailure");
+void zir_foreign_zx_run__BundleInstanceClose(void* instance) ZIRAN_ASM_SYMBOL("BundleInstanceClose");
+int32_t zir_foreign_zx_run__ZxModuleProgramNeedsLoader(void* bundle) ZIRAN_ASM_SYMBOL("ZxModuleProgramNeedsLoader");
+void* zir_foreign_zx_run__ZxModuleLoaderOpenConfigured(ZxModuleLoaderConfig* config) ZIRAN_ASM_SYMBOL("ZxModuleLoaderOpenConfigured");
+void zir_foreign_zx_run__ZxModuleLoaderClose(void* loader) ZIRAN_ASM_SYMBOL("ZxModuleLoaderClose");
+uint8_t* zir_foreign_zx_run__ZxModuleLoaderError(void* loader) ZIRAN_ASM_SYMBOL("ZxModuleLoaderError");
+void* zir_foreign_zx_run__ZxModuleProgramOpen(void* loader, void* bundle, void* bindings, size_t count) ZIRAN_ASM_SYMBOL("ZxModuleProgramOpen");
+int32_t zir_foreign_zx_run__ZxModuleProgramRun(void* program, int64_t* result, int32_t* has_result) ZIRAN_ASM_SYMBOL("ZxModuleProgramRun");
+void zir_foreign_zx_run__ZxModuleProgramClose(void* program) ZIRAN_ASM_SYMBOL("ZxModuleProgramClose");
+int32_t zir_encoded_foreign_85caba0600d63d25____ziran_foreign_48(void* ziran_keyword___stream_0) ZIRAN_ASM_SYMBOL("fflush");
+void* zir_encoded_foreign_85caba0600d63d25____ziran_foreign_49(void) ZIRAN_ASM_SYMBOL("CompilerStandardError");
+uint8_t* zir_encoded_foreign_85caba0600d63d25____ziran_foreign_50(uint8_t* ziran_keyword___s_0, int32_t ziran_keyword___c_0) ZIRAN_ASM_SYMBOL("strchr");
+void* zir_encoded_foreign_85caba0600d63d25____ziran_foreign_51(uint8_t* path, uint8_t* mode) ZIRAN_ASM_SYMBOL("fopen");
+int32_t zir_encoded_foreign_85caba0600d63d25____ziran_foreign_52(void* stream, ptrdiff_t offset, int32_t whence) ZIRAN_ASM_SYMBOL("fseek");
+void zir_encoded_foreign_85caba0600d63d25____ziran_foreign_53(void) ZIRAN_ASM_SYMBOL("DiagnosticOutOfMemory");
+int32_t zir_encoded_foreign_85caba0600d63d25____ziran_foreign_54(void* stream) ZIRAN_ASM_SYMBOL("fgetc");
+int32_t zir_encoded_foreign_85caba0600d63d25____ziran_foreign_55(void* stream) ZIRAN_ASM_SYMBOL("fclose");
+size_t zir_encoded_foreign_85caba0600d63d25____ziran_foreign_56(uint8_t* ziran_keyword___s_0) ZIRAN_ASM_SYMBOL("strlen");
+int32_t zir_encoded_foreign_85caba0600d63d25____ziran_foreign_57(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0) ZIRAN_ASM_SYMBOL("strcmp");
+uint8_t* zir_encoded_foreign_85caba0600d63d25____ziran_foreign_58(uint8_t* s, int32_t c) ZIRAN_ASM_SYMBOL("strrchr");
+uint8_t* zir_encoded_foreign_85caba0600d63d25____ziran_foreign_59(uint8_t* s, size_t count) ZIRAN_ASM_SYMBOL("strndup");
+ZirType* zir_encoded_foreign_85caba0600d63d25____ziran_foreign_60(ZirModule* module, uint8_t* name, ZirModule** owner) ZIRAN_ASM_SYMBOL("FindType");
 #include "ziran_compiler.h"
 static uint8_t* zx_run_CStr(String s) ZIRAN_MAYBE_UNUSED;
 static uint8_t* zx_run_TextData(String* s) ZIRAN_MAYBE_UNUSED;
@@ -448,7 +265,7 @@ ZxExecRunProgram(LirProgram* program, LirExecLimits limits, int32_t heap_report)
     }
     int32_t status = value_51;
     if (((LirExecProblem)(result.problem)) != LirExecProblem_None) {
-        zir_encoded_foreign_85caba0600d63d25____ziran_foreign_49((void *)0);
+        zir_encoded_foreign_85caba0600d63d25____ziran_foreign_48((void *)0);
         String problem = exec_LirExecProblemName((LirExecProblem)(result.problem));
         uint8_t* text = zir_foreign_zx_run__ZxExecProblemText((LirExecProblem)(result.problem));
         if (text == ((void *)0)) {
@@ -488,7 +305,7 @@ ZxExecRunProgram(LirProgram* program, LirExecLimits limits, int32_t heap_report)
         zir_foreign_zx_run__Diagnostic(value_56, value_60, value_64, value_67, value_68, value_70, result.function, result.block, result.instruction, result.origin, result.trap, result.work_remaining, result.fuel_remaining);
         status = failed;
     } else if (heap_report != 0) {
-        void* value_73 = zir_encoded_foreign_85caba0600d63d25____ziran_foreign_50();
+        void* value_73 = zir_encoded_foreign_85caba0600d63d25____ziran_foreign_49();
         String value_74 = StringLiteral("heap: %lld live blocks\n");
         uint8_t* value_75 = (void *)0;
         {
@@ -497,7 +314,7 @@ ZxExecRunProgram(LirProgram* program, LirExecLimits limits, int32_t heap_report)
         }
         zir_foreign_zx_run__fprintf(value_73, value_75, exec_LirExecHeapLive(&(instance)));
     }
-    zir_encoded_foreign_85caba0600d63d25____ziran_foreign_49((void *)0);
+    zir_encoded_foreign_85caba0600d63d25____ziran_foreign_48((void *)0);
     exec_LirExecInstanceClose(&(instance));
     exec_LirExecPlanFree(&(plan));
     int32_t value_78 = status;
@@ -680,7 +497,7 @@ int32_t
 ZxRunModuleImageParse(uint8_t* spec, ZxRunModuleImage* image)
 {
     (void)sizeof("ziran.c.export-root");
-    uint8_t* name_end = zir_encoded_foreign_85caba0600d63d25____ziran_foreign_51(spec, 61);
+    uint8_t* name_end = zir_encoded_foreign_85caba0600d63d25____ziran_foreign_50(spec, 61);
     if (name_end == ((void *)0) || name_end == spec) {
         return 0;
     }
@@ -691,7 +508,7 @@ ZxRunModuleImageParse(uint8_t* spec, ZxRunModuleImage* image)
         value_0 = (uint8_t*)(((size_t)(value_2) + value_3));
     }
     uint8_t* digest = value_0;
-    uint8_t* digest_end = zir_encoded_foreign_85caba0600d63d25____ziran_foreign_51(digest, 61);
+    uint8_t* digest_end = zir_encoded_foreign_85caba0600d63d25____ziran_foreign_50(digest, 61);
     bool value_4 = digest_end == ((void *)0);
     bool value_5 = value_4;
     if (!value_5) {
@@ -783,18 +600,18 @@ zx_run_ReadBounded(uint8_t* path, ptrdiff_t limit, size_t* size)
         String value_3 = value_0;
         value_1 = ((StaticText*)(&(value_3)))->data;
     }
-    void* stream = zir_encoded_foreign_85caba0600d63d25____ziran_foreign_52(path, value_1);
+    void* stream = zir_encoded_foreign_85caba0600d63d25____ziran_foreign_51(path, value_1);
     if (stream == ((void *)0)) {
         return (void *)0;
     }
     uint8_t* bytes = (void *)0;
     bool ok = false;
-    if (zir_encoded_foreign_85caba0600d63d25____ziran_foreign_53(stream, 0, 2) == 0) {
+    if (zir_encoded_foreign_85caba0600d63d25____ziran_foreign_52(stream, 0, 2) == 0) {
         ptrdiff_t length = zir_foreign_zx_run__ftell(stream);
-        if (length >= 0 && length <= limit && zir_encoded_foreign_85caba0600d63d25____ziran_foreign_53(stream, 0, 0) == 0) {
+        if (length >= 0 && length <= limit && zir_encoded_foreign_85caba0600d63d25____ziran_foreign_52(stream, 0, 0) == 0) {
             bytes = zir_foreign_zx_run__malloc((size_t)(length) + 1);
             if (bytes == ((void *)0)) {
-                zir_foreign_zx_run__DiagnosticOutOfMemory();
+                zir_encoded_foreign_85caba0600d63d25____ziran_foreign_53();
             } else {
                 bool value_4 = zir_foreign_zx_run__fread(bytes, 1, (size_t)(length), stream) == (size_t)(length);
                 bool value_5 = value_4 && zir_encoded_foreign_85caba0600d63d25____ziran_foreign_54(stream) < 0;
@@ -839,7 +656,7 @@ zx_run_ResolveMappedImage(void* context, uint8_t* path, ZxModuleImage* image)
             String value_10 = value_7;
             value_8 = ((StaticText*)(&(value_10)))->data;
         }
-        bool value_11 = zir_foreign_zx_run__strcmp(value_3, value_8) != 0;
+        bool value_11 = zir_encoded_foreign_85caba0600d63d25____ziran_foreign_57(value_3, value_8) != 0;
         value_1 = value_11;
     }
     if (value_1) {
@@ -928,7 +745,7 @@ zx_run_GuestRunOpen(void* bundle, uint8_t* path, uint8_t** arguments, size_t arg
     uint8_t* value_5 = zir_foreign_zx_run__calloc(total, sizeof(HostBinding));
     (*value_4) = (HostBinding*)(value_5);
     if (run->bindings == ((void *)0)) {
-        zir_foreign_zx_run__DiagnosticOutOfMemory();
+        zir_encoded_foreign_85caba0600d63d25____ziran_foreign_53();
         return false;
     }
     size_t bound = 0;
@@ -1035,7 +852,7 @@ ZxExecRunBundle(void* bundle, uint8_t* path, uint8_t** roots, size_t root_count,
         if (path == ((void *)0)) {
             value_17 = (void *)0;
         } else {
-            uint8_t* value_18 = zir_encoded_foreign_85caba0600d63d25____ziran_foreign_57(path, 47);
+            uint8_t* value_18 = zir_encoded_foreign_85caba0600d63d25____ziran_foreign_58(path, 47);
             value_17 = value_18;
         }
         uint8_t* slash = value_17;
@@ -1052,7 +869,7 @@ ZxExecRunBundle(void* bundle, uint8_t* path, uint8_t** roots, size_t root_count,
                 }
                 value_19 = value_20;
             }
-            directory = zir_encoded_foreign_85caba0600d63d25____ziran_foreign_58(path, value_19);
+            directory = zir_encoded_foreign_85caba0600d63d25____ziran_foreign_59(path, value_19);
             if (directory == ((void *)0)) {
                 ZirSourceSpan value_24 = {0};
                 {
@@ -1170,7 +987,7 @@ zx_run_PortableEntry(ZirProgram* program, uint8_t* module, uint8_t* function)
         int32_t m = range_first_2;
         if (m <= range_last_2) for (;;) {
             ZirModule* candidate = &(program->modules[m]);
-            if (zir_foreign_zx_run__strcmp(&(candidate->name[0]), module) != 0) {
+            if (zir_encoded_foreign_85caba0600d63d25____ziran_foreign_57(&(candidate->name[0]), module) != 0) {
                 if (m == range_last_2) {
                     break;
                 }
@@ -1182,7 +999,7 @@ zx_run_PortableEntry(ZirProgram* program, uint8_t* module, uint8_t* function)
                 int32_t range_last_7 = (int32_t)((uint32_t)(candidate->function_count) - 1u);
                 int32_t f = range_first_7;
                 if (f <= range_last_7) for (;;) {
-                    if (zir_foreign_zx_run__strcmp(&(((candidate->functions[f]).name)[0]), function) == 0) {
+                    if (zir_encoded_foreign_85caba0600d63d25____ziran_foreign_57(&(((candidate->functions[f]).name)[0]), function) == 0) {
                         owner = candidate;
                         entry = &(candidate->functions[f]);
                         break;
@@ -1234,7 +1051,7 @@ zx_run_PortableEntry(ZirProgram* program, uint8_t* module, uint8_t* function)
         value_5 = value_7;
     }
     uint8_t* result = value_5;
-    ZirType* enumeration = zir_foreign_zx_run__FindType(owner, result, (void *)0);
+    ZirType* enumeration = zir_encoded_foreign_85caba0600d63d25____ziran_foreign_60(owner, result, (void *)0);
     if (enumeration != ((void *)0) && enumeration->is_enum != 0) {
         uint8_t* value_10 = (void *)0;
         if ((enumeration->enum_backing)[0] != 0) {
@@ -1260,7 +1077,7 @@ zx_run_PortableEntry(ZirProgram* program, uint8_t* module, uint8_t* function)
             String value_21 = value_18;
             value_19 = ((StaticText*)(&(value_21)))->data;
         }
-        bool value_22 = zir_foreign_zx_run__strcmp(value_17, value_19) == 0;
+        bool value_22 = zir_encoded_foreign_85caba0600d63d25____ziran_foreign_57(value_17, value_19) == 0;
         value_16 = value_22;
     }
     bool value_23 = value_16;
@@ -1272,7 +1089,7 @@ zx_run_PortableEntry(ZirProgram* program, uint8_t* module, uint8_t* function)
             String value_28 = value_25;
             value_26 = ((StaticText*)(&(value_28)))->data;
         }
-        bool value_29 = zir_foreign_zx_run__strcmp(value_24, value_26) == 0;
+        bool value_29 = zir_encoded_foreign_85caba0600d63d25____ziran_foreign_57(value_24, value_26) == 0;
         value_23 = value_29;
     }
     return value_23;

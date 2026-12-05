@@ -58,13 +58,6 @@ MachineV7Image :: struct {
     entry: s32
 }
 
-MachineV7Result :: struct {
-    diagnostic: MachineDiagnostic
-    code_bytes: s64
-    relocations: s64
-    work: s64
-}
-
 MachineV7Owner :: struct {
     valid: bool
     image: MachineV7Image
@@ -3091,81 +3084,17 @@ Pass :: (state: *State) -> bool {
     if state.consumed != program.relocations.count { return Fail(state, .Relocation) }
     return true
 }
-Failure :: (problem: MachineProblem) -> MachineV7Result {
-    result := MachineV7Result.{diagnostic = NoDiagnostic()}
-    result.diagnostic.problem = problem
-    return result
-}
+PassProcedure :: #type (state: *State) -> bool;
 
-// Verifies and measures PROGRAM; with an OUTPUT, writes and publishes the
-// image there. Every diagnostic from verification, form checks or measuring
-// returns before OUTPUT is touched.
+// Target policy selects the shared ARM lifecycle. Measuring failures leave
+// OUTPUT untouched; PASS still owns every instruction and its diagnostic.
 Process :: (program: MachineProgram, limits: MachineLimits, output: *MachineV7Owner, verify: bool = true,
-    assembly: *LirProgram = null, features: u64 = 0, inline_fuel: bool = false) -> MachineV7Result {
-    if verify {
-        verified := MachineVerifySelfBuilt(program, limits)
-        if verified.problem != .None { return .{diagnostic = verified} }
-    }
-    if (program.target.arch != .ArmV7 || program.target.abi != .Aapcs32) ||
-        (program.target.os != .Linux && program.target.os != .Android) {
-        return Failure(.UnsupportedTarget)
-    }
-    layout: Layout
-    defer LayoutFree(*layout)
-    instructions: Vec(MachineV7Range)
-    defer VecFree(instructions)
-    functions: Vec(MachineV7Function)
-    defer VecFree(functions)
-    if !LayoutPrepare(program, *layout, *functions, *instructions) { return Failure(.Allocation) }
-    relocation_diagnostic := LayoutRelocations(program, layout.relocation_of[:])
-    if relocation_diagnostic.problem != .None { return .{diagnostic = relocation_diagnostic} }
-    limit := limits.bytes
-    if limit > CodeLimit { limit = CodeLimit }
-    state := State.{program = program, writer = .{limit = limit}, diagnostic = NoDiagnostic(),
-        remaining = limits.work,
-        functions = functions[:], block_begin = layout.block_begin[:],
-        instructions = instructions[:],
-        relocation_of = layout.relocation_of[:],
-        function = MachineNoId, block = MachineNoId, instruction = MachineNoId,
-        flags_value = MachineNoId, assembly = assembly, features = features, inline_fuel = inline_fuel}
-    if !Pass(*state) { return .{diagnostic = state.diagnostic, work = state.used} }
-    measured := MachineV7Result.{diagnostic = state.diagnostic, code_bytes = state.writer.at,
-        relocations = state.relocation_count, work = state.used}
-    if output == null { return measured }
-
-    MachineV7Free(output)
-    if !VecResizeBounded(output.code, measured.code_bytes, measured.code_bytes) ||
-        !VecResizeBounded(output.relocations, measured.relocations, measured.relocations) {
-        MachineV7Free(output)
-        return Failure(.Allocation)
-    }
-    // Transfer measured function records before writing; STATE keeps the same view.
-    VecSwap(output.functions, functions)
-    state.emit = true
-    state.writer = .{output = output.code[:], limit = limit}
-    state.relocations = output.relocations[:]
-    state.relocation_count = 0
-    state.consumed = 0
-    state.remaining = limits.work
-    state.used = 0
-    if !Pass(*state) || state.writer.at != measured.code_bytes || state.relocation_count != measured.relocations {
-        result := MachineV7Result.{diagnostic = state.diagnostic}
-        if result.diagnostic.problem == .None { result = Failure(.Instruction) }
-        MachineV7Free(output)
-        return result
-    }
-    // The writing pass no longer needs the layout: publish its ranges
-    // and block offsets directly, without allocation or copying.
-    VecSwap(output.instructions, instructions)
-    VecSwap(output.blocks, layout.block_begin)
-    output.image = .{code = output.code[:], functions = output.functions[:], blocks = output.blocks[:],
-        instructions = output.instructions[:], relocations = output.relocations[:], entry = program.entry}
-    if !BuildMachineImage(program, output, layout.relocation_of[:], limits) {
-        MachineV7Free(output)
-        return Failure(.Allocation)
-    }
-    output.valid = true
-    return measured
+    assembly: *LirProgram = null, features: u64 = 0, inline_fuel: bool = false) -> MachineEncodeResult {
+    pass: PassProcedure = Pass
+    supported := program.target.arch == .ArmV7 && program.target.abi == .Aapcs32 &&
+        (program.target.os == .Linux || program.target.os == .Android)
+    return Encode.ArmProcess(program, limits, output, State.{}, supported,
+        pass, verify, assembly, features, inline_fuel)
 }
 
 #scope_export
@@ -3186,26 +3115,26 @@ MachineV7Validate :: (program: MachineProgram, limits: MachineLimits) -> Machine
     return Process(program, limits, null).diagnostic
 }
 
-MachineV7Measure :: (program: MachineProgram, limits: MachineLimits) -> MachineV7Result {
+MachineV7Measure :: (program: MachineProgram, limits: MachineLimits) -> MachineEncodeResult {
     return Process(program, limits, null)
 }
 
 // Publishes the encoded image in OUTPUT. A diagnostic from verification,
 // form checks or measuring leaves OUTPUT exactly as it was.
 MachineV7Encode :: (program: MachineProgram, limits: MachineLimits, output: *MachineV7Owner) -> MachineDiagnostic {
-    if output == null { return Failure(.Owner).diagnostic }
+    if output == null { return Encode.EncoderFailure(.Owner).diagnostic }
     return Process(program, limits, output).diagnostic
 }
 
 // MachineV7Encode for the program RegAllocAllocate just published, which it
 // verified, so it is not verified again.
 MachineV7EncodeAllocated :: (program: MachineProgram, limits: MachineLimits, output: *MachineV7Owner) -> MachineDiagnostic {
-    if output == null { return Failure(.Owner).diagnostic }
+    if output == null { return Encode.EncoderFailure(.Owner).diagnostic }
     return Process(program, limits, output, false).diagnostic
 }
 
 MachineV7EncodeAssembly :: (program: MachineProgram, limits: MachineLimits, output: *MachineV7Owner,
     assembly: *LirProgram, features: u64, fuel: bool) -> MachineDiagnostic {
-    if output == null { return Failure(.Owner).diagnostic }
+    if output == null { return Encode.EncoderFailure(.Owner).diagnostic }
     return Process(program, limits, output, false, assembly, features, fuel).diagnostic
 }

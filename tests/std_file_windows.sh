@@ -13,8 +13,8 @@ trap 'rm -rf "$work"' EXIT HUP INT TERM
 
 "$compiler" --no-main --root "$root" --module-path "$root/std" \
     --define _WIN32 -o "$work/gen" "$root/tests/std_file_windows.zi"
-grep -q '__asm__("CreateFileW")' "$work/gen/file_linux.c"
-if grep -q '__asm__("\(open\|pread\|renameat2\|mmap\)")' "$work/gen/file_linux.c" \
+grep -q 'ZIRAN_ASM_SYMBOL("CreateFileW")' "$work/gen/file_linux.c"
+if grep -q 'ZIRAN_ASM_SYMBOL("\(open\|pread\|renameat2\|mmap\)")' "$work/gen/file_linux.c" \
     "$work/gen/mapped_file_linux.c"; then
     echo 'the Windows file modules still call POSIX' >&2; exit 1
 fi

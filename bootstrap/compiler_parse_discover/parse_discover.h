@@ -14,6 +14,8 @@ typedef struct Results__string__s64 Results__string__s64;
 typedef struct OwnedCallableBuffers OwnedCallableBuffers;
 #endif
 #endif
+#include "foreign_ir.h"
+#include "foreign.h"
 #include "ir.h"
 #include "parse_types.h"
 #include "parse_s14_types.h"

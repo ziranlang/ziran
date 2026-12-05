@@ -1,10 +1,9 @@
 # Compiler structure and efficiency
 
-The layout baseline on 2026-12-04 had 222 maintained Ziran files and 205,025
-physical lines. This count includes comments and blanks; it excludes tests,
-generated bootstrap C, runtime C, tools outside `cmd/compiler`, and the
-standard library. Moving the files changed navigation, not that count or
-compiler speed. The implementation and remaining work below concern sharing.
+`cmd/compiler/` has 250 maintained Ziran files and 206,445 physical lines.
+This count includes comments and blanks; it excludes tests, generated bootstrap
+C, runtime C, command entry points outside `cmd/compiler`, and the standard
+library. The implementation and remaining work below concern sharing.
 
 ## Source map
 
@@ -15,31 +14,31 @@ cmd/
 ├── zi2c.zi, zi2go.zi, zi2ts.zi, zi2zx.zi, ...  command entry points
 ├── c2zi/, go2zi/, ts2zi/                      source converters
 └── compiler/                                 files    lines
-    ├── check/                                   13   25,832
-    ├── frontend/                                23   25,778
-    ├── targets/                                 16   19,516
+    ├── check/                                  13    26,253
+    ├── frontend/                               26    26,431
+    ├── targets/                                16    18,437
     │   ├── x86_64/
     │   ├── aarch64/
     │   ├── armv7/
     │   └── arm/                         shared ARM byte writer
-    ├── ir/                                      10   19,442
-    ├── c/                                       14   18,599
-    ├── machine/                                 21   15,957
-    ├── runtime/                                 13   14,024
-    ├── semantic/                                39    9,227
-    ├── ts/                                       7    8,151
-    ├── go/                                       4    7,755
-    ├── loader/                                   8    6,299
-    ├── opt/                                     12    6,054
-    ├── host/                                     8    5,136
-    ├── wasm/                                     7    4,756
-    ├── link/                                     6    4,707
-    ├── support/                                  3    4,509
-    ├── laws/                                     4    3,554
-    ├── tools/                                    5    2,228
-    ├── cache/                                    2    1,676
-    ├── objects/                                  2    1,521
-    └── learning/                                 5      304
+    ├── ir/                                     10    19,624
+    ├── c/                                      14    18,358
+    ├── machine/                                22    16,031
+    ├── runtime/                                13    14,021
+    ├── semantic/                               60    13,357
+    ├── ts/                                      7     8,665
+    ├── go/                                      4     7,644
+    ├── loader/                                  8     6,332
+    ├── opt/                                    12     6,054
+    ├── host/                                    9     5,361
+    ├── wasm/                                    7     4,754
+    ├── link/                                    6     4,606
+    ├── support/                                 4       955
+    ├── laws/                                    4     3,570
+    ├── tools/                                   5     2,205
+    ├── cache/                                   2     1,670
+    ├── objects/                                 3     1,813
+    └── learning/                                5       304
 ```
 
 `ts/` holds TypeScript export and request integration; the separate `ts2zi/`
@@ -61,6 +60,13 @@ from runtime `parse_*` functions; `ir_serial` avoids the handwritten runtime
 `zir_serial.h`. Generated bootstrap root
 directory IDs remain stable; their actual C/header filenames use the new
 module names.
+
+`host/foreign.zi` owns common primitive C and compiler-runtime bindings.
+`host/foreign_ir.zi` adds bindings to canonical frontend IR types without
+adding the frontend to the instruction engine. Bindings involving private
+parser or checker records, or differing signatures, remain beside their consumers.
+Generated C declarations share the platform-specific symbol prefix through
+`ZIRAN_ASM_SYMBOL`; runtime include analysis retains its header when needed.
 
 ## The shared lowering already exists
 
@@ -127,6 +133,12 @@ source-relocation lookup and image validation. Target adapters retain their
 existing relocation enums and field widths. This replaces three generated
 copies of the section builder; the small ARM adapter remains specialized for
 each encoder owner.
+
+The ARM encoders also share their complete verification, measure/write and
+publication lifecycle in `machine/encode.zi`, while each keeps its instruction
+pass and target checks. All native encoders return `MachineEncodeResult`;
+machine stages and container writers construct empty diagnostics through
+`MachineNoDiagnostic` in `machine_ir.zi`.
 
 The native and target-neutral views borrow one code buffer from the enclosing
 encoder owner. Instruction ranges are measured in their final record format;
@@ -345,7 +357,7 @@ whole-compiler timing claim.
 
 | Area | Evidence and proposed boundary | Acceptance |
 | --- | --- | --- |
-| Encoder lifecycle | Compact function layout, preparation, offset agreement, owner release/exchange and the shared section builder are implemented. Type-member layout and scalar normalization live in `machine_ir.zi`; both verifiers use its relocation predicates, and the 64-bit encoders share relocation consumption and scratch constraints through `encode.zi`. The encoders still repeat some target-specific measure/write orchestration. Share remaining orchestration only where target state and failure ownership remain explicit. | Identical deterministic images, error locations, size limits and failed-output ownership behavior on all three targets. Measure net source reduction after paying for shared helpers. |
+| Encoder lifecycle | Compact function layout, preparation, offset agreement, owner release/exchange and the shared section builder are implemented. Type-member layout and scalar normalization live in `machine_ir.zi`; both verifiers use its relocation predicates, and the 64-bit encoders share relocation consumption and scratch constraints through `encode.zi`. The ARM measure/write lifecycle, native result record and empty diagnostic constructor are shared. x86-64 keeps its cold-trap and inline-frame orchestration. Share further orchestration only where target state and failure ownership remain explicit. | Identical deterministic images, error locations, size limits and failed-output ownership behavior on all three targets. Measure net source reduction after paying for shared helpers. |
 | Image planning | Canonical function/global offsets, section validation, global initializers, static ARM data/fuel/trap state and ARM segment/text planning are shared. Further common container work should move only where it removes net duplication after paying for target hooks. `x86_image.zi` retains its dynamic linking, archives and host policy. | Preserve page alignment, permissions, zero fill, initialization order and relocation overflow rejection. Keep current dynamic linking and foreign-call support where implemented. |
 | Instruction descriptions | Parameter, vector, print and SIMD records, lane/operation IDs and shape kinds now have one definition in `ir.zi`; parameter-tail access also lives there. Width/sign/opcode decisions still recur in the target encoders and inline-assembly validation. Use shared descriptors for operand roles, legal widths and effects, with per-target encoding forms. Extend the current `MachineOpcode`, ABI and SIMD metadata instead of creating another semantics model. | Existing encoder and malformed-input cases remain equivalent; measure generated tables as well as handwritten source and build cost. Keep allocator and post-allocation verifier independent. |
 | Checked source export | C has separate expression/statement emitters, while `go_backend.zi` and `ts_source.zi` own large traversals. `portable_body.zi` already shares some body handling. Native lowering and C range analysis share the IR depth-first expression walker; exporters use the same parameter records. Extend it for control-flow walking and checked evaluation order; keep language-specific type spelling, integer rules, exceptions and runtime operations in their respective folders. | Existing C/Go/TS execution, source maps and supported roundtrip fixed points retain their behavior. Do not route source exporters through machine IR or erase language-specific semantics. |

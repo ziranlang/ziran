@@ -1,3 +1,4 @@
+#import, file "../host/foreign.zi";
 // Named-law rules over checked IR: effect classes and effect-law evaluation.
 // C keeps the remaining law evaluation and parallel-region checks.
 IR :: #import, file "../ir/ir.zi";
@@ -7,7 +8,6 @@ Text :: #import, file "../support/source_text.zi";
 #scope_file
 compiler :: #system_library "ziran";
 AllocateOrExit :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
-CompilerFree :: (memory: *void) #foreign compiler "CompilerFree";
 
 EffectFunction :: struct {
     fn: *IR.ZirFunction

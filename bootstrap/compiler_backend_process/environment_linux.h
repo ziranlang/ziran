@@ -77,11 +77,7 @@ struct __type_9f5455d017f855f3 {
     ArgumentFailure error;
 };
 #endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_environment_linux__EnvironmentValueRaw(uint8_t* name) __asm__("_getenv");
-#else
-uint8_t* zir_foreign_environment_linux__EnvironmentValueRaw(uint8_t* name) __asm__("getenv");
-#endif
+uint8_t* zir_foreign_environment_linux__EnvironmentValueRaw(uint8_t* name) ZIRAN_ASM_SYMBOL("getenv");
 __type_1da6ca1b906259e1 environment_linux_BoundedHostText(uint8_t* value, Slice output);
 __type_1da6ca1b906259e1 EnvironmentRead(String name, Slice output);
 __type_4b8e91f1fe7720dd EnvironmentRange(String name, int64_t minimum, int64_t maximum, Slice input);

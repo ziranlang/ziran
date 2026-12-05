@@ -99,7 +99,7 @@ ResizeOp :: (b: *Builder, result: s32, pointer: s32, old_count: s32, new_count: 
 }
 
 Apply :: (b: *Builder, mode: Mode, owner: *A64.MachineA64Owner, limits: MachineLimits,
-    executable: bool = true) -> A64.MachineA64Result {
+    executable: bool = true) -> MachineEncodeResult {
     program := MachineProgram.{version = MachineVersion, target = b.target, text = b.text[:], types = b.types[:],
         type_ids = b.type_ids[:],
         globals = b.globals[:], functions = b.functions[:], blocks = b.blocks[:], virtuals = b.virtuals[:],

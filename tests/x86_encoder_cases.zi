@@ -76,7 +76,7 @@ CallTo :: (b: *Builder, callee: s32, callable: s32, callable_value: s32, result:
     return id
 }
 
-Apply :: (b: *Builder, mode: Mode, owner: *X64.MachineX64Owner, limits: MachineLimits) -> X64.MachineX64Result {
+Apply :: (b: *Builder, mode: Mode, owner: *X64.MachineX64Owner, limits: MachineLimits) -> MachineEncodeResult {
     program := MachineProgram.{version = MachineVersion, target = b.target, text = b.text[:], types = b.types[:],
         type_ids = b.type_ids[:],
         globals = b.globals[:], functions = b.functions[:], blocks = b.blocks[:], virtuals = b.virtuals[:],

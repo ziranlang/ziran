@@ -223,6 +223,7 @@ typedef struct __type_88bb7613258a5b92 __type_88bb7613258a5b92;
 typedef struct __type_b6ed2a24ff24e97f __type_b6ed2a24ff24e97f;
 #endif
 #endif
+#include "foreign_ir.h"
 #include "ir.h"
 #include "lowered_ir.h"
 #include "services.h"

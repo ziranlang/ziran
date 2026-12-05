@@ -3,6 +3,7 @@
 #define ZIRAN_TARGET_BRIDGE_H
 
 #include <stdint.h>
+#include "foreign_ir.h"
 #include "ir.h"
 #include "type.h"
 #include "check_types.h"

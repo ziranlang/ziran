@@ -4,16 +4,9 @@
 #define ZIRAN_LAW_H_PRIVATE 1
 #include "law.h"
 #undef ZIRAN_LAW_H_PRIVATE
-#ifdef __APPLE__
-void* zir_foreign_law__AllocateOrExit(size_t size) __asm__("_AllocateOrExit");
-#else
-void* zir_foreign_law__AllocateOrExit(size_t size) __asm__("AllocateOrExit");
-#endif
-#ifdef __APPLE__
-void zir_foreign_law__CompilerFree(void* memory) __asm__("_CompilerFree");
-#else
-void zir_foreign_law__CompilerFree(void* memory) __asm__("CompilerFree");
-#endif
+#include "foreign.h"
+void* zir_foreign_law__AllocateOrExit(size_t size) ZIRAN_ASM_SYMBOL("AllocateOrExit");
+void zir_encoded_foreign_126583191dc1cb6b____ziran_foreign_6(void* memory) ZIRAN_ASM_SYMBOL("CompilerFree");
 #include "ziran_compiler.h"
 static int32_t law_Rank(String name) ZIRAN_MAYBE_UNUSED;
 static String law_RankName(int32_t rank) ZIRAN_MAYBE_UNUSED;
@@ -737,7 +730,7 @@ DeriveEffectClasses(ZirProgram** programs, int32_t count)
         }
     }
     {
-        zir_foreign_law__CompilerFree((void*)(functions));
-        zir_foreign_law__CompilerFree((void*)(callees));
+        zir_encoded_foreign_126583191dc1cb6b____ziran_foreign_6((void*)(functions));
+        zir_encoded_foreign_126583191dc1cb6b____ziran_foreign_6((void*)(callees));
     }
 }

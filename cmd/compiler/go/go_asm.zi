@@ -1,3 +1,4 @@
+#import, file "../host/foreign_ir.zi";
 // Plan Go assembly sites and emit direct ABI0 and cgo companions.
 // Unsupported variants retain their checked Go body. Pointer-bearing storage
 // stays on that path until a pinning and lifetime contract can represent it.
@@ -30,8 +31,6 @@ GoAssembly :: struct {
 libc :: #system_library "libc";
 compiler :: #system_library "ziran";
 AllocateOrExit :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
-ArrayAbiName :: (fn: *IR.ZirFunction, parameter: s32, out: *u8, size: usize) #foreign compiler "ArrayAbiName";
-ArrayElementType :: (type: *u8, element: *u8, element_size: usize, capacity: *s32) -> s32 #foreign compiler "ArrayElementType";
 AssemblyInputNeedsStorage :: (constraint: *u8) -> s32 #foreign compiler "AssemblyInputNeedsStorage";
 AssemblyVariantNext :: (module: *IR.ZirModule, function: *IR.ZirFunction, statement: s32, cursor: **u8, variant: *X64.AssemblyVariant) -> s32 #foreign compiler "AssemblyVariantNext";
 Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, format: *u8, args: ..any) #foreign compiler "Diagnostic";
@@ -40,34 +39,23 @@ EmitAssemblyBlockHelpersAt :: (out: *void, module: *IR.ZirModule, function: *IR.
 EmitAssemblyBlockMapped :: (out: *void, module: *IR.ZirModule, function: *IR.ZirFunction, statement: s32, resolve: GoAssemblyOperandResolver, context: *void) -> s32 #foreign compiler "EmitAssemblyBlockMapped";
 EmitAssemblyTry :: (out: *void, module: *IR.ZirModule, function: *IR.ZirFunction, target: s32, result_type: *u8, available: *u8) #foreign compiler "EmitAssemblyTry";
 EmitAssemblyTryHelpers :: (out: *void, module: *IR.ZirModule, function: *IR.ZirFunction, target: s32, result_type: *u8, args: *u8, available: *u8) #foreign compiler "EmitAssemblyTryHelpers";
-CFindType :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.ZirType #foreign compiler "FindType";
-GeneratedOutputRecord :: (path: *u8) #foreign compiler "GeneratedOutputRecord";
 GoAmd64Close :: (plan: *X64.GoAmd64Plan) #foreign compiler "GoAmd64Close";
 GoAmd64Cpu :: (declarations: *void, instructions: *void, prefix: *u8) #foreign compiler "GoAmd64Cpu";
 GoAmd64Features :: (plan: *X64.GoAmd64Plan) -> u64 #foreign compiler "GoAmd64Features";
 GoAmd64Prepare :: (variant: *X64.AssemblyVariant, block: s32, by_value: s32, storage: *u8) -> *X64.GoAmd64Plan #foreign compiler "GoAmd64Prepare";
 GoAmd64Supported :: (plan: *X64.GoAmd64Plan) -> s32 #foreign compiler "GoAmd64Supported";
 GoAmd64Write :: (declarations: *void, instructions: *void, plan: *X64.GoAmd64Plan, name: *u8) #foreign compiler "GoAmd64Write";
-NativeGoFunctionName :: (programs: **IR.ZirProgram, count: s32, module: *IR.ZirModule, fn: *IR.ZirFunction, out: *u8, size: usize) #foreign compiler "NativeGoFunctionName";
-NativeGoNamesBegin :: () #foreign compiler "NativeGoNamesBegin";
-NativeGoNamesEnd :: () #foreign compiler "NativeGoNamesEnd";
-NativeGoType :: (module: *IR.ZirModule, type: *u8, out: *u8, size: usize) -> s32 #foreign compiler "NativeGoType";
-NativeTypeName :: (owner: *IR.ZirModule, type: *IR.ZirType, out: *u8, size: usize) #foreign compiler "NativeTypeName";
 ParametersOf :: (text: *u8) -> *IR.ZirParameters #foreign compiler "ParametersOf";
-ScalarType :: (type: *u8) -> *u8 #foreign compiler "ScalarType";
 TargetBindingName :: (fn: *IR.ZirFunction, target: s32, name: *u8, out: *u8, size: usize) #foreign compiler "TargetBindingName";
 TargetDefineName :: (module: *IR.ZirModule, target: s32, name: *u8, out: *u8, size: usize) #foreign compiler "TargetDefineName";
 TargetFieldName :: (record: *IR.ZirType, target: s32, name: *u8, out: *u8, size: usize) #foreign compiler "TargetFieldName";
 TargetGlobalName :: (module: *IR.ZirModule, target: s32, name: *u8, out: *u8, size: usize) #foreign compiler "TargetGlobalName";
-TypeNextField :: (record: *IR.ZirType, offset: *usize, field: *IR.ZirTypeField) -> s32 #foreign compiler "TypeNextField";
-camel_ident :: (s: *u8, dst: *u8, dst_size: usize) #foreign compiler "camel_ident";
 exit :: (__status: s32) #foreign libc "exit";
 ferror :: (__stream: *void) -> s32 #foreign libc "ferror";
 fprintf :: (__stream: *void, __format: *u8, args: ..any) -> s32 #foreign libc "fprintf";
 free :: (__ptr: *void) #foreign libc "free";
 memset :: (__s: *void, __c: s32, __n: usize) -> *void #foreign libc "memset";
 realloc :: (__ptr: *void, __size: usize) -> *void #foreign libc "realloc";
-strcmp :: (__s1: *u8, __s2: *u8) -> s32 #foreign libc "strcmp";
 
 StaticText :: struct { data: *u8; length: usize }
 CStr :: (s: string) -> *u8 { return (cast(*StaticText)(*s)).data }

@@ -62,6 +62,8 @@ typedef int32_t (*ZirGlobalTypeRewrite)(ZirModule*, uint8_t*, uint8_t*, size_t, 
 #define ZIRAN_CALLABLE_ZirGlobalFieldRewrite
 typedef void (*ZirGlobalFieldRewrite)(ZirType*, uint8_t*, uint8_t*, size_t, void*);
 #endif
+#include "foreign_ir.h"
+#include "foreign.h"
 #include "ir.h"
 #include "native_names.h"
 #include "c_emit.h"

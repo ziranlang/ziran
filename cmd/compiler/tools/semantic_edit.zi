@@ -1,3 +1,4 @@
+#import, file "../host/foreign_ir.zi";
 // Source editing for the zi-edit driver: open one .zi under a verified digest,
 // add byte or declaration edits, build and validate the candidate through the
 // real frontend, then replace the file atomically. POSIX flags and struct
@@ -31,7 +32,6 @@ free :: (memory: *void) #foreign libc "free";
 memcpy :: (output: *void, input: *void, count: usize) -> *void #foreign libc "memcpy";
 memcmp :: (left: *void, right: *void, count: usize) -> s32 #foreign libc "memcmp";
 memchr :: (data: *void, byte: s32, count: usize) -> *void #foreign libc "memchr";
-strcmp :: (left: *u8, right: *u8) -> s32 #foreign libc "strcmp";
 // File offsets are 64-bit even on Wasm32; buffer sizes and results follow
 // pointer width. Android exposes the large-file ABI through pread64.
 #if #defined(__ANDROID__) {
@@ -43,22 +43,14 @@ write :: (descriptor: s32, bytes: *void, count: usize) -> isize #foreign libc "w
 close :: (descriptor: s32) -> s32 #foreign libc "close";
 
 Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, format: *u8, arguments: ..any) #foreign compiler "Diagnostic";
-SetDiagnosticFormat :: (format: *u8) -> s32 #foreign compiler "SetDiagnosticFormat";
-DiagnosticJsonEnabled :: () -> s32 #foreign compiler "DiagnosticJsonEnabled";
 DocumentDigest :: (text: *u8, count: usize, output: *u8) #foreign compiler "DocumentDigest";
 DocumentForSpan :: (module: *IR.ZirModule, span: IR.ZirSourceSpan) -> *Check.ZirDocument #foreign compiler "DocumentForSpan";
 DocumentOffset :: (document: *Check.ZirDocument, line: s32, column: s32, offset: *usize) -> s32 #foreign compiler "DocumentOffset";
-SpanPath :: (span: IR.ZirSourceSpan) -> *u8 #foreign compiler "SpanPath";
-SemanticId :: (module: *IR.ZirModule, kind: *u8, name: *u8, signature: *u8, result: *u8, id: *u8) #foreign compiler "SemanticId";
-FunctionSemanticId :: (module: *IR.ZirModule, function: *IR.ZirFunction, id: *u8) #foreign compiler "FunctionSemanticId";
 LexerInit :: (lexer: *IR.ZirLexer, source: *void, path: *void) #foreign compiler "CompilerLexerInit";
-LexerNext :: (lexer: *IR.ZirLexer) -> IR.ZirToken #foreign compiler "LexerNext";
-LexerNextCode :: (lexer: *IR.ZirLexer) -> IR.ZirToken #foreign compiler "LexerNextCode";
 SourceOverlayBegin :: (path: *u8, source: *u8, count: usize) -> s32 #foreign compiler "SourceOverlayBegin";
 SourceOverlayRestrict :: (root: *u8, standard: *u8) #foreign compiler "SourceOverlayRestrict";
 SourceOverlayPermitRoot :: (root: *u8) -> s32 #foreign compiler "SourceOverlayPermitRoot";
 SourceOverlayEnd :: () #foreign compiler "SourceOverlayEnd";
-ToolchainStandardDirectory :: () -> *u8 #foreign compiler "ToolchainStandardDirectory";
 ProgramsLoadWithDefines :: (set: *IR.ProgramSet, root: *u8, module_paths: **u8, module_path_count: s32, defines: **u8, define_count: s32, inputs: **u8, input_count: s32) -> s32 #foreign compiler "ProgramsLoadWithDefines";
 ProgramsFree :: (set: *IR.ProgramSet) #foreign compiler "ProgramsFree";
 CheckCanonicalPrograms :: (programs: **IR.ZirProgram, count: s32, input_paths: **u8) -> s32 #foreign compiler "CheckCanonicalPrograms";

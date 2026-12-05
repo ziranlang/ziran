@@ -86,6 +86,7 @@ typedef void (*ImageRelease)(void*, uint8_t*, size_t);
 typedef int32_t (*ZxModuleResolve)(void*, uint8_t*, ZxModuleImage*);
 #endif
 #endif
+#include "foreign_ir.h"
 #include "ir.h"
 #include "lowered_ir.h"
 #include "exec.h"

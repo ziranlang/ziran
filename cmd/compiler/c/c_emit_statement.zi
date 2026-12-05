@@ -1,3 +1,5 @@
+#import, file "../host/foreign_ir.zi";
+#import, file "../host/foreign.zi";
 // Native C/Go statement, control-flow, parallel-region, switch, inline-call, and body emitter.
 using IR :: #import, file "../ir/ir.zi";
 using Native :: #import, file "../support/native_names.zi";
@@ -19,25 +21,11 @@ exit :: (status: s32) #foreign libc "exit";
 memcpy :: (dst: *void, src: *void, count: usize) -> *void #foreign libc "memcpy";
 memcmp :: (left: *void, right: *void, count: usize) -> s32 #foreign libc "memcmp";
 memset :: (dst: *void, value: s32, count: usize) -> *void #foreign libc "memset";
-strlen :: (s: *u8) -> usize #foreign libc "strlen";
-strcmp :: (a: *u8, b: *u8) -> s32 #foreign libc "strcmp";
-strncmp :: (a: *u8, b: *u8, n: usize) -> s32 #foreign libc "strncmp";
-strchr :: (s: *u8, c: s32) -> *u8 #foreign libc "strchr";
-strstr :: (haystack: *u8, needle: *u8) -> *u8 #foreign libc "strstr";
-snprintf :: (out: *u8, size: usize, fmt: *u8, args: ..any) -> s32 #foreign libc "snprintf";
 fprintf :: (stream: *void, fmt: *u8, args: ..any) -> s32 #foreign libc "fprintf";
-fputs :: (s: *u8, stream: *void) -> s32 #foreign libc "fputs";
-fputc :: (c: s32, stream: *void) -> s32 #foreign libc "fputc";
-tmpfile :: () -> *void #foreign libc "tmpfile";
 ftell :: (stream: *void) -> s64 #foreign libc "ftell";
-fclose :: (stream: *void) -> s32 #foreign libc "fclose";
 
 AllocateOrExit :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
 Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, fmt: *u8, args: ..any) #foreign compiler "Diagnostic";
-copy_text :: (dst: *u8, size: usize, src: *u8) #foreign compiler "copy_text";
-skip_ws :: (s: *u8) -> *u8 #foreign compiler "skip_ws";
-trim_in_place :: (s: *u8) -> *u8 #foreign compiler "trim_in_place";
-split_top_level :: (s: *u8, parts: *u8, max: s32, part_size: usize) -> s32 #foreign compiler "split_top_level";
 
 AssemblyOperandResolver :: #type (context: *void, operand: s32, out: *u8, size: usize) #c_call;
 EmitAssemblyBlockMapped :: (out: *void, module: *IR.ZirModule, fn: *IR.ZirFunction, statement: s32,
@@ -65,39 +53,17 @@ CParameters :: struct {
 }
 ParametersOf :: (text: *u8) -> *CParameters #foreign compiler "ParametersOf";
 
-ArrayElementType :: (type: *u8, element: *u8, size: usize, capacity: *s32) -> s32 #foreign compiler "ArrayElementType";
-SliceElementType :: (type: *u8, element: *u8, size: usize) -> s32 #foreign compiler "SliceElementType";
-ArrayValueType :: (type: *u8) -> s32 #foreign compiler "ArrayValueType";
-VecElementType :: (module: *IR.ZirModule, type: *u8, element: *u8, size: usize) -> s32 #foreign compiler "VecElementType";
-CFindType :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.ZirType #foreign compiler "FindType";
-TypeNextFieldShared :: (record: *IR.ZirType, offset: *usize, field: **IR.ZirTypeField) -> s32 #foreign compiler "TypeNextFieldShared";
-OwnedTextType :: (module: *IR.ZirModule, type: *u8) -> s32 #foreign compiler "OwnedTextType";
-BuiltinTypeName :: (name: *u8) -> s32 #foreign compiler "BuiltinTypeName";
-CResolveFunctionAt :: (module: *IR.ZirModule, name: *u8, source_path: *u8, owner: **IR.ZirModule, fn: **IR.ZirFunction) -> s32 #foreign compiler "ResolveFunctionAt";
-SpanPath :: (span: IR.ZirSourceSpan) -> *u8 #foreign compiler "SpanPath";
-CanEmitBody :: (module: *IR.ZirModule, fn: *IR.ZirFunction) -> s32 #foreign compiler "CanEmitBody";
-ZirIntegerLiteral :: (text: *u8, value: *u64) -> s32 #foreign compiler "ZirIntegerLiteral";
-DecodeStringLiteral :: (source: *u8, out: *u8, capacity: usize, length: *usize) -> s32 #foreign compiler "DecodeStringLiteral";
 EmitAssemblyBlock :: (out: *void, module: *IR.ZirModule, fn: *IR.ZirFunction, statement: s32, target: Native.ZirTarget) -> s32 #foreign compiler "EmitAssemblyBlock";
-AssemblyBlockOperands :: (fn: *IR.ZirFunction, statement: s32, names: **u8, types: **u8, max: s32, out_kinds: *s32) -> s32 #foreign compiler "AssemblyBlockOperands";
 
 // Emitter procedures linked from the expression, call and SIMD modules.
 emit_expr :: (e: *Emitter, index: s32, expected: *u8, out: *u8, size: usize) #foreign compiler "zir_emit_emit_expr";
-expression_calls :: (fn: *IR.ZirFunction, index: s32) -> s32 #foreign compiler "zir_emit_expression_calls";
 call_can_change :: (e: *Emitter, index: s32) -> s32 #foreign compiler "zir_emit_call_can_change";
 EmitSimdTier :: () -> *u8 #foreign compiler "zir_emit_EmitSimdTier";
 
 // From c_emit.zi.
-CCanonical :: (type: *u8) -> *u8 #foreign compiler "zir_emit_canonical";
-CWidth :: (type: *u8) -> s32 #foreign compiler "zir_emit_width";
-CEnumType :: (module: *IR.ZirModule, type: *u8) -> s32 #foreign compiler "zir_emit_enum_type";
-CRecordType :: (module: *IR.ZirModule, type: *u8) -> s32 #foreign compiler "zir_emit_record_type";
-CFieldRecord :: (module: *IR.ZirModule, type: *u8, owner: **IR.ZirModule) -> *IR.ZirType #foreign compiler "zir_emit_field_record";
 CSpelledFieldStore :: (target: Native.ZirTarget, record: *IR.ZirType, name: *u8, value: *u8, size: usize) #foreign compiler "zir_emit_spelled_field_store";
 CZeroValue :: (type: *u8, target: Native.ZirTarget) -> *u8 #foreign compiler "zir_emit_zero_value";
-CEmitterTypeContainsVec :: (module: *IR.ZirModule, type: *u8, depth: s32) -> s32 #foreign compiler "zir_emit_emitter_type_contains_vec";
 CTargetBindingName :: (fn: *IR.ZirFunction, target: Native.ZirTarget, name: *u8, out: *u8, size: usize) #foreign compiler "TargetBindingName";
-CTypeHasZeroArray :: (module: *IR.ZirModule, type: *u8) -> s32 #foreign compiler "TypeHasZeroArray";
 CArrayAbiName :: (fn: *IR.ZirFunction, parameter: s32, out: *u8, size: usize) #foreign compiler "ArrayAbiName";
 CNativeProgramMain :: (module: *IR.ZirModule, fn: *IR.ZirFunction) -> s32 #foreign compiler "NativeProgramMain";
 

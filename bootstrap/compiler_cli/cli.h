@@ -46,111 +46,22 @@ struct CommandOption {
     OptionValid valid;
 };
 extern uint8_t** command_module_paths;
-#ifdef __APPLE__
-uint8_t* zir_foreign_cli__getenv(uint8_t* name) __asm__("_getenv");
-#else
-uint8_t* zir_foreign_cli__getenv(uint8_t* name) __asm__("getenv");
-#endif
-#ifdef __APPLE__
-ptrdiff_t zir_foreign_cli__strtol(uint8_t* text, uint8_t** end, int32_t base) __asm__("_strtol");
-#else
-ptrdiff_t zir_foreign_cli__strtol(uint8_t* text, uint8_t** end, int32_t base) __asm__("strtol");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_cli__calloc(size_t count, size_t size) __asm__("_calloc");
-#else
-void* zir_foreign_cli__calloc(size_t count, size_t size) __asm__("calloc");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_cli__malloc(size_t size) __asm__("_malloc");
-#else
-void* zir_foreign_cli__malloc(size_t size) __asm__("malloc");
-#endif
-#ifdef __APPLE__
-void zir_foreign_cli__free(void* memory) __asm__("_free");
-#else
-void zir_foreign_cli__free(void* memory) __asm__("free");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_cli__atexit(ExitHandler handler) __asm__("_atexit");
-#else
-int32_t zir_foreign_cli__atexit(ExitHandler handler) __asm__("atexit");
-#endif
-#ifdef __APPLE__
-ptrdiff_t zir_foreign_cli__ftell(void* stream) __asm__("_ftell");
-#else
-ptrdiff_t zir_foreign_cli__ftell(void* stream) __asm__("ftell");
-#endif
-#ifdef __APPLE__
-size_t zir_foreign_cli__fread(void* output, size_t size, size_t count, void* stream) __asm__("_fread");
-#else
-size_t zir_foreign_cli__fread(void* output, size_t size, size_t count, void* stream) __asm__("fread");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_cli__ferror(void* stream) __asm__("_ferror");
-#else
-int32_t zir_foreign_cli__ferror(void* stream) __asm__("ferror");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_cli__strcmp(uint8_t* a, uint8_t* b) __asm__("_strcmp");
-#else
-int32_t zir_foreign_cli__strcmp(uint8_t* a, uint8_t* b) __asm__("strcmp");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_cli__memcpy(void* output, void* input, size_t count) __asm__("_memcpy");
-#else
-void* zir_foreign_cli__memcpy(void* output, void* input, size_t count) __asm__("memcpy");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_cli__SetDiagnosticFormat(uint8_t* format) __asm__("_SetDiagnosticFormat");
-#else
-int32_t zir_foreign_cli__SetDiagnosticFormat(uint8_t* format) __asm__("SetDiagnosticFormat");
-#endif
-#ifdef __APPLE__
-void zir_foreign_cli__DiagnosticOutOfMemory(void) __asm__("_DiagnosticOutOfMemory");
-#else
-void zir_foreign_cli__DiagnosticOutOfMemory(void) __asm__("DiagnosticOutOfMemory");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_cli__DiagnosticErrorCount(void) __asm__("_DiagnosticErrorCount");
-#else
-int32_t zir_foreign_cli__DiagnosticErrorCount(void) __asm__("DiagnosticErrorCount");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_cli__DiagnosticJsonEnabled(void) __asm__("_DiagnosticJsonEnabled");
-#else
-int32_t zir_foreign_cli__DiagnosticJsonEnabled(void) __asm__("DiagnosticJsonEnabled");
-#endif
-#ifdef __APPLE__
-void zir_foreign_cli__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* format, ...) __asm__("_Diagnostic");
-#else
-void zir_foreign_cli__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* format, ...) __asm__("Diagnostic");
-#endif
-#ifdef __APPLE__
-ZirSourceSpan zir_foreign_cli__Span(uint8_t* path, int32_t line, int32_t column) __asm__("_Span");
-#else
-ZirSourceSpan zir_foreign_cli__Span(uint8_t* path, int32_t line, int32_t column) __asm__("Span");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_cli__CompilerParseTargetOS(uint8_t* name, int32_t* os) __asm__("_CompilerParseTargetOS");
-#else
-int32_t zir_foreign_cli__CompilerParseTargetOS(uint8_t* name, int32_t* os) __asm__("CompilerParseTargetOS");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_cli__CompilerParseTargetCPU(uint8_t* name, int32_t* cpu) __asm__("_CompilerParseTargetCPU");
-#else
-int32_t zir_foreign_cli__CompilerParseTargetCPU(uint8_t* name, int32_t* cpu) __asm__("CompilerParseTargetCPU");
-#endif
-#ifdef __APPLE__
-void zir_foreign_cli__CompilerConfigureTarget(int32_t backend, int32_t os, int32_t cpu) __asm__("_CompilerConfigureTarget");
-#else
-void zir_foreign_cli__CompilerConfigureTarget(int32_t backend, int32_t os, int32_t cpu) __asm__("CompilerConfigureTarget");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_cli__ResolveProgramModule(ZirProgram* program, uint8_t* module) __asm__("_ResolveProgramModule");
-#else
-int32_t zir_foreign_cli__ResolveProgramModule(ZirProgram* program, uint8_t* module) __asm__("ResolveProgramModule");
-#endif
+ptrdiff_t zir_foreign_cli__strtol(uint8_t* text, uint8_t** end, int32_t base) ZIRAN_ASM_SYMBOL("strtol");
+void* zir_foreign_cli__calloc(size_t count, size_t size) ZIRAN_ASM_SYMBOL("calloc");
+void* zir_foreign_cli__malloc(size_t size) ZIRAN_ASM_SYMBOL("malloc");
+void zir_foreign_cli__free(void* memory) ZIRAN_ASM_SYMBOL("free");
+int32_t zir_foreign_cli__atexit(ExitHandler handler) ZIRAN_ASM_SYMBOL("atexit");
+ptrdiff_t zir_foreign_cli__ftell(void* stream) ZIRAN_ASM_SYMBOL("ftell");
+size_t zir_foreign_cli__fread(void* output, size_t size, size_t count, void* stream) ZIRAN_ASM_SYMBOL("fread");
+int32_t zir_foreign_cli__ferror(void* stream) ZIRAN_ASM_SYMBOL("ferror");
+void* zir_foreign_cli__memcpy(void* output, void* input, size_t count) ZIRAN_ASM_SYMBOL("memcpy");
+int32_t zir_foreign_cli__DiagnosticErrorCount(void) ZIRAN_ASM_SYMBOL("DiagnosticErrorCount");
+void zir_foreign_cli__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* format, ...) ZIRAN_ASM_SYMBOL("Diagnostic");
+ZirSourceSpan zir_foreign_cli__Span(uint8_t* path, int32_t line, int32_t column) ZIRAN_ASM_SYMBOL("Span");
+int32_t zir_foreign_cli__CompilerParseTargetOS(uint8_t* name, int32_t* os) ZIRAN_ASM_SYMBOL("CompilerParseTargetOS");
+int32_t zir_foreign_cli__CompilerParseTargetCPU(uint8_t* name, int32_t* cpu) ZIRAN_ASM_SYMBOL("CompilerParseTargetCPU");
+void zir_foreign_cli__CompilerConfigureTarget(int32_t backend, int32_t os, int32_t cpu) ZIRAN_ASM_SYMBOL("CompilerConfigureTarget");
+int32_t zir_foreign_cli__ResolveProgramModule(ZirProgram* program, uint8_t* module) ZIRAN_ASM_SYMBOL("ResolveProgramModule");
 uint8_t* cli_CStr(String s);
 void cli_CommandNoteStopped(void);
 bool cli_CommandEnablePosixThreads(Slice defines, int32_t* count);

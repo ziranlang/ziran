@@ -7,9 +7,6 @@ using Target :: #import, file "../machine/target.zi";
 using Vectors :: #import "std/vec"
 #import, file "../host/foreign.zi";
 
-compiler :: #system_library "ziran";
-ShaBegin :: (hash: *void) #foreign compiler "Sha256Begin";
-ShaEnd :: (hash: *void, output: *u8) #foreign compiler "Sha256End";
 
 // Bump when the framing or the payload layout changes.
 NativeCacheFormat :: "ziran native image 1\n"

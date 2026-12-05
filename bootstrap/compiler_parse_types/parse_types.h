@@ -301,6 +301,7 @@ typedef int32_t (*ZirCompileImportResolver)(void*, ZirProgram*, ZirModule*, uint
 typedef void (*Destroy)(void*);
 #endif
 #endif
+#include "foreign.h"
 #include "ir.h"
 
 #ifdef __cplusplus

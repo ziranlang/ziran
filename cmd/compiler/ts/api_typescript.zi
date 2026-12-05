@@ -1,3 +1,4 @@
+#import, file "../host/foreign_ir.zi";
 // Declarations project the checked native graph. Source tokens supply only
 // authored import spellings; signatures always come from the shared checker.
 IR :: #import, file "../ir/ir.zi";
@@ -25,25 +26,12 @@ libc :: #system_library "libc";
 PackageMapLoad :: (path: *u8) -> *void #foreign compiler "PackageMapLoad";
 PackageMapFree :: (map: *void) #foreign compiler "PackageMapFree";
 PackageOwner :: (map: *void, source: *u8) -> *u8 #foreign compiler "PackageOwner";
-FindType :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.ZirType #foreign compiler "FindType";
-TypeNextField :: (record: *IR.ZirType, offset: *usize, field: *IR.ZirTypeField) -> s32 #foreign compiler "TypeNextField";
 ParametersOf :: (text: *u8) -> *IR.ZirParameters #foreign compiler "ParametersOf";
-EnumMemberValue :: (record: *IR.ZirType, member: *u8, value: *s64) -> s32 #foreign compiler "EnumMemberValue";
-ScalarType :: (type: *u8) -> *u8 #foreign compiler "ScalarType";
-ArrayCapacity :: (module: *IR.ZirModule, type: *u8, capacity: *s32) -> s32 #foreign compiler "private_check_array_capacity";
 DocumentForSpan :: (module: *IR.ZirModule, span: IR.ZirSourceSpan) -> *Check.ZirDocument #foreign compiler "DocumentForSpan";
 DocumentOffset :: (document: *Check.ZirDocument, line: s32, column: s32, offset: *usize) -> s32 #foreign compiler "DocumentOffset";
 DocumentRecord :: (path: *u8, bytes: *u8, count: usize) -> *Check.ZirDocument #foreign compiler "DocumentRecord";
-SpanPath :: (span: IR.ZirSourceSpan) -> *u8 #foreign compiler "SpanPath";
-CanonicalPath :: (path: *u8) -> *u8 #foreign compiler "CanonicalPath";
-PathIsAbsolute :: (path: *u8) -> s32 #foreign compiler "PathIsAbsolute";
-ParseExpr :: (fn: *IR.ZirFunction, module: *IR.ZirModule, text: *u8, span: IR.ZirSourceSpan) -> s32 #foreign compiler "CompilerParseExpr";
 ExpressionType :: (checker: *Check.Checker, index: s32) -> *u8 #foreign compiler "private_check_expression_type";
 Allocate :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
-BuiltinType :: (name: *u8) -> *IR.ZirType #foreign compiler "BuiltinType";
-ResolveFunction :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule, function: **IR.ZirFunction) -> s32 #foreign compiler "ResolveFunction";
-ResolveDefine :: (module: *IR.ZirModule, name: *u8, definition: **IR.ZirDefine, owner: **IR.ZirModule, selected_import: **IR.ZirImport) -> s32 #foreign compiler "ResolveDefine";
-ResolveGlobal :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule, global: **IR.ZirGlobal) -> s32 #foreign compiler "ResolveGlobal";
 ResolveForeignImport :: (module: *IR.ZirModule, name: *u8, source: *u8, owner: **IR.ZirModule, declaration: **IR.ZirImport) -> s32 #foreign compiler "ResolveForeignImportAt";
 EvaluateConstant :: (module: *IR.ZirModule, source: *u8, span: IR.ZirSourceSpan, result: *Parse.CompileValue) -> s32 #foreign compiler "EvaluateCompileValue";
 

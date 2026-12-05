@@ -23,271 +23,59 @@ struct zi2c_StaticText {
     uint8_t* data;
     size_t count;
 };
-#ifdef __APPLE__
-void zir_foreign_zi2c__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* format, ...) __asm__("_Diagnostic");
-#else
-void zir_foreign_zi2c__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* format, ...) __asm__("Diagnostic");
-#endif
-#ifdef __APPLE__
-void zir_foreign_zi2c__DiagnosticTarget(ZirSourceSpan span, uint8_t* code, uint8_t* target, uint8_t* capability, uint8_t* format, ...) __asm__("_DiagnosticTarget");
-#else
-void zir_foreign_zi2c__DiagnosticTarget(ZirSourceSpan span, uint8_t* code, uint8_t* target, uint8_t* capability, uint8_t* format, ...) __asm__("DiagnosticTarget");
-#endif
-#ifdef __APPLE__
-void zir_foreign_zi2c__DiagnosticOutOfMemory(void) __asm__("_DiagnosticOutOfMemory");
-#else
-void zir_foreign_zi2c__DiagnosticOutOfMemory(void) __asm__("DiagnosticOutOfMemory");
-#endif
-#ifdef __APPLE__
-void zir_foreign_zi2c__DiagnosticCountReportedError(void) __asm__("_DiagnosticCountReportedError");
-#else
-void zir_foreign_zi2c__DiagnosticCountReportedError(void) __asm__("DiagnosticCountReportedError");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zi2c__DiagnosticEnsureFailureReported(int32_t status, uint8_t* command) __asm__("_DiagnosticEnsureFailureReported");
-#else
-int32_t zir_foreign_zi2c__DiagnosticEnsureFailureReported(int32_t status, uint8_t* command) __asm__("DiagnosticEnsureFailureReported");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zi2c__DiagnosticJsonEnabled(void) __asm__("_DiagnosticJsonEnabled");
-#else
-int32_t zir_foreign_zi2c__DiagnosticJsonEnabled(void) __asm__("DiagnosticJsonEnabled");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zi2c__ProgramsLoadWithDefines(ProgramSet* set, uint8_t* root, uint8_t** module_paths, int32_t module_path_count, uint8_t** defines, int32_t define_count, uint8_t** inputs, int32_t input_count) __asm__("_ProgramsLoadWithDefines");
-#else
-int32_t zir_foreign_zi2c__ProgramsLoadWithDefines(ProgramSet* set, uint8_t* root, uint8_t** module_paths, int32_t module_path_count, uint8_t** defines, int32_t define_count, uint8_t** inputs, int32_t input_count) __asm__("ProgramsLoadWithDefines");
-#endif
-#ifdef __APPLE__
-void zir_foreign_zi2c__ProgramsFree(ProgramSet* set) __asm__("_ProgramsFree");
-#else
-void zir_foreign_zi2c__ProgramsFree(ProgramSet* set) __asm__("ProgramsFree");
-#endif
-#ifdef __APPLE__
-void zir_foreign_zi2c__ProgramFree(ZirProgram* program) __asm__("_ProgramFree");
-#else
-void zir_foreign_zi2c__ProgramFree(ZirProgram* program) __asm__("ProgramFree");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zi2c__CheckCanonicalPrograms(ZirProgram** programs, int32_t count, uint8_t** paths) __asm__("_CheckCanonicalPrograms");
-#else
-int32_t zir_foreign_zi2c__CheckCanonicalPrograms(ZirProgram** programs, int32_t count, uint8_t** paths) __asm__("CheckCanonicalPrograms");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zi2c__CheckTargetCapabilities(ZirProgram* program, uint8_t* target) __asm__("_CheckTargetCapabilities");
-#else
-int32_t zir_foreign_zi2c__CheckTargetCapabilities(ZirProgram* program, uint8_t* target) __asm__("CheckTargetCapabilities");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zi2c__LinkImports(ZirProgram** programs, int32_t count) __asm__("_LinkImports");
-#else
-int32_t zir_foreign_zi2c__LinkImports(ZirProgram** programs, int32_t count) __asm__("LinkImports");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zi2c__BindHostProvider(ZirProgram* program, uint8_t* binding) __asm__("_BindHostProvider");
-#else
-int32_t zir_foreign_zi2c__BindHostProvider(ZirProgram* program, uint8_t* binding) __asm__("BindHostProvider");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zi2c__BindHostModule(ZirProgram* program, uint8_t* module) __asm__("_BindHostModule");
-#else
-int32_t zir_foreign_zi2c__BindHostModule(ZirProgram* program, uint8_t* module) __asm__("BindHostModule");
-#endif
-#ifdef __APPLE__
-ZirProgram* zir_foreign_zi2c__NativeLink(ZirProgram* program, uint8_t* module, uint8_t* function) __asm__("_NativeLink");
-#else
-ZirProgram* zir_foreign_zi2c__NativeLink(ZirProgram* program, uint8_t* module, uint8_t* function) __asm__("NativeLink");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zi2c__NativeExportsUnique(ZirProgram* program) __asm__("_NativeExportsUnique");
-#else
-int32_t zir_foreign_zi2c__NativeExportsUnique(ZirProgram* program) __asm__("NativeExportsUnique");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zi2c__NativeProgramMain(ZirModule* module, ZirFunction* function) __asm__("_NativeProgramMain");
-#else
-int32_t zir_foreign_zi2c__NativeProgramMain(ZirModule* module, ZirFunction* function) __asm__("NativeProgramMain");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zi2c__ProgramUsesFunction(ZirProgram* program, ZirFunction* function) __asm__("_ProgramUsesFunction");
-#else
-int32_t zir_foreign_zi2c__ProgramUsesFunction(ZirProgram* program, ZirFunction* function) __asm__("ProgramUsesFunction");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zi2c__CheckNativeEntry(ZirFunction* function, uint8_t* target) __asm__("_CheckNativeEntry");
-#else
-int32_t zir_foreign_zi2c__CheckNativeEntry(ZirFunction* function, uint8_t* target) __asm__("CheckNativeEntry");
-#endif
-#ifdef __APPLE__
-void zir_foreign_zi2c__EmitNativeMain(void* out, ZirModule* module, ZirFunction* function, int32_t target) __asm__("_EmitNativeMain");
-#else
-void zir_foreign_zi2c__EmitNativeMain(void* out, ZirModule* module, ZirFunction* function, int32_t target) __asm__("EmitNativeMain");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zi2c__c_build_syms(ZirProgram* program, ZirCModuleSyms* output) __asm__("_c_build_syms");
-#else
-int32_t zir_foreign_zi2c__c_build_syms(ZirProgram* program, ZirCModuleSyms* output) __asm__("c_build_syms");
-#endif
-#ifdef __APPLE__
-void zir_foreign_zi2c__c_free_syms(ZirCModuleSyms* syms, int32_t count) __asm__("_c_free_syms");
-#else
-void zir_foreign_zi2c__c_free_syms(ZirCModuleSyms* syms, int32_t count) __asm__("c_free_syms");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zi2c__c_lower(ZirProgram* program, uint8_t* root, uint8_t* out_dir, ZirCModuleSyms* syms, int32_t sym_count, ZirFunction* entry, ZirFunction* main_function) __asm__("_c_lower");
-#else
-int32_t zir_foreign_zi2c__c_lower(ZirProgram* program, uint8_t* root, uint8_t* out_dir, ZirCModuleSyms* syms, int32_t sym_count, ZirFunction* entry, ZirFunction* main_function) __asm__("c_lower");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zi2c__GeneratedOutputPrune(uint8_t* out_dir, uint8_t* marker) __asm__("_GeneratedOutputPrune");
-#else
-int32_t zir_foreign_zi2c__GeneratedOutputPrune(uint8_t* out_dir, uint8_t* marker) __asm__("GeneratedOutputPrune");
-#endif
-#ifdef __APPLE__
-bool zir_foreign_zi2c__RecordPathC(uint8_t* path) __asm__("_runtime_emit_RecordPathC");
-#else
-bool zir_foreign_zi2c__RecordPathC(uint8_t* path) __asm__("runtime_emit_RecordPathC");
-#endif
-#ifdef __APPLE__
-int64_t zir_foreign_zi2c__GeneratedPathCount(void) __asm__("_runtime_emit_GeneratedPathCount");
-#else
-int64_t zir_foreign_zi2c__GeneratedPathCount(void) __asm__("runtime_emit_GeneratedPathCount");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_zi2c__GeneratedPath(int64_t index) __asm__("_runtime_emit_GeneratedPath");
-#else
-uint8_t* zir_foreign_zi2c__GeneratedPath(int64_t index) __asm__("runtime_emit_GeneratedPath");
-#endif
-#ifdef __APPLE__
-bool zir_foreign_zi2c__IsRuntimeHeader(String name) __asm__("_runtime_emit_IsRuntimeHeader");
-#else
-bool zir_foreign_zi2c__IsRuntimeHeader(String name) __asm__("runtime_emit_IsRuntimeHeader");
-#endif
-#ifdef __APPLE__
-bool zir_foreign_zi2c__EmitSimdOps(zi2c_StaticText out_dir, ZirSimdUses* uses) __asm__("_runtime_emit_EmitSimdOps");
-#else
-bool zir_foreign_zi2c__EmitSimdOps(zi2c_StaticText out_dir, ZirSimdUses* uses) __asm__("runtime_emit_EmitSimdOps");
-#endif
-#ifdef __APPLE__
-void zir_foreign_zi2c__CollectNativeSimdUses(uint8_t* text, ZirSimdUses* uses) __asm__("_CollectNativeSimdUses");
-#else
-void zir_foreign_zi2c__CollectNativeSimdUses(uint8_t* text, ZirSimdUses* uses) __asm__("CollectNativeSimdUses");
-#endif
-#ifdef __APPLE__
-void zir_foreign_zi2c__SimdUsesFree(ZirSimdUses* uses) __asm__("_SimdUsesFree");
-#else
-void zir_foreign_zi2c__SimdUsesFree(ZirSimdUses* uses) __asm__("SimdUsesFree");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zi2c__WorkerLimit(void) __asm__("_backend_process_WorkerLimit");
-#else
-int32_t zir_foreign_zi2c__WorkerLimit(void) __asm__("backend_process_WorkerLimit");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zi2c__BuildLock(String directory) __asm__("_backend_process_BuildLock");
-#else
-int32_t zir_foreign_zi2c__BuildLock(String directory) __asm__("backend_process_BuildLock");
-#endif
-#ifdef __APPLE__
-bool zir_foreign_zi2c__CompileExecutable(String out, String name, bool threads, bool release) __asm__("_backend_process_CompileExecutable");
-#else
-bool zir_foreign_zi2c__CompileExecutable(String out, String name, bool threads, bool release) __asm__("backend_process_CompileExecutable");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_zi2c__CompilerContextOpen(void) __asm__("_CompilerContextOpen");
-#else
-void* zir_foreign_zi2c__CompilerContextOpen(void) __asm__("CompilerContextOpen");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_zi2c__CompilerContextSelect(void* context) __asm__("_CompilerContextSelect");
-#else
-void* zir_foreign_zi2c__CompilerContextSelect(void* context) __asm__("CompilerContextSelect");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zi2c__CompilerContextClose(void* context) __asm__("_CompilerContextClose");
-#else
-int32_t zir_foreign_zi2c__CompilerContextClose(void* context) __asm__("CompilerContextClose");
-#endif
-#ifdef __APPLE__
-uint64_t zir_foreign_zi2c__ProfileStart(void) __asm__("_ProfileStart");
-#else
-uint64_t zir_foreign_zi2c__ProfileStart(void) __asm__("ProfileStart");
-#endif
-#ifdef __APPLE__
-void zir_foreign_zi2c__ProfileEnd(uint8_t* phase, uint64_t started) __asm__("_ProfileEnd");
-#else
-void zir_foreign_zi2c__ProfileEnd(uint8_t* phase, uint64_t started) __asm__("ProfileEnd");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zi2c__strcmp(uint8_t* left, uint8_t* right) __asm__("_strcmp");
-#else
-int32_t zir_foreign_zi2c__strcmp(uint8_t* left, uint8_t* right) __asm__("strcmp");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zi2c__fprintf(void* file, uint8_t* format, ...) __asm__("_fprintf");
-#else
-int32_t zir_foreign_zi2c__fprintf(void* file, uint8_t* format, ...) __asm__("fprintf");
-#endif
-#ifdef __APPLE__
-ptrdiff_t zir_foreign_zi2c__ftell(void* file) __asm__("_ftell");
-#else
-ptrdiff_t zir_foreign_zi2c__ftell(void* file) __asm__("ftell");
-#endif
-#ifdef __APPLE__
-size_t zir_foreign_zi2c__fread(void* output, size_t size, size_t count, void* file) __asm__("_fread");
-#else
-size_t zir_foreign_zi2c__fread(void* output, size_t size, size_t count, void* file) __asm__("fread");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_zi2c__calloc(size_t count, size_t size) __asm__("_calloc");
-#else
-void* zir_foreign_zi2c__calloc(size_t count, size_t size) __asm__("calloc");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_zi2c__malloc(size_t size) __asm__("_malloc");
-#else
-void* zir_foreign_zi2c__malloc(size_t size) __asm__("malloc");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_zi2c__realloc(void* memory, size_t size) __asm__("_realloc");
-#else
-void* zir_foreign_zi2c__realloc(void* memory, size_t size) __asm__("realloc");
-#endif
-#ifdef __APPLE__
-void zir_foreign_zi2c__free(void* memory) __asm__("_free");
-#else
-void zir_foreign_zi2c__free(void* memory) __asm__("free");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zi2c__close(int32_t descriptor) __asm__("_close");
-#else
-int32_t zir_foreign_zi2c__close(int32_t descriptor) __asm__("close");
-#endif
-#ifdef __APPLE__
-void zir_foreign_zi2c__ExitChild(int32_t code) __asm__("__exit");
-#else
-void zir_foreign_zi2c__ExitChild(int32_t code) __asm__("_exit");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zi2c__Pipe(int32_t* descriptors, int32_t* error) __asm__("_ZiranCommandPipe");
-#else
-int32_t zir_foreign_zi2c__Pipe(int32_t* descriptors, int32_t* error) __asm__("ZiranCommandPipe");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zi2c__Fork(int32_t* error) __asm__("_ZiranCommandFork");
-#else
-int32_t zir_foreign_zi2c__Fork(int32_t* error) __asm__("ZiranCommandFork");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zi2c__WriteAll(int32_t descriptor, void* bytes, size_t count) __asm__("_ZiranCommandWriteAll");
-#else
-int32_t zir_foreign_zi2c__WriteAll(int32_t descriptor, void* bytes, size_t count) __asm__("ZiranCommandWriteAll");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_zi2c__ErrorText(int32_t error) __asm__("_ZiranCommandErrorText");
-#else
-uint8_t* zir_foreign_zi2c__ErrorText(int32_t error) __asm__("ZiranCommandErrorText");
-#endif
+void zir_foreign_zi2c__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* format, ...) ZIRAN_ASM_SYMBOL("Diagnostic");
+void zir_foreign_zi2c__DiagnosticTarget(ZirSourceSpan span, uint8_t* code, uint8_t* target, uint8_t* capability, uint8_t* format, ...) ZIRAN_ASM_SYMBOL("DiagnosticTarget");
+void zir_foreign_zi2c__DiagnosticOutOfMemory(void) ZIRAN_ASM_SYMBOL("DiagnosticOutOfMemory");
+void zir_foreign_zi2c__DiagnosticCountReportedError(void) ZIRAN_ASM_SYMBOL("DiagnosticCountReportedError");
+int32_t zir_foreign_zi2c__DiagnosticEnsureFailureReported(int32_t status, uint8_t* command) ZIRAN_ASM_SYMBOL("DiagnosticEnsureFailureReported");
+int32_t zir_foreign_zi2c__DiagnosticJsonEnabled(void) ZIRAN_ASM_SYMBOL("DiagnosticJsonEnabled");
+int32_t zir_foreign_zi2c__ProgramsLoadWithDefines(ProgramSet* set, uint8_t* root, uint8_t** module_paths, int32_t module_path_count, uint8_t** defines, int32_t define_count, uint8_t** inputs, int32_t input_count) ZIRAN_ASM_SYMBOL("ProgramsLoadWithDefines");
+void zir_foreign_zi2c__ProgramsFree(ProgramSet* set) ZIRAN_ASM_SYMBOL("ProgramsFree");
+void zir_foreign_zi2c__ProgramFree(ZirProgram* program) ZIRAN_ASM_SYMBOL("ProgramFree");
+int32_t zir_foreign_zi2c__CheckCanonicalPrograms(ZirProgram** programs, int32_t count, uint8_t** paths) ZIRAN_ASM_SYMBOL("CheckCanonicalPrograms");
+int32_t zir_foreign_zi2c__CheckTargetCapabilities(ZirProgram* program, uint8_t* target) ZIRAN_ASM_SYMBOL("CheckTargetCapabilities");
+int32_t zir_foreign_zi2c__LinkImports(ZirProgram** programs, int32_t count) ZIRAN_ASM_SYMBOL("LinkImports");
+int32_t zir_foreign_zi2c__BindHostProvider(ZirProgram* program, uint8_t* binding) ZIRAN_ASM_SYMBOL("BindHostProvider");
+int32_t zir_foreign_zi2c__BindHostModule(ZirProgram* program, uint8_t* module) ZIRAN_ASM_SYMBOL("BindHostModule");
+ZirProgram* zir_foreign_zi2c__NativeLink(ZirProgram* program, uint8_t* module, uint8_t* function) ZIRAN_ASM_SYMBOL("NativeLink");
+int32_t zir_foreign_zi2c__NativeExportsUnique(ZirProgram* program) ZIRAN_ASM_SYMBOL("NativeExportsUnique");
+int32_t zir_foreign_zi2c__NativeProgramMain(ZirModule* module, ZirFunction* function) ZIRAN_ASM_SYMBOL("NativeProgramMain");
+int32_t zir_foreign_zi2c__ProgramUsesFunction(ZirProgram* program, ZirFunction* function) ZIRAN_ASM_SYMBOL("ProgramUsesFunction");
+int32_t zir_foreign_zi2c__CheckNativeEntry(ZirFunction* function, uint8_t* target) ZIRAN_ASM_SYMBOL("CheckNativeEntry");
+void zir_foreign_zi2c__EmitNativeMain(void* out, ZirModule* module, ZirFunction* function, int32_t target) ZIRAN_ASM_SYMBOL("EmitNativeMain");
+int32_t zir_foreign_zi2c__c_build_syms(ZirProgram* program, ZirCModuleSyms* output) ZIRAN_ASM_SYMBOL("c_build_syms");
+void zir_foreign_zi2c__c_free_syms(ZirCModuleSyms* syms, int32_t count) ZIRAN_ASM_SYMBOL("c_free_syms");
+int32_t zir_foreign_zi2c__c_lower(ZirProgram* program, uint8_t* root, uint8_t* out_dir, ZirCModuleSyms* syms, int32_t sym_count, ZirFunction* entry, ZirFunction* main_function) ZIRAN_ASM_SYMBOL("c_lower");
+int32_t zir_foreign_zi2c__GeneratedOutputPrune(uint8_t* out_dir, uint8_t* marker) ZIRAN_ASM_SYMBOL("GeneratedOutputPrune");
+bool zir_foreign_zi2c__RecordPathC(uint8_t* path) ZIRAN_ASM_SYMBOL("runtime_emit_RecordPathC");
+int64_t zir_foreign_zi2c__GeneratedPathCount(void) ZIRAN_ASM_SYMBOL("runtime_emit_GeneratedPathCount");
+uint8_t* zir_foreign_zi2c__GeneratedPath(int64_t index) ZIRAN_ASM_SYMBOL("runtime_emit_GeneratedPath");
+bool zir_foreign_zi2c__IsRuntimeHeader(String name) ZIRAN_ASM_SYMBOL("runtime_emit_IsRuntimeHeader");
+bool zir_foreign_zi2c__EmitSimdOps(zi2c_StaticText out_dir, ZirSimdUses* uses) ZIRAN_ASM_SYMBOL("runtime_emit_EmitSimdOps");
+void zir_foreign_zi2c__CollectNativeSimdUses(uint8_t* text, ZirSimdUses* uses) ZIRAN_ASM_SYMBOL("CollectNativeSimdUses");
+void zir_foreign_zi2c__SimdUsesFree(ZirSimdUses* uses) ZIRAN_ASM_SYMBOL("SimdUsesFree");
+int32_t zir_foreign_zi2c__WorkerLimit(void) ZIRAN_ASM_SYMBOL("backend_process_WorkerLimit");
+int32_t zir_foreign_zi2c__BuildLock(String directory) ZIRAN_ASM_SYMBOL("backend_process_BuildLock");
+bool zir_foreign_zi2c__CompileExecutable(String out, String name, bool threads, bool release) ZIRAN_ASM_SYMBOL("backend_process_CompileExecutable");
+void* zir_foreign_zi2c__CompilerContextOpen(void) ZIRAN_ASM_SYMBOL("CompilerContextOpen");
+void* zir_foreign_zi2c__CompilerContextSelect(void* context) ZIRAN_ASM_SYMBOL("CompilerContextSelect");
+int32_t zir_foreign_zi2c__CompilerContextClose(void* context) ZIRAN_ASM_SYMBOL("CompilerContextClose");
+uint64_t zir_foreign_zi2c__ProfileStart(void) ZIRAN_ASM_SYMBOL("ProfileStart");
+void zir_foreign_zi2c__ProfileEnd(uint8_t* phase, uint64_t started) ZIRAN_ASM_SYMBOL("ProfileEnd");
+int32_t zir_foreign_zi2c__strcmp(uint8_t* left, uint8_t* right) ZIRAN_ASM_SYMBOL("strcmp");
+int32_t zir_foreign_zi2c__fprintf(void* file, uint8_t* format, ...) ZIRAN_ASM_SYMBOL("fprintf");
+ptrdiff_t zir_foreign_zi2c__ftell(void* file) ZIRAN_ASM_SYMBOL("ftell");
+size_t zir_foreign_zi2c__fread(void* output, size_t size, size_t count, void* file) ZIRAN_ASM_SYMBOL("fread");
+void* zir_foreign_zi2c__calloc(size_t count, size_t size) ZIRAN_ASM_SYMBOL("calloc");
+void* zir_foreign_zi2c__malloc(size_t size) ZIRAN_ASM_SYMBOL("malloc");
+void* zir_foreign_zi2c__realloc(void* memory, size_t size) ZIRAN_ASM_SYMBOL("realloc");
+void zir_foreign_zi2c__free(void* memory) ZIRAN_ASM_SYMBOL("free");
+int32_t zir_foreign_zi2c__close(int32_t descriptor) ZIRAN_ASM_SYMBOL("close");
+void zir_foreign_zi2c__ExitChild(int32_t code) ZIRAN_ASM_SYMBOL("_exit");
+int32_t zir_foreign_zi2c__Pipe(int32_t* descriptors, int32_t* error) ZIRAN_ASM_SYMBOL("ZiranCommandPipe");
+int32_t zir_foreign_zi2c__Fork(int32_t* error) ZIRAN_ASM_SYMBOL("ZiranCommandFork");
+int32_t zir_foreign_zi2c__WriteAll(int32_t descriptor, void* bytes, size_t count) ZIRAN_ASM_SYMBOL("ZiranCommandWriteAll");
+uint8_t* zir_foreign_zi2c__ErrorText(int32_t error) ZIRAN_ASM_SYMBOL("ZiranCommandErrorText");
 uint8_t* zi2c_CStr(String s);
 ZirSourceSpan zi2c_NoSpan(void);
 void zi2c_Usage(void);
@@ -310,81 +98,21 @@ static inline int32_t ZiShrS32(int32_t a, uint64_t s, int w) {
 }
 #endif
 #endif
-#ifdef __APPLE__
-void* zir_encoded_foreign_ff1748612364581b____ziran_foreign_59(uint8_t* path, uint8_t* mode) __asm__("_fopen");
-#else
-void* zir_encoded_foreign_ff1748612364581b____ziran_foreign_59(uint8_t* path, uint8_t* mode) __asm__("fopen");
-#endif
-#ifdef __APPLE__
-int32_t zir_encoded_foreign_ff1748612364581b____ziran_foreign_60(void) __asm__("_ZiranCommandLastError");
-#else
-int32_t zir_encoded_foreign_ff1748612364581b____ziran_foreign_60(void) __asm__("ZiranCommandLastError");
-#endif
-#ifdef __APPLE__
-int32_t zir_encoded_foreign_ff1748612364581b____ziran_foreign_61(void* stream) __asm__("_fclose");
-#else
-int32_t zir_encoded_foreign_ff1748612364581b____ziran_foreign_61(void* stream) __asm__("fclose");
-#endif
-#ifdef __APPLE__
-int32_t zir_encoded_foreign_ff1748612364581b____ziran_foreign_62(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) __asm__("_snprintf");
-#else
-int32_t zir_encoded_foreign_ff1748612364581b____ziran_foreign_62(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) __asm__("snprintf");
-#endif
-#ifdef __APPLE__
-ptrdiff_t zir_encoded_foreign_ff1748612364581b____ziran_foreign_63(int32_t descriptor, void* output, size_t count, int32_t* error) __asm__("_ZiranCommandReadRetry");
-#else
-ptrdiff_t zir_encoded_foreign_ff1748612364581b____ziran_foreign_63(int32_t descriptor, void* output, size_t count, int32_t* error) __asm__("ZiranCommandReadRetry");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_encoded_foreign_ff1748612364581b____ziran_foreign_64(uint8_t* ziran_keyword___s_0, int32_t ziran_keyword___c_0) __asm__("_strchr");
-#else
-uint8_t* zir_encoded_foreign_ff1748612364581b____ziran_foreign_64(uint8_t* ziran_keyword___s_0, int32_t ziran_keyword___c_0) __asm__("strchr");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_encoded_foreign_ff1748612364581b____ziran_foreign_65(uint8_t* s, int32_t c) __asm__("_strrchr");
-#else
-uint8_t* zir_encoded_foreign_ff1748612364581b____ziran_foreign_65(uint8_t* s, int32_t c) __asm__("strrchr");
-#endif
-#ifdef __APPLE__
-size_t zir_encoded_foreign_ff1748612364581b____ziran_foreign_66(uint8_t* ziran_keyword___s_0) __asm__("_strlen");
-#else
-size_t zir_encoded_foreign_ff1748612364581b____ziran_foreign_66(uint8_t* ziran_keyword___s_0) __asm__("strlen");
-#endif
-#ifdef __APPLE__
-int32_t zir_encoded_foreign_ff1748612364581b____ziran_foreign_67(void* stream, ptrdiff_t offset, int32_t whence) __asm__("_fseek");
-#else
-int32_t zir_encoded_foreign_ff1748612364581b____ziran_foreign_67(void* stream, ptrdiff_t offset, int32_t whence) __asm__("fseek");
-#endif
-#ifdef __APPLE__
-ptrdiff_t zir_encoded_foreign_ff1748612364581b____ziran_foreign_68(int32_t process, int32_t* status, int32_t* error) __asm__("_ZiranCommandWaitRetry");
-#else
-ptrdiff_t zir_encoded_foreign_ff1748612364581b____ziran_foreign_68(int32_t process, int32_t* status, int32_t* error) __asm__("ZiranCommandWaitRetry");
-#endif
-#ifdef __APPLE__
-void* zir_encoded_foreign_ff1748612364581b____ziran_foreign_69(void) __asm__("_CompilerStandardOutput");
-#else
-void* zir_encoded_foreign_ff1748612364581b____ziran_foreign_69(void) __asm__("CompilerStandardOutput");
-#endif
-#ifdef __APPLE__
-int32_t zir_encoded_foreign_ff1748612364581b____ziran_foreign_70(void* ziran_keyword___stream_0) __asm__("_fflush");
-#else
-int32_t zir_encoded_foreign_ff1748612364581b____ziran_foreign_70(void* ziran_keyword___stream_0) __asm__("fflush");
-#endif
-#ifdef __APPLE__
-void* zir_encoded_foreign_ff1748612364581b____ziran_foreign_71(void) __asm__("_CompilerStandardError");
-#else
-void* zir_encoded_foreign_ff1748612364581b____ziran_foreign_71(void) __asm__("CompilerStandardError");
-#endif
-#ifdef __APPLE__
-void zir_encoded_foreign_ff1748612364581b____ziran_foreign_72(int32_t argc, uint8_t** argv) __asm__("_SetDiagnosticFormatFromArguments");
-#else
-void zir_encoded_foreign_ff1748612364581b____ziran_foreign_72(int32_t argc, uint8_t** argv) __asm__("SetDiagnosticFormatFromArguments");
-#endif
-#ifdef __APPLE__
-int32_t zir_encoded_foreign_ff1748612364581b____ziran_foreign_73(uint8_t* path) __asm__("_remove");
-#else
-int32_t zir_encoded_foreign_ff1748612364581b____ziran_foreign_73(uint8_t* path) __asm__("remove");
-#endif
+void* zir_encoded_foreign_ff1748612364581b____ziran_foreign_59(uint8_t* path, uint8_t* mode) ZIRAN_ASM_SYMBOL("fopen");
+int32_t zir_encoded_foreign_ff1748612364581b____ziran_foreign_60(void) ZIRAN_ASM_SYMBOL("ZiranCommandLastError");
+int32_t zir_encoded_foreign_ff1748612364581b____ziran_foreign_61(void* stream) ZIRAN_ASM_SYMBOL("fclose");
+int32_t zir_encoded_foreign_ff1748612364581b____ziran_foreign_62(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) ZIRAN_ASM_SYMBOL("snprintf");
+ptrdiff_t zir_encoded_foreign_ff1748612364581b____ziran_foreign_63(int32_t descriptor, void* output, size_t count, int32_t* error) ZIRAN_ASM_SYMBOL("ZiranCommandReadRetry");
+uint8_t* zir_encoded_foreign_ff1748612364581b____ziran_foreign_64(uint8_t* ziran_keyword___s_0, int32_t ziran_keyword___c_0) ZIRAN_ASM_SYMBOL("strchr");
+uint8_t* zir_encoded_foreign_ff1748612364581b____ziran_foreign_65(uint8_t* s, int32_t c) ZIRAN_ASM_SYMBOL("strrchr");
+size_t zir_encoded_foreign_ff1748612364581b____ziran_foreign_66(uint8_t* ziran_keyword___s_0) ZIRAN_ASM_SYMBOL("strlen");
+int32_t zir_encoded_foreign_ff1748612364581b____ziran_foreign_67(void* stream, ptrdiff_t offset, int32_t whence) ZIRAN_ASM_SYMBOL("fseek");
+ptrdiff_t zir_encoded_foreign_ff1748612364581b____ziran_foreign_68(int32_t process, int32_t* status, int32_t* error) ZIRAN_ASM_SYMBOL("ZiranCommandWaitRetry");
+void* zir_encoded_foreign_ff1748612364581b____ziran_foreign_69(void) ZIRAN_ASM_SYMBOL("CompilerStandardOutput");
+int32_t zir_encoded_foreign_ff1748612364581b____ziran_foreign_70(void* ziran_keyword___stream_0) ZIRAN_ASM_SYMBOL("fflush");
+void* zir_encoded_foreign_ff1748612364581b____ziran_foreign_71(void) ZIRAN_ASM_SYMBOL("CompilerStandardError");
+void zir_encoded_foreign_ff1748612364581b____ziran_foreign_72(int32_t argc, uint8_t** argv) ZIRAN_ASM_SYMBOL("SetDiagnosticFormatFromArguments");
+int32_t zir_encoded_foreign_ff1748612364581b____ziran_foreign_73(uint8_t* path) ZIRAN_ASM_SYMBOL("remove");
 
 uint8_t*
 zi2c_CStr(String s)

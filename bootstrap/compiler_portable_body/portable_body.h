@@ -41,6 +41,7 @@ typedef struct TypePath TypePath;
 typedef void (*DestroyScratch)(void*);
 #endif
 #endif
+#include "foreign_ir.h"
 #include "ir.h"
 
 #ifdef __cplusplus

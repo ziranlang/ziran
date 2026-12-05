@@ -155,6 +155,7 @@ SERVICES_READY := $(SERVICES_C)/services.c $(SERVICES_C)/services.h
 LINK_C := $(BOOTSTRAP_ROOT)/compiler_link
 LINK_READY := $(LINK_C)/program_link.c $(LINK_C)/program_link.h $(LINK_C)/vec.h
 FOREIGN_C := $(BOOTSTRAP_ROOT)/compiler_foreign
+FOREIGN_IR_C := $(BOOTSTRAP_ROOT)/compiler_foreign_ir
 TYPESCRIPT_REQUEST_C := $(BOOTSTRAP_ROOT)/compiler_typescript_request
 else
 SCANNER_C := $(BUILD_DIR)/compiler-scan
@@ -213,7 +214,7 @@ endif
 # a stale copy of ir.h in compiler-proof must never shadow IR_C.
 override CFLAGS += -I$(IR_C) -I$(SCANNER_C) -I$(TEXT_C) -I$(SOURCE_C) -I$(DECLARATION_C) -I$(ENUM_C) -I$(TYPE_C) -I$(EXPRESSION_C) -I$(STATEMENT_C) -I$(PROOF_KERNEL_C) -I$(PROOF_C) -I$(BUNDLE_C) -I$(LAW_C) -I$(SERVICES_C) -I$(LINK_C)
 ifeq ($(BOOTSTRAP),1)
-override CFLAGS += -I$(FOREIGN_C) -I$(TYPESCRIPT_REQUEST_C)
+override CFLAGS += -I$(FOREIGN_C) -I$(FOREIGN_IR_C) -I$(TYPESCRIPT_REQUEST_C)
 endif
 override CFLAGS += -I$(RUNTIME_EMIT_C)
 ifeq ($(BOOTSTRAP),1)
@@ -998,7 +999,7 @@ $(BOOTSTRAP_BIN): $(FRONTEND) $(PARSE_PARTS) $(PERSISTENCE_HOST) \
     $(BOOTSTRAP_ROOT)/compiler_proof/vec.h \
     $(BOOTSTRAP_ROOT)/compiler_bundle/zx_bundle.c $(BOOTSTRAP_ROOT)/compiler_bundle/zx_bundle.h \
     $(BOOTSTRAP_ROOT)/compiler_ir/ir.c $(BOOTSTRAP_ROOT)/compiler_ir/ir.h \
-    $(BOOTSTRAP_ROOT)/compiler_foreign/foreign.h \
+    $(BOOTSTRAP_ROOT)/compiler_foreign/foreign.h $(BOOTSTRAP_ROOT)/compiler_foreign_ir/foreign_ir.h \
     $(BOOTSTRAP_ROOT)/compiler_typescript_request/typescript_request.h \
     $(BOOTSTRAP_ROOT)/compiler_law/law.c $(BOOTSTRAP_ROOT)/compiler_law/law.h \
     $(BOOTSTRAP_ROOT)/compiler_services/services.c $(BOOTSTRAP_ROOT)/compiler_services/services.h \
@@ -1242,7 +1243,7 @@ $(PROOF_C)/.generated: cmd/compiler/laws/proof.zi cmd/compiler/ir/ir.zi cmd/comp
 $(ENGINE_C)/.generated: cmd/compiler/runtime/runtime.zi cmd/compiler/runtime/exec_link.zi cmd/compiler/runtime/exec_debug.zi cmd/compiler/runtime/exec.zi cmd/compiler/opt/opt.zi cmd/compiler/opt/opt_ssa.zi cmd/compiler/opt/opt_rotate.zi cmd/compiler/opt/opt_loop.zi cmd/compiler/opt/opt_licm.zi cmd/compiler/opt/opt_induction.zi cmd/compiler/opt/opt_layout.zi cmd/compiler/opt/opt_inline.zi cmd/compiler/opt/opt_specialize.zi cmd/compiler/opt/opt_thread.zi cmd/compiler/opt/opt_accumulate.zi cmd/compiler/opt/opt_dom.zi cmd/compiler/learning/learning.zi cmd/compiler/learning/learning_policy.zi cmd/compiler/learning/learning_table.zi \
     cmd/compiler/runtime/exec_serial.zi cmd/compiler/ir/lowered_verify.zi cmd/compiler/ir/lowered_proven.zi cmd/compiler/laws/proof_kernel.zi cmd/compiler/ir/lowered_ir.zi \
     cmd/compiler/link/zx_bundle.zi std/math.zi std/finite.zi std/text_buffer.zi std/number_text.zi cmd/compiler/ir/lir_regions.zi $(wildcard cmd/compiler/wasm/*.zi) $(wildcard cmd/compiler/runtime/zx_exec*.zi) $(BOOTSTRAP_BIN)
-	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd/compiler/runtime \
+	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --prune-stale --root cmd/compiler/runtime \
 	    --define ZIRAN_EXEC_NATIVE_PLAN_INDEXES --define ZIRAN_EXEC_PACKED_INSTRUCTIONS \
 	    -o $(ENGINE_C) cmd/compiler/runtime/runtime.zi cmd/compiler/runtime/zx_exec.zi
 	touch $@

@@ -67,13 +67,8 @@ Failure :: (problem: MachineProblem) -> MachineA64ElfResult {
         instruction = MachineNoId, operand = MachineNoId, virtual = MachineNoId}}
 }
 
-NoDiagnostic :: () -> MachineDiagnostic {
-    return .{problem = .None, function = MachineNoId, block = MachineNoId,
-        instruction = MachineNoId, operand = MachineNoId, virtual = MachineNoId}
-}
-
 Problem :: (problem: MachineProblem) -> MachineDiagnostic {
-    diagnostic := NoDiagnostic()
+    diagnostic := MachineNoDiagnostic()
     diagnostic.problem = problem
     return diagnostic
 }

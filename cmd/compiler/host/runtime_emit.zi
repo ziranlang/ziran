@@ -1,3 +1,4 @@
+#import, file "foreign.zi";
 // Runtime-header selection and the pruned native SIMD helper writer.
 // Backends name only the runtime files their generated C includes; this module
 // closes those dependencies and emits each file only when its bytes change.
@@ -281,10 +282,7 @@ RuntimeHeaderAtForeign :: (index: s64) -> *RuntimeHeader #foreign compiler "Comp
 SimdNamesFind :: (names: *SimdNames, name: *u8, length: usize, add: s32) -> s64 #foreign compiler "SimdNamesFind";
 SimdNamesFree :: (names: *SimdNames) #foreign compiler "SimdNamesFree";
 SimdHelperWord :: (word: **u8, length: *usize) -> s32 #foreign compiler "SimdHelperWord";
-GeneratedOutputRecord :: (path: *u8) #foreign compiler "GeneratedOutputRecord";
-GeneratedOutputPath :: (index: s32) -> *u8 #foreign compiler "GeneratedOutputPath";
 ProcessId :: () -> s32 #foreign libc "getpid";
-FreeRaw :: (memory: *void) #foreign libc "free";
 
 TextDescriptor :: struct { data: *u8; length: usize }
 ByteDescriptor :: struct { data: *u8; length: s64 }

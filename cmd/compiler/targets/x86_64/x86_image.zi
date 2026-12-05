@@ -151,13 +151,8 @@ FloatWriteField :: 0x2bd
 Float32Offset :: 714
 Float64Offset :: 728
 
-NoDiagnostic :: () -> MachineDiagnostic {
-    return .{problem = .None, function = MachineNoId, block = MachineNoId,
-        instruction = MachineNoId, operand = MachineNoId, virtual = MachineNoId}
-}
-
 Problem :: (problem: MachineProblem, instruction: s32 = MachineNoId) -> MachineDiagnostic {
-    result := NoDiagnostic()
+    result := MachineNoDiagnostic()
     result.problem = problem
     result.instruction = instruction
     return result
@@ -224,7 +219,7 @@ DataMeasure :: (program: MachineProgram, image: MachineX64Image, needs: MachineX
         memory += object.bss_size
     }
     layout.memory = memory
-    return NoDiagnostic()
+    return MachineNoDiagnostic()
 }
 
 Relative32 :: (target: s64, addend: s64, field: s64, value: *s64) -> bool {
@@ -441,7 +436,7 @@ HostsMeasure :: (program: MachineProgram, hosts: []MachineX64HostImport) -> Mach
             return diagnostic
         }
     }
-    return NoDiagnostic()
+    return MachineNoDiagnostic()
 }
 
 // The built-in services are host functions too: each once, in order, each
@@ -461,7 +456,7 @@ BuiltinsMeasure :: (program: MachineProgram, builtins: []MachineX64HostImport) -
             return diagnostic
         }
     }
-    return NoDiagnostic()
+    return MachineNoDiagnostic()
 }
 
 // The capabilities a static archive provides are host functions too: each
@@ -483,7 +478,7 @@ StaticsMeasure :: (program: MachineProgram, statics: []MachineX64HostImport) -> 
             return diagnostic
         }
     }
-    return NoDiagnostic()
+    return MachineNoDiagnostic()
 }
 
 // The position a relocation's field reaches, or false when the image has no
@@ -794,7 +789,7 @@ MachineX64ImageMeasure :: (program: MachineProgram, image: MachineX64Image,
         if index == 0 { layout.object_constants = layout.constants_size }
         layout.constants_size += layout.objects[index].constants_size
     }
-    return NoDiagnostic()
+    return MachineNoDiagnostic()
 }
 
 // Lays out the text from LAYOUT.text: the entry stub, code, trap stub,
@@ -878,7 +873,7 @@ MachineX64ImageText :: (program: MachineProgram, image: MachineX64Image,
     }
     layout.text_end = end
     if layout.text_end > 2147483647 - Page { return Problem(.Limit) }
-    return NoDiagnostic()
+    return MachineNoDiagnostic()
 }
 
 // The program's host function a static capability NAME, a slice of
@@ -916,7 +911,7 @@ ArchiveDiagnostic :: (program: MachineProgram, layout: *MachineX64ImageLayout, d
 // its relocations applied with the image at BASE. The first gap is a
 // diagnostic naming the capability whose member or symbol it concerns.
 MachineX64ImageObjects :: (program: MachineProgram, layout: *MachineX64ImageLayout, base: u64) -> MachineDiagnostic {
-    if layout.object_constants < 0 { return NoDiagnostic() }
+    if layout.object_constants < 0 { return MachineNoDiagnostic() }
     at := layout.constants + layout.object_constants
     for index: cast(s64)0..layout.objects.count - 1 {
         object := *(layout.objects[index])
@@ -941,7 +936,7 @@ MachineX64ImageObjects :: (program: MachineProgram, layout: *MachineX64ImageLayo
         diagnostic := Archive.MachineX64ObjectResolve(object, base)
         if diagnostic.problem != .None { return ArchiveDiagnostic(program, layout, diagnostic) }
     }
-    return NoDiagnostic()
+    return MachineNoDiagnostic()
 }
 
 // Checks that every relocation of IMAGE resolves inside LAYOUT and fits its
@@ -1011,7 +1006,7 @@ MachineX64ImageResolve :: (program: MachineProgram, image: MachineX64Image,
             return Problem(.Relocation, relocation.instruction)
         }
     }
-    return NoDiagnostic()
+    return MachineNoDiagnostic()
 }
 
 // Writes a resolved LAYOUT's text and constants into OUTPUT at their

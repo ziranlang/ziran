@@ -1,3 +1,4 @@
+#import, file "../host/foreign_ir.zi";
 // ZIR to C backend: lowers a ZirProgram to .c/.h source files.
 using IR :: #import, file "../ir/ir.zi";
 using Native :: #import, file "../support/native_names.zi";
@@ -49,38 +50,16 @@ memmove :: (dst: *void, src: *void, count: usize) -> *void #foreign libc "memmov
 memset :: (dst: *void, value: s32, count: usize) -> *void #foreign libc "memset";
 memcmp :: (a: *void, b: *void, count: usize) -> s32 #foreign libc "memcmp";
 memchr :: (s: *void, c: s32, n: usize) -> *void #foreign libc "memchr";
-strcmp :: (a: *u8, b: *u8) -> s32 #foreign libc "strcmp";
-strrchr :: (text: *u8, byte: s32) -> *u8 #foreign libc "strrchr";
 fprintf :: (stream: *void, fmt: *u8, args: ..any) -> s32 #foreign libc "fprintf";
 ferror :: (stream: *void) -> s32 #foreign libc "ferror";
 
 AllocateOrExit :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
 Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, fmt: *u8, args: ..any) #foreign compiler "Diagnostic";
-DiagnosticOutOfMemory :: () #foreign compiler "DiagnosticOutOfMemory";
 Span :: (path: *u8, line: s32, column: s32) -> IR.ZirSourceSpan #foreign compiler "Span";
-SpanPath :: (span: IR.ZirSourceSpan) -> *u8 #foreign compiler "SpanPath";
-copy_text :: (dst: *u8, size: usize, src: *u8) #foreign compiler "copy_text";
-skip_ws :: (s: *u8) -> *u8 #foreign compiler "skip_ws";
 ParametersOf :: (text: *u8) -> *IR.ZirParameters #foreign compiler "ParametersOf";
-ZirIntegerLiteral :: (text: *u8, value: *u64) -> s32 #foreign compiler "ZirIntegerLiteral";
-ScalarType :: (type: *u8) -> *u8 #foreign compiler "ScalarType";
-ArrayElementType :: (type: *u8, element: *u8, size: usize, capacity: *s32) -> s32 #foreign compiler "ArrayElementType";
-SliceElementType :: (type: *u8, element: *u8, size: usize) -> s32 #foreign compiler "SliceElementType";
 VectorType :: (type: *u8, vector: *void) -> s32 #foreign compiler "VectorType";
-BitBuiltin :: (name: *u8) -> s32 #foreign compiler "BitBuiltin";
-CFindType :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.ZirType #foreign compiler "FindType";
-TypeNextField :: (record: *IR.ZirType, offset: *usize, field: *IR.ZirTypeField) -> s32 #foreign compiler "TypeNextField";
-EnumMemberValue :: (enumeration: *IR.ZirType, member: *u8, out: *s64) -> s32 #foreign compiler "EnumMemberValue";
-CResolveFunctionAt :: (module: *IR.ZirModule, name: *u8, source_path: *u8, owner: **IR.ZirModule, fn: **IR.ZirFunction) -> s32 #foreign compiler "ResolveFunctionAt";
-ResolveGlobalAt :: (module: *IR.ZirModule, name: *u8, source_path: *u8, owner: **IR.ZirModule, global: **IR.ZirGlobal) -> s32 #foreign compiler "ResolveGlobalAt";
-ResolveForeignImportAt :: (module: *IR.ZirModule, name: *u8, source_path: *u8, owner: **IR.ZirModule, declaration: **IR.ZirImport) -> s32 #foreign compiler "ResolveForeignImportAt";
-DefineIsAggregate :: (module: *IR.ZirModule, d: *IR.ZirDefine) -> s32 #foreign compiler "CompilerDefineIsAggregate";
 EvaluateCompileValue :: (module: *IR.ZirModule, source: *u8, span: IR.ZirSourceSpan, value: *Parse.CompileValue) -> s32 #foreign compiler "EvaluateCompileValue";
 CheckTargetCapabilities :: (program: *IR.ZirProgram, target: *u8) -> s32 #foreign compiler "CheckTargetCapabilities";
-GeneratedOutputOpen :: (path: *u8, temp: *u8, temp_size: usize) -> *void #foreign compiler "GeneratedOutputOpen";
-GeneratedOutputReplace :: (temp: *u8, path: *u8) -> s32 #foreign compiler "GeneratedOutputReplace";
-ProfileStart :: () -> u64 #foreign compiler "ProfileStart";
-ProfileEnd :: (name: *u8, started: u64) #foreign compiler "ProfileEnd";
 CompilerContextSelect :: (ctx: *void) -> *void #foreign compiler "CompilerContextSelect";
 
 ZirTextStreamOpen :: (stream: *TextStream, text: **u8, size: *usize) -> *void #foreign compiler "ZirTextStreamOpen";
@@ -88,18 +67,10 @@ ZirTextStreamClose :: (stream: *TextStream) -> s32 #foreign compiler "ZirTextStr
 
 // Emitter & runtime-emit & prune C exports.
 CTargetType :: (type: *u8, target: Native.ZirTarget) -> *u8 #foreign compiler "TargetTypeZiran";
-NativeTypeName :: (owner: *IR.ZirModule, type: *IR.ZirType, out: *u8, size: usize) #foreign compiler "NativeTypeName";
-NativeTypeAtUse :: (module: *IR.ZirModule, type: *u8, out: *u8, size: usize) -> s32 #foreign compiler "NativeTypeAtUse";
-NativeEnumMemberName :: (owner: *IR.ZirModule, type: *IR.ZirType, member: *u8, out: *u8, size: usize) -> s32 #foreign compiler "NativeEnumMemberName";
 TypeHasZeroArray :: (module: *IR.ZirModule, type: *u8) -> s32 #foreign compiler "TypeHasZeroArray";
-NativeCFunctionName :: (module: *IR.ZirModule, fn: *IR.ZirFunction, out: *u8, size: usize) #foreign compiler "NativeCFunctionName";
-NativeCForeignName :: (module: *IR.ZirModule, foreign: *IR.ZirImport, out: *u8, size: usize) #foreign compiler "NativeCForeignName";
 NativeCModuleInitName :: (module: *IR.ZirModule, out: *u8, size: usize) #foreign compiler "NativeCModuleInitName";
-ModuleNeedsStartup :: (module: *IR.ZirModule) -> s32 #foreign compiler "ModuleNeedsStartup";
-ModuleStartupDependencies :: (module: *IR.ZirModule, count: *s32) -> **IR.ZirModule #foreign compiler "ModuleStartupDependencies";
 NativeHeaderGuard :: (stem: *u8, out: *u8, size: usize) #foreign compiler "NativeHeaderGuard";
 ScalarLiteral :: (type: *u8, text: *u8, target: Native.ZirTarget, span: IR.ZirSourceSpan, out: *u8, size: usize) -> s32 #foreign compiler "ScalarLiteral";
-DecimalPointDot :: (text: *u8) #foreign compiler "DecimalPointDot";
 EmitGlobalInitializerText :: (module: *IR.ZirModule, global: *IR.ZirGlobal, target: Native.ZirTarget,
                               scalar: CallMod.ZirGlobalScalarRewrite, type_name: *void, field_name: *void,
                               context: *void, status: *s32) -> *u8 #foreign compiler "EmitGlobalInitializerText";
@@ -117,7 +88,6 @@ EmitParallelWorkers :: (out: *void, module: *IR.ZirModule, fn: *IR.ZirFunction, 
                         resolve: CEmit.ZirResolveTarget, context: *void, source_path_slot: **u8) #foreign compiler "EmitParallelWorkers";
 EmitNumbers :: (out: *void, module: *IR.ZirModule, target: Native.ZirTarget) #foreign compiler "EmitNumbers";
 EmitConstantTablesBegin :: (prefix: *u8, target: Native.ZirTarget) #foreign compiler "EmitConstantTablesBegin";
-EmitConstantTablesEnd :: () -> *u8 #foreign compiler "EmitConstantTablesEnd";
 EmitNativeHelpers :: (out: *void, text: *u8, simd: *Runtime.ZirSimdUses) -> s32 #foreign compiler "EmitNativeHelpers";
 NativeProgramMain :: (module: *IR.ZirModule, fn: *IR.ZirFunction) -> s32 #foreign compiler "NativeProgramMain";
 CheckNativeEntry :: (fn: *IR.ZirFunction, target: *u8) -> s32 #foreign compiler "CheckNativeEntry";
@@ -467,25 +437,17 @@ ResolveModuleFn :: (m: *IR.ZirModule, ident: *u8, len: usize, dst: *u8, dst_size
     if len >= IR.ZIR_NAME_MAX { return 0 }
     memcpy(cast(*void)*name[0], cast(*void)ident, len)
     name[len] = 0
-    for i: cast(s32)0..m.import_count - 1 {
-        foreign := *m.imports[i]
-        if foreign.kind == .EXTERN && strcmp(*foreign.name[0], *name[0]) == 0 &&
-           strncmp(*foreign.target[0], CStr("c."), 2) == 0 {
-            NativeCForeignName(m, foreign, dst, dst_size)
-            return strlen(dst)
-        }
-    }
     if CResolveFunctionAt(m, *name[0], path, *owner, *fn) == 1 {
         NativeCFunctionName(owner, fn, dst, dst_size)
         return strlen(dst)
     }
-    for i: cast(s32)0..m.import_count - 1 {
-        foreign := *m.imports[i]
-        if foreign.kind == .EXTERN && strcmp(*foreign.name[0], *name[0]) == 0 &&
-           HostCName(foreign, dst, dst_size) {
-            return strlen(dst)
-        }
+    foreign: *IR.ZirImport = null
+    if ResolveForeignImportAt(m, *name[0], path, *owner, *foreign) != 1 { return 0 }
+    if strncmp(*foreign.target[0], CStr("c."), 2) == 0 {
+        NativeCForeignName(owner, foreign, dst, dst_size)
+        return strlen(dst)
     }
+    if HostCName(foreign, dst, dst_size) { return strlen(dst) }
     return 0
 }
 
@@ -511,13 +473,9 @@ ResolveAliasedFn :: (m: *IR.ZirModule, restab: *ZirCModuleSyms, restab_count: s3
         }
     }
     qualified: [IR.ZIR_NAME_MAX]u8
-    owner: *IR.ZirModule = null
-    function: *IR.ZirFunction = null
     length := snprintf(*qualified[0], IR.ZIR_NAME_MAX, CStr("%.*s.%.*s"), cast(s32)alen, alias, cast(s32)flen, fn_name)
-    if length > 0 && cast(usize)length < IR.ZIR_NAME_MAX &&
-       CResolveFunctionAt(m, *qualified[0], path, *owner, *function) == 1 {
-        NativeCFunctionName(owner, function, dst, dst_size)
-        return strlen(dst)
+    if length > 0 && cast(usize)length < IR.ZIR_NAME_MAX {
+        return ResolveModuleFn(m, *qualified[0], cast(usize)length, dst, dst_size, path)
     }
     return 0
 }
@@ -1345,8 +1303,7 @@ EmitForeignData :: (c: *void, m: *IR.ZirModule, imp: *IR.ZirImport) {
     NativeCForeignName(m, imp, *local[0], LOWER_NAME_MAX)
     unused CExternSymbol(imp, *symbol[0], LOWER_NAME_MAX)
     CEmit.NamedCType(*type[0], *local[0], *declaration[0], LOWER_TEXT_MAX)
-    fprintf(c, CStr("#ifdef __APPLE__\nextern %s __asm__(\"_%s\");\n#else\nextern %s __asm__(\"%s\");\n#endif\n"),
-            *declaration[0], *symbol[0], *declaration[0], *symbol[0])
+    fprintf(c, CStr("extern %s ZIRAN_ASM_SYMBOL(\"%s\");\n"), *declaration[0], *symbol[0])
 }
 
 EmitExternPrototype :: (c: *void, m: *IR.ZirModule, imp: *IR.ZirImport) {

@@ -1,3 +1,4 @@
+#import, file "foreign.zi";
 // The embedding API (include/ziran_host.h) over revision-30 executable ZX:
 // bundles, instances, module state and hot-swapped components, and the
 // hosted module runtime of include/ziran_zx_module.h. A bundle runs on the
@@ -22,7 +23,6 @@ calloc :: (count: usize, size: usize) -> *u8 #foreign libc "calloc";
 free :: (memory: *u8) #foreign libc "free";
 memcpy :: (dst: *u8, src: *u8, count: usize) -> *u8 #foreign libc "memcpy";
 memset :: (dst: *u8, value: s32, count: usize) -> *u8 #foreign libc "memset";
-strcmp :: (a: *u8, b: *u8) -> s32 #foreign libc "strcmp";
 // C long is pointer-sized on every target libziran builds for, wasm32 included.
 ftell :: (file: *void) -> isize #foreign libc "ftell";
 fread :: (data: *u8, size: usize, count: usize, file: *void) -> usize #foreign libc "fread";
@@ -39,9 +39,6 @@ ZirSourceSpan :: struct {
 }
 Diagnostic :: (span: ZirSourceSpan, code: *u8, fmt: *u8, args: ..any) #foreign compiler "Diagnostic";
 Span :: (path: *u8, line: s32, column: s32) -> ZirSourceSpan #foreign compiler "Span";
-ProfileStart :: () -> u64 #foreign compiler "ProfileStart";
-ProfileEnd :: (phase: *u8, started: u64) #foreign compiler "ProfileEnd";
-SliceElementType :: (type: *u8, element: *u8, size: usize) -> s32 #foreign compiler "SliceElementType";
 
 Sha256 :: struct {
     state: [8]u32

@@ -5,6 +5,12 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#ifdef __APPLE__
+#define ZIRAN_ASM_SYMBOL(name) __asm__("_" name)
+#else
+#define ZIRAN_ASM_SYMBOL(name) __asm__(name)
+#endif
+
 /* Immutable borrowed UTF-8 bytes; length preserves embedded nulls. */
 typedef struct String { const char *data; size_t length; } String;
 typedef struct Source_Code_Location {

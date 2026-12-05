@@ -22,7 +22,7 @@ ZI
 "$ziran" ir --root "$work" -o "$work/saved-imports" "$work/library.zi"
 cp "$work/imports.zi" "$work/saved-imports/imports.zi"
 "${CC:-cc}" ${VM_CFLAGS:-} -std=c11 -D_GNU_SOURCE -I"$repo/include" -I"$repo/bootstrap/runtime" \
-    -I"$bootstrap/compiler_ir" -I"$bootstrap/compiler_foreign" -I"$bootstrap/compiler_services" \
+    -I"$bootstrap/compiler_ir" -I"$bootstrap/compiler_foreign" -I"$bootstrap/compiler_foreign_ir" -I"$bootstrap/compiler_services" \
     -I"$bootstrap/compiler_native_names" \
     "$repo/tests/parser_recovery_test.c" "${ZIRAN_LIB:-$(dirname "$ziran")/../libziran.a}" \
     -lm -pthread -o "$work/test"

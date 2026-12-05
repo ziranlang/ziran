@@ -30,141 +30,33 @@ static inline uint32_t ZiShl32(uint32_t a, uint64_t s, int w) {
 #endif
 #endif
 #include "foreign.h"
-#ifdef __APPLE__
-void* zir_foreign_go_simd__realloc(void* memory, size_t size) __asm__("_realloc");
-#else
-void* zir_foreign_go_simd__realloc(void* memory, size_t size) __asm__("realloc");
-#endif
-#ifdef __APPLE__
-void zir_foreign_go_simd__free(void* memory) __asm__("_free");
-#else
-void zir_foreign_go_simd__free(void* memory) __asm__("free");
-#endif
-#ifdef __APPLE__
-void zir_foreign_go_simd__exit(int32_t status) __asm__("_exit");
-#else
-void zir_foreign_go_simd__exit(int32_t status) __asm__("exit");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_go_simd__memcpy(void* dst, void* src, size_t count) __asm__("_memcpy");
-#else
-void* zir_foreign_go_simd__memcpy(void* dst, void* src, size_t count) __asm__("memcpy");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_go_simd__memset(void* dst, int32_t value, size_t count) __asm__("_memset");
-#else
-void* zir_foreign_go_simd__memset(void* dst, int32_t value, size_t count) __asm__("memset");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_go_simd__memcmp(void* a, void* b, size_t count) __asm__("_memcmp");
-#else
-int32_t zir_foreign_go_simd__memcmp(void* a, void* b, size_t count) __asm__("memcmp");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_go_simd__strcmp(uint8_t* a, uint8_t* b) __asm__("_strcmp");
-#else
-int32_t zir_foreign_go_simd__strcmp(uint8_t* a, uint8_t* b) __asm__("strcmp");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_go_simd__fprintf(void* stream, uint8_t* fmt, ...) __asm__("_fprintf");
-#else
-int32_t zir_foreign_go_simd__fprintf(void* stream, uint8_t* fmt, ...) __asm__("fprintf");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_go_simd__ferror(void* stream) __asm__("_ferror");
-#else
-int32_t zir_foreign_go_simd__ferror(void* stream) __asm__("ferror");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_go_simd__AllocateOrExit(size_t size) __asm__("_AllocateOrExit");
-#else
-void* zir_foreign_go_simd__AllocateOrExit(size_t size) __asm__("AllocateOrExit");
-#endif
-#ifdef __APPLE__
-void zir_foreign_go_simd__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* fmt, ...) __asm__("_Diagnostic");
-#else
-void zir_foreign_go_simd__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* fmt, ...) __asm__("Diagnostic");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_go_simd__VectorType(uint8_t* type, ZirVector* vector) __asm__("_VectorType");
-#else
-int32_t zir_foreign_go_simd__VectorType(uint8_t* type, ZirVector* vector) __asm__("VectorType");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_go_simd__VectorTypeName(uint8_t* lane, int32_t lanes) __asm__("_VectorTypeName");
-#else
-uint8_t* zir_foreign_go_simd__VectorTypeName(uint8_t* lane, int32_t lanes) __asm__("VectorTypeName");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_go_simd__CTargetType(uint8_t* type, ZirTarget target) __asm__("_TargetTypeZiran");
-#else
-uint8_t* zir_foreign_go_simd__CTargetType(uint8_t* type, ZirTarget target) __asm__("TargetTypeZiran");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_go_simd__GeneratedOutputOpen(uint8_t* path, uint8_t* temp, size_t temp_size) __asm__("_GeneratedOutputOpen");
-#else
-void* zir_foreign_go_simd__GeneratedOutputOpen(uint8_t* path, uint8_t* temp, size_t temp_size) __asm__("GeneratedOutputOpen");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_go_simd__GeneratedOutputReplace(uint8_t* temp, uint8_t* path) __asm__("_GeneratedOutputReplace");
-#else
-int32_t zir_foreign_go_simd__GeneratedOutputReplace(uint8_t* temp, uint8_t* path) __asm__("GeneratedOutputReplace");
-#endif
-#ifdef __APPLE__
-GoSimdText* zir_foreign_go_simd__ZirGoSimdBodyAt(size_t i) __asm__("_ZirGoSimdBodyAt");
-#else
-GoSimdText* zir_foreign_go_simd__ZirGoSimdBodyAt(size_t i) __asm__("ZirGoSimdBodyAt");
-#endif
-#ifdef __APPLE__
-GoSimdText* zir_foreign_go_simd__ZirGoSimdLaneAt(size_t i) __asm__("_ZirGoSimdLaneAt");
-#else
-GoSimdText* zir_foreign_go_simd__ZirGoSimdLaneAt(size_t i) __asm__("ZirGoSimdLaneAt");
-#endif
-#ifdef __APPLE__
-size_t zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_23(uint8_t* ziran_keyword___s_0) __asm__("_strlen");
-#else
-size_t zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_23(uint8_t* ziran_keyword___s_0) __asm__("strlen");
-#endif
-#ifdef __APPLE__
-int32_t zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_24(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0, size_t ziran_keyword___n_0) __asm__("_strncmp");
-#else
-int32_t zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_24(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0, size_t ziran_keyword___n_0) __asm__("strncmp");
-#endif
-#ifdef __APPLE__
-int32_t zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_25(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) __asm__("_snprintf");
-#else
-int32_t zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_25(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) __asm__("snprintf");
-#endif
-#ifdef __APPLE__
-size_t zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_26(void) __asm__("_ZirGoSimdBodyCount");
-#else
-size_t zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_26(void) __asm__("ZirGoSimdBodyCount");
-#endif
-#ifdef __APPLE__
-int32_t zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_27(uint8_t* s, void* stream) __asm__("_fputs");
-#else
-int32_t zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_27(uint8_t* s, void* stream) __asm__("fputs");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_28(uint8_t* haystack, uint8_t* needle) __asm__("_strstr");
-#else
-uint8_t* zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_28(uint8_t* haystack, uint8_t* needle) __asm__("strstr");
-#endif
-#ifdef __APPLE__
-size_t zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_29(void) __asm__("_ZirGoSimdLaneCount");
-#else
-size_t zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_29(void) __asm__("ZirGoSimdLaneCount");
-#endif
-#ifdef __APPLE__
-int32_t zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_30(void* stream) __asm__("_fclose");
-#else
-int32_t zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_30(void* stream) __asm__("fclose");
-#endif
-#ifdef __APPLE__
-int32_t zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_31(uint8_t* path) __asm__("_remove");
-#else
-int32_t zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_31(uint8_t* path) __asm__("remove");
-#endif
+void* zir_foreign_go_simd__realloc(void* memory, size_t size) ZIRAN_ASM_SYMBOL("realloc");
+void zir_foreign_go_simd__free(void* memory) ZIRAN_ASM_SYMBOL("free");
+void zir_foreign_go_simd__exit(int32_t status) ZIRAN_ASM_SYMBOL("exit");
+void* zir_foreign_go_simd__memcpy(void* dst, void* src, size_t count) ZIRAN_ASM_SYMBOL("memcpy");
+void* zir_foreign_go_simd__memset(void* dst, int32_t value, size_t count) ZIRAN_ASM_SYMBOL("memset");
+int32_t zir_foreign_go_simd__memcmp(void* a, void* b, size_t count) ZIRAN_ASM_SYMBOL("memcmp");
+int32_t zir_foreign_go_simd__fprintf(void* stream, uint8_t* fmt, ...) ZIRAN_ASM_SYMBOL("fprintf");
+int32_t zir_foreign_go_simd__ferror(void* stream) ZIRAN_ASM_SYMBOL("ferror");
+void* zir_foreign_go_simd__AllocateOrExit(size_t size) ZIRAN_ASM_SYMBOL("AllocateOrExit");
+void zir_foreign_go_simd__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* fmt, ...) ZIRAN_ASM_SYMBOL("Diagnostic");
+int32_t zir_foreign_go_simd__VectorType(uint8_t* type, ZirVector* vector) ZIRAN_ASM_SYMBOL("VectorType");
+uint8_t* zir_foreign_go_simd__CTargetType(uint8_t* type, ZirTarget target) ZIRAN_ASM_SYMBOL("TargetTypeZiran");
+GoSimdText* zir_foreign_go_simd__ZirGoSimdBodyAt(size_t i) ZIRAN_ASM_SYMBOL("ZirGoSimdBodyAt");
+GoSimdText* zir_foreign_go_simd__ZirGoSimdLaneAt(size_t i) ZIRAN_ASM_SYMBOL("ZirGoSimdLaneAt");
+size_t zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_19(uint8_t* ziran_keyword___s_0) ZIRAN_ASM_SYMBOL("strlen");
+int32_t zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_20(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0, size_t ziran_keyword___n_0) ZIRAN_ASM_SYMBOL("strncmp");
+int32_t zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_21(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0) ZIRAN_ASM_SYMBOL("strcmp");
+int32_t zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_22(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) ZIRAN_ASM_SYMBOL("snprintf");
+size_t zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_23(void) ZIRAN_ASM_SYMBOL("ZirGoSimdBodyCount");
+uint8_t* zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_24(uint8_t* lane, int32_t lanes) ZIRAN_ASM_SYMBOL("VectorTypeName");
+int32_t zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_25(uint8_t* s, void* stream) ZIRAN_ASM_SYMBOL("fputs");
+uint8_t* zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_26(uint8_t* haystack, uint8_t* needle) ZIRAN_ASM_SYMBOL("strstr");
+size_t zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_27(void) ZIRAN_ASM_SYMBOL("ZirGoSimdLaneCount");
+void* zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_28(uint8_t* path, uint8_t* temp, size_t temp_size) ZIRAN_ASM_SYMBOL("GeneratedOutputOpen");
+int32_t zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_29(void* stream) ZIRAN_ASM_SYMBOL("fclose");
+int32_t zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_30(uint8_t* temp, uint8_t* path) ZIRAN_ASM_SYMBOL("GeneratedOutputReplace");
+int32_t zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_31(uint8_t* path) ZIRAN_ASM_SYMBOL("remove");
 #include "ziran_compiler.h"
 static uint8_t* go_simd_CStr(String s) ZIRAN_MAYBE_UNUSED;
 static uint8_t* go_simd_PtrAdd(uint8_t* base, size_t offset) ZIRAN_MAYBE_UNUSED;
@@ -263,7 +155,7 @@ go_simd_Remember(uint8_t* start, size_t length)
         int32_t range_last_0 = (int32_t)((uint32_t)g_go_helper_count - 1u);
         int32_t i = range_first_0;
         if (i <= range_last_0) for (;;) {
-            bool value_0 = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_23(g_go_helpers[i]) == length;
+            bool value_0 = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_19(g_go_helpers[i]) == length;
             if (value_0 && zir_foreign_go_simd__memcmp((void*)(g_go_helpers[i]), (void*)(start), length) == 0) {
                 return;
             }
@@ -336,11 +228,11 @@ go_simd_ParseHelper(uint8_t* name, GoHelper* helper)
         String value_4 = value_1;
         value_2 = ((go_simd_StaticText*)(&(value_4)))->data;
     }
-    if (zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_24(value_0, value_2, 3) != 0) {
+    if (zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_20(value_0, value_2, 3) != 0) {
         return false;
     }
     uint8_t* value_5 = name;
-    size_t value_6 = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_23(name);
+    size_t value_6 = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_19(name);
     uint8_t* value_7 = (void *)0;
     {
         uint8_t* value_9 = value_5;
@@ -447,7 +339,7 @@ go_simd_ParseHelper(uint8_t* name, GoHelper* helper)
             String value_49 = value_46;
             value_47 = ((go_simd_StaticText*)(&(value_49)))->data;
         }
-        bool value_50 = zir_foreign_go_simd__strcmp(value_42, value_47) == 0;
+        bool value_50 = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_21(value_42, value_47) == 0;
         value_39 = value_50;
     }
     if (value_39) {
@@ -474,7 +366,7 @@ go_simd_ParseHelper(uint8_t* name, GoHelper* helper)
             String value_64 = value_61;
             value_62 = ((go_simd_StaticText*)(&(value_64)))->data;
         }
-        bool value_65 = zir_foreign_go_simd__strcmp(value_57, value_62) == 0;
+        bool value_65 = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_21(value_57, value_62) == 0;
         value_54 = value_65;
     }
     if (value_54) {
@@ -501,7 +393,7 @@ go_simd_ParseHelper(uint8_t* name, GoHelper* helper)
             String value_79 = value_76;
             value_77 = ((go_simd_StaticText*)(&(value_79)))->data;
         }
-        bool value_80 = zir_foreign_go_simd__strcmp(value_72, value_77) == 0;
+        bool value_80 = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_21(value_72, value_77) == 0;
         value_69 = value_80;
     }
     if (value_69) {
@@ -518,7 +410,7 @@ go_simd_ParseHelper(uint8_t* name, GoHelper* helper)
         String value_86 = value_83;
         value_84 = ((go_simd_StaticText*)(&(value_86)))->data;
     }
-    go_simd_CheckFormat(zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_25(&(checked[0]), 80, value_84, &(snake[0])), 80);
+    go_simd_CheckFormat(zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_22(&(checked[0]), 80, value_84, &(snake[0])), 80);
     SimdOp** value_87 = &(helper->op);
     SimdOp* value_88 = SimdOpChecked(&(checked[0]));
     (*value_87) = value_88;
@@ -538,7 +430,7 @@ go_simd_ParseHelper(uint8_t* name, GoHelper* helper)
                 String value_97 = value_94;
                 value_95 = ((go_simd_StaticText*)(&(value_97)))->data;
             }
-            bool value_98 = zir_foreign_go_simd__strcmp(value_93, value_95) != 0;
+            bool value_98 = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_21(value_93, value_95) != 0;
             value_92 = value_98;
         }
         value_90 = value_92;
@@ -1056,7 +948,7 @@ go_simd_WriteMemory(void* out, uint8_t* name, GoHelper* helper)
             String value_4 = value_1;
             value_2 = ((go_simd_StaticText*)(&(value_4)))->data;
         }
-        go_simd_CheckFormat(zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_25(&(view[0]), 160, value_2, lt, v->lane_bits / 8, lanes), 160);
+        go_simd_CheckFormat(zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_22(&(view[0]), 160, value_2, lt, v->lane_bits / 8, lanes), 160);
     } else {
         String value_5 = StringLiteral("m[i:i+%d]");
         uint8_t* value_6 = (void *)0;
@@ -1064,7 +956,7 @@ go_simd_WriteMemory(void* out, uint8_t* name, GoHelper* helper)
             String value_8 = value_5;
             value_6 = ((go_simd_StaticText*)(&(value_8)))->data;
         }
-        go_simd_CheckFormat(zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_25(&(view[0]), 160, value_6, lanes), 160);
+        go_simd_CheckFormat(zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_22(&(view[0]), 160, value_6, lanes), 160);
     }
     uint8_t* value_9 = (void *)0;
     if (helper->pointer != 0) {
@@ -1243,11 +1135,11 @@ static GoSimdText*
 go_simd_TypedBody(uint8_t* name)
 {
     size_t low = 0;
-    size_t high = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_26();
+    size_t high = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_23();
     while (low < high) {
         size_t middle = low + ((high - low) / 2);
         GoSimdText* entry = zir_foreign_go_simd__ZirGoSimdBodyAt(middle);
-        int32_t order = zir_foreign_go_simd__strcmp(name, entry->name);
+        int32_t order = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_21(name, entry->name);
         if (order == 0) {
             return entry;
         }
@@ -1263,7 +1155,7 @@ go_simd_TypedBody(uint8_t* name)
 static void
 go_simd_AppendVectorParam(GoValue* value, uint8_t** types, int32_t* count, int32_t* vectors, uint8_t* param, uint8_t* type)
 {
-    size_t pu = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_23(&(value->params[0]));
+    size_t pu = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_19(&(value->params[0]));
     uint8_t* value_0 = (void *)0;
     if (*(count) != 0) {
         String value_1 = StringLiteral(", ");
@@ -1299,9 +1191,9 @@ go_simd_AppendVectorParam(GoValue* value, uint8_t** types, int32_t* count, int32
     }
     uint8_t* value_19 = sep;
     uint8_t* value_20 = param;
-    int32_t value_21 = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_25(value_10, value_14, value_16, value_19, value_20, go_simd_GoType(type));
+    int32_t value_21 = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_22(value_10, value_14, value_16, value_19, value_20, go_simd_GoType(type));
     go_simd_CheckFormat(value_21, 2048 - pu);
-    size_t bu = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_23(&(value->body[0]));
+    size_t bu = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_19(&(value->body[0]));
     int32_t reg = 120;
     if (*(vectors) == 1) {
         reg = 121;
@@ -1324,7 +1216,7 @@ go_simd_AppendVectorParam(GoValue* value, uint8_t** types, int32_t* count, int32
         String value_32 = value_29;
         value_30 = ((go_simd_StaticText*)(&(value_32)))->data;
     }
-    int32_t value_33 = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_25(value_24, value_28, value_30, type, reg, param);
+    int32_t value_33 = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_22(value_24, value_28, value_30, type, reg, param);
     go_simd_CheckFormat(value_33, 4096 - bu);
     uint8_t** value_34 = &(types[*(count)]);
     (*value_34) = type;
@@ -1401,7 +1293,7 @@ go_simd_ValueSignature(GoHelper* helper, GoValue* value)
                 String value_37 = value_34;
                 value_35 = ((go_simd_StaticText*)(&(value_37)))->data;
             }
-            go_simd_AppendVectorParam(value_29, &(types[0]), &(count), &(vectors), value_31, zir_foreign_go_simd__VectorTypeName(value_35, v->lanes));
+            go_simd_AppendVectorParam(value_29, &(types[0]), &(count), &(vectors), value_31, zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_24(value_35, v->lanes));
         } else if (((SimdShape)(op->shape)) == SimdShape_SIMD_BYTE_SHUFFLE) {
             GoValue* value_38 = value;
             String value_39 = StringLiteral("a");
@@ -1424,7 +1316,7 @@ go_simd_ValueSignature(GoHelper* helper, GoValue* value)
                 String value_51 = value_48;
                 value_49 = ((go_simd_StaticText*)(&(value_51)))->data;
             }
-            go_simd_AppendVectorParam(value_43, &(types[0]), &(count), &(vectors), value_45, zir_foreign_go_simd__VectorTypeName(value_49, v->lanes));
+            go_simd_AppendVectorParam(value_43, &(types[0]), &(count), &(vectors), value_45, zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_24(value_49, v->lanes));
         } else if (((SimdShape)(op->shape)) == SimdShape_SIMD_SELECT) {
             String value_52 = StringLiteral("u%d");
             uint8_t* value_53 = (void *)0;
@@ -1432,7 +1324,7 @@ go_simd_ValueSignature(GoHelper* helper, GoValue* value)
                 String value_55 = value_52;
                 value_53 = ((go_simd_StaticText*)(&(value_55)))->data;
             }
-            go_simd_CheckFormat(zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_25(&(lane[0]), 8, value_53, v->lane_bits), 8);
+            go_simd_CheckFormat(zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_22(&(lane[0]), 8, value_53, v->lane_bits), 8);
             GoValue* value_56 = value;
             String value_57 = StringLiteral("m");
             uint8_t* value_58 = (void *)0;
@@ -1440,7 +1332,7 @@ go_simd_ValueSignature(GoHelper* helper, GoValue* value)
                 String value_60 = value_57;
                 value_58 = ((go_simd_StaticText*)(&(value_60)))->data;
             }
-            go_simd_AppendVectorParam(value_56, &(types[0]), &(count), &(vectors), value_58, zir_foreign_go_simd__VectorTypeName(&(lane[0]), v->lanes));
+            go_simd_AppendVectorParam(value_56, &(types[0]), &(count), &(vectors), value_58, zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_24(&(lane[0]), v->lanes));
             GoValue* value_61 = value;
             String value_62 = StringLiteral("a");
             uint8_t* value_63 = (void *)0;
@@ -1466,7 +1358,7 @@ go_simd_ValueSignature(GoHelper* helper, GoValue* value)
                 value_73 = ((go_simd_StaticText*)(&(value_75)))->data;
             }
             go_simd_AppendVectorParam(value_71, &(types[0]), &(count), &(vectors), value_73, (uint8_t*)v->name);
-            size_t pu = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_23(&(value->params[0]));
+            size_t pu = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_19(&(value->params[0]));
             uint8_t* value_76 = &(value->params[0]);
             uint8_t* value_77 = (void *)0;
             {
@@ -1481,9 +1373,9 @@ go_simd_ValueSignature(GoHelper* helper, GoValue* value)
                 String value_85 = value_82;
                 value_83 = ((go_simd_StaticText*)(&(value_85)))->data;
             }
-            int32_t value_86 = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_25(value_77, value_81, value_83);
+            int32_t value_86 = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_22(value_77, value_81, value_83);
             go_simd_CheckFormat(value_86, 2048 - pu);
-            size_t bu = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_23(&(value->body[0]));
+            size_t bu = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_19(&(value->body[0]));
             uint8_t* value_87 = &(value->body[0]);
             uint8_t* value_88 = (void *)0;
             {
@@ -1498,7 +1390,7 @@ go_simd_ValueSignature(GoHelper* helper, GoValue* value)
                 String value_96 = value_93;
                 value_94 = ((go_simd_StaticText*)(&(value_96)))->data;
             }
-            int32_t value_97 = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_25(value_88, value_92, value_94);
+            int32_t value_97 = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_22(value_88, value_92, value_94);
             go_simd_CheckFormat(value_97, 4096 - bu);
             uint8_t** value_98 = &(types[count]);
             String value_99 = StringLiteral("u64");
@@ -1518,7 +1410,7 @@ go_simd_ValueSignature(GoHelper* helper, GoValue* value)
                 value_105 = ((go_simd_StaticText*)(&(value_107)))->data;
             }
             go_simd_AppendVectorParam(value_103, &(types[0]), &(count), &(vectors), value_105, (uint8_t*)v->name);
-            size_t pu = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_23(&(value->params[0]));
+            size_t pu = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_19(&(value->params[0]));
             uint8_t* value_108 = &(value->params[0]);
             uint8_t* value_109 = (void *)0;
             {
@@ -1533,9 +1425,9 @@ go_simd_ValueSignature(GoHelper* helper, GoValue* value)
                 String value_117 = value_114;
                 value_115 = ((go_simd_StaticText*)(&(value_117)))->data;
             }
-            int32_t value_118 = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_25(value_109, value_113, value_115);
+            int32_t value_118 = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_22(value_109, value_113, value_115);
             go_simd_CheckFormat(value_118, 2048 - pu);
-            size_t bu = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_23(&(value->body[0]));
+            size_t bu = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_19(&(value->body[0]));
             uint8_t* value_119 = &(value->body[0]);
             uint8_t* value_120 = (void *)0;
             {
@@ -1550,7 +1442,7 @@ go_simd_ValueSignature(GoHelper* helper, GoValue* value)
                 String value_128 = value_125;
                 value_126 = ((go_simd_StaticText*)(&(value_128)))->data;
             }
-            int32_t value_129 = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_25(value_120, value_124, value_126);
+            int32_t value_129 = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_22(value_120, value_124, value_126);
             go_simd_CheckFormat(value_129, 4096 - bu);
             uint8_t** value_130 = &(types[count]);
             String value_131 = StringLiteral("integer");
@@ -1578,7 +1470,7 @@ go_simd_ValueSignature(GoHelper* helper, GoValue* value)
                 value_142 = ((go_simd_StaticText*)(&(value_144)))->data;
             }
             go_simd_AppendVectorParam(value_140, &(types[0]), &(count), &(vectors), value_142, (uint8_t*)v->name);
-            size_t pu = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_23(&(value->params[0]));
+            size_t pu = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_19(&(value->params[0]));
             uint8_t* value_145 = &(value->params[0]);
             uint8_t* value_146 = (void *)0;
             {
@@ -1593,9 +1485,9 @@ go_simd_ValueSignature(GoHelper* helper, GoValue* value)
                 String value_154 = value_151;
                 value_152 = ((go_simd_StaticText*)(&(value_154)))->data;
             }
-            int32_t value_155 = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_25(value_146, value_150, value_152);
+            int32_t value_155 = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_22(value_146, value_150, value_152);
             go_simd_CheckFormat(value_155, 2048 - pu);
-            size_t bu = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_23(&(value->body[0]));
+            size_t bu = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_19(&(value->body[0]));
             uint8_t* value_156 = &(value->body[0]);
             uint8_t* value_157 = (void *)0;
             {
@@ -1610,7 +1502,7 @@ go_simd_ValueSignature(GoHelper* helper, GoValue* value)
                 String value_165 = value_162;
                 value_163 = ((go_simd_StaticText*)(&(value_165)))->data;
             }
-            int32_t value_166 = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_25(value_157, value_161, value_163);
+            int32_t value_166 = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_22(value_157, value_161, value_163);
             go_simd_CheckFormat(value_166, 4096 - bu);
             uint8_t** value_167 = &(types[count]);
             String value_168 = StringLiteral("integer");
@@ -1630,7 +1522,7 @@ go_simd_ValueSignature(GoHelper* helper, GoValue* value)
                 value_174 = ((go_simd_StaticText*)(&(value_176)))->data;
             }
             go_simd_AppendVectorParam(value_172, &(types[0]), &(count), &(vectors), value_174, (uint8_t*)v->name);
-            size_t pu = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_23(&(value->params[0]));
+            size_t pu = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_19(&(value->params[0]));
             uint8_t* value_177 = &(value->params[0]);
             uint8_t* value_178 = (void *)0;
             {
@@ -1645,9 +1537,9 @@ go_simd_ValueSignature(GoHelper* helper, GoValue* value)
                 String value_186 = value_183;
                 value_184 = ((go_simd_StaticText*)(&(value_186)))->data;
             }
-            int32_t value_187 = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_25(value_178, value_182, value_184);
+            int32_t value_187 = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_22(value_178, value_182, value_184);
             go_simd_CheckFormat(value_187, 2048 - pu);
-            size_t bu = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_23(&(value->body[0]));
+            size_t bu = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_19(&(value->body[0]));
             uint8_t* value_188 = &(value->body[0]);
             uint8_t* value_189 = (void *)0;
             {
@@ -1662,7 +1554,7 @@ go_simd_ValueSignature(GoHelper* helper, GoValue* value)
                 String value_197 = value_194;
                 value_195 = ((go_simd_StaticText*)(&(value_197)))->data;
             }
-            int32_t value_198 = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_25(value_189, value_193, value_195);
+            int32_t value_198 = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_22(value_189, value_193, value_195);
             go_simd_CheckFormat(value_198, 4096 - bu);
             uint8_t** value_199 = &(types[count]);
             String value_200 = StringLiteral("integer");
@@ -1682,7 +1574,7 @@ go_simd_ValueSignature(GoHelper* helper, GoValue* value)
                 value_206 = ((go_simd_StaticText*)(&(value_208)))->data;
             }
             go_simd_AppendVectorParam(value_204, &(types[0]), &(count), &(vectors), value_206, (uint8_t*)v->name);
-            size_t pu = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_23(&(value->params[0]));
+            size_t pu = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_19(&(value->params[0]));
             uint8_t* value_209 = &(value->params[0]);
             uint8_t* value_210 = (void *)0;
             {
@@ -1697,9 +1589,9 @@ go_simd_ValueSignature(GoHelper* helper, GoValue* value)
                 String value_218 = value_215;
                 value_216 = ((go_simd_StaticText*)(&(value_218)))->data;
             }
-            int32_t value_219 = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_25(value_210, value_214, value_216, go_simd_GoType((uint8_t*)v->lane));
+            int32_t value_219 = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_22(value_210, value_214, value_216, go_simd_GoType((uint8_t*)v->lane));
             go_simd_CheckFormat(value_219, 2048 - pu);
-            size_t bu = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_23(&(value->body[0]));
+            size_t bu = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_19(&(value->body[0]));
             uint8_t* value_220 = &(value->body[0]);
             uint8_t* value_221 = (void *)0;
             {
@@ -1714,7 +1606,7 @@ go_simd_ValueSignature(GoHelper* helper, GoValue* value)
                 String value_229 = value_226;
                 value_227 = ((go_simd_StaticText*)(&(value_229)))->data;
             }
-            int32_t value_230 = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_25(value_221, value_225, value_227, go_simd_LaneName(v));
+            int32_t value_230 = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_22(value_221, value_225, value_227, go_simd_LaneName(v));
             go_simd_CheckFormat(value_230, 4096 - bu);
             uint8_t** value_231 = &(types[count]);
             String value_232 = StringLiteral("integer");
@@ -1743,7 +1635,7 @@ go_simd_ValueSignature(GoHelper* helper, GoValue* value)
                 int32_t range_last_80 = (int32_t)((uint32_t)bl - 1u);
                 int32_t i = range_first_80;
                 if (i <= range_last_80) for (;;) {
-                    size_t pu = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_23(&(value->params[0]));
+                    size_t pu = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_19(&(value->params[0]));
                     uint8_t* value_242 = &(value->params[0]);
                     uint8_t* value_243 = (void *)0;
                     {
@@ -1758,9 +1650,9 @@ go_simd_ValueSignature(GoHelper* helper, GoValue* value)
                         String value_251 = value_248;
                         value_249 = ((go_simd_StaticText*)(&(value_251)))->data;
                     }
-                    int32_t value_252 = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_25(value_243, value_247, value_249, i);
+                    int32_t value_252 = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_22(value_243, value_247, value_249, i);
                     go_simd_CheckFormat(value_252, 2048 - pu);
-                    size_t bu = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_23(&(value->body[0]));
+                    size_t bu = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_19(&(value->body[0]));
                     uint8_t* value_253 = &(value->body[0]);
                     uint8_t* value_254 = (void *)0;
                     {
@@ -1775,7 +1667,7 @@ go_simd_ValueSignature(GoHelper* helper, GoValue* value)
                         String value_262 = value_259;
                         value_260 = ((go_simd_StaticText*)(&(value_262)))->data;
                     }
-                    int32_t value_263 = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_25(value_254, value_258, value_260, i, i);
+                    int32_t value_263 = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_22(value_254, value_258, value_260, i, i);
                     go_simd_CheckFormat(value_263, 4096 - bu);
                     uint8_t** value_264 = &(types[count]);
                     String value_265 = StringLiteral("integer");
@@ -1798,7 +1690,7 @@ go_simd_ValueSignature(GoHelper* helper, GoValue* value)
                 int32_t range_last_90 = (int32_t)((uint32_t)(v->lanes) - 1u);
                 int32_t i = range_first_90;
                 if (i <= range_last_90) for (;;) {
-                    size_t pu = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_23(&(value->params[0]));
+                    size_t pu = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_19(&(value->params[0]));
                     uint8_t* value_269 = (void *)0;
                     if (i != 0) {
                         String value_270 = StringLiteral(", ");
@@ -1834,9 +1726,9 @@ go_simd_ValueSignature(GoHelper* helper, GoValue* value)
                     }
                     uint8_t* value_288 = sep;
                     int32_t value_289 = i;
-                    int32_t value_290 = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_25(value_279, value_283, value_285, value_288, value_289, go_simd_GoType((uint8_t*)v->lane));
+                    int32_t value_290 = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_22(value_279, value_283, value_285, value_288, value_289, go_simd_GoType((uint8_t*)v->lane));
                     go_simd_CheckFormat(value_290, 2048 - pu);
-                    size_t bu = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_23(&(value->body[0]));
+                    size_t bu = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_19(&(value->body[0]));
                     uint8_t* value_291 = &(value->body[0]);
                     uint8_t* value_292 = (void *)0;
                     {
@@ -1853,7 +1745,7 @@ go_simd_ValueSignature(GoHelper* helper, GoValue* value)
                     }
                     int32_t value_301 = i;
                     uint8_t* value_302 = go_simd_LaneName(v);
-                    int32_t value_303 = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_25(value_292, value_296, value_298, value_301, value_302, i);
+                    int32_t value_303 = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_22(value_292, value_296, value_298, value_301, value_302, i);
                     go_simd_CheckFormat(value_303, 4096 - bu);
                     uint8_t** value_304 = &(types[count]);
                     (*value_304) = (uint8_t*)v->lane;
@@ -1865,7 +1757,7 @@ go_simd_ValueSignature(GoHelper* helper, GoValue* value)
                 }
             }
         } else if (((SimdShape)(op->shape)) == SimdShape_SIMD_SPLAT) {
-            size_t pu = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_23(&(value->params[0]));
+            size_t pu = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_19(&(value->params[0]));
             uint8_t* value_305 = &(value->params[0]);
             uint8_t* value_306 = (void *)0;
             {
@@ -1880,9 +1772,9 @@ go_simd_ValueSignature(GoHelper* helper, GoValue* value)
                 String value_314 = value_311;
                 value_312 = ((go_simd_StaticText*)(&(value_314)))->data;
             }
-            int32_t value_315 = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_25(value_306, value_310, value_312, go_simd_GoType((uint8_t*)v->lane));
+            int32_t value_315 = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_22(value_306, value_310, value_312, go_simd_GoType((uint8_t*)v->lane));
             go_simd_CheckFormat(value_315, 2048 - pu);
-            size_t bu = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_23(&(value->body[0]));
+            size_t bu = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_19(&(value->body[0]));
             uint8_t* value_316 = &(value->body[0]);
             uint8_t* value_317 = (void *)0;
             {
@@ -1897,7 +1789,7 @@ go_simd_ValueSignature(GoHelper* helper, GoValue* value)
                 String value_325 = value_322;
                 value_323 = ((go_simd_StaticText*)(&(value_325)))->data;
             }
-            int32_t value_326 = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_25(value_317, value_321, value_323, go_simd_LaneName(v));
+            int32_t value_326 = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_22(value_317, value_321, value_323, go_simd_LaneName(v));
             go_simd_CheckFormat(value_326, 4096 - bu);
             uint8_t** value_327 = &(types[count]);
             (*value_327) = (uint8_t*)v->lane;
@@ -1933,7 +1825,7 @@ go_simd_WriteValue(void* out, uint8_t* name, uint8_t* suffix, GoHelper* helper, 
         int32_t value_3 = SimdLaneKind(&(r));
         value_2 = value_3;
     } else {
-        bool value_4 = zir_foreign_go_simd__strcmp(result, (uint8_t*)v->lane) == 0;
+        bool value_4 = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_21(result, (uint8_t*)v->lane) == 0;
         int32_t value_5 = 0;
         if (value_4) {
             int32_t value_6 = SimdLaneKind(v);
@@ -2015,15 +1907,15 @@ go_simd_WriteValue(void* out, uint8_t* name, uint8_t* suffix, GoHelper* helper, 
             String value_43 = value_40;
             value_41 = ((go_simd_StaticText*)(&(value_43)))->data;
         }
-        if (zir_foreign_go_simd__strcmp(value_39, value_41) == 0) {
+        if (zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_21(value_39, value_41) == 0) {
             String value_44 = StringLiteral("\treturn o[0] != 0\n}\n");
             uint8_t* value_45 = (void *)0;
             {
                 String value_47 = value_44;
                 value_45 = ((go_simd_StaticText*)(&(value_47)))->data;
             }
-            zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_27(value_45, out);
-        } else if (zir_foreign_go_simd__strcmp(result, (uint8_t*)v->lane) == 0) {
+            zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_25(value_45, out);
+        } else if (zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_21(result, (uint8_t*)v->lane) == 0) {
             void* value_48 = out;
             String value_49 = StringLiteral("\treturn zi_simd_lane_%s(o[0])\n}\n");
             uint8_t* value_50 = (void *)0;
@@ -2039,7 +1931,7 @@ go_simd_WriteValue(void* out, uint8_t* name, uint8_t* suffix, GoHelper* helper, 
                 String value_56 = value_53;
                 value_54 = ((go_simd_StaticText*)(&(value_56)))->data;
             }
-            zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_27(value_54, out);
+            zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_25(value_54, out);
         }
     }
     zir_foreign_go_simd__free((void*)(value));
@@ -2053,7 +1945,7 @@ go_simd_SortHelpers(void)
     while (i < g_go_helper_count) {
         uint8_t* key = g_go_helpers[i];
         int32_t j = (int32_t)((uint32_t)i - 1u);
-        while (j >= 0 && zir_foreign_go_simd__strcmp(g_go_helpers[j], key) > 0) {
+        while (j >= 0 && zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_21(g_go_helpers[j], key) > 0) {
             uint8_t** value_0 = &(g_go_helpers[((int32_t)((uint32_t)j + 1u))]);
             (*value_0) = g_go_helpers[j];
             j = (int32_t)((uint32_t)j - 1u);
@@ -2067,8 +1959,8 @@ go_simd_SortHelpers(void)
 static bool
 go_simd_Calls(uint8_t* text, uint8_t* name)
 {
-    size_t length = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_23(name);
-    uint8_t* p = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_28(text, name);
+    size_t length = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_19(name);
+    uint8_t* p = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_26(text, name);
     while (p != ((void *)0)) {
         bool value_0 = p[length] == 40;
         bool value_1 = value_0;
@@ -2112,7 +2004,7 @@ go_simd_Calls(uint8_t* text, uint8_t* name)
             size_t value_21 = 1;
             value_18 = (uint8_t*)(((size_t)(value_20) + value_21));
         }
-        p = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_28(value_18, name);
+        p = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_26(value_18, name);
     }
     return false;
 }
@@ -2124,7 +2016,7 @@ go_simd_WriteHelpers(uint8_t* out_dir, uint8_t* pkg, int32_t check)
     int32_t pointer = 0;
     int32_t checks = 0;
     int32_t math_imp = check;
-    size_t lane_count = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_29();
+    size_t lane_count = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_27();
     void* value_0 = zir_foreign_go_simd__AllocateOrExit(lane_count + 1);
     uint8_t* lane_used = (uint8_t*)(value_0);
     zir_foreign_go_simd__memset((void*)(lane_used), 0, lane_count + 1);
@@ -2185,7 +2077,7 @@ go_simd_WriteHelpers(uint8_t* out_dir, uint8_t* pkg, int32_t check)
                 String value_14 = value_11;
                 value_12 = ((go_simd_StaticText*)(&(value_14)))->data;
             }
-            uint8_t* value_15 = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_28(value_10, value_12);
+            uint8_t* value_15 = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_26(value_10, value_12);
             if (value_15 != ((void *)0)) {
                 math_imp = 1;
             }
@@ -2203,7 +2095,7 @@ go_simd_WriteHelpers(uint8_t* out_dir, uint8_t* pkg, int32_t check)
                         String value_22 = value_19;
                         value_20 = ((go_simd_StaticText*)(&(value_22)))->data;
                     }
-                    uint8_t* value_23 = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_28(value_18, value_20);
+                    uint8_t* value_23 = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_26(value_18, value_20);
                     if (value_23 != ((void *)0)) {
                         math_imp = 1;
                     }
@@ -2224,8 +2116,8 @@ go_simd_WriteHelpers(uint8_t* out_dir, uint8_t* pkg, int32_t check)
         String value_27 = value_24;
         value_25 = ((go_simd_StaticText*)(&(value_27)))->data;
     }
-    go_simd_CheckFormat(zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_25(&(path[0]), 1024, value_25, out_dir), 1024);
-    void* out = zir_foreign_go_simd__GeneratedOutputOpen(&(path[0]), &(temp[0]), 1024);
+    go_simd_CheckFormat(zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_22(&(path[0]), 1024, value_25, out_dir), 1024);
+    void* out = zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_28(&(path[0]), &(temp[0]), 1024);
     if (out == ((void *)0)) {
         ZirSourceSpan span = {0};
         String value_28 = StringLiteral("zir_go.global");
@@ -2402,7 +2294,7 @@ go_simd_WriteHelpers(uint8_t* out_dir, uint8_t* pkg, int32_t check)
             String value_98 = value_95;
             value_96 = ((go_simd_StaticText*)(&(value_98)))->data;
         }
-        zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_27(value_96, out);
+        zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_25(value_96, out);
     }
     if (check != 0) {
         go_simd_WriteConversions(out);
@@ -2412,7 +2304,7 @@ go_simd_WriteHelpers(uint8_t* out_dir, uint8_t* pkg, int32_t check)
             String value_102 = value_99;
             value_100 = ((go_simd_StaticText*)(&(value_102)))->data;
         }
-        zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_27(value_100, out);
+        zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_25(value_100, out);
         {
             int32_t range_first_95 = 0;
             int32_t range_last_95 = (int32_t)((uint32_t)g_go_helper_count - 1u);
@@ -2437,15 +2329,15 @@ go_simd_WriteHelpers(uint8_t* out_dir, uint8_t* pkg, int32_t check)
             String value_110 = value_107;
             value_108 = ((go_simd_StaticText*)(&(value_110)))->data;
         }
-        zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_27(value_108, out);
+        zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_25(value_108, out);
     }
     if (zir_foreign_go_simd__ferror(out) != 0) {
         failed = 1;
     }
-    if (zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_30(out) != 0) {
+    if (zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_29(out) != 0) {
         failed = 1;
     }
-    if (failed != 0 || zir_foreign_go_simd__GeneratedOutputReplace(&(temp[0]), &(path[0])) != 0) {
+    if (failed != 0 || zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_30(&(temp[0]), &(path[0])) != 0) {
         if (failed == 0) {
             ZirSourceSpan span = {0};
             String value_111 = StringLiteral("zir_go.global");
@@ -2526,7 +2418,7 @@ GoSimdWriteCheck(uint8_t* out_dir, uint8_t* pkg)
                             }
                             uint8_t* value_8 = (uint8_t*)op->snake;
                             uint8_t* value_9 = go_simd_GoVectorName(i);
-                            go_simd_CheckFormat(zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_25(&(name[0]), 96, value_5, value_8, value_9, go_simd_GoVectorName(j)), 96);
+                            go_simd_CheckFormat(zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_22(&(name[0]), 96, value_5, value_8, value_9, go_simd_GoVectorName(j)), 96);
                         } else {
                             String value_10 = StringLiteral("zi_%s_%s");
                             uint8_t* value_11 = (void *)0;
@@ -2535,7 +2427,7 @@ GoSimdWriteCheck(uint8_t* out_dir, uint8_t* pkg)
                                 value_11 = ((go_simd_StaticText*)(&(value_13)))->data;
                             }
                             uint8_t* value_14 = (uint8_t*)op->snake;
-                            go_simd_CheckFormat(zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_25(&(name[0]), 96, value_11, value_14, go_simd_GoVectorName(i)), 96);
+                            go_simd_CheckFormat(zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_22(&(name[0]), 96, value_11, value_14, go_simd_GoVectorName(i)), 96);
                         }
                         GoHelper helper = {0};
                         bool value_15 = go_simd_ParseHelper(&(name[0]), &(helper));
@@ -2551,7 +2443,7 @@ GoSimdWriteCheck(uint8_t* out_dir, uint8_t* pkg)
                             j = (int32_t)((uint32_t)j + 1u);
                             continue;
                         }
-                        go_simd_Remember(&(name[0]), zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_23(&(name[0])));
+                        go_simd_Remember(&(name[0]), zir_encoded_foreign_3f6de673164b7d25____ziran_foreign_19(&(name[0])));
                         GoSimdText* value_18 = go_simd_TypedBody(&(name[0]));
                         if (value_18 == ((void *)0)) {
                             missing = 1;

@@ -1,3 +1,4 @@
+#import, file "../host/foreign_ir.zi";
 // Compiler support: diagnostic. Algorithms are maintained in Ziran.
 using IR :: #import, file "../ir/ir.zi";
 using Support :: #import, file "../loader/context_types.zi";
@@ -13,17 +14,13 @@ CompilerEmitMessage :: (message: *CompilerMessage) #foreign compiler "CompilerEm
 Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, format: *u8, varargs: ..any) #foreign compiler "Diagnostic";
 FrontendCacheDiagnostic :: () #foreign compiler "FrontendCacheDiagnostic";
 DocumentOffset :: (document: *Check.ZirDocument, line: s32, column: s32, offset: *usize) -> s32 #foreign compiler "DocumentOffset";
-S15FlagTake :: (arg0: *void) -> s32 #foreign compiler "S15FlagTake";
-SpanPath :: (span: IR.ZirSourceSpan) -> *u8 #foreign compiler "SpanPath";
 exit :: (__status: s32) #foreign libc "exit";
 fprintf :: (__stream: *void, __format: *u8, varargs: ..any) -> s32 #foreign libc "fprintf";
 free :: (__ptr: *void) #foreign libc "free";
 fwrite :: (__ptr: *void, __size: usize, __n: usize, __s: *void) -> usize #foreign libc "fwrite";
-getenv :: (__name: *u8) -> *u8 #foreign libc "getenv";
 malloc :: (__size: usize) -> *void #foreign libc "malloc";
 memcpy :: (__dest: *void, __src: *void, __n: usize) -> *void #foreign libc "memcpy";
 realloc :: (__ptr: *void, __size: usize) -> *void #foreign libc "realloc";
-strcmp :: (__s1: *u8, __s2: *u8) -> s32 #foreign libc "strcmp";
 DocumentWithSuffix :: (path: *u8) -> *Check.ZirDocument #foreign compiler "DocumentWithSuffix";
 diagnostic_diagnostic_json: s32 = ((-1));
 diagnostic_diagnostic_lock: u8 = 0;
@@ -507,7 +504,6 @@ report :: (span: IR.ZirSourceSpan, severity: *u8, code: *u8, details: *Check.Dia
 }
 
 #scope_file
-ConvertedSourceSpan :: (span: IR.ZirSourceSpan) -> IR.ZirSourceSpan #foreign compiler "ConvertedSourceSpan";
 
 #scope_export
 #program_export "S15DiagnosticMessage"

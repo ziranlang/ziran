@@ -9,6 +9,7 @@
 typedef struct LocalReachNode LocalReachNode;
 #endif
 #endif
+#include "foreign_ir.h"
 #include "ir.h"
 #include "check_types.h"
 #include "foreign.h"

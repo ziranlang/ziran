@@ -1,3 +1,5 @@
+Allocated :: #import, file "machine_verify_allocated.zi";
+Lir :: #import, file "../ir/lowered_ir.zi";
 // The pieces every direct native encoder shares: the measuring and writing
 // passes' bookkeeping (Fail, Spend, Count, Emit, Probe), operand and type
 // lookups, block and function targets, relocation records and layout storage.
@@ -15,11 +17,6 @@ CodeLimit :: 2147483647
 Layout :: struct {
     block_begin: Vec(s64)
     relocation_of: Vec(s32)
-}
-
-NoDiagnostic :: () -> MachineDiagnostic {
-    return .{problem = .None, function = MachineNoId, block = MachineNoId,
-        instruction = MachineNoId, operand = MachineNoId, virtual = MachineNoId}
 }
 
 // A polymorphic default cannot name an import yet: -1 is MachineNoId.
@@ -75,7 +72,7 @@ LayoutRelocations :: (program: MachineProgram, source_ids: []s32) -> MachineDiag
     for relocation_id: cast(s64)0..program.relocations.count - 1 {
         relocation := program.relocations[relocation_id]
         if source_ids[relocation.instruction] != MachineNoId {
-            diagnostic := NoDiagnostic()
+            diagnostic := MachineNoDiagnostic()
             diagnostic.problem = .Relocation
             diagnostic.instruction = relocation.instruction
             diagnostic.operand = relocation.operand
@@ -83,7 +80,7 @@ LayoutRelocations :: (program: MachineProgram, source_ids: []s32) -> MachineDiag
         }
         source_ids[relocation.instruction] = cast(s32)relocation_id
     }
-    return NoDiagnostic()
+    return MachineNoDiagnostic()
 }
 
 // Recording and writing must agree for every published offset.
@@ -343,4 +340,78 @@ FloatConvertScratch :: (state: *$S) -> bool {
         floating.kind == .Physical && floating.class == .Float &&
         floating.id == MachineAbiScratchFloatRegister(state.program.target) &&
         floating.role == .Define && floating.value == MachineNoId
+}
+
+EncoderFailure :: (problem: MachineProblem) -> MachineEncodeResult {
+    result := MachineEncodeResult.{diagnostic = MachineNoDiagnostic()}
+    result.diagnostic.problem = problem
+    return result
+}
+
+// ARM targets share verification, layout ownership, measurement and writing.
+// Their pass callbacks retain all instruction selection and error locations.
+ArmProcess :: (program: MachineProgram, limits: MachineLimits, output: *$O,
+    state: $S, supported: bool, pass: $P, verify: bool,
+    assembly: *Lir.LirProgram, features: u64, inline_fuel: bool) -> MachineEncodeResult {
+    if verify {
+        verified := Allocated.MachineVerifySelfBuilt(program, limits)
+        if verified.problem != .None { return .{diagnostic = verified} }
+    }
+    if !supported { return EncoderFailure(.UnsupportedTarget) }
+    layout: Layout
+    defer LayoutFree(*layout)
+    instructions: type_of(output.instructions)
+    defer VecFree(instructions)
+    functions: type_of(output.functions)
+    defer VecFree(functions)
+    if !LayoutPrepare(program, *layout, *functions, *instructions) { return EncoderFailure(.Allocation) }
+    relocation_diagnostic := LayoutRelocations(program, layout.relocation_of[:])
+    if relocation_diagnostic.problem != .None { return .{diagnostic = relocation_diagnostic} }
+    limit := limits.bytes
+    if limit > CodeLimit { limit = CodeLimit }
+    state = S.{program = program, assembly = assembly, features = features, inline_fuel = inline_fuel, writer = .{limit = limit}, diagnostic = MachineNoDiagnostic(),
+        remaining = limits.work,
+        functions = functions[:], block_begin = layout.block_begin[:],
+        instructions = instructions[:],
+        relocation_of = layout.relocation_of[:],
+        function = MachineNoId, block = MachineNoId, instruction = MachineNoId,
+        flags_value = MachineNoId}
+    if !pass(*state) { return .{diagnostic = state.diagnostic, work = state.used} }
+    measured := MachineEncodeResult.{diagnostic = state.diagnostic, code_bytes = state.writer.at,
+        relocations = state.relocation_count, work = state.used}
+    if output == null { return measured }
+
+    EncoderFree(output)
+    if !VecResizeBounded(output.code, measured.code_bytes, measured.code_bytes) ||
+        !VecResizeBounded(output.relocations, measured.relocations, measured.relocations) {
+        EncoderFree(output)
+        return EncoderFailure(.Allocation)
+    }
+    // Transfer measured function records before writing; STATE keeps the same view.
+    VecSwap(output.functions, functions)
+    state.emit = true
+    state.writer = .{output = output.code[:], limit = limit}
+    state.relocations = output.relocations[:]
+    state.relocation_count = 0
+    state.consumed = 0
+    state.remaining = limits.work
+    state.used = 0
+    if !pass(*state) || state.writer.at != measured.code_bytes || state.relocation_count != measured.relocations {
+        result := MachineEncodeResult.{diagnostic = state.diagnostic}
+        if result.diagnostic.problem == .None { result = EncoderFailure(.Instruction) }
+        EncoderFree(output)
+        return result
+    }
+    // The writing pass no longer needs the layout: publish its ranges
+    // and block offsets directly, without allocation or copying.
+    VecSwap(output.instructions, instructions)
+    VecSwap(output.blocks, layout.block_begin)
+    output.image = .{code = output.code[:], functions = output.functions[:], blocks = output.blocks[:],
+        instructions = output.instructions[:], relocations = output.relocations[:], entry = program.entry}
+    if !BuildMachineImage(program, output, layout.relocation_of[:], limits) {
+        EncoderFree(output)
+        return EncoderFailure(.Allocation)
+    }
+    output.valid = true
+    return measured
 }

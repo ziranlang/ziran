@@ -40,53 +40,23 @@ static inline uint64_t ZiShrU64(uint64_t a, uint64_t s, int w) {
 #endif
 #endif
 #include "foreign.h"
-#ifdef __APPLE__
-void zir_encoded_foreign_435dc34509cca12a____ziran_foreign_15(void* hash, uint8_t* bytes, size_t count) __asm__("_Sha256Add");
-#else
-void zir_encoded_foreign_435dc34509cca12a____ziran_foreign_15(void* hash, uint8_t* bytes, size_t count) __asm__("Sha256Add");
-#endif
-#ifdef __APPLE__
-void zir_encoded_foreign_435dc34509cca12a____ziran_foreign_16(uint8_t* name) __asm__("_ProfileCount");
-#else
-void zir_encoded_foreign_435dc34509cca12a____ziran_foreign_16(uint8_t* name) __asm__("ProfileCount");
-#endif
-#ifdef __APPLE__
-void* zir_encoded_foreign_435dc34509cca12a____ziran_foreign_17(size_t count, size_t size) __asm__("_calloc");
-#else
-void* zir_encoded_foreign_435dc34509cca12a____ziran_foreign_17(size_t count, size_t size) __asm__("calloc");
-#endif
-#ifdef __APPLE__
-void zir_encoded_foreign_435dc34509cca12a____ziran_foreign_18(void* memory) __asm__("_free");
-#else
-void zir_encoded_foreign_435dc34509cca12a____ziran_foreign_18(void* memory) __asm__("free");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_encoded_foreign_435dc34509cca12a____ziran_foreign_19(uint8_t* output, size_t size) __asm__("_getcwd");
-#else
-uint8_t* zir_encoded_foreign_435dc34509cca12a____ziran_foreign_19(uint8_t* output, size_t size) __asm__("getcwd");
-#endif
-#ifdef __APPLE__
-int32_t zir_encoded_foreign_435dc34509cca12a____ziran_foreign_20(void) __asm__("_getpid");
-#else
-int32_t zir_encoded_foreign_435dc34509cca12a____ziran_foreign_20(void) __asm__("getpid");
-#endif
-#ifdef __APPLE__
-int32_t zir_encoded_foreign_435dc34509cca12a____ziran_foreign_21(int32_t directory, uint8_t* path, void* times, int32_t flags) __asm__("_utimensat");
-#else
-int32_t zir_encoded_foreign_435dc34509cca12a____ziran_foreign_21(int32_t directory, uint8_t* path, void* times, int32_t flags) __asm__("utimensat");
-#endif
-#ifdef __APPLE__
-int32_t zir_encoded_foreign_435dc34509cca12a____ziran_foreign_22(uint8_t* path, int32_t flags, ...) __asm__("_open");
-#else
-int32_t zir_encoded_foreign_435dc34509cca12a____ziran_foreign_22(uint8_t* path, int32_t flags, ...) __asm__("open");
-#endif
+void zir_encoded_foreign_435dc34509cca12a____ziran_foreign_13(void* hash) ZIRAN_ASM_SYMBOL("Sha256Begin");
+void zir_encoded_foreign_435dc34509cca12a____ziran_foreign_14(void* hash, uint8_t* bytes, size_t count) ZIRAN_ASM_SYMBOL("Sha256Add");
+void zir_encoded_foreign_435dc34509cca12a____ziran_foreign_15(void* hash, uint8_t* output) ZIRAN_ASM_SYMBOL("Sha256End");
+void zir_encoded_foreign_435dc34509cca12a____ziran_foreign_16(uint8_t* name) ZIRAN_ASM_SYMBOL("ProfileCount");
+void* zir_encoded_foreign_435dc34509cca12a____ziran_foreign_17(size_t count, size_t size) ZIRAN_ASM_SYMBOL("calloc");
+void zir_encoded_foreign_435dc34509cca12a____ziran_foreign_18(void* memory) ZIRAN_ASM_SYMBOL("free");
+uint8_t* zir_encoded_foreign_435dc34509cca12a____ziran_foreign_19(uint8_t* output, size_t size) ZIRAN_ASM_SYMBOL("getcwd");
+int32_t zir_encoded_foreign_435dc34509cca12a____ziran_foreign_20(void) ZIRAN_ASM_SYMBOL("getpid");
+int32_t zir_encoded_foreign_435dc34509cca12a____ziran_foreign_21(int32_t directory, uint8_t* path, void* times, int32_t flags) ZIRAN_ASM_SYMBOL("utimensat");
+int32_t zir_encoded_foreign_435dc34509cca12a____ziran_foreign_22(uint8_t* path, int32_t flags, ...) ZIRAN_ASM_SYMBOL("open");
 __type_9f828aa1372cb21a ProfileNames = {0};
 
 HashState
 backend_cache_HashNew(void)
 {
     HashState result = {0};
-    zir_foreign_backend_cache__ShaBegin((void*)(&(result)));
+    zir_encoded_foreign_435dc34509cca12a____ziran_foreign_13((void*)(&(result)));
     return result;
 }
 
@@ -97,7 +67,7 @@ backend_cache_HashBytes(HashState* hash, String value)
         return;
     }
     View* descriptor = (View*)(&(value));
-    zir_encoded_foreign_435dc34509cca12a____ziran_foreign_15((void*)(hash), descriptor->data, (size_t)((int64_t)(value).length));
+    zir_encoded_foreign_435dc34509cca12a____ziran_foreign_14((void*)(hash), descriptor->data, (size_t)((int64_t)(value).length));
 }
 
 void
@@ -124,7 +94,7 @@ backend_cache_HashText(HashState* hash, String value)
 void
 backend_cache_HashFinish(HashState* hash, Digest* output)
 {
-    zir_foreign_backend_cache__ShaEnd((void*)(hash), output->bytes);
+    zir_encoded_foreign_435dc34509cca12a____ziran_foreign_15((void*)(hash), output->bytes);
 }
 
 void

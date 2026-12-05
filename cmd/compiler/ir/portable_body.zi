@@ -1,3 +1,4 @@
+#import, file "../host/foreign_ir.zi";
 // Eligibility for the shared typed-body emitters.
 IR :: #import, file "ir.zi";
 
@@ -5,9 +6,7 @@ IR :: #import, file "ir.zi";
 Native :: #import, file "../support/native_names.zi";
 #import, file "../host/foreign.zi";
 compiler :: #system_library "ziran";
-libc :: #system_library "libc";
 
-CFindType :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.ZirType #foreign compiler "FindType";
 CSliceElement :: (name: *u8, element: *u8, capacity: usize) -> s32 #foreign compiler "SliceElementType";
 CPrimitiveFields :: (record: *IR.ZirType) -> s32 #foreign compiler "TypeHasOnlyPrimitiveFields";
 CNextField :: (record: *IR.ZirType, offset: *usize, field: **IR.ZirTypeField) -> s32 #foreign compiler "TypeNextFieldShared";
@@ -16,8 +15,6 @@ BodyMemoAddress :: () -> *BodyMemo #foreign compiler "CompilerBodyMemoAddress";
 LookupsGeneration :: () -> usize #foreign compiler "SymbolLookupsGeneration";
 ContextIdentity :: () -> u64 #foreign compiler "CompilerContextIdentity";
 CompilerScratchCached :: (cache: *void, key: *u8, destroy: DestroyScratch) -> *void #foreign compiler "CompilerScratchCached";
-CompilerScratchTake :: (pool: *void) -> *void #foreign compiler "CompilerScratchTake";
-CompilerScratchPut :: (pool: *void, memory: *void) -> s32 #foreign compiler "CompilerScratchPut";
 AllocateOrExit :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
 Free :: (memory: *void) #foreign compiler "CompilerFree";
 DestroyScratch :: #type (memory: *void) #c_call;

@@ -132,6 +132,7 @@ typedef struct SaveSite SaveSite;
 typedef size_t (*DescribeFields)(void*, Field*);
 #endif
 #endif
+#include "foreign_ir.h"
 #include "ir.h"
 #include "parse_types.h"
 #include "syntax_parser.h"

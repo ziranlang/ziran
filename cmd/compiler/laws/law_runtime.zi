@@ -1,3 +1,4 @@
+#import, file "../host/foreign_ir.zi";
 // Law evaluation, reports, and parallel-region checks.
 IR :: #import, file "../ir/ir.zi";
 using Parser :: #import, file "../frontend/parse_types.zi";
@@ -9,42 +10,19 @@ compiler :: #system_library "ziran";
 libc :: #system_library "libc";
 
 AllocateOrExit :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
-ArrayElementType :: (type: *u8, element: *u8, element_size: usize, capacity: *s32) -> s32 #foreign compiler "ArrayElementType";
-ArrayValueType :: (type: *u8) -> s32 #foreign compiler "ArrayValueType";
-AssemblyBlockOperands :: (function: *IR.ZirFunction, statement: s32, names: **u8, types: **u8, capacity: s32, outputs: *s32) -> s32 #foreign compiler "AssemblyBlockOperands";
 Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, format: *u8, varargs: ..any) #foreign compiler "Diagnostic";
-EnumMemberValue :: (type: *IR.ZirType, name: *u8, value: *s64) -> s32 #foreign compiler "EnumMemberValue";
 EvaluateBoundCondition :: (condition: *void, exprs: *CoreArray128_u8, values: *s64, truth: *s32) -> s32 #foreign compiler "EvaluateBoundCondition";
 EvaluateCompileConditionBound :: (module: *IR.ZirModule, source: *u8, span: IR.ZirSourceSpan, names: *CoreArray128_u8, types: *CoreArray128_u8, exprs: *CoreArray128_u8, values: *s64, count: s32, truth: *s32) -> s32 #foreign compiler "EvaluateCompileConditionBound";
-EvaluateCompileExpression :: (module: *IR.ZirModule, source: *u8, span: IR.ZirSourceSpan, executing: s32, value: *s64) -> s32 #foreign compiler "EvaluateCompileExpression";
 EvaluateEffectLaw :: (module: *IR.ZirModule, law: *IR.ZirLaw, detail: *u8, size: usize) -> s32 #foreign compiler "EvaluateEffectLaw";
 EvaluateTheorem :: (module: *IR.ZirModule, law: *IR.ZirLaw, detail: *u8, size: usize) -> s32 #foreign compiler "EvaluateTheorem";
-FindType :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.ZirType #foreign compiler "FindType";
-FindVisibleLaw :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.ZirLaw #foreign compiler "FindVisibleLaw";
 FreeBoundCondition :: (condition: *void) #foreign compiler "FreeBoundCondition";
-MapPrimitiveName :: (name: *u8) -> s32 #foreign compiler "MapPrimitiveName";
 ParametersOf :: (text: *u8) -> *IR.ZirParameters #foreign compiler "ParametersOf";
 PrepareBoundCondition :: (module: *IR.ZirModule, source: *u8, span: IR.ZirSourceSpan, names: *CoreArray128_u8, types: *CoreArray128_u8, count: s32) -> *void #foreign compiler "PrepareBoundCondition";
 PrepareLawProofs :: (programs: **IR.ZirProgram, count: s32) -> s32 #foreign compiler "PrepareLawProofs";
-ProfileEnd :: (phase: *u8, started: u64) #foreign compiler "ProfileEnd";
-ProfileStart :: () -> u64 #foreign compiler "ProfileStart";
-ResolveFunction :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule, function: **IR.ZirFunction) -> s32 #foreign compiler "ResolveFunction";
-ScalarType :: (type: *u8) -> *u8 #foreign compiler "ScalarType";
-SliceElementType :: (type: *u8, element: *u8, element_size: usize) -> s32 #foreign compiler "SliceElementType";
-SpanPath :: (span: IR.ZirSourceSpan) -> *u8 #foreign compiler "SpanPath";
-ConvertedSourceSpan :: (span: IR.ZirSourceSpan) -> IR.ZirSourceSpan #foreign compiler "ConvertedSourceSpan";
-TypeLayout :: (module: *IR.ZirModule, type: *u8, size: *usize, alignment: *usize) -> s32 #foreign compiler "TypeLayout";
-TypeNextField :: (record: *IR.ZirType, offset: *usize, field: *IR.ZirTypeField) -> s32 #foreign compiler "TypeNextField";
-VecElementType :: (module: *IR.ZirModule, type: *u8, element: *u8, element_size: usize) -> s32 #foreign compiler "VecElementType";
-copy_text :: (dst: *u8, dst_size: usize, src: *u8) #foreign compiler "copy_text";
 effect_rank :: (name: *u8) -> s32 #foreign compiler "effect_rank";
 fprintf :: (__stream: *void, __format: *u8, varargs: ..any) -> s32 #foreign libc "fprintf";
 memcpy :: (__dest: *void, __src: *void, __n: usize) -> *void #foreign libc "memcpy";
 memset :: (__s: *void, __c: s32, __n: usize) -> *void #foreign libc "memset";
-skip_ws :: (s: *u8) -> *u8 #foreign compiler "skip_ws";
-split_top_level :: (s: *u8, parts: *u8, max: s32, part_size: usize) -> s32 #foreign compiler "split_top_level";
-strcmp :: (__s1: *u8, __s2: *u8) -> s32 #foreign libc "strcmp";
-trim_in_place :: (s: *u8) -> *u8 #foreign compiler "trim_in_place";
 
 
 CoreArray4096_u8 :: struct {

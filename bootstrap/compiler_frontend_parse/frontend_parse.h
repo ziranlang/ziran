@@ -5,6 +5,7 @@
 #include <stdint.h>
 #include <stddef.h>
 #include "zir_slice.h"
+#include "foreign_ir.h"
 #include "ir.h"
 #include "parse_types.h"
 #include "source.h"

@@ -87,6 +87,8 @@ typedef void (*DestroyFn)(void*);
 typedef void (*ScratchDestroy)(void*);
 #endif
 #endif
+#include "foreign_ir.h"
+#include "foreign.h"
 #include "ir.h"
 #include "native_names.h"
 #include "scalar.h"

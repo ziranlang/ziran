@@ -58,6 +58,7 @@ typedef struct __type_8293b65f27a6c656 __type_8293b65f27a6c656;
 #define ZIRAN_CALLABLE_Order
 typedef int32_t (*Order)(void*, void*);
 #endif
+#include "foreign_ir.h"
 #include "ir.h"
 #include "vec.h"
 #include "foreign.h"
@@ -181,271 +182,28 @@ extern uint64_t kept_generation;
 extern MentionTable** mentions_tables;
 extern int32_t mentions_table_count;
 extern int32_t mentions_table_capacity;
-#ifdef __APPLE__
-uint8_t* zir_foreign_zx_link__malloc(size_t size) __asm__("_malloc");
-#else
-uint8_t* zir_foreign_zx_link__malloc(size_t size) __asm__("malloc");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_zx_link__calloc(size_t count, size_t size) __asm__("_calloc");
-#else
-uint8_t* zir_foreign_zx_link__calloc(size_t count, size_t size) __asm__("calloc");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_zx_link__realloc(uint8_t* memory, size_t size) __asm__("_realloc");
-#else
-uint8_t* zir_foreign_zx_link__realloc(uint8_t* memory, size_t size) __asm__("realloc");
-#endif
-#ifdef __APPLE__
-void zir_foreign_zx_link__free(uint8_t* memory) __asm__("_free");
-#else
-void zir_foreign_zx_link__free(uint8_t* memory) __asm__("free");
-#endif
-#ifdef __APPLE__
-void zir_foreign_zx_link__exit(int32_t status) __asm__("_exit");
-#else
-void zir_foreign_zx_link__exit(int32_t status) __asm__("exit");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_zx_link__memcpy(uint8_t* dst, uint8_t* src, size_t count) __asm__("_memcpy");
-#else
-uint8_t* zir_foreign_zx_link__memcpy(uint8_t* dst, uint8_t* src, size_t count) __asm__("memcpy");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_zx_link__memset(uint8_t* dst, int32_t value, size_t count) __asm__("_memset");
-#else
-uint8_t* zir_foreign_zx_link__memset(uint8_t* dst, int32_t value, size_t count) __asm__("memset");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_zx_link__memchr(uint8_t* s, int32_t c, size_t n) __asm__("_memchr");
-#else
-uint8_t* zir_foreign_zx_link__memchr(uint8_t* s, int32_t c, size_t n) __asm__("memchr");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zx_link__strcmp(uint8_t* a, uint8_t* b) __asm__("_strcmp");
-#else
-int32_t zir_foreign_zx_link__strcmp(uint8_t* a, uint8_t* b) __asm__("strcmp");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_zx_link__getenv(uint8_t* name) __asm__("_getenv");
-#else
-uint8_t* zir_foreign_zx_link__getenv(uint8_t* name) __asm__("getenv");
-#endif
-#ifdef __APPLE__
-void zir_foreign_zx_link__qsort(uint8_t* base, size_t count, size_t size, Order order) __asm__("_qsort");
-#else
-void zir_foreign_zx_link__qsort(uint8_t* base, size_t count, size_t size, Order order) __asm__("qsort");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_zx_link__bsearch(uint8_t* key, uint8_t* base, size_t count, size_t size, Order order) __asm__("_bsearch");
-#else
-uint8_t* zir_foreign_zx_link__bsearch(uint8_t* key, uint8_t* base, size_t count, size_t size, Order order) __asm__("bsearch");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_zx_link__AllocateOrExit(size_t size) __asm__("_AllocateOrExit");
-#else
-uint8_t* zir_foreign_zx_link__AllocateOrExit(size_t size) __asm__("AllocateOrExit");
-#endif
-#ifdef __APPLE__
-void zir_foreign_zx_link__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* fmt, ...) __asm__("_Diagnostic");
-#else
-void zir_foreign_zx_link__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* fmt, ...) __asm__("Diagnostic");
-#endif
-#ifdef __APPLE__
-void zir_foreign_zx_link__DiagnosticOutOfMemory(void) __asm__("_DiagnosticOutOfMemory");
-#else
-void zir_foreign_zx_link__DiagnosticOutOfMemory(void) __asm__("DiagnosticOutOfMemory");
-#endif
-#ifdef __APPLE__
-ZirSourceSpan zir_foreign_zx_link__Span(uint8_t* path, int32_t line, int32_t column) __asm__("_Span");
-#else
-ZirSourceSpan zir_foreign_zx_link__Span(uint8_t* path, int32_t line, int32_t column) __asm__("Span");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_zx_link__SpanPath(ZirSourceSpan span) __asm__("_SpanPath");
-#else
-uint8_t* zir_foreign_zx_link__SpanPath(ZirSourceSpan span) __asm__("SpanPath");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_zx_link__KeepName(uint8_t* text) __asm__("_KeepName");
-#else
-uint8_t* zir_foreign_zx_link__KeepName(uint8_t* text) __asm__("KeepName");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_zx_link__KeepParameters(uint8_t* text) __asm__("_KeepParameters");
-#else
-uint8_t* zir_foreign_zx_link__KeepParameters(uint8_t* text) __asm__("KeepParameters");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_zx_link__skip_ws(uint8_t* s) __asm__("_skip_ws");
-#else
-uint8_t* zir_foreign_zx_link__skip_ws(uint8_t* s) __asm__("skip_ws");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_zx_link__trim_in_place(uint8_t* s) __asm__("_trim_in_place");
-#else
-uint8_t* zir_foreign_zx_link__trim_in_place(uint8_t* s) __asm__("trim_in_place");
-#endif
-#ifdef __APPLE__
-void zir_foreign_zx_link__copy_text(uint8_t* dst, size_t size, uint8_t* src) __asm__("_copy_text");
-#else
-void zir_foreign_zx_link__copy_text(uint8_t* dst, size_t size, uint8_t* src) __asm__("copy_text");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zx_link__split_top_level(uint8_t* s, uint8_t* parts, int32_t max, size_t part_size) __asm__("_split_top_level");
-#else
-int32_t zir_foreign_zx_link__split_top_level(uint8_t* s, uint8_t* parts, int32_t max, size_t part_size) __asm__("split_top_level");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_zx_link__CompilerContextSelect(uint8_t* context) __asm__("_CompilerContextSelect");
-#else
-uint8_t* zir_foreign_zx_link__CompilerContextSelect(uint8_t* context) __asm__("CompilerContextSelect");
-#endif
-#ifdef __APPLE__
-ZirProgram* zir_foreign_zx_link__ProgramNew(void) __asm__("_ProgramNew");
-#else
-ZirProgram* zir_foreign_zx_link__ProgramNew(void) __asm__("ProgramNew");
-#endif
-#ifdef __APPLE__
-void zir_foreign_zx_link__ProgramFree(ZirProgram* program) __asm__("_ProgramFree");
-#else
-void zir_foreign_zx_link__ProgramFree(ZirProgram* program) __asm__("ProgramFree");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zx_link__ProgramInheritContexts(ZirProgram* target, ZirProgram* source) __asm__("_ProgramInheritContexts");
-#else
-int32_t zir_foreign_zx_link__ProgramInheritContexts(ZirProgram* target, ZirProgram* source) __asm__("ProgramInheritContexts");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zx_link__LinkImports(ZirProgram** programs, int32_t count) __asm__("_LinkImports");
-#else
-int32_t zir_foreign_zx_link__LinkImports(ZirProgram** programs, int32_t count) __asm__("LinkImports");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zx_link__CheckLawGates(ZirProgram** programs, int32_t count) __asm__("_CheckLawGates");
-#else
-int32_t zir_foreign_zx_link__CheckLawGates(ZirProgram** programs, int32_t count) __asm__("CheckLawGates");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zx_link__CheckPrograms(ZirProgram** programs, int32_t count) __asm__("_CheckPrograms");
-#else
-int32_t zir_foreign_zx_link__CheckPrograms(ZirProgram** programs, int32_t count) __asm__("CheckPrograms");
-#endif
-#ifdef __APPLE__
-void zir_foreign_zx_link__SymbolLookupsChanged(void) __asm__("_SymbolLookupsChanged");
-#else
-void zir_foreign_zx_link__SymbolLookupsChanged(void) __asm__("SymbolLookupsChanged");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_zx_link__PackageMapLoad(uint8_t* path) __asm__("_PackageMapLoad");
-#else
-uint8_t* zir_foreign_zx_link__PackageMapLoad(uint8_t* path) __asm__("PackageMapLoad");
-#endif
-#ifdef __APPLE__
-void zir_foreign_zx_link__PackageMapFree(uint8_t* map) __asm__("_PackageMapFree");
-#else
-void zir_foreign_zx_link__PackageMapFree(uint8_t* map) __asm__("PackageMapFree");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zx_link__PackageDependencyModule(uint8_t* map, uint8_t* owner, uint8_t* qualified, uint8_t* identity, size_t size) __asm__("_PackageDependencyModule");
-#else
-int32_t zir_foreign_zx_link__PackageDependencyModule(uint8_t* map, uint8_t* owner, uint8_t* qualified, uint8_t* identity, size_t size) __asm__("PackageDependencyModule");
-#endif
-#ifdef __APPLE__
-ZirType* zir_foreign_zx_link__FindType(ZirModule* module, uint8_t* name, ZirModule** owner) __asm__("_FindType");
-#else
-ZirType* zir_foreign_zx_link__FindType(ZirModule* module, uint8_t* name, ZirModule** owner) __asm__("FindType");
-#endif
-#ifdef __APPLE__
-ZirType* zir_foreign_zx_link__BuiltinType(uint8_t* name) __asm__("_BuiltinType");
-#else
-ZirType* zir_foreign_zx_link__BuiltinType(uint8_t* name) __asm__("BuiltinType");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zx_link__TypeNextField(ZirType* record, size_t* offset, ZirTypeField* field) __asm__("_TypeNextField");
-#else
-int32_t zir_foreign_zx_link__TypeNextField(ZirType* record, size_t* offset, ZirTypeField* field) __asm__("TypeNextField");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zx_link__ResolveFunction(ZirModule* module, uint8_t* name, ZirModule** owner, ZirFunction** fn) __asm__("_ResolveFunction");
-#else
-int32_t zir_foreign_zx_link__ResolveFunction(ZirModule* module, uint8_t* name, ZirModule** owner, ZirFunction** fn) __asm__("ResolveFunction");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zx_link__ResolveFunctionAt(ZirModule* module, uint8_t* name, uint8_t* path, ZirModule** owner, ZirFunction** fn) __asm__("_ResolveFunctionAt");
-#else
-int32_t zir_foreign_zx_link__ResolveFunctionAt(ZirModule* module, uint8_t* name, uint8_t* path, ZirModule** owner, ZirFunction** fn) __asm__("ResolveFunctionAt");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zx_link__ResolveGlobalAt(ZirModule* module, uint8_t* name, uint8_t* path, ZirModule** owner, ZirGlobal** global) __asm__("_ResolveGlobalAt");
-#else
-int32_t zir_foreign_zx_link__ResolveGlobalAt(ZirModule* module, uint8_t* name, uint8_t* path, ZirModule** owner, ZirGlobal** global) __asm__("ResolveGlobalAt");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zx_link__ParseExprTyped(ZirFunction* fn, ZirModule* module, uint8_t* text, ZirSourceSpan span, uint8_t* expected) __asm__("_CompilerParseExprTyped");
-#else
-int32_t zir_foreign_zx_link__ParseExprTyped(ZirFunction* fn, ZirModule* module, uint8_t* text, ZirSourceSpan span, uint8_t* expected) __asm__("CompilerParseExprTyped");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zx_link__MapPrimitiveName(uint8_t* name) __asm__("_MapPrimitiveName");
-#else
-int32_t zir_foreign_zx_link__MapPrimitiveName(uint8_t* name) __asm__("MapPrimitiveName");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zx_link__BitBuiltin(uint8_t* name) __asm__("_BitBuiltin");
-#else
-int32_t zir_foreign_zx_link__BitBuiltin(uint8_t* name) __asm__("BitBuiltin");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_zx_link__SimdOpChecked(uint8_t* name) __asm__("_SimdOpChecked");
-#else
-uint8_t* zir_foreign_zx_link__SimdOpChecked(uint8_t* name) __asm__("SimdOpChecked");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zx_link__ArrayElementType(uint8_t* type, uint8_t* element, size_t size, int32_t* capacity) __asm__("_ArrayElementType");
-#else
-int32_t zir_foreign_zx_link__ArrayElementType(uint8_t* type, uint8_t* element, size_t size, int32_t* capacity) __asm__("ArrayElementType");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zx_link__SliceElementType(uint8_t* type, uint8_t* element, size_t size) __asm__("_SliceElementType");
-#else
-int32_t zir_foreign_zx_link__SliceElementType(uint8_t* type, uint8_t* element, size_t size) __asm__("SliceElementType");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zx_link__VecElementType(ZirModule* module, uint8_t* type, uint8_t* element, size_t size) __asm__("_VecElementType");
-#else
-int32_t zir_foreign_zx_link__VecElementType(ZirModule* module, uint8_t* type, uint8_t* element, size_t size) __asm__("VecElementType");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zx_link__same_type_application(ZirModule* target_owner, ZirType* target, ZirModule* source_owner, ZirType* source) __asm__("_same_type_application");
-#else
-int32_t zir_foreign_zx_link__same_type_application(ZirModule* target_owner, ZirType* target, ZirModule* source_owner, ZirType* source) __asm__("same_type_application");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zx_link__callback_type_equal(ZirModule* left_module, uint8_t* left, ZirModule* right_module, uint8_t* right, int32_t depth) __asm__("_private_check_callback_type_equal");
-#else
-int32_t zir_foreign_zx_link__callback_type_equal(ZirModule* left_module, uint8_t* left, ZirModule* right_module, uint8_t* right, int32_t depth) __asm__("private_check_callback_type_equal");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zx_link__ModuleNeedsStartup(ZirModule* module) __asm__("_ModuleNeedsStartup");
-#else
-int32_t zir_foreign_zx_link__ModuleNeedsStartup(ZirModule* module) __asm__("ModuleNeedsStartup");
-#endif
-#ifdef __APPLE__
-ZirLaw* zir_foreign_zx_link__FindVisibleLaw(ZirModule* module, uint8_t* name, ZirModule** owner) __asm__("_FindVisibleLaw");
-#else
-ZirLaw* zir_foreign_zx_link__FindVisibleLaw(ZirModule* module, uint8_t* name, ZirModule** owner) __asm__("FindVisibleLaw");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_zx_link__TargetProcedureTypeSupported(uint8_t* target, int32_t c_call) __asm__("_TargetProcedureTypeSupported");
-#else
-int32_t zir_foreign_zx_link__TargetProcedureTypeSupported(uint8_t* target, int32_t c_call) __asm__("TargetProcedureTypeSupported");
-#endif
-#ifdef __APPLE__
-ZirParameters* zir_foreign_zx_link__ParametersOf(uint8_t* text) __asm__("_ParametersOf");
-#else
-ZirParameters* zir_foreign_zx_link__ParametersOf(uint8_t* text) __asm__("ParametersOf");
-#endif
+uint8_t* zir_foreign_zx_link__malloc(size_t size) ZIRAN_ASM_SYMBOL("malloc");
+uint8_t* zir_foreign_zx_link__calloc(size_t count, size_t size) ZIRAN_ASM_SYMBOL("calloc");
+uint8_t* zir_foreign_zx_link__realloc(uint8_t* memory, size_t size) ZIRAN_ASM_SYMBOL("realloc");
+void zir_foreign_zx_link__free(uint8_t* memory) ZIRAN_ASM_SYMBOL("free");
+void zir_foreign_zx_link__exit(int32_t status) ZIRAN_ASM_SYMBOL("exit");
+uint8_t* zir_foreign_zx_link__memcpy(uint8_t* dst, uint8_t* src, size_t count) ZIRAN_ASM_SYMBOL("memcpy");
+uint8_t* zir_foreign_zx_link__memset(uint8_t* dst, int32_t value, size_t count) ZIRAN_ASM_SYMBOL("memset");
+uint8_t* zir_foreign_zx_link__memchr(uint8_t* s, int32_t c, size_t n) ZIRAN_ASM_SYMBOL("memchr");
+void zir_foreign_zx_link__qsort(uint8_t* base, size_t count, size_t size, Order order) ZIRAN_ASM_SYMBOL("qsort");
+uint8_t* zir_foreign_zx_link__bsearch(uint8_t* key, uint8_t* base, size_t count, size_t size, Order order) ZIRAN_ASM_SYMBOL("bsearch");
+uint8_t* zir_foreign_zx_link__AllocateOrExit(size_t size) ZIRAN_ASM_SYMBOL("AllocateOrExit");
+void zir_foreign_zx_link__Diagnostic(ZirSourceSpan span, uint8_t* code, uint8_t* fmt, ...) ZIRAN_ASM_SYMBOL("Diagnostic");
+ZirSourceSpan zir_foreign_zx_link__Span(uint8_t* path, int32_t line, int32_t column) ZIRAN_ASM_SYMBOL("Span");
+uint8_t* zir_foreign_zx_link__CompilerContextSelect(uint8_t* context) ZIRAN_ASM_SYMBOL("CompilerContextSelect");
+int32_t zir_foreign_zx_link__ProgramInheritContexts(ZirProgram* target, ZirProgram* source) ZIRAN_ASM_SYMBOL("ProgramInheritContexts");
+uint8_t* zir_foreign_zx_link__PackageMapLoad(uint8_t* path) ZIRAN_ASM_SYMBOL("PackageMapLoad");
+void zir_foreign_zx_link__PackageMapFree(uint8_t* map) ZIRAN_ASM_SYMBOL("PackageMapFree");
+int32_t zir_foreign_zx_link__PackageDependencyModule(uint8_t* map, uint8_t* owner, uint8_t* qualified, uint8_t* identity, size_t size) ZIRAN_ASM_SYMBOL("PackageDependencyModule");
+int32_t zir_foreign_zx_link__ParseExprTyped(ZirFunction* fn, ZirModule* module, uint8_t* text, ZirSourceSpan span, uint8_t* expected) ZIRAN_ASM_SYMBOL("CompilerParseExprTyped");
+uint8_t* zir_foreign_zx_link__SimdOpChecked(uint8_t* name) ZIRAN_ASM_SYMBOL("SimdOpChecked");
+int32_t zir_foreign_zx_link__TargetProcedureTypeSupported(uint8_t* target, int32_t c_call) ZIRAN_ASM_SYMBOL("TargetProcedureTypeSupported");
+ZirParameters* zir_foreign_zx_link__ParametersOf(uint8_t* text) ZIRAN_ASM_SYMBOL("ParametersOf");
 int32_t zx_link_ConstantBool(ZirFunction* fn, int32_t index, int32_t depth);
 int32_t zx_link_StatementClose(ZirFunction* fn, int32_t begin, int32_t end);
 bool zx_link_AppendStatement(ZirFunction* to, ZirStmt* statement);

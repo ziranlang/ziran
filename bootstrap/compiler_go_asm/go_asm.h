@@ -22,6 +22,7 @@ typedef struct go_asm_StaticText go_asm_StaticText;
 #define ZIRAN_CALLABLE_GoAssemblyOperandResolver
 typedef void (*GoAssemblyOperandResolver)(void*, int32_t, uint8_t*, size_t);
 #endif
+#include "foreign_ir.h"
 #include "ir.h"
 #include "native_names.h"
 #include "go_asm_x64.h"

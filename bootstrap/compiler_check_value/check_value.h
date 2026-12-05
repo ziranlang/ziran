@@ -13,6 +13,7 @@ typedef struct __type_131eebaaeb761e42 __type_131eebaaeb761e42;
 #define ZIRAN_CONCRETE_FORWARD___type_9f828aa1372cb21a
 typedef struct __type_9f828aa1372cb21a __type_9f828aa1372cb21a;
 #endif
+#include "foreign_ir.h"
 #include "ir.h"
 #include "check_types.h"
 #include "services.h"

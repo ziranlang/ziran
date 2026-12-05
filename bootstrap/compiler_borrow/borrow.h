@@ -15,6 +15,8 @@ typedef int64_t BorrowTypeKind;
 typedef struct BorrowTypePath BorrowTypePath;
 #endif
 #endif
+#include "foreign_ir.h"
+#include "foreign.h"
 #include "ir.h"
 #include "check_types.h"
 #include "check_s12_types.h"

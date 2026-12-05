@@ -4,6 +4,7 @@
 
 #include <stdint.h>
 #include <stddef.h>
+#include "foreign_ir.h"
 #include "ir.h"
 #include "context_types.h"
 #include "parse_types.h"

@@ -1,3 +1,5 @@
+#import, file "../host/foreign_ir.zi";
+#import, file "../host/foreign.zi";
 // Native C/Go expression, compound literal, constant table, Map/Vec/Builder, and operator emitter.
 using IR :: #import, file "../ir/ir.zi";
 using Native :: #import, file "../support/native_names.zi";
@@ -15,33 +17,10 @@ realloc :: (memory: *void, size: usize) -> *void #foreign libc "realloc";
 free :: (memory: *void) #foreign libc "free";
 exit :: (status: s32) #foreign libc "exit";
 memcpy :: (dst: *void, src: *void, count: usize) -> *void #foreign libc "memcpy";
-strlen :: (s: *u8) -> usize #foreign libc "strlen";
-strcmp :: (a: *u8, b: *u8) -> s32 #foreign libc "strcmp";
-strchr :: (s: *u8, c: s32) -> *u8 #foreign libc "strchr";
-strtod :: (s: *u8, end: **u8) -> float64 #foreign libc "strtod";
-snprintf :: (out: *u8, size: usize, fmt: *u8, args: ..any) -> s32 #foreign libc "snprintf";
 fprintf :: (stream: *void, fmt: *u8, args: ..any) -> s32 #foreign libc "fprintf";
-fputs :: (s: *u8, stream: *void) -> s32 #foreign libc "fputs";
-fputc :: (c: s32, stream: *void) -> s32 #foreign libc "fputc";
 
 AllocateOrExit :: (size: usize) -> *void #foreign compiler "AllocateOrExit";
 Diagnostic :: (span: IR.ZirSourceSpan, code: *u8, fmt: *u8, args: ..any) #foreign compiler "Diagnostic";
-copy_text :: (dst: *u8, size: usize, src: *u8) #foreign compiler "copy_text";
-skip_ws :: (s: *u8) -> *u8 #foreign compiler "skip_ws";
-go_field_ident :: (s: *u8, dst: *u8, dst_size: usize) #foreign compiler "go_field_ident";
-ScalarType :: (type: *u8) -> *u8 #foreign compiler "ScalarType";
-ScalarByteWidth :: (type: *u8) -> usize #foreign compiler "ScalarByteWidth";
-BitBuiltin :: (name: *u8) -> s32 #foreign compiler "BitBuiltin";
-ArrayElementType :: (type: *u8, element: *u8, size: usize, capacity: *s32) -> s32 #foreign compiler "ArrayElementType";
-SliceElementType :: (type: *u8, element: *u8, size: usize) -> s32 #foreign compiler "SliceElementType";
-VecElementType :: (module: *IR.ZirModule, type: *u8, element: *u8, size: usize) -> s32 #foreign compiler "VecElementType";
-OwnedTextType :: (module: *IR.ZirModule, type: *u8) -> s32 #foreign compiler "OwnedTextType";
-MapPrimitiveName :: (name: *u8) -> s32 #foreign compiler "MapPrimitiveName";
-MapTypePartsAtUse :: (module: *IR.ZirModule, type: *u8, key: *u8, key_size: usize, value: *u8, value_size: usize) -> s32 #foreign compiler "MapTypePartsAtUse";
-CFindType :: (module: *IR.ZirModule, name: *u8, owner: **IR.ZirModule) -> *IR.ZirType #foreign compiler "FindType";
-CTypeNextField :: (record: *IR.ZirType, offset: *usize, field: *IR.ZirTypeField) -> s32 #foreign compiler "TypeNextField";
-CTypeNextFieldShared :: (record: *IR.ZirType, offset: *usize, field: **IR.ZirTypeField) -> s32 #foreign compiler "TypeNextFieldShared";
-EnumMemberValue :: (enumeration: *IR.ZirType, member: *u8, out: *s64) -> s32 #foreign compiler "EnumMemberValue";
 SimdOpChecked :: (name: *u8) -> *void #foreign compiler "SimdOpChecked";
 emit_simd_call :: (e: *Emitter, expr: *IR.ZirExpr, out: *u8, size: usize) -> s32 #foreign compiler "zir_emit_emit_simd_call";
 
@@ -56,28 +35,19 @@ ZirParseInt64 :: (text: *u8, out: *s64) -> s32 #foreign compiler "ZirParseInt64"
 // From c_emit.zi / c_emit_call.zi.
 CTargetType :: (type: *u8, target: Native.ZirTarget) -> *u8 #foreign compiler "TargetTypeZiran";
 CTargetFieldName :: (record: *IR.ZirType, target: Native.ZirTarget, name: *u8, out: *u8, size: usize) #foreign compiler "TargetFieldName";
-CTypeHasZeroArray :: (module: *IR.ZirModule, type: *u8) -> s32 #foreign compiler "TypeHasZeroArray";
-CCanonical :: (type: *u8) -> *u8 #foreign compiler "zir_emit_canonical";
 CSlotNativeType :: (source: *u8, target: Native.ZirTarget, out: *u8, size: usize) #foreign compiler "zir_emit_slot_native_type";
 CSlotTypeAtUse :: (source: *u8, target: Native.ZirTarget, resolve_type: CEmit.ZirResolveTarget,
                    context: *void, out: *u8, size: usize) #foreign compiler "zir_emit_slot_type_at_use";
-CWidth :: (type: *u8) -> s32 #foreign compiler "zir_emit_width";
-CSignedType :: (type: *u8) -> s32 #foreign compiler "zir_emit_signed_type";
-CEnumType :: (module: *IR.ZirModule, type: *u8) -> s32 #foreign compiler "zir_emit_enum_type";
 CEnumFlagsType :: (module: *IR.ZirModule, type: *u8) -> s32 #foreign compiler "zir_emit_enum_flags_type";
-CRecordType :: (module: *IR.ZirModule, type: *u8) -> s32 #foreign compiler "zir_emit_record_type";
-CFieldRecord :: (module: *IR.ZirModule, type: *u8, owner: **IR.ZirModule) -> *IR.ZirType #foreign compiler "zir_emit_field_record";
 CEmitFieldPath :: (module: *IR.ZirModule, target: Native.ZirTarget, base_type: *u8, path: *u8,
                    read: s32, base_expression: *u8, out: *u8, size: usize) #foreign compiler "zir_emit_emit_field_path";
 CSpelledFieldStore :: (target: Native.ZirTarget, record: *IR.ZirType, name: *u8, value: *u8, size: usize) #foreign compiler "zir_emit_spelled_field_store";
 CZeroValue :: (type: *u8, target: Native.ZirTarget) -> *u8 #foreign compiler "zir_emit_zero_value";
-CEmitterTypeContainsVec :: (module: *IR.ZirModule, type: *u8, depth: s32) -> s32 #foreign compiler "zir_emit_emitter_type_contains_vec";
 EmitStringLiteral :: (expr: *IR.ZirExpr, target: Native.ZirTarget, out: *u8, size: usize) #foreign compiler "EmitStringLiteral";
 
 emit_call :: (e: *Emitter, expr: *IR.ZirExpr, array_result: *u8, out: *u8, size: usize) #foreign compiler "zir_emit_emit_call";
 emit_function_value :: (e: *Emitter, index: s32, out: *u8, size: usize) #foreign compiler "zir_emit_emit_function_value";
 emit_print :: (e: *Emitter, expr: *IR.ZirExpr) #foreign compiler "zir_emit_emit_print";
-expression_calls :: (fn: *IR.ZirFunction, index: s32) -> s32 #foreign compiler "zir_emit_expression_calls";
 emit_inline_call :: (e: *Emitter, call: *IR.ZirExpr, out: *u8, size: usize) -> s32 #foreign compiler "zir_emit_emit_inline_call";
 call_can_change :: (e: *Emitter, index: s32) -> s32 #foreign compiler "zir_emit_call_can_change";
 ZeroRecord :: (e: *Emitter, type: *u8, out: *u8, size: usize) #foreign compiler "zir_emit_zero_record";
@@ -126,6 +96,8 @@ EmitVecCallBuffers :: struct {
 }
 
 EmitExprBuffers :: struct {
+    temp: [IR.ZIR_NAME_MAX]u8
+    native_type: [IR.ZIR_NAME_MAX * 2]u8
     a: [IR.ZIR_TEXT_MAX]u8
     b: [IR.ZIR_TEXT_MAX]u8
     result: [IR.ZIR_TEXT_MAX]u8
@@ -1682,7 +1654,7 @@ EmitCPointerCast :: (e: *Emitter, type: *u8, operand_type: *u8, operand: *u8,
 EmitExprWithBuffers :: (e: *Emitter, index: s32, expected: *u8, out: *u8, size: usize, buffers: *EmitExprBuffers) {
     expr := *e.fn.exprs[index]
     type := CCanonical(expr.type)
-    temp: [IR.ZIR_NAME_MAX]u8
+    temp := *buffers.temp[0]
     pure: s32 = 0
     call_in_place := e.call_in_place
     array_operand := e.array_operand
@@ -1830,7 +1802,7 @@ EmitExprWithBuffers :: (e: *Emitter, index: s32, expected: *u8, out: *u8, size: 
                 if capacity == 0 {
                     if e.target == .ZIR_GO {
                         element: [IR.ZIR_NAME_MAX]u8
-                        mapped: [IR.ZIR_NAME_MAX * 2]u8
+                        mapped := *buffers.native_type[0]
                         ArrayElementType(base_type, *element[0], IR.ZIR_NAME_MAX, null)
                         scalar := CTargetType(*element[0], .ZIR_GO)
                         if scalar != null { copy_text(*mapped[0], IR.ZIR_NAME_MAX * 2, scalar) }
@@ -1872,7 +1844,7 @@ EmitExprWithBuffers :: (e: *Emitter, index: s32, expected: *u8, out: *u8, size: 
     } else if expr.kind == .SLICE {
         base_type := e.fn.exprs[expr.left].type
         element: [IR.ZIR_NAME_MAX]u8
-        mapped: [IR.ZIR_NAME_MAX]u8
+        mapped := *buffers.native_type[0]
         view: [IR.ZIR_NAME_MAX]u8
         capacity: s32 = 0
         low_pure: s32 = 1
@@ -2249,7 +2221,7 @@ EmitExprWithBuffers :: (e: *Emitter, index: s32, expected: *u8, out: *u8, size: 
         }
         if strcmp(expr.name, CStr("zi_new")) == 0 && expr.type[0] == #char "*" {
             target := skip_ws(PtrAdd(expr.type, 1))
-            mapped: [IR.ZIR_NAME_MAX * 2]u8
+            mapped := *buffers.native_type[0]
             native := CTargetType(target, e.target)
             if native != null { copy_text(*mapped[0], IR.ZIR_NAME_MAX * 2, native) }
             else { e.resolve(e.context, target, *mapped[0], IR.ZIR_NAME_MAX * 2) }
@@ -2500,7 +2472,7 @@ EmitExprWithBuffers :: (e: *Emitter, index: s32, expected: *u8, out: *u8, size: 
                 }
                 pure = ifx left_pure != 0 && e.pure != 0 then 1 else 0
                 if slot_compare && operand_slot.is_c_call == 0 && e.target == .ZIR_GO {
-                    native: [IR.ZIR_NAME_MAX * 2]u8
+                    native := *buffers.native_type[0]
                     e.resolve(e.context, operand_type, *native[0], IR.ZIR_NAME_MAX * 2)
                     // A native Go func value points at its code/environment
                     // pair. Copying it preserves identity, including captures.
@@ -2631,7 +2603,7 @@ EmitExprWithBuffers :: (e: *Emitter, index: s32, expected: *u8, out: *u8, size: 
             return
         } else if e.target == .ZIR_GO && CCanonical(operand_type)[0] == #char "*" &&
                   (CWidth(type) != 0 || strcmp(type, CStr("usize")) == 0 || strcmp(type, CStr("isize")) == 0) {
-            native: [IR.ZIR_NAME_MAX]u8
+            native := *buffers.native_type[0]
             e.resolve(e.context, type, *native[0], IR.ZIR_NAME_MAX)
             CheckFormat(snprintf(*buffers.result[0], IR.ZIR_TEXT_MAX,
                                  CStr("%s(uintptr(unsafe.Pointer(%s)))"), *native[0], *buffers.a[0]), IR.ZIR_TEXT_MAX)
@@ -2665,7 +2637,7 @@ EmitExprWithBuffers :: (e: *Emitter, index: s32, expected: *u8, out: *u8, size: 
                 Number(e, type, *buffers.a[0], e.fn.exprs[expr.right].type, CStr("0"), null, 0, *buffers.result[0], IR.ZIR_TEXT_MAX)
             }
         } else {
-            cast_native: [IR.ZIR_NAME_MAX]u8
+            cast_native := *buffers.native_type[0]
             if e.target == .ZIR_GO {
                 e.resolve(e.context, type, *cast_native[0], IR.ZIR_NAME_MAX)
             } else {
@@ -2719,7 +2691,7 @@ EmitExprWithBuffers :: (e: *Emitter, index: s32, expected: *u8, out: *u8, size: 
     if in_place || FoldsText(e, *buffers.result[0], type) != 0 {
         if (PlainIdentifier(*buffers.result[0]) == 0 || expr.kind == .CAST) && CEnumType(e.module, type) != 0 {
             scalar := CTargetType(type, e.target)
-            resolved: [IR.ZIR_NAME_MAX * 2]u8
+            resolved := *buffers.native_type[0]
             if scalar == null {
                 e.resolve(e.context, type, *resolved[0], IR.ZIR_NAME_MAX * 2)
                 scalar = *resolved[0]

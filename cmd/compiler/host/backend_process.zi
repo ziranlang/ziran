@@ -1,3 +1,4 @@
+#import, file "foreign.zi";
 // Native tool execution and jobs.
 using Files :: #import "std/file"
 using Vectors :: #import "std/vec"
@@ -976,11 +977,7 @@ WaitRaw :: (process: s32, status: *s32, options: s32) -> s32 #foreign libc "wait
 } else {
     ErrnoLocation :: () -> *s32 #foreign libc "__errno_location";
 }
-FreeRaw :: (memory: *void) #foreign libc "free";
-DiagnosticJsonEnabled :: () -> s32 #foreign compiler "DiagnosticJsonEnabled";
-GeneratedOutputPath :: (index: s32) -> *u8 #foreign compiler "GeneratedOutputPath";
 ToolchainIncludeDirectory :: () -> *u8 #foreign compiler "ToolchainIncludeDirectory";
-ProfileStart :: () -> u64 #foreign compiler "ProfileStart";
 
 ErrnoValue :: () -> s32 { return ErrnoLocation().* }
 SetCloexec :: (descriptor: s32) { unused FcntlCloexec(descriptor, 2, 1) }

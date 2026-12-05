@@ -6,66 +6,19 @@
 #define ZIRAN_CHECK_GENERIC_H_PRIVATE 1
 #include "check_generic.h"
 #undef ZIRAN_CHECK_GENERIC_H_PRIVATE
-#ifdef __APPLE__
-void zir_foreign_check_generic__FunctionDefaultHelperName(ZirFunction* function, int32_t parameter, uint8_t* output, size_t capacity) __asm__("_FunctionDefaultHelperName");
-#else
-void zir_foreign_check_generic__FunctionDefaultHelperName(ZirFunction* function, int32_t parameter, uint8_t* output, size_t capacity) __asm__("FunctionDefaultHelperName");
-#endif
-#ifdef __APPLE__
-ZirParameters* zir_foreign_check_generic__ParametersOf(uint8_t* text) __asm__("_ParametersOf");
-#else
-ZirParameters* zir_foreign_check_generic__ParametersOf(uint8_t* text) __asm__("ParametersOf");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_check_generic__ArrayCapacity(ZirModule* module, uint8_t* type, int32_t* capacity) __asm__("_private_check_array_capacity");
-#else
-int32_t zir_foreign_check_generic__ArrayCapacity(ZirModule* module, uint8_t* type, int32_t* capacity) __asm__("private_check_array_capacity");
-#endif
-#ifdef __APPLE__
-size_t zir_foreign_check_generic__strlen(uint8_t* text) __asm__("_strlen");
-#else
-size_t zir_foreign_check_generic__strlen(uint8_t* text) __asm__("strlen");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_check_generic__ResolveGlobal(ZirModule* module, uint8_t* name, ZirModule** owner, ZirGlobal** global) __asm__("_ResolveGlobal");
-#else
-int32_t zir_foreign_check_generic__ResolveGlobal(ZirModule* module, uint8_t* name, ZirModule** owner, ZirGlobal** global) __asm__("ResolveGlobal");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_check_generic__ResolveForeignImportAt(ZirModule* module, uint8_t* name, uint8_t* source_path, ZirModule** owner, ZirImport** declaration) __asm__("_ResolveForeignImportAt");
-#else
-int32_t zir_foreign_check_generic__ResolveForeignImportAt(ZirModule* module, uint8_t* name, uint8_t* source_path, ZirModule** owner, ZirImport** declaration) __asm__("ResolveForeignImportAt");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_check_generic__EnumMemberValue(ZirType* type, uint8_t* name, int64_t* value) __asm__("_EnumMemberValue");
-#else
-int32_t zir_foreign_check_generic__EnumMemberValue(ZirType* type, uint8_t* name, int64_t* value) __asm__("EnumMemberValue");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_check_generic__WidensLosslessly(uint8_t* to, uint8_t* from) __asm__("_private_check_widens_losslessly");
-#else
-int32_t zir_foreign_check_generic__WidensLosslessly(uint8_t* to, uint8_t* from) __asm__("private_check_widens_losslessly");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_check_generic__EvaluateCompileValue(ZirModule* module, uint8_t* source, ZirSourceSpan span, CompileValue* result) __asm__("_EvaluateCompileValue");
-#else
-int32_t zir_foreign_check_generic__EvaluateCompileValue(ZirModule* module, uint8_t* source, ZirSourceSpan span, CompileValue* result) __asm__("EvaluateCompileValue");
-#endif
-#ifdef __APPLE__
-void zir_foreign_check_generic__SelectLookupFile(ZirModule* module, ZirSourceSpan span) __asm__("_private_check_select_lookup_file");
-#else
-void zir_foreign_check_generic__SelectLookupFile(ZirModule* module, ZirSourceSpan span) __asm__("private_check_select_lookup_file");
-#endif
-#ifdef __APPLE__
-uint64_t zir_foreign_check_generic__SpecializationHash(ZirModule* owner, ZirModule* instance_owner, ZirFunction* function, uint8_t* type, uint8_t* module_name) __asm__("_private_check_specialization_hash_for_module");
-#else
-uint64_t zir_foreign_check_generic__SpecializationHash(ZirModule* owner, ZirModule* instance_owner, ZirFunction* function, uint8_t* type, uint8_t* module_name) __asm__("private_check_specialization_hash_for_module");
-#endif
-#ifdef __APPLE__
-bool zir_foreign_check_generic__SpecializationName(ZirFunction* function, uint8_t* type, uint64_t hash, uint8_t* name, size_t capacity, uint8_t* module_name) __asm__("_private_check_specialization_name_for_module");
-#else
-bool zir_foreign_check_generic__SpecializationName(ZirFunction* function, uint8_t* type, uint64_t hash, uint8_t* name, size_t capacity, uint8_t* module_name) __asm__("private_check_specialization_name_for_module");
-#endif
+#include "foreign_ir.h"
+#include "foreign.h"
+ZirParameters* zir_foreign_check_generic__ParametersOf(uint8_t* text) ZIRAN_ASM_SYMBOL("ParametersOf");
+int32_t zir_foreign_check_generic__ResolveForeignImportAt(ZirModule* module, uint8_t* name, uint8_t* source_path, ZirModule** owner, ZirImport** declaration) ZIRAN_ASM_SYMBOL("ResolveForeignImportAt");
+int32_t zir_foreign_check_generic__WidensLosslessly(uint8_t* to, uint8_t* from) ZIRAN_ASM_SYMBOL("private_check_widens_losslessly");
+int32_t zir_foreign_check_generic__EvaluateCompileValue(ZirModule* module, uint8_t* source, ZirSourceSpan span, CompileValue* result) ZIRAN_ASM_SYMBOL("EvaluateCompileValue");
+void zir_foreign_check_generic__SelectLookupFile(ZirModule* module, ZirSourceSpan span) ZIRAN_ASM_SYMBOL("private_check_select_lookup_file");
+uint64_t zir_foreign_check_generic__SpecializationHash(ZirModule* owner, ZirModule* instance_owner, ZirFunction* function, uint8_t* type, uint8_t* module_name) ZIRAN_ASM_SYMBOL("private_check_specialization_hash_for_module");
+bool zir_foreign_check_generic__SpecializationName(ZirFunction* function, uint8_t* type, uint64_t hash, uint8_t* name, size_t capacity, uint8_t* module_name) ZIRAN_ASM_SYMBOL("private_check_specialization_name_for_module");
+void zir_encoded_foreign_1d27243833b5b0e5____ziran_foreign_18(ZirFunction* function, int32_t parameter, uint8_t* out, size_t size) ZIRAN_ASM_SYMBOL("FunctionDefaultHelperName");
+int32_t zir_encoded_foreign_1d27243833b5b0e5____ziran_foreign_19(ZirModule* module, uint8_t* type, int32_t* capacity) ZIRAN_ASM_SYMBOL("private_check_array_capacity");
+int32_t zir_encoded_foreign_1d27243833b5b0e5____ziran_foreign_20(ZirType* type, uint8_t* name, int64_t* value) ZIRAN_ASM_SYMBOL("EnumMemberValue");
+int32_t zir_encoded_foreign_1d27243833b5b0e5____ziran_foreign_21(ZirModule* module, uint8_t* name, ZirModule** owner, ZirGlobal** global) ZIRAN_ASM_SYMBOL("ResolveGlobal");
 #include "ziran_compiler.h"
 static bool check_generic_ContractByte(ContractWriter* writer, uint8_t byte) ZIRAN_MAYBE_UNUSED;
 static bool check_generic_ContractBytes(ContractWriter* writer, String value) ZIRAN_MAYBE_UNUSED;
@@ -206,7 +159,7 @@ check_generic_DefaultTemplate(ZirModule* module, ZirFunction* helper)
                 return (void *)0;
             }
             uint8_t expected[128] = {0};
-            zir_foreign_check_generic__FunctionDefaultHelperName(declaration, helper->default_parameter, &(expected[0]), (128) * (sizeof(uint8_t)));
+            zir_encoded_foreign_1d27243833b5b0e5____ziran_foreign_18(declaration, helper->default_parameter, &(expected[0]), (128) * (sizeof(uint8_t)));
             String value_57 = identity;
             Slice value_58 = {expected, 128};
             if (StringEqual(value_57, ir_BufferText(value_58))) {
@@ -1691,7 +1644,7 @@ check_generic_ParseType(Graph* graph, ZirModule* module, String source, Slice su
     if (array.valid) {
         int32_t capacity = 0;
         ZirModule* value_5 = module;
-        if (zir_foreign_check_generic__ArrayCapacity(value_5, services_Keep(source), &(capacity)) != 1) {
+        if (zir_encoded_foreign_1d27243833b5b0e5____ziran_foreign_19(value_5, services_Keep(source), &(capacity)) != 1) {
             return check_generic_Unsupported(graph, StringLiteral("symbolic array capacity is not resolved"), -1);
         }
         int32_t element = check_generic_ParseType(graph, module, array.element, substitutions, (int32_t)((uint32_t)depth + 1u));
@@ -4609,7 +4562,7 @@ check_generic_EnumMember(Graph* graph, int32_t type, String name, int32_t expres
     bool value_1 = value_0;
     if (!value_1) {
         ZirType* value_2 = record;
-        bool value_3 = zir_foreign_check_generic__EnumMemberValue(value_2, services_Keep(name), &(value)) != 1;
+        bool value_3 = zir_encoded_foreign_1d27243833b5b0e5____ziran_foreign_20(value_2, services_Keep(name), &(value)) != 1;
         value_1 = value_3;
     }
     if (value_1) {
@@ -4701,7 +4654,7 @@ check_generic_Assignable(Graph* graph, int32_t expression)
         }
         ZirGlobal* global = (void *)0;
         ZirModule* owner = (void *)0;
-        return zir_foreign_check_generic__ResolveGlobal(graph->module, (uint8_t*)node.name, &(owner), &(global)) == 1;
+        return zir_encoded_foreign_1d27243833b5b0e5____ziran_foreign_21(graph->module, (uint8_t*)node.name, &(owner), &(global)) == 1;
     }
     bool value_10 = ((ZirExprKind)(node.kind)) == ZIR_EXPR_UNARY;
     bool value_11 = value_10;
@@ -7979,7 +7932,7 @@ check_generic_Identifier(Graph* graph, int32_t expression, int32_t expected)
     }
     ZirModule* owner = (void *)0;
     ZirGlobal* global = (void *)0;
-    int32_t status = zir_foreign_check_generic__ResolveGlobal(graph->module, (uint8_t*)node.name, &(owner), &(global));
+    int32_t status = zir_encoded_foreign_1d27243833b5b0e5____ziran_foreign_21(graph->module, (uint8_t*)node.name, &(owner), &(global));
     if (status == 1 && global != ((void *)0) && owner != ((void *)0)) {
         Graph* value_32 = graph;
         ZirModule* value_33 = owner;
@@ -11500,7 +11453,7 @@ check_generic_MatchesContract(Graph* graph, uint8_t* stored)
 }
 
 ResolutionKind
-check_generic_zi_default_df6515ebd671cdf7(void)
+check_generic_zi_default_21af7775b60e62e9(void)
 {
     return ResolutionKind_Value;
 }

@@ -6,71 +6,19 @@
 #include "c_range_facts.h"
 #undef ZIRAN_C_RANGE_FACTS_H_PRIVATE
 #include "foreign.h"
-#ifdef __APPLE__
-void* zir_foreign_c_range_facts__calloc(size_t count, size_t size) __asm__("_calloc");
-#else
-void* zir_foreign_c_range_facts__calloc(size_t count, size_t size) __asm__("calloc");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_c_range_facts__realloc(void* memory, size_t size) __asm__("_realloc");
-#else
-void* zir_foreign_c_range_facts__realloc(void* memory, size_t size) __asm__("realloc");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_c_range_facts__memcpy(void* destination, void* source, size_t count) __asm__("_memcpy");
-#else
-void* zir_foreign_c_range_facts__memcpy(void* destination, void* source, size_t count) __asm__("memcpy");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_c_range_facts__CScalarType(uint8_t* type) __asm__("_ScalarType");
-#else
-uint8_t* zir_foreign_c_range_facts__CScalarType(uint8_t* type) __asm__("ScalarType");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_c_range_facts__CArrayElementType(uint8_t* type, uint8_t* element, size_t size, int32_t* capacity) __asm__("_ArrayElementType");
-#else
-int32_t zir_foreign_c_range_facts__CArrayElementType(uint8_t* type, uint8_t* element, size_t size, int32_t* capacity) __asm__("ArrayElementType");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_c_range_facts__CSliceElementType(uint8_t* type, uint8_t* element, size_t size) __asm__("_SliceElementType");
-#else
-int32_t zir_foreign_c_range_facts__CSliceElementType(uint8_t* type, uint8_t* element, size_t size) __asm__("SliceElementType");
-#endif
-#ifdef __APPLE__
-size_t zir_foreign_c_range_facts__CScalarByteWidth(uint8_t* type) __asm__("_ScalarByteWidth");
-#else
-size_t zir_foreign_c_range_facts__CScalarByteWidth(uint8_t* type) __asm__("ScalarByteWidth");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_c_range_facts__CZirIntegerLiteral(uint8_t* text, uint64_t* value) __asm__("_ZirIntegerLiteral");
-#else
-int32_t zir_foreign_c_range_facts__CZirIntegerLiteral(uint8_t* text, uint64_t* value) __asm__("ZirIntegerLiteral");
-#endif
-#ifdef __APPLE__
-RangeParameters* zir_foreign_c_range_facts__CParametersOf(uint8_t* text) __asm__("_ParametersOf");
-#else
-RangeParameters* zir_foreign_c_range_facts__CParametersOf(uint8_t* text) __asm__("ParametersOf");
-#endif
-#ifdef __APPLE__
-ZirType* zir_foreign_c_range_facts__CFindType(ZirModule* module, uint8_t* name, ZirModule** owner) __asm__("_FindType");
-#else
-ZirType* zir_foreign_c_range_facts__CFindType(ZirModule* module, uint8_t* name, ZirModule** owner) __asm__("FindType");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_c_range_facts__CResolveFunction(ZirModule* module, uint8_t* name, ZirModule** owner, ZirFunction** fn) __asm__("_ResolveFunction");
-#else
-int32_t zir_foreign_c_range_facts__CResolveFunction(ZirModule* module, uint8_t* name, ZirModule** owner, ZirFunction** fn) __asm__("ResolveFunction");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_c_range_facts__CNativeProgramMain(ZirModule* module, ZirFunction* fn) __asm__("_NativeProgramMain");
-#else
-int32_t zir_foreign_c_range_facts__CNativeProgramMain(ZirModule* module, ZirFunction* fn) __asm__("NativeProgramMain");
-#endif
-#ifdef __APPLE__
-void zir_encoded_foreign_92e7aca48f2fc260____ziran_foreign_15(void* memory) __asm__("_free");
-#else
-void zir_encoded_foreign_92e7aca48f2fc260____ziran_foreign_15(void* memory) __asm__("free");
-#endif
+void* zir_foreign_c_range_facts__calloc(size_t count, size_t size) ZIRAN_ASM_SYMBOL("calloc");
+void* zir_foreign_c_range_facts__realloc(void* memory, size_t size) ZIRAN_ASM_SYMBOL("realloc");
+void* zir_foreign_c_range_facts__memcpy(void* destination, void* source, size_t count) ZIRAN_ASM_SYMBOL("memcpy");
+uint8_t* zir_foreign_c_range_facts__CScalarType(uint8_t* type) ZIRAN_ASM_SYMBOL("ScalarType");
+int32_t zir_foreign_c_range_facts__CArrayElementType(uint8_t* type, uint8_t* element, size_t size, int32_t* capacity) ZIRAN_ASM_SYMBOL("ArrayElementType");
+int32_t zir_foreign_c_range_facts__CSliceElementType(uint8_t* type, uint8_t* element, size_t size) ZIRAN_ASM_SYMBOL("SliceElementType");
+size_t zir_foreign_c_range_facts__CScalarByteWidth(uint8_t* type) ZIRAN_ASM_SYMBOL("ScalarByteWidth");
+int32_t zir_foreign_c_range_facts__CZirIntegerLiteral(uint8_t* text, uint64_t* value) ZIRAN_ASM_SYMBOL("ZirIntegerLiteral");
+RangeParameters* zir_foreign_c_range_facts__CParametersOf(uint8_t* text) ZIRAN_ASM_SYMBOL("ParametersOf");
+ZirType* zir_foreign_c_range_facts__CFindType(ZirModule* module, uint8_t* name, ZirModule** owner) ZIRAN_ASM_SYMBOL("FindType");
+int32_t zir_foreign_c_range_facts__CResolveFunction(ZirModule* module, uint8_t* name, ZirModule** owner, ZirFunction** fn) ZIRAN_ASM_SYMBOL("ResolveFunction");
+int32_t zir_foreign_c_range_facts__CNativeProgramMain(ZirModule* module, ZirFunction* fn) ZIRAN_ASM_SYMBOL("NativeProgramMain");
+void zir_encoded_foreign_92e7aca48f2fc260____ziran_foreign_15(void* memory) ZIRAN_ASM_SYMBOL("free");
 #include "ziran_compiler.h"
 static RangeParameters* c_range_facts_Parameters(ZirFunction* fn) ZIRAN_MAYBE_UNUSED;
 static RangeParameter* c_range_facts_ParameterAt(ZirFunction* fn, int32_t index) ZIRAN_MAYBE_UNUSED;

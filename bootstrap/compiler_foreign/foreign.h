@@ -7,1226 +7,354 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__AddEdit(uint8_t* edit, int64_t start, int64_t end, String original, String replacement, String semantic) __asm__("_ZiranEditAdd");
-#else
-int32_t zir_foreign_foreign__AddEdit(uint8_t* edit, int64_t start, int64_t end, String original, String replacement, String semantic) __asm__("ZiranEditAdd");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_foreign__AllocateRaw(size_t count, size_t size) __asm__("_calloc");
-#else
-void* zir_foreign_foreign__AllocateRaw(size_t count, size_t size) __asm__("calloc");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__ApiReadExampleFile(uint8_t* path, int32_t optional, uint8_t* text, size_t capacity, size_t* bytes) __asm__("_ZiranApiReadExampleFile");
-#else
-int32_t zir_foreign_foreign__ApiReadExampleFile(uint8_t* path, int32_t optional, uint8_t* text, size_t capacity, size_t* bytes) __asm__("ZiranApiReadExampleFile");
-#endif
-#ifdef __APPLE__
-void zir_foreign_foreign__BeginCollect(void) __asm__("_ZiranDiagnosticsBeginCollection");
-#else
-void zir_foreign_foreign__BeginCollect(void) __asm__("ZiranDiagnosticsBeginCollection");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_foreign__BodyScratchAddress(void) __asm__("_CompilerBodyScratchAddress");
-#else
-void* zir_foreign_foreign__BodyScratchAddress(void) __asm__("CompilerBodyScratchAddress");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_foreign__BuildEdit(uint8_t* edit) __asm__("_ZiranEditBuild");
-#else
-uint8_t* zir_foreign_foreign__BuildEdit(uint8_t* edit) __asm__("ZiranEditBuild");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_foreign__CAllocate(size_t size) __asm__("_malloc");
-#else
-void* zir_foreign_foreign__CAllocate(size_t size) __asm__("malloc");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__CArrayElement(uint8_t* name, uint8_t* element, size_t capacity, int32_t* count) __asm__("_ArrayElementType");
-#else
-int32_t zir_foreign_foreign__CArrayElement(uint8_t* name, uint8_t* element, size_t capacity, int32_t* count) __asm__("ArrayElementType");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__CArrayValueType(uint8_t* type) __asm__("_ArrayValueType");
-#else
-int32_t zir_foreign_foreign__CArrayValueType(uint8_t* type) __asm__("ArrayValueType");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_foreign__CClear(size_t count, size_t size) __asm__("_calloc");
-#else
-void* zir_foreign_foreign__CClear(size_t count, size_t size) __asm__("calloc");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__CDecodeStringLiteral(uint8_t* source, uint8_t* out, size_t capacity, size_t* length) __asm__("_DecodeStringLiteral");
-#else
-int32_t zir_foreign_foreign__CDecodeStringLiteral(uint8_t* source, uint8_t* out, size_t capacity, size_t* length) __asm__("DecodeStringLiteral");
-#endif
-#ifdef __APPLE__
-void zir_foreign_foreign__CFree(void* memory) __asm__("_free");
-#else
-void zir_foreign_foreign__CFree(void* memory) __asm__("free");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_foreign__CKeepParameters(uint8_t* text) __asm__("_KeepParameters");
-#else
-uint8_t* zir_foreign_foreign__CKeepParameters(uint8_t* text) __asm__("KeepParameters");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__CMapPrimitiveName(uint8_t* name) __asm__("_MapPrimitiveName");
-#else
-int32_t zir_foreign_foreign__CMapPrimitiveName(uint8_t* name) __asm__("MapPrimitiveName");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__CNativeHeaderKeyword(uint8_t* name) __asm__("_NativeHeaderKeyword");
-#else
-int32_t zir_foreign_foreign__CNativeHeaderKeyword(uint8_t* name) __asm__("NativeHeaderKeyword");
-#endif
-#ifdef __APPLE__
-double zir_foreign_foreign__CParseDecimal(uint8_t* text, uint8_t** end) __asm__("_ParseDecimal");
-#else
-double zir_foreign_foreign__CParseDecimal(uint8_t* text, uint8_t** end) __asm__("ParseDecimal");
-#endif
-#ifdef __APPLE__
-void zir_foreign_foreign__CProfileCount(uint8_t* counter) __asm__("_ProfileCount");
-#else
-void zir_foreign_foreign__CProfileCount(uint8_t* counter) __asm__("ProfileCount");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_foreign__CReallocate(void* memory, size_t size) __asm__("_realloc");
-#else
-void* zir_foreign_foreign__CReallocate(void* memory, size_t size) __asm__("realloc");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__CZirSignedIntegerLiteral(uint8_t* text, uint64_t* value, int32_t* negative) __asm__("_ZirSignedIntegerLiteral");
-#else
-int32_t zir_foreign_foreign__CZirSignedIntegerLiteral(uint8_t* text, uint64_t* value, int32_t* negative) __asm__("ZirSignedIntegerLiteral");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__CcAccess(uint8_t* path, int32_t mode) __asm__("_access");
-#else
-int32_t zir_foreign_foreign__CcAccess(uint8_t* path, int32_t mode) __asm__("access");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_foreign__CcGetDirectory(uint8_t* output, uint64_t capacity) __asm__("_getcwd");
-#else
-uint8_t* zir_foreign_foreign__CcGetDirectory(uint8_t* output, uint64_t capacity) __asm__("getcwd");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_foreign__CcGetEnvironment(uint8_t* name) __asm__("_getenv");
-#else
-uint8_t* zir_foreign_foreign__CcGetEnvironment(uint8_t* name) __asm__("getenv");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_foreign__CcResolve(uint8_t* path, uint8_t* output) __asm__("_realpath");
-#else
-uint8_t* zir_foreign_foreign__CcResolve(uint8_t* path, uint8_t* output) __asm__("realpath");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__ChangeDirectory(uint8_t* path) __asm__("_chdir");
-#else
-int32_t zir_foreign_foreign__ChangeDirectory(uint8_t* path) __asm__("chdir");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_foreign__CheckStandardError(void) __asm__("_CompilerStandardError");
-#else
-void* zir_foreign_foreign__CheckStandardError(void) __asm__("CompilerStandardError");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_foreign__ClearBytes(void* memory, int32_t byte, size_t size) __asm__("_memset");
-#else
-void* zir_foreign_foreign__ClearBytes(void* memory, int32_t byte, size_t size) __asm__("memset");
-#endif
-#ifdef __APPLE__
-void zir_foreign_foreign__ClearError(void) __asm__("_ZiranCommandClearError");
-#else
-void zir_foreign_foreign__ClearError(void) __asm__("ZiranCommandClearError");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__CloseDescriptor(int32_t descriptor) __asm__("_close");
-#else
-int32_t zir_foreign_foreign__CloseDescriptor(int32_t descriptor) __asm__("close");
-#endif
-#ifdef __APPLE__
-void zir_foreign_foreign__CloseEdit(uint8_t* edit) __asm__("_ZiranEditClose");
-#else
-void zir_foreign_foreign__CloseEdit(uint8_t* edit) __asm__("ZiranEditClose");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__CloseLibraryRaw(void* library) __asm__("_dlclose");
-#else
-int32_t zir_foreign_foreign__CloseLibraryRaw(void* library) __asm__("dlclose");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__CommandPriorityAvailable(void) __asm__("_ZiranCommandPriorityAvailable");
-#else
-int32_t zir_foreign_foreign__CommandPriorityAvailable(void) __asm__("ZiranCommandPriorityAvailable");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__CommandPriorityGet(int32_t* error) __asm__("_ZiranCommandPriorityGet");
-#else
-int32_t zir_foreign_foreign__CommandPriorityGet(int32_t* error) __asm__("ZiranCommandPriorityGet");
-#endif
-#ifdef __APPLE__
-void zir_foreign_foreign__CommandPriorityIo(int32_t value) __asm__("_ZiranCommandPriorityIo");
-#else
-void zir_foreign_foreign__CommandPriorityIo(int32_t value) __asm__("ZiranCommandPriorityIo");
-#endif
-#ifdef __APPLE__
-void zir_foreign_foreign__CommandPrioritySet(int32_t value) __asm__("_ZiranCommandPrioritySet");
-#else
-void zir_foreign_foreign__CommandPrioritySet(int32_t value) __asm__("ZiranCommandPrioritySet");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_foreign__CompilerBuiltinDirectory(int32_t kind) __asm__("_CompilerBuiltinDirectory");
-#else
-uint8_t* zir_foreign_foreign__CompilerBuiltinDirectory(int32_t kind) __asm__("CompilerBuiltinDirectory");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_foreign__CompilerCalloc(size_t count, size_t size) __asm__("_CompilerCalloc");
-#else
-void* zir_foreign_foreign__CompilerCalloc(size_t count, size_t size) __asm__("CompilerCalloc");
-#endif
-#ifdef __APPLE__
-void zir_foreign_foreign__CompilerDirectoryClose(void* directory) __asm__("_CompilerDirectoryClose");
-#else
-void zir_foreign_foreign__CompilerDirectoryClose(void* directory) __asm__("CompilerDirectoryClose");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__CompilerDirectoryCloseStatus(void* directory) __asm__("_CompilerDirectoryCloseStatus");
-#else
-int32_t zir_foreign_foreign__CompilerDirectoryCloseStatus(void* directory) __asm__("CompilerDirectoryCloseStatus");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__CompilerDirectoryFileUsage(void* directory, uint8_t* name, int64_t* accessed, int64_t* modified, uint64_t* bytes) __asm__("_CompilerDirectoryFileUsage");
-#else
-int32_t zir_foreign_foreign__CompilerDirectoryFileUsage(void* directory, uint8_t* name, int64_t* accessed, int64_t* modified, uint64_t* bytes) __asm__("CompilerDirectoryFileUsage");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_foreign__CompilerDirectoryNext(void* directory) __asm__("_CompilerDirectoryNext");
-#else
-uint8_t* zir_foreign_foreign__CompilerDirectoryNext(void* directory) __asm__("CompilerDirectoryNext");
-#endif
-#ifdef __APPLE__
-void zir_foreign_foreign__CompilerDirectoryRewind(void* directory) __asm__("_CompilerDirectoryRewind");
-#else
-void zir_foreign_foreign__CompilerDirectoryRewind(void* directory) __asm__("CompilerDirectoryRewind");
-#endif
-#ifdef __APPLE__
-void zir_foreign_foreign__CompilerDirectoryTouch(void* directory, uint8_t* name) __asm__("_CompilerDirectoryTouch");
-#else
-void zir_foreign_foreign__CompilerDirectoryTouch(void* directory, uint8_t* name) __asm__("CompilerDirectoryTouch");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_foreign__CompilerDirectoryTryLock(uint8_t* path) __asm__("_CompilerDirectoryTryLock");
-#else
-void* zir_foreign_foreign__CompilerDirectoryTryLock(uint8_t* path) __asm__("CompilerDirectoryTryLock");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__CompilerDirectoryUnlink(void* directory, uint8_t* name) __asm__("_CompilerDirectoryUnlink");
-#else
-int32_t zir_foreign_foreign__CompilerDirectoryUnlink(void* directory, uint8_t* name) __asm__("CompilerDirectoryUnlink");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__CompilerFclose(void* file) __asm__("_CompilerFclose");
-#else
-int32_t zir_foreign_foreign__CompilerFclose(void* file) __asm__("CompilerFclose");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__CompilerFileSeek(void* file, int64_t offset, int32_t origin) __asm__("_CompilerFileSeek");
-#else
-int32_t zir_foreign_foreign__CompilerFileSeek(void* file, int64_t offset, int32_t origin) __asm__("CompilerFileSeek");
-#endif
-#ifdef __APPLE__
-int64_t zir_foreign_foreign__CompilerFileSize(void* stream) __asm__("_CompilerFileSize");
-#else
-int64_t zir_foreign_foreign__CompilerFileSize(void* stream) __asm__("CompilerFileSize");
-#endif
-#ifdef __APPLE__
-int64_t zir_foreign_foreign__CompilerFileTell(void* file) __asm__("_CompilerFileTell");
-#else
-int64_t zir_foreign_foreign__CompilerFileTell(void* file) __asm__("CompilerFileTell");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_foreign__CompilerFopen(uint8_t* path, uint8_t* mode) __asm__("_CompilerFopen");
-#else
-void* zir_foreign_foreign__CompilerFopen(uint8_t* path, uint8_t* mode) __asm__("CompilerFopen");
-#endif
-#ifdef __APPLE__
-void zir_foreign_foreign__CompilerFree(void* memory) __asm__("_CompilerFree");
-#else
-void zir_foreign_foreign__CompilerFree(void* memory) __asm__("CompilerFree");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__CompilerHostCPU(void) __asm__("_CompilerHostCPU");
-#else
-int32_t zir_foreign_foreign__CompilerHostCPU(void) __asm__("CompilerHostCPU");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__CompilerHostOS(void) __asm__("_CompilerHostOS");
-#else
-int32_t zir_foreign_foreign__CompilerHostOS(void) __asm__("CompilerHostOS");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_foreign__CompilerMalloc(size_t size) __asm__("_CompilerMalloc");
-#else
-void* zir_foreign_foreign__CompilerMalloc(size_t size) __asm__("CompilerMalloc");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_foreign__CompilerMemoryPause(void) __asm__("_CompilerMemoryPause");
-#else
-void* zir_foreign_foreign__CompilerMemoryPause(void) __asm__("CompilerMemoryPause");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__CompilerMemoryRecovering(void) __asm__("_CompilerMemoryRecovering");
-#else
-int32_t zir_foreign_foreign__CompilerMemoryRecovering(void) __asm__("CompilerMemoryRecovering");
-#endif
-#ifdef __APPLE__
-void zir_foreign_foreign__CompilerMemoryResume(void* memory) __asm__("_CompilerMemoryResume");
-#else
-void zir_foreign_foreign__CompilerMemoryResume(void* memory) __asm__("CompilerMemoryResume");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__CompilerMemoryStreams(void) __asm__("_CompilerMemoryStreams");
-#else
-int32_t zir_foreign_foreign__CompilerMemoryStreams(void) __asm__("CompilerMemoryStreams");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_foreign__CompilerOpenMemoryOutput(uint8_t** data, size_t* size) __asm__("_CompilerOpenMemoryOutput");
-#else
-void* zir_foreign_foreign__CompilerOpenMemoryOutput(uint8_t** data, size_t* size) __asm__("CompilerOpenMemoryOutput");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_foreign__CompilerOwn(void* memory) __asm__("_CompilerOwn");
-#else
-void* zir_foreign_foreign__CompilerOwn(void* memory) __asm__("CompilerOwn");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__CompilerPathEntryKind(uint8_t* path) __asm__("_CompilerPathEntryKind");
-#else
-int32_t zir_foreign_foreign__CompilerPathEntryKind(uint8_t* path) __asm__("CompilerPathEntryKind");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__CompilerPathEntryKindNoLinks(uint8_t* path) __asm__("_CompilerPathEntryKindNoLinks");
-#else
-int32_t zir_foreign_foreign__CompilerPathEntryKindNoLinks(uint8_t* path) __asm__("CompilerPathEntryKindNoLinks");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__CompilerPathIsRegular(uint8_t* path) __asm__("_CompilerPathIsRegular");
-#else
-int32_t zir_foreign_foreign__CompilerPathIsRegular(uint8_t* path) __asm__("CompilerPathIsRegular");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_foreign__CompilerRealloc(void* pointer, size_t size) __asm__("_CompilerRealloc");
-#else
-void* zir_foreign_foreign__CompilerRealloc(void* pointer, size_t size) __asm__("CompilerRealloc");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_foreign__CompilerStandardError(void) __asm__("_CompilerStandardError");
-#else
-void* zir_foreign_foreign__CompilerStandardError(void) __asm__("CompilerStandardError");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_foreign__CompilerStrdup(uint8_t* text) __asm__("_CompilerStrdup");
-#else
-uint8_t* zir_foreign_foreign__CompilerStrdup(uint8_t* text) __asm__("CompilerStrdup");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_foreign__CompilerTargetOptionsAddress(void) __asm__("_CompilerTargetOptionsAddress");
-#else
-uint8_t* zir_foreign_foreign__CompilerTargetOptionsAddress(void) __asm__("CompilerTargetOptionsAddress");
-#endif
-#ifdef __APPLE__
-int64_t zir_foreign_foreign__CompilerWallSeconds(void) __asm__("_CompilerWallSeconds");
-#else
-int64_t zir_foreign_foreign__CompilerWallSeconds(void) __asm__("CompilerWallSeconds");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_foreign__CurrentDirectory(uint8_t* output, size_t size) __asm__("_getcwd");
-#else
-uint8_t* zir_foreign_foreign__CurrentDirectory(uint8_t* output, size_t size) __asm__("getcwd");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__DirectoryCloseStatus(void* directory) __asm__("_CompilerDirectoryCloseStatus");
-#else
-int32_t zir_foreign_foreign__DirectoryCloseStatus(void* directory) __asm__("CompilerDirectoryCloseStatus");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_foreign__DirectoryNext(void* directory) __asm__("_CompilerDirectoryNext");
-#else
-uint8_t* zir_foreign_foreign__DirectoryNext(void* directory) __asm__("CompilerDirectoryNext");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_foreign__DirectoryOpen(uint8_t* path) __asm__("_CompilerDirectoryOpen");
-#else
-void* zir_foreign_foreign__DirectoryOpen(uint8_t* path) __asm__("CompilerDirectoryOpen");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__DuplicateRaw(int32_t fd) __asm__("_dup");
-#else
-int32_t zir_foreign_foreign__DuplicateRaw(int32_t fd) __asm__("dup");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__EditHostAtInfo(int32_t directory, uint8_t* name, uint64_t* device, uint64_t* inode, uint32_t* mode, int32_t* regular, uint64_t* links, int64_t* size) __asm__("_ZiranEditHostAtInfo");
-#else
-int32_t zir_foreign_foreign__EditHostAtInfo(int32_t directory, uint8_t* name, uint64_t* device, uint64_t* inode, uint32_t* mode, int32_t* regular, uint64_t* links, int64_t* size) __asm__("ZiranEditHostAtInfo");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__EditHostCreatePrivate(int32_t parent, uint8_t* name) __asm__("_ZiranEditHostCreatePrivate");
-#else
-int32_t zir_foreign_foreign__EditHostCreatePrivate(int32_t parent, uint8_t* name) __asm__("ZiranEditHostCreatePrivate");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__EditHostFdInfo(int32_t descriptor, int64_t* size, uint32_t* mode, int32_t* regular, uint64_t* device, uint64_t* inode) __asm__("_ZiranEditHostFdInfo");
-#else
-int32_t zir_foreign_foreign__EditHostFdInfo(int32_t descriptor, int64_t* size, uint32_t* mode, int32_t* regular, uint64_t* device, uint64_t* inode) __asm__("ZiranEditHostFdInfo");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__EditHostOpenDirectory(uint8_t* path) __asm__("_ZiranEditHostOpenDirectory");
-#else
-int32_t zir_foreign_foreign__EditHostOpenDirectory(uint8_t* path) __asm__("ZiranEditHostOpenDirectory");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__EditHostOpenLeaf(int32_t parent, uint8_t* name) __asm__("_ZiranEditHostOpenLeaf");
-#else
-int32_t zir_foreign_foreign__EditHostOpenLeaf(int32_t parent, uint8_t* name) __asm__("ZiranEditHostOpenLeaf");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__EditHostOpenSource(uint8_t* path) __asm__("_ZiranEditHostOpenSource");
-#else
-int32_t zir_foreign_foreign__EditHostOpenSource(uint8_t* path) __asm__("ZiranEditHostOpenSource");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__EditHostOpenSubdirectory(int32_t parent, uint8_t* name) __asm__("_ZiranEditHostOpenSubdirectory");
-#else
-int32_t zir_foreign_foreign__EditHostOpenSubdirectory(int32_t parent, uint8_t* name) __asm__("ZiranEditHostOpenSubdirectory");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__EditHostPathIsDirectory(uint8_t* path) __asm__("_ZiranEditHostPathIsDirectory");
-#else
-int32_t zir_foreign_foreign__EditHostPathIsDirectory(uint8_t* path) __asm__("ZiranEditHostPathIsDirectory");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__EnsureFailureReported(int32_t status, uint8_t* command) __asm__("_DiagnosticEnsureFailureReported");
-#else
-int32_t zir_foreign_foreign__EnsureFailureReported(int32_t status, uint8_t* command) __asm__("DiagnosticEnsureFailureReported");
-#endif
-#ifdef __APPLE__
-void zir_foreign_foreign__ExecI386Close(void* cache) __asm__("_ExecI386Close");
-#else
-void zir_foreign_foreign__ExecI386Close(void* cache) __asm__("ExecI386Close");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__FcntlCloexec(int32_t descriptor, int32_t command, ...) __asm__("_fcntl");
-#else
-int32_t zir_foreign_foreign__FcntlCloexec(int32_t descriptor, int32_t command, ...) __asm__("fcntl");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__FileError(void* file) __asm__("_ferror");
-#else
-int32_t zir_foreign_foreign__FileError(void* file) __asm__("ferror");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__FileIdentity(uint8_t* path, uint64_t* device, uint64_t* inode, int32_t* regular) __asm__("_S15FileIdentity");
-#else
-int32_t zir_foreign_foreign__FileIdentity(uint8_t* path, uint64_t* device, uint64_t* inode, int32_t* regular) __asm__("S15FileIdentity");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__FileVersion(uint8_t* path, uint64_t* fields) __asm__("_S15FileVersion");
-#else
-int32_t zir_foreign_foreign__FileVersion(uint8_t* path, uint64_t* fields) __asm__("S15FileVersion");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__FinishEdit(uint8_t* edit, String formatted, int32_t apply) __asm__("_ZiranEditFinish");
-#else
-int32_t zir_foreign_foreign__FinishEdit(uint8_t* edit, String formatted, int32_t apply) __asm__("ZiranEditFinish");
-#endif
-#ifdef __APPLE__
-void zir_foreign_foreign__FlagClear(void* flag) __asm__("_S15FlagClear");
-#else
-void zir_foreign_foreign__FlagClear(void* flag) __asm__("S15FlagClear");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__FlagTake(void* flag) __asm__("_S15FlagTake");
-#else
-int32_t zir_foreign_foreign__FlagTake(void* flag) __asm__("S15FlagTake");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__FlockLock(int32_t descriptor, int32_t operation) __asm__("_flock");
-#else
-int32_t zir_foreign_foreign__FlockLock(int32_t descriptor, int32_t operation) __asm__("flock");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__Flush(void* stream) __asm__("_fflush");
-#else
-int32_t zir_foreign_foreign__Flush(void* stream) __asm__("fflush");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__FlushStreams(void* file) __asm__("_fflush");
-#else
-int32_t zir_foreign_foreign__FlushStreams(void* file) __asm__("fflush");
-#endif
-#ifdef __APPLE__
-void zir_foreign_foreign__FreeOwned(void* memory) __asm__("_free");
-#else
-void zir_foreign_foreign__FreeOwned(void* memory) __asm__("free");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_foreign__GetEnv(uint8_t* name) __asm__("_getenv");
-#else
-uint8_t* zir_foreign_foreign__GetEnv(uint8_t* name) __asm__("getenv");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__HostOS(void) __asm__("_CompilerHostOS");
-#else
-int32_t zir_foreign_foreign__HostOS(void) __asm__("CompilerHostOS");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_foreign__IOError(void) __asm__("_ZiranInspectIOError");
-#else
-uint8_t* zir_foreign_foreign__IOError(void) __asm__("ZiranInspectIOError");
-#endif
-#ifdef __APPLE__
-void zir_foreign_foreign__InstallPlatform(void) __asm__("_ZxWasmInstallBundledPlatform");
-#else
-void zir_foreign_foreign__InstallPlatform(void) __asm__("ZxWasmInstallBundledPlatform");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__IntAdd(void* slot, int32_t value) __asm__("_S15IntAdd");
-#else
-int32_t zir_foreign_foreign__IntAdd(void* slot, int32_t value) __asm__("S15IntAdd");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__IntLoad(void* slot) __asm__("_S15IntLoad");
-#else
-int32_t zir_foreign_foreign__IntLoad(void* slot) __asm__("S15IntLoad");
-#endif
-#ifdef __APPLE__
-void zir_foreign_foreign__IntStore(void* slot, int32_t value) __asm__("_S15IntStore");
-#else
-void zir_foreign_foreign__IntStore(void* slot, int32_t value) __asm__("S15IntStore");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_foreign__KeepCName(uint8_t* text) __asm__("_KeepName");
-#else
-uint8_t* zir_foreign_foreign__KeepCName(uint8_t* text) __asm__("KeepName");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_foreign__KeepCParameters(uint8_t* text) __asm__("_KeepParameters");
-#else
-uint8_t* zir_foreign_foreign__KeepCParameters(uint8_t* text) __asm__("KeepParameters");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_foreign__KeepCText(uint8_t* text) __asm__("_KeepText");
-#else
-uint8_t* zir_foreign_foreign__KeepCText(uint8_t* text) __asm__("KeepText");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_foreign__KeepNameFormat(uint8_t* format, ...) __asm__("_KeepNameFormat");
-#else
-uint8_t* zir_foreign_foreign__KeepNameFormat(uint8_t* format, ...) __asm__("KeepNameFormat");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_foreign__KeepText(uint8_t* text) __asm__("_KeepText");
-#else
-uint8_t* zir_foreign_foreign__KeepText(uint8_t* text) __asm__("KeepText");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__LastError(void) __asm__("_ZiranCommandLastError");
-#else
-int32_t zir_foreign_foreign__LastError(void) __asm__("ZiranCommandLastError");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_foreign__LibraryRaw(uint8_t* path, int32_t flags) __asm__("_dlopen");
-#else
-void* zir_foreign_foreign__LibraryRaw(uint8_t* path, int32_t flags) __asm__("dlopen");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__MakeDirectory(uint8_t* path, int32_t mode) __asm__("_mkdir");
-#else
-int32_t zir_foreign_foreign__MakeDirectory(uint8_t* path, int32_t mode) __asm__("mkdir");
-#endif
-#ifdef __APPLE__
-void zir_foreign_foreign__NativeInstanceClose(void* instance) __asm__("_NativeInstanceClose");
-#else
-void zir_foreign_foreign__NativeInstanceClose(void* instance) __asm__("NativeInstanceClose");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__NativeInstanceFailure(void* instance, uint8_t** message, size_t* length, int32_t* status) __asm__("_NativeInstanceFailure");
-#else
-int32_t zir_foreign_foreign__NativeInstanceFailure(void* instance, uint8_t** message, size_t* length, int32_t* status) __asm__("NativeInstanceFailure");
-#endif
-#ifdef __APPLE__
-void zir_foreign_foreign__NativeInstanceLimitSteps(void* instance, int64_t max_steps) __asm__("_NativeInstanceLimitSteps");
-#else
-void zir_foreign_foreign__NativeInstanceLimitSteps(void* instance, int64_t max_steps) __asm__("NativeInstanceLimitSteps");
-#endif
-#ifdef __APPLE__
-size_t zir_foreign_foreign__NativeInstanceLiveBytes(void* instance) __asm__("_NativeInstanceLiveBytes");
-#else
-size_t zir_foreign_foreign__NativeInstanceLiveBytes(void* instance) __asm__("NativeInstanceLiveBytes");
-#endif
-#ifdef __APPLE__
-void zir_foreign_foreign__NativeInstanceMatchFieldsByName(void* instance, int32_t enabled) __asm__("_NativeInstanceMatchFieldsByName");
-#else
-void zir_foreign_foreign__NativeInstanceMatchFieldsByName(void* instance, int32_t enabled) __asm__("NativeInstanceMatchFieldsByName");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__NativeInstanceRun(void* instance, int64_t* result, int32_t* has_result) __asm__("_NativeInstanceRun");
-#else
-int32_t zir_foreign_foreign__NativeInstanceRun(void* instance, int64_t* result, int32_t* has_result) __asm__("NativeInstanceRun");
-#endif
-#ifdef __APPLE__
-size_t zir_foreign_foreign__NativeInstanceStateCount(void* instance) __asm__("_NativeInstanceStateCount");
-#else
-size_t zir_foreign_foreign__NativeInstanceStateCount(void* instance) __asm__("NativeInstanceStateCount");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__NativeJson(void) __asm__("_ZiranEditJsonEnabled");
-#else
-int32_t zir_foreign_foreign__NativeJson(void) __asm__("ZiranEditJsonEnabled");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__NativePlatformBackend(void) __asm__("_BundleNativePlatformBackend");
-#else
-int32_t zir_foreign_foreign__NativePlatformBackend(void) __asm__("BundleNativePlatformBackend");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_foreign__OpenEdit(String root, String path, String hash) __asm__("_ZiranEditOpen");
-#else
-uint8_t* zir_foreign_foreign__OpenEdit(String root, String path, String hash) __asm__("ZiranEditOpen");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__OpenLock(uint8_t* path, int32_t flags, ...) __asm__("_open");
-#else
-int32_t zir_foreign_foreign__OpenLock(uint8_t* path, int32_t flags, ...) __asm__("open");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__OutputError(void) __asm__("_ZiranInspectOutputError");
-#else
-int32_t zir_foreign_foreign__OutputError(void) __asm__("ZiranInspectOutputError");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__OwnProcessId(void) __asm__("_getpid");
-#else
-int32_t zir_foreign_foreign__OwnProcessId(void) __asm__("getpid");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__PipeRaw(int32_t* fds) __asm__("_pipe");
-#else
-int32_t zir_foreign_foreign__PipeRaw(int32_t* fds) __asm__("pipe");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_foreign__PkgCallocRaw(uint64_t count, uint64_t size) __asm__("_calloc");
-#else
-uint8_t* zir_foreign_foreign__PkgCallocRaw(uint64_t count, uint64_t size) __asm__("calloc");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__PkgFcntlRaw(int32_t fd, int32_t command, ...) __asm__("_fcntl");
-#else
-int32_t zir_foreign_foreign__PkgFcntlRaw(int32_t fd, int32_t command, ...) __asm__("fcntl");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__PkgFlockRaw(int32_t fd, int32_t operation) __asm__("_flock");
-#else
-int32_t zir_foreign_foreign__PkgFlockRaw(int32_t fd, int32_t operation) __asm__("flock");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_foreign__PkgGetcwdRaw(uint8_t* buffer, uint64_t size) __asm__("_getcwd");
-#else
-uint8_t* zir_foreign_foreign__PkgGetcwdRaw(uint8_t* buffer, uint64_t size) __asm__("getcwd");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_foreign__PkgGetenvRaw(uint8_t* name) __asm__("_getenv");
-#else
-uint8_t* zir_foreign_foreign__PkgGetenvRaw(uint8_t* name) __asm__("getenv");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_foreign__PkgMallocRaw(uint64_t size) __asm__("_malloc");
-#else
-uint8_t* zir_foreign_foreign__PkgMallocRaw(uint64_t size) __asm__("malloc");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_foreign__PkgRealpathRaw(uint8_t* path, uint8_t* resolved) __asm__("_realpath");
-#else
-uint8_t* zir_foreign_foreign__PkgRealpathRaw(uint8_t* path, uint8_t* resolved) __asm__("realpath");
-#endif
-#ifdef __APPLE__
-int64_t zir_foreign_foreign__PkgWriteRaw(int32_t fd, uint8_t* bytes, uint64_t count) __asm__("_write");
-#else
-int64_t zir_foreign_foreign__PkgWriteRaw(int32_t fd, uint8_t* bytes, uint64_t count) __asm__("write");
-#endif
-#ifdef __APPLE__
-void zir_foreign_foreign__ProfileCountForeign(uint8_t* name) __asm__("_ProfileCount");
-#else
-void zir_foreign_foreign__ProfileCountForeign(uint8_t* name) __asm__("ProfileCount");
-#endif
-#ifdef __APPLE__
-void zir_foreign_foreign__ProfileEndForeign(uint8_t* phase, uint64_t started) __asm__("_ProfileEnd");
-#else
-void zir_foreign_foreign__ProfileEndForeign(uint8_t* phase, uint64_t started) __asm__("ProfileEnd");
-#endif
-#ifdef __APPLE__
-int64_t zir_foreign_foreign__ProfileMaxRssKib(void) __asm__("_ProfileMaxRssKib");
-#else
-int64_t zir_foreign_foreign__ProfileMaxRssKib(void) __asm__("ProfileMaxRssKib");
-#endif
-#ifdef __APPLE__
-uint64_t zir_foreign_foreign__ProfileNow(void) __asm__("_ProfileNow");
-#else
-uint64_t zir_foreign_foreign__ProfileNow(void) __asm__("ProfileNow");
-#endif
-#ifdef __APPLE__
-int64_t zir_foreign_foreign__ProfilePid(void) __asm__("_ProfilePid");
-#else
-int64_t zir_foreign_foreign__ProfilePid(void) __asm__("ProfilePid");
-#endif
-#ifdef __APPLE__
-void zir_foreign_foreign__ProfileRegister(void) __asm__("_ProfileRegister");
-#else
-void zir_foreign_foreign__ProfileRegister(void) __asm__("ProfileRegister");
-#endif
-#ifdef __APPLE__
-int64_t zir_foreign_foreign__ProfileWrite(void* file, uint8_t* record, size_t size) __asm__("_ProfileWrite");
-#else
-int64_t zir_foreign_foreign__ProfileWrite(void* file, uint8_t* record, size_t size) __asm__("ProfileWrite");
-#endif
-#ifdef __APPLE__
-int64_t zir_foreign_foreign__ReadDescriptor(int32_t descriptor, uint8_t* output, size_t count) __asm__("_read");
-#else
-int64_t zir_foreign_foreign__ReadDescriptor(int32_t descriptor, uint8_t* output, size_t count) __asm__("read");
-#endif
-#ifdef __APPLE__
-ptrdiff_t zir_foreign_foreign__ReadLink(uint8_t* path, uint8_t* output, size_t count) __asm__("_readlink");
-#else
-ptrdiff_t zir_foreign_foreign__ReadLink(uint8_t* path, uint8_t* output, size_t count) __asm__("readlink");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_foreign__ReadRequest(String path, int64_t limit) __asm__("_ZiranToolReadText");
-#else
-uint8_t* zir_foreign_foreign__ReadRequest(String path, int64_t limit) __asm__("ZiranToolReadText");
-#endif
-#ifdef __APPLE__
-ptrdiff_t zir_foreign_foreign__ReadRetry(int32_t descriptor, void* output, size_t count, int32_t* error) __asm__("_ZiranCommandReadRetry");
-#else
-ptrdiff_t zir_foreign_foreign__ReadRetry(int32_t descriptor, void* output, size_t count, int32_t* error) __asm__("ZiranCommandReadRetry");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__ReplaceRaw(int32_t source, int32_t destination) __asm__("_dup2");
-#else
-int32_t zir_foreign_foreign__ReplaceRaw(int32_t source, int32_t destination) __asm__("dup2");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__RewindIR(void* file) __asm__("_ZiranInspectRewind");
-#else
-int32_t zir_foreign_foreign__RewindIR(void* file) __asm__("ZiranInspectRewind");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__S15DarwinExecutablePath(uint8_t* output, uint32_t* capacity) __asm__("_S15DarwinExecutablePath");
-#else
-int32_t zir_foreign_foreign__S15DarwinExecutablePath(uint8_t* output, uint32_t* capacity) __asm__("S15DarwinExecutablePath");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_foreign__S15DecimalPoint(void) __asm__("_S15DecimalPoint");
-#else
-uint8_t* zir_foreign_foreign__S15DecimalPoint(void) __asm__("S15DecimalPoint");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__S15FileStat(uint8_t* path, void* info, int32_t follow) __asm__("_S15FileStat");
-#else
-int32_t zir_foreign_foreign__S15FileStat(uint8_t* path, void* info, int32_t follow) __asm__("S15FileStat");
-#endif
-#ifdef __APPLE__
-void zir_foreign_foreign__S15FlagClear(void* arg0) __asm__("_S15FlagClear");
-#else
-void zir_foreign_foreign__S15FlagClear(void* arg0) __asm__("S15FlagClear");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__S15IntAdd(void* arg0, int32_t arg1) __asm__("_S15IntAdd");
-#else
-int32_t zir_foreign_foreign__S15IntAdd(void* arg0, int32_t arg1) __asm__("S15IntAdd");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__S15IntCompare(void* arg0, int32_t* arg1, int32_t arg2) __asm__("_S15IntCompare");
-#else
-int32_t zir_foreign_foreign__S15IntCompare(void* arg0, int32_t* arg1, int32_t arg2) __asm__("S15IntCompare");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__S15IntExchange(void* arg0, int32_t arg1) __asm__("_S15IntExchange");
-#else
-int32_t zir_foreign_foreign__S15IntExchange(void* arg0, int32_t arg1) __asm__("S15IntExchange");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__S15IntLoad(void* arg0) __asm__("_S15IntLoad");
-#else
-int32_t zir_foreign_foreign__S15IntLoad(void* arg0) __asm__("S15IntLoad");
-#endif
-#ifdef __APPLE__
-void zir_foreign_foreign__S15IntStore(void* arg0, int32_t arg1) __asm__("_S15IntStore");
-#else
-void zir_foreign_foreign__S15IntStore(void* arg0, int32_t arg1) __asm__("S15IntStore");
-#endif
-#ifdef __APPLE__
-size_t zir_foreign_foreign__S15PathMax(void) __asm__("_S15PathMax");
-#else
-size_t zir_foreign_foreign__S15PathMax(void) __asm__("S15PathMax");
-#endif
-#ifdef __APPLE__
-ptrdiff_t zir_foreign_foreign__S15ReadLink(uint8_t* path, uint8_t* output, size_t size) __asm__("_S15ReadLink");
-#else
-ptrdiff_t zir_foreign_foreign__S15ReadLink(uint8_t* path, uint8_t* output, size_t size) __asm__("S15ReadLink");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_foreign__S15RealPath(uint8_t* path, uint8_t* output) __asm__("_S15RealPath");
-#else
-uint8_t* zir_foreign_foreign__S15RealPath(uint8_t* path, uint8_t* output) __asm__("S15RealPath");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__S15ShaHardwareAvailable(void) __asm__("_S15ShaHardwareAvailable");
-#else
-int32_t zir_foreign_foreign__S15ShaHardwareAvailable(void) __asm__("S15ShaHardwareAvailable");
-#endif
-#ifdef __APPLE__
-void zir_foreign_foreign__S15ShaHardwareCompress(uint32_t* arg0, uint8_t* arg1, size_t arg2) __asm__("_S15ShaHardwareCompress");
-#else
-void zir_foreign_foreign__S15ShaHardwareCompress(uint32_t* arg0, uint8_t* arg1, size_t arg2) __asm__("S15ShaHardwareCompress");
-#endif
-#ifdef __APPLE__
-size_t zir_foreign_foreign__S15SizeAdd(void* arg0, size_t arg1) __asm__("_S15SizeAdd");
-#else
-size_t zir_foreign_foreign__S15SizeAdd(void* arg0, size_t arg1) __asm__("S15SizeAdd");
-#endif
-#ifdef __APPLE__
-size_t zir_foreign_foreign__S15SizeLoad(void* arg0) __asm__("_S15SizeLoad");
-#else
-size_t zir_foreign_foreign__S15SizeLoad(void* arg0) __asm__("S15SizeLoad");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__S15StatIsLink(void* info) __asm__("_S15StatIsLink");
-#else
-int32_t zir_foreign_foreign__S15StatIsLink(void* info) __asm__("S15StatIsLink");
-#endif
-#ifdef __APPLE__
-uint32_t zir_foreign_foreign__S15WindowsAttributes(uint8_t* path) __asm__("_S15WindowsAttributes");
-#else
-uint32_t zir_foreign_foreign__S15WindowsAttributes(uint8_t* path) __asm__("S15WindowsAttributes");
-#endif
-#ifdef __APPLE__
-uint32_t zir_foreign_foreign__S15WindowsExecutablePath(uint8_t* output, uint32_t capacity) __asm__("_S15WindowsExecutablePath");
-#else
-uint32_t zir_foreign_foreign__S15WindowsExecutablePath(uint8_t* output, uint32_t capacity) __asm__("S15WindowsExecutablePath");
-#endif
-#ifdef __APPLE__
-uint32_t zir_foreign_foreign__S15WindowsFinalPath(void* file, uint8_t* output, uint32_t capacity) __asm__("_S15WindowsFinalPath");
-#else
-uint32_t zir_foreign_foreign__S15WindowsFinalPath(void* file, uint8_t* output, uint32_t capacity) __asm__("S15WindowsFinalPath");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_foreign__S15WindowsFullPath(uint8_t* path) __asm__("_S15WindowsFullPath");
-#else
-uint8_t* zir_foreign_foreign__S15WindowsFullPath(uint8_t* path) __asm__("S15WindowsFullPath");
-#endif
-#ifdef __APPLE__
-void zir_foreign_foreign__S15WindowsPathClose(void* file) __asm__("_S15WindowsPathClose");
-#else
-void zir_foreign_foreign__S15WindowsPathClose(void* file) __asm__("S15WindowsPathClose");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_foreign__S15WindowsPathOpen(uint8_t* path) __asm__("_S15WindowsPathOpen");
-#else
-void* zir_foreign_foreign__S15WindowsPathOpen(uint8_t* path) __asm__("S15WindowsPathOpen");
-#endif
-#ifdef __APPLE__
-uint32_t zir_foreign_foreign__ScalarWidthZiran(void* type) __asm__("_ScalarWidthZiran");
-#else
-uint32_t zir_foreign_foreign__ScalarWidthZiran(void* type) __asm__("ScalarWidthZiran");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__SetEnvironment(uint8_t* name, uint8_t* value, int32_t overwrite) __asm__("_setenv");
-#else
-int32_t zir_foreign_foreign__SetEnvironment(uint8_t* name, uint8_t* value, int32_t overwrite) __asm__("setenv");
-#endif
-#ifdef __APPLE__
-void zir_foreign_foreign__SetFormatArguments(int32_t argc, uint8_t** argv) __asm__("_SetDiagnosticFormatFromArguments");
-#else
-void zir_foreign_foreign__SetFormatArguments(int32_t argc, uint8_t** argv) __asm__("SetDiagnosticFormatFromArguments");
-#endif
-#ifdef __APPLE__
-void zir_foreign_foreign__SetFormatFromArguments(int32_t argc, uint8_t** argv) __asm__("_SetDiagnosticFormatFromArguments");
-#else
-void zir_foreign_foreign__SetFormatFromArguments(int32_t argc, uint8_t** argv) __asm__("SetDiagnosticFormatFromArguments");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__SetMode(int32_t fd, uint32_t mode) __asm__("_fchmod");
-#else
-int32_t zir_foreign_foreign__SetMode(int32_t fd, uint32_t mode) __asm__("fchmod");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__SetNativeFormat(String format) __asm__("_ZiranEditDiagnosticFormat");
-#else
-int32_t zir_foreign_foreign__SetNativeFormat(String format) __asm__("ZiranEditDiagnosticFormat");
-#endif
-#ifdef __APPLE__
-void zir_foreign_foreign__SetThreadEngine(void* engine) __asm__("_S15SetThreadEngine");
-#else
-void zir_foreign_foreign__SetThreadEngine(void* engine) __asm__("S15SetThreadEngine");
-#endif
-#ifdef __APPLE__
-void zir_foreign_foreign__ShaAdd(void* hash, uint8_t* bytes, size_t count) __asm__("_Sha256Add");
-#else
-void zir_foreign_foreign__ShaAdd(void* hash, uint8_t* bytes, size_t count) __asm__("Sha256Add");
-#endif
-#ifdef __APPLE__
-void zir_foreign_foreign__ShaAddRaw(void* state, uint8_t* bytes, size_t count) __asm__("_Sha256Add");
-#else
-void zir_foreign_foreign__ShaAddRaw(void* state, uint8_t* bytes, size_t count) __asm__("Sha256Add");
-#endif
-#ifdef __APPLE__
-void zir_foreign_foreign__ShaEndRaw(void* state, uint8_t* output) __asm__("_Sha256End");
-#else
-void zir_foreign_foreign__ShaEndRaw(void* state, uint8_t* output) __asm__("Sha256End");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_foreign__SourceEdit(uint8_t* edit) __asm__("_ZiranEditSource");
-#else
-uint8_t* zir_foreign_foreign__SourceEdit(uint8_t* edit) __asm__("ZiranEditSource");
-#endif
-#ifdef __APPLE__
-int64_t zir_foreign_foreign__SourceSize(uint8_t* edit) __asm__("_ZiranEditSourceSize");
-#else
-int64_t zir_foreign_foreign__SourceSize(uint8_t* edit) __asm__("ZiranEditSourceSize");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_foreign__StandardError(void) __asm__("_CompilerStandardError");
-#else
-void* zir_foreign_foreign__StandardError(void) __asm__("CompilerStandardError");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_foreign__StandardOutput(void) __asm__("_CompilerStandardOutput");
-#else
-void* zir_foreign_foreign__StandardOutput(void) __asm__("CompilerStandardOutput");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_foreign__Strerror(int32_t number) __asm__("_strerror");
-#else
-uint8_t* zir_foreign_foreign__Strerror(int32_t number) __asm__("strerror");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_foreign__TakeCollect(void) __asm__("_ZiranDiagnosticsEndCollection");
-#else
-uint8_t* zir_foreign_foreign__TakeCollect(void) __asm__("ZiranDiagnosticsEndCollection");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_foreign__TargetTypeZiran(void* type, int32_t target) __asm__("_TargetTypeZiran");
-#else
-void* zir_foreign_foreign__TargetTypeZiran(void* type, int32_t target) __asm__("TargetTypeZiran");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__TemporaryFile(uint8_t* pattern) __asm__("_mkstemp");
-#else
-int32_t zir_foreign_foreign__TemporaryFile(uint8_t* pattern) __asm__("mkstemp");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__TerminalRaw(int32_t fd) __asm__("_isatty");
-#else
-int32_t zir_foreign_foreign__TerminalRaw(int32_t fd) __asm__("isatty");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_foreign__ThreadEngine(void) __asm__("_S15ThreadEngine");
-#else
-void* zir_foreign_foreign__ThreadEngine(void) __asm__("S15ThreadEngine");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__UnsetEnvironment(uint8_t* name) __asm__("_unsetenv");
-#else
-int32_t zir_foreign_foreign__UnsetEnvironment(uint8_t* name) __asm__("unsetenv");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__UpdateTimesRaw(int32_t directory, uint8_t* path, void* times, int32_t flags) __asm__("_utimensat");
-#else
-int32_t zir_foreign_foreign__UpdateTimesRaw(int32_t directory, uint8_t* path, void* times, int32_t flags) __asm__("utimensat");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__ValidateEdit(uint8_t* edit) __asm__("_ZiranEditValidate");
-#else
-int32_t zir_foreign_foreign__ValidateEdit(uint8_t* edit) __asm__("ZiranEditValidate");
-#endif
-#ifdef __APPLE__
-ptrdiff_t zir_foreign_foreign__WaitRetry(int32_t process, int32_t* status, int32_t* error) __asm__("_ZiranCommandWaitRetry");
-#else
-ptrdiff_t zir_foreign_foreign__WaitRetry(int32_t process, int32_t* status, int32_t* error) __asm__("ZiranCommandWaitRetry");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__WriteMap(String path, String text) __asm__("_ZiranToolWriteMap");
-#else
-int32_t zir_foreign_foreign__WriteMap(String path, String text) __asm__("ZiranToolWriteMap");
-#endif
-#ifdef __APPLE__
-size_t zir_foreign_foreign__ZirGoSimdBodyCount(void) __asm__("_ZirGoSimdBodyCount");
-#else
-size_t zir_foreign_foreign__ZirGoSimdBodyCount(void) __asm__("ZirGoSimdBodyCount");
-#endif
-#ifdef __APPLE__
-size_t zir_foreign_foreign__ZirGoSimdLaneCount(void) __asm__("_ZirGoSimdLaneCount");
-#else
-size_t zir_foreign_foreign__ZirGoSimdLaneCount(void) __asm__("ZirGoSimdLaneCount");
-#endif
-#ifdef __APPLE__
-void zir_foreign_foreign__abort(void) __asm__("_abort");
-#else
-void zir_foreign_foreign__abort(void) __asm__("abort");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__atoi(uint8_t* s) __asm__("_atoi");
-#else
-int32_t zir_foreign_foreign__atoi(uint8_t* s) __asm__("atoi");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__chmod(uint8_t* path, uint32_t mode) __asm__("_chmod");
-#else
-int32_t zir_foreign_foreign__chmod(uint8_t* path, uint32_t mode) __asm__("chmod");
-#endif
-#ifdef __APPLE__
-void zir_foreign_foreign__die(uint8_t* format, ...) __asm__("_private_parse_die");
-#else
-void zir_foreign_foreign__die(uint8_t* format, ...) __asm__("private_parse_die");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__fchmod(int32_t descriptor, uint32_t mode) __asm__("_fchmod");
-#else
-int32_t zir_foreign_foreign__fchmod(int32_t descriptor, uint32_t mode) __asm__("fchmod");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__fclose(void* stream) __asm__("_fclose");
-#else
-int32_t zir_foreign_foreign__fclose(void* stream) __asm__("fclose");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__ferror_raw(void* stream) __asm__("_ferror");
-#else
-int32_t zir_foreign_foreign__ferror_raw(void* stream) __asm__("ferror");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__fflush(void* ziran_keyword___stream_0) __asm__("_fflush");
-#else
-int32_t zir_foreign_foreign__fflush(void* ziran_keyword___stream_0) __asm__("fflush");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__fgetc(void* stream) __asm__("_fgetc");
-#else
-int32_t zir_foreign_foreign__fgetc(void* stream) __asm__("fgetc");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_foreign__fgets(uint8_t* ziran_keyword___s_0, int32_t ziran_keyword___n_0, void* ziran_keyword___stream_0) __asm__("_fgets");
-#else
-uint8_t* zir_foreign_foreign__fgets(uint8_t* ziran_keyword___s_0, int32_t ziran_keyword___n_0, void* ziran_keyword___stream_0) __asm__("fgets");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__fileno(void* file) __asm__("_fileno");
-#else
-int32_t zir_foreign_foreign__fileno(void* file) __asm__("fileno");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_foreign__fopen(uint8_t* path, uint8_t* mode) __asm__("_fopen");
-#else
-void* zir_foreign_foreign__fopen(uint8_t* path, uint8_t* mode) __asm__("fopen");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__fputc(int32_t c, void* stream) __asm__("_fputc");
-#else
-int32_t zir_foreign_foreign__fputc(int32_t c, void* stream) __asm__("fputc");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__fputc_raw(int32_t character, void* stream) __asm__("_fputc");
-#else
-int32_t zir_foreign_foreign__fputc_raw(int32_t character, void* stream) __asm__("fputc");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__fputs(uint8_t* s, void* stream) __asm__("_fputs");
-#else
-int32_t zir_foreign_foreign__fputs(uint8_t* s, void* stream) __asm__("fputs");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__fseek(void* stream, ptrdiff_t offset, int32_t whence) __asm__("_fseek");
-#else
-int32_t zir_foreign_foreign__fseek(void* stream, ptrdiff_t offset, int32_t whence) __asm__("fseek");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__fsync(int32_t descriptor) __asm__("_fsync");
-#else
-int32_t zir_foreign_foreign__fsync(int32_t descriptor) __asm__("fsync");
-#endif
-#ifdef __APPLE__
-size_t zir_foreign_foreign__fwrite_raw(void* data, size_t size, size_t count, void* stream) __asm__("_fwrite");
-#else
-size_t zir_foreign_foreign__fwrite_raw(void* data, size_t size, size_t count, void* stream) __asm__("fwrite");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__getpid(void) __asm__("_getpid");
-#else
-int32_t zir_foreign_foreign__getpid(void) __asm__("getpid");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__isalnum(int32_t arg0) __asm__("_isalnum");
-#else
-int32_t zir_foreign_foreign__isalnum(int32_t arg0) __asm__("isalnum");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__isalpha(int32_t arg0) __asm__("_isalpha");
-#else
-int32_t zir_foreign_foreign__isalpha(int32_t arg0) __asm__("isalpha");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__isatty(int32_t descriptor) __asm__("_isatty");
-#else
-int32_t zir_foreign_foreign__isatty(int32_t descriptor) __asm__("isatty");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__isdigit(int32_t arg0) __asm__("_isdigit");
-#else
-int32_t zir_foreign_foreign__isdigit(int32_t arg0) __asm__("isdigit");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__isspace(int32_t arg0) __asm__("_isspace");
-#else
-int32_t zir_foreign_foreign__isspace(int32_t arg0) __asm__("isspace");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__isxdigit(int32_t arg0) __asm__("_isxdigit");
-#else
-int32_t zir_foreign_foreign__isxdigit(int32_t arg0) __asm__("isxdigit");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__mkdir(uint8_t* path, uint32_t mode) __asm__("_mkdir");
-#else
-int32_t zir_foreign_foreign__mkdir(uint8_t* path, uint32_t mode) __asm__("mkdir");
-#endif
-#ifdef __APPLE__
-void zir_foreign_foreign__perror(uint8_t* s) __asm__("_perror");
-#else
-void zir_foreign_foreign__perror(uint8_t* s) __asm__("perror");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__printf(uint8_t* format, ...) __asm__("_printf");
-#else
-int32_t zir_foreign_foreign__printf(uint8_t* format, ...) __asm__("printf");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_foreign__realpath(uint8_t* path, uint8_t* resolved) __asm__("_realpath");
-#else
-uint8_t* zir_foreign_foreign__realpath(uint8_t* path, uint8_t* resolved) __asm__("realpath");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__remove(uint8_t* path) __asm__("_remove");
-#else
-int32_t zir_foreign_foreign__remove(uint8_t* path) __asm__("remove");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__rename(uint8_t* ziran_keyword___old_0, uint8_t* ziran_keyword___new_0) __asm__("_rename");
-#else
-int32_t zir_foreign_foreign__rename(uint8_t* ziran_keyword___old_0, uint8_t* ziran_keyword___new_0) __asm__("rename");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__renameat(int32_t directory, uint8_t* from, int32_t destination_directory, uint8_t* to) __asm__("_renameat");
-#else
-int32_t zir_foreign_foreign__renameat(int32_t directory, uint8_t* from, int32_t destination_directory, uint8_t* to) __asm__("renameat");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__snprintf(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) __asm__("_snprintf");
-#else
-int32_t zir_foreign_foreign__snprintf(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) __asm__("snprintf");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__sprintf(uint8_t* out, uint8_t* fmt, ...) __asm__("_sprintf");
-#else
-int32_t zir_foreign_foreign__sprintf(uint8_t* out, uint8_t* fmt, ...) __asm__("sprintf");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__strcasecmp(uint8_t* left, uint8_t* right) __asm__("_strcasecmp");
-#else
-int32_t zir_foreign_foreign__strcasecmp(uint8_t* left, uint8_t* right) __asm__("strcasecmp");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_foreign__strchr(uint8_t* ziran_keyword___s_0, int32_t ziran_keyword___c_0) __asm__("_strchr");
-#else
-uint8_t* zir_foreign_foreign__strchr(uint8_t* ziran_keyword___s_0, int32_t ziran_keyword___c_0) __asm__("strchr");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_foreign__strcpy(uint8_t* dst, uint8_t* src) __asm__("_strcpy");
-#else
-uint8_t* zir_foreign_foreign__strcpy(uint8_t* dst, uint8_t* src) __asm__("strcpy");
-#endif
-#ifdef __APPLE__
-size_t zir_foreign_foreign__strcspn(uint8_t* ziran_keyword___s_0, uint8_t* ziran_keyword___reject_0) __asm__("_strcspn");
-#else
-size_t zir_foreign_foreign__strcspn(uint8_t* ziran_keyword___s_0, uint8_t* ziran_keyword___reject_0) __asm__("strcspn");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_foreign__strdup(uint8_t* s) __asm__("_strdup");
-#else
-uint8_t* zir_foreign_foreign__strdup(uint8_t* s) __asm__("strdup");
-#endif
-#ifdef __APPLE__
-size_t zir_foreign_foreign__strlen(uint8_t* ziran_keyword___s_0) __asm__("_strlen");
-#else
-size_t zir_foreign_foreign__strlen(uint8_t* ziran_keyword___s_0) __asm__("strlen");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__strncmp(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0, size_t ziran_keyword___n_0) __asm__("_strncmp");
-#else
-int32_t zir_foreign_foreign__strncmp(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0, size_t ziran_keyword___n_0) __asm__("strncmp");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_foreign__strndup(uint8_t* s, size_t count) __asm__("_strndup");
-#else
-uint8_t* zir_foreign_foreign__strndup(uint8_t* s, size_t count) __asm__("strndup");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_foreign__strrchr(uint8_t* s, int32_t c) __asm__("_strrchr");
-#else
-uint8_t* zir_foreign_foreign__strrchr(uint8_t* s, int32_t c) __asm__("strrchr");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_foreign_foreign__strstr(uint8_t* haystack, uint8_t* needle) __asm__("_strstr");
-#else
-uint8_t* zir_foreign_foreign__strstr(uint8_t* haystack, uint8_t* needle) __asm__("strstr");
-#endif
-#ifdef __APPLE__
-double zir_foreign_foreign__strtod(uint8_t* s, uint8_t** end) __asm__("_strtod");
-#else
-double zir_foreign_foreign__strtod(uint8_t* s, uint8_t** end) __asm__("strtod");
-#endif
-#ifdef __APPLE__
-float zir_foreign_foreign__strtof(uint8_t* ziran_keyword___nptr_0, uint8_t** ziran_keyword___endptr_0) __asm__("_strtof");
-#else
-float zir_foreign_foreign__strtof(uint8_t* ziran_keyword___nptr_0, uint8_t** ziran_keyword___endptr_0) __asm__("strtof");
-#endif
-#ifdef __APPLE__
-int64_t zir_foreign_foreign__strtoll(uint8_t* s, uint8_t** end, int32_t base) __asm__("_strtoll");
-#else
-int64_t zir_foreign_foreign__strtoll(uint8_t* s, uint8_t** end, int32_t base) __asm__("strtoll");
-#endif
-#ifdef __APPLE__
-uint64_t zir_foreign_foreign__strtoull(uint8_t* ziran_keyword___nptr_0, uint8_t** ziran_keyword___endptr_0, int32_t ziran_keyword___base_0) __asm__("_strtoull");
-#else
-uint64_t zir_foreign_foreign__strtoull(uint8_t* ziran_keyword___nptr_0, uint8_t** ziran_keyword___endptr_0, int32_t ziran_keyword___base_0) __asm__("strtoull");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_foreign__tmpfile(void) __asm__("_tmpfile");
-#else
-void* zir_foreign_foreign__tmpfile(void) __asm__("tmpfile");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__toupper(int32_t ziran_keyword___c_0) __asm__("_toupper");
-#else
-int32_t zir_foreign_foreign__toupper(int32_t ziran_keyword___c_0) __asm__("toupper");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_foreign__unlinkat(int32_t directory, uint8_t* name, int32_t flags) __asm__("_unlinkat");
-#else
-int32_t zir_foreign_foreign__unlinkat(int32_t directory, uint8_t* name, int32_t flags) __asm__("unlinkat");
-#endif
+int32_t zir_foreign_foreign__AddEdit(uint8_t* edit, int64_t start, int64_t end, String original, String replacement, String semantic) ZIRAN_ASM_SYMBOL("ZiranEditAdd");
+void* zir_foreign_foreign__AllocateRaw(size_t count, size_t size) ZIRAN_ASM_SYMBOL("calloc");
+int32_t zir_foreign_foreign__ApiReadExampleFile(uint8_t* path, int32_t optional, uint8_t* text, size_t capacity, size_t* bytes) ZIRAN_ASM_SYMBOL("ZiranApiReadExampleFile");
+void zir_foreign_foreign__BeginCollect(void) ZIRAN_ASM_SYMBOL("ZiranDiagnosticsBeginCollection");
+void* zir_foreign_foreign__BodyScratchAddress(void) ZIRAN_ASM_SYMBOL("CompilerBodyScratchAddress");
+uint8_t* zir_foreign_foreign__BuildEdit(uint8_t* edit) ZIRAN_ASM_SYMBOL("ZiranEditBuild");
+void* zir_foreign_foreign__CAllocate(size_t size) ZIRAN_ASM_SYMBOL("malloc");
+int32_t zir_foreign_foreign__CArrayElement(uint8_t* name, uint8_t* element, size_t capacity, int32_t* count) ZIRAN_ASM_SYMBOL("ArrayElementType");
+int32_t zir_foreign_foreign__CArrayValueType(uint8_t* type) ZIRAN_ASM_SYMBOL("ArrayValueType");
+void* zir_foreign_foreign__CClear(size_t count, size_t size) ZIRAN_ASM_SYMBOL("calloc");
+int32_t zir_foreign_foreign__CDecodeStringLiteral(uint8_t* source, uint8_t* out, size_t capacity, size_t* length) ZIRAN_ASM_SYMBOL("DecodeStringLiteral");
+void zir_foreign_foreign__CFree(void* memory) ZIRAN_ASM_SYMBOL("free");
+uint8_t* zir_foreign_foreign__CKeepParameters(uint8_t* text) ZIRAN_ASM_SYMBOL("KeepParameters");
+int32_t zir_foreign_foreign__CMapPrimitiveName(uint8_t* name) ZIRAN_ASM_SYMBOL("MapPrimitiveName");
+int32_t zir_foreign_foreign__CNativeHeaderKeyword(uint8_t* name) ZIRAN_ASM_SYMBOL("NativeHeaderKeyword");
+double zir_foreign_foreign__CParseDecimal(uint8_t* text, uint8_t** end) ZIRAN_ASM_SYMBOL("ParseDecimal");
+void zir_foreign_foreign__CProfileCount(uint8_t* counter) ZIRAN_ASM_SYMBOL("ProfileCount");
+void* zir_foreign_foreign__CReallocate(void* memory, size_t size) ZIRAN_ASM_SYMBOL("realloc");
+int32_t zir_foreign_foreign__CZirSignedIntegerLiteral(uint8_t* text, uint64_t* value, int32_t* negative) ZIRAN_ASM_SYMBOL("ZirSignedIntegerLiteral");
+int32_t zir_foreign_foreign__CcAccess(uint8_t* path, int32_t mode) ZIRAN_ASM_SYMBOL("access");
+uint8_t* zir_foreign_foreign__CcGetDirectory(uint8_t* output, uint64_t capacity) ZIRAN_ASM_SYMBOL("getcwd");
+uint8_t* zir_foreign_foreign__CcGetEnvironment(uint8_t* name) ZIRAN_ASM_SYMBOL("getenv");
+uint8_t* zir_foreign_foreign__CcResolve(uint8_t* path, uint8_t* output) ZIRAN_ASM_SYMBOL("realpath");
+int32_t zir_foreign_foreign__ChangeDirectory(uint8_t* path) ZIRAN_ASM_SYMBOL("chdir");
+void* zir_foreign_foreign__CheckStandardError(void) ZIRAN_ASM_SYMBOL("CompilerStandardError");
+void* zir_foreign_foreign__ClearBytes(void* memory, int32_t byte, size_t size) ZIRAN_ASM_SYMBOL("memset");
+void zir_foreign_foreign__ClearError(void) ZIRAN_ASM_SYMBOL("ZiranCommandClearError");
+int32_t zir_foreign_foreign__CloseDescriptor(int32_t descriptor) ZIRAN_ASM_SYMBOL("close");
+void zir_foreign_foreign__CloseEdit(uint8_t* edit) ZIRAN_ASM_SYMBOL("ZiranEditClose");
+int32_t zir_foreign_foreign__CloseLibraryRaw(void* library) ZIRAN_ASM_SYMBOL("dlclose");
+int32_t zir_foreign_foreign__CommandPriorityAvailable(void) ZIRAN_ASM_SYMBOL("ZiranCommandPriorityAvailable");
+int32_t zir_foreign_foreign__CommandPriorityGet(int32_t* error) ZIRAN_ASM_SYMBOL("ZiranCommandPriorityGet");
+void zir_foreign_foreign__CommandPriorityIo(int32_t value) ZIRAN_ASM_SYMBOL("ZiranCommandPriorityIo");
+void zir_foreign_foreign__CommandPrioritySet(int32_t value) ZIRAN_ASM_SYMBOL("ZiranCommandPrioritySet");
+uint8_t* zir_foreign_foreign__CompilerBuiltinDirectory(int32_t kind) ZIRAN_ASM_SYMBOL("CompilerBuiltinDirectory");
+void* zir_foreign_foreign__CompilerCalloc(size_t count, size_t size) ZIRAN_ASM_SYMBOL("CompilerCalloc");
+void zir_foreign_foreign__CompilerDirectoryClose(void* directory) ZIRAN_ASM_SYMBOL("CompilerDirectoryClose");
+int32_t zir_foreign_foreign__CompilerDirectoryCloseStatus(void* directory) ZIRAN_ASM_SYMBOL("CompilerDirectoryCloseStatus");
+int32_t zir_foreign_foreign__CompilerDirectoryFileUsage(void* directory, uint8_t* name, int64_t* accessed, int64_t* modified, uint64_t* bytes) ZIRAN_ASM_SYMBOL("CompilerDirectoryFileUsage");
+uint8_t* zir_foreign_foreign__CompilerDirectoryNext(void* directory) ZIRAN_ASM_SYMBOL("CompilerDirectoryNext");
+void zir_foreign_foreign__CompilerDirectoryRewind(void* directory) ZIRAN_ASM_SYMBOL("CompilerDirectoryRewind");
+void zir_foreign_foreign__CompilerDirectoryTouch(void* directory, uint8_t* name) ZIRAN_ASM_SYMBOL("CompilerDirectoryTouch");
+void* zir_foreign_foreign__CompilerDirectoryTryLock(uint8_t* path) ZIRAN_ASM_SYMBOL("CompilerDirectoryTryLock");
+int32_t zir_foreign_foreign__CompilerDirectoryUnlink(void* directory, uint8_t* name) ZIRAN_ASM_SYMBOL("CompilerDirectoryUnlink");
+int32_t zir_foreign_foreign__CompilerFclose(void* file) ZIRAN_ASM_SYMBOL("CompilerFclose");
+int32_t zir_foreign_foreign__CompilerFileSeek(void* file, int64_t offset, int32_t origin) ZIRAN_ASM_SYMBOL("CompilerFileSeek");
+int64_t zir_foreign_foreign__CompilerFileSize(void* stream) ZIRAN_ASM_SYMBOL("CompilerFileSize");
+int64_t zir_foreign_foreign__CompilerFileTell(void* file) ZIRAN_ASM_SYMBOL("CompilerFileTell");
+void* zir_foreign_foreign__CompilerFopen(uint8_t* path, uint8_t* mode) ZIRAN_ASM_SYMBOL("CompilerFopen");
+void zir_foreign_foreign__CompilerFree(void* memory) ZIRAN_ASM_SYMBOL("CompilerFree");
+int32_t zir_foreign_foreign__CompilerHostCPU(void) ZIRAN_ASM_SYMBOL("CompilerHostCPU");
+int32_t zir_foreign_foreign__CompilerHostOS(void) ZIRAN_ASM_SYMBOL("CompilerHostOS");
+void* zir_foreign_foreign__CompilerMalloc(size_t size) ZIRAN_ASM_SYMBOL("CompilerMalloc");
+void* zir_foreign_foreign__CompilerMemoryPause(void) ZIRAN_ASM_SYMBOL("CompilerMemoryPause");
+int32_t zir_foreign_foreign__CompilerMemoryRecovering(void) ZIRAN_ASM_SYMBOL("CompilerMemoryRecovering");
+void zir_foreign_foreign__CompilerMemoryResume(void* memory) ZIRAN_ASM_SYMBOL("CompilerMemoryResume");
+int32_t zir_foreign_foreign__CompilerMemoryStreams(void) ZIRAN_ASM_SYMBOL("CompilerMemoryStreams");
+void* zir_foreign_foreign__CompilerOpenMemoryOutput(uint8_t** data, size_t* size) ZIRAN_ASM_SYMBOL("CompilerOpenMemoryOutput");
+void* zir_foreign_foreign__CompilerOwn(void* memory) ZIRAN_ASM_SYMBOL("CompilerOwn");
+int32_t zir_foreign_foreign__CompilerPathEntryKind(uint8_t* path) ZIRAN_ASM_SYMBOL("CompilerPathEntryKind");
+int32_t zir_foreign_foreign__CompilerPathEntryKindNoLinks(uint8_t* path) ZIRAN_ASM_SYMBOL("CompilerPathEntryKindNoLinks");
+int32_t zir_foreign_foreign__CompilerPathIsRegular(uint8_t* path) ZIRAN_ASM_SYMBOL("CompilerPathIsRegular");
+void* zir_foreign_foreign__CompilerRealloc(void* pointer, size_t size) ZIRAN_ASM_SYMBOL("CompilerRealloc");
+void* zir_foreign_foreign__CompilerStandardError(void) ZIRAN_ASM_SYMBOL("CompilerStandardError");
+uint8_t* zir_foreign_foreign__CompilerStrdup(uint8_t* text) ZIRAN_ASM_SYMBOL("CompilerStrdup");
+uint8_t* zir_foreign_foreign__CompilerTargetOptionsAddress(void) ZIRAN_ASM_SYMBOL("CompilerTargetOptionsAddress");
+int64_t zir_foreign_foreign__CompilerWallSeconds(void) ZIRAN_ASM_SYMBOL("CompilerWallSeconds");
+uint8_t* zir_foreign_foreign__CurrentDirectory(uint8_t* output, size_t size) ZIRAN_ASM_SYMBOL("getcwd");
+int32_t zir_foreign_foreign__DirectoryCloseStatus(void* directory) ZIRAN_ASM_SYMBOL("CompilerDirectoryCloseStatus");
+uint8_t* zir_foreign_foreign__DirectoryNext(void* directory) ZIRAN_ASM_SYMBOL("CompilerDirectoryNext");
+void* zir_foreign_foreign__DirectoryOpen(uint8_t* path) ZIRAN_ASM_SYMBOL("CompilerDirectoryOpen");
+int32_t zir_foreign_foreign__DuplicateRaw(int32_t fd) ZIRAN_ASM_SYMBOL("dup");
+int32_t zir_foreign_foreign__EditHostAtInfo(int32_t directory, uint8_t* name, uint64_t* device, uint64_t* inode, uint32_t* mode, int32_t* regular, uint64_t* links, int64_t* size) ZIRAN_ASM_SYMBOL("ZiranEditHostAtInfo");
+int32_t zir_foreign_foreign__EditHostCreatePrivate(int32_t parent, uint8_t* name) ZIRAN_ASM_SYMBOL("ZiranEditHostCreatePrivate");
+int32_t zir_foreign_foreign__EditHostFdInfo(int32_t descriptor, int64_t* size, uint32_t* mode, int32_t* regular, uint64_t* device, uint64_t* inode) ZIRAN_ASM_SYMBOL("ZiranEditHostFdInfo");
+int32_t zir_foreign_foreign__EditHostOpenDirectory(uint8_t* path) ZIRAN_ASM_SYMBOL("ZiranEditHostOpenDirectory");
+int32_t zir_foreign_foreign__EditHostOpenLeaf(int32_t parent, uint8_t* name) ZIRAN_ASM_SYMBOL("ZiranEditHostOpenLeaf");
+int32_t zir_foreign_foreign__EditHostOpenSource(uint8_t* path) ZIRAN_ASM_SYMBOL("ZiranEditHostOpenSource");
+int32_t zir_foreign_foreign__EditHostOpenSubdirectory(int32_t parent, uint8_t* name) ZIRAN_ASM_SYMBOL("ZiranEditHostOpenSubdirectory");
+int32_t zir_foreign_foreign__EditHostPathIsDirectory(uint8_t* path) ZIRAN_ASM_SYMBOL("ZiranEditHostPathIsDirectory");
+int32_t zir_foreign_foreign__EnsureFailureReported(int32_t status, uint8_t* command) ZIRAN_ASM_SYMBOL("DiagnosticEnsureFailureReported");
+void zir_foreign_foreign__ExecI386Close(void* cache) ZIRAN_ASM_SYMBOL("ExecI386Close");
+int32_t zir_foreign_foreign__FcntlCloexec(int32_t descriptor, int32_t command, ...) ZIRAN_ASM_SYMBOL("fcntl");
+int32_t zir_foreign_foreign__FileError(void* file) ZIRAN_ASM_SYMBOL("ferror");
+int32_t zir_foreign_foreign__FileIdentity(uint8_t* path, uint64_t* device, uint64_t* inode, int32_t* regular) ZIRAN_ASM_SYMBOL("S15FileIdentity");
+int32_t zir_foreign_foreign__FileVersion(uint8_t* path, uint64_t* fields) ZIRAN_ASM_SYMBOL("S15FileVersion");
+int32_t zir_foreign_foreign__FinishEdit(uint8_t* edit, String formatted, int32_t apply) ZIRAN_ASM_SYMBOL("ZiranEditFinish");
+void zir_foreign_foreign__FlagClear(void* flag) ZIRAN_ASM_SYMBOL("S15FlagClear");
+int32_t zir_foreign_foreign__FlagTake(void* flag) ZIRAN_ASM_SYMBOL("S15FlagTake");
+int32_t zir_foreign_foreign__FlockLock(int32_t descriptor, int32_t operation) ZIRAN_ASM_SYMBOL("flock");
+int32_t zir_foreign_foreign__Flush(void* stream) ZIRAN_ASM_SYMBOL("fflush");
+int32_t zir_foreign_foreign__FlushStreams(void* file) ZIRAN_ASM_SYMBOL("fflush");
+void zir_foreign_foreign__FreeOwned(void* memory) ZIRAN_ASM_SYMBOL("free");
+uint8_t* zir_foreign_foreign__GetEnv(uint8_t* name) ZIRAN_ASM_SYMBOL("getenv");
+int32_t zir_foreign_foreign__HostOS(void) ZIRAN_ASM_SYMBOL("CompilerHostOS");
+uint8_t* zir_foreign_foreign__IOError(void) ZIRAN_ASM_SYMBOL("ZiranInspectIOError");
+void zir_foreign_foreign__InstallPlatform(void) ZIRAN_ASM_SYMBOL("ZxWasmInstallBundledPlatform");
+int32_t zir_foreign_foreign__IntAdd(void* slot, int32_t value) ZIRAN_ASM_SYMBOL("S15IntAdd");
+int32_t zir_foreign_foreign__IntLoad(void* slot) ZIRAN_ASM_SYMBOL("S15IntLoad");
+void zir_foreign_foreign__IntStore(void* slot, int32_t value) ZIRAN_ASM_SYMBOL("S15IntStore");
+uint8_t* zir_foreign_foreign__KeepCName(uint8_t* text) ZIRAN_ASM_SYMBOL("KeepName");
+uint8_t* zir_foreign_foreign__KeepCParameters(uint8_t* text) ZIRAN_ASM_SYMBOL("KeepParameters");
+uint8_t* zir_foreign_foreign__KeepCText(uint8_t* text) ZIRAN_ASM_SYMBOL("KeepText");
+uint8_t* zir_foreign_foreign__KeepNameFormat(uint8_t* format, ...) ZIRAN_ASM_SYMBOL("KeepNameFormat");
+uint8_t* zir_foreign_foreign__KeepText(uint8_t* text) ZIRAN_ASM_SYMBOL("KeepText");
+int32_t zir_foreign_foreign__LastError(void) ZIRAN_ASM_SYMBOL("ZiranCommandLastError");
+void* zir_foreign_foreign__LibraryRaw(uint8_t* path, int32_t flags) ZIRAN_ASM_SYMBOL("dlopen");
+int32_t zir_foreign_foreign__MakeDirectory(uint8_t* path, int32_t mode) ZIRAN_ASM_SYMBOL("mkdir");
+void zir_foreign_foreign__NativeInstanceClose(void* instance) ZIRAN_ASM_SYMBOL("NativeInstanceClose");
+int32_t zir_foreign_foreign__NativeInstanceFailure(void* instance, uint8_t** message, size_t* length, int32_t* status) ZIRAN_ASM_SYMBOL("NativeInstanceFailure");
+void zir_foreign_foreign__NativeInstanceLimitSteps(void* instance, int64_t max_steps) ZIRAN_ASM_SYMBOL("NativeInstanceLimitSteps");
+size_t zir_foreign_foreign__NativeInstanceLiveBytes(void* instance) ZIRAN_ASM_SYMBOL("NativeInstanceLiveBytes");
+void zir_foreign_foreign__NativeInstanceMatchFieldsByName(void* instance, int32_t enabled) ZIRAN_ASM_SYMBOL("NativeInstanceMatchFieldsByName");
+int32_t zir_foreign_foreign__NativeInstanceRun(void* instance, int64_t* result, int32_t* has_result) ZIRAN_ASM_SYMBOL("NativeInstanceRun");
+size_t zir_foreign_foreign__NativeInstanceStateCount(void* instance) ZIRAN_ASM_SYMBOL("NativeInstanceStateCount");
+int32_t zir_foreign_foreign__NativeJson(void) ZIRAN_ASM_SYMBOL("ZiranEditJsonEnabled");
+int32_t zir_foreign_foreign__NativePlatformBackend(void) ZIRAN_ASM_SYMBOL("BundleNativePlatformBackend");
+uint8_t* zir_foreign_foreign__OpenEdit(String root, String path, String hash) ZIRAN_ASM_SYMBOL("ZiranEditOpen");
+int32_t zir_foreign_foreign__OpenLock(uint8_t* path, int32_t flags, ...) ZIRAN_ASM_SYMBOL("open");
+int32_t zir_foreign_foreign__OutputError(void) ZIRAN_ASM_SYMBOL("ZiranInspectOutputError");
+int32_t zir_foreign_foreign__OwnProcessId(void) ZIRAN_ASM_SYMBOL("getpid");
+int32_t zir_foreign_foreign__PipeRaw(int32_t* fds) ZIRAN_ASM_SYMBOL("pipe");
+uint8_t* zir_foreign_foreign__PkgCallocRaw(uint64_t count, uint64_t size) ZIRAN_ASM_SYMBOL("calloc");
+int32_t zir_foreign_foreign__PkgFcntlRaw(int32_t fd, int32_t command, ...) ZIRAN_ASM_SYMBOL("fcntl");
+int32_t zir_foreign_foreign__PkgFlockRaw(int32_t fd, int32_t operation) ZIRAN_ASM_SYMBOL("flock");
+uint8_t* zir_foreign_foreign__PkgGetcwdRaw(uint8_t* buffer, uint64_t size) ZIRAN_ASM_SYMBOL("getcwd");
+uint8_t* zir_foreign_foreign__PkgGetenvRaw(uint8_t* name) ZIRAN_ASM_SYMBOL("getenv");
+uint8_t* zir_foreign_foreign__PkgMallocRaw(uint64_t size) ZIRAN_ASM_SYMBOL("malloc");
+uint8_t* zir_foreign_foreign__PkgRealpathRaw(uint8_t* path, uint8_t* resolved) ZIRAN_ASM_SYMBOL("realpath");
+int64_t zir_foreign_foreign__PkgWriteRaw(int32_t fd, uint8_t* bytes, uint64_t count) ZIRAN_ASM_SYMBOL("write");
+void zir_foreign_foreign__ProfileCountForeign(uint8_t* name) ZIRAN_ASM_SYMBOL("ProfileCount");
+void zir_foreign_foreign__ProfileEndForeign(uint8_t* phase, uint64_t started) ZIRAN_ASM_SYMBOL("ProfileEnd");
+int64_t zir_foreign_foreign__ProfileMaxRssKib(void) ZIRAN_ASM_SYMBOL("ProfileMaxRssKib");
+uint64_t zir_foreign_foreign__ProfileNow(void) ZIRAN_ASM_SYMBOL("ProfileNow");
+int64_t zir_foreign_foreign__ProfilePid(void) ZIRAN_ASM_SYMBOL("ProfilePid");
+void zir_foreign_foreign__ProfileRegister(void) ZIRAN_ASM_SYMBOL("ProfileRegister");
+int64_t zir_foreign_foreign__ProfileWrite(void* file, uint8_t* record, size_t size) ZIRAN_ASM_SYMBOL("ProfileWrite");
+int64_t zir_foreign_foreign__ReadDescriptor(int32_t descriptor, uint8_t* output, size_t count) ZIRAN_ASM_SYMBOL("read");
+ptrdiff_t zir_foreign_foreign__ReadLink(uint8_t* path, uint8_t* output, size_t count) ZIRAN_ASM_SYMBOL("readlink");
+uint8_t* zir_foreign_foreign__ReadRequest(String path, int64_t limit) ZIRAN_ASM_SYMBOL("ZiranToolReadText");
+ptrdiff_t zir_foreign_foreign__ReadRetry(int32_t descriptor, void* output, size_t count, int32_t* error) ZIRAN_ASM_SYMBOL("ZiranCommandReadRetry");
+int32_t zir_foreign_foreign__ReplaceRaw(int32_t source, int32_t destination) ZIRAN_ASM_SYMBOL("dup2");
+int32_t zir_foreign_foreign__RewindIR(void* file) ZIRAN_ASM_SYMBOL("ZiranInspectRewind");
+int32_t zir_foreign_foreign__S15DarwinExecutablePath(uint8_t* output, uint32_t* capacity) ZIRAN_ASM_SYMBOL("S15DarwinExecutablePath");
+uint8_t* zir_foreign_foreign__S15DecimalPoint(void) ZIRAN_ASM_SYMBOL("S15DecimalPoint");
+int32_t zir_foreign_foreign__S15FileStat(uint8_t* path, void* info, int32_t follow) ZIRAN_ASM_SYMBOL("S15FileStat");
+void zir_foreign_foreign__S15FlagClear(void* arg0) ZIRAN_ASM_SYMBOL("S15FlagClear");
+int32_t zir_foreign_foreign__S15IntAdd(void* arg0, int32_t arg1) ZIRAN_ASM_SYMBOL("S15IntAdd");
+int32_t zir_foreign_foreign__S15IntCompare(void* arg0, int32_t* arg1, int32_t arg2) ZIRAN_ASM_SYMBOL("S15IntCompare");
+int32_t zir_foreign_foreign__S15IntExchange(void* arg0, int32_t arg1) ZIRAN_ASM_SYMBOL("S15IntExchange");
+int32_t zir_foreign_foreign__S15IntLoad(void* arg0) ZIRAN_ASM_SYMBOL("S15IntLoad");
+void zir_foreign_foreign__S15IntStore(void* arg0, int32_t arg1) ZIRAN_ASM_SYMBOL("S15IntStore");
+size_t zir_foreign_foreign__S15PathMax(void) ZIRAN_ASM_SYMBOL("S15PathMax");
+ptrdiff_t zir_foreign_foreign__S15ReadLink(uint8_t* path, uint8_t* output, size_t size) ZIRAN_ASM_SYMBOL("S15ReadLink");
+uint8_t* zir_foreign_foreign__S15RealPath(uint8_t* path, uint8_t* output) ZIRAN_ASM_SYMBOL("S15RealPath");
+int32_t zir_foreign_foreign__S15ShaHardwareAvailable(void) ZIRAN_ASM_SYMBOL("S15ShaHardwareAvailable");
+void zir_foreign_foreign__S15ShaHardwareCompress(uint32_t* arg0, uint8_t* arg1, size_t arg2) ZIRAN_ASM_SYMBOL("S15ShaHardwareCompress");
+size_t zir_foreign_foreign__S15SizeAdd(void* arg0, size_t arg1) ZIRAN_ASM_SYMBOL("S15SizeAdd");
+size_t zir_foreign_foreign__S15SizeLoad(void* arg0) ZIRAN_ASM_SYMBOL("S15SizeLoad");
+int32_t zir_foreign_foreign__S15StatIsLink(void* info) ZIRAN_ASM_SYMBOL("S15StatIsLink");
+uint32_t zir_foreign_foreign__S15WindowsAttributes(uint8_t* path) ZIRAN_ASM_SYMBOL("S15WindowsAttributes");
+uint32_t zir_foreign_foreign__S15WindowsExecutablePath(uint8_t* output, uint32_t capacity) ZIRAN_ASM_SYMBOL("S15WindowsExecutablePath");
+uint32_t zir_foreign_foreign__S15WindowsFinalPath(void* file, uint8_t* output, uint32_t capacity) ZIRAN_ASM_SYMBOL("S15WindowsFinalPath");
+uint8_t* zir_foreign_foreign__S15WindowsFullPath(uint8_t* path) ZIRAN_ASM_SYMBOL("S15WindowsFullPath");
+void zir_foreign_foreign__S15WindowsPathClose(void* file) ZIRAN_ASM_SYMBOL("S15WindowsPathClose");
+void* zir_foreign_foreign__S15WindowsPathOpen(uint8_t* path) ZIRAN_ASM_SYMBOL("S15WindowsPathOpen");
+uint32_t zir_foreign_foreign__ScalarWidthZiran(void* type) ZIRAN_ASM_SYMBOL("ScalarWidthZiran");
+int32_t zir_foreign_foreign__SetEnvironment(uint8_t* name, uint8_t* value, int32_t overwrite) ZIRAN_ASM_SYMBOL("setenv");
+void zir_foreign_foreign__SetFormatArguments(int32_t argc, uint8_t** argv) ZIRAN_ASM_SYMBOL("SetDiagnosticFormatFromArguments");
+void zir_foreign_foreign__SetFormatFromArguments(int32_t argc, uint8_t** argv) ZIRAN_ASM_SYMBOL("SetDiagnosticFormatFromArguments");
+int32_t zir_foreign_foreign__SetMode(int32_t fd, uint32_t mode) ZIRAN_ASM_SYMBOL("fchmod");
+int32_t zir_foreign_foreign__SetNativeFormat(String format) ZIRAN_ASM_SYMBOL("ZiranEditDiagnosticFormat");
+void zir_foreign_foreign__SetThreadEngine(void* engine) ZIRAN_ASM_SYMBOL("S15SetThreadEngine");
+void zir_foreign_foreign__ShaAdd(void* hash, uint8_t* bytes, size_t count) ZIRAN_ASM_SYMBOL("Sha256Add");
+void zir_foreign_foreign__ShaAddRaw(void* state, uint8_t* bytes, size_t count) ZIRAN_ASM_SYMBOL("Sha256Add");
+void zir_foreign_foreign__ShaEndRaw(void* state, uint8_t* output) ZIRAN_ASM_SYMBOL("Sha256End");
+uint8_t* zir_foreign_foreign__SourceEdit(uint8_t* edit) ZIRAN_ASM_SYMBOL("ZiranEditSource");
+int64_t zir_foreign_foreign__SourceSize(uint8_t* edit) ZIRAN_ASM_SYMBOL("ZiranEditSourceSize");
+void* zir_foreign_foreign__StandardError(void) ZIRAN_ASM_SYMBOL("CompilerStandardError");
+void* zir_foreign_foreign__StandardOutput(void) ZIRAN_ASM_SYMBOL("CompilerStandardOutput");
+uint8_t* zir_foreign_foreign__Strerror(int32_t number) ZIRAN_ASM_SYMBOL("strerror");
+uint8_t* zir_foreign_foreign__TakeCollect(void) ZIRAN_ASM_SYMBOL("ZiranDiagnosticsEndCollection");
+void* zir_foreign_foreign__TargetTypeZiran(void* type, int32_t target) ZIRAN_ASM_SYMBOL("TargetTypeZiran");
+int32_t zir_foreign_foreign__TemporaryFile(uint8_t* pattern) ZIRAN_ASM_SYMBOL("mkstemp");
+int32_t zir_foreign_foreign__TerminalRaw(int32_t fd) ZIRAN_ASM_SYMBOL("isatty");
+void* zir_foreign_foreign__ThreadEngine(void) ZIRAN_ASM_SYMBOL("S15ThreadEngine");
+int32_t zir_foreign_foreign__UnsetEnvironment(uint8_t* name) ZIRAN_ASM_SYMBOL("unsetenv");
+int32_t zir_foreign_foreign__UpdateTimesRaw(int32_t directory, uint8_t* path, void* times, int32_t flags) ZIRAN_ASM_SYMBOL("utimensat");
+int32_t zir_foreign_foreign__ValidateEdit(uint8_t* edit) ZIRAN_ASM_SYMBOL("ZiranEditValidate");
+ptrdiff_t zir_foreign_foreign__WaitRetry(int32_t process, int32_t* status, int32_t* error) ZIRAN_ASM_SYMBOL("ZiranCommandWaitRetry");
+int32_t zir_foreign_foreign__WriteMap(String path, String text) ZIRAN_ASM_SYMBOL("ZiranToolWriteMap");
+size_t zir_foreign_foreign__ZirGoSimdBodyCount(void) ZIRAN_ASM_SYMBOL("ZirGoSimdBodyCount");
+size_t zir_foreign_foreign__ZirGoSimdLaneCount(void) ZIRAN_ASM_SYMBOL("ZirGoSimdLaneCount");
+void zir_foreign_foreign__abort(void) ZIRAN_ASM_SYMBOL("abort");
+int32_t zir_foreign_foreign__atoi(uint8_t* s) ZIRAN_ASM_SYMBOL("atoi");
+int32_t zir_foreign_foreign__chmod(uint8_t* path, uint32_t mode) ZIRAN_ASM_SYMBOL("chmod");
+void zir_foreign_foreign__die(uint8_t* format, ...) ZIRAN_ASM_SYMBOL("private_parse_die");
+int32_t zir_foreign_foreign__fchmod(int32_t descriptor, uint32_t mode) ZIRAN_ASM_SYMBOL("fchmod");
+int32_t zir_foreign_foreign__fclose(void* stream) ZIRAN_ASM_SYMBOL("fclose");
+int32_t zir_foreign_foreign__ferror_raw(void* stream) ZIRAN_ASM_SYMBOL("ferror");
+int32_t zir_foreign_foreign__fflush(void* ziran_keyword___stream_0) ZIRAN_ASM_SYMBOL("fflush");
+int32_t zir_foreign_foreign__fgetc(void* stream) ZIRAN_ASM_SYMBOL("fgetc");
+uint8_t* zir_foreign_foreign__fgets(uint8_t* ziran_keyword___s_0, int32_t ziran_keyword___n_0, void* ziran_keyword___stream_0) ZIRAN_ASM_SYMBOL("fgets");
+int32_t zir_foreign_foreign__fileno(void* file) ZIRAN_ASM_SYMBOL("fileno");
+void* zir_foreign_foreign__fopen(uint8_t* path, uint8_t* mode) ZIRAN_ASM_SYMBOL("fopen");
+int32_t zir_foreign_foreign__fputc(int32_t c, void* stream) ZIRAN_ASM_SYMBOL("fputc");
+int32_t zir_foreign_foreign__fputc_raw(int32_t character, void* stream) ZIRAN_ASM_SYMBOL("fputc");
+int32_t zir_foreign_foreign__fputs(uint8_t* s, void* stream) ZIRAN_ASM_SYMBOL("fputs");
+int32_t zir_foreign_foreign__fseek(void* stream, ptrdiff_t offset, int32_t whence) ZIRAN_ASM_SYMBOL("fseek");
+int32_t zir_foreign_foreign__fsync(int32_t descriptor) ZIRAN_ASM_SYMBOL("fsync");
+size_t zir_foreign_foreign__fwrite_raw(void* data, size_t size, size_t count, void* stream) ZIRAN_ASM_SYMBOL("fwrite");
+int32_t zir_foreign_foreign__getpid(void) ZIRAN_ASM_SYMBOL("getpid");
+int32_t zir_foreign_foreign__isalnum(int32_t arg0) ZIRAN_ASM_SYMBOL("isalnum");
+int32_t zir_foreign_foreign__isalpha(int32_t arg0) ZIRAN_ASM_SYMBOL("isalpha");
+int32_t zir_foreign_foreign__isatty(int32_t descriptor) ZIRAN_ASM_SYMBOL("isatty");
+int32_t zir_foreign_foreign__isdigit(int32_t arg0) ZIRAN_ASM_SYMBOL("isdigit");
+int32_t zir_foreign_foreign__isspace(int32_t arg0) ZIRAN_ASM_SYMBOL("isspace");
+int32_t zir_foreign_foreign__isxdigit(int32_t arg0) ZIRAN_ASM_SYMBOL("isxdigit");
+int32_t zir_foreign_foreign__mkdir(uint8_t* path, uint32_t mode) ZIRAN_ASM_SYMBOL("mkdir");
+void zir_foreign_foreign__perror(uint8_t* s) ZIRAN_ASM_SYMBOL("perror");
+int32_t zir_foreign_foreign__printf(uint8_t* format, ...) ZIRAN_ASM_SYMBOL("printf");
+uint8_t* zir_foreign_foreign__realpath(uint8_t* path, uint8_t* resolved) ZIRAN_ASM_SYMBOL("realpath");
+int32_t zir_foreign_foreign__remove(uint8_t* path) ZIRAN_ASM_SYMBOL("remove");
+int32_t zir_foreign_foreign__rename(uint8_t* ziran_keyword___old_0, uint8_t* ziran_keyword___new_0) ZIRAN_ASM_SYMBOL("rename");
+int32_t zir_foreign_foreign__renameat(int32_t directory, uint8_t* from, int32_t destination_directory, uint8_t* to) ZIRAN_ASM_SYMBOL("renameat");
+int32_t zir_foreign_foreign__snprintf(uint8_t* ziran_keyword___s_0, size_t ziran_keyword___maxlen_0, uint8_t* ziran_keyword___format_0, ...) ZIRAN_ASM_SYMBOL("snprintf");
+int32_t zir_foreign_foreign__sprintf(uint8_t* out, uint8_t* fmt, ...) ZIRAN_ASM_SYMBOL("sprintf");
+int32_t zir_foreign_foreign__strcasecmp(uint8_t* left, uint8_t* right) ZIRAN_ASM_SYMBOL("strcasecmp");
+uint8_t* zir_foreign_foreign__strchr(uint8_t* ziran_keyword___s_0, int32_t ziran_keyword___c_0) ZIRAN_ASM_SYMBOL("strchr");
+uint8_t* zir_foreign_foreign__strcpy(uint8_t* dst, uint8_t* src) ZIRAN_ASM_SYMBOL("strcpy");
+size_t zir_foreign_foreign__strcspn(uint8_t* ziran_keyword___s_0, uint8_t* ziran_keyword___reject_0) ZIRAN_ASM_SYMBOL("strcspn");
+uint8_t* zir_foreign_foreign__strdup(uint8_t* s) ZIRAN_ASM_SYMBOL("strdup");
+size_t zir_foreign_foreign__strlen(uint8_t* ziran_keyword___s_0) ZIRAN_ASM_SYMBOL("strlen");
+int32_t zir_foreign_foreign__strncmp(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0, size_t ziran_keyword___n_0) ZIRAN_ASM_SYMBOL("strncmp");
+uint8_t* zir_foreign_foreign__strndup(uint8_t* s, size_t count) ZIRAN_ASM_SYMBOL("strndup");
+uint8_t* zir_foreign_foreign__strrchr(uint8_t* s, int32_t c) ZIRAN_ASM_SYMBOL("strrchr");
+uint8_t* zir_foreign_foreign__strstr(uint8_t* haystack, uint8_t* needle) ZIRAN_ASM_SYMBOL("strstr");
+double zir_foreign_foreign__strtod(uint8_t* s, uint8_t** end) ZIRAN_ASM_SYMBOL("strtod");
+float zir_foreign_foreign__strtof(uint8_t* ziran_keyword___nptr_0, uint8_t** ziran_keyword___endptr_0) ZIRAN_ASM_SYMBOL("strtof");
+int64_t zir_foreign_foreign__strtoll(uint8_t* s, uint8_t** end, int32_t base) ZIRAN_ASM_SYMBOL("strtoll");
+uint64_t zir_foreign_foreign__strtoull(uint8_t* ziran_keyword___nptr_0, uint8_t** ziran_keyword___endptr_0, int32_t ziran_keyword___base_0) ZIRAN_ASM_SYMBOL("strtoull");
+void* zir_foreign_foreign__tmpfile(void) ZIRAN_ASM_SYMBOL("tmpfile");
+int32_t zir_foreign_foreign__toupper(int32_t ziran_keyword___c_0) ZIRAN_ASM_SYMBOL("toupper");
+int32_t zir_foreign_foreign__unlinkat(int32_t directory, uint8_t* name, int32_t flags) ZIRAN_ASM_SYMBOL("unlinkat");
+int32_t zir_foreign_foreign__ArrayElementType(uint8_t* type, uint8_t* element, size_t element_size, int32_t* capacity) ZIRAN_ASM_SYMBOL("ArrayElementType");
+int32_t zir_foreign_foreign__ArrayTypeAlias(uint8_t* value) ZIRAN_ASM_SYMBOL("ArrayTypeAlias");
+int32_t zir_foreign_foreign__ArrayValueType(uint8_t* type) ZIRAN_ASM_SYMBOL("ArrayValueType");
+int32_t zir_foreign_foreign__BitBuiltin(uint8_t* name) ZIRAN_ASM_SYMBOL("BitBuiltin");
+int32_t zir_foreign_foreign__BuiltinTypeName(uint8_t* name) ZIRAN_ASM_SYMBOL("BuiltinTypeName");
+uint8_t* zir_foreign_foreign__CCanonical(uint8_t* type) ZIRAN_ASM_SYMBOL("zir_emit_canonical");
+uint8_t* zir_foreign_foreign__CScalarType(uint8_t* type) ZIRAN_ASM_SYMBOL("ScalarType");
+int32_t zir_foreign_foreign__CSignedType(uint8_t* type) ZIRAN_ASM_SYMBOL("zir_emit_signed_type");
+int32_t zir_foreign_foreign__CSliceElementType(uint8_t* type, uint8_t* element, size_t size) ZIRAN_ASM_SYMBOL("SliceElementType");
+int32_t zir_foreign_foreign__CWidth(uint8_t* type) ZIRAN_ASM_SYMBOL("zir_emit_width");
+uint8_t* zir_foreign_foreign__CanonicalPath(uint8_t* path) ZIRAN_ASM_SYMBOL("CanonicalPath");
+int32_t zir_foreign_foreign__CompilerContextClose(uint8_t* context_local) ZIRAN_ASM_SYMBOL("CompilerContextClose");
+void zir_foreign_foreign__CompilerContextDispose(uint8_t* context_local) ZIRAN_ASM_SYMBOL("CompilerContextDispose");
+uint8_t* zir_foreign_foreign__CompilerContextOpen(void) ZIRAN_ASM_SYMBOL("CompilerContextOpen");
+void zir_foreign_foreign__CompilerContextRetain(uint8_t* context_local) ZIRAN_ASM_SYMBOL("CompilerContextRetain");
+void* zir_foreign_foreign__CompilerDirectoryOpen(uint8_t* path) ZIRAN_ASM_SYMBOL("CompilerDirectoryOpen");
+int32_t zir_foreign_foreign__CompilerScratchPut(void* pool, void* memory) ZIRAN_ASM_SYMBOL("CompilerScratchPut");
+void* zir_foreign_foreign__CompilerScratchTake(void* pool) ZIRAN_ASM_SYMBOL("CompilerScratchTake");
+void zir_foreign_foreign__DecimalPointDot(uint8_t* text) ZIRAN_ASM_SYMBOL("DecimalPointDot");
+int32_t zir_foreign_foreign__DecodeStringLiteral(uint8_t* source, uint8_t* out, size_t capacity, size_t* length) ZIRAN_ASM_SYMBOL("DecodeStringLiteral");
+int32_t zir_foreign_foreign__DefaultIsLiteral(uint8_t* value) ZIRAN_ASM_SYMBOL("DefaultIsLiteral");
+int32_t zir_foreign_foreign__DiagnosticJsonEnabled(void) ZIRAN_ASM_SYMBOL("DiagnosticJsonEnabled");
+void zir_foreign_foreign__DiagnosticOutOfMemory(void) ZIRAN_ASM_SYMBOL("DiagnosticOutOfMemory");
+void zir_foreign_foreign__DocumentMarkRewritten(uint8_t* path) ZIRAN_ASM_SYMBOL("DocumentMarkRewritten");
+uint8_t* zir_foreign_foreign__EmitConstantTablesEnd(void) ZIRAN_ASM_SYMBOL("EmitConstantTablesEnd");
+int32_t zir_foreign_foreign__ExecutablePath(uint8_t* output, size_t capacity) ZIRAN_ASM_SYMBOL("ExecutablePath");
+void zir_foreign_foreign__FreeRaw(void* memory) ZIRAN_ASM_SYMBOL("free");
+void* zir_foreign_foreign__GeneratedOutputOpen(uint8_t* path, uint8_t* temp, size_t temp_size) ZIRAN_ASM_SYMBOL("GeneratedOutputOpen");
+uint8_t* zir_foreign_foreign__GeneratedOutputPath(int32_t index) ZIRAN_ASM_SYMBOL("GeneratedOutputPath");
+void zir_foreign_foreign__GeneratedOutputRecord(uint8_t* path) ZIRAN_ASM_SYMBOL("GeneratedOutputRecord");
+int32_t zir_foreign_foreign__GeneratedOutputReplace(uint8_t* temp, uint8_t* path) ZIRAN_ASM_SYMBOL("GeneratedOutputReplace");
+int32_t zir_foreign_foreign__GoCHeader(uint8_t* package, uint8_t* header, size_t header_size) ZIRAN_ASM_SYMBOL("GoCHeader");
+int32_t zir_foreign_foreign__GoForeignCallParts(uint8_t* target, uint8_t* package, size_t package_size, uint8_t* receiver, size_t receiver_size, uint8_t* symbol, size_t symbol_size) ZIRAN_ASM_SYMBOL("GoForeignCallParts");
+int32_t zir_foreign_foreign__GoForeignTargetValid(uint8_t* target) ZIRAN_ASM_SYMBOL("GoForeignTargetValid");
+int32_t zir_foreign_foreign__HoldsNativeVector(uint8_t* type) ZIRAN_ASM_SYMBOL("HoldsNativeVector");
+uint8_t* zir_foreign_foreign__KeepName(uint8_t* text) ZIRAN_ASM_SYMBOL("KeepName");
+uint8_t* zir_foreign_foreign__KeepParameters(uint8_t* text) ZIRAN_ASM_SYMBOL("KeepParameters");
+int32_t zir_foreign_foreign__MapPrimitiveName(uint8_t* name) ZIRAN_ASM_SYMBOL("MapPrimitiveName");
+int32_t zir_foreign_foreign__NameDistance(uint8_t* a, uint8_t* b, int32_t limit) ZIRAN_ASM_SYMBOL("NameDistance");
+void zir_foreign_foreign__NativeGoNamesBegin(void) ZIRAN_ASM_SYMBOL("NativeGoNamesBegin");
+void zir_foreign_foreign__NativeGoNamesEnd(void) ZIRAN_ASM_SYMBOL("NativeGoNamesEnd");
+uint8_t* zir_foreign_foreign__NativeVectorName(uint8_t* lane) ZIRAN_ASM_SYMBOL("NativeVectorName");
+uint8_t* zir_foreign_foreign__OperatorProcedureName(uint8_t* op) ZIRAN_ASM_SYMBOL("OperatorProcedureName");
+int32_t zir_foreign_foreign__PathIsAbsolute(uint8_t* path) ZIRAN_ASM_SYMBOL("PathIsAbsolute");
+void zir_foreign_foreign__ProfileCount(uint8_t* counter) ZIRAN_ASM_SYMBOL("ProfileCount");
+void zir_foreign_foreign__ProfileEnd(uint8_t* phase, uint64_t started) ZIRAN_ASM_SYMBOL("ProfileEnd");
+uint64_t zir_foreign_foreign__ProfileStart(void) ZIRAN_ASM_SYMBOL("ProfileStart");
+int32_t zir_foreign_foreign__S15FlagTake(void* arg0) ZIRAN_ASM_SYMBOL("S15FlagTake");
+int32_t zir_foreign_foreign__S15HostOS(void) ZIRAN_ASM_SYMBOL("S15HostOS");
+size_t zir_foreign_foreign__ScalarByteWidth(uint8_t* type) ZIRAN_ASM_SYMBOL("ScalarByteWidth");
+int64_t zir_foreign_foreign__ScalarStoredZiran(uint64_t bits, void* type) ZIRAN_ASM_SYMBOL("ScalarStoredZiran");
+uint8_t* zir_foreign_foreign__ScalarType(uint8_t* type) ZIRAN_ASM_SYMBOL("ScalarType");
+int32_t zir_foreign_foreign__SetDiagnosticFormat(uint8_t* format) ZIRAN_ASM_SYMBOL("SetDiagnosticFormat");
+void zir_foreign_foreign__ShaBegin(void* hash) ZIRAN_ASM_SYMBOL("Sha256Begin");
+void zir_foreign_foreign__ShaEnd(void* hash, uint8_t* output) ZIRAN_ASM_SYMBOL("Sha256End");
+int32_t zir_foreign_foreign__SliceElementType(uint8_t* type, uint8_t* element, size_t element_size) ZIRAN_ASM_SYMBOL("SliceElementType");
+int32_t zir_foreign_foreign__SourceFile(uint8_t* path) ZIRAN_ASM_SYMBOL("SourceFile");
+int32_t zir_foreign_foreign__SourceOverlayAllowed(uint8_t* path) ZIRAN_ASM_SYMBOL("SourceOverlayAllowed");
+uint8_t* zir_foreign_foreign__SourceOverlayRead(uint8_t* path, size_t* count) ZIRAN_ASM_SYMBOL("SourceOverlayRead");
+int32_t zir_foreign_foreign__StandardScopedName(uint8_t* leaf, uint8_t* out, size_t size) ZIRAN_ASM_SYMBOL("StandardScopedName");
+void zir_foreign_foreign__SymbolLookupsChanged(void) ZIRAN_ASM_SYMBOL("SymbolLookupsChanged");
+int32_t zir_foreign_foreign__TemplateBinderPrefix(uint8_t* type) ZIRAN_ASM_SYMBOL("TemplateBinderPrefix");
+int32_t zir_foreign_foreign__TemplateParameterIndex(uint8_t* list, uint8_t* name, size_t length) ZIRAN_ASM_SYMBOL("TemplateParameterIndex");
+uint8_t* zir_foreign_foreign__TextEditBegin(uint8_t* text, size_t* capacity) ZIRAN_ASM_SYMBOL("TextEditBegin");
+uint8_t* zir_foreign_foreign__TextEditEnd(uint8_t* buffer) ZIRAN_ASM_SYMBOL("TextEditEnd");
+uint8_t* zir_foreign_foreign__ToolchainStandardDirectory(void) ZIRAN_ASM_SYMBOL("ToolchainStandardDirectory");
+int32_t zir_foreign_foreign__TypeOfOperand(uint8_t* source, uint8_t* operand, size_t capacity) ZIRAN_ASM_SYMBOL("TypeOfOperand");
+uint8_t* zir_foreign_foreign__VectorTypeName(uint8_t* lane, int32_t lanes) ZIRAN_ASM_SYMBOL("VectorTypeName");
+int32_t zir_foreign_foreign__ZirIntegerLiteral(uint8_t* text, uint64_t* value) ZIRAN_ASM_SYMBOL("ZirIntegerLiteral");
+int32_t* zir_foreign_foreign__ZirLawEvaluationAddress(void) ZIRAN_ASM_SYMBOL("ZirLawEvaluationAddress");
+void zir_foreign_foreign__camel_ident(uint8_t* s, uint8_t* dst, size_t dst_size) ZIRAN_ASM_SYMBOL("camel_ident");
+uint8_t* zir_foreign_foreign__closing_parenthesis(uint8_t* open) ZIRAN_ASM_SYMBOL("private_parse_closing_parenthesis");
+int32_t zir_foreign_foreign__contains_source_directive(uint8_t* source, uint8_t* directive) ZIRAN_ASM_SYMBOL("private_parse_contains_source_directive");
+void zir_foreign_foreign__copy_text(uint8_t* dst, size_t dst_size, uint8_t* src) ZIRAN_ASM_SYMBOL("copy_text");
+uint8_t* zir_foreign_foreign__getenv(uint8_t* ziran_keyword___name_0) ZIRAN_ASM_SYMBOL("getenv");
+void zir_foreign_foreign__go_field_ident(uint8_t* s, uint8_t* dst, size_t dst_size) ZIRAN_ASM_SYMBOL("go_field_ident");
+int32_t zir_foreign_foreign__integer_type(uint8_t* type) ZIRAN_ASM_SYMBOL("private_check_integer_type");
+int32_t zir_foreign_foreign__is_ident_char(int32_t c) ZIRAN_ASM_SYMBOL("is_ident_char");
+int32_t zir_foreign_foreign__is_identifier_text(uint8_t* text) ZIRAN_ASM_SYMBOL("private_parse_is_identifier_text");
+int32_t zir_foreign_foreign__is_member_path_text(uint8_t* text) ZIRAN_ASM_SYMBOL("private_parse_is_member_path_text");
+int32_t zir_foreign_foreign__line_is_compile_else(uint8_t* line) ZIRAN_ASM_SYMBOL("private_parse_line_is_compile_else");
+int32_t zir_foreign_foreign__looks_like_function_header(uint8_t* line) ZIRAN_ASM_SYMBOL("private_parse_looks_like_function_header");
+uint8_t* zir_foreign_foreign__lower_jai_multiline_strings(uint8_t* source, uint8_t* path) ZIRAN_ASM_SYMBOL("private_parse_lower_jai_multiline_strings");
+int32_t zir_foreign_foreign__net_block_braces(uint8_t* s) ZIRAN_ASM_SYMBOL("private_parse_net_block_braces");
+void zir_foreign_foreign__normalize_jai_source_tokens(uint8_t* line, uint8_t* path, uint8_t* physical_path, int32_t line_no, int32_t* uses_resizable_arrays) ZIRAN_ASM_SYMBOL("private_parse_normalize_jai_source_tokens");
+void zir_foreign_foreign__normalize_record_separators(uint8_t* body, int32_t split_commas) ZIRAN_ASM_SYMBOL("private_parse_normalize_record_separators");
+int32_t zir_foreign_foreign__numeric(uint8_t* type) ZIRAN_ASM_SYMBOL("private_check_numeric");
+int32_t zir_foreign_foreign__parse_cond_start(uint8_t* line, uint8_t** condition) ZIRAN_ASM_SYMBOL("private_parse_parse_cond_start");
+void zir_foreign_foreign__parse_function_header(uint8_t* name, size_t name_size, uint8_t* args, size_t args_size, uint8_t* ret, size_t ret_size, uint8_t* line) ZIRAN_ASM_SYMBOL("private_parse_parse_function_header");
+int32_t zir_foreign_foreign__parse_symbol_before_colons(uint8_t* s, uint8_t* out, size_t out_size) ZIRAN_ASM_SYMBOL("private_parse_parse_symbol_before_colons");
+int32_t zir_foreign_foreign__parse_type_parameters(uint8_t* after, uint8_t* keyword, uint8_t* names, size_t capacity) ZIRAN_ASM_SYMBOL("private_parse_parse_type_parameters");
+int32_t zir_foreign_foreign__parse_using_modifiers(uint8_t** cursor, uint8_t* filter, size_t filter_size, uint8_t* path, int32_t line_no) ZIRAN_ASM_SYMBOL("private_parse_parse_using_modifiers");
+uint8_t* zir_foreign_foreign__relative_path(uint8_t* root, uint8_t* path) ZIRAN_ASM_SYMBOL("private_parse_relative_path");
+int32_t zir_foreign_foreign__replace_template_type(uint8_t* target, size_t capacity, uint8_t* source, uint8_t* parameter, uint8_t* concrete) ZIRAN_ASM_SYMBOL("private_check_replace_template_type");
+uint8_t* zir_foreign_foreign__skip_ws(uint8_t* s) ZIRAN_ASM_SYMBOL("skip_ws");
+int32_t zir_foreign_foreign__split_top_level(uint8_t* s, uint8_t* parts, int32_t max, size_t part_size) ZIRAN_ASM_SYMBOL("split_top_level");
+int32_t zir_foreign_foreign__strcmp(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0) ZIRAN_ASM_SYMBOL("strcmp");
+void zir_foreign_foreign__strip_block_comments(uint8_t* s, int32_t* comment_depth) ZIRAN_ASM_SYMBOL("private_parse_strip_block_comments");
+int32_t zir_foreign_foreign__text_type(uint8_t* type) ZIRAN_ASM_SYMBOL("private_check_text_type");
+int32_t zir_foreign_foreign__tolower(int32_t ziran_keyword___c_0) ZIRAN_ASM_SYMBOL("tolower");
+uint8_t* zir_foreign_foreign__top_level_assignment(uint8_t* s) ZIRAN_ASM_SYMBOL("top_level_assignment");
+uint8_t* zir_foreign_foreign__trim(uint8_t* s) ZIRAN_ASM_SYMBOL("trim");
+uint8_t* zir_foreign_foreign__trim_in_place(uint8_t* s) ZIRAN_ASM_SYMBOL("trim_in_place");
+int32_t zir_foreign_foreign__widens_losslessly(uint8_t* to, uint8_t* from) ZIRAN_ASM_SYMBOL("private_check_widens_losslessly");
 
 #ifdef __cplusplus
 }

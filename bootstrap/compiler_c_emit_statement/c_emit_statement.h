@@ -40,6 +40,8 @@ typedef struct ParallelRegion ParallelRegion;
 typedef void (*AssemblyOperandResolver)(void*, int32_t, uint8_t*, size_t);
 #endif
 #endif
+#include "foreign_ir.h"
+#include "foreign.h"
 #include "ir.h"
 #include "native_names.h"
 #include "c_range.h"

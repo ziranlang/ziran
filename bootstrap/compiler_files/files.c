@@ -3,121 +3,29 @@
 #include "zir_string_types.h"
 #include "files.h"
 #include "foreign.h"
-#ifdef __APPLE__
-void* zir_foreign_files__memcpy(void* out, void* source, size_t size) __asm__("_memcpy");
-#else
-void* zir_foreign_files__memcpy(void* out, void* source, size_t size) __asm__("memcpy");
-#endif
-#ifdef __APPLE__
-void* zir_foreign_files__memmove(void* out, void* source, size_t size) __asm__("_memmove");
-#else
-void* zir_foreign_files__memmove(void* out, void* source, size_t size) __asm__("memmove");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_files__ferror(void* file) __asm__("_ferror");
-#else
-int32_t zir_foreign_files__ferror(void* file) __asm__("ferror");
-#endif
-#ifdef __APPLE__
-int32_t zir_foreign_files__S15HostOS(void) __asm__("_S15HostOS");
-#else
-int32_t zir_foreign_files__S15HostOS(void) __asm__("S15HostOS");
-#endif
-#ifdef __APPLE__
-int32_t zir_encoded_foreign_69f800801812a5f0____ziran_foreign_12(int32_t arg0) __asm__("_isalpha");
-#else
-int32_t zir_encoded_foreign_69f800801812a5f0____ziran_foreign_12(int32_t arg0) __asm__("isalpha");
-#endif
-#ifdef __APPLE__
-uint8_t* zir_encoded_foreign_69f800801812a5f0____ziran_foreign_13(uint8_t* path, uint8_t* output) __asm__("_S15RealPath");
-#else
-uint8_t* zir_encoded_foreign_69f800801812a5f0____ziran_foreign_13(uint8_t* path, uint8_t* output) __asm__("S15RealPath");
-#endif
-#ifdef __APPLE__
-void* zir_encoded_foreign_69f800801812a5f0____ziran_foreign_14(void* memory) __asm__("_CompilerOwn");
-#else
-void* zir_encoded_foreign_69f800801812a5f0____ziran_foreign_14(void* memory) __asm__("CompilerOwn");
-#endif
-#ifdef __APPLE__
-void* zir_encoded_foreign_69f800801812a5f0____ziran_foreign_15(uint8_t* path) __asm__("_S15WindowsPathOpen");
-#else
-void* zir_encoded_foreign_69f800801812a5f0____ziran_foreign_15(uint8_t* path) __asm__("S15WindowsPathOpen");
-#endif
-#ifdef __APPLE__
-void* zir_encoded_foreign_69f800801812a5f0____ziran_foreign_16(size_t size) __asm__("_CompilerMalloc");
-#else
-void* zir_encoded_foreign_69f800801812a5f0____ziran_foreign_16(size_t size) __asm__("CompilerMalloc");
-#endif
-#ifdef __APPLE__
-uint32_t zir_encoded_foreign_69f800801812a5f0____ziran_foreign_17(void* file, uint8_t* output, uint32_t capacity) __asm__("_S15WindowsFinalPath");
-#else
-uint32_t zir_encoded_foreign_69f800801812a5f0____ziran_foreign_17(void* file, uint8_t* output, uint32_t capacity) __asm__("S15WindowsFinalPath");
-#endif
-#ifdef __APPLE__
-void* zir_encoded_foreign_69f800801812a5f0____ziran_foreign_18(void* pointer, size_t size) __asm__("_CompilerRealloc");
-#else
-void* zir_encoded_foreign_69f800801812a5f0____ziran_foreign_18(void* pointer, size_t size) __asm__("CompilerRealloc");
-#endif
-#ifdef __APPLE__
-void zir_encoded_foreign_69f800801812a5f0____ziran_foreign_19(void* file) __asm__("_S15WindowsPathClose");
-#else
-void zir_encoded_foreign_69f800801812a5f0____ziran_foreign_19(void* file) __asm__("S15WindowsPathClose");
-#endif
-#ifdef __APPLE__
-void zir_encoded_foreign_69f800801812a5f0____ziran_foreign_20(void* memory) __asm__("_CompilerFree");
-#else
-void zir_encoded_foreign_69f800801812a5f0____ziran_foreign_20(void* memory) __asm__("CompilerFree");
-#endif
-#ifdef __APPLE__
-int32_t zir_encoded_foreign_69f800801812a5f0____ziran_foreign_21(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0, size_t ziran_keyword___n_0) __asm__("_strncmp");
-#else
-int32_t zir_encoded_foreign_69f800801812a5f0____ziran_foreign_21(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0, size_t ziran_keyword___n_0) __asm__("strncmp");
-#endif
-#ifdef __APPLE__
-uint32_t zir_encoded_foreign_69f800801812a5f0____ziran_foreign_22(uint8_t* output, uint32_t capacity) __asm__("_S15WindowsExecutablePath");
-#else
-uint32_t zir_encoded_foreign_69f800801812a5f0____ziran_foreign_22(uint8_t* output, uint32_t capacity) __asm__("S15WindowsExecutablePath");
-#endif
-#ifdef __APPLE__
-size_t zir_encoded_foreign_69f800801812a5f0____ziran_foreign_23(void) __asm__("_S15PathMax");
-#else
-size_t zir_encoded_foreign_69f800801812a5f0____ziran_foreign_23(void) __asm__("S15PathMax");
-#endif
-#ifdef __APPLE__
-int32_t zir_encoded_foreign_69f800801812a5f0____ziran_foreign_24(uint8_t* output, uint32_t* capacity) __asm__("_S15DarwinExecutablePath");
-#else
-int32_t zir_encoded_foreign_69f800801812a5f0____ziran_foreign_24(uint8_t* output, uint32_t* capacity) __asm__("S15DarwinExecutablePath");
-#endif
-#ifdef __APPLE__
-size_t zir_encoded_foreign_69f800801812a5f0____ziran_foreign_25(uint8_t* ziran_keyword___s_0) __asm__("_strlen");
-#else
-size_t zir_encoded_foreign_69f800801812a5f0____ziran_foreign_25(uint8_t* ziran_keyword___s_0) __asm__("strlen");
-#endif
-#ifdef __APPLE__
-ptrdiff_t zir_encoded_foreign_69f800801812a5f0____ziran_foreign_26(uint8_t* path, uint8_t* output, size_t size) __asm__("_S15ReadLink");
-#else
-ptrdiff_t zir_encoded_foreign_69f800801812a5f0____ziran_foreign_26(uint8_t* path, uint8_t* output, size_t size) __asm__("S15ReadLink");
-#endif
-#ifdef __APPLE__
-int32_t zir_encoded_foreign_69f800801812a5f0____ziran_foreign_27(void* stream) __asm__("_fgetc");
-#else
-int32_t zir_encoded_foreign_69f800801812a5f0____ziran_foreign_27(void* stream) __asm__("fgetc");
-#endif
-#ifdef __APPLE__
-uint32_t zir_encoded_foreign_69f800801812a5f0____ziran_foreign_28(uint8_t* path) __asm__("_S15WindowsAttributes");
-#else
-uint32_t zir_encoded_foreign_69f800801812a5f0____ziran_foreign_28(uint8_t* path) __asm__("S15WindowsAttributes");
-#endif
-#ifdef __APPLE__
-int32_t zir_encoded_foreign_69f800801812a5f0____ziran_foreign_29(uint8_t* path, void* info, int32_t follow) __asm__("_S15FileStat");
-#else
-int32_t zir_encoded_foreign_69f800801812a5f0____ziran_foreign_29(uint8_t* path, void* info, int32_t follow) __asm__("S15FileStat");
-#endif
-#ifdef __APPLE__
-int32_t zir_encoded_foreign_69f800801812a5f0____ziran_foreign_30(void* info) __asm__("_S15StatIsLink");
-#else
-int32_t zir_encoded_foreign_69f800801812a5f0____ziran_foreign_30(void* info) __asm__("S15StatIsLink");
-#endif
+void* zir_foreign_files__memcpy(void* out, void* source, size_t size) ZIRAN_ASM_SYMBOL("memcpy");
+void* zir_foreign_files__memmove(void* out, void* source, size_t size) ZIRAN_ASM_SYMBOL("memmove");
+int32_t zir_foreign_files__ferror(void* file) ZIRAN_ASM_SYMBOL("ferror");
+int32_t zir_encoded_foreign_69f800801812a5f0____ziran_foreign_11(void) ZIRAN_ASM_SYMBOL("S15HostOS");
+int32_t zir_encoded_foreign_69f800801812a5f0____ziran_foreign_12(int32_t arg0) ZIRAN_ASM_SYMBOL("isalpha");
+uint8_t* zir_encoded_foreign_69f800801812a5f0____ziran_foreign_13(uint8_t* path, uint8_t* output) ZIRAN_ASM_SYMBOL("S15RealPath");
+void* zir_encoded_foreign_69f800801812a5f0____ziran_foreign_14(void* memory) ZIRAN_ASM_SYMBOL("CompilerOwn");
+void* zir_encoded_foreign_69f800801812a5f0____ziran_foreign_15(uint8_t* path) ZIRAN_ASM_SYMBOL("S15WindowsPathOpen");
+void* zir_encoded_foreign_69f800801812a5f0____ziran_foreign_16(size_t size) ZIRAN_ASM_SYMBOL("CompilerMalloc");
+uint32_t zir_encoded_foreign_69f800801812a5f0____ziran_foreign_17(void* file, uint8_t* output, uint32_t capacity) ZIRAN_ASM_SYMBOL("S15WindowsFinalPath");
+void* zir_encoded_foreign_69f800801812a5f0____ziran_foreign_18(void* pointer, size_t size) ZIRAN_ASM_SYMBOL("CompilerRealloc");
+void zir_encoded_foreign_69f800801812a5f0____ziran_foreign_19(void* file) ZIRAN_ASM_SYMBOL("S15WindowsPathClose");
+void zir_encoded_foreign_69f800801812a5f0____ziran_foreign_20(void* memory) ZIRAN_ASM_SYMBOL("CompilerFree");
+int32_t zir_encoded_foreign_69f800801812a5f0____ziran_foreign_21(uint8_t* ziran_keyword___s1_0, uint8_t* ziran_keyword___s2_0, size_t ziran_keyword___n_0) ZIRAN_ASM_SYMBOL("strncmp");
+uint32_t zir_encoded_foreign_69f800801812a5f0____ziran_foreign_22(uint8_t* output, uint32_t capacity) ZIRAN_ASM_SYMBOL("S15WindowsExecutablePath");
+size_t zir_encoded_foreign_69f800801812a5f0____ziran_foreign_23(void) ZIRAN_ASM_SYMBOL("S15PathMax");
+int32_t zir_encoded_foreign_69f800801812a5f0____ziran_foreign_24(uint8_t* output, uint32_t* capacity) ZIRAN_ASM_SYMBOL("S15DarwinExecutablePath");
+size_t zir_encoded_foreign_69f800801812a5f0____ziran_foreign_25(uint8_t* ziran_keyword___s_0) ZIRAN_ASM_SYMBOL("strlen");
+ptrdiff_t zir_encoded_foreign_69f800801812a5f0____ziran_foreign_26(uint8_t* path, uint8_t* output, size_t size) ZIRAN_ASM_SYMBOL("S15ReadLink");
+int32_t zir_encoded_foreign_69f800801812a5f0____ziran_foreign_27(void* stream) ZIRAN_ASM_SYMBOL("fgetc");
+uint32_t zir_encoded_foreign_69f800801812a5f0____ziran_foreign_28(uint8_t* path) ZIRAN_ASM_SYMBOL("S15WindowsAttributes");
+int32_t zir_encoded_foreign_69f800801812a5f0____ziran_foreign_29(uint8_t* path, void* info, int32_t follow) ZIRAN_ASM_SYMBOL("S15FileStat");
+int32_t zir_encoded_foreign_69f800801812a5f0____ziran_foreign_30(void* info) ZIRAN_ASM_SYMBOL("S15StatIsLink");
 #include "ziran_compiler.h"
 static uint8_t* files_WindowsPrefix(bool unc) ZIRAN_MAYBE_UNUSED;
 static uint8_t unc_prefix[9] = {92, 92, 63, 92, 85, 78, 67, 92, 0};
@@ -133,7 +41,7 @@ PathIsAbsolute(uint8_t* path)
     if (path[0] == 47) {
         return 1;
     }
-    if (zir_foreign_files__S15HostOS() != 1) {
+    if (zir_encoded_foreign_69f800801812a5f0____ziran_foreign_11() != 1) {
         return 0;
     }
     if (path[0] == 92 && path[1] == 92) {
@@ -151,7 +59,7 @@ uint8_t*
 CanonicalPath(uint8_t* path)
 {
     (void)sizeof("ziran.c.export-root");
-    if (zir_foreign_files__S15HostOS() != 1) {
+    if (zir_encoded_foreign_69f800801812a5f0____ziran_foreign_11() != 1) {
         uint8_t* value_0 = zir_encoded_foreign_69f800801812a5f0____ziran_foreign_13(path, (void *)0);
         void* value_1 = zir_encoded_foreign_69f800801812a5f0____ziran_foreign_14((void*)(value_0));
         return (uint8_t*)(value_1);
@@ -211,7 +119,7 @@ ExecutablePath(uint8_t* output, size_t capacity)
         return 0;
     }
     size_t length = 0;
-    int32_t os = zir_foreign_files__S15HostOS();
+    int32_t os = zir_encoded_foreign_69f800801812a5f0____ziran_foreign_11();
     if (os == 1) {
         uint32_t value_0 = zir_encoded_foreign_69f800801812a5f0____ziran_foreign_22(output, (uint32_t)(capacity));
         length = (size_t)(value_0);
@@ -358,7 +266,7 @@ int32_t
 FileStatusNoLinks(uint8_t* path, void* info)
 {
     (void)sizeof("ziran.c.export-root");
-    if (zir_foreign_files__S15HostOS() == 1) {
+    if (zir_encoded_foreign_69f800801812a5f0____ziran_foreign_11() == 1) {
         uint32_t attributes = zir_encoded_foreign_69f800801812a5f0____ziran_foreign_28(path);
         if (attributes == 4294967295U || ((uint32_t)((uint32_t)attributes & 1024u)) != 0U) {
             return -1;

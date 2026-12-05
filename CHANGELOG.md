@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+- Guarded body checking consumes validated procedure-attribute evidence under
+  its exact source conditions and declaration context. ABI, effect and
+  resource obligations retain their independent pending checks.
+
+- Native C procedure values resolve qualified foreign imports through the
+  shared signature checker. Entry linking preserves their declarations and
+  re-export paths while removing callbacks used only by unreachable bodies.
+
 - Compiler runtime bindings share compatible signatures and canonical IR types.
   ARM encoders share their measure/write lifecycle; native encoders use one
   result record and machine stages share one empty-diagnostic constructor.

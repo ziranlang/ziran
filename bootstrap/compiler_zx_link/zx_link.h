@@ -162,6 +162,8 @@ struct AliasCall {
     int32_t module;
     int32_t function;
     uint8_t* name;
+    ZirModule* foreign_owner;
+    ZirImport* foreign;
 };
 
 struct StaticText {
@@ -430,8 +432,6 @@ static inline bool zx_link_UsesImportedConstant_ziran_inline(GlobalUses* uses, Z
 #define zx_link_UsesImportedConstant(...) zx_link_UsesImportedConstant_ziran_inline(__VA_ARGS__)
 static inline bool zx_link_ReexportsKept_ziran_inline(GlobalUses* uses, ZirModule* via, uint8_t** keep_all, uint8_t** keep_types);
 #define zx_link_ReexportsKept(...) zx_link_ReexportsKept_ziran_inline(__VA_ARGS__)
-static inline bool zx_link_AliasPathKept_ziran_inline(LinkState* state, ZirModule* module, ZirImport* imported);
-#define zx_link_AliasPathKept(...) zx_link_AliasPathKept_ziran_inline(__VA_ARGS__)
 static inline bool zx_link_KeepsImport_ziran_inline(LinkState* state, ZirModule* module, int32_t m, ZirImport* imported);
 #define zx_link_KeepsImport(...) zx_link_KeepsImport_ziran_inline(__VA_ARGS__)
 static inline bool zx_link_MarkFunctionTypes_ziran_inline(LinkState* state, ZirModule* module, ZirFunction* function, int32_t* changed);
@@ -1321,42 +1321,6 @@ zx_link_ReexportsKept_ziran_inline(GlobalUses* uses, ZirModule* via, uint8_t** k
                 break;
             }
             m = (int32_t)((uint32_t)m + 1u);
-        }
-    }
-    return false;
-}
-
-static inline bool
-zx_link_AliasPathKept_ziran_inline(LinkState* state, ZirModule* module, ZirImport* imported)
-{
-    {
-        int32_t range_first_0 = 0;
-        int32_t range_last_0 = (int32_t)((uint32_t)(state->alias_call_count) - 1u);
-        int32_t i = range_first_0;
-        if (i <= range_last_0) for (;;) {
-            AliasCall call = state->alias_calls[i];
-            if (state->keep[call.module][call.function] == 0) {
-                if (i == range_last_0) {
-                    break;
-                }
-                i = (int32_t)((uint32_t)i + 1u);
-                continue;
-            }
-            ZirProgram* value_0 = state->program;
-            int32_t value_1 = call.module;
-            ZirModule* value_2 = (void *)0;
-            {
-                ZirProgram* value_4 = value_0;
-                int32_t value_5 = value_1;
-                value_2 = &(value_4->modules[value_5]);
-            }
-            if (zx_link_AliasPathPasses(value_2, call.name, module, imported)) {
-                return true;
-            }
-            if (i == range_last_0) {
-                break;
-            }
-            i = (int32_t)((uint32_t)i + 1u);
         }
     }
     return false;

@@ -223,7 +223,12 @@ runs natively.
   Foreign value uses require one declaration under each guard, independently
   of argument types. Local native calls share the imported-name ambiguity and
   visibility resolver; unused aliases and repeated import paths retain their
-  declaration identities.
+  declaration identities. Validated procedure attributes discharge only their
+  exact guarded declaration contracts; ABI, effect and resource obligations
+  remain independent. Native C procedure values preserve qualified foreign
+  imports and re-export paths through entry linking from source and saved IR.
+  Go source export still needs foreign C procedure values, including bound
+  program-export identity and native callback addresses.
   Quantified record declarations, enum attributes, generic/foreign overload
   sets, foreign implementation exports, laws and resource-bearing globals still
   require proofs independent of an empty body worklist.

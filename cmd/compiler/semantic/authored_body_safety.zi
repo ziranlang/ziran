@@ -11,6 +11,50 @@ DisposeBodySafetyReport :: (report: *BodySafetyReport) {
 }
 
 #scope_file
+// Attribute evidence proves this exact declaration contract only. ABI,
+// effects, captures and cleanup retain their independent obligations.
+BodySafetyAttributeCoverage :: (graph: *Graph, bodies: *BodyReferenceReport,
+    obligation: Obligation) -> s32 {
+    instance := obligation.site.instance
+    source := Source(graph, instance)
+    head := obligation.index
+    function := obligation.site.function
+    procedure := function > 0 && function <= source.function_count &&
+        source.functions[function - 1].attributes == head
+    coverage: s32 = 0
+    if procedure {
+        for evidence: bodies.attributes.checked[:] {
+            if evidence.instance == instance && evidence.function == function && evidence.head == head {
+                coverage = Decisions.Any(*graph.environment.boolean, coverage, evidence.guard)
+            }
+        }
+        for evidence: bodies.foreign_contracts.checked[:] {
+            if evidence.instance == instance && evidence.function == function && evidence.head == head {
+                coverage = Decisions.Any(*graph.environment.boolean, coverage, evidence.guard)
+            }
+        }
+    }
+    // An attribute head can be shared by type nodes. Cover every owner in
+    // this exact lexical/specialization context, never just one signature.
+    type_found := false
+    type_coverage := obligation.site.guard
+    for node, type: source.types[0:source.type_count] {
+        if node.attributes != head { continue }
+        type_found = true
+        checked: s32 = 0
+        for evidence: bodies.procedure_attributes.checked[:] {
+            if evidence.type == type && evidence.head == head && SameSite(evidence.site, obligation.site) {
+                checked = Decisions.Any(*graph.environment.boolean, checked, evidence.guard)
+            }
+        }
+        type_coverage = Decisions.All(*graph.environment.boolean, type_coverage, checked)
+    }
+    if type_found {
+        coverage = ifx procedure then Decisions.All(*graph.environment.boolean, coverage, type_coverage) else type_coverage
+    }
+    return coverage
+}
+
 BodySafetyDependency :: struct { caller: s64; procedure: s32; specialization: s32; guard: s32 }
 BodySafetyWithout :: (graph: *Graph, guard: s32, excluded: s32) -> s32 {
     return Decisions.All(*graph.environment.boolean, guard, Decisions.Not(*graph.environment.boolean, excluded))
@@ -158,7 +202,7 @@ BodySafetyCallee :: (graph: *Graph, body: BodyReferenceFact, fact: Fact) -> s32 
     }
     return checked
 }
-BodySafetyLocal :: (graph: *Graph, report: *BodySafetyReport, layouts: *Layouts.Report, body: BodyReferenceFact, checked: *s32,
+BodySafetyLocal :: (graph: *Graph, bodies: *BodyReferenceReport, report: *BodySafetyReport, layouts: *Layouts.Report, body: BodyReferenceFact, checked: *s32,
     dependencies: *Vec(BodySafetyDependency), caller: s64) -> bool {
     checked.* = 0
     if body.external || !body.structure_complete || body.incomplete_guard != 0 ||
@@ -191,6 +235,7 @@ BodySafetyLocal :: (graph: *Graph, report: *BodySafetyReport, layouts: *Layouts.
         active := obligation.site.guard
         if obligation.kind == .Mutation { active = BodySafetyWithout(graph, active, BodySafetyMutation(graph, report, body, obligation)) }
         else if obligation.kind == .Layout { active = BodySafetyWithout(graph, active, BodySafetyLayout(graph, report, layouts, obligation)) }
+        else if obligation.kind == .Attribute { active = BodySafetyWithout(graph, active, BodySafetyAttributeCoverage(graph, bodies, obligation)) }
         checked.* = BodySafetyWithout(graph, checked.*, active)
     }
     // Every ordinary call must have a typed invocation, not merely a plain
@@ -252,7 +297,7 @@ CheckReferencedBodySafety :: (graph: *Graph, bodies: *BodyReferenceReport, repor
     invocation_count := graph.invocations.count
     for body, index: bodies.bodies[:] {
         guard: s32
-        if !BodySafetyLocal(graph, report, layouts, body, *guard, *dependencies, index) { return false }
+        if !BodySafetyLocal(graph, bodies, report, layouts, body, *guard, *dependencies, index) { return false }
         if !VecPush(report.checked, BodySafetyFact.{body.procedure, body.specialization, guard}) {
             return Fail(graph, empty, "cannot retain source body safety coverage")
         }
@@ -281,7 +326,7 @@ CheckReferencedBodySafety :: (graph: *Graph, bodies: *BodyReferenceReport, repor
             if guard != report.checked[dependency.caller].guard { report.checked[dependency.caller].guard = guard; changed = true }
         }
     }
-    // Publish only proved Body, Mutation and plain Storage portions. Target
+    // Publish only proved Body, Attribute, Mutation and plain Storage portions. Target
     // ABI, captures, borrows and every uncovered partition remain pending.
     retained: s64 = 0
     for obligation: graph.obligations[:] {
@@ -290,6 +335,8 @@ CheckReferencedBodySafety :: (graph: *Graph, bodies: *BodyReferenceReport, repor
             coverage = BodySafetyCoverage(graph, report, obligation.index, obligation.site.specialization)
         } else if obligation.kind == .Layout {
             coverage = BodySafetyLayoutCoverage(graph, report, layouts, obligation)
+        } else if obligation.kind == .Attribute {
+            coverage = BodySafetyAttributeCoverage(graph, bodies, obligation)
         } else if obligation.kind == .Mutation {
             for body, index: bodies.bodies[:] {
                 active := BodySafetyMutation(graph, report, body, obligation)

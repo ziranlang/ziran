@@ -3213,6 +3213,14 @@ check_program_CheckPrograms_with_buffers(ZirProgram** programs, int32_t count, C
             check_s12_types_S12Post2(&(p));
         }
     }
+    if (buffers->c.failed != 0 || buffers->c.errors != 0) {
+        zir_encoded_foreign_1da7e95f57299ed4____ziran_foreign_110((void*)(buffers->c.bindings));
+        zir_encoded_foreign_1da7e95f57299ed4____ziran_foreign_110((void*)(buffers->c.specializations));
+        zir_encoded_foreign_1da7e95f57299ed4____ziran_foreign_110((void*)(buffers->c.enum_names));
+        int32_t cleanup_return_4 = 0;
+        zir_encoded_foreign_1da7e95f57299ed4____ziran_foreign_110((void*)(checked_cache));
+        return cleanup_return_4;
+    }
     {
         while (true) {
             {
@@ -3234,9 +3242,9 @@ check_program_CheckPrograms_with_buffers(ZirProgram** programs, int32_t count, C
                     zir_encoded_foreign_1da7e95f57299ed4____ziran_foreign_110((void*)(buffers->c.bindings));
                     zir_encoded_foreign_1da7e95f57299ed4____ziran_foreign_110((void*)(buffers->c.specializations));
                     zir_encoded_foreign_1da7e95f57299ed4____ziran_foreign_110((void*)(buffers->c.enum_names));
-                    int32_t cleanup_return_4 = 0;
+                    int32_t cleanup_return_5 = 0;
                     zir_encoded_foreign_1da7e95f57299ed4____ziran_foreign_110((void*)(checked_cache));
-                    return cleanup_return_4;
+                    return cleanup_return_5;
                 }
                 {
                     int32_t p = 0;
@@ -3263,7 +3271,7 @@ check_program_CheckPrograms_with_buffers(ZirProgram** programs, int32_t count, C
                                                 break;
                                             }
                                             ZirFunction* instance = (ZirFunction*)(((size_t)(buffers->c.module->functions) + ((size_t)(f) * sizeof(ZirFunction))));
-                                            if (!(instance->is_specialization != 0) || instance->checked != 0) {
+                                            if (instance->is_template != 0 || instance->checked != 0) {
                                                 check_s12_types_S12Post2(&(f));
                                                 goto zir_loop_continue_70;
                                             }
@@ -3272,9 +3280,9 @@ check_program_CheckPrograms_with_buffers(ZirProgram** programs, int32_t count, C
                                                 zir_encoded_foreign_1da7e95f57299ed4____ziran_foreign_110((void*)(buffers->c.bindings));
                                                 zir_encoded_foreign_1da7e95f57299ed4____ziran_foreign_110((void*)(buffers->c.specializations));
                                                 zir_encoded_foreign_1da7e95f57299ed4____ziran_foreign_110((void*)(buffers->c.enum_names));
-                                                int32_t cleanup_return_5 = 0;
+                                                int32_t cleanup_return_6 = 0;
                                                 zir_encoded_foreign_1da7e95f57299ed4____ziran_foreign_110((void*)(checked_cache));
-                                                return cleanup_return_5;
+                                                return cleanup_return_6;
                                             }
                                             check_s12_types_S12Post2(&(f));
                                         }
@@ -3390,9 +3398,9 @@ check_program_CheckPrograms_with_buffers(ZirProgram** programs, int32_t count, C
         value_239 = !value_240;
     }
     if (value_239) {
-        int32_t cleanup_return_6 = 0;
+        int32_t cleanup_return_7 = 0;
         zir_encoded_foreign_1da7e95f57299ed4____ziran_foreign_110((void*)(checked_cache));
-        return cleanup_return_6;
+        return cleanup_return_7;
     }
     {
         int32_t p = 0;
@@ -3410,9 +3418,9 @@ check_program_CheckPrograms_with_buffers(ZirProgram** programs, int32_t count, C
                     }
                     bool value_241 = zir_foreign_check_program__program_link_NamePrivate((ZirModule*)(((size_t)((programs[p])->modules) + ((size_t)(m) * sizeof(ZirModule)))));
                     if (!(value_241 != false)) {
-                        int32_t cleanup_return_7 = 0;
+                        int32_t cleanup_return_8 = 0;
                         zir_encoded_foreign_1da7e95f57299ed4____ziran_foreign_110((void*)(checked_cache));
-                        return cleanup_return_7;
+                        return cleanup_return_8;
                     }
                     check_s12_types_S12Post2(&(m));
                 }
@@ -3423,19 +3431,19 @@ check_program_CheckPrograms_with_buffers(ZirProgram** programs, int32_t count, C
     zir_foreign_check_program__DeriveEffectClasses(programs, count);
     bool value_242 = zir_foreign_check_program__CheckParallelRegions(programs, count) != 0;
     if (!value_242) {
-        int32_t cleanup_return_8 = 0;
-        zir_encoded_foreign_1da7e95f57299ed4____ziran_foreign_110((void*)(checked_cache));
-        return cleanup_return_8;
-    }
-    bool value_243 = zir_foreign_check_program__CheckLawGates(programs, count) != 0;
-    if (!value_243) {
         int32_t cleanup_return_9 = 0;
         zir_encoded_foreign_1da7e95f57299ed4____ziran_foreign_110((void*)(checked_cache));
         return cleanup_return_9;
     }
-    int32_t cleanup_return_10 = check_program_CheckGenericContracts(programs, count, &(buffers->c), false);
+    bool value_243 = zir_foreign_check_program__CheckLawGates(programs, count) != 0;
+    if (!value_243) {
+        int32_t cleanup_return_10 = 0;
+        zir_encoded_foreign_1da7e95f57299ed4____ziran_foreign_110((void*)(checked_cache));
+        return cleanup_return_10;
+    }
+    int32_t cleanup_return_11 = check_program_CheckGenericContracts(programs, count, &(buffers->c), false);
     zir_encoded_foreign_1da7e95f57299ed4____ziran_foreign_110((void*)(checked_cache));
-    return cleanup_return_10;
+    return cleanup_return_11;
 }
 
 static int32_t

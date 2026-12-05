@@ -53,6 +53,12 @@ NativeIntegers :: (narrow: s32, wide: s64, small: u8) -> s64 {
     return cast(s64)narrow + wide + cast(s64)small
 }
 Action :: #type (value: float64) -> float64;
+#scope_file
+GenericAdjustment :: () -> float64 { return 7 }
+#scope_export
+GenericOffset :: (delta: $T) -> Owned(Action) {
+    return (value: float64) -> float64 { return value + cast(float64)delta + GenericAdjustment() }
+}
 Invoke :: (action: Action, value: float64) -> float64 { return action(value) }
 InvokeOwned :: (action: Owned(Action), value: float64) -> float64 { return action(value) }
 InvokeScoped :: (action: Scoped(Action), value: float64) -> float64 { return action(value) }
@@ -104,7 +110,49 @@ TextAction :: () -> Owned(Domain.Action) {
     label: Text = TextCopy("owned")
     return (value: float64) -> float64 { return value + cast(float64)TextView(label).count }
 }
+GenericOffset :: (delta: $T) -> Owned(Domain.Action) {
+    return (value: float64) -> float64 { return value + cast(float64)delta }
+}
+GenericAdjustment :: () -> float64 { return 100 }
+GenericNested :: (delta: $T) -> Owned(Domain.Action) {
+    return (value: float64) -> float64 {
+        inner: Owned(Domain.Action) = (extra: float64) -> float64 { return extra + cast(float64)delta }
+        return Domain.InvokeOwned(inner, value)
+    }
+}
+GenericRecord :: (record: $R, delta: $T) -> Owned(Domain.Action) {
+    return (value: float64) -> float64 { return value + record.value + cast(float64)delta }
+}
+GenericText :: (label: $T) -> Owned(Domain.Action) {
+    return (value: float64) -> float64 { return value + cast(float64)TextView(label).count }
+}
+GenericScoped :: (initial: $T) -> T {
+    value := initial
+    action: Scoped(Visit) = () { value += 1 }
+    action()
+    return value
+}
+GenericDefault :: (value: $T, action: Transform = (input: float64) -> float64 { return input / cast(float64)size_of(T) }) -> float64 {
+    return action(cast(float64)value)
+}
 Run :: () -> s32 {
+    narrow := GenericOffset(cast(s32)2)
+    wide := GenericOffset(cast(s64)3)
+    imported := Domain.GenericOffset(cast(s32)4)
+    importedWide := Domain.GenericOffset(cast(s64)5)
+    nestedNarrow := GenericNested(cast(s32)6)
+    nestedWide := GenericNested(cast(s64)7)
+    genericRecord := GenericRecord(Holder.{value = 8}, cast(s32)1)
+    modelAction := GenericRecord(Domain.Snapshot(), cast(s64)2)
+    genericLabel: Text = TextCopy("generic")
+    genericText := GenericText(genericLabel)
+    if Domain.InvokeOwned(narrow, 40) != 42 || Domain.InvokeOwned(wide, 39) != 42 ||
+        Domain.InvokeOwned(imported, 31) != 42 || Domain.InvokeOwned(importedWide, 30) != 42 ||
+        Domain.InvokeOwned(nestedNarrow, 36) != 42 || Domain.InvokeOwned(nestedWide, 35) != 42 ||
+        Domain.InvokeOwned(genericRecord, 33) != 42 || Domain.InvokeOwned(modelAction, -2) != Domain.Snapshot().value ||
+        Domain.InvokeOwned(genericText, 35) != 42 { return 20 }
+    if GenericScoped(cast(s32)41) != 42 || GenericScoped(cast(s64)41) != 42 ||
+        GenericDefault(cast(s32)168) != 42 || GenericDefault(cast(s64)336) != 42 { return 21 }
     if literalGlobal(40) != 42 || literalOwned(37) != 42 || literalMultiline(39) != 42 || Apply(literalRecord) != 5 ||
         literalArray[0](41) != 42 || literalArray[1](40) != 42 { return 18 }
     literalSeed = 3
@@ -2214,7 +2262,8 @@ main :: (argc: s32, argv: **u8) -> s32 {
         !LiteralReject(*test, root, "literal_capture_write", "main :: () -> s32 {\n    value: float64 = 1\n    action: Owned(Action) = () -> float64 {\n        value = 2\n        return value\n    }\n    return 0\n}", "callback captures are immutable snapshots") ||
         !LiteralReject(*test, root, "literal_capture_move", "main :: () -> s32 { text: Text = TextCopy(\"owned\"); action: Owned(Action) = () -> float64 { return cast(float64)TextView(text).count }; return cast(s32)TextView(text).count }", "after moving") ||
         !LiteralReject(*test, root, "literal_callback", "Step :: #type (value: float64) -> float64;\nmain :: () -> s32 { action: Step = (value: bool) -> float64 { return 1 }; return 0 }", "does not match slot signature") ||
-        !LiteralReject(*test, root, "literal_polymorphic", "Each :: (value: $T) -> s32 { action: Action = () -> float64 { return 1 }; return 0 }", "procedure literals in polymorphic procedures are not supported yet") ||
+        !LiteralReject(*test, root, "literal_generic_capture_view", "Make :: (text: $T) -> Owned(Action) { return () -> float64 { return cast(float64)text.count } }\nmain :: () -> s32 { action := Make(\"borrowed\"); return 0 }", "callback capture must be a scalar, enum, or owned value without borrowed fields") ||
+        !LiteralReject(*test, root, "literal_generic_callback", "Make :: (value: $T) -> Action { return (argument: bool) -> float64 { return 1 } }\nmain :: () -> s32 { action := Make(cast(s32)1); return 0 }", "does not match slot signature") ||
         !LiteralReject(*test, root, "literal_directive", "main :: () -> s32 { action := #closure zi_closure_1; return 0 }", "unknown expression directive #closure") ||
         !TsxReject(*test, root, "closing", "interface Props { children: string[]; } function Item(props: Props): s32 { return s32(0); } export function main(): s32 { return <Item>text</Other>; }", "TS17002") { return 1 }
     foreign_source := CheckPath(root, "foreign_scoped.zi")

@@ -2180,13 +2180,15 @@ SpecializationName :: (owner: *IR.ZirModule, fn: *IR.ZirFunction, type: *u8, has
 
 #program_export "private_check_specialization_name_for_module"
 SpecializationNameForModule :: (fn: *IR.ZirFunction, type: *u8, hash: u64, out: *u8, size: usize, module_name: *u8) -> bool {
-    if size < 25 { return false }
+    // Literal invokes also name an environment and a cleanup procedure.
+    limit := ifx fn.is_native_arrow != 0 && size > 5 then size - 5 else size
+    if limit < 25 { return false }
     used: usize = 0
     identity := ifx fn.template_original_name[0] != 0 then *fn.template_original_name[0] else *fn.name[0]
     parts: [5]*u8 = .{module_name, CheckCString("_"), identity, CheckCString("_for_"), type}
     for part: parts {
         p := part
-        while p[0] != 0 && used + 24 < size {
+        while p[0] != 0 && used + 24 < limit {
             c := p[0]
             identifier := (c >= #char "a" && c <= #char "z") || (c >= #char "A" && c <= #char "Z") ||
                 (c >= #char "0" && c <= #char "9") || c == #char "_"
@@ -2195,7 +2197,7 @@ SpecializationNameForModule :: (fn: *IR.ZirFunction, type: *u8, hash: u64, out: 
             p = cast(*u8)(cast(usize)p + 1)
         }
     }
-    length := snprintf(cast(*u8)(cast(usize)out + used), size - used, CheckCString("__spec_%016llx"), hash)
+    length := snprintf(cast(*u8)(cast(usize)out + used), limit - used, CheckCString("__spec_%016llx"), hash)
     return length == 23
 }
 

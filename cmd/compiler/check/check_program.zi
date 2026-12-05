@@ -1522,6 +1522,14 @@ CheckPrograms_with_buffers :: (programs: **IR.ZirProgram, count: s32, buffers: *
             S12Post2(*(p))
         }
     }
+    // Failed bodies remain unchecked. Do not revisit them while draining
+    // generated helpers, or continue specializing an already-invalid graph.
+    if buffers.c.failed != 0 || buffers.c.errors != 0 {
+        CompilerFree(cast(*void)buffers.c.bindings)
+        CompilerFree(cast(*void)buffers.c.specializations)
+        CompilerFree(cast(*void)buffers.c.enum_names)
+        return 0
+    }
     {
         while check_loop_110 := true {
             pending: s32 = (((buffers).c).specialization_count + ((buffers).c).enum_name_count)
@@ -1545,7 +1553,7 @@ CheckPrograms_with_buffers :: (programs: **IR.ZirProgram, count: s32, buffers: *
                                 f: s32 = 0
                                 while check_loop_113 := (f < (((buffers).c).module).function_count) {
                                     instance: *IR.ZirFunction = cast(*IR.ZirFunction)(cast(usize)((((buffers).c).module).functions) + cast(usize)(f) * size_of(IR.ZirFunction))
-                                    if (!((instance).is_specialization != 0) || ((instance).checked != 0)) {
+                                    if instance.is_template != 0 || instance.checked != 0 {
                                         S12Post2(*(f))
                                         continue check_loop_113
                                     }

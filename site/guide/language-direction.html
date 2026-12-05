@@ -243,7 +243,10 @@ ownership, borrow and escape rules as native TypeScript arrows, and lower to
 the same checked closure IR, so source and saved IR behave alike on every
 target. File-scope initializers can contain noncapturing literals, including
 record and array members; references to globals read their current storage.
-Literals in polymorphic procedures and record field defaults remain unsupported.
+Literals in polymorphic procedures inherit the enclosing type binders. Each
+specialization checks its concrete body and capture layout independently,
+including nested literals and literals in parameter defaults. Record field
+defaults remain unsupported.
 Procedure type results are checked across the portable runtime and generated
 targets. <code>#c_call</code> procedure types use C callback pointers in native C
 output and may be stored in native records. A named Ziran function with

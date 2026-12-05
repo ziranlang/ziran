@@ -1215,12 +1215,12 @@ check_function_check_function_with_buffers(Checker* c, ZirFunction* fn, CheckFun
     }
     if (!(c->fn->from_ir != 0)) {
         check_function_StructureFunction(c->fn, c->module);
-        if (zir_foreign_check_function__bind_literal_environment(c->fn, c->module) == 0) {
-            Checker* value_21 = c;
-            ZirSourceSpan value_22 = fn->span;
-            zir_foreign_check_function__error(value_21, value_22, check_types_CheckCString(StringLiteral("cannot bind procedure literal captures")), &(fn->name[0]));
-            return 0;
-        }
+    }
+    if (zir_foreign_check_function__bind_literal_environment(c->fn, c->module) == 0) {
+        Checker* value_21 = c;
+        ZirSourceSpan value_22 = fn->span;
+        zir_foreign_check_function__error(value_21, value_22, check_types_CheckCString(StringLiteral("cannot bind procedure literal captures")), &(fn->name[0]));
+        return 0;
     }
     bool value_23 = zir_foreign_check_function__reserve_compound_constants(c->module, c->fn) != 0;
     if (!value_23) {
@@ -2428,8 +2428,8 @@ private_check_check_template_declaration(Checker* c, ZirFunction* fn)
     ZirParameters* parameters = zir_foreign_check_function__ParametersOf(check_function_FunctionArgs(fn));
     int32_t count = parameters->count;
     int32_t binders = 0;
-    bool contextual = (fn->default_template)[0] != 0;
-    bool value_6 = contextual;
+    bool contextual_default = (fn->default_template)[0] != 0;
+    bool value_6 = contextual_default;
     bool value_7 = value_6;
     if (value_7) {
         ZirFunction* value_8 = check_generic_DefaultTemplate(c->module, fn);
@@ -2441,28 +2441,42 @@ private_check_check_template_declaration(Checker* c, ZirFunction* fn)
         zir_foreign_check_function__Diagnostic(value_9, value_10, check_types_CheckCString(StringLiteral("generic default has no matching declaration context")));
         return 0;
     }
-    int32_t value_11 = 0;
+    bool contextual_literal = fn->is_native_arrow != 0;
+    bool value_11 = contextual_literal;
+    bool value_12 = value_11;
+    if (value_12) {
+        ZirFunction* value_13 = check_generic_LiteralTemplate(c->module, fn);
+        value_12 = (value_13 == ((void *)0));
+    }
+    if (value_12) {
+        ZirSourceSpan value_14 = fn->span;
+        uint8_t* value_15 = check_types_CheckCString(StringLiteral("check.template"));
+        zir_foreign_check_function__Diagnostic(value_14, value_15, check_types_CheckCString(StringLiteral("generic literal has no matching declaration context")));
+        return 0;
+    }
+    bool contextual = contextual_default || contextual_literal;
+    int32_t value_16 = 0;
     if (count > 0 || contextual) {
-        value_11 = 1;
+        value_16 = 1;
     }
-    int32_t valid = value_11;
-    uint64_t value_12 = 0;
+    int32_t valid = value_16;
+    uint64_t value_17 = 0;
     if (count >= 64) {
-        value_12 = 18446744073709551615ULL;
+        value_17 = 18446744073709551615ULL;
     } else {
-        value_12 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(count)), 64))) - UINT64_C(1));
+        value_17 = (uint64_t)((uint64_t)((ZiShl64(1ULL, (uint64_t)((uint64_t)(count)), 64))) - UINT64_C(1));
     }
-    uint64_t allowed_using = value_12;
-    bool value_13 = valid != 0;
-    if (value_13) {
-        uint64_t value_14 = (uint64_t)((uint64_t)(fn->using_parameters) & (uint64_t)(((uint64_t)~(uint64_t)allowed_using)));
-        value_13 = (value_14 == 0ULL);
+    uint64_t allowed_using = value_17;
+    bool value_18 = valid != 0;
+    if (value_18) {
+        uint64_t value_19 = (uint64_t)((uint64_t)(fn->using_parameters) & (uint64_t)(((uint64_t)~(uint64_t)allowed_using)));
+        value_18 = (value_19 == 0ULL);
     }
-    int32_t value_15 = 0;
-    if (value_13) {
-        value_15 = 1;
+    int32_t value_20 = 0;
+    if (value_18) {
+        value_20 = 1;
     }
-    valid = value_15;
+    valid = value_20;
     {
         int32_t i = 0;
         while (true) {
@@ -2478,11 +2492,11 @@ private_check_check_template_declaration(Checker* c, ZirFunction* fn)
                 }
                 int32_t prefix = zir_foreign_check_function__TemplateBinderPrefix(type);
                 if (prefix >= 0) {
-                    size_t value_16 = (size_t)((uint8_t*)(((size_t)(type) + ((size_t)(prefix) * sizeof(uint8_t))))) + ((size_t)(1LL) * sizeof(uint8_t));
-                    uint8_t* value_17 = (uint8_t*)(value_16);
-                    size_t value_18 = (size_t)((uint8_t*)(((size_t)(type) + ((size_t)(prefix) * sizeof(uint8_t))))) + ((size_t)(1LL) * sizeof(uint8_t));
-                    size_t value_19 = zir_encoded_foreign_b46ba6c37d6368b0____ziran_foreign_90((uint8_t*)(value_18));
-                    if (zir_foreign_check_function__TemplateParameterIndex((uint8_t*)(&(fn->template_param)), value_17, (size_t)((uint64_t)(value_19))) < 0) {
+                    size_t value_21 = (size_t)((uint8_t*)(((size_t)(type) + ((size_t)(prefix) * sizeof(uint8_t))))) + ((size_t)(1LL) * sizeof(uint8_t));
+                    uint8_t* value_22 = (uint8_t*)(value_21);
+                    size_t value_23 = (size_t)((uint8_t*)(((size_t)(type) + ((size_t)(prefix) * sizeof(uint8_t))))) + ((size_t)(1LL) * sizeof(uint8_t));
+                    size_t value_24 = zir_encoded_foreign_b46ba6c37d6368b0____ziran_foreign_90((uint8_t*)(value_23));
+                    if (zir_foreign_check_function__TemplateParameterIndex((uint8_t*)(&(fn->template_param)), value_22, (size_t)((uint64_t)(value_24))) < 0) {
                         valid = 0;
                     } else {
                         check_s12_types_S12Post2(&(binders));
@@ -2490,24 +2504,24 @@ private_check_check_template_declaration(Checker* c, ZirFunction* fn)
                     if ((int32_t)((int8_t)(type[0])) == 91 && (int32_t)((int8_t)(type[1])) != 93) {
                         int32_t capacity = 0;
                         if (zir_foreign_check_function__array_capacity(c->module, type, &(capacity)) != 1) {
-                            ZirSourceSpan value_20 = fn->span;
-                            uint8_t* value_21 = check_types_CheckCString(StringLiteral("check.template"));
-                            zir_foreign_check_function__Diagnostic(value_20, value_21, check_types_CheckCString(StringLiteral("polymorphic array parameter needs a resolved capacity")));
+                            ZirSourceSpan value_25 = fn->span;
+                            uint8_t* value_26 = check_types_CheckCString(StringLiteral("check.template"));
+                            zir_foreign_check_function__Diagnostic(value_25, value_26, check_types_CheckCString(StringLiteral("polymorphic array parameter needs a resolved capacity")));
                             return 0;
                         }
                     }
                 } else {
-                    uint8_t* value_22 = zir_encoded_foreign_b46ba6c37d6368b0____ziran_foreign_87(type, 36);
-                    if (value_22 != (uint8_t*)(((void *)0))) {
-                        uint8_t* value_23 = zir_encoded_foreign_b46ba6c37d6368b0____ziran_foreign_87(type, 40);
-                        bool value_24 = value_23 == (uint8_t*)(((void *)0));
-                        bool value_25 = value_24;
-                        if (!value_25) {
-                            uint8_t* value_26 = zir_encoded_foreign_b46ba6c37d6368b0____ziran_foreign_87(type, 36);
-                            bool value_27 = value_26 < zir_encoded_foreign_b46ba6c37d6368b0____ziran_foreign_87(type, 40);
-                            value_25 = value_27;
+                    uint8_t* value_27 = zir_encoded_foreign_b46ba6c37d6368b0____ziran_foreign_87(type, 36);
+                    if (value_27 != (uint8_t*)(((void *)0))) {
+                        uint8_t* value_28 = zir_encoded_foreign_b46ba6c37d6368b0____ziran_foreign_87(type, 40);
+                        bool value_29 = value_28 == (uint8_t*)(((void *)0));
+                        bool value_30 = value_29;
+                        if (!value_30) {
+                            uint8_t* value_31 = zir_encoded_foreign_b46ba6c37d6368b0____ziran_foreign_87(type, 36);
+                            bool value_32 = value_31 < zir_encoded_foreign_b46ba6c37d6368b0____ziran_foreign_87(type, 40);
+                            value_30 = value_32;
                         }
-                        if (value_25) {
+                        if (value_30) {
                             valid = 0;
                         } else {
                             check_s12_types_S12Post2(&(binders));
@@ -2521,9 +2535,9 @@ private_check_check_template_declaration(Checker* c, ZirFunction* fn)
         zir_loop_break_1: ;
     }
     if (!(valid != 0) || (binders == 0 && !contextual)) {
-        ZirSourceSpan value_28 = fn->span;
-        uint8_t* value_29 = check_types_CheckCString(StringLiteral("check.template"));
-        zir_foreign_check_function__Diagnostic(value_28, value_29, check_types_CheckCString(StringLiteral("polymorphic procedure requires a direct $Type parameter")));
+        ZirSourceSpan value_33 = fn->span;
+        uint8_t* value_34 = check_types_CheckCString(StringLiteral("check.template"));
+        zir_foreign_check_function__Diagnostic(value_33, value_34, check_types_CheckCString(StringLiteral("polymorphic procedure requires a direct $Type parameter")));
         return 0;
     }
     if (zir_foreign_check_function__ProcedureHasInsert(fn) != 0) {
@@ -2537,9 +2551,9 @@ private_check_check_template_declaration(Checker* c, ZirFunction* fn)
                 break;
             }
             if ((int32_t)(((ZirStmtKind)((fn->stmts[i]).kind))) == 0 || (int32_t)(((ZirStmtKind)((fn->stmts[i]).kind))) == 8) {
-                ZirSourceSpan value_30 = (fn->stmts[i]).span;
-                uint8_t* value_31 = check_types_CheckCString(StringLiteral("check.template"));
-                zir_foreign_check_function__Diagnostic(value_30, value_31, check_types_CheckCString(StringLiteral("unsupported statement in polymorphic procedure")));
+                ZirSourceSpan value_35 = (fn->stmts[i]).span;
+                uint8_t* value_36 = check_types_CheckCString(StringLiteral("check.template"));
+                zir_foreign_check_function__Diagnostic(value_35, value_36, check_types_CheckCString(StringLiteral("unsupported statement in polymorphic procedure")));
                 return 0;
             }
             check_s12_types_S12Post2(&(i));
@@ -2553,9 +2567,9 @@ private_check_check_template_declaration(Checker* c, ZirFunction* fn)
                 break;
             }
             if ((int32_t)(((ZirExprKind)((fn->exprs[i]).kind))) == 0) {
-                ZirSourceSpan value_32 = (fn->exprs[i]).span;
-                uint8_t* value_33 = check_types_CheckCString(StringLiteral("check.template"));
-                zir_foreign_check_function__Diagnostic(value_32, value_33, check_types_CheckCString(StringLiteral("unsupported expression in polymorphic procedure")));
+                ZirSourceSpan value_37 = (fn->exprs[i]).span;
+                uint8_t* value_38 = check_types_CheckCString(StringLiteral("check.template"));
+                zir_foreign_check_function__Diagnostic(value_37, value_38, check_types_CheckCString(StringLiteral("unsupported expression in polymorphic procedure")));
                 return 0;
             }
             check_s12_types_S12Post2(&(i));
@@ -2568,35 +2582,35 @@ private_check_check_template_declaration(Checker* c, ZirFunction* fn)
             if (!check_loop_27) {
                 break;
             }
-            ZirStmt* value_34 = (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(i) * sizeof(ZirStmt))));
-            int32_t value_35 = 0;
+            ZirStmt* value_39 = (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(i) * sizeof(ZirStmt))));
+            int32_t value_40 = 0;
             {
-                ZirStmt* value_37 = value_34;
-                bool value_38 = (int32_t)(((ZirStmtKind)(value_37->kind))) == 1 && ((uint8_t*)value_37->names.assembly_text) != ((void *)0);
-                int32_t value_39 = 0;
-                if (value_38 && value_37->names.assembly_text[0] != 0) {
-                    value_39 = 1;
+                ZirStmt* value_42 = value_39;
+                bool value_43 = (int32_t)(((ZirStmtKind)(value_42->kind))) == 1 && ((uint8_t*)value_42->names.assembly_text) != ((void *)0);
+                int32_t value_44 = 0;
+                if (value_43 && value_42->names.assembly_text[0] != 0) {
+                    value_44 = 1;
                 }
-                value_35 = value_39;
+                value_40 = value_44;
             }
-            bool value_40 = value_35 != 0;
-            if (!value_40) {
-                bool value_41 = (int32_t)((int8_t)(((uint8_t*)(fn->stmts[i]).text)[0])) == 35;
-                bool value_42 = value_41;
-                if (value_42) {
-                    uint8_t* value_43 = (uint8_t*)(fn->stmts[i]).text;
-                    bool value_44 = zir_foreign_check_function__starts_word(value_43, check_types_CheckCString(StringLiteral("#asm"))) != 0;
-                    value_42 = value_44;
+            bool value_45 = value_40 != 0;
+            if (!value_45) {
+                bool value_46 = (int32_t)((int8_t)(((uint8_t*)(fn->stmts[i]).text)[0])) == 35;
+                bool value_47 = value_46;
+                if (value_47) {
+                    uint8_t* value_48 = (uint8_t*)(fn->stmts[i]).text;
+                    bool value_49 = zir_foreign_check_function__starts_word(value_48, check_types_CheckCString(StringLiteral("#asm"))) != 0;
+                    value_47 = value_49;
                 }
-                value_40 = value_42;
+                value_45 = value_47;
             }
-            bool value_45 = value_40;
-            bool value_46 = value_45;
-            if (value_46) {
-                bool value_47 = zir_foreign_check_function__CheckAssemblyBlock(fn, i, 0, (void *)0) != 0;
-                value_46 = !value_47;
+            bool value_50 = value_45;
+            bool value_51 = value_50;
+            if (value_51) {
+                bool value_52 = zir_foreign_check_function__CheckAssemblyBlock(fn, i, 0, (void *)0) != 0;
+                value_51 = !value_52;
             }
-            if (value_46) {
+            if (value_51) {
                 return 0;
             }
             check_s12_types_S12Post2(&(i));

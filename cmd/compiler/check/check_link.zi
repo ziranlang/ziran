@@ -26,6 +26,8 @@ CanonicalRecordArguments :: (module: *IR.ZirModule, owner: *IR.ZirModule, generi
 KeepName :: (text: *u8) -> *u8 #foreign compiler "KeepName";
 KeepParameters :: (text: *u8) -> *u8 #foreign compiler "KeepParameters";
 ModuleAddFunction :: (module: *IR.ZirModule, name: *u8, args: *u8, return_type: *u8, exported: s32, span: IR.ZirSourceSpan) -> *IR.ZirFunction #foreign compiler "ModuleAddFunction";
+SymbolLookupsChanged :: () #foreign compiler "SymbolLookupsChanged";
+queue_specialization :: (c: *State.Checker, owner: *IR.ZirModule, instance_owner: *IR.ZirModule, fn: *IR.ZirFunction, type: *u8, name: *u8, name_size: usize, span: IR.ZirSourceSpan) -> s32 #foreign compiler "private_check_queue_specialization";
 ModuleAddDefine :: (module: *IR.ZirModule, name: *u8, value: *u8, span: IR.ZirSourceSpan) -> *IR.ZirDefine #foreign compiler "ModuleAddDefine";
 ModuleAddImport :: (module: *IR.ZirModule, kind: IR.ZirImportKind, name: *u8, target: *u8, signature: *u8, required: s32, span: IR.ZirSourceSpan) -> *IR.ZirImport #foreign compiler "ModuleAddImport";
 ModuleAddType :: (module: *IR.ZirModule, name: *u8, span: IR.ZirSourceSpan) -> *IR.ZirType #foreign compiler "ModuleAddType";
@@ -1145,6 +1147,9 @@ relocate_template_constant :: (owner: *IR.ZirModule, template_owner: *IR.ZirModu
 
 #scope_file
 instantiate_specializations_with_buffers :: (checker: *State.Checker, buffers: *InstantiateSpecializationsBuffers) -> s32 {
+    // Appending instances can move their module's function array. There is no
+    // current body while draining requests; each request carries its call site.
+    checker.fn = null
     {
         request_index: s32 = 0
         while check_loop_179 := (request_index < (checker).specialization_count) {
@@ -1170,9 +1175,9 @@ instantiate_specializations_with_buffers :: (checker: *State.Checker, buffers: *
             copy_text(*instance.template_name[0], cast(usize)IR.ZIR_NAME_MAX, identity)
             (instance).is_specialization = 1
             instance.modify_predicate = null
-            (instance).is_public = 1
+            (instance).is_public = ifx buffers.original.is_native_arrow != 0 then 0 else 1
             (instance).is_package_private = 0
-            (instance).is_file_private = 0
+            (instance).is_file_private = ifx buffers.original.is_native_arrow != 0 then 1 else 0
             (instance).exported = 0
             if (owner != template_owner) {
                 (instance).span = (request).call_span
@@ -1202,7 +1207,8 @@ instantiate_specializations_with_buffers :: (checker: *State.Checker, buffers: *
                 memcpy(cast(*void)((instance).exprs), cast(*void)(((buffers).original).exprs), cast(usize)((cast(u64)(cast(usize)((instance).expr_count)) * cast(u64)size_of(IR.ZirExpr))))
             }
             parameter: *u8 = cast(*u8)(*(((buffers).original).template_param))
-            concrete: *u8 = cast(*u8)(*(((request).type).items))
+            // A literal can enqueue more requests and grow the request array.
+            concrete := KeepName(cast(*u8)(*(((request).type).items)))
             if (((((!(template_parameters_at_use(owner, template_owner, *((buffers).original), CheckCString(""), cast(**u8)(cast(*void)*((instance).args_text))) != 0) || !(template_type_at_use(owner, template_owner, *((buffers).original), CheckCString(""), cast(*u8)(*((instance).return_type)), cast(usize)(cast(u64)size_of(S12Array128_u8))) != 0)) || !(substitute_parameters(cast(**u8)(cast(*void)*((instance).args_text)), parameter, concrete) != 0)) || !(substitute_parameters(cast(**u8)(cast(*void)*((instance).default_args_text)), parameter, concrete) != 0)) || !(substitute_field(cast(*u8)(*((instance).return_type)), cast(usize)(cast(u64)size_of(S12Array128_u8)), parameter, concrete) != 0)) || !(normalize_function_arrays(owner, instance) != 0)) {
                 return 0
             }
@@ -1231,6 +1237,14 @@ instantiate_specializations_with_buffers :: (checker: *State.Checker, buffers: *
                 x: s32 = 0
                 while check_loop_181 := (x < (instance).expr_count) {
                     expression: *IR.ZirExpr = cast(*IR.ZirExpr)(cast(usize)((instance).exprs) + cast(usize)(x) * size_of(IR.ZirExpr))
+                    if expression.kind == .OWNED_LAMBDA {
+                        body := Generic.LiteralBody(template_owner, *buffers.original, expression)
+                        if body == null { return 0 }
+                        name: [IR.ZIR_NAME_MAX]u8
+                        if queue_specialization(checker, template_owner, owner, body, concrete,
+                            *name[0], size_of(type_of(name)), instance.span) == 0 { return 0 }
+                        expression.name = KeepName(*name[0])
+                    }
                     if owner != template_owner && !relocate_template_constant(owner, template_owner, *buffers.original, instance, x, expression_owners[x]) { return 0 }
                     type_storage_1_value: S12Array128_u8
                     type_storage_1 := *type_storage_1_value
@@ -1305,6 +1319,18 @@ instantiate_specializations_with_buffers :: (checker: *State.Checker, buffers: *
                     }
                     S12Post2(*(x))
                 }
+            }
+            if buffers.original.is_native_arrow != 0 {
+                name: [IR.ZIR_NAME_MAX]u8
+                written := snprintf(*name[0], size_of(type_of(name)), CheckCString("%s_drop"), *instance.name[0])
+                if written < 0 || cast(usize)written >= size_of(type_of(name)) { return 0 }
+                span := instance.span
+                release := ModuleAddFunction(owner, *name[0], CheckCString("__tsx_state: *u8"), CheckCString("void"), 0, span)
+                if release == null { return 0 }
+                release.from_ir = 1
+                release.is_public = 0
+                release.is_file_private = 1
+                SymbolLookupsChanged()
             }
             S12Post2(*(request_index))
         }

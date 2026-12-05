@@ -93,7 +93,12 @@ private or shadowed in a consuming module. The reference survives inference,
 package rebinding and serialization; it does not export the declaring name.
 These references are internal to checked IR; source obtains such types through
 inference or `type_of` on an accessible value.
-Checked snapshots use revision 5 and parser snapshots use revision 3.
+Format 87 retains explicit literal-body edges in generic declarations. Each
+edge names a private body in the same lexical file with the same type binders;
+the reader rejects orphaned bodies and mismatched contexts. Specialization
+creates concrete invoke and cleanup functions before checking their captures.
+Concrete executable bodies cannot retain unresolved literal edges.
+Checked snapshots use revision 6 and parser snapshots use revision 4.
 
 Architecture-specific `#asm` metadata accompanies the checked portable body.
 C and Go can select supported variants; ZX uses the portable body. See

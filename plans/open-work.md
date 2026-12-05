@@ -77,9 +77,9 @@ line when the work lands. Keep detail in the referenced plan.
   (ASSEMBLY/README.md); then measure
   the Records kernel against C on Alpha (receipt
   wasm-tier-alpha-2026-11-15-native.json).
-- Procedure literals in polymorphic procedure bodies and record field defaults
-  (record defaults themselves are unsupported today). Test: add those
-  positions to the `.zi` closure module in `tests/native_tsx_cases.zi` on C,
+- Record field defaults, including procedure literals (record defaults
+  themselves are unsupported today). Test: add those positions to the
+  `.zi` closure module in `tests/native_tsx_cases.zi` on C,
   Go, the engine, native and Wasm from source and saved IR.
 - Metaprogramming gaps: generated local procedure declarations and literals
   inside a procedure-body `#insert` (index-based function handles through the
@@ -140,6 +140,11 @@ runs natively.
   native, including renamed and open imports with requester-specific package access.
   Native C and Go preserve ordinary file-private bare-import calls and procedure
   values from source and saved IR, including the callee scope during C inlining.
+  Generic procedure literals execute on the native and portable targets, but
+  `zi2ts --module` still rejects their symbolic closure expressions. Extend the
+  generic contract and source renderer with lexical capture relationships;
+  test source/saved projection and the TS/Ziran fixpoint in
+  `tests/zx_lowered_parity_cases.zi`.
   Preserve
   authored build conditions and their branches through source export and
   re-import; a single configured checked graph cannot recover its discarded

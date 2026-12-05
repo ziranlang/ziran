@@ -1276,30 +1276,31 @@ parse_declaration_add_default_helpers_with_buffers(ZirProgram* program, ZirModul
                             if (value_73) {
                                 String value_74 = parse_declaration_declaration_text(value);
                                 bool value_75 = declaration_UsesTypeParameter(value_74, parse_declaration_declaration_text(&(function->template_param[0])));
-                                value_73 = value_75;
+                                bool value_76 = value_75 || source_ContainsDirective(parse_declaration_declaration_text(value), StringLiteral("#closure"));
+                                value_73 = value_76;
                             }
                             bool contextual = value_73;
-                            bool value_76 = function->is_template != 0 && !contextual;
-                            bool value_77 = value_76;
-                            if (value_77) {
-                                bool value_78 = zir_foreign_parse_declaration__InferExpressionType(module, value, span, (uint8_t*)(result_type_storage_4), sizeof(ParserArray128_u8)) == 0;
-                                bool value_79 = value_78;
-                                if (!value_79) {
-                                    uint8_t* value_80 = (uint8_t*)(result_type_storage_4);
-                                    bool value_81 = zir_foreign_parse_declaration__strcmp(value_80, parse_types_ParserCString(StringLiteral("void"))) == 0;
-                                    value_79 = value_81;
+                            bool value_77 = function->is_template != 0 && !contextual;
+                            bool value_78 = value_77;
+                            if (value_78) {
+                                bool value_79 = zir_foreign_parse_declaration__InferExpressionType(module, value, span, (uint8_t*)(result_type_storage_4), sizeof(ParserArray128_u8)) == 0;
+                                bool value_80 = value_79;
+                                if (!value_80) {
+                                    uint8_t* value_81 = (uint8_t*)(result_type_storage_4);
+                                    bool value_82 = zir_foreign_parse_declaration__strcmp(value_81, parse_types_ParserCString(StringLiteral("void"))) == 0;
+                                    value_80 = value_82;
                                 }
-                                bool value_82 = value_79;
-                                if (!value_82) {
-                                    uint8_t* value_83 = (uint8_t*)(result_type_storage_4);
-                                    bool value_84 = zir_foreign_parse_declaration__strcmp(value_83, parse_types_ParserCString(StringLiteral("null"))) == 0;
-                                    value_82 = value_84;
+                                bool value_83 = value_80;
+                                if (!value_83) {
+                                    uint8_t* value_84 = (uint8_t*)(result_type_storage_4);
+                                    bool value_85 = zir_foreign_parse_declaration__strcmp(value_84, parse_types_ParserCString(StringLiteral("null"))) == 0;
+                                    value_83 = value_85;
                                 }
-                                value_77 = value_82;
+                                value_78 = value_83;
                             }
-                            if (value_77) {
-                                ZirSourceSpan value_85 = span;
-                                zir_foreign_parse_declaration__die_at(value_85, parse_types_ParserCString(StringLiteral("cannot resolve polymorphic default in declaration scope: %s")), &(function->name[0]));
+                            if (value_78) {
+                                ZirSourceSpan value_86 = span;
+                                zir_foreign_parse_declaration__die_at(value_86, parse_types_ParserCString(StringLiteral("cannot resolve polymorphic default in declaration scope: %s")), &(function->name[0]));
                                 abort();
                             }
                             ParserArray128_u8 template_parameters = {0};
@@ -1313,18 +1314,18 @@ parse_declaration_add_default_helpers_with_buffers(ZirProgram* program, ZirModul
                                 while (source[0] != 0) {
                                     if (source[0] != 36) {
                                         if (used + 1 >= sizeof(ParserArray128_u8)) {
-                                            ZirSourceSpan value_86 = span;
-                                            zir_foreign_parse_declaration__die_at(value_86, parse_types_ParserCString(StringLiteral("generic default parameter type exceeds size limit")));
+                                            ZirSourceSpan value_87 = span;
+                                            zir_foreign_parse_declaration__die_at(value_87, parse_types_ParserCString(StringLiteral("generic default parameter type exceeds size limit")));
                                             abort();
                                         }
-                                        uint8_t* value_87 = &(result[used]);
-                                        (*value_87) = source[0];
+                                        uint8_t* value_88 = &(result[used]);
+                                        (*value_88) = source[0];
                                         used = used + 1;
                                     }
                                     source = &(source[1]);
                                 }
-                                uint8_t* value_88 = &(result[used]);
-                                (*value_88) = 0;
+                                uint8_t* value_89 = &(result[used]);
+                                (*value_89) = 0;
                             }
                             zir_foreign_parse_declaration__FunctionDefaultHelperName(function, i, (uint8_t*)(&((helper_name_storage_3[0]).items)), (size_t)(sizeof(ParserArray128_u8)));
                             {
@@ -1334,45 +1335,45 @@ parse_declaration_add_default_helpers_with_buffers(ZirProgram* program, ZirModul
                                     if (!loop_12) {
                                         break;
                                     }
-                                    bool value_89 = zir_foreign_parse_declaration__strcmp((uint8_t*)(&((module->functions[f]).name)), (uint8_t*)(&((helper_name_storage_3[0]).items))) != 0;
-                                    if (!value_89) {
-                                        ZirSourceSpan value_90 = span;
-                                        zir_foreign_parse_declaration__die_at(value_90, parse_types_ParserCString(StringLiteral("default helper name conflicts with a procedure")));
+                                    bool value_90 = zir_foreign_parse_declaration__strcmp((uint8_t*)(&((module->functions[f]).name)), (uint8_t*)(&((helper_name_storage_3[0]).items))) != 0;
+                                    if (!value_90) {
+                                        ZirSourceSpan value_91 = span;
+                                        zir_foreign_parse_declaration__die_at(value_91, parse_types_ParserCString(StringLiteral("default helper name conflicts with a procedure")));
                                         abort();
                                     }
                                     parse_s14_types_S14ParserPost1(&(f));
                                 }
                             }
-                            uint8_t* value_91 = parse_types_ParserCString(StringLiteral("return %s"));
-                            int32_t written = zir_foreign_parse_declaration__snprintf((uint8_t*)(&(buffers->body.items)), (size_t)(sizeof(ParserArray4096_u8)), value_91, value);
+                            uint8_t* value_92 = parse_types_ParserCString(StringLiteral("return %s"));
+                            int32_t written = zir_foreign_parse_declaration__snprintf((uint8_t*)(&(buffers->body.items)), (size_t)(sizeof(ParserArray4096_u8)), value_92, value);
                             if (written < 0 || (size_t)(written) >= (size_t)(sizeof(ParserArray4096_u8))) {
-                                ZirSourceSpan value_92 = span;
-                                zir_foreign_parse_declaration__die_at(value_92, parse_types_ParserCString(StringLiteral("default parameter expression is too long")));
+                                ZirSourceSpan value_93 = span;
+                                zir_foreign_parse_declaration__die_at(value_93, parse_types_ParserCString(StringLiteral("default parameter expression is too long")));
                                 abort();
                             }
-                            ZirModule* value_93 = module;
-                            uint8_t* value_94 = parse_types_ParserCString(StringLiteral(""));
-                            ZirFunction* helper = zir_foreign_parse_declaration__ModuleAddFunction(value_93, (uint8_t*)(&((helper_name_storage_3[0]).items)), value_94, (uint8_t*)(&((result_type_storage_4[0]).items)), 0, span);
+                            ZirModule* value_94 = module;
+                            uint8_t* value_95 = parse_types_ParserCString(StringLiteral(""));
+                            ZirFunction* helper = zir_foreign_parse_declaration__ModuleAddFunction(value_94, (uint8_t*)(&((helper_name_storage_3[0]).items)), value_95, (uint8_t*)(&((result_type_storage_4[0]).items)), 0, span);
                             if (helper == (ZirFunction*)(((void *)0))) {
                                 zir_foreign_parse_declaration__die(parse_types_ParserCString(StringLiteral("out of memory creating default argument helper")));
                                 abort();
                             }
-                            int32_t* value_95 = &(helper->is_public);
-                            (*value_95) = is_public;
-                            int32_t* value_96 = &(helper->is_file_private);
-                            (*value_96) = is_file_private;
-                            int32_t* value_97 = &(helper->is_package_private);
-                            (*value_97) = is_package_private;
+                            int32_t* value_96 = &(helper->is_public);
+                            (*value_96) = is_public;
+                            int32_t* value_97 = &(helper->is_file_private);
+                            (*value_97) = is_file_private;
+                            int32_t* value_98 = &(helper->is_package_private);
+                            (*value_98) = is_package_private;
                             if (contextual) {
-                                int32_t* value_98 = &(helper->is_template);
-                                (*value_98) = 1;
-                                int32_t* value_99 = &(helper->default_parameter);
-                                (*value_99) = i;
+                                int32_t* value_99 = &(helper->is_template);
+                                (*value_99) = 1;
+                                int32_t* value_100 = &(helper->default_parameter);
+                                (*value_100) = i;
                                 zir_foreign_parse_declaration__copy_text(&(helper->template_param[0]), sizeof(ParserArray128_u8), &(template_parameters.items[0]));
                                 zir_foreign_parse_declaration__copy_text(&(helper->default_template[0]), sizeof(ParserArray128_u8), &(template_name.items[0]));
                             }
-                            ZirStmt* value_100 = zir_foreign_parse_declaration__FunctionAddStmt(helper, (ZirStmtKind)(10), (uint8_t*)(&(buffers->body.items)), span);
-                            if (value_100 == (ZirStmt*)(((void *)0))) {
+                            ZirStmt* value_101 = zir_foreign_parse_declaration__FunctionAddStmt(helper, (ZirStmtKind)(10), (uint8_t*)(&(buffers->body.items)), span);
+                            if (value_101 == (ZirStmt*)(((void *)0))) {
                                 zir_foreign_parse_declaration__die(parse_types_ParserCString(StringLiteral("out of memory creating default argument body")));
                                 abort();
                             }
@@ -1382,8 +1383,8 @@ parse_declaration_add_default_helpers_with_buffers(ZirProgram* program, ZirModul
                     }
                     zir_loop_break_8: ;
                 }
-                int32_t* value_101 = &((module->functions[fi]).default_helpers_created);
-                (*value_101) = 1;
+                int32_t* value_102 = &((module->functions[fi]).default_helpers_created);
+                (*value_102) = 1;
                 zir_foreign_parse_declaration__CompilerFree((void*)(parameters));
                 zir_foreign_parse_declaration__CompilerFree((void*)(defaults));
                 parse_s14_types_S14ParserPost1(&(fi));

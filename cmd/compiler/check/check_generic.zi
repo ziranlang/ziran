@@ -29,6 +29,43 @@ DefaultTemplate :: (module: *IR.ZirModule, helper: *IR.ZirFunction) -> *IR.ZirFu
     return null
 }
 
+// A generic literal is an explicit edge to a private body in the same lexical
+// file. The body inherits exactly the enclosing declaration's type binders.
+LiteralBody :: (module: *IR.ZirModule, parent: *IR.ZirFunction, expression: *IR.ZirExpr) -> *IR.ZirFunction {
+    if module == null || parent == null || expression == null || parent.is_template == 0 ||
+        expression.kind != .OWNED_LAMBDA || expression.first_child != -1 ||
+        expression.left != -1 || expression.right != -1 || expression.third != -1 { return null }
+    owner: *IR.ZirModule = null
+    body: *IR.ZirFunction = null
+    if Services.ResolveFunction(module, expression.name, Services.SpanPath(parent.span), *owner, *body) != 1 ||
+        owner != module || body == null || body == parent || body.is_native_arrow != 1 ||
+        body.is_template != 1 || body.is_file_private != 1 || body.is_public != 0 ||
+        body.capture_environment[0] != 0 || View(*body.template_param[0]) != View(*parent.template_param[0]) ||
+        View(Services.SpanPath(body.span)) != View(Services.SpanPath(parent.span)) { return null }
+    return body
+}
+
+LiteralTemplate :: (module: *IR.ZirModule, helper: *IR.ZirFunction) -> *IR.ZirFunction {
+    if module == null || helper == null || helper.is_native_arrow != 1 || helper.is_template != 1 { return null }
+    current := helper
+    for depth: cast(s32)0..module.function_count - 1 {
+        parent: *IR.ZirFunction = null
+        for index: cast(s32)0..module.function_count - 1 {
+            candidate := *module.functions[index]
+            if candidate.is_template == 0 { continue }
+            for expression: cast(s32)0..candidate.expr_count - 1 {
+                if LiteralBody(module, candidate, *candidate.exprs[expression]) != current { continue }
+                if parent != null && parent != candidate { return null }
+                parent = candidate
+            }
+        }
+        if parent == null { return null }
+        if parent.is_native_arrow == 0 { return parent }
+        current = parent
+    }
+    return null
+}
+
 // Resolve the retained declaration identity, not the readable portion of a
 // generated name, which can be truncated or shared by overloads.
 TemplateDeclaration :: (module: *IR.ZirModule, instance: *IR.ZirFunction, owner: **IR.ZirModule) -> *IR.ZirFunction {

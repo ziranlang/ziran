@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- File-scope initializers accept procedure literals, including multiline bodies
+  and literals inside aggregate initializers. Generated invokes retain the same
+  identity and callable checks as procedure-body literals.
 - Inferred native record fields and procedure results retain their declaring
   type when its name is private or shadowed in the caller. Checked nominal
   references survive specialization, entry linking and saved IR without

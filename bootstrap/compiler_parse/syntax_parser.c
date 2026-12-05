@@ -866,21 +866,22 @@ CompilerStructureFunction(ZirFunction* fn, ZirModule* module)
                 (*value_92) = value_97;
             }
             if (parts.has_value) {
-                String value_98 = StringView(NULL, 0);
-                if (((ZirStmtKind)(statement->kind)) == ZIR_STMT_DECL) {
-                    String value_99 = ir_CText((uint8_t*)statement->type);
-                    value_98 = value_99;
+                bool value_98 = ((ZirStmtKind)(statement->kind)) == ZIR_STMT_DECL || (fn->is_global_initializer != 0 && ((ZirStmtKind)(statement->kind)) == ZIR_STMT_ASSIGN);
+                String value_99 = StringView(NULL, 0);
+                if (value_98) {
+                    String value_100 = ir_CText((uint8_t*)statement->type);
+                    value_99 = value_100;
                 } else {
-                    value_98 = StringLiteral("");
+                    value_99 = StringLiteral("");
                 }
-                String expected = value_98;
-                int32_t* value_100 = &(statement->expr_root);
-                ZirFunction* value_101 = fn;
-                ZirModule* value_102 = module;
-                String value_103 = parts.value;
-                ZirSourceSpan value_104 = syntax_parser_PartSpan(text, parts.value, statement->span);
-                int32_t value_105 = syntax_parser_ParseSourceExpr(value_101, value_102, value_103, value_104, expected, i, 0);
-                (*value_100) = value_105;
+                String expected = value_99;
+                int32_t* value_101 = &(statement->expr_root);
+                ZirFunction* value_102 = fn;
+                ZirModule* value_103 = module;
+                String value_104 = parts.value;
+                ZirSourceSpan value_105 = syntax_parser_PartSpan(text, parts.value, statement->span);
+                int32_t value_106 = syntax_parser_ParseSourceExpr(value_102, value_103, value_104, value_105, expected, i, 0);
+                (*value_101) = value_106;
             }
             if (i == range_last_20) {
                 break;

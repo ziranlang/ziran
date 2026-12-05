@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Native generic defaults retain their declaration's type bindings through
+  specialization and saved IR, including casts, size queries and record
+  initializers. Every instantiated default is checked even when callers supply
+  the argument; only omitted arguments evaluate it. Moved generic bodies keep
+  the identities of private and imported constants. Go emits typed null pointer
+  casts directly.
 - The provisional source checker retains immutable generic procedure instances
   for body types, locals, defaults and scalar proof unfolding. Lexical contexts
   distinguish nested procedure values and callback evidence across type

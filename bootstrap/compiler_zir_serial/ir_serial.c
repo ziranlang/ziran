@@ -2155,7 +2155,31 @@ ir_serial_describe_function_fields(void* input, Field* output)
         value_374 = (Field){.offset = (size_t)(value_377) - (size_t)(value_376), .size = value_378, .kind = value_379};
     }
     (*value_372) = value_374;
-    return 43;
+    Field* value_380 = &(output[43]);
+    void* value_381 = (void*)(&(record->default_template));
+    size_t value_382 = (128) * (sizeof(uint8_t));
+    Field value_383 = {0};
+    {
+        void* value_385 = input;
+        void* value_386 = value_381;
+        size_t value_387 = value_382;
+        FieldKind value_388 = (FieldKind)(FieldKind_String);
+        value_383 = (Field){.offset = (size_t)(value_386) - (size_t)(value_385), .size = value_387, .kind = value_388};
+    }
+    (*value_380) = value_383;
+    Field* value_389 = &(output[44]);
+    void* value_390 = (void*)(&(record->default_parameter));
+    size_t value_391 = sizeof(int32_t);
+    Field value_392 = {0};
+    {
+        void* value_394 = input;
+        void* value_395 = value_390;
+        size_t value_396 = value_391;
+        FieldKind value_397 = (FieldKind)(FieldKind_Integer);
+        value_392 = (Field){.offset = (size_t)(value_395) - (size_t)(value_394), .size = value_396, .kind = value_397};
+    }
+    (*value_389) = value_392;
+    return 45;
 }
 
 static size_t
@@ -8609,13 +8633,13 @@ ir_serial_write_program(ZirProgram* program, Writer* out, int32_t validate, int3
     if (!value_7) {
         int64_t value_8 = 0;
         if (out->parsed_payload) {
-            value_8 = 1LL;
+            value_8 = 2LL;
         } else {
             int64_t value_9 = 0;
             if (out->checked_payload) {
-                value_9 = 3LL;
+                value_9 = 4LL;
             } else {
-                value_9 = 84LL;
+                value_9 = 85LL;
             }
             value_8 = value_9;
         }
@@ -8711,7 +8735,7 @@ CheckedInterfaceDigest(ZirModule* module, uint8_t* digest, bool declarations_onl
         int32_t* value_1 = &(projection.function_count);
         (*value_1) = 0;
     }
-    bool value_2 = ir_serial_write_version(&(writer), 3U) != 0;
+    bool value_2 = ir_serial_write_version(&(writer), 4U) != 0;
     bool result = value_2 && ir_serial_write_module(&(writer), &(projection)) != 0;
     ir_serial_writer_free_strings(&(writer));
     if (result) {
@@ -8761,7 +8785,7 @@ ir_serial_ProgramWriteCacheQuiet(ZirProgram* program, void* out, bool checked, v
 int32_t
 ir_serial_ZirFormatVersion(void)
 {
-    return 84;
+    return 85;
 }
 
 static ZirProgram*
@@ -8831,19 +8855,19 @@ ir_serial_ProgramRead_in_context(void* in, uint8_t* path, int32_t validate, bool
             if (!value_18) {
                 goto zir_loop_break_1;
             }
-            if (parsed_payload && version != 1U) {
+            if (parsed_payload && version != 2U) {
                 uint8_t** value_19 = &(reader.problem);
                 uint8_t* value_20 = parse_types_ParserCString(StringLiteral("unsupported private parser-cache version"));
                 (*value_19) = value_20;
                 goto zir_loop_break_1;
             }
-            if (checked_payload && version != 3U) {
+            if (checked_payload && version != 4U) {
                 uint8_t** value_21 = &(reader.problem);
                 uint8_t* value_22 = parse_types_ParserCString(StringLiteral("unsupported private checked IR version"));
                 (*value_21) = value_22;
                 goto zir_loop_break_1;
             }
-            if (!checked_payload && !parsed_payload && version != 84U) {
+            if (!checked_payload && !parsed_payload && version != 85U) {
                 ir_serial_ParserArray1024_u8 reader_path = {0};
                 bool value_23 = zir_foreign_ir_serial__ExecutablePath((uint8_t*)(&(reader_path.items)), (size_t)(sizeof(ir_serial_ParserArray1024_u8))) != 0;
                 if (!value_23) {
@@ -8869,7 +8893,7 @@ ir_serial_ProgramRead_in_context(void* in, uint8_t* path, int32_t validate, bool
                     uint8_t* value_32 = parse_types_ParserCString(StringLiteral(""));
                     value_31 = value_32;
                 }
-                zir_encoded_foreign_7ef132c238ab38ab____ziran_foreign_67((uint8_t*)(&(mismatch.items)), (size_t)(sizeof(ParserArray2560_u8)), value_25, value_26, (uint8_t*)(&(reader_path.items)), 84U, value_30, value_31);
+                zir_encoded_foreign_7ef132c238ab38ab____ziran_foreign_67((uint8_t*)(&(mismatch.items)), (size_t)(sizeof(ParserArray2560_u8)), value_25, value_26, (uint8_t*)(&(reader_path.items)), 85U, value_30, value_31);
                 uint8_t** value_33 = &(reader.problem);
                 (*value_33) = (uint8_t*)(&(mismatch.items));
                 goto zir_loop_break_1;

@@ -501,6 +501,8 @@ struct ZirFunction {
     char template_name[128];
     char template_original_name[128];
     char template_original_module[128];
+    char default_template[128];
+    int32_t default_parameter;
     const char * pointer_storage_views;
     char specialization_type[128];
     const char * modify_predicate;

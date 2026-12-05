@@ -2676,7 +2676,9 @@ EmitExprWithBuffers :: (e: *Emitter, index: s32, expected: *u8, out: *u8, size: 
                 }
             }
             if e.target == .ZIR_GO && type[0] == #char "*" {
-                if CCanonical(operand_type)[0] == #char "*" {
+                if strcmp(CCanonical(operand_type), CStr("null")) == 0 {
+                    CheckFormat(snprintf(*buffers.result[0], IR.ZIR_TEXT_MAX, CStr("(%s)(nil)"), *cast_native[0]), IR.ZIR_TEXT_MAX)
+                } else if CCanonical(operand_type)[0] == #char "*" {
                     CheckFormat(snprintf(*buffers.result[0], IR.ZIR_TEXT_MAX, CStr("(%s)(unsafe.Pointer(%s))"), *cast_native[0], *buffers.a[0]), IR.ZIR_TEXT_MAX)
                 } else {
                     operand_native: [IR.ZIR_NAME_MAX]u8

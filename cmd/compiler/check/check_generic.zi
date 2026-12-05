@@ -6,6 +6,29 @@ State :: #import, file "check_types.zi";
 Parse :: #import, file "../frontend/parse_types.zi";
 using Vectors :: #import "std/vec"
 
+// A default body has no value parameters. Its type binders belong to this
+// exact declaration and parameter, including across private-name rewriting.
+DefaultTemplate :: (module: *IR.ZirModule, helper: *IR.ZirFunction) -> *IR.ZirFunction {
+    if module == null || helper == null || helper.is_template == 0 || helper.default_template[0] == 0 ||
+        helper.default_parameter < 0 || View(helper.args_text).count != 0 { return null }
+    identity := ifx helper.template_original_name[0] != 0 then View(*helper.template_original_name[0]) else View(*helper.name[0])
+    for index: 0..module.function_count - 1 {
+        declaration := *module.functions[index]
+        name := ifx declaration.template_original_name[0] != 0 then View(*declaration.template_original_name[0]) else View(*declaration.name[0])
+        if declaration.is_template == 0 || declaration.default_template[0] != 0 || name != View(*helper.default_template[0]) ||
+            View(*declaration.template_param[0]) != View(*helper.template_param[0]) ||
+            declaration.span.line != helper.span.line || declaration.span.column != helper.span.column ||
+            View(Services.SpanPath(declaration.span)) != View(Services.SpanPath(helper.span)) { continue }
+        parameters := ParametersOf(declaration.default_args_text)
+        if parameters == null || helper.default_parameter >= parameters.count ||
+            ParameterAt(parameters, helper.default_parameter).default_value == null { return null }
+        expected: [IR.ZIR_NAME_MAX]u8
+        FunctionDefaultHelperName(declaration, helper.default_parameter, *expected[0], size_of(type_of(expected)))
+        if identity == IR.BufferText(expected[:]) { return declaration }
+    }
+    return null
+}
+
 // Resolve the retained declaration identity, not the readable portion of a
 // generated name, which can be truncated or shared by overloads.
 TemplateDeclaration :: (module: *IR.ZirModule, instance: *IR.ZirFunction, owner: **IR.ZirModule) -> *IR.ZirFunction {
@@ -527,6 +550,7 @@ ResolveField :: (graph: *Graph, requirement: s32) -> bool {
 
 #scope_file
 compiler :: #system_library "ziran";
+FunctionDefaultHelperName :: (function: *IR.ZirFunction, parameter: s32, output: *u8, capacity: usize) #foreign compiler "FunctionDefaultHelperName";
 libc :: #system_library "libc";
 ParametersOf :: (text: *u8) -> *State.ZirParameters #foreign compiler "ParametersOf";
 ArrayCapacity :: (module: *IR.ZirModule, type: *u8, capacity: *s32) -> s32 #foreign compiler "private_check_array_capacity";

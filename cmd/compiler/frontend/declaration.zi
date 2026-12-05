@@ -1236,6 +1236,34 @@ AfterComment :: (source: string, at: s64) -> s64 {
 }
 
 #scope_export
+UsesTypeParameter :: (source: string, parameters: string) -> bool {
+    previous := ""
+    at: s64 = 0
+    while at < source.count {
+        token := Scan.NextToken(source, at, 1, 1)
+        if token.kind == .Eof { break }
+        comment := AfterComment(source, token.begin)
+        if comment != token.begin { at = comment; continue }
+        at = token.end
+        spelling := source[token.begin:token.end]
+        if token.kind == .Ident && previous != "." {
+            following := Scan.NextToken(source, at, 1, 1)
+            label := (previous == "{" || previous == ",") && source[following.begin:following.end] == "="
+            parameter_at: s64 = 0
+            while !label && parameter_at < parameters.count {
+                part := Text.NextSourcePart(parameters, parameter_at)
+                name := Trim(parameters[part.begin:part.end])
+                if name.count > 0 && name[0] == #char "$" { name = name[1:] }
+                if name == spelling { return true }
+                if part.next < 0 { break }
+                parameter_at = part.next
+            }
+        }
+        previous = spelling
+    }
+    return false
+}
+
 DefaultScopeIndependent :: (source: string, token_limit: s64 = 8192) -> bool {
     previous := ""
     at: s64 = 0

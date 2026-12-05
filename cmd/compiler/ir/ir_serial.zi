@@ -9,10 +9,10 @@ Generic :: #import, file "../check/check_generic.zi";
 Messages :: #import, file "../loader/context_types.zi";
 
 #scope_file
-ZIR_FORMAT_VERSION :: 84
-ZIR_CHECKED_FORMAT_VERSION :: 3
+ZIR_FORMAT_VERSION :: 85
+ZIR_CHECKED_FORMAT_VERSION :: 4
 // Private parser caches retain the source graph as well as selected records.
-ZIR_PARSED_FORMAT_VERSION :: 1
+ZIR_PARSED_FORMAT_VERSION :: 2
 
 compiler :: #system_library "ziran";
 ProcedureHasInsert :: (fn: *IR.ZirFunction) -> s32 #foreign compiler "ProcedureHasInsert";
@@ -470,7 +470,9 @@ describe_function_fields :: (input: *void, output: *Field) -> usize {
     output[40] = serial_field(input, cast(*void)*record.template_original_module, size_of(type_of(record.template_original_module)), .String)
     output[41] = serial_field(input, cast(*void)*record.pointer_storage_views, 0, .Text)
     output[42] = serial_field(input, cast(*void)*record.authored_name, IR.ZIR_NAME_MAX, .Name)
-    return 43
+    output[43] = serial_field(input, cast(*void)*record.default_template, size_of(type_of(record.default_template)), .String)
+    output[44] = serial_field(input, cast(*void)*record.default_parameter, size_of(type_of(record.default_parameter)), .Integer)
+    return 45
 }
 
 

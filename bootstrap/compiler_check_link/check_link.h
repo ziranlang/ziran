@@ -8,6 +8,7 @@
 #include "ir.h"
 #include "check_types.h"
 #include "check_s12_types.h"
+#include "check_generic.h"
 #include "foreign.h"
 
 #ifdef __cplusplus

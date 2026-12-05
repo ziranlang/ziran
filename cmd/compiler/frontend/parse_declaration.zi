@@ -589,9 +589,36 @@ add_default_helpers_with_buffers :: (program: *IR.ZirProgram, module: *IR.ZirMod
                     is_file_private: s32 = (function).is_file_private
                     is_package_private: s32 = (function).is_package_private
                     copy_text(cast(*u8)(*((result_type_storage_4[0]).items)), cast(usize)size_of(ParserArray128_u8), trim(cast(*u8)(cast(usize)(colon) + cast(usize)(1) * size_of(u8))))
-                    if (((function).is_template != 0) && ((!(InferExpressionType(module, value, span, cast(*u8)(*((result_type_storage_4[0]).items)), cast(usize)size_of(ParserArray128_u8)) != 0) || !(strcmp(cast(*u8)(*((result_type_storage_4[0]).items)), ParserCString("void")) != 0)) || !(strcmp(cast(*u8)(*((result_type_storage_4[0]).items)), ParserCString("null")) != 0))) {
-                        die_at(span, ParserCString("cannot resolve polymorphic default in declaration scope: %s"), cast(*u8)(*((function).name)))
+                    // A default that needs the declaration's type binders is
+                    // a body in that lexical context, not a caller expression.
+                    // Concrete defaults keep their ordinary inferred helpers.
+                    contextual := function.is_template != 0 && Declaration.UsesTypeParameter(declaration_text(value), declaration_text(*function.template_param[0]))
+                    if function.is_template != 0 && !contextual &&
+                        (InferExpressionType(module, value, span, cast(*u8)result_type_storage_4, size_of(ParserArray128_u8)) == 0 ||
+                         strcmp(cast(*u8)result_type_storage_4, ParserCString("void")) == 0 ||
+                         strcmp(cast(*u8)result_type_storage_4, ParserCString("null")) == 0) {
+                        die_at(span, ParserCString("cannot resolve polymorphic default in declaration scope: %s"), *function.name[0])
                         unreachable
+                    }
+                    template_parameters: ParserArray128_u8
+                    template_name: ParserArray128_u8
+                    if contextual {
+                        copy_text(*template_parameters.items[0], size_of(ParserArray128_u8), *function.template_param[0])
+                        copy_text(*template_name.items[0], size_of(ParserArray128_u8), *function.name[0])
+                        result := cast(*u8)result_type_storage_4
+                        source := trim(*colon[1])
+                        used: usize = 0
+                        while source[0] != 0 {
+                            if source[0] != #char "$" {
+                                if used + 1 >= size_of(ParserArray128_u8) {
+                                    die_at(span, ParserCString("generic default parameter type exceeds size limit"))
+                                    unreachable
+                                }
+                                result[used] = source[0]; used += 1
+                            }
+                            source = *source[1]
+                        }
+                        result[used] = 0
                     }
                     FunctionDefaultHelperName(function, i, cast(*u8)(*((helper_name_storage_3[0]).items)), cast(usize)size_of(ParserArray128_u8))
                     {
@@ -617,6 +644,12 @@ add_default_helpers_with_buffers :: (program: *IR.ZirProgram, module: *IR.ZirMod
                     (helper).is_public = is_public
                     (helper).is_file_private = is_file_private
                     (helper).is_package_private = is_package_private
+                    if contextual {
+                        helper.is_template = 1
+                        helper.default_parameter = i
+                        copy_text(*helper.template_param[0], size_of(ParserArray128_u8), *template_parameters.items[0])
+                        copy_text(*helper.default_template[0], size_of(ParserArray128_u8), *template_name.items[0])
+                    }
                     if (FunctionAddStmt(helper, cast(IR.ZirStmtKind)(10), cast(*u8)(*(((buffers).body).items)), span) == cast(*IR.ZirStmt)((null))) {
                         die(ParserCString("out of memory creating default argument body"))
                         unreachable

@@ -6008,14 +6008,21 @@ FunctionDefaultHelperName(ZirFunction* function, int32_t parameter, uint8_t* out
 {
     (void)sizeof("ziran.c.export-root");
     uint64_t hash = (uint64_t)((size_t)(14695981039346656037ULL));
-    CoreArray3__u8 value_0 = {0};
-    uint8_t* value_1[3] = {0};
-    uint8_t* value_2 = zir_foreign_frontend_ir__SpanPath(function->span);
-    value_1[0] = value_2;
-    value_1[1] = (uint8_t*)(&(function->name));
-    value_1[2] = (void *)0;
-    memmove(value_0.items, value_1, sizeof(value_0.items));
-    CoreArray3__u8 pieces = value_0;
+    uint8_t* value_0 = (void *)0;
+    if ((function->template_original_name)[0] != 0) {
+        value_0 = &(function->template_original_name[0]);
+    } else {
+        value_0 = &(function->name[0]);
+    }
+    uint8_t* identity = value_0;
+    CoreArray3__u8 value_1 = {0};
+    uint8_t* value_2[3] = {0};
+    uint8_t* value_3 = zir_foreign_frontend_ir__SpanPath(function->span);
+    value_2[0] = value_3;
+    value_2[1] = identity;
+    value_2[2] = (void *)0;
+    memmove(value_1.items, value_2, sizeof(value_1.items));
+    CoreArray3__u8 pieces = value_1;
     {
         int32_t i = 0;
         while (true) {
@@ -6032,38 +6039,38 @@ FunctionDefaultHelperName(ZirFunction* function, int32_t parameter, uint8_t* out
                     }
                     hash = (uint64_t)((uint64_t)hash ^ (uint64_t)(p[0]));
                     hash = (uint64_t)((uint64_t)hash * (uint64_t)((size_t)(1099511628211LL)));
-                    uint8_t** value_3 = &(p);
-                    uint8_t* value_4 = (void *)0;
+                    uint8_t** value_4 = &(p);
+                    uint8_t* value_5 = (void *)0;
                     {
-                        uint8_t** value_6 = value_3;
-                        uint8_t* value_7 = value_6[0];
-                        uint8_t** value_8 = &(value_6[0]);
-                        (*value_8) = (uint8_t*)(((size_t)(value_6[0]) + sizeof(uint8_t)));
-                        value_4 = value_7;
+                        uint8_t** value_7 = value_4;
+                        uint8_t* value_8 = value_7[0];
+                        uint8_t** value_9 = &(value_7[0]);
+                        (*value_9) = (uint8_t*)(((size_t)(value_7[0]) + sizeof(uint8_t)));
+                        value_5 = value_8;
                     }
-                    (void)value_4;
+                    (void)value_5;
                 }
             }
             hash = (uint64_t)((uint64_t)hash ^ UINT64_C(255));
             hash = (uint64_t)((uint64_t)hash * (uint64_t)((size_t)(1099511628211LL)));
-            int32_t* value_9 = &(i);
-            int32_t value_10 = 0;
+            int32_t* value_10 = &(i);
+            int32_t value_11 = 0;
             {
-                int32_t* value_12 = value_9;
-                int32_t value_13 = value_12[0];
-                int32_t* value_14 = &(value_12[0]);
-                (*value_14) = (int32_t)((uint32_t)(value_12[0]) + 1u);
-                value_10 = value_13;
+                int32_t* value_13 = value_10;
+                int32_t value_14 = value_13[0];
+                int32_t* value_15 = &(value_13[0]);
+                (*value_15) = (int32_t)((uint32_t)(value_13[0]) + 1u);
+                value_11 = value_14;
             }
-            (void)value_10;
+            (void)value_11;
         }
     }
-    CoreArray2_u32 value_15 = {0};
-    uint32_t value_16[2] = {0};
-    value_16[0] = (uint32_t)(function->span.line);
-    value_16[1] = (uint32_t)(parameter);
-    memmove(value_15.items, value_16, sizeof(value_15.items));
-    CoreArray2_u32 numbers = value_15;
+    CoreArray2_u32 value_16 = {0};
+    uint32_t value_17[2] = {0};
+    value_17[0] = (uint32_t)(function->span.line);
+    value_17[1] = (uint32_t)(parameter);
+    memmove(value_16.items, value_17, sizeof(value_16.items));
+    CoreArray2_u32 numbers = value_16;
     {
         size_t i = (size_t)(0LL);
         while (true) {
@@ -6078,37 +6085,37 @@ FunctionDefaultHelperName(ZirFunction* function, int32_t parameter, uint8_t* out
                     if (!check_loop_60) {
                         break;
                     }
-                    uint32_t value_17 = (uint32_t)((uint32_t)((ZiShrU32((numbers.items)[i], (uint64_t)((uint32_t)(((int32_t)((uint32_t)byte * 8u)))), 32))) & 255u);
-                    hash = (uint64_t)((uint64_t)hash ^ (uint64_t)(value_17));
+                    uint32_t value_18 = (uint32_t)((uint32_t)((ZiShrU32((numbers.items)[i], (uint64_t)((uint32_t)(((int32_t)((uint32_t)byte * 8u)))), 32))) & 255u);
+                    hash = (uint64_t)((uint64_t)hash ^ (uint64_t)(value_18));
                     hash = (uint64_t)((uint64_t)hash * (uint64_t)((size_t)(1099511628211LL)));
-                    int32_t* value_18 = &(byte);
-                    int32_t value_19 = 0;
+                    int32_t* value_19 = &(byte);
+                    int32_t value_20 = 0;
                     {
-                        int32_t* value_21 = value_18;
-                        int32_t value_22 = value_21[0];
-                        int32_t* value_23 = &(value_21[0]);
-                        (*value_23) = (int32_t)((uint32_t)(value_21[0]) + 1u);
-                        value_19 = value_22;
+                        int32_t* value_22 = value_19;
+                        int32_t value_23 = value_22[0];
+                        int32_t* value_24 = &(value_22[0]);
+                        (*value_24) = (int32_t)((uint32_t)(value_22[0]) + 1u);
+                        value_20 = value_23;
                     }
-                    (void)value_19;
+                    (void)value_20;
                 }
             }
-            size_t* value_24 = &(i);
-            size_t value_25 = 0;
+            size_t* value_25 = &(i);
+            size_t value_26 = 0;
             {
-                size_t* value_27 = value_24;
-                size_t value_28 = value_27[0];
-                size_t* value_29 = &(value_27[0]);
-                (*value_29) = value_27[0] + 1;
-                value_25 = value_28;
+                size_t* value_28 = value_25;
+                size_t value_29 = value_28[0];
+                size_t* value_30 = &(value_28[0]);
+                (*value_30) = value_28[0] + 1;
+                value_26 = value_29;
             }
-            (void)value_25;
+            (void)value_26;
         }
     }
-    uint8_t* value_30 = out;
-    size_t value_31 = size;
-    uint8_t* value_32 = parse_types_ParserCString(StringLiteral("zi_default_%016jx"));
-    zir_encoded_foreign_778ce60459726ddd____ziran_foreign_61(value_30, value_31, value_32, hash);
+    uint8_t* value_31 = out;
+    size_t value_32 = size;
+    uint8_t* value_33 = parse_types_ParserCString(StringLiteral("zi_default_%016jx"));
+    zir_encoded_foreign_778ce60459726ddd____ziran_foreign_61(value_31, value_32, value_33, hash);
 }
 
 void

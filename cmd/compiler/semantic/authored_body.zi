@@ -9,6 +9,7 @@ Attributes :: #import, file "authored_attribute.zi";
 ForeignContracts :: #import, file "authored_foreign.zi";
 ProcedureAttributes :: #import, file "authored_procedure_attribute.zi";
 Layouts :: #import, file "authored_layout.zi";
+Ownership :: #import, file "authored_ownership.zi";
 using Vectors :: #import "std/vec"
 
 // These reports retain a whole-body obligation: expression coverage and

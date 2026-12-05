@@ -2,11 +2,15 @@
 
 ## [Unreleased]
 
-- Internal guarded-source analysis validates scalar-only procedure bodies,
-  including recursive direct calls, bare scalar mutations and deferred cleanup.
-  It discharges body and mutation obligations only under the proved guards;
-  pointers, borrowed or owned storage, foreign calls and indirect calls retain
-  their pending checks.
+- Internal guarded-source analysis validates procedure bodies with plain
+  scalar, record, union, enum and fixed-array storage, including instantiated
+  generics, recursive direct calls and deferred cleanup. Guarded field types
+  determine which configurations need borrowing or resource cleanup. Checked
+  writable access paths validate nested field and array-element mutations.
+  Body, mutation and plain-storage obligations discharge only under the proved
+  guards; pointer-bearing aggregates, borrowed or owned storage, foreign and
+  indirect calls retain their pending checks. Indexing keeps the source's
+  runtime check policy; complete guarded source export remains unfinished.
 
 - Native TypeScript module constants retain checked build guards and their
   aliases across imports. Boolean comparisons compose with native build

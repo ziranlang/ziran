@@ -164,7 +164,8 @@ runs natively.
   requests keep this evidence separate from runtime target layouts, callback
   environments, foreign ABI and reflection. Slice elements with unresolved
   storage, record attributes and abstract types still require layout proofs;
-  canonical evidence does not discharge the original obligations. Referenced bodies retain cleanup execution in reverse
+  canonical evidence alone does not discharge the original obligations.
+  Referenced bodies retain cleanup execution in reverse
   registration order at scope exits, returns, named loop transfers and case
   fallthrough, with separate continuations and return values evaluated first.
   Read-only raw callback evidence follows protected inputs through this graph,
@@ -174,8 +175,12 @@ runs natively.
   return. Ordinary and guarded fallthrough paths still require return values.
   Native result-exit checking also follows reachable checked statement edges
   after cleanup expansion, including named loop transfers and dead breaks.
-  Scalar-only bodies now discharge whole-body and bare scalar mutation
-  obligations after complete expression, control, cleanup and result checking.
+  Guarded plain-storage classification combines canonical layouts with every
+  instantiated field type for records, unions, enums and fixed arrays. Bodies
+  with plain storage discharge body, storage and mutation obligations after
+  complete expression, control, cleanup and result checking. Mutations follow
+  writable access paths through nested fields and fixed-array elements;
+  indexing retains the source's runtime check policy.
   Closed direct-call graphs include recursive components and propagate an
   unresolved callee back through callers under its exact guard. Unused storage
   is checked too. Pointer, borrowed and owned storage, nested environments,

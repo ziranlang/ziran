@@ -75,11 +75,9 @@ SemanticId(ZirModule* module, uint8_t* kind, uint8_t* name, uint8_t* signature, 
     zir_foreign_semantic__Sha256Begin(&(hash));
     {
         size_t i = (size_t)(0LL);
-        while (true) {
-            bool check_loop_61 = i < (size_t)(sizeof(ParserArray6__u8)) / (size_t)(sizeof(void *));
-            if (!check_loop_61) {
-                break;
-            }
+        while (i < (size_t)(sizeof(ParserArray6__u8)) / (size_t)(sizeof(void *))) {
+            bool check_loop_61 = true;
+            (void)check_loop_61;
             uint8_t* value_3 = (void *)0;
             if ((parts.items)[i] != ((void *)0)) {
                 value_3 = (parts.items)[i];
@@ -105,11 +103,9 @@ SemanticId(ZirModule* module, uint8_t* kind, uint8_t* name, uint8_t* signature, 
     zir_foreign_semantic__memcpy(value_8, (void*)(value_9), (size_t)(3LL));
     {
         size_t i = (size_t)(0LL);
-        while (true) {
-            bool check_loop_62 = i < (size_t)(32LL);
-            if (!check_loop_62) {
-                break;
-            }
+        while (i < (size_t)(32LL)) {
+            bool check_loop_62 = true;
+            (void)check_loop_62;
             uint8_t* value_10 = &(id[((size_t)(3LL) + (i * (size_t)(2LL)))]);
             (*value_10) = (semantic_SemanticId_hex.items)[(ZiShrS32((int32_t)((bytes.items)[i]), (uint64_t)(4), 32))];
             uint8_t* value_11 = &(id[((size_t)(4LL) + (i * (size_t)(2LL)))]);

@@ -252,11 +252,9 @@ ir_cleanup_cleanup_mentions(Cleanup* entry, uint8_t* name)
     }
     {
         int32_t i = 0;
-        while (true) {
-            bool loop_126 = i < entry->body_count;
-            if (!loop_126) {
-                break;
-            }
+        while (i < entry->body_count) {
+            bool loop_126 = true;
+            (void)loop_126;
             uint8_t* value_9 = (uint8_t*)(entry->body[i]).text;
             uint8_t* value_10 = name;
             int32_t value_11 = 0;
@@ -364,9 +362,7 @@ ir_cleanup_action_kind_with_buffers(uint8_t* text, ZirStmt* action, ActionKindBu
     while (true) {
         {
             bool loop_127 = true;
-            if (!loop_127) {
-                break;
-            }
+            (void)loop_127;
             ZirToken* value_20 = &(buffers->token);
             ZirToken value_21 = zir_foreign_ir_cleanup__LexerNext(&(lexer));
             (*value_20) = value_21;
@@ -478,10 +474,9 @@ ir_cleanup_header_opens_block(uint8_t* text)
     size_t length = zir_encoded_foreign_2af1a94f55b412c1____ziran_foreign_23(text);
     while (true) {
         bool value_0 = length > (size_t)(0LL);
-        bool loop_128 = value_0 && zir_encoded_foreign_2af1a94f55b412c1____ziran_foreign_27((int32_t)(text[(length - (size_t)(1LL))])) != 0;
-        if (!loop_128) {
-            break;
-        }
+        if (!(value_0 && zir_encoded_foreign_2af1a94f55b412c1____ziran_foreign_27((int32_t)(text[(length - (size_t)(1LL))])) != 0)) { break; }
+        bool loop_128 = true;
+        (void)loop_128;
         parse_s14_types_S14ParserPost0(&(length));
     }
     int32_t value_1 = 0;
@@ -511,11 +506,9 @@ ir_cleanup_starts_else(uint8_t* text)
 static int32_t
 ir_cleanup_normalize_block(BodyNormalizer* n, ZirStmt* header, int32_t depth)
 {
-    while (true) {
-        bool loop_129 = n->cursor < n->source->stmt_count && (int32_t)(((ZirStmtKind)((n->source->stmts[n->cursor]).kind))) != 2;
-        if (!loop_129) {
-            break;
-        }
+    while (n->cursor < n->source->stmt_count && (int32_t)(((ZirStmtKind)((n->source->stmts[n->cursor]).kind))) != 2) {
+        bool loop_129 = true;
+        (void)loop_129;
         bool value_0 = ir_cleanup_normalize_one(n, (int32_t)((uint32_t)depth + 1u)) != 0;
         if (!value_0) {
             return 0;
@@ -632,10 +625,9 @@ ir_cleanup_normalize_one(BodyNormalizer* n, int32_t depth)
             while (true) {
                 bool value_6 = n->cursor < n->source->stmt_count && (int32_t)(((ZirStmtKind)((n->source->stmts[n->cursor]).kind))) == 6;
                 bool value_7 = value_6;
-                bool loop_130 = value_7 && ir_cleanup_starts_else((uint8_t*)(n->source->stmts[n->cursor]).text) != 0;
-                if (!loop_130) {
-                    break;
-                }
+                if (!(value_7 && ir_cleanup_starts_else((uint8_t*)(n->source->stmts[n->cursor]).text) != 0)) { break; }
+                bool loop_130 = true;
+                (void)loop_130;
                 bool value_8 = ir_cleanup_normalize_control_body(n, depth) != 0;
                 if (!value_8) {
                     return 0;
@@ -677,11 +669,9 @@ NormalizeJaiBodies(ZirFunction* fn)
     (*value_1) = (BodyNormalizer){0};
     ZirFunction** value_2 = &((normalizer_storage_0[0]).source);
     (*value_2) = fn;
-    while (true) {
-        bool loop_131 = (normalizer_storage_0[0]).cursor < fn->stmt_count;
-        if (!loop_131) {
-            break;
-        }
+    while ((normalizer_storage_0[0]).cursor < fn->stmt_count) {
+        bool loop_131 = true;
+        (void)loop_131;
         bool value_3 = ir_cleanup_normalize_one(&(normalizer_storage_0[0]), 0) != 0;
         if (!value_3) {
             zir_encoded_foreign_2af1a94f55b412c1____ziran_foreign_26((void*)(((normalizer_storage_0[0]).output).stmts));
@@ -707,11 +697,9 @@ ir_cleanup_emit(ZirFunction* out, Cleanup* entries, int32_t count, int32_t minim
 {
     {
         int32_t i = (int32_t)((uint32_t)count - 1u);
-        while (true) {
-            bool loop_132 = i >= 0 && (entries[i]).depth >= minimum;
-            if (!loop_132) {
-                break;
-            }
+        while (i >= 0 && (entries[i]).depth >= minimum) {
+            bool loop_132 = true;
+            (void)loop_132;
             Cleanup* entry = (Cleanup*)(((size_t)(entries) + ((size_t)(i) * sizeof(Cleanup))));
             if (entry->is_block != 0) {
                 ZirFunction* value_0 = out;
@@ -722,11 +710,9 @@ ir_cleanup_emit(ZirFunction* out, Cleanup* entries, int32_t count, int32_t minim
                 }
                 {
                     int32_t body = 0;
-                    while (true) {
-                        bool loop_133 = body < entry->body_count;
-                        if (!loop_133) {
-                            break;
-                        }
+                    while (body < entry->body_count) {
+                        bool loop_133 = true;
+                        (void)loop_133;
                         bool value_3 = ir_cleanup_append(out, (ZirStmt*)(((size_t)(entry->body) + ((size_t)(body) * sizeof(ZirStmt))))) != 0;
                         if (!value_3) {
                             return 0;
@@ -768,20 +754,16 @@ ir_cleanup_case_opens_block(uint8_t* text)
 {
     {
         uint8_t* p = text;
-        while (true) {
-            bool loop_134 = p[0] != 0;
-            if (!loop_134) {
-                break;
-            }
+        while (p[0] != 0) {
+            bool loop_134 = true;
+            (void)loop_134;
             if ((int32_t)((int8_t)(p[0])) == 34 || (int32_t)((int8_t)(p[0])) == 39) {
                 uint8_t quote = p[0];
                 {
                     parse_s14_types_S14ParserPost5(&(p));
-                    while (true) {
-                        bool loop_135 = p[0] != 0 && (int32_t)((int8_t)(p[0])) != (int32_t)((int8_t)(quote));
-                        if (!loop_135) {
-                            break;
-                        }
+                    while (p[0] != 0 && (int32_t)((int8_t)(p[0])) != (int32_t)((int8_t)(quote))) {
+                        bool loop_135 = true;
+                        (void)loop_135;
                         if ((int32_t)((int8_t)(p[0])) == 92 && p[1] != 0) {
                             parse_s14_types_S14ParserPost5(&(p));
                         }
@@ -836,11 +818,9 @@ ir_cleanup_end_block(ZirFunction* fn, int32_t start, int32_t end)
     int32_t depth = 1;
     {
         int32_t i = (int32_t)((uint32_t)start + 1u);
-        while (true) {
-            bool loop_136 = i < end;
-            if (!loop_136) {
-                break;
-            }
+        while (i < end) {
+            bool loop_136 = true;
+            (void)loop_136;
             ZirStmt* value_0 = (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(i) * sizeof(ZirStmt))));
             int32_t value_1 = 0;
             {
@@ -982,12 +962,10 @@ ir_cleanup_falls_through(ZirFunction* fn, int32_t start, int32_t end)
 {
     {
         int32_t i = start;
-        while (true) {
+        while (i < end) {
             {
-                bool loop_137 = i < end;
-                if (!loop_137) {
-                    break;
-                }
+                bool loop_137 = true;
+                (void)loop_137;
                 ZirStmtKind kind = (ZirStmtKind)((ZirStmtKind)((fn->stmts[i]).kind));
                 if (ir_cleanup_defer_block((ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(i) * sizeof(ZirStmt))))) != 0) {
                     i = ir_cleanup_end_block(fn, i, end);
@@ -1042,10 +1020,9 @@ ir_cleanup_falls_through(ZirFunction* fn, int32_t start, int32_t end)
                                 bool value_19 = zir_encoded_foreign_2af1a94f55b412c1____ziran_foreign_24(value_18, parse_types_ParserCString(StringLiteral("else")), (size_t)(4LL)) == 0;
                                 value_17 = value_19;
                             }
-                            bool loop_138 = value_17;
-                            if (!loop_138) {
-                                break;
-                            }
+                            if (!value_17) { break; }
+                            bool loop_138 = true;
+                            (void)loop_138;
                             int32_t next = (int32_t)((uint32_t)close + 1u);
                             uint8_t* value_20 = zir_foreign_ir_cleanup__skip_ws((uint8_t*)(((size_t)(((uint8_t*)(fn->stmts[next]).text)) + ((size_t)(4LL) * sizeof(uint8_t)))));
                             bool value_21 = zir_encoded_foreign_2af1a94f55b412c1____ziran_foreign_24(value_20, parse_types_ParserCString(StringLiteral("if")), (size_t)(2LL)) != 0;
@@ -1162,9 +1139,7 @@ ir_cleanup_LowerCleanup_with_buffers(ZirFunction* fn, LowerCleanupBuffers* buffe
     while (true) {
         {
             bool goto_done = true;
-            if (!goto_done) {
-                break;
-            }
+            (void)goto_done;
             has_cleanup = 0;
             depth = 0;
             count = 0;
@@ -1173,11 +1148,9 @@ ir_cleanup_LowerCleanup_with_buffers(ZirFunction* fn, LowerCleanupBuffers* buffe
             zir_foreign_ir_cleanup__memset((void*)(&(buffers->out)), 0, (size_t)(sizeof(ZirFunction)));
             {
                 int32_t i = 0;
-                while (true) {
-                    bool loop_139 = i < fn->stmt_count;
-                    if (!loop_139) {
-                        break;
-                    }
+                while (i < fn->stmt_count) {
+                    bool loop_139 = true;
+                    (void)loop_139;
                     int32_t value_0 = 0;
                     if ((int32_t)(((ZirStmtKind)((fn->stmts[i]).kind))) == 13) {
                         value_0 = 1;
@@ -1205,12 +1178,10 @@ ir_cleanup_LowerCleanup_with_buffers(ZirFunction* fn, LowerCleanupBuffers* buffe
             }
             {
                 int32_t i = 0;
-                while (true) {
+                while (i < fn->stmt_count) {
                     {
-                        bool loop_140 = i < fn->stmt_count;
-                        if (!loop_140) {
-                            break;
-                        }
+                        bool loop_140 = true;
+                        (void)loop_140;
                         ZirStmt* st = (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(i) * sizeof(ZirStmt))));
                         if ((int32_t)(((ZirStmtKind)(st->kind))) == 9) {
                             if (depth > 0 && (int32_t)(((ZirStmtKind)(scopes[depth]))) == 9) {
@@ -1223,11 +1194,9 @@ ir_cleanup_LowerCleanup_with_buffers(ZirFunction* fn, LowerCleanupBuffers* buffe
                                 if (value_6) {
                                     goto zir_loop_break_1;
                                 }
-                                while (true) {
-                                    bool loop_141 = count != 0 && (entries[((int32_t)((uint32_t)count - 1u))]).depth >= depth;
-                                    if (!loop_141) {
-                                        break;
-                                    }
+                                while (count != 0 && (entries[((int32_t)((uint32_t)count - 1u))]).depth >= depth) {
+                                    bool loop_141 = true;
+                                    (void)loop_141;
                                     parse_s14_types_S14ParserPost16(&(count));
                                 }
                                 parse_s14_types_S14ParserPost16(&(depth));
@@ -1258,11 +1227,9 @@ ir_cleanup_LowerCleanup_with_buffers(ZirFunction* fn, LowerCleanupBuffers* buffe
                             (*value_14) = value_15;
                             {
                                 int32_t d = 0;
-                                while (true) {
-                                    bool loop_142 = d < count;
-                                    if (!loop_142) {
-                                        break;
-                                    }
+                                while (d < count) {
+                                    bool loop_142 = true;
+                                    (void)loop_142;
                                     if (ir_cleanup_cleanup_mentions((Cleanup*)(((size_t)(entries) + ((size_t)(d) * sizeof(Cleanup)))), (uint8_t*)(&(buffers->name.text))) != 0) {
                                         ZirStmt* value_16 = st;
                                         ir_cleanup_fail(value_16, parse_types_ParserCString(StringLiteral("a declaration cannot shadow a name referenced by an active defer")));
@@ -1281,12 +1248,10 @@ ir_cleanup_LowerCleanup_with_buffers(ZirFunction* fn, LowerCleanupBuffers* buffe
                             LoopHeader header = value_17;
                             {
                                 int32_t d = 0;
-                                while (true) {
+                                while (d < count) {
                                     {
-                                        bool loop_143 = d < count;
-                                        if (!loop_143) {
-                                            break;
-                                        }
+                                        bool loop_143 = true;
+                                        (void)loop_143;
                                         if ((int32_t)(((LoopKind)(header.kind))) != 0) {
                                             bool value_20 = ir_cleanup_statement_copy(header.value_name, (uint8_t*)(&(buffers->name.text)), (size_t)(sizeof(ParserArray4096_u8))) != 0;
                                             if (!value_20) {
@@ -1316,9 +1281,7 @@ ir_cleanup_LowerCleanup_with_buffers(ZirFunction* fn, LowerCleanupBuffers* buffe
                                         while (true) {
                                             {
                                                 bool loop_144 = true;
-                                                if (!loop_144) {
-                                                    break;
-                                                }
+                                                (void)loop_144;
                                                 ZirToken* value_26 = &(buffers->token);
                                                 ZirToken value_27 = zir_foreign_ir_cleanup__LexerNext(&(lexer));
                                                 (*value_26) = value_27;
@@ -1368,11 +1331,9 @@ ir_cleanup_LowerCleanup_with_buffers(ZirFunction* fn, LowerCleanupBuffers* buffe
                                 }
                                 {
                                     int32_t body_index = (int32_t)((uint32_t)i + 1u);
-                                    while (true) {
-                                        bool loop_145 = body_index < close;
-                                        if (!loop_145) {
-                                            break;
-                                        }
+                                    while (body_index < close) {
+                                        bool loop_145 = true;
+                                        (void)loop_145;
                                         ZirStmtKind kind = (ZirStmtKind)((ZirStmtKind)((fn->stmts[body_index]).kind));
                                         if ((int32_t)(kind) == 13 || (int32_t)(kind) == 10 || (int32_t)(kind) == 11 || (int32_t)(kind) == 12) {
                                             ZirStmt* value_34 = (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(body_index) * sizeof(ZirStmt))));
@@ -1432,9 +1393,7 @@ ir_cleanup_LowerCleanup_with_buffers(ZirFunction* fn, LowerCleanupBuffers* buffe
                                 while (true) {
                                     {
                                         bool loop_146 = true;
-                                        if (!loop_146) {
-                                            break;
-                                        }
+                                        (void)loop_146;
                                         uint8_t* value_50 = parse_types_ParserCString(StringLiteral("cleanup_return_%d"));
                                         zir_encoded_foreign_2af1a94f55b412c1____ziran_foreign_28((uint8_t*)(&((name_storage_0[0]).items)), (size_t)(sizeof(ParserArray128_u8)), value_50, parse_s14_types_S14ParserPost1(&(serial)));
                                         uint8_t* value_51 = zir_encoded_foreign_2af1a94f55b412c1____ziran_foreign_30(ir_cleanup_FunctionArgs(fn), (uint8_t*)(&((name_storage_0[0]).items)));
@@ -1445,11 +1404,9 @@ ir_cleanup_LowerCleanup_with_buffers(ZirFunction* fn, LowerCleanupBuffers* buffe
                                         collision = value_52;
                                         {
                                             int32_t k = 0;
-                                            while (true) {
-                                                bool loop_147 = k < fn->stmt_count;
-                                                if (!loop_147) {
-                                                    break;
-                                                }
+                                            while (k < fn->stmt_count) {
+                                                bool loop_147 = true;
+                                                (void)loop_147;
                                                 int32_t value_53 = collision;
                                                 uint8_t* value_54 = zir_encoded_foreign_2af1a94f55b412c1____ziran_foreign_30((uint8_t*)(fn->stmts[k]).text, (uint8_t*)(&((name_storage_0[0]).items)));
                                                 int32_t value_55 = 0;
@@ -1531,10 +1488,9 @@ ir_cleanup_LowerCleanup_with_buffers(ZirFunction* fn, LowerCleanupBuffers* buffe
                                     }
                                     value_72 = (value_73 != 0);
                                 }
-                                bool loop_148 = value_72;
-                                if (!loop_148) {
-                                    break;
-                                }
+                                if (!value_72) { break; }
+                                bool loop_148 = true;
+                                (void)loop_148;
                                 parse_s14_types_S14ParserPost16(&(target));
                             }
                             if (!(target != 0)) {
@@ -1560,11 +1516,9 @@ ir_cleanup_LowerCleanup_with_buffers(ZirFunction* fn, LowerCleanupBuffers* buffe
                             if (!value_84) {
                                 goto zir_loop_break_1;
                             }
-                            while (true) {
-                                bool loop_149 = count != 0 && (entries[((int32_t)((uint32_t)count - 1u))]).depth >= depth;
-                                if (!loop_149) {
-                                    break;
-                                }
+                            while (count != 0 && (entries[((int32_t)((uint32_t)count - 1u))]).depth >= depth) {
+                                bool loop_149 = true;
+                                (void)loop_149;
                                 parse_s14_types_S14ParserPost16(&(count));
                             }
                             int32_t* value_85 = &(scope_start[depth]);
@@ -1581,11 +1535,9 @@ ir_cleanup_LowerCleanup_with_buffers(ZirFunction* fn, LowerCleanupBuffers* buffe
                                 if (value_87) {
                                     goto zir_loop_break_1;
                                 }
-                                while (true) {
-                                    bool loop_150 = count != 0 && (entries[((int32_t)((uint32_t)count - 1u))]).depth >= depth;
-                                    if (!loop_150) {
-                                        break;
-                                    }
+                                while (count != 0 && (entries[((int32_t)((uint32_t)count - 1u))]).depth >= depth) {
+                                    bool loop_150 = true;
+                                    (void)loop_150;
                                     parse_s14_types_S14ParserPost16(&(count));
                                 }
                                 parse_s14_types_S14ParserPost16(&(depth));
@@ -1604,11 +1556,9 @@ ir_cleanup_LowerCleanup_with_buffers(ZirFunction* fn, LowerCleanupBuffers* buffe
                             if (value_91) {
                                 goto zir_loop_break_1;
                             }
-                            while (true) {
-                                bool loop_151 = count != 0 && (entries[((int32_t)((uint32_t)count - 1u))]).depth >= depth;
-                                if (!loop_151) {
-                                    break;
-                                }
+                            while (count != 0 && (entries[((int32_t)((uint32_t)count - 1u))]).depth >= depth) {
+                                bool loop_151 = true;
+                                (void)loop_151;
                                 parse_s14_types_S14ParserPost16(&(count));
                             }
                             parse_s14_types_S14ParserPost16(&(depth));
@@ -1814,18 +1764,16 @@ ir_cleanup_lower_named_while_with_buffers(ZirFunction* fn, int32_t index, uint8_
     while (true) {
         {
             bool goto_done = true;
-            if (!goto_done) {
-                break;
-            }
+            (void)goto_done;
             zir_foreign_ir_cleanup__memset((void*)(&(buffers->output)), 0, (size_t)(sizeof(ZirFunction)));
             header = fn->stmts[index];
             ok = 0;
-            uint8_t* value_0 = parse_types_ParserCString(StringLiteral("%s: bool = %s"));
-            bool value_1 = zir_encoded_foreign_2af1a94f55b412c1____ziran_foreign_28((uint8_t*)(&(buffers->declaration.items)), (size_t)(sizeof(ParserArray4096_u8)), value_0, name, condition) >= (int32_t)((size_t)(sizeof(ParserArray4096_u8)));
+            uint8_t* value_0 = parse_types_ParserCString(StringLiteral("%s: bool = true"));
+            bool value_1 = zir_encoded_foreign_2af1a94f55b412c1____ziran_foreign_28((uint8_t*)(&(buffers->declaration.items)), (size_t)(sizeof(ParserArray4096_u8)), value_0, name) >= (int32_t)((size_t)(sizeof(ParserArray4096_u8)));
             bool value_2 = value_1;
             if (!value_2) {
-                uint8_t* value_3 = parse_types_ParserCString(StringLiteral("if !%s {"));
-                bool value_4 = zir_encoded_foreign_2af1a94f55b412c1____ziran_foreign_28((uint8_t*)(&(buffers->check.items)), (size_t)(sizeof(ParserArray4096_u8)), value_3, name) >= (int32_t)((size_t)(sizeof(ParserArray4096_u8)));
+                uint8_t* value_3 = parse_types_ParserCString(StringLiteral("while %s {"));
+                bool value_4 = zir_encoded_foreign_2af1a94f55b412c1____ziran_foreign_28((uint8_t*)(&(buffers->check.items)), (size_t)(sizeof(ParserArray4096_u8)), value_3, condition) >= (int32_t)((size_t)(sizeof(ParserArray4096_u8)));
                 value_2 = value_4;
             }
             if (value_2) {
@@ -1833,11 +1781,9 @@ ir_cleanup_lower_named_while_with_buffers(ZirFunction* fn, int32_t index, uint8_
             }
             {
                 int32_t i = 0;
-                while (true) {
-                    bool loop_152 = i < index;
-                    if (!loop_152) {
-                        break;
-                    }
+                while (i < index) {
+                    bool loop_152 = true;
+                    (void)loop_152;
                     bool value_5 = ir_cleanup_append(&(buffers->output), (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(i) * sizeof(ZirStmt))))) != 0;
                     if (!value_5) {
                         goto zir_loop_break_1;
@@ -1846,7 +1792,7 @@ ir_cleanup_lower_named_while_with_buffers(ZirFunction* fn, int32_t index, uint8_
                 }
             }
             const char ** value_6 = &(header.text);
-            uint8_t* value_7 = zir_encoded_foreign_2af1a94f55b412c1____ziran_foreign_25(parse_types_ParserCString(StringLiteral("while true {")));
+            uint8_t* value_7 = zir_encoded_foreign_2af1a94f55b412c1____ziran_foreign_25((uint8_t*)(&(buffers->check.items)));
             (*value_6) = (const char *)(value_7);
             bool value_8 = ir_cleanup_append(&(buffers->output), &(header)) != 0;
             bool value_9 = !value_8;
@@ -1854,49 +1800,30 @@ ir_cleanup_lower_named_while_with_buffers(ZirFunction* fn, int32_t index, uint8_
                 bool value_10 = ir_cleanup_range_line(&(buffers->output), (ZirStmtKind)(3), (uint8_t*)(&(buffers->declaration.items)), header.span) != 0;
                 value_9 = !value_10;
             }
-            bool value_11 = value_9;
-            if (!value_11) {
-                bool value_12 = ir_cleanup_range_line(&(buffers->output), (ZirStmtKind)(6), (uint8_t*)(&(buffers->check.items)), header.span) != 0;
-                value_11 = !value_12;
-            }
-            bool value_13 = value_11;
-            if (!value_13) {
-                uint8_t* value_14 = parse_types_ParserCString(StringLiteral("break"));
-                bool value_15 = ir_cleanup_range_line(&(buffers->output), (ZirStmtKind)(11), value_14, header.span) != 0;
-                value_13 = !value_15;
-            }
-            bool value_16 = value_13;
-            if (!value_16) {
-                uint8_t* value_17 = parse_types_ParserCString(StringLiteral("}"));
-                bool value_18 = ir_cleanup_range_line(&(buffers->output), (ZirStmtKind)(2), value_17, header.span) != 0;
-                value_16 = !value_18;
-            }
-            if (value_16) {
+            if (value_9) {
                 goto zir_loop_break_1;
             }
             {
                 int32_t i = (int32_t)((uint32_t)index + 1u);
-                while (true) {
-                    bool loop_153 = i < fn->stmt_count;
-                    if (!loop_153) {
-                        break;
-                    }
-                    bool value_19 = ir_cleanup_append(&(buffers->output), (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(i) * sizeof(ZirStmt))))) != 0;
-                    if (!value_19) {
+                while (i < fn->stmt_count) {
+                    bool loop_153 = true;
+                    (void)loop_153;
+                    bool value_11 = ir_cleanup_append(&(buffers->output), (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(i) * sizeof(ZirStmt))))) != 0;
+                    if (!value_11) {
                         goto zir_loop_break_1;
                     }
                     parse_s14_types_S14ParserPost1(&(i));
                 }
             }
             zir_encoded_foreign_2af1a94f55b412c1____ziran_foreign_26((void*)(fn->stmts));
-            ZirStmt** value_20 = &(fn->stmts);
-            (*value_20) = buffers->output.stmts;
-            int32_t* value_21 = &(fn->stmt_count);
-            (*value_21) = buffers->output.stmt_count;
-            int32_t* value_22 = &(fn->stmt_cap);
-            (*value_22) = buffers->output.stmt_cap;
-            ZirStmt** value_23 = &(buffers->output.stmts);
-            (*value_23) = (void *)0;
+            ZirStmt** value_12 = &(fn->stmts);
+            (*value_12) = buffers->output.stmts;
+            int32_t* value_13 = &(fn->stmt_count);
+            (*value_13) = buffers->output.stmt_count;
+            int32_t* value_14 = &(fn->stmt_cap);
+            (*value_14) = buffers->output.stmt_cap;
+            ZirStmt** value_15 = &(buffers->output.stmts);
+            (*value_15) = (void *)0;
             ok = 1;
             break;
         }
@@ -1927,9 +1854,7 @@ ir_cleanup_BindJaiLoopControls_with_buffers(ZirFunction* fn, BindJaiLoopControls
     while (true) {
         {
             bool goto_done = true;
-            if (!goto_done) {
-                break;
-            }
+            (void)goto_done;
             void* value_0 = zir_encoded_foreign_2af1a94f55b412c1____ziran_foreign_29((size_t)(fn->stmt_count) + (size_t)(1LL), (size_t)(sizeof(LoopScope)));
             scopes = (LoopScope*)(value_0);
             depth = 0;
@@ -1940,12 +1865,10 @@ ir_cleanup_BindJaiLoopControls_with_buffers(ZirFunction* fn, BindJaiLoopControls
             }
             {
                 int32_t i = 0;
-                while (true) {
+                while (i < fn->stmt_count) {
                     {
-                        bool loop_154 = i < fn->stmt_count;
-                        if (!loop_154) {
-                            break;
-                        }
+                        bool loop_154 = true;
+                        (void)loop_154;
                         ZirStmt* statement = (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(i) * sizeof(ZirStmt))));
                         if ((int32_t)(((ZirStmtKind)(statement->kind))) == 2) {
                             if (depth == 0) {
@@ -1987,12 +1910,10 @@ ir_cleanup_BindJaiLoopControls_with_buffers(ZirFunction* fn, BindJaiLoopControls
                             }
                             int32_t scope = (int32_t)((uint32_t)depth - 1u);
                             {
-                                while (true) {
+                                while (scope >= 0) {
                                     {
-                                        bool loop_155 = scope >= 0;
-                                        if (!loop_155) {
-                                            break;
-                                        }
+                                        bool loop_155 = true;
+                                        (void)loop_155;
                                         bool value_15 = (int32_t)(((ZirStmtKind)((scopes[scope]).kind))) == 8 || (int32_t)(((ZirStmtKind)((scopes[scope]).kind))) == 7;
                                         bool value_16 = value_15;
                                         bool value_17 = value_16;
@@ -2129,11 +2050,9 @@ ir_cleanup_BindJaiLoopControls_with_buffers(ZirFunction* fn, BindJaiLoopControls
             }
             {
                 int32_t i = (int32_t)((uint32_t)(fn->stmt_count) - 1u);
-                while (true) {
-                    bool loop_156 = i >= 0;
-                    if (!loop_156) {
-                        break;
-                    }
+                while (i >= 0) {
+                    bool loop_156 = true;
+                    (void)loop_156;
                     ParserArray128_u8 name_storage_3_value = {0};
                     ParserArray128_u8* name_storage_3 = &(name_storage_3_value);
                     bool value_65 = (int32_t)(((ZirStmtKind)((fn->stmts[i]).kind))) == 7;
@@ -2215,11 +2134,9 @@ ir_cleanup_range_name_used(ZirFunction* fn, ZirModule* module, uint8_t* name)
     }
     {
         int32_t i = 0;
-        while (true) {
-            bool loop_157 = i < fn->stmt_count;
-            if (!loop_157) {
-                break;
-            }
+        while (i < fn->stmt_count) {
+            bool loop_157 = true;
+            (void)loop_157;
             uint8_t* value_9 = (uint8_t*)(fn->stmts[i]).text;
             uint8_t* value_10 = name;
             int32_t value_11 = 0;
@@ -2242,11 +2159,9 @@ ir_cleanup_range_name_used(ZirFunction* fn, ZirModule* module, uint8_t* name)
     }
     {
         int32_t i = 0;
-        while (true) {
-            bool loop_158 = i < module->define_count;
-            if (!loop_158) {
-                break;
-            }
+        while (i < module->define_count) {
+            bool loop_158 = true;
+            (void)loop_158;
             if (zir_foreign_ir_cleanup__strcmp((uint8_t*)(&((module->defines[i]).name)), name) == 0) {
                 return 1;
             }
@@ -2255,11 +2170,9 @@ ir_cleanup_range_name_used(ZirFunction* fn, ZirModule* module, uint8_t* name)
     }
     {
         int32_t i = 0;
-        while (true) {
-            bool loop_159 = i < module->global_count;
-            if (!loop_159) {
-                break;
-            }
+        while (i < module->global_count) {
+            bool loop_159 = true;
+            (void)loop_159;
             if (zir_foreign_ir_cleanup__strcmp((uint8_t*)(&((module->globals[i]).name)), name) == 0) {
                 return 1;
             }
@@ -2416,12 +2329,10 @@ ir_cleanup_copy_loop_body(ZirFunction* out, ZirFunction* fn, int32_t index, int3
     int32_t ok = 1;
     {
         int32_t i = (int32_t)((uint32_t)index + 1u);
-        while (true) {
+        while (i < close) {
             {
-                bool loop_160 = i < close;
-                if (!loop_160) {
-                    break;
-                }
+                bool loop_160 = true;
+                (void)loop_160;
                 ZirStmt* statement = (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(i) * sizeof(ZirStmt))));
                 if ((int32_t)(((ZirStmtKind)(statement->kind))) == 2 && depth > 0) {
                     parse_s14_types_S14ParserPost16(&(depth));
@@ -2430,12 +2341,10 @@ ir_cleanup_copy_loop_body(ZirFunction* out, ZirFunction* fn, int32_t index, int3
                     int32_t nested_loop = 0;
                     {
                         int32_t scope = (int32_t)((uint32_t)depth - 1u);
-                        while (true) {
+                        while (scope >= 0) {
                             {
-                                bool loop_161 = scope >= 0;
-                                if (!loop_161) {
-                                    break;
-                                }
+                                bool loop_161 = true;
+                                (void)loop_161;
                                 if ((int32_t)(((ZirStmtKind)(scopes[scope]))) == 7 || (int32_t)(((ZirStmtKind)(scopes[scope]))) == 8) {
                                     nested_loop = 1;
                                     goto zir_loop_break_2;
@@ -2510,11 +2419,9 @@ ir_cleanup_body_mentions(ZirFunction* fn, int32_t index, int32_t close, uint8_t*
 {
     {
         int32_t i = (int32_t)((uint32_t)index + 1u);
-        while (true) {
-            bool loop_162 = i < close;
-            if (!loop_162) {
-                break;
-            }
+        while (i < close) {
+            bool loop_162 = true;
+            (void)loop_162;
             uint8_t* value_0 = (uint8_t*)(fn->stmts[i]).text;
             uint8_t* value_1 = name;
             int32_t value_2 = 0;
@@ -2577,11 +2484,9 @@ ir_cleanup_body_shadows(ZirFunction* fn, int32_t index, int32_t close, uint8_t* 
     int32_t found = 0;
     {
         int32_t i = (int32_t)((uint32_t)index + 1u);
-        while (true) {
-            bool loop_163 = i < close;
-            if (!loop_163) {
-                break;
-            }
+        while (i < close) {
+            bool loop_163 = true;
+            (void)loop_163;
             ZirStmt* st = (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(i) * sizeof(ZirStmt))));
             if (ir_cleanup_declares(st, name) != 0) {
                 int32_t inner = 0;
@@ -2590,12 +2495,10 @@ ir_cleanup_body_shadows(ZirFunction* fn, int32_t index, int32_t close, uint8_t* 
                 }
                 {
                     int32_t j = (int32_t)((uint32_t)i + 1u);
-                    while (true) {
+                    while (j < close) {
                         {
-                            bool loop_164 = j < close;
-                            if (!loop_164) {
-                                break;
-                            }
+                            bool loop_164 = true;
+                            (void)loop_164;
                             ZirStmt* later = (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(j) * sizeof(ZirStmt))));
                             bool value_0 = (int32_t)(((ZirStmtKind)(later->kind))) == 2;
                             if (value_0 && parse_s14_types_S14ParserPre7(&(inner)) < 0) {
@@ -2686,11 +2589,9 @@ ir_cleanup_body_changes(ZirFunction* fn, int32_t index, int32_t close, uint8_t* 
 {
     {
         int32_t i = (int32_t)((uint32_t)index + 1u);
-        while (true) {
-            bool loop_165 = i < close;
-            if (!loop_165) {
-                break;
-            }
+        while (i < close) {
+            bool loop_165 = true;
+            (void)loop_165;
             String value_0 = ir_cleanup_statement_text((uint8_t*)(fn->stmts[i]).text);
             String value_1 = ir_cleanup_statement_text(name);
             int32_t value_2 = 0;
@@ -2715,19 +2616,15 @@ ir_cleanup_signed_literal(uint8_t* text, int64_t* value)
     uint64_t bits = 0;
     size_t length = 0;
     int32_t negative = 0;
-    while (true) {
-        bool loop_166 = (int32_t)((int8_t)(text[0])) == 32;
-        if (!loop_166) {
-            break;
-        }
+    while ((int32_t)((int8_t)(text[0])) == 32) {
+        bool loop_166 = true;
+        (void)loop_166;
         parse_s14_types_S14ParserPost5(&(text));
     }
     length = zir_encoded_foreign_2af1a94f55b412c1____ziran_foreign_23(text);
-    while (true) {
-        bool loop_167 = length > (size_t)(0LL) && (int32_t)((int8_t)(text[(length - (size_t)(1LL))])) == 32;
-        if (!loop_167) {
-            break;
-        }
+    while (length > (size_t)(0LL) && (int32_t)((int8_t)(text[(length - (size_t)(1LL))])) == 32) {
+        bool loop_167 = true;
+        (void)loop_167;
         parse_s14_types_S14ParserPost0(&(length));
     }
     if (length == (size_t)(0LL) || length >= (size_t)(sizeof(ParserArray128_u8))) {
@@ -2750,11 +2647,9 @@ ir_cleanup_literal_bound(ZirFunction* fn, ZirModule* module, uint8_t* text, int6
     ParserArray128_u8 name_storage_0_value = {0};
     ParserArray128_u8* name_storage_0 = &(name_storage_0_value);
     size_t length = 0;
-    while (true) {
-        bool loop_168 = (int32_t)((int8_t)(text[0])) == 32;
-        if (!loop_168) {
-            break;
-        }
+    while ((int32_t)((int8_t)(text[0])) == 32) {
+        bool loop_168 = true;
+        (void)loop_168;
         parse_s14_types_S14ParserPost5(&(text));
     }
     if (!(text[0] != 0)) {
@@ -2764,11 +2659,9 @@ ir_cleanup_literal_bound(ZirFunction* fn, ZirModule* module, uint8_t* text, int6
         return 1;
     }
     length = zir_encoded_foreign_2af1a94f55b412c1____ziran_foreign_23(text);
-    while (true) {
-        bool loop_169 = length > (size_t)(0LL) && (int32_t)((int8_t)(text[(length - (size_t)(1LL))])) == 32;
-        if (!loop_169) {
-            break;
-        }
+    while (length > (size_t)(0LL) && (int32_t)((int8_t)(text[(length - (size_t)(1LL))])) == 32) {
+        bool loop_169 = true;
+        (void)loop_169;
         parse_s14_types_S14ParserPost0(&(length));
     }
     if (length == (size_t)(0LL) || length >= (size_t)(sizeof(ParserArray128_u8))) {
@@ -2796,11 +2689,9 @@ ir_cleanup_literal_bound(ZirFunction* fn, ZirModule* module, uint8_t* text, int6
     }
     {
         int32_t i = 0;
-        while (true) {
-            bool loop_170 = i < fn->stmt_count;
-            if (!loop_170) {
-                break;
-            }
+        while (i < fn->stmt_count) {
+            bool loop_170 = true;
+            (void)loop_170;
             bool value_10 = (int32_t)(((ZirStmtKind)((fn->stmts[i]).kind))) == 3;
             bool value_11 = value_10;
             if (value_11) {
@@ -2815,11 +2706,9 @@ ir_cleanup_literal_bound(ZirFunction* fn, ZirModule* module, uint8_t* text, int6
     }
     {
         int32_t i = 0;
-        while (true) {
-            bool loop_171 = i < module->define_count;
-            if (!loop_171) {
-                break;
-            }
+        while (i < module->define_count) {
+            bool loop_171 = true;
+            (void)loop_171;
             bool value_13 = zir_foreign_ir_cleanup__strcmp((uint8_t*)(&((module->defines[i]).name)), (uint8_t*)(&((name_storage_0[0]).items))) != 0;
             if (!value_13) {
                 return ir_cleanup_signed_literal((uint8_t*)(module->defines[i]).value, value);
@@ -2857,9 +2746,7 @@ ir_cleanup_lower_one_range_with_buffers(ZirFunction* fn, ZirModule* module, int3
     while (true) {
         {
             bool goto_done = true;
-            if (!goto_done) {
-                break;
-            }
+            (void)goto_done;
             header = (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(index) * sizeof(ZirStmt))));
             close = ir_cleanup_end_block(fn, index, fn->stmt_count);
             bool value_0 = close >= fn->stmt_count;
@@ -2922,9 +2809,7 @@ ir_cleanup_lower_one_range_with_buffers(ZirFunction* fn, ZirModule* module, int3
                 while (true) {
                     {
                         bool loop_172 = true;
-                        if (!loop_172) {
-                            break;
-                        }
+                        (void)loop_172;
                         uint8_t* value_17 = parse_types_ParserCString(StringLiteral("range_first_%d"));
                         zir_encoded_foreign_2af1a94f55b412c1____ziran_foreign_28((uint8_t*)(&((first_storage_1[0]).items)), (size_t)(sizeof(ParserArray128_u8)), value_17, serial);
                         uint8_t* value_18 = parse_types_ParserCString(StringLiteral("range_last_%d"));
@@ -2973,11 +2858,9 @@ ir_cleanup_lower_one_range_with_buffers(ZirFunction* fn, ZirModule* module, int3
             ok = 0;
             {
                 int32_t i = 0;
-                while (true) {
-                    bool loop_173 = i < index;
-                    if (!loop_173) {
-                        break;
-                    }
+                while (i < index) {
+                    bool loop_173 = true;
+                    (void)loop_173;
                     bool value_27 = ir_cleanup_append(&(buffers->out), (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(i) * sizeof(ZirStmt))))) != 0;
                     if (!value_27) {
                         goto zir_loop_break_1;
@@ -3182,11 +3065,9 @@ ir_cleanup_lower_one_range_with_buffers(ZirFunction* fn, ZirModule* module, int3
             }
             {
                 int32_t i = (int32_t)((uint32_t)close + 1u);
-                while (true) {
-                    bool loop_174 = i < fn->stmt_count;
-                    if (!loop_174) {
-                        break;
-                    }
+                while (i < fn->stmt_count) {
+                    bool loop_174 = true;
+                    (void)loop_174;
                     bool value_94 = ir_cleanup_append(&(buffers->out), (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(i) * sizeof(ZirStmt))))) != 0;
                     if (!value_94) {
                         goto zir_loop_break_1;
@@ -3313,11 +3194,9 @@ ir_cleanup_literal_collection(uint8_t* text)
     int32_t depth = 0;
     {
         uint8_t* p = text;
-        while (true) {
-            bool loop_175 = p[0] != 0;
-            if (!loop_175) {
-                break;
-            }
+        while (p[0] != 0) {
+            bool loop_175 = true;
+            (void)loop_175;
             if ((int32_t)((int8_t)(p[0])) == 34 || (int32_t)((int8_t)(p[0])) == 39) {
                 return 0;
             }
@@ -3330,11 +3209,9 @@ ir_cleanup_literal_collection(uint8_t* text)
                     if (depth == 0 && (int32_t)((int8_t)(p[0])) == 46 && (int32_t)((int8_t)(p[1])) == 91 && p > text) {
                         {
                             uint8_t* q = (uint8_t*)(((size_t)(p) + ((size_t)(1LL) * sizeof(uint8_t))));
-                            while (true) {
-                                bool loop_176 = q[0] != 0;
-                                if (!loop_176) {
-                                    break;
-                                }
+                            while (q[0] != 0) {
+                                bool loop_176 = true;
+                                (void)loop_176;
                                 if ((int32_t)((int8_t)(q[0])) == 34 || (int32_t)((int8_t)(q[0])) == 39) {
                                     return 0;
                                 }
@@ -3345,10 +3222,9 @@ ir_cleanup_literal_collection(uint8_t* text)
                                     if (value_0 && parse_s14_types_S14ParserPre7(&(depth)) == 0) {
                                         while (true) {
                                             uint8_t* value_1 = parse_s14_types_S14ParserPre17(&(q));
-                                            bool loop_177 = (int32_t)((int8_t)(value_1[0])) == 32 || (int32_t)((int8_t)(q[0])) == 9;
-                                            if (!loop_177) {
-                                                break;
-                                            }
+                                            if (!((int32_t)((int8_t)(value_1[0])) == 32 || (int32_t)((int8_t)(q[0])) == 9)) { break; }
+                                            bool loop_177 = true;
+                                            (void)loop_177;
                                         }
                                         int32_t value_2 = 0;
                                         if ((int32_t)((int8_t)(q[0])) == 0) {
@@ -3400,9 +3276,7 @@ ir_cleanup_lower_one_collection_with_buffers(ZirFunction* fn, ZirModule* module,
     while (true) {
         {
             bool goto_done = true;
-            if (!goto_done) {
-                break;
-            }
+            (void)goto_done;
             header = (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(index) * sizeof(ZirStmt))));
             close = ir_cleanup_end_block(fn, index, fn->stmt_count);
             bool value_0 = close >= fn->stmt_count;
@@ -3420,9 +3294,7 @@ ir_cleanup_lower_one_collection_with_buffers(ZirFunction* fn, ZirModule* module,
                 while (true) {
                     {
                         bool loop_178 = true;
-                        if (!loop_178) {
-                            break;
-                        }
+                        (void)loop_178;
                         uint8_t* value_4 = parse_types_ParserCString(StringLiteral("loop_view_%d"));
                         zir_encoded_foreign_2af1a94f55b412c1____ziran_foreign_28((uint8_t*)(&((view_storage_2[0]).items)), (size_t)(sizeof(ParserArray128_u8)), value_4, serial);
                         uint8_t* value_5 = parse_types_ParserCString(StringLiteral("loop_count_%d"));
@@ -3512,11 +3384,9 @@ ir_cleanup_lower_one_collection_with_buffers(ZirFunction* fn, ZirModule* module,
             ok = 0;
             {
                 int32_t i = 0;
-                while (true) {
-                    bool loop_179 = i < index;
-                    if (!loop_179) {
-                        break;
-                    }
+                while (i < index) {
+                    bool loop_179 = true;
+                    (void)loop_179;
                     bool value_34 = ir_cleanup_append(&(buffers->out), (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(i) * sizeof(ZirStmt))))) != 0;
                     if (!value_34) {
                         goto zir_loop_break_1;
@@ -3707,11 +3577,9 @@ ir_cleanup_lower_one_collection_with_buffers(ZirFunction* fn, ZirModule* module,
             }
             {
                 int32_t i = (int32_t)((uint32_t)close + 1u);
-                while (true) {
-                    bool loop_180 = i < fn->stmt_count;
-                    if (!loop_180) {
-                        break;
-                    }
+                while (i < fn->stmt_count) {
+                    bool loop_180 = true;
+                    (void)loop_180;
                     bool value_108 = ir_cleanup_append(&(buffers->out), (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(i) * sizeof(ZirStmt))))) != 0;
                     if (!value_108) {
                         goto zir_loop_break_1;
@@ -3785,12 +3653,10 @@ ir_cleanup_lower_for_body(ZirFunction* fn, ZirModule* module)
 {
     {
         int32_t i = (int32_t)((uint32_t)(fn->stmt_count) - 1u);
-        while (true) {
+        while (i >= 0) {
             {
-                bool loop_181 = i >= 0;
-                if (!loop_181) {
-                    break;
-                }
+                bool loop_181 = true;
+                (void)loop_181;
                 if ((int32_t)(((ZirStmtKind)((fn->stmts[i]).kind))) != 8) {
                     parse_s14_types_S14ParserPost16(&(i));
                     goto zir_loop_continue_1;

@@ -229,10 +229,9 @@ SourceOverlayAllowed(uint8_t* path)
                 S15OverlayState* value_15 = zir_foreign_overlay__S15OverlayStateAddress();
                 value_13 = (value_14 < value_15->roots_count);
             }
-            bool check_loop_60 = value_13;
-            if (!check_loop_60) {
-                break;
-            }
+            if (!value_13) { break; }
+            bool check_loop_60 = true;
+            (void)check_loop_60;
             S15OverlayState* value_16 = zir_foreign_overlay__S15OverlayStateAddress();
             allowed = overlay_within(canonical, value_16->roots[i]);
             context_types_S15SupportPost1(&(i));

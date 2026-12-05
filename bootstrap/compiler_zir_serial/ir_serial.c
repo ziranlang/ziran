@@ -655,11 +655,9 @@ static int32_t
 ir_serial_read_bytes(Reader* reader, void* output, size_t count)
 {
     uint8_t* to = (uint8_t*)(output);
-    while (true) {
-        bool check_loop_1 = count > (size_t)(0LL);
-        if (!check_loop_1) {
-            break;
-        }
+    while (count > (size_t)(0LL)) {
+        bool check_loop_1 = true;
+        (void)check_loop_1;
         if (reader->start_local == reader->end_local) {
             if (count >= (size_t)(65536LL)) {
                 bool value_0 = zir_foreign_ir_serial__fread((void*)(to), (size_t)(1LL), count, reader->in) == count;
@@ -3145,11 +3143,9 @@ ir_serial_c_prefix_valid(uint8_t* prefix)
         return 0;
     }
     {
-        while (true) {
-            bool check_loop_2 = prefix[0] != 0;
-            if (!check_loop_2) {
-                break;
-            }
+        while (prefix[0] != 0) {
+            bool check_loop_2 = true;
+            (void)check_loop_2;
             bool value_0 = zir_encoded_foreign_7ef132c238ab38ab____ziran_foreign_61((int32_t)(prefix[0])) != 0;
             if (!value_0 && (int32_t)((int8_t)(prefix[0])) != 95) {
                 return 0;
@@ -3194,11 +3190,9 @@ ir_serial_enum_backing_valid(uint8_t* backing)
     ir_serial_ParserArray8__u8 allowed = value_0;
     {
         size_t i = (size_t)(0LL);
-        while (true) {
-            bool check_loop_3 = i < (size_t)(sizeof(ir_serial_ParserArray8__u8)) / (size_t)(sizeof(void *));
-            if (!check_loop_3) {
-                break;
-            }
+        while (i < (size_t)(sizeof(ir_serial_ParserArray8__u8)) / (size_t)(sizeof(void *))) {
+            bool check_loop_3 = true;
+            (void)check_loop_3;
             if (zir_foreign_ir_serial__strcmp(backing, (allowed.items)[i]) == 0) {
                 return 1;
             }
@@ -3228,15 +3222,12 @@ ir_serial_using_path_valid(uint8_t* path, int32_t allow_members)
     {
         while (true) {
             bool check_loop_4 = true;
-            if (!check_loop_4) {
-                break;
-            }
+            (void)check_loop_4;
             while (true) {
                 bool value_1 = zir_encoded_foreign_7ef132c238ab38ab____ziran_foreign_61((int32_t)(cursor[0])) != 0;
-                bool check_loop_5 = value_1 || (int32_t)(cursor[0]) == 95;
-                if (!check_loop_5) {
-                    break;
-                }
+                if (!(value_1 || (int32_t)(cursor[0]) == 95)) { break; }
+                bool check_loop_5 = true;
+                (void)check_loop_5;
                 uint8_t** value_2 = &(cursor);
                 uint8_t* value_3 = (void *)0;
                 {
@@ -3282,18 +3273,15 @@ static int32_t
 ir_serial_specified_enum_body_valid(uint8_t* body)
 {
     int32_t members = 0;
-    while (true) {
+    while (body[0] != 0) {
         {
-            bool check_loop_6 = body[0] != 0;
-            if (!check_loop_6) {
-                break;
-            }
+            bool check_loop_6 = true;
+            (void)check_loop_6;
             while (true) {
                 bool value_0 = (int32_t)((int8_t)(body[0])) == 44;
-                bool check_loop_7 = value_0 || zir_encoded_foreign_7ef132c238ab38ab____ziran_foreign_63((int32_t)(body[0])) != 0;
-                if (!check_loop_7) {
-                    break;
-                }
+                if (!(value_0 || zir_encoded_foreign_7ef132c238ab38ab____ziran_foreign_63((int32_t)(body[0])) != 0)) { break; }
+                bool check_loop_7 = true;
+                (void)check_loop_7;
                 uint8_t** value_1 = &(body);
                 uint8_t* value_2 = (void *)0;
                 {
@@ -3315,9 +3303,7 @@ ir_serial_specified_enum_body_valid(uint8_t* body)
             while (true) {
                 {
                     bool check_loop_8 = true;
-                    if (!check_loop_8) {
-                        break;
-                    }
+                    (void)check_loop_8;
                     uint8_t** value_8 = &(body);
                     uint8_t* value_9 = (void *)0;
                     {
@@ -3336,11 +3322,9 @@ ir_serial_specified_enum_body_valid(uint8_t* body)
                 zir_loop_continue_3: ;
             }
             zir_loop_break_3: ;
-            while (true) {
-                bool check_loop_9 = (int32_t)((int8_t)(body[0])) == 32 || (int32_t)((int8_t)(body[0])) == 9;
-                if (!check_loop_9) {
-                    break;
-                }
+            while ((int32_t)((int8_t)(body[0])) == 32 || (int32_t)((int8_t)(body[0])) == 9) {
+                bool check_loop_9 = true;
+                (void)check_loop_9;
                 uint8_t** value_15 = &(body);
                 uint8_t* value_16 = (void *)0;
                 {
@@ -3364,11 +3348,9 @@ ir_serial_specified_enum_body_valid(uint8_t* body)
             if ((int32_t)((int8_t)(value_22[0])) != 61) {
                 return 0;
             }
-            while (true) {
-                bool check_loop_10 = body[0] != 0 && (int32_t)((int8_t)(body[0])) != 10 && (int32_t)((int8_t)(body[0])) != 44;
-                if (!check_loop_10) {
-                    break;
-                }
+            while (body[0] != 0 && (int32_t)((int8_t)(body[0])) != 10 && (int32_t)((int8_t)(body[0])) != 44) {
+                bool check_loop_10 = true;
+                (void)check_loop_10;
                 uint8_t** value_27 = &(body);
                 uint8_t* value_28 = (void *)0;
                 {
@@ -3460,12 +3442,10 @@ ir_serial_default_signature_valid(ZirFunction* function)
     int32_t valid = value_2;
     {
         int32_t i = 0;
-        while (true) {
+        while (valid != 0 && i < count) {
             {
-                bool check_loop_11 = valid != 0 && i < count;
-                if (!check_loop_11) {
-                    break;
-                }
+                bool check_loop_11 = true;
+                (void)check_loop_11;
                 uint8_t* assignment = zir_foreign_ir_serial__top_level_assignment((uint8_t*)(&(((parts[i]).items)[0])));
                 if (assignment != (uint8_t*)(((void *)0))) {
                     uint8_t* value_3 = zir_foreign_ir_serial__skip_ws((uint8_t*)(((size_t)(assignment) + ((size_t)(1LL) * sizeof(uint8_t)))));
@@ -3662,9 +3642,7 @@ ir_serial_write_u64(Writer* out, uint64_t value)
     while (true) {
         {
             bool check_loop_12 = true;
-            if (!check_loop_12) {
-                break;
-            }
+            (void)check_loop_12;
             uint8_t byte = (uint8_t)(((uint64_t)((uint64_t)value & UINT64_C(127))));
             value = value >> 7;
             size_t* value_0 = &(used);
@@ -3716,12 +3694,10 @@ ir_serial_read_number(Reader* reader, uint64_t* value, uint64_t maximum)
     uint64_t result = 0ULL;
     {
         int32_t shift = 0;
-        while (true) {
+        while (shift < 64) {
             {
-                bool check_loop_13 = shift < 64;
-                if (!check_loop_13) {
-                    break;
-                }
+                bool check_loop_13 = true;
+                (void)check_loop_13;
                 uint8_t byte = 0;
                 bool value_4 = ir_serial_read_byte(reader, &(byte)) != 0;
                 if (!value_4) {
@@ -3878,11 +3854,9 @@ ir_serial_string_hash(uint8_t* text, size_t length)
     uint32_t hash = 2166136261U;
     {
         size_t i = (size_t)(0LL);
-        while (true) {
-            bool check_loop_14 = i < length;
-            if (!check_loop_14) {
-                break;
-            }
+        while (i < length) {
+            bool check_loop_14 = true;
+            (void)check_loop_14;
             hash = (uint32_t)(((uint32_t)hash ^ (uint32_t)(text[i])) * 16777619u);
             size_t* value_0 = &(i);
             size_t value_1 = 0;
@@ -3904,12 +3878,10 @@ ir_serial_writer_string_slot(Writer* out, uint8_t* text, size_t length, uint32_t
 {
     uint32_t mask = (uint32_t)((uint32_t)(out->slot_count) - 1u);
     uint32_t at = (uint32_t)((uint32_t)(ir_serial_string_hash(text, length)) & (uint32_t)mask);
-    while (true) {
+    while (out->slots[at] != 0U) {
         {
-            bool check_loop_15 = out->slots[at] != 0U;
-            if (!check_loop_15) {
-                break;
-            }
+            bool check_loop_15 = true;
+            (void)check_loop_15;
             size_t value_0 = (size_t)(out->strings) + ((size_t)(((uint32_t)((uint32_t)(out->slots[at]) - 1u))) * sizeof(SerialString));
             SerialString* known = (SerialString*)(value_0);
             bool value_1 = (size_t)(known->length) == length;
@@ -3976,11 +3948,9 @@ ir_serial_writer_grow_strings(Writer* out)
     (*value_7) = count;
     {
         uint32_t i = 0U;
-        while (true) {
-            bool check_loop_16 = i < out->string_count;
-            if (!check_loop_16) {
-                break;
-            }
+        while (i < out->string_count) {
+            bool check_loop_16 = true;
+            (void)check_loop_16;
             uint32_t slot = 0;
             ir_serial_writer_string_slot(out, (out->strings[i]).text, (size_t)((out->strings[i]).length), &(slot));
             uint32_t* value_8 = &(out->slots[slot]);
@@ -4055,11 +4025,9 @@ ir_serial_writer_remember_address(Writer* out, uint8_t* address, uint32_t string
         (*value_7) = count;
         {
             uint32_t i = 0U;
-            while (true) {
-                bool check_loop_18 = i < old_count;
-                if (!check_loop_18) {
-                    break;
-                }
+            while (i < old_count) {
+                bool check_loop_18 = true;
+                (void)check_loop_18;
                 if (old_strings[i] != 0U) {
                     uint32_t at = ir_serial_address_slot(out, old_addresses[i]);
                     size_t* value_8 = &(out->addresses[at]);
@@ -4528,11 +4496,9 @@ ir_serial_reader_free_strings(Reader* reader)
 {
     {
         uint32_t i = 0U;
-        while (true) {
-            bool check_loop_19 = i < reader->string_count;
-            if (!check_loop_19) {
-                break;
-            }
+        while (i < reader->string_count) {
+            bool check_loop_19 = true;
+            (void)check_loop_19;
             zir_encoded_foreign_7ef132c238ab38ab____ziran_foreign_65((void*)((uint8_t*)((reader->strings[i]).text)));
             uint32_t* value_0 = &(i);
             uint32_t value_1 = 0;
@@ -4963,12 +4929,10 @@ ir_serial_write_expression_text(Writer* out, ZirExpr* expression)
         ParserArray2_s32 candidates = value_9;
         {
             int32_t c = 0;
-            while (true) {
+            while (c < 2) {
                 {
-                    bool check_loop_21 = c < 2;
-                    if (!check_loop_21) {
-                        break;
-                    }
+                    bool check_loop_21 = true;
+                    (void)check_loop_21;
                     int32_t owner = (candidates.items)[c];
                     if (owner < 0 || owner >= function->stmt_count || (c == 1 && owner == (candidates.items)[0])) {
                         int32_t* value_12 = &(c);
@@ -5021,12 +4985,10 @@ ir_serial_write_expression_text(Writer* out, ZirExpr* expression)
                     }
                     {
                         int64_t at = low;
-                        while (true) {
+                        while (at <= high) {
                             {
-                                bool check_loop_22 = at <= high;
-                                if (!check_loop_22) {
-                                    break;
-                                }
+                                bool check_loop_22 = true;
+                                (void)check_loop_22;
                                 bool value_28 = (int32_t)((int8_t)(saved[at])) != (int32_t)((int8_t)(text[0]));
                                 if (value_28 || zir_foreign_ir_serial__memcmp((void*)((uint8_t*)(((size_t)(saved) + ((size_t)(at) * sizeof(uint8_t))))), (void*)(text), size) != 0) {
                                     int64_t* value_29 = &(at);
@@ -5480,12 +5442,10 @@ ir_serial_write_described_fields(Writer* out, void* record, Field* fields, size_
 {
     {
         size_t i = (size_t)(0LL);
-        while (true) {
+        while (i < count) {
             {
-                bool check_loop_23 = i < count;
-                if (!check_loop_23) {
-                    break;
-                }
+                bool check_loop_23 = true;
+                (void)check_loop_23;
                 uint8_t* value = (uint8_t*)(((size_t)((uint8_t*)(record)) + ((size_t)((fields[i]).offset) * sizeof(uint8_t))));
                 if (((FieldKind)((fields[i]).kind)) == FieldKind_String) {
                     Writer* value_0 = out;
@@ -5704,12 +5664,10 @@ ir_serial_read_described_fields(Reader* reader, void* record, Field* fields, siz
     int32_t assembly_block = 0;
     {
         size_t i = (size_t)(0LL);
-        while (true) {
+        while (i < count) {
             {
-                bool check_loop_24 = i < count;
-                if (!check_loop_24) {
-                    break;
-                }
+                bool check_loop_24 = true;
+                (void)check_loop_24;
                 uint8_t* value = (uint8_t*)(((size_t)((uint8_t*)(record)) + ((size_t)((fields[i]).offset) * sizeof(uint8_t))));
                 if (((FieldKind)((fields[i]).kind)) == FieldKind_String) {
                     bool value_0 = ir_serial_read_string(reader, value, (fields[i]).size) != 0;
@@ -6035,11 +5993,9 @@ ir_serial_write_records(Writer* out, void* records, int32_t count, size_t size, 
     size_t field_count = value_11(records, (Field*)(&(fields.items)));
     {
         int32_t i = 0;
-        while (true) {
-            bool check_loop_25 = i < count;
-            if (!check_loop_25) {
-                break;
-            }
+        while (i < count) {
+            bool check_loop_25 = true;
+            (void)check_loop_25;
             bool value_12 = ir_serial_write_described_fields(out, (void*)((uint8_t*)(((size_t)((uint8_t*)(records)) + ((size_t)(((size_t)(i) * size)) * sizeof(uint8_t))))), (Field*)(&(fields.items)), field_count) != 0;
             if (!value_12) {
                 return 0;
@@ -6130,11 +6086,9 @@ ir_serial_read_records(Reader* reader, int32_t* count, size_t size, DescribeFiel
     size_t field_count = value_27(records, (Field*)(&(fields.items)));
     {
         uint32_t i = 0U;
-        while (true) {
-            bool check_loop_26 = i < length;
-            if (!check_loop_26) {
-                break;
-            }
+        while (i < length) {
+            bool check_loop_26 = true;
+            (void)check_loop_26;
             bool value_28 = ir_serial_read_described_fields(reader, (void*)((uint8_t*)(((size_t)((uint8_t*)(records)) + ((size_t)(((size_t)(i) * size)) * sizeof(uint8_t))))), (Field*)(&(fields.items)), field_count) != 0;
             if (!value_28) {
                 zir_encoded_foreign_7ef132c238ab38ab____ziran_foreign_65(records);
@@ -6253,9 +6207,7 @@ ir_serial_read_function(Reader* reader, ZirFunction* function)
     while (true) {
         {
             bool check_loop_27 = true;
-            if (!check_loop_27) {
-                break;
-            }
+            (void)check_loop_27;
             ZirStmt** value_1 = &(function->stmts);
             void* value_2 = ir_serial_read_records(reader, &(function->stmt_count), (size_t)(sizeof(ZirStmt)), ir_serial_describe_statement_fields);
             (*value_1) = (ZirStmt*)(value_2);
@@ -6288,9 +6240,7 @@ ir_serial_read_function(Reader* reader, ZirFunction* function)
     while (true) {
         {
             bool check_loop_28 = true;
-            if (!check_loop_28) {
-                break;
-            }
+            (void)check_loop_28;
             ZirExpr** value_8 = &(function->exprs);
             void* value_9 = ir_serial_read_records(reader, &(function->expr_count), sizeof(ZirExpr), describe);
             (*value_8) = (ZirExpr*)(value_9);
@@ -6320,11 +6270,9 @@ ir_serial_write_law_graphs(Writer* out, ZirModule* module)
 {
     {
         int32_t l = 0;
-        while (true) {
-            bool check_loop_29 = l < module->law_count;
-            if (!check_loop_29) {
-                break;
-            }
+        while (l < module->law_count) {
+            bool check_loop_29 = true;
+            (void)check_loop_29;
             ZirFunction* claim = (module->laws[l]).claim;
             Writer* value_0 = out;
             int32_t value_1 = 0;
@@ -6392,11 +6340,9 @@ ir_serial_write_law_graphs(Writer* out, ZirModule* module)
     }
     {
         int32_t p = 0;
-        while (true) {
-            bool check_loop_30 = p < module->proof_count;
-            if (!check_loop_30) {
-                break;
-            }
+        while (p < module->proof_count) {
+            bool check_loop_30 = true;
+            (void)check_loop_30;
             ZirProof* proof = (ZirProof*)(((size_t)(module->proofs) + ((size_t)(p) * sizeof(ZirProof))));
             bool value_30 = ir_serial_write_fields(out, (void*)(proof), ir_serial_describe_proof_fields) != 0;
             bool value_31 = !value_30;
@@ -6432,11 +6378,9 @@ ir_serial_read_law_graphs(Reader* reader, ZirModule* module)
 {
     {
         int32_t l = 0;
-        while (true) {
-            bool check_loop_31 = l < module->law_count;
-            if (!check_loop_31) {
-                break;
-            }
+        while (l < module->law_count) {
+            bool check_loop_31 = true;
+            (void)check_loop_31;
             uint32_t has = 0;
             Reader* value_0 = reader;
             uint32_t* value_1 = &(has);
@@ -6554,11 +6498,9 @@ ir_serial_read_law_graphs(Reader* reader, ZirModule* module)
     (*value_44) = value_47;
     {
         uint32_t p = 0U;
-        while (true) {
-            bool check_loop_32 = p < count;
-            if (!check_loop_32) {
-                break;
-            }
+        while (p < count) {
+            bool check_loop_32 = true;
+            (void)check_loop_32;
             ZirProof* proof = (ZirProof*)(((size_t)(module->proofs) + ((size_t)(p) * sizeof(ZirProof))));
             bool value_52 = ir_serial_read_fields(reader, (void*)(proof), ir_serial_describe_proof_fields) != 0;
             bool value_53 = !value_52;
@@ -6572,9 +6514,7 @@ ir_serial_read_law_graphs(Reader* reader, ZirModule* module)
             while (true) {
                 {
                     bool check_loop_33 = true;
-                    if (!check_loop_33) {
-                        break;
-                    }
+                    (void)check_loop_33;
                     ZirProofStep** value_55 = &(proof->steps);
                     void* value_56 = ir_serial_read_records(reader, &(proof->step_count), (size_t)(sizeof(ZirProofStep)), ir_serial_describe_proof_step_fields);
                     (*value_55) = (ZirProofStep*)(value_56);
@@ -6835,11 +6775,9 @@ ir_serial_write_module(Writer* out, ZirModule* module)
     }
     {
         int32_t i = 0;
-        while (true) {
-            bool check_loop_34 = i < module->function_count;
-            if (!check_loop_34) {
-                break;
-            }
+        while (i < module->function_count) {
+            bool check_loop_34 = true;
+            (void)check_loop_34;
             bool value_35 = ir_serial_write_function(out, (ZirFunction*)(((size_t)(module->functions) + ((size_t)(i) * sizeof(ZirFunction)))), out->interface_hash != ((void *)0)) != 0;
             if (!value_35) {
                 return 0;
@@ -6896,9 +6834,7 @@ ir_serial_read_module(Reader* reader, ZirModule* module)
     while (true) {
         {
             bool check_loop_35 = true;
-            if (!check_loop_35) {
-                break;
-            }
+            (void)check_loop_35;
             ZirGlobal** value_2 = &(module->globals);
             void* value_3 = ir_serial_read_records(reader, &(module->global_count), (size_t)(sizeof(ZirGlobal)), ir_serial_describe_global_fields);
             (*value_2) = (ZirGlobal*)(value_3);
@@ -6915,9 +6851,7 @@ ir_serial_read_module(Reader* reader, ZirModule* module)
     while (true) {
         {
             bool check_loop_36 = true;
-            if (!check_loop_36) {
-                break;
-            }
+            (void)check_loop_36;
             ZirDefine** value_4 = &(module->defines);
             void* value_5 = ir_serial_read_records(reader, &(module->define_count), (size_t)(sizeof(ZirDefine)), ir_serial_describe_define_fields);
             (*value_4) = (ZirDefine*)(value_5);
@@ -6934,9 +6868,7 @@ ir_serial_read_module(Reader* reader, ZirModule* module)
     while (true) {
         {
             bool check_loop_37 = true;
-            if (!check_loop_37) {
-                break;
-            }
+            (void)check_loop_37;
             ZirAssert** value_6 = &(module->asserts);
             void* value_7 = ir_serial_read_records(reader, &(module->assert_count), (size_t)(sizeof(ZirAssert)), ir_serial_describe_assert_fields);
             (*value_6) = (ZirAssert*)(value_7);
@@ -6953,9 +6885,7 @@ ir_serial_read_module(Reader* reader, ZirModule* module)
     while (true) {
         {
             bool check_loop_38 = true;
-            if (!check_loop_38) {
-                break;
-            }
+            (void)check_loop_38;
             ZirLaw** value_8 = &(module->laws);
             void* value_9 = ir_serial_read_records(reader, &(module->law_count), (size_t)(sizeof(ZirLaw)), ir_serial_describe_law_fields);
             (*value_8) = (ZirLaw*)(value_9);
@@ -6979,9 +6909,7 @@ ir_serial_read_module(Reader* reader, ZirModule* module)
     while (true) {
         {
             bool check_loop_39 = true;
-            if (!check_loop_39) {
-                break;
-            }
+            (void)check_loop_39;
             ZirLawWaiver** value_13 = &(module->law_waivers);
             void* value_14 = ir_serial_read_records(reader, &(module->law_waiver_count), (size_t)(sizeof(ZirLawWaiver)), ir_serial_describe_law_waiver_fields);
             (*value_13) = (ZirLawWaiver*)(value_14);
@@ -6998,9 +6926,7 @@ ir_serial_read_module(Reader* reader, ZirModule* module)
     while (true) {
         {
             bool check_loop_40 = true;
-            if (!check_loop_40) {
-                break;
-            }
+            (void)check_loop_40;
             ZirType** value_15 = &(module->types);
             void* value_16 = ir_serial_read_records(reader, &(module->type_count), (size_t)(sizeof(ZirType)), ir_serial_describe_type_fields);
             (*value_15) = (ZirType*)(value_16);
@@ -7017,9 +6943,7 @@ ir_serial_read_module(Reader* reader, ZirModule* module)
     while (true) {
         {
             bool check_loop_41 = true;
-            if (!check_loop_41) {
-                break;
-            }
+            (void)check_loop_41;
             ZirImport** value_17 = &(module->imports);
             void* value_18 = ir_serial_read_records(reader, &(module->import_count), (size_t)(sizeof(ZirImport)), ir_serial_describe_import_fields);
             (*value_17) = (ZirImport*)(value_18);
@@ -7036,9 +6960,7 @@ ir_serial_read_module(Reader* reader, ZirModule* module)
     while (true) {
         {
             bool check_loop_42 = true;
-            if (!check_loop_42) {
-                break;
-            }
+            (void)check_loop_42;
             ZirModuleParameter** value_19 = &(module->parameters);
             void* value_20 = ir_serial_read_records(reader, &(module->parameter_count), (size_t)(sizeof(ZirModuleParameter)), ir_serial_describe_parameter_fields);
             (*value_19) = (ZirModuleParameter*)(value_20);
@@ -7124,11 +7046,9 @@ ir_serial_read_module(Reader* reader, ZirModule* module)
     }
     {
         uint32_t i = 0U;
-        while (true) {
-            bool check_loop_43 = i < count;
-            if (!check_loop_43) {
-                break;
-            }
+        while (i < count) {
+            bool check_loop_43 = true;
+            (void)check_loop_43;
             bool value_53 = ir_serial_read_function(reader, (ZirFunction*)(((size_t)(module->functions) + ((size_t)(i) * sizeof(ZirFunction))))) != 0;
             if (!value_53) {
                 return 0;
@@ -7234,11 +7154,9 @@ ir_serial_export_symbol_valid(uint8_t* symbol)
     }
     {
         uint8_t* cursor = (uint8_t*)(((size_t)((uint8_t*)(symbol)) + ((size_t)(1LL) * sizeof(uint8_t))));
-        while (true) {
-            bool check_loop_44 = cursor[0] != 0;
-            if (!check_loop_44) {
-                break;
-            }
+        while (cursor[0] != 0) {
+            bool check_loop_44 = true;
+            (void)check_loop_44;
             bool value_1 = zir_encoded_foreign_7ef132c238ab38ab____ziran_foreign_61((int32_t)(cursor[0])) != 0;
             if (!value_1 && (int32_t)(cursor[0]) != 95) {
                 return 0;
@@ -7519,11 +7437,9 @@ ir_serial_validate_program(ZirProgram* program, SaveSite* site, bool checked_pay
 {
     {
         int32_t m = 0;
-        while (true) {
-            bool check_loop_45 = m < program->module_count;
-            if (!check_loop_45) {
-                break;
-            }
+        while (m < program->module_count) {
+            bool check_loop_45 = true;
+            (void)check_loop_45;
             ZirModule* module = (ZirModule*)(((size_t)(program->modules) + ((size_t)(m) * sizeof(ZirModule))));
             uint8_t* module_name = (uint8_t*)(&(module->name));
             uint8_t** value_0 = &(site->procedure);
@@ -7560,11 +7476,9 @@ ir_serial_validate_program(ZirProgram* program, SaveSite* site, bool checked_pay
             (*value_16) = module_name;
             {
                 int32_t i = 0;
-                while (true) {
-                    bool check_loop_46 = i < module->import_count;
-                    if (!check_loop_46) {
-                        break;
-                    }
+                while (i < module->import_count) {
+                    bool check_loop_46 = true;
+                    (void)check_loop_46;
                     SaveSite* value_17 = site;
                     uint8_t* value_18 = parse_types_ParserCString(StringLiteral("import"));
                     uint8_t* value_19 = (uint8_t*)(&((module->imports[i]).name));
@@ -7727,11 +7641,9 @@ ir_serial_validate_program(ZirProgram* program, SaveSite* site, bool checked_pay
             (*value_99) = module_name;
             {
                 int32_t g = 0;
-                while (true) {
-                    bool check_loop_47 = g < module->global_count;
-                    if (!check_loop_47) {
-                        break;
-                    }
+                while (g < module->global_count) {
+                    bool check_loop_47 = true;
+                    (void)check_loop_47;
                     SaveSite* value_100 = site;
                     uint8_t* value_101 = parse_types_ParserCString(StringLiteral("global"));
                     uint8_t* value_102 = (uint8_t*)(&((module->globals[g]).name));
@@ -7773,11 +7685,9 @@ ir_serial_validate_program(ZirProgram* program, SaveSite* site, bool checked_pay
             }
             {
                 int32_t d = 0;
-                while (true) {
-                    bool check_loop_48 = d < module->define_count;
-                    if (!check_loop_48) {
-                        break;
-                    }
+                while (d < module->define_count) {
+                    bool check_loop_48 = true;
+                    (void)check_loop_48;
                     SaveSite* value_121 = site;
                     uint8_t* value_122 = parse_types_ParserCString(StringLiteral("definition"));
                     uint8_t* value_123 = (uint8_t*)(&((module->defines[d]).name));
@@ -7822,11 +7732,9 @@ ir_serial_validate_program(ZirProgram* program, SaveSite* site, bool checked_pay
             }
             {
                 int32_t t = 0;
-                while (true) {
-                    bool check_loop_49 = t < module->type_count;
-                    if (!check_loop_49) {
-                        break;
-                    }
+                while (t < module->type_count) {
+                    bool check_loop_49 = true;
+                    (void)check_loop_49;
                     ZirType* type = (ZirType*)(((size_t)(module->types) + ((size_t)(t) * sizeof(ZirType))));
                     SaveSite* value_142 = site;
                     uint8_t* value_143 = parse_types_ParserCString(StringLiteral("type"));
@@ -7860,16 +7768,16 @@ ir_serial_validate_program(ZirProgram* program, SaveSite* site, bool checked_pay
                         }
                         {
                             String value_158 = StringRangeAt(identity, (int64_t)3LL, (int64_t)identity.length);
-                            String loop_view_90 = StringRangeAt(value_158, (int64_t)0, (int64_t)value_158.length);
-                            int64_t loop_count_90 = (int64_t)(loop_view_90).length;
-                            int64_t loop_cursor_90 = 0LL;
-                            while (loop_cursor_90 < loop_count_90) {
-                                int64_t loop_index_90 = loop_cursor_90;
-                                uint8_t digit = (uint8_t)loop_view_90.data[loop_index_90];
+                            String loop_view_75 = StringRangeAt(value_158, (int64_t)0, (int64_t)value_158.length);
+                            int64_t loop_count_75 = (int64_t)(loop_view_75).length;
+                            int64_t loop_cursor_75 = 0LL;
+                            while (loop_cursor_75 < loop_count_75) {
+                                int64_t loop_index_75 = loop_cursor_75;
+                                uint8_t digit = (uint8_t)loop_view_75.data[loop_index_75];
                                 if (!((digit >= 48 && digit <= 57) || (digit >= 97 && digit <= 102))) {
                                     return 0;
                                 }
-                                loop_cursor_90 = (int64_t)((uint64_t)loop_cursor_90 + UINT64_C(1));
+                                loop_cursor_75 = (int64_t)((uint64_t)loop_cursor_75 + UINT64_C(1));
                             }
                         }
                     }
@@ -8077,11 +7985,9 @@ ir_serial_validate_program(ZirProgram* program, SaveSite* site, bool checked_pay
             }
             {
                 int32_t f = 0;
-                while (true) {
-                    bool check_loop_50 = f < module->function_count;
-                    if (!check_loop_50) {
-                        break;
-                    }
+                while (f < module->function_count) {
+                    bool check_loop_50 = true;
+                    (void)check_loop_50;
                     ZirFunction* function = (ZirFunction*)(((size_t)(module->functions) + ((size_t)(f) * sizeof(ZirFunction))));
                     uint8_t** value_233 = &(site->procedure);
                     (*value_233) = (void *)0;
@@ -8259,11 +8165,9 @@ ir_serial_validate_program(ZirProgram* program, SaveSite* site, bool checked_pay
                         bool value_308 = function->is_template != 0 && function->expr_count == 0;
                         bool pending_body = value_308 && zir_foreign_ir_serial__ProcedureHasInsert(function) != 0;
                         int32_t s = 0;
-                        while (true) {
-                            bool check_loop_51 = s < function->stmt_count;
-                            if (!check_loop_51) {
-                                break;
-                            }
+                        while (s < function->stmt_count) {
+                            bool check_loop_51 = true;
+                            (void)check_loop_51;
                             ZirStmt* statement = (ZirStmt*)(((size_t)(function->stmts) + ((size_t)(s) * sizeof(ZirStmt))));
                             uint8_t** value_309 = &(site->procedure);
                             (*value_309) = (uint8_t*)(&(function->name));
@@ -8399,11 +8303,9 @@ ir_serial_validate_program(ZirProgram* program, SaveSite* site, bool checked_pay
                     }
                     {
                         int32_t e = 0;
-                        while (true) {
-                            bool check_loop_52 = e < function->expr_count;
-                            if (!check_loop_52) {
-                                break;
-                            }
+                        while (e < function->expr_count) {
+                            bool check_loop_52 = true;
+                            (void)check_loop_52;
                             ZirExpr* expression = (ZirExpr*)(((size_t)(function->exprs) + ((size_t)(e) * sizeof(ZirExpr))));
                             uint8_t** value_376 = &(site->procedure);
                             (*value_376) = (uint8_t*)(&(function->name));
@@ -8607,11 +8509,9 @@ ir_serial_validate_program(ZirProgram* program, SaveSite* site, bool checked_pay
                             }
                             {
                                 int32_t child = expression->first_child;
-                                while (true) {
-                                    bool check_loop_53 = child >= 0;
-                                    if (!check_loop_53) {
-                                        break;
-                                    }
+                                while (child >= 0) {
+                                    bool check_loop_53 = true;
+                                    (void)check_loop_53;
                                     if (child >= e) {
                                         return 0;
                                     }
@@ -8745,11 +8645,9 @@ ir_serial_write_program(ZirProgram* program, Writer* out, int32_t validate, int3
     }
     {
         int32_t i = 0;
-        while (true) {
-            bool check_loop_54 = i < program->module_count;
-            if (!check_loop_54) {
-                break;
-            }
+        while (i < program->module_count) {
+            bool check_loop_54 = true;
+            (void)check_loop_54;
             bool value_22 = ir_serial_write_module(out, (ZirModule*)(((size_t)(program->modules) + ((size_t)(i) * sizeof(ZirModule))))) != 0;
             if (!value_22) {
                 return ir_serial_report_write_problem(program, out, report);
@@ -8875,9 +8773,7 @@ ir_serial_ProgramRead_in_context(void* in, uint8_t* path, int32_t validate, bool
     while (true) {
         {
             bool goto_failed = true;
-            if (!goto_failed) {
-                break;
-            }
+            (void)goto_failed;
             reader = (Reader){.in = in, .path = path, .problem = (void *)0, .budget = (size_t)(268435456LL), .block = (void *)0, .start_local = (size_t)(0LL), .end_local = (size_t)(0LL)};
             program = (void *)0;
             if (in == ((void *)0) || path == (uint8_t*)(((void *)0))) {
@@ -9039,11 +8935,9 @@ ir_serial_ProgramRead_in_context(void* in, uint8_t* path, int32_t validate, bool
             }
             {
                 uint32_t i = 0U;
-                while (true) {
-                    bool check_loop_55 = i < count;
-                    if (!check_loop_55) {
-                        break;
-                    }
+                while (i < count) {
+                    bool check_loop_55 = true;
+                    (void)check_loop_55;
                     bool value_65 = ir_serial_read_module(&(reader), (ZirModule*)(((size_t)(program->modules) + ((size_t)(i) * sizeof(ZirModule))))) != 0;
                     if (!value_65) {
                         goto zir_loop_break_1;
@@ -9200,9 +9094,7 @@ ir_serial_write_original_checked_program(ZirProgram* program, SavedModuleShape* 
     while (true) {
         {
             bool goto_done = true;
-            if (!goto_done) {
-                break;
-            }
+            (void)goto_done;
             original = program[0];
             ZirModule** value_0 = &(original.modules);
             void* value_1 = zir_encoded_foreign_7ef132c238ab38ab____ziran_foreign_64((size_t)(program->module_count), (size_t)(sizeof(ZirModule)));
@@ -9213,11 +9105,9 @@ ir_serial_write_original_checked_program(ZirProgram* program, SavedModuleShape* 
             written = 0;
             {
                 int32_t m = 0;
-                while (true) {
-                    bool check_loop_56 = m < program->module_count;
-                    if (!check_loop_56) {
-                        break;
-                    }
+                while (m < program->module_count) {
+                    bool check_loop_56 = true;
+                    (void)check_loop_56;
                     ZirModule* checked = (ZirModule*)(((size_t)(program->modules) + ((size_t)(m) * sizeof(ZirModule))));
                     ZirModule* module = (ZirModule*)(((size_t)(original.modules) + ((size_t)(m) * sizeof(ZirModule))));
                     ir_serial_PersistenceSet11(module, checked[0]);
@@ -9237,20 +9127,16 @@ ir_serial_write_original_checked_program(ZirProgram* program, SavedModuleShape* 
                     }
                     {
                         int32_t t = 0;
-                        while (true) {
-                            bool check_loop_57 = t < module->type_count;
-                            if (!check_loop_57) {
-                                break;
-                            }
+                        while (t < module->type_count) {
+                            bool check_loop_57 = true;
+                            (void)check_loop_57;
                             ZirType* type = (void *)0;
                             {
                                 int32_t c = 0;
-                                while (true) {
+                                while (c < checked->type_count) {
                                     {
-                                        bool check_loop_58 = c < checked->type_count;
-                                        if (!check_loop_58) {
-                                            break;
-                                        }
+                                        bool check_loop_58 = true;
+                                        (void)check_loop_58;
                                         bool value_7 = zir_foreign_ir_serial__strcmp((uint8_t*)(&((checked->types[c]).name)), (uint8_t*)(&(((((shapes[m]).type_names)[t]).items)[0]))) != 0;
                                         if (!value_7) {
                                             type = (ZirType*)(((size_t)(checked->types) + ((size_t)(c) * sizeof(ZirType))));
@@ -9317,11 +9203,9 @@ ir_serial_write_original_checked_program(ZirProgram* program, SavedModuleShape* 
     zir_loop_break_1: ;
     {
         int32_t m = 0;
-        while (true) {
-            bool check_loop_59 = m < program->module_count;
-            if (!check_loop_59) {
-                break;
-            }
+        while (m < program->module_count) {
+            bool check_loop_59 = true;
+            (void)check_loop_59;
             zir_encoded_foreign_7ef132c238ab38ab____ziran_foreign_65((void*)((original.modules[m]).types));
             int32_t* value_33 = &(m);
             int32_t value_34 = 0;
@@ -9356,15 +9240,11 @@ ir_serial_CheckCanonicalPrograms_with_buffers(ZirProgram** programs, int32_t cou
     while (true) {
         {
             bool goto_done = true;
-            if (!goto_done) {
-                break;
-            }
+            (void)goto_done;
             while (true) {
                 {
                     bool goto_failed = true;
-                    if (!goto_failed) {
-                        break;
-                    }
+                    (void)goto_failed;
                     before = (void *)0;
                     after = (void *)0;
                     saved_count = 0;
@@ -9377,11 +9257,9 @@ ir_serial_CheckCanonicalPrograms_with_buffers(ZirProgram** programs, int32_t cou
                     original_counts = (void *)0;
                     {
                         int32_t i = 0;
-                        while (true) {
-                            bool check_loop_60 = i < count;
-                            if (!check_loop_60) {
-                                break;
-                            }
+                        while (i < count) {
+                            bool check_loop_60 = true;
+                            (void)check_loop_60;
                             bool value_0 = input_paths == (uint8_t**)(((void *)0));
                             if (value_0 || ir_serial_PathIsIR(input_paths[i]) != 0) {
                                 if (first_saved < 0) {
@@ -9426,12 +9304,10 @@ ir_serial_CheckCanonicalPrograms_with_buffers(ZirProgram** programs, int32_t cou
                     }
                     {
                         int32_t i = 0;
-                        while (true) {
+                        while (i < count) {
                             {
-                                bool check_loop_61 = i < count;
-                                if (!check_loop_61) {
-                                    break;
-                                }
+                                bool check_loop_61 = true;
+                                (void)check_loop_61;
                                 bool value_17 = input_paths != (uint8_t**)(((void *)0));
                                 bool value_18 = value_17;
                                 if (value_18) {
@@ -9460,12 +9336,10 @@ ir_serial_CheckCanonicalPrograms_with_buffers(ZirProgram** programs, int32_t cou
                                 }
                                 {
                                     int32_t m = 0;
-                                    while (true) {
+                                    while (m < modules) {
                                         {
-                                            bool check_loop_62 = m < modules;
-                                            if (!check_loop_62) {
-                                                break;
-                                            }
+                                            bool check_loop_62 = true;
+                                            (void)check_loop_62;
                                             ZirModule* module = (ZirModule*)(((size_t)((programs[i])->modules) + ((size_t)(m) * sizeof(ZirModule))));
                                             SavedModuleShape* shape = (SavedModuleShape*)(((size_t)(original_counts[i]) + ((size_t)(m) * sizeof(SavedModuleShape))));
                                             int32_t* value_28 = &(shape->function_count);
@@ -9493,11 +9367,9 @@ ir_serial_CheckCanonicalPrograms_with_buffers(ZirProgram** programs, int32_t cou
                                             }
                                             {
                                                 int32_t t = 0;
-                                                while (true) {
-                                                    bool check_loop_63 = t < shape->type_count;
-                                                    if (!check_loop_63) {
-                                                        break;
-                                                    }
+                                                while (t < shape->type_count) {
+                                                    bool check_loop_63 = true;
+                                                    (void)check_loop_63;
                                                     zir_foreign_ir_serial__copy_text((uint8_t*)(&(((shape->type_names[t]).items)[0])), (size_t)(sizeof(ir_serial_ParserArray128_u8)), (uint8_t*)(&((module->types[t]).name)));
                                                     int32_t* value_38 = &(t);
                                                     int32_t value_39 = 0;
@@ -9553,11 +9425,9 @@ ir_serial_CheckCanonicalPrograms_with_buffers(ZirProgram** programs, int32_t cou
                     }
                     {
                         int32_t i = 0;
-                        while (true) {
-                            bool check_loop_64 = i < count;
-                            if (!check_loop_64) {
-                                break;
-                            }
+                        while (i < count) {
+                            bool check_loop_64 = true;
+                            (void)check_loop_64;
                             bool value_56 = input_paths == (uint8_t**)(((void *)0));
                             bool value_57 = value_56 || ir_serial_PathIsIR(input_paths[i]) != 0;
                             bool value_58 = value_57;
@@ -9598,12 +9468,10 @@ ir_serial_CheckCanonicalPrograms_with_buffers(ZirProgram** programs, int32_t cou
                     }
                     {
                         int32_t i = 0;
-                        while (true) {
+                        while (i < count) {
                             {
-                                bool check_loop_65 = i < count;
-                                if (!check_loop_65) {
-                                    break;
-                                }
+                                bool check_loop_65 = true;
+                                (void)check_loop_65;
                                 if (original_counts[i] == (SavedModuleShape*)(((void *)0))) {
                                     int32_t* value_74 = &(i);
                                     int32_t value_75 = 0;
@@ -9668,9 +9536,7 @@ ir_serial_CheckCanonicalPrograms_with_buffers(ZirProgram** programs, int32_t cou
                             while (true) {
                                 {
                                     bool check_loop_66 = true;
-                                    if (!check_loop_66) {
-                                        break;
-                                    }
+                                    (void)check_loop_66;
                                     size_t left_count = zir_foreign_ir_serial__fread((void*)((uint8_t*)(&(buffers->left.items))), (size_t)(1LL), (size_t)(sizeof(ir_serial_ParserArray8192_u8)), before);
                                     size_t right_count = zir_foreign_ir_serial__fread((void*)((uint8_t*)(&(buffers->right.items))), (size_t)(1LL), (size_t)(sizeof(ir_serial_ParserArray8192_u8)), after);
                                     bool value_93 = left_count != right_count;
@@ -9724,19 +9590,15 @@ ir_serial_CheckCanonicalPrograms_with_buffers(ZirProgram** programs, int32_t cou
     if (original_counts != (SavedModuleShape**)(((void *)0))) {
         {
             int32_t i = 0;
-            while (true) {
-                bool check_loop_67 = i < count;
-                if (!check_loop_67) {
-                    break;
-                }
+            while (i < count) {
+                bool check_loop_67 = true;
+                (void)check_loop_67;
                 if (original_counts[i] != (SavedModuleShape*)(((void *)0))) {
                     {
                         int32_t m = 0;
-                        while (true) {
-                            bool check_loop_68 = m < (programs[i])->module_count;
-                            if (!check_loop_68) {
-                                break;
-                            }
+                        while (m < (programs[i])->module_count) {
+                            bool check_loop_68 = true;
+                            (void)check_loop_68;
                             zir_encoded_foreign_7ef132c238ab38ab____ziran_foreign_65((void*)((original_counts[i][m]).type_names));
                             int32_t* value_103 = &(m);
                             int32_t value_104 = 0;

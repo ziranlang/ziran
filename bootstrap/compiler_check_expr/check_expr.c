@@ -825,13 +825,12 @@ check_expr_text_procedure(Checker* c, uint8_t* name)
     {
         size_t i = (size_t)(0LL);
         while (true) {
+            uint64_t value_9 = (uint64_t)(i);
+            uint64_t value_10 = ZiDivU64((uint64_t)(sizeof(CheckArray3__u8)), (uint64_t)(sizeof(void *)));
+            if (!(value_9 < value_10)) { break; }
             {
-                uint64_t value_9 = (uint64_t)(i);
-                uint64_t value_10 = ZiDivU64((uint64_t)(sizeof(CheckArray3__u8)), (uint64_t)(sizeof(void *)));
-                bool check_loop_901 = value_9 < value_10;
-                if (!check_loop_901) {
-                    break;
-                }
+                bool check_loop_901 = true;
+                (void)check_loop_901;
                 if (!((((modules_storage_1[0]).items)[i])[0] != 0)) {
                     check_types_CheckPost5(&(i));
                     goto zir_loop_continue_1;
@@ -862,11 +861,9 @@ check_expr_text_procedure(Checker* c, uint8_t* name)
     }
     {
         int32_t i = 0;
-        while (true) {
-            bool check_loop_900 = i < c->module->import_count;
-            if (!check_loop_900) {
-                break;
-            }
+        while (i < c->module->import_count) {
+            bool check_loop_900 = true;
+            (void)check_loop_900;
             ZirImport* import_local = (ZirImport*)(((size_t)(c->module->imports) + ((size_t)(i) * sizeof(ZirImport))));
             bool value_13 = (int32_t)(((ZirImportKind)(import_local->kind))) == 2 && ((ZirModule*)import_local->resolved_module) != (ZirModule*)(((void *)0));
             if (value_13 && ((uint8_t*)(&(import_local->name)))[0] != 0) {
@@ -952,9 +949,7 @@ check_expr_specialization_needs_caller(ZirModule* caller, ZirModule* owner, uint
         while (true) {
             {
                 bool check_loop_197 = true;
-                if (!check_loop_197) {
-                    break;
-                }
+                (void)check_loop_197;
                 if ((int32_t)((int8_t)(base[0])) == 42) {
                     base = zir_foreign_check_expr__skip_ws((uint8_t*)(((size_t)(base) + ((size_t)(1LL) * sizeof(uint8_t)))));
                     goto zir_loop_continue_1;
@@ -994,10 +989,9 @@ check_expr_fit_bits(uint8_t* type)
             bool value_2 = zir_encoded_foreign_63de53ab4432407f____ziran_foreign_128((int32_t)(digits[0])) != 0;
             value_1 = !value_2;
         }
-        bool check_loop_198 = value_1;
-        if (!check_loop_198) {
-            break;
-        }
+        if (!value_1) { break; }
+        bool check_loop_198 = true;
+        (void)check_loop_198;
         check_types_CheckPost6(&(digits));
     }
     int32_t value_3 = 0;
@@ -1013,11 +1007,9 @@ check_expr_fit_bits(uint8_t* type)
 static void
 check_expr_bind_from_application(Checker* c, ZirModule* declaration_owner, uint8_t* parameters, uint8_t* wanted, uint8_t* argument, CheckArray128_u8* bound)
 {
-    while (true) {
-        bool check_loop_199 = (int32_t)((int8_t)(wanted[0])) == 42 && (int32_t)((int8_t)(argument[0])) == 42;
-        if (!check_loop_199) {
-            break;
-        }
+    while ((int32_t)((int8_t)(wanted[0])) == 42 && (int32_t)((int8_t)(argument[0])) == 42) {
+        bool check_loop_199 = true;
+        (void)check_loop_199;
         wanted = zir_foreign_check_expr__skip_ws((uint8_t*)(((size_t)(wanted) + ((size_t)(1LL) * sizeof(uint8_t)))));
         argument = zir_foreign_check_expr__skip_ws((uint8_t*)(((size_t)(argument) + ((size_t)(1LL) * sizeof(uint8_t)))));
     }
@@ -1031,10 +1023,9 @@ check_expr_bind_from_application(Checker* c, ZirModule* declaration_owner, uint8
     size_t base_length = (size_t)(value_0);
     while (true) {
         bool value_1 = base_length > (size_t)(0LL);
-        bool check_loop_200 = value_1 && zir_encoded_foreign_63de53ab4432407f____ziran_foreign_131((int32_t)(wanted[(base_length - (size_t)(1LL))])) != 0;
-        if (!check_loop_200) {
-            break;
-        }
+        if (!(value_1 && zir_encoded_foreign_63de53ab4432407f____ziran_foreign_131((int32_t)(wanted[(base_length - (size_t)(1LL))])) != 0)) { break; }
+        bool check_loop_200 = true;
+        (void)check_loop_200;
         check_types_CheckPost15(&(base_length));
     }
     uint8_t base[128] = {0};
@@ -1078,11 +1069,9 @@ check_expr_bind_from_application(Checker* c, ZirModule* declaration_owner, uint8
         int32_t type_count = zir_foreign_check_expr__split_top_level((uint8_t*)(&(instance->template_args)), (uint8_t*)(&((types[0]).items)), 16, (size_t)((uint64_t)(sizeof(CheckArray4096_u8))));
         {
             int32_t i = 0;
-            while (true) {
-                bool check_loop_201 = i < name_count && i < type_count;
-                if (!check_loop_201) {
-                    break;
-                }
+            while (i < name_count && i < type_count) {
+                bool check_loop_201 = true;
+                (void)check_loop_201;
                 uint8_t* value_13 = (void *)0;
                 if ((int32_t)((int8_t)(((names[i]).items)[0])) == 36) {
                     value_13 = (uint8_t*)(((size_t)((uint8_t*)(&((names[i]).items))) + ((size_t)(1LL) * sizeof(uint8_t))));
@@ -1120,11 +1109,9 @@ check_expr_overload_fit(Checker* c, ZirModule* owner, uint8_t* wanted, uint8_t* 
     if (owner != (ZirModule*)(((void *)0)) && owner != c->module) {
         uint8_t* w = wanted;
         uint8_t* f = found;
-        while (true) {
-            bool check_loop_202 = (int32_t)((int8_t)(w[0])) == 42 && (int32_t)((int8_t)(f[0])) == 42;
-            if (!check_loop_202) {
-                break;
-            }
+        while ((int32_t)((int8_t)(w[0])) == 42 && (int32_t)((int8_t)(f[0])) == 42) {
+            bool check_loop_202 = true;
+            (void)check_loop_202;
             w = zir_foreign_check_expr__skip_ws((uint8_t*)(((size_t)(w) + ((size_t)(1LL) * sizeof(uint8_t)))));
             f = zir_foreign_check_expr__skip_ws((uint8_t*)(((size_t)(f) + ((size_t)(1LL) * sizeof(uint8_t)))));
         }
@@ -1190,9 +1177,7 @@ check_expr_overload_score(Checker* c, ZirModule* owner, ZirFunction* fn, CheckAr
     while (true) {
         {
             bool goto_done = true;
-            if (!goto_done) {
-                break;
-            }
+            (void)goto_done;
             parameters = check_expr_split_type_parts();
             defaults = check_expr_split_type_parts();
             CheckArray64_s32* value_1 = &(filled_storage_0[0]);
@@ -1222,21 +1207,17 @@ check_expr_overload_score(Checker* c, ZirModule* owner, ZirFunction* fn, CheckAr
             }
             {
                 int32_t argument = 0;
-                while (true) {
+                while (argument < count && score >= 0) {
                     {
-                        bool check_loop_203 = argument < count && score >= 0;
-                        if (!check_loop_203) {
-                            break;
-                        }
+                        bool check_loop_203 = true;
+                        (void)check_loop_203;
                         int32_t position = -1;
                         if (((names[argument]).items)[0] != 0) {
                             {
                                 int32_t p = 0;
-                                while (true) {
-                                    bool check_loop_204 = p < total && position < 0;
-                                    if (!check_loop_204) {
-                                        break;
-                                    }
+                                while (p < total && position < 0) {
+                                    bool check_loop_204 = true;
+                                    (void)check_loop_204;
                                     uint8_t* colon = zir_encoded_foreign_63de53ab4432407f____ziran_foreign_130((uint8_t*)(&((parameters[p]).items)), 58);
                                     size_t value_6 = 0;
                                     if (colon != ((void *)0)) {
@@ -1255,10 +1236,9 @@ check_expr_overload_score(Checker* c, ZirModule* owner, ZirFunction* fn, CheckAr
                                             bool value_11 = zir_encoded_foreign_63de53ab4432407f____ziran_foreign_131((int32_t)((value_10)[(length - (size_t)(1LL))])) != 0;
                                             value_9 = value_11;
                                         }
-                                        bool check_loop_205 = value_9;
-                                        if (!check_loop_205) {
-                                            break;
-                                        }
+                                        if (!value_9) { break; }
+                                        bool check_loop_205 = true;
+                                        (void)check_loop_205;
                                         check_types_CheckPost15(&(length));
                                     }
                                     bool value_12 = colon != ((void *)0);
@@ -1281,11 +1261,9 @@ check_expr_overload_score(Checker* c, ZirModule* owner, ZirFunction* fn, CheckAr
                                 }
                             }
                         } else {
-                            while (true) {
-                                bool check_loop_206 = next < total && ((filled_storage_0[0]).items)[next] != 0;
-                                if (!check_loop_206) {
-                                    break;
-                                }
+                            while (next < total && ((filled_storage_0[0]).items)[next] != 0) {
+                                bool check_loop_206 = true;
+                                (void)check_loop_206;
                                 check_types_CheckPost0(&(next));
                             }
                             int32_t value_19 = 0;
@@ -1333,11 +1311,9 @@ check_expr_overload_score(Checker* c, ZirModule* owner, ZirFunction* fn, CheckAr
             }
             {
                 int32_t p = 0;
-                while (true) {
-                    bool check_loop_207 = p < total && score >= 0;
-                    if (!check_loop_207) {
-                        break;
-                    }
+                while (p < total && score >= 0) {
+                    bool check_loop_207 = true;
+                    (void)check_loop_207;
                     bool value_24 = !(((filled_storage_0[0]).items)[p] != 0);
                     bool value_25 = value_24;
                     if (value_25) {
@@ -1535,21 +1511,17 @@ check_expr_append_overload_defaults(Checker* c, int32_t index, ZirFunction* fn, 
     int32_t last = -1;
     {
         int32_t child = (c->fn->exprs[index]).first_child;
-        while (true) {
-            bool check_loop_208 = child >= 0;
-            if (!check_loop_208) {
-                break;
-            }
+        while (child >= 0) {
+            bool check_loop_208 = true;
+            (void)check_loop_208;
             last = child;
             uint8_t* named = (uint8_t*)(c->fn->exprs[child]).argument_name;
             int32_t position = -1;
             {
                 int32_t i = 0;
-                while (true) {
-                    bool check_loop_209 = i < count && position < 0;
-                    if (!check_loop_209) {
-                        break;
-                    }
+                while (i < count && position < 0) {
+                    bool check_loop_209 = true;
+                    (void)check_loop_209;
                     if (named[0] != 0) {
                         uint8_t* colon = zir_encoded_foreign_63de53ab4432407f____ziran_foreign_130((uint8_t*)(&((parameters[i]).items)), 58);
                         size_t value_3 = 0;
@@ -1569,10 +1541,9 @@ check_expr_append_overload_defaults(Checker* c, int32_t index, ZirFunction* fn, 
                                 bool value_8 = zir_encoded_foreign_63de53ab4432407f____ziran_foreign_131((int32_t)((value_7)[(length - (size_t)(1LL))])) != 0;
                                 value_6 = value_8;
                             }
-                            bool check_loop_210 = value_6;
-                            if (!check_loop_210) {
-                                break;
-                            }
+                            if (!value_6) { break; }
+                            bool check_loop_210 = true;
+                            (void)check_loop_210;
                             check_types_CheckPost15(&(length));
                         }
                         bool value_9 = colon != ((void *)0);
@@ -1608,12 +1579,10 @@ check_expr_append_overload_defaults(Checker* c, int32_t index, ZirFunction* fn, 
     }
     {
         int32_t i = 0;
-        while (true) {
+        while (i < count) {
             {
-                bool check_loop_211 = i < count;
-                if (!check_loop_211) {
-                    break;
-                }
+                bool check_loop_211 = true;
+                (void)check_loop_211;
                 uint8_t* assignment = zir_foreign_check_expr__top_level_assignment((uint8_t*)(&((defaults[i]).items)));
                 uint8_t* colon = zir_encoded_foreign_63de53ab4432407f____ziran_foreign_130((uint8_t*)(&((parameters[i]).items)), 58);
                 if (((used_storage_0[0]).items)[i] != 0 || assignment == (uint8_t*)(((void *)0)) || colon == (uint8_t*)(((void *)0))) {
@@ -1831,12 +1800,10 @@ check_expr_select_overload(Checker* c, int32_t index)
     }
     {
         int32_t i = 0;
-        while (true) {
+        while (i < c->module->import_count) {
             {
-                bool check_loop_212 = i < c->module->import_count;
-                if (!check_loop_212) {
-                    break;
-                }
+                bool check_loop_212 = true;
+                (void)check_loop_212;
                 ZirImport* import_local = (ZirImport*)(((size_t)(c->module->imports) + ((size_t)(i) * sizeof(ZirImport))));
                 bool value_10 = ((ZirModule*)import_local->resolved_module) == (ZirModule*)(((void *)0));
                 if (value_10 || zir_foreign_check_expr__in_lookup_file(c->module, import_local->is_file_private, import_local->span) == 0) {
@@ -1871,11 +1838,9 @@ check_expr_select_overload(Checker* c, int32_t index)
                 int32_t seen = 0;
                 {
                     int32_t m = 0;
-                    while (true) {
-                        bool check_loop_213 = m < module_count && !(seen != 0);
-                        if (!check_loop_213) {
-                            break;
-                        }
+                    while (m < module_count && !(seen != 0)) {
+                        bool check_loop_213 = true;
+                        (void)check_loop_213;
                         int32_t value_18 = 0;
                         if (modules[m] == ((ZirModule*)import_local->resolved_module)) {
                             value_18 = 1;
@@ -1900,19 +1865,15 @@ check_expr_select_overload(Checker* c, int32_t index)
     int32_t candidate_cap = 0;
     {
         int32_t m = 0;
-        while (true) {
-            bool check_loop_214 = m < module_count;
-            if (!check_loop_214) {
-                break;
-            }
+        while (m < module_count) {
+            bool check_loop_214 = true;
+            (void)check_loop_214;
             {
                 int32_t f = 0;
-                while (true) {
+                while (f < (modules[m])->function_count) {
                     {
-                        bool check_loop_215 = f < (modules[m])->function_count;
-                        if (!check_loop_215) {
-                            break;
-                        }
+                        bool check_loop_215 = true;
+                        (void)check_loop_215;
                         ZirFunction* fn = (ZirFunction*)(((size_t)((modules[m])->functions) + ((size_t)(f) * sizeof(ZirFunction))));
                         bool value_21 = zir_foreign_check_expr__strcmp((uint8_t*)(&(fn->overload_name)), (uint8_t*)(&((base_storage_1[0]).items))) != 0;
                         bool value_22 = value_21;
@@ -1984,11 +1945,9 @@ check_expr_select_overload(Checker* c, int32_t index)
     (*value_34) = 1;
     {
         int32_t child = (c->fn->exprs[index]).first_child;
-        while (true) {
-            bool check_loop_216 = child >= 0 && count < 64;
-            if (!check_loop_216) {
-                break;
-            }
+        while (child >= 0 && count < 64) {
+            bool check_loop_216 = true;
+            (void)check_loop_216;
             zir_foreign_check_expr__copy_text((uint8_t*)(&((types[count]).items)), (size_t)((uint64_t)(sizeof(CheckArray128_u8))), private_check_expression_type(c, child));
             zir_foreign_check_expr__copy_text((uint8_t*)(&((names[count]).items)), (size_t)((uint64_t)(sizeof(CheckArray128_u8))), (uint8_t*)(c->fn->exprs[child]).argument_name);
             child = (c->fn->exprs[child]).next_sibling;
@@ -2004,12 +1963,10 @@ check_expr_select_overload(Checker* c, int32_t index)
     int32_t tied = 0;
     {
         int32_t i = 0;
-        while (true) {
+        while (i < candidate_count) {
             {
-                bool check_loop_217 = i < candidate_count;
-                if (!check_loop_217) {
-                    break;
-                }
+                bool check_loop_217 = true;
+                (void)check_loop_217;
                 int32_t score = check_expr_overload_score(c, (candidates[i]).owner, (candidates[i]).fn, types, names, count);
                 if (score < 0) {
                     check_types_CheckPost0(&(i));
@@ -2045,10 +2002,9 @@ check_expr_select_overload(Checker* c, int32_t index)
                 uint64_t value_40 = (uint64_t)(sizeof(CheckArray4096_u8));
                 value_38 = (value_39 < value_40);
             }
-            bool check_loop_218 = value_38;
-            if (!check_loop_218) {
-                break;
-            }
+            if (!value_38) { break; }
+            bool check_loop_218 = true;
+            (void)check_loop_218;
             size_t value_41 = used;
             uint8_t* value_42 = (uint8_t*)(((size_t)((uint8_t*)(&((shown_storage_2[0]).items))) + ((size_t)(used) * sizeof(uint8_t))));
             uint8_t* value_43 = value_42;
@@ -2121,10 +2077,10 @@ check_expr_select_overload(Checker* c, int32_t index)
         if (value_67 || resolved_owner != best_owner || resolved != best) {
             uint8_t* qualifier = (void *)0;
             {
-                int32_t range_first_202 = 0;
-                int32_t range_last_202 = (int32_t)((uint32_t)(c->module->import_count) - 1u);
-                int32_t i = range_first_202;
-                while (i <= range_last_202) {
+                int32_t range_first_181 = 0;
+                int32_t range_last_181 = (int32_t)((uint32_t)(c->module->import_count) - 1u);
+                int32_t i = range_first_181;
+                while (i <= range_last_181) {
                     ZirImport* imported = &(c->module->imports[i]);
                     bool value_68 = ((ZirImportKind)(imported->kind)) == ZIR_IMPORT_MODULE && ((ZirModule*)imported->resolved_module) == best_owner;
                     bool value_69 = value_68;
@@ -2132,7 +2088,7 @@ check_expr_select_overload(Checker* c, int32_t index)
                         qualifier = &(imported->name[0]);
                         break;
                     }
-                    if (i == range_last_202) {
+                    if (i == range_last_181) {
                         break;
                     }
                     i = (int32_t)((uint32_t)i + 1u);
@@ -2151,10 +2107,10 @@ check_expr_select_overload(Checker* c, int32_t index)
                     return;
                 }
                 {
-                    int32_t range_first_219 = 0;
-                    int32_t range_last_219 = (int32_t)((uint32_t)(c->module->import_count) - 1u);
-                    int32_t i = range_first_219;
-                    while (i <= range_last_219) {
+                    int32_t range_first_198 = 0;
+                    int32_t range_last_198 = (int32_t)((uint32_t)(c->module->import_count) - 1u);
+                    int32_t i = range_first_198;
+                    while (i <= range_last_198) {
                         if (zir_foreign_check_expr__strcmp(&(((c->module->imports[i]).name)[0]), &(alias[0])) == 0) {
                             Checker* value_72 = c;
                             ZirSourceSpan value_73 = e->span;
@@ -2162,7 +2118,7 @@ check_expr_select_overload(Checker* c, int32_t index)
                             zir_encoded_foreign_63de53ab4432407f____ziran_foreign_126((void*)(shown_storage_2));
                             return;
                         }
-                        if (i == range_last_219) {
+                        if (i == range_last_198) {
                             break;
                         }
                         i = (int32_t)((uint32_t)i + 1u);
@@ -2227,11 +2183,9 @@ check_expr_print_enum_by_name(Checker* c, int32_t index)
     int32_t known = 0;
     {
         int32_t f = 0;
-        while (true) {
-            bool check_loop_219 = f < owner->function_count && !(known != 0);
-            if (!check_loop_219) {
-                break;
-            }
+        while (f < owner->function_count && !(known != 0)) {
+            bool check_loop_219 = true;
+            (void)check_loop_219;
             bool value_3 = zir_foreign_check_expr__strcmp((uint8_t*)(&((owner->functions[f]).name)), (uint8_t*)(&((function_storage_0[0]).items))) != 0;
             int32_t value_4 = 0;
             if (!value_3) {
@@ -2243,11 +2197,9 @@ check_expr_print_enum_by_name(Checker* c, int32_t index)
     }
     {
         int32_t r = 0;
-        while (true) {
-            bool check_loop_220 = r < c->enum_name_count && !(known != 0);
-            if (!check_loop_220) {
-                break;
-            }
+        while (r < c->enum_name_count && !(known != 0)) {
+            bool check_loop_220 = true;
+            (void)check_loop_220;
             bool value_5 = (c->enum_names[r]).owner == owner;
             bool value_6 = value_5;
             if (value_6) {
@@ -2498,11 +2450,9 @@ check_expr_print_expand(Checker* c, ZirModule* module, uint8_t* type, uint8_t* a
         }
         {
             int32_t i = 0;
-            while (true) {
-                bool check_loop_221 = i < capacity && i < 16;
-                if (!check_loop_221) {
-                    break;
-                }
+            while (i < capacity && i < 16) {
+                bool check_loop_221 = true;
+                (void)check_loop_221;
                 if (i != 0) {
                     PrintExpansion* value_20 = out;
                     uint8_t* value_21 = check_types_CheckCString(StringLiteral(", "));
@@ -2624,11 +2574,9 @@ check_expr_print_expand(Checker* c, ZirModule* module, uint8_t* type, uint8_t* a
     size_t offset = (size_t)(0LL);
     ZirTypeField field = {0};
     int32_t first = 1;
-    while (true) {
-        bool check_loop_222 = zir_foreign_check_expr__TypeNextField(record, &(offset), &(field)) == 1;
-        if (!check_loop_222) {
-            break;
-        }
+    while (zir_foreign_check_expr__TypeNextField(record, &(offset), &(field)) == 1) {
+        bool check_loop_222 = true;
+        (void)check_loop_222;
         CheckArray136_u8 label_storage_2_value = {0};
         CheckArray136_u8* label_storage_2 = &(label_storage_2_value);
         uint8_t* value_70 = check_types_CheckCString(StringLiteral("%s%s = "));
@@ -2689,9 +2637,7 @@ check_expr_print_through_procedure(Checker* c, int32_t index)
     while (true) {
         {
             bool goto_failed = true;
-            if (!goto_failed) {
-                break;
-            }
+            (void)goto_failed;
             fn = c->fn;
             format = (fn->exprs[index]).first_child;
             literal = (uint8_t*)(fn->exprs[format]).text;
@@ -2718,12 +2664,10 @@ check_expr_print_through_procedure(Checker* c, int32_t index)
             argument = (fn->exprs[format]).next_sibling;
             number = 0;
             cursor = (uint8_t*)(((size_t)(literal) + ((size_t)(1LL) * sizeof(uint8_t))));
-            while (true) {
+            while (cursor[0] != 0 && !((int32_t)((int8_t)(cursor[0])) == 34 && (int32_t)((int8_t)(cursor[1])) == 0)) {
                 {
-                    bool check_loop_223 = cursor[0] != 0 && !((int32_t)((int8_t)(cursor[0])) == 34 && (int32_t)((int8_t)(cursor[1])) == 0);
-                    if (!check_loop_223) {
-                        break;
-                    }
+                    bool check_loop_223 = true;
+                    (void)check_loop_223;
                     if ((int32_t)((int8_t)(cursor[0])) == 92 && cursor[1] != 0) {
                         CheckArray3_u8 escape_storage_1_value = {0};
                         CheckArray3_u8* escape_storage_1 = &(escape_storage_1_value);
@@ -2852,11 +2796,9 @@ check_expr_print_through_procedure(Checker* c, int32_t index)
             hash = 14695981039346656037ULL;
             {
                 uint8_t* p = (uint8_t*)(identity);
-                while (true) {
-                    bool check_loop_224 = p[0] != 0;
-                    if (!check_loop_224) {
-                        break;
-                    }
+                while (p[0] != 0) {
+                    bool check_loop_224 = true;
+                    (void)check_loop_224;
                     hash = (uint64_t)(((uint64_t)hash ^ (uint64_t)(p[0])) * UINT64_C(1099511628211));
                     check_types_CheckPost6(&(p));
                 }
@@ -2866,11 +2808,9 @@ check_expr_print_through_procedure(Checker* c, int32_t index)
             known = 0;
             {
                 int32_t f = 0;
-                while (true) {
-                    bool check_loop_225 = f < c->module->function_count && !(known != 0);
-                    if (!check_loop_225) {
-                        break;
-                    }
+                while (f < c->module->function_count && !(known != 0)) {
+                    bool check_loop_225 = true;
+                    (void)check_loop_225;
                     bool value_50 = zir_foreign_check_expr__strcmp((uint8_t*)(&((c->module->functions[f]).name)), (uint8_t*)(&((function_storage_0[0]).items))) != 0;
                     int32_t value_51 = 0;
                     if (!value_50) {
@@ -2882,11 +2822,9 @@ check_expr_print_through_procedure(Checker* c, int32_t index)
             }
             {
                 int32_t r = 0;
-                while (true) {
-                    bool check_loop_226 = r < c->enum_name_count && !(known != 0);
-                    if (!check_loop_226) {
-                        break;
-                    }
+                while (r < c->enum_name_count && !(known != 0)) {
+                    bool check_loop_226 = true;
+                    (void)check_loop_226;
                     bool value_52 = (c->enum_names[r]).owner == c->module;
                     bool value_53 = value_52;
                     if (value_53) {
@@ -2942,11 +2880,9 @@ check_expr_print_through_procedure(Checker* c, int32_t index)
             argument = (fn->exprs[format]).next_sibling;
             {
                 int32_t position = 0;
-                while (true) {
-                    bool check_loop_227 = argument >= 0;
-                    if (!check_loop_227) {
-                        break;
-                    }
+                while (argument >= 0) {
+                    bool check_loop_227 = true;
+                    (void)check_loop_227;
                     int32_t next = (fn->exprs[argument]).next_sibling;
                     uint8_t* type = (uint8_t*)(fn->exprs[argument]).type;
                     bool value_68 = check_expr_print_expands(c, type) != 0;
@@ -3046,11 +2982,9 @@ check_expr_visible_operator(Checker* c, uint8_t* name, uint8_t* callee, size_t s
 {
     {
         int32_t f = 0;
-        while (true) {
-            bool check_loop_228 = f < c->module->function_count;
-            if (!check_loop_228) {
-                break;
-            }
+        while (f < c->module->function_count) {
+            bool check_loop_228 = true;
+            (void)check_loop_228;
             ZirFunction* fn = (ZirFunction*)(((size_t)(c->module->functions) + ((size_t)(f) * sizeof(ZirFunction))));
             bool value_0 = qualified_imports;
             bool value_1 = value_0 || zir_foreign_check_expr__in_lookup_file(c->module, fn->is_file_private, fn->span) != 0;
@@ -3070,12 +3004,10 @@ check_expr_visible_operator(Checker* c, uint8_t* name, uint8_t* callee, size_t s
     }
     {
         int32_t i = 0;
-        while (true) {
+        while (i < c->module->import_count) {
             {
-                bool check_loop_229 = i < c->module->import_count;
-                if (!check_loop_229) {
-                    break;
-                }
+                bool check_loop_229 = true;
+                (void)check_loop_229;
                 ZirImport* import_local = (ZirImport*)(((size_t)(c->module->imports) + ((size_t)(i) * sizeof(ZirImport))));
                 ZirModule* other = (ZirModule*)import_local->resolved_module;
                 if (!qualified_imports && (int32_t)(((ZirImportKind)(import_local->kind))) == 2 && import_local->is_using == 0) {
@@ -3094,12 +3026,10 @@ check_expr_visible_operator(Checker* c, uint8_t* name, uint8_t* callee, size_t s
                 }
                 {
                     int32_t f = 0;
-                    while (true) {
+                    while (f < other->function_count) {
                         {
-                            bool check_loop_230 = f < other->function_count;
-                            if (!check_loop_230) {
-                                break;
-                            }
+                            bool check_loop_230 = true;
+                            (void)check_loop_230;
                             ZirFunction* fn = (ZirFunction*)(((size_t)(other->functions) + ((size_t)(f) * sizeof(ZirFunction))));
                             bool value_9 = ir_PackageVisible(c->module, other, fn->is_public, fn->is_package_private, fn->is_file_private);
                             bool value_10 = !value_9;
@@ -3150,12 +3080,10 @@ check_expr_program_callable(Checker* c, uint8_t* name)
     }
     {
         int32_t i = 0;
-        while (true) {
+        while (i < c->module->import_count) {
             {
-                bool check_loop_231 = i < c->module->import_count;
-                if (!check_loop_231) {
-                    break;
-                }
+                bool check_loop_231 = true;
+                (void)check_loop_231;
                 ZirImport* import_local = (ZirImport*)(((size_t)(c->module->imports) + ((size_t)(i) * sizeof(ZirImport))));
                 bool value_4 = (int32_t)(((ZirImportKind)(import_local->kind))) == 3;
                 bool value_5 = value_4;
@@ -3174,11 +3102,9 @@ check_expr_program_callable(Checker* c, uint8_t* name)
                 }
                 {
                     int32_t j = 0;
-                    while (true) {
-                        bool check_loop_232 = j < other->import_count;
-                        if (!check_loop_232) {
-                            break;
-                        }
+                    while (j < other->import_count) {
+                        bool check_loop_232 = true;
+                        (void)check_loop_232;
                         bool value_8 = (int32_t)(((ZirImportKind)((other->imports[j]).kind))) == 3;
                         bool value_9 = value_8;
                         if (value_9) {
@@ -3336,12 +3262,10 @@ check_expr_copy_expression_tree(Checker* c, int32_t index)
     int32_t last = -1;
     {
         int32_t child = (c->fn->exprs[index]).first_child;
-        while (true) {
+        while (child >= 0) {
             {
-                bool check_loop_233 = child >= 0;
-                if (!check_loop_233) {
-                    break;
-                }
+                bool check_loop_233 = true;
+                (void)check_loop_233;
                 int32_t copied = check_expr_copy_expression_tree(c, child);
                 if (copied < 0) {
                     goto zir_loop_break_1;
@@ -3490,11 +3414,9 @@ check_expr_unresolved_detail(Checker* c, uint8_t* name, int32_t procedures, uint
     if (!(procedures != 0)) {
         {
             int32_t i = 0;
-            while (true) {
-                bool check_loop_234 = i < c->count;
-                if (!check_loop_234) {
-                    break;
-                }
+            while (i < c->count) {
+                bool check_loop_234 = true;
+                (void)check_loop_234;
                 check_expr_consider_name(name, (uint8_t*)(&(((c->bindings[i]).name).items)), &(best), &(choice));
                 check_types_CheckPost0(&(i));
             }
@@ -3503,33 +3425,27 @@ check_expr_unresolved_detail(Checker* c, uint8_t* name, int32_t procedures, uint
     ZirModule* module = c->module;
     {
         int32_t i = 0;
-        while (true) {
-            bool check_loop_235 = !(procedures != 0) && i < module->global_count;
-            if (!check_loop_235) {
-                break;
-            }
+        while (!(procedures != 0) && i < module->global_count) {
+            bool check_loop_235 = true;
+            (void)check_loop_235;
             check_expr_consider_name(name, (uint8_t*)(&((module->globals[i]).name)), &(best), &(choice));
             check_types_CheckPost0(&(i));
         }
     }
     {
         int32_t i = 0;
-        while (true) {
-            bool check_loop_236 = !(procedures != 0) && i < module->define_count;
-            if (!check_loop_236) {
-                break;
-            }
+        while (!(procedures != 0) && i < module->define_count) {
+            bool check_loop_236 = true;
+            (void)check_loop_236;
             check_expr_consider_name(name, (uint8_t*)(&((module->defines[i]).name)), &(best), &(choice));
             check_types_CheckPost0(&(i));
         }
     }
     {
         int32_t i = 0;
-        while (true) {
-            bool check_loop_237 = i < module->function_count;
-            if (!check_loop_237) {
-                break;
-            }
+        while (i < module->function_count) {
+            bool check_loop_237 = true;
+            (void)check_loop_237;
             bool value_3 = !((module->functions[i]).is_specialization != 0) && !((module->functions[i]).is_global_initializer != 0);
             bool value_4 = value_3;
             if (value_4 && zir_encoded_foreign_63de53ab4432407f____ziran_foreign_133((uint8_t*)(&((module->functions[i]).name)), check_types_CheckCString(StringLiteral("zi_local_")), (size_t)(9ULL)) != 0) {
@@ -3540,62 +3456,60 @@ check_expr_unresolved_detail(Checker* c, uint8_t* name, int32_t procedures, uint
     }
     {
         int32_t i = 0;
-        while (true) {
-            bool check_loop_238 = procedures != 0 && i < module->type_count;
-            if (!check_loop_238) {
-                break;
-            }
+        while (procedures != 0 && i < module->type_count) {
+            bool check_loop_238 = true;
+            (void)check_loop_238;
             check_expr_consider_name(name, (uint8_t*)(&((module->types[i]).name)), &(best), &(choice));
             check_types_CheckPost0(&(i));
         }
     }
     {
-        int32_t range_first_63 = 0;
-        int32_t range_last_63 = (int32_t)((uint32_t)(module->import_count) - 1u);
-        int32_t import_index = range_first_63;
-        if (import_index <= range_last_63) for (;;) {
+        int32_t range_first_48 = 0;
+        int32_t range_last_48 = (int32_t)((uint32_t)(module->import_count) - 1u);
+        int32_t import_index = range_first_48;
+        if (import_index <= range_last_48) for (;;) {
             ZirImport* imported = &(module->imports[import_index]);
             ZirModule* other = (ZirModule*)imported->resolved_module;
             bool unqualified = (int32_t)(((ZirImportKind)(imported->kind))) == 1 || ((int32_t)(((ZirImportKind)(imported->kind))) == 2 && imported->is_using != 0);
             bool value_5 = other == ((void *)0) || !unqualified;
             if (value_5 || zir_foreign_check_expr__in_lookup_file(module, imported->is_file_private, imported->span) == 0) {
-                if (import_index == range_last_63) {
+                if (import_index == range_last_48) {
                     break;
                 }
                 import_index = (int32_t)((uint32_t)import_index + 1u);
                 continue;
             }
             {
-                int32_t range_first_70 = 0;
-                int32_t range_last_70 = (int32_t)((uint32_t)(other->function_count) - 1u);
-                int32_t f = range_first_70;
-                if (f <= range_last_70) for (;;) {
+                int32_t range_first_55 = 0;
+                int32_t range_last_55 = (int32_t)((uint32_t)(other->function_count) - 1u);
+                int32_t f = range_first_55;
+                if (f <= range_last_55) for (;;) {
                     ZirFunction* candidate = &(other->functions[f]);
                     bool value_6 = ir_PackageVisible(module, other, candidate->is_public, candidate->is_package_private, candidate->is_file_private);
                     if (value_6 != false && candidate->is_specialization == 0 && candidate->is_global_initializer == 0) {
                         check_expr_consider_name(name, (uint8_t*)(&(candidate->name)), &(best), &(choice));
                     }
-                    if (f == range_last_70) {
+                    if (f == range_last_55) {
                         break;
                     }
                     f = (int32_t)((uint32_t)f + 1u);
                 }
             }
             {
-                int32_t range_first_76 = 0;
-                int32_t range_last_76 = (int32_t)((uint32_t)(other->global_count) - 1u);
-                int32_t g = range_first_76;
-                if (g <= range_last_76) for (;;) {
+                int32_t range_first_61 = 0;
+                int32_t range_last_61 = (int32_t)((uint32_t)(other->global_count) - 1u);
+                int32_t g = range_first_61;
+                if (g <= range_last_61) for (;;) {
                     if (procedures == 0) {
                         check_expr_consider_name(name, (uint8_t*)(&((other->globals[g]).name)), &(best), &(choice));
                     }
-                    if (g == range_last_76) {
+                    if (g == range_last_61) {
                         break;
                     }
                     g = (int32_t)((uint32_t)g + 1u);
                 }
             }
-            if (import_index == range_last_63) {
+            if (import_index == range_last_48) {
                 break;
             }
             import_index = (int32_t)((uint32_t)import_index + 1u);
@@ -3849,12 +3763,10 @@ check_expr_name_edit_span(Checker* c, ZirExpr* expression, ZirSourceSpan* span)
     ZirLexer lexer = {0};
     check_expr_LexerInit(&(lexer), text, source);
     int32_t found = 0;
-    while (true) {
+    while (valid != 0) {
         {
-            bool check_loop_239 = valid != 0;
-            if (!check_loop_239) {
-                break;
-            }
+            bool check_loop_239 = true;
+            (void)check_loop_239;
             void* value_21 = zir_foreign_check_expr__AllocateOrExit(sizeof(ZirToken));
             ZirToken* token_storage_2 = (ZirToken*)(value_21);
             zir_foreign_check_expr__memset((void*)(token_storage_2), 0, sizeof(ZirToken));
@@ -4532,11 +4444,9 @@ check_expr_expression_type_with_buffers(Checker* c, int32_t index, ExpressionTyp
         unqualified = value_7;
         {
             int32_t request = 0;
-            while (true) {
-                bool check_loop_240 = request < c->specialization_count;
-                if (!check_loop_240) {
-                    break;
-                }
+            while (request < c->specialization_count) {
+                bool check_loop_240 = true;
+                (void)check_loop_240;
                 bool value_8 = zir_foreign_check_expr__strcmp(unqualified, (uint8_t*)(&(((c->specializations[request]).name).items))) != 0;
                 if (!value_8) {
                     return (uint8_t*)e->type;
@@ -4580,12 +4490,10 @@ check_expr_expression_type_with_buffers(Checker* c, int32_t index, ExpressionTyp
         uint8_t* alias = (uint8_t*)(c->fn->exprs[e->left]).name;
         {
             int32_t i = 0;
-            while (true) {
+            while (i < c->module->import_count) {
                 {
-                    bool check_loop_241 = i < c->module->import_count;
-                    if (!check_loop_241) {
-                        break;
-                    }
+                    bool check_loop_241 = true;
+                    (void)check_loop_241;
                     ZirImport* import_local = (ZirImport*)(((size_t)(c->module->imports) + ((size_t)(i) * sizeof(ZirImport))));
                     bool value_17 = (int32_t)(((ZirImportKind)(import_local->kind))) != 2;
                     bool value_18 = value_17;
@@ -4883,12 +4791,10 @@ check_expr_expression_type_with_buffers(Checker* c, int32_t index, ExpressionTyp
             uint8_t* alias = (uint8_t*)(c->fn->exprs[member->left]).name;
             {
                 int32_t i = 0;
-                while (true) {
+                while (i < c->module->import_count) {
                     {
-                        bool check_loop_242 = i < c->module->import_count;
-                        if (!check_loop_242) {
-                            break;
-                        }
+                        bool check_loop_242 = true;
+                        (void)check_loop_242;
                         ZirImport* import_local = (ZirImport*)(((size_t)(c->module->imports) + ((size_t)(i) * sizeof(ZirImport))));
                         bool value_114 = (int32_t)(((ZirImportKind)(import_local->kind))) != 2;
                         bool value_115 = value_114;
@@ -4994,9 +4900,7 @@ check_expr_expression_type_with_buffers(Checker* c, int32_t index, ExpressionTyp
     while (true) {
         {
             bool check_switch_243 = true;
-            if (!check_switch_243) {
-                break;
-            }
+            (void)check_switch_243;
             if (check_choice_243 == ((ZirExprKind)(12))) {
                 if (!(e->name[0] != 0)) {
                     if (!((c->expected_type.items)[0] != 0)) {
@@ -5040,11 +4944,9 @@ check_expr_expression_type_with_buffers(Checker* c, int32_t index, ExpressionTyp
                     int32_t count = 0;
                     {
                         int32_t child = e->first_child;
-                        while (true) {
-                            bool check_loop_244 = child >= 0;
-                            if (!check_loop_244) {
-                                break;
-                            }
+                        while (child >= 0) {
+                            bool check_loop_244 = true;
+                            (void)check_loop_244;
                             ZirExpr* entry = (ZirExpr*)(((size_t)(c->fn->exprs) + ((size_t)(child) * sizeof(ZirExpr))));
                             bool value_148 = zir_foreign_check_expr__strcmp((uint8_t*)(&(entry->op)), check_types_CheckCString(StringLiteral("="))) != 0;
                             if (!value_148) {
@@ -5114,12 +5016,10 @@ check_expr_expression_type_with_buffers(Checker* c, int32_t index, ExpressionTyp
                 }
                 {
                     int32_t child = e->first_child;
-                    while (true) {
+                    while (child >= 0) {
                         {
-                            bool check_loop_245 = child >= 0;
-                            if (!check_loop_245) {
-                                break;
-                            }
+                            bool check_loop_245 = true;
+                            (void)check_loop_245;
                             record = zir_foreign_check_expr__FindType(c->module, (uint8_t*)e->name, &(record_owner));
                             ZirExpr* entry = (ZirExpr*)(((size_t)(c->fn->exprs) + ((size_t)(child) * sizeof(ZirExpr))));
                             bool value_170 = zir_foreign_check_expr__strcmp((uint8_t*)(&(entry->op)), check_types_CheckCString(StringLiteral("="))) != 0;
@@ -5139,12 +5039,10 @@ check_expr_expression_type_with_buffers(Checker* c, int32_t index, ExpressionTyp
                             ZirTypeField field = {0};
                             int32_t position = 0;
                             int32_t found = 0;
-                            while (true) {
+                            while (zir_foreign_check_expr__TypeNextField(record, &(offset), &(field)) == 1) {
                                 {
-                                    bool check_loop_246 = zir_foreign_check_expr__TypeNextField(record, &(offset), &(field)) == 1;
-                                    if (!check_loop_246) {
-                                        break;
-                                    }
+                                    bool check_loop_246 = true;
+                                    (void)check_loop_246;
                                     int32_t value_175 = 0;
                                     if (named != 0) {
                                         bool value_176 = zir_foreign_check_expr__strcmp((uint8_t*)(&(field.name)), (uint8_t*)entry->name) != 0;
@@ -5228,11 +5126,9 @@ check_expr_expression_type_with_buffers(Checker* c, int32_t index, ExpressionTyp
                             }
                             {
                                 int32_t previous = e->first_child;
-                                while (true) {
-                                    bool check_loop_247 = previous != child;
-                                    if (!check_loop_247) {
-                                        break;
-                                    }
+                                while (previous != child) {
+                                    bool check_loop_247 = true;
+                                    (void)check_loop_247;
                                     bool value_193 = zir_foreign_check_expr__strcmp((uint8_t*)(c->fn->exprs[previous]).name, (uint8_t*)(&(field.name))) != 0;
                                     if (!value_193) {
                                         Checker* value_194 = c;
@@ -5361,10 +5257,9 @@ check_expr_expression_type_with_buffers(Checker* c, int32_t index, ExpressionTyp
                         size_t length = (size_t)((ZiDivS64((int64_t)((ptrdiff_t)(((size_t)(star) - (size_t)(base)))), sizeof(uint8_t), INT64_MIN)));
                         while (true) {
                             bool value_232 = length > (size_t)(0LL);
-                            bool check_loop_248 = value_232 && zir_encoded_foreign_63de53ab4432407f____ziran_foreign_131((int32_t)(base[(length - (size_t)(1LL))])) != 0;
-                            if (!check_loop_248) {
-                                break;
-                            }
+                            if (!(value_232 && zir_encoded_foreign_63de53ab4432407f____ziran_foreign_131((int32_t)(base[(length - (size_t)(1LL))])) != 0)) { break; }
+                            bool check_loop_248 = true;
+                            (void)check_loop_248;
                             check_types_CheckPost15(&(length));
                         }
                         zir_foreign_check_expr__memcpy((void*)((uint8_t*)(&((record_name_storage_9[0]).items))), (void*)(base), length);
@@ -5876,12 +5771,10 @@ check_expr_expression_type_with_buffers(Checker* c, int32_t index, ExpressionTyp
                         (*value_414) = value_419;
                         {
                             int32_t i = (int32_t)((uint32_t)(c->count) - 1u);
-                            while (true) {
+                            while (i >= 0) {
                                 {
-                                    bool check_loop_249 = i >= 0;
-                                    if (!check_loop_249) {
-                                        break;
-                                    }
+                                    bool check_loop_249 = true;
+                                    (void)check_loop_249;
                                     bool value_420 = !((c->bindings[i]).is_using_namespace != 0);
                                     bool value_421 = value_420;
                                     if (value_421) {
@@ -6405,12 +6298,10 @@ check_expr_expression_type_with_buffers(Checker* c, int32_t index, ExpressionTyp
                     int32_t errors_before = c->errors;
                     {
                         int32_t child = first;
-                        while (true) {
+                        while (child >= 0) {
                             {
-                                bool check_loop_250 = child >= 0;
-                                if (!check_loop_250) {
-                                    break;
-                                }
+                                bool check_loop_250 = true;
+                                (void)check_loop_250;
                                 uint8_t* arg_type = private_check_expression_type(c, child);
                                 e = (ZirExpr*)(((size_t)(c->fn->exprs) + ((size_t)(index) * sizeof(ZirExpr))));
                                 uint8_t* value_609 = (void *)0;
@@ -6543,11 +6434,9 @@ check_expr_expression_type_with_buffers(Checker* c, int32_t index, ExpressionTyp
                             } else {
                                 {
                                     int32_t i = 0;
-                                    while (true) {
-                                        bool check_loop_251 = i < count;
-                                        if (!check_loop_251) {
-                                            break;
-                                        }
+                                    while (i < count) {
+                                        bool check_loop_251 = true;
+                                        (void)check_loop_251;
                                         placeholders = (int32_t)((uint32_t)placeholders + (uint32_t)((pieces[i]).is_argument));
                                         check_types_CheckPost0(&(i));
                                     }
@@ -6671,11 +6560,9 @@ check_expr_expression_type_with_buffers(Checker* c, int32_t index, ExpressionTyp
                     int32_t keyed = value_697;
                     {
                         int32_t child = first;
-                        while (true) {
-                            bool check_loop_252 = child >= 0;
-                            if (!check_loop_252) {
-                                break;
-                            }
+                        while (child >= 0) {
+                            bool check_loop_252 = true;
+                            (void)check_loop_252;
                             if (((uint8_t*)(c->fn->exprs[child]).argument_name)[0] != 0) {
                                 Checker* value_698 = c;
                                 ZirSourceSpan value_699 = e->span;
@@ -6936,11 +6823,9 @@ check_expr_expression_type_with_buffers(Checker* c, int32_t index, ExpressionTyp
                 if (value_789) {
                     {
                         int32_t child = e->first_child;
-                        while (true) {
-                            bool check_loop_253 = child >= 0;
-                            if (!check_loop_253) {
-                                break;
-                            }
+                        while (child >= 0) {
+                            bool check_loop_253 = true;
+                            (void)check_loop_253;
                             if (((uint8_t*)(c->fn->exprs[child]).argument_name)[0] != 0) {
                                 Checker* value_792 = c;
                                 ZirSourceSpan value_793 = (c->fn->exprs[child]).span;
@@ -7142,11 +7027,9 @@ check_expr_expression_type_with_buffers(Checker* c, int32_t index, ExpressionTyp
                         } else {
                             {
                                 int32_t argument = second;
-                                while (true) {
-                                    bool check_loop_254 = argument >= 0;
-                                    if (!check_loop_254) {
-                                        break;
-                                    }
+                                while (argument >= 0) {
+                                    bool check_loop_254 = true;
+                                    (void)check_loop_254;
                                     uint8_t* requested = private_check_expression_type(c, argument);
                                     e = (ZirExpr*)(((size_t)(c->fn->exprs) + ((size_t)(index) * sizeof(ZirExpr))));
                                     uint8_t* value_866 = requested;
@@ -7600,12 +7483,10 @@ check_expr_expression_type_with_buffers(Checker* c, int32_t index, ExpressionTyp
                     int32_t bound_count = 0;
                     {
                         uint8_t* list = (uint8_t*)(&(callee->template_param));
-                        while (true) {
+                        while (list[0] != 0) {
                             {
-                                bool check_loop_255 = list[0] != 0;
-                                if (!check_loop_255) {
-                                    break;
-                                }
+                                bool check_loop_255 = true;
+                                (void)check_loop_255;
                                 uint8_t* comma = zir_encoded_foreign_63de53ab4432407f____ziran_foreign_130(list, 44);
                                 if (comma == (uint8_t*)(((void *)0))) {
                                     check_types_CheckPost0(&(bound_count));
@@ -7620,12 +7501,10 @@ check_expr_expression_type_with_buffers(Checker* c, int32_t index, ExpressionTyp
                     }
                     {
                         int32_t child = e->first_child;
-                        while (true) {
+                        while (child >= 0) {
                             {
-                                bool check_loop_256 = child >= 0;
-                                if (!check_loop_256) {
-                                    break;
-                                }
+                                bool check_loop_256 = true;
+                                (void)check_loop_256;
                                 ZirFunction* value_1013 = check_expr_generic_default_argument(c, child, owner, callee);
                                 if (value_1013 != ((void *)0)) {
                                     child = (c->fn->exprs[child]).next_sibling;
@@ -7806,11 +7685,9 @@ check_expr_expression_type_with_buffers(Checker* c, int32_t index, ExpressionTyp
                     int32_t inferred = value_1065;
                     {
                         int32_t i = 0;
-                        while (true) {
-                            bool check_loop_257 = i < bound_count && inferred != 0;
-                            if (!check_loop_257) {
-                                break;
-                            }
+                        while (i < bound_count && inferred != 0) {
+                            bool check_loop_257 = true;
+                            (void)check_loop_257;
                             uint64_t value_1066 = check_types_CheckCStringLength((uint8_t*)(&((concrete_storage_33[0]).items)));
                             size_t used = (size_t)(value_1066);
                             bool value_1067 = !(((bound[i]).items)[0] != 0);
@@ -7915,11 +7792,9 @@ check_expr_expression_type_with_buffers(Checker* c, int32_t index, ExpressionTyp
                         int32_t type_count = zir_foreign_check_expr__split_top_level((uint8_t*)(&((concrete_storage_33[0]).items)), (uint8_t*)(&((types[0]).items)), 16, (size_t)((uint64_t)(sizeof(CheckArray128_u8))));
                         {
                             int32_t i = 0;
-                            while (true) {
-                                bool check_loop_258 = i < type_count;
-                                if (!check_loop_258) {
-                                    break;
-                                }
+                            while (i < type_count) {
+                                bool check_loop_258 = true;
+                                (void)check_loop_258;
                                 if (check_expr_specialization_needs_caller(c->module, owner, (uint8_t*)(&((types[i]).items))) != 0) {
                                     instance_owner = c->module;
                                 }
@@ -8064,12 +7939,10 @@ check_expr_expression_type_with_buffers(Checker* c, int32_t index, ExpressionTyp
                 if (!(callee != ((void *)0)) && slot == (ZirType*)(((void *)0))) {
                     {
                         int32_t i = 0;
-                        while (true) {
+                        while (i < c->module->import_count) {
                             {
-                                bool check_loop_259 = i < c->module->import_count;
-                                if (!check_loop_259) {
-                                    break;
-                                }
+                                bool check_loop_259 = true;
+                                (void)check_loop_259;
                                 ZirImport* imp = (ZirImport*)(((size_t)(c->module->imports) + ((size_t)(i) * sizeof(ZirImport))));
                                 bool value_1139 = (int32_t)(((ZirImportKind)(imp->kind))) == 3;
                                 bool value_1140 = value_1139 && zir_foreign_check_expr__in_lookup_file(c->module, imp->is_file_private, imp->span) != 0;
@@ -8237,12 +8110,10 @@ check_expr_expression_type_with_buffers(Checker* c, int32_t index, ExpressionTyp
                 if (different_signature_scope) {
                     {
                         int32_t parameter = 0;
-                        while (true) {
+                        while (parameter < expected) {
                             {
-                                bool check_loop_260 = parameter < expected;
-                                if (!check_loop_260) {
-                                    break;
-                                }
+                                bool check_loop_260 = true;
+                                (void)check_loop_260;
                                 uint8_t* colon = zir_encoded_foreign_63de53ab4432407f____ziran_foreign_130((uint8_t*)(&((parts[parameter]).items)), 58);
                                 if (colon == (uint8_t*)(((void *)0))) {
                                     check_types_CheckPost0(&(parameter));
@@ -8343,11 +8214,9 @@ check_expr_expression_type_with_buffers(Checker* c, int32_t index, ExpressionTyp
                 }
                 {
                     int32_t child = e->first_child;
-                    while (true) {
-                        bool check_loop_261 = child >= 0;
-                        if (!check_loop_261) {
-                            break;
-                        }
+                    while (child >= 0) {
+                        bool check_loop_261 = true;
+                        (void)check_loop_261;
                         int32_t parameter = (c->fn->exprs[child]).argument_index;
                         uint8_t* value_1216 = (void *)0;
                         if (parameter >= 0 && parameter < expected && parameter < fixed) {
@@ -9188,11 +9057,9 @@ check_expr_expression_type_with_buffers(Checker* c, int32_t index, ExpressionTyp
                     value_1536 = value_1537;
                 }
                 uint8_t* text = value_1536;
-                while (true) {
-                    bool check_loop_262 = zir_encoded_foreign_63de53ab4432407f____ziran_foreign_131((int32_t)(text[0])) != 0;
-                    if (!check_loop_262) {
-                        break;
-                    }
+                while (zir_encoded_foreign_63de53ab4432407f____ziran_foreign_131((int32_t)(text[0])) != 0) {
+                    bool check_loop_262 = true;
+                    (void)check_loop_262;
                     check_types_CheckPost6(&(text));
                 }
                 if ((int32_t)(((ZirExprKind)(e->kind))) == 0 && (int32_t)((int8_t)(text[0])) == 46 && (int32_t)((int8_t)(text[1])) == 91) {

@@ -76,8 +76,8 @@ static void controls(void)
     FunctionAddStmt(&fn, ZIR_STMT_BREAK, "break running", span);
     FunctionAddStmt(&fn, ZIR_STMT_BLOCK_CLOSE, "}", span);
     assert(BindJaiLoopControls(&fn));
-    assert(fn.stmts[0].loop_id == 1 && !strcmp(fn.stmts[0].text, "while true {"));
-    assert(!strcmp(fn.stmts[1].text, "running: bool = ready"));
+    assert(fn.stmts[0].loop_id == 1 && !strcmp(fn.stmts[0].text, "while ready {"));
+    assert(!strcmp(fn.stmts[1].text, "running: bool = true"));
     int found = 0;
     for(int i = 0; i < fn.stmt_count; i++)
         if(fn.stmts[i].kind == ZIR_STMT_BREAK && fn.stmts[i].target_id == 1) found++;

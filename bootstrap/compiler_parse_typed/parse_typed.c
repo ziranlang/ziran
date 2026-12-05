@@ -662,29 +662,25 @@ parse_typed_enum_member_spelling(ZirType* enumeration, int64_t value, uint8_t* o
         return 0;
     }
     cursor = (uint8_t*)(&(enumeration->body));
-    while (true) {
-        bool loop_62 = cursor[0] != 0;
-        if (!loop_62) {
-            break;
-        }
+    while (cursor[0] != 0) {
+        bool loop_62 = true;
+        (void)loop_62;
         ParserArray128_u8 member_storage_0_value = {0};
         ParserArray128_u8* member_storage_0 = &(member_storage_0_value);
         size_t length = (size_t)(0LL);
         int64_t member_value = 0;
         while (true) {
             bool value_0 = (int32_t)((int8_t)(cursor[0])) == 44;
-            bool loop_63 = value_0 || zir_foreign_parse_typed__isspace((int32_t)(cursor[0])) != 0;
-            if (!loop_63) {
-                break;
-            }
+            if (!(value_0 || zir_foreign_parse_typed__isspace((int32_t)(cursor[0])) != 0)) { break; }
+            bool loop_63 = true;
+            (void)loop_63;
             parse_s14_types_S14ParserPost5(&(cursor));
         }
         while (true) {
             bool value_1 = zir_foreign_parse_typed__isalnum((int32_t)(cursor[0])) != 0;
-            bool loop_64 = (value_1 || (int32_t)((int8_t)(cursor[0])) == 95) && length + (size_t)(1LL) < (size_t)(sizeof(ParserArray128_u8));
-            if (!loop_64) {
-                break;
-            }
+            if (!((value_1 || (int32_t)((int8_t)(cursor[0])) == 95) && length + (size_t)(1LL) < (size_t)(sizeof(ParserArray128_u8)))) { break; }
+            bool loop_64 = true;
+            (void)loop_64;
             size_t value_2 = parse_s14_types_S14ParserPost2(&(length));
             uint8_t* value_3 = &(((member_storage_0[0]).items)[value_2]);
             uint8_t* value_4 = parse_s14_types_S14ParserPost5(&(cursor));
@@ -692,11 +688,9 @@ parse_typed_enum_member_spelling(ZirType* enumeration, int64_t value, uint8_t* o
         }
         uint8_t* value_5 = &(((member_storage_0[0]).items)[length]);
         (*value_5) = 0;
-        while (true) {
-            bool loop_65 = cursor[0] != 0 && (int32_t)((int8_t)(cursor[0])) != 44 && (int32_t)((int8_t)(cursor[0])) != 10;
-            if (!loop_65) {
-                break;
-            }
+        while (cursor[0] != 0 && (int32_t)((int8_t)(cursor[0])) != 44 && (int32_t)((int8_t)(cursor[0])) != 10) {
+            bool loop_65 = true;
+            (void)loop_65;
             parse_s14_types_S14ParserPost5(&(cursor));
         }
         bool value_6 = length != 0;
@@ -751,11 +745,9 @@ parse_typed_compile_store_leave_in_state(EvaluationState* evaluation)
     }
     {
         int32_t i = 0;
-        while (true) {
-            bool loop_66 = i < evaluation->compile_store.builder_count;
-            if (!loop_66) {
-                break;
-            }
+        while (i < evaluation->compile_store.builder_count) {
+            bool loop_66 = true;
+            (void)loop_66;
             zir_foreign_parse_typed__CompilerFree((void*)((evaluation->compile_store.builders[i]).data));
             parse_s14_types_S14ParserPost1(&(i));
         }
@@ -937,11 +929,9 @@ parse_typed_compile_referenced_in_state(EvaluationState* evaluation, CompileValu
     TypedBody* body = reference->body;
     {
         int32_t i = 0;
-        while (true) {
-            bool loop_67 = body != (TypedBody*)(((void *)0)) && i < body->local_count;
-            if (!loop_67) {
-                break;
-            }
+        while (body != (TypedBody*)(((void *)0)) && i < body->local_count) {
+            bool loop_67 = true;
+            (void)loop_67;
             if (body->serials[i] == reference->serial) {
                 parse_s14_types_S14ParserSet11(owner, body);
                 return (ZirConst*)(((size_t)(body->names.items) + ((size_t)(i) * sizeof(ZirConst))));
@@ -957,11 +947,9 @@ parse_typed_current_body_in_state(EvaluationState* evaluation)
 {
     {
         TypedBody* body = evaluation->active_bodies;
-        while (true) {
-            bool loop_68 = body != (TypedBody*)(((void *)0));
-            if (!loop_68) {
-                break;
-            }
+        while (body != (TypedBody*)(((void *)0))) {
+            bool loop_68 = true;
+            (void)loop_68;
             if (&(body->names) == evaluation->evaluation_names) {
                 return body;
             }
@@ -977,11 +965,9 @@ parse_typed_compile_name_defined_in_state(EvaluationState* evaluation, ZirModule
     ZirConsts* names = evaluation->condition_names;
     {
         int32_t i = 0;
-        while (true) {
-            bool loop_69 = names != (ZirConsts*)(((void *)0)) && i < names->count;
-            if (!loop_69) {
-                break;
-            }
+        while (names != (ZirConsts*)(((void *)0)) && i < names->count) {
+            bool loop_69 = true;
+            (void)loop_69;
             bool value_0 = zir_foreign_parse_typed__strcmp((uint8_t*)(&(((names->items[i]).name).items)), name) != 0;
             bool value_1 = !value_0;
             if (value_1) {
@@ -1001,11 +987,9 @@ parse_typed_compile_name_defined_in_state(EvaluationState* evaluation, ZirModule
     }
     {
         int32_t i = 0;
-        while (true) {
-            bool loop_70 = module != (ZirModule*)(((void *)0)) && i < module->define_count;
-            if (!loop_70) {
-                break;
-            }
+        while (module != (ZirModule*)(((void *)0)) && i < module->define_count) {
+            bool loop_70 = true;
+            (void)loop_70;
             bool value_5 = zir_foreign_parse_typed__strcmp((uint8_t*)(&((module->defines[i]).name)), name) != 0;
             bool value_6 = !value_5;
             if (value_6) {
@@ -1099,11 +1083,9 @@ parse_typed_compile_target_value(uint8_t* name, CompileValue* result)
             } else {
                 {
                     int32_t i = 0;
-                    while (true) {
-                        bool loop_71 = i <= 5 && type == (uint8_t*)(((void *)0));
-                        if (!loop_71) {
-                            break;
-                        }
+                    while (i <= 5 && type == (uint8_t*)(((void *)0))) {
+                        bool loop_71 = true;
+                        (void)loop_71;
                         bool value_29 = zir_foreign_parse_typed__strcmp(name, (os_members.items)[i]) != 0;
                         if (!value_29) {
                             value = (int64_t)(i);
@@ -1114,11 +1096,9 @@ parse_typed_compile_target_value(uint8_t* name, CompileValue* result)
                 }
                 {
                     int32_t i = 0;
-                    while (true) {
-                        bool loop_72 = i <= 4 && type == (uint8_t*)(((void *)0));
-                        if (!loop_72) {
-                            break;
-                        }
+                    while (i <= 4 && type == (uint8_t*)(((void *)0))) {
+                        bool loop_72 = true;
+                        (void)loop_72;
                         bool value_30 = zir_foreign_parse_typed__strcmp(name, (cpu_members)[i]) != 0;
                         if (!value_30) {
                             value = (int64_t)(i);
@@ -1129,11 +1109,9 @@ parse_typed_compile_target_value(uint8_t* name, CompileValue* result)
                 }
                 {
                     int32_t i = 0;
-                    while (true) {
-                        bool loop_73 = i <= 3 && type == (uint8_t*)(((void *)0));
-                        if (!loop_73) {
-                            break;
-                        }
+                    while (i <= 3 && type == (uint8_t*)(((void *)0))) {
+                        bool loop_73 = true;
+                        (void)loop_73;
                         bool value_31 = zir_foreign_parse_typed__strcmp(name, (target_members.items)[i]) != 0;
                         if (!value_31) {
                             value = (int64_t)(i);
@@ -1532,12 +1510,10 @@ parse_typed_compile_reference_to_in_state(EvaluationState* evaluation, uint8_t* 
     }
     {
         int32_t i = 0;
-        while (true) {
+        while (i < body->local_count) {
             {
-                bool loop_74 = i < body->local_count;
-                if (!loop_74) {
-                    break;
-                }
+                bool loop_74 = true;
+                (void)loop_74;
                 ZirConst* binding = (ZirConst*)(((size_t)(body->names.items) + ((size_t)(i) * sizeof(ZirConst))));
                 if (zir_foreign_parse_typed__strcmp((uint8_t*)(&(binding->name.items)), name) != 0) {
                     parse_s14_types_S14ParserPost1(&(i));
@@ -1600,12 +1576,10 @@ parse_typed_evaluate_bound_name_in_state(EvaluationState* evaluation, ZirModule*
     }
     {
         int32_t i = 0;
-        while (true) {
+        while (i < names->count) {
             {
-                bool loop_75 = i < names->count;
-                if (!loop_75) {
-                    break;
-                }
+                bool loop_75 = true;
+                (void)loop_75;
                 ZirConst* binding = (ZirConst*)(((size_t)(names->items) + ((size_t)(i) * sizeof(ZirConst))));
                 bool value_0 = zir_foreign_parse_typed__strcmp((uint8_t*)(&(binding->name.items)), name) != 0;
                 bool value_1 = value_0;
@@ -1632,12 +1606,10 @@ parse_typed_evaluate_module_define_in_state(EvaluationState* evaluation, ZirModu
 {
     {
         int32_t i = 0;
-        while (true) {
+        while (i < module->define_count) {
             {
-                bool loop_76 = i < module->define_count;
-                if (!loop_76) {
-                    break;
-                }
+                bool loop_76 = true;
+                (void)loop_76;
                 ZirDefine* definition = (ZirDefine*)(((size_t)(module->defines) + ((size_t)(i) * sizeof(ZirDefine))));
                 bool value_0 = zir_foreign_parse_typed__strcmp((uint8_t*)(&(definition->name)), name) != 0;
                 bool value_1 = value_0;
@@ -2080,9 +2052,7 @@ parse_typed_evaluate_typed_node_with_buffers_in_state(EvaluationState* evaluatio
     ZirExprKind choice_77 = (ZirExprKind)(expression->kind);
     while (true) {
         bool match_77 = true;
-        if (!match_77) {
-            break;
-        }
+        (void)match_77;
         if (choice_77 == ((ZirExprKind)(2))) {
             bool value_28 = zir_foreign_parse_typed__ZirIntegerLiteral((uint8_t*)expression->text, &(literal_bits)) != 0;
             if (!value_28) {
@@ -3392,11 +3362,9 @@ parse_typed_evaluate_typed_node_with_buffers_in_state(EvaluationState* evaluatio
             }
             {
                 int32_t child = expression->first_child;
-                while (true) {
-                    bool loop_78 = child >= 0;
-                    if (!loop_78) {
-                        break;
-                    }
+                while (child >= 0) {
+                    bool loop_78 = true;
+                    (void)loop_78;
                     if (count < 16) {
                         CompileValue* value_392 = (CompileValue*)(((size_t)((CompileValue*)(&(buffers->args.items))) + ((size_t)(count) * sizeof(CompileValue))));
                         {
@@ -3634,11 +3602,9 @@ parse_typed_free_expression_cache(void* value)
     ExpressionCache* cache = (ExpressionCache*)(value);
     {
         size_t i = (size_t)(0LL);
-        while (true) {
-            bool loop_79 = cache->entries != ((void *)0) && i < (size_t)(8192LL);
-            if (!loop_79) {
-                break;
-            }
+        while (cache->entries != ((void *)0) && i < (size_t)(8192LL)) {
+            bool loop_79 = true;
+            (void)loop_79;
             zir_foreign_parse_typed__CompilerFree((void*)((cache->entries[i]).text));
             zir_foreign_parse_typed__CompilerFree((void*)(((cache->entries[i]).probe).exprs));
             parse_s14_types_S14ParserPost2(&(i));
@@ -3660,11 +3626,9 @@ parse_typed_parse_cache_hash(ZirModule* module, uint8_t* text)
     uint64_t hash = (uint64_t)(UINT64_C(1469598103934665603) ^ (uint64_t)((size_t)(module)));
     {
         uint8_t* p = (uint8_t*)(text);
-        while (true) {
-            bool loop_80 = p[0] != 0;
-            if (!loop_80) {
-                break;
-            }
+        while (p[0] != 0) {
+            bool loop_80 = true;
+            (void)loop_80;
             hash = (uint64_t)(((uint64_t)hash ^ (uint64_t)(p[0])) * UINT64_C(1099511628211));
             parse_s14_types_S14ParserPost5(&(p));
         }
@@ -3679,10 +3643,9 @@ parse_typed_parse_cache_clear(void)
         size_t i = (size_t)(0LL);
         while (true) {
             ExpressionCache* value_0 = parse_typed_expression_cache();
-            bool loop_81 = value_0->entries != (ParseCacheEntry*)(((void *)0)) && i < (size_t)(8192LL);
-            if (!loop_81) {
-                break;
-            }
+            if (!(value_0->entries != (ParseCacheEntry*)(((void *)0)) && i < (size_t)(8192LL))) { break; }
+            bool loop_81 = true;
+            (void)loop_81;
             ExpressionCache* value_1 = parse_typed_expression_cache();
             zir_foreign_parse_typed__CompilerFree((void*)((value_1->entries[i]).text));
             ExpressionCache* value_2 = parse_typed_expression_cache();
@@ -3711,12 +3674,10 @@ parse_typed_CachedParse_persistent(ZirModule* module, uint8_t* text, ZirSourceSp
     if (value_0->entries != (ParseCacheEntry*)(((void *)0))) {
         {
             size_t step = (size_t)(0LL);
-            while (true) {
+            while (step < (size_t)(8192LL)) {
                 {
-                    bool loop_82 = step < (size_t)(8192LL);
-                    if (!loop_82) {
-                        break;
-                    }
+                    bool loop_82 = true;
+                    (void)loop_82;
                     ExpressionCache* value_1 = parse_typed_expression_cache();
                     size_t value_2 = (size_t)(value_1->entries) + ((size_t)(((slot + step) & (size_t)(8191LL))) * sizeof(ParseCacheEntry));
                     ParseCacheEntry* entry = (ParseCacheEntry*)(value_2);
@@ -3795,10 +3756,9 @@ parse_typed_CachedParse_persistent(ZirModule* module, uint8_t* text, ZirSourceSp
     }
     while (true) {
         ExpressionCache* value_27 = parse_typed_expression_cache();
-        bool loop_83 = (value_27->entries[slot]).text != (uint8_t*)(((void *)0));
-        if (!loop_83) {
-            break;
-        }
+        if (!((value_27->entries[slot]).text != (uint8_t*)(((void *)0)))) { break; }
+        bool loop_83 = true;
+        (void)loop_83;
         slot = (slot + (size_t)(1LL)) & (size_t)(8191LL);
     }
     ExpressionCache* value_28 = parse_typed_expression_cache();
@@ -3863,11 +3823,9 @@ parse_typed_holds_compile_time(ZirFunction* probe)
 {
     {
         int32_t i = 0;
-        while (true) {
-            bool loop_84 = i < probe->expr_count;
-            if (!loop_84) {
-                break;
-            }
+        while (i < probe->expr_count) {
+            bool loop_84 = true;
+            (void)loop_84;
             if ((int32_t)(((ZirExprKind)((probe->exprs[i]).kind))) == 17) {
                 return 1;
             }
@@ -4197,11 +4155,9 @@ parse_typed_typed_local_index(TypedBody* body, uint8_t* name)
 {
     {
         int32_t i = 0;
-        while (true) {
-            bool loop_86 = i < body->local_count;
-            if (!loop_86) {
-                break;
-            }
+        while (i < body->local_count) {
+            bool loop_86 = true;
+            (void)loop_86;
             bool value_0 = zir_foreign_parse_typed__strcmp((uint8_t*)(&(((body->names.items[i]).name).items)), name) != 0;
             if (!value_0) {
                 return i;
@@ -4232,11 +4188,9 @@ parse_typed_zero_array_literal(uint8_t* type, CompileText* out)
     zir_foreign_parse_typed__compile_text_put(out, parse_types_ParserCString(StringLiteral(".[")));
     {
         int32_t i = 0;
-        while (true) {
-            bool loop_87 = i < capacity;
-            if (!loop_87) {
-                break;
-            }
+        while (i < capacity) {
+            bool loop_87 = true;
+            (void)loop_87;
             uint8_t* value_4 = (void *)0;
             if (i != 0) {
                 uint8_t* value_5 = parse_types_ParserCString(StringLiteral(", 0"));
@@ -4273,18 +4227,14 @@ parse_typed_array_elements(uint8_t* literal, ParserCallback1 visit, void* contex
     {
         while (true) {
             bool loop_88 = true;
-            if (!loop_88) {
-                break;
-            }
+            (void)loop_88;
             int32_t depth = 0;
             int32_t quoted = 0;
             cursor = zir_foreign_parse_typed__skip_ws(cursor);
             uint8_t* start = cursor;
-            while (true) {
-                bool loop_89 = cursor[0] != 0 && (quoted != 0 || depth > 0 || ((int32_t)((int8_t)(cursor[0])) != 44 && (int32_t)((int8_t)(cursor[0])) != 93));
-                if (!loop_89) {
-                    break;
-                }
+            while (cursor[0] != 0 && (quoted != 0 || depth > 0 || ((int32_t)((int8_t)(cursor[0])) != 44 && (int32_t)((int8_t)(cursor[0])) != 93))) {
+                bool loop_89 = true;
+                (void)loop_89;
                 if (quoted != 0) {
                     if ((int32_t)((int8_t)(cursor[0])) == 92 && cursor[1] != 0) {
                         parse_s14_types_S14ParserPost5(&(cursor));
@@ -4318,10 +4268,9 @@ parse_typed_array_elements(uint8_t* literal, ParserCallback1 visit, void* contex
             size_t length = (size_t)(((ptrdiff_t)(((size_t)(cursor) - (size_t)(start))) / (ptrdiff_t)(sizeof(uint8_t))));
             while (true) {
                 bool value_5 = length != 0;
-                bool loop_90 = value_5 && zir_foreign_parse_typed__isspace((int32_t)(start[(length - (size_t)(1LL))])) != 0;
-                if (!loop_90) {
-                    break;
-                }
+                if (!(value_5 && zir_foreign_parse_typed__isspace((int32_t)(start[(length - (size_t)(1LL))])) != 0)) { break; }
+                bool loop_90 = true;
+                (void)loop_90;
                 parse_s14_types_S14ParserPost0(&(length));
             }
             bool value_6 = visit != 0;
@@ -4471,9 +4420,7 @@ parse_typed_record_field_text(uint8_t* literal, uint8_t* name, CompileText* out)
     {
         while (true) {
             bool loop_91 = true;
-            if (!loop_91) {
-                break;
-            }
+            (void)loop_91;
             cursor = zir_foreign_parse_typed__skip_ws(cursor);
             if ((int32_t)((int8_t)(cursor[0])) == 125) {
                 return 0;
@@ -4484,10 +4431,9 @@ parse_typed_record_field_text(uint8_t* literal, uint8_t* name, CompileText* out)
             uint8_t* field = parse_s14_types_S14ParserPre17(&(cursor));
             while (true) {
                 bool value_2 = zir_foreign_parse_typed__isalnum((int32_t)(cursor[0])) != 0;
-                bool loop_92 = value_2 || (int32_t)((int8_t)(cursor[0])) == 95;
-                if (!loop_92) {
-                    break;
-                }
+                if (!(value_2 || (int32_t)((int8_t)(cursor[0])) == 95)) { break; }
+                bool loop_92 = true;
+                (void)loop_92;
                 parse_s14_types_S14ParserPost5(&(cursor));
             }
             size_t field_length = (size_t)(((ptrdiff_t)(((size_t)(cursor) - (size_t)(field))) / (ptrdiff_t)(sizeof(uint8_t))));
@@ -4499,11 +4445,9 @@ parse_typed_record_field_text(uint8_t* literal, uint8_t* name, CompileText* out)
             uint8_t* value = cursor;
             int32_t depth = 0;
             int32_t quoted = 0;
-            while (true) {
-                bool loop_93 = cursor[0] != 0 && (quoted != 0 || depth > 0 || ((int32_t)((int8_t)(cursor[0])) != 44 && (int32_t)((int8_t)(cursor[0])) != 125));
-                if (!loop_93) {
-                    break;
-                }
+            while (cursor[0] != 0 && (quoted != 0 || depth > 0 || ((int32_t)((int8_t)(cursor[0])) != 44 && (int32_t)((int8_t)(cursor[0])) != 125))) {
+                bool loop_93 = true;
+                (void)loop_93;
                 if (quoted != 0) {
                     if ((int32_t)((int8_t)(cursor[0])) == 92 && cursor[1] != 0) {
                         parse_s14_types_S14ParserPost5(&(cursor));
@@ -4543,10 +4487,9 @@ parse_typed_record_field_text(uint8_t* literal, uint8_t* name, CompileText* out)
                 size_t length = (size_t)(((ptrdiff_t)(((size_t)(cursor) - (size_t)(value))) / (ptrdiff_t)(sizeof(uint8_t))));
                 while (true) {
                     bool value_9 = length != 0;
-                    bool loop_94 = value_9 && zir_foreign_parse_typed__isspace((int32_t)(value[(length - (size_t)(1LL))])) != 0;
-                    if (!loop_94) {
-                        break;
-                    }
+                    if (!(value_9 && zir_foreign_parse_typed__isspace((int32_t)(value[(length - (size_t)(1LL))])) != 0)) { break; }
+                    bool loop_94 = true;
+                    (void)loop_94;
                     parse_s14_types_S14ParserPost0(&(length));
                 }
                 zir_foreign_parse_typed__compile_text_add(out, value, length);
@@ -4595,12 +4538,10 @@ parse_typed_compile_literal_member_in_state(EvaluationState* evaluation, Compile
     if (present > 0) {
         ZirTypeField field = {0};
         size_t offset = (size_t)(0LL);
-        while (true) {
+        while (zir_foreign_parse_typed__TypeNextField(record, &(offset), &(field)) == 1) {
             {
-                bool loop_95 = zir_foreign_parse_typed__TypeNextField(record, &(offset), &(field)) == 1;
-                if (!loop_95) {
-                    break;
-                }
+                bool loop_95 = true;
+                (void)loop_95;
                 if (zir_foreign_parse_typed__strcmp((uint8_t*)(&(field.name)), member) != 0) {
                     goto zir_loop_continue_1;
                 }
@@ -4843,11 +4784,9 @@ parse_typed_zero_value_literal_in_state(EvaluationState* evaluation, ZirModule* 
             zir_foreign_parse_typed__compile_text_put(out, parse_types_ParserCString(StringLiteral(".[")));
             {
                 int32_t i = 0;
-                while (true) {
-                    bool loop_96 = ok != 0 && i < capacity;
-                    if (!loop_96) {
-                        break;
-                    }
+                while (ok != 0 && i < capacity) {
+                    bool loop_96 = true;
+                    (void)loop_96;
                     if (i != 0) {
                         zir_foreign_parse_typed__compile_text_put(out, parse_types_ParserCString(StringLiteral(", ")));
                     }
@@ -4939,10 +4878,9 @@ parse_typed_record_literal_in_state(EvaluationState* evaluation, ZirModule* modu
     int32_t ordinal = 0;
     while (true) {
         bool value_6 = ok != 0 && !(out->failed != 0);
-        bool loop_97 = value_6 && zir_foreign_parse_typed__TypeNextField(record, &(offset), &(field)) == 1;
-        if (!loop_97) {
-            break;
-        }
+        if (!(value_6 && zir_foreign_parse_typed__TypeNextField(record, &(offset), &(field)) == 1)) { break; }
+        bool loop_97 = true;
+        (void)loop_97;
         void* value_7 = zir_foreign_parse_typed__AllocateOrExit(sizeof(CompileText));
         CompileText* current_storage_1 = (CompileText*)(value_7);
         zir_foreign_parse_typed__memset((void*)(current_storage_1), 0, sizeof(CompileText));
@@ -5083,12 +5021,10 @@ parse_typed_record_path_type(ZirModule* module, ZirType* record, uint8_t* path, 
     zir_foreign_parse_typed__memcpy((void*)((uint8_t*)(&((head_storage_0[0]).items))), (void*)(path), length);
     uint8_t* value_2 = &(((head_storage_0[0]).items)[length]);
     (*value_2) = 0;
-    while (true) {
+    while (zir_foreign_parse_typed__TypeNextField(record, &(offset), &(field)) == 1) {
         {
-            bool loop_98 = zir_foreign_parse_typed__TypeNextField(record, &(offset), &(field)) == 1;
-            if (!loop_98) {
-                break;
-            }
+            bool loop_98 = true;
+            (void)loop_98;
             if (zir_foreign_parse_typed__strcmp((uint8_t*)(&(field.name)), (uint8_t*)(&((head_storage_0[0]).items))) != 0) {
                 goto zir_loop_continue_1;
             }
@@ -5315,11 +5251,9 @@ parse_typed_typed_store_path_in_state(EvaluationState* evaluation, TypedBody* bo
         target = (uint8_t*)(value_20);
     }
     uint8_t* cursor = target;
-    while (true) {
-        bool loop_99 = zir_foreign_parse_typed__is_ident_char((int32_t)(cursor[0])) != 0;
-        if (!loop_99) {
-            break;
-        }
+    while (zir_foreign_parse_typed__is_ident_char((int32_t)(cursor[0])) != 0) {
+        bool loop_99 = true;
+        (void)loop_99;
         parse_s14_types_S14ParserPost5(&(cursor));
     }
     ParserArray128_u8 root_storage_2_value = {0};
@@ -5338,9 +5272,7 @@ parse_typed_typed_store_path_in_state(EvaluationState* evaluation, TypedBody* bo
         while (true) {
             {
                 bool loop_100 = true;
-                if (!loop_100) {
-                    break;
-                }
+                (void)loop_100;
                 uint8_t* value_22 = zir_foreign_parse_typed__skip_ws(cursor);
                 cursor = (uint8_t*)(value_22);
                 if ((int32_t)((int8_t)(cursor[0])) == 0) {
@@ -5360,11 +5292,9 @@ parse_typed_typed_store_path_in_state(EvaluationState* evaluation, TypedBody* bo
                     uint8_t* value_25 = zir_foreign_parse_typed__skip_ws((uint8_t*)(((size_t)(cursor) + ((size_t)(1LL) * sizeof(uint8_t)))));
                     cursor = (uint8_t*)(value_25);
                     uint8_t* name = cursor;
-                    while (true) {
-                        bool loop_101 = zir_foreign_parse_typed__is_ident_char((int32_t)(cursor[0])) != 0;
-                        if (!loop_101) {
-                            break;
-                        }
+                    while (zir_foreign_parse_typed__is_ident_char((int32_t)(cursor[0])) != 0) {
+                        bool loop_101 = true;
+                        (void)loop_101;
                         parse_s14_types_S14ParserPost5(&(cursor));
                     }
                     length = (size_t)(((ptrdiff_t)(((size_t)(cursor) - (size_t)(name))) / (ptrdiff_t)(sizeof(uint8_t))));
@@ -5388,12 +5318,10 @@ parse_typed_typed_store_path_in_state(EvaluationState* evaluation, TypedBody* bo
                 uint8_t* open = cursor;
                 int32_t depth = 0;
                 {
-                    while (true) {
+                    while (cursor[0] != 0) {
                         {
-                            bool loop_102 = cursor[0] != 0;
-                            if (!loop_102) {
-                                break;
-                            }
+                            bool loop_102 = true;
+                            (void)loop_102;
                             if ((int32_t)((int8_t)(cursor[0])) == 91) {
                                 parse_s14_types_S14ParserPost1(&(depth));
                             } else {
@@ -5780,19 +5708,15 @@ parse_typed_typed_body_statements_with_buffers_in_state(EvaluationState* evaluat
     while (true) {
         {
             bool goto_failed = true;
-            if (!goto_failed) {
-                break;
-            }
+            (void)goto_failed;
             saved = body->local_count;
             text = (void *)0;
             {
                 int32_t i = start;
-                while (true) {
+                while (i < stop && !(flow[0] != 0)) {
                     {
-                        bool loop_103 = i < stop && !(flow[0] != 0);
-                        if (!loop_103) {
-                            break;
-                        }
+                        bool loop_103 = true;
+                        (void)loop_103;
                         ZirStmt* statement = (ZirStmt*)(((size_t)(body->fn->stmts) + ((size_t)(i) * sizeof(ZirStmt))));
                         uint8_t* source = zir_foreign_parse_typed__skip_ws((uint8_t*)statement->text);
                         ZirSourceSpan* value_0 = &(body->current_span);
@@ -5821,9 +5745,7 @@ parse_typed_typed_body_statements_with_buffers_in_state(EvaluationState* evaluat
                                 while (true) {
                                     {
                                         bool loop_104 = true;
-                                        if (!loop_104) {
-                                            break;
-                                        }
+                                        (void)loop_104;
                                         ZirStmt* arm = (ZirStmt*)(((size_t)(body->fn->stmts) + ((size_t)(i) * sizeof(ZirStmt))));
                                         uint8_t* header = zir_foreign_parse_typed__skip_ws((uint8_t*)arm->text);
                                         ZirSourceSpan* value_4 = &(body->current_span);
@@ -5907,9 +5829,7 @@ parse_typed_typed_body_statements_with_buffers_in_state(EvaluationState* evaluat
                                 while (true) {
                                     {
                                         bool loop_105 = true;
-                                        if (!loop_105) {
-                                            break;
-                                        }
+                                        (void)loop_105;
                                         int32_t condition = 0;
                                         ZirSourceSpan* value_27 = &(body->current_span);
                                         (*value_27) = statement->span;
@@ -6373,11 +6293,9 @@ parse_typed_free_typed_signatures(void* value)
     TypedSignatures* signatures = (TypedSignatures*)(value);
     {
         size_t i = (size_t)(0LL);
-        while (true) {
-            bool loop_106 = i < signatures->capacity;
-            if (!loop_106) {
-                break;
-            }
+        while (i < signatures->capacity) {
+            bool loop_106 = true;
+            (void)loop_106;
             zir_foreign_parse_typed__CompilerFree((void*)(signatures->slots[i]));
             parse_s14_types_S14ParserPost2(&(i));
         }
@@ -6390,11 +6308,9 @@ parse_typed_typed_signature_slot(TypedSignatures* signatures, uint8_t* args, uin
 {
     uint64_t hash = (uint64_t)(((uint64_t)((size_t)(args)) * UINT64_C(11400714819323198485)) ^ ((uint64_t)((size_t)(defaults)) * UINT64_C(14029467366897019727)));
     size_t slot = (size_t)((hash >> 17)) & (signatures->capacity - (size_t)(1LL));
-    while (true) {
-        bool loop_107 = signatures->slots[slot] != (TypedSignature*)(((void *)0)) && ((signatures->slots[slot])->args != args || (signatures->slots[slot])->defaults != defaults);
-        if (!loop_107) {
-            break;
-        }
+    while (signatures->slots[slot] != (TypedSignature*)(((void *)0)) && ((signatures->slots[slot])->args != args || (signatures->slots[slot])->defaults != defaults)) {
+        bool loop_107 = true;
+        (void)loop_107;
         slot = (slot + (size_t)(1LL)) & (signatures->capacity - (size_t)(1LL));
     }
     return slot;
@@ -6415,11 +6331,9 @@ parse_typed_split_typed_signature(uint8_t* args, uint8_t* defaults)
     (*value_3) = defaults;
     {
         int32_t i = 0;
-        while (true) {
-            bool loop_108 = i < 16;
-            if (!loop_108) {
-                break;
-            }
+        while (i < 16) {
+            bool loop_108 = true;
+            (void)loop_108;
             uint8_t* value_4 = &(((default_parts[i]).items)[0]);
             (*value_4) = 0;
             parse_s14_types_S14ParserPost1(&(i));
@@ -6447,12 +6361,10 @@ parse_typed_split_typed_signature(uint8_t* args, uint8_t* defaults)
     (*value_11) = count;
     {
         int32_t i = 0;
-        while (true) {
+        while (i < count) {
             {
-                bool loop_109 = i < count;
-                if (!loop_109) {
-                    break;
-                }
+                bool loop_109 = true;
+                (void)loop_109;
                 size_t value_12 = (size_t)((TypedParameter*)(&(signature->parameters.items))) + ((size_t)(i) * sizeof(TypedParameter));
                 TypedParameter* parameter = (TypedParameter*)(value_12);
                 uint8_t* part = zir_foreign_parse_typed__trim((uint8_t*)(&(((parts[i]).items)[0])));
@@ -6551,11 +6463,9 @@ parse_typed_typed_signature(ZirFunction* fn)
         }
         {
             size_t i = (size_t)(0LL);
-            while (true) {
-                bool loop_110 = i < signatures->capacity;
-                if (!loop_110) {
-                    break;
-                }
+            while (i < signatures->capacity) {
+                bool loop_110 = true;
+                (void)loop_110;
                 if (signatures->slots[i] != (TypedSignature*)(((void *)0))) {
                     size_t value_7 = parse_typed_typed_signature_slot(&(grown_storage_0[0]), (signatures->slots[i])->args, (signatures->slots[i])->defaults);
                     TypedSignature** value_8 = &(((grown_storage_0[0]).slots)[value_7]);
@@ -6586,11 +6496,9 @@ parse_typed_call_hash(ZirFunction* fn, uint8_t** bound, int32_t count)
     uint64_t hash = (uint64_t)((uint64_t)((size_t)(fn)) * UINT64_C(11400714819323198485));
     {
         int32_t i = 0;
-        while (true) {
-            bool loop_111 = i < count;
-            if (!loop_111) {
-                break;
-            }
+        while (i < count) {
+            bool loop_111 = true;
+            (void)loop_111;
             hash = (uint64_t)((uint64_t)hash ^ (uint64_t)((size_t)(bound[i])));
             hash = (uint64_t)((uint64_t)hash * UINT64_C(13787848793156543929));
             hash = (uint64_t)((uint64_t)hash ^ (uint64_t)((hash >> 31)));
@@ -6607,12 +6515,11 @@ parse_typed_call_slot(KeptCalls* calls, uint64_t hash, ZirFunction* fn, uint8_t*
     {
         KeptCall* call = (void *)0;
         while (true) {
+            KeptCall* value_0 = parse_s14_types_S14ParserSet20(&(call), calls->slots[slot]);
+            if (!(value_0 != (KeptCall*)(((void *)0)))) { break; }
             {
-                KeptCall* value_0 = parse_s14_types_S14ParserSet20(&(call), calls->slots[slot]);
-                bool loop_112 = value_0 != (KeptCall*)(((void *)0));
-                if (!loop_112) {
-                    break;
-                }
+                bool loop_112 = true;
+                (void)loop_112;
                 uint64_t value_1 = call->hash;
                 bool value_2 = value_1 == hash && call->fn == fn && call->parameter_count == count;
                 bool value_3 = value_2;
@@ -7069,9 +6976,7 @@ parse_typed_evaluate_typed_function_with_buffers_in_state(EvaluationState* evalu
     while (true) {
         {
             bool goto_done = true;
-            if (!goto_done) {
-                break;
-            }
+            (void)goto_done;
             owner = (void *)0;
             fn = (void *)0;
             TypedBody* value_3 = &(body_storage_2[0]);
@@ -7139,11 +7044,9 @@ parse_typed_evaluate_typed_function_with_buffers_in_state(EvaluationState* evalu
             }
             {
                 int32_t i = 0;
-                while (true) {
-                    bool loop_113 = i < expected;
-                    if (!loop_113) {
-                        break;
-                    }
+                while (i < expected) {
+                    bool loop_113 = true;
+                    (void)loop_113;
                     int32_t* value_9 = &(((bound_storage_0[0]).items)[i]);
                     (*value_9) = -1;
                     parse_s14_types_S14ParserPost1(&(i));
@@ -7151,21 +7054,17 @@ parse_typed_evaluate_typed_function_with_buffers_in_state(EvaluationState* evalu
             }
             {
                 int32_t argument = 0;
-                while (true) {
-                    bool loop_114 = argument < argument_count;
-                    if (!loop_114) {
-                        break;
-                    }
+                while (argument < argument_count) {
+                    bool loop_114 = true;
+                    (void)loop_114;
                     int32_t position = -1;
                     if (((argument_names[argument]).items)[0] != 0) {
                         {
                             int32_t i = 0;
-                            while (true) {
+                            while (i < expected) {
                                 {
-                                    bool loop_115 = i < expected;
-                                    if (!loop_115) {
-                                        break;
-                                    }
+                                    bool loop_115 = true;
+                                    (void)loop_115;
                                     bool value_10 = (signature->parameters.items[i]).name != (uint8_t*)(((void *)0));
                                     bool value_11 = value_10;
                                     if (value_11) {
@@ -7185,12 +7084,10 @@ parse_typed_evaluate_typed_function_with_buffers_in_state(EvaluationState* evalu
                     } else {
                         {
                             int32_t i = 0;
-                            while (true) {
+                            while (i < expected) {
                                 {
-                                    bool loop_116 = i < expected;
-                                    if (!loop_116) {
-                                        break;
-                                    }
+                                    bool loop_116 = true;
+                                    (void)loop_116;
                                     if (((bound_storage_0[0]).items)[i] < 0) {
                                         position = i;
                                         goto zir_loop_break_5;
@@ -7347,11 +7244,9 @@ parse_typed_evaluate_typed_function_with_buffers_in_state(EvaluationState* evalu
             path = zir_foreign_parse_typed__SpanPath(fn->span);
             {
                 int32_t i = 0;
-                while (true) {
-                    bool loop_117 = i < expected;
-                    if (!loop_117) {
-                        break;
-                    }
+                while (i < expected) {
+                    bool loop_117 = true;
+                    (void)loop_117;
                     size_t value_46 = (size_t)((TypedParameter*)(&(signature->parameters.items))) + ((size_t)(i) * sizeof(TypedParameter));
                     TypedParameter* parameter = (TypedParameter*)(value_46);
                     CompileValue* value_47 = (void *)0;
@@ -7545,11 +7440,9 @@ parse_typed_evaluate_typed_function_with_buffers_in_state(EvaluationState* evalu
     zir_loop_break_1: ;
     {
         int32_t i = 0;
-        while (true) {
-            bool loop_119 = i < evaluation->compile_store.reference_count;
-            if (!loop_119) {
-                break;
-            }
+        while (i < evaluation->compile_store.reference_count) {
+            bool loop_119 = true;
+            (void)loop_119;
             if ((evaluation->compile_store.references[i]).body == &(body_storage_2[0])) {
                 TypedBody** value_107 = &((evaluation->compile_store.references[i]).body);
                 (*value_107) = (void *)0;
@@ -7670,11 +7563,9 @@ parse_typed_EvaluateCompileExpression_in_state(EvaluationState* evaluation, ZirM
         (*value_5) = module->define_count;
         {
             int32_t i = 0;
-            while (true) {
-                bool loop_120 = i < module->define_count;
-                if (!loop_120) {
-                    break;
-                }
+            while (i < module->define_count) {
+                bool loop_120 = true;
+                (void)loop_120;
                 ZirDefine* definition = (ZirDefine*)(((size_t)(module->defines) + ((size_t)(i) * sizeof(ZirDefine))));
                 ZirConst* constant = (ZirConst*)(((size_t)((constants_storage_0[0]).items) + ((size_t)(i) * sizeof(ZirConst))));
                 zir_foreign_parse_typed__copy_text((uint8_t*)(&(constant->name.items)), (size_t)(sizeof(ParserArray128_u8)), (uint8_t*)(&(definition->name)));
@@ -7790,11 +7681,9 @@ parse_typed_evaluate_compile_value_in_state(EvaluationState* evaluation, ZirModu
     }
     {
         int32_t i = 0;
-        while (true) {
-            bool loop_121 = i < (constants_storage_0[0]).count;
-            if (!loop_121) {
-                break;
-            }
+        while (i < (constants_storage_0[0]).count) {
+            bool loop_121 = true;
+            (void)loop_121;
             ZirDefine* definition = (ZirDefine*)(((size_t)(module->defines) + ((size_t)(i) * sizeof(ZirDefine))));
             ZirConst* constant = (ZirConst*)(((size_t)((constants_storage_0[0]).items) + ((size_t)(i) * sizeof(ZirConst))));
             zir_foreign_parse_typed__copy_text((uint8_t*)(&(constant->name.items)), (size_t)(sizeof(ParserArray128_u8)), (uint8_t*)(&(definition->name)));
@@ -8012,11 +7901,9 @@ PrepareBoundCondition(ZirModule* module, uint8_t* source, ZirSourceSpan span, Pa
     }
     {
         int32_t i = 0;
-        while (true) {
-            bool loop_122 = i < module->define_count;
-            if (!loop_122) {
-                break;
-            }
+        while (i < module->define_count) {
+            bool loop_122 = true;
+            (void)loop_122;
             ZirDefine* definition = (ZirDefine*)(((size_t)(module->defines) + ((size_t)(i) * sizeof(ZirDefine))));
             ZirConst* constant = (ZirConst*)(((size_t)(condition->names.items) + ((size_t)(i) * sizeof(ZirConst))));
             zir_foreign_parse_typed__copy_text((uint8_t*)(&(constant->name.items)), (size_t)(sizeof(ParserArray128_u8)), (uint8_t*)(&(definition->name)));
@@ -8031,11 +7918,9 @@ PrepareBoundCondition(ZirModule* module, uint8_t* source, ZirSourceSpan span, Pa
     }
     {
         int32_t i = 0;
-        while (true) {
-            bool loop_123 = i < count;
-            if (!loop_123) {
-                break;
-            }
+        while (i < count) {
+            bool loop_123 = true;
+            (void)loop_123;
             size_t value_25 = (size_t)(condition->names.items) + ((size_t)(((int32_t)((uint32_t)(module->define_count) + (uint32_t)i))) * sizeof(ZirConst));
             ZirConst* variable = (ZirConst*)(value_25);
             zir_foreign_parse_typed__copy_text((uint8_t*)(&(variable->name.items)), (size_t)(sizeof(ParserArray128_u8)), (uint8_t*)(&(((names[i]).items)[0])));
@@ -8114,11 +7999,9 @@ parse_typed_EvaluateBoundCondition_in_state(EvaluationState* evaluation, ZirBoun
     }
     {
         int32_t i = 0;
-        while (true) {
-            bool loop_124 = i < condition->variable_count;
-            if (!loop_124) {
-                break;
-            }
+        while (i < condition->variable_count) {
+            bool loop_124 = true;
+            (void)loop_124;
             void* value_11 = zir_foreign_parse_typed__AllocateOrExit(sizeof(ParserArray4096_u8));
             ParserArray4096_u8* text_storage_1 = (ParserArray4096_u8*)(value_11);
             zir_foreign_parse_typed__memset((void*)(text_storage_1), 0, sizeof(ParserArray4096_u8));

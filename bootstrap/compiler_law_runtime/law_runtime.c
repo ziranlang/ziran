@@ -491,12 +491,10 @@ law_runtime_evaluate_bounds_law_with_buffers(ZirModule* module, ZirLaw* law, uin
     CoreArray3__u8 ops = value_0;
     {
         int32_t o = 0;
-        while (true) {
+        while (o < 3) {
             {
-                bool check_loop_1 = o < 3;
-                if (!check_loop_1) {
-                    break;
-                }
+                bool check_loop_1 = true;
+                (void)check_loop_1;
                 uint8_t* op = zir_encoded_foreign_1680285d4dad7b90____ziran_foreign_43((uint8_t*)(&(law->payload)), (ops.items)[o]);
                 if (op == (uint8_t*)(((void *)0))) {
                     int32_t* value_5 = &(o);
@@ -536,24 +534,20 @@ law_runtime_evaluate_bounds_law_with_buffers(ZirModule* module, ZirLaw* law, uin
                 uint8_t* cursor = (uint8_t*)(&(buffers->type.items));
                 {
                     int32_t depth = 0;
-                    while (true) {
+                    while (depth < 8) {
                         {
-                            bool check_loop_2 = depth < 8;
-                            if (!check_loop_2) {
-                                break;
-                            }
+                            bool check_loop_2 = true;
+                            (void)check_loop_2;
                             ZirDefine* found = (void *)0;
                             if ((int32_t)((int8_t)(cursor[0])) == 91) {
                                 goto zir_loop_break_2;
                             }
                             {
                                 int32_t d = 0;
-                                while (true) {
+                                while (d < module->define_count) {
                                     {
-                                        bool check_loop_3 = d < module->define_count;
-                                        if (!check_loop_3) {
-                                            break;
-                                        }
+                                        bool check_loop_3 = true;
+                                        (void)check_loop_3;
                                         if (zir_foreign_law_runtime__strcmp((uint8_t*)(&((module->defines[d]).name)), cursor) == 0) {
                                             found = (ZirDefine*)(((size_t)(module->defines) + ((size_t)(d) * sizeof(ZirDefine))));
                                             goto zir_loop_break_3;
@@ -669,24 +663,20 @@ law_runtime_evaluate_bounds_law_with_buffers(ZirModule* module, ZirLaw* law, uin
     int32_t capacity = 0;
     {
         int32_t depth = 0;
-        while (true) {
+        while (depth < 8) {
             {
-                bool check_loop_4 = depth < 8;
-                if (!check_loop_4) {
-                    break;
-                }
+                bool check_loop_4 = true;
+                (void)check_loop_4;
                 if ((int32_t)((int8_t)(resolved[0])) == 91) {
                     goto zir_loop_break_4;
                 }
                 ZirDefine* found = (void *)0;
                 {
                     int32_t d = 0;
-                    while (true) {
+                    while (d < module->define_count) {
                         {
-                            bool check_loop_5 = d < module->define_count;
-                            if (!check_loop_5) {
-                                break;
-                            }
+                            bool check_loop_5 = true;
+                            (void)check_loop_5;
                             if (zir_foreign_law_runtime__strcmp((uint8_t*)(&((module->defines[d]).name)), resolved) == 0) {
                                 found = (ZirDefine*)(((size_t)(module->defines) + ((size_t)(d) * sizeof(ZirDefine))));
                                 goto zir_loop_break_5;
@@ -849,10 +839,9 @@ law_runtime_portable_signature_type(ZirModule* module, uint8_t* type, int32_t de
             (*value_8) = value_7;
             value_4 = value_7;
         }
-        bool check_loop_6 = value_4 == 1;
-        if (!check_loop_6) {
-            break;
-        }
+        if (!(value_4 == 1)) { break; }
+        bool check_loop_6 = true;
+        (void)check_loop_6;
         bool value_9 = law_runtime_portable_signature_type(module, (uint8_t*)(&(field.type)), (int32_t)((uint32_t)depth + 1u)) != 0;
         if (!value_9) {
             return 0;
@@ -870,11 +859,9 @@ law_runtime_find_extern_import(ZirModule* module, uint8_t* name)
 {
     {
         int32_t i = 0;
-        while (true) {
-            bool check_loop_7 = i < module->import_count;
-            if (!check_loop_7) {
-                break;
-            }
+        while (i < module->import_count) {
+            bool check_loop_7 = true;
+            (void)check_loop_7;
             bool value_0 = (int32_t)(((ZirImportKind)((module->imports[i]).kind))) == 3;
             if (value_0 && zir_foreign_law_runtime__strcmp((uint8_t*)(&((module->imports[i]).name)), name) == 0) {
                 return (ZirImport*)(((size_t)(module->imports) + ((size_t)(i) * sizeof(ZirImport))));
@@ -924,11 +911,9 @@ law_runtime_evaluate_abi_law(ZirModule* module, ZirLaw* law, uint8_t* detail, si
     count = parameters->count;
     {
         int32_t p = 0;
-        while (true) {
-            bool check_loop_8 = p < count;
-            if (!check_loop_8) {
-                break;
-            }
+        while (p < count) {
+            bool check_loop_8 = true;
+            (void)check_loop_8;
             uint8_t* type = (((ZirParameter*)(&(parameters->items.items[0])))[p]).type;
             bool value_8 = type == (uint8_t*)(((void *)0));
             bool value_9 = value_8;
@@ -983,12 +968,10 @@ law_runtime_evaluate_size_law(ZirModule* module, ZirLaw* law, uint8_t* detail, s
     CoreArray3__u8 ops = value_0;
     {
         int32_t o = 0;
-        while (true) {
+        while (o < 3) {
             {
-                bool check_loop_9 = o < 3;
-                if (!check_loop_9) {
-                    break;
-                }
+                bool check_loop_9 = true;
+                (void)check_loop_9;
                 uint8_t* op = zir_encoded_foreign_1680285d4dad7b90____ziran_foreign_43((uint8_t*)(&(law->payload)), (ops.items)[o]);
                 CoreArray4096_u8 type = {0};
                 CoreArray128_u8 wanted_text = {0};
@@ -1120,21 +1103,18 @@ law_runtime_forall_enum_members(ZirType* type, int64_t* values, int32_t max)
 {
     uint8_t* cursor = (uint8_t*)(&(type->body));
     int32_t count = 0;
-    while (true) {
+    while (cursor[0] != 0) {
         {
-            bool check_loop_10 = cursor[0] != 0;
-            if (!check_loop_10) {
-                break;
-            }
+            bool check_loop_10 = true;
+            (void)check_loop_10;
             CoreArray128_u8 member = {0};
             size_t length = (size_t)(0LL);
             int64_t value = 0;
             while (true) {
                 bool value_0 = (int32_t)((int8_t)(cursor[0])) == 44;
-                bool check_loop_11 = value_0 || zir_encoded_foreign_1680285d4dad7b90____ziran_foreign_47((int32_t)(cursor[0])) != 0;
-                if (!check_loop_11) {
-                    break;
-                }
+                if (!(value_0 || zir_encoded_foreign_1680285d4dad7b90____ziran_foreign_47((int32_t)(cursor[0])) != 0)) { break; }
+                bool check_loop_11 = true;
+                (void)check_loop_11;
                 uint8_t** value_1 = &(cursor);
                 uint8_t* value_2 = (void *)0;
                 {
@@ -1151,10 +1131,9 @@ law_runtime_forall_enum_members(ZirType* type, int64_t* values, int32_t max)
             }
             while (true) {
                 bool value_7 = zir_encoded_foreign_1680285d4dad7b90____ziran_foreign_48((int32_t)(cursor[0])) != 0;
-                bool check_loop_12 = (value_7 || (int32_t)((int8_t)(cursor[0])) == 95) && length + (size_t)(1LL) < (size_t)(sizeof(CoreArray128_u8));
-                if (!check_loop_12) {
-                    break;
-                }
+                if (!((value_7 || (int32_t)((int8_t)(cursor[0])) == 95) && length + (size_t)(1LL) < (size_t)(sizeof(CoreArray128_u8)))) { break; }
+                bool check_loop_12 = true;
+                (void)check_loop_12;
                 size_t* value_8 = &(length);
                 size_t value_9 = 0;
                 {
@@ -1178,11 +1157,9 @@ law_runtime_forall_enum_members(ZirType* type, int64_t* values, int32_t max)
             }
             uint8_t* value_21 = &(member.items[length]);
             (*value_21) = 0;
-            while (true) {
-                bool check_loop_13 = cursor[0] != 0 && (int32_t)((int8_t)(cursor[0])) != 44 && (int32_t)((int8_t)(cursor[0])) != 10;
-                if (!check_loop_13) {
-                    break;
-                }
+            while (cursor[0] != 0 && (int32_t)((int8_t)(cursor[0])) != 44 && (int32_t)((int8_t)(cursor[0])) != 10) {
+                bool check_loop_13 = true;
+                (void)check_loop_13;
                 uint8_t** value_22 = &(cursor);
                 uint8_t* value_23 = (void *)0;
                 {
@@ -1261,11 +1238,9 @@ law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, uint8_t* de
     }
     {
         int32_t v = 0;
-        while (true) {
-            bool check_loop_14 = v < count;
-            if (!check_loop_14) {
-                break;
-            }
+        while (v < count) {
+            bool check_loop_14 = true;
+            (void)check_loop_14;
             uint8_t* colon = zir_encoded_foreign_1680285d4dad7b90____ziran_foreign_44((uint8_t*)(&(((parts[v]).items)[0])), 58);
             uint8_t* dots = (void *)0;
             if (colon == (uint8_t*)(((void *)0))) {
@@ -1295,11 +1270,9 @@ law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, uint8_t* de
             }
             {
                 uint8_t* n = (uint8_t*)(&(((names[v]).items)[0]));
-                while (true) {
-                    bool check_loop_15 = n[0] != 0;
-                    if (!check_loop_15) {
-                        break;
-                    }
+                while (n[0] != 0) {
+                    bool check_loop_15 = true;
+                    (void)check_loop_15;
                     bool value_18 = zir_encoded_foreign_1680285d4dad7b90____ziran_foreign_48((int32_t)(n[0])) != 0;
                     if (!value_18 && (int32_t)((int8_t)(n[0])) != 95) {
                         uint8_t* value_19 = detail;
@@ -1321,11 +1294,9 @@ law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, uint8_t* de
             }
             {
                 int32_t prior = 0;
-                while (true) {
-                    bool check_loop_16 = prior < v;
-                    if (!check_loop_16) {
-                        break;
-                    }
+                while (prior < v) {
+                    bool check_loop_16 = true;
+                    (void)check_loop_16;
                     bool value_27 = zir_foreign_law_runtime__strcmp((uint8_t*)(&(((names[prior]).items)[0])), (uint8_t*)(&(((names[v]).items)[0]))) != 0;
                     if (!value_27) {
                         uint8_t* value_28 = detail;
@@ -1347,11 +1318,9 @@ law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, uint8_t* de
             }
             {
                 int32_t d = 0;
-                while (true) {
-                    bool check_loop_17 = d < module->define_count;
-                    if (!check_loop_17) {
-                        break;
-                    }
+                while (d < module->define_count) {
+                    bool check_loop_17 = true;
+                    (void)check_loop_17;
                     bool value_36 = zir_foreign_law_runtime__strcmp((uint8_t*)(&((module->defines[d]).name)), (uint8_t*)(&(((names[v]).items)[0]))) != 0;
                     if (!value_36) {
                         uint8_t* value_37 = detail;
@@ -1460,11 +1429,9 @@ law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, uint8_t* de
                 (*value_77) = (int32_t)(length);
                 {
                     int64_t e = 0LL;
-                    while (true) {
-                        bool check_loop_18 = e < length;
-                        if (!check_loop_18) {
-                            break;
-                        }
+                    while (e < length) {
+                        bool check_loop_18 = true;
+                        (void)check_loop_18;
                         int64_t value_78 = (int64_t)(((ptrdiff_t)(1000000LL) / (ptrdiff_t)((element_span.items)[v])));
                         if (cases > value_78) {
                             uint8_t* value_79 = detail;
@@ -1594,17 +1561,13 @@ law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, uint8_t* de
         while (true) {
             {
                 bool check_loop_19 = true;
-                if (!check_loop_19) {
-                    break;
-                }
+                (void)check_loop_19;
                 int32_t truth = 0;
                 {
                     int32_t v = 0;
-                    while (true) {
-                        bool check_loop_20 = v < count;
-                        if (!check_loop_20) {
-                            break;
-                        }
+                    while (v < count) {
+                        bool check_loop_20 = true;
+                        (void)check_loop_20;
                         uint8_t* value_125 = &(((exprs[v]).items)[0]);
                         (*value_125) = 0;
                         int64_t* value_126 = &(values.items[v]);
@@ -1622,11 +1585,9 @@ law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, uint8_t* de
                             size_t used = (size_t)(value_128);
                             {
                                 int32_t e = (int32_t)((uint32_t)((array_length.items)[v]) - 1u);
-                                while (true) {
-                                    bool check_loop_21 = e >= 0;
-                                    if (!check_loop_21) {
-                                        break;
-                                    }
+                                while (e >= 0) {
+                                    bool check_loop_21 = true;
+                                    (void)check_loop_21;
                                     int64_t* value_129 = &(digits.items[e]);
                                     (*value_129) = (int64_t)((uint64_t)((low.items)[v]) + (uint64_t)((ZiRemS64(rest, (element_span.items)[v]))));
                                     rest = ZiDivS64(rest, (element_span.items)[v], INT64_MIN);
@@ -1644,11 +1605,9 @@ law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, uint8_t* de
                             }
                             {
                                 int32_t e = 0;
-                                while (true) {
-                                    bool check_loop_22 = e < (array_length.items)[v] && used < (size_t)(128LL);
-                                    if (!check_loop_22) {
-                                        break;
-                                    }
+                                while (e < (array_length.items)[v] && used < (size_t)(128LL)) {
+                                    bool check_loop_22 = true;
+                                    (void)check_loop_22;
                                     size_t value_136 = used;
                                     uint8_t* value_137 = (uint8_t*)(((size_t)((uint8_t*)(&(((exprs[v]).items)[0]))) + ((size_t)(used) * sizeof(uint8_t))));
                                     uint8_t* value_138 = value_137;
@@ -1703,11 +1662,9 @@ law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, uint8_t* de
                     size_t used = (size_t)(value_163);
                     {
                         int32_t v = 0;
-                        while (true) {
-                            bool check_loop_23 = v < count && used < size;
-                            if (!check_loop_23) {
-                                break;
-                            }
+                        while (v < count && used < size) {
+                            bool check_loop_23 = true;
+                            (void)check_loop_23;
                             size_t value_164 = used;
                             uint8_t* value_165 = (uint8_t*)(((size_t)(detail) + ((size_t)(used) * sizeof(uint8_t))));
                             size_t value_166 = size - used;
@@ -1749,11 +1706,9 @@ law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, uint8_t* de
                         size_t used = (size_t)(value_180);
                         {
                             int32_t v = 0;
-                            while (true) {
-                                bool check_loop_24 = v < count && used < (size_t)(4096LL);
-                                if (!check_loop_24) {
-                                    break;
-                                }
+                            while (v < count && used < (size_t)(4096LL)) {
+                                bool check_loop_24 = true;
+                                (void)check_loop_24;
                                 if (((exprs[v]).items)[0] != 0) {
                                     size_t value_181 = used;
                                     uint8_t* value_182 = (uint8_t*)(((size_t)(out) + ((size_t)(used) * sizeof(uint8_t))));
@@ -1809,11 +1764,9 @@ law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, uint8_t* de
                     size_t used = (size_t)(value_207);
                     {
                         int32_t v = 0;
-                        while (true) {
-                            bool check_loop_25 = v < count && used < size;
-                            if (!check_loop_25) {
-                                break;
-                            }
+                        while (v < count && used < size) {
+                            bool check_loop_25 = true;
+                            (void)check_loop_25;
                             if (((exprs[v]).items)[0] != 0) {
                                 size_t value_208 = used;
                                 uint8_t* value_209 = (uint8_t*)(((size_t)(detail) + ((size_t)(used) * sizeof(uint8_t))));
@@ -1878,10 +1831,9 @@ law_runtime_evaluate_forall_law_with(ZirModule* module, ZirLaw* law, uint8_t* de
                         int64_t value_238 = (int64_t)((uint64_t)((span_count.items)[v]) - UINT64_C(1));
                         value_236 = (value_237 == value_238);
                     }
-                    bool check_loop_26 = value_236;
-                    if (!check_loop_26) {
-                        break;
-                    }
+                    if (!value_236) { break; }
+                    bool check_loop_26 = true;
+                    (void)check_loop_26;
                     int64_t* value_239 = &(index.items[v]);
                     (*value_239) = 0LL;
                     int32_t* value_240 = &(v);
@@ -2070,26 +2022,20 @@ law_runtime_law_waived(ZirProgram** programs, int32_t count, ZirLaw* law)
 {
     {
         int32_t p = 0;
-        while (true) {
-            bool check_loop_27 = p < count;
-            if (!check_loop_27) {
-                break;
-            }
+        while (p < count) {
+            bool check_loop_27 = true;
+            (void)check_loop_27;
             {
                 int32_t m = 0;
-                while (true) {
-                    bool check_loop_28 = m < (programs[p])->module_count;
-                    if (!check_loop_28) {
-                        break;
-                    }
+                while (m < (programs[p])->module_count) {
+                    bool check_loop_28 = true;
+                    (void)check_loop_28;
                     ZirModule* module = (ZirModule*)(((size_t)((programs[p])->modules) + ((size_t)(m) * sizeof(ZirModule))));
                     {
                         int32_t w = 0;
-                        while (true) {
-                            bool check_loop_29 = w < module->law_waiver_count;
-                            if (!check_loop_29) {
-                                break;
-                            }
+                        while (w < module->law_waiver_count) {
+                            bool check_loop_29 = true;
+                            (void)check_loop_29;
                             ZirModule* owner = (void *)0;
                             ZirLaw* value_0 = zir_foreign_law_runtime__FindVisibleLaw(module, (uint8_t*)(&((module->law_waivers[w]).name)), &(owner));
                             if (value_0 == law) {
@@ -2140,26 +2086,20 @@ law_runtime_check_law_identity(ZirProgram* program)
     int32_t failures = 0;
     {
         int32_t m = 0;
-        while (true) {
-            bool check_loop_30 = m < program->module_count;
-            if (!check_loop_30) {
-                break;
-            }
+        while (m < program->module_count) {
+            bool check_loop_30 = true;
+            (void)check_loop_30;
             ZirModule* module = (ZirModule*)(((size_t)(program->modules) + ((size_t)(m) * sizeof(ZirModule))));
             {
                 int32_t l = 0;
-                while (true) {
-                    bool check_loop_31 = l < module->law_count;
-                    if (!check_loop_31) {
-                        break;
-                    }
+                while (l < module->law_count) {
+                    bool check_loop_31 = true;
+                    (void)check_loop_31;
                     {
                         int32_t k = (int32_t)((uint32_t)l + 1u);
-                        while (true) {
-                            bool check_loop_32 = k < module->law_count;
-                            if (!check_loop_32) {
-                                break;
-                            }
+                        while (k < module->law_count) {
+                            bool check_loop_32 = true;
+                            (void)check_loop_32;
                             bool value_0 = zir_foreign_law_runtime__strcmp((uint8_t*)(&((module->laws[l]).name)), (uint8_t*)(&((module->laws[k]).name))) != 0;
                             if (!value_0) {
                                 ZirSourceSpan value_1 = (module->laws[k]).span;
@@ -2202,11 +2142,9 @@ law_runtime_check_law_identity(ZirProgram* program)
             }
             {
                 int32_t w = 0;
-                while (true) {
-                    bool check_loop_33 = w < module->law_waiver_count;
-                    if (!check_loop_33) {
-                        break;
-                    }
+                while (w < module->law_waiver_count) {
+                    bool check_loop_33 = true;
+                    (void)check_loop_33;
                     ZirModule* owner = (void *)0;
                     ZirLaw* value_21 = zir_foreign_law_runtime__FindVisibleLaw(module, (uint8_t*)(&((module->law_waivers[w]).name)), &(owner));
                     if (!(value_21 != ((void *)0))) {
@@ -2226,11 +2164,9 @@ law_runtime_check_law_identity(ZirProgram* program)
                     }
                     {
                         int32_t k = (int32_t)((uint32_t)w + 1u);
-                        while (true) {
-                            bool check_loop_34 = k < module->law_waiver_count;
-                            if (!check_loop_34) {
-                                break;
-                            }
+                        while (k < module->law_waiver_count) {
+                            bool check_loop_34 = true;
+                            (void)check_loop_34;
                             bool value_30 = zir_foreign_law_runtime__strcmp((uint8_t*)(&((module->law_waivers[w]).name)), (uint8_t*)(&((module->law_waivers[k]).name))) != 0;
                             if (!value_30) {
                                 ZirSourceSpan value_31 = (module->law_waivers[k]).span;
@@ -2296,11 +2232,9 @@ law_runtime_check_law_gates(ZirProgram** programs, int32_t count)
     }
     {
         int32_t p = 0;
-        while (true) {
-            bool check_loop_35 = p < count;
-            if (!check_loop_35) {
-                break;
-            }
+        while (p < count) {
+            bool check_loop_35 = true;
+            (void)check_loop_35;
             int32_t value_1 = failures;
             int32_t value_2 = law_runtime_check_law_identity(programs[p]);
             failures = (int32_t)((uint32_t)value_1 + (uint32_t)value_2);
@@ -2318,27 +2252,21 @@ law_runtime_check_law_gates(ZirProgram** programs, int32_t count)
     }
     {
         int32_t p = 0;
-        while (true) {
-            bool check_loop_36 = p < count;
-            if (!check_loop_36) {
-                break;
-            }
+        while (p < count) {
+            bool check_loop_36 = true;
+            (void)check_loop_36;
             {
                 int32_t m = 0;
-                while (true) {
-                    bool check_loop_37 = m < (programs[p])->module_count;
-                    if (!check_loop_37) {
-                        break;
-                    }
+                while (m < (programs[p])->module_count) {
+                    bool check_loop_37 = true;
+                    (void)check_loop_37;
                     ZirModule* module = (ZirModule*)(((size_t)((programs[p])->modules) + ((size_t)(m) * sizeof(ZirModule))));
                     {
                         int32_t l = 0;
-                        while (true) {
+                        while (l < module->law_count) {
                             {
-                                bool check_loop_38 = l < module->law_count;
-                                if (!check_loop_38) {
-                                    break;
-                                }
+                                bool check_loop_38 = true;
+                                (void)check_loop_38;
                                 ZirLaw* law = (ZirLaw*)(((size_t)(module->laws) + ((size_t)(l) * sizeof(ZirLaw))));
                                 CoreArray4096_u8 detail = {0};
                                 int32_t status = EvaluateLaw(programs[p], module, law, (uint8_t*)(&(detail.items)), (size_t)(sizeof(CoreArray4096_u8)));
@@ -2465,11 +2393,9 @@ law_runtime_print_json_string(void* out, uint8_t* text)
     zir_encoded_foreign_1680285d4dad7b90____ziran_foreign_51(34, out);
     {
         uint8_t* p = (uint8_t*)(text);
-        while (true) {
-            bool check_loop_39 = p[0] != 0;
-            if (!check_loop_39) {
-                break;
-            }
+        while (p[0] != 0) {
+            bool check_loop_39 = true;
+            (void)check_loop_39;
             if ((int32_t)(p[0]) == 34 || (int32_t)(p[0]) == 92) {
                 uint8_t* value_0 = parse_types_ParserCString(StringLiteral("\\%c"));
                 zir_foreign_law_runtime__fprintf(out, value_0, (int32_t)(p[0]));
@@ -2505,26 +2431,20 @@ PrintLawResults(ZirProgram** programs, int32_t count, void* out)
     }
     {
         int32_t p = 0;
-        while (true) {
-            bool check_loop_40 = p < count;
-            if (!check_loop_40) {
-                break;
-            }
+        while (p < count) {
+            bool check_loop_40 = true;
+            (void)check_loop_40;
             {
                 int32_t m = 0;
-                while (true) {
-                    bool check_loop_41 = m < (programs[p])->module_count;
-                    if (!check_loop_41) {
-                        break;
-                    }
+                while (m < (programs[p])->module_count) {
+                    bool check_loop_41 = true;
+                    (void)check_loop_41;
                     ZirModule* module = (ZirModule*)(((size_t)((programs[p])->modules) + ((size_t)(m) * sizeof(ZirModule))));
                     {
                         int32_t l = 0;
-                        while (true) {
-                            bool check_loop_42 = l < module->law_count;
-                            if (!check_loop_42) {
-                                break;
-                            }
+                        while (l < module->law_count) {
+                            bool check_loop_42 = true;
+                            (void)check_loop_42;
                             ZirLaw* law = (ZirLaw*)(((size_t)(module->laws) + ((size_t)(l) * sizeof(ZirLaw))));
                             CoreArray4096_u8 detail = {0};
                             int32_t status = EvaluateLaw(programs[p], module, law, (uint8_t*)(&(detail.items)), (size_t)(sizeof(CoreArray4096_u8)));
@@ -2589,11 +2509,9 @@ PrintLawResults(ZirProgram** programs, int32_t count, void* out)
                     }
                     {
                         int32_t w = 0;
-                        while (true) {
-                            bool check_loop_43 = w < module->law_waiver_count;
-                            if (!check_loop_43) {
-                                break;
-                            }
+                        while (w < module->law_waiver_count) {
+                            bool check_loop_43 = true;
+                            (void)check_loop_43;
                             ZirLawWaiver* waiver = (ZirLawWaiver*)(((size_t)(module->law_waivers) + ((size_t)(w) * sizeof(ZirLawWaiver))));
                             void* value_26 = out;
                             zir_foreign_law_runtime__fprintf(value_26, parse_types_ParserCString(StringLiteral("{\"law\":")));
@@ -2654,11 +2572,9 @@ law_runtime_imported_callee_class(ZirModule* module, uint8_t* name)
 {
     {
         int32_t i = 0;
-        while (true) {
-            bool check_loop_44 = i < module->import_count;
-            if (!check_loop_44) {
-                break;
-            }
+        while (i < module->import_count) {
+            bool check_loop_44 = true;
+            (void)check_loop_44;
             bool value_0 = (int32_t)(((ZirImportKind)((module->imports[i]).kind))) == 3;
             if (value_0 && zir_foreign_law_runtime__strcmp((uint8_t*)(&((module->imports[i]).name)), name) == 0) {
                 return parse_types_ParserCString(StringLiteral("external"));
@@ -2786,10 +2702,9 @@ law_runtime_gpu_type_holds_pointer(ZirModule* module, uint8_t* type, int32_t dep
             (*value_6) = value_5;
             value_2 = value_5;
         }
-        bool check_loop_45 = value_2 == 1;
-        if (!check_loop_45) {
-            break;
-        }
+        if (!(value_2 == 1)) { break; }
+        bool check_loop_45 = true;
+        (void)check_loop_45;
         bool value_7 = (int32_t)((int8_t)((field.type)[0])) == 42;
         if (value_7 || law_runtime_gpu_type_holds_pointer(module, (uint8_t*)(&(field.type)), (int32_t)((uint32_t)depth + 1u)) != 0) {
             return 1;
@@ -2841,12 +2756,10 @@ law_runtime_destination_identifier(ZirFunction* fn, int32_t root, uint8_t* out, 
     }
     {
         int32_t index = root;
-        while (true) {
+        while (index >= 0 && index < fn->expr_count) {
             {
-                bool check_loop_46 = index >= 0 && index < fn->expr_count;
-                if (!check_loop_46) {
-                    break;
-                }
+                bool check_loop_46 = true;
+                (void)check_loop_46;
                 ZirExpr* cursor = (ZirExpr*)(((size_t)(fn->exprs) + ((size_t)(index) * sizeof(ZirExpr))));
                 if ((int32_t)(((ZirExprKind)(cursor->kind))) == 1) {
                     uint8_t* value_13 = out;
@@ -2934,11 +2847,9 @@ law_runtime_region_declares(ZirFunction* fn, int32_t begin, int32_t end, uint8_t
 {
     {
         int32_t i = begin;
-        while (true) {
-            bool check_loop_47 = i < end;
-            if (!check_loop_47) {
-                break;
-            }
+        while (i < end) {
+            bool check_loop_47 = true;
+            (void)check_loop_47;
             if (law_runtime_stmt_declares_name((ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(i) * sizeof(ZirStmt)))), name) != 0) {
                 return 1;
             }
@@ -2960,12 +2871,10 @@ law_runtime_region_declares(ZirFunction* fn, int32_t begin, int32_t end, uint8_t
 static uint8_t*
 law_runtime_slot_write_array(ZirFunction* fn, int32_t index, uint8_t* binder)
 {
-    while (true) {
+    while (index >= 0 && index < fn->expr_count) {
         {
-            bool check_loop_48 = index >= 0 && index < fn->expr_count;
-            if (!check_loop_48) {
-                break;
-            }
+            bool check_loop_48 = true;
+            (void)check_loop_48;
             ZirExpr* expr = (ZirExpr*)(((size_t)(fn->exprs) + ((size_t)(index) * sizeof(ZirExpr))));
             if ((int32_t)(((ZirExprKind)(expr->kind))) == 8) {
                 index = expr->left;
@@ -3007,11 +2916,9 @@ law_runtime_binding_type(ZirFunction* fn, int32_t before, uint8_t* name)
 {
     {
         int32_t s = (int32_t)((uint32_t)before - 1u);
-        while (true) {
-            bool check_loop_49 = s >= 0;
-            if (!check_loop_49) {
-                break;
-            }
+        while (s >= 0) {
+            bool check_loop_49 = true;
+            (void)check_loop_49;
             if (law_runtime_stmt_declares_name((ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(s) * sizeof(ZirStmt)))), name) != 0) {
                 return (uint8_t*)(fn->stmts[s]).type;
             }
@@ -3030,11 +2937,9 @@ law_runtime_binding_type(ZirFunction* fn, int32_t before, uint8_t* name)
     ZirParameters* parameters = zir_foreign_law_runtime__ParametersOf(law_runtime_FunctionArgs(fn));
     {
         int32_t p = 0;
-        while (true) {
-            bool check_loop_50 = p < parameters->count;
-            if (!check_loop_50) {
-                break;
-            }
+        while (p < parameters->count) {
+            bool check_loop_50 = true;
+            (void)check_loop_50;
             bool value_6 = (((ZirParameter*)(&(parameters->items.items[0])))[p]).binding_name != (uint8_t*)(((void *)0));
             if (value_6 && zir_foreign_law_runtime__strcmp((((ZirParameter*)(&(parameters->items.items[0])))[p]).binding_name, name) == 0) {
                 return (((ZirParameter*)(&(parameters->items.items[0])))[p]).value_type;
@@ -3128,10 +3033,9 @@ law_runtime_type_refers(ZirModule* module, uint8_t* type, int32_t depth)
             (*value_12) = value_11;
             value_8 = value_11;
         }
-        bool check_loop_51 = value_8 == 1;
-        if (!check_loop_51) {
-            break;
-        }
+        if (!(value_8 == 1)) { break; }
+        bool check_loop_51 = true;
+        (void)check_loop_51;
         if (law_runtime_type_refers(module, (uint8_t*)(&(field.type)), (int32_t)((uint32_t)depth + 1u)) != 0) {
             return 1;
         }
@@ -3312,11 +3216,9 @@ law_runtime_region_invariant(ZirFunction* fn, int32_t k, int32_t scan, int32_t c
             value_1 = value_11;
         }
         int32_t e = value_1;
-        while (true) {
-            bool check_loop_52 = e >= 0;
-            if (!check_loop_52) {
-                break;
-            }
+        while (e >= 0) {
+            bool check_loop_52 = true;
+            (void)check_loop_52;
             ZirExpr* expr = (ZirExpr*)(((size_t)(fn->exprs) + ((size_t)(e) * sizeof(ZirExpr))));
             bool value_17 = (int32_t)(((ZirExprKind)(expr->kind))) == 5;
             bool value_18 = value_17;
@@ -3511,11 +3413,9 @@ law_runtime_check_slot_writes(ZirFunction* fn, int32_t while_index, int32_t clos
 {
     {
         int32_t s = (int32_t)((uint32_t)while_index + 2u);
-        while (true) {
-            bool check_loop_53 = s < close;
-            if (!check_loop_53) {
-                break;
-            }
+        while (s < close) {
+            bool check_loop_53 = true;
+            (void)check_loop_53;
             ZirStmt* st = (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(s) * sizeof(ZirStmt))));
             CoreArray128_u8 name = {0};
             int32_t through_pointer = 0;
@@ -3549,12 +3449,10 @@ law_runtime_check_slot_writes(ZirFunction* fn, int32_t while_index, int32_t clos
     }
     {
         int32_t a = 0;
-        while (true) {
+        while (a < array_count) {
             {
-                bool check_loop_54 = a < array_count;
-                if (!check_loop_54) {
-                    break;
-                }
+                bool check_loop_54 = true;
+                (void)check_loop_54;
                 if (arrays[a] == (uint8_t*)(((void *)0))) {
                     int32_t* value_14 = &(a);
                     int32_t value_15 = 0;
@@ -3573,11 +3471,9 @@ law_runtime_check_slot_writes(ZirFunction* fn, int32_t while_index, int32_t clos
                 ZirStmt* seen = (void *)0;
                 {
                     int32_t s = (int32_t)((uint32_t)while_index + 1u);
-                    while (true) {
-                        bool check_loop_55 = s < close;
-                        if (!check_loop_55) {
-                            break;
-                        }
+                    while (s < close) {
+                        bool check_loop_55 = true;
+                        (void)check_loop_55;
                         ZirStmt* st = (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(s) * sizeof(ZirStmt))));
                         CoreArray2_s32 value_20 = {0};
                         int32_t value_21[2] = {0};
@@ -3587,11 +3483,9 @@ law_runtime_check_slot_writes(ZirFunction* fn, int32_t while_index, int32_t clos
                         CoreArray2_s32 roots = value_20;
                         {
                             int32_t r = 0;
-                            while (true) {
-                                bool check_loop_56 = r < 2;
-                                if (!check_loop_56) {
-                                    break;
-                                }
+                            while (r < 2) {
+                                bool check_loop_56 = true;
+                                (void)check_loop_56;
                                 {
                                     ZirExprWalk* value_22 = &(walk);
                                     int32_t value_23 = (roots.items)[r];
@@ -3631,11 +3525,9 @@ law_runtime_check_slot_writes(ZirFunction* fn, int32_t while_index, int32_t clos
                                         value_24 = value_34;
                                     }
                                     int32_t e = value_24;
-                                    while (true) {
-                                        bool check_loop_57 = e >= 0;
-                                        if (!check_loop_57) {
-                                            break;
-                                        }
+                                    while (e >= 0) {
+                                        bool check_loop_57 = true;
+                                        (void)check_loop_57;
                                         ZirExpr* expr = (ZirExpr*)(((size_t)(fn->exprs) + ((size_t)(e) * sizeof(ZirExpr))));
                                         bool value_40 = (int32_t)(((ZirExprKind)(expr->kind))) == 1;
                                         if (value_40 && zir_foreign_law_runtime__strcmp((uint8_t*)expr->name, arrays[a]) == 0) {
@@ -3805,21 +3697,17 @@ law_runtime_check_windows(ZirFunction* fn, int32_t while_index, int32_t close, u
 {
     {
         int32_t w = 0;
-        while (true) {
-            bool check_loop_58 = w < count;
-            if (!check_loop_58) {
-                break;
-            }
+        while (w < count) {
+            bool check_loop_58 = true;
+            (void)check_loop_58;
             int32_t windows = 0;
             int32_t uses = 0;
             ZirStmt* seen = (void *)0;
             {
                 int32_t v = 0;
-                while (true) {
-                    bool check_loop_59 = v < count;
-                    if (!check_loop_59) {
-                        break;
-                    }
+                while (v < count) {
+                    bool check_loop_59 = true;
+                    (void)check_loop_59;
                     int32_t value_0 = windows;
                     bool value_1 = zir_foreign_law_runtime__strcmp(sources[v], sources[w]) == 0;
                     int32_t value_2 = 0;
@@ -3841,11 +3729,9 @@ law_runtime_check_windows(ZirFunction* fn, int32_t while_index, int32_t close, u
             }
             {
                 int32_t s = (int32_t)((uint32_t)while_index + 1u);
-                while (true) {
-                    bool check_loop_60 = s < close;
-                    if (!check_loop_60) {
-                        break;
-                    }
+                while (s < close) {
+                    bool check_loop_60 = true;
+                    (void)check_loop_60;
                     ZirStmt* st = (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(s) * sizeof(ZirStmt))));
                     CoreArray2_s32 value_9 = {0};
                     int32_t value_10[2] = {0};
@@ -3855,11 +3741,9 @@ law_runtime_check_windows(ZirFunction* fn, int32_t while_index, int32_t close, u
                     CoreArray2_s32 roots = value_9;
                     {
                         int32_t r = 0;
-                        while (true) {
-                            bool check_loop_61 = r < 2;
-                            if (!check_loop_61) {
-                                break;
-                            }
+                        while (r < 2) {
+                            bool check_loop_61 = true;
+                            (void)check_loop_61;
                             {
                                 ZirExprWalk* value_11 = &(walk);
                                 int32_t value_12 = (roots.items)[r];
@@ -3899,11 +3783,9 @@ law_runtime_check_windows(ZirFunction* fn, int32_t while_index, int32_t close, u
                                     value_13 = value_23;
                                 }
                                 int32_t e = value_13;
-                                while (true) {
-                                    bool check_loop_62 = e >= 0;
-                                    if (!check_loop_62) {
-                                        break;
-                                    }
+                                while (e >= 0) {
+                                    bool check_loop_62 = true;
+                                    (void)check_loop_62;
                                     bool value_29 = (int32_t)(((ZirExprKind)((fn->exprs[e]).kind))) == 1;
                                     if (value_29 && zir_foreign_law_runtime__strcmp((uint8_t*)(fn->exprs[e]).name, sources[w]) == 0) {
                                         int32_t* value_30 = &(uses);
@@ -4053,11 +3935,9 @@ law_runtime_check_view_writes(ZirModule* module, ZirFunction* fn, int32_t while_
 {
     {
         int32_t s = (int32_t)((uint32_t)while_index + 1u);
-        while (true) {
-            bool check_loop_63 = s < close;
-            if (!check_loop_63) {
-                break;
-            }
+        while (s < close) {
+            bool check_loop_63 = true;
+            (void)check_loop_63;
             ZirStmt* st = (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(s) * sizeof(ZirStmt))));
             CoreArray2_s32 value_0 = {0};
             int32_t value_1[2] = {0};
@@ -4067,11 +3947,9 @@ law_runtime_check_view_writes(ZirModule* module, ZirFunction* fn, int32_t while_
             CoreArray2_s32 roots = value_0;
             {
                 int32_t r = 0;
-                while (true) {
-                    bool check_loop_64 = r < 2;
-                    if (!check_loop_64) {
-                        break;
-                    }
+                while (r < 2) {
+                    bool check_loop_64 = true;
+                    (void)check_loop_64;
                     {
                         ZirExprWalk* value_2 = &(walk);
                         int32_t value_3 = (roots.items)[r];
@@ -4111,12 +3989,10 @@ law_runtime_check_view_writes(ZirModule* module, ZirFunction* fn, int32_t while_
                             value_4 = value_14;
                         }
                         int32_t e = value_4;
-                        while (true) {
+                        while (e >= 0) {
                             {
-                                bool check_loop_65 = e >= 0;
-                                if (!check_loop_65) {
-                                    break;
-                                }
+                                bool check_loop_65 = true;
+                                (void)check_loop_65;
                                 ZirExpr* expr = (ZirExpr*)(((size_t)(fn->exprs) + ((size_t)(e) * sizeof(ZirExpr))));
                                 ZirModule* owner = (void *)0;
                                 ZirFunction* callee = (void *)0;
@@ -4212,11 +4088,9 @@ law_runtime_check_view_writes(ZirModule* module, ZirFunction* fn, int32_t while_
                                 if (type == (uint8_t*)(((void *)0)) && expr->is_global_value != 0) {
                                     {
                                         int32_t g = 0;
-                                        while (true) {
-                                            bool check_loop_66 = g < module->global_count;
-                                            if (!check_loop_66) {
-                                                break;
-                                            }
+                                        while (g < module->global_count) {
+                                            bool check_loop_66 = true;
+                                            (void)check_loop_66;
                                             bool value_69 = zir_foreign_law_runtime__strcmp((uint8_t*)(&((module->globals[g]).name)), (uint8_t*)expr->name) != 0;
                                             if (!value_69) {
                                                 type = (uint8_t*)(&((module->globals[g]).type));
@@ -4545,11 +4419,9 @@ law_runtime_check_view_writes(ZirModule* module, ZirFunction* fn, int32_t while_
 static int32_t
 law_runtime_storage_root(ZirFunction* fn, int32_t index)
 {
-    while (true) {
-        bool check_loop_67 = index >= 0 && index < fn->expr_count;
-        if (!check_loop_67) {
-            break;
-        }
+    while (index >= 0 && index < fn->expr_count) {
+        bool check_loop_67 = true;
+        (void)check_loop_67;
         ZirExpr* expr = (ZirExpr*)(((size_t)(fn->exprs) + ((size_t)(index) * sizeof(ZirExpr))));
         if ((int32_t)(((ZirExprKind)(expr->kind))) == 1) {
             return index;
@@ -4575,11 +4447,9 @@ law_runtime_name_listed(uint8_t** names, int32_t count, uint8_t* name)
 {
     {
         int32_t i = 0;
-        while (true) {
-            bool check_loop_68 = i < count;
-            if (!check_loop_68) {
-                break;
-            }
+        while (i < count) {
+            bool check_loop_68 = true;
+            (void)check_loop_68;
             if (zir_foreign_law_runtime__strcmp(names[i], name) == 0) {
                 return 1;
             }
@@ -4632,20 +4502,16 @@ law_runtime_parameter_written(ZirModule* module, ZirFunction* callee, int32_t po
     (*value_7) = (((ZirParameter*)(&(parameters->items.items[0])))[position]).binding_name;
     {
         int32_t changed = 1;
-        while (true) {
-            bool check_loop_69 = changed != 0;
-            if (!check_loop_69) {
-                break;
-            }
+        while (changed != 0) {
+            bool check_loop_69 = true;
+            (void)check_loop_69;
             changed = 0;
             {
                 int32_t s = 0;
-                while (true) {
+                while (s < callee->stmt_count && view_count < 64) {
                     {
-                        bool check_loop_70 = s < callee->stmt_count && view_count < 64;
-                        if (!check_loop_70) {
-                            break;
-                        }
+                        bool check_loop_70 = true;
+                        (void)check_loop_70;
                         ZirStmt* st = (ZirStmt*)(((size_t)(callee->stmts) + ((size_t)(s) * sizeof(ZirStmt))));
                         bool value_8 = (int32_t)(((ZirStmtKind)(st->kind))) != 3 || st->expr_root < 0 || ((uint8_t*)st->type) == (uint8_t*)(((void *)0));
                         bool value_9 = value_8;
@@ -4708,11 +4574,9 @@ law_runtime_parameter_written(ZirModule* module, ZirFunction* callee, int32_t po
     }
     {
         int32_t s = 0;
-        while (true) {
-            bool check_loop_71 = s < callee->stmt_count;
-            if (!check_loop_71) {
-                break;
-            }
+        while (s < callee->stmt_count) {
+            bool check_loop_71 = true;
+            (void)check_loop_71;
             ZirStmt* st = (ZirStmt*)(((size_t)(callee->stmts) + ((size_t)(s) * sizeof(ZirStmt))));
             CoreArray128_u8 name = {0};
             int32_t through_pointer = 0;
@@ -4737,12 +4601,10 @@ law_runtime_parameter_written(ZirModule* module, ZirFunction* callee, int32_t po
     }
     {
         int32_t e = 0;
-        while (true) {
+        while (e < callee->expr_count) {
             {
-                bool check_loop_72 = e < callee->expr_count;
-                if (!check_loop_72) {
-                    break;
-                }
+                bool check_loop_72 = true;
+                (void)check_loop_72;
                 ZirExpr* call = (ZirExpr*)(((size_t)(callee->exprs) + ((size_t)(e) * sizeof(ZirExpr))));
                 if ((int32_t)(((ZirExprKind)(call->kind))) != 5 || !(call->name[0] != 0)) {
                     int32_t* value_44 = &(e);
@@ -4760,12 +4622,10 @@ law_runtime_parameter_written(ZirModule* module, ZirFunction* callee, int32_t po
                 int32_t ordinal = 0;
                 {
                     int32_t a = call->first_child;
-                    while (true) {
+                    while (a >= 0 && a < callee->expr_count) {
                         {
-                            bool check_loop_73 = a >= 0 && a < callee->expr_count;
-                            if (!check_loop_73) {
-                                break;
-                            }
+                            bool check_loop_73 = true;
+                            (void)check_loop_73;
                             int32_t root = law_runtime_storage_root(callee, a);
                             bool value_50 = root < 0;
                             bool value_51 = value_50;
@@ -4872,11 +4732,9 @@ law_runtime_iteration_storage(ZirModule* module, ZirFunction* fn, int32_t argume
     }
     {
         int32_t s = close;
-        while (true) {
-            bool check_loop_74 = s >= scan;
-            if (!check_loop_74) {
-                break;
-            }
+        while (s >= scan) {
+            bool check_loop_74 = true;
+            (void)check_loop_74;
             if (law_runtime_stmt_declares_name((ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(s) * sizeof(ZirStmt)))), name) != 0) {
                 bool value_1 = ((uint8_t*)(fn->stmts[s]).type) != (uint8_t*)(((void *)0));
                 bool value_2 = value_1;
@@ -4928,11 +4786,9 @@ law_runtime_check_parallel_region_in(ZirProgram* program, ZirModule* module, Zir
     int32_t preamble_begin = while_index;
     {
         int32_t i = (int32_t)((uint32_t)while_index - 1u);
-        while (true) {
-            bool check_loop_75 = i >= 0 && preamble_begin == while_index;
-            if (!check_loop_75) {
-                break;
-            }
+        while (i >= 0 && preamble_begin == while_index) {
+            bool check_loop_75 = true;
+            (void)check_loop_75;
             if (depth == 1) {
                 preamble_begin = (int32_t)((uint32_t)i + 1u);
             }
@@ -4950,12 +4806,10 @@ law_runtime_check_parallel_region_in(ZirProgram* program, ZirModule* module, Zir
     }
     {
         int32_t i = (int32_t)((uint32_t)while_index + 1u);
-        while (true) {
+        while (i < fn->stmt_count) {
             {
-                bool check_loop_76 = i < fn->stmt_count;
-                if (!check_loop_76) {
-                    break;
-                }
+                bool check_loop_76 = true;
+                (void)check_loop_76;
                 ZirStmtKind kind = (ZirStmtKind)((ZirStmtKind)((fn->stmts[i]).kind));
                 if ((int32_t)(kind) == 6 || (int32_t)(kind) == 7 || (int32_t)(kind) == 8 || (int32_t)(kind) == 1 || (int32_t)(kind) == 16) {
                     int32_t* value_6 = &(depth);
@@ -5015,12 +4869,10 @@ law_runtime_check_parallel_region_in(ZirProgram* program, ZirModule* module, Zir
     depth = 0;
     {
         int32_t i = (int32_t)((uint32_t)while_index - 1u);
-        while (true) {
+        while (i >= 0) {
             {
-                bool check_loop_77 = i >= 0;
-                if (!check_loop_77) {
-                    break;
-                }
+                bool check_loop_77 = true;
+                (void)check_loop_77;
                 ZirStmtKind kind = (ZirStmtKind)((ZirStmtKind)((fn->stmts[i]).kind));
                 if ((int32_t)(kind) == 2) {
                     int32_t* value_28 = &(depth);
@@ -5076,11 +4928,9 @@ law_runtime_check_parallel_region_in(ZirProgram* program, ZirModule* module, Zir
     if ((fn->stmts[while_index]).is_gpu != 0) {
         {
             int32_t s = scan;
-            while (true) {
-                bool check_loop_78 = s <= close;
-                if (!check_loop_78) {
-                    break;
-                }
+            while (s <= close) {
+                bool check_loop_78 = true;
+                (void)check_loop_78;
                 ZirStmt* st = (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(s) * sizeof(ZirStmt))));
                 bool value_47 = (int32_t)(((ZirStmtKind)(st->kind))) == 3 && (int32_t)((int8_t)(st->type[0])) != 0;
                 if (value_47 && law_runtime_gpu_type_holds_pointer(module, (uint8_t*)st->type, 0) != 0) {
@@ -5098,11 +4948,9 @@ law_runtime_check_parallel_region_in(ZirProgram* program, ZirModule* module, Zir
                 CoreArray2_s32 roots = value_51;
                 {
                     int32_t r = 0;
-                    while (true) {
-                        bool check_loop_79 = r < 2;
-                        if (!check_loop_79) {
-                            break;
-                        }
+                    while (r < 2) {
+                        bool check_loop_79 = true;
+                        (void)check_loop_79;
                         {
                             ZirExprWalk* value_53 = &(walk);
                             int32_t value_54 = (roots.items)[r];
@@ -5142,12 +4990,10 @@ law_runtime_check_parallel_region_in(ZirProgram* program, ZirModule* module, Zir
                                 value_55 = value_65;
                             }
                             int32_t e = value_55;
-                            while (true) {
+                            while (e >= 0) {
                                 {
-                                    bool check_loop_80 = e >= 0;
-                                    if (!check_loop_80) {
-                                        break;
-                                    }
+                                    bool check_loop_80 = true;
+                                    (void)check_loop_80;
                                     ZirExpr* expr = (ZirExpr*)(((size_t)(fn->exprs) + ((size_t)(e) * sizeof(ZirExpr))));
                                     int32_t child = 0;
                                     if ((int32_t)(((ZirExprKind)(expr->kind))) != 5 || !(expr->name[0] != 0)) {
@@ -5242,11 +5088,9 @@ law_runtime_check_parallel_region_in(ZirProgram* program, ZirModule* module, Zir
                                         return 0;
                                     }
                                     child = expr->first_child;
-                                    while (true) {
-                                        bool check_loop_81 = child >= 0 && child < fn->expr_count;
-                                        if (!check_loop_81) {
-                                            break;
-                                        }
+                                    while (child >= 0 && child < fn->expr_count) {
+                                        bool check_loop_81 = true;
+                                        (void)check_loop_81;
                                         uint8_t* arg_type = (uint8_t*)(fn->exprs[child]).type;
                                         bool value_120 = (int32_t)((int8_t)(arg_type[0])) != 0;
                                         if (value_120 && law_runtime_gpu_type_holds_pointer(module, arg_type, 0) != 0) {
@@ -5374,12 +5218,10 @@ law_runtime_check_parallel_region_in(ZirProgram* program, ZirModule* module, Zir
         }
         cursor_name = value_178;
     }
-    while (true) {
+    while (body_end > (int32_t)((uint32_t)while_index + 3u) && cursor_name != (uint8_t*)(((void *)0))) {
         {
-            bool check_loop_82 = body_end > (int32_t)((uint32_t)while_index + 3u) && cursor_name != (uint8_t*)(((void *)0));
-            if (!check_loop_82) {
-                break;
-            }
+            bool check_loop_82 = true;
+            (void)check_loop_82;
             ZirStmt* tail = (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(((int32_t)((uint32_t)body_end - 1u))) * sizeof(ZirStmt))));
             bool value_179 = (int32_t)(((ZirStmtKind)(tail->kind))) == 4 && tail->lhs_root >= 0 && (int32_t)(((ZirExprKind)((fn->exprs[tail->lhs_root]).kind))) == 1;
             bool value_180 = value_179;
@@ -5414,11 +5256,9 @@ law_runtime_check_parallel_region_in(ZirProgram* program, ZirModule* module, Zir
     int32_t nested_loops = 0;
     {
         int32_t s = (int32_t)((uint32_t)while_index + 1u);
-        while (true) {
-            bool check_loop_83 = s < body_end;
-            if (!check_loop_83) {
-                break;
-            }
+        while (s < body_end) {
+            bool check_loop_83 = true;
+            (void)check_loop_83;
             ZirStmt* st = (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(s) * sizeof(ZirStmt))));
             ZirStmtKind kind = (ZirStmtKind)((ZirStmtKind)(st->kind));
             if ((int32_t)(kind) == 7 || (int32_t)(kind) == 8) {
@@ -5489,11 +5329,9 @@ law_runtime_check_parallel_region_in(ZirProgram* program, ZirModule* module, Zir
     int32_t view_writes = 0;
     {
         int32_t s = scan;
-        while (true) {
-            bool check_loop_84 = s <= close;
-            if (!check_loop_84) {
-                break;
-            }
+        while (s <= close) {
+            bool check_loop_84 = true;
+            (void)check_loop_84;
             ZirStmt* st = (ZirStmt*)(((size_t)(fn->stmts) + ((size_t)(s) * sizeof(ZirStmt))));
             int32_t through_pointer = 0;
             int32_t through_view = 0;
@@ -5567,11 +5405,9 @@ law_runtime_check_parallel_region_in(ZirProgram* program, ZirModule* module, Zir
                 }
                 {
                     int32_t operand = 0;
-                    while (true) {
-                        bool check_loop_85 = operand < operands;
-                        if (!check_loop_85) {
-                            break;
-                        }
+                    while (operand < operands) {
+                        bool check_loop_85 = true;
+                        (void)check_loop_85;
                         bool value_240 = operand < outputs;
                         bool value_241 = value_240;
                         if (value_241) {
@@ -5628,11 +5464,9 @@ law_runtime_check_parallel_region_in(ZirProgram* program, ZirModule* module, Zir
                 int32_t known = 0;
                 {
                     int32_t a = 0;
-                    while (true) {
-                        bool check_loop_86 = a < slot_array_count;
-                        if (!check_loop_86) {
-                            break;
-                        }
+                    while (a < slot_array_count) {
+                        bool check_loop_86 = true;
+                        (void)check_loop_86;
                         int32_t value_264 = known;
                         bool value_265 = zir_foreign_law_runtime__strcmp((slot_arrays.items)[a], slot_array) == 0;
                         int32_t value_266 = 0;
@@ -5684,11 +5518,9 @@ law_runtime_check_parallel_region_in(ZirProgram* program, ZirModule* module, Zir
                     int32_t window = 0;
                     {
                         int32_t w = 0;
-                        while (true) {
-                            bool check_loop_87 = w < window_count;
-                            if (!check_loop_87) {
-                                break;
-                            }
+                        while (w < window_count) {
+                            bool check_loop_87 = true;
+                            (void)check_loop_87;
                             int32_t value_285 = window;
                             bool value_286 = zir_foreign_law_runtime__strcmp((window_names.items)[w], (uint8_t*)(&(name.items))) == 0;
                             int32_t value_287 = 0;
@@ -5736,11 +5568,9 @@ law_runtime_check_parallel_region_in(ZirProgram* program, ZirModule* module, Zir
                 CoreArray2_s32 roots = value_300;
                 {
                     int32_t r = 0;
-                    while (true) {
-                        bool check_loop_88 = r < 2;
-                        if (!check_loop_88) {
-                            break;
-                        }
+                    while (r < 2) {
+                        bool check_loop_88 = true;
+                        (void)check_loop_88;
                         {
                             ZirExprWalk* value_302 = &(walk);
                             int32_t value_303 = (roots.items)[r];
@@ -5780,12 +5610,10 @@ law_runtime_check_parallel_region_in(ZirProgram* program, ZirModule* module, Zir
                                 value_304 = value_314;
                             }
                             int32_t e = value_304;
-                            while (true) {
+                            while (e >= 0) {
                                 {
-                                    bool check_loop_89 = e >= 0;
-                                    if (!check_loop_89) {
-                                        break;
-                                    }
+                                    bool check_loop_89 = true;
+                                    (void)check_loop_89;
                                     ZirExpr* expr = (ZirExpr*)(((size_t)(fn->exprs) + ((size_t)(e) * sizeof(ZirExpr))));
                                     ZirFunction* callee = (void *)0;
                                     if ((int32_t)(((ZirExprKind)(expr->kind))) != 5 || !(expr->name[0] != 0)) {
@@ -6112,11 +5940,9 @@ law_runtime_check_parallel_region_in(ZirProgram* program, ZirModule* module, Zir
                                         int32_t ordinal = 0;
                                         {
                                             int32_t a = expr->first_child;
-                                            while (true) {
-                                                bool check_loop_90 = a >= 0 && a < fn->expr_count;
-                                                if (!check_loop_90) {
-                                                    break;
-                                                }
+                                            while (a >= 0 && a < fn->expr_count) {
+                                                bool check_loop_90 = true;
+                                                (void)check_loop_90;
                                                 int32_t value_489 = 0;
                                                 if ((fn->exprs[a]).argument_index >= 0) {
                                                     value_489 = (fn->exprs[a]).argument_index;
@@ -6302,34 +6128,26 @@ CheckParallelRegions(ZirProgram** programs, int32_t count)
     (void)sizeof("ziran.c.export-root");
     {
         int32_t p = 0;
-        while (true) {
-            bool check_loop_91 = p < count;
-            if (!check_loop_91) {
-                break;
-            }
+        while (p < count) {
+            bool check_loop_91 = true;
+            (void)check_loop_91;
             {
                 int32_t m = 0;
-                while (true) {
-                    bool check_loop_92 = m < (programs[p])->module_count;
-                    if (!check_loop_92) {
-                        break;
-                    }
+                while (m < (programs[p])->module_count) {
+                    bool check_loop_92 = true;
+                    (void)check_loop_92;
                     ZirModule* module = (ZirModule*)(((size_t)((programs[p])->modules) + ((size_t)(m) * sizeof(ZirModule))));
                     {
                         int32_t f = 0;
-                        while (true) {
-                            bool check_loop_93 = f < module->function_count;
-                            if (!check_loop_93) {
-                                break;
-                            }
+                        while (f < module->function_count) {
+                            bool check_loop_93 = true;
+                            (void)check_loop_93;
                             ZirFunction* fn = (ZirFunction*)(((size_t)(module->functions) + ((size_t)(f) * sizeof(ZirFunction))));
                             {
                                 int32_t s = 0;
-                                while (true) {
-                                    bool check_loop_94 = s < fn->stmt_count;
-                                    if (!check_loop_94) {
-                                        break;
-                                    }
+                                while (s < fn->stmt_count) {
+                                    bool check_loop_94 = true;
+                                    (void)check_loop_94;
                                     bool value_0 = (int32_t)(((ZirStmtKind)((fn->stmts[s]).kind))) == 7 && (fn->stmts[s]).is_parallel != 0;
                                     bool value_1 = value_0;
                                     if (value_1) {

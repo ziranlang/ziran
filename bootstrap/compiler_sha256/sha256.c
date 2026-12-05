@@ -125,19 +125,15 @@ static void
 sha256_compress_portable(uint32_t* state, uint8_t* block, size_t blocks)
 {
     {
-        while (true) {
-            bool check_loop_63 = blocks > (size_t)(0LL);
-            if (!check_loop_63) {
-                break;
-            }
+        while (blocks > (size_t)(0LL)) {
+            bool check_loop_63 = true;
+            (void)check_loop_63;
             ParserArray64_u32 w = {0};
             {
                 int32_t i = 0;
-                while (true) {
-                    bool check_loop_64 = i < 16;
-                    if (!check_loop_64) {
-                        break;
-                    }
+                while (i < 16) {
+                    bool check_loop_64 = true;
+                    (void)check_loop_64;
                     uint32_t* value_0 = &(w.items[i]);
                     uint32_t value_1 = (uint32_t)(((uint32_t)(block[((int32_t)((uint32_t)i * 4u))]) << 24) | ((uint32_t)(block[((int32_t)(((uint32_t)i * 4u) + 1u))]) << 16));
                     uint32_t value_2 = (uint32_t)(((uint32_t)value_1 | ((uint32_t)(block[((int32_t)(((uint32_t)i * 4u) + 2u))]) << 8)) | (uint32_t)(block[((int32_t)(((uint32_t)i * 4u) + 3u))]));
@@ -147,11 +143,9 @@ sha256_compress_portable(uint32_t* state, uint8_t* block, size_t blocks)
             }
             {
                 int32_t i = 16;
-                while (true) {
-                    bool check_loop_65 = i < 64;
-                    if (!check_loop_65) {
-                        break;
-                    }
+                while (i < 64) {
+                    bool check_loop_65 = true;
+                    (void)check_loop_65;
                     uint32_t value_3 = sha256_rotate((w.items)[((int32_t)((uint32_t)i - 15u))], 7);
                     uint32_t value_4 = (uint32_t)((uint32_t)value_3 ^ (uint32_t)(sha256_rotate((w.items)[((int32_t)((uint32_t)i - 15u))], 18)));
                     uint32_t s0 = (uint32_t)((uint32_t)value_4 ^ (uint32_t)(((w.items)[((int32_t)((uint32_t)i - 15u))] >> 3)));
@@ -174,11 +168,9 @@ sha256_compress_portable(uint32_t* state, uint8_t* block, size_t blocks)
             uint32_t h = state[7];
             {
                 int32_t i = 0;
-                while (true) {
-                    bool check_loop_66 = i < 64;
-                    if (!check_loop_66) {
-                        break;
-                    }
+                while (i < 64) {
+                    bool check_loop_66 = true;
+                    (void)check_loop_66;
                     sha256_portable_round(a, b, c, &(d), e, f, g, &(h), (uint32_t)((uint32_t)((sha256_round_constants.items)[i]) + (uint32_t)((w.items)[i])));
                     uint32_t value_9 = (uint32_t)((uint32_t)((sha256_round_constants.items)[((int32_t)((uint32_t)i + 1u))]) + (uint32_t)((w.items)[((int32_t)((uint32_t)i + 1u))]));
                     sha256_portable_round(h, a, b, &(c), d, e, f, &(g), value_9);
@@ -321,21 +313,17 @@ Sha256End(Sha256* hash, uint8_t* digest)
     uint8_t pad = 128;
     Sha256Add(hash, (void*)(&(pad)), (size_t)(1LL));
     pad = 0;
-    while (true) {
-        bool check_loop_67 = hash->used != (size_t)(56LL);
-        if (!check_loop_67) {
-            break;
-        }
+    while (hash->used != (size_t)(56LL)) {
+        bool check_loop_67 = true;
+        (void)check_loop_67;
         Sha256Add(hash, (void*)(&(pad)), (size_t)(1LL));
     }
     CheckArray8_u8 length = {0};
     {
         int32_t i = 0;
-        while (true) {
-            bool check_loop_68 = i < 8;
-            if (!check_loop_68) {
-                break;
-            }
+        while (i < 8) {
+            bool check_loop_68 = true;
+            (void)check_loop_68;
             uint8_t* value_0 = &(length.items[i]);
             (*value_0) = (uint8_t)((ZiShrU64(bits, (uint64_t)((uint64_t)(((int32_t)(56u - ((uint32_t)i * 8u))))), 64)));
             context_types_S15SupportPost1(&(i));
@@ -344,11 +332,9 @@ Sha256End(Sha256* hash, uint8_t* digest)
     Sha256Add(hash, (void*)((uint8_t*)(&(length.items))), (size_t)(8LL));
     {
         int32_t i = 0;
-        while (true) {
-            bool check_loop_69 = i < 8;
-            if (!check_loop_69) {
-                break;
-            }
+        while (i < 8) {
+            bool check_loop_69 = true;
+            (void)check_loop_69;
             uint8_t* value_1 = &(digest[((int32_t)((uint32_t)i * 4u))]);
             (*value_1) = (uint8_t)(((hash->state.items)[i] >> 24));
             uint8_t* value_2 = &(digest[((int32_t)(((uint32_t)i * 4u) + 1u))]);

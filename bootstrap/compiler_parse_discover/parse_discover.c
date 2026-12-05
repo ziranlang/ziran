@@ -585,27 +585,21 @@ static size_t
 parse_discover_type_text_length(uint8_t* text)
 {
     uint8_t* p = text;
-    while (true) {
-        bool loop_24 = (int32_t)((int8_t)(p[0])) == 32 || (int32_t)((int8_t)(p[0])) == 9;
-        if (!loop_24) {
-            break;
-        }
+    while ((int32_t)((int8_t)(p[0])) == 32 || (int32_t)((int8_t)(p[0])) == 9) {
+        bool loop_24 = true;
+        (void)loop_24;
         parse_types_ParserPost2(&(p));
     }
     {
         while (true) {
             {
                 bool loop_25 = true;
-                if (!loop_25) {
-                    break;
-                }
+                (void)loop_25;
                 if ((int32_t)((int8_t)(p[0])) == 42) {
                     parse_types_ParserPost2(&(p));
-                    while (true) {
-                        bool loop_26 = (int32_t)((int8_t)(p[0])) == 32 || (int32_t)((int8_t)(p[0])) == 9;
-                        if (!loop_26) {
-                            break;
-                        }
+                    while ((int32_t)((int8_t)(p[0])) == 32 || (int32_t)((int8_t)(p[0])) == 9) {
+                        bool loop_26 = true;
+                        (void)loop_26;
                         parse_types_ParserPost2(&(p));
                     }
                 } else {
@@ -614,9 +608,7 @@ parse_discover_type_text_length(uint8_t* text)
                         while (true) {
                             {
                                 bool loop_27 = true;
-                                if (!loop_27) {
-                                    break;
-                                }
+                                (void)loop_27;
                                 if ((int32_t)((int8_t)(p[0])) == 91) {
                                     parse_types_ParserPost0(&(depth));
                                 } else {
@@ -636,11 +628,9 @@ parse_discover_type_text_length(uint8_t* text)
                             zir_loop_continue_4: ;
                         }
                         zir_loop_break_4: ;
-                        while (true) {
-                            bool loop_28 = (int32_t)((int8_t)(p[0])) == 32 || (int32_t)((int8_t)(p[0])) == 9;
-                            if (!loop_28) {
-                                break;
-                            }
+                        while ((int32_t)((int8_t)(p[0])) == 32 || (int32_t)((int8_t)(p[0])) == 9) {
+                            bool loop_28 = true;
+                            (void)loop_28;
                             parse_types_ParserPost2(&(p));
                         }
                     } else {
@@ -655,21 +645,18 @@ parse_discover_type_text_length(uint8_t* text)
     uint8_t* name = p;
     while (true) {
         bool value_0 = zir_foreign_parse_discover__isalnum((int32_t)(p[0])) != 0;
-        bool loop_29 = value_0 || (int32_t)((int8_t)(p[0])) == 95 || (int32_t)((int8_t)(p[0])) == 46 || (int32_t)((int8_t)(p[0])) == 36;
-        if (!loop_29) {
-            break;
-        }
+        if (!(value_0 || (int32_t)((int8_t)(p[0])) == 95 || (int32_t)((int8_t)(p[0])) == 46 || (int32_t)((int8_t)(p[0])) == 36)) { break; }
+        bool loop_29 = true;
+        (void)loop_29;
         parse_types_ParserPost2(&(p));
     }
     if (p == name) {
         return (size_t)(0LL);
     }
     uint8_t* after = p;
-    while (true) {
-        bool loop_30 = (int32_t)((int8_t)(after[0])) == 32 || (int32_t)((int8_t)(after[0])) == 9;
-        if (!loop_30) {
-            break;
-        }
+    while ((int32_t)((int8_t)(after[0])) == 32 || (int32_t)((int8_t)(after[0])) == 9) {
+        bool loop_30 = true;
+        (void)loop_30;
         parse_types_ParserPost2(&(after));
     }
     if ((int32_t)((int8_t)(after[0])) == 40) {
@@ -678,9 +665,7 @@ parse_discover_type_text_length(uint8_t* text)
         while (true) {
             {
                 bool loop_31 = true;
-                if (!loop_31) {
-                    break;
-                }
+                (void)loop_31;
                 if ((int32_t)((int8_t)(p[0])) == 40) {
                     parse_types_ParserPost0(&(depth));
                 } else {
@@ -752,12 +737,10 @@ parse_discover_normalize_jai_source_tokens_with_buffers(uint8_t* line, uint8_t* 
     uint8_t quote = (uint8_t)(value_17);
     {
         uint8_t* p = line;
-        while (true) {
+        while (p[0] != 0) {
             {
-                bool loop_32 = p[0] != 0;
-                if (!loop_32) {
-                    break;
-                }
+                bool loop_32 = true;
+                (void)loop_32;
                 if ((int32_t)((int8_t)(quote)) == 0 && (int32_t)((int8_t)(p[0])) == 47 && (int32_t)((int8_t)(p[1])) == 47) {
                     size_t remaining = zir_foreign_parse_discover__strlen(p);
                     if (used + remaining >= (size_t)(sizeof(ParserArray16384_u8))) {
@@ -783,12 +766,10 @@ parse_discover_normalize_jai_source_tokens_with_buffers(uint8_t* line, uint8_t* 
                         uint8_t* value_23 = parse_types_ParserPost2(&(p));
                         (*value_22) = value_23[0];
                     }
-                    while (true) {
+                    while (p[0] != 0) {
                         {
-                            bool loop_33 = p[0] != 0;
-                            if (!loop_33) {
-                                break;
-                            }
+                            bool loop_33 = true;
+                            (void)loop_33;
                             uint8_t* value_24 = parse_types_ParserPost2(&(p));
                             uint8_t next = value_24[0];
                             if (used + (size_t)(1LL) >= (size_t)(sizeof(ParserArray16384_u8))) {
@@ -907,20 +888,16 @@ parse_discover_normalize_jai_source_tokens_with_buffers(uint8_t* line, uint8_t* 
                 }
                 if ((int32_t)((int8_t)(p[0])) == 91) {
                     uint8_t* q = (uint8_t*)(((size_t)(p) + ((size_t)(1LL) * sizeof(uint8_t))));
-                    while (true) {
-                        bool loop_34 = (int32_t)((int8_t)(q[0])) == 32 || (int32_t)((int8_t)(q[0])) == 9;
-                        if (!loop_34) {
-                            break;
-                        }
+                    while ((int32_t)((int8_t)(q[0])) == 32 || (int32_t)((int8_t)(q[0])) == 9) {
+                        bool loop_34 = true;
+                        (void)loop_34;
                         parse_types_ParserPost2(&(q));
                     }
                     if ((int32_t)((int8_t)(q[0])) == 46 && (int32_t)((int8_t)(q[1])) == 46 && (int32_t)((int8_t)(q[2])) != 46) {
                         q = (uint8_t*)(((size_t)(q) + ((size_t)(2LL) * sizeof(uint8_t))));
-                        while (true) {
-                            bool loop_35 = (int32_t)((int8_t)(q[0])) == 32 || (int32_t)((int8_t)(q[0])) == 9;
-                            if (!loop_35) {
-                                break;
-                            }
+                        while ((int32_t)((int8_t)(q[0])) == 32 || (int32_t)((int8_t)(q[0])) == 9) {
+                            bool loop_35 = true;
+                            (void)loop_35;
                             parse_types_ParserPost2(&(q));
                         }
                         if ((int32_t)((int8_t)(q[0])) == 93) {
@@ -964,10 +941,9 @@ parse_discover_normalize_jai_source_tokens_with_buffers(uint8_t* line, uint8_t* 
                     uint8_t* start = p;
                     while (true) {
                         bool value_62 = zir_foreign_parse_discover__isalnum((int32_t)(p[0])) != 0;
-                        bool loop_36 = value_62 || (int32_t)((int8_t)(p[0])) == 95;
-                        if (!loop_36) {
-                            break;
-                        }
+                        if (!(value_62 || (int32_t)((int8_t)(p[0])) == 95)) { break; }
+                        bool loop_36 = true;
+                        (void)loop_36;
                         parse_types_ParserPost2(&(p));
                     }
                     size_t length = (size_t)(((ptrdiff_t)(((size_t)(p) - (size_t)(start))) / (ptrdiff_t)(sizeof(uint8_t))));
@@ -1001,21 +977,17 @@ parse_discover_normalize_jai_source_tokens_with_buffers(uint8_t* line, uint8_t* 
                     memmove(value_63.items, value_64, sizeof(value_63.items));
                     ParserArray4_ParserAnonymous5 array_calls = value_63;
                     uint8_t* after = p;
-                    while (true) {
-                        bool loop_37 = (int32_t)((int8_t)(after[0])) == 32 || (int32_t)((int8_t)(after[0])) == 9;
-                        if (!loop_37) {
-                            break;
-                        }
+                    while ((int32_t)((int8_t)(after[0])) == 32 || (int32_t)((int8_t)(after[0])) == 9) {
+                        bool loop_37 = true;
+                        (void)loop_37;
                         parse_types_ParserPost2(&(after));
                     }
                     {
                         size_t i = (size_t)(0LL);
-                        while (true) {
+                        while ((int32_t)((int8_t)(after[0])) == 40 && i < (size_t)(sizeof(ParserArray4_ParserAnonymous5)) / (size_t)(sizeof(ParserAnonymous5))) {
                             {
-                                bool loop_38 = (int32_t)((int8_t)(after[0])) == 40 && i < (size_t)(sizeof(ParserArray4_ParserAnonymous5)) / (size_t)(sizeof(ParserAnonymous5));
-                                if (!loop_38) {
-                                    break;
-                                }
+                                bool loop_38 = true;
+                                (void)loop_38;
                                 size_t value_77 = zir_foreign_parse_discover__strlen((array_calls.items[i]).jai);
                                 bool value_78 = value_77 == length;
                                 if (value_78 && zir_foreign_parse_discover__strncmp(start, (array_calls.items[i]).jai, length) == 0) {
@@ -1077,12 +1049,10 @@ parse_discover_normalize_jai_source_tokens_with_buffers(uint8_t* line, uint8_t* 
                     }
                     {
                         size_t i = (size_t)(0LL);
-                        while (true) {
+                        while (i < (size_t)(sizeof(ParserArray2_ParserAnonymous4)) / (size_t)(sizeof(ParserAnonymous4))) {
                             {
-                                bool loop_39 = i < (size_t)(sizeof(ParserArray2_ParserAnonymous4)) / (size_t)(sizeof(ParserAnonymous4));
-                                if (!loop_39) {
-                                    break;
-                                }
+                                bool loop_39 = true;
+                                (void)loop_39;
                                 size_t value_94 = zir_foreign_parse_discover__strlen((names.items[i]).jai);
                                 bool value_95 = value_94 == length;
                                 if (value_95 && zir_foreign_parse_discover__strncmp(start, (names.items[i]).jai, length) == 0) {
@@ -1097,11 +1067,9 @@ parse_discover_normalize_jai_source_tokens_with_buffers(uint8_t* line, uint8_t* 
                     }
                     {
                         int32_t i = 0;
-                        while (true) {
-                            bool loop_40 = (old.items)[i] != ((void *)0);
-                            if (!loop_40) {
-                                break;
-                            }
+                        while ((old.items)[i] != ((void *)0)) {
+                            bool loop_40 = true;
+                            (void)loop_40;
                             size_t value_96 = zir_foreign_parse_discover__strlen((old.items)[i]);
                             bool value_97 = value_96 == length;
                             if (value_97 && zir_foreign_parse_discover__strncmp(start, (old.items)[i], length) == 0) {
@@ -1431,12 +1399,10 @@ private_parse_read_source_line(uint8_t* line, size_t size, uint8_t** source, uin
         return (void *)0;
     }
     size_t length = (size_t)(0LL);
-    while (true) {
+    while (length + (size_t)(1LL) < size && (int32_t)((int8_t)(source[0][0])) != 0) {
         {
-            bool loop_41 = length + (size_t)(1LL) < size && (int32_t)((int8_t)(source[0][0])) != 0;
-            if (!loop_41) {
-                break;
-            }
+            bool loop_41 = true;
+            (void)loop_41;
             uint8_t* value_0 = parse_types_ParserPost2(source);
             uint8_t next = value_0[0];
             size_t value_1 = parse_types_ParserPost5(&(length));
@@ -1508,11 +1474,9 @@ parse_discover_discover_named_type_with_buffers(uint8_t* source, uint8_t* path, 
     NormalizeJaiSourceTokensBuffers* normalizer = (NormalizeJaiSourceTokensBuffers*)(value_2);
     {
         uint8_t* cursor = source;
-        while (true) {
-            bool loop_42 = cursor[0] != 0;
-            if (!loop_42) {
-                break;
-            }
+        while (cursor[0] != 0) {
+            bool loop_42 = true;
+            (void)loop_42;
             uint8_t* end = zir_foreign_parse_discover__strchr(cursor, 10);
             size_t value_3 = 0;
             if (end == (uint8_t*)(((void *)0))) {
@@ -1585,12 +1549,10 @@ parse_discover_discover_named_type_with_buffers(uint8_t* source, uint8_t* path, 
     }
     {
         uint8_t* p = open;
-        while (true) {
+        while (p[0] != 0) {
             {
-                bool loop_43 = p[0] != 0;
-                if (!loop_43) {
-                    break;
-                }
+                bool loop_43 = true;
+                (void)loop_43;
                 if (quote != 0) {
                     if ((int32_t)((int8_t)(p[0])) == 92 && p[1] != 0) {
                         parse_types_ParserPost2(&(p));
@@ -1723,11 +1685,9 @@ parse_discover_discover_named_type_with_buffers(uint8_t* source, uint8_t* path, 
         if (buffers->type.is_enum_flags != 0) {
             {
                 size_t i = (size_t)(0LL);
-                while (true) {
-                    bool loop_44 = i < body_length;
-                    if (!loop_44) {
-                        break;
-                    }
+                while (i < body_length) {
+                    bool loop_44 = true;
+                    (void)loop_44;
                     if ((int32_t)((int8_t)((buffers->type.body)[i])) == 59) {
                         uint8_t* value_56 = &(buffers->type.body[i]);
                         (*value_56) = 10;
@@ -1740,11 +1700,9 @@ parse_discover_discover_named_type_with_buffers(uint8_t* source, uint8_t* path, 
             size_t used = (size_t)(0LL);
             {
                 uint8_t* p = (uint8_t*)(&(buffers->type.body));
-                while (true) {
-                    bool loop_45 = p[0] != 0;
-                    if (!loop_45) {
-                        break;
-                    }
+                while (p[0] != 0) {
+                    bool loop_45 = true;
+                    (void)loop_45;
                     if ((int32_t)((int8_t)(p[0])) == 58 && (int32_t)((int8_t)(p[1])) == 58) {
                         if (used + (size_t)(3LL) >= (size_t)(sizeof(ParserArray8192_u8))) {
                             parse_types_ParserScratchRelease(&(normalize_scratch), (void*)(normalizer));
@@ -1915,11 +1873,9 @@ private_parse_free_deferred_types(ZirDeferredTypes* deferred)
     (void)sizeof("ziran.c.export-root");
     {
         int32_t i = 0;
-        while (true) {
-            bool loop_46 = i < deferred->count;
-            if (!loop_46) {
-                break;
-            }
+        while (i < deferred->count) {
+            bool loop_46 = true;
+            (void)loop_46;
             zir_foreign_parse_discover__CompilerFree((void*)((deferred->items[i]).source));
             zir_foreign_parse_discover__CompilerFree((void*)((deferred->items[i]).path));
             parse_types_ParserPost0(&(i));
@@ -2061,9 +2017,7 @@ parse_discover_discover_compile_body(ZirFunction* function, uint8_t* body, int32
     while (true) {
         {
             bool goto_unsupported = true;
-            if (!goto_unsupported) {
-                break;
-            }
+            (void)goto_unsupported;
             text = zir_foreign_parse_discover__CompilerStrdup(body);
             if (text == (uint8_t*)(((void *)0))) {
                 zir_foreign_parse_discover__die(parse_types_ParserCString(StringLiteral("out of memory discovering procedure body")));
@@ -2092,9 +2046,7 @@ parse_discover_discover_compile_body(ZirFunction* function, uint8_t* body, int32
                 while (true) {
                     {
                         bool loop_47 = true;
-                        if (!loop_47) {
-                            break;
-                        }
+                        (void)loop_47;
                         uint8_t byte = cursor[0];
                         if (quote != 0) {
                             if ((int32_t)((int8_t)(byte)) == 92 && (int32_t)((int8_t)(cursor[1])) != 0) {
@@ -2110,11 +2062,9 @@ parse_discover_discover_compile_body(ZirFunction* function, uint8_t* body, int32
                                 quote = (int32_t)((int8_t)(byte));
                             } else {
                                 if ((int32_t)((int8_t)(byte)) == 47 && (int32_t)((int8_t)(cursor[1])) == 47) {
-                                    while (true) {
-                                        bool loop_48 = (int32_t)((int8_t)(cursor[0])) != 0 && (int32_t)((int8_t)(cursor[0])) != 10;
-                                        if (!loop_48) {
-                                            break;
-                                        }
+                                    while ((int32_t)((int8_t)(cursor[0])) != 0 && (int32_t)((int8_t)(cursor[0])) != 10) {
+                                        bool loop_48 = true;
+                                        (void)loop_48;
                                         parse_types_ParserSet4(parse_types_ParserPost2(&(cursor)), 32);
                                     }
                                     byte = cursor[0];
@@ -2318,11 +2268,9 @@ parse_discover_remember_discovered_file(ZirDiscoveredFiles* files, uint8_t* path
     }
     {
         int32_t i = 0;
-        while (true) {
-            bool loop_49 = i < files->count;
-            if (!loop_49) {
-                break;
-            }
+        while (i < files->count) {
+            bool loop_49 = true;
+            (void)loop_49;
             bool value_0 = zir_foreign_parse_discover__strcmp(files->paths[i], canonical) != 0;
             if (!value_0) {
                 zir_foreign_parse_discover__CompilerFree((void*)(canonical));
@@ -2362,11 +2310,9 @@ private_parse_free_discovered_files(ZirDiscoveredFiles* files)
     (void)sizeof("ziran.c.export-root");
     {
         int32_t i = 0;
-        while (true) {
-            bool loop_50 = i < files->count;
-            if (!loop_50) {
-                break;
-            }
+        while (i < files->count) {
+            bool loop_50 = true;
+            (void)loop_50;
             zir_foreign_parse_discover__CompilerFree((void*)(files->paths[i]));
             parse_types_ParserPost0(&(i));
         }
@@ -2380,11 +2326,9 @@ private_parse_free_discovered_functions(ZirFunctions* functions)
     (void)sizeof("ziran.c.export-root");
     {
         int32_t i = 0;
-        while (true) {
-            bool loop_51 = i < functions->count;
-            if (!loop_51) {
-                break;
-            }
+        while (i < functions->count) {
+            bool loop_51 = true;
+            (void)loop_51;
             zir_foreign_parse_discover__CompilerFree((void*)((functions->items[i]).stmts));
             zir_foreign_parse_discover__CompilerFree((void*)((functions->items[i]).exprs));
             parse_types_ParserPost0(&(i));
@@ -2458,10 +2402,9 @@ parse_discover_discover_file_scope_with_buffers(uint8_t* source, uint8_t* path, 
     int32_t simple_body_start_line = 0;
     while (true) {
         uint8_t* value_6 = private_parse_read_source_line((uint8_t*)(&(buffers->line.items)), (size_t)(sizeof(ParserArray16384_u8)), &(source), path, line_no);
-        bool loop_52 = value_6 != (uint8_t*)(((void *)0));
-        if (!loop_52) {
-            break;
-        }
+        if (!(value_6 != (uint8_t*)(((void *)0)))) { break; }
+        bool loop_52 = true;
+        (void)loop_52;
         parse_types_ParserPost0(&(line_no));
         zir_foreign_parse_discover__strip_block_comments((uint8_t*)(&(buffers->line.items)), &(comment_depth));
         uint8_t* t = zir_foreign_parse_discover__trim((uint8_t*)(&(buffers->line.items)));
@@ -2942,10 +2885,9 @@ parse_discover_discover_file_scope_with_buffers(uint8_t* source, uint8_t* path, 
                                                 size_t expr_length = zir_foreign_parse_discover__strlen(expr);
                                                 while (true) {
                                                     bool value_156 = expr_length > (size_t)(0LL);
-                                                    bool loop_53 = value_156 && zir_foreign_parse_discover__isspace((int32_t)(expr[(expr_length - (size_t)(1LL))])) != 0;
-                                                    if (!loop_53) {
-                                                        break;
-                                                    }
+                                                    if (!(value_156 && zir_foreign_parse_discover__isspace((int32_t)(expr[(expr_length - (size_t)(1LL))])) != 0)) { break; }
+                                                    bool loop_53 = true;
+                                                    (void)loop_53;
                                                     parse_types_ParserPost9(&(expr_length));
                                                 }
                                                 size_t value_length = expr_length;
@@ -3066,18 +3008,14 @@ parse_discover_insert_constant(ZirConsts* consts, ZirConsts* future, ZirConsts* 
     (*value_1) = value_2;
     {
         int32_t t = 0;
-        while (true) {
-            bool loop_54 = t < 3;
-            if (!loop_54) {
-                break;
-            }
+        while (t < 3) {
+            bool loop_54 = true;
+            (void)loop_54;
             {
                 int32_t i = 0;
-                while (true) {
-                    bool loop_55 = i < (((tables_storage_0[0]).items)[t])->count;
-                    if (!loop_55) {
-                        break;
-                    }
+                while (i < (((tables_storage_0[0]).items)[t])->count) {
+                    bool loop_55 = true;
+                    (void)loop_55;
                     ZirConst* constant = (ZirConst*)(((size_t)((((tables_storage_0[0]).items)[t])->items) + ((size_t)(i) * sizeof(ZirConst))));
                     bool value_4 = zir_foreign_parse_discover__strcmp((uint8_t*)(&(constant->name.items)), name) != 0;
                     bool value_5 = !value_4;
@@ -3112,11 +3050,9 @@ private_parse_evaluate_inserts(ZirInserts* inserts, ZirModule* module, ZirConsts
     (void)sizeof("ziran.c.export-root");
     {
         int32_t i = 0;
-        while (true) {
-            bool loop_56 = i < inserts->count;
-            if (!loop_56) {
-                break;
-            }
+        while (i < inserts->count) {
+            bool loop_56 = true;
+            (void)loop_56;
             ZirInsert* insert = (ZirInsert*)(((size_t)(inserts->items) + ((size_t)(i) * sizeof(ZirInsert))));
             ZirSourceSpan span = zir_foreign_parse_discover__Span((uint8_t*)(&(insert->rel.items)), insert->line, 1);
             ZirConst* constant = parse_discover_insert_constant(consts, future_constants, &(inserts->runs), (uint8_t*)(&(insert->name.items)), (uint8_t*)(&(insert->rel.items)));
@@ -3157,11 +3093,9 @@ private_parse_evaluate_inserts(ZirInserts* inserts, ZirModule* module, ZirConsts
                     value_10 = 1;
                 }
                 int32_t attempt = value_10;
-                while (true) {
-                    bool loop_57 = attempt < 2 && !(folded != 0);
-                    if (!loop_57) {
-                        break;
-                    }
+                while (attempt < 2 && !(folded != 0)) {
+                    bool loop_57 = true;
+                    (void)loop_57;
                     int32_t fuel = 8000000;
                     CompileValue* value_11 = &(value_storage_1[0]);
                     {
@@ -3261,11 +3195,9 @@ private_parse_free_inserts(ZirInserts* inserts)
     (void)sizeof("ziran.c.export-root");
     {
         int32_t i = 0;
-        while (true) {
-            bool loop_58 = i < inserts->count;
-            if (!loop_58) {
-                break;
-            }
+        while (i < inserts->count) {
+            bool loop_58 = true;
+            (void)loop_58;
             zir_foreign_parse_discover__CompilerFree((void*)((inserts->items[i]).text));
             parse_types_ParserPost0(&(i));
         }
@@ -3286,12 +3218,11 @@ parse_discover_discover_conditional_type_with_buffers(ZirDeferredType* item, Zir
     int32_t line_no = (int32_t)((uint32_t)(item->line) - 1u);
     int32_t overflow = 0;
     while (true) {
+        uint8_t* value_1 = private_parse_read_source_line((uint8_t*)(&(buffers->line.items)), (size_t)(sizeof(ParserArray16384_u8)), &(source), item->path, line_no);
+        if (!(value_1 != (uint8_t*)(((void *)0)))) { break; }
         {
-            uint8_t* value_1 = private_parse_read_source_line((uint8_t*)(&(buffers->line.items)), (size_t)(sizeof(ParserArray16384_u8)), &(source), item->path, line_no);
-            bool loop_59 = value_1 != (uint8_t*)(((void *)0));
-            if (!loop_59) {
-                break;
-            }
+            bool loop_59 = true;
+            (void)loop_59;
             int32_t pending = 0;
             parse_types_ParserPost0(&(line_no));
             uint8_t* text = zir_foreign_parse_discover__trim((uint8_t*)(&(buffers->line.items)));
@@ -3340,21 +3271,17 @@ private_parse_discover_conditional_types(ZirDeferredTypes* deferred, ZirModule* 
         abort();
     }
     int32_t remaining = deferred->count;
-    while (true) {
+    while (remaining > 0) {
         {
-            bool loop_60 = remaining > 0;
-            if (!loop_60) {
-                break;
-            }
+            bool loop_60 = true;
+            (void)loop_60;
             int32_t progress = 0;
             {
                 int32_t i = 0;
-                while (true) {
+                while (i < deferred->count) {
                     {
-                        bool loop_61 = i < deferred->count;
-                        if (!loop_61) {
-                            break;
-                        }
+                        bool loop_61 = true;
+                        (void)loop_61;
                         if (done[i] != 0) {
                             parse_types_ParserPost0(&(i));
                             goto zir_loop_continue_2;
@@ -3376,12 +3303,10 @@ private_parse_discover_conditional_types(ZirDeferredTypes* deferred, ZirModule* 
             }
             {
                 int32_t i = 0;
-                while (true) {
+                while (i < deferred->count) {
                     {
-                        bool loop_62 = i < deferred->count;
-                        if (!loop_62) {
-                            break;
-                        }
+                        bool loop_62 = true;
+                        (void)loop_62;
                         if (!(done[i] != 0)) {
                             parse_discover_discover_conditional_type((ZirDeferredType*)(((size_t)(deferred->items) + ((size_t)(i) * sizeof(ZirDeferredType)))), module, constants, context, future, 0, uses_resizable_arrays);
                             uint8_t* value_2 = &(done[i]);
@@ -3414,18 +3339,15 @@ parse_discover_canonical_enum_values_with_buffers(ZirType* type, CanonicalEnumVa
         zir_foreign_parse_discover__die_at(value_1, parse_types_ParserCString(value_2), (uint8_t*)(&(type->name)));
         abort();
     }
-    while (true) {
+    while (cursor[0] != 0) {
         {
-            bool loop_63 = cursor[0] != 0;
-            if (!loop_63) {
-                break;
-            }
+            bool loop_63 = true;
+            (void)loop_63;
             while (true) {
                 bool value_3 = (int32_t)((int8_t)(cursor[0])) == 44;
-                bool loop_64 = value_3 || zir_foreign_parse_discover__isspace((int32_t)(cursor[0])) != 0;
-                if (!loop_64) {
-                    break;
-                }
+                if (!(value_3 || zir_foreign_parse_discover__isspace((int32_t)(cursor[0])) != 0)) { break; }
+                bool loop_64 = true;
+                (void)loop_64;
                 parse_types_ParserPost2(&(cursor));
             }
             if (!(cursor[0] != 0)) {
@@ -3434,10 +3356,9 @@ parse_discover_canonical_enum_values_with_buffers(ZirType* type, CanonicalEnumVa
             uint8_t* start = cursor;
             while (true) {
                 bool value_4 = zir_foreign_parse_discover__isalnum((int32_t)(cursor[0])) != 0;
-                bool loop_65 = value_4 || (int32_t)((int8_t)(cursor[0])) == 95;
-                if (!loop_65) {
-                    break;
-                }
+                if (!(value_4 || (int32_t)((int8_t)(cursor[0])) == 95)) { break; }
+                bool loop_65 = true;
+                (void)loop_65;
                 parse_types_ParserPost2(&(cursor));
             }
             ParserArray128_u8 name_storage_0_value = {0};
@@ -3470,11 +3391,9 @@ parse_discover_canonical_enum_values_with_buffers(ZirType* type, CanonicalEnumVa
                 abort();
             }
             used = used + (size_t)(written);
-            while (true) {
-                bool loop_66 = cursor[0] != 0 && (int32_t)((int8_t)(cursor[0])) != 44 && (int32_t)((int8_t)(cursor[0])) != 10;
-                if (!loop_66) {
-                    break;
-                }
+            while (cursor[0] != 0 && (int32_t)((int8_t)(cursor[0])) != 44 && (int32_t)((int8_t)(cursor[0])) != 10) {
+                bool loop_66 = true;
+                (void)loop_66;
                 parse_types_ParserPost2(&(cursor));
             }
             if (cursor[0] != 0) {
@@ -3504,11 +3423,9 @@ parse_discover_lower_enum_values_with_buffers(ZirType* type, LowerEnumValuesBuff
     size_t used = (size_t)(0LL);
     {
         uint8_t* p = (uint8_t*)(&(type->body));
-        while (true) {
-            bool loop_67 = p[0] != 0;
-            if (!loop_67) {
-                break;
-            }
+        while (p[0] != 0) {
+            bool loop_67 = true;
+            (void)loop_67;
             if (type->is_enum != 0 && (int32_t)((int8_t)(p[0])) == 61) {
                 ZirSourceSpan value_0 = type->span;
                 zir_foreign_parse_discover__die_at(value_0, parse_types_ParserCString(StringLiteral("enum members use Jai Member :: value syntax, not =")));
@@ -3544,26 +3461,21 @@ parse_discover_lower_enum_values_with_buffers(ZirType* type, LowerEnumValuesBuff
     if (type->is_enum_specified != 0) {
         {
             uint8_t* p = (uint8_t*)(&(buffers->lowered.items));
-            while (true) {
-                bool loop_68 = p[0] != 0;
-                if (!loop_68) {
-                    break;
-                }
+            while (p[0] != 0) {
+                bool loop_68 = true;
+                (void)loop_68;
                 uint8_t* end = p;
-                while (true) {
-                    bool loop_69 = end[0] != 0 && (int32_t)((int8_t)(end[0])) != 10 && (int32_t)((int8_t)(end[0])) != 44;
-                    if (!loop_69) {
-                        break;
-                    }
+                while (end[0] != 0 && (int32_t)((int8_t)(end[0])) != 10 && (int32_t)((int8_t)(end[0])) != 44) {
+                    bool loop_69 = true;
+                    (void)loop_69;
                     parse_types_ParserPost2(&(end));
                 }
                 uint8_t* member = p;
                 while (true) {
                     bool value_9 = member < end;
-                    bool loop_70 = value_9 && zir_foreign_parse_discover__isspace((int32_t)(member[0])) != 0;
-                    if (!loop_70) {
-                        break;
-                    }
+                    if (!(value_9 && zir_foreign_parse_discover__isspace((int32_t)(member[0])) != 0)) { break; }
+                    bool loop_70 = true;
+                    (void)loop_70;
                     parse_types_ParserPost2(&(member));
                 }
                 if (member < end) {
@@ -3575,18 +3487,16 @@ parse_discover_lower_enum_values_with_buffers(ZirType* type, LowerEnumValuesBuff
                             bool value_12 = zir_foreign_parse_discover__isalnum((int32_t)(member[0])) != 0;
                             value_11 = (value_12 || (int32_t)((int8_t)(member[0])) == 95);
                         }
-                        bool loop_71 = value_11;
-                        if (!loop_71) {
-                            break;
-                        }
+                        if (!value_11) { break; }
+                        bool loop_71 = true;
+                        (void)loop_71;
                         parse_types_ParserPost2(&(member));
                     }
                     while (true) {
                         bool value_13 = member < end;
-                        bool loop_72 = value_13 && zir_foreign_parse_discover__isspace((int32_t)(member[0])) != 0;
-                        if (!loop_72) {
-                            break;
-                        }
+                        if (!(value_13 && zir_foreign_parse_discover__isspace((int32_t)(member[0])) != 0)) { break; }
+                        bool loop_72 = true;
+                        (void)loop_72;
                         parse_types_ParserPost2(&(member));
                     }
                     if (member == name || member == end || (int32_t)((int8_t)(member[0])) != 61) {
@@ -3619,20 +3529,16 @@ parse_discover_lower_enum_values_with_buffers(ZirType* type, LowerEnumValuesBuff
     size_t emitted = (size_t)(0LL);
     {
         uint8_t* p = (uint8_t*)(&(buffers->lowered.items));
-        while (true) {
+        while (p[0] != 0) {
             {
-                bool loop_73 = p[0] != 0;
-                if (!loop_73) {
-                    break;
-                }
+                bool loop_73 = true;
+                (void)loop_73;
                 ParserArray128_u8 name_storage_1_value = {0};
                 ParserArray128_u8* name_storage_1 = &(name_storage_1_value);
                 uint8_t* end = p;
-                while (true) {
-                    bool loop_74 = end[0] != 0 && (int32_t)((int8_t)(end[0])) != 10 && (int32_t)((int8_t)(end[0])) != 44;
-                    if (!loop_74) {
-                        break;
-                    }
+                while (end[0] != 0 && (int32_t)((int8_t)(end[0])) != 10 && (int32_t)((int8_t)(end[0])) != 44) {
+                    bool loop_74 = true;
+                    (void)loop_74;
                     parse_types_ParserPost2(&(end));
                 }
                 if ((size_t)(((ptrdiff_t)(((size_t)(end) - (size_t)(p))) / (ptrdiff_t)(sizeof(uint8_t)))) >= (size_t)(sizeof(ParserArray4096_u8))) {
@@ -3656,10 +3562,9 @@ parse_discover_lower_enum_values_with_buffers(ZirType* type, LowerEnumValuesBuff
                 size_t n = (size_t)(0LL);
                 while (true) {
                     bool value_20 = zir_foreign_parse_discover__isalnum((int32_t)((buffers->member.items)[n])) != 0;
-                    bool loop_75 = value_20 || (int32_t)((int8_t)((buffers->member.items)[n])) == 95;
-                    if (!loop_75) {
-                        break;
-                    }
+                    if (!(value_20 || (int32_t)((int8_t)((buffers->member.items)[n])) == 95)) { break; }
+                    bool loop_75 = true;
+                    (void)loop_75;
                     parse_types_ParserPost5(&(n));
                 }
                 bool value_21 = n == (size_t)(0LL) || n >= (size_t)(sizeof(ParserArray128_u8));
@@ -3767,10 +3672,9 @@ private_parse_parse_enum_backing(ZirType* type, uint8_t* header)
             bool value_8 = value_7 && zir_foreign_parse_discover__isspace((int32_t)(c_spelling[2])) != 0;
             value_6 = !value_8;
         }
-        bool loop_76 = value_6;
-        if (!loop_76) {
-            break;
-        }
+        if (!value_6) { break; }
+        bool loop_76 = true;
+        (void)loop_76;
         c_spelling = zir_foreign_parse_discover__strchr((uint8_t*)(((size_t)(c_spelling) + ((size_t)(1LL) * sizeof(uint8_t)))), 35);
     }
     if (c_spelling != (uint8_t*)(((void *)0))) {
@@ -3795,11 +3699,9 @@ private_parse_parse_enum_backing(ZirType* type, uint8_t* header)
         int32_t valid = value_16;
         {
             size_t i = (size_t)(0LL);
-            while (true) {
-                bool loop_77 = valid != 0 && i < prefix.length;
-                if (!loop_77) {
-                    break;
-                }
+            while (valid != 0 && i < prefix.length) {
+                bool loop_77 = true;
+                (void)loop_77;
                 bool value_17 = zir_foreign_parse_discover__isalnum((int32_t)(prefix.data[i])) != 0;
                 int32_t value_18 = 0;
                 if (value_17 || (int32_t)((int8_t)(prefix.data[i])) == 95) {
@@ -3871,31 +3773,26 @@ SubstituteGenericType(uint8_t* source, uint8_t* output, size_t capacity, ParserA
 {
     (void)sizeof("ziran.c.export-root");
     size_t used = (size_t)(0LL);
-    while (true) {
-        bool loop_78 = source[0] != 0;
-        if (!loop_78) {
-            break;
-        }
+    while (source[0] != 0) {
+        bool loop_78 = true;
+        (void)loop_78;
         uint8_t* replacement = (void *)0;
         size_t length = (size_t)(1LL);
         bool value_0 = zir_foreign_parse_discover__isalpha((int32_t)(source[0])) != 0;
         if (value_0 || (int32_t)((int8_t)(source[0])) == 95) {
             while (true) {
                 bool value_1 = zir_foreign_parse_discover__isalnum((int32_t)(source[length])) != 0;
-                bool loop_79 = value_1 || (int32_t)((int8_t)(source[length])) == 95;
-                if (!loop_79) {
-                    break;
-                }
+                if (!(value_1 || (int32_t)((int8_t)(source[length])) == 95)) { break; }
+                bool loop_79 = true;
+                (void)loop_79;
                 parse_types_ParserPost5(&(length));
             }
             {
                 int32_t i = 0;
-                while (true) {
+                while (i < count) {
                     {
-                        bool loop_80 = i < count;
-                        if (!loop_80) {
-                            break;
-                        }
+                        bool loop_80 = true;
+                        (void)loop_80;
                         size_t value_2 = zir_foreign_parse_discover__strlen((uint8_t*)(&(((params[i]).items)[0])));
                         bool value_3 = value_2 == length;
                         if (value_3 && zir_foreign_parse_discover__strncmp(source, (uint8_t*)(&(((params[i]).items)[0])), length) == 0) {
@@ -3936,12 +3833,10 @@ parse_discover_qualify_generic_field_type(uint8_t* type, uint8_t* out, size_t si
     size_t used = (size_t)(0LL);
     {
         uint8_t* p = type;
-        while (true) {
+        while (p[0] != 0) {
             {
-                bool loop_81 = p[0] != 0;
-                if (!loop_81) {
-                    break;
-                }
+                bool loop_81 = true;
+                (void)loop_81;
                 bool value_0 = zir_foreign_parse_discover__isalpha((int32_t)(p[0])) != 0;
                 if (!value_0 && (int32_t)((int8_t)(p[0])) != 95) {
                     if (used + (size_t)(1LL) >= size) {
@@ -3967,10 +3862,9 @@ parse_discover_qualify_generic_field_type(uint8_t* type, uint8_t* out, size_t si
                         }
                         value_6 = value_8;
                     }
-                    bool loop_82 = value_6;
-                    if (!loop_82) {
-                        break;
-                    }
+                    if (!value_6) { break; }
+                    bool loop_82 = true;
+                    (void)loop_82;
                     parse_types_ParserPost2(&(p));
                 }
                 ParserArray128_u8 name_storage_0_value = {0};
@@ -3988,11 +3882,9 @@ parse_discover_qualify_generic_field_type(uint8_t* type, uint8_t* out, size_t si
                 int32_t parameter = 0;
                 {
                     int32_t i = 0;
-                    while (true) {
-                        bool loop_83 = i < parameter_count;
-                        if (!loop_83) {
-                            break;
-                        }
+                    while (i < parameter_count) {
+                        bool loop_83 = true;
+                        (void)loop_83;
                         int32_t value_11 = parameter;
                         bool value_12 = zir_foreign_parse_discover__strcmp((uint8_t*)(&(((params[i]).items)[0])), (uint8_t*)(&((name_storage_0[0]).items))) == 0;
                         int32_t value_13 = 0;
@@ -5100,11 +4992,9 @@ InstantiateGenericRecordAt(ZirType* instance, ZirType* generic, ZirModule* owner
     }
     {
         int32_t i = 0;
-        while (true) {
-            bool loop_84 = i < parameter_count;
-            if (!loop_84) {
-                break;
-            }
+        while (i < parameter_count) {
+            bool loop_84 = true;
+            (void)loop_84;
             uint8_t* parameter_type = zir_foreign_parse_discover__strchr(&(((((params_storage_0[0]).items)[i]).items)[0]), 58);
             if (parameter_type != ((void *)0)) {
                 uint8_t* value_11 = &(parameter_type[0]);
@@ -5121,11 +5011,9 @@ InstantiateGenericRecordAt(ZirType* instance, ZirType* generic, ZirModule* owner
             }
             {
                 int32_t previous = 0;
-                while (true) {
-                    bool loop_85 = previous < i;
-                    if (!loop_85) {
-                        break;
-                    }
+                while (previous < i) {
+                    bool loop_85 = true;
+                    (void)loop_85;
                     bool value_13 = zir_foreign_parse_discover__strcmp((uint8_t*)(&(((((params_storage_0[0]).items)[previous]).items)[0])), (uint8_t*)(&(((((params_storage_0[0]).items)[i]).items)[0]))) != 0;
                     if (!value_13) {
                         int32_t cleanup_return_4 = 0;
@@ -5170,11 +5058,9 @@ InstantiateGenericRecordAt(ZirType* instance, ZirType* generic, ZirModule* owner
     int32_t members = 0;
     int32_t status = 0;
     ZirTypeField field = {0};
-    while (true) {
-        bool loop_86 = parse_types_ParserSet1(&(status), zir_foreign_parse_discover__TypeNextField(expanded_record, &(offset), &(field))) == 1;
-        if (!loop_86) {
-            break;
-        }
+    while (parse_types_ParserSet1(&(status), zir_foreign_parse_discover__TypeNextField(expanded_record, &(offset), &(field))) == 1) {
+        bool loop_86 = true;
+        (void)loop_86;
         ParserArray128_u8 type_storage_2_value = {0};
         ParserArray128_u8* type_storage_2 = &(type_storage_2_value);
         if (owner != (ZirModule*)(((void *)0)) && user != (ZirModule*)(((void *)0)) && owner != user) {
@@ -5432,17 +5318,14 @@ parse_discover_read_lowered_source_with_buffers(uint8_t* path, ReadLoweredSource
     size_t count = 0;
     while (true) {
         size_t value_9 = zir_foreign_parse_discover__fread((void*)((uint8_t*)(&(buffers->bytes.items))), (size_t)(1LL), (size_t)(sizeof(ParserArray8192_u8)), in);
-        bool loop_87 = parse_types_ParserSet11(&(count), value_9) != (size_t)(0LL);
-        if (!loop_87) {
-            break;
-        }
+        if (!(parse_types_ParserSet11(&(count), value_9) != (size_t)(0LL))) { break; }
+        bool loop_87 = true;
+        (void)loop_87;
         {
             size_t i = (size_t)(0LL);
-            while (true) {
-                bool loop_88 = i < count;
-                if (!loop_88) {
-                    break;
-                }
+            while (i < count) {
+                bool loop_88 = true;
+                (void)loop_88;
                 if ((int32_t)((buffers->bytes.items)[i]) == 0) {
                     ZirSourceSpan value_10 = zir_foreign_parse_discover__Span(path, 0, 0);
                     zir_foreign_parse_discover__die_at(value_10, parse_types_ParserCString(StringLiteral("source contains a null byte")));
@@ -5547,12 +5430,10 @@ private_parse_import_string_source(uint8_t* line, ZirSourceSpan span)
     SourceBuffer* value_10 = &(output_storage_1[0]);
     (*value_10) = (SourceBuffer){0};
     int32_t closed = 0;
-    while (true) {
+    while (cursor[0] != 0) {
         {
-            bool loop_89 = cursor[0] != 0;
-            if (!loop_89) {
-                break;
-            }
+            bool loop_89 = true;
+            (void)loop_89;
             uint8_t* value_11 = parse_types_ParserPost2(&(cursor));
             uint8_t byte = value_11[0];
             if ((int32_t)(byte) == 34) {

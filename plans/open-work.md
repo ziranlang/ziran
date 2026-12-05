@@ -161,6 +161,11 @@ runs natively.
   fallthrough, with separate continuations and return values evaluated first.
   Read-only raw callback evidence follows protected inputs through this graph,
   guarded joins and loop backedges; general call effects remain unresolved.
+  Result-exit evidence follows cleanup execution with complete successor
+  coverage, so aborting or diverging cleanup cannot create a false missing
+  return. Ordinary and guarded fallthrough paths still require return values.
+  Native result-exit checking also follows reachable checked statement edges
+  after cleanup expansion, including named loop transfers and dead breaks.
   Cleanup execution alone does not discharge the whole-body obligations.
   Native callback eligibility follows individual
   string and byte-view definitions through checked control flow, including

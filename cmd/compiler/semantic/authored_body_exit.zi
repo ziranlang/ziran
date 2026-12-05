@@ -64,7 +64,7 @@ BodyFlowEnumCoverage :: (graph: *Graph, report: *BodyFlowReport, site: Site,
     return Healthy(graph, span)
 }
 
-CheckBodyResultExits :: (graph: *Graph, report: *BodyFlowReport) -> bool {
+CheckBodyResultExits :: (graph: *Graph, report: *BodyFlowReport, execution: *BodyExecutionReport) -> bool {
     empty: IR.ZirSourceSpan
     if graph.environment == null || report.instance < 0 || cast(s64)report.instance >= graph.environment.modules.count ||
         report.function <= 0 || report.function > Source(graph, report.instance).function_count {
@@ -72,7 +72,7 @@ CheckBodyResultExits :: (graph: *Graph, report: *BodyFlowReport) -> bool {
     }
     source := Source(graph, report.instance).functions[report.function - 1]
     if report.pending || !report.structure_complete || report.incomplete_guard != 0 ||
-        report.nodes.count != source.syntax.stmt_count {
+        report.nodes.count != source.syntax.stmt_count || !execution.complete {
         return Fail(graph, source.syntax.span, "source result exits require complete control-flow coverage")
     }
     signatures: Result
@@ -86,7 +86,7 @@ CheckBodyResultExits :: (graph: *Graph, report: *BodyFlowReport) -> bool {
         tuple := Types.Child(*graph.types, signature.target, shape.value)
         if graph.types.nodes[tuple].count == 0 { continue }
         active := Decisions.All(*graph.environment.boolean, signature.guard,
-            Decisions.Not(*graph.environment.boolean, report.no_fallthrough_guard))
+            Decisions.Not(*graph.environment.boolean, execution.no_fallthrough_guard))
         if active != 0 { return Fail(graph, source.syntax.span, "source procedure with results may fall through without returning") }
     }
     return Healthy(graph, source.syntax.span)

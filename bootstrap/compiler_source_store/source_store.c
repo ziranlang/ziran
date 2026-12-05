@@ -257,11 +257,9 @@ source_store_free_source_files(void* value)
     SourceFiles* files = (SourceFiles*)(value);
     {
         int32_t i = 1;
-        while (true) {
-            bool check_loop_26 = i < files->count;
-            if (!check_loop_26) {
-                break;
-            }
+        while (i < files->count) {
+            bool check_loop_26 = true;
+            (void)check_loop_26;
             zir_encoded_foreign_d52195f36441556e____ziran_foreign_29((void*)(files->paths[i]));
             context_types_S15SupportPost1(&(i));
         }
@@ -280,11 +278,9 @@ source_store_source_files_in(CompilerContext* context_local)
 static void
 source_store_lock_table(int32_t* lock)
 {
-    while (true) {
-        bool check_loop_27 = zir_encoded_foreign_d52195f36441556e____ziran_foreign_30((void*)(lock), 1) != 0;
-        if (!check_loop_27) {
-            break;
-        }
+    while (zir_encoded_foreign_d52195f36441556e____ziran_foreign_30((void*)(lock), 1) != 0) {
+        bool check_loop_27 = true;
+        (void)check_loop_27;
     }
 }
 
@@ -300,11 +296,9 @@ source_store_source_file_slot(SourceFiles* files, uint8_t* path)
     uint64_t hash = 14695981039346656037ULL;
     {
         uint8_t* p = (uint8_t*)(path);
-        while (true) {
-            bool check_loop_28 = p[0] != 0;
-            if (!check_loop_28) {
-                break;
-            }
+        while (p[0] != 0) {
+            bool check_loop_28 = true;
+            (void)check_loop_28;
             hash = (uint64_t)((uint64_t)hash ^ (uint64_t)(p[0]));
             hash = (uint64_t)((uint64_t)hash * UINT64_C(1099511628211));
             context_types_S15SupportPost7(&(p));
@@ -313,10 +307,9 @@ source_store_source_file_slot(SourceFiles* files, uint8_t* path)
     size_t slot = (size_t)(hash) & (files->slot_count - (size_t)(1LL));
     while (true) {
         bool value_0 = files->slots[slot] != 0;
-        bool check_loop_29 = value_0 && zir_foreign_source_store__strcmp(files->paths[files->slots[slot]], path) != 0;
-        if (!check_loop_29) {
-            break;
-        }
+        if (!(value_0 && zir_foreign_source_store__strcmp(files->paths[files->slots[slot]], path) != 0)) { break; }
+        bool check_loop_29 = true;
+        (void)check_loop_29;
         slot = (slot + (size_t)(1LL)) & (files->slot_count - (size_t)(1LL));
     }
     return slot;
@@ -350,11 +343,9 @@ source_store_SourceFile_persistent(uint8_t* path)
         }
         {
             size_t i = (size_t)(0LL);
-            while (true) {
-                bool check_loop_30 = i < old_count;
-                if (!check_loop_30) {
-                    break;
-                }
+            while (i < old_count) {
+                bool check_loop_30 = true;
+                (void)check_loop_30;
                 if (old_slots[i] != 0) {
                     size_t value_4 = source_store_source_file_slot(files, files->paths[old_slots[i]]);
                     int32_t* value_5 = &(files->slots[value_4]);
@@ -430,11 +421,9 @@ static void
 source_store_free_kept_texts(void* value)
 {
     KeptTexts* texts = (KeptTexts*)(value);
-    while (true) {
-        bool check_loop_31 = texts->blocks != ((void *)0);
-        if (!check_loop_31) {
-            break;
-        }
+    while (texts->blocks != ((void *)0)) {
+        bool check_loop_31 = true;
+        (void)check_loop_31;
         KeptBlock* block = texts->blocks;
         KeptBlock** value_0 = &(texts->blocks);
         (*value_0) = block->next;
@@ -556,10 +545,9 @@ source_store_kept_text_slot(KeptTexts* texts, uint8_t* text, size_t length, uint
             }
             value_1 = value_4;
         }
-        bool check_loop_33 = value_1;
-        if (!check_loop_33) {
-            break;
-        }
+        if (!value_1) { break; }
+        bool check_loop_33 = true;
+        (void)check_loop_33;
         slot = (slot + (size_t)(1LL)) & (texts->slot_count - (size_t)(1LL));
     }
     return slot;
@@ -634,11 +622,9 @@ source_store_keep_text(CompilerThread* thread, uint8_t* text, size_t length)
         }
         {
             size_t i = (size_t)(0LL);
-            while (true) {
-                bool check_loop_34 = i < old_count;
-                if (!check_loop_34) {
-                    break;
-                }
+            while (i < old_count) {
+                bool check_loop_34 = true;
+                (void)check_loop_34;
                 if ((old_entries[i]).text != (uint8_t*)(((void *)0))) {
                     size_t rehash_slot = (size_t)((old_entries[i]).hash) & (texts->slot_count - (size_t)(1LL));
                     while ((texts->entries[rehash_slot]).text != (uint8_t*)(((void *)0))) {
@@ -823,21 +809,17 @@ RawTextExpand(uint8_t* text)
     }
     {
         uint8_t* p = text;
-        while (true) {
+        while (p[0] != 0) {
             {
-                bool check_loop_35 = p[0] != 0;
-                if (!check_loop_35) {
-                    break;
-                }
+                bool check_loop_35 = true;
+                (void)check_loop_35;
                 bool value_1 = (int32_t)((int8_t)(p[0])) == 31 && (int32_t)((int8_t)(p[1])) == 82;
                 if (value_1 && zir_encoded_foreign_d52195f36441556e____ziran_foreign_41((int32_t)(p[2])) != 0) {
                     uint8_t* q = (uint8_t*)(((size_t)(p) + ((size_t)(2LL) * sizeof(uint8_t))));
                     size_t index = (size_t)(0LL);
-                    while (true) {
-                        bool check_loop_36 = zir_encoded_foreign_d52195f36441556e____ziran_foreign_41((int32_t)(q[0])) != 0;
-                        if (!check_loop_36) {
-                            break;
-                        }
+                    while (zir_encoded_foreign_d52195f36441556e____ziran_foreign_41((int32_t)(q[0])) != 0) {
+                        bool check_loop_36 = true;
+                        (void)check_loop_36;
                         uint8_t* value_2 = context_types_S15SupportPost7(&(q));
                         index = (index * (size_t)(10LL)) + (size_t)(((int32_t)((uint32_t)((int8_t)(value_2[0])) - 48u)));
                     }
@@ -901,11 +883,9 @@ source_store_raw_text_marked(uint8_t* text)
 {
     {
         uint8_t* p = zir_encoded_foreign_d52195f36441556e____ziran_foreign_37(text, 31);
-        while (true) {
-            bool check_loop_37 = p != (uint8_t*)(((void *)0));
-            if (!check_loop_37) {
-                break;
-            }
+        while (p != (uint8_t*)(((void *)0))) {
+            bool check_loop_37 = true;
+            (void)check_loop_37;
             bool value_0 = (int32_t)((int8_t)(p[1])) == 82;
             if (value_0 && zir_encoded_foreign_d52195f36441556e____ziran_foreign_41((int32_t)(p[2])) != 0) {
                 return 1;
@@ -1181,11 +1161,9 @@ split_top_level(uint8_t* s, uint8_t* parts, int32_t max, size_t part_size)
     String source = source_store_source_text(s);
     int32_t count = 0;
     int64_t at = 0LL;
-    while (true) {
-        bool check_loop_38 = at >= 0LL && count < max;
-        if (!check_loop_38) {
-            break;
-        }
+    while (at >= 0LL && count < max) {
+        bool check_loop_38 = true;
+        (void)check_loop_38;
         SourcePart part = source_text_NextSourcePart(source, at);
         size_t length = (size_t)(((int64_t)((uint64_t)(part.end) - (uint64_t)(part.begin))));
         if (length < part_size) {
@@ -1207,11 +1185,9 @@ source_store_free_parameter_lists(void* value)
     ParameterLists* lists = (ParameterLists*)(value);
     {
         size_t i = (size_t)(0LL);
-        while (true) {
-            bool check_loop_39 = i < lists->slots;
-            if (!check_loop_39) {
-                break;
-            }
+        while (i < lists->slots) {
+            bool check_loop_39 = true;
+            (void)check_loop_39;
             zir_encoded_foreign_d52195f36441556e____ziran_foreign_29((void*)(lists->lists[i]));
             context_types_S15SupportPost4(&(i));
         }
@@ -1233,11 +1209,9 @@ source_store_parameter_slot(uint8_t* kept)
     ParameterLists* parameters = source_store_context_parameters();
     size_t slot = (size_t)(((uint64_t)((uint64_t)(((size_t)(kept) >> (size_t)(4LL))) * UINT64_C(11400714819323198485))));
     slot = slot & ((parameters[0]).slots - (size_t)(1LL));
-    while (true) {
-        bool check_loop_40 = ((parameters[0]).texts)[slot] != (uint8_t*)(((void *)0)) && ((parameters[0]).texts)[slot] != kept;
-        if (!check_loop_40) {
-            break;
-        }
+    while (((parameters[0]).texts)[slot] != (uint8_t*)(((void *)0)) && ((parameters[0]).texts)[slot] != kept) {
+        bool check_loop_40 = true;
+        (void)check_loop_40;
         slot = (slot + (size_t)(1LL)) & ((parameters[0]).slots - (size_t)(1LL));
     }
     return slot;
@@ -1261,11 +1235,9 @@ source_store_split_parameters(uint8_t* text)
     (*value_4) = count;
     {
         int32_t i = 0;
-        while (true) {
-            bool check_loop_41 = i < count;
-            if (!check_loop_41) {
-                break;
-            }
+        while (i < count) {
+            bool check_loop_41 = true;
+            (void)check_loop_41;
             size_t value_5 = (size_t)(list);
             size_t value_6 = value_5 + context_types_S15ParametersHeaderSize();
             ZirParameter* parameter = (ZirParameter*)(((size_t)((ZirParameter*)(value_6)) + ((size_t)(i) * sizeof(ZirParameter))));
@@ -1329,11 +1301,9 @@ source_store_ParametersOf_persistent(uint8_t* text)
 {
     ParameterLists* parameters = source_store_context_parameters();
     uint8_t* kept = KeepText(text);
-    while (true) {
-        bool check_loop_42 = zir_foreign_source_store__S15FlagTake((void*)(&(text_parameter_lock))) != 0;
-        if (!check_loop_42) {
-            break;
-        }
+    while (zir_foreign_source_store__S15FlagTake((void*)(&(text_parameter_lock))) != 0) {
+        bool check_loop_42 = true;
+        (void)check_loop_42;
     }
     if ((parameters[0]).count * (size_t)(2LL) >= (parameters[0]).slots) {
         size_t old_slots = (parameters[0]).slots;
@@ -1359,11 +1329,9 @@ source_store_ParametersOf_persistent(uint8_t* text)
         }
         {
             size_t i = (size_t)(0LL);
-            while (true) {
-                bool check_loop_43 = i < old_slots;
-                if (!check_loop_43) {
-                    break;
-                }
+            while (i < old_slots) {
+                bool check_loop_43 = true;
+                (void)check_loop_43;
                 if (old_texts[i] != (uint8_t*)(((void *)0))) {
                     size_t slot = source_store_parameter_slot(old_texts[i]);
                     uint8_t** value_6 = &(((parameters[0]).texts)[slot]);
@@ -1432,9 +1400,7 @@ source_store_print_format_pieces(uint8_t* format, PrintPiece* pieces, int32_t ca
     {
         while (true) {
             bool check_loop_44 = true;
-            if (!check_loop_44) {
-                break;
-            }
+            (void)check_loop_44;
             Slice value_1 = context_types_S15Bytes(bytes);
             int64_t value_2 = at;
             Slice value_3 = context_types_S15Bytes(source_store_output_bytes((void*)((uint8_t*)(&(buffers->literal.items))), (size_t)(sizeof(ParserArray4096_u8))));
@@ -1573,12 +1539,10 @@ FormatPrintFloat(double value, int32_t single, uint8_t* out, size_t capacity)
     }
     {
         precision = 1;
-        while (true) {
+        while (precision <= 17) {
             {
-                bool check_loop_45 = precision <= 17;
-                if (!check_loop_45) {
-                    break;
-                }
+                bool check_loop_45 = true;
+                (void)check_loop_45;
                 uint8_t* value_4 = parse_types_ParserCString(StringLiteral("%.*e"));
                 zir_encoded_foreign_d52195f36441556e____ziran_foreign_46((uint8_t*)(&(scientific.items)), (size_t)(sizeof(ParserArray40_u8)), value_4, (int32_t)((uint32_t)precision - 1u), value);
                 int32_t value_5 = 0;
@@ -1611,9 +1575,7 @@ FormatPrintFloat(double value, int32_t single, uint8_t* out, size_t capacity)
         while (true) {
             {
                 bool check_loop_46 = true;
-                if (!check_loop_46) {
-                    break;
-                }
+                (void)check_loop_46;
                 if (used + (size_t)(1LL) < capacity) {
                     size_t value_10 = context_types_S15SupportPost4(&(used));
                     uint8_t* value_11 = &(out[value_10]);
@@ -1629,11 +1591,9 @@ FormatPrintFloat(double value, int32_t single, uint8_t* out, size_t capacity)
         context_types_S15SupportPost7(&(p));
     }
     {
-        while (true) {
-            bool check_loop_47 = (int32_t)((int8_t)(p[0])) != 101;
-            if (!check_loop_47) {
-                break;
-            }
+        while ((int32_t)((int8_t)(p[0])) != 101) {
+            bool check_loop_47 = true;
+            (void)check_loop_47;
             if ((int32_t)((int8_t)(p[0])) >= 48 && (int32_t)((int8_t)(p[0])) <= 57) {
                 int32_t value_12 = context_types_S15SupportPost1(&(count));
                 uint8_t* value_13 = &(digits.items[value_12]);
@@ -1643,20 +1603,16 @@ FormatPrintFloat(double value, int32_t single, uint8_t* out, size_t capacity)
         }
     }
     exponent = zir_encoded_foreign_d52195f36441556e____ziran_foreign_48((uint8_t*)(((size_t)(p) + ((size_t)(1LL) * sizeof(uint8_t)))));
-    while (true) {
-        bool check_loop_48 = count > 1 && (int32_t)((int8_t)((digits.items)[((int32_t)((uint32_t)count - 1u))])) == 48;
-        if (!check_loop_48) {
-            break;
-        }
+    while (count > 1 && (int32_t)((int8_t)((digits.items)[((int32_t)((uint32_t)count - 1u))])) == 48) {
+        bool check_loop_48 = true;
+        (void)check_loop_48;
         context_types_S15SupportPost2(&(count));
     }
     if (exponent < 0) {
         while (true) {
             {
                 bool check_loop_49 = true;
-                if (!check_loop_49) {
-                    break;
-                }
+                (void)check_loop_49;
                 if (used + (size_t)(1LL) < capacity) {
                     size_t value_14 = context_types_S15SupportPost4(&(used));
                     uint8_t* value_15 = &(out[value_14]);
@@ -1672,9 +1628,7 @@ FormatPrintFloat(double value, int32_t single, uint8_t* out, size_t capacity)
         while (true) {
             {
                 bool check_loop_50 = true;
-                if (!check_loop_50) {
-                    break;
-                }
+                (void)check_loop_50;
                 if (used + (size_t)(1LL) < capacity) {
                     size_t value_16 = context_types_S15SupportPost4(&(used));
                     uint8_t* value_17 = &(out[value_16]);
@@ -1689,17 +1643,13 @@ FormatPrintFloat(double value, int32_t single, uint8_t* out, size_t capacity)
         zir_loop_break_6: ;
         {
             int32_t i = 1;
-            while (true) {
-                bool check_loop_51 = i < ((int32_t)(0u - (uint32_t)exponent));
-                if (!check_loop_51) {
-                    break;
-                }
+            while (i < ((int32_t)(0u - (uint32_t)exponent))) {
+                bool check_loop_51 = true;
+                (void)check_loop_51;
                 while (true) {
                     {
                         bool check_loop_52 = true;
-                        if (!check_loop_52) {
-                            break;
-                        }
+                        (void)check_loop_52;
                         if (used + (size_t)(1LL) < capacity) {
                             size_t value_18 = context_types_S15SupportPost4(&(used));
                             uint8_t* value_19 = &(out[value_18]);
@@ -1717,17 +1667,13 @@ FormatPrintFloat(double value, int32_t single, uint8_t* out, size_t capacity)
         }
         {
             int32_t i = 0;
-            while (true) {
-                bool check_loop_53 = i < count;
-                if (!check_loop_53) {
-                    break;
-                }
+            while (i < count) {
+                bool check_loop_53 = true;
+                (void)check_loop_53;
                 while (true) {
                     {
                         bool check_loop_54 = true;
-                        if (!check_loop_54) {
-                            break;
-                        }
+                        (void)check_loop_54;
                         if (used + (size_t)(1LL) < capacity) {
                             size_t value_20 = context_types_S15SupportPost4(&(used));
                             uint8_t* value_21 = &(out[value_20]);
@@ -1746,17 +1692,13 @@ FormatPrintFloat(double value, int32_t single, uint8_t* out, size_t capacity)
     } else {
         {
             int32_t i = 0;
-            while (true) {
-                bool check_loop_55 = i <= exponent;
-                if (!check_loop_55) {
-                    break;
-                }
+            while (i <= exponent) {
+                bool check_loop_55 = true;
+                (void)check_loop_55;
                 while (true) {
                     {
                         bool check_loop_56 = true;
-                        if (!check_loop_56) {
-                            break;
-                        }
+                        (void)check_loop_56;
                         if (used + (size_t)(1LL) < capacity) {
                             size_t value_22 = context_types_S15SupportPost4(&(used));
                             uint8_t* value_23 = &(out[value_22]);
@@ -1782,9 +1724,7 @@ FormatPrintFloat(double value, int32_t single, uint8_t* out, size_t capacity)
             while (true) {
                 {
                     bool check_loop_57 = true;
-                    if (!check_loop_57) {
-                        break;
-                    }
+                    (void)check_loop_57;
                     if (used + (size_t)(1LL) < capacity) {
                         size_t value_25 = context_types_S15SupportPost4(&(used));
                         uint8_t* value_26 = &(out[value_25]);
@@ -1799,17 +1739,13 @@ FormatPrintFloat(double value, int32_t single, uint8_t* out, size_t capacity)
             zir_loop_break_13: ;
             {
                 int32_t i = (int32_t)((uint32_t)exponent + 1u);
-                while (true) {
-                    bool check_loop_58 = i < count;
-                    if (!check_loop_58) {
-                        break;
-                    }
+                while (i < count) {
+                    bool check_loop_58 = true;
+                    (void)check_loop_58;
                     while (true) {
                         {
                             bool check_loop_59 = true;
-                            if (!check_loop_59) {
-                                break;
-                            }
+                            (void)check_loop_59;
                             if (used + (size_t)(1LL) < capacity) {
                                 size_t value_27 = context_types_S15SupportPost4(&(used));
                                 uint8_t* value_28 = &(out[value_27]);

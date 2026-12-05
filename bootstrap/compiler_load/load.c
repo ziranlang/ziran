@@ -684,12 +684,10 @@ load_toolchain_directory(uint8_t* name, uint8_t* probe_file, uint8_t* variable, 
         (*value_1) = 0;
         {
             int32_t up = 0;
-            while (true) {
+            while (up < 3) {
                 {
-                    bool check_loop_1 = up < 3;
-                    if (!check_loop_1) {
-                        break;
-                    }
+                    bool check_loop_1 = true;
+                    (void)check_loop_1;
                     uint8_t* slash = zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_68((uint8_t*)(&(executable.items)), 47);
                     if (slash == (uint8_t*)(((void *)0))) {
                         goto zir_loop_break_1;
@@ -794,11 +792,9 @@ ProgramsFree(ProgramSet* set)
     }
     {
         int32_t i = 0;
-        while (true) {
-            bool check_loop_2 = i < set->count;
-            if (!check_loop_2) {
-                break;
-            }
+        while (i < set->count) {
+            bool check_loop_2 = true;
+            (void)check_loop_2;
             zir_foreign_load__ProgramFree(set->programs[i]);
             zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_70((void*)(((uint8_t**)(((uint8_t**)set->paths)))[i]));
             zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_70((void*)(((uint8_t**)(((uint8_t**)set->roots)))[i]));
@@ -837,18 +833,14 @@ load_module_named(ProgramSet* set, uint8_t* target)
 {
     {
         int32_t i = 0;
-        while (true) {
-            bool check_loop_3 = i < set->count;
-            if (!check_loop_3) {
-                break;
-            }
+        while (i < set->count) {
+            bool check_loop_3 = true;
+            (void)check_loop_3;
             {
                 int32_t m = 0;
-                while (true) {
-                    bool check_loop_4 = m < (set->programs[i])->module_count;
-                    if (!check_loop_4) {
-                        break;
-                    }
+                while (m < (set->programs[i])->module_count) {
+                    bool check_loop_4 = true;
+                    (void)check_loop_4;
                     if (zir_foreign_load__strcmp((uint8_t*)(&((((set->programs[i])->modules)[m]).name)), target) == 0) {
                         return 1;
                     }
@@ -884,19 +876,15 @@ load_module_loaded(ProgramSet* set, uint8_t* target)
 {
     {
         int32_t i = 0;
-        while (true) {
-            bool check_loop_5 = i < set->count;
-            if (!check_loop_5) {
-                break;
-            }
+        while (i < set->count) {
+            bool check_loop_5 = true;
+            (void)check_loop_5;
             {
                 int32_t m = 0;
-                while (true) {
+                while (m < (set->programs[i])->module_count) {
                     {
-                        bool check_loop_6 = m < (set->programs[i])->module_count;
-                        if (!check_loop_6) {
-                            break;
-                        }
+                        bool check_loop_6 = true;
+                        (void)check_loop_6;
                         ZirModule* module = (ZirModule*)(((size_t)((set->programs[i])->modules) + ((size_t)(m) * sizeof(ZirModule))));
                         load_ParserArray1024_u8 stem = {0};
                         size_t length = 0;
@@ -969,12 +957,10 @@ load_module_path_package(LoadContext* context_local, uint8_t* source)
     size_t longest = (size_t)(0LL);
     {
         int32_t i = 0;
-        while (true) {
+        while (i < context_local->module_path_count) {
             {
-                bool check_loop_7 = i < context_local->module_path_count;
-                if (!check_loop_7) {
-                    break;
-                }
+                bool check_loop_7 = true;
+                (void)check_loop_7;
                 uint8_t* directory = context_local->module_paths[i];
                 size_t length = zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_71(directory);
                 bool value_0 = context_local->module_path_names[i] == (uint8_t*)(((void *)0)) || length <= longest;
@@ -1020,11 +1006,9 @@ load_package_scoped(LoadContext* context_local, uint8_t* package)
     }
     {
         int32_t i = 0;
-        while (true) {
-            bool check_loop_8 = i < context_local->module_path_count;
-            if (!check_loop_8) {
-                break;
-            }
+        while (i < context_local->module_path_count) {
+            bool check_loop_8 = true;
+            (void)check_loop_8;
             bool value_0 = context_local->module_path_names[i] != (uint8_t*)(((void *)0));
             if (value_0 && zir_foreign_load__strcmp(context_local->module_path_names[i], package) == 0) {
                 return 1;
@@ -1147,11 +1131,9 @@ load_import_loaded(LoadContext* context_local, ZirImport* import_local, uint8_t*
         uint8_t* authored = value_3;
         {
             int32_t i = 0;
-            while (true) {
-                bool check_loop_10 = i < set->count;
-                if (!check_loop_10) {
-                    break;
-                }
+            while (i < set->count) {
+                bool check_loop_10 = true;
+                (void)check_loop_10;
                 bool value_4 = zir_foreign_load__strcmp(((uint8_t**)(((uint8_t**)set->paths)))[i], authored) == 0;
                 if (value_4 && (set->programs[i])->module_count == 1) {
                     zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_66((uint8_t*)(&(import_local->target)), (size_t)(sizeof(load_ParserArray1024_u8)), parse_types_ParserCString(StringLiteral("%s")), (uint8_t*)(&((((set->programs[i])->modules)[0]).name)));
@@ -1665,11 +1647,9 @@ load_add_program_named(LoadContext* context_local, uint8_t* path, uint8_t* root,
     }
     {
         int32_t i = 0;
-        while (true) {
-            bool check_loop_11 = context_local->authored == ((void *)0) && i < set->count;
-            if (!check_loop_11) {
-                break;
-            }
+        while (context_local->authored == ((void *)0) && i < set->count) {
+            bool check_loop_11 = true;
+            (void)check_loop_11;
             if (zir_foreign_load__strcmp(((uint8_t**)(((uint8_t**)set->paths)))[i], canonical) == 0) {
                 zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_70((void*)(canonical));
                 return 1;
@@ -1688,11 +1668,9 @@ load_add_program_named(LoadContext* context_local, uint8_t* path, uint8_t* root,
     }
     {
         int32_t i = 0;
-        while (true) {
-            bool check_loop_12 = i < context_local->active_count;
-            if (!check_loop_12) {
-                break;
-            }
+        while (i < context_local->active_count) {
+            bool check_loop_12 = true;
+            (void)check_loop_12;
             if (zir_foreign_load__strcmp((context_local->active.items)[i], canonical) == 0) {
                 ZirSourceSpan value_26 = zir_foreign_load__Span(path, 1, 1);
                 uint8_t* value_27 = parse_types_ParserCString(StringLiteral("module.compile_cycle"));
@@ -2064,11 +2042,9 @@ load_add_program_named(LoadContext* context_local, uint8_t* path, uint8_t* root,
     }
     {
         int32_t m = 0;
-        while (true) {
-            bool check_loop_13 = m < program->module_count;
-            if (!check_loop_13) {
-                break;
-            }
+        while (m < program->module_count) {
+            bool check_loop_13 = true;
+            (void)check_loop_13;
             bool value_160 = context_local->authored == ((void *)0);
             if (value_160 && load_module_named(set, (uint8_t*)(&((program->modules[m]).name))) != 0) {
                 ZirSourceSpan value_161 = (program->modules[m]).span;
@@ -2217,11 +2193,9 @@ load_standard_source(LoadContext* context_local, uint8_t* path)
     uint8_t* standard = load_canonical_standard_directory();
     {
         int32_t i = 0;
-        while (true) {
-            bool check_loop_14 = i < context_local->module_path_count;
-            if (!check_loop_14) {
-                break;
-            }
+        while (i < context_local->module_path_count) {
+            bool check_loop_14 = true;
+            (void)check_loop_14;
             bool value_0 = load_standard_search_path(context_local, i) != 0;
             if (value_0 && load_path_within(path, context_local->module_paths[i]) != 0) {
                 return 1;
@@ -2329,11 +2303,9 @@ load_module_candidate(uint8_t* directory, uint8_t* target, uint8_t* path, size_t
     SourceCandidates suffixes = value_0;
     {
         size_t i = (size_t)(0LL);
-        while (true) {
-            bool check_loop_15 = i < 7;
-            if (!check_loop_15) {
-                break;
-            }
+        while (i < 7) {
+            bool check_loop_15 = true;
+            (void)check_loop_15;
             uint8_t* value_9 = parse_types_ParserCString(StringLiteral("%s/%s%s"));
             bool value_10 = zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_66(path, size, value_9, directory, target, (suffixes.items)[i]) < (int32_t)(size);
             if (value_10 && zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_67(path) != 0) {
@@ -2359,19 +2331,15 @@ load_loaded_module_path(ProgramSet* set, uint8_t* target)
 {
     {
         int32_t i = 0;
-        while (true) {
-            bool check_loop_16 = i < set->count;
-            if (!check_loop_16) {
-                break;
-            }
+        while (i < set->count) {
+            bool check_loop_16 = true;
+            (void)check_loop_16;
             {
                 int32_t m = 0;
-                while (true) {
+                while (m < (set->programs[i])->module_count) {
                     {
-                        bool check_loop_17 = m < (set->programs[i])->module_count;
-                        if (!check_loop_17) {
-                            break;
-                        }
+                        bool check_loop_17 = true;
+                        (void)check_loop_17;
                         ZirModule* module = (ZirModule*)(((size_t)((set->programs[i])->modules) + ((size_t)(m) * sizeof(ZirModule))));
                         load_ParserArray1024_u8 stem = {0};
                         size_t length = 0;
@@ -2449,12 +2417,10 @@ load_input_root(LoadContext* context_local, uint8_t* input, uint8_t* canonical_r
     }
     {
         int32_t i = 0;
-        while (true) {
+        while (i < context_local->module_path_count) {
             {
-                bool check_loop_18 = i < context_local->module_path_count;
-                if (!check_loop_18) {
-                    break;
-                }
+                bool check_loop_18 = true;
+                (void)check_loop_18;
                 if (load_path_within(canonical, context_local->module_paths[i]) != 0) {
                     root = context_local->module_paths[i];
                     goto zir_loop_break_1;
@@ -2497,11 +2463,9 @@ load_module_target_part(uint8_t* part, size_t length)
     }
     {
         size_t i = (size_t)(0LL);
-        while (true) {
-            bool check_loop_19 = i < length;
-            if (!check_loop_19) {
-                break;
-            }
+        while (i < length) {
+            bool check_loop_19 = true;
+            (void)check_loop_19;
             bool value_2 = zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_82((int32_t)(part[i])) != 0;
             if (!value_2 && (int32_t)((int8_t)(part[i])) != 95) {
                 return 0;
@@ -2528,9 +2492,7 @@ load_module_target(uint8_t* target)
     {
         while (true) {
             bool check_loop_20 = true;
-            if (!check_loop_20) {
-                break;
-            }
+            (void)check_loop_20;
             uint8_t* slash = zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_73(part, 47);
             size_t value_0 = 0;
             if (slash == (uint8_t*)(((void *)0))) {
@@ -2591,12 +2553,10 @@ load_try_module(LoadContext* context_local, uint8_t* directory, uint8_t* load_ro
     SourceCandidates extensions = value_0;
     {
         int32_t i = 0;
-        while (true) {
+        while (i < 7) {
             {
-                bool check_loop_21 = i < 7;
-                if (!check_loop_21) {
-                    break;
-                }
+                bool check_loop_21 = true;
+                (void)check_loop_21;
                 uint8_t* value_13 = parse_types_ParserCString(StringLiteral("%s/%s%s"));
                 if (zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_66((uint8_t*)(&(candidate.items)), (size_t)(sizeof(load_ParserArray2048_u8)), value_13, directory, target, (extensions.items)[i]) >= (int32_t)((size_t)(sizeof(load_ParserArray2048_u8)))) {
                     int32_t* value_14 = &(i);
@@ -2684,11 +2644,9 @@ load_plain_candidate(LoadContext* context_local, uint8_t* owner_path, uint8_t* o
     }
     {
         int32_t i = 0;
-        while (true) {
-            bool check_loop_22 = i < context_local->module_path_count;
-            if (!check_loop_22) {
-                break;
-            }
+        while (i < context_local->module_path_count) {
+            bool check_loop_22 = true;
+            (void)check_loop_22;
             bool value_2 = context_local->module_path_names[i] == (uint8_t*)(((void *)0));
             if (value_2 && load_module_candidate(context_local->module_paths[i], name, path, size) != 0) {
                 return path;
@@ -2719,18 +2677,14 @@ load_load_standard_import(LoadContext* context_local, uint8_t* owner_path, uint8
     }
     {
         int32_t pass = 0;
-        while (true) {
-            bool check_loop_23 = home == (uint8_t*)(((void *)0)) && pass < 2;
-            if (!check_loop_23) {
-                break;
-            }
+        while (home == (uint8_t*)(((void *)0)) && pass < 2) {
+            bool check_loop_23 = true;
+            (void)check_loop_23;
             {
                 int32_t i = 0;
-                while (true) {
-                    bool check_loop_24 = home == (uint8_t*)(((void *)0)) && i < context_local->module_path_count;
-                    if (!check_loop_24) {
-                        break;
-                    }
+                while (home == (uint8_t*)(((void *)0)) && i < context_local->module_path_count) {
+                    bool check_loop_24 = true;
+                    (void)check_loop_24;
                     int32_t value_0 = 0;
                     if (context_local->module_path_names[i] != (uint8_t*)(((void *)0))) {
                         value_0 = 1;
@@ -2788,11 +2742,9 @@ load_load_standard_import(LoadContext* context_local, uint8_t* owner_path, uint8
     }
     {
         int32_t i = 0;
-        while (true) {
-            bool check_loop_25 = i < set->count;
-            if (!check_loop_25) {
-                break;
-            }
+        while (i < set->count) {
+            bool check_loop_25 = true;
+            (void)check_loop_25;
             if (zir_foreign_load__strcmp(((uint8_t**)(((uint8_t**)set->paths)))[i], canonical) == 0) {
                 if ((set->programs[i])->module_count == 1) {
                     zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_66((uint8_t*)(&(import_local->target)), (size_t)(sizeof(load_ParserArray1024_u8)), parse_types_ParserCString(StringLiteral("%s")), (uint8_t*)(&((((set->programs[i])->modules)[0]).name)));
@@ -3182,11 +3134,9 @@ load_load_import_with_buffers(LoadContext* context_local, uint8_t* owner_source,
         size_t prefix = (size_t)(((ptrdiff_t)(((size_t)(value_74) - (size_t)(target))) / (ptrdiff_t)(sizeof(uint8_t))));
         {
             int32_t i = 0;
-            while (true) {
-                bool check_loop_26 = i < context_local->module_path_count;
-                if (!check_loop_26) {
-                    break;
-                }
+            while (i < context_local->module_path_count) {
+                bool check_loop_26 = true;
+                (void)check_loop_26;
                 bool value_75 = context_local->module_path_names[i] != (uint8_t*)(((void *)0));
                 bool value_76 = value_75;
                 if (value_76) {
@@ -3265,12 +3215,10 @@ load_load_import_with_buffers(LoadContext* context_local, uint8_t* owner_source,
             }
             {
                 int32_t i = 0;
-                while (true) {
+                while (i < context_local->module_path_count) {
                     {
-                        bool check_loop_27 = i < context_local->module_path_count;
-                        if (!check_loop_27) {
-                            break;
-                        }
+                        bool check_loop_27 = true;
+                        (void)check_loop_27;
                         bool value_108 = context_local->module_path_names[i] == (uint8_t*)(((void *)0));
                         if (value_108 || zir_foreign_load__strcmp(context_local->module_path_names[i], (uint8_t*)(&(package.items))) != 0) {
                             int32_t* value_109 = &(i);
@@ -3497,11 +3445,9 @@ load_load_import_with_buffers(LoadContext* context_local, uint8_t* owner_source,
         }
         {
             int32_t i = 0;
-            while (true) {
-                bool check_loop_28 = result == 0 && i < context_local->module_path_count;
-                if (!check_loop_28) {
-                    break;
-                }
+            while (result == 0 && i < context_local->module_path_count) {
+                bool check_loop_28 = true;
+                (void)check_loop_28;
                 bool value_183 = context_local->module_path_names[i] != (uint8_t*)(((void *)0));
                 if (value_183 && zir_foreign_load__strcmp(context_local->module_path_names[i], owner_package) == 0) {
                     result = load_try_module(context_local, context_local->module_paths[i], context_local->module_paths[i], target, prefer_ir, import_local);
@@ -3568,12 +3514,10 @@ load_load_import_with_buffers(LoadContext* context_local, uint8_t* owner_source,
     }
     {
         int32_t i = 0;
-        while (true) {
+        while (i < context_local->module_path_count) {
             {
-                bool check_loop_29 = i < context_local->module_path_count;
-                if (!check_loop_29) {
-                    break;
-                }
+                bool check_loop_29 = true;
+                (void)check_loop_29;
                 if (context_local->module_path_names[i] != (uint8_t*)(((void *)0))) {
                     int32_t* value_195 = &(i);
                     int32_t value_196 = 0;
@@ -3612,12 +3556,10 @@ load_load_import_with_buffers(LoadContext* context_local, uint8_t* owner_source,
     }
     {
         int32_t i = 0;
-        while (true) {
+        while (i < context_local->module_path_count) {
             {
-                bool check_loop_30 = i < context_local->module_path_count;
-                if (!check_loop_30) {
-                    break;
-                }
+                bool check_loop_30 = true;
+                (void)check_loop_30;
                 bool value_208 = context_local->module_path_names[i] == (uint8_t*)(((void *)0));
                 bool value_209 = value_208;
                 if (!value_209) {
@@ -3675,12 +3617,10 @@ load_load_import_with_buffers(LoadContext* context_local, uint8_t* owner_source,
     uint8_t* package = load_module_path_package(context_local, owner_source);
     {
         int32_t i = 0;
-        while (true) {
+        while (package != (uint8_t*)(((void *)0)) && i < context_local->module_path_count) {
             {
-                bool check_loop_31 = package != (uint8_t*)(((void *)0)) && i < context_local->module_path_count;
-                if (!check_loop_31) {
-                    break;
-                }
+                bool check_loop_31 = true;
+                (void)check_loop_31;
                 bool value_226 = context_local->module_path_names[i] == (uint8_t*)(((void *)0));
                 if (value_226 || zir_foreign_load__strcmp(context_local->module_path_names[i], package) != 0) {
                     int32_t* value_227 = &(i);
@@ -3743,11 +3683,9 @@ load_loaded_import_target(ProgramSet* set, ZirProgram* program, ZirImport* impor
     ZirModule* fallback = (void *)0;
     {
         int32_t p = -1;
-        while (true) {
-            bool check_loop_32 = p < set->count;
-            if (!check_loop_32) {
-                break;
-            }
+        while (p < set->count) {
+            bool check_loop_32 = true;
+            (void)check_loop_32;
             ZirProgram* value_0 = (void *)0;
             if (p < 0) {
                 value_0 = program;
@@ -3757,11 +3695,9 @@ load_loaded_import_target(ProgramSet* set, ZirProgram* program, ZirImport* impor
             ZirProgram* candidates = value_0;
             {
                 int32_t m = 0;
-                while (true) {
-                    bool check_loop_33 = m < candidates->module_count;
-                    if (!check_loop_33) {
-                        break;
-                    }
+                while (m < candidates->module_count) {
+                    bool check_loop_33 = true;
+                    (void)check_loop_33;
                     ZirModule* candidate = (ZirModule*)(((size_t)(candidates->modules) + ((size_t)(m) * sizeof(ZirModule))));
                     load_ParserArray1024_u8 stem = {0};
                     zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_66((uint8_t*)(&(stem.items)), (size_t)(sizeof(load_ParserArray1024_u8)), parse_types_ParserCString(StringLiteral("%s")), (uint8_t*)(&(candidate->source_path)));
@@ -3817,11 +3753,9 @@ load_same_parameters(ZirModule* module, uint8_t** values)
 {
     {
         int32_t i = 0;
-        while (true) {
-            bool check_loop_34 = i < module->parameter_count;
-            if (!check_loop_34) {
-                break;
-            }
+        while (i < module->parameter_count) {
+            bool check_loop_34 = true;
+            (void)check_loop_34;
             if (zir_foreign_load__strcmp(values[i], (uint8_t*)(module->parameters[i]).value) != 0) {
                 return 0;
             }
@@ -3848,18 +3782,14 @@ load_check_module_parameters(ProgramSet* set)
     int32_t parameterized = 0;
     {
         int32_t p = 0;
-        while (true) {
-            bool check_loop_35 = p < set->count;
-            if (!check_loop_35) {
-                break;
-            }
+        while (p < set->count) {
+            bool check_loop_35 = true;
+            (void)check_loop_35;
             {
                 int32_t m = 0;
-                while (true) {
-                    bool check_loop_36 = m < (set->programs[p])->module_count;
-                    if (!check_loop_36) {
-                        break;
-                    }
+                while (m < (set->programs[p])->module_count) {
+                    bool check_loop_36 = true;
+                    (void)check_loop_36;
                     ZirModule* module = (ZirModule*)(((size_t)((set->programs[p])->modules) + ((size_t)(m) * sizeof(ZirModule))));
                     int32_t* value_0 = &(total);
                     int32_t value_1 = 0;
@@ -3878,11 +3808,9 @@ load_check_module_parameters(ProgramSet* set)
                     parameterized = (int32_t)((uint32_t)parameterized | (uint32_t)value_6);
                     {
                         int32_t i = 0;
-                        while (true) {
-                            bool check_loop_37 = i < module->import_count;
-                            if (!check_loop_37) {
-                                break;
-                            }
+                        while (i < module->import_count) {
+                            bool check_loop_37 = true;
+                            (void)check_loop_37;
                             bool value_7 = ((uint8_t*)(module->imports[i]).parameters) != (uint8_t*)(((void *)0)) && (int32_t)((int8_t)(((uint8_t*)(module->imports[i]).parameters)[0])) != 0;
                             int32_t value_8 = 0;
                             if (value_7) {
@@ -3935,34 +3863,26 @@ load_check_module_parameters(ProgramSet* set)
     int32_t bound_count = 0;
     {
         int32_t pass = 0;
-        while (true) {
-            bool check_loop_38 = ok != 0 && pass < 2;
-            if (!check_loop_38) {
-                break;
-            }
+        while (ok != 0 && pass < 2) {
+            bool check_loop_38 = true;
+            (void)check_loop_38;
             {
                 int32_t p = 0;
-                while (true) {
-                    bool check_loop_39 = ok != 0 && p < set->count;
-                    if (!check_loop_39) {
-                        break;
-                    }
+                while (ok != 0 && p < set->count) {
+                    bool check_loop_39 = true;
+                    (void)check_loop_39;
                     {
                         int32_t m = 0;
-                        while (true) {
-                            bool check_loop_40 = ok != 0 && m < (set->programs[p])->module_count;
-                            if (!check_loop_40) {
-                                break;
-                            }
+                        while (ok != 0 && m < (set->programs[p])->module_count) {
+                            bool check_loop_40 = true;
+                            (void)check_loop_40;
                             ZirModule* module = (ZirModule*)(((size_t)((set->programs[p])->modules) + ((size_t)(m) * sizeof(ZirModule))));
                             {
                                 int32_t i = 0;
-                                while (true) {
+                                while (ok != 0 && i < module->import_count) {
                                     {
-                                        bool check_loop_41 = ok != 0 && i < module->import_count;
-                                        if (!check_loop_41) {
-                                            break;
-                                        }
+                                        bool check_loop_41 = true;
+                                        (void)check_loop_41;
                                         ZirImport* import_local = (ZirImport*)(((size_t)(module->imports) + ((size_t)(i) * sizeof(ZirImport))));
                                         if ((int32_t)(((ZirImportKind)(import_local->kind))) != 1 && (int32_t)(((ZirImportKind)(import_local->kind))) != 2) {
                                             int32_t* value_29 = &(i);
@@ -4007,11 +3927,9 @@ load_check_module_parameters(ProgramSet* set)
                                         }
                                         int32_t known = zir_foreign_load__ModuleParametersBind(target, parameters, import_local->span, values, value_44);
                                         int32_t origin = 0;
-                                        while (true) {
-                                            bool check_loop_42 = origin < bound_count && bound[origin] != target;
-                                            if (!check_loop_42) {
-                                                break;
-                                            }
+                                        while (origin < bound_count && bound[origin] != target) {
+                                            bool check_loop_42 = true;
+                                            (void)check_loop_42;
                                             int32_t* value_45 = &(origin);
                                             int32_t value_46 = 0;
                                             {
@@ -4051,11 +3969,9 @@ load_check_module_parameters(ProgramSet* set)
                                                 }
                                                 if (value_62) {
                                                     int32_t k = 0;
-                                                    while (true) {
-                                                        bool check_loop_43 = zir_foreign_load__strcmp(values[k], (uint8_t*)(target->parameters[k]).value) == 0;
-                                                        if (!check_loop_43) {
-                                                            break;
-                                                        }
+                                                    while (zir_foreign_load__strcmp(values[k], (uint8_t*)(target->parameters[k]).value) == 0) {
+                                                        bool check_loop_43 = true;
+                                                        (void)check_loop_43;
                                                         int32_t* value_64 = &(k);
                                                         int32_t value_65 = 0;
                                                         {
@@ -4153,11 +4069,9 @@ load_early_target(LoadContext* context_local, ZirProgram* current, ZirImport* im
     int32_t total = 0;
     {
         int32_t p = -1;
-        while (true) {
-            bool check_loop_44 = p < context_local->set->count;
-            if (!check_loop_44) {
-                break;
-            }
+        while (p < context_local->set->count) {
+            bool check_loop_44 = true;
+            (void)check_loop_44;
             ZirProgram* value_0 = (void *)0;
             if (p < 0) {
                 value_0 = current;
@@ -4167,12 +4081,10 @@ load_early_target(LoadContext* context_local, ZirProgram* current, ZirImport* im
             ZirProgram* program = value_0;
             {
                 int32_t m = 0;
-                while (true) {
+                while (m < program->module_count) {
                     {
-                        bool check_loop_45 = m < program->module_count;
-                        if (!check_loop_45) {
-                            break;
-                        }
+                        bool check_loop_45 = true;
+                        (void)check_loop_45;
                         ZirModule* candidate = (ZirModule*)(((size_t)(program->modules) + ((size_t)(m) * sizeof(ZirModule))));
                         load_ParserArray1024_u8 stem = {0};
                         size_t length = 0;
@@ -4277,12 +4189,10 @@ load_early_target(LoadContext* context_local, ZirProgram* current, ZirImport* im
         (*value_44) = 0;
         {
             int32_t i = 0;
-            while (true) {
+            while (i < candidate_count) {
                 {
-                    bool check_loop_46 = i < candidate_count;
-                    if (!check_loop_46) {
-                        break;
-                    }
+                    bool check_loop_46 = true;
+                    (void)check_loop_46;
                     uint8_t* value_45 = (uint8_t*)(((size_t)((uint8_t*)(&(listing.items))) + ((size_t)(used) * sizeof(uint8_t))));
                     size_t value_46 = (size_t)(sizeof(load_ParserArray4096_u8)) - used;
                     uint8_t* value_47 = parse_types_ParserCString(StringLiteral("%s%s"));
@@ -4338,30 +4248,27 @@ load_condition_needs_open_layout(ZirModule* module, uint8_t* condition)
     {
         uint8_t* cursor = condition;
         while (true) {
+            uint8_t** value_0 = &(cursor);
+            uint8_t* value_1 = cursor;
+            uint8_t* value_2 = zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_83(value_1, parse_types_ParserCString(StringLiteral("size_of(")));
+            uint8_t* value_3 = (void *)0;
             {
-                uint8_t** value_0 = &(cursor);
-                uint8_t* value_1 = cursor;
-                uint8_t* value_2 = zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_83(value_1, parse_types_ParserCString(StringLiteral("size_of(")));
-                uint8_t* value_3 = (void *)0;
-                {
-                    uint8_t** value_5 = value_0;
-                    uint8_t* value_6 = value_2;
-                    uint8_t** value_7 = &(value_5[0]);
-                    (*value_7) = value_6;
-                    value_3 = value_6;
-                }
-                bool check_loop_47 = value_3 != (uint8_t*)(((void *)0));
-                if (!check_loop_47) {
-                    break;
-                }
+                uint8_t** value_5 = value_0;
+                uint8_t* value_6 = value_2;
+                uint8_t** value_7 = &(value_5[0]);
+                (*value_7) = value_6;
+                value_3 = value_6;
+            }
+            if (!(value_3 != (uint8_t*)(((void *)0)))) { break; }
+            {
+                bool check_loop_47 = true;
+                (void)check_loop_47;
                 uint8_t* start_local = (uint8_t*)(((size_t)(cursor) + ((size_t)(8LL) * sizeof(uint8_t))));
                 uint8_t* end_local = start_local;
                 int32_t depth = 1;
-                while (true) {
-                    bool check_loop_48 = end_local[0] != 0 && depth > 0;
-                    if (!check_loop_48) {
-                        break;
-                    }
+                while (end_local[0] != 0 && depth > 0) {
+                    bool check_loop_48 = true;
+                    (void)check_loop_48;
                     if ((int32_t)((int8_t)(end_local[0])) == 40) {
                         int32_t* value_8 = &(depth);
                         int32_t value_9 = 0;
@@ -4431,12 +4338,10 @@ load_condition_needs_import(uint8_t* condition, ZirImport* import_local, int32_t
     }
     {
         uint8_t* p = condition;
-        while (true) {
+        while (p[0] != 0) {
             {
-                bool check_loop_49 = p[0] != 0;
-                if (!check_loop_49) {
-                    break;
-                }
+                bool check_loop_49 = true;
+                (void)check_loop_49;
                 if ((int32_t)((int8_t)(p[0])) == 34 || (int32_t)((int8_t)(p[0])) == 39) {
                     uint8_t** value_0 = &(p);
                     uint8_t* value_1 = (void *)0;
@@ -4448,11 +4353,9 @@ load_condition_needs_import(uint8_t* condition, ZirImport* import_local, int32_t
                         value_1 = value_4;
                     }
                     uint8_t quote = value_1[0];
-                    while (true) {
-                        bool check_loop_50 = p[0] != 0 && (int32_t)((int8_t)(p[0])) != (int32_t)((int8_t)(quote));
-                        if (!check_loop_50) {
-                            break;
-                        }
+                    while (p[0] != 0 && (int32_t)((int8_t)(p[0])) != (int32_t)((int8_t)(quote))) {
+                        bool check_loop_50 = true;
+                        (void)check_loop_50;
                         if ((int32_t)((int8_t)(p[0])) == 92 && p[1] != 0) {
                             uint8_t** value_6 = &(p);
                             uint8_t* value_7 = (void *)0;
@@ -4507,10 +4410,9 @@ load_condition_needs_import(uint8_t* condition, ZirImport* import_local, int32_t
                 uint8_t* start_local = p;
                 while (true) {
                     bool value_31 = zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_82((int32_t)(p[0])) != 0;
-                    bool check_loop_51 = value_31 || (int32_t)((int8_t)(p[0])) == 95;
-                    if (!check_loop_51) {
-                        break;
-                    }
+                    if (!(value_31 || (int32_t)((int8_t)(p[0])) == 95)) { break; }
+                    bool check_loop_51 = true;
+                    (void)check_loop_51;
                     uint8_t** value_32 = &(p);
                     uint8_t* value_33 = (void *)0;
                     {
@@ -4523,11 +4425,9 @@ load_condition_needs_import(uint8_t* condition, ZirImport* import_local, int32_t
                     (void)value_33;
                 }
                 uint8_t* next = p;
-                while (true) {
-                    bool check_loop_52 = zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_84((int32_t)(next[0])) != 0;
-                    if (!check_loop_52) {
-                        break;
-                    }
+                while (zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_84((int32_t)(next[0])) != 0) {
+                    bool check_loop_52 = true;
+                    (void)check_loop_52;
                     uint8_t** value_38 = &(next);
                     uint8_t* value_39 = (void *)0;
                     {
@@ -4620,12 +4520,10 @@ load_early_resolve_imports(void* opaque, ZirProgram* program, ZirModule* module,
     int32_t need_open_layout = value_3;
     {
         int32_t i = 0;
-        while (true) {
+        while (i < module->import_count) {
             {
-                bool check_loop_53 = i < module->import_count;
-                if (!check_loop_53) {
-                    break;
-                }
+                bool check_loop_53 = true;
+                (void)check_loop_53;
                 ZirImport* import_local = (ZirImport*)(((size_t)(module->imports) + ((size_t)(i) * sizeof(ZirImport))));
                 if ((int32_t)(((ZirImportKind)(import_local->kind))) != 1 && (int32_t)(((ZirImportKind)(import_local->kind))) != 2) {
                     int32_t* value_4 = &(i);
@@ -4809,9 +4707,7 @@ load_ProgramsLoadWithDefines_in_context(ProgramSet* set, uint8_t* root, uint8_t*
     while (true) {
         {
             bool goto_done = true;
-            if (!goto_done) {
-                break;
-            }
+            (void)goto_done;
             profile_started = zir_foreign_load__ProfileStart();
             canonical_root = zir_foreign_load__CanonicalPath(root);
             canonical_paths = (void *)0;
@@ -4843,11 +4739,9 @@ load_ProgramsLoadWithDefines_in_context(ProgramSet* set, uint8_t* root, uint8_t*
             }
             {
                 int32_t i = 0;
-                while (true) {
-                    bool check_loop_55 = i < module_path_count;
-                    if (!check_loop_55) {
-                        break;
-                    }
+                while (i < module_path_count) {
+                    bool check_loop_55 = true;
+                    (void)check_loop_55;
                     uint8_t* directory = module_paths[i];
                     uint8_t* equals = zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_73(directory, 61);
                     bool value_12 = equals != (uint8_t*)(((void *)0)) && equals > directory;
@@ -4925,11 +4819,9 @@ load_ProgramsLoadWithDefines_in_context(ProgramSet* set, uint8_t* root, uint8_t*
             }
             {
                 int32_t i = 0;
-                while (true) {
-                    bool check_loop_56 = i < input_count;
-                    if (!check_loop_56) {
-                        break;
-                    }
+                while (i < input_count) {
+                    bool check_loop_56 = true;
+                    (void)check_loop_56;
                     LoadContext* value_42 = &(context_local);
                     uint8_t* value_43 = inputs[i];
                     uint8_t* value_44 = load_input_root(&(context_local), inputs[i], canonical_root);
@@ -4962,27 +4854,21 @@ load_ProgramsLoadWithDefines_in_context(ProgramSet* set, uint8_t* root, uint8_t*
             }
             {
                 int32_t p = 0;
-                while (true) {
-                    bool check_loop_57 = p < set->count;
-                    if (!check_loop_57) {
-                        break;
-                    }
+                while (p < set->count) {
+                    bool check_loop_57 = true;
+                    (void)check_loop_57;
                     {
                         int32_t m = 0;
-                        while (true) {
-                            bool check_loop_58 = m < (set->programs[p])->module_count;
-                            if (!check_loop_58) {
-                                break;
-                            }
+                        while (m < (set->programs[p])->module_count) {
+                            bool check_loop_58 = true;
+                            (void)check_loop_58;
                             ZirModule* module = (ZirModule*)(((size_t)((set->programs[p])->modules) + ((size_t)(m) * sizeof(ZirModule))));
                             {
                                 int32_t i = 0;
-                                while (true) {
+                                while (i < module->import_count) {
                                     {
-                                        bool check_loop_59 = i < module->import_count;
-                                        if (!check_loop_59) {
-                                            break;
-                                        }
+                                        bool check_loop_59 = true;
+                                        (void)check_loop_59;
                                         ZirImport* import_local = (ZirImport*)(((size_t)(module->imports) + ((size_t)(i) * sizeof(ZirImport))));
                                         bool value_58 = (int32_t)(((ZirImportKind)(import_local->kind))) != 1 && (int32_t)(((ZirImportKind)(import_local->kind))) != 2;
                                         bool value_59 = value_58;
@@ -5082,11 +4968,9 @@ load_ProgramsLoadWithDefines_in_context(ProgramSet* set, uint8_t* root, uint8_t*
     zir_loop_break_1: ;
     {
         int32_t i = 0;
-        while (true) {
-            bool check_loop_60 = i < module_path_count;
-            if (!check_loop_60) {
-                break;
-            }
+        while (i < module_path_count) {
+            bool check_loop_60 = true;
+            (void)check_loop_60;
             if (canonical_paths != (uint8_t**)(((void *)0))) {
                 zir_encoded_foreign_ce0eecad70f271e9____ziran_foreign_70((void*)(canonical_paths[i]));
             }

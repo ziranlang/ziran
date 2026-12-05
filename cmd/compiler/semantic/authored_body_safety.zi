@@ -1,0 +1,251 @@
+// Loaded by authored_body. A body containing only scalar storage has no
+// ownership transfer, borrowed view or resource cleanup. This proof still
+// requires complete expression/control/cleanup coverage and a closed set of
+// checked direct calls. Other value representations keep their obligations.
+#scope_export
+BodySafetyFact :: struct { procedure: s32; specialization: s32; guard: s32 }
+BodySafetyReport :: struct { checked: Vec(BodySafetyFact); pending: bool }
+DisposeBodySafetyReport :: (report: *BodySafetyReport) {
+    VecFree(report.checked); report.pending = false
+}
+
+#scope_file
+BodySafetyDependency :: struct { caller: s64; procedure: s32; specialization: s32; guard: s32 }
+BodySafetyWithout :: (graph: *Graph, guard: s32, excluded: s32) -> s32 {
+    return Decisions.All(*graph.environment.boolean, guard, Decisions.Not(*graph.environment.boolean, excluded))
+}
+BodySafetyScalar :: (graph: *Graph, type: s32) -> bool {
+    if !Types.Valid(*graph.types, type) { return false }
+    node := graph.types.nodes[type]
+    if node.kind == .Results {
+        for index: 0..node.count - 1 {
+            if !BodySafetyScalar(graph, Types.Child(*graph.types, type, index)) { return false }
+        }
+        return true
+    }
+    if node.kind != .Builtin { return false }
+    kind := cast(Types.Builtin)node.identity
+    return kind <= .Float64 || kind == .IntegerLiteral || kind == .RealLiteral ||
+        kind == .OperatingSystem || kind == .CpuArchitecture || kind == .TargetBackend
+}
+BodySafetySignature :: (graph: *Graph, type: s32) -> bool {
+    if !Types.Valid(*graph.types, type) { return false }
+    node := graph.types.nodes[type]
+    if node.kind != .Procedure || node.procedure_flags != 0 { return false }
+    for index: 0..node.count - 1 {
+        if !BodySafetyScalar(graph, Types.Child(*graph.types, type, index)) { return false }
+    }
+    return true
+}
+BodySafetyBinding :: (graph: *Graph, value: Bound) -> bool {
+    // Types and module namespaces have no runtime storage. Procedure values
+    // need a separate environment/escape proof even with scalar signatures.
+    return value.category == .Type || value.category == .Module ||
+        value.category == .Value && BodySafetyScalar(graph, value.type)
+}
+BodySafetyStorage :: (graph: *Graph, values: *Result, guard: *s32) {
+    if values.pending { guard.* = 0; return }
+    for value: values.values[:] {
+        if !BodySafetyBinding(graph, value) { guard.* = BodySafetyWithout(graph, guard.*, value.guard) }
+    }
+}
+BodySafetyLocals :: (graph: *Graph, body: BodyReferenceFact, guard: *s32) -> bool {
+    identity := graph.procedures[body.procedure]
+    source := Source(graph, identity.instance)
+    node := source.functions[identity.function - 1]
+    signatures: Result
+    defer DisposeResult(*signatures)
+    if !BindSignature(graph, *signatures, identity.instance, identity.function, body.guard, body.specialization) { return false }
+    if signatures.pending { guard.* = 0; return true }
+    for value: signatures.values[:] {
+        if !BodySafetySignature(graph, value.target) { guard.* = BodySafetyWithout(graph, guard.*, value.guard) }
+    }
+    // An unused declaration may own storage without producing an expression
+    // fact. Inspect each binding, including inferred and discarded results.
+    for statement: 0..node.syntax.stmt_count - 1 {
+        syntax := node.syntax.stmts[statement]
+        metadata := node.statements[statement]
+        active := Environment.MaskGuard(graph.environment, identity.instance, metadata.guard, body.guard)
+        if active < 0 { return Fail(graph, syntax.span, "source safety requires bound statement guards") }
+        if active == 0 { continue }
+        if syntax.kind == .PROCEDURE || syntax.kind == .DEFER && syntax.cleanup_kind == .UNUSED {
+            guard.* = BodySafetyWithout(graph, guard.*, active); continue
+        }
+        if syntax.kind != .DECL { continue }
+        site := Site.{instance = identity.instance, function = identity.function, owner = identity.function,
+            statement = statement, depth = metadata.lexical_depth, guard = active, specialization = body.specialization}
+        found := false
+        for symbol, index: graph.environment.symbols[:] {
+            if symbol.instance != identity.instance || symbol.parent_function != identity.function ||
+                symbol.statement != statement || symbol.kind != .Local { continue }
+            values: Result
+            defer DisposeResult(*values)
+            found = true
+            if !BindSymbol(graph, *values, cast(s32)index, active, specialization = body.specialization) { return false }
+            BodySafetyStorage(graph, *values, guard)
+        }
+        if !found {
+            values: Result
+            defer DisposeResult(*values)
+            if !BindLocalDeclaration(graph, *values, site, statement) { return false }
+            BodySafetyStorage(graph, *values, guard)
+        }
+    }
+    return Healthy(graph, node.syntax.span)
+}
+BodySafetyMutation :: (graph: *Graph, body: BodyReferenceFact, obligation: Obligation) -> s32 {
+    identity := graph.procedures[body.procedure]
+    site := obligation.site
+    if site.instance != identity.instance || site.function != identity.function || site.owner != identity.function ||
+        site.statement < 0 || site.module_scope || site.compile_time_condition || site.specialization != body.specialization { return 0 }
+    syntax := Expressions(graph, obligation.site)
+    if obligation.index < 0 || obligation.index >= syntax.expr_count { return 0 }
+    node := syntax.exprs[obligation.index]
+    checked: s32 = 0
+    for fact: graph.facts[body.first_fact:body.end_fact] {
+        if fact.expression != obligation.index || !SameSite(fact.site, obligation.site) { continue }
+        value := fact.binding
+        if value.category == .Value && value.writable && BodySafetyScalar(graph, value.type) &&
+            node.kind == .IDENT && value.symbol >= 0 && IR.CText(node.name) == graph.environment.symbols[value.symbol].name {
+            checked = Decisions.Any(*graph.environment.boolean, checked, value.guard)
+        }
+    }
+    return Decisions.All(*graph.environment.boolean, checked, obligation.site.guard)
+}
+BodySafetyCallee :: (graph: *Graph, body: BodyReferenceFact, fact: Fact) -> s32 {
+    syntax := Expressions(graph, fact.site)
+    checked: s32 = 0
+    for call: graph.calls[body.first_call:body.end_call] {
+        if !SameSite(call.site, fact.site) || call.binding.category != .Procedure ||
+            call.binding.target != fact.binding.target || call.binding.specialization != fact.binding.specialization ||
+            syntax.exprs[call.expression].left != fact.expression { continue }
+        checked = Decisions.Any(*graph.environment.boolean, checked, call.binding.guard)
+    }
+    return checked
+}
+BodySafetyLocal :: (graph: *Graph, body: BodyReferenceFact, checked: *s32,
+    dependencies: *Vec(BodySafetyDependency), caller: s64) -> bool {
+    checked.* = 0
+    if body.external || !body.structure_complete || body.incomplete_guard != 0 ||
+        !body.result_exits_checked || !body.capture_coverage || !body.execution_complete { return true }
+    identity := graph.procedures[body.procedure]
+    node := Source(graph, identity.instance).functions[identity.function - 1]
+    if node.parent_function != 0 { return true }
+    if body.first_fact < 0 || body.end_fact < body.first_fact || body.end_fact > graph.facts.count ||
+        body.first_call < 0 || body.end_call < body.first_call || body.end_call > graph.calls.count {
+        return Fail(graph, node.syntax.span, "source safety has invalid body fact ranges")
+    }
+    checked.* = body.guard
+    if !BodySafetyLocals(graph, body, checked) { return false }
+    for fact: graph.facts[body.first_fact:body.end_fact] {
+        active := Decisions.All(*graph.environment.boolean, body.guard, fact.binding.guard)
+        if BodySafetyBinding(graph, fact.binding) { continue }
+        if fact.binding.category == .Procedure { active = BodySafetyWithout(graph, active, BodySafetyCallee(graph, body, fact)) }
+        checked.* = BodySafetyWithout(graph, checked.*, active)
+    }
+    for constraint: graph.constraints[:] {
+        if constraint.site.instance == identity.instance && constraint.site.function == identity.function &&
+            constraint.site.specialization == body.specialization { checked.* = BodySafetyWithout(graph, checked.*, constraint.site.guard) }
+    }
+    for obligation: graph.obligations[:] {
+        if obligation.site.instance != identity.instance || obligation.site.function != identity.function ||
+            obligation.site.specialization != body.specialization || obligation.kind == .Body { continue }
+        active := obligation.site.guard
+        if obligation.kind == .Mutation { active = BodySafetyWithout(graph, active, BodySafetyMutation(graph, body, obligation)) }
+        checked.* = BodySafetyWithout(graph, checked.*, active)
+    }
+    // Every ordinary call must have a typed invocation, not merely a scalar
+    // return type. Intrinsic scalar operations have no CallTarget record.
+    for call: graph.calls[body.first_call:body.end_call] {
+        coverage: s32 = 0
+        // Invocation records are interned. A previous expression visit may
+        // own the record, so an append range cannot establish call coverage.
+        for invocation: graph.invocations[:] {
+            if !SameSite(invocation.site, call.site) || invocation.expression != call.expression ||
+                invocation.callee.category != .Procedure || call.binding.category != .Procedure ||
+                invocation.callee.target != call.binding.target || invocation.callee.specialization != call.binding.specialization { continue }
+            active := Decisions.All(*graph.environment.boolean, call.binding.guard, invocation.guard)
+            scalar := BodySafetySignature(graph, invocation.signature)
+            for argument: graph.invocation_arguments[invocation.first_argument:invocation.first_argument + invocation.argument_count] {
+                if argument.binding.category != .Value || !BodySafetyScalar(graph, argument.binding.type) { scalar = false }
+            }
+            if !scalar { checked.* = BodySafetyWithout(graph, checked.*, active); continue }
+            coverage = Decisions.Any(*graph.environment.boolean, coverage, invocation.guard)
+            if active != 0 && !VecPush(dependencies.*, BodySafetyDependency.{caller, invocation.callee.target, invocation.specialization, active}) {
+                return Fail(graph, node.syntax.span, "cannot retain source body safety dependencies")
+            }
+        }
+        checked.* = BodySafetyWithout(graph, checked.*, BodySafetyWithout(graph, call.binding.guard, coverage))
+    }
+    return Healthy(graph, node.syntax.span)
+}
+
+#scope_export
+BodySafetyCoverage :: (graph: *Graph, report: *BodySafetyReport, procedure: s32, specialization: s32) -> s32 {
+    guard: s32 = 0
+    for fact: report.checked[:] {
+        if fact.procedure == procedure && fact.specialization == specialization {
+            guard = Decisions.Any(*graph.environment.boolean, guard, fact.guard)
+        }
+    }
+    return guard
+}
+
+// Check scalar storage and mutations as a closed call graph, including recursive
+// components. Shrinking guards propagates an unresolved callee back through
+// every caller; recursion itself neither proves nor requires termination.
+CheckReferencedBodySafety :: (graph: *Graph, bodies: *BodyReferenceReport, report: *BodySafetyReport) -> bool {
+    empty: IR.ZirSourceSpan
+    if bodies.graph != graph || report.checked.count != 0 || report.pending {
+        return Fail(graph, empty, "invalid source body safety request")
+    }
+    if !Healthy(graph, empty) { return false }
+    if !bodies.traversal_complete || bodies.pending { report.pending = true; return true }
+    dependencies: Vec(BodySafetyDependency)
+    defer VecFree(dependencies)
+    invocation_count := graph.invocations.count
+    for body, index: bodies.bodies[:] {
+        guard: s32
+        if !BodySafetyLocal(graph, body, *guard, *dependencies, index) { return false }
+        if !VecPush(report.checked, BodySafetyFact.{body.procedure, body.specialization, guard}) {
+            return Fail(graph, empty, "cannot retain source body safety coverage")
+        }
+    }
+    // Rebinding declarations must not introduce a call omitted from the
+    // expression/cleanup graph used by this proof.
+    if graph.invocations.count != invocation_count {
+        report.pending = true; unused VecResize(report.checked, 0); return true
+    }
+    changed := true
+    while changed {
+        changed = false
+        for dependency: dependencies[:] {
+            guard := report.checked[dependency.caller].guard
+            if guard == 0 { continue }
+            coverage := BodySafetyCoverage(graph, report, dependency.procedure, dependency.specialization)
+            guard = BodySafetyWithout(graph, guard, BodySafetyWithout(graph, dependency.guard, coverage))
+            if guard != report.checked[dependency.caller].guard { report.checked[dependency.caller].guard = guard; changed = true }
+        }
+    }
+    // Publish only the proved portions of Body and bare scalar Mutation
+    // obligations. All other kinds, and every uncovered partition, survive.
+    retained: s64 = 0
+    for obligation: graph.obligations[:] {
+        coverage: s32 = 0
+        if obligation.kind == .Body {
+            coverage = BodySafetyCoverage(graph, report, obligation.index, obligation.site.specialization)
+        } else if obligation.kind == .Mutation {
+            for body, index: bodies.bodies[:] {
+                active := BodySafetyMutation(graph, body, obligation)
+                coverage = Decisions.Any(*graph.environment.boolean, coverage,
+                    Decisions.All(*graph.environment.boolean, active, report.checked[index].guard))
+            }
+        }
+        obligation.site.guard = BodySafetyWithout(graph, obligation.site.guard, coverage)
+        if obligation.site.guard == 0 { continue }
+        if obligation.kind == .Body || obligation.kind == .Mutation { report.pending = true }
+        graph.obligations[retained] = obligation; retained += 1
+    }
+    unused VecResize(graph.obligations, retained)
+    return Healthy(graph, empty)
+}

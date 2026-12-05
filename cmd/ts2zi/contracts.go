@@ -286,7 +286,7 @@ func (l *lowerer) lowerContractCall(node *ast.Node, name string) string {
 	case "modify":
 		return l.fail(node, "contract.modify", "modify must be the first statement of a generic procedure")
 	case "nativeDefined":
-		return l.fail(node, "contract.condition", "nativeDefined must appear in a compile-time if condition")
+		return l.fail(node, "contract.condition", "nativeDefined requires a compile-time if condition or a module const initializer")
 	case "nativeUnreachable":
 		return l.fail(node, "contract.unreachable", "nativeUnreachable requires a standalone statement")
 	case "nativeZero":
@@ -320,46 +320,107 @@ func (l *lowerer) lowerContractCall(node *ast.Node, name string) string {
 	return l.fail(node, "contract.call", "invalid arguments to checked native contract "+name)
 }
 
+// A build guard is closed over checked contracts, boolean literals and module
+// constants built from them. Runtime values must never enter a native #if.
+type compileConditionBinding struct {
+	value  string
+	marked bool
+	active bool
+}
+
 func (l *lowerer) compileCondition(node *ast.Node) (string, bool) {
+	return l.compileConditionWithBindings(node, make(map[*ast.Symbol]compileConditionBinding))
+}
+
+func (l *lowerer) compileConditionWithBindings(node *ast.Node, bindings map[*ast.Symbol]compileConditionBinding) (string, bool) {
 	switch node.Kind {
 	case ast.KindTrueKeyword:
 		return "true", false
 	case ast.KindFalseKeyword:
 		return "false", false
 	case ast.KindParenthesizedExpression:
-		return l.compileCondition(node.Expression())
+		return l.compileConditionWithBindings(node.Expression(), bindings)
+	case ast.KindIdentifier, ast.KindPropertyAccessExpression:
+		name := node
+		if node.Kind == ast.KindPropertyAccessExpression {
+			name = node.Name()
+		}
+		symbol := l.check.GetSymbolAtLocation(name)
+		if symbol != nil && symbol.Flags()&ast.SymbolFlagsAlias != 0 {
+			symbol = l.check.GetAliasedSymbol(symbol)
+		}
+		if symbol == nil || len(symbol.Declarations()) != 1 {
+			return "", false
+		}
+		if binding, ok := bindings[symbol]; ok {
+			if binding.active {
+				return "", false
+			}
+			if binding.value != "" && binding.marked {
+				return l.expression(node), true
+			}
+			return binding.value, binding.marked
+		}
+		declaration := symbol.Declarations()[0]
+		if declaration.Kind != ast.KindVariableDeclaration || declaration.Initializer() == nil ||
+			declaration.Parent.Kind != ast.KindVariableDeclarationList || declaration.Parent.Flags&ast.NodeFlagsConst == 0 ||
+			declaration.Parent.Parent.Kind != ast.KindVariableStatement || declaration.Parent.Parent.Parent.Kind != ast.KindSourceFile {
+			return "", false
+		}
+		bindings[symbol] = compileConditionBinding{active: true}
+		value, marked := l.compileConditionWithBindings(declaration.Initializer(), bindings)
+		bindings[symbol] = compileConditionBinding{value: value, marked: marked}
+		if value == "" {
+			return "", marked
+		}
+		if marked {
+			return l.expression(node), true
+		}
+		// Ordinary boolean constants remain ordinary storage when imported.
+		// Inline their closed value instead of reading that storage in #if.
+		return value, false
 	case ast.KindPrefixUnaryExpression:
 		unary := node.AsPrefixUnaryExpression()
 		if unary.Operator == ast.KindExclamationToken {
-			if inner, marked := l.compileCondition(unary.Operand); inner != "" || marked {
+			if inner, marked := l.compileConditionWithBindings(unary.Operand, bindings); inner != "" || marked {
 				return "(!(" + inner + "))", marked
 			}
 		}
 	case ast.KindCallExpression:
-		if l.contractName(node.Expression()) == "nativeDefined" {
+		if l.contractName(ast.SkipParentheses(node.Expression())) == "nativeDefined" {
 			args := node.Arguments()
 			if len(args) != 1 || args[0].Kind != ast.KindStringLiteral || !compileSymbol(args[0].Text()) {
 				return l.fail(node, "contract.defined", "nativeDefined requires a literal native define name"), true
 			}
-			return "#defined(" + args[0].Text() + ")", true
+			// Native #defined returns integer 0 or 1; the TS contract is bool.
+			return "(#defined(" + args[0].Text() + ") != 0)", true
 		}
 	case ast.KindBinaryExpression:
 		binary := node.AsBinaryExpression()
+		operator := ""
 		switch binary.OperatorToken.Kind {
 		case ast.KindEqualsEqualsEqualsToken, ast.KindExclamationEqualsEqualsToken:
 			if test, matched := l.compileEnumComparison(binary.Left, binary.Right, binary.OperatorToken.Kind); matched {
 				return test, true
 			}
-			return l.compileEnumComparison(binary.Right, binary.Left, binary.OperatorToken.Kind)
-		case ast.KindAmpersandAmpersandToken, ast.KindBarBarToken:
-			left, leftMarked := l.compileCondition(binary.Left)
-			right, rightMarked := l.compileCondition(binary.Right)
+			if test, matched := l.compileEnumComparison(binary.Right, binary.Left, binary.OperatorToken.Kind); matched {
+				return test, true
+			}
+			operator = " == "
+			if binary.OperatorToken.Kind == ast.KindExclamationEqualsEqualsToken {
+				operator = " != "
+			}
+		case ast.KindAmpersandAmpersandToken:
+			operator = " && "
+		case ast.KindBarBarToken:
+			operator = " || "
+		}
+		if operator != "" {
+			left, leftMarked := l.compileConditionWithBindings(binary.Left, bindings)
+			right, rightMarked := l.compileConditionWithBindings(binary.Right, bindings)
 			marked := leftMarked || rightMarked
 			if left != "" && right != "" {
-				if binary.OperatorToken.Kind == ast.KindAmpersandAmpersandToken {
-					return "(" + left + " && " + right + ")", marked
-				}
-				return "(" + left + " || " + right + ")", marked
+				return "(" + left + operator + right + ")", marked
 			}
 			if marked {
 				return l.fail(node, "contract.condition", "compile-time guards require compile-time operands"), true
@@ -367,6 +428,18 @@ func (l *lowerer) compileCondition(node *ast.Node) (string, bool) {
 		}
 	}
 	return "", false
+}
+
+func (l *lowerer) lowerCompileBinding(declaration *ast.Node, allowed bool) bool {
+	if !allowed || declaration.Name().Kind != ast.KindIdentifier || declaration.Initializer() == nil {
+		return false
+	}
+	value, marked := l.compileCondition(declaration.Initializer())
+	if !marked {
+		return false
+	}
+	l.line(declaration, l.declaredName(declaration.Name())+" :: "+value+";")
+	return true
 }
 
 func (l *lowerer) compileEnumComparison(value, member *ast.Node, operator ast.Kind) (string, bool) {

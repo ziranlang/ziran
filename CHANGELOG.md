@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Native TypeScript module constants retain checked build guards and their
+  aliases across imports. Boolean comparisons compose with native build
+  conditions, and `nativeDefined` retains its boolean type in constants.
+  Runtime values still cannot enter a compile-time guard.
+
 - Internal guarded-source analysis retains canonical size, alignment and field
   offsets for each configuration of concrete records, unions, enums, arrays
   and generic applications. Capacity arithmetic retains guarded alternatives

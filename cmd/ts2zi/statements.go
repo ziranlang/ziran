@@ -234,7 +234,8 @@ func (l *lowerer) variableList(list *ast.Node, global bool) {
 		return
 	}
 	for _, decl := range list.AsVariableDeclarationList().Declarations.Nodes {
-		if l.lowerRunBinding(decl, global && list.Flags&ast.NodeFlagsConst != 0) {
+		if l.lowerRunBinding(decl, global && list.Flags&ast.NodeFlagsConst != 0) ||
+			l.lowerCompileBinding(decl, global && list.Flags&ast.NodeFlagsConst != 0) {
 			continue
 		}
 		if l.closureValues {

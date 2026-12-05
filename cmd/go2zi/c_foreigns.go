@@ -13,7 +13,9 @@ import (
 	"strings"
 )
 
-const cForeignPreamble = "#ifndef _GNU_SOURCE\n#define _GNU_SOURCE\n#endif\n#include <stdint.h>\n#include <stddef.h>\n#include <stdbool.h>\n#include <stdlib.h>\n#include <string.h>\n#include <stdio.h>\n#define ZIR_C_STRINGIFY_(x) #x\n#define ZIR_C_STRINGIFY(x) ZIR_C_STRINGIFY_(x)\n#define ZIR_C_ASM_NAME(symbol) ZIR_C_STRINGIFY(__USER_LABEL_PREFIX__) symbol\n"
+const cSymbolPreamble = "#define ZIR_C_STRINGIFY_(x) #x\n#define ZIR_C_STRINGIFY(x) ZIR_C_STRINGIFY_(x)\n#define ZIR_C_ASM_NAME(symbol) ZIR_C_STRINGIFY(__USER_LABEL_PREFIX__) symbol\n"
+
+const cForeignPreamble = "#ifndef _GNU_SOURCE\n#define _GNU_SOURCE\n#endif\n#include <stdint.h>\n#include <stddef.h>\n#include <stdbool.h>\n#include <stdlib.h>\n#include <string.h>\n#include <stdio.h>\n" + cSymbolPreamble
 
 var cForeignStatic = regexp.MustCompile(`^static ([A-Za-z_][A-Za-z0-9_]*\**) zirCall_([A-Za-z0-9_]+)\(([^\n]*)\) \{ (?:return \([^\n()]+\))?([A-Za-z_][A-Za-z0-9_]*)\(([^\n;]*)\); \}\n`)
 var cForeignExtern = regexp.MustCompile(`^extern ([A-Za-z_][A-Za-z0-9_]*\**) zirNative_([A-Za-z0-9_]+)\(([^\n]*)\) __asm__\(ZIR_C_ASM_NAME\("([A-Za-z_][A-Za-z0-9_]*)"\)\);\n`)

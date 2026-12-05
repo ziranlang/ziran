@@ -308,7 +308,7 @@ func (c *converter) prepareCallbacks(files []*ast.File) error {
 				preamble = spec.Doc.Text()
 			}
 		}
-		prefix := "#include <stdint.h>\n#include <stddef.h>\n#include <stdbool.h>\n"
+		prefix := "#include <stdint.h>\n#include <stddef.h>\n#include <stdbool.h>\n" + cSymbolPreamble
 		if !strings.HasPrefix(preamble, prefix) {
 			return c.unsupported(f, "unrecognized exported C callback preamble")
 		}

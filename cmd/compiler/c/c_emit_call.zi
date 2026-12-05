@@ -99,13 +99,22 @@ OwnedCallField :: (e: *Emitter, record: *IR.ZirType, wanted: *u8, out: *u8, size
 GoCallbackName :: (module: *IR.ZirModule, name: *u8, source_path: *u8, out: *u8, size: usize) {
     owner: *IR.ZirModule = null
     function: *IR.ZirFunction = null
-    if CResolveFunctionAt(module, name, source_path, *owner, *function) != 1 || function == null {
-        Diagnostic(module.span, CStr("zir_go.callback"), CStr("cannot resolve C callback target: %s"), name)
-        exit(1)
-    }
+    resolved := CResolveFunctionAt(module, name, source_path, *owner, *function)
     native: [256]u8
-    CNativeFunctionName(owner, function, *native[0], 256)
-    CheckFormat(snprintf(out, size, CStr("zirC_callback_%s"), *native[0]), size)
+    if resolved == 1 && function != null {
+        CNativeFunctionName(owner, function, *native[0], 256)
+        CheckFormat(snprintf(out, size, CStr("zirC_callback_%s"), *native[0]), size)
+        return
+    }
+    foreign: *IR.ZirImport = null
+    if resolved == 0 && ResolveForeignImportAt(module, name, source_path, *owner, *foreign) == 1 &&
+       foreign.extern_kind == .C && foreign.is_data == 0 {
+        NativeCForeignName(owner, foreign, *native[0], 256)
+        CheckFormat(snprintf(out, size, CStr("zirC_foreign_%s"), *native[0]), size)
+        return
+    }
+    Diagnostic(module.span, CStr("zir_go.callback"), CStr("cannot resolve C callback target: %s"), name)
+    exit(1)
 }
 
 #scope_file

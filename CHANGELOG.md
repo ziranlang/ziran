@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Internal guarded lookup gives ordinary procedures precedence over foreign
+  declarations under their exact source conditions, including imported names,
+  procedure values and loaded-file visibility. Foreign ABI and effect proofs
+  remain separate work; complete checked-source export is unfinished.
+
 - SHA-256 expands its scheduled scalar assembly at compile time from one round
   description, preserving the original assembly bytes. Native encoders and
   machine verifiers share type-layout, scalar and relocation rules. Together

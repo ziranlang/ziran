@@ -217,6 +217,9 @@ runs natively.
   bindings without claiming implementation symbols. Source order survives deep
   copy and private parser caches; malformed pool links and load boundaries are
   rejected. The report is not a checked export certificate.
+  Ordinary names precede the foreign namespace under their exact guards,
+  including procedure values, imports, file-private loads and cycles; foreign
+  declarations cannot make an otherwise invalid ordinary call type-check.
   Quantified record declarations, enum attributes, generic/foreign overload
   sets, foreign implementation exports, laws and resource-bearing globals still
   require proofs independent of an empty body worklist.

@@ -97,36 +97,97 @@ static int is_void(const char *tag) {
     return 0;
 }
 
+static const char *const attributes[SEM_KEY_COUNT] = {
+    [SEM_ID] = "id", [SEM_ROLE] = "role", [SEM_HREF] = "href",
+    [SEM_FOR] = "for", [SEM_ALT] = "alt", [SEM_TITLE] = "title",
+    [SEM_ARIA_LABEL] = "aria-label", [SEM_ARIA_LABELLEDBY] = "aria-labelledby",
+    [SEM_ARIA_DESCRIBEDBY] = "aria-describedby", [SEM_ARIA_DETAILS] = "aria-details",
+    [SEM_ARIA_DISABLED] = "aria-disabled", [SEM_ARIA_CHECKED] = "aria-checked",
+    [SEM_ARIA_EXPANDED] = "aria-expanded", [SEM_ARIA_SELECTED] = "aria-selected",
+    [SEM_ARIA_REQUIRED] = "aria-required", [SEM_ARIA_HIDDEN] = "aria-hidden",
+    [SEM_ARIA_CONTROLS] = "aria-controls", [SEM_ARIA_OWNS] = "aria-owns",
+    [SEM_ARIA_ACTIVEDESCENDANT] = "aria-activedescendant", [SEM_VALUE] = "value",
+    [SEM_PLACEHOLDER] = "placeholder", [SEM_NAME] = "name", [SEM_TYPE] = "type",
+    [SEM_TARGET] = "target", [SEM_REL] = "rel", [SEM_LANG] = "lang",
+    [SEM_LEVEL] = "aria-level", [SEM_VALUENOW] = "aria-valuenow",
+    [SEM_VALUEMIN] = "aria-valuemin", [SEM_VALUEMAX] = "aria-valuemax",
+    [SEM_VALUETEXT] = "aria-valuetext", [SEM_LIVE] = "aria-live",
+    [SEM_CURRENT] = "aria-current", [SEM_PRESSED] = "aria-pressed",
+    [SEM_ORIENTATION] = "aria-orientation", [SEM_READONLY] = "readonly",
+    [SEM_DISABLED] = "disabled", [SEM_CHECKED] = "checked", [SEM_REQUIRED] = "required",
+};
+
+static int boolean_attribute(int key) {
+    return key == SEM_READONLY || key == SEM_DISABLED || key == SEM_CHECKED || key == SEM_REQUIRED;
+}
+
+static int boolean_value(int key) {
+    return boolean_attribute(key) || (key >= SEM_ARIA_DISABLED && key <= SEM_ARIA_HIDDEN);
+}
+
+static int dynamic_text(const Node *node) {
+    return node->nslots && (node->kind == NODE_TEXT || !node->nkids);
+}
+
 static int has_binding(const Node *node) {
-    return node->nslots || node->when_len || node->event != EVENT_ENTRY;
+    if (dynamic_text(node) || node->when_len || node->event != EVENT_ENTRY) return 1;
+    for (int i = 0; i < node->nsem; i++) if (node->sem[i].type == SEM_CODE) return 1;
+    return 0;
+}
+
+static void semantic(FILE *out, Bundle *b, const SemAttr *a) {
+    if (a->key >= SEM_KEY_COUNT || !attributes[a->key]) bundle_fatal("unknown semantic attribute");
+    int value = a->type == SEM_CODE
+        ? bundle_eval(b, b->whenpool + a->code_off, a->code_len) : a->int_value;
+    if (boolean_attribute(a->key)) {
+        if (a->type == SEM_STRING) bundle_fatal("invalid boolean attribute");
+        if (value) fprintf(out, " %s", attributes[a->key]);
+        return;
+    }
+    fprintf(out, " %s=\"", attributes[a->key]);
+    if (a->type == SEM_STRING) html(out, a->str);
+    else if (boolean_value(a->key)) fputs(value ? "true" : "false", out);
+    else fprintf(out, "%d", value);
+    fputc('"', out);
 }
 
 static void element(FILE *out, Bundle *b, int id) {
     Node *n = &b->node[id];
+    if (n->kind == NODE_TEXT) {
+        if (dynamic_text(n)) fprintf(out, "<!--tao:text:%d-->", id);
+        text(out, b, n);
+        if (dynamic_text(n)) fputs("<!--/tao:text-->", out);
+        return;
+    }
     const char *tag = tags[n->tag - 1];
     if (!strcmp(tag, "html") || !strcmp(tag, "body"))
         bundle_fatal("nested <%s> document wrappers are not supported", tag);
-    if (n->nslots && !strcmp(tag, "textarea"))
-        bundle_fatal("dynamic textarea values are not supported");
+    if (n->nslots && (!strcmp(tag, "textarea") || !strcmp(tag, "input")))
+        bundle_fatal("dynamic <%s> values are not supported", tag);
     fprintf(out, "<%s data-tao-style=\"%d\"", tag, n->style_id);
     if (has_binding(n)) fprintf(out, " data-tao=\"%d\"", id);
     if (n->when_len && !bundle_eval(b, b->whenpool + n->when_off, n->when_len))
         fputs(" hidden", out);
-    if (!strcmp(tag, "button")) fputs(" type=\"button\"", out);
-    if (!strcmp(tag, "input")) {
-        fputs(" value=\"", out);
-        text(out, b, n);
-        fputc('"', out);
+    int has_type = 0, has_value = 0;
+    for (int i = 0; i < n->nsem; i++) {
+        has_type |= n->sem[i].key == SEM_TYPE;
+        has_value |= n->sem[i].key == SEM_VALUE;
+        semantic(out, b, &n->sem[i]);
+    }
+    if (!strcmp(tag, "button") && !has_type) fputs(" type=\"button\"", out);
+    if (!strcmp(tag, "input") && !has_value && *n->text) {
+        fputs(" value=\"", out); text(out, b, n); fputc('"', out);
     }
     fputc('>', out);
     if (is_void(tag)) {
-        if (n->nkids || (n->nslots && !strcmp(tag, "input")))
-            bundle_fatal("unsupported children or dynamic value on <%s>", tag);
+        if (n->nkids) bundle_fatal("unsupported children on <%s>", tag);
         return;
     }
-    if (n->nslots) fprintf(out, "<!--tao:text:%d-->", id);
-    text(out, b, n);
-    if (n->nslots) fputs("<!--/tao:text-->", out);
+    if (!n->nkids) {
+        if (dynamic_text(n)) fprintf(out, "<!--tao:text:%d-->", id);
+        text(out, b, n);
+        if (dynamic_text(n)) fputs("<!--/tao:text-->", out);
+    }
     for (int i = 0; i < n->nkids; i++) element(out, b, n->kids[i]);
     fprintf(out, "</%s>", tag);
 }
@@ -147,7 +208,7 @@ static void css(FILE *out, Bundle *b) {
         fputs("}\n", out);
     }
     for (int i = 0; i < b->nstyle; i++) {
-        const TaoStyle *s = &b->style[i];
+        const Style *s = &b->style[i];
         fprintf(out, "[data-tao-style=\"%d\"]{", i);
         if (s->flags & STYLE_MARGIN)
             fprintf(out, "margin:%dpx %dpx %dpx %dpx;", s->margin[0], s->margin[1], s->margin[2], s->margin[3]);
@@ -208,7 +269,7 @@ static void script(FILE *out, Bundle *b) {
         const Node *n = &b->node[i];
         if (!has_binding(n)) continue;
         fprintf(out, "%s{id:%d", count++ ? "," : "", i);
-        if (n->nslots) {
+        if (dynamic_text(n)) {
             fputs(",text:", out);
             json(out, n->text);
             fputs(",slots:", out);
@@ -218,6 +279,20 @@ static void script(FILE *out, Bundle *b) {
             fputs(",when:", out);
             bytes(out, b->whenpool + n->when_off, n->when_len);
         }
+        fputs(",attributes:[", out);
+        int attrs = 0;
+        for (int j = 0; j < n->nsem; j++) {
+            const SemAttr *a = &n->sem[j];
+            if (a->type != SEM_CODE) continue;
+            fprintf(out, "%s{name:", attrs++ ? "," : "");
+            json(out, attributes[a->key]);
+            fprintf(out, ",boolean:%s,flag:%s,code:",
+                boolean_attribute(a->key) ? "true" : "false",
+                boolean_value(a->key) ? "true" : "false");
+            bytes(out, b->whenpool + a->code_off, a->code_len);
+            fputc('}', out);
+        }
+        fputc(']', out);
         if (n->event != EVENT_ENTRY) fprintf(out, ",event:%d,arg:%d", n->event, n->arg);
         fputc('}', out);
     }

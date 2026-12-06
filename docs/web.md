@@ -45,16 +45,18 @@ native `.state` files, persistence and hot reload are not imported.
 
 `data-tao`, `data-tao-style` and `tao:text:` comments belong to the converter.
 
-## Current format limits and open integration
+## Semantics and limits
 
-The existing v1 packer flattens inline tags and omits semantic attributes and
-document metadata. A converter cannot reconstruct information missing from
-its input. Preservation of links, labels, mixed content, accessibility
-attributes and document metadata is pending a shared-format update;
-the converter must be adapted to that agreed model before claiming complete
-semantic HTML export.
+The shared v2 format retains element tags, semantic attributes and ordered
+text children. Conversion preserves inline markup and source order without
+repeating the native painter's flattened text. Links, label relationships,
+roles, language, form metadata and ARIA attributes become HTML attributes.
+Dynamic boolean and numeric attributes are evaluated for the initial HTML
+and refreshed after handlers run. Native boolean attributes use presence;
+ARIA booleans use explicit `"true"` and `"false"` values.
 
 This version exports one window as one page. Headless script bundles, nested
 `html`/`body` wrappers and dynamic input/textarea values are rejected explicitly.
-Images and links currently lack their source attributes in v1 bundles.
-There is no router, request-time renderer, asset copier or automatic sitemap.
+Image assets are not copied. There is no router, request-time renderer or
+automatic sitemap. Only information actually recorded in the input bundle
+can be exported; the converter does not recover discarded source attributes.

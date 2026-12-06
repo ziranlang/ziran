@@ -10,7 +10,9 @@ function format(text, slots, state, literalPercent = true) {
   });
 }
 
-function execute(code, state, arg = 0) {
+function execute(code, state, arg = 0, modules = {}, owner = null, args = [], depth = 0) {
+  if (depth >= 64) throw new Error("Module call depth exceeded");
+  const locals = new Int32Array(32);
   const stack = [];
   let pc = 0;
   const byte = () => {
@@ -77,31 +79,96 @@ function execute(code, state, arg = 0) {
       const slot = index(base + offset);
       if (op === 0x19) push(state[slot]);
       else state[slot] = value;
+    } else if (op === 0x1b) {
+      const string = () => {
+        const length = word();
+        if (pc + length > code.length) throw new Error("Truncated module call");
+        const value = utf8.decode(Uint8Array.from(code.slice(pc, pc + length)));
+        pc += length; return value;
+      };
+      const alias = string(), name = string(), count = byte();
+      if (stack.length < count) throw new Error("Module argument underflow");
+      const identity = alias ? modules[owner]?.imports[alias] : owner;
+      const fn = modules[identity]?.exports[name];
+      if (!fn || (alias && !fn.public) || count !== fn.arity) throw new Error("Invalid module export call");
+      const parameters = stack.splice(stack.length - count, count);
+      push(execute(fn.code, state, 0, modules, identity, parameters, depth + 1));
+    } else if (op === 0x1c) {
+      const slot = byte();
+      if (slot >= args.length) throw new Error("Invalid module argument");
+      push(args[slot]);
+    } else if (op === 0x1d || op === 0x1e) {
+      const slot = byte();
+      if (slot >= locals.length) throw new Error("Invalid local variable");
+      if (op === 0x1d) push(locals[slot]); else locals[slot] = pop();
+    } else if (op === 0x1f) pop();
+    else if (op === 0x20) {
+      const length = word();
+      if (pc + length > code.length) throw new Error("Truncated PRINT");
+      const text = utf8.decode(Uint8Array.from(code.slice(pc, pc + length))); pc += length;
+      const count = byte();
+      if (stack.length < count) throw new Error("Print argument underflow");
+      const values = stack.splice(stack.length - count, count);
+      console.log(format(text, values.map((_, i) => i), values));
     } else if (op === 0xff) return stack.length ? stack.at(-1) : 0;
     else throw new Error(`Tao: unknown opcode ${op}`);
   }
   throw new Error("Tao: missing END");
 }
 
-export function mount(model, root = document) {
+export async function mount(model, root = document, modules = {}) {
   const state = Int32Array.from(model.state);
+  const run = (code, arg = 0) => execute(code, state, arg, modules, model.module);
+  let database;
+  if (model.data?.length) {
+    database = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("tao:" + model.app, 1);
+      request.onupgradeneeded = () => request.result.createObjectStore("values");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise((resolve, reject) => {
+      const transaction = database.transaction("values", "readonly");
+      for (const field of model.data) {
+        const request = transaction.objectStore("values").get([model.instance, field.key]);
+        request.onsuccess = () => {
+          const value = request.result;
+          if (value !== undefined) {
+            if (!Number.isInteger(value) || value < -2147483648 || value > 2147483647) {
+              transaction.abort(); return;
+            }
+            state[field.slot] = value;
+          }
+        };
+      }
+      transaction.oncomplete = resolve;
+      transaction.onabort = () => reject(transaction.error || Error("Invalid stored application data"));
+    });
+  }
+  const save = () => !database ? Promise.resolve() : new Promise((resolve, reject) => {
+    const transaction = database.transaction("values", "readwrite");
+    for (const field of model.data)
+      transaction.objectStore("values").put(state[field.slot], [model.instance, field.key]);
+    transaction.oncomplete = resolve;
+    transaction.onabort = () => reject(transaction.error);
+  });
   const texts = new Map();
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_COMMENT);
   for (let comment; (comment = walker.nextNode());) {
-    const match = /^tao:text:(\d+)$/.exec(comment.data);
+    const match = /^tao:text:([\w:]+)$/.exec(comment.data);
     if (match) {
       let text = comment.nextSibling;
       if (!text || text.nodeType !== Node.TEXT_NODE) {
         text = document.createTextNode("");
         comment.after(text);
       }
-      texts.set(Number(match[1]), text);
+      texts.set(match[1], text);
     }
   }
   const bindings = model.bindings.map(binding => ({
     ...binding,
     element: root.querySelector(`[data-tao="${binding.id}"]`),
-    textNode: texts.get(binding.id),
+    textNode: texts.get(String(binding.id)),
   }));
   function refresh() {
     for (const binding of bindings) {
@@ -110,19 +177,30 @@ export function mount(model, root = document) {
         const value = format(binding.text, binding.slots, state);
         if (binding.textNode.data !== value) binding.textNode.data = value;
       }
+      for (const attribute of binding.attributes || []) {
+        if (!binding.element) throw new Error("Tao: missing attribute binding");
+        const value = run(attribute.code);
+        if (attribute.boolean) binding.element.toggleAttribute(attribute.name, value !== 0);
+        else binding.element.setAttribute(attribute.name, attribute.flag ? String(value !== 0) : String(value));
+      }
       if (binding.when) {
         if (!binding.element) throw new Error("Tao: missing visibility binding");
-        binding.element.hidden = !execute(binding.when, state);
+        binding.element.hidden = !run(binding.when);
       }
     }
   }
+  let updates = Promise.resolve();
   for (const binding of bindings) {
     if (binding.event === undefined) continue;
     const code = model.handlers[binding.event];
     if (!binding.element || !code) throw new Error("Tao: missing event binding");
     binding.element.addEventListener("click", () => {
-      execute(code, state, binding.arg || 0);
-      refresh();
+      updates = updates.then(async () => {
+        run(code, binding.arg || 0);
+        refresh();
+        await save();
+      });
+      updates.catch(error => { throw error; });
     });
   }
   refresh();

@@ -233,6 +233,9 @@ static void skip_interface(P *p) {
 
 enum { EX_NUM, EX_STR, EX_ID, EX_MEMBER, EX_CALL, EX_BIN, EX_UNARY, EX_INC };
 
+/* Binary operators wider than a char (two-char tokens). */
+enum { BIN_AND = 256, BIN_OR, BIN_EQ, BIN_NE, BIN_LE, BIN_GE };
+
 typedef struct Expr Expr;
 struct Expr {
     int kind;
@@ -242,7 +245,7 @@ struct Expr {
     Expr *b;
     Expr *args[16];
     int nargs;
-    char op;
+    int op;
     int optional;
     int delta;
 };
@@ -278,7 +281,7 @@ static Expr *ex_id(const char *s) {
     return e;
 }
 
-static Expr *ex_bin(char op, Expr *a, Expr *b) {
+static Expr *ex_bin(int op, Expr *a, Expr *b) {
     Expr *e = new_expr(EX_BIN);
     e->op = op;
     e->a = a;
@@ -393,6 +396,14 @@ static Expr *parse_postfix(P *p) {
 
 static Expr *parse_unary(P *p) {
     skip(p);
+    if (p->s[p->i] == '!') {
+        Expr *e;
+        adv(p);
+        e = new_expr(EX_UNARY);
+        e->op = '!';
+        e->a = parse_unary(p);
+        return e;
+    }
     if (p->s[p->i] == '-') {
         Expr *e;
         adv(p);
@@ -408,14 +419,26 @@ static Expr *parse_binary(P *p, int minprec) {
     Expr *left = parse_unary(p);
 
     for (;;) {
-        char op;
-        int prec = 1;
+        int op = 0;
+        int prec = 0;
+        int ntok = 1;
 
         skip(p);
-        op = p->s[p->i];
-        if (op != '+' && op != '-') break;
-        if (prec <= minprec) break;
-        adv(p);
+        if (at(p, "&&")) { op = BIN_AND; prec = 1; ntok = 2; }
+        else if (at(p, "||")) { op = BIN_OR; prec = 1; ntok = 2; }
+        else if (at(p, "==")) { op = BIN_EQ; prec = 2; ntok = 2; }
+        else if (at(p, "!=")) { op = BIN_NE; prec = 2; ntok = 2; }
+        else if (at(p, "<=")) { op = BIN_LE; prec = 3; ntok = 2; }
+        else if (at(p, ">=")) { op = BIN_GE; prec = 3; ntok = 2; }
+        else if (p->s[p->i] == '<') { op = '<'; prec = 3; }
+        else if (p->s[p->i] == '>') { op = '>'; prec = 3; }
+        else if (p->s[p->i] == '+' || p->s[p->i] == '-') { op = p->s[p->i]; prec = 4; }
+        else if (p->s[p->i] == '*' || p->s[p->i] == '/' || p->s[p->i] == '%') {
+            op = p->s[p->i];
+            prec = 5;
+        }
+        if (!op || prec <= minprec) break;
+        for (int k = 0; k < ntok; k++) adv(p);
         left = ex_bin(op, left, parse_binary(p, prec));
     }
     return left;
@@ -593,18 +616,22 @@ static void parse_children(P *p, const char *closing, Node *parent) {
     }
 }
 
-enum { ST_CONST, ST_EXPR };
+enum { ST_CONST, ST_EXPR, ST_ASSIGN, ST_IF };
+
+typedef struct Handler Handler;
 
 typedef struct {
     int kind;
     const char *name;
     Expr *ex;
+    Handler *body1;
+    Handler *body2;
 } Stmt;
 
-typedef struct {
+struct Handler {
     Stmt st[MAX_STMT];
     int n;
-} Handler;
+};
 
 typedef struct {
     const char *name;
@@ -666,6 +693,96 @@ static Handler *new_handler(void) {
     return h;
 }
 
+static void parse_stmt(P *p, Handler *h);
+
+static Handler *parse_single_stmt(P *p) {
+    Handler *h = new_handler();
+
+    parse_stmt(p, h);
+    return h;
+}
+
+static Handler *parse_block(P *p) {
+    Handler *h = new_handler();
+
+    expect(p, "{");
+    for (;;) {
+        skip(p);
+        if (p->s[p->i] == '}') {
+            adv(p);
+            return h;
+        }
+        parse_stmt(p, h);
+    }
+}
+
+static void parse_stmt(P *p, Handler *h) {
+    if (accept_word(p, "const")) {
+        char *name = ident(p);
+        Expr *e;
+        skip(p);
+        expect(p, "=");
+        e = parse_expr(p);
+        skip(p);
+        accept(p, ";");
+        if (h->n >= MAX_STMT) die("too many handler statements");
+        h->st[h->n].kind = ST_CONST;
+        h->st[h->n].name = name;
+        h->st[h->n].ex = e;
+        h->n++;
+        return;
+    }
+    if (accept_word(p, "if")) {
+        Stmt *st;
+        Expr *cond;
+
+        expect(p, "(");
+        cond = parse_expr(p);
+        expect(p, ")");
+        if (h->n >= MAX_STMT) die("too many handler statements");
+        st = &h->st[h->n++];
+        st->kind = ST_IF;
+        st->ex = cond;
+        skip(p);
+        st->body1 = p->s[p->i] == '{' ? parse_block(p) : parse_single_stmt(p);
+        skip(p);
+        if (accept_word(p, "else")) {
+            skip(p);
+            if (accept_word(p, "if")) {
+                Handler *eh = new_handler();
+                parse_stmt(p, eh);
+                st->body2 = eh;
+            } else if (p->s[p->i] != '{') {
+                st->body2 = parse_single_stmt(p);
+            } else {
+                st->body2 = parse_block(p);
+            }
+        }
+        return;
+    }
+    {
+        Expr *e = parse_expr(p);
+        skip(p);
+        if (accept(p, "=")) {
+            Expr *rhs = parse_expr(p);
+            skip(p);
+            accept(p, ";");
+            if (e->kind != EX_ID) die("assignment target must be a variable");
+            if (h->n >= MAX_STMT) die("too many handler statements");
+            h->st[h->n].kind = ST_ASSIGN;
+            h->st[h->n].name = e->str;
+            h->st[h->n].ex = rhs;
+            h->n++;
+            return;
+        }
+        accept(p, ";");
+        if (h->n >= MAX_STMT) die("too many handler statements");
+        h->st[h->n].kind = ST_EXPR;
+        h->st[h->n].ex = e;
+        h->n++;
+    }
+}
+
 static void parse_handler_body(P *p, Handler *h) {
     expect(p, "{");
     for (;;) {
@@ -674,30 +791,7 @@ static void parse_handler_body(P *p, Handler *h) {
             adv(p);
             return;
         }
-        if (accept_word(p, "const")) {
-            char *name = ident(p);
-            Expr *e;
-            skip(p);
-            expect(p, "=");
-            e = parse_expr(p);
-            skip(p);
-            accept(p, ";");
-            if (h->n >= MAX_STMT) die("too many handler statements");
-            h->st[h->n].kind = ST_CONST;
-            h->st[h->n].name = name;
-            h->st[h->n].ex = e;
-            h->n++;
-            continue;
-        }
-        {
-            Expr *e = parse_expr(p);
-            skip(p);
-            accept(p, ";");
-            if (h->n >= MAX_STMT) die("too many handler statements");
-            h->st[h->n].kind = ST_EXPR;
-            h->st[h->n].ex = e;
-            h->n++;
-        }
+        parse_stmt(p, h);
     }
 }
 
@@ -862,21 +956,7 @@ static Component *parse_component(P *p) {
             accept(p, ";");
             continue;
         }
-        {
-            Expr *e;
-
-            skip(p);
-            if (p->s[p->i] == ';') {
-                adv(p);
-                continue;
-            }
-            e = parse_expr(p);
-            accept(p, ";");
-            if (c->body->n >= MAX_STMT) die("too many statements");
-            c->body->st[c->body->n].kind = ST_EXPR;
-            c->body->st[c->body->n].ex = e;
-            c->body->n++;
-        }
+        parse_stmt(p, c->body);
     }
     return c;
 }
@@ -967,17 +1047,35 @@ static int eval_const(Expr *e, Scope *sc, long *out) {
         *out = e->num;
         return 1;
     case EX_UNARY:
-        if (e->op == '-' && eval_const(e->a, sc, &a)) {
-            *out = -a;
-            return 1;
+        if (eval_const(e->a, sc, &a)) {
+            if (e->op == '-') { *out = -a; return 1; }
+            if (e->op == '!') { *out = !a; return 1; }
         }
         return 0;
     case EX_BIN:
         if (eval_const(e->a, sc, &a) && eval_const(e->b, sc, &b)) {
-            if (e->op == '+') *out = a + b;
-            else if (e->op == '-') *out = a - b;
-            else return 0;
-            return 1;
+            switch (e->op) {
+            case '+': *out = a + b; return 1;
+            case '-': *out = a - b; return 1;
+            case '*': *out = a * b; return 1;
+            case '/':
+                if (!b) die("division by zero in constant expression");
+                *out = a / b;
+                return 1;
+            case '%':
+                if (!b) die("division by zero in constant expression");
+                *out = a % b;
+                return 1;
+            case '<': *out = a < b; return 1;
+            case '>': *out = a > b; return 1;
+            case BIN_LE: *out = a <= b; return 1;
+            case BIN_GE: *out = a >= b; return 1;
+            case BIN_EQ: *out = a == b; return 1;
+            case BIN_NE: *out = a != b; return 1;
+            case BIN_AND: *out = a && b; return 1;
+            case BIN_OR: *out = a || b; return 1;
+            }
+            return 0;
         }
         return 0;
     case EX_ID:
@@ -1231,6 +1329,22 @@ static void push_i32(Code *c, long v) {
     c->code[c->len++] = (u8)((v >> 24) & 0xFF);
 }
 
+static void push_op(Code *c, int op) {
+    if (c->len + 1 > (int)sizeof c->code) die("handler too large");
+    c->code[c->len++] = (u8)op;
+}
+
+static void put_jump(Code *c, int op) {
+    if (c->len + 3 > (int)sizeof c->code) die("handler too large");
+    c->code[c->len++] = (u8)op;
+    c->len += 2;
+}
+
+static void patch_jump(Code *c, int pos, int target) {
+    c->code[pos + 1] = (u8)(target & 0xFF);
+    c->code[pos + 2] = (u8)((target >> 8) & 0xFF);
+}
+
 static void emit_expr(Code *c, Expr *e, Scope *sc, Expr **env, const char **envname, int nenv) {
     long v;
 
@@ -1265,13 +1379,37 @@ static void emit_expr(Code *c, Expr *e, Scope *sc, Expr **env, const char **envn
             push_i32(c, v);
             return;
         }
-        die("unsupported unary expression");
+        emit_expr(c, e->a, sc, env, envname, nenv);
+        push_op(c, e->op == '-' ? OP_NEG : OP_NOT);
         return;
     case EX_BIN:
         emit_expr(c, e->a, sc, env, envname, nenv);
         emit_expr(c, e->b, sc, env, envname, nenv);
-        if (c->len + 1 > (int)sizeof c->code) die("handler too large");
-        c->code[c->len++] = e->op == '+' ? OP_ADD : OP_SUB;
+        switch (e->op) {
+        case '+': push_op(c, OP_ADD); break;
+        case '-': push_op(c, OP_SUB); break;
+        case '*': push_op(c, OP_MUL); break;
+        case '/': push_op(c, OP_DIV); break;
+        case '%': push_op(c, OP_MOD); break;
+        case '<': push_op(c, OP_LT); break;
+        case '>': push_op(c, OP_GT); break;
+        case BIN_LE: push_op(c, OP_LE); break;
+        case BIN_GE: push_op(c, OP_GE); break;
+        case BIN_EQ: push_op(c, OP_EQ); break;
+        case BIN_NE: push_op(c, OP_NE); break;
+        case BIN_AND: push_op(c, OP_LAND); break;
+        case BIN_OR: push_op(c, OP_LOR); break;
+        default: die("unsupported operator");
+        }
+        return;
+    case EX_CALL:
+        if (e->a->kind == EX_ID && strcmp(e->a->str, "today") == 0 &&
+            e->nargs == 0) {
+            push_op(c, OP_TODAY);
+            return;
+        }
+        die("unsupported handler call %s",
+            e->a->kind == EX_ID ? e->a->str : "?");
         return;
     default:
         die("unsupported handler expression");
@@ -1336,13 +1474,11 @@ static void emit_print(Code *c, Expr *call, Scope *sc, Expr **env,
     for (int i = 0; i < ns; i++) c->code[c->len++] = slots[i];
 }
 
-static void emit_handler(Handler *h, Scope *sc, int event) {
-    Code c;
+static void emit_stmts(Handler *h, Code *c, Scope *sc) {
     Expr *env[16];
     const char *envname[16];
     int nenv = 0;
 
-    memset(&c, 0, sizeof c);
     for (int i = 0; i < h->n; i++) {
         Stmt *st = &h->st[i];
         if (st->kind == ST_CONST) {
@@ -1352,33 +1488,67 @@ static void emit_handler(Handler *h, Scope *sc, int event) {
             nenv++;
             continue;
         }
+        if (st->kind == ST_ASSIGN) {
+            int slot = state_slot(sc, st->name);
+            if (slot < 0) die("cannot assign %s", st->name);
+            emit_expr(c, st->ex, sc, env, envname, nenv);
+            if (c->len + 2 > (int)sizeof c->code) die("handler too large");
+            c->code[c->len++] = OP_STORE;
+            c->code[c->len++] = (u8)slot;
+            continue;
+        }
+        if (st->kind == ST_IF) {
+            int jz, jmp;
+
+            emit_expr(c, st->ex, sc, env, envname, nenv);
+            jz = c->len;
+            put_jump(c, OP_JZ);
+            emit_stmts(st->body1, c, sc);
+            if (st->body2) {
+                jmp = c->len;
+                put_jump(c, OP_JMP);
+                patch_jump(c, jz, c->len);
+                emit_stmts(st->body2, c, sc);
+                patch_jump(c, jmp, c->len);
+            } else {
+                patch_jump(c, jz, c->len);
+            }
+            continue;
+        }
         if (st->ex->kind == EX_CALL && st->ex->a->kind == EX_ID &&
             strcmp(st->ex->a->str, "print") == 0) {
-            emit_print(&c, st->ex, sc, env, envname, nenv);
+            emit_print(c, st->ex, sc, env, envname, nenv);
             continue;
         }
         if (st->ex->kind == EX_CALL && st->ex->a->kind == EX_ID) {
             int slot = setter_slot(sc, st->ex->a->str);
             if (slot >= 0) {
                 if (st->ex->nargs != 1) die("setter needs one argument");
-                emit_expr(&c, st->ex->args[0], sc, env, envname, nenv);
-                if (c.len + 2 > (int)sizeof c.code) die("handler too large");
-                c.code[c.len++] = OP_STORE;
-                c.code[c.len++] = (u8)slot;
+                emit_expr(c, st->ex->args[0], sc, env, envname, nenv);
+                if (c->len + 2 > (int)sizeof c->code) die("handler too large");
+                c->code[c->len++] = OP_STORE;
+                c->code[c->len++] = (u8)slot;
             }
             continue;
         }
         if (st->ex->kind == EX_INC) {
             int slot = state_slot(sc, st->ex->str);
             if (slot >= 0) {
-                if (c.len + 2 > (int)sizeof c.code) die("handler too large");
-                c.code[c.len++] = OP_INC;
-                c.code[c.len++] = (u8)slot;
+                if (c->len + 2 > (int)sizeof c->code) die("handler too large");
+                c->code[c->len++] = OP_INC;
+                c->code[c->len++] = (u8)slot;
             }
             continue;
         }
         die("unsupported handler statement");
     }
+}
+
+static void emit_handler(Handler *h, Scope *sc, int event) {
+    Code c;
+
+    memset(&c, 0, sizeof c);
+    emit_stmts(h, &c, sc);
     if (c.len + 1 > (int)sizeof c.code) die("handler too large");
     c.code[c.len++] = OP_END;
 
@@ -1407,6 +1577,7 @@ static void instantiate(Component *c, Node *inst, Scope *sc) {
     }
     for (int i = 0; i < c->nstate; i++) {
         long init = 0;
+        if (next_slot >= BUNDLE_MAX_STATE) die("too many state slots");
         sc->slots[i] = next_slot++;
         if (!eval_const(c->sinit[i], sc, &init)) die("state init is not constant");
         emit_state(sc->slots[i], (int)init);
@@ -1561,6 +1732,9 @@ static void emit_node(Node *n, Scope *sc, const CssNode *parent) {
     CssNode me;
     const char *inline_style;
     int event = 255;
+    int has_when = 0;
+    unsigned char wcode[BUNDLE_MAX_CODE];
+    int wlen = 0;
     Ref refs[BUNDLE_MAX_KIDS];
     int nk = 0;
     int sid;
@@ -1613,6 +1787,21 @@ static void emit_node(Node *n, Scope *sc, const CssNode *parent) {
         nk = collect_children(n, sc, refs, BUNDLE_MAX_KIDS);
     }
 
+    {
+        Expr *w = attr(n, "when");
+        if (w) {
+            Code wc;
+
+            memset(&wc, 0, sizeof wc);
+            emit_expr(&wc, w, sc, NULL, NULL, 0);
+            if (wc.len + 1 > (int)sizeof wc.code) die("when code too large");
+            wc.code[wc.len++] = OP_END;
+            wlen = wc.len;
+            memcpy(wcode, wc.code, (size_t)wc.len);
+            has_when = 1;
+        }
+    }
+
     put8(REC_ELEM);
     if (id > 255) die("element id out of range");
     put8(id);
@@ -1621,6 +1810,11 @@ static void emit_node(Node *n, Scope *sc, const CssNode *parent) {
     put8(f.ns);
     for (int i = 0; i < f.ns; i++) put8(f.slots[i]);
     put8(event);
+    put8(has_when);
+    if (has_when) {
+        put16(wlen);
+        for (int i = 0; i < wlen; i++) put8(wcode[i]);
+    }
     put16(nk);
     for (int i = 0; i < nk; i++)
         emit_node(refs[i].node, refs[i].scope, &me);

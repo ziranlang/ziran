@@ -2,7 +2,7 @@
 #define BUNDLE_FORMAT_H
 
 #define BUNDLE_MAGIC "TAO1"
-#define BUNDLE_VERSION 1
+#define BUNDLE_VERSION 2
 
 enum {
     REC_WINDOW = 0x02,
@@ -95,6 +95,22 @@ enum {
     OP_STORE = 0x05,
     OP_INC = 0x06,
     OP_PRINT = 0x07,
+    OP_JMP = 0x08,
+    OP_JZ = 0x09,
+    OP_LT = 0x0a,
+    OP_LE = 0x0b,
+    OP_GT = 0x0c,
+    OP_GE = 0x0d,
+    OP_EQ = 0x0e,
+    OP_NE = 0x0f,
+    OP_MUL = 0x10,
+    OP_DIV = 0x11,
+    OP_MOD = 0x12,
+    OP_NOT = 0x13,
+    OP_NEG = 0x14,
+    OP_TODAY = 0x15,
+    OP_LAND = 0x16,
+    OP_LOR = 0x17,
     OP_END = 0xFF,
 };
 
@@ -105,13 +121,14 @@ enum {
 enum {
     BUNDLE_MAX_NODE = 256,
     BUNDLE_MAX_KIDS = 32,
-    BUNDLE_MAX_STATE = 32,
-    BUNDLE_MAX_HANDLERS = 32,
+    BUNDLE_MAX_STATE = 256,
+    BUNDLE_MAX_HANDLERS = 255,
     BUNDLE_MAX_CODE = 256,
     BUNDLE_MAX_SLOTS = 16,
     BUNDLE_MAX_STR = 16384,
     BUNDLE_MAX_DEPTH = 64,
     BUNDLE_MAX_STYLE = 256,
+    BUNDLE_MAX_WHEN = 4096,
 };
 
 #endif

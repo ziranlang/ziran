@@ -407,6 +407,10 @@ static int layout_node(Bundle *b, int idx, int x, int y, int avail,
     int border = (st->flags & STYLE_BORDER) ? st->border : 0;
     unsigned long border_color = (st->flags & STYLE_BORDER_COLOR) ? st->border_color : 0;
 
+    if (n->when_len &&
+        !bundle_eval(b, b->whenpool + n->when_off, n->when_len))
+        return y;
+
     elem_defaults(n->tag, &dm, &dp, &ds);
     if (st->flags & STYLE_MARGIN) {
         mt = st->margin[0];

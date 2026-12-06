@@ -10,6 +10,8 @@ typedef struct {
     int tag;
     int style_id;
     char *text;
+    int when_off;
+    int when_len;
     int nslots;
     unsigned char slots[BUNDLE_MAX_SLOTS];
     int event;
@@ -35,6 +37,8 @@ typedef struct {
     int nstate;
     TaoStyle style[BUNDLE_MAX_STYLE];
     int nstyle;
+    unsigned char whenpool[BUNDLE_MAX_WHEN];
+    size_t when_used;
     Handler handlers[BUNDLE_MAX_HANDLERS];
     int nhandlers;
     char strpool[BUNDLE_MAX_STR];
@@ -46,6 +50,7 @@ typedef struct {
 
 void bundle_fatal(const char *fmt, ...);
 int bundle_tag_valid(int tag);
+int bundle_eval(Bundle *b, const unsigned char *code, int len);
 void bundle_layout_all(Bundle *b);
 void bundle_run_handler(Bundle *b, int event);
 

@@ -157,6 +157,11 @@ static void dump_elem(RBuf *r, int depth) {
     }
     ev = rdu8(r);
     if (ev != 255) printf(" event=%d", ev);
+    if (rdu8(r)) {
+        int wl = rdu16(r);
+        for (int i = 0; i < wl; i++) (void)rdu8(r);
+        printf(" when=%d", wl);
+    }
     nk = rdu16(r);
     printf(" kids=%d\n", nk);
     if (!r->ok) return;

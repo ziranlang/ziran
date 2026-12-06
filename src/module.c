@@ -86,7 +86,7 @@ int module_read(Module *m, const unsigned char *d, size_t n, size_t *p) {
         (*p)++;
         if (tag == REC_IMPORT) {
             ModuleImport entry = {0};
-            if (!rd8(d, n, p, &entry.app) || entry.app > 1 ||
+            if (!rd8(d, n, p, &entry.app) || entry.app > 2 ||
                 !(entry.name = string(d, n, p)) || !(entry.id = string(d, n, p)) ||
                 !module_id(entry.name) || !module_id(entry.id)) {
                 free(entry.name); free(entry.id); goto invalid;
@@ -195,6 +195,35 @@ int module_graph_map_memory(ModuleGraph *g, const char *id, int app,
 
 ModuleImage *module_graph_load(ModuleGraph *g, const char *id, int app) {
     if (!module_id(id)) { error(g, "invalid module id: %s", id); return NULL; }
+    if (app == 2) {
+        /* Wildcard import: the record does not carry a kind, so resolve one
+         * from a configured mapping or by probing the roots. */
+        for (size_t i = 0; i < g->mapping_count; i++)
+            if (!strcmp(g->mappings[i].id, id))
+                return module_graph_load(g, id, g->mappings[i].app);
+        for (size_t i = 0; i < g->root_count; i++) {
+            static const char *const ext[3] = {"zx", "tao", "ao"};
+            int found = -1;
+            size_t size = strlen(g->roots[i]) + strlen(id) + 8;
+            char *path = malloc(size);
+            if (!path) { error(g, "cannot allocate module path"); return NULL; }
+            for (int k = 0; k < 3 && found < 0; k++) {
+                FILE *probe;
+                unsigned char magic[4];
+                snprintf(path, size, "%s/%s.%s", g->roots[i], id, ext[k]);
+                probe = fopen(path, "rb");
+                if (probe && fread(magic, 1, 4, probe) == 4) {
+                    if (!memcmp(magic, BUNDLE_MAGIC, 4)) found = 1;
+                    else if (!memcmp(magic, AO_MAGIC, 4)) found = 0;
+                }
+                if (probe) fclose(probe);
+            }
+            free(path);
+            if (found >= 0) return module_graph_load(g, id, found);
+        }
+        error(g, "module is absent from the configured roots: %s", id);
+        return NULL;
+    }
     for (size_t i = 0; i < g->image_count; i++)
         if (!strcmp(g->images[i]->module.id, id)) {
             if (g->images[i]->app != app) { error(g, "module kind conflict: %s", id); return NULL; }
@@ -273,8 +302,9 @@ const ModuleExport *module_export(const Module *m, const char *name) {
 }
 const Module *module_graph_import(ModuleGraph *g, const Module *m, const char *name, int app) {
     for (size_t i = 0; i < m->import_count; i++)
-        if (m->imports[i].app == app && !strcmp(m->imports[i].name, name)) {
-            ModuleImage *image = module_graph_load(g, m->imports[i].id, app);
+        if ((m->imports[i].app == app || m->imports[i].app == 2) &&
+            !strcmp(m->imports[i].name, name)) {
+            ModuleImage *image = module_graph_load(g, m->imports[i].id, m->imports[i].app);
             return image ? &image->module : NULL;
         }
     error(g, "undeclared module import: %s", name);

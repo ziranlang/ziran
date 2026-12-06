@@ -14,14 +14,16 @@ HDRS := src/app.h src/platform.h src/bundle.h src/bundle_internal.h src/bundle_f
 
 PACK := build/pack
 PACK_SRCS := tools/pack/pack.c tools/pack/css.c tools/pack/dump.c
-BUNDLE := build/counter.tao
+BUNDLE := build/counter.zx
 
 WEB := build/tao2web
 WEB_SRCS := tools/tao2web/main.c src/bundle_read.c src/vm.c src/module.c src/instance.c
 
 APK := build/tao2apk
 DEB := build/tao2deb
-PKG_COMMON := tools/pkg/pkg.c src/bundle_read.c src/module.c
+PKG_COMMON := tools/pkg.c src/bundle_read.c src/module.c
+
+TAO := build/tao
 
 BENCH := build/tao-bench
 BENCH_SRCS := bench/tao_bench.c src/bundle.c src/bundle_read.c src/layout.c src/vm.c src/module.c
@@ -46,15 +48,21 @@ $(WEB): $(WEB_SRCS) $(HDRS) build/tao2web_runtime.h
 
 tao2web: $(WEB)
 
-$(APK): tools/pkg/tao2apk.c $(PKG_COMMON) $(HDRS)
+$(APK): tools/tao2apk.c $(PKG_COMMON) tools/pkg.h $(HDRS)
 	@mkdir -p build
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ tools/pkg/tao2apk.c $(PKG_COMMON)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ tools/tao2apk.c $(PKG_COMMON)
 
-$(DEB): tools/pkg/tao2deb.c $(PKG_COMMON) $(HDRS)
+$(DEB): tools/tao2deb.c $(PKG_COMMON) tools/pkg.h $(HDRS)
 	@mkdir -p build
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ tools/pkg/tao2deb.c $(PKG_COMMON)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ tools/tao2deb.c $(PKG_COMMON)
 
 pkg: $(APK) $(DEB)
+
+$(TAO): tools/tao.c tools/pkg.c tools/pkg.h $(PKG_COMMON) $(HDRS)
+	@mkdir -p build
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ tools/tao.c $(PKG_COMMON)
+
+tao: $(TAO)
 
 $(BENCH): $(BENCH_SRCS) $(HDRS) Makefile
 	@mkdir -p build
@@ -85,4 +93,4 @@ dump: $(BUNDLE)
 clean:
 	rm -rf build
 
-.PHONY: all android android-install android-run bench clean bundle dump pack tao2web pkg
+.PHONY: all android android-install android-run bench clean bundle dump pack tao2web pkg tao

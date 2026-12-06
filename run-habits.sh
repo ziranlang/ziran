@@ -3,7 +3,7 @@ set -e
 cd "$(dirname "$0")"
 
 src=apps/habits/habits.tsx
-out=build/habits.tao
+out=build/habits.zx
 
 [ -f "$src" ] || { echo "missing $src" >&2; exit 1; }
 make

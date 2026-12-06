@@ -19,7 +19,7 @@ typedef unsigned int u32;
 #define MAX_POOL (256 * 1024)
 #define MAX_EXPR 2048
 #define MAX_NODE 1024
-#define MAX_COMP 8
+#define MAX_COMP 32
 #define MAX_PROPS 16
 #define MAX_STATE BUNDLE_MAX_STATE
 #define MAX_HANDLERS BUNDLE_MAX_HANDLERS
@@ -642,7 +642,7 @@ static void parse_children(P *p, const char *closing, Node *parent) {
     }
 }
 
-enum { ST_CONST, ST_EXPR, ST_ASSIGN, ST_IF, ST_RETURN };
+enum { ST_CONST, ST_EXPR, ST_ASSIGN, ST_IF, ST_RETURN, ST_LET, ST_WHILE };
 
 typedef struct Handler Handler;
 
@@ -706,7 +706,7 @@ static int import_index(const char *alias) {
 static void add_import(const char *alias, const char *ref, int app) {
     char id[256];
     size_t n = strlen(ref);
-    size_t suffix = app ? 4 : 3;
+    size_t suffix = app == 1 ? 4 : app == 0 ? 3 : 0;
     if (n <= suffix || n >= sizeof id) die("bad module reference %s", ref);
     memcpy(id, ref, n - suffix);
     id[n - suffix] = 0;
@@ -801,6 +801,23 @@ static void parse_stmt(P *p, Handler *h) {
         h->n++;
         return;
     }
+    if (accept_word(p, "let")) {
+        char *name = ident(p);
+        Expr *e = NULL;
+        skip(p);
+        if (p->s[p->i] == '=') {
+            adv(p);
+            e = parse_expr(p);
+            skip(p);
+        }
+        accept(p, ";");
+        if (h->n >= MAX_STMT) die("too many handler statements");
+        h->st[h->n].kind = ST_LET;
+        h->st[h->n].name = name;
+        h->st[h->n].ex = e;
+        h->n++;
+        return;
+    }
     if (accept_word(p, "return")) {
         Expr *e;
         skip(p);
@@ -839,6 +856,21 @@ static void parse_stmt(P *p, Handler *h) {
                 st->body2 = parse_block(p);
             }
         }
+        return;
+    }
+    if (accept_word(p, "while")) {
+        Stmt *st;
+        Expr *cond;
+
+        expect(p, "(");
+        cond = parse_expr(p);
+        expect(p, ")");
+        if (h->n >= MAX_STMT) die("too many handler statements");
+        st = &h->st[h->n++];
+        st->kind = ST_WHILE;
+        st->ex = cond;
+        skip(p);
+        st->body1 = p->s[p->i] == '{' ? parse_block(p) : parse_single_stmt(p);
         return;
     }
     {
@@ -928,19 +960,26 @@ static Component *parse_component(P *p) {
             }
             die("bad props pattern");
         }
-    } else if (p->s[p->i] != ')') {
-        char *pn = ident(p);
-        skip(p);
-        if (p->s[p->i] == ':') {
-            adv(p);
-            skip_type(p, ")");
+    } else {
+        while (p->s[p->i] && p->s[p->i] != ')') {
+            char *pn = ident(p);
+            skip(p);
+            if (p->s[p->i] == ':') {
+                adv(p);
+                skip_type(p, ",)");
+            }
+            if (c->nprops >= MAX_PROPS) die("too many props");
+            c->props[c->nprops].name = pn;
+            c->props[c->nprops].def = NULL;
+            c->nprops++;
+            if (c->body->nparams >= 4) die("too many parameters");
+            c->body->params[c->body->nparams++] = pn;
+            skip(p);
+            if (p->s[p->i] == ',') {
+                adv(p);
+                skip(p);
+            }
         }
-        if (c->nprops >= MAX_PROPS) die("too many props");
-        c->props[c->nprops].name = pn;
-        c->props[c->nprops].def = NULL;
-        c->nprops++;
-        if (c->body->nparams >= 4) die("too many parameters");
-        c->body->params[c->body->nparams++] = pn;
     }
     skip(p);
     if (p->s[p->i] == ':') {
@@ -1364,6 +1403,8 @@ static void parse_program(P *p) {
                     for (int i = 0; i < nnames; i++) {
                         if (ends_with(ref, ".tao")) add_import(names[i], ref, 1);
                         else if (ends_with(ref, ".ao")) add_import(names[i], ref, 0);
+                        else if (!strcmp(ref, "tao")) { }
+                        else if (!ends_with(ref, ".css")) add_import(names[i], ref, 2);
                     }
                     if (ends_with(ref, ".css")) load_css_import(ref);
                 }
@@ -1377,6 +1418,8 @@ static void parse_program(P *p) {
                     if (ends_with(ref, ".tao")) add_import(name, ref, 1);
                     else if (ends_with(ref, ".ao")) add_import(name, ref, 0);
                     else if (ends_with(ref, ".css")) load_css_import(ref);
+                    else if (strcmp(ref, "tao")) add_import(name, ref, 2);
+                    else add_import(name, ref, 2);
                 }
             } else if (p->s[p->i] == 0x22 || p->s[p->i] == 0x27) {
                 char *ref = string_lit(p);
@@ -1793,6 +1836,11 @@ typedef struct {
     int len;
     const char *params[4];
     int nparams;
+    const char *locname[12];
+    int locidx[12];
+    int nloc;
+    int retpatch[16];
+    int nretpatch;
 } Code;
 
 static void emit_expr(Code *c, Expr *e, Scope *sc, Expr **env, const char **envname, int nenv);
@@ -1841,6 +1889,13 @@ static void emit_expr(Code *c, Expr *e, Scope *sc, Expr **env, const char **envn
                 } else {
                     push_op(c, OP_ARG);
                 }
+                return;
+            }
+        for (int k = 0; k < c->nloc; k++)
+            if (strcmp(c->locname[k], e->str) == 0) {
+                if (c->len + 2 > (int)sizeof c->code) die("handler too large");
+                c->code[c->len++] = OP_LLOAD;
+                c->code[c->len++] = (u8)c->locidx[k];
                 return;
             }
         if (slot >= 0) {
@@ -1908,7 +1963,7 @@ static void emit_expr(Code *c, Expr *e, Scope *sc, Expr **env, const char **envn
         }
         if (e->a->kind == EX_ID && import_index(e->a->str) >= 0) {
             int imp = import_index(e->a->str);
-            if (imports[imp].app)
+            if (imports[imp].app == 1)
                 die("app modules cannot be called: %s", e->a->str);
             if (e->nargs > 4) die("too many module call arguments");
             for (int i = 0; i < e->nargs; i++)
@@ -2002,8 +2057,36 @@ static void emit_stmts(Handler *h, Code *c, Scope *sc) {
             nenv++;
             continue;
         }
+        if (st->kind == ST_LET) {
+            int idx = -1;
+            for (int k = 0; k < c->nloc; k++)
+                if (strcmp(c->locname[k], st->name) == 0) { idx = c->locidx[k]; break; }
+            if (idx < 0) {
+                if (c->nloc >= 12) die("too many local variables");
+                idx = c->nloc;
+                c->locname[c->nloc] = st->name;
+                c->locidx[c->nloc] = idx;
+                c->nloc++;
+            }
+            if (st->ex) emit_expr(c, st->ex, sc, env, envname, nenv);
+            else push_i32(c, 0);
+            if (c->len + 2 > (int)sizeof c->code) die("handler too large");
+            c->code[c->len++] = OP_LSTORE;
+            c->code[c->len++] = (u8)idx;
+            continue;
+        }
         if (st->kind == ST_ASSIGN) {
             if (st->tgt->kind == EX_ID) {
+                int idx = -1;
+                for (int k = 0; k < c->nloc; k++)
+                    if (strcmp(c->locname[k], st->tgt->str) == 0) { idx = c->locidx[k]; break; }
+                if (idx >= 0) {
+                    emit_expr(c, st->ex, sc, env, envname, nenv);
+                    if (c->len + 2 > (int)sizeof c->code) die("handler too large");
+                    c->code[c->len++] = OP_LSTORE;
+                    c->code[c->len++] = (u8)idx;
+                    continue;
+                }
                 int slot = state_slot(sc, st->tgt->str);
                 if (slot < 0) die("cannot assign %s", st->tgt->str);
                 emit_expr(c, st->ex, sc, env, envname, nenv);
@@ -2024,6 +2107,9 @@ static void emit_stmts(Handler *h, Code *c, Scope *sc) {
         }
         if (st->kind == ST_RETURN) {
             if (st->ex) emit_expr(c, st->ex, sc, env, envname, nenv);
+            if (c->nretpatch >= 16) die("too many return statements");
+            c->retpatch[c->nretpatch++] = c->len;
+            put_jump(c, OP_JMP);
             break;
         }
         if (st->kind == ST_IF) {
@@ -2042,6 +2128,19 @@ static void emit_stmts(Handler *h, Code *c, Scope *sc) {
             } else {
                 patch_jump(c, jz, c->len);
             }
+            continue;
+        }
+        if (st->kind == ST_WHILE) {
+            int start = c->len, jz, jmp;
+
+            emit_expr(c, st->ex, sc, env, envname, nenv);
+            jz = c->len;
+            put_jump(c, OP_JZ);
+            emit_stmts(st->body1, c, sc);
+            jmp = c->len;
+            put_jump(c, OP_JMP);
+            patch_jump(c, jmp, start);
+            patch_jump(c, jz, c->len);
             continue;
         }
         if (st->ex->kind == EX_CALL && st->ex->a->kind == EX_ID &&
@@ -2078,6 +2177,7 @@ static void emit_handler(Handler *h, Scope *sc, int event) {
 
     memset(&c, 0, sizeof c);
     emit_stmts(h, &c, sc);
+    for (int i = 0; i < c.nretpatch; i++) patch_jump(&c, c.retpatch[i], c.len);
     if (c.len + 1 > (int)sizeof c.code) die("handler too large");
     c.code[c.len++] = OP_END;
 
@@ -2747,6 +2847,7 @@ static void build_library(void) {
         library_emit = 1;
         emit_stmts(c->body, &code, NULL);
         library_emit = 0;
+        for (int i = 0; i < code.nretpatch; i++) patch_jump(&code, code.retpatch[i], code.len);
         if (code.len + 1 > (int)sizeof code.code) die("export too large");
         code.code[code.len++] = OP_END;
         put8(REC_EXPORT);
@@ -2761,14 +2862,14 @@ static void build_library(void) {
 
 static void usage(const char *prog) {
     fprintf(stderr,
-        "usage: %s file.tsx --id owner/name -o out.tao [--library]\n"
-        "       %s --dump out.tao\n", prog, prog);
+        "usage: %s file.tsx --id owner/name -o out.zx [--library]\n"
+        "       %s --dump out.zx\n", prog, prog);
     exit(1);
 }
 
 int main(int argc, char **argv) {
     const char *infile = NULL;
-    const char *outfile = "out.tao";
+    const char *outfile = "out.zx";
     int dump_after = 0;
 
     if (argc >= 3 && strcmp(argv[1], "--dump") == 0)

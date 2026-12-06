@@ -2,8 +2,9 @@
 
 A tiny app runtime. Apps are written as **TSX-style modules** and compiled by
 `tools/pack` into **tao bundles**. Styling is compile-time CSS resolved by
-the packer. Sources without a `<window>` are headless scripts that still
-bundle to `.tao` format v3. The C runtime lays out and paints a node tree over
+the packer. Sources without a `<window>` are headless scripts that still bundle.
+Compiled images (apps and libraries) are `.zx` files; the format
+version lives in the header, not the name. The C runtime lays out and paints a node tree over
 X11 or Android, exposes a virtual Android accessibility tree, and runs script
 bundles without a display.
 
@@ -24,11 +25,14 @@ bundles without a display.
   - `platform/posix/` — shared POSIX helpers
 - `tools/pack/pack.c` — TSX parser and bundle emitter
 - `tools/pack/dump.c` — bundle dumper
-- `tools/tao2web/` — standalone `.tao` to HTML/CSS/JavaScript converter
-- `tools/pkg/` — `tao2apk`/`tao2deb` package builders (C)
+- `tools/tao2web/` — standalone `.zx` to HTML/CSS/JavaScript converter
+- `tools/tao2apk.c`, `tools/tao2deb.c` — package builders (C)
+- `tools/tao.c` — manifest graph builder, registry client and Android asset stager (C)
 - `android/` — manifest and APK build script
 - `modules/` — premade reusable modules and widgets (`counter`, `math`);
-  apps import them by registry id (`ziranlang/counter.tao`, `ziranlang/math.ao`)
+  apps import them by registry id with no extension (`ziran/counter`,
+  `ziran/math`). `ziran/math` exports `twice`, `abs`, `sign`, `min`, `max`,
+  `clamp`, `pow`, `gcd`, `lcm`, `isqrt`, `div_ceil` and `lerp`
 - `examples/` — `hello.tsx`, `counter.tsx`, `elements.tsx`, `two-counters/`
   (embeds two instances of the premade counter with one shared library image)
 - `apps/` — local untracked apps (currently `habits/`)
@@ -49,7 +53,7 @@ Ziran/Kryon comparison are in `bench/README.md`.
 
 ## Run
 
-    build/app-x11 build/counter.tao
+    build/app-x11 build/counter.zx
 
 Or use the menu, which packs any source and runs the bundle:
 
@@ -65,18 +69,20 @@ Run the local habits app with auto-repack:
 ## Modules and registry
 
 `modules/` holds premade widgets shared by every app. A manifest (`tao.toml`)
-maps registry IDs to sources, and `tools/tao` compiles and runs the graph:
+maps registry IDs to sources, and the native `tao` tool compiles and runs the graph:
 
-    tools/tao build examples/two-counters/tao.toml
-    tools/tao run examples/two-counters/tao.toml --data-root data
+    make tao
+    build/tao build examples/two-counters/tao.toml
+    build/tao run examples/two-counters/tao.toml --data-root data
 
-Module IDs map to Gitea generic packages (`ziranlang/counter`,
-`ziranlang/math`). `[modules]` entries without a `source` resolve from the
+Module IDs map to Gitea generic packages (`ziran/counter`, `ziran/math`).
+Imports are extension-less; the compiler records a wildcard import and
+the kind is resolved from the manifest, the file header or the registry. `[modules]` entries without a `source` resolve from the
 registry (pin a `version`, default latest). `publish` uploads every entry
 that has a local source; the root app is never published:
 
-    tools/tao publish examples/two-counters/tao.toml --version 0.1.0
-    tools/tao fetch ziranlang/counter
+    build/tao publish examples/two-counters/tao.toml --version 0.2.0
+    build/tao fetch ziran/counter
 
 Registry access uses `TAO_GITEA_TOKEN`, a package-scoped token in
 `~/.config/tao/registry-token`, or stored Git credentials (read-only).
@@ -86,7 +92,7 @@ Registry access uses `TAO_GITEA_TOKEN`, a package-scoped token in
 Build the standalone converter and convert a compiled bundle:
 
     make tao2web bundle
-    build/tao2web build/counter.tao -o build/web
+    build/tao2web build/counter.zx -o build/web
 
 Serve `build/web` over HTTP. The converter consumes the shared v3 semantic/text
 records plus the embedded app metadata and images, and emits a metadata-rich
@@ -99,8 +105,8 @@ architecture.
 App metadata (`export const tao = { ... }`) drives platform packaging:
 
     make pkg                          # build build/tao2apk and build/tao2deb
-    build/tao2apk build/counter.tao   # debug-signed installable APK
-    build/tao2deb build/counter.tao   # Debian archive with native runtime
+    build/tao2apk build/counter.zx   # debug-signed installable APK
+    build/tao2deb build/counter.zx   # Debian archive with native runtime
 
 Both build packages from the compiled bundle; neither installs them. See
 [docs/packaging.md](docs/packaging.md) for required metadata, identity
@@ -110,7 +116,7 @@ mapping and output defaults.
 
 The Android backend is `com.tao.app.MainActivity` with software RGBA rendering
 and an embedded 8x8 bitmap font. The bundle is read from the APK asset
-`app.tao`; hot reload is desktop-only. Both `armeabi-v7a` and `arm64-v8a`
+`app.zx`; hot reload is desktop-only. Both `armeabi-v7a` and `arm64-v8a`
 libraries are built. The activity publishes a virtual accessibility tree with
 names, roles, values, bounds, state, focus and click actions, and emits
 change notifications when state or layout changes.
@@ -122,7 +128,7 @@ change notifications when state or layout changes.
 Set `ANDROID_SERIAL` when more than one device is attached. Pass a different
 example with `./android/build.sh build examples/hello.tsx`.
 
-Graph apps package the root image as `app.tao` plus every module
+Graph apps package the root image as `app.zx` plus every module
 under `assets/modules/` (module ids are read from the images):
 
     ./android/build.sh examples/two-counters/tao.toml

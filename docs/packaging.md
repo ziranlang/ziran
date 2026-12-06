@@ -3,14 +3,14 @@
 Tao bundles are self-describing: format v3 embeds the application identity,
 metadata and icon/social images next to the app (see
 [bundle.md](bundle.md) and [syntax.md](syntax.md)). The packaging tools are
-native C programs under `tools/pkg/`, built by `make pkg` on the same shared
-bundle reader as the runtime, and read a compiled `.tao` bundle only — pack
+native C programs in `tools/`, built by `make pkg` on the same shared
+bundle reader as the runtime, and read a compiled `.zx` image only — pack
 first, then package:
 
     make bundle                      # pack examples/counter.tsx
     make pkg                         # build build/tao2apk and build/tao2deb
-    build/tao2apk build/counter.tao  # debug APK
-    build/tao2deb build/counter.tao  # Debian archive
+    build/tao2apk build/counter.zx  # debug APK
+    build/tao2deb build/counter.zx  # Debian archive
 
 ## Metadata requirements
 
@@ -60,7 +60,7 @@ the system SQLite shared library; the runtime links against system
 - Package name `tao-owner-app` (lowercased, sanitized); launcher command
   `tao-<app>`; version mapped to Debian policy (`-suffix` becomes `~suffix`).
 - Installed files: `/usr/lib/tao/bin/tao-runtime`,
-  `/usr/share/tao/apps/<owner-app>.tao`, `/usr/bin/<launcher>`,
+  `/usr/share/tao/apps/<owner-app>.zx`, `/usr/bin/<launcher>`,
   a desktop entry, `/usr/share/pixmaps` icon and a machine-readable
   `copyright` (upstream name, source, license).
 

@@ -191,6 +191,8 @@ enum {
     OP_STOREX = 0x1a,
     OP_ARGX = 0x1b,
     OP_CALLX = 0x1c,
+    OP_LLOAD = 0x1d,
+    OP_LSTORE = 0x1e,
     OP_END = 0xFF,
 };
 
@@ -204,7 +206,7 @@ enum {
     BUNDLE_MAX_SEM = 16,
     BUNDLE_MAX_STATE = 256,
     BUNDLE_MAX_HANDLERS = 255,
-    BUNDLE_MAX_CODE = 256,
+    BUNDLE_MAX_CODE = 1024,
     BUNDLE_MAX_SLOTS = 16,
     BUNDLE_MAX_STR = 16384,
     BUNDLE_MAX_DEPTH = 64,

@@ -330,7 +330,7 @@ int dump_file(const char *file) {
                 rdstr(&r, alias, sizeof alias);
                 rdstr(&r, id, sizeof id);
                 printf("IMPORT %s = %s (%s)\n", alias, id,
-                       app ? "app" : "library");
+                       app == 2 ? "module" : app ? "app" : "library");
             } else if (tag == REC_META) {
                 int count = rdu8(&r);
                 printf("META count=%d\n", count);

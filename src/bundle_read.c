@@ -432,7 +432,7 @@ int bundle_read_memory(Bundle *b, const unsigned char *d, size_t n) {
             strcpy(b->app_id, b->module.id);
         } else if (tag == REC_IMPORT) {
             ModuleImport entry = {0};
-            if (!rd8(d, n, &p, &entry.app) || entry.app > 1) return -1;
+            if (!rd8(d, n, &p, &entry.app) || entry.app > 2) return -1;
             entry.name = module_string(d, n, &p);
             entry.id = module_string(d, n, &p);
             if (!entry.name || !entry.id || !module_id(entry.name) ||

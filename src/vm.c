@@ -7,8 +7,12 @@
 static int exec_code(Bundle *b, const unsigned char *code, int len, int arg,
                      const int *frame, int nframe) {
     int stack[32];
+    int framebuf[16];
     int sp = 0;
     int pc = 0;
+
+    for (int i = 0; i < 16; i++)
+        framebuf[i] = frame && i < nframe ? frame[i] : 0;
 
     while (pc < len) {
         int op = code[pc++];
@@ -67,9 +71,9 @@ static int exec_code(Bundle *b, const unsigned char *code, int len, int arg,
             int idx;
             if (pc >= len) bundle_fatal("truncated ARGX");
             idx = code[pc++];
-            if (!frame || idx >= nframe) bundle_fatal("bad argument index");
+            if (idx >= nframe) bundle_fatal("bad argument index");
             if (sp >= 32) bundle_fatal("handler stack overflow");
-            stack[sp++] = frame[idx];
+            stack[sp++] = framebuf[idx];
         } else if (op == OP_CALLX) {
             int idx, argc, result;
             int args[4];
@@ -84,10 +88,10 @@ static int exec_code(Bundle *b, const unsigned char *code, int len, int arg,
             if (sp < argc) bundle_fatal("handler stack underflow");
             if (!b->graph) bundle_fatal("module call without a module graph");
             if (idx < 0 || (size_t)idx >= b->module.import_count ||
-                b->module.imports[idx].app)
+                b->module.imports[idx].app == 1)
                 bundle_fatal("bad module import reference");
             import = &b->module.imports[idx];
-            image = module_graph_load(b->graph, import->id, 0);
+            image = module_graph_load(b->graph, import->id, import->app);
             if (!image) bundle_fatal("%s", module_graph_error(b->graph));
             library = module_image_module(image);
             export = module_export(library, import->name);
@@ -143,6 +147,20 @@ static int exec_code(Bundle *b, const unsigned char *code, int len, int arg,
             if (sp < 1) bundle_fatal("handler stack underflow");
             b->state[slot] = stack[--sp];
             b->state_dirty = 1;
+        } else if (op == OP_LLOAD) {
+            int idx;
+            if (pc >= len) bundle_fatal("truncated LLOAD");
+            idx = code[pc++];
+            if (idx >= 16) bundle_fatal("bad local index");
+            if (sp >= 32) bundle_fatal("handler stack overflow");
+            stack[sp++] = framebuf[idx];
+        } else if (op == OP_LSTORE) {
+            int idx;
+            if (pc >= len) bundle_fatal("truncated LSTORE");
+            idx = code[pc++];
+            if (idx >= 16) bundle_fatal("bad local index");
+            if (sp < 1) bundle_fatal("handler stack underflow");
+            framebuf[idx] = stack[--sp];
         } else if (op == OP_INC) {
             int slot;
             if (pc >= len) bundle_fatal("truncated INC");

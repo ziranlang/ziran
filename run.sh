@@ -22,7 +22,7 @@ run_source() {
     base=$(basename "$src")
     base=${base%.tsx}
     base=${base%.ts}
-    out="build/$base.tao"
+    out="build/$base.zx"
     if [ ! -f "$out" ] || [ "$src" -nt "$out" ]; then
         build/pack "$src" -o "$out"
     fi
@@ -36,7 +36,7 @@ run_source() {
 
 if [ "$#" -gt 0 ]; then
     case "$1" in
-        *.tao) exec build/app-x11 "$1" ;;
+        *.zx) exec build/app-x11 "$1" ;;
         *) run_source "$1" ;;
     esac
 fi
@@ -51,7 +51,7 @@ mode() {
     base=$(basename "$1")
     base=${base%.tsx}
     base=${base%.ts}
-    out="build/$base.tao"
+    out="build/$base.zx"
     if build/pack "$1" -o "$out" >/dev/null 2>&1; then
         echo bundle
     else

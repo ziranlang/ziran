@@ -1,13 +1,13 @@
 # tao2web
 
-`tao2web` is a standalone `.tao` bundle converter. It emits an HTML document,
+`tao2web` is a standalone `.zx` bundle converter. It emits an HTML document,
 compiled styles and, when needed, a small JavaScript host for Tao's existing
 handler bytecode. It does not parse TSX or require a JavaScript framework,
 package manager, browser-side binary loader or native painter.
 
 ```sh
 make tao2web bundle
-build/tao2web build/counter.tao -o build/web
+build/tao2web build/counter.zx -o build/web
 ```
 
 Serve the output directory with an HTTP server. Interactive pages use ES

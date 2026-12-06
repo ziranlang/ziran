@@ -1,8 +1,10 @@
 # App syntax — TSX-style modules with HTML elements
 
-`.tsx` sources compile to `.tao` bundles via `tools/pack`; the C runtime
-executes bundles only. Elements are intrinsic: the packer emits a node tree
-with styles and the runtime performs layout and painting.
+`.tsx` sources compile to `.zx` images via `tools/pack`; the C runtime
+executes images only. Apps (bundles) and libraries share one `.zx`
+extension; the header magic distinguishes them. Elements are intrinsic:
+the packer emits a node tree with styles and the runtime performs layout
+and painting.
 
 ## Core rules
 
@@ -12,6 +14,23 @@ with styles and the runtime performs layout and painting.
 - Capitalized names are components compiled from the same file.
 - Local state is private (`useState`); handlers mutate it.
 - Imports are ES-style; the root app owns the `window`.
+
+## Module imports
+
+```tsx
+import Counter from "ziran/counter";     // premade app-kind widget (embed)
+import { twice, gcd } from "ziran/math"; // premade library functions
+import { useState, print } from "tao";   // the built-in runtime module
+```
+
+Registry imports are extension-less. The compiler records a wildcard
+import; the kind (app or library) is resolved from the manifest
+(`tao.toml`), the image header, or the registry file — never from the
+name. A `.zx` suffix is accepted and behaves the same way. The legacy
+`.tao` (app) and `.ao` (library) suffixes still compile to kind-pinned
+imports for old sources. `modules/` holds the premade imports; `ziran/math`
+exports `twice`, `abs`, `sign`, `min`, `max`, `clamp`, `pow`, `gcd`,
+`lcm`, `isqrt`, `div_ceil` and `lerp` (integer semantics).
 
 ## Hello world
 
@@ -209,8 +228,8 @@ and `print(...)`, which writes one line to stdout, interpolating state values
 for non-string arguments. Bundles stay tiny: `examples/sum.ts` packs to
 53 bytes.
 
-    build/pack examples/sum.ts -o build/sum.tao
-    build/app-x11 build/sum.tao
+    build/pack examples/sum.ts -o build/sum.zx
+    build/app-x11 build/sum.zx
 
 `run.sh` auto-detects: choosing a script example in the menu runs it
 headless.
@@ -219,7 +238,11 @@ headless.
 
 Handlers, scripts, and `when` attributes share one statement subset:
 
-- `const name = expr;` locals (folded at pack time)
+- `const name = expr;` locals — folded at pack time into their use sites
+  (a `const` is a substitution, not a runtime slot; use `let` for loop temps)
+- `let name = expr;` mutable frame locals — per-call runtime slots,
+  assignable like state; library exports use them for computation
+- `while (cond) { ... }` loops (also inside library exports)
 - assignment `state = expr;` and increments `state++` / `state--`
 - `const arr = useStateArray(n);` reserves n contiguous slots; `arr[i]`
   reads and assigns share them (`d[i] = 1;`, `when={d[i]}`)

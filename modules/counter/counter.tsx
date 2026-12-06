@@ -1,5 +1,5 @@
 import { useData } from "tao";
-import { twice } from "ziranlang/math.ao";
+import { twice } from "ziran/math";
 
 export function Counter() {
   const [count, setCount] = useData("count", 2);

@@ -93,10 +93,10 @@ void android_main(struct android_app *state) {
     int got;
 
     platform_android_set_app(state);
-    asset = AAssetManager_open(state->activity->assetManager, "app.tao",
+    asset = AAssetManager_open(state->activity->assetManager, "app.zx",
                                AASSET_MODE_BUFFER);
     if (!asset) {
-        LOGE("missing app.tao");
+        LOGE("missing app.zx");
         return;
     }
     len = AAsset_getLength(asset);

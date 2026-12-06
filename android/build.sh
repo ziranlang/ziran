@@ -31,49 +31,37 @@ if [ ! -f "$SQLITE/sqlite3.c" ]; then
     SQLITE_ZIP=$BUILD/sqlite-amalgamation-3540100.zip
     curl -fsSL -o "$SQLITE_ZIP" \
         ${TAO_SQLITE_URL:-https://sqlite.org/2026/sqlite-amalgamation-3540100.zip}
-    python3 - "$SQLITE_ZIP" "$SQLITE" <<'PYSQL'
-import hashlib, sys, zipfile
-from pathlib import Path
-zip_path, out = Path(sys.argv[1]), Path(sys.argv[2])
-digest = hashlib.sha3_256(zip_path.read_bytes()).hexdigest()
-expected = '92281c86e2957f9b9305890f9ac04204caa7b677cc868dc326d942689df28e30'
-if digest != expected:
-    raise SystemExit('sqlite amalgamation SHA3-256 mismatch: ' + digest)
-with zipfile.ZipFile(zip_path) as archive:
-    for member in ('sqlite3.c', 'sqlite3.h'):
-        name = next(n for n in archive.namelist() if n.endswith('/' + member) or n == member)
-        (out / member).write_bytes(archive.read(name))
-print('sqlite amalgamation 3.54.1 verified')
-PYSQL
+    digest=$(openssl dgst -sha3-256 "$SQLITE_ZIP" | awk '{print $NF}')
+    expected=92281c86e2957f9b9305890f9ac04204caa7b677cc868dc326d942689df28e30
+    if [ "$digest" != "$expected" ]; then
+        echo "sqlite amalgamation SHA3-256 mismatch: $digest" >&2
+        exit 1
+    fi
+    for member in sqlite3.c sqlite3.h; do
+        matches=$(unzip -Z1 "$SQLITE_ZIP" | grep -E "(^|/)$member\$" || true)
+        count=$(printf '%s\n' "$matches" | grep -c . || true)
+        if [ "$count" -ne 1 ]; then
+            echo "expected exactly one $member in the sqlite amalgamation archive" >&2
+            exit 1
+        fi
+        name=$(printf '%s\n' "$matches" | head -1)
+        unzip -p "$SQLITE_ZIP" "$name" > "$SQLITE/$member"
+    done
+    echo 'sqlite amalgamation 3.54.1 verified'
     rm -f "$SQLITE_ZIP"
 fi
 
+# Assets are fully regenerated for every build, so drop stale app and module
+# images from previous builds before staging the new ones.
+rm -rf "$BUILD/assets"
 mkdir -p "$BUILD/assets"
 case "$APP" in
-    *.tao) cp "$APP" "$BUILD/assets/app.tao" ;;
+    *.zx) cp "$APP" "$BUILD/assets/app.zx" ;;
     *.toml)
-        make -s build/pack
-        python3 - "$APP" "$BUILD" <<'PYGRAPH'
-import json, subprocess, sys
-from pathlib import Path
-app, build = sys.argv[1], sys.argv[2]
-subprocess.run(['./tools/tao', 'build', app, '-o', build], check=True,
-               stdout=subprocess.DEVNULL)
-graph = json.loads((Path(build) / 'graph.json').read_text())
-assets = Path(build) / 'assets'
-modules = assets / 'modules'
-modules.mkdir(parents=True, exist_ok=True)
-images = graph['images']
-(assets / 'app.tao').write_bytes(Path(images[graph['root']]['path']).read_bytes())
-for ident, item in images.items():
-    if ident == graph['root']:
-        continue
-    name = ident.replace('/', '+') + ('.tao' if item['kind'] == 'app' else '.ao')
-    (modules / name).write_bytes(Path(item['path']).read_bytes())
-print('app.tao + %d module assets' % (len(images) - 1))
-PYGRAPH
+        make -s build/pack build/tao
+        ./build/tao android-assets "$APP" -o "$BUILD" >/dev/null
         ;;
-    *) make -s build/pack; build/pack "$APP" -o "$BUILD/assets/app.tao" ;;
+    *) make -s build/pack; build/pack "$APP" -o "$BUILD/assets/app.zx" ;;
 esac
 
 CFLAGS="-O2 -fPIC -std=gnu11 -Wall -Wextra -Wno-unused-parameter -Isrc -I$SQLITE -I$NDK/sources/android/native_app_glue"

@@ -20,10 +20,8 @@ Host: AMD Ryzen 9 9950X, Linux x86-64, physical (virtualization `none`).
 Ziran 0.10.7 built from source at `32dca3a`; Kryon at `f0b9afd`.
 Ziran's site harness normally refuses non-`alpha` hosts; for this local run the
 host check was changed to `omega` and one stale source-hash path was fixed. No
-website numbers are used. The harness command was:
-
-    ZIRAN_BENCH_HOST=omega python3 scripts/site_library_targets.py \
-      --project ../kryon --manifest ../kryon/tests/widget_benchmarks.json --samples 9
+website numbers are used. The external harness compared the Kryon scenarios over
+nine samples.
 
 Tao counter, no X, 5 trials of 100,000 clicks:
 

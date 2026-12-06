@@ -10,7 +10,7 @@ Little-endian.
 
 ```
 "TAO1"            4 bytes magic
-u8 version        1
+u8 version        2
 u8 reserved[3]    zero
 records...         tag-prefixed
 0xFF              end
@@ -21,7 +21,7 @@ records...         tag-prefixed
 | tag | record | payload |
 |---|---|---|
 | 0x02 | WINDOW | u16 w, u16 h, u32 bg, str title |
-| 0x03 | ELEM | u8 tag, u16 style id, str text, u8 nslots, slots..., u8 event, u16 nchildren, children... |
+| 0x03 | ELEM | u8 tag, u16 style id, str text, u8 nslots, slots..., u8 event, u8 has_when, [u16 len, code], u16 nchildren, children... |
 | 0x05 | STATE | u8 slot, i32 initial |
 | 0x06 | HANDLER | u8 event, u16 len, code |
 | 0x07 | STYLE | u16 flags, fields per flag (see below) |
@@ -37,9 +37,12 @@ carry a WINDOW.
 ### ELEM
 
 `u8 tag`, `u16 style id`, `str text`, `u8 nslots`, `u8 slots[nslots]`,
-`u8 event`, `u16 nchildren`, then children as nested ELEM records
-(pre-order). `text` is a printf-style string with `%d` for each slot and
-`%%` for a literal percent. `event` is 255 when there is no click handler.
+`u8 event`, `u8 has_when`, `u16 nchildren`, then children as nested ELEM
+records (pre-order). `text` is a printf-style string with `%d` for each slot
+and `%%` for a literal percent. `event` is 255 when there is no click
+handler. When `has_when` is 1, a `u16 len` and `len` bytes of `when`
+bytecode follow the event byte; the runtime evaluates it before layout and
+hides the element and its subtree while it evaluates to zero.
 
 ### STYLE records
 
@@ -101,10 +104,30 @@ Stack machine, ends at `0xFF`:
 | 0x05 | STORE | u8 slot |
 | 0x06 | INC | u8 slot |
 | 0x07 | PRINT | u16 len, bytes, u8 nslots, slots |
+| 0x08 | JMP | u16 target |
+| 0x09 | JZ | u16 target (pops) |
+| 0x0a-0x0f | LT LE GT GE EQ NE | pops b, a; pushes a OP b as 1/0 |
+| 0x10-0x12 | MUL DIV MOD | pops b, a; DIV/MOD by zero abort |
+| 0x13 | NOT | pops, pushes !v |
+| 0x14 | NEG | pops, pushes -v |
+| 0x15 | TODAY | pushes days since 1970-01-01 (UTC) |
+| 0x16 | LAND | pops b, a; pushes a && b |
+| 0x17 | LOR | pops b, a; pushes a || b |
 | 0xFF | END | — |
 
 PRINT writes the bytes as one line to stdout; each `%d` in the bytes is
 replaced with the referenced slot's current state value.
+
+Jumps target absolute code offsets. `when` bytecode reuses this machine; its
+stack top at END is the visibility flag.
+
+## State files
+
+Bundle files opened from disk persist state to `<bundle>.state`:
+`"TAOS"`, u8 version 1, u16 nstate, then nstate × i32 LE. It is written
+atomically (temp file + rename) after any handler that changes state and
+loaded at startup when nstate matches the bundle. Scripts and memory
+bundles do not persist.
 
 ## Layout and paint
 

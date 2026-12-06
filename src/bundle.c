@@ -393,7 +393,10 @@ static int run_loaded(Bundle *cur, Bundle *next, const char *path,
                 if (platform_apply(&cur->scene) < 0)
                     bundle_fatal("cannot apply scene");
                 platform_redraw(&cur->scene);
-                if (path) state_save(cur, path);
+                if (path && cur->state_dirty) {
+                    state_save(cur, path);
+                    cur->state_dirty = 0;
+                }
             }
         }
 
@@ -415,7 +418,10 @@ static int run_loaded(Bundle *cur, Bundle *next, const char *path,
                     }
                     platform_redraw(&cur->scene);
                     fprintf(stderr, "%s: reloaded\n", path);
-                    if (path) state_save(cur, path);
+                    if (path && cur->state_dirty) {
+                        state_save(cur, path);
+                        cur->state_dirty = 0;
+                    }
                 } else {
                     fprintf(stderr, "%s: invalid bundle\n", path);
                 }

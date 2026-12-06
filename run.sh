@@ -19,7 +19,10 @@ watch_pack() {
 
 run_source() {
     src=$1
-    out="build/$(basename "$src" .tsx).tao"
+    base=$(basename "$src")
+    base=${base%.tsx}
+    base=${base%.ts}
+    out="build/$base.tao"
     if [ ! -f "$out" ] || [ "$src" -nt "$out" ]; then
         build/pack "$src" -o "$out"
     fi
@@ -38,14 +41,17 @@ if [ "$#" -gt 0 ]; then
     esac
 fi
 
-files=$(ls examples/*.tsx 2>/dev/null || true)
+files=$(ls examples/*.tsx examples/*.ts 2>/dev/null || true)
 if [ -z "$files" ]; then
     echo "no examples found in examples/" >&2
     exit 1
 fi
 
 mode() {
-    out="build/$(basename "$1" .tsx).tao"
+    base=$(basename "$1")
+    base=${base%.tsx}
+    base=${base%.ts}
+    out="build/$base.tao"
     if build/pack "$1" -o "$out" >/dev/null 2>&1; then
         echo bundle
     else

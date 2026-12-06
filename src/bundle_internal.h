@@ -35,6 +35,7 @@ typedef struct {
     int nrootkids;
     int state[BUNDLE_MAX_STATE];
     int nstate;
+    int state_dirty;
     TaoStyle style[BUNDLE_MAX_STYLE];
     int nstyle;
     unsigned char whenpool[BUNDLE_MAX_WHEN];

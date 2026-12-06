@@ -48,13 +48,23 @@ static double cpu_us(void) {
 }
 
 int main(int argc, char **argv) {
+    static unsigned char data[128 * 1024];
     double start, end;
     int rc;
+    size_t len = 0;
+    FILE *f;
 
     if (argc != 3) return 2;
     total_clicks = atoi(argv[2]);
     start = cpu_us();
-    rc = bundle_run(argv[1]);
+    f = fopen(argv[1], "rb");
+    if (!f) {
+        perror(argv[1]);
+        return 1;
+    }
+    len = fread(data, 1, sizeof data, f);
+    fclose(f);
+    rc = bundle_run_memory(data, len);
     end = cpu_us();
     printf("%d %.3f %.6f applies=%ld redraws=%ld\n", total_clicks, end - start,
            (end - start) / (total_clicks ? total_clicks : 1), applies, redraws);

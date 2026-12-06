@@ -84,12 +84,14 @@ static int exec_code(Bundle *b, const unsigned char *code, int len) {
             if (slot >= BUNDLE_MAX_STATE) bundle_fatal("bad state slot");
             if (sp < 1) bundle_fatal("handler stack underflow");
             b->state[slot] = stack[--sp];
+            b->state_dirty = 1;
         } else if (op == OP_INC) {
             int slot;
             if (pc >= len) bundle_fatal("truncated INC");
             slot = code[pc++];
             if (slot >= BUNDLE_MAX_STATE) bundle_fatal("bad state slot");
             b->state[slot]++;
+            b->state_dirty = 1;
         } else if (op == OP_PRINT) {
             unsigned plen, ns, si = 0;
             unsigned char text[512];

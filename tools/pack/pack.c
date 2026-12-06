@@ -717,6 +717,11 @@ static Handler *parse_block(P *p) {
 }
 
 static void parse_stmt(P *p, Handler *h) {
+    skip(p);
+    if (p->s[p->i] == ';') {
+        adv(p);
+        return;
+    }
     if (accept_word(p, "const")) {
         char *name = ident(p);
         Expr *e;

@@ -139,15 +139,50 @@ entry handler (event 255); the runtime, seeing no WINDOW record, runs it
 once headless and exits. Nothing opens a display.
 
 Script bodies use the same statement subset as handlers: `const` locals,
-`useState` slots and their setters, increments, and `print(...)` — which
-writes one line to stdout, interpolating state values for non-string
-arguments. Bundles stay tiny: `examples/sum.tsx` packs to 52 bytes.
+`useState` slots and their setters, increments, assignments (`x = expr;`),
+`if` / `else`, the full integer operator set
+(`+ - * / % < > <= >= == != && || ! -`), `today()` — days since the epoch —
+and `print(...)`, which writes one line to stdout, interpolating state values
+for non-string arguments. Bundles stay tiny: `examples/sum.ts` packs to
+53 bytes.
 
-    build/pack examples/sum.tsx -o build/sum.tao
+    build/pack examples/sum.ts -o build/sum.tao
     build/app-x11 build/sum.tao
 
 `run.sh` auto-detects: choosing a script example in the menu runs it
 headless.
+
+## Handler language
+
+Handlers, scripts, and `when` attributes share one statement subset:
+
+- `const name = expr;` locals (folded at pack time)
+- assignment `state = expr;` and increments `state++` / `state--`
+- `if (cond) ... else ...` with braces or a single statement
+- `print(...)`: strings are literal text; numbers append as `%d` slots
+- expressions: `+ - * / %`, comparisons `< > <= >= == !=`, logic
+  `&& || !`, unary minus, and `today()` (days since 1970-01-01, UTC)
+
+Division or modulo by zero aborts the handler with an error.
+
+## Conditional rendering
+
+Any element accepts `when={expr}`. The packer compiles the expression to
+bytecode stored with the element; the runtime evaluates it against current
+state before each layout pass and skips the element and its subtree while it
+is zero. This drives state-dependent visuals without rebuilding trees:
+
+```tsx
+<button when={done} className="cell on" onClick={toggle}>x</button>
+<button when={!done} className="cell off" onClick={toggle}>-</button>
+```
+
+## Persistence
+
+For bundle files, the runtime mirrors state to `<bundle>.state` after any
+handler that changes it (atomic write via a temp file) and loads it back at
+startup when the slot count matches. Deleting the `.state` file resets the
+app. Memory bundles and headless scripts do not persist.
 
 ## Layout
 

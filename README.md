@@ -86,7 +86,7 @@ final values ship in the bundle's deduplicated style table; the runtime
 never sees CSS.
 
 Sources without a `<window>` are scripts: they export `main`, run once
-headless with `print()` output, and exit (`examples/sum.tsx`).
+headless with `print()` output, and exit (`examples/sum.ts`).
 
 Not yet: grid, real image decoding, editable inputs, table spans/borders,
 scrolling. Types are skipped by the packer, not checked; VS Code checks them

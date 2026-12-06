@@ -18,7 +18,7 @@ static void refresh(Bundle *b) {
 }
 
 JNIEXPORT jint JNICALL
-Java_com_tao_app_TaoActivity_a11yRevision(JNIEnv *env, jobject thiz) {
+Java_com_tao_app_MainActivity_a11yRevision(JNIEnv *env, jobject thiz) {
     Bundle *b = locked_bundle();
     (void)env;
     (void)thiz;
@@ -27,7 +27,7 @@ Java_com_tao_app_TaoActivity_a11yRevision(JNIEnv *env, jobject thiz) {
 }
 
 JNIEXPORT jint JNICALL
-Java_com_tao_app_TaoActivity_a11yCount(JNIEnv *env, jobject thiz) {
+Java_com_tao_app_MainActivity_a11yCount(JNIEnv *env, jobject thiz) {
     Bundle *b = locked_bundle();
     (void)env;
     (void)thiz;
@@ -36,7 +36,7 @@ Java_com_tao_app_TaoActivity_a11yCount(JNIEnv *env, jobject thiz) {
 }
 
 JNIEXPORT jintArray JNICALL
-Java_com_tao_app_TaoActivity_a11yTransform(JNIEnv *env, jobject thiz) {
+Java_com_tao_app_MainActivity_a11yTransform(JNIEnv *env, jobject thiz) {
     jint value[5];
     jintArray result;
     Bundle *b = locked_bundle();
@@ -63,7 +63,7 @@ static void append_flag(char *s, size_t cap, const char *name) {
 }
 
 JNIEXPORT jobjectArray JNICALL
-Java_com_tao_app_TaoActivity_a11yNode(JNIEnv *env, jobject thiz, jint id) {
+Java_com_tao_app_MainActivity_a11yNode(JNIEnv *env, jobject thiz, jint id) {
     Bundle *b = locked_bundle();
     const A11yNode *n;
     jobjectArray result;
@@ -144,7 +144,7 @@ Java_com_tao_app_TaoActivity_a11yNode(JNIEnv *env, jobject thiz, jint id) {
 }
 
 JNIEXPORT jboolean JNICALL
-Java_com_tao_app_TaoActivity_a11yAction(JNIEnv *env, jobject thiz, jint id,
+Java_com_tao_app_MainActivity_a11yAction(JNIEnv *env, jobject thiz, jint id,
                                          jint action) {
     Bundle *b = locked_bundle();
     const A11yNode *n;

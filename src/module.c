@@ -20,7 +20,7 @@ struct ModuleGraph {
     size_t root_count;
     ModuleImage **images;
     size_t image_count;
-    struct Mapping { char *id, *path; int app; } *mappings;
+    struct Mapping { char *id, *path; int app; unsigned char *bytes; size_t length; } *mappings;
     size_t mapping_count;
     char error[512];
 };
@@ -138,6 +138,7 @@ void module_graph_free(ModuleGraph *g) {
     for (size_t i = 0; i < g->root_count; i++) free(g->roots[i]);
     for (size_t i = 0; i < g->mapping_count; i++) {
         free(g->mappings[i].id); free(g->mappings[i].path);
+        free(g->mappings[i].bytes);
     }
     free(g->mappings); free(g->images); free(g->roots); free(g);
 }
@@ -148,7 +149,7 @@ int module_graph_map(ModuleGraph *g, const char *id, int app, const char *path) 
         if (!strcmp(g->mappings[i].id, id))
             return (g->mappings[i].app == app && !strcmp(g->mappings[i].path, path)) ||
                 error(g, "conflicting module mapping: %s", id);
-    struct Mapping item = {strdup(id), strdup(path), app};
+    struct Mapping item = {strdup(id), strdup(path), app, NULL, 0};
     struct Mapping *next = realloc(g->mappings, (g->mapping_count + 1) * sizeof *next);
     if (!next || !item.id || !item.path) {
         if (next) g->mappings = next;
@@ -169,6 +170,29 @@ int module_graph_root(ModuleGraph *g, const char *root) {
     return 1;
 }
 
+int module_graph_map_memory(ModuleGraph *g, const char *id, int app,
+                            const unsigned char *bytes, size_t length) {
+    if (!module_id(id) || !bytes || length < 9 || length > 16 * 1024 * 1024)
+        return error(g, "invalid module mapping: %s", id ? id : "(null)");
+    for (size_t i = 0; i < g->mapping_count; i++)
+        if (!strcmp(g->mappings[i].id, id))
+            return (g->mappings[i].app == app && g->mappings[i].length == length &&
+                !memcmp(g->mappings[i].bytes, bytes, length)) ||
+                error(g, "conflicting module mapping: %s", id);
+    char *copy_id = strdup(id);
+    unsigned char *copy = malloc(length);
+    struct Mapping *next = realloc(g->mappings, (g->mapping_count + 1) * sizeof *next);
+    if (!next || !copy_id || !copy) {
+        if (next) g->mappings = next;
+        free(copy_id); free(copy); return error(g, "cannot allocate module mapping");
+    }
+    memcpy(copy, bytes, length);
+    g->mappings = next;
+    struct Mapping item = {copy_id, NULL, app, copy, length};
+    g->mappings[g->mapping_count++] = item;
+    return 1;
+}
+
 ModuleImage *module_graph_load(ModuleGraph *g, const char *id, int app) {
     if (!module_id(id)) { error(g, "invalid module id: %s", id); return NULL; }
     for (size_t i = 0; i < g->image_count; i++)
@@ -178,10 +202,18 @@ ModuleImage *module_graph_load(ModuleGraph *g, const char *id, int app) {
         }
     FILE *file = NULL;
     int mapped = 0;
+    const unsigned char *memory = NULL;
+    size_t memory_length = 0;
     for (size_t i = 0; i < g->mapping_count; i++) {
         if (strcmp(g->mappings[i].id, id)) continue;
         mapped = 1;
-        if (g->mappings[i].app != app || !(file = fopen(g->mappings[i].path, "rb"))) {
+        if (g->mappings[i].app != app) {
+            error(g, "cannot open mapped module: %s", id); return NULL;
+        }
+        if (g->mappings[i].bytes) {
+            memory = g->mappings[i].bytes;
+            memory_length = g->mappings[i].length;
+        } else if (!(file = fopen(g->mappings[i].path, "rb"))) {
             error(g, "cannot open mapped module: %s", id); return NULL;
         }
         break;
@@ -199,15 +231,22 @@ ModuleImage *module_graph_load(ModuleGraph *g, const char *id, int app) {
             error(g, "cannot read module %s: %s", id, strerror(saved)); return NULL;
         }
     }
-    if (!file) { error(g, "module is absent from the configured roots: %s", id); return NULL; }
+    if (!file && !memory) { error(g, "module is absent from the configured roots: %s", id); return NULL; }
     ModuleImage *image = calloc(1, sizeof *image);
-    long size = -1;
-    if (fseek(file, 0, SEEK_END) || (size = ftell(file)) < 9 || size > 16 * 1024 * 1024 ||
-        fseek(file, 0, SEEK_SET) || !image || !(image->bytes = malloc((size_t)size))) goto invalid;
-    image->length = (size_t)size;
+    if (!image) goto invalid;
     image->app = app;
-    if (fread(image->bytes, 1, image->length, file) != image->length || ferror(file)) goto invalid;
-    fclose(file); file = NULL;
+    if (memory) {
+        image->length = memory_length;
+        if (!(image->bytes = malloc(memory_length))) goto invalid;
+        memcpy(image->bytes, memory, memory_length);
+    } else {
+        long size = -1;
+        if (fseek(file, 0, SEEK_END) || (size = ftell(file)) < 9 || size > 16 * 1024 * 1024 ||
+            fseek(file, 0, SEEK_SET) || !(image->bytes = malloc((size_t)size))) goto invalid;
+        image->length = (size_t)size;
+        if (fread(image->bytes, 1, image->length, file) != image->length || ferror(file)) goto invalid;
+        fclose(file); file = NULL;
+    }
     size_t at = 8;
     if (memcmp(image->bytes, app ? BUNDLE_MAGIC : AO_MAGIC, 4) ||
         image->bytes[4] != (app ? BUNDLE_VERSION : AO_VERSION) ||

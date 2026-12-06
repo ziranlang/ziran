@@ -122,6 +122,11 @@ change notifications when state or layout changes.
 Set `ANDROID_SERIAL` when more than one device is attached. Pass a different
 example with `./android/build.sh build examples/hello.tsx`.
 
+Graph apps package the root image as `app.tao` plus every module
+under `assets/modules/` (module ids are read from the images):
+
+    ./android/build.sh examples/two-counters/tao.toml
+
 ## Elements and layout
 
 `src/elements.h` is the single element registry shared by the packer and the

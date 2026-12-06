@@ -1,4 +1,43 @@
 declare module "tao" {
+  // static packaging/publication metadata exported as `export const tao`
+  export interface TaoMetadata {
+    id: string;
+    name: string;
+    version: string;
+    description: string;
+    author?: string;
+    license?: string;
+    homepage?: string;
+    repository?: string;
+    categories?: string[];
+    keywords?: string[];
+    lang?: string;
+    dir?: "ltr" | "rtl" | "auto";
+    themeColor?: string;
+    colorScheme?: string;
+    canonical?: string;
+    icon?: string;
+    social?: {
+      og?: {
+        title?: string;
+        description?: string;
+        image?: string;
+        url?: string;
+        siteName?: string;
+        type?: string;
+      };
+      twitter?: {
+        card?: string;
+        site?: string;
+        creator?: string;
+        title?: string;
+        description?: string;
+        image?: string;
+      };
+    };
+    [key: string]: unknown;
+  }
+
   export function useState<T>(
     initial: T
   ): [T, (value: T | ((prev: T) => T)) => void];

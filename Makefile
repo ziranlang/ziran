@@ -8,7 +8,7 @@ comma := ,
 CPPFLAGS += $(if $(wildcard $(SQLITE_HOME)/include/sqlite3.h),-I$(SQLITE_HOME)/include)
 LDFLAGS += $(if $(wildcard $(SQLITE_HOME)/lib/libsqlite3.so),-L$(SQLITE_HOME)/lib -Wl$(comma)-rpath$(comma)$(SQLITE_HOME)/lib)
 
-BIN := build/app-x11
+BIN ?= build/app-x11
 SRCS := src/main.c src/bundle.c src/bundle_read.c src/layout.c src/accessibility.c src/vm.c src/module.c src/instance.c src/platform/x11/platform.c src/platform/posix/data.c
 HDRS := src/app.h src/platform.h src/bundle.h src/bundle_internal.h src/bundle_format.h src/bundle_bytes.h src/elements.h src/accessibility.h
 

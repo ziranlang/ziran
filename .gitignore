@@ -3,3 +3,4 @@ build/
 *.o
 android/build/
 apps/
+__pycache__/

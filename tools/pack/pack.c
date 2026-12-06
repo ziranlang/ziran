@@ -26,7 +26,7 @@ typedef unsigned int u32;
 #define MAX_STMT 32
 #define MAX_ATTR 32
 #define MAX_KIDS 64
-#define MAX_OUT (128 * 1024)
+#define MAX_OUT (512 * 1024)
 
 static const char *path;
 static char src[MAX_SRC];
@@ -1118,6 +1118,225 @@ static Component *parse_component(P *p) {
     return c;
 }
 
+static char metadata_keys[BUNDLE_MAX_META][BUNDLE_MAX_META_KEY];
+static char metadata_values[BUNDLE_MAX_META][BUNDLE_MAX_META_VALUE];
+static int metadata_count;
+static const char *metadata_id;
+typedef struct {
+    int id;
+    int format;
+    int len;
+    unsigned char data[BUNDLE_MAX_ASSET];
+} PackedAsset;
+static PackedAsset packed_assets[2];
+static int packed_asset_count;
+
+static int metadata_known(const char *key) {
+    for (int i = 0; i < metadata_count; i++)
+        if (!strcmp(metadata_keys[i], key)) return 1;
+    return 0;
+}
+
+static void metadata_add(const char *key, const char *value) {
+    int n;
+
+    if (metadata_count >= BUNDLE_MAX_META) die("too many metadata values");
+    n = snprintf(metadata_keys[metadata_count], BUNDLE_MAX_META_KEY, "%s", key);
+    if (n < 0 || n >= BUNDLE_MAX_META_KEY) die("metadata key is too long: %s", key);
+    if (metadata_known(key)) die("duplicate metadata key: %s", key);
+    n = snprintf(metadata_values[metadata_count], BUNDLE_MAX_META_VALUE, "%s", value);
+    if (n < 0 || n >= BUNDLE_MAX_META_VALUE) die("metadata value is too long: %s", key);
+    metadata_count++;
+}
+
+static void load_tao_asset(int id, const char *ref) {
+    char full[4096];
+    const char *slash = strrchr(path, '/');
+    PackedAsset *a;
+    FILE *f;
+    size_t n;
+
+    if (id != ASSET_ICON && id != ASSET_SOCIAL_IMAGE) die("bad asset kind");
+    for (int i = 0; i < packed_asset_count; i++)
+        if (packed_assets[i].id == id) die("duplicate asset");
+    if (packed_asset_count >= 2) die("too many embedded images");
+    if (ref[0] == '/') {
+        snprintf(full, sizeof full, "%s", ref);
+    } else if (slash) {
+        int dir = (int)(slash - path + 1);
+        snprintf(full, sizeof full, "%.*s%s", dir, path, ref);
+    } else {
+        snprintf(full, sizeof full, "%s", ref);
+    }
+    f = fopen(full, "rb");
+    if (!f) die("cannot open asset %s", full);
+    a = &packed_assets[packed_asset_count];
+    n = fread(a->data, 1, BUNDLE_MAX_ASSET + 1, f);
+    if (ferror(f) || n > BUNDLE_MAX_ASSET || fgetc(f) != EOF) {
+        fclose(f); die("asset is too large: %s", ref);
+    }
+    fclose(f);
+    a->id = id;
+    a->len = (int)n;
+    a->format = 0;
+    if (n >= 8 && !memcmp(a->data, "\x89PNG\x0d\x0a\x1a\x0a", 8)) a->format = IMAGE_PNG;
+    else if (n >= 3 && !memcmp(a->data, "\xff\xd8\xff", 3)) a->format = IMAGE_JPEG;
+    else if (n >= 12 && !memcmp(a->data, "RIFF", 4) && !memcmp(a->data + 8, "WEBP", 4)) a->format = IMAGE_WEBP;
+    if (!a->format) die("icon must be PNG, JPEG or WebP: %s", ref);
+    packed_asset_count++;
+}
+
+static void parse_tao_list(P *p, const char *key) {
+    char item[BUNDLE_MAX_META_KEY + 8];
+    int n = 0;
+
+    expect(p, "[");
+    skip(p);
+    while (p->s[p->i] != ']') {
+        const char *value = string_lit(p);
+        if (n >= 64) die("too many metadata list values");
+        snprintf(item, sizeof item, "%s.%d", key, n++);
+        metadata_add(item, value);
+        skip(p);
+        if (p->s[p->i] == ',') {
+            adv(p); skip(p);
+            if (p->s[p->i] == ']') break;
+            continue;
+        }
+        break;
+    }
+    expect(p, "]");
+    if (!n) die("metadata list cannot be empty: %s", key);
+}
+
+static void parse_tao_object(P *p, const char *prefix) {
+    char key[BUNDLE_MAX_META_KEY];
+
+    expect(p, "{");
+    skip(p);
+    if (p->s[p->i] == '}') { adv(p); return; }
+    for (;;) {
+        char *name = ident(p);
+        int n;
+        skip(p);
+        expect(p, ":");
+        if (prefix && *prefix) n = snprintf(key, sizeof key, "%s.%s", prefix, name);
+        else n = snprintf(key, sizeof key, "%s", name);
+        if (n < 0 || n >= (int)sizeof key) die("metadata key is too long");
+        skip(p);
+        if (p->s[p->i] == '{') parse_tao_object(p, key);
+        else if (p->s[p->i] == '[') parse_tao_list(p, key);
+        else if (p->s[p->i] == 0x22 || p->s[p->i] == 0x27) {
+            const char *value = string_lit(p);
+            metadata_add(key, value);
+            if (!strcmp(key, "icon")) load_tao_asset(ASSET_ICON, value);
+            else if (!strcmp(key, "social.og.image")) load_tao_asset(ASSET_SOCIAL_IMAGE, value);
+            else if (!strcmp(key, "id")) metadata_id = value;
+        }
+        else if (isdigit((unsigned char)p->s[p->i])) {
+            char value[32];
+            snprintf(value, sizeof value, "%ld", number_lit(p));
+            metadata_add(key, value);
+        } else if (accept_word(p, "true")) metadata_add(key, "true");
+        else if (accept_word(p, "false")) metadata_add(key, "false");
+        else die("metadata values must be constants");
+        skip(p);
+        if (p->s[p->i] == ',') {
+            adv(p); skip(p);
+            if (p->s[p->i] == '}') { adv(p); break; }
+            continue;
+        }
+        if (p->s[p->i] == '}') { adv(p); break; }
+        die("bad metadata object");
+    }
+}
+
+static int valid_image_id(const char *id) {
+    int chars = 0;
+    const char *segment = id;
+
+    for (; *id; id++) {
+        if (*id == '/') {
+            int dot_only = chars > 0;
+            for (const char *q = segment; dot_only && q < id; q++) if (*q != '.') dot_only = 0;
+            if (!chars || dot_only) return 0;
+            segment = id + 1;
+            chars = 0;
+            continue;
+        }
+        if (!(isalnum((unsigned char)*id) || *id == '_' || *id == '.' || *id == '-')) return 0;
+        chars++;
+    }
+    if (!chars || strcmp(segment, ".") == 0 || strcmp(segment, "..") == 0) return 0;
+    return 1;
+}
+
+static void skip_type_atom(P *p) {
+    skip(p);
+    if (accept_word(p, "typeof")) {
+        skip_type_atom(p);
+        return;
+    }
+    if (p->s[p->i] == '"' || p->s[p->i] == '\'') {
+        string_lit(p);
+        skip(p);
+        return;
+    }
+    if (isdigit((unsigned char)p->s[p->i])) {
+        while (wordchar((unsigned char)p->s[p->i])) adv(p);
+        skip(p);
+        return;
+    }
+    ident(p);
+    skip(p);
+    while (accept(p, ".")) {
+        ident(p);
+        skip(p);
+    }
+    if (accept(p, "<")) {
+        int depth = 1;
+        while (depth) {
+            skip(p);
+            char c = p->s[p->i];
+            if (!c) die("unterminated type parameter list");
+            if (c == '<') {
+                adv(p);
+                depth++;
+            } else if (c == '>') {
+                adv(p);
+                depth--;
+            } else if (c == '"' || c == '\'') {
+                string_lit(p);
+            } else {
+                adv(p);
+            }
+        }
+        skip(p);
+    }
+    while (accept(p, "[")) {
+        expect(p, "]");
+        skip(p);
+    }
+}
+
+/* `export const tao: SomeType = ...` — type annotations carry no bundle data. */
+static void skip_type_reference(P *p) {
+    for (;;) {
+        skip_type_atom(p);
+        skip(p);
+        if (!accept(p, "|")) return;
+    }
+}
+
+static void parse_metadata(P *p) {
+    skip(p);
+    if (accept(p, ":")) skip_type_reference(p);
+    expect(p, "=");
+    parse_tao_object(p, "");
+    if (metadata_id && !valid_image_id(metadata_id)) die("invalid metadata id: %s", metadata_id);
+    skip(p);
+    accept(p, ";");
+}
 static void parse_program(P *p) {
     for (;;) {
         skip(p);
@@ -1168,6 +1387,15 @@ static void parse_program(P *p) {
         }
         if (accept_word(p, "export")) {
             skip(p);
+            if (accept_word(p, "const")) {
+                char *name = ident(p);
+                if (!strcmp(name, "tao")) {
+                    skip(p);
+                    parse_metadata(p);
+                    continue;
+                }
+                die("unsupported exported constant: %s", name);
+            }
             if (accept_word(p, "interface")) {
                 skip_interface(p);
                 continue;
@@ -1424,6 +1652,30 @@ static void putstr(const char *s) {
     if (n > 0xFFFF) die("string too long");
     put16((int)n);
     for (size_t i = 0; i < n; i++) put8(s[i]);
+}
+
+static void emit_metadata(void) {
+    if (metadata_count) {
+        put8(REC_META);
+        put8(metadata_count);
+        for (int i = 0; i < metadata_count; i++) {
+            size_t key = strlen(metadata_keys[i]);
+            size_t value = strlen(metadata_values[i]);
+            if (key > BUNDLE_MAX_META_KEY || value > BUNDLE_MAX_META_VALUE)
+                die("metadata exceeds bundle limits");
+            put8((int)key);
+            for (size_t j = 0; j < key; j++) put8(metadata_keys[i][j]);
+            put8((int)value);
+            for (size_t j = 0; j < value; j++) put8(metadata_values[i][j]);
+        }
+    }
+    for (int i = 0; i < packed_asset_count; i++) {
+        put8(REC_ASSET);
+        put8(packed_assets[i].id);
+        put8(packed_assets[i].format);
+        put32((u32)packed_assets[i].len);
+        for (int j = 0; j < packed_assets[i].len; j++) put8(packed_assets[i].data[j]);
+    }
 }
 
 static Style style_table[BUNDLE_MAX_STYLE];
@@ -2438,6 +2690,9 @@ static void emit_root(void) {
 }
 
 static void build_bundle(void) {
+    if (metadata_id && app_id && strcmp(metadata_id, app_id) != 0)
+        die("--id conflicts with metadata id");
+    if (!app_id && metadata_id) app_id = metadata_id;
     outlen = 0;
     soutlen = 0;
     houtlen = 0;
@@ -2462,6 +2717,7 @@ static void build_bundle(void) {
         putstr(imports[i].alias);
         putstr(imports[i].id);
     }
+    emit_metadata();
     emit_root();
     for (int i = 0; i < nstyles; i++) {
         put8(REC_STYLE);

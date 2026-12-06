@@ -263,7 +263,9 @@ static int read_file(const char *file, unsigned char *buf, size_t cap, size_t *l
 }
 
 int dump_file(const char *file) {
-    unsigned char buf[128 * 1024];
+    unsigned char buf[512 * 1024];
+    char meta_key[BUNDLE_MAX_META_KEY + 1] = {0};
+    char meta_value[BUNDLE_MAX_META_VALUE + 1] = {0};
     size_t len = 0;
 
     if (read_file(file, buf, sizeof buf, &len) < 0) return 1;
@@ -329,6 +331,28 @@ int dump_file(const char *file) {
                 rdstr(&r, id, sizeof id);
                 printf("IMPORT %s = %s (%s)\n", alias, id,
                        app ? "app" : "library");
+            } else if (tag == REC_META) {
+                int count = rdu8(&r);
+                printf("META count=%d\n", count);
+                for (int i = 0; i < count && r.ok; i++) {
+                    int key_len = rdu8(&r), value_len;
+                    if (key_len > BUNDLE_MAX_META_KEY) r.ok = 0;
+                    if (!r.ok) break;
+                    memset(meta_key, 0, sizeof meta_key);
+                    memset(meta_value, 0, sizeof meta_value);
+                    for (int j = 0; j < key_len; j++) meta_key[j] = (char)rdu8(&r);
+                    value_len = rdu8(&r);
+                    if (value_len > BUNDLE_MAX_META_VALUE) r.ok = 0;
+                    if (!r.ok) break;
+                    for (int j = 0; j < value_len; j++) meta_value[j] = (char)rdu8(&r);
+                    printf("  %s=\"%s\"\n", meta_key, meta_value);
+                }
+            } else if (tag == REC_ASSET) {
+                int id = rdu8(&r), format = rdu8(&r), length = (int)rdu32(&r);
+                const char *kind = id == ASSET_ICON ? "icon" : id == ASSET_SOCIAL_IMAGE ? "social" : "?";
+                const char *type = format == IMAGE_PNG ? "png" : format == IMAGE_JPEG ? "jpeg" : format == IMAGE_WEBP ? "webp" : "?";
+                printf("ASSET %s format=%s bytes=%d\n", kind, type, length);
+                for (int j = 0; j < length && r.ok; j++) (void)rdu8(&r);
             } else if (tag == REC_EXPORT) {
                 char name[256];
                 int pub = rdu8(&r);

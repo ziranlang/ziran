@@ -9,7 +9,7 @@
 #include "bundle_bytes.h"
 #include "platform.h"
 
-#define BUNDLE_FILE_MAX (128 * 1024)
+#define BUNDLE_FILE_MAX (512 * 1024)
 
 #define STATE_MAGIC "TAOS"
 #define STATE_VERSION 1

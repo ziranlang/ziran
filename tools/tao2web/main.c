@@ -64,6 +64,20 @@ static void json(FILE *out, const char *text) {
     fputc('"', out);
 }
 
+static const char *metadata_get(const Bundle *b, const char *key) {
+    for (int i = 0; i < b->nmeta; i++)
+        if (!strcmp(b->meta[i].key, key)) return b->meta[i].value;
+    return NULL;
+}
+
+static void asset_filename(const Asset *a, char *name, size_t cap) {
+    const char *kind = a->id == ASSET_ICON ? "icon" : a->id == ASSET_SOCIAL_IMAGE ? "social" : NULL;
+    const char *type = a->format == IMAGE_PNG ? ".png" : a->format == IMAGE_JPEG ? ".jpg" : a->format == IMAGE_WEBP ? ".webp" : NULL;
+
+    if (!kind || !type || snprintf(name, cap, "%s%s", kind, type) >= (int)cap)
+        bundle_fatal("unsupported embedded image");
+}
+
 static void bytes(FILE *out, const unsigned char *data, int len) {
     fputc('[', out);
     for (int i = 0; i < len; i++) fprintf(out, "%s%u", i ? "," : "", data[i]);
@@ -151,9 +165,15 @@ static void semantic(FILE *out, Bundle *b, const SemAttr *a) {
     fputc('"', out);
 }
 
-static void element(FILE *out, Bundle *b, int id) {
+static void indent(FILE *out, int depth) {
+    fputc('\n', out);
+    for (int i = 0; i < depth; i++) fputs("  ", out);
+}
+
+static void element(FILE *out, Bundle *b, int id, int depth) {
     Node *n = &b->node[id];
     if (n->kind == NODE_TEXT) {
+        indent(out, depth);
         if (dynamic_text(n)) fprintf(out, "<!--tao:text:%d-->", id);
         text(out, b, n);
         if (dynamic_text(n)) fputs("<!--/tao:text-->", out);
@@ -181,6 +201,7 @@ static void element(FILE *out, Bundle *b, int id) {
     fputc('>', out);
     if (is_void(tag)) {
         if (n->nkids) bundle_fatal("unsupported children on <%s>", tag);
+        indent(out, depth);
         return;
     }
     if (!n->nkids) {
@@ -188,7 +209,8 @@ static void element(FILE *out, Bundle *b, int id) {
         text(out, b, n);
         if (dynamic_text(n)) fputs("<!--/tao:text-->", out);
     }
-    for (int i = 0; i < n->nkids; i++) element(out, b, n->kids[i]);
+    for (int i = 0; i < n->nkids; i++) element(out, b, n->kids[i], depth + 1);
+    indent(out, depth);
     fprintf(out, "</%s>", tag);
 }
 
@@ -313,6 +335,51 @@ static void finish(FILE *file) {
     if (fclose(file) != 0 || bad) bundle_fatal("cannot write output: %s", strerror(errno));
 }
 
+static void write_asset(const char *dir, const Asset *a) {
+    char name[32];
+    FILE *file;
+
+    asset_filename(a, name, sizeof name);
+    file = output(dir, name);
+    if (fwrite(a->data, 1, (size_t)a->len, file) != (size_t)a->len) {
+        fclose(file);
+        bundle_fatal("cannot write embedded image");
+    }
+    finish(file);
+}
+
+static const Asset *find_asset(const Bundle *b, int id);
+
+static const char *image_mime(int format) {
+    if (format == IMAGE_PNG) return "image/png";
+    if (format == IMAGE_JPEG) return "image/jpeg";
+    if (format == IMAGE_WEBP) return "image/webp";
+    bundle_fatal("unsupported embedded image");
+    return NULL;
+}
+
+static void write_manifest(const char *dir, const Bundle *b) {
+    const char *name = metadata_get(b, "name");
+    const char *id = metadata_get(b, "id");
+    const Asset *icon = find_asset(b, ASSET_ICON);
+    char icon_name[32];
+    FILE *file;
+
+    if (!name || !id || !icon) return;
+    asset_filename(icon, icon_name, sizeof icon_name);
+    file = output(dir, "manifest.webmanifest");
+    fputs("{\n  \"name\": ", file); json(file, name);
+    fputs(", \"short_name\": ", file); json(file, name);
+    fputs(", \"id\": ", file); json(file, id);
+    fputs(", \"start_url\": \"./\", \"display\": \"standalone\"", file);
+    if ((name = metadata_get(b, "description"))) {
+        fputs(", \"description\": ", file); json(file, name);
+    }
+    fprintf(file, ", \"icons\": [{\"src\": \"./%s\", \"sizes\": \"any\", \"type\": \"%s\"}]", icon_name, image_mime(icon->format));
+    fputs("\n}\n", file);
+    finish(file);
+}
+
 static void write_stream(const char *dir, const char *name, FILE *stream) {
     unsigned char buffer[8192];
     if (ferror(stream) || fseek(stream, 0, SEEK_SET))
@@ -342,6 +409,84 @@ static void directory(const char *dir) {
     free(path);
 }
 
+static const Asset *find_asset(const Bundle *b, int id) {
+    for (int i = 0; i < b->nasset; i++) if (b->asset[i].id == id) return &b->asset[i];
+    return NULL;
+}
+
+static void head(FILE *page, const Bundle *b) {
+    const char *value = metadata_get(b, "name");
+    const Asset *icon = find_asset(b, ASSET_ICON), *social = find_asset(b, ASSET_SOCIAL_IMAGE);
+    char icon_name[32];
+
+    if (icon) asset_filename(icon, icon_name, sizeof icon_name);
+    fputs("<!doctype html>\n", page);
+    fputs("<html", page);
+    if ((value = metadata_get(b, "lang"))) {
+        fputs(" lang=\"", page); html(page, value); fputc('"', page);
+    }
+    if ((value = metadata_get(b, "dir"))) {
+        fputs(" dir=\"", page); html(page, value); fputc('"', page);
+    }
+    fputs(">\n<head>\n", page);
+    fputs("  <meta charset=\"utf-8\">\n", page);
+    fputs("  <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n", page);
+    fputs("  <title>", page); html(page, metadata_get(b, "name") ? metadata_get(b, "name") : b->scene.title);
+    fputs("</title>\n", page);
+    if ((value = metadata_get(b, "description"))) {
+        fputs("  <meta name=\"description\" content=\"", page); html(page, value); fputs("\">\n", page);
+    }
+    if ((value = metadata_get(b, "author"))) {
+        fputs("  <meta name=\"author\" content=\"", page); html(page, value); fputs("\">\n", page);
+    }
+    fputs("  <meta name=\"generator\" content=\"tao2web\">\n", page);
+    if ((value = metadata_get(b, "name"))) {
+        fputs("  <meta name=\"application-name\" content=\"", page); html(page, value); fputs("\">\n", page);
+    }
+    if ((value = metadata_get(b, "themeColor"))) {
+        fputs("  <meta name=\"theme-color\" content=\"", page); html(page, value); fputs("\">\n", page);
+    }
+    if ((value = metadata_get(b, "colorScheme"))) {
+        fputs("  <meta name=\"color-scheme\" content=\"", page); html(page, value); fputs("\">\n", page);
+    }
+    if ((value = metadata_get(b, "canonical"))) {
+        fputs("  <link rel=\"canonical\" href=\"", page); html(page, value); fputs("\">\n", page);
+    }
+    if (icon) {
+        fprintf(page, "  <link rel=\"icon\" href=\"./%s\">\n", icon_name);
+        fprintf(page, "  <link rel=\"apple-touch-icon\" href=\"./%s\">\n", icon_name);
+    }
+    if (icon && metadata_get(b, "id") && metadata_get(b, "name"))
+        fputs("  <link rel=\"manifest\" href=\"./manifest.webmanifest\">\n", page);
+    if ((value = metadata_get(b, "social.og.title"))) {
+        fputs("  <meta property=\"og:title\" content=\"", page); html(page, value); fputs("\">\n", page);
+    }
+    if ((value = metadata_get(b, "social.og.description"))) {
+        fputs("  <meta property=\"og:description\" content=\"", page); html(page, value); fputs("\">\n", page);
+    }
+    if (social) {
+        char social_name[32]; asset_filename(social, social_name, sizeof social_name);
+        fprintf(page, "  <meta property=\"og:image\" content=\"./%s\">\n", social_name);
+    }
+    if ((value = metadata_get(b, "social.og.siteName"))) {
+        fputs("  <meta property=\"og:site_name\" content=\"", page); html(page, value); fputs("\">\n", page);
+    }
+    if ((value = metadata_get(b, "canonical"))) {
+        fputs("  <meta property=\"og:url\" content=\"", page); html(page, value); fputs("\">\n", page);
+    }
+    if ((value = metadata_get(b, "social.twitter.card"))) {
+        fputs("  <meta name=\"twitter:card\" content=\"", page); html(page, value); fputs("\">\n", page);
+    }
+    if ((value = metadata_get(b, "social.twitter.site"))) {
+        fputs("  <meta name=\"twitter:site\" content=\"", page); html(page, value); fputs("\">\n", page);
+    }
+    if ((value = metadata_get(b, "social.twitter.creator"))) {
+        fputs("  <meta name=\"twitter:creator\" content=\"", page); html(page, value); fputs("\">\n", page);
+    }
+    fputs("  <link rel=\"stylesheet\" href=\"./style.css\">\n", page);
+    fputs("</head>\n<body>", page);
+}
+
 int main(int argc, char **argv) {
     const char *input = NULL, *dir = NULL;
     for (int i = 1; i < argc; i++) {
@@ -354,7 +499,7 @@ int main(int argc, char **argv) {
         else bundle_fatal("usage: tao2web INPUT.tao -o DIRECTORY");
     }
     if (!input || !dir || !*dir) bundle_fatal("usage: tao2web INPUT.tao -o DIRECTORY");
-    unsigned char data[128 * 1024 + 1];
+    unsigned char data[512 * 1024 + 1];
     FILE *file = fopen(input, "rb");
     if (!file) bundle_fatal("%s: %s", input, strerror(errno));
     size_t len = fread(data, 1, sizeof data, file);
@@ -370,14 +515,12 @@ int main(int argc, char **argv) {
     // Render before writing files so unsupported content leaves the destination alone.
     FILE *page = tmpfile();
     if (!page) bundle_fatal("cannot create HTML stream");
-    fputs("<!doctype html>\n<html><head><meta charset=\"utf-8\">"
-          "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
-          "<title>", page);
-    html(page, b.scene.title);
-    fputs("</title><link rel=\"stylesheet\" href=\"./style.css\"></head><body>", page);
-    for (int i = 0; i < b.nrootkids; i++) element(page, &b, b.rootkids[i]);
-    if (interactive) fputs("<script type=\"module\" src=\"./app.js\"></script>", page);
-    fputs("</body></html>\n", page);
+    head(page, &b);
+    for (int i = 0; i < b.nrootkids; i++) element(page, &b, b.rootkids[i], 0);
+    if (interactive) {
+        fputs("\n  <script type=\"module\" src=\"./app.js\"></script>", page);
+    }
+    fputs("\n</body>\n</html>\n", page);
     FILE *sheet = tmpfile();
     if (!sheet) bundle_fatal("cannot create CSS stream");
     css(sheet, &b);
@@ -385,6 +528,8 @@ int main(int argc, char **argv) {
     directory(dir);
     write_stream(dir, "index.html", page);
     write_stream(dir, "style.css", sheet);
+    for (int i = 0; i < b.nasset; i++) write_asset(dir, &b.asset[i]);
+    if (metadata_get(&b, "id") && metadata_get(&b, "name")) write_manifest(dir, &b);
     if (interactive) {
         file = output(dir, "app.js");
         script(file, &b);

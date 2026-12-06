@@ -3,7 +3,7 @@
 A tiny app runtime. Apps are written as **TSX-style modules** and compiled by
 `tools/pack` into **tao bundles**. Styling is compile-time CSS resolved by
 the packer. Sources without a `<window>` are headless scripts that still
-bundle to `.tao` format v2. The C runtime lays out and paints a node tree over
+bundle to `.tao` format v3. The C runtime lays out and paints a node tree over
 X11 or Android, exposes a virtual Android accessibility tree, and runs script
 bundles without a display.
 
@@ -25,6 +25,7 @@ bundles without a display.
 - `tools/pack/pack.c` — TSX parser and bundle emitter
 - `tools/pack/dump.c` — bundle dumper
 - `tools/tao2web/` — standalone `.tao` to HTML/CSS/JavaScript converter
+- `tools/tao2apk`, `tools/tao2deb` — metadata-driven package builders
 - `android/` — manifest and APK build script
 - `modules/` — premade reusable modules and widgets (`counter`, `math`);
   apps import them by registry id (`tao/counter.tao`, `tao/math.ao`)
@@ -68,9 +69,22 @@ Build the standalone converter and convert a compiled bundle:
     make tao2web bundle
     build/tao2web build/counter.tao -o build/web
 
-Serve `build/web` over HTTP. The converter consumes the shared v2 semantic/text
-records and emits HTML with a small browser runtime for state and events. See
-[docs/web.md](docs/web.md) for output and architecture.
+Serve `build/web` over HTTP. The converter consumes the shared v3 semantic/text
+records plus the embedded app metadata and images, and emits a metadata-rich
+page (Open Graph/Twitter cards, favicon, web app manifest) with a small browser
+runtime for state and events. See [docs/web.md](docs/web.md) for output and
+architecture.
+
+## Packaging
+
+App metadata (`export const tao = { ... }`) drives platform packaging:
+
+    tools/tao2apk build/counter.tao   # debug-signed installable APK
+    tools/tao2deb build/counter.tao   # Debian archive with native runtime
+
+Both build packages from the compiled bundle; neither installs them. See
+[docs/packaging.md](docs/packaging.md) for required metadata, identity
+mapping and output defaults.
 
 ## Android
 
@@ -94,7 +108,7 @@ example with `./android/build.sh build examples/hello.tsx`.
 runtime. It covers the HTML tag set (div, p, headings, span, button, links,
 lists, tables, form controls, media, semantic blocks, and inline tags) with a
 kind and default margin/padding/font size per tag. Native paint flattens text
-for compact drawing, while v2 records preserve inline elements, source-order
+for compact drawing, while v3 records preserve inline elements, source-order
 text, ARIA metadata and relationships for accessibility and conversion.
 
 Attributes: `margin`, `padding`, `width`, `height`, `bg`, `color`,

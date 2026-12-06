@@ -1,4 +1,36 @@
-import { useState } from "tao";
+import { useState, TaoMetadata } from "tao";
+
+export const tao: TaoMetadata = {
+  id: "waozi/counter",
+  name: "Tao Counter",
+  version: "0.1.0",
+  description: "A small reactive counter application.",
+  author: "Waozi <waozi@proton.me>",
+  license: "MIT",
+  homepage: "https://counter.waozi.xyz",
+  repository: "https://git.waozi.xyz/waozi/counter",
+  categories: ["Utility"],
+  keywords: ["counter", "example", "tao"],
+  lang: "en",
+  dir: "ltr",
+  themeColor: "#101010",
+  colorScheme: "dark light",
+  canonical: "https://counter.waozi.xyz/",
+  icon: "icon.png",
+  social: {
+    og: {
+      title: "Tao Counter",
+      description: "A small reactive counter application.",
+      image: "social.png",
+      siteName: "Waozi",
+    },
+    twitter: {
+      card: "summary_large_image",
+      site: "@waozi",
+      creator: "@waozi",
+    },
+  },
+};
 
 export interface CounterProps {
   start?: number;

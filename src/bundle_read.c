@@ -162,6 +162,86 @@ static const char *rdstr(Bundle *b, const unsigned char *d, size_t n, size_t *p)
     return s;
 }
 
+static int valid_text(const unsigned char *s, size_t n, int allow_empty) {
+    size_t i = 0;
+
+    if (!n) return allow_empty;
+    while (i < n) {
+        unsigned char c = s[i];
+        unsigned long code;
+        int count;
+
+        if (c < 0x80) { count = 1; code = c; }
+        else if ((c & 0xe0) == 0xc0) { count = 2; code = c & 0x1f; }
+        else if ((c & 0xf0) == 0xe0) { count = 3; code = c & 0x0f; }
+        else if ((c & 0xf8) == 0xf0) { count = 4; code = c & 0x07; }
+        else return 0;
+        if (count == 1 && c == 0) return 0;
+        if (i + (size_t)count > n) return 0;
+        for (int j = 1; j < count; j++) {
+            if ((s[i + j] & 0xc0) != 0x80) return 0;
+            code = (code << 6) | (s[i + j] & 0x3f);
+        }
+        if ((count == 2 && code < 0x80) || (count == 3 && code < 0x800) ||
+            (count == 4 && code < 0x10000) || code > 0x10ffff ||
+            (code >= 0xd800 && code <= 0xdfff)) return 0;
+        i += (size_t)count;
+    }
+    return 1;
+}
+
+static int read_meta(Bundle *b, const unsigned char *d, size_t n, size_t *p) {
+    int count;
+
+    if (!rd8(d, n, p, &count) || count > BUNDLE_MAX_META ||
+        b->nmeta + count > BUNDLE_MAX_META) return -1;
+    for (int i = 0; i < count; i++) {
+        int key_len, value_len;
+        MetaValue *m = &b->meta[b->nmeta];
+
+        if (!rd8(d, n, p, &key_len) || key_len < 1 ||
+            key_len > BUNDLE_MAX_META_KEY ||
+            *p + (size_t)key_len > n ||
+            !valid_text(d + *p, (size_t)key_len, 0)) return -1;
+        for (int j = 0; j < b->nmeta; j++) {
+            size_t old = strlen(b->meta[j].key);
+            if (old == (size_t)key_len &&
+                !memcmp(b->meta[j].key, d + *p, old)) return -1;
+        }
+        memcpy(m->key, d + *p, (size_t)key_len);
+        m->key[key_len] = 0;
+        *p += (size_t)key_len;
+        if (!rd8(d, n, p, &value_len) || value_len > BUNDLE_MAX_META_VALUE ||
+            *p + (size_t)value_len > n ||
+            !valid_text(d + *p, (size_t)value_len, 1)) return -1;
+        memcpy(m->value, d + *p, (size_t)value_len);
+        m->value[value_len] = 0;
+        *p += (size_t)value_len;
+        b->nmeta++;
+    }
+    return 0;
+}
+
+static int read_asset(Bundle *b, const unsigned char *d, size_t n, size_t *p) {
+    int id, format;
+    unsigned long len;
+    Asset *a;
+
+    if (b->nasset >= (int)(sizeof b->asset / sizeof b->asset[0])) return -1;
+    if (!rd8(d, n, p, &id) || (id != ASSET_ICON && id != ASSET_SOCIAL_IMAGE) ||
+        !rd8(d, n, p, &format) || format < IMAGE_PNG || format > IMAGE_WEBP ||
+        !rd32(d, n, p, &len) || len < 1 || len > BUNDLE_MAX_ASSET ||
+        *p + len > n) return -1;
+    for (int i = 0; i < b->nasset; i++) if (b->asset[i].id == id) return -1;
+    a = &b->asset[b->nasset++];
+    a->id = id;
+    a->format = format;
+    a->len = (int)len;
+    memcpy(a->data, d + *p, len);
+    *p += len;
+    return 0;
+}
+
 static int parse_sem(Bundle *b, const unsigned char *d, size_t n, size_t *p,
                      Node *e) {
     int count, key, type, len, v;
@@ -345,8 +425,11 @@ int bundle_read_memory(Bundle *b, const unsigned char *d, size_t n) {
             return 0;
         }
         if (tag == REC_APP_ID) {
+            if (b->module.id) return -1;
             b->module.id = module_string(d, n, &p);
-            if (!b->module.id || !module_id(b->module.id)) return -1;
+            if (!b->module.id || !module_id(b->module.id) ||
+                strlen(b->module.id) >= sizeof b->app_id) return -1;
+            strcpy(b->app_id, b->module.id);
         } else if (tag == REC_IMPORT) {
             ModuleImport entry = {0};
             if (!rd8(d, n, &p, &entry.app) || entry.app > 1) return -1;
@@ -379,6 +462,10 @@ int bundle_read_memory(Bundle *b, const unsigned char *d, size_t n) {
             b->data_key[slot] = (char *)key;
             if (slot + 1 > b->nstate) b->nstate = slot + 1;
             seen = 1;
+        } else if (tag == REC_META) {
+            if (read_meta(b, d, n, &p) < 0) return -1;
+        } else if (tag == REC_ASSET) {
+            if (read_asset(b, d, n, &p) < 0) return -1;
         } else if (tag == REC_WINDOW) {
             int w, h;
             unsigned long bg;

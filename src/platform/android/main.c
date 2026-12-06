@@ -10,7 +10,7 @@
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, "tao", __VA_ARGS__)
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, "tao", __VA_ARGS__)
 
-static unsigned char bundle_data[64 * 1024];
+static unsigned char bundle_data[512 * 1024];
 
 void android_main(struct android_app *state) {
     AAsset *asset;

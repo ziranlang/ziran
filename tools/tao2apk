@@ -1,0 +1,146 @@
+#!/usr/bin/env python3
+"""Package a metadata-rich Tao app bundle as an installable debug APK."""
+import argparse
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+from xml.sax.saxutils import escape, quoteattr
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from tao_bundle import BundleError, parse_bundle
+
+
+def fail(message: str):
+    raise SystemExit(f"tao2apk: {message}")
+
+
+def android_id(app_id: str) -> str:
+    parts = app_id.split("/")
+    if len(parts) != 2:
+        fail("Android packaging requires an owner/package metadata ID")
+    clean = []
+    for part in reversed(parts):
+        value = re.sub(r"[^A-Za-z0-9_]", "_", part)
+        if not value:
+            fail("metadata ID cannot be mapped to an Android application ID")
+        clean.append(value)
+    return "tao." + ".".join(clean)
+
+
+def version_parts(version: str) -> tuple[int, str]:
+    match = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)(?:[-+].+)?", version)
+    if not match:
+        fail("version must use numeric semantic-version form major.minor.patch")
+    major, minor, patch = map(int, match.groups())
+    if major > 99999999 or minor > 999 or patch > 999:
+        fail("version components exceed Android versionCode capacity")
+    return major * 1_000_000 + minor * 1_000 + patch, version
+
+
+def manifest(name: str, version: str, code: int, description: str) -> str:
+    return f'''<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.tao.app"
+    android:versionCode="{code}"
+    android:versionName={quoteattr(version)}>
+
+    <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="35" />
+
+    <application
+        android:label={quoteattr(name)}
+        android:icon="@drawable/tao_icon"
+        android:allowBackup="false"
+        android:debuggable="true"
+        android:extractNativeLibs="true"
+        android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen">
+
+        <activity
+            android:name="com.tao.app.MainActivity"
+            android:exported="true"
+            android:screenOrientation="sensorLandscape"
+            android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|uiMode">
+            <meta-data
+                android:name="android.app.lib_name"
+                android:value="tao" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
+'''.replace(escape(name), escape(name))
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("bundle", type=Path, help="Tao version 3 application bundle")
+    parser.add_argument("-o", "--output", type=Path, help="output APK (default build/<app>.apk)")
+    args = parser.parse_args()
+
+    try:
+        bundle = parse_bundle(args.bundle.resolve())
+        name = bundle.require("name")
+        version = bundle.require("version")
+        description = bundle.require("description")
+        package = android_id(bundle.app_id)
+        code, version = version_parts(version)
+    except BundleError as error:
+        fail(str(error))
+
+    icon = next((asset for asset in bundle.assets if asset.kind == "icon"), None)
+    if not icon:
+        fail("Android packaging requires an embedded icon asset")
+    output = args.output or Path("build") / f"tao-{bundle.app_id.rsplit('/', 1)[-1]}.apk"
+    output = output.resolve()
+
+    with tempfile.TemporaryDirectory(prefix="tao2apk-") as directory:
+        staging = Path(directory)
+        resources = staging / "res" / "drawable"
+        resources.mkdir(parents=True)
+        (resources / f"tao_icon.{icon.format}").write_bytes(icon.data)
+        generated = staging / "AndroidManifest.xml"
+        generated.write_text(manifest(name, version, code, description), encoding="utf-8")
+
+        environment = os.environ.copy()
+        environment.update({
+            "TAO_ANDROID_BUILD": str(staging / "android-build"),
+            "TAO_ANDROID_APK": str(output),
+            "TAO_ANDROID_MANIFEST": str(generated),
+            "TAO_ANDROID_RES": str(staging / "res"),
+            "TAO_ANDROID_PACKAGE": package,
+        })
+        try:
+            subprocess.run(
+                [str(Path(__file__).resolve().parents[1] / "android" / "build.sh"),
+                 str(bundle.path)],
+                env=environment,
+                check=True,
+            )
+        except subprocess.CalledProcessError as error:
+            fail(f"Android build failed with status {error.returncode}")
+
+    badging = subprocess.run(
+        ["aapt2", "dump", "badging", str(output)],
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
+    if badging.returncode:
+        fail(f"generated APK cannot be inspected: {badging.stderr.strip()}")
+    if f"package: name='{package}'" not in badging.stdout:
+        fail("generated APK has the wrong application ID")
+    if f"application-label:'{name}'" not in badging.stdout:
+        fail("generated APK has the wrong launcher label")
+    print(f"{bundle.app_id}: {output} ({package}, {version})")
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except BrokenPipeError:
+        sys.exit(0)

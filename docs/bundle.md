@@ -1,7 +1,7 @@
 # tao bundle format
 
-A compiled app for the tao runtime: a scene tree with styles and handler
-bytecode. The runtime computes layout and paints. There are no absolute
+A compiled app for the tao runtime: identity, app metadata, embedded images, a
+scene tree, styles and handler bytecode. The runtime computes layout and paints. There are no absolute
 coordinates in the bundle.
 
 ## Container
@@ -10,7 +10,7 @@ Little-endian.
 
 ```
 "TAO1"            4 bytes magic
-u8 version        2
+u8 version        3 (incompatible with v2)
 u8 reserved[3]    zero
 records...         tag-prefixed
 0xFF              end
@@ -22,18 +22,26 @@ records...         tag-prefixed
 |---|---|---|
 | 0x02 | WINDOW | u16 w, u16 h, u32 bg, str title |
 | 0x03 | ELEM | u8 tag, u16 style id, str text, u8 nslots, slots..., u8 event, u8 has_arg, [u32 arg], u8 has_when, [u16 len, code], u8 sem_tag, [SEM], u16 nchildren, children... |
-| 0x05 | STATE | u8 slot, i32 initial |
+| 0x04 | DATA | u8 slot, u32 initial interpreted as i32, str key |
+| 0x05 | STATE | u8 slot, u32 initial interpreted as i32 |
 | 0x06 | HANDLER | u8 event, u16 len, code |
 | 0x07 | STYLE | u16 flags, fields per flag (see below) |
 | 0x08 | ARRAY | u16 base slot, u16 count |
 | 0x09 | SEM | u8 count, attributes... |
 | 0x0A | TEXT | u16 style id, str text, u8 nslots, u8 slots[nslots] |
-| 0x0B | APP_ID | reserved for module coordination; not emitted yet |
-| 0x0C | MODULE | reserved for module coordination; not emitted yet |
+| 0x0B | APP_ID | str module/application id |
+| 0x0C | IMPORT | u8 kind (0 library, 1 app), str alias, str id |
+| 0x0D | EXPORT | str name, u8 public, u8 arity, u16 len, code |
+| 0x0E | META | u8 count, then each `u8 key_len`, key, `u8 value_len`, value |
+| 0x0F | ASSET | u8 kind, u8 image format, u32 len, image bytes |
 | 0xFF | END | — |
 
-Strings are `u16 length` followed by bytes.
-
+Strings are `u16 length` followed by bytes. META keys and values are `u8
+length` followed by UTF-8 bytes. APP_ID, imports and metadata form a prefix
+that packagers can inspect without decoding the UI. Image kinds are 1 icon and
+2 social image; image formats are 1 PNG, 2 JPEG and 3 WebP. A bundle carries at
+most two images, each at most 192 KiB, up to 64 unique metadata keys, 64-byte
+keys and 256-byte values. APP_ID must be non-empty and use module-ID segments.
 
 A bundle with no WINDOW record is a **script**: its HANDLER with event 255
 (`EVENT_ENTRY`) is the entry point, run once at load. GUI bundles always

@@ -1,0 +1,229 @@
+#!/usr/bin/env python3
+"""Package a metadata-rich Tao app bundle and current native runtime as a .deb."""
+import argparse
+import ctypes.util
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from tao_bundle import BundleError, parse_bundle
+
+SECTIONS = {
+    "Utility": "utils",
+    "Development": "devel",
+    "Game": "games",
+    "Education": "education",
+    "Network": "net",
+    "Graphics": "graphics",
+    "Office": "office",
+    "AudioVideo": "sound",
+    "System": "admin",
+}
+
+
+def fail(message: str) -> None:
+    raise SystemExit(f"tao2deb: {message}")
+
+
+def command(name: str) -> str:
+    value = shutil.which(name)
+    if not value:
+        fail(f"required command is not available: {name}")
+    return value
+
+
+def debian_name(app_id: str) -> str:
+    parts = app_id.split("/")
+    if len(parts) != 2:
+        fail("Debian packaging requires an owner/package metadata ID")
+    value = re.sub(r"[^a-z0-9]+", "-", "tao-" + "-".join(parts).lower()).strip("-")
+    if not re.fullmatch(r"[a-z0-9][a-z0-9+.-]*", value):
+        fail("metadata ID cannot be mapped to a Debian package name")
+    return value
+
+
+def debian_version(version: str) -> str:
+    match = re.fullmatch(r"(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:[-+~.]([A-Za-z0-9.+-]*))?", version)
+    if not match:
+        fail("version must contain Debian-compatible numeric components")
+    numbers = [part or "0" for part in match.groups()[:3]]
+    suffix = match.group(4)
+    return ".".join(numbers) + (f"~{suffix}" if suffix else "")
+
+
+def maintainer(author: str) -> str:
+    match = re.fullmatch(r"([^<>]+)<([^<>]+@[^<>]+)>", author.strip())
+    if not match:
+        fail("author metadata must use Name <address@example.invalid>")
+    return f"{match.group(1).strip()} <{match.group(2).strip()}>"
+
+
+def desktop_section(categories: list[str]) -> str:
+    for category in categories:
+        if category in SECTIONS:
+            return category
+    fail("metadata categories must include one of: " + ", ".join(SECTIONS))
+
+
+def control_text(info, package: str, version: str, owner: str, section: str, size: int) -> str:
+    description = info.require("description")
+    lines = description.splitlines() or [""]
+    body = "" if len(lines) == 1 else "\n".join(" " + (line if line else ".") for line in lines[1:])
+    homepage = info.metadata.get("homepage")
+    depends = "libx11-6, libsqlite3-0"
+    return (
+        f"Package: {package}\n"
+        f"Version: {version}\n"
+        f"Architecture: {subprocess.check_output(['dpkg', '--print-architecture'], text=True).strip()}\n"
+        f"Maintainer: {owner}\n"
+        f"Installed-Size: {size}\n"
+        f"Section: {section}\n"
+        f"Priority: optional\n"
+        + (f"Homepage: {homepage}\n" if homepage else "")
+        + f"Depends: {depends}\n"
+        f"Description: {lines[0] or info.require('name')}\n" + (body + "\n" if body else "")
+    )
+
+
+def name_safe(info):
+    return info.require("name")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("bundle", type=Path, help="Tao version 3 application bundle")
+    parser.add_argument("-o", "--output", type=Path, help="output .deb (default build/<app>.deb)")
+    args = parser.parse_args()
+
+    for name in ("cc", "make", "dpkg-deb", "dpkg"):
+        command(name)
+    try:
+        info = parse_bundle(args.bundle.resolve())
+        name = info.require("name")
+        version = debian_version(info.require("version"))
+        owner = maintainer(info.require("author"))
+        package = debian_name(info.app_id)
+        launcher = f"tao-{info.app_id.rsplit('/', 1)[-1].lower()}"
+    except BundleError as error:
+        fail(str(error))
+
+    # Categories are serialized as flat indexed values by the bundle format.
+    categories = []
+    index = 0
+    while (value := info.metadata.get(f"categories.{index}")) is not None:
+        categories.append(value)
+        index += 1
+    category = desktop_section(categories)
+    icon = next((asset for asset in info.assets if asset.kind == "icon"), None)
+    if not icon:
+        fail("Debian packaging requires an embedded icon asset")
+    output = args.output or Path("build") / f"{launcher}.deb"
+    output = output.resolve()
+    multiarch = subprocess.check_output(["cc", "-print-multiarch"], text=True).strip()
+    sqlite = Path("/usr/lib") / multiarch / "libsqlite3.so.0"
+    if not sqlite.is_file():
+        fail("system SQLite shared library is required to build the packaged runtime")
+
+    with tempfile.TemporaryDirectory(prefix="tao2deb-") as directory:
+        staging = Path(directory)
+        build = staging / "runtime"
+        build.mkdir()
+        environment = os.environ.copy()
+        environment.update({
+            "CC": "cc",
+            "BIN": str(build / "tao-runtime"),
+            "SQLITE_HOME": "/usr",
+            "CPPFLAGS": f"-Isrc -I{Path.home() / '.local/sqlite3/include'}",
+            "LDFLAGS": "-Wl,--gc-sections -Wl,--as-needed",
+            "LDLIBS": f"-lX11 {sqlite}",
+        })
+        try:
+            subprocess.run(["make", "-s", str(build / "tao-runtime")], env=environment, check=True)
+        except subprocess.CalledProcessError as error:
+            fail(f"native runtime build failed with status {error.returncode}")
+
+        root = staging / "root"
+        (root / "DEBIAN").mkdir(parents=True)
+        (root / "DEBIAN").chmod(0o755)
+        for path in (
+            root / "usr/lib/tao/bin",
+            root / "usr/share/tao/apps",
+            root / "usr/bin",
+            root / "usr/share/applications",
+            root / "usr/share/pixmaps",
+            root / "usr/share/doc" / package,
+            root / "DEBIAN",
+        ):
+            path.mkdir(parents=True, exist_ok=True)
+        runtime_target = root / "usr/lib/tao/bin/tao-runtime"
+        shutil.copy2(build / "tao-runtime", runtime_target)
+        runtime_target.chmod(0o755)
+        bundle_target = root / f"usr/share/tao/apps/{info.app_id.replace('/', '-')}.tao"
+        shutil.copy2(info.path, bundle_target)
+        bundle_target.chmod(0o644)
+        launcher_path = root / "usr/bin" / launcher
+        launcher_path.write_text(
+            "#!/bin/sh\nexec /usr/lib/tao/bin/tao-runtime "
+            f"/usr/share/tao/apps/{info.app_id.replace('/', '-')}.tao \"$@\"\n",
+            encoding="utf-8",
+        )
+        launcher_path.chmod(0o755)
+        pixmap_target = root / "usr/share/pixmaps" / f"{launcher}.{icon.format}"
+        pixmap_target.write_bytes(icon.data)
+        pixmap_target.chmod(0o644)
+        desktop_target = root / "usr/share/applications" / f"{launcher}.desktop"
+        desktop_target.write_text(
+            "[Desktop Entry]\nType=Application\nVersion=1.0\n"
+            + f"Name={name}\n"
+            + f"Comment={info.require('description')}\n"
+            + f"Exec={launcher}\n"
+            + f"Icon=/usr/share/pixmaps/{launcher}.{icon.format}\n"
+            + f"Categories={category};X-Tao;\n"
+            "Terminal=false\n",
+            encoding="utf-8",
+        )
+        desktop_target.chmod(0o644)
+        license_name = info.metadata.get("license", "unknown")
+        copyright_target = root / "usr/share/doc" / package / "copyright"
+        copyright_target.write_text(
+            f"Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/\n"
+            f"Upstream-Name: {name}\n"
+            f"Source: {info.metadata.get('repository', info.metadata.get('homepage', ''))}\n"
+            f"\nFiles: *\nCopyright: {owner}\nLicense: {license_name}\n",
+            encoding="utf-8",
+        )
+        root.chmod(0o755)
+        for path in root.rglob("*"):
+            if path.is_dir():
+                path.chmod(0o755)
+            else:
+                mode = path.stat().st_mode
+                path.chmod((mode | 0o444) & ~0o022)
+
+        size = int(subprocess.check_output(
+            ["du", "-k", "--apparent-size", "-s", str(root / "usr")], text=True
+        ).split()[0])
+        control_target = root / "DEBIAN/control"
+        control_target.write_text(
+            control_text(info, package, version, owner, SECTIONS[category], size),
+            encoding="utf-8",
+        )
+        control_target.chmod(0o644)
+        output.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run([
+            "dpkg-deb", "--build", "--root-owner-group", str(root), str(output)
+        ], check=True)
+
+    subprocess.run(["dpkg-deb", "--info", str(output)], check=True)
+    subprocess.run(["dpkg-deb", "--contents", str(output)], check=True)
+    print(f"{info.app_id}: {output} ({package} {version} for {launcher})")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

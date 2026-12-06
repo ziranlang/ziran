@@ -59,6 +59,41 @@ export default (
 );
 ```
 
+## App metadata
+
+Export one constant, `tao`, to describe an application in a platform-neutral
+way. It is read at pack time; values must be literal strings, numbers,
+booleans, string lists or nested objects. Lists become indexed bundle keys
+(`categories.0`), objects become dotted keys (`social.og.title`), and the packer
+stores them in compact `META` records. `id` also becomes the bundle's
+application identity. `icon` and `social.og.image` are source-relative paths to
+PNG, JPEG or WebP files and are embedded as binary `ASSET` records.
+
+```tsx
+export const tao = {
+  id: "owner/app",
+  name: "App",
+  version: "0.1.0",
+  description: "What the app does.",
+  author: "Name <address@example.invalid>",
+  categories: ["Utility"],
+  lang: "en",
+  dir: "ltr",
+  themeColor: "#101010",
+  icon: "icon.png",
+  social: {
+    og: { title: "App", image: "social.png" },
+    twitter: { card: "summary_large_image" },
+  },
+};
+```
+
+The constant may carry a type annotation (for example `TaoMetadata`, declared
+in `types/tao.d.ts`); the packer skips it like all other types.
+
+There is no runtime metadata API: this is static packaging and publication data,
+not mutable application state.
+
 ## Elements
 
 The full tag set and defaults live in `src/elements.h`, shared by the packer

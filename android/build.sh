@@ -137,7 +137,7 @@ test -n "$SERIAL" || { echo "no adb device attached" >&2; exit 1; }
 
 adb -s "$SERIAL" install -r -t "$APK"
 if [ "$MODE" = run ]; then
-    PACKAGE=${ZIRAN_ANDROID_PACKAGE:-com.ziran.app}
+    PACKAGE=${ZIRAN_ANDROID_PACKAGE:-org.ziranlang.app}
     adb -s "$SERIAL" shell am force-stop "$PACKAGE"
     adb -s "$SERIAL" shell am start -n "$PACKAGE/com.ziran.app.MainActivity"
 fi

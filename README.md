@@ -114,7 +114,8 @@ mapping and output defaults.
 
 ## Android
 
-The Android backend is `com.ziran.app.MainActivity` with software RGBA rendering
+The Android launcher package is `org.ziranlang.app` for the bundled demo and
+the activity class is `com.ziran.app.MainActivity`, with software RGBA rendering
 and an embedded 8x8 bitmap font. The bundle is read from the APK asset
 `app.zx`; hot reload is desktop-only. Both `armeabi-v7a` and `arm64-v8a`
 libraries are built. The activity publishes a virtual accessibility tree with

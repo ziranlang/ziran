@@ -32,25 +32,23 @@ static void write_attr(FILE *file, const char *value) {
     }
 }
 
-/* waozi/counter -> ziran.counter.waozi: components reversed and sanitized. */
+/* Map an app ID to the Ziran project's reverse-domain Android namespace. */
 static void android_package(const char *app_id, char *out, size_t cap) {
-    const char *slash = strchr(app_id, '/');
-    if (!slash || strchr(slash + 1, '/'))
-        bundle_fatal("Android packaging requires an owner/package metadata ID");
-    const char *parts[2] = {slash + 1, app_id};
-    size_t lens[2] = {strlen(slash + 1), (size_t)(slash - app_id)};
-    size_t used = (size_t)snprintf(out, cap, "ziran.");
-    for (int i = 0; i < 2; i++) {
-        if (!lens[i])
-            bundle_fatal("metadata ID cannot be mapped to an Android application ID");
-        if (used + 1 >= cap) bundle_fatal("Android application ID is too long");
-        for (size_t j = 0; j < lens[i]; j++) {
-            unsigned char c = (unsigned char)parts[i][j];
-            out[used++] = (char)(isalnum(c) || c == '_' ? c : '_');
-        }
-        out[used++] = '.';
+    const char *slash = strrchr(app_id, '/');
+    const char *app = slash ? slash + 1 : app_id;
+    if (!*app)
+        bundle_fatal("metadata ID cannot be mapped to an Android application ID");
+    size_t used = (size_t)snprintf(out, cap, "org.ziranlang.");
+    if (used + 2 >= cap)
+        bundle_fatal("Android application ID is too long");
+    if (isdigit((unsigned char)*app)) out[used++] = '_';
+    for (const char *p = app; *p; p++) {
+        if (used + 2 >= cap)
+            bundle_fatal("Android application ID is too long");
+        unsigned char c = (unsigned char)*p;
+        out[used++] = (char)(isalnum(c) || c == '_' ? c : '_');
     }
-    out[used - 1] = 0;
+    out[used] = 0;
 }
 
 static long component(const char **p) {
@@ -86,12 +84,13 @@ static long android_version_code(const char *version) {
     return major * 1000000 + minor * 1000 + patch;
 }
 
-static void write_manifest(const char *path, const char *name, const char *version, long code) {
+static void write_manifest(const char *path, const char *name, const char *version, long code,
+                           const char *package) {
     FILE *file = fopen(path, "w");
     if (!file) bundle_fatal("cannot write %s: %s", path, strerror(errno));
     fputs("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n", file);
     fputs("<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\"\n", file);
-    fputs("    package=\"com.ziran.app\"\n", file);
+    fprintf(file, "    package=\"%s\"\n", package);
     fprintf(file, "    android:versionCode=\"%ld\"\n", code);
     fputs("    android:versionName=\"", file);
     write_attr(file, version);
@@ -165,7 +164,7 @@ int main(int argc, char **argv) {
     snprintf(path, sizeof path, "%s/res/drawable/ziran_icon.%s", stage, asset_extension(icon->format));
     pkg_write(path, icon->data, (size_t)icon->len, 0644);
     pkg_path(manifest_path, sizeof manifest_path, stage, "AndroidManifest.xml");
-    write_manifest(manifest_path, name, version, code);
+    write_manifest(manifest_path, name, version, code, package);
     pkg_path(build_dir, sizeof build_dir, stage, "android-build");
 
     char bundle_abs[4096];

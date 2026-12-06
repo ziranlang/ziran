@@ -17,7 +17,9 @@ first, then package:
 Application metadata is written in the app source as `export const ziran = { ... }`
 (see the *App metadata* section in [syntax.md](syntax.md)). Both tools require:
 
-- `id`: `owner/app` — source of the Android/Debian/launcher identities.
+- `id`: an app name such as `counter` (an optional registry namespace is
+  accepted); its app-name segment is the source of the Android/Debian/launcher
+  identities.
 - `name`, `version`, `description`.
 - `icon`: a source-relative PNG, JPEG or WebP file embedded as an asset.
 
@@ -37,9 +39,9 @@ keys with 64-byte keys and 256-byte values.
 Android SDK/NDK plus `aapt2`, `zipalign` and `apksigner` on `PATH`. It
 generates the manifest and resources from metadata:
 
-- Application ID `ziran.<app>.<owner>` — the metadata id reversed, with every
-  component sanitized to `[A-Za-z0-9_]` (`waozi/counter` becomes
-  `ziran.counter.waozi`).
+- Application ID `org.ziranlang.<app>` — Ziran's reverse-domain namespace from
+  `https://ziran-lang.org/`; the domain hyphen is omitted because Android IDs
+  use Java-package segments (`counter` becomes `org.ziranlang.counter`).
 - `versionCode` `major*1000000 + minor*1000 + patch`; `version` must be a
   numeric semantic version.
 - Launcher label `name`, launcher icon from the embedded `icon` asset,
@@ -57,10 +59,10 @@ current native runtime and the bundle. It needs `cc`, `make`, `dpkg-deb` and
 the system SQLite shared library; the runtime links against system
 `libX11` and `libsqlite3.so.0` (`Depends: libx11-6, libsqlite3-0`).
 
-- Package name `ziran-owner-app` (lowercased, sanitized); launcher command
+- Package name `ziran-<app>` (lowercased, sanitized); launcher command
   `ziran-<app>`; version mapped to Debian policy (`-suffix` becomes `~suffix`).
 - Installed files: `/usr/lib/ziran/bin/ziran-runtime`,
-  `/usr/share/ziran/apps/<owner-app>.zx`, `/usr/bin/<launcher>`,
+  `/usr/share/ziran/apps/<app>.zx`, `/usr/bin/<launcher>`,
   a desktop entry, `/usr/share/pixmaps` icon and a machine-readable
   `copyright` (upstream name, source, license).
 

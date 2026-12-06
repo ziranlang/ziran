@@ -31,14 +31,14 @@ static const struct {
     {"Office", "office"}, {"AudioVideo", "sound"}, {"System", "admin"},
 };
 
-/* waozi/counter -> ziran-waozi-counter */
+/* counter -> ziran-counter; owner/counter uses the app name. */
 static void debian_package(const char *app_id, char *out, size_t cap) {
-    const char *slash = strchr(app_id, '/');
-    if (!slash || strchr(slash + 1, '/'))
-        bundle_fatal("Debian packaging requires an owner/package metadata ID");
+    const char *slash = strrchr(app_id, '/');
+    const char *app = slash ? slash + 1 : app_id;
+    if (!*app)
+        bundle_fatal("metadata ID cannot be mapped to a Debian package name");
     char raw[BUNDLE_MAX_APP_ID + 8];
-    size_t used = (size_t)snprintf(raw, sizeof raw, "ziran-%.*s-%s",
-                                   (int)(slash - app_id), app_id, slash + 1);
+    size_t used = (size_t)snprintf(raw, sizeof raw, "ziran-%s", app);
     for (size_t i = 0; i < used; i++) {
         unsigned char c = (unsigned char)raw[i];
         raw[i] = isalnum(c) ? (char)tolower(c) : '-';
@@ -106,7 +106,7 @@ static void debian_version(const char *version, char *out, size_t cap) {
     out[used] = 0;
 }
 
-/* "Waozi <waozi@proton.me>" -> maintainer field with a stripped name. */
+/* "Name <address@example.invalid>" -> maintainer field with a stripped name. */
 static void debian_maintainer(const char *author, char *out, size_t cap) {
     while (*author == ' ' || *author == '\t') author++;
     const char *lt = strchr(author, '<');
@@ -290,9 +290,9 @@ int main(int argc, char **argv) {
 
     char app_file[BUNDLE_MAX_APP_ID + 8];
     {
-        size_t used = 0;
-        for (const char *q = b->app_id; *q; q++) app_file[used++] = *q == '/' ? '-' : *q;
-        app_file[used] = 0;
+        const char *slash = strrchr(b->app_id, '/');
+        const char *app = slash ? slash + 1 : b->app_id;
+        snprintf(app_file, sizeof app_file, "%s", app);
     }
     snprintf(path, sizeof path, "%s/usr/share/ziran/apps/%s.zx", root, app_file);
     pkg_write(path, pkg->data, pkg->len, 0644);

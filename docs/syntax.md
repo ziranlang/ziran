@@ -89,7 +89,7 @@ PNG, JPEG or WebP files and are embedded as binary `ASSET` records.
 
 ```tsx
 export const ziran = {
-  id: "owner/app",
+  id: "counter",
   name: "App",
   version: "0.1.0",
   description: "What the app does.",

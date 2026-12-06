@@ -112,6 +112,7 @@ static int add_rect(Bundle *b, int x, int y, int w, int h, unsigned long color,
 
 static void add_button(Bundle *b, int x, int y, int w, int h,
                        unsigned long color, const char *label, int event,
+                       int arg,
                        int size, int radius, int border,
                        unsigned long border_color) {
     AppButton *btn;
@@ -126,6 +127,7 @@ static void add_button(Bundle *b, int x, int y, int w, int h,
     btn->color = color;
     btn->label = (char *)label;
     btn->event = event;
+    btn->arg = arg;
     btn->radius = (unsigned char)radius;
     btn->border = (unsigned char)border;
     btn->border_color = border_color;
@@ -205,16 +207,16 @@ static Mark scene_mark(const Bundle *b) {
     return m;
 }
 
-static void scene_shift(Bundle *b, Mark m, int dx, int dy) {
-    for (int i = m.text; i < b->scene.ntext; i++) {
+static void scene_shift(Bundle *b, Mark from, Mark to, int dx, int dy) {
+    for (int i = from.text; i < to.text; i++) {
         b->scene.text[i].x += dx;
         b->scene.text[i].y += dy;
     }
-    for (int i = m.rect; i < b->scene.nrect; i++) {
+    for (int i = from.rect; i < to.rect; i++) {
         b->scene.rect[i].x += dx;
         b->scene.rect[i].y += dy;
     }
-    for (int i = m.button; i < b->scene.nbutton; i++) {
+    for (int i = from.button; i < to.button; i++) {
         b->scene.button[i].x += dx;
         b->scene.button[i].y += dy;
     }
@@ -237,14 +239,26 @@ static int resolve_height(const TaoStyle *st) {
 static int layout_node(Bundle *b, int idx, int x, int y, int avail,
                        unsigned long inh_color, int inh_size);
 
+static int node_visible(Bundle *b, int idx) {
+    Node *n = &b->node[idx];
+    TaoStyle *st = &b->style[n->style_id];
+
+    if ((st->flags & STYLE_DISPLAY) && st->display == STYLE_DISPLAY_NONE)
+        return 0;
+    return !(n->when_len &&
+             !bundle_eval(b, b->whenpool + n->when_off, n->when_len));
+}
+
 static int flex_row(Bundle *b, Node *n, TaoStyle *st, int bx, int by,
                     int bw, int cw, int cy, unsigned long color, int size,
                     int fixed_h) {
-    int nk = n->nkids;
+    int kids[BUNDLE_MAX_KIDS];
+    int nk = 0;
     int gap = (st->flags & STYLE_GAP) ? st->gap : 0;
     int widths[BUNDLE_MAX_KIDS];
     int heights[BUNDLE_MAX_KIDS];
     Mark marks[BUNDLE_MAX_KIDS];
+    Mark ends[BUNDLE_MAX_KIDS];
     int fixed_sum = 0;
     int weight_sum = 0;
     int remaining;
@@ -255,6 +269,9 @@ static int flex_row(Bundle *b, Node *n, TaoStyle *st, int bx, int by,
     int justify = (st->flags & STYLE_JUSTIFY) ? st->justify : JUSTIFY_START;
     int align = (st->flags & STYLE_ALIGN) ? st->align : ALIGN_START;
 
+    for (int i = 0; i < n->nkids; i++)
+        if (node_visible(b, n->kids[i])) kids[nk++] = n->kids[i];
+
     if (nk == 0) {
         n->x = bx;
         n->y = by;
@@ -264,7 +281,7 @@ static int flex_row(Bundle *b, Node *n, TaoStyle *st, int bx, int by,
     }
 
     for (int i = 0; i < nk; i++) {
-        TaoStyle *cs = &b->style[b->node[n->kids[i]].style_id];
+        TaoStyle *cs = &b->style[b->node[kids[i]].style_id];
         int fixed = 0;
         if (cs->flags & STYLE_WIDTH) {
             if (cs->width_mode == STYLE_PERCENT) fixed = cw * cs->width / 100;
@@ -278,7 +295,7 @@ static int flex_row(Bundle *b, Node *n, TaoStyle *st, int bx, int by,
     if (remaining < 0) remaining = 0;
     for (int i = 0; i < nk; i++) {
         if (widths[i]) continue;
-        TaoStyle *cs = &b->style[b->node[n->kids[i]].style_id];
+        TaoStyle *cs = &b->style[b->node[kids[i]].style_id];
         int w = (cs->flags & STYLE_GROW) ? cs->grow : 1;
         widths[i] = weight_sum ? remaining * w / weight_sum : 0;
     }
@@ -287,9 +304,10 @@ static int flex_row(Bundle *b, Node *n, TaoStyle *st, int bx, int by,
         int bottom;
         marks[i] = scene_mark(b);
         if (i) xcur += gap;
-        bottom = layout_node(b, n->kids[i], bx + st->padding[3] + xcur, cy,
+        bottom = layout_node(b, kids[i], bx + st->padding[3] + xcur, cy,
                              widths[i], color, size);
         heights[i] = bottom - cy;
+        ends[i] = scene_mark(b);
         if (heights[i] > maxh) maxh = heights[i];
         xcur += widths[i];
     }
@@ -298,8 +316,8 @@ static int flex_row(Bundle *b, Node *n, TaoStyle *st, int bx, int by,
         if (align == ALIGN_CENTER) dy = (maxh - heights[i]) / 2;
         else if (align == ALIGN_END) dy = maxh - heights[i];
         if (dy) {
-            scene_shift(b, marks[i], 0, dy);
-            b->node[n->kids[i]].y += dy;
+            scene_shift(b, marks[i], ends[i], 0, dy);
+            b->node[kids[i]].y += dy;
         }
     }
     total = gap * (nk - 1);
@@ -319,8 +337,8 @@ static int flex_row(Bundle *b, Node *n, TaoStyle *st, int bx, int by,
         for (int i = 0; i < nk; i++) {
             int dx = base + step * i;
             if (dx) {
-                scene_shift(b, marks[i], dx, 0);
-                b->node[n->kids[i]].x += dx;
+                scene_shift(b, marks[i], ends[i], dx, 0);
+                b->node[kids[i]].x += dx;
             }
         }
     }
@@ -335,31 +353,37 @@ static int flex_row(Bundle *b, Node *n, TaoStyle *st, int bx, int by,
 static int flex_column(Bundle *b, Node *n, TaoStyle *st, int bx, int by,
                        int bw, int cw, int cy, unsigned long color, int size,
                        int fixed_h) {
-    int nk = n->nkids;
+    int kids[BUNDLE_MAX_KIDS];
+    int nk = 0;
     int gap = (st->flags & STYLE_GAP) ? st->gap : 0;
     int widths[BUNDLE_MAX_KIDS];
     Mark marks[BUNDLE_MAX_KIDS];
+    Mark ends[BUNDLE_MAX_KIDS];
     int ycur = 0;
     int align = (st->flags & STYLE_ALIGN) ? st->align : ALIGN_START;
     int justify = (st->flags & STYLE_JUSTIFY) ? st->justify : JUSTIFY_START;
+
+    for (int i = 0; i < n->nkids; i++)
+        if (node_visible(b, n->kids[i])) kids[nk++] = n->kids[i];
 
     for (int i = 0; i < nk; i++) {
         int bottom;
         marks[i] = scene_mark(b);
         if (i) ycur += gap;
-        bottom = layout_node(b, n->kids[i], bx + st->padding[3], cy + ycur,
+        bottom = layout_node(b, kids[i], bx + st->padding[3], cy + ycur,
                              cw, color, size);
-        widths[i] = b->node[n->kids[i]].w;
+        widths[i] = b->node[kids[i]].w;
+        ends[i] = scene_mark(b);
         ycur = bottom - cy;
     }
     for (int i = 0; i < nk; i++) {
         int dx = 0;
-        int orig = b->node[n->kids[i]].x - (bx + st->padding[3]);
+        int orig = b->node[kids[i]].x - (bx + st->padding[3]);
         if (align == ALIGN_CENTER) dx = (cw - widths[i]) / 2 - orig;
         else if (align == ALIGN_END) dx = cw - widths[i] - orig;
         if (dx) {
-            scene_shift(b, marks[i], dx, 0);
-            b->node[n->kids[i]].x += dx;
+            scene_shift(b, marks[i], ends[i], dx, 0);
+            b->node[kids[i]].x += dx;
         }
     }
     if (fixed_h && justify != JUSTIFY_START) {
@@ -378,8 +402,8 @@ static int flex_column(Bundle *b, Node *n, TaoStyle *st, int bx, int by,
             for (int i = 0; i < nk; i++) {
                 int dy = base + step * i;
                 if (dy) {
-                    scene_shift(b, marks[i], 0, dy);
-                    b->node[n->kids[i]].y += dy;
+                    scene_shift(b, marks[i], ends[i], 0, dy);
+                    b->node[kids[i]].y += dy;
                 }
             }
         }
@@ -510,8 +534,8 @@ static int layout_node(Bundle *b, int idx, int x, int y, int avail,
         n->y = by;
         n->w = bwidth;
         n->h = bh;
-        add_button(b, bx, by, bwidth, bh, bb, label, n->event, size, radius,
-                   border, border_color);
+        add_button(b, bx, by, bwidth, bh, bb, label, n->event, n->arg, size,
+                   radius, border, border_color);
         return by + bh + mb;
     }
 
@@ -530,13 +554,17 @@ static int layout_node(Bundle *b, int idx, int x, int y, int avail,
     }
 
     if (kind == ELEM_ROW) {
-        int nk = n->nkids;
-        int slotw = nk ? cw / nk : cw;
+        int kids[BUNDLE_MAX_KIDS];
+        int nk = 0;
+        int slotw;
         int maxbottom = cy;
         int xcur = cx;
 
+        for (int i = 0; i < n->nkids; i++)
+            if (node_visible(b, n->kids[i])) kids[nk++] = n->kids[i];
+        slotw = nk ? cw / nk : cw;
         for (int i = 0; i < nk; i++) {
-            int bottom = layout_node(b, n->kids[i], xcur, cy, slotw, color, size);
+            int bottom = layout_node(b, kids[i], xcur, cy, slotw, color, size);
             if (bottom > maxbottom) maxbottom = bottom;
             xcur += slotw;
         }

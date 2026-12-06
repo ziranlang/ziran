@@ -66,7 +66,7 @@ void zx_load(ZxRuntime *r, const unsigned char *bytes, size_t size) {
     ZxModule *module = &p->modules[m];
     module->id = str(&in, p);
     module->init = word(&in);
-    module->slots = count(&in);
+    module->slots = word(&in);
     module->globals = alloc(module->slots, sizeof *module->globals);
     module->export_count = count(&in);
     module->exports = alloc(module->export_count, sizeof *module->exports);
@@ -99,9 +99,11 @@ void zx_load(ZxRuntime *r, const unsigned char *bytes, size_t size) {
     if (result > ZX_NULL && result != 255)
       zx_error("invalid return type");
     f->result = (unsigned char)result;
-    f->captures = count(&in);
-    f->locals = count(&in);
-    f->registers = count(&in);
+    /* Frame sizes describe runtime memory, not serialized elements. Native
+     * metadata keeps full frames while replacing code with a small stub. */
+    f->captures = word(&in);
+    f->locals = word(&in);
+    f->registers = word(&in);
     f->length = count(&in);
     if (f->module >= p->module_count || f->locals < f->arity || !f->length)
       zx_error("invalid function header");

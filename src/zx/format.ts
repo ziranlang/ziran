@@ -206,7 +206,7 @@ export function decode(buffer: ArrayBuffer | Uint8Array): ZxProgram {
   }
   const modules = [];
   for (let n = count(); n; n--) {
-    const m = { id: word(), init: word(), slots: count(), exports: [] };
+    const m = { id: word(), init: word(), slots: word(), exports: [] };
     for (let k = count(); k; k--)
       m.exports.push({
         name: word(),
@@ -231,9 +231,10 @@ export function decode(buffer: ArrayBuffer | Uint8Array): ZxProgram {
     };
     for (let k = f.arity; k; k--) f.parameters.push(word());
     f.result = word();
-    f.captures = count();
-    f.locals = count();
-    f.registers = count();
+    // Frame sizes need not fit in the remaining serialized metadata.
+    f.captures = word();
+    f.locals = word();
+    f.registers = word();
     f.code = [];
     for (let k = count(); k; k--) {
       const op = [word()];

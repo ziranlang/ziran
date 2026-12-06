@@ -341,6 +341,48 @@ static int node_visible(Bundle *b, int idx) {
              !bundle_eval(b, b->whenpool + n->when_off, n->when_len));
 }
 
+/* Preferred outer width for a flex item. Text and controls retain their
+ * natural size; only explicit flex-grow items consume spare row space. */
+static int preferred_width(Bundle *b, int idx, int available, int size,
+                           int font, int weight, int italic) {
+    Node *n = &b->node[idx];
+    Style *st = &b->style[n->style_id];
+    int dm, dp, ds;
+    elem_defaults(n->tag, &dm, &dp, &ds);
+    int margins = (st->flags & STYLE_MARGIN)
+        ? st->margin[1] + st->margin[3] : dm * 2;
+    int padding = (st->flags & STYLE_PADDING)
+        ? st->padding[1] + st->padding[3] : dp * 2;
+    if ((st->flags & STYLE_WIDTH) && st->width_mode != STYLE_AUTO)
+        return resolve_width(st, available, 0) + margins;
+    if ((st->flags & STYLE_GROW) && st->grow) return margins + padding;
+    size = (st->flags & STYLE_SIZE) ? st->size : (ds ? ds : size);
+    font = (st->flags & STYLE_FONT) ? st->font : font;
+    weight = (st->flags & STYLE_WEIGHT) ? st->weight : weight;
+    italic = (st->flags & STYLE_ITALIC) ? st->italic : italic;
+    int kind = elem_kind(n->tag);
+    if (kind == ELEM_INPUT) return 140 + margins;
+    if (kind == ELEM_IMG) return (n->child ? n->child->scene.w : 100) + margins;
+    char text[1024];
+    format_node(b, n, text, sizeof text);
+    int width = platform_text_width(font, size, weight, italic, text);
+    int row = (st->flags & STYLE_DISPLAY) && st->display == STYLE_DISPLAY_FLEX
+        && st->direction != FLEX_COLUMN;
+    int children = 0, count = 0;
+    for (int i = 0; i < n->nkids; i++) {
+        int child = n->kids[i];
+        if (!node_visible(b, child) || elem_kind(b->node[child].tag) == ELEM_INLINE)
+            continue;
+        int w = preferred_width(b, child, available, size, font, weight, italic);
+        if (row) children += w;
+        else if (w > children) children = w;
+        count++;
+    }
+    if (row && count > 1 && (st->flags & STYLE_GAP)) children += st->gap * (count - 1);
+    if (children > width) width = children;
+    return width + padding + margins;
+}
+
 static int flex_row(Bundle *b, Node *n, Style *st, int bx, int by,
                     int bw, int cw, int cy, unsigned long color, int size,
                     int font, int weight, int italic, int fixed_h) {
@@ -374,30 +416,36 @@ static int flex_row(Bundle *b, Node *n, Style *st, int bx, int by,
 
     for (int i = 0; i < nk; i++) {
         Style *cs = &b->style[b->node[kids[i]].style_id];
-        int fixed = 0;
-        if (cs->flags & STYLE_WIDTH) {
-            if (cs->width_mode == STYLE_PERCENT) fixed = cw * cs->width / 100;
-            else if (cs->width_mode == STYLE_PX) fixed = cs->width;
-        }
-        widths[i] = fixed;
-        if (fixed) fixed_sum += fixed;
-        else weight_sum += (cs->flags & STYLE_GROW) ? cs->grow : 1;
+        widths[i] = preferred_width(b, kids[i], cw, size, font, weight, italic);
+        fixed_sum += widths[i];
+        if (cs->flags & STYLE_GROW) weight_sum += cs->grow;
     }
     remaining = cw - gap * (nk - 1) - fixed_sum;
-    if (remaining < 0) remaining = 0;
     for (int i = 0; i < nk; i++) {
-        if (widths[i]) continue;
         Style *cs = &b->style[b->node[kids[i]].style_id];
-        int w = (cs->flags & STYLE_GROW) ? cs->grow : 1;
-        widths[i] = weight_sum ? remaining * w / weight_sum : 0;
+        if (remaining > 0 && weight_sum && (cs->flags & STYLE_GROW))
+            widths[i] += remaining * cs->grow / weight_sum;
+        else if (remaining < 0 && fixed_sum)
+            widths[i] += remaining * widths[i] / fixed_sum;
+        if (widths[i] < 0) widths[i] = 0;
     }
 
     for (int i = 0; i < nk; i++) {
         int bottom;
         marks[i] = scene_mark(b);
         if (i) xcur += gap;
+        Style *cs = &b->style[b->node[kids[i]].style_id];
+        Style saved = *cs;
+        int dm, dp, ds;
+        elem_defaults(b->node[kids[i]].tag, &dm, &dp, &ds);
+        int margins = (cs->flags & STYLE_MARGIN)
+            ? cs->margin[1] + cs->margin[3] : dm * 2;
+        cs->flags |= STYLE_WIDTH;
+        cs->width_mode = STYLE_PX;
+        cs->width = widths[i] > margins ? widths[i] - margins : 0;
         bottom = layout_node(b, kids[i], bx + st->padding[3] + xcur, cy,
                              widths[i], color, size, font, weight, italic);
+        *cs = saved;
         heights[i] = bottom - cy;
         ends[i] = scene_mark(b);
         if (heights[i] > maxh) maxh = heights[i];

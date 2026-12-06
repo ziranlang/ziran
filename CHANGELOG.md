@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+- Remove TypeScript source export (`zi2ts`, `build --target=ts`), its bootstrap
+  seed and exporter/round-trip checks. Retain the TSX input frontend until
+  app migrations remove its screen and component-adapter callers.
+
+- Remove C source conversion (`c2zi`, `c2go`, `go2c`) and its dedicated
+  round-trip suite. Retain Ziran-to-C compilation used by the applications.
+
+- Remove the compiler-learning commands, automatic native-build corpus, offline
+  teacher and training pipeline. Keep the existing deterministic multiplication,
+  block-layout and inlining policies directly in their compiler passes.
+
 - Reuse identical immutable native host string results across interleaved
   calls, preserving older views without exhausting retained bytes or pointer slots.
 

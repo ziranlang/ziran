@@ -51,7 +51,6 @@ def build(project, manifest_path, samples, revision=None):
     module = source.stem
     ziran = base.REPO / 'build/bin/ziran'
     env = platforms.environment()
-    env["ZIRAN_LEARN"] = "off"
     OUTPUT.mkdir(parents=True, exist_ok=True)
     WORK.mkdir(parents=True, exist_ok=True)
     ir = WORK / 'ir'
@@ -122,7 +121,7 @@ def build(project, manifest_path, samples, revision=None):
     data['zx_backend'] = 'native'
     data['virtualization'] = 'none'
     data['checks'] = False
-    data['learning'] = env.get('ZIRAN_LEARN', 'unknown')
+    data['learning'] = 'off'
     jobs = []
     for case in manifest['cases']:
         row = {**case, 'module': module, 'stdout': '', 'targets': {}}

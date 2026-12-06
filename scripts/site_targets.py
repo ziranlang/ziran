@@ -133,7 +133,6 @@ def build(bin_dir, samples, render_page=True):
     for key in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS', 'ZIRAN_PROFILE'):
         environment.pop(key, None)
     environment['YUE_DESKTOP_RECOVERY'] = '0'
-    environment['ZIRAN_LEARN'] = 'off'
     rows, runs = [], []
     for name, title, source_path, expected in fixtures():
         source = REPO / source_path

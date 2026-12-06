@@ -147,8 +147,8 @@ build/bin/ziran version</code></pre><a class="btn btn-primary" href="get-started
       <div><p><!-- generated:module_counts -->179 standard modules and 19 packages<!-- /generated:module_counts -->, each with an API reference generated from its source, from text and JSON to image codecs.</p><a class="btn" href="modules.html">Browse all modules →</a></div>
     </section>
     <section class="status-callout" aria-labelledby="roadmap-title">
-      <div><p class="eyebrow">Roadmap</p><h2 id="roadmap-title">TypeScript projects.<br><em>Native <code>.zx</code> output.</em></h2></div>
-      <div><p>The flagship milestone: build a whole TypeScript project, with full TypeScript semantics, into checked Ziran source, then into portable <code>.zx</code> bundles, native code or WebAssembly. <code>ts2zi</code> resolves the TypeScript with tsgo, Microsoft's TypeScript compiler written in Go, and a complete <code>go2zi</code> converts tsgo itself into Ziran so the frontend runs natively. Today <code>ts2zi</code> already runs tsgo on the supported subset, in native builds and in the browser playground.</p><a class="btn" href="guide/architecture.html#target-architecture-roadmap">Read the roadmap →</a></div>
+      <div><p class="eyebrow">Maintenance</p><h2 id="roadmap-title">A smaller toolchain.<br><em>Working applications.</em></h2></div>
+      <div><p>Current work reduces Ziran to the compiler, runtime and libraries its existing applications need. Keep their builds and behavior working, remove unused conversion and framework features, and avoid new language and backend campaigns. The current TypeScript and TSX input subset remains while applications still depend on it.</p><a class="btn" href="guide/architecture.html#current-maintenance-scope">Read the maintenance scope →</a></div>
     </section>
     <section class="status-callout">
       <div><p class="eyebrow"><span class="status-dot" aria-hidden="true"></span>Project status</p><h2>Working core.<br><em>Experimental edges.</em></h2></div>

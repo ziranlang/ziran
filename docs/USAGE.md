@@ -34,12 +34,8 @@ Can a whole TypeScript project be built into `.zx`? Within the native subset
 above, yes: `ziran` routes `.ts` and `.tsx` through `ts2zi`, which checks an
 explicit `tsconfig.json` project, its import aliases and mixed Ziran modules
 with Microsoft's pinned TypeScript Go compiler (tsgo) and lowers it to checked
-Ziran source, in native builds and the browser alike. Full TypeScript
-semantics through the same path is the roadmap's flagship milestone, and a
-complete `go2zi` converts tsgo itself into Ziran so that frontend runs
-natively. See the
-[TypeScript roadmap](NATIVE_TYPESCRIPT.md#roadmap-full-typescript-projects)
-and the [target architecture](ARCHITECTURE.md#target-architecture-roadmap).
+Ziran source, in native builds and the browser alike. Maintenance focuses on the existing subset required by the four retained apps;
+see the [reduction plan](../plans/four-app-reduction.md).
 
 Native extensions that must share the current embedding runtime can explicitly
 use `ziran build --project --current-toolchain --target=c -o build/host src/host.zi`.
@@ -2014,74 +2010,9 @@ are validated before output. Host-capability linking uses registered host
 libraries where supported. A successful lowering does not imply every OS
 service is available on every CPU.
 
-## Export Ziran to TypeScript
-
-`zi2ts` accepts Ziran source and saved checked `.zir`. Use `--entry` for a
-Node program or repeat `--export module:procedure` for a TypeScript library.
-The compiler builds the exporter without Go or Node.
-
-```sh
-build/bin/zi2ts --root examples --module-path std --entry hello:main \
-    -o /tmp/hello.ts examples/hello.zi
-node /tmp/hello.ts
-```
-
-Exported functions represent 64-bit integers and addresses as `bigint`.
-Records and arrays use value copies. References and views address the same
-storage. Typed `ZiHost` callbacks bind through `ziRun(host)` for programs or
-`ziBindHost(host)` for libraries. Returned host views retain their contents
-and aliases across callback cleanup. Unsupported native bindings and assembly
-stop with a diagnostic before the exporter publishes the file.
-
-In a project, `ziran build --target=ts -o FILE.ts --export module:procedure`
-runs `zi2ts` with the project's package map, as the other build targets do, so
-dependencies' exported modules resolve under their package names; `--entry`,
-`--checks` and `--roundtrip` pass through. A package module path whose files
-resolve outside it, such as a folder of links to another checkout, stops with
-`module.package_path`.
-
-`--module NAME` writes one checked module as authored TypeScript in the
-[native TypeScript](NATIVE_TYPESCRIPT.md) dialect that `ts2zi` reads, instead
-of the runtime the other modes emit. It works from checked ZIR, so the module
-keeps its names, records, constants and control flow: records become
-interfaces, untyped constants `const` values, fixed arrays `NativeArray<T, N>`,
-pointer storage `NativePtr<T>`, pointer parameters `NativeRef<T>` or, when the
-procedure checks them for `null`, `NativeNullableRef<T>`, exported record
-parameters `NativeInput<T>`, enums numeric `enum` declarations, counting
-and collection loops `for` loops, and storage without an initializer
-`nativeZero<T>()`. `--target-os NAME` and `--target-cpu NAME` check the module
-for another platform, for a module that only builds there. `ts2zi` turns the output back into the same Ziran, and
-exporting that again reproduces the TypeScript. A construct the dialect cannot
-spell yet stops with `zir_ts.native_source` naming it. In a project,
-`ziran build --target=ts --module NAME -o FILE.ts FILE.zi` runs it with the
-package map and converts TypeScript importers first.
-
-Run `make check-zi2ts TSGO=/path/to/tsgo` for strict checking and native
-behavior parity. `make check-zi2ts-pair TSGO=/path/to/tsgo TS2ZI=/path/to/ts2zi`
-runs the library round-trip gate for scalars, value records, fixed arrays,
-native-width integers and internal native callback values. Callback signatures
-can accept or return other callbacks; records and fixed arrays can carry
-them, and discarded results and void calls retain their effects. Native host
-export boundaries still reject procedure values. `--roundtrip` emits integer
-aliases backed by `bigint`, with explicit wrapping at each native width.
-Checked shifts reject negative
-counts and counts at or above the value's width. `ts2zi` proves the shift
-helper's body and direct uses before recovering native shifts; altered
-helpers, escaping helper references and caught native traps are not recovered
-as shifts. This also applies to traps reached through callback arguments,
-results and aggregate fields. General control flow and the general TypeScript
-runtime remain outside this executable library round-trip subset.
-
-For native-width division and remainder, `ts2zi` preserves a zero divisor's
-`RangeError` when an authored `try` can observe it. This follows direct calls
-and native callback arguments, results and record fields across modules;
-`catch` and `finally` keep their completion order. Pending errors remain
-rooted while `finally` allocates. Operations without an interception path
-keep their native form so ordinary source and IR round trips remain stable.
-
 ## Publish converted sources
 
-`go2zi`, `ts2zi` and `c2zi` publish through one checker step. Each stages its
+`go2zi` and `ts2zi` publish through one checker step. Each stages its
 `.zi` modules beside the output directory with a `receipt.json` that records
 `schema_version`, `converter` and `sources`, plus the package and entry when
 the converter has them. It then runs `ziran check --publish-to OUTPUT` (or
@@ -2092,11 +2023,10 @@ reports `convert.output.exists`, `convert.receipt`, `convert.check` and
 
 Each converter also writes a `sources.map` (version 3) that records, for every
 generated line, the authored file, line and column: the TypeScript node for
-`ts2zi`, the enclosing Go declaration or statement for `go2zi`, and the C
-declaration for `c2zi`, including declarations from a sibling header. With
+`ts2zi`, the enclosing Go declaration or statement for `go2zi`. With
 `ZIRAN_CONVERTED_SOURCES` naming that file, `ziran check` and the other tools
 report diagnostics and law evidence at the authored position. Only `ts2zi`
-modules take the authored path as their import identity; `go2zi` and `c2zi`
+modules take the authored path as their import identity; `go2zi`
 modules keep their generated paths for imports and package ownership. Maps from
 earlier versions are rejected as `module.converted_manifest`.
 
@@ -2105,7 +2035,6 @@ earlier versions are rejected as `module.converted_manifest`.
 `go2zi --tags TAGS` uses the same tag syntax as `go build -tags`: comma lists
 or the Go toolchain's quoted whitespace form. The last repeated option wins.
 Tags select the root package, dependency sources and embedded assets together.
-`go2c --tags TAGS` forwards this option; `c2go` selects C sources, not Go packages.
 For a package that documents a pure-Go build, request it explicitly, for example
 `go2zi --tags purego -entry main -std std -o OUTPUT INPUT`.
 
@@ -2338,153 +2267,6 @@ Managed native variadic calls pack the checked slice descriptor explicitly;
 the emitted procedures use that execution ABI, without `#go_variadic` on the
 descriptor.
 Deferred Clip/Grow calls remain unsupported until checked defer lowering exists.
-
-## Convert C source and translate between C and Go
-
-Build the converters with `make c2zi c2go go2c`. The matching install targets
-are `install-c2zi`, `install-c2go` and `install-go2c`. Install `go2zi` as well
-for `go2c` and keep the compiler and exporters on `PATH`.
-
-`c2zi` uses Clang 18 or newer to parse and check C for the frontend's host data
-model. It invokes `clang` from `PATH` by default. Set `ZIRAN_C2ZI_CLANG` or pass
-`--clang PATH` to select a particular executable. Pass one directory of `.c`
-files or an explicit list of `.c` files with distinct basenames. Select C99 with
-`--c-standard c99`. The default is C11. Declarations from directly included
-sibling headers can supply types. The new output directory contains a checked
-`.zi` module per translation unit and a `receipt.json` with the source
-inventory, package name and executable entry when present. A function declared
-in one unit and defined in another must have the same type in both, where the
-`_Bool` and `bool` spellings name the same type.
-
-`c2go` runs `c2zi` and then `zi2go`. `go2c` runs `go2zi` and then `zi2c`. Both
-use the intermediate manifest to select the package or entry. `go2c` accepts
-`--entry FUNCTION`, `--goos`, `--goarch` and `--tags`. Pick new output paths for
-each step. In zi2c output, a character-pointer cast of a `u8` slice's `data`
-reads the same bytes, so `StringView` over such a slice converts back to
-`TextView`; other element reinterpretations keep `c2zi.slice.conflicting-elements`.
-
-```sh
-export PATH="$PWD/build/bin:$PATH"
-zi2c --root examples --entry hello:main --emit-main -o /tmp/hello-c examples/hello.zi
-c2zi --std std -o /tmp/hello-zi /tmp/hello-c
-c2go --std std -o /tmp/hello-go /tmp/hello-c
-go2c --std std -o /tmp/hello-c-again /tmp/hello-go
-```
-
-The checked C subset includes scalar arithmetic, fixed arrays, records,
-direct calls, file-local functions and globals, linked globals, structured
-loops and switches, structured forward and backward jumps, and literal-format
-decimal output. Switches preserve shared defaults and fallthrough. Jumps among
-labels in a switch preserve break and continue to enclosing loops when no
-local variable lifetime is crossed. Declarations before the first case label
-convert as hoisted procedure locals when every arm proves them initialized
-before the first read; other leading statements and unhoistable declarations
-keep the named `c2zi.switch.*` diagnostics. It preserves integer promotions in compound
-assignments to named variables and evaluates comma expressions whose result
-is discarded in order. It supports casts between data pointers and typed pointer subscripts
-with integer literals or locals that keep one integer constant, including negative offsets within one array, or unsigned indices,
-or indices proved non-negative such as `1 + offset` where `offset` is only assigned
-non-negative constants, and pointer increment, decrement and constant compound
-assignment on any side-effect-free pointer place through the same subscript update. Linked calls with procedure-typed parameters, such as the `qsort` comparator,
-materialize a callback slot from a matching function designator, or from a local that
-keeps one. C executables can receive
-arguments through `int main(int argc, char **argv)`, also spelled
-`const char **argv` or `char *const *argv`. Empty array parameter
-bounds and bounds formed from numeric constants and operators use Clang's
-adjusted pointer type. Erased or effectful parameter bounds receive a named
-diagnostic. Externally linked C99 inline functions require a native external
-definition; `__func__` retains one immutable name object per function.
-Definite initialization follows partial writes to arrays of pointers, `sprintf`
-and `snprintf` with constant format arguments, the end pointer that `strtol`,
-`strtod` and their relatives store, and record fields written through a pointer
-taken just for that write, as zi2c emits them.
-A `FILE *` converts to an opaque `*void` handle for the C stream functions
-(`fopen`, `fclose`, `tmpfile`, `fputs`, `fgets`, `fputc`, `fgetc`, `feof`,
-`ftell`, `fseek`, `rewind`, `fread`, `fwrite`). `stdin`, `stdout`, `stderr`
-and other `extern` variables from system headers with a scalar or pointer type
-become read-only foreign data declarations; other types keep `c2zi.reference`,
-and writes fail with `c2zi.foreign.data-write`. `ctime`, `strerror`, `tmpnam`
-and glibc's `errno` (`__errno_location`) convert as C calls, and reads of
-`stdin`, `stdout` and `stderr` need no ordering against other arguments when
-the program never assigns them. A successful `fgets(buffer, n, stream)` writes
-only a string prefix, so its buffer counts as initialized only for string reads
-through the non-NULL result, as in `fputs(fgets(buffer, n, f), stdout)`;
-reading the buffer after an unchecked `fgets` keeps
-`c2zi.variable.uninitialized`.
-A complete `struct` from a system header that the unit names, such as
-`struct tm`, converts to a `c2zi_record_` record with the header's fields, and
-`gmtime`, `localtime`, `mktime` and `asctime` convert as C calls on it.
-A system typedef of an anonymous struct that the unit names, such as `div_t`,
-`ldiv_t` and `lldiv_t`, converts the same way, so `div`, `ldiv` and `lldiv`
-return it by value; `getenv`, `rand` and `srand` convert as C calls.
-POSIX `write` binds as `ssize_t write(int, const void *, size_t)` and also
-accepts the byte-pointer buffer that zi2c declares for it.
-A `memcpy`, `memmove` or `memset` whose constant length covers a whole local,
-or a whole field of a record local, initializes it. Record locals are tracked
-per field: element writes to array fields, reads of a union through another
-member of equal size or through constant-index elements of an array member
-inside the bytes already written, and writes and reads through a pointer to the
-record or one of its array fields held in a local or in another local's field
-count when that pointer is never reassigned, copied or passed on.
-Union reads and writes also count through nested record members and
-constant-index array elements, by byte range. A scalar local used only as `&x`
-needs no initialization when the function never dereferences a pointer to its
-type and no pointer that can reach it is cast, passed to a call, returned or
-stored outside locals. A `for (int i = 0; i < N; i++)` loop that assigns `a[i]`
-without reading `a` initializes an `N`-element array local, and a loop that
-never names a record local leaves its tracked fields as they were.
-An array's address stored in a constant-index element of a local array of
-pointers, as in `e[0] = d`, is tracked like a pointer local, so `*(e[0][1])`
-reads `d[1]`; copying, passing or overwriting that holder array ends the proof.
-A `for (int i = A; i < B; i++)` loop with constants `A < B`, no jumps and an
-unchanged counter runs its body at least once for these proofs, also with a
-counter assigned in the loop header (`for (i = A; ...)`) and for scalar locals. Record fields
-track the bytes written from their start, through constant-index elements and
-such loops, and inside a loop body `a[i]` reads after an earlier `a[i]` write
-in the same body. A `const` global definition with external linkage converts
-like a `static const` one, and pointer `++`, `--`, or `+=` and `-=` by a
-constant work on any side-effect-free place such as `p->at` or `*p`.
-Assignment chains such as `a[0] = a[1] = -13`, `p.x = p.y = 9`, `*b = *a = 42`,
-`n = m = ++k`, `x <<= y <<= 1` and `pp = *p++ = 'z'` convert when the outer
-target is a variable, field, constant-index element or a dereferenced pointer
-variable and no inner assignment writes a place overlapping it. A later
-declarator's initializer such as `int a, d = a = 42;`, an `if` condition such
-as `if ((p = f()) == NULL)` and a `switch` selector may initialize or assign.
-Nested constant pointer offsets fold, so `a + 2 - 1 - b` and
-`&(*(&s[1] + 1))` convert.
-Pointer `+` with a runtime offset converts when every runtime term is proved
-non-negative, under the same rule as subscripts, and the constant part is not
-negative, as in `p - p + v + l` or `*(v + i)` in a counting loop. Subtracting a
-runtime value from a pointer, or a negative constant part, stays rejected.
-`sizeof` on records, unions and arrays of them folds to their
-natural C layout size; bit-fields keep `c2zi.sizeof.type`. C names that are
-Ziran keywords, type spellings or builtin procedure names, such as `f32`,
-`i64`, `nil`, `size_of` or `VecPush`, convert with a `c2zi_` prefix; exported
-functions keep their C symbol through `#program_export`.
-Array fields in record initializers convert to element-typed literals such as
-`s32.[30, 1]`, padded with zeros to the field length as C does.
-Structs and unions declared inside a function, named or anonymous, convert to
-module records named after the function, such as `c2zi_record_main_item`.
-`static` locals convert to file-private globals named after the function, such
-as `c2zi_static_counter_calls`, and `static const` tables, including records with
-string fields, convert to file-private globals with typed initializers. The
-module startup that zi2c and zi2go emit for such initializers converts back to
-the global's initializer.
-
-The converter recognizes generated string and slice operations, fixed-array
-inputs and results, checked arithmetic and casts, and byte-exact string
-output. Generated C preserves the identity of emitted external definitions
-across conversion without retaining unrelated source functions. Source metadata
-eliminated by `zi2c`, such as generic templates and compile-time declarations,
-cannot be recovered.
-
-Unsupported constructs produce named diagnostics. `--diagnostics=json`
-includes a code and source location where available. Examples include
-variable-length arrays, unsupported function-pointer signatures, C argument
-orders with conflicting side effects and unmodeled external C symbols. A
-pipeline also requires that the recovered program can be exported to the
-selected target. A
-failed conversion leaves the requested output directory unpublished.
 
 ## Generate C and Go binaries
 
@@ -2886,7 +2668,7 @@ Each read loads the symbol's current value. Assignment, address-of, calls and
 reads in global initializers are rejected. C and Go with cgo read the symbol
 directly, and ZX native code resolves it like a foreign procedure. The
 instruction engine rejects it with `zx.native-import.engine`, and Wasm reports
-`wasm.gap.foreign-data`. c2zi converts references to `extern` variables
+`wasm.gap.foreign-data`. References to `extern` variables
 declared in system headers, such as `stdin`, `stdout`, `stderr` and `optind`,
 into these declarations.
 

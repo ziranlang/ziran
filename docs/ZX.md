@@ -286,43 +286,6 @@ attributes samples to function names on the same bundle. A run without the
 variable writes no file. The file describes the loaded code of that process;
 a later run writes its own.
 
-## Learning
-
-`ziran build FILE.zi` keeps a corpus of the programs it compiles to native code,
-as training data for improving Ziran's machine code. It is on by default,
-`ziran learn off` stops it and `ziran learn on` resumes it; benchmarks run
-through `bench/bench.zi` never record. Recording never prints during a build;
-`ziran learn status` reports a record that failed. Each new build stores its verified
-`.zx`, ELF, `zx2native --emit map` ranges and lowered input once under
-`$XDG_DATA_HOME/ziran/learn` (or `~/.local/share/ziran/learn`), named by their
-SHA-256 digests, so a rebuild writes nothing and a compiler that emits different
-code adds a second record beside the first. Programs are filed by format,
-`zx<R>-lir<S>/<ZX sha256>/`, from the bundle's own header revision and
-instruction schema: tools read only their own revision, so a format change
-starts a new folder instead of mixing in programs the current tools reject.
-Each record ends with `<target>-<ELF sha256>.record.json`, written last, which
-names the compiler (the SHA-256 of `zx2native` and `zi2zx` and the Ziran
-version), the source and entry and the Unix time. `--limit-mb N` caps the
-corpus (1024 MB by default), `ziran learn status` shows its size and each
-format's programs and records, `ZIRAN_LEARN=on|off` overrides the switch and
-`ZIRAN_LEARN_DIR=DIR` moves the corpus.
-
-`ziran learn verify --candidates FILE --repo DIR --output FILE` validates the
-C teacher's closed integer rewrite proposals against generated C, boundary and
-deterministic random inputs, and the retained parity fixtures. A disagreement
-leaves the table unchanged. `bench/bench.zi -- c-teacher` produces the assembly
-comparison, sampled rankings and candidate files.
-
-`ziran learn train --measurements FILE --table FILE --verification FILE
---output FILE` selects implemented policies from paired timing receipts joined
-to current-format corpus artifacts. It checks the compiler, ZX, ELF and native
-map identities, equal C/native checksums, learning-off measurements, common
-host and source epoch. It retains symmetric 1.5×IQR filtering and deterministic
-size/policy tie breaking. Unsupported unroll and allocation choices are refused.
-Review the generated source table, rebuild and run parity before checking it in.
-Normal builds use only the versioned table in `cmd/compiler/learning/learning_table.zi`;
-recording and offline training never change a running compiler's policy.
-
 Use `ziran run app.zx` for both console and graphical programs. The linker
 includes the reachable code of imported modules, including a UI library.
 Platform effects such as windows and input are supplied by an installed runtime

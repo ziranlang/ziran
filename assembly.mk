@@ -7,7 +7,7 @@ ASSEMBLY_MACHINE_SOURCES := cmd/compiler/machine/vector_form.zi cmd/compiler/mac
     cmd/compiler/machine/encode.zi cmd/compiler/targets/aarch64/aarch64.zi cmd/compiler/targets/aarch64/aarch64_runtime.zi cmd/compiler/targets/aarch64/aarch64_elf.zi cmd/compiler/targets/armv7/armv7.zi cmd/compiler/targets/armv7/armv7_runtime.zi cmd/compiler/targets/armv7/armv7_elf.zi \
     cmd/compiler/targets/arm/arm_bytes.zi \
     cmd/compiler/objects/image_layout.zi cmd/compiler/objects/machine_elf.zi cmd/compiler/objects/machine_pe.zi cmd/compiler/machine/machine_pipeline.zi cmd/compiler/cache/native_cache.zi
-ASSEMBLY_SOURCES := cmd/compiler/laws/proof_kernel.zi std/math.zi cmd/compiler/link/zx_bundle.zi cmd/compiler/ir/lowered_ir.zi cmd/compiler/ir/lowered_verify.zi cmd/compiler/ir/lowered_proven.zi cmd/compiler/ir/zir_lower.zi cmd/compiler/runtime/zx_run.zi cmd/compiler/runtime/exec_serial.zi cmd/compiler/runtime/exec_debug.zi cmd/compiler/runtime/exec_link.zi cmd/compiler/runtime/exec.zi cmd/compiler/opt/opt.zi cmd/compiler/opt/opt_ssa.zi cmd/compiler/opt/opt_rotate.zi cmd/compiler/opt/opt_loop.zi cmd/compiler/opt/opt_licm.zi cmd/compiler/opt/opt_induction.zi cmd/compiler/opt/opt_layout.zi cmd/compiler/opt/opt_inline.zi cmd/compiler/opt/opt_specialize.zi cmd/compiler/opt/opt_thread.zi cmd/compiler/opt/opt_accumulate.zi cmd/compiler/opt/opt_dom.zi cmd/compiler/learning/learning.zi cmd/compiler/learning/learning_policy.zi cmd/compiler/learning/learning_table.zi $(ASSEMBLY_MACHINE_SOURCES)
+ASSEMBLY_SOURCES := cmd/compiler/laws/proof_kernel.zi std/math.zi cmd/compiler/link/zx_bundle.zi cmd/compiler/ir/lowered_ir.zi cmd/compiler/ir/lowered_verify.zi cmd/compiler/ir/lowered_proven.zi cmd/compiler/ir/zir_lower.zi cmd/compiler/runtime/zx_run.zi cmd/compiler/runtime/exec_serial.zi cmd/compiler/runtime/exec_debug.zi cmd/compiler/runtime/exec_link.zi cmd/compiler/runtime/exec.zi cmd/compiler/opt/opt.zi cmd/compiler/opt/opt_ssa.zi cmd/compiler/opt/opt_rotate.zi cmd/compiler/opt/opt_loop.zi cmd/compiler/opt/opt_licm.zi cmd/compiler/opt/opt_induction.zi cmd/compiler/opt/opt_layout.zi cmd/compiler/opt/opt_inline.zi cmd/compiler/opt/opt_specialize.zi cmd/compiler/opt/opt_thread.zi cmd/compiler/opt/opt_accumulate.zi cmd/compiler/opt/opt_dom.zi $(ASSEMBLY_MACHINE_SOURCES)
 ASSEMBLY_SOURCES += std/finite.zi
 
 ifneq ($(BOOTSTRAP),1)
@@ -63,7 +63,7 @@ ASSEMBLY_NATIVE_MODULES := vector_form vectorize vector_x86 opt_ssa \
      abi machine_image image_build \
     machine_ir machine_verify \
     machine_aggregate machine_fields machine_select machine_lower machine_verify_allocated regalloc \
-    target learning learning_policy asm_template x86_bytes x86_inline x86_64 x86_runtime encode aarch64 aarch64_runtime aarch64_elf armv7 armv7_runtime armv7_elf \
+    target asm_template x86_bytes x86_inline x86_64 x86_runtime encode aarch64 aarch64_runtime aarch64_elf armv7 armv7_runtime armv7_elf \
     x86_win64 x86_host x86_image \
     x86_archive \
     arm_bytes \
@@ -81,19 +81,6 @@ $(BUILD_DIR)/obj/native-core.o: assembly.mk $(ASSEMBLY_C)/.generated $(ENGINE_NA
 	        -include $(ENGINE_NAMES) -c -o "$$object" "$$source"; \
 	    objects="$$objects $$object"; \
 	done; $(CC) $(RELOCATABLE_FLAGS) -r -nostdlib -o $@ $$objects
-
-ZI2TS_C := $(BUILD_DIR)/zi2ts-c
-ZI2TS_SOURCES := cmd/zi2ts.zi cmd/compiler/ts/ts_backend.zi cmd/compiler/ts/ts_runtime.zi cmd/compiler/ir/lir_regions.zi \
-    cmd/compiler/ts/ts_source.zi cmd/compiler/ts/ts_null.zi cmd/compiler/ts/ts_generic.zi cmd/compiler/check/check_generic.zi std/path.zi
-$(ZI2TS_C)/.generated: $(ZI2TS_SOURCES) cmd/compiler/tools/cli.zi $(ASSEMBLY_C)/.generated $(BIN_DIR)/zi2c
-	$(BIN_DIR)/zi2c --entry zi2ts:main $(ZIRAN_DEFINES) --root cmd --module-path std -o $(ZI2TS_C) cmd/zi2ts.zi
-	touch $@
-$(ZI2TS_C)/%.c: $(ZI2TS_C)/.generated
-	@test -f $@
-
-$(BIN_DIR)/zi2ts: $(addprefix $(ZI2TS_C)/,zi2ts.c ts_backend.c lir_regions.c ts_source.c ts_null.c ts_generic.c path.c) \
-    $(BUILD_DIR)/obj/assembly-core.o $(BUILD_DIR)/libziran.a | $(BIN_DIR)
-	$(call atomic-executable,$@,$(NICE) $(CC) $(CFLAGS) -I$(ZI2TS_C) -I$(ASSEMBLY_C) -o "$$linked_bin" $^ $(RUNTIME_LIBS))
 
 # zx2native's driver is Ziran (cmd/zx2native.zi); the generated copy uses the
 # assembly set's own headers and links its unprefixed entry points.

@@ -386,7 +386,7 @@ obj = $(patsubst %.c,$(BUILD_DIR)/obj/%.o,$(1))
 # bootstrap compiler opens no bundle and has none.
 ENGINE_C := $(BUILD_DIR)/compiler-runtime
 ENGINE_MODULES := binary math utf8 vec proof_kernel lowered_ir lowered_verify \
-    lowered_proven exec_serial exec_debug exec_link exec opt opt_ssa opt_rotate opt_loop opt_licm opt_induction opt_layout opt_inline opt_specialize opt_thread opt_accumulate opt_dom learning learning_policy \
+    lowered_proven exec_serial exec_debug exec_link exec opt opt_ssa opt_rotate opt_loop opt_licm opt_induction opt_layout opt_inline opt_specialize opt_thread opt_accumulate opt_dom \
     text_buffer number_text lir_regions zx_wasm_types zx_wasm_fn zx_wasm_plan zx_wasm_code \
     zx_wasm_body zx_wasm_helpers zx_wasm
 # The Wasm lowering of revision-30 ZX (cmd/compiler/wasm/zx_wasm*.zi) is part of
@@ -445,7 +445,7 @@ LEAN ?= lean
 # contains it. Every ordinary run executes the complete retained suite.
 CHECK_JOBS ?=
 CHECK_FILTER ?=
-all: $(BIN_DIR)/ts2zi $(BIN_DIR)/zi-edit $(BIN_DIR)/ziran $(BIN_DIR)/zi-fmt $(BIN_DIR)/zi2zir $(BIN_DIR)/zi-api $(BIN_DIR)/zi-inspect $(BIN_DIR)/zi2c $(BIN_DIR)/zi2go $(BIN_DIR)/zi2ts $(BIN_DIR)/zi2zx $(BIN_DIR)/zx2wasm $(BIN_DIR)/zx2native $(BIN_DIR)/zx $(BUILD_DIR)/libziran.a
+all: $(BIN_DIR)/ts2zi $(BIN_DIR)/zi-edit $(BIN_DIR)/ziran $(BIN_DIR)/zi-fmt $(BIN_DIR)/zi2zir $(BIN_DIR)/zi-api $(BIN_DIR)/zi-inspect $(BIN_DIR)/zi2c $(BIN_DIR)/zi2go $(BIN_DIR)/zi2zx $(BIN_DIR)/zx2wasm $(BIN_DIR)/zx2native $(BIN_DIR)/zx $(BUILD_DIR)/libziran.a
 
 proof-model: $(PROOF_KERNEL_OBJECT)
 	mkdir -p $(BUILD_DIR)/proofs
@@ -463,7 +463,7 @@ ZX_DESKTOP := org.ziran_lang.zx.desktop
 ZX_MIME := application/x-ziran-bundle
 install-user: all
 	mkdir -p $(USER_BIN) $(USER_SHARE)/build/bin
-	@set -e; for tool in ziran ts2zi zi-fmt zi-edit zi2zir zi-api zi-inspect zi2c zi2go zi2ts zi2zx zx2wasm zx2native zx; do \
+	@set -e; for tool in ziran ts2zi zi-fmt zi-edit zi2zir zi-api zi-inspect zi2c zi2go zi2zx zx2wasm zx2native zx; do \
 		temporary=$$(mktemp "$(USER_SHARE)/build/bin/.$$tool.XXXXXX"); \
 		trap 'rm -f "$$temporary"' EXIT; \
 		cp "$(BIN_DIR)/$$tool" "$$temporary"; chmod 755 "$$temporary"; \
@@ -680,7 +680,7 @@ $(BIN_DIR):
 PACKAGE_C := $(BUILD_DIR)/package-c
 PACKAGE_SOURCES := cmd/compiler/ts/typescript_request.zi cmd/package_artifact.zi cmd/package_zx.zi cmd/package_checked.zi cmd/package.zi cmd/package_entry.zi cmd/package_process.zi cmd/package_script.zi cmd/package_typescript.zi cmd/package_bundle_run.zi cmd/diagnostics.zi \
     cmd/package_add.zi cmd/package_guide.zi cmd/package_typescript_contexts.zi \
-    cmd/package_capabilities.zi cmd/package_features.zi cmd/package_explain.zi cmd/package_learn.zi cmd/package_learn_teacher.zi cmd/package_learn_tuning.zi cmd/compiler/learning/learning_tuning.zi cmd/compiler/link/zx_bundle.zi cmd/compiler/ir/lowered_ir.zi std/sort.zi cmd/compiler/learning/learning_policy.zi cmd/compiler/learning/learning_fixture.zi cmd/package_common.zi cmd/compiler/machine/target.zi \
+    cmd/package_capabilities.zi cmd/package_features.zi cmd/package_explain.zi cmd/compiler/link/zx_bundle.zi cmd/compiler/ir/lowered_ir.zi std/sort.zi cmd/package_common.zi cmd/compiler/machine/target.zi \
     cmd/package_manifest.zi cmd/package_source.zi cmd/package_cache.zi cmd/package_lock.zi cmd/package_map.zi cmd/package_options.zi cmd/package_compile_commands.zi cmd/package_template.zi \
     std/byte_text_linux.zi std/c_string.zi std/file_linux.zi std/file_tree_linux.zi std/number_text.zi std/process_run_linux.zi \
     std/json_scan.zi std/json_quote.zi std/json_bytes.zi std/json_document.zi std/float_text.zi std/text_tools.zi std/simd.zi std/date_time_linux.zi std/date_time_types.zi \
@@ -914,18 +914,6 @@ $(BUILD_DIR)/.go-toolchain: force-compiler-flags
 
 install-go2zi: go2zi
 	install -D -m 755 $(BIN_DIR)/go2zi $(USER_BIN)/go2zi
-
-C_SOURCE_CONVERTERS := c2zi c2go go2c
-C_SOURCE_CONVERTER_TARGETS := $(addprefix $(BIN_DIR)/,$(C_SOURCE_CONVERTERS))
-.PHONY: $(C_SOURCE_CONVERTERS) $(addprefix install-,$(C_SOURCE_CONVERTERS))
-$(C_SOURCE_CONVERTERS): %: $(BIN_DIR)/%
-
-$(C_SOURCE_CONVERTER_TARGETS): $(BIN_DIR)/%: $(wildcard cmd/c2zi/*.zi) $(wildcard std/*.zi) $(BIN_DIR)/zi2c | $(BIN_DIR)
-	$(BIN_DIR)/zi2c --root cmd/c2zi --module-path std --entry $*:main --exe -o $(BUILD_DIR)/$*-c cmd/c2zi/$*.zi
-	$(call atomic-executable,$@,install -m 755 $(BUILD_DIR)/$*-c/$* "$$linked_bin")
-
-$(addprefix install-,$(C_SOURCE_CONVERTERS)): install-%: %
-	install -D -m 755 $(BIN_DIR)/$* $(USER_BIN)/$*
 
 # zi2zx runs verified executable ZX with the portable engine or native code.
 # Its driver is Ziran; the generated copy uses the assembly set's own headers
@@ -1244,7 +1232,7 @@ $(PROOF_C)/.generated: cmd/compiler/laws/proof.zi cmd/compiler/ir/ir.zi cmd/comp
 	    -o $(PROOF_C) cmd/compiler/laws/proof.zi
 	touch $@
 
-$(ENGINE_C)/.generated: cmd/compiler/runtime/runtime.zi cmd/compiler/runtime/exec_link.zi cmd/compiler/runtime/exec_debug.zi cmd/compiler/runtime/exec.zi cmd/compiler/opt/opt.zi cmd/compiler/opt/opt_ssa.zi cmd/compiler/opt/opt_rotate.zi cmd/compiler/opt/opt_loop.zi cmd/compiler/opt/opt_licm.zi cmd/compiler/opt/opt_induction.zi cmd/compiler/opt/opt_layout.zi cmd/compiler/opt/opt_inline.zi cmd/compiler/opt/opt_specialize.zi cmd/compiler/opt/opt_thread.zi cmd/compiler/opt/opt_accumulate.zi cmd/compiler/opt/opt_dom.zi cmd/compiler/learning/learning.zi cmd/compiler/learning/learning_policy.zi cmd/compiler/learning/learning_table.zi \
+$(ENGINE_C)/.generated: cmd/compiler/runtime/runtime.zi cmd/compiler/runtime/exec_link.zi cmd/compiler/runtime/exec_debug.zi cmd/compiler/runtime/exec.zi cmd/compiler/opt/opt.zi cmd/compiler/opt/opt_ssa.zi cmd/compiler/opt/opt_rotate.zi cmd/compiler/opt/opt_loop.zi cmd/compiler/opt/opt_licm.zi cmd/compiler/opt/opt_induction.zi cmd/compiler/opt/opt_layout.zi cmd/compiler/opt/opt_inline.zi cmd/compiler/opt/opt_specialize.zi cmd/compiler/opt/opt_thread.zi cmd/compiler/opt/opt_accumulate.zi cmd/compiler/opt/opt_dom.zi \
     cmd/compiler/runtime/exec_serial.zi cmd/compiler/ir/lowered_verify.zi cmd/compiler/ir/lowered_proven.zi cmd/compiler/laws/proof_kernel.zi cmd/compiler/ir/lowered_ir.zi \
     cmd/compiler/link/zx_bundle.zi std/math.zi std/finite.zi std/text_buffer.zi std/number_text.zi cmd/compiler/ir/lir_regions.zi $(wildcard cmd/compiler/wasm/*.zi) $(wildcard cmd/compiler/runtime/zx_exec*.zi) $(BOOTSTRAP_BIN)
 	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --prune-stale --root cmd/compiler/runtime \
@@ -1299,20 +1287,6 @@ $(LINK_C)/.generated: cmd/compiler/link/program_link.zi cmd/compiler/host/servic
 	env -u DISPLAY -u WAYLAND_DISPLAY $(BOOTSTRAP_BIN) --no-main --root cmd/compiler/link \
 	    -o $(LINK_C) cmd/compiler/link/program_link.zi
 	touch $@
-
-.PHONY: check-zi2ts
-check-zi2ts: $(BIN_DIR)/zi2ts $(BIN_DIR)/ziran $(BIN_DIR)/zi2zir
-	$(if $(strip $(TSGO)),,$(error Set TSGO to the private tsgo executable))
-	env -u DISPLAY -u WAYLAND_DISPLAY $(BIN_DIR)/ziran run --target=c --root tests \
-	    --module-path std --entry zx_lowered_parity_cases:main \
-	    tests/zx_lowered_parity_cases.zi -- $(BIN_DIR)/ziran $(BUILD_DIR)/zi2ts-check $(abspath $(TSGO))
-
-.PHONY: check-zi2ts-pair
-check-zi2ts-pair: $(BIN_DIR)/zi2ts $(BIN_DIR)/zi2zx $(BIN_DIR)/ziran $(BIN_DIR)/zi2zir
-	$(if $(and $(strip $(TSGO)),$(strip $(TS2ZI))),,$(error Set TSGO and TS2ZI to the private converter executables))
-	env -u DISPLAY -u WAYLAND_DISPLAY $(BIN_DIR)/ziran run --target=c --root tests \
-	    --module-path std --entry zx_lowered_parity_cases:main \
-	    tests/zx_lowered_parity_cases.zi -- $(BIN_DIR)/ziran $(BUILD_DIR)/zi2ts-check $(abspath $(TSGO)) $(abspath $(TS2ZI))
 
 .PHONY: check-bootstrap update-bootstrap
 # bootstrap/manifest.txt lists every generated compiler root in dependency
@@ -1375,7 +1349,7 @@ $(BIN_DIR)/check-runner: $(CHECK_RUNNER_SOURCES) $(wildcard std/*.zi) $(BIN_DIR)
 	    -o $(CHECK_RUNNER_C) tests/run_check.zi
 	$(call atomic-executable,$@,$(NICE) $(CC) $(CFLAGS) $(SANITIZE_FLAGS) -I$(CHECK_RUNNER_C) -o "$$linked_bin" $(CHECK_RUNNER_C)/*.c -lm)
 
-check: all $(BIN_DIR)/tsgo $(BIN_DIR)/go2zi $(C_SOURCE_CONVERTER_TARGETS) $(BIN_DIR)/check-runner $(BIN_DIR)/bundle-link-test $(BIN_DIR)/host-capability-test $(BIN_DIR)/record-host-test $(BIN_DIR)/record-fields-by-name-test $(BIN_DIR)/array-host-test $(BIN_DIR)/slice-host-test $(BIN_DIR)/process-host-test $(BIN_DIR)/startup-graph-test $(BIN_DIR)/native-wx-test $(BIN_DIR)/native-load-test
+check: all $(BIN_DIR)/tsgo $(BIN_DIR)/go2zi $(BIN_DIR)/check-runner $(BIN_DIR)/bundle-link-test $(BIN_DIR)/host-capability-test $(BIN_DIR)/record-host-test $(BIN_DIR)/record-fields-by-name-test $(BIN_DIR)/array-host-test $(BIN_DIR)/slice-host-test $(BIN_DIR)/process-host-test $(BIN_DIR)/startup-graph-test $(BIN_DIR)/native-wx-test $(BIN_DIR)/native-load-test
 	env -u DISPLAY -u WAYLAND_DISPLAY $(BIN_DIR)/startup-graph-test
 	env VM_CFLAGS="$(VM_CFLAGS) $(TEST_LINK_FLAGS) -I$(abspath $(IR_C))" \
 	    $(BIN_DIR)/check-runner --bin-dir $(BIN_DIR) $(if $(CHECK_JOBS),--jobs $(CHECK_JOBS)) \

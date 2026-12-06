@@ -167,7 +167,6 @@ def standard(arguments):
         raise RuntimeError('Standard benchmarks require the physical Alpha host')
     if arguments.samples != 11:
         raise RuntimeError('The standard suite requires exactly 11 samples')
-    os.environ['ZIRAN_LEARN'] = 'off'
     env = platforms.environment()
     src = ROOT / 'bench/standard'
     work = ROOT / 'build/standard'
@@ -299,7 +298,6 @@ def main():
         parser.error('--standard-verify does not accept measurement options')
     if arguments.standard:
         return standard(arguments)
-    os.environ['ZIRAN_LEARN'] = 'off'
     cc = os.environ.get('CC', 'cc')
     kernels = build(cc)
     before = loadavg()

@@ -141,7 +141,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
         print("usage: compiler-verifiers --runner LABEL=BIN_DIR... --input LABEL=CHECKED.zx... --output FILE [--cpu N] [--rounds N] [--work-dir DIR] [--validate]\n")
         return 2
     }
-    if EnvironmentText("ZIRAN_LEARN") != "off" || (!options.validate && EnvironmentText("ZIRAN_BENCHMARK_LOCK_HELD") != "1") {
+    if !options.validate && EnvironmentText("ZIRAN_BENCHMARK_LOCK_HELD") != "1" {
         print("run compiler-verifiers through bench/bench.zi\n"); return 2
     }
     if PathExists(options.output) || !CreateDirectories(options.work) || !CreateDirectories(PathParent(options.output)) { return 2 }

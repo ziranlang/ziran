@@ -144,7 +144,6 @@ main :: (argc: s32, argv: **u8) -> s32 {
         print("usage: standard-ab --c BIN --bundle SUITE.zx --runner LABEL=BIN... [--cpu N] [--rounds N] [--cases NAME,...] --output FILE\n")
         return 2
     }
-    if EnvironmentText("ZIRAN_LEARN") != "off" { print("standard-ab needs ZIRAN_LEARN=off\n"); return 2 }
     count := options.programs.count
     runs: Vec(Runs)
     for at: cast(s64)0..options.workloads.count * count - 1 { unused VecPush(runs, Runs.{}) }

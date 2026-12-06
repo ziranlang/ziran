@@ -493,8 +493,8 @@ uses the portable engine, which has no `std/*_linux` modules: use
 
 The same commands accept `.ts` and `.tsx` modules within a native subset (no
 `any`, `null` or classes), checked by `ts2zi` with the pinned TypeScript Go
-compiler (tsgo) and lowered to Ziran source. Full TypeScript semantics is
-roadmap: see [native TypeScript](NATIVE_TYPESCRIPT.md#roadmap-full-typescript-projects).
+compiler (tsgo) and lowered to Ziran source. It remains until app migrations
+remove its callers; see [native TypeScript](NATIVE_TYPESCRIPT.md#current-maintenance-scope).
 
 ## 14. You would guess X; Ziran is Y
 

@@ -3,7 +3,7 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f7f3eb"><meta name="description" content="Compiler and standard library guide: the Ziran guide, rendered from docs/USAGE.md."><title>Compiler and standard library guide · Ziran guide</title><link rel="canonical" href="https://ziran-lang.org/guide/usage"><link rel="icon" href="../assets/logo-capybara.png" type="image/png"><link rel="stylesheet" href="../styles.css"><script defer src="../site.js"></script></head>
 <body><a class="skip-link" href="#main">Skip to content</a><header class="site-header"><div class="site-header-inner"><a class="brand" href="../index.html"><img class="brand-icon" src="../assets/logo-capybara.png" alt="" width="36" height="36"><span>Ziran</span></a><button class="menu-button" type="button" aria-expanded="false" aria-controls="primary-nav">Menu</button><nav class="header-nav" id="primary-nav" aria-label="Primary"><a href="../get-started.html">Get started</a><a href="../examples.html">Examples</a><a href="../targets.html">Targets</a><a href="../modules.html">Modules</a><a href="../docs.html" aria-current="page">Docs</a><a href="../status.html">Status</a><a href="https://github.com/ziranlang/ziran">GitHub ↗</a><button class="theme-toggle" type="button" aria-label="Switch color theme"></button></nav></div></header>
 <main id="main" class="article-layout"><div class="article-head"><p class="eyebrow"><a href="../docs.html#guide">Guide</a></p><h1>Compiler and standard library guide</h1><p>Rendered from <a href="https://github.com/ziranlang/ziran/blob/master/docs/USAGE.md">docs/USAGE.md</a>. See the <a href="../docs.html#guide">documentation index</a> for the other guides.</p></div>
-<div class="article-grid"><aside class="page-toc"><strong>On this page</strong><a href="#compiler-commands">Compiler commands</a><a href="#build-programs">Build programs</a><a href="#integer-literals">Integer literals</a><a href="#multiline-strings">Multiline strings</a><a href="#constant-tables">Constant tables</a><a href="#shadowing">Shadowing</a><a href="#conditional-record-construction">Conditional record construction</a><a href="#returned-views">Returned views</a><a href="#checks">Checks</a><a href="#imports">Imports</a><a href="#standard-library">Standard library</a><a href="#build-and-test">Build and test</a><a href="#output-routes">Output routes</a><a href="#export-ziran-to-typescript">Export Ziran to TypeScript</a><a href="#publish-converted-sources">Publish converted sources</a><a href="#convert-go-source-to-ziran">Convert Go source to Ziran</a><a href="#convert-c-source-and-translate-between-c-and-go">Convert C source and translate between C and Go</a><a href="#generate-c-and-go-binaries">Generate C and Go binaries</a><a href="#save-and-inspect-zir-modules">Save and inspect ZIR modules</a><a href="#foreign-functions">Foreign functions</a><a href="#assembly-with-a-portable-body">Assembly with a portable body</a><a href="#see-also">See also</a></aside><div class="article-body">
+<div class="article-grid"><aside class="page-toc"><strong>On this page</strong><a href="#compiler-commands">Compiler commands</a><a href="#build-programs">Build programs</a><a href="#integer-literals">Integer literals</a><a href="#multiline-strings">Multiline strings</a><a href="#constant-tables">Constant tables</a><a href="#shadowing">Shadowing</a><a href="#conditional-record-construction">Conditional record construction</a><a href="#returned-views">Returned views</a><a href="#checks">Checks</a><a href="#imports">Imports</a><a href="#standard-library">Standard library</a><a href="#build-and-test">Build and test</a><a href="#output-routes">Output routes</a><a href="#publish-converted-sources">Publish converted sources</a><a href="#convert-go-source-to-ziran">Convert Go source to Ziran</a><a href="#generate-c-and-go-binaries">Generate C and Go binaries</a><a href="#save-and-inspect-zir-modules">Save and inspect ZIR modules</a><a href="#foreign-functions">Foreign functions</a><a href="#assembly-with-a-portable-body">Assembly with a portable body</a><a href="#see-also">See also</a></aside><div class="article-body">
 <section class="prose"><p><a href="https://github.com/ziranlang/ziran/blob/master/README.md">Back to the README</a> · <a href="reference.html">Language reference</a> · <a href="implementation-status.html">Implementation status</a></p>
 <p>Start with the <a href="reference.html">language reference</a>: one page holding the
 everyday language (program shape, types, procedures, control flow, modules
@@ -30,12 +30,8 @@ source languages. See <a href="native-typescript.html">native TypeScript</a> for
 above, yes: <code>ziran</code> routes <code>.ts</code> and <code>.tsx</code> through <code>ts2zi</code>, which checks an
 explicit <code>tsconfig.json</code> project, its import aliases and mixed Ziran modules
 with Microsoft's pinned TypeScript Go compiler (tsgo) and lowers it to checked
-Ziran source, in native builds and the browser alike. Full TypeScript
-semantics through the same path is the roadmap's flagship milestone, and a
-complete <code>go2zi</code> converts tsgo itself into Ziran so that frontend runs
-natively. See the
-<a href="native-typescript.html#roadmap-full-typescript-projects">TypeScript roadmap</a>
-and the <a href="architecture.html#target-architecture-roadmap">target architecture</a>.</p>
+Ziran source, in native builds and the browser alike. Maintenance focuses on the existing subset required by the four retained apps;
+see the <a href="https://github.com/ziranlang/ziran/blob/master/plans/four-app-reduction.md">reduction plan</a>.</p>
 <p>Native extensions that must share the current embedding runtime can explicitly
 use <code>ziran build --project --current-toolchain --target=c -o build/host src/host.zi</code>.
 The same option works with source <code>check</code>, <code>ir</code>, <code>api</code>, <code>bundle</code> and <code>run</code>, and
@@ -1837,64 +1833,8 @@ The native CLI also accepts <code>--target aarch64</code> and <code>--target arm
 are validated before output. Host-capability linking uses registered host
 libraries where supported. A successful lowering does not imply every OS
 service is available on every CPU.</p>
-<h2 id="export-ziran-to-typescript">Export Ziran to TypeScript</h2>
-<p><code>zi2ts</code> accepts Ziran source and saved checked <code>.zir</code>. Use <code>--entry</code> for a
-Node program or repeat <code>--export module:procedure</code> for a TypeScript library.
-The compiler builds the exporter without Go or Node.</p>
-<pre><code class="language-sh">build/bin/zi2ts --root examples --module-path std --entry hello:main \
-    -o /tmp/hello.ts examples/hello.zi
-node /tmp/hello.ts
-</code></pre>
-<p>Exported functions represent 64-bit integers and addresses as <code>bigint</code>.
-Records and arrays use value copies. References and views address the same
-storage. Typed <code>ZiHost</code> callbacks bind through <code>ziRun(host)</code> for programs or
-<code>ziBindHost(host)</code> for libraries. Returned host views retain their contents
-and aliases across callback cleanup. Unsupported native bindings and assembly
-stop with a diagnostic before the exporter publishes the file.</p>
-<p>In a project, <code>ziran build --target=ts -o FILE.ts --export module:procedure</code>
-runs <code>zi2ts</code> with the project's package map, as the other build targets do, so
-dependencies' exported modules resolve under their package names; <code>--entry</code>,
-<code>--checks</code> and <code>--roundtrip</code> pass through. A package module path whose files
-resolve outside it, such as a folder of links to another checkout, stops with
-<code>module.package_path</code>.</p>
-<p><code>--module NAME</code> writes one checked module as authored TypeScript in the
-<a href="native-typescript.html">native TypeScript</a> dialect that <code>ts2zi</code> reads, instead
-of the runtime the other modes emit. It works from checked ZIR, so the module
-keeps its names, records, constants and control flow: records become
-interfaces, untyped constants <code>const</code> values, fixed arrays <code>NativeArray&lt;T, N&gt;</code>,
-pointer storage <code>NativePtr&lt;T&gt;</code>, pointer parameters <code>NativeRef&lt;T&gt;</code> or, when the
-procedure checks them for <code>null</code>, <code>NativeNullableRef&lt;T&gt;</code>, exported record
-parameters <code>NativeInput&lt;T&gt;</code>, enums numeric <code>enum</code> declarations, counting
-and collection loops <code>for</code> loops, and storage without an initializer
-<code>nativeZero&lt;T&gt;()</code>. <code>--target-os NAME</code> and <code>--target-cpu NAME</code> check the module
-for another platform, for a module that only builds there. <code>ts2zi</code> turns the output back into the same Ziran, and
-exporting that again reproduces the TypeScript. A construct the dialect cannot
-spell yet stops with <code>zir_ts.native_source</code> naming it. In a project,
-<code>ziran build --target=ts --module NAME -o FILE.ts FILE.zi</code> runs it with the
-package map and converts TypeScript importers first.</p>
-<p>Run <code>make check-zi2ts TSGO=/path/to/tsgo</code> for strict checking and native
-behavior parity. <code>make check-zi2ts-pair TSGO=/path/to/tsgo TS2ZI=/path/to/ts2zi</code>
-runs the library round-trip gate for scalars, value records, fixed arrays,
-native-width integers and internal native callback values. Callback signatures
-can accept or return other callbacks; records and fixed arrays can carry
-them, and discarded results and void calls retain their effects. Native host
-export boundaries still reject procedure values. <code>--roundtrip</code> emits integer
-aliases backed by <code>bigint</code>, with explicit wrapping at each native width.
-Checked shifts reject negative
-counts and counts at or above the value's width. <code>ts2zi</code> proves the shift
-helper's body and direct uses before recovering native shifts; altered
-helpers, escaping helper references and caught native traps are not recovered
-as shifts. This also applies to traps reached through callback arguments,
-results and aggregate fields. General control flow and the general TypeScript
-runtime remain outside this executable library round-trip subset.</p>
-<p>For native-width division and remainder, <code>ts2zi</code> preserves a zero divisor's
-<code>RangeError</code> when an authored <code>try</code> can observe it. This follows direct calls
-and native callback arguments, results and record fields across modules;
-<code>catch</code> and <code>finally</code> keep their completion order. Pending errors remain
-rooted while <code>finally</code> allocates. Operations without an interception path
-keep their native form so ordinary source and IR round trips remain stable.</p>
 <h2 id="publish-converted-sources">Publish converted sources</h2>
-<p><code>go2zi</code>, <code>ts2zi</code> and <code>c2zi</code> publish through one checker step. Each stages its
+<p><code>go2zi</code> and <code>ts2zi</code> publish through one checker step. Each stages its
 <code>.zi</code> modules beside the output directory with a <code>receipt.json</code> that records
 <code>schema_version</code>, <code>converter</code> and <code>sources</code>, plus the package and entry when
 the converter has them. It then runs <code>ziran check --publish-to OUTPUT</code> (or
@@ -1904,18 +1844,16 @@ reports <code>convert.output.exists</code>, <code>convert.receipt</code>, <code>
 <code>convert.output.publish</code>.</p>
 <p>Each converter also writes a <code>sources.map</code> (version 3) that records, for every
 generated line, the authored file, line and column: the TypeScript node for
-<code>ts2zi</code>, the enclosing Go declaration or statement for <code>go2zi</code>, and the C
-declaration for <code>c2zi</code>, including declarations from a sibling header. With
+<code>ts2zi</code>, the enclosing Go declaration or statement for <code>go2zi</code>. With
 <code>ZIRAN_CONVERTED_SOURCES</code> naming that file, <code>ziran check</code> and the other tools
 report diagnostics and law evidence at the authored position. Only <code>ts2zi</code>
-modules take the authored path as their import identity; <code>go2zi</code> and <code>c2zi</code>
+modules take the authored path as their import identity; <code>go2zi</code>
 modules keep their generated paths for imports and package ownership. Maps from
 earlier versions are rejected as <code>module.converted_manifest</code>.</p>
 <h2 id="convert-go-source-to-ziran">Convert Go source to Ziran</h2>
 <p><code>go2zi --tags TAGS</code> uses the same tag syntax as <code>go build -tags</code>: comma lists
 or the Go toolchain's quoted whitespace form. The last repeated option wins.
 Tags select the root package, dependency sources and embedded assets together.
-<code>go2c --tags TAGS</code> forwards this option; <code>c2go</code> selects C sources, not Go packages.
 For a package that documents a pure-Go build, request it explicitly, for example
 <code>go2zi --tags purego -entry main -std std -o OUTPUT INPUT</code>.</p>
 <p>Native directory input ignores assembly excluded by Go's target, build tags or
@@ -2123,144 +2061,6 @@ Managed native variadic calls pack the checked slice descriptor explicitly;
 the emitted procedures use that execution ABI, without <code>#go_variadic</code> on the
 descriptor.
 Deferred Clip/Grow calls remain unsupported until checked defer lowering exists.</p>
-<h2 id="convert-c-source-and-translate-between-c-and-go">Convert C source and translate between C and Go</h2>
-<p>Build the converters with <code>make c2zi c2go go2c</code>. The matching install targets
-are <code>install-c2zi</code>, <code>install-c2go</code> and <code>install-go2c</code>. Install <code>go2zi</code> as well
-for <code>go2c</code> and keep the compiler and exporters on <code>PATH</code>.</p>
-<p><code>c2zi</code> uses Clang 18 or newer to parse and check C for the frontend's host data
-model. It invokes <code>clang</code> from <code>PATH</code> by default. Set <code>ZIRAN_C2ZI_CLANG</code> or pass
-<code>--clang PATH</code> to select a particular executable. Pass one directory of <code>.c</code>
-files or an explicit list of <code>.c</code> files with distinct basenames. Select C99 with
-<code>--c-standard c99</code>. The default is C11. Declarations from directly included
-sibling headers can supply types. The new output directory contains a checked
-<code>.zi</code> module per translation unit and a <code>receipt.json</code> with the source
-inventory, package name and executable entry when present. A function declared
-in one unit and defined in another must have the same type in both, where the
-<code>_Bool</code> and <code>bool</code> spellings name the same type.</p>
-<p><code>c2go</code> runs <code>c2zi</code> and then <code>zi2go</code>. <code>go2c</code> runs <code>go2zi</code> and then <code>zi2c</code>. Both
-use the intermediate manifest to select the package or entry. <code>go2c</code> accepts
-<code>--entry FUNCTION</code>, <code>--goos</code>, <code>--goarch</code> and <code>--tags</code>. Pick new output paths for
-each step. In zi2c output, a character-pointer cast of a <code>u8</code> slice's <code>data</code>
-reads the same bytes, so <code>StringView</code> over such a slice converts back to
-<code>TextView</code>; other element reinterpretations keep <code>c2zi.slice.conflicting-elements</code>.</p>
-<pre><code class="language-sh">export PATH=&quot;$PWD/build/bin:$PATH&quot;
-zi2c --root examples --entry hello:main --emit-main -o /tmp/hello-c examples/hello.zi
-c2zi --std std -o /tmp/hello-zi /tmp/hello-c
-c2go --std std -o /tmp/hello-go /tmp/hello-c
-go2c --std std -o /tmp/hello-c-again /tmp/hello-go
-</code></pre>
-<p>The checked C subset includes scalar arithmetic, fixed arrays, records,
-direct calls, file-local functions and globals, linked globals, structured
-loops and switches, structured forward and backward jumps, and literal-format
-decimal output. Switches preserve shared defaults and fallthrough. Jumps among
-labels in a switch preserve break and continue to enclosing loops when no
-local variable lifetime is crossed. Declarations before the first case label
-convert as hoisted procedure locals when every arm proves them initialized
-before the first read; other leading statements and unhoistable declarations
-keep the named <code>c2zi.switch.*</code> diagnostics. It preserves integer promotions in compound
-assignments to named variables and evaluates comma expressions whose result
-is discarded in order. It supports casts between data pointers and typed pointer subscripts
-with integer literals or locals that keep one integer constant, including negative offsets within one array, or unsigned indices,
-or indices proved non-negative such as <code>1 + offset</code> where <code>offset</code> is only assigned
-non-negative constants, and pointer increment, decrement and constant compound
-assignment on any side-effect-free pointer place through the same subscript update. Linked calls with procedure-typed parameters, such as the <code>qsort</code> comparator,
-materialize a callback slot from a matching function designator, or from a local that
-keeps one. C executables can receive
-arguments through <code>int main(int argc, char **argv)</code>, also spelled
-<code>const char **argv</code> or <code>char *const *argv</code>. Empty array parameter
-bounds and bounds formed from numeric constants and operators use Clang's
-adjusted pointer type. Erased or effectful parameter bounds receive a named
-diagnostic. Externally linked C99 inline functions require a native external
-definition; <code>__func__</code> retains one immutable name object per function.
-Definite initialization follows partial writes to arrays of pointers, <code>sprintf</code>
-and <code>snprintf</code> with constant format arguments, the end pointer that <code>strtol</code>,
-<code>strtod</code> and their relatives store, and record fields written through a pointer
-taken just for that write, as zi2c emits them.
-A <code>FILE *</code> converts to an opaque <code>*void</code> handle for the C stream functions
-(<code>fopen</code>, <code>fclose</code>, <code>tmpfile</code>, <code>fputs</code>, <code>fgets</code>, <code>fputc</code>, <code>fgetc</code>, <code>feof</code>,
-<code>ftell</code>, <code>fseek</code>, <code>rewind</code>, <code>fread</code>, <code>fwrite</code>). <code>stdin</code>, <code>stdout</code>, <code>stderr</code>
-and other <code>extern</code> variables from system headers with a scalar or pointer type
-become read-only foreign data declarations; other types keep <code>c2zi.reference</code>,
-and writes fail with <code>c2zi.foreign.data-write</code>. <code>ctime</code>, <code>strerror</code>, <code>tmpnam</code>
-and glibc's <code>errno</code> (<code>__errno_location</code>) convert as C calls, and reads of
-<code>stdin</code>, <code>stdout</code> and <code>stderr</code> need no ordering against other arguments when
-the program never assigns them. A successful <code>fgets(buffer, n, stream)</code> writes
-only a string prefix, so its buffer counts as initialized only for string reads
-through the non-NULL result, as in <code>fputs(fgets(buffer, n, f), stdout)</code>;
-reading the buffer after an unchecked <code>fgets</code> keeps
-<code>c2zi.variable.uninitialized</code>.
-A complete <code>struct</code> from a system header that the unit names, such as
-<code>struct tm</code>, converts to a <code>c2zi_record_</code> record with the header's fields, and
-<code>gmtime</code>, <code>localtime</code>, <code>mktime</code> and <code>asctime</code> convert as C calls on it.
-A system typedef of an anonymous struct that the unit names, such as <code>div_t</code>,
-<code>ldiv_t</code> and <code>lldiv_t</code>, converts the same way, so <code>div</code>, <code>ldiv</code> and <code>lldiv</code>
-return it by value; <code>getenv</code>, <code>rand</code> and <code>srand</code> convert as C calls.
-POSIX <code>write</code> binds as <code>ssize_t write(int, const void *, size_t)</code> and also
-accepts the byte-pointer buffer that zi2c declares for it.
-A <code>memcpy</code>, <code>memmove</code> or <code>memset</code> whose constant length covers a whole local,
-or a whole field of a record local, initializes it. Record locals are tracked
-per field: element writes to array fields, reads of a union through another
-member of equal size or through constant-index elements of an array member
-inside the bytes already written, and writes and reads through a pointer to the
-record or one of its array fields held in a local or in another local's field
-count when that pointer is never reassigned, copied or passed on.
-Union reads and writes also count through nested record members and
-constant-index array elements, by byte range. A scalar local used only as <code>&amp;x</code>
-needs no initialization when the function never dereferences a pointer to its
-type and no pointer that can reach it is cast, passed to a call, returned or
-stored outside locals. A <code>for (int i = 0; i &lt; N; i++)</code> loop that assigns <code>a[i]</code>
-without reading <code>a</code> initializes an <code>N</code>-element array local, and a loop that
-never names a record local leaves its tracked fields as they were.
-An array's address stored in a constant-index element of a local array of
-pointers, as in <code>e[0] = d</code>, is tracked like a pointer local, so <code>*(e[0][1])</code>
-reads <code>d[1]</code>; copying, passing or overwriting that holder array ends the proof.
-A <code>for (int i = A; i &lt; B; i++)</code> loop with constants <code>A &lt; B</code>, no jumps and an
-unchanged counter runs its body at least once for these proofs, also with a
-counter assigned in the loop header (<code>for (i = A; ...)</code>) and for scalar locals. Record fields
-track the bytes written from their start, through constant-index elements and
-such loops, and inside a loop body <code>a[i]</code> reads after an earlier <code>a[i]</code> write
-in the same body. A <code>const</code> global definition with external linkage converts
-like a <code>static const</code> one, and pointer <code>++</code>, <code>--</code>, or <code>+=</code> and <code>-=</code> by a
-constant work on any side-effect-free place such as <code>p-&gt;at</code> or <code>*p</code>.
-Assignment chains such as <code>a[0] = a[1] = -13</code>, <code>p.x = p.y = 9</code>, <code>*b = *a = 42</code>,
-<code>n = m = ++k</code>, <code>x &lt;&lt;= y &lt;&lt;= 1</code> and <code>pp = *p++ = 'z'</code> convert when the outer
-target is a variable, field, constant-index element or a dereferenced pointer
-variable and no inner assignment writes a place overlapping it. A later
-declarator's initializer such as <code>int a, d = a = 42;</code>, an <code>if</code> condition such
-as <code>if ((p = f()) == NULL)</code> and a <code>switch</code> selector may initialize or assign.
-Nested constant pointer offsets fold, so <code>a + 2 - 1 - b</code> and
-<code>&amp;(*(&amp;s[1] + 1))</code> convert.
-Pointer <code>+</code> with a runtime offset converts when every runtime term is proved
-non-negative, under the same rule as subscripts, and the constant part is not
-negative, as in <code>p - p + v + l</code> or <code>*(v + i)</code> in a counting loop. Subtracting a
-runtime value from a pointer, or a negative constant part, stays rejected.
-<code>sizeof</code> on records, unions and arrays of them folds to their
-natural C layout size; bit-fields keep <code>c2zi.sizeof.type</code>. C names that are
-Ziran keywords, type spellings or builtin procedure names, such as <code>f32</code>,
-<code>i64</code>, <code>nil</code>, <code>size_of</code> or <code>VecPush</code>, convert with a <code>c2zi_</code> prefix; exported
-functions keep their C symbol through <code>#program_export</code>.
-Array fields in record initializers convert to element-typed literals such as
-<code>s32.[30, 1]</code>, padded with zeros to the field length as C does.
-Structs and unions declared inside a function, named or anonymous, convert to
-module records named after the function, such as <code>c2zi_record_main_item</code>.
-<code>static</code> locals convert to file-private globals named after the function, such
-as <code>c2zi_static_counter_calls</code>, and <code>static const</code> tables, including records with
-string fields, convert to file-private globals with typed initializers. The
-module startup that zi2c and zi2go emit for such initializers converts back to
-the global's initializer.</p>
-<p>The converter recognizes generated string and slice operations, fixed-array
-inputs and results, checked arithmetic and casts, and byte-exact string
-output. Generated C preserves the identity of emitted external definitions
-across conversion without retaining unrelated source functions. Source metadata
-eliminated by <code>zi2c</code>, such as generic templates and compile-time declarations,
-cannot be recovered.</p>
-<p>Unsupported constructs produce named diagnostics. <code>--diagnostics=json</code>
-includes a code and source location where available. Examples include
-variable-length arrays, unsupported function-pointer signatures, C argument
-orders with conflicting side effects and unmodeled external C symbols. A
-pipeline also requires that the recovered program can be exported to the
-selected target. A
-failed conversion leaves the requested output directory unpublished.</p>
 <h2 id="generate-c-and-go-binaries">Generate C and Go binaries</h2>
 <p><code>ziran build FILE.zi</code> defaults to a direct native binary named after the source
 stem, composing <code>zi2zx</code> and host-target <code>zx2native</code>. Use <code>--target=zx</code>,
@@ -2610,7 +2410,7 @@ optind: s32 #foreign libc;
 reads in global initializers are rejected. C and Go with cgo read the symbol
 directly, and ZX native code resolves it like a foreign procedure. The
 instruction engine rejects it with <code>zx.native-import.engine</code>, and Wasm reports
-<code>wasm.gap.foreign-data</code>. c2zi converts references to <code>extern</code> variables
+<code>wasm.gap.foreign-data</code>. References to <code>extern</code> variables
 declared in system headers, such as <code>stdin</code>, <code>stdout</code>, <code>stderr</code> and <code>optind</code>,
 into these declarations.</p>
 <h3 id="go-packages">Go packages</h3>

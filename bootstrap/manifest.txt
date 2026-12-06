@@ -94,7 +94,6 @@ typescript_request	compiler	cmd/compiler/ts/typescript_request.zi	typescript_req
 load	compiler	cmd/compiler/loader/load.zi	load.c load.h
 go_backend	compiler	cmd/compiler/go/go_backend.zi	go_backend.c go_backend.h
 lir_regions	engine	cmd/compiler/ir/lir_regions.zi	lir_regions.c lir_regions.h
-ts_backend	engine	cmd/compiler/ts/ts_backend.zi	ts_backend.c ts_backend.h
 runtime_emit	darwin	cmd/compiler/host/runtime_emit.zi	c_string.c c_string.h runtime_emit.c runtime_emit.h file.c file.h file_linux.c file_linux.h result.h utf8.c utf8.h vec.c vec.h
 backend_cache	darwin	cmd/compiler/cache/backend_cache.zi	backend_cache.c backend_cache.h
 backend_process	darwin	cmd/compiler/host/backend_process.zi	byte_text_linux.c byte_text_linux.h backend_process.c backend_process.h environment.h environment_linux.c environment_linux.h file_tree_linux.c file_tree_linux.h number_text.c number_text.h process_run_linux.c process_run_linux.h sort.c sort.h text_buffer.c text_buffer.h text_tools.c text_tools.h timer_linux.c timer_linux.h

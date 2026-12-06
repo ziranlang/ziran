@@ -41,7 +41,7 @@ Format 79 retains a canonical symbolic contract for each generic procedure:
 binders, lexical bindings, nominal type and callee identities, inferred
 expression types, argument positions, and required callback or record-field
 constraints. Unsupported symbolic operations retain an explicit incomplete
-contract; native TypeScript export reports the operation instead of inventing
+contract; TypeScript API projection reports the operation instead of inventing
 a type. Consumers rebuild and compare the contract during checking. Missing
 or changed contracts are rejected. Declaration owners use routes through the
 module's import graph, so package aliases can rebind module names without

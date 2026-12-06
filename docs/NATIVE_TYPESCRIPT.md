@@ -12,9 +12,9 @@ The Kryon migration is still in progress. Owned and scoped capturing callables
 use the common checked IR. The complete component authoring contract, keyed
 mounting integration and UI package migration remain open work.
 
-Everything up to the roadmap section describes the subset that ships today.
-The target is whole TypeScript projects with full TypeScript semantics; see
-[roadmap: full TypeScript projects](#roadmap-full-typescript-projects).
+The feature sections describe the subset that ships today. The maintenance
+goal is to retire this frontend as retained apps migrate away from it;
+see [current maintenance scope](#current-maintenance-scope).
 
 ## Commands and imports
 
@@ -226,30 +226,11 @@ standard-library coverage remains on the roadmap.
   `Equal extends (left: T, right: T) => boolean`, or required mutable fields such
   as `Pool extends { groups: Vec<T> }`; tsgo checks calls before native
   specialization. Parentheses and intersections can combine these constraints.
-  Native `zi2ts --module` source export and API declarations share the checked
-  generic contract, including lexical bindings, nominal record applications,
-  callback calls, field requirements and contextual enum members. Saved ZIR
-  rechecks that contract before export. A body whose symbolic operations cannot
-  be represented reports an error at the operation. Native API declarations
-  also retain numeric operand constraints and scalar overload argument sets.
-  Source export and re-import preserve overload groups whose members are
-  non-generic procedures with one or more required native scalar parameters
-  and a scalar or void result. Symbolic generic calls retain the complete
-  visible group in declaration order, including members from directly opened
-  modules. Members matching the call's argument count must share a result
-  type. Concrete calls retain the selected member and its argument widths.
-  A generic that forwards arguments through another generic carries the
-  corresponding scalar bounds in source and API projections. Native
-  specialization still checks the complete argument tuple.
-  With a package map, symbolic calls include package-scoped members only for
-  callers in the declaring package. In a module with scalar overloads, source
-  export records the order of declarations and `#load` directives in each
-  file. Re-import restores the companion paths and declaration scopes, including
-  nested and empty companions and their file-private imports, constants, types,
-  globals, and procedures. Private declarations in different files can keep
-  the same native name. Conditional, inserted, and repeated loads report a
-  diagnostic. Generic defaults, optional or readonly constraint fields, and
-  generic callback signatures remain unsupported.
+  Native API declarations retain checked generic contracts, numeric operand
+  constraints, scalar overload argument sets and package visibility. Native
+  specialization checks the complete argument tuple. Generic defaults,
+  optional or readonly constraint fields, and generic callback signatures
+  remain unsupported.
 - Checked exhaustive matches preserve their invalid-value trap through
   `nativeUnreachable()` from `ziran:contracts`. This statement takes no arguments
   and lowers to native `unreachable`; its TypeScript `never` result marks the
@@ -515,58 +496,17 @@ ziran bundle --root examples/workshop_passes --entry app:main -o workshop_passes
 checked `print`, so the format string and the typed values are checked
 together.
 
-## Roadmap: full TypeScript projects
+## Current maintenance scope
 
-Native and browser builds use `ts2zi` with the same pinned tsgo to convert
-the supported subset. The browser's Web Worker loads tsgo as gzip-compressed
-Go WebAssembly on its first TypeScript build. The `zi2ts` exporter emits
-TypeScript from checked Ziran in the reverse direction. The remaining
-milestones cover full TypeScript semantics, typed native contracts and
-round-trip coverage.
+Remove `ts2zi` and its checking/projection bridge after the screens and shared
+packages used by Shovey, Inner Breeze, Terminal and Jungle no longer need them.
+Keep their current TSX behavior working; do not start a wholesale screen
+rewrite merely to delete this frontend. The pinned tsgo bridge temporarily
+requires a Go compiler; it does
+not require converting general Go or tsgo itself into Ziran.
 
-The goal is that a complete TypeScript project, with its `tsconfig.json`,
-many modules and packages, is a first-class Ziran input. You keep writing
-TypeScript with ordinary TypeScript editor tooling, and the toolchain gives
-you checked `.zx` bundles, native executables or Wasm, plus the Ziran source
-it generated along the way:
-
-```text
-tsconfig.json project ─► ts2zi (tsgo) ─► Ziran modules ─► ziran check ─► .zx, native, Wasm
-```
-
-- **tsgo frontend.** `ts2zi` uses tsgo, Microsoft's native Go port of the
-  TypeScript compiler, to parse the project, follow its module graph and
-  resolve every type with full TypeScript semantics. It first reaches tsgo
-  through a pinned Go bridge built as an optional standalone tool with Go
-  1.27, so the compiler's C bootstrap needs no Go or JavaScript toolchain.
-  Because tsgo is
-  written in Go, complete `go2zi` then converts tsgo itself into Ziran, and
-  the frontend runs natively with no Go dependency.
-- **Ziran source as output.** `ts2zi` writes editable `.zi` modules and an
-  inventory of the source files, entry and package names, and publishes them
-  only after `ziran check` accepts them. The generated source is ordinary
-  Ziran that can be read, diffed, edited and built on its own.
-- **One front end.** The generated modules go through the ordinary parser,
-  checker, borrow checker and diagnostics; no TypeScript-specific checking
-  path remains. Diagnostics point at the authored `.ts` or `.tsx` file, line
-  and column.
-- **Complete TypeScript.** Modules, interfaces, classes, generics,
-  discriminated unions and closures map onto Ziran records, enums, generic
-  procedures and callables. `null` and `undefined` become tagged optional
-  values, with `?.` and `??` lowered through their branches. `any` and
-  `unknown` become checked dynamic values that narrow through `typeof`,
-  `instanceof` and type predicates. Objects and closures that escape their
-  scope keep JavaScript identity in a managed heap, collected by the same
-  precise tracing collector that code converted by `go2zi` uses. Ownership,
-  borrow and lifetime rules apply at typed native boundaries. Only constructs
-  with no compiled meaning, such as `eval` of arbitrary source, stop with a
-  named diagnostic.
-- **Round trips with `zi2ts`.** The exporter writes TypeScript from checked
-  ZIR. The converters must pass the same three-assertion
-  round-trip gate as the Go and C converters: pass-1 semantic equivalence at
-  the IR level, a pass-2 fixpoint that reproduces the source and IR exactly,
-  and bit-identical IR across repeated runs. See
-  [converter pairs](ARCHITECTURE.md#converter-pairs-and-the-round-trip-gate).
-
-The hand-written frontend in `cmd/compiler_tsx.zi` has been removed. Open
-steps are listed in [open work](../plans/open-work.md).
+Full TypeScript semantics, a JavaScript-compatible managed runtime and general
+source-export round trips are outside this maintenance work. Delete unrelated
+conversion/output surfaces after tracing current callers; keep typed native
+API declarations and diagnostics until their TSX consumers have moved.
+See the [four-app reduction plan](../plans/four-app-reduction.md).

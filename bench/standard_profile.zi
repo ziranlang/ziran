@@ -229,7 +229,6 @@ main :: (argc: s32, argv: **u8) -> s32 {
         print("usage: standard-profile --runner BIN --bundle SUITE.zx [--cases NAME,...]\n")
         return 2
     }
-    if EnvironmentText("ZIRAN_LEARN") != "off" { print("standard-profile needs ZIRAN_LEARN=off\n"); return 2 }
     for kind: cast(s64)0..Cases.WORKLOADS.count - 1 {
         entry := Cases.WORKLOADS[kind]
         workload := Workload.{name = entry.name, kind = kind, size = entry.size}

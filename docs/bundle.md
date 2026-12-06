@@ -10,7 +10,7 @@ Little-endian.
 
 ```
 "TAO1"            4 bytes magic
-u8 version        2
+u8 version        1
 u8 reserved[3]    zero
 records...         tag-prefixed
 0xFF              end
@@ -25,6 +25,7 @@ records...         tag-prefixed
 | 0x05 | STATE | u8 slot, i32 initial |
 | 0x06 | HANDLER | u8 event, u16 len, code |
 | 0x07 | STYLE | u16 flags, fields per flag (see below) |
+| 0x08 | ARRAY | u16 base slot, u16 count |
 | 0xFF | END | — |
 
 Strings are `u16 length` followed by bytes.
@@ -40,9 +41,11 @@ carry a WINDOW.
 `u8 event`, `u8 has_when`, `u16 nchildren`, then children as nested ELEM
 records (pre-order). `text` is a printf-style string with `%d` for each slot
 and `%%` for a literal percent. `event` is 255 when there is no click
-handler. When `has_when` is 1, a `u16 len` and `len` bytes of `when`
-bytecode follow the event byte; the runtime evaluates it before layout and
-hides the element and its subtree while it evaluates to zero.
+handler. After the event byte: `u8 has_arg`, then when 1 a `u32` click
+argument (the handler parameter, pushed by `OP_ARG`); then `u8 has_when`,
+then when 1 a `u16 len` and `len` bytes of `when` bytecode — the runtime
+evaluates it before layout and hides the element and its subtree while it
+evaluates to zero.
 
 ### STYLE records
 
@@ -113,6 +116,9 @@ Stack machine, ends at `0xFF`:
 | 0x15 | TODAY | pushes days since 1970-01-01 (UTC) |
 | 0x16 | LAND | pops b, a; pushes a && b |
 | 0x17 | LOR | pops b, a; pushes a || b |
+| 0x18 | ARG | pushes the click argument |
+| 0x19 | LOADX | pops idx, base; pushes state[base + idx] |
+| 0x1a | STOREX | pops v, idx, base; state[base + idx] = v |
 | 0xFF | END | — |
 
 PRINT writes the bytes as one line to stdout; each `%d` in the bytes is

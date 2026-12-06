@@ -2,7 +2,7 @@
 #define BUNDLE_FORMAT_H
 
 #define BUNDLE_MAGIC "TAO1"
-#define BUNDLE_VERSION 2
+#define BUNDLE_VERSION 1
 
 enum {
     REC_WINDOW = 0x02,
@@ -10,6 +10,7 @@ enum {
     REC_STATE = 0x05,
     REC_HANDLER = 0x06,
     REC_STYLE = 0x07,
+    REC_ARRAY = 0x08,
     REC_END = 0xFF,
 };
 
@@ -111,6 +112,9 @@ enum {
     OP_TODAY = 0x15,
     OP_LAND = 0x16,
     OP_LOR = 0x17,
+    OP_ARG = 0x18,
+    OP_LOADX = 0x19,
+    OP_STOREX = 0x1a,
     OP_END = 0xFF,
 };
 

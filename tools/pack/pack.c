@@ -231,7 +231,8 @@ static void skip_interface(P *p) {
     if (p->s[p->i] == '{') skip_balanced(p, '{', '}');
 }
 
-enum { EX_NUM, EX_STR, EX_ID, EX_MEMBER, EX_CALL, EX_BIN, EX_UNARY, EX_INC };
+enum { EX_NUM, EX_STR, EX_ID, EX_INDEX, EX_MEMBER, EX_CALL, EX_BIN, EX_UNARY,
+       EX_INC };
 
 /* Binary operators wider than a char (two-char tokens). */
 enum { BIN_AND = 256, BIN_OR, BIN_EQ, BIN_NE, BIN_LE, BIN_GE };
@@ -375,6 +376,16 @@ static Expr *parse_postfix(P *p) {
         }
         if (p->s[p->i] == '(') {
             e = parse_call(p, e, 0);
+            continue;
+        }
+        if (p->s[p->i] == '[') {
+            Expr *m;
+            adv(p);
+            m = new_expr(EX_INDEX);
+            m->a = e;
+            m->b = parse_expr(p);
+            expect(p, "]");
+            e = m;
             continue;
         }
         if (at(p, "++")) {
@@ -624,6 +635,7 @@ typedef struct {
     int kind;
     const char *name;
     Expr *ex;
+    Expr *tgt;
     Handler *body1;
     Handler *body2;
 } Stmt;
@@ -631,6 +643,8 @@ typedef struct {
 struct Handler {
     Stmt st[MAX_STMT];
     int n;
+    const char *params[4];
+    int nparams;
 };
 
 typedef struct {
@@ -645,6 +659,7 @@ typedef struct {
     const char *svar[MAX_STATE];
     const char *setter[MAX_STATE];
     Expr *sinit[MAX_STATE];
+    int asize[MAX_STATE];
     int nstate;
     const char *hname[MAX_HANDLERS];
     Handler *handlers[MAX_HANDLERS];
@@ -772,10 +787,11 @@ static void parse_stmt(P *p, Handler *h) {
             Expr *rhs = parse_expr(p);
             skip(p);
             accept(p, ";");
-            if (e->kind != EX_ID) die("assignment target must be a variable");
+            if (e->kind != EX_ID && e->kind != EX_INDEX)
+                die("assignment target must be a variable");
             if (h->n >= MAX_STMT) die("too many handler statements");
             h->st[h->n].kind = ST_ASSIGN;
-            h->st[h->n].name = e->str;
+            h->st[h->n].tgt = e;
             h->st[h->n].ex = rhs;
             h->n++;
             return;
@@ -913,13 +929,54 @@ static Component *parse_component(P *p) {
                 skip(p);
                 expect(p, "=");
                 skip(p);
+                if (accept_word(p, "useStateArray")) {
+                    long n;
+
+                    skip(p);
+                    expect(p, "(");
+                    n = number_lit(p);
+                    skip(p);
+                    expect(p, ")");
+                    skip(p);
+                    accept(p, ";");
+                    if (n < 1 || n > MAX_STATE)
+                        die("useStateArray size out of range");
+                    if (c->nstate >= MAX_STATE) die("too many state variables");
+                    c->svar[c->nstate] = name;
+                    c->setter[c->nstate] = NULL;
+                    c->sinit[c->nstate] = NULL;
+                    c->asize[c->nstate] = (int)n;
+                    c->nstate++;
+                    continue;
+                }
                 if (p->s[p->i] == '(') {
                     Handler *h;
-                    skip_balanced(p, '(', ')');
+                    adv(p);
+                    h = new_handler();
+                    for (;;) {
+                        skip(p);
+                        if (p->s[p->i] == ')') {
+                            adv(p);
+                            break;
+                        }
+                        if (h->nparams >= 4) die("too many handler parameters");
+                        h->params[h->nparams++] = ident(p);
+                        skip(p);
+                        if (p->s[p->i] == ':') {
+                            adv(p);
+                            skip_type(p, ",)");
+                        }
+                        skip(p);
+                        if (p->s[p->i] == ',') {
+                            adv(p);
+                            continue;
+                        }
+                        expect(p, ")");
+                        break;
+                    }
                     skip(p);
                     expect(p, "=>");
                     skip(p);
-                    h = new_handler();
                     if (p->s[p->i] == '{') {
                         parse_handler_body(p, h);
                     } else {
@@ -1018,6 +1075,10 @@ static void parse_program(P *p) {
         }
         if (accept_word(p, "interface")) {
             skip_interface(p);
+            continue;
+        }
+        if (accept_word(p, "function")) {
+            parse_component(p);
             continue;
         }
         skip_to(p, ';');
@@ -1190,6 +1251,11 @@ static void sput32(u32 v) {
     sput8((v >> 24) & 0xFF);
 }
 
+static void sput16(int v) {
+    sput8(v & 0xFF);
+    sput8((v >> 8) & 0xFF);
+}
+
 static void hput8(int v) {
     if (houtlen >= sizeof hout) die("bundle too large");
     hout[houtlen++] = (u8)v;
@@ -1304,6 +1370,12 @@ static void emit_state(int slot, int init) {
     sput32((u32)init);
 }
 
+static void emit_array(int base, int count) {
+    sput8(REC_ARRAY);
+    sput16(base);
+    sput16(count);
+}
+
 static int state_slot(Scope *sc, const char *name) {
     if (!sc) return -1;
     for (int i = 0; i < sc->comp->nstate; i++)
@@ -1321,6 +1393,8 @@ static int setter_slot(Scope *sc, const char *name) {
 typedef struct {
     u8 code[BUNDLE_MAX_CODE];
     int len;
+    const char *params[4];
+    int nparams;
 } Code;
 
 static void emit_expr(Code *c, Expr *e, Scope *sc, Expr **env, const char **envname, int nenv);
@@ -1360,6 +1434,11 @@ static void emit_expr(Code *c, Expr *e, Scope *sc, Expr **env, const char **envn
         return;
     case EX_ID: {
         int slot = state_slot(sc, e->str);
+        for (int i = 0; i < c->nparams; i++)
+            if (strcmp(c->params[i], e->str) == 0) {
+                push_op(c, OP_ARG);
+                return;
+            }
         if (slot >= 0) {
             if (c->len + 2 > (int)sizeof c->code) die("handler too large");
             c->code[c->len++] = OP_LOAD;
@@ -1377,6 +1456,16 @@ static void emit_expr(Code *c, Expr *e, Scope *sc, Expr **env, const char **envn
             return;
         }
         die("unsupported handler identifier %s", e->str);
+        return;
+    }
+    case EX_INDEX: {
+        int base;
+        if (e->a->kind != EX_ID) die("index target must be a state array");
+        base = state_slot(sc, e->a->str);
+        if (base < 0) die("%s is not a state array", e->a->str);
+        push_i32(c, base);
+        emit_expr(c, e->b, sc, env, envname, nenv);
+        push_op(c, OP_LOADX);
         return;
     }
     case EX_UNARY:
@@ -1484,6 +1573,9 @@ static void emit_stmts(Handler *h, Code *c, Scope *sc) {
     const char *envname[16];
     int nenv = 0;
 
+    for (int i = 0; i < h->nparams && i < 4; i++)
+        c->params[i] = h->params[i];
+    if (h->nparams > c->nparams) c->nparams = h->nparams;
     for (int i = 0; i < h->n; i++) {
         Stmt *st = &h->st[i];
         if (st->kind == ST_CONST) {
@@ -1494,12 +1586,23 @@ static void emit_stmts(Handler *h, Code *c, Scope *sc) {
             continue;
         }
         if (st->kind == ST_ASSIGN) {
-            int slot = state_slot(sc, st->name);
-            if (slot < 0) die("cannot assign %s", st->name);
-            emit_expr(c, st->ex, sc, env, envname, nenv);
-            if (c->len + 2 > (int)sizeof c->code) die("handler too large");
-            c->code[c->len++] = OP_STORE;
-            c->code[c->len++] = (u8)slot;
+            if (st->tgt->kind == EX_ID) {
+                int slot = state_slot(sc, st->tgt->str);
+                if (slot < 0) die("cannot assign %s", st->tgt->str);
+                emit_expr(c, st->ex, sc, env, envname, nenv);
+                if (c->len + 2 > (int)sizeof c->code) die("handler too large");
+                c->code[c->len++] = OP_STORE;
+                c->code[c->len++] = (u8)slot;
+            } else if (st->tgt->kind == EX_INDEX) {
+                int base = state_slot(sc, st->tgt->a->str);
+                if (base < 0) die("%s is not a state array", st->tgt->a->str);
+                push_i32(c, base);
+                emit_expr(c, st->tgt->b, sc, env, envname, nenv);
+                emit_expr(c, st->ex, sc, env, envname, nenv);
+                push_op(c, OP_STOREX);
+            } else {
+                die("unsupported assignment target");
+            }
             continue;
         }
         if (st->kind == ST_IF) {
@@ -1582,6 +1685,14 @@ static void instantiate(Component *c, Node *inst, Scope *sc) {
     }
     for (int i = 0; i < c->nstate; i++) {
         long init = 0;
+        if (c->asize[i] > 0) {
+            if (next_slot + c->asize[i] > BUNDLE_MAX_STATE)
+                die("too many state slots");
+            sc->slots[i] = next_slot;
+            next_slot += c->asize[i];
+            emit_array(sc->slots[i], c->asize[i]);
+            continue;
+        }
         if (next_slot >= BUNDLE_MAX_STATE) die("too many state slots");
         sc->slots[i] = next_slot++;
         if (!eval_const(c->sinit[i], sc, &init)) die("state init is not constant");
@@ -1651,16 +1762,31 @@ static void fmt_add(Fmt *f, const char *s) {
     }
 }
 
+static const char *eval_str(Expr *e, Scope *sc);
+
+static const char *eval_str(Expr *e, Scope *sc) {
+    if (!e) return NULL;
+    if (e->kind == EX_STR) return e->str;
+    if (e->kind == EX_ID && sc) {
+        for (int i = 0; i < sc->comp->nprops; i++)
+            if (strcmp(sc->comp->props[i].name, e->str) == 0)
+                return eval_str(sc->props[i], sc);
+    }
+    return NULL;
+}
+
 static void fmt_build(Node *n, Scope *sc, Fmt *f) {
     for (int i = 0; i < n->nkids; i++) {
         Node *k = n->kids[i];
         if (k->kind == ND_TEXT) {
             fmt_add(f, k->text);
         } else if (k->kind == ND_EXPR) {
-            int slot = -1;
             long v;
-            if (k->expr->kind == EX_ID) slot = state_slot(sc, k->expr->str);
-            if (slot >= 0) {
+            const char *s;
+            int slot = k->expr->kind == EX_ID ? state_slot(sc, k->expr->str) : -1;
+            if ((s = eval_str(k->expr, sc))) {
+                fmt_add(f, s);
+            } else if (slot >= 0) {
                 if (f->n >= (int)sizeof f->s - 3) die("text too long");
                 f->s[f->n++] = '%';
                 f->s[f->n++] = 'd';
@@ -1737,6 +1863,8 @@ static void emit_node(Node *n, Scope *sc, const CssNode *parent) {
     CssNode me;
     const char *inline_style;
     int event = 255;
+    int has_arg = 0;
+    int click_arg = 0;
     int has_when = 0;
     unsigned char wcode[BUNDLE_MAX_CODE];
     int wlen = 0;
@@ -1779,11 +1907,24 @@ static void emit_node(Node *n, Scope *sc, const CssNode *parent) {
         Expr *oc = attr(n, "onClick");
         if (oc) {
             int hi = -1;
+            const char *hname = NULL;
             if (!sc) die("onClick outside a component");
-            if (oc->kind != EX_ID) die("onClick must name a handler");
+            if (oc->kind == EX_ID) {
+                hname = oc->str;
+            } else if (oc->kind == EX_CALL && oc->a->kind == EX_ID) {
+                long v;
+                hname = oc->a->str;
+                if (oc->nargs != 1) die("onClick call needs one argument");
+                if (!eval_const(oc->args[0], sc, &v))
+                    die("onClick argument must be constant");
+                has_arg = 1;
+                click_arg = (int)v;
+            } else {
+                die("onClick must name a handler");
+            }
             for (int i = 0; i < sc->comp->nhandlers; i++)
-                if (strcmp(sc->comp->hname[i], oc->str) == 0) hi = i;
-            if (hi < 0) die("unknown handler %s", oc->str);
+                if (strcmp(sc->comp->hname[i], hname) == 0) hi = i;
+            if (hi < 0) die("unknown handler %s", hname);
             event = next_event++;
             emit_handler(sc->comp->handlers[hi], sc, event);
         }
@@ -1815,6 +1956,8 @@ static void emit_node(Node *n, Scope *sc, const CssNode *parent) {
     put8(f.ns);
     for (int i = 0; i < f.ns; i++) put8(f.slots[i]);
     put8(event);
+    put8(has_arg);
+    if (has_arg) put32((u32)click_arg);
     put8(has_when);
     if (has_when) {
         put16(wlen);

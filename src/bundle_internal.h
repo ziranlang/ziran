@@ -15,6 +15,7 @@ typedef struct {
     int nslots;
     unsigned char slots[BUNDLE_MAX_SLOTS];
     int event;
+    int arg;
     int nkids;
     int kids[BUNDLE_MAX_KIDS];
     int x, y, w, h;
@@ -53,6 +54,6 @@ void bundle_fatal(const char *fmt, ...);
 int bundle_tag_valid(int tag);
 int bundle_eval(Bundle *b, const unsigned char *code, int len);
 void bundle_layout_all(Bundle *b);
-void bundle_run_handler(Bundle *b, int event);
+void bundle_run_handler(Bundle *b, int event, int arg);
 
 #endif

@@ -157,6 +157,7 @@ static void dump_elem(RBuf *r, int depth) {
     }
     ev = rdu8(r);
     if (ev != 255) printf(" event=%d", ev);
+    if (rdu8(r)) printf(" arg=%d", rdu32(r));
     if (rdu8(r)) {
         int wl = rdu16(r);
         for (int i = 0; i < wl; i++) (void)rdu8(r);
@@ -227,6 +228,10 @@ int dump_file(const char *file) {
                 int slot = rdu8(&r);
                 int init = (int)rdu32(&r);
                 printf("STATE slot=%d init=%d\n", slot, init);
+            } else if (tag == REC_ARRAY) {
+                int base = rdu16(&r);
+                int count = rdu16(&r);
+                printf("ARRAY base=%d count=%d\n", base, count);
             } else if (tag == REC_STYLE) {
                 static int style_id;
                 dump_style(&r, style_id++);

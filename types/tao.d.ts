@@ -2,6 +2,8 @@ declare module "tao" {
   export function useState<T>(
     initial: T
   ): [T, (value: T | ((prev: T) => T)) => void];
+  export function useStateArray(n: number): number[];
+  export function today(): number;
   export function print(...args: unknown[]): void;
 }
 

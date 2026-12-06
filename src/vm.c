@@ -4,7 +4,7 @@
 
 #include "bundle_internal.h"
 
-static int exec_code(Bundle *b, const unsigned char *code, int len) {
+static int exec_code(Bundle *b, const unsigned char *code, int len, int arg) {
     int stack[32];
     int sp = 0;
     int pc = 0;
@@ -59,6 +59,28 @@ static int exec_code(Bundle *b, const unsigned char *code, int len) {
         } else if (op == OP_TODAY) {
             if (sp >= 32) bundle_fatal("handler stack overflow");
             stack[sp++] = (int)(time(NULL) / 86400);
+        } else if (op == OP_ARG) {
+            if (sp >= 32) bundle_fatal("handler stack overflow");
+            stack[sp++] = arg;
+        } else if (op == OP_LOADX) {
+            int idx, base;
+            if (sp < 2) bundle_fatal("handler stack underflow");
+            idx = stack[--sp];
+            base = stack[--sp];
+            if (base < 0 || idx < 0 || base + idx >= BUNDLE_MAX_STATE)
+                bundle_fatal("bad state index");
+            if (sp >= 32) bundle_fatal("handler stack overflow");
+            stack[sp++] = b->state[base + idx];
+        } else if (op == OP_STOREX) {
+            int v, idx, base;
+            if (sp < 3) bundle_fatal("handler stack underflow");
+            v = stack[--sp];
+            idx = stack[--sp];
+            base = stack[--sp];
+            if (base < 0 || idx < 0 || base + idx >= BUNDLE_MAX_STATE)
+                bundle_fatal("bad state index");
+            b->state[base + idx] = v;
+            b->state_dirty = 1;
         } else if (op == OP_LAND || op == OP_LOR) {
             int right, left;
             if (sp < 2) bundle_fatal("handler stack underflow");
@@ -129,14 +151,14 @@ static int exec_code(Bundle *b, const unsigned char *code, int len) {
 }
 
 int bundle_eval(Bundle *b, const unsigned char *code, int len) {
-    return exec_code(b, code, len);
+    return exec_code(b, code, len, 0);
 }
 
-void bundle_run_handler(Bundle *b, int event) {
+void bundle_run_handler(Bundle *b, int event, int arg) {
     Handler *h = NULL;
 
     for (int i = 0; i < b->nhandlers; i++)
         if (b->handlers[i].event == event) h = &b->handlers[i];
     if (!h) return;
-    exec_code(b, h->code, h->len);
+    exec_code(b, h->code, h->len, arg);
 }

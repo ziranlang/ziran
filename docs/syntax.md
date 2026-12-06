@@ -158,10 +158,14 @@ Handlers, scripts, and `when` attributes share one statement subset:
 
 - `const name = expr;` locals (folded at pack time)
 - assignment `state = expr;` and increments `state++` / `state--`
+- `const arr = useStateArray(n);` reserves n contiguous slots; `arr[i]`
+  reads and assigns share them (`d[i] = 1;`, `when={d[i]}`)
 - `if (cond) ... else ...` with braces or a single statement
 - `print(...)`: strings are literal text; numbers append as `%d` slots
 - expressions: `+ - * / %`, comparisons `< > <= >= == !=`, logic
   `&& || !`, unary minus, and `today()` (days since 1970-01-01, UTC)
+- handler parameters: `const toggle = (i) => { ... };` — the runtime
+  supplies the value via the button's click argument
 
 Division or modulo by zero aborts the handler with an error.
 
@@ -176,6 +180,11 @@ is zero. This drives state-dependent visuals without rebuilding trees:
 <button when={done} className="cell on" onClick={toggle}>x</button>
 <button when={!done} className="cell off" onClick={toggle}>-</button>
 ```
+
+`onClick` accepts a handler name or a handler call with one constant
+argument: `onClick={toggle(i)}`. The argument is stored per button and
+pushed as the handler's parameter at click time, so one parameterized
+handler can serve many buttons (a whole row of day cells).
 
 ## Persistence
 

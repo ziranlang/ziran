@@ -17,6 +17,7 @@ typedef struct AppButton {
     unsigned long color;
     char *label;
     int event;
+    int arg;
     unsigned char radius;
     unsigned char border;
     unsigned long border_color;

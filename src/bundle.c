@@ -181,6 +181,12 @@ static int parse_elem(Bundle *b, const unsigned char *d, size_t n, size_t *p, in
     e->event = v;
     if (!rd8(d, n, p, &v)) return -1;
     if (v) {
+        unsigned long a;
+        if (!rd32(d, n, p, &a)) return -1;
+        e->arg = (int)a;
+    }
+    if (!rd8(d, n, p, &v)) return -1;
+    if (v) {
         int wl;
         if (!rd16(d, n, p, &wl) || wl < 0 || wl > BUNDLE_MAX_CODE) return -1;
         if (b->when_used + (size_t)wl > sizeof b->whenpool) return -1;
@@ -250,6 +256,13 @@ static int load(Bundle *b, const unsigned char *d, size_t n) {
             if (slot >= BUNDLE_MAX_STATE) return -1;
             b->state[slot] = (int)init;
             if (slot + 1 > b->nstate) b->nstate = slot + 1;
+            seen = 1;
+        } else if (tag == REC_ARRAY) {
+            int base, count;
+            if (!rd16(d, n, &p, &base) || !rd16(d, n, &p, &count)) return -1;
+            if (base < 0 || count < 1 || base + count > BUNDLE_MAX_STATE)
+                return -1;
+            if (base + count > b->nstate) b->nstate = base + count;
             seen = 1;
         } else if (tag == REC_STYLE) {
             if (read_style(b, d, n, &p) < 0) return -1;
@@ -354,7 +367,7 @@ static int handle_click(Bundle *b, int x, int y) {
         AppButton *btn = &b->scene.button[i];
         if (x >= btn->x && x < btn->x + btn->w &&
             y >= btn->y && y < btn->y + btn->h) {
-            bundle_run_handler(b, btn->event);
+            bundle_run_handler(b, btn->event, btn->arg);
             return 1;
         }
     }
@@ -368,7 +381,7 @@ static int run_loaded(Bundle *cur, Bundle *next, const char *path,
     int y = 0;
 
     if (!cur->has_window) {
-        bundle_run_handler(cur, EVENT_ENTRY);
+        bundle_run_handler(cur, EVENT_ENTRY, 0);
         return 0;
     }
     if (path) state_load(cur, path);

@@ -24,6 +24,8 @@ typedef struct {
     size_t import_count;
     ModuleExport *exports;
     size_t export_count;
+    const char **strlit;
+    int nstrlit;
 } Module;
 
 typedef struct ModuleGraph ModuleGraph;

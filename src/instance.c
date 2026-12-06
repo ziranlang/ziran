@@ -39,9 +39,23 @@ static Bundle *instantiate(ModuleGraph *graph, const unsigned char *bytes, size_
                 bundle_fatal("cannot open app data for %s", root->module.id);
         }
         b->data = root->data;
-        for (int i = 0; i < b->nstate; i++)
-            if (b->data_key[i] && !ops->get(b->data, name, b->data_key[i], &b->state[i]))
+        for (int i = 0; i < b->nstate; i++) {
+            if (!b->data_key[i]) continue;
+            DataValue dv;
+            dv.key = b->data_key[i];
+            dv.kind = b->state_text[i] ? STATE_STR : STATE_INT;
+            dv.value = 0;
+            dv.text = NULL;
+            if (!ops->get(b->data, name, b->data_key[i], &dv))
                 bundle_fatal("cannot read app data");
+            if (dv.kind == STATE_STR) {
+                free(b->state_text[i]);
+                b->state_text[i] = strdup(dv.text ? dv.text : "");
+                if (!b->state_text[i]) bundle_fatal("cannot read app data");
+            } else {
+                b->state[i] = dv.value;
+            }
+        }
     }
     for (int i = 0; i < b->nnode; i++) {
         Node *node = &b->node[i];
@@ -77,10 +91,16 @@ Bundle *bundle_view(ModuleGraph *graph, const unsigned char *bytes, size_t lengt
 
 int bundle_save(Bundle *b) {
     if (b->state_dirty && persistent(b)) {
-        DataValue values[BUNDLE_MAX_STATE];
+        static DataValue values[BUNDLE_MAX_STATE];
         size_t count = 0;
-        for (int i = 0; i < b->nstate; i++)
-            if (b->data_key[i]) values[count++] = (DataValue){b->data_key[i], b->state[i]};
+        for (int i = 0; i < b->nstate; i++) {
+            if (!b->data_key[i]) continue;
+            values[count].key = b->data_key[i];
+            values[count].kind = b->state_text[i] ? STATE_STR : STATE_INT;
+            values[count].value = b->state[i];
+            values[count].text = b->state_text[i];
+            count++;
+        }
         if (!b->data_ops || !b->data_ops->put(b->data, b->instance, values, count)) return 0;
     }
     b->state_dirty = 0;

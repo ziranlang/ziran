@@ -3,9 +3,18 @@
 
 #define ZX_IMAGE_EXTENSION "zx"
 #define ZX_APP_MAGIC "ZX01"
-#define ZX_APP_VERSION 3
+#define ZX_APP_VERSION 4
 #define ZX_LIBRARY_MAGIC "ZXL1"
 #define ZX_LIBRARY_VERSION 1
+
+/* State slot kinds shared by records, the VM and the data layer. */
+enum {
+    STATE_INT = 0,
+    STATE_STR = 1,
+};
+
+/* Per-handler string scratch registers. */
+#define BUNDLE_SREGS 64
 
 enum {
     REC_WINDOW = 0x02,
@@ -20,6 +29,8 @@ enum {
     /* Reserved for app identity and module metadata coordination. */
     REC_APP_ID = 0x0B,
     REC_IMPORT = 0x0C,
+    REC_ARRAY_S = 0x10,
+    REC_STRPOOL = 0x11,
     REC_EXPORT = 0x0D,
     REC_META = 0x0E,
     REC_ASSET = 0x0F,
@@ -74,6 +85,7 @@ enum {
     SEM_DISABLED,
     SEM_CHECKED,
     SEM_REQUIRED,
+    SEM_EACH_COUNT,
     SEM_KEY_COUNT
 };
 
@@ -194,25 +206,43 @@ enum {
     OP_CALLX = 0x1c,
     OP_LLOAD = 0x1d,
     OP_LSTORE = 0x1e,
+    OP_ITER = 0x1f,
+    OP_PUSHSTR = 0x20,
+    OP_SSET = 0x21,
+    OP_SLOAD = 0x22,
+    OP_SSTORE = 0x23,
+    OP_SCAT = 0x24,
+    OP_SNUM = 0x25,
+    OP_SLEN = 0x26,
+    OP_SCHAR = 0x27,
+    OP_SSLICE = 0x28,
+    OP_SFIND = 0x29,
+    OP_SRFIND = 0x2a,
+    OP_SCMP = 0x2b,
+    OP_SLOADX = 0x2c,
+    OP_SSTOREX = 0x2d,
+    OP_CALLXS = 0x2e,
+    OP_SRET = 0x2f,
     OP_END = 0xFF,
 };
 
 enum {
-    EVENT_ENTRY = 0xFF,
+    EVENT_ENTRY = 0xFFFF,
 };
 
 enum {
     BUNDLE_MAX_NODE = 512,
-    BUNDLE_MAX_KIDS = 64,
+    BUNDLE_MAX_KIDS = 128,
     BUNDLE_MAX_SEM = 16,
-    BUNDLE_MAX_STATE = 256,
-    BUNDLE_MAX_HANDLERS = 255,
+    BUNDLE_MAX_STATE = 4096,
+    BUNDLE_MAX_HANDLERS = 1024,
     BUNDLE_MAX_CODE = 1024,
-    BUNDLE_MAX_SLOTS = 16,
-    BUNDLE_MAX_STR = 16384,
+    BUNDLE_MAX_SLOTS = 64,
+    BUNDLE_MAX_STR = 65536,
+    BUNDLE_MAX_STRLIT = 512,
     BUNDLE_MAX_DEPTH = 64,
-    BUNDLE_MAX_STYLE = 256,
-    BUNDLE_MAX_WHEN = 4096,
+    BUNDLE_MAX_STYLE = 1024,
+    BUNDLE_MAX_WHEN = 32768,
     BUNDLE_MAX_META = 64,
     BUNDLE_MAX_META_KEY = 64,
     BUNDLE_MAX_META_VALUE = 256,

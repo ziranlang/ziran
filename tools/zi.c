@@ -221,7 +221,7 @@ static void take_string(const unsigned char **at, const unsigned char *end, cons
 /* Read only the shared image metadata prefix; native hosts decode views. */
 static int parse_image_prefix(const unsigned char *data, size_t len, const char *expected,
                               int want_app, Dependency *deps, int *ndeps) {
-    const unsigned char header_app[8] = {'Z', 'X', '0', '1', 3, 0, 0, 0};
+    const unsigned char header_app[8] = {'Z', 'X', '0', '1', 4, 0, 0, 0};
     const unsigned char header_lib[8] = {'Z', 'X', 'L', '1', 1, 0, 0, 0};
     if (len > IMAGE_LIMIT) bundle_fatal("%s: image exceeds the 16 MiB registry limit", expected);
     if (len < 8 || memcmp(data, want_app ? header_app : header_lib, 8))
@@ -235,24 +235,22 @@ static int parse_image_prefix(const unsigned char *data, size_t len, const char 
     while (at < end && (*at == 0x0c || *at == 0x0d)) {
         int tag = *take_bytes(&at, end, 1, expected);
         if (tag == 0x0c) {
-            int app = *take_bytes(&at, end, 1, expected);
             char alias[BUNDLE_MAX_APP_ID], ref[BUNDLE_MAX_APP_ID];
             take_string(&at, end, expected, alias, sizeof alias);
             take_string(&at, end, expected, ref, sizeof ref);
             /* `ziran` is the runtime-provided built-in namespace. */
             if (!strcmp(ref, "ziran")) continue;
-            if (app != 0 && app != 1 && app != 2) bundle_fatal("%s: invalid import", expected);
             for (int i = 0; i < *ndeps; i++)
                 if (!strcmp(deps[i].id, alias)) bundle_fatal("%s: invalid import", expected);
             if (*ndeps >= MAX_DEPS) bundle_fatal("%s: too many imports", expected);
             snprintf(deps[*ndeps].id, sizeof deps[*ndeps].id, "%s", ref);
-            deps[*ndeps].app = app;
+            deps[*ndeps].app = 2;
             (*ndeps)++;
         } else {
             char name[BUNDLE_MAX_APP_ID];
             take_string(&at, end, expected, name, sizeof name);
             int kind = *take_bytes(&at, end, 1, expected);
-            if (kind != 0 && kind != 1) bundle_fatal("%s: invalid export", expected);
+            if (kind > 2) bundle_fatal("%s: invalid export", expected);
             int nargs = *take_bytes(&at, end, 1, expected);
             (void)nargs;
             const unsigned char *len = take_bytes(&at, end, 2, expected);
@@ -260,7 +258,17 @@ static int parse_image_prefix(const unsigned char *data, size_t len, const char 
             take_bytes(&at, end, code, expected);
         }
     }
+    if (!want_app && at < end && at[0] == 0x11) {
+        const unsigned char *rec = take_bytes(&at, end, 3, expected);
+        int count = rec[1] | (rec[2] << 8);
+        for (int i = 0; i < count; i++) {
+            const unsigned char *slen = take_bytes(&at, end, 2, expected);
+            size_t sl = (size_t)slen[0] | ((size_t)slen[1] << 8);
+            take_bytes(&at, end, sl, expected);
+        }
+    }
     if (at >= end) bundle_fatal("%s: invalid image body", expected);
+
     if (!want_app && !(end - at == 1 && at[0] == 0xff)) bundle_fatal("%s: invalid image body", expected);
     return 0;
 }

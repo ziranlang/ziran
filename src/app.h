@@ -1,9 +1,9 @@
 #ifndef APP_H
 #define APP_H
 
-#define MAX_TEXT 256
-#define MAX_BUTTON 64
-#define MAX_RECT 256
+#define MAX_TEXT 1024
+#define MAX_BUTTON 512
+#define MAX_RECT 2048
 
 typedef struct AppText {
     char *text;
@@ -22,6 +22,8 @@ typedef struct AppButton {
     unsigned char border;
     unsigned long border_color;
     void *owner;
+    unsigned char kind; /* 0 click, 1 drag-start, 2 drop, 3 input focus */
+    int iter;
 } AppButton;
 
 typedef struct AppRect {

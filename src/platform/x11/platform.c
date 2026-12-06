@@ -1,5 +1,6 @@
 #include <X11/Xlib.h>
 #include <X11/keysym.h>
+#include <X11/Xutil.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -144,7 +145,8 @@ platform_open(const App *a)
     x11.whitepixel = get_pixel(0xFFFFFF);
 
     swa.background_pixel = get_pixel(a->bg);
-    swa.event_mask = ExposureMask | StructureNotifyMask | KeyPressMask | ButtonPressMask;
+    swa.event_mask = ExposureMask | StructureNotifyMask | KeyPressMask |
+                 ButtonPressMask | ButtonReleaseMask | Button1MotionMask;
     x11.win = XCreateWindow(x11.d, RootWindow(x11.d, scr), 0, 0,
                             (unsigned)a->w, (unsigned)a->h, 0,
                             CopyFromParent, InputOutput, CopyFromParent,
@@ -322,7 +324,8 @@ platform_redraw(const App *a)
 }
 
 int
-platform_poll(int timeout_ms, int *x, int *y)
+platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym,
+              char *text, int textcap)
 {
     int fd = ConnectionNumber(x11.d);
     int ev = 0;
@@ -335,14 +338,26 @@ platform_poll(int timeout_ms, int *x, int *y)
                 if (e.xexpose.count == 0) ev |= PlatformExpose;
             } else if (e.type == ClientMessage) {
                 if ((Atom)e.xclient.data.l[0] == x11.wm_delete) ev |= PlatformQuit;
+            } else if (e.type == MotionNotify) {
             } else if (e.type == KeyPress) {
-                if (XLookupKeysym(&e.xkey, 0) == XK_Escape) ev |= PlatformQuit;
+                if (keysym) *keysym = XLookupKeysym(&e.xkey, 0);
+                if (text && textcap > 0) {
+                    text[0] = 0;
+                    XLookupString(&e.xkey, text, textcap - 1, NULL, NULL);
+                    text[textcap - 1] = 0;
+                }
+                ev |= PlatformKey;
             } else if (e.type == ButtonPress) {
                 if (x) *x = e.xbutton.x;
                 if (y) *y = e.xbutton.y;
                 ev |= PlatformClick;
+            } else if (e.type == ButtonRelease) {
+                if (x) *x = e.xbutton.x;
+                if (y) *y = e.xbutton.y;
+                ev |= PlatformRelease;
             }
         }
+
         if (ev) return ev;
 
         fd_set fds;

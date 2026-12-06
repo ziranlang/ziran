@@ -48,16 +48,34 @@ static void elem_defaults(int tag, int *margin, int *padding, int *size) {
     *size = elem_sizes[tag - 1];
 }
 
+static int resolve_slot(Bundle *b, Node *n, int si) {
+    int slot;
+
+    if (si >= n->nslots) return 0;
+    slot = n->slots[si];
+    if (n->slotflags[si] & 2) slot += b->iter < 0 ? 0 : b->iter;
+    if ((n->slotflags[si] & 4) && n->slotcode_len[si])
+        slot += bundle_eval(b, b->whenpool + n->slotcode_off[si],
+                            n->slotcode_len[si]);
+    if (slot < 0 || slot >= BUNDLE_MAX_STATE) return 0;
+    return slot;
+}
+
 static void format_node(Bundle *b, Node *n, char *out, size_t cap) {
     const char *f = n->text ? n->text : "";
     int o = 0;
     int si = 0;
 
     while (*f && o < (int)cap - 1) {
-        if (f[0] == '%' && f[1] == 'd') {
-            int slot = si < n->nslots ? n->slots[si++] : 0;
-            int v = (slot >= 0 && slot < BUNDLE_MAX_STATE) ? b->state[slot] : 0;
-            int w = snprintf(out + o, cap - (size_t)o, "%d", v);
+        if (f[0] == '%' && (f[1] == 'd' || f[1] == 's') && si < n->nslots) {
+            int slot = resolve_slot(b, n, si++);
+            int w;
+            if (f[1] == 's') {
+                const char *s = b->state_text[slot] ? b->state_text[slot] : "";
+                w = snprintf(out + o, cap - (size_t)o, "%s", s);
+            } else {
+                w = snprintf(out + o, cap - (size_t)o, "%d", b->state[slot]);
+            }
             if (w < 0) w = 0;
             o += w;
             if (o > (int)cap - 1) o = (int)cap - 1;
@@ -105,7 +123,7 @@ static int add_rect(Bundle *b, int x, int y, int w, int h, unsigned long color,
 
 static void add_button(Bundle *b, int x, int y, int w, int h,
                        unsigned long color, const char *label, int event,
-                       int arg,
+                       int arg, unsigned char kind, int iter,
                        int size, int radius, int border,
                        unsigned long border_color) {
     AppButton *btn;
@@ -125,6 +143,21 @@ static void add_button(Bundle *b, int x, int y, int w, int h,
     btn->radius = (unsigned char)radius;
     btn->border = (unsigned char)border;
     btn->border_color = border_color;
+    btn->kind = kind;
+    btn->iter = iter;
+}
+
+static void register_gestures(Bundle *b, Node *n) {
+    if (n->drag_event != 0xFFFF && n->w > 0 && n->h > 0) {
+        int arg = n->drag_arg < 0 ? (b->iter < 0 ? 0 : b->iter) : n->drag_arg;
+        add_button(b, n->x, n->y, n->w, n->h, 0, NULL, n->drag_event, arg, 1,
+                   0, 13, 0, 0, 0);
+    }
+    if (n->drop_event != 0xFFFF && n->w > 0 && n->h > 0) {
+        int arg = n->drop_arg < 0 ? (b->iter < 0 ? 0 : b->iter) : n->drop_arg;
+        add_button(b, n->x, n->y, n->w, n->h, 0, NULL, n->drop_event, arg, 2,
+                   0, 13, 0, 0, 0);
+    }
 }
 
 static void append_line(Bundle *b, int x, int y, int size, unsigned long color,
@@ -499,6 +532,30 @@ static int layout_node(Bundle *b, int idx, int x, int y, int avail,
     if (kind == ELEM_NONE ||
         ((st->flags & STYLE_DISPLAY) && st->display == STYLE_DISPLAY_NONE))
         return y;
+    if (n->when_len &&
+        !bundle_eval(b, b->whenpool + n->when_off, n->when_len))
+        return y;
+    if (kind == ELEM_EACH) {
+        int count = 0, outer = b->iter, cy2 = cy;
+        for (int i = 0; i < n->nsem; i++)
+            if (n->sem[i].key == SEM_EACH_COUNT && n->sem[i].type == SEM_CODE)
+                count = bundle_eval(b, b->whenpool + n->sem[i].code_off,
+                                    n->sem[i].code_len);
+        if (count < 0) count = 0;
+        for (int i = 0; i < count; i++) {
+            b->iter = i;
+            for (int k = 0; k < n->nkids; k++)
+                if (node_visible(b, n->kids[k]))
+                    cy2 = layout_node(b, n->kids[k], cx, cy2, cw, color, size);
+        }
+        b->iter = outer;
+        n->x = bx;
+        n->y = by;
+        n->w = bw;
+        n->h = fixed_h ? fixed_h : (cy2 - by + pb);
+        if (n->h < 0) n->h = 0;
+        return by + n->h + mb;
+    }
 
     bx = x + ml;
     by = y + mt;
@@ -535,6 +592,7 @@ static int layout_node(Bundle *b, int idx, int x, int y, int avail,
         n->y = by;
         n->w = iw;
         n->h = ih;
+        register_gestures(b, n);
         return by + ih + mb;
     }
     if (kind == ELEM_IMG) {
@@ -546,21 +604,42 @@ static int layout_node(Bundle *b, int idx, int x, int y, int avail,
         n->y = by;
         n->w = iw;
         n->h = ih;
+        register_gestures(b, n);
         return by + ih + mb;
     }
     if (kind == ELEM_INPUT) {
         int iw = (st->flags & STYLE_WIDTH) ? bw : 140;
         int ih = fixed_h ? fixed_h : platform_text_height(size) + pt + pb;
         char para[256];
+        const SemAttr *val = NULL;
+        n->value_slot = -1;
+        for (int i = 0; i < n->nsem; i++)
+            if (n->sem[i].key == SEM_VALUE) val = &n->sem[i];
+        if (val && val->type == SEM_INT) n->value_slot = val->int_value;
+        else if (val && val->type == SEM_CODE)
+            n->value_slot = bundle_eval(b, b->whenpool + val->code_off,
+                                        val->code_len);
+        if (n->value_slot < 0 || n->value_slot >= BUNDLE_MAX_STATE)
+            n->value_slot = -1;
         add_rect(b, bx, by, iw, ih, (st->flags & STYLE_BG) ? st->bg : 0x222222,
                  radius, border, border_color);
-        format_node(b, n, para, sizeof para);
-        if (*para)
-            append_line(b, cx, cy, size, color, para, (int)strlen(para));
+        if (n->value_slot >= 0 && b->state_text[n->value_slot] &&
+            b->state_text[n->value_slot][0]) {
+            append_line(b, cx, cy, size, color,
+                        b->state_text[n->value_slot],
+                        (int)strlen(b->state_text[n->value_slot]));
+        } else {
+            format_node(b, n, para, sizeof para);
+            if (*para)
+                append_line(b, cx, cy, size, color, para, (int)strlen(para));
+        }
         n->x = bx;
         n->y = by;
         n->w = iw;
         n->h = ih;
+        add_button(b, bx, by, iw, ih, 0, NULL, 0, idx, 3, 0, size,
+                   radius, 0, 0);
+        register_gestures(b, n);
         return by + ih + mb;
     }
     if (kind == ELEM_BUTTON) {
@@ -578,8 +657,13 @@ static int layout_node(Bundle *b, int idx, int x, int y, int avail,
         n->y = by;
         n->w = bwidth;
         n->h = bh;
-        add_button(b, bx, by, bwidth, bh, bb, label, n->event, n->arg, size,
-                   radius, border, border_color);
+        {
+            int barg = n->arg;
+            if (barg < 0) barg = b->iter < 0 ? 0 : b->iter;
+            add_button(b, bx, by, bwidth, bh, bb, label, n->event, barg, 0,
+                       0, size, radius, border, border_color);
+        }
+        register_gestures(b, n);
         return by + bh + mb;
     }
 
@@ -594,6 +678,7 @@ static int layout_node(Bundle *b, int idx, int x, int y, int avail,
         else
             flex_row(b, n, st, bx, by, bw, cw, cy, color, size, fixed_h);
         if (bgrect >= 0) b->scene.rect[bgrect].h = n->h;
+        register_gestures(b, n);
         return by + n->h + mb;
     }
 
@@ -618,6 +703,7 @@ static int layout_node(Bundle *b, int idx, int x, int y, int avail,
         n->h = fixed_h ? fixed_h : (maxbottom - by + pb);
         if (n->h < 0) n->h = 0;
         if (bgrect >= 0) b->scene.rect[bgrect].h = n->h;
+        register_gestures(b, n);
         return by + n->h + mb;
     }
 
@@ -636,6 +722,7 @@ static int layout_node(Bundle *b, int idx, int x, int y, int avail,
     n->h = fixed_h ? fixed_h : (cy - by + pb);
     if (n->h < 0) n->h = 0;
     if (bgrect >= 0) b->scene.rect[bgrect].h = n->h;
+    register_gestures(b, n);
     return by + n->h + mb;
 }
 

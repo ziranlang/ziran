@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -38,6 +39,20 @@ static char *module_string(const unsigned char *d, size_t n, size_t *p) {
 
 void bundle_dispose(Bundle *b) {
     if (!b) return;
+    for (int i = 0; i < BUNDLE_MAX_STATE; i++) {
+        free(b->state_text[i]);
+        b->state_text[i] = NULL;
+    }
+    for (int i = 0; i < BUNDLE_SREGS; i++) {
+        free(b->sreg[i]);
+        b->sreg[i] = NULL;
+    }
+    b->nstrlit = 0;
+    b->strlit = b->strlit_store;
+    b->iter = -1;
+    b->focus_node = -1;
+    b->focus_slot = -1;
+    b->drag_active = 0;
     module_free(&b->module);
     for (int i = 0; i < BUNDLE_MAX_STATE; i++) b->data_key[i] = NULL;
     b->nnode = 0;
@@ -294,17 +309,34 @@ static int parse_text(Bundle *b, const unsigned char *d, size_t n, size_t *p) {
     e = &b->node[idx];
     memset(e, 0, sizeof *e);
     e->kind = NODE_TEXT;
-    e->event = 255;
+    e->event = 0xFFFF;
+    e->drag_event = 0xFFFF;
+    e->drop_event = 0xFFFF;
+    e->input_event = 0xFFFF;
     if (!rd16(d, n, p, &style_id) || style_id >= BUNDLE_MAX_STYLE) return -1;
     e->style_id = style_id;
     text = (char *)rdstr(b, d, n, p);
     if (!text) return -1;
     e->text = text;
-    if (!rd8(d, n, p, &nslots) || nslots > BUNDLE_MAX_SLOTS) return -1;
+    if (!rd16(d, n, p, &nslots) || nslots > BUNDLE_MAX_SLOTS) return -1;
     e->nslots = nslots;
     for (int i = 0; i < nslots; i++) {
+        int sv;
         if (!rd8(d, n, p, &v)) return -1;
-        e->slots[i] = (unsigned char)v;
+        if (!rd16(d, n, p, &sv)) return -1;
+        e->slots[i] = (unsigned short)sv;
+        e->slotflags[i] = (unsigned char)v;
+        if (v & 4) {
+            int wl;
+            if (!rd16(d, n, p, &wl) || wl < 0 || wl > BUNDLE_MAX_CODE ||
+                b->when_used + (size_t)wl > sizeof b->whenpool ||
+                *p + (size_t)wl > n) return -1;
+            e->slotcode_off[i] = (unsigned int)b->when_used;
+            e->slotcode_len[i] = (unsigned short)wl;
+            memcpy(b->whenpool + b->when_used, d + *p, (size_t)wl);
+            b->when_used += (size_t)wl;
+            *p += (size_t)wl;
+        }
     }
     return idx;
 }
@@ -343,25 +375,46 @@ static int parse_elem(Bundle *b, const unsigned char *d, size_t n, size_t *p,
     e->kind = NODE_ELEMENT;
     e->tag = tag;
     e->style_id = style_id;
-    e->event = 255;
+    e->event = 0xFFFF;
+    e->drag_event = 0xFFFF;
+    e->drop_event = 0xFFFF;
+    e->input_event = 0xFFFF;
 
     text = (char *)rdstr(b, d, n, p);
     if (!text) return -1;
     e->text = text;
 
-    if (!rd8(d, n, p, &nslots) || nslots > BUNDLE_MAX_SLOTS) return -1;
+    if (!rd16(d, n, p, &nslots) || nslots > BUNDLE_MAX_SLOTS) return -1;
     e->nslots = nslots;
     for (int i = 0; i < nslots; i++) {
+        int sv;
         if (!rd8(d, n, p, &v)) return -1;
-        e->slots[i] = (unsigned char)v;
+        if (!rd16(d, n, p, &sv)) return -1;
+        e->slots[i] = (unsigned short)sv;
+        e->slotflags[i] = (unsigned char)v;
+        if (v & 4) {
+            int wl;
+            if (!rd16(d, n, p, &wl) || wl < 0 || wl > BUNDLE_MAX_CODE ||
+                b->when_used + (size_t)wl > sizeof b->whenpool ||
+                *p + (size_t)wl > n) return -1;
+            e->slotcode_off[i] = (unsigned int)b->when_used;
+            e->slotcode_len[i] = (unsigned short)wl;
+            memcpy(b->whenpool + b->when_used, d + *p, (size_t)wl);
+            b->when_used += (size_t)wl;
+            *p += (size_t)wl;
+        }
     }
-    if (!rd8(d, n, p, &v)) return -1;
-    e->event = v;
-    if (!rd8(d, n, p, &v)) return -1;
-    if (v) {
+    if (!rd8(d, n, p, &v) || v > 4) return -1;
+    for (int i = 0; i < v; i++) {
+        int kind, ev, argiter;
         unsigned long a;
-        if (!rd32(d, n, p, &a)) return -1;
-        e->arg = (int)a;
+        if (!rd8(d, n, p, &kind) || kind > 3 ||
+            !rd16(d, n, p, &ev) || !rd8(d, n, p, &argiter) || argiter > 1) return -1;
+        if (!argiter && !rd32(d, n, p, &a)) return -1;
+        if (kind == 0) { e->event = ev; e->arg = argiter ? -1 : (int)a; }
+        else if (kind == 1) { e->drag_event = ev; e->drag_arg = argiter ? -1 : (int)a; e->drag_argiter = (unsigned char)argiter; }
+        else if (kind == 2) { e->drop_event = ev; e->drop_arg = argiter ? -1 : (int)a; e->drop_argiter = (unsigned char)argiter; }
+        else { e->input_event = ev; e->input_argiter = (unsigned char)argiter; }
     }
     if (!rd8(d, n, p, &v)) return -1;
     if (v) {
@@ -411,7 +464,13 @@ int bundle_read_memory(Bundle *b, const unsigned char *d, size_t n) {
     if (d[4] != ZX_APP_VERSION) return -1;
     bundle_dispose(b);
     memset(b, 0, sizeof *b);
+    b->iter = -1;
+    b->focus_node = -1;
+    b->focus_slot = -1;
+    b->drag_active = 0;
     b->scene.title = "app";
+    b->strlit = b->strlit_store;
+    b->last_sret = -1;
     b->scene.w = 320;
     b->scene.h = 200;
 
@@ -432,7 +491,7 @@ int bundle_read_memory(Bundle *b, const unsigned char *d, size_t n) {
             strcpy(b->app_id, b->module.id);
         } else if (tag == REC_IMPORT) {
             ModuleImport entry = {0};
-            if (!rd8(d, n, &p, &entry.app) || entry.app > 2) return -1;
+            entry.app = 2;
             entry.name = module_string(d, n, &p);
             entry.id = module_string(d, n, &p);
             if (!entry.name || !entry.id || !module_id(entry.name) ||
@@ -451,14 +510,22 @@ int bundle_read_memory(Bundle *b, const unsigned char *d, size_t n) {
                 b->module.imports[b->module.import_count++] = entry;
             }
         } else if (tag == REC_DATA) {
-            int slot;
+            int slot, kind;
             unsigned long init;
             const char *key;
-            if (!rd8(d, n, &p, &slot) || !rd32(d, n, &p, &init) ||
+            if (!rd8(d, n, &p, &slot) || !rd8(d, n, &p, &kind) || kind > STATE_STR ||
                 slot >= BUNDLE_MAX_STATE) return -1;
+            if (kind == STATE_STR) {
+                const char *init_str = rdstr(b, d, n, &p);
+                if (!init_str) return -1;
+                b->state_text[slot] = strdup(init_str);
+                if (!b->state_text[slot]) return -1;
+            } else {
+                if (!rd32(d, n, &p, &init)) return -1;
+                b->state[slot] = (int)init;
+            }
             key = rdstr(b, d, n, &p);
             if (!key) return -1;
-            b->state[slot] = (int)init;
             b->data_key[slot] = (char *)key;
             if (slot + 1 > b->nstate) b->nstate = slot + 1;
             seen = 1;
@@ -497,12 +564,50 @@ int bundle_read_memory(Bundle *b, const unsigned char *d, size_t n) {
             b->rootkids[b->nrootkids++] = idx;
             seen = 1;
         } else if (tag == REC_STATE) {
-            int slot;
+            int slot, kind;
             unsigned long init;
-            if (!rd8(d, n, &p, &slot) || !rd32(d, n, &p, &init)) return -1;
-            if (slot >= BUNDLE_MAX_STATE) return -1;
-            b->state[slot] = (int)init;
+            if (!rd8(d, n, &p, &slot) || !rd8(d, n, &p, &kind) || kind > STATE_STR ||
+                slot >= BUNDLE_MAX_STATE) return -1;
+            if (kind == STATE_STR) {
+                const char *init_str = rdstr(b, d, n, &p);
+                if (!init_str) return -1;
+                b->state_text[slot] = strdup(init_str);
+                if (!b->state_text[slot]) return -1;
+            } else {
+                if (!rd32(d, n, &p, &init)) return -1;
+                b->state[slot] = (int)init;
+            }
             if (slot + 1 > b->nstate) b->nstate = slot + 1;
+            seen = 1;
+        } else if (tag == REC_ARRAY_S) {
+            int base, count;
+            if (!rd16(d, n, &p, &base) || !rd16(d, n, &p, &count)) return -1;
+            if (base < 0 || count < 1 || base + count > BUNDLE_MAX_STATE) return -1;
+            {
+                const char *prefix = rdstr(b, d, n, &p);
+                const char *init_str;
+                if (!prefix) return -1;
+                init_str = rdstr(b, d, n, &p);
+                if (!init_str) return -1;
+                for (int i = 0; i < count; i++) {
+                    char key[256];
+                    snprintf(key, sizeof key, "%s.%d", prefix, i);
+                    b->data_key[base + i] = strdup(key);
+                    b->state_text[base + i] = strdup(init_str);
+                    if (!b->data_key[base + i] || !b->state_text[base + i]) return -1;
+                }
+                if (base + count > b->nstate) b->nstate = base + count;
+            }
+            seen = 1;
+        } else if (tag == REC_STRPOOL) {
+            int count;
+            if (!rd16(d, n, &p, &count) || count > BUNDLE_MAX_STRLIT) return -1;
+            for (int i = 0; i < count; i++) {
+                const char *lit = rdstr(b, d, n, &p);
+                if (!lit) return -1;
+                b->strlit[i] = lit;
+            }
+            b->nstrlit = count;
             seen = 1;
         } else if (tag == REC_ARRAY) {
             int base, count;
@@ -517,7 +622,7 @@ int bundle_read_memory(Bundle *b, const unsigned char *d, size_t n) {
         } else if (tag == REC_HANDLER) {
             int ev, len;
             Handler *h;
-            if (!rd8(d, n, &p, &ev) || !rd16(d, n, &p, &len)) return -1;
+            if (!rd16(d, n, &p, &ev) || !rd16(d, n, &p, &len)) return -1;
             if (len > BUNDLE_MAX_CODE || p + (size_t)len > n ||
                 b->nhandlers >= BUNDLE_MAX_HANDLERS) return -1;
             h = &b->handlers[b->nhandlers++];

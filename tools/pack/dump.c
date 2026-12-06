@@ -325,12 +325,10 @@ int dump_file(const char *file) {
                 rdstr(&r, id, sizeof id);
                 printf("APP_ID %s\n", id);
             } else if (tag == REC_IMPORT) {
-                int app = rdu8(&r);
                 char alias[256], id[256];
                 rdstr(&r, alias, sizeof alias);
                 rdstr(&r, id, sizeof id);
-                printf("IMPORT %s = %s (%s)\n", alias, id,
-                       app == 2 ? "module" : app ? "app" : "library");
+                printf("IMPORT %s = %s\n", alias, id);
             } else if (tag == REC_META) {
                 int count = rdu8(&r);
                 printf("META count=%d\n", count);

@@ -72,6 +72,8 @@ void module_free(Module *m) {
     }
     free(m->imports);
     free(m->exports);
+    for (int i = 0; i < m->nstrlit; i++) free((void *)m->strlit[i]);
+    free(m->strlit);
     memset(m, 0, sizeof *m);
 }
 
@@ -82,12 +84,31 @@ int module_read(Module *m, const unsigned char *d, size_t n, size_t *p) {
         !module_id(m->id)) goto invalid;
     while (*p < n) {
         int tag = d[*p];
-        if (tag != REC_IMPORT && tag != REC_EXPORT) return 1;
+        if (tag != REC_STRPOOL && tag != REC_IMPORT && tag != REC_EXPORT) return 1;
         (*p)++;
-        if (tag == REC_IMPORT) {
+        if (tag == REC_STRPOOL) {
+            int count;
+            if (!rd16(d, n, p, &count) || count < 0 || count > BUNDLE_MAX_STRLIT) goto invalid;
+            const char **pool = calloc((size_t)(count > 0 ? count : 1), sizeof *pool);
+            if (!pool) goto invalid;
+            for (int i = 0; i < count; i++) {
+                char *lit = string(d, n, p);
+                if (!lit) {
+                    for (int j = 0; j < i; j++) free((void *)pool[j]);
+                    free(pool);
+                    goto invalid;
+                }
+                pool[i] = lit;
+            }
+            for (int i = 0; i < m->nstrlit; i++) free((void *)m->strlit[i]);
+            free(m->strlit);
+            m->strlit = pool;
+            m->nstrlit = count;
+        } else if (tag == REC_IMPORT) {
+
             ModuleImport entry = {0};
-            if (!rd8(d, n, p, &entry.app) || entry.app > 2 ||
-                !(entry.name = string(d, n, p)) || !(entry.id = string(d, n, p)) ||
+            entry.app = 2;
+            if (!(entry.name = string(d, n, p)) || !(entry.id = string(d, n, p)) ||
                 !module_id(entry.name) || !module_id(entry.id)) {
                 free(entry.name); free(entry.id); goto invalid;
             }
@@ -103,7 +124,7 @@ int module_read(Module *m, const unsigned char *d, size_t n, size_t *p) {
             ModuleExport entry = {0};
             int length;
             if (!(entry.name = string(d, n, p)) || !module_id(entry.name) ||
-                !rd8(d, n, p, &entry.public) || entry.public > 1 ||
+                !rd8(d, n, p, &entry.public) || entry.public > 2 ||
                 !rd8(d, n, p, &entry.arity) || !rd16(d, n, p, &length) ||
                 length == 0 || (size_t)length > n - *p) {
                 free(entry.name); goto invalid;
@@ -225,7 +246,7 @@ ModuleImage *module_graph_load(ModuleGraph *g, const char *id, int app) {
     }
     for (size_t i = 0; i < g->image_count; i++)
         if (!strcmp(g->images[i]->module.id, id)) {
-            if (g->images[i]->app != app) { error(g, "module kind conflict: %s", id); return NULL; }
+            if (app != 2 && g->images[i]->app != app) { error(g, "module kind conflict: %s", id); return NULL; }
             return g->images[i];
         }
     FILE *file = NULL;
@@ -235,7 +256,7 @@ ModuleImage *module_graph_load(ModuleGraph *g, const char *id, int app) {
     for (size_t i = 0; i < g->mapping_count; i++) {
         if (strcmp(g->mappings[i].id, id)) continue;
         mapped = 1;
-        if (g->mappings[i].app != app) {
+        if (app != 2 && g->mappings[i].app != app) {
             error(g, "cannot open mapped module: %s", id); return NULL;
         }
         if (g->mappings[i].bytes) {
@@ -277,10 +298,13 @@ ModuleImage *module_graph_load(ModuleGraph *g, const char *id, int app) {
         fclose(file); file = NULL;
     }
     size_t at = 8;
-    if (memcmp(image->bytes, app ? ZX_APP_MAGIC : ZX_LIBRARY_MAGIC, 4) ||
-        image->bytes[4] != (app ? ZX_APP_VERSION : ZX_LIBRARY_VERSION) ||
+    int real = memcmp(image->bytes, ZX_APP_MAGIC, 4) ? 0 : 1;
+    if (memcmp(image->bytes, real ? ZX_APP_MAGIC : ZX_LIBRARY_MAGIC, 4) ||
+        image->bytes[4] != (real ? ZX_APP_VERSION : ZX_LIBRARY_VERSION) ||
+        (app != 2 && real != app) ||
         !module_read(&image->module, image->bytes, image->length, &at) ||
-        strcmp(image->module.id, id) || (!app && (at + 1 != image->length || image->bytes[at] != REC_END))) goto invalid;
+        strcmp(image->module.id, id) || (!real && (at + 1 != image->length || image->bytes[at] != REC_END))) goto invalid;
+    image->app = real;
     ModuleImage **next = realloc(g->images, (g->image_count + 1) * sizeof *next);
     if (!next) goto invalid;
     g->images = next;

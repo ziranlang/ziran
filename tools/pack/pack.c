@@ -15,10 +15,10 @@ typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
 
-#define MAX_SRC (64 * 1024)
-#define MAX_POOL (256 * 1024)
+#define MAX_SRC (256 * 1024)
+#define MAX_POOL (1024 * 1024)
 #define MAX_EXPR 2048
-#define MAX_NODE 1024
+#define MAX_NODE 4096
 #define MAX_COMP 32
 #define MAX_PROPS 16
 #define MAX_STATE BUNDLE_MAX_STATE
@@ -488,7 +488,10 @@ struct Node {
     Expr *expr;
     PackSem sem[BUNDLE_MAX_SEM];
     int nsem;
-    unsigned char slots[BUNDLE_MAX_SLOTS];
+    int slots[BUNDLE_MAX_SLOTS];
+    unsigned char slotflags[BUNDLE_MAX_SLOTS];
+    unsigned int slotcode_off[BUNDLE_MAX_SLOTS];
+    unsigned short slotcode_len[BUNDLE_MAX_SLOTS];
     int nslots;
     const char *embed;
 };
@@ -676,6 +679,8 @@ typedef struct {
     Expr *sinit[MAX_STATE];
     const char *dkey[MAX_STATE];
     int asize[MAX_STATE];
+    unsigned char skind[MAX_STATE];
+    const char *sprefix[MAX_STATE];
     int nstate;
     const char *hname[MAX_HANDLERS];
     Handler *handlers[MAX_HANDLERS];
@@ -688,7 +693,6 @@ typedef struct {
 typedef struct {
     const char *alias;
     const char *id;
-    int app;
 } Import;
 
 static Import imports[MAX_COMP];
@@ -703,18 +707,19 @@ static int import_index(const char *alias) {
     return -1;
 }
 
-static void add_import(const char *alias, const char *ref, int app) {
+static void add_import(const char *alias, const char *ref) {
     char id[256];
     size_t n = strlen(ref);
-    size_t suffix = app == 1 ? 4 : app == 0 ? 3 : 0;
-    if (n <= suffix || n >= sizeof id) die("bad module reference %s", ref);
-    memcpy(id, ref, n - suffix);
-    id[n - suffix] = 0;
+    if (n >= 3 && (strcmp(ref + n - 3, ".zx") == 0 ||
+        strcmp(ref + n - 3, ".ao") == 0))
+        n -= 3;
+    if (!n || n >= sizeof id) die("bad module reference %s", ref);
+    memcpy(id, ref, n);
+    id[n] = 0;
     if (nimport >= (int)(sizeof imports / sizeof imports[0]))
         die("too many module imports");
     imports[nimport].alias = intern(alias, (int)strlen(alias));
     imports[nimport].id = intern(id, (int)strlen(id));
-    imports[nimport].app = app;
     nimport++;
 }
 
@@ -1040,6 +1045,7 @@ static Component *parse_component(P *p) {
                 c->setter[c->nstate] = setter;
                 c->sinit[c->nstate] = init;
                 c->dkey[c->nstate] = dkey;
+                c->skind[c->nstate] = init && init->kind == EX_STR ? 1 : 0;
                 c->nstate++;
                 continue;
             }
@@ -1048,6 +1054,39 @@ static Component *parse_component(P *p) {
                 skip(p);
                 expect(p, "=");
                 skip(p);
+                if (accept_word(p, "useStateStrings")) {
+                    long n;
+                    const char *prefix, *init_s;
+                    Expr *se;
+
+                    skip(p);
+                    expect(p, "(");
+                    n = number_lit(p);
+                    skip(p);
+                    expect(p, ",");
+                    skip(p);
+                    prefix = string_lit(p);
+                    skip(p);
+                    expect(p, ",");
+                    skip(p);
+                    init_s = string_lit(p);
+                    skip(p);
+                    expect(p, ")");
+                    skip(p);
+                    accept(p, ";");
+                    if (n < 1 || n > MAX_STATE)
+                        die("useStateStrings size out of range");
+                    if (c->nstate >= MAX_STATE) die("too many state variables");
+                    se = ex_str(init_s);
+                    c->svar[c->nstate] = name;
+                    c->setter[c->nstate] = NULL;
+                    c->sinit[c->nstate] = se;
+                    c->asize[c->nstate] = (int)n;
+                    c->skind[c->nstate] = 1;
+                    c->sprefix[c->nstate] = prefix;
+                    c->nstate++;
+                    continue;
+                }
                 if (accept_word(p, "useStateArray")) {
                     long n;
 
@@ -1401,9 +1440,8 @@ static void parse_program(P *p) {
                     skip(p);
                     char *ref = string_lit(p);
                     for (int i = 0; i < nnames; i++) {
-                        if (ends_with(ref, ".zx")) add_import(names[i], ref, 2);
-                        else if (!strcmp(ref, "ziran")) { }
-                        else if (!ends_with(ref, ".css")) add_import(names[i], ref, 2);
+                        if (strcmp(ref, "ziran") && !ends_with(ref, ".css"))
+                            add_import(names[i], ref);
                     }
                     if (ends_with(ref, ".css")) load_css_import(ref);
                 }
@@ -1414,10 +1452,8 @@ static void parse_program(P *p) {
                 if (accept_word(p, "from")) {
                     skip(p);
                     char *ref = string_lit(p);
-                    if (ends_with(ref, ".zx")) add_import(name, ref, 2);
-                    else if (ends_with(ref, ".css")) load_css_import(ref);
-                    else if (strcmp(ref, "ziran")) add_import(name, ref, 2);
-                    else add_import(name, ref, 2);
+                    if (ends_with(ref, ".css")) load_css_import(ref);
+                    else add_import(name, ref);
                 }
             } else if (p->s[p->i] == 0x22 || p->s[p->i] == 0x27) {
                 char *ref = string_lit(p);
@@ -1501,6 +1537,7 @@ typedef struct {
     Component *comp;
     Expr *props[MAX_PROPS];
     int slots[MAX_STATE];
+    const char *eachvar;
 } Scope;
 
 static int eval_const(Expr *e, Scope *sc, long *out) {
@@ -1631,6 +1668,7 @@ static size_t soutlen;
 static u8 hout[MAX_OUT];
 static size_t houtlen;
 static int next_slot;
+static int scratch_slot = BUNDLE_MAX_STATE - 1;
 static int next_event;
 static int emitted_nodes;
 static int emit_depth;
@@ -1788,11 +1826,25 @@ static int tag_kind(int id) {
 static int tag_is_inline(int id) { return tag_kind(id) == ELEM_INLINE; }
 static int tag_is_none(int id) { return tag_kind(id) == ELEM_NONE; }
 
-static void emit_state(int slot, int init) {
+static void sputstr(const char *s);
+static const char *strlit_tab[BUNDLE_MAX_STRLIT];
+static int nstrlit_tab;
+
+static int strlit_idx(const char *s) {
+    for (int i = 0; i < nstrlit_tab; i++)
+        if (strcmp(strlit_tab[i], s) == 0) return i;
+    if (nstrlit_tab >= BUNDLE_MAX_STRLIT) die("too many string literals");
+    strlit_tab[nstrlit_tab] = s;
+    return nstrlit_tab++;
+}
+
+static void emit_state(int slot, int init, int kind, const char *init_str) {
     if (slot >= BUNDLE_MAX_STATE) die("too many state slots");
     sput8(REC_STATE);
     sput8(slot);
-    sput32((u32)init);
+    sput8(kind);
+    if (kind) sputstr(init_str ? init_str : "");
+    else sput32((u32)init);
 }
 
 static void sputstr(const char *s) {
@@ -1801,11 +1853,14 @@ static void sputstr(const char *s) {
     for (size_t i = 0; i < n; i++) sput8((unsigned char)s[i]);
 }
 
-static void emit_data(int slot, int init, const char *key) {
+static void emit_data(int slot, int init, const char *key, int kind,
+                     const char *init_str) {
     if (slot >= BUNDLE_MAX_STATE) die("too many data slots");
     sput8(REC_DATA);
     sput8(slot);
-    sput32((u32)init);
+    sput8(kind);
+    if (kind) sputstr(init_str ? init_str : "");
+    else sput32((u32)init);
     sputstr(key);
 }
 
@@ -1815,11 +1870,34 @@ static void emit_array(int base, int count) {
     sput16(count);
 }
 
+static void emit_array_s(int base, int count, const char *prefix,
+                         const char *init) {
+    sput8(REC_ARRAY_S);
+    sput16(base);
+    sput16(count);
+    sputstr(prefix);
+    sputstr(init);
+}
+
+static int state_kind(Scope *sc, const char *name) {
+    if (!sc) return 0;
+    for (int i = 0; i < sc->comp->nstate; i++)
+        if (strcmp(sc->comp->svar[i], name) == 0) return sc->comp->skind[i];
+    return 0;
+}
+
 static int state_slot(Scope *sc, const char *name) {
     if (!sc) return -1;
     for (int i = 0; i < sc->comp->nstate; i++)
         if (strcmp(sc->comp->svar[i], name) == 0) return sc->slots[i];
     return -1;
+}
+
+static int setter_kind(Scope *sc, const char *name) {
+    if (!sc) return 0;
+    for (int i = 0; i < sc->comp->nstate; i++)
+        if (strcmp(sc->comp->setter[i], name) == 0) return sc->comp->skind[i];
+    return 0;
 }
 
 static int setter_slot(Scope *sc, const char *name) {
@@ -1837,10 +1915,24 @@ typedef struct {
     const char *locname[12];
     int locidx[12];
     int nloc;
-    int retpatch[16];
+    int retpatch[64];
     int nretpatch;
+    int nreg;
 } Code;
 
+static void put_op16(Code *c, int op, int v) {
+    if (c->len + 3 > (int)sizeof c->code) die("handler too large");
+    c->code[c->len++] = (u8)op;
+    c->code[c->len++] = (u8)(v & 0xFF);
+    c->code[c->len++] = (u8)((v >> 8) & 0xFF);
+}
+
+static void str_put_op16(Code *c, int op, int a, int v);
+static int is_str_expr(Expr *e, Scope *sc);
+static int str_reg_alloc(Code *c, int n);
+static void emit_str_expr(Code *c, Expr *e, Scope *sc, Expr **env,
+                   const char **envname, int nenv, int reg);
+static int str_depth(Expr *e, Scope *sc);
 static void emit_expr(Code *c, Expr *e, Scope *sc, Expr **env, const char **envname, int nenv);
 
 static void push_i32(Code *c, long v) {
@@ -1896,10 +1988,13 @@ static void emit_expr(Code *c, Expr *e, Scope *sc, Expr **env, const char **envn
                 c->code[c->len++] = (u8)c->locidx[k];
                 return;
             }
+        if (sc && sc->eachvar && strcmp(e->str, sc->eachvar) == 0) {
+            push_op(c, OP_ITER);
+            return;
+        }
         if (slot >= 0) {
             if (c->len + 2 > (int)sizeof c->code) die("handler too large");
-            c->code[c->len++] = OP_LOAD;
-            c->code[c->len++] = (u8)slot;
+            put_op16(c, OP_LOAD, slot);
             return;
         }
         for (int i = 0; i < nenv; i++) {
@@ -1934,6 +2029,19 @@ static void emit_expr(Code *c, Expr *e, Scope *sc, Expr **env, const char **envn
         push_op(c, e->op == '-' ? OP_NEG : OP_NOT);
         return;
     case EX_BIN:
+        if ((e->op == BIN_EQ || e->op == BIN_NE) &&
+            is_str_expr(e->a, sc) && is_str_expr(e->b, sc)) {
+            int r0 = str_reg_alloc(c, 2);
+            emit_str_expr(c, e->a, sc, env, envname, nenv, r0);
+            emit_str_expr(c, e->b, sc, env, envname, nenv, r0 + 1);
+            if (c->len + 2 > (int)sizeof c->code) die("handler too large");
+            c->code[c->len++] = OP_SCMP;
+            c->code[c->len++] = (u8)r0;
+            c->code[c->len++] = (u8)(r0 + 1);
+            push_i32(c, 0);
+            push_op(c, e->op == BIN_EQ ? OP_EQ : OP_NE);
+            return;
+        }
         emit_expr(c, e->a, sc, env, envname, nenv);
         emit_expr(c, e->b, sc, env, envname, nenv);
         switch (e->op) {
@@ -1961,8 +2069,6 @@ static void emit_expr(Code *c, Expr *e, Scope *sc, Expr **env, const char **envn
         }
         if (e->a->kind == EX_ID && import_index(e->a->str) >= 0) {
             int imp = import_index(e->a->str);
-            if (imports[imp].app == 1)
-                die("app modules cannot be called: %s", e->a->str);
             if (e->nargs > 4) die("too many module call arguments");
             for (int i = 0; i < e->nargs; i++)
                 emit_expr(c, e->args[i], sc, env, envname, nenv);
@@ -1977,6 +2083,82 @@ static void emit_expr(Code *c, Expr *e, Scope *sc, Expr **env, const char **envn
         return;
     default:
         die("unsupported handler expression");
+    }
+}
+
+static void emit_str_expr(Code *c, Expr *e, Scope *sc, Expr **env,
+                   const char **envname, int nenv, int reg) {
+    if (!e) die("missing string expression");
+    switch (e->kind) {
+    case EX_STR:
+        str_put_op16(c, OP_SSET, reg, strlit_idx(e->str));
+        return;
+    case EX_ID: {
+        int slot = state_slot(sc, e->str);
+        if (slot < 0) die("%s is not a string variable", e->str);
+        str_put_op16(c, OP_SLOAD, reg, slot);
+        return;
+    }
+    case EX_INDEX: {
+        int base = state_slot(sc, e->a->str);
+        if (base < 0) die("%s is not a state array", e->a->str);
+        if (e->b->kind == EX_ID && sc && sc->eachvar &&
+            strcmp(e->b->str, sc->eachvar) == 0)
+            push_op(c, OP_ITER);
+        else
+            emit_expr(c, e->b, sc, env, envname, nenv);
+        str_put_op16(c, OP_SLOADX, reg, base);
+        return;
+    }
+    case EX_CALL: {
+        int imp = import_index(e->a->str);
+        int nargs = e->nargs;
+        int dest;
+        if (imp < 0 || nargs > 4) die("unsupported string call");
+        for (int i = 0; i < nargs; i++)
+            emit_expr(c, e->args[i], sc, env, envname, nenv);
+        dest = scratch_slot--;
+        if (dest <= next_slot) die("too many state slots");
+        if (c->len + 5 > (int)sizeof c->code) die("handler too large");
+        c->code[c->len++] = OP_CALLXS;
+        c->code[c->len++] = (u8)imp;
+        c->code[c->len++] = (u8)nargs;
+        c->code[c->len++] = (u8)dest;
+        c->code[c->len++] = (u8)(dest >> 8);
+        str_put_op16(c, OP_SLOAD, reg, dest);
+        return;
+    }
+
+    case EX_BIN:
+        if (e->op != 43) die("unsupported string operator");
+        if (is_str_expr(e->a, sc) && is_str_expr(e->b, sc)) {
+            emit_str_expr(c, e->a, sc, env, envname, nenv, reg);
+            emit_str_expr(c, e->b, sc, env, envname, nenv, reg + 1);
+            if (c->len + 2 > (int)sizeof c->code) die("handler too large");
+            c->code[c->len++] = OP_SCAT;
+            c->code[c->len++] = (u8)reg;
+            c->code[c->len++] = (u8)(reg + 1);
+        } else if (is_str_expr(e->a, sc)) {
+            emit_str_expr(c, e->a, sc, env, envname, nenv, reg);
+            emit_expr(c, e->b, sc, env, envname, nenv);
+            if (c->len + 1 > (int)sizeof c->code) die("handler too large");
+            c->code[c->len++] = OP_SNUM;
+            c->code[c->len++] = (u8)reg;
+        } else {
+            str_put_op16(c, OP_SSET, reg, strlit_idx(""));
+            emit_expr(c, e->a, sc, env, envname, nenv);
+            if (c->len + 1 > (int)sizeof c->code) die("handler too large");
+            c->code[c->len++] = OP_SNUM;
+            c->code[c->len++] = (u8)reg;
+            emit_str_expr(c, e->b, sc, env, envname, nenv, reg + 1);
+            if (c->len + 2 > (int)sizeof c->code) die("handler too large");
+            c->code[c->len++] = OP_SCAT;
+            c->code[c->len++] = (u8)reg;
+            c->code[c->len++] = (u8)(reg + 1);
+        }
+        return;
+    default:
+        die("unsupported string expression");
     }
 }
 
@@ -2038,6 +2220,52 @@ static void emit_print(Code *c, Expr *call, Scope *sc, Expr **env,
     for (int i = 0; i < ns; i++) c->code[c->len++] = slots[i];
 }
 
+static int is_str_expr(Expr *e, Scope *sc);
+static void emit_str_expr(Code *c, Expr *e, Scope *sc, Expr **env,
+                   const char **envname, int nenv, int reg);
+
+static int is_str_expr(Expr *e, Scope *sc) {
+    if (!e) return 0;
+    switch (e->kind) {
+    case EX_STR: return 1;
+    case EX_ID:
+        return state_kind(sc, e->str) ? 1 : 0;
+    case EX_INDEX:
+        return e->a->kind == EX_ID && state_kind(sc, e->a->str) ? 1 : 0;
+    case EX_BIN:
+        return e->op == 43 && (is_str_expr(e->a, sc) || is_str_expr(e->b, sc));
+    case EX_CALL:
+        return e->a->kind == EX_ID && import_index(e->a->str) >= 0;
+    default: return 0;
+    }
+}
+
+static int str_depth(Expr *e, Scope *sc) {
+    int da, db;
+    if (!e) return 1;
+    if (e->kind == EX_BIN && e->op == 43) {
+        da = is_str_expr(e->a, sc) ? str_depth(e->a, sc) : 1;
+        db = is_str_expr(e->b, sc) ? str_depth(e->b, sc) : 1;
+        return da > db + 1 ? da : db + 1;
+    }
+    return 1;
+}
+
+static int str_reg_alloc(Code *c, int n) {
+    int r = c->nreg;
+    if (r + n > BUNDLE_SREGS) die("too many string registers");
+    c->nreg = r + n;
+    return r;
+}
+
+static void str_put_op16(Code *c, int op, int a, int v) {
+    if (c->len + 4 > (int)sizeof c->code) die("handler too large");
+    c->code[c->len++] = (u8)op;
+    c->code[c->len++] = (u8)a;
+    c->code[c->len++] = (u8)(v & 0xFF);
+    c->code[c->len++] = (u8)((v >> 8) & 0xFF);
+}
+
 static void emit_stmts(Handler *h, Code *c, Scope *sc) {
     Expr *env[16];
     const char *envname[16];
@@ -2087,25 +2315,51 @@ static void emit_stmts(Handler *h, Code *c, Scope *sc) {
                 }
                 int slot = state_slot(sc, st->tgt->str);
                 if (slot < 0) die("cannot assign %s", st->tgt->str);
+                if (state_kind(sc, st->tgt->str)) {
+                    int r0 = str_reg_alloc(c, str_depth(st->ex, sc));
+                    emit_str_expr(c, st->ex, sc, env, envname, nenv, r0);
+                    str_put_op16(c, OP_SSTORE, r0, slot);
+                    continue;
+                }
+
                 emit_expr(c, st->ex, sc, env, envname, nenv);
                 if (c->len + 2 > (int)sizeof c->code) die("handler too large");
-                c->code[c->len++] = OP_STORE;
-                c->code[c->len++] = (u8)slot;
+                put_op16(c, OP_STORE, slot);
             } else if (st->tgt->kind == EX_INDEX) {
                 int base = state_slot(sc, st->tgt->a->str);
                 if (base < 0) die("%s is not a state array", st->tgt->a->str);
-                push_i32(c, base);
-                emit_expr(c, st->tgt->b, sc, env, envname, nenv);
-                emit_expr(c, st->ex, sc, env, envname, nenv);
-                push_op(c, OP_STOREX);
+                int r0;
+                if (state_kind(sc, st->tgt->a->str)) {
+                    if (st->tgt->b->kind == EX_ID && sc && sc->eachvar &&
+                        strcmp(st->tgt->b->str, sc->eachvar) == 0)
+                        push_op(c, OP_ITER);
+                    else
+                        emit_expr(c, st->tgt->b, sc, env, envname, nenv);
+                    r0 = str_reg_alloc(c, str_depth(st->ex, sc));
+                    emit_str_expr(c, st->ex, sc, env, envname, nenv, r0);
+                    str_put_op16(c, OP_SSTOREX, r0, base);
+                } else {
+                    push_i32(c, base);
+                    emit_expr(c, st->tgt->b, sc, env, envname, nenv);
+                    emit_expr(c, st->ex, sc, env, envname, nenv);
+                    push_op(c, OP_STOREX);
+                }
+
             } else {
                 die("unsupported assignment target");
             }
             continue;
         }
         if (st->kind == ST_RETURN) {
-            if (st->ex) emit_expr(c, st->ex, sc, env, envname, nenv);
-            if (c->nretpatch >= 16) die("too many return statements");
+            if (st->ex && is_str_expr(st->ex, sc)) {
+                int sr = str_reg_alloc(c, str_depth(st->ex, sc));
+                emit_str_expr(c, st->ex, sc, env, envname, nenv, sr);
+                if (c->len + 2 > (int)sizeof c->code) die("handler too large");
+                c->code[c->len++] = OP_SRET;
+                c->code[c->len++] = (u8)sr;
+            } else if (st->ex) emit_expr(c, st->ex, sc, env, envname, nenv);
+
+            if (c->nretpatch >= 64) die("too many return statements");
             c->retpatch[c->nretpatch++] = c->len;
             put_jump(c, OP_JMP);
             break;
@@ -2149,11 +2403,15 @@ static void emit_stmts(Handler *h, Code *c, Scope *sc) {
         if (st->ex->kind == EX_CALL && st->ex->a->kind == EX_ID) {
             int slot = setter_slot(sc, st->ex->a->str);
             if (slot >= 0) {
-                if (st->ex->nargs != 1) die("setter needs one argument");
-                emit_expr(c, st->ex->args[0], sc, env, envname, nenv);
-                if (c->len + 2 > (int)sizeof c->code) die("handler too large");
-                c->code[c->len++] = OP_STORE;
-                c->code[c->len++] = (u8)slot;
+                if (setter_kind(sc, st->ex->a->str)) {
+                    int r0 = str_reg_alloc(c, str_depth(st->ex->args[0], sc));
+                    emit_str_expr(c, st->ex->args[0], sc, env, envname, nenv, r0);
+                    str_put_op16(c, OP_SSTORE, r0, slot);
+                } else {
+                    emit_expr(c, st->ex->args[0], sc, env, envname, nenv);
+                    put_op16(c, OP_STORE, slot);
+                }
+
             }
             continue;
         }
@@ -2161,8 +2419,7 @@ static void emit_stmts(Handler *h, Code *c, Scope *sc) {
             int slot = state_slot(sc, st->ex->str);
             if (slot >= 0) {
                 if (c->len + 2 > (int)sizeof c->code) die("handler too large");
-                c->code[c->len++] = OP_INC;
-                c->code[c->len++] = (u8)slot;
+                put_op16(c, OP_INC, slot);
             }
             continue;
         }
@@ -2182,7 +2439,7 @@ static void emit_handler(Handler *h, Scope *sc, int event) {
     if (event != EVENT_ENTRY && event >= BUNDLE_MAX_HANDLERS)
         die("too many handlers");
     hput8(REC_HANDLER);
-    hput8(event);
+    hput16(event);
     hput16(c.len);
     for (int i = 0; i < c.len; i++) hput8(c.code[i]);
 }
@@ -2253,6 +2510,24 @@ static void add_sem_expr(Node *n, int key, int type, Expr *e, Scope *sc) {
     sem_code_used += (size_t)c.len;
 }
 
+static void add_sem_code(Node *n, int key, int type, Code *c) {
+    PackSem *a;
+
+    if (n->nsem >= BUNDLE_MAX_SEM) die("too many semantic attributes");
+    if (c->len + 1 > (int)sizeof c->code) die("semantic expression too large");
+    c->code[c->len++] = OP_END;
+    if (sem_code_used + (size_t)c->len > sizeof sem_code)
+        die("semantic expression pool exhausted");
+    a = &n->sem[n->nsem++];
+    memset(a, 0, sizeof *a);
+    a->key = (unsigned char)key;
+    a->type = (unsigned char)type;
+    a->code_off = (int)sem_code_used;
+    a->code_len = c->len;
+    memcpy(sem_code + sem_code_used, c->code, (size_t)c->len);
+    sem_code_used += (size_t)c->len;
+}
+
 static void add_sem_bool(Node *n, int key, Expr *e, Scope *sc) {
     long value;
 
@@ -2279,11 +2554,15 @@ static void add_sem_number(Node *n, int key, Expr *e, Scope *sc) {
     else add_sem_expr(n, key, SEM_CODE, e, sc);
 }
 
+static int eval_const(Expr *e, Scope *sc, long *out);
+static int state_slot(Scope *sc, const char *name);
+static const char *eval_str(Expr *e, Scope *sc);
+
 static void collect_semantic(Node *n, Scope *sc) {
     static const char *const strings[] = {
         "id", "role", "href", "for", "alt", "title", "aria-label",
         "aria-labelledby", "aria-describedby", "aria-details", "aria-controls",
-        "aria-owns", "aria-activedescendant", "value", "placeholder", "name",
+        "aria-owns", "aria-activedescendant", "placeholder", "name",
         "type", "target", "rel", "lang", "valuetext", "live", "current",
         "pressed", "orientation", "aria-valuetext", "aria-live",
         "aria-current", "aria-pressed", "aria-orientation", "aria-level"
@@ -2292,7 +2571,7 @@ static void collect_semantic(Node *n, Scope *sc) {
         SEM_ID, SEM_ROLE, SEM_HREF, SEM_FOR, SEM_ALT, SEM_TITLE,
         SEM_ARIA_LABEL, SEM_ARIA_LABELLEDBY, SEM_ARIA_DESCRIBEDBY,
         SEM_ARIA_DETAILS, SEM_ARIA_CONTROLS, SEM_ARIA_OWNS,
-        SEM_ARIA_ACTIVEDESCENDANT, SEM_VALUE, SEM_PLACEHOLDER, SEM_NAME,
+        SEM_ARIA_ACTIVEDESCENDANT, SEM_PLACEHOLDER, SEM_NAME,
         SEM_TYPE, SEM_TARGET, SEM_REL, SEM_LANG, SEM_VALUETEXT, SEM_LIVE,
         SEM_CURRENT, SEM_PRESSED, SEM_ORIENTATION, SEM_VALUETEXT, SEM_LIVE,
         SEM_CURRENT, SEM_PRESSED, SEM_ORIENTATION, SEM_LEVEL
@@ -2322,6 +2601,38 @@ static void collect_semantic(Node *n, Scope *sc) {
     add_sem_number(n, SEM_VALUENOW, attr(n, "aria-valuenow"), sc);
     add_sem_number(n, SEM_VALUEMIN, attr(n, "aria-valuemin"), sc);
     add_sem_number(n, SEM_VALUEMAX, attr(n, "aria-valuemax"), sc);
+
+    {
+        Expr *ve = attr(n, "value");
+        if (ve) {
+            int vtag = tag_id(n->name);
+            if (vtag == ELEM_INPUT) {
+                const char *vs = eval_str(ve, sc);
+                if (vs) {
+                    add_sem_str(n, SEM_VALUE, vs);
+                } else if (ve->kind == EX_ID && state_slot(sc, ve->str) >= 0) {
+                    add_sem_int(n, SEM_VALUE, state_slot(sc, ve->str));
+                } else if (ve->kind == EX_INDEX && ve->a &&
+                           ve->a->kind == EX_ID &&
+                           state_slot(sc, ve->a->str) >= 0) {
+                    Code vc;
+                    memset(&vc, 0, sizeof vc);
+                    push_i32(&vc, state_slot(sc, ve->a->str));
+                    if (ve->b->kind == EX_ID && sc && sc->eachvar &&
+                        strcmp(ve->b->str, sc->eachvar) == 0)
+                        push_op(&vc, OP_ITER);
+                    else
+                        emit_expr(&vc, ve->b, sc, NULL, NULL, 0);
+                    push_op(&vc, OP_ADD);
+                    add_sem_code(n, SEM_VALUE, SEM_CODE, &vc);
+                } else {
+                    die("input value must be a state string or array element");
+                }
+            } else if (vtag) {
+                die("the value attribute is only supported on <input>");
+            }
+        }
+    }
 }
 
 typedef struct {
@@ -2333,49 +2644,45 @@ static int eval_const(Expr *e, Scope *sc, long *out);
 static int state_slot(Scope *sc, const char *name);
 static const char *eval_str(Expr *e, Scope *sc);
 
+typedef struct {
+    char s[1024];
+    int n;
+    int slots[BUNDLE_MAX_SLOTS];
+    unsigned char sflags[BUNDLE_MAX_SLOTS];
+    unsigned int scode_off[BUNDLE_MAX_SLOTS];
+    unsigned short scode_len[BUNDLE_MAX_SLOTS];
+    int ns;
+} Fmt;
+
+static void fmt_add(Fmt *f, const char *s);
+static void fmt_expr(Fmt *f, Expr *e, Scope *sc);
+
+
 static Node *semantic_text_node(Node *source, Scope *sc) {
     Node *n;
-    char buf[1024];
-    int m = 0;
-    int slot = -1;
-    long value;
-    const char *s;
+    Fmt f;
 
     n = new_node(ND_TEXT);
     n->kind = ND_TEXT;
     n->out_kind = NODE_TEXT;
+    memset(&f, 0, sizeof f);
     if (source->kind == ND_TEXT) {
-        for (const char *q = source->text; *q; q++) {
-            if (*q == '%' && m < (int)sizeof buf - 2) buf[m++] = '%';
-            if (m < (int)sizeof buf - 1) buf[m++] = *q;
-        }
+        fmt_add(&f, source->text);
     } else {
-        Expr *e = source->expr;
-        if ((s = eval_str(e, sc))) {
-            for (const char *q = s; *q; q++) {
-                if (*q == '%' && m < (int)sizeof buf - 2) buf[m++] = '%';
-                if (m < (int)sizeof buf - 1) buf[m++] = *q;
-            }
-        } else if (e->kind == EX_ID && (slot = state_slot(sc, e->str)) >= 0) {
-            if (m + 2 >= (int)sizeof buf) die("semantic text too long");
-            buf[m++] = '%';
-            buf[m++] = 'd';
-            if (n->nslots >= BUNDLE_MAX_SLOTS) die("too many semantic text slots");
-            n->slots[n->nslots++] = (unsigned char)slot;
-        } else if (eval_const(e, sc, &value)) {
-            int w = snprintf(buf + m, sizeof buf - (size_t)m, "%ld", value);
-            if (w < 0 || w >= (int)sizeof buf - m) die("semantic text too long");
-            m += w;
-        } else {
-            die("unsupported semantic text expression");
-        }
+        fmt_expr(&f, source->expr, sc);
     }
-    buf[m] = 0;
-    n->text = intern(buf, m);
+    n->text = intern(f.s, f.n);
+    n->nslots = f.ns;
+    for (int i = 0; i < f.ns; i++) {
+        n->slots[i] = f.slots[i];
+        n->slotflags[i] = f.sflags[i];
+        n->slotcode_off[i] = f.scode_off[i];
+        n->slotcode_len[i] = f.scode_len[i];
+    }
     return n;
 }
 
-static Scope scopepool[128];
+static Scope scopepool[256];
 static int nscope;
 
 static void instantiate(Component *c, Node *inst, Scope *sc) {
@@ -2392,14 +2699,26 @@ static void instantiate(Component *c, Node *inst, Scope *sc) {
                 die("too many state slots");
             sc->slots[i] = next_slot;
             next_slot += c->asize[i];
-            emit_array(sc->slots[i], c->asize[i]);
+            if (c->skind[i])
+                emit_array_s(sc->slots[i], c->asize[i], c->sprefix[i],
+                             c->sinit[i] && c->sinit[i]->kind == EX_STR ?
+                                 c->sinit[i]->str : "");
+            else
+                emit_array(sc->slots[i], c->asize[i]);
             continue;
         }
         if (next_slot >= BUNDLE_MAX_STATE) die("too many state slots");
         sc->slots[i] = next_slot++;
+        if (c->skind[i]) {
+            const char *sv = c->sinit[i] && c->sinit[i]->kind == EX_STR ?
+                              c->sinit[i]->str : "";
+            if (c->dkey[i]) emit_data(sc->slots[i], 0, c->dkey[i], 1, sv);
+            else emit_state(sc->slots[i], 0, 1, sv);
+            continue;
+        }
         if (!eval_const(c->sinit[i], sc, &init)) die("state init is not constant");
-        if (c->dkey[i]) emit_data(sc->slots[i], (int)init, c->dkey[i]);
-        else emit_state(sc->slots[i], (int)init);
+        if (c->dkey[i]) emit_data(sc->slots[i], (int)init, c->dkey[i], 0, NULL);
+        else emit_state(sc->slots[i], (int)init, 0, NULL);
     }
 }
 
@@ -2429,8 +2748,6 @@ static void expand_node(Node *node, Scope *sc, Ref *out, int *count, int max) {
         if (!c) {
             int imp = import_index(node->name);
             if (imp < 0) die("unknown element <%s>", node->name);
-            if (!imports[imp].app)
-                die("library imports are not views: %s", node->name);
             if (!attr(node, "id"))
                 die("embedded app needs an instance id: <%s>", node->name);
             node->embed = node->name;
@@ -2466,12 +2783,6 @@ static int collect_children(Node *n, Scope *sc, Ref *out, int max) {
     return count;
 }
 
-typedef struct {
-    char s[1024];
-    int n;
-    u8 slots[BUNDLE_MAX_SLOTS];
-    int ns;
-} Fmt;
 
 static void fmt_add(Fmt *f, const char *s) {
     while (*s) {
@@ -2498,31 +2809,143 @@ static const char *eval_str(Expr *e, Scope *sc) {
     return NULL;
 }
 
+static void fmt_slot(Fmt *f, int slot, unsigned flags, Expr *idx, Scope *sc) {
+    if (f->ns >= BUNDLE_MAX_SLOTS) die("too many text slots");
+    if (f->n + 2 >= (int)sizeof f->s) die("text too long");
+    f->s[f->n++] = 37;
+    f->s[f->n++] = (flags & 1) ? 115 : 100;
+    f->slots[f->ns] = slot;
+    f->sflags[f->ns] = (unsigned char)flags;
+    if (flags & 4) {
+        Code c;
+
+        if (!idx) die("missing slot index expression");
+        memset(&c, 0, sizeof c);
+        emit_expr(&c, idx, sc, NULL, NULL, 0);
+        if (c.len + 1 > (int)sizeof c.code) die("slot code too large");
+        c.code[c.len++] = OP_END;
+        if (sem_code_used + (size_t)c.len > sizeof sem_code)
+            die("semantic expression pool exhausted");
+        f->scode_off[f->ns] = (unsigned int)sem_code_used;
+        f->scode_len[f->ns] = (unsigned short)c.len;
+        memcpy(sem_code + sem_code_used, c.code, (size_t)c.len);
+        sem_code_used += (size_t)c.len;
+    }
+    f->ns++;
+}
+
+static void fmt_call(Fmt *f, Expr *e, Scope *sc) {
+    int imp = import_index(e->a->str);
+    int nargs = e->nargs;
+    int dest;
+    Code c;
+
+    if (imp < 0 || nargs > 4) die("unsupported string call");
+    if (f->ns >= BUNDLE_MAX_SLOTS) die("too many text slots");
+    if (f->n + 2 >= (int)sizeof f->s) die("text too long");
+    memset(&c, 0, sizeof c);
+    for (int i = 0; i < nargs; i++)
+        emit_expr(&c, e->args[i], sc, NULL, NULL, 0);
+    dest = scratch_slot--;
+    if (dest <= next_slot) die("too many state slots");
+    if (c.len + 6 > (int)sizeof c.code) die("slot code too large");
+    c.code[c.len++] = OP_CALLXS;
+    c.code[c.len++] = (u8)imp;
+    c.code[c.len++] = (u8)nargs;
+    c.code[c.len++] = (u8)dest;
+    c.code[c.len++] = (u8)(dest >> 8);
+    c.code[c.len++] = OP_END;
+    if (sem_code_used + (size_t)c.len > sizeof sem_code)
+        die("semantic expression pool exhausted");
+    f->s[f->n++] = 37;
+    f->s[f->n++] = 115;
+    f->slots[f->ns] = 0;
+    f->sflags[f->ns] = 5;
+    f->scode_off[f->ns] = (unsigned int)sem_code_used;
+    f->scode_len[f->ns] = (unsigned short)c.len;
+    memcpy(sem_code + sem_code_used, c.code, (size_t)c.len);
+    sem_code_used += (size_t)c.len;
+    f->ns++;
+}
+
+static void fmt_str_expr(Fmt *f, Expr *e, Scope *sc) {
+    int base;
+    if (!e) die("unsupported string display");
+    switch (e->kind) {
+    case EX_STR:
+        fmt_add(f, e->str);
+        return;
+    case EX_ID:
+        base = state_slot(sc, e->str);
+        if (base < 0) die("unsupported string display");
+        fmt_slot(f, base, state_kind(sc, e->str) ? 1 : 0, NULL, sc);
+        return;
+    case EX_INDEX:
+        base = state_slot(sc, e->a->str);
+        if (base < 0) die("unsupported string display");
+        if (e->b->kind == EX_ID && sc->eachvar &&
+            strcmp(e->b->str, sc->eachvar) == 0)
+            fmt_slot(f, base, 3, NULL, sc);
+        else
+            fmt_slot(f, base, 5, e->b, sc);
+        return;
+    case EX_CALL:
+        fmt_call(f, e, sc);
+        return;
+    case EX_BIN:
+        if (e->op != 43) die("unsupported string display");
+        fmt_str_expr(f, e->a, sc);
+        fmt_str_expr(f, e->b, sc);
+        return;
+    default:
+        die("unsupported string display");
+    }
+}
+
+static void fmt_expr(Fmt *f, Expr *e, Scope *sc) {
+    long v;
+    const char *s;
+    int slot;
+    char tmp[32];
+    int base;
+    if (!e) die("unsupported text expression");
+    if ((s = eval_str(e, sc))) {
+        fmt_add(f, s);
+        return;
+    }
+    if (is_str_expr(e, sc)) {
+        fmt_str_expr(f, e, sc);
+        return;
+    }
+    if (e->kind == EX_ID && (slot = state_slot(sc, e->str)) >= 0) {
+        fmt_slot(f, slot, 0, NULL, sc);
+        return;
+    }
+    if (eval_const(e, sc, &v)) {
+        snprintf(tmp, sizeof tmp, "%ld", v);
+        fmt_add(f, tmp);
+        return;
+    }
+    if (e->kind == EX_INDEX && e->a->kind == EX_ID &&
+        (base = state_slot(sc, e->a->str)) >= 0 &&
+        !state_kind(sc, e->a->str)) {
+        if (e->b->kind == EX_ID && sc->eachvar &&
+            strcmp(e->b->str, sc->eachvar) == 0)
+            fmt_slot(f, base, 2, NULL, sc);
+        else
+            fmt_slot(f, base, 4, e->b, sc);
+        return;
+    }
+    die("unsupported text expression");
+}
+
 static void fmt_build(Node *n, Scope *sc, Fmt *f) {
     for (int i = 0; i < n->nkids; i++) {
         Node *k = n->kids[i];
         if (k->kind == ND_TEXT) {
             fmt_add(f, k->text);
         } else if (k->kind == ND_EXPR) {
-            long v;
-            const char *s;
-            int slot = k->expr->kind == EX_ID ? state_slot(sc, k->expr->str) : -1;
-            if ((s = eval_str(k->expr, sc))) {
-                fmt_add(f, s);
-            } else if (slot >= 0) {
-                if (f->n >= (int)sizeof f->s - 3) die("text too long");
-                f->s[f->n++] = '%';
-                f->s[f->n++] = 'd';
-                if (f->ns >= BUNDLE_MAX_SLOTS) die("too many text slots");
-                f->slots[f->ns++] = (u8)slot;
-            } else if (eval_const(k->expr, sc, &v)) {
-                int room = (int)sizeof f->s - f->n;
-                int w = snprintf(f->s + f->n, (size_t)room, "%ld", v);
-                if (w < 0 || w >= room) die("text too long");
-                f->n += w;
-            } else {
-                die("unsupported text expression");
-            }
+            fmt_expr(f, k->expr, sc);
         } else if (k->kind == ND_ELEM) {
             int id = tag_id(k->name);
             if (id && tag_is_inline(id)) fmt_build(k, sc, f);
@@ -2584,8 +3007,81 @@ static void emit_text_node(Node *n) {
     put8(REC_TEXT);
     put16(0);
     putstr(n->text);
-    put8(n->nslots);
-    for (int i = 0; i < n->nslots; i++) put8(n->slots[i]);
+    put16(n->nslots);
+    for (int i = 0; i < n->nslots; i++) {
+        put8(n->slotflags[i]);
+        put16(n->slots[i]);
+        if (n->slotflags[i] & 4) {
+            put16(n->slotcode_len[i]);
+            for (int j = 0; j < n->slotcode_len[i]; j++)
+                put8(sem_code[n->slotcode_off[i] + j]);
+        }
+    }
+}
+
+static int resolve_jsx_handler(Expr *e, Scope *sc, int *argiter, int *arg) {
+    const char *hname = NULL;
+    long v;
+    int hi = -1;
+
+    if (!sc) die("handler outside a component");
+    if (e->kind == EX_ID) {
+        hname = e->str;
+        *argiter = 0;
+        *arg = 0;
+    } else if (e->kind == EX_CALL && e->a->kind == EX_ID) {
+        hname = e->a->str;
+        if (e->nargs != 1) die("handler call needs one argument");
+        if (eval_const(e->args[0], sc, &v)) {
+            *argiter = 0;
+            *arg = (int)v;
+        } else if (e->args[0]->kind == EX_ID && sc->eachvar &&
+                   strcmp(e->args[0]->str, sc->eachvar) == 0) {
+            *argiter = 1;
+            *arg = 0;
+        } else {
+            die("handler argument must be constant or the each variable");
+        }
+    } else {
+        die("handler must name a function");
+    }
+    for (int i = 0; i < sc->comp->nhandlers; i++)
+        if (strcmp(sc->comp->hname[i], hname) == 0) hi = i;
+    if (hi < 0) die("unknown handler %s", hname);
+    return hi;
+}
+
+static void emit_sems(Node *n) {
+    put8(n->nsem ? REC_SEM : 0);
+    if (n->nsem) {
+        put8(n->nsem);
+        for (int i = 0; i < n->nsem; i++) {
+            PackSem *a = &n->sem[i];
+            put8(a->key);
+            put8(a->type);
+            if (a->type == SEM_STRING) putstr(a->str);
+            else if (a->type == SEM_BOOL) put8(a->int_value);
+            else if (a->type == SEM_INT) put32((u32)a->int_value);
+            else {
+                put16(a->code_len);
+                for (int j = 0; j < a->code_len; j++)
+                    put8(sem_code[a->code_off + j]);
+            }
+        }
+    }
+}
+
+static void emit_node(Node *n, Scope *sc, const CssNode *parent);
+
+static void emit_kids(Node *n, Scope *sc, Ref *refs, int nk,
+                      const CssNode *parent) {
+    (void)n;
+    put16(nk);
+    for (int i = 0; i < nk; i++)
+        if (refs[i].node->out_kind == NODE_TEXT)
+            emit_text_node(refs[i].node);
+        else
+            emit_node(refs[i].node, refs[i].scope, parent);
 }
 
 static void emit_node(Node *n, Scope *sc, const CssNode *parent) {
@@ -2595,19 +3091,51 @@ static void emit_node(Node *n, Scope *sc, const CssNode *parent) {
     Style st;
     CssNode me;
     const char *inline_style;
-    int event = 255;
-    int has_arg = 0;
-    int click_arg = 0;
     int has_when = 0;
     unsigned char wcode[BUNDLE_MAX_CODE];
     int wlen = 0;
     Ref refs[BUNDLE_MAX_KIDS];
     int nk = 0;
     int sid;
+    int nev = 0;
+    int ekind[8], eev[8], earg[8], eiter[8];
 
     if (!id) die("unknown element <%s>", n->name);
     kind = tag_kind(id);
     if (++emit_depth > BUNDLE_MAX_DEPTH) die("element tree too deep");
+    memset(&me, 0, sizeof me);
+
+    if (kind == ELEM_EACH) {
+        Expr *ofe = attr(n, "of");
+        Expr *ase = attr(n, "as");
+        Expr *ce = attr(n, "count");
+        const char *asname, *ov;
+
+        if (!ofe || ofe->kind != EX_ID) die("<each> needs of={array}");
+        if (state_slot(sc, ofe->str) < 0) die("<each> of must be a state array");
+        if (!ase || ase->kind != EX_STR) die("<each> needs as=name string");
+        asname = ase->str;
+        if (!ce) die("<each> needs count={n}");
+        add_sem_expr(n, SEM_EACH_COUNT, SEM_CODE, ce, sc);
+        ov = sc->eachvar;
+        sc->eachvar = asname;
+        nk = collect_children(n, sc, refs, BUNDLE_MAX_KIDS);
+        sc->eachvar = ov;
+        me.tag = "each";
+        if (emitted_nodes >= BUNDLE_MAX_NODE) die("too many elements");
+        emitted_nodes++;
+        put8(REC_ELEM);
+        put8(id);
+        put16(0);
+        putstr("");
+        put16(0);
+        put8(0);
+        put8(0);
+        emit_sems(n);
+        emit_kids(n, sc, refs, nk, &me);
+        emit_depth--;
+        return;
+    }
     if (kind == ELEM_NONE) {
         emit_depth--;
         return;
@@ -2615,7 +3143,6 @@ static void emit_node(Node *n, Scope *sc, const CssNode *parent) {
     if (emitted_nodes >= BUNDLE_MAX_NODE) die("too many elements");
     emitted_nodes++;
     memset(&st, 0, sizeof st);
-    memset(&me, 0, sizeof me);
     me.tag = n->name;
     me.id = str_attr(n, "id", "");
     me.classes = str_attr(n, "className", "");
@@ -2635,45 +3162,32 @@ static void emit_node(Node *n, Scope *sc, const CssNode *parent) {
             fmt_add(&f, v->str);
         }
     }
-
-    if (kind == ELEM_BUTTON || tag_is_inline(id)) {
-        Expr *oc = attr(n, "onClick");
-        if (oc) {
-            int hi = -1;
-            const char *hname = NULL;
-            if (!sc) die("onClick outside a component");
-            if (oc->kind == EX_ID) {
-                hname = oc->str;
-            } else if (oc->kind == EX_CALL && oc->a->kind == EX_ID) {
-                long v;
-                hname = oc->a->str;
-                if (oc->nargs != 1) die("onClick call needs one argument");
-                if (!eval_const(oc->args[0], sc, &v))
-                    die("onClick argument must be constant");
-                has_arg = 1;
-                click_arg = (int)v;
-            } else {
-                die("onClick must name a handler");
-            }
-            for (int i = 0; i < sc->comp->nhandlers; i++)
-                if (strcmp(sc->comp->hname[i], hname) == 0) hi = i;
-            if (hi < 0) die("unknown handler %s", hname);
-            event = next_event++;
-            emit_handler(sc->comp->handlers[hi], sc, event);
+    {
+        static const struct { const char *name; int kind; } evs[] = {
+            {"onClick", 0}, {"onDragStart", 1}, {"onDrop", 2}, {"onInput", 3},
+        };
+        for (int i = 0; i < 4; i++) {
+            Expr *e = attr(n, evs[i].name);
+            int hi, argiter = 0, arg = 0;
+            if (!e) continue;
+            hi = resolve_jsx_handler(e, sc, &argiter, &arg);
+            if (nev >= 4) die("too many events");
+            ekind[nev] = evs[i].kind;
+            eev[nev] = next_event++;
+            earg[nev] = arg;
+            eiter[nev] = argiter;
+            nev++;
+            emit_handler(sc->comp->handlers[hi], sc, eev[nev - 1]);
         }
     }
-
     if (kind != ELEM_BR && kind != ELEM_HR && !n->embed)
         nk = collect_children(n, sc, refs, BUNDLE_MAX_KIDS);
-
     collect_semantic(n, sc);
     if (n->embed) add_sem_str(n, SEM_TARGET, n->embed);
-
     {
         Expr *w = attr(n, "when");
         if (w) {
             Code wc;
-
             memset(&wc, 0, sizeof wc);
             emit_expr(&wc, w, sc, NULL, NULL, 0);
             if (wc.len + 1 > (int)sizeof wc.code) die("when code too large");
@@ -2683,39 +3197,34 @@ static void emit_node(Node *n, Scope *sc, const CssNode *parent) {
             has_when = 1;
         }
     }
-
     put8(REC_ELEM);
     if (id > 255) die("element id out of range");
     put8(id);
     put16(sid);
     putstr(f.s);
-    put8(f.ns);
-    for (int i = 0; i < f.ns; i++) put8(f.slots[i]);
-    put8(event);
-    put8(has_arg);
-    if (has_arg) put32((u32)click_arg);
+    put16(f.ns);
+    for (int i = 0; i < f.ns; i++) {
+        put8(f.sflags[i]);
+        put16(f.slots[i]);
+        if (f.sflags[i] & 4) {
+            put16(f.scode_len[i]);
+            for (int j = 0; j < f.scode_len[i]; j++)
+                put8(sem_code[f.scode_off[i] + j]);
+        }
+    }
+    put8(nev);
+    for (int i = 0; i < nev; i++) {
+        put8(ekind[i]);
+        put16(eev[i]);
+        put8(eiter[i] ? 1 : 0);
+        if (!eiter[i]) put32((u32)earg[i]);
+    }
     put8(has_when);
     if (has_when) {
         put16(wlen);
         for (int i = 0; i < wlen; i++) put8(wcode[i]);
     }
-    put8(n->nsem ? REC_SEM : 0);
-    if (n->nsem) {
-        put8(n->nsem);
-        for (int i = 0; i < n->nsem; i++) {
-            PackSem *a = &n->sem[i];
-            put8(a->key);
-            put8(a->type);
-            if (a->type == SEM_STRING) putstr(a->str);
-            else if (a->type == SEM_BOOL) put8(a->int_value);
-            else if (a->type == SEM_INT) put32((u32)a->int_value);
-            else {
-                put16(a->code_len);
-                for (int j = 0; j < a->code_len; j++)
-                    put8(sem_code[a->code_off + j]);
-            }
-        }
-    }
+    emit_sems(n);
     put16(nk);
     for (int i = 0; i < nk; i++)
         if (refs[i].node->out_kind == NODE_TEXT)
@@ -2724,6 +3233,7 @@ static void emit_node(Node *n, Scope *sc, const CssNode *parent) {
             emit_node(refs[i].node, refs[i].scope, &me);
     emit_depth--;
 }
+
 
 static Component *entry_component(void) {
     if (default_name)
@@ -2800,6 +3310,7 @@ static void build_bundle(void) {
     emit_depth = 0;
     nscope = 0;
     nstyles = 0;
+    nstrlit_tab = 0;
     for (int i = 0; i < 4; i++) put8(ZX_APP_MAGIC[i]);
     put8(ZX_APP_VERSION);
     put8(0);
@@ -2811,12 +3322,14 @@ static void build_bundle(void) {
     }
     for (int i = 0; i < nimport; i++) {
         put8(REC_IMPORT);
-        put8(imports[i].app);
         putstr(imports[i].alias);
         putstr(imports[i].id);
     }
     emit_metadata();
     emit_root();
+    put8(REC_STRPOOL);
+    put16(nstrlit_tab);
+    for (int i = 0; i < nstrlit_tab; i++) putstr(strlit_tab[i]);
     for (int i = 0; i < nstyles; i++) {
         put8(REC_STYLE);
         put_style(&style_table[i]);
@@ -2826,10 +3339,22 @@ static void build_bundle(void) {
     put8(REC_END);
 }
 
+static int handler_returns_string(const Handler *h) {
+    if (!h) return 0;
+    for (int i = 0; i < h->n; i++) {
+        const Stmt *st = &h->st[i];
+        if (st->kind == ST_RETURN && st->ex && is_str_expr(st->ex, NULL)) return 1;
+        if (handler_returns_string(st->body1) || handler_returns_string(st->body2))
+            return 1;
+    }
+    return 0;
+}
+
 static void build_library(void) {
     if (!app_id) die("library images need --id");
     if (!ncomp) die("library source exports no functions");
     outlen = 0;
+    nstrlit_tab = 0;
     for (int i = 0; i < 4; i++) put8(ZX_LIBRARY_MAGIC[i]);
     put8(ZX_LIBRARY_VERSION);
     put8(0);
@@ -2850,11 +3375,14 @@ static void build_library(void) {
         code.code[code.len++] = OP_END;
         put8(REC_EXPORT);
         putstr(c->name);
-        put8(1);
+        put8(handler_returns_string(c->body) ? 2 : 1);
         put8(c->nprops);
         put16(code.len);
         for (int j = 0; j < code.len; j++) put8(code.code[j]);
     }
+    put8(REC_STRPOOL);
+    put16(nstrlit_tab);
+    for (int i = 0; i < nstrlit_tab; i++) putstr(strlit_tab[i]);
     put8(REC_END);
 }
 

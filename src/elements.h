@@ -12,6 +12,7 @@ enum {
     ELEM_INPUT,
     ELEM_ROW,
     ELEM_CELL,
+    ELEM_EACH,
 };
 
 /*
@@ -54,6 +55,7 @@ enum {
     X(div, ELEM_BLOCK, 0, 0, 0) \
     X(dl, ELEM_BLOCK, 8, 0, 0) \
     X(dt, ELEM_BLOCK, 4, 0, 0) \
+    X(each, ELEM_EACH, 0, 0, 0) \
     X(em, ELEM_INLINE, 0, 0, 0) \
     X(embed, ELEM_IMG, 0, 0, 0) \
     X(fieldset, ELEM_BLOCK, 8, 8, 0) \

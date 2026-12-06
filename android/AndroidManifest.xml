@@ -12,7 +12,7 @@
         android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen">
 
         <activity
-            android:name="com.tao.app.TaoActivity"
+            android:name="com.tao.app.MainActivity"
             android:exported="true"
             android:screenOrientation="sensorLandscape"
             android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|uiMode">

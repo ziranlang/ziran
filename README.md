@@ -26,7 +26,10 @@ bundles without a display.
 - `tools/pack/dump.c` — bundle dumper
 - `tools/tao2web/` — standalone `.tao` to HTML/CSS/JavaScript converter
 - `android/` — manifest and APK build script
-- `examples/` — `hello.tsx`, `counter.tsx`, `elements.tsx`
+- `modules/` — premade reusable modules and widgets (`counter`, `math`);
+  apps import them by registry id (`tao/counter.tao`, `tao/math.ao`)
+- `examples/` — `hello.tsx`, `counter.tsx`, `elements.tsx`, `two-counters/`
+  (embeds two instances of the premade counter with one shared library image)
 - `apps/` — local untracked apps (currently `habits/`)
 - `bench/` — no-X bundle/click benchmark
 - `types/tao.d.ts`, `tsconfig.json` — editor declarations
@@ -71,7 +74,7 @@ records and emits HTML with a small browser runtime for state and events. See
 
 ## Android
 
-The Android backend is `com.tao.app.TaoActivity` with software RGBA rendering
+The Android backend is `com.tao.app.MainActivity` with software RGBA rendering
 and an embedded 8x8 bitmap font. The bundle is read from the APK asset
 `app.tao`; hot reload is desktop-only. Both `armeabi-v7a` and `arm64-v8a`
 libraries are built. The activity publishes a virtual accessibility tree with

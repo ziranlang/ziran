@@ -92,5 +92,5 @@ test -n "$SERIAL" || { echo "no adb device attached" >&2; exit 1; }
 adb -s "$SERIAL" install -r -t android/build/tao.apk
 if [ "$MODE" = run ]; then
     adb -s "$SERIAL" shell am force-stop com.tao.app
-    adb -s "$SERIAL" shell am start -n com.tao.app/com.tao.app.TaoActivity
+    adb -s "$SERIAL" shell am start -n com.tao.app/com.tao.app.MainActivity
 fi

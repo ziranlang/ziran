@@ -11,12 +11,12 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityNodeProvider;
 import java.lang.reflect.Method;
 
-public final class TaoActivity extends NativeActivity {
+public final class MainActivity extends NativeActivity {
     private static final int ACTION_CLICK = 0x00000010;
     private static final int ACTION_FOCUS = 0x00000040;
     private static final int ACTION_CLEAR_FOCUS = 0x00000080;
 
-    private TaoAccessibilityView a11yView;
+    private AccessibilityView a11yView;
     private int lastRevision = -1;
 
     static {
@@ -29,8 +29,8 @@ public final class TaoActivity extends NativeActivity {
     private static native String[] a11yNode(int id);
     private static native boolean a11yAction(int id, int action);
 
-    private final class TaoAccessibilityView extends View {
-        TaoAccessibilityView(NativeActivity activity) {
+    private final class AccessibilityView extends View {
+        AccessibilityView(NativeActivity activity) {
             super(activity);
             setFocusable(true);
             setFocusableInTouchMode(true);
@@ -95,7 +95,7 @@ public final class TaoActivity extends NativeActivity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        a11yView = new TaoAccessibilityView(this);
+        a11yView = new AccessibilityView(this);
         addContentView(a11yView, new ViewGroup.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.MATCH_PARENT));

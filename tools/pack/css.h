@@ -11,6 +11,8 @@ typedef struct CssNode {
 } CssNode;
 
 void css_add_file(const char *path);
+void css_add_text(const char *text);
+void css_reset(void);
 void css_compute(const CssNode *node, Style *style);
 void css_apply_inline(const char *text, Style *style);
 void css_font_family(Style *style, const char *value);

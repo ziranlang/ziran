@@ -5,21 +5,37 @@ export class Runtime {
   depth = 0;
   initialized = false;
   builtins: any[] = [];
+  styles: string[] = [];
   root: any;
   write: (text: string) => void;
   now: () => number;
+  readData: (namespace: string, key: string, initial: string | number) => string | number;
+  writeData: (namespace: string, key: string, value: string | number) => void;
   constructor(
     program: ZxProgram,
-    host: { write?: (text: string) => void; now?: () => number } = {},
+    host: { write?: (text: string) => void; now?: () => number;
+      readData?: Runtime["readData"]; writeData?: Runtime["writeData"] } = {},
   ) {
     this.program = program;
     this.globals = program.modules.map((m) => Array(m.slots));
     this.depth = 0;
     this.write = host.write ?? ((text) => console.log(text));
     this.now = host.now ?? (() => Date.now() / 1000);
+    this.readData = host.readData ?? ((namespace, key, initial) => {
+      if (typeof localStorage === "undefined") throw Error("data host is unavailable");
+      const raw = localStorage.getItem(`ziran:${namespace}:main:${key}`);
+      if (raw === null) return initial;
+      const value = JSON.parse(raw);
+      if (typeof value !== typeof initial) throw Error(`wrong data type for ${key}`);
+      return value;
+    });
+    this.writeData = host.writeData ?? ((namespace, key, value) => {
+      if (typeof localStorage === "undefined") throw Error("data host is unavailable");
+      localStorage.setItem(`ziran:${namespace}:main:${key}`, JSON.stringify(value));
+    });
   }
   builtin(id) {
-    if (!Number.isInteger(id) || id < 0 || id >= 12)
+    if (!Number.isInteger(id) || id < 0 || id >= 15)
       throw Error("invalid builtin");
     if (this.builtins[id]) return this.builtins[id];
     const fn: any = (...args) => {
@@ -39,6 +55,27 @@ export class Runtime {
         case 4:
           if (args.length !== 3) throw Error("invalid JSX call");
           return { tag: args[0], props: args[1], children: args[2] };
+        case 12:
+        case 13:
+          if (args.length !== 3 || typeof args[0] !== "string" || typeof args[1] !== "string" || !["string", "number"].includes(typeof args[2]))
+            throw Error("data access requires a namespace, key and scalar value");
+          const validateNumber = (value) => {
+            if (typeof value === "number" && (!Number.isInteger(value) || value < -2147483648 || value > 2147483647))
+              throw Error("stored number must be a signed 32-bit integer");
+          };
+          validateNumber(args[2]);
+          if (id === 12) {
+            const value = this.readData(args[0], args[1], args[2]);
+            if (typeof value !== typeof args[2]) throw Error("data host returned the wrong type");
+            validateNumber(value);
+            return value;
+          }
+          this.writeData(args[0], args[1], args[2]);
+          return;
+        case 14:
+          if (args.length !== 1 || typeof args[0] !== "string") throw Error("invalid stylesheet");
+          this.styles.push(args[0]);
+          return;
         default: {
           const functions = [
             Math.floor,
@@ -59,7 +96,7 @@ export class Runtime {
         }
       }
     };
-    fn.arity = id === 3 ? 0 : 1;
+    fn.arity = id === 3 ? 0 : id === 12 || id === 13 ? 3 : 1;
     return (this.builtins[id] = fn);
   }
   closure(id, captures = []) {
@@ -350,98 +387,116 @@ function method(value, name, args) {
   throw Error("unsupported method");
 }
 export function mount(runtime, container = document.body) {
-  const evaluate = (value) => (typeof value === "function" ? value() : value);
-  const refresh = () => {
-    const tree = build(runtime.root);
-    container.replaceChildren(tree);
-  };
-  const build = (value) => {
+  const sheet = document.createElement("style");
+  sheet.textContent = runtime.styles.join("\n");
+  document.head.append(sheet);
+  const evaluate = (value) => typeof value === "function" ? value() : value;
+  const keys = new WeakMap<Node, string>();
+  const handlers = new WeakMap<Element, Map<string, { current: Function; listener: EventListener }>>();
+  const composing = new WeakSet<Element>();
+  const normalize = (value, result: any[] = []) => {
     value = evaluate(value);
-    if (value === undefined || value === null || typeof value === "boolean")
-      return document.createTextNode("");
-    if (Array.isArray(value)) {
-      const fragment = document.createDocumentFragment();
-      for (const child of value) fragment.append(build(child));
-      return fragment;
+    if (Array.isArray(value)) for (const child of value) normalize(child, result);
+    else if (value !== null && value !== undefined && typeof value !== "boolean") {
+      if (typeof value === "object") {
+        if (typeof value.tag !== "string" || !value.props || !Array.isArray(value.children))
+          throw Error("UI expression returned an ordinary object");
+        if (value.props.when !== undefined && !evaluate(value.props.when)) return result;
+      }
+      result.push(value);
     }
-    if (typeof value !== "object")
-      return document.createTextNode(primitiveText(value));
-    if (
-      typeof value.tag !== "string" ||
-      !value.props ||
-      !Array.isArray(value.children)
-    )
-      throw Error("UI expression returned an ordinary object");
-    const props = value.props;
-    if (props.when !== undefined && !evaluate(props.when))
-      return document.createTextNode("");
-    const element = document.createElement(
-      value.tag === "window" ? "main" : value.tag,
-    );
-    if (value.tag === "window") {
-      document.title = evaluate(props.title) ?? "Ziran";
-      element.style.minHeight = "100vh";
+    return result;
+  };
+  const key = (value) => typeof value === "object"
+    ? String(evaluate(value.props.key) ?? evaluate(value.props.id) ?? "") : "";
+  const tag = (value) => typeof value === "object" ? value.tag === "window" ? "main" : value.tag : "";
+  const compatible = (node, value) => typeof value === "object"
+    ? node instanceof HTMLElement && node.localName === tag(value) : node.nodeType === Node.TEXT_NODE;
+  const refresh = () => {
+    const focused = document.activeElement as HTMLInputElement;
+    const start = focused?.selectionStart, end = focused?.selectionEnd;
+    patchChildren(container, runtime.root);
+    if (focused?.isConnected && document.activeElement !== focused) {
+      focused.focus();
+      if (typeof start === "number") focused.setSelectionRange(start,end);
     }
-    const cssNames = {
-      bg: "background",
-      padding: "padding",
-      margin: "margin",
-      width: "width",
-      height: "height",
-      gap: "gap",
-      color: "color",
-    };
+  };
+  const patchChildren = (parent, children) => {
+    const previous = Array.from(parent.childNodes) as Node[], used = new Set<Node>();
+    let position = 0;
+    for (const value of normalize(children)) {
+      const wanted = key(value);
+      let node = previous.find(n => !used.has(n) && (keys.get(n) ?? "") === wanted && compatible(n, value));
+      if (!node) node = typeof value === "object" ? document.createElement(tag(value))
+          : document.createTextNode(primitiveText(value));
+      used.add(node);
+      keys.set(node, wanted);
+      if (typeof value === "object") patchElement(node as HTMLElement, value);
+      else if (node.nodeValue !== primitiveText(value)) node.nodeValue = primitiveText(value);
+      const at = parent.childNodes[position++];
+      if (at !== node) parent.insertBefore(node, at ?? null);
+    }
+    for (const node of previous) if (!used.has(node)) parent.removeChild(node);
+  };
+  const patchElement = (element: HTMLElement, value) => {
+    const props = value.props, attributes = new Set<string>();
+    let style = "";
+    const cssNames = {bg:"background",padding:"padding",margin:"margin",width:"width",height:"height",gap:"gap",color:"color"};
+    const css = new Set(["font-size","display","flex-direction","justify-content","align-items","flex-grow","border-radius","border","border-color","font-weight","font-style","font-family"]);
+    let listeners = handlers.get(element);
+    if (!listeners) {
+      listeners = new Map(); handlers.set(element,listeners);
+      element.addEventListener("compositionstart", () => composing.add(element));
+      element.addEventListener("compositionend", () => {
+        composing.delete(element);
+        listeners.get("onInput")?.current((element as HTMLInputElement).value);
+        refresh();
+      });
+    }
+    for (const [name, registered] of listeners)
+      if (!(name in props)) { element.removeEventListener(name.slice(2).toLowerCase(), registered.listener); listeners.delete(name); }
     for (const [name, raw] of Object.entries(props)) {
-      if (
-        name === "when" ||
-        name === "children" ||
-        name === "w" ||
-        name === "h"
-      )
-        continue;
+      if (["when","children","w","h","key"].includes(name)) continue;
       if (name.startsWith("on")) {
-        if (typeof raw !== "function")
-          throw Error("event handler must be a function");
-        element.addEventListener(name.slice(2).toLowerCase(), () => {
-          raw();
-          refresh();
-        });
+        if (typeof raw !== "function") throw Error("event handler must be a function");
+        const existing = listeners.get(name);
+        if (existing) existing.current = raw;
+        else {
+          const registered = { current: raw, listener: null as EventListener };
+          registered.listener = (event) => {
+            if (name === "onInput" && (composing.has(element) || (event as InputEvent).isComposing)) return;
+            if (name === "onInput") registered.current((element as HTMLInputElement).value);
+            else registered.current();
+            refresh();
+          };
+          listeners.set(name,registered);
+          element.addEventListener(name.slice(2).toLowerCase(),registered.listener);
+        }
         continue;
       }
       const v = evaluate(raw);
       if (v === undefined || v === null) continue;
-      if (name === "className") element.className = v;
-      else if (name === "style") element.style.cssText += v;
-      else if (
-        name in cssNames ||
-        [
-          "font-size",
-          "display",
-          "flex-direction",
-          "justify-content",
-          "align-items",
-          "flex-grow",
-          "border-radius",
-          "border",
-          "border-color",
-          "font-weight",
-          "font-style",
-          "font-family",
-        ].includes(name)
-      ) {
-        element.style.setProperty(
-          cssNames[name] ?? name,
-          typeof v === "number" && !["flex-grow", "font-weight"].includes(name)
-            ? `${v}px`
-            : String(v),
-        );
-      } else if (name === "value") element.value = v;
-      else if (typeof v === "boolean" && !name.startsWith("aria-"))
-        element.toggleAttribute(name, v);
-      else element.setAttribute(name, String(v));
+      if (name === "style") style += v + ";";
+      else if (name in cssNames || css.has(name)) style += `${cssNames[name] ?? name}:${typeof v === "number" && !["flex-grow","font-weight"].includes(name) ? `${v}px` : String(v)};`;
+      else if (name === "value") {
+        const input = element as HTMLInputElement;
+        if (!composing.has(element) && input.value !== String(v)) input.value = String(v);
+      } else {
+        const attr = name === "className" ? "class" : name === "htmlFor" ? "for" : name.toLowerCase();
+        if (typeof v === "boolean" && !attr.startsWith("aria-")) element.toggleAttribute(attr,v);
+        else element.setAttribute(attr,String(v));
+        attributes.add(attr);
+        if (name === "checked") (element as HTMLInputElement).checked = !!v;
+      }
     }
-    for (const child of value.children) element.append(build(child));
-    return element;
+    if (value.tag === "window") {
+      document.title = evaluate(props.title) ?? "Ziran";
+      style += "min-height:100vh;";
+    }
+    if (style) { if (element.style.cssText !== style) element.style.cssText = style; attributes.add("style"); }
+    for (const name of element.getAttributeNames()) if (!attributes.has(name)) element.removeAttribute(name);
+    if (!props.checked && element instanceof HTMLInputElement) element.checked = false;
+    patchChildren(element,value.children);
   };
   refresh();
   return refresh;

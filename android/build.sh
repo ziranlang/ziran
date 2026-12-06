@@ -7,7 +7,7 @@ if [ "${1:-}" = install ] || [ "${1:-}" = run ] || [ "${1:-}" = build ]; then
     MODE=$1
     shift
 fi
-APP=${1:-examples/counter.tsx}
+APP=${1:-examples/two-counters/main.tsx}
 BUILD=${ZIRAN_ANDROID_BUILD:-android/build}
 APK=${ZIRAN_ANDROID_APK:-android/build/ziran.apk}
 MANIFEST=${ZIRAN_ANDROID_MANIFEST:-android/AndroidManifest.xml}
@@ -57,21 +57,39 @@ rm -rf "$BUILD/assets"
 mkdir -p "$BUILD/assets"
 case "$APP" in
     *.zx) cp "$APP" "$BUILD/assets/app.zx" ;;
+    *.ts|*.tsx) ./ziran build "$APP" -o "$BUILD/assets/app.zx" ;;
     *.toml)
         make -s build/pack build/zi
         ./build/zi android-assets "$APP" -o "$BUILD" >/dev/null
         ;;
-    *) make -s build/pack; build/pack "$APP" -o "$BUILD/assets/app.zx" ;;
+    *) echo "expected a TypeScript source, ZX image or project manifest: $APP" >&2; exit 1 ;;
 esac
 
 CFLAGS="-O2 -fPIC -std=gnu11 -Wall -Wextra -Wno-unused-parameter -Isrc -I$SQLITE -I$NDK/sources/android/native_app_glue"
-SOURCES="src/platform/android/main.c src/bundle.c src/bundle_read.c src/layout.c src/accessibility.c src/vm.c src/module.c src/instance.c src/platform/android/render.c src/platform/android/accessibility.c src/platform/posix/data.c"
-GLUE=$NDK/sources/android/native_app_glue/android_native_app_glue.c
+ACTIVITY=com.ziran.app.MainActivity
+MAGIC=$(head -c 4 "$BUILD/assets/app.zx")
+case "$MAGIC" in
+    ZX02)
+        make -s build/zx/dispatch.inc build/zx/opcodes.h
+        CFLAGS="$CFLAGS -Ibuild/zx"
+        SOURCES="src/platform/android/zx_host.c src/zx/ui.c src/ui/text_input.c src/zx/value.c src/zx/load.c src/zx/execute.c src/layout.c src/accessibility.c tools/pack/css.c src/platform/posix/zx_data.c src/platform/posix/data.c src/module.c"
+        GLUE=
+        ACTIVITY=com.ziran.app.ZxActivity
+        MANIFEST=${ZIRAN_ANDROID_MANIFEST:-android/ZxManifest.xml}
+        ;;
+    ZX01)
+        SOURCES="src/platform/android/main.c src/bundle.c src/bundle_read.c src/layout.c src/accessibility.c src/vm.c src/module.c src/instance.c src/platform/android/render.c src/platform/android/accessibility.c src/platform/posix/data.c"
+        GLUE=$NDK/sources/android/native_app_glue/android_native_app_glue.c
+        ;;
+    *) echo "unsupported Android ZX image format: $MAGIC" >&2; exit 1 ;;
+esac
 
-for abi in armeabi-v7a arm64-v8a; do
+ABIS=${ZIRAN_ANDROID_ABIS:-armeabi-v7a arm64-v8a}
+for abi in $ABIS; do
     case $abi in
         armeabi-v7a) cc=armv7a-linux-androideabi21-clang ;;
         arm64-v8a) cc=aarch64-linux-android21-clang ;;
+        *) echo "unsupported Android ABI: $abi" >&2; exit 1 ;;
     esac
     out=$BUILD/libs/$abi
     mkdir -p "$out"
@@ -80,17 +98,18 @@ for abi in armeabi-v7a arm64-v8a; do
         -o "$out/libziran.so" $SOURCES "$SQLITE/sqlite3.c" "$GLUE" -landroid -llog -lm
 done
 
-rm -rf $BUILD/classes $BUILD/dex
-mkdir -p $BUILD/classes $BUILD/dex
-find android/java -type f -name '*.java' >$BUILD/java-sources
-javac -classpath "$JAR" -d $BUILD/classes @$BUILD/java-sources
+rm -rf "$BUILD/classes" "$BUILD/dex"
+mkdir -p "$BUILD/classes" "$BUILD/dex"
+find android/java -type f -name '*.java' >"$BUILD/java-sources"
+javac -classpath "$JAR" -d "$BUILD/classes" @"$BUILD/java-sources"
 "$BT/d8" --release --min-api 21 --lib "$JAR" \
     --output $BUILD/dex $(find $BUILD/classes -type f -name '*.class')
 
-rm -rf $BUILD/apk
-mkdir -p $BUILD/apk/lib/armeabi-v7a $BUILD/apk/lib/arm64-v8a
-cp $BUILD/libs/armeabi-v7a/libziran.so $BUILD/apk/lib/armeabi-v7a/
-cp $BUILD/libs/arm64-v8a/libziran.so $BUILD/apk/lib/arm64-v8a/
+rm -rf "$BUILD/apk"
+for abi in $ABIS; do
+    mkdir -p "$BUILD/apk/lib/$abi"
+    cp "$BUILD/libs/$abi/libziran.so" "$BUILD/apk/lib/$abi/"
+done
 
 if [ -n "$RES" ]; then
     "$BT/aapt2" compile --dir "$RES" -o "$BUILD/resources.zip"
@@ -123,7 +142,7 @@ fi
 "$BT/apksigner" sign \
     --ks "$KS" --ks-key-alias androiddebugkey \
     --ks-pass pass:android --key-pass pass:android \
-    --out $APK $BUILD/ziran-aligned.apk
+    --out "$APK" "$BUILD/ziran-aligned.apk"
 
 "$BT/apksigner" verify "$APK"
 echo "built $APK"
@@ -132,12 +151,11 @@ if [ "$MODE" = build ]; then
     exit 0
 fi
 
-SERIAL=${ANDROID_SERIAL:-$(adb devices | awk 'NR == 2 { print $1 }')}
-test -n "$SERIAL" || { echo "no adb device attached" >&2; exit 1; }
+SERIAL=${ANDROID_SERIAL:-}
+test -n "$SERIAL" || { echo "set ANDROID_SERIAL to the device resolved from the device registry" >&2; exit 1; }
 
 adb -s "$SERIAL" install -r -t "$APK"
 if [ "$MODE" = run ]; then
     PACKAGE=${ZIRAN_ANDROID_PACKAGE:-org.ziranlang.app}
-    adb -s "$SERIAL" shell am force-stop "$PACKAGE"
-    adb -s "$SERIAL" shell am start -n "$PACKAGE/com.ziran.app.MainActivity"
+    adb -s "$SERIAL" shell am start -n "$PACKAGE/$ACTIVITY"
 fi

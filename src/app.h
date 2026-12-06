@@ -1,5 +1,6 @@
 #ifndef APP_H
 #define APP_H
+#include <stddef.h>
 
 #define MAX_TEXT 1024
 #define MAX_BUTTON 512
@@ -11,6 +12,7 @@ typedef struct AppText {
     int font;
     unsigned char weight, italic;
     unsigned long color;
+    int clip_x, clip_y, clip_w, clip_h, password;
 } AppText;
 
 typedef struct AppButton {
@@ -51,6 +53,12 @@ typedef struct App {
     int nfontstacks;
     int fontstack_len[64];
     char fontstacks[64][8][64];
+    struct {
+        int visible, x, y, w, h, size, font, weight, italic, scroll;
+        const char *text;
+        size_t cursor, anchor;
+        unsigned long bg;
+    } editor;
 } App;
 
 #endif

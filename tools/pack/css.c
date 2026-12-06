@@ -61,6 +61,12 @@ static void css_die(CP *p, const char *fmt, ...) {
 
 static void apply_decls(const char *decls, Style *style, const char *source);
 
+static void copy_selector(CP *p, char *to, const char *from) {
+    size_t n = strlen(from);
+    if (n >= CSS_MAX_SELECTOR) css_die(p, "selector too long");
+    memcpy(to, from, n + 1);
+}
+
 static char *trim(char *s) {
     char *e;
 
@@ -154,7 +160,7 @@ static Rule *add_rule(CP *p, const char *selector) {
     Rule *r;
     char buf[CSS_MAX_SELECTOR];
 
-    snprintf(buf, sizeof buf, "%s", selector);
+    copy_selector(p, buf, selector);
     {
         char *s = trim(buf);
         if (!*s) css_die(p, "empty selector");
@@ -170,7 +176,7 @@ static Rule *add_rule(CP *p, const char *selector) {
     r = &rules[nrules];
     memset(r, 0, sizeof *r);
     r->order = nrules++;
-    snprintf(r->selector, sizeof r->selector, "%s", trim(buf));
+    copy_selector(p, r->selector, trim(buf));
     return r;
 }
 
@@ -200,8 +206,8 @@ static void combine_selector(CP *p, const char *parent, const char *child,
     char *save;
     size_t used = 0;
 
-    snprintf(ps, sizeof ps, "%s", parent);
-    snprintf(cs, sizeof cs, "%s", child);
+    copy_selector(p, ps, parent);
+    copy_selector(p, cs, child);
     for (char *t = strtok_r(ps, ",", &save); t && np < 16; t = strtok_r(NULL, ",", &save))
         parents[np++] = trim(t);
     save = NULL;
@@ -230,7 +236,11 @@ static void combine_selector(CP *p, const char *parent, const char *child,
                 }
                 part[k] = 0;
             } else {
-                snprintf(part, sizeof part, "%s %s", parents[i], c);
+                size_t a = strlen(parents[i]), b = strlen(c);
+                if (a + b + 2 > sizeof part) css_die(p, "selector too long");
+                memcpy(part, parents[i], a);
+                part[a] = ' ';
+                memcpy(part + a + 1, c, b + 1);
             }
             if (used) {
                 if (used + 2 >= (size_t)cap) css_die(p, "selector too long");
@@ -287,6 +297,15 @@ static void parse_block(CP *p, const char *selector) {
             parse_block(p, combined);
         }
     }
+}
+
+void css_reset(void) {
+    nrules = nvars = vars_ready = 0;
+}
+
+void css_add_text(const char *text) {
+    CP p = {"embedded stylesheet", text, 0, 1};
+    parse_sheet(&p);
 }
 
 void css_add_file(const char *path) {
@@ -455,7 +474,7 @@ static int match_selector_list(const char *selector, const CssNode *node,
     int matched = 0;
     int best = 0;
 
-    snprintf(buf, sizeof buf, "%s", selector);
+    copy_selector(NULL, buf, selector);
     save = NULL;
     for (char *part = strtok_r(buf, ",", &save); part; part = strtok_r(NULL, ",", &save)) {
         Compound c[CSS_MAX_COMPOUND];

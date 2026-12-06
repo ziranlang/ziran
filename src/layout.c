@@ -98,6 +98,7 @@ static void add_text(Bundle *b, int x, int y, int size, int font,
 
     if (b->scene.ntext >= MAX_TEXT) bundle_fatal("too many text lines");
     t = &b->scene.text[b->scene.ntext++];
+    memset(t,0,sizeof *t);
     t->x = x;
     t->y = y;
     t->size = size;
@@ -713,7 +714,13 @@ static int layout_node(Bundle *b, int idx, int x, int y, int avail,
             n->value_slot = -1;
         add_rect(b, bx, by, iw, ih, (st->flags & STYLE_BG) ? st->bg : 0x222222,
                  radius, border, border_color);
-        if (n->value_slot >= 0 && b->state_text[n->value_slot] &&
+        int first_text = b->scene.ntext;
+        if (val && val->type == SEM_STRING) {
+            const char *value = val->str;
+            if (!*value) for (int i = 0; i < n->nsem; i++)
+                if (n->sem[i].key == SEM_PLACEHOLDER && n->sem[i].type == SEM_STRING) value = n->sem[i].str;
+            if (*value) add_text(b,cx,cy,size,font,weight,italic,color,value);
+        } else if (n->value_slot >= 0 && b->state_text[n->value_slot] &&
             b->state_text[n->value_slot][0]) {
             append_line(b, cx, cy, size, font, weight, italic, color,
                         b->state_text[n->value_slot],
@@ -723,6 +730,14 @@ static int layout_node(Bundle *b, int idx, int x, int y, int avail,
             if (*para)
                 append_line(b, cx, cy, size, font, weight, italic, color, para,
                             (int)strlen(para));
+        }
+        for (int i = first_text; i < b->scene.ntext; i++) {
+            AppText *line = &b->scene.text[i];
+            line->clip_x = bx+1; line->clip_y = by+1;
+            line->clip_w = iw > 2 ? iw-2 : 1; line->clip_h = ih > 2 ? ih-2 : 1;
+            for (int j = 0; j < n->nsem; j++)
+                if (n->sem[j].key == SEM_TYPE && n->sem[j].type == SEM_STRING && !strcmp(n->sem[j].str,"password") &&
+                    (!val || val->type != SEM_STRING || *val->str)) line->password = 1;
         }
         n->x = bx;
         n->y = by;

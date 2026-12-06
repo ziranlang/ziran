@@ -10,8 +10,8 @@ CPPFLAGS += $(if $(wildcard $(SQLITE_HOME)/include/sqlite3.h),-I$(SQLITE_HOME)/i
 LDFLAGS += $(if $(wildcard $(SQLITE_HOME)/lib/libsqlite3.so),-L$(SQLITE_HOME)/lib -Wl$(comma)-rpath$(comma)$(SQLITE_HOME)/lib)
 
 BIN ?= build/app-x11
-SRCS := src/main.c src/bundle.c src/bundle_read.c src/layout.c src/accessibility.c src/vm.c src/module.c src/instance.c src/platform/x11/platform.c src/platform/posix/data.c
-HDRS := src/app.h src/platform.h src/bundle.h src/bundle_internal.h src/bundle_format.h src/bundle_bytes.h src/elements.h src/accessibility.h
+SRCS := src/main.c src/bundle.c src/bundle_read.c src/layout.c src/accessibility.c src/vm.c src/module.c src/instance.c src/platform/x11/platform.c src/platform/x11/clipboard.c src/ui/text_input.c src/platform/posix/data.c
+HDRS := src/app.h src/platform.h src/bundle.h src/bundle_internal.h src/bundle_format.h src/bundle_bytes.h src/elements.h src/accessibility.h src/ui/text_input.h src/platform/x11/clipboard.h
 
 PACK := build/pack
 PACK_SRCS := tools/pack/pack.c tools/pack/css.c tools/pack/dump.c
@@ -111,9 +111,11 @@ build/ziran-run: src/zx/main.c src/zx/execute.c $(ZX_CORE) $(ZX_HEADERS)
 	@mkdir -p build
 	$(CC) -std=gnu11 -O2 -Wall -Wextra -Isrc -Ibuild/zx -o $@ src/zx/main.c src/zx/execute.c $(ZX_CORE) -lm
 
-build/ziran-ui: src/zx/main.c src/zx/ui.c src/zx/execute.c $(ZX_CORE) $(ZX_HEADERS) src/layout.c src/accessibility.c src/platform/x11/platform.c tools/pack/css.c
+ZX_UI_HOST := src/zx/ui.c src/ui/text_input.c src/layout.c src/accessibility.c src/platform/x11/platform.c src/platform/x11/clipboard.c tools/pack/css.c src/platform/posix/zx_data.c src/platform/posix/data.c src/module.c
+
+build/ziran-ui: src/zx/main.c src/zx/execute.c src/zx/ui.h $(ZX_CORE) $(ZX_HEADERS) $(ZX_UI_HOST) $(HDRS) src/data.h src/module.h tools/pack/css.h
 	@mkdir -p build
-	$(CC) $(CPPFLAGS) -Ibuild/zx -std=gnu11 -O2 -Wall -Wextra -DZIRAN_UI -o $@ src/zx/main.c src/zx/ui.c src/zx/execute.c $(ZX_CORE) src/layout.c src/accessibility.c src/platform/x11/platform.c tools/pack/css.c -lm -lX11 -lXft -lfontconfig
+	$(CC) $(CPPFLAGS) -Ibuild/zx -std=gnu11 -O2 -Wall -Wextra $(LDFLAGS) -DZIRAN_UI -o $@ src/zx/main.c src/zx/execute.c $(ZX_CORE) $(ZX_UI_HOST) -lm -lX11 -lXft -lfontconfig -lsqlite3
 
 ziran: build/ziran-run
 

@@ -8,11 +8,17 @@ declare module "ziran" {
     value: T;
   }
   export function signal<T>(value: T): Signal<T>;
+  export function readData<T extends string | number>(namespace: string, key: string, initial: T): T;
+  export function writeData(namespace: string, key: string, value: string | number): void;
 }
 declare module "ziran/ui" {
   export { signal, Signal } from "ziran";
 }
 declare module "*.css" {}
+declare module "*.txt" {
+  const text: string;
+  export default text;
+}
 declare namespace JSX {
   interface Element {
     readonly __ziranElement: unique symbol;
@@ -27,6 +33,7 @@ declare namespace JSX {
       className?: string;
       style?: string;
       onClick?: () => void;
+      onInput?: (value: string) => void;
       when?: boolean;
       title?: string;
       w?: number;

@@ -10,7 +10,9 @@ import {
   type ZxFunction,
 } from "../zx/format.ts";
 
-const BUILTINS = { print: 0, signal: 1, String: 2, today: 3 };
+const BUILTINS = {
+  print: 0, signal: 1, String: 2, today: 3, readData: 12, writeData: 13,
+};
 const MATH = { floor: 5, ceil: 6, trunc: 7, abs: 8, sqrt: 9, min: 10, max: 11 };
 const BINARY = {
   "+": 0,
@@ -103,6 +105,12 @@ export function compile(input: string): ZxProgram {
   }
   function symbol(node: ts.Node) {
     let s = checker.getSymbolAtLocation(node);
+    // Each text import owns a resource slot, even though wildcard declarations
+    // make the type checker resolve their aliases to the same ambient symbol.
+    if (s?.declarations?.some(d =>
+      ts.isImportClause(d) &&
+      (d.parent.moduleSpecifier as ts.StringLiteral).text.endsWith(".txt")))
+      return s;
     if (s?.flags & ts.SymbolFlags.Alias) s = checker.getAliasedSymbol(s);
     return s;
   }
@@ -183,11 +191,15 @@ export function compile(input: string): ZxProgram {
       if (ts.isImportDeclaration(stmt)) {
         const name = (stmt.moduleSpecifier as ts.StringLiteral).text;
         if (name === "ziran" || name === "ziran/ui") continue;
-        if (name.endsWith(".css")) {
-          fail(
-            stmt,
-            "stylesheet imports need the compile-time style resolver; use explicit style attributes until this source is migrated",
-          );
+        if (name.endsWith(".css") || name.endsWith(".txt")) {
+          if (!name.startsWith(".")) fail(stmt, "resource imports must be relative");
+          if (!fs.existsSync(path.resolve(path.dirname(sf.fileName), name)))
+            fail(stmt, `resource does not exist: ${name}`);
+          if (name.endsWith(".css") && stmt.importClause)
+            fail(stmt, "stylesheets use side-effect imports");
+          if (name.endsWith(".txt") && (!stmt.importClause?.name || stmt.importClause.namedBindings))
+            fail(stmt, "text resources use a default import");
+          continue;
         }
         const sym = checker.getSymbolAtLocation(stmt.moduleSpecifier),
           source = sym?.declarations?.find(ts.isSourceFile);
@@ -225,6 +237,8 @@ export function compile(input: string): ZxProgram {
     moduleMap.set(sf.fileName, module);
     visiting.delete(sf.fileName);
     for (const stmt of sf.statements) {
+      if (ts.isImportDeclaration(stmt) && (stmt.moduleSpecifier as ts.StringLiteral).text.endsWith(".txt"))
+        globalSymbols.set(symbol(stmt.importClause.name), {module: module.index, slot: module.slots++});
       if (ts.isVariableStatement(stmt))
         for (const d of stmt.declarationList.declarations)
           declareNames(d.name, (n) =>
@@ -763,7 +777,7 @@ export function compile(input: string): ZxProgram {
       for (const a of opening.attributes.properties) {
         if (ts.isJsxSpreadAttribute(a)) fail(a, "JSX spreads are unsupported");
         const key = a.name.getText() === "htmlFor" ? "for" : a.name.getText();
-        if (intrinsic && key.startsWith("on") && key !== "onClick")
+        if (intrinsic && key.startsWith("on") && !["onClick", "onInput"].includes(key))
           fail(a, `unsupported UI event ${key}`);
         let value;
         if (!a.initializer) value = this.temp("BOOLEAN", 1);
@@ -783,6 +797,10 @@ export function compile(input: string): ZxProgram {
               .some((sig) => sig.parameters.length)
           )
             fail(e, "onClick handlers must take no arguments");
+          if (intrinsic && key === "onInput" &&
+              checker.getTypeAtLocation(e).getCallSignatures()
+                .some(sig => sig.parameters.length !== 1))
+            fail(e, "onInput handlers must take one string argument");
           value =
             intrinsic && !key.startsWith("on") ? this.thunk(e) : this.expr(e);
         } else fail(a, "unsupported JSX attribute");
@@ -970,8 +988,16 @@ export function compile(input: string): ZxProgram {
         );
         return;
       }
+      if (ts.isImportDeclaration(node)) {
+        const name = (node.moduleSpecifier as ts.StringLiteral).text;
+        if (name.endsWith(".css") || name.endsWith(".txt")) {
+          const value = this.str(fs.readFileSync(path.resolve(path.dirname(node.getSourceFile().fileName), name), "utf8"));
+          if (name.endsWith(".css")) this.temp("CALL", this.temp("BUILTIN", 14), value);
+          else this.write(symbol(node.importClause.name), value, node);
+        }
+        return;
+      }
       if (
-        ts.isImportDeclaration(node) ||
         ts.isInterfaceDeclaration(node) ||
         ts.isTypeAliasDeclaration(node) ||
         ts.isEmptyStatement(node) ||

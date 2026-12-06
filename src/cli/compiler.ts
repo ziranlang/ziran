@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import fs from "node:fs";
 import path from "node:path";
+import os from "node:os";
 import { spawnSync } from "node:child_process";
 import { compile } from "../compiler/frontend.ts";
 import { encode, decode } from "../zx/format.ts";
@@ -96,17 +97,25 @@ try {
       if (p.view >= 0) {
         sources.push(
           "src/zx/ui.c",
+          "src/ui/text_input.c",
           "src/layout.c",
           "src/accessibility.c",
           "src/platform/x11/platform.c",
+          "src/platform/x11/clipboard.c",
           "tools/pack/css.c",
+          "src/platform/posix/zx_data.c",
+          "src/platform/posix/data.c",
+          "src/module.c",
         );
         const pkg = spawnSync("pkg-config", ["--cflags", "--libs", "xft"], {
           encoding: "utf8",
         });
         if (pkg.status !== 0)
           throw Error("Xft development files are required for native UI");
-        flags.push(...pkg.stdout.trim().split(/\s+/), "-lX11", "-lfontconfig");
+        flags.push(...pkg.stdout.trim().split(/\s+/), "-lX11", "-lfontconfig", "-lsqlite3");
+        const sqlite = process.env.SQLITE_HOME ?? path.join(os.homedir(), ".local/sqlite3");
+        if (fs.existsSync(path.join(sqlite, "lib/libsqlite3.so")))
+          flags.push(`-I${path.join(sqlite, "include")}`, `-L${path.join(sqlite, "lib")}`, `-Wl,-rpath,${path.join(sqlite, "lib")}`);
       }
       run(
         process.env.CC ?? "cc",

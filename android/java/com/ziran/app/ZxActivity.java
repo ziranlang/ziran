@@ -1,0 +1,291 @@
+package com.ziran.app;
+
+import android.app.Activity;
+import android.content.res.AssetManager;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.graphics.Rect;
+import android.graphics.Typeface;
+import android.os.Bundle;
+import android.text.Editable;
+import android.text.InputType;
+import android.text.InputFilter;
+import android.text.TextWatcher;
+import android.text.method.KeyListener;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.WindowManager;
+import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityNodeProvider;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+
+/** Android drawing and native text editing for checked ZX applications. */
+public final class ZxActivity extends Activity {
+    static { System.loadLibrary("ziran"); }
+    private native void nativeStart(AssetManager assets, String directory);
+    private native void nativeStop();
+    private native int[] nativeSize();
+    private native void nativeDraw(Canvas canvas);
+    private native void nativeClick(int x, int y);
+    private native void nativeText(String value);
+    private native String[] nativeInput();
+    private native String[] nativeNode(int id);
+    private native boolean nativeAction(int id, int action);
+
+    private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private FrameLayout root;
+    private SceneView view;
+    private EditText editor;
+    private String focused = "";
+    private float scale = 1, offsetX, offsetY;
+    private boolean updating, started, framePending;
+    private KeyListener editorKeys;
+    private int configuredType = -1, maximumLength = -2;
+
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        root = new FrameLayout(this);
+        view = new SceneView();
+        root.addView(view, new FrameLayout.LayoutParams(-1, -1));
+        setContentView(root);
+        nativeStart(getAssets(), getFilesDir().getAbsolutePath());
+        started = true;
+        requestFrame();
+    }
+
+    @Override protected void onDestroy() {
+        if (started) { started = false; nativeStop(); }
+        super.onDestroy();
+    }
+
+    public void requestFrame() {
+        if (framePending || root == null) return;
+        framePending = true;
+        root.post(() -> {
+            framePending = false;
+            if (!started) return;
+            updateTransform();
+            syncEditor();
+            view.invalidate();
+            view.sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
+        });
+    }
+
+    private void font(int size, int weight, int italic) {
+        paint.setTextSize(size);
+        paint.setTypeface(Typeface.create("sans-serif", (weight != 0 ? Typeface.BOLD : 0)
+                | (italic != 0 ? Typeface.ITALIC : 0)));
+    }
+    public int measure(String text, int size, int weight, int italic) {
+        font(size, weight, italic);
+        return (int)Math.ceil(paint.measureText(text));
+    }
+    public int textHeight(int size, int weight, int italic) {
+        font(size, weight, italic);
+        Paint.FontMetrics metrics = paint.getFontMetrics();
+        return (int)Math.ceil(metrics.descent - metrics.ascent);
+    }
+    public void drawBox(Canvas canvas, int x, int y, int w, int h, int color,
+                        int radius, int border, int borderColor) {
+        RectF bounds = new RectF(x, y, x + w, y + h);
+        paint.setColor(0xff000000 | color);
+        paint.setStyle(Paint.Style.FILL);
+        canvas.drawRoundRect(bounds, radius, radius, paint);
+        if (border > 0) {
+            paint.setColor(0xff000000 | borderColor);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(border);
+            float inset = border / 2f;
+            bounds.inset(inset, inset);
+            canvas.drawRoundRect(bounds, radius, radius, paint);
+            paint.setStyle(Paint.Style.FILL);
+        }
+    }
+    public void drawLabel(Canvas canvas, String text, int x, int y, int size,
+                          int color, int weight, int italic) {
+        font(size, weight, italic);
+        paint.setColor(0xff000000 | color);
+        canvas.drawText(text, x, y - paint.getFontMetrics().ascent, paint);
+    }
+    public void drawClippedLabel(Canvas canvas, String text, int x, int y, int size,
+            int color, int weight, int italic, int clipX, int clipY, int clipW, int clipH) {
+        int saved = canvas.save();
+        if (clipW > 0) canvas.clipRect(clipX,clipY,clipX+clipW,clipY+clipH);
+        drawLabel(canvas,text,x,y,size,color,weight,italic);
+        canvas.restoreToCount(saved);
+    }
+
+    private void updateTransform() {
+        int[] size = nativeSize();
+        // Keep the viewport scale stable when the keyboard reduces available height.
+        scale = Math.max(.01f, root.getWidth() / (float)Math.max(1, size[0]));
+        offsetX = 0;
+        offsetY = 0;
+    }
+    private int inputType(String kind) {
+        switch (kind) {
+            case "password": return InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD;
+            case "email": return InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS;
+            case "url": return InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI;
+            case "tel": return InputType.TYPE_CLASS_PHONE;
+            case "number": return InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL | InputType.TYPE_NUMBER_FLAG_SIGNED;
+            case "date": return InputType.TYPE_CLASS_DATETIME | InputType.TYPE_DATETIME_VARIATION_DATE;
+            case "time": return InputType.TYPE_CLASS_DATETIME | InputType.TYPE_DATETIME_VARIATION_TIME;
+            default: return InputType.TYPE_CLASS_TEXT;
+        }
+    }
+    private void syncEditor() {
+        String[] input = nativeInput();
+        if (input == null) {
+            if (editor != null) {
+                ((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE))
+                    .hideSoftInputFromWindow(editor.getWindowToken(), 0);
+                root.removeView(editor);
+                editor = null;
+                configuredType = -1;
+                maximumLength = -2;
+            }
+            focused = "";
+            return;
+        }
+        boolean changed = !focused.equals(input[0]);
+        if (editor == null) {
+            editor = new EditText(this);
+            editor.setSingleLine(true);
+            editor.setTextColor(Color.rgb(230, 233, 238));
+            editor.setHintTextColor(Color.rgb(150, 156, 166));
+            editor.setBackgroundColor(Color.rgb(32, 36, 44));
+            editor.addTextChangedListener(new TextWatcher() {
+                public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+                public void onTextChanged(CharSequence s, int start, int before, int count) {
+                    if (!updating && started) nativeText(s.toString());
+                }
+                public void afterTextChanged(Editable e) {}
+            });
+            root.addView(editor);
+        }
+        updating = true;
+        int kind = inputType(input[2]);
+        if (input[11].equals("1")) kind = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE;
+        if (input[12].equals("numeric")) kind = InputType.TYPE_CLASS_NUMBER;
+        if (input[12].equals("decimal")) kind = InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL;
+        if (configuredType != kind) {
+            editor.setSingleLine(!input[11].equals("1"));
+            editor.setInputType(kind);
+            editorKeys = editor.getKeyListener();
+            configuredType = kind;
+        }
+        boolean readonly = input[8].equals("1") || input[8].equals("true");
+        editor.setKeyListener(readonly ? null : editorKeys);
+        editor.setEnabled(!input[9].equals("1") && !input[9].equals("true"));
+        int maximum = Integer.parseInt(input[10]);
+        if (maximumLength != maximum) {
+            editor.setFilters(maximum < 0 ? new InputFilter[0] : new InputFilter[]{new InputFilter.LengthFilter(maximum)});
+            maximumLength = maximum;
+        }
+        if (android.os.Build.VERSION.SDK_INT >= 26 && !input[13].isEmpty())
+            editor.setAutofillHints(input[13].split(" "));
+        if (!editor.getText().toString().equals(input[1])) {
+            int cursor = editor.getSelectionStart();
+            editor.setText(input[1]);
+            editor.setSelection(changed ? input[1].length() : Math.max(0, Math.min(cursor, input[1].length())));
+        }
+        editor.setHint(input[3]);
+        editor.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 14 * scale);
+        int x = Math.round(Integer.parseInt(input[4]) * scale + offsetX);
+        int y = Math.round(Integer.parseInt(input[5]) * scale + offsetY);
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
+            Math.max(1, Math.round(Integer.parseInt(input[6]) * scale)),
+            Math.max(1, Math.round(Integer.parseInt(input[7]) * scale)));
+        params.leftMargin = x;
+        params.topMargin = y;
+        editor.setLayoutParams(params);
+        focused = input[0];
+        updating = false;
+        if (changed) {
+            editor.requestFocus();
+            ((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE))
+                .showSoftInput(editor, InputMethodManager.SHOW_IMPLICIT);
+        }
+    }
+
+    private final class SceneView extends View {
+        SceneView() { super(ZxActivity.this); setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES); }
+        private final AccessibilityNodeProvider provider = new AccessibilityNodeProvider() {
+            @Override public AccessibilityNodeInfo createAccessibilityNodeInfo(int id) {
+                boolean host = id == HOST_VIEW_ID;
+                String[] data = started ? nativeNode(host ? 0 : id) : null;
+                if (data == null) return null;
+                AccessibilityNodeInfo info = AccessibilityNodeInfo.obtain(SceneView.this, id);
+                info.setPackageName(getPackageName());
+                info.setSource(SceneView.this, id);
+                int parent = Integer.parseInt(data[7]);
+                if (host) info.setParent(root);
+                else if (parent <= 0) info.setParent(SceneView.this);
+                else info.setParent(SceneView.this, parent);
+                for (String child : data[4].split(","))
+                    if (!child.isEmpty()) info.addChild(SceneView.this, Integer.parseInt(child));
+                String role = data[1];
+                info.setClassName(role.equals("button") || role.equals("link") ? "android.widget.Button"
+                    : role.equals("textbox") ? "android.widget.EditText"
+                    : role.equals("text") || role.equals("heading") ? "android.widget.TextView" : "android.view.View");
+                info.setText(role.equals("textbox") ? data[2] : data[0]);
+                info.setContentDescription(data[0]);
+                if (!data[8].isEmpty()) info.setViewIdResourceName(getPackageName() + ":id/" + data[8]);
+                int flags = Integer.parseInt(data[5]);
+                info.setEnabled((flags & 1) == 0);
+                info.setCheckable(role.equals("checkbox") || role.equals("radio"));
+                info.setChecked((flags & 2) != 0);
+                info.setSelected((flags & 8) != 0);
+                info.setClickable((flags & 256) != 0 || role.equals("textbox"));
+                info.setFocusable((flags & 128) != 0);
+                info.setEditable(role.equals("textbox") && (flags & 32) == 0);
+                info.setAccessibilityFocused((flags & 64) != 0);
+                if (info.isClickable()) info.addAction(AccessibilityNodeInfo.ACTION_CLICK);
+                if (info.isFocusable()) {
+                    info.addAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS);
+                    info.addAction(AccessibilityNodeInfo.ACTION_CLEAR_ACCESSIBILITY_FOCUS);
+                }
+                String[] xywh = data[6].split(",");
+                int x = Math.round(Integer.parseInt(xywh[0]) * scale + offsetX);
+                int y = Math.round(Integer.parseInt(xywh[1]) * scale + offsetY);
+                int w = Math.round(Integer.parseInt(xywh[2]) * scale);
+                int h = Math.round(Integer.parseInt(xywh[3]) * scale);
+                Rect bounds = new Rect(x,y,x+w,y+h);
+                info.setBoundsInParent(bounds);
+                int[] origin = new int[2];
+                getLocationOnScreen(origin);
+                bounds.offset(origin[0], origin[1]);
+                info.setBoundsInScreen(bounds);
+                Rect visible = new Rect();
+                info.setVisibleToUser(isShown() && getGlobalVisibleRect(visible) && Rect.intersects(bounds,visible));
+                return info;
+            }
+            @Override public boolean performAction(int id, int action, Bundle arguments) {
+                return started && nativeAction(id == HOST_VIEW_ID ? 0 : id, action);
+            }
+        };
+        @Override public AccessibilityNodeProvider getAccessibilityNodeProvider() { return provider; }
+        @Override protected void onSizeChanged(int w, int h, int oldw, int oldh) { requestFrame(); }
+        @Override protected void onDraw(Canvas canvas) {
+            if (!started) return;
+            canvas.drawColor(Color.rgb(20, 23, 28));
+            canvas.save();
+            canvas.translate(offsetX, offsetY);
+            canvas.scale(scale, scale);
+            nativeDraw(canvas);
+            canvas.restore();
+        }
+        @Override public boolean onTouchEvent(MotionEvent event) {
+            if (started && event.getAction() == MotionEvent.ACTION_UP)
+                nativeClick((int)((event.getX()-offsetX)/scale), (int)((event.getY()-offsetY)/scale));
+            return true;
+        }
+    }
+}

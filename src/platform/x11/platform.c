@@ -2,6 +2,8 @@
 #include <X11/Xft/Xft.h>
 #include <X11/keysym.h>
 #include <X11/Xutil.h>
+#include <locale.h>
+#include <limits.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -10,6 +12,8 @@
 #include <sys/select.h>
 
 #include "platform.h"
+#include "clipboard.h"
+#include "../../ui/text_input.h"
 
 #define MAX_FONTS 16
 #define MAX_COLORS 256
@@ -22,6 +26,11 @@ typedef struct {
 static struct {
     Display *d;
     Window win;
+    XIM im;
+    XIC ic;
+    unsigned modifiers;
+    char *committed_text;
+    int committed_capacity;
     GC gc;
     Atom wm_delete;
     Colormap cmap;
@@ -256,6 +265,8 @@ platform_open(const App *a)
     int scr;
 
     memset(&x11, 0, sizeof x11);
+    if (!setlocale(LC_CTYPE, "") || !XSetLocaleModifiers(""))
+        die_x11("cannot initialize text input locale");
     XSetErrorHandler(on_xerror);
     x11.d = XOpenDisplay(NULL);
     if (!x11.d) return 0;
@@ -266,13 +277,20 @@ platform_open(const App *a)
 
     swa.background_pixel = get_pixel(a->bg);
     swa.event_mask = ExposureMask | StructureNotifyMask | KeyPressMask |
-                 ButtonPressMask | ButtonReleaseMask | Button1MotionMask;
+                 ButtonPressMask | ButtonReleaseMask | Button1MotionMask | FocusChangeMask | PropertyChangeMask;
     x11.win = XCreateWindow(x11.d, RootWindow(x11.d, scr), 0, 0,
                             (unsigned)a->w, (unsigned)a->h, 0,
                             CopyFromParent, InputOutput, CopyFromParent,
                             CWBackPixel | CWEventMask, &swa);
     x11.w = a->w;
     x11.h = a->h;
+    x11_clipboard_open(x11.d,x11.win);
+    x11.im = XOpenIM(x11.d, NULL, NULL, NULL);
+    if (!x11.im) die_x11("cannot open text input method");
+    x11.ic = XCreateIC(x11.im, XNInputStyle, XIMPreeditNothing | XIMStatusNothing,
+                      XNClientWindow, x11.win, XNFocusWindow, x11.win, NULL);
+    if (!x11.ic) die_x11("cannot create text input context");
+    XSetICFocus(x11.ic);
     XStoreName(x11.d, x11.win, a->title);
     x11.wm_delete = XInternAtom(x11.d, "WM_DELETE_WINDOW", False);
     XSetWMProtocols(x11.d, x11.win, &x11.wm_delete, 1);
@@ -422,15 +440,24 @@ platform_redraw(const App *a)
         }
     }
     for (int i = 0; i < a->ntext; i++) {
+        const AppText *line = &a->text[i];
+        char *masked = line->password ? text_input_mask(line->text) : NULL;
+        const char *value = masked ? masked : line->text;
+        if (line->clip_w > 0) {
+            XRectangle clip = {line->clip_x,line->clip_y,(unsigned short)line->clip_w,(unsigned short)line->clip_h};
+            XftDrawSetClipRectangles(x11.draw,0,0,&clip,1);
+        }
         XftFont *f = resolve_font(a->text[i].font, a->text[i].size,
                                   a->text[i].weight, a->text[i].italic);
         XftDrawStringUtf8(x11.draw, xft_color(a->text[i].color), f,
                           a->text[i].x, a->text[i].y + f->ascent,
-                          (const FcChar8 *)a->text[i].text,
-                          (int)strlen(a->text[i].text));
+                          (const FcChar8 *)value,(int)strlen(value));
+        if (line->clip_w > 0) XftDrawSetClip(x11.draw,NULL);
+        free(masked);
     }
     for (int i = 0; i < a->nbutton; i++) {
         const AppButton *b = &a->button[i];
+        if (b->kind == 3) continue;
         XftFont *f = resolve_font(b->font, b->size, b->weight, b->italic);
         XSetForeground(x11.d, x11.gc, x11.buttons[i]);
         fill_round(b->x, b->y, b->w, b->h, b->radius);
@@ -438,20 +465,56 @@ platform_redraw(const App *a)
             XSetForeground(x11.d, x11.gc, x11.button_borders[i]);
             stroke_round(b->x, b->y, b->w, b->h, b->radius, b->border);
         }
-        if (b->label) {
+        if (b->label && !(b->kind == 3 && a->editor.visible && b->x == a->editor.x && b->y == a->editor.y)) {
             XGlyphInfo ext;
             int tw;
             XftTextExtentsUtf8(x11.d, f, (const FcChar8 *)b->label,
                                (int)strlen(b->label), &ext);
             tw = ext.xOff;
-            int tx = b->x + (b->w - tw) / 2;
+            int tx = b->kind == 3 ? b->x + 6 : b->x + (b->w - tw) / 2;
             int ty = b->y + (b->h + f->ascent - f->descent) / 2;
             XftDrawStringUtf8(x11.draw, xft_color(0xFFFFFF), f, tx, ty,
                               (const FcChar8 *)b->label,
                               (int)strlen(b->label));
         }
     }
+    if (a->editor.visible) {
+        const char *value = a->editor.text;
+        XftFont *font = resolve_font(a->editor.font,a->editor.size,a->editor.weight,a->editor.italic);
+        XRectangle clip = {a->editor.x+4,a->editor.y+1,
+            (unsigned short)(a->editor.w > 8 ? a->editor.w-8 : 1),
+            (unsigned short)(a->editor.h > 2 ? a->editor.h-2 : 1)};
+        XSetClipRectangles(x11.d,x11.gc,0,0,&clip,1,Unsorted);
+        XftDrawSetClipRectangles(x11.draw,0,0,&clip,1);
+        XSetForeground(x11.d,x11.gc,get_pixel(a->editor.bg));
+        XFillRectangle(x11.d,x11.win,x11.gc,a->editor.x,a->editor.y,(unsigned)a->editor.w,(unsigned)a->editor.h);
+        XGlyphInfo cursor, anchor;
+        XftTextExtentsUtf8(x11.d,font,(const FcChar8 *)value,(int)a->editor.cursor,&cursor);
+        XftTextExtentsUtf8(x11.d,font,(const FcChar8 *)value,(int)a->editor.anchor,&anchor);
+        int x = a->editor.x + 6 - a->editor.scroll;
+        int y = a->editor.y + (a->editor.h-font->height)/2;
+        if (a->editor.cursor != a->editor.anchor) {
+            XSetForeground(x11.d,x11.gc,get_pixel(0x315fa3));
+            int left = cursor.xOff < anchor.xOff ? cursor.xOff : anchor.xOff;
+            int width = abs(cursor.xOff-anchor.xOff);
+            XFillRectangle(x11.d,x11.win,x11.gc,x+left,y,(unsigned)width,(unsigned)font->height);
+        }
+        XftDrawStringUtf8(x11.draw,xft_color(0xe6e9ee),font,x,y+font->ascent,
+            (const FcChar8 *)value,(int)strlen(value));
+        XSetForeground(x11.d,x11.gc,x11.whitepixel);
+        XDrawLine(x11.d,x11.win,x11.gc,x+cursor.xOff,y,x+cursor.xOff,y+font->height-1);
+        XSetClipMask(x11.d,x11.gc,None);
+        XftDrawSetClip(x11.draw,NULL);
+    }
     XFlush(x11.d);
+}
+
+unsigned platform_modifiers(void) { return x11.modifiers; }
+const char *platform_text_input(void) { return x11.committed_text ? x11.committed_text : ""; }
+static void modifiers(unsigned state) {
+    x11.modifiers = ((state & ShiftMask) ? PlatformShift : 0)
+        | ((state & ControlMask) ? PlatformControl : 0)
+        | ((state & Mod1Mask) ? PlatformAlt : 0);
 }
 
 int
@@ -460,32 +523,63 @@ platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym,
 {
     int fd = ConnectionNumber(x11.d);
     int ev = 0;
+    if (text && textcap > 0) text[0] = 0;
 
     for (;;) {
         while (XPending(x11.d)) {
             XEvent e;
             XNextEvent(x11.d, &e);
+            int clipboard = x11_clipboard_event(&e);
+            if (clipboard) return ev | clipboard;
+            if (XFilterEvent(&e, x11.win)) continue;
             if (e.type == Expose) {
                 if (e.xexpose.count == 0) ev |= PlatformExpose;
             } else if (e.type == ClientMessage) {
                 if ((Atom)e.xclient.data.l[0] == x11.wm_delete) ev |= PlatformQuit;
             } else if (e.type == MotionNotify) {
+                modifiers(e.xmotion.state);
+                if (x) *x = e.xmotion.x;
+                if (y) *y = e.xmotion.y;
+                return ev | PlatformMove;
+            } else if (e.type == FocusIn) {
+                XSetICFocus(x11.ic);
+            } else if (e.type == FocusOut) {
+                XUnsetICFocus(x11.ic);
             } else if (e.type == KeyPress) {
-                if (keysym) *keysym = XLookupKeysym(&e.xkey, 0);
-                if (text && textcap > 0) {
-                    text[0] = 0;
-                    XLookupString(&e.xkey, text, textcap - 1, NULL, NULL);
-                    text[textcap - 1] = 0;
+                modifiers(e.xkey.state);
+                KeySym symbol = NoSymbol;
+                Status status;
+                if (!x11.committed_text) {
+                    x11.committed_capacity = 256;
+                    x11.committed_text = malloc((size_t)x11.committed_capacity);
+                    if (!x11.committed_text) die_x11("out of memory");
                 }
-                ev |= PlatformKey;
+                int n = Xutf8LookupString(x11.ic,&e.xkey,x11.committed_text,x11.committed_capacity-1,&symbol,&status);
+                if (status == XBufferOverflow) {
+                    if (n < 0 || n == INT_MAX) die_x11("invalid text input length");
+                    x11.committed_capacity = n+1;
+                    char *grown = realloc(x11.committed_text,(size_t)x11.committed_capacity);
+                    if (!grown) die_x11("out of memory");
+                    x11.committed_text = grown;
+                    n = Xutf8LookupString(x11.ic,&e.xkey,grown,x11.committed_capacity-1,&symbol,&status);
+                    if (status == XBufferOverflow) die_x11("text input changed during lookup");
+                }
+                x11.committed_text[n] = 0;
+                if (text && textcap > 0) {
+                    if (n >= textcap) die_x11("caller text buffer is too small; use platform_text_input");
+                    memcpy(text,x11.committed_text,(size_t)n+1);
+                }
+                if (keysym) *keysym = symbol;
+                return ev | PlatformKey;
             } else if (e.type == ButtonPress) {
+                modifiers(e.xbutton.state);
                 if (x) *x = e.xbutton.x;
                 if (y) *y = e.xbutton.y;
-                ev |= PlatformClick;
+                return ev | PlatformClick;
             } else if (e.type == ButtonRelease) {
                 if (x) *x = e.xbutton.x;
                 if (y) *y = e.xbutton.y;
-                ev |= PlatformRelease;
+                return ev | PlatformRelease;
             }
         }
 
@@ -506,12 +600,16 @@ void
 platform_close(void)
 {
     if (!x11.d) return;
+    x11_clipboard_close();
+    free(x11.committed_text);
     for (int i = 0; i < x11.nxfont; i++)
         if (x11.xfonts[i]) XftFontClose(x11.d, x11.xfonts[i]);
     for (int i = 0; i < x11.nxftcolor; i++)
         XftColorFree(x11.d, DefaultVisual(x11.d, DefaultScreen(x11.d)),
                      x11.cmap, &x11.xftcolors[i]);
     if (x11.draw) XftDrawDestroy(x11.draw);
+    if (x11.ic) XDestroyIC(x11.ic);
+    if (x11.im) XCloseIM(x11.im);
     if (x11.gc) XFreeGC(x11.d, x11.gc);
     if (x11.win) XDestroyWindow(x11.d, x11.win);
     XCloseDisplay(x11.d);

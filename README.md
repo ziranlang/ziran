@@ -5,9 +5,10 @@ executables. Modules run independently of the UI. The native target generates
 C functions and uses the system C compiler; the executable needs neither Node
 nor a JavaScript engine.
 
-The checked module pipeline is available now. Existing application metadata,
-persistent data hooks and Android/Debian scene packaging are still being
-migrated to it. See [architecture](docs/architecture.md) for the exact boundaries.
+The checked module pipeline supports styled TSX, text input, persistent scalar
+data and an Android host. Application metadata, scene-specific hooks and Debian
+packaging are still being migrated. See [architecture](docs/architecture.md) for
+the exact boundaries.
 
 ## Build and run
 
@@ -38,11 +39,32 @@ its entry points. The checked module example builds for native UI or the browser
     ./ziran build examples/two-counters/main.tsx --target native -o build/counters
     ./ziran build examples/two-counters/main.tsx --target web -o build/counters-web
 
-Native UI needs X11, Xft and fontconfig development files. Serve web output over
+Native UI needs X11, Xft, fontconfig and SQLite development files. Serve web output over
 HTTP. The deployed browser app needs no Node installation.
 
 See the [supported TypeScript subset](docs/typescript.md) before porting an app.
 Unsupported syntax fails with a source location.
+
+## Habits
+
+`apps/habits/` has separate overview, habit details, shop, guide and language
+screens, shared state and habit logic, and ten translation catalogs.
+Catalog lookup uses the [shared i18n module](modules/i18n/README.md).
+
+    npm run check:habits
+    ./run-habits.sh
+    sh apps/habits/android/build.sh build
+
+Habits is an independent Git repository with its original history, rather than
+a submodule. Its own strict TypeScript project supplies editor diagnostics.
+The current port uses a separate scalar store: SQLite on native hosts and local
+storage in the browser. Original document and account data migration is pending.
+Language selection is saved with app data. Native text needs fonts covering the
+selected language, such as Noto Sans CJK.
+
+The original app is the feature and behavior reference. Full parity, including
+account sync, precedes comparative benchmarks; see the app's
+[parity requirements](apps/habits/README.md).
 
 ## Source layout
 
@@ -53,7 +75,7 @@ Unsupported syntax fails with a source location.
 - `src/layout.c`, `src/accessibility.c` — shared scene layout and accessibility
 - `tools/` — existing scene compiler, converters and packaging utilities
 - `examples/<name>/` — all sources for a multi-file example
-- `modules/` — reusable modules; `apps/` — local, untracked applications
+- `modules/` — reusable modules; `apps/habits/` — the Habits reference app
 - `types/`, `docs/` — API declarations and documentation
 - `build/` — ignored generated headers, C, JavaScript, images and executables
 
@@ -79,5 +101,6 @@ module compiler.
 
 See [scene syntax](docs/syntax.md), [image format](docs/bundle.md),
 [web conversion](docs/zi2web.md), [packaging](docs/packaging.md) and
-[benchmarks](bench/README.md). `make android` builds the existing Android host;
-installation and releases are separate actions.
+[benchmarks](bench/README.md). `make android` builds the checked counter example
+for Android. Passing an explicit scene image builds its existing host instead.
+Installation and releases are separate actions.

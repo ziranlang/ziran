@@ -7,8 +7,9 @@
     "ziran": "./ziran"
   },
   "scripts": {
-    "check": "node src/cli/compiler.ts check examples/greetings/main.ts",
-    "check:compiler": "tsc -p src/compiler/tsconfig.json"
+    "check": "tsc -p tsconfig.json && tsc -p src/compiler/tsconfig.json",
+    "check:compiler": "tsc -p src/compiler/tsconfig.json",
+    "check:habits": "tsc -p apps/habits/tsconfig.json && node src/cli/compiler.ts check apps/habits/habits.tsx"
   },
   "dependencies": {
     "typescript": "6.0.3"

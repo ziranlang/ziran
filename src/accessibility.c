@@ -210,7 +210,7 @@ static void fill_node(Bundle *b, A11yNode *out, const Node *src) {
         sem_bool(b, src, SEM_REQUIRED, 0)) out->flags |= A11Y_REQUIRED;
     if (sem_bool(b, src, SEM_READONLY, 0)) out->flags |= A11Y_READONLY;
     if (out->live) out->flags |= A11Y_LIVE;
-    if (out->click_event != 255) {
+    if (out->click_event != 0xFFFF) {
         out->flags |= A11Y_CLICKABLE | A11Y_FOCUSABLE;
     }
     if (out->role && (!strcmp(out->role, "button") ||

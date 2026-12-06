@@ -440,6 +440,41 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args,
     }
     return zx_number(x);
   }
+  if (id == 12 || id == 13) {
+    if (n != 3 || args[0].type != ZX_STRING || args[1].type != ZX_STRING ||
+        (args[2].type != ZX_STRING && args[2].type != ZX_NUMBER))
+      zx_error("data access requires a namespace, key and scalar value");
+    if (args[2].type == ZX_NUMBER &&
+        (!isfinite(args[2].number) || args[2].number < INT_MIN ||
+         args[2].number > INT_MAX || trunc(args[2].number) != args[2].number))
+      zx_error("stored number must be a signed 32-bit integer");
+    if ((id == 12 && !r->read_data) || (id == 13 && !r->write_data))
+      zx_error("data host is unavailable");
+    char *ns = zx_to_utf8(r, args[0]), *key = zx_to_utf8(r, args[1]);
+    ZxValue result = zx_void();
+    if (id == 12) {
+      result = r->read_data(r, ns, key, args[2]);
+      if (result.type != args[2].type)
+        zx_error("data host returned the wrong type");
+      if (result.type == ZX_NUMBER &&
+          (!isfinite(result.number) || result.number < INT_MIN ||
+           result.number > INT_MAX || trunc(result.number) != result.number))
+        zx_error("stored number must be a signed 32-bit integer");
+    } else {
+      r->write_data(r, ns, key, args[2]);
+    }
+    free(ns);
+    free(key);
+    return result;
+  }
+  if (id == 14) {
+    if (n != 1 || args[0].type != ZX_STRING)
+      zx_error("invalid stylesheet");
+    if (r->styles.type == ZX_VOID)
+      r->styles = zx_array(r, NULL, 0);
+    zx_set(r, r->styles, zx_number((double)r->styles.heap->length), args[0]);
+    return zx_void();
+  }
   zx_error("unknown host function %d", id);
 }
 ZxFrame zx_frame(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t n) {
@@ -507,9 +542,9 @@ static long integer(ZxValue v) {
     zx_error("index requires a number");
   if (isnan(v.number))
     return 0;
-  if (v.number > LONG_MAX)
+  if (v.number >= (double)LONG_MAX)
     return LONG_MAX;
-  if (v.number < LONG_MIN)
+  if (v.number <= (double)LONG_MIN)
     return LONG_MIN;
   return (long)v.number;
 }
@@ -614,6 +649,7 @@ void zx_collect(ZxRuntime *r) {
       mark(r->program.modules[m].globals[i]);
   mark(r->root);
   mark(r->retained);
+  mark(r->styles);
   for (unsigned i = 0; i < ZX_BUILTIN_COUNT; i++)
     mark(r->builtins[i]);
   for (ZxFrame *f = r->frame; f; f = f->parent) {
@@ -648,6 +684,7 @@ void zx_safepoint(ZxRuntime *r) {
     zx_collect(r);
 }
 void zx_dispose(ZxRuntime *r) {
+  if (r->close_data) r->close_data(r);
   for (uint32_t i = 0; i < r->program.function_count; i++) {
     ZxFunction *f = &r->program.functions[i];
     for (uint32_t j = 0; j < f->length; j++)

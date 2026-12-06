@@ -57,8 +57,8 @@ that image directly. The frontend checks the declaration and links the image's
 modules and functions, rebasing their references. Public declarations expand
 structural types so private source interfaces are not needed by consumers.
 
-C hosts use `zx_initialize`, `zx_export` and `zx_call`. They can supply output
-and clock callbacks. Values retained across explicit collection must be held
+C hosts use `zx_initialize`, `zx_export` and `zx_call`. They can supply output,
+clock and scalar data callbacks. Values retained across explicit collection must be held
 in module globals, runtime roots, an active call frame or a `ZxRoots` scope.
 
 ## Native compilation
@@ -69,31 +69,40 @@ in the native executable, no Node dependency and no runtime TypeScript parsing.
 The portable C interpreter and generated native functions share C operation
 bodies. The browser uses the same opcode schema and binary decoder.
 
-The current native compiler uses the host C compiler. This does not by itself
-provide every platform SDK, a cross compiler or an Android UI integration.
+The native compiler uses the host C compiler. Android builds use the Android NDK
+and SDK through `android/build.sh`.
 
 ## UI boundary
 
 A component returns a UI value. `signal(value)` is a normal object containing a
 mutable `value` field. Each component call creates independent local state.
 Intrinsic TSX attribute and child expressions become reactive bindings, read
-when the host refreshes after a click. Component props are ordinary values.
+when the host refreshes after a click or text input. Component props are ordinary values.
 This binding behavior is a TSX extension; ordinary TypeScript variables keep
 their normal value semantics.
 
 The optional native adapter creates a temporary scene using existing layout,
-accessibility and X11 code. The optional browser adapter creates DOM elements.
+accessibility and X11 code. Android hosts that same scene with Canvas and uses
+the system EditText for keyboard input, selection, clipboard and IME composition.
+The optional browser adapter creates DOM elements.
 Headless modules import neither adapter.
+
+CSS and text imports embed resource constants during compilation. Stylesheets
+are delivered to the optional UI host. Persistent scalar calls go through host
+callbacks; `src/platform/posix/zx_data.c` connects the native UI to the shared
+SQLite store, and the browser host uses local storage. These dependencies stay
+outside core execution.
 
 ## Migration boundaries
 
 The existing scene/package path emits `ZX01`/`ZXL1`. The checked module compiler
 emits `ZX02`. They are explicitly distinct formats and do not silently substitute
-for one another. APK/Debian metadata packaging and existing application hooks
+for one another. Android packaging selects the matching host from the image's
+format. Debian metadata packaging and existing application hooks
 (`useState`, persistent `useData`, drag/drop) still use the scene path. They
 have not been migrated to the checked module ABI.
 
 The checked frontend currently supports the subset documented in
 [typescript.md](typescript.md). It rejects unsupported constructs with source
-locations. In particular, stylesheet imports and the existing application data
-API need migration before those apps can use the checked module path.
+locations. Existing applications must migrate scene-specific hooks to the
+checked APIs; Habits now uses `signal`, `readData` and `writeData` directly.

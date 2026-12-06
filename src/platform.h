@@ -9,7 +9,10 @@ enum {
     PlatformClick = 4,
     PlatformRelease = 8,
     PlatformKey = 16,
+    PlatformPaste = 32,
+    PlatformMove = 64,
 };
+enum { PlatformShift = 1, PlatformControl = 2, PlatformAlt = 4 };
 
 int platform_open(const App *a);
 int platform_apply(const App *a);
@@ -17,6 +20,11 @@ void platform_redraw(const App *a);
 int platform_poll(int timeout_ms, int *x, int *y,
                    unsigned long *keysym, char *text, int textcap);
 void platform_close(void);
+unsigned platform_modifiers(void);
+const char *platform_text_input(void);
+void platform_clipboard_write(const char *text);
+void platform_clipboard_read(void);
+const char *platform_clipboard_text(void);
 
 int platform_text_width(int font, int size, int weight, int italic,
                         const char *s);

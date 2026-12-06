@@ -108,11 +108,12 @@ export function emitC(program) {
   for (let i = 0; i < bytes.length; i += 24)
     text += Array.from(bytes.subarray(i, i + 24)).join(",") + ",\n";
   text += "};\n";
-  if (program.view >= 0) text += "int zx_ui_run(ZxRuntime *);\n";
+  if (program.view >= 0) text += "int zx_ui_run(ZxRuntime *);\nvoid zx_data_prepare(ZxRuntime *);\n";
   text += "int main(void){ZxRuntime r={0};zx_load(&r,image,sizeof image);\n";
   program.functions.forEach(
     (_, i) => (text += `r.program.functions[${i}].native=fn_${i};\n`),
   );
+  if (program.view >= 0) text += "zx_data_prepare(&r);";
   text += "zx_start(&r);";
   if (program.view >= 0) text += "zx_ui_run(&r);";
   text += "zx_dispose(&r);return 0;}\n";

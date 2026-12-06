@@ -11,7 +11,7 @@ typedef struct ZxRoots ZxRoots;
 typedef struct ZxFunction ZxFunction;
 typedef struct ZxModule ZxModule;
 typedef struct ZxProgram ZxProgram;
-enum { ZX_BUILTIN_COUNT = 12 };
+enum { ZX_BUILTIN_COUNT = 15 };
 enum {
   ZX_VOID,
   ZX_NUMBER,
@@ -80,12 +80,16 @@ struct ZxRuntime {
   ZxFrame *frame;
   ZxRoots *roots;
   size_t heap_count, next_collection;
-  ZxValue root, retained, builtins[ZX_BUILTIN_COUNT];
+  ZxValue root, retained, styles, builtins[ZX_BUILTIN_COUNT];
   unsigned depth;
   int initialized;
   void (*write)(void *, const char *, size_t);
   double (*now)(void *);
   void *host;
+  ZxValue (*read_data)(ZxRuntime *, const char *, const char *, ZxValue);
+  void (*write_data)(ZxRuntime *, const char *, const char *, ZxValue);
+  void (*close_data)(ZxRuntime *);
+  void *data_host;
 };
 _Noreturn void zx_error(const char *, ...);
 ZxValue zx_void(void);

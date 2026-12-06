@@ -34,19 +34,38 @@ are available for reuse through the ZX image and the C embedding API.
 - Array indexing, `length`, `push`, `map`; record field reads/writes.
 - `String`, `Math.floor/ceil/trunc/abs/sqrt/min/max`.
 - `print`, `today`, `signal` from `ziran`.
+- Side-effect `.css` imports and default `.txt` imports. Resource contents are
+  embedded in the module image; deployed apps do not read source files.
+  Reusable translation lookup is in [modules/i18n](../modules/i18n/README.md).
+- `readData(namespace, key, initial)` and `writeData(namespace, key, value)`
+  from `ziran`, for strings and signed 32-bit integers.
 - Function components, intrinsic TSX nodes, conditional/dynamic child values,
-  explicit inline styles and zero-argument `onClick` handlers.
+  CSS classes, inline styles, zero-argument `onClick` handlers and single-string
+  `onInput` handlers.
 
 Unsupported features fail explicitly: `var`, classes, async/await, generators,
 exceptions, loose equality/coercive arithmetic, arbitrary standard-library
 methods, spreads, sparse arrays, user-defined generic functions, optional
-chaining, module re-exports and stylesheet imports. The API is deliberately
+chaining and module re-exports. The API is deliberately
 smaller than a JavaScript engine; declarations do not add implementations.
 
-The native UI reuses the existing renderer's layout and control limitations:
-form controls are not editable and image/media decoding is not implemented.
+Native single-line text editing supports Unicode typing, caret movement,
+selection, word deletion, undo/redo, clipboard transfers and length limits.
+The browser preserves input elements through redraws and IME composition;
+Android uses system EditText controls. The desktop editor and X11 clipboard are
+separate modules in `src/ui/` and `src/platform/x11/`.
+This is not yet the full HTML form API: native multiline layout, specialized
+pickers, select/options, constraint validation and additional form events remain
+to be implemented. The native UI uses the existing renderer's layout;
+image/media decoding is also not implemented.
 Use `array.map` for repeated children. Do not use the scene compiler's custom
 `each` element or app-specific hooks in checked sources.
+
+The optional native data host uses SQLite in `$XDG_DATA_HOME/ziran/<namespace>`
+or `$HOME/.local/share/ziran/<namespace>`, keeping the existing `main` instance
+and keys. The browser uses local storage. Embedded hosts supply `read_data` and
+`write_data` callbacks; a missing data host fails explicitly. Core execution
+does not link SQLite or the UI.
 
 The two-counter folder retains `host.tsx`/`ziran.toml` for the existing packaged
 scene example; `main.tsx` and `counter.tsx` exercise the checked module compiler.

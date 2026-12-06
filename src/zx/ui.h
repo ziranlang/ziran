@@ -1,0 +1,12 @@
+#ifndef ZIRAN_ZX_UI_H
+#define ZIRAN_ZX_UI_H
+#include "runtime.h"
+void zx_ui_open(ZxRuntime *);
+void zx_ui_update(void);
+void zx_ui_click(int x, int y);
+void zx_ui_text(ZxValue);
+const char *zx_ui_focused_input(void);
+const char *zx_ui_input_tag(void);
+void zx_ui_close(void);
+int zx_ui_run(ZxRuntime *);
+#endif

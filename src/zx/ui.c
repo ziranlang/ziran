@@ -6,6 +6,8 @@
 #include "../elements.h"
 #include "../platform.h"
 #include "runtime.h"
+#include "../ui/text_input.h"
+#include <stdint.h>
 #include <stdarg.h>
 #include <stdlib.h>
 #include <string.h>
@@ -18,6 +20,13 @@ static const char *const tags[] = {
 static Bundle *active;
 static ZxRuntime *runtime;
 static ZxValue events;
+static char *focused_input;
+static TextInput editor;
+static int selecting;
+static char *paste_target;
+static char *editor_display;
+static int editor_scroll;
+static int node_flag(const Node *, int);
 static ZxValue get(ZxValue value, const char *key) {
   return zx_get(runtime, value, zx_utf8(runtime, key));
 }
@@ -89,6 +98,8 @@ void css_font_family(Style *style, const char *value) {
 void bundle_run_handler(Bundle *b, int event, int arg) {
   (void)b;
   (void)arg;
+  for (int i = 0; i < active->nnode; i++)
+    if (active->node[i].event == event && (node_flag(&active->node[i],SEM_DISABLED) || node_flag(&active->node[i],SEM_ARIA_DISABLED))) return;
   if (event >= 0 && (size_t)event < events.heap->length)
     zx_call(runtime, events.heap->items[event], NULL, 0);
 }
@@ -103,6 +114,7 @@ static void append(char **to, const char *part) {
 static void sem(Node *node, int key, ZxValue value) {
   if (value.type == ZX_VOID)
     return;
+  if (key == SEM_VALUE && value.type == ZX_NUMBER) value = zx_text(runtime,value);
   if (node->nsem >= BUNDLE_MAX_SEM)
     zx_error("too many semantic attributes");
   SemAttr *a = &node->sem[node->nsem++];
@@ -160,6 +172,17 @@ static void semantics(Node *node, ZxValue props) {
                                 "required"};
   for (size_t i = 0; i < sizeof names / sizeof *names; i++)
     sem(node, (int)i, evaluate(get(props, names[i])));
+  static const struct { const char *name; int key; } extra[] = {
+    {"maxLength",SEM_MAXLENGTH},{"minLength",SEM_MINLENGTH},{"min",SEM_MIN},
+    {"max",SEM_MAX},{"step",SEM_STEP},{"pattern",SEM_PATTERN},
+    {"autoComplete",SEM_AUTOCOMPLETE},{"inputMode",SEM_INPUTMODE},
+    {"multiple",SEM_MULTIPLE},{"accept",SEM_ACCEPT},{"autoFocus",SEM_AUTOFOCUS},
+    {"readOnly",SEM_READONLY},
+    {"maxlength",SEM_MAXLENGTH},{"minlength",SEM_MINLENGTH},
+    {"autocomplete",SEM_AUTOCOMPLETE},{"inputmode",SEM_INPUTMODE},{"autofocus",SEM_AUTOFOCUS}
+  };
+  for (size_t i = 0; i < sizeof extra / sizeof *extra; i++)
+    sem(node, extra[i].key, evaluate(get(props,extra[i].name)));
 }
 static void style(Style *s, ZxValue props) {
   static const char *names[] = {
@@ -194,8 +217,8 @@ static void style(Style *s, ZxValue props) {
     free(v);
   }
 }
-static void build(ZxValue value, Node *parent, int depth);
-static void build_inner(ZxValue *root, Node *parent, int depth) {
+static void build(ZxValue value, Node *parent, int depth, const CssNode *css_parent);
+static void build_inner(ZxValue *root, Node *parent, int depth, const CssNode *css_parent) {
   ZxValue value = *root;
   if (depth > 128)
     zx_error("UI tree too deep");
@@ -206,7 +229,7 @@ static void build_inner(ZxValue *root, Node *parent, int depth) {
     return;
   if (value.type == ZX_ARRAY) {
     for (size_t i = 0; i < value.heap->length; i++)
-      build(value.heap->items[i], parent, depth + 1);
+      build(value.heap->items[i], parent, depth + 1, css_parent);
     return;
   }
   if (value.type != ZX_OBJECT) {
@@ -235,6 +258,7 @@ static void build_inner(ZxValue *root, Node *parent, int depth) {
   if (!strcmp(name, "window")) {
     if (parent)
       zx_error("nested windows are unsupported");
+    active->has_window = 1;
     active->scene.w = numeric(props, "w", 400);
     active->scene.h = numeric(props, "h", 300);
     active->scene.bg = color(get(props, "bg"), 0x202020);
@@ -243,7 +267,8 @@ static void build_inner(ZxValue *root, Node *parent, int depth) {
     free(name);
     Node root = {0};
     root.text = strdup("");
-    build(get(value, "children"), &root, depth + 1);
+    CssNode body = {"body", "", "", NULL};
+    build(get(value, "children"), &root, depth + 1, &body);
     if (*root.text)
       zx_error("window text must be inside an element");
     free(root.text);
@@ -270,17 +295,39 @@ static void build_inner(ZxValue *root, Node *parent, int depth) {
     zx_error("unsupported UI element %s", name);
   free(name);
   node->style_id = active->nstyle++;
+  ZxValue id_prop = evaluate(get(props, "id"));
+  char *css_id = id_prop.type == ZX_VOID ? strdup("") : text(id_prop);
+  ZxValue class_prop = evaluate(get(props, "className"));
+  char *classes = class_prop.type == ZX_VOID ? strdup("") : text(class_prop);
+  CssNode css_node = {tags[node->tag - 1], css_id, classes, css_parent};
+  css_compute(&css_node, &active->style[node->style_id]);
   style(&active->style[node->style_id], props);
   semantics(node, props);
+  if ((!strcmp(tags[node->tag - 1], "input") || !strcmp(tags[node->tag - 1], "textarea")) && id_prop.type == ZX_VOID) {
+    char generated[48];
+    snprintf(generated,sizeof generated,"ziran-input-%d",id);
+    sem(node,SEM_ID,zx_utf8(runtime,generated));
+  }
   ZxValue click = get(props, "onClick");
   if (click.type == ZX_FUNCTION) {
     node->event = (int)events.heap->length;
     zx_set(runtime, events, zx_number((double)events.heap->length), click);
   }
+  ZxValue input = get(props, "onInput");
+  if (input.type == ZX_FUNCTION) {
+    node->input_event = (int)events.heap->length;
+    zx_set(runtime, events, zx_number((double)events.heap->length), input);
+  }
+  ZxValue input_value = evaluate(get(props, "value"));
+  if (!strcmp(tags[node->tag - 1], "input") && input_value.type != ZX_VOID) {
+    build(input_value, node, depth + 1, &css_node);
+  }
   if (parent->nkids >= BUNDLE_MAX_KIDS)
     zx_error("too many child elements");
   parent->kids[parent->nkids++] = id;
-  build(get(value, "children"), node, depth + 1);
+  build(get(value, "children"), node, depth + 1, &css_node);
+  free(css_id);
+  free(classes);
   /* The shared painter consumes inline text on its enclosing block. */
   static const int kinds[] = {
 #define X(n, k, m, p, s) k,
@@ -290,10 +337,10 @@ static void build_inner(ZxValue *root, Node *parent, int depth) {
   if (kinds[node->tag - 1] == ELEM_INLINE)
     append(&parent->text, node->text);
 }
-static void build(ZxValue value, Node *parent, int depth) {
+static void build(ZxValue value, Node *parent, int depth, const CssNode *css_parent) {
   ZxRoots roots = {runtime->roots, &value, 1};
   runtime->roots = &roots;
-  build_inner(&value, parent, depth);
+  build_inner(&value, parent, depth, css_parent);
   runtime->roots = roots.parent;
 }
 static void clear(void) {
@@ -307,16 +354,203 @@ static void clear(void) {
   memset(active, 0, sizeof *active);
   active->nfontstacks = 1;
   active->iter = -1;
+  active->focus_node = active->focus_slot = -1;
 }
 static void refresh(void) {
   clear();
+  css_reset();
+  if (runtime->styles.type == ZX_ARRAY)
+    for (size_t i = 0; i < runtime->styles.heap->length; i++) {
+      char *sheet = text(runtime->styles.heap->items[i]);
+      css_add_text(sheet);
+      free(sheet);
+    }
   events = zx_array(runtime, NULL, 0);
   runtime->retained = events;
-  build(runtime->root, NULL, 0);
+  build(runtime->root, NULL, 0, NULL);
   runtime->retained = events;
   zx_collect(runtime);
 }
-int zx_ui_run(ZxRuntime *r) {
+static const char *node_string(const Node *node, int key) {
+  for (int i = 0; i < node->nsem; i++)
+    if (node->sem[i].key == key && node->sem[i].type == SEM_STRING)
+      return node->sem[i].str;
+  return "";
+}
+static int node_flag(const Node *node, int key) {
+  for (int i = 0; i < node->nsem; i++)
+    if (node->sem[i].key == key)
+      return node->sem[i].type == SEM_BOOL || node->sem[i].type == SEM_INT
+        ? node->sem[i].int_value != 0 : 1;
+  return 0;
+}
+static size_t input_maximum(const Node *node) {
+  for (int i = 0; i < node->nsem; i++)
+    if (node->sem[i].key == SEM_MAXLENGTH && node->sem[i].type == SEM_INT)
+      return node->sem[i].int_value < 0 ? SIZE_MAX : (size_t)node->sem[i].int_value;
+  return SIZE_MAX;
+}
+static Node *input_node(void) {
+  if (!focused_input) return NULL;
+  for (int i = 0; i < active->nnode; i++)
+    if (!strcmp(node_string(&active->node[i], SEM_ID), focused_input))
+      return &active->node[i];
+  return NULL;
+}
+static void focus_input(int index) {
+  if (index >= 0 && index < active->nnode && node_flag(&active->node[index],SEM_DISABLED)) index = -1;
+  if (index >= 0 && index < active->nnode && focused_input &&
+      !strcmp(node_string(&active->node[index], SEM_ID),focused_input)) return;
+  free(focused_input);
+  focused_input = NULL;
+  text_input_dispose(&editor);
+  selecting = 0;
+  editor_scroll = 0;
+  if (index >= 0 && index < active->nnode && !node_flag(&active->node[index], SEM_DISABLED)) {
+    const char *id = node_string(&active->node[index], SEM_ID);
+    if (*id) {
+      focused_input = strdup(id);
+      text_input_sync(&editor, node_string(&active->node[index], SEM_VALUE));
+      text_input_select(&editor, strlen(editor.value), 0);
+    }
+  }
+}
+static void input_tab(int backwards) {
+  int current = -1;
+  Node *node = input_node();
+  if (node) current = (int)(node - active->node);
+  for (int n = 1; n <= active->nnode; n++) {
+    int index = (current + (backwards ? -n : n) + active->nnode * 2) % active->nnode;
+    Node *candidate = &active->node[index];
+    if (candidate->input_event != 0xffff && !node_flag(candidate, SEM_DISABLED)) {
+      focus_input(index);
+      return;
+    }
+  }
+}
+static void input_publish(Node *node) {
+  if (node->input_event == 0xffff) return;
+  ZxValue value = zx_utf8(runtime, editor.value);
+  zx_call(runtime, events.heap->items[node->input_event], &value, 1);
+}
+static void input_insert(const char *typed) {
+  Node *node = input_node();
+  if (!node || node_flag(node,SEM_DISABLED) || node_flag(node,SEM_READONLY)) return;
+  size_t length = strlen(typed), count = 0;
+  char *clean = malloc(length + 1);
+  if (!clean) zx_error("out of memory");
+  int multiline = !strcmp(tags[node->tag - 1], "textarea");
+  for (size_t i = 0; i < length; i++)
+    if ((unsigned char)typed[i] >= 32 || (multiline && (typed[i] == '\n' || typed[i] == '\t')))
+      clean[count++] = typed[i];
+  clean[count] = 0;
+  text_input_replace(&editor, clean, input_maximum(node));
+  free(clean);
+  input_publish(node);
+}
+static void input_key(unsigned long key, const char *typed) {
+  unsigned modifiers = platform_modifiers();
+  int shift = (modifiers & PlatformShift) != 0, control = (modifiers & PlatformControl) != 0;
+  if (key == 0xff09 || key == 0xfe20) { input_tab(shift || key == 0xfe20); return; }
+  Node *node = input_node();
+  if (!node || node_flag(node, SEM_DISABLED)) return;
+  text_input_sync(&editor, node_string(node, SEM_VALUE));
+  int editable = !node_flag(node,SEM_READONLY);
+  unsigned long lower = key >= 'A' && key <= 'Z' ? key + 32 : key;
+  if (control && lower == 'a') { editor.anchor = 0; editor.cursor = strlen(editor.value); }
+  else if (control && (lower == 'c' || lower == 'x')) {
+    if (!strcmp(node_string(node,SEM_TYPE),"password")) return;
+    char *selected = text_input_selected(&editor);
+    if (*selected) platform_clipboard_write(selected);
+    free(selected);
+    if (lower == 'x' && editable) { text_input_replace(&editor,"",SIZE_MAX); input_publish(node); }
+  } else if (control && lower == 'v' && editable) {
+    free(paste_target);
+    paste_target = strdup(focused_input);
+    platform_clipboard_read();
+  } else if (control && (lower == 'z' || lower == 'y') && editable) {
+    text_input_undo(&editor, lower == 'y' || shift);
+    input_publish(node);
+  } else if (key == 0xff51 || key == 0xff53) text_input_move(&editor,key == 0xff51 ? -1 : 1,control,shift);
+  else if (key == 0xff50) text_input_select(&editor,0,shift);
+  else if (key == 0xff57) text_input_select(&editor,strlen(editor.value),shift);
+  else if (key == 0xff1b) focus_input(-1);
+  else if ((key == 0xff08 || key == 0xffff) && editable) {
+    text_input_delete(&editor,key == 0xff08 ? -1 : 1,control);
+    input_publish(node);
+  } else if (key == 0xff0d && editable && !strcmp(tags[node->tag - 1],"textarea")) input_insert("\n");
+  else if (editable && !control && !(modifiers & PlatformAlt) && *typed) input_insert(typed);
+}
+static void input_position(const AppButton *button, int x, int extend) {
+  if (!editor.value) return;
+  size_t length = strlen(editor.value), at = 0, best = 0;
+  int previous_width = 0;
+  char *prefix = strdup(editor.value);
+  for (;;) {
+    char save = prefix[at];
+    prefix[at] = 0;
+    int width = platform_text_width(button->font,button->size,button->weight,button->italic,prefix);
+    prefix[at] = save;
+    if (x - button->x - 6 + editor_scroll < (previous_width + width)/2) break;
+    best = at;
+    previous_width = width;
+    if (at == length) break;
+    do { at++; } while (at < length && ((unsigned char)prefix[at] & 0xc0) == 0x80);
+  }
+  free(prefix);
+  text_input_select(&editor,best,extend);
+}
+void zx_ui_update(void) {
+  refresh();
+  bundle_layout_all(active);
+  free(editor_display);
+  editor_display = NULL;
+  Node *focused = input_node();
+  if (focused) {
+    text_input_sync(&editor,node_string(focused,SEM_VALUE));
+    for (int i = 0; i < active->scene.nbutton; i++) {
+      AppButton *b = &active->scene.button[i];
+      if (b->kind != 3 || b->arg != focused - active->node) continue;
+      active->scene.editor.visible = 1;
+      active->scene.editor.x = b->x; active->scene.editor.y = b->y;
+      active->scene.editor.w = b->w; active->scene.editor.h = b->h;
+      active->scene.editor.font = b->font; active->scene.editor.size = b->size;
+      Style *input_style = &active->style[focused->style_id];
+      active->scene.editor.bg = input_style->flags & STYLE_BG ? input_style->bg : 0x222222;
+      active->scene.editor.weight = b->weight; active->scene.editor.italic = b->italic;
+      active->scene.editor.text = editor.value;
+      active->scene.editor.cursor = editor.cursor; active->scene.editor.anchor = editor.anchor;
+      if (!strcmp(node_string(focused,SEM_TYPE),"password")) {
+        size_t length = strlen(editor.value);
+        editor_display = calloc(length + 1,1);
+        if (!editor_display) zx_error("out of memory");
+        size_t count = 0, cursor = 0, anchor = 0;
+        for (size_t at = 0; at < length; at++) {
+          if (((unsigned char)editor.value[at] & 0xc0) == 0x80) continue;
+          if (at < editor.cursor) cursor++;
+          if (at < editor.anchor) anchor++;
+          editor_display[count++] = '*';
+        }
+        active->scene.editor.text = editor_display;
+        active->scene.editor.cursor = cursor; active->scene.editor.anchor = anchor;
+      }
+      char *prefix = strdup(active->scene.editor.text);
+      if (!prefix) zx_error("out of memory");
+      prefix[active->scene.editor.cursor] = 0;
+      int caret = platform_text_width(b->font,b->size,b->weight,b->italic,prefix);
+      free(prefix);
+      int space = b->w > 14 ? b->w - 14 : 1;
+      if (caret < editor_scroll) editor_scroll = caret;
+      if (caret > editor_scroll + space) editor_scroll = caret - space;
+      active->scene.editor.scroll = editor_scroll;
+      break;
+    }
+  } else if (focused_input) focus_input(-1);
+  if (platform_apply(&active->scene) < 0)
+    zx_error("cannot apply UI scene");
+  platform_redraw(&active->scene);
+}
+void zx_ui_open(ZxRuntime *r) {
   runtime = r;
   active = calloc(1, sizeof *active);
   if (!active)
@@ -324,40 +558,83 @@ int zx_ui_run(ZxRuntime *r) {
   refresh();
   if (!platform_open(&active->scene))
     zx_error("cannot open UI platform");
-  bundle_layout_all(active);
-  if (platform_apply(&active->scene) < 0)
-    zx_error("cannot apply UI scene");
-  platform_redraw(&active->scene);
-  for (;;) {
-    int x = 0, y = 0;
-    unsigned long key = 0;
-    char text_input[64];
-    int event =
-        platform_poll(1000, &x, &y, &key, text_input, sizeof text_input);
-    if (event & PlatformQuit)
-      break;
-    if (event & PlatformExpose)
-      platform_redraw(&active->scene);
-    if (event & PlatformClick) {
-      for (int i = active->scene.nbutton - 1; i >= 0; i--) {
-        AppButton *b = &active->scene.button[i];
-        if (x >= b->x && y >= b->y && x < b->x + b->w && y < b->y + b->h) {
-          if (b->event != 0xffff)
-            bundle_run_handler(active, b->event, 0);
-          refresh();
-          bundle_layout_all(active);
-          if (platform_apply(&active->scene) < 0)
-            zx_error("cannot apply UI scene");
-          platform_redraw(&active->scene);
-          break;
-        }
-      }
+  zx_ui_update();
+}
+void zx_ui_text(ZxValue value) {
+  if (!focused_input) return;
+  for (int i = 0; i < active->nnode; i++) {
+    Node *node = &active->node[i];
+    if (!strcmp(node_string(node, SEM_ID), focused_input) && node->input_event != 0xffff) {
+      if (node_flag(node,SEM_READONLY) || node_flag(node,SEM_DISABLED)) return;
+      if (value.type != ZX_STRING || value.heap->length > input_maximum(node)) return;
+      zx_call(runtime, events.heap->items[node->input_event], &value, 1);
+      zx_ui_update();
+      return;
     }
   }
+}
+const char *zx_ui_focused_input(void) { return focused_input ? focused_input : ""; }
+const char *zx_ui_input_tag(void) {
+  Node *node = input_node();
+  return node ? tags[node->tag - 1] : "";
+}
+void zx_ui_click(int x, int y) {
+  for (int i = active->scene.nbutton - 1; i >= 0; i--) {
+    AppButton *b = &active->scene.button[i];
+    if (x < b->x || y < b->y || x >= b->x + b->w || y >= b->y + b->h) continue;
+    if (b->kind == 3) {
+      focus_input(b->arg);
+      input_position(b,x,(platform_modifiers() & PlatformShift) != 0);
+      selecting = focused_input != NULL;
+    }
+    else {
+      focus_input(-1);
+      if (b->event != 0xffff) bundle_run_handler(active, b->event, 0);
+    }
+    zx_ui_update();
+    return;
+  }
+  focus_input(-1);
+  zx_ui_update();
+}
+void zx_ui_close(void) {
   platform_close();
+  focus_input(-1);
   clear();
   free(active);
   active = NULL;
   runtime = NULL;
+  free(paste_target); paste_target = NULL;
+  free(editor_display); editor_display = NULL;
+}
+int zx_ui_run(ZxRuntime *r) {
+  zx_ui_open(r);
+  for (;;) {
+    int x = 0, y = 0;
+    unsigned long key = 0;
+    int event = platform_poll(1000, &x, &y, &key, NULL, 0);
+    if (event & PlatformQuit) break;
+    if (event & PlatformExpose) platform_redraw(&active->scene);
+    if (event & PlatformKey) { input_key(key, platform_text_input()); zx_ui_update(); }
+    if (event & PlatformClick) zx_ui_click(x, y);
+    if (event & PlatformMove && selecting) {
+      Node *node = input_node();
+      if (node) for (int i = 0; i < active->scene.nbutton; i++) {
+        AppButton *button = &active->scene.button[i];
+        if (button->kind == 3 && button->arg == node - active->node) {
+          input_position(button,x,1); zx_ui_update(); break;
+        }
+      }
+    }
+    if (event & PlatformRelease) selecting = 0;
+    if (event & PlatformPaste) {
+      if (focused_input && paste_target && !strcmp(focused_input,paste_target)) {
+        if (*platform_clipboard_text()) input_insert(platform_clipboard_text());
+        zx_ui_update();
+      }
+      free(paste_target); paste_target = NULL;
+    }
+  }
+  zx_ui_close();
   return 0;
 }

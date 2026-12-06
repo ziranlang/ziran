@@ -1,0 +1,21 @@
+#ifndef ZIRAN_TEXT_INPUT_H
+#define ZIRAN_TEXT_INPUT_H
+#include <stddef.h>
+
+typedef struct TextInputHistory TextInputHistory;
+typedef struct {
+    char *value;
+    size_t cursor, anchor;
+    TextInputHistory *undo, *redo;
+} TextInput;
+
+void text_input_dispose(TextInput *);
+void text_input_sync(TextInput *, const char *value);
+void text_input_select(TextInput *, size_t cursor, int extend);
+void text_input_move(TextInput *, int direction, int word, int extend);
+void text_input_replace(TextInput *, const char *text, size_t maximum_utf16);
+void text_input_delete(TextInput *, int direction, int word);
+char *text_input_selected(const TextInput *);
+void text_input_undo(TextInput *, int redo);
+char *text_input_mask(const char *value);
+#endif

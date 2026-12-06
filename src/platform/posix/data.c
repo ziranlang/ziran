@@ -13,7 +13,7 @@
 struct DataStore {
     sqlite3 *db;
     sqlite3_stmt *get, *put;
-    char text[512];
+    char *text;
 };
 
 static int failure(DataStore *d) {
@@ -24,7 +24,7 @@ static int failure(DataStore *d) {
 void data_close(DataStore *d) {
     if (!d) return;
     sqlite3_finalize(d->get); sqlite3_finalize(d->put);
-    sqlite3_close(d->db); free(d);
+    sqlite3_close(d->db); free(d->text); free(d);
 }
 
 static int migrate(DataStore *d) {
@@ -98,7 +98,9 @@ int data_get(DataStore *d, const char *instance, const char *key, DataValue *val
     if (kind == STATE_STR) {
         const unsigned char *text = sqlite3_column_text(q, 2);
         size_t n = text ? strlen((const char *)text) : 0;
-        if (n >= sizeof d->text) n = sizeof d->text - 1;
+        char *text_buffer = realloc(d->text, n + 1);
+        if (!text_buffer) { sqlite3_reset(q); return 0; }
+        d->text = text_buffer;
         memcpy(d->text, text ? (const char *)text : "", n);
         d->text[n] = 0;
         value->text = d->text;

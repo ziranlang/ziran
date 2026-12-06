@@ -2,12 +2,15 @@
 
 Tao bundles are self-describing: format v3 embeds the application identity,
 metadata and icon/social images next to the app (see
-[bundle.md](bundle.md) and [syntax.md](syntax.md)). The
-packaging tools read a compiled `.tao` bundle only — pack first, then package:
+[bundle.md](bundle.md) and [syntax.md](syntax.md)). The packaging tools are
+native C programs under `tools/pkg/`, built by `make pkg` on the same shared
+bundle reader as the runtime, and read a compiled `.tao` bundle only — pack
+first, then package:
 
     make bundle                      # pack examples/counter.tsx
-    tools/tao2apk build/counter.tao  # debug APK
-    tools/tao2deb build/counter.tao  # Debian archive
+    make pkg                         # build build/tao2apk and build/tao2deb
+    build/tao2apk build/counter.tao  # debug APK
+    build/tao2deb build/counter.tao  # Debian archive
 
 ## Metadata requirements
 
@@ -30,7 +33,7 @@ keys with 64-byte keys and 256-byte values.
 
 ## tao2apk
 
-`tools/tao2apk <bundle> [-o out.apk]` wraps `android/build.sh` and needs the
+`build/tao2apk <bundle> [-o out.apk]` wraps `android/build.sh` and needs the
 Android SDK/NDK plus `aapt2`, `zipalign` and `apksigner` on `PATH`. It
 generates the manifest and resources from metadata:
 
@@ -49,7 +52,7 @@ does **not** install; install the result with `adb install`.
 
 ## tao2deb
 
-`tools/tao2deb <bundle> [-o out.deb]` builds a Debian archive containing the
+`build/tao2deb <bundle> [-o out.deb]` builds a Debian archive containing the
 current native runtime and the bundle. It needs `cc`, `make`, `dpkg-deb` and
 the system SQLite shared library; the runtime links against system
 `libX11` and `libsqlite3.so.0` (`Depends: libx11-6, libsqlite3-0`).

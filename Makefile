@@ -19,6 +19,10 @@ BUNDLE := build/counter.tao
 WEB := build/tao2web
 WEB_SRCS := tools/tao2web/main.c src/bundle_read.c src/vm.c src/module.c src/instance.c
 
+APK := build/tao2apk
+DEB := build/tao2deb
+PKG_COMMON := tools/pkg/pkg.c src/bundle_read.c src/module.c
+
 BENCH := build/tao-bench
 BENCH_SRCS := bench/tao_bench.c src/bundle.c src/bundle_read.c src/layout.c src/vm.c src/module.c
 BENCH_SRCS += src/accessibility.c
@@ -41,6 +45,16 @@ $(WEB): $(WEB_SRCS) $(HDRS) build/tao2web_runtime.h
 	$(CC) $(CPPFLAGS) -Ibuild $(CFLAGS) $(LDFLAGS) -o $@ $(WEB_SRCS)
 
 tao2web: $(WEB)
+
+$(APK): tools/pkg/tao2apk.c $(PKG_COMMON) $(HDRS)
+	@mkdir -p build
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ tools/pkg/tao2apk.c $(PKG_COMMON)
+
+$(DEB): tools/pkg/tao2deb.c $(PKG_COMMON) $(HDRS)
+	@mkdir -p build
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ tools/pkg/tao2deb.c $(PKG_COMMON)
+
+pkg: $(APK) $(DEB)
 
 $(BENCH): $(BENCH_SRCS) $(HDRS) Makefile
 	@mkdir -p build
@@ -71,4 +85,4 @@ dump: $(BUNDLE)
 clean:
 	rm -rf build
 
-.PHONY: all android android-install android-run bench clean bundle dump pack tao2web
+.PHONY: all android android-install android-run bench clean bundle dump pack tao2web pkg

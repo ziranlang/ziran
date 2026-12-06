@@ -25,10 +25,10 @@ bundles without a display.
 - `tools/pack/pack.c` — TSX parser and bundle emitter
 - `tools/pack/dump.c` — bundle dumper
 - `tools/tao2web/` — standalone `.tao` to HTML/CSS/JavaScript converter
-- `tools/tao2apk`, `tools/tao2deb` — metadata-driven package builders
+- `tools/pkg/` — `tao2apk`/`tao2deb` package builders (C)
 - `android/` — manifest and APK build script
 - `modules/` — premade reusable modules and widgets (`counter`, `math`);
-  apps import them by registry id (`tao/counter.tao`, `tao/math.ao`)
+  apps import them by registry id (`ziranlang/counter.tao`, `ziranlang/math.ao`)
 - `examples/` — `hello.tsx`, `counter.tsx`, `elements.tsx`, `two-counters/`
   (embeds two instances of the premade counter with one shared library image)
 - `apps/` — local untracked apps (currently `habits/`)
@@ -62,6 +62,24 @@ Run the local habits app with auto-repack:
 
     ./run-habits.sh
 
+## Modules and registry
+
+`modules/` holds premade widgets shared by every app. A manifest (`tao.toml`)
+maps registry IDs to sources, and `tools/tao` compiles and runs the graph:
+
+    tools/tao build examples/two-counters/tao.toml
+    tools/tao run examples/two-counters/tao.toml --data-root data
+
+Module IDs map to Gitea generic packages (`ziranlang/counter`,
+`ziranlang/math`). `[modules]` entries without a `source` resolve from the
+registry (pin a `version`, default latest). `publish` uploads every entry
+that has a local source; the root app is never published:
+
+    tools/tao publish examples/two-counters/tao.toml --version 0.1.0
+    tools/tao fetch ziranlang/counter
+
+Publishing authenticates with `TAO_GITEA_TOKEN` or stored Git credentials.
+
 ## Web conversion
 
 Build the standalone converter and convert a compiled bundle:
@@ -79,8 +97,9 @@ architecture.
 
 App metadata (`export const tao = { ... }`) drives platform packaging:
 
-    tools/tao2apk build/counter.tao   # debug-signed installable APK
-    tools/tao2deb build/counter.tao   # Debian archive with native runtime
+    make pkg                          # build build/tao2apk and build/tao2deb
+    build/tao2apk build/counter.tao   # debug-signed installable APK
+    build/tao2deb build/counter.tao   # Debian archive with native runtime
 
 Both build packages from the compiled bundle; neither installs them. See
 [docs/packaging.md](docs/packaging.md) for required metadata, identity

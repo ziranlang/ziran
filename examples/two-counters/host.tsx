@@ -1,4 +1,4 @@
-import Counter from "tao/counter.tao";
+import Counter from "ziranlang/counter.tao";
 
 export default (
   <window title="Two independent counters, one shared library" w={400} h={240}>

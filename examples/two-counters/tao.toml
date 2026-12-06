@@ -2,10 +2,10 @@
 id = "examples/two-counters"
 source = "host.tsx"
 
-[modules."tao/counter"]
+[modules."ziranlang/counter"]
 source = "../../modules/counter/counter.tsx"
 kind = "app"
 
-[modules."tao/math"]
+[modules."ziranlang/math"]
 source = "../../modules/math/math.ts"
 kind = "library"

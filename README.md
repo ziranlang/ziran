@@ -78,7 +78,8 @@ that has a local source; the root app is never published:
     tools/tao publish examples/two-counters/tao.toml --version 0.1.0
     tools/tao fetch ziranlang/counter
 
-Publishing authenticates with `TAO_GITEA_TOKEN` or stored Git credentials.
+Registry access uses `TAO_GITEA_TOKEN`, a package-scoped token in
+`~/.config/tao/registry-token`, or stored Git credentials (read-only).
 
 ## Web conversion
 

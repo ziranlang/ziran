@@ -28,6 +28,12 @@ The owner's replacement project is outside this work.
 - Verify affected app entry points and packaged modules against changed live
   dependencies; a build using an older compiler pin does not establish that.
   Update pins through package commands after upstream milestones are pushed.
+- Resolve the current TSX integration failures before updating those app pins:
+  Shovey and Jungle's desktop source checks reject incomplete native props;
+  Jungle also rejects writes to imported state. Terminal's native build stops
+  on props, native reference/nullability and bigint-index errors. Breeze's
+  complete source check passes with the current compiler, but its artifacts,
+  packaged apps and runtime behavior still need verification.
 - Reconcile the pre-existing checker/linker edits with their bootstrap seeds.
   `make check-bootstrap` currently reports mismatches for `check_statement`,
   `check_expr` and `zx_link`; do not regenerate those seeds into the reduction

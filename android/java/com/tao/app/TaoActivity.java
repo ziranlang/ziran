@@ -208,6 +208,7 @@ public final class TaoActivity extends NativeActivity {
         String[] parts = data[6].split(",");
         String[] flags = data[5].length() == 0 ? new String[0] : data[5].split(",");
         int x, y, w, h, parentId;
+        String[] kids;
         int location[] = new int[2];
         Rect local, screen;
         AccessibilityNodeInfo info;
@@ -247,6 +248,14 @@ public final class TaoActivity extends NativeActivity {
         role = data[1];
         info.setPackageName(getPackageName());
         info.setClassName(classNameFor(role));
+        kids = data[4].length() == 0 ? new String[0] : data[4].split(",");
+        for (String kid : kids) {
+            try {
+                info.addChild(a11yView, Integer.parseInt(kid));
+            } catch (NumberFormatException error) {
+                return null;
+            }
+        }
         info.setContentDescription(data[0]);
         info.setText("text".equals(role) ? data[0] : null);
         info.setBoundsInParent(local);

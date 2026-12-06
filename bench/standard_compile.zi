@@ -15,8 +15,8 @@ using Vectors :: #import "std/vec"
 
 // Build-time samples for one column; Vec views need a named field.
 ColumnSamples :: struct { values: Vec(float64); }
-SETTINGS: [16]string = .["DISPLAY","WAYLAND_DISPLAY","XAUTHORITY","DBUS_SESSION_BUS_ADDRESS",
-    "ZIRAN_PROFILE","ZIRAN_VM_PROFILE","ZIRAN_LEARN=off","CFLAGS=-O2","GOTOOLCHAIN=local",
+SETTINGS: [15]string = .["DISPLAY","WAYLAND_DISPLAY","XAUTHORITY","DBUS_SESSION_BUS_ADDRESS",
+    "ZIRAN_PROFILE","ZIRAN_VM_PROFILE","CFLAGS=-O2","GOTOOLCHAIN=local",
     "GOPROXY=off","GOSUMDB=off","GOWORK=off","GOFLAGS=","GO111MODULE=off","GOMAXPROCS=2","LDFLAGS="];
 Capture :: (command: string) -> (output: string, code: s32) {
     args: [3]string = .["/bin/sh","-ec",command]

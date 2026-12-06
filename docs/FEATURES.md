@@ -41,7 +41,6 @@ forms and target limits are listed under `native.assembly` in the registry.
 The registry is intentionally incremental and does not claim complete
 feature coverage; the language reference is docs/LANGUAGE_DIRECTION.md.
 
-The registry lists only shipped, tested contracts. Roadmap work such as the
-tsgo-based `ts2zi` converter and the `zi2ts` exporter gets registry entries
-only when it ships; until then it is described as
-[planned target state](IMPLEMENTATION_STATUS.md#planned-target-state).
+The registry lists shipped, tested contracts. Maintenance now follows the
+[four-app reduction plan](../plans/four-app-reduction.md); it does not expand
+coverage to complete older language or converter roadmaps.

@@ -48,13 +48,8 @@ See [ZX](ZX.md), [ZIR](ZIR.md) and [architecture](ARCHITECTURE.md).
   use the same path. Explicit `tsconfig.json` projects, import aliases and
   mixed `.zi` modules are supported; classes, unions, async functions and
   JavaScript packages are not yet.
-- `zi2ts` exports checked Ziran to strictly typed TypeScript programs and
-  libraries; see [Export Ziran to TypeScript](USAGE.md#export-ziran-to-typescript).
 - `go2zi` converts a supported Go package into checked Ziran source; see
   [Go source conversion](#go-source-conversion).
-- `c2zi` converts a checked C subset into Ziran source with Clang 18 or newer;
-  `c2go` and `go2c` chain it with the exporters. See
-  [C conversion](USAGE.md#convert-c-source-and-translate-between-c-and-go).
 
 ## Go source conversion
 
@@ -331,30 +326,13 @@ callback profiles requires original checked ABI metadata and preservation of
 cgo pointer checks. For the recognized entry and import adapters, `zi2go`
 regenerates the files it owns from the reconstructed modules.
 
-## Planned target state
+## Current maintenance scope
 
-Not shipped. These are the roadmap targets described in
-[target architecture](ARCHITECTURE.md#target-architecture-roadmap); the
-sections above remain the current contract.
-
-- `ts2zi` with full TypeScript semantics: a complete TypeScript project
-  becomes checked Ziran source, built into `.zx`, native or Wasm output by the
-  ordinary toolchain. See the [TypeScript roadmap](NATIVE_TYPESCRIPT.md#roadmap-full-typescript-projects).
-- `go2zi` for complete Go, including the standard library converted from
-  source, so tsgo itself converts into Ziran. Code converted from Go keeps
-  Go's garbage-collected semantics through a precise tracing collector;
-  native Ziran keeps manual memory management.
-- The round-trip gate for every converter pair: pass-1 semantic
-  equivalence, a pass-2 fixpoint reproducing the source and IR exactly, and
-  bit-identical IR across repeated runs. It runs today in `go_roundtrip` for
-  every Go case and in `c_roundtrip` for the C fixtures marked `fixpoint`.
-  The `zi2ts`/`ts2zi` pair covers scalars, value records, fixed arrays and
-  native-width integers with checked shifts, and native callback arguments,
-  results and aggregate fields, including nested signatures. The remaining C
-  fixtures and general TypeScript runtime still need the full gate.
-  Authored `try` statements also preserve division and remainder zero-divisor
-  `RangeError` completions across modules and native callbacks, including
-  `finally` overrides and error roots that survive collection.
+The active goal is reducing Ziran and Kryon to the requirements of Shovey,
+Inner Breeze, Terminal and Jungle. General Go/C conversion, source-export
+round trips and complete TypeScript semantics are outside that goal. Current
+TSX input remains until app migrations remove its screen and adapter callers.
+See the [reduction plan](../plans/four-app-reduction.md).
 
 ## Language and library reference
 
@@ -379,10 +357,3 @@ Safety is manual by default. `--checks` opts into build-wide runtime checks;
 `#checks` retains bounds checks in selected regions. The instruction engine
 always checks. Generated Go also has its own runtime checks. These mechanisms
 have different coverage; see [checks](USAGE.md#checks).
-
-## Learning
-
-Native builds record a local corpus by default. `ziran learn off` disables
-recording; `ZIRAN_LEARN=off` overrides it for a command. Benchmarks run with
-learning off. C-teacher verification and policy training are offline commands;
-normal builds use the checked-in policy table. See [learning](ZX.md#learning).

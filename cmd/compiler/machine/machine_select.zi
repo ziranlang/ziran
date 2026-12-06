@@ -1,7 +1,6 @@
 using Lir :: #import, file "../ir/lowered_ir.zi";
 using Machine :: #import, file "machine_ir.zi";
 using Vectors :: #import "std/vec"
-#import, file "../learning/learning.zi";
 
 // Instruction-selection facts for one LIR function on x86-64, planned before
 // machine lowering so integer code compares, branches and computes the way a
@@ -498,7 +497,7 @@ MachineSelectPlanBuild :: (plan: *MachineSelectPlan, program: LirProgram, functi
     for at: cast(s64)0..function.blocks.count - 1 {
         plan.dead[at] = plan.threaded[at] > 0 && plan.threaded[at] == plan.incoming[at]
     }
-    Layout(plan, function, enabled && LearningTuningChoice().block_layout == 1)
+    Layout(plan, function, enabled)
     return .None
 }
 

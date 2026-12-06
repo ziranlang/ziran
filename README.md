@@ -23,9 +23,9 @@ The same `check`, `ir`, `build` and `run` workflow handles `.zi`, `.ts` and
 `.tsx` sources together; `ziran ir --project -o build/ir` saves their common
 checked IR. `ts2zi` checks TypeScript with Microsoft's pinned TypeScript Go
 compiler (tsgo) and lowers it to Ziran source; see the
-[native TypeScript subset](docs/NATIVE_TYPESCRIPT.md). Full TypeScript
-semantics through that path is the roadmap's flagship milestone; see the
-[target architecture](docs/ARCHITECTURE.md#target-architecture-roadmap).
+[native TypeScript subset](docs/NATIVE_TYPESCRIPT.md). Maintenance now focuses
+on Shovey, Inner Breeze, Terminal and Jungle; see the
+[reduction plan](plans/four-app-reduction.md).
 
 ```zi
 main :: () { print("Hello, World!\n") }
@@ -35,7 +35,7 @@ main :: () { print("Hello, World!\n") }
 
 Source → ZIR → LIR → optimized LIR → ZX → native (ELF/PE, x86-64/AArch64/ARMv7).
 WebAssembly lowers from verified ZX through `zx2wasm`; C and Go export from ZIR
-through `zi2c` and `zi2go`, and TypeScript through `zi2ts`.
+through `zi2c` and `zi2go`.
 
 | Command | Purpose |
 | --- | --- |
@@ -43,7 +43,6 @@ through `zi2c` and `zi2go`, and TypeScript through `zi2ts`.
 | `build` | Build native output, or select `--target=c`, `go`, `wasm` or `zx`. |
 | `ir` / `inspect` | Save checked `.zir` modules and inspect artifacts. |
 | `bundle` / `run` | Link `.zx` executables and run source or ZX. |
-| `learn` | Control native-build corpus recording and offline C-teacher verification/training. |
 | `fmt` | Format source. |
 | `guide` / `features` / `capabilities` | Query syntax and target limits. |
 | `api` | Query checked public declarations. |

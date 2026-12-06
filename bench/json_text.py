@@ -51,7 +51,6 @@ def build(compiler, samples):
     env = hosts.environment()
     env['PATH'] = str(Path.home() / '.local/bin') + ':' + env['PATH']
     env['ZIRAN_JOBS'] = '1'
-    env['ZIRAN_LEARN'] = 'off'
     # All helpers use the same scrubbed environment, including downstream Go.
     hosts.environment = lambda: env.copy()
     data = {'schema_version': 1, 'revision': hosts.run(['git', 'rev-parse', 'HEAD'], cwd=compiler), 'checks': False, 'learning': 'off', 'host': platform.node() + ' · ' + base.cpu_name(),

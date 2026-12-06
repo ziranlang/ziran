@@ -12,8 +12,8 @@ Stats :: #import "benchmark_statistics";
 using Vectors :: #import "std/vec"
 
 Samples :: struct { values: Vec(float64); failed: bool; diagnostic: string; }
-SETTINGS: [15]string = .["DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "DBUS_SESSION_BUS_ADDRESS",
-    "ZIRAN_PROFILE", "ZIRAN_LEARN=off", "HARMONY_DESKTOP_RECOVERY=0", "CFLAGS=-O2",
+SETTINGS: [14]string = .["DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "DBUS_SESSION_BUS_ADDRESS",
+    "ZIRAN_PROFILE", "HARMONY_DESKTOP_RECOVERY=0", "CFLAGS=-O2",
     "GOTOOLCHAIN=local", "GOPROXY=off", "GOSUMDB=off", "GOWORK=off", "GOFLAGS=",
     "GO111MODULE=off", "GOMAXPROCS=2"];
 

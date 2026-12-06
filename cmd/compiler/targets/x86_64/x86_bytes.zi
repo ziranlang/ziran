@@ -2,8 +2,6 @@
 // (no output buffer) or writes into a buffer sized by a previous measure. Both
 // modes run the same calls, so measured and written sizes agree exactly; no
 // instruction's length depends on a displacement value.
-#import, file "../../learning/learning.zi";
-#import, file "../../learning/learning_policy.zi";
 
 X86Rax :: 0
 X86Rcx :: 1
@@ -285,8 +283,7 @@ X86MultiplyValue :: (writer: *X86Writer, destination: s32, source: s32, value: s
         if destination != source { X86Move(writer, destination, source) }
         return
     }
-    rule := LearningRuleForFactor(value)
-    if LearningRuleEnabled(rule) && rule == .MultiplyScaledAdd && source != X86Rsp {
+    if (value == 2 || value == 3 || value == 5 || value == 9) && source != X86Rsp {
         shift: s32
         if value == 3 { shift = 1 }
         if value == 5 { shift = 2 }
@@ -294,7 +291,7 @@ X86MultiplyValue :: (writer: *X86Writer, destination: s32, source: s32, value: s
         X86Lea(writer, destination, X86Indexed(source, source, 0, shift))
         return
     }
-    if LearningRuleEnabled(rule) && rule == .MultiplyPower && destination == source {
+    if value > 2 && value <= 1073741824 && destination == source {
         power := cast(u64)value
         if (power & (power - 1)) == 0 {
             shift: s32

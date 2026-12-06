@@ -9,8 +9,7 @@ build/bin/ziran run --target=c bench/bench.zi -- --local NAME --validate ...
 ```
 
 `bench/bench.zi` names every driver, gives each the same environment (no
-display or desktop-session variables, no `ZIRAN_PROFILE`, and `ZIRAN_LEARN=off`
-so the learning corpus never records during a benchmark) and refuses to measure
+display or desktop-session variables and no `ZIRAN_PROFILE`) and refuses to measure
 a host benchmark anywhere but the physical host named by `ZIRAN_BENCH_HOST`,
 `alpha` by default. `--local` is for measurement-free modes. A new driver is
 registered in `bench/bench.zi`; `tests/bench_entry.sh` fails while one is not.

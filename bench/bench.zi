@@ -7,8 +7,7 @@
 //     build/bin/ziran run --target=c bench/bench.zi -- check
 //
 // Every benchmark gets the same environment: no display or desktop-session
-// variables, no ZIRAN_PROFILE, and ZIRAN_LEARN=off, so the learning corpus
-// never records while something is measured. A host benchmark measures only
+// variables and no ZIRAN_PROFILE. A host benchmark measures only
 // on a physical host named by ZIRAN_BENCH_HOST (`alpha` by default); `--local`
 // skips that check for measurement-free modes such as `--validate` or
 // `--check`. A device benchmark measures on a phone, and a report reads saved
@@ -42,12 +41,12 @@ Benchmark :: struct {
 
 // A bare name removes the variable from the driver's environment.
 BENCHMARK_LOCK :: "/run/lock/ziran-benchmark.lock";
-BENCH_ENVIRONMENT: [9]string = .["DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "DBUS_SESSION_BUS_ADDRESS",
-    "SESSION_MANAGER", "XDG_SESSION_ID", "XDG_SESSION_TYPE", "ZIRAN_PROFILE", "ZIRAN_LEARN=off"];
+BENCH_ENVIRONMENT: [8]string = .["DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "DBUS_SESSION_BUS_ADDRESS",
+    "SESSION_MANAGER", "XDG_SESSION_ID", "XDG_SESSION_TYPE", "ZIRAN_PROFILE"];
 
 // Files in bench/ that a registered benchmark builds or imports.
-SUPPORT_FILES: [17]string = .["benchmark_host.zi", "bench.zi", "benchmark_statistics.zi", "standard_compile_entry.zi", "standard_cases.zi", "codec_kernels.py", "json_document.zi",
-    "math_sqrt.zi", "native_cache_fixture.zi", "wasm_tier.zi", "c_teacher_assembly.zi", "c_teacher_profile.zi", "c_teacher_rules.zi", "rill_row.zi", "zx_i386_blocks.zi", "zx_aggregate_load.zi", "zx_asm_variant_fixture.zi"];
+SUPPORT_FILES: [15]string = .["benchmark_host.zi", "bench.zi", "benchmark_statistics.zi", "standard_compile_entry.zi", "standard_cases.zi", "codec_kernels.py", "json_document.zi",
+    "math_sqrt.zi", "native_cache_fixture.zi", "wasm_tier.zi", "c_teacher_profile.zi", "rill_row.zi", "zx_i386_blocks.zi", "zx_aggregate_load.zi", "zx_asm_variant_fixture.zi"];
 
 Add :: (list: *Vec(Benchmark), name: string, file: string, runner: Runner, place: Place, summary: string,
     module_path: string = "", compiler_library: bool = false) {
@@ -71,8 +70,6 @@ Registry :: () -> Vec(Benchmark) {
     Add(*list, "standard-compile", "bench/standard_compile.zi", .Ziran, .Host, "complete standard suite builds in C, Go, generated C, native ZX and Wasm")
     Add(*list, "standard-ab", "bench/standard_ab.zi", .Ziran, .Host, "shuffled C and in-process ZX native runners on the standard suite")
     Add(*list, "standard-profile", "bench/standard_profile.zi", .Ziran, .Host, "SIGPROF samples of an in-process standard runner by function")
-    Add(*list, "c-teacher", "bench/c_teacher.zi", .Ziran, .Host, "generated C versus native assembly and SIGPROF")
-    Add(*list, "c-teacher-tune", "bench/c_teacher_tuning.zi", .Ziran, .Host, "offline leaf policies against generated C")
     Add(*list, "compiler-kernels", "bench/compiler_kernel_benchmarks.sh", .Shell, .Host, "timed compiler and codec kernels")
     Add(*list, "compiler-scaling", "bench/compiler_scaling.py", .Python, .Host, "module graphs and generic specialization")
     Add(*list, "cpu-features", "bench/cpu_features.py", .Python, .Host, "CPU-selected assembly against fallbacks")
@@ -178,7 +175,7 @@ Check :: (repo: string, list: []Benchmark) -> s32 {
         }
     }
     probe: [3]string = .["sh", "-c",
-        "test \"$ZIRAN_LEARN\" = off && test -z \"${DISPLAY+set}${WAYLAND_DISPLAY+set}${ZIRAN_PROFILE+set}\""]
+        "test -z \"${DISPLAY+set}${WAYLAND_DISPLAY+set}${ZIRAN_PROFILE+set}\""]
     probe_output, code := Capture(probe[:], repo)
     if code != 0 { print("the shared benchmark environment did not apply: %\n", probe_output); failures += 1 }
     if failures > 0 { return 1 }

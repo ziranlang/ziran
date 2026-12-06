@@ -12,7 +12,6 @@ using Specialize :: #import, file "opt_specialize.zi";
 using Thread :: #import, file "opt_thread.zi";
 using Accumulate :: #import, file "opt_accumulate.zi";
 using Dominators :: #import, file "opt_dom.zi";
-#import, file "../learning/learning.zi";
 
 LirOptProblem :: enum s32 {
     None; Owner; Options; VerifyInput; VerifyPass; Limit; Allocation; Codec
@@ -2114,7 +2113,7 @@ MemberRounds :: (state: *OptState, owner: *LirOptOwner, limits: LirLimits, optio
 #scope_export
 LirOptDefaultOptions :: () -> LirOptOptions {
     return .{fold_constants = true, propagate_copies = true, eliminate_dead = true,
-        simplify_cfg = true, maximum_rounds = 8, inline_leaf_operations = LearningTuningChoice().leaf_operations,
+        simplify_cfg = true, maximum_rounds = 8, inline_leaf_operations = 0,
         inline_calls = 48}
 }
 

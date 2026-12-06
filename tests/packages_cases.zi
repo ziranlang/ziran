@@ -32,7 +32,7 @@ main :: (argc: s32, argv: **u8) -> s32 {
     full_cases := string.["package_resolution", "package_artifacts", "package_templates", "package_override_graph",
         "package_pin", "package_unborn", "package_cache_repair", "package_batch_paths", "package_self_import",
         "package_native_links", "package_transitive_add", "package_bridges", "package_wide_exports", "package_tooling",
-        "package_generated_modules", "package_diagnostics", "package_learn_tuning", "package_learn"]
+        "package_generated_modules", "package_diagnostics"]
     selected := ifx local_only then local_cases[:] else full_cases[:]
     commands: Vec(string)
     for name: selected {

@@ -3,7 +3,7 @@
 Run on Alpha's physical host, from the canonical checkout, through its queue:
 
 ```
-env -u DISPLAY -u WAYLAND_DISPLAY ZIRAN_LEARN=off build-queue -- \
+env -u DISPLAY -u WAYLAND_DISPLAY build-queue -- \
   python3 bench/wasm_tier.py --standard --host-gate --samples 11 \
   --output bench/results/standard/diagnostic.json
 ```

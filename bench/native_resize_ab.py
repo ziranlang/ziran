@@ -35,7 +35,6 @@ def main():
         parser.error('measurement requires physical Alpha')
     if args.output.exists():
         parser.error('output already exists')
-    os.environ['ZIRAN_LEARN'] = 'off'
     env = HostGate.environment(tier.platforms.environment())
     gate = HostGate()
     rng = random.Random(29)

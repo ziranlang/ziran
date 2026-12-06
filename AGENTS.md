@@ -4,6 +4,26 @@ Ziran owns the language, compiler tools, `.zir`, portable `.zx` output,
 standard modules, and runtime. Keep this repository usable for programs that
 do not import a UI library.
 
+## Current maintenance scope
+
+The owner is reducing Ziran and Kryon to support Shovey
+(`waozixyz/games/shovey`), Inner Breeze (`waozixyz/apps/breeze`), Terminal
+(`kryonlabs/terminal`) and Jungle (`waozixyz/learning/jungle`). Keep their
+transitive libraries, build tools, shipped platforms and existing user data
+working. Trace callers before deleting a capability; tests and examples alone
+do not establish a product requirement.
+
+Remove unused features and their commands, build rules, tests and documents
+together. Do not expand converter coverage, the language, target platforms,
+compiler research or self-hosting merely to finish an older roadmap. Preserve
+C generation, ZX application packages and the runtime paths these apps use.
+Keep `ts2zi` and its checking bridge only while retained screens and component
+adapters need them. Do not start a wholesale screen rewrite just to delete the
+frontend; retire it as app migrations remove those callers. See
+`plans/four-app-reduction.md` for the reduction boundaries.
+The owner's separate replacement project is outside this work; do not inspect
+or change it.
+
 ## Layout
 
 - `cmd/` compiler and tools (`ziran`, `zi2c`, `zi2go`, `zi2zx`, `zx2native`,
@@ -37,7 +57,7 @@ do not import a UI library.
 | Which targets and features are supported today? | docs/IMPLEMENTATION_STATUS.md, docs/FEATURES.md |
 | How do packages, projects, and locks work? | docs/PACKAGES.md |
 | How do native TypeScript and TSX sources work? | docs/NATIVE_TYPESCRIPT.md |
-| Can I build a full TypeScript project into `.zx` and Ziran source? | Roadmap, not shipped: docs/NATIVE_TYPESCRIPT.md (Roadmap section), docs/ARCHITECTURE.md (Target architecture) |
+| What TSX and TypeScript scope is being maintained? | docs/NATIVE_TYPESCRIPT.md (Current maintenance scope), plans/four-app-reduction.md |
 | What does the compiler pipeline do? | docs/ARCHITECTURE.md |
 | How do I write Ziran (syntax by example, habits from other languages, std signatures)? | docs/REFERENCE.md (site/llms.txt is generated from it) |
 | What is the language syntax (directives, enums, imports)? | docs/LANGUAGE_DIRECTION.md |

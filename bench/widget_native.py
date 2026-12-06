@@ -38,7 +38,7 @@ def execute(command, cwd=ROOT):
 
 
 def environment():
-    return dict(platforms.environment(), ZIRAN_LEARN='off')
+    return platforms.environment()
 
 
 def prepare(label, project, runtime_label=None, program_label=None):

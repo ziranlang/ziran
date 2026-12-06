@@ -14,6 +14,12 @@
 #define STATE_MAGIC "TAOS"
 #define STATE_VERSION 1
 
+static Bundle *active_bundle;
+
+Bundle *bundle_active(void) {
+    return active_bundle;
+}
+
 void bundle_fatal(const char *fmt, ...) {
     va_list ap;
 
@@ -119,6 +125,7 @@ static int run_loaded(Bundle *cur, Bundle *next, const char *path,
     int x = 0;
     int y = 0;
 
+    active_bundle = cur;
     if (!cur->has_window) {
         bundle_run_handler(cur, EVENT_ENTRY, 0);
         return 0;
@@ -168,6 +175,7 @@ static int run_loaded(Bundle *cur, Bundle *next, const char *path,
                         cur = next;
                         next = t;
                     }
+                    active_bundle = cur;
                     platform_redraw(&cur->scene);
                     fprintf(stderr, "%s: reloaded\n", path);
                     if (path && cur->state_dirty) {

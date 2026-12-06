@@ -134,9 +134,52 @@ static void dump_style(RBuf *r, int id) {
     (void)v;
 }
 
+static const char *const sem_names[SEM_KEY_COUNT] = {
+    "id", "role", "href", "for", "alt", "title", "aria-label",
+    "aria-labelledby", "aria-describedby", "aria-details", "aria-disabled",
+    "aria-checked", "aria-expanded", "aria-selected", "aria-required",
+    "aria-hidden", "aria-controls", "aria-owns", "aria-activedescendant",
+    "value", "placeholder", "name", "type", "target", "rel", "lang",
+    "level", "valuenow", "valuemin", "valuemax", "valuetext", "live",
+    "current", "pressed", "orientation", "readonly", "disabled", "checked",
+    "required"
+};
+
+static void dump_sem(RBuf *r) {
+    int count = rdu8(r);
+
+    for (int i = 0; i < count && r->ok; i++) {
+        int key = rdu8(r), type = rdu8(r);
+        if (key < 0 || key >= SEM_KEY_COUNT) {
+            r->ok = 0;
+            return;
+        }
+        if (type == SEM_STRING) {
+            char value[256];
+            rdstr(r, value, sizeof value);
+            printf(" %s=\"%s\"", sem_names[key], value);
+        } else if (type == SEM_BOOL) {
+            printf(" %s=%s", sem_names[key], rdu8(r) ? "true" : "false");
+        } else if (type == SEM_INT) {
+            printf(" %s=%d", sem_names[key], (int)rdu32(r));
+        } else if (type == SEM_CODE) {
+            int len = rdu16(r);
+            printf(" %s.code=[", sem_names[key]);
+            for (int j = 0; j < len && r->ok; j++)
+                printf("%s%02x", j ? " " : "", rdu8(r));
+            printf("]");
+        } else {
+            r->ok = 0;
+            return;
+        }
+    }
+}
+
+static void dump_child(RBuf *r, int depth);
+
 static void dump_elem(RBuf *r, int depth) {
     int rectag = rdu8(r);
-    int id, style_id, ns, ev, nk;
+    int id, style_id, ns, ev, sem_tag, nk;
     char text[256];
 
     if (!r->ok || rectag != REC_ELEM) {
@@ -163,10 +206,41 @@ static void dump_elem(RBuf *r, int depth) {
         for (int i = 0; i < wl; i++) (void)rdu8(r);
         printf(" when=%d", wl);
     }
+    sem_tag = rdu8(r);
+    if (sem_tag == REC_SEM) dump_sem(r);
+    else if (sem_tag != 0) r->ok = 0;
     nk = rdu16(r);
     printf(" kids=%d\n", nk);
     if (!r->ok) return;
-    for (int i = 0; i < nk; i++) dump_elem(r, depth + 1);
+    for (int i = 0; i < nk; i++) dump_child(r, depth + 1);
+}
+
+static void dump_child(RBuf *r, int depth) {
+    int rectag = rdu8(r);
+    int style_id, ns;
+    char text[256];
+
+    if (!r->ok) return;
+    if (rectag == REC_ELEM) {
+        r->p--;
+        dump_elem(r, depth);
+        return;
+    }
+    if (rectag != REC_TEXT) {
+        r->ok = 0;
+        return;
+    }
+    style_id = rdu16(r);
+    rdstr(r, text, sizeof text);
+    ns = rdu8(r);
+    indent(depth);
+    printf("TEXT style=%d\"%s\"", style_id, text);
+    if (ns) {
+        printf(" slots=[");
+        for (int i = 0; i < ns; i++) printf("%s%u", i ? "," : "", rdu8(r));
+        printf("]");
+    }
+    printf("\n");
 }
 
 static int read_file(const char *file, unsigned char *buf, size_t cap, size_t *len) {
@@ -224,6 +298,9 @@ int dump_file(const char *file) {
             } else if (tag == REC_ELEM) {
                 r.p--;
                 dump_elem(&r, 0);
+            } else if (tag == REC_TEXT) {
+                r.p--;
+                dump_child(&r, 0);
             } else if (tag == REC_STATE) {
                 int slot = rdu8(&r);
                 int init = (int)rdu32(&r);

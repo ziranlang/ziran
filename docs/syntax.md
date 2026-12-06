@@ -65,8 +65,9 @@ The full tag set and defaults live in `src/elements.h`, shared by the packer
 and runtime. It covers HTML document/semantic blocks, headings, text and inline
 tags, links, lists, tables, form controls, and media.
 
-- Inline tags are flattened into their block's text.
-- `button` is an intrinsic box with `onClick`.
+- Inline tags keep source-order semantic children; native paint still uses the
+  block's compact flattened text.
+- `button` is an intrinsic box with `onClick`; links also accept `onClick`.
 - `tr` lays its children horizontally; `td`/`th` are cells.
 - `img`, `input`, `textarea`, `select`, media elements render as placeholder
   boxes; `input`/`textarea` show their `value` attribute.
@@ -82,6 +83,33 @@ There is no `text` element; use block or inline HTML tags.
 - `onClick`: handler name on `button`
 - `className`: classes matched against CSS rules
 - `style`: inline CSS declarations, applied after stylesheet rules
+
+### Accessibility and semantics
+
+The packer preserves meaningful element kinds and semantic attributes in the
+bundle. Default roles follow tags: links, buttons, labels, images, inputs and
+text areas, headings, lists, list items, tables, rows, cells, progress and
+meter elements. An explicit `role` overrides the default.
+
+Supported attributes include `id`, `href`, `for` (or `htmlFor`), `alt`,
+`title`, `value`, `placeholder`, `name`, `type`, `role`, and standard ARIA
+names/relationships/states: `aria-label`, `aria-labelledby`,
+`aria-describedby`, `aria-details`, `aria-controls`, `aria-owns`,
+`aria-activedescendant`, `aria-hidden`, `aria-live`, `aria-current`,
+`aria-pressed`, `aria-orientation`, `aria-level`, `aria-valuetext`,
+`aria-valuenow`, `aria-valuemin`, `aria-valuemax`, and the boolean states.
+Existing short aliases such as `live` are accepted.
+
+Boolean attributes may be literal values or expressions of state
+(`aria-disabled={active}`, `aria-required={!ready}`); the accessibility tree
+re-evaluates them after every handler. `label for="input-id"` names that
+input, and `aria-labelledby` names an element from another element's content.
+
+```tsx
+<p id="status" aria-live="polite">saved {ready}</p>
+<a href="#save" role="button" aria-disabled={!ready}
+   aria-labelledby="status" onClick={save}>save</a>
+```
 
 ## CSS
 

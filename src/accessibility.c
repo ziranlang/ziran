@@ -1,0 +1,351 @@
+#include <stdio.h>
+#include <string.h>
+
+#include "accessibility.h"
+#include "elements.h"
+
+static const char *const tag_names[] = {
+#define X(name, kind, margin, padding, size) #name,
+    ELEMENTS(X)
+#undef X
+};
+
+static const unsigned char elem_kinds[] = {
+#define X(name, kind, margin, padding, size) kind,
+    ELEMENTS(X)
+#undef X
+};
+
+static A11yNode tree[BUNDLE_MAX_NODE + 1];
+static int tree_count;
+static int tree_revision = 1;
+static int focused_id;
+static char valuepool[BUNDLE_MAX_NODE + 1][32];
+static char textpool[BUNDLE_MAX_NODE + 1][256];
+static char labelledpool[BUNDLE_MAX_NODE + 1][256];
+
+static const char *tag_name(int tag) {
+    return tag >= 1 && tag <= (int)(sizeof tag_names / sizeof tag_names[0])
+        ? tag_names[tag - 1] : "unknown";
+}
+
+static const SemAttr *sem_find(const Node *n, int key) {
+    for (int i = 0; i < n->nsem; i++)
+        if (n->sem[i].key == key) return &n->sem[i];
+    return NULL;
+}
+
+static int sem_bool(Bundle *b, const Node *n, int key, int dflt) {
+    const SemAttr *a = sem_find(n, key);
+
+    if (!a) return dflt;
+    if (a->type == SEM_BOOL) return a->int_value;
+    if (a->type == SEM_INT) return a->int_value != 0;
+    if (a->type == SEM_CODE)
+        return bundle_eval(b, b->whenpool + a->code_off, a->code_len);
+    return dflt;
+}
+
+static long sem_int(Bundle *b, const Node *n, int key, long dflt) {
+    const SemAttr *a = sem_find(n, key);
+
+    if (!a) return dflt;
+    if (a->type == SEM_INT || a->type == SEM_BOOL) return a->int_value;
+    if (a->type == SEM_CODE)
+        return bundle_eval(b, b->whenpool + a->code_off, a->code_len);
+    return dflt;
+}
+
+static const char *sem_str(const Node *n, int key) {
+    const SemAttr *a = sem_find(n, key);
+    return a && a->type == SEM_STRING ? a->str : NULL;
+}
+
+static int sem_exists(const Node *n, int key) {
+    return sem_find(n, key) != NULL;
+}
+
+static const char *default_role(const Node *n) {
+    const char *tag = tag_name(n->tag);
+
+    if (n->kind == NODE_TEXT) return "text";
+    if (!strcmp(tag, "a")) return "link";
+    if (!strcmp(tag, "button")) return "button";
+    if (!strcmp(tag, "label")) return "label";
+    if (!strcmp(tag, "img")) return "image";
+    if (!strcmp(tag, "input") || !strcmp(tag, "textarea") ||
+        !strcmp(tag, "select")) return "textbox";
+    if (!strcmp(tag, "h1") || !strcmp(tag, "h2") || !strcmp(tag, "h3") ||
+        !strcmp(tag, "h4") || !strcmp(tag, "h5") || !strcmp(tag, "h6"))
+        return "heading";
+    if (!strcmp(tag, "ul") || !strcmp(tag, "ol") || !strcmp(tag, "menu"))
+        return "list";
+    if (!strcmp(tag, "li")) return "listitem";
+    if (!strcmp(tag, "table")) return "table";
+    if (!strcmp(tag, "tr")) return "row";
+    if (!strcmp(tag, "td") || !strcmp(tag, "th")) return "cell";
+    if (!strcmp(tag, "progress")) return "progressbar";
+    if (!strcmp(tag, "meter")) return "meter";
+    if (!strcmp(tag, "nav")) return "navigation";
+    if (!strcmp(tag, "main")) return "main";
+    return "group";
+}
+
+static int intrinsic_text_node(const Node *n) {
+    const char *tag = tag_name(n->tag);
+
+    return n->kind != NODE_TEXT &&
+           (elem_kinds[n->tag - 1] == ELEM_INLINE ||
+            elem_kinds[n->tag - 1] == ELEM_BUTTON ||
+            elem_kinds[n->tag - 1] == ELEM_INPUT ||
+            !strcmp(tag, "meter") || !strcmp(tag, "progress"));
+}
+
+static int visible(Bundle *b, const Node *n) {
+    const TaoStyle *st = &b->style[n->style_id];
+
+    if (n->kind == NODE_TEXT) return 1;
+    if (!bundle_tag_valid(n->tag)) return 0;
+    if (elem_kinds[n->tag - 1] == ELEM_NONE) return 0;
+    if (sem_bool(b, n, SEM_ARIA_HIDDEN, 0)) return 0;
+    if ((st->flags & STYLE_DISPLAY) && st->display == STYLE_DISPLAY_NONE)
+        return 0;
+    if (n->when_len && !bundle_eval(b, b->whenpool + n->when_off, n->when_len))
+        return 0;
+    return 1;
+}
+
+static const char *format_a11y_text(Bundle *b, const Node *src, int id) {
+    char *out = textpool[id];
+    size_t used = 0;
+    int slot = 0;
+
+    for (const char *s = src->text; *s && used < sizeof textpool[0] - 1; s++) {
+        if (*s != '%') {
+            out[used++] = *s;
+            continue;
+        }
+        if (s[1] == '%') {
+            out[used++] = '%';
+            s++;
+            continue;
+        }
+        if (s[1] == 'd' && slot < src->nslots) {
+            int width = snprintf(out + used, sizeof textpool[0] - used, "%d",
+                                 b->state[src->slots[slot++]]);
+            if (width < 0) return src->text;
+            if ((size_t)width >= sizeof textpool[0] - used)
+                used = sizeof textpool[0] - 1;
+            else
+                used += (size_t)width;
+            s++;
+            continue;
+        }
+        out[used++] = '%';
+    }
+    out[used] = 0;
+    return out;
+}
+
+static int add_node(int parent, int x, int y, int w, int h) {
+    A11yNode *n;
+
+    if (tree_count >= (int)(sizeof tree / sizeof tree[0])) return -1;
+    n = &tree[tree_count];
+    memset(n, 0, sizeof *n);
+    n->id = tree_count;
+    n->parent = parent;
+    n->x = x;
+    n->y = y;
+    n->w = w;
+    n->h = h;
+    if (parent >= 0 && parent < tree_count &&
+        tree[parent].nkids < BUNDLE_MAX_KIDS)
+        tree[parent].kids[tree[parent].nkids++] = tree_count;
+    return tree_count++;
+}
+
+static void fill_node(Bundle *b, A11yNode *out, const Node *src) {
+    const char *name;
+
+    out->role = sem_str(src, SEM_ROLE);
+    if (!out->role) out->role = default_role(src);
+    out->id_attr = sem_str(src, SEM_ID);
+    out->value = sem_str(src, SEM_VALUE);
+    out->placeholder = sem_str(src, SEM_PLACEHOLDER);
+    out->labelledby = sem_str(src, SEM_ARIA_LABELLEDBY);
+    out->describedby = sem_str(src, SEM_ARIA_DESCRIBEDBY);
+    out->controls = sem_str(src, SEM_ARIA_CONTROLS);
+    out->owns = sem_str(src, SEM_ARIA_OWNS);
+    out->for_id = sem_str(src, SEM_FOR);
+    out->live = sem_str(src, SEM_LIVE);
+    out->current = sem_str(src, SEM_CURRENT);
+    out->orientation = sem_str(src, SEM_ORIENTATION);
+
+    name = sem_str(src, SEM_ARIA_LABEL);
+    if (!name) name = sem_str(src, SEM_ALT);
+    if (!name) name = sem_str(src, SEM_TITLE);
+    if (!name && src->text &&
+        (src->kind == NODE_TEXT || intrinsic_text_node(src) ||
+         !src->nkids || src->nslots))
+        name = src->kind == NODE_TEXT || src->nslots
+            ? format_a11y_text(b, src, out->id) : src->text;
+    if (!name && src->kind == NODE_TEXT) name = src->text;
+    out->name = name;
+    if (!out->value && (out->role && (!strcmp(out->role, "progressbar") ||
+                                      !strcmp(out->role, "meter")))) {
+        snprintf(valuepool[out->id], sizeof valuepool[0], "%ld",
+                 sem_int(b, src, SEM_VALUENOW, 0));
+        out->value = valuepool[out->id];
+    }
+
+    if (sem_bool(b, src, SEM_ARIA_DISABLED, 0) ||
+        sem_bool(b, src, SEM_DISABLED, 0)) out->flags |= A11Y_DISABLED;
+    if (sem_bool(b, src, SEM_ARIA_CHECKED, 0) ||
+        sem_bool(b, src, SEM_CHECKED, 0)) out->flags |= A11Y_CHECKED;
+    if (sem_bool(b, src, SEM_ARIA_EXPANDED, 0)) out->flags |= A11Y_EXPANDED;
+    if (sem_exists(src, SEM_ARIA_EXPANDED)) out->flags |= A11Y_EXPANDABLE;
+    if (sem_bool(b, src, SEM_ARIA_SELECTED, 0)) out->flags |= A11Y_SELECTED;
+    if (sem_bool(b, src, SEM_ARIA_REQUIRED, 0) ||
+        sem_bool(b, src, SEM_REQUIRED, 0)) out->flags |= A11Y_REQUIRED;
+    if (sem_bool(b, src, SEM_READONLY, 0)) out->flags |= A11Y_READONLY;
+    if (out->live) out->flags |= A11Y_LIVE;
+    if (out->click_event != 255) {
+        out->flags |= A11Y_CLICKABLE | A11Y_FOCUSABLE;
+    }
+    if (out->role && (!strcmp(out->role, "button") ||
+                      !strcmp(out->role, "link") ||
+                      !strcmp(out->role, "textbox"))) {
+        out->flags |= A11Y_FOCUSABLE;
+    }
+    if (out->id == focused_id && (out->flags & A11Y_FOCUSABLE))
+        out->flags |= A11Y_FOCUSED;
+}
+
+static void collect_label(const A11yNode *n, char *out, size_t size,
+                          int *used) {
+    if (!n || !n->name || !*n->name) return;
+    *used += snprintf(out + *used, size - (size_t)*used, "%s%s",
+                      *used ? " " : "", n->name);
+    if ((size_t)*used >= size) {
+        out[size - 1] = 0;
+        *used = (int)size - 1;
+        return;
+    }
+    for (int i = 0; i < n->nkids; i++)
+        collect_label(tao_a11y_node(n->kids[i]), out, size, used);
+}
+
+static void build_node(Bundle *b, int idx, int parent, int ax, int ay,
+                       int aw, int ah) {
+    Node *src = &b->node[idx];
+    int id;
+    int x = ax, y = ay, w = aw, h = ah;
+
+    if (!visible(b, src)) return;
+    if (src->kind == NODE_ELEMENT) {
+        x = src->x;
+        y = src->y;
+        w = src->w;
+        h = src->h;
+        if (w <= 0 || h <= 0) {
+            x = ax;
+            y = ay;
+            w = aw;
+            h = ah;
+        }
+    }
+    id = add_node(parent, x, y, w, h);
+    if (id < 0) return;
+    tree[id].click_event = src->event;
+    tree[id].click_arg = src->arg;
+    fill_node(b, &tree[id], src);
+
+    for (int i = 0; i < src->nkids; i++)
+        build_node(b, src->kids[i], id, x, y, w, h);
+}
+
+void tao_a11y_layout_changed(void) {
+    tree_revision++;
+}
+
+int tao_a11y_revision(void) {
+    return tree_revision;
+}
+
+int tao_a11y_build(Bundle *b) {
+    int requested_focus = focused_id;
+
+    if (!b || !b->has_window) return -1;
+    tree_count = 0;
+    add_node(-1, 0, 0, b->scene.w, b->scene.h);
+    tree[0].role = "window";
+    tree[0].name = b->scene.title;
+    tree[0].flags = A11Y_FOCUSED | A11Y_FOCUSABLE;
+    for (int i = 0; i < b->nrootkids; i++)
+        build_node(b, b->rootkids[i], 0, 0, 0, b->scene.w, b->scene.h);
+
+    /* ARIA labelledby overrides element content; native labels provide the
+     * accessible name for otherwise unnamed controls. */
+    for (int i = 0; i < tree_count; i++) {
+        if (!tree[i].labelledby) continue;
+        for (int j = 0; j < tree_count; j++) {
+            if (tree[j].id_attr && !strcmp(tree[i].labelledby, tree[j].id_attr) &&
+                (tree[j].name || tree[j].nkids)) {
+                if (!tree[j].name) {
+                    int used = 0;
+
+                    labelledpool[j][0] = 0;
+                    for (int k = 0; k < tree[j].nkids; k++)
+                        collect_label(tao_a11y_node(tree[j].kids[k]),
+                                      labelledpool[j], sizeof labelledpool[0],
+                                      &used);
+                    if (!used) break;
+                    tree[j].name = labelledpool[j];
+                }
+                tree[i].name = tree[j].name;
+                break;
+            }
+        }
+    }
+    for (int i = 0; i < tree_count; i++) {
+        if (tree[i].name || !tree[i].id_attr) continue;
+        for (int j = 0; j < tree_count; j++) {
+            if (tree[j].for_id && tree[j].name &&
+                !strcmp(tree[i].id_attr, tree[j].for_id)) {
+                tree[i].name = tree[j].name;
+                break;
+            }
+        }
+    }
+    focused_id = requested_focus >= 0 && requested_focus < tree_count
+        ? requested_focus : 0;
+    if (!(tree[focused_id].flags & A11Y_FOCUSABLE)) focused_id = 0;
+    return 0;
+}
+
+int tao_a11y_count(void) {
+    return tree_count;
+}
+
+const A11yNode *tao_a11y_node(int id) {
+    return id >= 0 && id < tree_count ? &tree[id] : NULL;
+}
+
+int tao_a11y_focus(void) {
+    return focused_id;
+}
+
+int tao_a11y_set_focus(int id) {
+    if (id < 0 || id >= tree_count) return 0;
+    if (!(tree[id].flags & A11Y_FOCUSABLE)) return 0;
+    focused_id = id;
+    tree_revision++;
+    return 1;
+}
+
+int tao_a11y_clear_focus(void) {
+    focused_id = 0;
+    tree_revision++;
+    return 1;
+}

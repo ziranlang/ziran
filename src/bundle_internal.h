@@ -7,6 +7,16 @@
 #include "bundle_format.h"
 
 typedef struct {
+    unsigned char key;
+    unsigned char type;
+    const char *str;
+    int code_off;
+    int code_len;
+    int int_value;
+} SemAttr;
+
+typedef struct {
+    int kind;
     int tag;
     int style_id;
     char *text;
@@ -19,6 +29,8 @@ typedef struct {
     int nkids;
     int kids[BUNDLE_MAX_KIDS];
     int x, y, w, h;
+    SemAttr sem[BUNDLE_MAX_SEM];
+    int nsem;
 } Node;
 
 typedef struct {
@@ -51,6 +63,7 @@ typedef struct {
 } Bundle;
 
 void bundle_fatal(const char *fmt, ...);
+Bundle *bundle_active(void);
 int bundle_tag_valid(int tag);
 int bundle_read_memory(Bundle *b, const unsigned char *data, size_t len);
 int bundle_eval(Bundle *b, const unsigned char *code, int len);

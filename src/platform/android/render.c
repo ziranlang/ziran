@@ -8,9 +8,9 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "font8x8.h"
-#include "platform.h"
-#include "platform/android.h"
+#include "platform/font8x8.h"
+#include "../../platform.h"
+#include "platform/android/platform.h"
 
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, "tao", __VA_ARGS__)
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, "tao", __VA_ARGS__)
@@ -200,6 +200,12 @@ void platform_android_set_app(struct android_app *app) {
     app_state = app;
     app->onAppCmd = on_app_cmd;
     app->onInputEvent = on_input;
+}
+
+void platform_android_a11y_transform(int *scale, int *x, int *y) {
+    if (scale) *scale = scene_scale;
+    if (x) *x = off_x;
+    if (y) *y = off_y;
 }
 
 int platform_open(const App *a) {

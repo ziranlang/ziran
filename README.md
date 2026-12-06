@@ -3,8 +3,9 @@
 A tiny app runtime. Apps are written as **TSX-style modules** and compiled by
 `tools/pack` into **tao bundles**. Styling is compile-time CSS resolved by
 the packer. Sources without a `<window>` are headless scripts that still
-bundle to `.tao`. The C runtime lays out and paints a node tree over X11 or
-Android NativeActivity, and runs script bundles without a display.
+bundle to `.tao` format v2. The C runtime lays out and paints a node tree over
+X11 or Android, exposes a virtual Android accessibility tree, and runs script
+bundles without a display.
 
 ## Layout
 
@@ -17,8 +18,10 @@ Android NativeActivity, and runs script bundles without a display.
   - `layout.c` — block layout, text wrapping, paint-scene generation
   - `vm.c` — handler bytecode VM
   - `main.c` — CLI (bundle only)
-  - `platform.h` / `platform/x11.c` — X11 backend, font/color caches, text measurement
-  - `platform/android.c`, `main_android.c` — NativeActivity backend and asset loader
+  - `accessibility.c/h` — virtual accessibility tree and ARIA semantics
+  - `platform.h` / `platform/x11/` — X11 backend, font/color caches, text measurement
+  - `platform/android/` — activity backend, renderer and Android accessibility bridge
+  - `platform/posix/` — shared POSIX helpers
 - `tools/pack/pack.c` — TSX parser and bundle emitter
 - `tools/pack/dump.c` — bundle dumper
 - `tools/tao2web/` — standalone `.tao` to HTML/CSS/JavaScript converter
@@ -62,17 +65,18 @@ Build the standalone converter and convert a compiled bundle:
     make tao2web bundle
     build/tao2web build/counter.tao -o build/web
 
-Serve `build/web` over HTTP. The initial content is emitted as HTML; a small
-browser runtime attaches state and events to existing DOM nodes when needed.
-See [docs/web.md](docs/web.md) for output, architecture and the v1 format's
-semantic limitations.
+Serve `build/web` over HTTP. The converter consumes the shared v2 semantic/text
+records and emits HTML with a small browser runtime for state and events. See
+[docs/web.md](docs/web.md) for output and architecture.
 
 ## Android
 
-The Android backend is a NativeActivity with software RGBA rendering and an
-embedded 8x8 bitmap font. The bundle is read from the APK asset `app.tao`;
-hot reload is desktop-only. Both `armeabi-v7a` and `arm64-v8a` libraries are
-built.
+The Android backend is `com.tao.app.TaoActivity` with software RGBA rendering
+and an embedded 8x8 bitmap font. The bundle is read from the APK asset
+`app.tao`; hot reload is desktop-only. Both `armeabi-v7a` and `arm64-v8a`
+libraries are built. The activity publishes a virtual accessibility tree with
+names, roles, values, bounds, state, focus and click actions, and emits
+change notifications when state or layout changes.
 
     make android          # build android/build/tao.apk
     make android-install  # install on the attached adb device
@@ -86,8 +90,9 @@ example with `./android/build.sh build examples/hello.tsx`.
 `src/elements.h` is the single element registry shared by the packer and the
 runtime. It covers the HTML tag set (div, p, headings, span, button, links,
 lists, tables, form controls, media, semantic blocks, and inline tags) with a
-kind and default margin/padding/font size per tag. Inline tags are flattened
-into their block's text.
+kind and default margin/padding/font size per tag. Native paint flattens text
+for compact drawing, while v2 records preserve inline elements, source-order
+text, ARIA metadata and relationships for accessibility and conversion.
 
 Attributes: `margin`, `padding`, `width`, `height`, `bg`, `color`,
 `font-size`, `className`, `style`, `onClick`, `value` (input). Layout is

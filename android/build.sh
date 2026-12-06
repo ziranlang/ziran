@@ -26,7 +26,7 @@ mkdir -p android/build/assets
 build/pack "$APP" -o android/build/assets/app.tao
 
 CFLAGS="-O2 -fPIC -std=gnu11 -Wall -Wextra -Wno-unused-parameter -Isrc -I$NDK/sources/android/native_app_glue"
-SOURCES="src/main_android.c src/bundle.c src/bundle_read.c src/layout.c src/vm.c src/platform/android.c"
+SOURCES="src/platform/android/main.c src/bundle.c src/bundle_read.c src/layout.c src/accessibility.c src/vm.c src/platform/android/render.c src/platform/android/accessibility.c"
 GLUE=$NDK/sources/android/native_app_glue/android_native_app_glue.c
 
 for abi in armeabi-v7a arm64-v8a; do
@@ -41,6 +41,13 @@ for abi in armeabi-v7a arm64-v8a; do
         -o "$out/libtao.so" $SOURCES "$GLUE" -landroid -llog -lm
 done
 
+rm -rf android/build/classes android/build/dex
+mkdir -p android/build/classes android/build/dex
+find android/java -type f -name '*.java' >android/build/java-sources
+javac -classpath "$JAR" -d android/build/classes @android/build/java-sources
+"$BT/d8" --release --min-api 21 --lib "$JAR" \
+    --output android/build/dex $(find android/build/classes -type f -name '*.class')
+
 rm -rf android/build/apk
 mkdir -p android/build/apk/lib/armeabi-v7a android/build/apk/lib/arm64-v8a
 cp android/build/libs/armeabi-v7a/libtao.so android/build/apk/lib/armeabi-v7a/
@@ -52,6 +59,8 @@ cp android/build/libs/arm64-v8a/libtao.so android/build/apk/lib/arm64-v8a/
     -A android/build/assets \
     --min-sdk-version 21 --target-sdk-version 35 \
     --version-code 1 --version-name 0.1
+
+(cd android/build/dex && zip -q ../tao-unsigned.apk classes.dex)
 
 (cd android/build/apk && zip -q -r ../tao-unsigned.apk lib)
 
@@ -83,5 +92,5 @@ test -n "$SERIAL" || { echo "no adb device attached" >&2; exit 1; }
 adb -s "$SERIAL" install -r -t android/build/tao.apk
 if [ "$MODE" = run ]; then
     adb -s "$SERIAL" shell am force-stop com.tao.app
-    adb -s "$SERIAL" shell am start -n com.tao.app/android.app.NativeActivity
+    adb -s "$SERIAL" shell am start -n com.tao.app/com.tao.app.TaoActivity
 fi

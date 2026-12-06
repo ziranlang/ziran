@@ -2,7 +2,7 @@
   "compilerOptions": {
     "target": "ES2022",
     "module": "ESNext",
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "jsx": "preserve",
     "strict": true,
     "noEmit": true,
@@ -10,5 +10,5 @@
     "lib": ["ES2022"],
     "types": []
   },
-  "include": ["examples/**/*.ts", "examples/**/*.tsx", "apps/habits/**/*.tsx", "types/**/*.d.ts"]
+  "include": ["examples/*.ts", "examples/*.tsx", "apps/habits/**/*.tsx", "types/**/*.d.ts"]
 }

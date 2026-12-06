@@ -5,8 +5,8 @@ LDFLAGS ?= -s -Wl,--gc-sections -Wl,--as-needed
 LDLIBS ?= -lX11
 
 BIN := build/app-x11
-SRCS := src/main.c src/bundle.c src/bundle_read.c src/layout.c src/vm.c src/platform/x11.c
-HDRS := src/app.h src/platform.h src/bundle.h src/bundle_internal.h src/bundle_format.h src/bundle_bytes.h src/elements.h
+SRCS := src/main.c src/bundle.c src/bundle_read.c src/layout.c src/accessibility.c src/vm.c src/platform/x11/platform.c
+HDRS := src/app.h src/platform.h src/bundle.h src/bundle_internal.h src/bundle_format.h src/bundle_bytes.h src/elements.h src/accessibility.h
 
 PACK := build/pack
 PACK_SRCS := tools/pack/pack.c tools/pack/css.c tools/pack/dump.c
@@ -17,6 +17,7 @@ WEB_SRCS := tools/tao2web/main.c src/bundle_read.c src/vm.c
 
 BENCH := build/tao-bench
 BENCH_SRCS := bench/tao_bench.c src/bundle.c src/bundle_read.c src/layout.c src/vm.c
+BENCH_SRCS += src/accessibility.c
 
 all: $(BIN) $(PACK)
 

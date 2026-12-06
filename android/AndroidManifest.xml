@@ -6,14 +6,13 @@
 
     <application
         android:label="tao"
-        android:hasCode="false"
         android:allowBackup="false"
         android:debuggable="true"
         android:extractNativeLibs="true"
         android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen">
 
         <activity
-            android:name="android.app.NativeActivity"
+            android:name="com.tao.app.TaoActivity"
             android:exported="true"
             android:screenOrientation="sensorLandscape"
             android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|uiMode">

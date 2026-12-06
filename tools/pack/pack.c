@@ -466,9 +466,19 @@ typedef struct {
     Expr *val;
 } Attr;
 
+typedef struct {
+    unsigned char key;
+    unsigned char type;
+    const char *str;
+    int code_off;
+    int code_len;
+    int int_value;
+} PackSem;
+
 typedef struct Node Node;
 struct Node {
     int kind;
+    int out_kind;
     const char *name;
     Attr attrs[MAX_ATTR];
     int nattrs;
@@ -476,6 +486,10 @@ struct Node {
     int nkids;
     const char *text;
     Expr *expr;
+    PackSem sem[BUNDLE_MAX_SEM];
+    int nsem;
+    unsigned char slots[BUNDLE_MAX_SLOTS];
+    int nslots;
 };
 
 static Node nodepool[MAX_NODE];
@@ -1145,6 +1159,8 @@ static int eval_const(Expr *e, Scope *sc, long *out) {
         }
         return 0;
     case EX_ID:
+        if (!strcmp(e->str, "true")) { *out = 1; return 1; }
+        if (!strcmp(e->str, "false")) { *out = 0; return 1; }
         if (sc) {
             for (int i = 0; i < sc->comp->nprops; i++)
                 if (strcmp(sc->comp->props[i].name, e->str) == 0)
@@ -1668,10 +1684,193 @@ static void emit_handler(Handler *h, Scope *sc, int event) {
     for (int i = 0; i < c.len; i++) hput8(c.code[i]);
 }
 
+static const char *eval_str(Expr *e, Scope *sc);
+
+static unsigned char sem_code[8192];
+static size_t sem_code_used;
+
+static void add_sem_str(Node *n, int key, const char *value) {
+    PackSem *a;
+
+    if (!value) return;
+    for (int i = 0; i < n->nsem; i++)
+        if (n->sem[i].key == key) return;
+    if (n->nsem >= BUNDLE_MAX_SEM) die("too many semantic attributes");
+    a = &n->sem[n->nsem++];
+    memset(a, 0, sizeof *a);
+    a->key = (unsigned char)key;
+    a->type = SEM_STRING;
+    a->str = value;
+}
+
+static void add_sem_int(Node *n, int key, long value) {
+    PackSem *a;
+
+    for (int i = 0; i < n->nsem; i++)
+        if (n->sem[i].key == key) return;
+    if (n->nsem >= BUNDLE_MAX_SEM) die("too many semantic attributes");
+    a = &n->sem[n->nsem++];
+    memset(a, 0, sizeof *a);
+    a->key = (unsigned char)key;
+    a->type = SEM_INT;
+    a->int_value = (int)value;
+}
+
+static void add_sem_bool_value(Node *n, int key, int value) {
+    PackSem *a;
+
+    for (int i = 0; i < n->nsem; i++)
+        if (n->sem[i].key == key) return;
+    if (n->nsem >= BUNDLE_MAX_SEM) die("too many semantic attributes");
+    a = &n->sem[n->nsem++];
+    memset(a, 0, sizeof *a);
+    a->key = (unsigned char)key;
+    a->type = SEM_BOOL;
+    a->int_value = value ? 1 : 0;
+}
+
+static void add_sem_expr(Node *n, int key, int type, Expr *e, Scope *sc) {
+    Code c;
+    PackSem *a;
+
+    if (n->nsem >= BUNDLE_MAX_SEM) die("too many semantic attributes");
+    memset(&c, 0, sizeof c);
+    emit_expr(&c, e, sc, NULL, NULL, 0);
+    if (c.len + 1 > (int)sizeof c.code) die("semantic expression too large");
+    c.code[c.len++] = OP_END;
+    if (sem_code_used + (size_t)c.len > sizeof sem_code)
+        die("semantic expression pool exhausted");
+    a = &n->sem[n->nsem++];
+    memset(a, 0, sizeof *a);
+    a->key = (unsigned char)key;
+    a->type = (unsigned char)type;
+    a->code_off = (int)sem_code_used;
+    a->code_len = c.len;
+    memcpy(sem_code + sem_code_used, c.code, (size_t)c.len);
+    sem_code_used += (size_t)c.len;
+}
+
+static void add_sem_bool(Node *n, int key, Expr *e, Scope *sc) {
+    long value;
+
+    if (!e) return;
+    if (e->kind == EX_STR) {
+        if (!strcasecmp(e->str, "true")) value = 1;
+        else if (!strcasecmp(e->str, "false")) value = 0;
+        else die("semantic boolean %s must be true or false", e->str);
+        add_sem_bool_value(n, key, value != 0);
+        return;
+    }
+    if (eval_const(e, sc, &value)) {
+        add_sem_bool_value(n, key, value != 0);
+        return;
+    }
+    add_sem_expr(n, key, SEM_CODE, e, sc);
+}
+
+static void add_sem_number(Node *n, int key, Expr *e, Scope *sc) {
+    long value;
+
+    if (!e) return;
+    if (eval_const(e, sc, &value)) add_sem_int(n, key, value);
+    else add_sem_expr(n, key, SEM_CODE, e, sc);
+}
+
+static void collect_semantic(Node *n, Scope *sc) {
+    static const char *const strings[] = {
+        "id", "role", "href", "for", "alt", "title", "aria-label",
+        "aria-labelledby", "aria-describedby", "aria-details", "aria-controls",
+        "aria-owns", "aria-activedescendant", "value", "placeholder", "name",
+        "type", "target", "rel", "lang", "valuetext", "live", "current",
+        "pressed", "orientation", "aria-valuetext", "aria-live",
+        "aria-current", "aria-pressed", "aria-orientation", "aria-level"
+    };
+    static const int string_keys[] = {
+        SEM_ID, SEM_ROLE, SEM_HREF, SEM_FOR, SEM_ALT, SEM_TITLE,
+        SEM_ARIA_LABEL, SEM_ARIA_LABELLEDBY, SEM_ARIA_DESCRIBEDBY,
+        SEM_ARIA_DETAILS, SEM_ARIA_CONTROLS, SEM_ARIA_OWNS,
+        SEM_ARIA_ACTIVEDESCENDANT, SEM_VALUE, SEM_PLACEHOLDER, SEM_NAME,
+        SEM_TYPE, SEM_TARGET, SEM_REL, SEM_LANG, SEM_VALUETEXT, SEM_LIVE,
+        SEM_CURRENT, SEM_PRESSED, SEM_ORIENTATION, SEM_VALUETEXT, SEM_LIVE,
+        SEM_CURRENT, SEM_PRESSED, SEM_ORIENTATION, SEM_LEVEL
+    };
+    static const char *const booleans[] = {
+        "aria-disabled", "aria-checked", "aria-expanded", "aria-selected",
+        "aria-required", "aria-hidden", "readonly", "disabled", "checked",
+        "required"
+    };
+    static const int boolean_keys[] = {
+        SEM_ARIA_DISABLED, SEM_ARIA_CHECKED, SEM_ARIA_EXPANDED,
+        SEM_ARIA_SELECTED, SEM_ARIA_REQUIRED, SEM_ARIA_HIDDEN,
+        SEM_READONLY, SEM_DISABLED, SEM_CHECKED, SEM_REQUIRED
+    };
+
+    for (int i = 0; i < (int)(sizeof strings / sizeof strings[0]); i++) {
+        Expr *e = attr(n, strings[i]);
+        const char *s;
+        if (!e) continue;
+        s = eval_str(e, sc);
+        if (!s) die("semantic attribute %s is not a string", strings[i]);
+        add_sem_str(n, string_keys[i], s);
+    }
+    for (int i = 0; i < (int)(sizeof booleans / sizeof booleans[0]); i++)
+        add_sem_bool(n, boolean_keys[i], attr(n, booleans[i]), sc);
+    add_sem_number(n, SEM_LEVEL, attr(n, "level"), sc);
+    add_sem_number(n, SEM_VALUENOW, attr(n, "aria-valuenow"), sc);
+    add_sem_number(n, SEM_VALUEMIN, attr(n, "aria-valuemin"), sc);
+    add_sem_number(n, SEM_VALUEMAX, attr(n, "aria-valuemax"), sc);
+}
+
 typedef struct {
     Node *node;
     Scope *scope;
 } Ref;
+
+static int eval_const(Expr *e, Scope *sc, long *out);
+static int state_slot(Scope *sc, const char *name);
+static const char *eval_str(Expr *e, Scope *sc);
+
+static Node *semantic_text_node(Node *source, Scope *sc) {
+    Node *n;
+    char buf[1024];
+    int m = 0;
+    int slot = -1;
+    long value;
+    const char *s;
+
+    n = new_node(ND_TEXT);
+    n->kind = ND_TEXT;
+    n->out_kind = NODE_TEXT;
+    if (source->kind == ND_TEXT) {
+        for (const char *q = source->text; *q; q++) {
+            if (*q == '%' && m < (int)sizeof buf - 2) buf[m++] = '%';
+            if (m < (int)sizeof buf - 1) buf[m++] = *q;
+        }
+    } else {
+        Expr *e = source->expr;
+        if ((s = eval_str(e, sc))) {
+            for (const char *q = s; *q; q++) {
+                if (*q == '%' && m < (int)sizeof buf - 2) buf[m++] = '%';
+                if (m < (int)sizeof buf - 1) buf[m++] = *q;
+            }
+        } else if (e->kind == EX_ID && (slot = state_slot(sc, e->str)) >= 0) {
+            if (m + 2 >= (int)sizeof buf) die("semantic text too long");
+            buf[m++] = '%';
+            buf[m++] = 'd';
+            if (n->nslots >= BUNDLE_MAX_SLOTS) die("too many semantic text slots");
+            n->slots[n->nslots++] = (unsigned char)slot;
+        } else if (eval_const(e, sc, &value)) {
+            int w = snprintf(buf + m, sizeof buf - (size_t)m, "%ld", value);
+            if (w < 0 || w >= (int)sizeof buf - m) die("semantic text too long");
+            m += w;
+        } else {
+            die("unsupported semantic text expression");
+        }
+    }
+    buf[m] = 0;
+    n->text = intern(buf, m);
+    return n;
+}
 
 static Scope scopepool[128];
 static int nscope;
@@ -1713,7 +1912,7 @@ static void expand_node(Node *node, Scope *sc, Ref *out, int *count, int max) {
 
     id = tag_id(node->name);
     if (id) {
-        if (tag_is_inline(id) || tag_is_none(id)) return;
+        if (tag_is_none(id)) return;
         if (*count >= max) die("too many children");
         out[*count].node = node;
         out[*count].scope = sc;
@@ -1738,8 +1937,14 @@ static int collect_children(Node *n, Scope *sc, Ref *out, int max) {
     int count = 0;
 
     for (int i = 0; i < n->nkids; i++)
-        if (n->kids[i]->kind == ND_ELEM)
+        if (n->kids[i]->kind == ND_TEXT || n->kids[i]->kind == ND_EXPR) {
+            if (count >= max) die("too many children");
+            out[count].node = semantic_text_node(n->kids[i], sc);
+            out[count].scope = sc;
+            count++;
+        } else if (n->kids[i]->kind == ND_ELEM) {
             expand_node(n->kids[i], sc, out, &count, max);
+        }
     return count;
 }
 
@@ -1855,6 +2060,16 @@ static void apply_direct_style(Node *n, TaoStyle *st) {
     }
 }
 
+static void emit_text_node(Node *n) {
+    if (emitted_nodes >= BUNDLE_MAX_NODE) die("too many nodes");
+    emitted_nodes++;
+    put8(REC_TEXT);
+    put16(0);
+    putstr(n->text);
+    put8(n->nslots);
+    for (int i = 0; i < n->nslots; i++) put8(n->slots[i]);
+}
+
 static void emit_node(Node *n, Scope *sc, const CssNode *parent) {
     int id = tag_id(n->name);
     int kind;
@@ -1903,7 +2118,7 @@ static void emit_node(Node *n, Scope *sc, const CssNode *parent) {
         }
     }
 
-    if (kind == ELEM_BUTTON) {
+    if (kind == ELEM_BUTTON || tag_is_inline(id)) {
         Expr *oc = attr(n, "onClick");
         if (oc) {
             int hi = -1;
@@ -1928,10 +2143,12 @@ static void emit_node(Node *n, Scope *sc, const CssNode *parent) {
             event = next_event++;
             emit_handler(sc->comp->handlers[hi], sc, event);
         }
-    } else if (kind != ELEM_BR && kind != ELEM_HR &&
-               kind != ELEM_IMG && kind != ELEM_INPUT) {
-        nk = collect_children(n, sc, refs, BUNDLE_MAX_KIDS);
     }
+
+    if (kind != ELEM_BR && kind != ELEM_HR)
+        nk = collect_children(n, sc, refs, BUNDLE_MAX_KIDS);
+
+    collect_semantic(n, sc);
 
     {
         Expr *w = attr(n, "when");
@@ -1963,9 +2180,29 @@ static void emit_node(Node *n, Scope *sc, const CssNode *parent) {
         put16(wlen);
         for (int i = 0; i < wlen; i++) put8(wcode[i]);
     }
+    put8(n->nsem ? REC_SEM : 0);
+    if (n->nsem) {
+        put8(n->nsem);
+        for (int i = 0; i < n->nsem; i++) {
+            PackSem *a = &n->sem[i];
+            put8(a->key);
+            put8(a->type);
+            if (a->type == SEM_STRING) putstr(a->str);
+            else if (a->type == SEM_BOOL) put8(a->int_value);
+            else if (a->type == SEM_INT) put32((u32)a->int_value);
+            else {
+                put16(a->code_len);
+                for (int j = 0; j < a->code_len; j++)
+                    put8(sem_code[a->code_off + j]);
+            }
+        }
+    }
     put16(nk);
     for (int i = 0; i < nk; i++)
-        emit_node(refs[i].node, refs[i].scope, &me);
+        if (refs[i].node->out_kind == NODE_TEXT)
+            emit_text_node(refs[i].node);
+        else
+            emit_node(refs[i].node, refs[i].scope, &me);
     emit_depth--;
 }
 
@@ -2025,7 +2262,10 @@ static void emit_root(void) {
 
     nk = collect_children(r, NULL, refs, BUNDLE_MAX_KIDS);
     for (int i = 0; i < nk; i++)
-        emit_node(refs[i].node, refs[i].scope, &win);
+        if (refs[i].node->out_kind == NODE_TEXT)
+            emit_text_node(refs[i].node);
+        else
+            emit_node(refs[i].node, refs[i].scope, &win);
 }
 
 static void build_bundle(void) {

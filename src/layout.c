@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "bundle_internal.h"
+#include "accessibility.h"
 #include "elements.h"
 #include "platform.h"
 
@@ -427,6 +428,11 @@ static int layout_node(Bundle *b, int idx, int x, int y, int avail,
         !bundle_eval(b, b->whenpool + n->when_off, n->when_len))
         return y;
 
+    /* Inline markup and semantic text are already represented by the parent's
+     * flattened text; keep them out of the paint scene while retaining the
+     * bundle's accessibility order. */
+    if (n->kind == NODE_TEXT || elem_kind(n->tag) == ELEM_INLINE) return y;
+
     elem_defaults(n->tag, &dm, &dp, &ds);
     if (st->flags & STYLE_MARGIN) {
         mt = st->margin[0];
@@ -455,6 +461,7 @@ static int layout_node(Bundle *b, int idx, int x, int y, int avail,
     size = (st->flags & STYLE_SIZE) ? st->size : (ds ? ds : inh_size);
     color = (st->flags & STYLE_COLOR) ? st->color : inh_color;
     kind = elem_kind(n->tag);
+
     fixed_h = resolve_height(st);
 
     if (kind == ELEM_NONE ||
@@ -594,6 +601,7 @@ void bundle_layout_all(Bundle *b) {
     b->scene.nbutton = 0;
     b->scene.nrect = 0;
     b->nlines = 0;
+    tao_a11y_layout_changed();
     for (int i = 0; i < b->nrootkids; i++)
         y = layout_node(b, b->rootkids[i], 0, y, b->scene.w, 0xFFFFFF, 16);
 }

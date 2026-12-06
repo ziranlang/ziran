@@ -5,7 +5,7 @@
 #include <sys/types.h>
 
 #include "bundle.h"
-#include "platform/android.h"
+#include "platform/android/platform.h"
 
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, "tao", __VA_ARGS__)
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, "tao", __VA_ARGS__)

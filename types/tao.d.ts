@@ -2,6 +2,10 @@ declare module "tao" {
   export function useState<T>(
     initial: T
   ): [T, (value: T | ((prev: T) => T)) => void];
+  export function useData<T>(
+    key: string,
+    initial: T
+  ): [T, (value: T) => void];
   export function useStateArray(n: number): number[];
   export function today(): number;
   export function print(...args: unknown[]): void;
@@ -13,7 +17,52 @@ declare module "*.css";
 declare namespace JSX {
   interface Element {}
 
+  interface TaoAttributes {
+    id?: string;
+    role?: string;
+    href?: string;
+    for?: string;
+    htmlFor?: string;
+    alt?: string;
+    title?: string;
+    value?: string | number;
+    placeholder?: string;
+    name?: string;
+    type?: string;
+    target?: string;
+    rel?: string;
+    lang?: string;
+    level?: number;
+    "aria-label"?: string;
+    "aria-labelledby"?: string;
+    "aria-describedby"?: string;
+    "aria-details"?: string;
+    "aria-controls"?: string;
+    "aria-owns"?: string;
+    "aria-activedescendant"?: string;
+    "aria-valuetext"?: string;
+    "aria-valuenow"?: number;
+    "aria-valuemin"?: number;
+    "aria-valuemax"?: number;
+    "aria-live"?: "polite" | "assertive" | "off";
+    "aria-current"?: boolean | string;
+    "aria-pressed"?: boolean | "mixed";
+    "aria-orientation"?: "horizontal" | "vertical";
+    "aria-disabled"?: boolean;
+    "aria-checked"?: boolean | "mixed";
+    "aria-expanded"?: boolean;
+    "aria-selected"?: boolean;
+    "aria-required"?: boolean;
+    "aria-hidden"?: boolean;
+    readonly?: boolean;
+    disabled?: boolean;
+    checked?: boolean;
+    required?: boolean;
+    children?: unknown;
+    [attr: string]: any;
+  }
+
   interface IntrinsicElements {
-    [tag: string]: { [attr: string]: any; children?: unknown };
+    [tag: string]: TaoAttributes;
   }
 }

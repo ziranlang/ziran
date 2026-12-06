@@ -117,8 +117,92 @@ static const char *rdstr(Bundle *b, const unsigned char *d, size_t n, size_t *p)
     return s;
 }
 
-static int parse_elem(Bundle *b, const unsigned char *d, size_t n, size_t *p, int depth) {
-    int rectag, tag, style_id, idx, v;
+static int parse_sem(Bundle *b, const unsigned char *d, size_t n, size_t *p,
+                     Node *e) {
+    int count, key, type, len, v;
+
+    if (!rd8(d, n, p, &count) || count > BUNDLE_MAX_SEM) return -1;
+    e->nsem = count;
+    for (int i = 0; i < count; i++) {
+        SemAttr *a = &e->sem[i];
+
+        if (!rd8(d, n, p, &key) || key >= SEM_KEY_COUNT ||
+            !rd8(d, n, p, &type) || type > SEM_CODE) return -1;
+        a->key = (unsigned char)key;
+        a->type = (unsigned char)type;
+        if (type == SEM_STRING) {
+            a->str = rdstr(b, d, n, p);
+            if (!a->str) return -1;
+        } else if (type == SEM_BOOL) {
+            if (!rd8(d, n, p, &v) || v > 1) return -1;
+            a->int_value = v;
+        } else if (type == SEM_INT) {
+            unsigned long iv;
+            if (!rd32(d, n, p, &iv)) return -1;
+            a->int_value = (int)iv;
+        } else {
+            if (!rd16(d, n, p, &len) || len < 0 || len > BUNDLE_MAX_CODE ||
+                b->when_used + (size_t)len > sizeof b->whenpool ||
+                *p + (size_t)len > n) return -1;
+            a->code_off = (int)b->when_used;
+            a->code_len = len;
+            memcpy(b->whenpool + b->when_used, d + *p, (size_t)len);
+            b->when_used += (size_t)len;
+            *p += (size_t)len;
+        }
+    }
+    return 0;
+}
+
+static int parse_elem(Bundle *b, const unsigned char *d, size_t n, size_t *p,
+                      int depth);
+static int parse_child(Bundle *b, const unsigned char *d, size_t n,
+                       size_t *p, int depth);
+
+static int parse_text(Bundle *b, const unsigned char *d, size_t n, size_t *p) {
+    int idx, style_id, v, nslots;
+    Node *e;
+    char *text;
+
+    if (b->nnode >= BUNDLE_MAX_NODE) return -1;
+    idx = b->nnode++;
+    e = &b->node[idx];
+    memset(e, 0, sizeof *e);
+    e->kind = NODE_TEXT;
+    e->event = 255;
+    if (!rd16(d, n, p, &style_id) || style_id >= BUNDLE_MAX_STYLE) return -1;
+    e->style_id = style_id;
+    text = (char *)rdstr(b, d, n, p);
+    if (!text) return -1;
+    e->text = text;
+    if (!rd8(d, n, p, &nslots) || nslots > BUNDLE_MAX_SLOTS) return -1;
+    e->nslots = nslots;
+    for (int i = 0; i < nslots; i++) {
+        if (!rd8(d, n, p, &v)) return -1;
+        e->slots[i] = (unsigned char)v;
+    }
+    return idx;
+}
+
+static int parse_child(Bundle *b, const unsigned char *d, size_t n,
+                       size_t *p, int depth) {
+    int rectag;
+
+    if (depth >= BUNDLE_MAX_DEPTH) return -1;
+    if (!rd8(d, n, p, &rectag)) return -1;
+    if (rectag == REC_TEXT) {
+        return parse_text(b, d, n, p);
+    }
+    if (rectag == REC_ELEM) {
+        (*p)--;
+        return parse_elem(b, d, n, p, depth);
+    }
+    return -1;
+}
+
+static int parse_elem(Bundle *b, const unsigned char *d, size_t n, size_t *p,
+                      int depth) {
+    int rectag, tag, style_id, idx, v, sem_tag;
     Node *e;
     char *text;
     int nslots, nkids;
@@ -131,6 +215,7 @@ static int parse_elem(Bundle *b, const unsigned char *d, size_t n, size_t *p, in
     idx = b->nnode++;
     e = &b->node[idx];
     memset(e, 0, sizeof *e);
+    e->kind = NODE_ELEMENT;
     e->tag = tag;
     e->style_id = style_id;
     e->event = 255;
@@ -166,10 +251,15 @@ static int parse_elem(Bundle *b, const unsigned char *d, size_t n, size_t *p, in
         *p += (size_t)wl;
     }
 
+    if (!rd8(d, n, p, &sem_tag)) return -1;
+    if (sem_tag == REC_SEM) {
+        if (parse_sem(b, d, n, p, e) < 0) return -1;
+    } else if (sem_tag != 0) return -1;
+
     if (!rd16(d, n, p, &nkids) || nkids > BUNDLE_MAX_KIDS) return -1;
     e->nkids = nkids;
     for (int i = 0; i < nkids; i++) {
-        int kid = parse_elem(b, d, n, p, depth + 1);
+        int kid = parse_child(b, d, n, p, depth + 1);
         if (kid < 0) return -1;
         e->kids[i] = kid;
     }
@@ -192,7 +282,8 @@ int bundle_read_memory(Bundle *b, const unsigned char *d, size_t n) {
         if (tag == REC_END) {
             if (!seen) return -1;
             for (int i = 0; i < b->nnode; i++)
-                if (b->node[i].style_id >= b->nstyle) return -1;
+                if (b->node[i].kind == NODE_ELEMENT &&
+                    b->node[i].style_id >= b->nstyle) return -1;
             return 0;
         }
         if (tag == REC_WINDOW) {
@@ -213,6 +304,14 @@ int bundle_read_memory(Bundle *b, const unsigned char *d, size_t n) {
             int idx;
             p--;
             idx = parse_elem(b, d, n, &p, 0);
+            if (idx < 0) return -1;
+            if (b->nrootkids >= BUNDLE_MAX_KIDS) return -1;
+            b->rootkids[b->nrootkids++] = idx;
+            seen = 1;
+        } else if (tag == REC_TEXT) {
+            int idx;
+            p--;
+            idx = parse_text(b, d, n, &p);
             if (idx < 0) return -1;
             if (b->nrootkids >= BUNDLE_MAX_KIDS) return -1;
             b->rootkids[b->nrootkids++] = idx;

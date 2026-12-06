@@ -10,7 +10,7 @@ Little-endian.
 
 ```
 "TAO1"            4 bytes magic
-u8 version        1
+u8 version        2
 u8 reserved[3]    zero
 records...         tag-prefixed
 0xFF              end
@@ -21,11 +21,15 @@ records...         tag-prefixed
 | tag | record | payload |
 |---|---|---|
 | 0x02 | WINDOW | u16 w, u16 h, u32 bg, str title |
-| 0x03 | ELEM | u8 tag, u16 style id, str text, u8 nslots, slots..., u8 event, u8 has_when, [u16 len, code], u16 nchildren, children... |
+| 0x03 | ELEM | u8 tag, u16 style id, str text, u8 nslots, slots..., u8 event, u8 has_arg, [u32 arg], u8 has_when, [u16 len, code], u8 sem_tag, [SEM], u16 nchildren, children... |
 | 0x05 | STATE | u8 slot, i32 initial |
 | 0x06 | HANDLER | u8 event, u16 len, code |
 | 0x07 | STYLE | u16 flags, fields per flag (see below) |
 | 0x08 | ARRAY | u16 base slot, u16 count |
+| 0x09 | SEM | u8 count, attributes... |
+| 0x0A | TEXT | u16 style id, str text, u8 nslots, u8 slots[nslots] |
+| 0x0B | APP_ID | reserved for module coordination; not emitted yet |
+| 0x0C | MODULE | reserved for module coordination; not emitted yet |
 | 0xFF | END | — |
 
 Strings are `u16 length` followed by bytes.
@@ -38,14 +42,49 @@ carry a WINDOW.
 ### ELEM
 
 `u8 tag`, `u16 style id`, `str text`, `u8 nslots`, `u8 slots[nslots]`,
-`u8 event`, `u8 has_when`, `u16 nchildren`, then children as nested ELEM
-records (pre-order). `text` is a printf-style string with `%d` for each slot
-and `%%` for a literal percent. `event` is 255 when there is no click
-handler. After the event byte: `u8 has_arg`, then when 1 a `u32` click
-argument (the handler parameter, pushed by `OP_ARG`); then `u8 has_when`,
-then when 1 a `u16 len` and `len` bytes of `when` bytecode — the runtime
-evaluates it before layout and hides the element and its subtree while it
-evaluates to zero.
+`u8 event`, `u8 has_arg`, then when 1 a `u32` click argument (the handler
+parameter, pushed by `OP_ARG`); then `u8 has_when`, then when 1 a `u16 len`
+and `len` bytes of `when` bytecode; then a semantic tag byte; then
+`u16 nchildren` and pre-order children. `text` is the compact native paint
+string with `%d` for each slot and `%%` for a literal percent. `event` is 255
+when there is no click handler. The runtime evaluates `when` before layout
+and hides the element and its subtree while it evaluates to zero.
+
+Children are either ELEM or TEXT records. TEXT preserves literal source text
+and dynamic expression nodes in source order; it has no event, semantic
+metadata, or children. ELEM additionally preserves semantic inline elements
+such as links and labels. Layout paints the parent's flattened `text`; the
+semantic tree traverses the actual child records without painting them twice.
+
+### SEM attributes
+
+A non-zero SEM tag is followed by `u8 count` (at most 16). Each attribute is
+`u8 key`, `u8 type`, then a typed value:
+
+| type | value |
+|---|---|
+| 0 STRING | str |
+| 1 BOOL | u8 0 or 1 |
+| 2 INT | u32 (interpreted as i32) |
+| 3 CODE | u16 len, handler bytecode; evaluated as a boolean/int when read |
+
+Keys are the ordered enum in `src/bundle_format.h`: identity and relations
+(`id`, `role`, `href`, `for`, `alt`, `title`, `aria-label`,
+`aria-labelledby`, `aria-describedby`, `aria-details`, `aria-controls`,
+`aria-owns`, `aria-activedescendant`), control values (`value`,
+`placeholder`, `name`, `type`, `target`, `rel`, `lang`, range value fields),
+naming/state (`aria-valuetext`, `live`, `current`, `pressed`, `orientation`),
+and booleans (`aria-disabled`, `aria-checked`, `aria-expanded`,
+`aria-selected`, `aria-required`, `aria-hidden`, `readonly`, `disabled`,
+`checked`, `required`). This compact representation keeps the meaningful
+inline element and its attributes instead of flattening it into paint text.
+
+The accessibility model infers roles from tags (`a` to link, `label` to
+label, headings, lists/tables/forms, etc.); an explicit `role` wins. Boolean
+state expressions are evaluated with current state, so `aria-disabled`,
+`aria-expanded`, and similar attributes update after handlers run. Names,
+relationships, values, bounds, focus, actions and live regions are exposed by
+the native accessibility bridge described in `src/accessibility.h`.
 
 ### STYLE records
 

@@ -2,7 +2,7 @@
 #define BUNDLE_FORMAT_H
 
 #define BUNDLE_MAGIC "TAO1"
-#define BUNDLE_VERSION 1
+#define BUNDLE_VERSION 2
 
 enum {
     REC_WINDOW = 0x02,
@@ -11,7 +11,67 @@ enum {
     REC_HANDLER = 0x06,
     REC_STYLE = 0x07,
     REC_ARRAY = 0x08,
+    REC_SEM = 0x09,
+    REC_TEXT = 0x0A,
+    /* Reserved for app identity and module metadata coordination. */
+    REC_APP_ID = 0x0B,
+    REC_MODULE = 0x0C,
     REC_END = 0xFF,
+};
+
+enum {
+    SEM_ID = 0,
+    SEM_ROLE,
+    SEM_HREF,
+    SEM_FOR,
+    SEM_ALT,
+    SEM_TITLE,
+    SEM_ARIA_LABEL,
+    SEM_ARIA_LABELLEDBY,
+    SEM_ARIA_DESCRIBEDBY,
+    SEM_ARIA_DETAILS,
+    SEM_ARIA_DISABLED,
+    SEM_ARIA_CHECKED,
+    SEM_ARIA_EXPANDED,
+    SEM_ARIA_SELECTED,
+    SEM_ARIA_REQUIRED,
+    SEM_ARIA_HIDDEN,
+    SEM_ARIA_CONTROLS,
+    SEM_ARIA_OWNS,
+    SEM_ARIA_ACTIVEDESCENDANT,
+    SEM_VALUE,
+    SEM_PLACEHOLDER,
+    SEM_NAME,
+    SEM_TYPE,
+    SEM_TARGET,
+    SEM_REL,
+    SEM_LANG,
+    SEM_LEVEL,
+    SEM_VALUENOW,
+    SEM_VALUEMIN,
+    SEM_VALUEMAX,
+    SEM_VALUETEXT,
+    SEM_LIVE,
+    SEM_CURRENT,
+    SEM_PRESSED,
+    SEM_ORIENTATION,
+    SEM_READONLY,
+    SEM_DISABLED,
+    SEM_CHECKED,
+    SEM_REQUIRED,
+    SEM_KEY_COUNT
+};
+
+enum {
+    SEM_STRING = 0,
+    SEM_BOOL,
+    SEM_INT,
+    SEM_CODE
+};
+
+enum {
+    NODE_ELEMENT = 0,
+    NODE_TEXT = 1,
 };
 
 enum {
@@ -123,8 +183,9 @@ enum {
 };
 
 enum {
-    BUNDLE_MAX_NODE = 256,
-    BUNDLE_MAX_KIDS = 32,
+    BUNDLE_MAX_NODE = 512,
+    BUNDLE_MAX_KIDS = 64,
+    BUNDLE_MAX_SEM = 16,
     BUNDLE_MAX_STATE = 256,
     BUNDLE_MAX_HANDLERS = 255,
     BUNDLE_MAX_CODE = 256,

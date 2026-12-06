@@ -808,6 +808,31 @@ static void apply_prop(const char *prop, const char *value, Style *style,
             goto bad;
         style->size = (unsigned char)n;
         style->flags |= STYLE_SIZE;
+    } else if (strcasecmp(p, "font-family") == 0) {
+        css_font_family(style, v);
+    } else if (strcasecmp(p, "font-weight") == 0) {
+        if (strcmp(v, "bold") == 0) {
+            style->weight = 1;
+            style->flags |= STYLE_WEIGHT;
+        } else if (strcmp(v, "normal") == 0) {
+            style->weight = 0;
+            style->flags |= STYLE_WEIGHT;
+        } else {
+            int n = atoi(v);
+            if (n < 100 || n > 900) goto bad;
+            style->weight = n >= 600 ? 1 : 0;
+            style->flags |= STYLE_WEIGHT;
+        }
+    } else if (strcasecmp(p, "font-style") == 0) {
+        if (strcmp(v, "italic") == 0 || strcmp(v, "oblique") == 0) {
+            style->italic = 1;
+            style->flags |= STYLE_ITALIC;
+        } else if (strcmp(v, "normal") == 0) {
+            style->italic = 0;
+            style->flags |= STYLE_ITALIC;
+        } else {
+            goto bad;
+        }
     } else if (strcasecmp(p, "display") == 0) {
         if (strcasecmp(v, "block") == 0) style->display = STYLE_DISPLAY_BLOCK;
         else if (strcasecmp(v, "flex") == 0) style->display = STYLE_DISPLAY_FLEX;

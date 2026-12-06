@@ -2,7 +2,8 @@ CC ?= cc
 CPPFLAGS ?= -Isrc
 CFLAGS ?= -std=gnu11 -Os -Wall -Wextra -ffunction-sections -fdata-sections
 LDFLAGS ?= -s -Wl,--gc-sections -Wl,--as-needed
-LDLIBS ?= -lX11 -lsqlite3
+LDLIBS ?= -lX11 -lXft -lfontconfig -lsqlite3
+CPPFLAGS += $(shell pkg-config --cflags xft 2>/dev/null)
 SQLITE_HOME ?= $(HOME)/.local/sqlite3
 comma := ,
 CPPFLAGS += $(if $(wildcard $(SQLITE_HOME)/include/sqlite3.h),-I$(SQLITE_HOME)/include)

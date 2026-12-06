@@ -35,11 +35,18 @@ static int text_scale(int size) {
     return 4;
 }
 
-int platform_text_width(int size, const char *s) {
+int platform_text_width(int font, int size, int weight, int italic,
+                        const char *s) {
+    (void)font;
+    (void)weight;
+    (void)italic;
     return (int)strlen(s) * 8 * text_scale(size);
 }
 
-int platform_text_height(int size) {
+int platform_text_height(int font, int size, int weight, int italic) {
+    (void)font;
+    (void)weight;
+    (void)italic;
     return 8 * text_scale(size);
 }
 

@@ -8,12 +8,16 @@
 typedef struct AppText {
     char *text;
     int x, y, size;
+    int font;
+    unsigned char weight, italic;
     unsigned long color;
 } AppText;
 
 typedef struct AppButton {
     int x, y, w, h;
     int size;
+    int font;
+    unsigned char weight, italic;
     unsigned long color;
     char *label;
     int event;
@@ -44,6 +48,9 @@ typedef struct App {
     AppButton button[MAX_BUTTON];
     int nrect;
     AppRect rect[MAX_RECT];
+    int nfontstacks;
+    int fontstack_len[64];
+    char fontstacks[64][8][64];
 } App;
 
 #endif

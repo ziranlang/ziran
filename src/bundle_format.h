@@ -3,7 +3,7 @@
 
 #define ZX_IMAGE_EXTENSION "zx"
 #define ZX_APP_MAGIC "ZX01"
-#define ZX_APP_VERSION 4
+#define ZX_APP_VERSION 5
 #define ZX_LIBRARY_MAGIC "ZXL1"
 #define ZX_LIBRARY_VERSION 1
 
@@ -15,6 +15,9 @@ enum {
 
 /* Per-handler string scratch registers. */
 #define BUNDLE_SREGS 64
+#define BUNDLE_MAX_FONTSTACKS 64
+#define BUNDLE_MAX_FONTFAM 8
+#define BUNDLE_FONTNAME 64
 
 enum {
     REC_WINDOW = 0x02,
@@ -31,6 +34,7 @@ enum {
     REC_IMPORT = 0x0C,
     REC_ARRAY_S = 0x10,
     REC_STRPOOL = 0x11,
+    REC_FONTS = 0x12,
     REC_EXPORT = 0x0D,
     REC_META = 0x0E,
     REC_ASSET = 0x0F,
@@ -118,6 +122,9 @@ enum {
     STYLE_RADIUS = 1 << 13,
     STYLE_BORDER = 1 << 14,
     STYLE_BORDER_COLOR = 1 << 15,
+    STYLE_FONT = 1 << 16,
+    STYLE_WEIGHT = 1 << 17,
+    STYLE_ITALIC = 1 << 18,
 };
 
 enum {
@@ -162,8 +169,11 @@ typedef struct {
     unsigned long bg;
     unsigned long color;
     unsigned long border_color;
-    unsigned short flags;
+    unsigned int flags;
     unsigned char size;
+    unsigned char font;
+    unsigned char weight;
+    unsigned char italic;
     unsigned char width_mode;
     unsigned char height_mode;
     unsigned char display;

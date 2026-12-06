@@ -18,7 +18,8 @@ int platform_poll(int timeout_ms, int *x, int *y,
                    unsigned long *keysym, char *text, int textcap);
 void platform_close(void);
 
-int platform_text_width(int size, const char *s);
-int platform_text_height(int size);
+int platform_text_width(int font, int size, int weight, int italic,
+                        const char *s);
+int platform_text_height(int font, int size, int weight, int italic);
 
 #endif

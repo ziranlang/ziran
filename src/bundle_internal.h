@@ -94,6 +94,9 @@ typedef struct Bundle {
     int drag_active;
     int state_dirty;
     Style style[BUNDLE_MAX_STYLE];
+    int nfontstacks;
+    int fontstack_len[BUNDLE_MAX_FONTSTACKS];
+    char fontstacks[BUNDLE_MAX_FONTSTACKS][BUNDLE_MAX_FONTFAM][BUNDLE_FONTNAME];
     int nstyle;
     unsigned char whenpool[BUNDLE_MAX_WHEN];
     size_t when_used;

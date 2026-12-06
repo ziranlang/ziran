@@ -82,13 +82,16 @@ static int read_style(Bundle *b, const unsigned char *d, size_t n, size_t *p) {
     if (b->nstyle >= BUNDLE_MAX_STYLE) return -1;
     s = &b->style[b->nstyle++];
     memset(s, 0, sizeof *s);
-    if (!rd16(d, n, p, &flags)) return -1;
-    if (flags & ~(STYLE_MARGIN | STYLE_PADDING | STYLE_WIDTH | STYLE_HEIGHT |
+    unsigned long f32;
+    if (!rd32(d, n, p, &f32)) return -1;
+    flags = (int)f32;
+    if (flags & ~(int)(STYLE_MARGIN | STYLE_PADDING | STYLE_WIDTH | STYLE_HEIGHT |
                   STYLE_BG | STYLE_COLOR | STYLE_SIZE | STYLE_DISPLAY |
                   STYLE_DIRECTION | STYLE_JUSTIFY | STYLE_ALIGN | STYLE_GAP |
-                  STYLE_GROW | STYLE_RADIUS | STYLE_BORDER | STYLE_BORDER_COLOR))
+                  STYLE_GROW | STYLE_RADIUS | STYLE_BORDER | STYLE_BORDER_COLOR |
+                  STYLE_FONT | STYLE_WEIGHT | STYLE_ITALIC))
         return -1;
-    s->flags = (unsigned short)flags;
+    s->flags = (unsigned int)flags;
     if (flags & STYLE_MARGIN)
         for (int i = 0; i < 4; i++) {
             if (!rd16(d, n, p, &v)) return -1;
@@ -158,6 +161,18 @@ static int read_style(Bundle *b, const unsigned char *d, size_t n, size_t *p) {
     if (flags & STYLE_BORDER_COLOR) {
         if (!rd32(d, n, p, &c)) return -1;
         s->border_color = c;
+    }
+    if (flags & STYLE_FONT) {
+        if (!rd8(d, n, p, &v)) return -1;
+        s->font = (unsigned char)v;
+    }
+    if (flags & STYLE_WEIGHT) {
+        if (!rd8(d, n, p, &v)) return -1;
+        s->weight = (unsigned char)v;
+    }
+    if (flags & STYLE_ITALIC) {
+        if (!rd8(d, n, p, &v)) return -1;
+        s->italic = (unsigned char)v;
     }
     return 0;
 }
@@ -615,6 +630,32 @@ int bundle_read_memory(Bundle *b, const unsigned char *d, size_t n) {
             if (base < 0 || count < 1 || base + count > BUNDLE_MAX_STATE)
                 return -1;
             if (base + count > b->nstate) b->nstate = base + count;
+            seen = 1;
+        } else if (tag == REC_FONTS) {
+            int nstacks;
+            if (!rd16(d, n, &p, &nstacks) || nstacks < 1 ||
+                nstacks > BUNDLE_MAX_FONTSTACKS) return -1;
+            b->nfontstacks = nstacks;
+            for (int i = 0; i < nstacks; i++) {
+                int nf;
+                if (!rd8(d, n, &p, &nf) || nf < 0 || nf > BUNDLE_MAX_FONTFAM)
+                    return -1;
+                b->fontstack_len[i] = nf;
+                for (int j = 0; j < nf; j++) {
+                    char *fam = module_string(d, n, &p);
+                    if (!fam || strlen(fam) >= BUNDLE_FONTNAME) {
+                        free(fam);
+                        return -1;
+                    }
+                    memcpy(b->fontstacks[i][j], fam, strlen(fam) + 1);
+                    free(fam);
+                }
+            }
+            b->scene.nfontstacks = b->nfontstacks;
+            memcpy(b->scene.fontstack_len, b->fontstack_len,
+                   sizeof b->scene.fontstack_len);
+            memcpy(b->scene.fontstacks, b->fontstacks,
+                   sizeof b->scene.fontstacks);
             seen = 1;
         } else if (tag == REC_STYLE) {
             if (read_style(b, d, n, &p) < 0) return -1;

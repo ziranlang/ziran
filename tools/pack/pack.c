@@ -1760,6 +1760,63 @@ static void emit_metadata(void) {
 static Style style_table[BUNDLE_MAX_STYLE];
 static int nstyles;
 
+/* CSS font-family stacks. Stack 0 stays reserved as the empty stack:
+ * the runtime falls back through it to the system default font. */
+#define MAX_FONTSTACKS 64
+#define MAX_FONTFAM 8
+static char fontstacks[MAX_FONTSTACKS][MAX_FONTFAM][64];
+static int fontstack_len[MAX_FONTSTACKS];
+static int nfontstacks = 1;
+
+static int intern_fontstack(const char *list) {
+    char fams[MAX_FONTFAM][64];
+    int nf = 0;
+    const char *p = list;
+
+    while (*p) {
+        char out[64];
+        size_t o = 0;
+        int quoted = 0;
+
+        while (*p == ' ' || *p == 9) p++;
+        if (!*p) break;
+        if (*p == 34 || *p == 39) {
+            quoted = 1;
+            p++;
+        }
+        while (*p && (quoted ? (*p != 34 && *p != 39) : *p != ',')) {
+            if (o + 1 < sizeof out) out[o++] = *p;
+            p++;
+        }
+        if (quoted && *p) p++;
+        while (*p && *p != ',') p++;
+        if (*p == ',') p++;
+        while (o > 0 && (out[o - 1] == ' ' || out[o - 1] == 9)) o--;
+        out[o] = 0;
+        if (!o) continue;
+        if (nf >= MAX_FONTFAM) die("too many families in one font stack");
+        memcpy(fams[nf], out, o + 1);
+        nf++;
+    }
+    if (!nf) die("empty font-family");
+    for (int i = 1; i < nfontstacks; i++) {
+        int same = fontstack_len[i] == nf;
+        for (int j = 0; j < nf && same; j++)
+            if (strcmp(fontstacks[i][j], fams[j]) != 0) same = 0;
+        if (same) return i;
+    }
+    if (nfontstacks >= MAX_FONTSTACKS) die("too many font stacks");
+    for (int j = 0; j < nf; j++)
+        memcpy(fontstacks[nfontstacks][j], fams[j], strlen(fams[j]) + 1);
+    fontstack_len[nfontstacks] = nf;
+    return nfontstacks++;
+}
+
+void css_font_family(Style *style, const char *value) {
+    style->font = (unsigned char)intern_fontstack(value);
+    style->flags |= STYLE_FONT;
+}
+
 static int intern_style(const Style *st) {
     for (int i = 0; i < nstyles; i++)
         if (memcmp(&style_table[i], st, sizeof *st) == 0) return i;
@@ -1769,7 +1826,7 @@ static int intern_style(const Style *st) {
 }
 
 static void put_style(const Style *s) {
-    put16(s->flags);
+    put32((unsigned long)s->flags);
     if (s->flags & STYLE_MARGIN)
         for (int i = 0; i < 4; i++) puti16(s->margin[i]);
     if (s->flags & STYLE_PADDING)
@@ -1794,6 +1851,9 @@ static void put_style(const Style *s) {
     if (s->flags & STYLE_RADIUS) put8(s->radius);
     if (s->flags & STYLE_BORDER) put8(s->border);
     if (s->flags & STYLE_BORDER_COLOR) put32(s->border_color);
+    if (s->flags & STYLE_FONT) put8(s->font);
+    if (s->flags & STYLE_WEIGHT) put8(s->weight);
+    if (s->flags & STYLE_ITALIC) put8(s->italic);
 }
 
 static const char *const elem_names[] = {
@@ -2999,6 +3059,29 @@ static void apply_direct_style(Node *n, Style *st) {
         st->size = (unsigned char)v;
         st->flags |= STYLE_SIZE;
     }
+    if (attr(n, "font-family")) {
+        css_font_family(st, str_attr(n, "font-family", ""));
+    }
+    if (attr(n, "font-weight")) {
+        int wv;
+        if (attr_int(n, "font-weight", &wv)) {
+            if (wv < 100 || wv > 900) die("font-weight out of range");
+            st->weight = wv >= 600 ? 1 : 0;
+        } else {
+            const char *w = str_attr(n, "font-weight", "");
+            if (strcmp(w, "bold") == 0) st->weight = 1;
+            else if (strcmp(w, "normal") == 0) st->weight = 0;
+            else die("unknown font-weight");
+        }
+        st->flags |= STYLE_WEIGHT;
+    }
+    if (attr(n, "font-style")) {
+        const char *sl = str_attr(n, "font-style", "");
+        if (strcmp(sl, "italic") == 0 || strcmp(sl, "oblique") == 0) st->italic = 1;
+        else if (strcmp(sl, "normal") == 0) st->italic = 0;
+        else die("unknown font-style");
+        st->flags |= STYLE_ITALIC;
+    }
 }
 
 static void emit_text_node(Node *n) {
@@ -3310,6 +3393,7 @@ static void build_bundle(void) {
     emit_depth = 0;
     nscope = 0;
     nstyles = 0;
+    nfontstacks = 1;
     nstrlit_tab = 0;
     for (int i = 0; i < 4; i++) put8(ZX_APP_MAGIC[i]);
     put8(ZX_APP_VERSION);
@@ -3330,6 +3414,12 @@ static void build_bundle(void) {
     put8(REC_STRPOOL);
     put16(nstrlit_tab);
     for (int i = 0; i < nstrlit_tab; i++) putstr(strlit_tab[i]);
+    put8(REC_FONTS);
+    put16(nfontstacks);
+    for (int i = 0; i < nfontstacks; i++) {
+        put8(fontstack_len[i]);
+        for (int j = 0; j < fontstack_len[i]; j++) putstr(fontstacks[i][j]);
+    }
     for (int i = 0; i < nstyles; i++) {
         put8(REC_STYLE);
         put_style(&style_table[i]);

@@ -221,7 +221,7 @@ static void take_string(const unsigned char **at, const unsigned char *end, cons
 /* Read only the shared image metadata prefix; native hosts decode views. */
 static int parse_image_prefix(const unsigned char *data, size_t len, const char *expected,
                               int want_app, Dependency *deps, int *ndeps) {
-    const unsigned char header_app[8] = {'Z', 'X', '0', '1', 4, 0, 0, 0};
+    const unsigned char header_app[8] = {'Z', 'X', '0', '1', ZX_APP_VERSION, 0, 0, 0};
     const unsigned char header_lib[8] = {'Z', 'X', 'L', '1', 1, 0, 0, 0};
     if (len > IMAGE_LIMIT) bundle_fatal("%s: image exceeds the 16 MiB registry limit", expected);
     if (len < 8 || memcmp(data, want_app ? header_app : header_lib, 8))

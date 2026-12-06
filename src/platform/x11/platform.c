@@ -1,21 +1,18 @@
 #include <X11/Xlib.h>
+#include <X11/Xft/Xft.h>
 #include <X11/keysym.h>
 #include <X11/Xutil.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <sys/select.h>
 
 #include "platform.h"
 
 #define MAX_FONTS 16
 #define MAX_COLORS 256
-
-typedef struct {
-    int size;
-    XFontStruct *font;
-} FontEntry;
 
 typedef struct {
     unsigned long rgb;
@@ -29,13 +26,20 @@ static struct {
     Atom wm_delete;
     Colormap cmap;
     int w, h;
-    FontEntry fontcache[MAX_FONTS];
-    int nfonts;
+    XftDraw *draw;
+    XftFont *xfonts[MAX_FONTS];
+    int xfont_stack[MAX_FONTS];
+    int xfont_size[MAX_FONTS];
+    int xfont_weight[MAX_FONTS];
+    int xfont_italic[MAX_FONTS];
+    int nxfont;
+    int nfontstacks;
+    int fontstack_len[64];
+    char fontstacks[64][8][64];
+    unsigned long font_sig;
+    int font_sig_valid;
     ColorEntry colors[MAX_COLORS];
     int ncolors;
-    int ntext;
-    XFontStruct *fonts[MAX_TEXT];
-    unsigned long pixels[MAX_TEXT];
     int nbutton;
     unsigned long buttons[MAX_BUTTON];
     unsigned long button_borders[MAX_BUTTON];
@@ -43,6 +47,9 @@ static struct {
     unsigned long rects[MAX_RECT];
     unsigned long rect_borders[MAX_RECT];
     unsigned long whitepixel;
+    XftColor xftcolors[MAX_COLORS];
+    unsigned long xftkeys[MAX_COLORS];
+    int nxftcolor;
 } x11;
 
 static _Noreturn void
@@ -58,44 +65,157 @@ die_x11(const char *fmt, ...)
     exit(1);
 }
 
-static const char *
-font_for(int size)
+/* CSS generic families always resolve through fontconfig aliases; named
+ * families must actually match, otherwise the next family is tried. */
+static int
+is_generic_family(const char *fam)
 {
-    if (size <= 10) return "6x10";
-    if (size <= 13) return "7x13";
-    if (size <= 15) return "8x13";
-    if (size <= 18) return "9x15";
-    return "10x20";
+    static const char *generics[] = {
+        "sans-serif", "serif", "monospace", "cursive", "fantasy",
+        "system-ui", "ui-serif", "ui-sans-serif", "ui-monospace",
+        "ui-rounded", NULL
+    };
+
+    for (int i = 0; generics[i]; i++)
+        if (!strcasecmp(fam, generics[i])) return 1;
+    return 0;
 }
 
-static XFontStruct *
-get_font(int size)
+/* Returns 1 and fills the real family name when the requested family matched. */
+static int
+fc_resolve_family(const char *want, int size, int weight, int italic,
+                  char *resolved, size_t cap)
 {
-    XFontStruct *f;
+    FcPattern *pat = FcPatternCreate();
+    FcPattern *m;
+    FcResult res = FcResultMatch;
+    FcChar8 *fam = NULL;
+    int ok = 0;
 
-    for (int i = 0; i < x11.nfonts; i++)
-        if (x11.fontcache[i].size == size) return x11.fontcache[i].font;
-    if (x11.nfonts >= MAX_FONTS) die_x11("font cache exhausted");
-    f = XLoadQueryFont(x11.d, font_for(size));
-    if (!f) die_x11("missing font %s", font_for(size));
-    x11.fontcache[x11.nfonts].size = size;
-    x11.fontcache[x11.nfonts].font = f;
-    x11.nfonts++;
+    if (!pat) return 0;
+    FcPatternAddString(pat, FC_FAMILY, (const FcChar8 *)want);
+    FcPatternAddDouble(pat, FC_SIZE, (double)size);
+    if (weight) FcPatternAddInteger(pat, FC_WEIGHT, FC_WEIGHT_BOLD);
+    if (italic) FcPatternAddInteger(pat, FC_SLANT, FC_SLANT_ITALIC);
+    FcConfigSubstitute(NULL, pat, FcMatchPattern);
+    FcDefaultSubstitute(pat);
+    m = FcFontMatch(NULL, pat, &res);
+    FcPatternDestroy(pat);
+    if (m && res == FcResultMatch &&
+        FcPatternGetString(m, FC_FAMILY, 0, &fam) == FcResultMatch && fam) {
+        snprintf(resolved, cap, "%s", (const char *)fam);
+        ok = strcasecmp(want, (const char *)fam) == 0;
+    }
+    if (m) FcPatternDestroy(m);
+    return ok;
+}
+
+/* Resolve one CSS font stack entry to an Xft font. Stack 0 is the reserved
+ * empty stack (system default); otherwise try each family in order, then the
+ * fontconfig generic "sans-serif", then an empty pattern (system default). */
+static XftFont *
+resolve_font(int stack, int size, int weight, int italic)
+{
+    char pat[128];
+    char resolved[64];
+    int scr = DefaultScreen(x11.d);
+    XftFont *f = NULL;
+    int slot;
+
+    for (int i = 0; i < x11.nxfont; i++)
+        if (x11.xfont_stack[i] == stack && x11.xfont_size[i] == size &&
+            x11.xfont_weight[i] == weight && x11.xfont_italic[i] == italic)
+            return x11.xfonts[i];
+    if (x11.nxfont >= MAX_FONTS) die_x11("font cache exhausted");
+    slot = x11.nxfont;
+    if (stack > 0 && stack < x11.nfontstacks) {
+        for (int fam = 0; fam < x11.fontstack_len[stack] && !f; fam++) {
+            const char *want = x11.fontstacks[stack][fam];
+            if (is_generic_family(want)) {
+                snprintf(pat, sizeof pat, "%s:size=%d%s%s", want, size,
+                         weight ? ":weight=200" : "",
+                         italic ? ":slant=100" : "");
+                f = XftFontOpenName(x11.d, scr, pat);
+            } else if (fc_resolve_family(want, size, weight, italic,
+                                         resolved, sizeof resolved)) {
+                snprintf(pat, sizeof pat, "%s:size=%d%s%s", resolved, size,
+                         weight ? ":weight=200" : "",
+                         italic ? ":slant=100" : "");
+                f = XftFontOpenName(x11.d, scr, pat);
+            }
+        }
+    }
+    if (!f) {
+        snprintf(pat, sizeof pat, "sans-serif:size=%d%s%s", size,
+                 weight ? ":weight=200" : "",
+                 italic ? ":slant=100" : "");
+        f = XftFontOpenName(x11.d, scr, pat);
+    }
+    if (!f)
+        f = XftFontOpenName(x11.d, scr, "");
+    if (!f) die_x11("cannot open any font");
+    x11.xfonts[slot] = f;
+    x11.xfont_stack[slot] = stack;
+    x11.xfont_size[slot] = size;
+    x11.xfont_weight[slot] = weight;
+    x11.xfont_italic[slot] = italic;
+    x11.nxfont++;
     return f;
 }
 
-int
-platform_text_width(int size, const char *s)
+/* Layout measures text before the first apply, so the font table can change
+ * after fonts were cached; a signature change clears the cache. */
+static unsigned long
+font_table_sig(const App *a)
 {
-    XFontStruct *f = get_font(size);
+    unsigned long h = 2166136261ul;
 
-    return XTextWidth(f, s, (int)strlen(s));
+    for (int i = 0; i < a->nfontstacks; i++) {
+        h = (h * 16777619ul) ^ (unsigned long)a->fontstack_len[i];
+        for (int j = 0; j < a->fontstack_len[i]; j++)
+            for (const char *s = a->fontstacks[i][j]; *s; s++)
+                h = (h * 16777619ul) ^ (unsigned char)*s;
+    }
+    return h;
+}
+
+static XftColor *
+xft_color(unsigned long rgb)
+{
+    XRenderColor rc;
+    XftColor *slot;
+    int scr = DefaultScreen(x11.d);
+
+    for (int i = 0; i < x11.nxftcolor; i++)
+        if (x11.xftkeys[i] == rgb) return &x11.xftcolors[i];
+    if (x11.nxftcolor >= MAX_COLORS) die_x11("xft color cache exhausted");
+    rc.red = (unsigned short)(((rgb >> 16) & 0xFF) * 257);
+    rc.green = (unsigned short)(((rgb >> 8) & 0xFF) * 257);
+    rc.blue = (unsigned short)((rgb & 0xFF) * 257);
+    rc.alpha = 0xFFFF;
+    slot = &x11.xftcolors[x11.nxftcolor];
+    if (!XftColorAllocValue(x11.d, DefaultVisual(x11.d, scr),
+                            DefaultColormap(x11.d, scr), &rc, slot))
+        die_x11("cannot allocate xft color");
+    x11.xftkeys[x11.nxftcolor] = rgb;
+    x11.nxftcolor++;
+    return slot;
 }
 
 int
-platform_text_height(int size)
+platform_text_width(int font, int size, int weight, int italic, const char *s)
 {
-    XFontStruct *f = get_font(size);
+    XGlyphInfo ext;
+    XftFont *f = resolve_font(font, size, weight, italic);
+
+    XftTextExtentsUtf8(x11.d, f, (const FcChar8 *)s, (int)strlen(s), &ext);
+    return ext.xOff;
+}
+
+int
+platform_text_height(int font, int size, int weight, int italic)
+{
+    XftFont *f = resolve_font(font, size, weight, italic);
 
     return f->ascent + f->descent;
 }
@@ -157,6 +277,8 @@ platform_open(const App *a)
     x11.wm_delete = XInternAtom(x11.d, "WM_DELETE_WINDOW", False);
     XSetWMProtocols(x11.d, x11.win, &x11.wm_delete, 1);
     x11.gc = XCreateGC(x11.d, x11.win, 0, NULL);
+    x11.draw = XftDrawCreate(x11.d, x11.win, DefaultVisual(x11.d, scr),
+                             DefaultColormap(x11.d, scr));
 
     XMapWindow(x11.d, x11.win);
     if (platform_apply(a) < 0) {
@@ -169,8 +291,6 @@ platform_open(const App *a)
 int
 platform_apply(const App *a)
 {
-    XFontStruct *fonts[MAX_TEXT];
-    unsigned long pixels[MAX_TEXT];
     unsigned long buttons[MAX_BUTTON];
     unsigned long button_borders[MAX_BUTTON];
     unsigned long rects[MAX_RECT];
@@ -180,10 +300,6 @@ platform_apply(const App *a)
     if (a->ntext > MAX_TEXT || a->nbutton > MAX_BUTTON || a->nrect > MAX_RECT)
         return -1;
 
-    for (int i = 0; i < a->ntext; i++) {
-        fonts[i] = get_font(a->text[i].size);
-        pixels[i] = get_pixel(a->text[i].color);
-    }
     for (int i = 0; i < a->nbutton; i++) {
         buttons[i] = get_pixel(a->button[i].color);
         button_borders[i] = get_pixel(a->button[i].border_color);
@@ -194,13 +310,21 @@ platform_apply(const App *a)
     }
     bg = get_pixel(a->bg);
 
-    memcpy(x11.fonts, fonts, sizeof fonts);
-    memcpy(x11.pixels, pixels, sizeof pixels);
     memcpy(x11.buttons, buttons, sizeof buttons);
     memcpy(x11.button_borders, button_borders, sizeof button_borders);
     memcpy(x11.rects, rects, sizeof rects);
     memcpy(x11.rect_borders, rect_borders, sizeof rect_borders);
-    x11.ntext = a->ntext;
+    x11.nfontstacks = a->nfontstacks;
+    memcpy(x11.fontstack_len, a->fontstack_len, sizeof x11.fontstack_len);
+    memcpy(x11.fontstacks, a->fontstacks, sizeof x11.fontstacks);
+    {
+        unsigned long sig = font_table_sig(a);
+        if (!x11.font_sig_valid || sig != x11.font_sig) {
+            x11.nxfont = 0;
+            x11.font_sig = sig;
+            x11.font_sig_valid = 1;
+        }
+    }
     x11.nbutton = a->nbutton;
     x11.nrect = a->nrect;
 
@@ -295,15 +419,16 @@ platform_redraw(const App *a)
         }
     }
     for (int i = 0; i < a->ntext; i++) {
-        XSetForeground(x11.d, x11.gc, x11.pixels[i]);
-        XSetFont(x11.d, x11.gc, x11.fonts[i]->fid);
-        XDrawString(x11.d, x11.win, x11.gc, a->text[i].x,
-                    a->text[i].y + x11.fonts[i]->ascent,
-                    a->text[i].text, (int)strlen(a->text[i].text));
+        XftFont *f = resolve_font(a->text[i].font, a->text[i].size,
+                                  a->text[i].weight, a->text[i].italic);
+        XftDrawStringUtf8(x11.draw, xft_color(a->text[i].color), f,
+                          a->text[i].x, a->text[i].y + f->ascent,
+                          (const FcChar8 *)a->text[i].text,
+                          (int)strlen(a->text[i].text));
     }
     for (int i = 0; i < a->nbutton; i++) {
         const AppButton *b = &a->button[i];
-        XFontStruct *f = get_font(b->size);
+        XftFont *f = resolve_font(b->font, b->size, b->weight, b->italic);
         XSetForeground(x11.d, x11.gc, x11.buttons[i]);
         fill_round(b->x, b->y, b->w, b->h, b->radius);
         if (b->border) {
@@ -311,13 +436,16 @@ platform_redraw(const App *a)
             stroke_round(b->x, b->y, b->w, b->h, b->radius, b->border);
         }
         if (b->label) {
-            int tw = XTextWidth(f, b->label, (int)strlen(b->label));
+            XGlyphInfo ext;
+            int tw;
+            XftTextExtentsUtf8(x11.d, f, (const FcChar8 *)b->label,
+                               (int)strlen(b->label), &ext);
+            tw = ext.xOff;
             int tx = b->x + (b->w - tw) / 2;
             int ty = b->y + (b->h + f->ascent - f->descent) / 2;
-            XSetFont(x11.d, x11.gc, f->fid);
-            XSetForeground(x11.d, x11.gc, x11.whitepixel);
-            XDrawString(x11.d, x11.win, x11.gc, tx, ty,
-                        b->label, (int)strlen(b->label));
+            XftDrawStringUtf8(x11.draw, xft_color(0xFFFFFF), f, tx, ty,
+                              (const FcChar8 *)b->label,
+                              (int)strlen(b->label));
         }
     }
     XFlush(x11.d);
@@ -375,8 +503,9 @@ void
 platform_close(void)
 {
     if (!x11.d) return;
-    for (int i = 0; i < x11.nfonts; i++)
-        if (x11.fontcache[i].font) XFreeFont(x11.d, x11.fontcache[i].font);
+    for (int i = 0; i < x11.nxfont; i++)
+        if (x11.xfonts[i]) XftFontClose(x11.d, x11.xfonts[i]);
+    if (x11.draw) XftDrawDestroy(x11.draw);
     if (x11.gc) XFreeGC(x11.d, x11.gc);
     if (x11.win) XDestroyWindow(x11.d, x11.win);
     XCloseDisplay(x11.d);

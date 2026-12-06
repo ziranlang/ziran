@@ -1,0 +1,134 @@
+# tao bundle format
+
+A compiled app for the tao runtime: a scene tree with styles and handler
+bytecode. The runtime computes layout and paints. There are no absolute
+coordinates in the bundle.
+
+## Container
+
+Little-endian.
+
+```
+"TAO1"            4 bytes magic
+u8 version        1
+u8 reserved[3]    zero
+records...         tag-prefixed
+0xFF              end
+```
+
+## Records
+
+| tag | record | payload |
+|---|---|---|
+| 0x02 | WINDOW | u16 w, u16 h, u32 bg, str title |
+| 0x03 | ELEM | u8 tag, u16 style id, str text, u8 nslots, slots..., u8 event, u16 nchildren, children... |
+| 0x05 | STATE | u8 slot, i32 initial |
+| 0x06 | HANDLER | u8 event, u16 len, code |
+| 0x07 | STYLE | u16 flags, fields per flag (see below) |
+| 0xFF | END | — |
+
+Strings are `u16 length` followed by bytes.
+
+
+A bundle with no WINDOW record is a **script**: its HANDLER with event 255
+(`EVENT_ENTRY`) is the entry point, run once at load. GUI bundles always
+carry a WINDOW.
+
+### ELEM
+
+`u8 tag`, `u16 style id`, `str text`, `u8 nslots`, `u8 slots[nslots]`,
+`u8 event`, `u16 nchildren`, then children as nested ELEM records
+(pre-order). `text` is a printf-style string with `%d` for each slot and
+`%%` for a literal percent. `event` is 255 when there is no click handler.
+
+### STYLE records
+
+The packer computes final styles (attributes plus compile-time CSS) and
+emits each unique style once, at most 256 per bundle; elements reference a
+style by u16 id. Payload: `u16 flags`, then each flagged field in order:
+
+| bit | field | payload |
+|---|---|---|
+| 1 | margin | 4 × i16 (top, right, bottom, left) |
+| 2 | padding | 4 × i16 |
+| 4 | width | u8 mode, i16 value |
+| 8 | height | u8 mode, i16 value |
+| 16 | bg | u32 color |
+| 32 | color | u32 text color |
+| 64 | size | u8 font size |
+| 128 | display | u8 |
+| 256 | direction | u8 |
+| 512 | justify | u8 |
+| 1024 | align | u8 |
+| 2048 | gap | i16 |
+| 4096 | grow | u8 |
+| 8192 | radius | u8 |
+| 16384 | border | u8 |
+| 32768 | border color | u32 color |
+
+Width/height modes: 0 auto, 1 px, 2 percent. Display: 0 default, 1 block,
+2 flex, 3 none. Direction: 0 row, 1 column. Justify: 0 start, 1 center,
+2 end, 3 space-between, 4 space-around. Align: 0 start, 1 center, 2 end,
+3 stretch.
+
+### Tags
+
+Tag ids and defaults come from `src/elements.h`, the single registry shared by
+the packer and runtime. It covers the HTML tag set: document/semantic blocks,
+headings, text and inline tags, links, lists, tables, form controls, and media.
+
+Kinds:
+
+- `NONE` — not rendered (`head`, `script`, `meta`, `title`, …)
+- `BLOCK` — stacks children vertically
+- `INLINE` — flattened into the parent block's text at pack time
+- `BUTTON` — intrinsic box with label and click event
+- `BR` / `HR` — line break / rule
+- `IMG` — placeholder box
+- `INPUT` — placeholder box with a `value` string
+- `ROW` / `CELL` — horizontal row and table cell
+
+## Handler bytecode
+
+Stack machine, ends at `0xFF`:
+
+| op | name | operand |
+|---|---|---|
+| 0x01 | PUSH | i32 |
+| 0x02 | LOAD | u8 slot |
+| 0x03 | ADD | — |
+| 0x04 | SUB | — |
+| 0x05 | STORE | u8 slot |
+| 0x06 | INC | u8 slot |
+| 0x07 | PRINT | u16 len, bytes, u8 nslots, slots |
+| 0xFF | END | — |
+
+PRINT writes the bytes as one line to stdout; each `%d` in the bytes is
+replaced with the referenced slot's current state value.
+
+## Layout and paint
+
+The runtime lays out the tree top-down:
+
+- default flow is block: children stack vertically inside the parent's
+  content box,
+- a node with `display: flex` lays its children along `direction` (row or
+  column), spacing them with `gap`, distributing free space per `grow`, and
+  aligning with `justify` / `align`,
+- margin and padding (per side), explicit width/height (px or percent), or
+  auto,
+- text wraps on spaces inside the content width using the X core font metrics,
+- `button` is an intrinsic box: label from its text, padding, background,
+  border, corner radius, click event; width/height auto from the measured
+  label,
+- rectangles and buttons paint with corner radius and border width/color,
+- `br` advances a line, `hr` draws a rule.
+
+The paint scene contains rectangles (backgrounds), text lines, and buttons.
+No grid, image decoding, editable inputs, table spans, or scrolling yet.
+
+## Hot reload
+
+The runtime watches the bundle mtime and reloads in place. `run.sh` watches
+the source `.tsx` and re-packs it. State slots are carried across reloads when
+the slot still exists.

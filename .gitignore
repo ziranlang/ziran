@@ -1,0 +1,4 @@
+.commandcode/
+build/
+*.o
+android/build/

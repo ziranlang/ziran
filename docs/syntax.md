@@ -1,0 +1,173 @@
+# App syntax — TSX-style modules with HTML elements
+
+`.tsx` sources compile to `.tao` bundles via `tools/pack`; the C runtime
+executes bundles only. Elements are intrinsic: the packer emits a node tree
+with styles and the runtime performs layout and painting.
+
+## Core rules
+
+- One `.tsx` file is one module.
+- TSX/React syntax, typed with TypeScript.
+- Lowercase tags are intrinsic elements; their behavior lives in the runtime.
+- Capitalized names are components compiled from the same file.
+- Local state is private (`useState`); handlers mutate it.
+- Imports are ES-style; the root app owns the `window`.
+
+## Hello world
+
+```tsx
+// examples/hello.tsx
+export default (
+  <window title="hello" w={320} h={200} bg="#101010">
+    <div padding={20}>
+      <h1 color="#fff">hello world</h1>
+    </div>
+  </window>
+);
+```
+
+## Counter
+
+```tsx
+// examples/counter.tsx
+import { useState } from "tao";
+
+export interface CounterProps {
+  start?: number;
+  onChange?: (n: number) => void;
+}
+
+export function Counter({ start = 0, onChange }: CounterProps) {
+  const [n, setN] = useState(start);
+  const inc = () => {
+    const next = n + 1;
+    setN(next);
+    onChange?.(next);
+  };
+  return (
+    <div padding={16}>
+      <p color="#fff" font-size={16}>count: {n}</p>
+      <button onClick={inc}>+1</button>
+    </div>
+  );
+}
+
+export default (
+  <window title="counter" w={220} h={140} bg="#101010">
+    <Counter start={0} />
+  </window>
+);
+```
+
+## Elements
+
+The full tag set and defaults live in `src/elements.h`, shared by the packer
+and runtime. It covers HTML document/semantic blocks, headings, text and inline
+tags, links, lists, tables, form controls, and media.
+
+- Inline tags are flattened into their block's text.
+- `button` is an intrinsic box with `onClick`.
+- `tr` lays its children horizontally; `td`/`th` are cells.
+- `img`, `input`, `textarea`, `select`, media elements render as placeholder
+  boxes; `input`/`textarea` show their `value` attribute.
+- Non-rendering tags (`head`, `script`, `style`, `meta`, …) are skipped.
+
+There is no `text` element; use block or inline HTML tags.
+
+### Attributes
+
+- `margin`, `padding`, `width`, `height`: numbers (single value, all sides)
+- `bg`, `color`: `#rgb`, `#rrggbb`, or `rgb(r, g, b)` (integers or percentages)
+- `font-size`: number
+- `onClick`: handler name on `button`
+- `className`: classes matched against CSS rules
+- `style`: inline CSS declarations, applied after stylesheet rules
+
+## CSS
+
+CSS is a build-time language. Side-effect imports in the TSX source are
+resolved by the packer, which computes final style values and stores them in
+the bundle's deduplicated style table. The runtime never parses CSS.
+
+```tsx
+import "./css.css";
+```
+
+### Selectors
+
+- Tag selectors (`p`, `button`), classes (`.card`), and ids (`#main`)
+- Descendant combinators (`.card p`) and nested rules
+- Specificity (ids, then classes, then tags) and source order decide conflicts
+- `:root` declares custom properties; values resolve `var(--name)` at pack
+  time
+
+### Properties
+
+- `display`: `block`, `flex`, or `none`
+- `flex-direction`: `row` or `column`; `justify-content`, `align-items`,
+  `gap`, `flex-grow`, and the `flex` shorthand for flex children
+- `margin`, `padding`: box shorthand (1-4 values) or per-side
+  (`margin-top`, `padding-left`, ...)
+- `width`, `height`: `px` or `%`
+- `background` / `background-color`, `color`: `#rgb`, `#rrggbb`,
+  `rgb(r, g, b)`, or `none`/`transparent` for background
+- `font-size`: `px`
+- `border`: width and color; also `border-width`, `border-color`,
+  `border-radius`
+- `box-sizing`: `border-box`
+
+Unknown properties fail the pack.
+
+```css
+/* examples/css.css */
+:root { --accent: #6ea8fe; }
+.card button {
+  padding: 6px 12px;
+  background: #28303d;
+  border: 1px solid #4a5568;
+  border-radius: 6px;
+}
+.title { font-size: 18px; color: var(--accent); }
+```
+
+## Script modules
+
+A source without a `<window>` is a script. It must export `main` — as
+`export default function main() { ... }`, `export default main`, or
+`export function main()`. The packer compiles the body into the bundle's
+entry handler (event 255); the runtime, seeing no WINDOW record, runs it
+once headless and exits. Nothing opens a display.
+
+Script bodies use the same statement subset as handlers: `const` locals,
+`useState` slots and their setters, increments, and `print(...)` — which
+writes one line to stdout, interpolating state values for non-string
+arguments. Bundles stay tiny: `examples/sum.tsx` packs to 52 bytes.
+
+    build/pack examples/sum.tsx -o build/sum.tao
+    build/app-x11 build/sum.tao
+
+`run.sh` auto-detects: choosing a script example in the menu runs it
+headless.
+
+## Layout
+
+Default flow is block: children stack vertically in the parent's content box.
+A node with `display: flex` lays its children along `flex-direction` (row or
+column), spacing them with `gap`, distributing free space per `flex-grow`, and
+aligning with `justify-content` / `align-items`. Margins and padding are
+applied; width/height are explicit (`px`, `%`) or auto; text wraps on spaces
+to the content width. Buttons size themselves from their label. Borders and
+corner radii are painted as declared. No grid, images, editable inputs, table
+spans, or scrolling yet.
+
+## Type system
+
+TypeScript interfaces describe module props; types are skipped by the current
+packer, not checked. Editor checking comes from `tsconfig.json` and
+`types/tao.d.ts`.
+
+## Tooling
+
+Apps are real `.tsx` files. VS Code type-checks them using `tsconfig.json` and
+`types/tao.d.ts`, which declares the module (`useState`, `print`), side-effect
+`*.css` imports, and accepts intrinsic tags/attributes.

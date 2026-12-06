@@ -1,0 +1,243 @@
+#include <stdio.h>
+#include <string.h>
+
+#include "bundle_format.h"
+#include "dump.h"
+#include "elements.h"
+
+typedef unsigned int u32;
+
+static const char *const elem_names[] = {
+#define X(n, k, m, p, s) #n,
+    ELEMENTS(X)
+#undef X
+};
+
+static const char *tag_name(int id) {
+    int n = (int)(sizeof elem_names / sizeof elem_names[0]);
+    if (id < 1 || id > n) return "?";
+    return elem_names[id - 1];
+}
+
+typedef struct {
+    const unsigned char *d;
+    size_t n, p;
+    int ok;
+} RBuf;
+
+static int rdu8(RBuf *r) {
+    if (r->p >= r->n) {
+        r->ok = 0;
+        return 0;
+    }
+    return r->d[r->p++];
+}
+
+static int rdu16(RBuf *r) {
+    int v;
+    if (r->p + 2 > r->n) {
+        r->ok = 0;
+        return 0;
+    }
+    v = r->d[r->p] | (r->d[r->p + 1] << 8);
+    r->p += 2;
+    return v;
+}
+
+static u32 rdu32(RBuf *r) {
+    u32 v;
+    if (r->p + 4 > r->n) {
+        r->ok = 0;
+        return 0;
+    }
+    v = (u32)r->d[r->p] | ((u32)r->d[r->p + 1] << 8) |
+        ((u32)r->d[r->p + 2] << 16) | ((u32)r->d[r->p + 3] << 24);
+    r->p += 4;
+    return v;
+}
+
+static void rdstr(RBuf *r, char *out, size_t cap) {
+    int len = rdu16(r);
+    size_t n;
+
+    if (!r->ok) return;
+    if (r->p + (size_t)len > r->n) {
+        r->ok = 0;
+        return;
+    }
+    n = (size_t)len;
+    if (n > cap - 1) n = cap - 1;
+    memcpy(out, r->d + r->p, n);
+    out[n] = 0;
+    r->p += (size_t)len;
+}
+
+static void indent(int depth) {
+    for (int i = 0; i < depth; i++) fputs("  ", stdout);
+}
+
+static void dump_style(RBuf *r, int id) {
+    int flags;
+    int v;
+    short margin[4], padding[4];
+    int width_mode = 0, height_mode = 0, width = 0, height = 0;
+    u32 bg = 0, color = 0, border_color = 0;
+    int size = 0, display = 0, direction = 0, justify = 0, align = 0;
+    int gap = 0, grow = 0, radius = 0, border = 0;
+
+    flags = rdu16(r);
+    if (!r->ok) return;
+    if (flags & STYLE_MARGIN)
+        for (int i = 0; i < 4; i++) margin[i] = (short)rdu16(r);
+    if (flags & STYLE_PADDING)
+        for (int i = 0; i < 4; i++) padding[i] = (short)rdu16(r);
+    if (flags & STYLE_WIDTH) {
+        width_mode = rdu8(r);
+        width = (short)rdu16(r);
+    }
+    if (flags & STYLE_HEIGHT) {
+        height_mode = rdu8(r);
+        height = (short)rdu16(r);
+    }
+    if (flags & STYLE_BG) bg = rdu32(r);
+    if (flags & STYLE_COLOR) color = rdu32(r);
+    if (flags & STYLE_SIZE) size = rdu8(r);
+    if (flags & STYLE_DISPLAY) display = rdu8(r);
+    if (flags & STYLE_DIRECTION) direction = rdu8(r);
+    if (flags & STYLE_JUSTIFY) justify = rdu8(r);
+    if (flags & STYLE_ALIGN) align = rdu8(r);
+    if (flags & STYLE_GAP) gap = (short)rdu16(r);
+    if (flags & STYLE_GROW) grow = rdu8(r);
+    if (flags & STYLE_RADIUS) radius = rdu8(r);
+    if (flags & STYLE_BORDER) border = rdu8(r);
+    if (flags & STYLE_BORDER_COLOR) border_color = rdu32(r);
+    printf("STYLE #%d flags=0x%04x", id, flags);
+    if (flags & STYLE_MARGIN)
+        printf(" margin=%d,%d,%d,%d", margin[0], margin[1], margin[2], margin[3]);
+    if (flags & STYLE_PADDING)
+        printf(" padding=%d,%d,%d,%d", padding[0], padding[1], padding[2], padding[3]);
+    if (flags & STYLE_WIDTH) printf(" width=%d/%d", width, width_mode);
+    if (flags & STYLE_HEIGHT) printf(" height=%d/%d", height, height_mode);
+    if (flags & STYLE_BG) printf(" bg=#%06x", bg);
+    if (flags & STYLE_COLOR) printf(" color=#%06x", color);
+    if (flags & STYLE_SIZE) printf(" size=%d", size);
+    if (flags & STYLE_DISPLAY) printf(" display=%d", display);
+    if (flags & STYLE_DIRECTION) printf(" direction=%d", direction);
+    if (flags & STYLE_JUSTIFY) printf(" justify=%d", justify);
+    if (flags & STYLE_ALIGN) printf(" align=%d", align);
+    if (flags & STYLE_GAP) printf(" gap=%d", gap);
+    if (flags & STYLE_GROW) printf(" grow=%d", grow);
+    if (flags & STYLE_RADIUS) printf(" radius=%d", radius);
+    if (flags & STYLE_BORDER) printf(" border=%d", border);
+    if (flags & STYLE_BORDER_COLOR) printf(" border_color=#%06x", border_color);
+    printf("\n");
+    (void)v;
+}
+
+static void dump_elem(RBuf *r, int depth) {
+    int rectag = rdu8(r);
+    int id, style_id, ns, ev, nk;
+    char text[256];
+
+    if (!r->ok || rectag != REC_ELEM) {
+        r->ok = 0;
+        return;
+    }
+    id = rdu8(r);
+    style_id = rdu16(r);
+    rdstr(r, text, sizeof text);
+    ns = rdu8(r);
+    indent(depth);
+    printf("ELEM %s style=%d", tag_name(id), style_id);
+    if (text[0]) printf(" text=\"%s\"", text);
+    if (ns) {
+        printf(" slots=[");
+        for (int i = 0; i < ns; i++) printf("%s%u", i ? "," : "", rdu8(r));
+        printf("]");
+    }
+    ev = rdu8(r);
+    if (ev != 255) printf(" event=%d", ev);
+    nk = rdu16(r);
+    printf(" kids=%d\n", nk);
+    if (!r->ok) return;
+    for (int i = 0; i < nk; i++) dump_elem(r, depth + 1);
+}
+
+static int read_file(const char *file, unsigned char *buf, size_t cap, size_t *len) {
+    FILE *f = fopen(file, "rb");
+    size_t n;
+
+    if (!f) {
+        perror(file);
+        return -1;
+    }
+    n = fread(buf, 1, cap, f);
+    if (ferror(f) || n == cap) {
+        if (n == cap) fprintf(stderr, "%s: file too large\n", file);
+        fclose(f);
+        return -1;
+    }
+    fclose(f);
+    *len = n;
+    return 0;
+}
+
+int dump_file(const char *file) {
+    unsigned char buf[128 * 1024];
+    size_t len = 0;
+
+    if (read_file(file, buf, sizeof buf, &len) < 0) return 1;
+    if (len < 8 || memcmp(buf, BUNDLE_MAGIC, 4) != 0) {
+        fprintf(stderr, "%s: not a tao bundle\n", file);
+        return 1;
+    }
+    if (buf[4] != BUNDLE_VERSION) {
+        fprintf(stderr, "%s: unsupported bundle version %u\n", file, buf[4]);
+        return 1;
+    }
+    printf("tao bundle version %u\n", buf[4]);
+    {
+        RBuf r;
+        r.d = buf;
+        r.n = len;
+        r.p = 8;
+        r.ok = 1;
+        while (r.ok && r.p < r.n) {
+            int tag = rdu8(&r);
+            if (tag == REC_END) {
+                printf("END\n");
+                break;
+            }
+            if (tag == REC_WINDOW) {
+                int w = rdu16(&r);
+                int h = rdu16(&r);
+                u32 bg = rdu32(&r);
+                char title[256];
+                rdstr(&r, title, sizeof title);
+                printf("WINDOW %dx%d bg=#%06x title=\"%s\"\n", w, h, bg, title);
+            } else if (tag == REC_ELEM) {
+                r.p--;
+                dump_elem(&r, 0);
+            } else if (tag == REC_STATE) {
+                int slot = rdu8(&r);
+                int init = (int)rdu32(&r);
+                printf("STATE slot=%d init=%d\n", slot, init);
+            } else if (tag == REC_STYLE) {
+                static int style_id;
+                dump_style(&r, style_id++);
+            } else if (tag == REC_HANDLER) {
+                int ev = rdu8(&r);
+                int l = rdu16(&r);
+                printf("HANDLER event=%d code=[", ev);
+                for (int i = 0; i < l && r.ok; i++)
+                    printf("%s%02x", i ? " " : "", rdu8(&r));
+                printf("]\n");
+            } else {
+                fprintf(stderr, "unknown record tag 0x%02x at %zu\n", tag, r.p);
+                return 1;
+            }
+        }
+        if (!r.ok) return 1;
+    }
+    return 0;
+}

@@ -1,0 +1,575 @@
+#include <stdio.h>
+#include <string.h>
+
+#include "bundle_internal.h"
+#include "elements.h"
+#include "platform.h"
+
+static const unsigned char elem_kinds[] = {
+#define X(n, k, m, p, s) k,
+    ELEMENTS(X)
+#undef X
+};
+
+static const short elem_margins[] = {
+#define X(n, k, m, p, s) m,
+    ELEMENTS(X)
+#undef X
+};
+
+static const short elem_paddings[] = {
+#define X(n, k, m, p, s) p,
+    ELEMENTS(X)
+#undef X
+};
+
+static const short elem_sizes[] = {
+#define X(n, k, m, p, s) s,
+    ELEMENTS(X)
+#undef X
+};
+
+typedef struct {
+    int text;
+    int rect;
+    int button;
+} Mark;
+
+static int elem_count(void) {
+    return (int)(sizeof elem_kinds / sizeof elem_kinds[0]);
+}
+
+int bundle_tag_valid(int tag) {
+    return tag >= 1 && tag <= elem_count();
+}
+
+static int elem_kind(int tag) {
+    if (!bundle_tag_valid(tag)) bundle_fatal("invalid element tag %d", tag);
+    return elem_kinds[tag - 1];
+}
+
+static void elem_defaults(int tag, int *margin, int *padding, int *size) {
+    if (!bundle_tag_valid(tag)) bundle_fatal("invalid element tag %d", tag);
+    *margin = elem_margins[tag - 1];
+    *padding = elem_paddings[tag - 1];
+    *size = elem_sizes[tag - 1];
+}
+
+static void format_node(Bundle *b, Node *n, char *out, size_t cap) {
+    const char *f = n->text ? n->text : "";
+    int o = 0;
+    int si = 0;
+
+    while (*f && o < (int)cap - 1) {
+        if (f[0] == '%' && f[1] == 'd') {
+            int slot = si < n->nslots ? n->slots[si++] : 0;
+            int v = (slot >= 0 && slot < BUNDLE_MAX_STATE) ? b->state[slot] : 0;
+            int w = snprintf(out + o, cap - (size_t)o, "%d", v);
+            if (w < 0) w = 0;
+            o += w;
+            if (o > (int)cap - 1) o = (int)cap - 1;
+            f += 2;
+        } else if (f[0] == '%' && f[1] == '%') {
+            out[o++] = '%';
+            f += 2;
+        } else {
+            out[o++] = *f++;
+        }
+    }
+    if (*f) bundle_fatal("formatted text too long");
+    out[o] = 0;
+}
+
+static void add_text(Bundle *b, int x, int y, int size, unsigned long color,
+                     const char *s) {
+    AppText *t;
+
+    if (b->scene.ntext >= MAX_TEXT) bundle_fatal("too many text lines");
+    t = &b->scene.text[b->scene.ntext++];
+    t->x = x;
+    t->y = y;
+    t->size = size;
+    t->color = color;
+    t->text = (char *)s;
+}
+
+static int add_rect(Bundle *b, int x, int y, int w, int h, unsigned long color,
+                    int radius, int border, unsigned long border_color) {
+    AppRect *r;
+
+    if (b->scene.nrect >= MAX_RECT) bundle_fatal("too many rectangles");
+    r = &b->scene.rect[b->scene.nrect++];
+    r->x = x;
+    r->y = y;
+    r->w = w;
+    r->h = h;
+    r->color = color;
+    r->radius = (unsigned char)radius;
+    r->border = (unsigned char)border;
+    r->border_color = border_color;
+    return b->scene.nrect - 1;
+}
+
+static void add_button(Bundle *b, int x, int y, int w, int h,
+                       unsigned long color, const char *label, int event,
+                       int size, int radius, int border,
+                       unsigned long border_color) {
+    AppButton *btn;
+
+    if (b->scene.nbutton >= MAX_BUTTON) bundle_fatal("too many buttons");
+    btn = &b->scene.button[b->scene.nbutton++];
+    btn->x = x;
+    btn->y = y;
+    btn->w = w;
+    btn->h = h;
+    btn->size = size;
+    btn->color = color;
+    btn->label = (char *)label;
+    btn->event = event;
+    btn->radius = (unsigned char)radius;
+    btn->border = (unsigned char)border;
+    btn->border_color = border_color;
+}
+
+static void append_line(Bundle *b, int x, int y, int size, unsigned long color,
+                        const char *line, int len) {
+    char *buf;
+
+    if (b->nlines >= MAX_TEXT) bundle_fatal("too many wrapped lines");
+    if (len >= (int)sizeof b->linepool[0]) bundle_fatal("wrapped line too long");
+    buf = b->linepool[b->nlines++];
+    memcpy(buf, line, (size_t)len);
+    buf[len] = 0;
+    add_text(b, x, y, size, color, buf);
+}
+
+static int wrap_text(Bundle *b, int x, int y, int width, int size,
+                     unsigned long color, const char *para) {
+    char line[160];
+    int ll = 0;
+    int lh = platform_text_height(size) + 2;
+    const char *s = para;
+
+    while (*s) {
+        char word[160];
+        int wl = 0;
+        const char *ws;
+
+        while (*s == ' ') s++;
+        if (!*s) break;
+        ws = s;
+        while (*s && *s != ' ') s++;
+        wl = (int)(s - ws);
+        if (wl >= (int)sizeof word) bundle_fatal("word too long");
+        memcpy(word, ws, (size_t)wl);
+        word[wl] = 0;
+
+        if (ll == 0) {
+            memcpy(line, word, (size_t)wl + 1);
+            ll = wl;
+        } else {
+            char cand[160];
+            int cl = 0;
+
+            memcpy(cand, line, (size_t)ll);
+            cl = ll;
+            if (cl >= (int)sizeof cand - 1) bundle_fatal("line too long");
+            cand[cl++] = ' ';
+            if (cl + wl >= (int)sizeof cand) bundle_fatal("line too long");
+            memcpy(cand + cl, word, (size_t)wl);
+            cl += wl;
+            cand[cl] = 0;
+            if (platform_text_width(size, cand) > width) {
+                append_line(b, x, y, size, color, line, ll);
+                y += lh;
+                memcpy(line, word, (size_t)wl + 1);
+                ll = wl;
+            } else {
+                memcpy(line, cand, (size_t)cl + 1);
+                ll = cl;
+            }
+        }
+    }
+    if (ll > 0) {
+        append_line(b, x, y, size, color, line, ll);
+        y += lh;
+    }
+    return y;
+}
+
+static Mark scene_mark(const Bundle *b) {
+    Mark m;
+    m.text = b->scene.ntext;
+    m.rect = b->scene.nrect;
+    m.button = b->scene.nbutton;
+    return m;
+}
+
+static void scene_shift(Bundle *b, Mark m, int dx, int dy) {
+    for (int i = m.text; i < b->scene.ntext; i++) {
+        b->scene.text[i].x += dx;
+        b->scene.text[i].y += dy;
+    }
+    for (int i = m.rect; i < b->scene.nrect; i++) {
+        b->scene.rect[i].x += dx;
+        b->scene.rect[i].y += dy;
+    }
+    for (int i = m.button; i < b->scene.nbutton; i++) {
+        b->scene.button[i].x += dx;
+        b->scene.button[i].y += dy;
+    }
+}
+
+static int resolve_width(const TaoStyle *st, int avail, int margins) {
+    if (!(st->flags & STYLE_WIDTH)) return avail - margins;
+    if (st->width_mode == STYLE_PERCENT) return avail * st->width / 100;
+    if (st->width_mode == STYLE_PX) return st->width;
+    return avail - margins;
+}
+
+static int resolve_height(const TaoStyle *st) {
+    if (!(st->flags & STYLE_HEIGHT)) return 0;
+    if (st->height_mode == STYLE_PERCENT) return 0;
+    if (st->height_mode == STYLE_PX) return st->height;
+    return 0;
+}
+
+static int layout_node(Bundle *b, int idx, int x, int y, int avail,
+                       unsigned long inh_color, int inh_size);
+
+static int flex_row(Bundle *b, Node *n, TaoStyle *st, int bx, int by,
+                    int bw, int cw, int cy, unsigned long color, int size,
+                    int fixed_h) {
+    int nk = n->nkids;
+    int gap = (st->flags & STYLE_GAP) ? st->gap : 0;
+    int widths[BUNDLE_MAX_KIDS];
+    int heights[BUNDLE_MAX_KIDS];
+    Mark marks[BUNDLE_MAX_KIDS];
+    int fixed_sum = 0;
+    int weight_sum = 0;
+    int remaining;
+    int xcur = 0;
+    int maxh = 0;
+    int total = 0;
+    int extra;
+    int justify = (st->flags & STYLE_JUSTIFY) ? st->justify : JUSTIFY_START;
+    int align = (st->flags & STYLE_ALIGN) ? st->align : ALIGN_START;
+
+    if (nk == 0) {
+        n->x = bx;
+        n->y = by;
+        n->w = bw;
+        n->h = fixed_h ? fixed_h : st->padding[0] + st->padding[2];
+        return by + n->h;
+    }
+
+    for (int i = 0; i < nk; i++) {
+        TaoStyle *cs = &b->style[b->node[n->kids[i]].style_id];
+        int fixed = 0;
+        if (cs->flags & STYLE_WIDTH) {
+            if (cs->width_mode == STYLE_PERCENT) fixed = cw * cs->width / 100;
+            else if (cs->width_mode == STYLE_PX) fixed = cs->width;
+        }
+        widths[i] = fixed;
+        if (fixed) fixed_sum += fixed;
+        else weight_sum += (cs->flags & STYLE_GROW) ? cs->grow : 1;
+    }
+    remaining = cw - gap * (nk - 1) - fixed_sum;
+    if (remaining < 0) remaining = 0;
+    for (int i = 0; i < nk; i++) {
+        if (widths[i]) continue;
+        TaoStyle *cs = &b->style[b->node[n->kids[i]].style_id];
+        int w = (cs->flags & STYLE_GROW) ? cs->grow : 1;
+        widths[i] = weight_sum ? remaining * w / weight_sum : 0;
+    }
+
+    for (int i = 0; i < nk; i++) {
+        int bottom;
+        marks[i] = scene_mark(b);
+        if (i) xcur += gap;
+        bottom = layout_node(b, n->kids[i], bx + st->padding[3] + xcur, cy,
+                             widths[i], color, size);
+        heights[i] = bottom - cy;
+        if (heights[i] > maxh) maxh = heights[i];
+        xcur += widths[i];
+    }
+    for (int i = 0; i < nk; i++) {
+        int dy = 0;
+        if (align == ALIGN_CENTER) dy = (maxh - heights[i]) / 2;
+        else if (align == ALIGN_END) dy = maxh - heights[i];
+        if (dy) {
+            scene_shift(b, marks[i], 0, dy);
+            b->node[n->kids[i]].y += dy;
+        }
+    }
+    total = gap * (nk - 1);
+    for (int i = 0; i < nk; i++) total += widths[i];
+    extra = cw - total;
+    if (extra < 0) extra = 0;
+    if (justify != JUSTIFY_START && extra > 0) {
+        int base = 0;
+        int step = 0;
+        if (justify == JUSTIFY_CENTER) base = extra / 2;
+        else if (justify == JUSTIFY_END) base = extra;
+        else if (justify == JUSTIFY_SPACE_BETWEEN && nk > 1) step = extra / (nk - 1);
+        else if (justify == JUSTIFY_SPACE_AROUND) {
+            step = extra / nk;
+            base = step / 2;
+        }
+        for (int i = 0; i < nk; i++) {
+            int dx = base + step * i;
+            if (dx) {
+                scene_shift(b, marks[i], dx, 0);
+                b->node[n->kids[i]].x += dx;
+            }
+        }
+    }
+
+    n->x = bx;
+    n->y = by;
+    n->w = bw;
+    n->h = fixed_h ? fixed_h : maxh + st->padding[0] + st->padding[2];
+    return by + n->h;
+}
+
+static int flex_column(Bundle *b, Node *n, TaoStyle *st, int bx, int by,
+                       int bw, int cw, int cy, unsigned long color, int size,
+                       int fixed_h) {
+    int nk = n->nkids;
+    int gap = (st->flags & STYLE_GAP) ? st->gap : 0;
+    int widths[BUNDLE_MAX_KIDS];
+    Mark marks[BUNDLE_MAX_KIDS];
+    int ycur = 0;
+    int align = (st->flags & STYLE_ALIGN) ? st->align : ALIGN_START;
+    int justify = (st->flags & STYLE_JUSTIFY) ? st->justify : JUSTIFY_START;
+
+    for (int i = 0; i < nk; i++) {
+        int bottom;
+        marks[i] = scene_mark(b);
+        if (i) ycur += gap;
+        bottom = layout_node(b, n->kids[i], bx + st->padding[3], cy + ycur,
+                             cw, color, size);
+        widths[i] = b->node[n->kids[i]].w;
+        ycur = bottom - cy;
+    }
+    for (int i = 0; i < nk; i++) {
+        int dx = 0;
+        int orig = b->node[n->kids[i]].x - (bx + st->padding[3]);
+        if (align == ALIGN_CENTER) dx = (cw - widths[i]) / 2 - orig;
+        else if (align == ALIGN_END) dx = cw - widths[i] - orig;
+        if (dx) {
+            scene_shift(b, marks[i], dx, 0);
+            b->node[n->kids[i]].x += dx;
+        }
+    }
+    if (fixed_h && justify != JUSTIFY_START) {
+        int inner = fixed_h - st->padding[0] - st->padding[2];
+        int extra = inner - ycur;
+        if (extra > 0) {
+            int base = 0;
+            int step = 0;
+            if (justify == JUSTIFY_CENTER) base = extra / 2;
+            else if (justify == JUSTIFY_END) base = extra;
+            else if (justify == JUSTIFY_SPACE_BETWEEN && nk > 1) step = extra / (nk - 1);
+            else if (justify == JUSTIFY_SPACE_AROUND) {
+                step = extra / nk;
+                base = step / 2;
+            }
+            for (int i = 0; i < nk; i++) {
+                int dy = base + step * i;
+                if (dy) {
+                    scene_shift(b, marks[i], 0, dy);
+                    b->node[n->kids[i]].y += dy;
+                }
+            }
+        }
+    }
+
+    n->x = bx;
+    n->y = by;
+    n->w = bw;
+    n->h = fixed_h ? fixed_h : ycur + st->padding[0] + st->padding[2];
+    return by + n->h;
+}
+
+static int layout_node(Bundle *b, int idx, int x, int y, int avail,
+                       unsigned long inh_color, int inh_size) {
+    Node *n = &b->node[idx];
+    TaoStyle *st = &b->style[n->style_id];
+    int dm, dp, ds;
+    int mt, mr, mb, ml;
+    int pt, pr, pb, pl;
+    int size, kind, fixed_h;
+    unsigned long color;
+    int bx, by, bw, cx, cy, cw;
+    int bgrect = -1;
+    int radius = (st->flags & STYLE_RADIUS) ? st->radius : 0;
+    int border = (st->flags & STYLE_BORDER) ? st->border : 0;
+    unsigned long border_color = (st->flags & STYLE_BORDER_COLOR) ? st->border_color : 0;
+
+    elem_defaults(n->tag, &dm, &dp, &ds);
+    if (st->flags & STYLE_MARGIN) {
+        mt = st->margin[0];
+        mr = st->margin[1];
+        mb = st->margin[2];
+        ml = st->margin[3];
+    } else {
+        mt = mr = mb = ml = dm;
+    }
+    if (st->flags & STYLE_PADDING) {
+        pt = st->padding[0];
+        pr = st->padding[1];
+        pb = st->padding[2];
+        pl = st->padding[3];
+    } else {
+        pt = pr = pb = pl = dp;
+    }
+    if (pt < 0) pt = 0;
+    if (pr < 0) pr = 0;
+    if (pb < 0) pb = 0;
+    if (pl < 0) pl = 0;
+    if (mt < 0) mt = 0;
+    if (mr < 0) mr = 0;
+    if (mb < 0) mb = 0;
+    if (ml < 0) ml = 0;
+    size = (st->flags & STYLE_SIZE) ? st->size : (ds ? ds : inh_size);
+    color = (st->flags & STYLE_COLOR) ? st->color : inh_color;
+    kind = elem_kind(n->tag);
+    fixed_h = resolve_height(st);
+
+    if (kind == ELEM_NONE ||
+        ((st->flags & STYLE_DISPLAY) && st->display == STYLE_DISPLAY_NONE))
+        return y;
+
+    bx = x + ml;
+    by = y + mt;
+    bw = resolve_width(st, avail, ml + mr);
+    if (bw < 0) bw = 0;
+    cx = bx + pl;
+    cy = by + pt;
+    cw = bw - pl - pr;
+    if (cw < 0) cw = 0;
+
+    if (kind == ELEM_BR) {
+        n->x = bx;
+        n->y = by;
+        n->w = bw;
+        n->h = platform_text_height(size) + 2;
+        return by + n->h + mb;
+    }
+    if (kind == ELEM_HR) {
+        add_rect(b, bx, by, bw, 1, 0x555555, 0, 0, 0);
+        n->x = bx;
+        n->y = by;
+        n->w = bw;
+        n->h = 1;
+        return by + 1 + mb;
+    }
+    if (kind == ELEM_IMG) {
+        int iw = (st->flags & STYLE_WIDTH) ? bw : 100;
+        int ih = fixed_h ? fixed_h : 60;
+        add_rect(b, bx, by, iw, ih, (st->flags & STYLE_BG) ? st->bg : 0x444444,
+                 radius, border, border_color);
+        n->x = bx;
+        n->y = by;
+        n->w = iw;
+        n->h = ih;
+        return by + ih + mb;
+    }
+    if (kind == ELEM_INPUT) {
+        int iw = (st->flags & STYLE_WIDTH) ? bw : 140;
+        int ih = fixed_h ? fixed_h : platform_text_height(size) + pt + pb;
+        char para[256];
+        add_rect(b, bx, by, iw, ih, (st->flags & STYLE_BG) ? st->bg : 0x222222,
+                 radius, border, border_color);
+        format_node(b, n, para, sizeof para);
+        if (*para)
+            append_line(b, cx, cy, size, color, para, (int)strlen(para));
+        n->x = bx;
+        n->y = by;
+        n->w = iw;
+        n->h = ih;
+        return by + ih + mb;
+    }
+    if (kind == ELEM_BUTTON) {
+        char *label;
+        int tw, bh, bwidth;
+        unsigned long bb = (st->flags & STYLE_BG) ? st->bg : 0x333333;
+
+        if (b->scene.nbutton >= MAX_BUTTON) bundle_fatal("too many buttons");
+        label = b->btnpool[b->scene.nbutton];
+        format_node(b, n, label, sizeof b->btnpool[0]);
+        tw = platform_text_width(size, label);
+        bh = fixed_h ? fixed_h : platform_text_height(size) + pt + pb;
+        bwidth = (st->flags & STYLE_WIDTH) ? bw : tw + pl + pr;
+        n->x = bx;
+        n->y = by;
+        n->w = bwidth;
+        n->h = bh;
+        add_button(b, bx, by, bwidth, bh, bb, label, n->event, size, radius,
+                   border, border_color);
+        return by + bh + mb;
+    }
+
+    if ((st->flags & STYLE_BG) && st->bg)
+        bgrect = add_rect(b, bx, by, bw, 0, st->bg, radius, border, border_color);
+    else if (border)
+        bgrect = add_rect(b, bx, by, bw, 0, 0, radius, border, border_color);
+
+    if ((st->flags & STYLE_DISPLAY) && st->display == STYLE_DISPLAY_FLEX) {
+        if (st->direction == FLEX_COLUMN)
+            flex_column(b, n, st, bx, by, bw, cw, cy, color, size, fixed_h);
+        else
+            flex_row(b, n, st, bx, by, bw, cw, cy, color, size, fixed_h);
+        if (bgrect >= 0) b->scene.rect[bgrect].h = n->h;
+        return by + n->h + mb;
+    }
+
+    if (kind == ELEM_ROW) {
+        int nk = n->nkids;
+        int slotw = nk ? cw / nk : cw;
+        int maxbottom = cy;
+        int xcur = cx;
+
+        for (int i = 0; i < nk; i++) {
+            int bottom = layout_node(b, n->kids[i], xcur, cy, slotw, color, size);
+            if (bottom > maxbottom) maxbottom = bottom;
+            xcur += slotw;
+        }
+        n->x = bx;
+        n->y = by;
+        n->w = bw;
+        n->h = fixed_h ? fixed_h : (maxbottom - by + pb);
+        if (n->h < 0) n->h = 0;
+        if (bgrect >= 0) b->scene.rect[bgrect].h = n->h;
+        return by + n->h + mb;
+    }
+
+    {
+        char para[1024];
+        format_node(b, n, para, sizeof para);
+        if (*para)
+            cy = wrap_text(b, cx, cy, cw, size, color, para);
+    }
+    for (int i = 0; i < n->nkids; i++)
+        cy = layout_node(b, n->kids[i], cx, cy, cw, color, size);
+
+    n->x = bx;
+    n->y = by;
+    n->w = bw;
+    n->h = fixed_h ? fixed_h : (cy - by + pb);
+    if (n->h < 0) n->h = 0;
+    if (bgrect >= 0) b->scene.rect[bgrect].h = n->h;
+    return by + n->h + mb;
+}
+
+void bundle_layout_all(Bundle *b) {
+    int y = 0;
+
+    b->scene.ntext = 0;
+    b->scene.nbutton = 0;
+    b->scene.nrect = 0;
+    b->nlines = 0;
+    for (int i = 0; i < b->nrootkids; i++)
+        y = layout_node(b, b->rootkids[i], 0, y, b->scene.w, 0xFFFFFF, 16);
+}

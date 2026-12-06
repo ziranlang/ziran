@@ -1,0 +1,52 @@
+#ifndef BUNDLE_INTERNAL_H
+#define BUNDLE_INTERNAL_H
+
+#include <stddef.h>
+
+#include "app.h"
+#include "bundle_format.h"
+
+typedef struct {
+    int tag;
+    int style_id;
+    char *text;
+    int nslots;
+    unsigned char slots[BUNDLE_MAX_SLOTS];
+    int event;
+    int nkids;
+    int kids[BUNDLE_MAX_KIDS];
+    int x, y, w, h;
+} Node;
+
+typedef struct {
+    int event;
+    int len;
+    unsigned char code[BUNDLE_MAX_CODE];
+} Handler;
+
+typedef struct {
+    App scene;
+    int has_window;
+    Node node[BUNDLE_MAX_NODE];
+    int nnode;
+    int rootkids[BUNDLE_MAX_KIDS];
+    int nrootkids;
+    int state[BUNDLE_MAX_STATE];
+    int nstate;
+    TaoStyle style[BUNDLE_MAX_STYLE];
+    int nstyle;
+    Handler handlers[BUNDLE_MAX_HANDLERS];
+    int nhandlers;
+    char strpool[BUNDLE_MAX_STR];
+    size_t pool_used;
+    char linepool[MAX_TEXT][160];
+    int nlines;
+    char btnpool[MAX_BUTTON][64];
+} Bundle;
+
+void bundle_fatal(const char *fmt, ...);
+int bundle_tag_valid(int tag);
+void bundle_layout_all(Bundle *b);
+void bundle_run_handler(Bundle *b, int event);
+
+#endif

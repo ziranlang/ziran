@@ -1,0 +1,31 @@
+:root {
+  --bg: #101010;
+  --fg: #ffffff;
+  --accent: #6ea8fe;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+.title {
+  font-size: 18px;
+  color: var(--accent);
+}
+
+.card p {
+  margin: 0;
+}
+
+.card button {
+  padding: 6px 12px;
+  background: #28303d;
+  color: #ffffff;
+  border: 1px solid #4a5568;
+  border-radius: 6px;
+}

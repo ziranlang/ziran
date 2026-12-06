@@ -2127,6 +2127,46 @@ static void emit_expr(Code *c, Expr *e, Scope *sc, Expr **env, const char **envn
             push_op(c, OP_TODAY);
             return;
         }
+        if (e->a->kind == EX_ID && strcmp(e->a->str, "len") == 0 &&
+            e->nargs == 1) {
+            int r0 = str_reg_alloc(c, str_depth(e->args[0], sc));
+            emit_str_expr(c, e->args[0], sc, env, envname, nenv, r0);
+            if (c->len + 1 > (int)sizeof c->code) die("handler too large");
+            c->code[c->len++] = OP_SLEN;
+            c->code[c->len++] = (u8)r0;
+            return;
+        }
+        if (e->a->kind == EX_ID && strcmp(e->a->str, "char") == 0 &&
+            e->nargs == 2) {
+            int r0 = str_reg_alloc(c, str_depth(e->args[0], sc));
+            emit_str_expr(c, e->args[0], sc, env, envname, nenv, r0);
+            emit_expr(c, e->args[1], sc, env, envname, nenv);
+            if (c->len + 1 > (int)sizeof c->code) die("handler too large");
+            c->code[c->len++] = OP_SCHAR;
+            c->code[c->len++] = (u8)r0;
+            return;
+        }
+        if (e->a->kind == EX_ID && strcmp(e->a->str, "find") == 0 &&
+            e->nargs == 3) {
+            int r0 = str_reg_alloc(c, str_depth(e->args[0], sc));
+            emit_str_expr(c, e->args[0], sc, env, envname, nenv, r0);
+            emit_expr(c, e->args[1], sc, env, envname, nenv);
+            emit_expr(c, e->args[2], sc, env, envname, nenv);
+            if (c->len + 1 > (int)sizeof c->code) die("handler too large");
+            c->code[c->len++] = OP_SFIND;
+            c->code[c->len++] = (u8)r0;
+            return;
+        }
+        if (e->a->kind == EX_ID && strcmp(e->a->str, "rfind") == 0 &&
+            e->nargs == 2) {
+            int r0 = str_reg_alloc(c, str_depth(e->args[0], sc));
+            emit_str_expr(c, e->args[0], sc, env, envname, nenv, r0);
+            emit_expr(c, e->args[1], sc, env, envname, nenv);
+            if (c->len + 1 > (int)sizeof c->code) die("handler too large");
+            c->code[c->len++] = OP_SRFIND;
+            c->code[c->len++] = (u8)r0;
+            return;
+        }
         if (e->a->kind == EX_ID && import_index(e->a->str) >= 0) {
             int imp = import_index(e->a->str);
             if (e->nargs > 4) die("too many module call arguments");
@@ -2174,6 +2214,20 @@ static void emit_str_expr(Code *c, Expr *e, Scope *sc, Expr **env,
         int imp = import_index(e->a->str);
         int nargs = e->nargs;
         int dest;
+        if (e->a->kind == EX_ID && strcmp(e->a->str, "slice") == 0 &&
+            e->nargs == 3) {
+            emit_str_expr(c, e->args[0], sc, env, envname, nenv, reg);
+            emit_expr(c, e->args[1], sc, env, envname, nenv);
+            emit_expr(c, e->args[2], sc, env, envname, nenv);
+            dest = scratch_slot--;
+            if (dest <= next_slot) die("too many state slots");
+            if (c->len + 2 > (int)sizeof c->code) die("handler too large");
+            c->code[c->len++] = OP_SSLICE;
+            c->code[c->len++] = (u8)dest;
+            c->code[c->len++] = (u8)reg;
+            str_put_op16(c, OP_SLOAD, reg, dest);
+            return;
+        }
         if (imp < 0 || nargs > 4) die("unsupported string call");
         for (int i = 0; i < nargs; i++)
             emit_expr(c, e->args[i], sc, env, envname, nenv);

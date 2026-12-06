@@ -5,15 +5,18 @@ LDFLAGS ?= -s -Wl,--gc-sections -Wl,--as-needed
 LDLIBS ?= -lX11
 
 BIN := build/app-x11
-SRCS := src/main.c src/bundle.c src/layout.c src/vm.c src/platform/x11.c
-HDRS := src/app.h src/platform.h src/bundle.h src/bundle_internal.h src/bundle_format.h src/elements.h
+SRCS := src/main.c src/bundle.c src/bundle_read.c src/layout.c src/vm.c src/platform/x11.c
+HDRS := src/app.h src/platform.h src/bundle.h src/bundle_internal.h src/bundle_format.h src/bundle_bytes.h src/elements.h
 
 PACK := build/pack
 PACK_SRCS := tools/pack/pack.c tools/pack/css.c tools/pack/dump.c
 BUNDLE := build/counter.tao
 
+WEB := build/tao2web
+WEB_SRCS := tools/tao2web/main.c src/bundle_read.c src/vm.c
+
 BENCH := build/tao-bench
-BENCH_SRCS := bench/tao_bench.c src/bundle.c src/layout.c src/vm.c
+BENCH_SRCS := bench/tao_bench.c src/bundle.c src/bundle_read.c src/layout.c src/vm.c
 
 all: $(BIN) $(PACK)
 
@@ -24,6 +27,15 @@ $(BIN): $(SRCS) $(HDRS) Makefile
 $(PACK): $(PACK_SRCS) src/elements.h src/bundle_format.h tools/pack/dump.h tools/pack/css.h
 	@mkdir -p build
 	$(CC) -Isrc -std=gnu11 -O2 -Wall -Wextra -o $@ $(PACK_SRCS)
+
+build/tao2web_runtime.h: tools/tao2web/runtime.js
+	@mkdir -p build
+	xxd -i -n tao_web_runtime $< > $@
+
+$(WEB): $(WEB_SRCS) $(HDRS) build/tao2web_runtime.h
+	$(CC) $(CPPFLAGS) -Ibuild $(CFLAGS) $(LDFLAGS) -o $@ $(WEB_SRCS)
+
+tao2web: $(WEB)
 
 $(BENCH): $(BENCH_SRCS) $(HDRS) Makefile
 	@mkdir -p build
@@ -54,4 +66,4 @@ dump: $(BUNDLE)
 clean:
 	rm -rf build
 
-.PHONY: all android android-install android-run bench clean bundle dump pack
+.PHONY: all android android-install android-run bench clean bundle dump pack tao2web

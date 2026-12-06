@@ -52,6 +52,7 @@ typedef struct {
 
 void bundle_fatal(const char *fmt, ...);
 int bundle_tag_valid(int tag);
+int bundle_read_memory(Bundle *b, const unsigned char *data, size_t len);
 int bundle_eval(Bundle *b, const unsigned char *code, int len);
 void bundle_layout_all(Bundle *b);
 void bundle_run_handler(Bundle *b, int event, int arg);

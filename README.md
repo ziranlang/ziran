@@ -21,6 +21,7 @@ Android NativeActivity, and runs script bundles without a display.
   - `platform/android.c`, `main_android.c` — NativeActivity backend and asset loader
 - `tools/pack/pack.c` — TSX parser and bundle emitter
 - `tools/pack/dump.c` — bundle dumper
+- `tools/tao2web/` — standalone `.tao` to HTML/CSS/JavaScript converter
 - `android/` — manifest and APK build script
 - `examples/` — `hello.tsx`, `counter.tsx`, `elements.tsx`
 - `apps/` — local untracked apps (currently `habits/`)
@@ -53,6 +54,18 @@ in place and preserves state slots.
 Run the local habits app with auto-repack:
 
     ./run-habits.sh
+
+## Web conversion
+
+Build the standalone converter and convert a compiled bundle:
+
+    make tao2web bundle
+    build/tao2web build/counter.tao -o build/web
+
+Serve `build/web` over HTTP. The initial content is emitted as HTML; a small
+browser runtime attaches state and events to existing DOM nodes when needed.
+See [docs/web.md](docs/web.md) for output, architecture and the v1 format's
+semantic limitations.
 
 ## Android
 

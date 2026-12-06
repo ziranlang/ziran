@@ -26,7 +26,7 @@ mkdir -p android/build/assets
 build/pack "$APP" -o android/build/assets/app.tao
 
 CFLAGS="-O2 -fPIC -std=gnu11 -Wall -Wextra -Wno-unused-parameter -Isrc -I$NDK/sources/android/native_app_glue"
-SOURCES="src/main_android.c src/bundle.c src/layout.c src/vm.c src/platform/android.c"
+SOURCES="src/main_android.c src/bundle.c src/bundle_read.c src/layout.c src/vm.c src/platform/android.c"
 GLUE=$NDK/sources/android/native_app_glue/android_native_app_glue.c
 
 for abi in armeabi-v7a arm64-v8a; do

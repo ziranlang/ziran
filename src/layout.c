@@ -35,14 +35,6 @@ typedef struct {
     int button;
 } Mark;
 
-static int elem_count(void) {
-    return (int)(sizeof elem_kinds / sizeof elem_kinds[0]);
-}
-
-int bundle_tag_valid(int tag) {
-    return tag >= 1 && tag <= elem_count();
-}
-
 static int elem_kind(int tag) {
     if (!bundle_tag_valid(tag)) bundle_fatal("invalid element tag %d", tag);
     return elem_kinds[tag - 1];

@@ -41,11 +41,17 @@ static int exec_code(Bundle *b, const unsigned char *code, int len, int arg,
                      const int *frame, int nframe, int foreign) {
     int stack[32];
     int framebuf[16];
+    int localsbuf[16];
+    char *slocals[16];
     int sp = 0;
     int pc = 0;
 
     for (int i = 0; i < 16; i++)
         framebuf[i] = frame && i < nframe ? frame[i] : 0;
+    for (int i = 0; i < 16; i++)
+        slocals[i] = NULL;
+    for (int i = 0; i < 16; i++)
+        localsbuf[i] = 0;
 
     while (pc < len) {
         int op = code[pc++];
@@ -146,7 +152,7 @@ static int exec_code(Bundle *b, const unsigned char *code, int len, int arg,
             if (sp >= 32) bundle_fatal("handler stack overflow");
             stack[sp++] = result;
         } else if (op == OP_CALLXS) {
-            int idx, argc, dest, result;
+            int idx, argc, dest;
             int args[4];
             const ModuleImport *import;
             const Module *library;
@@ -179,14 +185,24 @@ static int exec_code(Bundle *b, const unsigned char *code, int len, int arg,
             b->strlit = library->strlit;
             b->nstrlit = library->nstrlit;
             b->last_sret = -1;
-            exec_code(b, export->code, (int)export->length, 0, args, argc, 1);
+            int rres = exec_code(b, export->code, (int)export->length, 0,
+                                 args, argc, 1);
             b->strlit = saved_lit;
             b->nstrlit = saved_n;
-            if (b->last_sret < 0)
-                bundle_fatal("module export returned no string: %s", import->name);
-            text = b->sreg[b->last_sret];
-            free(b->state_text[dest]);
-            b->state_text[dest] = strdup(text ? text : "");
+            if (b->last_sret < 0 && export->public == 1) {
+                /* Int-returning export used in a string context: render it. */
+                char buf[32];
+                snprintf(buf, sizeof buf, "%d", rres);
+                free(b->state_text[dest]);
+                b->state_text[dest] = strdup(buf);
+            } else {
+                if (b->last_sret < 0)
+                    bundle_fatal("module export returned no string: %s",
+                                 import->name);
+                text = b->sreg[b->last_sret];
+                free(b->state_text[dest]);
+                b->state_text[dest] = strdup(text ? text : "");
+            }
             if (!b->state_text[dest]) bundle_fatal("out of memory");
             b->state_dirty = 1;
             b->last_sret = saved_sret;
@@ -198,6 +214,33 @@ static int exec_code(Bundle *b, const unsigned char *code, int len, int arg,
             reg = code[pc++];
             if (reg >= BUNDLE_SREGS) bundle_fatal("bad string register");
             b->last_sret = reg;
+        } else if (op == OP_SARGX) {
+            int reg, idx;
+            const char *s;
+            if (pc + 2 > len) bundle_fatal("truncated SARGX");
+            reg = code[pc++];
+            idx = code[pc++];
+            if (reg >= BUNDLE_SREGS || idx >= 16) bundle_fatal("bad string register");
+            s = b->state_text[framebuf[idx]];
+            sreg_set(b, reg, s ? s : "");
+        } else if (op == OP_SLLOAD) {
+            int reg, idx;
+            if (pc + 2 > len) bundle_fatal("truncated SLLOAD");
+            reg = code[pc++];
+            idx = code[pc++];
+            if (reg >= BUNDLE_SREGS || idx >= 16) bundle_fatal("bad string register");
+            sreg_set(b, reg, slocals[idx] ? slocals[idx] : "");
+        } else if (op == OP_SLSTORE) {
+            int reg, idx;
+            char *scopy;
+            if (pc + 2 > len) bundle_fatal("truncated SLSTORE");
+            reg = code[pc++];
+            idx = code[pc++];
+            if (reg >= BUNDLE_SREGS || idx >= 16) bundle_fatal("bad string register");
+            scopy = strdup(sreg_get(b, reg));
+            if (!scopy) bundle_fatal("out of memory");
+            free(slocals[idx]);
+            slocals[idx] = scopy;
         } else if (op == OP_LOADX) {
 
             int idx, base;
@@ -251,14 +294,14 @@ static int exec_code(Bundle *b, const unsigned char *code, int len, int arg,
             idx = code[pc++];
             if (idx >= 16) bundle_fatal("bad local index");
             if (sp >= 32) bundle_fatal("handler stack overflow");
-            stack[sp++] = framebuf[idx];
+            stack[sp++] = localsbuf[idx];
         } else if (op == OP_LSTORE) {
             int idx;
             if (pc >= len) bundle_fatal("truncated LSTORE");
             idx = code[pc++];
             if (idx >= 16) bundle_fatal("bad local index");
             if (sp < 1) bundle_fatal("handler stack underflow");
-            framebuf[idx] = stack[--sp];
+            localsbuf[idx] = stack[--sp];
         } else if (op == OP_INC) {
             int slot;
             if (pc + 2 > len) bundle_fatal("truncated INC");
@@ -435,12 +478,14 @@ static int exec_code(Bundle *b, const unsigned char *code, int len, int arg,
                 b->state_dirty = 1;
             }
         } else if (op == OP_END) {
+            for (int i = 0; i < 16; i++) free(slocals[i]);
             return sp ? stack[sp - 1] : 0;
         } else {
             bundle_fatal("bad handler opcode 0x%02x", op);
         }
     }
     bundle_fatal("handler missing END");
+    for (int i = 0; i < 16; i++) free(slocals[i]);
     return 0;
 }
 

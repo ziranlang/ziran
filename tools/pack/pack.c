@@ -222,6 +222,20 @@ static void skip_type(P *p, const char *stops) {
     }
 }
 
+static int peek_string_type(P *p) {
+    int save = p->i;
+    int ok;
+
+    skip(p);
+    ok = accept_word(p, "string");
+    if (ok) {
+        skip(p);
+        if (wordchar((unsigned char)p->s[p->i])) ok = 0;
+    }
+    p->i = save;
+    return ok;
+}
+
 static void skip_interface(P *p) {
     skip(p);
     if (wordchar((unsigned char)p->s[p->i])) ident(p);
@@ -662,6 +676,7 @@ struct Handler {
     Stmt st[MAX_STMT];
     int n;
     const char *params[4];
+    unsigned char paramstr[4];
     int nparams;
 };
 
@@ -971,7 +986,11 @@ static Component *parse_component(P *p) {
             skip(p);
             if (p->s[p->i] == ':') {
                 adv(p);
+                c->body->paramstr[c->body->nparams] =
+                    (unsigned char)peek_string_type(p);
                 skip_type(p, ",)");
+            } else {
+                c->body->paramstr[c->body->nparams] = 0;
             }
             if (c->nprops >= MAX_PROPS) die("too many props");
             c->props[c->nprops].name = pn;
@@ -1118,12 +1137,16 @@ static Component *parse_component(P *p) {
                             break;
                         }
                         if (h->nparams >= 4) die("too many handler parameters");
-                        h->params[h->nparams++] = ident(p);
+                        h->params[h->nparams] = ident(p);
+                        h->paramstr[h->nparams] = 0;
                         skip(p);
                         if (p->s[p->i] == ':') {
                             adv(p);
+                            h->paramstr[h->nparams] =
+                                (unsigned char)peek_string_type(p);
                             skip_type(p, ",)");
                         }
+                        h->nparams++;
                         skip(p);
                         if (p->s[p->i] == ',') {
                             adv(p);
@@ -1971,14 +1994,18 @@ typedef struct {
     u8 code[BUNDLE_MAX_CODE];
     int len;
     const char *params[4];
+    unsigned char paramstr[4];
     int nparams;
     const char *locname[12];
     int locidx[12];
+    unsigned char locstr[12];
     int nloc;
     int retpatch[64];
     int nretpatch;
     int nreg;
 } Code;
+
+static Code *emit_code_ctx;
 
 static void put_op16(Code *c, int op, int v) {
     if (c->len + 3 > (int)sizeof c->code) die("handler too large");
@@ -1988,6 +2015,7 @@ static void put_op16(Code *c, int op, int v) {
 }
 
 static void str_put_op16(Code *c, int op, int a, int v);
+static void put_op8x2(Code *c, int op, int a, int b);
 static int is_str_expr(Expr *e, Scope *sc);
 static int str_reg_alloc(Code *c, int n);
 static void emit_str_expr(Code *c, Expr *e, Scope *sc, Expr **env,
@@ -2194,6 +2222,21 @@ static void emit_str_expr(Code *c, Expr *e, Scope *sc, Expr **env,
         str_put_op16(c, OP_SSET, reg, strlit_idx(e->str));
         return;
     case EX_ID: {
+        for (int k = 0; k < c->nloc; k++)
+            if (strcmp(c->locname[k], e->str) == 0 && c->locstr[k]) {
+                put_op8x2(c, OP_SLLOAD, reg, c->locidx[k]);
+                return;
+            }
+        for (int i = 0; i < c->nparams && i < 4; i++)
+            if (strcmp(c->params[i], e->str) == 0 && c->paramstr[i]) {
+                if (!library_emit)
+                    die("string parameters are library-only");
+                if (c->len + 2 > (int)sizeof c->code) die("handler too large");
+                c->code[c->len++] = OP_SARGX;
+                c->code[c->len++] = (u8)reg;
+                c->code[c->len++] = (u8)i;
+                return;
+            }
         int slot = state_slot(sc, e->str);
         if (slot < 0) die("%s is not a string variable", e->str);
         str_put_op16(c, OP_SLOAD, reg, slot);
@@ -2219,18 +2262,25 @@ static void emit_str_expr(Code *c, Expr *e, Scope *sc, Expr **env,
             emit_str_expr(c, e->args[0], sc, env, envname, nenv, reg);
             emit_expr(c, e->args[1], sc, env, envname, nenv);
             emit_expr(c, e->args[2], sc, env, envname, nenv);
-            dest = scratch_slot--;
-            if (dest <= next_slot) die("too many state slots");
-            if (c->len + 2 > (int)sizeof c->code) die("handler too large");
+            if (c->len + 3 > (int)sizeof c->code) die("handler too large");
             c->code[c->len++] = OP_SSLICE;
-            c->code[c->len++] = (u8)dest;
             c->code[c->len++] = (u8)reg;
-            str_put_op16(c, OP_SLOAD, reg, dest);
+            c->code[c->len++] = (u8)reg;
             return;
         }
         if (imp < 0 || nargs > 4) die("unsupported string call");
         for (int i = 0; i < nargs; i++)
-            emit_expr(c, e->args[i], sc, env, envname, nenv);
+            if (is_str_expr(e->args[i], sc)) {
+                int sdest = scratch_slot--;
+                int r0;
+                if (sdest <= next_slot) die("too many state slots");
+                r0 = str_reg_alloc(c, str_depth(e->args[i], sc));
+                emit_str_expr(c, e->args[i], sc, env, envname, nenv, r0);
+                str_put_op16(c, OP_SSTORE, r0, sdest);
+                push_i32(c, sdest);
+            } else {
+                emit_expr(c, e->args[i], sc, env, envname, nenv);
+            }
         dest = scratch_slot--;
         if (dest <= next_slot) die("too many state slots");
         if (c->len + 5 > (int)sizeof c->code) die("handler too large");
@@ -2343,13 +2393,24 @@ static int is_str_expr(Expr *e, Scope *sc) {
     switch (e->kind) {
     case EX_STR: return 1;
     case EX_ID:
-        return state_kind(sc, e->str) ? 1 : 0;
+        if (state_kind(sc, e->str)) return 1;
+        if (emit_code_ctx) {
+            for (int k = 0; k < emit_code_ctx->nloc; k++)
+                if (strcmp(emit_code_ctx->locname[k], e->str) == 0 &&
+                    emit_code_ctx->locstr[k]) return 1;
+            for (int i = 0; i < emit_code_ctx->nparams && i < 4; i++)
+                if (strcmp(emit_code_ctx->params[i], e->str) == 0 &&
+                    emit_code_ctx->paramstr[i]) return 1;
+        }
+        return 0;
     case EX_INDEX:
         return e->a->kind == EX_ID && state_kind(sc, e->a->str) ? 1 : 0;
     case EX_BIN:
         return e->op == 43 && (is_str_expr(e->a, sc) || is_str_expr(e->b, sc));
     case EX_CALL:
-        return e->a->kind == EX_ID && import_index(e->a->str) >= 0;
+        if (e->a->kind != EX_ID) return 0;
+        if (strcmp(e->a->str, "slice") == 0) return 1;
+        return import_index(e->a->str) >= 0;
     default: return 0;
     }
 }
@@ -2372,6 +2433,13 @@ static int str_reg_alloc(Code *c, int n) {
     return r;
 }
 
+static void put_op8x2(Code *c, int op, int a, int b) {
+    if (c->len + 3 > (int)sizeof c->code) die("handler too large");
+    c->code[c->len++] = (u8)op;
+    c->code[c->len++] = (u8)a;
+    c->code[c->len++] = (u8)b;
+}
+
 static void str_put_op16(Code *c, int op, int a, int v) {
     if (c->len + 4 > (int)sizeof c->code) die("handler too large");
     c->code[c->len++] = (u8)op;
@@ -2387,6 +2455,9 @@ static void emit_stmts(Handler *h, Code *c, Scope *sc) {
 
     for (int i = 0; i < h->nparams && i < 4; i++)
         c->params[i] = h->params[i];
+    if (library_emit)
+        for (int i = 0; i < h->nparams && i < 4; i++)
+            c->paramstr[i] = h->paramstr[i];
     if (h->nparams > c->nparams) c->nparams = h->nparams;
     for (int i = 0; i < h->n; i++) {
         Stmt *st = &h->st[i];
@@ -2399,6 +2470,7 @@ static void emit_stmts(Handler *h, Code *c, Scope *sc) {
         }
         if (st->kind == ST_LET) {
             int idx = -1;
+            int sloc = st->ex && is_str_expr(st->ex, sc);
             for (int k = 0; k < c->nloc; k++)
                 if (strcmp(c->locname[k], st->name) == 0) { idx = c->locidx[k]; break; }
             if (idx < 0) {
@@ -2406,7 +2478,14 @@ static void emit_stmts(Handler *h, Code *c, Scope *sc) {
                 idx = c->nloc;
                 c->locname[c->nloc] = st->name;
                 c->locidx[c->nloc] = idx;
+                c->locstr[c->nloc] = (unsigned char)sloc;
                 c->nloc++;
+            }
+            if (sloc) {
+                int r0 = str_reg_alloc(c, str_depth(st->ex, sc));
+                emit_str_expr(c, st->ex, sc, env, envname, nenv, r0);
+                put_op8x2(c, OP_SLSTORE, r0, idx);
+                continue;
             }
             if (st->ex) emit_expr(c, st->ex, sc, env, envname, nenv);
             else push_i32(c, 0);
@@ -2417,6 +2496,16 @@ static void emit_stmts(Handler *h, Code *c, Scope *sc) {
         }
         if (st->kind == ST_ASSIGN) {
             if (st->tgt->kind == EX_ID) {
+                int sloc = -1;
+                for (int k = 0; k < c->nloc; k++)
+                    if (strcmp(c->locname[k], st->tgt->str) == 0 &&
+                        c->locstr[k]) { sloc = c->locidx[k]; break; }
+                if (sloc >= 0) {
+                    int r0 = str_reg_alloc(c, str_depth(st->ex, sc));
+                    emit_str_expr(c, st->ex, sc, env, envname, nenv, r0);
+                    put_op8x2(c, OP_SLSTORE, r0, sloc);
+                    continue;
+                }
                 int idx = -1;
                 for (int k = 0; k < c->nloc; k++)
                     if (strcmp(c->locname[k], st->tgt->str) == 0) { idx = c->locidx[k]; break; }
@@ -2545,6 +2634,7 @@ static void emit_handler(Handler *h, Scope *sc, int event) {
     Code c;
 
     memset(&c, 0, sizeof c);
+    emit_code_ctx = &c;
     emit_stmts(h, &c, sc);
     for (int i = 0; i < c.nretpatch; i++) patch_jump(&c, c.retpatch[i], c.len);
     if (c.len + 1 > (int)sizeof c.code) die("handler too large");
@@ -3511,6 +3601,7 @@ static void build_library(void) {
         Code code;
 
         memset(&code, 0, sizeof code);
+        emit_code_ctx = &code;
         library_emit = 1;
         emit_stmts(c->body, &code, NULL);
         library_emit = 0;

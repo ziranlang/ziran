@@ -1321,8 +1321,7 @@ int main(int argc, char **argv) {
             if (!realpath(data_root, data_abs))
                 bundle_fatal("%s: %s", data_root, strerror(errno));
             snprintf(argv_new[n++], sizeof argv_new[0], "--data-root");
-            snprintf(argv_new[n], sizeof argv_new[0], "%s", data_abs);
-            run[n] = argv_new[n - 1];
+            snprintf(argv_new[n++], sizeof argv_new[0], "%s", data_abs);
         }
     }
     for (int i = 0; i < n; i++) run[i] = argv_new[i];

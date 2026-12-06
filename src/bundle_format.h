@@ -233,6 +233,9 @@ enum {
     OP_SSTOREX = 0x2d,
     OP_CALLXS = 0x2e,
     OP_SRET = 0x2f,
+    OP_SARGX = 0x30,
+    OP_SLLOAD = 0x31,
+    OP_SLSTORE = 0x32,
     OP_END = 0xFF,
 };
 

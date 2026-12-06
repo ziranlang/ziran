@@ -23,6 +23,7 @@ Android NativeActivity, and runs script bundles without a display.
 - `tools/pack/dump.c` — bundle dumper
 - `android/` — manifest and APK build script
 - `examples/` — `hello.tsx`, `counter.tsx`, `elements.tsx`
+- `apps/` — local untracked apps (currently `habits/`)
 - `bench/` — no-X bundle/click benchmark
 - `types/tao.d.ts`, `tsconfig.json` — editor declarations
 - `docs/syntax.md`, `docs/bundle.md` — specs
@@ -48,6 +49,10 @@ Or use the menu, which packs any source and runs the bundle:
 
 Edits to a source in the menu path re-pack it; the runtime reloads the bundle
 in place and preserves state slots.
+
+Run the local habits app with auto-repack:
+
+    ./run-habits.sh
 
 ## Android
 

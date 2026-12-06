@@ -2,3 +2,4 @@
 build/
 *.o
 android/build/
+apps/

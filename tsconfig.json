@@ -10,5 +10,5 @@
     "lib": ["ES2022"],
     "types": []
   },
-  "include": ["examples/**/*.tsx", "types/**/*.d.ts"]
+  "include": ["examples/**/*.ts", "examples/**/*.tsx", "apps/habits/**/*.tsx", "types/**/*.d.ts"]
 }

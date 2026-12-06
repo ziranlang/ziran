@@ -1,165 +1,83 @@
 # Ziran
 
-A tiny app runtime. Apps are written as **TSX-style modules** and compiled by
-`tools/pack` into **Ziran bundles**. Styling is compile-time CSS resolved by
-the packer. Sources without a `<window>` are headless scripts that still bundle.
-Compiled images (apps and libraries) use the ZX `.zx` container; the header
-magic and version identify the image kind and format. The C runtime lays out and paints a node tree over
-X11 or Android, exposes a virtual Android accessibility tree, and runs script
-bundles without a display.
+Ziran compiles TypeScript and TSX into portable `.zx` modules and native
+executables. Modules run independently of the UI. The native target generates
+C functions and uses the system C compiler; the executable needs neither Node
+nor a JavaScript engine.
 
-## Layout
+The checked module pipeline is available now. Existing application metadata,
+persistent data hooks and Android/Debian scene packaging are still being
+migrated to it. See [architecture](docs/architecture.md) for the exact boundaries.
 
-- `src/` — runtime
-  - `app.h` — paint scene types
-  - `elements.h` — shared element registry (tags, kinds, defaults)
-  - `bundle_format.h` — shared bundle constants, flags, opcodes, limits
-  - `bundle_internal.h` — runtime scene/module types
-  - `bundle.c` — bundle loader and event loop
-  - `layout.c` — block layout, text wrapping, paint-scene generation
-  - `vm.c` — handler bytecode VM
-  - `main.c` — CLI (bundle only)
-  - `accessibility.c/h` — virtual accessibility tree and ARIA semantics
-  - `platform.h` / `platform/x11/` — X11 backend, font/color caches, text measurement
-  - `platform/android/` — activity backend, renderer and Android accessibility bridge
-  - `platform/posix/` — shared POSIX helpers
-- `tools/pack/pack.c` — TSX parser and bundle emitter
-- `tools/pack/dump.c` — bundle dumper
-- `tools/zi2web/` — standalone `.zx` to HTML/CSS/JavaScript converter
-- `tools/zi2apk.c`, `tools/zi2deb.c` — package builders (C)
-- `tools/zi.c` — manifest graph builder, registry client and Android asset stager (C)
-- `android/` — manifest and APK build script
-- `modules/` — premade reusable modules and widgets (`counter`, `math`);
-  apps import them by registry id with no extension (`ziran/counter`,
-  `ziran/math`). `ziran/math` exports `twice`, `abs`, `sign`, `min`, `max`,
-  `clamp`, `pow`, `gcd`, `lcm`, `isqrt`, `div_ceil` and `lerp`
-- `examples/` — `hello.tsx`, `counter.tsx`, `elements.tsx`, `two-counters/`
-  (embeds two instances of the premade counter with one shared library image)
-- `apps/` — local untracked apps (currently `habits/`)
-- `bench/` — no-X bundle/click benchmark
-- `types/ziran.d.ts`, `tsconfig.json` — editor declarations
-- `docs/syntax.md`, `docs/bundle.md` — specs
-- `build/` — binaries and bundles
+## Build and run
 
-## Build
+Use Node 22.18 or newer, npm and a C compiler:
 
+    npm ci
     make
-    make bundle
-    make bench
-    make android
+    ./ziran check examples/greetings/main.ts
+    ./ziran run examples/greetings/main.ts
+    ./ziran build examples/greetings/main.ts -o build/greetings.zx
+    ./ziran build build/greetings.zx --target native -o build/greetings
+    build/greetings
 
-`make bench` builds and runs the no-X counter benchmark; results and the local
-Ziran/Kryon comparison are in `bench/README.md`.
+A library builds the same way and includes a `.zx.d.ts` interface:
 
-## Run
+    ./ziran build examples/greetings/functions.ts -o build/functions.zx
+    ./ziran inspect build/functions.zx
 
+Sources can import that compiled image directly. The C embedding API is in
+[src/zx/runtime.h](src/zx/runtime.h).
+
+## Counters
+
+The existing `examples/two-counters/` folder contains the counter component and
+its entry points. The checked module example builds for native UI or the browser:
+
+    ./ziran run examples/two-counters/main.tsx
+    ./ziran build examples/two-counters/main.tsx --target native -o build/counters
+    ./ziran build examples/two-counters/main.tsx --target web -o build/counters-web
+
+Native UI needs X11, Xft and fontconfig development files. Serve web output over
+HTTP. The deployed browser app needs no Node installation.
+
+See the [supported TypeScript subset](docs/typescript.md) before porting an app.
+Unsupported syntax fails with a source location.
+
+## Source layout
+
+- `src/cli/` — commands, manifests, registry, graph resolution and packaging support
+- `src/compiler/` — checked TypeScript frontend and native C generation
+- `src/zx/` — portable format, tagged values, module loading and execution
+- `src/platform/` — native and browser hosts
+- `src/layout.c`, `src/accessibility.c` — shared scene layout and accessibility
+- `tools/` — existing scene compiler, converters and packaging utilities
+- `examples/<name>/` — all sources for a multi-file example
+- `modules/` — reusable modules; `apps/` — local, untracked applications
+- `types/`, `docs/` — API declarations and documentation
+- `build/` — ignored generated headers, C, JavaScript, images and executables
+
+Maintained compiler source is TypeScript. Generated JavaScript and headers are
+build outputs. Only maintained source belongs in Git.
+
+## Existing scene/package workflow
+
+The scene compiler and package utilities remain explicit commands while their
+callers migrate. They consume `ZX01`/`ZXL1`; the checked module path uses `ZX02`.
+The formats are distinct, with no automatic substitution.
+
+    make scene-tools
+    build/pack examples/counter.tsx -o build/counter.zx
     build/app-x11 build/counter.zx
-
-Or use the menu, which packs any source and runs the bundle:
-
-    ./run.sh
-
-Edits to a source in the menu path re-pack it; the runtime reloads the bundle
-in place and preserves state slots.
-
-Run the local habits app with auto-repack:
-
-    ./run-habits.sh
-
-## Modules and registry
-
-`modules/` holds premade widgets shared by every app. A manifest (`ziran.toml`)
-maps registry IDs to sources, and the native `zi` tool compiles and runs the graph:
-
-    make zi
     build/zi build examples/two-counters/ziran.toml
-    build/zi run examples/two-counters/ziran.toml --data-root data
+    build/zi2web build/counter.zx -o build/counter-web
 
-Module IDs map to Gitea generic packages (`ziran/counter`, `ziran/math`).
-Imports are extension-less; the compiler records a wildcard import and
-the kind is resolved from the manifest, the file header or the registry. `[modules]` entries without a `source` resolve from the
-registry (pin a `version`, default latest). `publish` uploads every entry
-that has a local source; the root app is never published:
+`build/zi` is the project CLI from `src/cli/`; it supports manifest builds,
+registry fetch/publish, execution and Android asset staging. `host.tsx` in the
+counter folder retains this scene-module entry while `main.tsx` uses the checked
+module compiler.
 
-    build/zi publish examples/two-counters/ziran.toml --version 0.2.0
-    build/zi fetch ziran/counter
-
-Registry access uses `ZIRAN_GITEA_TOKEN`, a package-scoped token in
-`~/.config/ziran/registry-token`, or stored Git credentials (read-only).
-
-## Web conversion
-
-Build the standalone converter and convert a compiled bundle:
-
-    make zi2web bundle
-    build/zi2web build/counter.zx -o build/web
-
-Serve `build/web` over HTTP. The converter consumes the shared v3 semantic/text
-records plus the embedded app metadata and images, and emits a metadata-rich
-page (Open Graph/Twitter cards, favicon, web app manifest) with a small browser
-runtime for state and events. See [docs/zi2web.md](docs/zi2web.md) for output and
-architecture.
-
-## Packaging
-
-App metadata (`export const ziran = { ... }`) drives platform packaging:
-
-    make pkg                          # build build/zi2apk and build/zi2deb
-    build/zi2apk build/counter.zx   # debug-signed installable APK
-    build/zi2deb build/counter.zx   # Debian archive with native runtime
-
-Both build packages from the compiled bundle; neither installs them. See
-[docs/packaging.md](docs/packaging.md) for required metadata, identity
-mapping and output defaults.
-
-## Android
-
-The Android launcher package is `org.ziranlang.app` for the bundled demo and
-the activity class is `com.ziran.app.MainActivity`, with software RGBA rendering
-and an embedded 8x8 bitmap font. The bundle is read from the APK asset
-`app.zx`; hot reload is desktop-only. Both `armeabi-v7a` and `arm64-v8a`
-libraries are built. The activity publishes a virtual accessibility tree with
-names, roles, values, bounds, state, focus and click actions, and emits
-change notifications when state or layout changes.
-
-    make android          # build android/build/ziran.apk
-    make android-install  # install on the attached adb device
-    make android-run      # install and launch
-
-Set `ANDROID_SERIAL` when more than one device is attached. Pass a different
-example with `./android/build.sh build examples/hello.tsx`.
-
-Graph apps package the root image as `app.zx` plus every module
-under `assets/modules/` (module ids are read from the images):
-
-    ./android/build.sh examples/two-counters/ziran.toml
-
-## Elements and layout
-
-`src/elements.h` is the single element registry shared by the packer and the
-runtime. It covers the HTML tag set (div, p, headings, span, button, links,
-lists, tables, form controls, media, semantic blocks, and inline tags) with a
-kind and default margin/padding/font size per tag. Native paint flattens text
-for compact drawing, while v3 records preserve inline elements, source-order
-text, ARIA metadata and relationships for accessibility and conversion.
-
-Attributes: `margin`, `padding`, `width`, `height`, `bg`, `color`,
-`font-size`, `className`, `style`, `onClick`, `value` (input). Layout is
-block flow or flex (`display: flex`, direction, gap, justify, align, grow)
-with margins/padding, auto or fixed width/height, word-wrapped text, and
-border/radius painting. `tr` rows lay children horizontally with equal widths
-(basic tables). `img` and form controls render as placeholder boxes; they are
-not decoded or editable.
-
-Styling is compile-time CSS: side-effect imports (`import "./x.css"`) are
-resolved by the packer — tag/class/id/descendant selectors, `:root`
-variables with `var()`, and the property list in `docs/syntax.md`. Only
-final values ship in the bundle's deduplicated style table; the runtime
-never sees CSS.
-
-Sources without a `<window>` are scripts: they export `main`, run once
-headless with `print()` output, and exit (`examples/sum.ts`).
-
-Not yet: grid, real image decoding, editable inputs, table spans/borders,
-scrolling. Types are skipped by the packer, not checked; VS Code checks them
-via `tsconfig.json` and `types/ziran.d.ts`.
+See [scene syntax](docs/syntax.md), [image format](docs/bundle.md),
+[web conversion](docs/zi2web.md), [packaging](docs/packaging.md) and
+[benchmarks](bench/README.md). `make android` builds the existing Android host;
+installation and releases are separate actions.

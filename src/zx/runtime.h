@@ -1,0 +1,129 @@
+#ifndef ZIRAN_ZX_RUNTIME_H
+#define ZIRAN_ZX_RUNTIME_H
+#include <stddef.h>
+#include <stdint.h>
+#include <stdio.h>
+
+typedef struct ZxHeap ZxHeap;
+typedef struct ZxRuntime ZxRuntime;
+typedef struct ZxFrame ZxFrame;
+typedef struct ZxRoots ZxRoots;
+typedef struct ZxFunction ZxFunction;
+typedef struct ZxModule ZxModule;
+typedef struct ZxProgram ZxProgram;
+enum { ZX_BUILTIN_COUNT = 12 };
+enum {
+  ZX_VOID,
+  ZX_NUMBER,
+  ZX_BOOLEAN,
+  ZX_STRING,
+  ZX_ARRAY,
+  ZX_OBJECT,
+  ZX_FUNCTION,
+  ZX_NULL,
+  ZX_CELL
+};
+typedef struct {
+  int type;
+  double number;
+  ZxHeap *heap;
+} ZxValue;
+typedef ZxValue (*ZxNative)(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+struct ZxHeap {
+  ZxHeap *next;
+  int type, mark;
+  size_t length, capacity;
+  uint16_t *text;
+  ZxValue *items;
+  ZxValue *keys;
+  uint32_t function;
+  int builtin;
+};
+typedef struct {
+  uint32_t op, count, *args;
+} ZxInstruction;
+struct ZxFunction {
+  uint32_t name, module, arity, captures, locals, registers, length;
+  unsigned char result, *parameters;
+  ZxInstruction *code;
+  ZxNative native;
+};
+typedef struct {
+  uint32_t name, slot, signature;
+  unsigned char type;
+} ZxExport;
+struct ZxModule {
+  uint32_t id, init, slots, export_count;
+  ZxExport *exports;
+  ZxValue *globals;
+};
+struct ZxProgram {
+  uint32_t string_count, module_count, function_count, root;
+  int32_t entry, view;
+  ZxValue *strings;
+  ZxModule *modules;
+  ZxFunction *functions;
+};
+struct ZxFrame {
+  ZxFrame *parent;
+  ZxValue closure, *registers, *locals;
+  uint32_t nregisters, nlocals;
+};
+struct ZxRoots {
+  ZxRoots *parent;
+  ZxValue *values;
+  size_t count;
+};
+struct ZxRuntime {
+  ZxProgram program;
+  ZxHeap *heap;
+  ZxFrame *frame;
+  ZxRoots *roots;
+  size_t heap_count, next_collection;
+  ZxValue root, retained, builtins[ZX_BUILTIN_COUNT];
+  unsigned depth;
+  int initialized;
+  void (*write)(void *, const char *, size_t);
+  double (*now)(void *);
+  void *host;
+};
+_Noreturn void zx_error(const char *, ...);
+ZxValue zx_void(void);
+ZxValue zx_number(double);
+ZxValue zx_boolean(int);
+ZxValue zx_null(void);
+ZxValue zx_string(ZxRuntime *, const uint16_t *, size_t);
+ZxValue zx_utf8(ZxRuntime *, const char *);
+char *zx_to_utf8(ZxRuntime *, ZxValue);
+char *zx_to_utf8_bytes(ZxRuntime *, ZxValue, size_t *);
+ZxValue zx_text(ZxRuntime *, ZxValue);
+ZxValue zx_array(ZxRuntime *, const ZxValue *, size_t);
+ZxValue zx_object(ZxRuntime *, const ZxValue *, const ZxValue *, size_t);
+ZxValue zx_cell(ZxRuntime *, ZxValue);
+ZxValue zx_closure(ZxRuntime *, uint32_t, const ZxValue *, size_t);
+ZxValue zx_builtin(ZxRuntime *, unsigned);
+ZxValue zx_get(ZxRuntime *, ZxValue, ZxValue);
+void zx_set(ZxRuntime *, ZxValue, ZxValue, ZxValue);
+ZxValue zx_binary(ZxRuntime *, unsigned, ZxValue, ZxValue);
+ZxValue zx_unary(ZxRuntime *, unsigned, ZxValue);
+int zx_truth(ZxValue);
+ZxValue zx_call(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+ZxValue zx_method(ZxRuntime *, ZxValue, ZxValue, const ZxValue *, size_t);
+ZxFrame zx_frame(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+ZxValue zx_return(ZxRuntime *, ZxFrame *, ZxValue);
+ZxValue *zx_register(ZxFrame *, uint32_t);
+ZxValue *zx_local(ZxFrame *, uint32_t);
+ZxValue *zx_capture(ZxFrame *, uint32_t);
+ZxValue *zx_global(ZxRuntime *, uint32_t, uint32_t);
+void zx_load(ZxRuntime *, const unsigned char *, size_t);
+void zx_load_file(ZxRuntime *, const char *);
+void zx_initialize(ZxRuntime *);
+ZxValue zx_export(ZxRuntime *, const char *module_id, const char *name);
+ZxValue zx_start(ZxRuntime *);
+void zx_collect(ZxRuntime *);
+void zx_safepoint(ZxRuntime *);
+void zx_dispose(ZxRuntime *);
+#ifndef ZIRAN_NATIVE
+ZxValue zx_interpret(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+#endif
+#endif

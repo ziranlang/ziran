@@ -1,0 +1,22 @@
+{
+  "name": "ziran",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "ziran": "./ziran"
+  },
+  "scripts": {
+    "check": "node src/cli/compiler.ts check examples/greetings/main.ts",
+    "check:compiler": "tsc -p src/compiler/tsconfig.json"
+  },
+  "dependencies": {
+    "typescript": "6.0.3"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}

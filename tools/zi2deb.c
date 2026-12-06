@@ -10,7 +10,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-#include "pkg.h"
+#include "../src/cli/package.h"
 
 void bundle_fatal(const char *fmt, ...) {
     va_list ap;

@@ -295,7 +295,12 @@ static void script(FILE *out, Bundle *b) {
             fputs(",text:", out);
             json(out, n->text);
             fputs(",slots:", out);
-            bytes(out, n->slots, n->nslots);
+            fputc('[', out);
+            for (int slot = 0; slot < n->nslots; slot++) {
+                if (slot) fputc(',', out);
+                fprintf(out, "%u", (unsigned)n->slots[slot]);
+            }
+            fputc(']', out);
         }
         if (n->when_len) {
             fputs(",when:", out);

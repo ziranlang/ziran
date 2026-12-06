@@ -1,0 +1,675 @@
+#include "runtime.h"
+#include <limits.h>
+#include <math.h>
+#include <stdarg.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+
+_Noreturn void zx_error(const char *fmt, ...) {
+  va_list ap;
+  va_start(ap, fmt);
+  fputs("ziran: ", stderr);
+  vfprintf(stderr, fmt, ap);
+  va_end(ap);
+  fputc('\n', stderr);
+  exit(1);
+}
+static void *allocate(size_t n) {
+  void *p = calloc(n ? n : 1, 1);
+  if (!p)
+    zx_error("out of memory");
+  return p;
+}
+static ZxValue heap(ZxRuntime *r, int type, size_t n) {
+  ZxHeap *h = allocate(sizeof *h);
+  h->next = r->heap;
+  r->heap = h;
+  r->heap_count++;
+  h->type = type;
+  h->length = h->capacity = n;
+  if (type == ZX_STRING)
+    h->text = allocate((n + 1) * sizeof *h->text);
+  else
+    h->items = allocate((n ? n : 1) * sizeof *h->items);
+  return (ZxValue){type, 0, h};
+}
+ZxValue zx_void(void) { return (ZxValue){0}; }
+ZxValue zx_null(void) { return (ZxValue){ZX_NULL, 0, NULL}; }
+ZxValue zx_number(double n) { return (ZxValue){ZX_NUMBER, n, NULL}; }
+ZxValue zx_boolean(int n) { return (ZxValue){ZX_BOOLEAN, !!n, NULL}; }
+ZxValue zx_string(ZxRuntime *r, const uint16_t *p, size_t n) {
+  ZxValue v = heap(r, ZX_STRING, n);
+  if (n)
+    memcpy(v.heap->text, p, n * 2);
+  return v;
+}
+ZxValue zx_utf8(ZxRuntime *r, const char *s) {
+  size_t n = strlen(s), used = 0;
+  uint16_t *p = allocate((n + 1) * 2);
+  for (size_t i = 0; i < n;) {
+    unsigned c = (unsigned char)s[i++];
+    if (c >= 0xf0 && i + 2 < n) {
+      c = ((c & 7) << 18) | (((unsigned char)s[i] & 63) << 12) |
+          (((unsigned char)s[i + 1] & 63) << 6) |
+          ((unsigned char)s[i + 2] & 63);
+      i += 3;
+    } else if (c >= 0xe0 && i + 1 < n) {
+      c = ((c & 15) << 12) | (((unsigned char)s[i] & 63) << 6) |
+          ((unsigned char)s[i + 1] & 63);
+      i += 2;
+    } else if (c >= 0xc0 && i < n)
+      c = ((c & 31) << 6) | ((unsigned char)s[i++] & 63);
+    if (c > 0xffff) {
+      c -= 0x10000;
+      p[used++] = 0xd800 | (c >> 10);
+      p[used++] = 0xdc00 | (c & 1023);
+    } else
+      p[used++] = (uint16_t)c;
+  }
+  ZxValue v = zx_string(r, p, used);
+  free(p);
+  return v;
+}
+static void number_text(double n, char *s, size_t cap) {
+  if (isnan(n)) {
+    snprintf(s, cap, "NaN");
+    return;
+  }
+  if (isinf(n)) {
+    snprintf(s, cap, "%sInfinity", n < 0 ? "-" : "");
+    return;
+  }
+  if (!n) {
+    snprintf(s, cap, "0");
+    return;
+  }
+  for (int i = 1; i <= 17; i++) {
+    snprintf(s, cap, "%.*g", i, n);
+    if (strtod(s, NULL) == n)
+      break;
+  }
+  char *e = strchr(s, 'e');
+  if (e) {
+    int exponent = atoi(e + 1);
+    char mantissa[32];
+    size_t used = 0;
+    int negative = s[0] == '-';
+    for (char *p = s + negative; p < e; p++)
+      if (*p != '.')
+        mantissa[used++] = *p;
+    if (exponent >= -6 && exponent < 21) {
+      size_t at = 0;
+      if (negative)
+        s[at++] = '-';
+      int point = exponent + 1;
+      if (point <= 0) {
+        s[at++] = '0';
+        s[at++] = '.';
+        for (int i = 0; i < -point; i++)
+          s[at++] = '0';
+      }
+      for (size_t i = 0; i < used; i++) {
+        if (point > 0 && i == (size_t)point)
+          s[at++] = '.';
+        s[at++] = mantissa[i];
+      }
+      for (int i = (int)used; i < point; i++)
+        s[at++] = '0';
+      s[at] = 0;
+    } else
+      snprintf(e, cap - (size_t)(e - s), "e%s%d", exponent >= 0 ? "+" : "",
+               exponent);
+  }
+}
+ZxValue zx_text(ZxRuntime *r, ZxValue v) {
+  char buf[128];
+  if (v.type == ZX_STRING)
+    return v;
+  if (v.type == ZX_NUMBER) {
+    number_text(v.number, buf, sizeof buf);
+    return zx_utf8(r, buf);
+  }
+  if (v.type == ZX_BOOLEAN)
+    return zx_utf8(r, v.number ? "true" : "false");
+  if (v.type == ZX_NULL)
+    return zx_utf8(r, "null");
+  if (v.type == ZX_VOID)
+    return zx_utf8(r, "undefined");
+  zx_error("conversion to string requires a primitive value");
+}
+char *zx_to_utf8_bytes(ZxRuntime *r, ZxValue v, size_t *length) {
+  v = zx_text(r, v);
+  char *s = allocate(v.heap->length * 3 + 1);
+  size_t at = 0;
+  for (size_t i = 0; i < v.heap->length; i++) {
+    unsigned c = v.heap->text[i];
+    if (c >= 0xd800 && c <= 0xdbff && i + 1 < v.heap->length &&
+        v.heap->text[i + 1] >= 0xdc00 && v.heap->text[i + 1] <= 0xdfff)
+      c = 0x10000 + ((c - 0xd800) << 10) + (v.heap->text[++i] - 0xdc00);
+    else if (c >= 0xd800 && c <= 0xdfff)
+      c = 0xfffd;
+    if (c < 0x80)
+      s[at++] = (char)c;
+    else if (c < 0x800) {
+      s[at++] = 0xc0 | (c >> 6);
+      s[at++] = 0x80 | (c & 63);
+    } else if (c < 0x10000) {
+      s[at++] = 0xe0 | (c >> 12);
+      s[at++] = 0x80 | ((c >> 6) & 63);
+      s[at++] = 0x80 | (c & 63);
+    } else {
+      s[at++] = 0xf0 | (c >> 18);
+      s[at++] = 0x80 | ((c >> 12) & 63);
+      s[at++] = 0x80 | ((c >> 6) & 63);
+      s[at++] = 0x80 | (c & 63);
+    }
+  }
+  if (length)
+    *length = at;
+  return s;
+}
+char *zx_to_utf8(ZxRuntime *r, ZxValue v) {
+  return zx_to_utf8_bytes(r, v, NULL);
+}
+ZxValue zx_array(ZxRuntime *r, const ZxValue *p, size_t n) {
+  ZxValue v = heap(r, ZX_ARRAY, n);
+  if (n)
+    memcpy(v.heap->items, p, n * sizeof *p);
+  return v;
+}
+ZxValue zx_object(ZxRuntime *r, const ZxValue *keys, const ZxValue *items,
+                  size_t n) {
+  ZxValue v = heap(r, ZX_OBJECT, n);
+  v.heap->keys = allocate((n ? n : 1) * sizeof *keys);
+  if (n) {
+    memcpy(v.heap->keys, keys, n * sizeof *keys);
+    memcpy(v.heap->items, items, n * sizeof *items);
+  }
+  return v;
+}
+ZxValue zx_cell(ZxRuntime *r, ZxValue item) {
+  ZxValue v = heap(r, ZX_CELL, 1);
+  v.heap->items[0] = item;
+  return v;
+}
+ZxValue zx_closure(ZxRuntime *r, uint32_t fn, const ZxValue *captures,
+                   size_t n) {
+  if (fn >= r->program.function_count || n != r->program.functions[fn].captures)
+    zx_error("invalid function reference");
+  ZxValue v = heap(r, ZX_FUNCTION, n);
+  v.heap->function = fn;
+  v.heap->builtin = -1;
+  if (n)
+    memcpy(v.heap->items, captures, n * sizeof *captures);
+  return v;
+}
+ZxValue zx_builtin(ZxRuntime *r, unsigned id) {
+  if (id >= ZX_BUILTIN_COUNT)
+    zx_error("invalid builtin");
+  if (r->builtins[id].type == ZX_FUNCTION)
+    return r->builtins[id];
+  ZxValue v = heap(r, ZX_FUNCTION, 0);
+  v.heap->builtin = (int)id;
+  return r->builtins[id] = v;
+}
+int zx_truth(ZxValue v) {
+  if (v.type == ZX_VOID || v.type == ZX_NULL)
+    return 0;
+  if (v.type == ZX_NUMBER || v.type == ZX_BOOLEAN)
+    return v.number != 0 && !isnan(v.number);
+  if (v.type == ZX_STRING)
+    return v.heap->length != 0;
+  return 1;
+}
+static int equal(ZxValue a, ZxValue b) {
+  if (a.type != b.type)
+    return 0;
+  if (a.type == ZX_VOID || a.type == ZX_NULL)
+    return 1;
+  if (a.type == ZX_NUMBER || a.type == ZX_BOOLEAN)
+    return a.number == b.number;
+  if (a.type == ZX_STRING)
+    return a.heap->length == b.heap->length &&
+           !memcmp(a.heap->text, b.heap->text, a.heap->length * 2);
+  return a.heap == b.heap;
+}
+static size_t index_of(ZxValue v) {
+  if (v.type != ZX_NUMBER || !isfinite(v.number) || v.number < 0 ||
+      v.number > UINT32_MAX || floor(v.number) != v.number)
+    zx_error("invalid array index");
+  return (size_t)v.number;
+}
+static int named(ZxValue v, const char *s) {
+  if (v.type != ZX_STRING || strlen(s) != v.heap->length)
+    return 0;
+  for (size_t i = 0; i < v.heap->length; i++)
+    if (v.heap->text[i] != (unsigned char)s[i])
+      return 0;
+  return 1;
+}
+ZxValue zx_get(ZxRuntime *r, ZxValue v, ZxValue key) {
+  if ((v.type == ZX_ARRAY || v.type == ZX_STRING) && named(key, "length"))
+    return zx_number((double)v.heap->length);
+  if (v.type == ZX_ARRAY) {
+    size_t i = index_of(key);
+    return i < v.heap->length ? v.heap->items[i] : zx_void();
+  }
+  if (v.type == ZX_STRING) {
+    size_t i = index_of(key);
+    return i < v.heap->length ? zx_string(r, v.heap->text + i, 1) : zx_void();
+  }
+  if (v.type != ZX_OBJECT)
+    zx_error("property access requires an object");
+  for (size_t i = 0; i < v.heap->length; i++)
+    if (equal(v.heap->keys[i], key))
+      return v.heap->items[i];
+  return zx_void();
+}
+void zx_set(ZxRuntime *r, ZxValue v, ZxValue key, ZxValue value) {
+  (void)r;
+  if (v.type == ZX_ARRAY) {
+    size_t i = index_of(key);
+    if (i > v.heap->length)
+      zx_error("sparse arrays are unsupported");
+    if (i == v.heap->length) {
+      v.heap->items = realloc(v.heap->items, (i + 1) * sizeof value);
+      if (!v.heap->items)
+        zx_error("out of memory");
+      v.heap->length++;
+    }
+    v.heap->items[i] = value;
+    return;
+  }
+  if (v.type != ZX_OBJECT || key.type != ZX_STRING)
+    zx_error("property assignment requires an object");
+  for (size_t i = 0; i < v.heap->length; i++)
+    if (equal(v.heap->keys[i], key)) {
+      v.heap->items[i] = value;
+      return;
+    }
+  size_t n = ++v.heap->length;
+  v.heap->keys = realloc(v.heap->keys, n * sizeof value);
+  v.heap->items = realloc(v.heap->items, n * sizeof value);
+  if (!v.heap->keys || !v.heap->items)
+    zx_error("out of memory");
+  v.heap->keys[n - 1] = key;
+  v.heap->items[n - 1] = value;
+}
+ZxValue zx_binary(ZxRuntime *r, unsigned op, ZxValue a, ZxValue b) {
+  if (op == 6 || op == 7)
+    return zx_boolean(op == 6 ? equal(a, b) : !equal(a, b));
+  if (op == 0 && (a.type == ZX_STRING || b.type == ZX_STRING)) {
+    a = zx_text(r, a);
+    b = zx_text(r, b);
+    ZxValue v = heap(r, ZX_STRING, a.heap->length + b.heap->length);
+    memcpy(v.heap->text, a.heap->text, a.heap->length * 2);
+    memcpy(v.heap->text + a.heap->length, b.heap->text, b.heap->length * 2);
+    return v;
+  }
+  if (a.type == ZX_STRING && b.type == ZX_STRING && op >= 8 && op <= 11) {
+    size_t n =
+        a.heap->length < b.heap->length ? a.heap->length : b.heap->length;
+    int c = 0;
+    for (size_t i = 0; i < n; i++)
+      if (a.heap->text[i] != b.heap->text[i]) {
+        c = a.heap->text[i] < b.heap->text[i] ? -1 : 1;
+        break;
+      }
+    if (!c)
+      c = a.heap->length < b.heap->length ? -1
+                                          : a.heap->length > b.heap->length;
+    return zx_boolean(op == 8    ? c < 0
+                      : op == 9  ? c <= 0
+                      : op == 10 ? c > 0
+                                 : c >= 0);
+  }
+  if (a.type != ZX_NUMBER || b.type != ZX_NUMBER)
+    zx_error("numeric operator requires numbers");
+  double x = a.number, y = b.number;
+  switch (op) {
+  case 0:
+    return zx_number(x + y);
+  case 1:
+    return zx_number(x - y);
+  case 2:
+    return zx_number(x * y);
+  case 3:
+    return zx_number(x / y);
+  case 4:
+    return zx_number(fmod(x, y));
+  case 5:
+    return zx_number(isinf(y) && fabs(x) == 1 ? NAN : pow(x, y));
+  case 8:
+    return zx_boolean(x < y);
+  case 9:
+    return zx_boolean(x <= y);
+  case 10:
+    return zx_boolean(x > y);
+  case 11:
+    return zx_boolean(x >= y);
+  default:
+    zx_error("invalid binary operation");
+  }
+}
+ZxValue zx_unary(ZxRuntime *r, unsigned op, ZxValue v) {
+  (void)r;
+  if (op == 0)
+    return zx_boolean(!zx_truth(v));
+  if (v.type != ZX_NUMBER)
+    zx_error("numeric unary operator requires a number");
+  return zx_number(op == 1 ? -v.number : v.number);
+}
+static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args,
+                            size_t n) {
+  if (id == 0) {
+    for (size_t i = 0; i < n; i++) {
+      size_t length;
+      char *s = zx_to_utf8_bytes(r, args[i], &length);
+      if (i) {
+        if (r->write)
+          r->write(r->host, " ", 1);
+        else
+          putchar(' ');
+      }
+      if (r->write)
+        r->write(r->host, s, length);
+      else
+        fwrite(s, 1, length, stdout);
+      free(s);
+    }
+    if (r->write)
+      r->write(r->host, "\n", 1);
+    else
+      putchar('\n');
+    return zx_void();
+  }
+  if (id == 1) {
+    if (n != 1)
+      zx_error("signal needs one argument");
+    ZxValue key = zx_utf8(r, "value");
+    return zx_object(r, &key, args, 1);
+  }
+  if (id == 2) {
+    if (n != 1)
+      zx_error("String needs one argument");
+    return zx_text(r, args[0]);
+  }
+  if (id == 3) {
+    if (n)
+      zx_error("today takes no arguments");
+    return zx_number(
+        floor((r->now ? r->now(r->host) : (double)time(NULL)) / 86400));
+  }
+  if (id == 4) {
+    if (n != 3)
+      zx_error("invalid JSX call");
+    ZxValue keys[3] = {zx_utf8(r, "tag"), zx_utf8(r, "props"),
+                       zx_utf8(r, "children")};
+    return zx_object(r, keys, args, 3);
+  }
+  if (id >= 5 && id <= 11) {
+    if (!n && id >= 10)
+      return zx_number(id == 10 ? INFINITY : -INFINITY);
+    if (!n || args[0].type != ZX_NUMBER)
+      zx_error("Math requires numbers");
+    double x = args[0].number;
+    if (id == 5)
+      x = floor(x);
+    if (id == 6)
+      x = ceil(x);
+    if (id == 7)
+      x = trunc(x);
+    if (id == 8)
+      x = fabs(x);
+    if (id == 9)
+      x = sqrt(x);
+    if (id >= 10) {
+      for (size_t i = 1; i < n; i++) {
+        if (args[i].type != ZX_NUMBER)
+          zx_error("Math requires numbers");
+        double y = args[i].number;
+        if (isnan(x) || isnan(y))
+          x = NAN;
+        else if (x == 0 && y == 0)
+          x = id == 10 ? (signbit(x) || signbit(y) ? -0.0 : 0.0)
+                       : (signbit(x) && signbit(y) ? -0.0 : 0.0);
+        else
+          x = id == 10 ? fmin(x, y) : fmax(x, y);
+      }
+    }
+    return zx_number(x);
+  }
+  zx_error("unknown host function %d", id);
+}
+ZxFrame zx_frame(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t n) {
+  ZxFunction *f = &r->program.functions[closure.heap->function];
+  if (n != f->arity)
+    zx_error("function argument count mismatch");
+  if (++r->depth > 512)
+    zx_error("function call depth exceeded");
+  ZxFrame frame = {r->frame,
+                   closure,
+                   allocate(f->registers * sizeof(ZxValue)),
+                   allocate(f->locals * sizeof(ZxValue)),
+                   f->registers,
+                   f->locals};
+  for (uint32_t i = 0; i < f->locals; i++)
+    frame.locals[i] = zx_cell(r, i < n ? args[i] : zx_void());
+  for (size_t i = 0; i < n; i++)
+    if (f->parameters[i] != 255 && args[i].type != f->parameters[i])
+      zx_error("function argument type mismatch");
+  return frame;
+}
+ZxValue zx_return(ZxRuntime *r, ZxFrame *f, ZxValue v) {
+  r->frame = f->parent;
+  r->depth--;
+  free(f->registers);
+  free(f->locals);
+  return v;
+}
+ZxValue *zx_register(ZxFrame *f, uint32_t i) {
+  if (i >= f->nregisters)
+    zx_error("bad register");
+  return &f->registers[i];
+}
+ZxValue *zx_local(ZxFrame *f, uint32_t i) {
+  if (i >= f->nlocals)
+    zx_error("bad local");
+  return &f->locals[i].heap->items[0];
+}
+ZxValue *zx_capture(ZxFrame *f, uint32_t i) {
+  if (i >= f->closure.heap->length || f->closure.heap->items[i].type != ZX_CELL)
+    zx_error("bad capture");
+  return &f->closure.heap->items[i].heap->items[0];
+}
+ZxValue *zx_global(ZxRuntime *r, uint32_t m, uint32_t i) {
+  if (m >= r->program.module_count || i >= r->program.modules[m].slots)
+    zx_error("bad global");
+  return &r->program.modules[m].globals[i];
+}
+ZxValue zx_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
+  if (fn.type != ZX_FUNCTION)
+    zx_error("value is not callable");
+  if (fn.heap->builtin >= 0)
+    return builtin_call(r, fn.heap->builtin, args, n);
+  ZxFunction *f = &r->program.functions[fn.heap->function];
+#ifdef ZIRAN_NATIVE
+  if (!f->native)
+    zx_error("missing compiled function");
+  return f->native(r, fn, args, n);
+#else
+  return f->native ? f->native(r, fn, args, n) : zx_interpret(r, fn, args, n);
+#endif
+}
+static long integer(ZxValue v) {
+  if (v.type != ZX_NUMBER)
+    zx_error("index requires a number");
+  if (isnan(v.number))
+    return 0;
+  if (v.number > LONG_MAX)
+    return LONG_MAX;
+  if (v.number < LONG_MIN)
+    return LONG_MIN;
+  return (long)v.number;
+}
+ZxValue zx_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue *args,
+                  size_t n) {
+  if (named(name, "toString") && !n)
+    return zx_text(r, v);
+  if (v.type == ZX_STRING) {
+    if (named(name, "charAt") && n <= 1) {
+      long i = n && args[0].type != ZX_VOID ? integer(args[0]) : 0;
+      return i >= 0 && (size_t)i < v.heap->length
+                 ? zx_string(r, v.heap->text + i, 1)
+                 : zx_utf8(r, "");
+    }
+    if (named(name, "charCodeAt") && n <= 1) {
+      long i = n && args[0].type != ZX_VOID ? integer(args[0]) : 0;
+      return zx_number(i >= 0 && (size_t)i < v.heap->length ? v.heap->text[i]
+                                                            : NAN);
+    }
+    if (named(name, "slice") && n <= 2) {
+      long len = (long)v.heap->length, a = n && args[0].type != ZX_VOID ? integer(args[0]) : 0,
+           b = n == 2 && args[1].type != ZX_VOID ? integer(args[1]) : len;
+      if (a < 0)
+        a = len + a;
+      if (b < 0)
+        b = len + b;
+      if (a < 0)
+        a = 0;
+      if (a > len)
+        a = len;
+      if (b < a)
+        b = a;
+      if (b > len)
+        b = len;
+      return zx_string(r, v.heap->text + a, (size_t)(b - a));
+    }
+    if ((named(name, "indexOf") || named(name, "includes")) &&
+        (n == 1 || n == 2) && args[0].type == ZX_STRING) {
+      long from = n == 2 && args[1].type != ZX_VOID ? integer(args[1]) : 0;
+      if (from < 0)
+        from = 0;
+      if ((size_t)from > v.heap->length)
+        from = (long)v.heap->length;
+      long found = -1;
+      for (size_t i = (size_t)from;
+           i <= v.heap->length && args[0].heap->length <= v.heap->length - i;
+           i++)
+        if (!memcmp(v.heap->text + i, args[0].heap->text,
+                    args[0].heap->length * 2)) {
+          found = (long)i;
+          break;
+        }
+      return named(name, "includes") ? zx_boolean(found >= 0)
+                                     : zx_number((double)found);
+    }
+  }
+  if (v.type == ZX_ARRAY) {
+    if (named(name, "push")) {
+      for (size_t i = 0; i < n; i++)
+        zx_set(r, v, zx_number((double)v.heap->length), args[i]);
+      return zx_number((double)v.heap->length);
+    }
+    if (named(name, "map") && n == 1) {
+      if (args[0].type != ZX_FUNCTION)
+        zx_error("map needs a function");
+      size_t len = v.heap->length;
+      ZxValue out = zx_array(r, NULL, 0);
+      ZxRoots roots = {r->roots, &out, 1};
+      r->roots = &roots;
+      for (size_t i = 0; i < len; i++) {
+        ZxValue item = v.heap->items[i];
+        ZxValue a[3] = {item, zx_number((double)i), v};
+        size_t arity = args[0].heap->builtin >= 0
+                           ? 1
+                           : r->program.functions[args[0].heap->function].arity;
+        if (arity > 3)
+          zx_error("map callback has too many parameters");
+        ZxValue value = zx_call(r, args[0], a, arity);
+        zx_set(r, out, zx_number((double)i), value);
+      }
+      r->roots = roots.parent;
+      return out;
+    }
+  }
+  zx_error("unsupported method");
+}
+static void mark(ZxValue v) {
+  if (!v.heap || v.heap->mark)
+    return;
+  v.heap->mark = 1;
+  for (size_t i = 0; i < v.heap->length && v.type != ZX_STRING; i++) {
+    mark(v.heap->items[i]);
+    if (v.heap->keys)
+      mark(v.heap->keys[i]);
+  }
+}
+void zx_collect(ZxRuntime *r) {
+  for (uint32_t i = 0; i < r->program.string_count; i++)
+    mark(r->program.strings[i]);
+  for (uint32_t m = 0; m < r->program.module_count; m++)
+    for (uint32_t i = 0; i < r->program.modules[m].slots; i++)
+      mark(r->program.modules[m].globals[i]);
+  mark(r->root);
+  mark(r->retained);
+  for (unsigned i = 0; i < ZX_BUILTIN_COUNT; i++)
+    mark(r->builtins[i]);
+  for (ZxFrame *f = r->frame; f; f = f->parent) {
+    mark(f->closure);
+    for (uint32_t i = 0; i < f->nlocals; i++)
+      mark(f->locals[i]);
+    for (uint32_t i = 0; i < f->nregisters; i++)
+      mark(f->registers[i]);
+  }
+  for (ZxRoots *roots = r->roots; roots; roots = roots->parent)
+    for (size_t i = 0; i < roots->count; i++)
+      mark(roots->values[i]);
+  ZxHeap **p = &r->heap;
+  while (*p) {
+    ZxHeap *h = *p;
+    if (h->mark) {
+      h->mark = 0;
+      p = &h->next;
+    } else {
+      *p = h->next;
+      r->heap_count--;
+      free(h->text);
+      free(h->items);
+      free(h->keys);
+      free(h);
+    }
+  }
+  r->next_collection = r->heap_count * 2 + 1024;
+}
+void zx_safepoint(ZxRuntime *r) {
+  if (r->heap_count > r->next_collection)
+    zx_collect(r);
+}
+void zx_dispose(ZxRuntime *r) {
+  for (uint32_t i = 0; i < r->program.function_count; i++) {
+    ZxFunction *f = &r->program.functions[i];
+    for (uint32_t j = 0; j < f->length; j++)
+      free(f->code[j].args);
+    free(f->code);
+    free(f->parameters);
+  }
+  free(r->program.functions);
+  for (uint32_t i = 0; i < r->program.module_count; i++) {
+    free(r->program.modules[i].exports);
+    free(r->program.modules[i].globals);
+  }
+  free(r->program.modules);
+  free(r->program.strings);
+  ZxHeap *h = r->heap;
+  while (h) {
+    ZxHeap *next = h->next;
+    free(h->text);
+    free(h->items);
+    free(h->keys);
+    free(h);
+    h = next;
+  }
+  memset(r, 0, sizeof *r);
+}

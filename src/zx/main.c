@@ -1,0 +1,16 @@
+#include "runtime.h"
+#ifdef ZIRAN_UI
+int zx_ui_run(ZxRuntime *);
+#endif
+int main(int argc, char **argv) {
+  if (argc != 2)
+    zx_error("usage: ziran-run app.zx");
+  ZxRuntime runtime = {0};
+  zx_load_file(&runtime, argv[1]);
+  zx_start(&runtime);
+#ifdef ZIRAN_UI
+  zx_ui_run(&runtime);
+#endif
+  zx_dispose(&runtime);
+  return 0;
+}

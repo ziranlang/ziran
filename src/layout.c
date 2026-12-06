@@ -574,6 +574,15 @@ static int layout_node(Bundle *b, int idx, int x, int y, int avail,
     if (n->when_len &&
         !bundle_eval(b, b->whenpool + n->when_off, n->when_len))
         return y;
+    bx = x + ml;
+    by = y + mt;
+    bw = resolve_width(st, avail, ml + mr);
+    if (bw < 0) bw = 0;
+    cx = bx + pl;
+    cy = by + pt;
+    cw = bw - pl - pr;
+    if (cw < 0) cw = 0;
+
     if (kind == ELEM_EACH) {
         int count = 0, outer = b->iter, cy2 = cy;
         for (int i = 0; i < n->nsem; i++)
@@ -596,15 +605,6 @@ static int layout_node(Bundle *b, int idx, int x, int y, int avail,
         if (n->h < 0) n->h = 0;
         return by + n->h + mb;
     }
-
-    bx = x + ml;
-    by = y + mt;
-    bw = resolve_width(st, avail, ml + mr);
-    if (bw < 0) bw = 0;
-    cx = bx + pl;
-    cy = by + pt;
-    cw = bw - pl - pr;
-    if (cw < 0) cw = 0;
 
     if (kind == ELEM_BR) {
         n->x = bx;

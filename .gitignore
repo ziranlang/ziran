@@ -3,3 +3,4 @@ build/
 *.o
 android/build/
 apps/
+node_modules/

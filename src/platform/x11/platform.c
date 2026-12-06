@@ -320,6 +320,9 @@ platform_apply(const App *a)
     {
         unsigned long sig = font_table_sig(a);
         if (!x11.font_sig_valid || sig != x11.font_sig) {
+            for (int i = 0; i < x11.nxfont; i++)
+                if (x11.xfonts[i]) XftFontClose(x11.d, x11.xfonts[i]);
+            memset(x11.xfonts, 0, sizeof x11.xfonts);
             x11.nxfont = 0;
             x11.font_sig = sig;
             x11.font_sig_valid = 1;
@@ -493,9 +496,9 @@ platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym,
 
         FD_ZERO(&fds);
         FD_SET(fd, &fds);
-        tv.tv_sec = 0;
-        tv.tv_usec = timeout_ms * 1000;
-        if (select(fd + 1, &fds, NULL, NULL, &tv) <= 0) return 0;
+        tv.tv_sec = timeout_ms >= 0 ? timeout_ms / 1000 : 0;
+        tv.tv_usec = timeout_ms >= 0 ? (timeout_ms % 1000) * 1000 : 0;
+        if (select(fd + 1, &fds, NULL, NULL, timeout_ms < 0 ? NULL : &tv) <= 0) return 0;
     }
 }
 
@@ -505,6 +508,9 @@ platform_close(void)
     if (!x11.d) return;
     for (int i = 0; i < x11.nxfont; i++)
         if (x11.xfonts[i]) XftFontClose(x11.d, x11.xfonts[i]);
+    for (int i = 0; i < x11.nxftcolor; i++)
+        XftColorFree(x11.d, DefaultVisual(x11.d, DefaultScreen(x11.d)),
+                     x11.cmap, &x11.xftcolors[i]);
     if (x11.draw) XftDrawDestroy(x11.draw);
     if (x11.gc) XFreeGC(x11.d, x11.gc);
     if (x11.win) XDestroyWindow(x11.d, x11.win);

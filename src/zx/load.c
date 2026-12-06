@@ -1,0 +1,201 @@
+#include "opcodes.h"
+#include "runtime.h"
+#include <limits.h>
+#include <stdlib.h>
+#include <string.h>
+
+typedef struct {
+  const unsigned char *data;
+  size_t length, at;
+} Reader;
+static void *alloc(size_t n, size_t width) {
+  if (width && n > SIZE_MAX / width)
+    zx_error("image size overflow");
+  void *p = calloc(n ? n : 1, width);
+  if (!p)
+    zx_error("out of memory");
+  return p;
+}
+static uint32_t word(Reader *r) {
+  if (r->length - r->at < 4)
+    zx_error("truncated ZX image");
+  const unsigned char *p = r->data + r->at;
+  r->at += 4;
+  return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) |
+         ((uint32_t)p[3] << 24);
+}
+static uint32_t count(Reader *r) {
+  uint32_t n = word(r);
+  if (n > r->length - r->at)
+    zx_error("invalid ZX image count");
+  return n;
+}
+static uint32_t str(Reader *r, ZxProgram *p) {
+  uint32_t n = word(r);
+  if (n >= p->string_count)
+    zx_error("invalid string reference");
+  return n;
+}
+void zx_load(ZxRuntime *r, const unsigned char *bytes, size_t size) {
+  if (r->heap || r->program.modules)
+    zx_error("runtime already has a program");
+  Reader in = {bytes, size, 0};
+  if (size < 8 || memcmp(bytes, "ZX02", 4))
+    zx_error("not a current ZX image");
+  in.at = 4;
+  if (word(&in) != 1)
+    zx_error("unsupported ZX version");
+  ZxProgram *p = &r->program;
+  p->string_count = count(&in);
+  p->strings = alloc(p->string_count, sizeof *p->strings);
+  for (uint32_t i = 0; i < p->string_count; i++) {
+    uint32_t n = count(&in);
+    if (n > (in.length - in.at) / 2)
+      zx_error("truncated string");
+    uint16_t *units = alloc(n, 2);
+    for (uint32_t j = 0; j < n; j++) {
+      units[j] = in.data[in.at] | ((uint16_t)in.data[in.at + 1] << 8);
+      in.at += 2;
+    }
+    p->strings[i] = zx_string(r, units, n);
+    free(units);
+  }
+  p->module_count = count(&in);
+  p->modules = alloc(p->module_count, sizeof *p->modules);
+  for (uint32_t m = 0; m < p->module_count; m++) {
+    ZxModule *module = &p->modules[m];
+    module->id = str(&in, p);
+    module->init = word(&in);
+    module->slots = count(&in);
+    module->globals = alloc(module->slots, sizeof *module->globals);
+    module->export_count = count(&in);
+    module->exports = alloc(module->export_count, sizeof *module->exports);
+    for (uint32_t i = 0; i < module->export_count; i++) {
+      ZxExport *e = &module->exports[i];
+      e->name = str(&in, p);
+      e->slot = word(&in);
+      e->signature = str(&in, p);
+      uint32_t type = word(&in);
+      if (type > ZX_NULL || e->slot >= module->slots)
+        zx_error("invalid export interface");
+      e->type = (unsigned char)type;
+    }
+  }
+  p->function_count = count(&in);
+  p->functions = alloc(p->function_count, sizeof *p->functions);
+  for (uint32_t i = 0; i < p->function_count; i++) {
+    ZxFunction *f = &p->functions[i];
+    f->name = str(&in, p);
+    f->module = word(&in);
+    f->arity = count(&in);
+    f->parameters = alloc(f->arity, 1);
+    for (uint32_t j = 0; j < f->arity; j++) {
+      uint32_t t = word(&in);
+      if (t > ZX_NULL && t != 255)
+        zx_error("invalid parameter type");
+      f->parameters[j] = (unsigned char)t;
+    }
+    uint32_t result = word(&in);
+    if (result > ZX_NULL && result != 255)
+      zx_error("invalid return type");
+    f->result = (unsigned char)result;
+    f->captures = count(&in);
+    f->locals = count(&in);
+    f->registers = count(&in);
+    f->length = count(&in);
+    if (f->module >= p->module_count || f->locals < f->arity || !f->length)
+      zx_error("invalid function header");
+    f->code = alloc(f->length, sizeof *f->code);
+    for (uint32_t j = 0; j < f->length; j++) {
+      ZxInstruction *op = &f->code[j];
+      op->op = word(&in);
+      op->count = count(&in);
+      if (!op->op ||
+          op->op >= sizeof zx_operand_counts / sizeof *zx_operand_counts)
+        zx_error("unknown ZX instruction");
+      int exact = zx_operand_counts[op->op];
+      if ((exact >= 0 && op->count != (uint32_t)exact) ||
+          (exact < 0 && op->count < (op->op == ZX_OP_OBJECT   ? 1
+                                     : op->op == ZX_OP_ARRAY  ? 1
+                                     : op->op == ZX_OP_METHOD ? 3
+                                                              : 2)) ||
+          (op->op == ZX_OP_OBJECT && !(op->count & 1)))
+        zx_error("invalid instruction operands");
+      op->args = alloc(op->count, 4);
+      for (uint32_t k = 0; k < op->count; k++)
+        op->args[k] = word(&in);
+      if (op->op == ZX_OP_JUMP && op->args[0] >= f->length)
+        zx_error("invalid jump");
+      if (op->op == ZX_OP_BRANCH && op->args[1] >= f->length)
+        zx_error("invalid branch");
+    }
+  }
+  for (uint32_t m = 0; m < p->module_count; m++)
+    if (p->modules[m].init >= p->function_count)
+      zx_error("invalid module initializer");
+  p->root = word(&in);
+  p->entry = (int32_t)word(&in);
+  p->view = (int32_t)word(&in);
+  if (p->root >= p->module_count || p->entry < -1 || p->view < -1 ||
+      (p->entry >= 0 && (uint32_t)p->entry >= p->modules[p->root].slots) ||
+      (p->view >= 0 && (uint32_t)p->view >= p->modules[p->root].slots) ||
+      in.at != in.length)
+    zx_error("invalid program entry");
+}
+void zx_load_file(ZxRuntime *r, const char *path) {
+  FILE *f = fopen(path, "rb");
+  if (!f)
+    zx_error("cannot open %s", path);
+  if (fseek(f, 0, SEEK_END) || ftell(f) < 0)
+    zx_error("cannot read %s", path);
+  long n = ftell(f);
+  if (fseek(f, 0, SEEK_SET))
+    zx_error("cannot read %s", path);
+  unsigned char *bytes = alloc((size_t)n, 1);
+  if (fread(bytes, 1, (size_t)n, f) != (size_t)n || fclose(f))
+    zx_error("cannot read %s", path);
+  zx_load(r, bytes, (size_t)n);
+  free(bytes);
+}
+void zx_initialize(ZxRuntime *r) {
+  if (r->initialized)
+    return;
+  r->initialized = 1;
+  for (uint32_t i = 0; i < r->program.module_count; i++) {
+    ZxValue fn = zx_closure(r, r->program.modules[i].init, NULL, 0);
+    zx_call(r, fn, NULL, 0);
+  }
+}
+ZxValue zx_export(ZxRuntime *r, const char *module_id, const char *name) {
+  zx_initialize(r);
+  for (uint32_t i = 0; i < r->program.module_count; i++) {
+    ZxModule *m = &r->program.modules[i];
+    char *id = zx_to_utf8(r, r->program.strings[m->id]);
+    int match = !strcmp(id, module_id);
+    free(id);
+    if (!match)
+      continue;
+    for (uint32_t j = 0; j < m->export_count; j++) {
+      ZxExport *e = &m->exports[j];
+      char *export_name = zx_to_utf8(r, r->program.strings[e->name]);
+      match = !strcmp(export_name, name);
+      free(export_name);
+      if (match)
+        return *zx_global(r, i, e->slot);
+    }
+    zx_error("module %s has no export %s", module_id, name);
+  }
+  zx_error("module not found: %s", module_id);
+}
+ZxValue zx_start(ZxRuntime *r) {
+  zx_initialize(r);
+  ZxProgram *p = &r->program;
+  if (p->entry >= 0)
+    r->root = zx_call(r, *zx_global(r, p->root, (uint32_t)p->entry), NULL, 0);
+  else if (p->view >= 0) {
+    r->root = *zx_global(r, p->root, (uint32_t)p->view);
+    if (r->root.type == ZX_FUNCTION)
+      r->root = zx_call(r, r->root, NULL, 0);
+  }
+  return r->root;
+}

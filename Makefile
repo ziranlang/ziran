@@ -22,15 +22,18 @@ WEB_SRCS := tools/zi2web/main.c src/bundle_read.c src/vm.c src/module.c src/inst
 
 APK := build/zi2apk
 DEB := build/zi2deb
-PKG_COMMON := tools/pkg.c src/bundle_read.c src/module.c
+PKG_COMMON := src/cli/package.c src/bundle_read.c src/module.c
 
 ZI := build/zi
+ZI_SRCS := src/cli/main.c src/cli/manifest.c src/cli/registry.c src/cli/graph.c src/cli/support.c
 
 BENCH := build/zi-bench
 BENCH_SRCS := bench/zi_bench.c src/bundle.c src/bundle_read.c src/layout.c src/vm.c src/module.c
 BENCH_SRCS += src/accessibility.c
 
-all: $(BIN) $(PACK)
+all: build/ziran-run
+
+scene-tools: $(BIN) $(PACK) $(ZI) $(WEB) $(APK) $(DEB)
 
 $(BIN): $(SRCS) $(HDRS) Makefile
 	@mkdir -p build
@@ -49,19 +52,19 @@ $(WEB): $(WEB_SRCS) $(HDRS) build/zi2web_runtime.h
 
 zi2web: $(WEB)
 
-$(APK): tools/zi2apk.c $(PKG_COMMON) tools/pkg.h $(HDRS)
+$(APK): tools/zi2apk.c $(PKG_COMMON) src/cli/package.h $(HDRS)
 	@mkdir -p build
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ tools/zi2apk.c $(PKG_COMMON)
 
-$(DEB): tools/zi2deb.c $(PKG_COMMON) tools/pkg.h $(HDRS)
+$(DEB): tools/zi2deb.c $(PKG_COMMON) src/cli/package.h $(HDRS)
 	@mkdir -p build
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ tools/zi2deb.c $(PKG_COMMON)
 
 pkg: $(APK) $(DEB)
 
-$(ZI): tools/zi.c tools/pkg.c tools/pkg.h $(PKG_COMMON) $(HDRS)
+$(ZI): $(ZI_SRCS) src/cli/cli.h src/cli/package.c src/cli/package.h $(PKG_COMMON) $(HDRS)
 	@mkdir -p build
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ tools/zi.c $(PKG_COMMON)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(ZI_SRCS) $(PKG_COMMON)
 
 zi: $(ZI)
 
@@ -94,4 +97,24 @@ dump: $(BUNDLE)
 clean:
 	rm -rf build
 
-.PHONY: all android android-install android-run bench clean bundle dump pack zi2web pkg zi
+.PHONY: all scene-tools android android-install android-run bench clean bundle dump pack zi2web pkg zi
+
+# UI-independent ZX execution and checked TypeScript frontend.
+ZX_CORE := src/zx/value.c src/zx/load.c
+ZX_HEADERS := src/zx/runtime.h build/zx/opcodes.h build/zx/dispatch.inc
+
+build/zx/opcodes.h build/zx/dispatch.inc &: src/compiler/native.ts src/zx/format.ts
+	node --input-type=module -e 'import {generate} from "./src/compiler/native.ts"; generate();'
+	@touch build/zx/opcodes.h build/zx/dispatch.inc
+
+build/ziran-run: src/zx/main.c src/zx/execute.c $(ZX_CORE) $(ZX_HEADERS)
+	@mkdir -p build
+	$(CC) -std=gnu11 -O2 -Wall -Wextra -Isrc -Ibuild/zx -o $@ src/zx/main.c src/zx/execute.c $(ZX_CORE) -lm
+
+build/ziran-ui: src/zx/main.c src/zx/ui.c src/zx/execute.c $(ZX_CORE) $(ZX_HEADERS) src/layout.c src/accessibility.c src/platform/x11/platform.c tools/pack/css.c
+	@mkdir -p build
+	$(CC) $(CPPFLAGS) -Ibuild/zx -std=gnu11 -O2 -Wall -Wextra -DZIRAN_UI -o $@ src/zx/main.c src/zx/ui.c src/zx/execute.c $(ZX_CORE) src/layout.c src/accessibility.c src/platform/x11/platform.c tools/pack/css.c -lm -lX11 -lXft -lfontconfig
+
+ziran: build/ziran-run
+
+.PHONY: ziran

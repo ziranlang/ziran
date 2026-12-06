@@ -1,5 +1,5 @@
-#ifndef PKG_H
-#define PKG_H
+#ifndef ZIRAN_PACKAGE_H
+#define ZIRAN_PACKAGE_H
 
 #include <stddef.h>
 
@@ -7,9 +7,9 @@
 
 /* A loaded application bundle: parsed model plus the original bytes. */
 typedef struct {
-    Bundle b;
-    unsigned char *data;
-    size_t len;
+  Bundle b;
+  unsigned char *data;
+  size_t len;
 } PkgBundle;
 
 PkgBundle *pkg_load(const char *path);

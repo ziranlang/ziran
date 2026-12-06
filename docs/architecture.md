@@ -1,0 +1,99 @@
+# Ziran architecture
+
+The goal is one portable, typed module image that can execute independently of a
+UI and compile to an ordinary native executable. TypeScript is the authoring
+language. ZX is the runtime and linking boundary.
+
+```
+TypeScript / TSX
+       |
+TypeScript parser + type checker
+       |
+checked, supported constructs
+       |
+ZX modules: exports + functions + instructions + constants
+       |                    |                      |
+C module interpreter    generated C functions    browser interpreter
+       |                    |                      |
+optional UI host        system C compiler        optional DOM host
+```
+
+## Source ownership
+
+- `src/cli/`: command dispatch, project manifests, registry transport, build graph
+  cache support and shared package/file utilities. `compiler.ts` drives the checked source/image commands;
+  `main.c` drives the existing manifest/package workflow.
+- `src/compiler/`: checked TypeScript frontend and C code generation. Maintained
+  compiler code is TypeScript, not generated JavaScript.
+- `src/zx/`: image encoding/decoding, tagged values, loading, execution, module
+  exports, closures and memory collection. It has no dependency on UI layout,
+  X11, SQLite, Node, or a JavaScript engine.
+- `src/zx/ui.c`: optional adapter to the existing native scene/layout host.
+- `src/platform/`: platform rendering and browser execution/DOM host.
+- `tools/pack/`, `tools/zi2web/` and `tools/zi2*.c`: existing scene-image compiler,
+  converter and package utilities, retained while those callers migrate.
+- `examples/<name>/`: all sources belonging to a multi-file example.
+- `build/`: generated headers, generated C, browser JavaScript, module images
+  and executable outputs. This directory is ignored by Git.
+
+`tools/zi.c` has been replaced by focused files in `src/cli/`. Registry HTTP and
+credentials are separate from manifest parsing and graph resolution. Moving
+these files does not alter the project CLI's commands or registry protocol.
+
+## Module boundary
+
+`ZX02`, version 1, uses the same container for libraries, programs and UI entry
+points. Every image contains a dependency-ordered module table, named exports
+with type signatures, UTF-16 strings, functions and instructions. A program
+entry or default UI export is optional. It is not a dump of UI state slots.
+
+An export identifies a module-owned global slot. Function arguments, results,
+locals and captured cells carry tagged values. Numbers are IEEE-754 doubles;
+strings retain TypeScript's UTF-16 indexing and length. Argument tags and counts
+are checked at the runtime boundary. Each loaded runtime owns its module state.
+
+Compiling a library writes `name.zx` and `name.zx.d.ts`. Other sources may import
+that image directly. The frontend checks the declaration and links the image's
+modules and functions, rebasing their references. Public declarations expand
+structural types so private source interfaces are not needed by consumers.
+
+C hosts use `zx_initialize`, `zx_export` and `zx_call`. They can supply output
+and clock callbacks. Values retained across explicit collection must be held
+in module globals, runtime roots, an active call frame or a `ZxRoots` scope.
+
+## Native compilation
+
+Native builds lower ZX instructions to C operations, calls and branches. The
+system C compiler produces the executable. There is no instruction interpreter
+in the native executable, no Node dependency and no runtime TypeScript parsing.
+The portable C interpreter and generated native functions share C operation
+bodies. The browser uses the same opcode schema and binary decoder.
+
+The current native compiler uses the host C compiler. This does not by itself
+provide every platform SDK, a cross compiler or an Android UI integration.
+
+## UI boundary
+
+A component returns a UI value. `signal(value)` is a normal object containing a
+mutable `value` field. Each component call creates independent local state.
+Intrinsic TSX attribute and child expressions become reactive bindings, read
+when the host refreshes after a click. Component props are ordinary values.
+This binding behavior is a TSX extension; ordinary TypeScript variables keep
+their normal value semantics.
+
+The optional native adapter creates a temporary scene using existing layout,
+accessibility and X11 code. The optional browser adapter creates DOM elements.
+Headless modules import neither adapter.
+
+## Migration boundaries
+
+The existing scene/package path emits `ZX01`/`ZXL1`. The checked module compiler
+emits `ZX02`. They are explicitly distinct formats and do not silently substitute
+for one another. APK/Debian metadata packaging and existing application hooks
+(`useState`, persistent `useData`, drag/drop) still use the scene path. They
+have not been migrated to the checked module ABI.
+
+The checked frontend currently supports the subset documented in
+[typescript.md](typescript.md). It rejects unsupported constructs with source
+locations. In particular, stylesheet imports and the existing application data
+API need migration before those apps can use the checked module path.

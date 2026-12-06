@@ -1,16 +1,18 @@
 # Ziran bundle format
 
-A compiled app for the Ziran runtime: identity, app metadata, embedded images, a
-scene tree, styles and handler bytecode. The runtime computes layout and paints. There are no absolute
-coordinates in the bundle.
+A compiled image for the Ziran runtime. Application images contain identity,
+app metadata, embedded images, a scene tree, styles and handler bytecode.
+Library images contain the module identity and exported functions. The runtime
+computes layout and paints applications; there are no absolute coordinates in
+the UI.
 
 ## Container
 
 Little-endian.
 
 ```
-"ZIR1"            4 bytes magic
-u8 version        3 (incompatible with v2)
+"ZX01" or "ZXL1"  4 bytes magic; ZX01 is an app, ZXL1 is a library
+u8 version        3 for apps, 1 for libraries
 u8 reserved[3]    zero
 records...         tag-prefixed
 0xFF              end
@@ -30,7 +32,7 @@ records...         tag-prefixed
 | 0x09 | SEM | u8 count, attributes... |
 | 0x0A | TEXT | u16 style id, str text, u8 nslots, u8 slots[nslots] |
 | 0x0B | APP_ID | str module/application id |
-| 0x0C | IMPORT | u8 kind (0 library, 1 app), str alias, str id |
+| 0x0C | IMPORT | u8 kind (0 library, 1 app, 2 wildcard), str alias, str id |
 | 0x0D | EXPORT | str name, u8 public, u8 arity, u16 len, code |
 | 0x0E | META | u8 count, then each `u8 key_len`, key, `u8 value_len`, value |
 | 0x0F | ASSET | u8 kind, u8 image format, u32 len, image bytes |

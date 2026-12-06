@@ -507,7 +507,7 @@ int main(int argc, char **argv) {
     fclose(file);
     if (bad || len >= sizeof data) bundle_fatal("cannot read bundle or bundle too large");
     static Bundle b;
-    if (bundle_read_memory(&b, data, len)) bundle_fatal("invalid or unsupported Ziran bundle (expected version %d)", BUNDLE_VERSION);
+    if (bundle_read_memory(&b, data, len)) bundle_fatal("invalid or unsupported Ziran bundle (expected version %d)", ZX_APP_VERSION);
     if (!b.has_window) bundle_fatal("headless script bundles do not contain a web document");
     int interactive = 0;
     for (int i = 0; i < b.nnode; i++) interactive |= has_binding(&b.node[i]);

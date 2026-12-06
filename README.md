@@ -3,8 +3,8 @@
 A tiny app runtime. Apps are written as **TSX-style modules** and compiled by
 `tools/pack` into **Ziran bundles**. Styling is compile-time CSS resolved by
 the packer. Sources without a `<window>` are headless scripts that still bundle.
-Compiled images (apps and libraries) are `.zx` files; the format
-version lives in the header, not the name. The C runtime lays out and paints a node tree over
+Compiled images (apps and libraries) use the ZX `.zx` container; the header
+magic and version identify the image kind and format. The C runtime lays out and paints a node tree over
 X11 or Android, exposes a virtual Android accessibility tree, and runs script
 bundles without a display.
 

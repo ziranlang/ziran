@@ -221,8 +221,8 @@ static void take_string(const unsigned char **at, const unsigned char *end, cons
 /* Read only the shared image metadata prefix; native hosts decode views. */
 static int parse_image_prefix(const unsigned char *data, size_t len, const char *expected,
                               int want_app, Dependency *deps, int *ndeps) {
-    const unsigned char header_app[8] = {'Z', 'I', 'R', '1', 3, 0, 0, 0};
-    const unsigned char header_lib[8] = {'A', 'O', '0', '1', 1, 0, 0, 0};
+    const unsigned char header_app[8] = {'Z', 'X', '0', '1', 3, 0, 0, 0};
+    const unsigned char header_lib[8] = {'Z', 'X', 'L', '1', 1, 0, 0, 0};
     if (len > IMAGE_LIMIT) bundle_fatal("%s: image exceeds the 16 MiB registry limit", expected);
     if (len < 8 || memcmp(data, want_app ? header_app : header_lib, 8))
         bundle_fatal("%s: unsupported %s image", expected, want_app ? "app" : "library");
@@ -985,15 +985,8 @@ static void resolve_registry(Resolver *r, ModuleCfg *mod, const char *identity, 
         snprintf(filename, sizeof filename, "%s", mod->file);
         found = find_file_digest(files, filename, digest, sizeof digest);
     } else {
-        static const char *const app_order[1] = {".zx"};
-        static const char *const lib_order[2] = {".ao", ".zx"};
-        static const char *const any_order[2] = {".zx", ".ao"};
-        const char *const *order = kind == 1 ? app_order : kind == 0 ? lib_order : any_order;
-        int norder = kind == 2 ? 2 : 1;
-        for (int i = 0; i < norder && !found; i++) {
-            snprintf(filename, sizeof filename, "%s%s", package, order[i]);
+        snprintf(filename, sizeof filename, "%s.zx", package);
             if (find_file_digest(files, filename, digest, sizeof digest)) found = 1;
-        }
     }
     if (!found) bundle_fatal("%s@%s: expected exactly one %s", identity, version, filename);
     if (strlen(digest) != 64) bundle_fatal("%s: missing SHA-256", identity);
@@ -1024,10 +1017,10 @@ static void resolve_registry(Resolver *r, ModuleCfg *mod, const char *identity, 
     sha256_hex(data, len, actual);
     if (strcmp(actual, digest)) bundle_fatal("%s@%s: SHA-256 mismatch", identity, version);
     if (kind == 2) {
-        /* The .zx container does not encode its kind in the name; read it. */
-        if (len >= 8 && !memcmp(data, "ZIR1", 4)) kind = 1;
-        else if (len >= 8 && !memcmp(data, "AO01", 4)) kind = 0;
-        else bundle_fatal("%s: not a ziran image", identity);
+        /* The ZX container does not encode its kind in the name; read it. */
+        if (len >= 8 && !memcmp(data, ZX_APP_MAGIC, 4)) kind = 1;
+        else if (len >= 8 && !memcmp(data, ZX_LIBRARY_MAGIC, 4)) kind = 0;
+        else bundle_fatal("%s: not a ZX image", identity);
     }
     Dependency deps[MAX_DEPS];
     int ndeps;

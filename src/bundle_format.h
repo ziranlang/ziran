@@ -1,10 +1,11 @@
 #ifndef BUNDLE_FORMAT_H
 #define BUNDLE_FORMAT_H
 
-#define BUNDLE_MAGIC "ZIR1"
-#define BUNDLE_VERSION 3
-#define AO_MAGIC "AO01"
-#define AO_VERSION 1
+#define ZX_IMAGE_EXTENSION "zx"
+#define ZX_APP_MAGIC "ZX01"
+#define ZX_APP_VERSION 3
+#define ZX_LIBRARY_MAGIC "ZXL1"
+#define ZX_LIBRARY_VERSION 1
 
 enum {
     REC_WINDOW = 0x02,

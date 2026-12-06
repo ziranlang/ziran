@@ -202,21 +202,20 @@ ModuleImage *module_graph_load(ModuleGraph *g, const char *id, int app) {
             if (!strcmp(g->mappings[i].id, id))
                 return module_graph_load(g, id, g->mappings[i].app);
         for (size_t i = 0; i < g->root_count; i++) {
-            static const char *const ext[2] = {"zx", "ao"};
             int found = -1;
-            size_t size = strlen(g->roots[i]) + strlen(id) + 8;
+            size_t size = strlen(g->roots[i]) + strlen(id) +
+                sizeof "/." + sizeof(ZX_IMAGE_EXTENSION);
             char *path = malloc(size);
             if (!path) { error(g, "cannot allocate module path"); return NULL; }
-            for (int k = 0; k < 2 && found < 0; k++) {
-                FILE *probe;
+            snprintf(path, size, "%s/%s." ZX_IMAGE_EXTENSION, g->roots[i], id);
+            FILE *probe = fopen(path, "rb");
+            if (probe) {
                 unsigned char magic[4];
-                snprintf(path, size, "%s/%s.%s", g->roots[i], id, ext[k]);
-                probe = fopen(path, "rb");
-                if (probe && fread(magic, 1, 4, probe) == 4) {
-                    if (!memcmp(magic, BUNDLE_MAGIC, 4)) found = 1;
-                    else if (!memcmp(magic, AO_MAGIC, 4)) found = 0;
+                if (fread(magic, 1, 4, probe) == 4) {
+                    if (!memcmp(magic, ZX_APP_MAGIC, 4)) found = 1;
+                    else if (!memcmp(magic, ZX_LIBRARY_MAGIC, 4)) found = 0;
                 }
-                if (probe) fclose(probe);
+                fclose(probe);
             }
             free(path);
             if (found >= 0) return module_graph_load(g, id, found);
@@ -248,10 +247,11 @@ ModuleImage *module_graph_load(ModuleGraph *g, const char *id, int app) {
         break;
     }
     for (size_t i = 0; !mapped && i < g->root_count; i++) {
-        size_t size = strlen(g->roots[i]) + strlen(id) + 8;
+        size_t size = strlen(g->roots[i]) + strlen(id) +
+            sizeof "/." + sizeof(ZX_IMAGE_EXTENSION);
         char *path = malloc(size);
         if (!path) { error(g, "cannot allocate module path"); return NULL; }
-        snprintf(path, size, "%s/%s.%s", g->roots[i], id, app ? "zx" : "ao");
+        snprintf(path, size, "%s/%s." ZX_IMAGE_EXTENSION, g->roots[i], id);
         file = fopen(path, "rb");
         int saved = errno;
         free(path);
@@ -277,8 +277,8 @@ ModuleImage *module_graph_load(ModuleGraph *g, const char *id, int app) {
         fclose(file); file = NULL;
     }
     size_t at = 8;
-    if (memcmp(image->bytes, app ? BUNDLE_MAGIC : AO_MAGIC, 4) ||
-        image->bytes[4] != (app ? BUNDLE_VERSION : AO_VERSION) ||
+    if (memcmp(image->bytes, app ? ZX_APP_MAGIC : ZX_LIBRARY_MAGIC, 4) ||
+        image->bytes[4] != (app ? ZX_APP_VERSION : ZX_LIBRARY_VERSION) ||
         !module_read(&image->module, image->bytes, image->length, &at) ||
         strcmp(image->module.id, id) || (!app && (at + 1 != image->length || image->bytes[at] != REC_END))) goto invalid;
     ModuleImage **next = realloc(g->images, (g->image_count + 1) * sizeof *next);

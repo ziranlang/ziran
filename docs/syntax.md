@@ -26,8 +26,8 @@ import { useState, print } from "ziran";   // the built-in runtime module
 Registry imports are extension-less. The compiler records a wildcard
 import; the kind (app or library) is resolved from the manifest
 (`ziran.toml`), the image header, or the registry file — never from the
-name. The `.zx` (app) and `.ao` (library) suffixes compile to kind-pinned
-imports. `modules/` holds the premade imports; `ziran/math`
+name. A `.zx` source import records a wildcard import; the image header
+distinguishes applications from libraries. `modules/` holds the premade imports; `ziran/math`
 exports `twice`, `abs`, `sign`, `min`, `max`, `clamp`, `pow`, `gcd`,
 `lcm`, `isqrt`, `div_ceil` and `lerp` (integer semantics).
 

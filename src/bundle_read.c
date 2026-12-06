@@ -407,8 +407,8 @@ int bundle_read_memory(Bundle *b, const unsigned char *d, size_t n) {
     size_t p = 8;
     int seen = 0;
 
-    if (n < 8 || memcmp(d, BUNDLE_MAGIC, 4) != 0) return -1;
-    if (d[4] != BUNDLE_VERSION) return -1;
+    if (n < 8 || memcmp(d, ZX_APP_MAGIC, 4) != 0) return -1;
+    if (d[4] != ZX_APP_VERSION) return -1;
     bundle_dispose(b);
     memset(b, 0, sizeof *b);
     b->scene.title = "app";

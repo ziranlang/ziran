@@ -269,11 +269,11 @@ int dump_file(const char *file) {
     size_t len = 0;
 
     if (read_file(file, buf, sizeof buf, &len) < 0) return 1;
-    if (len < 8 || memcmp(buf, BUNDLE_MAGIC, 4) != 0) {
+    if (len < 8 || memcmp(buf, ZX_APP_MAGIC, 4) != 0) {
         fprintf(stderr, "%s: not a ziran bundle\n", file);
         return 1;
     }
-    if (buf[4] != BUNDLE_VERSION) {
+    if (buf[4] != ZX_APP_VERSION) {
         fprintf(stderr, "%s: unsupported bundle version %u\n", file, buf[4]);
         return 1;
     }

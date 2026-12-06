@@ -27,7 +27,7 @@ PkgBundle *pkg_load(const char *path) {
     PkgBundle *pkg = calloc(1, sizeof *pkg);
     if (!pkg) bundle_fatal("out of memory");
     if (bundle_read_memory(&pkg->b, buffer, len))
-        bundle_fatal("invalid or unsupported Ziran bundle (expected version %d)", BUNDLE_VERSION);
+        bundle_fatal("invalid or unsupported Ziran bundle (expected version %d)", ZX_APP_VERSION);
     pkg->data = malloc(len ? len : 1);
     if (!pkg->data) bundle_fatal("out of memory");
     memcpy(pkg->data, buffer, len);

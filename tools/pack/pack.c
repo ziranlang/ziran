@@ -1401,8 +1401,7 @@ static void parse_program(P *p) {
                     skip(p);
                     char *ref = string_lit(p);
                     for (int i = 0; i < nnames; i++) {
-                        if (ends_with(ref, ".zx")) add_import(names[i], ref, 1);
-                        else if (ends_with(ref, ".ao")) add_import(names[i], ref, 0);
+                        if (ends_with(ref, ".zx")) add_import(names[i], ref, 2);
                         else if (!strcmp(ref, "ziran")) { }
                         else if (!ends_with(ref, ".css")) add_import(names[i], ref, 2);
                     }
@@ -1415,8 +1414,7 @@ static void parse_program(P *p) {
                 if (accept_word(p, "from")) {
                     skip(p);
                     char *ref = string_lit(p);
-                    if (ends_with(ref, ".zx")) add_import(name, ref, 1);
-                    else if (ends_with(ref, ".ao")) add_import(name, ref, 0);
+                    if (ends_with(ref, ".zx")) add_import(name, ref, 2);
                     else if (ends_with(ref, ".css")) load_css_import(ref);
                     else if (strcmp(ref, "ziran")) add_import(name, ref, 2);
                     else add_import(name, ref, 2);
@@ -2802,8 +2800,8 @@ static void build_bundle(void) {
     emit_depth = 0;
     nscope = 0;
     nstyles = 0;
-    for (int i = 0; i < 4; i++) put8(BUNDLE_MAGIC[i]);
-    put8(BUNDLE_VERSION);
+    for (int i = 0; i < 4; i++) put8(ZX_APP_MAGIC[i]);
+    put8(ZX_APP_VERSION);
     put8(0);
     put8(0);
     put8(0);
@@ -2832,8 +2830,8 @@ static void build_library(void) {
     if (!app_id) die("library images need --id");
     if (!ncomp) die("library source exports no functions");
     outlen = 0;
-    for (int i = 0; i < 4; i++) put8(AO_MAGIC[i]);
-    put8(AO_VERSION);
+    for (int i = 0; i < 4; i++) put8(ZX_LIBRARY_MAGIC[i]);
+    put8(ZX_LIBRARY_VERSION);
     put8(0);
     put8(0);
     put8(0);

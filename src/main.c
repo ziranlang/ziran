@@ -90,9 +90,9 @@ int main(int argc, char **argv) {
                 return 1;
             }
             fclose(f);
-            app = memcmp(magic, BUNDLE_MAGIC, 4) == 0;
-            if (!app && memcmp(magic, AO_MAGIC, 4) != 0) {
-                fprintf(stderr, "%s: not a ziran image\n", path);
+            app = memcmp(magic, ZX_APP_MAGIC, 4) == 0;
+            if (!app && memcmp(magic, ZX_LIBRARY_MAGIC, 4) != 0) {
+                fprintf(stderr, "%s: not a ZX image\n", path);
                 return 1;
             }
             if (!module_graph_map(graph, spec, app, path)) {

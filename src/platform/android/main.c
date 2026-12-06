@@ -67,14 +67,14 @@ static int map_asset_modules(struct android_app *state, ModuleGraph *graph) {
             LOGE("cannot read module asset %s", name);
             break;
         }
-        if (memcmp(bytes, BUNDLE_MAGIC, 4) && memcmp(bytes, AO_MAGIC, 4)) {
+        if (memcmp(bytes, ZX_APP_MAGIC, 4) && memcmp(bytes, ZX_LIBRARY_MAGIC, 4)) {
             free(bytes);
-            LOGE("skipping %s: not a ziran image", name);
+            LOGE("skipping %s: not a ZX image", name);
             continue;
         }
         char *id = asset_id(bytes, (size_t)length);
         int ok = id && module_graph_map_memory(graph, id,
-            memcmp(bytes, BUNDLE_MAGIC, 4) == 0, bytes, (size_t)length);
+            memcmp(bytes, ZX_APP_MAGIC, 4) == 0, bytes, (size_t)length);
         free(id);
         free(bytes);
         if (!ok) {

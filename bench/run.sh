@@ -2,8 +2,8 @@
 set -eu
 cd "$(dirname "$0")/.."
 
-bin=build/tao-bench
-bundle=build/counter.tao
+bin=build/zi-bench
+bundle=build/counter.zx
 test -x "$bin" || { echo "run 'make bench' first" >&2; exit 1; }
 test -f "$bundle" || { echo "run 'make bundle' first" >&2; exit 1; }
 

@@ -1,6 +1,6 @@
-# tao bundle format
+# Ziran bundle format
 
-A compiled app for the tao runtime: identity, app metadata, embedded images, a
+A compiled app for the Ziran runtime: identity, app metadata, embedded images, a
 scene tree, styles and handler bytecode. The runtime computes layout and paints. There are no absolute
 coordinates in the bundle.
 
@@ -9,7 +9,7 @@ coordinates in the bundle.
 Little-endian.
 
 ```
-"TAO1"            4 bytes magic
+"ZIR1"            4 bytes magic
 u8 version        3 (incompatible with v2)
 u8 reserved[3]    zero
 records...         tag-prefixed
@@ -177,7 +177,7 @@ stack top at END is the visibility flag.
 ## State files
 
 Bundle files opened from disk persist state to `<bundle>.state`:
-`"TAOS"`, u8 version 1, u16 nstate, then nstate × i32 LE. It is written
+`"ZIRS"`, u8 version 1, u16 nstate, then nstate × i32 LE. It is written
 atomically (temp file + rename) after any handler that changes state and
 loaded at startup when nstate matches the bundle. Scripts and memory
 bundles do not persist.

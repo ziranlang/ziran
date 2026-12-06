@@ -20,15 +20,14 @@ and painting.
 ```tsx
 import Counter from "ziran/counter";     // premade app-kind widget (embed)
 import { twice, gcd } from "ziran/math"; // premade library functions
-import { useState, print } from "tao";   // the built-in runtime module
+import { useState, print } from "ziran";   // the built-in runtime module
 ```
 
 Registry imports are extension-less. The compiler records a wildcard
 import; the kind (app or library) is resolved from the manifest
-(`tao.toml`), the image header, or the registry file — never from the
-name. A `.zx` suffix is accepted and behaves the same way. The legacy
-`.tao` (app) and `.ao` (library) suffixes still compile to kind-pinned
-imports for old sources. `modules/` holds the premade imports; `ziran/math`
+(`ziran.toml`), the image header, or the registry file — never from the
+name. The `.zx` (app) and `.ao` (library) suffixes compile to kind-pinned
+imports. `modules/` holds the premade imports; `ziran/math`
 exports `twice`, `abs`, `sign`, `min`, `max`, `clamp`, `pow`, `gcd`,
 `lcm`, `isqrt`, `div_ceil` and `lerp` (integer semantics).
 
@@ -49,7 +48,7 @@ export default (
 
 ```tsx
 // examples/counter.tsx
-import { useState } from "tao";
+import { useState } from "ziran";
 
 export interface CounterProps {
   start?: number;
@@ -80,7 +79,7 @@ export default (
 
 ## App metadata
 
-Export one constant, `tao`, to describe an application in a platform-neutral
+Export one constant, `ziran`, to describe an application in a platform-neutral
 way. It is read at pack time; values must be literal strings, numbers,
 booleans, string lists or nested objects. Lists become indexed bundle keys
 (`categories.0`), objects become dotted keys (`social.og.title`), and the packer
@@ -89,7 +88,7 @@ application identity. `icon` and `social.og.image` are source-relative paths to
 PNG, JPEG or WebP files and are embedded as binary `ASSET` records.
 
 ```tsx
-export const tao = {
+export const ziran = {
   id: "owner/app",
   name: "App",
   version: "0.1.0",
@@ -107,8 +106,8 @@ export const tao = {
 };
 ```
 
-The constant may carry a type annotation (for example `TaoMetadata`, declared
-in `types/tao.d.ts`); the packer skips it like all other types.
+The constant may carry a type annotation (for example `ZiranMetadata`, declared
+in `types/ziran.d.ts`); the packer skips it like all other types.
 
 There is no runtime metadata API: this is static packaging and publication data,
 not mutable application state.
@@ -294,10 +293,10 @@ spans, or scrolling yet.
 
 TypeScript interfaces describe module props; types are skipped by the current
 packer, not checked. Editor checking comes from `tsconfig.json` and
-`types/tao.d.ts`.
+`types/ziran.d.ts`.
 
 ## Tooling
 
 Apps are real `.tsx` files. VS Code type-checks them using `tsconfig.json` and
-`types/tao.d.ts`, which declares the module (`useState`, `print`), side-effect
+`types/ziran.d.ts`, which declares the module (`useState`, `print`), side-effect
 `*.css` imports, and accepts intrinsic tags/attributes.

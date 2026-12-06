@@ -12,8 +12,8 @@
 #include "../../platform.h"
 #include "platform/android/platform.h"
 
-#define LOGI(...) __android_log_print(ANDROID_LOG_INFO, "tao", __VA_ARGS__)
-#define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, "tao", __VA_ARGS__)
+#define LOGI(...) __android_log_print(ANDROID_LOG_INFO, "ziran", __VA_ARGS__)
+#define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, "ziran", __VA_ARGS__)
 
 static struct android_app *app_state;
 static ANativeWindow *window;

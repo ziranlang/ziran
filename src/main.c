@@ -10,7 +10,7 @@
 #define IMAGE_MAX (16 * 1024 * 1024)
 
 static void usage(const char *prog) {
-    fprintf(stderr, "usage: %s app.tao [--module id=image]... [--data-root dir]\n", prog);
+    fprintf(stderr, "usage: %s app.zx [--module id=image]... [--data-root dir]\n", prog);
     exit(1);
 }
 
@@ -92,7 +92,7 @@ int main(int argc, char **argv) {
             fclose(f);
             app = memcmp(magic, BUNDLE_MAGIC, 4) == 0;
             if (!app && memcmp(magic, AO_MAGIC, 4) != 0) {
-                fprintf(stderr, "%s: not a tao image\n", path);
+                fprintf(stderr, "%s: not a ziran image\n", path);
                 return 1;
             }
             if (!module_graph_map(graph, spec, app, path)) {
@@ -114,8 +114,8 @@ int main(int argc, char **argv) {
         if (!data_root) {
             const char *xdg = getenv("XDG_DATA_HOME");
             const char *home = getenv("HOME");
-            if (xdg && *xdg) snprintf(default_root, sizeof default_root, "%s/tao", xdg);
-            else if (home) snprintf(default_root, sizeof default_root, "%s/.local/share/tao", home);
+            if (xdg && *xdg) snprintf(default_root, sizeof default_root, "%s/ziran", xdg);
+            else if (home) snprintf(default_root, sizeof default_root, "%s/.local/share/ziran", home);
             else return bundle_run(file);
             data_root = default_root;
         }

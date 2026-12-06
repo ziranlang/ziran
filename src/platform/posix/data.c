@@ -12,7 +12,7 @@
 struct DataStore { sqlite3 *db; sqlite3_stmt *get, *put; };
 
 static int failure(DataStore *d) {
-    fprintf(stderr, "tao: database: %s\n", sqlite3_errmsg(d->db));
+    fprintf(stderr, "ziran: database: %s\n", sqlite3_errmsg(d->db));
     return 0;
 }
 
@@ -32,7 +32,7 @@ DataStore *data_open(const char *root, const char *id) {
         if (*p != '/') continue;
         *p = 0;
         if (mkdir(path, 0700) && errno != EEXIST) {
-            fprintf(stderr, "tao: %s: %s\n", path, strerror(errno));
+            fprintf(stderr, "ziran: %s: %s\n", path, strerror(errno));
             free(path); return NULL;
         }
         *p = '/';
@@ -64,7 +64,7 @@ int data_get(DataStore *d, const char *instance, const char *key, int *value) {
     if (result != SQLITE_ROW) { sqlite3_reset(q); return failure(d); }
     sqlite3_int64 number = sqlite3_column_int64(q, 0);
     if (sqlite3_column_type(q, 0) != SQLITE_INTEGER || number < INT_MIN || number > INT_MAX) {
-        fprintf(stderr, "tao: database value is not a signed 32-bit integer: %s\n", key);
+        fprintf(stderr, "ziran: database value is not a signed 32-bit integer: %s\n", key);
         sqlite3_reset(q); return 0;
     }
     *value = (int)number;

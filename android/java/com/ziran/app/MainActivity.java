@@ -1,4 +1,4 @@
-package com.tao.app;
+package com.ziran.app;
 
 import android.app.NativeActivity;
 import android.graphics.Rect;
@@ -20,7 +20,7 @@ public final class MainActivity extends NativeActivity {
     private int lastRevision = -1;
 
     static {
-        System.loadLibrary("tao");
+        System.loadLibrary("ziran");
     }
 
     private static native int a11yRevision();

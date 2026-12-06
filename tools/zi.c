@@ -22,7 +22,7 @@
 
 void bundle_fatal(const char *fmt, ...) {
     va_list ap;
-    fputs("tao: ", stderr);
+    fputs("zi: ", stderr);
     va_start(ap, fmt);
     vfprintf(stderr, fmt, ap);
     va_end(ap);
@@ -221,7 +221,7 @@ static void take_string(const unsigned char **at, const unsigned char *end, cons
 /* Read only the shared image metadata prefix; native hosts decode views. */
 static int parse_image_prefix(const unsigned char *data, size_t len, const char *expected,
                               int want_app, Dependency *deps, int *ndeps) {
-    const unsigned char header_app[8] = {'T', 'A', 'O', '1', 3, 0, 0, 0};
+    const unsigned char header_app[8] = {'Z', 'I', 'R', '1', 3, 0, 0, 0};
     const unsigned char header_lib[8] = {'A', 'O', '0', '1', 1, 0, 0, 0};
     if (len > IMAGE_LIMIT) bundle_fatal("%s: image exceeds the 16 MiB registry limit", expected);
     if (len < 8 || memcmp(data, want_app ? header_app : header_lib, 8))
@@ -239,8 +239,8 @@ static int parse_image_prefix(const unsigned char *data, size_t len, const char 
             char alias[BUNDLE_MAX_APP_ID], ref[BUNDLE_MAX_APP_ID];
             take_string(&at, end, expected, alias, sizeof alias);
             take_string(&at, end, expected, ref, sizeof ref);
-            /* `tao` is the runtime-provided built-in namespace. */
-            if (!strcmp(ref, "tao")) continue;
+            /* `ziran` is the runtime-provided built-in namespace. */
+            if (!strcmp(ref, "ziran")) continue;
             if (app != 0 && app != 1 && app != 2) bundle_fatal("%s: invalid import", expected);
             for (int i = 0; i < *ndeps; i++)
                 if (!strcmp(deps[i].id, alias)) bundle_fatal("%s: invalid import", expected);
@@ -314,7 +314,7 @@ static void atomic_write(const char *path, const unsigned char *data, size_t len
     if (rename(pattern, path)) bundle_fatal("cannot finalize %s: %s", path, strerror(errno));
 }
 
-/* ---- manifest (tao.toml) ---- */
+/* ---- manifest (ziran.toml) ---- */
 
 typedef struct {
     char id[BUNDLE_MAX_APP_ID];
@@ -482,7 +482,7 @@ static ModuleCfg *manifest_module(Manifest *m, const char *id) {
 
 /* ---- registry access over the curl CLI ---- */
 
-static const char *const USER_AGENT = "User-Agent: git/2.47.3 Tao";
+static const char *const USER_AGENT = "User-Agent: git/2.47.3 Ziran";
 
 static void percent_encode(const char *text, char *out, size_t cap) {
     size_t used = 0;
@@ -516,18 +516,18 @@ static void base64_encode(const char *text, char *out, size_t cap) {
 
 /* Token from the environment or config; never logged. */
 static int registry_token(char *token, size_t cap) {
-    const char *env = getenv("TAO_GITEA_TOKEN");
+    const char *env = getenv("ZIRAN_GITEA_TOKEN");
     if (env && *env) {
         snprintf(token, cap, "%s", env);
         return 1;
     }
     const char *config = getenv("XDG_CONFIG_HOME");
     char path[4096];
-    if (config && *config) snprintf(path, sizeof path, "%s/tao/registry-token", config);
+    if (config && *config) snprintf(path, sizeof path, "%s/ziran/registry-token", config);
     else {
         const char *home = getenv("HOME");
         if (!home || !*home) return 0;
-        snprintf(path, sizeof path, "%s/.config/tao/registry-token", home);
+        snprintf(path, sizeof path, "%s/.config/ziran/registry-token", home);
     }
     FILE *file = fopen(path, "r");
     if (!file) return 0;
@@ -623,7 +623,7 @@ static void registry_auth(const char *registry, char *header, size_t cap) {
     }
     free(filled);
     if (!password[0])
-        bundle_fatal("no stored Git credentials for %s: set TAO_GITEA_TOKEN", host);
+        bundle_fatal("no stored Git credentials for %s: set ZIRAN_GITEA_TOKEN", host);
     char secret[1100];
     snprintf(secret, sizeof secret, "%s:%s", username, password);
     char encoded[1500];
@@ -903,7 +903,7 @@ static void store_image(Resolver *r, const char *identity, int kind, unsigned ch
 static void resolve_image(Resolver *r, const char *identity, int kind);
 
 static void resolve_local(Resolver *r, ModuleCfg *mod, const char *identity, int kind) {
-    char *stage = pkg_temp_dir("tao-pack-");
+    char *stage = pkg_temp_dir("ziran-pack-");
     char output[4096];
     pkg_path(output, sizeof output, stage, "image");
     pack_image(r->manifest->directory, mod, identity, kind, output);
@@ -985,11 +985,11 @@ static void resolve_registry(Resolver *r, ModuleCfg *mod, const char *identity, 
         snprintf(filename, sizeof filename, "%s", mod->file);
         found = find_file_digest(files, filename, digest, sizeof digest);
     } else {
-        static const char *const app_order[2] = {".tao", ".zx"};
+        static const char *const app_order[1] = {".zx"};
         static const char *const lib_order[2] = {".ao", ".zx"};
-        static const char *const any_order[3] = {".zx", ".tao", ".ao"};
+        static const char *const any_order[2] = {".zx", ".ao"};
         const char *const *order = kind == 1 ? app_order : kind == 0 ? lib_order : any_order;
-        int norder = kind == 2 ? 3 : 2;
+        int norder = kind == 2 ? 2 : 1;
         for (int i = 0; i < norder && !found; i++) {
             snprintf(filename, sizeof filename, "%s%s", package, order[i]);
             if (find_file_digest(files, filename, digest, sizeof digest)) found = 1;
@@ -1012,7 +1012,7 @@ static void resolve_registry(Resolver *r, ModuleCfg *mod, const char *identity, 
         char filename_enc[512], file_path[1024];
         percent_encode(filename, filename_enc, sizeof filename_enc);
         snprintf(file_path, sizeof file_path, "%s/%s", path, filename_enc);
-        char *stage = pkg_temp_dir("tao-fetch-");
+        char *stage = pkg_temp_dir("ziran-fetch-");
         char download[4096];
         pkg_path(download, sizeof download, stage, "image");
         http_get_file(r->registry, r->auth, file_path, download);
@@ -1025,9 +1025,9 @@ static void resolve_registry(Resolver *r, ModuleCfg *mod, const char *identity, 
     if (strcmp(actual, digest)) bundle_fatal("%s@%s: SHA-256 mismatch", identity, version);
     if (kind == 2) {
         /* The .zx container does not encode its kind in the name; read it. */
-        if (len >= 8 && !memcmp(data, "TAO1", 4)) kind = 1;
+        if (len >= 8 && !memcmp(data, "ZIR1", 4)) kind = 1;
         else if (len >= 8 && !memcmp(data, "AO01", 4)) kind = 0;
-        else bundle_fatal("%s: not a tao image", identity);
+        else bundle_fatal("%s: not a ziran image", identity);
     }
     Dependency deps[MAX_DEPS];
     int ndeps;
@@ -1117,11 +1117,11 @@ static void resolver_setup(Resolver *r, Manifest *m) {
     size_t n = strlen(r->registry);
     while (n && r->registry[n - 1] == '/') r->registry[--n] = 0;
     const char *cache_base = getenv("XDG_CACHE_HOME");
-    if (cache_base && *cache_base) snprintf(r->cache, sizeof r->cache, "%s/tao/images", cache_base);
+    if (cache_base && *cache_base) snprintf(r->cache, sizeof r->cache, "%s/ziran/images", cache_base);
     else {
         const char *home = getenv("HOME");
         if (!home || !*home) home = "/root";
-        snprintf(r->cache, sizeof r->cache, "%s/.cache/tao/images", home);
+        snprintf(r->cache, sizeof r->cache, "%s/.cache/ziran/images", home);
     }
     registry_auth(r->registry, r->auth, sizeof r->auth);
 }
@@ -1149,7 +1149,7 @@ static int publish_manifest(Manifest *m, const char *version) {
         percent_encode(owner, owner_enc, sizeof owner_enc);
         percent_encode(package, package_enc, sizeof package_enc);
         percent_encode(version, version_enc, sizeof version_enc);
-        char *stage = pkg_temp_dir("tao-publish-");
+        char *stage = pkg_temp_dir("ziran-publish-");
         char output[4096], filename[300], path[1024];
         pkg_path(output, sizeof output, stage, "image");
         pack_image(m->directory, mod, mod->id, kind, output);
@@ -1218,7 +1218,7 @@ int main(int argc, char **argv) {
         } else if (!strcmp(argv[i], "--data-root") && i + 1 < argc) {
             data_root = argv[++i];
         } else if (!strcmp(argv[i], "--help") || !strcmp(argv[i], "-h")) {
-            puts("usage: tao build|run|web|android-assets|publish|fetch INPUT [-o DIR] "
+            puts("usage: zi build|run|web|android-assets|publish|fetch INPUT [-o DIR] "
                  "[--kind app|library] [--version V] [--data-root DIR]");
             return 0;
         } else if (argv[i][0] != '-' && !command) {
@@ -1226,11 +1226,11 @@ int main(int argc, char **argv) {
         } else if (argv[i][0] != '-' && !input) {
             input = argv[i];
         } else {
-            bundle_fatal("usage: tao build|run|web|android-assets|publish|fetch INPUT "
+            bundle_fatal("usage: zi build|run|web|android-assets|publish|fetch INPUT "
                          "[-o DIR] [--kind app|library] [--version V] [--data-root DIR]");
         }
     }
-    if (!command || !input) bundle_fatal("usage: tao build|run|web|android-assets|publish|fetch INPUT");
+    if (!command || !input) bundle_fatal("usage: zi build|run|web|android-assets|publish|fetch INPUT");
     int build_like = !strcmp(command, "build") || !strcmp(command, "run") ||
                      !strcmp(command, "web") || !strcmp(command, "android-assets");
     if (!strcmp(command, "publish") && !(version && *version))
@@ -1298,7 +1298,7 @@ int main(int argc, char **argv) {
     } else {
         char web_out[4096];
         pkg_path(web_out, sizeof web_out, out, "web");
-        snprintf(argv_new[n++], sizeof argv_new[0], "build/tao2web");
+        snprintf(argv_new[n++], sizeof argv_new[0], "build/zi2web");
         snprintf(argv_new[n], sizeof argv_new[0], "%s", item->path);
         run[n] = argv_new[n];
         n++;

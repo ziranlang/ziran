@@ -1,24 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.tao.app">
+    package="com.ziran.app">
 
     <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="35" />
 
     <application
-        android:label="tao"
+        android:label="ziran"
         android:allowBackup="false"
         android:debuggable="true"
         android:extractNativeLibs="true"
         android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen">
 
         <activity
-            android:name="com.tao.app.MainActivity"
+            android:name="com.ziran.app.MainActivity"
             android:exported="true"
             android:screenOrientation="sensorLandscape"
             android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|uiMode">
             <meta-data
                 android:name="android.app.lib_name"
-                android:value="tao" />
+                android:value="ziran" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

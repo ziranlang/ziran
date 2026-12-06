@@ -1,6 +1,6 @@
-# tao benchmark
+# Ziran benchmark
 
-`bench/tao_bench.c` loads a bundle, lays out and paints the first frame, then
+`bench/zi_bench.c` loads a bundle, lays out and paints the first frame, then
 injects clicks through a fake platform. Text metrics are deterministic
 monospace; there is no X server and no pixel rasterization. The fake platform
 counts `apply`/`redraw`, so a click that misses the counter button is visible in
@@ -23,7 +23,7 @@ host check was changed to `omega` and one stale source-hash path was fixed. No
 website numbers are used. The external harness compared the Kryon scenarios over
 nine samples.
 
-Tao counter, no X, 5 trials of 100,000 clicks:
+Ziran counter, no X, 5 trials of 100,000 clicks:
 
 - load + first layout/apply/redraw: ~75 us CPU
 - median: **~0.33 us/click** (0.329–0.330 across two runs; per-run range 0.316–0.338)
@@ -42,18 +42,18 @@ Artifacts from the same local runs:
 | artifact                  | bytes                  |
 |---------------------------|------------------------|
 | `build/app-x11`           | 31,184 (text 17,285, BSS 381,976) |
-| `build/counter.tao`       | 97                     |
-| `build/elements.tao`      | 311                    |
+| `build/counter.zx`       | 97                     |
+| `build/elements.zx`      | 311                    |
 | Kryon C runner            | 189,888–278,792        |
 | Kryon Go runner           | 4,322,621–4,525,235    |
 | Kryon native ZX bundle    | 1,371,236–2,316,984    |
 | Kryon Wasm module         | 1,100,327–1,563,644    |
 
 The workloads are not identical: Kryon's cases exercise full Button/Text/Input
-widget behavior over two frames, while tao's number is one counter click —
+widget behavior over two frames, while Ziran's number is one counter click —
 state update, layout, text formatting and paint-scene generation. Both exclude
 rasterization, but Kryon does substantially more widget work. The size columns
 also include different things (Kryon runners and bundles carry the widget
-library and benchmark host; tao's 31 KB runtime plus 97 B app is the complete
+library and benchmark host; Ziran's 31 KB runtime plus 97 B app is the complete
 app). Treat these as order-of-magnitude comparisons on this machine, not an
 official Ziran benchmark submission.

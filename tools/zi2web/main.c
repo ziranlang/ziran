@@ -7,7 +7,7 @@
 
 #include "bundle_internal.h"
 #include "elements.h"
-#include "tao2web_runtime.h"
+#include "zi2web_runtime.h"
 
 static const char *const tags[] = {
 #define X(n, k, m, p, s) #n,
@@ -32,7 +32,7 @@ static const unsigned char sizes[] = {
 
 void bundle_fatal(const char *fmt, ...) {
     va_list ap;
-    fputs("tao2web: ", stderr);
+    fputs("zi2web: ", stderr);
     va_start(ap, fmt);
     vfprintf(stderr, fmt, ap);
     va_end(ap);
@@ -174,9 +174,9 @@ static void element(FILE *out, Bundle *b, int id, int depth) {
     Node *n = &b->node[id];
     if (n->kind == NODE_TEXT) {
         indent(out, depth);
-        if (dynamic_text(n)) fprintf(out, "<!--tao:text:%d-->", id);
+        if (dynamic_text(n)) fprintf(out, "<!--ziran:text:%d-->", id);
         text(out, b, n);
-        if (dynamic_text(n)) fputs("<!--/tao:text-->", out);
+        if (dynamic_text(n)) fputs("<!--/ziran:text-->", out);
         return;
     }
     const char *tag = tags[n->tag - 1];
@@ -184,8 +184,8 @@ static void element(FILE *out, Bundle *b, int id, int depth) {
         bundle_fatal("nested <%s> document wrappers are not supported", tag);
     if (n->nslots && (!strcmp(tag, "textarea") || !strcmp(tag, "input")))
         bundle_fatal("dynamic <%s> values are not supported", tag);
-    fprintf(out, "<%s data-tao-style=\"%d\"", tag, n->style_id);
-    if (has_binding(n)) fprintf(out, " data-tao=\"%d\"", id);
+    fprintf(out, "<%s data-ziran-style=\"%d\"", tag, n->style_id);
+    if (has_binding(n)) fprintf(out, " data-ziran=\"%d\"", id);
     if (n->when_len && !bundle_eval(b, b->whenpool + n->when_off, n->when_len))
         fputs(" hidden", out);
     int has_type = 0, has_value = 0;
@@ -205,9 +205,9 @@ static void element(FILE *out, Bundle *b, int id, int depth) {
         return;
     }
     if (!n->nkids) {
-        if (dynamic_text(n)) fprintf(out, "<!--tao:text:%d-->", id);
+        if (dynamic_text(n)) fprintf(out, "<!--ziran:text:%d-->", id);
         text(out, b, n);
-        if (dynamic_text(n)) fputs("<!--/tao:text-->", out);
+        if (dynamic_text(n)) fputs("<!--/ziran:text-->", out);
     }
     for (int i = 0; i < n->nkids; i++) element(out, b, n->kids[i], depth + 1);
     indent(out, depth);
@@ -231,7 +231,7 @@ static void css(FILE *out, Bundle *b) {
     }
     for (int i = 0; i < b->nstyle; i++) {
         const Style *s = &b->style[i];
-        fprintf(out, "[data-tao-style=\"%d\"]{", i);
+        fprintf(out, "[data-ziran-style=\"%d\"]{", i);
         if (s->flags & STYLE_MARGIN)
             fprintf(out, "margin:%dpx %dpx %dpx %dpx;", s->margin[0], s->margin[1], s->margin[2], s->margin[3]);
         if (s->flags & STYLE_PADDING)
@@ -439,7 +439,7 @@ static void head(FILE *page, const Bundle *b) {
     if ((value = metadata_get(b, "author"))) {
         fputs("  <meta name=\"author\" content=\"", page); html(page, value); fputs("\">\n", page);
     }
-    fputs("  <meta name=\"generator\" content=\"tao2web\">\n", page);
+    fputs("  <meta name=\"generator\" content=\"zi2web\">\n", page);
     if ((value = metadata_get(b, "name"))) {
         fputs("  <meta name=\"application-name\" content=\"", page); html(page, value); fputs("\">\n", page);
     }
@@ -491,14 +491,14 @@ int main(int argc, char **argv) {
     const char *input = NULL, *dir = NULL;
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--help") || !strcmp(argv[i], "-h")) {
-            puts("usage: tao2web INPUT.tao -o DIRECTORY");
+            puts("usage: zi2web INPUT.zx -o DIRECTORY");
             return 0;
         }
         if (!strcmp(argv[i], "-o") && i + 1 < argc && !dir) dir = argv[++i];
         else if (argv[i][0] != '-' && !input) input = argv[i];
-        else bundle_fatal("usage: tao2web INPUT.tao -o DIRECTORY");
+        else bundle_fatal("usage: zi2web INPUT.zx -o DIRECTORY");
     }
-    if (!input || !dir || !*dir) bundle_fatal("usage: tao2web INPUT.tao -o DIRECTORY");
+    if (!input || !dir || !*dir) bundle_fatal("usage: zi2web INPUT.zx -o DIRECTORY");
     unsigned char data[512 * 1024 + 1];
     FILE *file = fopen(input, "rb");
     if (!file) bundle_fatal("%s: %s", input, strerror(errno));
@@ -507,7 +507,7 @@ int main(int argc, char **argv) {
     fclose(file);
     if (bad || len >= sizeof data) bundle_fatal("cannot read bundle or bundle too large");
     static Bundle b;
-    if (bundle_read_memory(&b, data, len)) bundle_fatal("invalid or unsupported Tao bundle (expected version %d)", BUNDLE_VERSION);
+    if (bundle_read_memory(&b, data, len)) bundle_fatal("invalid or unsupported Ziran bundle (expected version %d)", BUNDLE_VERSION);
     if (!b.has_window) bundle_fatal("headless script bundles do not contain a web document");
     int interactive = 0;
     for (int i = 0; i < b.nnode; i++) interactive |= has_binding(&b.node[i]);
@@ -535,7 +535,7 @@ int main(int argc, char **argv) {
         script(file, &b);
         finish(file);
         file = output(dir, "runtime.js");
-        if (fwrite(tao_web_runtime, 1, tao_web_runtime_len, file) != tao_web_runtime_len)
+        if (fwrite(zi2web_runtime, 1, zi2web_runtime_len, file) != zi2web_runtime_len)
             bundle_fatal("cannot write browser runtime");
         finish(file);
     }

@@ -14,7 +14,7 @@
 
 void bundle_fatal(const char *fmt, ...) {
     va_list ap;
-    fputs("tao2deb: ", stderr);
+    fputs("zi2deb: ", stderr);
     va_start(ap, fmt);
     vfprintf(stderr, fmt, ap);
     va_end(ap);
@@ -31,13 +31,13 @@ static const struct {
     {"Office", "office"}, {"AudioVideo", "sound"}, {"System", "admin"},
 };
 
-/* waozi/counter -> tao-waozi-counter */
+/* waozi/counter -> ziran-waozi-counter */
 static void debian_package(const char *app_id, char *out, size_t cap) {
     const char *slash = strchr(app_id, '/');
     if (!slash || strchr(slash + 1, '/'))
         bundle_fatal("Debian packaging requires an owner/package metadata ID");
     char raw[BUNDLE_MAX_APP_ID + 8];
-    size_t used = (size_t)snprintf(raw, sizeof raw, "tao-%.*s-%s",
+    size_t used = (size_t)snprintf(raw, sizeof raw, "ziran-%.*s-%s",
                                    (int)(slash - app_id), app_id, slash + 1);
     for (size_t i = 0; i < used; i++) {
         unsigned char c = (unsigned char)raw[i];
@@ -203,14 +203,14 @@ int main(int argc, char **argv) {
     const char *input = NULL, *output = NULL;
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--help") || !strcmp(argv[i], "-h")) {
-            puts("usage: tao2deb INPUT.tao [-o OUTPUT.deb]");
+            puts("usage: zi2deb INPUT.zx [-o OUTPUT.deb]");
             return 0;
         }
         if (!strcmp(argv[i], "-o") && i + 1 < argc && !output) output = argv[++i];
         else if (argv[i][0] != '-' && !input) input = argv[i];
-        else bundle_fatal("usage: tao2deb INPUT.tao [-o OUTPUT.deb]");
+        else bundle_fatal("usage: zi2deb INPUT.zx [-o OUTPUT.deb]");
     }
-    if (!input) bundle_fatal("usage: tao2deb INPUT.tao [-o OUTPUT.deb]");
+    if (!input) bundle_fatal("usage: zi2deb INPUT.zx [-o OUTPUT.deb]");
 
     const char *needed[] = {"cc", "make", "dpkg-deb", "dpkg"};
     for (size_t i = 0; i < sizeof needed / sizeof needed[0]; i++)
@@ -227,7 +227,7 @@ int main(int argc, char **argv) {
     debian_maintainer(pkg_require(b, "author"), owner, sizeof owner);
     const char *slash = strrchr(b->app_id, '/');
     char launcher[BUNDLE_MAX_APP_ID + 8];
-    snprintf(launcher, sizeof launcher, "tao-%s", slash ? slash + 1 : b->app_id);
+    snprintf(launcher, sizeof launcher, "ziran-%s", slash ? slash + 1 : b->app_id);
     for (char *p = launcher + 4; *p; p++) *p = (char)tolower((unsigned char)*p);
     const char *section = debian_section(b);
     const Asset *icon = pkg_asset(b, ASSET_ICON);
@@ -253,11 +253,11 @@ int main(int argc, char **argv) {
     if (stat(sqlite, &st) || !S_ISREG(st.st_mode))
         bundle_fatal("system SQLite shared library is required to build the packaged runtime");
 
-    char *stage = pkg_temp_dir("tao2deb");
+    char *stage = pkg_temp_dir("zi2deb");
     char build_dir[4096], runtime_bin[4096], root[4096], path[4096], sub[4096];
     pkg_path(build_dir, sizeof build_dir, stage, "runtime");
     pkg_mkdir_p(build_dir);
-    pkg_path(runtime_bin, sizeof runtime_bin, build_dir, "tao-runtime");
+    pkg_path(runtime_bin, sizeof runtime_bin, build_dir, "ziran-runtime");
 
     const char *home = getenv("HOME");
     if (!home || !*home) home = "/root";
@@ -272,9 +272,9 @@ int main(int argc, char **argv) {
     if (status) bundle_fatal("runtime build failed with status %d", status);
 
     pkg_path(root, sizeof root, stage, "root");
-    pkg_path(path, sizeof path, root, "usr/lib/tao/bin");
+    pkg_path(path, sizeof path, root, "usr/lib/ziran/bin");
     pkg_mkdir_p(path);
-    pkg_path(path, sizeof path, root, "usr/share/tao/apps");
+    pkg_path(path, sizeof path, root, "usr/share/ziran/apps");
     pkg_mkdir_p(path);
     pkg_path(path, sizeof path, root, "usr/bin");
     pkg_mkdir_p(path);
@@ -286,7 +286,7 @@ int main(int argc, char **argv) {
     snprintf(path, sizeof path, "%s/%s", sub, package);
     pkg_mkdir_p(path);
 
-    pkg_copy(runtime_bin, pkg_path(path, sizeof path, root, "usr/lib/tao/bin/tao-runtime"), 0755);
+    pkg_copy(runtime_bin, pkg_path(path, sizeof path, root, "usr/lib/ziran/bin/ziran-runtime"), 0755);
 
     char app_file[BUNDLE_MAX_APP_ID + 8];
     {
@@ -294,14 +294,14 @@ int main(int argc, char **argv) {
         for (const char *q = b->app_id; *q; q++) app_file[used++] = *q == '/' ? '-' : *q;
         app_file[used] = 0;
     }
-    snprintf(path, sizeof path, "%s/usr/share/tao/apps/%s.tao", root, app_file);
+    snprintf(path, sizeof path, "%s/usr/share/ziran/apps/%s.zx", root, app_file);
     pkg_write(path, pkg->data, pkg->len, 0644);
 
     snprintf(path, sizeof path, "%s/usr/bin/%s", root, launcher);
     {
         FILE *file = fopen(path, "w");
         if (!file) bundle_fatal("cannot write %s: %s", path, strerror(errno));
-        fprintf(file, "#!/bin/sh\nexec /usr/lib/tao/bin/tao-runtime /usr/share/tao/apps/%s.tao \"$@\"\n",
+        fprintf(file, "#!/bin/sh\nexec /usr/lib/ziran/bin/ziran-runtime /usr/share/ziran/apps/%s.zx \"$@\"\n",
                 app_file);
         if (fclose(file)) bundle_fatal("cannot write %s: %s", path, strerror(errno));
         if (chmod(path, 0755)) bundle_fatal("cannot chmod %s: %s", path, strerror(errno));
@@ -319,7 +319,7 @@ int main(int argc, char **argv) {
         put_line(file, name);
         fputs("\nComment=", file);
         put_line(file, pkg_require(b, "description"));
-        fprintf(file, "\nExec=%s\nIcon=/usr/share/pixmaps/%s.%s\nCategories=%s;X-Tao;\nTerminal=false\n",
+        fprintf(file, "\nExec=%s\nIcon=/usr/share/pixmaps/%s.%s\nCategories=%s;X-Ziran;\nTerminal=false\n",
                 launcher, launcher, asset_extension(icon->format), section);
         if (fclose(file)) bundle_fatal("cannot write %s: %s", path, strerror(errno));
     }

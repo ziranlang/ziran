@@ -1,8 +1,8 @@
-import { useState, TaoMetadata } from "tao";
+import { useState, ZiranMetadata } from "ziran";
 
-export const tao: TaoMetadata = {
+export const ziran: ZiranMetadata = {
   id: "waozi/counter",
-  name: "Tao Counter",
+  name: "Ziran Counter",
   version: "0.1.0",
   description: "A small reactive counter application.",
   author: "Waozi <waozi@proton.me>",
@@ -10,7 +10,7 @@ export const tao: TaoMetadata = {
   homepage: "https://counter.waozi.xyz",
   repository: "https://git.waozi.xyz/waozi/counter",
   categories: ["Utility"],
-  keywords: ["counter", "example", "tao"],
+  keywords: ["counter", "example", "ziran"],
   lang: "en",
   dir: "ltr",
   themeColor: "#101010",
@@ -19,7 +19,7 @@ export const tao: TaoMetadata = {
   icon: "icon.png",
   social: {
     og: {
-      title: "Tao Counter",
+      title: "Ziran Counter",
       description: "A small reactive counter application.",
       image: "social.png",
       siteName: "Waozi",

@@ -1,7 +1,7 @@
-# tao
+# Ziran
 
 A tiny app runtime. Apps are written as **TSX-style modules** and compiled by
-`tools/pack` into **tao bundles**. Styling is compile-time CSS resolved by
+`tools/pack` into **Ziran bundles**. Styling is compile-time CSS resolved by
 the packer. Sources without a `<window>` are headless scripts that still bundle.
 Compiled images (apps and libraries) are `.zx` files; the format
 version lives in the header, not the name. The C runtime lays out and paints a node tree over
@@ -25,9 +25,9 @@ bundles without a display.
   - `platform/posix/` — shared POSIX helpers
 - `tools/pack/pack.c` — TSX parser and bundle emitter
 - `tools/pack/dump.c` — bundle dumper
-- `tools/tao2web/` — standalone `.zx` to HTML/CSS/JavaScript converter
-- `tools/tao2apk.c`, `tools/tao2deb.c` — package builders (C)
-- `tools/tao.c` — manifest graph builder, registry client and Android asset stager (C)
+- `tools/zi2web/` — standalone `.zx` to HTML/CSS/JavaScript converter
+- `tools/zi2apk.c`, `tools/zi2deb.c` — package builders (C)
+- `tools/zi.c` — manifest graph builder, registry client and Android asset stager (C)
 - `android/` — manifest and APK build script
 - `modules/` — premade reusable modules and widgets (`counter`, `math`);
   apps import them by registry id with no extension (`ziran/counter`,
@@ -37,7 +37,7 @@ bundles without a display.
   (embeds two instances of the premade counter with one shared library image)
 - `apps/` — local untracked apps (currently `habits/`)
 - `bench/` — no-X bundle/click benchmark
-- `types/tao.d.ts`, `tsconfig.json` — editor declarations
+- `types/ziran.d.ts`, `tsconfig.json` — editor declarations
 - `docs/syntax.md`, `docs/bundle.md` — specs
 - `build/` — binaries and bundles
 
@@ -68,12 +68,12 @@ Run the local habits app with auto-repack:
 
 ## Modules and registry
 
-`modules/` holds premade widgets shared by every app. A manifest (`tao.toml`)
-maps registry IDs to sources, and the native `tao` tool compiles and runs the graph:
+`modules/` holds premade widgets shared by every app. A manifest (`ziran.toml`)
+maps registry IDs to sources, and the native `zi` tool compiles and runs the graph:
 
-    make tao
-    build/tao build examples/two-counters/tao.toml
-    build/tao run examples/two-counters/tao.toml --data-root data
+    make zi
+    build/zi build examples/two-counters/ziran.toml
+    build/zi run examples/two-counters/ziran.toml --data-root data
 
 Module IDs map to Gitea generic packages (`ziran/counter`, `ziran/math`).
 Imports are extension-less; the compiler records a wildcard import and
@@ -81,32 +81,32 @@ the kind is resolved from the manifest, the file header or the registry. `[modul
 registry (pin a `version`, default latest). `publish` uploads every entry
 that has a local source; the root app is never published:
 
-    build/tao publish examples/two-counters/tao.toml --version 0.2.0
-    build/tao fetch ziran/counter
+    build/zi publish examples/two-counters/ziran.toml --version 0.2.0
+    build/zi fetch ziran/counter
 
-Registry access uses `TAO_GITEA_TOKEN`, a package-scoped token in
-`~/.config/tao/registry-token`, or stored Git credentials (read-only).
+Registry access uses `ZIRAN_GITEA_TOKEN`, a package-scoped token in
+`~/.config/ziran/registry-token`, or stored Git credentials (read-only).
 
 ## Web conversion
 
 Build the standalone converter and convert a compiled bundle:
 
-    make tao2web bundle
-    build/tao2web build/counter.zx -o build/web
+    make zi2web bundle
+    build/zi2web build/counter.zx -o build/web
 
 Serve `build/web` over HTTP. The converter consumes the shared v3 semantic/text
 records plus the embedded app metadata and images, and emits a metadata-rich
 page (Open Graph/Twitter cards, favicon, web app manifest) with a small browser
-runtime for state and events. See [docs/web.md](docs/web.md) for output and
+runtime for state and events. See [docs/zi2web.md](docs/zi2web.md) for output and
 architecture.
 
 ## Packaging
 
-App metadata (`export const tao = { ... }`) drives platform packaging:
+App metadata (`export const ziran = { ... }`) drives platform packaging:
 
-    make pkg                          # build build/tao2apk and build/tao2deb
-    build/tao2apk build/counter.zx   # debug-signed installable APK
-    build/tao2deb build/counter.zx   # Debian archive with native runtime
+    make pkg                          # build build/zi2apk and build/zi2deb
+    build/zi2apk build/counter.zx   # debug-signed installable APK
+    build/zi2deb build/counter.zx   # Debian archive with native runtime
 
 Both build packages from the compiled bundle; neither installs them. See
 [docs/packaging.md](docs/packaging.md) for required metadata, identity
@@ -114,14 +114,14 @@ mapping and output defaults.
 
 ## Android
 
-The Android backend is `com.tao.app.MainActivity` with software RGBA rendering
+The Android backend is `com.ziran.app.MainActivity` with software RGBA rendering
 and an embedded 8x8 bitmap font. The bundle is read from the APK asset
 `app.zx`; hot reload is desktop-only. Both `armeabi-v7a` and `arm64-v8a`
 libraries are built. The activity publishes a virtual accessibility tree with
 names, roles, values, bounds, state, focus and click actions, and emits
 change notifications when state or layout changes.
 
-    make android          # build android/build/tao.apk
+    make android          # build android/build/ziran.apk
     make android-install  # install on the attached adb device
     make android-run      # install and launch
 
@@ -131,7 +131,7 @@ example with `./android/build.sh build examples/hello.tsx`.
 Graph apps package the root image as `app.zx` plus every module
 under `assets/modules/` (module ids are read from the images):
 
-    ./android/build.sh examples/two-counters/tao.toml
+    ./android/build.sh examples/two-counters/ziran.toml
 
 ## Elements and layout
 
@@ -161,4 +161,4 @@ headless with `print()` output, and exit (`examples/sum.ts`).
 
 Not yet: grid, real image decoding, editable inputs, table spans/borders,
 scrolling. Types are skipped by the packer, not checked; VS Code checks them
-via `tsconfig.json` and `types/tao.d.ts`.
+via `tsconfig.json` and `types/ziran.d.ts`.

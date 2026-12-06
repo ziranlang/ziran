@@ -1,13 +1,13 @@
-# tao2web
+# zi2web
 
-`tao2web` is a standalone `.zx` bundle converter. It emits an HTML document,
-compiled styles and, when needed, a small JavaScript host for Tao's existing
+`zi2web` is a standalone `.zx` bundle converter. It emits an HTML document,
+compiled styles and, when needed, a small JavaScript host for Ziran's existing
 handler bytecode. It does not parse TSX or require a JavaScript framework,
 package manager, browser-side binary loader or native painter.
 
 ```sh
-make tao2web bundle
-build/tao2web build/counter.zx -o build/web
+make zi2web bundle
+build/zi2web build/counter.zx -o build/web
 ```
 
 Serve the output directory with an HTTP server. Interactive pages use ES
@@ -34,7 +34,7 @@ Static bundles produce only HTML and CSS plus embedded image files. Output filen
 conversion overwrites those generated files in the chosen directory. It
 does not remove unrelated or stale files already there.
 
-The runtime implements Tao's integer state, handler arguments, indexed state,
+The runtime implements Ziran's integer state, handler arguments, indexed state,
 arithmetic/comparisons, branching, `today()` and `print()` (to the browser
 console). State starts from the bundle defaults and lives in browser memory;
 native `.state` files, persistence and hot reload are not imported.
@@ -44,11 +44,11 @@ native `.state` files, persistence and hot reload are not imported.
 - `src/bundle_read.c` and `src/bundle_bytes.h`: the same decoder used by native
   hosts and the converter. There is no separate web bundle parser.
 - `src/vm.c`: evaluates initial conditions during conversion.
-- `tools/tao2web/main.c`: command, HTML/CSS output and client binding data.
-- `tools/tao2web/runtime.js`: DOM event/state host, embedded in the executable
+- `tools/zi2web/main.c`: command, HTML/CSS output and client binding data.
+- `tools/zi2web/runtime.js`: DOM event/state host, embedded in the executable
   at build time with `xxd`. Conversion needs only the executable and bundle.
 
-`data-tao`, `data-tao-style` and `tao:text:` comments belong to the converter.
+`data-ziran`, `data-ziran-style` and `ziran:text:` comments belong to the converter.
 
 ## Semantics and limits
 

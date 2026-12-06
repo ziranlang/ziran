@@ -270,14 +270,14 @@ int dump_file(const char *file) {
 
     if (read_file(file, buf, sizeof buf, &len) < 0) return 1;
     if (len < 8 || memcmp(buf, BUNDLE_MAGIC, 4) != 0) {
-        fprintf(stderr, "%s: not a tao bundle\n", file);
+        fprintf(stderr, "%s: not a ziran bundle\n", file);
         return 1;
     }
     if (buf[4] != BUNDLE_VERSION) {
         fprintf(stderr, "%s: unsupported bundle version %u\n", file, buf[4]);
         return 1;
     }
-    printf("tao bundle version %u\n", buf[4]);
+    printf("ziran bundle version %u\n", buf[4]);
     {
         RBuf r;
         r.d = buf;

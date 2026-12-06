@@ -8,10 +8,10 @@ if [ "${1:-}" = install ] || [ "${1:-}" = run ] || [ "${1:-}" = build ]; then
     shift
 fi
 APP=${1:-examples/counter.tsx}
-BUILD=${TAO_ANDROID_BUILD:-android/build}
-APK=${TAO_ANDROID_APK:-android/build/tao.apk}
-MANIFEST=${TAO_ANDROID_MANIFEST:-android/AndroidManifest.xml}
-RES=${TAO_ANDROID_RES:-}
+BUILD=${ZIRAN_ANDROID_BUILD:-android/build}
+APK=${ZIRAN_ANDROID_APK:-android/build/ziran.apk}
+MANIFEST=${ZIRAN_ANDROID_MANIFEST:-android/AndroidManifest.xml}
+RES=${ZIRAN_ANDROID_RES:-}
 
 SDK=${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Android/Sdk}}
 NDK=${ANDROID_NDK_HOME:-$(ls -d "$SDK"/ndk/* 2>/dev/null | sort -V | tail -1)}
@@ -30,7 +30,7 @@ if [ ! -f "$SQLITE/sqlite3.c" ]; then
     mkdir -p "$SQLITE"
     SQLITE_ZIP=$BUILD/sqlite-amalgamation-3540100.zip
     curl -fsSL -o "$SQLITE_ZIP" \
-        ${TAO_SQLITE_URL:-https://sqlite.org/2026/sqlite-amalgamation-3540100.zip}
+        ${ZIRAN_SQLITE_URL:-https://sqlite.org/2026/sqlite-amalgamation-3540100.zip}
     digest=$(openssl dgst -sha3-256 "$SQLITE_ZIP" | awk '{print $NF}')
     expected=92281c86e2957f9b9305890f9ac04204caa7b677cc868dc326d942689df28e30
     if [ "$digest" != "$expected" ]; then
@@ -58,8 +58,8 @@ mkdir -p "$BUILD/assets"
 case "$APP" in
     *.zx) cp "$APP" "$BUILD/assets/app.zx" ;;
     *.toml)
-        make -s build/pack build/tao
-        ./build/tao android-assets "$APP" -o "$BUILD" >/dev/null
+        make -s build/pack build/zi
+        ./build/zi android-assets "$APP" -o "$BUILD" >/dev/null
         ;;
     *) make -s build/pack; build/pack "$APP" -o "$BUILD/assets/app.zx" ;;
 esac
@@ -76,8 +76,8 @@ for abi in armeabi-v7a arm64-v8a; do
     out=$BUILD/libs/$abi
     mkdir -p "$out"
     echo "building $abi"
-    "$TOOLCHAIN/$cc" $CFLAGS -shared -Wl,-soname,libtao.so -Wl,-s \
-        -o "$out/libtao.so" $SOURCES "$SQLITE/sqlite3.c" "$GLUE" -landroid -llog -lm
+    "$TOOLCHAIN/$cc" $CFLAGS -shared -Wl,-soname,libziran.so -Wl,-s \
+        -o "$out/libziran.so" $SOURCES "$SQLITE/sqlite3.c" "$GLUE" -landroid -llog -lm
 done
 
 rm -rf $BUILD/classes $BUILD/dex
@@ -89,27 +89,27 @@ javac -classpath "$JAR" -d $BUILD/classes @$BUILD/java-sources
 
 rm -rf $BUILD/apk
 mkdir -p $BUILD/apk/lib/armeabi-v7a $BUILD/apk/lib/arm64-v8a
-cp $BUILD/libs/armeabi-v7a/libtao.so $BUILD/apk/lib/armeabi-v7a/
-cp $BUILD/libs/arm64-v8a/libtao.so $BUILD/apk/lib/arm64-v8a/
+cp $BUILD/libs/armeabi-v7a/libziran.so $BUILD/apk/lib/armeabi-v7a/
+cp $BUILD/libs/arm64-v8a/libziran.so $BUILD/apk/lib/arm64-v8a/
 
 if [ -n "$RES" ]; then
     "$BT/aapt2" compile --dir "$RES" -o "$BUILD/resources.zip"
 fi
 
-"$BT/aapt2" link -o $BUILD/tao-unsigned.apk \
+"$BT/aapt2" link -o $BUILD/ziran-unsigned.apk \
     -I "$JAR" \
     --manifest "$MANIFEST" \
     ${RES:+"$BUILD/resources.zip"} \
     -A "$BUILD/assets" \
     --min-sdk-version 21 --target-sdk-version 35 \
     --version-code 1 --version-name 0.1 \
-    ${TAO_ANDROID_PACKAGE:+--rename-manifest-package "$TAO_ANDROID_PACKAGE"}
+    ${ZIRAN_ANDROID_PACKAGE:+--rename-manifest-package "$ZIRAN_ANDROID_PACKAGE"}
 
-(cd $BUILD/dex && zip -q ../tao-unsigned.apk classes.dex)
+(cd $BUILD/dex && zip -q ../ziran-unsigned.apk classes.dex)
 
-(cd $BUILD/apk && zip -q -r ../tao-unsigned.apk lib)
+(cd $BUILD/apk && zip -q -r ../ziran-unsigned.apk lib)
 
-"$BT/zipalign" -f 4 $BUILD/tao-unsigned.apk $BUILD/tao-aligned.apk
+"$BT/zipalign" -f 4 $BUILD/ziran-unsigned.apk $BUILD/ziran-aligned.apk
 
 KS=$HOME/.android/debug.keystore
 if [ ! -f "$KS" ]; then
@@ -123,7 +123,7 @@ fi
 "$BT/apksigner" sign \
     --ks "$KS" --ks-key-alias androiddebugkey \
     --ks-pass pass:android --key-pass pass:android \
-    --out $APK $BUILD/tao-aligned.apk
+    --out $APK $BUILD/ziran-aligned.apk
 
 "$BT/apksigner" verify "$APK"
 echo "built $APK"
@@ -137,7 +137,7 @@ test -n "$SERIAL" || { echo "no adb device attached" >&2; exit 1; }
 
 adb -s "$SERIAL" install -r -t "$APK"
 if [ "$MODE" = run ]; then
-    PACKAGE=${TAO_ANDROID_PACKAGE:-com.tao.app}
+    PACKAGE=${ZIRAN_ANDROID_PACKAGE:-com.ziran.app}
     adb -s "$SERIAL" shell am force-stop "$PACKAGE"
-    adb -s "$SERIAL" shell am start -n "$PACKAGE/com.tao.app.MainActivity"
+    adb -s "$SERIAL" shell am start -n "$PACKAGE/com.ziran.app.MainActivity"
 fi

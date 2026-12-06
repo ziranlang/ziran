@@ -23,11 +23,11 @@ PkgBundle *pkg_load(const char *path) {
     int bad = ferror(file);
     fclose(file);
     if (bad || len >= sizeof buffer)
-        bundle_fatal("cannot read bundle or bundle exceeds the 512 KiB Tao limit");
+        bundle_fatal("cannot read bundle or bundle exceeds the 512 KiB Ziran limit");
     PkgBundle *pkg = calloc(1, sizeof *pkg);
     if (!pkg) bundle_fatal("out of memory");
     if (bundle_read_memory(&pkg->b, buffer, len))
-        bundle_fatal("invalid or unsupported Tao bundle (expected version %d)", BUNDLE_VERSION);
+        bundle_fatal("invalid or unsupported Ziran bundle (expected version %d)", BUNDLE_VERSION);
     pkg->data = malloc(len ? len : 1);
     if (!pkg->data) bundle_fatal("out of memory");
     memcpy(pkg->data, buffer, len);

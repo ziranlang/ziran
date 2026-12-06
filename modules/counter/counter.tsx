@@ -1,4 +1,4 @@
-import { useData } from "tao";
+import { useData } from "ziran";
 import { twice } from "ziran/math";
 
 export function Counter() {

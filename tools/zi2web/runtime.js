@@ -1,11 +1,11 @@
-// The browser host for Tao handler bytecode. Layout belongs to the browser.
+// The browser host for Ziran handler bytecode. Layout belongs to the browser.
 const utf8 = new TextDecoder();
 
 function format(text, slots, state, literalPercent = true) {
   let slot = 0;
   return text.replace(literalPercent ? /%%|%d/g : /%d/g, token => {
     if (token === "%%") return "%";
-    if (slot >= slots.length) throw new Error("Tao: missing text slot");
+    if (slot >= slots.length) throw new Error("Ziran: missing text slot");
     return String(state[slots[slot++]]);
   });
 }
@@ -16,21 +16,21 @@ function execute(code, state, arg = 0, modules = {}, owner = null, args = [], de
   const stack = [];
   let pc = 0;
   const byte = () => {
-    if (pc >= code.length) throw new Error("Tao: truncated bytecode");
+    if (pc >= code.length) throw new Error("Ziran: truncated bytecode");
     return code[pc++];
   };
   const word = () => byte() | (byte() << 8);
   const pop = () => {
-    if (!stack.length) throw new Error("Tao: stack underflow");
+    if (!stack.length) throw new Error("Ziran: stack underflow");
     return stack.pop();
   };
   const push = value => {
-    if (stack.length >= 32) throw new Error("Tao: stack overflow");
+    if (stack.length >= 32) throw new Error("Ziran: stack overflow");
     stack.push(value | 0);
   };
   const index = value => {
     if (value < 0 || value >= state.length)
-      throw new Error("Tao: invalid state index");
+      throw new Error("Ziran: invalid state index");
     return value;
   };
 
@@ -41,7 +41,7 @@ function execute(code, state, arg = 0, modules = {}, owner = null, args = [], de
     else if ([0x03, 0x04, 0x10, 0x11, 0x12].includes(op)) {
       const b = pop(), a = pop();
       if ((op === 0x11 || op === 0x12) && b === 0)
-        throw new Error("Tao: division by zero");
+        throw new Error("Ziran: division by zero");
       push(op === 0x03 ? a + b : op === 0x04 ? a - b :
         op === 0x10 ? Math.imul(a, b) : op === 0x11 ? Math.trunc(a / b) : a % b);
     } else if (op === 0x05) {
@@ -50,7 +50,7 @@ function execute(code, state, arg = 0, modules = {}, owner = null, args = [], de
     } else if (op === 0x06) state[index(byte())]++;
     else if (op === 0x07) {
       const length = word();
-      if (pc + length > code.length) throw new Error("Tao: truncated PRINT");
+      if (pc + length > code.length) throw new Error("Ziran: truncated PRINT");
       const text = utf8.decode(Uint8Array.from(code.slice(pc, pc + length)));
       pc += length;
       const count = byte(), slots = [];
@@ -58,7 +58,7 @@ function execute(code, state, arg = 0, modules = {}, owner = null, args = [], de
       console.log(format(text, slots, state, false));
     } else if (op === 0x08 || op === 0x09) {
       const target = word();
-      if (target > code.length) throw new Error("Tao: invalid jump");
+      if (target > code.length) throw new Error("Ziran: invalid jump");
       if (op === 0x08 || pop() === 0) pc = target;
     } else if (op >= 0x0a && op <= 0x0f) {
       const b = pop(), a = pop();
@@ -75,7 +75,7 @@ function execute(code, state, arg = 0, modules = {}, owner = null, args = [], de
     else if (op === 0x19 || op === 0x1a) {
       const value = op === 0x1a ? pop() : 0;
       const offset = pop(), base = pop();
-      if (base < 0 || offset < 0) throw new Error("Tao: invalid state index");
+      if (base < 0 || offset < 0) throw new Error("Ziran: invalid state index");
       const slot = index(base + offset);
       if (op === 0x19) push(state[slot]);
       else state[slot] = value;
@@ -111,9 +111,9 @@ function execute(code, state, arg = 0, modules = {}, owner = null, args = [], de
       const values = stack.splice(stack.length - count, count);
       console.log(format(text, values.map((_, i) => i), values));
     } else if (op === 0xff) return stack.length ? stack.at(-1) : 0;
-    else throw new Error(`Tao: unknown opcode ${op}`);
+    else throw new Error(`Ziran: unknown opcode ${op}`);
   }
-  throw new Error("Tao: missing END");
+  throw new Error("Ziran: missing END");
 }
 
 export async function mount(model, root = document, modules = {}) {
@@ -122,7 +122,7 @@ export async function mount(model, root = document, modules = {}) {
   let database;
   if (model.data?.length) {
     database = await new Promise((resolve, reject) => {
-      const request = indexedDB.open("tao:" + model.app, 1);
+      const request = indexedDB.open("ziran:" + model.app, 1);
       request.onupgradeneeded = () => request.result.createObjectStore("values");
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
@@ -155,7 +155,7 @@ export async function mount(model, root = document, modules = {}) {
   const texts = new Map();
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_COMMENT);
   for (let comment; (comment = walker.nextNode());) {
-    const match = /^tao:text:([\w:]+)$/.exec(comment.data);
+    const match = /^ziran:text:([\w:]+)$/.exec(comment.data);
     if (match) {
       let text = comment.nextSibling;
       if (!text || text.nodeType !== Node.TEXT_NODE) {
@@ -167,24 +167,24 @@ export async function mount(model, root = document, modules = {}) {
   }
   const bindings = model.bindings.map(binding => ({
     ...binding,
-    element: root.querySelector(`[data-tao="${binding.id}"]`),
+    element: root.querySelector(`[data-ziran="${binding.id}"]`),
     textNode: texts.get(String(binding.id)),
   }));
   function refresh() {
     for (const binding of bindings) {
       if (binding.text !== undefined) {
-        if (!binding.textNode) throw new Error("Tao: missing text binding");
+        if (!binding.textNode) throw new Error("Ziran: missing text binding");
         const value = format(binding.text, binding.slots, state);
         if (binding.textNode.data !== value) binding.textNode.data = value;
       }
       for (const attribute of binding.attributes || []) {
-        if (!binding.element) throw new Error("Tao: missing attribute binding");
+        if (!binding.element) throw new Error("Ziran: missing attribute binding");
         const value = run(attribute.code);
         if (attribute.boolean) binding.element.toggleAttribute(attribute.name, value !== 0);
         else binding.element.setAttribute(attribute.name, attribute.flag ? String(value !== 0) : String(value));
       }
       if (binding.when) {
-        if (!binding.element) throw new Error("Tao: missing visibility binding");
+        if (!binding.element) throw new Error("Ziran: missing visibility binding");
         binding.element.hidden = !run(binding.when);
       }
     }
@@ -193,7 +193,7 @@ export async function mount(model, root = document, modules = {}) {
   for (const binding of bindings) {
     if (binding.event === undefined) continue;
     const code = model.handlers[binding.event];
-    if (!binding.element || !code) throw new Error("Tao: missing event binding");
+    if (!binding.element || !code) throw new Error("Ziran: missing event binding");
     binding.element.addEventListener("click", () => {
       updates = updates.then(async () => {
         run(code, binding.arg || 0);

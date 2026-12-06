@@ -1,6 +1,6 @@
-declare module "tao" {
-  // static packaging/publication metadata exported as `export const tao`
-  export interface TaoMetadata {
+declare module "ziran" {
+  // static packaging/publication metadata exported as `export const ziran`
+  export interface ZiranMetadata {
     id: string;
     name: string;
     version: string;
@@ -56,7 +56,7 @@ declare module "*.css";
 declare namespace JSX {
   interface Element {}
 
-  interface TaoAttributes {
+  interface ZiranAttributes {
     id?: string;
     role?: string;
     href?: string;
@@ -102,6 +102,6 @@ declare namespace JSX {
   }
 
   interface IntrinsicElements {
-    [tag: string]: TaoAttributes;
+    [tag: string]: ZiranAttributes;
   }
 }

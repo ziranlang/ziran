@@ -1,7 +1,7 @@
 #ifndef BUNDLE_FORMAT_H
 #define BUNDLE_FORMAT_H
 
-#define BUNDLE_MAGIC "TAO1"
+#define BUNDLE_MAGIC "ZIR1"
 #define BUNDLE_VERSION 3
 #define AO_MAGIC "AO01"
 #define AO_VERSION 1

@@ -12,8 +12,8 @@
 #include "module.h"
 #include "platform/android/platform.h"
 
-#define LOGI(...) __android_log_print(ANDROID_LOG_INFO, "tao", __VA_ARGS__)
-#define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, "tao", __VA_ARGS__)
+#define LOGI(...) __android_log_print(ANDROID_LOG_INFO, "ziran", __VA_ARGS__)
+#define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, "ziran", __VA_ARGS__)
 
 #define IMAGE_MAX (16 * 1024 * 1024)
 
@@ -69,7 +69,7 @@ static int map_asset_modules(struct android_app *state, ModuleGraph *graph) {
         }
         if (memcmp(bytes, BUNDLE_MAGIC, 4) && memcmp(bytes, AO_MAGIC, 4)) {
             free(bytes);
-            LOGE("skipping %s: not a tao image", name);
+            LOGE("skipping %s: not a ziran image", name);
             continue;
         }
         char *id = asset_id(bytes, (size_t)length);

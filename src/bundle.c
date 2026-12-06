@@ -11,7 +11,7 @@
 
 #define BUNDLE_FILE_MAX (512 * 1024)
 
-#define STATE_MAGIC "TAOS"
+#define STATE_MAGIC "ZIRS"
 #define STATE_VERSION 1
 
 static Bundle *active_bundle;
@@ -23,7 +23,7 @@ Bundle *bundle_active(void) {
 void bundle_fatal(const char *fmt, ...) {
     va_list ap;
 
-    fprintf(stderr, "tao: ");
+    fprintf(stderr, "ziran: ");
     va_start(ap, fmt);
     vfprintf(stderr, fmt, ap);
     va_end(ap);
@@ -77,7 +77,7 @@ static void state_load(Bundle *b, const char *path) {
 
 static void state_save(Bundle *b, const char *path) {
     char full[4096], tmp[4130];
-    unsigned char head[7] = { 'T', 'A', 'O', 'S', STATE_VERSION, 0, 0 };
+    unsigned char head[7] = { 'Z', 'I', 'R', 'S', STATE_VERSION, 0, 0 };
     FILE *f;
 
     snprintf(full, sizeof full, "%s.state", path);

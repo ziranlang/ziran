@@ -202,12 +202,12 @@ ModuleImage *module_graph_load(ModuleGraph *g, const char *id, int app) {
             if (!strcmp(g->mappings[i].id, id))
                 return module_graph_load(g, id, g->mappings[i].app);
         for (size_t i = 0; i < g->root_count; i++) {
-            static const char *const ext[3] = {"zx", "tao", "ao"};
+            static const char *const ext[2] = {"zx", "ao"};
             int found = -1;
             size_t size = strlen(g->roots[i]) + strlen(id) + 8;
             char *path = malloc(size);
             if (!path) { error(g, "cannot allocate module path"); return NULL; }
-            for (int k = 0; k < 3 && found < 0; k++) {
+            for (int k = 0; k < 2 && found < 0; k++) {
                 FILE *probe;
                 unsigned char magic[4];
                 snprintf(path, size, "%s/%s.%s", g->roots[i], id, ext[k]);
@@ -251,7 +251,7 @@ ModuleImage *module_graph_load(ModuleGraph *g, const char *id, int app) {
         size_t size = strlen(g->roots[i]) + strlen(id) + 8;
         char *path = malloc(size);
         if (!path) { error(g, "cannot allocate module path"); return NULL; }
-        snprintf(path, size, "%s/%s.%s", g->roots[i], id, app ? "tao" : "ao");
+        snprintf(path, size, "%s/%s.%s", g->roots[i], id, app ? "zx" : "ao");
         file = fopen(path, "rb");
         int saved = errno;
         free(path);

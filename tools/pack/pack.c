@@ -1188,7 +1188,7 @@ static void metadata_add(const char *key, const char *value) {
     metadata_count++;
 }
 
-static void load_tao_asset(int id, const char *ref) {
+static void load_ziran_asset(int id, const char *ref) {
     char full[4096];
     const char *slash = strrchr(path, '/');
     PackedAsset *a;
@@ -1225,7 +1225,7 @@ static void load_tao_asset(int id, const char *ref) {
     packed_asset_count++;
 }
 
-static void parse_tao_list(P *p, const char *key) {
+static void parse_ziran_list(P *p, const char *key) {
     char item[BUNDLE_MAX_META_KEY + 8];
     int n = 0;
 
@@ -1248,7 +1248,7 @@ static void parse_tao_list(P *p, const char *key) {
     if (!n) die("metadata list cannot be empty: %s", key);
 }
 
-static void parse_tao_object(P *p, const char *prefix) {
+static void parse_ziran_object(P *p, const char *prefix) {
     char key[BUNDLE_MAX_META_KEY];
 
     expect(p, "{");
@@ -1263,13 +1263,13 @@ static void parse_tao_object(P *p, const char *prefix) {
         else n = snprintf(key, sizeof key, "%s", name);
         if (n < 0 || n >= (int)sizeof key) die("metadata key is too long");
         skip(p);
-        if (p->s[p->i] == '{') parse_tao_object(p, key);
-        else if (p->s[p->i] == '[') parse_tao_list(p, key);
+        if (p->s[p->i] == '{') parse_ziran_object(p, key);
+        else if (p->s[p->i] == '[') parse_ziran_list(p, key);
         else if (p->s[p->i] == 0x22 || p->s[p->i] == 0x27) {
             const char *value = string_lit(p);
             metadata_add(key, value);
-            if (!strcmp(key, "icon")) load_tao_asset(ASSET_ICON, value);
-            else if (!strcmp(key, "social.og.image")) load_tao_asset(ASSET_SOCIAL_IMAGE, value);
+            if (!strcmp(key, "icon")) load_ziran_asset(ASSET_ICON, value);
+            else if (!strcmp(key, "social.og.image")) load_ziran_asset(ASSET_SOCIAL_IMAGE, value);
             else if (!strcmp(key, "id")) metadata_id = value;
         }
         else if (isdigit((unsigned char)p->s[p->i])) {
@@ -1358,7 +1358,7 @@ static void skip_type_atom(P *p) {
     }
 }
 
-/* `export const tao: SomeType = ...` — type annotations carry no bundle data. */
+/* `export const ziran: SomeType = ...` — type annotations carry no bundle data. */
 static void skip_type_reference(P *p) {
     for (;;) {
         skip_type_atom(p);
@@ -1371,7 +1371,7 @@ static void parse_metadata(P *p) {
     skip(p);
     if (accept(p, ":")) skip_type_reference(p);
     expect(p, "=");
-    parse_tao_object(p, "");
+    parse_ziran_object(p, "");
     if (metadata_id && !valid_image_id(metadata_id)) die("invalid metadata id: %s", metadata_id);
     skip(p);
     accept(p, ";");
@@ -1401,9 +1401,9 @@ static void parse_program(P *p) {
                     skip(p);
                     char *ref = string_lit(p);
                     for (int i = 0; i < nnames; i++) {
-                        if (ends_with(ref, ".tao")) add_import(names[i], ref, 1);
+                        if (ends_with(ref, ".zx")) add_import(names[i], ref, 1);
                         else if (ends_with(ref, ".ao")) add_import(names[i], ref, 0);
-                        else if (!strcmp(ref, "tao")) { }
+                        else if (!strcmp(ref, "ziran")) { }
                         else if (!ends_with(ref, ".css")) add_import(names[i], ref, 2);
                     }
                     if (ends_with(ref, ".css")) load_css_import(ref);
@@ -1415,10 +1415,10 @@ static void parse_program(P *p) {
                 if (accept_word(p, "from")) {
                     skip(p);
                     char *ref = string_lit(p);
-                    if (ends_with(ref, ".tao")) add_import(name, ref, 1);
+                    if (ends_with(ref, ".zx")) add_import(name, ref, 1);
                     else if (ends_with(ref, ".ao")) add_import(name, ref, 0);
                     else if (ends_with(ref, ".css")) load_css_import(ref);
-                    else if (strcmp(ref, "tao")) add_import(name, ref, 2);
+                    else if (strcmp(ref, "ziran")) add_import(name, ref, 2);
                     else add_import(name, ref, 2);
                 }
             } else if (p->s[p->i] == 0x22 || p->s[p->i] == 0x27) {
@@ -1432,7 +1432,7 @@ static void parse_program(P *p) {
             skip(p);
             if (accept_word(p, "const")) {
                 char *name = ident(p);
-                if (!strcmp(name, "tao")) {
+                if (!strcmp(name, "ziran")) {
                     skip(p);
                     parse_metadata(p);
                     continue;

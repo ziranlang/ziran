@@ -22,8 +22,8 @@ Java_com_tao_app_TaoActivity_a11yRevision(JNIEnv *env, jobject thiz) {
     Bundle *b = locked_bundle();
     (void)env;
     (void)thiz;
-    if (!b || tao_a11y_build(b) < 0) return 0;
-    return tao_a11y_revision();
+    if (!b || a11y_build(b) < 0) return 0;
+    return a11y_revision();
 }
 
 JNIEXPORT jint JNICALL
@@ -31,8 +31,8 @@ Java_com_tao_app_TaoActivity_a11yCount(JNIEnv *env, jobject thiz) {
     Bundle *b = locked_bundle();
     (void)env;
     (void)thiz;
-    if (!b || tao_a11y_build(b) < 0) return 0;
-    return tao_a11y_count();
+    if (!b || a11y_build(b) < 0) return 0;
+    return a11y_count();
 }
 
 JNIEXPORT jintArray JNICALL
@@ -76,8 +76,8 @@ Java_com_tao_app_TaoActivity_a11yNode(JNIEnv *env, jobject thiz, jint id) {
     static const char *field[12];
 
     (void)thiz;
-    if (!b || tao_a11y_build(b) < 0) return NULL;
-    n = tao_a11y_node(id);
+    if (!b || a11y_build(b) < 0) return NULL;
+    n = a11y_node(id);
     if (!n) return NULL;
 
     for (int i = 0; i < n->nkids && n->kids[i] < 100000; i++) {
@@ -151,8 +151,8 @@ Java_com_tao_app_TaoActivity_a11yAction(JNIEnv *env, jobject thiz, jint id,
     (void)env;
     (void)thiz;
 
-    if (!b || tao_a11y_build(b) < 0) return JNI_FALSE;
-    n = tao_a11y_node(id);
+    if (!b || a11y_build(b) < 0) return JNI_FALSE;
+    n = a11y_node(id);
     if (!n) return JNI_FALSE;
     if (action == 16 && (n->flags & A11Y_CLICKABLE)) {
         bundle_run_handler(b, n->click_event, n->click_arg);
@@ -160,12 +160,12 @@ Java_com_tao_app_TaoActivity_a11yAction(JNIEnv *env, jobject thiz, jint id,
         return JNI_TRUE;
     }
     if (action == 64 && (n->flags & A11Y_FOCUSABLE)) {
-        tao_a11y_set_focus(id);
+        a11y_set_focus(id);
         refresh(b);
         return JNI_TRUE;
     }
     if (action == 128 && (n->flags & A11Y_FOCUSABLE)) {
-        tao_a11y_clear_focus();
+        a11y_clear_focus();
         refresh(b);
         return JNI_TRUE;
     }

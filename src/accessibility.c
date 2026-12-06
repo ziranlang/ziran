@@ -102,7 +102,7 @@ static int intrinsic_text_node(const Node *n) {
 }
 
 static int visible(Bundle *b, const Node *n) {
-    const TaoStyle *st = &b->style[n->style_id];
+    const Style *st = &b->style[n->style_id];
 
     if (n->kind == NODE_TEXT) return 1;
     if (!bundle_tag_valid(n->tag)) return 0;
@@ -233,7 +233,7 @@ static void collect_label(const A11yNode *n, char *out, size_t size,
         return;
     }
     for (int i = 0; i < n->nkids; i++)
-        collect_label(tao_a11y_node(n->kids[i]), out, size, used);
+        collect_label(a11y_node(n->kids[i]), out, size, used);
 }
 
 static void build_node(Bundle *b, int idx, int parent, int ax, int ay,
@@ -265,15 +265,15 @@ static void build_node(Bundle *b, int idx, int parent, int ax, int ay,
         build_node(b, src->kids[i], id, x, y, w, h);
 }
 
-void tao_a11y_layout_changed(void) {
+void a11y_layout_changed(void) {
     tree_revision++;
 }
 
-int tao_a11y_revision(void) {
+int a11y_revision(void) {
     return tree_revision;
 }
 
-int tao_a11y_build(Bundle *b) {
+int a11y_build(Bundle *b) {
     int requested_focus = focused_id;
 
     if (!b || !b->has_window) return -1;
@@ -297,7 +297,7 @@ int tao_a11y_build(Bundle *b) {
 
                     labelledpool[j][0] = 0;
                     for (int k = 0; k < tree[j].nkids; k++)
-                        collect_label(tao_a11y_node(tree[j].kids[k]),
+                        collect_label(a11y_node(tree[j].kids[k]),
                                       labelledpool[j], sizeof labelledpool[0],
                                       &used);
                     if (!used) break;
@@ -324,19 +324,19 @@ int tao_a11y_build(Bundle *b) {
     return 0;
 }
 
-int tao_a11y_count(void) {
+int a11y_count(void) {
     return tree_count;
 }
 
-const A11yNode *tao_a11y_node(int id) {
+const A11yNode *a11y_node(int id) {
     return id >= 0 && id < tree_count ? &tree[id] : NULL;
 }
 
-int tao_a11y_focus(void) {
+int a11y_focus(void) {
     return focused_id;
 }
 
-int tao_a11y_set_focus(int id) {
+int a11y_set_focus(int id) {
     if (id < 0 || id >= tree_count) return 0;
     if (!(tree[id].flags & A11Y_FOCUSABLE)) return 0;
     focused_id = id;
@@ -344,7 +344,7 @@ int tao_a11y_set_focus(int id) {
     return 1;
 }
 
-int tao_a11y_clear_focus(void) {
+int a11y_clear_focus(void) {
     focused_id = 0;
     tree_revision++;
     return 1;

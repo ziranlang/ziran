@@ -490,6 +490,7 @@ struct Node {
     int nsem;
     unsigned char slots[BUNDLE_MAX_SLOTS];
     int nslots;
+    const char *embed;
 };
 
 static Node nodepool[MAX_NODE];
@@ -567,7 +568,7 @@ static Node *parse_jsx_inner(P *p) {
             skip(p);
             if (accept(p, "=")) {
                 skip(p);
-                if (p->s[p->i] == '"' || p->s[p->i] == '\'') {
+                if (p->s[p->i] == '"' || p->s[p->i] == 0x27) {
                     av = ex_str(string_lit(p));
                 } else if (accept(p, "{")) {
                     av = parse_expr(p);
@@ -641,7 +642,7 @@ static void parse_children(P *p, const char *closing, Node *parent) {
     }
 }
 
-enum { ST_CONST, ST_EXPR, ST_ASSIGN, ST_IF };
+enum { ST_CONST, ST_EXPR, ST_ASSIGN, ST_IF, ST_RETURN };
 
 typedef struct Handler Handler;
 
@@ -673,6 +674,7 @@ typedef struct {
     const char *svar[MAX_STATE];
     const char *setter[MAX_STATE];
     Expr *sinit[MAX_STATE];
+    const char *dkey[MAX_STATE];
     int asize[MAX_STATE];
     int nstate;
     const char *hname[MAX_HANDLERS];
@@ -682,6 +684,39 @@ typedef struct {
     Handler *body;
     int is_default;
 } Component;
+
+typedef struct {
+    const char *alias;
+    const char *id;
+    int app;
+} Import;
+
+static Import imports[MAX_COMP];
+static int nimport;
+static const char *app_id;
+static int library_mode;
+static int library_emit;
+
+static int import_index(const char *alias) {
+    for (int i = 0; i < nimport; i++)
+        if (strcmp(imports[i].alias, alias) == 0) return i;
+    return -1;
+}
+
+static void add_import(const char *alias, const char *ref, int app) {
+    char id[256];
+    size_t n = strlen(ref);
+    size_t suffix = app ? 4 : 3;
+    if (n <= suffix || n >= sizeof id) die("bad module reference %s", ref);
+    memcpy(id, ref, n - suffix);
+    id[n - suffix] = 0;
+    if (nimport >= (int)(sizeof imports / sizeof imports[0]))
+        die("too many module imports");
+    imports[nimport].alias = intern(alias, (int)strlen(alias));
+    imports[nimport].id = intern(id, (int)strlen(id));
+    imports[nimport].app = app;
+    nimport++;
+}
 
 static Component comps[MAX_COMP];
 static int ncomp;
@@ -762,6 +797,18 @@ static void parse_stmt(P *p, Handler *h) {
         if (h->n >= MAX_STMT) die("too many handler statements");
         h->st[h->n].kind = ST_CONST;
         h->st[h->n].name = name;
+        h->st[h->n].ex = e;
+        h->n++;
+        return;
+    }
+    if (accept_word(p, "return")) {
+        Expr *e;
+        skip(p);
+        e = p->s[p->i] == ';' ? NULL : parse_expr(p);
+        skip(p);
+        accept(p, ";");
+        if (h->n >= MAX_STMT) die("too many handler statements");
+        h->st[h->n].kind = ST_RETURN;
         h->st[h->n].ex = e;
         h->n++;
         return;
@@ -882,12 +929,18 @@ static Component *parse_component(P *p) {
             die("bad props pattern");
         }
     } else if (p->s[p->i] != ')') {
-        ident(p);
+        char *pn = ident(p);
         skip(p);
         if (p->s[p->i] == ':') {
             adv(p);
             skip_type(p, ")");
         }
+        if (c->nprops >= MAX_PROPS) die("too many props");
+        c->props[c->nprops].name = pn;
+        c->props[c->nprops].def = NULL;
+        c->nprops++;
+        if (c->body->nparams >= 4) die("too many parameters");
+        c->body->params[c->body->nparams++] = pn;
     }
     skip(p);
     if (p->s[p->i] == ':') {
@@ -924,17 +977,30 @@ static Component *parse_component(P *p) {
                 expect(p, "]");
                 expect(p, "=");
                 skip(p);
-                expect(p, "useState");
-                expect(p, "(");
-                init = parse_expr(p);
-                skip(p);
-                expect(p, ")");
+                const char *dkey = NULL;
+                if (accept_word(p, "useData")) {
+                    expect(p, "(");
+                    dkey = string_lit(p);
+                    skip(p);
+                    expect(p, ",");
+                    skip(p);
+                    init = parse_expr(p);
+                    skip(p);
+                    expect(p, ")");
+                } else {
+                    expect(p, "useState");
+                    expect(p, "(");
+                    init = parse_expr(p);
+                    skip(p);
+                    expect(p, ")");
+                }
                 skip(p);
                 accept(p, ";");
                 if (c->nstate >= MAX_STATE) die("too many state variables");
                 c->svar[c->nstate] = var;
                 c->setter[c->nstate] = setter;
                 c->sinit[c->nstate] = init;
+                c->dkey[c->nstate] = dkey;
                 c->nstate++;
                 continue;
             }
@@ -1024,13 +1090,28 @@ static Component *parse_component(P *p) {
             if (p->s[p->i] == '(') {
                 adv(p);
                 paren = 1;
+                skip(p);
             }
-            c->ret = parse_jsx(p);
-            skip(p);
-            if (paren) expect(p, ")");
-            skip(p);
-            accept(p, ";");
-            continue;
+            if (p->s[p->i] == '<') {
+                c->ret = parse_jsx(p);
+                skip(p);
+                if (paren) expect(p, ")");
+                skip(p);
+                accept(p, ";");
+                continue;
+            }
+            {
+                Expr *e = parse_expr(p);
+                skip(p);
+                if (paren) expect(p, ")");
+                skip(p);
+                accept(p, ";");
+                if (c->body->n >= MAX_STMT) die("too many statements");
+                c->body->st[c->body->n].kind = ST_RETURN;
+                c->body->st[c->body->n].ex = e;
+                c->body->n++;
+                continue;
+            }
         }
         parse_stmt(p, c->body);
     }
@@ -1043,7 +1124,42 @@ static void parse_program(P *p) {
         if (!p->s[p->i]) return;
         if (accept_word(p, "import")) {
             skip(p);
-            if (p->s[p->i] == '"' || p->s[p->i] == '\'') {
+            if (p->s[p->i] == '{') {
+                char *names[16];
+                int nnames = 0;
+                adv(p);
+                for (;;) {
+                    skip(p);
+                    if (p->s[p->i] == '}') { adv(p); break; }
+                    if (nnames >= 16) die("too many imported names");
+                    names[nnames++] = ident(p);
+                    skip(p);
+                    if (p->s[p->i] == ',') { adv(p); continue; }
+                    if (p->s[p->i] == '}') { adv(p); break; }
+                    die("bad import list");
+                }
+                skip(p);
+                if (accept_word(p, "from")) {
+                    skip(p);
+                    char *ref = string_lit(p);
+                    for (int i = 0; i < nnames; i++) {
+                        if (ends_with(ref, ".tao")) add_import(names[i], ref, 1);
+                        else if (ends_with(ref, ".ao")) add_import(names[i], ref, 0);
+                    }
+                    if (ends_with(ref, ".css")) load_css_import(ref);
+                }
+            } else if (isalpha((unsigned char)p->s[p->i]) ||
+                       p->s[p->i] == '_' || p->s[p->i] == '$') {
+                char *name = ident(p);
+                skip(p);
+                if (accept_word(p, "from")) {
+                    skip(p);
+                    char *ref = string_lit(p);
+                    if (ends_with(ref, ".tao")) add_import(name, ref, 1);
+                    else if (ends_with(ref, ".ao")) add_import(name, ref, 0);
+                    else if (ends_with(ref, ".css")) load_css_import(ref);
+                }
+            } else if (p->s[p->i] == 0x22 || p->s[p->i] == 0x27) {
                 char *ref = string_lit(p);
                 if (ends_with(ref, ".css")) load_css_import(ref);
             }
@@ -1310,10 +1426,10 @@ static void putstr(const char *s) {
     for (size_t i = 0; i < n; i++) put8(s[i]);
 }
 
-static TaoStyle style_table[BUNDLE_MAX_STYLE];
+static Style style_table[BUNDLE_MAX_STYLE];
 static int nstyles;
 
-static int intern_style(const TaoStyle *st) {
+static int intern_style(const Style *st) {
     for (int i = 0; i < nstyles; i++)
         if (memcmp(&style_table[i], st, sizeof *st) == 0) return i;
     if (nstyles >= BUNDLE_MAX_STYLE) die("too many unique styles");
@@ -1321,7 +1437,7 @@ static int intern_style(const TaoStyle *st) {
     return nstyles++;
 }
 
-static void put_style(const TaoStyle *s) {
+static void put_style(const Style *s) {
     put16(s->flags);
     if (s->flags & STYLE_MARGIN)
         for (int i = 0; i < 4; i++) puti16(s->margin[i]);
@@ -1384,6 +1500,20 @@ static void emit_state(int slot, int init) {
     sput8(REC_STATE);
     sput8(slot);
     sput32((u32)init);
+}
+
+static void sputstr(const char *s) {
+    size_t n = strlen(s);
+    sput16((int)n);
+    for (size_t i = 0; i < n; i++) sput8((unsigned char)s[i]);
+}
+
+static void emit_data(int slot, int init, const char *key) {
+    if (slot >= BUNDLE_MAX_STATE) die("too many data slots");
+    sput8(REC_DATA);
+    sput8(slot);
+    sput32((u32)init);
+    sputstr(key);
 }
 
 static void emit_array(int base, int count) {
@@ -1452,7 +1582,13 @@ static void emit_expr(Code *c, Expr *e, Scope *sc, Expr **env, const char **envn
         int slot = state_slot(sc, e->str);
         for (int i = 0; i < c->nparams; i++)
             if (strcmp(c->params[i], e->str) == 0) {
-                push_op(c, OP_ARG);
+                if (library_emit) {
+                    if (c->len + 2 > (int)sizeof c->code) die("handler too large");
+                    c->code[c->len++] = OP_ARGX;
+                    c->code[c->len++] = (u8)i;
+                } else {
+                    push_op(c, OP_ARG);
+                }
                 return;
             }
         if (slot >= 0) {
@@ -1516,6 +1652,19 @@ static void emit_expr(Code *c, Expr *e, Scope *sc, Expr **env, const char **envn
         if (e->a->kind == EX_ID && strcmp(e->a->str, "today") == 0 &&
             e->nargs == 0) {
             push_op(c, OP_TODAY);
+            return;
+        }
+        if (e->a->kind == EX_ID && import_index(e->a->str) >= 0) {
+            int imp = import_index(e->a->str);
+            if (imports[imp].app)
+                die("app modules cannot be called: %s", e->a->str);
+            if (e->nargs > 4) die("too many module call arguments");
+            for (int i = 0; i < e->nargs; i++)
+                emit_expr(c, e->args[i], sc, env, envname, nenv);
+            if (c->len + 3 > (int)sizeof c->code) die("handler too large");
+            c->code[c->len++] = OP_CALLX;
+            c->code[c->len++] = (u8)imp;
+            c->code[c->len++] = (u8)e->nargs;
             return;
         }
         die("unsupported handler call %s",
@@ -1620,6 +1769,10 @@ static void emit_stmts(Handler *h, Code *c, Scope *sc) {
                 die("unsupported assignment target");
             }
             continue;
+        }
+        if (st->kind == ST_RETURN) {
+            if (st->ex) emit_expr(c, st->ex, sc, env, envname, nenv);
+            break;
         }
         if (st->kind == ST_IF) {
             int jz, jmp;
@@ -1895,7 +2048,8 @@ static void instantiate(Component *c, Node *inst, Scope *sc) {
         if (next_slot >= BUNDLE_MAX_STATE) die("too many state slots");
         sc->slots[i] = next_slot++;
         if (!eval_const(c->sinit[i], sc, &init)) die("state init is not constant");
-        emit_state(sc->slots[i], (int)init);
+        if (c->dkey[i]) emit_data(sc->slots[i], (int)init, c->dkey[i]);
+        else emit_state(sc->slots[i], (int)init);
     }
 }
 
@@ -1922,7 +2076,21 @@ static void expand_node(Node *node, Scope *sc, Ref *out, int *count, int max) {
 
     {
         Component *c = find_component(node->name);
-        if (!c) die("unknown element <%s>", node->name);
+        if (!c) {
+            int imp = import_index(node->name);
+            if (imp < 0) die("unknown element <%s>", node->name);
+            if (!imports[imp].app)
+                die("library imports are not views: %s", node->name);
+            if (!attr(node, "id"))
+                die("embedded app needs an instance id: <%s>", node->name);
+            node->embed = node->name;
+            node->name = "embed";
+            if (*count >= max) die("too many children");
+            out[*count].node = node;
+            out[*count].scope = sc;
+            (*count)++;
+            return;
+        }
         if (nscope >= (int)(sizeof scopepool / sizeof scopepool[0]))
             die("too many component instances");
         {
@@ -2024,7 +2192,7 @@ static int attr_int(Node *n, const char *name, int *out) {
     return 1;
 }
 
-static void apply_direct_style(Node *n, TaoStyle *st) {
+static void apply_direct_style(Node *n, Style *st) {
     int v;
 
     if (attr_int(n, "margin", &v)) {
@@ -2074,7 +2242,7 @@ static void emit_node(Node *n, Scope *sc, const CssNode *parent) {
     int id = tag_id(n->name);
     int kind;
     Fmt f;
-    TaoStyle st;
+    Style st;
     CssNode me;
     const char *inline_style;
     int event = 255;
@@ -2145,10 +2313,11 @@ static void emit_node(Node *n, Scope *sc, const CssNode *parent) {
         }
     }
 
-    if (kind != ELEM_BR && kind != ELEM_HR)
+    if (kind != ELEM_BR && kind != ELEM_HR && !n->embed)
         nk = collect_children(n, sc, refs, BUNDLE_MAX_KIDS);
 
     collect_semantic(n, sc);
+    if (n->embed) add_sem_str(n, SEM_TARGET, n->embed);
 
     {
         Expr *w = attr(n, "when");
@@ -2283,6 +2452,16 @@ static void build_bundle(void) {
     put8(0);
     put8(0);
     put8(0);
+    if (app_id) {
+        put8(REC_APP_ID);
+        putstr(app_id);
+    }
+    for (int i = 0; i < nimport; i++) {
+        put8(REC_IMPORT);
+        put8(imports[i].app);
+        putstr(imports[i].alias);
+        putstr(imports[i].id);
+    }
     emit_root();
     for (int i = 0; i < nstyles; i++) {
         put8(REC_STYLE);
@@ -2293,8 +2472,41 @@ static void build_bundle(void) {
     put8(REC_END);
 }
 
+static void build_library(void) {
+    if (!app_id) die("library images need --id");
+    if (!ncomp) die("library source exports no functions");
+    outlen = 0;
+    for (int i = 0; i < 4; i++) put8(AO_MAGIC[i]);
+    put8(AO_VERSION);
+    put8(0);
+    put8(0);
+    put8(0);
+    put8(REC_APP_ID);
+    putstr(app_id);
+    for (int i = 0; i < ncomp; i++) {
+        Component *c = &comps[i];
+        Code code;
+
+        memset(&code, 0, sizeof code);
+        library_emit = 1;
+        emit_stmts(c->body, &code, NULL);
+        library_emit = 0;
+        if (code.len + 1 > (int)sizeof code.code) die("export too large");
+        code.code[code.len++] = OP_END;
+        put8(REC_EXPORT);
+        putstr(c->name);
+        put8(1);
+        put8(c->nprops);
+        put16(code.len);
+        for (int j = 0; j < code.len; j++) put8(code.code[j]);
+    }
+    put8(REC_END);
+}
+
 static void usage(const char *prog) {
-    fprintf(stderr, "usage: %s file.tsx -o out.tao\n       %s --dump out.tao\n", prog, prog);
+    fprintf(stderr,
+        "usage: %s file.tsx --id owner/name -o out.tao [--library]\n"
+        "       %s --dump out.tao\n", prog, prog);
     exit(1);
 }
 
@@ -2311,6 +2523,11 @@ int main(int argc, char **argv) {
             outfile = argv[i];
         } else if (strcmp(argv[i], "-d") == 0 || strcmp(argv[i], "--dump") == 0) {
             dump_after = 1;
+        } else if (strcmp(argv[i], "--id") == 0) {
+            if (++i >= argc) usage(argv[0]);
+            app_id = argv[i];
+        } else if (strcmp(argv[i], "--library") == 0) {
+            library_mode = 1;
         } else {
             infile = argv[i];
         }
@@ -2337,7 +2554,8 @@ int main(int argc, char **argv) {
     p.i = 0;
     p.line = 1;
     parse_program(&p);
-    build_bundle();
+    if (library_mode) build_library();
+    else build_bundle();
 
     {
         FILE *f = fopen(outfile, "wb");

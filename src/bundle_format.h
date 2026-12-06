@@ -2,11 +2,14 @@
 #define BUNDLE_FORMAT_H
 
 #define BUNDLE_MAGIC "TAO1"
-#define BUNDLE_VERSION 2
+#define BUNDLE_VERSION 3
+#define AO_MAGIC "AO01"
+#define AO_VERSION 1
 
 enum {
     REC_WINDOW = 0x02,
     REC_ELEM = 0x03,
+    REC_DATA = 0x04,
     REC_STATE = 0x05,
     REC_HANDLER = 0x06,
     REC_STYLE = 0x07,
@@ -15,8 +18,19 @@ enum {
     REC_TEXT = 0x0A,
     /* Reserved for app identity and module metadata coordination. */
     REC_APP_ID = 0x0B,
-    REC_MODULE = 0x0C,
+    REC_IMPORT = 0x0C,
+    REC_EXPORT = 0x0D,
+    REC_META = 0x0E,
+    REC_ASSET = 0x0F,
     REC_END = 0xFF,
+};
+
+enum {
+    ASSET_ICON = 1,
+    ASSET_SOCIAL_IMAGE = 2,
+    IMAGE_PNG = 1,
+    IMAGE_JPEG,
+    IMAGE_WEBP,
 };
 
 enum {
@@ -146,7 +160,7 @@ typedef struct {
     unsigned char grow;
     unsigned char radius;
     unsigned char border;
-} TaoStyle;
+} Style;
 
 enum {
     OP_PUSH = 0x01,
@@ -175,6 +189,8 @@ enum {
     OP_ARG = 0x18,
     OP_LOADX = 0x19,
     OP_STOREX = 0x1a,
+    OP_ARGX = 0x1b,
+    OP_CALLX = 0x1c,
     OP_END = 0xFF,
 };
 
@@ -194,6 +210,11 @@ enum {
     BUNDLE_MAX_DEPTH = 64,
     BUNDLE_MAX_STYLE = 256,
     BUNDLE_MAX_WHEN = 4096,
+    BUNDLE_MAX_META = 64,
+    BUNDLE_MAX_META_KEY = 64,
+    BUNDLE_MAX_META_VALUE = 256,
+    BUNDLE_MAX_ASSET = 192 * 1024,
+    BUNDLE_MAX_APP_ID = 128,
 };
 
 #endif

@@ -41,13 +41,13 @@ typedef struct {
     const char *id_attr;
 } A11yNode;
 
-void tao_a11y_layout_changed(void);
-int tao_a11y_revision(void);
-int tao_a11y_build(Bundle *b);
-int tao_a11y_count(void);
-const A11yNode *tao_a11y_node(int id);
-int tao_a11y_focus(void);
-int tao_a11y_set_focus(int id);
-int tao_a11y_clear_focus(void);
+void a11y_layout_changed(void);
+int a11y_revision(void);
+int a11y_build(Bundle *b);
+int a11y_count(void);
+const A11yNode *a11y_node(int id);
+int a11y_focus(void);
+int a11y_set_focus(int id);
+int a11y_clear_focus(void);
 
 #endif

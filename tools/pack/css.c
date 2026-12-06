@@ -59,7 +59,7 @@ static void css_die(CP *p, const char *fmt, ...) {
     exit(1);
 }
 
-static void apply_decls(const char *decls, TaoStyle *style, const char *source);
+static void apply_decls(const char *decls, Style *style, const char *source);
 
 static char *trim(char *s) {
     char *e;
@@ -733,7 +733,7 @@ static int split_box(const char *value, int out[4]) {
     return 1;
 }
 
-static void apply_prop(const char *prop, const char *value, TaoStyle *style,
+static void apply_prop(const char *prop, const char *value, Style *style,
                        const char *source) {
     char pbuf[64];
     char vbuf[512];
@@ -913,7 +913,7 @@ bad:
     exit(1);
 }
 
-static void apply_decls(const char *decls, TaoStyle *style, const char *source) {
+static void apply_decls(const char *decls, Style *style, const char *source) {
     char buf[CSS_MAX_DECLS];
     char *save;
 
@@ -939,7 +939,7 @@ typedef struct {
     int order;
 } Match;
 
-void css_compute(const CssNode *node, TaoStyle *style) {
+void css_compute(const CssNode *node, Style *style) {
     Match matches[CSS_MAX_MATCH];
     int nm = 0;
 
@@ -971,7 +971,7 @@ void css_compute(const CssNode *node, TaoStyle *style) {
         apply_decls(rules[matches[i].rule].decls, style, rules[matches[i].rule].selector);
 }
 
-void css_apply_inline(const char *text, TaoStyle *style) {
+void css_apply_inline(const char *text, Style *style) {
     collect_vars();
     apply_decls(text, style, "inline style");
 }

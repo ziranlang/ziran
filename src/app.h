@@ -21,6 +21,7 @@ typedef struct AppButton {
     unsigned char radius;
     unsigned char border;
     unsigned long border_color;
+    void *owner;
 } AppButton;
 
 typedef struct AppRect {

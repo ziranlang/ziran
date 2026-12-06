@@ -1,0 +1,218 @@
+#!/usr/bin/env python3
+"""Build app graphs and resolve shared Tao images from Gitea. Python 3.11+."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import struct
+import subprocess
+import sys
+import tempfile
+import tomllib
+from urllib.error import HTTPError, URLError
+from urllib.parse import quote
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+ROOT = Path(__file__).resolve().parents[1]
+LIMIT = 16 * 1024 * 1024
+ID = re.compile(r'[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*\Z')
+
+
+class Error(Exception):
+    pass
+
+
+def module_id(value):
+    if not isinstance(value, str) or not ID.fullmatch(value) or any(
+            part in ('.', '..') for part in value.split('/')):
+        raise Error(f'invalid module ID: {value!r}')
+    return value
+
+
+def metadata(data, expected, kind):
+    """Read only the shared image metadata prefix; native hosts decode views."""
+    header = b'TAO1\x03\0\0\0' if kind == 'app' else b'AO01\x01\0\0\0'
+    if len(data) > LIMIT or data[:8] != header:
+        raise Error(f'{expected}: unsupported {kind} image')
+    at = 8
+
+    def take(count):
+        nonlocal at
+        if at + count > len(data):
+            raise Error(f'{expected}: truncated image')
+        value = data[at:at + count]
+        at += count
+        return value
+
+    def byte():
+        return take(1)[0]
+
+    def string():
+        value = take(struct.unpack('<H', take(2))[0]).decode('utf-8')
+        return module_id(value)
+
+    if byte() != 0x0b or string() != expected:
+        raise Error(f'{expected}: image identity mismatch')
+    dependencies = {}
+    while at < len(data) and data[at] in (0x0c, 0x0d):
+        if byte() == 0x0c:
+            app = byte()
+            alias, identity = string(), string()
+            if app not in (0, 1) or alias in dependencies:
+                raise Error(f'{expected}: invalid import')
+            dependencies[alias] = (identity, 'app' if app else 'library')
+        else:
+            string()
+            if byte() not in (0, 1):
+                raise Error(f'{expected}: invalid export')
+            byte()  # numeric argument count
+            take(struct.unpack('<H', take(2))[0])
+    if at >= len(data) or (kind == 'library' and data[at:] != b'\xff'):
+        raise Error(f'{expected}: invalid image body')
+    return list(dependencies.values())
+
+
+def atomic(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as file:
+        temporary = Path(file.name)
+        try:
+            file.write(data)
+            file.close()
+            os.replace(temporary, path)
+        finally:
+            temporary.unlink(missing_ok=True)
+
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+class Resolver:
+    def __init__(self, config, directory, cache):
+        self.config, self.directory, self.cache = config, directory, cache
+        self.registry = config.get('registry', {}).get('url', 'https://git.waozi.xyz').rstrip('/')
+        self.images = {}
+        self.opener = build_opener(NoRedirect())
+
+    def request(self, path, binary=False):
+        headers = {'User-Agent': 'git/2.47.3 Tao'}
+        token = os.environ.get('TAO_GITEA_TOKEN')
+        if token:
+            headers['Authorization'] = 'token ' + token
+        with self.opener.open(Request(self.registry + path, headers=headers), timeout=30) as response:
+            data = response.read(LIMIT + 1)
+        if len(data) > LIMIT:
+            raise Error('registry response exceeds image size limit')
+        return data if binary else json.loads(data)
+
+    def store(self, identity, kind, data, version):
+        dependencies = metadata(data, identity, kind)
+        digest = hashlib.sha256(data).hexdigest()
+        path = self.cache / (digest + ('.tao' if kind == 'app' else '.ao'))
+        if not path.exists():
+            atomic(path, data)
+        elif hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+            raise Error(f'corrupt shared image: {path}')
+        item = {'kind': kind, 'path': str(path), 'sha256': digest, 'version': version}
+        self.images[identity] = item
+        return dependencies
+
+    def resolve(self, identity, kind):
+        module_id(identity)
+        if identity in self.images:
+            if self.images[identity]['kind'] != kind:
+                raise Error(f'conflicting image kinds: {identity}')
+            return
+        settings = self.config.get('modules', {}).get(identity, {})
+        if settings.get('kind', kind) != kind:
+            raise Error(f'{identity}: manifest kind conflicts with import')
+        if 'source' in settings:
+            source = (self.directory / settings['source']).resolve()
+            with tempfile.TemporaryDirectory(prefix='tao-pack-') as temp:
+                output = Path(temp) / 'image'
+                command = [str(ROOT / 'build/pack'), str(source), '--id', identity, '-o', str(output)]
+                if kind == 'library':
+                    command.append('--library')
+                subprocess.run(command, check=True)
+                dependencies = self.store(identity, kind, output.read_bytes(), 'local')
+        else:
+            if len(identity.split('/')) != 2:
+                raise Error(f'{identity}: provide a local source or use a Gitea owner/package ID')
+            owner, package = map(lambda x: quote(x, safe=''), identity.split('/'))
+            base = f'/api/v1/packages/{owner}/generic/{package}'
+            version = settings.get('version', 'latest')
+            record = self.request(base + ('/-/latest' if version == 'latest' else '/' + quote(version, safe='')))
+            version = record['version']
+            if record['name'] != identity.split('/')[1] or record['type'] != 'generic':
+                raise Error(f'{identity}: registry returned another package')
+            filename = settings.get('file', identity.split('/')[1] + ('.tao' if kind == 'app' else '.ao'))
+            files = self.request(base + '/' + quote(version, safe='') + '/files')
+            entries = [entry for entry in files if entry['name'] == filename]
+            if len(entries) != 1:
+                raise Error(f'{identity}@{version}: expected exactly one {filename}')
+            digest = entries[0]['sha256']
+            if not re.fullmatch('[0-9a-f]{64}', digest):
+                raise Error(f'{identity}: missing SHA-256')
+            path = self.cache / (digest + ('.tao' if kind == 'app' else '.ao'))
+            data = path.read_bytes() if path.exists() else self.request(
+                f'/api/packages/{owner}/generic/{package}/{quote(version, safe="")}/{quote(filename, safe="")}', True)
+            if hashlib.sha256(data).hexdigest() != digest:
+                raise Error(f'{identity}@{version}: SHA-256 mismatch')
+            dependencies = self.store(identity, kind, data, version)
+        # Register the immutable image before following dependencies: shared
+        # imports and recursive library calls resolve to the same image.
+        for dependency, dependency_kind in dependencies:
+            self.resolve(dependency, dependency_kind)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('command', choices=['build', 'run', 'web', 'fetch'])
+    parser.add_argument('input', help='tao.toml, or owner/package for fetch')
+    parser.add_argument('--kind', choices=['app', 'library'], default='app', help='fetch image kind')
+    parser.add_argument('-o', '--output', type=Path)
+    parser.add_argument('--data-root', type=Path)
+    args = parser.parse_args()
+    cache = Path(os.environ.get('XDG_CACHE_HOME') or Path.home() / '.cache') / 'tao/images'
+    if args.command == 'fetch':
+        config, directory, identity, kind = {}, Path.cwd(), module_id(args.input), args.kind
+    else:
+        manifest = Path(args.input).resolve()
+        with manifest.open('rb') as file:
+            config = tomllib.load(file)
+        directory, kind = manifest.parent, 'app'
+        identity = module_id(config['app']['id'])
+        modules = config.setdefault('modules', {})
+        if identity in modules:
+            raise Error('root app must not also be declared in modules')
+        modules[identity] = {'source': config['app']['source'], 'kind': 'app'}
+    resolver = Resolver(config, directory, cache)
+    resolver.resolve(identity, kind)
+    out = (args.output or directory / 'build').resolve()
+    graph = {'format': 1, 'root': identity, 'images': resolver.images}
+    atomic(out / 'graph.json', (json.dumps(graph, indent=2) + '\n').encode())
+    root = resolver.images[identity]['path']
+    print(f'{identity}: {root}', flush=True)
+    options = []
+    for name, item in resolver.images.items():
+        options += ['--module', name + '=' + item['path']]
+    if args.command == 'run':
+        command = [str(ROOT / 'build/app-x11'), root, *options]
+        if args.data_root:
+            command += ['--data-root', str(args.data_root.resolve())]
+        return subprocess.run(command).returncode
+    if args.command == 'web':
+        return subprocess.run([str(ROOT / 'build/tao2web'), root, *options, '-o', str(out / 'web')]).returncode
+    return 0
+
+
+if __name__ == '__main__':
+    try:
+        sys.exit(main())
+    except (Error, OSError, ValueError, KeyError, HTTPError, URLError, subprocess.CalledProcessError) as error:
+        print(f'tao: {error}', file=sys.stderr)
+        sys.exit(1)

@@ -112,7 +112,7 @@ static int handle_click(Bundle *b, int x, int y) {
         AppButton *btn = &b->scene.button[i];
         if (x >= btn->x && x < btn->x + btn->w &&
             y >= btn->y && y < btn->y + btn->h) {
-            bundle_run_handler(b, btn->event, btn->arg);
+            bundle_run_handler((Bundle *)btn->owner, btn->event, btn->arg);
             return 1;
         }
     }
@@ -189,6 +189,46 @@ static int run_loaded(Bundle *cur, Bundle *next, const char *path,
         }
     }
     platform_close();
+    return 0;
+}
+
+int bundle_app_run(ModuleGraph *graph, const unsigned char *bytes, size_t len,
+                   const DataOps *ops, const char *data_root) {
+    Bundle *root = bundle_instance(graph, bytes, len, ops, data_root);
+    int x = 0;
+    int y = 0;
+
+    active_bundle = root;
+    if (!root->has_window) {
+        bundle_run_handler(root, EVENT_ENTRY, 0);
+        bundle_save(root);
+        bundle_instance_free(root);
+        return 0;
+    }
+    if (!platform_open(&root->scene)) {
+        fprintf(stderr, "cannot open window\n");
+        return 1;
+    }
+    bundle_layout_all(root);
+    if (platform_apply(&root->scene) < 0) bundle_fatal("cannot apply scene");
+    platform_redraw(&root->scene);
+    for (;;) {
+        int ev = platform_poll(100, &x, &y);
+        if (ev & PlatformQuit) break;
+        if (ev & PlatformExpose) platform_redraw(&root->scene);
+        if (ev & PlatformClick) {
+            if (handle_click(root, x, y)) {
+                bundle_layout_all(root);
+                if (platform_apply(&root->scene) < 0)
+                    bundle_fatal("cannot apply scene");
+                platform_redraw(&root->scene);
+                if (!bundle_save(root)) bundle_fatal("cannot save app data");
+            }
+        }
+    }
+    bundle_save(root);
+    platform_close();
+    bundle_instance_free(root);
     return 0;
 }
 

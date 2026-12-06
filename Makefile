@@ -2,10 +2,14 @@ CC ?= cc
 CPPFLAGS ?= -Isrc
 CFLAGS ?= -std=gnu11 -Os -Wall -Wextra -ffunction-sections -fdata-sections
 LDFLAGS ?= -s -Wl,--gc-sections -Wl,--as-needed
-LDLIBS ?= -lX11
+LDLIBS ?= -lX11 -lsqlite3
+SQLITE_HOME ?= $(HOME)/.local/sqlite3
+comma := ,
+CPPFLAGS += $(if $(wildcard $(SQLITE_HOME)/include/sqlite3.h),-I$(SQLITE_HOME)/include)
+LDFLAGS += $(if $(wildcard $(SQLITE_HOME)/lib/libsqlite3.so),-L$(SQLITE_HOME)/lib -Wl$(comma)-rpath$(comma)$(SQLITE_HOME)/lib)
 
 BIN := build/app-x11
-SRCS := src/main.c src/bundle.c src/bundle_read.c src/layout.c src/accessibility.c src/vm.c src/platform/x11/platform.c
+SRCS := src/main.c src/bundle.c src/bundle_read.c src/layout.c src/accessibility.c src/vm.c src/module.c src/instance.c src/platform/x11/platform.c src/platform/posix/data.c
 HDRS := src/app.h src/platform.h src/bundle.h src/bundle_internal.h src/bundle_format.h src/bundle_bytes.h src/elements.h src/accessibility.h
 
 PACK := build/pack
@@ -13,10 +17,10 @@ PACK_SRCS := tools/pack/pack.c tools/pack/css.c tools/pack/dump.c
 BUNDLE := build/counter.tao
 
 WEB := build/tao2web
-WEB_SRCS := tools/tao2web/main.c src/bundle_read.c src/vm.c
+WEB_SRCS := tools/tao2web/main.c src/bundle_read.c src/vm.c src/module.c src/instance.c
 
 BENCH := build/tao-bench
-BENCH_SRCS := bench/tao_bench.c src/bundle.c src/bundle_read.c src/layout.c src/vm.c
+BENCH_SRCS := bench/tao_bench.c src/bundle.c src/bundle_read.c src/layout.c src/vm.c src/module.c
 BENCH_SRCS += src/accessibility.c
 
 all: $(BIN) $(PACK)

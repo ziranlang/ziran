@@ -1,3 +1,4 @@
+#include <stdlib.h>
 #include <string.h>
 
 #include "bundle_internal.h"
@@ -13,8 +14,52 @@ int bundle_tag_valid(int tag) {
     return tag >= 1 && tag <= count;
 }
 
+static int embed_tag_id(void) {
+    int id = 0;
+#define X(n, k, m, p, s) id++; if (strcmp(#n, "embed") == 0) return id;
+    ELEMENTS(X)
+#undef X
+    return 0;
+}
+
+static char *module_string(const unsigned char *d, size_t n, size_t *p) {
+    int length;
+    char *value;
+
+    if (!rd16(d, n, p, &length) || length < 0 || *p + (size_t)length > n)
+        return NULL;
+    value = malloc((size_t)length + 1);
+    if (!value) return NULL;
+    memcpy(value, d + *p, (size_t)length);
+    value[length] = 0;
+    *p += (size_t)length;
+    return value;
+}
+
+void bundle_dispose(Bundle *b) {
+    if (!b) return;
+    module_free(&b->module);
+    for (int i = 0; i < BUNDLE_MAX_STATE; i++) b->data_key[i] = NULL;
+    b->nnode = 0;
+    b->nrootkids = 0;
+    b->nstate = 0;
+    b->state_dirty = 0;
+    b->nstyle = 0;
+    b->when_used = 0;
+    b->nhandlers = 0;
+    b->pool_used = 0;
+    b->nlines = 0;
+    b->parent = NULL;
+    b->graph = NULL;
+    b->instance = NULL;
+    b->data = NULL;
+    b->data_ops = NULL;
+    free(b->data_root);
+    b->data_root = NULL;
+}
+
 static int read_style(Bundle *b, const unsigned char *d, size_t n, size_t *p) {
-    TaoStyle *s;
+    Style *s;
     int flags;
     unsigned long c;
     int v;
@@ -255,6 +300,18 @@ static int parse_elem(Bundle *b, const unsigned char *d, size_t n, size_t *p,
     if (sem_tag == REC_SEM) {
         if (parse_sem(b, d, n, p, e) < 0) return -1;
     } else if (sem_tag != 0) return -1;
+    if (tag == embed_tag_id()) {
+        int found = 0;
+        for (int i = 0; i < e->nsem; i++) {
+            if (e->sem[i].key == SEM_TARGET && e->sem[i].type == SEM_STRING) {
+                e->embed_module = e->sem[i].str;
+                found = 1;
+            }
+            if (e->sem[i].key == SEM_ID && e->sem[i].type == SEM_STRING)
+                e->embed_instance = e->sem[i].str;
+        }
+        if (!found || !e->embed_instance) return -1;
+    }
 
     if (!rd16(d, n, p, &nkids) || nkids > BUNDLE_MAX_KIDS) return -1;
     e->nkids = nkids;
@@ -272,6 +329,7 @@ int bundle_read_memory(Bundle *b, const unsigned char *d, size_t n) {
 
     if (n < 8 || memcmp(d, BUNDLE_MAGIC, 4) != 0) return -1;
     if (d[4] != BUNDLE_VERSION) return -1;
+    bundle_dispose(b);
     memset(b, 0, sizeof *b);
     b->scene.title = "app";
     b->scene.w = 320;
@@ -286,7 +344,42 @@ int bundle_read_memory(Bundle *b, const unsigned char *d, size_t n) {
                     b->node[i].style_id >= b->nstyle) return -1;
             return 0;
         }
-        if (tag == REC_WINDOW) {
+        if (tag == REC_APP_ID) {
+            b->module.id = module_string(d, n, &p);
+            if (!b->module.id || !module_id(b->module.id)) return -1;
+        } else if (tag == REC_IMPORT) {
+            ModuleImport entry = {0};
+            if (!rd8(d, n, &p, &entry.app) || entry.app > 1) return -1;
+            entry.name = module_string(d, n, &p);
+            entry.id = module_string(d, n, &p);
+            if (!entry.name || !entry.id || !module_id(entry.name) ||
+                !module_id(entry.id)) {
+                free(entry.name); free(entry.id); return -1;
+            }
+            for (size_t i = 0; i < b->module.import_count; i++)
+                if (!strcmp(b->module.imports[i].name, entry.name)) {
+                    free(entry.name); free(entry.id); return -1;
+                }
+            {
+                ModuleImport *next = realloc(b->module.imports,
+                    (b->module.import_count + 1) * sizeof *next);
+                if (!next) { free(entry.name); free(entry.id); return -1; }
+                b->module.imports = next;
+                b->module.imports[b->module.import_count++] = entry;
+            }
+        } else if (tag == REC_DATA) {
+            int slot;
+            unsigned long init;
+            const char *key;
+            if (!rd8(d, n, &p, &slot) || !rd32(d, n, &p, &init) ||
+                slot >= BUNDLE_MAX_STATE) return -1;
+            key = rdstr(b, d, n, &p);
+            if (!key) return -1;
+            b->state[slot] = (int)init;
+            b->data_key[slot] = (char *)key;
+            if (slot + 1 > b->nstate) b->nstate = slot + 1;
+            seen = 1;
+        } else if (tag == REC_WINDOW) {
             int w, h;
             unsigned long bg;
             const char *title;

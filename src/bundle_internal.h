@@ -5,6 +5,8 @@
 
 #include "app.h"
 #include "bundle_format.h"
+#include "data.h"
+#include "module.h"
 
 typedef struct {
     unsigned char key;
@@ -31,6 +33,9 @@ typedef struct {
     int x, y, w, h;
     SemAttr sem[BUNDLE_MAX_SEM];
     int nsem;
+    const char *embed_module;
+    const char *embed_instance;
+    struct Bundle *child;
 } Node;
 
 typedef struct {
@@ -40,7 +45,24 @@ typedef struct {
 } Handler;
 
 typedef struct {
+    char key[BUNDLE_MAX_META_KEY];
+    char value[BUNDLE_MAX_META_VALUE];
+} MetaValue;
+
+typedef struct {
+    int id;
+    int format;
+    int len;
+    unsigned char data[BUNDLE_MAX_ASSET];
+} Asset;
+
+typedef struct Bundle {
     App scene;
+    char app_id[BUNDLE_MAX_APP_ID];
+    MetaValue meta[BUNDLE_MAX_META];
+    int nmeta;
+    Asset asset[2];
+    int nasset;
     int has_window;
     Node node[BUNDLE_MAX_NODE];
     int nnode;
@@ -49,7 +71,7 @@ typedef struct {
     int state[BUNDLE_MAX_STATE];
     int nstate;
     int state_dirty;
-    TaoStyle style[BUNDLE_MAX_STYLE];
+    Style style[BUNDLE_MAX_STYLE];
     int nstyle;
     unsigned char whenpool[BUNDLE_MAX_WHEN];
     size_t when_used;
@@ -60,14 +82,28 @@ typedef struct {
     char linepool[MAX_TEXT][160];
     int nlines;
     char btnpool[MAX_BUTTON][64];
+    Module module;
+    const struct Bundle *parent;
+    ModuleGraph *graph;
+    char *instance;
+    DataStore *data;
+    const DataOps *data_ops;
+    char *data_root;
+    char *data_key[BUNDLE_MAX_STATE];
 } Bundle;
 
 void bundle_fatal(const char *fmt, ...);
 Bundle *bundle_active(void);
+void bundle_dispose(Bundle *b);
 int bundle_tag_valid(int tag);
 int bundle_read_memory(Bundle *b, const unsigned char *data, size_t len);
 int bundle_eval(Bundle *b, const unsigned char *code, int len);
 void bundle_layout_all(Bundle *b);
 void bundle_run_handler(Bundle *b, int event, int arg);
+Bundle *bundle_instance(ModuleGraph *graph, const unsigned char *bytes, size_t length,
+                        const DataOps *ops, const char *data_root);
+Bundle *bundle_view(ModuleGraph *graph, const unsigned char *bytes, size_t length);
+int bundle_save(Bundle *b);
+void bundle_instance_free(Bundle *b);
 
 #endif

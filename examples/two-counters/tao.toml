@@ -1,0 +1,11 @@
+[app]
+id = "examples/two-counters"
+source = "host.tsx"
+
+[modules."tao/counter"]
+source = "../../modules/counter/counter.tsx"
+kind = "app"
+
+[modules."tao/math"]
+source = "../../modules/math/math.ts"
+kind = "library"

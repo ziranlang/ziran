@@ -312,6 +312,32 @@ int dump_file(const char *file) {
             } else if (tag == REC_STYLE) {
                 static int style_id;
                 dump_style(&r, style_id++);
+            } else if (tag == REC_DATA) {
+                int slot = rdu8(&r);
+                int init = (int)rdu32(&r);
+                char key[256];
+                rdstr(&r, key, sizeof key);
+                printf("DATA slot=%d init=%d key=\"%s\"\n", slot, init, key);
+            } else if (tag == REC_APP_ID) {
+                char id[256];
+                rdstr(&r, id, sizeof id);
+                printf("APP_ID %s\n", id);
+            } else if (tag == REC_IMPORT) {
+                int app = rdu8(&r);
+                char alias[256], id[256];
+                rdstr(&r, alias, sizeof alias);
+                rdstr(&r, id, sizeof id);
+                printf("IMPORT %s = %s (%s)\n", alias, id,
+                       app ? "app" : "library");
+            } else if (tag == REC_EXPORT) {
+                char name[256];
+                int pub = rdu8(&r);
+                int arity = rdu8(&r);
+                int l = rdu16(&r);
+                printf("EXPORT %s public=%d arity=%d code=[", name, pub, arity);
+                for (int i = 0; i < l && r.ok; i++)
+                    printf("%s%02x", i ? " " : "", rdu8(&r));
+                printf("]\n");
             } else if (tag == REC_HANDLER) {
                 int ev = rdu8(&r);
                 int l = rdu16(&r);

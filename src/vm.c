@@ -4,7 +4,8 @@
 
 #include "bundle_internal.h"
 
-static int exec_code(Bundle *b, const unsigned char *code, int len, int arg) {
+static int exec_code(Bundle *b, const unsigned char *code, int len, int arg,
+                     const int *frame, int nframe) {
     int stack[32];
     int sp = 0;
     int pc = 0;
@@ -62,6 +63,41 @@ static int exec_code(Bundle *b, const unsigned char *code, int len, int arg) {
         } else if (op == OP_ARG) {
             if (sp >= 32) bundle_fatal("handler stack overflow");
             stack[sp++] = arg;
+        } else if (op == OP_ARGX) {
+            int idx;
+            if (pc >= len) bundle_fatal("truncated ARGX");
+            idx = code[pc++];
+            if (!frame || idx >= nframe) bundle_fatal("bad argument index");
+            if (sp >= 32) bundle_fatal("handler stack overflow");
+            stack[sp++] = frame[idx];
+        } else if (op == OP_CALLX) {
+            int idx, argc, result;
+            int args[4];
+            const ModuleImport *import;
+            const Module *library;
+            const ModuleExport *export;
+            ModuleImage *image;
+            if (pc + 2 > len) bundle_fatal("truncated CALLX");
+            idx = code[pc++];
+            argc = code[pc++];
+            if (argc > 4) bundle_fatal("too many module arguments");
+            if (sp < argc) bundle_fatal("handler stack underflow");
+            if (!b->graph) bundle_fatal("module call without a module graph");
+            if (idx < 0 || (size_t)idx >= b->module.import_count ||
+                b->module.imports[idx].app)
+                bundle_fatal("bad module import reference");
+            import = &b->module.imports[idx];
+            image = module_graph_load(b->graph, import->id, 0);
+            if (!image) bundle_fatal("%s", module_graph_error(b->graph));
+            library = module_image_module(image);
+            export = module_export(library, import->name);
+            if (!export) bundle_fatal("module export is missing: %s", import->name);
+            if (export->arity != argc)
+                bundle_fatal("module call arity mismatch: %s", import->name);
+            for (int i = argc - 1; i >= 0; i--) args[i] = stack[--sp];
+            result = exec_code(b, export->code, (int)export->length, 0, args, argc);
+            if (sp >= 32) bundle_fatal("handler stack overflow");
+            stack[sp++] = result;
         } else if (op == OP_LOADX) {
             int idx, base;
             if (sp < 2) bundle_fatal("handler stack underflow");
@@ -151,7 +187,7 @@ static int exec_code(Bundle *b, const unsigned char *code, int len, int arg) {
 }
 
 int bundle_eval(Bundle *b, const unsigned char *code, int len) {
-    return exec_code(b, code, len, 0);
+    return exec_code(b, code, len, 0, NULL, 0);
 }
 
 void bundle_run_handler(Bundle *b, int event, int arg) {
@@ -160,5 +196,5 @@ void bundle_run_handler(Bundle *b, int event, int arg) {
     for (int i = 0; i < b->nhandlers; i++)
         if (b->handlers[i].event == event) h = &b->handlers[i];
     if (!h) return;
-    exec_code(b, h->code, h->len, arg);
+    exec_code(b, h->code, h->len, arg, NULL, 0);
 }

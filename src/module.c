@@ -125,7 +125,9 @@ int module_read(Module *m, const unsigned char *d, size_t n, size_t *p) {
             int length;
             if (!(entry.name = string(d, n, p)) || !module_id(entry.name) ||
                 !rd8(d, n, p, &entry.public) || entry.public > 2 ||
-                !rd8(d, n, p, &entry.arity) || !rd16(d, n, p, &length) ||
+                !rd8(d, n, p, &entry.params) || entry.params > 15 ||
+                !rd8(d, n, p, &entry.arity) || entry.arity > 4 ||
+                (entry.params >> entry.arity) || !rd16(d, n, p, &length) ||
                 length == 0 || (size_t)length > n - *p) {
                 free(entry.name); goto invalid;
             }

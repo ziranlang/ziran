@@ -1,4 +1,4 @@
-// Premade integer math library. Import it as `ziran/math`.
+// Premade integer math library. Import it as `math`.
 // The VM computes with 32-bit integers, so results wrap and division truncates.
 
 export function twice(value: number): number {
@@ -106,4 +106,9 @@ export function div_ceil(a: number, b: number): number {
 // Linear interpolation; t is a percentage from 0 to 100.
 export function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t / 100;
+}
+
+// Integer half, rounded toward zero.
+export function half(value: number): number {
+  return value / 2;
 }

@@ -269,15 +269,16 @@ int dump_file(const char *file) {
     size_t len = 0;
 
     if (read_file(file, buf, sizeof buf, &len) < 0) return 1;
-    if (len < 8 || memcmp(buf, ZX_APP_MAGIC, 4) != 0) {
+    int library = len >= 8 && memcmp(buf, ZX_LIBRARY_MAGIC, 4) == 0;
+    if (len < 8 || (!library && memcmp(buf, ZX_APP_MAGIC, 4) != 0)) {
         fprintf(stderr, "%s: not a ziran bundle\n", file);
         return 1;
     }
-    if (buf[4] != ZX_APP_VERSION) {
+    if (buf[4] != (library ? ZX_LIBRARY_VERSION : ZX_APP_VERSION)) {
         fprintf(stderr, "%s: unsupported bundle version %u\n", file, buf[4]);
         return 1;
     }
-    printf("ziran bundle version %u\n", buf[4]);
+    printf("ziran %s version %u\n", library ? "library" : "bundle", buf[4]);
     {
         RBuf r;
         r.d = buf;
@@ -351,12 +352,23 @@ int dump_file(const char *file) {
                 const char *type = format == IMAGE_PNG ? "png" : format == IMAGE_JPEG ? "jpeg" : format == IMAGE_WEBP ? "webp" : "?";
                 printf("ASSET %s format=%s bytes=%d\n", kind, type, length);
                 for (int j = 0; j < length && r.ok; j++) (void)rdu8(&r);
+            } else if (tag == REC_STRPOOL) {
+                int count = rdu16(&r);
+                printf("STRPOOL count=%d\n", count);
+                for (int i = 0; i < count && r.ok; i++) {
+                    char value[256] = {0};
+                    rdstr(&r, value, sizeof value);
+                    printf("  %d: %s\n", i, value);
+                }
             } else if (tag == REC_EXPORT) {
-                char name[256];
+                char name[256] = {0};
+                rdstr(&r, name, sizeof name);
                 int pub = rdu8(&r);
+                int params = rdu8(&r);
                 int arity = rdu8(&r);
                 int l = rdu16(&r);
-                printf("EXPORT %s public=%d arity=%d code=[", name, pub, arity);
+                printf("EXPORT %s public=%d params=%d arity=%d code=[", name,
+                       pub, params, arity);
                 for (int i = 0; i < l && r.ok; i++)
                     printf("%s%02x", i ? " " : "", rdu8(&r));
                 printf("]\n");

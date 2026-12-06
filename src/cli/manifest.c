@@ -116,6 +116,47 @@ static void toml_parse(char *text, Manifest *m) {
       trim_whitespace(key);
       char *value = eq + 1;
       trim_whitespace(value);
+      if (*value == '[') {
+        if (strncmp(section, "modules.", 8) || strcmp(key, "files"))
+          bundle_fatal("unsupported manifest array: %s", key);
+        ModuleCfg *mod = manifest_module(m, section + 8);
+        if (!mod) {
+          if (m->nmodules >= MAX_MODULES)
+            bundle_fatal("manifest declares too many modules");
+          mod = &m->modules[m->nmodules++];
+          snprintf(mod->id, sizeof mod->id, "%s", section + 8);
+          snprintf(mod->kind, sizeof mod->kind, "app");
+          check_module_id(mod->id);
+        }
+        char *item = value + 1;
+        while (isspace((unsigned char)*item)) item++;
+        while (*item != ']') {
+          if (*item != '"') bundle_fatal("manifest files need quoted paths");
+          char *close = item + 1;
+          while (*close && *close != '"') {
+            if (*close == '\\' && close[1]) close++;
+            close++;
+          }
+          if (!*close) bundle_fatal("manifest array is unterminated: %s", key);
+          char entry[4096];
+          toml_decode(entry, sizeof entry, item + 1, close);
+          char **files = realloc(mod->files, ((size_t)mod->nfiles + 1) * sizeof *files);
+          if (!files) bundle_fatal("out of memory");
+          mod->files = files;
+          mod->files[mod->nfiles] = strdup(entry);
+          if (!mod->files[mod->nfiles++]) bundle_fatal("out of memory");
+          item = close + 1;
+          while (isspace((unsigned char)*item)) item++;
+          if (*item == ']') break;
+          if (*item++ != ',') bundle_fatal("manifest files need commas");
+          while (isspace((unsigned char)*item)) item++;
+        }
+        item++;
+        while (isspace((unsigned char)*item)) item++;
+        if (*item) bundle_fatal("unexpected text after manifest files");
+        line = end ? end + 1 : NULL;
+        continue;
+      }
       char raw[1024];
       if (*value == '"') {
         char *close_quote = strrchr(value + 1, '"');

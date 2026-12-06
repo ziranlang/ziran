@@ -24,6 +24,8 @@ typedef struct {
   char kind[16];
   char version[64];
   char file[256];
+  char **files;
+  int nfiles;
   int has_source;
 } ModuleCfg;
 
@@ -51,6 +53,8 @@ typedef struct {
   char auth[1600];
   ImageInfo images[MAX_MODULES];
   int nimages;
+  char resolving[MAX_MODULES][BUNDLE_MAX_APP_ID];
+  int nresolving;
 } Resolver;
 
 void trim_whitespace(char *text);

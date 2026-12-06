@@ -275,8 +275,12 @@ int parse_image_prefix(const unsigned char *data, size_t len,
       int kind = *take_bytes(&at, end, 1, expected);
       if (kind > 2)
         bundle_fatal("%s: invalid export", expected);
+      int params = *take_bytes(&at, end, 1, expected);
+      if (params > 15)
+        bundle_fatal("%s: invalid export", expected);
       int nargs = *take_bytes(&at, end, 1, expected);
-      (void)nargs;
+      if (nargs > 4 || (params >> nargs))
+        bundle_fatal("%s: invalid export signature", expected);
       const unsigned char *len = take_bytes(&at, end, 2, expected);
       size_t code = (size_t)len[0] | ((size_t)len[1] << 8);
       take_bytes(&at, end, code, expected);

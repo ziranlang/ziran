@@ -1,5 +1,5 @@
 import { useData } from "ziran";
-import { twice } from "ziran/math";
+import { twice } from "math";
 
 export function Counter() {
   const [count, setCount] = useData("count", 2);

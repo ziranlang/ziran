@@ -1,4 +1,4 @@
-import Counter from "ziran/counter";
+import Counter from "counter";
 
 export default (
   <window title="Two independent counters, one shared library" w={400} h={240}>

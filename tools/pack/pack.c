@@ -10,6 +10,7 @@
 #include "css.h"
 #include "dump.h"
 #include "elements.h"
+#include <errno.h>
 
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -339,6 +340,64 @@ static Expr *parse_call(P *p, Expr *fn, int optional) {
     return e;
 }
 
+static const char *catalog_path;
+
+/* Read a whole file into an interned bundle string. */
+static char *embed_file(const char *full) {
+    FILE *f = fopen(full, "rb");
+    if (!f) die("cannot embed %s: %s", full, strerror(errno));
+    size_t cap = 8192;
+    size_t n = 0;
+    char *buf = malloc(cap);
+    if (!buf) die("out of memory");
+    for (;;) {
+        if (n + 4096 > cap) {
+            cap *= 2;
+            char *grown = realloc(buf, cap);
+            if (!grown) die("out of memory");
+            buf = grown;
+        }
+        size_t got = fread(buf + n, 1, 4096, f);
+        n += got;
+        if (n > 65535) die("embedded resource %s exceeds 65535 bytes", full);
+        if (got == 0) break;
+    }
+    if (ferror(f)) die("cannot read embedded resource %s", full);
+    fclose(f);
+    if (memchr(buf, 0, n)) die("embed %s contains NUL bytes", full);
+    char *r = intern(buf, (int)n);
+    free(buf);
+    return r;
+}
+
+/* @"data.txt" embeds a file next to the source; @catalog embeds the
+ * catalog the app injected for this module (--catalog). */
+static char *embed_text(const char *rel) {
+    char dir[4096];
+    char full[4096];
+
+    if (rel[0] == '/') {
+        snprintf(full, sizeof full, "%s", rel);
+    } else {
+        snprintf(dir, sizeof dir, "%s", path);
+        char *slash = strrchr(dir, '/');
+        if (slash) *slash = '\0';
+        else snprintf(dir, sizeof dir, ".");
+        if (snprintf(full, sizeof full, "%s/%s", dir, rel) >= (int)sizeof full)
+            die("embedded resource path is too long");
+    }
+    return embed_file(full);
+}
+
+static char *catalog_text(void) {
+    static char *cached;
+
+    if (cached) return cached;
+    if (!catalog_path) die("@catalog requires --catalog");
+    cached = embed_file(catalog_path);
+    return cached;
+}
+
 static Expr *parse_primary(P *p) {
     char c;
 
@@ -351,6 +410,16 @@ static Expr *parse_primary(P *p) {
         skip(p);
         expect(p, ")");
         return e;
+    }
+    if (c == '@') {
+        adv(p);
+        skip(p);
+        if (p->s[p->i] != '"' && p->s[p->i] != '\'') {
+            char *name = ident(p);
+            if (strcmp(name, "catalog") == 0) return ex_str(catalog_text());
+            die("unknown @%s", name);
+        }
+        return ex_str(embed_text(string_lit(p)));
     }
     if (c == '"' || c == '\'') return ex_str(string_lit(p));
     if (isdigit((unsigned char)c)) return ex_num(number_lit(p));
@@ -715,11 +784,34 @@ static int nimport;
 static const char *app_id;
 static int library_mode;
 static int library_emit;
+static int probe_mode;
 
 static int import_index(const char *alias) {
     for (int i = 0; i < nimport; i++)
         if (strcmp(imports[i].alias, alias) == 0) return i;
     return -1;
+}
+
+typedef struct {
+    const char *mid;
+    const char *name;
+    unsigned char retstr;
+    unsigned char parammask;
+    unsigned char arity;
+} ExportSig;
+
+static ExportSig export_sigs[256];
+static int nexport_sig;
+
+static const ExportSig *export_sig(int imp) {
+    if (imp < 0) return NULL;
+    for (int i = 0; i < nexport_sig; i++)
+        if (strcmp(export_sigs[i].mid, imports[imp].id) == 0 &&
+            strcmp(export_sigs[i].name, imports[imp].alias) == 0)
+            return &export_sigs[i];
+    if (!probe_mode) die("missing export signature for %s from %s; use --module-images",
+                         imports[imp].alias, imports[imp].id);
+    return NULL;
 }
 
 static void add_import(const char *alias, const char *ref) {
@@ -736,6 +828,94 @@ static void add_import(const char *alias, const char *ref) {
     imports[nimport].alias = intern(alias, (int)strlen(alias));
     imports[nimport].id = intern(id, (int)strlen(id));
     nimport++;
+}
+
+static unsigned int rd16_img(const unsigned char *d, size_t *p, size_t len,
+                             const char *path) {
+    if (*p + 2 > len) die("%s: truncated module image", path);
+    unsigned int v = d[*p] | ((unsigned int)d[*p + 1] << 8);
+    *p += 2;
+    return v;
+}
+
+static const char *rdstr_img(const unsigned char *d, size_t *p, size_t len,
+                             const char *path) {
+    unsigned int n = rd16_img(d, p, len, path);
+    if (*p + n > len) die("%s: truncated module image", path);
+    const char *s = intern((const char *)d + *p, (int)n);
+    *p += n;
+    return s;
+}
+
+/* Load export signatures from packed library images so module calls
+ * compile with exact argument and return kinds. */
+static void load_module_image(const char *id, const char *path) {
+    FILE *f = fopen(path, "rb");
+    if (!f) die("cannot read module image %s: %s", path, strerror(errno));
+    size_t cap = 65536;
+    size_t len = 0;
+    unsigned char *d = malloc(cap);
+    if (!d) die("out of memory");
+    for (;;) {
+        if (len + 4096 > cap) {
+            cap *= 2;
+            unsigned char *grown = realloc(d, cap);
+            if (!grown) die("out of memory");
+            d = grown;
+        }
+        size_t got = fread(d + len, 1, 4096, f);
+        len += got;
+        if (got == 0) break;
+    }
+    if (ferror(f)) die("cannot read module image %s", path);
+    fclose(f);
+    if (len < 8 || memcmp(d, ZX_LIBRARY_MAGIC, 4) ||
+        d[4] != ZX_LIBRARY_VERSION)
+        die("%s: not a version %d library image", path,
+            (int)ZX_LIBRARY_VERSION);
+    size_t p = 8;
+    while (p < len) {
+        unsigned char tag = d[p++];
+        if (tag == REC_END) break;
+        if (tag == REC_APP_ID) {
+            if (strcmp(rdstr_img(d, &p, len, path), id))
+                die("%s: module identity does not match %s", path, id);
+        } else if (tag == REC_IMPORT) {
+            rdstr_img(d, &p, len, path);
+            rdstr_img(d, &p, len, path);
+        } else if (tag == REC_EXPORT) {
+            const char *name = rdstr_img(d, &p, len, path);
+            if (p + 3 > len) die("%s: truncated export", path);
+            unsigned char pub = d[p++];
+            unsigned char mask = d[p++];
+            unsigned char arity = d[p++];
+            unsigned int codelen = rd16_img(d, &p, len, path);
+            if (pub > 2) die("%s: invalid export kind for %s", path, name);
+            if (arity > 4 || (mask >> arity))
+                die("%s: invalid export signature for %s", path, name);
+            if (p + codelen > len) die("%s: truncated export code", path);
+            p += codelen;
+            if (nexport_sig >= (int)(sizeof export_sigs / sizeof export_sigs[0]))
+                die("too many module exports");
+            for (int i = 0; i < nexport_sig; i++)
+                if (strcmp(export_sigs[i].mid, id) == 0 &&
+                    strcmp(export_sigs[i].name, name) == 0)
+                    die("%s: duplicate export %s", path, name);
+            ExportSig *s = &export_sigs[nexport_sig++];
+            s->mid = intern(id, (int)strlen(id));
+            s->name = name;
+            s->retstr = pub == 2;
+            s->parammask = mask;
+            s->arity = arity;
+        } else if (tag == REC_STRPOOL) {
+            unsigned int count = rd16_img(d, &p, len, path);
+            for (unsigned int i = 0; i < count; i++)
+                rdstr_img(d, &p, len, path);
+        } else {
+            die("%s: unexpected library record 0x%02x", path, (int)tag);
+        }
+    }
+    free(d);
 }
 
 static Component comps[MAX_COMP];
@@ -867,9 +1047,31 @@ static void parse_stmt(P *p, Handler *h) {
         if (accept_word(p, "else")) {
             skip(p);
             if (accept_word(p, "if")) {
-                Handler *eh = new_handler();
-                parse_stmt(p, eh);
-                st->body2 = eh;
+                /* else-if chains nest each level in its own handler */
+                Handler *outer = NULL;
+                Stmt *cur = NULL;
+                for (;;) {
+                    Handler *eh = new_handler();
+                    if (cur) cur->body2 = eh;
+                    else outer = eh;
+                    if (eh->n >= MAX_STMT) die("too many handler statements");
+                    Stmt *eif = &eh->st[eh->n++];
+                    eif->kind = ST_IF;
+                    expect(p, "(");
+                    eif->ex = parse_expr(p);
+                    expect(p, ")");
+                    skip(p);
+                    eif->body1 = p->s[p->i] == '{' ? parse_block(p) : parse_single_stmt(p);
+                    skip(p);
+                    cur = eif;
+                    if (!accept_word(p, "else")) break;
+                    skip(p);
+                    if (!accept_word(p, "if")) {
+                        cur->body2 = p->s[p->i] == '{' ? parse_block(p) : parse_single_stmt(p);
+                        break;
+                    }
+                }
+                st->body2 = outer;
             } else if (p->s[p->i] != '{') {
                 st->body2 = parse_single_stmt(p);
             } else {
@@ -982,6 +1184,7 @@ static Component *parse_component(P *p) {
         }
     } else {
         while (p->s[p->i] && p->s[p->i] != ')') {
+            if (c->body->nparams >= 4) die("too many parameters");
             char *pn = ident(p);
             skip(p);
             if (p->s[p->i] == ':') {
@@ -996,7 +1199,6 @@ static Component *parse_component(P *p) {
             c->props[c->nprops].name = pn;
             c->props[c->nprops].def = NULL;
             c->nprops++;
-            if (c->body->nparams >= 4) die("too many parameters");
             c->body->params[c->body->nparams++] = pn;
             skip(p);
             if (p->s[p->i] == ',') {
@@ -1979,14 +2181,16 @@ static int state_slot(Scope *sc, const char *name) {
 static int setter_kind(Scope *sc, const char *name) {
     if (!sc) return 0;
     for (int i = 0; i < sc->comp->nstate; i++)
-        if (strcmp(sc->comp->setter[i], name) == 0) return sc->comp->skind[i];
+        if (sc->comp->setter[i] &&
+            strcmp(sc->comp->setter[i], name) == 0) return sc->comp->skind[i];
     return 0;
 }
 
 static int setter_slot(Scope *sc, const char *name) {
     if (!sc) return -1;
     for (int i = 0; i < sc->comp->nstate; i++)
-        if (strcmp(sc->comp->setter[i], name) == 0) return sc->slots[i];
+        if (sc->comp->setter[i] &&
+            strcmp(sc->comp->setter[i], name) == 0) return sc->slots[i];
     return -1;
 }
 
@@ -2020,6 +2224,8 @@ static int is_str_expr(Expr *e, Scope *sc);
 static int str_reg_alloc(Code *c, int n);
 static void emit_str_expr(Code *c, Expr *e, Scope *sc, Expr **env,
                    const char **envname, int nenv, int reg);
+static void emit_str_arg(Code *c, Expr *e, Scope *sc, Expr **env,
+                   const char **envname, int nenv, int imp, int argi);
 static int str_depth(Expr *e, Scope *sc);
 static void emit_expr(Code *c, Expr *e, Scope *sc, Expr **env, const char **envname, int nenv);
 
@@ -2197,9 +2403,15 @@ static void emit_expr(Code *c, Expr *e, Scope *sc, Expr **env, const char **envn
         }
         if (e->a->kind == EX_ID && import_index(e->a->str) >= 0) {
             int imp = import_index(e->a->str);
+            const ExportSig *sig = export_sig(imp);
+            if (sig && sig->retstr)
+                die("%s returns a string; use it in a string context",
+                    e->a->str);
+            if (sig && e->nargs != sig->arity)
+                die("%s expects %d arguments", e->a->str, sig->arity);
             if (e->nargs > 4) die("too many module call arguments");
             for (int i = 0; i < e->nargs; i++)
-                emit_expr(c, e->args[i], sc, env, envname, nenv);
+                emit_str_arg(c, e->args[i], sc, env, envname, nenv, imp, i);
             if (c->len + 3 > (int)sizeof c->code) die("handler too large");
             c->code[c->len++] = OP_CALLX;
             c->code[c->len++] = (u8)imp;
@@ -2210,7 +2422,7 @@ static void emit_expr(Code *c, Expr *e, Scope *sc, Expr **env, const char **envn
             e->a->kind == EX_ID ? e->a->str : "?");
         return;
     default:
-        die("unsupported handler expression");
+        die("unsupported handler expression kind %d", (int)e->kind);
     }
 }
 
@@ -2269,18 +2481,13 @@ static void emit_str_expr(Code *c, Expr *e, Scope *sc, Expr **env,
             return;
         }
         if (imp < 0 || nargs > 4) die("unsupported string call");
+        {
+            const ExportSig *sig = export_sig(imp);
+            if (sig && nargs != sig->arity)
+                die("%s expects %d arguments", e->a->str, sig->arity);
+        }
         for (int i = 0; i < nargs; i++)
-            if (is_str_expr(e->args[i], sc)) {
-                int sdest = scratch_slot--;
-                int r0;
-                if (sdest <= next_slot) die("too many state slots");
-                r0 = str_reg_alloc(c, str_depth(e->args[i], sc));
-                emit_str_expr(c, e->args[i], sc, env, envname, nenv, r0);
-                str_put_op16(c, OP_SSTORE, r0, sdest);
-                push_i32(c, sdest);
-            } else {
-                emit_expr(c, e->args[i], sc, env, envname, nenv);
-            }
+            emit_str_arg(c, e->args[i], sc, env, envname, nenv, imp, i);
         dest = scratch_slot--;
         if (dest <= next_slot) die("too many state slots");
         if (c->len + 5 > (int)sizeof c->code) die("handler too large");
@@ -2289,7 +2496,9 @@ static void emit_str_expr(Code *c, Expr *e, Scope *sc, Expr **env,
         c->code[c->len++] = (u8)nargs;
         c->code[c->len++] = (u8)dest;
         c->code[c->len++] = (u8)(dest >> 8);
-        str_put_op16(c, OP_SLOAD, reg, dest);
+        /* CALLXS leaves dest on the int stack for slot codes; SLOADX with
+         * base 0 consumes it and loads the result register. */
+        str_put_op16(c, OP_SLOADX, reg, 0);
         return;
     }
 
@@ -2384,6 +2593,56 @@ static void emit_print(Code *c, Expr *call, Scope *sc, Expr **env,
     for (int i = 0; i < ns; i++) c->code[c->len++] = slots[i];
 }
 
+/* String arguments travel as state-slot addresses; computed strings are
+ * materialized in scratch slots. Export signatures determine argument kinds. */
+static void emit_str_arg(Code *c, Expr *e, Scope *sc, Expr **env,
+                   const char **envname, int nenv, int imp, int argi) {
+    if (!e) die("missing module argument");
+    const ExportSig *sig = export_sig(imp);
+    int wantstr;
+    if (sig) {
+        if (argi >= sig->arity)
+            die("%s expects %d arguments", imports[imp].alias, sig->arity);
+        wantstr = (sig->parammask >> argi) & 1;
+        if (wantstr != is_str_expr(e, sc))
+            die("%s argument %d must be %s", imports[imp].alias,
+                argi + 1, wantstr ? "a string" : "an int");
+    } else {
+        wantstr = is_str_expr(e, sc);
+    }
+    if (!wantstr) {
+        emit_expr(c, e, sc, env, envname, nenv);
+        return;
+    }
+    if (e->kind == EX_ID) {
+        int slot = state_slot(sc, e->str);
+        if (slot >= 0) {
+            push_i32(c, slot);
+            return;
+        }
+    }
+    if (e->kind == EX_INDEX) {
+        int base = state_slot(sc, e->a->str);
+        if (base < 0) die("%s is not a state array", e->a->str);
+        push_i32(c, base);
+        if (e->b->kind == EX_ID && sc && sc->eachvar &&
+            strcmp(e->b->str, sc->eachvar) == 0)
+            push_op(c, OP_ITER);
+        else
+            emit_expr(c, e->b, sc, env, envname, nenv);
+        push_op(c, OP_ADD);
+        return;
+    }
+    {
+        int sdest = scratch_slot--;
+        int r0 = str_reg_alloc(c, str_depth(e, sc));
+        if (sdest <= next_slot) die("too many state slots");
+        emit_str_expr(c, e, sc, env, envname, nenv, r0);
+        str_put_op16(c, OP_SSTORE, r0, sdest);
+        push_i32(c, sdest);
+    }
+}
+
 static int is_str_expr(Expr *e, Scope *sc);
 static void emit_str_expr(Code *c, Expr *e, Scope *sc, Expr **env,
                    const char **envname, int nenv, int reg);
@@ -2410,7 +2669,12 @@ static int is_str_expr(Expr *e, Scope *sc) {
     case EX_CALL:
         if (e->a->kind != EX_ID) return 0;
         if (strcmp(e->a->str, "slice") == 0) return 1;
-        return import_index(e->a->str) >= 0;
+        {
+            int imp = import_index(e->a->str);
+            if (imp < 0) return 0;
+            const ExportSig *sig = export_sig(imp);
+            return sig ? sig->retstr : 1;
+        }
     default: return 0;
     }
 }
@@ -2632,10 +2896,16 @@ static void emit_stmts(Handler *h, Code *c, Scope *sc) {
 
 static void emit_handler(Handler *h, Scope *sc, int event) {
     Code c;
+    const char *each_ov = sc ? sc->eachvar : NULL;
 
     memset(&c, 0, sizeof c);
+    /* Handler bodies resolve their own parameters, never the JSX loop
+     * variable: events receive the row via the handler argument. */
+    if (sc) sc->eachvar = NULL;
     emit_code_ctx = &c;
     emit_stmts(h, &c, sc);
+    emit_code_ctx = NULL;
+    if (sc) sc->eachvar = each_ov;
     for (int i = 0; i < c.nretpatch; i++) patch_jump(&c, c.retpatch[i], c.len);
     if (c.len + 1 > (int)sizeof c.code) die("handler too large");
     c.code[c.len++] = OP_END;
@@ -2810,7 +3080,7 @@ static void collect_semantic(Node *n, Scope *sc) {
         Expr *ve = attr(n, "value");
         if (ve) {
             int vtag = tag_id(n->name);
-            if (vtag == ELEM_INPUT) {
+            if (vtag && strcmp(n->name, "input") == 0) {
                 const char *vs = eval_str(ve, sc);
                 if (vs) {
                     add_sem_str(n, SEM_VALUE, vs);
@@ -3045,11 +3315,16 @@ static void fmt_call(Fmt *f, Expr *e, Scope *sc) {
     Code c;
 
     if (imp < 0 || nargs > 4) die("unsupported string call");
+    {
+        const ExportSig *sig = export_sig(imp);
+        if (sig && nargs != sig->arity)
+            die("%s expects %d arguments", e->a->str, sig->arity);
+    }
     if (f->ns >= BUNDLE_MAX_SLOTS) die("too many text slots");
     if (f->n + 2 >= (int)sizeof f->s) die("text too long");
     memset(&c, 0, sizeof c);
     for (int i = 0; i < nargs; i++)
-        emit_expr(&c, e->args[i], sc, NULL, NULL, 0);
+        emit_str_arg(&c, e->args[i], sc, NULL, NULL, 0, imp, i);
     dest = scratch_slot--;
     if (dest <= next_slot) die("too many state slots");
     if (c.len + 6 > (int)sizeof c.code) die("slot code too large");
@@ -3117,7 +3392,11 @@ static void fmt_expr(Fmt *f, Expr *e, Scope *sc) {
         fmt_add(f, s);
         return;
     }
-    if (is_str_expr(e, sc)) {
+    if (is_str_expr(e, sc) ||
+        (e->kind == EX_CALL && e->a->kind == EX_ID &&
+         import_index(e->a->str) >= 0)) {
+        /* Module calls display through the string slot; int-returning
+         * exports render there at runtime. */
         fmt_str_expr(f, e, sc);
         return;
     }
@@ -3347,7 +3626,6 @@ static void emit_node(Node *n, Scope *sc, const CssNode *parent) {
         ov = sc->eachvar;
         sc->eachvar = asname;
         nk = collect_children(n, sc, refs, BUNDLE_MAX_KIDS);
-        sc->eachvar = ov;
         me.tag = "each";
         if (emitted_nodes >= BUNDLE_MAX_NODE) die("too many elements");
         emitted_nodes++;
@@ -3360,6 +3638,7 @@ static void emit_node(Node *n, Scope *sc, const CssNode *parent) {
         put8(0);
         emit_sems(n);
         emit_kids(n, sc, refs, nk, &me);
+        sc->eachvar = ov;
         emit_depth--;
         return;
     }
@@ -3553,6 +3832,10 @@ static void build_bundle(void) {
         putstr(imports[i].alias);
         putstr(imports[i].id);
     }
+    if (probe_mode) {
+        put8(REC_END);
+        return;
+    }
     emit_metadata();
     emit_root();
     put8(REC_STRPOOL);
@@ -3605,12 +3888,18 @@ static void build_library(void) {
         library_emit = 1;
         emit_stmts(c->body, &code, NULL);
         library_emit = 0;
+        int retstr = handler_returns_string(c->body);
+        emit_code_ctx = NULL;
         for (int i = 0; i < code.nretpatch; i++) patch_jump(&code, code.retpatch[i], code.len);
         if (code.len + 1 > (int)sizeof code.code) die("export too large");
         code.code[code.len++] = OP_END;
+        unsigned char mask = 0;
+        for (int j = 0; j < c->body->nparams && j < 4; j++)
+            if (c->body->paramstr[j]) mask |= (unsigned char)(1u << j);
         put8(REC_EXPORT);
         putstr(c->name);
-        put8(handler_returns_string(c->body) ? 2 : 1);
+        put8(retstr ? 2 : 1);
+        put8(mask);
         put8(c->nprops);
         put16(code.len);
         for (int j = 0; j < code.len; j++) put8(code.code[j]);
@@ -3623,7 +3912,8 @@ static void build_library(void) {
 
 static void usage(const char *prog) {
     fprintf(stderr,
-        "usage: %s file.tsx --id owner/name -o out.zx [--library]\n"
+        "usage: %s file.tsx --id owner/name -o out.zx [--library] [--probe]\n"
+        "       [--module-images list.txt] [--catalog catalog.txt]\n"
         "       %s --dump out.zx\n", prog, prog);
     exit(1);
 }
@@ -3644,8 +3934,29 @@ int main(int argc, char **argv) {
         } else if (strcmp(argv[i], "--id") == 0) {
             if (++i >= argc) usage(argv[0]);
             app_id = argv[i];
+        } else if (strcmp(argv[i], "--catalog") == 0) {
+            if (++i >= argc) usage(argv[0]);
+            catalog_path = argv[i];
         } else if (strcmp(argv[i], "--library") == 0) {
             library_mode = 1;
+        } else if (strcmp(argv[i], "--probe") == 0) {
+            probe_mode = 1;
+        } else if (strcmp(argv[i], "--module-images") == 0) {
+            if (++i >= argc) usage(argv[0]);
+            FILE *lf = fopen(argv[i], "r");
+            if (!lf) die("cannot read %s: %s", argv[i], strerror(errno));
+            char line[8192];
+            while (fgets(line, sizeof line, lf)) {
+                size_t n = strlen(line);
+                while (n && (line[n - 1] == '\n' || line[n - 1] == '\r'))
+                    line[--n] = 0;
+                if (!n) continue;
+                char *eq = strchr(line, '=');
+                if (!eq) die("%s: expected id=path", argv[i]);
+                *eq = 0;
+                load_module_image(line, eq + 1);
+            }
+            fclose(lf);
         } else {
             infile = argv[i];
         }

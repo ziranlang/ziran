@@ -18,8 +18,8 @@ and painting.
 ## Module imports
 
 ```tsx
-import Counter from "ziran/counter";     // premade app-kind widget (embed)
-import { twice, gcd } from "ziran/math"; // premade library functions
+import Counter from "counter";     // premade app-kind widget (embed)
+import { twice, gcd } from "math"; // premade library functions
 import { useState, print } from "ziran";   // the built-in runtime module
 ```
 
@@ -27,9 +27,33 @@ Registry imports are extension-less. The compiler records a wildcard
 import; the kind (app or library) is resolved from the manifest
 (`ziran.toml`), the image header, or the registry file — never from the
 name. A `.zx` source import records a wildcard import; the image header
-distinguishes applications from libraries. `modules/` holds the premade imports; `ziran/math`
+distinguishes applications from libraries. `modules/` holds the premade imports; `math`
 exports `twice`, `abs`, `sign`, `min`, `max`, `clamp`, `pow`, `gcd`,
-`lcm`, `isqrt`, `div_ceil` and `lerp` (integer semantics).
+`lcm`, `isqrt`, `div_ceil`, `lerp` and `half` (integer semantics).
+
+The scene CLI builds dependency images before compiling calls. Library images
+carry string parameter and result kinds, so incorrect argument kinds, arity or
+missing exports produce compilation errors.
+
+## Embedded text in scene sources
+
+`@"relative/path.txt"` embeds UTF-8 text relative to the source file. A scene
+module can use `@catalog` to embed resources supplied by its application's
+manifest:
+
+```toml
+[modules.catalogs]
+source = "catalogs.ts"
+kind = "library"
+files = ["i18n/en.txt", "i18n/de.txt"]
+```
+
+The single-line `files` array preserves order. Each file is prefixed with
+`== INDEX` on its own line in the combined catalog. `@catalog` requires an
+explicit resource injection; missing or unreadable files fail the build.
+Resource paths and locale data belong to the application. The checked TypeScript
+compiler uses ordinary text imports instead; see
+[translation catalogs](../modules/i18n/README.md).
 
 ## Hello world
 

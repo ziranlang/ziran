@@ -16,6 +16,7 @@ typedef struct {
     size_t length;
     int arity;
     int public;
+    int params;
 } ModuleExport;
 
 typedef struct {

@@ -29,7 +29,8 @@ static void cache_path(Resolver *r, const char *digest, int app, char *out,
 }
 
 static void pack_image(const char *base, const ModuleCfg *mod,
-                       const char *identity, int kind, const char *dest) {
+                       const char *identity, int kind, const char *dest,
+                       const char *export_list, int probe) {
   char source[4096];
   if (mod->source[0] == '/')
     snprintf(source, sizeof source, "%s", mod->source);
@@ -39,8 +40,8 @@ static void pack_image(const char *base, const ModuleCfg *mod,
   if (!realpath(source, source_abs))
     bundle_fatal("%s: cannot resolve source %s: %s", identity, source,
                  strerror(errno));
-  char argv[8][4096];
-  char *run[12];
+  char argv[16][4096];
+  char *run[17];
   int n = 0;
   snprintf(argv[n++], sizeof argv[0], "build/pack");
   snprintf(argv[n++], sizeof argv[0], "%s", source_abs);
@@ -50,10 +51,46 @@ static void pack_image(const char *base, const ModuleCfg *mod,
   snprintf(argv[n++], sizeof argv[0], "%s", dest);
   if (!kind)
     snprintf(argv[n++], sizeof argv[0], "--library");
+  if (probe)
+    snprintf(argv[n++], sizeof argv[0], "--probe");
+  if (export_list) {
+    snprintf(argv[n++], sizeof argv[0], "--module-images");
+    snprintf(argv[n++], sizeof argv[0], "%s", export_list);
+  }
+  char catalog_path[4096];
+  catalog_path[0] = 0;
+  char *catalog_dir = NULL;
+  if (mod->nfiles) {
+    catalog_dir = pkg_temp_dir("ziran-catalog-");
+    pkg_path(catalog_path, sizeof catalog_path, catalog_dir, "catalog.txt");
+    FILE *cf = fopen(catalog_path, "wb");
+    if (!cf)
+      bundle_fatal("%s: cannot write catalog: %s", identity, strerror(errno));
+    for (int i = 0; i < mod->nfiles; i++) {
+      char fpath[4096];
+      if (mod->files[i][0] == '/')
+        snprintf(fpath, sizeof fpath, "%s", mod->files[i]);
+      else
+        snprintf(fpath, sizeof fpath, "%s/%s", base, mod->files[i]);
+      size_t flen;
+      unsigned char *fdata = read_file(fpath, &flen);
+      fprintf(cf, "== %d\n", i);
+      fwrite(fdata, 1, flen, cf);
+      fputc('\n', cf);
+      free(fdata);
+    }
+    fclose(cf);
+    snprintf(argv[n++], sizeof argv[0], "--catalog");
+    snprintf(argv[n++], sizeof argv[0], "%s", catalog_path);
+  }
   for (int i = 0; i < n; i++)
     run[i] = argv[i];
   run[n] = NULL;
   int status = pkg_run(run, environ);
+  if (catalog_dir) {
+    pkg_remove_tree(catalog_dir);
+    free(catalog_dir);
+  }
   if (status)
     bundle_fatal("%s: pack failed with status %d", identity, status);
 }
@@ -96,17 +133,43 @@ static void resolve_local(Resolver *r, ModuleCfg *mod, const char *identity,
   char *stage = pkg_temp_dir("ziran-pack-");
   char output[4096];
   pkg_path(output, sizeof output, stage, "image");
-  pack_image(r->manifest->directory, mod, identity, kind, output);
+  /* Probe pass: parse-only image listing the imports. */
+  pack_image(r->manifest->directory, mod, identity, kind, output, NULL, 1);
   size_t len;
   unsigned char *data = read_file(output, &len);
   Dependency deps[MAX_DEPS];
   int ndeps;
+  parse_image_prefix(data, len, identity, kind, deps, &ndeps);
+  free(data);
+  /* Resolve dependencies first so their export signatures are available. */
+  for (int i = 0; i < ndeps; i++)
+    resolve_image(r, deps[i].id, deps[i].app);
+  /* One dependency image per unique module id, listed for the packer. */
+  char listpath[4096];
+  pkg_path(listpath, sizeof listpath, stage, "exports.txt");
+  FILE *lf = fopen(listpath, "w");
+  if (!lf)
+    bundle_fatal("%s: cannot write export list: %s", identity, strerror(errno));
+  for (int i = 0; i < ndeps; i++) {
+    const char *id = deps[i].id;
+    int seen = 0;
+    for (int j = 0; j < i && !seen; j++)
+      if (!strcmp(deps[j].id, id))
+        seen = 1;
+    if (seen)
+      continue;
+    ImageInfo *dep = resolver_find(r, id);
+    if (!dep || dep->kind[0] == 'a')
+      continue;
+    fprintf(lf, "%s=%s\n", dep->id, dep->path);
+  }
+  fclose(lf);
+  pack_image(r->manifest->directory, mod, identity, kind, output, listpath, 0);
+  data = read_file(output, &len);
   store_image(r, identity, kind, data, len, "local", deps, &ndeps);
   free(data);
   pkg_remove_tree(stage);
   free(stage);
-  for (int i = 0; i < ndeps; i++)
-    resolve_image(r, deps[i].id, deps[i].app);
 }
 
 /* Return 1 when exactly one registry file entry matches filename. */
@@ -239,8 +302,8 @@ static void resolve_registry(Resolver *r, ModuleCfg *mod, const char *identity,
     resolve_image(r, deps[i].id, deps[i].app);
 }
 
-/* Register the immutable image before following dependencies: shared imports
- * and recursive library calls resolve to the same image. */
+/* Registry images are immutable; local images require dependency signatures
+ * before compilation, so diagnose local cycles rather than recursing forever. */
 void resolve_image(Resolver *r, const char *identity, int kind) {
   check_module_id(identity);
   ImageInfo *known = resolver_find(r, identity);
@@ -251,6 +314,12 @@ void resolve_image(Resolver *r, const char *identity, int kind) {
       bundle_fatal("conflicting image kinds: %s", identity);
     return;
   }
+  for (int i = 0; i < r->nresolving; i++)
+    if (!strcmp(r->resolving[i], identity))
+      bundle_fatal("local module dependency cycle: %s", identity);
+  if (r->nresolving >= MAX_MODULES)
+    bundle_fatal("too many modules in one graph");
+  snprintf(r->resolving[r->nresolving++], BUNDLE_MAX_APP_ID, "%s", identity);
   ModuleCfg *mod = manifest_module(r->manifest, identity);
   if (!mod) {
     if (r->manifest->nmodules >= MAX_MODULES)
@@ -273,6 +342,7 @@ void resolve_image(Resolver *r, const char *identity, int kind) {
     resolve_local(r, mod, identity, kind);
   else
     resolve_registry(r, mod, identity, kind);
+  r->nresolving--;
 }
 
 /* ---- graph output and commands ---- */
@@ -348,6 +418,8 @@ void resolver_setup(Resolver *r, Manifest *m) {
 }
 
 int publish_manifest(Manifest *m, const char *version) {
+  Resolver resolver;
+  resolver_setup(&resolver, m);
   char auth[1600];
   char registry[512];
   snprintf(registry, sizeof registry, "%s", m->registry);
@@ -373,10 +445,10 @@ int publish_manifest(Manifest *m, const char *version) {
     percent_encode(owner, owner_enc, sizeof owner_enc);
     percent_encode(package, package_enc, sizeof package_enc);
     percent_encode(version, version_enc, sizeof version_enc);
-    char *stage = pkg_temp_dir("ziran-publish-");
-    char output[4096], filename[300], path[1024];
-    pkg_path(output, sizeof output, stage, "image");
-    pack_image(m->directory, mod, mod->id, kind, output);
+    resolve_image(&resolver, mod->id, kind);
+    ImageInfo *image = resolver_find(&resolver, mod->id);
+    const char *output = image->path;
+    char filename[300], path[1024];
     size_t len;
     unsigned char *data = read_file(output, &len);
     Dependency deps[MAX_DEPS];
@@ -391,8 +463,6 @@ int publish_manifest(Manifest *m, const char *version) {
     published++;
     printf("published %s@%s (%zu bytes)\n", mod->id, version, len);
     free(data);
-    pkg_remove_tree(stage);
-    free(stage);
   }
   if (!published)
     bundle_fatal("manifest has no local modules to publish");

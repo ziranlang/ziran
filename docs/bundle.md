@@ -12,7 +12,7 @@ Little-endian.
 
 ```
 "ZX01" or "ZXL1"  4 bytes magic; ZX01 is an app, ZXL1 is a library
-u8 version        3 for apps, 1 for libraries
+u8 version        5 for apps, 2 for libraries
 u8 reserved[3]    zero
 records...         tag-prefixed
 0xFF              end
@@ -32,8 +32,8 @@ records...         tag-prefixed
 | 0x09 | SEM | u8 count, attributes... |
 | 0x0A | TEXT | u16 style id, str text, u8 nslots, u8 slots[nslots] |
 | 0x0B | APP_ID | str module/application id |
-| 0x0C | IMPORT | u8 kind (0 library, 1 app, 2 wildcard), str alias, str id |
-| 0x0D | EXPORT | str name, u8 public, u8 arity, u16 len, code |
+| 0x0C | IMPORT | str alias, str id (kind resolved from the referenced image) |
+| 0x0D | EXPORT | str name, u8 public, u8 string-parameter mask, u8 arity, u16 len, code |
 | 0x0E | META | u8 count, then each `u8 key_len`, key, `u8 value_len`, value |
 | 0x0F | ASSET | u8 kind, u8 image format, u32 len, image bytes |
 | 0xFF | END | — |
@@ -48,6 +48,12 @@ keys and 256-byte values. APP_ID must be non-empty and use module-ID segments.
 A bundle with no WINDOW record is a **script**: its HANDLER with event 255
 (`EVENT_ENTRY`) is the entry point, run once at load. GUI bundles always
 carry a WINDOW.
+
+Library version 2 exports include a parameter mask: bit `i` is set when argument
+`i` is a string. Calls accept at most four arguments. The export kind is 1 for
+numeric results and 2 for string results. The scene CLI resolves dependency
+images before compiling calls so argument and result kinds come from those
+signatures. Version 1 libraries must be rebuilt.
 
 ### ELEM
 

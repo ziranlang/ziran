@@ -5,7 +5,7 @@
 #define ZX_APP_MAGIC "ZX01"
 #define ZX_APP_VERSION 5
 #define ZX_LIBRARY_MAGIC "ZXL1"
-#define ZX_LIBRARY_VERSION 1
+#define ZX_LIBRARY_VERSION 2
 
 /* State slot kinds shared by records, the VM and the data layer. */
 enum {

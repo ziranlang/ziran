@@ -1,4 +1,5 @@
-declare module "ziran/math" {
+declare module "math" {
+  export function half(value: number): number;
   export function twice(value: number): number;
   export function abs(value: number): number;
   export function sign(value: number): number;
@@ -13,7 +14,7 @@ declare module "ziran/math" {
   export function lerp(a: number, b: number, t: number): number;
 }
 
-declare module "ziran/counter" {
+declare module "counter" {
   const Counter: (props: { id: string }) => JSX.Element;
   export default Counter;
 }

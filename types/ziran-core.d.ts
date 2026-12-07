@@ -19,6 +19,7 @@ declare module "ziran" {
 }
 declare module "ziran/ui" {
   export { signal, Signal } from "ziran";
+  export function viewport(): {width:number; height:number};
 }
 declare module "*.css" {}
 declare module "*.txt" {

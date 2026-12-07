@@ -13,7 +13,7 @@ import {
 const BUILTINS = {
   print: 0, signal: 1, String: 2, today: 3, readData: 12, writeData: 13, parseJson: 17,
   readDocument: 23, writeDocument: 24, localTime: 25,
-  randomId: 26,
+  randomId: 26, viewport: 27,
 };
 const MATH = { floor: 5, ceil: 6, trunc: 7, abs: 8, sqrt: 9, min: 10, max: 11 };
 const STANDARD = {
@@ -112,17 +112,17 @@ export function compile(input: string): ZxProgram {
       `${sf.fileName}:${pos.line + 1}:${pos.character + 1}: ${message}`,
     );
   }
-  function symbol(node: ts.Node) {
-    let s = checker.getSymbolAtLocation(node);
+  function resolveSymbol(s: ts.Symbol | undefined) {
     // Each text import owns a resource slot, even though wildcard declarations
     // make the type checker resolve their aliases to the same ambient symbol.
-    if (s?.declarations?.some(d =>
-      ts.isImportClause(d) &&
-      /\.(txt|png|webp)$/.test((d.parent.moduleSpecifier as ts.StringLiteral).text)))
-      return s;
-    if (s?.flags & ts.SymbolFlags.Alias) s = checker.getAliasedSymbol(s);
+    while (s?.flags & ts.SymbolFlags.Alias) {
+      if (s.declarations?.some(d => ts.isImportClause(d) &&
+          /\.(txt|png|webp)$/.test((d.parent.moduleSpecifier as ts.StringLiteral).text))) return s;
+      s = checker.getImmediateAliasedSymbol(s);
+    }
     return s;
   }
+  function symbol(node: ts.Node) { return resolveSymbol(checker.getSymbolAtLocation(node)); }
   function kind(type: ts.Type): number {
     const f = type.flags;
     if (f & (ts.TypeFlags.Any | ts.TypeFlags.Unknown)) return 255;
@@ -265,8 +265,8 @@ export function compile(input: string): ZxProgram {
     const exports = checker.getExportsOfModule(checker.getSymbolAtLocation(sf));
     for (let sym of exports) {
       const name = sym.name;
-      if (sym.flags & ts.SymbolFlags.Alias) sym = checker.getAliasedSymbol(sym);
-      const d = sym.valueDeclaration;
+      sym = resolveSymbol(sym);
+      const d = sym.valueDeclaration ?? sym.declarations?.find(ts.isImportClause);
       if (!d) continue;
       let loc = globalSymbols.get(sym);
       if (!loc) {

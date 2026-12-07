@@ -34,7 +34,13 @@ typedef struct {
     int text;
     int rect;
     int button;
+    int image;
 } Mark;
+
+static void paint(Bundle *b, int kind, int index) {
+    if (b->scene.npaint >= MAX_PAINT) bundle_fatal("too many paint commands");
+    b->scene.paint[b->scene.npaint++] = (AppPaint){kind, index};
+}
 
 static int elem_kind(int tag) {
     if (!bundle_tag_valid(tag)) bundle_fatal("invalid element tag %d", tag);
@@ -107,6 +113,7 @@ static void add_text(Bundle *b, int x, int y, int size, int font,
     t->italic = (unsigned char)italic;
     t->color = color;
     t->text = (char *)s;
+    paint(b, PaintText, b->scene.ntext - 1);
 }
 
 static int add_rect(Bundle *b, int x, int y, int w, int h, unsigned long color,
@@ -123,6 +130,7 @@ static int add_rect(Bundle *b, int x, int y, int w, int h, unsigned long color,
     r->radius = (unsigned char)radius;
     r->border = (unsigned char)border;
     r->border_color = border_color;
+    paint(b, PaintRect, b->scene.nrect - 1);
     return b->scene.nrect - 1;
 }
 
@@ -153,6 +161,8 @@ static void add_button(Bundle *b, int x, int y, int w, int h,
     btn->border_color = border_color;
     btn->kind = kind;
     btn->iter = iter;
+    btn->foreground = 0xffffff;
+    if (kind == 0) paint(b, PaintButton, b->scene.nbutton - 1);
 }
 
 static void register_gestures(Bundle *b, Node *n) {
@@ -206,6 +216,9 @@ static int remap_child_font(Bundle *parent, Bundle *child, int font) {
 static void compose_scene(Bundle *parent, Bundle *child, int ox, int oy) {
     App *dst = &parent->scene;
     const App *src = &child->scene;
+    int bases[] = {dst->nrect, dst->ntext, dst->nbutton, dst->nimage};
+    for (int i = 0; i < src->npaint; i++)
+        paint(parent, src->paint[i].kind, src->paint[i].index + bases[src->paint[i].kind]);
 
     for (int i = 0; i < src->nimage; i++) {
         if (dst->nimage >= MAX_IMAGE) bundle_fatal("too many images");
@@ -231,6 +244,7 @@ static void compose_scene(Bundle *parent, Bundle *child, int ox, int oy) {
         t->font = remap_child_font(parent, child, t->font);
         t->x += ox;
         t->y += oy;
+        if (t->clip_w) { t->clip_x += ox; t->clip_y += oy; }
     }
     for (int i = 0; i < src->nbutton; i++) {
         AppButton *btn;
@@ -304,6 +318,7 @@ static Mark scene_mark(const Bundle *b) {
     m.text = b->scene.ntext;
     m.rect = b->scene.nrect;
     m.button = b->scene.nbutton;
+    m.image = b->scene.nimage;
     return m;
 }
 
@@ -311,6 +326,10 @@ static void scene_shift(Bundle *b, Mark from, Mark to, int dx, int dy) {
     for (int i = from.text; i < to.text; i++) {
         b->scene.text[i].x += dx;
         b->scene.text[i].y += dy;
+        if (b->scene.text[i].clip_w) {
+            b->scene.text[i].clip_x += dx;
+            b->scene.text[i].clip_y += dy;
+        }
     }
     for (int i = from.rect; i < to.rect; i++) {
         b->scene.rect[i].x += dx;
@@ -320,6 +339,17 @@ static void scene_shift(Bundle *b, Mark from, Mark to, int dx, int dy) {
         b->scene.button[i].x += dx;
         b->scene.button[i].y += dy;
     }
+    for (int i = from.image; i < to.image; i++) {
+        b->scene.image[i].x += dx;
+        b->scene.image[i].y += dy;
+    }
+}
+
+static void shift_nodes(Bundle *b, int index, int dx, int dy) {
+    Node *n = &b->node[index];
+    n->x += dx;
+    n->y += dy;
+    for (int i = 0; i < n->nkids; i++) shift_nodes(b, n->kids[i], dx, dy);
 }
 
 static int resolve_width(const Style *st, int avail, int margins) {
@@ -460,13 +490,15 @@ static int flex_row(Bundle *b, Node *n, Style *st, int bx, int by,
         if (heights[i] > maxh) maxh = heights[i];
         xcur += widths[i];
     }
+    if (fixed_h > maxh + st->padding[0] + st->padding[2])
+        maxh = fixed_h - st->padding[0] - st->padding[2];
     for (int i = 0; i < nk; i++) {
         int dy = 0;
         if (align == ALIGN_CENTER) dy = (maxh - heights[i]) / 2;
         else if (align == ALIGN_END) dy = maxh - heights[i];
         if (dy) {
             scene_shift(b, marks[i], ends[i], 0, dy);
-            b->node[kids[i]].y += dy;
+            shift_nodes(b, kids[i], 0, dy);
         }
     }
     total = gap * (nk - 1);
@@ -487,7 +519,7 @@ static int flex_row(Bundle *b, Node *n, Style *st, int bx, int by,
             int dx = base + step * i;
             if (dx) {
                 scene_shift(b, marks[i], ends[i], dx, 0);
-                b->node[kids[i]].x += dx;
+                shift_nodes(b, kids[i], dx, 0);
             }
         }
     }
@@ -532,7 +564,7 @@ static int flex_column(Bundle *b, Node *n, Style *st, int bx, int by,
         else if (align == ALIGN_END) dx = cw - widths[i] - orig;
         if (dx) {
             scene_shift(b, marks[i], ends[i], dx, 0);
-            b->node[kids[i]].x += dx;
+            shift_nodes(b, kids[i], dx, 0);
         }
     }
     if (fixed_h && justify != JUSTIFY_START) {
@@ -552,7 +584,7 @@ static int flex_column(Bundle *b, Node *n, Style *st, int bx, int by,
                 int dy = base + step * i;
                 if (dy) {
                     scene_shift(b, marks[i], ends[i], 0, dy);
-                    b->node[kids[i]].y += dy;
+                    shift_nodes(b, kids[i], 0, dy);
                 }
             }
         }
@@ -700,6 +732,7 @@ static int layout_node(Bundle *b, int idx, int x, int y, int avail,
             AppImage *image = &b->scene.image[b->scene.nimage++];
             *image = n->image;
             image->x = bx; image->y = by; image->w = iw; image->h = ih;
+            paint(b, PaintImage, b->scene.nimage - 1);
         } else {
             add_rect(b, bx, by, iw, ih, (st->flags & STYLE_BG) ? st->bg : 0x444444,
                      radius, border, border_color);
@@ -760,6 +793,7 @@ static int layout_node(Bundle *b, int idx, int x, int y, int avail,
         n->h = ih;
         add_button(b, bx, by, iw, ih, 0, NULL, 0, idx, 3, 0, size,
                    font, weight, italic, radius, 0, 0);
+        b->scene.button[b->scene.nbutton - 1].foreground = color;
         register_gestures(b, n);
         return by + ih + mb;
     }
@@ -786,6 +820,18 @@ static int layout_node(Bundle *b, int idx, int x, int y, int avail,
             add_button(b, bx, by, bwidth, bh, bb, label, n->event, barg, 0,
                        0, size, font, weight, italic, radius, border,
                        border_color);
+        }
+        b->scene.button[b->scene.nbutton - 1].foreground = color;
+        int visual_children = 0;
+        for (int i = 0; i < n->nkids; i++)
+            if (node_visible(b, n->kids[i]) && elem_kind(b->node[n->kids[i]].tag) != ELEM_INLINE)
+                visual_children++;
+        if (visual_children) {
+            b->scene.button[b->scene.nbutton - 1].label = NULL;
+            if ((st->flags & STYLE_DISPLAY) && st->display == STYLE_DISPLAY_FLEX && st->direction != FLEX_COLUMN)
+                flex_row(b, n, st, bx, by, bwidth, bwidth - pl - pr, cy, color, size, font, weight, italic, bh);
+            else
+                flex_column(b, n, st, bx, by, bwidth, bwidth - pl - pr, cy, color, size, font, weight, italic, bh);
         }
         register_gestures(b, n);
         return by + bh + mb;
@@ -862,6 +908,7 @@ void bundle_layout_all(Bundle *b) {
     b->scene.nbutton = 0;
     b->scene.nrect = 0;
     b->scene.nimage = 0;
+    b->scene.npaint = 0;
     b->scene.nfontstacks = b->nfontstacks;
     memcpy(b->scene.fontstack_len, b->fontstack_len,
            sizeof b->scene.fontstack_len);

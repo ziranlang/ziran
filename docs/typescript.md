@@ -73,8 +73,8 @@ when typing or changing the viewport. The desktop editor and X11 clipboard are
 separate modules in `src/ui/` and `src/platform/x11/`.
 This is not yet the full HTML form API: native multiline layout, specialized
 pickers, select/options, constraint validation and additional form events remain
-to be implemented. The native UI uses the existing renderer's layout;
-image/media decoding is also not implemented.
+to be implemented. The optional image host decodes PNG and WebP resources;
+audio and video hosts remain unimplemented.
 Use `array.map` for repeated children. Do not use the scene compiler's custom
 `each` element or app-specific hooks in checked sources.
 
@@ -86,3 +86,10 @@ does not link SQLite or the UI.
 
 The two-counter folder retains `host.tsx`/`ziran.toml` for the existing packaged
 scene example; `main.tsx` and `counter.tsx` exercise the checked module compiler.
+
+`viewport()` from `ziran/ui` returns the current logical `{width,height}` during
+rendering. Native windows reflow on resize; Android uses density-independent
+coordinates and reflows when the keyboard changes the available height. The
+optional UI host supplies this capability; calling it without that host fails.
+Button contents participate in layout and paint in document order, including
+image children. Their foreground and focused input colors follow their styles.

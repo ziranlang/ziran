@@ -6,6 +6,10 @@
 #define MAX_BUTTON 512
 #define MAX_RECT 2048
 #define MAX_IMAGE 512
+#define MAX_PAINT (MAX_TEXT + MAX_BUTTON + MAX_RECT + MAX_IMAGE)
+
+enum { PaintRect, PaintText, PaintButton, PaintImage };
+typedef struct { int kind, index; } AppPaint;
 
 typedef struct AppImage {
     const unsigned char *bytes;
@@ -34,6 +38,7 @@ typedef struct AppButton {
     unsigned char weight, italic;
     unsigned long color;
     char *label;
+    unsigned long foreground;
     int event;
     int arg;
     unsigned char radius;
@@ -64,6 +69,8 @@ typedef struct App {
     AppRect rect[MAX_RECT];
     int nimage;
     AppImage image[MAX_IMAGE];
+    int npaint;
+    AppPaint paint[MAX_PAINT];
     int nfontstacks;
     int fontstack_len[64];
     char fontstacks[64][8][64];
@@ -71,7 +78,7 @@ typedef struct App {
         int visible, x, y, w, h, size, font, weight, italic, scroll;
         const char *text;
         size_t cursor, anchor;
-        unsigned long bg;
+        unsigned long bg, color;
     } editor;
 } App;
 

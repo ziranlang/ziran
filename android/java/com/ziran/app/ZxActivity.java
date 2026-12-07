@@ -34,7 +34,7 @@ public final class ZxActivity extends Activity {
     static { System.loadLibrary("ziran"); }
     private native void nativeStart(AssetManager assets, String directory);
     private native void nativeStop();
-    private native int[] nativeSize();
+    private native int nativeBackground();
     private native void nativeDraw(Canvas canvas);
     private native void nativeClick(int x, int y);
     private native void nativeText(String value);
@@ -166,12 +166,10 @@ public final class ZxActivity extends Activity {
     }
 
     private void updateTransform() {
-        int[] size = nativeSize();
-        // Keep the viewport scale stable when the keyboard reduces available height.
-        scale = Math.max(.01f, root.getWidth() / (float)Math.max(1, size[0]));
+        scale = getResources().getDisplayMetrics().density;
         offsetX = 0;
         offsetY = 0;
-        nativeViewport(size[0], Math.max(1, Math.round(root.getHeight()/scale)));
+        nativeViewport(Math.max(1, Math.round(root.getWidth()/scale)), Math.max(1, Math.round(root.getHeight()/scale)));
     }
     private int inputType(String kind) {
         switch (kind) {
@@ -203,9 +201,7 @@ public final class ZxActivity extends Activity {
         if (editor == null) {
             editor = new EditText(this);
             editor.setSingleLine(true);
-            editor.setTextColor(Color.rgb(230, 233, 238));
             editor.setHintTextColor(Color.rgb(150, 156, 166));
-            editor.setBackgroundColor(Color.rgb(32, 36, 44));
             editor.addTextChangedListener(new TextWatcher() {
                 public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
                 public void onTextChanged(CharSequence s, int start, int before, int count) {
@@ -216,6 +212,8 @@ public final class ZxActivity extends Activity {
             root.addView(editor);
         }
         updating = true;
+        editor.setTextColor(0xff000000 | Integer.parseInt(input[15]));
+        editor.setBackgroundColor(0xff000000 | Integer.parseInt(input[16]));
         int kind = inputType(input[2]);
         if (input[11].equals("1")) kind = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE;
         if (input[12].equals("numeric")) kind = InputType.TYPE_CLASS_NUMBER;
@@ -242,7 +240,7 @@ public final class ZxActivity extends Activity {
             editor.setSelection(changed ? input[1].length() : Math.max(0, Math.min(cursor, input[1].length())));
         }
         editor.setHint(input[3]);
-        editor.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 14 * scale);
+        editor.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Integer.parseInt(input[17]) * scale);
         int x = Math.round(Integer.parseInt(input[4]) * scale + offsetX);
         int y = Math.round(Integer.parseInt(input[5]) * scale + offsetY);
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
@@ -320,7 +318,7 @@ public final class ZxActivity extends Activity {
         @Override protected void onSizeChanged(int w, int h, int oldw, int oldh) { requestFrame(); }
         @Override protected void onDraw(Canvas canvas) {
             if (!started) return;
-            canvas.drawColor(Color.rgb(20, 23, 28));
+            canvas.drawColor(0xff000000 | nativeBackground());
             canvas.save();
             canvas.translate(offsetX, offsetY);
             canvas.scale(scale, scale);

@@ -435,58 +435,63 @@ void
 platform_redraw(const App *a)
 {
     XClearWindow(x11.d, x11.win);
-    for (int i = 0; i < a->nrect; i++) {
-        const AppRect *r = &a->rect[i];
-        if (x11.rects[i]) {
-            XSetForeground(x11.d, x11.gc, x11.rects[i]);
-            fill_round(r->x, r->y, r->w, r->h, r->radius);
+    for (int at = 0; at < a->npaint; at++) {
+        AppPaint command = a->paint[at];
+        int i = command.index;
+        if (command.kind == PaintRect) {
+            const AppRect *r = &a->rect[i];
+            if (x11.rects[i]) {
+                XSetForeground(x11.d, x11.gc, x11.rects[i]);
+                fill_round(r->x, r->y, r->w, r->h, r->radius);
+            }
+            if (r->border) {
+                XSetForeground(x11.d, x11.gc, x11.rect_borders[i]);
+                stroke_round(r->x, r->y, r->w, r->h, r->radius, r->border);
+            }
         }
-        if (r->border) {
-            XSetForeground(x11.d, x11.gc, x11.rect_borders[i]);
-            stroke_round(r->x, r->y, r->w, r->h, r->radius, r->border);
+        else if (command.kind == PaintText) {
+            const AppText *line = &a->text[i];
+            char *masked = line->password ? text_input_mask(line->text) : NULL;
+            const char *value = masked ? masked : line->text;
+            if (line->clip_w > 0) {
+                XRectangle clip = {line->clip_x,line->clip_y,(unsigned short)line->clip_w,(unsigned short)line->clip_h};
+                XftDrawSetClipRectangles(x11.draw,0,0,&clip,1);
+            }
+            XftFont *f = resolve_font(a->text[i].font, a->text[i].size,
+                                      a->text[i].weight, a->text[i].italic);
+            XftDrawStringUtf8(x11.draw, xft_color(a->text[i].color), f,
+                              a->text[i].x, a->text[i].y + f->ascent,
+                              (const FcChar8 *)value,(int)strlen(value));
+            if (line->clip_w > 0) XftDrawSetClip(x11.draw,NULL);
+            free(masked);
+        }
+        else if (command.kind == PaintButton) {
+            const AppButton *b = &a->button[i];
+            XftFont *f = resolve_font(b->font, b->size, b->weight, b->italic);
+            XSetForeground(x11.d, x11.gc, x11.buttons[i]);
+            fill_round(b->x, b->y, b->w, b->h, b->radius);
+            if (b->border) {
+                XSetForeground(x11.d, x11.gc, x11.button_borders[i]);
+                stroke_round(b->x, b->y, b->w, b->h, b->radius, b->border);
+            }
+            if (b->label) {
+                XGlyphInfo ext;
+                int tw;
+                XftTextExtentsUtf8(x11.d, f, (const FcChar8 *)b->label,
+                                   (int)strlen(b->label), &ext);
+                tw = ext.xOff;
+                int tx = b->x + (b->w - tw) / 2;
+                int ty = b->y + (b->h + f->ascent - f->descent) / 2;
+                XftDrawStringUtf8(x11.draw, xft_color(b->foreground), f, tx, ty,
+                                  (const FcChar8 *)b->label,
+                                  (int)strlen(b->label));
+            }
+        }
+        else if (command.kind == PaintImage) {
+            if (!draw_image) die_x11("image renderer module is unavailable");
+            draw_image(x11.d, x11.win, &a->image[i]);
         }
     }
-    for (int i = 0; i < a->ntext; i++) {
-        const AppText *line = &a->text[i];
-        char *masked = line->password ? text_input_mask(line->text) : NULL;
-        const char *value = masked ? masked : line->text;
-        if (line->clip_w > 0) {
-            XRectangle clip = {line->clip_x,line->clip_y,(unsigned short)line->clip_w,(unsigned short)line->clip_h};
-            XftDrawSetClipRectangles(x11.draw,0,0,&clip,1);
-        }
-        XftFont *f = resolve_font(a->text[i].font, a->text[i].size,
-                                  a->text[i].weight, a->text[i].italic);
-        XftDrawStringUtf8(x11.draw, xft_color(a->text[i].color), f,
-                          a->text[i].x, a->text[i].y + f->ascent,
-                          (const FcChar8 *)value,(int)strlen(value));
-        if (line->clip_w > 0) XftDrawSetClip(x11.draw,NULL);
-        free(masked);
-    }
-    for (int i = 0; i < a->nbutton; i++) {
-        const AppButton *b = &a->button[i];
-        if (b->kind == 3) continue;
-        XftFont *f = resolve_font(b->font, b->size, b->weight, b->italic);
-        XSetForeground(x11.d, x11.gc, x11.buttons[i]);
-        fill_round(b->x, b->y, b->w, b->h, b->radius);
-        if (b->border) {
-            XSetForeground(x11.d, x11.gc, x11.button_borders[i]);
-            stroke_round(b->x, b->y, b->w, b->h, b->radius, b->border);
-        }
-        if (b->label && !(b->kind == 3 && a->editor.visible && b->x == a->editor.x && b->y == a->editor.y)) {
-            XGlyphInfo ext;
-            int tw;
-            XftTextExtentsUtf8(x11.d, f, (const FcChar8 *)b->label,
-                               (int)strlen(b->label), &ext);
-            tw = ext.xOff;
-            int tx = b->kind == 3 ? b->x + 6 : b->x + (b->w - tw) / 2;
-            int ty = b->y + (b->h + f->ascent - f->descent) / 2;
-            XftDrawStringUtf8(x11.draw, xft_color(0xFFFFFF), f, tx, ty,
-                              (const FcChar8 *)b->label,
-                              (int)strlen(b->label));
-        }
-    }
-    if (a->nimage && !draw_image) die_x11("image renderer module is unavailable");
-    for (int i = 0; i < a->nimage; i++) draw_image(x11.d,x11.win,&a->image[i]);
     if (a->editor.visible) {
         const char *value = a->editor.text;
         XftFont *font = resolve_font(a->editor.font,a->editor.size,a->editor.weight,a->editor.italic);
@@ -508,9 +513,9 @@ platform_redraw(const App *a)
             int width = abs(cursor.xOff-anchor.xOff);
             XFillRectangle(x11.d,x11.win,x11.gc,x+left,y,(unsigned)width,(unsigned)font->height);
         }
-        XftDrawStringUtf8(x11.draw,xft_color(0xe6e9ee),font,x,y+font->ascent,
+        XftDrawStringUtf8(x11.draw,xft_color(a->editor.color),font,x,y+font->ascent,
             (const FcChar8 *)value,(int)strlen(value));
-        XSetForeground(x11.d,x11.gc,x11.whitepixel);
+        XSetForeground(x11.d,x11.gc,get_pixel(a->editor.color));
         XDrawLine(x11.d,x11.win,x11.gc,x+cursor.xOff,y,x+cursor.xOff,y+font->height-1);
         XSetClipMask(x11.d,x11.gc,None);
         XftDrawSetClip(x11.draw,NULL);
@@ -543,6 +548,10 @@ platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym,
             if (XFilterEvent(&e, x11.win)) continue;
             if (e.type == Expose) {
                 if (e.xexpose.count == 0) ev |= PlatformExpose;
+            } else if (e.type == ConfigureNotify) {
+                if (x) *x = e.xconfigure.width;
+                if (y) *y = e.xconfigure.height;
+                return ev | PlatformResize;
             } else if (e.type == ClientMessage) {
                 if ((Atom)e.xclient.data.l[0] == x11.wm_delete) ev |= PlatformQuit;
             } else if (e.type == MotionNotify) {

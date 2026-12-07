@@ -12,6 +12,7 @@ enum {
     PlatformPaste = 32,
     PlatformMove = 64,
     PlatformScroll = 128,
+    PlatformResize = 256,
 };
 enum { PlatformShift = 1, PlatformControl = 2, PlatformAlt = 4 };
 

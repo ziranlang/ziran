@@ -101,12 +101,9 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStop(JNIEnv *env, job
     (*env)->DeleteGlobalRef(env, activity_class);
     activity = activity_class = NULL;
 }
-JNIEXPORT jintArray JNICALL Java_com_ziran_app_ZxActivity_nativeSize(JNIEnv *env, jobject self) {
-    (void)self;
-    jint values[] = {scene ? scene->w : 1, scene ? scene->h : 1};
-    jintArray result = (*env)->NewIntArray(env, 2);
-    (*env)->SetIntArrayRegion(env, result, 0, 2, values);
-    return result;
+JNIEXPORT jint JNICALL Java_com_ziran_app_ZxActivity_nativeBackground(JNIEnv *env, jobject self) {
+    (void)env; (void)self;
+    return scene ? (jint)scene->bg : 0;
 }
 JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeClick(JNIEnv *env, jobject self, jint x, jint y) {
     (void)self; jni = env; zx_ui_click(x, y);
@@ -139,13 +136,14 @@ JNIEXPORT jobjectArray JNICALL Java_com_ziran_app_ZxActivity_nativeInput(JNIEnv 
             if (a->key == SEM_PLACEHOLDER) hint = a->str;
         }
         if (strcmp(id, focused)) continue;
-        jobjectArray result = (*env)->NewObjectArray(env, 15, (*env)->FindClass(env, "java/lang/String"), NULL);
+        jobjectArray result = (*env)->NewObjectArray(env, 18, (*env)->FindClass(env, "java/lang/String"), NULL);
         const char *strings[] = {id, value, type, hint};
-        for (int j = 0; j < 15; j++) {
+        for (int j = 0; j < 18; j++) {
             char number[32];
             const char *value = j < 4 ? strings[j] : number;
             if (j >= 4 && j < 8) snprintf(number, sizeof number, "%d", j == 4 ? button->x : j == 5 ? button->y : j == 6 ? button->w : button->h);
-            if (j >= 8) {
+            if (j >= 15) snprintf(number,sizeof number,"%lu",j == 15 ? scene->editor.color : j == 16 ? scene->editor.bg : (unsigned long)button->size);
+            if (j >= 8 && j < 15) {
                 static const int keys[] = {SEM_READONLY,SEM_DISABLED,SEM_MAXLENGTH,-1,SEM_INPUTMODE,SEM_AUTOCOMPLETE,SEM_REQUIRED};
                 value = j == 10 ? "-1" : "";
                 if (j == 11) value = !strcmp(zx_ui_input_tag(),"textarea") ? "1" : "0";
@@ -165,48 +163,52 @@ JNIEXPORT jobjectArray JNICALL Java_com_ziran_app_ZxActivity_nativeInput(JNIEnv 
 JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(JNIEnv *env, jobject self, jobject canvas) {
     (void)self; jni = env;
     if (!scene) return;
-    for (int i = 0; i < scene->nrect; i++) {
-        const AppRect *r = &scene->rect[i];
-        (*env)->CallVoidMethod(env, activity, box, canvas, r->x, r->y, r->w, r->h,
-            (jint)r->color, (jint)r->radius, (jint)r->border, (jint)r->border_color);
-    }
-    for (int i = 0; i < scene->ntext; i++) {
-        const AppText *t = &scene->text[i];
-        char *masked = t->password ? text_input_mask(t->text) : NULL;
-        jstring text = java_text(masked ? masked : t->text);
-        free(masked);
-        (*env)->CallVoidMethod(env, activity, clipped_label, canvas, text, t->x, t->y, t->size,
-            (jint)t->color, (jint)t->weight, (jint)t->italic,t->clip_x,t->clip_y,t->clip_w,t->clip_h);
-        (*env)->DeleteLocalRef(env, text);
-    }
-    for (int i = 0; i < scene->nbutton; i++) {
-        const AppButton *b = &scene->button[i];
-        if (b->kind == 3) continue;
-        (*env)->CallVoidMethod(env, activity, box, canvas, b->x, b->y, b->w, b->h,
-            (jint)b->color, (jint)b->radius, (jint)b->border, (jint)b->border_color);
-        jstring text = java_text(b->label);
-        int width = platform_text_width(b->font,b->size,b->weight,b->italic,b->label);
-        int h = platform_text_height(b->font,b->size,b->weight,b->italic);
-        (*env)->CallVoidMethod(env, activity, label, canvas, text, b->x+(b->w-width)/2,
-            b->y+(b->h-h)/2,b->size,0xe6e9ee,(jint)b->weight,(jint)b->italic);
-        (*env)->DeleteLocalRef(env, text);
-    }
-    for (int i = 0; i < scene->nimage; i++) {
-        const AppImage *image = &scene->image[i];
-        if (image->resource < 0 || (uint32_t)image->resource >= machine.program.resource_count || image->length > INT_MAX)
-            zx_error("invalid image resource");
-        if (!loaded_images[image->resource]) {
-            jbyteArray bytes = (*env)->NewByteArray(env,(jsize)image->length);
-            if (!bytes) return;
-            (*env)->SetByteArrayRegion(env,bytes,0,(jsize)image->length,(const jbyte *)image->bytes);
-            (*env)->CallVoidMethod(env,activity,register_image,(jint)image->resource,bytes);
-            (*env)->DeleteLocalRef(env,bytes);
-            if ((*env)->ExceptionCheck(env)) return;
-            loaded_images[image->resource] = 1;
+    for (int at = 0; at < scene->npaint; at++) {
+        AppPaint command = scene->paint[at];
+        int i = command.index;
+        if (command.kind == PaintRect) {
+            const AppRect *r = &scene->rect[i];
+            (*env)->CallVoidMethod(env, activity, box, canvas, r->x, r->y, r->w, r->h,
+                (jint)r->color, (jint)r->radius, (jint)r->border, (jint)r->border_color);
         }
-        (*env)->CallVoidMethod(env,activity,draw_image,canvas,(jint)image->resource,
-            image->sx,image->sy,image->sw,image->sh,image->x,image->y,image->w,image->h,image->tinted,(jint)image->tint);
-        if ((*env)->ExceptionCheck(env)) return;
+        else if (command.kind == PaintText) {
+            const AppText *t = &scene->text[i];
+            char *masked = t->password ? text_input_mask(t->text) : NULL;
+            jstring text = java_text(masked ? masked : t->text);
+            free(masked);
+            (*env)->CallVoidMethod(env, activity, clipped_label, canvas, text, t->x, t->y, t->size,
+                (jint)t->color, (jint)t->weight, (jint)t->italic,t->clip_x,t->clip_y,t->clip_w,t->clip_h);
+            (*env)->DeleteLocalRef(env, text);
+        }
+        else if (command.kind == PaintButton) {
+            const AppButton *b = &scene->button[i];
+            (*env)->CallVoidMethod(env, activity, box, canvas, b->x, b->y, b->w, b->h,
+                (jint)b->color, (jint)b->radius, (jint)b->border, (jint)b->border_color);
+            if (!b->label) continue;
+            jstring text = java_text(b->label);
+            int width = platform_text_width(b->font,b->size,b->weight,b->italic,b->label);
+            int h = platform_text_height(b->font,b->size,b->weight,b->italic);
+            (*env)->CallVoidMethod(env, activity, label, canvas, text, b->x+(b->w-width)/2,
+                b->y+(b->h-h)/2,b->size,(jint)b->foreground,(jint)b->weight,(jint)b->italic);
+            (*env)->DeleteLocalRef(env, text);
+        }
+        else if (command.kind == PaintImage) {
+            const AppImage *image = &scene->image[i];
+            if (image->resource < 0 || (uint32_t)image->resource >= machine.program.resource_count || image->length > INT_MAX)
+                zx_error("invalid image resource");
+            if (!loaded_images[image->resource]) {
+                jbyteArray bytes = (*env)->NewByteArray(env,(jsize)image->length);
+                if (!bytes) return;
+                (*env)->SetByteArrayRegion(env,bytes,0,(jsize)image->length,(const jbyte *)image->bytes);
+                (*env)->CallVoidMethod(env,activity,register_image,(jint)image->resource,bytes);
+                (*env)->DeleteLocalRef(env,bytes);
+                if ((*env)->ExceptionCheck(env)) return;
+                loaded_images[image->resource] = 1;
+            }
+            (*env)->CallVoidMethod(env,activity,draw_image,canvas,(jint)image->resource,
+                image->sx,image->sy,image->sw,image->sh,image->x,image->y,image->w,image->h,image->tinted,(jint)image->tint);
+            if ((*env)->ExceptionCheck(env)) return;
+        }
     }
     zx_collect(&machine);
 }

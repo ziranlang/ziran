@@ -589,6 +589,11 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args,
     result[32] = 0;
     return zx_utf8(r,result);
   }
+  if (id == 27) {
+    if (n) zx_error("viewport takes no arguments");
+    if (!r->viewport) zx_error("viewport host is unavailable");
+    return r->viewport(r);
+  }
   zx_error("unknown host function %d", id);
 }
 ZxFrame zx_frame(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t n) {

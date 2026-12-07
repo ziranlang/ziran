@@ -9,6 +9,7 @@ export class Runtime {
   styles: string[] = [];
   resources: any[] = [];
   root: any;
+  viewport?: () => {width:number; height:number};
   write: (text: string) => void;
   now: () => number;
   readData: (namespace: string, key: string, initial: string | number) => string | number;
@@ -52,7 +53,7 @@ export class Runtime {
     });
   }
   builtin(id) {
-    if (!Number.isInteger(id) || id < 0 || id >= 27)
+    if (!Number.isInteger(id) || id < 0 || id >= 28)
       throw Error("invalid builtin");
     if (this.builtins[id]) return this.builtins[id];
     const fn: any = (...args) => {
@@ -142,6 +143,10 @@ export class Runtime {
           const bytes = crypto.getRandomValues(new Uint8Array(16));
           return Array.from(bytes,value => value.toString(16).padStart(2,"0")).join("");
         }
+        case 27:
+          if (args.length) throw Error("viewport takes no arguments");
+          if (!this.viewport) throw Error("viewport host is unavailable");
+          return this.viewport();
         default: {
           const functions = [
             Math.floor,
@@ -483,6 +488,7 @@ function method(value, name, args) {
   throw Error("unsupported method");
 }
 export function mount(runtime, container = document.body) {
+  runtime.viewport = () => ({width:window.innerWidth,height:window.innerHeight});
   const sheet = document.createElement("style");
   sheet.textContent = runtime.styles.join("\n");
   document.head.append(sheet);
@@ -602,6 +608,7 @@ export function mount(runtime, container = document.body) {
     if (!props.checked && element instanceof HTMLInputElement) element.checked = false;
     patchChildren(element,value.children);
   };
+  window.addEventListener("resize",refresh);
   refresh();
   return refresh;
 }

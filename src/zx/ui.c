@@ -582,6 +582,7 @@ void zx_ui_update(void) {
       active->scene.editor.font = b->font; active->scene.editor.size = b->size;
       Style *input_style = &active->style[focused->style_id];
       active->scene.editor.bg = input_style->flags & STYLE_BG ? input_style->bg : 0x222222;
+      active->scene.editor.color = b->foreground;
       active->scene.editor.weight = b->weight; active->scene.editor.italic = b->italic;
       active->scene.editor.text = editor.value;
       active->scene.editor.cursor = editor.cursor; active->scene.editor.anchor = editor.anchor;
@@ -615,11 +616,18 @@ void zx_ui_update(void) {
     zx_error("cannot apply UI scene");
   platform_redraw(&active->scene);
 }
+static ZxValue ui_viewport(ZxRuntime *r) {
+  ZxValue keys[] = {zx_utf8(r,"width"),zx_utf8(r,"height")};
+  ZxValue values[] = {zx_number(viewport_w > 0 ? viewport_w : active->scene.w),
+                     zx_number(viewport_h > 0 ? viewport_h : active->scene.h)};
+  return zx_object(r,keys,values,2);
+}
 void zx_ui_open(ZxRuntime *r) {
   runtime = r;
   active = calloc(1, sizeof *active);
   if (!active)
     zx_error("out of memory");
+  r->viewport = ui_viewport;
   refresh();
   if (!platform_open(&active->scene))
     zx_error("cannot open UI platform");
@@ -680,6 +688,7 @@ void zx_ui_close(void) {
   clear();
   free(active);
   active = NULL;
+  runtime->viewport = NULL;
   runtime = NULL;
   free(paste_target); paste_target = NULL;
   free(editor_display); editor_display = NULL;
@@ -693,6 +702,7 @@ int zx_ui_run(ZxRuntime *r) {
     unsigned long key = 0;
     int event = platform_poll(1000, &x, &y, &key, NULL, 0);
     if (event & PlatformQuit) break;
+    if (event & PlatformResize) zx_ui_resize(x,y);
     if (event & PlatformExpose) platform_redraw(&active->scene);
     if (event & PlatformKey) {
       if (key == 0xff55 || key == 0xff56) zx_ui_scroll((key == 0xff55 ? -1 : 1)*active->scene.h*4/5);

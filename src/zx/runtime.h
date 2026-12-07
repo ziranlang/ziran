@@ -11,7 +11,7 @@ typedef struct ZxRoots ZxRoots;
 typedef struct ZxFunction ZxFunction;
 typedef struct ZxModule ZxModule;
 typedef struct ZxProgram ZxProgram;
-enum { ZX_BUILTIN_COUNT = 27 };
+enum { ZX_BUILTIN_COUNT = 28 };
 enum {
   ZX_VOID,
   ZX_NUMBER,
@@ -101,6 +101,7 @@ struct ZxRuntime {
   void *data_host;
   ZxValue (*read_document)(ZxRuntime *, const char *, const char *);
   int (*write_document)(ZxRuntime *, const char *, const char *, const char *, size_t);
+  ZxValue (*viewport)(ZxRuntime *);
 };
 _Noreturn void zx_error(const char *, ...);
 ZxValue zx_void(void);

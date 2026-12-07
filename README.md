@@ -64,7 +64,9 @@ Habits is an independent Git repository with its original history, rather than
 a submodule. Its own strict TypeScript project supplies editor diagnostics.
 The port now uses the original v1 records, canonical commit receipts and revision
 checks in an atomic local document. It imports the early scalar prototype once;
-the original account databases and encrypted sync are still being ported.
+optional account storage now stages complete downloads and reconciles incoming
+records atomically; original account database migration, login and encrypted
+transport are still being ported.
 Language selection is saved with app data. Native text needs fonts covering the
 selected language, such as Noto Sans CJK.
 

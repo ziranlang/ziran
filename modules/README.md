@@ -14,12 +14,12 @@ They do not depend on Habits. UI components use the optional UI host.
 | `icons/` | All 127 Kryon icons, original binary sheets and stable IDs |
 | `json/` | Own-field object copying, recursive document merging and RFC 7396 merge patch |
 | `storage/` | Namespaced documents and immutable account/server scopes |
-| `sync/` | Optional durable outbox with coalescing and sequence acknowledgements |
+| `sync/` | Optional outbox with sequence acknowledgements and complete-download inbox staging |
 | `statistics/` | Bounded sample windows, integer hundredths and circular-series cuts |
 | `text/` | ASCII trimming, case comparison, strict integer parsing and UTF-8 byte lengths |
 | `time/` | Gregorian arithmetic, month grids, clocks, local wall-time conversion and portable UTC text |
 | `ui/` | Optional controlled dialogs, fixed-height virtual lists, visible-row calculations and numbered grids |
-| `records/` | Small immutable-array helpers |
+| `records/` | Immutable-array helpers and stable lexicographic ordering |
 | `counter/`, `math/` | Example reusable components and functions |
 
 `JSON.parse`, `JSON.stringify`, `parseJson`, clocks, randomness and storage
@@ -36,6 +36,16 @@ repeated edits coalesce, and acknowledging an earlier sequence leaves the newer
 edit queued. Payloads are opaque strings. Applications own payload schemas,
 remote conflict rules, encryption and when a server response permits an
 acknowledgement. The module does not connect to a server or run a background task.
+
+`sync/inbox.ts` stages paginated downloads in memory until the final page. It
+checks cursor continuity and version progression, rejects cursor cycles and
+coalesces repeated collection/ID pairs. Its snapshots own their data. There is no
+fixed record limit. Applications validate their page format and apply the complete
+snapshot with records, acknowledgements and the server version in one atomic write.
+
+`records/order.ts` returns positions in stable lexicographic order without
+changing the input keys. Applications can sort rows without comparator callbacks
+or a dependency on a database or UI host.
 
 `time/utc.ts` formats and parses canonical UTC timestamps using exact integer Unix
 milliseconds, including dates before 1970 and after 2038. It uses Gregorian

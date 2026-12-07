@@ -384,6 +384,8 @@ static int node_visible(Bundle *b, int idx) {
     Node *n = &b->node[idx];
     Style *st = &b->style[n->style_id];
 
+    if (n->dialog_open && b->overlay_root != idx+1) return 0;
+
     if ((st->flags & STYLE_DISPLAY) && st->display == STYLE_DISPLAY_NONE)
         return 0;
     return !(n->when_len &&
@@ -620,6 +622,7 @@ static int layout_node(Bundle *b, int idx, int x, int y, int avail,
     unsigned long color;
     int bx, by, bw, cx, cy, cw;
     int bgrect = -1;
+    if (n->dialog_open && b->overlay_root != idx+1) return y;
     int radius = (st->flags & STYLE_RADIUS) ? st->radius : 0;
     int border = (st->flags & STYLE_BORDER) ? st->border : 0;
     unsigned long border_color = (st->flags & STYLE_BORDER_COLOR) ? st->border_color : 0;
@@ -950,4 +953,29 @@ void bundle_layout_all(Bundle *b) {
     for (int i = 0; i < b->nrootkids; i++)
         y = layout_node(b, b->rootkids[i], 0, y, b->scene.w, 0xFFFFFF, 16,
                         0, 0, 0);
+}
+
+int bundle_layout_overlay(Bundle *b, int index, int *scroll, int document_scroll, int focus) {
+    Node *n=&b->node[index];Style *style=&b->style[n->style_id],saved=*style;
+    int available=b->scene.w>32?b->scene.w-32:1;
+    int width=resolve_width(style,available,0);
+    if(width>available) width=available;
+    style->flags|=STYLE_WIDTH;style->width_mode=STYLE_PX;style->width=width;
+    b->overlay_root=index+1;
+    Mark mark=scene_mark(b);
+    layout_node(b,index,0,0,available,0x0b0b0b,14,0,0,0);
+    int maximum=n->h+32>b->scene.h?n->h+32-b->scene.h:0;
+    int top=maximum?16:(b->scene.h-n->h)/2;
+    if(focus>=0 && maximum) {
+        Node *control=&b->node[focus];
+        if(control->y+top-*scroll<16) *scroll=control->y+top-16;
+        if(control->y+control->h+top-*scroll>b->scene.h-16) *scroll=control->y+control->h+top-b->scene.h+16;
+    }
+    if(*scroll<0) *scroll=0;
+    if(*scroll>maximum) *scroll=maximum;
+    int dx=(b->scene.w-n->w)/2-n->x;
+    int dy=top-n->y-*scroll+document_scroll;
+    scene_shift(b,mark,scene_mark(b),dx,dy);shift_nodes(b,index,dx,dy);
+    *style=saved;b->overlay_root=0;
+    return maximum;
 }

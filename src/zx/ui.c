@@ -5,11 +5,12 @@
 #include "../bundle_internal.h"
 #include "../elements.h"
 #include "../platform.h"
-#include "runtime.h"
+#include "ui.h"
 #include "../ui/text_input.h"
 #include "../ui/text_layout.h"
 #include "../ui/select.h"
 #include "../ui/bounds.h"
+#include "../ui/dialog.h"
 #include <stdint.h>
 #include <math.h>
 #include <stdarg.h>
@@ -28,6 +29,7 @@ static char *focused_input;
 static TextInput editor;
 static SelectMenu dropdown;
 static UiBounds measurements;
+static DialogState dialogs;
 static int selecting;
 static char *paste_target;
 static char *editor_display;
@@ -107,7 +109,7 @@ void bundle_run_handler(Bundle *b, int event, int arg) {
   (void)b;
   (void)arg;
   for (int i = 0; i < active->nnode; i++)
-    if (active->node[i].event == event && (node_flag(&active->node[i],SEM_DISABLED) || node_flag(&active->node[i],SEM_ARIA_DISABLED))) return;
+    if (active->node[i].event == event && (!ui_dialog_allows(active,i) || node_flag(&active->node[i],SEM_DISABLED) || node_flag(&active->node[i],SEM_ARIA_DISABLED))) return;
   if (event >= 0 && (size_t)event < events.heap->length)
     zx_call(runtime, events.heap->items[event], NULL, 0);
 }
@@ -263,6 +265,7 @@ static void build_inner(ZxValue *root, Node *parent, int depth, const CssNode *c
   if (when.type != ZX_VOID && !zx_truth(when))
     return;
   char *name = text(tag);
+  if (!strcmp(name,"dialog") && !zx_truth(evaluate(get(props,"open")))) {free(name);return;}
   if (!strcmp(name, "window")) {
     if (parent)
       zx_error("nested windows are unsupported");
@@ -292,8 +295,9 @@ static void build_inner(ZxValue *root, Node *parent, int depth, const CssNode *c
   Node *node = &active->node[id];
   memset(node, 0, sizeof *node);
   node->text = strdup("");
-  node->event = node->drag_event = node->drop_event = node->input_event = node->change_event =
+  node->event = node->drag_event = node->drop_event = node->input_event = node->change_event = node->cancel_event =
       0xffff;
+  node->arg=id;
   node->value_slot = -1;
   node->tag = 0;
   for (size_t i = 0; i < sizeof tags / sizeof *tags; i++)
@@ -344,15 +348,21 @@ static void build_inner(ZxValue *root, Node *parent, int depth, const CssNode *c
       *crop[i] = (int)v.number;
     }
   }
-  if ((!strcmp(tags[node->tag - 1], "input") || !strcmp(tags[node->tag - 1], "textarea") || !strcmp(tags[node->tag - 1], "select")) && id_prop.type == ZX_VOID) {
+  node->dialog_open=!strcmp(tags[node->tag-1],"dialog");
+  if ((!strcmp(tags[node->tag - 1], "input") || !strcmp(tags[node->tag - 1], "textarea") || !strcmp(tags[node->tag - 1], "select") || !strcmp(tags[node->tag-1],"button") || node->dialog_open) && id_prop.type == ZX_VOID) {
     char generated[48];
-    snprintf(generated,sizeof generated,"ziran-input-%d",id);
+    snprintf(generated,sizeof generated,"ziran-control-%d",id);
     sem(node,SEM_ID,zx_utf8(runtime,generated));
   }
   ZxValue click = get(props, "onClick");
   if (click.type == ZX_FUNCTION) {
     node->event = (int)events.heap->length;
     zx_set(runtime, events, zx_number((double)events.heap->length), click);
+  }
+  ZxValue cancel=get(props,"onCancel");
+  if(cancel.type==ZX_FUNCTION) {
+    node->cancel_event=(int)events.heap->length;
+    zx_set(runtime,events,zx_number((double)events.heap->length),cancel);
   }
   ZxValue input = get(props, "onInput");
   if (input.type == ZX_FUNCTION) {
@@ -470,6 +480,15 @@ static void focus_input(int index) {
   }
 }
 static void input_tab(int backwards) {
+  if(active->modal_root) {
+    int index=ui_dialog_tab(&dialogs,active,backwards);
+    focus_input(-1);free(dropdown.id);dropdown.id=NULL;dropdown.open=0;
+    if(index>=0) {
+      if(select_tag(&active->node[index],"select")) select_focus(&dropdown,active,index,0);
+      else if(select_tag(&active->node[index],"input") || select_tag(&active->node[index],"textarea")) focus_input(index);
+    }
+    return;
+  }
   int current = -1;
   Node *node = input_node();
   if (node) current = (int)(node - active->node);
@@ -607,6 +626,13 @@ void zx_ui_update(void) {
     refresh();
     if (viewport_w > 0) active->scene.w = viewport_w;
     if (viewport_h > 0) active->scene.h = viewport_h;
+    if(ui_dialog_sync(&dialogs,active)) {
+      reveal_focus=1;
+      int index=ui_dialog_focused(&dialogs,active);
+      focus_input(-1);free(dropdown.id);dropdown.id=NULL;dropdown.open=0;
+      if(index>=0 && (select_tag(&active->node[index],"input") || select_tag(&active->node[index],"textarea"))) focus_input(index);
+      else if(index>=0 && select_tag(&active->node[index],"select")) select_focus(&dropdown,active,index,0);
+    }
     bundle_layout_all(active);
     const char *id = active->nrootkids ? node_string(&active->node[active->rootkids[0]],SEM_ID) : "";
     if (!document_id || strcmp(document_id,id)) {
@@ -622,13 +648,15 @@ void zx_ui_update(void) {
     Node *focused = input_node();
     int select_index=select_focused(&dropdown,active);
     Node *reveal=focused ? focused : select_index>=0 ? &active->node[select_index] : NULL;
-    if (reveal && reveal_focus) {
+    if (reveal && reveal_focus && !active->modal_root) {
       if (reveal->y < scroll_y) scroll_y = reveal->y;
       if (reveal->y+reveal->h > scroll_y+active->scene.h) scroll_y = reveal->y+reveal->h-active->scene.h;
     }
+    int reveal_dialog=reveal_focus && active->modal_root;
     reveal_focus = 0;
     if (scroll_y < 0) scroll_y = 0;
     if (scroll_y > scroll_max) scroll_y = scroll_max;
+    ui_dialog_layout(&dialogs,active,scroll_y,reveal_dialog);
     if (!ui_bounds_commit(&measurements,active,scroll_y)) break;
     if (pass == 7) zx_error("measured UI layout did not settle");
   }
@@ -698,6 +726,7 @@ void zx_ui_update(void) {
     }
   } else if (focused_input) focus_input(-1);
   select_paint(&dropdown,active);
+  ui_dialog_focus_paint(&dialogs,active);
   if (platform_apply(&active->scene) < 0)
     zx_error("cannot apply UI scene");
   platform_redraw(&active->scene);
@@ -729,6 +758,7 @@ void zx_ui_open(ZxRuntime *r) {
 }
 void zx_ui_scroll(int pixels) {
   if (select_scroll(&dropdown,pixels)) {zx_ui_update();return;}
+  if (ui_dialog_scroll(&dialogs,pixels)) {zx_ui_update();return;}
   double next = (double)scroll_y+pixels;
   scroll_y = next < 0 ? 0 : next > scroll_max ? scroll_max : (int)next;
   zx_ui_update();
@@ -773,10 +803,20 @@ static void select_commit(int option) {
   runtime->roots=scope.parent;
 }
 int zx_ui_dismiss(void) {
-  if (!dropdown.open) return 0;
-  dropdown.open=0;zx_ui_update();return 1;
+  if (dropdown.open) {dropdown.open=0;zx_ui_update();return 1;}
+  if (!active->modal_root) return 0;
+  int event=active->node[active->modal_root-1].cancel_event;
+  if(event!=0xffff) zx_call(runtime,events.heap->items[event],NULL,0);
+  zx_ui_update();return 1;
 }
 void zx_ui_key(unsigned long key,const char *text) {
+  if(key==0xff1b && zx_ui_dismiss()) return;
+  if(active->modal_root && !dropdown.open && (key==0xff0d || key==' ')) {
+    int index=ui_dialog_focused(&dialogs,active);
+    if(index>=0 && select_tag(&active->node[index],"button")) {
+      Node *n=&active->node[index];zx_ui_click(n->x+n->w/2,n->y+n->h/2);return;
+    }
+  }
   int option=-1,result=select_key(&dropdown,active,key,platform_modifiers() & (PlatformControl|PlatformAlt) ? "" : text,&option);
   if (result==2) select_commit(option);
   if (!result) {
@@ -792,6 +832,9 @@ void zx_ui_click(int x, int y) {
   for (int i = active->scene.nbutton - 1; i >= 0; i--) {
     AppButton *b = &active->scene.button[i];
     if (x < b->x || y < b->y || x >= b->x + b->w || y >= b->y + b->h) continue;
+    if(!ui_dialog_allows(active,b->arg)) continue;
+    if(node_flag(&active->node[b->arg],SEM_DISABLED) || node_flag(&active->node[b->arg],SEM_ARIA_DISABLED)) return;
+    ui_dialog_focus(&dialogs,active,b->arg,0);
     free(dropdown.id);dropdown.id=NULL;dropdown.open=0;
     if (b->kind == 4) {
       if (node_flag(&active->node[b->arg],SEM_DISABLED)) return;
@@ -814,6 +857,7 @@ void zx_ui_click(int x, int y) {
 void zx_ui_close(void) {
   platform_close();
   select_dispose(&dropdown);
+  ui_dialog_dispose(&dialogs);
   focus_input(-1);
   clear();
   free(active);

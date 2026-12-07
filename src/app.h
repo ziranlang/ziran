@@ -8,7 +8,7 @@
 #define MAX_IMAGE 512
 #define MAX_PAINT (MAX_TEXT + MAX_BUTTON + MAX_RECT + MAX_IMAGE)
 
-enum { PaintRect, PaintText, PaintButton, PaintImage };
+enum { PaintRect, PaintText, PaintButton, PaintImage, PaintBackdrop };
 typedef struct { int kind, index; } AppPaint;
 
 typedef struct {

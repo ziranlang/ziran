@@ -439,7 +439,11 @@ platform_redraw(const App *a)
     for (int at = 0; at < a->npaint; at++) {
         AppPaint command = a->paint[at];
         int i = command.index;
-        if (command.kind == PaintRect) {
+        if (command.kind == PaintBackdrop) {
+            XRenderColor color={0,0,0,(unsigned short)(i*257)};
+            XRenderFillRectangle(x11.d,PictOpOver,XftDrawPicture(x11.draw),&color,0,0,a->w,a->h);
+        }
+        else if (command.kind == PaintRect) {
             const AppRect *r = &a->rect[i];
             if (x11.rects[i]) {
                 XSetForeground(x11.d, x11.gc, x11.rects[i]);

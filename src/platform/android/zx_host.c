@@ -17,6 +17,7 @@ static jclass activity_class;
 static const App *scene;
 static jmethodID measure, height, invalidate, box, label, clipped_label;
 static jmethodID register_image, draw_image;
+static jmethodID backdrop;
 static unsigned char *loaded_images;
 void zx_data_prepare(ZxRuntime *);
 void zx_host_prepare(ZxRuntime *);
@@ -71,6 +72,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStart(JNIEnv *env, jo
     clipped_label = (*env)->GetMethodID(env, activity_class, "drawClippedLabel", "(Landroid/graphics/Canvas;Ljava/lang/String;IIIIIIIIII)V");
     register_image = (*env)->GetMethodID(env, activity_class, "registerImage", "(I[B)V");
     draw_image = (*env)->GetMethodID(env, activity_class, "drawImage", "(Landroid/graphics/Canvas;IIIIIIIIIII)V");
+    backdrop = (*env)->GetMethodID(env,activity_class,"drawBackdrop","(Landroid/graphics/Canvas;I)V");
     const char *root = (*env)->GetStringUTFChars(env, directory, NULL);
     setenv("XDG_DATA_HOME", root, 1);
     (*env)->ReleaseStringUTFChars(env, directory, root);
@@ -171,7 +173,10 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(JNIEnv *env, job
     for (int at = 0; at < scene->npaint; at++) {
         AppPaint command = scene->paint[at];
         int i = command.index;
-        if (command.kind == PaintRect) {
+        if (command.kind == PaintBackdrop) {
+            (*env)->CallVoidMethod(env,activity,backdrop,canvas,i);
+        }
+        else if (command.kind == PaintRect) {
             const AppRect *r = &scene->rect[i];
             (*env)->CallVoidMethod(env, activity, box, canvas, r->x, r->y, r->w, r->h,
                 (jint)r->color, (jint)r->radius, (jint)r->border, (jint)r->border_color);

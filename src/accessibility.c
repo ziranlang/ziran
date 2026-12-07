@@ -90,6 +90,7 @@ static const char *default_role(const Node *n) {
     if (!strcmp(tag, "meter")) return "meter";
     if (!strcmp(tag, "nav")) return "navigation";
     if (!strcmp(tag, "main")) return "main";
+    if (!strcmp(tag, "dialog")) return "dialog";
     return "group";
 }
 
@@ -297,7 +298,8 @@ int a11y_build(Bundle *b) {
     tree[0].role = "window";
     tree[0].name = b->scene.title;
     tree[0].flags = A11Y_FOCUSED | A11Y_FOCUSABLE;
-    for (int i = 0; i < b->nrootkids; i++)
+    if (b->modal_root) build_node(b,b->modal_root-1,0,0,0,b->scene.w,b->scene.h);
+    else for (int i = 0; i < b->nrootkids; i++)
         build_node(b, b->rootkids[i], 0, 0, 0, b->scene.w, b->scene.h);
 
     /* ARIA labelledby overrides element content; native labels provide the

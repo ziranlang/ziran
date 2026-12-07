@@ -25,3 +25,24 @@ scene limits still apply to the visible rows and spacer blocks.
 `gridRows(items, columns)` groups numbered choices into rows, preserving order.
 Pass a positive integer column count. It has no host dependency and is shared
 by the Habits color, habit-icon and reward-icon pickers.
+
+`Dialog` is a controlled modal in the optional UI host. Give it a stable unique
+ID, bindings for `open`, `label` and `width`, and an `onCancel` action that updates
+application state. Its children remain ordinary TSX controls:
+
+```tsx
+<Dialog id="confirm" open={()=>confirm.value} label={()=>"Confirm"}
+  width={()=>360} onCancel={()=>{confirm.value=false;}}>
+  <h2>Confirm</h2>
+  <button autoFocus={true} onClick={()=>{confirm.value=false;}}>Cancel</button>
+</Dialog>
+```
+
+The host centers dialogs independently of document scrolling, blocks background
+input and scrolling, limits keyboard focus to the active dialog, and restores
+focus and document position when it closes. Escape and Android Back request
+cancellation; outside presses are consumed. Tall content scrolls within the
+viewport. Nested dialogs return to their parent. Native accessibility exposes
+only the active modal subtree. The browser uses the HTML dialog top layer.
+The underlying intrinsic is `<dialog open={...} onCancel={...}>`; handlers take
+no arguments, and the application owns the open state.

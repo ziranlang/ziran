@@ -108,6 +108,7 @@ public final class ZxActivity extends Activity {
         paint.setTypeface(Typeface.create("sans-serif", (weight != 0 ? Typeface.BOLD : 0)
                 | (italic != 0 ? Typeface.ITALIC : 0)));
     }
+    public void drawBackdrop(Canvas canvas,int alpha) {canvas.drawColor(alpha << 24);}
     public int measure(String text, int size, int weight, int italic) {
         font(size, weight, italic);
         return (int)Math.ceil(paint.measureText(text));

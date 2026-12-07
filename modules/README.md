@@ -13,7 +13,7 @@ They do not depend on Habits. UI components use the optional UI host.
 | `storage/` | Namespaced host document interface |
 | `text/` | ASCII trimming, case comparison, strict integer parsing and UTF-8 byte lengths |
 | `time/` | Gregorian arithmetic, month grids, clocks and local wall-time conversion |
-| `ui/` | Optional fixed-height virtual lists, visible-row calculations and numbered grids |
+| `ui/` | Optional controlled dialogs, fixed-height virtual lists, visible-row calculations and numbered grids |
 | `records/` | Small immutable-array helpers |
 | `counter/`, `math/` | Example reusable components and functions |
 

@@ -101,6 +101,7 @@ try {
           "src/ui/text_layout.c",
           "src/ui/select.c",
           "src/ui/bounds.c",
+          "src/ui/dialog.c",
           "src/platform/x11/text_field.c",
           "src/layout.c",
           "src/accessibility.c",
@@ -111,7 +112,7 @@ try {
           "src/platform/posix/data.c",
           "src/module.c",
         );
-        const packages = ["xft"];
+        const packages = ["xft","xrender"];
         if (p.resources?.some(resource => resource.mime.startsWith("image/"))) {
           sources.push("src/platform/x11/images.c");
           packages.push("libpng","libwebp","xrender");
@@ -164,11 +165,13 @@ export function buildWeb(program, output) {
     ["src/zx/format.ts", "format.js"],
     ["src/platform/web/runtime.ts", "runtime.js"],
     ["src/platform/web/images.ts", "images.js"],
+    ["src/platform/web/dialog.ts", "dialog.js"],
   ]) {
     const text = fs
       .readFileSync(path.join(root, source), "utf8")
       .replace('"../../zx/format.ts"', '"./format.js"')
-      .replace('"./images.ts"', '"./images.js"');
+      .replace('"./images.ts"', '"./images.js"')
+      .replace('"./dialog.ts"', '"./dialog.js"');
     const js = ts.transpileModule(text, {
       compilerOptions: {
         target: ts.ScriptTarget.ES2022,

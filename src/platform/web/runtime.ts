@@ -1,5 +1,6 @@
 import { OP, type ZxProgram } from "../../zx/format.ts";
 import { imagePainter } from "./images.ts";
+import { dialogHost } from "./dialog.ts";
 export class Runtime {
   program: ZxProgram;
   globals: any[][];
@@ -512,6 +513,8 @@ export function mount(runtime, container = document.body) {
   const handlers = new WeakMap<Element, Map<string, { current: Function; listener: EventListener }>>();
   const composing = new WeakSet<Element>();
   let windowElement: HTMLElement | undefined, documentId: string | undefined;
+  const syncDialogs=dialogHost();
+  let wantedDialogs:HTMLDialogElement[]=[];
   const normalize = (value, result: any[] = []) => {
     value = evaluate(value);
     if (Array.isArray(value)) for (const child of value) normalize(child, result);
@@ -520,6 +523,7 @@ export function mount(runtime, container = document.body) {
         if (typeof value.tag !== "string" || !value.props || !Array.isArray(value.children))
           throw Error("UI expression returned an ordinary object");
         if (value.props.when !== undefined && !evaluate(value.props.when)) return result;
+        if (value.tag === "dialog" && !evaluate(value.props.open)) return result;
       }
       result.push(value);
     }
@@ -535,6 +539,7 @@ export function mount(runtime, container = document.body) {
     const start = focused?.selectionStart, end = focused?.selectionEnd;
     for (let pass=0;;pass++) {
       measurements.clear();
+      wantedDialogs=[];
       patchChildren(container, runtime.root);
       const id = (windowElement?.firstElementChild ?? container.firstElementChild)?.id ?? "";
       if (id !== documentId) {documentId=id;window.scrollTo(0,0);}
@@ -547,7 +552,8 @@ export function mount(runtime, container = document.body) {
       if (!changed) break;
       if (pass===7) throw Error("measured UI layout did not settle");
     }
-    if (focused?.isConnected && document.activeElement !== focused) {
+    const modal=syncDialogs(wantedDialogs);
+    if (focused?.isConnected && document.activeElement !== focused && (!modal || modal.contains(focused))) {
       focused.focus();
       if (typeof start === "number") focused.setSelectionRange(start,end);
     }
@@ -589,6 +595,7 @@ export function mount(runtime, container = document.body) {
       if (!(name in props)) { element.removeEventListener(name.slice(2).toLowerCase(), registered.listener); listeners.delete(name); }
     for (const [name, raw] of Object.entries(props)) {
       if (["when","children","w","h","key"].includes(name)) continue;
+      if (value.tag === "dialog" && name === "open") continue;
       if (value.tag === "img" && ["src","srcX","srcY","srcWidth","srcHeight","imageColor","alt"].includes(name)) continue;
       if (name.startsWith("on")) {
         if (typeof raw !== "function") throw Error("event handler must be a function");
@@ -597,6 +604,7 @@ export function mount(runtime, container = document.body) {
         else {
           const registered = { current: raw, listener: null as EventListener };
           registered.listener = (event) => {
+            if (name === "onCancel") event.preventDefault();
             if (name === "onInput" && (composing.has(element) || (event as InputEvent).isComposing)) return;
             if (name === "onInput" || name === "onChange") registered.current((element as HTMLInputElement).value);
             else registered.current();
@@ -633,6 +641,7 @@ export function mount(runtime, container = document.body) {
     }
     if (style) { if (element.style.cssText !== style) element.style.cssText = style; attributes.add("style"); }
     if (value.tag === "img") for (const name of ["width","height","role","aria-label"]) attributes.add(name);
+    if(value.tag === "dialog") attributes.add("open");
     for (const name of element.getAttributeNames()) if (!attributes.has(name)) element.removeAttribute(name);
     if (value.tag === "img") {
       element.setAttribute("role","img");
@@ -640,6 +649,7 @@ export function mount(runtime, container = document.body) {
       paintImage(element as HTMLCanvasElement,props,evaluate);
     }
     if (!props.checked && element instanceof HTMLInputElement) element.checked = false;
+    if(value.tag === "dialog") wantedDialogs.push(element as HTMLDialogElement);
     patchChildren(element,value.children);
     // Options must exist before a controlled select value can be resolved.
     if (value.tag === "select") {

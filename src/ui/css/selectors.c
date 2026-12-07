@@ -20,7 +20,7 @@ unsigned css_pseudo(const char *name,size_t length) {
     static const struct {const char *name;unsigned bit;} pseudos[]={
         {"hover",CSS_HOVER},{"active",CSS_ACTIVE},{"focus",CSS_FOCUS},
         {"focus-visible",CSS_FOCUS_VISIBLE},{"disabled",CSS_DISABLED},
-        {"enabled",CSS_ENABLED},{"checked",CSS_CHECKED},{"focus-within",CSS_FOCUS_WITHIN}};
+        {"enabled",CSS_ENABLED},{"checked",CSS_CHECKED},{"focus-within",CSS_FOCUS_WITHIN},{"indeterminate",CSS_INDETERMINATE}};
     for(size_t i=0;i<sizeof pseudos/sizeof *pseudos;i++)
         if(strlen(pseudos[i].name)==length && !strncmp(name,pseudos[i].name,length)) return pseudos[i].bit;
     return 0;

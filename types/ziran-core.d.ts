@@ -93,6 +93,8 @@ declare namespace JSX {
     type:"checkbox"|"radio";
     checked?:boolean;
     defaultChecked?:boolean;
+    /** Controlled checkbox DOM property; independent of checkedness. */
+    indeterminate?:boolean;
     onInput?:(value:boolean)=>void;
     onChange?:(value:boolean)=>void;
   }

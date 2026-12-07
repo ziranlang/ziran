@@ -15,7 +15,8 @@ enum {
     A11Y_CLICKABLE = 1 << 8,
     A11Y_LIVE = 1 << 9
     ,A11Y_EXPANDABLE = 1 << 10,
-    A11Y_RANGE = 1 << 11
+    A11Y_RANGE = 1 << 11,
+    A11Y_MIXED = 1 << 12
 };
 
 typedef struct {

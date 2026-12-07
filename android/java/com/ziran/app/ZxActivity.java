@@ -389,7 +389,7 @@ public final class ZxActivity extends Activity {
                 }
                 info.setCheckable(role.equals("checkbox") || role.equals("radio") || role.equals("switch") || role.equals("menuitemcheckbox") || role.equals("menuitemradio"));
                 info.setCanOpenPopup(!data[12].isEmpty() && !data[12].equals("false"));
-                info.setChecked((flags & 2) != 0);
+                CheckedState.apply(info,flags);
                 info.setSelected((flags & 8) != 0);
                 info.setClickable((flags & 256) != 0 || role.equals("textbox"));
                 info.setFocusable((flags & 128) != 0);

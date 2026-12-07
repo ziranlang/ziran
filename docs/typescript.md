@@ -142,6 +142,14 @@ measurements use DOM rectangles and refresh measured bindings when scrolling.
 The shared [virtual list](../modules/ui/README.md) uses these measurements to
 keep long, fixed-height lists within the native scene's node limit.
 
+Checkbox inputs accept an `indeterminate` boolean binding for their independent
+mixed visual state. This is the HTML DOM property, not a content attribute.
+It does not change boolean `checked` or boolean input/change payloads. The app
+owns the binding; an activation's refresh applies its current value. Removing
+the property resets it to false. Native checkbox CSS supports `:indeterminate`
+and native accessibility exposes mixed state. Other HTML meanings of that
+selector remain unimplemented.
+
 `focus(id)` requests keyboard focus after an event's state changes have updated
 the view, including newly created controls. Missing, hidden, disabled and
 background modal targets do not receive focus. It requires the optional UI

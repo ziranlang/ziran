@@ -43,7 +43,8 @@ void zx_load(ZxRuntime *r, const unsigned char *bytes, size_t size) {
   if (size < 8 || memcmp(bytes, "ZX02", 4))
     zx_error("not a current ZX image");
   in.at = 4;
-  if (word(&in) != 1)
+  uint32_t version = word(&in);
+  if (version != 1 && version != 2)
     zx_error("unsupported ZX version");
   ZxProgram *p = &r->program;
   p->string_count = count(&in);
@@ -138,6 +139,28 @@ void zx_load(ZxRuntime *r, const unsigned char *bytes, size_t size) {
   p->root = word(&in);
   p->entry = (int32_t)word(&in);
   p->view = (int32_t)word(&in);
+  if (version >= 2) {
+    p->resource_count = count(&in);
+    p->resources = alloc(p->resource_count,sizeof *p->resources);
+    for (uint32_t i = 0; i < p->resource_count; i++) {
+      ZxResource *resource = &p->resources[i];
+      uint32_t length = count(&in);
+      if (!length || memchr(in.data+in.at,0,length)) zx_error("invalid resource MIME type");
+      int slash = 0;
+      for (uint32_t j = 0; j < length; j++) {
+        unsigned char c = in.data[in.at+j];
+        if (c == '/' && j && j+1 < length && !slash) slash = 1;
+        else if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '.' || c == '+' || c == '-'))
+          zx_error("invalid resource MIME type");
+      }
+      if (!slash) zx_error("invalid resource MIME type");
+      resource->mime = alloc((size_t)length+1,1);
+      memcpy(resource->mime,in.data+in.at,length);in.at += length;
+      resource->length = count(&in);
+      resource->bytes = alloc(resource->length,1);
+      memcpy(resource->bytes,in.data+in.at,resource->length);in.at += resource->length;
+    }
+  }
   if (p->root >= p->module_count || p->entry < -1 || p->view < -1 ||
       (p->entry >= 0 && (uint32_t)p->entry >= p->modules[p->root].slots) ||
       (p->view >= 0 && (uint32_t)p->view >= p->modules[p->root].slots) ||

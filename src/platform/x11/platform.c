@@ -13,10 +13,17 @@
 
 #include "platform.h"
 #include "clipboard.h"
+#include "images.h"
 #include "../../ui/text_input.h"
 
 #define MAX_FONTS 16
 #define MAX_COLORS 256
+
+static void (*draw_image)(Display *,Window,const AppImage *);
+static void (*close_images)(Display *);
+void x11_image_host(void (*draw)(Display *,Window,const AppImage *),void (*close)(Display *)) {
+    draw_image = draw; close_images = close;
+}
 
 typedef struct {
     unsigned long rgb;
@@ -478,6 +485,8 @@ platform_redraw(const App *a)
                               (int)strlen(b->label));
         }
     }
+    if (a->nimage && !draw_image) die_x11("image renderer module is unavailable");
+    for (int i = 0; i < a->nimage; i++) draw_image(x11.d,x11.win,&a->image[i]);
     if (a->editor.visible) {
         const char *value = a->editor.text;
         XftFont *font = resolve_font(a->editor.font,a->editor.size,a->editor.weight,a->editor.italic);
@@ -607,6 +616,7 @@ platform_close(void)
 {
     if (!x11.d) return;
     x11_clipboard_close();
+    if (close_images) close_images(x11.d);
     free(x11.committed_text);
     for (int i = 0; i < x11.nxfont; i++)
         if (x11.xfonts[i]) XftFontClose(x11.d, x11.xfonts[i]);

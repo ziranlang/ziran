@@ -22,6 +22,7 @@ export interface ZxFunction {
   code: number[][];
 }
 export interface ZxProgram {
+  resources?: {mime:string; bytes:Uint8Array}[];
   strings: string[];
   modules: ZxModule[];
   functions: ZxFunction[];
@@ -58,11 +59,14 @@ export const schema: [string, number, number][] = [
   ["CELL_LOCAL", 26, 2],
   ["CELL_CAPTURE", 27, 2],
   ["LOCAL_NEW", 28, 2],
+  ["RESOURCE", 29, 2],
 ];
 export const OP = Object.fromEntries(schema.map(([name, id]) => [name, id]));
 const byId = new Map(schema.map((x) => [x[1], x]));
 export function validate(p: ZxProgram): ZxProgram {
   const uint = (x) => Number.isInteger(x) && x >= 0 && x <= 0xffffffff;
+  for (const resource of p.resources ?? [])
+    if (typeof resource.mime !== "string" || !/^[a-z0-9.+-]+\/[a-z0-9.+-]+$/.test(resource.mime) || !(resource.bytes instanceof Uint8Array)) throw Error("invalid binary resource");
   if (!p.modules.length || !uint(p.root) || p.root >= p.modules.length)
     throw Error("invalid root module");
   for (const m of p.modules) {
@@ -100,6 +104,7 @@ export function validate(p: ZxProgram): ZxProgram {
       )
         throw Error("invalid operands");
       if (op[0] === OP.OBJECT && !(n & 1)) throw Error("invalid object");
+      if (op[0] === OP.RESOURCE && op[2] >= (p.resources?.length ?? 0)) throw Error("invalid resource reference");
       if (
         (op[0] === OP.JUMP && op[1] >= f.code.length) ||
         (op[0] === OP.BRANCH && op[2] >= f.code.length)
@@ -125,7 +130,7 @@ export function encode(p: ZxProgram) {
     new DataView(b.buffer).setUint32(0, n >>> 0, true);
     chunks.push(b);
   };
-  word(1);
+  word(2);
   word(p.strings.length);
   for (const s of p.strings) {
     const b = new Uint8Array(s.length * 2),
@@ -164,6 +169,12 @@ export function encode(p: ZxProgram) {
   word(p.root);
   word(p.entry);
   word(p.view);
+  word(p.resources?.length ?? 0);
+  for (const resource of p.resources ?? []) {
+    const mime = new TextEncoder().encode(resource.mime);
+    word(mime.length);chunks.push(mime);
+    word(resource.bytes.length);chunks.push(resource.bytes);
+  }
   const out = new Uint8Array(
     chunks.reduce((size, chunk) => size + chunk.length, 0),
   );
@@ -192,7 +203,8 @@ export function decode(buffer: ArrayBuffer | Uint8Array): ZxProgram {
   if (bytes.length < 8 || String.fromCharCode(...bytes.slice(0, 4)) !== "ZX02")
     throw Error("not a current ZX image");
   at = 4;
-  if (word() !== 1) throw Error("unsupported ZX version");
+  const version = word();
+  if (version !== 1 && version !== 2) throw Error("unsupported ZX version");
   const strings = [];
   for (let n = count(); n; n--) {
     const size = count();
@@ -246,6 +258,11 @@ export function decode(buffer: ArrayBuffer | Uint8Array): ZxProgram {
   const root = word(),
     entry = word() | 0,
     viewSlot = word() | 0;
+  const resources: NonNullable<ZxProgram["resources"]> = [];
+  if (version >= 2) for (let n = count(); n; n--) {
+    const size = count(),mime = new TextDecoder("utf-8",{fatal:true}).decode(bytes.subarray(at,at+size));at += size;
+    const length = count();resources.push({mime,bytes:Uint8Array.from(bytes.subarray(at,at+length))});at += length;
+  }
   if (at !== bytes.length) throw Error("trailing ZX data");
-  return validate({ strings, modules, functions, root, entry, view: viewSlot });
+  return validate({ strings, modules, functions, resources, root, entry, view: viewSlot });
 }

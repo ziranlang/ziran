@@ -207,6 +207,14 @@ static void compose_scene(Bundle *parent, Bundle *child, int ox, int oy) {
     App *dst = &parent->scene;
     const App *src = &child->scene;
 
+    for (int i = 0; i < src->nimage; i++) {
+        if (dst->nimage >= MAX_IMAGE) bundle_fatal("too many images");
+        AppImage *image = &dst->image[dst->nimage++];
+        *image = src->image[i];
+        image->x += ox;
+        image->y += oy;
+    }
+
     for (int i = 0; i < src->nrect; i++) {
         AppRect *r;
         if (dst->nrect >= MAX_RECT) bundle_fatal("too many rects");
@@ -687,8 +695,15 @@ static int layout_node(Bundle *b, int idx, int x, int y, int avail,
     if (kind == ELEM_IMG) {
         int iw = (st->flags & STYLE_WIDTH) ? bw : 100;
         int ih = fixed_h ? fixed_h : 60;
-        add_rect(b, bx, by, iw, ih, (st->flags & STYLE_BG) ? st->bg : 0x444444,
-                 radius, border, border_color);
+        if (n->image.bytes) {
+            if (b->scene.nimage >= MAX_IMAGE) bundle_fatal("too many images");
+            AppImage *image = &b->scene.image[b->scene.nimage++];
+            *image = n->image;
+            image->x = bx; image->y = by; image->w = iw; image->h = ih;
+        } else {
+            add_rect(b, bx, by, iw, ih, (st->flags & STYLE_BG) ? st->bg : 0x444444,
+                     radius, border, border_color);
+        }
         n->x = bx;
         n->y = by;
         n->w = iw;
@@ -846,6 +861,7 @@ void bundle_layout_all(Bundle *b) {
     b->scene.ntext = 0;
     b->scene.nbutton = 0;
     b->scene.nrect = 0;
+    b->scene.nimage = 0;
     b->scene.nfontstacks = b->nfontstacks;
     memcpy(b->scene.fontstack_len, b->fontstack_len,
            sizeof b->scene.fontstack_len);

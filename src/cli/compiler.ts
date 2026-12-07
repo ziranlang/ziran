@@ -92,7 +92,7 @@ try {
       fs.mkdirSync(path.dirname(output), { recursive: true });
       const source = output + ".c";
       fs.writeFileSync(source, emitC(p));
-      const sources = ["src/zx/value.c", "src/zx/load.c", "src/zx/json.c", "src/platform/posix/host.c", "src/platform/posix/documents.c"];
+      const sources = ["src/zx/value.c", "src/zx/load.c", "src/zx/json.c", "src/zx/resources.c", "src/platform/posix/host.c", "src/platform/posix/documents.c"];
       const flags = [];
       if (p.view >= 0) {
         sources.push(
@@ -107,11 +107,16 @@ try {
           "src/platform/posix/data.c",
           "src/module.c",
         );
-        const pkg = spawnSync("pkg-config", ["--cflags", "--libs", "xft"], {
+        const packages = ["xft"];
+        if (p.resources?.some(resource => resource.mime.startsWith("image/"))) {
+          sources.push("src/platform/x11/images.c");
+          packages.push("libpng","libwebp","xrender");
+        }
+        const pkg = spawnSync("pkg-config", ["--cflags", "--libs", ...packages], {
           encoding: "utf8",
         });
         if (pkg.status !== 0)
-          throw Error("Xft development files are required for native UI");
+          throw Error("Xft, XRender, PNG and WebP development files are required for native UI");
         flags.push(...pkg.stdout.trim().split(/\s+/), "-lX11", "-lfontconfig", "-lsqlite3");
         const sqlite = process.env.SQLITE_HOME ?? path.join(os.homedir(), ".local/sqlite3");
         if (fs.existsSync(path.join(sqlite, "lib/libsqlite3.so")))
@@ -154,10 +159,12 @@ export function buildWeb(program, output) {
   for (const [source, name] of [
     ["src/zx/format.ts", "format.js"],
     ["src/platform/web/runtime.ts", "runtime.js"],
+    ["src/platform/web/images.ts", "images.js"],
   ]) {
     const text = fs
       .readFileSync(path.join(root, source), "utf8")
-      .replace('"../../zx/format.ts"', '"./format.js"');
+      .replace('"../../zx/format.ts"', '"./format.js"')
+      .replace('"./images.ts"', '"./images.js"');
     const js = ts.transpileModule(text, {
       compilerOptions: {
         target: ts.ScriptTarget.ES2022,

@@ -758,6 +758,7 @@ static void mark(ZxValue v) {
 void zx_collect(ZxRuntime *r) {
   for (uint32_t i = 0; i < r->program.string_count; i++)
     mark(r->program.strings[i]);
+  for (uint32_t i = 0; i < r->program.resource_count; i++) mark(r->program.resources[i].value);
   for (uint32_t m = 0; m < r->program.module_count; m++)
     for (uint32_t i = 0; i < r->program.modules[m].slots; i++)
       mark(r->program.modules[m].globals[i]);
@@ -813,6 +814,10 @@ void zx_dispose(ZxRuntime *r) {
   }
   free(r->program.modules);
   free(r->program.strings);
+  for (uint32_t i = 0; i < r->program.resource_count; i++) {
+    free(r->program.resources[i].mime);free(r->program.resources[i].bytes);
+  }
+  free(r->program.resources);
   ZxHeap *h = r->heap;
   while (h) {
     ZxHeap *next = h->next;

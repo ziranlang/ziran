@@ -5,6 +5,18 @@
 #define MAX_TEXT 1024
 #define MAX_BUTTON 512
 #define MAX_RECT 2048
+#define MAX_IMAGE 512
+
+typedef struct AppImage {
+    const unsigned char *bytes;
+    size_t length;
+    const char *mime;
+    int resource;
+    int tinted;
+    unsigned long tint;
+    int sx, sy, sw, sh;
+    int x, y, w, h;
+} AppImage;
 
 typedef struct AppText {
     char *text;
@@ -50,6 +62,8 @@ typedef struct App {
     AppButton button[MAX_BUTTON];
     int nrect;
     AppRect rect[MAX_RECT];
+    int nimage;
+    AppImage image[MAX_IMAGE];
     int nfontstacks;
     int fontstack_len[64];
     char fontstacks[64][8][64];

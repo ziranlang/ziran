@@ -29,6 +29,12 @@ typedef struct {
   ZxHeap *heap;
 } ZxValue;
 typedef ZxValue (*ZxNative)(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+typedef struct {
+  char *mime;
+  unsigned char *bytes;
+  size_t length;
+  ZxValue value;
+} ZxResource;
 struct ZxHeap {
   ZxHeap *next;
   int type, mark;
@@ -59,6 +65,8 @@ struct ZxModule {
 };
 struct ZxProgram {
   uint32_t string_count, module_count, function_count, root;
+  uint32_t resource_count;
+  ZxResource *resources;
   int32_t entry, view;
   ZxValue *strings;
   ZxModule *modules;
@@ -110,6 +118,7 @@ ZxValue zx_object(ZxRuntime *, const ZxValue *, const ZxValue *, size_t);
 ZxValue zx_cell(ZxRuntime *, ZxValue);
 ZxValue zx_closure(ZxRuntime *, uint32_t, const ZxValue *, size_t);
 ZxValue zx_builtin(ZxRuntime *, unsigned);
+ZxValue zx_resource(ZxRuntime *, uint32_t);
 ZxValue zx_get(ZxRuntime *, ZxValue, ZxValue);
 void zx_set(ZxRuntime *, ZxValue, ZxValue, ZxValue);
 ZxValue zx_binary(ZxRuntime *, unsigned, ZxValue, ZxValue);

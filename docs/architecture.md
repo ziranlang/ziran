@@ -42,10 +42,16 @@ these files does not alter the project CLI's commands or registry protocol.
 
 ## Module boundary
 
-`ZX02`, version 1, uses the same container for libraries, programs and UI entry
+`ZX02`, version 2, uses the same container for libraries, programs and UI entry
 points. Every image contains a dependency-ordered module table, named exports
 with type signatures, UTF-16 strings, functions and instructions. A program
 entry or default UI export is optional. It is not a dump of UI state slots.
+
+Binary resources have a MIME type and raw bytes in a separate table. Imported
+PNG/WebP assets retain those bytes through standalone module linking and native
+compilation. The core carries resources without decoding them. Decoders and
+renderers belong to optional host modules; native builds without image resources
+do not link the PNG/WebP renderer. Cairo is not a runtime dependency.
 
 An export identifies a module-owned global slot. Function arguments, results,
 locals and captured cells carry tagged values. Numbers are IEEE-754 doubles;

@@ -15,6 +15,7 @@ declare module "ziran" {
   export function writeDocument(namespace:string, name:string, text:string): boolean;
   export function localTime(seconds:number): {year:number; month:number; day:number; hour:number; minute:number; second:number; offset:number};
   export function randomId(): string;
+  export interface Resource {readonly __ziranResource:number; readonly mime:string}
 }
 declare module "ziran/ui" {
   export { signal, Signal } from "ziran";
@@ -24,6 +25,8 @@ declare module "*.txt" {
   const text: string;
   export default text;
 }
+declare module "*.png" {const image:import("ziran").Resource; export default image;}
+declare module "*.webp" {const image:import("ziran").Resource; export default image;}
 declare namespace JSX {
   interface Element {
     readonly __ziranElement: unique symbol;

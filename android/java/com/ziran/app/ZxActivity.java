@@ -3,12 +3,17 @@ package com.ziran.app;
 import android.app.Activity;
 import android.content.res.AssetManager;
 import android.graphics.Canvas;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffColorFilter;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.os.Bundle;
+import android.util.SparseArray;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.InputFilter;
@@ -40,6 +45,9 @@ public final class ZxActivity extends Activity {
     private native boolean nativeAction(int id, int action);
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint imagePaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    private final SparseArray<Bitmap> images = new SparseArray<>();
+    private final SparseArray<PorterDuffColorFilter> imageColors = new SparseArray<>();
     private FrameLayout root;
     private SceneView view;
     private EditText editor;
@@ -63,6 +71,8 @@ public final class ZxActivity extends Activity {
 
     @Override protected void onDestroy() {
         if (started) { started = false; nativeStop(); }
+        for (int i = 0; i < images.size(); i++) images.valueAt(i).recycle();
+        images.clear();
         super.onDestroy();
     }
 
@@ -121,6 +131,38 @@ public final class ZxActivity extends Activity {
         if (clipW > 0) canvas.clipRect(clipX,clipY,clipX+clipW,clipY+clipH);
         drawLabel(canvas,text,x,y,size,color,weight,italic);
         canvas.restoreToCount(saved);
+    }
+
+    public void registerImage(int id, byte[] bytes) {
+        if (images.get(id) != null) return;
+        BitmapFactory.Options bounds = new BitmapFactory.Options();
+        bounds.inJustDecodeBounds = true;
+        BitmapFactory.decodeByteArray(bytes,0,bytes.length,bounds);
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0 || bounds.outWidth > 16384 || bounds.outHeight > 16384
+                || (long)bounds.outWidth*bounds.outHeight > 16777216)
+            throw new IllegalArgumentException("invalid image or decoded size exceeds 64 MiB");
+        BitmapFactory.Options options = new BitmapFactory.Options();
+        options.inScaled = false;
+        options.inPreferredConfig = Bitmap.Config.ARGB_8888;
+        Bitmap image = BitmapFactory.decodeByteArray(bytes,0,bytes.length,options);
+        if (image == null) throw new IllegalArgumentException("cannot decode image resource");
+        images.put(id,image);
+    }
+    public void drawImage(Canvas canvas, int id, int sx, int sy, int sw, int sh, int x, int y, int w, int h, int tinted, int color) {
+        Bitmap image = images.get(id);
+        if (image == null) throw new IllegalArgumentException("image resource is not registered");
+        if (sw == 0) sw = image.getWidth();
+        if (sh == 0) sh = image.getHeight();
+        if (sx < 0 || sy < 0 || sw <= 0 || sh <= 0 || sx+sw > image.getWidth() || sy+sh > image.getHeight())
+            throw new IllegalArgumentException("source rectangle exceeds image");
+        if (w <= 0 || h <= 0) return;
+        PorterDuffColorFilter filter = null;
+        if (tinted != 0) {
+            filter = imageColors.get(color);
+            if (filter == null) {filter = new PorterDuffColorFilter(0xff000000 | color,PorterDuff.Mode.SRC_IN);imageColors.put(color,filter);}
+        }
+        imagePaint.setColorFilter(filter);
+        canvas.drawBitmap(image,new Rect(sx,sy,sx+sw,sy+sh),new RectF(x,y,x+w,y+h),imagePaint);
     }
 
     private void updateTransform() {

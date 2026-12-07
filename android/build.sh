@@ -72,7 +72,7 @@ case "$MAGIC" in
     ZX02)
         make -s build/zx/dispatch.inc build/zx/opcodes.h
         CFLAGS="$CFLAGS -Ibuild/zx"
-        SOURCES="src/platform/android/zx_host.c src/zx/ui.c src/ui/text_input.c src/zx/value.c src/zx/load.c src/zx/json.c src/zx/execute.c src/layout.c src/accessibility.c tools/pack/css.c src/platform/posix/zx_data.c src/platform/posix/host.c src/platform/posix/documents.c src/platform/posix/data.c src/module.c"
+        SOURCES="src/platform/android/zx_host.c src/zx/ui.c src/ui/text_input.c src/zx/value.c src/zx/load.c src/zx/json.c src/zx/resources.c src/zx/execute.c src/layout.c src/accessibility.c tools/pack/css.c src/platform/posix/zx_data.c src/platform/posix/host.c src/platform/posix/documents.c src/platform/posix/data.c src/module.c"
         GLUE=
         ACTIVITY=com.ziran.app.ZxActivity
         MANIFEST=${ZIRAN_ANDROID_MANIFEST:-android/ZxManifest.xml}

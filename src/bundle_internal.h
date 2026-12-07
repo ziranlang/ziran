@@ -48,6 +48,7 @@ typedef struct {
     const char *embed_module;
     const char *embed_instance;
     struct Bundle *child;
+    AppImage image;
 } Node;
 
 typedef struct {

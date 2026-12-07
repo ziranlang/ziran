@@ -89,6 +89,8 @@ export function compile(input: string): ZxProgram {
     );
   const checker = program.getTypeChecker(),
     strings = [],
+    resources = [],
+    resourceFiles = new Map<string,number>(),
     stringMap = new Map(),
     modules = [],
     functions = [],
@@ -116,7 +118,7 @@ export function compile(input: string): ZxProgram {
     // make the type checker resolve their aliases to the same ambient symbol.
     if (s?.declarations?.some(d =>
       ts.isImportClause(d) &&
-      (d.parent.moduleSpecifier as ts.StringLiteral).text.endsWith(".txt")))
+      /\.(txt|png|webp)$/.test((d.parent.moduleSpecifier as ts.StringLiteral).text)))
       return s;
     if (s?.flags & ts.SymbolFlags.Alias) s = checker.getAliasedSymbol(s);
     return s;
@@ -198,14 +200,14 @@ export function compile(input: string): ZxProgram {
       if (ts.isImportDeclaration(stmt)) {
         const name = (stmt.moduleSpecifier as ts.StringLiteral).text;
         if (name === "ziran" || name === "ziran/ui") continue;
-        if (name.endsWith(".css") || name.endsWith(".txt")) {
+        if (/\.(css|txt|png|webp)$/.test(name)) {
           if (!name.startsWith(".")) fail(stmt, "resource imports must be relative");
           if (!fs.existsSync(path.resolve(path.dirname(sf.fileName), name)))
             fail(stmt, `resource does not exist: ${name}`);
           if (name.endsWith(".css") && stmt.importClause)
             fail(stmt, "stylesheets use side-effect imports");
-          if (name.endsWith(".txt") && (!stmt.importClause?.name || stmt.importClause.namedBindings))
-            fail(stmt, "text resources use a default import");
+          if (!name.endsWith(".css") && (!stmt.importClause?.name || stmt.importClause.namedBindings))
+            fail(stmt, "resources use a default import");
           continue;
         }
         const sym = checker.getSymbolAtLocation(stmt.moduleSpecifier),
@@ -244,7 +246,7 @@ export function compile(input: string): ZxProgram {
     moduleMap.set(sf.fileName, module);
     visiting.delete(sf.fileName);
     for (const stmt of sf.statements) {
-      if (ts.isImportDeclaration(stmt) && (stmt.moduleSpecifier as ts.StringLiteral).text.endsWith(".txt"))
+      if (ts.isImportDeclaration(stmt) && /\.(txt|png|webp)$/.test((stmt.moduleSpecifier as ts.StringLiteral).text))
         globalSymbols.set(symbol(stmt.importClause.name), {module: module.index, slot: module.slots++});
       if (ts.isVariableStatement(stmt))
         for (const d of stmt.declarationList.declarations)
@@ -291,7 +293,9 @@ export function compile(input: string): ZxProgram {
     const p = decode(fs.readFileSync(image)),
       sm = p.strings.map(string),
       mb = modules.length,
-      fb = functions.length;
+      fb = functions.length,
+      rb = resources.length;
+    resources.push(...p.resources ?? []);
     for (const m of p.modules)
       modules.push({
         ...m,
@@ -308,6 +312,7 @@ export function compile(input: string): ZxProgram {
       const code = f.code.map((original) => {
         const op = [...original];
         if (op[0] === OP.STRING) op[2] = sm[op[2]];
+        if (op[0] === OP.RESOURCE) op[2] += rb;
         if (op[0] === OP.OBJECT)
           for (let i = 2; i < op.length; i += 2) op[i] = sm[op[i]];
         if (op[0] === OP.METHOD) op[3] = sm[op[3]];
@@ -1028,6 +1033,16 @@ export function compile(input: string): ZxProgram {
       }
       if (ts.isImportDeclaration(node)) {
         const name = (node.moduleSpecifier as ts.StringLiteral).text;
+        if (/\.(png|webp)$/.test(name)) {
+          const file = path.resolve(path.dirname(node.getSourceFile().fileName),name);
+          let index = resourceFiles.get(file);
+          if (index === undefined) {
+            index = resources.length;resourceFiles.set(file,index);
+            resources.push({mime:name.endsWith(".png") ? "image/png" : "image/webp",bytes:fs.readFileSync(file)});
+          }
+          this.write(symbol(node.importClause.name),this.temp("RESOURCE",index),node);
+          return;
+        }
         if (name.endsWith(".css") || name.endsWith(".txt")) {
           const value = this.str(fs.readFileSync(path.resolve(path.dirname(node.getSourceFile().fileName), name), "utf8"));
           if (name.endsWith(".css")) this.temp("CALL", this.temp("BUILTIN", 14), value);
@@ -1099,6 +1114,7 @@ export function compile(input: string): ZxProgram {
     );
   return {
     strings,
+    resources,
     modules: modules.map(({ source, index, dependencies, ...m }) => m),
     functions,
     root: main.index,

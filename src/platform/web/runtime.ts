@@ -1,4 +1,5 @@
 import { OP, type ZxProgram } from "../../zx/format.ts";
+import { imagePainter } from "./images.ts";
 export class Runtime {
   program: ZxProgram;
   globals: any[][];
@@ -6,6 +7,7 @@ export class Runtime {
   initialized = false;
   builtins: any[] = [];
   styles: string[] = [];
+  resources: any[] = [];
   root: any;
   write: (text: string) => void;
   now: () => number;
@@ -226,6 +228,12 @@ export class Runtime {
           case OP.MOVE:
             write(a[0], read(a[1]));
             break;
+          case OP.RESOURCE: {
+            const resource = this.program.resources?.[a[1]];
+            if (!resource) throw Error("invalid resource reference");
+            write(a[0], this.resources[a[1]] ??= {__ziranResource:a[1],mime:resource.mime});
+            break;
+          }
           case OP.LOCAL_GET:
             if (!locals[a[1]]) throw Error("bad local");
             write(a[0], locals[a[1]].value);
@@ -497,7 +505,7 @@ export function mount(runtime, container = document.body) {
   };
   const key = (value) => typeof value === "object"
     ? String(evaluate(value.props.key) ?? evaluate(value.props.id) ?? "") : "";
-  const tag = (value) => typeof value === "object" ? value.tag === "window" ? "main" : value.tag : "";
+  const tag = (value) => typeof value === "object" ? value.tag === "window" ? "main" : value.tag === "img" ? "canvas" : value.tag : "";
   const compatible = (node, value) => typeof value === "object"
     ? node instanceof HTMLElement && node.localName === tag(value) : node.nodeType === Node.TEXT_NODE;
   const refresh = () => {
@@ -509,6 +517,7 @@ export function mount(runtime, container = document.body) {
       if (typeof start === "number") focused.setSelectionRange(start,end);
     }
   };
+  const paintImage = imagePainter(runtime.program,refresh);
   const patchChildren = (parent, children) => {
     const previous = Array.from(parent.childNodes) as Node[], used = new Set<Node>();
     let position = 0;
@@ -528,7 +537,7 @@ export function mount(runtime, container = document.body) {
   };
   const patchElement = (element: HTMLElement, value) => {
     const props = value.props, attributes = new Set<string>();
-    let style = "";
+    let style = value.tag === "img" ? "width:100px;height:60px;" : "";
     const cssNames = {bg:"background",padding:"padding",margin:"margin",width:"width",height:"height",gap:"gap",color:"color"};
     const css = new Set(["font-size","display","flex-direction","justify-content","align-items","flex-grow","border-radius","border","border-color","font-weight","font-style","font-family"]);
     let listeners = handlers.get(element);
@@ -545,6 +554,7 @@ export function mount(runtime, container = document.body) {
       if (!(name in props)) { element.removeEventListener(name.slice(2).toLowerCase(), registered.listener); listeners.delete(name); }
     for (const [name, raw] of Object.entries(props)) {
       if (["when","children","w","h","key"].includes(name)) continue;
+      if (value.tag === "img" && ["src","srcX","srcY","srcWidth","srcHeight","imageColor","alt"].includes(name)) continue;
       if (name.startsWith("on")) {
         if (typeof raw !== "function") throw Error("event handler must be a function");
         const existing = listeners.get(name);
@@ -582,7 +592,13 @@ export function mount(runtime, container = document.body) {
       style += "min-height:100vh;";
     }
     if (style) { if (element.style.cssText !== style) element.style.cssText = style; attributes.add("style"); }
+    if (value.tag === "img") for (const name of ["width","height","role","aria-label"]) attributes.add(name);
     for (const name of element.getAttributeNames()) if (!attributes.has(name)) element.removeAttribute(name);
+    if (value.tag === "img") {
+      element.setAttribute("role","img");
+      element.setAttribute("aria-label",String(evaluate(props["aria-label"]) ?? evaluate(props.alt) ?? ""));
+      paintImage(element as HTMLCanvasElement,props,evaluate);
+    }
     if (!props.checked && element instanceof HTMLInputElement) element.checked = false;
     patchChildren(element,value.children);
   };

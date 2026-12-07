@@ -12,6 +12,7 @@ export const bodies = {
     "{ uint64_t bits=(uint64_t)a[1]|((uint64_t)a[2]<<32); double value; memcpy(&value,&bits,8); R(a[0])=zx_number(value); }",
   BOOLEAN: "R(a[0])=zx_boolean(a[1]);",
   STRING: "R(a[0])=S(a[1]);",
+  RESOURCE: "R(a[0])=zx_resource(r,a[1]);",
   NULL: "R(a[0])=zx_null();",
   MOVE: "R(a[0])=R(a[1]);",
   LOCAL_GET: "R(a[0])=*zx_local(&frame,a[1]);",
@@ -80,6 +81,7 @@ export function emitC(program) {
     })),
   };
   const bytes = encode(metadata);
+  const images = program.view >= 0 && program.resources?.some(resource => resource.mime.startsWith("image/"));
   let text = '#include "zx/runtime.h"\n#include <string.h>\n';
   for (let i = 0; i < program.functions.length; i++) {
     const f = program.functions[i];
@@ -109,11 +111,13 @@ export function emitC(program) {
     text += Array.from(bytes.subarray(i, i + 24)).join(",") + ",\n";
   text += "};\n";
   if (program.view >= 0) text += "int zx_ui_run(ZxRuntime *);\nvoid zx_data_prepare(ZxRuntime *);\n";
+  if (images) text += "void x11_images_prepare(void);\n";
   text += "void zx_host_prepare(ZxRuntime *);\nint main(void){ZxRuntime r={0};zx_load(&r,image,sizeof image);zx_host_prepare(&r);\n";
   program.functions.forEach(
     (_, i) => (text += `r.program.functions[${i}].native=fn_${i};\n`),
   );
   if (program.view >= 0) text += "zx_data_prepare(&r);";
+  if (images) text += "x11_images_prepare();";
   text += "zx_start(&r);";
   if (program.view >= 0) text += "zx_ui_run(&r);";
   text += "zx_dispose(&r);return 0;}\n";

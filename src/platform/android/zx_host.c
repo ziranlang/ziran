@@ -2,6 +2,7 @@
 #include <android/asset_manager_jni.h>
 #include <jni.h>
 #include <math.h>
+#include <limits.h>
 #include <stdlib.h>
 #include <string.h>
 #include "../../zx/ui.h"
@@ -15,6 +16,8 @@ static jobject activity;
 static jclass activity_class;
 static const App *scene;
 static jmethodID measure, height, invalidate, box, label, clipped_label;
+static jmethodID register_image, draw_image;
+static unsigned char *loaded_images;
 void zx_data_prepare(ZxRuntime *);
 void zx_host_prepare(ZxRuntime *);
 
@@ -66,6 +69,8 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStart(JNIEnv *env, jo
     box = (*env)->GetMethodID(env, activity_class, "drawBox", "(Landroid/graphics/Canvas;IIIIIIII)V");
     label = (*env)->GetMethodID(env, activity_class, "drawLabel", "(Landroid/graphics/Canvas;Ljava/lang/String;IIIIII)V");
     clipped_label = (*env)->GetMethodID(env, activity_class, "drawClippedLabel", "(Landroid/graphics/Canvas;Ljava/lang/String;IIIIIIIIII)V");
+    register_image = (*env)->GetMethodID(env, activity_class, "registerImage", "(I[B)V");
+    draw_image = (*env)->GetMethodID(env, activity_class, "drawImage", "(Landroid/graphics/Canvas;IIIIIIIIIII)V");
     const char *root = (*env)->GetStringUTFChars(env, directory, NULL);
     setenv("XDG_DATA_HOME", root, 1);
     (*env)->ReleaseStringUTFChars(env, directory, root);
@@ -79,6 +84,8 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStart(JNIEnv *env, jo
     AAsset_close(asset);
     zx_load(&machine, bytes, (size_t)length);
     free(bytes);
+    loaded_images = calloc(machine.program.resource_count ? machine.program.resource_count : 1,1);
+    if (!loaded_images) zx_error("out of memory");
     zx_host_prepare(&machine);
     zx_data_prepare(&machine);
     zx_start(&machine);
@@ -88,6 +95,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStop(JNIEnv *env, job
     (void)self; jni = env;
     if (scene) zx_ui_close();
     zx_dispose(&machine);
+    free(loaded_images); loaded_images = NULL;
     memset(&machine, 0, sizeof machine);
     (*env)->DeleteGlobalRef(env, activity);
     (*env)->DeleteGlobalRef(env, activity_class);
@@ -182,6 +190,23 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(JNIEnv *env, job
         (*env)->CallVoidMethod(env, activity, label, canvas, text, b->x+(b->w-width)/2,
             b->y+(b->h-h)/2,b->size,0xe6e9ee,(jint)b->weight,(jint)b->italic);
         (*env)->DeleteLocalRef(env, text);
+    }
+    for (int i = 0; i < scene->nimage; i++) {
+        const AppImage *image = &scene->image[i];
+        if (image->resource < 0 || (uint32_t)image->resource >= machine.program.resource_count || image->length > INT_MAX)
+            zx_error("invalid image resource");
+        if (!loaded_images[image->resource]) {
+            jbyteArray bytes = (*env)->NewByteArray(env,(jsize)image->length);
+            if (!bytes) return;
+            (*env)->SetByteArrayRegion(env,bytes,0,(jsize)image->length,(const jbyte *)image->bytes);
+            (*env)->CallVoidMethod(env,activity,register_image,(jint)image->resource,bytes);
+            (*env)->DeleteLocalRef(env,bytes);
+            if ((*env)->ExceptionCheck(env)) return;
+            loaded_images[image->resource] = 1;
+        }
+        (*env)->CallVoidMethod(env,activity,draw_image,canvas,(jint)image->resource,
+            image->sx,image->sy,image->sw,image->sh,image->x,image->y,image->w,image->h,image->tinted,(jint)image->tint);
+        if ((*env)->ExceptionCheck(env)) return;
     }
     zx_collect(&machine);
 }

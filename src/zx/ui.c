@@ -8,6 +8,7 @@
 #include "runtime.h"
 #include "../ui/text_input.h"
 #include <stdint.h>
+#include <math.h>
 #include <stdarg.h>
 #include <stdlib.h>
 #include <string.h>
@@ -305,6 +306,39 @@ static void build_inner(ZxValue *root, Node *parent, int depth, const CssNode *c
   css_compute(&css_node, &active->style[node->style_id]);
   style(&active->style[node->style_id], props);
   semantics(node, props);
+  if (!strcmp(tags[node->tag - 1], "img")) {
+    ZxValue source = evaluate(get(props,"src"));
+    ZxValue reference = get(source,"__ziranResource");
+    if (reference.type != ZX_NUMBER || reference.number < 0 ||
+        reference.number >= runtime->program.resource_count || floor(reference.number) != reference.number)
+      zx_error("img src must be an imported image resource");
+    uint32_t index = (uint32_t)reference.number;
+    ZxResource *resource = &runtime->program.resources[index];
+    if (strcmp(resource->mime,"image/png") && strcmp(resource->mime,"image/webp"))
+      zx_error("unsupported image resource MIME type");
+    if (!resource->length) zx_error("empty image resource");
+    node->image = (AppImage){.bytes=resource->bytes,.length=resource->length,
+        .mime=resource->mime,.resource=(int)index};
+    ZxValue tint = evaluate(get(props,"imageColor"));
+    if (tint.type != ZX_VOID) {
+      char *hex = text(tint);
+      size_t length = strlen(hex);
+      if (hex[0] != '#' || (length != 4 && length != 7)) zx_error("invalid image color");
+      for (size_t i = 1; i < length; i++)
+        if (!((hex[i] >= '0' && hex[i] <= '9') || (hex[i] >= 'a' && hex[i] <= 'f') || (hex[i] >= 'A' && hex[i] <= 'F')))
+          zx_error("invalid image color");
+      free(hex);node->image.tinted=1;node->image.tint=color(tint,0);
+    }
+    const char *names[] = {"srcX","srcY","srcWidth","srcHeight"};
+    int *crop[] = {&node->image.sx,&node->image.sy,&node->image.sw,&node->image.sh};
+    for (int i = 0; i < 4; i++) {
+      ZxValue v = evaluate(get(props,names[i]));
+      if (v.type == ZX_VOID) continue;
+      if (v.type != ZX_NUMBER || !isfinite(v.number) || v.number < 0 || v.number > 32767 || floor(v.number) != v.number)
+        zx_error("invalid image source rectangle");
+      *crop[i] = (int)v.number;
+    }
+  }
   if ((!strcmp(tags[node->tag - 1], "input") || !strcmp(tags[node->tag - 1], "textarea")) && id_prop.type == ZX_VOID) {
     char generated[48];
     snprintf(generated,sizeof generated,"ziran-input-%d",id);
@@ -532,6 +566,7 @@ void zx_ui_update(void) {
     if (item->clip_w > 0) item->clip_y -= scroll_y;
   }
   for (int i = 0; i < active->scene.nrect; i++) active->scene.rect[i].y -= scroll_y;
+  for (int i = 0; i < active->scene.nimage; i++) active->scene.image[i].y -= scroll_y;
   for (int i = 0; i < active->scene.nbutton; i++) active->scene.button[i].y -= scroll_y;
   for (int i = 0; i < active->nnode; i++) active->node[i].y -= scroll_y;
   free(editor_display);

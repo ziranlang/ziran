@@ -10,6 +10,11 @@ JSON and an Android host. Application metadata, scene-specific hooks and Debian
 packaging are still being migrated. See [architecture](docs/architecture.md) for
 the exact boundaries.
 
+The optional [icons module](modules/icons/README.md) contains the complete
+127-icon Kryon catalog. PNG/WebP imports are binary ZX resources, carried through
+module linking and native builds. Native UI programs that use images link the
+separate PNG/WebP renderer; the execution core has no image or Cairo dependency.
+
 ## Build and run
 
 Use Node 22.18 or newer, npm and a C compiler:

@@ -6,11 +6,13 @@ They do not depend on Habits. UI components use the optional UI host.
 | Folder | Purpose |
 | --- | --- |
 | `crypto/` | UTF-8 SHA-256 |
+| `charts/` | Optional TSX bar charts with shared scales and accessible values |
 | `formula/` | Bounded integer expression parsing, without eval |
 | `i18n/` | Catalog lookup |
 | `icons/` | All 127 Kryon icons, original binary sheets and stable IDs |
 | `json/` | Own-field object copying and recursive document merging |
 | `storage/` | Namespaced host document interface |
+| `statistics/` | Bounded sample windows, integer hundredths and circular-series cuts |
 | `text/` | ASCII trimming, case comparison, strict integer parsing and UTF-8 byte lengths |
 | `time/` | Gregorian arithmetic, month grids, clocks and local wall-time conversion |
 | `ui/` | Optional controlled dialogs, fixed-height virtual lists, visible-row calculations and numbered grids |

@@ -19,6 +19,7 @@ const choice = signal("first");
 const switched = signal(false);
 const branded = signal(false);
 const progress = signal(37.5);
+const loading=signal(false);
 const expanded = signal(false);
 const volume = signal("37.5");
 const volumeCommit = signal("37.5");
@@ -133,6 +134,12 @@ export default <window title="Material UI" w={960} h={800} bg="#fafafa">
       <LinearProgress id="mui-buffered-progress" label={()=>"Buffered example progress"} value={()=>progress.value}
         buffer={()=>Math.min(100,progress.value+25)} className="mui-success"/>
       <CircularProgress id="mui-circular-progress" label={()=>"Circular example progress"} value={()=>progress.value} track/>
+      <button id="mui-loading-toggle" className="mui-text" onClick={()=>{loading.value=!loading.value;}}>{loading.value?"Stop loading":"Start loading"}</button>
+      <div when={loading.value} className="mui-stack">
+        <LinearProgress id="mui-loading" label={()=>"Loading example"}/>
+        <LinearProgress id="mui-query" label={()=>"Checking example"} reverse className="mui-secondary"/>
+        <CircularProgress id="mui-spinner" label={()=>"Loading circular example"}/>
+      </div>
       <button id="mui-progress-next" className="mui-text" onClick={()=>{progress.value=progress.value>=100?0:Math.min(100,progress.value+12.5);}}>Advance</button>
       <Accordion id="mui-details" label={()=>"More information"} expanded={()=>expanded.value} onChange={value=>{expanded.value=value;}}>
         <p className="mui-body2">Pointer and keyboard activation share the same controlled state.</p>

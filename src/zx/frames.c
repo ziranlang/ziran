@@ -1,0 +1,42 @@
+/* Frame callbacks belong to the optional UI host, without ZX instructions or
+ * builtins. One snapshot dispatches before one reactive update per frame. */
+#include "frames.h"
+#include "events.h"
+#include "../ui/tree.h"
+#include <math.h>
+#include <stdlib.h>
+#include <time.h>
+
+static int rendered(const Bundle *b,int node) {
+    for(int i=0;i<b->nrootkids;i++) if(ui_node_rendered(b,b->rootkids[i],node)) return 1;
+    return 0;
+}
+void zx_frames_add(ZxUiFrames *frames,int node,int event) {
+    if(frames->count==frames->capacity) {
+        size_t capacity=frames->capacity?frames->capacity*2:8;
+        ZxUiFrame *items=realloc(frames->items,capacity*sizeof *items);
+        if(!items) zx_error("cannot allocate UI frame callbacks");
+        frames->items=items;frames->capacity=capacity;
+    }
+    frames->items[frames->count++]=(ZxUiFrame){node,event};
+}
+int zx_frames_pending(const ZxUiFrames *frames,const Bundle *b) {
+    for(size_t i=0;i<frames->count;i++) if(rendered(b,frames->items[i].node)) return 1;
+    return 0;
+}
+int zx_frames_call(const ZxUiFrames *frames,const Bundle *b,ZxRuntime *r,ZxValue events,double time) {
+    if(!isfinite(time) || time<0) zx_error("invalid UI frame timestamp");
+    ZxValue callbacks=zx_array(r,NULL,0);
+    ZxRoots roots={r->roots,&callbacks,1};r->roots=&roots;
+    for(size_t i=0;i<frames->count;i++) if(rendered(b,frames->items[i].node))
+        zx_set(r,callbacks,zx_number((double)callbacks.heap->length),events.heap->items[frames->items[i].event]);
+    size_t count=callbacks.heap->length;
+    for(size_t i=0;i<count;i++) zx_event_call(r,callbacks.heap->items[i],zx_number(time));
+    r->roots=roots.parent;return count!=0;
+}
+double zx_frame_clock(void) {
+    struct timespec time;
+    if(clock_gettime(CLOCK_MONOTONIC,&time)) zx_error("cannot read UI frame clock");
+    return time.tv_sec*1000.0+time.tv_nsec/1000000.0;
+}
+void zx_frames_dispose(ZxUiFrames *frames) {free(frames->items);*frames=(ZxUiFrames){0};}

@@ -2,6 +2,7 @@ import { OP, type ZxProgram } from "../../zx/format.ts";
 import { imagePainter } from "./images.ts";
 import { dialogHost } from "./dialog.ts";
 import { popoverHost, type PopoverSurface } from "./popover.ts";
+import { frameHost, type FrameBinding } from "./frames.ts";
 export class Runtime {
   program: ZxProgram;
   globals: any[][];
@@ -547,6 +548,8 @@ export function mount(runtime, container = document.body) {
   const syncDialogs=dialogHost();
   let wantedDialogs:HTMLDialogElement[]=[];
   let wantedPopovers:PopoverSurface[]=[];
+  let wantedFrames:FrameBinding[]=[];
+  const syncFrames=frameHost(()=>refresh());
   const syncPopovers=popoverHost(element=>{dismissals.get(element)?.();refresh();});
   const normalize = (value, result: any[] = []) => {
     value = evaluate(value);
@@ -578,7 +581,7 @@ export function mount(runtime, container = document.body) {
     let modal:HTMLDialogElement|undefined;
     for (let pass=0;;pass++) {
       measurements.clear();
-      wantedDialogs=[];wantedPopovers=[];
+      wantedDialogs=[];wantedPopovers=[];wantedFrames=[];
       patchChildren(container, runtime.root);
       modal=syncDialogs(wantedDialogs);syncPopovers(wantedPopovers,modal);
       const id = (windowElement?.firstElementChild ?? container.firstElementChild)?.id ?? "";
@@ -605,6 +608,7 @@ export function mount(runtime, container = document.body) {
       if((target instanceof HTMLElement || target instanceof SVGElement) && container.contains(target) && (!modal || modal.contains(target)) &&
          !target.matches(':disabled') && target.getClientRects().length) target.focus();
     }
+    syncFrames(wantedFrames);
   };
   const paintImage = imagePainter(runtime.program,refresh);
   const patchChildren = (parent, children) => {
@@ -663,6 +667,13 @@ export function mount(runtime, container = document.body) {
       if (["when","children","w","h","key","popoverOpen","popoverAnchor","popoverPlacement"].includes(name)) continue;
       if (value.tag === "dialog" && name === "open") continue;
       if (value.tag === "img" && ["src","srcX","srcY","srcWidth","srcHeight","imageColor","alt"].includes(name)) continue;
+      if(name==="onFrame") {
+        if(raw!==undefined) {
+          if(typeof raw!=="function") throw Error("frame handler must be a function");
+          wantedFrames.push({element,handler:raw});
+        }
+        continue;
+      }
       if(name==="onDismiss") {
         if(typeof raw!=="function") throw Error("popover close handler must be a function");
         dismissals.set(element as HTMLElement,raw);continue;

@@ -27,10 +27,12 @@ int ui_node_contains(const Bundle *b,int root,int index) {
     for(int i=0;i<n->nkids;i++) if(ui_node_contains(b,n->kids[i],index)) return 1;
     return 0;
 }
-int ui_node_visible(const Bundle *b,int root,int index) {
+static int visible(const Bundle *b,int root,int index,int accessible) {
     const Node *n=&b->node[root];const Style *style=&b->style[n->style_id];
-    if(ui_node_flag(n,SEM_ARIA_HIDDEN) || ((style->flags&STYLE_DISPLAY) && style->display==STYLE_DISPLAY_NONE)) return 0;
+    if((accessible && ui_node_flag(n,SEM_ARIA_HIDDEN)) || ((style->flags&STYLE_DISPLAY) && style->display==STYLE_DISPLAY_NONE)) return 0;
     if(root==index) return 1;
-    for(int i=0;i<n->nkids;i++) if(ui_node_visible(b,n->kids[i],index)) return 1;
+    for(int i=0;i<n->nkids;i++) if(visible(b,n->kids[i],index,accessible)) return 1;
     return 0;
 }
+int ui_node_visible(const Bundle *b,int root,int index) {return visible(b,root,index,1);}
+int ui_node_rendered(const Bundle *b,int root,int index) {return visible(b,root,index,0);}

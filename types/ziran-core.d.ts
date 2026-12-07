@@ -55,6 +55,8 @@ declare namespace JSX {
       onPointerUp?: (event:import("ziran/ui").ClickEvent) => void;
       onPointerCancel?: (event:import("ziran/ui").ClickEvent) => void;
       onKeyDown?: (event:import("ziran/ui").KeyEvent) => boolean | void;
+      /** Optional UI-host frame callback; monotonic milliseconds, while rendered. */
+      onFrame?: (time:number) => void;
       onCancel?: () => void;
       /** Close request from the controlled popover host (Escape or outside pointer). */
       onDismiss?: () => void;

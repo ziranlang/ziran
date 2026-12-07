@@ -324,13 +324,15 @@ static uint32_t jsx(Function *f, Node *n) {
                                            "onInput",         "onChange",
                                            "onCancel",        "onDismiss",      "onPointerDown",
                                            "onPointerMove",   "onPointerUp",
-                                           "onPointerCancel", NULL};
+                                           "onPointerCancel", "onFrame", NULL};
       int valid = 0;
       for (size_t i = 0; events[i]; i++)
         if (!strcmp(events[i], key))
           valid = 1;
       if (!valid)
         source_error(p->source, p->start, "unsupported UI event %s", key);
+      if(!strcmp(key,"onFrame") && !strcmp(n->text,"window"))
+        source_error(p->source,p->start,"onFrame requires a rendered element");
       if (!strcmp(key, "onChange") && strcmp(n->text, "select")) {
         int supported=0;
         if(!strcmp(n->text,"input")) for(Node *a=n->items;a;a=a->next)

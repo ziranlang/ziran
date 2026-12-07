@@ -7,6 +7,7 @@
 #include "../platform.h"
 #include "ui.h"
 #include "events.h"
+#include "frames.h"
 #include "styles.h"
 #include "../ui/svg.h"
 #include "../ui/text_input.h"
@@ -34,6 +35,7 @@ static const char *const tags[] = {
 static Bundle *active;
 static ZxRuntime *runtime;
 static ZxValue events;
+static ZxUiFrames frames;
 static size_t stylesheet_count;
 static char *focused_input;
 static char *pending_focus;
@@ -412,6 +414,11 @@ static void build_inner(ZxValue *root, Node *parent, int depth, const CssNode *c
     node->key_event=(int)events.heap->length;
     zx_set(runtime,events,zx_number((double)events.heap->length),keydown);
   }
+  ZxValue frame=get(props,"onFrame");
+  if(frame.type==ZX_FUNCTION) {
+    zx_frames_add(&frames,id,(int)events.heap->length);
+    zx_set(runtime,events,zx_number((double)events.heap->length),frame);
+  }
   ZxValue cancel=get(props,"onCancel");
   if(cancel.type==ZX_FUNCTION) {
     node->cancel_event=(int)events.heap->length;
@@ -487,6 +494,7 @@ static void clear(void) {
 }
 static void refresh(void) {
   clear();
+  frames.count=0;
   choice_begin(&choices);
   range_begin(&ranges);
   if (runtime->styles.type == ZX_ARRAY)
@@ -1144,6 +1152,12 @@ void zx_ui_pointer_up(int x,int y,int cancelled) {
   free(pointer.capture);pointer.capture=NULL;zx_ui_update();
 }
 void zx_ui_pointer_leave(void) {if(!pointer.capture) {pointer.valid=0;zx_ui_update();}}
+int zx_ui_frames_pending(void) {return active && zx_frames_pending(&frames,active);}
+int zx_ui_frame(double time) {
+  if(!zx_ui_frames_pending()) return 0;
+  if(!zx_frames_call(&frames,active,runtime,events,time)) return 0;
+  zx_ui_update();return 1;
+}
 void zx_ui_close(void) {
   platform_close();
   select_dispose(&dropdown);
@@ -1152,6 +1166,7 @@ void zx_ui_close(void) {
   ui_popover_dispose(&popovers);
   ui_dialog_dispose(&dialogs);
   ui_pointer_dispose(&pointer);
+  zx_frames_dispose(&frames);
   css_reset();stylesheet_count=0;
   focus_input(-1);
   clear();
@@ -1170,10 +1185,13 @@ void zx_ui_close(void) {
 }
 int zx_ui_run(ZxRuntime *r) {
   zx_ui_open(r);
+  double next_frame=0;
   for (;;) {
     int x = 0, y = 0;
     unsigned long key = 0;
-    int event = platform_poll(1000, &x, &y, &key, NULL, 0);
+    int timeout=1000;
+    if(zx_ui_frames_pending()) timeout=(int)fmax(0,fmin(17,ceil(next_frame-zx_frame_clock())));
+    int event = platform_poll(timeout, &x, &y, &key, NULL, 0);
     if (event & PlatformQuit) break;
     if (event & PlatformResize) zx_ui_resize(x,y);
     if (event & PlatformExpose) platform_redraw(&active->scene);
@@ -1190,6 +1208,8 @@ int zx_ui_run(ZxRuntime *r) {
       }
       free(paste_target); paste_target = NULL;
     }
+    double now=zx_frame_clock();
+    if(zx_ui_frames_pending() && now>=next_frame) {zx_ui_frame(now);next_frame=now+1000.0/60;}
   }
   zx_ui_close();
   return 0;

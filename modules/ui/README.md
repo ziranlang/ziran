@@ -3,6 +3,18 @@
 These ordinary TSX modules use the optional `ziran/ui` host. Headless programs
 do not import or link a UI host.
 
+`animationClock` in `ui/animation` returns an elapsed-millisecond binding and a
+`frame` handler for an element's `onFrame`. Time starts at its first callback.
+Frames run while that element is rendered; `when` removal or `display:none` on
+an ancestor stops scheduling. On reappearance, elapsed time includes the gap.
+All active callbacks run before a single reactive update. This lives in the
+optional UI host and adds no instructions, builtins or timer service to ZX.
+
+```tsx
+const clock=animationClock();
+<div onFrame={clock.frame}>{clock.elapsed()}</div>;
+```
+
 `VirtualList` keeps a fixed-height document while rendering the visible rows and
 two extra rows on each side. `count` is a binding; `render` receives the original
 row index. Keep every row's actual content within `rowHeight`.

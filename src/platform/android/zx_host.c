@@ -26,6 +26,7 @@ static jmethodID begin_frame;
 static UiDamage damage;
 static unsigned char *loaded_images;
 static unsigned input_modifiers;
+static int drawing_frame;
 void zx_data_prepare(ZxRuntime *);
 void zx_host_prepare(ZxRuntime *);
 void zx_native_bind(ZxRuntime *);
@@ -55,7 +56,7 @@ int platform_open(const App *app) { scene = app; return 1; }
 int platform_apply(const App *app) { scene = app; return 0; }
 void platform_redraw(const App *app) {
     scene = app;
-    (*jni)->CallVoidMethod(jni, activity, invalidate);
+    if(!drawing_frame) (*jni)->CallVoidMethod(jni, activity, invalidate);
 }
 void platform_close(void) { scene = NULL; }
 int platform_poll(int timeout, int *x, int *y, unsigned long *key, char *text, int capacity) {
@@ -127,6 +128,13 @@ JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_nativePointer(JNIEnv *e
     else if(kind==2 || kind==3) zx_ui_pointer_up(x,y,kind==3);
     else if(kind==4) zx_ui_pointer_leave();
     return JNI_FALSE;
+}
+JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_nativeFrame(JNIEnv *env,jobject self,jdouble time) {
+    (void)self;jni=env;drawing_frame=1;int changed=zx_ui_frame(time);drawing_frame=0;
+    return changed?JNI_TRUE:JNI_FALSE;
+}
+JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_nativeFramesPending(JNIEnv *env,jobject self) {
+    (void)self;jni=env;return zx_ui_frames_pending()?JNI_TRUE:JNI_FALSE;
 }
 JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeClick(JNIEnv *env, jobject self, jint x, jint y, jint modifiers) {
     (void)self; jni = env; input_modifiers=(unsigned)modifiers;zx_ui_click(x,y);input_modifiers=0;

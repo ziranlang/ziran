@@ -291,7 +291,8 @@ static Type *jsx(Check *c, Node *n) {
       handler->parameters =
           source_alloc(&c->frontend->arena, sizeof *handler->parameters);
       handler->result = primitive(c, ZX_VOID);
-      if (!strcmp(p->text, "onInput") || !strcmp(p->text, "onChange")) {
+      if(!strcmp(p->text,"onFrame")) handler->parameters[0]=primitive(c,ZX_NUMBER);
+      else if (!strcmp(p->text, "onInput") || !strcmp(p->text, "onChange")) {
         handler->parameters[0] = primitive(c, ZX_STRING);
         if(!strcmp(n->text,"input")) for(Node *attribute=n->items;attribute;attribute=attribute->next)
           if(!strcmp(attribute->text,"type") && attribute->a->kind==N_STRING &&
@@ -308,6 +309,7 @@ static Type *jsx(Check *c, Node *n) {
       expected = handler;
     }
     Type *value = check_expression(c, p->a, expected);
+    if(intrinsic && !strcmp(p->text,"onFrame")) expected=check_union(c->frontend,expected,primitive(c,ZX_VOID));
     require_type(p, value, expected);
   }
   for (Node *child = n->a; child; child = child->next)

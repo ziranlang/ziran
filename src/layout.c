@@ -1,3 +1,4 @@
+#include "ui/select.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -772,7 +773,16 @@ static int layout_node(Bundle *b, int idx, int x, int y, int avail,
         add_rect(b, bx, by, iw, ih, (st->flags & STYLE_BG) ? st->bg : 0x222222,
                  radius, border, border_color);
         int first_text = b->scene.ntext;
-        if (val && val->type == SEM_STRING) {
+        if (n->select_prepared) {
+            int text_y=by+(ih-platform_text_height(font,size,weight,italic))/2;
+            add_text(b,bx+pl,text_y,size,font,weight,italic,color,select_label(b,n));
+            if (b->scene.ntext>first_text) {
+                AppText *line=&b->scene.text[b->scene.ntext-1];
+                line->clip_x=bx+pl;line->clip_y=by+1;line->clip_w=iw-pl-pr-20;line->clip_h=ih-2;
+                if (line->clip_w<1) line->clip_w=1;
+            }
+            add_text(b,bx+iw-pr-12,text_y,size,font,weight,italic,color,"▾");
+        } else if (val && val->type == SEM_STRING) {
             const char *value = val->str;
             if (!*value) for (int i = 0; i < n->nsem; i++)
                 if (n->sem[i].key == SEM_PLACEHOLDER && n->sem[i].type == SEM_STRING) value = n->sem[i].str;
@@ -800,6 +810,7 @@ static int layout_node(Bundle *b, int idx, int x, int y, int avail,
         }
         for (int i = first_text; i < b->scene.ntext; i++) {
             AppText *line = &b->scene.text[i];
+            if (n->select_prepared && i==first_text) continue;
             line->clip_x = bx+1; line->clip_y = by+1;
             line->clip_w = iw > 2 ? iw-2 : 1; line->clip_h = ih > 2 ? ih-2 : 1;
             for (int j = 0; j < n->nsem; j++)
@@ -810,7 +821,7 @@ static int layout_node(Bundle *b, int idx, int x, int y, int avail,
         n->y = by;
         n->w = iw;
         n->h = ih;
-        add_button(b, bx, by, iw, ih, 0, NULL, 0, idx, 3, 0, size,
+        add_button(b, bx, by, iw, ih, 0, NULL, 0, idx, n->select_prepared ? 4 : 3, 0, size,
                    font, weight, italic, radius, 0, 0);
         b->scene.button[b->scene.nbutton - 1].foreground = color;
         register_gestures(b, n);

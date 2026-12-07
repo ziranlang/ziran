@@ -43,6 +43,7 @@ declare namespace JSX {
       style?: string;
       onClick?: () => void;
       onInput?: (value: string) => void;
+      onChange?: (value: string) => void;
       when?: boolean;
       title?: string;
       w?: number;

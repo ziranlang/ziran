@@ -101,6 +101,8 @@ enum {
     SEM_MULTIPLE,
     SEM_ACCEPT,
     SEM_AUTOFOCUS,
+    SEM_SELECTED,
+    SEM_LABEL,
     SEM_KEY_COUNT
 };
 
@@ -255,7 +257,8 @@ enum {
 };
 
 enum {
-    BUNDLE_MAX_NODE = 512,
+    /* Options are semantic scene nodes too; match the existing style capacity. */
+    BUNDLE_MAX_NODE = 1024,
     BUNDLE_MAX_KIDS = 128,
     BUNDLE_MAX_SEM = 16,
     BUNDLE_MAX_STATE = 4096,

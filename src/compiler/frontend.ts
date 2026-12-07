@@ -802,8 +802,9 @@ export function compile(input: string): ZxProgram {
       for (const a of opening.attributes.properties) {
         if (ts.isJsxSpreadAttribute(a)) fail(a, "JSX spreads are unsupported");
         const key = a.name.getText() === "htmlFor" ? "for" : a.name.getText();
-        if (intrinsic && key.startsWith("on") && !["onClick", "onInput"].includes(key))
+        if (intrinsic && key.startsWith("on") && !["onClick", "onInput", "onChange"].includes(key))
           fail(a, `unsupported UI event ${key}`);
+        if (intrinsic && key === "onChange" && tag !== "select") fail(a,"onChange is currently supported on select controls");
         let value;
         if (!a.initializer) value = this.temp("BOOLEAN", 1);
         else if (ts.isStringLiteral(a.initializer))
@@ -822,10 +823,10 @@ export function compile(input: string): ZxProgram {
               .some((sig) => sig.parameters.length)
           )
             fail(e, "onClick handlers must take no arguments");
-          if (intrinsic && key === "onInput" &&
+          if (intrinsic && (key === "onInput" || key === "onChange") &&
               checker.getTypeAtLocation(e).getCallSignatures()
                 .some(sig => sig.parameters.length !== 1))
-            fail(e, "onInput handlers must take one string argument");
+            fail(e, `${key} handlers must take one string argument`);
           value =
             intrinsic && !key.startsWith("on") ? this.thunk(e) : this.expr(e);
         } else fail(a, "unsupported JSX attribute");

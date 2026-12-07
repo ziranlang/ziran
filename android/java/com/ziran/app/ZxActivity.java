@@ -38,6 +38,7 @@ public final class ZxActivity extends Activity {
     private native void nativeDraw(Canvas canvas);
     private native void nativeClick(int x, int y);
     private native void nativeText(String value);
+    private native boolean nativeDismiss();
     private native void nativeScroll(int pixels);
     private native void nativeViewport(int width, int height);
     private native String[] nativeInput();
@@ -74,6 +75,11 @@ public final class ZxActivity extends Activity {
         for (int i = 0; i < images.size(); i++) images.valueAt(i).recycle();
         images.clear();
         super.onDestroy();
+    }
+
+    @Override public void onBackPressed() {
+        if (started && nativeDismiss()) {requestFrame();return;}
+        super.onBackPressed();
     }
 
     public void requestFrame() {
@@ -280,9 +286,11 @@ public final class ZxActivity extends Activity {
                 String role = data[1];
                 info.setClassName(role.equals("button") || role.equals("link") ? "android.widget.Button"
                     : role.equals("textbox") ? "android.widget.EditText"
+                    : role.equals("combobox") ? "android.widget.Spinner"
+                    : role.equals("option") ? "android.widget.CheckedTextView"
                     : role.equals("text") || role.equals("heading") ? "android.widget.TextView" : "android.view.View");
-                info.setText(role.equals("textbox") ? data[2] : data[0]);
-                info.setContentDescription(data[0]);
+                info.setText(role.equals("textbox") || role.equals("combobox") ? data[2] : data[0]);
+                info.setContentDescription(role.equals("combobox") ? (data[0].isEmpty() ? data[2] : data[0]+", "+data[2]) : data[0]);
                 if (!data[8].isEmpty()) info.setViewIdResourceName(getPackageName() + ":id/" + data[8]);
                 int flags = Integer.parseInt(data[5]);
                 info.setEnabled((flags & 1) == 0);

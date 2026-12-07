@@ -29,8 +29,9 @@ optional UI host        system C compiler        optional DOM host
   exports, closures and memory collection. It has no dependency on UI layout,
   X11, SQLite, Node, or a JavaScript engine.
 - `src/zx/ui.c`: optional adapter to the existing native scene/layout host.
-- `src/ui/`: UTF-8 editing and wrapped field layout. The X11 field painter lives
+- `src/ui/`: UTF-8 editing, wrapped field layout and single-select popups. The X11 field painter lives
   in `src/platform/x11/text_field.c`; Android uses system EditText controls.
+  Select state, navigation and popup painting are shared by both native hosts.
 - `src/platform/`: platform rendering and browser execution/DOM host.
 - `tools/pack/`, `tools/zi2web/` and `tools/zi2*.c`: existing scene-image compiler,
   converter and package utilities, retained while those callers migrate.

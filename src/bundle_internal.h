@@ -38,6 +38,7 @@ typedef struct {
     int drop_arg;
     unsigned char drop_argiter;
     int input_event;
+    int change_event;
     unsigned char input_argiter;
     int value_slot;
     int nkids;
@@ -49,6 +50,8 @@ typedef struct {
     const char *embed_instance;
     struct Bundle *child;
     AppImage image;
+    char *option_label, *option_value;
+    int select_prepared, select_choice, select_open, select_visible, select_disabled;
 } Node;
 
 typedef struct {

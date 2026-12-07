@@ -54,7 +54,7 @@ typedef struct AppButton {
     unsigned char border;
     unsigned long border_color;
     void *owner;
-    unsigned char kind; /* 0 click, 1 drag-start, 2 drop, 3 input focus */
+    unsigned char kind; /* 0 click, 1 drag-start, 2 drop, 3 input focus, 4 select focus */
     int iter;
 } AppButton;
 

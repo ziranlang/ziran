@@ -17,8 +17,8 @@ int platform_apply(const App *a) { (void)a; applies++; return 0; }
 void platform_redraw(const App *a) { (void)a; redraws++; }
 void platform_close(void) {}
 
-int platform_poll(int timeout_ms, int *x, int *y) {
-    (void)timeout_ms;
+int platform_poll(int timeout_ms, int *x, int *y, unsigned long *key, char *text, int capacity) {
+    (void)timeout_ms; (void)key; (void)text; (void)capacity;
     if (!exposed) {
         exposed = 1;
         return PlatformExpose;
@@ -32,12 +32,14 @@ int platform_poll(int timeout_ms, int *x, int *y) {
     return PlatformQuit;
 }
 
-int platform_text_width(int size, const char *s) {
+int platform_text_width(int font, int size, int weight, int italic, const char *s) {
+    (void)font; (void)weight; (void)italic;
     int width = size <= 10 ? 6 : size <= 13 ? 7 : size <= 15 ? 8 : size <= 18 ? 9 : 10;
     return (int)strlen(s) * width;
 }
 
-int platform_text_height(int size) {
+int platform_text_height(int font, int size, int weight, int italic) {
+    (void)font; (void)weight; (void)italic;
     return size <= 10 ? 10 : size <= 15 ? 13 : size <= 18 ? 15 : 20;
 }
 

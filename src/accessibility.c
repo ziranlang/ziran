@@ -3,6 +3,7 @@
 
 #include "accessibility.h"
 #include "elements.h"
+#include "ui/select.h"
 
 static const char *const tag_names[] = {
 #define X(name, kind, margin, padding, size) #name,
@@ -73,8 +74,9 @@ static const char *default_role(const Node *n) {
     if (!strcmp(tag, "button")) return "button";
     if (!strcmp(tag, "label")) return "label";
     if (!strcmp(tag, "img")) return "image";
-    if (!strcmp(tag, "input") || !strcmp(tag, "textarea") ||
-        !strcmp(tag, "select")) return "textbox";
+    if (!strcmp(tag, "input") || !strcmp(tag, "textarea")) return "textbox";
+    if (!strcmp(tag,"select")) return "combobox";
+    if (!strcmp(tag,"option")) return "option";
     if (!strcmp(tag, "h1") || !strcmp(tag, "h2") || !strcmp(tag, "h3") ||
         !strcmp(tag, "h4") || !strcmp(tag, "h5") || !strcmp(tag, "h6"))
         return "heading";
@@ -106,7 +108,7 @@ static int visible(Bundle *b, const Node *n) {
 
     if (n->kind == NODE_TEXT) return 1;
     if (!bundle_tag_valid(n->tag)) return 0;
-    if (elem_kinds[n->tag - 1] == ELEM_NONE) return 0;
+    if (elem_kinds[n->tag - 1] == ELEM_NONE && !n->select_visible) return 0;
     if (sem_bool(b, n, SEM_ARIA_HIDDEN, 0)) return 0;
     if ((st->flags & STYLE_DISPLAY) && st->display == STYLE_DISPLAY_NONE)
         return 0;
@@ -191,6 +193,19 @@ static void fill_node(Bundle *b, A11yNode *out, const Node *src) {
         name = src->kind == NODE_TEXT || src->nslots
             ? format_a11y_text(b, src, out->id) : src->text;
     if (!name && src->kind == NODE_TEXT) name = src->text;
+    if (src->select_prepared) {
+        out->value=select_label(b,src);
+        if (name && !*name) name=NULL;
+        out->flags|=A11Y_FOCUSABLE|A11Y_CLICKABLE|A11Y_EXPANDABLE;
+        if (src->select_open) out->flags|=A11Y_EXPANDED;
+    }
+    if (src->select_visible) {
+        if (select_tag(src,"option")) {
+            name=src->option_label;out->value=src->option_value;
+            out->flags|=A11Y_FOCUSABLE|A11Y_CLICKABLE;
+            for (int i=0;i<b->nnode;i++) if (b->node[i].select_prepared && b->node[i].select_choice==src-b->node) out->flags|=A11Y_SELECTED;
+        } else if (select_tag(src,"optgroup")) name=select_string(src,SEM_LABEL);
+    }
     out->name = name;
     if (!out->value && (out->role && (!strcmp(out->role, "progressbar") ||
                                       !strcmp(out->role, "meter")))) {
@@ -199,7 +214,7 @@ static void fill_node(Bundle *b, A11yNode *out, const Node *src) {
         out->value = valuepool[out->id];
     }
 
-    if (sem_bool(b, src, SEM_ARIA_DISABLED, 0) ||
+    if (src->select_disabled || sem_bool(b, src, SEM_ARIA_DISABLED, 0) ||
         sem_bool(b, src, SEM_DISABLED, 0)) out->flags |= A11Y_DISABLED;
     if (sem_bool(b, src, SEM_ARIA_CHECKED, 0) ||
         sem_bool(b, src, SEM_CHECKED, 0)) out->flags |= A11Y_CHECKED;

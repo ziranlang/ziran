@@ -8,6 +8,7 @@
 #include "runtime.h"
 #include "../ui/text_input.h"
 #include "../ui/text_layout.h"
+#include "../ui/select.h"
 #include <stdint.h>
 #include <math.h>
 #include <stdarg.h>
@@ -24,6 +25,7 @@ static ZxRuntime *runtime;
 static ZxValue events;
 static char *focused_input;
 static TextInput editor;
+static SelectMenu dropdown;
 static int selecting;
 static char *paste_target;
 static char *editor_display;
@@ -181,7 +183,7 @@ static void semantics(Node *node, ZxValue props) {
     {"max",SEM_MAX},{"step",SEM_STEP},{"pattern",SEM_PATTERN},
     {"autoComplete",SEM_AUTOCOMPLETE},{"inputMode",SEM_INPUTMODE},
     {"multiple",SEM_MULTIPLE},{"accept",SEM_ACCEPT},{"autoFocus",SEM_AUTOFOCUS},
-    {"readOnly",SEM_READONLY},
+    {"readOnly",SEM_READONLY},{"selected",SEM_SELECTED},{"label",SEM_LABEL},
     {"maxlength",SEM_MAXLENGTH},{"minlength",SEM_MINLENGTH},
     {"autocomplete",SEM_AUTOCOMPLETE},{"inputmode",SEM_INPUTMODE},{"autofocus",SEM_AUTOFOCUS}
   };
@@ -288,7 +290,7 @@ static void build_inner(ZxValue *root, Node *parent, int depth, const CssNode *c
   Node *node = &active->node[id];
   memset(node, 0, sizeof *node);
   node->text = strdup("");
-  node->event = node->drag_event = node->drop_event = node->input_event =
+  node->event = node->drag_event = node->drop_event = node->input_event = node->change_event =
       0xffff;
   node->value_slot = -1;
   node->tag = 0;
@@ -340,7 +342,7 @@ static void build_inner(ZxValue *root, Node *parent, int depth, const CssNode *c
       *crop[i] = (int)v.number;
     }
   }
-  if ((!strcmp(tags[node->tag - 1], "input") || !strcmp(tags[node->tag - 1], "textarea")) && id_prop.type == ZX_VOID) {
+  if ((!strcmp(tags[node->tag - 1], "input") || !strcmp(tags[node->tag - 1], "textarea") || !strcmp(tags[node->tag - 1], "select")) && id_prop.type == ZX_VOID) {
     char generated[48];
     snprintf(generated,sizeof generated,"ziran-input-%d",id);
     sem(node,SEM_ID,zx_utf8(runtime,generated));
@@ -355,6 +357,13 @@ static void build_inner(ZxValue *root, Node *parent, int depth, const CssNode *c
     node->input_event = (int)events.heap->length;
     zx_set(runtime, events, zx_number((double)events.heap->length), input);
   }
+  ZxValue change = get(props, "onChange");
+  if (change.type == ZX_FUNCTION) {
+    node->change_event = (int)events.heap->length;
+    zx_set(runtime, events, zx_number((double)events.heap->length), change);
+  }
+  if (!strcmp(tags[node->tag-1],"select") && numeric(props,"size",1)>1)
+    zx_error("select listboxes are not implemented");
   ZxValue input_value = evaluate(get(props, "value"));
   if (!strcmp(tags[node->tag - 1], "input") && input_value.type != ZX_VOID) {
     build(input_value, node, depth + 1, &css_node);
@@ -384,6 +393,8 @@ static void clear(void) {
   for (int i = 0; i < active->nlines; i++) free(active->linepool[i]);
   for (int i = 0; i < active->nnode; i++) {
     free(active->node[i].text);
+    free(active->node[i].option_label);
+    free(active->node[i].option_value);
     for (int j = 0; j < active->node[i].nsem; j++)
       if (active->node[i].sem[j].type == SEM_STRING)
         free((void *)active->node[i].sem[j].str);
@@ -406,6 +417,7 @@ static void refresh(void) {
   events = zx_array(runtime, NULL, 0);
   runtime->retained = events;
   build(runtime->root, NULL, 0, NULL);
+  select_prepare(&dropdown,active);
   runtime->retained = events;
   zx_collect(runtime);
 }
@@ -459,11 +471,13 @@ static void input_tab(int backwards) {
   int current = -1;
   Node *node = input_node();
   if (node) current = (int)(node - active->node);
+  else current = select_focused(&dropdown,active);
   for (int n = 1; n <= active->nnode; n++) {
     int index = (current + (backwards ? -n : n) + active->nnode * 2) % active->nnode;
     Node *candidate = &active->node[index];
-    if (candidate->input_event != 0xffff && !node_flag(candidate, SEM_DISABLED)) {
-      focus_input(index);
+    if ((select_tag(candidate,"input") || select_tag(candidate,"textarea") || select_tag(candidate,"select")) && !node_flag(candidate, SEM_DISABLED)) {
+      if (select_tag(candidate,"select")) {focus_input(-1);select_focus(&dropdown,active,index,0);reveal_focus=1;}
+      else {free(dropdown.id);dropdown.id=NULL;dropdown.open=0;focus_input(index);}
       return;
     }
   }
@@ -602,9 +616,11 @@ void zx_ui_update(void) {
   }
   scroll_max = bottom > active->scene.h ? bottom-active->scene.h : 0;
   Node *focused = input_node();
-  if (focused && reveal_focus) {
-    if (focused->y < scroll_y) scroll_y = focused->y;
-    if (focused->y+focused->h > scroll_y+active->scene.h) scroll_y = focused->y+focused->h-active->scene.h;
+  int select_index=select_focused(&dropdown,active);
+  Node *reveal=focused ? focused : select_index>=0 ? &active->node[select_index] : NULL;
+  if (reveal && reveal_focus) {
+    if (reveal->y < scroll_y) scroll_y = reveal->y;
+    if (reveal->y+reveal->h > scroll_y+active->scene.h) scroll_y = reveal->y+reveal->h-active->scene.h;
   }
   reveal_focus = 0;
   if (scroll_y < 0) scroll_y = 0;
@@ -673,6 +689,7 @@ void zx_ui_update(void) {
       break;
     }
   } else if (focused_input) focus_input(-1);
+  select_paint(&dropdown,active);
   if (platform_apply(&active->scene) < 0)
     zx_error("cannot apply UI scene");
   platform_redraw(&active->scene);
@@ -695,6 +712,7 @@ void zx_ui_open(ZxRuntime *r) {
   zx_ui_update();
 }
 void zx_ui_scroll(int pixels) {
+  if (select_scroll(&dropdown,pixels)) {zx_ui_update();return;}
   double next = (double)scroll_y+pixels;
   scroll_y = next < 0 ? 0 : next > scroll_max ? scroll_max : (int)next;
   zx_ui_update();
@@ -723,12 +741,46 @@ const char *zx_ui_input_tag(void) {
   Node *node = input_node();
   return node ? tags[node->tag - 1] : "";
 }
+static void select_commit(int option) {
+  int index=select_focused(&dropdown,active);
+  if (index<0) return;
+  Node *node=&active->node[index];
+  int changed=node->select_choice!=option;
+  select_store(&dropdown,active,option);
+  if (!changed) return;
+  ZxValue roots[] = {zx_utf8(runtime,active->node[option].option_value),
+    node->input_event==0xffff ? (ZxValue){.type=ZX_VOID} : events.heap->items[node->input_event],
+    node->change_event==0xffff ? (ZxValue){.type=ZX_VOID} : events.heap->items[node->change_event]};
+  ZxRoots scope={runtime->roots,roots,3};runtime->roots=&scope;
+  if (roots[1].type==ZX_FUNCTION) zx_call(runtime,roots[1],roots,1);
+  if (roots[2].type==ZX_FUNCTION) zx_call(runtime,roots[2],roots,1);
+  runtime->roots=scope.parent;
+}
+int zx_ui_dismiss(void) {
+  if (!dropdown.open) return 0;
+  dropdown.open=0;zx_ui_update();return 1;
+}
+void zx_ui_key(unsigned long key,const char *text) {
+  int option=-1,result=select_key(&dropdown,active,key,platform_modifiers() & (PlatformControl|PlatformAlt) ? "" : text,&option);
+  if (result==2) select_commit(option);
+  if (!result) {
+    if (key==0xff55 || key==0xff56) {zx_ui_scroll((key==0xff55 ? -1 : 1)*active->scene.h*4/5);return;}
+    input_key(key,text);
+  }
+  reveal_focus=1;zx_ui_update();
+}
 void zx_ui_click(int x, int y) {
   if (x < 0 || y < 0 || x >= active->scene.w || y >= active->scene.h) return;
+  int option=-1,result=select_click(&dropdown,active,x,y,&option);
+  if (result) {if (result==2) select_commit(option);zx_ui_update();return;}
   for (int i = active->scene.nbutton - 1; i >= 0; i--) {
     AppButton *b = &active->scene.button[i];
     if (x < b->x || y < b->y || x >= b->x + b->w || y >= b->y + b->h) continue;
-    if (b->kind == 3) {
+    free(dropdown.id);dropdown.id=NULL;dropdown.open=0;
+    if (b->kind == 4) {
+      if (node_flag(&active->node[b->arg],SEM_DISABLED)) return;
+      focus_input(-1);select_focus(&dropdown,active,b->arg,1);
+    } else if (b->kind == 3) {
       focus_input(b->arg);
       input_position(b,x,y,(platform_modifiers() & PlatformShift) != 0);
       selecting = focused_input != NULL;
@@ -740,11 +792,12 @@ void zx_ui_click(int x, int y) {
     zx_ui_update();
     return;
   }
-  focus_input(-1);
+  focus_input(-1);free(dropdown.id);dropdown.id=NULL;dropdown.open=0;
   zx_ui_update();
 }
 void zx_ui_close(void) {
   platform_close();
+  select_dispose(&dropdown);
   focus_input(-1);
   clear();
   free(active);
@@ -765,10 +818,7 @@ int zx_ui_run(ZxRuntime *r) {
     if (event & PlatformQuit) break;
     if (event & PlatformResize) zx_ui_resize(x,y);
     if (event & PlatformExpose) platform_redraw(&active->scene);
-    if (event & PlatformKey) {
-      if (key == 0xff55 || key == 0xff56) zx_ui_scroll((key == 0xff55 ? -1 : 1)*active->scene.h*4/5);
-      else { input_key(key, platform_text_input()); reveal_focus = 1; zx_ui_update(); }
-    }
+    if (event & PlatformKey) zx_ui_key(key,platform_text_input());
     if (event & PlatformScroll) zx_ui_scroll(y);
     if (event & PlatformClick) zx_ui_click(x, y);
     if (event & PlatformMove && selecting) {

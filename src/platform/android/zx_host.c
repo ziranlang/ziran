@@ -218,6 +218,9 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(JNIEnv *env, job
     zx_collect(&machine);
 }
 /* The existing semantic tree is shared with the renderer and assistive tools. */
+JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_nativeDismiss(JNIEnv *env,jobject self) {
+    (void)self;jni=env;return zx_ui_dismiss() ? JNI_TRUE : JNI_FALSE;
+}
 JNIEXPORT jobjectArray JNICALL Java_com_ziran_app_ZxActivity_nativeNode(JNIEnv *env, jobject self, jint id) {
     (void)self; jni = env;
     if (!scene || a11y_build(bundle_active()) < 0) return NULL;

@@ -569,7 +569,7 @@ export function mount(runtime, container = document.body) {
           const registered = { current: raw, listener: null as EventListener };
           registered.listener = (event) => {
             if (name === "onInput" && (composing.has(element) || (event as InputEvent).isComposing)) return;
-            if (name === "onInput") registered.current((element as HTMLInputElement).value);
+            if (name === "onInput" || name === "onChange") registered.current((element as HTMLInputElement).value);
             else registered.current();
             refresh();
           };
@@ -583,14 +583,18 @@ export function mount(runtime, container = document.body) {
       if (name === "style") style += v + ";";
       else if (name in cssNames || css.has(name)) style += `${cssNames[name] ?? name}:${typeof v === "number" && !["flex-grow","font-weight"].includes(name) ? `${v}px` : String(v)};`;
       else if (name === "value") {
+        if (value.tag === "select") continue;
+        if (value.tag === "option") {element.setAttribute("value",String(v));attributes.add("value");continue;}
         const input = element as HTMLInputElement;
         if (!composing.has(element) && input.value !== String(v)) input.value = String(v);
       } else {
         const attr = name === "className" ? "class" : name === "htmlFor" ? "for" : name.toLowerCase();
+        const selectedChanged = name === "selected" && element.hasAttribute(attr) !== !!v;
         if (typeof v === "boolean" && !attr.startsWith("aria-")) element.toggleAttribute(attr,v);
         else element.setAttribute(attr,String(v));
         attributes.add(attr);
         if (name === "checked") (element as HTMLInputElement).checked = !!v;
+        if (selectedChanged) (element as HTMLOptionElement).selected = !!v;
       }
     }
     if (value.tag === "window") {
@@ -607,6 +611,11 @@ export function mount(runtime, container = document.body) {
     }
     if (!props.checked && element instanceof HTMLInputElement) element.checked = false;
     patchChildren(element,value.children);
+    // Options must exist before a controlled select value can be resolved.
+    if (value.tag === "select") {
+      const selected = evaluate(props.value);
+      if (selected !== undefined && selected !== null) (element as HTMLSelectElement).value = String(selected);
+    }
   };
   window.addEventListener("resize",refresh);
   refresh();

@@ -56,7 +56,7 @@ are available for reuse through the ZX image and the C embedding API.
   The 32-bit native time host currently rejects timestamps outside 1901–2038.
 - Function components, intrinsic TSX nodes, conditional/dynamic child values,
   CSS classes, inline styles, zero-argument `onClick` handlers and single-string
-  `onInput` handlers.
+  `onInput` handlers. Single-select controls also support `onChange(value)`.
 
 Unsupported features fail explicitly: `var`, classes, async/await, generators,
 exceptions, loose equality/coercive arithmetic, arbitrary standard-library
@@ -76,9 +76,17 @@ Android uses system EditText controls. Native documents scroll with the mouse
 wheel/Page Up/Page Down on desktop and by dragging on Android; focus is revealed
 when typing or changing the viewport. The desktop editor and X11 clipboard are
 separate modules in `src/ui/` and `src/platform/x11/`.
-This is not yet the full HTML form API: specialized pickers, select/options,
-constraint validation and additional form events remain
-to be implemented. The optional image host decodes PNG and WebP resources;
+Single-select fields support options, labelled/disabled option groups, controlled
+values, initial `selected` options and persistent uncontrolled selections.
+Desktop and Android share the optional `src/ui/select.c` popup module. It handles
+scrolling, disabled choices, keyboard navigation, type-ahead and accessible
+combobox/option roles. Escape, outside clicks and Android Back dismiss the popup.
+The browser uses HTML select elements; both selection callbacks receive the
+option value as a string, with `onInput` before `onChange` for a changed choice.
+This is not yet the full HTML form API: multiple selections, listboxes,
+specialized pickers, constraint validation and additional form events remain
+to be implemented. Native multiple/listbox controls fail explicitly.
+The optional image host decodes PNG and WebP resources;
 audio and video hosts remain unimplemented.
 Use `array.map` for repeated children. Do not use the scene compiler's custom
 `each` element or app-specific hooks in checked sources.

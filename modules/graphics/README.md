@@ -8,7 +8,8 @@ do not link Cairo. The full desktop UI runner includes the painter.
 
 Android uses `SvgRenderer.java` and the small JNI adapter in
 `src/platform/android/svg.c`. Browsers use SVG DOM elements. Geometry parsing,
-clipping, ownership and native hit bounds belong to `src/ui/svg.c`; portable
+clipping, ownership and native hit bounds belong to `src/ui/svg.c`; path parsing
+and elliptical arc flattening live in `src/ui/svg_path.c`. Portable
 chart calculations and series batching belong to `modules/charts/`. Separate
 `M`/`L` contours share a drawing path without connecting different series.
 

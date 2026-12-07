@@ -312,6 +312,8 @@ static Type *builtin_result(Frontend *f, int id, Node *args, Scope *scope) {
   case 7:
   case 8:
   case 9:
+  case ZX_BUILTIN_SIN:
+  case ZX_BUILTIN_COS:
   case 10:
   case 11:
   case 18:
@@ -383,6 +385,7 @@ int frontend_builtin(Node *n) {
       const char *object, *name;
       int id;
     } methods[] = {{"Math", "floor", 5},          {"Math", "ceil", 6},
+                   {"Math", "sin", ZX_BUILTIN_SIN}, {"Math", "cos", ZX_BUILTIN_COS},
                    {"Math", "trunc", 7},          {"Math", "abs", 8},
                    {"Math", "sqrt", 9},           {"Math", "min", 10},
                    {"Math", "max", 11},           {"JSON", "parse", 15},
@@ -395,6 +398,15 @@ int frontend_builtin(Node *n) {
         return methods[i].id;
   }
   return -1;
+}
+Type *frontend_builtin_function(Frontend *f,Node *n) {
+  int id=frontend_builtin(n);
+  if(!((id>=5 && id<=9) || id==ZX_BUILTIN_SIN || id==ZX_BUILTIN_COS)) return NULL;
+  Type *t=frontend_primitive(f,ZX_FUNCTION);
+  t->required=t->arity=1;
+  t->parameters=source_alloc(&f->arena,sizeof *t->parameters);
+  t->parameters[0]=t->result=frontend_primitive(f,ZX_NUMBER);
+  return t;
 }
 Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
   if (!n)
@@ -460,7 +472,8 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
       property(f, t, p->text, frontend_infer(f, scope, p->a), 0);
     break;
   case N_GET:
-    t = get_property(f, frontend_infer(f, scope, n->a), n->text);
+    t = frontend_builtin_function(f,n);
+    if(!t) t = get_property(f, frontend_infer(f, scope, n->a), n->text);
     break;
   case N_INDEX: {
     Type *object = frontend_infer(f, scope, n->a);

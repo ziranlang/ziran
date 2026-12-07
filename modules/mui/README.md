@@ -131,6 +131,7 @@ validation, accessibility names and data belong to the app or component.
 | Switch | Separately imported `Switch` from `mui/switch`; controlled state, disabled and keyboard activation |
 | Slider | Separately imported `Slider` from `mui/slider`; actual range input, live changes, final commits, decimal steps, disabled and keyboard states |
 | Linear progress | Separately imported `LinearProgress` from `mui/linear-progress`; determinate values, custom ranges and semantic tones |
+| Circular progress | Separately imported `CircularProgress` from `mui/circular-progress`; determinate values, custom ranges, size/thickness, optional track and semantic tones |
 | Accordion | Separately imported `Accordion` from `mui/accordion`; controlled expansion, disabled state, pointer and keyboard activation |
 | Supporting field text | `mui-helper`, `mui-helper-error` |
 | Form layout | `mui-form-control`, `mui-form-label`; focused labels via `:focus-within`, `aria-invalid` and read-only field styling |
@@ -216,8 +217,31 @@ import { LinearProgress } from "../../modules/mui/linear-progress";
   min={0} max={totalBytes} className="mui-success"/>;
 ```
 
-This component currently implements determinate linear progress. Indeterminate
-animation, buffering and circular indicators remain unimplemented.
+Both progress components accept an optional `valueText` binding for meaningful
+accessible values such as “3 of 10 files”. Without it, they expose the numeric
+value. Neither steals focus or adds a Tab stop.
+Android exposes their numeric range as a passive ProgressBar, without slider
+adjustment actions. Numeric RangeInfo uses Android's float range; value text
+remains available for larger finite values.
+
+`CircularProgress` uses an SVG arc starting at twelve o'clock and advancing
+clockwise. It shares the same range validation and clamping. `size` is an integer
+CSS-pixel diameter (default 40, range 1–32767); `thickness` is the stroke width
+in its 40×40 viewBox (default 3.6, greater than 0 and less than 40). An invalid
+size or thickness renders no indicator. `track` adds a faint complete ring.
+Both dimensions also accept bindings, for example `size={()=>diameter.value}`.
+`circularProgressPath` is a pure helper in `mui/progress`.
+
+```tsx
+import { CircularProgress } from "../../modules/mui/circular-progress";
+
+<CircularProgress id="export" label={()=>"Export"} value={()=>exported.value}
+  max={fileCount} size={48} thickness={4} track
+  valueText={()=>`${exported.value} of ${fileCount} files`} className="mui-success"/>;
+```
+
+These components implement determinate progress. Indeterminate animation and
+linear buffering remain unimplemented.
 
 `Accordion` takes bindings for its label and expansion state and an `onChange`
 callback. Its header is an `h3` containing a normal button. Enter, Space and
@@ -311,7 +335,8 @@ states; `selection.css` owns checkbox/radio/switch/form styles;
 elevation and component surfaces; `layout.css` owns responsive layout.
 `progress.css` and `accordion.css` style the corresponding optional components.
 `index.ts` embeds those resources once. `theme.ts`, `colors.ts` and `progress.ts`
-are headless helpers; `switch.tsx`, `slider.tsx`, `tabs.tsx`, `menu.tsx`, `linear-progress.tsx` and `accordion.tsx` are
+are headless helpers; `switch.tsx`, `slider.tsx`, `tabs.tsx`, `menu.tsx`,
+`linear-progress.tsx`, `circular-progress.tsx` and `accordion.tsx` are
 separately imported components.
 
 Run the interactive [showcase](../../examples/mui/main.tsx):

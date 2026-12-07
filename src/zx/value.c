@@ -447,6 +447,10 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args,
                        zx_utf8(r, "children")};
     return zx_object(r, keys, args, 3);
   }
+  if (id == ZX_BUILTIN_SIN || id == ZX_BUILTIN_COS) {
+    if(n!=1 || args[0].type!=ZX_NUMBER) zx_error("trigonometry requires one number");
+    return zx_number(id==ZX_BUILTIN_SIN?sin(args[0].number):cos(args[0].number));
+  }
   if (id >= 5 && id <= 11) {
     if (!n && id >= 10)
       return zx_number(id == 10 ? INFINITY : -INFINITY);

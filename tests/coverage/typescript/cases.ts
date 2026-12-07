@@ -40,6 +40,8 @@ export const cases = [
   ["string-startsWith", "library/String.startsWith", 'export function main(){print("abcd".startsWith("ab"));}', 'true'],
   ["object-keys", "library/ObjectConstructor.keys", 'export function main(){print(Object.keys({a:1,b:2}).length);}', '2'],
   ["math-floor", "library/Math.floor", 'export function main(){print(Math.floor(-1.5));}', '-2'],
+  ["math-sin", "library/Math.sin", 'export function main(){const f=Math.sin;print(f(0),1/f(-0),Math.abs(f(1)-0.8414709848078965)<1e-14,f(Infinity)!==f(Infinity),f(NaN)!==f(NaN));}', '0 -Infinity true true true'],
+  ["math-cos", "library/Math.cos", 'export function main(){const f=Math.cos;print(f(0),f(-0),Math.abs(f(1)-0.5403023058681398)<1e-14,f(Infinity)!==f(Infinity),f(NaN)!==f(NaN));}', '1 1 true true true'],
   ["json-roundtrip", "library/JSON.parse", 'export function main(){const x=JSON.parse(JSON.stringify({a:3}));print(x.a);}', '3'],
   ["map", "library/Map", 'export function main(){const m=new Map<string,number>();m.set("x",3);print(m.get("x"));}', '3'],
   ["set", "library/Set", 'export function main(){const s=new Set([1,1,2]);print(s.size);}', '2'],

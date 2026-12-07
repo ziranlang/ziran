@@ -1,6 +1,8 @@
 #include <stdio.h>
 #include <string.h>
 #include <strings.h>
+#include <stdlib.h>
+#include <math.h>
 
 #include "accessibility.h"
 #include "elements.h"
@@ -66,6 +68,16 @@ static const char *sem_str(const Node *n, int key) {
 
 static int sem_exists(const Node *n, int key) {
     return sem_find(n, key) != NULL;
+}
+
+static int sem_number(Bundle *b,const Node *n,int key,double *out) {
+    const SemAttr *a=sem_find(n,key);if(!a) return 0;
+    if(a->type==SEM_STRING) {
+        char *end;*out=strtod(a->str,&end);
+        return end!=a->str && !*end && isfinite(*out);
+    }
+    if(a->type!=SEM_INT && a->type!=SEM_CODE) return 0;
+    *out=sem_int(b,n,key,0);return 1;
 }
 
 static const char *default_role(const Node *n) {
@@ -227,11 +239,14 @@ static void fill_node(Bundle *b, A11yNode *out, const Node *src) {
         out->flags|=A11Y_RANGE|A11Y_FOCUSABLE;
         out->range_min=src->range->min;out->range_max=src->range->max;out->range_value=src->range->value;
     }
-    if (!out->value && (out->role && (!strcmp(out->role, "progressbar") ||
-                                      !strcmp(out->role, "meter")))) {
-        snprintf(valuepool[out->id], sizeof valuepool[0], "%ld",
-                 sem_int(b, src, SEM_VALUENOW, 0));
-        out->value = valuepool[out->id];
+    if (!strcmp(out->role,"progressbar") || !strcmp(out->role,"meter")) {
+        double min,max,now;
+        if(sem_number(b,src,SEM_VALUEMIN,&min) && sem_number(b,src,SEM_VALUEMAX,&max) &&
+           sem_number(b,src,SEM_VALUENOW,&now) && min<max && now>=min && now<=max) {
+            out->flags|=A11Y_RANGE|A11Y_READONLY;
+            out->range_min=min;out->range_max=max;out->range_value=now;
+            if(!out->value) {snprintf(valuepool[out->id],sizeof valuepool[0],"%.17g",now);out->value=valuepool[out->id];}
+        }
     }
 
     if (src->select_disabled || sem_bool(b, src, SEM_ARIA_DISABLED, 0) ||

@@ -376,7 +376,7 @@ public final class ZxActivity extends Activity {
                     float min=Float.parseFloat(data[9]),max=Float.parseFloat(data[10]),now=Float.parseFloat(data[11]);
                     if(!Float.isInfinite(min) && !Float.isInfinite(max) && !Float.isInfinite(now))
                         info.setRangeInfo(AccessibilityNodeInfo.RangeInfo.obtain(AccessibilityNodeInfo.RangeInfo.RANGE_TYPE_FLOAT,min,max,now));
-                    if(info.isEnabled()) {
+                    if(info.isEnabled() && role.equals("slider")) {
                         info.addAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD);
                         info.addAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD);
                         if(android.os.Build.VERSION.SDK_INT>=24 && info.getRangeInfo()!=null) info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS);

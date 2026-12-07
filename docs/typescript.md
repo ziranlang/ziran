@@ -39,7 +39,7 @@ are available for reuse through the ZX image and the C embedding API.
   `indexOf`, `includes` and primitive `toString`.
 - Array indexing, `length`, `push`, `map`; record field reads/writes.
 - `String`, `String.fromCharCode`, `typeof`, `Array.isArray`, `Object.keys`
-  for record objects, `Date.now`, `Math.floor/ceil/trunc/abs/sqrt/min/max`.
+  for record objects, `Date.now`, `Math.floor/ceil/trunc/abs/sqrt/min/max/sin/cos`.
 - `JSON.parse` and `JSON.stringify` for JSON values without revivers/replacers.
   `parseJson` from `ziran` returns `{ok,value,error}` for untrusted input without
   throwing. Serialization rejects cycles; parsing preserves Unicode escapes,
@@ -158,11 +158,16 @@ The optional UI host supports SVG `svg`, `g`, `line`, `rect`, `circle`,
 (default `xMidYMid meet`), inherited `fill`/`stroke`, stroke widths, caps/joins,
 and separate fill/stroke opacity. Paint attributes accept `#rgb`, `#rrggbb`,
 `none` and `currentColor`. These are SVG attributes, not CSS paint declarations.
-Path data supports absolute/relative `M` and `L` commands and repeated coordinate
-pairs, including separate contours for batched line series. Curves, closed-path
+Path data supports absolute/relative `M`, `L` and elliptical `A` commands,
+including repeated arguments and separate contours. Arcs support rotation,
+large-arc/sweep flags, zero/negative radii and radius correction following the
+[SVG endpoint conversion](https://www.w3.org/TR/SVG2/implnote.html#ArcImplementationNotes).
+Native layout flattens arcs with a 0.2 CSS-pixel chord-error bound in scene geometry.
+Bezier curves, closed-path
 commands, transforms, rounded rectangles, group opacity and other aspect-ratio
 modes are not implemented; the native host rejects them explicitly.
-Shape geometry and lifecycle live in `src/ui/svg.c`. Cairo stays in the optional
+Shape lifecycle lives in `src/ui/svg.c`; path parsing lives in `src/ui/svg_path.c`.
+Cairo stays in the optional
 [graphics module](../modules/graphics/README.md). Native SVG rendering uses the
 existing image placement, scrolling and embedding boundary; it adds no ZX
 instructions or builtins. Chart geometry and presentation live separately in

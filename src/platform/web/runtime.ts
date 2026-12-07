@@ -60,7 +60,7 @@ export class Runtime {
     });
   }
   builtin(id) {
-    if (!Number.isInteger(id) || id < 0 || id >= 30)
+    if (!Number.isInteger(id) || id < 0 || id >= 32)
       throw Error("invalid builtin");
     if (this.builtins[id]) return this.builtins[id];
     const fn: any = (...args) => {
@@ -163,6 +163,10 @@ export class Runtime {
           if (!this.focus) throw Error("focus host is unavailable");
           this.focus(args[0]);
           return undefined;
+        case 30:
+        case 31:
+          if(args.length!==1 || typeof args[0]!=="number") throw Error("trigonometry requires one number");
+          return id===30?Math.sin(args[0]):Math.cos(args[0]);
         default: {
           const functions = [
             Math.floor,

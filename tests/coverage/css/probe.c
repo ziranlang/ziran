@@ -17,7 +17,8 @@ int main(int argc, char **argv) {
     Style style = {0};
     if (!strcmp(argv[1], "inline")) css_apply_inline(argv[2], &style);
     else {
-        const CssNode parent = {.tag="main", .id="parent", .classes="container"};
+        Style parent_style={0};
+        CssNode parent = {.tag="main", .id="parent", .classes="container"};
         unsigned state=0;
         if(!strcmp(argv[1],"hover")) state=CSS_ENABLED|CSS_HOVER;
         if(!strcmp(argv[1],"active")) state=CSS_ENABLED|CSS_ACTIVE;
@@ -25,19 +26,21 @@ int main(int argc, char **argv) {
         if(!strcmp(argv[1],"disabled")) state=CSS_DISABLED|CSS_HOVER;
         const CssNode node = {.tag="div", .id="target", .classes="card selected", .parent=&parent,.state=state};
         css_add_text(argv[2]);
+        css_viewport(!strcmp(argv[1],"narrow")?360:1000,760);
+        css_compute(&parent,&parent_style);parent.computed=&parent_style;
         css_compute(&node, &style);
     }
     printf("{\"flags\":%u,\"width\":%d,\"height\":%d,\"width_mode\":%u,"
            "\"height_mode\":%u,\"margin\":[%d,%d,%d,%d],\"padding\":[%d,%d,%d,%d],"
            "\"bg\":%lu,\"color\":%lu,\"size\":%u,\"weight\":%u,\"italic\":%u,"
            "\"display\":%u,\"direction\":%u,\"justify\":%u,\"align\":%u,\"gap\":%d,"
-           "\"grow\":%g,\"radius\":%u,\"border\":%u,\"border_color\":%lu,\"min_width\":%d,\"max_width\":%d,\"shrink\":%g,\"cursor\":%u,\"outline\":%d,\"outline_offset\":%d,\"outline_color\":%lu}\n",
+           "\"grow\":%g,\"radius\":%u,\"border\":%u,\"border_color\":%lu,\"min_width\":%d,\"max_width\":%d,\"shrink\":%g,\"cursor\":%u,\"outline\":%d,\"outline_offset\":%d,\"outline_color\":%lu,\"line_height\":%g,\"line_height_relative\":%u,\"letter_spacing\":%g,\"text_align\":%u,\"min_height\":%d,\"max_height\":%d,\"shadows\":%u,\"shadow_color\":%u}\n",
            style.flags,style.width,style.height,style.width_mode,style.height_mode,
            style.margin[0],style.margin[1],style.margin[2],style.margin[3],
            style.padding[0],style.padding[1],style.padding[2],style.padding[3],
            style.bg,style.color,style.size,style.weight,style.italic,style.display,
            style.direction,style.justify,style.align,style.gap,style.grow,style.radius,
-           style.border,style.border_color,style.min_width,style.max_width,style.shrink,style.cursor,style.outline,style.outline_offset,style.outline_color);
+           style.border,style.border_color,style.min_width,style.max_width,style.shrink,style.cursor,style.outline,style.outline_offset,style.outline_color,style.line_height,style.line_height_relative,style.letter_spacing,style.text_align,style.min_height,style.max_height,style.shadows.count,style.shadows.layers[0].color);
     css_reset();
     return 0;
 }

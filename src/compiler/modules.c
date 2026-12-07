@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <sys/stat.h>
 
 static void *grow(void *data, size_t count, size_t width) {
   if (count > SIZE_MAX / width)
@@ -175,6 +176,10 @@ static char *resolve_path(Frontend *f, SourceModule *from, Node *node,
   memcpy(candidate, from->path, dir);
   strcpy(candidate + dir, name);
   char *resolved = realpath(candidate, NULL);
+  struct stat status;
+  if (resolved && (stat(resolved, &status) || !S_ISREG(status.st_mode))) {
+    free(resolved); resolved = NULL;
+  }
   if (!resolved && source) {
     size_t length = strlen(candidate);
     strcpy(candidate + length, ".ts");

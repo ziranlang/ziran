@@ -1,7 +1,9 @@
 #include "damage.h"
 #include "svg.h"
+#include "text_layout.h"
 #include "../platform.h"
 #include <string.h>
+#include <stdlib.h>
 
 static uint64_t hash(uint64_t h,const void *data,size_t length) {
     const unsigned char *p=data;
@@ -9,6 +11,19 @@ static uint64_t hash(uint64_t h,const void *data,size_t length) {
     return h;
 }
 static uint64_t text(uint64_t h,const char *s) {return hash(h,s?s:"",s?strlen(s):0);}
+static void shadow_bounds(UiPaintState *state,const BoxShadows *shadows,int x,int y,int w,int h) {
+    state->content=hash(state->content,shadows,sizeof *shadows);
+    for(int i=0;i<shadows->count;i++) {
+        const BoxShadow *s=&shadows->layers[i];
+        int pad=3*((s->blur+1)/2)+abs(s->spread)+2;
+        int left=x+s->x-pad,top=y+s->y-pad,right=x+s->x+w+pad,bottom=y+s->y+h+pad;
+        if(right<state->box.x+state->box.w) right=state->box.x+state->box.w;
+        if(bottom<state->box.y+state->box.h) bottom=state->box.y+state->box.h;
+        if(left>state->box.x) left=state->box.x;
+        if(top>state->box.y) top=state->box.y;
+        state->box=(AppClip){left,top,right-left,bottom-top};state->edge=0;
+    }
+}
 static UiPaintState paint(const App *a,AppPaint p) {
     UiPaintState result={.content=UINT64_C(14695981039346656037),.kind=p.kind,.index=p.index};
     int values[20]={0};size_t count=0;
@@ -18,6 +33,7 @@ static UiPaintState paint(const App *a,AppPaint p) {
         result.box=(AppClip){r->x-pad,r->y-pad,r->w+2*pad,r->h+2*pad};
         values[0]=r->color;values[1]=r->border_color;values[2]=r->radius;values[3]=r->border;count=4;
         result.edge=r->radius+2*pad+1;
+        shadow_bounds(&result,&r->shadows,r->x,r->y,r->w,r->h);
     } else if(p.kind==PaintButton) {
         const AppButton *b=&a->button[p.index];int pad=(b->border+1)/2;
         result.box=(AppClip){b->x-pad,b->y-pad,b->w+2*pad,b->h+2*pad};
@@ -25,14 +41,17 @@ static UiPaintState paint(const App *a,AppPaint p) {
         values[4]=b->foreground;values[5]=b->size;values[6]=b->font;values[7]=b->weight;values[8]=b->italic;count=9;
         result.content=text(result.content,b->label);
         if(!b->label || !*b->label) result.edge=b->radius+2*pad+1;
+        shadow_bounds(&result,&b->shadows,b->x,b->y,b->w,b->h);
+        result.content=hash(result.content,&b->letter_spacing,sizeof b->letter_spacing);
     } else if(p.kind==PaintText) {
         const AppText *t=&a->text[p.index];int pad=t->size/2+2;
-        int width=platform_text_width(t->font,t->size,t->weight,t->italic,t->text);
+        int width=text_font_width((TextFont){t->font,t->size,t->weight,t->italic,t->letter_spacing},t->text);
         int height=platform_text_height(t->font,t->size,t->weight,t->italic);
         result.box=t->clip_w>0 ? (AppClip){t->clip_x,t->clip_y,t->clip_w,t->clip_h} : (AppClip){t->x-pad,t->y-pad,width+pad*2,height+pad*2};
         values[0]=t->color;values[1]=t->size;values[2]=t->font;values[3]=t->weight;values[4]=t->italic;
         values[5]=t->password;values[6]=t->clip_w;values[7]=t->clip_h;count=8;
         result.content=text(result.content,t->text);
+        result.content=hash(result.content,&t->letter_spacing,sizeof t->letter_spacing);
         /* Text may move inside an unchanged clipping box. */
         if(t->clip_w>0) {values[8]=t->x;values[9]=t->y;count=10;}
     } else if(p.kind==PaintImage) {

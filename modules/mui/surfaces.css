@@ -1,0 +1,77 @@
+/* Elevation 0–24. Three layers remain separate in native retained painting. */
+.mui {
+  --mui-elevation-0: none;
+  --mui-elevation-1: 0px 2px 1px -1px var(--mui-shadow-umbra), 0px 1px 1px 0px var(--mui-shadow-penumbra), 0px 1px 3px 0px var(--mui-shadow-ambient);
+  --mui-elevation-2: 0px 3px 1px -2px var(--mui-shadow-umbra), 0px 2px 2px 0px var(--mui-shadow-penumbra), 0px 1px 5px 0px var(--mui-shadow-ambient);
+  --mui-elevation-3: 0px 3px 3px -2px var(--mui-shadow-umbra), 0px 3px 4px 0px var(--mui-shadow-penumbra), 0px 1px 8px 0px var(--mui-shadow-ambient);
+  --mui-elevation-4: 0px 2px 4px -1px var(--mui-shadow-umbra), 0px 4px 5px 0px var(--mui-shadow-penumbra), 0px 1px 10px 0px var(--mui-shadow-ambient);
+  --mui-elevation-5: 0px 3px 5px -1px var(--mui-shadow-umbra), 0px 5px 8px 0px var(--mui-shadow-penumbra), 0px 1px 14px 0px var(--mui-shadow-ambient);
+  --mui-elevation-6: 0px 3px 5px -1px var(--mui-shadow-umbra), 0px 6px 10px 0px var(--mui-shadow-penumbra), 0px 1px 18px 0px var(--mui-shadow-ambient);
+  --mui-elevation-7: 0px 4px 5px -2px var(--mui-shadow-umbra), 0px 7px 10px 1px var(--mui-shadow-penumbra), 0px 2px 16px 1px var(--mui-shadow-ambient);
+  --mui-elevation-8: 0px 5px 5px -3px var(--mui-shadow-umbra), 0px 8px 10px 1px var(--mui-shadow-penumbra), 0px 3px 14px 2px var(--mui-shadow-ambient);
+  --mui-elevation-9: 0px 5px 6px -3px var(--mui-shadow-umbra), 0px 9px 12px 1px var(--mui-shadow-penumbra), 0px 3px 16px 2px var(--mui-shadow-ambient);
+  --mui-elevation-10: 0px 6px 6px -3px var(--mui-shadow-umbra), 0px 10px 14px 1px var(--mui-shadow-penumbra), 0px 4px 18px 3px var(--mui-shadow-ambient);
+  --mui-elevation-11: 0px 6px 7px -4px var(--mui-shadow-umbra), 0px 11px 15px 1px var(--mui-shadow-penumbra), 0px 4px 20px 3px var(--mui-shadow-ambient);
+  --mui-elevation-12: 0px 7px 8px -4px var(--mui-shadow-umbra), 0px 12px 17px 2px var(--mui-shadow-penumbra), 0px 5px 22px 4px var(--mui-shadow-ambient);
+  --mui-elevation-13: 0px 7px 8px -4px var(--mui-shadow-umbra), 0px 13px 19px 2px var(--mui-shadow-penumbra), 0px 5px 24px 4px var(--mui-shadow-ambient);
+  --mui-elevation-14: 0px 7px 9px -4px var(--mui-shadow-umbra), 0px 14px 21px 2px var(--mui-shadow-penumbra), 0px 5px 26px 4px var(--mui-shadow-ambient);
+  --mui-elevation-15: 0px 8px 9px -5px var(--mui-shadow-umbra), 0px 15px 22px 2px var(--mui-shadow-penumbra), 0px 6px 28px 5px var(--mui-shadow-ambient);
+  --mui-elevation-16: 0px 8px 10px -5px var(--mui-shadow-umbra), 0px 16px 24px 2px var(--mui-shadow-penumbra), 0px 6px 30px 5px var(--mui-shadow-ambient);
+  --mui-elevation-17: 0px 8px 11px -5px var(--mui-shadow-umbra), 0px 17px 26px 2px var(--mui-shadow-penumbra), 0px 6px 32px 5px var(--mui-shadow-ambient);
+  --mui-elevation-18: 0px 9px 11px -5px var(--mui-shadow-umbra), 0px 18px 28px 2px var(--mui-shadow-penumbra), 0px 7px 34px 6px var(--mui-shadow-ambient);
+  --mui-elevation-19: 0px 9px 12px -6px var(--mui-shadow-umbra), 0px 19px 29px 2px var(--mui-shadow-penumbra), 0px 7px 36px 6px var(--mui-shadow-ambient);
+  --mui-elevation-20: 0px 10px 13px -6px var(--mui-shadow-umbra), 0px 20px 31px 3px var(--mui-shadow-penumbra), 0px 8px 38px 7px var(--mui-shadow-ambient);
+  --mui-elevation-21: 0px 10px 13px -6px var(--mui-shadow-umbra), 0px 21px 33px 3px var(--mui-shadow-penumbra), 0px 8px 40px 7px var(--mui-shadow-ambient);
+  --mui-elevation-22: 0px 10px 14px -6px var(--mui-shadow-umbra), 0px 22px 35px 3px var(--mui-shadow-penumbra), 0px 8px 42px 7px var(--mui-shadow-ambient);
+  --mui-elevation-23: 0px 11px 14px -7px var(--mui-shadow-umbra), 0px 23px 36px 3px var(--mui-shadow-penumbra), 0px 9px 44px 8px var(--mui-shadow-ambient);
+  --mui-elevation-24: 0px 11px 15px -7px var(--mui-shadow-umbra), 0px 24px 38px 3px var(--mui-shadow-penumbra), 0px 9px 46px 8px var(--mui-shadow-ambient);
+}
+
+.mui-paper { background: var(--mui-surface); color: var(--mui-text); border-radius: var(--mui-radius); }
+.mui-card { background: var(--mui-surface); color: var(--mui-text); padding: 16px; border-radius: var(--mui-radius-card); box-shadow: var(--mui-elevation-1); }
+.mui-card-outlined { border: 1px solid var(--mui-divider); box-shadow: none; }
+.mui-dialog { background: var(--mui-surface-raised); color: var(--mui-text); padding: 24px; border: none; border-radius: var(--mui-radius-dialog); box-shadow: var(--mui-elevation-24); max-width: 600px; }
+.mui-divider { height: 1px; background: var(--mui-divider); margin: 8px 0; border: none; }
+.mui-toolbar { display: flex; align-items: center; gap: 16px; padding: 12px 24px; min-height: 64px; background: var(--mui-surface); }
+.mui-appbar { background: var(--mui-primary-main); color: var(--mui-primary-contrast); box-shadow: var(--mui-elevation-4); }
+.mui-list { padding: 8px 0; background: var(--mui-surface); }
+.mui-list-item { padding: var(--mui-item-padding); border-radius: var(--mui-radius); }
+.mui-list-item:hover { background: var(--mui-hover); }
+.mui-selected { background: var(--mui-selected); color: var(--mui-tone); }
+.mui-chip { padding: 4px 12px; border-radius: 16px; background: var(--mui-tone-container); color: var(--mui-on-tone-container); font-size: 13px; line-height: 1.85; }
+.mui-alert { padding: 12px 16px; border-radius: var(--mui-radius); background: var(--mui-tone-container); color: var(--mui-on-tone-container); }
+.mui-alert-filled { background: var(--mui-tone); color: var(--mui-on-tone); }
+.mui-alert-outlined { background: transparent; border: 1px solid var(--mui-tone); }
+.mui-avatar { width: 40px; height: 40px; border-radius: 20px; background: var(--mui-tone-container); color: var(--mui-on-tone-container); }
+.mui-tooltip { background: var(--mui-text); color: var(--mui-surface); padding: 4px 8px; border-radius: var(--mui-radius); font-size: 11px; line-height: 1.45; }
+.mui-table-row { display: flex; border: 1px solid var(--mui-divider); }
+.mui-table-row:hover { background: var(--mui-hover); }
+.mui-table-cell { padding: 16px; font-size: 14px; }
+.mui-table-head { font-weight: 500; background: var(--mui-surface-container); }
+
+/* Explicit elevation overrides the component default. */
+.mui-elevation-0 { box-shadow: var(--mui-elevation-0); }
+.mui-elevation-1 { box-shadow: var(--mui-elevation-1); }
+.mui-elevation-2 { box-shadow: var(--mui-elevation-2); }
+.mui-elevation-3 { box-shadow: var(--mui-elevation-3); }
+.mui-elevation-4 { box-shadow: var(--mui-elevation-4); }
+.mui-elevation-5 { box-shadow: var(--mui-elevation-5); }
+.mui-elevation-6 { box-shadow: var(--mui-elevation-6); }
+.mui-elevation-7 { box-shadow: var(--mui-elevation-7); }
+.mui-elevation-8 { box-shadow: var(--mui-elevation-8); }
+.mui-elevation-9 { box-shadow: var(--mui-elevation-9); }
+.mui-elevation-10 { box-shadow: var(--mui-elevation-10); }
+.mui-elevation-11 { box-shadow: var(--mui-elevation-11); }
+.mui-elevation-12 { box-shadow: var(--mui-elevation-12); }
+.mui-elevation-13 { box-shadow: var(--mui-elevation-13); }
+.mui-elevation-14 { box-shadow: var(--mui-elevation-14); }
+.mui-elevation-15 { box-shadow: var(--mui-elevation-15); }
+.mui-elevation-16 { box-shadow: var(--mui-elevation-16); }
+.mui-elevation-17 { box-shadow: var(--mui-elevation-17); }
+.mui-elevation-18 { box-shadow: var(--mui-elevation-18); }
+.mui-elevation-19 { box-shadow: var(--mui-elevation-19); }
+.mui-elevation-20 { box-shadow: var(--mui-elevation-20); }
+.mui-elevation-21 { box-shadow: var(--mui-elevation-21); }
+.mui-elevation-22 { box-shadow: var(--mui-elevation-22); }
+.mui-elevation-23 { box-shadow: var(--mui-elevation-23); }
+.mui-elevation-24 { box-shadow: var(--mui-elevation-24); }

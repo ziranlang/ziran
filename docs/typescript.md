@@ -1,8 +1,10 @@
 # Checked TypeScript sources
 
-Use Node 22.18 or newer and `npm ci` to install the pinned TypeScript 6 parser
-and checker. Node runs the maintained compiler TypeScript directly. Only web
-builds generate JavaScript; that output is written under `build/` by default.
+The C compiler parses and checks the supported TypeScript/TSX subset, links
+modules and emits ZX or native C. ZX and native builds need Make and a C compiler.
+Optional browser packaging uses Node 22.18+ and `npm ci`; its generated JavaScript
+belongs under `build/`. The pinned TypeScript checker supplies editor/reference
+checks and is independent of the production source compiler.
 
 ```
 ./ziran check examples/greetings/main.ts
@@ -19,9 +21,11 @@ are available for reuse through the ZX image and the C embedding API.
 
 ## Supported source constructs
 
-- Static relative TypeScript/TSX imports and `.zx` imports with a `.zx.d.ts`
-  companion. Named exports and default values. Dependency initialization is
+- Static relative TypeScript/TSX imports and `.zx` imports with embedded public
+  types; generated `.zx.d.ts` companions support editors. Named exports and default values. Dependency initialization is
   ordered; cyclic initialization and external package runtimes are rejected.
+- Source `import type` bindings are checked without initializing or emitting the
+  type-only dependency. Cycles between source type declarations are allowed.
 - `const`, `let`, typed parameters, return types, interfaces, aliases and
   destructured parameters/bindings. Types are checked before code generation.
 - Functions, closures, recursion, default/optional parameters, local mutation,
@@ -90,12 +94,15 @@ specialized pickers, constraint validation and additional form events remain
 to be implemented. Native multiple/listbox controls fail explicitly.
 The optional image host decodes PNG and WebP resources;
 audio and video hosts remain unimplemented.
-The optional [Material stylesheet](../modules/material/README.md) supplies shared
-theme tokens and control states. The native CSS engine is separated into
+The optional [mui theme](../modules/mui/README.md) supplies light/dark palettes,
+thirteen type variants, density, shapes, control states and 25 elevations.
+The native CSS engine is separated into
 stylesheets, selectors and values under `src/ui/css`. It supports hover, active,
 focus, focus-visible, enabled, disabled and checked states, scoped custom
 properties, width constraints, fractional flex factors, cursors and focus
-outlines. These are partial CSS implementations; the opt-in coverage suite
+outlines, line height, letter spacing, text alignment, numeric font weights,
+three-layer box shadows and viewport width/height media queries. These are
+partial CSS implementations; the opt-in coverage suite
 records missing behavior separately.
 Use `array.map` for repeated children. Do not use the scene compiler's custom
 `each` element or app-specific hooks in checked sources.

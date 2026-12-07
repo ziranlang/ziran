@@ -49,8 +49,8 @@ application code. Running tests never fetches a newer baseline silently.
 
 Refresh explicitly with `npm run coverage:refresh`. To change the reference
 TypeScript release, first update the exact `typescript-reference` development
-dependency and lockfile, then refresh. Ziran's frontend currently uses the 6.0.3
-compiler API; the independent 7.0.2 checker is the test oracle. Unsupported
+dependency and lockfile, then refresh. Ziran's production frontend is written in
+C; the independent 7.0.2 checker is the test oracle. Unsupported
 current constructs remain failures. No older checker substitutes for it.
 
 ## Reading results

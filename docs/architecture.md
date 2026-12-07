@@ -121,13 +121,15 @@ Headless modules import neither adapter.
 CSS and text imports embed resource constants during compilation. Stylesheets
 are delivered to the optional UI host. The native engine in `src/ui/css` groups
 stylesheet parsing/cascade, selector matching and declaration values separately.
-The optional `modules/material/theme.css` supplies app-independent theme tokens
-and interaction styles; pointer state and capture live in `src/ui/pointer` and
-the UI adapter. None of these belong to headless ZX execution.
+The optional `modules/mui` supplies app-independent theme tokens and interaction
+styles, with cached native shadow masks. Pointer state and capture live in
+`src/ui/pointer` and the UI adapter. None of these belong to headless ZX execution.
 Native stylesheets are parsed once, with a bounded computed-style cache keyed
-by exact selector ancestry and interaction state. The X11 host retains an
-offscreen frame and repaints changed bounds, preserving unchanged icon pixels
-during column resizing; expose events present the retained frame. The browser
+by exact selector ancestry, inherited metrics and interaction state. The X11 and
+Android hosts retain offscreen pixels and repaint changed bounds, preserving
+unchanged icons during column resizing. Android copies changed physical pixels
+after rasterizing whole primitives to avoid clipping seams at fractional scales.
+Expose events present the retained frame. The browser
 image host likewise skips unchanged canvas crops. Native scene construction
 still evaluates the complete view on updates; incremental reactive evaluation
 is not implemented. Habits version comparisons are private local benchmarks.

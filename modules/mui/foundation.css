@@ -1,0 +1,54 @@
+/* Every rule is scoped. Importing mui does not restyle unrelated screens. */
+.mui {
+  --mui-font-family: "Noto Sans", "Noto Sans CJK SC", system-ui, sans-serif;
+  --mui-radius: 4px;
+  --mui-radius-card: 12px;
+  --mui-radius-dialog: 16px;
+  --mui-radius-pill: 24px;
+  --mui-control-height: 40px;
+  --mui-control-padding: 8px 16px;
+  --mui-field-padding: 10px 12px;
+  --mui-item-padding: 12px 16px;
+  --mui-focus-width: 2px;
+  --mui-focus-offset: 2px;
+  color: var(--mui-text);
+  background: var(--mui-background);
+  font-family: var(--mui-font-family);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: 0.15px;
+}
+.mui {
+  --mui-space-0: 0px;
+  --mui-space-1: 8px;
+  --mui-space-2: 16px;
+  --mui-space-3: 24px;
+  --mui-space-4: 32px;
+  --mui-space-5: 40px;
+  --mui-space-6: 48px;
+  --mui-space-7: 56px;
+  --mui-space-8: 64px;
+  --mui-space-9: 72px;
+  --mui-space-10: 80px;
+  --mui-space-11: 88px;
+  --mui-space-12: 96px;
+}
+.mui-compact {
+  --mui-control-height: 32px;
+  --mui-control-padding: 4px 12px;
+  --mui-field-padding: 6px 10px;
+  --mui-item-padding: 8px 12px;
+}
+.mui-comfortable {
+  --mui-control-height: 48px;
+  --mui-control-padding: 12px 20px;
+  --mui-field-padding: 14px 16px;
+  --mui-item-padding: 16px 20px;
+}
+:where(.mui), :where(.mui) * { box-sizing: border-box; }
+:where(.mui) p, :where(.mui) h1, :where(.mui) h2, :where(.mui) h3,
+:where(.mui) h4, :where(.mui) h5, :where(.mui) h6 { margin: 0; }
+:where(.mui) label { display: block; color: var(--mui-text-secondary); font-size: 14px; }
+:where(.mui) a { color: var(--mui-primary-main); cursor: pointer; }
+:where(.mui) a:hover { color: var(--mui-primary-dark); }

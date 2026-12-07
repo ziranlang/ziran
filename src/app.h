@@ -1,6 +1,7 @@
 #ifndef APP_H
 #define APP_H
 #include <stddef.h>
+#include "bundle_format.h"
 
 #define MAX_TEXT 1024
 #define MAX_BUTTON 512
@@ -15,6 +16,8 @@ typedef struct { int kind, index; } AppPaint;
 typedef struct {
     int visible, x, y, w, h, size, font, weight, italic, scroll;
     int multiline, scroll_y, upstream;
+    int line_height;
+    float letter_spacing;
     int padding_top, padding_right, padding_bottom, padding_left;
     const char *text;
     size_t cursor, anchor;
@@ -39,6 +42,7 @@ typedef struct AppText {
     int x, y, size;
     int font;
     unsigned char weight, italic;
+    float letter_spacing;
     unsigned long color;
     int clip_x, clip_y, clip_w, clip_h, password;
 } AppText;
@@ -48,6 +52,7 @@ typedef struct AppButton {
     int size;
     int font;
     unsigned char weight, italic;
+    float letter_spacing;
     unsigned long color;
     char *label;
     unsigned long foreground;
@@ -56,6 +61,7 @@ typedef struct AppButton {
     unsigned char radius;
     unsigned char border;
     unsigned long border_color;
+    BoxShadows shadows;
     void *owner;
     unsigned char kind; /* 0 click, 1 drag-start, 2 drop, 3 input focus, 4 select focus, 5 SVG target */
     int iter;
@@ -67,6 +73,7 @@ typedef struct AppRect {
     unsigned char radius;
     unsigned char border;
     unsigned long border_color;
+    BoxShadows shadows;
 } AppRect;
 
 typedef struct App {

@@ -36,7 +36,7 @@ static int text(const char *value) {
 int css_cache_get(const CssNode *node,Style *style) {
     key_length=0;
     for(const CssNode *p=node;p;p=p->parent)
-        if(!append(&p->state,sizeof p->state) || !text(p->tag) || !text(p->id) || !text(p->classes)) {key_length=0;return 0;}
+        if(!append(&p->state,sizeof p->state) || !text(p->tag) || !text(p->id) || !text(p->classes) || !text(p->inline_style) || (p->computed && !append(p->computed,sizeof *p->computed))) {key_length=0;return 0;}
     key_hash=UINT64_C(14695981039346656037);
     for(size_t i=0;i<key_length;i++) key_hash=(key_hash^(unsigned char)key[i])*UINT64_C(1099511628211);
     for(Entry *entry=buckets[key_hash%512];entry;entry=entry->next)

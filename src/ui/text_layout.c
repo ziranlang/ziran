@@ -1,6 +1,7 @@
 #include "text_layout.h"
 #include "../platform.h"
 #include <stdint.h>
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -19,12 +20,17 @@ static void line(TextLayout *layout, size_t start, size_t end, size_t next) {
     }
     layout->lines[layout->count++] = (TextLine){start,end,next};
 }
+int text_font_width(TextFont f,const char *text) {
+    size_t count=0;
+    for(size_t i=0;text[i];i++) if(((unsigned char)text[i]&0xc0)!=0x80) count++;
+    return platform_text_width(f.font,f.size,f.weight,f.italic,text)+(int)lroundf(count*f.spacing);
+}
 int text_layout_width(TextLayout *layout, size_t start, size_t end) {
     if (start > end || end > layout->length) abort();
     memcpy(layout->scratch, layout->text + start, end - start);
     layout->scratch[end - start] = 0;
     TextFont f = layout->font;
-    return platform_text_width(f.font,f.size,f.weight,f.italic,layout->scratch);
+    return text_font_width(f,layout->scratch);
 }
 void text_layout_init(TextLayout *layout, const char *text, int width, int multiline, TextFont font) {
     *layout = (TextLayout){.text=text,.length=strlen(text),.font=font};

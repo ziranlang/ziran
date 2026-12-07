@@ -2,7 +2,7 @@
 #define ZIRAN_TEXT_LAYOUT_H
 #include <stddef.h>
 
-typedef struct { int font, size, weight, italic; } TextFont;
+typedef struct { int font, size, weight, italic; float spacing; } TextFont;
 typedef struct { size_t start, end, next; } TextLine;
 typedef struct {
     const char *text;
@@ -13,6 +13,7 @@ typedef struct {
 } TextLayout;
 
 /* Byte offsets stay on UTF-8 code points. next includes a hard line break. */
+int text_font_width(TextFont,const char *);
 void text_layout_init(TextLayout *, const char *, int width, int multiline, TextFont);
 void text_layout_dispose(TextLayout *);
 int text_layout_width(TextLayout *, size_t start, size_t end);

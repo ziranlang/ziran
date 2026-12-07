@@ -17,7 +17,7 @@ host.
 | `i18n/` | Catalog lookup |
 | `icons/` | All 62 Kryon UI icons, original lossless sheet and stable IDs |
 | `json/` | Own-field object copying, raw object members, recursive merging and RFC 7396 merge patch |
-| `material/` | Optional shared Material CSS theme, tokens and control interaction states |
+| `mui/` | Optional Material UI theme: palettes, typography, density, controls, surfaces and elevation |
 | `storage/` | Namespaced documents and immutable account/server scopes |
 | `sync/` | Optional outbox with sequence acknowledgements and complete-download inbox staging |
 | `statistics/` | Bounded sample windows, integer hundredths and circular-series cuts |

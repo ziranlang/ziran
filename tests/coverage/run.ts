@@ -57,11 +57,11 @@ function inventory(suite:string):Inventory {
 function nativeProbe(suite:string,source:string,dependencies:string[]) {
   const output=path.join(scratch,suite);
   requireCommand(process.env.CC??"cc",["-std=gnu11","-O2","-Wall","-Wextra","-Werror","-Isrc",
-    path.join(here,suite,source),...dependencies,"-o",output]);
+    path.join(here,suite,source),...dependencies,"-lm","-o",output]);
   return output;
 }
 function css():Result[] {
-  const probe=nativeProbe("css","probe.c",["src/ui/css/stylesheet.c","src/ui/css/computed.c","src/ui/css/selectors.c","src/ui/css/values.c"]);
+  const probe=nativeProbe("css","probe.c",["src/ui/css/stylesheet.c","src/ui/css/computed.c","src/ui/css/selectors.c","src/ui/css/values.c","src/ui/css/typography.c","src/ui/css/shadows.c","src/ui/css/media.c"]);
   return cssCases.map(([id,feature,text,expected,mode])=>{
     const result=command(probe,[mode??"inline",text]);
     let detail=result.stderr.trim();
@@ -168,9 +168,7 @@ try {
     }));
     let recognition:object|undefined;
     if(name==="css") {
-      const source=fs.readFileSync(path.join(root,"src/ui/css/values.c"),"utf8");
-      const start=source.indexOf("static int apply_prop(");
-      const body=source.slice(start,source.indexOf("void css_declarations(",start));
+      const body=["values.c","typography.c"].map(name=>fs.readFileSync(path.join(root,"src/ui/css",name),"utf8")).join("\n");
       const names=new Set([...body.matchAll(/strcasecmp\(\s*p\s*,\s*"([^"]+)"\s*\)/g)].map(match=>match[1]));
       const properties=reference.features.filter(feature=>feature.category==="properties");
       const recognized=properties.filter(feature=>names.has(feature.name)).map(feature=>feature.name);

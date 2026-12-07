@@ -1,0 +1,23 @@
+/* MUI breakpoints: xs 0, sm 600, md 900, lg 1200, xl 1536 CSS pixels. */
+.mui-stack { display: flex; flex-direction: column; gap: var(--mui-space-2); }
+.mui-row { display: flex; flex-direction: row; gap: var(--mui-space-2); align-items: center; }
+.mui-grow { flex-grow: 1; min-width: 0; }
+.mui-container { width: 100%; max-width: 1200px; padding: 16px; }
+.mui-responsive { display: flex; flex-direction: column; gap: var(--mui-space-2); }
+@media (min-width: 600px) {
+  .mui-container { padding: 24px; }
+  .mui-container-sm { max-width: 600px; }
+  .mui-responsive { flex-direction: row; }
+}
+@media (max-width: 599px) {
+  .mui-toolbar { padding: 8px 16px; min-height: 56px; gap: 8px; }
+  .mui-dialog { padding: 16px; }
+}
+@media (min-width: 900px) { .mui-container-md { max-width: 900px; } }
+@media (min-width: 1200px) { .mui-container-lg { max-width: 1200px; } }
+@media (min-width: 1536px) { .mui-container-xl { max-width: 1536px; } }
+
+/* Utilities follow component defaults so they can override surface shape. */
+.mui-square { border-radius: 0; }
+.mui-rounded { border-radius: var(--mui-radius-card); }
+.mui-pill { border-radius: var(--mui-radius-pill); }

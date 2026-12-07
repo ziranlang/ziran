@@ -25,7 +25,7 @@ unsigned css_pseudo(const char *name,size_t length) {
         if(strlen(pseudos[i].name)==length && !strncmp(name,pseudos[i].name,length)) return pseudos[i].bit;
     return 0;
 }
-static int delimiter(char c) {return !c || c=='.' || c=='#' || c==':';}
+static int delimiter(char c) {return !c || c=='.' || c=='#' || c==':' || c=='(';}
 static int match_compound(const CssNode *node,const Compound *c,int *spec) {
     const char *q=c->text;int score=0;
     if(*q=='*') q++;
@@ -38,6 +38,14 @@ static int match_compound(const CssNode *node,const Compound *c,int *spec) {
     while(*q) {
         char type=*q++;const char *start=q;while(!delimiter(*q)) q++;
         size_t n=(size_t)(q-start);if(!n) return 0;
+        if(type==':' && n==5 && !strncmp(start,"where",5) && *q=='(') {
+            const char *args=++q;int depth=1;
+            while(*q && depth) {if(*q=='(') depth++;else if(*q==')') depth--;if(depth) q++;}
+            if(depth || (size_t)(q-args)>=CSS_MAX_SELECTOR) return 0;
+            char choices[CSS_MAX_SELECTOR];memcpy(choices,args,(size_t)(q-args));choices[q-args]=0;q++;
+            if(!css_match(choices,node,NULL)) return 0;
+            continue; /* :where() always has zero specificity. */
+        }
         if(type==':') {
             if(n==4 && !strncmp(start,"root",4)) {if(node->parent) return 0;}
             else {unsigned bit=css_pseudo(start,n);if(!bit || !(node->state&bit)) return 0;}
@@ -65,7 +73,14 @@ static int parse_selector(const char *s, Compound *c, int *count) {
         while (isspace((unsigned char)*s)) s++;
         if (!*s) break;
         a = s;
-        while (*s && !isspace((unsigned char)*s) && *s != '>') s++;
+        int depth=0;
+        while(*s) {
+            if(!depth && (isspace((unsigned char)*s) || *s=='>')) break;
+            if(*s=='(') depth++;else if(*s==')') depth--;
+            if(depth<0) return 0;
+            s++;
+        }
+        if(depth) return 0;
         n = (size_t)(s - a);
         if (!n) {
             if (*s == '>') {
@@ -119,25 +134,20 @@ static int match_at(const CssNode *node, const Compound *c, int i, int *spec) {
 
 int css_match(const char *selector, const CssNode *node,
                                int *best_spec) {
-    char buf[CSS_MAX_SELECTOR];
-    char *save;
-    int matched = 0;
-    int best = 0;
-
-    snprintf(buf, sizeof buf, "%s", selector);
-    save = NULL;
-    for (char *part = strtok_r(buf, ",", &save); part; part = strtok_r(NULL, ",", &save)) {
-        Compound c[CSS_MAX_COMPOUND];
-        int nc = 0;
-        int spec = 0;
-        part = trim(part);
-        if (!parse_selector(part, c, &nc)) continue;
-        if (match_at(node, c, nc - 1, &spec)) {
-            matched = 1;
-            if (spec > best) best = spec;
+    int matched=0,best=0;
+    while(*selector) {
+        const char *start=selector;int depth=0;
+        while(*selector && (*selector!=',' || depth)) {
+            if(*selector=='(') depth++;else if(*selector==')') depth--;
+            selector++;
         }
+        size_t length=(size_t)(selector-start);char part[CSS_MAX_SELECTOR];
+        if(length>=sizeof part) return 0;
+        memcpy(part,start,length);part[length]=0;
+        Compound c[CSS_MAX_COMPOUND];int nc=0,spec=0;
+        if(parse_selector(trim(part),c,&nc) && match_at(node,c,nc-1,&spec)) {matched=1;if(spec>best) best=spec;}
+        if(*selector==',') selector++;
     }
-    if (matched && best_spec) *best_spec = best;
+    if(matched && best_spec) *best_spec=best;
     return matched;
 }
-

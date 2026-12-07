@@ -9,6 +9,8 @@ typedef struct CssNode {
     const char *classes;
     const struct CssNode *parent;
     unsigned state;
+    const char *inline_style;
+    const Style *computed;
 } CssNode;
 
 enum {CSS_HOVER=1, CSS_ACTIVE=2, CSS_FOCUS=4, CSS_FOCUS_VISIBLE=8,
@@ -17,6 +19,7 @@ enum {CSS_HOVER=1, CSS_ACTIVE=2, CSS_FOCUS=4, CSS_FOCUS_VISIBLE=8,
 void css_add_file(const char *path);
 void css_add_text(const char *text);
 void css_reset(void);
+void css_viewport(int width,int height);
 void css_compute(const CssNode *node, Style *style);
 void css_apply_inline(const char *text, Style *style);
 void css_font_family(Style *style, const char *value);

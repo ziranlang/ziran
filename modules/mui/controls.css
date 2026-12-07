@@ -1,0 +1,104 @@
+/* Semantic tone classes also theme buttons, chips and alerts. */
+:where(.mui) {
+  --mui-tone: var(--mui-primary-main);
+  --mui-on-tone: var(--mui-primary-contrast);
+  --mui-tone-hover: var(--mui-primary-hover);
+  --mui-tone-pressed: var(--mui-primary-pressed);
+  --mui-tone-container: var(--mui-primary-container);
+  --mui-on-tone-container: var(--mui-primary-on-container);
+}
+.mui-primary {
+  --mui-tone: var(--mui-primary-main);
+  --mui-on-tone: var(--mui-primary-contrast);
+  --mui-tone-hover: var(--mui-primary-hover);
+  --mui-tone-pressed: var(--mui-primary-pressed);
+  --mui-tone-container: var(--mui-primary-container);
+  --mui-on-tone-container: var(--mui-primary-on-container);
+}
+.mui-secondary {
+  --mui-tone: var(--mui-secondary-main);
+  --mui-on-tone: var(--mui-secondary-contrast);
+  --mui-tone-hover: var(--mui-secondary-hover);
+  --mui-tone-pressed: var(--mui-secondary-pressed);
+  --mui-tone-container: var(--mui-secondary-container);
+  --mui-on-tone-container: var(--mui-secondary-on-container);
+}
+.mui-error {
+  --mui-tone: var(--mui-error-main);
+  --mui-on-tone: var(--mui-error-contrast);
+  --mui-tone-hover: var(--mui-error-hover);
+  --mui-tone-pressed: var(--mui-error-pressed);
+  --mui-tone-container: var(--mui-error-container);
+  --mui-on-tone-container: var(--mui-error-on-container);
+}
+.mui-warning {
+  --mui-tone: var(--mui-warning-main);
+  --mui-on-tone: var(--mui-warning-contrast);
+  --mui-tone-hover: var(--mui-warning-hover);
+  --mui-tone-pressed: var(--mui-warning-pressed);
+  --mui-tone-container: var(--mui-warning-container);
+  --mui-on-tone-container: var(--mui-warning-on-container);
+}
+.mui-info {
+  --mui-tone: var(--mui-info-main);
+  --mui-on-tone: var(--mui-info-contrast);
+  --mui-tone-hover: var(--mui-info-hover);
+  --mui-tone-pressed: var(--mui-info-pressed);
+  --mui-tone-container: var(--mui-info-container);
+  --mui-on-tone-container: var(--mui-info-on-container);
+}
+.mui-success {
+  --mui-tone: var(--mui-success-main);
+  --mui-on-tone: var(--mui-success-contrast);
+  --mui-tone-hover: var(--mui-success-hover);
+  --mui-tone-pressed: var(--mui-success-pressed);
+  --mui-tone-container: var(--mui-success-container);
+  --mui-on-tone-container: var(--mui-success-on-container);
+}
+
+:where(.mui) button {
+  min-width: 64px; min-height: var(--mui-control-height);
+  padding: var(--mui-control-padding); margin: 0;
+  font-family: var(--mui-font-family); font-size: 14px; font-weight: 500;
+  line-height: 1.75; letter-spacing: 0.4px;
+  background: var(--mui-surface-container); color: var(--mui-tone);
+  border: 1px solid var(--mui-divider); border-radius: var(--mui-radius);
+  cursor: pointer;
+}
+:where(.mui) button:enabled:hover { background: var(--mui-hover); border-color: var(--mui-tone); }
+:where(.mui) button:enabled:active { background: var(--mui-pressed); }
+:where(.mui) button.mui-filled { background: var(--mui-tone); color: var(--mui-on-tone); border: 0px solid var(--mui-tone); box-shadow: var(--mui-elevation-2); }
+:where(.mui) button.mui-filled:enabled:hover { background: var(--mui-tone-hover); box-shadow: var(--mui-elevation-4); }
+:where(.mui) button.mui-filled:enabled:active { background: var(--mui-tone-pressed); box-shadow: var(--mui-elevation-1); }
+:where(.mui) button.mui-outlined { background: transparent; color: var(--mui-tone); border: 1px solid var(--mui-tone); }
+:where(.mui) button.mui-outlined:enabled:hover { background: var(--mui-tone-container); }
+:where(.mui) button.mui-outlined:enabled:active { background: var(--mui-selected); }
+:where(.mui) button.mui-text { background: transparent; color: var(--mui-tone); border: 0px solid var(--mui-tone); }
+:where(.mui) button.mui-text:enabled:hover { background: var(--mui-tone-container); }
+:where(.mui) button.mui-text:enabled:active { background: var(--mui-selected); }
+:where(.mui) button.mui-tonal { background: var(--mui-tone-container); color: var(--mui-on-tone-container); border: 0px solid var(--mui-tone); }
+:where(.mui) button.mui-tonal:enabled:hover { background: var(--mui-selected); }
+:where(.mui) button.mui-tonal:enabled:active { background: var(--mui-pressed); }
+:where(.mui) button.mui-icon-button { min-width: 40px; width: 40px; height: 40px; padding: 8px; border: none; border-radius: 20px; background: transparent; }
+:where(.mui) button.mui-small { min-height: 32px; padding: 4px 10px; font-size: 13px; }
+:where(.mui) button.mui-large { min-height: 48px; padding: 12px 22px; font-size: 15px; }
+:where(.mui) input, :where(.mui) textarea, :where(.mui) select {
+  min-height: var(--mui-control-height); padding: var(--mui-field-padding); margin: 0;
+  font-family: var(--mui-font-family); font-size: 16px; font-weight: 400;
+  line-height: 1.5; letter-spacing: 0.15px;
+  color: var(--mui-text); background: var(--mui-surface);
+  border: 1px solid var(--mui-outline); border-radius: var(--mui-radius); cursor: text;
+}
+:where(.mui) input:enabled:hover, :where(.mui) textarea:enabled:hover, :where(.mui) select:enabled:hover { border-color: var(--mui-text); }
+:where(.mui) input:focus, :where(.mui) textarea:focus, :where(.mui) select:focus { border: 2px solid var(--mui-tone); }
+:where(.mui) .mui-field-filled { background: var(--mui-surface-container); }
+:where(.mui) .mui-field-error { border-color: var(--mui-error-main); }
+:where(.mui) .mui-field-error:focus { border-color: var(--mui-error-main); }
+.mui-helper { font-size: 12px; line-height: 1.66; margin: 4px 12px 0; color: var(--mui-text-secondary); }
+.mui-helper-error { color: var(--mui-error-main); }
+:where(.mui) button:disabled, :where(.mui) input:disabled, :where(.mui) textarea:disabled, :where(.mui) select:disabled {
+  background: var(--mui-disabled); color: var(--mui-on-disabled); border-color: var(--mui-disabled); box-shadow: none; cursor: not-allowed;
+}
+:where(.mui) button:focus-visible, :where(.mui) input:focus-visible, :where(.mui) textarea:focus-visible, :where(.mui) select:focus-visible, :where(.mui) a:focus-visible {
+  outline: var(--mui-focus-width) solid var(--mui-tone); outline-offset: var(--mui-focus-offset);
+}

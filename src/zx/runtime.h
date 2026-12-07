@@ -11,7 +11,7 @@ typedef struct ZxRoots ZxRoots;
 typedef struct ZxFunction ZxFunction;
 typedef struct ZxModule ZxModule;
 typedef struct ZxProgram ZxProgram;
-enum { ZX_BUILTIN_COUNT = 29 };
+enum { ZX_BUILTIN_FOCUS = 29, ZX_BUILTIN_COUNT };
 enum {
   ZX_VOID,
   ZX_NUMBER,
@@ -103,6 +103,7 @@ struct ZxRuntime {
   int (*write_document)(ZxRuntime *, const char *, const char *, const char *, size_t);
   ZxValue (*viewport)(ZxRuntime *);
   ZxValue (*bounds)(ZxRuntime *, const char *);
+  void (*focus)(ZxRuntime *, const char *);
   ZxValue (*call_service)(ZxRuntime *, ZxValue name, ZxValue request);
   void (*close_services)(ZxRuntime *);
   void *service_host;

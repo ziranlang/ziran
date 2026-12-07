@@ -141,6 +141,15 @@ Native measurements live in the optional `src/ui/bounds.c` module. Browser
 measurements use DOM rectangles and refresh measured bindings when scrolling.
 The shared [virtual list](../modules/ui/README.md) uses these measurements to
 keep long, fixed-height lists within the native scene's node limit.
+
+`focus(id)` requests keyboard focus after an event's state changes have updated
+the view, including newly created controls. Missing, hidden, disabled and
+background modal targets do not receive focus. It requires the optional UI
+host. `tabIndex={0}` includes ordinary elements in sequential focus;
+`tabIndex={-1}` allows programmatic focus without a Tab stop. Positive values
+precede zero/default stops in ascending order. The optional Material tabs module
+uses this shared focus behavior without adding a component API to the runtime.
+
 Button contents participate in layout and paint in document order, including
 image children. Their foreground and focused input colors follow their styles.
 

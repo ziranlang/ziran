@@ -9,6 +9,7 @@ int ui_dialog_sync(DialogState *, Bundle *);
 void ui_dialog_layout(DialogState *, Bundle *, int document_scroll, int reveal);
 int ui_dialog_allows(const Bundle *, int index);
 int ui_dialog_focused(const DialogState *, const Bundle *);
+int ui_dialog_focusable(const Bundle *, int index);
 void ui_dialog_focus(DialogState *, const Bundle *, int index, int keyboard);
 int ui_dialog_tab(DialogState *, const Bundle *, int backwards);
 int ui_dialog_scroll(DialogState *, int pixels);

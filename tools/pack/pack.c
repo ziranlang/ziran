@@ -3077,6 +3077,7 @@ static void collect_semantic(Node *n, Scope *sc) {
     add_sem_number(n, SEM_VALUENOW, attr(n, "aria-valuenow"), sc);
     add_sem_number(n, SEM_VALUEMIN, attr(n, "aria-valuemin"), sc);
     add_sem_number(n, SEM_VALUEMAX, attr(n, "aria-valuemax"), sc);
+    add_sem_number(n, SEM_TABINDEX, attr(n, "tabindex"), sc);
 
     {
         Expr *ve = attr(n, "value");

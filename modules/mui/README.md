@@ -138,7 +138,7 @@ validation, accessibility names and data belong to the app or component.
 | Dialog surface | `mui-dialog` on an existing dialog component |
 | Dividers | `mui-divider` |
 | Navigation surfaces | `mui-toolbar`, `mui-appbar` |
-| Tabs | `mui-tabs`, `mui-tab`; selected via `aria-selected`, hover, disabled and keyboard focus |
+| Tabs | Separately imported `Tabs` and `TabPanel` from `mui/tabs`; controlled selection, horizontal/vertical navigation, automatic/manual activation, disabled and focus states |
 | Menus | `mui-menu`, `mui-menu-item`; selected, hover, disabled and keyboard focus |
 | Breadcrumbs | `mui-breadcrumbs` |
 | Dialog sections | `mui-dialog-title`, `mui-dialog-content`, `mui-dialog-actions` |
@@ -235,7 +235,27 @@ import { Accordion } from "../../modules/mui/accordion";
 </Accordion>;
 ```
 
-Tab/menu selection, snackbar lifetime and overlay placement belong to the caller
+`Tabs` takes a binding for its items (`{id,label,disabled?}`), the selected ID and
+an `onChange` callback. One enabled tab enters the Tab sequence. Arrow keys wrap
+within the list and skip disabled items; Home/End move to its first/last enabled
+tab. Vertical lists use Up/Down. Selection follows arrows by default;
+`activation="manual"` waits for Enter, Space or pointer activation. `TabPanel`
+links its accessible name to its tab and removes inactive content from layout,
+focus and accessibility. Use stable, unique IDs without whitespace for both the
+list and its items.
+
+```tsx
+import { Tabs, TabPanel } from "../../modules/mui/tabs";
+
+<Tabs id="settings" label={()=>"Settings"}
+  items={()=>[{id:"profile",label:"Profile"},{id:"account",label:"Account"}]}
+  value={()=>section.value} onChange={value=>{section.value=value;}}/>;
+<TabPanel tabs="settings" value="profile" selected={()=>section.value}>
+  <p>Profile settings</p>
+</TabPanel>;
+```
+
+Menu selection, snackbar lifetime and overlay placement belong to the caller
 or a UI component. These classes style those states. The native HTML intrinsics
 `progress` and `meter` remain unimplemented; their browser
 accent styles do not imply native widget support. HTML picker/validation coverage
@@ -261,7 +281,7 @@ states; `selection.css` owns checkbox/radio/switch/form styles;
 elevation and component surfaces; `layout.css` owns responsive layout.
 `progress.css` and `accordion.css` style the corresponding optional components.
 `index.ts` embeds those resources once. `theme.ts`, `colors.ts` and `progress.ts`
-are headless helpers; `switch.tsx`, `slider.tsx`, `linear-progress.tsx` and `accordion.tsx` are
+are headless helpers; `switch.tsx`, `slider.tsx`, `tabs.tsx`, `linear-progress.tsx` and `accordion.tsx` are
 separately imported components.
 
 Run the interactive [showcase](../../examples/mui/main.tsx):

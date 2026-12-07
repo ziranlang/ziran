@@ -13,6 +13,7 @@ export class Runtime {
   callService?: (name:string, request:string) => string | undefined;
   viewport?: () => {width:number; height:number};
   bounds?: (id:string) => {x:number; y:number; width:number; height:number} | undefined;
+  focus?: (id:string) => void;
   write: (text: string) => void;
   now: () => number;
   readData: (namespace: string, key: string, initial: string | number) => string | number;
@@ -58,7 +59,7 @@ export class Runtime {
     });
   }
   builtin(id) {
-    if (!Number.isInteger(id) || id < 0 || id >= 29)
+    if (!Number.isInteger(id) || id < 0 || id >= 30)
       throw Error("invalid builtin");
     if (this.builtins[id]) return this.builtins[id];
     const fn: any = (...args) => {
@@ -156,6 +157,11 @@ export class Runtime {
           if (args.length !== 1 || typeof args[0] !== "string") throw Error("bounds requires an element ID");
           if (!this.bounds) throw Error("bounds host is unavailable");
           return this.bounds(args[0]);
+        case 29:
+          if (args.length !== 1 || typeof args[0] !== "string") throw Error("focus requires an element ID");
+          if (!this.focus) throw Error("focus host is unavailable");
+          this.focus(args[0]);
+          return undefined;
         default: {
           const functions = [
             Math.floor,
@@ -508,6 +514,8 @@ function method(value, name, args) {
   throw Error("unsupported method");
 }
 export function mount(runtime, container = document.body) {
+  let pendingFocus:string|undefined;
+  runtime.focus = (id:string) => {pendingFocus=id;};
   runtime.viewport = () => ({width:window.innerWidth,height:window.innerHeight});
   const measurements = new Map<string, ReturnType<NonNullable<Runtime["bounds"]>>>();
   const measure = (id:string) => {
@@ -574,6 +582,12 @@ export function mount(runtime, container = document.body) {
     if (focused?.isConnected && document.activeElement !== focused && (!modal || modal.contains(focused))) {
       focused.focus();
       if (typeof start === "number") focused.setSelectionRange(start,end);
+    }
+    if(pendingFocus!==undefined) {
+      const target=document.getElementById(pendingFocus) as Element|null;
+      pendingFocus=undefined;
+      if((target instanceof HTMLElement || target instanceof SVGElement) && container.contains(target) && (!modal || modal.contains(target)) &&
+         !target.matches(':disabled,[aria-disabled="true"]') && target.getClientRects().length) target.focus();
     }
   };
   const paintImage = imagePainter(runtime.program,refresh);

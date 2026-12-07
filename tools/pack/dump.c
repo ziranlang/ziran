@@ -149,7 +149,7 @@ static const char *const sem_names[SEM_KEY_COUNT] = {
     "current", "pressed", "orientation", "readonly", "disabled", "checked",
     "required", "each-count", "maxlength", "minlength", "min", "max", "step",
     "pattern", "autocomplete", "inputmode", "multiple", "accept", "autofocus",
-    "selected", "label"
+    "selected", "label", "tabindex"
 };
 
 static void dump_sem(RBuf *r) {

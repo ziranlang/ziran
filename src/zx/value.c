@@ -617,6 +617,14 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args,
     free(id);
     return box;
   }
+  if (id == ZX_BUILTIN_FOCUS) {
+    if (n != 1 || args[0].type != ZX_STRING) zx_error("focus requires an element ID");
+    if (!r->focus) zx_error("focus host is unavailable");
+    char *id = zx_to_utf8(r,args[0]);
+    r->focus(r,id);
+    free(id);
+    return zx_void();
+  }
   zx_error("unknown host function %d", id);
 }
 ZxFrame zx_frame(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t n) {

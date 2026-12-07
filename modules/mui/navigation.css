@@ -1,4 +1,6 @@
 .mui-tabs { display: flex; flex-direction: row; gap: 0; background: var(--mui-surface); }
+.mui-tabs-vertical { flex-direction: column; }
+.mui-tab-panel { padding: 16px; }
 :where(.mui) button.mui-tab { min-height: 48px; min-width: 72px; padding: 12px 16px; border-radius: 0; border: none; background: transparent; color: var(--mui-text-secondary); }
 :where(.mui) button.mui-tab[aria-selected="true"] { color: var(--mui-tone); background: var(--mui-tone-container); }
 :where(.mui) button.mui-tab:enabled:hover { color: var(--mui-tone); background: var(--mui-hover); }

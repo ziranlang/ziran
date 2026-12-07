@@ -106,6 +106,7 @@ enum {
     SEM_AUTOFOCUS,
     SEM_SELECTED,
     SEM_LABEL,
+    SEM_TABINDEX,
     SEM_KEY_COUNT
 };
 

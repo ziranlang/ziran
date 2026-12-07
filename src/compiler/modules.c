@@ -451,7 +451,8 @@ static Scope *core(Frontend *f) {
                {"today", 3},      {"readData", 12},     {"writeData", 13},
                {"parseJson", 17}, {"readDocument", 23}, {"writeDocument", 24},
                {"localTime", 25}, {"randomId", 26},     {"viewport", 27},
-               {"bounds", 28},    {"service", 29},      {"Math", -2},
+               {"bounds", 28},    {"focus", ZX_BUILTIN_FOCUS},
+               {"service", ZX_BUILTIN_COUNT},           {"Math", -2},
                {"JSON", -2},      {"Date", -2},         {"Array", -2},
                {"Object", -2},    {"NaN", -3},          {"Infinity", -3}};
   static Source source = {"ziran", "", 0, NULL};

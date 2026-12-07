@@ -34,6 +34,7 @@ static ZxRuntime *runtime;
 static ZxValue events;
 static size_t stylesheet_count;
 static char *focused_input;
+static char *pending_focus;
 static TextInput editor;
 static SelectMenu dropdown;
 static ChoiceState choices;
@@ -139,7 +140,7 @@ static void append(char **to, const char *part) {
 static void sem(Node *node, int key, ZxValue value) {
   if (value.type == ZX_VOID)
     return;
-  if (value.type == ZX_NUMBER && (key==SEM_VALUE || key==SEM_VALUENOW || key==SEM_VALUEMIN || key==SEM_VALUEMAX || key==SEM_MIN || key==SEM_MAX || key==SEM_STEP))
+  if (value.type == ZX_NUMBER && (key==SEM_VALUE || key==SEM_VALUENOW || key==SEM_VALUEMIN || key==SEM_VALUEMAX || key==SEM_MIN || key==SEM_MAX || key==SEM_STEP || key==SEM_TABINDEX))
     value = zx_text(runtime,value);
   if (node->nsem >= BUNDLE_MAX_SEM)
     zx_error("too many semantic attributes");
@@ -205,7 +206,8 @@ static void semantics(Node *node, ZxValue props) {
     {"multiple",SEM_MULTIPLE},{"accept",SEM_ACCEPT},{"autoFocus",SEM_AUTOFOCUS},
     {"readOnly",SEM_READONLY},{"selected",SEM_SELECTED},{"label",SEM_LABEL},
     {"maxlength",SEM_MAXLENGTH},{"minlength",SEM_MINLENGTH},
-    {"autocomplete",SEM_AUTOCOMPLETE},{"inputmode",SEM_INPUTMODE},{"autofocus",SEM_AUTOFOCUS}
+    {"autocomplete",SEM_AUTOCOMPLETE},{"inputmode",SEM_INPUTMODE},{"autofocus",SEM_AUTOFOCUS},
+    {"tabIndex",SEM_TABINDEX},{"tabindex",SEM_TABINDEX}
   };
   for (size_t i = 0; i < sizeof extra / sizeof *extra; i++)
     sem(node, extra[i].key, evaluate(get(props,extra[i].name)));
@@ -665,6 +667,16 @@ void zx_ui_update(void) {
       else if(index>=0 && select_tag(&active->node[index],"select")) select_focus(&dropdown,active,index,0);
     }
     bundle_layout_all(active);
+    if(pending_focus) {
+      for(int i=0;i<active->nnode;i++) if(!strcmp(node_string(&active->node[i],SEM_ID),pending_focus) && ui_dialog_focusable(active,i)) {
+        ui_dialog_focus(&dialogs,active,i,1);
+        focus_input(-1);free(dropdown.id);dropdown.id=NULL;dropdown.open=0;
+        if(select_tag(&active->node[i],"select")) select_focus(&dropdown,active,i,0);
+        else if(select_tag(&active->node[i],"input") || select_tag(&active->node[i],"textarea")) focus_input(i);
+        reveal_focus=1;break;
+      }
+      free(pending_focus);pending_focus=NULL;
+    }
     const char *id = active->nrootkids ? node_string(&active->node[active->rootkids[0]],SEM_ID) : "";
     if (!document_id || strcmp(document_id,id)) {
       free(document_id); document_id = strdup(id); scroll_y = 0;
@@ -781,6 +793,11 @@ static ZxValue ui_bounds(ZxRuntime *r, const char *id) {
   ZxValue values[] = {zx_number(box.x),zx_number(box.y),zx_number(box.width),zx_number(box.height)};
   return zx_object(r,keys,values,4);
 }
+static void ui_focus(ZxRuntime *r,const char *id) {
+  (void)r;
+  free(pending_focus);pending_focus=strdup(id);
+  if(!pending_focus) zx_error("cannot allocate focus request");
+}
 void zx_ui_open(ZxRuntime *r) {
   css_reset();stylesheet_count=0;
   runtime = r;
@@ -789,6 +806,7 @@ void zx_ui_open(ZxRuntime *r) {
     zx_error("out of memory");
   r->viewport = ui_viewport;
   r->bounds = ui_bounds;
+  r->focus = ui_focus;
   refresh();
   if (!platform_open(&active->scene))
     zx_error("cannot open UI platform");
@@ -1075,6 +1093,8 @@ void zx_ui_close(void) {
   active = NULL;
   runtime->viewport = NULL;
   runtime->bounds = NULL;
+  runtime->focus = NULL;
+  free(pending_focus);pending_focus=NULL;
   ui_bounds_dispose(&measurements);
   runtime = NULL;
   free(paste_target); paste_target = NULL;

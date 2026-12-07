@@ -103,6 +103,9 @@ struct ZxRuntime {
   int (*write_document)(ZxRuntime *, const char *, const char *, const char *, size_t);
   ZxValue (*viewport)(ZxRuntime *);
   ZxValue (*bounds)(ZxRuntime *, const char *);
+  ZxValue (*call_service)(ZxRuntime *, ZxValue name, ZxValue request);
+  void (*close_services)(ZxRuntime *);
+  void *service_host;
 };
 _Noreturn void zx_error(const char *, ...);
 ZxValue zx_void(void);
@@ -120,6 +123,7 @@ ZxValue zx_object(ZxRuntime *, const ZxValue *, const ZxValue *, size_t);
 ZxValue zx_cell(ZxRuntime *, ZxValue);
 ZxValue zx_closure(ZxRuntime *, uint32_t, const ZxValue *, size_t);
 ZxValue zx_builtin(ZxRuntime *, unsigned);
+ZxValue zx_service(ZxRuntime *, ZxValue name);
 ZxValue zx_resource(ZxRuntime *, uint32_t);
 ZxValue zx_get(ZxRuntime *, ZxValue, ZxValue);
 void zx_set(ZxRuntime *, ZxValue, ZxValue, ZxValue);

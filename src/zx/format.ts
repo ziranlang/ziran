@@ -60,8 +60,12 @@ export const schema: [string, number, number][] = [
   ["CELL_CAPTURE", 27, 2],
   ["LOCAL_NEW", 28, 2],
   ["RESOURCE", 29, 2],
+  ["SERVICE", 30, 2],
 ];
 export const OP = Object.fromEntries(schema.map(([name, id]) => [name, id]));
+export function serviceNames(program:ZxProgram): string[] {
+  return [...new Set(program.functions.flatMap(f => f.code.filter(op => op[0] === OP.SERVICE).map(op => program.strings[op[2]])))].sort();
+}
 const byId = new Map(schema.map((x) => [x[1], x]));
 export function validate(p: ZxProgram): ZxProgram {
   const uint = (x) => Number.isInteger(x) && x >= 0 && x <= 0xffffffff;
@@ -105,6 +109,7 @@ export function validate(p: ZxProgram): ZxProgram {
         throw Error("invalid operands");
       if (op[0] === OP.OBJECT && !(n & 1)) throw Error("invalid object");
       if (op[0] === OP.RESOURCE && op[2] >= (p.resources?.length ?? 0)) throw Error("invalid resource reference");
+      if (op[0] === OP.SERVICE && (op[2] >= p.strings.length || !/^[a-z][a-z0-9-]{0,62}$/.test(p.strings[op[2]]))) throw Error("invalid service reference");
       if (
         (op[0] === OP.JUMP && op[1] >= f.code.length) ||
         (op[0] === OP.BRANCH && op[2] >= f.code.length)

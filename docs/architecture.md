@@ -79,6 +79,16 @@ C hosts use `zx_initialize`, `zx_export` and `zx_call`. They can supply output,
 clock, randomness, scalar data and document callbacks. Values retained across explicit collection must be held
 in module globals, runtime roots, an active call frame or a `ZxRoots` scope.
 
+`service("name")` from `ziran/host` binds an optional host callable through one
+generic instruction. Requests and replies are strings; a missing provider returns
+undefined. The core owns no provider registry, network stack or account logic.
+The optional registry in `modules/host` owns per-runtime providers and cleanup.
+Target builds select `modules/<name>/service.json` from bindings in the linked
+image, including separately compiled libraries. Type-only imports add no
+runtime dependency. Generated headers and JavaScript stay in build output.
+`modules/http` supplies polled UTF-8 transfers with cancellation, timeouts and
+byte limits through libcurl, Android's HTTP connection API or browser fetch.
+
 ## Native compilation
 
 Native builds lower ZX instructions to C operations, calls and branches. The

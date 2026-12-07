@@ -92,6 +92,9 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStart(JNIEnv *env, jo
     loaded_images = calloc(machine.program.resource_count ? machine.program.resource_count : 1,1);
     if (!loaded_images) zx_error("out of memory");
     zx_host_prepare(&machine);
+#ifdef ZIRAN_PREPARE_SERVICES
+    ZIRAN_PREPARE_SERVICES(&machine, env);
+#endif
     zx_data_prepare(&machine);
     zx_start(&machine);
     zx_ui_open(&machine);

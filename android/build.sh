@@ -72,7 +72,10 @@ case "$MAGIC" in
     ZX02)
         make -s build/zx/dispatch.inc build/zx/opcodes.h
         CFLAGS="$CFLAGS -Ibuild/zx"
+        node src/compiler/services.ts "$BUILD/assets/app.zx" "$BUILD"
+        CFLAGS="$CFLAGS -include $BUILD/services.h"
         SOURCES="src/platform/android/zx_host.c src/platform/android/svg.c src/zx/ui.c src/zx/events.c src/ui/text_input.c src/ui/text_layout.c src/ui/select.c src/ui/bounds.c src/ui/dialog.c src/zx/value.c src/zx/load.c src/zx/json.c src/zx/resources.c src/zx/execute.c src/layout.c src/ui/svg.c src/accessibility.c tools/pack/css.c src/platform/posix/zx_data.c src/platform/posix/host.c src/platform/posix/documents.c src/platform/posix/data.c src/module.c"
+        SOURCES="$SOURCES $(cat "$BUILD/services.sources")"
         GLUE=
         ACTIVITY=com.ziran.app.ZxActivity
         MANIFEST=${ZIRAN_ANDROID_MANIFEST:-android/ZxManifest.xml}
@@ -83,6 +86,20 @@ case "$MAGIC" in
         ;;
     *) echo "unsupported Android ZX image format: $MAGIC" >&2; exit 1 ;;
 esac
+
+if [ "$MAGIC" = ZX02 ] && [ -s "$BUILD/services.permissions" ]; then
+    node --input-type=module - "$MANIFEST" "$BUILD/services.permissions" "$BUILD/AndroidManifest.xml" <<'JS'
+import fs from 'node:fs';
+const [source,permissions,output] = process.argv.slice(2);
+const text = fs.readFileSync(source,'utf8');
+const declarations = fs.readFileSync(permissions,'utf8').split('\n').filter(Boolean).map(name => {
+    if (!/^[a-zA-Z0-9_.]+$/.test(name)) throw Error('invalid Android permission');
+    return `<uses-permission android:name="${name}"/>`;
+}).join('\n');
+fs.writeFileSync(output,text.replace('</manifest>',declarations+'\n</manifest>'));
+JS
+    MANIFEST=$BUILD/AndroidManifest.xml
+fi
 
 ABIS=${ZIRAN_ANDROID_ABIS:-armeabi-v7a arm64-v8a}
 for abi in $ABIS; do
@@ -101,6 +118,9 @@ done
 rm -rf "$BUILD/classes" "$BUILD/dex"
 mkdir -p "$BUILD/classes" "$BUILD/dex"
 find android/java -type f -name '*.java' >"$BUILD/java-sources"
+if [ "$MAGIC" = ZX02 ]; then
+    sed '/^$/d' "$BUILD/services.java" >>"$BUILD/java-sources"
+fi
 javac -classpath "$JAR" -d "$BUILD/classes" @"$BUILD/java-sources"
 "$BT/d8" --release --min-api 21 --lib "$JAR" \
     --output $BUILD/dex $(find $BUILD/classes -type f -name '*.class')

@@ -12,10 +12,17 @@ int main(int argc, char **argv) {
   ZxRuntime runtime = {0};
   zx_load_file(&runtime, argv[1]);
   zx_host_prepare(&runtime);
+#ifdef ZIRAN_PREPARE_SERVICES
+  ZIRAN_PREPARE_SERVICES(&runtime, NULL);
+#endif
 #ifdef ZIRAN_UI
   zx_data_prepare(&runtime);
+#ifndef ZIRAN_NO_IMAGES
   x11_images_prepare();
+#endif
+#ifndef ZIRAN_NO_SVG
   x11_svg_prepare();
+#endif
 #endif
   zx_start(&runtime);
 #ifdef ZIRAN_UI

@@ -13,7 +13,7 @@ import {
 const BUILTINS = {
   print: 0, signal: 1, String: 2, today: 3, readData: 12, writeData: 13, parseJson: 17,
   readDocument: 23, writeDocument: 24, localTime: 25,
-  randomId: 26, viewport: 27, bounds: 28,
+  randomId: 26, viewport: 27, bounds: 28, service: 29,
 };
 const MATH = { floor: 5, ceil: 6, trunc: 7, abs: 8, sqrt: 9, min: 10, max: 11 };
 const STANDARD = {
@@ -63,7 +63,7 @@ export function compile(input: string): ZxProgram {
           return { resolvedFileName: declaration, extension: ts.Extension.Dts };
         }
       }
-      if (name === "ziran" || name === "ziran/ui")
+      if (name === "ziran" || name === "ziran/ui" || name === "ziran/host")
         return {
           resolvedFileName: path.join(root, "types/ziran-core.d.ts"),
           extension: ts.Extension.Dts,
@@ -198,8 +198,12 @@ export function compile(input: string): ZxProgram {
     const deps = [];
     for (const stmt of sf.statements) {
       if (ts.isImportDeclaration(stmt)) {
+        if (stmt.importClause?.isTypeOnly || (stmt.importClause && !stmt.importClause.name &&
+            stmt.importClause.namedBindings && ts.isNamedImports(stmt.importClause.namedBindings) &&
+            stmt.importClause.namedBindings.elements.length > 0 &&
+            stmt.importClause.namedBindings.elements.every(e => e.isTypeOnly))) continue;
         const name = (stmt.moduleSpecifier as ts.StringLiteral).text;
-        if (name === "ziran" || name === "ziran/ui") continue;
+        if (name === "ziran" || name === "ziran/ui" || name === "ziran/host") continue;
         if (/\.(css|txt|png|webp)$/.test(name)) {
           if (!name.startsWith(".")) fail(stmt, "resource imports must be relative");
           if (!fs.existsSync(path.resolve(path.dirname(sf.fileName), name)))
@@ -311,7 +315,7 @@ export function compile(input: string): ZxProgram {
     for (const f of p.functions) {
       const code = f.code.map((original) => {
         const op = [...original];
-        if (op[0] === OP.STRING) op[2] = sm[op[2]];
+        if (op[0] === OP.STRING || op[0] === OP.SERVICE) op[2] = sm[op[2]];
         if (op[0] === OP.RESOURCE) op[2] += rb;
         if (op[0] === OP.OBJECT)
           for (let i = 2; i < op.length; i += 2) op[i] = sm[op[i]];
@@ -570,6 +574,7 @@ export function compile(input: string): ZxProgram {
       if (!node) return this.undef();
       if (node.questionDotToken) fail(node, "optional chaining is unsupported");
       const built = this.builtin(node);
+      if (built === 29) fail(node, "call service directly with a literal name");
       if (built !== null) return this.temp("BUILTIN", built);
       if (ts.isTypeOfExpression(node))
         return this.temp("CALL",this.temp("BUILTIN",19),this.expr(node.expression));
@@ -651,6 +656,13 @@ export function compile(input: string): ZxProgram {
         if (node.arguments.some(ts.isSpreadElement))
           fail(node, "spread arguments are unsupported");
         const id = this.builtin(node.expression);
+        if (id === 29) {
+          const name = node.arguments[0];
+          if (node.arguments.length !== 1 || !ts.isStringLiteral(name) ||
+              !/^[a-z][a-z0-9-]{0,62}$/.test(name.text))
+            fail(node, "service requires a literal name (lowercase letters, digits and hyphens)");
+          return this.temp("SERVICE", string(name.text));
+        }
         if (id !== null && id >= 15 && id <= 21 &&
             node.arguments.length !== (id === 18 ? 0 : 1))
           fail(node,"unsupported arguments for this standard function");

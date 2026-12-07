@@ -10,6 +10,7 @@ export class Runtime {
   styles: string[] = [];
   resources: any[] = [];
   root: any;
+  callService?: (name:string, request:string) => string | undefined;
   viewport?: () => {width:number; height:number};
   bounds?: (id:string) => {x:number; y:number; width:number; height:number} | undefined;
   write: (text: string) => void;
@@ -22,9 +23,11 @@ export class Runtime {
     program: ZxProgram,
     host: { write?: (text: string) => void; now?: () => number;
       readData?: Runtime["readData"]; writeData?: Runtime["writeData"];
-      readDocument?: Runtime["readDocument"]; writeDocument?: Runtime["writeDocument"] } = {},
+      readDocument?: Runtime["readDocument"]; writeDocument?: Runtime["writeDocument"];
+      callService?: Runtime["callService"] } = {},
   ) {
     this.program = program;
+    this.callService = host.callService;
     this.globals = program.modules.map((m) => Array(m.slots));
     this.depth = 0;
     this.write = host.write ?? ((text) => console.log(text));
@@ -236,6 +239,17 @@ export class Runtime {
               throw Error("bad string reference");
             write(a[0], this.program.strings[a[1]]);
             break;
+          case OP.SERVICE: {
+            const name = this.program.strings[a[1]];
+            if (typeof name !== "string" || !/^[a-z][a-z0-9-]{0,62}$/.test(name)) throw Error("invalid service reference");
+            write(a[0], (...args) => {
+              if (args.length !== 1 || typeof args[0] !== "string") throw Error("service requires one string request");
+              const result = this.callService?.(name, args[0]);
+              if (result !== undefined && typeof result !== "string") throw Error("service returned a non-string response");
+              return result;
+            });
+            break;
+          }
           case OP.MOVE:
             write(a[0], read(a[1]));
             break;

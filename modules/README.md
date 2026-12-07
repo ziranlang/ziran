@@ -10,6 +10,8 @@ They do not depend on Habits. UI components use the optional UI host.
 | `charts/` | Optional bars, lines, scatter plots, target bands and selectable normalized series |
 | `color/` | Clamped RGB-to-hex formatting |
 | `graphics/` | Optional Cairo X11 SVG painter, excluded from non-SVG native apps |
+| `host/` | Optional host-service registry and provider contract |
+| `http/` | Optional asynchronous UTF-8 HTTP, cancellation and bounded responses |
 | `formula/` | Bounded integer expression parsing, without eval |
 | `i18n/` | Catalog lookup |
 | `icons/` | All 127 Kryon icons, original binary sheets and stable IDs |

@@ -74,6 +74,9 @@ selected language, such as Noto Sans CJK.
 Reusable JSON, byte codecs, hashing, authenticated encryption, document storage,
 calendar/time, bounded formulas and text
 helpers live in [modules](modules/README.md); they have no UI dependency.
+The optional [HTTP module](modules/http/README.md) supplies native, Android and
+browser transports. Providers and networking dependencies enter target builds
+only when a linked image binds the service.
 
 The original app is the feature and behavior reference. Full parity, including
 account sync, precedes comparative benchmarks; see the app's

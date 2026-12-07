@@ -127,6 +127,16 @@ void zx_load(ZxRuntime *r, const unsigned char *bytes, size_t size) {
       op->args = alloc(op->count, 4);
       for (uint32_t k = 0; k < op->count; k++)
         op->args[k] = word(&in);
+      if (op->op == ZX_OP_SERVICE) {
+        uint32_t id = op->args[1];
+        if (id >= p->string_count) zx_error("invalid service reference");
+        ZxHeap *name = p->strings[id].heap;
+        if (!name->length || name->length > 63) zx_error("invalid service name");
+        for (size_t k = 0; k < name->length; k++) {
+          unsigned c = name->text[k];
+          if (!((c >= 'a' && c <= 'z') || (k && ((c >= '0' && c <= '9') || c == '-')))) zx_error("invalid service name");
+        }
+      }
       if (op->op == ZX_OP_JUMP && op->args[0] >= f->length)
         zx_error("invalid jump");
       if (op->op == ZX_OP_BRANCH && op->args[1] >= f->length)

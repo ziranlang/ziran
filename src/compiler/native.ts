@@ -26,6 +26,7 @@ export const bodies = {
   BOOLEAN: "R(a[0])=zx_boolean(a[1]);",
   STRING: "R(a[0])=S(a[1]);",
   RESOURCE: "R(a[0])=zx_resource(r,a[1]);",
+  SERVICE: "R(a[0])=zx_service(r,S(a[1]));",
   NULL: "R(a[0])=zx_null();",
   MOVE: "R(a[0])=R(a[1]);",
   LOCAL_GET: "R(a[0])=*zx_local(&frame,a[1]);",
@@ -126,7 +127,7 @@ export function emitC(program) {
   if (program.view >= 0) text += "int zx_ui_run(ZxRuntime *);\nvoid zx_data_prepare(ZxRuntime *);\n";
   if (images) text += "void x11_images_prepare(void);\n";
   if (usesElement(program,"svg")) text += "void x11_svg_prepare(void);\n";
-  text += "void zx_host_prepare(ZxRuntime *);\nint main(void){ZxRuntime r={0};zx_load(&r,image,sizeof image);zx_host_prepare(&r);\n";
+  text += "void zx_host_prepare(ZxRuntime *);\nint main(void){ZxRuntime r={0};zx_load(&r,image,sizeof image);zx_host_prepare(&r);\n#ifdef ZIRAN_PREPARE_SERVICES\nZIRAN_PREPARE_SERVICES(&r,NULL);\n#endif\n";
   program.functions.forEach(
     (_, i) => (text += `r.program.functions[${i}].native=fn_${i};\n`),
   );

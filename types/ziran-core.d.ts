@@ -17,6 +17,10 @@ declare module "ziran" {
   export function randomId(): string;
   export interface Resource {readonly __ziranResource:number; readonly mime:string}
 }
+declare module "ziran/host" {
+  /** Bind an optional host service. The name must be a string literal. */
+  export function service(name:string): (request:string) => string | undefined;
+}
 declare module "ziran/ui" {
   export { signal, Signal } from "ziran";
   export interface ClickEvent {clientX:number;clientY:number;button:number;detail:number;shiftKey:boolean;ctrlKey:boolean;altKey:boolean}

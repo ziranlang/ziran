@@ -216,6 +216,13 @@ ZxValue zx_builtin(ZxRuntime *r, unsigned id) {
   v.heap->builtin = (int)id;
   return r->builtins[id] = v;
 }
+ZxValue zx_service(ZxRuntime *r, ZxValue name) {
+  if (name.type != ZX_STRING) zx_error("service requires a name");
+  ZxValue v = heap(r, ZX_FUNCTION, 1);
+  v.heap->builtin = ZX_BUILTIN_COUNT;
+  v.heap->items[0] = name;
+  return v;
+}
 int zx_truth(ZxValue v) {
   if (v.type == ZX_VOID || v.type == ZX_NULL)
     return 0;
@@ -661,6 +668,12 @@ ZxValue *zx_global(ZxRuntime *r, uint32_t m, uint32_t i) {
 ZxValue zx_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
   if (fn.type != ZX_FUNCTION)
     zx_error("value is not callable");
+  if (fn.heap->builtin == ZX_BUILTIN_COUNT) {
+    if (n != 1 || args[0].type != ZX_STRING) zx_error("service requires one string request");
+    ZxValue result = r->call_service ? r->call_service(r, fn.heap->items[0], args[0]) : zx_void();
+    if (result.type != ZX_STRING && result.type != ZX_VOID) zx_error("service returned a non-string response");
+    return result;
+  }
   if (fn.heap->builtin >= 0)
     return builtin_call(r, fn.heap->builtin, args, n);
   ZxFunction *f = &r->program.functions[fn.heap->function];
@@ -820,6 +833,7 @@ void zx_safepoint(ZxRuntime *r) {
     zx_collect(r);
 }
 void zx_dispose(ZxRuntime *r) {
+  if (r->close_services) r->close_services(r);
   if (r->close_data) r->close_data(r);
   for (uint32_t i = 0; i < r->program.function_count; i++) {
     ZxFunction *f = &r->program.functions[i];

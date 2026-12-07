@@ -1,5 +1,6 @@
 #include "../zx/opcodes.h"
 #include "compiler.h"
+#include <ctype.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -53,7 +54,108 @@ int compiler_uses_element(const ZxProgram *p, const char *tag) {
   }
   return 0;
 }
-static void function(FILE *out, const ZxFunction *f, uint32_t index) {
+static void reference(FILE *out, const ZxProgram *p, const ZxFunction *f,
+                      char kind, uint32_t value) {
+  if (value >= (kind == 'R' ? f->registers : p->string_count))
+    zx_error("bad native %s reference", kind == 'R' ? "register" : "string");
+  fprintf(out, "%s[%u]",
+          kind == 'R' ? "frame.registers" : "r->program.strings", value);
+}
+static const char *spaces(const char *text) {
+  while (isspace((unsigned char)*text))
+    text++;
+  return text;
+}
+static const char *operand(const char *text, unsigned long *index) {
+  if (*text != 'a')
+    return NULL;
+  text = spaces(text + 1);
+  if (*text != '[')
+    return NULL;
+  text = spaces(text + 1);
+  if (*text < '0' || *text > '9')
+    return NULL;
+  char *end;
+  *index = strtoul(text, &end, 10);
+  text = spaces(end);
+  return *text == ']' ? text + 1 : NULL;
+}
+static int values(FILE *out, const ZxProgram *p, const ZxFunction *f,
+                  const ZxInstruction *op, const char *text) {
+  char name[32], read;
+  unsigned first, step;
+  int length = 0;
+  if (sscanf(text, "ZX_VALUES ( %31[a-zA-Z_] , %c , %u , %u )%n",
+             name, &read, &first, &step, &length) != 4 || !length || !step ||
+      (read != 'R' && read != 'S'))
+    zx_error("invalid native value list");
+  uint32_t n = op->count > first ? 1 + (op->count - 1 - first) / step : 0;
+  fprintf(out, "ZxValue %s[%u]", name, n ? n : 1);
+  if (n) {
+    fputs("={", out);
+    for (uint32_t i = 0; i < n; i++) {
+      if (i)
+        fputc(',', out);
+      reference(out, p, f, read, op->args[first + i * step]);
+    }
+    fputc('}', out);
+  }
+  return length;
+}
+static void operation(FILE *out, const ZxProgram *p, const ZxFunction *f,
+                      const ZxInstruction *op, const char *body) {
+  fputc('{', out);
+  if (zx_operand_counts[op->op] < 0)
+    fprintf(out, "const size_t count=%u;", op->count);
+  /* Specialize operands in the shared C semantics before the C optimizer runs. */
+  const char *text = body;
+  while (*text) {
+    if (*text == '"' || *text == '\'') {
+      char quote = *text;
+      fputc(*text++, out);
+      while (*text && *text != quote) {
+        if (*text == '\\')
+          fputc(*text++, out);
+        if (*text)
+          fputc(*text++, out);
+      }
+      if (*text)
+        fputc(*text++, out);
+      continue;
+    }
+    int boundary = text == body ||
+                   !(isalnum((unsigned char)text[-1]) || text[-1] == '_');
+    if (boundary && !strncmp(text, "ZX_VALUES", 9) &&
+        *spaces(text + 9) == '(') {
+      text += values(out, p, f, op, text);
+      continue;
+    }
+    int ref = boundary && (*text == 'R' || *text == 'S') &&
+              *spaces(text + 1) == '(';
+    const char *arg = ref ? spaces(spaces(text + 1) + 1) : text;
+    unsigned long index;
+    const char *end = boundary ? operand(arg, &index) : NULL;
+    if (end) {
+      if (ref)
+        end = spaces(end);
+      if (!ref || *end == ')') {
+        if (index >= op->count)
+          zx_error("invalid native instruction operand");
+        uint32_t value = op->args[index];
+        if (ref)
+          reference(out, p, f, *text, value);
+        else
+          fprintf(out, "%uu", value);
+        text = end + ref;
+        continue;
+      }
+    }
+    fputc(*text++, out);
+  }
+  fputs("}\n", out);
+}
+static void function(FILE *out, const ZxProgram *p, uint32_t index) {
+  const ZxFunction *f = &p->functions[index];
   unsigned char *labels = calloc(f->length, 1);
   if (!labels)
     zx_error("out of memory");
@@ -67,13 +169,8 @@ static void function(FILE *out, const ZxFunction *f, uint32_t index) {
   fprintf(out,
           "static ZxValue fn_%u(ZxRuntime *r,ZxValue closure,const ZxValue "
           "*args,size_t argc){\n"
-          "ZxFrame frame=zx_frame(r,closure,args,argc);r->frame=&frame;\n"
-          "#define R(i) (*((i)<%u?&frame.registers[(i)]:(zx_error(\"bad "
-          "register\"),&frame.registers[0])))\n"
-          "#define S(i) "
-          "((i)<r->program.string_count?r->program.strings[(i)]:(zx_error("
-          "\"bad string reference\"),zx_void()))\n",
-          index, f->registers ? f->registers : 1);
+          "ZxFrame frame=zx_frame(r,closure,args,argc);r->frame=&frame;\n",
+          index);
   for (uint32_t i = 0; i < f->length; i++) {
     const ZxInstruction *op = &f->code[i];
     if (labels[i])
@@ -81,23 +178,45 @@ static void function(FILE *out, const ZxFunction *f, uint32_t index) {
     fputs("zx_safepoint(r);\n", out);
     if (op->op == ZX_OP_JUMP)
       fprintf(out, "goto L%u;\n", op->args[0]);
-    else if (op->op == ZX_OP_BRANCH)
-      fprintf(out, "if(!zx_truth(R(%u)))goto L%u;\n", op->args[0], op->args[1]);
-    else {
-      fputs("{const uint32_t a[]={", out);
-      for (uint32_t k = 0; k < op->count; k++)
-        fprintf(out, "%s%u", k ? "," : "", op->args[k]);
-      fprintf(out, "};const size_t count=%u;(void)a;(void)count;%s}\n",
-              op->count, bodies[op->op]);
-    }
+    else if (op->op == ZX_OP_BRANCH) {
+      fputs("if(!zx_truth(", out);
+      reference(out, p, f, 'R', op->args[0]);
+      fprintf(out, "))goto L%u;\n", op->args[1]);
+    } else
+      operation(out, p, f, op, bodies[op->op]);
   }
-  fputs("zx_error(\"function has no return\");\n#undef R\n#undef S\n}\n", out);
+  fputs("zx_error(\"function has no return\");\n}\n", out);
   free(labels);
+}
+static void image_literal(FILE *out, const CompilerImage *image) {
+  /* A string is one C constant; byte initializers build millions of AST nodes.
+     Fixed-width octal escapes preserve every byte without encoding or locale
+     assumptions. The explicit array size excludes the string's terminator. */
+  fprintf(out, "static const unsigned char image[%zu]=\n", image->length);
+  for (size_t offset = 0; offset < image->length;) {
+    char line[256 * 4 + 3];
+    size_t n = image->length - offset;
+    if (n > 256)
+      n = 256;
+    line[0] = '"';
+    for (size_t i = 0; i < n; i++) {
+      unsigned char byte = image->data[offset + i];
+      line[1 + i * 4] = '\\';
+      line[2 + i * 4] = '0' + (byte >> 6);
+      line[3 + i * 4] = '0' + ((byte >> 3) & 7);
+      line[4 + i * 4] = '0' + (byte & 7);
+    }
+    line[1 + n * 4] = '"';
+    line[2 + n * 4] = '\n';
+    fwrite(line, 1, n * 4 + 3, out);
+    offset += n;
+  }
+  fputs(";\n", out);
 }
 void compiler_emit_native(FILE *out, const ZxProgram *p, int functions_only) {
   fputs("#include \"zx/runtime.h\"\n#include <string.h>\n", out);
   for (uint32_t i = 0; i < p->function_count; i++)
-    function(out, &p->functions[i], i);
+    function(out, p, i);
   fputs("void zx_native_bind(ZxRuntime *r){\n", out);
   for (uint32_t i = 0; i < p->function_count; i++)
     fprintf(out, "r->program.functions[%u].native=fn_%u;\n", i, i);
@@ -105,10 +224,7 @@ void compiler_emit_native(FILE *out, const ZxProgram *p, int functions_only) {
   if (functions_only)
     return;
   CompilerImage image = compiler_image(p, 1);
-  fputs("static const unsigned char image[]={\n", out);
-  for (size_t i = 0; i < image.length; i++)
-    fprintf(out, "%u,%s", image.data[i], i % 24 == 23 ? "\n" : "");
-  fputs("\n};\n", out);
+  image_literal(out, &image);
   free(image.data);
   int images = 0;
   for (uint32_t i = 0; i < p->resource_count; i++)

@@ -10,6 +10,12 @@ ZxValue zx_interpret(ZxRuntime *r, ZxValue closure, const ZxValue *args,
   ((i) < r->program.string_count                                               \
        ? r->program.strings[(i)]                                               \
        : (zx_error("bad string reference"), zx_void()))
+#define ZX_VALUE_COUNT(first, step)                                             \
+  (count > (first) ? 1 + (count - 1 - (first)) / (step) : 0)
+#define ZX_VALUES(name, read, first, step)                                       \
+  ZxValue name[ZX_VALUE_COUNT(first, step) ? ZX_VALUE_COUNT(first, step) : 1];     \
+  for (size_t i = 0; i < ZX_VALUE_COUNT(first, step); i++)                         \
+    name[i] = read(a[(first) + i * (step)])
   for (uint32_t pc = 0; pc < fn->length; pc++) {
     zx_safepoint(r);
     const ZxInstruction *instruction = &fn->code[pc];
@@ -26,4 +32,6 @@ ZxValue zx_interpret(ZxRuntime *r, ZxValue closure, const ZxValue *args,
   zx_error("function has no return");
 #undef R
 #undef S
+#undef ZX_VALUES
+#undef ZX_VALUE_COUNT
 }

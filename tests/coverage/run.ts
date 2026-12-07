@@ -61,9 +61,9 @@ function nativeProbe(suite:string,source:string,dependencies:string[]) {
   return output;
 }
 function css():Result[] {
-  const probe=nativeProbe("css","probe.c",["src/ui/css/stylesheet.c","src/ui/css/computed.c","src/ui/css/selectors.c","src/ui/css/values.c","src/ui/css/typography.c","src/ui/css/shadows.c","src/ui/css/media.c"]);
-  return cssCases.map(([id,feature,text,expected,mode])=>{
-    const result=command(probe,[mode??"inline",text]);
+  const probe=nativeProbe("css","probe.c",["src/ui/css/stylesheet.c","src/ui/css/computed.c","src/ui/css/selectors.c","src/ui/css/values.c","src/ui/css/declarations.c","src/ui/css/typography.c","src/ui/css/shadows.c","src/ui/css/media.c"]);
+  return cssCases.map(([id,feature,text,expected,mode,inlineStyle])=>{
+    const result=command(probe,[mode??"inline",text,...(inlineStyle?[inlineStyle]:[])]);
     let detail=result.stderr.trim();
     let pass=false;
     if(result.ok) {

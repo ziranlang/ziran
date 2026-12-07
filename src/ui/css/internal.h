@@ -16,6 +16,7 @@ typedef unsigned int u32;
 #define CSS_MAX_COMPOUND 32
 #define CSS_MAX_POOL (256 * 1024)
 typedef struct {char text[256];int child;} Compound;
+typedef struct {char name[64],value[512];int important;} CssDeclaration;
 
 static inline char *trim(char *s) {
     char *e;
@@ -29,7 +30,8 @@ static inline char *trim(char *s) {
 
 unsigned css_pseudo(const char *,size_t);
 int css_match(const char *,const CssNode *,int *);
-void css_declarations(const char *,Style *,const char *);
+int css_declaration(const char **,CssDeclaration *);
+void css_declarations(const char *,Style *,const char *,int important);
 void css_variables_reset(void);
 void css_variable(const char *,const char *);
 void css_cache_clear(void);

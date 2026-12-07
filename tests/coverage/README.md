@@ -72,6 +72,11 @@ CSS tests Ziran's actual native declaration and selector engine in `src/ui/css`.
 Assertions check computed style fields, not browser CSS, including interaction
 pseudo-classes and inherited, scoped custom properties. Layout, rendering and
 the complete value grammar still need dedicated coverage cases.
+Author priority cases cover important rules versus specificity and source order,
+inline declarations, shorthand/longhand interactions, custom-variable inheritance
+and quoted/commented declaration boundaries. These cases do not cover other
+cascade origins or layers. A stylesheet fixture may supply a sixth tuple entry
+for the target element's inline style.
 Font-host behavior is untested: reaching it in this isolated probe fails
 explicitly. The separate property-recognition percentage counts implementation
 branches only; partially supported properties count as recognized.

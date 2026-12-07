@@ -156,6 +156,15 @@ enum {
     STYLE_ACCENT = 1u << 31,
 };
 
+/* Style fields encoded by the current retained scene format. Checked ZX UI
+ * modules compute the extended fields directly instead of serializing them. */
+enum {
+    BUNDLE_STYLE_FLAGS = STYLE_MARGIN | STYLE_PADDING | STYLE_WIDTH | STYLE_HEIGHT |
+        STYLE_BG | STYLE_COLOR | STYLE_SIZE | STYLE_DISPLAY | STYLE_DIRECTION |
+        STYLE_JUSTIFY | STYLE_ALIGN | STYLE_GAP | STYLE_GROW | STYLE_RADIUS |
+        STYLE_BORDER | STYLE_BORDER_COLOR | STYLE_FONT | STYLE_WEIGHT | STYLE_ITALIC
+};
+
 enum {CURSOR_AUTO, CURSOR_POINTER, CURSOR_TEXT, CURSOR_COL_RESIZE, CURSOR_NOT_ALLOWED};
 
 enum {

@@ -60,6 +60,7 @@ static int elem_kind(int tag) {
 }
 
 static int node_kind(const Bundle *b,const Node *node) {
+    if(node->kind==NODE_TEXT) return ELEM_INLINE;
     int kind=elem_kind(node->tag);
     const Style *style=&b->style[node->style_id];
     if(kind==ELEM_INLINE && (style->flags&STYLE_DISPLAY) &&

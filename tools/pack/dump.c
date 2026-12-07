@@ -77,16 +77,16 @@ static void indent(int depth) {
 }
 
 static void dump_style(RBuf *r, int id) {
-    int flags;
-    int v;
+    u32 flags;
     short margin[4], padding[4];
     int width_mode = 0, height_mode = 0, width = 0, height = 0;
     u32 bg = 0, color = 0, border_color = 0;
     int size = 0, display = 0, direction = 0, justify = 0, align = 0;
-    int gap = 0, grow = 0, radius = 0, border = 0;
+    int gap = 0, grow = 0, radius = 0, border = 0, font = 0, weight = 0, italic = 0;
 
-    flags = rdu16(r);
+    flags = rdu32(r);
     if (!r->ok) return;
+    if (flags & ~BUNDLE_STYLE_FLAGS) {r->ok=0;return;}
     if (flags & STYLE_MARGIN)
         for (int i = 0; i < 4; i++) margin[i] = (short)rdu16(r);
     if (flags & STYLE_PADDING)
@@ -111,7 +111,10 @@ static void dump_style(RBuf *r, int id) {
     if (flags & STYLE_RADIUS) radius = rdu8(r);
     if (flags & STYLE_BORDER) border = rdu8(r);
     if (flags & STYLE_BORDER_COLOR) border_color = rdu32(r);
-    printf("STYLE #%d flags=0x%04x", id, flags);
+    if (flags & STYLE_FONT) font = rdu8(r);
+    if (flags & STYLE_WEIGHT) weight = rdu8(r);
+    if (flags & STYLE_ITALIC) italic = rdu8(r);
+    printf("STYLE #%d flags=0x%08x", id, flags);
     if (flags & STYLE_MARGIN)
         printf(" margin=%d,%d,%d,%d", margin[0], margin[1], margin[2], margin[3]);
     if (flags & STYLE_PADDING)
@@ -130,8 +133,10 @@ static void dump_style(RBuf *r, int id) {
     if (flags & STYLE_RADIUS) printf(" radius=%d", radius);
     if (flags & STYLE_BORDER) printf(" border=%d", border);
     if (flags & STYLE_BORDER_COLOR) printf(" border_color=#%06x", border_color);
+    if (flags & STYLE_FONT) printf(" font=%d", font);
+    if (flags & STYLE_WEIGHT) printf(" weight=%d", weight);
+    if (flags & STYLE_ITALIC) printf(" italic=%d", italic);
     printf("\n");
-    (void)v;
 }
 
 static const char *const sem_names[SEM_KEY_COUNT] = {
@@ -142,7 +147,9 @@ static const char *const sem_names[SEM_KEY_COUNT] = {
     "value", "placeholder", "name", "type", "target", "rel", "lang",
     "level", "valuenow", "valuemin", "valuemax", "valuetext", "live",
     "current", "pressed", "orientation", "readonly", "disabled", "checked",
-    "required"
+    "required", "each-count", "maxlength", "minlength", "min", "max", "step",
+    "pattern", "autocomplete", "inputmode", "multiple", "accept", "autofocus",
+    "selected", "label"
 };
 
 static void dump_sem(RBuf *r) {
@@ -177,30 +184,47 @@ static void dump_sem(RBuf *r) {
 
 static void dump_child(RBuf *r, int depth);
 
+static void dump_slots(RBuf *r) {
+    int count=rdu16(r);
+    if(count>BUNDLE_MAX_SLOTS) {r->ok=0;return;}
+    if(!count) return;
+    printf(" slots=[");
+    for(int i=0;i<count && r->ok;i++) {
+        int flags=rdu8(r),slot=rdu16(r);
+        printf("%s%d:%d",i?",":"",slot,flags);
+        if(flags&4) {
+            int length=rdu16(r);printf(".code=[");
+            for(int k=0;k<length && r->ok;k++) printf("%s%02x",k?" ":"",rdu8(r));
+            printf("]");
+        }
+    }
+    printf("]");
+}
+
 static void dump_elem(RBuf *r, int depth) {
     int rectag = rdu8(r);
-    int id, style_id, ns, ev, sem_tag, nk;
+    int id, style_id, sem_tag, nk;
     char text[256];
 
-    if (!r->ok || rectag != REC_ELEM) {
+    if (!r->ok || rectag != REC_ELEM || depth >= BUNDLE_MAX_DEPTH) {
         r->ok = 0;
         return;
     }
     id = rdu8(r);
     style_id = rdu16(r);
     rdstr(r, text, sizeof text);
-    ns = rdu8(r);
     indent(depth);
     printf("ELEM %s style=%d", tag_name(id), style_id);
     if (text[0]) printf(" text=\"%s\"", text);
-    if (ns) {
-        printf(" slots=[");
-        for (int i = 0; i < ns; i++) printf("%s%u", i ? "," : "", rdu8(r));
-        printf("]");
+    dump_slots(r);
+    int events=rdu8(r);
+    if(events>4) {r->ok=0;return;}
+    for(int i=0;i<events && r->ok;i++) {
+        int kind=rdu8(r),event=rdu16(r),iter=rdu8(r);
+        printf(" event[%d]=%d",kind,event);
+        if(iter) printf(" arg=iterator");
+        else printf(" arg=%d",(int)rdu32(r));
     }
-    ev = rdu8(r);
-    if (ev != 255) printf(" event=%d", ev);
-    if (rdu8(r)) printf(" arg=%d", rdu32(r));
     if (rdu8(r)) {
         int wl = rdu16(r);
         for (int i = 0; i < wl; i++) (void)rdu8(r);
@@ -217,7 +241,7 @@ static void dump_elem(RBuf *r, int depth) {
 
 static void dump_child(RBuf *r, int depth) {
     int rectag = rdu8(r);
-    int style_id, ns;
+    int style_id;
     char text[256];
 
     if (!r->ok) return;
@@ -232,14 +256,19 @@ static void dump_child(RBuf *r, int depth) {
     }
     style_id = rdu16(r);
     rdstr(r, text, sizeof text);
-    ns = rdu8(r);
     indent(depth);
-    printf("TEXT style=%d\"%s\"", style_id, text);
-    if (ns) {
-        printf(" slots=[");
-        for (int i = 0; i < ns; i++) printf("%s%u", i ? "," : "", rdu8(r));
-        printf("]");
-    }
+    printf("TEXT style=%d \"%s\"", style_id, text);
+    dump_slots(r);
+    printf("\n");
+}
+
+static void dump_state(RBuf *r,int tag) {
+    int slot=rdu8(r),kind=rdu8(r);
+    printf("%s slot=%d init=",tag==REC_DATA?"DATA":"STATE",slot);
+    if(kind==STATE_INT) printf("%d",(int)rdu32(r));
+    else if(kind==STATE_STR) {char value[256];rdstr(r,value,sizeof value);printf("\"%s\"",value);}
+    else r->ok=0;
+    if(tag==REC_DATA) {char key[256];rdstr(r,key,sizeof key);printf(" key=\"%s\"",key);}
     printf("\n");
 }
 
@@ -305,9 +334,7 @@ int dump_file(const char *file) {
                 r.p--;
                 dump_child(&r, 0);
             } else if (tag == REC_STATE) {
-                int slot = rdu8(&r);
-                int init = (int)rdu32(&r);
-                printf("STATE slot=%d init=%d\n", slot, init);
+                dump_state(&r,tag);
             } else if (tag == REC_ARRAY) {
                 int base = rdu16(&r);
                 int count = rdu16(&r);
@@ -316,11 +343,11 @@ int dump_file(const char *file) {
                 static int style_id;
                 dump_style(&r, style_id++);
             } else if (tag == REC_DATA) {
-                int slot = rdu8(&r);
-                int init = (int)rdu32(&r);
-                char key[256];
-                rdstr(&r, key, sizeof key);
-                printf("DATA slot=%d init=%d key=\"%s\"\n", slot, init, key);
+                dump_state(&r,tag);
+            } else if (tag == REC_ARRAY_S) {
+                int base=rdu16(&r),count=rdu16(&r);char prefix[256],value[256];
+                rdstr(&r,prefix,sizeof prefix);rdstr(&r,value,sizeof value);
+                printf("ARRAY_S base=%d count=%d prefix=\"%s\" init=\"%s\"\n",base,count,prefix,value);
             } else if (tag == REC_APP_ID) {
                 char id[256];
                 rdstr(&r, id, sizeof id);
@@ -360,6 +387,15 @@ int dump_file(const char *file) {
                     rdstr(&r, value, sizeof value);
                     printf("  %d: %s\n", i, value);
                 }
+            } else if (tag == REC_FONTS) {
+                int count=rdu16(&r);printf("FONTS count=%d\n",count);
+                if(count>BUNDLE_MAX_FONTSTACKS) r.ok=0;
+                for(int i=0;i<count && r.ok;i++) {
+                    int families=rdu8(&r);printf("  %d:",i);
+                    if(families>BUNDLE_MAX_FONTFAM) r.ok=0;
+                    for(int k=0;k<families && r.ok;k++) {char family[BUNDLE_FONTNAME];rdstr(&r,family,sizeof family);printf(" \"%s\"",family);}
+                    printf("\n");
+                }
             } else if (tag == REC_EXPORT) {
                 char name[256] = {0};
                 rdstr(&r, name, sizeof name);
@@ -373,7 +409,7 @@ int dump_file(const char *file) {
                     printf("%s%02x", i ? " " : "", rdu8(&r));
                 printf("]\n");
             } else if (tag == REC_HANDLER) {
-                int ev = rdu8(&r);
+                int ev = rdu16(&r);
                 int l = rdu16(&r);
                 printf("HANDLER event=%d code=[", ev);
                 for (int i = 0; i < l && r.ok; i++)

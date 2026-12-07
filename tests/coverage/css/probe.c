@@ -13,7 +13,7 @@ void css_font_family(Style *style, const char *value) {
 }
 
 int main(int argc, char **argv) {
-    if (argc != 3) return 2;
+    if (argc != 3 && argc != 4) return 2;
     Style style = {0};
     if (!strcmp(argv[1], "inline")) css_apply_inline(argv[2], &style);
     else {
@@ -25,7 +25,7 @@ int main(int argc, char **argv) {
         if(!strcmp(argv[1],"focused")) state=CSS_ENABLED|CSS_FOCUS|CSS_FOCUS_VISIBLE;
         if(!strcmp(argv[1],"disabled")) state=CSS_DISABLED|CSS_HOVER;
         if(!strcmp(argv[1],"within")) parent.state=CSS_FOCUS_WITHIN;
-        const CssNode node = {.tag="div", .id="target", .classes="card selected", .parent=&parent,.state=state};
+        const CssNode node = {.tag="div", .id="target", .classes="card selected", .parent=&parent,.state=state,.inline_style=argc==4?argv[3]:NULL};
         css_add_text(argv[2]);
         css_viewport(!strcmp(argv[1],"narrow")?360:1000,760);
         css_compute(&parent,&parent_style);parent.computed=&parent_style;

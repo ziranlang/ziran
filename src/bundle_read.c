@@ -87,11 +87,7 @@ static int read_style(Bundle *b, const unsigned char *d, size_t n, size_t *p) {
     unsigned long f32;
     if (!rd32(d, n, p, &f32)) return -1;
     flags = (int)f32;
-    if (flags & ~(int)(STYLE_MARGIN | STYLE_PADDING | STYLE_WIDTH | STYLE_HEIGHT |
-                  STYLE_BG | STYLE_COLOR | STYLE_SIZE | STYLE_DISPLAY |
-                  STYLE_DIRECTION | STYLE_JUSTIFY | STYLE_ALIGN | STYLE_GAP |
-                  STYLE_GROW | STYLE_RADIUS | STYLE_BORDER | STYLE_BORDER_COLOR |
-                  STYLE_FONT | STYLE_WEIGHT | STYLE_ITALIC))
+    if (flags & ~BUNDLE_STYLE_FLAGS)
         return -1;
     s->flags = (unsigned int)flags;
     if (flags & STYLE_MARGIN)

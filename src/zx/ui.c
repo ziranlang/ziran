@@ -7,6 +7,7 @@
 #include "../platform.h"
 #include "ui.h"
 #include "events.h"
+#include "styles.h"
 #include "../ui/svg.h"
 #include "../ui/text_input.h"
 #include "../ui/text_layout.h"
@@ -206,57 +207,7 @@ static void semantics(Node *node, ZxValue props) {
   for (size_t i = 0; i < sizeof extra / sizeof *extra; i++)
     sem(node, extra[i].key, evaluate(get(props,extra[i].name)));
 }
-static void style(Style *s, ZxValue props) {
-  static const char *names[] = {
-      "margin",          "padding",     "width",        "height",
-      "color",           "font-size",   "display",      "flex-direction",
-      "justify-content", "align-items", "gap",          "flex-grow",
-      "border-radius",   "border",      "border-color", "font-weight",
-      "font-style",      "font-family", "min-width", "max-width", "flex-shrink", "cursor", "outline", "outline-offset"};
-  for (size_t i = 0; i < sizeof names / sizeof *names; i++) {
-    ZxValue value = evaluate(get(props, names[i]));
-    if (value.type == ZX_VOID)
-      continue;
-    char *v = text(value);
-    size_t n = strlen(v) + strlen(names[i]) + 3;
-    char *decl = malloc(n);
-    if (!decl)
-      zx_error("out of memory");
-    snprintf(decl, n, "%s:%s", names[i], v);
-    css_apply_inline(decl, s);
-    free(decl);
-    free(v);
-  }
-  ZxValue bg = evaluate(get(props, "bg"));
-  if (bg.type != ZX_VOID) {
-    s->flags |= STYLE_BG;
-    s->bg = color(bg, 0);
-  }
-  ZxValue inline_style = evaluate(get(props, "style"));
-  if (inline_style.type != ZX_VOID) {
-    char *v = text(inline_style);
-    css_apply_inline(v, s);
-    free(v);
-  }
-}
 static void build(ZxValue value, Node *parent, int depth, const CssNode *css_parent);
-static CssAttribute *css_attributes(ZxValue props,size_t *count) {
-  CssAttribute *items=calloc(props.heap->length+1,sizeof *items);
-  if(!items) zx_error("out of memory");
-  *count=0;
-  for(size_t i=0;i<props.heap->length;i++) {
-    char *key=text(props.heap->keys[i]);
-    if(!strncmp(key,"on",2) || !strcmp(key,"children")) {free(key);continue;}
-    ZxValue value=evaluate(props.heap->items[i]);
-    if(value.type!=ZX_STRING && value.type!=ZX_NUMBER && value.type!=ZX_BOOLEAN) {free(key);continue;}
-    if(value.type==ZX_BOOLEAN && strncmp(key,"aria-",5) && !zx_truth(value)) {free(key);continue;}
-    if(!strcmp(key,"htmlFor")) {free(key);key=strdup("for");}
-    else if(!strcmp(key,"className")) {free(key);key=strdup("class");}
-    else if(!strcmp(key,"defaultChecked")) {free(key);key=strdup("checked");}
-    items[(*count)++]=(CssAttribute){key,value.type==ZX_BOOLEAN && strncmp(key,"aria-",5)?strdup(""):text(value)};
-  }
-  return items;
-}
 static void build_inner(ZxValue *root, Node *parent, int depth, const CssNode *css_parent) {
   ZxValue value = *root;
   if (depth > 128)
@@ -372,12 +323,10 @@ static void build_inner(ZxValue *root, Node *parent, int depth, const CssNode *c
     if(!found) sem(node,SEM_CHECKED,zx_boolean(value));
     if(value) control_state|=CSS_CHECKED;
   } else if(zx_truth(evaluate(get(props,"checked")))) control_state|=CSS_CHECKED;
-  ZxValue inline_prop=evaluate(get(props,"style"));
-  char *css_inline=inline_prop.type==ZX_VOID ? NULL : text(inline_prop);
+  char *css_inline=zx_css_inline(runtime,props);
   CssNode css_node = {.tag=tag_name,.id=css_id,.classes=classes,.parent=css_parent,.state=control_state,.inline_style=css_inline};
-  css_node.attributes=css_attributes(props,&css_node.attribute_count);
+  css_node.attributes=zx_css_attributes(runtime,props,&css_node.attribute_count);
   css_compute(&css_node, &active->style[node->style_id]);
-  style(&active->style[node->style_id], props);
   css_node.computed=&active->style[node->style_id];
   if (!strcmp(tags[node->tag - 1], "img")) {
     ZxValue source = evaluate(get(props,"src"));
@@ -456,8 +405,7 @@ static void build_inner(ZxValue *root, Node *parent, int depth, const CssNode *c
     zx_error("too many child elements");
   parent->kids[parent->nkids++] = id;
   build(get(value, "children"), node, depth + 1, &css_node);
-  for(size_t i=0;i<css_node.attribute_count;i++) {free((char *)css_node.attributes[i].name);free((char *)css_node.attributes[i].value);}
-  free((void *)css_node.attributes);
+  zx_css_attributes_free((CssAttribute *)css_node.attributes,css_node.attribute_count);
   free(css_id);
   free(classes);
   free(css_inline);

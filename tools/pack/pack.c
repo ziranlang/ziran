@@ -2051,6 +2051,8 @@ static int intern_style(const Style *st) {
 }
 
 static void put_style(const Style *s) {
+    if ((s->flags & ~BUNDLE_STYLE_FLAGS) || s->grow!=(int)s->grow)
+        die("this CSS requires the checked ZX module compiler");
     put32((unsigned long)s->flags);
     if (s->flags & STYLE_MARGIN)
         for (int i = 0; i < 4; i++) puti16(s->margin[i]);
@@ -2078,8 +2080,6 @@ static void put_style(const Style *s) {
     if (s->flags & STYLE_BORDER_COLOR) put32(s->border_color);
     if (s->flags & STYLE_FONT) put8(s->font);
     if (s->flags & STYLE_WEIGHT) put8(s->weight);
-    if((s->flags & (STYLE_MIN_WIDTH|STYLE_MAX_WIDTH|STYLE_CURSOR|STYLE_SHRINK|STYLE_OUTLINE|STYLE_OUTLINE_OFFSET)) || s->grow!=(int)s->grow)
-        die("this CSS requires the checked ZX module compiler");
     if (s->flags & STYLE_ITALIC) put8(s->italic);
 }
 
@@ -3450,63 +3450,24 @@ static int attr_int(Node *n, const char *name, int *out) {
     return 1;
 }
 
-static void apply_direct_style(Node *n, Style *st) {
-    int v;
-
-    if (attr_int(n, "margin", &v)) {
-        for (int i = 0; i < 4; i++) st->margin[i] = (short)v;
-        st->flags |= STYLE_MARGIN;
+static void direct_style(Node *n,char *out,size_t cap) {
+    static const char *names[]={"margin","padding","width","height","bg","color",
+        "font-size","font-family","font-weight","font-style"};
+    size_t used=0;out[0]=0;
+    for(size_t i=0;i<sizeof names/sizeof *names;i++) {
+        Expr *value=attr(n,names[i]);if(!value) continue;
+        char text[64];const char *v;
+        if(!strcmp(names[i],"bg") || !strcmp(names[i],"color")) {
+            snprintf(text,sizeof text,"#%06x",color_attr(n,names[i],0));v=text;
+        } else if(value->kind==EX_STR) v=value->str;
+        else {int number=0;attr_int(n,names[i],&number);snprintf(text,sizeof text,"%d",number);v=text;}
+        int size=snprintf(out+used,cap-used,"%s:%s;",!strcmp(names[i],"bg")?"background":names[i],v);
+        if(size<0 || (size_t)size>=cap-used) die("inline style too long");
+        used+=(size_t)size;
     }
-    if (attr_int(n, "padding", &v)) {
-        for (int i = 0; i < 4; i++) st->padding[i] = (short)v;
-        st->flags |= STYLE_PADDING;
-    }
-    if (attr_int(n, "width", &v)) {
-        st->width_mode = STYLE_PX;
-        st->width = (short)v;
-        st->flags |= STYLE_WIDTH;
-    }
-    if (attr_int(n, "height", &v)) {
-        st->height_mode = STYLE_PX;
-        st->height = (short)v;
-        st->flags |= STYLE_HEIGHT;
-    }
-    if (attr(n, "bg")) {
-        st->bg = color_attr(n, "bg", 0);
-        st->flags |= STYLE_BG;
-    }
-    if (attr(n, "color")) {
-        st->color = color_attr(n, "color", 0);
-        st->flags |= STYLE_COLOR;
-    }
-    if (attr_int(n, "font-size", &v)) {
-        if (v < 0 || v > 255) die("font-size out of range");
-        st->size = (unsigned char)v;
-        st->flags |= STYLE_SIZE;
-    }
-    if (attr(n, "font-family")) {
-        css_font_family(st, str_attr(n, "font-family", ""));
-    }
-    if (attr(n, "font-weight")) {
-        int wv;
-        if (attr_int(n, "font-weight", &wv)) {
-            if (wv < 100 || wv > 900) die("font-weight out of range");
-            st->weight = wv >= 600 ? 1 : 0;
-        } else {
-            const char *w = str_attr(n, "font-weight", "");
-            if (strcmp(w, "bold") == 0) st->weight = 1;
-            else if (strcmp(w, "normal") == 0) st->weight = 0;
-            else die("unknown font-weight");
-        }
-        st->flags |= STYLE_WEIGHT;
-    }
-    if (attr(n, "font-style")) {
-        const char *sl = str_attr(n, "font-style", "");
-        if (strcmp(sl, "italic") == 0 || strcmp(sl, "oblique") == 0) st->italic = 1;
-        else if (strcmp(sl, "normal") == 0) st->italic = 0;
-        else die("unknown font-style");
-        st->flags |= STYLE_ITALIC;
-    }
+    const char *style=str_attr(n,"style","");
+    if(strlen(style)>=cap-used) die("inline style too long");
+    strcpy(out+used,style);
 }
 
 static void emit_text_node(Node *n) {
@@ -3584,6 +3545,7 @@ static void emit_node(Node *n, Scope *sc, const CssNode *parent);
 static void emit_kids(Node *n, Scope *sc, Ref *refs, int nk,
                       const CssNode *parent) {
     (void)n;
+    (void)sc;
     put16(nk);
     for (int i = 0; i < nk; i++)
         if (refs[i].node->out_kind == NODE_TEXT)
@@ -3598,7 +3560,7 @@ static void emit_node(Node *n, Scope *sc, const CssNode *parent) {
     Fmt f;
     Style st;
     CssNode me={0};
-    const char *inline_style;
+    char inline_style[4096];
     int has_when = 0;
     unsigned char wcode[BUNDLE_MAX_CODE];
     int wlen = 0;
@@ -3655,10 +3617,10 @@ static void emit_node(Node *n, Scope *sc, const CssNode *parent) {
     me.id = str_attr(n, "id", "");
     me.classes = str_attr(n, "className", "");
     me.parent = parent;
+    direct_style(n,inline_style,sizeof inline_style);
+    me.inline_style=inline_style;
     css_compute(&me, &st);
-    inline_style = str_attr(n, "style", NULL);
-    if (inline_style) css_apply_inline(inline_style, &st);
-    apply_direct_style(n, &st);
+    me.computed=&st;
     sid = intern_style(&st);
 
     memset(&f, 0, sizeof f);

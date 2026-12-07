@@ -56,6 +56,7 @@ void driver_native(Driver *d, const char *output) {
   if (p->view >= 0) {
     static const char *const ui[] = {"src/zx/ui.c",
                                      "src/zx/events.c",
+                                     "src/zx/styles.c",
                                      "src/ui/text_input.c",
                                      "src/ui/text_layout.c",
                                      "src/ui/select.c",
@@ -77,6 +78,7 @@ void driver_native(Driver *d, const char *output) {
                                      "src/ui/css/computed.c",
                                      "src/ui/css/selectors.c",
                                      "src/ui/css/values.c",
+                                     "src/ui/css/declarations.c",
                                      "src/ui/css/typography.c",
                                      "src/ui/css/shadows.c",
                                      "src/ui/css/media.c",

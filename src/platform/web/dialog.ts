@@ -13,7 +13,7 @@ export function dialogHost() {
     const controls=Array.from(dialog.querySelectorAll<HTMLElement>("button,input,select,textarea,a[href],[tabindex]"))
       .filter(element=>element.tabIndex>=0 && !element.matches(":disabled") && element.getClientRects().length>0);
     const current=controls.indexOf(document.activeElement as HTMLElement);
-    if(!controls.length || current<0 || event.shiftKey && current===0 || !event.shiftKey && current===controls.length-1) {
+    if(!controls.length || event.shiftKey && current===0 || !event.shiftKey && current===controls.length-1) {
       event.preventDefault();(event.shiftKey?controls.at(-1):controls[0])?.focus();
     }
   },true);

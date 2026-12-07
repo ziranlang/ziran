@@ -17,6 +17,8 @@
 #include "../ui/labels.h"
 #include "../ui/bounds.h"
 #include "../ui/dialog.h"
+#include "../ui/popover.h"
+#include "../ui/tree.h"
 #include "../ui/pointer.h"
 #include <stdint.h>
 #include <math.h>
@@ -41,6 +43,7 @@ static ChoiceState choices;
 static RangeState ranges;
 static UiBounds measurements;
 static DialogState dialogs;
+static PopoverState popovers;
 static UiPointer pointer;
 static int selecting;
 static char *paste_target;
@@ -140,6 +143,7 @@ static void append(char **to, const char *part) {
 static void sem(Node *node, int key, ZxValue value) {
   if (value.type == ZX_VOID)
     return;
+  if(key==SEM_HASPOPUP && value.type==ZX_BOOLEAN) value=zx_text(runtime,value);
   if (value.type == ZX_NUMBER && (key==SEM_VALUE || key==SEM_VALUENOW || key==SEM_VALUEMIN || key==SEM_VALUEMAX || key==SEM_MIN || key==SEM_MAX || key==SEM_STEP || key==SEM_TABINDEX))
     value = zx_text(runtime,value);
   if (node->nsem >= BUNDLE_MAX_SEM)
@@ -207,7 +211,7 @@ static void semantics(Node *node, ZxValue props) {
     {"readOnly",SEM_READONLY},{"selected",SEM_SELECTED},{"label",SEM_LABEL},
     {"maxlength",SEM_MAXLENGTH},{"minlength",SEM_MINLENGTH},
     {"autocomplete",SEM_AUTOCOMPLETE},{"inputmode",SEM_INPUTMODE},{"autofocus",SEM_AUTOFOCUS},
-    {"tabIndex",SEM_TABINDEX},{"tabindex",SEM_TABINDEX}
+    {"tabIndex",SEM_TABINDEX},{"tabindex",SEM_TABINDEX},{"aria-haspopup",SEM_HASPOPUP}
   };
   for (size_t i = 0; i < sizeof extra / sizeof *extra; i++)
     sem(node, extra[i].key, evaluate(get(props,extra[i].name)));
@@ -251,6 +255,13 @@ static void build_inner(ZxValue *root, Node *parent, int depth, const CssNode *c
     return;
   char *name = text(tag);
   if (!strcmp(name,"dialog") && !zx_truth(evaluate(get(props,"open")))) {free(name);return;}
+  ZxValue popover=evaluate(get(props,"popover"));
+  if(popover.type!=ZX_VOID) {
+    char *mode=text(popover);
+    if(strcmp(mode,"manual")) zx_error("controlled popovers require popover=manual");
+    free(mode);
+    if(!zx_truth(evaluate(get(props,"popoverOpen")))) {free(name);return;}
+  }
   if (!strcmp(name, "window")) {
     if (parent)
       zx_error("nested windows are unsupported");
@@ -373,6 +384,16 @@ static void build_inner(ZxValue *root, Node *parent, int depth, const CssNode *c
     }
   }
   node->dialog_open=!strcmp(tags[node->tag-1],"dialog");
+  node->popover_open=zx_truth(evaluate(get(props,"popoverOpen")));
+  if(node->popover_open) {
+    if(popover.type==ZX_VOID) zx_error("popoverOpen requires popover=manual");
+    node->popover_anchor=text(get(props,"popoverAnchor"));
+    char *placement=text(get(props,"popoverPlacement"));
+    if(strcmp(placement,"bottom-start") && strcmp(placement,"bottom-end") &&
+       strcmp(placement,"top-start") && strcmp(placement,"top-end")) zx_error("invalid popover placement");
+    node->popover_end=strstr(placement,"end")!=NULL;
+    node->popover_above=!strncmp(placement,"top",3);free(placement);
+  }
   static const char *pointer_names[]={"onPointerDown","onPointerMove","onPointerUp","onPointerCancel"};
   for(int i=0;i<4;i++) {
     ZxValue handler=get(props,pointer_names[i]);
@@ -395,6 +416,12 @@ static void build_inner(ZxValue *root, Node *parent, int depth, const CssNode *c
   if(cancel.type==ZX_FUNCTION) {
     node->cancel_event=(int)events.heap->length;
     zx_set(runtime,events,zx_number((double)events.heap->length),cancel);
+  }
+  ZxValue dismiss=get(props,"onDismiss");
+  node->dismiss_event=0xffff;
+  if(dismiss.type==ZX_FUNCTION) {
+    node->dismiss_event=(int)events.heap->length;
+    zx_set(runtime,events,zx_number((double)events.heap->length),dismiss);
   }
   ZxValue input = get(props, "onInput");
   if (input.type == ZX_FUNCTION) {
@@ -444,6 +471,7 @@ static void clear(void) {
     free(active->node[i].option_label);
     free(active->node[i].option_value);
     free(active->node[i].range);
+    free(active->node[i].popover_anchor);
     for (int j = 0; j < active->node[i].nsem; j++)
       if (active->node[i].sem[j].type == SEM_STRING)
         free((void *)active->node[i].sem[j].str);
@@ -659,7 +687,9 @@ void zx_ui_update(void) {
     refresh();
     if (viewport_w > 0) active->scene.w = viewport_w;
     if (viewport_h > 0) active->scene.h = viewport_h;
-    if(ui_dialog_sync(&dialogs,active)) {
+    int focus_changed=ui_dialog_sync(&dialogs,active);
+    focus_changed|=ui_popover_sync(&popovers,&dialogs,active);
+    if(focus_changed) {
       reveal_focus=1;
       int index=ui_dialog_focused(&dialogs,active);
       focus_input(-1);free(dropdown.id);dropdown.id=NULL;dropdown.open=0;
@@ -692,15 +722,18 @@ void zx_ui_update(void) {
     int select_index=select_focused(&dropdown,active);
     int keyboard_focus=dialogs.keyboard ? ui_dialog_focused(&dialogs,active) : -1;
     Node *reveal=focused ? focused : select_index>=0 ? &active->node[select_index] : keyboard_focus>=0 ? &active->node[keyboard_focus] : NULL;
-    if (reveal && reveal_focus && !active->modal_root) {
+    int in_popover=reveal && ui_popover_owns(&popovers,active,(int)(reveal-active->node));
+    if (reveal && reveal_focus && !active->modal_root && !in_popover) {
       if (reveal->y < scroll_y) scroll_y = reveal->y;
       if (reveal->y+reveal->h > scroll_y+active->scene.h) scroll_y = reveal->y+reveal->h-active->scene.h;
     }
-    int reveal_dialog=reveal_focus && active->modal_root;
+    int reveal_dialog=reveal_focus && active->modal_root && !in_popover;
+    int reveal_popover=reveal_focus;
     reveal_focus = 0;
     if (scroll_y < 0) scroll_y = 0;
     if (scroll_y > scroll_max) scroll_y = scroll_max;
     ui_dialog_layout(&dialogs,active,scroll_y,reveal_dialog);
+    ui_popover_layout(&popovers,&dialogs,active,scroll_y,reveal_popover);
     int bounds_changed=ui_bounds_commit(&measurements,active,scroll_y);
     int old_y=pointer.y;pointer.y+=scroll_y;
     int states_changed=ui_pointer_sync(&pointer,active,ui_dialog_focused(&dialogs,active),dialogs.keyboard);
@@ -814,6 +847,7 @@ void zx_ui_open(ZxRuntime *r) {
 }
 void zx_ui_scroll(int pixels) {
   if (select_scroll(&dropdown,pixels)) {zx_ui_update();return;}
+  if (ui_popover_scroll(&popovers,active,pointer.x,pointer.y,pixels)) {zx_ui_update();return;}
   if (ui_dialog_scroll(&dialogs,pixels)) {zx_ui_update();return;}
   double next = (double)scroll_y+pixels;
   scroll_y = next < 0 ? 0 : next > scroll_max ? scroll_max : (int)next;
@@ -860,6 +894,11 @@ static void select_commit(int option) {
 }
 int zx_ui_dismiss(void) {
   if (dropdown.open) {dropdown.open=0;zx_ui_update();return 1;}
+  if(popovers.count) {
+    int at=ui_node_find(active,popovers.layers[popovers.count-1].id);
+    if(at>=0 && active->node[at].dismiss_event!=0xffff) zx_call(runtime,events.heap->items[active->node[at].dismiss_event],NULL,0);
+    zx_ui_update();return 1;
+  }
   if (!active->modal_root) return 0;
   int event=active->node[active->modal_root-1].cancel_event;
   if(event!=0xffff) zx_call(runtime,events.heap->items[event],NULL,0);
@@ -913,9 +952,12 @@ int zx_ui_key_event(unsigned long key,const char *text) {
   int focused=ui_dialog_focused(&dialogs,active);
   if(focused>=0 && ui_dialog_allows(active,focused)) {
     Node *node=&active->node[focused];
-    if(node->key_event!=0xffff && !node_flag(node,SEM_DISABLED) && !node_flag(node,SEM_ARIA_DISABLED)) {
+    if(node->key_event!=0xffff && !node_flag(node,SEM_DISABLED)) {
       ZxValue payload=zx_key_event(runtime,key,text,platform_modifiers());
-      if(zx_truth(zx_event_call(runtime,events.heap->items[node->key_event],payload))) {reveal_focus=1;zx_ui_update();return 1;}
+      int handled=zx_truth(zx_event_call(runtime,events.heap->items[node->key_event],payload));
+      if(handled) reveal_focus=1;
+      if(handled || (popovers.count && (key==0xff09 || key==0xfe20))) zx_ui_update();
+      return handled;
     }
   }
   return 0;
@@ -958,14 +1000,34 @@ void zx_ui_key(unsigned long key,const char *text) {
   }
   reveal_focus=1;zx_ui_update();
 }
+static void popover_outside(int x,int y) {
+  if(dropdown.open) return;
+  for(size_t attempts=popovers.count;attempts>0 && popovers.count;attempts--) {
+    int at=ui_node_find(active,popovers.layers[popovers.count-1].id);
+    if(at<0) return;
+    Node *node=&active->node[at];
+    int anchor=ui_node_find(active,node->popover_anchor);
+    if(ui_popover_hit(&popovers,active,x,y)==at) return;
+    if(anchor>=0) {
+      Node *a=&active->node[anchor];
+      if(x>=a->x && y>=a->y && x<a->x+a->w && y<a->y+a->h) return;
+    }
+    if(node->dismiss_event==0xffff) return;
+    size_t before=popovers.count;
+    zx_call(runtime,events.heap->items[node->dismiss_event],NULL,0);zx_ui_update();
+    if(before==popovers.count) return;
+  }
+}
 void zx_ui_click(int x, int y) {
   if (x < 0 || y < 0 || x >= active->scene.w || y >= active->scene.h) return;
   int option=-1,result=select_click(&dropdown,active,x,y,&option);
   if (result) {if (result==2) select_commit(option);zx_ui_update();return;}
+  popover_outside(x,y);
+  int popup=ui_popover_hit(&popovers,active,x,y);
   for (int i = active->scene.nbutton - 1; i >= 0; i--) {
     AppButton *b = &active->scene.button[i];
     if (x < b->x || y < b->y || x >= b->x + b->w || y >= b->y + b->h) continue;
-    if(!ui_dialog_allows(active,b->arg)) continue;
+    if(!ui_dialog_allows(active,b->arg) || (popup>=0 && !ui_node_contains(active,popup,b->arg))) continue;
     if(b->kind==5 && !svg_hit(active,b->arg,x,y)) continue;
     if(node_flag(&active->node[b->arg],SEM_DISABLED) || node_flag(&active->node[b->arg],SEM_ARIA_DISABLED)) return;
     ui_dialog_focus(&dialogs,active,b->arg,0);
@@ -1019,10 +1081,13 @@ static void pointer_call(Node *node,int kind,int x,int y) {
   zx_event_call(runtime,handler,zx_click_event(runtime,x,y,1,platform_modifiers()));
 }
 int zx_ui_pointer_down(int x,int y) {
+  popover_outside(x,y);
+  int popup=ui_popover_hit(&popovers,active,x,y);
   pointer.x=x;pointer.y=y;pointer.valid=pointer.down=1;
   for(int i=active->scene.nbutton-1;i>=0;i--) {
     AppButton *b=&active->scene.button[i];
     if(x<b->x || y<b->y || x>=b->x+b->w || y>=b->y+b->h || !ui_dialog_allows(active,b->arg)) continue;
+    if(popup>=0 && !ui_node_contains(active,popup,b->arg)) continue;
     Node *node=&active->node[b->arg];
     if(range_kind(node) && !node_flag(node,SEM_DISABLED) && !node_flag(node,SEM_ARIA_DISABLED)) {
       free(pointer.capture);pointer.capture=strdup(node_string(node,SEM_ID));
@@ -1084,6 +1149,7 @@ void zx_ui_close(void) {
   select_dispose(&dropdown);
   choice_dispose(&choices);
   range_dispose(&ranges);
+  ui_popover_dispose(&popovers);
   ui_dialog_dispose(&dialogs);
   ui_pointer_dispose(&pointer);
   css_reset();stylesheet_count=0;

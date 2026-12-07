@@ -356,11 +356,11 @@ public final class ZxActivity extends Activity {
                 for (String child : data[4].split(","))
                     if (!child.isEmpty()) info.addChild(SceneView.this, Integer.parseInt(child));
                 String role = data[1];
-                info.setClassName(role.equals("button") || role.equals("link") ? "android.widget.Button"
+                info.setClassName(role.equals("button") || role.equals("link") || role.equals("menuitem") ? "android.widget.Button"
                     : role.equals("textbox") ? "android.widget.EditText"
                     : role.equals("combobox") ? "android.widget.Spinner"
-                    : role.equals("checkbox") ? "android.widget.CheckBox"
-                    : role.equals("radio") ? "android.widget.RadioButton"
+                    : role.equals("checkbox") || role.equals("menuitemcheckbox") ? "android.widget.CheckBox"
+                    : role.equals("radio") || role.equals("menuitemradio") ? "android.widget.RadioButton"
                     : role.equals("switch") ? "android.widget.Switch"
                     : role.equals("slider") ? "android.widget.SeekBar"
                     : role.equals("progressbar") || role.equals("meter") ? "android.widget.ProgressBar"
@@ -382,7 +382,8 @@ public final class ZxActivity extends Activity {
                         if(android.os.Build.VERSION.SDK_INT>=24 && info.getRangeInfo()!=null) info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS);
                     }
                 }
-                info.setCheckable(role.equals("checkbox") || role.equals("radio") || role.equals("switch"));
+                info.setCheckable(role.equals("checkbox") || role.equals("radio") || role.equals("switch") || role.equals("menuitemcheckbox") || role.equals("menuitemradio"));
+                info.setCanOpenPopup(!data[12].isEmpty() && !data[12].equals("false"));
                 info.setChecked((flags & 2) != 0);
                 info.setSelected((flags & 8) != 0);
                 info.setClickable((flags & 256) != 0 || role.equals("textbox"));

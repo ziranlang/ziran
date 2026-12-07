@@ -3041,7 +3041,7 @@ static void collect_semantic(Node *n, Scope *sc) {
         "aria-owns", "aria-activedescendant", "placeholder", "name",
         "type", "target", "rel", "lang", "valuetext", "live", "current",
         "pressed", "orientation", "aria-valuetext", "aria-live",
-        "aria-current", "aria-pressed", "aria-orientation", "aria-level"
+        "aria-current", "aria-pressed", "aria-orientation", "aria-level", "aria-haspopup"
     };
     static const int string_keys[] = {
         SEM_ID, SEM_ROLE, SEM_HREF, SEM_FOR, SEM_ALT, SEM_TITLE,
@@ -3050,7 +3050,7 @@ static void collect_semantic(Node *n, Scope *sc) {
         SEM_ARIA_ACTIVEDESCENDANT, SEM_PLACEHOLDER, SEM_NAME,
         SEM_TYPE, SEM_TARGET, SEM_REL, SEM_LANG, SEM_VALUETEXT, SEM_LIVE,
         SEM_CURRENT, SEM_PRESSED, SEM_ORIENTATION, SEM_VALUETEXT, SEM_LIVE,
-        SEM_CURRENT, SEM_PRESSED, SEM_ORIENTATION, SEM_LEVEL
+        SEM_CURRENT, SEM_PRESSED, SEM_ORIENTATION, SEM_LEVEL, SEM_HASPOPUP
     };
     static const char *const booleans[] = {
         "aria-disabled", "aria-checked", "aria-expanded", "aria-selected",

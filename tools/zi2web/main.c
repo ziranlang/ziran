@@ -129,7 +129,7 @@ static const char *const attributes[SEM_KEY_COUNT] = {
     [SEM_CURRENT] = "aria-current", [SEM_PRESSED] = "aria-pressed",
     [SEM_ORIENTATION] = "aria-orientation", [SEM_READONLY] = "readonly",
     [SEM_DISABLED] = "disabled", [SEM_CHECKED] = "checked", [SEM_REQUIRED] = "required",
-    [SEM_TABINDEX] = "tabindex",
+    [SEM_TABINDEX] = "tabindex", [SEM_HASPOPUP] = "aria-haspopup",
 };
 
 static int boolean_attribute(int key) {

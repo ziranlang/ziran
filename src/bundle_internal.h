@@ -55,6 +55,8 @@ typedef struct {
     char *option_label, *option_value;
     int select_prepared, select_choice, select_open, select_visible, select_disabled;
     int dialog_open, cancel_event;
+    int popover_open, popover_order, dismiss_event, popover_end, popover_above;
+    char *popover_anchor;
     int pointer_event[4];
     struct RangeModel *range;
 } Node;
@@ -135,6 +137,7 @@ int bundle_read_memory(Bundle *b, const unsigned char *data, size_t len);
 int bundle_eval(Bundle *b, const unsigned char *code, int len);
 void bundle_layout_all(Bundle *b);
 int bundle_layout_overlay(Bundle *b, int index, int *scroll, int document_scroll, int focus);
+int bundle_layout_popover(Bundle *, int index, int anchor, int *scroll, int document_scroll, int focus);
 void bundle_run_handler(Bundle *b, int event, int arg);
 Bundle *bundle_instance(ModuleGraph *graph, const unsigned char *bytes, size_t length,
                         const DataOps *ops, const char *data_root);

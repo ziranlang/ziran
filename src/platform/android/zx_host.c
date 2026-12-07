@@ -299,9 +299,9 @@ JNIEXPORT jobjectArray JNICALL Java_com_ziran_app_ZxActivity_nativeNode(JNIEnv *
         snprintf(now,sizeof now,"%.17g",node->range_value);
     }
     const char *values[] = {node->name, node->role, node->value, node->placeholder,
-        children, flags, bounds, parent, node->id_attr,min,max,now};
-    jobjectArray result = (*env)->NewObjectArray(env, 12, (*env)->FindClass(env,"java/lang/String"), NULL);
-    for (int i = 0; i < 12; i++) {
+        children, flags, bounds, parent, node->id_attr,min,max,now,node->haspopup};
+    jobjectArray result = (*env)->NewObjectArray(env, 13, (*env)->FindClass(env,"java/lang/String"), NULL);
+    for (int i = 0; i < 13; i++) {
         jstring value = java_text(values[i] ? values[i] : "");
         (*env)->SetObjectArrayElement(env, result, i, value);
         (*env)->DeleteLocalRef(env, value);

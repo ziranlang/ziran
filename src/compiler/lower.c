@@ -322,7 +322,7 @@ static uint32_t jsx(Function *f, Node *n) {
     if (intrinsic && !strncmp(key, "on", 2)) {
       static const char *const events[] = {"onClick",         "onKeyDown",
                                            "onInput",         "onChange",
-                                           "onCancel",        "onPointerDown",
+                                           "onCancel",        "onDismiss",      "onPointerDown",
                                            "onPointerMove",   "onPointerUp",
                                            "onPointerCancel", NULL};
       int valid = 0;
@@ -338,6 +338,11 @@ static uint32_t jsx(Function *f, Node *n) {
              (!strcmp(a->a->text,"checkbox") || !strcmp(a->a->text,"radio") || !strcmp(a->a->text,"range"))) supported=1;
         if(!supported) source_error(p->source, p->start,
                      "onChange is supported on checkbox, radio, range and select controls; use onInput for text editing");
+      }
+      if (!strcmp(key,"onDismiss")) {
+        int popover=0;
+        for(Node *a=n->items;a;a=a->next) if(!strcmp(a->text,"popover")) popover=1;
+        if(!popover) source_error(p->source,p->start,"onDismiss requires a controlled popover");
       }
       if (!strcmp(key, "onCancel") && strcmp(n->text, "dialog"))
         source_error(p->source, p->start,

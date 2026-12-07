@@ -388,7 +388,7 @@ static int node_visible(Bundle *b, int idx) {
     Node *n = &b->node[idx];
     Style *st = &b->style[n->style_id];
 
-    if (n->dialog_open && b->overlay_root != idx+1) return 0;
+    if ((n->dialog_open || n->popover_open) && b->overlay_root != idx+1) return 0;
 
     if ((st->flags & STYLE_DISPLAY) && st->display == STYLE_DISPLAY_NONE)
         return 0;
@@ -635,7 +635,7 @@ static int layout_node(Bundle *b, int idx, int x, int y, int avail,
     unsigned long color;
     int bx, by, bw, cx, cy, cw;
     int bgrect = -1;
-    if (n->dialog_open && b->overlay_root != idx+1) return y;
+    if ((n->dialog_open || n->popover_open) && b->overlay_root != idx+1) return y;
     int radius = (st->flags & STYLE_RADIUS) ? st->radius : 0;
     int border = (st->flags & STYLE_BORDER) ? st->border : 0;
     unsigned long border_color = (st->flags & STYLE_BORDER_COLOR) ? st->border_color : 0;
@@ -1033,4 +1033,38 @@ int bundle_layout_overlay(Bundle *b, int index, int *scroll, int document_scroll
     scene_shift(b,mark,scene_mark(b),dx,dy);shift_nodes(b,index,dx,dy);
     *style=saved;b->overlay_root=0;
     return maximum;
+}
+
+/* Anchored top-layer layout shares the normal painter and retained damage. A
+ * long surface scrolls within the viewport; it never expands document flow. */
+int bundle_layout_popover(Bundle *b,int index,int anchor,int *scroll,int document_scroll,int focus) {
+    Node *n=&b->node[index],*a=&b->node[anchor];
+    if(a->w<=0 || a->h<=0) return 0;
+    Style *style=&b->style[n->style_id],saved=*style;
+    int margin=b->scene.w>16?8:0,available=b->scene.w-margin*2;
+    if(available<1) available=1;
+    int width=resolve_width(style,available,0);if(width>available) width=available;
+    style->flags|=STYLE_WIDTH;style->width_mode=STYLE_PX;style->width=width;
+    b->overlay_root=index+1;Mark mark=scene_mark(b);
+    layout_node(b,index,0,0,available,0x0b0b0b,14,0,0,0);
+    int above=a->y-document_scroll-4,below=b->scene.h-(a->y-document_scroll+a->h+4);
+    int up=n->popover_above;
+    if(n->h>(up?above:below) && (up?below:above)>(up?above:below)) up=!up;
+    int top=up?a->y-document_scroll-4-n->h:a->y-document_scroll+a->h+4;
+    int maximum=n->h>b->scene.h?n->h-b->scene.h:0;
+    if(top+n->h>b->scene.h) top=b->scene.h-n->h;
+    if(top<0) top=0;
+    if(focus>=0 && maximum) {
+        Node *control=&b->node[focus];
+        if(control->y-*scroll<0) *scroll=control->y;
+        if(control->y+control->h-*scroll>b->scene.h) *scroll=control->y+control->h-b->scene.h;
+    }
+    if(*scroll<0) *scroll=0;
+    if(*scroll>maximum) *scroll=maximum;
+    int left=n->popover_end?a->x+a->w-n->w:a->x;
+    if(left+n->w>b->scene.w-margin) left=b->scene.w-margin-n->w;
+    if(left<margin) left=margin;
+    int dx=left-n->x,dy=top-n->y-*scroll+document_scroll;
+    scene_shift(b,mark,scene_mark(b),dx,dy);shift_nodes(b,index,dx,dy);
+    *style=saved;b->overlay_root=0;return maximum;
 }

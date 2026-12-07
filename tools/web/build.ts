@@ -17,13 +17,15 @@ export function buildWeb(program, output) {
     ["src/platform/web/runtime.ts", "runtime.js"],
     ["src/platform/web/images.ts", "images.js"],
     ["src/platform/web/dialog.ts", "dialog.js"],
+    ["src/platform/web/popover.ts", "popover.js"],
     ...selected.map(s => [s.file,`service-${s.name}.js`]),
   ]) {
     const text = fs
       .readFileSync(path.resolve(root, source), "utf8")
       .replace('"../../zx/format.ts"', '"./format.js"')
       .replace('"./images.ts"', '"./images.js"')
-      .replace('"./dialog.ts"', '"./dialog.js"');
+      .replace('"./dialog.ts"', '"./dialog.js"')
+      .replace('"./popover.ts"', '"./popover.js"');
     const js = ts.transpileModule(text, {
       compilerOptions: {
         target: ts.ScriptTarget.ES2022,

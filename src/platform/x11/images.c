@@ -20,6 +20,7 @@ typedef struct Image {
 } Image;
 static Image *images;
 static Picture destination;
+static Drawable destination_drawable;
 
 void x11_images_prepare(void) { x11_image_host(x11_image_draw,x11_images_close); }
 
@@ -74,12 +75,17 @@ static Image *load(Display *d, Window win, const AppImage *source) {
     XPutImage(d,image->pixmap,gc,pixels,0,0,0,0,(unsigned)w,(unsigned)h);
     XFreeGC(d,gc); XDestroyImage(pixels);
     image->picture = XRenderCreatePicture(d,image->pixmap,XRenderFindStandardFormat(d,PictStandardARGB32),0,NULL);
-    if (!destination) destination = XRenderCreatePicture(d,win,
-        XRenderFindVisualFormat(d,DefaultVisual(d,DefaultScreen(d))),0,NULL);
     image->next = images; images = image;
     return image;
 }
-void x11_image_draw(Display *d, Window win, const AppImage *source) {
+void x11_image_draw(Display *d, Drawable win, const AppImage *source,const AppClip *clip) {
+    if(destination_drawable!=win) {
+        if(destination) XRenderFreePicture(d,destination);
+        destination=XRenderCreatePicture(d,win,XRenderFindVisualFormat(d,DefaultVisual(d,DefaultScreen(d))),0,NULL);
+        destination_drawable=win;
+    }
+    XRectangle rectangle={clip->x,clip->y,(unsigned short)clip->w,(unsigned short)clip->h};
+    XRenderSetPictureClipRectangles(d,destination,0,0,&rectangle,1);
     Image *image = load(d,win,source);
     int sw = source->sw ? source->sw : image->w;
     int sh = source->sh ? source->sh : image->h;
@@ -118,4 +124,5 @@ void x11_images_close(Display *d) {
     }
     if (destination) XRenderFreePicture(d,destination);
     destination = 0;
+    destination_drawable=0;
 }

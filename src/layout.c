@@ -1,5 +1,6 @@
 #include "ui/select.h"
 #include <stdio.h>
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -363,11 +364,22 @@ static void shift_nodes(Bundle *b, int index, int dx, int dy) {
     for (int i = 0; i < n->nkids; i++) shift_nodes(b, n->kids[i], dx, dy);
 }
 
-static int resolve_width(const Style *st, int avail, int margins) {
-    if (!(st->flags & STYLE_WIDTH)) return avail - margins;
-    if (st->width_mode == STYLE_PERCENT) return avail * st->width / 100;
-    if (st->width_mode == STYLE_PX) return st->width;
-    return avail - margins;
+static int limit_width(const Style *st,int width,int available) {
+    if(st->flags&STYLE_MAX_WIDTH) {
+        int maximum=st->max_width_mode==STYLE_PERCENT ? available*st->max_width/100 : st->max_width;
+        if(width>maximum) width=maximum;
+    }
+    if(st->flags&STYLE_MIN_WIDTH) {
+        int minimum=st->min_width_mode==STYLE_PERCENT ? available*st->min_width/100 : st->min_width;
+        if(width<minimum) width=minimum;
+    }
+    return width;
+}
+static int resolve_width(const Style *st,int avail,int margins) {
+    int width=avail-margins;
+    if((st->flags&STYLE_WIDTH) && st->width_mode==STYLE_PX) width=st->width;
+    else if((st->flags&STYLE_WIDTH) && st->width_mode==STYLE_PERCENT) width=avail*st->width/100;
+    return limit_width(st,width,avail);
 }
 
 static int resolve_height(const Style *st) {
@@ -413,8 +425,8 @@ static int preferred_width(Bundle *b, int idx, int available, int size,
     weight = (st->flags & STYLE_WEIGHT) ? st->weight : weight;
     italic = (st->flags & STYLE_ITALIC) ? st->italic : italic;
     int kind = elem_kind(n->tag);
-    if (kind == ELEM_INPUT) return 140 + margins;
-    if (kind == ELEM_IMG) return (n->child ? n->child->scene.w : 100) + margins;
+    if (kind == ELEM_INPUT) return limit_width(st,140,available)+margins;
+    if (kind == ELEM_IMG) return limit_width(st,n->child ? n->child->scene.w : 100,available)+margins;
     char text[1024];
     format_node(b, n, text, sizeof text);
     int width = platform_text_width(font, size, weight, italic, text);
@@ -432,7 +444,7 @@ static int preferred_width(Bundle *b, int idx, int available, int size,
     }
     if (row && count > 1 && (st->flags & STYLE_GAP)) children += st->gap * (count - 1);
     if (children > width) width = children;
-    return width + padding + margins;
+    return limit_width(st,width+padding,available)+margins;
 }
 
 static int flex_row(Bundle *b, Node *n, Style *st, int bx, int by,
@@ -446,7 +458,7 @@ static int flex_row(Bundle *b, Node *n, Style *st, int bx, int by,
     Mark marks[BUNDLE_MAX_KIDS];
     Mark ends[BUNDLE_MAX_KIDS];
     int fixed_sum = 0;
-    int weight_sum = 0;
+    double weight_sum = 0;
     int remaining;
     int xcur = 0;
     int maxh = 0;
@@ -473,13 +485,22 @@ static int flex_row(Bundle *b, Node *n, Style *st, int bx, int by,
         if (cs->flags & STYLE_GROW) weight_sum += cs->grow;
     }
     remaining = cw - gap * (nk - 1) - fixed_sum;
-    for (int i = 0; i < nk; i++) {
-        Style *cs = &b->style[b->node[kids[i]].style_id];
-        if (remaining > 0 && weight_sum && (cs->flags & STYLE_GROW))
-            widths[i] += remaining * cs->grow / weight_sum;
-        else if (remaining < 0 && fixed_sum)
-            widths[i] += remaining * widths[i] / fixed_sum;
-        if (widths[i] < 0) widths[i] = 0;
+    double shrink_sum=0;
+    for(int i=0;i<nk;i++) {
+        Style *cs=&b->style[b->node[kids[i]].style_id];
+        shrink_sum+=widths[i]*((cs->flags&STYLE_SHRINK)?cs->shrink:1);
+    }
+    double distributed=0;int previous=0;
+    for(int i=0;i<nk;i++) {
+        Style *cs=&b->style[b->node[kids[i]].style_id];
+        double share=0;
+        if(remaining>0 && weight_sum && (cs->flags&STYLE_GROW)) share=remaining*cs->grow/weight_sum;
+        else if(remaining<0 && shrink_sum) share=remaining*widths[i]*((cs->flags&STYLE_SHRINK)?cs->shrink:1)/shrink_sum;
+        distributed+=share;
+        int cumulative=(int)round(distributed);
+        widths[i]+=cumulative-previous;previous=cumulative;
+        widths[i]=limit_width(cs,widths[i],cw);
+        if(widths[i]<0) widths[i]=0;
     }
 
     for (int i = 0; i < nk; i++) {
@@ -745,7 +766,7 @@ static int layout_node(Bundle *b, int idx, int x, int y, int avail,
         return by + ih + mb;
     }
     if (kind == ELEM_IMG) {
-        int iw = (st->flags & STYLE_WIDTH) ? bw : 100;
+        int iw = limit_width(st,(st->flags & STYLE_WIDTH) ? bw : 100,avail);
         int ih = fixed_h ? fixed_h : 60;
         if (n->image.bytes) {
             if (b->scene.nimage >= MAX_IMAGE) bundle_fatal("too many images");
@@ -766,7 +787,7 @@ static int layout_node(Bundle *b, int idx, int x, int y, int avail,
         return by + ih + mb;
     }
     if (kind == ELEM_INPUT) {
-        int iw = (st->flags & STYLE_WIDTH) ? bw : 140;
+        int iw = limit_width(st,(st->flags & STYLE_WIDTH) ? bw : 140,avail);
         int ih = fixed_h ? fixed_h
                          : platform_text_height(font, size, weight, italic)
                                + pt + pb;
@@ -850,7 +871,7 @@ static int layout_node(Bundle *b, int idx, int x, int y, int avail,
         bh = fixed_h ? fixed_h
                      : platform_text_height(font, size, weight, italic)
                            + pt + pb;
-        bwidth = (st->flags & STYLE_WIDTH) ? bw : tw + pl + pr;
+        bwidth = limit_width(st,(st->flags & STYLE_WIDTH) ? bw : tw + pl + pr,avail);
         n->x = bx;
         n->y = by;
         n->w = bwidth;

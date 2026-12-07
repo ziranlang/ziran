@@ -74,7 +74,7 @@ case "$MAGIC" in
         CFLAGS="$CFLAGS -Ibuild/zx"
         node src/compiler/services.ts "$BUILD/assets/app.zx" "$BUILD"
         CFLAGS="$CFLAGS -include $BUILD/services.h"
-        SOURCES="src/platform/android/zx_host.c src/platform/android/svg.c src/zx/ui.c src/zx/events.c src/ui/text_input.c src/ui/text_layout.c src/ui/select.c src/ui/bounds.c src/ui/dialog.c src/zx/value.c src/zx/load.c src/zx/json.c src/zx/resources.c src/zx/execute.c src/layout.c src/ui/svg.c src/accessibility.c tools/pack/css.c src/platform/posix/zx_data.c src/platform/posix/host.c src/platform/posix/documents.c src/platform/posix/data.c src/module.c"
+        SOURCES="src/platform/android/zx_host.c src/platform/android/svg.c src/zx/ui.c src/zx/events.c src/ui/text_input.c src/ui/text_layout.c src/ui/select.c src/ui/bounds.c src/ui/dialog.c src/ui/pointer.c src/zx/value.c src/zx/load.c src/zx/json.c src/zx/resources.c src/zx/execute.c src/layout.c src/ui/svg.c src/accessibility.c src/ui/css/stylesheet.c src/ui/css/computed.c src/ui/css/selectors.c src/ui/css/values.c src/platform/posix/zx_data.c src/platform/posix/host.c src/platform/posix/documents.c src/platform/posix/data.c src/module.c"
         SOURCES="$SOURCES $(cat "$BUILD/services.sources")"
         GLUE=
         ACTIVITY=com.ziran.app.ZxActivity

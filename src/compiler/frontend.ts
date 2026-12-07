@@ -814,7 +814,7 @@ export function compile(input: string): ZxProgram {
       for (const a of opening.attributes.properties) {
         if (ts.isJsxSpreadAttribute(a)) fail(a, "JSX spreads are unsupported");
         const key = a.name.getText() === "htmlFor" ? "for" : a.name.getText();
-        if (intrinsic && key.startsWith("on") && !["onClick", "onKeyDown", "onInput", "onChange", "onCancel"].includes(key))
+        if (intrinsic && key.startsWith("on") && !["onClick", "onKeyDown", "onInput", "onChange", "onCancel", "onPointerDown", "onPointerMove", "onPointerUp", "onPointerCancel"].includes(key))
           fail(a, `unsupported UI event ${key}`);
         if (intrinsic && key === "onChange" && tag !== "select") fail(a,"onChange is currently supported on select controls");
         if (intrinsic && key === "onCancel" && tag !== "dialog") fail(a,"onCancel is supported on dialog controls");
@@ -829,7 +829,7 @@ export function compile(input: string): ZxProgram {
           const e = a.initializer.expression;
           if (
             intrinsic &&
-            (key === "onClick" || key === "onKeyDown" || key === "onCancel") &&
+            (key === "onClick" || key === "onKeyDown" || key === "onCancel" || key.startsWith("onPointer")) &&
             checker
               .getTypeAtLocation(e)
               .getCallSignatures()

@@ -1,6 +1,6 @@
 /* Optional UI host. ZX execution never includes the layout or platform headers.
  */
-#include "../../tools/pack/css.h"
+#include "../ui/css/css.h"
 #include "../accessibility.h"
 #include "../bundle_internal.h"
 #include "../elements.h"
@@ -13,6 +13,7 @@
 #include "../ui/select.h"
 #include "../ui/bounds.h"
 #include "../ui/dialog.h"
+#include "../ui/pointer.h"
 #include <stdint.h>
 #include <math.h>
 #include <stdarg.h>
@@ -27,11 +28,13 @@ static const char *const tags[] = {
 static Bundle *active;
 static ZxRuntime *runtime;
 static ZxValue events;
+static size_t stylesheet_count;
 static char *focused_input;
 static TextInput editor;
 static SelectMenu dropdown;
 static UiBounds measurements;
 static DialogState dialogs;
+static UiPointer pointer;
 static int selecting;
 static char *paste_target;
 static char *editor_display;
@@ -87,9 +90,7 @@ int bundle_tag_valid(int tag) {
   return tag >= 1 && tag <= (int)(sizeof tags / sizeof *tags);
 }
 void css_font_family(Style *style, const char *value) {
-  if (active->nfontstacks >= BUNDLE_MAX_FONTSTACKS)
-    zx_error("too many font stacks");
-  int index = active->nfontstacks++;
+  char families[BUNDLE_MAX_FONTFAM][BUNDLE_FONTNAME]={{0}};
   char *copy = strdup(value), *save = NULL;
   int n = 0;
   for (char *p = strtok_r(copy, ",", &save); p && n < BUNDLE_MAX_FONTFAM;
@@ -100,9 +101,15 @@ void css_font_family(Style *style, const char *value) {
     while (len &&
            (p[len - 1] == ' ' || p[len - 1] == '\'' || p[len - 1] == '"'))
       p[--len] = 0;
-    snprintf(active->fontstacks[index][n++], BUNDLE_FONTNAME, "%s", p);
+    snprintf(families[n++], BUNDLE_FONTNAME, "%s", p);
   }
-  active->fontstack_len[index] = n;
+  int index=1;
+  while(index<active->nfontstacks && (active->fontstack_len[index]!=n || memcmp(active->fontstacks[index],families,sizeof families))) index++;
+  if(index==active->nfontstacks) {
+    if(index>=BUNDLE_MAX_FONTSTACKS) zx_error("too many font stacks");
+    active->nfontstacks++;active->fontstack_len[index]=n;
+    memcpy(active->fontstacks[index],families,sizeof families);
+  }
   style->font = (unsigned char)index;
   style->flags |= STYLE_FONT;
   free(copy);
@@ -202,7 +209,7 @@ static void style(Style *s, ZxValue props) {
       "color",           "font-size",   "display",      "flex-direction",
       "justify-content", "align-items", "gap",          "flex-grow",
       "border-radius",   "border",      "border-color", "font-weight",
-      "font-style",      "font-family"};
+      "font-style",      "font-family", "min-width", "max-width", "flex-shrink", "cursor", "outline", "outline-offset"};
   for (size_t i = 0; i < sizeof names / sizeof *names; i++) {
     ZxValue value = evaluate(get(props, names[i]));
     if (value.type == ZX_VOID)
@@ -280,7 +287,7 @@ static void build_inner(ZxValue *root, Node *parent, int depth, const CssNode *c
     free(name);
     Node root = {0};
     root.text = strdup("");
-    CssNode body = {"body", "", "", NULL};
+    CssNode body = {.tag="body",.id="",.classes=""};
     build(get(value, "children"), &root, depth + 1, &body);
     if (*root.text)
       zx_error("window text must be inside an element");
@@ -300,6 +307,7 @@ static void build_inner(ZxValue *root, Node *parent, int depth, const CssNode *c
   node->event = node->drag_event = node->drop_event = node->input_event = node->change_event = node->key_event = node->cancel_event =
       0xffff;
   node->arg=id;
+  for(int i=0;i<4;i++) node->pointer_event[i]=0xffff;
   node->value_slot = -1;
   node->tag = 0;
   for (size_t i = 0; i < sizeof tags / sizeof *tags; i++)
@@ -322,7 +330,12 @@ static void build_inner(ZxValue *root, Node *parent, int depth, const CssNode *c
   char *css_id = id_prop.type == ZX_VOID ? strdup("") : text(id_prop);
   ZxValue class_prop = evaluate(get(props, "className"));
   char *classes = class_prop.type == ZX_VOID ? strdup("") : text(class_prop);
-  CssNode css_node = {tags[node->tag - 1], css_id, classes, css_parent};
+  unsigned control_state=pointer.state[id];
+  const char *tag_name=tags[node->tag-1];
+  if(!strcmp(tag_name,"button") || !strcmp(tag_name,"input") || !strcmp(tag_name,"textarea") || !strcmp(tag_name,"select"))
+    control_state |= zx_truth(evaluate(get(props,"disabled"))) ? CSS_DISABLED : CSS_ENABLED;
+  if(zx_truth(evaluate(get(props,"checked")))) control_state|=CSS_CHECKED;
+  CssNode css_node = {.tag=tag_name,.id=css_id,.classes=classes,.parent=css_parent,.state=control_state};
   css_compute(&css_node, &active->style[node->style_id]);
   style(&active->style[node->style_id], props);
   semantics(node, props);
@@ -364,6 +377,14 @@ static void build_inner(ZxValue *root, Node *parent, int depth, const CssNode *c
     char generated[48];
     snprintf(generated,sizeof generated,"ziran-control-%d",id);
     sem(node,SEM_ID,zx_utf8(runtime,generated));
+  }
+  static const char *pointer_names[]={"onPointerDown","onPointerMove","onPointerUp","onPointerCancel"};
+  for(int i=0;i<4;i++) {
+    ZxValue handler=get(props,pointer_names[i]);
+    if(handler.type==ZX_FUNCTION) {
+      node->pointer_event[i]=(int)events.heap->length;
+      zx_set(runtime,events,zx_number((double)events.heap->length),handler);
+    }
   }
   ZxValue click = get(props, "onClick");
   if (click.type == ZX_FUNCTION) {
@@ -429,19 +450,22 @@ static void clear(void) {
         free((void *)active->node[i].sem[j].str);
   }
   free(active->scene.title);
-  memset(active, 0, sizeof *active);
-  active->nfontstacks = 1;
+  /* Font IDs in cached computed styles remain valid for the UI lifetime. */
+  size_t after_fonts=offsetof(Bundle,fontstacks)+sizeof active->fontstacks;
+  memset(active,0,offsetof(Bundle,nfontstacks));
+  memset((char *)active+after_fonts,0,sizeof *active-after_fonts);
+  if(!active->nfontstacks) active->nfontstacks=1;
   active->iter = -1;
   active->focus_node = active->focus_slot = -1;
 }
 static void refresh(void) {
   clear();
-  css_reset();
   if (runtime->styles.type == ZX_ARRAY)
-    for (size_t i = 0; i < runtime->styles.heap->length; i++) {
+    for (size_t i = stylesheet_count; i < runtime->styles.heap->length; i++) {
       char *sheet = text(runtime->styles.heap->items[i]);
       css_add_text(sheet);
       free(sheet);
+      stylesheet_count=i+1;
     }
   events = zx_array(runtime, NULL, 0);
   runtime->retained = events;
@@ -660,7 +684,11 @@ void zx_ui_update(void) {
     if (scroll_y < 0) scroll_y = 0;
     if (scroll_y > scroll_max) scroll_y = scroll_max;
     ui_dialog_layout(&dialogs,active,scroll_y,reveal_dialog);
-    if (!ui_bounds_commit(&measurements,active,scroll_y)) break;
+    int bounds_changed=ui_bounds_commit(&measurements,active,scroll_y);
+    int old_y=pointer.y;pointer.y+=scroll_y;
+    int states_changed=ui_pointer_sync(&pointer,active,ui_dialog_focused(&dialogs,active),dialogs.keyboard);
+    pointer.y=old_y;
+    if (!bounds_changed && !states_changed) break;
     if (pass == 7) zx_error("measured UI layout did not settle");
   }
   Node *focused = input_node();
@@ -730,6 +758,7 @@ void zx_ui_update(void) {
   } else if (focused_input) focus_input(-1);
   select_paint(&dropdown,active);
   ui_dialog_focus_paint(&dialogs,active);
+  active->scene.cursor=ui_pointer_cursor(&pointer,active);
   if (platform_apply(&active->scene) < 0)
     zx_error("cannot apply UI scene");
   platform_redraw(&active->scene);
@@ -748,6 +777,7 @@ static ZxValue ui_bounds(ZxRuntime *r, const char *id) {
   return zx_object(r,keys,values,4);
 }
 void zx_ui_open(ZxRuntime *r) {
+  css_reset();stylesheet_count=0;
   runtime = r;
   active = calloc(1, sizeof *active);
   if (!active)
@@ -883,10 +913,59 @@ void zx_ui_click(int x, int y) {
   focus_input(-1);free(dropdown.id);dropdown.id=NULL;dropdown.open=0;
   zx_ui_update();
 }
+static Node *pointer_capture(void) {
+  if(pointer.capture) for(int i=0;i<active->nnode;i++)
+    if(!strcmp(node_string(&active->node[i],SEM_ID),pointer.capture)) return &active->node[i];
+  return NULL;
+}
+static void pointer_call(Node *node,int kind,int x,int y) {
+  if(!node || node->pointer_event[kind]==0xffff || node_flag(node,SEM_DISABLED) || node_flag(node,SEM_ARIA_DISABLED)) return;
+  ZxValue handler=events.heap->items[node->pointer_event[kind]];
+  zx_event_call(runtime,handler,zx_click_event(runtime,x,y,1,platform_modifiers()));
+}
+int zx_ui_pointer_down(int x,int y) {
+  pointer.x=x;pointer.y=y;pointer.valid=pointer.down=1;
+  for(int i=active->scene.nbutton-1;i>=0;i--) {
+    AppButton *b=&active->scene.button[i];
+    if(x<b->x || y<b->y || x>=b->x+b->w || y>=b->y+b->h || !ui_dialog_allows(active,b->arg)) continue;
+    Node *node=&active->node[b->arg];
+    if(node->pointer_event[0]!=0xffff && !node_flag(node,SEM_DISABLED)) {
+      free(pointer.capture);pointer.capture=strdup(node_string(node,SEM_ID));
+      ui_dialog_focus(&dialogs,active,b->arg,0);
+      pointer_call(node,0,x,y);zx_ui_update();return 1;
+    }
+    break;
+  }
+  zx_ui_update();return 0;
+}
+void zx_ui_pointer_move(int x,int y) {
+  if(pointer.valid && pointer.x==x && pointer.y==y) return;
+  pointer.x=x;pointer.y=y;pointer.valid=1;
+  Node *captured=pointer_capture();
+  if(captured) {pointer_call(captured,1,x,y);zx_ui_update();return;}
+  if(selecting) {
+    Node *node=input_node();
+    if(node) for(int i=0;i<active->scene.nbutton;i++) {
+      AppButton *b=&active->scene.button[i];
+      if(b->kind==3 && b->arg==node-active->node) {input_position(b,x,y,1);zx_ui_update();return;}
+    }
+  }
+  if(ui_pointer_sync(&pointer,active,ui_dialog_focused(&dialogs,active),dialogs.keyboard)) zx_ui_update();
+}
+void zx_ui_pointer_up(int x,int y,int cancelled) {
+  Node *captured=pointer_capture();
+  pointer.x=x;pointer.y=y;pointer.down=0;selecting=0;
+  if(cancelled) pointer.valid=0;
+  pointer_call(captured,cancelled?3:2,x,y);
+  free(pointer.capture);pointer.capture=NULL;zx_ui_update();
+}
+void zx_ui_pointer_leave(void) {if(!pointer.capture) {pointer.valid=0;zx_ui_update();}}
 void zx_ui_close(void) {
   platform_close();
   select_dispose(&dropdown);
   ui_dialog_dispose(&dialogs);
+  ui_pointer_dispose(&pointer);
+  css_reset();stylesheet_count=0;
   focus_input(-1);
   clear();
   free(active);
@@ -911,17 +990,10 @@ int zx_ui_run(ZxRuntime *r) {
     if (event & PlatformExpose) platform_redraw(&active->scene);
     if (event & PlatformKey) zx_ui_key(key,platform_text_input());
     if (event & PlatformScroll) zx_ui_scroll(y);
-    if (event & PlatformClick) zx_ui_click(x, y);
-    if (event & PlatformMove && selecting) {
-      Node *node = input_node();
-      if (node) for (int i = 0; i < active->scene.nbutton; i++) {
-        AppButton *button = &active->scene.button[i];
-        if (button->kind == 3 && button->arg == node - active->node) {
-          input_position(button,x,y,1); zx_ui_update(); break;
-        }
-      }
-    }
-    if (event & PlatformRelease) selecting = 0;
+    if (event & PlatformClick && !zx_ui_pointer_down(x,y)) zx_ui_click(x,y);
+    if (event & PlatformMove) zx_ui_pointer_move(x,y);
+    if (event & PlatformRelease) zx_ui_pointer_up(x,y,0);
+    if (event & PlatformLeave) zx_ui_pointer_leave();
     if (event & PlatformPaste) {
       if (focused_input && paste_target && !strcmp(focused_input,paste_target)) {
         if (*platform_clipboard_text()) input_insert(platform_clipboard_text());

@@ -112,9 +112,17 @@ void ui_dialog_focus_paint(const DialogState *state,Bundle *b) {
     int index=ui_dialog_focused(state,b);
     if(!state->keyboard || index<0 || !focusable(b,index)) return;
     Node *n=&b->node[index];
+    const Style *style=&b->style[n->style_id];
+    int width=(style->flags&STYLE_OUTLINE)?style->outline:2;
+    if(!width) return;
+    int offset=(style->flags&STYLE_OUTLINE_OFFSET)?style->outline_offset:0;
+    int outset=offset+width;
+    int radius=style->radius+outset;if(radius<0) radius=0;if(radius>255) radius=255;
     if(b->scene.nrect>=MAX_RECT || b->scene.npaint>=MAX_PAINT) bundle_fatal("too many focus rectangles");
     int rect=b->scene.nrect++;
-    b->scene.rect[rect]=(AppRect){.x=n->x-2,.y=n->y-2,.w=n->w+4,.h=n->h+4,.radius=8,.border=2,.border_color=0x00864b};
+    b->scene.rect[rect]=(AppRect){.x=n->x-outset,.y=n->y-outset,.w=n->w+outset*2,.h=n->h+outset*2,
+        .radius=(unsigned char)radius,.border=(unsigned char)width,
+        .border_color=(style->flags&STYLE_OUTLINE)?style->outline_color:0x00864b};
     b->scene.paint[b->scene.npaint++]=(AppPaint){PaintRect,rect};
 }
 void ui_dialog_dispose(DialogState *state) {

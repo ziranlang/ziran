@@ -190,9 +190,11 @@ input, and `aria-labelledby` names an element from another element's content.
 
 ## CSS
 
-CSS is a build-time language. Side-effect imports in the TSX source are
-resolved by the packer, which computes final style values and stores them in
-the bundle's deduplicated style table. The runtime never parses CSS.
+Side-effect CSS imports are embedded in checked ZX applications. The optional
+native UI host computes styles from the current tree and interaction state;
+the browser host supplies the embedded styles to its CSS engine. The static
+scene packer instead computes its style table at build time. For the checked
+frontend and its current limits, see [TypeScript](typescript.md).
 
 ```tsx
 import "./css.css";
@@ -203,25 +205,32 @@ import "./css.css";
 - Tag selectors (`p`, `button`), classes (`.card`), and ids (`#main`)
 - Descendant combinators (`.card p`) and nested rules
 - Specificity (ids, then classes, then tags) and source order decide conflicts
-- `:root` declares custom properties; values resolve `var(--name)` at pack
-  time
+- Custom properties inherit from matching ancestor rules and resolve
+  `var(--name)` when styles are computed
+- The checked UI host supports `:hover`, `:active`, `:focus`, `:focus-visible`,
+  `:enabled`, `:disabled` and `:checked`
 
 ### Properties
 
 - `display`: `block`, `flex`, or `none`
 - `flex-direction`: `row` or `column`; `justify-content`, `align-items`,
-  `gap`, `flex-grow`, and the `flex` shorthand for flex children
+  `gap`, fractional `flex-grow` / `flex-shrink`, and the `flex` shorthand
 - `margin`, `padding`: box shorthand (1-4 values) or per-side
   (`margin-top`, `padding-left`, ...)
 - `width`, `height`: `px` or `%`
+- `min-width`, `max-width`: `px` or `%` in the checked UI host
 - `background` / `background-color`, `color`: `#rgb`, `#rrggbb`,
   `rgb(r, g, b)`, or `none`/`transparent` for background
 - `font-size`: `px`
 - `border`: width and color; also `border-width`, `border-color`,
   `border-radius`
 - `box-sizing`: `border-box`
+- Checked UI host: `cursor`, solid `outline` and `outline-offset`
 
-Unknown properties fail the pack.
+Unknown or invalid declarations are ignored. The native engine implements a
+subset of each property; the [coverage suite](../tests/coverage/README.md)
+records measured behavior. The optional [Material theme](../modules/material/README.md)
+uses this shared engine without adding theme dependencies to core execution.
 
 ```css
 /* examples/css.css */

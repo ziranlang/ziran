@@ -16,16 +16,18 @@
 #include "images.h"
 #include "svg.h"
 #include "text_field.h"
+#include "frame.h"
 #include "../../ui/text_input.h"
 
-#define MAX_FONTS 16
+#include <X11/cursorfont.h>
+#define MAX_FONTS 64
 #define MAX_COLORS 256
 
-static void (*draw_svg)(Display *,Window,const AppImage *);
-void x11_svg_host(void (*draw)(Display *,Window,const AppImage *)) {draw_svg=draw;}
-static void (*draw_image)(Display *,Window,const AppImage *);
+static void (*draw_svg)(Display *,Drawable,const AppImage *,int,int,const AppClip *);
+void x11_svg_host(void (*draw)(Display *,Drawable,const AppImage *,int,int,const AppClip *)) {draw_svg=draw;}
+static void (*draw_image)(Display *,Drawable,const AppImage *,const AppClip *);
 static void (*close_images)(Display *);
-void x11_image_host(void (*draw)(Display *,Window,const AppImage *),void (*close)(Display *)) {
+void x11_image_host(void (*draw)(Display *,Drawable,const AppImage *,const AppClip *),void (*close)(Display *)) {
     draw_image = draw; close_images = close;
 }
 
@@ -40,6 +42,8 @@ static struct {
     XIM im;
     XIC ic;
     unsigned modifiers;
+    Cursor cursors[5];
+    int cursor;
     char *committed_text;
     int committed_capacity;
     GC gc;
@@ -47,6 +51,7 @@ static struct {
     Colormap cmap;
     int w, h;
     XftDraw *draw;
+    X11Frame frame;
     XftFont *xfonts[MAX_FONTS];
     int xfont_stack[MAX_FONTS];
     int xfont_size[MAX_FONTS];
@@ -289,11 +294,12 @@ platform_open(const App *a)
 
     swa.background_pixel = get_pixel(a->bg);
     swa.event_mask = ExposureMask | StructureNotifyMask | KeyPressMask |
-                 ButtonPressMask | ButtonReleaseMask | Button1MotionMask | FocusChangeMask | PropertyChangeMask;
+                 ButtonPressMask | ButtonReleaseMask | PointerMotionMask | LeaveWindowMask | FocusChangeMask | PropertyChangeMask;
     x11.win = XCreateWindow(x11.d, RootWindow(x11.d, scr), 0, 0,
                             (unsigned)a->w, (unsigned)a->h, 0,
                             CopyFromParent, InputOutput, CopyFromParent,
                             CWBackPixel | CWEventMask, &swa);
+    x11.cursor=-1;
     x11.w = a->w;
     x11.h = a->h;
     x11_clipboard_open(x11.d,x11.win);
@@ -307,8 +313,7 @@ platform_open(const App *a)
     x11.wm_delete = XInternAtom(x11.d, "WM_DELETE_WINDOW", False);
     XSetWMProtocols(x11.d, x11.win, &x11.wm_delete, 1);
     x11.gc = XCreateGC(x11.d, x11.win, 0, NULL);
-    x11.draw = XftDrawCreate(x11.d, x11.win, DefaultVisual(x11.d, scr),
-                             DefaultColormap(x11.d, scr));
+    XSetGraphicsExposures(x11.d,x11.gc,False);
 
     XMapWindow(x11.d, x11.win);
     if (platform_apply(a) < 0) {
@@ -361,6 +366,11 @@ platform_apply(const App *a)
     x11.nbutton = a->nbutton;
     x11.nrect = a->nrect;
 
+    if(a->cursor>=0 && a->cursor<5 && a->cursor!=x11.cursor) {
+        static const unsigned shapes[]={XC_left_ptr,XC_hand2,XC_xterm,XC_sb_h_double_arrow,XC_X_cursor};
+        if(!x11.cursors[a->cursor]) x11.cursors[a->cursor]=XCreateFontCursor(x11.d,shapes[a->cursor]);
+        XDefineCursor(x11.d,x11.win,x11.cursors[a->cursor]);x11.cursor=a->cursor;
+    }
     XStoreName(x11.d, x11.win, a->title);
     if (a->w != x11.w || a->h != x11.h) {
         XResizeWindow(x11.d, x11.win, (unsigned)a->w, (unsigned)a->h);
@@ -368,8 +378,8 @@ platform_apply(const App *a)
         x11.h = a->h;
     }
     XSetWindowBackground(x11.d, x11.win, bg);
-    XClearArea(x11.d, x11.win, 0, 0, 0, 0, True);
-    XFlush(x11.d);
+    x11_frame_size(&x11.frame,x11.d,x11.win,a->w,a->h);
+    x11.draw=x11.frame.draw;
     return 0;
 }
 
@@ -390,20 +400,20 @@ fill_round(int x, int y, int w, int h, int radius)
     if (w <= 0 || h <= 0) return;
     r = round_radius(w, h, radius);
     if (r == 0) {
-        XFillRectangle(x11.d, x11.win, x11.gc, x, y, (unsigned)w, (unsigned)h);
+        XFillRectangle(x11.d, x11.frame.pixels, x11.gc, x, y, (unsigned)w, (unsigned)h);
         return;
     }
-    XFillRectangle(x11.d, x11.win, x11.gc, x + r, y,
+    XFillRectangle(x11.d, x11.frame.pixels, x11.gc, x + r, y,
                    (unsigned)(w - 2 * r), (unsigned)h);
-    XFillRectangle(x11.d, x11.win, x11.gc, x, y + r,
+    XFillRectangle(x11.d, x11.frame.pixels, x11.gc, x, y + r,
                    (unsigned)w, (unsigned)(h - 2 * r));
-    XFillArc(x11.d, x11.win, x11.gc, x, y, (unsigned)(2 * r), (unsigned)(2 * r),
+    XFillArc(x11.d, x11.frame.pixels, x11.gc, x, y, (unsigned)(2 * r), (unsigned)(2 * r),
              90 * 64, 90 * 64);
-    XFillArc(x11.d, x11.win, x11.gc, x + w - 2 * r, y,
+    XFillArc(x11.d, x11.frame.pixels, x11.gc, x + w - 2 * r, y,
              (unsigned)(2 * r), (unsigned)(2 * r), 0, 90 * 64);
-    XFillArc(x11.d, x11.win, x11.gc, x + w - 2 * r, y + h - 2 * r,
+    XFillArc(x11.d, x11.frame.pixels, x11.gc, x + w - 2 * r, y + h - 2 * r,
              (unsigned)(2 * r), (unsigned)(2 * r), 270 * 64, 90 * 64);
-    XFillArc(x11.d, x11.win, x11.gc, x, y + h - 2 * r,
+    XFillArc(x11.d, x11.frame.pixels, x11.gc, x, y + h - 2 * r,
              (unsigned)(2 * r), (unsigned)(2 * r), 180 * 64, 90 * 64);
 }
 
@@ -416,31 +426,39 @@ stroke_round(int x, int y, int w, int h, int radius, int line)
     r = round_radius(w, h, radius);
     XSetLineAttributes(x11.d, x11.gc, (unsigned)line, LineSolid, CapButt, JoinMiter);
     if (r == 0) {
-        XDrawRectangle(x11.d, x11.win, x11.gc, x, y, (unsigned)w - 1,
+        XDrawRectangle(x11.d, x11.frame.pixels, x11.gc, x, y, (unsigned)w - 1,
                        (unsigned)h - 1);
         return;
     }
-    XDrawArc(x11.d, x11.win, x11.gc, x, y, (unsigned)(2 * r), (unsigned)(2 * r),
+    XDrawArc(x11.d, x11.frame.pixels, x11.gc, x, y, (unsigned)(2 * r), (unsigned)(2 * r),
              90 * 64, 90 * 64);
-    XDrawArc(x11.d, x11.win, x11.gc, x + w - 2 * r - 1, y,
+    XDrawArc(x11.d, x11.frame.pixels, x11.gc, x + w - 2 * r - 1, y,
              (unsigned)(2 * r), (unsigned)(2 * r), 0, 90 * 64);
-    XDrawArc(x11.d, x11.win, x11.gc, x + w - 2 * r - 1, y + h - 2 * r - 1,
+    XDrawArc(x11.d, x11.frame.pixels, x11.gc, x + w - 2 * r - 1, y + h - 2 * r - 1,
              (unsigned)(2 * r), (unsigned)(2 * r), 270 * 64, 90 * 64);
-    XDrawArc(x11.d, x11.win, x11.gc, x, y + h - 2 * r - 1,
+    XDrawArc(x11.d, x11.frame.pixels, x11.gc, x, y + h - 2 * r - 1,
              (unsigned)(2 * r), (unsigned)(2 * r), 180 * 64, 90 * 64);
-    XDrawLine(x11.d, x11.win, x11.gc, x + r, y, x + w - r - 1, y);
-    XDrawLine(x11.d, x11.win, x11.gc, x + r, y + h - 1,
+    XDrawLine(x11.d, x11.frame.pixels, x11.gc, x + r, y, x + w - r - 1, y);
+    XDrawLine(x11.d, x11.frame.pixels, x11.gc, x + r, y + h - 1,
               x + w - r - 1, y + h - 1);
-    XDrawLine(x11.d, x11.win, x11.gc, x, y + r, x, y + h - r - 1);
-    XDrawLine(x11.d, x11.win, x11.gc, x + w - 1, y + r,
+    XDrawLine(x11.d, x11.frame.pixels, x11.gc, x, y + r, x, y + h - r - 1);
+    XDrawLine(x11.d, x11.frame.pixels, x11.gc, x + w - 1, y + r,
               x + w - 1, y + h - r - 1);
 }
 
 void
 platform_redraw(const App *a)
 {
-    XClearWindow(x11.d, x11.win);
+    int changed=x11_frame_begin(&x11.frame,a);
+    if(!changed) {x11_frame_present(&x11.frame,x11.d,x11.win,x11.gc,0);return;}
+    const AppClip *damage=&x11.frame.clip;
+    XRectangle clip={damage->x,damage->y,(unsigned short)damage->w,(unsigned short)damage->h};
+    XSetClipRectangles(x11.d,x11.gc,0,0,&clip,1,Unsorted);
+    XftDrawSetClipRectangles(x11.draw,0,0,&clip,1);
+    XSetForeground(x11.d,x11.gc,get_pixel(a->bg));
+    XFillRectangle(x11.d,x11.frame.pixels,x11.gc,damage->x,damage->y,(unsigned)damage->w,(unsigned)damage->h);
     for (int at = 0; at < a->npaint; at++) {
+        if(!ui_paint_intersects(&x11.frame.damage,at,damage)) continue;
         AppPaint command = a->paint[at];
         int i = command.index;
         if (command.kind == PaintBackdrop) {
@@ -463,15 +481,21 @@ platform_redraw(const App *a)
             char *masked = line->password ? text_input_mask(line->text) : NULL;
             const char *value = masked ? masked : line->text;
             if (line->clip_w > 0) {
-                XRectangle clip = {line->clip_x,line->clip_y,(unsigned short)line->clip_w,(unsigned short)line->clip_h};
-                XftDrawSetClipRectangles(x11.draw,0,0,&clip,1);
+                int left=line->clip_x>damage->x?line->clip_x:damage->x;
+                int top=line->clip_y>damage->y?line->clip_y:damage->y;
+                int right=line->clip_x+line->clip_w,bottom=line->clip_y+line->clip_h;
+                if(right>damage->x+damage->w) right=damage->x+damage->w;
+                if(bottom>damage->y+damage->h) bottom=damage->y+damage->h;
+                if(right<=left || bottom<=top) {free(masked);continue;}
+                XRectangle text_clip={left,top,(unsigned short)(right-left),(unsigned short)(bottom-top)};
+                XftDrawSetClipRectangles(x11.draw,0,0,&text_clip,1);
             }
             XftFont *f = resolve_font(a->text[i].font, a->text[i].size,
                                       a->text[i].weight, a->text[i].italic);
             XftDrawStringUtf8(x11.draw, xft_color(a->text[i].color), f,
                               a->text[i].x, a->text[i].y + f->ascent,
                               (const FcChar8 *)value,(int)strlen(value));
-            if (line->clip_w > 0) XftDrawSetClip(x11.draw,NULL);
+            if (line->clip_w > 0) XftDrawSetClipRectangles(x11.draw,0,0,&clip,1);
             free(masked);
         }
         else if (command.kind == PaintButton) {
@@ -499,19 +523,20 @@ platform_redraw(const App *a)
         else if (command.kind == PaintImage) {
             if(a->image[i].svg) {
                 if(!draw_svg) die_x11("SVG renderer module is unavailable");
-                draw_svg(x11.d,x11.win,&a->image[i]);continue;
+                draw_svg(x11.d,x11.frame.pixels,&a->image[i],a->w,a->h,damage);continue;
             }
             if (!draw_image) die_x11("image renderer module is unavailable");
-            draw_image(x11.d, x11.win, &a->image[i]);
+            draw_image(x11.d,x11.frame.pixels,&a->image[i],damage);
         }
     }
     if (a->editor.visible) {
         const AppEditor *editor = &a->editor;
         XftFont *font = resolve_font(editor->font,editor->size,editor->weight,editor->italic);
-        x11_text_field_draw(x11.d,x11.win,x11.gc,x11.draw,font,
+        x11_text_field_draw(x11.d,x11.frame.pixels,x11.gc,x11.draw,font,
             xft_color(editor->color),xft_color(0xffffff),get_pixel(editor->bg),get_pixel(0x315fa3),editor);
     }
-    XFlush(x11.d);
+    XftDrawSetClip(x11.draw,NULL);
+    x11_frame_present(&x11.frame,x11.d,x11.win,x11.gc,1);
 }
 
 unsigned platform_modifiers(void) { return x11.modifiers; }
@@ -545,7 +570,16 @@ platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym,
                 return ev | PlatformResize;
             } else if (e.type == ClientMessage) {
                 if ((Atom)e.xclient.data.l[0] == x11.wm_delete) ev |= PlatformQuit;
+            } else if (e.type == LeaveNotify) {
+                return ev | PlatformLeave;
             } else if (e.type == MotionNotify) {
+                /* Present the latest position without replaying stale motion,
+                 * and never cross a button/key boundary in the event queue. */
+                while(XPending(x11.d)) {
+                    XEvent next;XPeekEvent(x11.d,&next);
+                    if(next.type!=MotionNotify || next.xmotion.window!=e.xmotion.window) break;
+                    XNextEvent(x11.d,&e);
+                }
                 modifiers(e.xmotion.state);
                 if (x) *x = e.xmotion.x;
                 if (y) *y = e.xmotion.y;
@@ -623,10 +657,11 @@ platform_close(void)
     for (int i = 0; i < x11.nxftcolor; i++)
         XftColorFree(x11.d, DefaultVisual(x11.d, DefaultScreen(x11.d)),
                      x11.cmap, &x11.xftcolors[i]);
-    if (x11.draw) XftDrawDestroy(x11.draw);
+    x11_frame_close(&x11.frame,x11.d);
     if (x11.ic) XDestroyIC(x11.ic);
     if (x11.im) XCloseIM(x11.im);
     if (x11.gc) XFreeGC(x11.d, x11.gc);
+    for(int i=0;i<5;i++) if(x11.cursors[i]) XFreeCursor(x11.d,x11.cursors[i]);
     if (x11.win) XDestroyWindow(x11.d, x11.win);
     XCloseDisplay(x11.d);
     memset(&x11, 0, sizeof x11);

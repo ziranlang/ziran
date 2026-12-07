@@ -19,6 +19,8 @@ declare module "ziran" {
 }
 declare module "ziran/ui" {
   export { signal, Signal } from "ziran";
+  export interface ClickEvent {clientX:number;clientY:number;button:number;detail:number;shiftKey:boolean;ctrlKey:boolean;altKey:boolean}
+  export interface KeyEvent {key:string;shiftKey:boolean;ctrlKey:boolean;altKey:boolean}
   export function viewport(): {width:number; height:number};
   export function bounds(id:string): {x:number; y:number; width:number; height:number} | undefined;
 }
@@ -42,7 +44,8 @@ declare namespace JSX {
       id?: string;
       className?: string;
       style?: string;
-      onClick?: () => void;
+      onClick?: (event:import("ziran/ui").ClickEvent) => void;
+      onKeyDown?: (event:import("ziran/ui").KeyEvent) => boolean | void;
       onInput?: (value: string) => void;
       onChange?: (value: string) => void;
       onCancel?: () => void;

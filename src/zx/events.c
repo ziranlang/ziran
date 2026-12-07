@@ -1,0 +1,33 @@
+/* UI event data is ordinary ZX values, with no machine instructions or builtins. */
+#include "events.h"
+#include "../platform.h"
+ZxValue zx_event_call(ZxRuntime *r,ZxValue handler,ZxValue payload) {
+    size_t count=handler.heap->builtin>=0 || r->program.functions[handler.heap->function].arity>0 ? 1 : 0;
+    return zx_call(r,handler,count?&payload:NULL,count);
+}
+static ZxValue event(ZxRuntime *r,const char **names,ZxValue *values,size_t count) {
+    ZxValue keys[8];
+    for(size_t i=0;i<count;i++) keys[i]=zx_utf8(r,names[i]);
+    return zx_object(r,keys,values,count);
+}
+ZxValue zx_click_event(ZxRuntime *r,int x,int y,int detail,unsigned modifiers) {
+    const char *names[]={"clientX","clientY","button","detail","shiftKey","ctrlKey","altKey"};
+    ZxValue values[]={zx_number(x),zx_number(y),zx_number(0),zx_number(detail),
+        zx_boolean(modifiers&PlatformShift),zx_boolean(modifiers&PlatformControl),zx_boolean(modifiers&PlatformAlt)};
+    return event(r,names,values,7);
+}
+ZxValue zx_key_event(ZxRuntime *r,unsigned long key,const char *text,unsigned modifiers) {
+    const char *name=text?text:"";
+    switch(key) {
+        case 0xff08:name="Backspace";break;case 0xff09:case 0xfe20:name="Tab";break;
+        case 0xff0d:name="Enter";break;case 0xff1b:name="Escape";break;
+        case 0xff50:name="Home";break;case 0xff51:name="ArrowLeft";break;
+        case 0xff52:name="ArrowUp";break;case 0xff53:name="ArrowRight";break;
+        case 0xff54:name="ArrowDown";break;case 0xff55:name="PageUp";break;
+        case 0xff56:name="PageDown";break;case 0xff57:name="End";break;
+        case 0xffff:name="Delete";break;case ' ':name=" ";break;
+    }
+    const char *names[]={"key","shiftKey","ctrlKey","altKey"};
+    ZxValue values[]={zx_utf8(r,name),zx_boolean(modifiers&PlatformShift),zx_boolean(modifiers&PlatformControl),zx_boolean(modifiers&PlatformAlt)};
+    return event(r,names,values,4);
+}

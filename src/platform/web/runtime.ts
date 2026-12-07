@@ -510,7 +510,8 @@ export function mount(runtime, container = document.body) {
   document.head.append(sheet);
   const evaluate = (value) => typeof value === "function" ? value() : value;
   const keys = new WeakMap<Node, string>();
-  const handlers = new WeakMap<Element, Map<string, { current: Function; listener: EventListener }>>();
+  type EventHandler = {current: Function & {arity?:number}; listener: EventListener};
+  const handlers = new WeakMap<Element, Map<string, EventHandler>>();
   const composing = new WeakSet<Element>();
   let windowElement: HTMLElement | undefined, documentId: string | undefined;
   const syncDialogs=dialogHost();
@@ -532,7 +533,7 @@ export function mount(runtime, container = document.body) {
   const key = (value) => typeof value === "object"
     ? String(evaluate(value.props.key) ?? evaluate(value.props.id) ?? "") : "";
   const tag = (value) => typeof value === "object" ? value.tag === "window" ? "main" : value.tag === "img" ? "canvas" : value.tag : "";
-  const svgTags=new Set(["svg","g","line","rect","circle","polyline","polygon"]);
+  const svgTags=new Set(["svg","g","line","rect","circle","polyline","polygon","path"]);
   const compatible = (node, value) => typeof value === "object"
     ? node instanceof Element && node.localName === tag(value) : node.nodeType === Node.TEXT_NODE;
   const refresh = () => {
@@ -587,7 +588,7 @@ export function mount(runtime, container = document.body) {
       listeners = new Map(); handlers.set(element,listeners);
       if(svg) element.addEventListener("keydown",event=>{
         const key=(event as KeyboardEvent).key;
-        if(element.getAttribute("role")==="button" && (key==="Enter" || key===" ")) {
+        if(!listeners.has("onKeyDown") && element.getAttribute("role")==="button" && (key==="Enter" || key===" ")) {
           event.preventDefault();element.dispatchEvent(new MouseEvent("click",{bubbles:true}));
         }
       });
@@ -609,12 +610,23 @@ export function mount(runtime, container = document.body) {
         const existing = listeners.get(name);
         if (existing) existing.current = raw;
         else {
-          const registered = { current: raw, listener: null as EventListener };
+          const registered:EventHandler = { current: raw, listener: null as EventListener };
           registered.listener = (event) => {
             if (name === "onCancel") event.preventDefault();
             if (name === "onInput" && (composing.has(element) || (event as InputEvent).isComposing)) return;
             if (name === "onInput" || name === "onChange") registered.current((element as HTMLInputElement).value);
-            else registered.current();
+            else if(name==="onClick") {
+              const pointer=event as MouseEvent;
+              registered.current(...(registered.current.arity===0 ? [] : [{clientX:pointer.clientX,clientY:pointer.clientY,button:pointer.button,detail:pointer.detail,
+                shiftKey:pointer.shiftKey,ctrlKey:pointer.ctrlKey,altKey:pointer.altKey}]));
+            } else if(name==="onKeyDown") {
+              const key=event as KeyboardEvent;
+              const handled=registered.current(...(registered.current.arity===0 ? [] : [{key:key.key,shiftKey:key.shiftKey,ctrlKey:key.ctrlKey,altKey:key.altKey}]));
+              if(handled) event.preventDefault();
+              else if(svg && element.getAttribute("role")==="button" && (key.key==="Enter" || key.key===" ")) {
+                event.preventDefault();element.dispatchEvent(new MouseEvent("click",{bubbles:true}));
+              }
+            } else registered.current();
             refresh();
           };
           listeners.set(name,registered);

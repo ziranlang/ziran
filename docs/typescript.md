@@ -55,7 +55,7 @@ are available for reuse through the ZX image and the C embedding API.
   `randomId()` for 128 random bits as hexadecimal, supplied by the system host.
   The 32-bit native time host currently rejects timestamps outside 1901–2038.
 - Function components, intrinsic TSX nodes, conditional/dynamic child values,
-  CSS classes, inline styles, zero-argument `onClick` handlers and single-string
+  CSS classes, inline styles, `onClick` handlers and single-string
   `onInput` handlers. Single-select controls also support `onChange(value)`.
 
 Unsupported features fail explicitly: `var`, classes, async/await, generators,
@@ -117,15 +117,32 @@ Button contents participate in layout and paint in document order, including
 image children. Their foreground and focused input colors follow their styles.
 
 The optional UI host supports SVG `svg`, `g`, `line`, `rect`, `circle`,
-`polyline` and `polygon` elements with numeric geometry, `points`, `viewBox`
+`polyline`, `polygon` and `path` elements with numeric geometry, `points`, `viewBox`
 (default `xMidYMid meet`), inherited `fill`/`stroke`, stroke widths, caps/joins,
 and separate fill/stroke opacity. Paint attributes accept `#rgb`, `#rrggbb`,
 `none` and `currentColor`. These are SVG attributes, not CSS paint declarations.
-Transforms, paths, rounded rectangles, group opacity and other aspect-ratio
-modes are not implemented; the native host rejects those attributes explicitly.
+Path data supports absolute/relative `M` and `L` commands and repeated coordinate
+pairs, including separate contours for batched line series. Curves, closed-path
+commands, transforms, rounded rectangles, group opacity and other aspect-ratio
+modes are not implemented; the native host rejects them explicitly.
 Shape geometry and lifecycle live in `src/ui/svg.c`. Cairo stays in the optional
 [graphics module](../modules/graphics/README.md). Native SVG rendering uses the
 existing image placement, scrolling and embedding boundary; it adds no ZX
 instructions or builtins. Chart geometry and presentation live separately in
 `modules/charts/`. Clickable chart points expose button semantics and support
 Enter/Space as well as pointer and accessibility activation.
+
+Click handlers may take no arguments or one `ClickEvent` from `ziran/ui`
+(`clientX`, `clientY`, `button`, `detail`, `shiftKey`, `ctrlKey`, `altKey`).
+Pointer coordinates use the same viewport as `bounds`; keyboard and accessibility
+activation have `detail: 0`. `onKeyDown` receives a `KeyEvent` with `key` and
+modifier flags. Return `true` to consume a key before normal control handling.
+Android forwards hardware keys and touch modifiers through the same host;
+unconsumed text-editor keys retain the system editor behavior. These event
+objects are ordinary values created by the optional UI host.
+
+`modules/charts/lines.tsx` renders independently normalized measurement series,
+with nearest-point/segment selection, exact or percentage axes, and keyboard
+navigation. Shared selection and stroke batching live in `charts/series.ts`;
+series of the same color share SVG paths with separate contours. Applications
+provide labels, records, selection persistence and legend controls.

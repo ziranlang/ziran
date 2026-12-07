@@ -19,6 +19,7 @@ import android.text.InputType;
 import android.text.InputFilter;
 import android.text.TextWatcher;
 import android.text.method.KeyListener;
+import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
@@ -37,7 +38,8 @@ public final class ZxActivity extends Activity {
     private native void nativeStop();
     private native int nativeBackground();
     private native void nativeDraw(Canvas canvas);
-    private native void nativeClick(int x, int y);
+    private native void nativeClick(int x, int y, int modifiers);
+    private native boolean nativeKey(int key,String text,int modifiers,boolean editing);
     private native void nativeText(String value);
     private native boolean nativeDismiss();
     private native void nativeScroll(int pixels);
@@ -76,6 +78,18 @@ public final class ZxActivity extends Activity {
         for (int i = 0; i < images.size(); i++) images.valueAt(i).recycle();
         images.clear();
         super.onDestroy();
+    }
+
+    @Override public boolean dispatchKeyEvent(KeyEvent event) {
+        if(started) {
+            int code=KeyInput.code(event);boolean editing=editor!=null && editor.hasFocus();
+            if(code!=0) {
+                if(event.getAction()==KeyEvent.ACTION_DOWN &&
+                    nativeKey(code,KeyInput.text(event),KeyInput.modifiers(event.getMetaState()),editing)) return true;
+                if(!editing) return true;
+            }
+        }
+        return super.dispatchKeyEvent(event);
     }
 
     @Override public void onBackPressed() {
@@ -358,7 +372,7 @@ public final class ZxActivity extends Activity {
                 if (dragging) nativeScroll(Math.round((lastY-event.getY())/scale));
                 lastY = event.getY();
             } else if (event.getAction() == MotionEvent.ACTION_UP && !dragging) {
-                nativeClick((int)((event.getX()-offsetX)/scale), (int)((event.getY()-offsetY)/scale));
+                nativeClick((int)((event.getX()-offsetX)/scale), (int)((event.getY()-offsetY)/scale),KeyInput.modifiers(event.getMetaState()));
             }
             return true;
         }

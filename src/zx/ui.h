@@ -7,6 +7,7 @@ void zx_ui_click(int x, int y);
 int zx_ui_activate(int index);
 void zx_ui_text(ZxValue);
 void zx_ui_key(unsigned long key,const char *text);
+int zx_ui_key_event(unsigned long key,const char *text);
 int zx_ui_dismiss(void);
 void zx_ui_scroll(int pixels);
 void zx_ui_resize(int width, int height);

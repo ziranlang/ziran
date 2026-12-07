@@ -6,11 +6,12 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { SvgRoot,SvgLine,SvgRect,SvgCircle,SvgPolyline,SvgPolygon,SvgGroup };
+enum { SvgRoot,SvgLine,SvgRect,SvgCircle,SvgPolyline,SvgPolygon,SvgGroup,SvgLinePath };
 struct SvgNode {
     int kind,viewbox,paint_flags;
     double x,y,w,h,cx,cy,r,x1,y1,x2,y2,box[4];
     SvgPath path;
+    size_t capacity;
     double fill_alpha,stroke_alpha;
     SvgImage image;
     double hit_x,hit_y,hit_rx,hit_ry;
@@ -46,12 +47,36 @@ static uint32_t color(const char *s) {
     return 0xff000000u|rgb;
 }
 SvgNode *svg_create(const char *tag) {
-    static const char *const tags[]={"svg","line","rect","circle","polyline","polygon","g"};
-    for(int i=0;i<7;i++) if(!strcmp(tag,tags[i])) {
+    static const char *const tags[]={"svg","line","rect","circle","polyline","polygon","g","path"};
+    for(int i=0;i<8;i++) if(!strcmp(tag,tags[i])) {
         SvgNode *s=allocate(1,sizeof *s);s->kind=i;s->path.stroke_width=1;
         s->fill_alpha=s->stroke_alpha=1;return s;
     }
     return NULL;
+}
+static void point(SvgNode *s,double x,double y,int move) {
+    if(!isfinite(x) || !isfinite(y) || fabs(x)>1000000 || fabs(y)>1000000) bundle_fatal("invalid SVG coordinate");
+    if(s->path.count==s->capacity) {
+        size_t capacity=s->capacity?s->capacity*2:16;
+        SvgPoint *points=realloc(s->path.points,capacity*sizeof *points);
+        if(!points) bundle_fatal("cannot allocate SVG points");
+        s->path.points=points;s->capacity=capacity;
+    }
+    s->path.points[s->path.count++]=(SvgPoint){(float)x,(float)y,(float)move};
+}
+static void line_path(SvgNode *s,const char *p) {
+    int command=0;double x=0,y=0;
+    while(1) {
+        while(isspace((unsigned char)*p)) p++;
+        if(!*p) break;
+        if(isalpha((unsigned char)*p)) {command=*p++;if(command!='M' && command!='m' && command!='L' && command!='l') bundle_fatal("SVG path supports M and L commands only");}
+        if(!command || (!s->path.count && command!='M' && command!='m')) bundle_fatal("SVG path must begin with M");
+        double next_x=number(&p);separator(&p);double next_y=number(&p);
+        if(command=='m' || command=='l') {next_x+=x;next_y+=y;}
+        point(s,next_x,next_y,command=='M' || command=='m');x=next_x;y=next_y;
+        if(command=='M') command='L';else if(command=='m') command='l';
+        separator(&p);
+    }
 }
 void svg_attribute(SvgNode *s,const char *name,const char *value) {
     double *target=NULL;
@@ -70,16 +95,15 @@ void svg_attribute(SvgNode *s,const char *name,const char *value) {
         if(strcmp(value,"xMidYMid meet")) bundle_fatal("unsupported SVG aspect ratio");
 
     } else if(!strcmp(name,"points")) {
-        free(s->path.points);s->path.points=NULL;s->path.count=0;
+        s->path.count=0;
         const char *p=value;while(isspace((unsigned char)*p)) p++;
         while(*p) {
             double x=number(&p);separator(&p);double y=number(&p);
-            size_t count=s->path.count+1;
-            SvgPoint *points=realloc(s->path.points,count*sizeof *points);
-            if(!points) bundle_fatal("cannot allocate SVG points");
-            s->path.points=points;s->path.points[s->path.count++]=(SvgPoint){(float)x,(float)y};
-            separator(&p);
+            point(s,x,y,0);separator(&p);
         }
+    } else if(!strcmp(name,"d")) {
+        if(s->kind!=SvgLinePath) bundle_fatal("SVG path data requires a path element");
+        s->path.count=0;line_path(s,value);
     } else if(!strcmp(name,"fill") || !strcmp(name,"stroke")) {
         int stroke=!strcmp(name,"stroke");s->paint_flags|=stroke?2:1;
         if(stroke) s->path.stroke=color(value);else s->path.fill=color(value);
@@ -131,21 +155,21 @@ static void shape_layout(Bundle *b,int id,SvgImage *image,const SvgNode *parent,
     path.stroke_width=(shape->paint_flags&16?path.stroke_width:parent->path.stroke_width)*(float)sqrt((sx*sx+sy*sy)/2);
     path.cap=shape->paint_flags&32?path.cap:parent->path.cap;path.join=shape->paint_flags&64?path.join:parent->path.join;
     SvgPoint local[4];
-    if(shape->kind==SvgLine) {local[0]=(SvgPoint){shape->x1,shape->y1};local[1]=(SvgPoint){shape->x2,shape->y2};path.points=local;path.count=2;path.fill=0;}
+    if(shape->kind==SvgLine) {local[0]=(SvgPoint){shape->x1,shape->y1,0};local[1]=(SvgPoint){shape->x2,shape->y2,0};path.points=local;path.count=2;path.fill=0;}
     else if(shape->kind==SvgRect) {
         if(shape->w<=0||shape->h<=0) return;
-        local[0]=(SvgPoint){shape->x,shape->y};local[1]=(SvgPoint){shape->x+shape->w,shape->y};
-        local[2]=(SvgPoint){shape->x+shape->w,shape->y+shape->h};local[3]=(SvgPoint){shape->x,shape->y+shape->h};
+        local[0]=(SvgPoint){shape->x,shape->y,0};local[1]=(SvgPoint){shape->x+shape->w,shape->y,0};
+        local[2]=(SvgPoint){shape->x+shape->w,shape->y+shape->h,0};local[3]=(SvgPoint){shape->x,shape->y+shape->h,0};
         path.points=local;path.count=4;path.closed=1;
     } else if(shape->kind==SvgCircle) {
         if(shape->r<=0) return;
-        local[0]=(SvgPoint){shape->cx,shape->cy};local[1]=(SvgPoint){shape->r,shape->r};path.points=local;path.count=2;path.ellipse=1;
+        local[0]=(SvgPoint){shape->cx,shape->cy,0};local[1]=(SvgPoint){shape->r,shape->r,0};path.points=local;path.count=2;path.ellipse=1;
     } else path.closed=shape->kind==SvgPolygon;
     if(!path.count) return;
     SvgPoint *points=allocate(path.count,sizeof *points);
     double left=width,top=height,right=0,bottom=0;
     for(size_t p=0;p<path.count;p++) {
-        points[p]=(SvgPoint){path.points[p].x*sx+(path.ellipse&&p==1?0:ox),path.points[p].y*sy+(path.ellipse&&p==1?0:oy)};
+        points[p]=(SvgPoint){path.points[p].x*sx+(path.ellipse&&p==1?0:ox),path.points[p].y*sy+(path.ellipse&&p==1?0:oy),path.points[p].move};
         if(path.ellipse) continue;
         left=fmin(left,points[p].x);top=fmin(top,points[p].y);right=fmax(right,points[p].x);bottom=fmax(bottom,points[p].y);
     }

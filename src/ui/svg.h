@@ -4,7 +4,7 @@
 #include <stdint.h>
 #include "../app.h"
 
-typedef struct { float x,y; } SvgPoint;
+typedef struct { float x,y,move; } SvgPoint;
 typedef struct {
     SvgPoint *points;
     size_t count;

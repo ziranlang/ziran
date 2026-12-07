@@ -6,6 +6,7 @@
 #include "../elements.h"
 #include "../platform.h"
 #include "ui.h"
+#include "events.h"
 #include "../ui/svg.h"
 #include "../ui/text_input.h"
 #include "../ui/text_layout.h"
@@ -296,7 +297,7 @@ static void build_inner(ZxValue *root, Node *parent, int depth, const CssNode *c
   Node *node = &active->node[id];
   memset(node, 0, sizeof *node);
   node->text = strdup("");
-  node->event = node->drag_event = node->drop_event = node->input_event = node->change_event = node->cancel_event =
+  node->event = node->drag_event = node->drop_event = node->input_event = node->change_event = node->key_event = node->cancel_event =
       0xffff;
   node->arg=id;
   node->value_slot = -1;
@@ -368,6 +369,11 @@ static void build_inner(ZxValue *root, Node *parent, int depth, const CssNode *c
   if (click.type == ZX_FUNCTION) {
     node->event = (int)events.heap->length;
     zx_set(runtime, events, zx_number((double)events.heap->length), click);
+  }
+  ZxValue keydown=get(props,"onKeyDown");
+  if(keydown.type==ZX_FUNCTION) {
+    node->key_event=(int)events.heap->length;
+    zx_set(runtime,events,zx_number((double)events.heap->length),keydown);
   }
   ZxValue cancel=get(props,"onCancel");
   if(cancel.type==ZX_FUNCTION) {
@@ -812,10 +818,23 @@ int zx_ui_activate(int index) {
   if(node->event==0xffff || node->w<=0 || node->h<=0 || node_flag(node,SEM_DISABLED) || node_flag(node,SEM_ARIA_DISABLED)) return 0;
   ui_dialog_focus(&dialogs,active,index,1);focus_input(-1);
   free(dropdown.id);dropdown.id=NULL;dropdown.open=0;
-  bundle_run_handler(active,node->event,0);
+  ZxValue payload=zx_click_event(runtime,node->x+node->w/2,node->y+node->h/2,0,platform_modifiers());
+  zx_event_call(runtime,events.heap->items[node->event],payload);
   reveal_focus=1;zx_ui_update();return 1;
 }
+int zx_ui_key_event(unsigned long key,const char *text) {
+  int focused=ui_dialog_focused(&dialogs,active);
+  if(focused>=0 && ui_dialog_allows(active,focused)) {
+    Node *node=&active->node[focused];
+    if(node->key_event!=0xffff && !node_flag(node,SEM_DISABLED) && !node_flag(node,SEM_ARIA_DISABLED)) {
+      ZxValue payload=zx_key_event(runtime,key,text,platform_modifiers());
+      if(zx_truth(zx_event_call(runtime,events.heap->items[node->key_event],payload))) {reveal_focus=1;zx_ui_update();return 1;}
+    }
+  }
+  return 0;
+}
 void zx_ui_key(unsigned long key,const char *text) {
+  if(zx_ui_key_event(key,text)) return;
   if(key==0xff1b && zx_ui_dismiss()) return;
   if(!focused_input && !dropdown.open && (key==0xff0d || key==' ')) {
     int index=ui_dialog_focused(&dialogs,active);
@@ -853,7 +872,10 @@ void zx_ui_click(int x, int y) {
     }
     else {
       focus_input(-1);
-      if (b->event != 0xffff) bundle_run_handler(active, b->event, 0);
+      if (b->event != 0xffff) {
+        ZxValue payload=zx_click_event(runtime,x,y,1,platform_modifiers());
+        zx_event_call(runtime,events.heap->items[b->event],payload);
+      }
     }
     zx_ui_update();
     return;

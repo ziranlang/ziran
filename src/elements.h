@@ -153,6 +153,7 @@ enum {
     X(circle, ELEM_SHAPE, 0, 0, 0) \
     X(polyline, ELEM_SHAPE, 0, 0, 0) \
     X(polygon, ELEM_SHAPE, 0, 0, 0) \
-    X(g, ELEM_SHAPE, 0, 0, 0)
+    X(g, ELEM_SHAPE, 0, 0, 0) \
+    X(path, ELEM_SHAPE, 0, 0, 0)
 
 #endif

@@ -6,7 +6,8 @@ They do not depend on Habits. UI components use the optional UI host.
 | Folder | Purpose |
 | --- | --- |
 | `crypto/` | UTF-8 SHA-256 |
-| `charts/` | Optional bars, lines, scatter plots and changing target bands |
+| `charts/` | Optional bars, lines, scatter plots, target bands and selectable normalized series |
+| `color/` | Clamped RGB-to-hex formatting |
 | `graphics/` | Optional Cairo X11 SVG painter, excluded from non-SVG native apps |
 | `formula/` | Bounded integer expression parsing, without eval |
 | `i18n/` | Catalog lookup |

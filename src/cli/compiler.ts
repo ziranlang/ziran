@@ -97,6 +97,7 @@ try {
       if (p.view >= 0) {
         sources.push(
           "src/zx/ui.c",
+          "src/zx/events.c",
           "src/ui/text_input.c",
           "src/ui/text_layout.c",
           "src/ui/select.c",

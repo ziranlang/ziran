@@ -20,6 +20,7 @@ static jmethodID measure, height, invalidate, box, label, clipped_label;
 static jmethodID register_image, draw_image, draw_svg;
 static jmethodID backdrop;
 static unsigned char *loaded_images;
+static unsigned input_modifiers;
 void zx_data_prepare(ZxRuntime *);
 void zx_host_prepare(ZxRuntime *);
 
@@ -55,7 +56,7 @@ int platform_poll(int timeout, int *x, int *y, unsigned long *key, char *text, i
     (void)timeout; (void)x; (void)y; (void)key; (void)text; (void)capacity;
     return 0; /* Android dispatches events on its UI thread. */
 }
-unsigned platform_modifiers(void) { return 0; }
+unsigned platform_modifiers(void) { return input_modifiers; }
 const char *platform_text_input(void) { return ""; }
 /* System EditText handles these operations without going through X11's editor. */
 void platform_clipboard_write(const char *text) { (void)text; zx_error("Android clipboard is owned by the system text editor"); }
@@ -109,8 +110,18 @@ JNIEXPORT jint JNICALL Java_com_ziran_app_ZxActivity_nativeBackground(JNIEnv *en
     (void)env; (void)self;
     return scene ? (jint)scene->bg : 0;
 }
-JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeClick(JNIEnv *env, jobject self, jint x, jint y) {
-    (void)self; jni = env; zx_ui_click(x, y);
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeClick(JNIEnv *env, jobject self, jint x, jint y, jint modifiers) {
+    (void)self; jni = env; input_modifiers=(unsigned)modifiers;zx_ui_click(x,y);input_modifiers=0;
+}
+JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_nativeKey(JNIEnv *env,jobject self,jint key,jstring text,jint modifiers,jboolean editing) {
+    (void)self;jni=env;input_modifiers=(unsigned)modifiers;
+    char *typed=zx_to_utf8(&machine,from_java(text));
+    int handled=1;
+    if(editing) {
+        handled=zx_ui_key_event((unsigned long)key,typed);
+        if(!handled) zx_ui_update(); /* Publish handler changes before the system editor handles the key. */
+    } else zx_ui_key((unsigned long)key,typed);
+    free(typed);input_modifiers=0;return handled ? JNI_TRUE : JNI_FALSE;
 }
 JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeText(JNIEnv *env, jobject self, jstring value) {
     (void)self; jni = env; zx_ui_text(from_java(value));

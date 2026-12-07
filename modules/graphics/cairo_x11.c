@@ -18,7 +18,10 @@ static void draw(Display *display,Window window,const AppImage *image) {
             cairo_arc(cr,0,0,1,0,2*3.14159265358979323846);cairo_restore(cr);cairo_close_path(cr);
         } else {
             cairo_move_to(cr,p->points[0].x,p->points[0].y);
-            for(size_t k=1;k<p->count;k++) cairo_line_to(cr,p->points[k].x,p->points[k].y);
+            for(size_t k=1;k<p->count;k++) {
+                if(p->points[k].move) cairo_move_to(cr,p->points[k].x,p->points[k].y);
+                else cairo_line_to(cr,p->points[k].x,p->points[k].y);
+            }
             if(p->closed) cairo_close_path(cr);
         }
         if(p->fill>>24) {source(cr,p->fill);cairo_fill_preserve(cr);}

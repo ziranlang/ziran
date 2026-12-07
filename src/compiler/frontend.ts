@@ -802,7 +802,7 @@ export function compile(input: string): ZxProgram {
       for (const a of opening.attributes.properties) {
         if (ts.isJsxSpreadAttribute(a)) fail(a, "JSX spreads are unsupported");
         const key = a.name.getText() === "htmlFor" ? "for" : a.name.getText();
-        if (intrinsic && key.startsWith("on") && !["onClick", "onInput", "onChange", "onCancel"].includes(key))
+        if (intrinsic && key.startsWith("on") && !["onClick", "onKeyDown", "onInput", "onChange", "onCancel"].includes(key))
           fail(a, `unsupported UI event ${key}`);
         if (intrinsic && key === "onChange" && tag !== "select") fail(a,"onChange is currently supported on select controls");
         if (intrinsic && key === "onCancel" && tag !== "dialog") fail(a,"onCancel is supported on dialog controls");
@@ -817,13 +817,13 @@ export function compile(input: string): ZxProgram {
           const e = a.initializer.expression;
           if (
             intrinsic &&
-            (key === "onClick" || key === "onCancel") &&
+            (key === "onClick" || key === "onKeyDown" || key === "onCancel") &&
             checker
               .getTypeAtLocation(e)
               .getCallSignatures()
-              .some((sig) => sig.parameters.length)
+              .some((sig) => sig.parameters.length > (key === "onCancel" ? 0 : 1))
           )
-            fail(e, `${key} handlers must take no arguments`);
+            fail(e, `${key} handler has too many arguments`);
           if (intrinsic && (key === "onInput" || key === "onChange") &&
               checker.getTypeAtLocation(e).getCallSignatures()
                 .some(sig => sig.parameters.length !== 1))

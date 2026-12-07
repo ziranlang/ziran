@@ -314,6 +314,7 @@ static Type *builtin_result(Frontend *f, int id, Node *args, Scope *scope) {
   case 9:
   case ZX_BUILTIN_SIN:
   case ZX_BUILTIN_COS:
+  case ZX_BUILTIN_NUMBER:
   case 10:
   case 11:
   case 18:

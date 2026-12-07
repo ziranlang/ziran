@@ -15,7 +15,7 @@
     "coverage:typescript": "node tests/coverage/run.ts typescript",
     "coverage:refresh": "python3 tests/coverage/refresh.py && node tests/coverage/typescript/refresh.ts",
     "check:entity": "tsc -p apps/entity/tsconfig.json && ./ziran check apps/entity/entity.tsx",
-    "check:habits": "tsc -p apps/habits/tsconfig.json && ./ziran check apps/habits/habits.tsx"
+    "check:habits": "tsc -p apps/habits/tsconfig.json && ./ziran check apps/habits/app.tsx"
   },
   "dependencies": {
     "typescript": "6.0.3"

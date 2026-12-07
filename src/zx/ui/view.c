@@ -1,0 +1,96 @@
+#include "internal.h"
+#include <stdlib.h>
+#include <string.h>
+
+void zx_ui_update(void) {
+  for (int pass = 0;; pass++) {
+    ui_bounds_begin(&zx_ui.measurements,zx_ui.scroll_y);
+    css_viewport(zx_ui.viewport_w>0 ? zx_ui.viewport_w : zx_ui.bundle->scene.w,zx_ui.viewport_h>0 ? zx_ui.viewport_h : zx_ui.bundle->scene.h);
+    zx_ui_tree_refresh();
+    if (zx_ui.viewport_w > 0) zx_ui.bundle->scene.w = zx_ui.viewport_w;
+    if (zx_ui.viewport_h > 0) zx_ui.bundle->scene.h = zx_ui.viewport_h;
+    int focus_changed=ui_dialog_sync(&zx_ui.dialogs,zx_ui.bundle);
+    focus_changed|=ui_popover_sync(&zx_ui.popovers,&zx_ui.dialogs,zx_ui.bundle);
+    if(focus_changed) {
+      zx_ui.reveal_focus=1;
+      int index=ui_dialog_focused(&zx_ui.dialogs,zx_ui.bundle);
+      zx_ui_input_focus(-1);free(zx_ui.dropdown.id);zx_ui.dropdown.id=NULL;zx_ui.dropdown.open=0;
+      if(index>=0 && (select_tag(&zx_ui.bundle->node[index],"input") || select_tag(&zx_ui.bundle->node[index],"textarea"))) zx_ui_input_focus(index);
+      else if(index>=0 && select_tag(&zx_ui.bundle->node[index],"select")) select_focus(&zx_ui.dropdown,zx_ui.bundle,index,0);
+    }
+    bundle_layout_all(zx_ui.bundle);
+    if(zx_ui.pending_focus) {
+      for(int i=0;i<zx_ui.bundle->nnode;i++) if(!strcmp(zx_ui_node_string(&zx_ui.bundle->node[i],SEM_ID),zx_ui.pending_focus) && ui_dialog_focusable(zx_ui.bundle,i)) {
+        ui_dialog_focus(&zx_ui.dialogs,zx_ui.bundle,i,1);
+        zx_ui_input_focus(-1);free(zx_ui.dropdown.id);zx_ui.dropdown.id=NULL;zx_ui.dropdown.open=0;
+        if(select_tag(&zx_ui.bundle->node[i],"select")) select_focus(&zx_ui.dropdown,zx_ui.bundle,i,0);
+        else if(select_tag(&zx_ui.bundle->node[i],"input") || select_tag(&zx_ui.bundle->node[i],"textarea")) zx_ui_input_focus(i);
+        zx_ui.reveal_focus=1;break;
+      }
+      free(zx_ui.pending_focus);zx_ui.pending_focus=NULL;
+    }
+    const char *id = zx_ui.bundle->nrootkids ? zx_ui_node_string(&zx_ui.bundle->node[zx_ui.bundle->rootkids[0]],SEM_ID) : "";
+    if (!zx_ui.document_id || strcmp(zx_ui.document_id,id)) {
+      free(zx_ui.document_id); zx_ui.document_id = strdup(id); zx_ui.scroll_y = 0;
+      if (!zx_ui.document_id) zx_error("out of memory");
+    }
+    int bottom = 0;
+    for (int i = 0; i < zx_ui.bundle->nnode; i++) {
+      Node *node = &zx_ui.bundle->node[i];
+      if (node->y+node->h > bottom) bottom = node->y+node->h;
+    }
+    zx_ui.scroll_max = bottom > zx_ui.bundle->scene.h ? bottom-zx_ui.bundle->scene.h : 0;
+    Node *focused = zx_ui_input_node();
+    int select_index=select_focused(&zx_ui.dropdown,zx_ui.bundle);
+    int keyboard_focus=zx_ui.dialogs.keyboard ? ui_dialog_focused(&zx_ui.dialogs,zx_ui.bundle) : -1;
+    Node *reveal=focused ? focused : select_index>=0 ? &zx_ui.bundle->node[select_index] : keyboard_focus>=0 ? &zx_ui.bundle->node[keyboard_focus] : NULL;
+    int in_popover=reveal && ui_popover_owns(&zx_ui.popovers,zx_ui.bundle,(int)(reveal-zx_ui.bundle->node));
+    if (reveal && zx_ui.reveal_focus && !zx_ui.bundle->modal_root && !in_popover) {
+      if (reveal->y < zx_ui.scroll_y) zx_ui.scroll_y = reveal->y;
+      if (reveal->y+reveal->h > zx_ui.scroll_y+zx_ui.bundle->scene.h) zx_ui.scroll_y = reveal->y+reveal->h-zx_ui.bundle->scene.h;
+    }
+    int reveal_dialog=zx_ui.reveal_focus && zx_ui.bundle->modal_root && !in_popover;
+    int reveal_popover=zx_ui.reveal_focus;
+    zx_ui.reveal_focus = 0;
+    if (zx_ui.scroll_y < 0) zx_ui.scroll_y = 0;
+    if (zx_ui.scroll_y > zx_ui.scroll_max) zx_ui.scroll_y = zx_ui.scroll_max;
+    ui_dialog_layout(&zx_ui.dialogs,zx_ui.bundle,zx_ui.scroll_y,reveal_dialog);
+    ui_popover_layout(&zx_ui.popovers,&zx_ui.dialogs,zx_ui.bundle,zx_ui.scroll_y,reveal_popover);
+    int bounds_changed=ui_bounds_commit(&zx_ui.measurements,zx_ui.bundle,zx_ui.scroll_y);
+    int old_y=zx_ui.pointer.y;zx_ui.pointer.y+=zx_ui.scroll_y;
+    int states_changed=ui_pointer_sync(&zx_ui.pointer,zx_ui.bundle,ui_dialog_focused(&zx_ui.dialogs,zx_ui.bundle),zx_ui.dialogs.keyboard);
+    zx_ui.pointer.y=old_y;
+    if (!bounds_changed && !states_changed) break;
+    if (pass == 7) zx_error("measured UI layout did not settle");
+  }
+  for (int i = 0; i < zx_ui.bundle->scene.ntext; i++) {
+    AppText *item = &zx_ui.bundle->scene.text[i];item->y -= zx_ui.scroll_y;
+    if (item->clip_w > 0) item->clip_y -= zx_ui.scroll_y;
+  }
+  for (int i = 0; i < zx_ui.bundle->scene.nrect; i++) zx_ui.bundle->scene.rect[i].y -= zx_ui.scroll_y;
+  for (int i = 0; i < zx_ui.bundle->scene.nimage; i++) zx_ui.bundle->scene.image[i].y -= zx_ui.scroll_y;
+  for (int i = 0; i < zx_ui.bundle->scene.nbutton; i++) zx_ui.bundle->scene.button[i].y -= zx_ui.scroll_y;
+  for (int i = 0; i < zx_ui.bundle->nnode; i++) zx_ui.bundle->node[i].y -= zx_ui.scroll_y;
+  zx_ui_input_paint();
+  select_paint(&zx_ui.dropdown,zx_ui.bundle);
+  ui_dialog_focus_paint(&zx_ui.dialogs,zx_ui.bundle);
+  zx_ui.bundle->scene.cursor=ui_pointer_cursor(&zx_ui.pointer,zx_ui.bundle);
+  if (platform_apply(&zx_ui.bundle->scene) < 0)
+    zx_error("cannot apply UI scene");
+  platform_redraw(&zx_ui.bundle->scene);
+}
+
+void zx_ui_scroll(int pixels) {
+  if (select_scroll(&zx_ui.dropdown,pixels)) {zx_ui_update();return;}
+  if (ui_popover_scroll(&zx_ui.popovers,zx_ui.bundle,zx_ui.pointer.x,zx_ui.pointer.y,pixels)) {zx_ui_update();return;}
+  if (ui_dialog_scroll(&zx_ui.dialogs,pixels)) {zx_ui_update();return;}
+  double next = (double)zx_ui.scroll_y+pixels;
+  zx_ui.scroll_y = next < 0 ? 0 : next > zx_ui.scroll_max ? zx_ui.scroll_max : (int)next;
+  zx_ui_update();
+}
+
+void zx_ui_resize(int width, int height) {
+  if (width <= 0 || height <= 0 || (width == zx_ui.viewport_w && height == zx_ui.viewport_h)) return;
+  zx_ui.viewport_w = width; zx_ui.viewport_h = height; zx_ui.reveal_focus = 1;
+  zx_ui_update();
+}

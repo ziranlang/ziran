@@ -1,0 +1,137 @@
+#include "internal.h"
+#include <math.h>
+#include <stdarg.h>
+#include <stdlib.h>
+#include <string.h>
+
+ZxUiState zx_ui = {.editor_preferred_x = -1};
+
+void bundle_fatal(const char *fmt, ...) {
+  va_list ap;
+  va_start(ap, fmt);
+  fputs("ziran UI: ", stderr);
+  vfprintf(stderr, fmt, ap);
+  va_end(ap);
+  fputc('\n', stderr);
+  exit(1);
+}
+
+Bundle *bundle_active(void) { return zx_ui.bundle; }
+
+int bundle_eval(Bundle *b, const unsigned char *code, int length) {
+  (void)b;
+  (void)code;
+  (void)length;
+  zx_error("UI host received obsolete expression bytecode");
+}
+
+void bundle_run_handler(Bundle *b, int event, int arg) {
+  (void)b;
+  (void)arg;
+  for (int i = 0; i < zx_ui.bundle->nnode; i++)
+    if (zx_ui.bundle->node[i].event == event && (!ui_dialog_allows(zx_ui.bundle,i) || zx_ui_node_flag(&zx_ui.bundle->node[i],SEM_DISABLED) || zx_ui_node_flag(&zx_ui.bundle->node[i],SEM_ARIA_DISABLED))) return;
+  if (event >= 0 && (size_t)event < zx_ui.events.heap->length)
+    zx_call(zx_ui.runtime, zx_ui.events.heap->items[event], NULL, 0);
+}
+
+static ZxValue ui_viewport(ZxRuntime *r) {
+  ZxValue keys[] = {zx_utf8(r,"width"),zx_utf8(r,"height")};
+  ZxValue values[] = {zx_number(zx_ui.viewport_w > 0 ? zx_ui.viewport_w : zx_ui.bundle->scene.w),
+                     zx_number(zx_ui.viewport_h > 0 ? zx_ui.viewport_h : zx_ui.bundle->scene.h)};
+  return zx_object(r,keys,values,2);
+}
+
+static ZxValue ui_bounds(ZxRuntime *r, const char *id) {
+  UiBox box;
+  if (!ui_bounds_read(&zx_ui.measurements,id,&box)) return zx_void();
+  ZxValue keys[] = {zx_utf8(r,"x"),zx_utf8(r,"y"),zx_utf8(r,"width"),zx_utf8(r,"height")};
+  ZxValue values[] = {zx_number(box.x),zx_number(box.y),zx_number(box.width),zx_number(box.height)};
+  return zx_object(r,keys,values,4);
+}
+
+static void ui_focus(ZxRuntime *r,const char *id) {
+  (void)r;
+  free(zx_ui.pending_focus);zx_ui.pending_focus=strdup(id);
+  if(!zx_ui.pending_focus) zx_error("cannot allocate focus request");
+}
+
+void zx_ui_open(ZxRuntime *r) {
+  css_reset();zx_ui.stylesheet_count=0;
+  zx_ui.runtime = r;
+  zx_ui.bundle = calloc(1, sizeof *zx_ui.bundle);
+  if (!zx_ui.bundle)
+    zx_error("out of memory");
+  r->viewport = ui_viewport;
+  r->bounds = ui_bounds;
+  r->focus = ui_focus;
+  zx_ui_tree_refresh();
+  if (!platform_open(&zx_ui.bundle->scene))
+    zx_error("cannot open UI platform");
+  zx_ui_update();
+}
+
+int zx_ui_frames_pending(void) {return zx_ui.bundle && zx_frames_pending(&zx_ui.frames,zx_ui.bundle);}
+
+int zx_ui_frame(double time) {
+  if(!zx_ui_frames_pending()) return 0;
+  if(!zx_frames_call(&zx_ui.frames,zx_ui.bundle,zx_ui.runtime,zx_ui.events,time)) return 0;
+  zx_ui_update();return 1;
+}
+
+void zx_ui_close(void) {
+  platform_close();
+  select_dispose(&zx_ui.dropdown);
+  choice_dispose(&zx_ui.choices);
+  range_dispose(&zx_ui.ranges);
+  ui_popover_dispose(&zx_ui.popovers);
+  ui_dialog_dispose(&zx_ui.dialogs);
+  ui_pointer_dispose(&zx_ui.pointer);
+  zx_frames_dispose(&zx_ui.frames);
+  css_reset();zx_ui.stylesheet_count=0;
+  zx_ui_input_focus(-1);
+  zx_ui_tree_clear();
+  free(zx_ui.bundle);
+  zx_ui.bundle = NULL;
+  zx_ui.runtime->viewport = NULL;
+  zx_ui.runtime->bounds = NULL;
+  zx_ui.runtime->focus = NULL;
+  free(zx_ui.pending_focus);zx_ui.pending_focus=NULL;
+  ui_bounds_dispose(&zx_ui.measurements);
+  zx_ui.runtime = NULL;
+  free(zx_ui.paste_target); zx_ui.paste_target = NULL;
+  free(zx_ui.editor_display); zx_ui.editor_display = NULL;
+  free(zx_ui.document_id); zx_ui.document_id = NULL;
+  zx_ui.scroll_y = zx_ui.scroll_max = zx_ui.viewport_w = zx_ui.viewport_h = zx_ui.reveal_focus = 0;
+}
+
+int zx_ui_run(ZxRuntime *r) {
+  zx_ui_open(r);
+  double next_frame=0;
+  for (;;) {
+    int x = 0, y = 0;
+    unsigned long key = 0;
+    int timeout=1000;
+    if(zx_ui_frames_pending()) timeout=(int)fmax(0,fmin(17,ceil(next_frame-zx_frame_clock())));
+    int event = platform_poll(timeout, &x, &y, &key, NULL, 0);
+    if (event & PlatformQuit) break;
+    if (event & PlatformResize) zx_ui_resize(x,y);
+    if (event & PlatformExpose) platform_redraw(&zx_ui.bundle->scene);
+    if (event & PlatformKey) zx_ui_key(key,platform_text_input());
+    if (event & PlatformScroll) zx_ui_scroll(y);
+    if (event & PlatformClick && !zx_ui_pointer_down(x,y)) zx_ui_click(x,y);
+    if (event & PlatformMove) zx_ui_pointer_move(x,y);
+    if (event & PlatformRelease) zx_ui_pointer_up(x,y,0);
+    if (event & PlatformLeave) zx_ui_pointer_leave();
+    if (event & PlatformPaste) {
+      if (zx_ui.focused_input && zx_ui.paste_target && !strcmp(zx_ui.focused_input,zx_ui.paste_target)) {
+        if (*platform_clipboard_text()) zx_ui_input_insert(platform_clipboard_text());
+        zx_ui_update();
+      }
+      free(zx_ui.paste_target); zx_ui.paste_target = NULL;
+    }
+    double now=zx_frame_clock();
+    if(zx_ui_frames_pending() && now>=next_frame) {zx_ui_frame(now);next_frame=now+1000.0/60;}
+  }
+  zx_ui_close();
+  return 0;
+}

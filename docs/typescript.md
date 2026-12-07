@@ -38,6 +38,10 @@ are available for reuse through the ZX image and the C embedding API.
 - String templates, indexing, `length`, `charAt`, `charCodeAt`, `slice`,
   `indexOf`, `includes` and primitive `toString`.
 - Array indexing, `length`, `push`, `map`; record field reads/writes.
+- `Number` for primitive values: decimal/exponent and unsigned binary/octal/hex
+  strings, Unicode whitespace, signed zero, NaN and infinity. Numeric separators
+  and invalid string grammar yield NaN. Object-to-primitive conversion is not
+  implemented.
 - `String`, `String.fromCharCode`, `typeof`, `Array.isArray`, `Object.keys`
   for record objects, `Date.now`, `Math.floor/ceil/trunc/abs/sqrt/min/max/sin/cos`.
 - `JSON.parse` and `JSON.stringify` for JSON values without revivers/replacers.

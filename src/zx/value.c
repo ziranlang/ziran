@@ -399,6 +399,8 @@ ZxValue zx_unary(ZxRuntime *r, unsigned op, ZxValue v) {
   if (op == 3) return zx_number(signed32(~uint32(v.number)));
   return zx_number(op == 1 ? -v.number : v.number);
 }
+ZxValue zx_builtin_number(ZxRuntime *, const ZxValue *, size_t);
+
 static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args,
                             size_t n) {
   if (id == 0) {
@@ -434,6 +436,8 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args,
       zx_error("String needs one argument");
     return zx_text(r, args[0]);
   }
+  if (id == ZX_BUILTIN_NUMBER)
+    return zx_builtin_number(r, args, n);
   if (id == 3) {
     if (n)
       zx_error("today takes no arguments");

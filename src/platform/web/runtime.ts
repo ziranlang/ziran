@@ -61,7 +61,7 @@ export class Runtime {
     });
   }
   builtin(id) {
-    if (!Number.isInteger(id) || id < 0 || id >= 32)
+    if (!Number.isInteger(id) || id < 0 || id >= 33)
       throw Error("invalid builtin");
     if (this.builtins[id]) return this.builtins[id];
     const fn: any = (...args) => {
@@ -164,6 +164,10 @@ export class Runtime {
           if (!this.focus) throw Error("focus host is unavailable");
           this.focus(args[0]);
           return undefined;
+        case 32:
+          if (!args.length) return 0;
+          if (typeof args[0] === "function" || typeof args[0] === "object" && args[0] !== null) throw Error("Number requires a primitive value");
+          return Number(args[0]);
         case 30:
         case 31:
           if(args.length!==1 || typeof args[0]!=="number") throw Error("trigonometry requires one number");

@@ -641,6 +641,7 @@ export function mount(runtime, container = document.body) {
     }
     let style = value.tag === "img" ? "width:100px;height:60px;" : "";
     let inlineStyle="";
+    let inputIndeterminate:boolean|undefined;
     let inputValue:unknown;
     const cssNames = {bg:"background",padding:"padding",margin:"margin",width:"width",height:"height",gap:"gap",color:"color"};
     const css = new Set(["font-size","display","flex-direction","justify-content","align-items","flex-grow","border-radius","border","border-color","font-weight","font-style","font-family","min-width","max-width","flex-shrink","cursor","outline","outline-offset"]);
@@ -736,6 +737,8 @@ export function mount(runtime, container = document.body) {
         const input=element as HTMLInputElement;
         if(!valueDefaults.has(element)) {input.defaultValue=String(v);valueDefaults.add(element);}
         attributes.add("value");
+      } else if(name==="indeterminate") {
+        inputIndeterminate=!!v;
       } else if (name === "value") {
         if (value.tag === "select") continue;
         if (value.tag === "option") {element.setAttribute("value",String(v));attributes.add("value");continue;}
@@ -772,6 +775,7 @@ export function mount(runtime, container = document.body) {
       const input=element as HTMLInputElement;
       if(input.value!==String(inputValue)) input.value=String(inputValue);
     }
+    if(element instanceof HTMLInputElement) element.indeterminate=inputIndeterminate??false;
     // Options must exist before a controlled select value can be resolved.
     if (value.tag === "select") {
       const selected = evaluate(props.value);

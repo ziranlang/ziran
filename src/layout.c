@@ -789,19 +789,22 @@ static int layout_node(Bundle *b, int idx, int x, int y, int avail,
         if(choice) {
             int iw=limit_width(st,(st->flags&STYLE_WIDTH)?bw:20,avail);
             int ih=limit_height(st,fixed_h?fixed_h:20);
-            int checked=select_flag(n,SEM_CHECKED);
+            int checked=select_flag(n,SEM_CHECKED),mixed=choice==1 && n->indeterminate;
             unsigned long accent=(st->flags&STYLE_ACCENT)?st->accent:color;
             int corner=choice==2?(iw<ih?iw:ih)/2:radius;
             add_rect(b,bx,by,iw,ih,(st->flags&STYLE_BG)?st->bg:STYLE_TRANSPARENT,corner,
-                border?border:2,checked?accent:border_color);
+                border?border:2,(checked||mixed)?accent:border_color);
             if(checked && choice==2) {
                 int inset=(iw<ih?iw:ih)/4;
                 add_rect(b,bx+inset,by+inset,iw-2*inset,ih-2*inset,accent,corner,0,0);
-            } else if(checked) {
+            } else if(checked || mixed) {
                 add_rect(b,bx,by,iw,ih,accent,corner,0,0);
                 unsigned long mark=color;
                 if(mark==accent) mark=(((accent>>16)&255)+((accent>>8)&255)+(accent&255))>384?0:0xffffff;
-                add_text(b,bx+(iw-16)/2,by+(ih-platform_text_height(font,16,70,0))/2,16,font,70,0,mark,"✓");
+                if(mixed) {
+                    int inset=iw/4,height=ih/8;if(height<2) height=ih<2?ih:2;
+                    add_rect(b,bx+inset,by+(ih-height)/2,iw-2*inset,height,mark,0,0,0);
+                } else add_text(b,bx+(iw-16)/2,by+(ih-platform_text_height(font,16,70,0))/2,16,font,70,0,mark,"✓");
             }
             n->x=bx;n->y=by;n->w=iw;n->h=ih;
             add_button(b,bx,by,iw,ih,0,NULL,0,idx,6,0,size,font,weight,italic,corner,0,0);

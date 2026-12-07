@@ -127,7 +127,8 @@ validation, accessibility names and data belong to the app or component.
 | --- | --- |
 | `button` | Default, `mui-filled`, `mui-outlined`, `mui-text`, `mui-tonal`, `mui-icon-button`; `mui-small` / `mui-large`; hover, pressed, disabled and keyboard focus |
 | `input`, `textarea`, `select` | Outlined default, `mui-field-filled`, `mui-field-error`; hover, focused, disabled and keyboard focus |
-| Checkbox and radio | Actual `input type="checkbox"` / `type="radio"`, checked/disabled/focus states, semantic accent color |
+| Checkbox | Separately imported `Checkbox` from `mui/checkbox`; real input, checked/indeterminate/disabled/focus states and an associated label |
+| Radio group | Separately imported `RadioGroup` from `mui/radio-group`; real named inputs, controlled selection, disabled choices, arrow navigation and one Tab stop |
 | Switch | Separately imported `Switch` from `mui/switch`; controlled state, disabled and keyboard activation |
 | Slider | Separately imported `Slider` from `mui/slider`; actual range input, live changes, final commits, decimal steps, disabled and keyboard states |
 | Linear progress | Separately imported `LinearProgress` from `mui/linear-progress`; determinate, buffered, indeterminate and reverse/query motion, custom ranges and semantic tones |
@@ -165,6 +166,48 @@ a string. Native controls support click, associated labels, Space activation,
 and arrow navigation within a named radio group. Controlled `checked` values
 come from app state; `defaultChecked` initializes persistent uncontrolled state.
 Disabled choices do not activate.
+
+`Checkbox` includes its visible label and supports controlled `checked` or
+uncontrolled `defaultChecked`. Its independent `indeterminate` binding displays
+a dash and exposes a mixed accessibility state without changing its boolean
+checkedness. Activation requests the opposite checkedness; update the app's
+mixed binding when the selection changes. It does not introduce a third form
+value. The browser sets the actual DOM property, not an invented HTML attribute.
+Native checkbox selectors support `:indeterminate`; the radio-group and native
+HTML progress meanings of that selector remain unimplemented.
+
+```tsx
+import { Checkbox } from "../../modules/mui/checkbox";
+
+<Checkbox id="all" label={()=>"All tasks"}
+  checked={()=>first.value && second.value}
+  indeterminate={()=>first.value!==second.value}
+  onChange={value=>{first.value=value;second.value=value;}}/>;
+```
+
+`RadioGroup` takes items with stable unique `{id,label,disabled?}` values, a
+selected-ID binding and an `onChange` callback. Its visible labels activate
+real named radio inputs. Arrows skip disabled choices and wrap; only the selected
+enabled choice enters the Tab sequence. If there is no enabled selection, the
+first enabled choice enters it. `row` changes the layout; `disabled` disables the
+whole group. The group ID supplies its form name unless `name` is specified.
+`required` marks the group and its controls; native form validation/submission
+remain separate, incomplete HTML features.
+
+```tsx
+import { RadioGroup } from "../../modules/mui/radio-group";
+
+<RadioGroup id="frequency" label={()=>"Frequency"} row value={()=>frequency.value}
+  items={()=>[{id:"daily",label:"Daily"},{id:"weekly",label:"Weekly"}]}
+  onChange={value=>{frequency.value=value;}}/>;
+```
+
+Both modules accept `className` for semantic tones, disabled bindings and
+`required`. Checkbox also accepts `name` and a string form `value`.
+Android 36+ exposes partial checked state directly; earlier supported platforms
+publish the same checked-state extra read by current AndroidX accessibility
+services. Actual announcements depend on the installed service and have not
+been verified on the unavailable Moto.
 
 `Slider` uses the shared `input type="range"` implementation. Pointer capture
 keeps a drag active outside the track. Arrow keys adjust one step; Home/End select
@@ -369,7 +412,8 @@ elevation and component surfaces; `layout.css` owns responsive layout.
 `index.ts` embeds those resources once. `theme.ts`, `colors.ts` and `progress.ts`
 are headless helpers; `switch.tsx`, `slider.tsx`, `tabs.tsx`, `menu.tsx`,
 `linear-progress.tsx`, `circular-progress.tsx` and `accordion.tsx` are
-separately imported components.
+separately imported components. `checkbox.tsx` and `radio-group.tsx` provide the
+corresponding labelled selection controls.
 
 Run the interactive [showcase](../../examples/mui/main.tsx):
 

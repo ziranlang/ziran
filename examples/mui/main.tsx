@@ -1,5 +1,7 @@
 import { signal } from "ziran";
 import { createTheme } from "../../modules/mui/theme";
+import { Checkbox } from "../../modules/mui/checkbox";
+import { RadioGroup } from "../../modules/mui/radio-group";
 import { Switch } from "../../modules/mui/switch";
 import { LinearProgress } from "../../modules/mui/linear-progress";
 import { CircularProgress } from "../../modules/mui/circular-progress";
@@ -17,6 +19,7 @@ const checked = signal(true);
 const inputChecked = signal(true);
 const choice = signal("first");
 const switched = signal(false);
+const firstTask=signal(true),secondTask=signal(false),delivery=signal("daily");
 const branded = signal(false);
 const progress = signal(37.5);
 const loading=signal(false);
@@ -123,6 +126,16 @@ export default <window title="Material UI" w={960} h={800} bg="#fafafa">
         onChange={value=>{tab.value=value;}}/>
       <TabPanel tabs="mui-preview" value="first" selected={()=>tab.value}><p>First preview</p></TabPanel>
       <TabPanel tabs="mui-preview" value="second" selected={()=>tab.value}><p>Second preview</p></TabPanel>
+      <div className="mui-stack">
+        <Checkbox id="mui-select-all" label={()=>"All tasks"}
+          checked={()=>firstTask.value && secondTask.value} indeterminate={()=>firstTask.value!==secondTask.value}
+          onChange={value=>{firstTask.value=value;secondTask.value=value;}}/>
+        <Checkbox id="mui-task-first" label={()=>"First task"} checked={()=>firstTask.value} onChange={value=>{firstTask.value=value;}}/>
+        <Checkbox id="mui-task-second" label={()=>"Second task"} checked={()=>secondTask.value} onChange={value=>{secondTask.value=value;}}/>
+        <RadioGroup id="mui-delivery" label={()=>"Delivery frequency"} row value={()=>delivery.value}
+          items={()=>[{id:"daily",label:"Daily"},{id:"weekly",label:"Weekly"},{id:"never",label:"Never",disabled:true}]}
+          onChange={value=>{delivery.value=value;}}/>
+      </div>
     </section>
     <section className="mui-card mui-stack demo-section">
       <h2 className="mui-h6">Progress and disclosure</h2>

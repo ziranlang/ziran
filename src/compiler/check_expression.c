@@ -61,6 +61,7 @@ static void pattern(Check *c, Node *n, Type *t) {
     }
 }
 static Type *function(Check *c, Node *n, Type *expected) {
+  expected=check_without(c->frontend,check_without(c->frontend,expected,ZX_VOID),ZX_NULL);
   Type *t = frontend_infer(c->frontend, n->scope, n);
   if (n->flags & F_CHECKED)
     return t;

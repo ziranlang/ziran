@@ -346,6 +346,9 @@ static void build_inner(ZxValue *root, Node *parent, int depth, const CssNode *c
     for(int i=0;i<node->nsem;i++) if(node->sem[i].key==SEM_CHECKED) {node->sem[i].type=SEM_BOOL;node->sem[i].int_value=value;found=1;}
     if(!found) sem(node,SEM_CHECKED,zx_boolean(value));
     if(value) control_state|=CSS_CHECKED;
+    if(choice==1 && zx_truth(evaluate(get(props,"indeterminate")))) {
+      node->indeterminate=1;control_state|=CSS_INDETERMINATE;
+    }
   } else if(zx_truth(evaluate(get(props,"checked")))) control_state|=CSS_CHECKED;
   char *css_inline=zx_css_inline(runtime,props);
   CssNode css_node = {.tag=tag_name,.id=css_id,.classes=classes,.parent=css_parent,.state=control_state,.inline_style=css_inline};

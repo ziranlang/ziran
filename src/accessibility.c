@@ -253,6 +253,10 @@ static void fill_node(Bundle *b, A11yNode *out, const Node *src) {
         sem_bool(b, src, SEM_DISABLED, 0)) out->flags |= A11Y_DISABLED;
     if (sem_bool(b, src, SEM_ARIA_CHECKED, 0) ||
         sem_bool(b, src, SEM_CHECKED, 0)) out->flags |= A11Y_CHECKED;
+    const char *checked_text=sem_str(src,SEM_ARIA_CHECKED);
+    if((src->indeterminate || (checked_text && !strcmp(checked_text,"mixed"))) &&
+       (!strcmp(out->role,"checkbox") || !strcmp(out->role,"menuitemcheckbox")))
+        out->flags=(out->flags&~A11Y_CHECKED)|A11Y_MIXED;
     if (sem_bool(b, src, SEM_ARIA_EXPANDED, 0)) out->flags |= A11Y_EXPANDED;
     if (sem_exists(src, SEM_ARIA_EXPANDED)) out->flags |= A11Y_EXPANDABLE;
     if (sem_bool(b, src, SEM_ARIA_SELECTED, 0)) out->flags |= A11Y_SELECTED;

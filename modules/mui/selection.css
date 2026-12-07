@@ -6,7 +6,7 @@
   accent-color: var(--mui-tone); cursor: pointer;
 }
 :where(.mui) input[type="radio"] { border-radius: 10px; }
-:where(.mui) input[type="checkbox"]:checked, :where(.mui) input[type="radio"]:checked { border-color: var(--mui-tone); }
+:where(.mui) input[type="checkbox"]:checked, :where(.mui) input[type="checkbox"]:indeterminate, :where(.mui) input[type="radio"]:checked { border-color: var(--mui-tone); }
 :where(.mui) input[type="checkbox"]:disabled, :where(.mui) input[type="radio"]:disabled {
   accent-color: var(--mui-on-disabled); border-color: var(--mui-on-disabled); background: transparent; color: var(--mui-surface);
 }
@@ -29,3 +29,7 @@
 :where(.mui) button.mui-switch[aria-checked="true"]:enabled:hover { background: var(--mui-tone-hover); }
 :where(.mui) button.mui-switch:disabled { background: var(--mui-disabled); }
 :where(.mui) button.mui-switch:disabled .mui-switch-thumb { background: var(--mui-on-disabled); }
+
+.mui-radio-group { display: flex; flex-direction: column; gap: 8px; }
+.mui-radio-group-row { flex-direction: row; gap: 16px; }
+.mui-choice-disabled { color: var(--mui-text-disabled); cursor: default; }

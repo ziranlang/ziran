@@ -221,7 +221,11 @@ import "./css.css";
 - `min-width`, `max-width`: `px` or `%` in the checked UI host
 - `background` / `background-color`, `color`: `#rgb`, `#rrggbb`,
   `rgb(r, g, b)`, or `none`/`transparent` for background
-- `font-size`: `px`
+- `font-size`: `px` or `rem`; numeric `font-weight`, `line-height`,
+  `letter-spacing` and left/center/right `text-align`
+- `min-height`, `max-height`: pixel/rem lengths
+- `box-shadow`: up to three outer layers, with blur, spread and alpha colors
+- `@media`: min/max viewport width and height in CSS pixels
 - `border`: width and color; also `border-width`, `border-color`,
   `border-radius`
 - `box-sizing`: `border-box`
@@ -229,7 +233,7 @@ import "./css.css";
 
 Unknown or invalid declarations are ignored. The native engine implements a
 subset of each property; the [coverage suite](../tests/coverage/README.md)
-records measured behavior. The optional [Material theme](../modules/material/README.md)
+records measured behavior. The optional [Material theme](../modules/mui/README.md)
 uses this shared engine without adding theme dependencies to core execution.
 
 ```css

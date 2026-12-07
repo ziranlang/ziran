@@ -132,6 +132,7 @@ static int add_rect(Bundle *b, int x, int y, int w, int h, unsigned long color,
 
     if (b->scene.nrect >= MAX_RECT) bundle_fatal("too many rectangles");
     r = &b->scene.rect[b->scene.nrect++];
+    memset(r,0,sizeof *r);
     r->x = x;
     r->y = y;
     r->w = w;
@@ -153,6 +154,7 @@ static void add_button(Bundle *b, int x, int y, int w, int h,
 
     if (b->scene.nbutton >= MAX_BUTTON) bundle_fatal("too many buttons");
     btn = &b->scene.button[b->scene.nbutton++];
+    memset(btn,0,sizeof *btn);
     btn->owner = b;
     btn->x = x;
     btn->y = y;
@@ -270,59 +272,34 @@ static void compose_scene(Bundle *parent, Bundle *child, int ox, int oy) {
     }
 }
 
+static int line_height(const Style *s,int size,int font,int weight,int italic) {
+    if((s->flags&STYLE_LINE_HEIGHT) && s->line_height>=0)
+        return (int)lroundf(s->line_height*(s->line_height_relative?size:1));
+    return platform_text_height(font,size,weight,italic)+2;
+}
+static int limit_height(const Style *s,int height) {
+    if((s->flags&STYLE_MAX_HEIGHT) && height>s->max_height) height=s->max_height;
+    if((s->flags&STYLE_MIN_HEIGHT) && height<s->min_height) height=s->min_height;
+    return height;
+}
 static int wrap_text(Bundle *b, int x, int y, int width, int size, int font,
                      int weight, int italic, unsigned long color,
-                     const char *para) {
-    char line[160];
-    int ll = 0;
-    int lh = platform_text_height(font, size, weight, italic) + 2;
-    const char *s = para;
-
-    while (*s) {
-        char word[160];
-        int wl = 0;
-        const char *ws;
-
-        while (*s == ' ') s++;
-        if (!*s) break;
-        ws = s;
-        while (*s && *s != ' ') s++;
-        wl = (int)(s - ws);
-        if (wl >= (int)sizeof word) bundle_fatal("word too long");
-        memcpy(word, ws, (size_t)wl);
-        word[wl] = 0;
-
-        if (ll == 0) {
-            memcpy(line, word, (size_t)wl + 1);
-            ll = wl;
-        } else {
-            char cand[160];
-            int cl = 0;
-
-            memcpy(cand, line, (size_t)ll);
-            cl = ll;
-            if (cl >= (int)sizeof cand - 1) bundle_fatal("line too long");
-            cand[cl++] = ' ';
-            if (cl + wl >= (int)sizeof cand) bundle_fatal("line too long");
-            memcpy(cand + cl, word, (size_t)wl);
-            cl += wl;
-            cand[cl] = 0;
-            if (platform_text_width(font, size, weight, italic, cand) > width) {
-                append_line(b, x, y, size, font, weight, italic, color, line, ll);
-                y += lh;
-                memcpy(line, word, (size_t)wl + 1);
-                ll = wl;
-            } else {
-                memcpy(line, cand, (size_t)cl + 1);
-                ll = cl;
-            }
+                     const char *para,const Style *style) {
+    TextFont f={font,size,weight,italic,style->letter_spacing};
+    TextLayout layout;text_layout_init(&layout,para,width,1,f);
+    int height=line_height(style,size,font,weight,italic);
+    int inset=(height-platform_text_height(font,size,weight,italic))/2;
+    for(size_t i=0;i<layout.count;i++) {
+        TextLine line=layout.lines[i];int dx=0;
+        if(style->text_align) {
+            int spare=width-text_layout_width(&layout,line.start,line.end);
+            dx=style->text_align==1?spare/2:spare;
         }
+        append_line(b,x+dx,y+inset,size,font,weight,italic,color,para+line.start,(int)(line.end-line.start));
+        b->scene.text[b->scene.ntext-1].letter_spacing=f.spacing;
+        y+=height;
     }
-    if (ll > 0) {
-        append_line(b, x, y, size, font, weight, italic, color, line, ll);
-        y += lh;
-    }
-    return y;
+    text_layout_dispose(&layout);return y;
 }
 
 static Mark scene_mark(const Bundle *b) {
@@ -429,7 +406,7 @@ static int preferred_width(Bundle *b, int idx, int available, int size,
     if (kind == ELEM_IMG) return limit_width(st,n->child ? n->child->scene.w : 100,available)+margins;
     char text[1024];
     format_node(b, n, text, sizeof text);
-    int width = platform_text_width(font, size, weight, italic, text);
+    int width = text_font_width((TextFont){font,size,weight,italic,st->letter_spacing}, text);
     int row = (st->flags & STYLE_DISPLAY) && st->display == STYLE_DISPLAY_FLEX
         && st->direction != FLEX_COLUMN;
     int children = 0, count = 0;
@@ -788,9 +765,7 @@ static int layout_node(Bundle *b, int idx, int x, int y, int avail,
     }
     if (kind == ELEM_INPUT) {
         int iw = limit_width(st,(st->flags & STYLE_WIDTH) ? bw : 140,avail);
-        int ih = fixed_h ? fixed_h
-                         : platform_text_height(font, size, weight, italic)
-                               + pt + pb;
+        int ih = limit_height(st,fixed_h ? fixed_h : line_height(st,size,font,weight,italic)+pt+pb);
         char para[256];
         const SemAttr *val = NULL;
         n->value_slot = -1;
@@ -804,6 +779,7 @@ static int layout_node(Bundle *b, int idx, int x, int y, int avail,
             n->value_slot = -1;
         add_rect(b, bx, by, iw, ih, (st->flags & STYLE_BG) ? st->bg : 0x222222,
                  radius, border, border_color);
+        b->scene.rect[b->scene.nrect-1].shadows=st->shadows;
         int first_text = b->scene.ntext;
         if (n->select_prepared) {
             int text_y=by+(ih-platform_text_height(font,size,weight,italic))/2;
@@ -820,8 +796,8 @@ static int layout_node(Bundle *b, int idx, int x, int y, int avail,
                 if (n->sem[i].key == SEM_PLACEHOLDER && n->sem[i].type == SEM_STRING) value = n->sem[i].str;
             if (*value && !strcmp(elem_names[n->tag-1],"textarea")) {
                 TextLayout text;
-                text_layout_init(&text,value,iw-pl-pr,1,(TextFont){font,size,weight,italic});
-                int line_height = platform_text_height(font,size,weight,italic);
+                text_layout_init(&text,value,iw-pl-pr,1,(TextFont){font,size,weight,italic,st->letter_spacing});
+                int line_height = (st->flags&STYLE_LINE_HEIGHT) && st->line_height>=0 ? (int)lroundf(st->line_height*(st->line_height_relative?size:1)) : platform_text_height(font,size,weight,italic);
                 for (size_t i = 0; i < text.count && (int)i*line_height < ih-pt-pb; i++) {
                     TextLine line = text.lines[i];
                     append_line(b,cx,cy+(int)i*line_height,size,font,weight,italic,color,
@@ -842,6 +818,7 @@ static int layout_node(Bundle *b, int idx, int x, int y, int avail,
         }
         for (int i = first_text; i < b->scene.ntext; i++) {
             AppText *line = &b->scene.text[i];
+            line->letter_spacing=st->letter_spacing;
             if (n->select_prepared && i==first_text) continue;
             line->clip_x = bx+1; line->clip_y = by+1;
             line->clip_w = iw > 2 ? iw-2 : 1; line->clip_h = ih > 2 ? ih-2 : 1;
@@ -867,10 +844,8 @@ static int layout_node(Bundle *b, int idx, int x, int y, int avail,
         if (b->scene.nbutton >= MAX_BUTTON) bundle_fatal("too many buttons");
         label = b->btnpool[b->scene.nbutton];
         format_node(b, n, label, sizeof b->btnpool[0]);
-        tw = platform_text_width(font, size, weight, italic, label);
-        bh = fixed_h ? fixed_h
-                     : platform_text_height(font, size, weight, italic)
-                           + pt + pb;
+        tw = text_font_width((TextFont){font,size,weight,italic,st->letter_spacing},label);
+        bh = limit_height(st,fixed_h ? fixed_h : line_height(st,size,font,weight,italic)+pt+pb);
         bwidth = limit_width(st,(st->flags & STYLE_WIDTH) ? bw : tw + pl + pr,avail);
         n->x = bx;
         n->y = by;
@@ -884,6 +859,8 @@ static int layout_node(Bundle *b, int idx, int x, int y, int avail,
                        border_color);
         }
         b->scene.button[b->scene.nbutton - 1].foreground = color;
+        b->scene.button[b->scene.nbutton - 1].letter_spacing=st->letter_spacing;
+        b->scene.button[b->scene.nbutton - 1].shadows=st->shadows;
         int visual_children = 0;
         for (int i = 0; i < n->nkids; i++)
             if (node_visible(b, n->kids[i]) && elem_kind(b->node[n->kids[i]].tag) != ELEM_INLINE)
@@ -899,10 +876,12 @@ static int layout_node(Bundle *b, int idx, int x, int y, int avail,
         return by + bh + mb;
     }
 
-    if ((st->flags & STYLE_BG) && st->bg)
-        bgrect = add_rect(b, bx, by, bw, 0, st->bg, radius, border, border_color);
+    if (((st->flags & STYLE_BG) && st->bg!=STYLE_TRANSPARENT) || st->shadows.count)
+        bgrect = add_rect(b, bx, by, bw, 0, (st->flags&STYLE_BG)?st->bg:STYLE_TRANSPARENT, radius, border, border_color);
     else if (border)
-        bgrect = add_rect(b, bx, by, bw, 0, 0, radius, border, border_color);
+        bgrect = add_rect(b, bx, by, bw, 0, STYLE_TRANSPARENT, radius, border, border_color);
+
+    if(bgrect>=0) b->scene.rect[bgrect].shadows=st->shadows;
 
     if ((st->flags & STYLE_DISPLAY) && st->display == STYLE_DISPLAY_FLEX) {
         if (st->direction == FLEX_COLUMN)
@@ -911,6 +890,7 @@ static int layout_node(Bundle *b, int idx, int x, int y, int avail,
         else
             flex_row(b, n, st, bx, by, bw, cw, cy, color, size, font,
                      weight, italic, fixed_h);
+        n->h=limit_height(st,n->h);
         if (bgrect >= 0) b->scene.rect[bgrect].h = n->h;
         register_gestures(b, n);
         return by + n->h + mb;
@@ -937,6 +917,7 @@ static int layout_node(Bundle *b, int idx, int x, int y, int avail,
         n->w = bw;
         n->h = fixed_h ? fixed_h : (maxbottom - by + pb);
         if (n->h < 0) n->h = 0;
+        n->h=limit_height(st,n->h);
         if (bgrect >= 0) b->scene.rect[bgrect].h = n->h;
         register_gestures(b, n);
         return by + n->h + mb;
@@ -947,7 +928,7 @@ static int layout_node(Bundle *b, int idx, int x, int y, int avail,
         format_node(b, n, para, sizeof para);
         if (*para)
             cy = wrap_text(b, cx, cy, cw, size, font, weight, italic, color,
-                           para);
+                           para,st);
     }
     for (int i = 0; i < n->nkids; i++)
         cy = layout_node(b, n->kids[i], cx, cy, cw, color, size,
@@ -957,6 +938,7 @@ static int layout_node(Bundle *b, int idx, int x, int y, int avail,
     n->y = by;
     n->w = bw;
     n->h = fixed_h ? fixed_h : (cy - by + pb);
+    n->h=limit_height(st,n->h);
     if (n->h < 0) n->h = 0;
     if (bgrect >= 0) b->scene.rect[bgrect].h = n->h;
     register_gestures(b, n);

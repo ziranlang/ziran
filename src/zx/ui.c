@@ -335,9 +335,12 @@ static void build_inner(ZxValue *root, Node *parent, int depth, const CssNode *c
   if(!strcmp(tag_name,"button") || !strcmp(tag_name,"input") || !strcmp(tag_name,"textarea") || !strcmp(tag_name,"select"))
     control_state |= zx_truth(evaluate(get(props,"disabled"))) ? CSS_DISABLED : CSS_ENABLED;
   if(zx_truth(evaluate(get(props,"checked")))) control_state|=CSS_CHECKED;
-  CssNode css_node = {.tag=tag_name,.id=css_id,.classes=classes,.parent=css_parent,.state=control_state};
+  ZxValue inline_prop=evaluate(get(props,"style"));
+  char *css_inline=inline_prop.type==ZX_VOID ? NULL : text(inline_prop);
+  CssNode css_node = {.tag=tag_name,.id=css_id,.classes=classes,.parent=css_parent,.state=control_state,.inline_style=css_inline};
   css_compute(&css_node, &active->style[node->style_id]);
   style(&active->style[node->style_id], props);
+  css_node.computed=&active->style[node->style_id];
   semantics(node, props);
   if (!strcmp(tags[node->tag - 1], "img")) {
     ZxValue source = evaluate(get(props,"src"));
@@ -423,6 +426,7 @@ static void build_inner(ZxValue *root, Node *parent, int depth, const CssNode *c
   build(get(value, "children"), node, depth + 1, &css_node);
   free(css_id);
   free(classes);
+  free(css_inline);
   /* The shared painter consumes inline text on its enclosing block. */
   static const int kinds[] = {
 #define X(n, k, m, p, s) k,
@@ -557,7 +561,7 @@ static void input_insert(const char *typed) {
 static void input_layout(TextLayout *layout) {
   AppEditor *view = &active->scene.editor;
   text_layout_init(layout,editor.value,view->w-view->padding_left-view->padding_right,view->multiline,
-      (TextFont){view->font,view->size,view->weight,view->italic});
+      (TextFont){view->font,view->size,view->weight,view->italic,view->letter_spacing});
 }
 static void input_key(unsigned long key, const char *typed) {
   unsigned modifiers = platform_modifiers();
@@ -614,6 +618,8 @@ static void input_metrics(AppEditor *view, const AppButton *button, const Node *
   Style *style = &active->style[node->style_id];
   view->x=button->x; view->y=button->y; view->w=button->w; view->h=button->h;
   view->font=button->font; view->size=button->size; view->weight=button->weight; view->italic=button->italic;
+  view->letter_spacing=style->letter_spacing;
+  view->line_height=(style->flags&STYLE_LINE_HEIGHT) && style->line_height>=0 ? (int)lroundf(style->line_height*(style->line_height_relative?view->size:1)) : platform_text_height(view->font,view->size,view->weight,view->italic);
   view->multiline = !strcmp(tags[node->tag-1],"textarea");
   view->padding_top = style->flags & STYLE_PADDING ? style->padding[0] : 4;
   view->padding_right = style->flags & STYLE_PADDING ? style->padding[1] : 4;
@@ -632,8 +638,8 @@ static void input_position(const AppButton *button, int x, int y, int extend) {
   char *masked = password ? text_input_mask(editor.value) : NULL;
   TextLayout layout;
   text_layout_init(&layout,masked ? masked : editor.value,view->w-view->padding_left-view->padding_right,
-      view->multiline,(TextFont){view->font,view->size,view->weight,view->italic});
-  int height = platform_text_height(view->font,view->size,view->weight,view->italic);
+      view->multiline,(TextFont){view->font,view->size,view->weight,view->italic,view->letter_spacing});
+  int height = view->line_height>0 ? view->line_height : 1;
   int row = view->multiline ? (y-button->y-view->padding_top+editor_scroll_y)/height : 0;
   if (row < 0) row = 0;
   size_t best = text_layout_hit(&layout,(size_t)row,x-button->x-view->padding_left+editor_scroll,&editor_upstream);
@@ -649,6 +655,7 @@ static void input_position(const AppButton *button, int x, int y, int extend) {
 void zx_ui_update(void) {
   for (int pass = 0;; pass++) {
     ui_bounds_begin(&measurements,scroll_y);
+    css_viewport(viewport_w>0 ? viewport_w : active->scene.w,viewport_h>0 ? viewport_h : active->scene.h);
     refresh();
     if (viewport_w > 0) active->scene.w = viewport_w;
     if (viewport_h > 0) active->scene.h = viewport_h;
@@ -733,11 +740,11 @@ void zx_ui_update(void) {
       int space = view->w-view->padding_left-view->padding_right;
       if (space<1) space=1;
       text_layout_init(&layout,view->text,space,view->multiline,
-          (TextFont){view->font,view->size,view->weight,view->italic});
+          (TextFont){view->font,view->size,view->weight,view->italic,view->letter_spacing});
       size_t row = text_layout_row(&layout,view->cursor,editor_upstream);
       int caret = text_layout_width(&layout,layout.lines[row].start,view->cursor);
       if (view->multiline) {
-        int height=platform_text_height(view->font,view->size,view->weight,view->italic);
+        int height=view->line_height>0 ? view->line_height : 1;
         int available=view->h-view->padding_top-view->padding_bottom;
         if (available<height) available=height;
         int top=(int)row*height;

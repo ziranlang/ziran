@@ -296,7 +296,7 @@ static int apply_prop(const char *prop, const char *value, Style *style,
                strcasecmp(p, "background-color") == 0) {
         u32 c;
         if (strcasecmp(v, "none") == 0 || strcasecmp(v, "transparent") == 0) {
-            style->bg = 0;
+            style->bg = STYLE_TRANSPARENT;
             style->flags |= STYLE_BG;
         } else {
             if (!parse_color_value(v, &c)) goto bad;
@@ -318,15 +318,16 @@ static int apply_prop(const char *prop, const char *value, Style *style,
         css_font_family(style, v);
     } else if (strcasecmp(p, "font-weight") == 0) {
         if (strcmp(v, "bold") == 0) {
-            style->weight = 1;
+            style->weight = 70;
             style->flags |= STYLE_WEIGHT;
         } else if (strcmp(v, "normal") == 0) {
-            style->weight = 0;
+            style->weight = 40;
             style->flags |= STYLE_WEIGHT;
         } else {
-            int n = atoi(v);
-            if (n < 100 || n > 900) goto bad;
-            style->weight = n >= 600 ? 1 : 0;
+            char *end;
+            long n = strtol(v, &end, 10);
+            if (*end || n < 100 || n > 900) goto bad;
+            style->weight = n / 10;
             style->flags |= STYLE_WEIGHT;
         }
     } else if (strcasecmp(p, "font-style") == 0) {
@@ -375,6 +376,13 @@ static int apply_prop(const char *prop, const char *value, Style *style,
         if(!parse_length(v,&mode,&n,0,1) || n<0) goto bad;
         if(p[1]=='i') {style->min_width=(short)n;style->min_width_mode=(unsigned char)mode;style->flags|=STYLE_MIN_WIDTH;}
         else {style->max_width=(short)n;style->max_width_mode=(unsigned char)mode;style->flags|=STYLE_MAX_WIDTH;}
+    } else if(!strcasecmp(p,"min-height") || !strcasecmp(p,"max-height")) {
+        int mode,n;if(!parse_length(v,&mode,&n,0,0) || n<0) goto bad;
+        if(p[1]=='i') {style->min_height=(short)n;style->flags|=STYLE_MIN_HEIGHT;}
+        else {style->max_height=(short)n;style->flags|=STYLE_MAX_HEIGHT;}
+    } else if(!strcasecmp(p,"box-shadow")) {
+        if(!css_shadows(v,&style->shadows)) goto bad;
+        style->flags|=STYLE_SHADOW;
     } else if(strcasecmp(p,"cursor")==0) {
         if(!strcmp(v,"auto") || !strcmp(v,"default")) style->cursor=CURSOR_AUTO;
         else if(!strcmp(v,"pointer")) style->cursor=CURSOR_POINTER;
@@ -463,7 +471,7 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     } else if (strcasecmp(p, "box-sizing") == 0) {
         if (strcasecmp(v, "border-box") != 0) goto bad;
     } else {
-        return 0;
+        return css_text_property(p, v, style);
     }
     return 1;
 bad:

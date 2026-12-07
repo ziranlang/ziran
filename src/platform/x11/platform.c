@@ -17,6 +17,9 @@
 #include "svg.h"
 #include "text_field.h"
 #include "frame.h"
+#include "shadows.h"
+#include "../../ui/text_layout.h"
+#include <math.h>
 #include "../../ui/text_input.h"
 
 #include <X11/cursorfont.h>
@@ -120,7 +123,7 @@ fc_resolve_family(const char *want, int size, int weight, int italic,
     if (!pat) return 0;
     FcPatternAddString(pat, FC_FAMILY, (const FcChar8 *)want);
     FcPatternAddDouble(pat, FC_PIXEL_SIZE, (double)size);
-    if (weight) FcPatternAddInteger(pat, FC_WEIGHT, FC_WEIGHT_BOLD);
+    FcPatternAddInteger(pat, FC_WEIGHT, FcWeightFromOpenType(weight==1?700:weight>=10?weight*10:400));
     if (italic) FcPatternAddInteger(pat, FC_SLANT, FC_SLANT_ITALIC);
     FcConfigSubstitute(NULL, pat, FcMatchPattern);
     FcDefaultSubstitute(pat);
@@ -147,6 +150,8 @@ resolve_font(int stack, int size, int weight, int italic)
     int scr = DefaultScreen(x11.d);
     XftFont *f = NULL;
     int slot;
+    int fc_weight=FcWeightFromOpenType(weight==1?700:weight>=10?weight*10:400);
+    char weight_pattern[32];snprintf(weight_pattern,sizeof weight_pattern,":weight=%d",fc_weight);
 
     for (int i = 0; i < x11.nxfont; i++)
         if (x11.xfont_stack[i] == stack && x11.xfont_size[i] == size &&
@@ -159,13 +164,13 @@ resolve_font(int stack, int size, int weight, int italic)
             const char *want = x11.fontstacks[stack][fam];
             if (is_generic_family(want)) {
                 snprintf(pat, sizeof pat, "%s:pixelsize=%d%s%s", want, size,
-                         weight ? ":weight=200" : "",
+                         weight_pattern,
                          italic ? ":slant=100" : "");
                 f = XftFontOpenName(x11.d, scr, pat);
             } else if (fc_resolve_family(want, size, weight, italic,
                                          resolved, sizeof resolved)) {
                 snprintf(pat, sizeof pat, "%s:pixelsize=%d%s%s", resolved, size,
-                         weight ? ":weight=200" : "",
+                         weight_pattern,
                          italic ? ":slant=100" : "");
                 f = XftFontOpenName(x11.d, scr, pat);
             }
@@ -173,7 +178,7 @@ resolve_font(int stack, int size, int weight, int italic)
     }
     if (!f) {
         snprintf(pat, sizeof pat, "sans-serif:pixelsize=%d%s%s", size,
-                 weight ? ":weight=200" : "",
+                 weight_pattern,
                  italic ? ":slant=100" : "");
         f = XftFontOpenName(x11.d, scr, pat);
     }
@@ -446,6 +451,16 @@ stroke_round(int x, int y, int w, int h, int radius, int line)
               x + w - 1, y + h - r - 1);
 }
 
+static void draw_label(XftFont *font,unsigned long color,int x,int baseline,const char *text,float spacing) {
+    if(!spacing) {XftDrawStringUtf8(x11.draw,xft_color(color),font,x,baseline,(const FcChar8 *)text,(int)strlen(text));return;}
+    int advance=0,count=0;
+    while(*text) {
+        int n=1;while(text[n] && ((unsigned char)text[n]&0xc0)==0x80) n++;
+        XftDrawStringUtf8(x11.draw,xft_color(color),font,x+advance+(int)lroundf(count*spacing),baseline,(const FcChar8 *)text,n);
+        XGlyphInfo ext;XftTextExtentsUtf8(x11.d,font,(const FcChar8 *)text,n,&ext);
+        advance+=ext.xOff;count++;text+=n;
+    }
+}
 void
 platform_redraw(const App *a)
 {
@@ -467,7 +482,8 @@ platform_redraw(const App *a)
         }
         else if (command.kind == PaintRect) {
             const AppRect *r = &a->rect[i];
-            if (x11.rects[i]) {
+            x11_shadows_draw(x11.d,XftDrawPicture(x11.draw),&r->shadows,r->x,r->y,r->w,r->h,r->radius,damage);
+            if (r->color!=STYLE_TRANSPARENT) {
                 XSetForeground(x11.d, x11.gc, x11.rects[i]);
                 fill_round(r->x, r->y, r->w, r->h, r->radius);
             }
@@ -492,17 +508,16 @@ platform_redraw(const App *a)
             }
             XftFont *f = resolve_font(a->text[i].font, a->text[i].size,
                                       a->text[i].weight, a->text[i].italic);
-            XftDrawStringUtf8(x11.draw, xft_color(a->text[i].color), f,
-                              a->text[i].x, a->text[i].y + f->ascent,
-                              (const FcChar8 *)value,(int)strlen(value));
+            draw_label(f,line->color,line->x,line->y+f->ascent,value,line->letter_spacing);
             if (line->clip_w > 0) XftDrawSetClipRectangles(x11.draw,0,0,&clip,1);
             free(masked);
         }
         else if (command.kind == PaintButton) {
             const AppButton *b = &a->button[i];
             XftFont *f = resolve_font(b->font, b->size, b->weight, b->italic);
+            x11_shadows_draw(x11.d,XftDrawPicture(x11.draw),&b->shadows,b->x,b->y,b->w,b->h,b->radius,damage);
             XSetForeground(x11.d, x11.gc, x11.buttons[i]);
-            fill_round(b->x, b->y, b->w, b->h, b->radius);
+            if(b->color!=STYLE_TRANSPARENT) fill_round(b->x, b->y, b->w, b->h, b->radius);
             if (b->border) {
                 XSetForeground(x11.d, x11.gc, x11.button_borders[i]);
                 stroke_round(b->x, b->y, b->w, b->h, b->radius, b->border);
@@ -512,12 +527,10 @@ platform_redraw(const App *a)
                 int tw;
                 XftTextExtentsUtf8(x11.d, f, (const FcChar8 *)b->label,
                                    (int)strlen(b->label), &ext);
-                tw = ext.xOff;
+                tw = text_font_width((TextFont){b->font,b->size,b->weight,b->italic,b->letter_spacing},b->label);
                 int tx = b->x + (b->w - tw) / 2;
                 int ty = b->y + (b->h + f->ascent - f->descent) / 2;
-                XftDrawStringUtf8(x11.draw, xft_color(b->foreground), f, tx, ty,
-                                  (const FcChar8 *)b->label,
-                                  (int)strlen(b->label));
+                draw_label(f,b->foreground,tx,ty,b->label,b->letter_spacing);
             }
         }
         else if (command.kind == PaintImage) {
@@ -651,6 +664,7 @@ platform_close(void)
     if (!x11.d) return;
     x11_clipboard_close();
     if (close_images) close_images(x11.d);
+    x11_shadows_close(x11.d);
     free(x11.committed_text);
     for (int i = 0; i < x11.nxfont; i++)
         if (x11.xfonts[i]) XftFontClose(x11.d, x11.xfonts[i]);

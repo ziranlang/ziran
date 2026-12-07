@@ -1,6 +1,9 @@
 #ifndef BUNDLE_FORMAT_H
 #define BUNDLE_FORMAT_H
 
+/* Distinguish transparent backgrounds from opaque RGB black. */
+#define STYLE_TRANSPARENT 0x1000000UL
+
 #define ZX_IMAGE_EXTENSION "zx"
 #define ZX_APP_MAGIC "ZX01"
 #define ZX_APP_VERSION 5
@@ -144,6 +147,12 @@ enum {
     STYLE_SHRINK = 1 << 22,
     STYLE_OUTLINE = 1 << 23,
     STYLE_OUTLINE_OFFSET = 1 << 24,
+    STYLE_LINE_HEIGHT = 1u << 25,
+    STYLE_LETTER_SPACING = 1u << 26,
+    STYLE_TEXT_ALIGN = 1u << 27,
+    STYLE_SHADOW = 1u << 28,
+    STYLE_MIN_HEIGHT = 1u << 29,
+    STYLE_MAX_HEIGHT = 1u << 30,
 };
 
 enum {CURSOR_AUTO, CURSOR_POINTER, CURSOR_TEXT, CURSOR_COL_RESIZE, CURSOR_NOT_ALLOWED};
@@ -181,6 +190,13 @@ enum {
     ALIGN_STRETCH = 3,
 };
 
+/* Three CSS shadow layers: ARGB is used only for shadow compositing. */
+typedef struct {
+    short x, y, blur, spread;
+    unsigned int color;
+} BoxShadow;
+typedef struct { unsigned char count; BoxShadow layers[3]; } BoxShadows;
+
 typedef struct {
     short margin[4];
     short padding[4];
@@ -208,6 +224,10 @@ typedef struct {
     unsigned long outline_color;
     unsigned char radius;
     unsigned char border;
+    float line_height, letter_spacing;
+    unsigned char line_height_relative, text_align;
+    short min_height, max_height;
+    BoxShadows shadows;
 } Style;
 
 enum {

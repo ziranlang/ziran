@@ -37,8 +37,7 @@ public final class ZxActivity extends Activity {
     static { System.loadLibrary("ziran"); }
     private native void nativeStart(AssetManager assets, String directory);
     private native void nativeStop();
-    private native int nativeBackground();
-    private native void nativeDraw(Canvas canvas);
+    private native void nativeDraw(Canvas canvas, boolean fresh);
     private native void nativeClick(int x, int y, int modifiers);
     private native boolean nativePointer(int kind,int x,int y,int modifiers);
     private native boolean nativeKey(int key,String text,int modifiers,boolean editing);
@@ -77,6 +76,8 @@ public final class ZxActivity extends Activity {
 
     @Override protected void onDestroy() {
         if (started) { started = false; nativeStop(); }
+        if (view != null) view.frame.close();
+        shadows.close();
         for (int i = 0; i < images.size(); i++) images.valueAt(i).recycle();
         images.clear();
         super.onDestroy();
@@ -119,12 +120,30 @@ public final class ZxActivity extends Activity {
         });
     }
 
+    private final Shadows shadows = new Shadows();
+    private final SparseArray<Typeface> fonts = new SparseArray<>();
     private void font(int size, int weight, int italic) {
         paint.setTextSize(size);
-        paint.setTypeface(Typeface.create("sans-serif", (weight != 0 ? Typeface.BOLD : 0)
-                | (italic != 0 ? Typeface.ITALIC : 0)));
+        paint.setLetterSpacing(0);
+        int actual = weight == 1 ? 700 : weight >= 10 ? weight * 10 : 400;
+        int key = actual * 2 + (italic != 0 ? 1 : 0);
+        Typeface typeface = fonts.get(key);
+        if (typeface == null) {
+            if (android.os.Build.VERSION.SDK_INT >= 28)
+                typeface = Typeface.create(Typeface.create("sans-serif", Typeface.NORMAL), actual, italic != 0);
+            else {
+                String family = actual <= 200 ? "sans-serif-thin" : actual <= 300 ? "sans-serif-light"
+                        : actual == 500 ? "sans-serif-medium" : actual >= 800 ? "sans-serif-black" : "sans-serif";
+                typeface = Typeface.create(family, (actual >= 600 ? Typeface.BOLD : 0) | (italic != 0 ? Typeface.ITALIC : 0));
+            }
+            fonts.put(key, typeface);
+        }
+        paint.setTypeface(typeface);
     }
     public void drawBackdrop(Canvas canvas,int alpha) {canvas.drawColor(alpha << 24);}
+    public void beginFrame(Canvas canvas, int x, int y, int w, int h, int background, boolean full) {
+        view.frame.begin(canvas, x, y, w, h, background, full);
+    }
     public int measure(String text, int size, int weight, int italic) {
         font(size, weight, italic);
         return (int)Math.ceil(paint.measureText(text));
@@ -134,12 +153,16 @@ public final class ZxActivity extends Activity {
         Paint.FontMetrics metrics = paint.getFontMetrics();
         return (int)Math.ceil(metrics.descent - metrics.ascent);
     }
+    public void drawShadow(Canvas canvas, int x, int y, int w, int h, int radius,
+            int dx, int dy, int blur, int spread, int color) {
+        shadows.draw(canvas,x,y,w,h,radius,dx,dy,blur,spread,color);
+    }
     public void drawBox(Canvas canvas, int x, int y, int w, int h, int color,
                         int radius, int border, int borderColor) {
         RectF bounds = new RectF(x, y, x + w, y + h);
         paint.setColor(0xff000000 | color);
         paint.setStyle(Paint.Style.FILL);
-        canvas.drawRoundRect(bounds, radius, radius, paint);
+        if (color != 0x01000000) canvas.drawRoundRect(bounds, radius, radius, paint);
         if (border > 0) {
             paint.setColor(0xff000000 | borderColor);
             paint.setStyle(Paint.Style.STROKE);
@@ -151,16 +174,17 @@ public final class ZxActivity extends Activity {
         }
     }
     public void drawLabel(Canvas canvas, String text, int x, int y, int size,
-                          int color, int weight, int italic) {
+                          int color, int weight, int italic, float spacing) {
         font(size, weight, italic);
         paint.setColor(0xff000000 | color);
+        paint.setLetterSpacing(size > 0 ? spacing/size : 0);
         canvas.drawText(text, x, y - paint.getFontMetrics().ascent, paint);
     }
     public void drawClippedLabel(Canvas canvas, String text, int x, int y, int size,
-            int color, int weight, int italic, int clipX, int clipY, int clipW, int clipH) {
+            int color, int weight, int italic, int clipX, int clipY, int clipW, int clipH, float spacing) {
         int saved = canvas.save();
         if (clipW > 0) canvas.clipRect(clipX,clipY,clipX+clipW,clipY+clipH);
-        drawLabel(canvas,text,x,y,size,color,weight,italic);
+        drawLabel(canvas,text,x,y,size,color,weight,italic,spacing);
         canvas.restoreToCount(saved);
     }
 
@@ -256,7 +280,8 @@ public final class ZxActivity extends Activity {
         }
         updating = true;
         editor.setTextColor(0xff000000 | Integer.parseInt(input[15]));
-        editor.setBackgroundColor(0xff000000 | Integer.parseInt(input[16]));
+        int background=Integer.parseInt(input[16]);
+        editor.setBackgroundColor(background==0x01000000?Color.TRANSPARENT:0xff000000|background);
         int kind = inputType(input[2]);
         if (input[11].equals("1")) kind = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE;
         if (input[12].equals("numeric")) kind = InputType.TYPE_CLASS_NUMBER;
@@ -283,7 +308,14 @@ public final class ZxActivity extends Activity {
             editor.setSelection(changed ? input[1].length() : Math.max(0, Math.min(cursor, input[1].length())));
         }
         editor.setHint(input[3]);
-        editor.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Integer.parseInt(input[17]) * scale);
+        int size=Integer.parseInt(input[17]);
+        font(size,Integer.parseInt(input[22]),Integer.parseInt(input[23]));
+        editor.setTypeface(paint.getTypeface());
+        editor.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size * scale);
+        editor.setIncludeFontPadding(false);
+        editor.setLetterSpacing(size>0?Float.parseFloat(input[24])/size:0);
+        Paint.FontMetrics metrics=editor.getPaint().getFontMetrics();
+        editor.setLineSpacing(Integer.parseInt(input[25])*scale-(metrics.descent-metrics.ascent),1);
         editor.setPadding(Math.round(Integer.parseInt(input[21])*scale),Math.round(Integer.parseInt(input[18])*scale),
             Math.round(Integer.parseInt(input[19])*scale),Math.round(Integer.parseInt(input[20])*scale));
         editor.setGravity(android.view.Gravity.START | (input[11].equals("1") ? android.view.Gravity.TOP : android.view.Gravity.CENTER_VERTICAL));
@@ -305,6 +337,8 @@ public final class ZxActivity extends Activity {
     }
 
     private final class SceneView extends View {
+        private final SceneFrame frame = new SceneFrame();
+        private final SceneFrame.Renderer renderer = (canvas, fresh) -> nativeDraw(canvas, fresh);
         SceneView() { super(ZxActivity.this); setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES); }
         private final AccessibilityNodeProvider provider = new AccessibilityNodeProvider() {
             @Override public AccessibilityNodeInfo createAccessibilityNodeInfo(int id) {
@@ -366,12 +400,7 @@ public final class ZxActivity extends Activity {
         @Override protected void onSizeChanged(int w, int h, int oldw, int oldh) { requestFrame(); }
         @Override protected void onDraw(Canvas canvas) {
             if (!started) return;
-            canvas.drawColor(0xff000000 | nativeBackground());
-            canvas.save();
-            canvas.translate(offsetX, offsetY);
-            canvas.scale(scale, scale);
-            nativeDraw(canvas);
-            canvas.restore();
+            frame.draw(canvas, getWidth(), getHeight(), scale, renderer);
         }
         @Override public boolean onTouchEvent(MotionEvent event) {
             if (!started) return false;

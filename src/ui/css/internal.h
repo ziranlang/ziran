@@ -8,14 +8,14 @@
 typedef unsigned int u32;
 
 #define CSS_MAX_RULES 512
-#define CSS_MAX_VARS 64
+#define CSS_MAX_VARS 256
 #define CSS_MAX_FILE (64 * 1024)
 #define CSS_MAX_SELECTOR 512
 #define CSS_MAX_DECLS 4096
 #define CSS_MAX_MATCH 512
 #define CSS_MAX_COMPOUND 32
 #define CSS_MAX_POOL (256 * 1024)
-typedef struct {char text[96];int child;} Compound;
+typedef struct {char text[256];int child;} Compound;
 
 static inline char *trim(char *s) {
     char *e;
@@ -33,6 +33,9 @@ void css_declarations(const char *,Style *,const char *);
 void css_variables_reset(void);
 void css_variable(const char *,const char *);
 void css_cache_clear(void);
+int css_text_property(const char *,const char *,Style *);
+int css_shadows(const char *,BoxShadows *);
+int css_media_matches(const char *,int,int);
 int css_cache_get(const CssNode *,Style *);
 void css_cache_put(const Style *);
 #endif

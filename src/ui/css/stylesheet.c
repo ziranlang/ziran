@@ -12,6 +12,7 @@ typedef struct {
     const char *s;
     int i;
     int line;
+    char media[256];
 } CP;
 
 typedef struct {
@@ -19,11 +20,13 @@ typedef struct {
     char decls[CSS_MAX_DECLS];
     int decl_len;
     int order;
+    char media[256];
 } Rule;
 
 static Rule rules[CSS_MAX_RULES];
 static int nrules;
 static int vars_ready;
+static int viewport_width=1000,viewport_height=760;
 static const CssNode *inline_node;
 
 static void css_die(CP *p, const char *fmt, ...) {
@@ -136,7 +139,7 @@ static Rule *add_rule(CP *p, const char *selector) {
             if (*q == ':') {
                 const char *name=q+1,*end=name;
                 while(isalnum((unsigned char)*end) || *end=='-') end++;
-                if(!css_pseudo(name,(size_t)(end-name)) && !((end-name)==4 && !strncmp(name,"root",4)))
+                if(!css_pseudo(name,(size_t)(end-name)) && !((end-name)==4 && !strncmp(name,"root",4)) && !((end-name)==5 && !strncmp(name,"where",5)))
                     css_die(p,"unsupported pseudo-class in '%s'",s);
             }
         }
@@ -145,6 +148,7 @@ static Rule *add_rule(CP *p, const char *selector) {
     r = &rules[nrules];
     memset(r, 0, sizeof *r);
     r->order = nrules++;
+    snprintf(r->media,sizeof r->media,"%s",p->media);
     copy_selector(p, r->selector, trim(buf));
     return r;
 }
@@ -225,7 +229,7 @@ static void combine_selector(CP *p, const char *parent, const char *child,
 
 static void parse_block(CP *p, const char *selector);
 
-static void parse_sheet(CP *p) {
+static void parse_sheet(CP *p,int nested) {
     for (;;) {
         char sel[CSS_MAX_SELECTOR];
         int kind;
@@ -233,14 +237,21 @@ static void parse_sheet(CP *p) {
 
         read_chunk(p, sel, sizeof sel, &kind);
 
-        if (kind == 0) return;
+        if (kind == 0) {if(nested) css_die(p,"unterminated media rule");return;}
         s = trim(sel);
+        if(kind=='}' && !*s && nested) return;
         if (!*s) {
             if (kind == ';') continue;
             css_die(p, "unexpected '%c'", kind);
         }
         if (kind != '{') css_die(p, "expected '{' after selector");
-        if (*s == '@') css_die(p, "media/import at-rules are not supported");
+        if (*s == '@') {
+            if(strncmp(s,"@media ",7) || *p->media) css_die(p,"unsupported at-rule or nested media condition");
+            const char *query=s+7;
+            if(strlen(query)>=sizeof p->media || css_media_matches(query,viewport_width,viewport_height)<0)
+                css_die(p,"unsupported media condition: %s",query);
+            strcpy(p->media,query);parse_sheet(p,1);p->media[0]=0;continue;
+        }
         parse_block(p, s);
     }
 }
@@ -276,8 +287,8 @@ void css_reset(void) {
 
 void css_add_text(const char *text) {
     css_cache_clear();vars_ready=0;
-    CP p = {"embedded stylesheet", text, 0, 1};
-    parse_sheet(&p);
+    CP p = {.path="embedded stylesheet",.s=text,.line=1};
+    parse_sheet(&p,0);
 }
 
 void css_add_file(const char *path) {
@@ -310,15 +321,20 @@ void css_add_file(const char *path) {
     p.path = path;
     p.s = buf;
     p.line = 1;
-    parse_sheet(&p);
+    parse_sheet(&p,0);
     free(buf);
 }
 
+void css_viewport(int width,int height) {
+    if(width==viewport_width && height==viewport_height) return;
+    viewport_width=width;viewport_height=height;vars_ready=0;css_cache_clear();
+}
+static int active_rule(const Rule *rule) {return !*rule->media || css_media_matches(rule->media,viewport_width,viewport_height)>0;}
 static void collect_vars(void) {
     css_variables_reset();
     vars_ready = 1;
     for (int i = 0; i < nrules; i++) {
-        if(strcmp(trim(rules[i].selector),":root")) continue;
+        if(!active_rule(&rules[i]) || strcmp(trim(rules[i].selector),":root")) continue;
         char decls[CSS_MAX_DECLS];
         char *save1;
 
@@ -353,7 +369,7 @@ static int matching(const CssNode *node,Match *matches) {
 
     for (int i = 0; i < nrules; i++) {
         int spec = 0;
-        if (!css_match(rules[i].selector, node, &spec)) continue;
+        if (!active_rule(&rules[i]) || !css_match(rules[i].selector, node, &spec)) continue;
         if (nm >= CSS_MAX_MATCH) {
             fprintf(stderr, "css: too many matching rules\n");
             exit(1);
@@ -375,6 +391,15 @@ static int matching(const CssNode *node,Match *matches) {
     }
     return nm;
 }
+static void inline_variables(const char *text) {
+    if(!text) return;
+    char declarations[CSS_MAX_DECLS],*save=NULL;
+    snprintf(declarations,sizeof declarations,"%s",text);
+    for(char *decl=strtok_r(declarations,";",&save);decl;decl=strtok_r(NULL,";",&save)) {
+        char *colon=strchr(decl,':');if(!colon) continue;*colon=0;char *name=trim(decl);
+        if(name[0]=='-' && name[1]=='-') css_variable(name,trim(colon+1));
+    }
+}
 static void node_variables(const CssNode *node) {
     Match matches[CSS_MAX_MATCH];int count=matching(node,matches);
     for(int i=0;i<count;i++) {
@@ -393,19 +418,27 @@ static void scoped_variables(const CssNode *node) {
         if(count==128) css_die(NULL,"CSS ancestry too deep");
         path[count++]=node;node=node->parent;
     }
-    while(count) node_variables(path[--count]);
+    while(count) {const CssNode *at=path[--count];node_variables(at);inline_variables(at->inline_style);}
 }
 void css_compute(const CssNode *node,Style *style) {
     inline_node=node;
     if(css_cache_get(node,style)) {vars_ready=0;return;}
     collect_vars();scoped_variables(node);
     memset(style,0,sizeof *style);
+    if(node->parent && node->parent->computed) {
+        const Style *parent=node->parent->computed;
+        style->flags=parent->flags&(STYLE_LINE_HEIGHT|STYLE_LETTER_SPACING|STYLE_TEXT_ALIGN);
+        style->line_height=parent->line_height;style->line_height_relative=parent->line_height_relative;
+        style->letter_spacing=parent->letter_spacing;style->text_align=parent->text_align;
+    }
     Match matches[CSS_MAX_MATCH];int count=matching(node,matches);
     for(int i=0;i<count;i++) css_declarations(rules[matches[i].rule].decls,style,rules[matches[i].rule].selector);
+    if(node->inline_style) css_declarations(node->inline_style,style,"inline style");
     css_cache_put(style);
 }
 
 void css_apply_inline(const char *text, Style *style) {
     if(!vars_ready && strstr(text,"var(")) {collect_vars();if(inline_node) scoped_variables(inline_node);}
+    inline_variables(text);
     css_declarations(text, style, "inline style");
 }

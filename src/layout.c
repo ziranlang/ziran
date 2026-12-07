@@ -8,6 +8,7 @@
 #include "elements.h"
 #include "platform.h"
 #include "ui/text_layout.h"
+#include "ui/svg.h"
 
 static const unsigned char elem_kinds[] = {
 #define X(n, k, m, p, s) k,
@@ -723,6 +724,12 @@ static int layout_node(Bundle *b, int idx, int x, int y, int avail,
         n->h = 1;
         return by + 1 + mb;
     }
+    if (kind == ELEM_SVG) {
+        n->x=bx;n->y=by;n->w=bw;n->h=fixed_h?fixed_h:150;
+        svg_layout(b,idx,bx,by,n->w,n->h,color);
+        return by+n->h+mb;
+    }
+    if (kind == ELEM_SHAPE) bundle_fatal("SVG shape outside svg");
     if (kind == ELEM_IMG && n->child) {
         Bundle *child = n->child;
         int iw = (st->flags & STYLE_WIDTH) ? bw : child->scene.w;

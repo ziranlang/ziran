@@ -50,6 +50,7 @@ typedef struct {
     const char *embed_instance;
     struct Bundle *child;
     AppImage image;
+    struct SvgNode *svg;
     char *option_label, *option_value;
     int select_prepared, select_choice, select_open, select_visible, select_disabled;
     int dialog_open, cancel_event;

@@ -6,6 +6,19 @@ export const root = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   "../..",
 );
+/* Inspect ordinary JSX calls, including those in imported ZX modules. */
+export function usesElement(program,tag:string): boolean {
+  return program.view>=0 && program.functions.some(fn=>{
+    const definitions=new Map<number,number[]>();
+    return fn.code.some(op=>{
+      if(op[0]===OP.CALL && op.length===6) {
+        const callee=definitions.get(op[2]),name=definitions.get(op[3]);
+        if(callee?.[0]===OP.BUILTIN && callee[2]===4 && name?.[0]===OP.STRING && program.strings[name[2]]===tag) return true;
+      }
+      definitions.set(op[1],op);return false;
+    });
+  });
+}
 export const bodies = {
   UNDEFINED: "R(a[0])=zx_void();",
   NUMBER:
@@ -112,12 +125,14 @@ export function emitC(program) {
   text += "};\n";
   if (program.view >= 0) text += "int zx_ui_run(ZxRuntime *);\nvoid zx_data_prepare(ZxRuntime *);\n";
   if (images) text += "void x11_images_prepare(void);\n";
+  if (usesElement(program,"svg")) text += "void x11_svg_prepare(void);\n";
   text += "void zx_host_prepare(ZxRuntime *);\nint main(void){ZxRuntime r={0};zx_load(&r,image,sizeof image);zx_host_prepare(&r);\n";
   program.functions.forEach(
     (_, i) => (text += `r.program.functions[${i}].native=fn_${i};\n`),
   );
   if (program.view >= 0) text += "zx_data_prepare(&r);";
   if (images) text += "x11_images_prepare();";
+  if (usesElement(program,"svg")) text += "x11_svg_prepare();";
   text += "zx_start(&r);";
   if (program.view >= 0) text += "zx_ui_run(&r);";
   text += "zx_dispose(&r);return 0;}\n";

@@ -13,6 +13,8 @@ enum {
     ELEM_ROW,
     ELEM_CELL,
     ELEM_EACH,
+    ELEM_SVG,
+    ELEM_SHAPE,
 };
 
 /*
@@ -144,6 +146,13 @@ enum {
     X(ul, ELEM_BLOCK, 8, 0, 0) \
     X(var, ELEM_INLINE, 0, 0, 0) \
     X(video, ELEM_IMG, 0, 0, 0) \
-    X(wbr, ELEM_INLINE, 0, 0, 0)
+    X(wbr, ELEM_INLINE, 0, 0, 0) \
+    X(svg, ELEM_SVG, 0, 0, 0) \
+    X(line, ELEM_SHAPE, 0, 0, 0) \
+    X(rect, ELEM_SHAPE, 0, 0, 0) \
+    X(circle, ELEM_SHAPE, 0, 0, 0) \
+    X(polyline, ELEM_SHAPE, 0, 0, 0) \
+    X(polygon, ELEM_SHAPE, 0, 0, 0) \
+    X(g, ELEM_SHAPE, 0, 0, 0)
 
 #endif

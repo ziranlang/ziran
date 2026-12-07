@@ -180,6 +180,10 @@ public final class ZxActivity extends Activity {
         canvas.drawBitmap(image,new Rect(sx,sy,sx+sw,sy+sh),new RectF(x,y,x+w,y+h),imagePaint);
     }
 
+    public void drawSvg(Canvas canvas,float[] geometry,int[] styles,int x,int y,int width,int height) {
+        SvgRenderer.draw(canvas,geometry,styles,x,y,width,height);
+    }
+
     private void updateTransform() {
         scale = getResources().getDisplayMetrics().density;
         offsetX = 0;

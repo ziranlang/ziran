@@ -9,6 +9,7 @@
 #include "../../accessibility.h"
 #include "../../platform.h"
 #include "../../ui/text_input.h"
+#include "svg.h"
 
 static ZxRuntime machine;
 static JNIEnv *jni;
@@ -16,7 +17,7 @@ static jobject activity;
 static jclass activity_class;
 static const App *scene;
 static jmethodID measure, height, invalidate, box, label, clipped_label;
-static jmethodID register_image, draw_image;
+static jmethodID register_image, draw_image, draw_svg;
 static jmethodID backdrop;
 static unsigned char *loaded_images;
 void zx_data_prepare(ZxRuntime *);
@@ -72,6 +73,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStart(JNIEnv *env, jo
     clipped_label = (*env)->GetMethodID(env, activity_class, "drawClippedLabel", "(Landroid/graphics/Canvas;Ljava/lang/String;IIIIIIIIII)V");
     register_image = (*env)->GetMethodID(env, activity_class, "registerImage", "(I[B)V");
     draw_image = (*env)->GetMethodID(env, activity_class, "drawImage", "(Landroid/graphics/Canvas;IIIIIIIIIII)V");
+    draw_svg = (*env)->GetMethodID(env,activity_class,"drawSvg","(Landroid/graphics/Canvas;[F[IIIII)V");
     backdrop = (*env)->GetMethodID(env,activity_class,"drawBackdrop","(Landroid/graphics/Canvas;I)V");
     const char *root = (*env)->GetStringUTFChars(env, directory, NULL);
     setenv("XDG_DATA_HOME", root, 1);
@@ -204,6 +206,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(JNIEnv *env, job
         }
         else if (command.kind == PaintImage) {
             const AppImage *image = &scene->image[i];
+            if(image->svg) {android_svg_draw(env,activity,draw_svg,canvas,image);if((*env)->ExceptionCheck(env)) return;continue;}
             if (image->resource < 0 || (uint32_t)image->resource >= machine.program.resource_count || image->length > INT_MAX)
                 zx_error("invalid image resource");
             if (!loaded_images[image->resource]) {
@@ -255,6 +258,7 @@ JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_nativeAction(JNIEnv *en
     const A11yNode *node = a11y_node(id);
     if (!node || (node->flags & A11Y_DISABLED)) return JNI_FALSE;
     if (action == 16 && (node->flags & (A11Y_CLICKABLE | A11Y_FOCUSABLE))) {
+        if(node->click_event!=0xffff) return zx_ui_activate(node->click_arg) ? JNI_TRUE : JNI_FALSE;
         zx_ui_click(node->x + node->w/2, node->y + node->h/2);
         return JNI_TRUE;
     }

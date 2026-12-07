@@ -14,12 +14,15 @@
 #include "platform.h"
 #include "clipboard.h"
 #include "images.h"
+#include "svg.h"
 #include "text_field.h"
 #include "../../ui/text_input.h"
 
 #define MAX_FONTS 16
 #define MAX_COLORS 256
 
+static void (*draw_svg)(Display *,Window,const AppImage *);
+void x11_svg_host(void (*draw)(Display *,Window,const AppImage *)) {draw_svg=draw;}
 static void (*draw_image)(Display *,Window,const AppImage *);
 static void (*close_images)(Display *);
 void x11_image_host(void (*draw)(Display *,Window,const AppImage *),void (*close)(Display *)) {
@@ -493,6 +496,10 @@ platform_redraw(const App *a)
             }
         }
         else if (command.kind == PaintImage) {
+            if(a->image[i].svg) {
+                if(!draw_svg) die_x11("SVG renderer module is unavailable");
+                draw_svg(x11.d,x11.win,&a->image[i]);continue;
+            }
             if (!draw_image) die_x11("image renderer module is unavailable");
             draw_image(x11.d, x11.win, &a->image[i]);
         }

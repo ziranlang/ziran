@@ -5,7 +5,7 @@ import os from "node:os";
 import { spawnSync } from "node:child_process";
 import { compile } from "../compiler/frontend.ts";
 import { encode, decode } from "../zx/format.ts";
-import { emitC, generate, root } from "../compiler/native.ts";
+import { emitC, usesElement, generate, root } from "../compiler/native.ts";
 import ts from "typescript";
 function run(command, args, options = {}) {
   const result = spawnSync(command, args, { stdio: "inherit", ...options });
@@ -102,6 +102,7 @@ try {
           "src/ui/select.c",
           "src/ui/bounds.c",
           "src/ui/dialog.c",
+          "src/ui/svg.c",
           "src/platform/x11/text_field.c",
           "src/layout.c",
           "src/accessibility.c",
@@ -113,6 +114,9 @@ try {
           "src/module.c",
         );
         const packages = ["xft","xrender"];
+        if(usesElement(p,"svg")) {
+          sources.push("modules/graphics/cairo_x11.c");packages.push("cairo-xlib");
+        }
         if (p.resources?.some(resource => resource.mime.startsWith("image/"))) {
           sources.push("src/platform/x11/images.c");
           packages.push("libpng","libwebp","xrender");
@@ -121,7 +125,7 @@ try {
           encoding: "utf8",
         });
         if (pkg.status !== 0)
-          throw Error("Xft, XRender, PNG and WebP development files are required for native UI");
+          throw Error(`native UI requires pkg-config packages: ${packages.join(", ")}`);
         flags.push(...pkg.stdout.trim().split(/\s+/), "-lX11", "-lfontconfig", "-lsqlite3");
         const sqlite = process.env.SQLITE_HOME ?? path.join(os.homedir(), ".local/sqlite3");
         if (fs.existsSync(path.join(sqlite, "lib/libsqlite3.so")))

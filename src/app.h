@@ -21,6 +21,7 @@ typedef struct {
 } AppEditor;
 
 typedef struct AppImage {
+    const struct SvgImage *svg;
     const unsigned char *bytes;
     size_t length;
     const char *mime;
@@ -54,7 +55,7 @@ typedef struct AppButton {
     unsigned char border;
     unsigned long border_color;
     void *owner;
-    unsigned char kind; /* 0 click, 1 drag-start, 2 drop, 3 input focus, 4 select focus */
+    unsigned char kind; /* 0 click, 1 drag-start, 2 drop, 3 input focus, 4 select focus, 5 SVG target */
     int iter;
 } AppButton;
 

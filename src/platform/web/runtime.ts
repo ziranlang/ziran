@@ -532,8 +532,9 @@ export function mount(runtime, container = document.body) {
   const key = (value) => typeof value === "object"
     ? String(evaluate(value.props.key) ?? evaluate(value.props.id) ?? "") : "";
   const tag = (value) => typeof value === "object" ? value.tag === "window" ? "main" : value.tag === "img" ? "canvas" : value.tag : "";
+  const svgTags=new Set(["svg","g","line","rect","circle","polyline","polygon"]);
   const compatible = (node, value) => typeof value === "object"
-    ? node instanceof HTMLElement && node.localName === tag(value) : node.nodeType === Node.TEXT_NODE;
+    ? node instanceof Element && node.localName === tag(value) : node.nodeType === Node.TEXT_NODE;
   const refresh = () => {
     const focused = document.activeElement as HTMLInputElement;
     const start = focused?.selectionStart, end = focused?.selectionEnd;
@@ -565,25 +566,31 @@ export function mount(runtime, container = document.body) {
     for (const value of normalize(children)) {
       const wanted = key(value);
       let node = previous.find(n => !used.has(n) && (keys.get(n) ?? "") === wanted && compatible(n, value));
-      if (!node) node = typeof value === "object" ? document.createElement(tag(value))
+      if (!node) node = typeof value === "object" ? svgTags.has(value.tag) ? document.createElementNS("http://www.w3.org/2000/svg",tag(value)) : document.createElement(tag(value))
           : document.createTextNode(primitiveText(value));
       used.add(node);
       keys.set(node, wanted);
-      if (typeof value === "object") patchElement(node as HTMLElement, value);
+      if (typeof value === "object") patchElement(node as HTMLElement | SVGElement, value);
       else if (node.nodeValue !== primitiveText(value)) node.nodeValue = primitiveText(value);
       const at = parent.childNodes[position++];
       if (at !== node) parent.insertBefore(node, at ?? null);
     }
     for (const node of previous) if (!used.has(node)) parent.removeChild(node);
   };
-  const patchElement = (element: HTMLElement, value) => {
-    const props = value.props, attributes = new Set<string>();
+  const patchElement = (element: HTMLElement | SVGElement, value) => {
+    const props = value.props, attributes = new Set<string>(),svg=svgTags.has(value.tag);
     let style = value.tag === "img" ? "width:100px;height:60px;" : "";
     const cssNames = {bg:"background",padding:"padding",margin:"margin",width:"width",height:"height",gap:"gap",color:"color"};
     const css = new Set(["font-size","display","flex-direction","justify-content","align-items","flex-grow","border-radius","border","border-color","font-weight","font-style","font-family"]);
     let listeners = handlers.get(element);
     if (!listeners) {
       listeners = new Map(); handlers.set(element,listeners);
+      if(svg) element.addEventListener("keydown",event=>{
+        const key=(event as KeyboardEvent).key;
+        if(element.getAttribute("role")==="button" && (key==="Enter" || key===" ")) {
+          event.preventDefault();element.dispatchEvent(new MouseEvent("click",{bubbles:true}));
+        }
+      });
       element.addEventListener("compositionstart", () => composing.add(element));
       element.addEventListener("compositionend", () => {
         composing.delete(element);
@@ -618,14 +625,14 @@ export function mount(runtime, container = document.body) {
       const v = evaluate(raw);
       if (v === undefined || v === null) continue;
       if (name === "style") style += v + ";";
-      else if (name in cssNames || css.has(name)) style += `${cssNames[name] ?? name}:${typeof v === "number" && !["flex-grow","font-weight"].includes(name) ? `${v}px` : String(v)};`;
+      else if ((!svg || !["width","height"].includes(name)) && (name in cssNames || css.has(name))) style += `${cssNames[name] ?? name}:${typeof v === "number" && !["flex-grow","font-weight"].includes(name) ? `${v}px` : String(v)};`;
       else if (name === "value") {
         if (value.tag === "select") continue;
         if (value.tag === "option") {element.setAttribute("value",String(v));attributes.add("value");continue;}
         const input = element as HTMLInputElement;
         if (!composing.has(element) && input.value !== String(v)) input.value = String(v);
       } else {
-        const attr = name === "className" ? "class" : name === "htmlFor" ? "for" : name.toLowerCase();
+        const attr = name === "className" ? "class" : name === "htmlFor" ? "for" : name === "tabIndex" ? "tabindex" : svg ? name : name.toLowerCase();
         const selectedChanged = name === "selected" && element.hasAttribute(attr) !== !!v;
         if (typeof v === "boolean" && !attr.startsWith("aria-")) element.toggleAttribute(attr,v);
         else element.setAttribute(attr,String(v));
@@ -635,7 +642,7 @@ export function mount(runtime, container = document.body) {
       }
     }
     if (value.tag === "window") {
-      windowElement = element;
+      windowElement = element as HTMLElement;
       document.title = evaluate(props.title) ?? "Ziran";
       style += "min-height:100vh;";
     }

@@ -4,6 +4,7 @@ void zx_host_prepare(ZxRuntime *);
 int zx_ui_run(ZxRuntime *);
 void zx_data_prepare(ZxRuntime *);
 void x11_images_prepare(void);
+void x11_svg_prepare(void);
 #endif
 int main(int argc, char **argv) {
   if (argc != 2)
@@ -14,6 +15,7 @@ int main(int argc, char **argv) {
 #ifdef ZIRAN_UI
   zx_data_prepare(&runtime);
   x11_images_prepare();
+  x11_svg_prepare();
 #endif
   zx_start(&runtime);
 #ifdef ZIRAN_UI

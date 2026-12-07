@@ -56,7 +56,12 @@ Binary resources have a MIME type and raw bytes in a separate table. Imported
 PNG/WebP assets retain those bytes through standalone module linking and native
 compilation. The core carries resources without decoding them. Decoders and
 renderers belong to optional host modules; native builds without image resources
-do not link the PNG/WebP renderer. Cairo is not a runtime dependency.
+do not link the PNG/WebP renderer. Cairo is an optional desktop SVG painter in `modules/graphics/cairo_x11.c`.
+Native compilation links it only when the compiled program constructs an SVG
+element, including SVG from imported ZX modules. The general desktop UI runner
+includes that painter; the core runner and native UIs without SVG do not.
+Android paints the same geometry through its Canvas module; browsers create SVG
+elements in their SVG namespace.
 
 An export identifies a module-owned global slot. Function arguments, results,
 locals and captured cells carry tagged values. Numbers are IEEE-754 doubles;

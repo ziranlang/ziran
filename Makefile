@@ -2,7 +2,7 @@ CC ?= cc
 CPPFLAGS ?= -Isrc
 CFLAGS ?= -std=gnu11 -Os -Wall -Wextra -ffunction-sections -fdata-sections
 LDFLAGS ?= -s -Wl,--gc-sections -Wl,--as-needed
-LDLIBS ?= -lX11 -lXft -lXrender -lfontconfig -lsqlite3
+LDLIBS ?= -lm -lX11 -lXft -lXrender -lfontconfig -lsqlite3
 CPPFLAGS += $(shell pkg-config --cflags xft 2>/dev/null)
 SQLITE_HOME ?= $(HOME)/.local/sqlite3
 comma := ,
@@ -10,7 +10,7 @@ CPPFLAGS += $(if $(wildcard $(SQLITE_HOME)/include/sqlite3.h),-I$(SQLITE_HOME)/i
 LDFLAGS += $(if $(wildcard $(SQLITE_HOME)/lib/libsqlite3.so),-L$(SQLITE_HOME)/lib -Wl$(comma)-rpath$(comma)$(SQLITE_HOME)/lib)
 
 BIN ?= build/app-x11
-SRCS := src/main.c src/bundle.c src/bundle_read.c src/layout.c src/accessibility.c src/vm.c src/module.c src/instance.c src/platform/x11/platform.c src/platform/x11/clipboard.c src/ui/text_input.c src/ui/text_layout.c src/ui/select.c src/platform/x11/text_field.c src/platform/posix/data.c
+SRCS := src/main.c src/bundle.c src/bundle_read.c src/layout.c src/ui/svg.c src/accessibility.c src/vm.c src/module.c src/instance.c src/platform/x11/platform.c src/platform/x11/clipboard.c src/ui/text_input.c src/ui/text_layout.c src/ui/select.c src/platform/x11/text_field.c src/platform/posix/data.c
 HDRS := src/app.h src/platform.h src/bundle.h src/bundle_internal.h src/bundle_format.h src/bundle_bytes.h src/elements.h src/accessibility.h src/ui/text_input.h src/platform/x11/clipboard.h
 HDRS += src/ui/select.h
 HDRS += src/platform/x11/images.h src/platform/x11/text_field.h src/ui/text_layout.h
@@ -30,7 +30,7 @@ ZI := build/zi
 ZI_SRCS := src/cli/main.c src/cli/manifest.c src/cli/registry.c src/cli/graph.c src/cli/support.c
 
 BENCH := build/zi-bench
-BENCH_SRCS := bench/zi_bench.c src/bundle.c src/bundle_read.c src/layout.c src/vm.c src/module.c src/instance.c
+BENCH_SRCS := bench/zi_bench.c src/bundle.c src/bundle_read.c src/layout.c src/ui/svg.c src/vm.c src/module.c src/instance.c
 BENCH_SRCS += src/accessibility.c src/ui/text_layout.c src/ui/select.c
 
 all: build/ziran-run
@@ -72,7 +72,7 @@ zi: $(ZI)
 
 $(BENCH): $(BENCH_SRCS) $(HDRS) Makefile
 	@mkdir -p build
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(BENCH_SRCS)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(BENCH_SRCS) -lm
 
 bench: $(BENCH) $(BUNDLE)
 	@./bench/run.sh
@@ -114,16 +114,16 @@ build/ziran-run: src/zx/main.c src/zx/execute.c $(ZX_CORE) $(ZX_HEADERS) $(ZX_PO
 	@mkdir -p build
 	$(CC) -std=gnu11 -O2 -Wall -Wextra -Isrc -Ibuild/zx -o $@ src/zx/main.c src/zx/execute.c $(ZX_CORE) $(ZX_POSIX_HOST) -lm
 
-ZX_UI_HOST := src/zx/ui.c src/ui/text_input.c src/ui/text_layout.c src/ui/select.c src/platform/x11/text_field.c src/layout.c src/accessibility.c src/platform/x11/platform.c src/platform/x11/clipboard.c tools/pack/css.c src/platform/posix/zx_data.c src/platform/posix/data.c src/module.c $(ZX_POSIX_HOST)
+ZX_UI_HOST := src/zx/ui.c src/ui/text_input.c src/ui/text_layout.c src/ui/select.c src/platform/x11/text_field.c src/layout.c src/ui/svg.c src/accessibility.c src/platform/x11/platform.c src/platform/x11/clipboard.c tools/pack/css.c src/platform/posix/zx_data.c src/platform/posix/data.c src/module.c $(ZX_POSIX_HOST)
 ZX_UI_HOST += src/platform/x11/images.c
 ZX_UI_HOST += src/ui/bounds.c
-ZX_UI_HOST += src/ui/dialog.c
+ZX_UI_HOST += src/ui/dialog.c modules/graphics/cairo_x11.c
 HDRS += src/ui/bounds.h
-HDRS += src/ui/dialog.h
+HDRS += src/ui/dialog.h src/ui/svg.h src/platform/x11/svg.h
 
 build/ziran-ui: src/zx/main.c src/zx/execute.c src/zx/ui.h $(ZX_CORE) $(ZX_HEADERS) $(ZX_UI_HOST) $(HDRS) src/data.h src/module.h tools/pack/css.h
 	@mkdir -p build
-	$(CC) $(CPPFLAGS) $(shell pkg-config --cflags libpng libwebp xrender) -Ibuild/zx -std=gnu11 -O2 -Wall -Wextra $(LDFLAGS) -DZIRAN_UI -o $@ src/zx/main.c src/zx/execute.c $(ZX_CORE) $(ZX_UI_HOST) -lm $(LDLIBS) $(shell pkg-config --libs libpng libwebp xrender)
+	$(CC) $(CPPFLAGS) $(shell pkg-config --cflags libpng libwebp xrender cairo-xlib) -Ibuild/zx -std=gnu11 -O2 -Wall -Wextra $(LDFLAGS) -DZIRAN_UI -o $@ src/zx/main.c src/zx/execute.c $(ZX_CORE) $(ZX_UI_HOST) -lm $(LDLIBS) $(shell pkg-config --libs libpng libwebp xrender cairo-xlib)
 
 ziran: build/ziran-run
 

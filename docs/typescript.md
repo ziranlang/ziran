@@ -115,3 +115,17 @@ The shared [virtual list](../modules/ui/README.md) uses these measurements to
 keep long, fixed-height lists within the native scene's node limit.
 Button contents participate in layout and paint in document order, including
 image children. Their foreground and focused input colors follow their styles.
+
+The optional UI host supports SVG `svg`, `g`, `line`, `rect`, `circle`,
+`polyline` and `polygon` elements with numeric geometry, `points`, `viewBox`
+(default `xMidYMid meet`), inherited `fill`/`stroke`, stroke widths, caps/joins,
+and separate fill/stroke opacity. Paint attributes accept `#rgb`, `#rrggbb`,
+`none` and `currentColor`. These are SVG attributes, not CSS paint declarations.
+Transforms, paths, rounded rectangles, group opacity and other aspect-ratio
+modes are not implemented; the native host rejects those attributes explicitly.
+Shape geometry and lifecycle live in `src/ui/svg.c`. Cairo stays in the optional
+[graphics module](../modules/graphics/README.md). Native SVG rendering uses the
+existing image placement, scrolling and embedding boundary; it adds no ZX
+instructions or builtins. Chart geometry and presentation live separately in
+`modules/charts/`. Clickable chart points expose button semantics and support
+Enter/Space as well as pointer and accessibility activation.

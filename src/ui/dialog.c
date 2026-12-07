@@ -41,9 +41,11 @@ int ui_dialog_allows(const Bundle *b,int index) {
 }
 static int focusable(const Bundle *b,int index) {
     const Node *n=&b->node[index];const Style *s=&b->style[n->style_id];
-    return ui_dialog_allows(b,index) && (!b->modal_root || visible_path(b,b->modal_root-1,index)) && !flag(n,SEM_DISABLED) && !flag(n,SEM_ARIA_DISABLED)
+    int visible=0;
+    for(int i=0;i<b->nrootkids;i++) if(visible_path(b,b->rootkids[i],index)) {visible=1;break;}
+    return visible && ui_dialog_allows(b,index) && !flag(n,SEM_DISABLED) && !flag(n,SEM_ARIA_DISABLED)
         && !((s->flags&STYLE_DISPLAY) && s->display==STYLE_DISPLAY_NONE)
-        && (tag(n,"button") || tag(n,"input") || tag(n,"textarea") || tag(n,"select") || (tag(n,"a") && n->event!=0xffff));
+        && (tag(n,"button") || tag(n,"input") || tag(n,"textarea") || tag(n,"select") || (n->svg && n->event!=0xffff) || (tag(n,"a") && n->event!=0xffff));
 }
 int ui_dialog_focused(const DialogState *state,const Bundle *b) {return by_id(b,state->focus);}
 void ui_dialog_focus(DialogState *state,const Bundle *b,int index,int keyboard) {
@@ -52,6 +54,7 @@ void ui_dialog_focus(DialogState *state,const Bundle *b,int index,int keyboard) 
 }
 int ui_dialog_tab(DialogState *state,const Bundle *b,int backwards) {
     int current=ui_dialog_focused(state,b);
+    if(current<0 && backwards) current=0;
     for(int n=1;n<=b->nnode;n++) {
         int at=(current+(backwards?-n:n)+b->nnode*2)%b->nnode;
         if(focusable(b,at)) {ui_dialog_focus(state,b,at,1);return at;}
@@ -107,7 +110,7 @@ int ui_dialog_scroll(DialogState *state,int pixels) {
 }
 void ui_dialog_focus_paint(const DialogState *state,Bundle *b) {
     int index=ui_dialog_focused(state,b);
-    if(!state->count || !state->keyboard || index<0 || !focusable(b,index)) return;
+    if(!state->keyboard || index<0 || !focusable(b,index)) return;
     Node *n=&b->node[index];
     if(b->scene.nrect>=MAX_RECT || b->scene.npaint>=MAX_PAINT) bundle_fatal("too many focus rectangles");
     int rect=b->scene.nrect++;

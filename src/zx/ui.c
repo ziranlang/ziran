@@ -6,6 +6,7 @@
 #include "../elements.h"
 #include "../platform.h"
 #include "ui.h"
+#include "../ui/svg.h"
 #include "../ui/text_input.h"
 #include "../ui/text_layout.h"
 #include "../ui/select.h"
@@ -305,6 +306,15 @@ static void build_inner(ZxValue *root, Node *parent, int depth, const CssNode *c
       node->tag = (int)i + 1;
   if (!node->tag)
     zx_error("unsupported UI element %s", name);
+  node->svg=svg_create(name);
+  if(node->svg) for(size_t i=0;i<props.heap->length;i++) {
+    char *key=text(props.heap->keys[i]);
+    if(strncmp(key,"on",2)) {
+      ZxValue v=evaluate(props.heap->items[i]);
+      if(v.type!=ZX_VOID && v.type!=ZX_NULL) {char *value=text(v);svg_attribute(node->svg,key,value);free(value);}
+    }
+    free(key);
+  }
   free(name);
   node->style_id = active->nstyle++;
   ZxValue id_prop = evaluate(get(props, "id"));
@@ -404,6 +414,7 @@ static void build(ZxValue value, Node *parent, int depth, const CssNode *css_par
 static void clear(void) {
   for (int i = 0; i < active->nlines; i++) free(active->linepool[i]);
   for (int i = 0; i < active->nnode; i++) {
+    svg_dispose(active->node[i].svg);
     free(active->node[i].text);
     free(active->node[i].option_label);
     free(active->node[i].option_value);
@@ -480,28 +491,13 @@ static void focus_input(int index) {
   }
 }
 static void input_tab(int backwards) {
-  if(active->modal_root) {
-    int index=ui_dialog_tab(&dialogs,active,backwards);
-    focus_input(-1);free(dropdown.id);dropdown.id=NULL;dropdown.open=0;
-    if(index>=0) {
-      if(select_tag(&active->node[index],"select")) select_focus(&dropdown,active,index,0);
-      else if(select_tag(&active->node[index],"input") || select_tag(&active->node[index],"textarea")) focus_input(index);
-    }
-    return;
+  int index=ui_dialog_tab(&dialogs,active,backwards);
+  focus_input(-1);free(dropdown.id);dropdown.id=NULL;dropdown.open=0;
+  if(index>=0) {
+    if(select_tag(&active->node[index],"select")) select_focus(&dropdown,active,index,0);
+    else if(select_tag(&active->node[index],"input") || select_tag(&active->node[index],"textarea")) focus_input(index);
   }
-  int current = -1;
-  Node *node = input_node();
-  if (node) current = (int)(node - active->node);
-  else current = select_focused(&dropdown,active);
-  for (int n = 1; n <= active->nnode; n++) {
-    int index = (current + (backwards ? -n : n) + active->nnode * 2) % active->nnode;
-    Node *candidate = &active->node[index];
-    if ((select_tag(candidate,"input") || select_tag(candidate,"textarea") || select_tag(candidate,"select")) && !node_flag(candidate, SEM_DISABLED)) {
-      if (select_tag(candidate,"select")) {focus_input(-1);select_focus(&dropdown,active,index,0);reveal_focus=1;}
-      else {free(dropdown.id);dropdown.id=NULL;dropdown.open=0;focus_input(index);}
-      return;
-    }
-  }
+  reveal_focus=1;
 }
 static void input_publish(Node *node) {
   if (node->input_event == 0xffff) return;
@@ -647,7 +643,8 @@ void zx_ui_update(void) {
     scroll_max = bottom > active->scene.h ? bottom-active->scene.h : 0;
     Node *focused = input_node();
     int select_index=select_focused(&dropdown,active);
-    Node *reveal=focused ? focused : select_index>=0 ? &active->node[select_index] : NULL;
+    int keyboard_focus=dialogs.keyboard ? ui_dialog_focused(&dialogs,active) : -1;
+    Node *reveal=focused ? focused : select_index>=0 ? &active->node[select_index] : keyboard_focus>=0 ? &active->node[keyboard_focus] : NULL;
     if (reveal && reveal_focus && !active->modal_root) {
       if (reveal->y < scroll_y) scroll_y = reveal->y;
       if (reveal->y+reveal->h > scroll_y+active->scene.h) scroll_y = reveal->y+reveal->h-active->scene.h;
@@ -809,12 +806,21 @@ int zx_ui_dismiss(void) {
   if(event!=0xffff) zx_call(runtime,events.heap->items[event],NULL,0);
   zx_ui_update();return 1;
 }
+int zx_ui_activate(int index) {
+  if(index<0 || index>=active->nnode || !ui_dialog_allows(active,index)) return 0;
+  Node *node=&active->node[index];
+  if(node->event==0xffff || node->w<=0 || node->h<=0 || node_flag(node,SEM_DISABLED) || node_flag(node,SEM_ARIA_DISABLED)) return 0;
+  ui_dialog_focus(&dialogs,active,index,1);focus_input(-1);
+  free(dropdown.id);dropdown.id=NULL;dropdown.open=0;
+  bundle_run_handler(active,node->event,0);
+  reveal_focus=1;zx_ui_update();return 1;
+}
 void zx_ui_key(unsigned long key,const char *text) {
   if(key==0xff1b && zx_ui_dismiss()) return;
-  if(active->modal_root && !dropdown.open && (key==0xff0d || key==' ')) {
+  if(!focused_input && !dropdown.open && (key==0xff0d || key==' ')) {
     int index=ui_dialog_focused(&dialogs,active);
-    if(index>=0 && select_tag(&active->node[index],"button")) {
-      Node *n=&active->node[index];zx_ui_click(n->x+n->w/2,n->y+n->h/2);return;
+    if(index>=0 && (select_tag(&active->node[index],"button") || active->node[index].svg)) {
+      zx_ui_activate(index);return;
     }
   }
   int option=-1,result=select_key(&dropdown,active,key,platform_modifiers() & (PlatformControl|PlatformAlt) ? "" : text,&option);
@@ -833,6 +839,7 @@ void zx_ui_click(int x, int y) {
     AppButton *b = &active->scene.button[i];
     if (x < b->x || y < b->y || x >= b->x + b->w || y >= b->y + b->h) continue;
     if(!ui_dialog_allows(active,b->arg)) continue;
+    if(b->kind==5 && !svg_hit(active,b->arg,x,y)) continue;
     if(node_flag(&active->node[b->arg],SEM_DISABLED) || node_flag(&active->node[b->arg],SEM_ARIA_DISABLED)) return;
     ui_dialog_focus(&dialogs,active,b->arg,0);
     free(dropdown.id);dropdown.id=NULL;dropdown.open=0;

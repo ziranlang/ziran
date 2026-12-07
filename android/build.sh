@@ -72,13 +72,13 @@ case "$MAGIC" in
     ZX02)
         make -s build/zx/dispatch.inc build/zx/opcodes.h
         CFLAGS="$CFLAGS -Ibuild/zx"
-        SOURCES="src/platform/android/zx_host.c src/zx/ui.c src/ui/text_input.c src/ui/text_layout.c src/ui/select.c src/ui/bounds.c src/ui/dialog.c src/zx/value.c src/zx/load.c src/zx/json.c src/zx/resources.c src/zx/execute.c src/layout.c src/accessibility.c tools/pack/css.c src/platform/posix/zx_data.c src/platform/posix/host.c src/platform/posix/documents.c src/platform/posix/data.c src/module.c"
+        SOURCES="src/platform/android/zx_host.c src/platform/android/svg.c src/zx/ui.c src/ui/text_input.c src/ui/text_layout.c src/ui/select.c src/ui/bounds.c src/ui/dialog.c src/zx/value.c src/zx/load.c src/zx/json.c src/zx/resources.c src/zx/execute.c src/layout.c src/ui/svg.c src/accessibility.c tools/pack/css.c src/platform/posix/zx_data.c src/platform/posix/host.c src/platform/posix/documents.c src/platform/posix/data.c src/module.c"
         GLUE=
         ACTIVITY=com.ziran.app.ZxActivity
         MANIFEST=${ZIRAN_ANDROID_MANIFEST:-android/ZxManifest.xml}
         ;;
     ZX01)
-        SOURCES="src/platform/android/main.c src/bundle.c src/bundle_read.c src/layout.c src/ui/text_layout.c src/ui/select.c src/accessibility.c src/vm.c src/module.c src/instance.c src/platform/android/render.c src/platform/android/accessibility.c src/platform/posix/data.c"
+        SOURCES="src/platform/android/main.c src/bundle.c src/bundle_read.c src/layout.c src/ui/svg.c src/ui/text_layout.c src/ui/select.c src/accessibility.c src/vm.c src/module.c src/instance.c src/platform/android/render.c src/platform/android/accessibility.c src/platform/posix/data.c"
         GLUE=$NDK/sources/android/native_app_glue/android_native_app_glue.c
         ;;
     *) echo "unsupported Android ZX image format: $MAGIC" >&2; exit 1 ;;

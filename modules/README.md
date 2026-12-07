@@ -6,7 +6,8 @@ They do not depend on Habits. UI components use the optional UI host.
 | Folder | Purpose |
 | --- | --- |
 | `crypto/` | UTF-8 SHA-256 |
-| `charts/` | Optional TSX bar charts with shared scales and accessible values |
+| `charts/` | Optional bars, lines, scatter plots and changing target bands |
+| `graphics/` | Optional Cairo X11 SVG painter, excluded from non-SVG native apps |
 | `formula/` | Bounded integer expression parsing, without eval |
 | `i18n/` | Catalog lookup |
 | `icons/` | All 127 Kryon icons, original binary sheets and stable IDs |

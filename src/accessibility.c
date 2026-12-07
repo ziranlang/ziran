@@ -182,6 +182,11 @@ static void fill_node(Bundle *b, A11yNode *out, const Node *src) {
     if (!out->role) out->role = default_role(src);
     out->id_attr = sem_str(src, SEM_ID);
     out->value = sem_str(src, SEM_VALUE);
+    if (out->role && (!strcmp(out->role,"progressbar") || !strcmp(out->role,"meter") || !strcmp(out->role,"slider"))) {
+        const char *value_text=sem_str(src,SEM_VALUETEXT);
+        if(value_text) out->value=value_text;
+        else if(sem_str(src,SEM_VALUENOW)) out->value=sem_str(src,SEM_VALUENOW);
+    }
     out->placeholder = sem_str(src, SEM_PLACEHOLDER);
     out->labelledby = sem_str(src, SEM_ARIA_LABELLEDBY);
     out->describedby = sem_str(src, SEM_ARIA_DESCRIBEDBY);

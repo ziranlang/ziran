@@ -129,6 +129,8 @@ validation, accessibility names and data belong to the app or component.
 | `input`, `textarea`, `select` | Outlined default, `mui-field-filled`, `mui-field-error`; hover, focused, disabled and keyboard focus |
 | Checkbox and radio | Actual `input type="checkbox"` / `type="radio"`, checked/disabled/focus states, semantic accent color |
 | Switch | Separately imported `Switch` from `mui/switch`; controlled state, disabled and keyboard activation |
+| Linear progress | Separately imported `LinearProgress` from `mui/linear-progress`; determinate values, custom ranges and semantic tones |
+| Accordion | Separately imported `Accordion` from `mui/accordion`; controlled expansion, disabled state, pointer and keyboard activation |
 | Supporting field text | `mui-helper`, `mui-helper-error` |
 | Form layout | `mui-form-control`, `mui-form-label`; focused labels via `:focus-within`, `aria-invalid` and read-only field styling |
 | Paper and cards | `mui-paper`, `mui-card`, `mui-card-outlined`, any elevation |
@@ -171,11 +173,44 @@ const enabled = signal(false);
   checked={()=>enabled.value} onChange={value=>{enabled.value=value;}}/>;
 ```
 
-Tab/menu selection, accordion expansion, snackbar lifetime and overlay placement
-belong to the caller or a UI component. These classes style those states. Native
-range, progress and meter widgets are not implemented; their browser accent
-styles do not imply native widget support. HTML picker/validation coverage is
-tracked separately from this theme.
+`LinearProgress` takes a stable ID, an accessible label and a binding for its
+value. It defaults to a 0–100 range; `min` and `max` set another finite increasing
+range. Values are clamped to that range. Invalid numbers or ranges render no
+indicator. The headless `progressValue` helper in `mui/progress` returns
+`undefined` for the same invalid inputs. Fractional values retain their precision
+in the shared flex layout and accessible value text.
+
+```tsx
+import { LinearProgress } from "../../modules/mui/linear-progress";
+
+<LinearProgress id="upload" label={()=>"Upload"} value={()=>uploaded.value}
+  min={0} max={totalBytes} className="mui-success"/>;
+```
+
+This component currently implements determinate linear progress. Indeterminate
+animation, buffering and circular indicators remain unimplemented.
+
+`Accordion` takes bindings for its label and expansion state and an `onChange`
+callback. Its header is an `h3` containing a normal button. Enter, Space and
+pointer activation request a state change; disabled headers do not activate.
+The expanded panel is a labelled region; collapsed content is absent from
+layout, focus navigation and the accessibility tree. The app can use a shared
+signal to keep only one section open. IDs must be unique across the page.
+
+```tsx
+import { Accordion } from "../../modules/mui/accordion";
+
+<Accordion id="details" label={()=>"Details"} expanded={()=>details.value}
+  onChange={value=>{details.value=value;}}>
+  <p>More information</p>
+</Accordion>;
+```
+
+Tab/menu selection, snackbar lifetime and overlay placement belong to the caller
+or a UI component. These classes style those states. The native HTML intrinsics
+`input type="range"`, `progress` and `meter` remain unimplemented; their browser
+accent styles do not imply native widget support. HTML picker/validation coverage
+is tracked separately from this theme.
 
 ## Layout
 
@@ -195,8 +230,10 @@ gutters below 600px. Native media queries update when the viewport changes.
 states; `selection.css` owns checkbox/radio/switch/form styles;
 `navigation.css` owns navigation and component sections; `surfaces.css` owns
 elevation and component surfaces; `layout.css` owns responsive layout.
-`index.ts` embeds those resources once. `theme.ts` and `colors.ts` are headless
-helpers; `switch.tsx` is an optional component.
+`progress.css` and `accordion.css` style the corresponding optional components.
+`index.ts` embeds those resources once. `theme.ts`, `colors.ts` and `progress.ts`
+are headless helpers; `switch.tsx`, `linear-progress.tsx` and `accordion.tsx` are
+separately imported components.
 
 Run the interactive [showcase](../../examples/mui/main.tsx):
 

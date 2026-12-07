@@ -361,10 +361,12 @@ public final class ZxActivity extends Activity {
                     : role.equals("checkbox") ? "android.widget.CheckBox"
                     : role.equals("radio") ? "android.widget.RadioButton"
                     : role.equals("switch") ? "android.widget.Switch"
+                    : role.equals("progressbar") || role.equals("meter") ? "android.widget.ProgressBar"
                     : role.equals("option") ? "android.widget.CheckedTextView"
                     : role.equals("text") || role.equals("heading") ? "android.widget.TextView" : "android.view.View");
                 info.setText(role.equals("textbox") || role.equals("combobox") ? data[2] : data[0]);
-                info.setContentDescription(role.equals("combobox") ? (data[0].isEmpty() ? data[2] : data[0]+", "+data[2]) : data[0]);
+                boolean valueRole = role.equals("combobox") || role.equals("progressbar") || role.equals("meter") || role.equals("slider");
+                info.setContentDescription(valueRole && !data[2].isEmpty() ? (data[0].isEmpty() ? data[2] : data[0]+", "+data[2]) : data[0]);
                 if (!data[8].isEmpty()) info.setViewIdResourceName(getPackageName() + ":id/" + data[8]);
                 int flags = Integer.parseInt(data[5]);
                 info.setEnabled((flags & 1) == 0);

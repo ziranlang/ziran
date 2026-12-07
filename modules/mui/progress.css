@@ -1,0 +1,3 @@
+.mui-linear-progress { display: flex; flex-direction: row; height: 4px; width: 100%; background: var(--mui-tone-container); border-radius: 2px; }
+.mui-linear-progress-bar, .mui-linear-progress-remaining { width: 0; height: 4px; }
+.mui-linear-progress-bar { background: var(--mui-tone); border-radius: 2px; }

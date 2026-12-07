@@ -16,4 +16,4 @@
 .mui-card-actions { display: flex; align-items: center; gap: 8px; padding: 8px; }
 .mui-snackbar { padding: 14px 16px; border-radius: var(--mui-radius); background: var(--mui-text); color: var(--mui-surface); box-shadow: var(--mui-elevation-6); }
 .mui-badge { min-width: 20px; min-height: 20px; padding: 0 6px; border-radius: 10px; background: var(--mui-tone); color: var(--mui-on-tone); font-size: 12px; font-weight: 500; line-height: 1.66; text-align: center; }
-.mui-accordion { padding: 16px; background: var(--mui-surface); color: var(--mui-text); border: 1px solid var(--mui-divider); border-radius: var(--mui-radius); }
+.mui-accordion { background: var(--mui-surface); color: var(--mui-text); border: 1px solid var(--mui-divider); border-radius: var(--mui-radius); }

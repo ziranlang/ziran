@@ -1,0 +1,16 @@
+.mui-accordion-heading { margin: 0; }
+.mui-accordion .mui-accordion-heading { font-size: var(--mui-subtitle1-size); }
+:where(.mui) button.mui-accordion-summary {
+  display: flex; flex-direction: row; align-items: center; gap: 16px;
+  width: 100%; min-height: var(--mui-control-height); padding: var(--mui-item-padding);
+  border: none; border-radius: var(--mui-radius); background: transparent;
+  color: var(--mui-text); text-align: left; font-size: var(--mui-subtitle1-size);
+  font-weight: var(--mui-subtitle1-weight); line-height: var(--mui-subtitle1-line-height);
+}
+.mui-accordion-label { display: block; flex-grow: 1; }
+.mui-accordion-indicator { display: block; width: 20px; color: var(--mui-text-secondary); text-align: center; }
+:where(.mui) button.mui-accordion-summary:enabled:hover { background: var(--mui-hover); }
+:where(.mui) button.mui-accordion-summary:enabled:active { background: var(--mui-pressed); }
+:where(.mui) button.mui-accordion-summary:disabled { color: var(--mui-text-disabled); background: transparent; }
+:where(.mui) button.mui-accordion-summary:disabled .mui-accordion-indicator { color: var(--mui-text-disabled); }
+.mui-accordion-details { padding: 8px 16px 16px; }

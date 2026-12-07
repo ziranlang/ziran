@@ -1,6 +1,8 @@
 import { signal } from "ziran";
 import { createTheme } from "../../modules/mui/theme";
 import { Switch } from "../../modules/mui/switch";
+import { LinearProgress } from "../../modules/mui/linear-progress";
+import { Accordion } from "../../modules/mui/accordion";
 import "../../modules/mui";
 import "./showcase.css";
 
@@ -12,6 +14,8 @@ const inputChecked = signal(true);
 const choice = signal("first");
 const switched = signal(false);
 const branded = signal(false);
+const progress = signal(37.5);
+const expanded = signal(false);
 const brand = createTheme({palette:{primary:"#006c4c"},spacing:6,radius:6,typography:{h4:{size:32,weight:500}}})!;
 
 export default <window title="Material UI" w={960} h={800} bg="#fafafa">
@@ -100,6 +104,18 @@ export default <window title="Material UI" w={960} h={800} bg="#fafafa">
         <button id="mui-tab-first" className="mui-tab" role="tab" aria-selected={choice.value==="first"} onClick={()=>{choice.value="first";}}>First</button>
         <button id="mui-tab-second" className="mui-tab" role="tab" aria-selected={choice.value==="second"} onClick={()=>{choice.value="second";}}>Second</button>
       </div>
+    </section>
+    <section className="mui-card mui-stack demo-section">
+      <h2 className="mui-h6">Progress and disclosure</h2>
+      <LinearProgress id="mui-progress" label={()=>"Example progress"} value={()=>progress.value}/>
+      <button id="mui-progress-next" className="mui-text" onClick={()=>{progress.value=progress.value>=100?0:Math.min(100,progress.value+12.5);}}>Advance</button>
+      <Accordion id="mui-details" label={()=>"More information"} expanded={()=>expanded.value} onChange={value=>{expanded.value=value;}}>
+        <p className="mui-body2">Pointer and keyboard activation share the same controlled state.</p>
+        <button id="mui-details-action" className="mui-outlined">Panel action</button>
+      </Accordion>
+      <Accordion id="mui-details-disabled" label={()=>"Unavailable information"} expanded={()=>false} disabled={()=>true} onChange={()=>{}}>
+        <p>Unavailable</p>
+      </Accordion>
     </section>
   </main>
 </window>;

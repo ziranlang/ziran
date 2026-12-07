@@ -137,7 +137,8 @@ static void append(char **to, const char *part) {
 static void sem(Node *node, int key, ZxValue value) {
   if (value.type == ZX_VOID)
     return;
-  if (key == SEM_VALUE && value.type == ZX_NUMBER) value = zx_text(runtime,value);
+  if (value.type == ZX_NUMBER && (key==SEM_VALUE || key==SEM_VALUENOW || key==SEM_VALUEMIN || key==SEM_VALUEMAX))
+    value = zx_text(runtime,value);
   if (node->nsem >= BUNDLE_MAX_SEM)
     zx_error("too many semantic attributes");
   SemAttr *a = &node->sem[node->nsem++];

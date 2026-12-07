@@ -383,6 +383,9 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     } else if(!strcasecmp(p,"box-shadow")) {
         if(!css_shadows(v,&style->shadows)) goto bad;
         style->flags|=STYLE_SHADOW;
+    } else if(!strcasecmp(p,"accent-color")) {
+        u32 color;if(!parse_color_value(v,&color)) goto bad;
+        style->accent=color;style->flags|=STYLE_ACCENT;
     } else if(strcasecmp(p,"cursor")==0) {
         if(!strcmp(v,"auto") || !strcmp(v,"default")) style->cursor=CURSOR_AUTO;
         else if(!strcmp(v,"pointer")) style->cursor=CURSOR_POINTER;

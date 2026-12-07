@@ -1,13 +1,21 @@
 import { signal } from "ziran";
+import { createTheme } from "../../modules/mui/theme";
+import { Switch } from "../../modules/mui/switch";
 import "../../modules/mui";
 import "./showcase.css";
 
 const dark = signal(false);
 const compact = signal(false);
 const name = signal("");
+const checked = signal(true);
+const inputChecked = signal(true);
+const choice = signal("first");
+const switched = signal(false);
+const branded = signal(false);
+const brand = createTheme({palette:{primary:"#006c4c"},spacing:6,radius:6,typography:{h4:{size:32,weight:500}}})!;
 
 export default <window title="Material UI" w={960} h={800} bg="#fafafa">
-  <main id="mui-showcase" className={`mui showcase ${dark.value ? "mui-dark" : "mui-light"} ${compact.value ? "mui-compact" : ""}`}>
+  <main id="mui-showcase" style={branded.value ? brand.style : ""} className={`mui showcase ${dark.value ? "mui-dark" : "mui-light"} ${compact.value ? "mui-compact" : ""}`}>
     <header className="mui-toolbar">
       <h1 className="mui-h5">Material UI</h1>
       <div className="mui-grow"/>
@@ -25,6 +33,7 @@ export default <window title="Material UI" w={960} h={800} bg="#fafafa">
         <button id="mui-disabled" className="mui-filled" disabled>Disabled</button>
       </div>
       <div className="mui-responsive">
+        <button id="brand-toggle" className="mui-text" onClick={()=>{branded.value=!branded.value;}}>Brand</button>
         <button className="mui-filled mui-success">Success</button>
         <button className="mui-filled mui-info">Info</button>
         <button className="mui-filled mui-warning">Warning</button>
@@ -34,14 +43,16 @@ export default <window title="Material UI" w={960} h={800} bg="#fafafa">
     <section className="mui-responsive demo-section">
       <div className="mui-card mui-grow">
         <h2 className="mui-h6">Text fields</h2>
-        <label for="mui-name">Name</label>
-        <input id="mui-name" value={name.value} onInput={(value:string)=>{name.value=value;}} placeholder="Your name"/>
-        <p className="mui-helper">Controlled input with keyboard focus</p>
+        <div className="mui-form-control">
+          <label id="mui-name-label" for="mui-name">Name</label>
+          <input id="mui-name" className="mui-full-width" value={name.value} onInput={(value:string)=>{name.value=value;}} placeholder="Your name"/>
+          <p className="mui-helper">Controlled input with keyboard focus</p>
+        </div>
         <label for="mui-invalid">Error state</label>
-        <input id="mui-invalid" className="mui-field-error" value="Invalid value"/>
+        <input id="mui-invalid" className="mui-full-width mui-field-error" aria-invalid="true" value="Invalid value"/>
         <p className="mui-helper mui-helper-error">Check this value</p>
         <label for="mui-disabled-input">Disabled</label>
-        <input id="mui-disabled-input" value="Unavailable" disabled/>
+        <input id="mui-disabled-input" className="mui-full-width" value="Unavailable" disabled/>
       </div>
       <div id="mui-elevated" className="mui-card mui-elevation-8 mui-grow">
         <h2 className="mui-h6">Surfaces</h2>
@@ -65,6 +76,30 @@ export default <window title="Material UI" w={960} h={800} bg="#fafafa">
       <h2 className="mui-h6">An independent theme scope</h2>
       <p className="mui-body2">Nested dark theme with its own colors and controls.</p>
       <button id="mui-nested" className="mui-filled">Dark action</button>
+    </section>
+    <section className="mui-card mui-stack demo-section">
+      <h2 className="mui-h6">Selection controls</h2>
+      <div className="mui-row">
+        <input id="mui-checkbox" type="checkbox" checked={checked.value} data-input-checked={inputChecked.value ? "true" : "false"} aria-label="Notifications"
+          onInput={(value:boolean)=>{inputChecked.value=value;}} onChange={(value:boolean)=>{checked.value=value;}}/>
+        <label id="mui-checkbox-label" for="mui-checkbox" className="mui-body2">Notifications</label>
+        <input id="mui-disabled-check" type="checkbox" checked disabled aria-label="Disabled checkbox"/>
+        <Switch id="mui-switch" label={()=>"Automatic sync"} checked={()=>switched.value} onChange={(value:boolean)=>{switched.value=value;}}/>
+      </div>
+      <div className="mui-row">
+        <input id="mui-uncontrolled" type="checkbox" defaultChecked aria-label="Uncontrolled choice"/>
+        <label for="mui-uncontrolled">Uncontrolled</label>
+      </div>
+      <div className="mui-row">
+        <input id="mui-radio-first" type="radio" name="choice" checked={choice.value==="first"} aria-label="First option" onChange={()=>{choice.value="first";}}/>
+        <p>First</p>
+        <input id="mui-radio-second" type="radio" name="choice" checked={choice.value==="second"} aria-label="Second option" onChange={()=>{choice.value="second";}}/>
+        <p>Second</p>
+      </div>
+      <div className="mui-tabs" role="tablist" aria-label="Preview">
+        <button id="mui-tab-first" className="mui-tab" role="tab" aria-selected={choice.value==="first"} onClick={()=>{choice.value="first";}}>First</button>
+        <button id="mui-tab-second" className="mui-tab" role="tab" aria-selected={choice.value==="second"} onClick={()=>{choice.value="second";}}>Second</button>
+      </div>
     </section>
   </main>
 </window>;

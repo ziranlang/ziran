@@ -1,4 +1,4 @@
-/* Every rule is scoped. Importing mui does not restyle unrelated screens. */
+/* Default element styles are scoped; utility classes are explicit opt-ins. */
 .mui {
   --mui-font-family: "Noto Sans", "Noto Sans CJK SC", system-ui, sans-serif;
   --mui-radius: 4px;

@@ -1,0 +1,27 @@
+/* Semantic native inputs keep their actual HTML behavior and accessibility. */
+:where(.mui) input[type="checkbox"], :where(.mui) input[type="radio"] {
+  width: 20px; height: 20px; min-width: 20px; min-height: 20px;
+  padding: 0; margin: 0; border: 2px solid var(--mui-outline);
+  border-radius: 3px; background: transparent; color: var(--mui-on-tone);
+  accent-color: var(--mui-tone); cursor: pointer;
+}
+:where(.mui) input[type="radio"] { border-radius: 10px; }
+:where(.mui) input[type="checkbox"]:checked, :where(.mui) input[type="radio"]:checked { border-color: var(--mui-tone); }
+:where(.mui) input[type="checkbox"]:disabled, :where(.mui) input[type="radio"]:disabled {
+  accent-color: var(--mui-on-disabled); border-color: var(--mui-on-disabled); background: transparent; color: var(--mui-surface);
+}
+:where(.mui) input[type="range"] { min-height: 32px; padding: 0; border: none; background: transparent; accent-color: var(--mui-tone); cursor: pointer; }
+:where(.mui) progress, :where(.mui) meter { accent-color: var(--mui-tone); }
+.mui-form-control { display: flex; flex-direction: column; gap: 4px; }
+.mui-form-control:focus-within label { color: var(--mui-tone); }
+.mui-form-control.mui-field-error label { color: var(--mui-error-main); }
+.mui-form-label { display: flex; flex-direction: row; align-items: center; gap: 12px; min-height: var(--mui-control-height); }
+
+/* Switch is a controlled semantic button; its thumb is a normal styled node. */
+:where(.mui) button.mui-switch { display: flex; align-items: center; min-width: 40px; width: 40px; min-height: 24px; height: 24px; padding: 4px; border: none; border-radius: 12px; background: var(--mui-outline); }
+.mui-switch-thumb { width: 16px; height: 16px; border-radius: 8px; background: var(--mui-surface); }
+:where(.mui) button.mui-switch[aria-checked="true"] { background: var(--mui-tone); justify-content: flex-end; }
+:where(.mui) button.mui-switch:enabled:hover { background: var(--mui-text-secondary); }
+:where(.mui) button.mui-switch[aria-checked="true"]:enabled:hover { background: var(--mui-tone-hover); }
+:where(.mui) button.mui-switch:disabled { background: var(--mui-disabled); }
+:where(.mui) button.mui-switch:disabled .mui-switch-thumb { background: var(--mui-on-disabled); }

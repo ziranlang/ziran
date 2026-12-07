@@ -59,8 +59,8 @@
 :where(.mui) button {
   min-width: 64px; min-height: var(--mui-control-height);
   padding: var(--mui-control-padding); margin: 0;
-  font-family: var(--mui-font-family); font-size: 14px; font-weight: 500;
-  line-height: 1.75; letter-spacing: 0.4px;
+  font-family: var(--mui-font-family); font-size: var(--mui-button-size); font-weight: var(--mui-button-weight);
+  line-height: var(--mui-button-line-height); letter-spacing: var(--mui-button-letter-spacing);
   background: var(--mui-surface-container); color: var(--mui-tone);
   border: 1px solid var(--mui-divider); border-radius: var(--mui-radius);
   cursor: pointer;
@@ -84,8 +84,8 @@
 :where(.mui) button.mui-large { min-height: 48px; padding: 12px 22px; font-size: 15px; }
 :where(.mui) input, :where(.mui) textarea, :where(.mui) select {
   min-height: var(--mui-control-height); padding: var(--mui-field-padding); margin: 0;
-  font-family: var(--mui-font-family); font-size: 16px; font-weight: 400;
-  line-height: 1.5; letter-spacing: 0.15px;
+  font-family: var(--mui-font-family); font-size: var(--mui-body1-size); font-weight: var(--mui-body1-weight);
+  line-height: var(--mui-body1-line-height); letter-spacing: var(--mui-body1-letter-spacing);
   color: var(--mui-text); background: var(--mui-surface);
   border: 1px solid var(--mui-outline); border-radius: var(--mui-radius); cursor: text;
 }
@@ -93,7 +93,10 @@
 :where(.mui) input:focus, :where(.mui) textarea:focus, :where(.mui) select:focus { border: 2px solid var(--mui-tone); }
 :where(.mui) .mui-field-filled { background: var(--mui-surface-container); }
 :where(.mui) .mui-field-error { border-color: var(--mui-error-main); }
+:where(.mui) .mui-field-error, :where(.mui) [aria-invalid="true"] { --mui-tone: var(--mui-error-main); }
+:where(.mui) input[aria-invalid="true"], :where(.mui) textarea[aria-invalid="true"], :where(.mui) select[aria-invalid="true"] { border-color: var(--mui-error-main); }
 :where(.mui) .mui-field-error:focus { border-color: var(--mui-error-main); }
+:where(.mui) input[readonly], :where(.mui) textarea[readonly] { background: var(--mui-surface-container); cursor: default; }
 .mui-helper { font-size: 12px; line-height: 1.66; margin: 4px 12px 0; color: var(--mui-text-secondary); }
 .mui-helper-error { color: var(--mui-error-main); }
 :where(.mui) button:disabled, :where(.mui) input:disabled, :where(.mui) textarea:disabled, :where(.mui) select:disabled {
@@ -102,3 +105,5 @@
 :where(.mui) button:focus-visible, :where(.mui) input:focus-visible, :where(.mui) textarea:focus-visible, :where(.mui) select:focus-visible, :where(.mui) a:focus-visible {
   outline: var(--mui-focus-width) solid var(--mui-tone); outline-offset: var(--mui-focus-offset);
 }
+:where(.mui) button:enabled[aria-pressed="true"] { background: var(--mui-tone-container); color: var(--mui-on-tone-container); }
+:where(.mui) button[aria-disabled="true"] { background: var(--mui-disabled); color: var(--mui-on-disabled); border-color: var(--mui-disabled); box-shadow: none; cursor: not-allowed; }

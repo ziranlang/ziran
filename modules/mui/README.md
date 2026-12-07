@@ -1,8 +1,9 @@
 # mui — Material UI theme
 
 An optional, app-independent theme for browser, Linux and Android ZX apps. It
-contains CSS resources, without a React runtime, service, icon library or Cairo
-dependency. Headless programs import none of it.
+contains CSS resources and small, separately imported theme helpers, without a
+React runtime, service, icon library or Cairo dependency. Headless programs can
+use the color and theme helpers without importing styles or a UI host.
 
 ```tsx
 import "../../modules/mui";
@@ -59,6 +60,44 @@ Each nested independent scheme starts a new `.mui` scope:
 Override tokens in CSS or inline style on a scope. Overrides inherit into its
 controls; theme defaults never write app data or choose an account.
 
+`createTheme` generates the same tokens as plain data. Import it separately from
+the styles, so headless code does not acquire a UI dependency:
+
+```tsx
+import "../../modules/mui";
+import { createTheme, spacing } from "../../modules/mui/theme";
+
+const theme = createTheme({
+  mode: "dark",
+  palette: {primary: "#006c4c", secondary: "#ffab40"},
+  spacing: 6,
+  radius: 6,
+  density: "compact",
+  typography: {h4: {size: 32, weight: 500, lineHeight: 1.25}}
+})!;
+
+// Check for undefined first when options come from user data.
+export default <main className={theme.className} style={theme.style}>
+  <h1 className="mui-h4">Profile</h1>
+  <section style={`padding:${spacing(theme, 1, 2)};`}>Content</section>
+</main>;
+```
+
+The six palette entries accept `#rgb` or `#rrggbb`. Each generates its complete
+light/dark, contrast, container, hover and pressed tokens. Contrast text chooses
+black or white using sRGB luminance; hover and pressed colors preserve readable
+contrast. `colors.ts` exports `normalizeColor`, `mixColor`, `luminance`,
+`contrastRatio`, `contrastText` and `createPalette` without importing CSS.
+Invalid colors return an empty string or `undefined` for a palette; invalid
+luminance/contrast calculations return `NaN`.
+
+`createTheme` returns `undefined` for invalid numeric options or colors. Spacing
+accepts 0–128px and radius 0–63px. Typography accepts 1–255px size, weight
+100–900 in steps of 10, line height 0–20, and tracking −32–64px. The
+`--mui-{variant}-{size,weight,line-height,letter-spacing}` tokens can also be
+overridden directly. `spacing(theme, a, b?, c?, d?)` supports fractional and
+negative factors and returns CSS shorthand; an invalid factor returns `""`.
+
 ```css
 .mui.brand {
   --mui-primary-main: #006c4c;
@@ -80,11 +119,20 @@ validation, accessibility names and data belong to the app or component.
 | --- | --- |
 | `button` | Default, `mui-filled`, `mui-outlined`, `mui-text`, `mui-tonal`, `mui-icon-button`; `mui-small` / `mui-large`; hover, pressed, disabled and keyboard focus |
 | `input`, `textarea`, `select` | Outlined default, `mui-field-filled`, `mui-field-error`; hover, focused, disabled and keyboard focus |
+| Checkbox and radio | Actual `input type="checkbox"` / `type="radio"`, checked/disabled/focus states, semantic accent color |
+| Switch | Separately imported `Switch` from `mui/switch`; controlled state, disabled and keyboard activation |
 | Supporting field text | `mui-helper`, `mui-helper-error` |
+| Form layout | `mui-form-control`, `mui-form-label`; focused labels via `:focus-within`, `aria-invalid` and read-only field styling |
 | Paper and cards | `mui-paper`, `mui-card`, `mui-card-outlined`, any elevation |
 | Dialog surface | `mui-dialog` on an existing dialog component |
 | Dividers | `mui-divider` |
 | Navigation surfaces | `mui-toolbar`, `mui-appbar` |
+| Tabs | `mui-tabs`, `mui-tab`; selected via `aria-selected`, hover, disabled and keyboard focus |
+| Menus | `mui-menu`, `mui-menu-item`; selected, hover, disabled and keyboard focus |
+| Breadcrumbs | `mui-breadcrumbs` |
+| Dialog sections | `mui-dialog-title`, `mui-dialog-content`, `mui-dialog-actions` |
+| Card sections | `mui-card-content`, `mui-card-actions` |
+| Status surfaces | `mui-snackbar`, `mui-badge`, `mui-accordion` |
 | Lists | `mui-list`, `mui-list-item`, `mui-selected` |
 | Chips | `mui-chip` |
 | Alerts | `mui-alert`, `mui-alert-filled`, `mui-alert-outlined` |
@@ -100,10 +148,32 @@ controls retain disabled styling even with a filled or semantic variant.
 <p className="mui-alert mui-success">Saved</p>
 ```
 
+Checkbox and radio callbacks receive a boolean; text editing callbacks receive
+a string. Native controls support click, associated labels, Space activation,
+and arrow navigation within a named radio group. Controlled `checked` values
+come from app state; `defaultChecked` initializes persistent uncontrolled state.
+Disabled choices do not activate.
+
+```tsx
+import { signal } from "ziran";
+import { Switch } from "../../modules/mui/switch";
+
+const enabled = signal(false);
+<Switch id="sync" label={()=>"Automatic sync"}
+  checked={()=>enabled.value} onChange={value=>{enabled.value=value;}}/>;
+```
+
+Tab/menu selection, accordion expansion, snackbar lifetime and overlay placement
+belong to the caller or a UI component. These classes style those states. Native
+range, progress and meter widgets are not implemented; their browser accent
+styles do not imply native widget support. HTML picker/validation coverage is
+tracked separately from this theme.
+
 ## Layout
 
 `mui-stack` is a vertical flex stack; `mui-row` is a horizontal aligned row;
-`mui-grow` consumes remaining flex space. Their gap uses `--mui-space-2`.
+`mui-grow` consumes remaining flex space; `mui-full-width` fills its parent.
+Their gap uses `--mui-space-2`.
 `mui-responsive` switches from a column to a row at 600 CSS pixels.
 `mui-container` provides responsive gutters and a 1200px maximum width;
 `mui-container-sm`, `mui-container-md`, `mui-container-lg` and `mui-container-xl` set the corresponding
@@ -114,8 +184,11 @@ gutters below 600px. Native media queries update when the viewport changes.
 
 `palette.css` owns colors; `foundation.css` owns tokens, density and scoped reset;
 `typography.css` owns the type scale; `controls.css` owns control variants and
-states; `surfaces.css` owns elevation and component surfaces; `layout.css` owns
-responsive layout. `index.ts` embeds those resources once.
+states; `selection.css` owns checkbox/radio/switch/form styles;
+`navigation.css` owns navigation and component sections; `surfaces.css` owns
+elevation and component surfaces; `layout.css` owns responsive layout.
+`index.ts` embeds those resources once. `theme.ts` and `colors.ts` are headless
+helpers; `switch.tsx` is an optional component.
 
 Run the interactive [showcase](../../examples/mui/main.tsx):
 

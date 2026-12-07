@@ -95,10 +95,16 @@ to be implemented. Native multiple/listbox controls fail explicitly.
 The optional image host decodes PNG and WebP resources;
 audio and video hosts remain unimplemented.
 The optional [mui theme](../modules/mui/README.md) supplies light/dark palettes,
-thirteen type variants, density, shapes, control states and 25 elevations.
+thirteen configurable type variants, spacing, density, shapes, control states,
+navigation surfaces and 25 elevations. Its separately imported `theme` and
+`colors` helpers also run headlessly. Checkbox/radio `onInput` and `onChange`
+callbacks receive booleans. Controlled `checked` and uncontrolled `defaultChecked`
+inputs support label activation, Space and named radio arrow navigation. The
+optional `mui/switch` component uses the existing button input/focus behavior.
 The native CSS engine is separated into
 stylesheets, selectors and values under `src/ui/css`. It supports hover, active,
-focus, focus-visible, enabled, disabled and checked states, scoped custom
+focus, focus-visible, focus-within, enabled, disabled and checked states,
+attribute selectors, scoped custom
 properties, width constraints, fractional flex factors, cursors and focus
 outlines, line height, letter spacing, text alignment, numeric font weights,
 three-layer box shadows and viewport width/height media queries. These are

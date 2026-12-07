@@ -42,8 +42,7 @@ declare namespace JSX {
   interface ElementChildrenAttribute {
     children: {};
   }
-  interface IntrinsicElements {
-    [tag: string]: {
+  interface RuntimeAttributes {
       children?: unknown;
       id?: string;
       className?: string;
@@ -54,8 +53,6 @@ declare namespace JSX {
       onPointerUp?: (event:import("ziran/ui").ClickEvent) => void;
       onPointerCancel?: (event:import("ziran/ui").ClickEvent) => void;
       onKeyDown?: (event:import("ziran/ui").KeyEvent) => boolean | void;
-      onInput?: (value: string) => void;
-      onChange?: (value: string) => void;
       onCancel?: () => void;
       when?: boolean;
       title?: string;
@@ -70,6 +67,27 @@ declare namespace JSX {
       gap?: number;
       value?: string | number;
       [attribute: string]: unknown;
-    };
+  }
+  interface TextControlAttributes extends RuntimeAttributes {
+    onInput?:(value:string)=>void;
+  }
+  interface SelectAttributes extends TextControlAttributes {
+    onChange?:(value:string)=>void;
+  }
+  interface TextInputAttributes extends TextControlAttributes {
+    type?:"text"|"password"|"email"|"url"|"tel"|"search"|"number"|"date"|"time"|"datetime-local"|"month"|"week"|"range"|"color"|"file"|"hidden"|"submit"|"reset"|"button"|"image";
+  }
+  interface ChoiceInputAttributes extends RuntimeAttributes {
+    type:"checkbox"|"radio";
+    checked?:boolean;
+    defaultChecked?:boolean;
+    onInput?:(value:boolean)=>void;
+    onChange?:(value:boolean)=>void;
+  }
+  interface IntrinsicElements {
+    [tag:string]:RuntimeAttributes;
+    input:TextInputAttributes|ChoiceInputAttributes;
+    textarea:TextControlAttributes;
+    select:SelectAttributes;
   }
 }

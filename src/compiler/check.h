@@ -18,6 +18,7 @@ Type *check_expression(Check *, Node *, Type *);
 int check_statement(Check *, Node *);
 Type *check_union(Frontend *, Type *, Type *);
 Type *check_property(Frontend *, Type *, const char *);
+Type *check_index(Frontend *, Type *, Type *);
 int check_assignable(Type *, Type *, unsigned);
 Type *check_without(Frontend *, Type *, int);
 void check_narrow(Check *, Node *, int);

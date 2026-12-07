@@ -153,6 +153,7 @@ enum {
     STYLE_SHADOW = 1u << 28,
     STYLE_MIN_HEIGHT = 1u << 29,
     STYLE_MAX_HEIGHT = 1u << 30,
+    STYLE_ACCENT = 1u << 31,
 };
 
 enum {CURSOR_AUTO, CURSOR_POINTER, CURSOR_TEXT, CURSOR_COL_RESIZE, CURSOR_NOT_ALLOWED};
@@ -228,6 +229,7 @@ typedef struct {
     unsigned char line_height_relative, text_align;
     short min_height, max_height;
     BoxShadows shadows;
+    unsigned long accent;
 } Style;
 
 enum {

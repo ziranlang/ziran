@@ -63,7 +63,7 @@ typedef struct AppButton {
     unsigned long border_color;
     BoxShadows shadows;
     void *owner;
-    unsigned char kind; /* 0 click, 1 drag-start, 2 drop, 3 input focus, 4 select focus, 5 SVG target, 6 choice, 7 label */
+    unsigned char kind; /* 0 click, 1 drag-start, 2 drop, 3 input focus, 4 select focus, 5 SVG target, 6 choice, 7 label, 8 range */
     int iter;
 } AppButton;
 

@@ -14,7 +14,8 @@ enum {
     A11Y_FOCUSABLE = 1 << 7,
     A11Y_CLICKABLE = 1 << 8,
     A11Y_LIVE = 1 << 9
-    ,A11Y_EXPANDABLE = 1 << 10
+    ,A11Y_EXPANDABLE = 1 << 10,
+    A11Y_RANGE = 1 << 11
 };
 
 typedef struct {
@@ -39,6 +40,7 @@ typedef struct {
     int click_event;
     int click_arg;
     const char *id_attr;
+    double range_min, range_max, range_value;
 } A11yNode;
 
 void a11y_layout_changed(void);

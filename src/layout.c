@@ -1,5 +1,6 @@
 #include "ui/select.h"
 #include "ui/choice.h"
+#include "ui/range.h"
 #include "ui/labels.h"
 #include <stdio.h>
 #include <math.h>
@@ -777,6 +778,13 @@ static int layout_node(Bundle *b, int idx, int x, int y, int avail,
         return by + ih + mb;
     }
     if (kind == ELEM_INPUT) {
+        if(range_kind(n)) {
+            int iw=limit_width(st,(st->flags&STYLE_WIDTH)?bw:140,avail);
+            int ih=limit_height(st,fixed_h?fixed_h:32);
+            range_paint(b,n,bx,by,iw,ih,color);
+            register_gestures(b,n);
+            return by+ih+mb;
+        }
         int choice=choice_kind(n);
         if(choice) {
             int iw=limit_width(st,(st->flags&STYLE_WIDTH)?bw:20,avail);

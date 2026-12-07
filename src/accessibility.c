@@ -5,6 +5,7 @@
 #include "accessibility.h"
 #include "elements.h"
 #include "ui/select.h"
+#include "ui/range.h"
 
 static const char *const tag_names[] = {
 #define X(name, kind, margin, padding, size) #name,
@@ -79,6 +80,7 @@ static const char *default_role(const Node *n) {
         const char *type=sem_str(n,SEM_TYPE);
         if(type && !strcasecmp(type,"checkbox")) return "checkbox";
         if(type && !strcasecmp(type,"radio")) return "radio";
+        if(type && !strcasecmp(type,"range")) return "slider";
         return "textbox";
     }
     if (!strcmp(tag,"textarea")) return "textbox";
@@ -220,6 +222,10 @@ static void fill_node(Bundle *b, A11yNode *out, const Node *src) {
         } else if (select_tag(src,"optgroup")) name=select_string(src,SEM_LABEL);
     }
     out->name = name;
+    if(src->range) {
+        out->flags|=A11Y_RANGE|A11Y_FOCUSABLE;
+        out->range_min=src->range->min;out->range_max=src->range->max;out->range_value=src->range->value;
+    }
     if (!out->value && (out->role && (!strcmp(out->role, "progressbar") ||
                                       !strcmp(out->role, "meter")))) {
         snprintf(valuepool[out->id], sizeof valuepool[0], "%ld",
@@ -246,7 +252,7 @@ static void fill_node(Bundle *b, A11yNode *out, const Node *src) {
         out->flags |= A11Y_CLICKABLE | A11Y_FOCUSABLE;
     if (out->role && (!strcmp(out->role, "button") ||
                       !strcmp(out->role, "link") ||
-                      !strcmp(out->role, "textbox"))) {
+                      !strcmp(out->role, "textbox") || !strcmp(out->role,"slider"))) {
         out->flags |= A11Y_FOCUSABLE;
     }
     if (out->id == focused_id && (out->flags & A11Y_FOCUSABLE))

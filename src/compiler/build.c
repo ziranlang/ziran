@@ -61,6 +61,8 @@ void driver_native(Driver *d, const char *output) {
                                      "src/ui/text_layout.c",
                                      "src/ui/select.c",
                                      "src/ui/choice.c",
+                                     "src/ui/range.c",
+                                     "src/ui/range_values.c",
                                      "src/ui/labels.c",
                                      "src/ui/bounds.c",
                                      "src/ui/dialog.c",

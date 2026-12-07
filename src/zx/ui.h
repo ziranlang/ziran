@@ -9,6 +9,7 @@ void zx_ui_pointer_move(int x,int y);
 void zx_ui_pointer_up(int x,int y,int cancelled);
 void zx_ui_pointer_leave(void);
 int zx_ui_activate(int index);
+int zx_ui_range(int index,double value,int direction);
 void zx_ui_text(ZxValue);
 void zx_ui_key(unsigned long key,const char *text);
 int zx_ui_key_event(unsigned long key,const char *text);

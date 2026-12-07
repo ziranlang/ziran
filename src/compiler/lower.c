@@ -332,12 +332,12 @@ static uint32_t jsx(Function *f, Node *n) {
       if (!valid)
         source_error(p->source, p->start, "unsupported UI event %s", key);
       if (!strcmp(key, "onChange") && strcmp(n->text, "select")) {
-        int choice=0;
+        int supported=0;
         if(!strcmp(n->text,"input")) for(Node *a=n->items;a;a=a->next)
           if(!strcmp(a->text,"type") && a->a->kind==N_STRING &&
-             (!strcmp(a->a->text,"checkbox") || !strcmp(a->a->text,"radio"))) choice=1;
-        if(!choice) source_error(p->source, p->start,
-                     "onChange is supported on checkbox, radio and select controls; use onInput for text editing");
+             (!strcmp(a->a->text,"checkbox") || !strcmp(a->a->text,"radio") || !strcmp(a->a->text,"range"))) supported=1;
+        if(!supported) source_error(p->source, p->start,
+                     "onChange is supported on checkbox, radio, range and select controls; use onInput for text editing");
       }
       if (!strcmp(key, "onCancel") && strcmp(n->text, "dialog"))
         source_error(p->source, p->start,

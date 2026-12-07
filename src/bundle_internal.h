@@ -56,6 +56,7 @@ typedef struct {
     int select_prepared, select_choice, select_open, select_visible, select_disabled;
     int dialog_open, cancel_event;
     int pointer_event[4];
+    struct RangeModel *range;
 } Node;
 
 typedef struct {

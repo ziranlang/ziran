@@ -101,6 +101,12 @@ navigation surfaces and 25 elevations. Its separately imported `theme` and
 callbacks receive booleans. Controlled `checked` and uncontrolled `defaultChecked`
 inputs support label activation, Space and named radio arrow navigation. The
 optional `mui/switch` component uses the existing button input/focus behavior.
+Range inputs support controlled `value` and uncontrolled `defaultValue`, finite
+decimal bounds and steps, continuous `step="any"`, pointer capture, arrow keys,
+Home/End, Page Up/Down and associated labels. `onInput` reports live numeric
+strings and `onChange` reports commits. The optional `mui/slider` component uses
+that shared control; its `onChange` and `onCommit` callbacks expose those two
+stages. Android exposes range accessibility information and adjustment actions.
 The native CSS engine is separated into
 stylesheets, selectors and values under `src/ui/css`. It supports hover, active,
 focus, focus-visible, focus-within, enabled, disabled and checked states,

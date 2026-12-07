@@ -293,15 +293,33 @@ JNIEXPORT jobjectArray JNICALL Java_com_ziran_app_ZxActivity_nativeNode(JNIEnv *
     snprintf(bounds, sizeof bounds, "%d,%d,%d,%d", node->x,node->y,node->w,node->h);
     snprintf(parent, sizeof parent, "%d", node->parent);
     snprintf(flags, sizeof flags, "%u", node->flags);
+    char min[32]="",max[32]="",now[32]="";
+    if(node->flags&A11Y_RANGE) {
+        snprintf(min,sizeof min,"%.17g",node->range_min);snprintf(max,sizeof max,"%.17g",node->range_max);
+        snprintf(now,sizeof now,"%.17g",node->range_value);
+    }
     const char *values[] = {node->name, node->role, node->value, node->placeholder,
-        children, flags, bounds, parent, node->id_attr};
-    jobjectArray result = (*env)->NewObjectArray(env, 9, (*env)->FindClass(env,"java/lang/String"), NULL);
-    for (int i = 0; i < 9; i++) {
+        children, flags, bounds, parent, node->id_attr,min,max,now};
+    jobjectArray result = (*env)->NewObjectArray(env, 12, (*env)->FindClass(env,"java/lang/String"), NULL);
+    for (int i = 0; i < 12; i++) {
         jstring value = java_text(values[i] ? values[i] : "");
         (*env)->SetObjectArrayElement(env, result, i, value);
         (*env)->DeleteLocalRef(env, value);
     }
     return result;
+}
+JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_nativeRange(JNIEnv *env,jobject self,jint id,jdouble value,jint direction) {
+    (void)self;jni=env;
+    if(!scene || a11y_build(bundle_active())<0) return JNI_FALSE;
+    const A11yNode *node=a11y_node(id);
+    if(!node || !(node->flags&A11Y_RANGE) || !node->id_attr) return JNI_FALSE;
+    Bundle *b=bundle_active();
+    for(int i=0;i<b->nnode;i++) for(int k=0;k<b->node[i].nsem;k++) {
+        const SemAttr *a=&b->node[i].sem[k];
+        if(a->key==SEM_ID && a->type==SEM_STRING && !strcmp(a->str,node->id_attr))
+            return zx_ui_range(i,value,direction)?JNI_TRUE:JNI_FALSE;
+    }
+    return JNI_FALSE;
 }
 JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_nativeAction(JNIEnv *env, jobject self, jint id, jint action) {
     (void)self; jni = env;

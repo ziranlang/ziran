@@ -14,8 +14,8 @@ They do not depend on Habits. UI components use the optional UI host.
 | `http/` | Optional asynchronous UTF-8 HTTP, cancellation and bounded responses |
 | `formula/` | Bounded integer expression parsing, without eval |
 | `i18n/` | Catalog lookup |
-| `icons/` | All 127 Kryon icons, original binary sheets and stable IDs |
-| `json/` | Own-field object copying, recursive document merging and RFC 7396 merge patch |
+| `icons/` | All 62 Kryon UI icons, original lossless sheet and stable IDs |
+| `json/` | Own-field object copying, raw object members, recursive merging and RFC 7396 merge patch |
 | `storage/` | Namespaced documents and immutable account/server scopes |
 | `sync/` | Optional outbox with sequence acknowledgements and complete-download inbox staging |
 | `statistics/` | Bounded sample windows, integer hundredths and circular-series cuts |

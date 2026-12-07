@@ -621,7 +621,7 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args,
 }
 ZxFrame zx_frame(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t n) {
   ZxFunction *f = &r->program.functions[closure.heap->function];
-  if (n != f->arity)
+  if (n < f->arity)
     zx_error("function argument count mismatch");
   if (++r->depth > 512)
     zx_error("function call depth exceeded");
@@ -632,8 +632,8 @@ ZxFrame zx_frame(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t n) {
                    f->registers,
                    f->locals};
   for (uint32_t i = 0; i < f->locals; i++)
-    frame.locals[i] = zx_cell(r, i < n ? args[i] : zx_void());
-  for (size_t i = 0; i < n; i++)
+    frame.locals[i] = zx_cell(r, i < f->arity ? args[i] : zx_void());
+  for (size_t i = 0; i < f->arity; i++)
     if (f->parameters[i] != 255 && args[i].type != f->parameters[i])
       zx_error("function argument type mismatch");
   return frame;

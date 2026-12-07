@@ -114,7 +114,7 @@ fc_resolve_family(const char *want, int size, int weight, int italic,
 
     if (!pat) return 0;
     FcPatternAddString(pat, FC_FAMILY, (const FcChar8 *)want);
-    FcPatternAddDouble(pat, FC_SIZE, (double)size);
+    FcPatternAddDouble(pat, FC_PIXEL_SIZE, (double)size);
     if (weight) FcPatternAddInteger(pat, FC_WEIGHT, FC_WEIGHT_BOLD);
     if (italic) FcPatternAddInteger(pat, FC_SLANT, FC_SLANT_ITALIC);
     FcConfigSubstitute(NULL, pat, FcMatchPattern);
@@ -130,7 +130,8 @@ fc_resolve_family(const char *want, int size, int weight, int italic,
     return ok;
 }
 
-/* Resolve one CSS font stack entry to an Xft font. Stack 0 is the reserved
+/* CSS sizes are pixels, independent of the display's point-size DPI setting.
+ * Resolve one CSS font stack entry to an Xft font. Stack 0 is the reserved
  * empty stack (system default); otherwise try each family in order, then the
  * fontconfig generic "sans-serif", then an empty pattern (system default). */
 static XftFont *
@@ -152,13 +153,13 @@ resolve_font(int stack, int size, int weight, int italic)
         for (int fam = 0; fam < x11.fontstack_len[stack] && !f; fam++) {
             const char *want = x11.fontstacks[stack][fam];
             if (is_generic_family(want)) {
-                snprintf(pat, sizeof pat, "%s:size=%d%s%s", want, size,
+                snprintf(pat, sizeof pat, "%s:pixelsize=%d%s%s", want, size,
                          weight ? ":weight=200" : "",
                          italic ? ":slant=100" : "");
                 f = XftFontOpenName(x11.d, scr, pat);
             } else if (fc_resolve_family(want, size, weight, italic,
                                          resolved, sizeof resolved)) {
-                snprintf(pat, sizeof pat, "%s:size=%d%s%s", resolved, size,
+                snprintf(pat, sizeof pat, "%s:pixelsize=%d%s%s", resolved, size,
                          weight ? ":weight=200" : "",
                          italic ? ":slant=100" : "");
                 f = XftFontOpenName(x11.d, scr, pat);
@@ -166,7 +167,7 @@ resolve_font(int stack, int size, int weight, int italic)
         }
     }
     if (!f) {
-        snprintf(pat, sizeof pat, "sans-serif:size=%d%s%s", size,
+        snprintf(pat, sizeof pat, "sans-serif:pixelsize=%d%s%s", size,
                  weight ? ":weight=200" : "",
                  italic ? ":slant=100" : "");
         f = XftFontOpenName(x11.d, scr, pat);

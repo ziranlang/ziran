@@ -752,6 +752,7 @@ static int layout_node(Bundle *b, int idx, int x, int y, int avail,
             AppImage *image = &b->scene.image[b->scene.nimage++];
             *image = n->image;
             image->x = bx; image->y = by; image->w = iw; image->h = ih;
+            image->radius = radius;
             paint(b, PaintImage, b->scene.nimage - 1);
         } else {
             add_rect(b, bx, by, iw, ih, (st->flags & STYLE_BG) ? st->bg : 0x444444,

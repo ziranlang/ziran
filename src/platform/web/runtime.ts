@@ -191,15 +191,15 @@ export class Runtime {
   }
   execute(id, captures, args) {
     const fn = this.program.functions[id];
-    if (args.length !== fn.arity)
-      throw Error("function argument count mismatch");
-    for (let i = 0; i < args.length; i++)
+    if (args.length < fn.arity)
+      throw Error(`${this.program.strings[fn.name]}: expected ${fn.arity} arguments, received ${args.length}`);
+    for (let i = 0; i < fn.arity; i++)
       if (fn.parameters[i] !== 255 && valueType(args[i]) !== fn.parameters[i])
         throw Error("function argument type mismatch");
     if (++this.depth > 512) throw Error("function call depth exceeded");
     const registers = Array(fn.registers),
       locals = Array.from({ length: fn.locals }, (_, i) => ({
-        value: i < args.length ? args[i] : undefined,
+        value: i < fn.arity ? args[i] : undefined,
       }));
     const read = (i) => {
       if (i >= registers.length) throw Error("bad register");

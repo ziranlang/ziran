@@ -1,0 +1,38 @@
+#include "../../../tools/pack/css.h"
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
+
+/* Font stacks belong to the active UI host. No case below claims to exercise
+ * that host; fail explicitly if a future case reaches this callback. */
+void css_font_family(Style *style, const char *value) {
+    (void)style;
+    (void)value;
+    fputs("This style probe does not provide a font host\n", stderr);
+    exit(2);
+}
+
+int main(int argc, char **argv) {
+    if (argc != 3) return 2;
+    Style style = {0};
+    if (!strcmp(argv[1], "inline")) css_apply_inline(argv[2], &style);
+    else {
+        const CssNode parent = {.tag="main", .id="parent", .classes="container"};
+        const CssNode node = {.tag="div", .id="target", .classes="card selected", .parent=&parent};
+        css_add_text(argv[2]);
+        css_compute(&node, &style);
+    }
+    printf("{\"flags\":%u,\"width\":%d,\"height\":%d,\"width_mode\":%u,"
+           "\"height_mode\":%u,\"margin\":[%d,%d,%d,%d],\"padding\":[%d,%d,%d,%d],"
+           "\"bg\":%lu,\"color\":%lu,\"size\":%u,\"weight\":%u,\"italic\":%u,"
+           "\"display\":%u,\"direction\":%u,\"justify\":%u,\"align\":%u,\"gap\":%d,"
+           "\"grow\":%u,\"radius\":%u,\"border\":%u,\"border_color\":%lu}\n",
+           style.flags,style.width,style.height,style.width_mode,style.height_mode,
+           style.margin[0],style.margin[1],style.margin[2],style.margin[3],
+           style.padding[0],style.padding[1],style.padding[2],style.padding[3],
+           style.bg,style.color,style.size,style.weight,style.italic,style.display,
+           style.direction,style.justify,style.align,style.gap,style.grow,style.radius,
+           style.border,style.border_color);
+    css_reset();
+    return 0;
+}

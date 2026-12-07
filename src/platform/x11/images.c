@@ -1,4 +1,5 @@
 #include "images.h"
+#include "image_mask.h"
 #include <X11/Xutil.h>
 #include <X11/extensions/Xrender.h>
 #include <png.h>
@@ -85,6 +86,7 @@ void x11_image_draw(Display *d, Window win, const AppImage *source) {
     if (source->sx < 0 || source->sy < 0 || sw <= 0 || sh <= 0 ||
         sw > image->w-source->sx || sh > image->h-source->sy) fail("source rectangle exceeds image");
     if (source->w <= 0 || source->h <= 0) return;
+    Picture rounded=x11_image_mask(d,win,source->w,source->h,source->radius);
     XTransform transform = {{{XDoubleToFixed((double)sw/source->w),0,XDoubleToFixed(source->sx)},
         {0,XDoubleToFixed((double)sh/source->h),XDoubleToFixed(source->sy)}, {0,0,XDoubleToFixed(1)}}};
     XRenderSetPictureTransform(d,image->picture,&transform);
@@ -94,13 +96,21 @@ void x11_image_draw(Display *d, Window win, const AppImage *source) {
             .green=(unsigned short)(((source->tint>>8)&255)*257),
             .blue=(unsigned short)((source->tint&255)*257),.alpha=65535};
         Picture solid = XRenderCreateSolidFill(d,&color);
-        XRenderComposite(d,PictOpOver,solid,image->picture,destination,0,0,0,0,
-            source->x,source->y,(unsigned)source->w,(unsigned)source->h);
+        if (rounded) {
+            Pixmap pixels=XCreatePixmap(d,win,(unsigned)source->w,(unsigned)source->h,32);
+            Picture tinted=XRenderCreatePicture(d,pixels,XRenderFindStandardFormat(d,PictStandardARGB32),0,NULL);
+            XRenderComposite(d,PictOpSrc,solid,image->picture,tinted,0,0,0,0,0,0,(unsigned)source->w,(unsigned)source->h);
+            XRenderComposite(d,PictOpOver,tinted,rounded,destination,0,0,0,0,
+                source->x,source->y,(unsigned)source->w,(unsigned)source->h);
+            XRenderFreePicture(d,tinted);XFreePixmap(d,pixels);
+        } else XRenderComposite(d,PictOpOver,solid,image->picture,destination,0,0,0,0,
+                source->x,source->y,(unsigned)source->w,(unsigned)source->h);
         XRenderFreePicture(d,solid);
-    } else XRenderComposite(d,PictOpOver,image->picture,None,destination,0,0,0,0,
+    } else XRenderComposite(d,PictOpOver,image->picture,rounded,destination,0,0,0,0,
         source->x,source->y,(unsigned)source->w,(unsigned)source->h);
 }
 void x11_images_close(Display *d) {
+    x11_image_masks_close(d);
     while (images) {
         Image *next = images->next;
         XRenderFreePicture(d,images->picture); XFreePixmap(d,images->pixmap);

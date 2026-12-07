@@ -30,6 +30,7 @@ typedef struct AppImage {
     unsigned long tint;
     int sx, sy, sw, sh;
     int x, y, w, h;
+    int radius;
 } AppImage;
 
 typedef struct AppText {

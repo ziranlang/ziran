@@ -5,7 +5,8 @@ They do not depend on Habits. UI components use the optional UI host.
 
 | Folder | Purpose |
 | --- | --- |
-| `crypto/` | UTF-8 SHA-256 |
+| `bytes/` | Byte-array validation and strict hexadecimal codecs |
+| `crypto/` | SHA-256, HMAC-SHA-256, IETF ChaCha20, Poly1305 and authenticated encryption |
 | `charts/` | Optional bars, lines, scatter plots, target bands and selectable normalized series |
 | `color/` | Clamped RGB-to-hex formatting |
 | `graphics/` | Optional Cairo X11 SVG painter, excluded from non-SVG native apps |
@@ -16,8 +17,8 @@ They do not depend on Habits. UI components use the optional UI host.
 | `storage/` | Namespaced documents and immutable account/server scopes |
 | `sync/` | Optional outbox with sequence acknowledgements and complete-download inbox staging |
 | `statistics/` | Bounded sample windows, integer hundredths and circular-series cuts |
-| `text/` | ASCII trimming, case comparison, strict integer parsing and UTF-8 byte lengths |
-| `time/` | Gregorian arithmetic, month grids, clocks, local wall-time conversion and portable UTC text |
+| `text/` | ASCII trimming, case comparison, integer parsing, UTF-8 codecs and balanced concatenation |
+| `time/` | Gregorian arithmetic, month grids, clocks, local wall-time conversion and UTC/RFC 3339 codecs |
 | `ui/` | Optional controlled dialogs, fixed-height virtual lists, visible-row calculations and numbered grids |
 | `records/` | Immutable-array helpers and stable lexicographic ordering |
 | `counter/`, `math/` | Example reusable components and functions |
@@ -52,3 +53,22 @@ milliseconds, including dates before 1970 and after 2038. It uses Gregorian
 arithmetic, with no timezone, UI or platform library. Invalid text returns `NaN`;
 invalid milliseconds return an empty string. `json/patch.ts` implements RFC 7396
 null removal and array replacement separately from local document merging.
+
+`time/rfc3339.ts` parses four-digit Gregorian dates, UTC offsets and fractional
+seconds, truncating to integer milliseconds. Invalid text returns `NaN`.
+
+`crypto/sha256.ts` keeps the UTF-8 string-to-hex API and exposes a byte digest.
+The remaining crypto modules consume byte arrays and return fresh arrays or
+`undefined` for invalid inputs. `chacha20-poly1305.ts` implements the RFC 8439
+IETF construction with a 32-byte key, 12-byte nonce and appended 16-byte tag.
+Opening verifies the whole tag before constructing plaintext. The caller must
+supply a unique nonce for each message under a key; randomness, key storage,
+authentication and network access are outside these modules. No host library or
+core instruction is added. The runtimes do not guarantee constant-time execution
+or secure erasure of these arrays.
+
+`text/utf8.ts` encodes lone UTF-16 surrogates as the replacement character and
+strictly rejects malformed UTF-8 while decoding. `bytes/hex.ts` emits lowercase
+hex and accepts either case, rejecting odd lengths and non-hexadecimal text.
+Both codecs combine bounded chunks through `text/concat.ts`, which preserves its
+input array and avoids repeatedly copying the entire accumulated output.

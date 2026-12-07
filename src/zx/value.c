@@ -276,9 +276,17 @@ void zx_set(ZxRuntime *r, ZxValue v, ZxValue key, ZxValue value) {
     if (i > v.heap->length)
       zx_error("sparse arrays are unsupported");
     if (i == v.heap->length) {
-      v.heap->items = realloc(v.heap->items, (i + 1) * sizeof value);
-      if (!v.heap->items)
-        zx_error("out of memory");
+      if (i == v.heap->capacity) {
+        size_t limit = SIZE_MAX / sizeof value;
+        if (i >= limit)
+          zx_error("array size overflow");
+        size_t capacity = i < 8 ? 8 : i > limit / 2 ? limit : i * 2;
+        ZxValue *items = realloc(v.heap->items, capacity * sizeof value);
+        if (!items)
+          zx_error("out of memory");
+        v.heap->items = items;
+        v.heap->capacity = capacity;
+      }
       v.heap->length++;
     }
     v.heap->items[i] = value;

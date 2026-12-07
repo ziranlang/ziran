@@ -65,12 +65,14 @@ a submodule. Its own strict TypeScript project supplies editor diagnostics.
 The port now uses the original v1 records, canonical commit receipts and revision
 checks in an atomic local document. It imports the early scalar prototype once;
 optional account storage now stages complete downloads and reconciles incoming
-records atomically; original account database migration, login and encrypted
+records atomically. Optional record encryption and v6 exchange-body codecs use
+the original wire format. Account database migration, login and authenticated
 transport are still being ported.
 Language selection is saved with app data. Native text needs fonts covering the
 selected language, such as Noto Sans CJK.
 
-Reusable JSON, SHA-256, document storage, calendar/time, bounded formulas and text
+Reusable JSON, byte codecs, hashing, authenticated encryption, document storage,
+calendar/time, bounded formulas and text
 helpers live in [modules](modules/README.md); they have no UI dependency.
 
 The original app is the feature and behavior reference. Full parity, including

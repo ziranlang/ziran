@@ -67,6 +67,8 @@ An export identifies a module-owned global slot. Function arguments, results,
 locals and captured cells carry tagged values. Numbers are IEEE-754 doubles;
 strings retain TypeScript's UTF-16 indexing and length. Argument tags and counts
 are checked at the runtime boundary. Each loaded runtime owns its module state.
+Arrays reuse capacity and grow geometrically on append, with allocation-size
+overflow checks. Reserved slots are outside the visible length and GC traversal.
 
 Compiling a library writes `name.zx` and `name.zx.d.ts`. Other sources may import
 that image directly. The frontend checks the declaration and links the image's
@@ -110,13 +112,17 @@ SQLite store, and the browser host uses local storage. These dependencies stay
 outside core execution.
 
 `modules/` contains portable application building blocks. JSON merging,
-SHA-256, bounded integer formulas, local calendar arithmetic and document
-interfaces are shared. Optional account/server document scopes and durable
-outboxes also live in these modules; they add no core instructions or network
-dependency. Habits record schemas, receipt ordering, schedules and
+byte codecs, hashing, authenticated encryption, bounded integer formulas, local
+calendar arithmetic and document interfaces are shared. Optional account/server
+document scopes and durable outboxes also live in these modules; they add no core
+instructions or network dependency. Habits record schemas, receipt ordering, schedules and
 coin rules stay in the app. The POSIX document host atomically replaces UTF-8
 files independently of SQLite or the UI. Neither portable modules nor generated
 executables require a JavaScript engine for these features.
+The optional crypto modules use portable byte arrays. Callers supply nonces and
+own key storage; no cryptographic host library, account transport or new execution
+instruction is required. Habits' encrypted record envelopes and exchange-body
+format remain in its account code, outside the shared modules and guest app.
 
 ## Migration boundaries
 

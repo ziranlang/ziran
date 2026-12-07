@@ -1,4 +1,8 @@
-// SHA-256 over UTF-8, shared by portable, native and browser modules.
+import { validBytes } from "../bytes/array";
+import { encodeHex } from "../bytes/hex";
+import { encodeUtf8 } from "../text/utf8";
+
+// SHA-256 over bytes or UTF-8, shared by portable, native and browser modules.
 const constants = [
   0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
   0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
@@ -12,19 +16,9 @@ const constants = [
 function rotate(value: number, count: number): number {
   return (value >>> count) | (value << (32-count));
 }
-export function sha256(text: string): string {
+function digest(input:number[]): number[] {
   const bytes: number[] = [];
-  for (let i = 0; i < text.length; i++) {
-    let code = text.charCodeAt(i);
-    if (code >= 0xd800 && code <= 0xdbff && i+1 < text.length &&
-        text.charCodeAt(i+1) >= 0xdc00 && text.charCodeAt(i+1) <= 0xdfff) {
-      code = 0x10000+((code-0xd800)<<10)+(text.charCodeAt(++i)-0xdc00);
-    } else if (code >= 0xd800 && code <= 0xdfff) code = 0xfffd;
-    if (code < 0x80) bytes.push(code);
-    else if (code < 0x800) bytes.push(0xc0|(code>>6),0x80|(code&63));
-    else if (code < 0x10000) bytes.push(0xe0|(code>>12),0x80|((code>>6)&63),0x80|(code&63));
-    else bytes.push(0xf0|(code>>18),0x80|((code>>12)&63),0x80|((code>>6)&63),0x80|(code&63));
-  }
+  for (let i=0;i<input.length;i++) bytes.push(input[i]);
   const length = bytes.length;
   bytes.push(0x80);
   while (bytes.length%64 !== 56) bytes.push(0);
@@ -55,9 +49,12 @@ export function sha256(text: string): string {
     hash[0]=(hash[0]+a)>>>0;hash[1]=(hash[1]+b)>>>0;hash[2]=(hash[2]+c)>>>0;hash[3]=(hash[3]+d)>>>0;
     hash[4]=(hash[4]+e)>>>0;hash[5]=(hash[5]+f)>>>0;hash[6]=(hash[6]+g)>>>0;hash[7]=(hash[7]+h)>>>0;
   }
-  const hex = "0123456789abcdef";
-  let result = "";
+  const result:number[] = [];
   for (let i = 0; i < 8; i++)
-    for (let shift = 28; shift >= 0; shift -= 4) result += hex.charAt((hash[i]>>>shift)&15);
+    for (let shift = 24; shift >= 0; shift -= 8) result.push((hash[i]>>>shift)&255);
   return result;
 }
+export function digestSha256(bytes:number[]): number[] | undefined {
+  return validBytes(bytes) ? digest(bytes) : undefined;
+}
+export function sha256(text:string): string { return encodeHex(digest(encodeUtf8(text))); }

@@ -73,7 +73,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStart(JNIEnv *env, jo
     label = (*env)->GetMethodID(env, activity_class, "drawLabel", "(Landroid/graphics/Canvas;Ljava/lang/String;IIIIII)V");
     clipped_label = (*env)->GetMethodID(env, activity_class, "drawClippedLabel", "(Landroid/graphics/Canvas;Ljava/lang/String;IIIIIIIIII)V");
     register_image = (*env)->GetMethodID(env, activity_class, "registerImage", "(I[B)V");
-    draw_image = (*env)->GetMethodID(env, activity_class, "drawImage", "(Landroid/graphics/Canvas;IIIIIIIIIII)V");
+    draw_image = (*env)->GetMethodID(env, activity_class, "drawImage", "(Landroid/graphics/Canvas;IIIIIIIIIIII)V");
     draw_svg = (*env)->GetMethodID(env,activity_class,"drawSvg","(Landroid/graphics/Canvas;[F[IIIII)V");
     backdrop = (*env)->GetMethodID(env,activity_class,"drawBackdrop","(Landroid/graphics/Canvas;I)V");
     const char *root = (*env)->GetStringUTFChars(env, directory, NULL);
@@ -233,7 +233,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(JNIEnv *env, job
                 loaded_images[image->resource] = 1;
             }
             (*env)->CallVoidMethod(env,activity,draw_image,canvas,(jint)image->resource,
-                image->sx,image->sy,image->sw,image->sh,image->x,image->y,image->w,image->h,image->tinted,(jint)image->tint);
+                image->sx,image->sy,image->sw,image->sh,image->x,image->y,image->w,image->h,image->tinted,(jint)image->tint,image->radius);
             if ((*env)->ExceptionCheck(env)) return;
         }
     }

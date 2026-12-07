@@ -10,9 +10,10 @@ JSON and an Android host. Application metadata, scene-specific hooks and Debian
 packaging are still being migrated. See [architecture](docs/architecture.md) for
 the exact boundaries.
 
-The optional [icons module](modules/icons/README.md) contains the complete
-127-icon Kryon catalog. PNG/WebP imports are binary ZX resources, carried through
-module linking and native builds. Native UI programs that use images link the
+The optional [icons module](modules/icons/README.md) contains all 62 Kryon UI
+icons. Profile pictures belong to the separate Entity app in `apps/entity`.
+PNG/WebP imports are binary ZX resources, carried through module linking and
+native builds. Native UI programs that use images link the
 separate PNG/WebP renderer; the execution core has no image or Cairo dependency.
 
 ## Build and run
@@ -55,6 +56,8 @@ Unsupported syntax fails with a source location.
 `apps/habits/` has separate overview, details, editor, day-entry, shop, guide and
 language screens, record storage and ten translation catalogs.
 Catalog lookup uses the [shared i18n module](modules/i18n/README.md).
+Its profile screen comes from the separate [Entity app](apps/entity/README.md),
+which also has its own runnable entry point and independent Git history.
 
     npm run check:habits
     ./run-habits.sh
@@ -79,8 +82,15 @@ browser transports. Providers and networking dependencies enter target builds
 only when a linked image binds the service.
 
 The original app is the feature and behavior reference. Full parity, including
-account sync, precedes comparative benchmarks; see the app's
-[parity requirements](apps/habits/README.md).
+account sync, is required before claiming a performance win; see the app's
+[parity requirements](apps/habits/README.md). An initial
+[startup baseline](bench/habits/README.md) records the current differences and
+measurement limits.
+
+Opt-in [standards coverage suites](tests/coverage/README.md) measure HTML Living
+Standard, current CSS and TypeScript behavior separately. Run `npm run coverage`
+to see passing, failing and untested features; they do not run during ordinary
+checks or builds. Full standards conformance is still incomplete.
 
 ## Source layout
 

@@ -61,7 +61,7 @@ export function buildNative(p, output:string, interpreter = false) {
       sources.push("modules/graphics/cairo_x11.c");packages.push("cairo-xlib");
     }
     if (p.resources?.some(resource => resource.mime.startsWith("image/"))) {
-      sources.push("src/platform/x11/images.c");
+      sources.push("src/platform/x11/images.c","src/platform/x11/image_mask.c");
       packages.push("libpng","libwebp","xrender");
     }
     const pkg = spawnSync("pkg-config", ["--cflags", "--libs", ...packages], {

@@ -9,6 +9,7 @@ import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Rect;
 import android.graphics.Typeface;
@@ -177,7 +178,7 @@ public final class ZxActivity extends Activity {
         if (image == null) throw new IllegalArgumentException("cannot decode image resource");
         images.put(id,image);
     }
-    public void drawImage(Canvas canvas, int id, int sx, int sy, int sw, int sh, int x, int y, int w, int h, int tinted, int color) {
+    public void drawImage(Canvas canvas, int id, int sx, int sy, int sw, int sh, int x, int y, int w, int h, int tinted, int color, int radius) {
         Bitmap image = images.get(id);
         if (image == null) throw new IllegalArgumentException("image resource is not registered");
         if (sw == 0) sw = image.getWidth();
@@ -191,7 +192,15 @@ public final class ZxActivity extends Activity {
             if (filter == null) {filter = new PorterDuffColorFilter(0xff000000 | color,PorterDuff.Mode.SRC_IN);imageColors.put(color,filter);}
         }
         imagePaint.setColorFilter(filter);
+        int saved = canvas.save();
+        if (radius > 0) {
+            float r = Math.min(radius,Math.min(w,h)*0.5f);
+            Path clip = new Path();
+            clip.addRoundRect(new RectF(x,y,x+w,y+h),r,r,Path.Direction.CW);
+            canvas.clipPath(clip);
+        }
         canvas.drawBitmap(image,new Rect(sx,sy,sx+sw,sy+sh),new RectF(x,y,x+w,y+h),imagePaint);
+        canvas.restoreToCount(saved);
     }
 
     public void drawSvg(Canvas canvas,float[] geometry,int[] styles,int x,int y,int width,int height) {

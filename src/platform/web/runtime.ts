@@ -528,6 +528,7 @@ export function mount(runtime, container = document.body) {
   const handlers = new WeakMap<Element, Map<string, EventHandler>>();
   const composing = new WeakSet<Element>();
   const choiceDefaults = new WeakSet<Element>();
+  const valueDefaults = new WeakSet<Element>();
   let windowElement: HTMLElement | undefined, documentId: string | undefined;
   const syncDialogs=dialogHost();
   let wantedDialogs:HTMLDialogElement[]=[];
@@ -597,6 +598,7 @@ export function mount(runtime, container = document.body) {
     const props = value.props, attributes = new Set<string>(),svg=svgTags.has(value.tag);
     let style = value.tag === "img" ? "width:100px;height:60px;" : "";
     let inlineStyle="";
+    let inputValue:unknown;
     const cssNames = {bg:"background",padding:"padding",margin:"margin",width:"width",height:"height",gap:"gap",color:"color"};
     const css = new Set(["font-size","display","flex-direction","justify-content","align-items","flex-grow","border-radius","border","border-color","font-weight","font-style","font-family","min-width","max-width","flex-shrink","cursor","outline","outline-offset"]);
     let listeners = handlers.get(element);
@@ -675,11 +677,15 @@ export function mount(runtime, container = document.body) {
           choiceDefaults.add(element);
         }
         if(input.defaultChecked) attributes.add("checked");
+      } else if(name==="defaultValue") {
+        const input=element as HTMLInputElement;
+        if(!valueDefaults.has(element)) {input.defaultValue=String(v);valueDefaults.add(element);}
+        attributes.add("value");
       } else if (name === "value") {
         if (value.tag === "select") continue;
         if (value.tag === "option") {element.setAttribute("value",String(v));attributes.add("value");continue;}
-        const input = element as HTMLInputElement;
-        if (!composing.has(element) && input.value !== String(v)) input.value = String(v);
+        // Apply after constraints and attribute removal, independent of JSX order.
+        inputValue=v;
       } else {
         const attr = name === "className" ? "class" : name === "htmlFor" ? "for" : name === "tabIndex" ? "tabindex" : svg ? name : name.toLowerCase();
         const selectedChanged = name === "selected" && element.hasAttribute(attr) !== !!v;
@@ -707,6 +713,10 @@ export function mount(runtime, container = document.body) {
     }
     if(value.tag === "dialog") wantedDialogs.push(element as HTMLDialogElement);
     patchChildren(element,value.children);
+    if(inputValue!==undefined && !composing.has(element)) {
+      const input=element as HTMLInputElement;
+      if(input.value!==String(inputValue)) input.value=String(inputValue);
+    }
     // Options must exist before a controlled select value can be resolved.
     if (value.tag === "select") {
       const selected = evaluate(props.value);

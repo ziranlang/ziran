@@ -76,6 +76,8 @@ declare namespace JSX {
   }
   interface TextInputAttributes extends TextControlAttributes {
     type?:"text"|"password"|"email"|"url"|"tel"|"search"|"number"|"date"|"time"|"datetime-local"|"month"|"week"|"range"|"color"|"file"|"hidden"|"submit"|"reset"|"button"|"image";
+    defaultValue?:string|number;
+    onChange?:(value:string)=>void;
   }
   interface ChoiceInputAttributes extends RuntimeAttributes {
     type:"checkbox"|"radio";

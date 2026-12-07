@@ -129,6 +129,7 @@ validation, accessibility names and data belong to the app or component.
 | `input`, `textarea`, `select` | Outlined default, `mui-field-filled`, `mui-field-error`; hover, focused, disabled and keyboard focus |
 | Checkbox and radio | Actual `input type="checkbox"` / `type="radio"`, checked/disabled/focus states, semantic accent color |
 | Switch | Separately imported `Switch` from `mui/switch`; controlled state, disabled and keyboard activation |
+| Slider | Separately imported `Slider` from `mui/slider`; actual range input, live changes, final commits, decimal steps, disabled and keyboard states |
 | Linear progress | Separately imported `LinearProgress` from `mui/linear-progress`; determinate values, custom ranges and semantic tones |
 | Accordion | Separately imported `Accordion` from `mui/accordion`; controlled expansion, disabled state, pointer and keyboard activation |
 | Supporting field text | `mui-helper`, `mui-helper-error` |
@@ -163,6 +164,34 @@ a string. Native controls support click, associated labels, Space activation,
 and arrow navigation within a named radio group. Controlled `checked` values
 come from app state; `defaultChecked` initializes persistent uncontrolled state.
 Disabled choices do not activate.
+
+`Slider` uses the shared `input type="range"` implementation. Pointer capture
+keeps a drag active outside the track. Arrow keys adjust one step; Home/End select
+the bounds, and Page Up/Down adjust a larger interval. Native labels focus the
+control without opening the text keyboard. Android exposes a SeekBar with range
+information and accessibility increment, decrement and set-progress actions.
+Android's numeric RangeInfo is limited to its float range; accessible value text
+and increment/decrement remain available for larger finite double values.
+
+```tsx
+import { Slider } from "../../modules/mui/slider";
+
+const volume = signal("37.5");
+<Slider id="volume" label={()=>"Volume"} value={()=>volume.value}
+  min={0} max={100} step={0.5} onChange={value=>{volume.value=value;}}/>;
+```
+
+Callbacks receive the input's numeric **string**, like other HTML input values.
+`onChange` receives live updates; optional `onCommit` receives the completed
+pointer or keyboard change. `valueText` supplies an optional accessible text
+binding. `className` selects a semantic tone. Underlying range inputs also support
+uncontrolled `defaultValue`, preserving the edited value across host refreshes.
+Bounds and step changes sanitize that value; removing and recreating the input
+resets its uncontrolled state. Missing bounds default to 0–100, missing steps to
+1; `step="any"` allows continuous values. Invalid values use the HTML range
+default and values snap to the step lattice with positive-direction ties.
+This currently implements a horizontal single-value slider. Vertical and
+multi-thumb sliders, marks and floating value labels remain unimplemented.
 
 ```tsx
 import { signal } from "ziran";
@@ -208,7 +237,7 @@ import { Accordion } from "../../modules/mui/accordion";
 
 Tab/menu selection, snackbar lifetime and overlay placement belong to the caller
 or a UI component. These classes style those states. The native HTML intrinsics
-`input type="range"`, `progress` and `meter` remain unimplemented; their browser
+`progress` and `meter` remain unimplemented; their browser
 accent styles do not imply native widget support. HTML picker/validation coverage
 is tracked separately from this theme.
 
@@ -232,7 +261,7 @@ states; `selection.css` owns checkbox/radio/switch/form styles;
 elevation and component surfaces; `layout.css` owns responsive layout.
 `progress.css` and `accordion.css` style the corresponding optional components.
 `index.ts` embeds those resources once. `theme.ts`, `colors.ts` and `progress.ts`
-are headless helpers; `switch.tsx`, `linear-progress.tsx` and `accordion.tsx` are
+are headless helpers; `switch.tsx`, `slider.tsx`, `linear-progress.tsx` and `accordion.tsx` are
 separately imported components.
 
 Run the interactive [showcase](../../examples/mui/main.tsx):

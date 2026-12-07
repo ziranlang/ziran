@@ -118,6 +118,12 @@ the system EditText for keyboard input, selection, clipboard and IME composition
 The optional browser adapter creates DOM elements.
 Headless modules import neither adapter.
 
+Shared optional controls live under `src/ui`: `range_values` owns numeric
+sanitization; `range` owns uncontrolled values, pointer/key calculations and
+range painting. The ZX adapter
+dispatches input and commit callbacks, while Android exposes the same model to
+accessibility actions. The `mui/slider` module styles this intrinsic control.
+
 CSS and text imports embed resource constants during compilation. Stylesheets
 are delivered to the optional UI host. The native engine in `src/ui/css` groups
 stylesheet parsing/cascade, selector matching, declaration tokenization and

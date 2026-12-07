@@ -3,6 +3,7 @@ import { createTheme } from "../../modules/mui/theme";
 import { Switch } from "../../modules/mui/switch";
 import { LinearProgress } from "../../modules/mui/linear-progress";
 import { Accordion } from "../../modules/mui/accordion";
+import { Slider } from "../../modules/mui/slider";
 import "../../modules/mui";
 import "./showcase.css";
 
@@ -16,6 +17,8 @@ const switched = signal(false);
 const branded = signal(false);
 const progress = signal(37.5);
 const expanded = signal(false);
+const volume = signal("37.5");
+const volumeCommit = signal("37.5");
 const brand = createTheme({palette:{primary:"#006c4c"},spacing:6,radius:6,typography:{h4:{size:32,weight:500}}})!;
 
 export default <window title="Material UI" w={960} h={800} bg="#fafafa">
@@ -107,6 +110,10 @@ export default <window title="Material UI" w={960} h={800} bg="#fafafa">
     </section>
     <section className="mui-card mui-stack demo-section">
       <h2 className="mui-h6">Progress and disclosure</h2>
+      <Slider id="mui-slider" label={()=>"Volume"} value={()=>volume.value} min={0} max={100} step={0.5}
+        onChange={(value:string)=>{volume.value=value;}} onCommit={(value:string)=>{volumeCommit.value=value;}}/>
+      <p id="mui-slider-value" className="mui-body2">{`Volume ${volume.value}, committed ${volumeCommit.value}`}</p>
+      <Slider id="mui-slider-disabled" label={()=>"Unavailable volume"} value={()=>25} disabled={()=>true} onChange={()=>{}}/>
       <LinearProgress id="mui-progress" label={()=>"Example progress"} value={()=>progress.value}/>
       <button id="mui-progress-next" className="mui-text" onClick={()=>{progress.value=progress.value>=100?0:Math.min(100,progress.value+12.5);}}>Advance</button>
       <Accordion id="mui-details" label={()=>"More information"} expanded={()=>expanded.value} onChange={value=>{expanded.value=value;}}>

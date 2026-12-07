@@ -63,8 +63,11 @@ refreshes. A section index or an AST-node list is not an exhaustive list of ever
 normative assertion. **Full standards conformance is not established**, even if
 all currently registered cases pass.
 
-HTML currently tests the native input editor's UTF-16 maxlength handling and
-selection replacement. Document parsing, DOM APIs, constraint validation,
+HTML currently tests the native input editor's UTF-16 maxlength handling,
+selection replacement and native range value sanitization (bounds, defaults,
+steps, ties, decimal endpoints and finite extremes). These range cases test the
+numeric implementation; they do not count pointer, keyboard or Android
+accessibility behavior as standards coverage. Document parsing, DOM APIs, constraint validation,
 submission, multimedia and most other HTML behaviors still need cases and
 implementation. These editor tests do not claim end-to-end DOM coverage.
 

@@ -1,5 +1,6 @@
 #include "pointer.h"
 #include "dialog.h"
+#include "select.h"
 #include <stdlib.h>
 #include <string.h>
 int ui_pointer_hit(const Bundle *b,int x,int y) {
@@ -13,6 +14,12 @@ int ui_pointer_sync(UiPointer *p,const Bundle *b,int focused,int keyboard) {
     unsigned states[BUNDLE_MAX_NODE]={0};
     int hit=p->valid ? ui_pointer_hit(b,p->x,p->y) : -1;
     if(hit>=0) states[hit]|=CSS_HOVER | (p->down?CSS_ACTIVE:0);
+    if(p->down && p->capture) for(int i=0;i<b->nnode;i++) {
+        const Node *n=&b->node[i];
+        if(!strcmp(select_string(n,SEM_ID),p->capture) && !select_flag(n,SEM_DISABLED) && !select_flag(n,SEM_ARIA_DISABLED)) {
+            states[i]|=CSS_ACTIVE;break;
+        }
+    }
     if(focused>=0 && focused<b->nnode) states[focused]|=CSS_FOCUS|CSS_FOCUS_WITHIN | (keyboard?CSS_FOCUS_VISIBLE:0);
     for(int i=b->nnode-1;i>=0;i--) for(int k=0;k<b->node[i].nkids;k++)
         states[i]|=states[b->node[i].kids[k]]&(CSS_HOVER|CSS_ACTIVE|CSS_FOCUS_WITHIN);

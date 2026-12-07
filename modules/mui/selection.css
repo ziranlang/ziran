@@ -10,7 +10,11 @@
 :where(.mui) input[type="checkbox"]:disabled, :where(.mui) input[type="radio"]:disabled {
   accent-color: var(--mui-on-disabled); border-color: var(--mui-on-disabled); background: transparent; color: var(--mui-surface);
 }
-:where(.mui) input[type="range"] { min-height: 32px; padding: 0; border: none; background: transparent; accent-color: var(--mui-tone); cursor: pointer; }
+:where(.mui) input[type="range"] { min-height: 32px; height: 32px; padding: 0; border: none; border-color: var(--mui-tone-container); background: transparent; color: var(--mui-tone); accent-color: var(--mui-tone); cursor: pointer; }
+:where(.mui) input[type="range"]:enabled:hover { accent-color: var(--mui-tone-hover); }
+:where(.mui) input[type="range"]:enabled:active { accent-color: var(--mui-tone-pressed); }
+:where(.mui) input[type="range"]:disabled { accent-color: var(--mui-on-disabled); border-color: var(--mui-disabled); cursor: default; }
+:where(.mui) input.mui-slider { width: 100%; }
 :where(.mui) progress, :where(.mui) meter { accent-color: var(--mui-tone); }
 .mui-form-control { display: flex; flex-direction: column; gap: 4px; }
 .mui-form-control:focus-within label { color: var(--mui-tone); }

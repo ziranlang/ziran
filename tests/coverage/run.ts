@@ -75,7 +75,7 @@ function css():Result[] {
   });
 }
 function html():Result[] {
-  const probe=nativeProbe("html","input.c",["src/ui/text_input.c"]);
+  const probe=nativeProbe("html","input.c",["src/ui/text_input.c","src/ui/range_values.c"]);
   return htmlCases.map(({id,feature})=>{
     const result=command(probe,[id]);
     const pass=result.ok && result.stdout.trim()==="true";

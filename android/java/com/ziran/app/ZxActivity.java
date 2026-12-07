@@ -47,6 +47,7 @@ public final class ZxActivity extends Activity {
     private native void nativeViewport(int width, int height);
     private native String[] nativeInput();
     private native String[] nativeNode(int id);
+    private native boolean nativeRange(int id,double value,int direction);
     private native boolean nativeAction(int id, int action);
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -361,6 +362,7 @@ public final class ZxActivity extends Activity {
                     : role.equals("checkbox") ? "android.widget.CheckBox"
                     : role.equals("radio") ? "android.widget.RadioButton"
                     : role.equals("switch") ? "android.widget.Switch"
+                    : role.equals("slider") ? "android.widget.SeekBar"
                     : role.equals("progressbar") || role.equals("meter") ? "android.widget.ProgressBar"
                     : role.equals("option") ? "android.widget.CheckedTextView"
                     : role.equals("text") || role.equals("heading") ? "android.widget.TextView" : "android.view.View");
@@ -370,6 +372,16 @@ public final class ZxActivity extends Activity {
                 if (!data[8].isEmpty()) info.setViewIdResourceName(getPackageName() + ":id/" + data[8]);
                 int flags = Integer.parseInt(data[5]);
                 info.setEnabled((flags & 1) == 0);
+                if((flags & 2048)!=0) {
+                    float min=Float.parseFloat(data[9]),max=Float.parseFloat(data[10]),now=Float.parseFloat(data[11]);
+                    if(!Float.isInfinite(min) && !Float.isInfinite(max) && !Float.isInfinite(now))
+                        info.setRangeInfo(AccessibilityNodeInfo.RangeInfo.obtain(AccessibilityNodeInfo.RangeInfo.RANGE_TYPE_FLOAT,min,max,now));
+                    if(info.isEnabled()) {
+                        info.addAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD);
+                        info.addAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD);
+                        if(android.os.Build.VERSION.SDK_INT>=24 && info.getRangeInfo()!=null) info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS);
+                    }
+                }
                 info.setCheckable(role.equals("checkbox") || role.equals("radio") || role.equals("switch"));
                 info.setChecked((flags & 2) != 0);
                 info.setSelected((flags & 8) != 0);
@@ -398,6 +410,11 @@ public final class ZxActivity extends Activity {
                 return info;
             }
             @Override public boolean performAction(int id, int action, Bundle arguments) {
+                if(started && (action==AccessibilityNodeInfo.ACTION_SCROLL_FORWARD || action==AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD))
+                    return nativeRange(id,0,action==AccessibilityNodeInfo.ACTION_SCROLL_FORWARD?1:-1);
+                if(started && android.os.Build.VERSION.SDK_INT>=24 && action==AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.getId() && arguments!=null
+                    && arguments.containsKey(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE))
+                    return nativeRange(id,arguments.getFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE),0);
                 return started && nativeAction(id == HOST_VIEW_ID ? 0 : id, action);
             }
         };

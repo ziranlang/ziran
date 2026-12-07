@@ -120,7 +120,11 @@ Headless modules import neither adapter.
 
 CSS and text imports embed resource constants during compilation. Stylesheets
 are delivered to the optional UI host. The native engine in `src/ui/css` groups
-stylesheet parsing/cascade, selector matching and declaration values separately.
+stylesheet parsing/cascade, selector matching, declaration tokenization and
+property values separately. `src/zx/styles` converts optional UI properties to
+inline declarations and selector attributes before computing the style. It does
+not reapply those values after the cascade. Normal and important author rules,
+inline declarations and inherited custom variables use that shared engine.
 The optional `modules/mui` supplies app-independent theme tokens and interaction
 styles, with cached native shadow masks. Pointer state and capture live in
 `src/ui/pointer` and the UI adapter. None of these belong to headless ZX execution.

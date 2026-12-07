@@ -25,9 +25,7 @@ typedef struct {
 
 static Rule rules[CSS_MAX_RULES];
 static int nrules;
-static int vars_ready;
 static int viewport_width=1000,viewport_height=760;
-static const CssNode *inline_node;
 
 static void css_die(CP *p, const char *fmt, ...) {
     va_list ap;
@@ -88,7 +86,13 @@ static int read_chunk(CP *p, char *buf, int cap, int *kind) {
             return n;
         }
         if (c == '/' && p->s[p->i + 1] == '*') {
-            cskip(p);
+            /* Preserve the token boundary for the declaration reader. Selector
+             * comments are removed separately, without inventing a combinator. */
+            if (n + 4 >= cap) css_die(p, "declaration too long");
+            memcpy(buf+n,"/**/",4);n+=4;
+            cadv(p);cadv(p);
+            while(p->s[p->i] && !(p->s[p->i]=='*' && p->s[p->i+1]=='/')) cadv(p);
+            if(p->s[p->i]) {cadv(p);cadv(p);}
             continue;
         }
         if (depth == 0 && (c == ';' || c == '{' || c == '}')) {
@@ -124,6 +128,18 @@ static int read_chunk(CP *p, char *buf, int cap, int *kind) {
         buf[n++] = c;
         cadv(p);
     }
+}
+
+static void selector_comments(char *text) {
+    char *out=text,quote=0;
+    for(char *p=text;*p;p++) {
+        if(*p=='\\' && p[1]) {*out++=*p++;*out++=*p;continue;}
+        if(quote) {if(*p==quote) quote=0;*out++=*p;continue;}
+        if(*p=='\'' || *p=='"') quote=*p;
+        if(!quote && !strncmp(p,"/**/",4)) {p+=3;continue;}
+        *out++=*p;
+    }
+    *out=0;
 }
 
 static Rule *add_rule(CP *p, const char *selector) {
@@ -242,6 +258,7 @@ static void parse_sheet(CP *p,int nested) {
         char *s;
 
         read_chunk(p, sel, sizeof sel, &kind);
+        selector_comments(sel);
 
         if (kind == 0) {if(nested) css_die(p,"unterminated media rule");return;}
         s = trim(sel);
@@ -279,6 +296,7 @@ static void parse_block(CP *p, const char *selector) {
         }
         {
             char combined[CSS_MAX_SELECTOR * 2];
+            selector_comments(chunk);
             combine_selector(p, selector, chunk, combined, sizeof combined);
             parse_block(p, combined);
         }
@@ -286,19 +304,19 @@ static void parse_block(CP *p, const char *selector) {
 }
 
 void css_reset(void) {
-    nrules = vars_ready = 0;
-    inline_node=NULL;css_cache_clear();
+    nrules = 0;
+    css_cache_clear();
     css_variables_reset();
 }
 
 void css_add_text(const char *text) {
-    css_cache_clear();vars_ready=0;
+    css_cache_clear();
     CP p = {.path="embedded stylesheet",.s=text,.line=1};
     parse_sheet(&p,0);
 }
 
 void css_add_file(const char *path) {
-    css_cache_clear();vars_ready=0;
+    css_cache_clear();
     FILE *f = fopen(path, "rb");
     char *buf;
     CP p;
@@ -333,34 +351,22 @@ void css_add_file(const char *path) {
 
 void css_viewport(int width,int height) {
     if(width==viewport_width && height==viewport_height) return;
-    viewport_width=width;viewport_height=height;vars_ready=0;css_cache_clear();
+    viewport_width=width;viewport_height=height;css_cache_clear();
 }
 static int active_rule(const Rule *rule) {return !*rule->media || css_media_matches(rule->media,viewport_width,viewport_height)>0;}
+static void variables(const char *text,int important) {
+    if(!text) return;
+    if(important && !strchr(text,'!')) return;
+    CssDeclaration decl;
+    while(css_declaration(&text,&decl))
+        if(decl.important==important && decl.name[0]=='-' && decl.name[1]=='-')
+            css_variable(decl.name,decl.value);
+}
 static void collect_vars(void) {
     css_variables_reset();
-    vars_ready = 1;
-    for (int i = 0; i < nrules; i++) {
+    for(int important=0;important<=1;important++) for (int i = 0; i < nrules; i++) {
         if(!active_rule(&rules[i]) || strcmp(trim(rules[i].selector),":root")) continue;
-        char decls[CSS_MAX_DECLS];
-        char *save1;
-
-        snprintf(decls, sizeof decls, "%s", rules[i].decls);
-        save1 = NULL;
-        for (char *decl = strtok_r(decls, ";", &save1); decl;
-             decl = strtok_r(NULL, ";", &save1)) {
-            char *colon = strchr(decl, ':');
-            char name[64];
-            char value[512];
-            size_t n;
-            if (!colon) continue;
-            *colon = 0;
-            n = strlen(trim(decl));
-            if (n == 0 || n >= sizeof name) continue;
-            if (decl[0] != '-' || decl[1] != '-') continue;
-            snprintf(name, sizeof name, "%s", trim(decl));
-            snprintf(value, sizeof value, "%s", trim(colon + 1));
-            css_variable(name,value);
-        }
+        variables(rules[i].decls,important);
     }
 }
 
@@ -397,25 +403,11 @@ static int matching(const CssNode *node,Match *matches) {
     }
     return nm;
 }
-static void inline_variables(const char *text) {
-    if(!text) return;
-    char declarations[CSS_MAX_DECLS],*save=NULL;
-    snprintf(declarations,sizeof declarations,"%s",text);
-    for(char *decl=strtok_r(declarations,";",&save);decl;decl=strtok_r(NULL,";",&save)) {
-        char *colon=strchr(decl,':');if(!colon) continue;*colon=0;char *name=trim(decl);
-        if(name[0]=='-' && name[1]=='-') css_variable(name,trim(colon+1));
-    }
-}
 static void node_variables(const CssNode *node) {
     Match matches[CSS_MAX_MATCH];int count=matching(node,matches);
-    for(int i=0;i<count;i++) {
-        char declarations[CSS_MAX_DECLS],*save=NULL;
-        snprintf(declarations,sizeof declarations,"%s",rules[matches[i].rule].decls);
-        for(char *decl=strtok_r(declarations,";",&save);decl;decl=strtok_r(NULL,";",&save)) {
-            char *colon=strchr(decl,':');if(!colon) continue;*colon=0;
-            char *name=trim(decl);
-            if(name[0]=='-' && name[1]=='-') css_variable(name,trim(colon+1));
-        }
+    for(int important=0;important<=1;important++) {
+        for(int i=0;i<count;i++) variables(rules[matches[i].rule].decls,important);
+        variables(node->inline_style,important);
     }
 }
 static void scoped_variables(const CssNode *node) {
@@ -424,11 +416,10 @@ static void scoped_variables(const CssNode *node) {
         if(count==128) css_die(NULL,"CSS ancestry too deep");
         path[count++]=node;node=node->parent;
     }
-    while(count) {const CssNode *at=path[--count];node_variables(at);inline_variables(at->inline_style);}
+    while(count) node_variables(path[--count]);
 }
 void css_compute(const CssNode *node,Style *style) {
-    inline_node=node;
-    if(css_cache_get(node,style)) {vars_ready=0;return;}
+    if(css_cache_get(node,style)) return;
     collect_vars();scoped_variables(node);
     memset(style,0,sizeof *style);
     if(node->parent && node->parent->computed) {
@@ -438,13 +429,15 @@ void css_compute(const CssNode *node,Style *style) {
         style->letter_spacing=parent->letter_spacing;style->text_align=parent->text_align;
     }
     Match matches[CSS_MAX_MATCH];int count=matching(node,matches);
-    for(int i=0;i<count;i++) css_declarations(rules[matches[i].rule].decls,style,rules[matches[i].rule].selector);
-    if(node->inline_style) css_declarations(node->inline_style,style,"inline style");
+    for(int important=0;important<=1;important++) {
+        for(int i=0;i<count;i++) css_declarations(rules[matches[i].rule].decls,style,rules[matches[i].rule].selector,important);
+        if(node->inline_style) css_declarations(node->inline_style,style,"inline style",important);
+    }
     css_cache_put(style);
 }
 
 void css_apply_inline(const char *text, Style *style) {
-    if(!vars_ready && strstr(text,"var(")) {collect_vars();if(inline_node) scoped_variables(inline_node);}
-    inline_variables(text);
-    css_declarations(text, style, "inline style");
+    collect_vars();
+    for(int important=0;important<=1;important++) variables(text,important);
+    for(int important=0;important<=1;important++) css_declarations(text,style,"inline style",important);
 }

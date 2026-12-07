@@ -60,6 +60,14 @@ Each nested independent scheme starts a new `.mui` scope:
 Override tokens in CSS or inline style on a scope. Overrides inherit into its
 controls; theme defaults never write app data or choose an account.
 
+Native author styles apply normal rules, normal inline styles, important rules,
+then important inline styles. `!important` on a custom property controls that
+variable's declaration priority; it does not make properties using `var()`
+important. An explicitly set child variable overrides its inherited value.
+JSX styling shortcuts enter this same cascade, with the explicit `style` string
+last, independently of JSX attribute order. CSS layers and other cascade origins
+are not implemented by the native engine.
+
 `createTheme` generates the same tokens as plain data. Import it separately from
 the styles, so headless code does not acquire a UI dependency:
 

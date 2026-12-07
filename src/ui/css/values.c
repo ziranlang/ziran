@@ -482,24 +482,13 @@ bad:
     return 0;
 }
 
-void css_declarations(const char *decls, Style *style, const char *source) {
-    char buf[CSS_MAX_DECLS];
-    char *save;
-
-    snprintf(buf, sizeof buf, "%s", decls);
-    save = NULL;
-    for (char *decl = strtok_r(buf, ";", &save); decl; decl = strtok_r(NULL, ";", &save)) {
-        char *colon;
-        char *p;
-        char *v;
-        colon = strchr(decl, ':');
-        if (!colon) continue;
-        *colon = 0;
-        p = trim(decl);
-        v = trim(colon + 1);
-        if (!*p || !*v) continue;
+void css_declarations(const char *decls, Style *style, const char *source,int important) {
+    if(important && !strchr(decls,'!')) return;
+    CssDeclaration decl;
+    while(css_declaration(&decls,&decl)) {
+        if(decl.important!=important) continue;
         Style before=*style;
-        if(!apply_prop(p,v,style,source)) *style=before;
+        if(!apply_prop(decl.name,decl.value,style,source)) *style=before;
     }
 }
 

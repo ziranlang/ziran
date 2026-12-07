@@ -596,6 +596,7 @@ export function mount(runtime, container = document.body) {
   const patchElement = (element: HTMLElement | SVGElement, value) => {
     const props = value.props, attributes = new Set<string>(),svg=svgTags.has(value.tag);
     let style = value.tag === "img" ? "width:100px;height:60px;" : "";
+    let inlineStyle="";
     const cssNames = {bg:"background",padding:"padding",margin:"margin",width:"width",height:"height",gap:"gap",color:"color"};
     const css = new Set(["font-size","display","flex-direction","justify-content","align-items","flex-grow","border-radius","border","border-color","font-weight","font-style","font-family","min-width","max-width","flex-shrink","cursor","outline","outline-offset"]);
     let listeners = handlers.get(element);
@@ -664,7 +665,8 @@ export function mount(runtime, container = document.body) {
       }
       const v = evaluate(raw);
       if (v === undefined || v === null) continue;
-      if (name === "style") style += v + ";";
+      if (name === "style") inlineStyle = v + ";";
+      else if ((name === "bg" || name === "color") && typeof v === "number") style += `${cssNames[name]}:#${(v >>> 0 & 0xffffff).toString(16).padStart(6,"0")};`;
       else if ((!svg || !["width","height"].includes(name)) && (name in cssNames || css.has(name))) style += `${cssNames[name] ?? name}:${typeof v === "number" && !["flex-grow","flex-shrink","font-weight"].includes(name) ? `${v}px` : String(v)};`;
       else if(name==="defaultChecked") {
         const input=element as HTMLInputElement;
@@ -688,6 +690,7 @@ export function mount(runtime, container = document.body) {
         if (selectedChanged) (element as HTMLOptionElement).selected = !!v;
       }
     }
+    style+=inlineStyle;
     if (value.tag === "window") {
       windowElement = element as HTMLElement;
       document.title = evaluate(props.title) ?? "Ziran";

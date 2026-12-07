@@ -18,9 +18,8 @@ separate PNG/WebP renderer; the execution core has no image or Cairo dependency.
 
 ## Build and run
 
-Use Node 22.18 or newer, npm and a C compiler:
+Use a C11 compiler and Make for ZX and native builds:
 
-    npm ci
     make
     ./ziran check examples/greetings/main.ts
     ./ziran run examples/greetings/main.ts
@@ -46,7 +45,8 @@ its entry points. The checked module example builds for native UI or the browser
     ./ziran build examples/two-counters/main.tsx --target web -o build/counters-web
 
 Native UI needs X11, Xft, XRender, fontconfig and SQLite development files. Serve web output over
-HTTP. The deployed browser app needs no Node installation.
+HTTP. Browser host packaging uses Node 22.18+ and `npm ci`; the deployed browser
+app needs no Node installation.
 
 See the [supported TypeScript subset](docs/typescript.md) before porting an app.
 Unsupported syntax fails with a source location.
@@ -83,9 +83,7 @@ only when a linked image binds the service.
 
 The original app is the feature and behavior reference. Full parity, including
 account sync, is required before claiming a performance win; see the app's
-[parity requirements](apps/habits/README.md). An initial
-[startup baseline](bench/habits/README.md) records the current differences and
-measurement limits.
+[parity requirements](apps/habits/README.md). Version-to-version Habits benchmarks are private local measurements.
 
 Opt-in [standards coverage suites](tests/coverage/README.md) measure HTML Living
 Standard, current CSS and TypeScript behavior separately. Run `npm run coverage`
@@ -105,8 +103,10 @@ checks or builds. Full standards conformance is still incomplete.
 - `types/`, `docs/` — API declarations and documentation
 - `build/` — ignored generated headers, C, JavaScript, images and executables
 
-Maintained compiler source is TypeScript. Generated JavaScript and headers are
-build outputs. Only maintained source belongs in Git.
+The compiler is written in C, including parsing, type checking, module linking,
+ZX encoding and native C generation. Node and TypeScript are optional tools for
+packaging the browser host and running reference coverage checks. Generated
+JavaScript and headers belong in ignored build output.
 
 ## Existing scene/package workflow
 

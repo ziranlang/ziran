@@ -7,14 +7,18 @@
     "noEmit": true,
     "strict": false,
     "skipLibCheck": true,
-    "types": ["node"],
-    "lib": ["ES2022", "DOM"]
+    "types": [
+      "node"
+    ],
+    "lib": [
+      "ES2022",
+      "DOM"
+    ]
   },
   "include": [
     "*.ts",
-    "../cli/compiler.ts",
-    "../zx/format.ts",
-    "../platform/web/runtime.ts",
-    "../../modules/*/web.ts"
+    "../../zx/format.ts",
+    "../../../modules/*/web.ts",
+    "../../../tools/web/*.ts"
   ]
 }

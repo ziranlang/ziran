@@ -1,0 +1,174 @@
+#ifndef ZIRAN_SOURCE_H
+#define ZIRAN_SOURCE_H
+#include "compiler.h"
+#include <stdarg.h>
+
+typedef struct Source Source;
+typedef struct Node Node;
+typedef struct Type Type;
+typedef struct Symbol Symbol;
+typedef struct Scope Scope;
+typedef struct SourceModule SourceModule;
+typedef struct Frontend Frontend;
+typedef struct Allocation Allocation;
+typedef struct {
+  Allocation *allocations;
+} Arena;
+void *source_alloc(Arena *, size_t);
+char *source_text(Arena *, const char *, size_t);
+void source_free(Arena *);
+struct Source {
+  const char *path, *text;
+  size_t length;
+  Arena *arena;
+};
+_Noreturn void source_error(Source *, size_t, const char *, ...);
+
+enum { TOK_END = 256, TOK_NAME, TOK_NUMBER, TOK_STRING, TOK_OPERATOR };
+typedef struct {
+  int kind;
+  const char *text;
+  double number;
+  size_t start, end, text_length;
+} Token;
+typedef struct {
+  Source *source;
+  size_t at;
+  Token token;
+} Lexer;
+void lex_next(Lexer *);
+char *source_unescape(Source *, size_t, size_t, size_t *);
+int token_is(Lexer *, const char *);
+int token_take(Lexer *, const char *);
+void token_expect(Lexer *, const char *);
+
+enum {
+  N_BLOCK,
+  N_IMPORT,
+  N_EXPORT,
+  N_TYPE,
+  N_INTERFACE,
+  N_VARIABLES,
+  N_BIND,
+  N_FUNCTION,
+  N_EXPR,
+  N_RETURN,
+  N_IF,
+  N_WHILE,
+  N_FOR,
+  N_BREAK,
+  N_CONTINUE,
+  N_EMPTY,
+  N_NAME,
+  N_NUMBER,
+  N_STRING,
+  N_BOOL,
+  N_NULL,
+  N_UNDEFINED,
+  N_ARRAY,
+  N_OBJECT,
+  N_PROPERTY,
+  N_GET,
+  N_INDEX,
+  N_CALL,
+  N_BINARY,
+  N_UNARY,
+  N_POSTFIX,
+  N_CONDITIONAL,
+  N_JSX,
+  N_JSX_EXPR,
+  N_CAST,
+  N_NON_NULL,
+  N_PARAM,
+  N_TYPE_NAME,
+  N_TYPE_ARRAY,
+  N_TYPE_OBJECT,
+  N_TYPE_FUNCTION,
+  N_TYPE_UNION,
+  N_TYPE_LITERAL,
+  N_TYPE_TUPLE
+};
+enum {
+  F_EXPORT = 1,
+  F_DEFAULT = 2,
+  F_CONST = 4,
+  F_OPTIONAL = 8,
+  F_TYPE_ONLY = 16,
+  F_ARROW = 32,
+  F_THUNK = 64,
+  F_CHECKED = 128
+};
+/* Lists use next. a/b/c/d are kind-specific children; items is an owned list.
+ * Bind/param: a=pattern,b=initializer,annotation=type. Function: items=params,
+ * a=body,annotation=result. For: a=init,b=test,c=step,d=body. */
+struct Node {
+  int kind, flags;
+  size_t start, end, text_length;
+  const char *text;
+  double number;
+  Node *a, *b, *c, *d, *items, *next, *annotation;
+  Type *type;
+  Symbol *symbol;
+  Scope *scope;
+  Source *source;
+};
+Node *source_node(Source *, int, size_t);
+Node *source_parse(Source *);
+struct Scope {
+  Scope *parent;
+  Symbol *symbols;
+  Node *owner;
+};
+struct Symbol {
+  const char *name;
+  Node *declaration;
+  Type *type;
+  Scope *scope;
+  Symbol *next, *alias;
+  SourceModule *module;
+  int slot, builtin, is_type, checking, optional;
+};
+enum {
+  TYPE_ANY = 254,
+  TYPE_UNKNOWN = 255,
+  TYPE_UNION = 256,
+  TYPE_ALIAS,
+  TYPE_LITERAL,
+  TYPE_ELEMENT
+};
+struct Type {
+  int kind, optional;
+  const char *name;
+  Type *element, *result, *next;
+  Node *syntax;
+  Symbol *properties;
+  Type **parameters;
+  size_t arity, required;
+  Scope *scope;
+  int resolving;
+};
+struct SourceModule {
+  Source source;
+  Node *tree;
+  Scope *scope;
+  char *path;
+  int index, state;
+  SourceModule *next;
+};
+typedef struct SourceAsset SourceAsset;
+struct SourceAsset {
+  const char *path;
+  uint32_t index;
+  SourceAsset *next;
+};
+struct Frontend {
+  Arena arena;
+  ZxRuntime *runtime;
+  SourceModule *modules, *tail, *entry;
+  char *entry_dir;
+  SourceAsset *assets;
+  uint32_t *string_table;
+  size_t string_capacity;
+};
+void compiler_source(ZxRuntime *, const char *);
+#endif

@@ -1,0 +1,124 @@
+#include "driver.h"
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+
+static char *suffix(Driver *d, const char *file, const char *extension) {
+  size_t a = strlen(file), b = strlen(extension);
+  char *out = source_alloc(&d->arena, a + b + 1);
+  memcpy(out, file, a);
+  memcpy(out + a, extension, b);
+  return out;
+}
+static void packages(Driver *d, const char *const *names) {
+  Driver pkg = {.root = d->root, .runtime = d->runtime};
+  driver_argument(&pkg, "pkg-config");
+  driver_argument(&pkg, "--cflags");
+  driver_argument(&pkg, "--libs");
+  for (size_t i = 0; names[i]; i++)
+    driver_argument(&pkg, names[i]);
+  char *text = driver_capture(&pkg),
+       *copy = source_text(&d->arena, text, strlen(text));
+  source_free(&pkg.arena);
+  free(pkg.args);
+  for (char *word = strtok(copy, " \t\r\n"); word;
+       word = strtok(NULL, " \t\r\n"))
+    driver_argument(d, word);
+}
+void driver_native(Driver *d, const char *output) {
+  driver_directory(output);
+  const char *source = suffix(d, output, ".c");
+  FILE *out = fopen(source, "wb");
+  if (!out)
+    zx_error("cannot write %s", source);
+  setvbuf(out, NULL, _IOFBF, 1024 * 1024);
+  compiler_emit_native(out, &d->runtime->program, 0);
+  if (fclose(out))
+    zx_error("cannot finish %s", source);
+  driver_argument(d, getenv("CC") ? getenv("CC") : "cc");
+  static const char *const flags[] = {
+      "-std=gnu11", "-O2", "-Wall", "-Wextra", "-DZIRAN_NATIVE", NULL};
+  for (size_t i = 0; flags[i]; i++)
+    driver_argument(d, flags[i]);
+  driver_argument(d, "-I");
+  driver_argument(d, driver_path(d, d->root, "src"));
+  driver_argument(d, source);
+  static const char *const core[] = {"src/zx/value.c",
+                                     "src/zx/load.c",
+                                     "src/zx/json.c",
+                                     "src/zx/resources.c",
+                                     "src/platform/posix/host.c",
+                                     "src/platform/posix/documents.c",
+                                     NULL};
+  for (size_t i = 0; core[i]; i++)
+    driver_argument(d, driver_path(d, d->root, core[i]));
+  ZxProgram *p = &d->runtime->program;
+  if (p->view >= 0) {
+    static const char *const ui[] = {"src/zx/ui.c",
+                                     "src/zx/events.c",
+                                     "src/ui/text_input.c",
+                                     "src/ui/text_layout.c",
+                                     "src/ui/select.c",
+                                     "src/ui/bounds.c",
+                                     "src/ui/dialog.c",
+                                     "src/ui/pointer.c",
+                                     "src/ui/svg.c",
+                                     "src/platform/x11/text_field.c",
+                                     "src/layout.c",
+                                     "src/accessibility.c",
+                                     "src/platform/x11/platform.c",
+                                     "src/platform/x11/frame.c",
+                                     "src/ui/damage.c",
+                                     "src/platform/x11/clipboard.c",
+                                     "src/ui/css/stylesheet.c",
+                                     "src/ui/css/computed.c",
+                                     "src/ui/css/selectors.c",
+                                     "src/ui/css/values.c",
+                                     "src/platform/posix/zx_data.c",
+                                     "src/platform/posix/data.c",
+                                     "src/module.c",
+                                     NULL};
+    for (size_t i = 0; ui[i]; i++)
+      driver_argument(d, driver_path(d, d->root, ui[i]));
+    static const char *const required[] = {"xft", "xrender", NULL};
+    packages(d, required);
+    if (compiler_uses_element(p, "svg")) {
+      driver_argument(d,
+                      driver_path(d, d->root, "modules/graphics/cairo_x11.c"));
+      static const char *const cairo[] = {"cairo-xlib", NULL};
+      packages(d, cairo);
+    }
+    int images = 0;
+    for (uint32_t i = 0; i < p->resource_count; i++)
+      if (!strncmp(p->resources[i].mime, "image/", 6))
+        images = 1;
+    if (images) {
+      driver_argument(d, driver_path(d, d->root, "src/platform/x11/images.c"));
+      driver_argument(d,
+                      driver_path(d, d->root, "src/platform/x11/image_mask.c"));
+      static const char *const codecs[] = {"libpng", "libwebp", "xrender",
+                                           NULL};
+      packages(d, codecs);
+    }
+    static const char *const libraries[] = {"-lX11", "-lfontconfig",
+                                            "-lsqlite3", NULL};
+    for (size_t i = 0; libraries[i]; i++)
+      driver_argument(d, libraries[i]);
+    const char *sqlite = getenv("SQLITE_HOME");
+    if (!sqlite && getenv("HOME"))
+      sqlite = driver_path(d, getenv("HOME"), ".local/sqlite3");
+    if (sqlite && !access(driver_path(d, sqlite, "lib/libsqlite3.so"), R_OK)) {
+      driver_argument(d, "-I");
+      driver_argument(d, driver_path(d, sqlite, "include"));
+      driver_argument(d, "-L");
+      driver_argument(d, driver_path(d, sqlite, "lib"));
+      driver_argument(d,
+                      suffix(d, "-Wl,-rpath,", driver_path(d, sqlite, "lib")));
+    }
+  }
+  driver_services(d, "native", suffix(d, output, ".services.h"), 1);
+  driver_argument(d, "-lm");
+  driver_argument(d, "-o");
+  driver_argument(d, output);
+  driver_run(d);
+}

@@ -1,0 +1,533 @@
+#include "check.h"
+#include <stdio.h>
+#include <string.h>
+
+static Type *primitive(Check *c, int kind) {
+  return frontend_primitive(c->frontend, kind);
+}
+static void require_type(Node *node, Type *value, Type *expected) {
+  if (expected && !check_assignable(value, expected, 0))
+    source_error(node->source, node->start,
+                 "TS2322: value is not assignable to the declared type");
+}
+static Type *literal(Check *c, Node *n, int kind) {
+  Type *t = primitive(c, TYPE_LITERAL);
+  t->element = primitive(c, kind);
+  if (kind == ZX_STRING)
+    t->name = n->text;
+  else if (kind == ZX_BOOLEAN)
+    t->name = n->number ? "true" : "false";
+  else {
+    char name[64];
+    snprintf(name, sizeof name, "%.17g", n->number);
+    t->name = source_text(&c->frontend->arena, name, strlen(name));
+  }
+  return t;
+}
+static Type *widen(Type *t) {
+  if (t && t->kind == TYPE_UNION && frontend_kind(t) <= ZX_STRING)
+    return widen(t->element);
+  return t && t->kind == TYPE_LITERAL ? t->element : t;
+}
+static Type *property(Check *c, Node *n, Type *object, const char *name) {
+  Type *value = check_property(c->frontend, object, name);
+  if (value)
+    return value;
+  if (!check_without(c->frontend, object, ZX_VOID) ||
+      object->kind == TYPE_UNION) {
+    Type *nonnull = check_without(
+        c->frontend, check_without(c->frontend, object, ZX_VOID), ZX_NULL);
+    if (nonnull && check_property(c->frontend, nonnull, name))
+      source_error(n->source, n->start,
+                   "TS18048: value is possibly undefined or null");
+  }
+  source_error(n->source, n->start,
+               "TS2339: property %s does not exist on this type", name);
+}
+static void pattern(Check *c, Node *n, Type *t) {
+  if (n->kind == N_NAME) {
+    Symbol *s = frontend_resolve(n->symbol);
+    if (s)
+      s->type = t;
+    return;
+  }
+  for (Node *b = n->items; b; b = b->next)
+    if (b->kind != N_EMPTY) {
+      Type *item = n->kind == N_ARRAY ? t->element
+                                      : check_property(c->frontend, t, b->text);
+      if (!item)
+        item = primitive(c, TYPE_UNKNOWN);
+      pattern(c, b->a, item);
+    }
+}
+static Type *function(Check *c, Node *n, Type *expected) {
+  Type *t = frontend_infer(c->frontend, n->scope, n);
+  if (n->flags & F_CHECKED)
+    return t;
+  n->flags |= F_CHECKED;
+  size_t i = 0;
+  for (Node *p = n->items; p; p = p->next, i++) {
+    Type *value = t->parameters[i];
+    if (!p->annotation && !p->b && expected && expected->kind == ZX_FUNCTION &&
+        i < expected->arity)
+      value = t->parameters[i] = expected->parameters[i];
+    if (value->kind == TYPE_UNKNOWN && !p->annotation)
+      source_error(
+          p->source, p->start,
+          "TS7006: parameter requires a type or a contextual function type");
+    if (p->b) {
+      Type *initial = check_expression(c, p->b, value);
+      require_type(p, initial, value);
+    }
+    if (p->b)
+      value = check_without(c->frontend, value, ZX_VOID);
+    p->type = value;
+    pattern(c, p->a, value);
+  }
+  Check child = *c;
+  child.scope = n->scope;
+  child.result = NULL;
+  child.expected_result =
+      n->annotation ? frontend_type(c->frontend, n->scope, n->annotation)
+      : expected && expected->kind == ZX_FUNCTION ? expected->result
+                                                  : NULL;
+  child.in_loop = 0;
+  if (n->a->kind == N_BLOCK) {
+    int terminal = check_statement(&child, n->a);
+    if (!n->annotation) {
+      t->result = child.result ? child.result : primitive(c, ZX_VOID);
+      if (!terminal && child.result)
+        t->result = check_union(c->frontend, t->result, primitive(c, ZX_VOID));
+    }
+  } else {
+    Type *value = check_expression(&child, n->a, child.expected_result);
+    if (!child.expected_result || child.expected_result->kind != ZX_VOID)
+      require_type(n->a, value, child.expected_result);
+    if (!n->annotation)
+      t->result = value;
+  }
+  return t;
+}
+static size_t argument_count(Node *list) {
+  size_t count = 0;
+  for (; list; list = list->next)
+    count++;
+  return count;
+}
+static Type *call(Check *c, Node *n) {
+  int id = frontend_builtin(n->a);
+  Frontend *f = c->frontend;
+  if (id >= 0) {
+    size_t count = argument_count(n->items), min = 0, max = SIZE_MAX;
+    switch (id) {
+    case 1:
+    case 2:
+    case 5:
+    case 6:
+    case 7:
+    case 8:
+    case 9:
+    case 15:
+    case 16:
+    case 17:
+    case 20:
+    case 21:
+    case 28:
+    case 29:
+      min = max = 1;
+      break;
+    case 3:
+    case 18:
+    case 26:
+    case 27:
+      min = max = 0;
+      break;
+    case 12:
+    case 13:
+    case 24:
+      min = max = 3;
+      break;
+    case 23:
+      min = max = 2;
+      break;
+    case 25:
+      min = max = 1;
+      break;
+    case 10:
+    case 11:
+      min = 2;
+      break;
+    }
+    if (count < min || count > max)
+      source_error(n->source, n->start, "TS2554: invalid argument count");
+    size_t index = 0;
+    for (Node *a = n->items; a; a = a->next, index++) {
+      Type *expected = NULL;
+      if ((id >= 5 && id <= 11) || id == 22 || id == 25)
+        expected = primitive(c, ZX_NUMBER);
+      if (id == 15 || id == 17 || id == 23 || id == 24 || id == 28 ||
+          id == 29 || (id == 12 && index < 2) || (id == 13 && index < 2))
+        expected = primitive(c, ZX_STRING);
+      Type *value = check_expression(c, a, expected);
+      require_type(a, value, expected);
+    }
+    n->type = NULL;
+    Type *value = frontend_infer(f, c->scope, n);
+    if (id == 1 && !n->a->annotation)
+      for (Symbol *p = value->properties; p; p = p->next)
+        p->type = widen(p->type);
+    if (id == 1 && n->a->annotation) {
+      Type *arg = frontend_type(f, c->scope, n->a->annotation);
+      require_type(n->items, n->items->type, arg);
+      for (Symbol *p = value->properties; p; p = p->next)
+        if (!strcmp(p->name, "value"))
+          p->type = arg;
+    }
+    return value;
+  }
+  if (n->a->kind == N_GET) {
+    Node *member = n->a;
+    Type *receiver = check_expression(c, member->a, NULL);
+    int kind = frontend_kind(receiver);
+    const char *method = member->text;
+    if (kind == ZX_ARRAY || kind == ZX_STRING || kind == ZX_NUMBER) {
+      size_t count = argument_count(n->items);
+      Type *value = NULL;
+      if (kind == ZX_ARRAY && !strcmp(method, "map")) {
+        if (count != 1)
+          source_error(n->source, n->start, "unsupported arguments for map");
+        Type *callback = primitive(c, ZX_FUNCTION);
+        callback->arity = 3;
+        callback->parameters =
+            source_alloc(&f->arena, 3 * sizeof *callback->parameters);
+        callback->parameters[0] =
+            receiver->element ? receiver->element : primitive(c, TYPE_UNKNOWN);
+        callback->parameters[1] = primitive(c, ZX_NUMBER);
+        callback->parameters[2] = receiver;
+        callback->result = primitive(c, TYPE_UNKNOWN);
+        Type *fn = check_expression(c, n->items, callback);
+        if (fn->kind != ZX_FUNCTION || fn->required > 3)
+          source_error(
+              n->source, n->start,
+              "map requires a function taking at most three parameters");
+        value = primitive(c, ZX_ARRAY);
+        value->element = fn->result;
+      } else if (kind == ZX_ARRAY && !strcmp(method, "push")) {
+        for (Node *a = n->items; a; a = a->next) {
+          Type *item = check_expression(c, a, receiver->element);
+          require_type(a, item, receiver->element);
+        }
+        value = primitive(c, ZX_NUMBER);
+      } else if (!strcmp(method, "toString")) {
+        if (count)
+          source_error(n->source, n->start,
+                       "unsupported arguments for toString");
+        value = primitive(c, ZX_STRING);
+      } else if (kind == ZX_STRING &&
+                 (!strcmp(method, "charAt") || !strcmp(method, "charCodeAt") ||
+                  !strcmp(method, "slice") || !strcmp(method, "indexOf") ||
+                  !strcmp(method, "includes"))) {
+        size_t i = 0;
+        for (Node *a = n->items; a; a = a->next, i++) {
+          Type *expected = i == 0 && (!strcmp(method, "indexOf") ||
+                                      !strcmp(method, "includes"))
+                               ? primitive(c, ZX_STRING)
+                               : primitive(c, ZX_NUMBER);
+          Type *item = check_expression(c, a, expected);
+          require_type(a, item, expected);
+        }
+        value = primitive(
+            c, !strcmp(method, "charAt") || !strcmp(method, "slice") ? ZX_STRING
+               : !strcmp(method, "includes") ? ZX_BOOLEAN
+                                             : ZX_NUMBER);
+      } else
+        source_error(n->source, n->start, "unsupported method %s", method);
+      member->type = primitive(c, ZX_FUNCTION);
+      member->type->result = value;
+      return value;
+    }
+  }
+  Type *fn = check_expression(c, n->a, NULL);
+  if (fn->kind == TYPE_ANY) {
+    for (Node *a = n->items; a; a = a->next)
+      check_expression(c, a, NULL);
+    return fn;
+  }
+  if (fn->kind != ZX_FUNCTION)
+    source_error(n->source, n->start, "TS2349: expression is not callable");
+  size_t count = argument_count(n->items);
+  if (count < fn->required || count > fn->arity)
+    source_error(n->source, n->start, "TS2554: invalid argument count");
+  size_t i = 0;
+  for (Node *a = n->items; a; a = a->next, i++) {
+    Type *expected = i < fn->arity ? fn->parameters[i] : NULL;
+    Type *value = check_expression(c, a, expected);
+    require_type(a, value, expected);
+  }
+  return fn->result;
+}
+static Type *jsx(Check *c, Node *n) {
+  Type *props = NULL;
+  int intrinsic = n->text[0] >= 'a' && n->text[0] <= 'z';
+  if (!intrinsic) {
+    Symbol *symbol = frontend_find(n->scope, n->text, 0);
+    if (!symbol)
+      source_error(n->source, n->start, "unknown component %s", n->text);
+    Type *fn = frontend_symbol_type(c->frontend, symbol);
+    if (fn->kind != ZX_FUNCTION)
+      source_error(n->source, n->start, "component must be a function");
+    if (fn->arity)
+      props = fn->parameters[0];
+  }
+  for (Node *p = n->items; p; p = p->next) {
+    Type *expected = props ? check_property(c->frontend, props, p->text) : NULL;
+    if (intrinsic && !strncmp(p->text, "on", 2)) {
+      Type *handler = primitive(c, ZX_FUNCTION);
+      handler->arity = handler->required = !strcmp(p->text, "onCancel") ? 0 : 1;
+      handler->parameters =
+          source_alloc(&c->frontend->arena, sizeof *handler->parameters);
+      handler->result = primitive(c, ZX_VOID);
+      if (!strcmp(p->text, "onInput") || !strcmp(p->text, "onChange"))
+        handler->parameters[0] = primitive(c, ZX_STRING);
+      else {
+        Node type = {.kind = N_TYPE_NAME,
+                     .text = !strcmp(p->text, "onKeyDown") ? "KeyEvent"
+                                                           : "ClickEvent",
+                     .source = p->source,
+                     .start = p->start};
+        handler->parameters[0] = frontend_type(c->frontend, n->scope, &type);
+      }
+      expected = handler;
+    }
+    Type *value = check_expression(c, p->a, expected);
+    require_type(p, value, expected);
+  }
+  for (Node *child = n->a; child; child = child->next)
+    check_expression(c, child->kind == N_JSX_EXPR ? child->a : child, NULL);
+  return primitive(c, TYPE_ELEMENT);
+}
+Type *check_expression(Check *c, Node *n, Type *expected) {
+  if (!n)
+    return primitive(c, ZX_VOID);
+  Scope *previous = c->scope;
+  if (n->scope)
+    c->scope = n->scope;
+  Type *t = check_known(c, n);
+  if (t) {
+    n->type = t;
+    c->scope = previous;
+    return t;
+  }
+  switch (n->kind) {
+  case N_STRING:
+    t = literal(c, n, ZX_STRING);
+    break;
+  case N_NUMBER:
+    t = literal(c, n, ZX_NUMBER);
+    break;
+  case N_BOOL:
+    t = literal(c, n, ZX_BOOLEAN);
+    break;
+  case N_NULL:
+    t = primitive(c, ZX_NULL);
+    break;
+  case N_UNDEFINED:
+    t = primitive(c, ZX_VOID);
+    break;
+  case N_NAME:
+    n->type = NULL;
+    t = frontend_infer(c->frontend, c->scope, n);
+    break;
+  case N_FUNCTION:
+    t = function(c, n, expected);
+    break;
+  case N_ARRAY: {
+    Type *element =
+             expected && expected->kind == ZX_ARRAY ? expected->element : NULL,
+         *inferred = NULL;
+    for (Node *item = n->items; item; item = item->next) {
+      Type *value = check_expression(c, item, element);
+      require_type(item, value, element);
+      inferred = check_union(c->frontend, inferred, widen(value));
+    }
+    t = primitive(c, ZX_ARRAY);
+    t->element = element    ? element
+                 : inferred ? inferred
+                            : primitive(c, TYPE_ANY);
+    break;
+  }
+  case N_OBJECT:
+    t = primitive(c, ZX_OBJECT);
+    for (Node *p = n->items; p; p = p->next) {
+      Type *target =
+          expected ? check_property(c->frontend, expected, p->text) : NULL;
+      Type *value = check_expression(c, p->a, target);
+      require_type(p, value, target);
+      Symbol *prop = source_alloc(&c->frontend->arena, sizeof *prop);
+      prop->name = p->text;
+      prop->type = target ? value : widen(value);
+      prop->next = t->properties;
+      t->properties = prop;
+    }
+    break;
+  case N_GET: {
+    Type *object = check_expression(c, n->a, NULL);
+    t = property(c, n, object, n->text);
+    break;
+  }
+  case N_INDEX: {
+    Type *object = check_expression(c, n->a, NULL),
+         *key = check_expression(c, n->b, NULL);
+    int kind = frontend_kind(object);
+    if (kind == ZX_STRING || kind == ZX_ARRAY) {
+      require_type(n->b, widen(key), primitive(c, ZX_NUMBER));
+      t = kind == ZX_STRING ? primitive(c, ZX_STRING) : object->element;
+    } else if (n->b->kind == N_STRING)
+      t = property(c, n, object, n->b->text);
+    else if (object->kind == TYPE_ANY)
+      t = object;
+    else if (object->kind == ZX_OBJECT && object->element)
+      t = object->element;
+    else
+      source_error(n->source, n->start,
+                   "TS7053: value cannot be indexed by this expression");
+    break;
+  }
+  case N_CALL:
+    t = call(c, n);
+    break;
+  case N_NON_NULL:
+    t = check_expression(c, n->a, expected);
+    t = check_without(c->frontend, check_without(c->frontend, t, ZX_VOID),
+                      ZX_NULL);
+    break;
+  case N_CAST: {
+    Type *target = frontend_type(c->frontend, c->scope, n->annotation),
+         *value = check_expression(
+             c, n->a, !strcmp(n->text, "satisfies") ? target : NULL);
+    if (!strcmp(n->text, "satisfies")) {
+      require_type(n, value, target);
+      t = value;
+    } else
+      t = target->kind == TYPE_UNKNOWN &&
+                  !strcmp(n->annotation->text ? n->annotation->text : "",
+                          "const")
+              ? value
+              : target;
+    break;
+  }
+  case N_BINARY: {
+    const char *op = n->text;
+    size_t len = strlen(op);
+    int assign = !strcmp(op, "=") ||
+                 (len > 1 && op[len - 1] == '=' && strcmp(op, "===") &&
+                  strcmp(op, "!==") && strcmp(op, "<=") && strcmp(op, ">=") &&
+                  strcmp(op, "==") && strcmp(op, "!="));
+    Type *a = check_expression(c, n->a, NULL);
+    if (assign) {
+      if (n->a->kind == N_NAME) {
+        Symbol *s = frontend_resolve(n->a->symbol);
+        if (s->declaration->flags & F_CONST)
+          source_error(n->source, n->start,
+                       "TS2588: cannot assign to a constant");
+        a = frontend_symbol_type(c->frontend, s);
+      }
+      if (n->a->kind == N_GET)
+        a = check_property(c->frontend, n->a->a->type, n->a->text);
+      else if (n->a->kind == N_INDEX && n->a->a->type->element)
+        a = n->a->a->type->element;
+      Type *b = check_expression(c, n->b, a);
+      t = b;
+      if (strcmp(op, "="))
+        t = primitive(c, !strcmp(op, "+=") && (frontend_kind(a) == ZX_STRING ||
+                                               frontend_kind(b) == ZX_STRING)
+                             ? ZX_STRING
+                             : ZX_NUMBER);
+      require_type(n, t, a);
+      check_remember(c, n->a,
+                     a && (a->kind == ZX_OBJECT || a->kind == ZX_ARRAY ||
+                           a->kind == ZX_FUNCTION)
+                         ? a
+                         : t);
+      break;
+    }
+    if (!strcmp(op, "&&") || !strcmp(op, "||") || !strcmp(op, "??")) {
+      Check branch = *c;
+      if (strcmp(op, "??"))
+        check_narrow(&branch, n->a, !strcmp(op, "&&"));
+      else
+        check_remember(&branch, n->a,
+                       check_without(c->frontend,
+                                     check_without(c->frontend, a, ZX_VOID),
+                                     ZX_NULL));
+      Type *b = check_expression(&branch, n->b, expected);
+      t = check_union(
+          c->frontend,
+          !strcmp(op, "??")
+              ? check_without(c->frontend,
+                              check_without(c->frontend, a, ZX_VOID), ZX_NULL)
+              : a,
+          b);
+      break;
+    }
+    Type *b = check_expression(c, n->b, NULL);
+    if (!strcmp(op, "===") || !strcmp(op, "!==") || !strcmp(op, "<") ||
+        !strcmp(op, ">") || !strcmp(op, "<=") || !strcmp(op, ">="))
+      t = primitive(c, ZX_BOOLEAN);
+    else if (!strcmp(op, "+") &&
+             (frontend_kind(a) == ZX_STRING || frontend_kind(b) == ZX_STRING))
+      t = primitive(c, ZX_STRING);
+    else {
+      require_type(n->a, widen(a), primitive(c, ZX_NUMBER));
+      require_type(n->b, widen(b), primitive(c, ZX_NUMBER));
+      t = primitive(c, ZX_NUMBER);
+    }
+    break;
+  }
+  case N_UNARY:
+  case N_POSTFIX: {
+    Type *value = check_expression(c, n->a, NULL);
+    if (!strcmp(n->text, "!"))
+      t = primitive(c, ZX_BOOLEAN);
+    else if (!strcmp(n->text, "typeof"))
+      t = primitive(c, ZX_STRING);
+    else {
+      require_type(n->a, widen(value), primitive(c, ZX_NUMBER));
+      t = primitive(c, ZX_NUMBER);
+    }
+    break;
+  }
+  case N_CONDITIONAL: {
+    check_expression(c, n->a, NULL);
+    Check yes = *c, no = *c;
+    check_narrow(&yes, n->a, 1);
+    check_narrow(&no, n->a, 0);
+    Type *a = check_expression(&yes, n->b, expected),
+         *b = check_expression(&no, n->c, expected);
+    t = check_union(c->frontend, a, b);
+    break;
+  }
+  case N_JSX:
+    t = jsx(c, n);
+    break;
+  default:
+    source_error(n->source, n->start,
+                 "unsupported expression in type checking");
+  }
+  if (!t)
+    t = primitive(c, TYPE_UNKNOWN);
+  n->type = t;
+  c->scope = previous;
+  return t;
+}
+void check_binding(Check *c, Node *n) {
+  Type *declared = n->annotation
+                       ? frontend_type(c->frontend, c->scope, n->annotation)
+                       : NULL,
+       *value = check_expression(c, n->b, declared);
+  if (n->b)
+    require_type(n, value, declared);
+  else if (n->flags & F_CONST)
+    source_error(n->source, n->start, "const bindings require an initializer");
+  pattern(c, n->a, declared ? declared : widen(value));
+}

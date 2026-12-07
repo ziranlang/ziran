@@ -7,7 +7,7 @@ language. ZX is the runtime and linking boundary.
 ```
 TypeScript / TSX
        |
-TypeScript parser + type checker
+C parser + type checker
        |
 checked, supported constructs
        |
@@ -21,10 +21,13 @@ optional UI host        system C compiler        optional DOM host
 ## Source ownership
 
 - `src/cli/`: command dispatch, project manifests, registry transport, build graph
-  cache support and shared package/file utilities. `compiler.ts` drives the checked source/image commands;
-  `main.c` drives the existing manifest/package workflow.
-- `src/compiler/`: checked TypeScript frontend and C code generation. Maintained
-  compiler code is TypeScript, not generated JavaScript.
+  cache support and shared package/file utilities for the existing manifest workflow.
+- `src/compiler/`: the C command driver, lexer, TS/TSX parser, structural type
+  checker, source/binary module linker, instruction lowering, ZX encoder and native
+  emitter. `memory.c` owns short-lived arena allocations; `modules.c` interns UTF-16
+  strings through a hash table. No Node process runs during ZX or native compilation.
+- `tools/web/`: optional browser host packaging. TypeScript transpiles host files
+  here; app sources have already been checked and compiled to ZX in C.
 - `src/zx/`: image encoding/decoding, tagged values, loading, execution, module
   exports, closures and memory collection. It has no dependency on UI layout,
   X11, SQLite, Node, or a JavaScript engine.
@@ -127,8 +130,7 @@ offscreen frame and repaints changed bounds, preserving unchanged icon pixels
 during column resizing; expose events present the retained frame. The browser
 image host likewise skips unchanged canvas crops. Native scene construction
 still evaluates the complete view on updates; incremental reactive evaluation
-is not implemented. The opt-in `bench/habits/resize.py` measures actual native
-input-to-observed-divider latency on Alpha separately from startup benchmarks.
+is not implemented. Habits version comparisons are private local benchmarks.
 Persistent scalar calls go through host
 callbacks; `src/platform/posix/zx_data.c` connects the native UI to the shared
 SQLite store, and the browser host uses local storage. These dependencies stay

@@ -1,0 +1,26 @@
+#ifndef ZIRAN_CHECK_H
+#define ZIRAN_CHECK_H
+#include "frontend.h"
+typedef struct Narrow Narrow;
+struct Narrow {
+  Node *expression;
+  Type *type;
+  Narrow *next;
+};
+typedef struct {
+  Frontend *frontend;
+  Scope *scope;
+  Narrow *flow;
+  Type *result, *expected_result;
+  int in_loop;
+} Check;
+Type *check_expression(Check *, Node *, Type *);
+int check_statement(Check *, Node *);
+Type *check_union(Frontend *, Type *, Type *);
+Type *check_property(Frontend *, Type *, const char *);
+int check_assignable(Type *, Type *, unsigned);
+Type *check_without(Frontend *, Type *, int);
+void check_narrow(Check *, Node *, int);
+void check_remember(Check *, Node *, Type *);
+Type *check_known(Check *, Node *);
+#endif

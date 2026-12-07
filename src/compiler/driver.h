@@ -1,0 +1,23 @@
+#ifndef ZIRAN_DRIVER_H
+#define ZIRAN_DRIVER_H
+#include "source.h"
+typedef struct {
+  Arena arena;
+  ZxRuntime *runtime;
+  const char *root;
+  char **args;
+  size_t count, capacity;
+} Driver;
+void driver_argument(Driver *, const char *);
+void driver_run(Driver *);
+char *driver_capture(Driver *);
+char *driver_path(Driver *, const char *, const char *);
+char *driver_read(Driver *, const char *, size_t *);
+void driver_directory(const char *);
+void driver_write_image(const ZxProgram *, const char *);
+void driver_native(Driver *, const char *);
+void driver_services(Driver *, const char *, const char *, int);
+int driver_has_services(Driver *);
+void driver_inspect(Driver *);
+void driver_declarations(Driver *, const char *);
+#endif

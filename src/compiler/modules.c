@@ -1,0 +1,520 @@
+#define _GNU_SOURCE
+#include "../zx/opcodes.h"
+#include "frontend.h"
+#include <limits.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+
+static void *grow(void *data, size_t count, size_t width) {
+  if (count > SIZE_MAX / width)
+    zx_error("source size overflow");
+  void *p = realloc(data, count * width);
+  if (!p)
+    zx_error("out of memory");
+  return p;
+}
+static uint64_t string_hash(const uint16_t *units, size_t length) {
+  uint64_t h = 14695981039346656037ULL;
+  for (size_t i = 0; i < length; i++)
+    h = (h ^ units[i]) * 1099511628211ULL;
+  return h;
+}
+uint32_t frontend_units(Frontend *f, const uint16_t *units, size_t length) {
+  ZxProgram *p = &f->runtime->program;
+  if ((p->string_count + 1) * 2 > f->string_capacity) {
+    size_t capacity = f->string_capacity ? f->string_capacity * 2 : 256;
+    uint32_t *table = calloc(capacity, sizeof *table);
+    if (!table)
+      zx_error("out of memory");
+    for (uint32_t i = 0; i < p->string_count; i++) {
+      ZxHeap *text = p->strings[i].heap;
+      size_t at = string_hash(text->text, text->length) & (capacity - 1);
+      while (table[at])
+        at = (at + 1) & (capacity - 1);
+      table[at] = i + 1;
+    }
+    free(f->string_table);
+    f->string_table = table;
+    f->string_capacity = capacity;
+  }
+  size_t at = string_hash(units, length) & (f->string_capacity - 1);
+  while (f->string_table[at]) {
+    uint32_t i = f->string_table[at] - 1;
+    ZxHeap *text = p->strings[i].heap;
+    if (text->length == length && !memcmp(text->text, units, length * 2))
+      return i;
+    at = (at + 1) & (f->string_capacity - 1);
+  }
+  uint32_t i = p->string_count++;
+  p->strings = grow(p->strings, p->string_count, sizeof *p->strings);
+  p->strings[i] = zx_string(f->runtime, units, length);
+  f->string_table[at] = i + 1;
+  return i;
+}
+uint32_t frontend_string(Frontend *f, const char *s, size_t length) {
+  uint16_t *units = malloc((length + 1) * sizeof *units);
+  if (!units)
+    zx_error("out of memory");
+  size_t n = 0;
+  for (size_t i = 0; i < length;) {
+    uint32_t code = (unsigned char)s[i++];
+    if (code >= 128) {
+      unsigned count = (code & 224) == 192   ? 1
+                       : (code & 240) == 224 ? 2
+                       : (code & 248) == 240 ? 3
+                                             : 0;
+      code &= count == 1 ? 31 : count == 2 ? 15 : 7;
+      if (!count || length - i < count)
+        zx_error("invalid UTF-8 in source");
+      for (unsigned j = 0; j < count; j++) {
+        unsigned char byte = s[i++];
+        if ((byte & 192) != 128)
+          zx_error("invalid UTF-8 in source");
+        code = (code << 6) | (byte & 63);
+      }
+    }
+    if (code > 0x10ffff)
+      zx_error("invalid Unicode in source");
+    if (code > 0xffff) {
+      code -= 0x10000;
+      units[n++] = 0xd800 + (code >> 10);
+      units[n++] = 0xdc00 + (code & 1023);
+    } else
+      units[n++] = code;
+  }
+  uint32_t index = frontend_units(f, units, n);
+  free(units);
+  return index;
+}
+uint32_t frontend_name(Frontend *f, const char *s) {
+  return frontend_string(f, s, strlen(s));
+}
+Scope *frontend_scope(Frontend *f, Scope *parent, Node *owner) {
+  Scope *s = source_alloc(&f->arena, sizeof *s);
+  s->parent = parent;
+  s->owner = owner;
+  return s;
+}
+Symbol *frontend_declare(Frontend *f, Scope *scope, const char *name,
+                         Node *node, int is_type) {
+  for (Symbol *s = scope->symbols; s; s = s->next)
+    if (s->is_type == is_type && !strcmp(s->name, name))
+      source_error(node->source, node->start, "duplicate binding %s", name);
+  Symbol *s = source_alloc(&f->arena, sizeof *s);
+  s->name = name;
+  s->declaration = node;
+  s->scope = scope;
+  s->is_type = is_type;
+  s->builtin = -1;
+  s->slot = -1;
+  s->next = scope->symbols;
+  scope->symbols = s;
+  return s;
+}
+Symbol *frontend_find(Scope *scope, const char *name, int is_type) {
+  for (; scope; scope = scope->parent)
+    for (Symbol *s = scope->symbols; s; s = s->next)
+      if (s->is_type == is_type && !strcmp(s->name, name))
+        return s;
+  return NULL;
+}
+Symbol *frontend_resolve(Symbol *s) {
+  while (s && s->alias)
+    s = s->alias;
+  return s;
+}
+static char *read_source(Frontend *f, const char *path, size_t *size) {
+  FILE *in = fopen(path, "rb");
+  if (!in)
+    zx_error("cannot open source %s", path);
+  if (fseek(in, 0, SEEK_END) || ftell(in) < 0)
+    zx_error("cannot size source %s", path);
+  long length = ftell(in);
+  rewind(in);
+  char *text = source_alloc(&f->arena, (size_t)length + 1);
+  if (fread(text, 1, length, in) != (size_t)length || fclose(in))
+    zx_error("cannot read source %s", path);
+  *size = length;
+  return text;
+}
+static int ends(const char *s, const char *suffix) {
+  size_t a = strlen(s), b = strlen(suffix);
+  return a >= b && !strcmp(s + a - b, suffix);
+}
+static char *relative_path(Frontend *f, const char *path) {
+  const char *base = f->entry_dir;
+  size_t common = 0;
+  for (size_t i = 0; base[i] && path[i] && base[i] == path[i]; i++)
+    if (base[i] == '/')
+      common = i + 1;
+  if (!strncmp(path, base, strlen(base)) && path[strlen(base)] == '/')
+    common = strlen(base) + 1;
+  size_t parents = 0;
+  for (const char *p = base + common; *p; p++)
+    if (*p == '/')
+      parents++;
+  if (base[common])
+    parents++;
+  size_t size = parents * 3 + strlen(path + common) + 1;
+  char *out = source_alloc(&f->arena, size);
+  for (size_t i = 0; i < parents; i++)
+    strcat(out, "../");
+  strcat(out, path + common);
+  return out;
+}
+static char *resolve_path(Frontend *f, SourceModule *from, Node *node,
+                          const char *name, int source) {
+  if (name[0] != '.' && (!source || name[0] != '/'))
+    source_error(node->source, node->start,
+                 "module imports must be relative: %s", name);
+  const char *slash = strrchr(from->path, '/');
+  size_t dir = name[0] == '/' ? 0 : (size_t)(slash - from->path) + 1;
+  size_t n = dir + strlen(name) + 12;
+  char *candidate = source_alloc(&f->arena, n);
+  memcpy(candidate, from->path, dir);
+  strcpy(candidate + dir, name);
+  char *resolved = realpath(candidate, NULL);
+  if (!resolved && source) {
+    size_t length = strlen(candidate);
+    strcpy(candidate + length, ".ts");
+    resolved = realpath(candidate, NULL);
+    if (!resolved) {
+      strcpy(candidate + length, ".tsx");
+      resolved = realpath(candidate, NULL);
+    }
+    if (!resolved) {
+      strcpy(candidate + length, "/index.ts");
+      resolved = realpath(candidate, NULL);
+    }
+  }
+  if (!resolved)
+    source_error(node->source, node->start,
+                 "module or resource does not exist: %s", name);
+  char *path = source_text(&f->arena, resolved, strlen(resolved));
+  free(resolved);
+  return path;
+}
+static void append_module(Frontend *f, SourceModule *m) {
+  ZxProgram *p = &f->runtime->program;
+  m->index = p->module_count++;
+  p->modules = grow(p->modules, p->module_count, sizeof *p->modules);
+  memset(&p->modules[m->index], 0, sizeof *p->modules);
+  p->modules[m->index].id = frontend_name(f, relative_path(f, m->path));
+}
+static void binary_module(Frontend *f, SourceModule *m) {
+  ZxRuntime input = {0};
+  zx_load_file(&input, m->path);
+  ZxProgram *p = &f->runtime->program, *q = &input.program;
+  uint32_t *strings =
+      source_alloc(&f->arena, q->string_count * sizeof *strings);
+  for (uint32_t i = 0; i < q->string_count; i++)
+    strings[i] =
+        frontend_units(f, q->strings[i].heap->text, q->strings[i].heap->length);
+  uint32_t mb = p->module_count, fb = p->function_count, rb = p->resource_count;
+  p->module_count += q->module_count;
+  p->modules = grow(p->modules, p->module_count, sizeof *p->modules);
+  for (uint32_t i = 0; i < q->module_count; i++) {
+    ZxModule value = q->modules[i];
+    value.id = strings[value.id];
+    value.init += fb;
+    value.globals = NULL;
+    value.exports = calloc(value.export_count ? value.export_count : 1,
+                           sizeof *value.exports);
+    if (!value.exports)
+      zx_error("out of memory");
+    for (uint32_t j = 0; j < value.export_count; j++) {
+      value.exports[j] = q->modules[i].exports[j];
+      value.exports[j].name = strings[value.exports[j].name];
+      value.exports[j].signature = strings[value.exports[j].signature];
+    }
+    p->modules[mb + i] = value;
+  }
+  p->function_count += q->function_count;
+  p->functions = grow(p->functions, p->function_count, sizeof *p->functions);
+  for (uint32_t i = 0; i < q->function_count; i++) {
+    ZxFunction value = q->functions[i];
+    value.name = strings[value.name];
+    value.module += mb;
+    value.parameters = malloc(value.arity ? value.arity : 1);
+    if (!value.parameters)
+      zx_error("out of memory");
+    memcpy(value.parameters, q->functions[i].parameters, value.arity);
+    value.code = calloc(value.length, sizeof *value.code);
+    if (!value.code)
+      zx_error("out of memory");
+    for (uint32_t j = 0; j < value.length; j++) {
+      ZxInstruction op = q->functions[i].code[j];
+      op.args = malloc(op.count * sizeof *op.args);
+      if (!op.args)
+        zx_error("out of memory");
+      memcpy(op.args, q->functions[i].code[j].args, op.count * sizeof *op.args);
+      uint32_t *a = op.args;
+      if (op.op == ZX_OP_STRING || op.op == ZX_OP_SERVICE)
+        a[1] = strings[a[1]];
+      if (op.op == ZX_OP_RESOURCE)
+        a[1] += rb;
+      if (op.op == ZX_OP_OBJECT)
+        for (uint32_t k = 1; k < op.count; k += 2)
+          a[k] = strings[a[k]];
+      if (op.op == ZX_OP_METHOD)
+        a[2] = strings[a[2]];
+      if (op.op == ZX_OP_CLOSURE)
+        a[1] += fb;
+      if (op.op == ZX_OP_GLOBAL_GET)
+        a[1] += mb;
+      if (op.op == ZX_OP_GLOBAL_SET)
+        a[0] += mb;
+      value.code[j] = op;
+    }
+    p->functions[fb + i] = value;
+  }
+  p->resource_count += q->resource_count;
+  p->resources = grow(p->resources, p->resource_count, sizeof *p->resources);
+  for (uint32_t i = 0; i < q->resource_count; i++) {
+    ZxResource r = q->resources[i];
+    r.mime = strdup(r.mime);
+    r.bytes = malloc(r.length ? r.length : 1);
+    if (!r.mime || !r.bytes)
+      zx_error("out of memory");
+    memcpy(r.bytes, q->resources[i].bytes, r.length);
+    r.value = zx_void();
+    p->resources[rb + i] = r;
+  }
+  m->index = mb + q->root;
+  ZxModule *root = &p->modules[m->index];
+  for (uint32_t i = 0; i < root->export_count; i++) {
+    ZxExport *e = &root->exports[i];
+    char *name = zx_to_utf8(f->runtime, p->strings[e->name]);
+    Node *n = source_node(&m->source, N_NAME, 0);
+    n->text = source_text(&f->arena, name, strlen(name));
+    free(name);
+    Symbol *s = frontend_declare(f, m->scope, n->text, n, 0);
+    s->slot = e->slot;
+    s->module = m;
+    size_t length;
+    char *signature =
+        zx_to_utf8_bytes(f->runtime, p->strings[e->signature], &length);
+    Source *types = source_alloc(&f->arena, sizeof *types);
+    *types = (Source){m->path, source_text(&f->arena, signature, length),
+                      length, &f->arena};
+    free(signature);
+    /* Public signatures use the same type grammar as source declarations. */
+    extern Node *compiler_parse_type(Source *);
+    n->annotation = compiler_parse_type(types);
+  }
+  zx_dispose(&input);
+}
+static SourceModule *load_module(Frontend *f, const char *path, Scope *builtins,
+                                 int runtime) {
+  SourceModule *m = NULL;
+  for (m = f->modules; m; m = m->next)
+    if (!strcmp(m->path, path)) {
+      if (m->state == 1) {
+        if (!runtime)
+          return m;
+        source_error(&m->source, 0,
+                     "cyclic module initialization is unsupported");
+      }
+      if (!runtime || m->index >= 0)
+        return m;
+      m->state = 1;
+      goto imports;
+    }
+  m = source_alloc(&f->arena, sizeof *m);
+  m->path = source_text(&f->arena, path, strlen(path));
+  m->index = -1;
+  m->state = 1;
+  m->source = (Source){m->path, NULL, 0, &f->arena};
+  m->scope = frontend_scope(f, builtins, NULL);
+  m->next = f->modules;
+  f->modules = m;
+  if (ends(path, ".zx")) {
+    binary_module(f, m);
+    m->state = 2;
+    return m;
+  }
+  m->source.text = read_source(f, path, &m->source.length);
+  m->tree = source_parse(&m->source);
+  m->tree->scope = m->scope;
+  // Type declarations exist before traversing imports, including type cycles.
+  for (Node *n = m->tree->items; n; n = n->next)
+    if (n->kind == N_TYPE || n->kind == N_INTERFACE) {
+      n->scope = m->scope;
+      n->symbol = frontend_declare(f, m->scope, n->text, n, 1);
+    }
+imports:
+  for (Node *n = m->tree->items; n; n = n->next)
+    if (n->kind == N_IMPORT) {
+      if (!strcmp(n->text, "ziran") || !strcmp(n->text, "ziran/ui") ||
+          !strcmp(n->text, "ziran/host")) {
+        for (Node *b = n->items; b; b = b->next) {
+          if (b->a->symbol)
+            continue;
+          int is_type = (n->flags | b->flags) & F_TYPE_ONLY;
+          Symbol *original = frontend_find(builtins, b->text, !!is_type);
+          if (!original && !is_type)
+            original = frontend_find(builtins, b->text, 1);
+          if (!original)
+            source_error(b->source, b->start, "unknown core import %s",
+                         b->text);
+          Symbol *s =
+              frontend_declare(f, m->scope, b->a->text, b, original->is_type);
+          s->alias = original;
+          b->a->symbol = s;
+        }
+        continue;
+      }
+      int resource = ends(n->text, ".css") || ends(n->text, ".txt") ||
+                     ends(n->text, ".png") || ends(n->text, ".webp");
+      char *target = resolve_path(f, m, n, n->text, !resource);
+      n->a = source_node(&m->source, N_STRING, n->start);
+      n->a->text = target;
+      if (resource) {
+        if (!runtime || (n->items && n->items->a->symbol))
+          continue;
+        if (ends(n->text, ".css") && n->items)
+          source_error(n->source, n->start,
+                       "stylesheets use side-effect imports");
+        if (!ends(n->text, ".css") &&
+            (!n->items || n->items->next || strcmp(n->items->text, "default")))
+          source_error(n->source, n->start, "resources use a default import");
+        if (n->items) {
+          Symbol *s =
+              frontend_declare(f, m->scope, n->items->a->text, n->items, 0);
+          s->module = m;
+          n->items->a->symbol = s;
+          if (ends(n->text, ".txt"))
+            s->type = frontend_primitive(f, ZX_STRING);
+          else {
+            Node resource = {.kind = N_TYPE_NAME,
+                             .text = "Resource",
+                             .source = n->source,
+                             .start = n->start};
+            s->type = frontend_type(f, m->scope, &resource);
+          }
+        }
+      } else {
+        int values = !(n->flags & F_TYPE_ONLY) && !n->items;
+        for (Node *b = n->items; b; b = b->next)
+          if (!((n->flags | b->flags) & F_TYPE_ONLY))
+            values = 1;
+        SourceModule *dependency =
+            load_module(f, target, builtins, runtime && values);
+        for (Node *b = n->items; b; b = b->next) {
+          if (b->a->symbol)
+            continue;
+          int is_type = !!((n->flags | b->flags) & F_TYPE_ONLY);
+          Symbol *original = frontend_find(dependency->scope, b->text, is_type);
+          if (original && original->scope != dependency->scope)
+            original = NULL;
+          if (!original && !is_type) {
+            original = frontend_find(dependency->scope, b->text, 1);
+            if (original && original->scope != dependency->scope)
+              original = NULL;
+          }
+          // Value-only bindings are irrelevant while reading type dependencies.
+          // A later value import promotes the module and resolves them
+          // normally.
+          if (!runtime && !is_type && !original)
+            continue;
+          /* Only explicitly exported declarations can cross source modules. */
+          if (!original ||
+              (dependency->tree && !(original->declaration->flags & F_EXPORT)))
+            source_error(b->source, b->start, "module does not export %s",
+                         b->text);
+          Symbol *s =
+              frontend_declare(f, m->scope, b->a->text, b, original->is_type);
+          s->alias = original;
+          b->a->symbol = s;
+        }
+      }
+    }
+  if (runtime) {
+    append_module(f, m);
+    frontend_bind(f, m);
+  }
+  m->state = 2;
+  return m;
+}
+static Scope *core(Frontend *f) {
+  Scope *scope = frontend_scope(f, NULL, NULL);
+  static const struct {
+    const char *name;
+    int id;
+  } names[] = {{"print", 0},      {"signal", 1},        {"String", 2},
+               {"today", 3},      {"readData", 12},     {"writeData", 13},
+               {"parseJson", 17}, {"readDocument", 23}, {"writeDocument", 24},
+               {"localTime", 25}, {"randomId", 26},     {"viewport", 27},
+               {"bounds", 28},    {"service", 29},      {"Math", -2},
+               {"JSON", -2},      {"Date", -2},         {"Array", -2},
+               {"Object", -2},    {"NaN", -3},          {"Infinity", -3}};
+  static Source source = {"ziran", "", 0, NULL};
+  for (size_t i = 0; i < sizeof names / sizeof *names; i++) {
+    Node *n = source_node(&(Source){"ziran", "", 0, &f->arena}, N_NAME, 0);
+    n->source = &source;
+    Symbol *s = frontend_declare(f, scope, names[i].name, n, 0);
+    s->builtin = names[i].id;
+  }
+  static const char *types[] = {"Element", "Signal", "ClickEvent", "KeyEvent",
+                                "Resource"};
+  for (size_t i = 0; i < sizeof types / sizeof *types; i++) {
+    Node *n = source_node(&(Source){"ziran", "", 0, &f->arena}, N_TYPE, 0);
+    n->source = &source;
+    n->text = types[i];
+    frontend_declare(f, scope, types[i], n, 1);
+  }
+  return scope;
+}
+void compiler_source(ZxRuntime *runtime, const char *input) {
+  char *resolved = realpath(input, NULL);
+  if (!resolved)
+    zx_error("source does not exist: %s", input);
+  Frontend f = {.runtime = runtime};
+  char *slash = strrchr(resolved, '/');
+  f.entry_dir = source_text(&f.arena, resolved, slash - resolved);
+  Scope *builtins = core(&f);
+  f.entry = load_module(&f, resolved, builtins, 1);
+  free(resolved);
+  /* Dependency initialization follows program module order, not registry order.
+   */
+  for (uint32_t i = 0; i < runtime->program.module_count; i++)
+    for (SourceModule *m = f.modules; m; m = m->next)
+      if (m->tree && m->index == (int)i)
+        frontend_check(&f, m);
+  for (uint32_t i = 0; i < runtime->program.module_count; i++)
+    for (SourceModule *m = f.modules; m; m = m->next)
+      if (m->tree && m->index == (int)i) {
+        frontend_exports(&f, m);
+        frontend_lower(&f, m);
+      }
+  ZxProgram *p = &runtime->program;
+  p->root = f.entry->index;
+  p->entry = p->view = -1;
+  for (uint32_t i = 0; i < p->modules[p->root].export_count; i++) {
+    ZxExport *e = &p->modules[p->root].exports[i];
+    char *name = zx_to_utf8(runtime, p->strings[e->name]);
+    Symbol *s = frontend_find(f.entry->scope, name, 0);
+    Type *t = s ? frontend_symbol_type(&f, s) : NULL;
+    if (!strcmp(name, "main")) {
+      if (!t || t->kind != ZX_FUNCTION || t->arity)
+        source_error(&f.entry->source, 0,
+                     "main must be a function taking no arguments");
+      p->entry = e->slot;
+    }
+    if (!strcmp(name, "default") && t &&
+        (t->kind == TYPE_ELEMENT || (t->kind == ZX_FUNCTION && t->result &&
+                                     t->result->kind == TYPE_ELEMENT))) {
+      if (t->kind == ZX_FUNCTION && t->arity)
+        source_error(&f.entry->source, 0,
+                     "default UI entry must take no arguments");
+      p->view = e->slot;
+    }
+    free(name);
+  }
+  if (p->entry >= 0 && p->view >= 0)
+    source_error(&f.entry->source, 0,
+                 "choose a main function or a default UI export");
+  free(f.string_table);
+  source_free(&f.arena);
+}

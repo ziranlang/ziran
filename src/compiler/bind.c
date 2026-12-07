@@ -1,0 +1,145 @@
+#include "frontend.h"
+#include <string.h>
+
+static void bind_node(Frontend *, SourceModule *, Scope *, Node *);
+static void pattern(Frontend *f, SourceModule *m, Scope *scope, Node *p,
+                    Node *decl, int global) {
+  if (!p)
+    return;
+  p->scope = scope;
+  if (p->kind == N_NAME) {
+    Symbol *s = frontend_declare(f, scope, p->text, decl, 0);
+    p->symbol = s;
+    if (global) {
+      s->module = m;
+      s->slot = f->runtime->program.modules[m->index].slots++;
+    }
+  } else
+    for (Node *b = p->items; b; b = b->next)
+      if (b->kind != N_EMPTY)
+        pattern(f, m, scope, b->a, decl, global);
+}
+static void predeclare(Frontend *f, SourceModule *m, Scope *scope, Node *list,
+                       int global) {
+  for (Node *n = list; n; n = n->next) {
+    n->scope = scope;
+    if (n->kind == N_VARIABLES)
+      for (Node *b = n->items; b; b = b->next) {
+        b->scope = scope;
+        b->flags |= n->flags;
+        pattern(f, m, scope, b->a, b, global);
+      }
+    else if (n->kind == N_FUNCTION) {
+      const char *name = n->text ? n->text : "default";
+      Symbol *s = frontend_declare(f, scope, name, n, 0);
+      n->symbol = s;
+      if (global) {
+        s->module = m;
+        s->slot = f->runtime->program.modules[m->index].slots++;
+      }
+      if ((n->flags & F_DEFAULT) && strcmp(name, "default")) {
+        Symbol *alias = frontend_declare(f, scope, "default", n, 0);
+        alias->alias = s;
+      }
+    } else if (n->kind == N_TYPE || n->kind == N_INTERFACE) {
+      if (!n->symbol)
+        n->symbol = frontend_declare(f, scope, n->text, n, 1);
+    } else if (global && n->kind == N_EXPORT && (n->flags & F_DEFAULT)) {
+      Symbol *s = frontend_declare(f, scope, "default", n, 0);
+      s->module = m;
+      s->slot = f->runtime->program.modules[m->index].slots++;
+      n->symbol = s;
+    }
+  }
+}
+static void block(Frontend *f, SourceModule *m, Scope *scope, Node *node,
+                  int global) {
+  node->scope = scope;
+  predeclare(f, m, scope, node->items, global);
+  for (Node *n = node->items; n; n = n->next)
+    bind_node(f, m, scope, n);
+}
+static void bind_node(Frontend *f, SourceModule *m, Scope *scope, Node *n) {
+  if (!n)
+    return;
+  n->scope = scope;
+  switch (n->kind) {
+  case N_BLOCK:
+    block(f, m, frontend_scope(f, scope, n), n, 0);
+    return;
+  case N_TYPE:
+  case N_INTERFACE:
+  case N_IMPORT:
+    return;
+  case N_FUNCTION: {
+    Scope *child = frontend_scope(f, scope, n);
+    n->scope = child;
+    for (Node *p = n->items; p; p = p->next) {
+      p->scope = child;
+      pattern(f, m, child, p->a, p, 0);
+      bind_node(f, m, child, p->b);
+    }
+    if (n->a->kind == N_BLOCK)
+      block(f, m, child, n->a, 0);
+    else
+      bind_node(f, m, child, n->a);
+    return;
+  }
+  case N_VARIABLES:
+    for (Node *b = n->items; b; b = b->next)
+      bind_node(f, m, scope, b->b);
+    return;
+  case N_FOR: {
+    Scope *child = frontend_scope(f, scope, n);
+    n->scope = child;
+    if (n->a && n->a->kind == N_VARIABLES)
+      predeclare(f, m, child, n->a, 0);
+    bind_node(f, m, child, n->a);
+    bind_node(f, m, child, n->b);
+    bind_node(f, m, child, n->c);
+    bind_node(f, m, child, n->d);
+    return;
+  }
+  case N_EXPORT:
+    if (n->flags & F_DEFAULT)
+      bind_node(f, m, scope, n->a);
+    else
+      for (Node *e = n->items; e; e = e->next) {
+        Symbol *s = frontend_find(scope, e->text, 0);
+        if (!s)
+          s = frontend_find(scope, e->text, 1);
+        if (!s)
+          source_error(e->source, e->start, "unknown export %s", e->text);
+        if (strcmp(e->a->text, s->name)) {
+          Symbol *alias = frontend_declare(f, scope, e->a->text, n, s->is_type);
+          alias->alias = s;
+        } else
+          s->declaration->flags |= F_EXPORT;
+      }
+    return;
+  case N_JSX:
+    for (Node *child = n->a; child; child = child->next)
+      bind_node(f, m, scope, child);
+    for (Node *prop = n->items; prop; prop = prop->next)
+      bind_node(f, m, scope, prop);
+    return;
+  case N_NAME:
+    n->symbol = frontend_find(scope, n->text, 0);
+    return;
+  default:
+    break;
+  }
+  bind_node(f, m, scope, n->a);
+  bind_node(f, m, scope, n->b);
+  bind_node(f, m, scope, n->c);
+  bind_node(f, m, scope, n->d);
+  for (Node *item = n->items; item; item = item->next)
+    bind_node(f, m, scope, item);
+}
+void frontend_bind(Frontend *f, SourceModule *m) {
+  ZxModule *module = &f->runtime->program.modules[m->index];
+  for (Symbol *s = m->scope->symbols; s; s = s->next)
+    if (s->module == m && s->slot < 0 && !s->is_type)
+      s->slot = module->slots++;
+  block(f, m, m->scope, m->tree, 1);
+}

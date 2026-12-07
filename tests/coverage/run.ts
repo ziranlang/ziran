@@ -4,9 +4,7 @@ import os from "node:os";
 import {fileURLToPath} from "node:url";
 import {spawnSync} from "node:child_process";
 import {isDeepStrictEqual} from "node:util";
-import {compile} from "../../src/compiler/frontend.ts";
-import {buildNative} from "../../src/compiler/build.ts";
-import {generate} from "../../src/compiler/native.ts";
+import {compile,buildNative,buildCompiler} from "./compiler.ts";
 import {encode} from "../../src/zx/format.ts";
 import {Runtime} from "../../src/platform/web/runtime.ts";
 import {cases as cssCases} from "./css/cases.ts";
@@ -107,7 +105,7 @@ function typescript(reference:Inventory):Result[] {
   fs.writeFileSync(path.join(directory,"oracle-run.js"),
     `const results={};for(const id of ${JSON.stringify(tsCases.map(([id])=>id))}){globalThis.coverageLines=[];const m=await import('./oracle/'+id+'.js');m.main();results[id]=globalThis.coverageLines.join('\\n');}console.log(JSON.stringify(results));\n`);
   const oracle=JSON.parse(requireCommand(process.execPath,[path.join(directory,"oracle-run.js")]));
-  generate();
+  buildCompiler();
   requireCommand("make",["-j1","build/ziran-run"]);
   const results:Result[]=tsCases.map(([id,feature,,expected],index)=>{
     if(oracle[id]!==expected)throw Error(`Invalid oracle expectation for ${id}: ${oracle[id]} != ${expected}`);

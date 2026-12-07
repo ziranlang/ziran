@@ -104,5 +104,14 @@ scene example; `main.tsx` and `counter.tsx` exercise the checked module compiler
 rendering. Native windows reflow on resize; Android uses density-independent
 coordinates and reflows when the keyboard changes the available height. The
 optional UI host supplies this capability; calling it without that host fails.
+`bounds(id)` from the same module returns an element's `{x,y,width,height}` in
+viewport coordinates, or `undefined` when it is absent. On the first render a
+new element has no bounds yet. Bindings that measure an element are evaluated
+again after layout settles; changing its own size based on its bounds must
+converge. The hosts reject a layout that still changes after eight passes.
+Native measurements live in the optional `src/ui/bounds.c` module. Browser
+measurements use DOM rectangles and refresh measured bindings when scrolling.
+The shared [virtual list](../modules/ui/README.md) uses these measurements to
+keep long, fixed-height lists within the native scene's node limit.
 Button contents participate in layout and paint in document order, including
 image children. Their foreground and focused input colors follow their styles.

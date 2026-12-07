@@ -10,6 +10,7 @@ export class Runtime {
   resources: any[] = [];
   root: any;
   viewport?: () => {width:number; height:number};
+  bounds?: (id:string) => {x:number; y:number; width:number; height:number} | undefined;
   write: (text: string) => void;
   now: () => number;
   readData: (namespace: string, key: string, initial: string | number) => string | number;
@@ -53,7 +54,7 @@ export class Runtime {
     });
   }
   builtin(id) {
-    if (!Number.isInteger(id) || id < 0 || id >= 28)
+    if (!Number.isInteger(id) || id < 0 || id >= 29)
       throw Error("invalid builtin");
     if (this.builtins[id]) return this.builtins[id];
     const fn: any = (...args) => {
@@ -147,6 +148,10 @@ export class Runtime {
           if (args.length) throw Error("viewport takes no arguments");
           if (!this.viewport) throw Error("viewport host is unavailable");
           return this.viewport();
+        case 28:
+          if (args.length !== 1 || typeof args[0] !== "string") throw Error("bounds requires an element ID");
+          if (!this.bounds) throw Error("bounds host is unavailable");
+          return this.bounds(args[0]);
         default: {
           const functions = [
             Math.floor,
@@ -489,6 +494,16 @@ function method(value, name, args) {
 }
 export function mount(runtime, container = document.body) {
   runtime.viewport = () => ({width:window.innerWidth,height:window.innerHeight});
+  const measurements = new Map<string, ReturnType<NonNullable<Runtime["bounds"]>>>();
+  const measure = (id:string) => {
+    const element = document.getElementById(id);
+    if (!element || !container.contains(element)) return undefined;
+    const rect = element.getBoundingClientRect();
+    return {x:rect.x,y:rect.y,width:rect.width,height:rect.height};
+  };
+  runtime.bounds = (id:string) => {
+    const box = measure(id);measurements.set(id,box);return box;
+  };
   const sheet = document.createElement("style");
   sheet.textContent = runtime.styles.join("\n");
   document.head.append(sheet);
@@ -496,6 +511,7 @@ export function mount(runtime, container = document.body) {
   const keys = new WeakMap<Node, string>();
   const handlers = new WeakMap<Element, Map<string, { current: Function; listener: EventListener }>>();
   const composing = new WeakSet<Element>();
+  let windowElement: HTMLElement | undefined, documentId: string | undefined;
   const normalize = (value, result: any[] = []) => {
     value = evaluate(value);
     if (Array.isArray(value)) for (const child of value) normalize(child, result);
@@ -517,7 +533,20 @@ export function mount(runtime, container = document.body) {
   const refresh = () => {
     const focused = document.activeElement as HTMLInputElement;
     const start = focused?.selectionStart, end = focused?.selectionEnd;
-    patchChildren(container, runtime.root);
+    for (let pass=0;;pass++) {
+      measurements.clear();
+      patchChildren(container, runtime.root);
+      const id = (windowElement?.firstElementChild ?? container.firstElementChild)?.id ?? "";
+      if (id !== documentId) {documentId=id;window.scrollTo(0,0);}
+      let changed=false;
+      for (const [id,before] of measurements) {
+        const after=measure(id);
+        if (!!before!==!!after || before && after && (before.x!==after.x || before.y!==after.y ||
+            before.width!==after.width || before.height!==after.height)) changed=true;
+      }
+      if (!changed) break;
+      if (pass===7) throw Error("measured UI layout did not settle");
+    }
     if (focused?.isConnected && document.activeElement !== focused) {
       focused.focus();
       if (typeof start === "number") focused.setSelectionRange(start,end);
@@ -598,6 +627,7 @@ export function mount(runtime, container = document.body) {
       }
     }
     if (value.tag === "window") {
+      windowElement = element;
       document.title = evaluate(props.title) ?? "Ziran";
       style += "min-height:100vh;";
     }
@@ -618,6 +648,12 @@ export function mount(runtime, container = document.body) {
     }
   };
   window.addEventListener("resize",refresh);
+  let scrollQueued=false;
+  window.addEventListener("scroll",()=>{
+    if (!measurements.size || scrollQueued) return;
+    scrollQueued=true;
+    requestAnimationFrame(()=>{scrollQueued=false;refresh();});
+  },{passive:true});
   refresh();
   return refresh;
 }

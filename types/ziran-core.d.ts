@@ -20,6 +20,7 @@ declare module "ziran" {
 declare module "ziran/ui" {
   export { signal, Signal } from "ziran";
   export function viewport(): {width:number; height:number};
+  export function bounds(id:string): {x:number; y:number; width:number; height:number} | undefined;
 }
 declare module "*.css" {}
 declare module "*.txt" {

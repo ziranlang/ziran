@@ -12,7 +12,8 @@ They do not depend on Habits. UI components use the optional UI host.
 | `json/` | Own-field object copying and recursive document merging |
 | `storage/` | Namespaced host document interface |
 | `text/` | ASCII trimming, case comparison and strict integer parsing |
-| `time/` | Gregorian calendar arithmetic, clocks and local wall-time conversion |
+| `time/` | Gregorian arithmetic, month grids, clocks and local wall-time conversion |
+| `ui/` | Optional fixed-height virtual lists and visible-row calculations |
 | `records/` | Small immutable-array helpers |
 | `counter/`, `math/` | Example reusable components and functions |
 

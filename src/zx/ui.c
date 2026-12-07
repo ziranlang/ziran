@@ -9,6 +9,7 @@
 #include "../ui/text_input.h"
 #include "../ui/text_layout.h"
 #include "../ui/select.h"
+#include "../ui/bounds.h"
 #include <stdint.h>
 #include <math.h>
 #include <stdarg.h>
@@ -26,6 +27,7 @@ static ZxValue events;
 static char *focused_input;
 static TextInput editor;
 static SelectMenu dropdown;
+static UiBounds measurements;
 static int selecting;
 static char *paste_target;
 static char *editor_display;
@@ -600,31 +602,37 @@ static void input_position(const AppButton *button, int x, int y, int extend) {
   text_input_select(&editor,best,extend);
 }
 void zx_ui_update(void) {
-  refresh();
-  if (viewport_w > 0) active->scene.w = viewport_w;
-  if (viewport_h > 0) active->scene.h = viewport_h;
-  bundle_layout_all(active);
-  const char *id = active->nrootkids ? node_string(&active->node[active->rootkids[0]],SEM_ID) : "";
-  if (!document_id || strcmp(document_id,id)) {
-    free(document_id); document_id = strdup(id); scroll_y = 0;
-    if (!document_id) zx_error("out of memory");
+  for (int pass = 0;; pass++) {
+    ui_bounds_begin(&measurements,scroll_y);
+    refresh();
+    if (viewport_w > 0) active->scene.w = viewport_w;
+    if (viewport_h > 0) active->scene.h = viewport_h;
+    bundle_layout_all(active);
+    const char *id = active->nrootkids ? node_string(&active->node[active->rootkids[0]],SEM_ID) : "";
+    if (!document_id || strcmp(document_id,id)) {
+      free(document_id); document_id = strdup(id); scroll_y = 0;
+      if (!document_id) zx_error("out of memory");
+    }
+    int bottom = 0;
+    for (int i = 0; i < active->nnode; i++) {
+      Node *node = &active->node[i];
+      if (node->y+node->h > bottom) bottom = node->y+node->h;
+    }
+    scroll_max = bottom > active->scene.h ? bottom-active->scene.h : 0;
+    Node *focused = input_node();
+    int select_index=select_focused(&dropdown,active);
+    Node *reveal=focused ? focused : select_index>=0 ? &active->node[select_index] : NULL;
+    if (reveal && reveal_focus) {
+      if (reveal->y < scroll_y) scroll_y = reveal->y;
+      if (reveal->y+reveal->h > scroll_y+active->scene.h) scroll_y = reveal->y+reveal->h-active->scene.h;
+    }
+    reveal_focus = 0;
+    if (scroll_y < 0) scroll_y = 0;
+    if (scroll_y > scroll_max) scroll_y = scroll_max;
+    if (!ui_bounds_commit(&measurements,active,scroll_y)) break;
+    if (pass == 7) zx_error("measured UI layout did not settle");
   }
-  int bottom = 0;
-  for (int i = 0; i < active->nnode; i++) {
-    Node *node = &active->node[i];
-    if (node->y+node->h > bottom) bottom = node->y+node->h;
-  }
-  scroll_max = bottom > active->scene.h ? bottom-active->scene.h : 0;
   Node *focused = input_node();
-  int select_index=select_focused(&dropdown,active);
-  Node *reveal=focused ? focused : select_index>=0 ? &active->node[select_index] : NULL;
-  if (reveal && reveal_focus) {
-    if (reveal->y < scroll_y) scroll_y = reveal->y;
-    if (reveal->y+reveal->h > scroll_y+active->scene.h) scroll_y = reveal->y+reveal->h-active->scene.h;
-  }
-  reveal_focus = 0;
-  if (scroll_y < 0) scroll_y = 0;
-  if (scroll_y > scroll_max) scroll_y = scroll_max;
   for (int i = 0; i < active->scene.ntext; i++) {
     AppText *item = &active->scene.text[i];item->y -= scroll_y;
     if (item->clip_w > 0) item->clip_y -= scroll_y;
@@ -700,12 +708,20 @@ static ZxValue ui_viewport(ZxRuntime *r) {
                      zx_number(viewport_h > 0 ? viewport_h : active->scene.h)};
   return zx_object(r,keys,values,2);
 }
+static ZxValue ui_bounds(ZxRuntime *r, const char *id) {
+  UiBox box;
+  if (!ui_bounds_read(&measurements,id,&box)) return zx_void();
+  ZxValue keys[] = {zx_utf8(r,"x"),zx_utf8(r,"y"),zx_utf8(r,"width"),zx_utf8(r,"height")};
+  ZxValue values[] = {zx_number(box.x),zx_number(box.y),zx_number(box.width),zx_number(box.height)};
+  return zx_object(r,keys,values,4);
+}
 void zx_ui_open(ZxRuntime *r) {
   runtime = r;
   active = calloc(1, sizeof *active);
   if (!active)
     zx_error("out of memory");
   r->viewport = ui_viewport;
+  r->bounds = ui_bounds;
   refresh();
   if (!platform_open(&active->scene))
     zx_error("cannot open UI platform");
@@ -803,6 +819,8 @@ void zx_ui_close(void) {
   free(active);
   active = NULL;
   runtime->viewport = NULL;
+  runtime->bounds = NULL;
+  ui_bounds_dispose(&measurements);
   runtime = NULL;
   free(paste_target); paste_target = NULL;
   free(editor_display); editor_display = NULL;

@@ -594,6 +594,14 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args,
     if (!r->viewport) zx_error("viewport host is unavailable");
     return r->viewport(r);
   }
+  if (id == 28) {
+    if (n != 1 || args[0].type != ZX_STRING) zx_error("bounds requires an element ID");
+    if (!r->bounds) zx_error("bounds host is unavailable");
+    char *id = zx_to_utf8(r,args[0]);
+    ZxValue box = r->bounds(r,id);
+    free(id);
+    return box;
+  }
   zx_error("unknown host function %d", id);
 }
 ZxFrame zx_frame(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t n) {

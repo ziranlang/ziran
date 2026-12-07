@@ -116,6 +116,8 @@ build/ziran-run: src/zx/main.c src/zx/execute.c $(ZX_CORE) $(ZX_HEADERS) $(ZX_PO
 
 ZX_UI_HOST := src/zx/ui.c src/ui/text_input.c src/ui/text_layout.c src/ui/select.c src/platform/x11/text_field.c src/layout.c src/accessibility.c src/platform/x11/platform.c src/platform/x11/clipboard.c tools/pack/css.c src/platform/posix/zx_data.c src/platform/posix/data.c src/module.c $(ZX_POSIX_HOST)
 ZX_UI_HOST += src/platform/x11/images.c
+ZX_UI_HOST += src/ui/bounds.c
+HDRS += src/ui/bounds.h
 
 build/ziran-ui: src/zx/main.c src/zx/execute.c src/zx/ui.h $(ZX_CORE) $(ZX_HEADERS) $(ZX_UI_HOST) $(HDRS) src/data.h src/module.h tools/pack/css.h
 	@mkdir -p build

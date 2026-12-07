@@ -13,7 +13,7 @@ import {
 const BUILTINS = {
   print: 0, signal: 1, String: 2, today: 3, readData: 12, writeData: 13, parseJson: 17,
   readDocument: 23, writeDocument: 24, localTime: 25,
-  randomId: 26, viewport: 27,
+  randomId: 26, viewport: 27, bounds: 28,
 };
 const MATH = { floor: 5, ceil: 6, trunc: 7, abs: 8, sqrt: 9, min: 10, max: 11 };
 const STANDARD = {

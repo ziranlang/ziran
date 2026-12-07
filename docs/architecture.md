@@ -32,6 +32,8 @@ optional UI host        system C compiler        optional DOM host
 - `src/ui/`: UTF-8 editing, wrapped field layout and single-select popups. The X11 field painter lives
   in `src/platform/x11/text_field.c`; Android uses system EditText controls.
   Select state, navigation and popup painting are shared by both native hosts.
+  `bounds.c` retains requested element measurements between layout passes;
+  shared TSX modules use them for viewport-dependent layouts and virtual lists.
 - `src/platform/`: platform rendering and browser execution/DOM host.
 - `tools/pack/`, `tools/zi2web/` and `tools/zi2*.c`: existing scene-image compiler,
   converter and package utilities, retained while those callers migrate.

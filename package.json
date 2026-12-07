@@ -7,15 +7,15 @@
     "ziran": "./ziran"
   },
   "scripts": {
-    "check": "tsc -p tsconfig.json && tsc -p src/compiler/tsconfig.json",
-    "check:compiler": "tsc -p src/compiler/tsconfig.json",
+    "check": "tsc -p tsconfig.json && tsc -p src/platform/web/tsconfig.json && make -s build/ziran-compile",
+    "check:compiler": "make -s build/ziran-compile && ./ziran check examples/greetings/main.ts && ./ziran check examples/two-counters/main.tsx",
     "coverage": "node tests/coverage/run.ts all",
     "coverage:html": "node tests/coverage/run.ts html",
     "coverage:css": "node tests/coverage/run.ts css",
     "coverage:typescript": "node tests/coverage/run.ts typescript",
     "coverage:refresh": "python3 tests/coverage/refresh.py && node tests/coverage/typescript/refresh.ts",
-    "check:entity": "tsc -p apps/entity/tsconfig.json && node src/cli/compiler.ts check apps/entity/entity.tsx",
-    "check:habits": "tsc -p apps/habits/tsconfig.json && node src/cli/compiler.ts check apps/habits/habits.tsx"
+    "check:entity": "tsc -p apps/entity/tsconfig.json && ./ziran check apps/entity/entity.tsx",
+    "check:habits": "tsc -p apps/habits/tsconfig.json && ./ziran check apps/habits/habits.tsx"
   },
   "dependencies": {
     "typescript": "6.0.3"

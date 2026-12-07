@@ -1,0 +1,21 @@
+#ifndef ZIRAN_FRONTEND_H
+#define ZIRAN_FRONTEND_H
+#include "source.h"
+uint32_t frontend_string(Frontend *, const char *, size_t);
+uint32_t frontend_units(Frontend *, const uint16_t *, size_t);
+uint32_t frontend_name(Frontend *, const char *);
+Scope *frontend_scope(Frontend *, Scope *, Node *);
+Symbol *frontend_declare(Frontend *, Scope *, const char *, Node *, int);
+Symbol *frontend_find(Scope *, const char *, int);
+Symbol *frontend_resolve(Symbol *);
+void frontend_bind(Frontend *, SourceModule *);
+void frontend_check(Frontend *, SourceModule *);
+void frontend_lower(Frontend *, SourceModule *);
+Type *frontend_type(Frontend *, Scope *, Node *);
+Type *frontend_infer(Frontend *, Scope *, Node *);
+Type *frontend_primitive(Frontend *, int);
+Type *frontend_symbol_type(Frontend *, Symbol *);
+int frontend_kind(Type *);
+int frontend_builtin(Node *);
+void frontend_exports(Frontend *, SourceModule *);
+#endif

@@ -4,3 +4,4 @@ build/
 android/build/
 apps/
 node_modules/
+/bench/habits/

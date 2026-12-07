@@ -16,7 +16,9 @@ ZxValue zx_interpret(ZxRuntime *r, ZxValue closure, const ZxValue *args,
     const uint32_t *a = instruction->args;
     size_t count = instruction->count;
     switch (instruction->op) {
-#include "dispatch.inc"
+#define ZX_INSTRUCTION(name, number, operands, ...) case number: __VA_ARGS__ break;
+#include "instructions.def"
+#undef ZX_INSTRUCTION
     default:
       zx_error("unknown instruction");
     }

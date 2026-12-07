@@ -33,7 +33,7 @@ BENCH := build/zi-bench
 BENCH_SRCS := bench/zi_bench.c src/bundle.c src/bundle_read.c src/layout.c src/ui/svg.c src/vm.c src/module.c src/instance.c
 BENCH_SRCS += src/accessibility.c src/ui/text_layout.c src/ui/select.c
 
-all: build/ziran-run
+all: build/ziran-compile build/ziran-run
 
 scene-tools: $(BIN) $(PACK) $(ZI) $(WEB) $(APK) $(DEB)
 
@@ -104,11 +104,14 @@ clean:
 # UI-independent ZX execution and checked TypeScript frontend.
 ZX_CORE := src/zx/value.c src/zx/load.c src/zx/json.c src/zx/resources.c
 ZX_POSIX_HOST := src/platform/posix/host.c src/platform/posix/documents.c
-ZX_HEADERS := src/zx/runtime.h src/zx/json.h build/zx/opcodes.h build/zx/dispatch.inc
+ZX_HEADERS := src/zx/runtime.h src/zx/json.h src/zx/opcodes.h src/zx/instructions.def
 
-build/zx/opcodes.h build/zx/dispatch.inc &: src/compiler/native.ts src/zx/format.ts
-	node --input-type=module -e 'import {generate} from "./src/compiler/native.ts"; generate();'
-	@touch build/zx/opcodes.h build/zx/dispatch.inc
+COMPILER_SRCS := src/compiler/main.c src/compiler/image.c src/compiler/native.c
+COMPILER_SRCS += src/compiler/process.c src/compiler/services.c src/compiler/build.c src/compiler/inspect.c
+COMPILER_SRCS += src/compiler/memory.c src/compiler/lexer.c src/compiler/parser.c src/compiler/type_syntax.c src/compiler/jsx.c src/compiler/modules.c src/compiler/bind.c src/compiler/types.c src/compiler/check.c src/compiler/check_types.c src/compiler/check_expression.c src/compiler/interface.c src/compiler/lower.c
+build/ziran-compile: $(COMPILER_SRCS) src/compiler/compiler.h src/compiler/source.h src/compiler/parser.h src/compiler/frontend.h src/compiler/check.h src/compiler/driver.h $(ZX_CORE) $(ZX_HEADERS)
+	@mkdir -p build
+	$(CC) -std=gnu11 -O2 -Wall -Wextra -DZIRAN_NATIVE -Isrc -o $@ $(COMPILER_SRCS) $(ZX_CORE) -lm
 
 build/ziran-run: src/zx/main.c src/zx/execute.c $(ZX_CORE) $(ZX_HEADERS) $(ZX_POSIX_HOST)
 	@mkdir -p build
@@ -125,6 +128,6 @@ build/ziran-ui: src/zx/main.c src/zx/execute.c src/zx/ui.h $(ZX_CORE) $(ZX_HEADE
 	@mkdir -p build
 	$(CC) $(CPPFLAGS) $(shell pkg-config --cflags libpng libwebp xrender cairo-xlib) -Ibuild/zx -std=gnu11 -O2 -Wall -Wextra $(LDFLAGS) -DZIRAN_UI -o $@ src/zx/main.c src/zx/execute.c $(ZX_CORE) $(ZX_UI_HOST) -lm $(LDLIBS) $(shell pkg-config --libs libpng libwebp xrender cairo-xlib)
 
-ziran: build/ziran-run
+ziran: build/ziran-compile build/ziran-run
 
 .PHONY: ziran

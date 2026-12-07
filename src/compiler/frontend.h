@@ -15,6 +15,7 @@ Type *frontend_type(Frontend *, Scope *, Node *);
 Type *frontend_infer(Frontend *, Scope *, Node *);
 Type *frontend_primitive(Frontend *, int);
 Type *frontend_symbol_type(Frontend *, Symbol *);
+Type *frontend_builtin_function(Frontend *, Node *);
 int frontend_kind(Type *);
 int frontend_builtin(Node *);
 void frontend_exports(Frontend *, SourceModule *);

@@ -2,6 +2,7 @@ import { signal } from "ziran";
 import { createTheme } from "../../modules/mui/theme";
 import { Switch } from "../../modules/mui/switch";
 import { LinearProgress } from "../../modules/mui/linear-progress";
+import { CircularProgress } from "../../modules/mui/circular-progress";
 import { Accordion } from "../../modules/mui/accordion";
 import { Slider } from "../../modules/mui/slider";
 import { Menu } from "../../modules/mui/menu";
@@ -129,6 +130,7 @@ export default <window title="Material UI" w={960} h={800} bg="#fafafa">
       <p id="mui-slider-value" className="mui-body2">{`Volume ${volume.value}, committed ${volumeCommit.value}`}</p>
       <Slider id="mui-slider-disabled" label={()=>"Unavailable volume"} value={()=>25} disabled={()=>true} onChange={()=>{}}/>
       <LinearProgress id="mui-progress" label={()=>"Example progress"} value={()=>progress.value}/>
+      <CircularProgress id="mui-circular-progress" label={()=>"Circular example progress"} value={()=>progress.value} track/>
       <button id="mui-progress-next" className="mui-text" onClick={()=>{progress.value=progress.value>=100?0:Math.min(100,progress.value+12.5);}}>Advance</button>
       <Accordion id="mui-details" label={()=>"More information"} expanded={()=>expanded.value} onChange={value=>{expanded.value=value;}}>
         <p className="mui-body2">Pointer and keyboard activation share the same controlled state.</p>

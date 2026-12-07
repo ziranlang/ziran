@@ -1,5 +1,6 @@
 /* SVG geometry belongs to the optional UI host, never the ZX machine. */
 #include "svg.h"
+#include "svg_path.h"
 #include "../bundle_internal.h"
 #include <ctype.h>
 #include <math.h>
@@ -11,6 +12,8 @@ struct SvgNode {
     int kind,viewbox,paint_flags;
     double x,y,w,h,cx,cy,r,x1,y1,x2,y2,box[4];
     SvgPath path;
+    char *path_data;
+    double path_tolerance;
     size_t capacity;
     double fill_alpha,stroke_alpha;
     SvgImage image;
@@ -64,20 +67,6 @@ static void point(SvgNode *s,double x,double y,int move) {
     }
     s->path.points[s->path.count++]=(SvgPoint){(float)x,(float)y,(float)move};
 }
-static void line_path(SvgNode *s,const char *p) {
-    int command=0;double x=0,y=0;
-    while(1) {
-        while(isspace((unsigned char)*p)) p++;
-        if(!*p) break;
-        if(isalpha((unsigned char)*p)) {command=*p++;if(command!='M' && command!='m' && command!='L' && command!='l') bundle_fatal("SVG path supports M and L commands only");}
-        if(!command || (!s->path.count && command!='M' && command!='m')) bundle_fatal("SVG path must begin with M");
-        double next_x=number(&p);separator(&p);double next_y=number(&p);
-        if(command=='m' || command=='l') {next_x+=x;next_y+=y;}
-        point(s,next_x,next_y,command=='M' || command=='m');x=next_x;y=next_y;
-        if(command=='M') command='L';else if(command=='m') command='l';
-        separator(&p);
-    }
-}
 void svg_attribute(SvgNode *s,const char *name,const char *value) {
     double *target=NULL;
 #define ATTR(n) if(!strcmp(name,#n)) target=&s->n;else
@@ -103,7 +92,9 @@ void svg_attribute(SvgNode *s,const char *name,const char *value) {
         }
     } else if(!strcmp(name,"d")) {
         if(s->kind!=SvgLinePath) bundle_fatal("SVG path data requires a path element");
-        s->path.count=0;line_path(s,value);
+        free(s->path_data);s->path_data=strdup(value);
+        if(!s->path_data) bundle_fatal("cannot allocate SVG path data");
+        s->path_tolerance=0.2;svg_path_parse(&s->path,value,s->path_tolerance);s->capacity=s->path.count;
     } else if(!strcmp(name,"fill") || !strcmp(name,"stroke")) {
         int stroke=!strcmp(name,"stroke");s->paint_flags|=stroke?2:1;
         if(stroke) s->path.stroke=color(value);else s->path.fill=color(value);
@@ -125,7 +116,7 @@ static void clear_image(SvgImage *image) {
     for(size_t i=0;i<image->count;i++) free(image->paths[i].points);
     free(image->paths);*image=(SvgImage){0};
 }
-void svg_dispose(SvgNode *s) {if(s) {free(s->path.points);clear_image(&s->image);free(s);}}
+void svg_dispose(SvgNode *s) {if(s) {free(s->path.points);free(s->path_data);clear_image(&s->image);free(s);}}
 static uint32_t paint(uint32_t color,double alpha,unsigned long inherited) {
     if(color==1) color=0xff000000u|(uint32_t)inherited;
     return (color&0xffffffu)|((uint32_t)lround((color>>24)*alpha)<<24);
@@ -149,6 +140,13 @@ static void shape_layout(Bundle *b,int id,SvgImage *image,const SvgNode *parent,
         return;
     }
     if(node->nkids) bundle_fatal("SVG shape cannot have children");
+    if(shape->path_data) {
+        double tolerance=0.2/fmax(sx,sy);
+        if(tolerance!=shape->path_tolerance) {
+            svg_path_parse(&shape->path,shape->path_data,tolerance);shape->path_tolerance=tolerance;
+            shape->capacity=shape->path.count;
+        }
+    }
     SvgPath path=shape->path;
     path.fill=paint(shape->paint_flags&1?path.fill:parent->path.fill,shape->paint_flags&4?shape->fill_alpha:parent->fill_alpha,inherited);
     path.stroke=paint(shape->paint_flags&2?path.stroke:parent->path.stroke,shape->paint_flags&8?shape->stroke_alpha:parent->stroke_alpha,inherited);

@@ -127,6 +127,8 @@ static Type *call(Check *c, Node *n) {
     case 7:
     case 8:
     case 9:
+    case ZX_BUILTIN_SIN:
+    case ZX_BUILTIN_COS:
     case 15:
     case 16:
     case 17:
@@ -164,7 +166,7 @@ static Type *call(Check *c, Node *n) {
     size_t index = 0;
     for (Node *a = n->items; a; a = a->next, index++) {
       Type *expected = NULL;
-      if ((id >= 5 && id <= 11) || id == 22 || id == 25)
+      if ((id >= 5 && id <= 11) || id == ZX_BUILTIN_SIN || id == ZX_BUILTIN_COS || id == 22 || id == 25)
         expected = primitive(c, ZX_NUMBER);
       if (id == 15 || id == 17 || id == 23 || id == 24 || id == 28 ||
           id == ZX_BUILTIN_FOCUS || id == ZX_BUILTIN_COUNT ||
@@ -380,6 +382,8 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
     break;
   }
   case N_GET: {
+    t=frontend_builtin_function(c->frontend,n);
+    if(t) break;
     Type *object = check_expression(c, n->a, NULL);
     t = property(c, n, object, n->text);
     break;

@@ -70,6 +70,7 @@ void driver_native(Driver *d, const char *output) {
                                      "src/ui/tree.c",
                                      "src/ui/pointer.c",
                                      "src/ui/svg.c",
+                                     "src/ui/svg_path.c",
                                      "src/platform/x11/text_field.c",
                                      "src/layout.c",
                                      "src/accessibility.c",

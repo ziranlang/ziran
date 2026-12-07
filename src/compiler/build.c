@@ -43,7 +43,7 @@ void driver_native(Driver *d, const char *output) {
   driver_argument(d, "-I");
   driver_argument(d, driver_path(d, d->root, "src"));
   driver_argument(d, source);
-  static const char *const core[] = {"src/zx/value.c",
+  static const char *const core[] = {"src/zx/value.c", "src/zx/number.c",
                                      "src/zx/load.c",
                                      "src/zx/json.c",
                                      "src/zx/resources.c",
@@ -54,7 +54,13 @@ void driver_native(Driver *d, const char *output) {
     driver_argument(d, driver_path(d, d->root, core[i]));
   ZxProgram *p = &d->runtime->program;
   if (p->view >= 0) {
-    static const char *const ui[] = {"src/zx/ui.c",
+    static const char *const ui[] = {"src/zx/ui/host.c",
+                                     "src/zx/ui/properties.c",
+                                     "src/zx/ui/tree.c",
+                                     "src/zx/ui/input.c",
+                                     "src/zx/ui/controls.c",
+                                     "src/zx/ui/pointer.c",
+                                     "src/zx/ui/view.c",
                                      "src/zx/events.c",
                                      "src/zx/frames.c",
                                      "src/zx/styles.c",

@@ -16,7 +16,7 @@ SRCS := src/main.c src/bundle.c src/bundle_read.c $(LAYOUT_SRCS) src/ui/svg.c sr
 HDRS := src/app.h src/platform.h src/bundle.h src/bundle_internal.h src/bundle_format.h src/bundle_bytes.h src/elements.h src/accessibility.h src/ui/text_input.h src/platform/x11/clipboard.h
 HDRS += src/zx/styles.h src/ui/labels.h src/ui/choice.h src/ui/range.h src/ui/select.h src/ui/pointer.h src/ui/damage.h src/platform/x11/frame.h src/ui/css/css.h src/ui/css/internal.h
 HDRS += src/platform/x11/images.h src/platform/x11/image_mask.h src/platform/x11/text_field.h src/ui/text_layout.h
-HDRS += src/platform/x11/shadows.h src/ui/svg_path.h src/ui/layout/internal.h
+HDRS += src/platform/x11/shadows.h src/ui/svg_path.h src/ui/layout/internal.h src/zx/ui/internal.h
 
 PACK := build/pack
 PACK_SRCS := tools/pack/pack.c src/ui/css/stylesheet.c src/ui/css/computed.c src/ui/css/selectors.c src/ui/css/values.c src/ui/css/declarations.c src/ui/css/typography.c src/ui/css/shadows.c src/ui/css/media.c tools/pack/dump.c
@@ -105,7 +105,7 @@ clean:
 .PHONY: all scene-tools android android-install android-run bench clean bundle dump pack zi2web pkg zi
 
 # UI-independent ZX execution and checked TypeScript frontend.
-ZX_CORE := src/zx/value.c src/zx/load.c src/zx/json.c src/zx/resources.c
+ZX_CORE := src/zx/value.c src/zx/number.c src/zx/load.c src/zx/json.c src/zx/resources.c
 ZX_POSIX_HOST := src/platform/posix/host.c src/platform/posix/documents.c
 ZX_HEADERS := src/zx/runtime.h src/zx/json.h src/zx/opcodes.h src/zx/instructions.def
 
@@ -120,7 +120,9 @@ build/ziran-run: src/zx/main.c src/zx/execute.c $(ZX_CORE) $(ZX_HEADERS) $(ZX_PO
 	@mkdir -p build
 	$(CC) -std=gnu11 -O2 -Wall -Wextra -Isrc -Ibuild/zx -o $@ src/zx/main.c src/zx/execute.c $(ZX_CORE) $(ZX_POSIX_HOST) -lm
 
-ZX_UI_HOST := src/zx/ui.c src/zx/frames.c src/zx/events.c src/zx/styles.c src/ui/text_input.c src/ui/text_layout.c src/ui/select.c src/ui/choice.c src/ui/range.c src/ui/range_values.c src/ui/labels.c src/platform/x11/text_field.c $(LAYOUT_SRCS) src/ui/svg.c src/ui/svg_path.c src/accessibility.c src/platform/x11/platform.c src/platform/x11/frame.c src/platform/x11/shadows.c src/ui/damage.c src/platform/x11/clipboard.c src/ui/css/stylesheet.c src/ui/css/computed.c src/ui/css/selectors.c src/ui/css/values.c src/ui/css/declarations.c src/ui/css/typography.c src/ui/css/shadows.c src/ui/css/media.c src/platform/posix/zx_data.c src/platform/posix/data.c src/module.c $(ZX_POSIX_HOST)
+ZX_UI_ADAPTER := src/zx/ui/host.c src/zx/ui/properties.c src/zx/ui/tree.c src/zx/ui/input.c src/zx/ui/controls.c src/zx/ui/pointer.c src/zx/ui/view.c
+
+ZX_UI_HOST := $(ZX_UI_ADAPTER) src/zx/frames.c src/zx/events.c src/zx/styles.c src/ui/text_input.c src/ui/text_layout.c src/ui/select.c src/ui/choice.c src/ui/range.c src/ui/range_values.c src/ui/labels.c src/platform/x11/text_field.c $(LAYOUT_SRCS) src/ui/svg.c src/ui/svg_path.c src/accessibility.c src/platform/x11/platform.c src/platform/x11/frame.c src/platform/x11/shadows.c src/ui/damage.c src/platform/x11/clipboard.c src/ui/css/stylesheet.c src/ui/css/computed.c src/ui/css/selectors.c src/ui/css/values.c src/ui/css/declarations.c src/ui/css/typography.c src/ui/css/shadows.c src/ui/css/media.c src/platform/posix/zx_data.c src/platform/posix/data.c src/module.c $(ZX_POSIX_HOST)
 ZX_UI_HOST += src/platform/x11/images.c src/platform/x11/image_mask.c
 ZX_UI_HOST += src/ui/bounds.c
 ZX_UI_HOST += src/ui/popover.c src/ui/tree.c src/ui/dialog.c src/ui/pointer.c modules/graphics/cairo_x11.c

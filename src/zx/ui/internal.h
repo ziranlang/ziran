@@ -1,0 +1,80 @@
+#ifndef ZIRAN_ZX_UI_INTERNAL_H
+#define ZIRAN_ZX_UI_INTERNAL_H
+
+/* Private to the optional native UI adapter. ZX execution includes none of this. */
+#include "../ui.h"
+#include "../frames.h"
+#include "../../bundle_internal.h"
+#include "../../elements.h"
+#include "../../platform.h"
+#include "../../ui/css/css.h"
+#include "../../ui/text_input.h"
+#include "../../ui/select.h"
+#include "../../ui/choice.h"
+#include "../../ui/range.h"
+#include "../../ui/bounds.h"
+#include "../../ui/dialog.h"
+#include "../../ui/popover.h"
+#include "../../ui/pointer.h"
+#include "../../ui/tree.h"
+
+typedef struct {
+  Bundle *bundle;
+  ZxRuntime *runtime;
+  ZxValue events;
+  ZxUiFrames frames;
+  size_t stylesheet_count;
+
+  TextInput editor;
+  char *focused_input, *pending_focus, *paste_target, *editor_display;
+  int selecting, editor_scroll, editor_scroll_y, editor_upstream, editor_preferred_x;
+
+  SelectMenu dropdown;
+  ChoiceState choices;
+  RangeState ranges;
+  UiBounds measurements;
+  DialogState dialogs;
+  PopoverState popovers;
+  UiPointer pointer;
+
+  int scroll_y, scroll_max, viewport_w, viewport_h, reveal_focus;
+  char *document_id;
+} ZxUiState;
+extern ZxUiState zx_ui;
+extern const char *const zx_ui_tags[];
+
+/* Property conversion and node metadata. */
+ZxValue zx_ui_get(ZxValue value,const char *key);
+ZxValue zx_ui_evaluate(ZxValue value);
+int zx_ui_numeric(ZxValue props,const char *name,int initial);
+char *zx_ui_text_value(ZxValue value);
+unsigned long zx_ui_color(ZxValue value,unsigned long initial);
+void zx_ui_append(char **to,const char *part);
+void zx_ui_sem(Node *node,int key,ZxValue value);
+void zx_ui_semantics(Node *node,ZxValue props);
+const char *zx_ui_node_string(const Node *node,int key);
+int zx_ui_node_flag(const Node *node,int key);
+int zx_ui_tag(const char *name);
+void zx_ui_svg_properties(Node *node,const char *name,ZxValue props);
+void zx_ui_image_properties(Node *node,ZxValue props);
+void zx_ui_bind_events(Node *node,ZxValue props,int index);
+
+/* Reactive tree lifetime. */
+void zx_ui_tree_clear(void);
+void zx_ui_tree_refresh(void);
+
+/* Text editing and editor scene construction. */
+Node *zx_ui_input_node(void);
+void zx_ui_input_focus(int index);
+void zx_ui_input_insert(const char *typed);
+void zx_ui_input_key(unsigned long key,const char *typed);
+void zx_ui_input_position(const AppButton *button,int x,int y,int extend);
+void zx_ui_input_paint(void);
+
+/* Shared control actions used by keyboard and pointer input. */
+void zx_ui_select_commit(int option);
+int zx_ui_choice_activate(Node *node);
+void zx_ui_range_publish(Node *node,double value,int input,int change);
+void zx_ui_popover_outside(int x,int y);
+
+#endif

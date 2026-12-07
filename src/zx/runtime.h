@@ -11,7 +11,7 @@ typedef struct ZxRoots ZxRoots;
 typedef struct ZxFunction ZxFunction;
 typedef struct ZxModule ZxModule;
 typedef struct ZxProgram ZxProgram;
-enum { ZX_BUILTIN_FOCUS = 29, ZX_BUILTIN_SIN, ZX_BUILTIN_COS, ZX_BUILTIN_COUNT };
+enum { ZX_BUILTIN_FOCUS = 29, ZX_BUILTIN_SIN, ZX_BUILTIN_COS, ZX_BUILTIN_NUMBER, ZX_BUILTIN_COUNT };
 enum {
   ZX_VOID,
   ZX_NUMBER,

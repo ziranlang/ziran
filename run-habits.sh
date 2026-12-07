@@ -1,4 +1,4 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")"
-exec ./ziran run apps/habits/habits.tsx
+exec ./ziran run apps/habits/app.tsx

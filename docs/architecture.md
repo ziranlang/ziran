@@ -31,7 +31,9 @@ optional UI host        system C compiler        optional DOM host
 - `src/zx/`: image encoding/decoding, tagged values, loading, execution, module
   exports, closures and memory collection. It has no dependency on UI layout,
   X11, SQLite, Node, or a JavaScript engine.
-- `src/zx/ui.c`: optional adapter to the existing native scene/layout host.
+- `src/zx/ui/`: optional native adapter, split into host lifetime, node properties,
+  reactive tree construction, text editing, control actions, pointer input and
+  view updates. Its shared state and helper declarations stay in a private header.
 - `src/ui/layout/`: node flow, box sizing, text, flex, controls, images, scene
   placement and overlays in separate C translation units. Internal metrics live
   in its private header; callers continue to use `bundle_layout_*`.

@@ -1,0 +1,260 @@
+#include "internal.h"
+#include "../../ui/text_layout.h"
+#include <math.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+
+static size_t input_maximum(const Node *node) {
+  for (int i = 0; i < node->nsem; i++)
+    if (node->sem[i].key == SEM_MAXLENGTH && node->sem[i].type == SEM_INT)
+      return node->sem[i].int_value < 0 ? SIZE_MAX : (size_t)node->sem[i].int_value;
+  return SIZE_MAX;
+}
+
+Node *zx_ui_input_node(void) {
+  if (!zx_ui.focused_input) return NULL;
+  for (int i = 0; i < zx_ui.bundle->nnode; i++)
+    if (!strcmp(zx_ui_node_string(&zx_ui.bundle->node[i], SEM_ID), zx_ui.focused_input))
+      return &zx_ui.bundle->node[i];
+  return NULL;
+}
+
+void zx_ui_input_focus(int index) {
+  if(index>=0 && index<zx_ui.bundle->nnode && (choice_kind(&zx_ui.bundle->node[index]) || range_kind(&zx_ui.bundle->node[index]))) index=-1;
+  if (index >= 0 && index < zx_ui.bundle->nnode && zx_ui_node_flag(&zx_ui.bundle->node[index],SEM_DISABLED)) index = -1;
+  if (index >= 0 && index < zx_ui.bundle->nnode && zx_ui.focused_input &&
+      !strcmp(zx_ui_node_string(&zx_ui.bundle->node[index], SEM_ID),zx_ui.focused_input)) return;
+  free(zx_ui.focused_input);
+  zx_ui.focused_input = NULL;
+  text_input_dispose(&zx_ui.editor);
+  zx_ui.selecting = 0;
+  zx_ui.editor_scroll = 0;
+  zx_ui.editor_scroll_y = zx_ui.editor_upstream = 0; zx_ui.editor_preferred_x = -1;
+  if (index >= 0 && index < zx_ui.bundle->nnode && !zx_ui_node_flag(&zx_ui.bundle->node[index], SEM_DISABLED)) {
+    zx_ui.reveal_focus = 1;
+    const char *id = zx_ui_node_string(&zx_ui.bundle->node[index], SEM_ID);
+    if (*id) {
+      zx_ui.focused_input = strdup(id);
+      text_input_sync(&zx_ui.editor, zx_ui_node_string(&zx_ui.bundle->node[index], SEM_VALUE));
+      text_input_select(&zx_ui.editor, strlen(zx_ui.editor.value), 0);
+    }
+  }
+}
+
+static void input_tab(int backwards) {
+  int index=ui_dialog_tab(&zx_ui.dialogs,zx_ui.bundle,backwards);
+  zx_ui_input_focus(-1);free(zx_ui.dropdown.id);zx_ui.dropdown.id=NULL;zx_ui.dropdown.open=0;
+  if(index>=0) {
+    if(select_tag(&zx_ui.bundle->node[index],"select")) select_focus(&zx_ui.dropdown,zx_ui.bundle,index,0);
+    else if(select_tag(&zx_ui.bundle->node[index],"input") || select_tag(&zx_ui.bundle->node[index],"textarea")) zx_ui_input_focus(index);
+  }
+  zx_ui.reveal_focus=1;
+}
+
+static void input_publish(Node *node) {
+  if (node->input_event == 0xffff) return;
+  ZxValue value = zx_utf8(zx_ui.runtime, zx_ui.editor.value);
+  zx_call(zx_ui.runtime, zx_ui.events.heap->items[node->input_event], &value, 1);
+}
+
+void zx_ui_input_insert(const char *typed) {
+  Node *node = zx_ui_input_node();
+  if (!node || zx_ui_node_flag(node,SEM_DISABLED) || zx_ui_node_flag(node,SEM_READONLY)) return;
+  size_t length = strlen(typed), count = 0;
+  char *clean = malloc(length + 1);
+  if (!clean) zx_error("out of memory");
+  int multiline = !strcmp(zx_ui_tags[node->tag - 1], "textarea");
+  for (size_t i = 0; i < length; i++) {
+    if (multiline && typed[i] == '\r') {
+      clean[count++] = '\n';
+      if (typed[i+1] == '\n') i++;
+    } else if ((unsigned char)typed[i] >= 32 || (multiline && (typed[i] == '\n' || typed[i] == '\t')))
+      clean[count++] = typed[i];
+  }
+  clean[count] = 0;
+  text_input_replace(&zx_ui.editor, clean, input_maximum(node));
+  zx_ui.editor_upstream = 0; zx_ui.editor_preferred_x = -1;
+  free(clean);
+  input_publish(node);
+}
+
+static void input_layout(TextLayout *layout) {
+  AppEditor *view = &zx_ui.bundle->scene.editor;
+  text_layout_init(layout,zx_ui.editor.value,view->w-view->padding_left-view->padding_right,view->multiline,
+      (TextFont){view->font,view->size,view->weight,view->italic,view->letter_spacing});
+}
+
+void zx_ui_input_key(unsigned long key, const char *typed) {
+  unsigned modifiers = platform_modifiers();
+  int shift = (modifiers & PlatformShift) != 0, control = (modifiers & PlatformControl) != 0;
+  if (key == 0xff09 || key == 0xfe20) { input_tab(shift || key == 0xfe20); return; }
+  Node *node = zx_ui_input_node();
+  if (!node || zx_ui_node_flag(node, SEM_DISABLED)) return;
+  text_input_sync(&zx_ui.editor, zx_ui_node_string(node, SEM_VALUE));
+  int editable = !zx_ui_node_flag(node,SEM_READONLY);
+  if (key != 0xff52 && key != 0xff54) zx_ui.editor_preferred_x = -1;
+  unsigned long lower = key >= 'A' && key <= 'Z' ? key + 32 : key;
+  if (control && lower == 'a') { zx_ui.editor.anchor = 0; zx_ui.editor.cursor = strlen(zx_ui.editor.value); }
+  else if (control && (lower == 'c' || lower == 'x')) {
+    if (!strcmp(zx_ui_node_string(node,SEM_TYPE),"password")) return;
+    char *selected = text_input_selected(&zx_ui.editor);
+    if (*selected) platform_clipboard_write(selected);
+    free(selected);
+    if (lower == 'x' && editable) { text_input_replace(&zx_ui.editor,"",SIZE_MAX); input_publish(node); }
+  } else if (control && lower == 'v' && editable) {
+    free(zx_ui.paste_target);
+    zx_ui.paste_target = strdup(zx_ui.focused_input);
+    platform_clipboard_read();
+  } else if (control && (lower == 'z' || lower == 'y') && editable) {
+    text_input_undo(&zx_ui.editor, lower == 'y' || shift);
+    zx_ui.editor_upstream = 0;
+    input_publish(node);
+  } else if (key == 0xff51 || key == 0xff53) {
+    text_input_move(&zx_ui.editor,key == 0xff51 ? -1 : 1,control,shift); zx_ui.editor_upstream = 0;
+  } else if (key == 0xff50 || key == 0xff57 || key == 0xff52 || key == 0xff54) {
+    TextLayout layout; input_layout(&layout);
+    size_t row = text_layout_row(&layout,zx_ui.editor.cursor,zx_ui.editor_upstream);
+    TextLine line = layout.lines[row];
+    if (key == 0xff50 || key == 0xff57) {
+      text_input_select(&zx_ui.editor,control ? (key == 0xff50 ? 0 : layout.length)
+          : key == 0xff50 ? line.start : line.end,shift);
+      zx_ui.editor_upstream = !control && key == 0xff57 && row+1 < layout.count && line.next == line.end;
+    } else if (zx_ui.bundle->scene.editor.multiline) {
+      if (zx_ui.editor_preferred_x < 0) zx_ui.editor_preferred_x = text_layout_width(&layout,line.start,zx_ui.editor.cursor);
+      size_t target = key == 0xff52 ? (row ? row-1 : 0) : (row+1 < layout.count ? row+1 : row);
+      size_t offset = text_layout_hit(&layout,target,zx_ui.editor_preferred_x,&zx_ui.editor_upstream);
+      text_input_select(&zx_ui.editor,offset,shift);
+    }
+    text_layout_dispose(&layout);
+  }
+  else if (key == 0xff1b) zx_ui_input_focus(-1);
+  else if ((key == 0xff08 || key == 0xffff) && editable) {
+    text_input_delete(&zx_ui.editor,key == 0xff08 ? -1 : 1,control);
+    zx_ui.editor_upstream = 0;
+    input_publish(node);
+  } else if (key == 0xff0d && editable && !strcmp(zx_ui_tags[node->tag - 1],"textarea")) zx_ui_input_insert("\n");
+  else if (editable && !control && !(modifiers & PlatformAlt) && *typed) zx_ui_input_insert(typed);
+}
+
+static void input_metrics(AppEditor *view, const AppButton *button, const Node *node) {
+  Style *style = &zx_ui.bundle->style[node->style_id];
+  view->x=button->x; view->y=button->y; view->w=button->w; view->h=button->h;
+  view->font=button->font; view->size=button->size; view->weight=button->weight; view->italic=button->italic;
+  view->letter_spacing=style->letter_spacing;
+  view->line_height=(style->flags&STYLE_LINE_HEIGHT) && style->line_height>=0 ? (int)lroundf(style->line_height*(style->line_height_relative?view->size:1)) : platform_text_height(view->font,view->size,view->weight,view->italic);
+  view->multiline = !strcmp(zx_ui_tags[node->tag-1],"textarea");
+  view->padding_top = style->flags & STYLE_PADDING ? style->padding[0] : 4;
+  view->padding_right = style->flags & STYLE_PADDING ? style->padding[1] : 4;
+  view->padding_bottom = style->flags & STYLE_PADDING ? style->padding[2] : 4;
+  view->padding_left = style->flags & STYLE_PADDING ? style->padding[3] : 4;
+  if (view->padding_top<0) view->padding_top=0;
+  if (view->padding_right<0) view->padding_right=0;
+  if (view->padding_bottom<0) view->padding_bottom=0;
+  if (view->padding_left<0) view->padding_left=0;
+}
+
+void zx_ui_input_position(const AppButton *button, int x, int y, int extend) {
+  if (!zx_ui.editor.value) return;
+  input_metrics(&zx_ui.bundle->scene.editor,button,zx_ui_input_node());
+  AppEditor *view = &zx_ui.bundle->scene.editor;
+  int password = !strcmp(zx_ui_node_string(zx_ui_input_node(),SEM_TYPE),"password");
+  char *masked = password ? text_input_mask(zx_ui.editor.value) : NULL;
+  TextLayout layout;
+  text_layout_init(&layout,masked ? masked : zx_ui.editor.value,view->w-view->padding_left-view->padding_right,
+      view->multiline,(TextFont){view->font,view->size,view->weight,view->italic,view->letter_spacing});
+  int height = view->line_height>0 ? view->line_height : 1;
+  int row = view->multiline ? (y-button->y-view->padding_top+zx_ui.editor_scroll_y)/height : 0;
+  if (row < 0) row = 0;
+  size_t best = text_layout_hit(&layout,(size_t)row,x-button->x-view->padding_left+zx_ui.editor_scroll,&zx_ui.editor_upstream);
+  text_layout_dispose(&layout); free(masked); zx_ui.editor_preferred_x = -1;
+  if (password) {
+    size_t byte = 0;
+    for (size_t i = 0; i < best && zx_ui.editor.value[byte]; i++)
+      do { byte++; } while (((unsigned char)zx_ui.editor.value[byte] & 0xc0) == 0x80);
+    best = byte;
+  }
+  text_input_select(&zx_ui.editor,best,extend);
+}
+
+void zx_ui_input_paint(void) {
+  Node *focused = zx_ui_input_node();
+  free(zx_ui.editor_display);
+  zx_ui.editor_display = NULL;
+  if (focused) {
+    text_input_sync(&zx_ui.editor,zx_ui_node_string(focused,SEM_VALUE));
+    for (int i = 0; i < zx_ui.bundle->scene.nbutton; i++) {
+      AppButton *b = &zx_ui.bundle->scene.button[i];
+      if (b->kind != 3 || b->arg != focused - zx_ui.bundle->node) continue;
+      zx_ui.bundle->scene.editor.visible = 1;
+      input_metrics(&zx_ui.bundle->scene.editor,b,focused);
+      Style *input_style = &zx_ui.bundle->style[focused->style_id];
+      zx_ui.bundle->scene.editor.bg = input_style->flags & STYLE_BG ? input_style->bg : 0x222222;
+      zx_ui.bundle->scene.editor.color = b->foreground;
+      zx_ui.bundle->scene.editor.text = zx_ui.editor.value;
+      zx_ui.bundle->scene.editor.cursor = zx_ui.editor.cursor; zx_ui.bundle->scene.editor.anchor = zx_ui.editor.anchor;
+      if (!strcmp(zx_ui_node_string(focused,SEM_TYPE),"password")) {
+        size_t length = strlen(zx_ui.editor.value);
+        zx_ui.editor_display = calloc(length + 1,1);
+        if (!zx_ui.editor_display) zx_error("out of memory");
+        size_t count = 0, cursor = 0, anchor = 0;
+        for (size_t at = 0; at < length; at++) {
+          if (((unsigned char)zx_ui.editor.value[at] & 0xc0) == 0x80) continue;
+          if (at < zx_ui.editor.cursor) cursor++;
+          if (at < zx_ui.editor.anchor) anchor++;
+          zx_ui.editor_display[count++] = '*';
+        }
+        zx_ui.bundle->scene.editor.text = zx_ui.editor_display;
+        zx_ui.bundle->scene.editor.cursor = cursor; zx_ui.bundle->scene.editor.anchor = anchor;
+      }
+      AppEditor *view = &zx_ui.bundle->scene.editor;
+      TextLayout layout;
+      int space = view->w-view->padding_left-view->padding_right;
+      if (space<1) space=1;
+      text_layout_init(&layout,view->text,space,view->multiline,
+          (TextFont){view->font,view->size,view->weight,view->italic,view->letter_spacing});
+      size_t row = text_layout_row(&layout,view->cursor,zx_ui.editor_upstream);
+      int caret = text_layout_width(&layout,layout.lines[row].start,view->cursor);
+      if (view->multiline) {
+        int height=view->line_height>0 ? view->line_height : 1;
+        int available=view->h-view->padding_top-view->padding_bottom;
+        if (available<height) available=height;
+        int top=(int)row*height;
+        if (top<zx_ui.editor_scroll_y) zx_ui.editor_scroll_y=top;
+        if (top+height>zx_ui.editor_scroll_y+available) zx_ui.editor_scroll_y=top+height-available;
+        int maximum=(int)layout.count*height-available;
+        if (zx_ui.editor_scroll_y>maximum) zx_ui.editor_scroll_y=maximum>0 ? maximum : 0;
+        zx_ui.editor_scroll=0;
+      }
+      if (caret < zx_ui.editor_scroll) zx_ui.editor_scroll = caret;
+      if (!view->multiline && caret >= zx_ui.editor_scroll + space) zx_ui.editor_scroll = caret - space + 1;
+      zx_ui.bundle->scene.editor.scroll = zx_ui.editor_scroll;
+      zx_ui.bundle->scene.editor.scroll_y = zx_ui.editor_scroll_y;
+      zx_ui.bundle->scene.editor.upstream = zx_ui.editor_upstream;
+      text_layout_dispose(&layout);
+      break;
+    }
+  } else if (zx_ui.focused_input) zx_ui_input_focus(-1);
+}
+
+void zx_ui_text(ZxValue value) {
+  if (!zx_ui.focused_input) return;
+  for (int i = 0; i < zx_ui.bundle->nnode; i++) {
+    Node *node = &zx_ui.bundle->node[i];
+    if (!strcmp(zx_ui_node_string(node, SEM_ID), zx_ui.focused_input) && node->input_event != 0xffff) {
+      if (zx_ui_node_flag(node,SEM_READONLY) || zx_ui_node_flag(node,SEM_DISABLED)) return;
+      if (value.type != ZX_STRING || value.heap->length > input_maximum(node)) return;
+      zx_call(zx_ui.runtime, zx_ui.events.heap->items[node->input_event], &value, 1);
+      zx_ui.reveal_focus = 1;
+      zx_ui_update();
+      return;
+    }
+  }
+}
+
+const char *zx_ui_focused_input(void) { return zx_ui.focused_input ? zx_ui.focused_input : ""; }
+
+const char *zx_ui_input_tag(void) {
+  Node *node = zx_ui_input_node();
+  return node ? zx_ui_tags[node->tag - 1] : "";
+}

@@ -454,7 +454,8 @@ static Scope *core(Frontend *f) {
                {"bounds", 28},    {"focus", ZX_BUILTIN_FOCUS},
                {"service", ZX_BUILTIN_COUNT},           {"Math", -2},
                {"JSON", -2},      {"Date", -2},         {"Array", -2},
-               {"Object", -2},    {"NaN", -3},          {"Infinity", -3}};
+               {"Object", -2},    {"NaN", -3},          {"Infinity", -3},
+               {"Number", ZX_BUILTIN_NUMBER}};
   static Source source = {"ziran", "", 0, NULL};
   for (size_t i = 0; i < sizeof names / sizeof *names; i++) {
     Node *n = source_node(&(Source){"ziran", "", 0, &f->arena}, N_NAME, 0);

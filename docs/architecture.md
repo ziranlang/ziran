@@ -105,6 +105,15 @@ in the native executable, no Node dependency and no runtime TypeScript parsing.
 The portable C interpreter and generated native functions share C operation
 bodies. The browser uses the same opcode schema and binary decoder.
 
+The C emitter specializes known operands and register/string references before
+invoking the C compiler. Variable argument and constructor lists become direct
+value initializers; the shared instruction definitions also drive interpreter
+gathering. Invalid register/string references fail during native emission.
+Embedded ZX metadata and resources use fixed-width octal C string literals.
+An explicit array size excludes the terminator. This replaces individual byte
+initializer expressions and reduces C compiler work without changing the ZX
+format or lowering the native optimization level.
+
 The native compiler uses the host C compiler. Android builds use the Android NDK
 and SDK through `android/build.sh`.
 

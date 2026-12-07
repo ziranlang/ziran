@@ -1,5 +1,7 @@
 /* Shared instruction semantics for the interpreter and native C compiler.
- * Define ZX_INSTRUCTION(name, number, operand_count, body) before inclusion. */
+ * Define ZX_INSTRUCTION(name, number, operand_count, body) before inclusion.
+ * ZX_VALUES(name, read, first, step) gathers the remaining operands through
+ * read (R for registers, S for strings). Native emission specializes the list. */
 ZX_INSTRUCTION(UNDEFINED, 1, 1, R(a[0])=zx_void();)
 ZX_INSTRUCTION(NUMBER, 2, 3, {uint64_t bits=(uint64_t)a[1]|((uint64_t)a[2]<<32);double value;memcpy(&value,&bits,8);R(a[0])=zx_number(value);})
 ZX_INSTRUCTION(BOOLEAN, 3, 2, R(a[0])=zx_boolean(a[1]);)
@@ -16,15 +18,15 @@ ZX_INSTRUCTION(BINARY, 13, 4, R(a[0])=zx_binary(r,a[1],R(a[2]),R(a[3]));)
 ZX_INSTRUCTION(UNARY, 14, 3, R(a[0])=zx_unary(r,a[1],R(a[2]));)
 ZX_INSTRUCTION(JUMP, 15, 1, pc=a[0]-1;continue;)
 ZX_INSTRUCTION(BRANCH, 16, 2, if(!zx_truth(R(a[0]))){pc=a[1]-1;continue;})
-ZX_INSTRUCTION(CALL, 17, -1, {size_t n=count-2;ZxValue values[n?n:1];for(size_t i=0;i<n;i++)values[i]=R(a[i+2]);R(a[0])=zx_call(r,R(a[1]),values,n);})
+ZX_INSTRUCTION(CALL, 17, -1, {size_t n=count-2;ZX_VALUES(values,R,2,1);R(a[0])=zx_call(r,R(a[1]),values,n);})
 ZX_INSTRUCTION(RETURN, 18, 1, return zx_return(r,&frame,R(a[0]));)
-ZX_INSTRUCTION(CLOSURE, 19, -1, {size_t n=count-2;ZxValue values[n?n:1];for(size_t i=0;i<n;i++)values[i]=R(a[i+2]);R(a[0])=zx_closure(r,a[1],values,n);})
-ZX_INSTRUCTION(ARRAY, 20, -1, {size_t n=count-1;ZxValue values[n?n:1];for(size_t i=0;i<n;i++)values[i]=R(a[i+1]);R(a[0])=zx_array(r,values,n);})
-ZX_INSTRUCTION(OBJECT, 21, -1, {size_t n=(count-1)/2;ZxValue keys[n?n:1],values[n?n:1];for(size_t i=0;i<n;i++){keys[i]=S(a[i*2+1]);values[i]=R(a[i*2+2]);}R(a[0])=zx_object(r,keys,values,n);})
+ZX_INSTRUCTION(CLOSURE, 19, -1, {size_t n=count-2;ZX_VALUES(values,R,2,1);R(a[0])=zx_closure(r,a[1],values,n);})
+ZX_INSTRUCTION(ARRAY, 20, -1, {size_t n=count-1;ZX_VALUES(values,R,1,1);R(a[0])=zx_array(r,values,n);})
+ZX_INSTRUCTION(OBJECT, 21, -1, {size_t n=(count-1)/2;ZX_VALUES(keys,S,1,2);ZX_VALUES(values,R,2,2);R(a[0])=zx_object(r,keys,values,n);})
 ZX_INSTRUCTION(GET, 22, 3, R(a[0])=zx_get(r,R(a[1]),R(a[2]));)
 ZX_INSTRUCTION(SET, 23, 3, zx_set(r,R(a[0]),R(a[1]),R(a[2]));)
 ZX_INSTRUCTION(BUILTIN, 24, 2, R(a[0])=zx_builtin(r,a[1]);)
-ZX_INSTRUCTION(METHOD, 25, -1, {size_t n=count-3;ZxValue values[n?n:1];for(size_t i=0;i<n;i++)values[i]=R(a[i+3]);R(a[0])=zx_method(r,R(a[1]),S(a[2]),values,n);})
+ZX_INSTRUCTION(METHOD, 25, -1, {size_t n=count-3;ZX_VALUES(values,R,3,1);R(a[0])=zx_method(r,R(a[1]),S(a[2]),values,n);})
 ZX_INSTRUCTION(CELL_LOCAL, 26, 2, if(a[1]>=frame.nlocals)zx_error("bad local");R(a[0])=frame.locals[a[1]];)
 ZX_INSTRUCTION(CELL_CAPTURE, 27, 2, if(a[1]>=closure.heap->length)zx_error("bad capture");R(a[0])=closure.heap->items[a[1]];)
 ZX_INSTRUCTION(LOCAL_NEW, 28, 2, if(a[0]>=frame.nlocals)zx_error("bad local");frame.locals[a[0]]=zx_cell(r,R(a[1]));)

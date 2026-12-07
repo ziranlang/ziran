@@ -130,7 +130,7 @@ validation, accessibility names and data belong to the app or component.
 | Checkbox and radio | Actual `input type="checkbox"` / `type="radio"`, checked/disabled/focus states, semantic accent color |
 | Switch | Separately imported `Switch` from `mui/switch`; controlled state, disabled and keyboard activation |
 | Slider | Separately imported `Slider` from `mui/slider`; actual range input, live changes, final commits, decimal steps, disabled and keyboard states |
-| Linear progress | Separately imported `LinearProgress` from `mui/linear-progress`; determinate values, custom ranges and semantic tones |
+| Linear progress | Separately imported `LinearProgress` from `mui/linear-progress`; determinate and buffered values, custom ranges and semantic tones |
 | Circular progress | Separately imported `CircularProgress` from `mui/circular-progress`; determinate values, custom ranges, size/thickness, optional track and semantic tones |
 | Accordion | Separately imported `Accordion` from `mui/accordion`; controlled expansion, disabled state, pointer and keyboard activation |
 | Supporting field text | `mui-helper`, `mui-helper-error` |
@@ -209,12 +209,28 @@ range. Values are clamped to that range. Invalid numbers or ranges render no
 indicator. The headless `progressValue` helper in `mui/progress` returns
 `undefined` for the same invalid inputs. Fractional values retain their precision
 in the shared flex layout and accessible value text.
+Finite bounds remain valid even when their difference exceeds the numeric range.
 
 ```tsx
 import { LinearProgress } from "../../modules/mui/linear-progress";
 
 <LinearProgress id="upload" label={()=>"Upload"} value={()=>uploaded.value}
   min={0} max={totalBytes} className="mui-success"/>;
+```
+
+An optional `buffer` binding displays available data behind completed progress.
+Both values use the same range and clamp to its bounds. If the clamped buffer is
+less than completed progress, or either value is invalid, no indicator renders.
+The completed portion uses the semantic tone; the buffered portion uses its
+container color; the remaining track uses the disabled surface color. Accessible
+range values describe completed progress. Include buffering details in
+`valueText` when useful. `bufferedProgressValue` provides the same validation and
+normalization as a headless helper.
+
+```tsx
+<LinearProgress id="playback" label={()=>"Playback"} max={duration}
+  value={()=>played.value} buffer={()=>downloaded.value}
+  valueText={()=>`${played.value} seconds played, ${downloaded.value} seconds buffered`}/>;
 ```
 
 Both progress components accept an optional `valueText` binding for meaningful
@@ -240,8 +256,8 @@ import { CircularProgress } from "../../modules/mui/circular-progress";
   valueText={()=>`${exported.value} of ${fileCount} files`} className="mui-success"/>;
 ```
 
-These components implement determinate progress. Indeterminate animation and
-linear buffering remain unimplemented.
+These components implement determinate progress and a solid buffered track.
+Indeterminate, query and dotted-buffer animations remain unimplemented.
 
 `Accordion` takes bindings for its label and expansion state and an `onChange`
 callback. Its header is an `h3` containing a normal button. Enter, Space and

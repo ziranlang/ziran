@@ -4,6 +4,7 @@ import { Switch } from "../../modules/mui/switch";
 import { LinearProgress } from "../../modules/mui/linear-progress";
 import { Accordion } from "../../modules/mui/accordion";
 import { Slider } from "../../modules/mui/slider";
+import { Tabs, TabPanel } from "../../modules/mui/tabs";
 import "../../modules/mui";
 import "./showcase.css";
 
@@ -19,6 +20,7 @@ const progress = signal(37.5);
 const expanded = signal(false);
 const volume = signal("37.5");
 const volumeCommit = signal("37.5");
+const tab = signal("first");
 const brand = createTheme({palette:{primary:"#006c4c"},spacing:6,radius:6,typography:{h4:{size:32,weight:500}}})!;
 
 export default <window title="Material UI" w={960} h={800} bg="#fafafa">
@@ -103,10 +105,11 @@ export default <window title="Material UI" w={960} h={800} bg="#fafafa">
         <input id="mui-radio-second" type="radio" name="choice" checked={choice.value==="second"} aria-label="Second option" onChange={()=>{choice.value="second";}}/>
         <p>Second</p>
       </div>
-      <div className="mui-tabs" role="tablist" aria-label="Preview">
-        <button id="mui-tab-first" className="mui-tab" role="tab" aria-selected={choice.value==="first"} onClick={()=>{choice.value="first";}}>First</button>
-        <button id="mui-tab-second" className="mui-tab" role="tab" aria-selected={choice.value==="second"} onClick={()=>{choice.value="second";}}>Second</button>
-      </div>
+      <Tabs id="mui-preview" label={()=>"Preview"} value={()=>tab.value}
+        items={()=>[{id:"first",label:"First"},{id:"unavailable",label:"Unavailable",disabled:true},{id:"second",label:"Second"}]}
+        onChange={value=>{tab.value=value;}}/>
+      <TabPanel tabs="mui-preview" value="first" selected={()=>tab.value}><p>First preview</p></TabPanel>
+      <TabPanel tabs="mui-preview" value="second" selected={()=>tab.value}><p>Second preview</p></TabPanel>
     </section>
     <section className="mui-card mui-stack demo-section">
       <h2 className="mui-h6">Progress and disclosure</h2>

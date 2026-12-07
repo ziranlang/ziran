@@ -27,6 +27,8 @@ declare module "ziran/ui" {
   export interface KeyEvent {key:string;shiftKey:boolean;ctrlKey:boolean;altKey:boolean}
   export function viewport(): {width:number; height:number};
   export function bounds(id:string): {x:number; y:number; width:number; height:number} | undefined;
+  /** Request keyboard focus after the current event updates the view. */
+  export function focus(id:string): void;
 }
 declare module "*.css" {}
 declare module "*.txt" {

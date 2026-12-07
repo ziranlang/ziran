@@ -297,6 +297,7 @@ static Type *builtin_result(Frontend *f, int id, Node *args, Scope *scope) {
   switch (id) {
   case 0:
   case 13:
+  case ZX_BUILTIN_FOCUS:
     return frontend_primitive(f, ZX_VOID);
   case 1:
     return core_type(f, "Signal", args ? frontend_infer(f, scope, args) : NULL);
@@ -354,7 +355,7 @@ static Type *builtin_result(Frontend *f, int id, Node *args, Scope *scope) {
     return union_type(f, object_fields(f, names, ZX_NUMBER),
                       frontend_primitive(f, ZX_VOID));
   }
-  case 29: {
+  case ZX_BUILTIN_COUNT: {
     Type *t = frontend_primitive(f, ZX_FUNCTION);
     t->arity = 1;
     t->parameters = source_alloc(&f->arena, sizeof *t->parameters);

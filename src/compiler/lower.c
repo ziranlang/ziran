@@ -381,7 +381,7 @@ static uint32_t expression(Function *f, Node *n) {
   if (!n)
     return undefined(f);
   int built = frontend_builtin(n);
-  if (built == 29)
+  if (built == ZX_BUILTIN_COUNT)
     source_error(n->source, n->start,
                  "call service directly with a literal name");
   if (built >= 0)
@@ -432,7 +432,7 @@ static uint32_t expression(Function *f, Node *n) {
   }
   case N_CALL: {
     int id = frontend_builtin(n->a);
-    if (id == 29) {
+    if (id == ZX_BUILTIN_COUNT) {
       Node *name = n->items;
       int valid = name && name->kind == N_STRING && !name->next &&
                   name->text_length && name->text_length <= 63 &&

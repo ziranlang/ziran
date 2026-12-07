@@ -102,7 +102,7 @@
 :where(.mui) button:disabled, :where(.mui) input:disabled, :where(.mui) textarea:disabled, :where(.mui) select:disabled {
   background: var(--mui-disabled); color: var(--mui-on-disabled); border-color: var(--mui-disabled); box-shadow: none; cursor: not-allowed;
 }
-:where(.mui) button:focus-visible, :where(.mui) input:focus-visible, :where(.mui) textarea:focus-visible, :where(.mui) select:focus-visible, :where(.mui) a:focus-visible {
+:where(.mui) button:focus-visible, :where(.mui) input:focus-visible, :where(.mui) textarea:focus-visible, :where(.mui) select:focus-visible, :where(.mui) a:focus-visible, :where(.mui) [tabindex]:focus-visible {
   outline: var(--mui-focus-width) solid var(--mui-tone); outline-offset: var(--mui-focus-offset);
 }
 :where(.mui) button:enabled[aria-pressed="true"] { background: var(--mui-tone-container); color: var(--mui-on-tone-container); }

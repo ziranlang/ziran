@@ -247,6 +247,7 @@ static void fill_node(Bundle *b, A11yNode *out, const Node *src) {
     if (out->click_event != 0xFFFF) {
         out->flags |= A11Y_CLICKABLE | A11Y_FOCUSABLE;
     }
+    if (sem_exists(src,SEM_TABINDEX)) out->flags |= A11Y_FOCUSABLE;
     if (out->role && (!strcmp(out->role,"checkbox") ||
                       !strcmp(out->role,"radio") || !strcmp(out->role,"switch")))
         out->flags |= A11Y_CLICKABLE | A11Y_FOCUSABLE;

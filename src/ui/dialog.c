@@ -2,6 +2,7 @@
 #include "../elements.h"
 #include <stdlib.h>
 #include <string.h>
+#include <limits.h>
 
 static const char *const tags[]={
 #define X(n,k,m,p,s) #n,
@@ -39,13 +40,28 @@ static int visible_path(const Bundle *b,int root,int index) {
 int ui_dialog_allows(const Bundle *b,int index) {
     return !b->modal_root || contains(b,b->modal_root-1,index);
 }
-static int focusable(const Bundle *b,int index) {
+static int tabindex(const Node *n,int *value) {
+    for(int i=0;i<n->nsem;i++) if(n->sem[i].key==SEM_TABINDEX) {
+        const SemAttr *a=&n->sem[i];
+        if(a->type==SEM_INT) {*value=a->int_value;return 1;}
+        if(a->type==SEM_STRING && a->str) {
+            char *end;long v=strtol(a->str,&end,10);
+            if(end!=a->str) {*value=v<INT_MIN?INT_MIN:v>INT_MAX?INT_MAX:(int)v;return 1;}
+        }
+    }
+    return 0;
+}
+int ui_dialog_focusable(const Bundle *b,int index) {
+    if(index<0 || index>=b->nnode) return 0;
     const Node *n=&b->node[index];const Style *s=&b->style[n->style_id];
+    int order=0,explicit=tabindex(n,&order);
+    if(tag(n,"input")) for(int i=0;i<n->nsem;i++)
+        if(n->sem[i].key==SEM_TYPE && n->sem[i].str && !strcmp(n->sem[i].str,"hidden")) return 0;
     int visible=0;
     for(int i=0;i<b->nrootkids;i++) if(visible_path(b,b->rootkids[i],index)) {visible=1;break;}
     return visible && ui_dialog_allows(b,index) && !flag(n,SEM_DISABLED) && !flag(n,SEM_ARIA_DISABLED)
         && !((s->flags&STYLE_DISPLAY) && s->display==STYLE_DISPLAY_NONE)
-        && (tag(n,"button") || tag(n,"input") || tag(n,"textarea") || tag(n,"select") || (n->svg && n->event!=0xffff) || (tag(n,"a") && n->event!=0xffff));
+        && (explicit || tag(n,"button") || tag(n,"input") || tag(n,"textarea") || tag(n,"select") || (n->svg && n->event!=0xffff) || (tag(n,"a") && n->event!=0xffff));
 }
 int ui_dialog_focused(const DialogState *state,const Bundle *b) {return by_id(b,state->focus);}
 void ui_dialog_focus(DialogState *state,const Bundle *b,int index,int keyboard) {
@@ -53,13 +69,30 @@ void ui_dialog_focus(DialogState *state,const Bundle *b,int index,int keyboard) 
     free(state->focus);state->focus=value;state->keyboard=keyboard;
 }
 int ui_dialog_tab(DialogState *state,const Bundle *b,int backwards) {
-    int current=ui_dialog_focused(state,b);
-    if(current<0 && backwards) current=0;
-    for(int n=1;n<=b->nnode;n++) {
-        int at=(current+(backwards?-n:n)+b->nnode*2)%b->nnode;
-        if(focusable(b,at)) {ui_dialog_focus(state,b,at,1);return at;}
+    int current=ui_dialog_focused(state,b),nodes[BUNDLE_MAX_NODE],orders[BUNDLE_MAX_NODE],count=0;
+    for(int n=0;n<b->nnode;n++) if(ui_dialog_focusable(b,n)) {
+        int order=0;tabindex(&b->node[n],&order);
+        if(order<0) continue;
+        int at=count++;
+        while(at>0 && order>0 && (orders[at-1]==0 || orders[at-1]>order)) {
+            nodes[at]=nodes[at-1];orders[at]=orders[at-1];at--;
+        }
+        nodes[at]=n;orders[at]=order;
     }
-    return -1;
+    if(!count) return -1;
+    for(int i=0;i<count;i++) if(nodes[i]==current) {
+        int next=(i+(backwards?-1:1)+count)%count;
+        ui_dialog_focus(state,b,nodes[next],1);return nodes[next];
+    }
+    /* A programmatically focused negative tabindex starts at its DOM position. */
+    if(current>=0) for(int n=0;n<count;n++) {
+        int at=backwards?count-1-n:n;
+        if(orders[at]==0 && (backwards?nodes[at]<current:nodes[at]>current)) {
+            ui_dialog_focus(state,b,nodes[at],1);return nodes[at];
+        }
+    }
+    int at=backwards?count-1:0;
+    ui_dialog_focus(state,b,nodes[at],1);return nodes[at];
 }
 int ui_dialog_sync(DialogState *state,Bundle *b) {
     int nodes[BUNDLE_MAX_NODE],count=0;
@@ -81,7 +114,7 @@ int ui_dialog_sync(DialogState *state,Bundle *b) {
         state->layers=p;b->modal_root=nodes[i]+1;
         state->layers[state->count++]=(DialogLayer){.id=copy(id(&b->node[nodes[i]])),.restore=copy(state->focus)};
         int first=-1;
-        for(int n=nodes[i]+1;n<b->nnode;n++) if(contains(b,nodes[i],n) && focusable(b,n)) {
+        for(int n=nodes[i]+1;n<b->nnode;n++) if(contains(b,nodes[i],n) && ui_dialog_focusable(b,n)) {
             if(first<0) first=n;
             if(flag(&b->node[n],SEM_AUTOFOCUS)) {first=n;break;}
         }
@@ -110,7 +143,7 @@ int ui_dialog_scroll(DialogState *state,int pixels) {
 }
 void ui_dialog_focus_paint(const DialogState *state,Bundle *b) {
     int index=ui_dialog_focused(state,b);
-    if(!state->keyboard || index<0 || !focusable(b,index)) return;
+    if(!state->keyboard || index<0 || !ui_dialog_focusable(b,index)) return;
     Node *n=&b->node[index];
     const Style *style=&b->style[n->style_id];
     int width=(style->flags&STYLE_OUTLINE)?style->outline:2;

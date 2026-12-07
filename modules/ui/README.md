@@ -21,3 +21,7 @@ pure range calculation for other fixed-height views.
 Large empty spaces are split into ordinary small blocks so the native scene's
 16-bit style dimensions do not limit the document's total height. Normal host
 scene limits still apply to the visible rows and spacer blocks.
+
+`gridRows(items, columns)` groups numbered choices into rows, preserving order.
+Pass a positive integer column count. It has no host dependency and is shared
+by the Habits color, habit-icon and reward-icon pickers.

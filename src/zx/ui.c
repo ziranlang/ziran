@@ -7,6 +7,7 @@
 #include "../platform.h"
 #include "runtime.h"
 #include "../ui/text_input.h"
+#include "../ui/text_layout.h"
 #include <stdint.h>
 #include <math.h>
 #include <stdarg.h>
@@ -26,7 +27,7 @@ static TextInput editor;
 static int selecting;
 static char *paste_target;
 static char *editor_display;
-static int editor_scroll;
+static int editor_scroll, editor_scroll_y, editor_upstream, editor_preferred_x = -1;
 static int scroll_y, scroll_max, viewport_w, viewport_h, reveal_focus;
 static char *document_id;
 static int node_flag(const Node *, int);
@@ -380,6 +381,7 @@ static void build(ZxValue value, Node *parent, int depth, const CssNode *css_par
   runtime->roots = roots.parent;
 }
 static void clear(void) {
+  for (int i = 0; i < active->nlines; i++) free(active->linepool[i]);
   for (int i = 0; i < active->nnode; i++) {
     free(active->node[i].text);
     for (int j = 0; j < active->node[i].nsem; j++)
@@ -442,6 +444,7 @@ static void focus_input(int index) {
   text_input_dispose(&editor);
   selecting = 0;
   editor_scroll = 0;
+  editor_scroll_y = editor_upstream = 0; editor_preferred_x = -1;
   if (index >= 0 && index < active->nnode && !node_flag(&active->node[index], SEM_DISABLED)) {
     reveal_focus = 1;
     const char *id = node_string(&active->node[index], SEM_ID);
@@ -477,13 +480,23 @@ static void input_insert(const char *typed) {
   char *clean = malloc(length + 1);
   if (!clean) zx_error("out of memory");
   int multiline = !strcmp(tags[node->tag - 1], "textarea");
-  for (size_t i = 0; i < length; i++)
-    if ((unsigned char)typed[i] >= 32 || (multiline && (typed[i] == '\n' || typed[i] == '\t')))
+  for (size_t i = 0; i < length; i++) {
+    if (multiline && typed[i] == '\r') {
+      clean[count++] = '\n';
+      if (typed[i+1] == '\n') i++;
+    } else if ((unsigned char)typed[i] >= 32 || (multiline && (typed[i] == '\n' || typed[i] == '\t')))
       clean[count++] = typed[i];
+  }
   clean[count] = 0;
   text_input_replace(&editor, clean, input_maximum(node));
+  editor_upstream = 0; editor_preferred_x = -1;
   free(clean);
   input_publish(node);
+}
+static void input_layout(TextLayout *layout) {
+  AppEditor *view = &active->scene.editor;
+  text_layout_init(layout,editor.value,view->w-view->padding_left-view->padding_right,view->multiline,
+      (TextFont){view->font,view->size,view->weight,view->italic});
 }
 static void input_key(unsigned long key, const char *typed) {
   unsigned modifiers = platform_modifiers();
@@ -493,6 +506,7 @@ static void input_key(unsigned long key, const char *typed) {
   if (!node || node_flag(node, SEM_DISABLED)) return;
   text_input_sync(&editor, node_string(node, SEM_VALUE));
   int editable = !node_flag(node,SEM_READONLY);
+  if (key != 0xff52 && key != 0xff54) editor_preferred_x = -1;
   unsigned long lower = key >= 'A' && key <= 'Z' ? key + 32 : key;
   if (control && lower == 'a') { editor.anchor = 0; editor.cursor = strlen(editor.value); }
   else if (control && (lower == 'c' || lower == 'x')) {
@@ -507,34 +521,68 @@ static void input_key(unsigned long key, const char *typed) {
     platform_clipboard_read();
   } else if (control && (lower == 'z' || lower == 'y') && editable) {
     text_input_undo(&editor, lower == 'y' || shift);
+    editor_upstream = 0;
     input_publish(node);
-  } else if (key == 0xff51 || key == 0xff53) text_input_move(&editor,key == 0xff51 ? -1 : 1,control,shift);
-  else if (key == 0xff50) text_input_select(&editor,0,shift);
-  else if (key == 0xff57) text_input_select(&editor,strlen(editor.value),shift);
+  } else if (key == 0xff51 || key == 0xff53) {
+    text_input_move(&editor,key == 0xff51 ? -1 : 1,control,shift); editor_upstream = 0;
+  } else if (key == 0xff50 || key == 0xff57 || key == 0xff52 || key == 0xff54) {
+    TextLayout layout; input_layout(&layout);
+    size_t row = text_layout_row(&layout,editor.cursor,editor_upstream);
+    TextLine line = layout.lines[row];
+    if (key == 0xff50 || key == 0xff57) {
+      text_input_select(&editor,control ? (key == 0xff50 ? 0 : layout.length)
+          : key == 0xff50 ? line.start : line.end,shift);
+      editor_upstream = !control && key == 0xff57 && row+1 < layout.count && line.next == line.end;
+    } else if (active->scene.editor.multiline) {
+      if (editor_preferred_x < 0) editor_preferred_x = text_layout_width(&layout,line.start,editor.cursor);
+      size_t target = key == 0xff52 ? (row ? row-1 : 0) : (row+1 < layout.count ? row+1 : row);
+      size_t offset = text_layout_hit(&layout,target,editor_preferred_x,&editor_upstream);
+      text_input_select(&editor,offset,shift);
+    }
+    text_layout_dispose(&layout);
+  }
   else if (key == 0xff1b) focus_input(-1);
   else if ((key == 0xff08 || key == 0xffff) && editable) {
     text_input_delete(&editor,key == 0xff08 ? -1 : 1,control);
+    editor_upstream = 0;
     input_publish(node);
   } else if (key == 0xff0d && editable && !strcmp(tags[node->tag - 1],"textarea")) input_insert("\n");
   else if (editable && !control && !(modifiers & PlatformAlt) && *typed) input_insert(typed);
 }
-static void input_position(const AppButton *button, int x, int extend) {
+static void input_metrics(AppEditor *view, const AppButton *button, const Node *node) {
+  Style *style = &active->style[node->style_id];
+  view->x=button->x; view->y=button->y; view->w=button->w; view->h=button->h;
+  view->font=button->font; view->size=button->size; view->weight=button->weight; view->italic=button->italic;
+  view->multiline = !strcmp(tags[node->tag-1],"textarea");
+  view->padding_top = style->flags & STYLE_PADDING ? style->padding[0] : 4;
+  view->padding_right = style->flags & STYLE_PADDING ? style->padding[1] : 4;
+  view->padding_bottom = style->flags & STYLE_PADDING ? style->padding[2] : 4;
+  view->padding_left = style->flags & STYLE_PADDING ? style->padding[3] : 4;
+  if (view->padding_top<0) view->padding_top=0;
+  if (view->padding_right<0) view->padding_right=0;
+  if (view->padding_bottom<0) view->padding_bottom=0;
+  if (view->padding_left<0) view->padding_left=0;
+}
+static void input_position(const AppButton *button, int x, int y, int extend) {
   if (!editor.value) return;
-  size_t length = strlen(editor.value), at = 0, best = 0;
-  int previous_width = 0;
-  char *prefix = strdup(editor.value);
-  for (;;) {
-    char save = prefix[at];
-    prefix[at] = 0;
-    int width = platform_text_width(button->font,button->size,button->weight,button->italic,prefix);
-    prefix[at] = save;
-    if (x - button->x - 6 + editor_scroll < (previous_width + width)/2) break;
-    best = at;
-    previous_width = width;
-    if (at == length) break;
-    do { at++; } while (at < length && ((unsigned char)prefix[at] & 0xc0) == 0x80);
+  input_metrics(&active->scene.editor,button,input_node());
+  AppEditor *view = &active->scene.editor;
+  int password = !strcmp(node_string(input_node(),SEM_TYPE),"password");
+  char *masked = password ? text_input_mask(editor.value) : NULL;
+  TextLayout layout;
+  text_layout_init(&layout,masked ? masked : editor.value,view->w-view->padding_left-view->padding_right,
+      view->multiline,(TextFont){view->font,view->size,view->weight,view->italic});
+  int height = platform_text_height(view->font,view->size,view->weight,view->italic);
+  int row = view->multiline ? (y-button->y-view->padding_top+editor_scroll_y)/height : 0;
+  if (row < 0) row = 0;
+  size_t best = text_layout_hit(&layout,(size_t)row,x-button->x-view->padding_left+editor_scroll,&editor_upstream);
+  text_layout_dispose(&layout); free(masked); editor_preferred_x = -1;
+  if (password) {
+    size_t byte = 0;
+    for (size_t i = 0; i < best && editor.value[byte]; i++)
+      do { byte++; } while (((unsigned char)editor.value[byte] & 0xc0) == 0x80);
+    best = byte;
   }
-  free(prefix);
   text_input_select(&editor,best,extend);
 }
 void zx_ui_update(void) {
@@ -577,13 +625,10 @@ void zx_ui_update(void) {
       AppButton *b = &active->scene.button[i];
       if (b->kind != 3 || b->arg != focused - active->node) continue;
       active->scene.editor.visible = 1;
-      active->scene.editor.x = b->x; active->scene.editor.y = b->y;
-      active->scene.editor.w = b->w; active->scene.editor.h = b->h;
-      active->scene.editor.font = b->font; active->scene.editor.size = b->size;
+      input_metrics(&active->scene.editor,b,focused);
       Style *input_style = &active->style[focused->style_id];
       active->scene.editor.bg = input_style->flags & STYLE_BG ? input_style->bg : 0x222222;
       active->scene.editor.color = b->foreground;
-      active->scene.editor.weight = b->weight; active->scene.editor.italic = b->italic;
       active->scene.editor.text = editor.value;
       active->scene.editor.cursor = editor.cursor; active->scene.editor.anchor = editor.anchor;
       if (!strcmp(node_string(focused,SEM_TYPE),"password")) {
@@ -600,15 +645,31 @@ void zx_ui_update(void) {
         active->scene.editor.text = editor_display;
         active->scene.editor.cursor = cursor; active->scene.editor.anchor = anchor;
       }
-      char *prefix = strdup(active->scene.editor.text);
-      if (!prefix) zx_error("out of memory");
-      prefix[active->scene.editor.cursor] = 0;
-      int caret = platform_text_width(b->font,b->size,b->weight,b->italic,prefix);
-      free(prefix);
-      int space = b->w > 14 ? b->w - 14 : 1;
+      AppEditor *view = &active->scene.editor;
+      TextLayout layout;
+      int space = view->w-view->padding_left-view->padding_right;
+      if (space<1) space=1;
+      text_layout_init(&layout,view->text,space,view->multiline,
+          (TextFont){view->font,view->size,view->weight,view->italic});
+      size_t row = text_layout_row(&layout,view->cursor,editor_upstream);
+      int caret = text_layout_width(&layout,layout.lines[row].start,view->cursor);
+      if (view->multiline) {
+        int height=platform_text_height(view->font,view->size,view->weight,view->italic);
+        int available=view->h-view->padding_top-view->padding_bottom;
+        if (available<height) available=height;
+        int top=(int)row*height;
+        if (top<editor_scroll_y) editor_scroll_y=top;
+        if (top+height>editor_scroll_y+available) editor_scroll_y=top+height-available;
+        int maximum=(int)layout.count*height-available;
+        if (editor_scroll_y>maximum) editor_scroll_y=maximum>0 ? maximum : 0;
+        editor_scroll=0;
+      }
       if (caret < editor_scroll) editor_scroll = caret;
-      if (caret > editor_scroll + space) editor_scroll = caret - space;
+      if (!view->multiline && caret >= editor_scroll + space) editor_scroll = caret - space + 1;
       active->scene.editor.scroll = editor_scroll;
+      active->scene.editor.scroll_y = editor_scroll_y;
+      active->scene.editor.upstream = editor_upstream;
+      text_layout_dispose(&layout);
       break;
     }
   } else if (focused_input) focus_input(-1);
@@ -669,7 +730,7 @@ void zx_ui_click(int x, int y) {
     if (x < b->x || y < b->y || x >= b->x + b->w || y >= b->y + b->h) continue;
     if (b->kind == 3) {
       focus_input(b->arg);
-      input_position(b,x,(platform_modifiers() & PlatformShift) != 0);
+      input_position(b,x,y,(platform_modifiers() & PlatformShift) != 0);
       selecting = focused_input != NULL;
     }
     else {
@@ -715,7 +776,7 @@ int zx_ui_run(ZxRuntime *r) {
       if (node) for (int i = 0; i < active->scene.nbutton; i++) {
         AppButton *button = &active->scene.button[i];
         if (button->kind == 3 && button->arg == node - active->node) {
-          input_position(button,x,1); zx_ui_update(); break;
+          input_position(button,x,y,1); zx_ui_update(); break;
         }
       }
     }

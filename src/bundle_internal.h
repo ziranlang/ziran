@@ -105,7 +105,7 @@ typedef struct Bundle {
     int nhandlers;
     char strpool[BUNDLE_MAX_STR];
     size_t pool_used;
-    char linepool[MAX_TEXT][160];
+    char *linepool[MAX_TEXT];
     int nlines;
     char btnpool[MAX_BUTTON][64];
     Module module;

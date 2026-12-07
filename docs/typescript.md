@@ -64,15 +64,20 @@ methods, spreads, sparse arrays, user-defined generic functions, optional
 chaining and module re-exports. The API is deliberately
 smaller than a JavaScript engine; declarations do not add implementations.
 
-Native single-line text editing supports Unicode typing, caret movement,
-selection, word deletion, undo/redo, clipboard transfers and length limits.
+Native text editing supports Unicode typing, caret movement, selection, word
+deletion, undo/redo, clipboard transfers and length limits. Desktop textareas
+wrap words and long words, preserve explicit line breaks, select across lines,
+move vertically while retaining the horizontal position, and scroll the caret
+into view. Home/End move within a visual line; Ctrl+Home/End move through the
+whole value. Clicking or dragging uses both coordinates. Field text follows
+the configured padding on desktop and Android.
 The browser preserves input elements through redraws and IME composition;
 Android uses system EditText controls. Native documents scroll with the mouse
 wheel/Page Up/Page Down on desktop and by dragging on Android; focus is revealed
 when typing or changing the viewport. The desktop editor and X11 clipboard are
 separate modules in `src/ui/` and `src/platform/x11/`.
-This is not yet the full HTML form API: native multiline layout, specialized
-pickers, select/options, constraint validation and additional form events remain
+This is not yet the full HTML form API: specialized pickers, select/options,
+constraint validation and additional form events remain
 to be implemented. The optional image host decodes PNG and WebP resources;
 audio and video hosts remain unimplemented.
 Use `array.map` for repeated children. Do not use the scene compiler's custom

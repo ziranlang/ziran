@@ -241,6 +241,9 @@ public final class ZxActivity extends Activity {
         }
         editor.setHint(input[3]);
         editor.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Integer.parseInt(input[17]) * scale);
+        editor.setPadding(Math.round(Integer.parseInt(input[21])*scale),Math.round(Integer.parseInt(input[18])*scale),
+            Math.round(Integer.parseInt(input[19])*scale),Math.round(Integer.parseInt(input[20])*scale));
+        editor.setGravity(android.view.Gravity.START | (input[11].equals("1") ? android.view.Gravity.TOP : android.view.Gravity.CENTER_VERTICAL));
         int x = Math.round(Integer.parseInt(input[4]) * scale + offsetX);
         int y = Math.round(Integer.parseInt(input[5]) * scale + offsetY);
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(

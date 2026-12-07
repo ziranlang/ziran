@@ -11,6 +11,15 @@
 enum { PaintRect, PaintText, PaintButton, PaintImage };
 typedef struct { int kind, index; } AppPaint;
 
+typedef struct {
+    int visible, x, y, w, h, size, font, weight, italic, scroll;
+    int multiline, scroll_y, upstream;
+    int padding_top, padding_right, padding_bottom, padding_left;
+    const char *text;
+    size_t cursor, anchor;
+    unsigned long bg, color;
+} AppEditor;
+
 typedef struct AppImage {
     const unsigned char *bytes;
     size_t length;
@@ -74,12 +83,7 @@ typedef struct App {
     int nfontstacks;
     int fontstack_len[64];
     char fontstacks[64][8][64];
-    struct {
-        int visible, x, y, w, h, size, font, weight, italic, scroll;
-        const char *text;
-        size_t cursor, anchor;
-        unsigned long bg, color;
-    } editor;
+    AppEditor editor;
 } App;
 
 #endif

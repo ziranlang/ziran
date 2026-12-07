@@ -136,13 +136,18 @@ JNIEXPORT jobjectArray JNICALL Java_com_ziran_app_ZxActivity_nativeInput(JNIEnv 
             if (a->key == SEM_PLACEHOLDER) hint = a->str;
         }
         if (strcmp(id, focused)) continue;
-        jobjectArray result = (*env)->NewObjectArray(env, 18, (*env)->FindClass(env, "java/lang/String"), NULL);
+        jobjectArray result = (*env)->NewObjectArray(env, 22, (*env)->FindClass(env, "java/lang/String"), NULL);
         const char *strings[] = {id, value, type, hint};
-        for (int j = 0; j < 18; j++) {
+        for (int j = 0; j < 22; j++) {
             char number[32];
             const char *value = j < 4 ? strings[j] : number;
             if (j >= 4 && j < 8) snprintf(number, sizeof number, "%d", j == 4 ? button->x : j == 5 ? button->y : j == 6 ? button->w : button->h);
-            if (j >= 15) snprintf(number,sizeof number,"%lu",j == 15 ? scene->editor.color : j == 16 ? scene->editor.bg : (unsigned long)button->size);
+            if (j >= 15 && j < 18) snprintf(number,sizeof number,"%lu",j == 15 ? scene->editor.color : j == 16 ? scene->editor.bg : (unsigned long)button->size);
+            if (j >= 18) {
+                const int padding[] = {scene->editor.padding_top,scene->editor.padding_right,
+                    scene->editor.padding_bottom,scene->editor.padding_left};
+                snprintf(number,sizeof number,"%d",padding[j-18]);
+            }
             if (j >= 8 && j < 15) {
                 static const int keys[] = {SEM_READONLY,SEM_DISABLED,SEM_MAXLENGTH,-1,SEM_INPUTMODE,SEM_AUTOCOMPLETE,SEM_REQUIRED};
                 value = j == 10 ? "-1" : "";

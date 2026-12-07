@@ -1,13 +1,20 @@
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "bundle_internal.h"
 #include "accessibility.h"
 #include "elements.h"
 #include "platform.h"
+#include "ui/text_layout.h"
 
 static const unsigned char elem_kinds[] = {
 #define X(n, k, m, p, s) k,
+    ELEMENTS(X)
+#undef X
+};
+static const char *const elem_names[] = {
+#define X(n, k, m, p, s) #n,
     ELEMENTS(X)
 #undef X
 };
@@ -184,8 +191,10 @@ static void append_line(Bundle *b, int x, int y, int size, int font,
     char *buf;
 
     if (b->nlines >= MAX_TEXT) bundle_fatal("too many wrapped lines");
-    if (len >= (int)sizeof b->linepool[0]) bundle_fatal("wrapped line too long");
-    buf = b->linepool[b->nlines++];
+    if (len < 0) bundle_fatal("invalid line length");
+    buf = malloc((size_t)len+1);
+    if (!buf) bundle_fatal("cannot allocate text line");
+    b->linepool[b->nlines++] = buf;
     memcpy(buf, line, (size_t)len);
     buf[len] = 0;
     add_text(b, x, y, size, font, weight, italic, color, buf);
@@ -767,7 +776,17 @@ static int layout_node(Bundle *b, int idx, int x, int y, int avail,
             const char *value = val->str;
             if (!*value) for (int i = 0; i < n->nsem; i++)
                 if (n->sem[i].key == SEM_PLACEHOLDER && n->sem[i].type == SEM_STRING) value = n->sem[i].str;
-            if (*value) add_text(b,cx,cy,size,font,weight,italic,color,value);
+            if (*value && !strcmp(elem_names[n->tag-1],"textarea")) {
+                TextLayout text;
+                text_layout_init(&text,value,iw-pl-pr,1,(TextFont){font,size,weight,italic});
+                int line_height = platform_text_height(font,size,weight,italic);
+                for (size_t i = 0; i < text.count && (int)i*line_height < ih-pt-pb; i++) {
+                    TextLine line = text.lines[i];
+                    append_line(b,cx,cy+(int)i*line_height,size,font,weight,italic,color,
+                        value+line.start,(int)(line.end-line.start));
+                }
+                text_layout_dispose(&text);
+            } else if (*value) add_text(b,cx,cy,size,font,weight,italic,color,value);
         } else if (n->value_slot >= 0 && b->state_text[n->value_slot] &&
             b->state_text[n->value_slot][0]) {
             append_line(b, cx, cy, size, font, weight, italic, color,
@@ -903,6 +922,8 @@ static int layout_node(Bundle *b, int idx, int x, int y, int avail,
 
 void bundle_layout_all(Bundle *b) {
     int y = 0;
+
+    for (int i = 0; i < b->nlines; i++) free(b->linepool[i]);
 
     b->scene.ntext = 0;
     b->scene.nbutton = 0;

@@ -14,6 +14,7 @@
 #include "platform.h"
 #include "clipboard.h"
 #include "images.h"
+#include "text_field.h"
 #include "../../ui/text_input.h"
 
 #define MAX_FONTS 16
@@ -493,32 +494,10 @@ platform_redraw(const App *a)
         }
     }
     if (a->editor.visible) {
-        const char *value = a->editor.text;
-        XftFont *font = resolve_font(a->editor.font,a->editor.size,a->editor.weight,a->editor.italic);
-        XRectangle clip = {a->editor.x+4,a->editor.y+1,
-            (unsigned short)(a->editor.w > 8 ? a->editor.w-8 : 1),
-            (unsigned short)(a->editor.h > 2 ? a->editor.h-2 : 1)};
-        XSetClipRectangles(x11.d,x11.gc,0,0,&clip,1,Unsorted);
-        XftDrawSetClipRectangles(x11.draw,0,0,&clip,1);
-        XSetForeground(x11.d,x11.gc,get_pixel(a->editor.bg));
-        XFillRectangle(x11.d,x11.win,x11.gc,a->editor.x,a->editor.y,(unsigned)a->editor.w,(unsigned)a->editor.h);
-        XGlyphInfo cursor, anchor;
-        XftTextExtentsUtf8(x11.d,font,(const FcChar8 *)value,(int)a->editor.cursor,&cursor);
-        XftTextExtentsUtf8(x11.d,font,(const FcChar8 *)value,(int)a->editor.anchor,&anchor);
-        int x = a->editor.x + 6 - a->editor.scroll;
-        int y = a->editor.y + (a->editor.h-font->height)/2;
-        if (a->editor.cursor != a->editor.anchor) {
-            XSetForeground(x11.d,x11.gc,get_pixel(0x315fa3));
-            int left = cursor.xOff < anchor.xOff ? cursor.xOff : anchor.xOff;
-            int width = abs(cursor.xOff-anchor.xOff);
-            XFillRectangle(x11.d,x11.win,x11.gc,x+left,y,(unsigned)width,(unsigned)font->height);
-        }
-        XftDrawStringUtf8(x11.draw,xft_color(a->editor.color),font,x,y+font->ascent,
-            (const FcChar8 *)value,(int)strlen(value));
-        XSetForeground(x11.d,x11.gc,get_pixel(a->editor.color));
-        XDrawLine(x11.d,x11.win,x11.gc,x+cursor.xOff,y,x+cursor.xOff,y+font->height-1);
-        XSetClipMask(x11.d,x11.gc,None);
-        XftDrawSetClip(x11.draw,NULL);
+        const AppEditor *editor = &a->editor;
+        XftFont *font = resolve_font(editor->font,editor->size,editor->weight,editor->italic);
+        x11_text_field_draw(x11.d,x11.win,x11.gc,x11.draw,font,
+            xft_color(editor->color),xft_color(0xffffff),get_pixel(editor->bg),get_pixel(0x315fa3),editor);
     }
     XFlush(x11.d);
 }

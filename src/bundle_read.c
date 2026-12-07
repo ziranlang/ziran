@@ -39,6 +39,8 @@ static char *module_string(const unsigned char *d, size_t n, size_t *p) {
 
 void bundle_dispose(Bundle *b) {
     if (!b) return;
+    for (int i = 0; i < b->nlines; i++) free(b->linepool[i]);
+    b->nlines = 0;
     for (int i = 0; i < BUNDLE_MAX_STATE; i++) {
         free(b->state_text[i]);
         b->state_text[i] = NULL;

@@ -1,0 +1,21 @@
+#ifndef ZIRAN_TEXT_LAYOUT_H
+#define ZIRAN_TEXT_LAYOUT_H
+#include <stddef.h>
+
+typedef struct { int font, size, weight, italic; } TextFont;
+typedef struct { size_t start, end, next; } TextLine;
+typedef struct {
+    const char *text;
+    char *scratch;
+    size_t length, count, capacity;
+    TextLine *lines;
+    TextFont font;
+} TextLayout;
+
+/* Byte offsets stay on UTF-8 code points. next includes a hard line break. */
+void text_layout_init(TextLayout *, const char *, int width, int multiline, TextFont);
+void text_layout_dispose(TextLayout *);
+int text_layout_width(TextLayout *, size_t start, size_t end);
+size_t text_layout_row(const TextLayout *, size_t offset, int upstream);
+size_t text_layout_hit(TextLayout *, size_t row, int x, int *upstream);
+#endif

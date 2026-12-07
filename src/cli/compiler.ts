@@ -98,6 +98,8 @@ try {
         sources.push(
           "src/zx/ui.c",
           "src/ui/text_input.c",
+          "src/ui/text_layout.c",
+          "src/platform/x11/text_field.c",
           "src/layout.c",
           "src/accessibility.c",
           "src/platform/x11/platform.c",

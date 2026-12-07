@@ -287,9 +287,13 @@ static Type *jsx(Check *c, Node *n) {
       handler->parameters =
           source_alloc(&c->frontend->arena, sizeof *handler->parameters);
       handler->result = primitive(c, ZX_VOID);
-      if (!strcmp(p->text, "onInput") || !strcmp(p->text, "onChange"))
+      if (!strcmp(p->text, "onInput") || !strcmp(p->text, "onChange")) {
         handler->parameters[0] = primitive(c, ZX_STRING);
-      else {
+        if(!strcmp(n->text,"input")) for(Node *attribute=n->items;attribute;attribute=attribute->next)
+          if(!strcmp(attribute->text,"type") && attribute->a->kind==N_STRING &&
+             (!strcmp(attribute->a->text,"checkbox") || !strcmp(attribute->a->text,"radio")))
+            handler->parameters[0]=primitive(c,ZX_BOOLEAN);
+      } else {
         Node type = {.kind = N_TYPE_NAME,
                      .text = !strcmp(p->text, "onKeyDown") ? "KeyEvent"
                                                            : "ClickEvent",
@@ -356,11 +360,13 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
                             : primitive(c, TYPE_ANY);
     break;
   }
-  case N_OBJECT:
+  case N_OBJECT: {
+    Type *context = check_without(
+        c->frontend, check_without(c->frontend, expected, ZX_VOID), ZX_NULL);
     t = primitive(c, ZX_OBJECT);
     for (Node *p = n->items; p; p = p->next) {
       Type *target =
-          expected ? check_property(c->frontend, expected, p->text) : NULL;
+          context ? check_property(c->frontend, context, p->text) : NULL;
       Type *value = check_expression(c, p->a, target);
       require_type(p, value, target);
       Symbol *prop = source_alloc(&c->frontend->arena, sizeof *prop);
@@ -370,6 +376,7 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
       t->properties = prop;
     }
     break;
+  }
   case N_GET: {
     Type *object = check_expression(c, n->a, NULL);
     t = property(c, n, object, n->text);
@@ -384,13 +391,11 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
       t = kind == ZX_STRING ? primitive(c, ZX_STRING) : object->element;
     } else if (n->b->kind == N_STRING)
       t = property(c, n, object, n->b->text);
-    else if (object->kind == TYPE_ANY)
-      t = object;
-    else if (object->kind == ZX_OBJECT && object->element)
-      t = object->element;
-    else
-      source_error(n->source, n->start,
+    else {
+      t=check_index(c->frontend,object,key);
+      if(!t) source_error(n->source, n->start,
                    "TS7053: value cannot be indexed by this expression");
+    }
     break;
   }
   case N_CALL:

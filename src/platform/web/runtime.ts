@@ -527,6 +527,7 @@ export function mount(runtime, container = document.body) {
   type EventHandler = {current: Function & {arity?:number}; listener: EventListener};
   const handlers = new WeakMap<Element, Map<string, EventHandler>>();
   const composing = new WeakSet<Element>();
+  const choiceDefaults = new WeakSet<Element>();
   let windowElement: HTMLElement | undefined, documentId: string | undefined;
   const syncDialogs=dialogHost();
   let wantedDialogs:HTMLDialogElement[]=[];
@@ -628,7 +629,10 @@ export function mount(runtime, container = document.body) {
           registered.listener = (event) => {
             if (name === "onCancel") event.preventDefault();
             if (name === "onInput" && (composing.has(element) || (event as InputEvent).isComposing)) return;
-            if (name === "onInput" || name === "onChange") registered.current((element as HTMLInputElement).value);
+            if (name === "onInput" || name === "onChange") {
+              const input=element as HTMLInputElement;
+              registered.current(input.type==="checkbox" || input.type==="radio"?input.checked:input.value);
+            }
             else if(name==="onClick" || name.startsWith("onPointer")) {
               if(name==="onPointerDown") {
                 const down=event as PointerEvent;
@@ -647,6 +651,10 @@ export function mount(runtime, container = document.body) {
                 event.preventDefault();element.dispatchEvent(new MouseEvent("click",{bubbles:true}));
               }
             } else registered.current();
+            // Choice input/change events are one commit. Rebuilding between
+            // them would restore the old controlled checked value before change.
+            if(name==="onInput" && element instanceof HTMLInputElement &&
+                (element.type==="checkbox" || element.type==="radio") && listeners.has("onChange")) return;
             refresh();
           };
           listeners.set(name,registered);
@@ -658,7 +666,14 @@ export function mount(runtime, container = document.body) {
       if (v === undefined || v === null) continue;
       if (name === "style") style += v + ";";
       else if ((!svg || !["width","height"].includes(name)) && (name in cssNames || css.has(name))) style += `${cssNames[name] ?? name}:${typeof v === "number" && !["flex-grow","flex-shrink","font-weight"].includes(name) ? `${v}px` : String(v)};`;
-      else if (name === "value") {
+      else if(name==="defaultChecked") {
+        const input=element as HTMLInputElement;
+        if(!choiceDefaults.has(element)) {
+          input.defaultChecked=!!v;
+          choiceDefaults.add(element);
+        }
+        if(input.defaultChecked) attributes.add("checked");
+      } else if (name === "value") {
         if (value.tag === "select") continue;
         if (value.tag === "option") {element.setAttribute("value",String(v));attributes.add("value");continue;}
         const input = element as HTMLInputElement;
@@ -687,7 +702,6 @@ export function mount(runtime, container = document.body) {
       element.setAttribute("aria-label",String(evaluate(props["aria-label"]) ?? evaluate(props.alt) ?? ""));
       paintImage(element as HTMLCanvasElement,props,evaluate);
     }
-    if (!props.checked && element instanceof HTMLInputElement) element.checked = false;
     if(value.tag === "dialog") wantedDialogs.push(element as HTMLDialogElement);
     patchChildren(element,value.children);
     // Options must exist before a controlled select value can be resolved.

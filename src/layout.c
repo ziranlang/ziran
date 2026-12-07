@@ -1,4 +1,6 @@
 #include "ui/select.h"
+#include "ui/choice.h"
+#include "ui/labels.h"
 #include <stdio.h>
 #include <math.h>
 #include <stdlib.h>
@@ -55,6 +57,14 @@ static void paint(Bundle *b, int kind, int index) {
 static int elem_kind(int tag) {
     if (!bundle_tag_valid(tag)) bundle_fatal("invalid element tag %d", tag);
     return elem_kinds[tag - 1];
+}
+
+static int node_kind(const Bundle *b,const Node *node) {
+    int kind=elem_kind(node->tag);
+    const Style *style=&b->style[node->style_id];
+    if(kind==ELEM_INLINE && (style->flags&STYLE_DISPLAY) &&
+       (style->display==STYLE_DISPLAY_BLOCK || style->display==STYLE_DISPLAY_FLEX)) return ELEM_BLOCK;
+    return kind;
 }
 
 static void elem_defaults(int tag, int *margin, int *padding, int *size) {
@@ -178,6 +188,8 @@ static void add_button(Bundle *b, int x, int y, int w, int h,
 }
 
 static void register_gestures(Bundle *b, Node *n) {
+    if(label_target(b,(int)(n-b->node))>=0 && n->w>0 && n->h>0)
+        add_button(b,n->x,n->y,n->w,n->h,0,NULL,0,(int)(n-b->node),7,0,0,0,0,0,0,0,0);
     if (n->drag_event != 0xFFFF && n->w > 0 && n->h > 0) {
         int arg = n->drag_arg < 0 ? (b->iter < 0 ? 0 : b->iter) : n->drag_arg;
         add_button(b, n->x, n->y, n->w, n->h, 0, NULL, n->drag_event, arg, 1,
@@ -401,7 +413,7 @@ static int preferred_width(Bundle *b, int idx, int available, int size,
     font = (st->flags & STYLE_FONT) ? st->font : font;
     weight = (st->flags & STYLE_WEIGHT) ? st->weight : weight;
     italic = (st->flags & STYLE_ITALIC) ? st->italic : italic;
-    int kind = elem_kind(n->tag);
+    int kind = node_kind(b,n);
     if (kind == ELEM_INPUT) return limit_width(st,140,available)+margins;
     if (kind == ELEM_IMG) return limit_width(st,n->child ? n->child->scene.w : 100,available)+margins;
     char text[1024];
@@ -412,7 +424,7 @@ static int preferred_width(Bundle *b, int idx, int available, int size,
     int children = 0, count = 0;
     for (int i = 0; i < n->nkids; i++) {
         int child = n->kids[i];
-        if (!node_visible(b, child) || elem_kind(b->node[child].tag) == ELEM_INLINE)
+        if (!node_visible(b, child) || node_kind(b,&b->node[child]) == ELEM_INLINE)
             continue;
         int w = preferred_width(b, child, available, size, font, weight, italic);
         if (row) children += w;
@@ -633,7 +645,7 @@ static int layout_node(Bundle *b, int idx, int x, int y, int avail,
     /* Inline markup and semantic text are already represented by the parent's
      * flattened text; keep them out of the paint scene while retaining the
      * bundle's accessibility order. */
-    if (n->kind == NODE_TEXT || elem_kind(n->tag) == ELEM_INLINE) return y;
+    if (n->kind == NODE_TEXT || node_kind(b,n) == ELEM_INLINE) return y;
 
     elem_defaults(n->tag, &dm, &dp, &ds);
     if (st->flags & STYLE_MARGIN) {
@@ -665,7 +677,7 @@ static int layout_node(Bundle *b, int idx, int x, int y, int avail,
     font = (st->flags & STYLE_FONT) ? st->font : inh_font;
     weight = (st->flags & STYLE_WEIGHT) ? st->weight : inh_weight;
     italic = (st->flags & STYLE_ITALIC) ? st->italic : inh_italic;
-    kind = elem_kind(n->tag);
+    kind = node_kind(b,n);
 
     fixed_h = resolve_height(st);
 
@@ -764,6 +776,29 @@ static int layout_node(Bundle *b, int idx, int x, int y, int avail,
         return by + ih + mb;
     }
     if (kind == ELEM_INPUT) {
+        int choice=choice_kind(n);
+        if(choice) {
+            int iw=limit_width(st,(st->flags&STYLE_WIDTH)?bw:20,avail);
+            int ih=limit_height(st,fixed_h?fixed_h:20);
+            int checked=select_flag(n,SEM_CHECKED);
+            unsigned long accent=(st->flags&STYLE_ACCENT)?st->accent:color;
+            int corner=choice==2?(iw<ih?iw:ih)/2:radius;
+            add_rect(b,bx,by,iw,ih,(st->flags&STYLE_BG)?st->bg:STYLE_TRANSPARENT,corner,
+                border?border:2,checked?accent:border_color);
+            if(checked && choice==2) {
+                int inset=(iw<ih?iw:ih)/4;
+                add_rect(b,bx+inset,by+inset,iw-2*inset,ih-2*inset,accent,corner,0,0);
+            } else if(checked) {
+                add_rect(b,bx,by,iw,ih,accent,corner,0,0);
+                unsigned long mark=color;
+                if(mark==accent) mark=(((accent>>16)&255)+((accent>>8)&255)+(accent&255))>384?0:0xffffff;
+                add_text(b,bx+(iw-16)/2,by+(ih-platform_text_height(font,16,70,0))/2,16,font,70,0,mark,"✓");
+            }
+            n->x=bx;n->y=by;n->w=iw;n->h=ih;
+            add_button(b,bx,by,iw,ih,0,NULL,0,idx,6,0,size,font,weight,italic,corner,0,0);
+            register_gestures(b,n);
+            return by+ih+mb;
+        }
         int iw = limit_width(st,(st->flags & STYLE_WIDTH) ? bw : 140,avail);
         int ih = limit_height(st,fixed_h ? fixed_h : line_height(st,size,font,weight,italic)+pt+pb);
         char para[256];
@@ -863,7 +898,7 @@ static int layout_node(Bundle *b, int idx, int x, int y, int avail,
         b->scene.button[b->scene.nbutton - 1].shadows=st->shadows;
         int visual_children = 0;
         for (int i = 0; i < n->nkids; i++)
-            if (node_visible(b, n->kids[i]) && elem_kind(b->node[n->kids[i]].tag) != ELEM_INLINE)
+            if (node_visible(b, n->kids[i]) && node_kind(b,&b->node[n->kids[i]]) != ELEM_INLINE)
                 visual_children++;
         if (visual_children) {
             b->scene.button[b->scene.nbutton - 1].label = NULL;

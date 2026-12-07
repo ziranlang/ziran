@@ -13,9 +13,9 @@ int ui_pointer_sync(UiPointer *p,const Bundle *b,int focused,int keyboard) {
     unsigned states[BUNDLE_MAX_NODE]={0};
     int hit=p->valid ? ui_pointer_hit(b,p->x,p->y) : -1;
     if(hit>=0) states[hit]|=CSS_HOVER | (p->down?CSS_ACTIVE:0);
-    if(focused>=0 && focused<b->nnode) states[focused]|=CSS_FOCUS | (keyboard?CSS_FOCUS_VISIBLE:0);
+    if(focused>=0 && focused<b->nnode) states[focused]|=CSS_FOCUS|CSS_FOCUS_WITHIN | (keyboard?CSS_FOCUS_VISIBLE:0);
     for(int i=b->nnode-1;i>=0;i--) for(int k=0;k<b->node[i].nkids;k++)
-        states[i]|=states[b->node[i].kids[k]]&(CSS_HOVER|CSS_ACTIVE);
+        states[i]|=states[b->node[i].kids[k]]&(CSS_HOVER|CSS_ACTIVE|CSS_FOCUS_WITHIN);
     int changed=memcmp(p->state,states,sizeof states)!=0;
     memcpy(p->state,states,sizeof states);
     return changed;

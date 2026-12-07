@@ -1,8 +1,10 @@
 #ifndef ZIRAN_CSS_H
 #define ZIRAN_CSS_H
 
+#include <stddef.h>
 #include "bundle_format.h"
 
+typedef struct { const char *name, *value; } CssAttribute;
 typedef struct CssNode {
     const char *tag;
     const char *id;
@@ -11,10 +13,12 @@ typedef struct CssNode {
     unsigned state;
     const char *inline_style;
     const Style *computed;
+    const CssAttribute *attributes;
+    size_t attribute_count;
 } CssNode;
 
 enum {CSS_HOVER=1, CSS_ACTIVE=2, CSS_FOCUS=4, CSS_FOCUS_VISIBLE=8,
-      CSS_DISABLED=16, CSS_ENABLED=32, CSS_CHECKED=64};
+      CSS_DISABLED=16, CSS_ENABLED=32, CSS_CHECKED=64, CSS_FOCUS_WITHIN=128};
 
 void css_add_file(const char *path);
 void css_add_text(const char *text);

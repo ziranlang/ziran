@@ -358,6 +358,9 @@ public final class ZxActivity extends Activity {
                 info.setClassName(role.equals("button") || role.equals("link") ? "android.widget.Button"
                     : role.equals("textbox") ? "android.widget.EditText"
                     : role.equals("combobox") ? "android.widget.Spinner"
+                    : role.equals("checkbox") ? "android.widget.CheckBox"
+                    : role.equals("radio") ? "android.widget.RadioButton"
+                    : role.equals("switch") ? "android.widget.Switch"
                     : role.equals("option") ? "android.widget.CheckedTextView"
                     : role.equals("text") || role.equals("heading") ? "android.widget.TextView" : "android.view.View");
                 info.setText(role.equals("textbox") || role.equals("combobox") ? data[2] : data[0]);
@@ -365,7 +368,7 @@ public final class ZxActivity extends Activity {
                 if (!data[8].isEmpty()) info.setViewIdResourceName(getPackageName() + ":id/" + data[8]);
                 int flags = Integer.parseInt(data[5]);
                 info.setEnabled((flags & 1) == 0);
-                info.setCheckable(role.equals("checkbox") || role.equals("radio"));
+                info.setCheckable(role.equals("checkbox") || role.equals("radio") || role.equals("switch"));
                 info.setChecked((flags & 2) != 0);
                 info.setSelected((flags & 8) != 0);
                 info.setClickable((flags & 256) != 0 || role.equals("textbox"));

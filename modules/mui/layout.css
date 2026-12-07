@@ -2,6 +2,7 @@
 .mui-stack { display: flex; flex-direction: column; gap: var(--mui-space-2); }
 .mui-row { display: flex; flex-direction: row; gap: var(--mui-space-2); align-items: center; }
 .mui-grow { flex-grow: 1; min-width: 0; }
+.mui-full-width { width: 100%; }
 .mui-container { width: 100%; max-width: 1200px; padding: 16px; }
 .mui-responsive { display: flex; flex-direction: column; gap: var(--mui-space-2); }
 @media (min-width: 600px) {

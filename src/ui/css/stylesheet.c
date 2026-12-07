@@ -135,7 +135,13 @@ static Rule *add_rule(CP *p, const char *selector) {
         char *s = trim(buf);
         if (!*s) css_die(p, "empty selector");
         if (strchr(s, '@')) css_die(p, "unsupported at-rule in selector");
+        int brackets=0;char quote=0;
         for (const char *q = s; *q; q++) {
+            if(*q=='\\' && q[1]) {q++;continue;}
+            if(quote) {if(*q==quote) quote=0;continue;}
+            if(*q=='\'' || *q=='"') {quote=*q;continue;}
+            if(*q=='[') brackets++;else if(*q==']') brackets--;
+            if(brackets) continue;
             if (*q == ':') {
                 const char *name=q+1,*end=name;
                 while(isalnum((unsigned char)*end) || *end=='-') end++;

@@ -20,12 +20,60 @@ unsigned css_pseudo(const char *name,size_t length) {
     static const struct {const char *name;unsigned bit;} pseudos[]={
         {"hover",CSS_HOVER},{"active",CSS_ACTIVE},{"focus",CSS_FOCUS},
         {"focus-visible",CSS_FOCUS_VISIBLE},{"disabled",CSS_DISABLED},
-        {"enabled",CSS_ENABLED},{"checked",CSS_CHECKED}};
+        {"enabled",CSS_ENABLED},{"checked",CSS_CHECKED},{"focus-within",CSS_FOCUS_WITHIN}};
     for(size_t i=0;i<sizeof pseudos/sizeof *pseudos;i++)
         if(strlen(pseudos[i].name)==length && !strncmp(name,pseudos[i].name,length)) return pseudos[i].bit;
     return 0;
 }
-static int delimiter(char c) {return !c || c=='.' || c=='#' || c==':' || c=='(';}
+static int delimiter(char c) {return !c || c=='.' || c=='#' || c==':' || c=='(' || c=='[';}
+static const char *attribute(const CssNode *node,const char *name) {
+    for(size_t i=0;i<node->attribute_count;i++)
+        if(!strcasecmp(name,node->attributes[i].name)) return node->attributes[i].value;
+    if(!strcasecmp(name,"id") && node->id && *node->id) return node->id;
+    if(!strcasecmp(name,"class") && node->classes && *node->classes) return node->classes;
+    return NULL;
+}
+/* Attribute values stay opaque; punctuation and whitespace inside quotes are
+ * never selector delimiters. Match the standard operators and ASCII i flag. */
+static int match_attribute(const CssNode *node,const char **cursor) {
+    const char *q=*cursor;char name[128],value[256];size_t n=0;
+    while(isspace((unsigned char)*q)) q++;
+    while(isalnum((unsigned char)*q) || *q=='-' || *q=='_') {
+        if(n+1>=sizeof name) return 0;
+        name[n++]=*q++;
+    }
+    if(!n) return 0;
+    name[n]=0;const char *actual=attribute(node,name);
+    while(isspace((unsigned char)*q)) q++;
+    if(*q==']') {*cursor=q+1;return actual!=NULL;}
+    char op=*q++;
+    if(op!='=' && (!(op=='~' || op=='|' || op=='^' || op=='$' || op=='*') || *q++!='=')) return 0;
+    while(isspace((unsigned char)*q)) q++;
+    char quote=(*q=='\'' || *q=='"')?*q++:0;n=0;
+    while(*q && (quote?*q!=quote:!isspace((unsigned char)*q) && *q!=']')) {
+        if(*q=='\\' && q[1]) q++;
+        if(n+1>=sizeof value) return 0;
+        value[n++]=*q++;
+    }
+    if(quote && *q++!=quote) return 0;
+    value[n]=0;while(isspace((unsigned char)*q)) q++;
+    int insensitive=!strcasecmp(name,"type");
+    if(*q=='i' || *q=='I' || *q=='s' || *q=='S') {insensitive=*q=='i' || *q=='I';q++;while(isspace((unsigned char)*q)) q++;}
+    if(*q!=']') return 0;
+    *cursor=q+1;
+    if(!actual) return 0;
+    /* HTML's enumerated type attribute is ASCII case-insensitive by default. */
+    size_t length=strlen(actual);
+    if(op=='=') return length==n && !(insensitive?strncasecmp(actual,value,n):strncmp(actual,value,n));
+    if(!n) return 0;
+    for(size_t at=0;at+n<=length;at++) {
+        if(insensitive?strncasecmp(actual+at,value,n):strncmp(actual+at,value,n)) continue;
+        if(op=='*' || (op=='^' && !at) || (op=='$' && at+n==length) ||
+           (op=='|' && !at && (at+n==length || actual[at+n]=='-')) ||
+           (op=='~' && (!at || isspace((unsigned char)actual[at-1])) && (at+n==length || isspace((unsigned char)actual[at+n])))) return 1;
+    }
+    return 0;
+}
 static int match_compound(const CssNode *node,const Compound *c,int *spec) {
     const char *q=c->text;int score=0;
     if(*q=='*') q++;
@@ -36,6 +84,7 @@ static int match_compound(const CssNode *node,const Compound *c,int *spec) {
         score++;
     }
     while(*q) {
+        if(*q=='[') {q++;if(!match_attribute(node,&q)) return 0;score+=10;continue;}
         char type=*q++;const char *start=q;while(!delimiter(*q)) q++;
         size_t n=(size_t)(q-start);if(!n) return 0;
         if(type==':' && n==5 && !strncmp(start,"where",5) && *q=='(') {
@@ -73,14 +122,18 @@ static int parse_selector(const char *s, Compound *c, int *count) {
         while (isspace((unsigned char)*s)) s++;
         if (!*s) break;
         a = s;
-        int depth=0;
+        int depth=0,brackets=0;char quote=0;
         while(*s) {
-            if(!depth && (isspace((unsigned char)*s) || *s=='>')) break;
+            if(*s=='\\' && s[1]) {s+=2;continue;}
+            if(quote) {if(*s==quote) quote=0;s++;continue;}
+            if(*s=='\'' || *s=='"') {quote=*s++;continue;}
+            if(!depth && !brackets && (isspace((unsigned char)*s) || *s=='>')) break;
             if(*s=='(') depth++;else if(*s==')') depth--;
-            if(depth<0) return 0;
+            if(*s=='[') brackets++;else if(*s==']') brackets--;
+            if(depth<0 || brackets<0) return 0;
             s++;
         }
-        if(depth) return 0;
+        if(depth || brackets || quote) return 0;
         n = (size_t)(s - a);
         if (!n) {
             if (*s == '>') {
@@ -136,9 +189,13 @@ int css_match(const char *selector, const CssNode *node,
                                int *best_spec) {
     int matched=0,best=0;
     while(*selector) {
-        const char *start=selector;int depth=0;
-        while(*selector && (*selector!=',' || depth)) {
+        const char *start=selector;int depth=0,brackets=0;char quote=0;
+        while(*selector && (*selector!=',' || depth || brackets || quote)) {
+            if(*selector=='\\' && selector[1]) {selector+=2;continue;}
+            if(quote) {if(*selector==quote) quote=0;selector++;continue;}
+            if(*selector=='\'' || *selector=='"') {quote=*selector++;continue;}
             if(*selector=='(') depth++;else if(*selector==')') depth--;
+            if(*selector=='[') brackets++;else if(*selector==']') brackets--;
             selector++;
         }
         size_t length=(size_t)(selector-start);char part[CSS_MAX_SELECTOR];

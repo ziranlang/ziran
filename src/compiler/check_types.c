@@ -50,6 +50,17 @@ Type *check_property(Frontend *f, Type *t, const char *name) {
     return t->element;
   return NULL;
 }
+Type *check_index(Frontend *f,Type *object,Type *key) {
+  if(key->kind==TYPE_UNION) {
+    Type *a=check_index(f,object,key->element),*b=check_index(f,object,key->result);
+    return a && b?check_union(f,a,b):NULL;
+  }
+  if(key->kind==TYPE_LITERAL && key->element->kind==ZX_STRING)
+    return check_property(f,object,key->name);
+  if(object->kind==TYPE_ANY) return object;
+  if(object->kind==ZX_OBJECT && object->element) return object->element;
+  return NULL;
+}
 int check_assignable(Type *from, Type *to, unsigned depth) {
   if (!from || !to)
     return 0;

@@ -11,6 +11,8 @@
 #include "../ui/text_input.h"
 #include "../ui/text_layout.h"
 #include "../ui/select.h"
+#include "../ui/choice.h"
+#include "../ui/labels.h"
 #include "../ui/bounds.h"
 #include "../ui/dialog.h"
 #include "../ui/pointer.h"
@@ -32,6 +34,7 @@ static size_t stylesheet_count;
 static char *focused_input;
 static TextInput editor;
 static SelectMenu dropdown;
+static ChoiceState choices;
 static UiBounds measurements;
 static DialogState dialogs;
 static UiPointer pointer;
@@ -237,6 +240,23 @@ static void style(Style *s, ZxValue props) {
   }
 }
 static void build(ZxValue value, Node *parent, int depth, const CssNode *css_parent);
+static CssAttribute *css_attributes(ZxValue props,size_t *count) {
+  CssAttribute *items=calloc(props.heap->length+1,sizeof *items);
+  if(!items) zx_error("out of memory");
+  *count=0;
+  for(size_t i=0;i<props.heap->length;i++) {
+    char *key=text(props.heap->keys[i]);
+    if(!strncmp(key,"on",2) || !strcmp(key,"children")) {free(key);continue;}
+    ZxValue value=evaluate(props.heap->items[i]);
+    if(value.type!=ZX_STRING && value.type!=ZX_NUMBER && value.type!=ZX_BOOLEAN) {free(key);continue;}
+    if(value.type==ZX_BOOLEAN && strncmp(key,"aria-",5) && !zx_truth(value)) {free(key);continue;}
+    if(!strcmp(key,"htmlFor")) {free(key);key=strdup("for");}
+    else if(!strcmp(key,"className")) {free(key);key=strdup("class");}
+    else if(!strcmp(key,"defaultChecked")) {free(key);key=strdup("checked");}
+    items[(*count)++]=(CssAttribute){key,value.type==ZX_BOOLEAN && strncmp(key,"aria-",5)?strdup(""):text(value)};
+  }
+  return items;
+}
 static void build_inner(ZxValue *root, Node *parent, int depth, const CssNode *css_parent) {
   ZxValue value = *root;
   if (depth > 128)
@@ -332,16 +352,33 @@ static void build_inner(ZxValue *root, Node *parent, int depth, const CssNode *c
   char *classes = class_prop.type == ZX_VOID ? strdup("") : text(class_prop);
   unsigned control_state=pointer.state[id];
   const char *tag_name=tags[node->tag-1];
+  semantics(node,props);
+  if((!strcmp(tag_name,"input") || !strcmp(tag_name,"textarea") || !strcmp(tag_name,"select") || !strcmp(tag_name,"button") || !strcmp(tag_name,"dialog")) && id_prop.type==ZX_VOID) {
+    char generated[48];snprintf(generated,sizeof generated,"ziran-control-%d",id);
+    sem(node,SEM_ID,zx_utf8(runtime,generated));
+  }
   if(!strcmp(tag_name,"button") || !strcmp(tag_name,"input") || !strcmp(tag_name,"textarea") || !strcmp(tag_name,"select"))
     control_state |= zx_truth(evaluate(get(props,"disabled"))) ? CSS_DISABLED : CSS_ENABLED;
-  if(zx_truth(evaluate(get(props,"checked")))) control_state|=CSS_CHECKED;
+  int choice=choice_kind(node);
+  if(choice) {
+    ZxValue checked=evaluate(get(props,"checked"));
+    ZxValue group_prop=evaluate(get(props,"name"));
+    char *group=group_prop.type==ZX_VOID?strdup(""):text(group_prop);
+    int value=choice_prepare(&choices,select_string(node,SEM_ID),group,choice==2,checked.type!=ZX_VOID,
+      zx_truth(checked.type==ZX_VOID?evaluate(get(props,"defaultChecked")):checked));
+    free(group);
+    int found=0;
+    for(int i=0;i<node->nsem;i++) if(node->sem[i].key==SEM_CHECKED) {node->sem[i].type=SEM_BOOL;node->sem[i].int_value=value;found=1;}
+    if(!found) sem(node,SEM_CHECKED,zx_boolean(value));
+    if(value) control_state|=CSS_CHECKED;
+  } else if(zx_truth(evaluate(get(props,"checked")))) control_state|=CSS_CHECKED;
   ZxValue inline_prop=evaluate(get(props,"style"));
   char *css_inline=inline_prop.type==ZX_VOID ? NULL : text(inline_prop);
   CssNode css_node = {.tag=tag_name,.id=css_id,.classes=classes,.parent=css_parent,.state=control_state,.inline_style=css_inline};
+  css_node.attributes=css_attributes(props,&css_node.attribute_count);
   css_compute(&css_node, &active->style[node->style_id]);
   style(&active->style[node->style_id], props);
   css_node.computed=&active->style[node->style_id];
-  semantics(node, props);
   if (!strcmp(tags[node->tag - 1], "img")) {
     ZxValue source = evaluate(get(props,"src"));
     ZxValue reference = get(source,"__ziranResource");
@@ -376,11 +413,6 @@ static void build_inner(ZxValue *root, Node *parent, int depth, const CssNode *c
     }
   }
   node->dialog_open=!strcmp(tags[node->tag-1],"dialog");
-  if ((!strcmp(tags[node->tag - 1], "input") || !strcmp(tags[node->tag - 1], "textarea") || !strcmp(tags[node->tag - 1], "select") || !strcmp(tags[node->tag-1],"button") || node->dialog_open) && id_prop.type == ZX_VOID) {
-    char generated[48];
-    snprintf(generated,sizeof generated,"ziran-control-%d",id);
-    sem(node,SEM_ID,zx_utf8(runtime,generated));
-  }
   static const char *pointer_names[]={"onPointerDown","onPointerMove","onPointerUp","onPointerCancel"};
   for(int i=0;i<4;i++) {
     ZxValue handler=get(props,pointer_names[i]);
@@ -424,6 +456,8 @@ static void build_inner(ZxValue *root, Node *parent, int depth, const CssNode *c
     zx_error("too many child elements");
   parent->kids[parent->nkids++] = id;
   build(get(value, "children"), node, depth + 1, &css_node);
+  for(size_t i=0;i<css_node.attribute_count;i++) {free((char *)css_node.attributes[i].name);free((char *)css_node.attributes[i].value);}
+  free((void *)css_node.attributes);
   free(css_id);
   free(classes);
   free(css_inline);
@@ -433,7 +467,8 @@ static void build_inner(ZxValue *root, Node *parent, int depth, const CssNode *c
       ELEMENTS(X)
 #undef X
   };
-  if (kinds[node->tag - 1] == ELEM_INLINE)
+  Style *computed=&active->style[node->style_id];
+  if (kinds[node->tag - 1] == ELEM_INLINE && (!(computed->flags&STYLE_DISPLAY) || computed->display==STYLE_DISPLAY_DEFAULT))
     append(&parent->text, node->text);
 }
 static void build(ZxValue value, Node *parent, int depth, const CssNode *css_parent) {
@@ -464,6 +499,7 @@ static void clear(void) {
 }
 static void refresh(void) {
   clear();
+  choice_begin(&choices);
   if (runtime->styles.type == ZX_ARRAY)
     for (size_t i = stylesheet_count; i < runtime->styles.heap->length; i++) {
       char *sheet = text(runtime->styles.heap->items[i]);
@@ -474,6 +510,7 @@ static void refresh(void) {
   events = zx_array(runtime, NULL, 0);
   runtime->retained = events;
   build(runtime->root, NULL, 0, NULL);
+  choice_end(&choices);
   select_prepare(&dropdown,active);
   runtime->retained = events;
   zx_collect(runtime);
@@ -505,6 +542,7 @@ static Node *input_node(void) {
   return NULL;
 }
 static void focus_input(int index) {
+  if(index>=0 && index<active->nnode && choice_kind(&active->node[index])) index=-1;
   if (index >= 0 && index < active->nnode && node_flag(&active->node[index],SEM_DISABLED)) index = -1;
   if (index >= 0 && index < active->nnode && focused_input &&
       !strcmp(node_string(&active->node[index], SEM_ID),focused_input)) return;
@@ -849,14 +887,28 @@ int zx_ui_dismiss(void) {
   if(event!=0xffff) zx_call(runtime,events.heap->items[event],NULL,0);
   zx_ui_update();return 1;
 }
+static int choice_activate(Node *node) {
+  int kind=choice_kind(node);
+  if(!kind || node_flag(node,SEM_DISABLED) || node_flag(node,SEM_ARIA_DISABLED)) return 0;
+  if(kind==2 && node_flag(node,SEM_CHECKED)) return 1;
+  int checked=choice_store(&choices,node_string(node,SEM_ID));
+  ZxValue roots[]={zx_boolean(checked),node->input_event==0xffff?(ZxValue){.type=ZX_VOID}:events.heap->items[node->input_event],
+    node->change_event==0xffff?(ZxValue){.type=ZX_VOID}:events.heap->items[node->change_event]};
+  ZxRoots guard={runtime->roots,roots,3};runtime->roots=&guard;
+  if(roots[1].type==ZX_FUNCTION) zx_call(runtime,roots[1],roots,1);
+  if(roots[2].type==ZX_FUNCTION) zx_call(runtime,roots[2],roots,1);
+  runtime->roots=guard.parent;
+  return 1;
+}
 int zx_ui_activate(int index) {
   if(index<0 || index>=active->nnode || !ui_dialog_allows(active,index)) return 0;
   Node *node=&active->node[index];
-  if(node->event==0xffff || node->w<=0 || node->h<=0 || node_flag(node,SEM_DISABLED) || node_flag(node,SEM_ARIA_DISABLED)) return 0;
+  if((node->event==0xffff && !choice_kind(node)) || node->w<=0 || node->h<=0 || node_flag(node,SEM_DISABLED) || node_flag(node,SEM_ARIA_DISABLED)) return 0;
   ui_dialog_focus(&dialogs,active,index,1);focus_input(-1);
   free(dropdown.id);dropdown.id=NULL;dropdown.open=0;
   ZxValue payload=zx_click_event(runtime,node->x+node->w/2,node->y+node->h/2,0,platform_modifiers());
-  zx_event_call(runtime,events.heap->items[node->event],payload);
+  if(node->event!=0xffff) zx_event_call(runtime,events.heap->items[node->event],payload);
+  choice_activate(node);
   reveal_focus=1;zx_ui_update();return 1;
 }
 int zx_ui_key_event(unsigned long key,const char *text) {
@@ -873,9 +925,23 @@ int zx_ui_key_event(unsigned long key,const char *text) {
 void zx_ui_key(unsigned long key,const char *text) {
   if(zx_ui_key_event(key,text)) return;
   if(key==0xff1b && zx_ui_dismiss()) return;
+  int current=ui_dialog_focused(&dialogs,active);
+  if(!focused_input && current>=0 && choice_kind(&active->node[current])==2 &&
+     (key==0xff51 || key==0xff52 || key==0xff53 || key==0xff54)) {
+    const char *group=node_string(&active->node[current],SEM_NAME);
+    int direction=(key==0xff51 || key==0xff52)?-1:1;
+    if(*group) for(int i=1;i<=active->nnode;i++) {
+      int at=(current+direction*i+active->nnode)%active->nnode;
+      Node *node=&active->node[at];
+      if(choice_kind(node)==2 && !strcmp(node_string(node,SEM_NAME),group) &&
+         node->w>0 && node->h>0 && !node_flag(node,SEM_DISABLED) && ui_dialog_allows(active,at)) {
+        zx_ui_activate(at);return;
+      }
+    }
+  }
   if(!focused_input && !dropdown.open && (key==0xff0d || key==' ')) {
     int index=ui_dialog_focused(&dialogs,active);
-    if(index>=0 && (select_tag(&active->node[index],"button") || active->node[index].svg)) {
+    if(index>=0 && (select_tag(&active->node[index],"button") || choice_kind(&active->node[index]) || active->node[index].svg)) {
       zx_ui_activate(index);return;
     }
   }
@@ -899,7 +965,20 @@ void zx_ui_click(int x, int y) {
     if(node_flag(&active->node[b->arg],SEM_DISABLED) || node_flag(&active->node[b->arg],SEM_ARIA_DISABLED)) return;
     ui_dialog_focus(&dialogs,active,b->arg,0);
     free(dropdown.id);dropdown.id=NULL;dropdown.open=0;
-    if (b->kind == 4) {
+    if(b->kind==7) {
+      int index=label_target(active,b->arg);
+      if(index>=0 && !node_flag(&active->node[index],SEM_DISABLED)) {
+        ui_dialog_focus(&dialogs,active,index,0);
+        if(choice_kind(&active->node[index]) || select_tag(&active->node[index],"button")) zx_ui_activate(index);
+        else if(select_tag(&active->node[index],"select")) {focus_input(-1);select_focus(&dropdown,active,index,0);}
+        else focus_input(index);
+      }
+    } else if(b->kind==6) {
+      focus_input(-1);
+      Node *node=&active->node[b->arg];
+      if(node->event!=0xffff) zx_event_call(runtime,events.heap->items[node->event],zx_click_event(runtime,x,y,1,platform_modifiers()));
+      choice_activate(node);
+    } else if (b->kind == 4) {
       if (node_flag(&active->node[b->arg],SEM_DISABLED)) return;
       focus_input(-1);select_focus(&dropdown,active,b->arg,1);
     } else if (b->kind == 3) {
@@ -970,6 +1049,7 @@ void zx_ui_pointer_leave(void) {if(!pointer.capture) {pointer.valid=0;zx_ui_upda
 void zx_ui_close(void) {
   platform_close();
   select_dispose(&dropdown);
+  choice_dispose(&choices);
   ui_dialog_dispose(&dialogs);
   ui_pointer_dispose(&pointer);
   css_reset();stylesheet_count=0;

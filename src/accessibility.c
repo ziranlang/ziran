@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <string.h>
+#include <strings.h>
 
 #include "accessibility.h"
 #include "elements.h"
@@ -74,7 +75,13 @@ static const char *default_role(const Node *n) {
     if (!strcmp(tag, "button")) return "button";
     if (!strcmp(tag, "label")) return "label";
     if (!strcmp(tag, "img")) return "image";
-    if (!strcmp(tag, "input") || !strcmp(tag, "textarea")) return "textbox";
+    if (!strcmp(tag,"input")) {
+        const char *type=sem_str(n,SEM_TYPE);
+        if(type && !strcasecmp(type,"checkbox")) return "checkbox";
+        if(type && !strcasecmp(type,"radio")) return "radio";
+        return "textbox";
+    }
+    if (!strcmp(tag,"textarea")) return "textbox";
     if (!strcmp(tag,"select")) return "combobox";
     if (!strcmp(tag,"option")) return "option";
     if (!strcmp(tag, "h1") || !strcmp(tag, "h2") || !strcmp(tag, "h3") ||
@@ -229,6 +236,9 @@ static void fill_node(Bundle *b, A11yNode *out, const Node *src) {
     if (out->click_event != 0xFFFF) {
         out->flags |= A11Y_CLICKABLE | A11Y_FOCUSABLE;
     }
+    if (out->role && (!strcmp(out->role,"checkbox") ||
+                      !strcmp(out->role,"radio") || !strcmp(out->role,"switch")))
+        out->flags |= A11Y_CLICKABLE | A11Y_FOCUSABLE;
     if (out->role && (!strcmp(out->role, "button") ||
                       !strcmp(out->role, "link") ||
                       !strcmp(out->role, "textbox"))) {

@@ -41,7 +41,7 @@ public final class ZxActivity extends Activity {
     private native boolean nativeFrame(double time);
     private native boolean nativeFramesPending();
     private native void nativeClick(int x, int y, int modifiers);
-    private native boolean nativePointer(int kind,int x,int y,int modifiers);
+    private native boolean nativePointer(int kind,int x,int y,int modifiers,int tool);
     private native boolean nativeKey(int key,String text,int modifiers,boolean editing);
     private native void nativeText(String value);
     private native boolean nativeDismiss();
@@ -438,9 +438,9 @@ public final class ZxActivity extends Activity {
             int modifiers=KeyInput.modifiers(event.getMetaState());
             if(event.getActionMasked()==MotionEvent.ACTION_DOWN) {
                 startY=lastY=event.getY();dragging=false;
-                captured=nativePointer(0,x,y,modifiers);
+                captured=nativePointer(0,x,y,modifiers,event.getToolType(0));
             } else if(event.getActionMasked()==MotionEvent.ACTION_MOVE) {
-                if(captured) nativePointer(1,x,y,modifiers);
+                if(captured) nativePointer(1,x,y,modifiers,event.getToolType(0));
                 else {
                     if(Math.abs(event.getY()-startY)>android.view.ViewConfiguration.get(getContext()).getScaledTouchSlop()) dragging=true;
                     if(dragging) nativeScroll(Math.round((lastY-event.getY())/scale));
@@ -448,15 +448,15 @@ public final class ZxActivity extends Activity {
                 }
             } else if(event.getActionMasked()==MotionEvent.ACTION_UP) {
                 if(!captured && !dragging) nativeClick(x,y,modifiers);
-                nativePointer(2,x,y,modifiers);captured=false;
+                nativePointer(2,x,y,modifiers,event.getToolType(0));captured=false;
             } else if(event.getActionMasked()==MotionEvent.ACTION_CANCEL) {
-                nativePointer(3,x,y,modifiers);captured=false;
+                nativePointer(3,x,y,modifiers,event.getToolType(0));captured=false;
             }
             return true;
         }
         @Override public boolean onHoverEvent(MotionEvent event) {
             if(started) nativePointer(event.getActionMasked()==MotionEvent.ACTION_HOVER_EXIT?4:1,
-                Math.round((event.getX()-offsetX)/scale),Math.round((event.getY()-offsetY)/scale),KeyInput.modifiers(event.getMetaState()));
+                Math.round((event.getX()-offsetX)/scale),Math.round((event.getY()-offsetY)/scale),KeyInput.modifiers(event.getMetaState()),event.getToolType(0));
             return true;
         }
         private boolean captured;

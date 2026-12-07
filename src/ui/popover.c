@@ -45,7 +45,7 @@ void ui_popover_layout(PopoverState *state,DialogState *focus,Bundle *b,int docu
         PopoverLayer *layer=&state->layers[i];int at=ui_node_find(b,layer->id);
         if(at<0) continue;
         int anchor=ui_node_find(b,b->node[at].popover_anchor);
-        if(anchor<0) bundle_fatal("popover %s has no anchor %s",layer->id,b->node[at].popover_anchor);
+        if(anchor<0 && !b->node[at].popover_point) bundle_fatal("popover %s has no anchor %s",layer->id,b->node[at].popover_anchor);
         int target=reveal && i==state->count-1 ? ui_dialog_focused(focus,b) : -1;
         if(target>=0 && !ui_node_contains(b,at,target)) target=-1;
         layer->maximum=bundle_layout_popover(b,at,anchor,&layer->scroll,document_scroll,target);
@@ -63,7 +63,8 @@ int ui_popover_hit(const PopoverState *state,const Bundle *b,int x,int y) {
     for(size_t i=state->count;i>0;i--) {
         int at=ui_node_find(b,state->layers[i-1].id);if(at<0) continue;
         const Node *n=&b->node[at];
-        if(n->w>0 && n->h>0 && x>=n->x && y>=n->y && x<n->x+n->w && y<n->y+n->h) return at;
+        if(n->w>0 && n->h>0 && x>=n->x && y>=n->y &&
+           (double)x<(double)n->x+n->w && (double)y<(double)n->y+n->h && ui_node_pointer_hit(b,at,x,y)>=0) return at;
     }
     return -1;
 }

@@ -24,6 +24,7 @@ declare module "ziran/host" {
 declare module "ziran/ui" {
   export { signal, Signal } from "ziran";
   export interface ClickEvent {clientX:number;clientY:number;button:number;detail:number;shiftKey:boolean;ctrlKey:boolean;altKey:boolean}
+  export interface PointerEvent extends ClickEvent {pointerType:string}
   export interface KeyEvent {key:string;shiftKey:boolean;ctrlKey:boolean;altKey:boolean}
   export function viewport(): {width:number; height:number};
   export function bounds(id:string): {x:number; y:number; width:number; height:number} | undefined;
@@ -50,19 +51,21 @@ declare namespace JSX {
       className?: string;
       style?: string;
       onClick?: (event:import("ziran/ui").ClickEvent) => void;
-      onPointerDown?: (event:import("ziran/ui").ClickEvent) => void;
-      onPointerMove?: (event:import("ziran/ui").ClickEvent) => void;
-      onPointerUp?: (event:import("ziran/ui").ClickEvent) => void;
-      onPointerCancel?: (event:import("ziran/ui").ClickEvent) => void;
+      onPointerDown?: (event:import("ziran/ui").PointerEvent) => void;
+      onPointerMove?: (event:import("ziran/ui").PointerEvent) => void;
+      onPointerUp?: (event:import("ziran/ui").PointerEvent) => void;
+      onPointerCancel?: (event:import("ziran/ui").PointerEvent) => void;
       onKeyDown?: (event:import("ziran/ui").KeyEvent) => boolean | void;
-      /** Optional UI-host frame callback; monotonic milliseconds, while rendered. */
-      onFrame?: (time:number) => void;
+      /** Monotonic milliseconds while rendered; false skips an unchanged frame. */
+      onFrame?: (time:number) => boolean | void;
       onCancel?: () => void;
       /** Close request from the controlled popover host (Escape or outside pointer). */
       onDismiss?: () => void;
       popover?: "manual";
       popoverOpen?: boolean;
       popoverAnchor?: string;
+      popoverX?: number;
+      popoverY?: number;
       popoverPlacement?: "bottom-start"|"bottom-end"|"top-start"|"top-end";
       when?: boolean;
       title?: string;

@@ -55,7 +55,7 @@ void driver_services(Driver *d, const char *target, const char *output,
   FILE *header = fopen(output, "wb");
   if (!header)
     zx_error("cannot write %s", output);
-  fputs("#include \"zx/runtime.h\"\n", header);
+  fputs("typedef struct ZxRuntime ZxRuntime;\n", header);
   ZxValue initializers = zx_array(d->runtime, NULL, 0),
           packages = zx_array(d->runtime, NULL, 0);
   FILE *sources = NULL, *java = NULL, *permissions = NULL;
@@ -83,6 +83,8 @@ void driver_services(Driver *d, const char *target, const char *output,
                 d->runtime, zx_utf8_bytes(d->runtime, bytes, length), 0),
             provider = get(d, descriptor, target),
             prepare = get(d, descriptor, "prepare");
+    if (zx_truth(get(d,descriptor,"ui")) && p->view<0)
+      zx_error("host service %s requires an application view",name);
     if (provider.type != ZX_OBJECT)
       zx_error("host service %s has no %s provider", name, target);
     char *initializer = text(d, prepare);

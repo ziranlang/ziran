@@ -12,8 +12,9 @@ export function frameHost(refresh:()=>void) {
     request=requestAnimationFrame(time=>{
       request=undefined;
       const snapshot=bindings.filter(rendered);
-      for(const {handler} of snapshot) handler(...(handler.arity===0?[]:[time]));
-      if(snapshot.length) refresh();
+      let changed=false;
+      for(const {handler} of snapshot) if(handler(...(handler.arity===0?[]:[time]))!==false) changed=true;
+      if(changed) refresh();else schedule();
     });
   };
   // CSS can reveal an element without an application event (for example hover).

@@ -15,7 +15,9 @@ the program heap.
 
 `modules/<name>/service.json` declares target-specific sources, native pkg-config
 packages, Android Java files/permissions, and a browser provider. The compiler
-selects providers by scanning service bindings in the linked image. Initializers
+selects providers by scanning service bindings in the linked image. A provider
+that calls the optional native UI host declares `"ui":true`; headless native
+and Android builds then reject the dependency with a direct diagnostic. Initializers
 take `(ZxRuntime *, void *platform)`; Android passes its JNI environment, while
 the native host passes NULL. Browser providers export `prepare()` returning
 `call(request)` and `dispose()`.

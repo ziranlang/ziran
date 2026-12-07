@@ -33,6 +33,7 @@ void zx_ui_click(int x, int y) {
   for (int i = zx_ui.bundle->scene.nbutton - 1; i >= 0; i--) {
     AppButton *b = &zx_ui.bundle->scene.button[i];
     if (x < b->x || y < b->y || x >= b->x + b->w || y >= b->y + b->h) continue;
+    if(zx_ui.bundle->style[zx_ui.bundle->node[b->arg].style_id].pointer_events) continue;
     if(!ui_dialog_allows(zx_ui.bundle,b->arg) || (popup>=0 && !ui_node_contains(zx_ui.bundle,popup,b->arg))) continue;
     if(b->kind==5 && !svg_hit(zx_ui.bundle,b->arg,x,y)) continue;
     if(zx_ui_node_flag(&zx_ui.bundle->node[b->arg],SEM_DISABLED) || zx_ui_node_flag(&zx_ui.bundle->node[b->arg],SEM_ARIA_DISABLED)) return;
@@ -86,10 +87,11 @@ static Node *pointer_capture(void) {
 static void pointer_call(Node *node,int kind,int x,int y) {
   if(!node || node->pointer_event[kind]==0xffff || zx_ui_node_flag(node,SEM_DISABLED) || zx_ui_node_flag(node,SEM_ARIA_DISABLED)) return;
   ZxValue handler=zx_ui.events.heap->items[node->pointer_event[kind]];
-  zx_event_call(zx_ui.runtime,handler,zx_click_event(zx_ui.runtime,x,y,1,platform_modifiers()));
+  zx_event_call(zx_ui.runtime,handler,zx_pointer_event(zx_ui.runtime,x,y,platform_modifiers(),zx_ui.pointer_type));
 }
 
-int zx_ui_pointer_down(int x,int y) {
+int zx_ui_pointer_down(int x,int y,const char *type) {
+  zx_ui.pointer_type=!strcmp(type,"touch")?"touch":!strcmp(type,"pen")?"pen":!strcmp(type,"mouse")?"mouse":"";
   zx_ui_popover_outside(x,y);
   int popup=ui_popover_hit(&zx_ui.popovers,zx_ui.bundle,x,y);
   zx_ui.pointer.x=x;zx_ui.pointer.y=y;zx_ui.pointer.valid=zx_ui.pointer.down=1;
@@ -98,6 +100,7 @@ int zx_ui_pointer_down(int x,int y) {
     if(x<b->x || y<b->y || x>=b->x+b->w || y>=b->y+b->h || !ui_dialog_allows(zx_ui.bundle,b->arg)) continue;
     if(popup>=0 && !ui_node_contains(zx_ui.bundle,popup,b->arg)) continue;
     Node *node=&zx_ui.bundle->node[b->arg];
+    if(zx_ui.bundle->style[node->style_id].pointer_events) continue;
     if(range_kind(node) && !zx_ui_node_flag(node,SEM_DISABLED) && !zx_ui_node_flag(node,SEM_ARIA_DISABLED)) {
       free(zx_ui.pointer.capture);zx_ui.pointer.capture=strdup(zx_ui_node_string(node,SEM_ID));
       ui_dialog_focus(&zx_ui.dialogs,zx_ui.bundle,b->arg,0);zx_ui_input_focus(-1);

@@ -1,5 +1,5 @@
 /* Frame callbacks belong to the optional UI host, without ZX instructions or
- * builtins. One snapshot dispatches before one reactive update per frame. */
+ * builtins. One snapshot dispatches before at most one reactive update per frame. */
 #include "frames.h"
 #include "events.h"
 #include "../ui/tree.h"
@@ -31,8 +31,12 @@ int zx_frames_call(const ZxUiFrames *frames,const Bundle *b,ZxRuntime *r,ZxValue
     for(size_t i=0;i<frames->count;i++) if(rendered(b,frames->items[i].node))
         zx_set(r,callbacks,zx_number((double)callbacks.heap->length),events.heap->items[frames->items[i].event]);
     size_t count=callbacks.heap->length;
-    for(size_t i=0;i<count;i++) zx_event_call(r,callbacks.heap->items[i],zx_number(time));
-    r->roots=roots.parent;return count!=0;
+    int changed=0;
+    for(size_t i=0;i<count;i++) {
+        ZxValue result=zx_event_call(r,callbacks.heap->items[i],zx_number(time));
+        if(result.type!=ZX_BOOLEAN || result.number) changed=1;
+    }
+    r->roots=roots.parent;return changed;
 }
 double zx_frame_clock(void) {
     struct timespec time;

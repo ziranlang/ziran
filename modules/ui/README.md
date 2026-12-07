@@ -7,8 +7,10 @@ do not import or link a UI host.
 `frame` handler for an element's `onFrame`. Time starts at its first callback.
 Frames run while that element is rendered; `when` removal or `display:none` on
 an ancestor stops scheduling. On reappearance, elapsed time includes the gap.
-All active callbacks run before a single reactive update. This lives in the
-optional UI host and adds no instructions, builtins or timer service to ZX.
+All active callbacks run before at most one reactive update. Returning `false`
+marks an unchanged callback; if every callback does so, the host schedules the
+next frame without rebuilding or repainting the UI. Returning void or true
+requests the normal update. This lives in the optional UI host and adds no instructions, builtins or timer service to ZX.
 
 ```tsx
 const clock=animationClock();
@@ -90,3 +92,27 @@ request. The browser uses `showPopover`/`hidePopover`; native uses its top layer
 These host attributes are explicit framework controls. HTML automatic/hint
 popovers, `popovertarget` and the imperative HTML popover API are not implemented
 by the native engine. This component does not claim full HTML popover coverage.
+
+
+`dragGesture` in `ui/drag` tracks one captured primary pointer. Connect its
+`start(id, event)`, `move`, `release`, `cancel` and `click(id, event)` handlers to
+an ordinary control, and render an `onFrame={drag.frame}` element only while
+`drag.active.value` is nonempty. Read `moving` and `point` for a floating face.
+Callbacks separate `tap(id)`, `move(id, point)` and `drop(id, point)`; applications
+own target hit testing, persistence and cancellation on screen changes.
+
+Unchanged hold and stationary-drag frames skip rendering. Mouse and pen
+gestures lift after six pixels. Touch gestures pan until a
+stationary 600-millisecond hold lifts them. An optional `edge()` viewport range
+adds document autoscroll after 150 milliseconds within 48 pixels of an edge.
+This component imports the optional `scroll` provider; it adds no core opcode.
+`PointerEvent.pointerType` is `mouse`, `touch`, `pen` or an empty unknown type.
+Keyboard and accessibility clicks have detail zero; ordinary pointer clicks do
+not repeat the release action.
+
+A `Popover` can take `position={()=>({x,y})}` instead of an anchor. Coordinates
+are viewport pixels; both must be finite signed 32-bit values, truncated toward
+zero. Positioned surfaces follow the point and are clipped by the viewport.
+`width` also accepts a binding. Use `pointer-events:none` on a drag preview to
+let input reach the controls underneath. Native CSS inherits this property;
+children can restore `auto`, while keyboard activation remains available.

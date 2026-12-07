@@ -36,6 +36,7 @@ typedef struct {
   DialogState dialogs;
   PopoverState popovers;
   UiPointer pointer;
+  const char *pointer_type;
 
   int scroll_y, scroll_max, viewport_w, viewport_h, reveal_focus;
   char *document_id;

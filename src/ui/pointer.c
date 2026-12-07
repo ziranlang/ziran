@@ -9,11 +9,13 @@ int ui_pointer_hit(const Bundle *b,int x,int y) {
     for(int i=0;i<b->nnode;i++) {
         const Node *n=&b->node[i];
         if(n->popover_order>order && ui_dialog_allows(b,i) && n->w>0 && n->h>0 &&
-           x>=n->x && y>=n->y && x<n->x+n->w && y<n->y+n->h) {popup=i;order=n->popover_order;}
+           x>=n->x && y>=n->y && (double)x<(double)n->x+n->w && (double)y<(double)n->y+n->h &&
+           ui_node_pointer_hit(b,i,x,y)>=0) {popup=i;order=n->popover_order;}
     }
     for(int i=b->nnode-1;i>=0;i--) {
         const Node *n=&b->node[i];
-        if(ui_dialog_allows(b,i) && (popup<0 || ui_node_contains(b,popup,i)) && x>=n->x && y>=n->y && x<n->x+n->w && y<n->y+n->h) return i;
+        if(!b->style[n->style_id].pointer_events && ui_dialog_allows(b,i) && (popup<0 || ui_node_contains(b,popup,i)) &&
+           x>=n->x && y>=n->y && (double)x<(double)n->x+n->w && (double)y<(double)n->y+n->h) return i;
     }
     return -1;
 }

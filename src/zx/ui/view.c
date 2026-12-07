@@ -80,13 +80,17 @@ void zx_ui_update(void) {
   platform_redraw(&zx_ui.bundle->scene);
 }
 
+int zx_ui_scroll_by(ZxRuntime *r,int pixels) {
+  if(r!=zx_ui.runtime || !zx_ui.bundle) return 0;
+  double next=(double)zx_ui.scroll_y+pixels;
+  zx_ui.scroll_y=next<0?0:next>zx_ui.scroll_max?zx_ui.scroll_max:(int)next;
+  return 1;
+}
 void zx_ui_scroll(int pixels) {
-  if (select_scroll(&zx_ui.dropdown,pixels)) {zx_ui_update();return;}
-  if (ui_popover_scroll(&zx_ui.popovers,zx_ui.bundle,zx_ui.pointer.x,zx_ui.pointer.y,pixels)) {zx_ui_update();return;}
-  if (ui_dialog_scroll(&zx_ui.dialogs,pixels)) {zx_ui_update();return;}
-  double next = (double)zx_ui.scroll_y+pixels;
-  zx_ui.scroll_y = next < 0 ? 0 : next > zx_ui.scroll_max ? zx_ui.scroll_max : (int)next;
-  zx_ui_update();
+  if(select_scroll(&zx_ui.dropdown,pixels) ||
+      ui_popover_scroll(&zx_ui.popovers,zx_ui.bundle,zx_ui.pointer.x,zx_ui.pointer.y,pixels) ||
+      ui_dialog_scroll(&zx_ui.dialogs,pixels)) {zx_ui_update();return;}
+  if(zx_ui_scroll_by(zx_ui.runtime,pixels)) zx_ui_update();
 }
 
 void zx_ui_resize(int width, int height) {

@@ -1,0 +1,7 @@
+{
+  "ui": true,
+  "prepare": "zx_scroll_prepare",
+  "native": {"sources": ["host.c"]},
+  "android": {"sources": ["host.c"]},
+  "web": "web.ts"
+}

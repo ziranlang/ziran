@@ -36,3 +36,14 @@ static int visible(const Bundle *b,int root,int index,int accessible) {
 }
 int ui_node_visible(const Bundle *b,int root,int index) {return visible(b,root,index,1);}
 int ui_node_rendered(const Bundle *b,int root,int index) {return visible(b,root,index,0);}
+
+/* Hit descendants before the surface itself. pointer-events is inherited, but
+ * a child may explicitly restore auto inside a non-interactive parent. */
+int ui_node_pointer_hit(const Bundle *b,int root,int x,int y) {
+    const Node *n=&b->node[root];
+    for(int i=n->nkids-1;i>=0;i--) {
+        int hit=ui_node_pointer_hit(b,n->kids[i],x,y);if(hit>=0) return hit;
+    }
+    return !b->style[n->style_id].pointer_events && n->w>0 && n->h>0 &&
+        x>=n->x && y>=n->y && (double)x<(double)n->x+n->w && (double)y<(double)n->y+n->h?root:-1;
+}

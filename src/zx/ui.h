@@ -6,7 +6,7 @@ void zx_ui_update(void);
 int zx_ui_frames_pending(void);
 int zx_ui_frame(double time);
 void zx_ui_click(int x, int y);
-int zx_ui_pointer_down(int x,int y);
+int zx_ui_pointer_down(int x,int y,const char *type);
 void zx_ui_pointer_move(int x,int y);
 void zx_ui_pointer_up(int x,int y,int cancelled);
 void zx_ui_pointer_leave(void);
@@ -17,6 +17,8 @@ void zx_ui_key(unsigned long key,const char *text);
 int zx_ui_key_event(unsigned long key,const char *text);
 int zx_ui_dismiss(void);
 void zx_ui_scroll(int pixels);
+/* Apply scroll state during a handler; the host refreshes after dispatch. */
+int zx_ui_scroll_by(ZxRuntime *,int pixels);
 void zx_ui_resize(int width, int height);
 const char *zx_ui_focused_input(void);
 const char *zx_ui_input_tag(void);

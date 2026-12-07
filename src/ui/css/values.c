@@ -386,6 +386,11 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     } else if(!strcasecmp(p,"accent-color")) {
         u32 color;if(!parse_color_value(v,&color)) goto bad;
         style->accent=color;style->flags|=STYLE_ACCENT;
+    } else if(!strcasecmp(p,"pointer-events")) {
+        if(!strcasecmp(v,"auto") || !strcasecmp(v,"initial")) style->pointer_events=0;
+        else if(!strcasecmp(v,"none")) style->pointer_events=1;
+        else if(!strcasecmp(v,"inherit") || !strcasecmp(v,"unset")) style->pointer_events=2;
+        else goto bad;
     } else if(strcasecmp(p,"cursor")==0) {
         if(!strcmp(v,"auto") || !strcmp(v,"default")) style->cursor=CURSOR_AUTO;
         else if(!strcmp(v,"pointer")) style->cursor=CURSOR_POINTER;

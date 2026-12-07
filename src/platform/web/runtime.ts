@@ -6,6 +6,7 @@ import { frameHost, type FrameBinding } from "./frames.ts";
 export class Runtime {
   program: ZxProgram;
   globals: any[][];
+  private numbers=new WeakMap<number[],number>();
   depth = 0;
   initialized = false;
   builtins: any[] = [];
@@ -30,6 +31,12 @@ export class Runtime {
       callService?: Runtime["callService"] } = {},
   ) {
     this.program = program;
+    // Decode immutable numeric instructions once, outside the execution loop.
+    const bits=new DataView(new ArrayBuffer(8));
+    for(const fn of program.functions) for(const code of fn.code) if(code[0]===OP.NUMBER) {
+      bits.setUint32(0,code[2],true);bits.setUint32(4,code[3],true);
+      this.numbers.set(code,bits.getFloat64(0,true));
+    }
     this.callService = host.callService;
     this.globals = program.modules.map((m) => Array(m.slots));
     this.depth = 0;
@@ -232,33 +239,30 @@ export class Runtime {
     };
     try {
       for (let pc = 0; pc < fn.code.length; pc++) {
-        const [op, ...a] = fn.code[pc];
+        const a = fn.code[pc],op=a[0];
         switch (op) {
           case OP.UNDEFINED:
-            write(a[0], undefined);
+            write(a[1], undefined);
             break;
           case OP.NULL:
-            write(a[0], null);
+            write(a[1], null);
             break;
           case OP.NUMBER: {
-            const v = new DataView(new ArrayBuffer(8));
-            v.setUint32(0, a[1], true);
-            v.setUint32(4, a[2], true);
-            write(a[0], v.getFloat64(0, true));
+            write(a[1], this.numbers.get(a));
             break;
           }
           case OP.BOOLEAN:
-            write(a[0], !!a[1]);
+            write(a[1], !!a[2]);
             break;
           case OP.STRING:
-            if (a[1] >= this.program.strings.length)
+            if (a[2] >= this.program.strings.length)
               throw Error("bad string reference");
-            write(a[0], this.program.strings[a[1]]);
+            write(a[1], this.program.strings[a[2]]);
             break;
           case OP.SERVICE: {
-            const name = this.program.strings[a[1]];
+            const name = this.program.strings[a[2]];
             if (typeof name !== "string" || !/^[a-z][a-z0-9-]{0,62}$/.test(name)) throw Error("invalid service reference");
-            write(a[0], (...args) => {
+            write(a[1], (...args) => {
               if (args.length !== 1 || typeof args[0] !== "string") throw Error("service requires one string request");
               const result = this.callService?.(name, args[0]);
               if (result !== undefined && typeof result !== "string") throw Error("service returned a non-string response");
@@ -267,102 +271,102 @@ export class Runtime {
             break;
           }
           case OP.MOVE:
-            write(a[0], read(a[1]));
+            write(a[1], read(a[2]));
             break;
           case OP.RESOURCE: {
-            const resource = this.program.resources?.[a[1]];
+            const resource = this.program.resources?.[a[2]];
             if (!resource) throw Error("invalid resource reference");
-            write(a[0], this.resources[a[1]] ??= {__ziranResource:a[1],mime:resource.mime});
+            write(a[1], this.resources[a[2]] ??= {__ziranResource:a[2],mime:resource.mime});
             break;
           }
           case OP.LOCAL_GET:
-            if (!locals[a[1]]) throw Error("bad local");
-            write(a[0], locals[a[1]].value);
+            if (!locals[a[2]]) throw Error("bad local");
+            write(a[1], locals[a[2]].value);
             break;
           case OP.LOCAL_NEW:
-            if (!locals[a[0]]) throw Error("bad local");
-            locals[a[0]] = { value: read(a[1]) };
+            if (!locals[a[1]]) throw Error("bad local");
+            locals[a[1]] = { value: read(a[2]) };
             break;
           case OP.LOCAL_SET:
-            if (!locals[a[0]]) throw Error("bad local");
-            locals[a[0]].value = read(a[1]);
+            if (!locals[a[1]]) throw Error("bad local");
+            locals[a[1]].value = read(a[2]);
             break;
           case OP.GLOBAL_GET:
-            write(a[0], global(a[1], a[2])[a[2]]);
+            write(a[1], global(a[2], a[3])[a[3]]);
             break;
           case OP.GLOBAL_SET:
-            global(a[0], a[1])[a[1]] = read(a[2]);
+            global(a[1], a[2])[a[2]] = read(a[3]);
             break;
           case OP.CAPTURE_GET:
-            if (!captures[a[1]]) throw Error("bad capture");
-            write(a[0], captures[a[1]].value);
+            if (!captures[a[2]]) throw Error("bad capture");
+            write(a[1], captures[a[2]].value);
             break;
           case OP.CAPTURE_SET:
-            if (!captures[a[0]]) throw Error("bad capture");
-            captures[a[0]].value = read(a[1]);
+            if (!captures[a[1]]) throw Error("bad capture");
+            captures[a[1]].value = read(a[2]);
             break;
           case OP.CELL_LOCAL:
-            if (!locals[a[1]]) throw Error("bad local capture");
-            write(a[0], locals[a[1]]);
+            if (!locals[a[2]]) throw Error("bad local capture");
+            write(a[1], locals[a[2]]);
             break;
           case OP.CELL_CAPTURE:
-            if (!captures[a[1]]) throw Error("bad capture");
-            write(a[0], captures[a[1]]);
+            if (!captures[a[2]]) throw Error("bad capture");
+            write(a[1], captures[a[2]]);
             break;
           case OP.BINARY:
-            write(a[0], binary(a[1], read(a[2]), read(a[3])));
+            write(a[1], binary(a[2], read(a[3]), read(a[4])));
             break;
           case OP.UNARY: {
-            const value = read(a[2]);
-            if (a[1] === 0) write(a[0], !value);
+            const value = read(a[3]);
+            if (a[2] === 0) write(a[1], !value);
             else {
               if (typeof value !== "number")
                 throw Error("numeric unary operator requires a number");
-            write(a[0], a[1] === 1 ? -value : a[1] === 3 ? ~value : value);
+            write(a[1], a[2] === 1 ? -value : a[2] === 3 ? ~value : value);
             }
             break;
           }
           case OP.JUMP:
-            pc = a[0] - 1;
+            pc = a[1] - 1;
             break;
           case OP.BRANCH:
-            if (!read(a[0])) pc = a[1] - 1;
+            if (!read(a[1])) pc = a[2] - 1;
             break;
           case OP.RETURN:
-            return read(a[0]);
+            return read(a[1]);
           case OP.CALL: {
-            const callee = read(a[1]);
+            const callee = read(a[2]);
             if (typeof callee !== "function")
               throw Error("value is not callable");
-            write(a[0], callee(...a.slice(2).map(read)));
+            write(a[1], callee(...a.slice(3).map(read)));
             break;
           }
           case OP.CLOSURE:
-            write(a[0], this.closure(a[1], a.slice(2).map(read)));
+            write(a[1], this.closure(a[2], a.slice(3).map(read)));
             break;
           case OP.BUILTIN:
-            write(a[0], this.builtin(a[1]));
+            write(a[1], this.builtin(a[2]));
             break;
           case OP.ARRAY:
-            write(a[0], a.slice(1).map(read));
+            write(a[1], a.slice(2).map(read));
             break;
           case OP.OBJECT: {
             const obj = Object.create(null);
-            for (let i = 1; i < a.length; i += 2)
+            for (let i = 2; i < a.length; i += 2)
               obj[this.program.strings[a[i]]] = read(a[i + 1]);
-            write(a[0], obj);
+            write(a[1], obj);
             break;
           }
           case OP.GET: {
-            const obj = read(a[1]),
-              key = read(a[2]);
+            const obj = read(a[2]),
+              key = read(a[3]);
             checkProperty(obj, key);
-            write(a[0], obj[key]);
+            write(a[1], obj[key]);
             break;
           }
           case OP.SET: {
-            const obj = read(a[0]),
-              key = read(a[1]);
+            const obj = read(a[1]),
+              key = read(a[2]);
             checkProperty(obj, key);
             if (typeof obj === "string")
               throw Error("property assignment requires an object");
@@ -370,16 +374,16 @@ export class Runtime {
               throw Error("assigning array length is unsupported");
             if (Array.isArray(obj) && key > obj.length)
               throw Error("sparse arrays are unsupported");
-            obj[key] = read(a[2]);
+            obj[key] = read(a[3]);
             break;
           }
           case OP.METHOD:
             write(
-              a[0],
+              a[1],
               method(
-                read(a[1]),
-                this.program.strings[a[2]],
-                a.slice(3).map(read),
+                read(a[2]),
+                this.program.strings[a[3]],
+                a.slice(4).map(read),
               ),
             );
             break;
@@ -641,7 +645,7 @@ export function mount(runtime, container = document.body) {
     if(props.popover!==undefined) {
       const placement=evaluate(props.popoverPlacement);
       if(!["top-start","top-end","bottom-start","bottom-end"].includes(placement)) throw Error("invalid popover placement");
-      wantedPopovers.push({element:element as HTMLElement,anchor:evaluate(props.popoverAnchor),placement});
+      wantedPopovers.push({element:element as HTMLElement,anchor:evaluate(props.popoverAnchor),placement,x:evaluate(props.popoverX),y:evaluate(props.popoverY)});
     }
     let style = value.tag === "img" ? "width:100px;height:60px;" : "";
     let inlineStyle="";
@@ -669,7 +673,7 @@ export function mount(runtime, container = document.body) {
       if (!(name in props)) { element.removeEventListener(name.slice(2).toLowerCase(), registered.listener); listeners.delete(name); }
     dismissals.delete(element as HTMLElement);
     for (const [name, raw] of Object.entries(props)) {
-      if (["when","children","w","h","key","popoverOpen","popoverAnchor","popoverPlacement"].includes(name)) continue;
+      if (["when","children","w","h","key","popoverOpen","popoverAnchor","popoverPlacement","popoverX","popoverY"].includes(name)) continue;
       if (value.tag === "dialog" && name === "open") continue;
       if (value.tag === "img" && ["src","srcX","srcY","srcWidth","srcHeight","imageColor","alt"].includes(name)) continue;
       if(name==="onFrame") {
@@ -697,15 +701,17 @@ export function mount(runtime, container = document.body) {
               registered.current(input.type==="checkbox" || input.type==="radio"?input.checked:input.value);
             }
             else if(name==="onClick" || name.startsWith("onPointer")) {
+              if(name.startsWith("onPointer") && !(event as PointerEvent).isPrimary) return;
               if(name==="onPointerDown") {
                 const down=event as PointerEvent;
+                if(down.button!==0 || !down.isPrimary) return;
                 element.setPointerCapture(down.pointerId);
                 if(element instanceof HTMLElement) element.focus({preventScroll:true});
                 event.preventDefault();
               }
               const pointer=event as MouseEvent;
               registered.current(...(registered.current.arity===0 ? [] : [{clientX:pointer.clientX,clientY:pointer.clientY,button:pointer.button,detail:pointer.detail,
-                shiftKey:pointer.shiftKey,ctrlKey:pointer.ctrlKey,altKey:pointer.altKey}]));
+                shiftKey:pointer.shiftKey,ctrlKey:pointer.ctrlKey,altKey:pointer.altKey,pointerType:(event as PointerEvent).pointerType}]));
             } else if(name==="onKeyDown") {
               const key=event as KeyboardEvent;
               const handled=registered.current(...(registered.current.arity===0 ? [] : [{key:key.key,shiftKey:key.shiftKey,ctrlKey:key.ctrlKey,altKey:key.altKey}]));

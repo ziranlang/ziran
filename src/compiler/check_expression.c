@@ -302,6 +302,7 @@ static Type *jsx(Check *c, Node *n) {
       } else {
         Node type = {.kind = N_TYPE_NAME,
                      .text = !strcmp(p->text, "onKeyDown") ? "KeyEvent"
+                           : !strncmp(p->text,"onPointer",9) ? "PointerEvent"
                                                            : "ClickEvent",
                      .source = p->source,
                      .start = p->start};

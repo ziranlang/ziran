@@ -1,5 +1,5 @@
 export interface PopoverSurface {
-  element:HTMLElement; anchor:string; placement:string;
+  element:HTMLElement; anchor:string; placement:string; x?:number;y?:number;
 }
 // Manual HTML popovers give controlled components a real browser top layer.
 // Placement and close requests follow the same policy as the native host.
@@ -21,13 +21,17 @@ export function popoverHost(dismiss:(element:HTMLElement)=>void) {
     if(event.key!=="Escape" || !current) return;
     event.preventDefault();event.stopImmediatePropagation();dismiss(current.element);
   },true);
-  function place({element,anchor,placement}:PopoverSurface) {
+  function place({element,anchor,placement,x,y}:PopoverSurface) {
     const target=document.getElementById(anchor);
-    if(!target) throw Error(`popover ${element.id} has no anchor ${anchor}`);
-    const a=target.getBoundingClientRect(),vw=window.innerWidth,vh=window.innerHeight;
+    const positioned=x!==undefined || y!==undefined;
+    if(positioned && (!Number.isFinite(x) || !Number.isFinite(y) || x < -2147483648 || x > 2147483647 || y < -2147483648 || y > 2147483647)) throw Error("popover coordinates require two finite pixel values");
+    if(!positioned && !target) throw Error(`popover ${element.id} has no anchor ${anchor}`);
+    const vw=window.innerWidth,vh=window.innerHeight;
     const style=element.style,margin=vw>16?8:0;
     style.position="fixed";style.inset="auto";style.margin="0";
     style.maxWidth=`${Math.max(1,vw-margin*2)}px`;style.maxHeight=`${vh}px`;style.overflow="auto";
+    if(positioned) {style.left=`${Math.trunc(x)}px`;style.top=`${Math.trunc(y)}px`;return;}
+    const a=target.getBoundingClientRect();
     const rect=element.getBoundingClientRect(),above=a.top-4,below=vh-a.bottom-4;
     let up=placement.startsWith("top");
     if(rect.height>(up?above:below) && (up?below:above)>(up?above:below)) up=!up;

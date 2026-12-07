@@ -2,6 +2,8 @@
 #include "../styles.h"
 #include "../../ui/svg.h"
 #include <stdlib.h>
+#include <math.h>
+#include <limits.h>
 #include <string.h>
 
 static void build(ZxValue value,Node *parent,int depth,const CssNode *css_parent);
@@ -136,6 +138,13 @@ static void build_inner(ZxValue *root, Node *parent, int depth, const CssNode *c
   if(node->popover_open) {
     if(popover.type==ZX_VOID) zx_error("popoverOpen requires popover=manual");
     node->popover_anchor=zx_ui_text_value(zx_ui_get(props,"popoverAnchor"));
+    ZxValue x=zx_ui_evaluate(zx_ui_get(props,"popoverX")),y=zx_ui_evaluate(zx_ui_get(props,"popoverY"));
+    if(x.type!=ZX_VOID || y.type!=ZX_VOID) {
+      if(x.type!=ZX_NUMBER || y.type!=ZX_NUMBER || !isfinite(x.number) || !isfinite(y.number) ||
+         x.number<INT_MIN || x.number>INT_MAX || y.number<INT_MIN || y.number>INT_MAX)
+        zx_error("popover coordinates require two finite pixel values");
+      node->popover_point=1;node->popover_x=(int)x.number;node->popover_y=(int)y.number;
+    }
     char *placement=zx_ui_text_value(zx_ui_get(props,"popoverPlacement"));
     if(strcmp(placement,"bottom-start") && strcmp(placement,"bottom-end") &&
        strcmp(placement,"top-start") && strcmp(placement,"top-end")) zx_error("invalid popover placement");

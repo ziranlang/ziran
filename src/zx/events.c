@@ -16,6 +16,12 @@ ZxValue zx_click_event(ZxRuntime *r,int x,int y,int detail,unsigned modifiers) {
         zx_boolean(modifiers&PlatformShift),zx_boolean(modifiers&PlatformControl),zx_boolean(modifiers&PlatformAlt)};
     return event(r,names,values,7);
 }
+ZxValue zx_pointer_event(ZxRuntime *r,int x,int y,unsigned modifiers,const char *type) {
+    const char *names[]={"clientX","clientY","button","detail","shiftKey","ctrlKey","altKey","pointerType"};
+    ZxValue values[]={zx_number(x),zx_number(y),zx_number(0),zx_number(0),
+        zx_boolean(modifiers&PlatformShift),zx_boolean(modifiers&PlatformControl),zx_boolean(modifiers&PlatformAlt),zx_utf8(r,type)};
+    return event(r,names,values,8);
+}
 ZxValue zx_key_event(ZxRuntime *r,unsigned long key,const char *text,unsigned modifiers) {
     const char *name=text?text:"";
     switch(key) {

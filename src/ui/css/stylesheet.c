@@ -422,6 +422,7 @@ void css_compute(const CssNode *node,Style *style) {
     if(css_cache_get(node,style)) return;
     collect_vars();scoped_variables(node);
     memset(style,0,sizeof *style);
+    style->pointer_events=2;
     if(node->parent && node->parent->computed) {
         const Style *parent=node->parent->computed;
         style->flags=parent->flags&(STYLE_LINE_HEIGHT|STYLE_LETTER_SPACING|STYLE_TEXT_ALIGN);
@@ -433,11 +434,15 @@ void css_compute(const CssNode *node,Style *style) {
         for(int i=0;i<count;i++) css_declarations(rules[matches[i].rule].decls,style,rules[matches[i].rule].selector,important);
         if(node->inline_style) css_declarations(node->inline_style,style,"inline style",important);
     }
+    if(style->pointer_events==2)
+        style->pointer_events=node->parent && node->parent->computed?node->parent->computed->pointer_events:0;
     css_cache_put(style);
 }
 
 void css_apply_inline(const char *text, Style *style) {
     collect_vars();
     for(int important=0;important<=1;important++) variables(text,important);
+    unsigned char inherited=style->pointer_events;
     for(int important=0;important<=1;important++) css_declarations(text,style,"inline style",important);
+    if(style->pointer_events==2) style->pointer_events=inherited;
 }

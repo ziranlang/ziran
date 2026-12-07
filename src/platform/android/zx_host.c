@@ -121,9 +121,9 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStop(JNIEnv *env, job
     (*env)->DeleteGlobalRef(env, activity_class);
     activity = activity_class = NULL;
 }
-JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_nativePointer(JNIEnv *env,jobject self,jint kind,jint x,jint y,jint modifiers) {
+JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_nativePointer(JNIEnv *env,jobject self,jint kind,jint x,jint y,jint modifiers,jint tool) {
     (void)self;jni=env;input_modifiers=(unsigned)modifiers;
-    if(kind==0) return zx_ui_pointer_down(x,y)?JNI_TRUE:JNI_FALSE;
+    if(kind==0) return zx_ui_pointer_down(x,y,tool==1?"touch":(tool==2 || tool==4)?"pen":tool==3?"mouse":"")?JNI_TRUE:JNI_FALSE;
     if(kind==1) zx_ui_pointer_move(x,y);
     else if(kind==2 || kind==3) zx_ui_pointer_up(x,y,kind==3);
     else if(kind==4) zx_ui_pointer_leave();

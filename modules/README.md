@@ -18,12 +18,13 @@ host.
 | `icons/` | All 62 Kryon UI icons, original lossless sheet and stable IDs |
 | `json/` | Own-field object copying, raw object members, recursive merging and RFC 7396 merge patch |
 | `mui/` | Optional Material UI theme: configurable palettes and typography, spacing, density, selection controls, progress, accordions, keyboard tabs/menus, surfaces and elevation |
+| `scroll/` | Optional immediate integer-pixel document scrolling during UI handlers |
 | `storage/` | Namespaced documents and immutable account/server scopes |
 | `sync/` | Optional outbox with sequence acknowledgements and complete-download inbox staging |
 | `statistics/` | Bounded sample windows, integer hundredths and circular-series cuts |
 | `text/` | ASCII trimming, case comparison, integer parsing, UTF-8 codecs and balanced concatenation |
 | `time/` | Gregorian arithmetic, month grids, clocks, local wall-time conversion and UTC/RFC 3339 codecs |
-| `ui/` | Optional controlled dialogs and anchored popovers, fixed-height virtual lists, visible-row calculations and numbered grids |
+| `ui/` | Optional controlled dialogs, anchored/positioned popovers and captured drag gestures, fixed-height virtual lists, visible-row calculations and numbered grids |
 | `records/` | Immutable-array helpers and stable lexicographic ordering |
 | `counter/`, `math/` | Example reusable components and functions |
 

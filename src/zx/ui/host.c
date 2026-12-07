@@ -118,7 +118,7 @@ int zx_ui_run(ZxRuntime *r) {
     if (event & PlatformExpose) platform_redraw(&zx_ui.bundle->scene);
     if (event & PlatformKey) zx_ui_key(key,platform_text_input());
     if (event & PlatformScroll) zx_ui_scroll(y);
-    if (event & PlatformClick && !zx_ui_pointer_down(x,y)) zx_ui_click(x,y);
+    if (event & PlatformClick && !zx_ui_pointer_down(x,y,"mouse")) zx_ui_click(x,y);
     if (event & PlatformMove) zx_ui_pointer_move(x,y);
     if (event & PlatformRelease) zx_ui_pointer_up(x,y,0);
     if (event & PlatformLeave) zx_ui_pointer_leave();

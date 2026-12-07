@@ -61,6 +61,8 @@ static Type *core_type(Frontend *f, const char *name, Type *argument) {
       property(f, t, numbers[i], frontend_primitive(f, ZX_NUMBER), 0);
     for (int i = 0; booleans[i]; i++)
       property(f, t, booleans[i], frontend_primitive(f, ZX_BOOLEAN), 0);
+    if (!strcmp(name, "PointerEvent"))
+      property(f,t,"pointerType",frontend_primitive(f,ZX_STRING),0);
     if (!strcmp(name, "KeyEvent"))
       property(f, t, "key", frontend_primitive(f, ZX_STRING), 0);
   }

@@ -596,7 +596,7 @@ export function mount(runtime, container = document.body) {
     const props = value.props, attributes = new Set<string>(),svg=svgTags.has(value.tag);
     let style = value.tag === "img" ? "width:100px;height:60px;" : "";
     const cssNames = {bg:"background",padding:"padding",margin:"margin",width:"width",height:"height",gap:"gap",color:"color"};
-    const css = new Set(["font-size","display","flex-direction","justify-content","align-items","flex-grow","border-radius","border","border-color","font-weight","font-style","font-family"]);
+    const css = new Set(["font-size","display","flex-direction","justify-content","align-items","flex-grow","border-radius","border","border-color","font-weight","font-style","font-family","min-width","max-width","flex-shrink","cursor","outline","outline-offset"]);
     let listeners = handlers.get(element);
     if (!listeners) {
       listeners = new Map(); handlers.set(element,listeners);
@@ -629,7 +629,13 @@ export function mount(runtime, container = document.body) {
             if (name === "onCancel") event.preventDefault();
             if (name === "onInput" && (composing.has(element) || (event as InputEvent).isComposing)) return;
             if (name === "onInput" || name === "onChange") registered.current((element as HTMLInputElement).value);
-            else if(name==="onClick") {
+            else if(name==="onClick" || name.startsWith("onPointer")) {
+              if(name==="onPointerDown") {
+                const down=event as PointerEvent;
+                element.setPointerCapture(down.pointerId);
+                if(element instanceof HTMLElement) element.focus({preventScroll:true});
+                event.preventDefault();
+              }
               const pointer=event as MouseEvent;
               registered.current(...(registered.current.arity===0 ? [] : [{clientX:pointer.clientX,clientY:pointer.clientY,button:pointer.button,detail:pointer.detail,
                 shiftKey:pointer.shiftKey,ctrlKey:pointer.ctrlKey,altKey:pointer.altKey}]));
@@ -651,7 +657,7 @@ export function mount(runtime, container = document.body) {
       const v = evaluate(raw);
       if (v === undefined || v === null) continue;
       if (name === "style") style += v + ";";
-      else if ((!svg || !["width","height"].includes(name)) && (name in cssNames || css.has(name))) style += `${cssNames[name] ?? name}:${typeof v === "number" && !["flex-grow","font-weight"].includes(name) ? `${v}px` : String(v)};`;
+      else if ((!svg || !["width","height"].includes(name)) && (name in cssNames || css.has(name))) style += `${cssNames[name] ?? name}:${typeof v === "number" && !["flex-grow","flex-shrink","font-weight"].includes(name) ? `${v}px` : String(v)};`;
       else if (name === "value") {
         if (value.tag === "select") continue;
         if (value.tag === "option") {element.setAttribute("value",String(v));attributes.add("value");continue;}

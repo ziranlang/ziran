@@ -116,7 +116,20 @@ The optional browser adapter creates DOM elements.
 Headless modules import neither adapter.
 
 CSS and text imports embed resource constants during compilation. Stylesheets
-are delivered to the optional UI host. Persistent scalar calls go through host
+are delivered to the optional UI host. The native engine in `src/ui/css` groups
+stylesheet parsing/cascade, selector matching and declaration values separately.
+The optional `modules/material/theme.css` supplies app-independent theme tokens
+and interaction styles; pointer state and capture live in `src/ui/pointer` and
+the UI adapter. None of these belong to headless ZX execution.
+Native stylesheets are parsed once, with a bounded computed-style cache keyed
+by exact selector ancestry and interaction state. The X11 host retains an
+offscreen frame and repaints changed bounds, preserving unchanged icon pixels
+during column resizing; expose events present the retained frame. The browser
+image host likewise skips unchanged canvas crops. Native scene construction
+still evaluates the complete view on updates; incremental reactive evaluation
+is not implemented. The opt-in `bench/habits/resize.py` measures actual native
+input-to-observed-divider latency on Alpha separately from startup benchmarks.
+Persistent scalar calls go through host
 callbacks; `src/platform/posix/zx_data.c` connects the native UI to the shared
 SQLite store, and the browser host uses local storage. These dependencies stay
 outside core execution.

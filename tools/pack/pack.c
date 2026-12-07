@@ -7,7 +7,7 @@
 #include <strings.h>
 
 #include "bundle_format.h"
-#include "css.h"
+#include "ui/css/css.h"
 #include "dump.h"
 #include "elements.h"
 #include <errno.h>
@@ -2078,6 +2078,8 @@ static void put_style(const Style *s) {
     if (s->flags & STYLE_BORDER_COLOR) put32(s->border_color);
     if (s->flags & STYLE_FONT) put8(s->font);
     if (s->flags & STYLE_WEIGHT) put8(s->weight);
+    if((s->flags & (STYLE_MIN_WIDTH|STYLE_MAX_WIDTH|STYLE_CURSOR|STYLE_SHRINK|STYLE_OUTLINE|STYLE_OUTLINE_OFFSET)) || s->grow!=(int)s->grow)
+        die("this CSS requires the checked ZX module compiler");
     if (s->flags & STYLE_ITALIC) put8(s->italic);
 }
 
@@ -3595,7 +3597,7 @@ static void emit_node(Node *n, Scope *sc, const CssNode *parent) {
     int kind;
     Fmt f;
     Style st;
-    CssNode me;
+    CssNode me={0};
     const char *inline_style;
     int has_when = 0;
     unsigned char wcode[BUNDLE_MAX_CODE];
@@ -3769,7 +3771,7 @@ static void emit_root(void) {
     long w, h;
     u32 bg;
     const char *title;
-    CssNode win;
+    CssNode win={0};
     Ref refs[BUNDLE_MAX_KIDS];
     int nk;
 

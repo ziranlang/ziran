@@ -269,7 +269,7 @@ static void css(FILE *out, Bundle *b) {
             fprintf(out, "align-items:%s;", values[s->align]);
         }
         if (s->flags & STYLE_GAP) fprintf(out, "gap:%dpx;", s->gap);
-        if (s->flags & STYLE_GROW) fprintf(out, "flex-grow:%u;", s->grow);
+        if (s->flags & STYLE_GROW) fprintf(out, "flex-grow:%g;", s->grow);
         if (s->flags & STYLE_RADIUS) fprintf(out, "border-radius:%upx;", s->radius);
         if (s->flags & STYLE_BORDER) fprintf(out, "border:%upx solid;", s->border);
         if (s->flags & STYLE_BORDER_COLOR) fprintf(out, "border-color:#%06lx;", s->border_color & 0xffffffUL);

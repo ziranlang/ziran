@@ -13,6 +13,7 @@ enum {
     PlatformMove = 64,
     PlatformScroll = 128,
     PlatformResize = 256,
+    PlatformLeave = 512,
 };
 enum { PlatformShift = 1, PlatformControl = 2, PlatformAlt = 4 };
 

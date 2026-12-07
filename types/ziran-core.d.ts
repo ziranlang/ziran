@@ -49,6 +49,10 @@ declare namespace JSX {
       className?: string;
       style?: string;
       onClick?: (event:import("ziran/ui").ClickEvent) => void;
+      onPointerDown?: (event:import("ziran/ui").ClickEvent) => void;
+      onPointerMove?: (event:import("ziran/ui").ClickEvent) => void;
+      onPointerUp?: (event:import("ziran/ui").ClickEvent) => void;
+      onPointerCancel?: (event:import("ziran/ui").ClickEvent) => void;
       onKeyDown?: (event:import("ziran/ui").KeyEvent) => boolean | void;
       onInput?: (value: string) => void;
       onChange?: (value: string) => void;

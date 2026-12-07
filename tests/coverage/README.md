@@ -68,9 +68,10 @@ selection replacement. Document parsing, DOM APIs, constraint validation,
 submission, multimedia and most other HTML behaviors still need cases and
 implementation. These editor tests do not claim end-to-end DOM coverage.
 
-CSS tests Ziran's actual native declaration and selector engine. Assertions
-check computed style fields, not browser CSS. Layout, rendering, inherited
-custom properties and the complete value grammar still need dedicated cases.
+CSS tests Ziran's actual native declaration and selector engine in `src/ui/css`.
+Assertions check computed style fields, not browser CSS, including interaction
+pseudo-classes and inherited, scoped custom properties. Layout, rendering and
+the complete value grammar still need dedicated coverage cases.
 Font-host behavior is untested: reaching it in this isolated probe fails
 explicitly. The separate property-recognition percentage counts implementation
 branches only; partially supported properties count as recognized.

@@ -55,8 +55,10 @@ are available for reuse through the ZX image and the C embedding API.
   `randomId()` for 128 random bits as hexadecimal, supplied by the system host.
   The 32-bit native time host currently rejects timestamps outside 1901–2038.
 - Function components, intrinsic TSX nodes, conditional/dynamic child values,
-  CSS classes, inline styles, `onClick` handlers and single-string
-  `onInput` handlers. Single-select controls also support `onChange(value)`.
+  CSS classes, inline styles, `onClick`, `onKeyDown`, pointer down/move/up/cancel
+  handlers and single-string `onInput` handlers. Single-select controls also
+  support `onChange(value)`. Native button pointer handlers retain capture for
+  drags; their payload currently shares the click coordinates and modifiers.
 
 Unsupported features fail explicitly: `var`, classes, async/await, generators,
 exceptions, loose equality/coercive arithmetic, arbitrary standard-library
@@ -88,6 +90,13 @@ specialized pickers, constraint validation and additional form events remain
 to be implemented. Native multiple/listbox controls fail explicitly.
 The optional image host decodes PNG and WebP resources;
 audio and video hosts remain unimplemented.
+The optional [Material stylesheet](../modules/material/README.md) supplies shared
+theme tokens and control states. The native CSS engine is separated into
+stylesheets, selectors and values under `src/ui/css`. It supports hover, active,
+focus, focus-visible, enabled, disabled and checked states, scoped custom
+properties, width constraints, fractional flex factors, cursors and focus
+outlines. These are partial CSS implementations; the opt-in coverage suite
+records missing behavior separately.
 Use `array.map` for repeated children. Do not use the scene compiler's custom
 `each` element or app-specific hooks in checked sources.
 

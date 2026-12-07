@@ -1,4 +1,4 @@
-#include "../../../tools/pack/css.h"
+#include "../../../src/ui/css/css.h"
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -18,7 +18,12 @@ int main(int argc, char **argv) {
     if (!strcmp(argv[1], "inline")) css_apply_inline(argv[2], &style);
     else {
         const CssNode parent = {.tag="main", .id="parent", .classes="container"};
-        const CssNode node = {.tag="div", .id="target", .classes="card selected", .parent=&parent};
+        unsigned state=0;
+        if(!strcmp(argv[1],"hover")) state=CSS_ENABLED|CSS_HOVER;
+        if(!strcmp(argv[1],"active")) state=CSS_ENABLED|CSS_ACTIVE;
+        if(!strcmp(argv[1],"focused")) state=CSS_ENABLED|CSS_FOCUS|CSS_FOCUS_VISIBLE;
+        if(!strcmp(argv[1],"disabled")) state=CSS_DISABLED|CSS_HOVER;
+        const CssNode node = {.tag="div", .id="target", .classes="card selected", .parent=&parent,.state=state};
         css_add_text(argv[2]);
         css_compute(&node, &style);
     }
@@ -26,13 +31,13 @@ int main(int argc, char **argv) {
            "\"height_mode\":%u,\"margin\":[%d,%d,%d,%d],\"padding\":[%d,%d,%d,%d],"
            "\"bg\":%lu,\"color\":%lu,\"size\":%u,\"weight\":%u,\"italic\":%u,"
            "\"display\":%u,\"direction\":%u,\"justify\":%u,\"align\":%u,\"gap\":%d,"
-           "\"grow\":%u,\"radius\":%u,\"border\":%u,\"border_color\":%lu}\n",
+           "\"grow\":%g,\"radius\":%u,\"border\":%u,\"border_color\":%lu,\"min_width\":%d,\"max_width\":%d,\"shrink\":%g,\"cursor\":%u,\"outline\":%d,\"outline_offset\":%d,\"outline_color\":%lu}\n",
            style.flags,style.width,style.height,style.width_mode,style.height_mode,
            style.margin[0],style.margin[1],style.margin[2],style.margin[3],
            style.padding[0],style.padding[1],style.padding[2],style.padding[3],
            style.bg,style.color,style.size,style.weight,style.italic,style.display,
            style.direction,style.justify,style.align,style.gap,style.grow,style.radius,
-           style.border,style.border_color);
+           style.border,style.border_color,style.min_width,style.max_width,style.shrink,style.cursor,style.outline,style.outline_offset,style.outline_color);
     css_reset();
     return 0;
 }

@@ -138,7 +138,15 @@ enum {
     STYLE_FONT = 1 << 16,
     STYLE_WEIGHT = 1 << 17,
     STYLE_ITALIC = 1 << 18,
+    STYLE_MIN_WIDTH = 1 << 19,
+    STYLE_MAX_WIDTH = 1 << 20,
+    STYLE_CURSOR = 1 << 21,
+    STYLE_SHRINK = 1 << 22,
+    STYLE_OUTLINE = 1 << 23,
+    STYLE_OUTLINE_OFFSET = 1 << 24,
 };
+
+enum {CURSOR_AUTO, CURSOR_POINTER, CURSOR_TEXT, CURSOR_COL_RESIZE, CURSOR_NOT_ALLOWED};
 
 enum {
     STYLE_AUTO = 0,
@@ -193,7 +201,11 @@ typedef struct {
     unsigned char direction;
     unsigned char justify;
     unsigned char align;
-    unsigned char grow;
+    float grow, shrink;
+    short min_width, max_width;
+    unsigned char min_width_mode, max_width_mode, cursor;
+    short outline, outline_offset;
+    unsigned long outline_color;
     unsigned char radius;
     unsigned char border;
 } Style;

@@ -1,4 +1,4 @@
-# Habits startup baseline
+# Habits benchmarks
 
 `desktop.py` measures startup and idle memory on Alpha's physical host, using
 fresh isolated guest data and a private Xvfb display for every process. It does
@@ -53,3 +53,56 @@ python3 desktop.py \
 
 Raw output must remain outside a source checkout. This benchmark is opt-in and
 does not run with ordinary builds or checks.
+
+## Column resizing, 2026-12-07
+
+`resize.py` measures XTest pointer input to the first observed divider pixels on
+Alpha's physical host, in a private Xvfb display. Both executables use the same
+current five-starter Habits UI and Material stylesheet. This compares core
+optimizations within the replacement, separately from legacy app parity.
+Widths vary from 151 to 300 pixels, with five warm moves and 60 recorded moves
+per executable. Each process gets fresh isolated guest data. Pixel capture and
+polling overhead are included; these are neither pure rendering CPU times nor
+hardware display latency measurements.
+
+| Repeat run | Before optimization | After optimization |
+| --- | ---: | ---: |
+| Median input to observed divider | 70.39 ms | 23.49 ms |
+| p95 after outlier exclusion | 72.08 ms | 23.75 ms |
+| Excluded samples of 60 | 4 | 9 |
+
+The median decreased by 66.6% in this run. A preceding run with the same final
+binaries in reverse order measured 68.67 ms before and 26.28 ms after. Programs
+run sequentially, not interleaved; ambient load and capture overhead affect the
+observations. These results do not establish a sustained 60 fps drag rate.
+Both reports retain every sample, executable hash and excluded index. Outliers
+use symmetric 1.5×IQR bounds with inclusive quartiles; the repeat report uses
+nearest-rank p95 of the retained samples.
+
+Before executable SHA-256:
+`33eaad59f9dfbe90fddaf202985705b2ec0b47d89298062e38ad835e1b8c471c`.
+After executable SHA-256:
+`9deff773a84a19c71295c19e11af957dbd73c375919d845010784fe71e2fb0f0`.
+Raw reports:
+`alpha:/home/wao/.local/share/ziran/benchmarks/habits/2026-12-07/resize-repeat.json`
+and `resize-final.json`. The earlier diagnostic `resize.json` predates the final
+native code generation optimization.
+
+The native host retains its frame, clips painting to changed bounds, keeps font
+IDs stable and caches computed CSS styles. Browser icon canvases skip unchanged
+resource/crop/tint combinations. Temporary native pixel comparisons verified
+that retained painting matches full painting through resizing, text reflow,
+SVG charts, profile/input changes and viewport changes at 96 and 144 DPI, under
+AddressSanitizer and UndefinedBehaviorSanitizer. Ordinary width changes did not
+invoke the stationary habit-icon painter; unchanged browser icons received zero
+canvas drawing calls during a real drag. These assertions supplement the
+benchmark's sampled icon-region checksum, which cannot detect every transient
+repaint. Native scene construction still evaluates the complete view on updates.
+
+```sh
+python3 resize.py \
+  --program before /path/to/habits-before \
+  --program after /path/to/habits-after \
+  --samples 60 \
+  --output ~/.local/share/ziran/benchmarks/habits/current/resize.json
+```

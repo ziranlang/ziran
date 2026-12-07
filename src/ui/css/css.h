@@ -8,7 +8,11 @@ typedef struct CssNode {
     const char *id;
     const char *classes;
     const struct CssNode *parent;
+    unsigned state;
 } CssNode;
+
+enum {CSS_HOVER=1, CSS_ACTIVE=2, CSS_FOCUS=4, CSS_FOCUS_VISIBLE=8,
+      CSS_DISABLED=16, CSS_ENABLED=32, CSS_CHECKED=64};
 
 void css_add_file(const char *path);
 void css_add_text(const char *text);

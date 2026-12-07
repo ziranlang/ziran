@@ -1,0 +1,30 @@
+#include "pointer.h"
+#include "dialog.h"
+#include <stdlib.h>
+#include <string.h>
+int ui_pointer_hit(const Bundle *b,int x,int y) {
+    for(int i=b->nnode-1;i>=0;i--) {
+        const Node *n=&b->node[i];
+        if(ui_dialog_allows(b,i) && x>=n->x && y>=n->y && x<n->x+n->w && y<n->y+n->h) return i;
+    }
+    return -1;
+}
+int ui_pointer_sync(UiPointer *p,const Bundle *b,int focused,int keyboard) {
+    unsigned states[BUNDLE_MAX_NODE]={0};
+    int hit=p->valid ? ui_pointer_hit(b,p->x,p->y) : -1;
+    if(hit>=0) states[hit]|=CSS_HOVER | (p->down?CSS_ACTIVE:0);
+    if(focused>=0 && focused<b->nnode) states[focused]|=CSS_FOCUS | (keyboard?CSS_FOCUS_VISIBLE:0);
+    for(int i=b->nnode-1;i>=0;i--) for(int k=0;k<b->node[i].nkids;k++)
+        states[i]|=states[b->node[i].kids[k]]&(CSS_HOVER|CSS_ACTIVE);
+    int changed=memcmp(p->state,states,sizeof states)!=0;
+    memcpy(p->state,states,sizeof states);
+    return changed;
+}
+int ui_pointer_cursor(const UiPointer *p,const Bundle *b) {
+    for(int i=b->nnode-1;i>=0;i--) if(p->state[i]&CSS_HOVER) {
+        const Style *s=&b->style[b->node[i].style_id];
+        if(s->flags&STYLE_CURSOR) return s->cursor;
+    }
+    return CURSOR_AUTO;
+}
+void ui_pointer_dispose(UiPointer *p) {free(p->capture);*p=(UiPointer){0};}

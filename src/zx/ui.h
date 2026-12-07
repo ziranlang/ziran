@@ -4,6 +4,10 @@
 void zx_ui_open(ZxRuntime *);
 void zx_ui_update(void);
 void zx_ui_click(int x, int y);
+int zx_ui_pointer_down(int x,int y);
+void zx_ui_pointer_move(int x,int y);
+void zx_ui_pointer_up(int x,int y,int cancelled);
+void zx_ui_pointer_leave(void);
 int zx_ui_activate(int index);
 void zx_ui_text(ZxValue);
 void zx_ui_key(unsigned long key,const char *text);

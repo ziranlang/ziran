@@ -113,6 +113,14 @@ JNIEXPORT jint JNICALL Java_com_ziran_app_ZxActivity_nativeBackground(JNIEnv *en
     (void)env; (void)self;
     return scene ? (jint)scene->bg : 0;
 }
+JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_nativePointer(JNIEnv *env,jobject self,jint kind,jint x,jint y,jint modifiers) {
+    (void)self;jni=env;input_modifiers=(unsigned)modifiers;
+    if(kind==0) return zx_ui_pointer_down(x,y)?JNI_TRUE:JNI_FALSE;
+    if(kind==1) zx_ui_pointer_move(x,y);
+    else if(kind==2 || kind==3) zx_ui_pointer_up(x,y,kind==3);
+    else if(kind==4) zx_ui_pointer_leave();
+    return JNI_FALSE;
+}
 JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeClick(JNIEnv *env, jobject self, jint x, jint y, jint modifiers) {
     (void)self; jni = env; input_modifiers=(unsigned)modifiers;zx_ui_click(x,y);input_modifiers=0;
 }

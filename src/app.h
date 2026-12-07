@@ -9,6 +9,7 @@
 #define MAX_PAINT (MAX_TEXT + MAX_BUTTON + MAX_RECT + MAX_IMAGE)
 
 enum { PaintRect, PaintText, PaintButton, PaintImage, PaintBackdrop };
+typedef struct {int x,y,w,h;} AppClip;
 typedef struct { int kind, index; } AppPaint;
 
 typedef struct {
@@ -71,6 +72,7 @@ typedef struct AppRect {
 typedef struct App {
     char *title;
     int w, h;
+    int cursor;
     unsigned long bg;
     int ntext;
     AppText text[MAX_TEXT];

@@ -1,7 +1,8 @@
 # Shared modules
 
-These are ordinary TypeScript modules compiled into ZX images or native programs.
-They do not depend on Habits. UI components use the optional UI host.
+These are ordinary TypeScript and CSS modules compiled into ZX applications or
+native programs. They do not depend on Habits. UI components use the optional UI
+host.
 
 | Folder | Purpose |
 | --- | --- |
@@ -16,6 +17,7 @@ They do not depend on Habits. UI components use the optional UI host.
 | `i18n/` | Catalog lookup |
 | `icons/` | All 62 Kryon UI icons, original lossless sheet and stable IDs |
 | `json/` | Own-field object copying, raw object members, recursive merging and RFC 7396 merge patch |
+| `material/` | Optional shared Material CSS theme, tokens and control interaction states |
 | `storage/` | Namespaced documents and immutable account/server scopes |
 | `sync/` | Optional outbox with sequence acknowledgements and complete-download inbox staging |
 | `statistics/` | Bounded sample windows, integer hundredths and circular-series cuts |

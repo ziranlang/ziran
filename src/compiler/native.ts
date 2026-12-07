@@ -99,7 +99,9 @@ export function emitC(program) {
   let text = '#include "zx/runtime.h"\n#include <string.h>\n';
   for (let i = 0; i < program.functions.length; i++) {
     const f = program.functions[i];
-    text += `static ZxValue fn_${i}(ZxRuntime *r,ZxValue closure,const ZxValue *args,size_t argc){\nZxFrame frame=zx_frame(r,closure,args,argc);r->frame=&frame;\n#define R(i) (*zx_register(&frame,(i)))\n#define S(i) ((i)<r->program.string_count?r->program.strings[(i)]:(zx_error("bad string reference"),zx_void()))\n`;
+    // The function's register count is fixed in its embedded metadata. Keep
+    // the bounds check, but expose it to C so constant operands fold away.
+    text += `static ZxValue fn_${i}(ZxRuntime *r,ZxValue closure,const ZxValue *args,size_t argc){\nZxFrame frame=zx_frame(r,closure,args,argc);r->frame=&frame;\n#define R(i) (*((i)<${Math.max(1, f.registers)}?&frame.registers[(i)]:(zx_error("bad register"),&frame.registers[0])))\n#define S(i) ((i)<r->program.string_count?r->program.strings[(i)]:(zx_error("bad string reference"),zx_void()))\n`;
     const labels = new Set(
       f.code
         .filter(

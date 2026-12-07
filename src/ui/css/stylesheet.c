@@ -1,0 +1,411 @@
+#include <ctype.h>
+#include <stdarg.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <strings.h>
+
+#include "internal.h"
+
+typedef struct {
+    const char *path;
+    const char *s;
+    int i;
+    int line;
+} CP;
+
+typedef struct {
+    char selector[CSS_MAX_SELECTOR];
+    char decls[CSS_MAX_DECLS];
+    int decl_len;
+    int order;
+} Rule;
+
+static Rule rules[CSS_MAX_RULES];
+static int nrules;
+static int vars_ready;
+static const CssNode *inline_node;
+
+static void css_die(CP *p, const char *fmt, ...) {
+    va_list ap;
+
+    fprintf(stderr, "%s:%d: ", p ? p->path : "css", p ? p->line : 1);
+    va_start(ap, fmt);
+    vfprintf(stderr, fmt, ap);
+    va_end(ap);
+    fputc('\n', stderr);
+    exit(1);
+}
+
+
+static void copy_selector(CP *p, char *to, const char *from) {
+    size_t n = strlen(from);
+    if (n >= CSS_MAX_SELECTOR) css_die(p, "selector too long");
+    memcpy(to, from, n + 1);
+}
+
+static void cadv(CP *p) {
+    if (p->s[p->i] == '\n') p->line++;
+    p->i++;
+}
+
+static void cskip(CP *p) {
+    for (;;) {
+        char c = p->s[p->i];
+        if (!c) return;
+        if (isspace((unsigned char)c)) {
+            cadv(p);
+            continue;
+        }
+        if (c == '/' && p->s[p->i + 1] == '*') {
+            cadv(p);
+            cadv(p);
+            while (p->s[p->i] && !(p->s[p->i] == '*' && p->s[p->i + 1] == '/'))
+                cadv(p);
+            if (p->s[p->i]) {
+                cadv(p);
+                cadv(p);
+            }
+            continue;
+        }
+        return;
+    }
+}
+
+static int read_chunk(CP *p, char *buf, int cap, int *kind) {
+    int n = 0;
+    int depth = 0;
+
+    cskip(p);
+    for (;;) {
+        char c = p->s[p->i];
+        if (!c) {
+            *kind = 0;
+            buf[n] = 0;
+            return n;
+        }
+        if (c == '/' && p->s[p->i + 1] == '*') {
+            cskip(p);
+            continue;
+        }
+        if (depth == 0 && (c == ';' || c == '{' || c == '}')) {
+            *kind = c;
+            cadv(p);
+            buf[n] = 0;
+            return n;
+        }
+        if (c == '"' || c == '\'') {
+            char q = c;
+            if (n >= cap - 1) css_die(p, "declaration too long");
+            buf[n++] = c;
+            cadv(p);
+            while (p->s[p->i] && p->s[p->i] != q) {
+                if (n >= cap - 1) css_die(p, "declaration too long");
+                buf[n++] = p->s[p->i];
+                if (p->s[p->i] == '\\' && p->s[p->i + 1]) {
+                    cadv(p);
+                    if (n >= cap - 1) css_die(p, "declaration too long");
+                    buf[n++] = p->s[p->i];
+                }
+                cadv(p);
+            }
+            if (!p->s[p->i]) css_die(p, "unterminated string");
+            if (n >= cap - 1) css_die(p, "declaration too long");
+            buf[n++] = q;
+            cadv(p);
+            continue;
+        }
+        if (c == '(') depth++;
+        else if (c == ')' && depth > 0) depth--;
+        if (n >= cap - 1) css_die(p, "declaration too long");
+        buf[n++] = c;
+        cadv(p);
+    }
+}
+
+static Rule *add_rule(CP *p, const char *selector) {
+    Rule *r;
+    char buf[CSS_MAX_SELECTOR];
+
+    copy_selector(p, buf, selector);
+    {
+        char *s = trim(buf);
+        if (!*s) css_die(p, "empty selector");
+        if (strchr(s, '@')) css_die(p, "unsupported at-rule in selector");
+        for (const char *q = s; *q; q++) {
+            if (*q == ':') {
+                const char *name=q+1,*end=name;
+                while(isalnum((unsigned char)*end) || *end=='-') end++;
+                if(!css_pseudo(name,(size_t)(end-name)) && !((end-name)==4 && !strncmp(name,"root",4)))
+                    css_die(p,"unsupported pseudo-class in '%s'",s);
+            }
+        }
+    }
+    if (nrules >= CSS_MAX_RULES) css_die(p, "too many CSS rules");
+    r = &rules[nrules];
+    memset(r, 0, sizeof *r);
+    r->order = nrules++;
+    copy_selector(p, r->selector, trim(buf));
+    return r;
+}
+
+static void append_decl(CP *p, Rule *r, const char *decl) {
+    char buf[CSS_MAX_DECLS];
+    char *s;
+
+    snprintf(buf, sizeof buf, "%s", decl);
+    s = trim(buf);
+    if (!*s) return;
+    if (*s == '@') css_die(p, "unsupported at-rule");
+    if (r->decl_len && r->decl_len < CSS_MAX_DECLS - 1)
+        r->decls[r->decl_len++] = ';';
+    if (r->decl_len + (int)strlen(s) >= CSS_MAX_DECLS)
+        css_die(p, "rule too large");
+    strcpy(r->decls + r->decl_len, s);
+    r->decl_len += (int)strlen(s);
+}
+
+static void combine_selector(CP *p, const char *parent, const char *child,
+                             char *out, int cap) {
+    char ps[CSS_MAX_SELECTOR];
+    char cs[CSS_MAX_SELECTOR];
+    char *parents[16];
+    char *children[16];
+    int np = 0, nc = 0;
+    char *save;
+    size_t used = 0;
+
+    copy_selector(p, ps, parent);
+    copy_selector(p, cs, child);
+    for (char *t = strtok_r(ps, ",", &save); t && np < 16; t = strtok_r(NULL, ",", &save))
+        parents[np++] = trim(t);
+    save = NULL;
+    for (char *t = strtok_r(cs, ",", &save); t && nc < 16; t = strtok_r(NULL, ",", &save))
+        children[nc++] = trim(t);
+    if (!np) css_die(p, "empty parent selector");
+    if (!nc) css_die(p, "empty nested selector");
+
+    out[0] = 0;
+    for (int i = 0; i < np; i++) {
+        for (int j = 0; j < nc; j++) {
+            char part[CSS_MAX_SELECTOR];
+            const char *c = children[j];
+            if (strchr(c, '&')) {
+                size_t k = 0;
+                for (const char *q = c; *q; q++) {
+                    if (*q == '&') {
+                        size_t n = strlen(parents[i]);
+                        if (k + n >= sizeof part) css_die(p, "selector too long");
+                        memcpy(part + k, parents[i], n);
+                        k += n;
+                    } else {
+                        if (k + 1 >= sizeof part) css_die(p, "selector too long");
+                        part[k++] = *q;
+                    }
+                }
+                part[k] = 0;
+            } else {
+                size_t a = strlen(parents[i]), b = strlen(c);
+                if (a + b + 2 > sizeof part) css_die(p, "selector too long");
+                memcpy(part, parents[i], a);
+                part[a] = ' ';
+                memcpy(part + a + 1, c, b + 1);
+            }
+            if (used) {
+                if (used + 2 >= (size_t)cap) css_die(p, "selector too long");
+                out[used++] = ',';
+                out[used++] = ' ';
+            }
+            if (used + strlen(part) >= (size_t)cap) css_die(p, "selector too long");
+            strcpy(out + used, part);
+            used += strlen(part);
+        }
+    }
+}
+
+static void parse_block(CP *p, const char *selector);
+
+static void parse_sheet(CP *p) {
+    for (;;) {
+        char sel[CSS_MAX_SELECTOR];
+        int kind;
+        char *s;
+
+        read_chunk(p, sel, sizeof sel, &kind);
+
+        if (kind == 0) return;
+        s = trim(sel);
+        if (!*s) {
+            if (kind == ';') continue;
+            css_die(p, "unexpected '%c'", kind);
+        }
+        if (kind != '{') css_die(p, "expected '{' after selector");
+        if (*s == '@') css_die(p, "media/import at-rules are not supported");
+        parse_block(p, s);
+    }
+}
+
+static void parse_block(CP *p, const char *selector) {
+    Rule *r = add_rule(p, selector);
+
+    for (;;) {
+        char chunk[CSS_MAX_DECLS];
+        int kind;
+
+        read_chunk(p, chunk, sizeof chunk, &kind);
+
+        if (kind == 0) css_die(p, "unterminated rule");
+        if (kind == ';' || kind == '}') {
+            append_decl(p, r, chunk);
+            if (kind == '}') return;
+            continue;
+        }
+        {
+            char combined[CSS_MAX_SELECTOR * 2];
+            combine_selector(p, selector, chunk, combined, sizeof combined);
+            parse_block(p, combined);
+        }
+    }
+}
+
+void css_reset(void) {
+    nrules = vars_ready = 0;
+    inline_node=NULL;css_cache_clear();
+    css_variables_reset();
+}
+
+void css_add_text(const char *text) {
+    css_cache_clear();vars_ready=0;
+    CP p = {"embedded stylesheet", text, 0, 1};
+    parse_sheet(&p);
+}
+
+void css_add_file(const char *path) {
+    css_cache_clear();vars_ready=0;
+    FILE *f = fopen(path, "rb");
+    char *buf;
+    CP p;
+
+    if (!f) {
+        perror(path);
+        exit(1);
+    }
+    buf = malloc(CSS_MAX_FILE + 1);
+    if (!buf) {
+        fprintf(stderr, "%s: out of memory\n", path);
+        exit(1);
+    }
+    {
+        size_t n = fread(buf, 1, CSS_MAX_FILE, f);
+        if (ferror(f) || n == CSS_MAX_FILE) {
+            fprintf(stderr, "%s: CSS file too large\n", path);
+            fclose(f);
+            free(buf);
+            exit(1);
+        }
+        fclose(f);
+        buf[n] = 0;
+    }
+    memset(&p, 0, sizeof p);
+    p.path = path;
+    p.s = buf;
+    p.line = 1;
+    parse_sheet(&p);
+    free(buf);
+}
+
+static void collect_vars(void) {
+    css_variables_reset();
+    vars_ready = 1;
+    for (int i = 0; i < nrules; i++) {
+        if(strcmp(trim(rules[i].selector),":root")) continue;
+        char decls[CSS_MAX_DECLS];
+        char *save1;
+
+        snprintf(decls, sizeof decls, "%s", rules[i].decls);
+        save1 = NULL;
+        for (char *decl = strtok_r(decls, ";", &save1); decl;
+             decl = strtok_r(NULL, ";", &save1)) {
+            char *colon = strchr(decl, ':');
+            char name[64];
+            char value[512];
+            size_t n;
+            if (!colon) continue;
+            *colon = 0;
+            n = strlen(trim(decl));
+            if (n == 0 || n >= sizeof name) continue;
+            if (decl[0] != '-' || decl[1] != '-') continue;
+            snprintf(name, sizeof name, "%s", trim(decl));
+            snprintf(value, sizeof value, "%s", trim(colon + 1));
+            css_variable(name,value);
+        }
+    }
+}
+
+typedef struct {
+    int rule;
+    int spec;
+    int order;
+} Match;
+
+static int matching(const CssNode *node,Match *matches) {
+    int nm = 0;
+
+    for (int i = 0; i < nrules; i++) {
+        int spec = 0;
+        if (!css_match(rules[i].selector, node, &spec)) continue;
+        if (nm >= CSS_MAX_MATCH) {
+            fprintf(stderr, "css: too many matching rules\n");
+            exit(1);
+        }
+        matches[nm].rule = i;
+        matches[nm].spec = spec;
+        matches[nm].order = rules[i].order;
+        nm++;
+    }
+    for (int i = 1; i < nm; i++) {
+        Match m = matches[i];
+        int j = i - 1;
+        while (j >= 0 && (matches[j].spec > m.spec ||
+                          (matches[j].spec == m.spec && matches[j].order > m.order))) {
+            matches[j + 1] = matches[j];
+            j--;
+        }
+        matches[j + 1] = m;
+    }
+    return nm;
+}
+static void node_variables(const CssNode *node) {
+    Match matches[CSS_MAX_MATCH];int count=matching(node,matches);
+    for(int i=0;i<count;i++) {
+        char declarations[CSS_MAX_DECLS],*save=NULL;
+        snprintf(declarations,sizeof declarations,"%s",rules[matches[i].rule].decls);
+        for(char *decl=strtok_r(declarations,";",&save);decl;decl=strtok_r(NULL,";",&save)) {
+            char *colon=strchr(decl,':');if(!colon) continue;*colon=0;
+            char *name=trim(decl);
+            if(name[0]=='-' && name[1]=='-') css_variable(name,trim(colon+1));
+        }
+    }
+}
+static void scoped_variables(const CssNode *node) {
+    const CssNode *path[128];int count=0;
+    while(node) {
+        if(count==128) css_die(NULL,"CSS ancestry too deep");
+        path[count++]=node;node=node->parent;
+    }
+    while(count) node_variables(path[--count]);
+}
+void css_compute(const CssNode *node,Style *style) {
+    inline_node=node;
+    if(css_cache_get(node,style)) {vars_ready=0;return;}
+    collect_vars();scoped_variables(node);
+    memset(style,0,sizeof *style);
+    Match matches[CSS_MAX_MATCH];int count=matching(node,matches);
+    for(int i=0;i<count;i++) css_declarations(rules[matches[i].rule].decls,style,rules[matches[i].rule].selector);
+    css_cache_put(style);
+}
+
+void css_apply_inline(const char *text, Style *style) {
+    if(!vars_ready && strstr(text,"var(")) {collect_vars();if(inline_node) scoped_variables(inline_node);}
+    css_declarations(text, style, "inline style");
+}

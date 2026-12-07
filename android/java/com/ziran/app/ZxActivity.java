@@ -40,6 +40,7 @@ public final class ZxActivity extends Activity {
     private native int nativeBackground();
     private native void nativeDraw(Canvas canvas);
     private native void nativeClick(int x, int y, int modifiers);
+    private native boolean nativePointer(int kind,int x,int y,int modifiers);
     private native boolean nativeKey(int key,String text,int modifiers,boolean editing);
     private native void nativeText(String value);
     private native boolean nativeDismiss();
@@ -374,17 +375,32 @@ public final class ZxActivity extends Activity {
         }
         @Override public boolean onTouchEvent(MotionEvent event) {
             if (!started) return false;
-            if (event.getAction() == MotionEvent.ACTION_DOWN) {
-                startY = lastY = event.getY(); dragging = false;
-            } else if (event.getAction() == MotionEvent.ACTION_MOVE) {
-                if (Math.abs(event.getY()-startY) > android.view.ViewConfiguration.get(getContext()).getScaledTouchSlop()) dragging = true;
-                if (dragging) nativeScroll(Math.round((lastY-event.getY())/scale));
-                lastY = event.getY();
-            } else if (event.getAction() == MotionEvent.ACTION_UP && !dragging) {
-                nativeClick((int)((event.getX()-offsetX)/scale), (int)((event.getY()-offsetY)/scale),KeyInput.modifiers(event.getMetaState()));
+            int x=Math.round((event.getX()-offsetX)/scale),y=Math.round((event.getY()-offsetY)/scale);
+            int modifiers=KeyInput.modifiers(event.getMetaState());
+            if(event.getActionMasked()==MotionEvent.ACTION_DOWN) {
+                startY=lastY=event.getY();dragging=false;
+                captured=nativePointer(0,x,y,modifiers);
+            } else if(event.getActionMasked()==MotionEvent.ACTION_MOVE) {
+                if(captured) nativePointer(1,x,y,modifiers);
+                else {
+                    if(Math.abs(event.getY()-startY)>android.view.ViewConfiguration.get(getContext()).getScaledTouchSlop()) dragging=true;
+                    if(dragging) nativeScroll(Math.round((lastY-event.getY())/scale));
+                    lastY=event.getY();
+                }
+            } else if(event.getActionMasked()==MotionEvent.ACTION_UP) {
+                if(!captured && !dragging) nativeClick(x,y,modifiers);
+                nativePointer(2,x,y,modifiers);captured=false;
+            } else if(event.getActionMasked()==MotionEvent.ACTION_CANCEL) {
+                nativePointer(3,x,y,modifiers);captured=false;
             }
             return true;
         }
+        @Override public boolean onHoverEvent(MotionEvent event) {
+            if(started) nativePointer(event.getActionMasked()==MotionEvent.ACTION_HOVER_EXIT?4:1,
+                Math.round((event.getX()-offsetX)/scale),Math.round((event.getY()-offsetY)/scale),KeyInput.modifiers(event.getMetaState()));
+            return true;
+        }
+        private boolean captured;
         private float startY, lastY;
         private boolean dragging;
     }

@@ -63,7 +63,7 @@ function nativeProbe(suite:string,source:string,dependencies:string[]) {
   return output;
 }
 function css():Result[] {
-  const probe=nativeProbe("css","probe.c",["tools/pack/css.c"]);
+  const probe=nativeProbe("css","probe.c",["src/ui/css/stylesheet.c","src/ui/css/computed.c","src/ui/css/selectors.c","src/ui/css/values.c"]);
   return cssCases.map(([id,feature,text,expected,mode])=>{
     const result=command(probe,[mode??"inline",text]);
     let detail=result.stderr.trim();
@@ -170,10 +170,10 @@ try {
     }));
     let recognition:object|undefined;
     if(name==="css") {
-      const source=fs.readFileSync(path.join(root,"tools/pack/css.c"),"utf8");
-      const start=source.indexOf("static void apply_prop(");
-      const body=source.slice(start,source.indexOf("static void apply_decls(",start));
-      const names=new Set([...body.matchAll(/strcasecmp\(p, "([^"]+)"\)/g)].map(match=>match[1]));
+      const source=fs.readFileSync(path.join(root,"src/ui/css/values.c"),"utf8");
+      const start=source.indexOf("static int apply_prop(");
+      const body=source.slice(start,source.indexOf("void css_declarations(",start));
+      const names=new Set([...body.matchAll(/strcasecmp\(\s*p\s*,\s*"([^"]+)"\s*\)/g)].map(match=>match[1]));
       const properties=reference.features.filter(feature=>feature.category==="properties");
       const recognized=properties.filter(feature=>names.has(feature.name)).map(feature=>feature.name);
       recognition={metric:"property names with implementation branches; partial value support",recognized:recognized.length,total:properties.length,

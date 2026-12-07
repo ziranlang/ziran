@@ -1,4 +1,5 @@
 #include "runtime.h"
+void zx_host_prepare(ZxRuntime *);
 #ifdef ZIRAN_UI
 int zx_ui_run(ZxRuntime *);
 void zx_data_prepare(ZxRuntime *);
@@ -8,6 +9,7 @@ int main(int argc, char **argv) {
     zx_error("usage: ziran-run app.zx");
   ZxRuntime runtime = {0};
   zx_load_file(&runtime, argv[1]);
+  zx_host_prepare(&runtime);
 #ifdef ZIRAN_UI
   zx_data_prepare(&runtime);
 #endif

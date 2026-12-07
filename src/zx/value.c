@@ -1,4 +1,5 @@
 #include "runtime.h"
+#include "json.h"
 #include <limits.h>
 #include <math.h>
 #include <stdarg.h>
@@ -44,22 +45,23 @@ ZxValue zx_string(ZxRuntime *r, const uint16_t *p, size_t n) {
     memcpy(v.heap->text, p, n * 2);
   return v;
 }
-ZxValue zx_utf8(ZxRuntime *r, const char *s) {
-  size_t n = strlen(s), used = 0;
+ZxValue zx_utf8_bytes(ZxRuntime *r, const char *s, size_t n) {
+  size_t used = 0;
   uint16_t *p = allocate((n + 1) * 2);
   for (size_t i = 0; i < n;) {
     unsigned c = (unsigned char)s[i++];
-    if (c >= 0xf0 && i + 2 < n) {
-      c = ((c & 7) << 18) | (((unsigned char)s[i] & 63) << 12) |
-          (((unsigned char)s[i + 1] & 63) << 6) |
-          ((unsigned char)s[i + 2] & 63);
-      i += 3;
-    } else if (c >= 0xe0 && i + 1 < n) {
-      c = ((c & 15) << 12) | (((unsigned char)s[i] & 63) << 6) |
-          ((unsigned char)s[i + 1] & 63);
-      i += 2;
-    } else if (c >= 0xc0 && i < n)
-      c = ((c & 31) << 6) | ((unsigned char)s[i++] & 63);
+    if (c >= 0x80) {
+      unsigned lead = c, count = c >= 0xc2 && c <= 0xdf ? 1 : c >= 0xe0 && c <= 0xef ? 2 : c >= 0xf0 && c <= 0xf4 ? 3 : 0;
+      c &= count == 1 ? 31 : count == 2 ? 15 : 7;
+      unsigned j = 0;
+      for (; j < count && i < n; j++) {
+        unsigned b = (unsigned char)s[i];
+        if (b < 0x80 || b > 0xbf || (j == 0 && ((lead == 0xe0 && b < 0xa0) ||
+            (lead == 0xed && b >= 0xa0) || (lead == 0xf0 && b < 0x90) || (lead == 0xf4 && b >= 0x90)))) break;
+        c = (c << 6) | (b & 63);i++;
+      }
+      if (!count || j != count) c = 0xfffd;
+    }
     if (c > 0xffff) {
       c -= 0x10000;
       p[used++] = 0xd800 | (c >> 10);
@@ -71,6 +73,7 @@ ZxValue zx_utf8(ZxRuntime *r, const char *s) {
   free(p);
   return v;
 }
+ZxValue zx_utf8(ZxRuntime *r, const char *s) { return zx_utf8_bytes(r,s,strlen(s)); }
 static void number_text(double n, char *s, size_t cap) {
   if (isnan(n)) {
     snprintf(s, cap, "NaN");
@@ -296,6 +299,14 @@ void zx_set(ZxRuntime *r, ZxValue v, ZxValue key, ZxValue value) {
   v.heap->keys[n - 1] = key;
   v.heap->items[n - 1] = value;
 }
+static uint32_t uint32(double value) {
+  if (!isfinite(value)) return 0;
+  double wrapped = fmod(trunc(value),4294967296.0);
+  return (uint32_t)(wrapped < 0 ? wrapped+4294967296.0 : wrapped);
+}
+static double signed32(uint32_t value) {
+  return value >= 0x80000000u ? (double)value-4294967296.0 : (double)value;
+}
 ZxValue zx_binary(ZxRuntime *r, unsigned op, ZxValue a, ZxValue b) {
   if (op == 6 || op == 7)
     return zx_boolean(op == 6 ? equal(a, b) : !equal(a, b));
@@ -348,6 +359,18 @@ ZxValue zx_binary(ZxRuntime *r, unsigned op, ZxValue a, ZxValue b) {
     return zx_boolean(x > y);
   case 11:
     return zx_boolean(x >= y);
+  case 12:
+    return zx_number(signed32(uint32(x)&uint32(y)));
+  case 13:
+    return zx_number(signed32(uint32(x)|uint32(y)));
+  case 14:
+    return zx_number(signed32(uint32(x)^uint32(y)));
+  case 15:
+    return zx_number(signed32(uint32(x) << (uint32(y)&31)));
+  case 16:
+    return zx_number(floor(ldexp(signed32(uint32(x)),-(int)(uint32(y)&31))));
+  case 17:
+    return zx_number(uint32(x) >> (uint32(y)&31));
   default:
     zx_error("invalid binary operation");
   }
@@ -358,6 +381,7 @@ ZxValue zx_unary(ZxRuntime *r, unsigned op, ZxValue v) {
     return zx_boolean(!zx_truth(v));
   if (v.type != ZX_NUMBER)
     zx_error("numeric unary operator requires a number");
+  if (op == 3) return zx_number(signed32(~uint32(v.number)));
   return zx_number(op == 1 ? -v.number : v.number);
 }
 static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args,
@@ -474,6 +498,96 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args,
       r->styles = zx_array(r, NULL, 0);
     zx_set(r, r->styles, zx_number((double)r->styles.heap->length), args[0]);
     return zx_void();
+  }
+  if (id == 15 || id == 17) {
+    if (n != 1) zx_error("JSON parsing requires one argument");
+    return zx_json_parse(r,args[0],id == 17);
+  }
+  if (id == 16) {
+    if (n != 1) zx_error("JSON.stringify requires one argument");
+    return zx_json_stringify(r,args[0]);
+  }
+  if (id == 18) {
+    if (n) zx_error("Date.now takes no arguments");
+    if (r->now) return zx_number(floor(r->now(r->host)*1000));
+    struct timespec time;
+    if (clock_gettime(CLOCK_REALTIME,&time)) zx_error("cannot read the clock");
+    return zx_number((double)time.tv_sec*1000+time.tv_nsec/1000000);
+  }
+  if (id == 19) {
+    if (n != 1) zx_error("typeof requires one value");
+    static const char *names[] = {"undefined","number","boolean","string","object","object","function","object"};
+    if (args[0].type > ZX_NULL) zx_error("invalid typeof value");
+    return zx_utf8(r,names[args[0].type]);
+  }
+  if (id == 20) {
+    if (n != 1) zx_error("Array.isArray requires one argument");
+    return zx_boolean(args[0].type == ZX_ARRAY);
+  }
+  if (id == 21) {
+    if (n != 1) zx_error("Object.keys requires one argument");
+    return zx_object_keys(r,args[0]);
+  }
+  if (id == 22) {
+    uint16_t *units = allocate((n ? n : 1)*sizeof *units);
+    for (size_t i = 0; i < n; i++) {
+      if (args[i].type != ZX_NUMBER) zx_error("String.fromCharCode requires numbers");
+      double code = args[i].number;
+      double wrapped = isfinite(code) ? fmod(trunc(code),65536) : 0;
+      units[i] = (uint16_t)(wrapped < 0 ? wrapped+65536 : wrapped);
+    }
+    ZxValue result = zx_string(r,units,n);
+    free(units);
+    return result;
+  }
+  if (id == 23 || id == 24) {
+    if (n != (id == 23 ? 2u : 3u) || args[0].type != ZX_STRING || args[1].type != ZX_STRING ||
+        (id == 24 && args[2].type != ZX_STRING)) zx_error("invalid document access");
+    char *ns = zx_to_utf8(r,args[0]), *name = zx_to_utf8(r,args[1]);
+    if (strlen(ns) != args[0].heap->length || strlen(name) != args[1].heap->length) {
+      free(ns);free(name);
+      if (id == 24) return zx_boolean(0);
+      ZxValue keys[] = {zx_utf8(r,"ok"),zx_utf8(r,"missing"),zx_utf8(r,"text")};
+      ZxValue values[] = {zx_boolean(0),zx_boolean(0),zx_utf8(r,"")};
+      return zx_object(r,keys,values,3);
+    }
+    ZxValue result;
+    if (id == 23) {
+      if (!r->read_document) zx_error("document host is unavailable");
+      result = r->read_document(r,ns,name);
+    } else {
+      if (!r->write_document) zx_error("document host is unavailable");
+      size_t length;
+      char *text = zx_to_utf8_bytes(r,args[2],&length);
+      result = zx_boolean(r->write_document(r,ns,name,text,length));
+      free(text);
+    }
+    free(ns); free(name);
+    return result;
+  }
+  if (id == 25) {
+    if (n != 1 || args[0].type != ZX_NUMBER || !isfinite(args[0].number) || fabs(args[0].number) > 8640000000000.0)
+      zx_error("localTime requires a valid epoch timestamp in seconds");
+    if (sizeof(time_t) < 8 && (args[0].number < -2147483648.0 || args[0].number >= 2147483648.0))
+      zx_error("timestamp is outside the platform local-time range");
+    time_t seconds = (time_t)floor(args[0].number);
+    struct tm local;
+    if (!localtime_r(&seconds,&local)) zx_error("cannot convert local time");
+    const char *names[] = {"year","month","day","hour","minute","second","offset"};
+    ZxValue keys[7], values[7] = {zx_number(local.tm_year+1900),zx_number(local.tm_mon+1),zx_number(local.tm_mday),
+      zx_number(local.tm_hour),zx_number(local.tm_min),zx_number(local.tm_sec),zx_number(-(double)local.tm_gmtoff/60)};
+    for (int i = 0; i < 7; i++) keys[i] = zx_utf8(r,names[i]);
+    return zx_object(r,keys,values,7);
+  }
+  if (id == 26) {
+    if (n) zx_error("randomId takes no arguments");
+    unsigned char bytes[16];
+    if (!r->random_bytes || !r->random_bytes(r->host,bytes,sizeof bytes)) zx_error("random source is unavailable");
+    const char *digits = "0123456789abcdef";
+    char result[33];
+    for (int i = 0; i < 16; i++) {result[i*2] = digits[bytes[i]>>4];result[i*2+1] = digits[bytes[i]&15];}
+    result[32] = 0;
+    return zx_utf8(r,result);
   }
   zx_error("unknown host function %d", id);
 }

@@ -25,20 +25,35 @@ are available for reuse through the ZX image and the C embedding API.
 - `const`, `let`, typed parameters, return types, interfaces, aliases and
   destructured parameters/bindings. Types are checked before code generation.
 - Functions, closures, recursion, default/optional parameters, local mutation,
-  `if`, conditional expressions, `while`, and `for` loops.
+  `if`, conditional expressions, `while`, and `for` loops with unlabelled
+  `break` and `continue`.
 - Numbers, booleans, strings, null, undefined, arrays and record objects.
   Arithmetic uses doubles, including fractional division, NaN and infinities.
   Strict equality, comparisons, short-circuit and nullish operators work.
+  Bitwise operators use JavaScript's signed/unsigned 32-bit conversions.
 - String templates, indexing, `length`, `charAt`, `charCodeAt`, `slice`,
   `indexOf`, `includes` and primitive `toString`.
 - Array indexing, `length`, `push`, `map`; record field reads/writes.
-- `String`, `Math.floor/ceil/trunc/abs/sqrt/min/max`.
+- `String`, `String.fromCharCode`, `typeof`, `Array.isArray`, `Object.keys`
+  for record objects, `Date.now`, `Math.floor/ceil/trunc/abs/sqrt/min/max`.
+- `JSON.parse` and `JSON.stringify` for JSON values without revivers/replacers.
+  `parseJson` from `ziran` returns `{ok,value,error}` for untrusted input without
+  throwing. Serialization rejects cycles; parsing preserves Unicode escapes,
+  embedded NULs and unknown object fields. Parsed objects have own fields only.
 - `print`, `today`, `signal` from `ziran`.
 - Side-effect `.css` imports and default `.txt` imports. Resource contents are
   embedded in the module image; deployed apps do not read source files.
   Reusable translation lookup is in [modules/i18n](../modules/i18n/README.md).
 - `readData(namespace, key, initial)` and `writeData(namespace, key, value)`
   from `ziran`, for strings and signed 32-bit integers.
+- `readDocument(namespace,name)` and `writeDocument(namespace,name,text)` for
+  UTF-8 documents. Reads distinguish a missing file from a failed read; writes
+  report failure and atomically replace a native document after syncing it.
+  Names use nonempty ASCII letters, digits, `_`, `-` and `.`, excluding `.` and
+  `..`. A corrupt UTF-8 file fails explicitly. Embedded hosts supply callbacks.
+- `localTime(epochSeconds)` for local calendar fields and offset minutes;
+  `randomId()` for 128 random bits as hexadecimal, supplied by the system host.
+  The 32-bit native time host currently rejects timestamps outside 1901–2038.
 - Function components, intrinsic TSX nodes, conditional/dynamic child values,
   CSS classes, inline styles, zero-argument `onClick` handlers and single-string
   `onInput` handlers.
@@ -52,7 +67,9 @@ smaller than a JavaScript engine; declarations do not add implementations.
 Native single-line text editing supports Unicode typing, caret movement,
 selection, word deletion, undo/redo, clipboard transfers and length limits.
 The browser preserves input elements through redraws and IME composition;
-Android uses system EditText controls. The desktop editor and X11 clipboard are
+Android uses system EditText controls. Native documents scroll with the mouse
+wheel/Page Up/Page Down on desktop and by dragging on Android; focus is revealed
+when typing or changing the viewport. The desktop editor and X11 clipboard are
 separate modules in `src/ui/` and `src/platform/x11/`.
 This is not yet the full HTML form API: native multiline layout, specialized
 pickers, select/options, constraint validation and additional form events remain

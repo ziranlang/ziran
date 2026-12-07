@@ -5,6 +5,8 @@ void zx_ui_open(ZxRuntime *);
 void zx_ui_update(void);
 void zx_ui_click(int x, int y);
 void zx_ui_text(ZxValue);
+void zx_ui_scroll(int pixels);
+void zx_ui_resize(int width, int height);
 const char *zx_ui_focused_input(void);
 const char *zx_ui_input_tag(void);
 void zx_ui_close(void);

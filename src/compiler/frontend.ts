@@ -11,9 +11,15 @@ import {
 } from "../zx/format.ts";
 
 const BUILTINS = {
-  print: 0, signal: 1, String: 2, today: 3, readData: 12, writeData: 13,
+  print: 0, signal: 1, String: 2, today: 3, readData: 12, writeData: 13, parseJson: 17,
+  readDocument: 23, writeDocument: 24, localTime: 25,
+  randomId: 26,
 };
 const MATH = { floor: 5, ceil: 6, trunc: 7, abs: 8, sqrt: 9, min: 10, max: 11 };
+const STANDARD = {
+  JSON: {parse: 15, stringify: 16}, Date: {now: 18},
+  Array: {isArray: 20}, Object: {keys: 21}, String: {fromCharCode: 22},
+};
 const BINARY = {
   "+": 0,
   "-": 1,
@@ -27,6 +33,7 @@ const BINARY = {
   "<=": 9,
   ">": 10,
   ">=": 11,
+  "&": 12, "|": 13, "^": 14, "<<": 15, ">>": 16, ">>>": 17,
 };
 const primitiveTypes = new Set([0, 1, 2, 3, 4, 5, 6, 7]);
 export function compile(input: string): ZxProgram {
@@ -339,6 +346,7 @@ export function compile(input: string): ZxProgram {
     locals = new Map<ts.Symbol, number>();
     captures = new Map<ts.Symbol, number>();
     code: number[][] = [];
+    loops: {breaks:number[];continues:number[]}[] = [];
     registers = 0;
     nextLocal = 0;
     fn: ZxFunction;
@@ -546,6 +554,11 @@ export function compile(input: string): ZxProgram {
         node.name.text in MATH
       )
         return MATH[node.name.text];
+      if (ts.isPropertyAccessExpression(node) && ts.isIdentifier(node.expression) &&
+          symbol(node.expression)?.declarations?.[0]?.getSourceFile().isDeclarationFile) {
+        const methods = STANDARD[node.expression.text];
+        if (methods && node.name.text in methods) return methods[node.name.text];
+      }
       return null;
     }
     expr(node) {
@@ -553,6 +566,8 @@ export function compile(input: string): ZxProgram {
       if (node.questionDotToken) fail(node, "optional chaining is unsupported");
       const built = this.builtin(node);
       if (built !== null) return this.temp("BUILTIN", built);
+      if (ts.isTypeOfExpression(node))
+        return this.temp("CALL",this.temp("BUILTIN",19),this.expr(node.expression));
       if (
         ts.isParenthesizedExpression(node) ||
         ts.isAsExpression(node) ||
@@ -631,6 +646,9 @@ export function compile(input: string): ZxProgram {
         if (node.arguments.some(ts.isSpreadElement))
           fail(node, "spread arguments are unsupported");
         const id = this.builtin(node.expression);
+        if (id !== null && id >= 15 && id <= 21 &&
+            node.arguments.length !== (id === 18 ? 0 : 1))
+          fail(node,"unsupported arguments for this standard function");
         if (
           id === null &&
           ts.isPropertyAccessExpression(node.expression) &&
@@ -661,14 +679,14 @@ export function compile(input: string): ZxProgram {
       }
       if (ts.isBinaryExpression(node)) {
         const op = node.operatorToken.getText();
-        if (op === "=" || ["+=", "-=", "*=", "/=", "%="].includes(op)) {
+        if (op === "=" || ["+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "<<=", ">>=", ">>>="].includes(op)) {
           const ref = this.reference(node.left);
           const left = op === "=" ? null : this.readReference(ref);
           const right = this.expr(node.right);
           const value =
             op === "="
               ? right
-              : this.temp("BINARY", BINARY[op[0]], left, right);
+              : this.temp("BINARY", BINARY[op.slice(0,-1)], left, right);
           this.writeReference(ref, value);
           return value;
         }
@@ -730,6 +748,8 @@ export function compile(input: string): ZxProgram {
               ? 1
               : node.operator === ts.SyntaxKind.PlusToken
                 ? 2
+                : node.operator === ts.SyntaxKind.TildeToken
+                  ? 3
                 : -1;
         if (id < 0) fail(node, "unsupported unary operator");
         return this.temp("UNARY", id, this.expr(node.operand));
@@ -942,15 +962,22 @@ export function compile(input: string): ZxProgram {
         return;
       }
       if (ts.isWhileStatement(node)) {
+        const loop = {breaks:[],continues:[]};
+        this.loops.push(loop);
         const start = this.code.length,
           test = this.expr(node.expression),
           skip = this.emit("BRANCH", test, 0);
         this.stmt(node.statement);
         this.emit("JUMP", start);
         this.code[skip][2] = this.code.length;
+        this.loops.pop();
+        for (const jump of loop.breaks) this.code[jump][1] = this.code.length;
+        for (const jump of loop.continues) this.code[jump][1] = start;
         return;
       }
       if (ts.isForStatement(node)) {
+        const loop = {breaks:[],continues:[]};
+        this.loops.push(loop);
         if (node.initializer) {
           if (ts.isVariableDeclarationList(node.initializer)) {
             if (!(node.initializer.flags & ts.NodeFlags.BlockScoped))
@@ -964,6 +991,7 @@ export function compile(input: string): ZxProgram {
             ? this.emit("BRANCH", this.expr(node.condition), 0)
             : null;
         this.stmt(node.statement);
+        const step = this.code.length;
         if (node.initializer && ts.isVariableDeclarationList(node.initializer))
           for (const d of node.initializer.declarations)
             declareNames(d.name, (n) => {
@@ -973,6 +1001,16 @@ export function compile(input: string): ZxProgram {
         if (node.incrementor) this.expr(node.incrementor);
         this.emit("JUMP", start);
         if (skip !== null) this.code[skip][2] = this.code.length;
+        this.loops.pop();
+        for (const jump of loop.breaks) this.code[jump][1] = this.code.length;
+        for (const jump of loop.continues) this.code[jump][1] = step;
+        return;
+      }
+      if (ts.isBreakStatement(node) || ts.isContinueStatement(node)) {
+        if (node.label) fail(node,"labelled loop control is unsupported");
+        const loop = this.loops[this.loops.length-1];
+        if (!loop) fail(node,"loop control requires a loop");
+        (ts.isBreakStatement(node) ? loop.breaks : loop.continues).push(this.emit("JUMP",0));
         return;
       }
       if (ts.isExportAssignment(node)) {

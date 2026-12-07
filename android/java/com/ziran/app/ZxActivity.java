@@ -33,6 +33,8 @@ public final class ZxActivity extends Activity {
     private native void nativeDraw(Canvas canvas);
     private native void nativeClick(int x, int y);
     private native void nativeText(String value);
+    private native void nativeScroll(int pixels);
+    private native void nativeViewport(int width, int height);
     private native String[] nativeInput();
     private native String[] nativeNode(int id);
     private native boolean nativeAction(int id, int action);
@@ -127,6 +129,7 @@ public final class ZxActivity extends Activity {
         scale = Math.max(.01f, root.getWidth() / (float)Math.max(1, size[0]));
         offsetX = 0;
         offsetY = 0;
+        nativeViewport(size[0], Math.max(1, Math.round(root.getHeight()/scale)));
     }
     private int inputType(String kind) {
         switch (kind) {
@@ -283,9 +286,19 @@ public final class ZxActivity extends Activity {
             canvas.restore();
         }
         @Override public boolean onTouchEvent(MotionEvent event) {
-            if (started && event.getAction() == MotionEvent.ACTION_UP)
+            if (!started) return false;
+            if (event.getAction() == MotionEvent.ACTION_DOWN) {
+                startY = lastY = event.getY(); dragging = false;
+            } else if (event.getAction() == MotionEvent.ACTION_MOVE) {
+                if (Math.abs(event.getY()-startY) > android.view.ViewConfiguration.get(getContext()).getScaledTouchSlop()) dragging = true;
+                if (dragging) nativeScroll(Math.round((lastY-event.getY())/scale));
+                lastY = event.getY();
+            } else if (event.getAction() == MotionEvent.ACTION_UP && !dragging) {
                 nativeClick((int)((event.getX()-offsetX)/scale), (int)((event.getY()-offsetY)/scale));
+            }
             return true;
         }
+        private float startY, lastY;
+        private boolean dragging;
     }
 }

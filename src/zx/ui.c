@@ -26,6 +26,8 @@ static int selecting;
 static char *paste_target;
 static char *editor_display;
 static int editor_scroll;
+static int scroll_y, scroll_max, viewport_w, viewport_h, reveal_focus;
+static char *document_id;
 static int node_flag(const Node *, int);
 static ZxValue get(ZxValue value, const char *key) {
   return zx_get(runtime, value, zx_utf8(runtime, key));
@@ -407,6 +409,7 @@ static void focus_input(int index) {
   selecting = 0;
   editor_scroll = 0;
   if (index >= 0 && index < active->nnode && !node_flag(&active->node[index], SEM_DISABLED)) {
+    reveal_focus = 1;
     const char *id = node_string(&active->node[index], SEM_ID);
     if (*id) {
       focused_input = strdup(id);
@@ -502,10 +505,37 @@ static void input_position(const AppButton *button, int x, int extend) {
 }
 void zx_ui_update(void) {
   refresh();
+  if (viewport_w > 0) active->scene.w = viewport_w;
+  if (viewport_h > 0) active->scene.h = viewport_h;
   bundle_layout_all(active);
+  const char *id = active->nrootkids ? node_string(&active->node[active->rootkids[0]],SEM_ID) : "";
+  if (!document_id || strcmp(document_id,id)) {
+    free(document_id); document_id = strdup(id); scroll_y = 0;
+    if (!document_id) zx_error("out of memory");
+  }
+  int bottom = 0;
+  for (int i = 0; i < active->nnode; i++) {
+    Node *node = &active->node[i];
+    if (node->y+node->h > bottom) bottom = node->y+node->h;
+  }
+  scroll_max = bottom > active->scene.h ? bottom-active->scene.h : 0;
+  Node *focused = input_node();
+  if (focused && reveal_focus) {
+    if (focused->y < scroll_y) scroll_y = focused->y;
+    if (focused->y+focused->h > scroll_y+active->scene.h) scroll_y = focused->y+focused->h-active->scene.h;
+  }
+  reveal_focus = 0;
+  if (scroll_y < 0) scroll_y = 0;
+  if (scroll_y > scroll_max) scroll_y = scroll_max;
+  for (int i = 0; i < active->scene.ntext; i++) {
+    AppText *item = &active->scene.text[i];item->y -= scroll_y;
+    if (item->clip_w > 0) item->clip_y -= scroll_y;
+  }
+  for (int i = 0; i < active->scene.nrect; i++) active->scene.rect[i].y -= scroll_y;
+  for (int i = 0; i < active->scene.nbutton; i++) active->scene.button[i].y -= scroll_y;
+  for (int i = 0; i < active->nnode; i++) active->node[i].y -= scroll_y;
   free(editor_display);
   editor_display = NULL;
-  Node *focused = input_node();
   if (focused) {
     text_input_sync(&editor,node_string(focused,SEM_VALUE));
     for (int i = 0; i < active->scene.nbutton; i++) {
@@ -560,6 +590,16 @@ void zx_ui_open(ZxRuntime *r) {
     zx_error("cannot open UI platform");
   zx_ui_update();
 }
+void zx_ui_scroll(int pixels) {
+  double next = (double)scroll_y+pixels;
+  scroll_y = next < 0 ? 0 : next > scroll_max ? scroll_max : (int)next;
+  zx_ui_update();
+}
+void zx_ui_resize(int width, int height) {
+  if (width <= 0 || height <= 0 || (width == viewport_w && height == viewport_h)) return;
+  viewport_w = width; viewport_h = height; reveal_focus = 1;
+  zx_ui_update();
+}
 void zx_ui_text(ZxValue value) {
   if (!focused_input) return;
   for (int i = 0; i < active->nnode; i++) {
@@ -568,6 +608,7 @@ void zx_ui_text(ZxValue value) {
       if (node_flag(node,SEM_READONLY) || node_flag(node,SEM_DISABLED)) return;
       if (value.type != ZX_STRING || value.heap->length > input_maximum(node)) return;
       zx_call(runtime, events.heap->items[node->input_event], &value, 1);
+      reveal_focus = 1;
       zx_ui_update();
       return;
     }
@@ -579,6 +620,7 @@ const char *zx_ui_input_tag(void) {
   return node ? tags[node->tag - 1] : "";
 }
 void zx_ui_click(int x, int y) {
+  if (x < 0 || y < 0 || x >= active->scene.w || y >= active->scene.h) return;
   for (int i = active->scene.nbutton - 1; i >= 0; i--) {
     AppButton *b = &active->scene.button[i];
     if (x < b->x || y < b->y || x >= b->x + b->w || y >= b->y + b->h) continue;
@@ -606,6 +648,8 @@ void zx_ui_close(void) {
   runtime = NULL;
   free(paste_target); paste_target = NULL;
   free(editor_display); editor_display = NULL;
+  free(document_id); document_id = NULL;
+  scroll_y = scroll_max = viewport_w = viewport_h = reveal_focus = 0;
 }
 int zx_ui_run(ZxRuntime *r) {
   zx_ui_open(r);
@@ -615,7 +659,11 @@ int zx_ui_run(ZxRuntime *r) {
     int event = platform_poll(1000, &x, &y, &key, NULL, 0);
     if (event & PlatformQuit) break;
     if (event & PlatformExpose) platform_redraw(&active->scene);
-    if (event & PlatformKey) { input_key(key, platform_text_input()); zx_ui_update(); }
+    if (event & PlatformKey) {
+      if (key == 0xff55 || key == 0xff56) zx_ui_scroll((key == 0xff55 ? -1 : 1)*active->scene.h*4/5);
+      else { input_key(key, platform_text_input()); reveal_focus = 1; zx_ui_update(); }
+    }
+    if (event & PlatformScroll) zx_ui_scroll(y);
     if (event & PlatformClick) zx_ui_click(x, y);
     if (event & PlatformMove && selecting) {
       Node *node = input_node();

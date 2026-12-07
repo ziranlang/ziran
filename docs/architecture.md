@@ -58,7 +58,7 @@ modules and functions, rebasing their references. Public declarations expand
 structural types so private source interfaces are not needed by consumers.
 
 C hosts use `zx_initialize`, `zx_export` and `zx_call`. They can supply output,
-clock and scalar data callbacks. Values retained across explicit collection must be held
+clock, randomness, scalar data and document callbacks. Values retained across explicit collection must be held
 in module globals, runtime roots, an active call frame or a `ZxRoots` scope.
 
 ## Native compilation
@@ -93,6 +93,13 @@ callbacks; `src/platform/posix/zx_data.c` connects the native UI to the shared
 SQLite store, and the browser host uses local storage. These dependencies stay
 outside core execution.
 
+`modules/` contains portable application building blocks. JSON merging,
+SHA-256, bounded integer formulas, local calendar arithmetic and document
+interfaces are shared; Habits record schemas, receipt ordering, schedules and
+coin rules stay in the app. The POSIX document host atomically replaces UTF-8
+files independently of SQLite or the UI. Neither portable modules nor generated
+executables require a JavaScript engine for these features.
+
 ## Migration boundaries
 
 The existing scene/package path emits `ZX01`/`ZXL1`. The checked module compiler
@@ -105,4 +112,5 @@ have not been migrated to the checked module ABI.
 The checked frontend currently supports the subset documented in
 [typescript.md](typescript.md). It rejects unsupported constructs with source
 locations. Existing applications must migrate scene-specific hooks to the
-checked APIs; Habits now uses `signal`, `readData` and `writeData` directly.
+checked APIs; Habits now uses signals and the document store. Scalar data APIs
+remain available for existing modules and its one-time prototype migration.

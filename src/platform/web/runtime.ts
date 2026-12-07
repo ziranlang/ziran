@@ -11,10 +11,13 @@ export class Runtime {
   now: () => number;
   readData: (namespace: string, key: string, initial: string | number) => string | number;
   writeData: (namespace: string, key: string, value: string | number) => void;
+  readDocument: (namespace:string,name:string) => {ok:boolean; missing:boolean; text:string};
+  writeDocument: (namespace:string,name:string,text:string) => boolean;
   constructor(
     program: ZxProgram,
     host: { write?: (text: string) => void; now?: () => number;
-      readData?: Runtime["readData"]; writeData?: Runtime["writeData"] } = {},
+      readData?: Runtime["readData"]; writeData?: Runtime["writeData"];
+      readDocument?: Runtime["readDocument"]; writeDocument?: Runtime["writeDocument"] } = {},
   ) {
     this.program = program;
     this.globals = program.modules.map((m) => Array(m.slots));
@@ -33,9 +36,21 @@ export class Runtime {
       if (typeof localStorage === "undefined") throw Error("data host is unavailable");
       localStorage.setItem(`ziran:${namespace}:main:${key}`, JSON.stringify(value));
     });
+    this.readDocument = host.readDocument ?? ((namespace,name) => {
+      if (!documentNames(namespace,name)) return {ok:false,missing:false,text:""};
+      try {
+        const text = localStorage.getItem(`ziran:${namespace}:document:${name}`);
+        return {ok:true,missing:text === null,text:text ?? ""};
+      } catch { return {ok:false,missing:false,text:""}; }
+    });
+    this.writeDocument = host.writeDocument ?? ((namespace,name,text) => {
+      if (!documentNames(namespace,name)) return false;
+      try { localStorage.setItem(`ziran:${namespace}:document:${name}`,text); return true; }
+      catch { return false; }
+    });
   }
   builtin(id) {
-    if (!Number.isInteger(id) || id < 0 || id >= 15)
+    if (!Number.isInteger(id) || id < 0 || id >= 27)
       throw Error("invalid builtin");
     if (this.builtins[id]) return this.builtins[id];
     const fn: any = (...args) => {
@@ -76,6 +91,55 @@ export class Runtime {
           if (args.length !== 1 || typeof args[0] !== "string") throw Error("invalid stylesheet");
           this.styles.push(args[0]);
           return;
+        case 15:
+        case 17: {
+          if (args.length !== 1 || typeof args[0] !== "string") throw Error("JSON parsing requires a string");
+          try {
+            const value = jsonValue(JSON.parse(args[0]));
+            return id === 17 ? {ok:true,value,error:""} : value;
+          } catch (error) {
+            if (id !== 17) throw error;
+            return {ok:false,value:undefined,error:String(error.message)};
+          }
+        }
+        case 16:
+          if (args.length !== 1) throw Error("JSON.stringify requires one argument");
+          jsonDepth(args[0]);
+          return JSON.stringify(args[0]);
+        case 18:
+          if (args.length) throw Error("Date.now takes no arguments");
+          return Math.floor(this.now()*1000);
+        case 19:
+          if (args.length !== 1) throw Error("typeof requires one value");
+          return typeof args[0];
+        case 20:
+          if (args.length !== 1) throw Error("Array.isArray requires one argument");
+          return Array.isArray(args[0]);
+        case 21:
+          if (args.length !== 1 || args[0] === null || typeof args[0] !== "object" || Array.isArray(args[0]))
+            throw Error("Object.keys requires a record object");
+          return Object.keys(args[0]);
+        case 22:
+          if (args.some(value => typeof value !== "number")) throw Error("String.fromCharCode requires numbers");
+          return String.fromCharCode(...args);
+        case 23:
+        case 24:
+          if (args.length !== (id === 23 ? 2 : 3) || typeof args[0] !== "string" || typeof args[1] !== "string" ||
+            (id === 24 && typeof args[2] !== "string")) throw Error("invalid document access");
+          if (!documentNames(args[0],args[1])) return id === 23 ? {ok:false,missing:false,text:""} : false;
+          return id === 23 ? this.readDocument(args[0],args[1]) : this.writeDocument(args[0],args[1],args[2]);
+        case 25: {
+          if (args.length !== 1 || typeof args[0] !== "number" || !Number.isFinite(args[0]) || Math.abs(args[0]) > 8640000000000)
+            throw Error("localTime requires a valid epoch timestamp in seconds");
+          const date = new Date(Math.floor(args[0])*1000);
+          return {year:date.getFullYear(),month:date.getMonth()+1,day:date.getDate(),hour:date.getHours(),
+            minute:date.getMinutes(),second:date.getSeconds(),offset:date.getTimezoneOffset()};
+        }
+        case 26: {
+          if (args.length) throw Error("randomId takes no arguments");
+          const bytes = crypto.getRandomValues(new Uint8Array(16));
+          return Array.from(bytes,value => value.toString(16).padStart(2,"0")).join("");
+        }
         default: {
           const functions = [
             Math.floor,
@@ -96,7 +160,7 @@ export class Runtime {
         }
       }
     };
-    fn.arity = id === 3 ? 0 : id === 12 || id === 13 ? 3 : 1;
+    fn.arity = id === 3 || id === 18 || id === 26 ? 0 : id === 12 || id === 13 || id === 24 ? 3 : id === 23 ? 2 : 1;
     return (this.builtins[id] = fn);
   }
   closure(id, captures = []) {
@@ -205,7 +269,7 @@ export class Runtime {
             else {
               if (typeof value !== "number")
                 throw Error("numeric unary operator requires a number");
-              write(a[0], a[1] === 1 ? -value : value);
+            write(a[0], a[1] === 1 ? -value : a[1] === 3 ? ~value : value);
             }
             break;
           }
@@ -306,6 +370,24 @@ export class Runtime {
     return this.root;
   }
 }
+function jsonValue(value, depth = 0): any {
+  if (depth > 512) throw Error("JSON nesting exceeds 512");
+  if (Array.isArray(value)) return value.map(item => jsonValue(item,depth+1));
+  if (value !== null && typeof value === "object") {
+    const result = Object.create(null);
+    for (const key of Object.keys(value)) result[key] = jsonValue(value[key],depth+1);
+    return result;
+  }
+  return value;
+}
+function jsonDepth(value, ancestors = new Set<object>()) {
+  if (value === null || typeof value !== "object") return;
+  if (ancestors.size > 512) throw Error("JSON nesting exceeds 512");
+  if (ancestors.has(value)) throw Error("cyclic JSON value");
+  ancestors.add(value);
+  for (const key of Object.keys(value)) jsonDepth(value[key],ancestors);
+  ancestors.delete(value);
+}
 function valueType(value) {
   if (value === undefined) return 0;
   if (typeof value === "number") return 1;
@@ -351,6 +433,12 @@ function binary(op, a, b) {
       return a > b;
     case 11:
       return a >= b;
+    case 12: return a & b;
+    case 13: return a | b;
+    case 14: return a ^ b;
+    case 15: return a << b;
+    case 16: return a >> b;
+    case 17: return a >>> b;
     default:
       throw Error("invalid binary operation");
   }
@@ -500,4 +588,9 @@ export function mount(runtime, container = document.body) {
   };
   refresh();
   return refresh;
+}
+
+function documentNames(namespace:string,name:string): boolean {
+  return /^[A-Za-z0-9_.-]+$/.test(namespace) && namespace !== "." && namespace !== ".." &&
+    /^[A-Za-z0-9_.-]+$/.test(name) && name !== "." && name !== "..";
 }

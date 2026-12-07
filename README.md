@@ -5,8 +5,8 @@ executables. Modules run independently of the UI. The native target generates
 C functions and uses the system C compiler; the executable needs neither Node
 nor a JavaScript engine.
 
-The checked module pipeline supports styled TSX, text input, persistent scalar
-data and an Android host. Application metadata, scene-specific hooks and Debian
+The checked module pipeline supports styled TSX, text input, persistent records,
+JSON and an Android host. Application metadata, scene-specific hooks and Debian
 packaging are still being migrated. See [architecture](docs/architecture.md) for
 the exact boundaries.
 
@@ -47,8 +47,8 @@ Unsupported syntax fails with a source location.
 
 ## Habits
 
-`apps/habits/` has separate overview, habit details, shop, guide and language
-screens, shared state and habit logic, and ten translation catalogs.
+`apps/habits/` has separate overview, details, editor, day-entry, shop, guide and
+language screens, record storage and ten translation catalogs.
 Catalog lookup uses the [shared i18n module](modules/i18n/README.md).
 
     npm run check:habits
@@ -57,10 +57,14 @@ Catalog lookup uses the [shared i18n module](modules/i18n/README.md).
 
 Habits is an independent Git repository with its original history, rather than
 a submodule. Its own strict TypeScript project supplies editor diagnostics.
-The current port uses a separate scalar store: SQLite on native hosts and local
-storage in the browser. Original document and account data migration is pending.
+The port now uses the original v1 records, canonical commit receipts and revision
+checks in an atomic local document. It imports the early scalar prototype once;
+the original account databases and encrypted sync are still being ported.
 Language selection is saved with app data. Native text needs fonts covering the
 selected language, such as Noto Sans CJK.
+
+Reusable JSON, SHA-256, document storage, calendar/time, bounded formulas and text
+helpers live in [modules](modules/README.md); they have no UI dependency.
 
 The original app is the feature and behavior reference. Full parity, including
 account sync, precedes comparative benchmarks; see the app's

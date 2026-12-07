@@ -92,7 +92,7 @@ try {
       fs.mkdirSync(path.dirname(output), { recursive: true });
       const source = output + ".c";
       fs.writeFileSync(source, emitC(p));
-      const sources = ["src/zx/value.c", "src/zx/load.c"];
+      const sources = ["src/zx/value.c", "src/zx/load.c", "src/zx/json.c", "src/platform/posix/host.c", "src/platform/posix/documents.c"];
       const flags = [];
       if (p.view >= 0) {
         sources.push(

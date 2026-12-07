@@ -100,18 +100,19 @@ clean:
 .PHONY: all scene-tools android android-install android-run bench clean bundle dump pack zi2web pkg zi
 
 # UI-independent ZX execution and checked TypeScript frontend.
-ZX_CORE := src/zx/value.c src/zx/load.c
-ZX_HEADERS := src/zx/runtime.h build/zx/opcodes.h build/zx/dispatch.inc
+ZX_CORE := src/zx/value.c src/zx/load.c src/zx/json.c
+ZX_POSIX_HOST := src/platform/posix/host.c src/platform/posix/documents.c
+ZX_HEADERS := src/zx/runtime.h src/zx/json.h build/zx/opcodes.h build/zx/dispatch.inc
 
 build/zx/opcodes.h build/zx/dispatch.inc &: src/compiler/native.ts src/zx/format.ts
 	node --input-type=module -e 'import {generate} from "./src/compiler/native.ts"; generate();'
 	@touch build/zx/opcodes.h build/zx/dispatch.inc
 
-build/ziran-run: src/zx/main.c src/zx/execute.c $(ZX_CORE) $(ZX_HEADERS)
+build/ziran-run: src/zx/main.c src/zx/execute.c $(ZX_CORE) $(ZX_HEADERS) $(ZX_POSIX_HOST)
 	@mkdir -p build
-	$(CC) -std=gnu11 -O2 -Wall -Wextra -Isrc -Ibuild/zx -o $@ src/zx/main.c src/zx/execute.c $(ZX_CORE) -lm
+	$(CC) -std=gnu11 -O2 -Wall -Wextra -Isrc -Ibuild/zx -o $@ src/zx/main.c src/zx/execute.c $(ZX_CORE) $(ZX_POSIX_HOST) -lm
 
-ZX_UI_HOST := src/zx/ui.c src/ui/text_input.c src/layout.c src/accessibility.c src/platform/x11/platform.c src/platform/x11/clipboard.c tools/pack/css.c src/platform/posix/zx_data.c src/platform/posix/data.c src/module.c
+ZX_UI_HOST := src/zx/ui.c src/ui/text_input.c src/layout.c src/accessibility.c src/platform/x11/platform.c src/platform/x11/clipboard.c tools/pack/css.c src/platform/posix/zx_data.c src/platform/posix/data.c src/module.c $(ZX_POSIX_HOST)
 
 build/ziran-ui: src/zx/main.c src/zx/execute.c src/zx/ui.h $(ZX_CORE) $(ZX_HEADERS) $(ZX_UI_HOST) $(HDRS) src/data.h src/module.h tools/pack/css.h
 	@mkdir -p build

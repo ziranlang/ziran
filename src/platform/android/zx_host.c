@@ -16,6 +16,7 @@ static jclass activity_class;
 static const App *scene;
 static jmethodID measure, height, invalidate, box, label, clipped_label;
 void zx_data_prepare(ZxRuntime *);
+void zx_host_prepare(ZxRuntime *);
 
 static jstring java_text(const char *s) {
     ZxValue text = zx_utf8(&machine, s);
@@ -78,6 +79,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStart(JNIEnv *env, jo
     AAsset_close(asset);
     zx_load(&machine, bytes, (size_t)length);
     free(bytes);
+    zx_host_prepare(&machine);
     zx_data_prepare(&machine);
     zx_start(&machine);
     zx_ui_open(&machine);
@@ -103,6 +105,12 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeClick(JNIEnv *env, jo
 }
 JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeText(JNIEnv *env, jobject self, jstring value) {
     (void)self; jni = env; zx_ui_text(from_java(value));
+}
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeScroll(JNIEnv *env, jobject self, jint pixels) {
+    (void)self; jni = env; zx_ui_scroll(pixels);
+}
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeViewport(JNIEnv *env, jobject self, jint width, jint height) {
+    (void)self; jni = env; zx_ui_resize(width,height);
 }
 JNIEXPORT jobjectArray JNICALL Java_com_ziran_app_ZxActivity_nativeInput(JNIEnv *env, jobject self) {
     (void)self; jni = env;

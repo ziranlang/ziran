@@ -109,7 +109,7 @@ export function emitC(program) {
     text += Array.from(bytes.subarray(i, i + 24)).join(",") + ",\n";
   text += "};\n";
   if (program.view >= 0) text += "int zx_ui_run(ZxRuntime *);\nvoid zx_data_prepare(ZxRuntime *);\n";
-  text += "int main(void){ZxRuntime r={0};zx_load(&r,image,sizeof image);\n";
+  text += "void zx_host_prepare(ZxRuntime *);\nint main(void){ZxRuntime r={0};zx_load(&r,image,sizeof image);zx_host_prepare(&r);\n";
   program.functions.forEach(
     (_, i) => (text += `r.program.functions[${i}].native=fn_${i};\n`),
   );

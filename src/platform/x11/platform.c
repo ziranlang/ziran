@@ -573,10 +573,16 @@ platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym,
                 return ev | PlatformKey;
             } else if (e.type == ButtonPress) {
                 modifiers(e.xbutton.state);
+                if (e.xbutton.button == Button4 || e.xbutton.button == Button5) {
+                    if (y) *y = e.xbutton.button == Button4 ? -48 : 48;
+                    return ev | PlatformScroll;
+                }
+                if (e.xbutton.button != Button1) continue;
                 if (x) *x = e.xbutton.x;
                 if (y) *y = e.xbutton.y;
                 return ev | PlatformClick;
             } else if (e.type == ButtonRelease) {
+                if (e.xbutton.button != Button1) continue;
                 if (x) *x = e.xbutton.x;
                 if (y) *y = e.xbutton.y;
                 return ev | PlatformRelease;

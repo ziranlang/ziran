@@ -11,7 +11,7 @@ typedef struct ZxRoots ZxRoots;
 typedef struct ZxFunction ZxFunction;
 typedef struct ZxModule ZxModule;
 typedef struct ZxProgram ZxProgram;
-enum { ZX_BUILTIN_COUNT = 15 };
+enum { ZX_BUILTIN_COUNT = 27 };
 enum {
   ZX_VOID,
   ZX_NUMBER,
@@ -86,10 +86,13 @@ struct ZxRuntime {
   void (*write)(void *, const char *, size_t);
   double (*now)(void *);
   void *host;
+  int (*random_bytes)(void *, unsigned char *, size_t);
   ZxValue (*read_data)(ZxRuntime *, const char *, const char *, ZxValue);
   void (*write_data)(ZxRuntime *, const char *, const char *, ZxValue);
   void (*close_data)(ZxRuntime *);
   void *data_host;
+  ZxValue (*read_document)(ZxRuntime *, const char *, const char *);
+  int (*write_document)(ZxRuntime *, const char *, const char *, const char *, size_t);
 };
 _Noreturn void zx_error(const char *, ...);
 ZxValue zx_void(void);
@@ -98,6 +101,7 @@ ZxValue zx_boolean(int);
 ZxValue zx_null(void);
 ZxValue zx_string(ZxRuntime *, const uint16_t *, size_t);
 ZxValue zx_utf8(ZxRuntime *, const char *);
+ZxValue zx_utf8_bytes(ZxRuntime *, const char *, size_t);
 char *zx_to_utf8(ZxRuntime *, ZxValue);
 char *zx_to_utf8_bytes(ZxRuntime *, ZxValue, size_t *);
 ZxValue zx_text(ZxRuntime *, ZxValue);

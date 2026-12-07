@@ -111,7 +111,9 @@ outside core execution.
 
 `modules/` contains portable application building blocks. JSON merging,
 SHA-256, bounded integer formulas, local calendar arithmetic and document
-interfaces are shared; Habits record schemas, receipt ordering, schedules and
+interfaces are shared. Optional account/server document scopes and durable
+outboxes also live in these modules; they add no core instructions or network
+dependency. Habits record schemas, receipt ordering, schedules and
 coin rules stay in the app. The POSIX document host atomically replaces UTF-8
 files independently of SQLite or the UI. Neither portable modules nor generated
 executables require a JavaScript engine for these features.

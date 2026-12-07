@@ -1,0 +1,175 @@
+#include "internal.h"
+#include "../choice.h"
+#include "../range.h"
+#include "../select.h"
+#include <math.h>
+#include <string.h>
+
+int layout_input(Bundle *b, int idx, const LayoutBox *box) {
+    Node *n = &b->node[idx];
+    Style *st = &b->style[n->style_id];
+    int bx = box->x, by = box->y, bw = box->width, avail = box->available;
+    int fixed_h = box->height, mb = box->margin_bottom;
+    int radius = box->radius, border = box->border;
+    unsigned long color = box->color, border_color = box->border_color;
+    int size = box->size, font = box->font, weight = box->weight, italic = box->italic;
+    int pt = box->padding[0], pr = box->padding[1];
+    int pb = box->padding[2], pl = box->padding[3];
+    int cx = box->content_x, cy = box->content_y;
+
+    if(range_kind(n)) {
+        int iw=layout_limit_width(st,(st->flags&STYLE_WIDTH)?bw:140,avail);
+        int ih=layout_limit_height(st,fixed_h?fixed_h:32);
+        range_paint(b,n,bx,by,iw,ih,color);
+        layout_register_gestures(b,n);
+        return by+ih+mb;
+    }
+    int choice=choice_kind(n);
+    if(choice) {
+        int iw=layout_limit_width(st,(st->flags&STYLE_WIDTH)?bw:20,avail);
+        int ih=layout_limit_height(st,fixed_h?fixed_h:20);
+        int checked=select_flag(n,SEM_CHECKED),mixed=choice==1 && n->indeterminate;
+        unsigned long accent=(st->flags&STYLE_ACCENT)?st->accent:color;
+        int corner=choice==2?(iw<ih?iw:ih)/2:radius;
+        layout_add_rect(b,bx,by,iw,ih,(st->flags&STYLE_BG)?st->bg:STYLE_TRANSPARENT,corner,
+            border?border:2,(checked||mixed)?accent:border_color);
+        if(checked && choice==2) {
+            int inset=(iw<ih?iw:ih)/4;
+            layout_add_rect(b,bx+inset,by+inset,iw-2*inset,ih-2*inset,accent,corner,0,0);
+        } else if(checked || mixed) {
+            layout_add_rect(b,bx,by,iw,ih,accent,corner,0,0);
+            unsigned long mark=color;
+            if(mark==accent) mark=(((accent>>16)&255)+((accent>>8)&255)+(accent&255))>384?0:0xffffff;
+            if(mixed) {
+                int inset=iw/4,height=ih/8;if(height<2) height=ih<2?ih:2;
+                layout_add_rect(b,bx+inset,by+(ih-height)/2,iw-2*inset,height,mark,0,0,0);
+            } else layout_add_text(b,bx+(iw-16)/2,by+(ih-platform_text_height(font,16,70,0))/2,16,font,70,0,mark,"✓");
+        }
+        n->x=bx;n->y=by;n->w=iw;n->h=ih;
+        layout_add_button(b,bx,by,iw,ih,0,NULL,0,idx,6,0,size,font,weight,italic,corner,0,0);
+        layout_register_gestures(b,n);
+        return by+ih+mb;
+    }
+    int iw = layout_limit_width(st,(st->flags & STYLE_WIDTH) ? bw : 140,avail);
+    int ih = layout_limit_height(st,fixed_h ? fixed_h : layout_line_height(st,size,font,weight,italic)+pt+pb);
+    char para[256];
+    const SemAttr *val = NULL;
+    n->value_slot = -1;
+    for (int i = 0; i < n->nsem; i++)
+        if (n->sem[i].key == SEM_VALUE) val = &n->sem[i];
+    if (val && val->type == SEM_INT) n->value_slot = val->int_value;
+    else if (val && val->type == SEM_CODE)
+        n->value_slot = bundle_eval(b, b->whenpool + val->code_off,
+                                    val->code_len);
+    if (n->value_slot < 0 || n->value_slot >= BUNDLE_MAX_STATE)
+        n->value_slot = -1;
+    layout_add_rect(b, bx, by, iw, ih, (st->flags & STYLE_BG) ? st->bg : 0x222222,
+             radius, border, border_color);
+    b->scene.rect[b->scene.nrect-1].shadows=st->shadows;
+    int first_text = b->scene.ntext;
+    if (n->select_prepared) {
+        int text_y=by+(ih-platform_text_height(font,size,weight,italic))/2;
+        layout_add_text(b,bx+pl,text_y,size,font,weight,italic,color,select_label(b,n));
+        if (b->scene.ntext>first_text) {
+            AppText *line=&b->scene.text[b->scene.ntext-1];
+            line->clip_x=bx+pl;line->clip_y=by+1;line->clip_w=iw-pl-pr-20;line->clip_h=ih-2;
+            if (line->clip_w<1) line->clip_w=1;
+        }
+        layout_add_text(b,bx+iw-pr-12,text_y,size,font,weight,italic,color,"▾");
+    } else if (val && val->type == SEM_STRING) {
+        const char *value = val->str;
+        if (!*value) for (int i = 0; i < n->nsem; i++)
+            if (n->sem[i].key == SEM_PLACEHOLDER && n->sem[i].type == SEM_STRING) value = n->sem[i].str;
+        if (*value && select_tag(n,"textarea")) {
+            TextLayout text;
+            text_layout_init(&text,value,iw-pl-pr,1,(TextFont){font,size,weight,italic,st->letter_spacing});
+            int line_height = (st->flags&STYLE_LINE_HEIGHT) && st->line_height>=0 ? (int)lroundf(st->line_height*(st->line_height_relative?size:1)) : platform_text_height(font,size,weight,italic);
+            for (size_t i = 0; i < text.count && (int)i*line_height < ih-pt-pb; i++) {
+                TextLine line = text.lines[i];
+                layout_append_line(b,cx,cy+(int)i*line_height,size,font,weight,italic,color,
+                    value+line.start,(int)(line.end-line.start));
+            }
+            text_layout_dispose(&text);
+        } else if (*value) layout_add_text(b,cx,cy,size,font,weight,italic,color,value);
+    } else if (n->value_slot >= 0 && b->state_text[n->value_slot] &&
+        b->state_text[n->value_slot][0]) {
+        layout_append_line(b, cx, cy, size, font, weight, italic, color,
+                    b->state_text[n->value_slot],
+                    (int)strlen(b->state_text[n->value_slot]));
+    } else {
+        layout_format_node(b, n, para, sizeof para);
+        if (*para)
+            layout_append_line(b, cx, cy, size, font, weight, italic, color, para,
+                        (int)strlen(para));
+    }
+    for (int i = first_text; i < b->scene.ntext; i++) {
+        AppText *line = &b->scene.text[i];
+        line->letter_spacing=st->letter_spacing;
+        if (n->select_prepared && i==first_text) continue;
+        line->clip_x = bx+1; line->clip_y = by+1;
+        line->clip_w = iw > 2 ? iw-2 : 1; line->clip_h = ih > 2 ? ih-2 : 1;
+        for (int j = 0; j < n->nsem; j++)
+            if (n->sem[j].key == SEM_TYPE && n->sem[j].type == SEM_STRING && !strcmp(n->sem[j].str,"password") &&
+                (!val || val->type != SEM_STRING || *val->str)) line->password = 1;
+    }
+    n->x = bx;
+    n->y = by;
+    n->w = iw;
+    n->h = ih;
+    layout_add_button(b, bx, by, iw, ih, 0, NULL, 0, idx, n->select_prepared ? 4 : 3, 0, size,
+               font, weight, italic, radius, 0, 0);
+    b->scene.button[b->scene.nbutton - 1].foreground = color;
+    layout_register_gestures(b, n);
+    return by + ih + mb;
+}
+
+int layout_button(Bundle *b, int idx, const LayoutBox *box) {
+    Node *n = &b->node[idx];
+    Style *st = &b->style[n->style_id];
+    int bx = box->x, by = box->y, bw = box->width, avail = box->available;
+    int fixed_h = box->height, mb = box->margin_bottom;
+    int radius = box->radius, border = box->border;
+    unsigned long color = box->color, border_color = box->border_color;
+    int size = box->size, font = box->font, weight = box->weight, italic = box->italic;
+    int pt = box->padding[0], pr = box->padding[1];
+    int pb = box->padding[2], pl = box->padding[3];
+    int cy = box->content_y;
+
+    char *label;
+    int tw, bh, bwidth;
+    unsigned long bb = (st->flags & STYLE_BG) ? st->bg : 0x333333;
+
+    if (b->scene.nbutton >= MAX_BUTTON) bundle_fatal("too many buttons");
+    label = b->btnpool[b->scene.nbutton];
+    layout_format_node(b, n, label, sizeof b->btnpool[0]);
+    tw = text_font_width((TextFont){font,size,weight,italic,st->letter_spacing},label);
+    bh = layout_limit_height(st,fixed_h ? fixed_h : layout_line_height(st,size,font,weight,italic)+pt+pb);
+    bwidth = layout_limit_width(st,(st->flags & STYLE_WIDTH) ? bw : tw + pl + pr,avail);
+    n->x = bx;
+    n->y = by;
+    n->w = bwidth;
+    n->h = bh;
+    {
+        int barg = n->arg;
+        if (barg < 0) barg = b->iter < 0 ? 0 : b->iter;
+        layout_add_button(b, bx, by, bwidth, bh, bb, label, n->event, barg, 0,
+                   0, size, font, weight, italic, radius, border,
+                   border_color);
+    }
+    b->scene.button[b->scene.nbutton - 1].foreground = color;
+    b->scene.button[b->scene.nbutton - 1].letter_spacing=st->letter_spacing;
+    b->scene.button[b->scene.nbutton - 1].shadows=st->shadows;
+    int visual_children = 0;
+    for (int i = 0; i < n->nkids; i++)
+        if (layout_node_visible(b, n->kids[i]) && layout_node_kind(b,&b->node[n->kids[i]]) != ELEM_INLINE)
+            visual_children++;
+    if (visual_children) {
+        b->scene.button[b->scene.nbutton - 1].label = NULL;
+        if ((st->flags & STYLE_DISPLAY) && st->display == STYLE_DISPLAY_FLEX && st->direction != FLEX_COLUMN)
+            layout_flex_row(b, n, st, bx, by, bwidth, bwidth - pl - pr, cy, color, size, font, weight, italic, bh);
+        else
+            layout_flex_column(b, n, st, bx, by, bwidth, bwidth - pl - pr, cy, color, size, font, weight, italic, bh);
+    }
+    layout_register_gestures(b, n);
+    return by + bh + mb;
+}

@@ -96,7 +96,7 @@ checks or builds. Full standards conformance is still incomplete.
 - `src/compiler/` — checked TypeScript frontend and native C generation
 - `src/zx/` — portable format, tagged values, module loading and execution
 - `src/platform/` — native and browser hosts
-- `src/layout.c`, `src/accessibility.c` — shared scene layout and accessibility
+- `src/ui/layout/`, `src/accessibility.c` — shared scene layout and accessibility
 - `tools/` — existing scene compiler, converters and packaging utilities
 - `examples/<name>/` — all sources for a multi-file example
 - `modules/` — reusable modules; `apps/habits/` — the Habits reference app

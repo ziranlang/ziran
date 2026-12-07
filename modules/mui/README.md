@@ -139,7 +139,7 @@ validation, accessibility names and data belong to the app or component.
 | Dividers | `mui-divider` |
 | Navigation surfaces | `mui-toolbar`, `mui-appbar` |
 | Tabs | Separately imported `Tabs` and `TabPanel` from `mui/tabs`; controlled selection, horizontal/vertical navigation, automatic/manual activation, disabled and focus states |
-| Menus | `mui-menu`, `mui-menu-item`; selected, hover, disabled and keyboard focus |
+| Menus | Separately imported `Menu` from `mui/menu`; controlled opening and selection, real top layer, anchored placement, dismissal, checked items and keyboard navigation |
 | Breadcrumbs | `mui-breadcrumbs` |
 | Dialog sections | `mui-dialog-title`, `mui-dialog-content`, `mui-dialog-actions` |
 | Card sections | `mui-card-content`, `mui-card-actions` |
@@ -255,8 +255,38 @@ import { Tabs, TabPanel } from "../../modules/mui/tabs";
 </TabPanel>;
 ```
 
-Menu selection, snackbar lifetime and overlay placement belong to the caller
-or a UI component. These classes style those states. The native HTML intrinsics
+`Menu` owns focus navigation and uses the shared `ui/popover` module for its
+surface. The app owns the open state, actions and checked/radio values. Its
+trigger supports Enter, Space and Up/Down; menu items support wrapping Up/Down,
+Home/End and buffered label search. Disabled items remain reachable with arrows
+and cannot activate. Separators are skipped. Escape restores the trigger;
+Tab/Shift-Tab close the menu and continue through the page. Outside presses close
+it and still reach the pressed control. Action, checkbox and radio selections
+call `onSelect` and request closing. Supply stable unique item IDs.
+
+```tsx
+import { Menu } from "../../modules/mui/menu";
+
+<Menu id="actions" label={()=>"Actions"} open={()=>menuOpen.value}
+  onOpenChange={value=>{menuOpen.value=value;}}
+  items={()=>[{id:"edit",label:"Edit"},{id:"archive",label:"Archive"}]}
+  onSelect={id=>{performAction(id);}}/>;
+```
+
+`placement` accepts `bottom-start` (default), `bottom-end`, `top-start` or
+`top-end`; `width` defaults to 240px. `className` styles the scope and
+`triggerClassName` styles its button. Placement flips vertically and fits the
+viewport when needed. Long lists scroll; keyboard focus reveals their items.
+Theme scopes, colors and density inherit normally. Menus also work inside a
+modal dialog. The browser uses manual HTML popovers; native rendering uses the
+same optional UI host. Menu behavior follows the relevant
+[APG menu-button and menu patterns](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/).
+Nested submenus, menubars and context-menu invocation remain unimplemented.
+Label search folds ASCII case and matches other characters literally; full
+Unicode case folding and RTL placement are not implemented.
+
+Snackbar lifetime still belongs to the caller. Its class styles the supplied
+state. The native HTML intrinsics
 `progress` and `meter` remain unimplemented; their browser
 accent styles do not imply native widget support. HTML picker/validation coverage
 is tracked separately from this theme.
@@ -281,7 +311,7 @@ states; `selection.css` owns checkbox/radio/switch/form styles;
 elevation and component surfaces; `layout.css` owns responsive layout.
 `progress.css` and `accordion.css` style the corresponding optional components.
 `index.ts` embeds those resources once. `theme.ts`, `colors.ts` and `progress.ts`
-are headless helpers; `switch.tsx`, `slider.tsx`, `tabs.tsx`, `linear-progress.tsx` and `accordion.tsx` are
+are headless helpers; `switch.tsx`, `slider.tsx`, `tabs.tsx`, `menu.tsx`, `linear-progress.tsx` and `accordion.tsx` are
 separately imported components.
 
 Run the interactive [showcase](../../examples/mui/main.tsx):

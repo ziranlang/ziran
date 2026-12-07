@@ -198,6 +198,7 @@ static void fill_node(Bundle *b, A11yNode *out, const Node *src) {
     out->live = sem_str(src, SEM_LIVE);
     out->current = sem_str(src, SEM_CURRENT);
     out->orientation = sem_str(src, SEM_ORIENTATION);
+    out->haspopup = sem_str(src,SEM_HASPOPUP);
 
     name = sem_str(src, SEM_ARIA_LABEL);
     if (!name) name = sem_str(src, SEM_ALT);

@@ -1,6 +1,7 @@
 import { OP, type ZxProgram } from "../../zx/format.ts";
 import { imagePainter } from "./images.ts";
 import { dialogHost } from "./dialog.ts";
+import { popoverHost, type PopoverSurface } from "./popover.ts";
 export class Runtime {
   program: ZxProgram;
   globals: any[][];
@@ -534,12 +535,15 @@ export function mount(runtime, container = document.body) {
   const keys = new WeakMap<Node, string>();
   type EventHandler = {current: Function & {arity?:number}; listener: EventListener};
   const handlers = new WeakMap<Element, Map<string, EventHandler>>();
+  const dismissals = new WeakMap<HTMLElement,Function>();
   const composing = new WeakSet<Element>();
   const choiceDefaults = new WeakSet<Element>();
   const valueDefaults = new WeakSet<Element>();
   let windowElement: HTMLElement | undefined, documentId: string | undefined;
   const syncDialogs=dialogHost();
   let wantedDialogs:HTMLDialogElement[]=[];
+  let wantedPopovers:PopoverSurface[]=[];
+  const syncPopovers=popoverHost(element=>{dismissals.get(element)?.();refresh();});
   const normalize = (value, result: any[] = []) => {
     value = evaluate(value);
     if (Array.isArray(value)) for (const child of value) normalize(child, result);
@@ -549,6 +553,10 @@ export function mount(runtime, container = document.body) {
           throw Error("UI expression returned an ordinary object");
         if (value.props.when !== undefined && !evaluate(value.props.when)) return result;
         if (value.tag === "dialog" && !evaluate(value.props.open)) return result;
+        if(value.props.popover!==undefined) {
+          if(evaluate(value.props.popover)!=="manual") throw Error("controlled popovers require popover=manual");
+          if(!evaluate(value.props.popoverOpen)) return result;
+        } else if(evaluate(value.props.popoverOpen)) throw Error("popoverOpen requires popover=manual");
       }
       result.push(value);
     }
@@ -563,10 +571,12 @@ export function mount(runtime, container = document.body) {
   const refresh = () => {
     const focused = document.activeElement as HTMLInputElement;
     const start = focused?.selectionStart, end = focused?.selectionEnd;
+    let modal:HTMLDialogElement|undefined;
     for (let pass=0;;pass++) {
       measurements.clear();
-      wantedDialogs=[];
+      wantedDialogs=[];wantedPopovers=[];
       patchChildren(container, runtime.root);
+      modal=syncDialogs(wantedDialogs);syncPopovers(wantedPopovers,modal);
       const id = (windowElement?.firstElementChild ?? container.firstElementChild)?.id ?? "";
       if (id !== documentId) {documentId=id;window.scrollTo(0,0);}
       let changed=false;
@@ -578,8 +588,10 @@ export function mount(runtime, container = document.body) {
       if (!changed) break;
       if (pass===7) throw Error("measured UI layout did not settle");
     }
-    const modal=syncDialogs(wantedDialogs);
-    if (focused?.isConnected && document.activeElement !== focused && (!modal || modal.contains(focused))) {
+
+    const focusLayer=wantedPopovers.find(surface=>surface.element.contains(document.activeElement));
+    if (focused?.isConnected && document.activeElement !== focused && (!modal || modal.contains(focused)) &&
+        (!focusLayer || focusLayer.element.contains(focused))) {
       focused.focus();
       if (typeof start === "number") focused.setSelectionRange(start,end);
     }
@@ -587,29 +599,38 @@ export function mount(runtime, container = document.body) {
       const target=document.getElementById(pendingFocus) as Element|null;
       pendingFocus=undefined;
       if((target instanceof HTMLElement || target instanceof SVGElement) && container.contains(target) && (!modal || modal.contains(target)) &&
-         !target.matches(':disabled,[aria-disabled="true"]') && target.getClientRects().length) target.focus();
+         !target.matches(':disabled') && target.getClientRects().length) target.focus();
     }
   };
   const paintImage = imagePainter(runtime.program,refresh);
   const patchChildren = (parent, children) => {
     const previous = Array.from(parent.childNodes) as Node[], used = new Set<Node>();
-    let position = 0;
-    for (const value of normalize(children)) {
-      const wanted = key(value);
-      let node = previous.find(n => !used.has(n) && (keys.get(n) ?? "") === wanted && compatible(n, value));
-      if (!node) node = typeof value === "object" ? svgTags.has(value.tag) ? document.createElementNS("http://www.w3.org/2000/svg",tag(value)) : document.createElement(tag(value))
-          : document.createTextNode(primitiveText(value));
-      used.add(node);
-      keys.set(node, wanted);
-      if (typeof value === "object") patchElement(node as HTMLElement | SVGElement, value);
-      else if (node.nodeValue !== primitiveText(value)) node.nodeValue = primitiveText(value);
-      const at = parent.childNodes[position++];
-      if (at !== node) parent.insertBefore(node, at ?? null);
+    const wanted=normalize(children).map(value=>{
+      const id=key(value);
+      let node=previous.find(n=>!used.has(n) && (keys.get(n)??"")===id && compatible(n,value));
+      if(!node) node=typeof value==="object" ? svgTags.has(value.tag)
+        ? document.createElementNS("http://www.w3.org/2000/svg",tag(value)) : document.createElement(tag(value))
+        : document.createTextNode(primitiveText(value));
+      used.add(node);keys.set(node,id);return {node,value};
+    });
+    // Remove obsolete siblings first. Moving a retained top-layer element
+    // past one that will be deleted would dismiss it and lose its focus.
+    for(const node of previous) if(!used.has(node)) parent.removeChild(node);
+    let position=0;
+    for(const {node,value} of wanted) {
+      if(typeof value==="object") patchElement(node as HTMLElement|SVGElement,value);
+      else if(node.nodeValue!==primitiveText(value)) node.nodeValue=primitiveText(value);
+      const at=parent.childNodes[position++];
+      if(at!==node) parent.insertBefore(node,at??null);
     }
-    for (const node of previous) if (!used.has(node)) parent.removeChild(node);
   };
   const patchElement = (element: HTMLElement | SVGElement, value) => {
     const props = value.props, attributes = new Set<string>(),svg=svgTags.has(value.tag);
+    if(props.popover!==undefined) {
+      const placement=evaluate(props.popoverPlacement);
+      if(!["top-start","top-end","bottom-start","bottom-end"].includes(placement)) throw Error("invalid popover placement");
+      wantedPopovers.push({element:element as HTMLElement,anchor:evaluate(props.popoverAnchor),placement});
+    }
     let style = value.tag === "img" ? "width:100px;height:60px;" : "";
     let inlineStyle="";
     let inputValue:unknown;
@@ -633,10 +654,15 @@ export function mount(runtime, container = document.body) {
     }
     for (const [name, registered] of listeners)
       if (!(name in props)) { element.removeEventListener(name.slice(2).toLowerCase(), registered.listener); listeners.delete(name); }
+    dismissals.delete(element as HTMLElement);
     for (const [name, raw] of Object.entries(props)) {
-      if (["when","children","w","h","key"].includes(name)) continue;
+      if (["when","children","w","h","key","popoverOpen","popoverAnchor","popoverPlacement"].includes(name)) continue;
       if (value.tag === "dialog" && name === "open") continue;
       if (value.tag === "img" && ["src","srcX","srcY","srcWidth","srcHeight","imageColor","alt"].includes(name)) continue;
+      if(name==="onDismiss") {
+        if(typeof raw!=="function") throw Error("popover close handler must be a function");
+        dismissals.set(element as HTMLElement,raw);continue;
+      }
       if (name.startsWith("on")) {
         if (typeof raw !== "function") throw Error("event handler must be a function");
         const existing = listeners.get(name);
@@ -663,7 +689,7 @@ export function mount(runtime, container = document.body) {
             } else if(name==="onKeyDown") {
               const key=event as KeyboardEvent;
               const handled=registered.current(...(registered.current.arity===0 ? [] : [{key:key.key,shiftKey:key.shiftKey,ctrlKey:key.ctrlKey,altKey:key.altKey}]));
-              if(handled) event.preventDefault();
+              if(handled) {event.preventDefault();event.stopPropagation();}
               else if(svg && element.getAttribute("role")==="button" && (key.key==="Enter" || key.key===" ")) {
                 event.preventDefault();element.dispatchEvent(new MouseEvent("click",{bubbles:true}));
               }
@@ -743,7 +769,7 @@ export function mount(runtime, container = document.body) {
     if (!measurements.size || scrollQueued) return;
     scrollQueued=true;
     requestAnimationFrame(()=>{scrollQueued=false;refresh();});
-  },{passive:true});
+  },{passive:true,capture:true});
   refresh();
   return refresh;
 }

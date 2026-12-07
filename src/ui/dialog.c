@@ -1,44 +1,12 @@
 #include "dialog.h"
-#include "../elements.h"
+#include "tree.h"
 #include <stdlib.h>
 #include <string.h>
 #include <limits.h>
 
-static const char *const tags[]={
-#define X(n,k,m,p,s) #n,
-    ELEMENTS(X)
-#undef X
-};
-static int tag(const Node *n,const char *name) {return bundle_tag_valid(n->tag) && !strcmp(tags[n->tag-1],name);}
-static int flag(const Node *n,int key) {
-    for(int i=0;i<n->nsem;i++) if(n->sem[i].key==key)
-        return n->sem[i].type==SEM_BOOL || n->sem[i].type==SEM_INT ? n->sem[i].int_value!=0 : 1;
-    return 0;
-}
-static const char *id(const Node *n) {
-    for(int i=0;i<n->nsem;i++) if(n->sem[i].key==SEM_ID && n->sem[i].type==SEM_STRING) return n->sem[i].str;
-    return "";
-}
 static char *copy(const char *s) {char *p=strdup(s?s:"");if(!p) bundle_fatal("cannot allocate dialog state");return p;}
-static int by_id(const Bundle *b,const char *value) {
-    if(value && *value) for(int i=0;i<b->nnode;i++) if(!strcmp(id(&b->node[i]),value)) return i;
-    return -1;
-}
-static int contains(const Bundle *b,int root,int index) {
-    if(root==index) return 1;
-    const Node *n=&b->node[root];
-    for(int i=0;i<n->nkids;i++) if(contains(b,n->kids[i],index)) return 1;
-    return 0;
-}
-static int visible_path(const Bundle *b,int root,int index) {
-    const Node *n=&b->node[root];const Style *style=&b->style[n->style_id];
-    if(flag(n,SEM_ARIA_HIDDEN) || ((style->flags&STYLE_DISPLAY) && style->display==STYLE_DISPLAY_NONE)) return 0;
-    if(root==index) return 1;
-    for(int i=0;i<n->nkids;i++) if(visible_path(b,n->kids[i],index)) return 1;
-    return 0;
-}
 int ui_dialog_allows(const Bundle *b,int index) {
-    return !b->modal_root || contains(b,b->modal_root-1,index);
+    return !b->modal_root || ui_node_contains(b,b->modal_root-1,index);
 }
 static int tabindex(const Node *n,int *value) {
     for(int i=0;i<n->nsem;i++) if(n->sem[i].key==SEM_TABINDEX) {
@@ -55,17 +23,17 @@ int ui_dialog_focusable(const Bundle *b,int index) {
     if(index<0 || index>=b->nnode) return 0;
     const Node *n=&b->node[index];const Style *s=&b->style[n->style_id];
     int order=0,explicit=tabindex(n,&order);
-    if(tag(n,"input")) for(int i=0;i<n->nsem;i++)
+    if(ui_node_tag(n,"input")) for(int i=0;i<n->nsem;i++)
         if(n->sem[i].key==SEM_TYPE && n->sem[i].str && !strcmp(n->sem[i].str,"hidden")) return 0;
     int visible=0;
-    for(int i=0;i<b->nrootkids;i++) if(visible_path(b,b->rootkids[i],index)) {visible=1;break;}
-    return visible && ui_dialog_allows(b,index) && !flag(n,SEM_DISABLED) && !flag(n,SEM_ARIA_DISABLED)
+    for(int i=0;i<b->nrootkids;i++) if(ui_node_visible(b,b->rootkids[i],index)) {visible=1;break;}
+    return visible && ui_dialog_allows(b,index) && !ui_node_flag(n,SEM_DISABLED)
         && !((s->flags&STYLE_DISPLAY) && s->display==STYLE_DISPLAY_NONE)
-        && (explicit || tag(n,"button") || tag(n,"input") || tag(n,"textarea") || tag(n,"select") || (n->svg && n->event!=0xffff) || (tag(n,"a") && n->event!=0xffff));
+        && (explicit || ui_node_tag(n,"button") || ui_node_tag(n,"input") || ui_node_tag(n,"textarea") || ui_node_tag(n,"select") || (n->svg && n->event!=0xffff) || (ui_node_tag(n,"a") && n->event!=0xffff));
 }
-int ui_dialog_focused(const DialogState *state,const Bundle *b) {return by_id(b,state->focus);}
+int ui_dialog_focused(const DialogState *state,const Bundle *b) {return ui_node_find(b,state->focus);}
 void ui_dialog_focus(DialogState *state,const Bundle *b,int index,int keyboard) {
-    char *value=copy(index>=0 && index<b->nnode ? id(&b->node[index]) : "");
+    char *value=copy(index>=0 && index<b->nnode ? ui_node_id(&b->node[index]) : "");
     free(state->focus);state->focus=value;state->keyboard=keyboard;
 }
 int ui_dialog_tab(DialogState *state,const Bundle *b,int backwards) {
@@ -97,11 +65,11 @@ int ui_dialog_tab(DialogState *state,const Bundle *b,int backwards) {
 int ui_dialog_sync(DialogState *state,Bundle *b) {
     int nodes[BUNDLE_MAX_NODE],count=0;
     for(int i=0;i<b->nnode;i++) if(b->node[i].dialog_open) {
-        for(int k=0;k<b->nrootkids;k++) if(visible_path(b,b->rootkids[k],i)) {nodes[count++]=i;break;}
+        for(int k=0;k<b->nrootkids;k++) if(ui_node_visible(b,b->rootkids[k],i)) {nodes[count++]=i;break;}
     }
     b->modal_root=count ? nodes[count-1]+1 : 0;
     size_t same=0;
-    while(same<state->count && same<(size_t)count && !strcmp(state->layers[same].id,id(&b->node[nodes[same]]))) same++;
+    while(same<state->count && same<(size_t)count && !strcmp(state->layers[same].id,ui_node_id(&b->node[nodes[same]]))) same++;
     int changed=same!=state->count || same!=(size_t)count;
     while(state->count>same) {
         DialogLayer *layer=&state->layers[--state->count];
@@ -112,11 +80,11 @@ int ui_dialog_sync(DialogState *state,Bundle *b) {
         DialogLayer *p=realloc(state->layers,(state->count+1)*sizeof *p);
         if(!p) bundle_fatal("cannot allocate dialog layer");
         state->layers=p;b->modal_root=nodes[i]+1;
-        state->layers[state->count++]=(DialogLayer){.id=copy(id(&b->node[nodes[i]])),.restore=copy(state->focus)};
+        state->layers[state->count++]=(DialogLayer){.id=copy(ui_node_id(&b->node[nodes[i]])),.restore=copy(state->focus)};
         int first=-1;
-        for(int n=nodes[i]+1;n<b->nnode;n++) if(contains(b,nodes[i],n) && ui_dialog_focusable(b,n)) {
+        for(int n=nodes[i]+1;n<b->nnode;n++) if(ui_node_contains(b,nodes[i],n) && ui_dialog_focusable(b,n)) {
             if(first<0) first=n;
-            if(flag(&b->node[n],SEM_AUTOFOCUS)) {first=n;break;}
+            if(ui_node_flag(&b->node[n],SEM_AUTOFOCUS)) {first=n;break;}
         }
         ui_dialog_focus(state,b,first>=0?first:nodes[i],1);
     }
@@ -125,7 +93,7 @@ int ui_dialog_sync(DialogState *state,Bundle *b) {
 }
 void ui_dialog_layout(DialogState *state,Bundle *b,int document_scroll,int reveal) {
     for(size_t i=0;i<state->count;i++) {
-        DialogLayer *layer=&state->layers[i];int at=by_id(b,layer->id);
+        DialogLayer *layer=&state->layers[i];int at=ui_node_find(b,layer->id);
         if(at<0) continue;
         if(b->scene.npaint>=MAX_PAINT) bundle_fatal("too many paint commands");
         b->scene.paint[b->scene.npaint++]=(AppPaint){PaintBackdrop,82};

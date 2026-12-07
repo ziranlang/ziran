@@ -66,6 +66,8 @@ void driver_native(Driver *d, const char *output) {
                                      "src/ui/labels.c",
                                      "src/ui/bounds.c",
                                      "src/ui/dialog.c",
+                                     "src/ui/popover.c",
+                                     "src/ui/tree.c",
                                      "src/ui/pointer.c",
                                      "src/ui/svg.c",
                                      "src/platform/x11/text_field.c",

@@ -107,6 +107,7 @@ enum {
     SEM_SELECTED,
     SEM_LABEL,
     SEM_TABINDEX,
+    SEM_HASPOPUP,
     SEM_KEY_COUNT
 };
 

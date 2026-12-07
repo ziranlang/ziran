@@ -4,6 +4,7 @@ import { Switch } from "../../modules/mui/switch";
 import { LinearProgress } from "../../modules/mui/linear-progress";
 import { Accordion } from "../../modules/mui/accordion";
 import { Slider } from "../../modules/mui/slider";
+import { Menu } from "../../modules/mui/menu";
 import { Tabs, TabPanel } from "../../modules/mui/tabs";
 import "../../modules/mui";
 import "./showcase.css";
@@ -21,6 +22,7 @@ const expanded = signal(false);
 const volume = signal("37.5");
 const volumeCommit = signal("37.5");
 const tab = signal("first");
+const menuOpen=signal(false),menuChoice=signal("None");
 const brand = createTheme({palette:{primary:"#006c4c"},spacing:6,radius:6,typography:{h4:{size:32,weight:500}}})!;
 
 export default <window title="Material UI" w={960} h={800} bg="#fafafa">
@@ -48,6 +50,15 @@ export default <window title="Material UI" w={960} h={800} bg="#fafafa">
         <button className="mui-filled mui-warning">Warning</button>
         <button className="mui-filled mui-error">Error</button>
       </div>
+    </section>
+    <section className="mui-card mui-stack demo-section">
+      <h2 className="mui-h6">Menu</h2>
+      <Menu id="mui-actions" label={()=>"Actions"} open={()=>menuOpen.value}
+        onOpenChange={value=>{menuOpen.value=value;}}
+        items={()=>[{id:"edit",label:"Edit"},{id:"copy",label:"Copy"},{id:"separator",label:"",kind:"separator"},
+          {id:"unavailable",label:"Unavailable",disabled:true},{id:"archive",label:"Archive"}]}
+        onSelect={value=>{menuChoice.value=value;}}/>
+      <p id="mui-menu-choice" className="mui-body2">{`Selected: ${menuChoice.value}`}</p>
     </section>
     <section className="mui-responsive demo-section">
       <div className="mui-card mui-grow">

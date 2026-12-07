@@ -35,6 +35,7 @@ typedef struct {
     const char *live;
     const char *current;
     const char *orientation;
+    const char *haspopup;
     int x, y, w, h;
     unsigned flags;
     int click_event;

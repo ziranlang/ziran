@@ -285,7 +285,7 @@ static Type *jsx(Check *c, Node *n) {
     Type *expected = props ? check_property(c->frontend, props, p->text) : NULL;
     if (intrinsic && !strncmp(p->text, "on", 2)) {
       Type *handler = primitive(c, ZX_FUNCTION);
-      handler->arity = handler->required = !strcmp(p->text, "onCancel") ? 0 : 1;
+      handler->arity = handler->required = (!strcmp(p->text, "onCancel") || !strcmp(p->text,"onDismiss")) ? 0 : 1;
       handler->parameters =
           source_alloc(&c->frontend->arena, sizeof *handler->parameters);
       handler->result = primitive(c, ZX_VOID);

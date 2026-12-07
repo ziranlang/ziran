@@ -56,6 +56,12 @@ declare namespace JSX {
       onPointerCancel?: (event:import("ziran/ui").ClickEvent) => void;
       onKeyDown?: (event:import("ziran/ui").KeyEvent) => boolean | void;
       onCancel?: () => void;
+      /** Close request from the controlled popover host (Escape or outside pointer). */
+      onDismiss?: () => void;
+      popover?: "manual";
+      popoverOpen?: boolean;
+      popoverAnchor?: string;
+      popoverPlacement?: "bottom-start"|"bottom-end"|"top-start"|"top-end";
       when?: boolean;
       title?: string;
       w?: number;

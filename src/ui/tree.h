@@ -7,4 +7,5 @@ const char *ui_node_id(const Node *);
 int ui_node_find(const Bundle *,const char *id);
 int ui_node_contains(const Bundle *,int root,int index);
 int ui_node_visible(const Bundle *,int root,int index);
+int ui_node_rendered(const Bundle *,int root,int index);
 #endif

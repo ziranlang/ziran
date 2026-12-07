@@ -183,6 +183,16 @@ Android forwards hardware keys and touch modifiers through the same host;
 unconsumed text-editor keys retain the system editor behavior. These event
 objects are ordinary values created by the optional UI host.
 
+`onFrame` is an optional UI-host callback, not an HTML event. It receives a
+monotonic timestamp in milliseconds. All callbacks in a frame see the same
+timestamp, then the host updates the view once. Removing the element with
+`when`, closing its dialog/popover, or setting `display:none` on an ancestor
+stops its callbacks. `aria-hidden` does not stop visual animation. Static views
+request no animation frames; desktop scheduling runs at up to 60 frames/second,
+while Android and browser hosts use their display frame scheduling. The
+`window` wrapper does not accept this event. Handlers may omit the timestamp;
+an `undefined` handler requests no frames.
+
 `modules/charts/lines.tsx` renders independently normalized measurement series,
 with nearest-point/segment selection, exact or percentage axes, and keyboard
 navigation. Shared selection and stroke batching live in `charts/series.ts`;

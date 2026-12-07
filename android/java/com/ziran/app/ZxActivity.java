@@ -38,6 +38,8 @@ public final class ZxActivity extends Activity {
     private native void nativeStart(AssetManager assets, String directory);
     private native void nativeStop();
     private native void nativeDraw(Canvas canvas, boolean fresh);
+    private native boolean nativeFrame(double time);
+    private native boolean nativeFramesPending();
     private native void nativeClick(int x, int y, int modifiers);
     private native boolean nativePointer(int kind,int x,int y,int modifiers);
     private native boolean nativeKey(int key,String text,int modifiers,boolean editing);
@@ -110,15 +112,18 @@ public final class ZxActivity extends Activity {
             updateTransform();
             syncEditor();
             view.invalidate();
-            // A reactive render can replace or renumber any virtual child.
-            // Invalidate the subtree so services do not reuse stale nodes.
-            AccessibilityManager accessibility = (AccessibilityManager)getSystemService(ACCESSIBILITY_SERVICE);
-            if (accessibility.isEnabled()) {
-                AccessibilityEvent event = AccessibilityEvent.obtain(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
-                event.setContentChangeTypes(AccessibilityEvent.CONTENT_CHANGE_TYPE_SUBTREE);
-                view.sendAccessibilityEventUnchecked(event);
-            }
+            notifySceneChanged();
         });
+    }
+
+    private void notifySceneChanged() {
+        // A reactive render can replace or renumber any virtual child.
+        AccessibilityManager accessibility = (AccessibilityManager)getSystemService(ACCESSIBILITY_SERVICE);
+        if (accessibility.isEnabled()) {
+            AccessibilityEvent event = AccessibilityEvent.obtain(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
+            event.setContentChangeTypes(AccessibilityEvent.CONTENT_CHANGE_TYPE_SUBTREE);
+            view.sendAccessibilityEventUnchecked(event);
+        }
     }
 
     private final Shadows shadows = new Shadows();
@@ -423,7 +428,9 @@ public final class ZxActivity extends Activity {
         @Override protected void onSizeChanged(int w, int h, int oldw, int oldh) { requestFrame(); }
         @Override protected void onDraw(Canvas canvas) {
             if (!started) return;
+            if(nativeFrame(android.os.SystemClock.uptimeMillis())) {syncEditor();notifySceneChanged();}
             frame.draw(canvas, getWidth(), getHeight(), scale, renderer);
+            if(nativeFramesPending()) postInvalidateOnAnimation();
         }
         @Override public boolean onTouchEvent(MotionEvent event) {
             if (!started) return false;

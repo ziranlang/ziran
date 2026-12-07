@@ -130,8 +130,8 @@ validation, accessibility names and data belong to the app or component.
 | Checkbox and radio | Actual `input type="checkbox"` / `type="radio"`, checked/disabled/focus states, semantic accent color |
 | Switch | Separately imported `Switch` from `mui/switch`; controlled state, disabled and keyboard activation |
 | Slider | Separately imported `Slider` from `mui/slider`; actual range input, live changes, final commits, decimal steps, disabled and keyboard states |
-| Linear progress | Separately imported `LinearProgress` from `mui/linear-progress`; determinate and buffered values, custom ranges and semantic tones |
-| Circular progress | Separately imported `CircularProgress` from `mui/circular-progress`; determinate values, custom ranges, size/thickness, optional track and semantic tones |
+| Linear progress | Separately imported `LinearProgress` from `mui/linear-progress`; determinate, buffered, indeterminate and reverse/query motion, custom ranges and semantic tones |
+| Circular progress | Separately imported `CircularProgress` from `mui/circular-progress`; determinate and indeterminate motion, custom ranges, size/thickness, optional track and semantic tones |
 | Accordion | Separately imported `Accordion` from `mui/accordion`; controlled expansion, disabled state, pointer and keyboard activation |
 | Supporting field text | `mui-helper`, `mui-helper-error` |
 | Form layout | `mui-form-control`, `mui-form-label`; focused labels via `:focus-within`, `aria-invalid` and read-only field styling |
@@ -203,8 +203,8 @@ const enabled = signal(false);
   checked={()=>enabled.value} onChange={value=>{enabled.value=value;}}/>;
 ```
 
-`LinearProgress` takes a stable ID, an accessible label and a binding for its
-value. It defaults to a 0–100 range; `min` and `max` set another finite increasing
+`LinearProgress` takes a stable ID and an accessible label. A binding for its
+`value` selects determinate progress. It defaults to a 0–100 range; `min` and `max` set another finite increasing
 range. Values are clamped to that range. Invalid numbers or ranges render no
 indicator. The headless `progressValue` helper in `mui/progress` returns
 `undefined` for the same invalid inputs. Fractional values retain their precision
@@ -256,8 +256,24 @@ import { CircularProgress } from "../../modules/mui/circular-progress";
   valueText={()=>`${exported.value} of ${fileCount} files`} className="mui-success"/>;
 ```
 
-These components implement determinate progress and a solid buffered track.
-Indeterminate, query and dotted-buffer animations remain unimplemented.
+Omit `value` for indeterminate progress. Linear progress sweeps a segment across
+its track; `reverse` reverses that motion for a query. Circular progress rotates
+and smoothly grows/shrinks its arc. Indeterminate indicators expose no numeric
+range or fabricated percentage. A buffer requires a determinate value.
+
+```tsx
+<LinearProgress id="loading" label={()=>"Loading"}/>;
+<LinearProgress id="query" label={()=>"Checking"} reverse/>;
+<CircularProgress id="busy" label={()=>"Saving"}/>;
+```
+
+Motion uses the shared optional UI host's frame scheduling on all three
+platforms. A determinate indicator requests no frames. Removing its parent with
+`when` or hiding it with `display:none` stops animation callbacks. The pure
+`linearProgressFrame` and `circularProgressFrame` helpers expose its geometry;
+`circularProgressPath` also accepts a clockwise rotation in degrees. Buffered
+tracks are solid; dotted-buffer animation, CSS transitions and automatic system
+reduced-motion preference handling remain unimplemented.
 
 `Accordion` takes bindings for its label and expansion state and an `onChange`
 callback. Its header is an `h3` containing a normal button. Enter, Space and

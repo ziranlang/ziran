@@ -116,6 +116,11 @@ int ui_damage_update(UiDamage *state,const App *a,AppClip *out) {
                 int right=next.box.w>previous.box.w?next.box.w:previous.box.w;
                 if(left<next.edge) left=0;else left-=next.edge;
                 add(out,(AppClip){next.box.x+left,next.box.y,right-left,next.box.h});
+            } else if(next.content==previous.content && next.edge && next.box.x==previous.box.x && next.box.y==previous.box.y && next.box.w==previous.box.w) {
+                int top=next.box.h<previous.box.h?next.box.h:previous.box.h;
+                int bottom=next.box.h>previous.box.h?next.box.h:previous.box.h;
+                if(top<next.edge) top=0;else top-=next.edge;
+                add(out,(AppClip){next.box.x,next.box.y+top,next.box.w,bottom-top});
             } else {add(out,previous.box);add(out,next.box);}
         } else {
             if(old<last_unchanged) full=1;

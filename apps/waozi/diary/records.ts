@@ -213,7 +213,9 @@ function readRecord(name: string, files: Record<string, string>): number[] | und
       document.push(bytes[at]);
     }
   }
-  if (document.length !== size.value) {
+  // The original compares the assembled length against size truncated to
+  // s64, so a fractional size accepts its whole-byte length.
+  if (document.length !== Math.trunc(size.value)) {
     return undefined;
   }
   const digest = digestSha256(document);
@@ -379,11 +381,16 @@ function diaryEntryOf(
       fieldAt(bytes, row, FILE_FIELD),
       DIARY_EMBED_NAME_MAX
     );
-    if (
-      file !== undefined &&
-      file.length > 0 &&
-      diaryPhoto(file, false, files, mediaExists)
-    ) {
+    if (file === undefined) {
+      continue;
+    }
+    // The original reads the row's file with TextUntilNul: the bytes before
+    // the first NUL byte are the name the photo check sees.
+    let end = 0;
+    while (end < file.length && file[end] !== 0) {
+      end++;
+    }
+    if (end > 0 && diaryPhoto(sliceBytes(file, 0, end), false, files, mediaExists)) {
       entry.photo = true;
     }
   }

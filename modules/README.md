@@ -7,6 +7,7 @@ host.
 | Folder | Purpose |
 | --- | --- |
 | `app/` | Optional identification, frame, command, Save and Back request/reply protocol |
+| `argon2id/` | Optional asynchronous password derivation with native/Android OpenSSL and browser providers |
 | `bytes/` | Byte-array validation and strict hexadecimal codecs |
 | `crypto/` | SHA-256, HMAC-SHA-256, IETF ChaCha20, Poly1305 and authenticated encryption |
 | `charts/` | Optional bars, lines, scatter plots, daily averages, target bands, selectable normalized series and shared hover/tap labels |
@@ -18,7 +19,7 @@ host.
 | `i18n/` | Catalog lookup |
 | `icons/` | All 62 Kryon UI icons, original lossless sheet and stable IDs |
 | `json/` | Own-field object copying, raw object members, recursive merging and RFC 7396 merge patch |
-| `mesh/` | Optional Mesh account-key codec, current challenge/login protocol, scoped sessions and explicit cancellable HTTP operations |
+| `mesh/` | Optional Mesh account-key and encrypted-backup codecs, current challenge/login protocol, scoped sessions and explicit cancellable HTTP operations |
 | `mldsa44/` | Optional native, Android and browser ML-DSA-44 key generation, public-key derivation, signing and verification |
 | `mui/` | Optional Material UI theme: configurable palettes and typography, spacing, density, selection controls, progress, accordions, keyboard tabs/menus, surfaces and elevation |
 | `rpc/` | Optional reply envelopes, explicit service statuses and nonempty revision receipts |

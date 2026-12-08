@@ -1,0 +1,6 @@
+{
+  "prepare": "zx_argon2id_prepare",
+  "native": {"sources": ["openssl.c"], "packages": ["libcrypto >= 3.2.0"]},
+  "android": {"sources": ["openssl.c"], "packages": ["libcrypto >= 3.2.0"]},
+  "web": "web.ts"
+}

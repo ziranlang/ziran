@@ -81,20 +81,43 @@ int zx_ui_activate(int index) {
   zx_ui.reveal_focus=1;zx_ui_update();return 1;
 }
 
-int zx_ui_key_event(unsigned long key,const char *text) {
-  int focused=ui_dialog_focused(&zx_ui.dialogs,zx_ui.bundle);
-  if(focused>=0 && ui_dialog_allows(zx_ui.bundle,focused)) {
-    Node *node=&zx_ui.bundle->node[focused];
-    if(node->key_event!=0xffff && !zx_ui_node_flag(node,SEM_DISABLED)) {
-      ZxValue payload=zx_key_event(zx_ui.runtime,key,text,platform_modifiers());
-      int handled=zx_truth(zx_event_call(zx_ui.runtime,zx_ui.events.heap->items[node->key_event],payload));
-      if(handled) zx_ui.reveal_focus=1;
-      if(handled || (zx_ui.popovers.count && (key==0xff09 || key==0xfe20))) zx_ui_update();
-      return handled;
-    }
+// Search once, then bubble along the focused path. One means the path was
+// found, two means a handler consumed it; siblings never receive the event.
+static int key_path(int index,int target,ZxValue payload) {
+  Node *node=&zx_ui.bundle->node[index];int found=index==target || target<0;
+  for(int i=0;!found && i<node->nkids;i++) {
+    int result=key_path(node->kids[i],target,payload);
+    if(result==2) return 2;
+    found=result;
   }
-  return 0;
+  if(!found) return 0;
+  if(node->key_event!=0xffff && !zx_ui_node_flag(node,SEM_DISABLED) &&
+     zx_truth(zx_event_call(zx_ui.runtime,zx_ui.events.heap->items[node->key_event],payload))) return 2;
+  return 1;
 }
+int zx_ui_key_event(unsigned long key,const char *text) {
+  int focused=ui_dialog_focused(&zx_ui.dialogs,zx_ui.bundle),handled=0;
+  if(focused>=0 && !ui_dialog_allows(zx_ui.bundle,focused)) return 0;
+  ZxValue payload=zx_key_event(zx_ui.runtime,key,text,platform_modifiers());
+  ZxRoots guard={zx_ui.runtime->roots,&payload,1};zx_ui.runtime->roots=&guard;
+  if(key==0xff1b && (zx_ui.dropdown.open || zx_ui.popovers.count || zx_ui.bundle->modal_root)) {
+    // Let the top layer dismiss before an ancestor's application navigation.
+    if(focused>=0) {
+      Node *node=&zx_ui.bundle->node[focused];
+      if(node->key_event!=0xffff && !zx_ui_node_flag(node,SEM_DISABLED))
+        handled=zx_truth(zx_event_call(zx_ui.runtime,zx_ui.events.heap->items[node->key_event],payload));
+    }
+  } else for(int i=0;i<zx_ui.bundle->nrootkids;i++) {
+    int result=key_path(zx_ui.bundle->rootkids[i],focused,payload);
+    if(result==2) {handled=1;break;}
+    if(result && focused>=0) break;
+  }
+  zx_ui.runtime->roots=guard.parent;
+  if(handled) zx_ui.reveal_focus=1;
+  if(handled || (zx_ui.popovers.count && (key==0xff09 || key==0xfe20))) zx_ui_update();
+  return handled;
+}
+int zx_ui_back(void) {return zx_ui_dismiss() || zx_ui_key_event(0xff1b,"");}
 
 void zx_ui_key(unsigned long key,const char *text) {
   if(zx_ui_key_event(key,text)) return;

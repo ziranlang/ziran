@@ -207,3 +207,9 @@ The checked frontend currently supports the subset documented in
 locations. Existing applications must migrate scene-specific hooks to the
 checked APIs; Habits now uses signals and the document store. Scalar data APIs
 remain available for existing modules and its one-time prototype migration.
+
+## Security source reviews
+
+Each reviewed security module carries its own findings and source fingerprints.
+The [source review index](security-audits.md) explains the coverage command and
+links to the relevant NIST and NSA publications.

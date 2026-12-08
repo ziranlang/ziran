@@ -1,0 +1,59 @@
+# Tao vision
+
+Tao's ultimate goal is a portable operating system inspired by Inferno and
+Limbo. Its common executable format is ZX: applications, services and reusable
+modules are authored as typed source and compiled into `.zx` images. ZX takes
+the role that Dis has in that inspiration; Tao is a new implementation rather
+than a wrapper around the legacy Ziran compiler or Kryon.
+
+## Direction
+
+The compiler, execution engine, native UI and platform bindings are implemented
+cleanly in C. Current TypeScript and TSX sources compile through this checkout's
+`./ziran` command. Optional browser packaging provides another host for the same
+compiled module model. The repository currently implements a compiler, runtime
+and application SDK; the complete portable operating system remains the goal.
+
+A module contributes a capability to this system: computation, data, text,
+storage, cryptography, networking, UI, appearance or another reusable service.
+Modules should expose a clear interface, build without unrelated applications,
+and keep platform details in explicit host providers. A pure library must not
+start networking, choose a user account or initialize an application's UI when
+imported. ZX should remain usable independently of a particular host or UI.
+
+Applications are the specific products built from these capabilities. They own
+their identity, business rules, screens, assets, translations and release
+lifecycle. Waozi products live together under `apps/waozi/`: Dew, Entity, Habits
+and Lumi. Generic functionality stays in `modules/`; small development windows
+stay in `examples/`. Every generic module and released app has its own repository, mounted as a
+pinned Git submodule without copying its history or build artifacts into the
+core. The Ziran organization publishes reusable ZX packages; the Waozi app
+organization owns the released products.
+
+Application composition must use stable public contracts. An installed shared
+app has one identity and one current compatible installation, so dependent apps
+use the same Dew service and account state. Portable library linking and
+calling an installed application are distinct responsibilities.
+
+## Post-quantum direction
+
+Post-quantum security is part of the operating-system goal. Mesh's authorization
+and encrypted collection-key exchange use the released ML-DSA-44 and ML-KEM-768
+interfaces, with explicit cryptographic providers. The liboqs module supplies
+those building blocks to Tao's native hosts; compatible browser providers must
+interoperate on the same protocol bytes.
+
+An algorithm being present does not establish security for the whole system.
+Authentication, transport, key generation and storage, implementation behavior
+and protocol composition all matter. Claims must match implemented and tested
+behavior. Native/browser interoperability, binary-message handling, malformed
+input rejection and released protocol compatibility are required before
+claiming the corresponding port complete. "Quantum-proof" is a direction, not
+an unconditional guarantee attached to unfinished code.
+
+## Readability
+
+A clean implementation must be readable. Maintained C, TypeScript, TSX, Java,
+JavaScript and CSS use checked-in formatting rules and expanded control flow.
+Do not compact source to reduce line counts. Generated binaries and deployment
+bundles may be optimized without reducing source clarity.

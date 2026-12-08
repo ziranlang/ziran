@@ -64,9 +64,8 @@ void buf_puts(Buf *b, const char *text);
 void buf_printf(Buf *b, const char *fmt, ...);
 void sha256_hex(const unsigned char *data, size_t len, char out[65]);
 void check_module_id(const char *id);
-int parse_image_prefix(const unsigned char *data, size_t len,
-                       const char *expected, int want_app, Dependency *deps,
-                       int *ndeps);
+int parse_image_prefix(const unsigned char *data, size_t len, const char *expected,
+                       int want_app, Dependency *deps, int *ndeps);
 unsigned char *read_file(const char *path, size_t *len_out);
 void atomic_write(const char *path, const unsigned char *data, size_t len);
 void manifest_load(const char *path, Manifest *m);
@@ -80,8 +79,7 @@ void http_put_file(const char *registry, const char *auth, const char *path,
                    const char *file);
 const char *json_skip_space(const char *p);
 const char *json_skip_value(const char *p);
-int json_object_string(const char *object, const char *key, char *out,
-                       size_t cap);
+int json_object_string(const char *object, const char *key, char *out, size_t cap);
 ImageInfo *resolver_find(Resolver *r, const char *id);
 void resolve_image(Resolver *r, const char *identity, int kind);
 void resolver_add_root(Manifest *m, const char *id, const char *source);

@@ -5,176 +5,329 @@
 #include <stdlib.h>
 #include <string.h>
 
-void zx_ui_popover_outside(int x,int y) {
-  if(zx_ui.dropdown.open) return;
-  for(size_t attempts=zx_ui.popovers.count;attempts>0 && zx_ui.popovers.count;attempts--) {
-    int at=ui_node_find(zx_ui.bundle,zx_ui.popovers.layers[zx_ui.popovers.count-1].id);
-    if(at<0) return;
-    Node *node=&zx_ui.bundle->node[at];
-    int anchor=ui_node_find(zx_ui.bundle,node->popover_anchor);
-    if(ui_popover_hit(&zx_ui.popovers,zx_ui.bundle,x,y)==at) return;
-    if(anchor>=0) {
-      Node *a=&zx_ui.bundle->node[anchor];
-      if(x>=a->x && y>=a->y && x<a->x+a->w && y<a->y+a->h) return;
+void zx_ui_popover_outside(int x, int y) {
+  if (zx_ui.dropdown.open) {
+    return;
+  }
+  for (size_t attempts = zx_ui.popovers.count; attempts > 0 && zx_ui.popovers.count;
+       attempts--) {
+    int at =
+        ui_node_find(zx_ui.bundle, zx_ui.popovers.layers[zx_ui.popovers.count - 1].id);
+    if (at < 0) {
+      return;
     }
-    if(node->dismiss_event==0xffff) return;
-    size_t before=zx_ui.popovers.count;
-    zx_call(zx_ui.runtime,zx_ui.events.heap->items[node->dismiss_event],NULL,0);zx_ui_update();
-    if(before==zx_ui.popovers.count) return;
+    Node *node = &zx_ui.bundle->node[at];
+    int anchor = ui_node_find(zx_ui.bundle, node->popover_anchor);
+    if (ui_popover_hit(&zx_ui.popovers, zx_ui.bundle, x, y) == at) {
+      return;
+    }
+    if (anchor >= 0) {
+      Node *a = &zx_ui.bundle->node[anchor];
+      if (x >= a->x && y >= a->y && x < a->x + a->w && y < a->y + a->h) {
+        return;
+      }
+    }
+    if (node->dismiss_event == 0xffff) {
+      return;
+    }
+    size_t before = zx_ui.popovers.count;
+    zx_call(zx_ui.runtime, zx_ui.events.heap->items[node->dismiss_event], NULL, 0);
+    zx_ui_update();
+    if (before == zx_ui.popovers.count) {
+      return;
+    }
   }
 }
 
 void zx_ui_click(int x, int y) {
-  if (x < 0 || y < 0 || x >= zx_ui.bundle->scene.w || y >= zx_ui.bundle->scene.h) return;
-  int option=-1,result=select_click(&zx_ui.dropdown,zx_ui.bundle,x,y,&option);
-  if (result) {if (result==2) zx_ui_select_commit(option);zx_ui_update();return;}
-  zx_ui_popover_outside(x,y);
-  int popup=ui_popover_hit(&zx_ui.popovers,zx_ui.bundle,x,y);
-  for (int i = zx_ui.bundle->scene.nbutton - 1; i >= 0; i--) {
-    AppButton *b = &zx_ui.bundle->scene.button[i];
-    if (x < b->x || y < b->y || x >= b->x + b->w || y >= b->y + b->h) continue;
-    Node *hit=&zx_ui.bundle->node[b->arg];
-    if(hit->clipped && !app_clip_contains(hit->clip,x,y)) continue;
-    if(zx_ui.bundle->style[zx_ui.bundle->node[b->arg].style_id].pointer_events) continue;
-    if(!ui_dialog_allows(zx_ui.bundle,b->arg) || (popup>=0 && !ui_node_contains(zx_ui.bundle,popup,b->arg))) continue;
-    if(b->kind==5 && !svg_hit(zx_ui.bundle,b->arg,x,y)) continue;
-    if(zx_ui_node_flag(&zx_ui.bundle->node[b->arg],SEM_DISABLED) || zx_ui_node_flag(&zx_ui.bundle->node[b->arg],SEM_ARIA_DISABLED)) return;
-    ui_dialog_focus(&zx_ui.dialogs,zx_ui.bundle,b->arg,0);
-    free(zx_ui.dropdown.id);zx_ui.dropdown.id=NULL;zx_ui.dropdown.open=0;
-    if(b->kind==3) {
-      zx_ui_input_focus(b->arg);
-      zx_ui_input_position(b,x,y,(platform_modifiers() & PlatformShift) != 0);
-      zx_ui.selecting = zx_ui.focused_input != NULL;
-    } else zx_ui_input_focus(-1);
-    int consumed=zx_ui_dispatch_click(b->arg,x,y,1);
-    if(consumed) {zx_ui_update();return;}
-    if(b->kind==8) {
-      Node *node=&zx_ui.bundle->node[b->arg];double value=range_pointer(node,x);
-      if(value!=node->range->value) zx_ui_range_publish(node,value,1,1);
-    } else if(b->kind==7) {
-      int index=label_target(zx_ui.bundle,b->arg);
-      if(index>=0 && !zx_ui_node_flag(&zx_ui.bundle->node[index],SEM_DISABLED)) {
-        ui_dialog_focus(&zx_ui.dialogs,zx_ui.bundle,index,0);
-        if(choice_kind(&zx_ui.bundle->node[index]) || select_tag(&zx_ui.bundle->node[index],"button")) zx_ui_activate(index);
-        else if(select_tag(&zx_ui.bundle->node[index],"select")) {zx_ui_input_focus(-1);select_focus(&zx_ui.dropdown,zx_ui.bundle,index,0);}
-        else zx_ui_input_focus(index);
-      }
-    } else if(b->kind==6) {
-      zx_ui_choice_activate(&zx_ui.bundle->node[b->arg]);
-    } else if (b->kind == 4) {
-      if (zx_ui_node_flag(&zx_ui.bundle->node[b->arg],SEM_DISABLED)) return;
-      select_focus(&zx_ui.dropdown,zx_ui.bundle,b->arg,1);
+  if (x < 0 || y < 0 || x >= zx_ui.bundle->scene.w || y >= zx_ui.bundle->scene.h) {
+    return;
+  }
+  int option = -1, result = select_click(&zx_ui.dropdown, zx_ui.bundle, x, y, &option);
+  if (result) {
+    if (result == 2) {
+      zx_ui_select_commit(option);
     }
     zx_ui_update();
     return;
   }
-  zx_ui_input_focus(-1);free(zx_ui.dropdown.id);zx_ui.dropdown.id=NULL;zx_ui.dropdown.open=0;
+  zx_ui_popover_outside(x, y);
+  int popup = ui_popover_hit(&zx_ui.popovers, zx_ui.bundle, x, y);
+  for (int i = zx_ui.bundle->scene.nbutton - 1; i >= 0; i--) {
+    AppButton *b = &zx_ui.bundle->scene.button[i];
+    if (x < b->x || y < b->y || x >= b->x + b->w || y >= b->y + b->h) {
+      continue;
+    }
+    Node *hit = &zx_ui.bundle->node[b->arg];
+    if (hit->clipped && !app_clip_contains(hit->clip, x, y)) {
+      continue;
+    }
+    if (zx_ui.bundle->style[zx_ui.bundle->node[b->arg].style_id].pointer_events) {
+      continue;
+    }
+    if (!ui_dialog_allows(zx_ui.bundle, b->arg) ||
+        (popup >= 0 && !ui_node_contains(zx_ui.bundle, popup, b->arg))) {
+      continue;
+    }
+    if (b->kind == 5 && !svg_hit(zx_ui.bundle, b->arg, x, y)) {
+      continue;
+    }
+    if (zx_ui_node_flag(&zx_ui.bundle->node[b->arg], SEM_DISABLED) ||
+        zx_ui_node_flag(&zx_ui.bundle->node[b->arg], SEM_ARIA_DISABLED)) {
+      return;
+    }
+    ui_dialog_focus(&zx_ui.dialogs, zx_ui.bundle, b->arg, 0);
+    free(zx_ui.dropdown.id);
+    zx_ui.dropdown.id = NULL;
+    zx_ui.dropdown.open = 0;
+    if (b->kind == 3) {
+      zx_ui_input_focus(b->arg);
+      zx_ui_input_position(b, x, y, (platform_modifiers() & PlatformShift) != 0);
+      zx_ui.selecting = zx_ui.focused_input != NULL;
+    } else {
+      zx_ui_input_focus(-1);
+    }
+    int consumed = zx_ui_dispatch_click(b->arg, x, y, 1);
+    if (consumed) {
+      zx_ui_update();
+      return;
+    }
+    if (b->kind == 8) {
+      Node *node = &zx_ui.bundle->node[b->arg];
+      double value = range_pointer(node, x);
+      if (value != node->range->value) {
+        zx_ui_range_publish(node, value, 1, 1);
+      }
+    } else if (b->kind == 7) {
+      int index = label_target(zx_ui.bundle, b->arg);
+      if (index >= 0 && !zx_ui_node_flag(&zx_ui.bundle->node[index], SEM_DISABLED)) {
+        ui_dialog_focus(&zx_ui.dialogs, zx_ui.bundle, index, 0);
+        if (choice_kind(&zx_ui.bundle->node[index]) ||
+            select_tag(&zx_ui.bundle->node[index], "button")) {
+          zx_ui_activate(index);
+        } else if (select_tag(&zx_ui.bundle->node[index], "select")) {
+          zx_ui_input_focus(-1);
+          select_focus(&zx_ui.dropdown, zx_ui.bundle, index, 0);
+        } else {
+          zx_ui_input_focus(index);
+        }
+      }
+    } else if (b->kind == 6) {
+      zx_ui_choice_activate(&zx_ui.bundle->node[b->arg]);
+    } else if (b->kind == 4) {
+      if (zx_ui_node_flag(&zx_ui.bundle->node[b->arg], SEM_DISABLED)) {
+        return;
+      }
+      select_focus(&zx_ui.dropdown, zx_ui.bundle, b->arg, 1);
+    }
+    zx_ui_update();
+    return;
+  }
+  zx_ui_input_focus(-1);
+  free(zx_ui.dropdown.id);
+  zx_ui.dropdown.id = NULL;
+  zx_ui.dropdown.open = 0;
   zx_ui_update();
 }
 
 static Node *pointer_capture(void) {
-  if(zx_ui.pointer.capture) for(int i=0;i<zx_ui.bundle->nnode;i++)
-    if(!strcmp(zx_ui_node_string(&zx_ui.bundle->node[i],SEM_ID),zx_ui.pointer.capture)) return &zx_ui.bundle->node[i];
+  if (zx_ui.pointer.capture) {
+    for (int i = 0; i < zx_ui.bundle->nnode; i++) {
+      if (!strcmp(zx_ui_node_string(&zx_ui.bundle->node[i], SEM_ID),
+                  zx_ui.pointer.capture)) {
+        return &zx_ui.bundle->node[i];
+      }
+    }
+  }
   return NULL;
 }
 
-static int pointer_call(Node *node,int kind,int x,int y) {
-  if(!node || node->pointer_event[kind]==0xffff || zx_ui_node_flag(node,SEM_DISABLED) || zx_ui_node_flag(node,SEM_ARIA_DISABLED)) return 0;
-  ZxValue handler=zx_ui.events.heap->items[node->pointer_event[kind]];
-  ZxValue result=zx_event_call(zx_ui.runtime,handler,zx_pointer_event(zx_ui.runtime,x,y,platform_modifiers(),zx_ui.pointer_type));
-  return result.type!=ZX_BOOLEAN || zx_truth(result);
+static int pointer_call(Node *node, int kind, int x, int y) {
+  if (!node || node->pointer_event[kind] == 0xffff ||
+      zx_ui_node_flag(node, SEM_DISABLED) || zx_ui_node_flag(node, SEM_ARIA_DISABLED)) {
+    return 0;
+  }
+  ZxValue handler = zx_ui.events.heap->items[node->pointer_event[kind]];
+  ZxValue result = zx_event_call(
+      zx_ui.runtime, handler,
+      zx_pointer_event(zx_ui.runtime, x, y, platform_modifiers(), zx_ui.pointer_type));
+  return result.type != ZX_BOOLEAN || zx_truth(result);
 }
 
-int zx_ui_pointer_down(int x,int y,const char *type) {
-  zx_ui.pointer_type=!strcmp(type,"touch")?"touch":!strcmp(type,"pen")?"pen":!strcmp(type,"mouse")?"mouse":"";
-  zx_ui_popover_outside(x,y);
-  int popup=ui_popover_hit(&zx_ui.popovers,zx_ui.bundle,x,y);
-  zx_ui.pointer.x=x;zx_ui.pointer.y=y;zx_ui.pointer.valid=zx_ui.pointer.down=1;
+int zx_ui_pointer_down(int x, int y, const char *type) {
+  zx_ui.pointer_type = !strcmp(type, "touch")   ? "touch"
+                       : !strcmp(type, "pen")   ? "pen"
+                       : !strcmp(type, "mouse") ? "mouse"
+                                                : "";
+  zx_ui_popover_outside(x, y);
+  int popup = ui_popover_hit(&zx_ui.popovers, zx_ui.bundle, x, y);
+  zx_ui.pointer.x = x;
+  zx_ui.pointer.y = y;
+  zx_ui.pointer.valid = zx_ui.pointer.down = 1;
   zx_ui_pointer_hover(0);
-  for(int i=zx_ui.bundle->scene.nbutton-1;i>=0;i--) {
-    AppButton *b=&zx_ui.bundle->scene.button[i];
-    if(x<b->x || y<b->y || x>=b->x+b->w || y>=b->y+b->h || !ui_dialog_allows(zx_ui.bundle,b->arg)) continue;
-    if(popup>=0 && !ui_node_contains(zx_ui.bundle,popup,b->arg)) continue;
-    Node *node=&zx_ui.bundle->node[b->arg];
-    if(node->clipped && !app_clip_contains(node->clip,x,y)) continue;
-    if(zx_ui.bundle->style[node->style_id].pointer_events) continue;
-    if(range_kind(node) && !zx_ui_node_flag(node,SEM_DISABLED) && !zx_ui_node_flag(node,SEM_ARIA_DISABLED)) {
-      free(zx_ui.pointer.capture);zx_ui.pointer.capture=strdup(zx_ui_node_string(node,SEM_ID));
-      ui_dialog_focus(&zx_ui.dialogs,zx_ui.bundle,b->arg,0);zx_ui_input_focus(-1);
-      free(zx_ui.dropdown.id);zx_ui.dropdown.id=NULL;zx_ui.dropdown.open=0;
-      zx_ui.ranges.start=node->range->value;zx_ui.ranges.changed=0;
-      double value=range_pointer(node,x);
-      if(value!=node->range->value) {zx_ui.ranges.changed=1;zx_ui_range_publish(node,value,1,0);}
-      zx_ui_update();return 1;
+  for (int i = zx_ui.bundle->scene.nbutton - 1; i >= 0; i--) {
+    AppButton *b = &zx_ui.bundle->scene.button[i];
+    if (x < b->x || y < b->y || x >= b->x + b->w || y >= b->y + b->h ||
+        !ui_dialog_allows(zx_ui.bundle, b->arg)) {
+      continue;
     }
-    if(node->pointer_event[0]!=0xffff && !zx_ui_node_flag(node,SEM_DISABLED)) {
-      free(zx_ui.pointer.capture);zx_ui.pointer.capture=strdup(zx_ui_node_string(node,SEM_ID));
-      ui_dialog_focus(&zx_ui.dialogs,zx_ui.bundle,b->arg,0);
-      pointer_call(node,0,x,y);zx_ui_update();return 1;
+    if (popup >= 0 && !ui_node_contains(zx_ui.bundle, popup, b->arg)) {
+      continue;
+    }
+    Node *node = &zx_ui.bundle->node[b->arg];
+    if (node->clipped && !app_clip_contains(node->clip, x, y)) {
+      continue;
+    }
+    if (zx_ui.bundle->style[node->style_id].pointer_events) {
+      continue;
+    }
+    if (range_kind(node) && !zx_ui_node_flag(node, SEM_DISABLED) &&
+        !zx_ui_node_flag(node, SEM_ARIA_DISABLED)) {
+      free(zx_ui.pointer.capture);
+      zx_ui.pointer.capture = strdup(zx_ui_node_string(node, SEM_ID));
+      ui_dialog_focus(&zx_ui.dialogs, zx_ui.bundle, b->arg, 0);
+      zx_ui_input_focus(-1);
+      free(zx_ui.dropdown.id);
+      zx_ui.dropdown.id = NULL;
+      zx_ui.dropdown.open = 0;
+      zx_ui.ranges.start = node->range->value;
+      zx_ui.ranges.changed = 0;
+      double value = range_pointer(node, x);
+      if (value != node->range->value) {
+        zx_ui.ranges.changed = 1;
+        zx_ui_range_publish(node, value, 1, 0);
+      }
+      zx_ui_update();
+      return 1;
+    }
+    if (node->pointer_event[0] != 0xffff && !zx_ui_node_flag(node, SEM_DISABLED)) {
+      free(zx_ui.pointer.capture);
+      zx_ui.pointer.capture = strdup(zx_ui_node_string(node, SEM_ID));
+      ui_dialog_focus(&zx_ui.dialogs, zx_ui.bundle, b->arg, 0);
+      pointer_call(node, 0, x, y);
+      zx_ui_update();
+      return 1;
     }
     break;
   }
-  zx_ui_update();return 0;
+  zx_ui_update();
+  return 0;
 }
 
-void zx_ui_pointer_move(int x,int y) {
-  if(zx_ui.pointer.valid && zx_ui.pointer.x==x && zx_ui.pointer.y==y) return;
-  zx_ui.pointer.x=x;zx_ui.pointer.y=y;zx_ui.pointer.valid=1;
-  Node *captured=pointer_capture();
-  if(captured && range_kind(captured)) {
-    int changed=0;
-    if(!zx_ui_node_flag(captured,SEM_DISABLED) && !zx_ui_node_flag(captured,SEM_ARIA_DISABLED)) {
-      double value=range_pointer(captured,x);
-      if(value!=captured->range->value) {changed=zx_ui.ranges.changed=1;zx_ui_range_publish(captured,value,1,0);}
-    }
-    if(changed || ui_pointer_sync(&zx_ui.pointer,zx_ui.bundle,ui_dialog_focused(&zx_ui.dialogs,zx_ui.bundle),zx_ui.dialogs.keyboard)) zx_ui_update();
+void zx_ui_pointer_move(int x, int y) {
+  if (zx_ui.pointer.valid && zx_ui.pointer.x == x && zx_ui.pointer.y == y) {
     return;
   }
-  if(captured) {
-    int dispatched=zx_ui_pointer_hover(1);
-    if(ui_pointer_sync(&zx_ui.pointer,zx_ui.bundle,ui_dialog_focused(&zx_ui.dialogs,zx_ui.bundle),zx_ui.dialogs.keyboard) || dispatched) zx_ui_update();
+  zx_ui.pointer.x = x;
+  zx_ui.pointer.y = y;
+  zx_ui.pointer.valid = 1;
+  Node *captured = pointer_capture();
+  if (captured && range_kind(captured)) {
+    int changed = 0;
+    if (!zx_ui_node_flag(captured, SEM_DISABLED) &&
+        !zx_ui_node_flag(captured, SEM_ARIA_DISABLED)) {
+      double value = range_pointer(captured, x);
+      if (value != captured->range->value) {
+        changed = zx_ui.ranges.changed = 1;
+        zx_ui_range_publish(captured, value, 1, 0);
+      }
+    }
+    if (changed || ui_pointer_sync(&zx_ui.pointer, zx_ui.bundle,
+                                   ui_dialog_focused(&zx_ui.dialogs, zx_ui.bundle),
+                                   zx_ui.dialogs.keyboard)) {
+      zx_ui_update();
+    }
     return;
   }
-  if(zx_ui.selecting) {
-    Node *node=zx_ui_input_node();
-    if(node) for(int i=0;i<zx_ui.bundle->scene.nbutton;i++) {
-      AppButton *b=&zx_ui.bundle->scene.button[i];
-      if(b->kind==3 && b->arg==node-zx_ui.bundle->node) {zx_ui_input_position(b,x,y,1);zx_ui_update();return;}
+  if (captured) {
+    int dispatched = zx_ui_pointer_hover(1);
+    if (ui_pointer_sync(&zx_ui.pointer, zx_ui.bundle,
+                        ui_dialog_focused(&zx_ui.dialogs, zx_ui.bundle),
+                        zx_ui.dialogs.keyboard) ||
+        dispatched) {
+      zx_ui_update();
+    }
+    return;
+  }
+  if (zx_ui.selecting) {
+    Node *node = zx_ui_input_node();
+    if (node) {
+      for (int i = 0; i < zx_ui.bundle->scene.nbutton; i++) {
+        AppButton *b = &zx_ui.bundle->scene.button[i];
+        if (b->kind == 3 && b->arg == node - zx_ui.bundle->node) {
+          zx_ui_input_position(b, x, y, 1);
+          zx_ui_update();
+          return;
+        }
+      }
     }
   }
-  if(!zx_ui.pointer.down) zx_ui.pointer_type="mouse";
-  int dispatched=zx_ui_pointer_hover(1);
-  if(ui_pointer_sync(&zx_ui.pointer,zx_ui.bundle,ui_dialog_focused(&zx_ui.dialogs,zx_ui.bundle),zx_ui.dialogs.keyboard) || dispatched) zx_ui_update();
+  if (!zx_ui.pointer.down) {
+    zx_ui.pointer_type = "mouse";
+  }
+  int dispatched = zx_ui_pointer_hover(1);
+  if (ui_pointer_sync(&zx_ui.pointer, zx_ui.bundle,
+                      ui_dialog_focused(&zx_ui.dialogs, zx_ui.bundle),
+                      zx_ui.dialogs.keyboard) ||
+      dispatched) {
+    zx_ui_update();
+  }
 }
 
-void zx_ui_pointer_up(int x,int y,int cancelled) {
-  Node *captured=pointer_capture();
-  zx_ui.pointer.x=x;zx_ui.pointer.y=y;zx_ui.pointer.down=0;zx_ui.selecting=0;
-  if(cancelled) zx_ui.pointer.valid=0;
-  if(captured && range_kind(captured)) {
-    if(!cancelled && !zx_ui_node_flag(captured,SEM_DISABLED) && !zx_ui_node_flag(captured,SEM_ARIA_DISABLED)) {
-      double value=range_pointer(captured,x);
-      int input=value!=captured->range->value;
-      zx_ui_range_publish(captured,value,input,(zx_ui.ranges.changed || input) && value!=zx_ui.ranges.start);
+void zx_ui_pointer_up(int x, int y, int cancelled) {
+  Node *captured = pointer_capture();
+  zx_ui.pointer.x = x;
+  zx_ui.pointer.y = y;
+  zx_ui.pointer.down = 0;
+  zx_ui.selecting = 0;
+  if (cancelled) {
+    zx_ui.pointer.valid = 0;
+  }
+  if (captured && range_kind(captured)) {
+    if (!cancelled && !zx_ui_node_flag(captured, SEM_DISABLED) &&
+        !zx_ui_node_flag(captured, SEM_ARIA_DISABLED)) {
+      double value = range_pointer(captured, x);
+      int input = value != captured->range->value;
+      zx_ui_range_publish(captured, value, input,
+                          (zx_ui.ranges.changed || input) &&
+                              value != zx_ui.ranges.start);
     }
-  } else pointer_call(captured,cancelled?3:2,x,y);
-  free(zx_ui.pointer.capture);zx_ui.pointer.capture=NULL;
-  zx_ui_pointer_hover(0);zx_ui_update();
+  } else {
+    pointer_call(captured, cancelled ? 3 : 2, x, y);
+  }
+  free(zx_ui.pointer.capture);
+  zx_ui.pointer.capture = NULL;
+  zx_ui_pointer_hover(0);
+  zx_ui_update();
 }
 
-void zx_ui_pointer_leave(void) {if(!zx_ui.pointer.capture) {zx_ui.pointer.valid=0;zx_ui_pointer_hover(0);zx_ui_update();}}
+void zx_ui_pointer_leave(void) {
+  if (!zx_ui.pointer.capture) {
+    zx_ui.pointer.valid = 0;
+    zx_ui_pointer_hover(0);
+    zx_ui_update();
+  }
+}
 
 int zx_ui_wheel(int pixels) {
-  if(!zx_ui.bundle || !zx_ui.pointer.valid) return 0;
-  int at=ui_pointer_hit(zx_ui.bundle,zx_ui.pointer.x,zx_ui.pointer.y);
-  while(at>=0 && ui_dialog_allows(zx_ui.bundle,at)) {
-    Node *node=&zx_ui.bundle->node[at];
-    if(node->wheel_event!=0xffff) {
-      ZxValue payload=zx_wheel_event(zx_ui.runtime,zx_ui.pointer.x,zx_ui.pointer.y,pixels,platform_modifiers());
-      if(zx_truth(zx_event_call(zx_ui.runtime,zx_ui.events.heap->items[node->wheel_event],payload))) return 1;
+  if (!zx_ui.bundle || !zx_ui.pointer.valid) {
+    return 0;
+  }
+  int at = ui_pointer_hit(zx_ui.bundle, zx_ui.pointer.x, zx_ui.pointer.y);
+  while (at >= 0 && ui_dialog_allows(zx_ui.bundle, at)) {
+    Node *node = &zx_ui.bundle->node[at];
+    if (node->wheel_event != 0xffff) {
+      ZxValue payload = zx_wheel_event(zx_ui.runtime, zx_ui.pointer.x, zx_ui.pointer.y,
+                                       pixels, platform_modifiers());
+      if (zx_truth(zx_event_call(
+              zx_ui.runtime, zx_ui.events.heap->items[node->wheel_event], payload))) {
+        return 1;
+      }
     }
-    if(node->dialog_open || node->popover_open) break;
-    at=node->parent;
+    if (node->dialog_open || node->popover_open) {
+      break;
+    }
+    at = node->parent;
   }
   return 0;
 }

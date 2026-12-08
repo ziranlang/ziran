@@ -1,6 +1,7 @@
 #ifndef ZIRAN_DRIVER_H
 #define ZIRAN_DRIVER_H
 #include "source.h"
+
 typedef struct {
   Arena arena;
   ZxRuntime *runtime;
@@ -8,6 +9,7 @@ typedef struct {
   char **args;
   size_t count, capacity;
 } Driver;
+
 void driver_argument(Driver *, const char *);
 void driver_run(Driver *);
 char *driver_capture(Driver *);

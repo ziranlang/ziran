@@ -6,3 +6,131 @@
 	path = modules/mui
 	url = https://git.waozi.xyz/ziran/mui.git
 	branch = master
+[submodule "modules/argon2id"]
+	path = modules/argon2id
+	url = https://git.waozi.xyz/ziran/argon2id.git
+	branch = master
+[submodule "modules/bytes"]
+	path = modules/bytes
+	url = https://git.waozi.xyz/ziran/bytes.git
+	branch = master
+[submodule "modules/charts"]
+	path = modules/charts
+	url = https://git.waozi.xyz/ziran/charts.git
+	branch = master
+[submodule "modules/color"]
+	path = modules/color
+	url = https://git.waozi.xyz/ziran/color.git
+	branch = master
+[submodule "modules/counter"]
+	path = modules/counter
+	url = https://git.waozi.xyz/ziran/counter.git
+	branch = master
+[submodule "modules/crypto"]
+	path = modules/crypto
+	url = https://git.waozi.xyz/ziran/crypto-module.git
+	branch = master
+[submodule "modules/ed25519"]
+	path = modules/ed25519
+	url = https://git.waozi.xyz/ziran/ed25519.git
+	branch = master
+[submodule "modules/files"]
+	path = modules/files
+	url = https://git.waozi.xyz/ziran/files.git
+	branch = master
+[submodule "modules/formula"]
+	path = modules/formula
+	url = https://git.waozi.xyz/ziran/formula.git
+	branch = master
+[submodule "modules/graphics"]
+	path = modules/graphics
+	url = https://git.waozi.xyz/ziran/graphics.git
+	branch = master
+[submodule "modules/host"]
+	path = modules/host
+	url = https://git.waozi.xyz/ziran/host.git
+	branch = master
+[submodule "modules/http"]
+	path = modules/http
+	url = https://git.waozi.xyz/ziran/http.git
+	branch = master
+[submodule "modules/i18n"]
+	path = modules/i18n
+	url = https://git.waozi.xyz/ziran/i18n.git
+	branch = master
+[submodule "modules/icons"]
+	path = modules/icons
+	url = https://git.waozi.xyz/ziran/icons.git
+	branch = master
+[submodule "modules/json"]
+	path = modules/json
+	url = https://git.waozi.xyz/ziran/json.git
+	branch = master
+[submodule "modules/math"]
+	path = modules/math
+	url = https://git.waozi.xyz/ziran/math.git
+	branch = master
+[submodule "modules/mldsa44"]
+	path = modules/mldsa44
+	url = https://git.waozi.xyz/ziran/mldsa44.git
+	branch = master
+[submodule "modules/oqs"]
+	path = modules/oqs
+	url = https://git.waozi.xyz/ziran/oqs-module.git
+	branch = master
+[submodule "modules/records"]
+	path = modules/records
+	url = https://git.waozi.xyz/ziran/records.git
+	branch = master
+[submodule "modules/rpc"]
+	path = modules/rpc
+	url = https://git.waozi.xyz/ziran/rpc.git
+	branch = master
+[submodule "modules/scroll"]
+	path = modules/scroll
+	url = https://git.waozi.xyz/ziran/scroll.git
+	branch = master
+[submodule "modules/statistics"]
+	path = modules/statistics
+	url = https://git.waozi.xyz/ziran/statistics.git
+	branch = master
+[submodule "modules/storage"]
+	path = modules/storage
+	url = https://git.waozi.xyz/ziran/storage.git
+	branch = master
+[submodule "modules/sync"]
+	path = modules/sync
+	url = https://git.waozi.xyz/ziran/sync.git
+	branch = master
+[submodule "modules/text"]
+	path = modules/text
+	url = https://git.waozi.xyz/ziran/text.git
+	branch = master
+[submodule "modules/theme"]
+	path = modules/theme
+	url = https://git.waozi.xyz/ziran/theme.git
+	branch = master
+[submodule "modules/time"]
+	path = modules/time
+	url = https://git.waozi.xyz/ziran/time.git
+	branch = master
+[submodule "modules/ui"]
+	path = modules/ui
+	url = https://git.waozi.xyz/ziran/ui.git
+	branch = master
+[submodule "apps/waozi/habits"]
+	path = apps/waozi/habits
+	url = https://git.waozi.xyz/waozi-apps/habits.git
+	branch = master
+[submodule "apps/waozi/entity"]
+	path = apps/waozi/entity
+	url = https://git.waozi.xyz/waozi-apps/entity.git
+	branch = master
+[submodule "apps/waozi/lumi"]
+	path = apps/waozi/lumi
+	url = https://git.waozi.xyz/waozi-apps/lumi.git
+	branch = master
+[submodule "modules/app"]
+	path = modules/app
+	url = https://git.waozi.xyz/ziran/app.git
+	branch = master

@@ -3,47 +3,63 @@
 #include <string.h>
 
 Type *frontend_union(Frontend *f, Type *a, Type *b) {
-  if (!a) return b;
-  if (!b || a == b)
+  if (!a) {
+    return b;
+  }
+  if (!b || a == b) {
     return a;
+  }
   Type *t = frontend_primitive(f, TYPE_UNION);
   t->element = a;
   t->result = b;
   return t;
 }
+
 /* Values from the left operand which can actually be returned by a logical
  * operator. Nullish and false branches must not leak into `optional || {}`. */
 static Type *logical_left(Frontend *f, Type *t, const char *op) {
-  if (!t) return NULL;
-  if (t->kind == TYPE_UNION)
+  if (!t) {
+    return NULL;
+  }
+  if (t->kind == TYPE_UNION) {
     return frontend_union(f, logical_left(f, t->element, op),
-                        logical_left(f, t->result, op));
-  if (!strcmp(op, "??"))
+                          logical_left(f, t->result, op));
+  }
+  if (!strcmp(op, "??")) {
     return t->kind == ZX_VOID || t->kind == ZX_NULL ? NULL : t;
+  }
   int truthy = strcmp(op, "&&") != 0;
   if (t->kind == TYPE_LITERAL) {
     int kind = t->element->kind;
-    int value = kind == ZX_STRING ? *t->name != 0
-              : kind == ZX_BOOLEAN ? !strcmp(t->name, "true")
-              : kind == ZX_NUMBER ? strtod(t->name, NULL) != 0 : 1;
+    int value = kind == ZX_STRING    ? *t->name != 0
+                : kind == ZX_BOOLEAN ? !strcmp(t->name, "true")
+                : kind == ZX_NUMBER  ? strtod(t->name, NULL) != 0
+                                     : 1;
     return value == truthy ? t : NULL;
   }
-  if (t->kind == ZX_VOID || t->kind == ZX_NULL)
+  if (t->kind == ZX_VOID || t->kind == ZX_NULL) {
     return truthy ? NULL : t;
-  if (t->kind == ZX_OBJECT || t->kind == ZX_ARRAY || t->kind == ZX_FUNCTION || t->kind == TYPE_ELEMENT)
+  }
+  if (t->kind == ZX_OBJECT || t->kind == ZX_ARRAY || t->kind == ZX_FUNCTION ||
+      t->kind == TYPE_ELEMENT) {
     return truthy ? t : NULL;
-  if (t->kind == ZX_BOOLEAN || (!truthy && (t->kind == ZX_NUMBER || t->kind == ZX_STRING))) {
+  }
+  if (t->kind == ZX_BOOLEAN ||
+      (!truthy && (t->kind == ZX_NUMBER || t->kind == ZX_STRING))) {
     Type *value = frontend_primitive(f, TYPE_LITERAL);
     value->element = t;
-    value->name = t->kind == ZX_BOOLEAN ? (truthy ? "true" : "false")
-                : t->kind == ZX_STRING ? "" : "0";
+    value->name = t->kind == ZX_BOOLEAN  ? (truthy ? "true" : "false")
+                  : t->kind == ZX_STRING ? ""
+                                         : "0";
     return value;
   }
   return t;
 }
+
 Type *frontend_logical(Frontend *f, Type *left, Type *right, const char *op) {
   return frontend_union(f, logical_left(f, left, op), right);
 }
+
 Type *frontend_indexed(Frontend *f, Type *object, Type *key) {
   if (object->kind == TYPE_UNION) {
     Type *a = frontend_indexed(f, object->element, key),
@@ -55,25 +71,39 @@ Type *frontend_indexed(Frontend *f, Type *object, Type *key) {
          *b = frontend_indexed(f, object, key->result);
     return a && b ? frontend_union(f, a, b) : NULL;
   }
-  if (object->kind == TYPE_ANY) return object;
+  if (object->kind == TYPE_ANY) {
+    return object;
+  }
   int kind = key->kind == TYPE_LITERAL ? key->element->kind : key->kind;
-  if (kind != ZX_STRING && kind != ZX_NUMBER) return NULL;
-  if (key->kind == TYPE_LITERAL)
-    for (Symbol *p = object->properties; p; p = p->next)
-      if (!strcmp(p->name, key->name))
-        return p->optional ? frontend_union(f, p->type, frontend_primitive(f, ZX_VOID)) : p->type;
+  if (kind != ZX_STRING && kind != ZX_NUMBER) {
+    return NULL;
+  }
+  if (key->kind == TYPE_LITERAL) {
+    for (Symbol *p = object->properties; p; p = p->next) {
+      if (!strcmp(p->name, key->name)) {
+        return p->optional ? frontend_union(f, p->type, frontend_primitive(f, ZX_VOID))
+                           : p->type;
+      }
+    }
+  }
   if (object->kind == ZX_ARRAY && kind == ZX_NUMBER) {
     Type *items = NULL;
     if (object->properties) {
       // Tuple numeric indexing returns the union of its actual element types.
-      if (key->kind == TYPE_LITERAL) return NULL;
-      for (Symbol *p = object->properties; p; p = p->next)
+      if (key->kind == TYPE_LITERAL) {
+        return NULL;
+      }
+      for (Symbol *p = object->properties; p; p = p->next) {
         items = frontend_union(f, items, p->type);
+      }
     }
     return items ? items : object->element;
   }
-  if (object->kind == ZX_STRING && kind == ZX_NUMBER)
+  if (object->kind == ZX_STRING && kind == ZX_NUMBER) {
     return frontend_primitive(f, ZX_STRING);
-  if (object->kind == ZX_OBJECT && object->element) return object->element;
+  }
+  if (object->kind == ZX_OBJECT && object->element) {
+    return object->element;
+  }
   return NULL;
 }

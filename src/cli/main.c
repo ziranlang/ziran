@@ -27,31 +27,32 @@ int main(int argc, char **argv) {
     } else if (!strcmp(argv[i], "--data-root") && i + 1 < argc) {
       data_root = argv[++i];
     } else if (!strcmp(argv[i], "--help") || !strcmp(argv[i], "-h")) {
-      puts(
-          "usage: zi build|run|web|android-assets|publish|fetch INPUT [-o DIR] "
-          "[--kind app|library] [--version V] [--data-root DIR]");
+      puts("usage: zi build|run|web|android-assets|publish|fetch INPUT [-o DIR] "
+           "[--kind app|library] [--version V] [--data-root DIR]");
       return 0;
     } else if (argv[i][0] != '-' && !command) {
       command = argv[i];
     } else if (argv[i][0] != '-' && !input) {
       input = argv[i];
     } else {
-      bundle_fatal(
-          "usage: zi build|run|web|android-assets|publish|fetch INPUT "
-          "[-o DIR] [--kind app|library] [--version V] [--data-root DIR]");
+      bundle_fatal("usage: zi build|run|web|android-assets|publish|fetch INPUT "
+                   "[-o DIR] [--kind app|library] [--version V] [--data-root DIR]");
     }
   }
-  if (!command || !input)
+  if (!command || !input) {
     bundle_fatal("usage: zi build|run|web|android-assets|publish|fetch INPUT");
+  }
   int build_like = !strcmp(command, "build") || !strcmp(command, "run") ||
-                   !strcmp(command, "web") ||
-                   !strcmp(command, "android-assets");
-  if (!strcmp(command, "publish") && !(version && *version))
+                   !strcmp(command, "web") || !strcmp(command, "android-assets");
+  if (!strcmp(command, "publish") && !(version && *version)) {
     bundle_fatal("publish requires an explicit --version");
-  if (!build_like && strcmp(command, "publish") && strcmp(command, "fetch"))
+  }
+  if (!build_like && strcmp(command, "publish") && strcmp(command, "fetch")) {
     bundle_fatal("unknown command: %s", command);
-  if (strcmp(kind_name, "app") && strcmp(kind_name, "library"))
+  }
+  if (strcmp(kind_name, "app") && strcmp(kind_name, "library")) {
     bundle_fatal("--kind must be app or library");
+  }
 
   Manifest m;
   char directory[4096];
@@ -61,13 +62,15 @@ int main(int argc, char **argv) {
     snprintf(m.registry, sizeof m.registry, "https://git.waozi.xyz");
     root = input;
     char cwd[4096];
-    if (!getcwd(cwd, sizeof cwd))
+    if (!getcwd(cwd, sizeof cwd)) {
       snprintf(cwd, sizeof cwd, ".");
+    }
     snprintf(directory, sizeof directory, "%s", cwd);
   } else {
     char manifest_abs[4096];
-    if (!realpath(input, manifest_abs))
+    if (!realpath(input, manifest_abs)) {
       bundle_fatal("%s: %s", input, strerror(errno));
+    }
     manifest_load(manifest_abs, &m);
     char *slash = strrchr(manifest_abs, '/');
     snprintf(m.directory, sizeof m.directory, "%.*s",
@@ -79,8 +82,9 @@ int main(int argc, char **argv) {
       return publish_manifest(&m, version_full);
     }
     check_module_id(m.app_id);
-    if (!m.app_id[0] || !m.app_source[0])
+    if (!m.app_id[0] || !m.app_source[0]) {
       bundle_fatal("manifest is missing the [app] id and source");
+    }
     resolver_add_root(&m, m.app_id, m.app_source);
     root = m.app_id;
   }
@@ -89,10 +93,11 @@ int main(int argc, char **argv) {
   resolver_setup(&r, &m);
   resolve_image(&r, root, !strcmp(kind_name, "app"));
   char out[4096];
-  if (output)
+  if (output) {
     pkg_resolve_output(output, out, sizeof out);
-  else
+  } else {
     pkg_path(out, sizeof out, directory, "build");
+  }
   pkg_mkdir_p(out);
   write_graph(&r, root, out);
   ImageInfo *item = resolver_find(&r, root);
@@ -102,13 +107,16 @@ int main(int argc, char **argv) {
     stage_assets(&r, root, out);
     return 0;
   }
-  if (!strcmp(command, "build"))
+  if (!strcmp(command, "build")) {
     return 0;
-  if (strcmp(command, "run") && strcmp(command, "web"))
+  }
+  if (strcmp(command, "run") && strcmp(command, "web")) {
     return 0;
+  }
   int total = 3 + r.nimages * 2;
-  if (total > 254)
+  if (total > 254) {
     bundle_fatal("too many module images for one command line");
+  }
   char argv_new[256][4096];
   char *run[256];
   int n = 0;
@@ -137,14 +145,16 @@ int main(int argc, char **argv) {
     }
     if (data_root) {
       char data_abs[4096];
-      if (!realpath(data_root, data_abs))
+      if (!realpath(data_root, data_abs)) {
         bundle_fatal("%s: %s", data_root, strerror(errno));
+      }
       snprintf(argv_new[n++], sizeof argv_new[0], "--data-root");
       snprintf(argv_new[n++], sizeof argv_new[0], "%s", data_abs);
     }
   }
-  for (int i = 0; i < n; i++)
+  for (int i = 0; i < n; i++) {
     run[i] = argv_new[i];
+  }
   run[n] = NULL;
   return pkg_run(run, environ);
 }

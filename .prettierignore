@@ -1,0 +1,6 @@
+# The source walker already excludes generated output. Keep app source visible
+# to the formatter even though independent app repositories are Git-ignored.
+**/build/**
+**/node_modules/**
+**/.git/**
+**/tmp/**

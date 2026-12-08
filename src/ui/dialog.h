@@ -2,8 +2,17 @@
 #define ZIRAN_UI_DIALOG_H
 #include "../bundle_internal.h"
 
-typedef struct {char *id, *restore; int scroll, maximum;} DialogLayer;
-typedef struct {DialogLayer *layers; size_t count; char *focus; int keyboard;} DialogState;
+typedef struct {
+  char *id, *restore;
+  int scroll, maximum;
+} DialogLayer;
+
+typedef struct {
+  DialogLayer *layers;
+  size_t count;
+  char *focus;
+  int keyboard;
+} DialogState;
 
 int ui_dialog_sync(DialogState *, Bundle *);
 void ui_dialog_layout(DialogState *, Bundle *, int document_scroll, int reveal);

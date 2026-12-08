@@ -1,31 +1,86 @@
-# Module repositories
+# Repository boundaries
 
-The compiler and execution engine live in the main Ziran repository. Optional
-modules live under `modules/`, and apps live under `apps/`. Importing a protocol
-or helper does not enable a host provider, choose an account or start networking.
+Tao keeps the C compiler, execution engine, native UI and platform adapters in
+`ziran/tao`. Every generic SDK module is maintained in its own repository in
+the Ziran organization and mounted under `modules/` as a pinned Git submodule.
+Released Waozi applications have separate repositories in `waozi-apps` and are
+mounted under `apps/waozi/`. Small demonstrations stay under `examples/`.
 
-| Path | Ownership | Reason |
-| --- | --- | --- |
-| `modules/mesh` | [Mesh module](https://git.waozi.xyz/ziran/mesh-module), Git submodule | Independently versioned Mesh protocol/client implementation; full port in progress |
-| `modules/mui` | [Material UI](https://git.waozi.xyz/ziran/mui), Git submodule | Reusable theme and components with their own development history |
-| Other `modules/*` | Main Ziran repository | Small shared helpers, compiler/runtime contracts and optional host providers |
-| `apps/entity`, `apps/habits`, `apps/lumi` | Independent application repositories, ignored by the main repository | App business rules and assets stay outside the execution core |
+| Checkout path | Repository |
+| --- | --- |
+| `modules/app` | [ziran/app](https://git.waozi.xyz/ziran/app) |
+| `modules/argon2id` | [ziran/argon2id](https://git.waozi.xyz/ziran/argon2id) |
+| `modules/bytes` | [ziran/bytes](https://git.waozi.xyz/ziran/bytes) |
+| `modules/charts` | [ziran/charts](https://git.waozi.xyz/ziran/charts) |
+| `modules/color` | [ziran/color](https://git.waozi.xyz/ziran/color) |
+| `modules/counter` | [ziran/counter](https://git.waozi.xyz/ziran/counter) |
+| `modules/crypto` | [ziran/crypto-module](https://git.waozi.xyz/ziran/crypto-module) |
+| `modules/ed25519` | [ziran/ed25519](https://git.waozi.xyz/ziran/ed25519) |
+| `modules/files` | [ziran/files](https://git.waozi.xyz/ziran/files) |
+| `modules/formula` | [ziran/formula](https://git.waozi.xyz/ziran/formula) |
+| `modules/graphics` | [ziran/graphics](https://git.waozi.xyz/ziran/graphics) |
+| `modules/host` | [ziran/host](https://git.waozi.xyz/ziran/host) |
+| `modules/http` | [ziran/http](https://git.waozi.xyz/ziran/http) |
+| `modules/i18n` | [ziran/i18n](https://git.waozi.xyz/ziran/i18n) |
+| `modules/icons` | [ziran/icons](https://git.waozi.xyz/ziran/icons) |
+| `modules/json` | [ziran/json](https://git.waozi.xyz/ziran/json) |
+| `modules/math` | [ziran/math](https://git.waozi.xyz/ziran/math) |
+| `modules/mesh` | [ziran/mesh-module](https://git.waozi.xyz/ziran/mesh-module) |
+| `modules/mldsa44` | [ziran/mldsa44](https://git.waozi.xyz/ziran/mldsa44) |
+| `modules/mui` | [ziran/mui](https://git.waozi.xyz/ziran/mui) |
+| `modules/oqs` | [ziran/oqs-module](https://git.waozi.xyz/ziran/oqs-module) |
+| `modules/records` | [ziran/records](https://git.waozi.xyz/ziran/records) |
+| `modules/rpc` | [ziran/rpc](https://git.waozi.xyz/ziran/rpc) |
+| `modules/scroll` | [ziran/scroll](https://git.waozi.xyz/ziran/scroll) |
+| `modules/statistics` | [ziran/statistics](https://git.waozi.xyz/ziran/statistics) |
+| `modules/storage` | [ziran/storage](https://git.waozi.xyz/ziran/storage) |
+| `modules/sync` | [ziran/sync](https://git.waozi.xyz/ziran/sync) |
+| `modules/text` | [ziran/text](https://git.waozi.xyz/ziran/text) |
+| `modules/theme` | [ziran/theme](https://git.waozi.xyz/ziran/theme) |
+| `modules/time` | [ziran/time](https://git.waozi.xyz/ziran/time) |
+| `modules/ui` | [ziran/ui](https://git.waozi.xyz/ziran/ui) |
+| `apps/waozi/dew` | [waozi-apps/dew](https://git.waozi.xyz/waozi-apps/dew) |
+| `apps/waozi/entity` | [waozi-apps/entity](https://git.waozi.xyz/waozi-apps/entity) |
+| `apps/waozi/habits` | [waozi-apps/habits](https://git.waozi.xyz/waozi-apps/habits) |
+| `apps/waozi/lumi` | [waozi-apps/lumi](https://git.waozi.xyz/waozi-apps/lumi) |
 
-Initialize the pinned modules in an existing checkout:
+The `mesh-module`, `crypto-module` and `oqs-module` repository names distinguish
+these new Tao implementations from the existing Mesh server and legacy
+cryptography repositories. Their local directory names remain `mesh`,
+`crypto` and `oqs`. Existing history and original artwork attribution are
+preserved. The Ziran organization and generic module repositories use the
+existing Ziran logo; Waozi apps retain their own identities.
+
+## Source development
+
+Initialize the pinned checkout with:
 
 ```sh
 git submodule update --init --recursive
 ```
 
-Module development happens in the checked-out module directory on `master`.
-Verify, commit and push the module first. Then stage its path in the main
-repository and commit the new pointer. The pointer fixes a source revision;
-builds never update it automatically. Each module retains its own earlier
-history extracted from the main repository. Small helpers do not need a
-separate repository merely because they are imported by more than one app.
+Develop on `master` in the real module or app directory. Verify and push that
+repository first, then commit its new Git pointer in Tao. A source checkout
+stays pinned until its pointer is explicitly updated. Module repositories
+retain the history extracted from their original paths in Tao. App
+repositories retain their original branches and release tags.
 
-The module source paths remain stable. SDK peer imports are explicit in source;
-there is no new package-resolution scheme or copied dependency tree. New large
-reusable modules can acquire their own repository at the same path when their
-API and ownership justify independent releases. Generated output stays ignored
-in the SDK's `build/` directory.
+## Published ZX packages
+
+Each generic module declares public entries, dependencies, host providers and
+assets in `zx-package.json`. Its Gitea workflow builds those entries using
+Tao's current compiler and publishes a commit-addressed package. A successful
+complete publication updates `latest` only after all artifacts are verified.
+
+Run `./ziran pkg update` from a consumer manifest directory to resolve the
+latest published packages into `ziran-packages.lock`. Explicit imports such as
+`@ziran/text/utf8` use the pinned ZX image in the shared SDK cache. The compiler
+verifies the cached manifest, image and interface against the lockfile; a
+missing or changed artifact is an error. Updating packages is explicit and
+never silently substitutes source or an older build. See
+`../tools/packages/README.md` for registry, cache and publication commands.
+
+An installed application is a separate composition boundary. All consumers
+call the current installation for a stable application ID; portable library
+packages are not private copies of an app. `modules/app/README.md` documents
+implemented platforms and the shared installation contract.

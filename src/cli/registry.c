@@ -18,8 +18,9 @@ static const char *const USER_AGENT = "User-Agent: git/2.47.3 Ziran";
 void percent_encode(const char *text, char *out, size_t cap) {
   size_t used = 0;
   for (const unsigned char *p = (const unsigned char *)text; *p; p++) {
-    if (used + 4 >= cap)
+    if (used + 4 >= cap) {
       bundle_fatal("registry path is too long");
+    }
     if (isalnum(*p) || *p == '_' || *p == '.' || *p == '-' || *p == '~') {
       out[used++] = (char)*p;
     } else {
@@ -36,12 +37,15 @@ static void base64_encode(const char *text, char *out, size_t cap) {
   size_t n = strlen(text), used = 0;
   for (size_t i = 0; i < n; i += 3) {
     unsigned v = (unsigned char)text[i] << 16;
-    if (i + 1 < n)
+    if (i + 1 < n) {
       v |= (unsigned char)text[i + 1] << 8;
-    if (i + 2 < n)
+    }
+    if (i + 2 < n) {
       v |= (unsigned char)text[i + 2];
-    if (used + 5 >= cap)
+    }
+    if (used + 5 >= cap) {
       bundle_fatal("credential is too long");
+    }
     out[used++] = table[(v >> 18) & 63];
     out[used++] = table[(v >> 12) & 63];
     out[used++] = i + 1 < n ? table[(v >> 6) & 63] : '=';
@@ -59,32 +63,36 @@ static int registry_token(char *token, size_t cap) {
   }
   const char *config = getenv("XDG_CONFIG_HOME");
   char path[4096];
-  if (config && *config)
+  if (config && *config) {
     snprintf(path, sizeof path, "%s/ziran/registry-token", config);
-  else {
+  } else {
     const char *home = getenv("HOME");
-    if (!home || !*home)
+    if (!home || !*home) {
       return 0;
+    }
     snprintf(path, sizeof path, "%s/.config/ziran/registry-token", home);
   }
   FILE *file = fopen(path, "r");
-  if (!file)
+  if (!file) {
     return 0;
+  }
   char stored[512] = {0};
   size_t n = fread(stored, 1, sizeof stored - 1, file);
   fclose(file);
   stored[n] = 0;
   trim_whitespace(stored);
-  if (!stored[0])
+  if (!stored[0]) {
     return 0;
+  }
   snprintf(token, cap, "%s", stored);
   return 1;
 }
 
 static void host_of(const char *registry, char *out, size_t cap) {
   const char *p = strstr(registry, "://");
-  if (!p)
+  if (!p) {
     bundle_fatal("unsupported registry: %s", registry);
+  }
   p += 3;
   const char *slash = strchr(p, '/');
   snprintf(out, cap, "%.*s", slash ? (int)(slash - p) : (int)strlen(p), p);
@@ -92,11 +100,13 @@ static void host_of(const char *registry, char *out, size_t cap) {
 
 static char *run_capture_input(char *const argv[], const char *input) {
   int in[2], out[2];
-  if (pipe(in) || pipe(out))
+  if (pipe(in) || pipe(out)) {
     bundle_fatal("pipe: %s", strerror(errno));
+  }
   pid_t pid = fork();
-  if (pid < 0)
+  if (pid < 0) {
     bundle_fatal("cannot fork: %s", strerror(errno));
+  }
   if (!pid) {
     dup2(in[0], 0);
     dup2(out[1], 1);
@@ -113,36 +123,42 @@ static char *run_capture_input(char *const argv[], const char *input) {
   const char *p = input;
   while (len) {
     ssize_t n = write(in[1], p, len);
-    if (n < 0)
+    if (n < 0) {
       bundle_fatal("cannot feed credential helper: %s", strerror(errno));
+    }
     p += n;
     len -= (size_t)n;
   }
   close(in[1]);
   size_t cap = 4096, used = 0;
   char *result = malloc(cap);
-  if (!result)
+  if (!result) {
     bundle_fatal("out of memory");
+  }
   for (;;) {
     if (used + 1 >= cap) {
       cap *= 2;
       result = realloc(result, cap);
-      if (!result)
+      if (!result) {
         bundle_fatal("out of memory");
+      }
     }
     ssize_t n = read(out[0], result + used, cap - used - 1);
-    if (n < 0)
+    if (n < 0) {
       bundle_fatal("read: %s", strerror(errno));
-    if (!n)
+    }
+    if (!n) {
       break;
+    }
     used += (size_t)n;
   }
   close(out[0]);
   result[used] = 0;
   int status;
   waitpid(pid, &status, 0);
-  if (!WIFEXITED(status) || WEXITSTATUS(status))
+  if (!WIFEXITED(status) || WEXITSTATUS(status)) {
     bundle_fatal("credential helper failed");
+  }
   return result;
 }
 
@@ -156,30 +172,32 @@ void registry_auth(const char *registry, char *header, size_t cap) {
   char host[256];
   host_of(registry, host, sizeof host);
   char input[256];
-  snprintf(input, sizeof input, "protocol=https\nhost=%s\nusername=waozi\n\n",
-           host);
+  snprintf(input, sizeof input, "protocol=https\nhost=%s\nusername=waozi\n\n", host);
   char *argv[] = {"git", "credential", "fill", NULL};
   char *filled = run_capture_input(argv, input);
   char username[256] = "waozi", password[512] = {0};
   char *line = filled;
   while (line && *line) {
     char *end = strchr(line, '\n');
-    if (end)
+    if (end) {
       *end = 0;
+    }
     char *eq = strchr(line, '=');
     if (eq) {
       *eq = 0;
-      if (!strcmp(line, "username"))
+      if (!strcmp(line, "username")) {
         snprintf(username, sizeof username, "%s", eq + 1);
-      if (!strcmp(line, "password"))
+      }
+      if (!strcmp(line, "password")) {
         snprintf(password, sizeof password, "%s", eq + 1);
+      }
     }
     line = end ? end + 1 : NULL;
   }
   free(filled);
-  if (!password[0])
-    bundle_fatal("no stored Git credentials for %s: set ZIRAN_GITEA_TOKEN",
-                 host);
+  if (!password[0]) {
+    bundle_fatal("no stored Git credentials for %s: set ZIRAN_GITEA_TOKEN", host);
+  }
   char secret[1100];
   snprintf(secret, sizeof secret, "%s:%s", username, password);
   char encoded[1500];
@@ -207,8 +225,9 @@ char *http_get_text(const char *registry, const char *auth, const char *path) {
   argv[n] = NULL;
   int status;
   char *body = pkg_capture(argv, &status, 1);
-  if (status)
+  if (status) {
     bundle_fatal("registry request failed: %s", path);
+  }
   return body;
 }
 
@@ -233,8 +252,9 @@ void http_get_file(const char *registry, const char *auth, const char *path,
   }
   argv[n++] = (char *)url;
   argv[n] = NULL;
-  if (pkg_run(argv, environ))
+  if (pkg_run(argv, environ)) {
     bundle_fatal("registry download failed: %s", path);
+  }
 }
 
 void http_put_file(const char *registry, const char *auth, const char *path,
@@ -264,23 +284,26 @@ void http_put_file(const char *registry, const char *auth, const char *path,
   }
   argv[n++] = (char *)url;
   argv[n] = NULL;
-  if (pkg_run(argv, environ))
+  if (pkg_run(argv, environ)) {
     bundle_fatal("registry upload failed: %s", path);
+  }
 }
 
 /* ---- minimal JSON helpers for the two Gitea responses we consume ---- */
 
 const char *json_skip_space(const char *p) {
-  while (*p == ' ' || *p == '\t' || *p == '\n' || *p == '\r')
+  while (*p == ' ' || *p == '\t' || *p == '\n' || *p == '\r') {
     p++;
+  }
   return p;
 }
 
 static const char *json_skip_string(const char *p) {
   p++;
   while (*p && *p != '"') {
-    if (*p == '\\' && p[1])
+    if (*p == '\\' && p[1]) {
       p++;
+    }
     p++;
   }
   return *p == '"' ? p + 1 : p;
@@ -288,8 +311,9 @@ static const char *json_skip_string(const char *p) {
 
 const char *json_skip_value(const char *p) {
   p = json_skip_space(p);
-  if (*p == '"')
+  if (*p == '"') {
     return json_skip_string(p);
+  }
   if (*p == '{' || *p == '[') {
     int depth = 0;
     while (*p) {
@@ -298,24 +322,25 @@ const char *json_skip_value(const char *p) {
         p = json_skip_string(p);
         continue;
       }
-      if (*p == '{' || *p == '[')
+      if (*p == '{' || *p == '[') {
         depth++;
-      else if (*p == '}' || *p == ']') {
+      } else if (*p == '}' || *p == ']') {
         depth--;
-        if (depth == 0)
+        if (depth == 0) {
           return p + 1;
+        }
       }
       p++;
     }
     return p;
   }
-  while (*p && *p != ',' && *p != '}' && *p != ']')
+  while (*p && *p != ',' && *p != '}' && *p != ']') {
     p++;
+  }
   return p;
 }
 
-static const char *json_decode(char *out, size_t cap, const char *p,
-                               const char *end) {
+static const char *json_decode(char *out, size_t cap, const char *p, const char *end) {
   size_t used = 0;
   while (p < end && used + 1 < cap) {
     if (*p == '\\' && p + 1 < end) {
@@ -343,9 +368,9 @@ static const char *json_decode(char *out, size_t cap, const char *p,
             char c = p[i];
             cp = cp * 16 + (unsigned)(c <= '9' ? c - '0' : (c | 32) - 'a' + 10);
           }
-          if (cp < 0x80)
+          if (cp < 0x80) {
             out[used++] = (char)cp;
-          else if (cp < 0x800) {
+          } else if (cp < 0x800) {
             out[used++] = (char)(0xc0 | (cp >> 6));
             out[used++] = (char)(0x80 | (cp & 63));
           } else {
@@ -371,11 +396,11 @@ static const char *json_decode(char *out, size_t cap, const char *p,
 }
 
 /* First depth-1 string member of an object. */
-int json_object_string(const char *object, const char *key, char *out,
-                       size_t cap) {
+int json_object_string(const char *object, const char *key, char *out, size_t cap) {
   const char *p = json_skip_space(object);
-  if (*p != '{')
+  if (*p != '{') {
     return 0;
+  }
   p++;
   for (;;) {
     p = json_skip_space(p);
@@ -384,22 +409,25 @@ int json_object_string(const char *object, const char *key, char *out,
       char name[64];
       json_decode(name, sizeof name, p + 1, key_end - 1);
       p = json_skip_space(key_end);
-      if (*p != ':')
+      if (*p != ':') {
         return 0;
+      }
       p = json_skip_space(p + 1);
       const char *value_end = json_skip_value(p);
       if (!strcmp(name, key)) {
-        if (*p != '"')
+        if (*p != '"') {
           return 0;
+        }
         json_decode(out, cap, p + 1, value_end - 1);
         return 1;
       }
       p = value_end;
-    } else if (*p == ',')
+    } else if (*p == ',') {
       p++;
-    else if (*p == '}' || !*p)
+    } else if (*p == '}' || !*p) {
       return 0;
-    else
+    } else {
       p++;
+    }
   }
 }

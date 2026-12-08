@@ -8,7 +8,9 @@ import android.graphics.RectF;
 
 /** Retained pixels with whole-primitive rasterization and a device-pixel copy. */
 final class SceneFrame {
-    interface Renderer { void draw(Canvas canvas, boolean fresh); }
+    interface Renderer {
+        void draw(Canvas canvas, boolean fresh);
+    }
 
     private Bitmap pixels, scratch;
     private Canvas retained, canvas;
@@ -18,22 +20,26 @@ final class SceneFrame {
     private float scale;
     private boolean updated;
 
-    void begin(Canvas drawing, int x, int y, int width, int height, int background, boolean full) {
+    void begin(Canvas drawing, int x, int y, int width, int height, int background,
+        boolean full) {
         // Rasterize whole primitives on scratch. Clipping curves while drawing
         // changes antialiasing at fractional densities and leaves resize seams.
         drawing.drawColor(0xff000000 | background);
         drawing.getMatrix(matrix);
         logical.set(x, y, x + width, y + height);
         matrix.mapRect(logical);
-        changed.set(full ? 0 : Math.max(0, (int)Math.floor(logical.left)),
-            full ? 0 : Math.max(0, (int)Math.floor(logical.top)),
-            full ? pixels.getWidth() : Math.min(pixels.getWidth(), (int)Math.ceil(logical.right)),
-            full ? pixels.getHeight() : Math.min(pixels.getHeight(), (int)Math.ceil(logical.bottom)));
+        changed.set(full ? 0 : Math.max(0, (int) Math.floor(logical.left)),
+            full ? 0 : Math.max(0, (int) Math.floor(logical.top)),
+            full ? pixels.getWidth()
+                 : Math.min(pixels.getWidth(), (int) Math.ceil(logical.right)),
+            full ? pixels.getHeight()
+                 : Math.min(pixels.getHeight(), (int) Math.ceil(logical.bottom)));
         updated = true;
     }
 
     void draw(Canvas target, int width, int height, float density, Renderer renderer) {
-        if (width <= 0 || height <= 0) return;
+        if (width <= 0 || height <= 0)
+            return;
         boolean fresh = pixels == null || pixels.getWidth() != width
             || pixels.getHeight() != height || scale != density;
         if (fresh) {
@@ -47,9 +53,13 @@ final class SceneFrame {
         updated = false;
         int saved = canvas.save();
         canvas.scale(scale, scale);
-        try { renderer.draw(canvas, fresh); }
-        finally { canvas.restoreToCount(saved); }
-        if (updated && !changed.isEmpty()) retained.drawBitmap(scratch, changed, changed, null);
+        try {
+            renderer.draw(canvas, fresh);
+        } finally {
+            canvas.restoreToCount(saved);
+        }
+        if (updated && !changed.isEmpty())
+            retained.drawBitmap(scratch, changed, changed, null);
         target.drawBitmap(pixels, 0, 0, null);
     }
 
@@ -61,8 +71,10 @@ final class SceneFrame {
 
     void close() {
         canvas = retained = null;
-        if (pixels != null) pixels.recycle();
-        if (scratch != null) scratch.recycle();
+        if (pixels != null)
+            pixels.recycle();
+        if (scratch != null)
+            scratch.recycle();
         pixels = scratch = null;
         updated = false;
     }

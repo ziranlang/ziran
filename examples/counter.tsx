@@ -21,14 +21,14 @@ export const ziran: ZiranMetadata = {
       title: "Ziran Counter",
       description: "A small reactive counter application.",
       image: "social.png",
-      siteName: "Ziran",
+      siteName: "Ziran"
     },
     twitter: {
       card: "summary_large_image",
       site: "@ziranlang",
-      creator: "@ziranlang",
-    },
-  },
+      creator: "@ziranlang"
+    }
+  }
 };
 
 export interface CounterProps {
@@ -45,7 +45,9 @@ export function Counter({ start = 0, onChange }: CounterProps) {
   };
   return (
     <div padding={16}>
-      <p color="#fff" font-size={16}>count: {n}</p>
+      <p color="#fff" font-size={16}>
+        count: {n}
+      </p>
       <button onClick={inc}>+1</button>
     </div>
   );

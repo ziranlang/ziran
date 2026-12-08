@@ -4,28 +4,40 @@
 #include <stddef.h>
 #include "bundle_format.h"
 
-typedef struct { const char *name, *value; } CssAttribute;
+typedef struct {
+  const char *name, *value;
+} CssAttribute;
+
 typedef struct CssNode {
-    const char *tag;
-    const char *id;
-    const char *classes;
-    const struct CssNode *parent;
-    unsigned state;
-    const char *inline_style;
-    /* Pseudo style request; other fields, including computed, describe its origin. */
-    const char *pseudo_element;
-    const Style *computed;
-    const CssAttribute *attributes;
-    size_t attribute_count;
+  const char *tag;
+  const char *id;
+  const char *classes;
+  const struct CssNode *parent;
+  unsigned state;
+  const char *inline_style;
+  /* Pseudo style request; other fields, including computed, describe its origin. */
+  const char *pseudo_element;
+  const Style *computed;
+  const CssAttribute *attributes;
+  size_t attribute_count;
 } CssNode;
 
-enum {CSS_HOVER=1, CSS_ACTIVE=2, CSS_FOCUS=4, CSS_FOCUS_VISIBLE=8,
-      CSS_DISABLED=16, CSS_ENABLED=32, CSS_CHECKED=64, CSS_FOCUS_WITHIN=128, CSS_INDETERMINATE=256};
+enum {
+  CSS_HOVER = 1,
+  CSS_ACTIVE = 2,
+  CSS_FOCUS = 4,
+  CSS_FOCUS_VISIBLE = 8,
+  CSS_DISABLED = 16,
+  CSS_ENABLED = 32,
+  CSS_CHECKED = 64,
+  CSS_FOCUS_WITHIN = 128,
+  CSS_INDETERMINATE = 256
+};
 
 void css_add_file(const char *path);
 void css_add_text(const char *text);
 void css_reset(void);
-void css_viewport(int width,int height);
+void css_viewport(int width, int height);
 void css_compute(const CssNode *node, Style *style);
 void css_apply_inline(const char *text, Style *style);
 void css_font_family(Style *style, const char *value);

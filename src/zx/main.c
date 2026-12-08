@@ -7,8 +7,9 @@ void x11_images_prepare(void);
 void x11_svg_prepare(void);
 #endif
 int main(int argc, char **argv) {
-  if (argc != 2)
+  if (argc != 2) {
     zx_error("usage: ziran-run app.zx");
+  }
   ZxRuntime runtime = {0};
   zx_load_file(&runtime, argv[1]);
   zx_host_prepare(&runtime);

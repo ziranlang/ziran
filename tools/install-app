@@ -1,0 +1,247 @@
+#!/bin/sh
+# Install one Tao application into the shared installed-application registry.
+#
+# usage: tools/install-app <app-dir-or-manifest> [IMAGE]
+#
+# Builds the application image from the manifest checkout with the current
+# compiler unless an image path is given, validates the stable ID, API,
+# sequence and service export, and replaces the current revision atomically.
+# A lower sequence is rejected as a downgrade; the same sequence is accepted
+# only for identical content and metadata. Pass a specific manifest such as
+# ziran-v2.toml to install an alternate release.
+set -eu
+cd "$(dirname "$0")/.."
+
+if [ "$#" -lt 1 ] || [ "$#" -gt 2 ]; then
+    echo "usage: tools/install-app <app-dir> [IMAGE]" >&2
+    exit 2
+fi
+
+app="${1%/}"
+manifest="$app/ziran.toml"
+if [ -f "$app" ]; then
+    manifest="$app"
+    app=$(dirname "$app")
+fi
+if [ ! -f "$manifest" ]; then
+    echo "tools/install-app: $manifest is missing" >&2
+    exit 2
+fi
+
+# Parse the [app] table strictly: whole-line comments only, values without
+# escape sequences, no duplicate or unknown keys, all four keys required.
+# Content of unrelated tables is ignored.
+parsed=$(awk -v manifest="$manifest" '
+function fail(message) {
+    print "tools/install-app: " manifest ": " message > "/dev/stderr"
+    bad = 1
+    exit 2
+}
+BEGIN {
+    section = ""
+}
+{
+    line = $0
+    sub(/\r$/, "", line)
+    if (line ~ /^[ \t]*$/ || line ~ /^[ \t]*#/) {
+        next
+    }
+    if (line ~ /^\[[A-Za-z0-9_.-]+\][ \t]*$/) {
+        section = line
+        sub(/^\[/, "", section)
+        sub(/\][ \t]*$/, "", section)
+        next
+    }
+    if (section == "") {
+        fail("content outside of a table: " line)
+    }
+    if (section != "app") {
+        next
+    }
+    equals = index(line, "=")
+    if (equals == 0) {
+        fail("malformed [app] line (inline comments are not supported): " line)
+    }
+    key = substr(line, 1, equals - 1)
+    value = substr(line, equals + 1)
+    sub(/^[ \t]+/, "", key)
+    sub(/[ \t]+$/, "", key)
+    sub(/^[ \t]+/, "", value)
+    sub(/[ \t]+$/, "", value)
+    if (key !~ /^[A-Za-z_][A-Za-z0-9_]*$/) {
+        fail("malformed [app] key: " key)
+    }
+    if (key in seen) {
+        fail("duplicate [app] key: " key)
+    }
+    seen[key] = 1
+    if (key == "id") {
+        if (value !~ /^"[^"]*"$/) {
+            fail("[app] id must be one quoted string")
+        }
+        id = substr(value, 2, length(value) - 2)
+        if (length(id) > 63 || id !~ /^[a-z][a-z0-9-]*$/) {
+            fail("invalid application id: " id)
+        }
+        if (id == "apps") {
+            fail("[app] id apps is reserved for the generic installed-application entry point")
+        }
+    } else if (key == "source") {
+        if (value !~ /^"[^"]*"$/) {
+            fail("[app] source must be one quoted string")
+        }
+        source = substr(value, 2, length(value) - 2)
+        if (source == "" || source ~ /\\/ || source ~ /[^[:print:]]/ ||
+            source ~ /^\// || source ~ /(^|\/)\.\.?(\/|$)/) {
+            fail("invalid source path: " source)
+        }
+    } else if (key == "api" || key == "sequence") {
+        if (value !~ /^[1-9][0-9]*$/ || value + 0 > 2147483647) {
+            fail("[app] " key " must be an integer between 1 and 2147483647")
+        }
+        if (key == "api") {
+            api = value
+        } else {
+            sequence = value
+        }
+    } else {
+        fail("unknown [app] key: " key)
+    }
+}
+END {
+    if (bad) {
+        exit 2
+    }
+    if (id == "" || source == "" || api == "" || sequence == "") {
+        print "tools/install-app: " manifest ": [app] needs id, source, api and sequence" > "/dev/stderr"
+        exit 2
+    }
+    print "id=" id
+    print "source=" source
+    print "api=" api
+    print "sequence=" sequence
+}' "$manifest")
+id=""
+source=""
+api=""
+sequence=""
+while IFS= read -r entry; do
+    key=${entry%%=*}
+    value=${entry#*=}
+    if [ "$key" = id ]; then
+        id=$value
+    elif [ "$key" = source ]; then
+        source=$value
+    elif [ "$key" = api ]; then
+        api=$value
+    elif [ "$key" = sequence ]; then
+        sequence=$value
+    fi
+done <<EOF
+$parsed
+EOF
+if [ ! -f "$app/$source" ]; then
+    echo "tools/install-app: $app/$source is missing" >&2
+    exit 2
+fi
+
+make -s build/ziran-compile
+
+image="${2:-$app/build/$id.zx}"
+if [ "$#" -lt 2 ]; then
+    mkdir -p "$app/build"
+    ./build/ziran-compile build "$app/$source" -o "$image"
+fi
+if [ ! -f "$image" ]; then
+    echo "tools/install-app: $image is missing" >&2
+    exit 2
+fi
+
+root="${ZIRAN_APPS_ROOT:-${XDG_DATA_HOME:-$HOME/.local/share}/ziran/apps}"
+app_dir="$root/$id"
+revisions="$app_dir/revisions"
+mkdir -p "$revisions"
+
+# Serialize installers per application ID: a racing installer re-reads the
+# current pointer only while holding this lock, so it can never downgrade or
+# repoint the installation between the checks and the atomic swap. A stale
+# lock from a killed installer fails loudly instead of being stolen.
+lock="$app_dir/.install.lock"
+staging="$revisions/.staging.$$"
+link="$app_dir/.current.$$"
+acquired=0
+attempt=0
+while [ "$attempt" -lt 100 ]; do
+    if mkdir "$lock" 2>/dev/null; then
+        acquired=1
+        break
+    fi
+    attempt=$((attempt + 1))
+    sleep 0.1
+done
+if [ "$acquired" -ne 1 ]; then
+    echo "tools/install-app: another installer is holding $lock" >&2
+    exit 2
+fi
+trap 'rm -rf "$staging" 2>/dev/null || true; rm -f "$link"; rmdir "$lock" 2>/dev/null || true' EXIT
+trap 'exit 2' INT TERM HUP
+
+mkdir "$staging"
+cp "$image" "$staging/artifact.zx"
+
+# Check the exact bytes that will be installed.
+export_name=$(printf '%s' "$id" | awk -F'-' '{out=""; for (i = 1; i <= NF; i++) out = out toupper(substr($i, 1, 1)) substr($i, 2); print out "Service"}')
+if ! ./build/ziran-compile inspect "$staging/artifact.zx" | grep -qF "\"name\": \"$export_name\""; then
+    echo "tools/install-app: $image does not export $export_name" >&2
+    exit 2
+fi
+digest=$(sha256sum "$staging/artifact.zx")
+digest=${digest%% *}
+printf '{"id":"%s","api":%s,"sequence":%s,"artifact":"artifact.zx","sha256":"%s"}\n' \
+    "$id" "$api" "$sequence" "$digest" > "$staging/install.json"
+
+pointer="$app_dir/current"
+current=$(readlink "$pointer" 2>/dev/null || true)
+if [ -n "$current" ]; then
+    current_seq=${current#revisions/}
+    case "$current_seq" in
+        ''|0*|*[!0-9]*)
+            echo "tools/install-app: $pointer is not a revision pointer: $current" >&2
+            exit 2
+            ;;
+    esac
+    if [ "$current_seq" = "$current" ] || [ "${#current_seq}" -gt 10 ] || [ "$current_seq" -gt 2147483647 ]; then
+        echo "tools/install-app: $pointer is not a revision pointer: $current" >&2
+        exit 2
+    fi
+    if [ "$sequence" -lt "$current_seq" ]; then
+        echo "tools/install-app: downgrade rejected: $id sequence $sequence is below installed $current_seq" >&2
+        exit 2
+    fi
+    if [ "$sequence" -eq "$current_seq" ]; then
+        if cmp -s "$staging/artifact.zx" "$revisions/$sequence/artifact.zx" && \
+           cmp -s "$staging/install.json" "$revisions/$sequence/install.json"; then
+            rm -rf "$staging"
+            echo "already installed: $id api $api sequence $sequence"
+            exit 0
+        fi
+        echo "tools/install-app: conflict: sequence $sequence of $id already holds different content or metadata" >&2
+        exit 2
+    fi
+fi
+
+if [ -e "$revisions/$sequence" ]; then
+    if cmp -s "$staging/artifact.zx" "$revisions/$sequence/artifact.zx" && \
+       cmp -s "$staging/install.json" "$revisions/$sequence/install.json"; then
+        rm -rf "$staging"
+    else
+        echo "tools/install-app: conflict: revision $sequence of $id exists with different content" >&2
+        exit 2
+    fi
+else
+    mv "$staging" "$revisions/$sequence"
+fi
+
+ln -s "revisions/$sequence" "$link"
+mv -T "$link" "$pointer"
+echo "installed: $id api $api sequence $sequence sha256 $digest"

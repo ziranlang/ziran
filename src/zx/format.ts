@@ -4,12 +4,14 @@ export interface ZxExport {
   signature: number;
   type: number;
 }
+
 export interface ZxModule {
   id: number;
   init: number;
   slots: number;
   exports: ZxExport[];
 }
+
 export interface ZxFunction {
   name: number;
   module: number;
@@ -21,8 +23,9 @@ export interface ZxFunction {
   registers: number;
   code: number[][];
 }
+
 export interface ZxProgram {
-  resources?: {mime:string; bytes:Uint8Array}[];
+  resources?: { mime: string; bytes: Uint8Array }[];
   strings: string[];
   modules: ZxModule[];
   functions: ZxFunction[];
@@ -30,6 +33,7 @@ export interface ZxProgram {
   entry: number;
   view: number;
 }
+
 export const schema: [string, number, number][] = [
   ["UNDEFINED", 1, 1],
   ["NUMBER", 2, 3],
@@ -60,29 +64,49 @@ export const schema: [string, number, number][] = [
   ["CELL_CAPTURE", 27, 2],
   ["LOCAL_NEW", 28, 2],
   ["RESOURCE", 29, 2],
-  ["SERVICE", 30, 2],
+  ["SERVICE", 30, 2]
 ];
 export const OP = Object.fromEntries(schema.map(([name, id]) => [name, id]));
-export function serviceNames(program:ZxProgram): string[] {
-  return [...new Set(program.functions.flatMap(f => f.code.filter(op => op[0] === OP.SERVICE).map(op => program.strings[op[2]])))].sort();
+
+export function serviceNames(program: ZxProgram): string[] {
+  return [
+    ...new Set(
+      program.functions.flatMap((f) =>
+        f.code.filter((op) => op[0] === OP.SERVICE).map((op) => program.strings[op[2]])
+      )
+    )
+  ].sort();
 }
+
 const byId = new Map(schema.map((x) => [x[1], x]));
+
 export function validate(p: ZxProgram): ZxProgram {
   const uint = (x) => Number.isInteger(x) && x >= 0 && x <= 0xffffffff;
-  for (const resource of p.resources ?? [])
-    if (typeof resource.mime !== "string" || !/^[a-z0-9.+-]+\/[a-z0-9.+-]+$/.test(resource.mime) || !(resource.bytes instanceof Uint8Array)) throw Error("invalid binary resource");
-  if (!p.modules.length || !uint(p.root) || p.root >= p.modules.length)
+  for (const resource of p.resources ?? []) {
+    if (
+      typeof resource.mime !== "string" ||
+      !/^[a-z0-9.+-]+\/[a-z0-9.+-]+$/.test(resource.mime) ||
+      !(resource.bytes instanceof Uint8Array)
+    ) {
+      throw Error("invalid binary resource");
+    }
+  }
+  if (!p.modules.length || !uint(p.root) || p.root >= p.modules.length) {
     throw Error("invalid root module");
+  }
   for (const m of p.modules) {
-    if (m.init >= p.functions.length || m.id >= p.strings.length)
+    if (m.init >= p.functions.length || m.id >= p.strings.length) {
       throw Error("invalid module");
-    for (const e of m.exports)
+    }
+    for (const e of m.exports) {
       if (
         e.slot >= m.slots ||
         e.name >= p.strings.length ||
         e.signature >= p.strings.length
-      )
+      ) {
         throw Error("invalid export");
+      }
+    }
   }
   for (const f of p.functions) {
     if (
@@ -90,43 +114,59 @@ export function validate(p: ZxProgram): ZxProgram {
       f.locals < f.arity ||
       f.parameters.length !== f.arity ||
       !f.code.length
-    )
+    ) {
       throw Error("invalid function");
+    }
     for (const op of f.code) {
       const spec = byId.get(op[0]);
-      if (!spec || !op.every(uint)) throw Error("invalid instruction");
+      if (!spec || !op.every(uint)) {
+        throw Error("invalid instruction");
+      }
       const n = op.length - 1;
-      if (spec[2] >= 0 && n !== spec[2]) throw Error("invalid operand count");
+      if (spec[2] >= 0 && n !== spec[2]) {
+        throw Error("invalid operand count");
+      }
       if (
         spec[2] < 0 &&
         n <
-          (op[0] === OP.ARRAY || op[0] === OP.OBJECT
-            ? 1
-            : op[0] === OP.METHOD
-              ? 3
-              : 2)
-      )
+          (op[0] === OP.ARRAY || op[0] === OP.OBJECT ? 1 : op[0] === OP.METHOD ? 3 : 2)
+      ) {
         throw Error("invalid operands");
-      if (op[0] === OP.OBJECT && !(n & 1)) throw Error("invalid object");
-      if (op[0] === OP.RESOURCE && op[2] >= (p.resources?.length ?? 0)) throw Error("invalid resource reference");
-      if (op[0] === OP.SERVICE && (op[2] >= p.strings.length || !/^[a-z][a-z0-9-]{0,62}$/.test(p.strings[op[2]]))) throw Error("invalid service reference");
+      }
+      if (op[0] === OP.OBJECT && !(n & 1)) {
+        throw Error("invalid object");
+      }
+      if (op[0] === OP.RESOURCE && op[2] >= (p.resources?.length ?? 0)) {
+        throw Error("invalid resource reference");
+      }
+      if (
+        op[0] === OP.SERVICE &&
+        (op[2] >= p.strings.length || !/^[a-z][a-z0-9-]{0,62}$/.test(p.strings[op[2]]))
+      ) {
+        throw Error("invalid service reference");
+      }
       if (
         (op[0] === OP.JUMP && op[1] >= f.code.length) ||
         (op[0] === OP.BRANCH && op[2] >= f.code.length)
-      )
+      ) {
         throw Error("invalid branch target");
+      }
       if (
         op[0] === OP.CLOSURE &&
         (op[2] >= p.functions.length || n - 2 !== p.functions[op[2]].captures)
-      )
+      ) {
         throw Error("invalid closure");
+      }
     }
   }
-  for (const slot of [p.entry, p.view])
-    if (!Number.isInteger(slot) || slot < -1 || slot >= p.modules[p.root].slots)
+  for (const slot of [p.entry, p.view]) {
+    if (!Number.isInteger(slot) || slot < -1 || slot >= p.modules[p.root].slots) {
       throw Error("invalid entry");
+    }
+  }
   return p;
 }
+
 export function encode(p: ZxProgram) {
   validate(p);
   const chunks: Uint8Array[] = [new TextEncoder().encode("ZX02")];
@@ -140,35 +180,40 @@ export function encode(p: ZxProgram) {
   for (const s of p.strings) {
     const b = new Uint8Array(s.length * 2),
       view = new DataView(b.buffer);
-    for (let i = 0; i < s.length; i++)
+    for (let i = 0; i < s.length; i++) {
       view.setUint16(i * 2, s.charCodeAt(i), true);
+    }
     word(b.length / 2);
     chunks.push(b);
   }
   word(p.modules.length);
   for (const m of p.modules) {
-    for (const n of [m.id, m.init, m.slots, m.exports.length]) word(n);
-    for (const e of m.exports)
-      for (const n of [e.name, e.slot, e.signature, e.type]) word(n);
+    for (const n of [m.id, m.init, m.slots, m.exports.length]) {
+      word(n);
+    }
+    for (const e of m.exports) {
+      for (const n of [e.name, e.slot, e.signature, e.type]) {
+        word(n);
+      }
+    }
   }
   word(p.functions.length);
   for (const f of p.functions) {
     word(f.name);
     word(f.module);
     word(f.arity);
-    for (const n of f.parameters) word(n);
-    for (const n of [
-      f.result,
-      f.captures,
-      f.locals,
-      f.registers,
-      f.code.length,
-    ])
+    for (const n of f.parameters) {
       word(n);
+    }
+    for (const n of [f.result, f.captures, f.locals, f.registers, f.code.length]) {
+      word(n);
+    }
     for (const op of f.code) {
       word(op[0]);
       word(op.length - 1);
-      for (const n of op.slice(1)) word(n);
+      for (const n of op.slice(1)) {
+        word(n);
+      }
     }
   }
   word(p.root);
@@ -177,12 +222,12 @@ export function encode(p: ZxProgram) {
   word(p.resources?.length ?? 0);
   for (const resource of p.resources ?? []) {
     const mime = new TextEncoder().encode(resource.mime);
-    word(mime.length);chunks.push(mime);
-    word(resource.bytes.length);chunks.push(resource.bytes);
+    word(mime.length);
+    chunks.push(mime);
+    word(resource.bytes.length);
+    chunks.push(resource.bytes);
   }
-  const out = new Uint8Array(
-    chunks.reduce((size, chunk) => size + chunk.length, 0),
-  );
+  const out = new Uint8Array(chunks.reduce((size, chunk) => size + chunk.length, 0));
   let offset = 0;
   for (const chunk of chunks) {
     out.set(chunk, offset);
@@ -190,30 +235,40 @@ export function encode(p: ZxProgram) {
   }
   return out;
 }
+
 export function decode(buffer: ArrayBuffer | Uint8Array): ZxProgram {
   const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer),
     view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   let at = 0;
   const word = () => {
-    if (at + 4 > bytes.length) throw Error("truncated ZX image");
+    if (at + 4 > bytes.length) {
+      throw Error("truncated ZX image");
+    }
     const n = view.getUint32(at, true);
     at += 4;
     return n;
   };
   const count = () => {
     const n = word();
-    if (n > bytes.length - at) throw Error("invalid ZX count");
+    if (n > bytes.length - at) {
+      throw Error("invalid ZX count");
+    }
     return n;
   };
-  if (bytes.length < 8 || String.fromCharCode(...bytes.slice(0, 4)) !== "ZX02")
+  if (bytes.length < 8 || String.fromCharCode(...bytes.slice(0, 4)) !== "ZX02") {
     throw Error("not a current ZX image");
+  }
   at = 4;
   const version = word();
-  if (version !== 1 && version !== 2) throw Error("unsupported ZX version");
+  if (version !== 1 && version !== 2) {
+    throw Error("unsupported ZX version");
+  }
   const strings = [];
   for (let n = count(); n; n--) {
     const size = count();
-    if (size > (bytes.length - at) / 2) throw Error("truncated string");
+    if (size > (bytes.length - at) / 2) {
+      throw Error("truncated string");
+    }
     let text = "";
     for (let i = 0; i < size; i++) {
       text += String.fromCharCode(view.getUint16(at, true));
@@ -224,13 +279,14 @@ export function decode(buffer: ArrayBuffer | Uint8Array): ZxProgram {
   const modules = [];
   for (let n = count(); n; n--) {
     const m = { id: word(), init: word(), slots: word(), exports: [] };
-    for (let k = count(); k; k--)
+    for (let k = count(); k; k--) {
       m.exports.push({
         name: word(),
         slot: word(),
         signature: word(),
-        type: word(),
+        type: word()
       });
+    }
     modules.push(m);
   }
   const functions = [];
@@ -244,9 +300,11 @@ export function decode(buffer: ArrayBuffer | Uint8Array): ZxProgram {
       captures: 0,
       locals: 0,
       registers: 0,
-      code: [],
+      code: []
     };
-    for (let k = f.arity; k; k--) f.parameters.push(word());
+    for (let k = f.arity; k; k--) {
+      f.parameters.push(word());
+    }
     f.result = word();
     // Frame sizes need not fit in the remaining serialized metadata.
     f.captures = word();
@@ -255,7 +313,9 @@ export function decode(buffer: ArrayBuffer | Uint8Array): ZxProgram {
     f.code = [];
     for (let k = count(); k; k--) {
       const op = [word()];
-      for (let size = count(); size; size--) op.push(word());
+      for (let size = count(); size; size--) {
+        op.push(word());
+      }
       f.code.push(op);
     }
     functions.push(f);
@@ -264,10 +324,28 @@ export function decode(buffer: ArrayBuffer | Uint8Array): ZxProgram {
     entry = word() | 0,
     viewSlot = word() | 0;
   const resources: NonNullable<ZxProgram["resources"]> = [];
-  if (version >= 2) for (let n = count(); n; n--) {
-    const size = count(),mime = new TextDecoder("utf-8",{fatal:true}).decode(bytes.subarray(at,at+size));at += size;
-    const length = count();resources.push({mime,bytes:Uint8Array.from(bytes.subarray(at,at+length))});at += length;
+  if (version >= 2) {
+    for (let n = count(); n; n--) {
+      const size = count(),
+        mime = new TextDecoder("utf-8", { fatal: true }).decode(
+          bytes.subarray(at, at + size)
+        );
+      at += size;
+      const length = count();
+      resources.push({ mime, bytes: Uint8Array.from(bytes.subarray(at, at + length)) });
+      at += length;
+    }
   }
-  if (at !== bytes.length) throw Error("trailing ZX data");
-  return validate({ strings, modules, functions, resources, root, entry, view: viewSlot });
+  if (at !== bytes.length) {
+    throw Error("trailing ZX data");
+  }
+  return validate({
+    strings,
+    modules,
+    functions,
+    resources,
+    root,
+    entry,
+    view: viewSlot
+  });
 }

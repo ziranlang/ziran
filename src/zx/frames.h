@@ -2,11 +2,20 @@
 #define ZIRAN_ZX_UI_FRAMES_H
 #include "runtime.h"
 #include "../bundle_internal.h"
-typedef struct {int node,event;} ZxUiFrame;
-typedef struct {ZxUiFrame *items;size_t count,capacity;} ZxUiFrames;
-void zx_frames_add(ZxUiFrames *,int node,int event);
-int zx_frames_pending(const ZxUiFrames *,const Bundle *);
-int zx_frames_call(const ZxUiFrames *,const Bundle *,ZxRuntime *,ZxValue events,double time);
+
+typedef struct {
+  int node, event;
+} ZxUiFrame;
+
+typedef struct {
+  ZxUiFrame *items;
+  size_t count, capacity;
+} ZxUiFrames;
+
+void zx_frames_add(ZxUiFrames *, int node, int event);
+int zx_frames_pending(const ZxUiFrames *, const Bundle *);
+int zx_frames_call(const ZxUiFrames *, const Bundle *, ZxRuntime *, ZxValue events,
+                   double time);
 double zx_frame_clock(void);
 void zx_frames_dispose(ZxUiFrames *);
 #endif

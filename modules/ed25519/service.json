@@ -1,6 +1,0 @@
-{
-  "prepare": "zx_ed25519_prepare",
-  "native": {"sources": ["openssl.c"], "packages": ["libcrypto >= 3.0.0"]},
-  "android": {"sources": ["openssl.c"], "packages": ["libcrypto >= 3.0.0"]},
-  "web": "web.ts"
-}

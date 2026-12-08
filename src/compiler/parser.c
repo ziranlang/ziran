@@ -5,53 +5,64 @@
 static Node *make(Parser *p, int kind) {
   return source_node(p->lex.source, kind, p->lex.token.start);
 }
+
 static Node *function(Parser *p, int declaration) {
   Lexer *l = &p->lex;
   Node *n = make(p, N_FUNCTION);
   token_expect(l, "function");
-  if (token_is(l, "*"))
-    source_error(l->source, l->token.start,
-                 "generator functions are unsupported");
+  if (token_is(l, "*")) {
+    source_error(l->source, l->token.start, "generator functions are unsupported");
+  }
   if (l->token.kind == TOK_NAME) {
     n->text = parse_name(p);
-    if (!declaration)
-      source_error(
-          l->source, n->start,
-          "named function expressions are unsupported; use a declaration");
+    if (!declaration) {
+      source_error(l->source, n->start,
+                   "named function expressions are unsupported; use a declaration");
+    }
   }
-  if (token_is(l, "<"))
-    source_error(l->source, n->start,
-                 "user-defined generic functions are unsupported");
+  if (token_is(l, "<")) {
+    source_error(l->source, n->start, "user-defined generic functions are unsupported");
+  }
   n->items = parse_parameters(p);
-  if (token_take(l, ":"))
+  if (token_take(l, ":")) {
     n->annotation = parse_type(p);
+  }
   n->a = parse_statement(p);
-  if (n->a->kind != N_BLOCK)
+  if (n->a->kind != N_BLOCK) {
     source_error(l->source, n->start, "expected function body");
+  }
   return n;
 }
+
 static int arrow_ahead(Parser *p) {
   Lexer l = p->lex;
-  if (!token_is(&l, "("))
+  if (!token_is(&l, "(")) {
     return 0;
+  }
   unsigned depth = 0;
   do {
-    if (token_is(&l, "("))
+    if (token_is(&l, "(")) {
       depth++;
-    if (token_is(&l, ")"))
+    }
+    if (token_is(&l, ")")) {
       depth--;
+    }
     lex_next(&l);
   } while (depth && l.token.kind != TOK_END);
-  if (token_is(&l, "=>"))
+  if (token_is(&l, "=>")) {
     return 1;
-  if (!token_is(&l, ":"))
+  }
+  if (!token_is(&l, ":")) {
     return 0;
+  }
   /* The actual parameter and return type grammar is checked by the parser. */
   while (l.token.kind != TOK_END && !token_is(&l, "=>") && !token_is(&l, ";") &&
-         !token_is(&l, "="))
+         !token_is(&l, "=")) {
     lex_next(&l);
+  }
   return token_is(&l, "=>");
 }
+
 static Node *arrow(Parser *p, int single) {
   Lexer *l = &p->lex;
   Node *n = make(p, N_FUNCTION);
@@ -60,34 +71,38 @@ static Node *arrow(Parser *p, int single) {
     Node *param = make(p, N_PARAM);
     param->a = parse_pattern(p);
     n->items = param;
-  } else
+  } else {
     n->items = parse_parameters(p);
-  if (token_take(l, ":"))
+  }
+  if (token_take(l, ":")) {
     n->annotation = parse_type(p);
+  }
   token_expect(l, "=>");
   n->a = token_is(l, "{") ? parse_statement(p) : parse_expression(p, 2);
   return n;
 }
+
 static Node *template(Parser *p) {
   Lexer *l = &p->lex;
   Source *s = l->source;
   size_t start = l->at, at = start;
   Node *out = NULL;
   for (;;) {
-    while (
-        at < s->length && s->text[at] != '`' &&
-        !(s->text[at] == '$' && at + 1 < s->length && s->text[at + 1] == '{')) {
-      if (s->text[at] == '\\' && at + 1 < s->length)
+    while (at < s->length && s->text[at] != '`' &&
+           !(s->text[at] == '$' && at + 1 < s->length && s->text[at + 1] == '{')) {
+      if (s->text[at] == '\\' && at + 1 < s->length) {
         at++;
+      }
       at++;
     }
-    if (at == s->length)
+    if (at == s->length) {
       source_error(s, start, "unterminated template");
+    }
     Node *part = source_node(s, N_STRING, start);
     part->text = source_unescape(s, start, at, &part->text_length);
-    if (!out)
+    if (!out) {
       out = part;
-    else {
+    } else {
       Node *add = source_node(s, N_BINARY, start);
       add->text = "+";
       add->a = out;
@@ -102,8 +117,9 @@ static Node *template(Parser *p) {
     l->at = at + 2;
     lex_next(l);
     Node *value = parse_expression(p, 1);
-    if (!token_is(l, "}"))
+    if (!token_is(l, "}")) {
       source_error(s, l->token.start, "expected end of template expression");
+    }
     Node *add = source_node(s, N_BINARY, start);
     add->text = "+";
     add->a = out;
@@ -112,21 +128,25 @@ static Node *template(Parser *p) {
     start = at = l->token.end;
   }
 }
+
 static Node *primary(Parser *p) {
   Lexer *l = &p->lex;
   Node *n = make(p, N_NAME);
-  if (token_is(l, "function"))
+  if (token_is(l, "function")) {
     return function(p, 0);
+  }
   if (token_is(l, "<")) {
     n = parse_jsx(p);
     lex_next(l);
     return n;
   }
-  if (token_is(l, "`"))
+  if (token_is(l, "`")) {
     return template(p);
+  }
   if (token_is(l, "(")) {
-    if (arrow_ahead(p))
+    if (arrow_ahead(p)) {
       return arrow(p, 0);
+    }
     lex_next(l);
     n = parse_expression(p, 1);
     token_expect(l, ")");
@@ -136,12 +156,14 @@ static Node *primary(Parser *p) {
     n->kind = N_ARRAY;
     Node *tail = NULL;
     while (!token_take(l, "]")) {
-      if (token_is(l, ",") || token_is(l, "..."))
+      if (token_is(l, ",") || token_is(l, "...")) {
         source_error(l->source, l->token.start,
                      "sparse arrays and array spreads are unsupported");
+      }
       parse_append(&n->items, &tail, parse_expression(p, 2));
-      if (!token_is(l, "]"))
+      if (!token_is(l, "]")) {
         token_expect(l, ",");
+      }
     }
     return n;
   }
@@ -149,20 +171,22 @@ static Node *primary(Parser *p) {
     n->kind = N_OBJECT;
     Node *tail = NULL;
     while (!token_take(l, "}")) {
-      if (token_is(l, "...") || token_is(l, "["))
+      if (token_is(l, "...") || token_is(l, "[")) {
         source_error(l->source, l->token.start,
                      "object spreads and computed keys are unsupported");
+      }
       Node *prop = make(p, N_PROPERTY);
       prop->text = parse_name(p);
-      if (token_take(l, ":"))
+      if (token_take(l, ":")) {
         prop->a = parse_expression(p, 2);
-      else {
+      } else {
         prop->a = source_node(l->source, N_NAME, prop->start);
         prop->a->text = prop->text;
       }
       parse_append(&n->items, &tail, prop);
-      if (!token_is(l, "}"))
+      if (!token_is(l, "}")) {
         token_expect(l, ",");
+      }
     }
     return n;
   }
@@ -196,60 +220,78 @@ static Node *primary(Parser *p) {
   if (l->token.kind == TOK_NAME) {
     Lexer look = *l;
     lex_next(&look);
-    if (token_is(&look, "=>"))
+    if (token_is(&look, "=>")) {
       return arrow(p, 1);
+    }
     n->text = parse_name(p);
     return n;
   }
-  source_error(l->source, l->token.start, "unsupported expression '%s'",
-               l->token.text);
+  source_error(l->source, l->token.start, "unsupported expression '%s'", l->token.text);
 }
+
 static int precedence(const char *op) {
-  if (!strcmp(op, "=") || !strcmp(op, "+=") || !strcmp(op, "-=") ||
-      !strcmp(op, "*=") || !strcmp(op, "/=") || !strcmp(op, "%=") ||
-      !strcmp(op, "&=") || !strcmp(op, "|=") || !strcmp(op, "^=") ||
-      !strcmp(op, "<<=") || !strcmp(op, ">>=") || !strcmp(op, ">>>="))
+  if (!strcmp(op, "=") || !strcmp(op, "+=") || !strcmp(op, "-=") || !strcmp(op, "*=") ||
+      !strcmp(op, "/=") || !strcmp(op, "%=") || !strcmp(op, "&=") ||
+      !strcmp(op, "|=") || !strcmp(op, "^=") || !strcmp(op, "<<=") ||
+      !strcmp(op, ">>=") || !strcmp(op, ">>>=")) {
     return 2;
-  if (!strcmp(op, "?"))
+  }
+  if (!strcmp(op, "?")) {
     return 3;
-  if (!strcmp(op, "??") || !strcmp(op, "||"))
+  }
+  if (!strcmp(op, "??") || !strcmp(op, "||")) {
     return 4;
-  if (!strcmp(op, "&&"))
+  }
+  if (!strcmp(op, "&&")) {
     return 5;
-  if (!strcmp(op, "|"))
+  }
+  if (!strcmp(op, "|")) {
     return 6;
-  if (!strcmp(op, "^"))
+  }
+  if (!strcmp(op, "^")) {
     return 7;
-  if (!strcmp(op, "&"))
+  }
+  if (!strcmp(op, "&")) {
     return 8;
+  }
   if (!strcmp(op, "===") || !strcmp(op, "!==") || !strcmp(op, "==") ||
-      !strcmp(op, "!="))
+      !strcmp(op, "!=")) {
     return 9;
-  if (!strcmp(op, "<") || !strcmp(op, ">") || !strcmp(op, "<=") ||
-      !strcmp(op, ">=") || !strcmp(op, "in") || !strcmp(op, "instanceof"))
+  }
+  if (!strcmp(op, "<") || !strcmp(op, ">") || !strcmp(op, "<=") || !strcmp(op, ">=") ||
+      !strcmp(op, "in") || !strcmp(op, "instanceof")) {
     return 10;
-  if (!strcmp(op, "<<") || !strcmp(op, ">>") || !strcmp(op, ">>>"))
+  }
+  if (!strcmp(op, "<<") || !strcmp(op, ">>") || !strcmp(op, ">>>")) {
     return 11;
-  if (!strcmp(op, "+") || !strcmp(op, "-"))
+  }
+  if (!strcmp(op, "+") || !strcmp(op, "-")) {
     return 12;
-  if (!strcmp(op, "*") || !strcmp(op, "/") || !strcmp(op, "%"))
+  }
+  if (!strcmp(op, "*") || !strcmp(op, "/") || !strcmp(op, "%")) {
     return 13;
-  if (!strcmp(op, "**"))
+  }
+  if (!strcmp(op, "**")) {
     return 14;
+  }
   return 0;
 }
+
 static int type_arguments_ahead(Parser *p) {
   Lexer l = p->lex;
-  if (!token_take(&l, "<"))
+  if (!token_take(&l, "<")) {
     return 0;
+  }
   int depth = 1;
   while (l.token.kind != TOK_END && !token_is(&l, ";") && !token_is(&l, "=")) {
     if (token_is(&l, "||") || token_is(&l, "&&") || token_is(&l, "+") ||
         token_is(&l, "-") || token_is(&l, "===") || token_is(&l, "!==") ||
-        token_is(&l, "?") || token_is(&l, ">=") || token_is(&l, "<="))
+        token_is(&l, "?") || token_is(&l, ">=") || token_is(&l, "<=")) {
       return 0;
-    if (token_is(&l, "<"))
+    }
+    if (token_is(&l, "<")) {
       depth++;
+    }
     if (token_is(&l, ">") || token_is(&l, ">>") || token_is(&l, ">>>")) {
       depth -= (int)strlen(l.token.text);
       if (depth <= 0) {
@@ -261,23 +303,26 @@ static int type_arguments_ahead(Parser *p) {
   }
   return 0;
 }
+
 Node *parse_expression(Parser *p, int minimum) {
   Lexer *l = &p->lex;
-  if (++p->depth > 512)
+  if (++p->depth > 512) {
     source_error(l->source, l->token.start, "expression nesting too deep");
+  }
   Node *left;
-  if (token_is(l, "!") || token_is(l, "-") || token_is(l, "+") ||
-      token_is(l, "~") || token_is(l, "++") || token_is(l, "--") ||
-      token_is(l, "typeof")) {
+  if (token_is(l, "!") || token_is(l, "-") || token_is(l, "+") || token_is(l, "~") ||
+      token_is(l, "++") || token_is(l, "--") || token_is(l, "typeof")) {
     left = make(p, N_UNARY);
     left->text = l->token.text;
     lex_next(l);
     left->a = parse_expression(p, 15);
-  } else
+  } else {
     left = primary(p);
+  }
   for (;;) {
-    if (token_take(l, "?."))
+    if (token_take(l, "?.")) {
       source_error(l->source, left->start, "optional chaining is unsupported");
+    }
     if (token_take(l, ".")) {
       Node *get = source_node(l->source, N_GET, left->start);
       get->a = left;
@@ -307,12 +352,13 @@ Node *parse_expression(Parser *p, int minimum) {
       call->a = left;
       Node *tail = NULL;
       while (!token_take(l, ")")) {
-        if (token_is(l, "..."))
-          source_error(l->source, l->token.start,
-                       "spread arguments are unsupported");
+        if (token_is(l, "...")) {
+          source_error(l->source, l->token.start, "spread arguments are unsupported");
+        }
         parse_append(&call->items, &tail, parse_expression(p, 2));
-        if (!token_is(l, ")"))
+        if (!token_is(l, ")")) {
           token_expect(l, ",");
+        }
       }
       left = call;
       continue;
@@ -343,8 +389,9 @@ Node *parse_expression(Parser *p, int minimum) {
     int level = l->token.kind == TOK_STRING || l->token.kind == TOK_NUMBER
                     ? 0
                     : precedence(l->token.text);
-    if (!level || level < minimum)
+    if (!level || level < minimum) {
       break;
+    }
     const char *op = l->token.text;
     size_t start = l->token.start;
     lex_next(l);
@@ -360,48 +407,57 @@ Node *parse_expression(Parser *p, int minimum) {
     Node *binary = source_node(l->source, N_BINARY, start);
     binary->text = op;
     binary->a = left;
-    binary->b =
-        parse_expression(p, level + (level == 2 || level == 14 ? 0 : 1));
+    binary->b = parse_expression(p, level + (level == 2 || level == 14 ? 0 : 1));
     left = binary;
   }
   p->depth--;
   left->end = l->token.start;
   return left;
 }
+
 void parse_semicolon(Parser *p) {
   Lexer *l = &p->lex;
-  if (token_take(l, ";") || token_is(l, "}") || l->token.kind == TOK_END)
+  if (token_take(l, ";") || token_is(l, "}") || l->token.kind == TOK_END) {
     return;
+  }
   size_t end = l->token.start;
   while (end && isspace((unsigned char)l->source->text[end - 1])) {
-    if (l->source->text[--end] == '\n')
+    if (l->source->text[--end] == '\n') {
       return;
+    }
   }
   source_error(l->source, l->token.start, "expected ';'");
 }
+
 static Node *variables(Parser *p, int terminator) {
   Lexer *l = &p->lex;
   Node *n = make(p, N_VARIABLES);
-  if (token_is(l, "var"))
+  if (token_is(l, "var")) {
     source_error(l->source, n->start, "use const or let; var is unsupported");
-  if (token_is(l, "const"))
+  }
+  if (token_is(l, "const")) {
     n->flags |= F_CONST;
+  }
   lex_next(l);
   Node *tail = NULL;
   do {
     Node *b = make(p, N_BIND);
     b->flags = n->flags;
     b->a = parse_pattern(p);
-    if (token_take(l, ":"))
+    if (token_take(l, ":")) {
       b->annotation = parse_type(p);
-    if (token_take(l, "="))
+    }
+    if (token_take(l, "=")) {
       b->b = parse_expression(p, 2);
+    }
     parse_append(&n->items, &tail, b);
   } while (token_take(l, ","));
-  if (terminator)
+  if (terminator) {
     parse_semicolon(p);
+  }
   return n;
 }
+
 static Node *import(Parser *p) {
   Lexer *l = &p->lex;
   Node *n = make(p, N_IMPORT);
@@ -413,50 +469,58 @@ static Node *import(Parser *p) {
     parse_semicolon(p);
     return n;
   }
-  if (token_take(l, "type"))
+  if (token_take(l, "type")) {
     n->flags |= F_TYPE_ONLY;
+  }
   if (l->token.kind == TOK_NAME) {
     Node *name = make(p, N_BIND);
     name->text = "default";
     name->a = parse_pattern(p);
     parse_append(&n->items, &tail, name);
-    if (token_is(l, ","))
+    if (token_is(l, ",")) {
       lex_next(l);
-    else
+    } else {
       goto from;
+    }
   }
   token_expect(l, "{");
   while (!token_take(l, "}")) {
     Node *name = make(p, N_BIND);
-    if (token_take(l, "type"))
+    if (token_take(l, "type")) {
       name->flags |= F_TYPE_ONLY;
+    }
     name->text = parse_name(p);
     name->a = source_node(l->source, N_NAME, name->start);
     name->a->text = token_take(l, "as") ? parse_name(p) : name->text;
     parse_append(&n->items, &tail, name);
-    if (!token_is(l, "}"))
+    if (!token_is(l, "}")) {
       token_expect(l, ",");
+    }
   }
 from:
   token_expect(l, "from");
-  if (l->token.kind != TOK_STRING)
+  if (l->token.kind != TOK_STRING) {
     source_error(l->source, l->token.start, "expected module string");
+  }
   n->text = l->token.text;
   lex_next(l);
   parse_semicolon(p);
   return n;
 }
+
 Node *parse_statement(Parser *p) {
   Lexer *l = &p->lex;
   Node *n = make(p, N_EMPTY);
-  if (token_take(l, ";"))
+  if (token_take(l, ";")) {
     return n;
+  }
   if (token_take(l, "{")) {
     n->kind = N_BLOCK;
     Node *tail = NULL;
     while (!token_take(l, "}")) {
-      if (l->token.kind == TOK_END)
+      if (l->token.kind == TOK_END) {
         source_error(l->source, n->start, "unterminated block");
+      }
       parse_append(&n->items, &tail, parse_statement(p));
     }
     return n;
@@ -477,7 +541,9 @@ Node *parse_statement(Parser *p) {
     Lexer export_look = *l;
     lex_next(&export_look);
     int type_only = token_is(l, "type") && token_is(&export_look, "{");
-    if (type_only) lex_next(l);
+    if (type_only) {
+      lex_next(l);
+    }
     if (token_take(l, "{")) {
       n->kind = N_EXPORT;
       n->flags = F_EXPORT | (type_only ? F_TYPE_ONLY : 0);
@@ -488,14 +554,17 @@ Node *parse_statement(Parser *p) {
         name->a = source_node(l->source, N_NAME, name->start);
         name->a->text = token_take(l, "as") ? parse_name(p) : name->text;
         parse_append(&n->items, &tail, name);
-        if (!token_is(l, "}"))
+        if (!token_is(l, "}")) {
           token_expect(l, ",");
+        }
       }
       if (token_take(l, "from")) {
-        if (!type_only)
+        if (!type_only) {
           source_error(l->source, n->start, "value re-exports are unsupported");
-        if (l->token.kind != TOK_STRING)
+        }
+        if (l->token.kind != TOK_STRING) {
           source_error(l->source, l->token.start, "expected module string");
+        }
         n->text = l->token.text;
         lex_next(l);
       }
@@ -506,12 +575,15 @@ Node *parse_statement(Parser *p) {
     n->flags |= F_EXPORT;
     return n;
   }
-  if (token_is(l, "import"))
+  if (token_is(l, "import")) {
     return import(p);
-  if (token_is(l, "function"))
+  }
+  if (token_is(l, "function")) {
     return function(p, 1);
-  if (token_is(l, "const") || token_is(l, "let") || token_is(l, "var"))
+  }
+  if (token_is(l, "const") || token_is(l, "let") || token_is(l, "var")) {
     return variables(p, 1);
+  }
   Lexer type_look = *l;
   lex_next(&type_look);
   if (token_is(l, "type") && type_look.token.kind == TOK_NAME) {
@@ -528,17 +600,18 @@ Node *parse_statement(Parser *p) {
     n->text = parse_name(p);
     if (token_take(l, "extends")) {
       n->a = parse_type(p);
-      while (token_take(l, ","))
-        source_error(l->source, n->start,
-                     "multiple interface bases are unsupported");
+      while (token_take(l, ",")) {
+        source_error(l->source, n->start, "multiple interface bases are unsupported");
+      }
     }
     n->annotation = parse_type(p);
     return n;
   }
   if (token_take(l, "return")) {
     n->kind = N_RETURN;
-    if (!token_is(l, ";") && !token_is(l, "}"))
+    if (!token_is(l, ";") && !token_is(l, "}")) {
       n->a = parse_expression(p, 2);
+    }
     parse_semicolon(p);
     return n;
   }
@@ -548,8 +621,9 @@ Node *parse_statement(Parser *p) {
     n->a = parse_expression(p, 1);
     token_expect(l, ")");
     n->b = parse_statement(p);
-    if (token_take(l, "else"))
+    if (token_take(l, "else")) {
       n->c = parse_statement(p);
+    }
     return n;
   }
   if (token_take(l, "while")) {
@@ -563,16 +637,19 @@ Node *parse_statement(Parser *p) {
   if (token_take(l, "for")) {
     n->kind = N_FOR;
     token_expect(l, "(");
-    if (!token_is(l, ";"))
+    if (!token_is(l, ";")) {
       n->a = token_is(l, "let") || token_is(l, "const") || token_is(l, "var")
                  ? variables(p, 0)
                  : parse_expression(p, 1);
+    }
     token_expect(l, ";");
-    if (!token_is(l, ";"))
+    if (!token_is(l, ";")) {
       n->b = parse_expression(p, 1);
+    }
     token_expect(l, ";");
-    if (!token_is(l, ")"))
+    if (!token_is(l, ")")) {
       n->c = parse_expression(p, 1);
+    }
     token_expect(l, ")");
     n->d = parse_statement(p);
     return n;
@@ -583,23 +660,26 @@ Node *parse_statement(Parser *p) {
     parse_semicolon(p);
     return n;
   }
-  static const char *const unsupported[] = {
-      "class", "enum",    "switch",    "try", "throw", "do",
-      "async", "declare", "namespace", "new", NULL};
-  for (size_t i = 0; unsupported[i]; i++)
-    if (token_is(l, unsupported[i]))
-      source_error(l->source, n->start, "unsupported statement '%s'",
-                   l->token.text);
+  static const char *const unsupported[] = {"class",     "enum", "switch", "try",
+                                            "throw",     "do",   "async",  "declare",
+                                            "namespace", "new",  NULL};
+  for (size_t i = 0; unsupported[i]; i++) {
+    if (token_is(l, unsupported[i])) {
+      source_error(l->source, n->start, "unsupported statement '%s'", l->token.text);
+    }
+  }
   n->kind = N_EXPR;
   n->a = parse_expression(p, 2);
   parse_semicolon(p);
   return n;
 }
+
 Node *source_parse(Source *s) {
   Parser p = {.lex = {.source = s}};
   lex_next(&p.lex);
   Node *root = source_node(s, N_BLOCK, 0), *tail = NULL;
-  while (p.lex.token.kind != TOK_END)
+  while (p.lex.token.kind != TOK_END) {
     parse_append(&root->items, &tail, parse_statement(&p));
+  }
   return root;
 }

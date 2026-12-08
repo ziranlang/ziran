@@ -108,3 +108,7 @@ storage or a transport. Identification returns identity metadata, minimum API 1
 and protocol `0x41505031` without invoking the application callbacks. Applications
 own their save, navigation and frame behavior. An absent reply differs from an
 empty command reply. See Habits' `host/protocol.ts` for its use in an embedded app.
+
+These modules are generic building blocks available to any application.
+Product-specific behavior and releases live under `apps/<owner>/`, including
+[Waozi applications](../apps/waozi/README.md).

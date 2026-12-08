@@ -2,31 +2,54 @@
 
 /* A broad field can satisfy either branch; a literal field can satisfy only
  * the matching comparison. A union-valued tag can retain both possibilities. */
-static int possible(Type *field,Type *literal,int equal) {
-  if(!field) return !equal;
-  if(field->kind==TYPE_UNION)
-    return possible(field->element,literal,equal) || possible(field->result,literal,equal);
-  if(field->kind==TYPE_ANY || field->kind==TYPE_UNKNOWN) return 1;
-  if(field->kind==TYPE_LITERAL) return check_assignable(field,literal,0)==equal;
-  return frontend_kind(field)==literal->element->kind || !equal;
+static int possible(Type *field, Type *literal, int equal) {
+  if (!field) {
+    return !equal;
+  }
+  if (field->kind == TYPE_UNION) {
+    return possible(field->element, literal, equal) ||
+           possible(field->result, literal, equal);
+  }
+  if (field->kind == TYPE_ANY || field->kind == TYPE_UNKNOWN) {
+    return 1;
+  }
+  if (field->kind == TYPE_LITERAL) {
+    return check_assignable(field, literal, 0) == equal;
+  }
+  return frontend_kind(field) == literal->element->kind || !equal;
 }
-static Type *select_tag(Frontend *f,Type *type,const char *name,Type *literal,int equal) {
-  if(!type) return NULL;
-  if(type->kind==TYPE_UNION)
-    return check_union(f,select_tag(f,type->element,name,literal,equal),
-                         select_tag(f,type->result,name,literal,equal));
-  Type *field=name?check_property(f,type,name):type;
-  return possible(field,literal,equal)?type:NULL;
+
+static Type *select_tag(Frontend *f, Type *type, const char *name, Type *literal,
+                        int equal) {
+  if (!type) {
+    return NULL;
+  }
+  if (type->kind == TYPE_UNION) {
+    return check_union(f, select_tag(f, type->element, name, literal, equal),
+                       select_tag(f, type->result, name, literal, equal));
+  }
+  Type *field = name ? check_property(f, type, name) : type;
+  return possible(field, literal, equal) ? type : NULL;
 }
-void check_discriminant(Check *c,Node *value,Type *literal,int equal) {
-  if(!literal || literal->kind!=TYPE_LITERAL) return;
-  const char *name=NULL;
-  Node *object=value;
-  if(value->kind==N_GET) {name=value->text;object=value->a;}
-  else if(value->kind==N_INDEX && value->b->kind==N_STRING) {
-    name=value->b->text;object=value->a;
-  } else if(value->kind!=N_NAME) return;
-  Type *before=check_known(c,object);
-  if(!before) before=frontend_infer(c->frontend,c->scope,object);
-  check_remember(c,object,select_tag(c->frontend,before,name,literal,equal));
+
+void check_discriminant(Check *c, Node *value, Type *literal, int equal) {
+  if (!literal || literal->kind != TYPE_LITERAL) {
+    return;
+  }
+  const char *name = NULL;
+  Node *object = value;
+  if (value->kind == N_GET) {
+    name = value->text;
+    object = value->a;
+  } else if (value->kind == N_INDEX && value->b->kind == N_STRING) {
+    name = value->b->text;
+    object = value->a;
+  } else if (value->kind != N_NAME) {
+    return;
+  }
+  Type *before = check_known(c, object);
+  if (!before) {
+    before = frontend_infer(c->frontend, c->scope, object);
+  }
+  check_remember(c, object, select_tag(c->frontend, before, name, literal, equal));
 }

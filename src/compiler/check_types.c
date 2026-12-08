@@ -50,6 +50,14 @@ Type *check_property(Frontend *f, Type *t, const char *name) {
     return t->element;
   return NULL;
 }
+// Contextual object fields can belong to just one union member. Ordinary
+// property access still requires the field on every possible member.
+Type *check_context_property(Frontend *f, Type *t, const char *name) {
+  if (t && t->kind == TYPE_UNION)
+    return check_union(f, check_context_property(f, t->element, name),
+                       check_context_property(f, t->result, name));
+  return check_property(f, t, name);
+}
 Type *check_index(Frontend *f,Type *object,Type *key) {
   if(key->kind==TYPE_UNION) {
     Type *a=check_index(f,object,key->element),*b=check_index(f,object,key->result);

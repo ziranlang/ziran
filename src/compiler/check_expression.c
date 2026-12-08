@@ -387,7 +387,7 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
     t = primitive(c, ZX_OBJECT);
     for (Node *p = n->items; p; p = p->next) {
       Type *target =
-          context ? check_property(c->frontend, context, p->text) : NULL;
+          check_context_property(c->frontend, context, p->text);
       Type *value = check_expression(c, p->a, target);
       require_type(p, value, target);
       Symbol *prop = source_alloc(&c->frontend->arena, sizeof *prop);

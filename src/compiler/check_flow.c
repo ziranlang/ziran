@@ -114,7 +114,7 @@ void check_narrow(Check *c, Node *n, int truth) {
       int equal = truth == !strcmp(op, "===");
       Node *value = n->a, *literal = n->b;
       if (value->kind == N_NULL || value->kind == N_UNDEFINED ||
-          value->kind == N_STRING) {
+          value->kind == N_STRING || value->kind == N_NUMBER || value->kind == N_BOOL) {
         Node *swap = value;
         value = literal;
         literal = swap;
@@ -144,6 +144,7 @@ void check_narrow(Check *c, Node *n, int truth) {
                              : check_without(f, type, kind));
         return;
       }
+      check_discriminant(c,value,literal->type,equal);
     }
   }
   if (n->kind == N_CALL && n->items && frontend_builtin(n->a) == 20) {
@@ -179,5 +180,11 @@ void check_narrow(Check *c, Node *n, int truth) {
       t = frontend_infer(f, c->scope, n);
     check_remember(c, n,
                    check_without(f, check_without(f, t, ZX_VOID), ZX_NULL));
+  }
+  if((n->kind==N_NAME || n->kind==N_GET || n->kind==N_INDEX) &&
+      frontend_kind(n->type)==ZX_BOOLEAN) {
+    Type *base=frontend_primitive(f,ZX_BOOLEAN),*literal=frontend_primitive(f,TYPE_LITERAL);
+    literal->element=base;literal->name="true";
+    check_discriminant(c,n,literal,truth);
   }
 }

@@ -6,6 +6,7 @@ host.
 
 | Folder | Purpose |
 | --- | --- |
+| `app/` | Optional identification, frame, command, Save and Back request/reply protocol |
 | `bytes/` | Byte-array validation and strict hexadecimal codecs |
 | `crypto/` | SHA-256, HMAC-SHA-256, IETF ChaCha20, Poly1305 and authenticated encryption |
 | `charts/` | Optional bars, lines, scatter plots, daily averages, target bands and selectable normalized series |
@@ -88,3 +89,9 @@ hours/minutes. `text/format.ts` fills up to two `%d` placeholders in catalog tex
 `rpc/reply.ts` parses service envelopes without opening a transport or selecting a
 provider. Missing replies stay unavailable and malformed replies fail. Applications
 validate their own data and preserve their endpoint names and wire ordering.
+
+`app/protocol.ts` dispatches typed lifecycle messages without importing a UI host,
+storage or a transport. Identification returns identity metadata, minimum API 1
+and protocol `0x41505031` without invoking the application callbacks. Applications
+own their save, navigation and frame behavior. An absent reply differs from an
+empty command reply. See Habits' `host/protocol.ts` for its use in an embedded app.

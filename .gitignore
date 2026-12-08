@@ -23,3 +23,5 @@ __pycache__/
 !/apps/waozi/lumi/
 
 !/apps/waozi/practice/
+
+!/apps/waozi/diary/

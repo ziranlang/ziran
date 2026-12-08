@@ -32,7 +32,8 @@ typedef struct {
     int padding_top, padding_right, padding_bottom, padding_left;
     const char *text;
     size_t cursor, anchor;
-    unsigned long bg, color;
+    unsigned long bg, color, selection_bg, selection_color;
+    unsigned char selection_style;
 } AppEditor;
 
 typedef struct AppImage {

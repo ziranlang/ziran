@@ -181,12 +181,12 @@ JNIEXPORT jobjectArray JNICALL Java_com_ziran_app_ZxActivity_nativeInput(JNIEnv 
             if (a->key == SEM_PLACEHOLDER) hint = a->str;
         }
         if (strcmp(id, focused)) continue;
-        jobjectArray result = (*env)->NewObjectArray(env, 30, (*env)->FindClass(env, "java/lang/String"), NULL);
+        jobjectArray result = (*env)->NewObjectArray(env, 33, (*env)->FindClass(env, "java/lang/String"), NULL);
         const char *strings[] = {id, value, type, hint};
         AppClip input_box={button->x,button->y,button->w,button->h};
         AppClip visible=node->clipped?app_clip_intersect(input_box,node->clip):input_box;
         int input_clip[]={visible.x-button->x,visible.y-button->y,visible.w,visible.h};
-        for (int j = 0; j < 30; j++) {
+        for (int j = 0; j < 33; j++) {
             char number[32];
             const char *value = j < 4 ? strings[j] : number;
             if (j >= 4 && j < 8) snprintf(number, sizeof number, "%d", j == 4 ? button->x : j == 5 ? button->y : j == 6 ? button->w : button->h);
@@ -200,7 +200,10 @@ JNIEXPORT jobjectArray JNICALL Java_com_ziran_app_ZxActivity_nativeInput(JNIEnv 
             if(j==23) snprintf(number,sizeof number,"%d",scene->editor.italic);
             if(j==24) snprintf(number,sizeof number,"%g",scene->editor.letter_spacing);
             if(j==25) snprintf(number,sizeof number,"%d",scene->editor.line_height);
-            if(j>=26) snprintf(number,sizeof number,"%d",input_clip[j-26]);
+            if(j==30) snprintf(number,sizeof number,"%lu",scene->editor.selection_bg);
+            if(j==31) snprintf(number,sizeof number,"%lu",scene->editor.selection_color);
+            if(j==32) snprintf(number,sizeof number,"%u",scene->editor.selection_style);
+            if(j>=26 && j<30) snprintf(number,sizeof number,"%d",input_clip[j-26]);
             if (j >= 8 && j < 15) {
                 static const int keys[] = {SEM_READONLY,SEM_DISABLED,SEM_MAXLENGTH,-1,SEM_INPUTMODE,SEM_AUTOCOMPLETE,SEM_REQUIRED};
                 value = j == 10 ? "-1" : "";

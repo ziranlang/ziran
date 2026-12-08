@@ -53,8 +53,10 @@ void x11_text_field_draw(Display *display, Window window, GC gc, XftDraw *draw, 
             int left = text_layout_width(&layout,line.start,a);
             int right = text_layout_width(&layout,line.start,b);
             if (high > line.end && line.next > line.end) right += 3;
-            XSetForeground(display,gc,selection);
-            XFillRectangle(display,window,gc,x+left,top,(unsigned)(right-left),(unsigned)font->height);
+            if(editor->selection_bg!=STYLE_TRANSPARENT) {
+                XSetForeground(display,gc,selection);
+                XFillRectangle(display,window,gc,x+left,top,(unsigned)(right-left),(unsigned)font->height);
+            }
         }
         if (line.end-line.start > INT_MAX) abort();
         draw_text(display,draw,font,foreground,x,top+font->ascent,editor->text+line.start,line.end-line.start,editor->letter_spacing);

@@ -692,7 +692,7 @@ platform_redraw(const App *a)
         const AppEditor *editor = &a->editor;
         XftFont *font = resolve_font(editor->font,editor->size,editor->weight,editor->italic);
         x11_text_field_draw(x11.d,x11.frame.pixels,x11.gc,x11.draw,font,
-            xft_color(editor->color),xft_color(0xffffff),get_pixel(editor->bg),get_pixel(0x315fa3),editor);
+            xft_color(editor->color),xft_color(editor->selection_color),get_pixel(editor->bg),get_pixel(editor->selection_bg),editor);
     }
     XftDrawSetClip(x11.draw,NULL);
     x11_frame_present(&x11.frame,x11.d,x11.win,x11.gc,1);

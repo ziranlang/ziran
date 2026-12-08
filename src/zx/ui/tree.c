@@ -134,6 +134,12 @@ static void build_inner(ZxValue *root, Node *parent, int depth, const CssNode *c
   css_node.attributes=zx_css_attributes(zx_ui.runtime,props,&css_node.attribute_count);
   css_compute(&css_node, &zx_ui.bundle->style[node->style_id]);
   css_node.computed=&zx_ui.bundle->style[node->style_id];
+  if(!strcmp(tag_name,"input") || !strcmp(tag_name,"textarea")) {
+    CssNode selection=css_node;Style paint;
+    selection.pseudo_element="selection";css_compute(&selection,&paint);
+    node->selection_style=((paint.flags&STYLE_BG)?1:0)|((paint.flags&STYLE_COLOR)?2:0);
+    node->selection_bg=paint.bg;node->selection_color=paint.color;
+  }
   if (!strcmp(zx_ui_tags[node->tag - 1], "img"))
     zx_ui_image_properties(node,props);
   node->dialog_open=!strcmp(zx_ui_tags[node->tag-1],"dialog");

@@ -491,13 +491,7 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
                                      check_without(c->frontend, a, ZX_VOID),
                                      ZX_NULL));
       Type *b = check_expression(&branch, n->b, expected);
-      t = check_union(
-          c->frontend,
-          !strcmp(op, "??")
-              ? check_without(c->frontend,
-                              check_without(c->frontend, a, ZX_VOID), ZX_NULL)
-              : a,
-          b);
+      t = frontend_logical(c->frontend, a, b, op);
       break;
     }
     Type *b = check_expression(c, n->b, NULL);

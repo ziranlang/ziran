@@ -18,6 +18,9 @@ Type *frontend_symbol_type(Frontend *, Symbol *);
 Type *frontend_builtin_function(Frontend *, Node *);
 int frontend_kind(Type *);
 Type *frontend_element(Frontend *, Type *);
+Type *frontend_union(Frontend *, Type *, Type *);
+Type *frontend_indexed(Frontend *, Type *, Type *);
+Type *frontend_logical(Frontend *, Type *, Type *, const char *);
 int frontend_builtin(Node *);
 void frontend_exports(Frontend *, SourceModule *);
 #endif

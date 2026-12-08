@@ -10,12 +10,15 @@ int check_statement(Check *c, Node *n) {
   int terminal = 0;
   switch (n->kind) {
   case N_BLOCK: {
-    for (Node *item = n->items; item; item = item->next)
-      if (item->kind == N_FUNCTION)
-        check_expression(c, item, NULL);
+    // Signatures are hoisted; captured const initializers need their checked
+    // types before deferred bodies are checked. Do not inherit later flow.
+    Check declarations = *c;
     for (Node *item = n->items; item; item = item->next)
       if (item->kind != N_FUNCTION)
         terminal |= check_statement(c, item);
+    for (Node *item = n->items; item; item = item->next)
+      if (item->kind == N_FUNCTION)
+        check_expression(&declarations, item, NULL);
     break;
   }
   case N_VARIABLES:

@@ -112,10 +112,14 @@ static Node *type_atom(Parser *p) {
     }
   }
   while (token_take(l, "[")) {
-    token_expect(l, "]");
-    Node *array = source_node(l->source, N_TYPE_ARRAY, n->start);
-    array->a = n;
-    n = array;
+    Node *index = source_node(l->source, N_TYPE_ARRAY, n->start);
+    index->a = n;
+    if (!token_take(l, "]")) {
+      index->kind = N_TYPE_INDEX;
+      index->b = parse_type(p);
+      token_expect(l, "]");
+    }
+    n = index;
   }
   return n;
 }

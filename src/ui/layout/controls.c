@@ -32,10 +32,13 @@ int layout_input(Bundle *b, int idx, const LayoutBox *box) {
     int checked = select_flag(n, SEM_CHECKED), mixed = choice == 1 && n->indeterminate;
     unsigned long accent = (st->flags & STYLE_ACCENT) ? st->accent : color;
     int corner = choice == 2 ? (iw < ih ? iw : ih) / 2 : radius;
-    layout_add_rect(b, bx, by, iw, ih,
-                    (st->flags & STYLE_BG) ? st->bg : STYLE_TRANSPARENT, corner,
-                    border ? border : 2, (checked || mixed) ? accent : border_color);
-    if (checked && choice == 2) {
+    int rect = layout_add_rect(
+        b, bx, by, iw, ih, (st->flags & STYLE_BG) ? st->bg : STYLE_TRANSPARENT, corner,
+        border ? border : 2, (checked || mixed) ? accent : border_color);
+    if (st->native_appearance) {
+      b->scene.rect[rect].appearance = (AppAppearance){
+          choice == 2 ? AppNativeRadio : AppNativeCheck, n->control_state};
+    } else if (checked && choice == 2) {
       int inset = (iw < ih ? iw : ih) / 4;
       layout_add_rect(b, bx + inset, by + inset, iw - 2 * inset, ih - 2 * inset, accent,
                       corner, 0, 0);
@@ -90,7 +93,12 @@ int layout_input(Bundle *b, int idx, const LayoutBox *box) {
   }
   layout_add_rect(b, bx, by, iw, ih, (st->flags & STYLE_BG) ? st->bg : 0x222222, radius,
                   border, border_color);
-  b->scene.rect[b->scene.nrect - 1].shadows = st->shadows;
+  AppRect *field = &b->scene.rect[b->scene.nrect - 1];
+  field->shadows = st->shadows;
+  if (st->native_appearance) {
+    field->appearance = (AppAppearance){
+        n->select_prepared ? AppNativeSelect : AppNativeEntry, n->control_state};
+  }
   int first_text = b->scene.ntext;
   if (n->select_prepared) {
     int text_y = by + (ih - platform_text_height(font, size, weight, italic)) / 2;
@@ -106,8 +114,10 @@ int layout_input(Bundle *b, int idx, const LayoutBox *box) {
         line->clip_w = 1;
       }
     }
-    layout_add_text(b, bx + iw - pr - 12, text_y, size, font, weight, italic, color,
-                    "▾");
+    if (!st->native_appearance) {
+      layout_add_text(b, bx + iw - pr - 12, text_y, size, font, weight, italic, color,
+                      "▾");
+    }
   } else if (val && val->type == SEM_STRING) {
     const char *value = val->str;
     if (!*value) {
@@ -242,6 +252,16 @@ int layout_button(Bundle *b, int idx, const LayoutBox *box) {
   b->scene.button[b->scene.nbutton - 1].foreground = color;
   b->scene.button[b->scene.nbutton - 1].letter_spacing = st->letter_spacing;
   b->scene.button[b->scene.nbutton - 1].shadows = st->shadows;
+  if (st->native_appearance) {
+    unsigned kind = AppNativeButton;
+    if (st->native_appearance == STYLE_NATIVE_PRIMARY) {
+      kind = AppNativePrimaryButton;
+    } else if (st->native_appearance == STYLE_NATIVE_FLAT) {
+      kind = AppNativeFlatButton;
+    }
+    b->scene.button[b->scene.nbutton - 1].appearance =
+        (AppAppearance){kind, n->control_state};
+  }
   if (wrapped) {
     b->scene.button[b->scene.nbutton - 1].label = NULL;
     int align = (st->flags & STYLE_TEXT_ALIGN) ? st->text_align : 1;

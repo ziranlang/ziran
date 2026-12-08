@@ -693,6 +693,18 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     style->outline = (short)width;
     style->outline_color = color;
     style->flags |= STYLE_OUTLINE;
+  } else if (strcasecmp(p, "appearance") == 0) {
+    if (!strcmp(v, "auto")) {
+      style->native_appearance = STYLE_NATIVE_AUTO;
+    } else if (!strcmp(v, "none")) {
+      style->native_appearance = STYLE_NATIVE_NONE;
+    } else if (!strcmp(v, "-ziran-primary-button")) {
+      style->native_appearance = STYLE_NATIVE_PRIMARY;
+    } else if (!strcmp(v, "-ziran-flat-button")) {
+      style->native_appearance = STYLE_NATIVE_FLAT;
+    } else {
+      goto bad;
+    }
   } else if (strcasecmp(p, "border-radius") == 0) {
     int mode, n;
     if (!parse_length(v, &mode, &n, 0, 0) || mode != STYLE_PX || n < 0 || n > 255) {

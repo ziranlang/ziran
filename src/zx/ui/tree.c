@@ -186,6 +186,7 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
   } else if (zx_truth(zx_ui_evaluate(zx_ui_get(props, "checked")))) {
     control_state |= CSS_CHECKED;
   }
+  node->control_state = control_state;
   char *css_inline = zx_css_inline(zx_ui.runtime, props);
   CssNode css_node = {.tag = tag_name,
                       .id = css_id,

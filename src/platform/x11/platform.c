@@ -13,6 +13,7 @@
 #include <sys/select.h>
 
 #include "platform.h"
+#include "appearance.h"
 #include "clipboard.h"
 #include "images.h"
 #include "svg.h"
@@ -37,6 +38,13 @@ void x11_svg_host(void (*draw)(Display *, Drawable, const AppImage *, int, int,
 
 static void (*draw_image)(Display *, Drawable, const AppImage *, const AppClip *);
 static void (*close_images)(Display *);
+static X11AppearanceDraw draw_appearance;
+static void *appearance_state;
+
+void x11_appearance_host(X11AppearanceDraw draw, void *state) {
+  draw_appearance = draw;
+  appearance_state = state;
+}
 
 void x11_image_host(void (*draw)(Display *, Drawable, const AppImage *,
                                  const AppClip *),
@@ -659,6 +667,10 @@ static void draw_label(XftFont *font, unsigned long color, int x, int baseline,
   }
 }
 
+void x11_appearance_changed(void) {
+  x11.frame.damage.valid = 0;
+}
+
 void platform_redraw(const App *a) {
   int changed = x11_frame_begin(&x11.frame, a);
   if (!changed) {
@@ -702,6 +714,15 @@ void platform_redraw(const App *a) {
                            a->w, a->h);
     } else if (command.kind == PaintRect) {
       const AppRect *r = &a->rect[i];
+      if (r->appearance.kind) {
+        if (!draw_appearance) {
+          die_x11("native control appearance provider is unavailable");
+        }
+        draw_appearance(appearance_state, x11.d, x11.frame.pixels, a->w, a->h,
+                        (AppClip){r->x, r->y, r->w, r->h}, paint_clip, r->appearance,
+                        NULL);
+        continue;
+      }
       x11_shadows_draw(x11.d, XftDrawPicture(x11.draw), &r->shadows, r->x, r->y, r->w,
                        r->h, r->radius, &paint_clip);
       if (r->color != STYLE_TRANSPARENT) {
@@ -746,16 +767,26 @@ void platform_redraw(const App *a) {
     } else if (command.kind == PaintButton) {
       const AppButton *b = &a->button[i];
       XftFont *f = resolve_font(b->font, b->size, b->weight, b->italic);
-      x11_shadows_draw(x11.d, XftDrawPicture(x11.draw), &b->shadows, b->x, b->y, b->w,
-                       b->h, b->radius, &paint_clip);
-      XSetForeground(x11.d, x11.gc, x11.buttons[i]);
-      if (b->color != STYLE_TRANSPARENT) {
-        fill_round(b->x, b->y, b->w, b->h, b->radius, b->color, &paint_clip);
-      }
-      if (b->border) {
-        XSetForeground(x11.d, x11.gc, x11.button_borders[i]);
-        stroke_round(b->x, b->y, b->w, b->h, b->radius, b->border, b->border_color,
-                     &paint_clip);
+      unsigned long foreground = b->foreground;
+      if (b->appearance.kind) {
+        if (!draw_appearance) {
+          die_x11("native control appearance provider is unavailable");
+        }
+        draw_appearance(appearance_state, x11.d, x11.frame.pixels, a->w, a->h,
+                        (AppClip){b->x, b->y, b->w, b->h}, paint_clip, b->appearance,
+                        &foreground);
+      } else {
+        x11_shadows_draw(x11.d, XftDrawPicture(x11.draw), &b->shadows, b->x, b->y, b->w,
+                         b->h, b->radius, &paint_clip);
+        XSetForeground(x11.d, x11.gc, x11.buttons[i]);
+        if (b->color != STYLE_TRANSPARENT) {
+          fill_round(b->x, b->y, b->w, b->h, b->radius, b->color, &paint_clip);
+        }
+        if (b->border) {
+          XSetForeground(x11.d, x11.gc, x11.button_borders[i]);
+          stroke_round(b->x, b->y, b->w, b->h, b->radius, b->border, b->border_color,
+                       &paint_clip);
+        }
       }
       if (b->label) {
         XGlyphInfo ext;
@@ -767,7 +798,7 @@ void platform_redraw(const App *a) {
             b->label);
         int tx = b->x + (b->w - tw) / 2;
         int ty = b->y + (b->h + f->ascent - f->descent) / 2;
-        draw_label(f, b->foreground, tx, ty, b->label, b->letter_spacing);
+        draw_label(f, foreground, tx, ty, b->label, b->letter_spacing);
       }
     } else if (command.kind == PaintImage) {
       if (a->image[i].svg) {

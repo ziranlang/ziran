@@ -18,10 +18,12 @@
     "check:habits": "tsc -p apps/habits/tsconfig.json && ./ziran check apps/habits/app.tsx"
   },
   "dependencies": {
+    "@noble/post-quantum": "0.7.1",
     "typescript": "6.0.3"
   },
   "devDependencies": {
     "@types/node": "22.20.7",
+    "esbuild": "0.28.2",
     "typescript-reference": "npm:typescript@7.0.2"
   },
   "engines": {

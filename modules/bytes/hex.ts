@@ -17,6 +17,11 @@ function digit(code:number): number {
   if (code >= 97 && code <= 102) return code-87;
   return -1;
 }
+export function isHex(text:string,length:number): boolean {
+  if (text.length !== length) return false;
+  for (let i=0;i<length;i++) if (digit(text.charCodeAt(i)) < 0) return false;
+  return true;
+}
 export function decodeHex(text:string): number[] | undefined {
   if (text.length%2 !== 0) return undefined;
   const bytes:number[] = [];

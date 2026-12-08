@@ -106,7 +106,7 @@ clean:
 
 # UI-independent ZX execution and checked TypeScript frontend.
 ZX_CORE := src/zx/value.c src/zx/number.c src/zx/load.c src/zx/json.c src/zx/resources.c
-ZX_POSIX_HOST := src/platform/posix/host.c src/platform/posix/documents.c
+ZX_POSIX_HOST := src/platform/posix/host.c
 ZX_HEADERS := src/zx/runtime.h src/zx/json.h src/zx/opcodes.h src/zx/instructions.def
 
 COMPILER_SRCS := src/compiler/main.c src/compiler/image.c src/compiler/native.c

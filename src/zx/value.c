@@ -208,7 +208,7 @@ ZxValue zx_closure(ZxRuntime *r, uint32_t fn, const ZxValue *captures,
   return v;
 }
 ZxValue zx_builtin(ZxRuntime *r, unsigned id) {
-  if (id >= ZX_BUILTIN_COUNT)
+  if (id >= ZX_BUILTIN_COUNT || id == 23 || id == 24)
     zx_error("invalid builtin");
   if (r->builtins[id].type == ZX_FUNCTION)
     return r->builtins[id];
@@ -561,31 +561,6 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args,
     }
     ZxValue result = zx_string(r,units,n);
     free(units);
-    return result;
-  }
-  if (id == 23 || id == 24) {
-    if (n != (id == 23 ? 2u : 3u) || args[0].type != ZX_STRING || args[1].type != ZX_STRING ||
-        (id == 24 && args[2].type != ZX_STRING)) zx_error("invalid document access");
-    char *ns = zx_to_utf8(r,args[0]), *name = zx_to_utf8(r,args[1]);
-    if (strlen(ns) != args[0].heap->length || strlen(name) != args[1].heap->length) {
-      free(ns);free(name);
-      if (id == 24) return zx_boolean(0);
-      ZxValue keys[] = {zx_utf8(r,"ok"),zx_utf8(r,"missing"),zx_utf8(r,"text")};
-      ZxValue values[] = {zx_boolean(0),zx_boolean(0),zx_utf8(r,"")};
-      return zx_object(r,keys,values,3);
-    }
-    ZxValue result;
-    if (id == 23) {
-      if (!r->read_document) zx_error("document host is unavailable");
-      result = r->read_document(r,ns,name);
-    } else {
-      if (!r->write_document) zx_error("document host is unavailable");
-      size_t length;
-      char *text = zx_to_utf8_bytes(r,args[2],&length);
-      result = zx_boolean(r->write_document(r,ns,name,text,length));
-      free(text);
-    }
-    free(ns); free(name);
     return result;
   }
   if (id == 25) {

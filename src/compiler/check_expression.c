@@ -156,11 +156,7 @@ static Type *call(Check *c, Node *n) {
       break;
     case 12:
     case 13:
-    case 24:
       min = max = 3;
-      break;
-    case 23:
-      min = max = 2;
       break;
     case 25:
       min = max = 1;
@@ -177,7 +173,7 @@ static Type *call(Check *c, Node *n) {
       Type *expected = NULL;
       if ((id >= 5 && id <= 11) || id == ZX_BUILTIN_SIN || id == ZX_BUILTIN_COS || id == 22 || id == 25)
         expected = primitive(c, ZX_NUMBER);
-      if (id == 15 || id == 17 || id == 23 || id == 24 || id == 28 ||
+      if (id == 15 || id == 17 || id == 28 ||
           id == ZX_BUILTIN_FOCUS || id == ZX_BUILTIN_COUNT ||
           (id == 12 && index < 2) || (id == 13 && index < 2))
         expected = primitive(c, ZX_STRING);
@@ -460,12 +456,16 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
                        "TS2588: cannot assign to a constant");
         a = frontend_symbol_type(c->frontend, s);
       }
-      if (n->a->kind == N_GET)
-        a = check_property(c->frontend, n->a->a->type, n->a->text);
-      else if (n->a->kind == N_INDEX && n->a->a->type->element)
-        a = frontend_kind(n->a->a->type) == ZX_ARRAY
-                ? frontend_element(c->frontend, n->a->a->type)
-                : n->a->a->type->element;
+      if (n->a->kind == N_GET || n->a->kind == N_INDEX) {
+        // A remembered access can skip its children. Resolve the receiver
+        // before looking up the writable field, rather than using its cache.
+        Type *object = check_expression(c, n->a->a, NULL);
+        if (n->a->kind == N_GET)
+          a = check_property(c->frontend, object, n->a->text);
+        else if (object->element)
+          a = frontend_kind(object) == ZX_ARRAY
+                  ? frontend_element(c->frontend, object) : object->element;
+      }
       Type *b = check_expression(c, n->b, a);
       t = b;
       if (strcmp(op, "="))

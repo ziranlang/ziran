@@ -1,0 +1,6 @@
+{
+  "prepare": "zx_storage_prepare",
+  "native": {"sources": ["posix.c"]},
+  "android": {"sources": ["posix.c"]},
+  "web": "web.ts"
+}

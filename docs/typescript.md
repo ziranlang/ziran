@@ -65,11 +65,10 @@ are available for reuse through the ZX image and the C embedding API.
   Reusable translation lookup is in [modules/i18n](../modules/i18n/README.md).
 - `readData(namespace, key, initial)` and `writeData(namespace, key, value)`
   from `ziran`, for strings and signed 32-bit integers.
-- `readDocument(namespace,name)` and `writeDocument(namespace,name,text)` for
-  UTF-8 documents. Reads distinguish a missing file from a failed read; writes
-  report failure and atomically replace a native document after syncing it.
-  Names use nonempty ASCII letters, digits, `_`, `-` and `.`, excluding `.` and
-  `..`. A corrupt UTF-8 file fails explicitly. Embedded hosts supply callbacks.
+- Optional `modules/storage/documents` supplies namespaced UTF-8 document reads,
+  atomic native writes and removal through an explicit service provider. It is
+  excluded from applications that do not import it; see
+  [document storage](../modules/storage/README.md).
 - `localTime(epochSeconds)` for local calendar fields and offset minutes;
   `randomId()` for 128 random bits as hexadecimal, supplied by the system host.
   The 32-bit native time host currently rejects timestamps outside 1901–2038.

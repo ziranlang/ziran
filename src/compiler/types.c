@@ -349,17 +349,9 @@ static Type *builtin_result(Frontend *f, int id, Node *args, Scope *scope) {
     return t;
   }
   case 20:
-  case 24:
     return frontend_primitive(f, ZX_BOOLEAN);
   case 21:
     return array(f, frontend_primitive(f, ZX_STRING));
-  case 23: {
-    Type *t = frontend_primitive(f, ZX_OBJECT);
-    property(f, t, "ok", frontend_primitive(f, ZX_BOOLEAN), 0);
-    property(f, t, "missing", frontend_primitive(f, ZX_BOOLEAN), 0);
-    property(f, t, "text", frontend_primitive(f, ZX_STRING), 0);
-    return t;
-  }
   case 25: {
     static const char *names[] = {"year",   "month",  "day",    "hour",
                                   "minute", "second", "offset", NULL};

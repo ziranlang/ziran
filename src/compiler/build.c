@@ -48,7 +48,6 @@ void driver_native(Driver *d, const char *output) {
                                      "src/zx/json.c",
                                      "src/zx/resources.c",
                                      "src/platform/posix/host.c",
-                                     "src/platform/posix/documents.c",
                                      NULL};
   for (size_t i = 0; core[i]; i++)
     driver_argument(d, driver_path(d, d->root, core[i]));

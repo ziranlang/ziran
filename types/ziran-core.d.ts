@@ -11,8 +11,6 @@ declare module "ziran" {
   export function readData<T extends string | number>(namespace: string, key: string, initial: T): T;
   export function writeData(namespace: string, key: string, value: string | number): void;
   export function parseJson(text: string): {ok: boolean; value: unknown; error: string};
-  export function readDocument(namespace:string, name:string): {ok:boolean; missing:boolean; text:string};
-  export function writeDocument(namespace:string, name:string, text:string): boolean;
   export function localTime(seconds:number): {year:number; month:number; day:number; hour:number; minute:number; second:number; offset:number};
   export function randomId(): string;
   export interface Resource {readonly __ziranResource:number; readonly mime:string}

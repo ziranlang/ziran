@@ -1,5 +1,6 @@
 /* Atomic UTF-8 documents shared by Linux and Android hosts. */
-#include "../../zx/runtime.h"
+#include "../host/services.h"
+#include "zx/json.h"
 #include <errno.h>
 #include <fcntl.h>
 #include <stdlib.h>
@@ -105,7 +106,55 @@ done:
   free(file);
   return ok;
 }
-void zx_documents_prepare(ZxRuntime *r) {
-  r->read_document = read_document;
-  r->write_document = write_document;
+static int remove_document(const char *ns, const char *name) {
+  char *file = path(ns,name);
+  if (!file) return 0;
+  if (unlink(file)) {int missing = errno == ENOENT;free(file);return missing;}
+  *strrchr(file,'/') = 0;
+  int directory = open(file,O_RDONLY | O_DIRECTORY);
+  free(file);
+  if (directory < 0) return 0;
+  int ok = fsync(directory) == 0;
+  close(directory);
+  return ok;
+}
+static ZxValue member(ZxRuntime *r,ZxValue value,const char *name) {
+  return value.type == ZX_OBJECT ? zx_get(r,value,zx_utf8(r,name)) : zx_void();
+}
+static int equal(ZxValue value,const char *text) {
+  if (value.type != ZX_STRING || value.heap->length != strlen(text)) return 0;
+  for (size_t i=0;i<value.heap->length;i++) if (value.heap->text[i] != (unsigned char)text[i]) return 0;
+  return 1;
+}
+static ZxValue status(ZxRuntime *r,int ok) {
+  ZxValue key=zx_utf8(r,"ok"),value=zx_boolean(ok);
+  return zx_json_stringify(r,zx_object(r,&key,&value,1));
+}
+static ZxValue call(ZxRuntime *r,void *state,ZxValue input) {
+  (void)state;
+  if (input.type != ZX_STRING) return status(r,0);
+  ZxValue parsed=zx_json_parse(r,input,1);
+  if (!zx_truth(member(r,parsed,"ok"))) return status(r,0);
+  ZxValue request=member(r,parsed,"value"),op=member(r,request,"op");
+  ZxValue ns_value=member(r,request,"namespace"),name_value=member(r,request,"name");
+  if (ns_value.type != ZX_STRING || name_value.type != ZX_STRING) return status(r,0);
+  char *ns=zx_to_utf8(r,ns_value),*name=zx_to_utf8(r,name_value);
+  ZxValue result=status(r,0);
+  if (strlen(ns) == ns_value.heap->length && strlen(name) == name_value.heap->length) {
+    if (equal(op,"read")) result=zx_json_stringify(r,read_document(r,ns,name));
+    else if (equal(op,"remove")) result=status(r,remove_document(ns,name));
+    else if (equal(op,"write")) {
+      ZxValue value=member(r,request,"text");
+      if (value.type == ZX_STRING) {
+        size_t length;char *text=zx_to_utf8_bytes(r,value,&length);
+        result=status(r,write_document(r,ns,name,text,length));free(text);
+      }
+    }
+  }
+  free(ns);free(name);
+  return result;
+}
+void zx_storage_prepare(ZxRuntime *r,void *platform) {
+  (void)platform;
+  zx_register_service(r,"storage",call,NULL,NULL);
 }

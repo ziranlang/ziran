@@ -21,13 +21,10 @@ export class Runtime {
   now: () => number;
   readData: (namespace: string, key: string, initial: string | number) => string | number;
   writeData: (namespace: string, key: string, value: string | number) => void;
-  readDocument: (namespace:string,name:string) => {ok:boolean; missing:boolean; text:string};
-  writeDocument: (namespace:string,name:string,text:string) => boolean;
   constructor(
     program: ZxProgram,
     host: { write?: (text: string) => void; now?: () => number;
       readData?: Runtime["readData"]; writeData?: Runtime["writeData"];
-      readDocument?: Runtime["readDocument"]; writeDocument?: Runtime["writeDocument"];
       callService?: Runtime["callService"] } = {},
   ) {
     this.program = program;
@@ -54,21 +51,9 @@ export class Runtime {
       if (typeof localStorage === "undefined") throw Error("data host is unavailable");
       localStorage.setItem(`ziran:${namespace}:main:${key}`, JSON.stringify(value));
     });
-    this.readDocument = host.readDocument ?? ((namespace,name) => {
-      if (!documentNames(namespace,name)) return {ok:false,missing:false,text:""};
-      try {
-        const text = localStorage.getItem(`ziran:${namespace}:document:${name}`);
-        return {ok:true,missing:text === null,text:text ?? ""};
-      } catch { return {ok:false,missing:false,text:""}; }
-    });
-    this.writeDocument = host.writeDocument ?? ((namespace,name,text) => {
-      if (!documentNames(namespace,name)) return false;
-      try { localStorage.setItem(`ziran:${namespace}:document:${name}`,text); return true; }
-      catch { return false; }
-    });
   }
   builtin(id) {
-    if (!Number.isInteger(id) || id < 0 || id >= 33)
+    if (!Number.isInteger(id) || id < 0 || id >= 33 || id === 23 || id === 24)
       throw Error("invalid builtin");
     if (this.builtins[id]) return this.builtins[id];
     const fn: any = (...args) => {
@@ -140,12 +125,6 @@ export class Runtime {
         case 22:
           if (args.some(value => typeof value !== "number")) throw Error("String.fromCharCode requires numbers");
           return String.fromCharCode(...args);
-        case 23:
-        case 24:
-          if (args.length !== (id === 23 ? 2 : 3) || typeof args[0] !== "string" || typeof args[1] !== "string" ||
-            (id === 24 && typeof args[2] !== "string")) throw Error("invalid document access");
-          if (!documentNames(args[0],args[1])) return id === 23 ? {ok:false,missing:false,text:""} : false;
-          return id === 23 ? this.readDocument(args[0],args[1]) : this.writeDocument(args[0],args[1],args[2]);
         case 25: {
           if (args.length !== 1 || typeof args[0] !== "number" || !Number.isFinite(args[0]) || Math.abs(args[0]) > 8640000000000)
             throw Error("localTime requires a valid epoch timestamp in seconds");
@@ -817,9 +796,4 @@ export function mount(runtime, container = document.body) {
   },{passive:true,capture:true});
   refresh();
   return refresh;
-}
-
-function documentNames(namespace:string,name:string): boolean {
-  return /^[A-Za-z0-9_.-]+$/.test(namespace) && namespace !== "." && namespace !== ".." &&
-    /^[A-Za-z0-9_.-]+$/.test(name) && name !== "." && name !== "..";
 }

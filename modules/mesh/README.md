@@ -58,7 +58,11 @@ preparation corresponds to result 0. There are no retries, redirects or legacy
 protocol-domain attempts. A two-factor challenge is terminal; a subsequent
 operation receives the user's code explicitly.
 
-Applications still need key storage, account creation/recovery screens, encrypted
-backups, account switching, signed record requests and persistent sessions.
+`backup.ts` implements the current encrypted backup codec without selecting a
+KDF provider, UI, storage or transport. See [encrypted backups](backup.md) for the
+exact derivation parameters, authenticated format and recovery contract.
+
+Applications still need key storage, account creation/recovery screens, account
+switching, signed record requests and persistent sessions.
 Importing the pure protocol modules
 does not bind an HTTP service; importing `http.ts` does.

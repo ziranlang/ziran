@@ -75,9 +75,7 @@ int zx_ui_activate(int index) {
   if((node->event==0xffff && !choice_kind(node)) || node->w<=0 || node->h<=0 || zx_ui_node_flag(node,SEM_DISABLED) || zx_ui_node_flag(node,SEM_ARIA_DISABLED)) return 0;
   ui_dialog_focus(&zx_ui.dialogs,zx_ui.bundle,index,1);zx_ui_input_focus(-1);
   free(zx_ui.dropdown.id);zx_ui.dropdown.id=NULL;zx_ui.dropdown.open=0;
-  ZxValue payload=zx_click_event(zx_ui.runtime,node->x+node->w/2,node->y+node->h/2,0,platform_modifiers());
-  if(node->event!=0xffff) zx_event_call(zx_ui.runtime,zx_ui.events.heap->items[node->event],payload);
-  zx_ui_choice_activate(node);
+  if(!zx_ui_dispatch_click(index,node->x+node->w/2,node->y+node->h/2,0)) zx_ui_choice_activate(node);
   zx_ui.reveal_focus=1;zx_ui_update();return 1;
 }
 

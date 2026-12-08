@@ -42,6 +42,7 @@ typedef struct {
   char *document_id;
 } ZxUiState;
 extern ZxUiState zx_ui;
+int zx_ui_dispatch_click(int index,int x,int y,int detail);
 extern const char *const zx_ui_tags[];
 
 /* Property conversion and node metadata. */

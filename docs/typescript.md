@@ -84,6 +84,13 @@ expressions, including `array.map`, run again during an update. Keep persistent
 interaction state outside those expressions and pass it into shared components;
 there is no implicit component-instance or hook storage.
 
+`onClick(event)` handlers on native block containers, images, buttons and inputs
+receive clicks in descendant-to-ancestor order, matching the browser host.
+Returning true consumes the click and prevents its default action, as with
+keyboard and wheel handlers. False or void allows propagation. A container's
+click surface sits behind its child controls and does not add a tab stop.
+Native inline spans do not yet have independent click surfaces.
+
 `onWheel(event)` receives viewport coordinates, `deltaX`, `deltaY`, `deltaZ`,
 `deltaMode` and Shift/Control/Alt flags. Returning true consumes the event;
 false or void allows it to bubble and then scroll normally. Native wheel input
@@ -200,8 +207,12 @@ including repeated arguments and separate contours. Arcs support rotation,
 large-arc/sweep flags, zero/negative radii and radius correction following the
 [SVG endpoint conversion](https://www.w3.org/TR/SVG2/implnote.html#ArcImplementationNotes).
 Native layout flattens arcs with a 0.2 CSS-pixel chord-error bound in scene geometry.
+Rectangles support `rx`/`ry` as unitless pixels, `px`, percentages or `auto`;
+omitted radii derive from the other axis, with each axis clamped to half its
+rectangle dimension according to [SVG 2](https://svgwg.org/svg2-draft/shapes.html#RectElement).
+An explicit zero on either axis produces square corners.
 Bezier curves, closed-path
-commands, transforms, rounded rectangles, group opacity and other aspect-ratio
+commands, transforms, group opacity and other aspect-ratio
 modes are not implemented; the native host rejects them explicitly.
 Shape lifecycle lives in `src/ui/svg.c`; path parsing lives in `src/ui/svg_path.c`.
 Cairo stays in the optional

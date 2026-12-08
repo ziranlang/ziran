@@ -59,6 +59,7 @@ void driver_native(Driver *d, const char *output) {
                                      "src/zx/ui/tree.c",
                                      "src/zx/ui/input.c",
                                      "src/zx/ui/controls.c",
+                                     "src/zx/ui/click.c",
                                      "src/zx/ui/pointer.c",
                                      "src/zx/ui/view.c",
                                      "src/zx/events.c",

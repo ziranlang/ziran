@@ -9,8 +9,8 @@
 
 enum { SvgRoot,SvgLine,SvgRect,SvgCircle,SvgPolyline,SvgPolygon,SvgGroup,SvgLinePath };
 struct SvgNode {
-    int kind,viewbox,paint_flags;
-    double x,y,w,h,cx,cy,r,x1,y1,x2,y2,box[4];
+    int kind,viewbox,paint_flags,rx_mode,ry_mode;
+    double x,y,w,h,cx,cy,r,rx,ry,x1,y1,x2,y2,box[4];
     SvgPath path;
     char *path_data;
     double path_tolerance;
@@ -108,7 +108,19 @@ void svg_attribute(SvgNode *s,const char *name,const char *value) {
         int cap=!strcmp(name,"stroke-linecap"),v=!strcmp(value,cap?"butt":"miter")?0:!strcmp(value,"round")?1:!strcmp(value,cap?"square":"bevel")?2:-1;
         if(v<0) bundle_fatal("invalid SVG stroke style");
         if(cap) {s->path.cap=v;s->paint_flags|=32;} else {s->path.join=v;s->paint_flags|=64;}
-    } else if(!strcmp(name,"transform") || !strcmp(name,"opacity") || !strcmp(name,"rx") || !strcmp(name,"ry")) {
+    } else if(!strcmp(name,"rx") || !strcmp(name,"ry")) {
+        if(s->kind!=SvgRect) bundle_fatal("SVG corner radii require rect");
+        int mode=0;double radius=0;
+        if(strcmp(value,"auto")) {
+            const char *p=value;radius=number(&p);mode=1;
+            if(*p=='%') {mode=2;p++;} else if(!strncmp(p,"px",2)) p+=2;
+            while(isspace((unsigned char)*p)) p++;
+            if(*p) bundle_fatal("unsupported SVG corner radius unit");
+            if(radius<0) return; /* Invalid declarations leave the initial auto. */
+        }
+        if(!strcmp(name,"rx")) {s->rx=radius;s->rx_mode=mode;}
+        else {s->ry=radius;s->ry_mode=mode;}
+    } else if(!strcmp(name,"transform") || !strcmp(name,"opacity")) {
         bundle_fatal("unsupported SVG attribute %s",name);
     }
 }
@@ -120,6 +132,26 @@ void svg_dispose(SvgNode *s) {if(s) {free(s->path.points);free(s->path_data);cle
 static uint32_t paint(uint32_t color,double alpha,unsigned long inherited) {
     if(color==1) color=0xff000000u|(uint32_t)inherited;
     return (color&0xffffffu)|((uint32_t)lround((color>>24)*alpha)<<24);
+}
+static void rectangle(SvgNode *s,double sx,double sy) {
+    double rx=s->rx_mode==2?s->rx*s->w/100:s->rx_mode?s->rx:0;
+    double ry=s->ry_mode==2?s->ry*s->h/100:s->ry_mode?s->ry:0;
+    if(!s->rx_mode) rx=ry;
+    if(!s->ry_mode) ry=rx;
+    rx=fmin(rx,s->w/2);ry=fmin(ry,s->h/2);s->path.count=0;
+    if(rx<=0 || ry<=0) return;
+    /* Bound the flattened arc error in destination pixels, as for paths. */
+    double radius=fmax(rx*sx,ry*sy);
+    int segments=(int)ceil((M_PI/2)/(2*acos(1-fmin(0.2/radius,1))));
+    if(segments<1) segments=1;
+    for(int corner=0;corner<4;corner++) {
+        double cx=s->x+(corner<2?s->w-rx:rx);
+        double cy=s->y+(corner==0 || corner==3?ry:s->h-ry);
+        for(int i=0;i<=segments;i++) {
+            double angle=(corner-1)*M_PI/2+i*(M_PI/2)/segments;
+            point(s,cx+rx*cos(angle),cy+ry*sin(angle),0);
+        }
+    }
 }
 static void shape_layout(Bundle *b,int id,SvgImage *image,const SvgNode *parent,int x,int y,int width,int height,double sx,double sy,double ox,double oy,unsigned long inherited) {
     Node *node=&b->node[id];SvgNode *shape=node->svg;
@@ -147,6 +179,10 @@ static void shape_layout(Bundle *b,int id,SvgImage *image,const SvgNode *parent,
             shape->capacity=shape->path.count;
         }
     }
+    if(shape->kind==SvgRect) {
+        if(shape->w<=0 || shape->h<=0) return;
+        rectangle(shape,sx,sy);
+    }
     SvgPath path=shape->path;
     path.fill=paint(shape->paint_flags&1?path.fill:parent->path.fill,shape->paint_flags&4?shape->fill_alpha:parent->fill_alpha,inherited);
     path.stroke=paint(shape->paint_flags&2?path.stroke:parent->path.stroke,shape->paint_flags&8?shape->stroke_alpha:parent->stroke_alpha,inherited);
@@ -155,10 +191,12 @@ static void shape_layout(Bundle *b,int id,SvgImage *image,const SvgNode *parent,
     SvgPoint local[4];
     if(shape->kind==SvgLine) {local[0]=(SvgPoint){shape->x1,shape->y1,0};local[1]=(SvgPoint){shape->x2,shape->y2,0};path.points=local;path.count=2;path.fill=0;}
     else if(shape->kind==SvgRect) {
-        if(shape->w<=0||shape->h<=0) return;
-        local[0]=(SvgPoint){shape->x,shape->y,0};local[1]=(SvgPoint){shape->x+shape->w,shape->y,0};
-        local[2]=(SvgPoint){shape->x+shape->w,shape->y+shape->h,0};local[3]=(SvgPoint){shape->x,shape->y+shape->h,0};
-        path.points=local;path.count=4;path.closed=1;
+        if(!path.count) {
+            local[0]=(SvgPoint){shape->x,shape->y,0};local[1]=(SvgPoint){shape->x+shape->w,shape->y,0};
+            local[2]=(SvgPoint){shape->x+shape->w,shape->y+shape->h,0};local[3]=(SvgPoint){shape->x,shape->y+shape->h,0};
+            path.points=local;path.count=4;
+        }
+        path.closed=1;
     } else if(shape->kind==SvgCircle) {
         if(shape->r<=0) return;
         local[0]=(SvgPoint){shape->cx,shape->cy,0};local[1]=(SvgPoint){shape->r,shape->r,0};path.points=local;path.count=2;path.ellipse=1;

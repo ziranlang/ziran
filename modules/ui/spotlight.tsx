@@ -9,6 +9,7 @@ interface SpotlightProps {
   id:string;open:()=>boolean;anchor:()=>string;label:()=>string;text:()=>string;
   progress:()=>string;previousLabel:()=>string;nextLabel:()=>string;closeLabel:()=>string;
   hasPrevious:()=>boolean;onPrevious:()=>void;onNext:()=>void;onClose:()=>void;
+  previousIcon?:Element;nextIcon?:Element;closeIcon?:Element;
 }
 export function Spotlight(props:SpotlightProps):Element {
   let attemptedReveal="";
@@ -52,19 +53,22 @@ export function Spotlight(props:SpotlightProps):Element {
         <rect x={focus().x+focus().width} y={focus().y} width={Math.max(0,view().width-focus().x-focus().width)} height={focus().height}/>
         <rect x={0} y={focus().y+focus().height} width={view().width} height={Math.max(0,view().height-focus().y-focus().height)}/>
       </g>
-      <rect id={`${props.id}-focus`} x={focus().x} y={focus().y} width={focus().width} height={focus().height} fill="none" stroke="#0b0b0b" stroke-width={1}/>
+      <rect id={`${props.id}-focus`} x={focus().x} y={focus().y} width={focus().width} height={focus().height} rx={8} fill="none" stroke="#0b0b0b" stroke-width={1}/>
     </svg>
     <section id={`${props.id}-panel`} className="ziran-spotlight-panel" width={panel().width}
-      style={`margin-left:${panel().x}px;margin-top:${panel().y-view().height}px`}>
+      style={`margin-left:${panel().x}px;margin-top:${panel().y-view().height}px`} onClick={()=>{props.onNext();return true;}}>
       <header className="ziran-spotlight-header">
         <p aria-live="polite">{props.progress()}</p><div className="ziran-spotlight-space"/>
-        <button id={`${props.id}-close`} aria-label={props.closeLabel()} onClick={props.onClose} onKeyDown={keys}>×</button>
+        <button id={`${props.id}-close`} className="ziran-spotlight-close" aria-label={props.closeLabel()}
+          onClick={()=>{props.onClose();return true;}} onKeyDown={keys}>{props.closeIcon??"×"}</button>
       </header>
       <p id={`${props.id}-text`} className="ziran-spotlight-text">{props.text()}</p>
       <footer className="ziran-spotlight-actions">
-        <button id={`${props.id}-previous`} when={props.hasPrevious()} onClick={props.onPrevious} onKeyDown={keys}>{props.previousLabel()}</button>
+        <button id={`${props.id}-previous`} when={props.hasPrevious()} onClick={()=>{props.onPrevious();return true;}} onKeyDown={keys}>
+          {props.previousIcon}<span>{props.previousLabel()}</span></button>
         <div className="ziran-spotlight-space"/>
-        <button id={`${props.id}-next`} className="ziran-spotlight-next" autoFocus={true} onClick={props.onNext} onKeyDown={keys}>{props.nextLabel()}</button>
+        <button id={`${props.id}-next`} className="ziran-spotlight-next" autoFocus={true} onClick={()=>{props.onNext();return true;}} onKeyDown={keys}>
+          <span>{props.nextLabel()}</span>{props.nextIcon}</button>
       </footer>
     </section>
     </dialog>

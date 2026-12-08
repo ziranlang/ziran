@@ -1,6 +1,5 @@
 package com.ziran.app;
 
-import android.app.Activity;
 import android.content.res.AssetManager;
 import android.graphics.Canvas;
 import android.graphics.Bitmap;
@@ -33,7 +32,7 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 
 /** Android drawing and native text editing for checked ZX applications. */
-public final class ZxActivity extends Activity {
+public final class ZxActivity extends ResultActivity {
     static { System.loadLibrary("ziran"); }
     private native void nativeStart(AssetManager assets, String directory);
     private native void nativeStop();

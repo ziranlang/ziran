@@ -12,6 +12,7 @@ host.
 | `crypto/` | SHA-256, HMAC-SHA-256, IETF ChaCha20, Poly1305 and authenticated encryption |
 | `charts/` | Optional bars, lines, scatter plots, daily averages, target bands, selectable normalized series and shared hover/tap labels |
 | `color/` | Clamped RGB-to-hex formatting |
+| `files/` | Optional system text-file import/export, bounded UTF-8 I/O and cancellation |
 | `graphics/` | Optional Cairo X11 SVG painter, excluded from non-SVG native apps |
 | `host/` | Optional host-service registry and provider contract |
 | `http/` | Optional asynchronous UTF-8 HTTP, cancellation and bounded responses |

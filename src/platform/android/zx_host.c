@@ -1,6 +1,7 @@
 /* Android's platform widgets and Canvas host the same checked ZX UI as X11. */
 #include <android/asset_manager_jni.h>
 #include <jni.h>
+#include "../../../modules/host/android.h"
 #include "ui/text_layout.h"
 #include <math.h>
 #include <limits.h>
@@ -107,7 +108,8 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStart(JNIEnv *env, jo
     if (!loaded_images) zx_error("out of memory");
     zx_host_prepare(&machine);
 #ifdef ZIRAN_PREPARE_SERVICES
-    ZIRAN_PREPARE_SERVICES(&machine, env);
+    ZxAndroidContext services={env,self};
+    ZIRAN_PREPARE_SERVICES(&machine, &services);
 #endif
     zx_data_prepare(&machine);
     zx_start(&machine);

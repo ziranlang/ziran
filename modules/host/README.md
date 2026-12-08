@@ -18,8 +18,13 @@ packages, Android sources/packages/Java files/permissions, and a browser provide
 selects providers by scanning service bindings in the linked image. A provider
 that calls the optional native UI host declares `"ui":true`; headless native
 and Android builds then reject the dependency with a direct diagnostic. Initializers
-take `(ZxRuntime *, void *platform)`; Android passes its JNI environment, while
-the native host passes NULL. Browser providers export `prepare()` returning
+take `(ZxRuntime *, void *platform)`; Android passes a borrowed `ZxAndroidContext`
+from `android.h` with its JNI environment and owning Activity, while the native
+host passes NULL. Java providers share the optional JNI bridge in `android.c`;
+their constructor takes an Activity, `call(String)` returns a String, and
+`close()` releases their resources. Activity-based UI providers can use the
+host's one-shot `ResultActivity` registry without adding app-specific callbacks
+to the drawing host. Browser providers export `prepare()` returning
 `call(request)` and `dispose()`.
 
 Descriptors and provider sources are maintained files. Initializer headers,

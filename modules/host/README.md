@@ -14,7 +14,7 @@ unrooted runtime values. `zx_dispose` closes registered services before freeing
 the program heap.
 
 `modules/<name>/service.json` declares target-specific sources, native pkg-config
-packages, Android Java files/permissions, and a browser provider. The compiler
+packages, Android sources/packages/Java files/permissions, and a browser provider. The compiler
 selects providers by scanning service bindings in the linked image. A provider
 that calls the optional native UI host declares `"ui":true`; headless native
 and Android builds then reject the dependency with a direct diagnostic. Initializers
@@ -25,3 +25,9 @@ the native host passes NULL. Browser providers export `prepare()` returning
 Descriptors and provider sources are maintained files. Initializer headers,
 source lists and transpiled JavaScript belong in ignored build output. Type-only
 imports do not introduce runtime modules or providers.
+
+Android package lists are resolved per ABI with pkg-config, exclusively under
+`build/android-deps/<abi>/` (or `ZIRAN_ANDROID_DEPS/<abi>/`). Module owners supply
+their dependency preparation; the app packager does not download or substitute
+host libraries. Generated `services.packages` belongs beside the other ignored
+service lists.

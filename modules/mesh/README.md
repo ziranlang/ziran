@@ -22,7 +22,7 @@ BOM. Writing emits the original five fields in their canonical order.
 
 The codec accepts an explicit key provider; its type-only dependency does not
 bind a signing service. The optional `../mldsa44/keys.ts` implements that provider
-on native and browser targets. `accountSigner` connects validated keys to the
+on native, Android and browser targets. `accountSigner` connects validated keys to the
 login operation without selecting or persisting an identity.
 
 `session.ts` parses the response, preserves known/unknown public-profile fields,

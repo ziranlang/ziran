@@ -19,7 +19,7 @@ host.
 | `icons/` | All 62 Kryon UI icons, original lossless sheet and stable IDs |
 | `json/` | Own-field object copying, raw object members, recursive merging and RFC 7396 merge patch |
 | `mesh/` | Optional Mesh account-key codec, current challenge/login protocol, scoped sessions and explicit cancellable HTTP operations |
-| `mldsa44/` | Optional native and browser ML-DSA-44 key generation, public-key derivation, signing and verification |
+| `mldsa44/` | Optional native, Android and browser ML-DSA-44 key generation, public-key derivation, signing and verification |
 | `mui/` | Optional Material UI theme: configurable palettes and typography, spacing, density, selection controls, progress, accordions, keyboard tabs/menus, surfaces and elevation |
 | `rpc/` | Optional reply envelopes, explicit service statuses and nonempty revision receipts |
 | `scroll/` | Optional immediate integer-pixel document scrolling during UI handlers |

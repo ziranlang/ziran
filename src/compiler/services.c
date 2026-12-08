@@ -58,7 +58,7 @@ void driver_services(Driver *d, const char *target, const char *output,
   fputs("typedef struct ZxRuntime ZxRuntime;\n", header);
   ZxValue initializers = zx_array(d->runtime, NULL, 0),
           packages = zx_array(d->runtime, NULL, 0);
-  FILE *sources = NULL, *java = NULL, *permissions = NULL;
+  FILE *sources = NULL, *java = NULL, *permissions = NULL, *package_file = NULL;
   if (!strcmp(target, "android")) {
     char *directory = source_text(&d->arena, output, strlen(output));
     char *slash = strrchr(directory, '/');
@@ -68,7 +68,8 @@ void driver_services(Driver *d, const char *target, const char *output,
     java = fopen(driver_path(d, directory, "services.java"), "wb");
     permissions =
         fopen(driver_path(d, directory, "services.permissions"), "wb");
-    if (!sources || !java || !permissions)
+    package_file = fopen(driver_path(d, directory, "services.packages"), "wb");
+    if (!sources || !java || !permissions || !package_file)
       zx_error("cannot write Android service files");
     if (names.heap->length)
       fprintf(sources, "%s/modules/host/services.c\n", d->root);
@@ -138,7 +139,9 @@ void driver_services(Driver *d, const char *target, const char *output,
   if (fclose(header))
     zx_error("cannot write service header");
   if (sources) {
-    if (fclose(sources) || fclose(java) || fclose(permissions))
+    for (size_t i = 0; i < packages.heap->length; i++)
+      fprintf(package_file, "%s\n", text(d, packages.heap->items[i]));
+    if (fclose(sources) || fclose(java) || fclose(permissions) || fclose(package_file))
       zx_error("cannot finish Android service files");
   }
   if (append_sources) {

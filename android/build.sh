@@ -114,8 +114,12 @@ for abi in $ABIS; do
     out=$BUILD/libs/$abi
     mkdir -p "$out"
     echo "building $abi"
+    PACKAGE_FLAGS=
+    if [ "$MAGIC" = ZX02 ]; then
+        PACKAGE_FLAGS=$(sh android/packages.sh "$abi" "$BUILD/services.packages")
+    fi
     "$TOOLCHAIN/$cc" $CFLAGS -shared -Wl,-soname,libziran.so -Wl,-s \
-        -o "$out/libziran.so" $SOURCES "$SQLITE/sqlite3.c" "$GLUE" -landroid -llog -lm
+        -o "$out/libziran.so" $SOURCES "$SQLITE/sqlite3.c" $GLUE $PACKAGE_FLAGS -landroid -llog -lm
 done
 
 rm -rf "$BUILD/classes" "$BUILD/dex"

@@ -10,6 +10,14 @@ static void require_type(Node *node, Type *value, Type *expected) {
     source_error(node->source, node->start,
                  "TS2322: value is not assignable to the declared type");
 }
+static void require_array_item(Node *node, Type *value, Type *array) {
+  if (array->kind == TYPE_UNION) {
+    require_array_item(node, value, array->element);
+    require_array_item(node, value, array->result);
+  } else if (!check_assignable(value, array->element, 0))
+    source_error(node->source, node->start,
+                 "TS2345: argument is not assignable to the array element type");
+}
 static Type *literal(Check *c, Node *n, int kind) {
   Type *t = primitive(c, TYPE_LITERAL);
   t->element = primitive(c, kind);
@@ -53,7 +61,7 @@ static void pattern(Check *c, Node *n, Type *t) {
   }
   for (Node *b = n->items; b; b = b->next)
     if (b->kind != N_EMPTY) {
-      Type *item = n->kind == N_ARRAY ? t->element
+      Type *item = n->kind == N_ARRAY ? frontend_element(c->frontend, t)
                                       : check_property(c->frontend, t, b->text);
       if (!item)
         item = primitive(c, TYPE_UNKNOWN);
@@ -205,8 +213,9 @@ static Type *call(Check *c, Node *n) {
         callback->arity = 3;
         callback->parameters =
             source_alloc(&f->arena, 3 * sizeof *callback->parameters);
+        Type *element = frontend_element(f, receiver);
         callback->parameters[0] =
-            receiver->element ? receiver->element : primitive(c, TYPE_UNKNOWN);
+            element ? element : primitive(c, TYPE_UNKNOWN);
         callback->parameters[1] = primitive(c, ZX_NUMBER);
         callback->parameters[2] = receiver;
         callback->result = primitive(c, TYPE_UNKNOWN);
@@ -215,12 +224,15 @@ static Type *call(Check *c, Node *n) {
           source_error(
               n->source, n->start,
               "map requires a function taking at most three parameters");
+        if (!check_assignable(fn, callback, 0))
+          source_error(n->items->source, n->items->start,
+                       "TS2345: callback is not assignable to the array item type");
         value = primitive(c, ZX_ARRAY);
         value->element = fn->result;
       } else if (kind == ZX_ARRAY && !strcmp(method, "push")) {
         for (Node *a = n->items; a; a = a->next) {
-          Type *item = check_expression(c, a, receiver->element);
-          require_type(a, item, receiver->element);
+          Type *item = check_expression(c, a, frontend_element(f, receiver));
+          require_array_item(a, item, receiver);
         }
         value = primitive(c, ZX_NUMBER);
       } else if (!strcmp(method, "toString")) {
@@ -399,7 +411,7 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
     int kind = frontend_kind(object);
     if (kind == ZX_STRING || kind == ZX_ARRAY) {
       require_type(n->b, widen(key), primitive(c, ZX_NUMBER));
-      t = kind == ZX_STRING ? primitive(c, ZX_STRING) : object->element;
+      t = kind == ZX_STRING ? primitive(c, ZX_STRING) : frontend_element(c->frontend, object);
     } else if (n->b->kind == N_STRING)
       t = property(c, n, object, n->b->text);
     else {
@@ -451,7 +463,9 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
       if (n->a->kind == N_GET)
         a = check_property(c->frontend, n->a->a->type, n->a->text);
       else if (n->a->kind == N_INDEX && n->a->a->type->element)
-        a = n->a->a->type->element;
+        a = frontend_kind(n->a->a->type) == ZX_ARRAY
+                ? frontend_element(c->frontend, n->a->a->type)
+                : n->a->a->type->element;
       Type *b = check_expression(c, n->b, a);
       t = b;
       if (strcmp(op, "="))

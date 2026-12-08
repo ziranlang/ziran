@@ -29,7 +29,7 @@ export const cases = [
   ["interface", "syntax/InterfaceDeclaration", 'interface A{x:number}export function main(){const a:A={x:3};print(a.x);}', '3'],
   ["type-alias", "syntax/TypeAliasDeclaration", 'type A={x:number};export function main(){const a:A={x:3};print(a.x);}', '3'],
   ["bigint", "syntax/BigIntLiteral", 'export function main(){print(String(2n**64n));}', '18446744073709551616'],
-  ["array-map", "library/Array.map", 'export function main(){const a=[1,2].map(x=>x*2);print(a[0],a[1]);}', '2 4'],
+  ["array-map", "library/Array.map", 'function lengths(flag:boolean){return (flag?["x"]:["yz"]).map(value=>value.length);}function text(values:number[]|string[]){return values.map(value=>String(value))[0];}export function main(){const a=[1,2].map(x=>x*2);print(a[0],a[1],lengths(true)[0],lengths(false)[0],text([3]),text(["x"]));}', '2 4 1 2 3 x'],
   ["array-push", "library/Array.push", 'export function main(){const a:number[]=[];a.push(2);print(a.length,a[0]);}', '1 2'],
   ["array-filter", "library/Array.filter", 'export function main(){print([1,2,3].filter(x=>x>1).length);}', '2'],
   ["array-reduce", "library/Array.reduce", 'export function main(){print([1,2,3].reduce((a,b)=>a+b,0));}', '6'],
@@ -52,4 +52,6 @@ export const errors = [
   ["type-mismatch", "syntax/TypeReference", 'type N=number;export function main(){const x:N="wrong";print(x);}', "TS2322"],
   ["missing-property", "syntax/PropertyAccessExpression", 'export function main(){const x={n:1};print(x.missing);}', "TS2339"],
   ["strict-null", "syntax/TypeReference", 'type A={n:number};function f(x:A|undefined){return x.n;}export function main(){print(f(undefined));}', "TS18048"],
+  ["union-array-push", "library/Array.push", 'function append(values:number[]|string[]){values.push(3);}export function main(){append(["x"]);}', "TS2345"],
+  ["union-array-callback", "library/Array.map", 'function map(values:number[]|string[]){return values.map((value:number)=>value+1);}export function main(){print(map(["x"])[0]);}', "TS2345"],
 ] as const;

@@ -1,11 +1,19 @@
-"""Gitea generic package registry client for Tao ZX packages.
+"""Gitea client for Tao ZX packages.
 
 Packages publish under owner/package with the module repository's full
-commit as the version.  latest is a regular version slot whose manifest.json
-is written only after the commit-addressed files are uploaded and verified,
-so a failed build never moves the latest pointer.
+commit as the version.  Commit-addressed generic files are immutable: the
+server refuses a repeated filename (HTTP 409), so a retry reads the stored
+bytes and accepts them only when they are identical.
+
+The latest pointer is not a generic file.  It lives as latest.json on the
+module repository's dedicated zx-packages branch and is written through
+the repository contents API, so each publication is one atomic server-side
+Git commit guarded by the recorded blob sha.  Concurrent publishers either
+write the same manifest or fail cleanly; the previous pointer is never
+deleted or overwritten blindly, and a failed publication leaves it intact.
 """
 
+import base64
 import json
 import os
 import urllib.error
@@ -14,6 +22,12 @@ import urllib.request
 
 
 DEFAULT_REGISTRY = "https://git.waozi.xyz"
+LATEST_BRANCH = "zx-packages"
+LATEST_FILE = "latest.json"
+USER_AGENT = (
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko)"
+    " Chrome/131.0 Safari/537.36"
+)
 
 
 class RegistryError(Exception):
@@ -29,10 +43,46 @@ class Registry:
         self.url = (url or os.environ.get("ZIRAN_REGISTRY") or DEFAULT_REGISTRY).rstrip("/")
         if not self.url.startswith(("http://", "https://")):
             raise RegistryError("registry must be an http(s) URL: %s" % self.url)
+        explicit = token is not None
         if token is None:
             token = os.environ.get("ZIRAN_GITEA_TOKEN") or None
+        if token is None:
+            token = self._read_configured_token()
+        if token and not explicit and self.url != DEFAULT_REGISTRY:
+            # Configured credentials stay on the default registry; only an
+            # explicit token is a deliberate choice for another host.
+            token = None
         self.token = token
         self.timeout = timeout
+
+    @staticmethod
+    def configured_token_path():
+        """The standard credential file, honoring XDG_CONFIG_HOME."""
+        base = os.environ.get("XDG_CONFIG_HOME")
+        if not base:
+            base = os.path.join(os.path.expanduser("~"), ".config")
+        return os.path.join(base, "ziran", "package-token")
+
+    @classmethod
+    def _read_configured_token(cls):
+        """The configured registry token, or None when no file exists.
+
+        A file that exists but cannot be read is a hard error; the token
+        itself never appears in any message or header diagnostic.
+        """
+        path = cls.configured_token_path()
+        if not os.path.lexists(path):
+            return None
+        try:
+            with open(path, "r", encoding="utf-8") as handle:
+                token = handle.read().strip()
+        except OSError as error:
+            raise RegistryError(
+                "%s exists but cannot be read (%s)" % (path, error.strerror or error)
+            )
+        except UnicodeDecodeError:
+            raise RegistryError("%s is not UTF-8 text" % path)
+        return token or None
 
     # ---- paths ---------------------------------------------------------
 
@@ -50,6 +100,20 @@ class Registry:
             path += "/" + self.encode(filename)
         return path
 
+    def branch_path(self, owner, package):
+        return "/api/v1/repos/%s/%s/branches/%s" % (
+            self.encode(owner),
+            self.encode(package),
+            LATEST_BRANCH,
+        )
+
+    def contents_path(self, owner, package):
+        return "/api/v1/repos/%s/%s/contents/%s" % (
+            self.encode(owner),
+            self.encode(package),
+            LATEST_FILE,
+        )
+
     # ---- requests ------------------------------------------------------
 
     def _open(self, request):
@@ -65,6 +129,8 @@ class Registry:
 
     def _request(self, method, path, data=None, headers=None):
         headers = dict(headers or {})
+        # The registry host's WAF rejects non-browser user agents outright.
+        headers.setdefault("User-Agent", USER_AGENT)
         if self.token:
             headers["Authorization"] = "token " + self.token
         request = urllib.request.Request(self.url + path, data=data, method=method)
@@ -72,7 +138,16 @@ class Registry:
             request.add_header(key, value)
         return self._open(request)
 
-    # ---- package files -------------------------------------------------
+    def _json_request(self, method, path, payload):
+        headers = {"Content-Type": "application/json"}
+        with self._request(method, path, data=json.dumps(payload).encode("utf-8"), headers=headers) as response:
+            body = response.read()
+        try:
+            return json.loads(body.decode("utf-8"))
+        except ValueError:
+            return {}
+
+    # ---- immutable commit-addressed files ------------------------------
 
     def get_file(self, owner, package, version, filename):
         """Return the stored bytes, or None when the file does not exist."""
@@ -86,25 +161,29 @@ class Registry:
             raise
 
     def put_file(self, owner, package, version, filename, data):
-        """Create or verify one package file; published bytes are immutable.
+        """Create or verify one immutable package file.
 
-        Re-uploading identical bytes succeeds (safe retries).  Different
-        bytes under the same commit-version refuse to overwrite.
+        The server refuses a repeated filename, so a 409 means the file
+        already exists: identical bytes make the retry a clean no-op, while
+        different bytes refuse to overwrite a published artifact.
         """
         path = self.version_path(owner, package, version, filename)
-        existing = self.get_file(owner, package, version, filename)
-        if existing is not None:
-            if existing == data:
-                return False
-            raise RegistryError(
-                "%s already holds different bytes at %s" % (owner + "/" + package, path)
-            )
         headers = {"Content-Type": "application/octet-stream"}
-        with self._request("PUT", path, data=data, headers=headers) as response:
-            response.read()
-        return True
-
-    # ---- manifests -----------------------------------------------------
+        try:
+            with self._request("PUT", path, data=data, headers=headers) as response:
+                response.read()
+            return True
+        except RegistryError as error:
+            if error.status != 409:
+                raise
+        existing = self.get_file(owner, package, version, filename)
+        if existing is None:
+            raise RegistryError("upload did not persist: %s" % path)
+        if existing == data:
+            return False
+        raise RegistryError(
+            "%s already holds different bytes at %s" % (owner + "/" + package, path)
+        )
 
     def manifest_bytes(self, owner, package, version):
         data = self.get_file(owner, package, version, "manifest.json")
@@ -112,21 +191,100 @@ class Registry:
             raise RegistryError("no manifest published: %s/%s@%s" % (owner, package, version))
         return data
 
+    # ---- atomic latest pointer on the zx-packages branch ----------------
+
+    def _contents(self, owner, package):
+        """The recorded latest.json file, or None when it does not exist."""
+        path = self.contents_path(owner, package) + "?ref=" + self.encode(LATEST_BRANCH)
+        try:
+            with self._request("GET", path) as response:
+                record = json.loads(response.read().decode("utf-8"))
+        except RegistryError as error:
+            if error.status == 404:
+                return None
+            raise
+        except ValueError as error:
+            raise RegistryError("latest.json contents record is not JSON: %s" % error)
+        if (
+            record.get("type") != "file"
+            or not isinstance(record.get("content"), str)
+            or not isinstance(record.get("sha"), str)
+            or not record["sha"]
+        ):
+            raise RegistryError("latest.json contents record is malformed")
+        return record
+
+    @staticmethod
+    def _decode(record):
+        return base64.b64decode("".join(record["content"].split()))
+
+    def _ensure_latest_branch(self, owner, package):
+        """Create the pointer branch off master once; races are harmless."""
+        try:
+            with self._request("GET", self.branch_path(owner, package)) as response:
+                response.read()
+            return
+        except RegistryError as error:
+            if error.status != 404:
+                raise
+        payload = {
+            "new_branch_name": LATEST_BRANCH,
+            "old_ref_name": "master",
+        }
+        try:
+            self._json_request(
+                "POST",
+                "/api/v1/repos/%s/%s/branches" % (self.encode(owner), self.encode(package)),
+                payload,
+            )
+        except RegistryError as error:
+            if error.status != 409:
+                raise
+
     def latest_manifest_bytes(self, owner, package):
-        """Return the latest manifest bytes, or None when none was published."""
-        return self.get_file(owner, package, "latest", "manifest.json")
+        """The latest manifest bytes from the pointer branch, or None."""
+        record = self._contents(owner, package)
+        if record is None:
+            return None
+        return self._decode(record)
 
     def put_latest_manifest(self, owner, package, data):
-        """Move the latest pointer; the slot is a pointer, not an artifact.
+        """Move the latest pointer with one atomic contents commit.
 
-        Called only after every commit-addressed file uploaded and verified,
-        so the manifest it writes always describes complete published
-        content.  Unlike artifact files, later publications overwrite it.
+        Called only after every commit-addressed file uploaded and verified.
+        The blob sha precondition makes concurrent publications safe: the
+        writer of identical bytes wins, anything else fails without
+        touching the previous pointer.
         """
-        path = self.version_path(owner, package, "latest", "manifest.json")
-        headers = {"Content-Type": "application/octet-stream"}
-        with self._request("PUT", path, data=data, headers=headers) as response:
-            response.read()
+        self._ensure_latest_branch(owner, package)
+        encoded = base64.b64encode(data).decode("ascii")
+        payload = {
+            "branch": LATEST_BRANCH,
+            "content": encoded,
+            "message": "publish latest package manifest",
+        }
+        existing = self._contents(owner, package)
+        if existing is not None:
+            payload["sha"] = existing["sha"]
+        try:
+            self._json_request("PUT", self.contents_path(owner, package), payload)
+        except RegistryError as error:
+            # The live contents API rejects a stale blob sha with 422.
+            if error.status != 422:
+                raise
+            current = self._contents(owner, package)
+            if current is not None and self._decode(current) == data:
+                return True
+            raise RegistryError(
+                "%s/%s: another publication moved the latest pointer concurrently;"
+                " the previous pointer is unchanged" % (owner, package)
+            )
+        written = self._contents(owner, package)
+        if written is None or self._decode(written) != data:
+            raise RegistryError(
+                "%s/%s: the latest pointer commit did not persist the new manifest"
+                % (owner, package)
+            )
         return True
 
     # ---- helpers -------------------------------------------------------

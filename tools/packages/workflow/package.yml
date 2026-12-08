@@ -23,9 +23,8 @@ env:
 
 jobs:
   package:
-    # Set this to a label of the active Gitea runners (Build) when copying
-    # the template; ubuntu-latest matches the default act_runner label.
-    runs-on: ubuntu-latest
+    # The ziran organization runners carry the build-primary label.
+    runs-on: build-primary
     steps:
       - name: Check out the core ziran/tao with its submodules
         uses: actions/checkout@v4
@@ -61,16 +60,15 @@ jobs:
           peers=$(python3 tools/packages/zxpm.py peers \
             --root "modules/${MODULE_DIR}" --registry "${REGISTRY}")
           printf '%s\n' "$peers"
-          count=$(printf '%s' "$peers" | python3 -c 'import json, sys; print(len(json.load(sys.stdin)))')
-          index=0
-          while [ "$index" -lt "$count" ]; do
-            peer=$(printf '%s' "$peers" | python3 -c \
-              "import json, sys; peer = json.load(sys.stdin)[${index}];"
-              "print(peer['name'], peer['commit'], peer['dir'])")
-            set -- $peer
-            name=$1
-            commit=$2
-            dir=$3
+          peers_file=$(mktemp)
+          python3 - "$peers" >"$peers_file" <<'PY'
+          import json
+          import sys
+
+          for peer in json.loads(sys.argv[1]):
+              print(peer["name"], peer["commit"], peer["dir"])
+          PY
+          while read -r name commit dir; do
             url="${REGISTRY}/${name%%/*}/${name#*/}.git"
             rm -rf "modules/${dir}"
             git init -q "modules/${dir}"
@@ -79,8 +77,8 @@ jobs:
               fetch -q origin "${commit}"
             git -C "modules/${dir}" checkout -q --detach "${commit}"
             echo "peer ${name} @ ${commit} -> modules/${dir}"
-            index=$((index + 1))
           done
+          rm -f "$peers_file"
 
       - name: Build every public entry image
         run: |

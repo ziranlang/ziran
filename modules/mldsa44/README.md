@@ -28,7 +28,21 @@ The native provider uses OpenSSL 3.5 or newer through `libcrypto` and pkg-config
 The browser provider uses the exact `@noble/post-quantum` version in the root
 lockfile. Browser packaging bundles only providers selected by the linked ZX
 image. It does not require an external script server or browser-native ML-DSA.
-Android does not yet have a provider.
+Android uses the same C provider with a cross-compiled static libcrypto. Prepare
+the pinned OpenSSL dependency once from the Ziran checkout:
+
+```sh
+sh modules/mldsa44/prepare-android.sh
+```
+
+The script pins [OpenSSL 3.5.10 LTS](https://www.openssl-library.org/source/),
+verifies the official archive digest and builds both supported ABIs
+with the installed NDK. Source/build files remain under ignored
+`build/dependencies/`; libraries and pkg-config metadata live under
+`build/android-deps/<abi>/`. `ZIRAN_ANDROID_ABIS` selects ABIs, and
+`ZIRAN_ANDROID_DEPS` changes the dependency root for preparation and packaging.
+Android builds resolve only that root's cross-compiled metadata and fail if the
+requested dependency is missing. Apps without a signing import do not need it.
 
 The providers clear their own temporary secret byte buffers. Guest values,
 serialized requests and JavaScript strings can retain copies; neither runtime

@@ -37,7 +37,9 @@ are available for reuse through the ZX image and the C embedding API.
   Bitwise operators use JavaScript's signed/unsigned 32-bit conversions.
 - String templates, indexing, `length`, `charAt`, `charCodeAt`, `slice`,
   `indexOf`, `includes` and primitive `toString`.
-- Array indexing, `length`, `push`, `map`; record field reads/writes.
+- Array indexing, `length`, `push`, `map`; record field reads/writes. Array unions
+  and conditional arrays preserve the item type in map callbacks, indexing and
+  destructuring. Push checks each possible array branch.
 - `Number` for primitive values: decimal/exponent and unsigned binary/octal/hex
   strings, Unicode whitespace, signed zero, NaN and infinity. Numeric separators
   and invalid string grammar yield NaN. Object-to-primitive conversion is not

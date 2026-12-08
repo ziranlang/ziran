@@ -33,6 +33,16 @@ static Type *union_type(Frontend *f, Type *a, Type *b) {
   t->result = b;
   return t;
 }
+Type *frontend_element(Frontend *f, Type *t) {
+  if (!t)
+    return NULL;
+  if (t->kind == TYPE_UNION) {
+    Type *a = frontend_element(f, t->element),
+         *b = frontend_element(f, t->result);
+    return a && b ? union_type(f, a, b) : NULL;
+  }
+  return t->kind == ZX_ARRAY ? t->element : NULL;
+}
 static Symbol *property(Frontend *f, Type *object, const char *name, Type *type,
                         int optional) {
   Symbol *s = source_alloc(&f->arena, sizeof *s);
@@ -194,7 +204,7 @@ static Type *pattern_type(Frontend *f, Node *pattern, const char *name,
   size_t i = 0;
   for (Node *b = pattern->items; b; b = b->next, i++)
     if (b->kind != N_EMPTY) {
-      Type *part = pattern->kind == N_ARRAY ? value->element
+      Type *part = pattern->kind == N_ARRAY ? frontend_element(f, value)
                                             : get_property(f, value, b->text);
       if (!part)
         part = frontend_primitive(f, TYPE_UNKNOWN);
@@ -489,6 +499,8 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
       t = get_property(f, object, n->b->text);
     else if (object->kind == ZX_STRING)
       t = frontend_primitive(f, ZX_STRING);
+    else if (frontend_kind(object) == ZX_ARRAY)
+      t = frontend_element(f, object);
     else
       t = object->element ? object->element
                           : frontend_primitive(f, TYPE_UNKNOWN);
@@ -510,14 +522,14 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
     if (n->a->kind == N_GET) {
       Type *receiver = frontend_infer(f, scope, n->a->a);
       const char *method = n->a->text;
-      if (receiver->kind == ZX_ARRAY) {
+      if (frontend_kind(receiver) == ZX_ARRAY) {
         if (!strcmp(method, "map")) {
           Type *fn = frontend_infer(f, scope, n->items);
           if (n->items && n->items->kind == N_FUNCTION && n->items->items) {
-            n->items->items->type = receiver->element;
+            n->items->items->type = frontend_element(f, receiver);
             Symbol *s = n->items->items->a->symbol;
             if (s)
-              s->type = receiver->element;
+              s->type = frontend_element(f, receiver);
           }
           t = array(f, fn->result);
         } else if (!strcmp(method, "push"))

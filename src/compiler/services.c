@@ -72,7 +72,7 @@ void driver_services(Driver *d, const char *target, const char *output,
     if (!sources || !java || !permissions || !package_file)
       zx_error("cannot write Android service files");
     if (names.heap->length)
-      fprintf(sources, "%s/modules/host/services.c\n", d->root);
+      fprintf(sources, "%s/modules/host/services.c\n%s/modules/host/android.c\n", d->root,d->root);
   }
   for (size_t i = 0; i < names.heap->length; i++) {
     char *name = text(d, names.heap->items[i]),

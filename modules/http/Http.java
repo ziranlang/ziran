@@ -39,7 +39,7 @@ public final class Http {
         new ArrayBlockingQueue<Runnable>(8),THREADS);
     private final ScheduledThreadPoolExecutor timers = new ScheduledThreadPoolExecutor(1,THREADS);
     private int next;
-    public Http() {
+    public Http(android.app.Activity activity) {
         workers.allowCoreThreadTimeOut(true);
         timers.setRemoveOnCancelPolicy(true);
     }

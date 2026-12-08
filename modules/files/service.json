@@ -1,0 +1,7 @@
+{
+  "ui": true,
+  "prepare": "zx_files_prepare",
+  "native": {"sources": ["protocol.c", "gtk.c"], "packages": ["gtk+-3.0"]},
+  "android": {"sources": ["protocol.c", "android.c"], "java": ["Files.java"]},
+  "web": "web.ts"
+}

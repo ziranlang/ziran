@@ -18,6 +18,7 @@ host.
 | `icons/` | All 62 Kryon UI icons, original lossless sheet and stable IDs |
 | `json/` | Own-field object copying, raw object members, recursive merging and RFC 7396 merge patch |
 | `mui/` | Optional Material UI theme: configurable palettes and typography, spacing, density, selection controls, progress, accordions, keyboard tabs/menus, surfaces and elevation |
+| `rpc/` | Optional reply envelopes, explicit service statuses and nonempty revision receipts |
 | `scroll/` | Optional immediate integer-pixel document scrolling during UI handlers |
 | `storage/` | Namespaced documents and immutable account/server scopes |
 | `sync/` | Optional outbox with sequence acknowledgements and complete-download inbox staging |
@@ -83,3 +84,7 @@ input array and avoids repeatedly copying the entire accumulated output.
 through daily integer averages. These additions share the existing SVG renderer.
 `time/duration.ts` formats whole-second durations as minutes/seconds or
 hours/minutes. `text/format.ts` fills up to two `%d` placeholders in catalog text.
+
+`rpc/reply.ts` parses service envelopes without opening a transport or selecting a
+provider. Missing replies stay unavailable and malformed replies fail. Applications
+validate their own data and preserve their endpoint names and wire ordering.

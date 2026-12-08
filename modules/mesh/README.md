@@ -11,7 +11,19 @@ HTTP on loopback for local development, without credentials, paths or parameters
 caller to sign the canonical `mesh-sync-v1` message. It validates ML-DSA-44 public
 key and signature encodings and emits the current `X-Mesh-*` headers. The signer
 must belong to the supplied identity and return `undefined` on failure. This
-module does not generate or verify ML-DSA signatures.
+protocol code does not generate or verify ML-DSA signatures.
+
+`keys.ts` supplies account creation and the current `account-key-v1` plaintext
+key-file codec. Account IDs are SHA-256 of the decoded public-key bytes. Reading
+checks the ID, derives the public key from the private key and verifies a signed
+proof before returning normalized keys. Unknown fields, duplicate fields and
+older formats fail; the current file accepts LF or CRLF and an optional UTF-8
+BOM. Writing emits the original five fields in their canonical order.
+
+The codec accepts an explicit key provider; its type-only dependency does not
+bind a signing service. The optional `../mldsa44/keys.ts` implements that provider
+on native and browser targets. `accountSigner` connects validated keys to the
+login operation without selecting or persisting an identity.
 
 `session.ts` parses the response, preserves known/unknown public-profile fields,
 and calculates expiry with the existing 30-second margin. `sessionValid` checks
@@ -46,7 +58,7 @@ preparation corresponds to result 0. There are no retries, redirects or legacy
 protocol-domain attempts. A two-factor challenge is terminal; a subsequent
 operation receives the user's code explicitly.
 
-Real account authentication still requires an application key provider. Account
-creation/recovery, encrypted backups, account switching, signed record requests
-and persistent sessions are separate work. Importing the pure protocol modules
+Applications still need key storage, account creation/recovery screens, encrypted
+backups, account switching, signed record requests and persistent sessions.
+Importing the pure protocol modules
 does not bind an HTTP service; importing `http.ts` does.

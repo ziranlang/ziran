@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
 import ts from "typescript";
+import {buildSync} from "esbuild";
 import {decode} from "../../src/zx/format.ts";
 import {webServices} from "./services.ts";
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"../..");
@@ -19,7 +20,6 @@ export function buildWeb(program, output) {
     ["src/platform/web/dialog.ts", "dialog.js"],
     ["src/platform/web/popover.ts", "popover.js"],
     ["src/platform/web/frames.ts", "frames.js"],
-    ...selected.map(s => [s.file,`service-${s.name}.js`]),
   ]) {
     const text = fs
       .readFileSync(path.resolve(root, source), "utf8")
@@ -36,6 +36,10 @@ export function buildWeb(program, output) {
     }).outputText;
     fs.writeFileSync(path.join(output, name), js);
   }
+  for (const service of selected) buildSync({
+    entryPoints:[service.file],outfile:path.join(output,`service-${service.name}.js`),
+    bundle:true,format:"esm",platform:"browser",target:"es2022",minify:true,legalComments:"eof",
+  });
   fs.writeFileSync(
     path.join(output, "main.js"),
     `import {decode} from './format.js';\nimport {Runtime,mount} from './runtime.js';\n`+

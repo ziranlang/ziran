@@ -1,0 +1,5 @@
+{
+  "prepare": "zx_mldsa44_prepare",
+  "native": {"sources": ["openssl.c"], "packages": ["libcrypto >= 3.5.0"]},
+  "web": "web.ts"
+}

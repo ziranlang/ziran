@@ -1,9 +1,14 @@
 #include <ctype.h>
+#include <limits.h>
 #include <stdarg.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
+#ifdef __ANDROID__
+#include <android/log.h>
+#endif
 
 #include "internal.h"
 
@@ -23,18 +28,25 @@ typedef struct {
   char media[256];
 } Rule;
 
-static Rule rules[CSS_MAX_RULES];
-static int nrules;
+static Rule *rules;
+static int nrules, rule_capacity;
 static int viewport_width = 1000, viewport_height = 760;
 
 static void css_die(CP *p, const char *fmt, ...) {
   va_list ap;
 
-  fprintf(stderr, "%s:%d: ", p ? p->path : "css", p ? p->line : 1);
   va_start(ap, fmt);
+#ifdef __ANDROID__
+  char message[1024];
+  vsnprintf(message, sizeof message, fmt, ap);
+  __android_log_print(ANDROID_LOG_ERROR, "Ziran CSS", "%s:%d: %s", p ? p->path : "css",
+                      p ? p->line : 1, message);
+#else
+  fprintf(stderr, "%s:%d: ", p ? p->path : "css", p ? p->line : 1);
   vfprintf(stderr, fmt, ap);
-  va_end(ap);
   fputc('\n', stderr);
+#endif
+  va_end(ap);
   exit(1);
 }
 
@@ -187,8 +199,7 @@ static void selector_comments(char *text) {
   *out = 0;
 }
 
-static Rule *add_rule(CP *p, const char *selector) {
-  Rule *r;
+static int add_rule(CP *p, const char *selector) {
   char buf[CSS_MAX_SELECTOR];
 
   copy_selector(p, buf, selector);
@@ -251,15 +262,28 @@ static Rule *add_rule(CP *p, const char *selector) {
       }
     }
   }
-  if (nrules >= CSS_MAX_RULES) {
-    css_die(p, "too many CSS rules");
+  if (nrules == rule_capacity) {
+    if (rule_capacity > INT_MAX / 2) {
+      css_die(p, "too many CSS rules");
+    }
+    int capacity = rule_capacity ? rule_capacity + rule_capacity / 2 : 64;
+    if ((size_t)capacity > SIZE_MAX / sizeof *rules) {
+      css_die(p, "too many CSS rules");
+    }
+    Rule *expanded = realloc(rules, (size_t)capacity * sizeof *rules);
+    if (!expanded) {
+      css_die(p, "cannot allocate CSS rules");
+    }
+    rules = expanded;
+    rule_capacity = capacity;
   }
-  r = &rules[nrules];
+  int index = nrules++;
+  Rule *r = &rules[index];
   memset(r, 0, sizeof *r);
-  r->order = nrules++;
+  r->order = index;
   snprintf(r->media, sizeof r->media, "%s", p->media);
   copy_selector(p, r->selector, trim(buf));
-  return r;
+  return index;
 }
 
 static void append_decl(CP *p, Rule *r, const char *decl) {
@@ -409,7 +433,8 @@ static void parse_sheet(CP *p, int nested) {
 }
 
 static void parse_block(CP *p, const char *selector) {
-  Rule *r = add_rule(p, selector);
+  // A nested block can move the rule array while its parent is still open.
+  int rule = add_rule(p, selector);
 
   for (;;) {
     char chunk[CSS_MAX_DECLS];
@@ -421,7 +446,7 @@ static void parse_block(CP *p, const char *selector) {
       css_die(p, "unterminated rule");
     }
     if (kind == ';' || kind == '}') {
-      append_decl(p, r, chunk);
+      append_decl(p, &rules[rule], chunk);
       if (kind == '}') {
         return;
       }
@@ -437,7 +462,10 @@ static void parse_block(CP *p, const char *selector) {
 }
 
 void css_reset(void) {
+  free(rules);
+  rules = NULL;
   nrules = 0;
+  rule_capacity = 0;
   css_cache_clear();
   css_variables_reset();
 }

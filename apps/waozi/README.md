@@ -12,6 +12,8 @@ translations and assets. Shared
 Material components, system appearance, storage, cryptography, Mesh protocols
 and other generic capabilities belong in `modules/`, outside this family.
 
+[Practice](practice/README.md) owns the session format ported from Breeze.
+
 Run checks from the Tao root with `npm run check:habits`, `npm run check:entity`,
 and `npm run check:lumi`. Build output stays in ignored
 `build/` directories. See each application's README for its current behavior,

@@ -77,25 +77,31 @@ static inline char *package_read(Arena *arena, const char *path, size_t *length)
   return bytes;
 }
 
-static inline void package_verify(Arena *arena, const char *path,
-                                  const char *expected) {
+static inline char *package_verified(Arena *arena, const char *path,
+                                     const char *expected, size_t *length) {
   if (!package_hex(expected, 64)) {
     zx_error("invalid package digest for %s", path);
   }
-  size_t length;
-  char *bytes = package_read(arena, path, &length);
+  char *bytes = package_read(arena, path, length);
   char actual[65];
-  zx_sha256_hex(bytes, length, actual);
+  zx_sha256_hex(bytes, *length, actual);
   if (strcmp(expected, actual)) {
     zx_error("package digest mismatch: %s; run ziran pkg update", path);
   }
+  return bytes;
 }
 
-static inline char *package_lock_path(Arena *arena, const char *source) {
+static inline void package_verify(Arena *arena, const char *path,
+                                  const char *expected) {
+  size_t length;
+  package_verified(arena, path, expected, &length);
+}
+
+static inline char *package_find_lock(Arena *arena, const char *source) {
   char *directory = source_text(arena, source, strlen(source));
   char *slash = strrchr(directory, '/');
   if (!slash) {
-    zx_error("package resolver requires an absolute source path");
+    return NULL;
   }
   *slash = 0;
   for (;;) {
@@ -112,7 +118,46 @@ static inline char *package_lock_path(Arena *arena, const char *source) {
     }
     *slash = 0;
   }
-  zx_error("no ziran-packages.lock for %s; run ziran pkg update", source);
+  return NULL;
+}
+
+static inline ZxValue package_lock(ZxRuntime *runtime, Arena *arena, const char *path) {
+  size_t length;
+  char *bytes = package_read(arena, path, &length);
+  ZxValue lock = zx_json_parse(runtime, zx_utf8_bytes(runtime, bytes, length), 0);
+  ZxValue format = package_field(runtime, lock, "format"),
+          packages = package_field(runtime, lock, "packages");
+  if (format.type != ZX_NUMBER || format.number != 1 || packages.type != ZX_OBJECT) {
+    zx_error("unsupported package lock format: %s", path);
+  }
+  return packages;
+}
+
+static inline char *package_directory(Arena *arena, const char *name,
+                                      const char *commit) {
+  const char *slash = strchr(name, '/');
+  if (!slash || !package_component(name, (size_t)(slash - name)) ||
+      !package_component(slash + 1, strlen(slash + 1)) || !package_hex(commit, 40)) {
+    zx_error("invalid locked package or commit: %s", name);
+  }
+  const char *cache = getenv("ZIRAN_SDK_HOME");
+  if (!cache || !cache[0]) {
+    const char *xdg = getenv("XDG_CACHE_HOME");
+    const char *base = xdg && xdg[0] ? xdg : getenv("HOME");
+    if (!base || !base[0]) {
+      zx_error(
+          "set ZIRAN_SDK_HOME, XDG_CACHE_HOME or HOME to locate the ZX package cache");
+    }
+    const char *suffix = xdg && xdg[0] ? "/ziran/sdk" : "/.cache/ziran/sdk";
+    size_t size = strlen(base) + strlen(suffix) + 1;
+    char *default_cache = source_alloc(arena, size);
+    snprintf(default_cache, size, "%s%s", base, suffix);
+    cache = default_cache;
+  }
+  size_t size = strlen(cache) + strlen(name) + strlen(commit) + 3;
+  char *directory = source_alloc(arena, size);
+  snprintf(directory, size, "%s/%s/%s", cache, name, commit);
+  return directory;
 }
 
 static inline char *package_resolve(ZxRuntime *runtime, Arena *arena,
@@ -128,42 +173,19 @@ static inline char *package_resolve(ZxRuntime *runtime, Arena *arena,
   }
   char *name = source_text(arena, owner, (size_t)(second - owner));
   const char *entry = second + 1;
-  char *lock_path = package_lock_path(arena, source);
-  size_t length;
-  char *bytes = package_read(arena, lock_path, &length);
-  ZxValue lock = zx_json_parse(runtime, zx_utf8_bytes(runtime, bytes, length), 0);
-  ZxValue format = package_field(runtime, lock, "format");
-  if (format.type != ZX_NUMBER || format.number != 1) {
-    zx_error("unsupported package lock format: %s", lock_path);
+  char *lock_path = package_find_lock(arena, source);
+  if (!lock_path) {
+    zx_error("no ziran-packages.lock for %s; run ziran pkg update", source);
   }
-  ZxValue packages = package_field(runtime, lock, "packages");
+  ZxValue packages = package_lock(runtime, arena, lock_path);
   ZxValue package = package_field(runtime, packages, name);
   if (package.type != ZX_OBJECT) {
     zx_error("package %s is not locked in %s; run ziran pkg update", name, lock_path);
   }
   char *commit = package_string(runtime, arena,
                                 package_field(runtime, package, "commit"), "commit");
-  if (!package_hex(commit, 40)) {
-    zx_error("package %s requires a full commit in %s", name, lock_path);
-  }
-  const char *cache = getenv("ZIRAN_SDK_HOME");
-  if (!cache || !cache[0]) {
-    const char *home = getenv("HOME");
-    if (!home || !home[0]) {
-      zx_error("set ZIRAN_SDK_HOME or HOME to locate the ZX package cache");
-    }
-    const char *xdg = getenv("XDG_CACHE_HOME");
-    const char *base = xdg && xdg[0] ? xdg : home;
-    const char *suffix = xdg && xdg[0] ? "/ziran/sdk" : "/.cache/ziran/sdk";
-    size_t size = strlen(base) + strlen(suffix) + 1;
-    char *default_cache = source_alloc(arena, size);
-    snprintf(default_cache, size, "%s%s", base, suffix);
-    cache = default_cache;
-  }
-  size_t size = strlen(cache) + strlen(name) + strlen(commit) + 3;
-  char *directory = source_alloc(arena, size);
-  snprintf(directory, size, "%s/%s/%s", cache, name, commit);
-  size = strlen(directory) + sizeof("/manifest.json");
+  char *directory = package_directory(arena, name, commit);
+  size_t size = strlen(directory) + sizeof("/manifest.json");
   char *manifest_path = source_alloc(arena, size);
   snprintf(manifest_path, size, "%s/manifest.json", directory);
   char *manifest_hash =

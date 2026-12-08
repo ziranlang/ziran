@@ -71,6 +71,19 @@ with `dpkg-deb --info` / `--contents`. The default output is
 `build/ziran-<app>.deb`. zi2deb builds but does **not** install; install the
 result with `apt install ./build/ziran-<app>.deb` or `dpkg -i`.
 
+## C providers in the ZX package cache
+
+`ziran pkg update` records the service name and published descriptor path as
+`c_service` in `ziran-packages.lock`. A `service.json` at the package root
+uses the package's directory alias, such as `mesh` for `ziran/mesh-module`.
+A nested descriptor uses its parent directory name.
+
+Linux, Android and web builds use the nearest lockfile to resolve C services
+requested by the program. Each build verifies the package manifest and
+bundled host files and rejects duplicate locked providers for the same name.
+For a staged ZX image, pass `--sdk-from SOURCE` to find the lockfile from the
+original application directory. The Android wrapper passes it automatically.
+
 ## Installed application services on Linux
 
 `tools/install-app <application-directory> [artifact.zx]` publishes one numbered

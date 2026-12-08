@@ -9,8 +9,8 @@ import { webServices } from "./services.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
-export function buildWeb(program, output) {
-  const selected = webServices(program);
+export function buildWeb(program, output, directories) {
+  const selected = webServices(program, directories);
   fs.mkdirSync(output, { recursive: true });
   const providers = new Set(selected.map((s) => s.artifact));
   const hasC = selected.some((s) => s.c);
@@ -91,11 +91,15 @@ export function buildWeb(program, output) {
 }
 
 try {
-  const output = process.argv[2];
-  if (!output) {
-    throw Error("usage: build.ts BUILD_DIRECTORY");
+  const [, , output, directories] = process.argv;
+  if (!output || !directories) {
+    throw Error("usage: build.ts BUILD_DIRECTORY SERVICE_DIRECTORIES");
   }
-  buildWeb(decode(fs.readFileSync(path.join(output, "app.zx"))), output);
+  buildWeb(
+    decode(fs.readFileSync(path.join(output, "app.zx"))),
+    output,
+    JSON.parse(directories)
+  );
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;

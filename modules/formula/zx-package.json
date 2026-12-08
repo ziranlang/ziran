@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "name": "ziran/formula",
+  "description": "Generic Tao formula module for portable ZX applications.",
+  "entries": {
+    "integer": {
+      "source": "integer.ts",
+      "kind": "library"
+    }
+  }
+}

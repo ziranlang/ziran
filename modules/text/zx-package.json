@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "name": "ziran/text",
+  "description": "Generic Tao text module for portable ZX applications.",
+  "entries": {
+    "ascii": {
+      "source": "ascii.ts",
+      "kind": "library"
+    },
+    "concat": {
+      "source": "concat.ts",
+      "kind": "library"
+    },
+    "fit": {
+      "source": "fit.ts",
+      "kind": "library"
+    },
+    "format": {
+      "source": "format.ts",
+      "kind": "library"
+    },
+    "utf8": {
+      "source": "utf8.ts",
+      "kind": "library"
+    }
+  },
+  "dependencies": {
+    "ziran/bytes": "latest"
+  }
+}

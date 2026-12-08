@@ -1,8 +1,38 @@
-.value-chart { box-sizing: border-box; padding: 12px; margin: 10px 0 0; border: 1px solid #e2e2e2; border-radius: 12px; background: #ffffff; }
-.value-chart-row { display: flex; gap: 8px; }
-.value-chart-scale { display: flex; flex-direction: column; }
-.value-chart-scale p { margin: 0; font-size: 10px; color: #606060; }
-.value-chart-space { flex-grow: 1; }
-.value-chart-dates { display: flex; margin: 6px 0 0; }
-.value-chart-dates p { margin: 0; font-size: 10px; color: #606060; }
-.value-chart-detail { margin: 8px 0 0; font-size: 12px; color: #606060; }
+.value-chart {
+  box-sizing: border-box;
+  padding: 12px;
+  margin: 10px 0 0;
+  border: 1px solid #e2e2e2;
+  border-radius: 12px;
+  background: #ffffff;
+}
+.value-chart-row {
+  display: flex;
+  gap: 8px;
+}
+.value-chart-scale {
+  display: flex;
+  flex-direction: column;
+}
+.value-chart-scale p {
+  margin: 0;
+  font-size: 10px;
+  color: #606060;
+}
+.value-chart-space {
+  flex-grow: 1;
+}
+.value-chart-dates {
+  display: flex;
+  margin: 6px 0 0;
+}
+.value-chart-dates p {
+  margin: 0;
+  font-size: 10px;
+  color: #606060;
+}
+.value-chart-detail {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: #606060;
+}

@@ -1,0 +1,39 @@
+{
+  "format": 1,
+  "name": "ziran/crypto-module",
+  "description": "Generic Tao crypto module for portable ZX applications.",
+  "entries": {
+    "chacha20-poly1305": {
+      "source": "chacha20-poly1305.ts",
+      "kind": "library"
+    },
+    "chacha20": {
+      "source": "chacha20.ts",
+      "kind": "library"
+    },
+    "hkdf": {
+      "source": "hkdf.ts",
+      "kind": "library"
+    },
+    "hmac": {
+      "source": "hmac.ts",
+      "kind": "library"
+    },
+    "poly1305": {
+      "source": "poly1305.ts",
+      "kind": "library"
+    },
+    "sha256": {
+      "source": "sha256.ts",
+      "kind": "library"
+    },
+    "xchacha20-poly1305": {
+      "source": "xchacha20-poly1305.ts",
+      "kind": "library"
+    }
+  },
+  "dependencies": {
+    "ziran/bytes": "latest",
+    "ziran/text": "latest"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "name": "ziran/icons",
+  "description": "Generic Tao icons module for portable ZX applications.",
+  "entries": {
+    "catalog": {
+      "source": "catalog.ts",
+      "kind": "library"
+    },
+    "icon": {
+      "source": "icon.tsx",
+      "kind": "library"
+    }
+  },
+  "assets": [
+    "assets/ui.json",
+    "assets/ui.webp",
+    "licenses/mingcute.txt"
+  ]
+}

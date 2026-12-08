@@ -34,10 +34,11 @@ public final class Http {
         volatile HttpURLConnection connection;
         JSONObject result;
     }
-    private final HashMap<Integer,Transfer> transfers = new HashMap<>();
-    private final ThreadPoolExecutor workers = new ThreadPoolExecutor(8,8,30,TimeUnit.SECONDS,
-        new ArrayBlockingQueue<Runnable>(8),THREADS);
-    private final ScheduledThreadPoolExecutor timers = new ScheduledThreadPoolExecutor(1,THREADS);
+    private final HashMap<Integer, Transfer> transfers = new HashMap<>();
+    private final ThreadPoolExecutor workers = new ThreadPoolExecutor(
+        8, 8, 30, TimeUnit.SECONDS, new ArrayBlockingQueue<Runnable>(8), THREADS);
+    private final ScheduledThreadPoolExecutor timers =
+        new ScheduledThreadPoolExecutor(1, THREADS);
     private int next;
     public Http(android.app.Activity activity) {
         workers.allowCoreThreadTimeOut(true);
@@ -45,23 +46,36 @@ public final class Http {
     }
     private static JSONObject state(String name) {
         JSONObject result = new JSONObject();
-        try { result.put("state",name); } catch (Exception impossible) { throw new IllegalStateException(impossible); }
+        try {
+            result.put("state", name);
+        } catch (Exception impossible) {
+            throw new IllegalStateException(impossible);
+        }
         return result;
     }
     private static JSONObject error(String name) {
         JSONObject result = state("error");
-        try { result.put("error",name); } catch (Exception impossible) { throw new IllegalStateException(impossible); }
+        try {
+            result.put("error", name);
+        } catch (Exception impossible) {
+            throw new IllegalStateException(impossible);
+        }
         return result;
     }
     private synchronized void complete(Transfer t, JSONObject result) {
-        if (t.result == null) t.result = result;
-        if (t.timer != null) t.timer.cancel(false);
+        if (t.result == null)
+            t.result = result;
+        if (t.timer != null)
+            t.timer.cancel(false);
     }
     private void stop(Transfer t) {
-        if (t.timer != null) t.timer.cancel(false);
-        if (t.task != null) t.task.cancel(true);
+        if (t.timer != null)
+            t.timer.cancel(false);
+        if (t.task != null)
+            t.task.cancel(true);
         HttpURLConnection connection = t.connection;
-        if (connection != null) connection.disconnect();
+        if (connection != null)
+            connection.disconnect();
         workers.purge();
     }
     public synchronized String call(String request) {
@@ -69,36 +83,52 @@ public final class Http {
             JSONObject q = new JSONObject(request);
             String op = q.getString("op");
             if (op.equals("start")) {
-                if (transfers.size() >= 8 || next == Integer.MAX_VALUE) return error("capacity").toString();
+                if (transfers.size() >= 8 || next == Integer.MAX_VALUE)
+                    return error("capacity").toString();
                 int id = ++next;
                 Transfer t = new Transfer();
-                transfers.put(id,t);
+                transfers.put(id, t);
                 try {
-                    t.timer = timers.schedule(() -> { complete(t,error("timeout")); stop(t); },q.getInt("timeout"),TimeUnit.MILLISECONDS);
-                    t.task = workers.submit(() -> transfer(q,t));
+                    t.timer = timers.schedule(() -> {
+                        complete(t, error("timeout"));
+                        stop(t);
+                    }, q.getInt("timeout"), TimeUnit.MILLISECONDS);
+                    t.task = workers.submit(() -> transfer(q, t));
                 } catch (RuntimeException failure) {
-                    stop(t); transfers.remove(id); return error("capacity").toString();
+                    stop(t);
+                    transfers.remove(id);
+                    return error("capacity").toString();
                 }
-                return state("started").put("id",id).toString();
+                return state("started").put("id", id).toString();
             }
             int id = q.getInt("id");
             Transfer t = transfers.get(id);
-            if (t == null) return error("unknown").toString();
+            if (t == null)
+                return error("unknown").toString();
             if (op.equals("cancel")) {
-                transfers.remove(id); complete(t,error("cancelled")); stop(t);
+                transfers.remove(id);
+                complete(t, error("cancelled"));
+                stop(t);
                 return state("cancelled").toString();
             }
-            if (!op.equals("poll")) return error("request").toString();
-            if (t.result == null) return state("pending").toString();
-            transfers.remove(id); return t.result.toString();
-        } catch (Exception failure) { return error("request").toString(); }
+            if (!op.equals("poll"))
+                return error("request").toString();
+            if (t.result == null)
+                return state("pending").toString();
+            transfers.remove(id);
+            return t.result.toString();
+        } catch (Exception failure) {
+            return error("request").toString();
+        }
     }
     private void transfer(JSONObject q, Transfer t) {
         HttpURLConnection connection = null;
         try {
-            connection = (HttpURLConnection)new URL(q.getString("url")).openConnection();
+            connection =
+                (HttpURLConnection) new URL(q.getString("url")).openConnection();
             t.connection = connection;
-            if (Thread.currentThread().isInterrupted()) return;
+            if (Thread.currentThread().isInterrupted())
+                return;
             connection.setInstanceFollowRedirects(false);
             connection.setConnectTimeout(q.getInt("timeout"));
             connection.setReadTimeout(q.getInt("timeout"));
@@ -106,46 +136,76 @@ public final class Http {
             String method = q.getString("method");
             connection.setRequestMethod(method);
             JSONArray headers = q.getJSONArray("headers");
-            for (int i=0;i<headers.length();i++) {
+            for (int i = 0; i < headers.length(); i++) {
                 JSONObject h = headers.getJSONObject(i);
-                connection.addRequestProperty(h.getString("name"),h.getString("value"));
+                connection.addRequestProperty(
+                    h.getString("name"), h.getString("value"));
             }
             if (!method.equals("GET") && !method.equals("HEAD")) {
-                ByteBuffer encoded = StandardCharsets.UTF_8.newEncoder()
-                    .onMalformedInput(CodingErrorAction.REPLACE)
-                    .replaceWith(new byte[]{(byte)0xef,(byte)0xbf,(byte)0xbd})
-                    .encode(CharBuffer.wrap(q.getString("body")));
-                byte[] body = new byte[encoded.remaining()]; encoded.get(body);
+                ByteBuffer encoded =
+                    StandardCharsets.UTF_8.newEncoder()
+                        .onMalformedInput(CodingErrorAction.REPLACE)
+                        .replaceWith(new byte[] {(byte) 0xef, (byte) 0xbf, (byte) 0xbd})
+                        .encode(CharBuffer.wrap(q.getString("body")));
+                byte[] body = new byte[encoded.remaining()];
+                encoded.get(body);
                 connection.setDoOutput(true);
                 connection.setFixedLengthStreamingMode(body.length);
-                try (OutputStream output = connection.getOutputStream()) { output.write(body); }
-            }
-            int status = connection.getResponseCode();
-            if (status < 200 || status > 599) { complete(t,error("network")); return; }
-            InputStream source = status == 204 || method.equals("HEAD") ? null :
-                status >= 400 ? connection.getErrorStream() : connection.getInputStream();
-            ByteArrayOutputStream body = new ByteArrayOutputStream();
-            int max = q.getInt("maxBytes");
-            if (source != null) try (InputStream input = source) {
-                byte[] buffer = new byte[8192];
-                int n;
-                while ((n = input.read(buffer)) != -1) {
-                    if (n > max-body.size()) { complete(t,error("size")); return; }
-                    body.write(buffer,0,n);
+                try (OutputStream output = connection.getOutputStream()) {
+                    output.write(body);
                 }
             }
+            int status = connection.getResponseCode();
+            if (status < 200 || status > 599) {
+                complete(t, error("network"));
+                return;
+            }
+            InputStream source = status == 204 || method.equals("HEAD") ? null
+                : status >= 400 ? connection.getErrorStream()
+                                : connection.getInputStream();
+            ByteArrayOutputStream body = new ByteArrayOutputStream();
+            int max = q.getInt("maxBytes");
+            if (source != null)
+                try (InputStream input = source) {
+                    byte[] buffer = new byte[8192];
+                    int n;
+                    while ((n = input.read(buffer)) != -1) {
+                        if (n > max - body.size()) {
+                            complete(t, error("size"));
+                            return;
+                        }
+                        body.write(buffer, 0, n);
+                    }
+                }
             String text;
             try {
-                text = StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
-                    .onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(body.toByteArray())).toString();
-            } catch (CharacterCodingException malformed) { complete(t,error("utf8")); return; }
-            complete(t,state("done").put("status",status).put("body",text));
-        } catch (java.net.SocketTimeoutException failure) { complete(t,error("timeout")); }
-        catch (Exception failure) { complete(t,error("network")); }
-        finally { if (connection != null) connection.disconnect(); t.connection = null; }
+                text = StandardCharsets.UTF_8.newDecoder()
+                           .onMalformedInput(CodingErrorAction.REPORT)
+                           .onUnmappableCharacter(CodingErrorAction.REPORT)
+                           .decode(ByteBuffer.wrap(body.toByteArray()))
+                           .toString();
+            } catch (CharacterCodingException malformed) {
+                complete(t, error("utf8"));
+                return;
+            }
+            complete(t, state("done").put("status", status).put("body", text));
+        } catch (java.net.SocketTimeoutException failure) {
+            complete(t, error("timeout"));
+        } catch (Exception failure) {
+            complete(t, error("network"));
+        } finally {
+            if (connection != null)
+                connection.disconnect();
+            t.connection = null;
+        }
     }
     public synchronized void close() {
-        for (Transfer t : transfers.values()) { complete(t,error("cancelled")); stop(t); }
-        transfers.clear(); workers.shutdownNow(); timers.shutdownNow();
+        for (Transfer t : transfers.values()) {
+            complete(t, error("cancelled"));
+            stop(t);
+        }
+        transfers.clear();
+        workers.shutdownNow();
+        timers.shutdownNow();
     }
 }

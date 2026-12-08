@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "name": "ziran/records",
+  "description": "Generic Tao records module for portable ZX applications.",
+  "entries": {
+    "order": {
+      "source": "order.ts",
+      "kind": "library"
+    },
+    "records": {
+      "source": "records.ts",
+      "kind": "library"
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "name": "ziran/rpc",
+  "description": "Generic Tao rpc module for portable ZX applications.",
+  "entries": {
+    "reply": {
+      "source": "reply.ts",
+      "kind": "library"
+    }
+  },
+  "dependencies": {
+    "ziran/json": "latest"
+  }
+}

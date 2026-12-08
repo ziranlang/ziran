@@ -1,0 +1,26 @@
+{
+  "format": 1,
+  "name": "ziran/storage",
+  "description": "Generic Tao storage module for portable ZX applications.",
+  "entries": {
+    "accounts": {
+      "source": "accounts.ts",
+      "kind": "library"
+    },
+    "documents": {
+      "source": "documents.ts",
+      "kind": "library"
+    }
+  },
+  "dependencies": {
+    "ziran/crypto-module": "latest",
+    "ziran/json": "latest",
+    "ziran/host": "latest"
+  },
+  "hosts": {
+    "service": "service.json",
+    "include": [
+      "posix.c"
+    ]
+  }
+}

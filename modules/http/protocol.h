@@ -1,7 +1,9 @@
 #ifndef ZIRAN_HTTP_PROTOCOL_H
 #define ZIRAN_HTTP_PROTOCOL_H
 #include "zx/runtime.h"
+
 enum { HTTP_START = 1, HTTP_POLL, HTTP_CANCEL, HTTP_CAPACITY = 8 };
+
 typedef struct {
   int op, id;
   char *url, *method, *body;
@@ -10,6 +12,7 @@ typedef struct {
   char *names[32], *values[32];
   size_t header_count;
 } ZxHttpRequest;
+
 int zx_http_request(ZxRuntime *, ZxValue, ZxHttpRequest *);
 void zx_http_request_free(ZxHttpRequest *);
 ZxValue zx_http_error(ZxRuntime *, const char *);

@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "name": "ziran/counter",
+  "description": "Generic Tao counter module for portable ZX applications.",
+  "entries": {
+    "counter": {
+      "source": "counter.tsx",
+      "kind": "library"
+    }
+  },
+  "dependencies": {
+    "ziran/math": "latest"
+  }
+}

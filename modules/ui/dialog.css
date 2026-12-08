@@ -1,8 +1,39 @@
-.ziran-dialog { padding: 20px; border: 1px solid #dedede; border-radius: 16px; background: #ffffff; color: #0b0b0b; font-size: 14px; }
-.ziran-dialog h2 { margin: 0 0 16px; font-size: 18px; }
-.ziran-dialog p { margin: 6px 0; font-size: 13px; }
-.ziran-dialog-scroll { display:flex; flex-direction:column; }
-.ziran-dialog-scroll > * { flex-shrink:0; }
-.ziran-dialog-scroll > .ziran-dialog-body { min-height:0; flex-shrink:1; overflow:auto; }
-.ziran-dialog-actions { display:flex; align-items:center; gap:8px; margin-top:16px; }
-.ziran-dialog-actions button { flex-grow:1; width:0; min-width:0; }
+.ziran-dialog {
+  padding: 20px;
+  border: 1px solid #dedede;
+  border-radius: 16px;
+  background: #ffffff;
+  color: #0b0b0b;
+  font-size: 14px;
+}
+.ziran-dialog h2 {
+  margin: 0 0 16px;
+  font-size: 18px;
+}
+.ziran-dialog p {
+  margin: 6px 0;
+  font-size: 13px;
+}
+.ziran-dialog-scroll {
+  display: flex;
+  flex-direction: column;
+}
+.ziran-dialog-scroll > * {
+  flex-shrink: 0;
+}
+.ziran-dialog-scroll > .ziran-dialog-body {
+  min-height: 0;
+  flex-shrink: 1;
+  overflow: auto;
+}
+.ziran-dialog-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+.ziran-dialog-actions button {
+  flex-grow: 1;
+  width: 0;
+  min-width: 0;
+}

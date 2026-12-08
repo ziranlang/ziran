@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "name": "ziran/oqs-module",
+  "description": "Generic Tao oqs module for portable ZX applications.",
+  "entries": {
+    "keys": {
+      "source": "keys.ts",
+      "kind": "library"
+    }
+  },
+  "dependencies": {
+    "ziran/bytes": "latest",
+    "ziran/json": "latest",
+    "ziran/host": "latest"
+  },
+  "hosts": {
+    "service": "service.json",
+    "include": [
+      "liboqs.c",
+      "prepare-android.sh",
+      "prepare.sh"
+    ]
+  }
+}

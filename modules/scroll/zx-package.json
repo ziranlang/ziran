@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "name": "ziran/scroll",
+  "description": "Generic Tao scroll module for portable ZX applications.",
+  "entries": {
+    "index": {
+      "source": "index.ts",
+      "kind": "library"
+    }
+  },
+  "dependencies": {
+    "ziran/host": "latest"
+  },
+  "hosts": {
+    "service": "service.json",
+    "include": [
+      "host.c"
+    ]
+  }
+}

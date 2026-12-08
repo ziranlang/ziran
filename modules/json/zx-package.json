@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "name": "ziran/json",
+  "description": "Generic Tao json module for portable ZX applications.",
+  "entries": {
+    "json": {
+      "source": "json.ts",
+      "kind": "library"
+    },
+    "members": {
+      "source": "members.ts",
+      "kind": "library"
+    },
+    "patch": {
+      "source": "patch.ts",
+      "kind": "library"
+    }
+  }
+}

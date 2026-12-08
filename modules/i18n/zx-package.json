@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "name": "ziran/i18n",
+  "description": "Generic Tao i18n module for portable ZX applications.",
+  "entries": {
+    "i18n": {
+      "source": "i18n.ts",
+      "kind": "library"
+    },
+    "languages": {
+      "source": "languages.ts",
+      "kind": "library"
+    }
+  }
+}

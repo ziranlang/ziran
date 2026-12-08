@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "name": "ziran/argon2id",
+  "description": "Generic Tao argon2id module for portable ZX applications.",
+  "entries": {
+    "derive": {
+      "source": "derive.ts",
+      "kind": "library"
+    }
+  },
+  "dependencies": {
+    "ziran/bytes": "latest",
+    "ziran/json": "latest",
+    "ziran/host": "latest"
+  },
+  "hosts": {
+    "service": "service.json",
+    "include": [
+      "openssl.c"
+    ]
+  }
+}

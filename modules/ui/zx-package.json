@@ -1,0 +1,63 @@
+{
+  "format": 1,
+  "name": "ziran/ui",
+  "description": "Generic Tao ui module for portable ZX applications.",
+  "entries": {
+    "animation": {
+      "source": "animation.ts",
+      "kind": "library"
+    },
+    "dialog": {
+      "source": "dialog.tsx",
+      "kind": "library"
+    },
+    "drag": {
+      "source": "drag.ts",
+      "kind": "library"
+    },
+    "grid": {
+      "source": "grid.ts",
+      "kind": "library"
+    },
+    "popover": {
+      "source": "popover.tsx",
+      "kind": "library"
+    },
+    "scroll-motion": {
+      "source": "scroll-motion.ts",
+      "kind": "library"
+    },
+    "text-fit": {
+      "source": "text-fit.tsx",
+      "kind": "library"
+    },
+    "time-picker-state": {
+      "source": "time-picker-state.ts",
+      "kind": "library"
+    },
+    "time-picker": {
+      "source": "time-picker.tsx",
+      "kind": "library"
+    },
+    "tooltip": {
+      "source": "tooltip.tsx",
+      "kind": "library"
+    },
+    "virtual-list": {
+      "source": "virtual-list.tsx",
+      "kind": "library"
+    }
+  },
+  "dependencies": {
+    "ziran/scroll": "latest",
+    "ziran/text": "latest",
+    "ziran/time": "latest"
+  },
+  "assets": [
+    "dialog.css",
+    "popover.css",
+    "text-fit.css",
+    "time-picker.css",
+    "tooltip.css"
+  ]
+}

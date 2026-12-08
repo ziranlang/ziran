@@ -1,10 +1,17 @@
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { serviceNames, type ZxProgram } from "../../src/zx/format.ts";
 import { readCService } from "./c-service.ts";
 
 export function webServices(program: ZxProgram, directories: Record<string, string>) {
   return serviceNames(program).flatMap((name) => {
+    if (name === "apps") {
+      const file = fileURLToPath(
+        new URL("../apps/service/apps/web.ts", import.meta.url)
+      );
+      return [{ name, c: undefined, file, artifact: "service-apps.js" }];
+    }
     if (!Object.hasOwn(directories, name)) {
       throw Error(`compiler did not resolve service ${name}`);
     }

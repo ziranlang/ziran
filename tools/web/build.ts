@@ -81,7 +81,7 @@ export function buildWeb(program, output, directories) {
           return `[${JSON.stringify(s.name)},${prepare}]`;
         })
         .join(",")}]);\n` +
-      `addEventListener('pagehide',()=>{for(const s of services.values())s.dispose();});\n` +
+      `addEventListener('pagehide',(e)=>{if(!e.persisted){for(const s of services.values())s.dispose();}});\n` +
       `const response=await fetch('./app.zx');\nif(!response.ok)throw Error('Cannot load ZX image: '+response.status);\nconst runtime=new Runtime(decode(await response.arrayBuffer()),{callService:(name,request)=>services.get(name)?.call(request)});\nruntime.start();\n${program.view >= 0 ? "mount(runtime);" : ""}\n`
   );
   fs.writeFileSync(

@@ -276,6 +276,9 @@ char *driver_web_services(Driver *d) {
       if (!service_name(name)) {
         zx_error("invalid host service name");
       }
+      if (!strcmp(name, "apps")) {
+        continue;
+      }
       char *directory = service_directory(d, locked, name);
       zx_set(d->runtime, directories, key, zx_utf8(d->runtime, directory));
     }
@@ -324,9 +327,17 @@ void driver_services(Driver *d, const char *target, const char *output,
     if (!service_name(name)) {
       zx_error("invalid host service name");
     }
-    char *directory = service_directory(d, locked, name);
+    int app_registry = !strcmp(name, "apps");
+    if (app_registry && strcmp(target, "android")) {
+      continue;
+    }
+    char *directory = app_registry ? driver_path(d, d->root, "modules/app/apps")
+                                   : service_directory(d, locked, name);
     char *manifest = driver_path(d, directory, "service.json");
     if (access(manifest, R_OK)) {
+      if (app_registry) {
+        zx_error("Android installed-application provider is missing: %s", manifest);
+      }
       /* No provider descriptor: the name resolves through the shared
          installed-application registry at call time, so nothing links. */
       continue;

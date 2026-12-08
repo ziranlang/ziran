@@ -43,3 +43,22 @@ export function chacha20(key:number[], nonce:number[], counter:number, input:num
   }
   return output;
 }
+
+// HChaCha20 subkey derivation for XChaCha20: no feed-forward addition.
+export function hchacha20(key:number[], nonce:number[]):number[]|undefined {
+  if(key.length!==32 || nonce.length!==16 || !validBytes(key) || !validBytes(nonce)) return undefined;
+  const state=[0x61707865,0x3320646e,0x79622d32,0x6b206574],result:number[]=[];
+  for(let i=0;i<32;i+=4) state.push(word(key,i));
+  for(let i=0;i<16;i+=4) state.push(word(nonce,i));
+  for(let round=0;round<10;round++) {
+    quarter(state,0,4,8,12);quarter(state,1,5,9,13);quarter(state,2,6,10,14);quarter(state,3,7,11,15);
+    quarter(state,0,5,10,15);quarter(state,1,6,11,12);quarter(state,2,7,8,13);quarter(state,3,4,9,14);
+  }
+  const indices=[0,1,2,3,12,13,14,15];
+  for(let i=0;i<indices.length;i++) {
+    const value=state[indices[i]];
+    for(let shift=0;shift<32;shift+=8) result.push((value>>>shift)&255);
+  }
+  for(let i=0;i<state.length;i++) state[i]=0;
+  return result;
+}

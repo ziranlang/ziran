@@ -546,7 +546,7 @@ def run_fixture(workspace, registry):
     )
     stdout, _ = zxpm("publish", "--root", text_root)
     check("verified" in stdout, "an identical republication verifies every file")
-    check("published latest" in stdout, "an identical republication rewrites the pointer")
+    check("latest already points" in stdout, "identical republication leaves latest intact")
 
 
 def main():

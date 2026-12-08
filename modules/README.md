@@ -18,6 +18,7 @@ host.
 | `i18n/` | Catalog lookup |
 | `icons/` | All 62 Kryon UI icons, original lossless sheet and stable IDs |
 | `json/` | Own-field object copying, raw object members, recursive merging and RFC 7396 merge patch |
+| `mesh/` | Optional current Mesh challenge/login protocol, scoped sessions and explicit cancellable HTTP operations |
 | `mui/` | Optional Material UI theme: configurable palettes and typography, spacing, density, selection controls, progress, accordions, keyboard tabs/menus, surfaces and elevation |
 | `rpc/` | Optional reply envelopes, explicit service statuses and nonempty revision receipts |
 | `scroll/` | Optional immediate integer-pixel document scrolling during UI handlers |

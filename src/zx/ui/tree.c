@@ -134,6 +134,12 @@ static void build_inner(ZxValue *root, Node *parent, int depth, const CssNode *c
   if (!strcmp(zx_ui_tags[node->tag - 1], "img"))
     zx_ui_image_properties(node,props);
   node->dialog_open=!strcmp(zx_ui_tags[node->tag-1],"dialog");
+  if(node->dialog_open) {
+    CssNode backdrop=css_node;Style paint;
+    backdrop.pseudo_element="backdrop";
+    css_compute(&backdrop,&paint);
+    node->dialog_backdrop=!(paint.flags&STYLE_BG)?82:paint.bg==STYLE_TRANSPARENT?0:((unsigned int)paint.bg<<8)|255;
+  }
   node->popover_open=zx_truth(zx_ui_evaluate(zx_ui_get(props,"popoverOpen")));
   if(node->popover_open) {
     if(popover.type==ZX_VOID) zx_error("popoverOpen requires popover=manual");

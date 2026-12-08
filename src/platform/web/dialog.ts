@@ -5,7 +5,7 @@ export function dialogHost() {
   let savedOverflow:string | undefined;
   let scrollPosition:{x:number;y:number} | undefined;
   const style=document.createElement("style");
-  style.textContent="dialog::backdrop{background:rgb(0 0 0 / 32%)}";
+  style.textContent=":where(dialog)::backdrop{background:rgb(0 0 0 / 32%)} :where(dialog:modal){position:fixed;inset:0;margin:auto;max-width:calc(100vw - 32px);max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box}";
   document.head.append(style);
   document.addEventListener("keydown",event=>{
     const dialog=opened.at(-1);
@@ -34,11 +34,6 @@ export function dialogHost() {
       savedOverflow=document.documentElement.style.overflow;document.documentElement.style.overflow="hidden";
     } else if(!opened.length && savedOverflow!==undefined) {
       document.documentElement.style.overflow=savedOverflow;savedOverflow=undefined;
-    }
-    for(const dialog of opened) {
-      dialog.style.position="fixed";dialog.style.inset="0";dialog.style.margin="auto";
-      dialog.style.maxWidth="calc(100vw - 32px)";dialog.style.maxHeight="calc(100dvh - 32px)";
-      dialog.style.overflow="auto";dialog.style.boxSizing="border-box";
     }
     if((entering || leaving) && scrollPosition) window.scrollTo(scrollPosition.x,scrollPosition.y);
     if(leaving) scrollPosition=undefined;

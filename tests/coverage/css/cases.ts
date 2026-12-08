@@ -101,4 +101,13 @@ export const cases = [
   ["media-narrow", "atrules/@media", ".card{width:10px}@media (min-width:600px){.card{width:20px}}", {width:10}, "narrow"],
   ["media-conjunction", "atrules/@media", "@media (min-width:600px) and (max-height:800px){.card{width:20px}}", {width:20}, "sheet"],
   ["inline-custom-properties", "types/custom-property-name", "--tone:#123456;color:var(--tone)", {color:0x123456}],
+  ["backdrop-selector", "selectors/::backdrop", "dialog{background:#ffffff}dialog::backdrop{background:#123456}", {bg:0x123456}, "backdrop"],
+  ["backdrop-where-specificity", "selectors/::backdrop", ".card::backdrop{background:transparent}:where(dialog)::backdrop{background:#123456}", {bg:0x1000000}, "backdrop"],
+  ["backdrop-ancestor", "selectors/::backdrop", "main > dialog::backdrop{background:#123456}", {bg:0x123456}, "backdrop"],
+  ["backdrop-own-token", "selectors/::backdrop", "dialog::backdrop{--shade:#123456;background:var(--shade)}", {bg:0x123456}, "backdrop"],
+  ["backdrop-inheritance", "selectors/::backdrop", ".container{--shade:#ffffff;line-height:2;text-align:center}dialog::backdrop{background:var(--shade,#123456)}", {bg:0xffffff,line_height:2,text_align:1}, "backdrop"],
+  ["backdrop-origin-token", "selectors/::backdrop", "dialog{--shade:#123456;background:#abcdef}dialog::backdrop{background:var(--shade)}", {bg:0x123456}, "backdrop"],
+  ["backdrop-inline-origin", "selectors/::backdrop", "dialog::backdrop{background:var(--shade)}", {bg:0x654321}, "backdrop", "--shade:#654321;background:#abcdef"],
+  ["backdrop-root-token", "selectors/::backdrop", ":root{--shade:#123456}dialog::backdrop{background:var(--shade)}", {bg:0x123456}, "backdrop"],
+  ["backdrop-keeps-element-style", "selectors/::backdrop", ".card{background:#123456}.card::backdrop{background:#ffffff}", {bg:0x123456}, "sheet"],
 ] as const;

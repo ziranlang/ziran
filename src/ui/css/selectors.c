@@ -75,7 +75,7 @@ static int match_attribute(const CssNode *node,const char **cursor) {
     return 0;
 }
 static int match_compound(const CssNode *node,const Compound *c,int *spec) {
-    const char *q=c->text;int score=0;
+    const char *q=c->text;int score=0,pseudo=0;
     if(*q=='*') q++;
     else if(!delimiter(*q)) {
         const char *start=q;while(!delimiter(*q)) q++;
@@ -84,6 +84,11 @@ static int match_compound(const CssNode *node,const Compound *c,int *spec) {
         score++;
     }
     while(*q) {
+        if(q[0]==':' && q[1]==':') {
+            q+=2;
+            if(!node->pseudo_element || strcmp(q,node->pseudo_element)) return 0;
+            pseudo=1;score++;q+=strlen(q);continue;
+        }
         if(*q=='[') {q++;if(!match_attribute(node,&q)) return 0;score+=10;continue;}
         char type=*q++;const char *start=q;while(!delimiter(*q)) q++;
         size_t n=(size_t)(q-start);if(!n) return 0;
@@ -92,7 +97,8 @@ static int match_compound(const CssNode *node,const Compound *c,int *spec) {
             while(*q && depth) {if(*q=='(') depth++;else if(*q==')') depth--;if(depth) q++;}
             if(depth || (size_t)(q-args)>=CSS_MAX_SELECTOR) return 0;
             char choices[CSS_MAX_SELECTOR];memcpy(choices,args,(size_t)(q-args));choices[q-args]=0;q++;
-            if(!css_match(choices,node,NULL)) return 0;
+            CssNode origin=*node;origin.pseudo_element=NULL;
+            if(!css_match(choices,&origin,NULL)) return 0;
             continue; /* :where() always has zero specificity. */
         }
         if(type==':') {
@@ -108,6 +114,7 @@ static int match_compound(const CssNode *node,const Compound *c,int *spec) {
             score+=100;
         } else return 0;
     }
+    if(!!node->pseudo_element!=pseudo) return 0;
     if(spec) *spec=score;
     return 1;
 }

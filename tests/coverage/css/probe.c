@@ -17,7 +17,7 @@ int main(int argc, char **argv) {
     Style style = {0};
     if (!strcmp(argv[1], "inline")) css_apply_inline(argv[2], &style);
     else {
-        Style parent_style={0};
+        Style parent_style={0},origin_style={0};
         CssNode parent = {.tag="main", .id="parent", .classes="container"};
         unsigned state=0;
         if(!strcmp(argv[1],"hover")) state=CSS_ENABLED|CSS_HOVER;
@@ -25,10 +25,13 @@ int main(int argc, char **argv) {
         if(!strcmp(argv[1],"focused")) state=CSS_ENABLED|CSS_FOCUS|CSS_FOCUS_VISIBLE;
         if(!strcmp(argv[1],"disabled")) state=CSS_DISABLED|CSS_HOVER;
         if(!strcmp(argv[1],"within")) parent.state=CSS_FOCUS_WITHIN;
-        const CssNode node = {.tag="div", .id="target", .classes="card selected", .parent=&parent,.state=state,.inline_style=argc==4?argv[3]:NULL};
+        int backdrop=!strcmp(argv[1],"backdrop");
+        CssNode node = {.tag=backdrop?"dialog":"div", .id="target", .classes="card selected", .parent=&parent,.state=state,
+            .inline_style=argc==4?argv[3]:NULL};
         css_add_text(argv[2]);
         css_viewport(!strcmp(argv[1],"narrow")?360:1000,760);
         css_compute(&parent,&parent_style);parent.computed=&parent_style;
+        if(backdrop) {css_compute(&node,&origin_style);node.computed=&origin_style;node.pseudo_element="backdrop";}
         css_compute(&node, &style);
     }
     printf("{\"flags\":%u,\"width\":%d,\"height\":%d,\"width_mode\":%u,"

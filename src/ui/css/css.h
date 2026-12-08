@@ -12,6 +12,8 @@ typedef struct CssNode {
     const struct CssNode *parent;
     unsigned state;
     const char *inline_style;
+    /* Pseudo style request; other fields, including computed, describe its origin. */
+    const char *pseudo_element;
     const Style *computed;
     const CssAttribute *attributes;
     size_t attribute_count;

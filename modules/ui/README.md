@@ -61,6 +61,25 @@ only the active modal subtree. The browser uses the HTML dialog top layer.
 The underlying intrinsic is `<dialog open={...} onCancel={...}>`; handlers take
 no arguments, and the application owns the open state.
 
+`Spotlight` in `ui/spotlight` composes that modal with a measured anchor, four
+SVG scrim bands and a translated panel. Give it a string `id` and bindings for `open`, `anchor`,
+`label`, `text`, `progress`, `previousLabel`, `nextLabel`, `closeLabel` and
+`hasPrevious`, plus `onPrevious`, `onNext` and `onClose` actions. The caller owns step and persistence.
+Outside presses are consumed; Escape closes, Left goes back and Right/Enter
+advances. The next button receives initial focus. This component imports the
+optional scroll provider to reveal an offscreen anchor. It schedules a bounded
+frame request while revealing, then stops; there is no idle polling.
+`spotlight-layout` contains the host-independent focus and panel geometry.
+
+Author CSS can set a dialog's `::backdrop` background to a solid color or
+`transparent` in the native host. The browser uses its CSS top layer. Native
+backdrop selectors participate in specificity, variables and media rules, with
+separate computed-style cache entries. They inherit custom properties and the
+supported inherited styles from their originating dialog; its inline declarations
+do not directly style the backdrop. Other pseudo-elements and the full range
+of backdrop paint properties remain unsupported. See the
+[current inheritance behavior](https://developer.chrome.com/blog/css-backdrop-inheritance).
+
 Native `onKeyDown` handlers bubble from the focused element through its ancestors,
 stopping when a handler returns true, like the browser host. Without a focused
 element, the native root handler can receive the key. Escape dismisses an open

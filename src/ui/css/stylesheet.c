@@ -159,6 +159,11 @@ static Rule *add_rule(CP *p, const char *selector) {
             if(*q=='[') brackets++;else if(*q==']') brackets--;
             if(brackets) continue;
             if (*q == ':') {
+                if(q[1]==':') {
+                    if(strncmp(q+2,"backdrop",8) || (isalnum((unsigned char)q[10]) || q[10]=='-'))
+                        css_die(p,"unsupported pseudo-element in '%s'",s);
+                    q+=9;continue;
+                }
                 const char *name=q+1,*end=name;
                 while(isalnum((unsigned char)*end) || *end=='-') end++;
                 if(!css_pseudo(name,(size_t)(end-name)) && !((end-name)==4 && !strncmp(name,"root",4)) && !((end-name)==5 && !strncmp(name,"where",5)))
@@ -407,7 +412,7 @@ static void node_variables(const CssNode *node) {
     Match matches[CSS_MAX_MATCH];int count=matching(node,matches);
     for(int important=0;important<=1;important++) {
         for(int i=0;i<count;i++) variables(rules[matches[i].rule].decls,important);
-        variables(node->inline_style,important);
+        if(!node->pseudo_element) variables(node->inline_style,important);
     }
 }
 static void scoped_variables(const CssNode *node) {
@@ -420,11 +425,15 @@ static void scoped_variables(const CssNode *node) {
 }
 void css_compute(const CssNode *node,Style *style) {
     if(css_cache_get(node,style)) return;
-    collect_vars();scoped_variables(node);
+    collect_vars();
+    if(node->pseudo_element) {
+        CssNode origin=*node;origin.pseudo_element=NULL;
+        scoped_variables(&origin);node_variables(node);
+    } else scoped_variables(node);
     memset(style,0,sizeof *style);
     style->pointer_events=2;
-    if(node->parent && node->parent->computed) {
-        const Style *parent=node->parent->computed;
+    const Style *parent=node->pseudo_element?node->computed:node->parent?node->parent->computed:NULL;
+    if(parent) {
         style->flags=parent->flags&(STYLE_LINE_HEIGHT|STYLE_LETTER_SPACING|STYLE_TEXT_ALIGN);
         style->line_height=parent->line_height;style->line_height_relative=parent->line_height_relative;
         style->letter_spacing=parent->letter_spacing;style->text_align=parent->text_align;
@@ -432,10 +441,10 @@ void css_compute(const CssNode *node,Style *style) {
     Match matches[CSS_MAX_MATCH];int count=matching(node,matches);
     for(int important=0;important<=1;important++) {
         for(int i=0;i<count;i++) css_declarations(rules[matches[i].rule].decls,style,rules[matches[i].rule].selector,important);
-        if(node->inline_style) css_declarations(node->inline_style,style,"inline style",important);
+        if(!node->pseudo_element && node->inline_style) css_declarations(node->inline_style,style,"inline style",important);
     }
     if(style->pointer_events==2)
-        style->pointer_events=node->parent && node->parent->computed?node->parent->computed->pointer_events:0;
+        style->pointer_events=parent?parent->pointer_events:0;
     css_cache_put(style);
 }
 

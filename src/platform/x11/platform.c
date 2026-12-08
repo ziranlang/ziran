@@ -477,7 +477,10 @@ platform_redraw(const App *a)
         AppPaint command = a->paint[at];
         int i = command.index;
         if (command.kind == PaintBackdrop) {
-            XRenderColor color={0,0,0,(unsigned short)(i*257)};
+            unsigned int paint=(unsigned int)i,alpha=(paint&255)*257;
+            XRenderColor color={(unsigned short)(((paint>>24)&255)*alpha/255),
+                (unsigned short)(((paint>>16)&255)*alpha/255),
+                (unsigned short)(((paint>>8)&255)*alpha/255),(unsigned short)alpha};
             XRenderFillRectangle(x11.d,PictOpOver,XftDrawPicture(x11.draw),&color,0,0,a->w,a->h);
         }
         else if (command.kind == PaintRect) {

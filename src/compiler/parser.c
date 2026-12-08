@@ -474,9 +474,13 @@ Node *parse_statement(Parser *p) {
       parse_semicolon(p);
       return n;
     }
+    Lexer export_look = *l;
+    lex_next(&export_look);
+    int type_only = token_is(l, "type") && token_is(&export_look, "{");
+    if (type_only) lex_next(l);
     if (token_take(l, "{")) {
       n->kind = N_EXPORT;
-      n->flags = F_EXPORT;
+      n->flags = F_EXPORT | (type_only ? F_TYPE_ONLY : 0);
       Node *tail = NULL;
       while (!token_take(l, "}")) {
         Node *name = make(p, N_NAME);
@@ -487,8 +491,14 @@ Node *parse_statement(Parser *p) {
         if (!token_is(l, "}"))
           token_expect(l, ",");
       }
-      if (token_is(l, "from"))
-        source_error(l->source, n->start, "re-exports are unsupported");
+      if (token_take(l, "from")) {
+        if (!type_only)
+          source_error(l->source, n->start, "value re-exports are unsupported");
+        if (l->token.kind != TOK_STRING)
+          source_error(l->source, l->token.start, "expected module string");
+        n->text = l->token.text;
+        lex_next(l);
+      }
       parse_semicolon(p);
       return n;
     }

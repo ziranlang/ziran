@@ -145,8 +145,21 @@ int layout_button(Bundle *b, int idx, const LayoutBox *box) {
     label = layout_format_node(b, n);
     b->linepool[b->nlines++] = label;
     tw = text_font_width((TextFont){font,size,weight,italic,st->letter_spacing},label);
-    bh = layout_limit_height(st,fixed_h ? fixed_h : layout_line_height(st,size,font,weight,italic)+pt+pb);
-    bwidth = layout_limit_width(st,(st->flags & STYLE_WIDTH) ? bw : tw + pl + pr,avail);
+    int natural = tw + pl + pr;
+    if (natural > avail) natural = avail;
+    bwidth = layout_limit_width(st,(st->flags & STYLE_WIDTH) ? bw : natural,avail);
+    int visual_children = 0;
+    for (int i = 0; i < n->nkids; i++)
+        if (layout_node_visible(b, n->kids[i]) && layout_node_kind(b,&b->node[n->kids[i]]) != ELEM_INLINE)
+            visual_children++;
+    int content_width = bwidth - pl - pr;
+    if (content_width < 1) content_width = 1;
+    int wrapped = !visual_children && (tw > content_width || strchr(label,'\n'));
+    int line_height = layout_line_height(st,size,font,weight,italic);
+    TextLayout text = {0};
+    if (wrapped) text_layout_init(&text,label,content_width,1,(TextFont){font,size,weight,italic,st->letter_spacing});
+    int text_height = line_height * (wrapped ? (int)text.count : 1);
+    bh = layout_limit_height(st,fixed_h ? fixed_h : text_height+pt+pb);
     n->x = bx;
     n->y = by;
     n->w = bwidth;
@@ -161,10 +174,23 @@ int layout_button(Bundle *b, int idx, const LayoutBox *box) {
     b->scene.button[b->scene.nbutton - 1].foreground = color;
     b->scene.button[b->scene.nbutton - 1].letter_spacing=st->letter_spacing;
     b->scene.button[b->scene.nbutton - 1].shadows=st->shadows;
-    int visual_children = 0;
-    for (int i = 0; i < n->nkids; i++)
-        if (layout_node_visible(b, n->kids[i]) && layout_node_kind(b,&b->node[n->kids[i]]) != ELEM_INLINE)
-            visual_children++;
+    if (wrapped) {
+        b->scene.button[b->scene.nbutton - 1].label = NULL;
+        int align = (st->flags & STYLE_TEXT_ALIGN) ? st->text_align : 1;
+        int y = by + pt + (bh-pt-pb-text_height)/2 + (line_height-platform_text_height(font,size,weight,italic))/2;
+        for (size_t i = 0; i < text.count; i++) {
+            TextLine line = text.lines[i];
+            int spare = content_width-text_layout_width(&text,line.start,line.end);
+            int x = bx+pl+(align==1 ? spare/2 : align==2 ? spare : 0);
+            layout_append_line(b,x,y+(int)i*line_height,size,font,weight,italic,color,label+line.start,(int)(line.end-line.start));
+            AppText *paint = &b->scene.text[b->scene.ntext-1];
+            paint->letter_spacing=st->letter_spacing;
+            paint->clip_x=bx+pl;paint->clip_y=by+pt;
+            paint->clip_w=content_width;paint->clip_h=bh-pt-pb;
+            if (paint->clip_h<1) paint->clip_h=1;
+        }
+        text_layout_dispose(&text);
+    }
     if (visual_children) {
         b->scene.button[b->scene.nbutton - 1].label = NULL;
         if ((st->flags & STYLE_DISPLAY) && st->display == STYLE_DISPLAY_FLEX && st->direction != FLEX_COLUMN)

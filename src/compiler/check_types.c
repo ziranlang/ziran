@@ -109,7 +109,11 @@ int check_assignable(Type *from, Type *to, unsigned depth) {
           return 0;
         continue;
       }
-      if (!check_assignable(value, p->type, depth + 1))
+      // Optional properties accept an explicitly supplied undefined value
+      // under the frontend's strict (non-exact-optional) TypeScript rules.
+      Type absent = {.kind = ZX_VOID}, optional = {
+          .kind = TYPE_UNION, .element = p->type, .result = &absent};
+      if (!check_assignable(value, p->optional ? &optional : p->type, depth + 1))
         return 0;
     }
     if (to->element) {

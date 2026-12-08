@@ -28,6 +28,8 @@ are available for reuse through the ZX image and the C embedding API.
   type-only dependency. Cycles between source type declarations are allowed.
 - `const`, `let`, typed parameters, return types, interfaces, aliases and
   destructured parameters/bindings. Types are checked before code generation.
+  Optional properties accept explicit `undefined` under the frontend's strict
+  non-exact-optional rules, while other supplied values retain their field type.
 - Indexed property types such as `Records["habits"][number]`, optional fields,
   unions of literal property names, and numeric tuple indices. This is a subset
   of TypeScript indexed access; mapped and conditional types remain unsupported.

@@ -1,5 +1,7 @@
 #include "internal.h"
 #include "../labels.h"
+#include <limits.h>
+#include <stdlib.h>
 #include <string.h>
 
 void layout_paint(Bundle *b, int kind, int index) {
@@ -99,7 +101,14 @@ LayoutMark layout_scene_mark(const Bundle *b) {
     m.button = b->scene.nbutton;
     m.image = b->scene.nimage;
     m.paint = b->scene.npaint;
+    m.lines = b->nlines;
     return m;
+}
+
+void layout_scene_restore(Bundle *b,LayoutMark mark) {
+    while(b->nlines>mark.lines) free(b->linepool[--b->nlines]);
+    b->scene.ntext=mark.text;b->scene.nrect=mark.rect;
+    b->scene.nbutton=mark.button;b->scene.nimage=mark.image;b->scene.npaint=mark.paint;
 }
 
 void layout_scene_shift(Bundle *b, LayoutMark from, LayoutMark to, int dx, int dy) {
@@ -153,6 +162,8 @@ void layout_clip_contents(Bundle *b,int index,int first_paint) {
     AppClip clip={n->x+border,n->y+border,n->w-2*border,n->h-2*border};
     if(clip.w<0) clip.w=0;
     if(clip.h<0) clip.h=0;
+    if(s->overflow_x==OVERFLOW_VISIBLE) {clip.x=INT_MIN/4;clip.w=INT_MAX/2;}
+    if(s->overflow_y==OVERFLOW_VISIBLE) {clip.y=INT_MIN/4;clip.h=INT_MAX/2;}
     for(int i=first_paint;i<b->scene.npaint;i++) {
         AppPaint *p=&b->scene.paint[i];
         p->clip=p->clipped?app_clip_intersect(p->clip,clip):clip;p->clipped=1;

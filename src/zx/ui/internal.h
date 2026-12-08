@@ -17,6 +17,7 @@
 #include "../../ui/popover.h"
 #include "../../ui/pointer.h"
 #include "../../ui/tree.h"
+#include "../../ui/scroll.h"
 
 typedef struct {
   Bundle *bundle;
@@ -36,6 +37,7 @@ typedef struct {
   DialogState dialogs;
   PopoverState popovers;
   UiPointer pointer;
+  UiScroll scrolling;
   const char *pointer_type;
 
   int scroll_y, scroll_max, viewport_w, viewport_h, reveal_focus;
@@ -78,6 +80,7 @@ void zx_ui_select_commit(int option);
 int zx_ui_choice_activate(Node *node);
 void zx_ui_range_publish(Node *node,double value,int input,int change);
 int zx_ui_wheel(int pixels);
+void zx_ui_scroll_focus(int pixels);
 void zx_ui_popover_outside(int x,int y);
 
 #endif

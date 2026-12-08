@@ -36,6 +36,18 @@ Large empty spaces are split into ordinary small blocks so the native scene's
 16-bit style dimensions do not limit the document's total height. Normal host
 scene limits still apply to the visible rows and spacer blocks.
 
+Ordinary containers can use `overflow:auto` or `overflow:scroll`, including
+independent `overflow-x` and `overflow-y`. Constrained column flex layouts
+distribute height between their children; use `min-height:0` on the shrinking
+body and `flex-shrink:0` on headers and actions. The native host clips both
+paint and pointer input, reveals focused controls through nested scroll areas,
+and chains wheel input to an ancestor when an inner area reaches its limit.
+Page Up/Down follows keyboard focus; Shift+wheel scrolls horizontally. Android
+touch scrolling carries both axes. `hidden` allows focus reveal without wheel
+scrolling; `clip` only clips. Give repeated scroll areas stable TSX keys so their
+offsets follow the same elements during reordering. Removing an area releases
+its offset. This state belongs to the optional UI host.
+
 `gridRows(items, columns)` groups numbered choices into rows, preserving order.
 Pass a positive integer column count. It has no host dependency and is shared
 by the Habits color, habit-icon and reward-icon pickers.
@@ -60,6 +72,22 @@ viewport. Nested dialogs return to their parent. Native accessibility exposes
 only the active modal subtree. The browser uses the HTML dialog top layer.
 The underlying intrinsic is `<dialog open={...} onCancel={...}>`; handlers take
 no arguments, and the application owns the open state.
+
+For a dialog with fixed headings and actions, opt into `scrollable` and place
+the long content in `DialogBody`. `DialogActions` lays out equal-width buttons:
+
+```tsx
+<Dialog id="edit" scrollable open={()=>editing.value} label={()=>"Edit"}
+  width={()=>360} onCancel={cancel}>
+  <h2>Edit</h2>
+  <DialogBody><Fields/></DialogBody>
+  <DialogActions><button onClick={cancel}>Cancel</button><button onClick={save}>Save</button></DialogActions>
+</Dialog>
+```
+
+These components come from `ui/dialog`. The dialog uses the viewport's height
+with a 16-pixel outer margin; its body scrolls while its other direct children
+stay visible. They use ordinary CSS and the same markup in both hosts.
 
 `Spotlight` in `ui/spotlight` composes that modal with a measured anchor, four
 SVG scrim bands and a translated panel. Give it a string `id` and bindings for `open`, `anchor`,

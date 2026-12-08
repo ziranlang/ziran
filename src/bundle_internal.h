@@ -44,6 +44,9 @@ typedef struct {
     int value_slot;
     int nkids;
     int kids[BUNDLE_MAX_KIDS];
+    int parent;
+    char *key;
+    struct ScrollBox *scroll;
     int x, y, w, h;
     int clipped;
     AppClip clip;

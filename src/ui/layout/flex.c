@@ -69,7 +69,7 @@ int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by,
         n->x = bx;
         n->y = by;
         n->w = bw;
-        n->h = fixed_h ? fixed_h : st->padding[0] + st->padding[2];
+        n->h = fixed_h>=0 ? fixed_h : st->padding[0] + st->padding[2];
         return by + n->h;
     }
 
@@ -156,72 +156,6 @@ int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by,
     n->x = bx;
     n->y = by;
     n->w = bw;
-    n->h = fixed_h ? fixed_h : maxh + st->padding[0] + st->padding[2];
-    return by + n->h;
-}
-
-int layout_flex_column(Bundle *b, Node *n, Style *st, int bx, int by,
-                       int bw, int cw, int cy, unsigned long color, int size,
-                       int font, int weight, int italic, int fixed_h) {
-    int kids[BUNDLE_MAX_KIDS];
-    int nk = 0;
-    int gap = (st->flags & STYLE_GAP) ? st->gap : 0;
-    int widths[BUNDLE_MAX_KIDS];
-    LayoutMark marks[BUNDLE_MAX_KIDS];
-    LayoutMark ends[BUNDLE_MAX_KIDS];
-    int ycur = 0;
-    int align = (st->flags & STYLE_ALIGN) ? st->align : ALIGN_START;
-    int justify = (st->flags & STYLE_JUSTIFY) ? st->justify : JUSTIFY_START;
-
-    for (int i = 0; i < n->nkids; i++)
-        if (layout_node_visible(b, n->kids[i])) kids[nk++] = n->kids[i];
-
-    for (int i = 0; i < nk; i++) {
-        int bottom;
-        marks[i] = layout_scene_mark(b);
-        if (i) ycur += gap;
-        bottom = layout_node(b, kids[i], bx + st->padding[3], cy + ycur,
-                             cw, color, size, font, weight, italic);
-        widths[i] = b->node[kids[i]].w;
-        ends[i] = layout_scene_mark(b);
-        ycur = bottom - cy;
-    }
-    for (int i = 0; i < nk; i++) {
-        int dx = 0;
-        int orig = b->node[kids[i]].x - (bx + st->padding[3]);
-        if (align == ALIGN_CENTER) dx = (cw - widths[i]) / 2 - orig;
-        else if (align == ALIGN_END) dx = cw - widths[i] - orig;
-        if (dx) {
-            layout_scene_shift(b, marks[i], ends[i], dx, 0);
-            layout_shift_nodes(b, kids[i], dx, 0);
-        }
-    }
-    if (fixed_h && justify != JUSTIFY_START) {
-        int inner = fixed_h - st->padding[0] - st->padding[2];
-        int extra = inner - ycur;
-        if (extra > 0) {
-            int base = 0;
-            int step = 0;
-            if (justify == JUSTIFY_CENTER) base = extra / 2;
-            else if (justify == JUSTIFY_END) base = extra;
-            else if (justify == JUSTIFY_SPACE_BETWEEN && nk > 1) step = extra / (nk - 1);
-            else if (justify == JUSTIFY_SPACE_AROUND) {
-                step = extra / nk;
-                base = step / 2;
-            }
-            for (int i = 0; i < nk; i++) {
-                int dy = base + step * i;
-                if (dy) {
-                    layout_scene_shift(b, marks[i], ends[i], 0, dy);
-                    layout_shift_nodes(b, kids[i], 0, dy);
-                }
-            }
-        }
-    }
-
-    n->x = bx;
-    n->y = by;
-    n->w = bw;
-    n->h = fixed_h ? fixed_h : ycur + st->padding[0] + st->padding[2];
+    n->h = fixed_h>=0 ? fixed_h : maxh + st->padding[0] + st->padding[2];
     return by + n->h;
 }

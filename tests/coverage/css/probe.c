@@ -35,11 +35,11 @@ int main(int argc, char **argv) {
         css_compute(&node, &style);
     }
     printf("{\"flags\":%u,\"width\":%d,\"height\":%d,\"width_mode\":%u,"
-           "\"height_mode\":%u,\"overflow\":%u,\"margin\":[%d,%d,%d,%d],\"padding\":[%d,%d,%d,%d],"
+           "\"height_mode\":%u,\"overflow_x\":%u,\"overflow_y\":%u,\"margin\":[%d,%d,%d,%d],\"padding\":[%d,%d,%d,%d],"
            "\"bg\":%lu,\"color\":%lu,\"size\":%u,\"weight\":%u,\"italic\":%u,"
            "\"display\":%u,\"direction\":%u,\"justify\":%u,\"align\":%u,\"gap\":%d,"
            "\"grow\":%g,\"radius\":%u,\"border\":%u,\"border_color\":%lu,\"min_width\":%d,\"max_width\":%d,\"shrink\":%g,\"cursor\":%u,\"outline\":%d,\"outline_offset\":%d,\"outline_color\":%lu,\"line_height\":%g,\"line_height_relative\":%u,\"letter_spacing\":%g,\"text_align\":%u,\"min_height\":%d,\"max_height\":%d,\"shadows\":%u,\"shadow_color\":%u,\"accent\":%lu}\n",
-           style.flags,style.width,style.height,style.width_mode,style.height_mode,style.overflow,
+           style.flags,style.width,style.height,style.width_mode,style.height_mode,style.overflow_x,style.overflow_y,
            style.margin[0],style.margin[1],style.margin[2],style.margin[3],
            style.padding[0],style.padding[1],style.padding[2],style.padding[3],
            style.bg,style.color,style.size,style.weight,style.italic,style.display,

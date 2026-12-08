@@ -1,0 +1,94 @@
+#include "internal.h"
+#include <limits.h>
+#include <math.h>
+#include <stdlib.h>
+
+/* Freeze items at their min/max sizes, then redistribute the remaining space.
+ * Scroll containers have a zero automatic minimum; ordinary content keeps its
+ * natural minimum unless the stylesheet explicitly sets min-height. */
+static void distribute(Bundle *b,const int *kids,int count,int available,int *heights) {
+    int minimum[BUNDLE_MAX_KIDS],maximum[BUNDLE_MAX_KIDS],frozen[BUNDLE_MAX_KIDS]={0};
+    double weights[BUNDLE_MAX_KIDS],factors[BUNDLE_MAX_KIDS];int remaining=available;
+    for(int i=0;i<count;i++) remaining-=heights[i];
+    int grow=remaining>0,initial=remaining;
+    for(int i=0;i<count;i++) {
+        Node *n=&b->node[kids[i]];Style *s=&b->style[n->style_id];
+        int dm,dp,ds;layout_elem_defaults(n->tag,&dm,&dp,&ds);
+        int padding=(s->flags&STYLE_PADDING)?s->padding[0]+s->padding[2]:dp*2;
+        minimum[i]=(s->flags&STYLE_MIN_HEIGHT)?s->min_height:
+            (s->overflow_x>=OVERFLOW_HIDDEN || s->overflow_y>=OVERFLOW_HIDDEN)?0:heights[i];
+        if(minimum[i]<padding) minimum[i]=padding;
+        maximum[i]=(s->flags&STYLE_MAX_HEIGHT)?s->max_height:INT_MAX;
+        if(maximum[i]<minimum[i]) maximum[i]=minimum[i];
+        factors[i]=grow?((s->flags&STYLE_GROW)?s->grow:0):((s->flags&STYLE_SHRINK)?s->shrink:1);
+        weights[i]=grow?factors[i]:heights[i]*factors[i];
+    }
+    for(int iteration=0;remaining && iteration<count;iteration++) {
+        double total=0,factor_total=0;
+        for(int i=0;i<count;i++) if(!frozen[i]) {total+=weights[i];factor_total+=factors[i];}
+        if(!total) break;
+        double cumulative=0;int previous=0,space=remaining,limited=0;
+        if(factor_total<1 && fabs(initial*factor_total)<abs(space)) space=(int)round(initial*factor_total);
+        if(!space) break;
+        for(int i=0;i<count;i++) if(!frozen[i] && weights[i]>0) {
+            cumulative+=space*weights[i]/total;
+            int assigned=(int)round(cumulative),next=heights[i]+assigned-previous;previous=assigned;
+            if(next<minimum[i]) {next=minimum[i];frozen[i]=1;limited=1;}
+            if(next>maximum[i]) {next=maximum[i];frozen[i]=1;limited=1;}
+            remaining-=next-heights[i];heights[i]=next;
+        }
+        if(!limited) break;
+    }
+}
+
+int layout_flex_column(Bundle *b,Node *n,Style *st,int bx,int by,int bw,int cw,int cy,
+                       unsigned long color,int size,int font,int weight,int italic,int fixed_h) {
+    int kids[BUNDLE_MAX_KIDS],heights[BUNDLE_MAX_KIDS],margins[BUNDLE_MAX_KIDS],widths[BUNDLE_MAX_KIDS];
+    LayoutMark marks[BUNDLE_MAX_KIDS],ends[BUNDLE_MAX_KIDS],start=layout_scene_mark(b);
+    int count=0,gap=(st->flags&STYLE_GAP)?st->gap:0,ycur=0,margin_sum=0;
+    int align=(st->flags&STYLE_ALIGN)?st->align:ALIGN_START;
+    int justify=(st->flags&STYLE_JUSTIFY)?st->justify:JUSTIFY_START;
+    for(int i=0;i<n->nkids;i++) if(layout_node_visible(b,n->kids[i])) kids[count++]=n->kids[i];
+    for(int i=0;i<count;i++) {
+        Node *child=&b->node[kids[i]];Style *cs=&b->style[child->style_id];
+        int dm,dp,ds;layout_elem_defaults(child->tag,&dm,&dp,&ds);
+        margins[i]=(cs->flags&STYLE_MARGIN)?cs->margin[0]+cs->margin[2]:dm*2;
+        margin_sum+=margins[i];
+        if(i) ycur+=gap;
+        marks[i]=layout_scene_mark(b);
+        ycur=layout_node(b,kids[i],bx+st->padding[3],cy+ycur,cw,color,size,font,weight,italic)-cy;
+        ends[i]=layout_scene_mark(b);heights[i]=child->h;widths[i]=child->w;
+    }
+    int padding=st->padding[0]+st->padding[2];
+    int height=layout_limit_height(st,fixed_h>=0?fixed_h:ycur+padding);
+    int available=height-padding-margin_sum-(count>1?gap*(count-1):0);
+    int sizes[BUNDLE_MAX_KIDS],changed=0;
+    for(int i=0;i<count;i++) sizes[i]=heights[i];
+    distribute(b,kids,count,available,sizes);
+    for(int i=0;i<count;i++) changed|=sizes[i]!=heights[i];
+    if(changed) {
+        layout_scene_restore(b,start);ycur=0;
+        for(int i=0;i<count;i++) {
+            Style *cs=&b->style[b->node[kids[i]].style_id],saved=*cs;
+            cs->flags|=STYLE_HEIGHT;cs->height_mode=STYLE_PX;cs->height=sizes[i];
+            layout_clear_clips(b,kids[i]);
+            if(i) ycur+=gap;
+            marks[i]=layout_scene_mark(b);
+            ycur=layout_node(b,kids[i],bx+st->padding[3],cy+ycur,cw,color,size,font,weight,italic)-cy;
+            ends[i]=layout_scene_mark(b);widths[i]=b->node[kids[i]].w;*cs=saved;
+        }
+    }
+    int extra=height-padding-ycur;if(extra<0) extra=0;
+    int base=justify==JUSTIFY_CENTER?extra/2:justify==JUSTIFY_END?extra:
+        justify==JUSTIFY_SPACE_AROUND && count?extra/count/2:0;
+    int step=justify==JUSTIFY_SPACE_BETWEEN && count>1?extra/(count-1):
+        justify==JUSTIFY_SPACE_AROUND && count?extra/count:0;
+    for(int i=0;i<count;i++) {
+        int origin=b->node[kids[i]].x-(bx+st->padding[3]);
+        int dx=align==ALIGN_CENTER?(cw-widths[i])/2-origin:align==ALIGN_END?cw-widths[i]-origin:0;
+        int dy=base+step*i;
+        if(dx || dy) {layout_scene_shift(b,marks[i],ends[i],dx,dy);layout_shift_nodes(b,kids[i],dx,dy);}
+    }
+    n->x=bx;n->y=by;n->w=bw;n->h=height;
+    return by+height;
+}

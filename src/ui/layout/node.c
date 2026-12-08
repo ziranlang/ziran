@@ -6,7 +6,7 @@
 
 static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
                 unsigned long inh_color, int inh_size, int inh_font,
-                int inh_weight, int inh_italic) {
+                int inh_weight, int inh_italic, LayoutContents *content) {
     Node *n = &b->node[idx];
     Style *st = &b->style[n->style_id];
     int dm, dp, ds;
@@ -14,6 +14,7 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
     int pt, pr, pb, pl;
     int size, kind, fixed_h;
     int font, weight, italic;
+    int has_height=(st->flags&STYLE_HEIGHT) && st->height_mode==STYLE_PX;
     unsigned long color;
     int bx, by, bw, cx, cy, cw;
     int bgrect = -1;
@@ -94,7 +95,7 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
         n->x = bx;
         n->y = by;
         n->w = bw;
-        n->h = fixed_h ? fixed_h : (cy2 - by + pb);
+        n->h = has_height ? fixed_h : (cy2 - by + pb);
         if (n->h < 0) n->h = 0;
         return by + n->h + mb;
     }
@@ -115,7 +116,7 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
         return by + 1 + mb;
     }
     if (kind == ELEM_SVG) {
-        n->x=bx;n->y=by;n->w=bw;n->h=fixed_h?fixed_h:150;
+        n->x=bx;n->y=by;n->w=bw;n->h=has_height?fixed_h:150;
         svg_layout(b,idx,bx,by,n->w,n->h,color);
         return by+n->h+mb;
     }
@@ -139,15 +140,17 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
 
     if(bgrect>=0) b->scene.rect[bgrect].shadows=st->shadows;
 
+    content->from=layout_scene_mark(b);
     if ((st->flags & STYLE_DISPLAY) && st->display == STYLE_DISPLAY_FLEX) {
         if (st->direction == FLEX_COLUMN)
             layout_flex_column(b, n, st, bx, by, bw, cw, cy, color, size, font,
-                        weight, italic, fixed_h);
+                        weight, italic, has_height?fixed_h:-1);
         else
             layout_flex_row(b, n, st, bx, by, bw, cw, cy, color, size, font,
-                     weight, italic, fixed_h);
+                     weight, italic, has_height?fixed_h:-1);
         n->h=layout_limit_height(st,n->h);
         if (bgrect >= 0) b->scene.rect[bgrect].h = n->h;
+        content->to=layout_scene_mark(b);
         layout_register_gestures(b, n);
         return by + n->h + mb;
     }
@@ -171,10 +174,11 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
         n->x = bx;
         n->y = by;
         n->w = bw;
-        n->h = fixed_h ? fixed_h : (maxbottom - by + pb);
+        n->h = has_height ? fixed_h : (maxbottom - by + pb);
         if (n->h < 0) n->h = 0;
         n->h=layout_limit_height(st,n->h);
         if (bgrect >= 0) b->scene.rect[bgrect].h = n->h;
+        content->to=layout_scene_mark(b);
         layout_register_gestures(b, n);
         return by + n->h + mb;
     }
@@ -193,10 +197,11 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
     n->x = bx;
     n->y = by;
     n->w = bw;
-    n->h = fixed_h ? fixed_h : (cy - by + pb);
+    n->h = has_height ? fixed_h : (cy - by + pb);
     n->h=layout_limit_height(st,n->h);
     if (n->h < 0) n->h = 0;
     if (bgrect >= 0) b->scene.rect[bgrect].h = n->h;
+    content->to=layout_scene_mark(b);
     layout_register_gestures(b, n);
     return by + n->h + mb;
 }
@@ -213,9 +218,11 @@ int layout_node(Bundle *b,int idx,int x,int y,int avail,unsigned long color,
         hit=b->scene.nbutton;
         layout_add_button(b,0,0,0,0,0,NULL,n->event,idx,9,0,0,0,0,0,0,0,0);
     }
-    int bottom=layout_node_inner(b,idx,x,y,avail,color,size,font,weight,italic);
+    LayoutContents content={layout_scene_mark(b),layout_scene_mark(b)};
+    int bottom=layout_node_inner(b,idx,x,y,avail,color,size,font,weight,italic,&content);
+    layout_scroll_contents(b,idx,content);
     Style *style=&b->style[n->style_id];
-    if(style->overflow==1 && layout_node_visible(b,idx)) {
+    if((style->overflow_x!=OVERFLOW_VISIBLE || style->overflow_y!=OVERFLOW_VISIBLE) && layout_node_visible(b,idx)) {
         /* An element's own background, border and shadow remain outside its
          * content clip. Descendant paint commands keep any narrower clip. */
         if(first_paint<b->scene.npaint && ((kind==ELEM_BUTTON && b->scene.paint[first_paint].kind==PaintButton) ||
@@ -246,6 +253,7 @@ void bundle_layout_all(Bundle *b) {
     memcpy(b->scene.fontstacks, b->fontstacks, sizeof b->scene.fontstacks);
     b->nlines = 0;
     a11y_layout_changed();
+    for(int i=0;i<b->nnode;i++) b->node[i].clipped=0;
     for (int i = 0; i < b->nrootkids; i++)
         y = layout_node(b, b->rootkids[i], 0, y, b->scene.w, 0xFFFFFF, 16,
                         0, 0, 0);

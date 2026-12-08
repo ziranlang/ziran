@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { serviceNames, type ZxProgram } from "../../src/zx/format.ts";
+import { readCService } from "./c-service.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -30,10 +31,37 @@ function serviceDirectory(name: string): string {
 }
 
 export function webServices(program: ZxProgram) {
-  return serviceNames(program).map((name) => {
+  return serviceNames(program).flatMap((name) => {
     const directory = serviceDirectory(name),
       manifest = path.join(directory, "service.json");
-    const descriptor = JSON.parse(fs.readFileSync(manifest, "utf8"));
+    let contents: string;
+    try {
+      contents = fs.readFileSync(manifest, "utf8");
+    } catch (error) {
+      if (error.code === "ENOENT") {
+        return [];
+      }
+      throw error;
+    }
+    const descriptor = JSON.parse(contents);
+    if (
+      descriptor === null ||
+      typeof descriptor !== "object" ||
+      Array.isArray(descriptor)
+    ) {
+      throw Error(`invalid service descriptor: ${manifest}`);
+    }
+    if (Object.hasOwn(descriptor, "c")) {
+      if (
+        ["prepare", "native", "android", "web", "ui"].some((key) =>
+          Object.hasOwn(descriptor, key)
+        )
+      ) {
+        throw Error(`invalid C service descriptor: ${manifest}`);
+      }
+      const c = readCService(descriptor.c, directory);
+      return [{ name, c, file: undefined, artifact: `service-${name}.wasm` }];
+    }
     if (typeof descriptor.web !== "string") {
       throw Error(`host service ${name} has no web provider`);
     }
@@ -41,6 +69,6 @@ export function webServices(program: ZxProgram) {
     if (!file.startsWith(directory + path.sep) || !fs.statSync(file).isFile()) {
       throw Error(`invalid service source: ${descriptor.web}`);
     }
-    return { name, file };
+    return [{ name, c: undefined, file, artifact: `service-${name}.js` }];
   });
 }

@@ -14,6 +14,14 @@ cleanly in C. Current TypeScript and TSX sources compile through this checkout's
 compiled module model. The repository currently implements a compiler, runtime
 and application SDK; the complete portable operating system remains the goal.
 
+C and TypeScript are first-class module source languages. A reusable systems
+or protocol core can expose a typed TypeScript interface compiled to ZX and
+select one maintained C implementation through the host service ABI. Linux
+and Android compile the C source into their native host. The browser builds
+the same source as a WebAssembly module and attaches it to its ZX runtime.
+This pipeline produces a ZX interface and a target-specific provider. Direct
+compilation from C source into portable ZX is a separate compiler milestone.
+
 A module contributes a capability to this system: computation, data, text,
 storage, cryptography, networking, UI, appearance or another reusable service.
 Modules should expose a clear interface, build without unrelated applications,

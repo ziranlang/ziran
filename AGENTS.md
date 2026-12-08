@@ -6,6 +6,10 @@
 - The long-term goal is a portable operating system inspired by Inferno and
   Limbo, using ZX images as the shared executable/module format. Read
   `docs/vision.md` when changing architecture or module boundaries.
+- C and TypeScript are first-class module sources. Keep portable systems and
+  protocol cores in shared C with typed interfaces for ZX applications. Build
+  that C source for Linux, Android and browser WebAssembly. Direct C-to-ZX
+  compilation is a separate compiler milestone.
 - Keep generic reusable functionality under `modules/`. Released Waozi products
   belong under `apps/waozi/{dew,entity,habits,lumi}`. Development examples belong
   under `examples/`. Preserve each independent repository's history.

@@ -14,8 +14,10 @@ deleted or overwritten blindly, and a failed publication leaves it intact.
 """
 
 import base64
+import http.client
 import json
 import os
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -24,6 +26,7 @@ import urllib.request
 DEFAULT_REGISTRY = "https://git.waozi.xyz"
 LATEST_BRANCH = "zx-packages"
 LATEST_FILE = "latest.json"
+TRANSIENT_HTTP_ERRORS = {408, 429, 500, 502, 503, 504, 520, 521, 522, 523, 524, 525, 526, 527}
 USER_AGENT = (
     "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko)"
     " Chrome/131.0 Safari/537.36"
@@ -33,9 +36,10 @@ USER_AGENT = (
 class RegistryError(Exception):
     """A registry request failed, or returned unexpected content."""
 
-    def __init__(self, message, status=None):
+    def __init__(self, message, status=None, retryable=False):
         super().__init__(message)
         self.status = status
+        self.retryable = retryable
 
 
 class Registry:
@@ -120,12 +124,19 @@ class Registry:
         try:
             return urllib.request.urlopen(request, timeout=self.timeout)
         except urllib.error.HTTPError as error:
+            error.close()
             raise RegistryError(
                 "%s failed: HTTP %s" % (request.full_url, error.code),
                 status=error.code,
-            )
+                retryable=error.code in TRANSIENT_HTTP_ERRORS,
+            ) from error
         except urllib.error.URLError as error:
-            raise RegistryError("%s failed: %s" % (request.full_url, error.reason))
+            raise RegistryError(
+                "%s failed: %s" % (request.full_url, error.reason),
+                retryable=isinstance(error.reason, (TimeoutError, ConnectionError)),
+            ) from error
+        except (TimeoutError, ConnectionError) as error:
+            raise RegistryError("%s failed: %s" % (request.full_url, error), retryable=True) from error
 
     def _request(self, method, path, data=None, headers=None):
         headers = dict(headers or {})
@@ -137,6 +148,20 @@ class Registry:
         for key, value in headers.items():
             request.add_header(key, value)
         return self._open(request)
+
+    def _read(self, path):
+        """Retry transient failures while reading the same URL."""
+        for attempt in range(3):
+            try:
+                with self._request("GET", path) as response:
+                    return response.read()
+            except RegistryError as error:
+                if not error.retryable or attempt == 2:
+                    raise
+            except (TimeoutError, ConnectionError, http.client.IncompleteRead) as error:
+                if attempt == 2:
+                    raise RegistryError("%s failed: %s" % (self.url + path, error)) from error
+            time.sleep(2 ** attempt)
 
     def _json_request(self, method, path, payload):
         headers = {"Content-Type": "application/json"}
@@ -153,8 +178,7 @@ class Registry:
         """Return the stored bytes, or None when the file does not exist."""
         path = self.version_path(owner, package, version, filename)
         try:
-            with self._request("GET", path) as response:
-                return response.read()
+            return self._read(path)
         except RegistryError as error:
             if error.status == 404:
                 return None
@@ -197,8 +221,7 @@ class Registry:
         """The recorded latest.json file, or None when it does not exist."""
         path = self.contents_path(owner, package) + "?ref=" + self.encode(LATEST_BRANCH)
         try:
-            with self._request("GET", path) as response:
-                record = json.loads(response.read().decode("utf-8"))
+            record = json.loads(self._read(path).decode("utf-8"))
         except RegistryError as error:
             if error.status == 404:
                 return None
@@ -221,8 +244,7 @@ class Registry:
     def _ensure_latest_branch(self, owner, package):
         """Create the pointer branch off master once; races are harmless."""
         try:
-            with self._request("GET", self.branch_path(owner, package)) as response:
-                response.read()
+            self._read(self.branch_path(owner, package))
             return
         except RegistryError as error:
             if error.status != 404:

@@ -1,0 +1,287 @@
+"""zx-package.json validation and package file collection.
+
+A ZX package manifest (zx-package.json) describes one generic module
+repository: its public TS/TSX entry images, its peer package dependencies,
+its C host provider files (optionally declared through service.json), and
+its UI assets.  Building, publishing and updating share this single
+validation so the commands can never disagree about a package.
+
+Manifest schema (format 1):
+
+    {
+      "format": 1,
+      "name": "ziran/text",
+      "description": "UTF-8 codecs and byte-length helpers",
+      "entries": {
+        "utf8": {"source": "utf8.ts", "kind": "library"}
+      },
+      "dependencies": {"ziran/bytes": "latest"},
+      "hosts": {"service": "service.json", "include": ["vendor.c"]},
+      "assets": ["theme.css"]
+    }
+
+Entries may be empty only when the package ships host providers or assets;
+a package must always contribute something.
+"""
+
+import glob
+import hashlib
+import json
+import os
+import posixpath
+import re
+import tarfile
+
+
+class PackageError(Exception):
+    """A package manifest or one of its referenced files is invalid."""
+
+
+NAME_RE = re.compile("^[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*$")
+ENTRY_RE = re.compile("^[A-Za-z0-9][A-Za-z0-9_-]*$")
+COMMIT_RE = re.compile("^[0-9a-f]{40}$")
+SHA256_RE = re.compile("^[0-9a-f]{64}$")
+
+# service.json keys the compiler understands.  Source-like keys are packed;
+# anything unknown fails the build instead of being skipped, and a module
+# can name such files explicitly in hosts.include.
+SERVICE_LIST_KEYS = ("sources", "java")
+
+
+def sha256_file(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for block in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def sha256_bytes(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def relative_path(root, text, what):
+    """Validate and normalize one package-relative path."""
+    if not isinstance(text, str) or not text:
+        raise PackageError("%s must be a relative path" % what)
+    if text.startswith("/") or chr(92) in text:
+        raise PackageError("%s must use relative slash paths: %s" % (what, text))
+    normal = posixpath.normpath(text)
+    if normal.startswith("..") or normal == ".":
+        raise PackageError("%s escapes the package: %s" % (what, text))
+    return normal
+
+
+def require_file(root, relpath, what):
+    if not os.path.isfile(os.path.join(root, relpath)):
+        raise PackageError("%s does not exist: %s" % (what, relpath))
+    return relpath
+
+
+def validate_package(root, package):
+    """Validate an already parsed manifest object against the checkout."""
+    if not isinstance(package, dict):
+        raise PackageError("zx-package.json must contain an object")
+    if package.get("format") != 1:
+        raise PackageError("unsupported zx-package.json format: %r" % package.get("format"))
+    name = package.get("name")
+    if not isinstance(name, str) or not NAME_RE.match(name):
+        raise PackageError("package name must be owner/package: %r" % (name,))
+
+    entries = package.get("entries", {})
+    if not isinstance(entries, dict):
+        raise PackageError("entries must be an object")
+    for key, spec in sorted(entries.items()):
+        if not ENTRY_RE.match(key):
+            raise PackageError("entry names use letters, digits, hyphen, underscore: %s" % key)
+        if not isinstance(spec, dict):
+            raise PackageError("entry %s must be an object" % key)
+        source = relative_path(root, spec.get("source"), "entry %s source" % key)
+        if not source.endswith((".ts", ".tsx")):
+            raise PackageError("entry %s source must be .ts or .tsx: %s" % (key, source))
+        require_file(root, source, "entry %s source" % key)
+        kind = spec.get("kind", "library")
+        if kind not in ("library", "app"):
+            raise PackageError("entry %s kind must be library or app" % key)
+
+    dependencies = package.get("dependencies", {})
+    if not isinstance(dependencies, dict):
+        raise PackageError("dependencies must be an object")
+    for dep, version in sorted(dependencies.items()):
+        if not NAME_RE.match(dep):
+            raise PackageError("dependency names must be owner/package: %s" % dep)
+        if version != "latest" and not (
+            isinstance(version, str) and COMMIT_RE.match(version)
+        ):
+            raise PackageError("dependency %s must be latest or a full commit" % dep)
+
+    hosts = package.get("hosts", {})
+    if not isinstance(hosts, dict):
+        raise PackageError("hosts must be an object")
+    service = hosts.get("service")
+    if service is not None:
+        service = relative_path(root, service, "hosts.service")
+        require_file(root, service, "hosts.service")
+    include = hosts.get("include", [])
+    if not isinstance(include, list):
+        raise PackageError("hosts.include must be a list")
+    for item in include:
+        relpath = relative_path(root, item, "hosts.include entry")
+        if not os.path.exists(os.path.join(root, relpath)):
+            raise PackageError("hosts.include entry does not exist: %s" % relpath)
+    unknown_hosts = set(hosts) - {"service", "include"}
+    if unknown_hosts:
+        raise PackageError("unknown hosts keys: %s" % ", ".join(sorted(unknown_hosts)))
+
+    assets = package.get("assets", [])
+    if not isinstance(assets, list):
+        raise PackageError("assets must be a list of paths or glob patterns")
+    for pattern in assets:
+        relative_path(root, pattern, "assets entry")
+
+    if not entries and not service and not include and not assets:
+        raise PackageError("package contributes nothing: add an entry, hosts or assets")
+
+
+def load_package(root):
+    """Load and fully validate the zx-package.json manifest at root."""
+    path = os.path.join(root, "zx-package.json")
+    if not os.path.isfile(path):
+        raise PackageError("no zx-package.json in %s" % root)
+    with open(path, "r", encoding="utf-8") as handle:
+        try:
+            package = json.load(handle)
+        except ValueError as error:
+            raise PackageError("zx-package.json is not valid JSON: %s" % error)
+    validate_package(root, package)
+    return package
+
+
+def service_referenced_files(root, service_path):
+    """Return provider files named by a service.json descriptor.
+
+    The compiler resolves providers from these paths, so packaging keeps
+    them byte-identical beside the images.  Unknown keys fail instead of
+    being skipped, so provider sources can never silently disappear.
+    """
+    files = [service_path]
+    with open(os.path.join(root, service_path), "r", encoding="utf-8") as handle:
+        try:
+            service = json.load(handle)
+        except ValueError as error:
+            raise PackageError("%s is not valid JSON: %s" % (service_path, error))
+    if not isinstance(service, dict):
+        raise PackageError("%s must contain an object" % service_path)
+
+    def add(value, what):
+        relpath = relative_path(root, value, "%s in %s" % (what, service_path))
+        require_file(root, relpath, "%s in %s" % (what, service_path))
+        files.append(relpath)
+
+    for key, value in sorted(service.items()):
+        if key == "prepare":
+            if not isinstance(value, str):
+                raise PackageError("%s prepare must be a function name" % service_path)
+        elif key in ("native", "android"):
+            if not isinstance(value, dict):
+                raise PackageError("%s %s must be an object" % (service_path, key))
+            for sub, items in sorted(value.items()):
+                if sub in SERVICE_LIST_KEYS:
+                    if not isinstance(items, list):
+                        raise PackageError(
+                            "%s %s.%s must be a list" % (service_path, key, sub)
+                        )
+                    for item in items:
+                        add(item, "%s.%s" % (key, sub))
+                elif sub == "packages":
+                    if not isinstance(items, list):
+                        raise PackageError(
+                            "%s %s.packages must be a list" % (service_path, key)
+                        )
+                elif sub == "permissions":
+                    if not isinstance(items, list):
+                        raise PackageError(
+                            "%s android.permissions must be a list" % service_path
+                        )
+                else:
+                    raise PackageError(
+                        "unknown %s key %r; list the file in hosts.include"
+                        % (key, sub)
+                    )
+        elif key == "web":
+            add(value, "web")
+        else:
+            raise PackageError(
+                "unknown service.json key %r; list the file in hosts.include" % key
+            )
+    return files
+
+
+def collect_files(root, package):
+    """Collect packaged host and asset files in deterministic order.
+
+    Returns (host_files, asset_files) as sorted relative-path lists with no
+    path in both groups.
+    """
+    hosts = package.get("hosts", {})
+    host_files = []
+    if hosts.get("service"):
+        host_files.extend(service_referenced_files(root, hosts["service"]))
+    for item in hosts.get("include", []):
+        relpath = posixpath.normpath(item)
+        path = os.path.join(root, relpath)
+        if os.path.isdir(path):
+            for base, _dirs, names in os.walk(path):
+                for name in sorted(names):
+                    full = os.path.join(base, name)
+                    host_files.append(os.path.relpath(full, root).replace(os.sep, "/"))
+        else:
+            host_files.append(relpath)
+
+    asset_files = []
+    for pattern in package.get("assets", []):
+        matches = sorted(glob.glob(os.path.join(root, pattern)))
+        if not matches:
+            raise PackageError("assets pattern matches nothing: %s" % pattern)
+        for match in matches:
+            if os.path.isdir(match):
+                raise PackageError(
+                    "assets patterns name files, not directories: %s" % pattern
+                )
+            asset_files.append(os.path.relpath(match, root).replace(os.sep, "/"))
+
+    def dedupe(paths):
+        unique = []
+        for path in paths:
+            if path not in unique:
+                require_file(root, path, "packaged file")
+                unique.append(path)
+        return sorted(unique)
+
+    host_files = dedupe(host_files)
+    asset_files = dedupe(asset_files)
+    overlap = sorted(set(host_files) & set(asset_files))
+    if overlap:
+        raise PackageError("files are both hosts and assets: %s" % ", ".join(overlap))
+    return host_files, asset_files
+
+
+def write_bundle_tar(root, paths, destination):
+    """Write a deterministic tar of paths (relative to root).
+
+    Members use repo-relative names, zeroed ownership and timestamps and
+    stable permission bits, so identical content always hashes identically.
+    """
+    with tarfile.open(destination, "w") as archive:
+        for relpath in sorted(paths):
+            source = os.path.join(root, relpath)
+            info = tarfile.TarInfo(relpath)
+            info.size = os.path.getsize(source)
+            info.mode = 0o755 if os.access(source, os.X_OK) else 0o644
+            info.mtime = 0
+            info.uid = 0
+            info.gid = 0
+            info.uname = ""
+            info.gname = ""
+            with open(source, "rb") as handle:
+                archive.addfile(info, handle)

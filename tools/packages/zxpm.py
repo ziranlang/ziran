@@ -1,0 +1,779 @@
+#!/usr/bin/env python3
+"""zxpm - build, publish and update Tao ZX packages.
+
+Every generic module repository carries a zx-package.json manifest and uses
+this tool for its whole lifecycle:
+
+  zxpm build    build every public TS/TSX entry image with the current
+                ./ziran compiler and stage immutable commit-addressed
+                artifacts plus a sha256 manifest under build/packages/
+  zxpm publish  upload the staged artifacts to the Gitea generic registry
+                under the full module commit, then move the latest pointer
+                only after every uploaded byte has been verified
+  zxpm update   fetch the latest published manifest, validate every hash and
+                the public API of each image, install the package atomically
+                into the SDK cache and record the exact resolution in a lock
+                file for reproducible installs
+  zxpm verify   re-check an installed package tree or a staged build
+  zxpm peers    resolve peer dependencies to exact commits (used by CI)
+
+See tools/packages/README.md for the full workflow.
+"""
+
+import argparse
+import io
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import manifest as pkg_manifest
+import registry as pkg_registry
+
+
+CORE_REPOSITORY = "ziran/tao"
+MANIFEST_NAME = "manifest.json"
+BUNDLE_NAME = "bundle.tar"
+DEFAULT_LOCK = "ziran-packages.lock"
+
+
+class CommandError(Exception):
+    """A command failed; the message is safe to show directly."""
+
+
+# ---- process helpers ----------------------------------------------------
+
+
+def run(arguments, cwd=None):
+    result = subprocess.run(
+        arguments, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE
+    )
+    if result.returncode != 0:
+        detail = result.stderr.decode("utf-8", "replace").strip()
+        if not detail:
+            detail = result.stdout.decode("utf-8", "replace").strip()
+        raise CommandError(
+            "%s failed (exit %d): %s"
+            % (" ".join(arguments[:2]), result.returncode, detail)
+        )
+    return result.stdout.decode("utf-8", "replace")
+
+
+def git(root, *arguments):
+    return run(["git", "-C", root] + list(arguments)).strip()
+
+
+def repository_commit(root):
+    try:
+        return git(root, "rev-parse", "HEAD")
+    except CommandError:
+        raise CommandError("%s is not inside a Git repository" % root)
+
+
+def repository_dirty(root):
+    """Whether tracked or untracked files under the package differ from HEAD."""
+    status = git(root, "status", "--porcelain", "--", ".")
+    return bool(status)
+
+
+def find_root(start=None):
+    root = os.path.abspath(start or os.getcwd())
+    while True:
+        if os.path.isfile(os.path.join(root, "zx-package.json")):
+            return root
+        parent = os.path.dirname(root)
+        if parent == root:
+            raise CommandError(
+                "no zx-package.json found in %s or any parent directory"
+                % os.path.abspath(start or os.getcwd())
+            )
+        root = parent
+
+
+def find_ziran(explicit, root):
+    """Locate the current Tao compiler launcher.
+
+    Resolution order: --ziran, ZIRAN_BIN, then the nearest ./ziran walking
+    up from the package root.  Nothing is downloaded or substituted.
+    """
+    if explicit:
+        path = os.path.abspath(explicit)
+    elif os.environ.get("ZIRAN_BIN"):
+        path = os.path.abspath(os.environ["ZIRAN_BIN"])
+    else:
+        path = None
+        directory = root
+        while True:
+            candidate = os.path.join(directory, "ziran")
+            if os.path.isfile(candidate) and os.access(candidate, os.X_OK):
+                path = candidate
+                break
+            parent = os.path.dirname(directory)
+            if parent == directory:
+                break
+            directory = parent
+    if not path or not os.path.isfile(path) or not os.access(path, os.X_OK):
+        raise CommandError("cannot find the ./ziran launcher; pass --ziran")
+    return path
+
+
+def toolchain_info(ziran_path):
+    """Exact provenance of the compiler that produced the images."""
+    source_root = os.path.dirname(os.path.abspath(ziran_path))
+    info = {
+        "repository": CORE_REPOSITORY,
+        "commit": repository_commit(source_root),
+        "ziran_sha256": pkg_manifest.sha256_file(ziran_path),
+    }
+    compiler = os.path.join(source_root, "build", "ziran-compile")
+    if os.path.isfile(compiler):
+        info["compiler_sha256"] = pkg_manifest.sha256_file(compiler)
+    return info
+
+
+def inspect_image(ziran_path, image_path):
+    output = run([ziran_path, "inspect", image_path])
+    try:
+        api = json.loads(output)
+    except ValueError as error:
+        raise CommandError("inspect output is not JSON: %s" % error)
+    if not isinstance(api, dict):
+        raise CommandError("inspect output is not an object")
+    return api
+
+
+def has_runtime_code(api):
+    return (
+        int(api.get("functions", 0)) >= 1
+        or int(api.get("entry", -1)) >= 0
+        or int(api.get("view", -1)) >= 0
+    )
+
+
+def sibling_directories(root):
+    """Checkout directories that may hold sibling module packages."""
+    candidates = [os.path.dirname(root)]
+    modules = os.path.join(os.path.dirname(root), "modules")
+    if os.path.isdir(modules):
+        candidates.insert(0, modules)
+    return candidates
+
+
+def resolve_dependency(name, wanted, root, reg):
+    """Resolve one peer dependency to an exact commit.
+
+    A sibling checkout wins when it matches the requested pin exactly; a
+    latest request otherwise resolves through the registry's latest
+    manifest.  Every result records where its commit came from.
+    """
+    if wanted != "latest":
+        for directory in sibling_directories(root):
+            if not os.path.isdir(directory):
+                continue
+            for entry in sorted(os.listdir(directory)):
+                path = os.path.join(directory, entry)
+                if not os.path.isfile(os.path.join(path, "zx-package.json")):
+                    continue
+                try:
+                    package = pkg_manifest.load_package(path)
+                except pkg_manifest.PackageError:
+                    continue
+                if package["name"] != name:
+                    continue
+                commit = repository_commit(path)
+                if commit == wanted:
+                    label = os.path.relpath(path, os.path.dirname(root))
+                    return {"commit": commit, "source": "sibling:" + label}
+                raise CommandError(
+                    "dependency %s is pinned to %s but sibling checkout %s"
+                    " is at %s; align the checkout"
+                    % (name, wanted[:12], path, commit[:12])
+                )
+        return {"commit": wanted, "source": "manifest"}
+    for directory in sibling_directories(root):
+        if not os.path.isdir(directory):
+            continue
+        for entry in sorted(os.listdir(directory)):
+            path = os.path.join(directory, entry)
+            if not os.path.isfile(os.path.join(path, "zx-package.json")):
+                continue
+            try:
+                package = pkg_manifest.load_package(path)
+            except pkg_manifest.PackageError:
+                continue
+            if package["name"] != name:
+                continue
+            commit = repository_commit(path)
+            label = os.path.relpath(path, os.path.dirname(root))
+            return {"commit": commit, "source": "sibling:" + label}
+    owner, package = pkg_registry.Registry.split_name(name)
+    latest = reg.latest_manifest_bytes(owner, package)
+    if latest is None:
+        raise CommandError(
+            "dependency %s has no latest manifest; publish it first" % name
+        )
+    resolved = pkg_registry.Registry.parse_manifest(latest, name)
+    return {"commit": resolved["commit"], "source": "registry"}
+
+
+# ---- build --------------------------------------------------------------
+
+
+def command_build(options):
+    root = find_root(options.root)
+    package = pkg_manifest.load_package(root)
+    ziran_path = find_ziran(options.ziran, root)
+    commit = repository_commit(root)
+    dirty = repository_dirty(root)
+    reg = pkg_registry.Registry(options.registry)
+
+    dependencies = {}
+    for name, wanted in sorted(package.get("dependencies", {}).items()):
+        dependencies[name] = resolve_dependency(name, wanted, root, reg)
+
+    output = os.path.abspath(options.out or os.path.join(root, "build", "packages", commit))
+    os.makedirs(output, exist_ok=True)
+
+    entries = {}
+    for key, spec in sorted(package.get("entries", {}).items()):
+        image = os.path.join(output, key + ".zx")
+        run([ziran_path, "build", spec["source"], "-o", image], cwd=root)
+        api = inspect_image(ziran_path, image)
+        if not has_runtime_code(api):
+            raise CommandError(
+                "entry %s produced no runtime code; it is types-only and"
+                " cannot be a package entry" % key
+            )
+        record = {
+            "source": spec["source"],
+            "kind": spec.get("kind", "library"),
+            "file": key + ".zx",
+            "sha256": pkg_manifest.sha256_file(image),
+            "api": api,
+        }
+        interface = image + ".d.ts"
+        if os.path.isfile(interface):
+            record["interface"] = key + ".zx.d.ts"
+            record["interface_sha256"] = pkg_manifest.sha256_file(interface)
+        entries[key] = record
+        print("built %s -> %s" % (key, record["file"]))
+
+    host_files, asset_files = pkg_manifest.collect_files(root, package)
+    staged = [record["file"] for record in entries.values()]
+    staged += [record.get("interface") for record in entries.values() if record.get("interface")]
+
+    publication = {
+        "format": 1,
+        "name": package["name"],
+        "commit": commit,
+        "dirty": dirty,
+        "toolchain": toolchain_info(ziran_path),
+        "dependencies": dependencies,
+        "entries": entries,
+    }
+    if host_files:
+        publication["hosts"] = {
+            "service": package.get("hosts", {}).get("service"),
+            "files": {
+                path: pkg_manifest.sha256_file(os.path.join(root, path))
+                for path in host_files
+            },
+        }
+    if asset_files:
+        publication["assets"] = {
+            "files": {
+                path: pkg_manifest.sha256_file(os.path.join(root, path))
+                for path in asset_files
+            },
+        }
+    bundled = host_files + asset_files
+    if bundled:
+        tar_path = os.path.join(output, BUNDLE_NAME)
+        pkg_manifest.write_bundle_tar(root, bundled, tar_path)
+        publication["bundle"] = {
+            "file": BUNDLE_NAME,
+            "sha256": pkg_manifest.sha256_file(tar_path),
+        }
+        staged.append(BUNDLE_NAME)
+
+    text = json.dumps(publication, sort_keys=True, indent=2) + "\n"
+    manifest_path = os.path.join(output, MANIFEST_NAME)
+    with open(manifest_path, "w", encoding="utf-8") as handle:
+        handle.write(text)
+    print("staged %d files -> %s" % (len(staged) + 1, output))
+    if dirty:
+        print("warning: package tree is dirty; publish refuses dirty trees")
+    return 0
+
+
+# ---- publish ------------------------------------------------------------
+
+
+def load_staged_publication(root, directory):
+    path = os.path.join(directory, MANIFEST_NAME)
+    if not os.path.isfile(path):
+        raise CommandError("no staged manifest at %s; run zxpm build first" % path)
+    with open(path, "rb") as handle:
+        data = handle.read()
+    publication = pkg_registry.Registry.parse_manifest(data)
+    if publication.get("dirty"):
+        raise CommandError("staged build is dirty; commit the package first")
+    commit = repository_commit(root)
+    if commit != publication.get("commit"):
+        raise CommandError(
+            "staged build belongs to %s but HEAD is %s; rebuild"
+            % (publication.get("commit", "?")[:12], commit[:12])
+        )
+    if repository_dirty(root):
+        raise CommandError("package tree is dirty; publish needs a clean commit")
+    return data, publication
+
+
+def command_publish(options):
+    root = find_root(options.root)
+    package = pkg_manifest.load_package(root)
+    owner, package_name = pkg_registry.Registry.split_name(package["name"])
+    commit = repository_commit(root)
+    output = options.out or os.path.join(root, "build", "packages", commit)
+    data, publication = load_staged_publication(root, output)
+    reg = pkg_registry.Registry(options.registry, token=options.token)
+
+    files = []
+    for key, record in sorted(publication["entries"].items()):
+        files.append(record["file"])
+        if record.get("interface"):
+            files.append(record["interface"])
+    if publication.get("bundle"):
+        files.append(publication["bundle"]["file"])
+    files.append(MANIFEST_NAME)
+
+    for filename in files:
+        path = os.path.join(output, filename)
+        if not os.path.isfile(path):
+            raise CommandError("staged build is missing %s" % filename)
+        with open(path, "rb") as handle:
+            blob = handle.read()
+        if reg.put_file(owner, package_name, commit, filename, blob):
+            print("uploaded %s/%s@%s %s" % (owner, package_name, commit[:12], filename))
+        else:
+            print("verified %s/%s@%s %s" % (owner, package_name, commit[:12], filename))
+
+    # Verify every uploaded byte before moving the latest pointer.
+    for filename in files:
+        stored = reg.get_file(owner, package_name, commit, filename)
+        if stored is None:
+            raise CommandError("upload did not persist: %s" % filename)
+        with open(os.path.join(output, filename), "rb") as handle:
+            local = handle.read()
+        if stored != local:
+            raise CommandError("registry bytes differ for %s; not publishing latest" % filename)
+    if reg.put_latest_manifest(owner, package_name, data):
+        print("published latest -> %s/%s@%s" % (owner, package_name, commit[:12]))
+    else:
+        print("latest already points at %s/%s@%s" % (owner, package_name, commit[:12]))
+    return 0
+
+
+# ---- update -------------------------------------------------------------
+
+
+def atomic_write_bytes(path, data):
+    directory = os.path.dirname(os.path.abspath(path))
+    descriptor, temporary = tempfile.mkstemp(dir=directory, prefix=".tmp-")
+    try:
+        with os.fdopen(descriptor, "wb") as handle:
+            handle.write(data)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary, path)
+    except BaseException:
+        if os.path.exists(temporary):
+            os.unlink(temporary)
+        raise
+
+
+def sdk_home(explicit):
+    if explicit:
+        return os.path.abspath(explicit)
+    if os.environ.get("ZIRAN_SDK_HOME"):
+        return os.path.abspath(os.environ["ZIRAN_SDK_HOME"])
+    cache = os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache")
+    return os.path.join(cache, "ziran", "sdk")
+
+
+def load_lock(path):
+    if not os.path.isfile(path):
+        return {"format": 1, "packages": {}}
+    with open(path, "r", encoding="utf-8") as handle:
+        try:
+            lock = json.load(handle)
+        except ValueError as error:
+            raise CommandError("%s is not valid JSON: %s" % (path, error))
+    if not isinstance(lock, dict) or lock.get("format") != 1:
+        raise CommandError("unsupported lock format: %s" % path)
+    if not isinstance(lock.get("packages"), dict):
+        raise CommandError("lock has no packages object: %s" % path)
+    return lock
+
+
+def entry_file_names(publication):
+    """Every image and interface file the manifest records."""
+    names = []
+    for key, record in sorted(publication.get("entries", {}).items()):
+        names.append(record["file"])
+        if record.get("interface"):
+            names.append(record["interface"])
+    if publication.get("bundle"):
+        names.append(publication["bundle"]["file"])
+    return names
+
+
+def validate_publication(reg, data, publication, name, ziran_path, workdir):
+    """Validate structure, every download hash and each image API.
+
+    Returns filename -> bytes for every file the package provides.  Any
+    truncation, tampering or API drift fails before anything installs.
+    """
+    commit = publication.get("commit")
+    if not isinstance(commit, str) or not pkg_manifest.COMMIT_RE.match(commit):
+        raise CommandError("%s: manifest has no full commit" % name)
+    toolchain = publication.get("toolchain")
+    if not isinstance(toolchain, dict) or toolchain.get("repository") != CORE_REPOSITORY:
+        raise CommandError("%s: manifest names no %s toolchain" % (name, CORE_REPOSITORY))
+    if not isinstance(toolchain.get("commit"), str) or not pkg_manifest.COMMIT_RE.match(
+        toolchain["commit"]
+    ):
+        raise CommandError("%s: toolchain commit is not a full commit" % name)
+
+    owner, package_name = pkg_registry.Registry.split_name(name)
+    fetched = {}
+    for filename in entry_file_names(publication):
+        stored = reg.get_file(owner, package_name, commit, filename)
+        if stored is None:
+            raise CommandError("%s: registry lacks %s@%s/%s" % (name, owner, commit[:12], filename))
+        fetched[filename] = stored
+
+    for key, record in sorted(publication.get("entries", {}).items()):
+        if not pkg_manifest.ENTRY_RE.match(key):
+            raise CommandError("%s: invalid entry name %s" % (name, key))
+        if record.get("file") != key + ".zx":
+            raise CommandError("%s: entry %s image must be %s.zx" % (name, key, key))
+        for field in ("sha256", "interface_sha256"):
+            if record.get(field) and not pkg_manifest.SHA256_RE.match(record[field]):
+                raise CommandError("%s: entry %s has an invalid %s" % (name, key, field))
+        if record["kind"] not in ("library", "app"):
+            raise CommandError("%s: entry %s kind must be library or app" % (name, key))
+        if not isinstance(record.get("api"), dict):
+            raise CommandError("%s: entry %s records no API" % (name, key))
+        digest = pkg_manifest.sha256_bytes(fetched[record["file"]])
+        if digest != record["sha256"]:
+            raise CommandError(
+                "%s: %s sha256 mismatch (manifest %s, downloaded %s);"
+                " the package file was truncated or tampered with"
+                % (name, record["file"], record["sha256"], digest)
+            )
+        if record.get("interface"):
+            digest = pkg_manifest.sha256_bytes(fetched[record["interface"]])
+            if digest != record["interface_sha256"]:
+                raise CommandError("%s: %s sha256 mismatch" % (name, record["interface"]))
+
+    expected_files = {}
+    expected_files.update(publication.get("hosts", {}).get("files", {}))
+    expected_files.update(publication.get("assets", {}).get("files", {}))
+    if publication.get("bundle"):
+        bundle = publication["bundle"]
+        digest = pkg_manifest.sha256_bytes(fetched[bundle["file"]])
+        if digest != bundle["sha256"]:
+            raise CommandError("%s: %s sha256 mismatch" % (name, bundle["file"]))
+        members = {}
+        with tarfile.open(fileobj=io.BytesIO(fetched[bundle["file"]])) as archive:
+            for member in archive.getmembers():
+                if not member.isfile():
+                    raise CommandError("%s: bundle has non-file member %s" % (name, member.name))
+                if member.name.startswith("/") or ".." in member.name.split("/"):
+                    raise CommandError("%s: bundle member escapes the package: %s" % (name, member.name))
+                members[member.name] = pkg_manifest.sha256_bytes(archive.extractfile(member).read())
+        if members != expected_files:
+            raise CommandError("%s: bundle contents do not match the manifest" % name)
+
+    if ziran_path is not None:
+        for key, record in sorted(publication.get("entries", {}).items()):
+            image = os.path.join(workdir, "%s-%s.zx" % (package_name, key))
+            with open(image, "wb") as handle:
+                handle.write(fetched[record["file"]])
+            api = inspect_image(ziran_path, image)
+            if api != record["api"]:
+                raise CommandError(
+                    "%s: entry %s API differs from the manifest; refusing install" % (name, key)
+                )
+            os.unlink(image)
+    else:
+        raise CommandError("API validation needs the ./ziran launcher; pass --ziran")
+    return fetched
+
+
+def tree_matches(tree, publication):
+    """Whether an installed tree still matches its manifest hashes."""
+    with open(os.path.join(tree, MANIFEST_NAME), "rb") as handle:
+        if pkg_manifest.sha256_bytes(handle.read()) != pkg_manifest.sha256_bytes(
+            json.dumps(publication, sort_keys=True, indent=2).encode("utf-8") + b"\n"
+        ):
+            return False
+    for key, record in publication.get("entries", {}).items():
+        path = os.path.join(tree, record["file"])
+        if not os.path.isfile(path) or pkg_manifest.sha256_file(path) != record["sha256"]:
+            return False
+        if record.get("interface"):
+            path = os.path.join(tree, record["interface"])
+            if pkg_manifest.sha256_file(path) != record["interface_sha256"]:
+                return False
+    bundle = publication.get("bundle")
+    if bundle:
+        path = os.path.join(tree, bundle["file"])
+        if not os.path.isfile(path) or pkg_manifest.sha256_file(path) != bundle["sha256"]:
+            return False
+    expected = {}
+    expected.update(publication.get("hosts", {}).get("files", {}))
+    expected.update(publication.get("assets", {}).get("files", {}))
+    for name, digest in expected.items():
+        path = os.path.join(tree, name)
+        if not os.path.isfile(path) or pkg_manifest.sha256_file(path) != digest:
+            return False
+    return True
+
+
+def install_publication(sdk_root, publication, fetched):
+    """Install one validated package into the SDK cache atomically."""
+    owner, package_name = pkg_registry.Registry.split_name(publication["name"])
+    base = os.path.join(sdk_root, owner, package_name)
+    os.makedirs(base, exist_ok=True)
+    tree = os.path.join(base, publication["commit"])
+    if os.path.isdir(tree):
+        if tree_matches(tree, publication):
+            return tree, False
+        shutil.rmtree(tree)
+    stage = tempfile.mkdtemp(dir=base, prefix=".stage-")
+    try:
+        atomic_write_bytes(os.path.join(stage, MANIFEST_NAME), json.dumps(publication, sort_keys=True, indent=2).encode("utf-8") + b"\n")
+        for filename, data in fetched.items():
+            atomic_write_bytes(os.path.join(stage, filename), data)
+        bundle = publication.get("bundle")
+        if bundle:
+            with tarfile.open(fileobj=io.BytesIO(fetched[bundle["file"]])) as archive:
+                for member in archive.getmembers():
+                    target = os.path.join(stage, member.name)
+                    os.makedirs(os.path.dirname(target), exist_ok=True)
+                    with archive.extractfile(member) as source, open(target, "wb") as handle:
+                        handle.write(source.read())
+        os.chmod(stage, 0o755)
+        try:
+            os.rename(stage, tree)
+        except OSError:
+            if os.path.isdir(tree) and tree_matches(tree, publication):
+                shutil.rmtree(stage)
+                return tree, False
+            raise
+    except BaseException:
+        if os.path.isdir(stage):
+            shutil.rmtree(stage, ignore_errors=True)
+        raise
+    return tree, True
+
+
+def lock_record(publication):
+    record = {
+        "commit": publication["commit"],
+        "dir": dependency_directory(publication["name"]),
+        "toolchain": publication["toolchain"],
+        "entries": {},
+        "dependencies": publication.get("dependencies", {}),
+    }
+    for key, entry in publication.get("entries", {}).items():
+        locked = {"file": entry["file"], "sha256": entry["sha256"]}
+        if entry.get("interface"):
+            locked["interface"] = entry["interface"]
+            locked["interface_sha256"] = entry["interface_sha256"]
+        record["entries"][key] = locked
+    if publication.get("hosts"):
+        record["hosts_files"] = publication["hosts"]["files"]
+    if publication.get("assets"):
+        record["assets_files"] = publication["assets"]["files"]
+    if publication.get("bundle"):
+        record["bundle"] = publication["bundle"]
+    return record
+
+
+def command_update(options):
+    root = os.path.abspath(options.root or os.getcwd())
+    if not options.names:
+        raise CommandError("update needs at least one --name owner/package")
+    reg = pkg_registry.Registry(options.registry)
+    ziran_path = find_ziran(options.ziran, root)
+    lock_path = os.path.abspath(options.lock or os.path.join(root, DEFAULT_LOCK))
+    lock = load_lock(lock_path)
+    workdir = tempfile.mkdtemp(prefix="zxpm-update-")
+    installed = []
+    pending = [(name, None) for name in options.names]
+    visited = set()
+    try:
+        while pending:
+            name, pinned = pending.pop(0)
+            marker = (name, pinned)
+            if marker in visited:
+                continue
+            visited.add(marker)
+            owner, package_name = pkg_registry.Registry.split_name(name)
+            locked = lock["packages"].get(name)
+            if pinned is not None:
+                data = reg.manifest_bytes(owner, package_name, pinned)
+                origin = "dependency"
+            elif locked and not options.latest:
+                commit = locked.get("commit")
+                if not isinstance(commit, str) or not pkg_manifest.COMMIT_RE.match(commit):
+                    raise CommandError("%s: lock entry has no full commit" % name)
+                data = reg.manifest_bytes(owner, package_name, commit)
+                if pkg_manifest.sha256_bytes(data) != locked.get("manifest_sha256"):
+                    raise CommandError(
+                        "%s: locked manifest sha256 does not match the registry;"
+                        " refusing install" % name
+                    )
+                origin = "locked"
+            else:
+                data = reg.latest_manifest_bytes(owner, package_name)
+                if data is None:
+                    raise CommandError(
+                        "%s: no latest manifest published; update fails" % name
+                    )
+                origin = "latest"
+            publication = pkg_registry.Registry.parse_manifest(data, name)
+            fetched = validate_publication(reg, data, publication, name, ziran_path, workdir)
+            tree, created = install_publication(sdk_home(options.sdk), publication, fetched)
+            lock["packages"][name] = lock_record(publication)
+            lock["packages"][name]["manifest_sha256"] = pkg_manifest.sha256_bytes(data)
+            installed.append((name, publication["commit"], origin, tree, created))
+            for dependency, resolved in sorted(publication.get("dependencies", {}).items()):
+                pending.append((dependency, resolved["commit"]))
+    finally:
+        shutil.rmtree(workdir, ignore_errors=True)
+    atomic_write_bytes(lock_path, (json.dumps(lock, sort_keys=True, indent=2) + "\n").encode("utf-8"))
+    for name, commit, origin, tree, created in installed:
+        action = "installed" if created else "already present"
+        print("%s %s@%s (%s) -> %s" % (action, name, commit[:12], origin, tree))
+    print("lock written: %s" % lock_path)
+    return 0
+
+
+# ---- verify -------------------------------------------------------------
+
+
+def command_verify(options):
+    directory = os.path.abspath(options.directory)
+    manifest_path = os.path.join(directory, MANIFEST_NAME)
+    if not os.path.isfile(manifest_path):
+        raise CommandError("no manifest.json in %s" % directory)
+    with open(manifest_path, "rb") as handle:
+        publication = pkg_registry.Registry.parse_manifest(handle.read())
+    if not tree_matches(directory, publication):
+        raise CommandError("%s does not match its manifest" % directory)
+    ziran_path = find_ziran(options.ziran, directory)
+    for key, record in sorted(publication.get("entries", {}).items()):
+        api = inspect_image(ziran_path, os.path.join(directory, record["file"]))
+        if api != record["api"]:
+            raise CommandError("entry %s API differs from the manifest" % key)
+    print("verified %s@%s in %s" % (publication["name"], publication["commit"][:12], directory))
+    return 0
+
+
+# ---- peers --------------------------------------------------------------
+
+
+def dependency_directory(name):
+    """Checkout directory for a dependency: the slug without -module."""
+    slug = name.split("/", 1)[1]
+    if slug.endswith("-module"):
+        slug = slug[: -len("-module")]
+    return slug
+
+
+def command_peers(options):
+    root = find_root(options.root)
+    package = pkg_manifest.load_package(root)
+    reg = pkg_registry.Registry(options.registry)
+    peers = []
+    for name, wanted in sorted(package.get("dependencies", {}).items()):
+        resolved = resolve_dependency(name, wanted, root, reg)
+        peers.append(
+            {
+                "name": name,
+                "commit": resolved["commit"],
+                "source": resolved["source"],
+                "dir": dependency_directory(name),
+            }
+        )
+    print(json.dumps(peers, sort_keys=True, indent=2))
+    return 0
+
+
+# ---- command line -------------------------------------------------------
+
+
+def parser():
+    program = argparse.ArgumentParser(description="Tao ZX package tooling")
+    sub = program.add_subparsers(dest="command", required=True)
+
+    def common(target):
+        target.add_argument("--root", help="package root (default: walk up from cwd)")
+        target.add_argument("--registry", help="Gitea base URL (default https://git.waozi.xyz)")
+        target.add_argument("--ziran", help="path to the ./ziran launcher")
+
+    build = sub.add_parser("build", help="build all public entry images")
+    common(build)
+    build.add_argument("--out", help="staging directory (default build/packages/<commit>)")
+
+    publish = sub.add_parser("publish", help="publish staged artifacts; latest last")
+    common(publish)
+    publish.add_argument("--out", help="staging directory (default build/packages/<commit>)")
+    publish.add_argument("--token", help="Gitea token (default ZIRAN_GITEA_TOKEN)")
+
+    update = sub.add_parser("update", help="fetch latest, validate, install, lock")
+    common(update)
+    update.add_argument("--name", action="append", dest="names", help="owner/package to install")
+    update.add_argument("--lock", help="lock file (default ziran-packages.lock in --root)")
+    update.add_argument(
+        "--sdk", "--cache", dest="sdk", help="SDK cache directory (default ~/.cache/ziran/sdk)"
+    )
+    update.add_argument("--latest", action="store_true", help="re-resolve latest even when locked")
+
+    verify = sub.add_parser("verify", help="verify an installed tree against its manifest")
+    common(verify)
+    verify.add_argument("--directory", required=True, help="installed package tree")
+
+    peers = sub.add_parser("peers", help="resolve peer dependencies to exact commits")
+    common(peers)
+
+    return program
+
+
+def main(argv=None):
+    options = parser().parse_args(argv)
+    handlers = {
+        "build": command_build,
+        "publish": command_publish,
+        "update": command_update,
+        "verify": command_verify,
+        "peers": command_peers,
+    }
+    try:
+        return handlers[options.command](options)
+    except (CommandError, pkg_manifest.PackageError, pkg_registry.RegistryError) as error:
+        print("zxpm: %s" % error, file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

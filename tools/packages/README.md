@@ -1,0 +1,193 @@
+# ZX packages
+
+Every generic module repository in the `ziran` organization is a ZX
+package. This directory holds the package tooling (`zxpm`), the reusable
+CI workflow template, and the end-to-end fixtures. It is intentionally
+separate from the compiler: `zxpm` drives the current `./ziran` launcher,
+and the compiler keeps doing the actual source build.
+
+The core repository is `ziran/tao`. Package repositories live as
+`ziran/<module>` on the same Gitea host (`https://git.waozi.xyz`); the mesh,
+crypto and oqs repositories keep their `-module` suffix
+(`ziran/mesh-module`, `ziran/crypto-module`, `ziran/oqs-module`) while the
+local checkout directories stay `mesh`, `crypto` and `oqs`.
+
+## Package manifest
+
+Each module repository root carries a `zx-package.json`:
+
+```json
+{
+  "format": 1,
+  "name": "ziran/text",
+  "description": "UTF-8 codecs and byte-length helpers",
+  "entries": {
+    "utf8": { "source": "utf8.ts", "kind": "library" },
+    "ascii": { "source": "ascii.ts", "kind": "library" }
+  },
+  "dependencies": { "ziran/bytes": "latest" },
+  "hosts": { "service": "service.json", "include": ["vendor.c"] },
+  "assets": ["theme.css"]
+}
+```
+
+- `name` is `owner/package` and matches the Gitea repository.
+- `entries` lists every public image. The key is the file base name
+  (letters, digits, hyphen, underscore); the source is a package-relative
+  `.ts`/`.tsx` path; `kind` is `library` (default) or `app`. Each entry
+  must produce at least one runtime function, so types-only files such as
+  `types.ts` cannot be entries. Provider `web.ts` files named by
+  `service.json` are host files, never entries.
+- `dependencies` are peer packages: `"latest"` or a pinned full commit.
+- `hosts` packs provider material: with `service`, `service.json` plus
+  every file it references (native/Android sources, Java files, the web
+  provider); with `include`, extra files or directories. Host-only
+  modules (for example `ziran/host`) use `entries: {}` with `include`.
+- `assets` packs UI files and CSS the compiler does not embed.
+
+`entries` may be empty only when `hosts` or `assets` contribute files.
+
+## Building
+
+```sh
+python3 tools/packages/zxpm.py build --root modules/text
+```
+
+The compiler launcher resolves as `--ziran`, then `ZIRAN_BIN`, then the
+nearest `./ziran` above the package root, so in-tree modules use the
+current core checkout automatically. Each entry is built with
+`./ziran build <source> -o <key>.zx`, inspected with `./ziran inspect`, and
+its exact API record is stored. Peer dependencies resolve to exact
+commits: a sibling checkout that matches the pin wins, otherwise a
+`latest` dependency resolves through the registry's published manifest.
+
+The staging directory `build/packages/<commit>/` receives one
+`manifest.json`, one `<key>.zx` and `<key>.zx.d.ts` per entry, and a
+deterministic `bundle.tar` with the host and asset files. Every file is
+hashed with SHA-256. A dirty package tree still builds (marked in the
+manifest) but cannot publish.
+
+## Publishing
+
+```sh
+ZIRAN_GITEA_TOKEN=... python3 tools/packages/zxpm.py publish --root modules/text
+```
+
+Publishing requires a clean tree whose `HEAD` equals the staged commit.
+Files upload to the Gitea generic registry under package `ziran/<module>`
+with the full commit as the version:
+
+```text
+/api/packages/ziran/generic/text/<commit>/<key>.zx
+/api/packages/ziran/generic/text/<commit>/<key>.zx.d.ts
+/api/packages/ziran/generic/text/<commit>/bundle.tar
+/api/packages/ziran/generic/text/<commit>/manifest.json
+/api/packages/ziran/generic/text/latest/manifest.json
+```
+
+Commit-addressed files are immutable: identical bytes re-upload cleanly,
+different bytes refuse to overwrite. After every file is uploaded and
+read back with a matching hash, the same manifest is written to the
+`latest` slot. A failed build or upload never moves `latest`.
+
+## Updating and locking
+
+```sh
+python3 tools/packages/zxpm.py update --name ziran/text --name ziran/mesh-module
+```
+
+The command fetches each package's published manifest, validates it
+completely, installs it atomically, and records the exact resolution:
+
+- structure check: format, package name, full commit, `ziran/tao`
+  toolchain identity, entry names and kinds;
+- hash check: every image, interface and `bundle.tar` is downloaded and
+  compared against its manifest SHA-256, and every bundle member must
+  match the recorded host/asset hashes exactly;
+- API check: each image is inspected with the current `./ziran` and its
+  API record must equal the manifest record.
+
+Any truncation, tampering, missing file or API drift fails the whole
+update before anything installs; there is no fallback to source builds.
+
+Validated packages install under the SDK cache,
+`${ZIRAN_SDK_HOME:-~/.cache/ziran/sdk}/<owner>/<package>/<commit>/`, as a
+complete tree: `manifest.json`, the images and interfaces at the root,
+and the bundle members (`service.json`, provider sources, assets) at their
+repository-relative paths. Installation stages into a temporary
+directory and renames it into place; an existing tree is reused only when
+it still hashes correctly.
+
+Dependencies update transitively with a visited `(name, commit)` set, so
+peer cycles such as `bytes <-> text` resolve once per revision. Each
+dependency manifest is fetched at the exact commit its parent recorded.
+
+The consumer's lock file (`ziran-packages.lock`, override with `--lock`)
+records, per package: the pinned commit, the manifest hash, the local
+directory alias (the slug without `-module`: `mesh-module` installs as
+`mesh`), the toolchain identity, entry files and hashes, host/asset file
+hashes, and each dependency's resolved commit. A later `update` honors
+the lock and installs exactly the locked revisions; pass `--latest` to
+re-resolve deliberately.
+
+```json
+{
+  "format": 1,
+  "packages": {
+    "ziran/text": {
+      "commit": "<40 hex>",
+      "manifest_sha256": "<64 hex>",
+      "dir": "text",
+      "toolchain": { "repository": "ziran/tao", "commit": "<40 hex>" },
+      "entries": {
+        "utf8": {
+          "file": "utf8.zx",
+          "sha256": "<64 hex>",
+          "interface": "utf8.zx.d.ts",
+          "interface_sha256": "<64 hex>"
+        }
+      },
+      "dependencies": {
+        "ziran/bytes": { "commit": "<40 hex>", "source": "sibling:bytes" }
+      }
+    }
+  }
+}
+```
+
+An explicit consumer import `@ziran/text/utf8` resolves to
+`<cache>/ziran/text/<lock commit>/utf8.zx` with `utf8.zx.d.ts` beside it.
+
+## Verifying
+
+```sh
+python3 tools/packages/zxpm.py verify --directory ~/.cache/ziran/sdk/ziran/text/<commit>
+```
+
+Re-checks an installed tree (or any staged build directory) offline:
+manifest hashes, bundle members and image APIs.
+
+## CI workflow
+
+`workflow/package.yml` is the one reusable template for every module
+repository. Copy it to `.gitea/workflows/package.yml`, set `MODULE_DIR`,
+and configure the `TAO_PACKAGE_TOKEN` secret (package read/write for the
+`ziran` organization). On each push to `master` it checks out the current
+`ziran/tao` with submodules, checks the module out under `modules/`,
+clones every peer at the exact commit `zxpm peers` reports, builds all
+entries, publishes the commit artifacts, moves `latest`, uploads the
+staged packages, and writes the provenance (core, module, toolchain and
+peer commits) into the job summary.
+
+## End-to-end fixtures
+
+```sh
+python3 tools/packages/tests/e2e.py
+```
+
+The fixture runs the real workflow against an in-process registry: it
+builds and publishes `bytes`, `text` (with a `service.json`-bearing
+module), installs them into a private SDK cache through `update`, checks
+the lock and transitive resolution, and then proves the failure paths:
+tampered bytes, truncated downloads, and a broken `latest` publication
+must fail without installing anything or disturbing a valid lock.

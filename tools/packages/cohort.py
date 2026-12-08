@@ -69,10 +69,8 @@ def read_gitmodules():
                 current = line.split('=', 1)[1].strip()
             elif line.startswith('url') and current:
                 url = line.split('=', 1)[1].strip()
-                slug = url.rstrip('/').rsplit('/', 1)[-1]
-                if slug.endswith('.git'):
-                    slug = slug[:-len('.git')]
-                mapping[current] = slug
+                repository = urllib.parse.urlsplit(url).path.strip('/')
+                mapping[current] = repository.removesuffix('.git')
     return mapping
 
 
@@ -93,9 +91,8 @@ def cohort_modules():
     '''Sorted (directory, slug, name) rows plus gitlinks without checkouts.
 
     The directory is the checkout name under modules/ (mesh, crypto, oqs);
-    it is also the MODULE_DIR value of the module workflow.  The slug is
-    the repository name from .gitmodules (mesh-module, crypto-module,
-    oqs-module).
+    it is also the MODULE_DIR value of the module workflow. The slug is the
+    repository path from .gitmodules (for example ziran/mesh-module).
     '''
     mapping = read_gitmodules()
     rows = []

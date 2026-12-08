@@ -1,5 +1,9 @@
 # Shared modules
 
+`mesh/` and `mui/` are independently versioned Git repositories, recorded here
+as submodules. Small shared helpers and host contracts stay in this repository.
+See [repository boundaries](repositories.md) for checkout and update commands.
+
 These are ordinary TypeScript and CSS modules compiled into ZX applications or
 native programs. They do not depend on Habits. UI components use the optional UI
 host.

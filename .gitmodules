@@ -134,3 +134,11 @@
 	path = modules/app
 	url = https://git.waozi.xyz/ziran/app.git
 	branch = master
+[submodule "modules/namespace"]
+	path = modules/namespace
+	url = https://git.waozi.xyz/ziran/namespace.git
+	branch = master
+[submodule "modules/tasks"]
+	path = modules/tasks
+	url = https://git.waozi.xyz/ziran/tasks.git
+	branch = master

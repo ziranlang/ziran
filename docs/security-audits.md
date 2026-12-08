@@ -1,0 +1,37 @@
+# Source security reviews
+
+Security modules carry `audit/README.md` for the review and `audit/report.json`
+for the same dated findings in a machine-readable format. The author identifies
+what was inspected, which findings remain open, what changed on the reviewed
+paths, and what requires separate review. The reports describe internal,
+Codex-assisted source reviews.
+
+From the Tao checkout, run `tools/audit-security` for current coverage,
+`tools/audit-security --json` for machine-readable status, or
+`tools/audit-security --require-reviewed crypto sync` to verify that specific
+reports still cover the checked-out source. A report records the Git baseline
+and SHA-256 of each inspected source file. The coverage check reports changed
+files as stale and lists unreviewed source files explicitly. Provider source,
+service descriptors and package manifests are inside the inventory. The report
+identifies any tests and examples used as supporting evidence.
+
+Record a finding with its severity, status, affected files, observed source
+behavior and recommendation. A review remains incomplete when areas in scope
+are open. A reviewed module can have open findings. The per-module limitations
+record any dependencies, deployment assumptions and behavior beyond inspection.
+
+## Post-quantum scope
+
+FIPS 203 specifies ML-KEM. FIPS 204 specifies ML-DSA. Review the errata linked by
+the respective publication pages alongside the specifications. NIST's transition
+report identifies uses of traditional public-key cryptography that need migration.
+[FIPS 203](https://csrc.nist.gov/pubs/fips/203/final),
+[FIPS 204](https://csrc.nist.gov/pubs/fips/204/final),
+[NIST IR 8547](https://csrc.nist.gov/pubs/ir/8547/final).
+
+Mesh collection-key envelopes use ML-KEM-768 and ChaCha20-Poly1305. Mesh owner
+signing uses ML-DSA-44 and device signing uses Ed25519. Ed25519 is vulnerable to
+sufficiently capable quantum computers. The NSA CNSA 2.0 profile for National
+Security Systems calls for ML-KEM-1024, ML-DSA-87, AES-256 and SHA-384 or SHA-512.
+Record algorithm conformance, operating environment, key management and
+cryptographic-module validation independently. [NSA CNSA Suite](https://www.nsa.gov/Resources/CNSA-Suite/).

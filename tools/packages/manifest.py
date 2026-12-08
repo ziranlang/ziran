@@ -39,6 +39,7 @@ class PackageError(Exception):
 
 NAME_RE = re.compile("^[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*$")
 ENTRY_RE = re.compile("^[A-Za-z0-9][A-Za-z0-9_-]*$")
+SYMBOL_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 COMMIT_RE = re.compile("^[0-9a-f]{40}$")
 SHA256_RE = re.compile("^[0-9a-f]{64}$")
 
@@ -175,8 +176,29 @@ def service_referenced_files(root, service_path):
 
     def add(value, what):
         relpath = relative_path(root, value, "%s in %s" % (what, service_path))
+        relpath = posixpath.join(posixpath.dirname(service_path), relpath)
         require_file(root, relpath, "%s in %s" % (what, service_path))
         files.append(relpath)
+
+    if "c" in service:
+        c = service["c"]
+        if (
+            set(service) != {"c"}
+            or not isinstance(c, dict)
+            or set(c) != {"abi", "entry", "sources"}
+            or type(c["abi"]) is not int
+            or c["abi"] != 1
+            or not isinstance(c["entry"], str)
+            or not SYMBOL_RE.fullmatch(c["entry"])
+            or not isinstance(c["sources"], list)
+            or not c["sources"]
+        ):
+            raise PackageError("invalid C service descriptor: %s" % service_path)
+        for item in c["sources"]:
+            if not isinstance(item, str) or not item.endswith(".c"):
+                raise PackageError("C service source must end in .c: %r" % item)
+            add(item, "c.sources")
+        return files
 
     for key, value in sorted(service.items()):
         if key == "prepare":
@@ -210,6 +232,9 @@ def service_referenced_files(root, service_path):
                     )
         elif key == "web":
             add(value, "web")
+        elif key == "ui":
+            if not isinstance(value, bool):
+                raise PackageError("%s ui must be a boolean" % service_path)
         else:
             raise PackageError(
                 "unknown service.json key %r; list the file in hosts.include" % key

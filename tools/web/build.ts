@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { buildSync } from "esbuild";
 import { decode } from "../../src/zx/format.ts";
+import { buildCService } from "./c-service.ts";
 import { webServices } from "./services.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -11,9 +12,14 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 export function buildWeb(program, output) {
   const selected = webServices(program);
   fs.mkdirSync(output, { recursive: true });
-  const providers = new Set(selected.map((s) => `service-${s.name}.js`));
+  const providers = new Set(selected.map((s) => s.artifact));
+  const hasC = selected.some((s) => s.c);
   for (const name of fs.readdirSync(output)) {
-    if (/^service-[a-z][a-z0-9-]{0,62}\.js$/.test(name) && !providers.has(name)) {
+    if (
+      (/^service-[a-z][a-z0-9-]{0,62}\.(js|wasm)$/.test(name) &&
+        !providers.has(name)) ||
+      (name === "c-service.js" && !hasC)
+    ) {
       fs.unlinkSync(path.join(output, name));
     }
   }
@@ -23,7 +29,8 @@ export function buildWeb(program, output) {
     ["src/platform/web/images.ts", "images.js"],
     ["src/platform/web/dialog.ts", "dialog.js"],
     ["src/platform/web/popover.ts", "popover.js"],
-    ["src/platform/web/frames.ts", "frames.js"]
+    ["src/platform/web/frames.ts", "frames.js"],
+    ...(hasC ? [["src/platform/web/c-service.ts", "c-service.js"]] : [])
   ]) {
     const text = fs
       .readFileSync(path.resolve(root, source), "utf8")
@@ -41,9 +48,14 @@ export function buildWeb(program, output) {
     fs.writeFileSync(path.join(output, name), js);
   }
   for (const service of selected) {
+    const artifact = path.join(output, service.artifact);
+    if (service.c) {
+      buildCService(service.c, artifact);
+      continue;
+    }
     buildSync({
       entryPoints: [service.file],
-      outfile: path.join(output, `service-${service.name}.js`),
+      outfile: artifact,
       bundle: true,
       format: "esm",
       platform: "browser",
@@ -55,12 +67,20 @@ export function buildWeb(program, output) {
   fs.writeFileSync(
     path.join(output, "main.js"),
     `import {decode} from './format.js';\nimport {Runtime,mount} from './runtime.js';\n` +
+      (hasC ? `import {prepareCService} from './c-service.js';\n` : "") +
       selected
-        .map(
-          (s, i) => `import {prepare as prepare${i}} from './service-${s.name}.js';\n`
+        .map((s, i) =>
+          s.c ? "" : `import {prepare as prepare${i}} from './${s.artifact}';\n`
         )
         .join("") +
-      `const services=new Map([${selected.map((s, i) => `[${JSON.stringify(s.name)},prepare${i}()]`).join(",")}]);\n` +
+      `const services=new Map([${selected
+        .map((s, i) => {
+          const prepare = s.c
+            ? `await prepareCService(new URL('./${s.artifact}',import.meta.url))`
+            : `prepare${i}()`;
+          return `[${JSON.stringify(s.name)},${prepare}]`;
+        })
+        .join(",")}]);\n` +
       `addEventListener('pagehide',()=>{for(const s of services.values())s.dispose();});\n` +
       `const response=await fetch('./app.zx');\nif(!response.ok)throw Error('Cannot load ZX image: '+response.status);\nconst runtime=new Runtime(decode(await response.arrayBuffer()),{callService:(name,request)=>services.get(name)?.call(request)});\nruntime.start();\n${program.view >= 0 ? "mount(runtime);" : ""}\n`
   );

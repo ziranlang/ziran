@@ -16,6 +16,10 @@ PNG/WebP imports are binary ZX resources, carried through module linking and
 native builds. Native UI programs that use images link the
 separate PNG/WebP renderer; the execution core has no image or Cairo dependency.
 
+Mesh and Material UI are independent repositories pinned under `modules/` as
+Git submodules. Initialize them with `git submodule update --init --recursive`.
+See [module repository boundaries](modules/repositories.md).
+
 ## Build and run
 
 Use a C11 compiler and Make for ZX and native builds:
@@ -53,7 +57,7 @@ Unsupported syntax fails with a source location.
 
 ## Habits
 
-`apps/habits/` has separate overview, details, editor, day-entry, shop and guide screens, a language dropdown, record storage and ten translation catalogs.
+`apps/habits/` has separate overview, details, editor, day-entry, shop and guide screens, a language dropdown, record storage and 109 exposed translation catalogs.
 Catalog lookup uses the [shared i18n module](modules/i18n/README.md).
 Its profile screen comes from the separate [Entity app](apps/entity/README.md),
 which also has its own runnable entry point and independent Git history.

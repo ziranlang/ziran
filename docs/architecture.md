@@ -20,6 +20,11 @@ optional UI host        system C compiler        optional DOM host
 
 ## Source ownership
 
+Large reusable modules can own their Git history while remaining at stable SDK
+paths. `modules/mesh` and `modules/mui` are pinned submodules; the compiler,
+runtime and small shared modules remain in the main repository. See
+[module repositories](../modules/repositories.md) for the development workflow.
+
 - `src/cli/`: command dispatch, project manifests, registry transport, build graph
   cache support and shared package/file utilities for the existing manifest workflow.
 - `src/compiler/`: the C command driver, lexer, TS/TSX parser, structural type

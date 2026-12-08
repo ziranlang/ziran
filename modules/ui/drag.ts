@@ -24,7 +24,7 @@ export function dragGesture(options:DragOptions) {
     pressedAt=lastFrame=-1;
   }
   function move(event:PointerEvent) {
-    if(!active.value) return;
+    if(!active.value) return false;
     point.value={x:event.clientX,y:event.clientY};
     const dx=point.value.x-origin.x,dy=point.value.y-origin.y;
     if(!moving.value && dx*dx+dy*dy>=36) {

@@ -1,0 +1,2 @@
+.ziran-tooltip { padding:6px 8px; border:1px solid var(--mui-divider,#dedede); border-radius:6px; background:var(--mui-surface,#f6f6f6); color:var(--mui-text,#303030); pointer-events:none; overflow:clip; }
+.ziran-tooltip p { margin:0; font-size:12px; }

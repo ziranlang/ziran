@@ -22,7 +22,8 @@ int ui_pointer_hit(const Bundle *b,int x,int y) {
 }
 int ui_pointer_sync(UiPointer *p,const Bundle *b,int focused,int keyboard) {
     unsigned states[BUNDLE_MAX_NODE]={0};
-    int hit=p->valid ? ui_pointer_hit(b,p->x,p->y) : -1;
+    int hit=-1;
+    if(p->valid) hit=p->capture ? ui_node_find(b,p->capture) : ui_pointer_hit(b,p->x,p->y);
     if(hit>=0) states[hit]|=CSS_HOVER | (p->down?CSS_ACTIVE:0);
     if(p->down && p->capture) for(int i=0;i<b->nnode;i++) {
         const Node *n=&b->node[i];

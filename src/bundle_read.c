@@ -322,6 +322,7 @@ static int parse_text(Bundle *b, const unsigned char *d, size_t n, size_t *p) {
     e = &b->node[idx];
     memset(e, 0, sizeof *e);
     e->kind = NODE_TEXT;
+    for(int i=0;i<6;i++) e->pointer_event[i]=0xffff;
     e->event = 0xFFFF;
     e->drag_event = 0xFFFF;
     e->drop_event = 0xFFFF;
@@ -388,6 +389,7 @@ static int parse_elem(Bundle *b, const unsigned char *d, size_t n, size_t *p,
     e->kind = NODE_ELEMENT;
     e->tag = tag;
     e->style_id = style_id;
+    for(int i=0;i<6;i++) e->pointer_event[i]=0xffff;
     e->event = 0xFFFF;
     e->drag_event = 0xFFFF;
     e->drop_event = 0xFFFF;

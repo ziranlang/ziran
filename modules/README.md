@@ -9,7 +9,7 @@ host.
 | `app/` | Optional identification, frame, command, Save and Back request/reply protocol |
 | `bytes/` | Byte-array validation and strict hexadecimal codecs |
 | `crypto/` | SHA-256, HMAC-SHA-256, IETF ChaCha20, Poly1305 and authenticated encryption |
-| `charts/` | Optional bars, lines, scatter plots, daily averages, target bands and selectable normalized series |
+| `charts/` | Optional bars, lines, scatter plots, daily averages, target bands, selectable normalized series and shared hover/tap labels |
 | `color/` | Clamped RGB-to-hex formatting |
 | `graphics/` | Optional Cairo X11 SVG painter, excluded from non-SVG native apps |
 | `host/` | Optional host-service registry and provider contract |
@@ -26,7 +26,7 @@ host.
 | `statistics/` | Bounded sample windows, integer hundredths and circular-series cuts |
 | `text/` | ASCII trimming, case comparison, integer parsing, numbered placeholders, UTF-8 codecs, balanced concatenation and bounded font-size selection |
 | `time/` | Gregorian arithmetic, month grids, clocks, duration labels, picker policy, local wall-time conversion and UTC/RFC 3339 codecs |
-| `ui/` | Optional controlled dialogs, anchored/positioned popovers, clock pickers and captured drag gestures, fixed-height virtual lists, visible-row calculations and numbered grids |
+| `ui/` | Optional controlled dialogs, anchored/positioned popovers, tooltips, clock pickers and captured drag gestures, fixed-height virtual lists, visible-row calculations and numbered grids |
 | `records/` | Immutable-array helpers and stable lexicographic ordering |
 | `counter/`, `math/` | Example reusable components and functions |
 

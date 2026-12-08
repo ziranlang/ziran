@@ -71,7 +71,7 @@ export function TimePicker(props:TimePickerProps):Element {
     }
   }
   function move(event:PointerEvent) {
-    if(!state().pressed) return;
+    if(!state().pressed) return false;
     const delta=event.clientY-state().pressY;
     if(Math.abs(delta)>=6) state().dragged=true;
     if(state().bar) {

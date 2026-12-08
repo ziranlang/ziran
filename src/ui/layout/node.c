@@ -211,7 +211,7 @@ int layout_node(Bundle *b,int idx,int x,int y,int avail,unsigned long color,
     Node *n=&b->node[idx];int kind=layout_node_kind(b,n);
     int first_paint=b->scene.npaint;
     int hit=-1;
-    if(n->event!=0xffff && kind!=ELEM_NONE && kind!=ELEM_BUTTON && kind!=ELEM_INPUT &&
+    if((n->event!=0xffff || n->pointer_event[0]!=0xffff) && kind!=ELEM_NONE && kind!=ELEM_BUTTON && kind!=ELEM_INPUT &&
        kind!=ELEM_SHAPE && kind!=ELEM_INLINE && layout_node_visible(b,idx)) {
         /* The surface sits behind its descendants in hit order. It paints
          * nothing and does not turn a container into a keyboard button. */

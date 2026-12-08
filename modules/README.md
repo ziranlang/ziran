@@ -13,7 +13,7 @@ host.
 | `app/` | Optional identification, frame, command, Save and Back request/reply protocol |
 | `argon2id/` | Optional asynchronous password derivation with native/Android OpenSSL and browser providers |
 | `bytes/` | Byte-array validation and strict hexadecimal codecs |
-| `crypto/` | SHA-256, HMAC-SHA-256, IETF ChaCha20, Poly1305 and authenticated encryption |
+| `crypto/` | SHA-256, HMAC/HKDF-SHA-256, IETF/XChaCha20, Poly1305 and authenticated encryption |
 | `charts/` | Optional bars, lines, scatter plots, daily averages, target bands, selectable normalized series and shared hover/tap labels |
 | `color/` | Clamped RGB-to-hex formatting |
 | `files/` | Optional system text-file import/export, bounded UTF-8 I/O and cancellation |
@@ -71,6 +71,10 @@ null removal and array replacement separately from local document merging.
 
 `time/rfc3339.ts` parses four-digit Gregorian dates, UTC offsets and fractional
 seconds, truncating to integer milliseconds. Invalid text returns `NaN`.
+
+`crypto/hkdf.ts` implements RFC 5869 extract and expand over HMAC-SHA-256,
+accepting output lengths 0–8160 bytes and returning a fresh array. Mesh uses it
+for the released master-seed labels without binding a host service.
 
 `crypto/sha256.ts` keeps the UTF-8 string-to-hex API and exposes a byte digest.
 The remaining crypto modules consume byte arrays and return fresh arrays or

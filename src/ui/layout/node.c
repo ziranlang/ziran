@@ -4,7 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-int layout_node(Bundle *b, int idx, int x, int y, int avail,
+static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
                 unsigned long inh_color, int inh_size, int inh_font,
                 int inh_weight, int inh_italic) {
     Node *n = &b->node[idx];
@@ -199,6 +199,25 @@ int layout_node(Bundle *b, int idx, int x, int y, int avail,
     if (bgrect >= 0) b->scene.rect[bgrect].h = n->h;
     layout_register_gestures(b, n);
     return by + n->h + mb;
+}
+
+int layout_node(Bundle *b,int idx,int x,int y,int avail,unsigned long color,
+                int size,int font,int weight,int italic) {
+    Node *n=&b->node[idx];int kind=layout_node_kind(b,n);
+    int hit=-1;
+    if(n->event!=0xffff && kind!=ELEM_NONE && kind!=ELEM_BUTTON && kind!=ELEM_INPUT &&
+       kind!=ELEM_SHAPE && kind!=ELEM_INLINE && layout_node_visible(b,idx)) {
+        /* The surface sits behind its descendants in hit order. It paints
+         * nothing and does not turn a container into a keyboard button. */
+        hit=b->scene.nbutton;
+        layout_add_button(b,0,0,0,0,0,NULL,n->event,idx,9,0,0,0,0,0,0,0,0);
+    }
+    int bottom=layout_node_inner(b,idx,x,y,avail,color,size,font,weight,italic);
+    if(hit>=0) {
+        AppButton *surface=&b->scene.button[hit];
+        surface->x=n->x;surface->y=n->y;surface->w=n->w;surface->h=n->h;
+    }
+    return bottom;
 }
 
 void bundle_layout_all(Bundle *b) {

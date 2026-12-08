@@ -39,8 +39,14 @@ void zx_ui_click(int x, int y) {
     if(zx_ui_node_flag(&zx_ui.bundle->node[b->arg],SEM_DISABLED) || zx_ui_node_flag(&zx_ui.bundle->node[b->arg],SEM_ARIA_DISABLED)) return;
     ui_dialog_focus(&zx_ui.dialogs,zx_ui.bundle,b->arg,0);
     free(zx_ui.dropdown.id);zx_ui.dropdown.id=NULL;zx_ui.dropdown.open=0;
+    if(b->kind==3) {
+      zx_ui_input_focus(b->arg);
+      zx_ui_input_position(b,x,y,(platform_modifiers() & PlatformShift) != 0);
+      zx_ui.selecting = zx_ui.focused_input != NULL;
+    } else zx_ui_input_focus(-1);
+    int consumed=zx_ui_dispatch_click(b->arg,x,y,1);
+    if(consumed) {zx_ui_update();return;}
     if(b->kind==8) {
-      zx_ui_input_focus(-1);
       Node *node=&zx_ui.bundle->node[b->arg];double value=range_pointer(node,x);
       if(value!=node->range->value) zx_ui_range_publish(node,value,1,1);
     } else if(b->kind==7) {
@@ -52,24 +58,10 @@ void zx_ui_click(int x, int y) {
         else zx_ui_input_focus(index);
       }
     } else if(b->kind==6) {
-      zx_ui_input_focus(-1);
-      Node *node=&zx_ui.bundle->node[b->arg];
-      if(node->event!=0xffff) zx_event_call(zx_ui.runtime,zx_ui.events.heap->items[node->event],zx_click_event(zx_ui.runtime,x,y,1,platform_modifiers()));
-      zx_ui_choice_activate(node);
+      zx_ui_choice_activate(&zx_ui.bundle->node[b->arg]);
     } else if (b->kind == 4) {
       if (zx_ui_node_flag(&zx_ui.bundle->node[b->arg],SEM_DISABLED)) return;
-      zx_ui_input_focus(-1);select_focus(&zx_ui.dropdown,zx_ui.bundle,b->arg,1);
-    } else if (b->kind == 3) {
-      zx_ui_input_focus(b->arg);
-      zx_ui_input_position(b,x,y,(platform_modifiers() & PlatformShift) != 0);
-      zx_ui.selecting = zx_ui.focused_input != NULL;
-    }
-    else {
-      zx_ui_input_focus(-1);
-      if (b->event != 0xffff) {
-        ZxValue payload=zx_click_event(zx_ui.runtime,x,y,1,platform_modifiers());
-        zx_event_call(zx_ui.runtime,zx_ui.events.heap->items[b->event],payload);
-      }
+      select_focus(&zx_ui.dropdown,zx_ui.bundle,b->arg,1);
     }
     zx_ui_update();
     return;

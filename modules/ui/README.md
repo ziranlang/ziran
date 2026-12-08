@@ -65,11 +65,16 @@ no arguments, and the application owns the open state.
 SVG scrim bands and a translated panel. Give it a string `id` and bindings for `open`, `anchor`,
 `label`, `text`, `progress`, `previousLabel`, `nextLabel`, `closeLabel` and
 `hasPrevious`, plus `onPrevious`, `onNext` and `onClose` actions. The caller owns step and persistence.
-Outside presses are consumed; Escape closes, Left goes back and Right/Enter
-advances. The next button receives initial focus. This component imports the
+Outside presses are consumed; tapping the panel advances once. Escape closes,
+Left goes back and Right/Enter advances. The next button receives initial focus.
+Optional `previousIcon`, `nextIcon` and `closeIcon` element props let callers
+choose their own icon module. The focus outline has eight-pixel rounded corners.
+This component imports the
 optional scroll provider to reveal an offscreen anchor. It schedules a bounded
 frame request while revealing, then stops; there is no idle polling.
 `spotlight-layout` contains the host-independent focus and panel geometry.
+Exact bounded paragraph layout and font fitting are still pending; the current
+short-window stylesheet reduces padding and font size.
 
 Author CSS can set a dialog's `::backdrop` background to a solid color or
 `transparent` in the native host. The browser uses its CSS top layer. Native

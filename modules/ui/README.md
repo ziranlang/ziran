@@ -73,8 +73,20 @@ This component imports the
 optional scroll provider to reveal an offscreen anchor. It schedules a bounded
 frame request while revealing, then stops; there is no idle polling.
 `spotlight-layout` contains the host-independent focus and panel geometry.
-Exact bounded paragraph layout and font fitting are still pending; the current
-short-window stylesheet reduces padding and font size.
+The panel reserves 128 pixels for its header, navigation and spacing. Body text
+fits from 13 down to 12 pixels before its paragraph clips, so navigation remains
+visible down to the 200 by 156 pixel minimum viewport.
+
+`fitText(id,text,width,maximum,largest,smallest)` in `ui/text-fit` returns a
+`measurements` element and a `layout()` binding with `size`, `height` and
+`naturalHeight`. Construct it once in the caller, render its measurement element
+in the same typography context as the displayed text, and use its selected size
+and bounded height. Sizes must be positive integers with `largest>=smallest`.
+Candidate paragraphs inherit the caller's font and line spacing. Their zero-height
+container clips their pixels, excludes them from accessibility and pointer input,
+and adds no document scroll extent. Existing bounds settling measures the candidates;
+there are no frame callbacks, polling, new ZX instructions or host services.
+The pure size selection policy lives in `text/fit`.
 
 Author CSS can set a dialog's `::backdrop` background to a solid color or
 `transparent` in the native host. The browser uses its CSS top layer. Native

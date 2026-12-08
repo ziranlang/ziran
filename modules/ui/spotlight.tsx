@@ -2,6 +2,7 @@ import {bounds,viewport} from "ziran/ui";
 import type {Element} from "ziran";
 import type {KeyEvent} from "ziran/ui";
 import {spotlightFocus,spotlightPanel} from "./spotlight-layout";
+import {fitText} from "./text-fit";
 import {scrollBy} from "../scroll";
 import "./spotlight.css";
 
@@ -14,6 +15,8 @@ interface SpotlightProps {
 export function Spotlight(props:SpotlightProps):Element {
   let attemptedReveal="";
   const view=()=>viewport();
+  const panelWidth=()=>Math.min(320,view().width-24);
+  const paragraph=fitText(props.id+"-text",props.text,()=>panelWidth()-32,()=>view().height-152,13,12);
   const target=()=>bounds(props.anchor());
   const focus=()=>spotlightFocus(target()??{x:0,y:0,width:0,height:0},view().width,view().height);
   const visible=()=>props.open() && view().width>=200 && view().height>=156 && !!target() && focus().width>0 && focus().height>0;
@@ -31,8 +34,7 @@ export function Spotlight(props:SpotlightProps):Element {
   }
   function reveal():boolean {attemptedReveal=revealKey();scrollBy(revealDelta());return true;}
   function panel() {
-    const box=bounds(props.id+"-panel");
-    return spotlightPanel(focus(),view().width,view().height,box?box.height:240);
+    return spotlightPanel(focus(),view().width,view().height,paragraph.layout().height+128);
   }
   function keys(event:KeyEvent):boolean {
     if(event.ctrlKey || event.altKey) return false;
@@ -62,12 +64,14 @@ export function Spotlight(props:SpotlightProps):Element {
         <button id={`${props.id}-close`} className="ziran-spotlight-close" aria-label={props.closeLabel()}
           onClick={()=>{props.onClose();return true;}} onKeyDown={keys}>{props.closeIcon??"×"}</button>
       </header>
-      <p id={`${props.id}-text`} className="ziran-spotlight-text">{props.text()}</p>
+      {paragraph.measurements}
+      <p id={`${props.id}-text`} className="ziran-fitted-text ziran-spotlight-text"
+        style={`font-size:${paragraph.layout().size}px;height:${paragraph.layout().height}px;max-height:${paragraph.layout().height}px`}>{props.text()}</p>
       <footer className="ziran-spotlight-actions">
-        <button id={`${props.id}-previous`} when={props.hasPrevious()} onClick={()=>{props.onPrevious();return true;}} onKeyDown={keys}>
+        <button id={`${props.id}-previous`} width={(panelWidth()-44)/2} when={props.hasPrevious()} onClick={()=>{props.onPrevious();return true;}} onKeyDown={keys}>
           {props.previousIcon}<span>{props.previousLabel()}</span></button>
-        <div className="ziran-spotlight-space"/>
-        <button id={`${props.id}-next`} className="ziran-spotlight-next" autoFocus={true} onClick={()=>{props.onNext();return true;}} onKeyDown={keys}>
+        <div when={!props.hasPrevious()} width={(panelWidth()-44)/2}/>
+        <button id={`${props.id}-next`} width={(panelWidth()-44)/2} className="ziran-spotlight-next" autoFocus={true} onClick={()=>{props.onNext();return true;}} onKeyDown={keys}>
           <span>{props.nextLabel()}</span>{props.nextIcon}</button>
       </footer>
     </section>

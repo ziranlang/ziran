@@ -243,7 +243,7 @@ void svg_layout(Bundle *b,int index,int x,int y,int width,int height,unsigned lo
     for(int i=0;i<root->nkids;i++) shape_layout(b,root->kids[i],&s->image,&parent,x,y,width,height,sx,sy,ox,oy,inherited);
     if(b->scene.nimage>=MAX_IMAGE || b->scene.npaint>=MAX_PAINT) bundle_fatal("too many SVG images");
     int at=b->scene.nimage++;b->scene.image[at]=(AppImage){.svg=&s->image,.x=x,.y=y,.w=width,.h=height};
-    b->scene.paint[b->scene.npaint++]=(AppPaint){PaintImage,at};
+    b->scene.paint[b->scene.npaint++]=(AppPaint){.kind=PaintImage,.index=at};
 }
 
 int svg_hit(const Bundle *b,int index,int x,int y) {

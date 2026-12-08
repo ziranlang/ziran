@@ -233,6 +233,7 @@ typedef struct {
     short min_width, max_width;
     unsigned char min_width_mode, max_width_mode, cursor;
     unsigned char pointer_events; /* auto=0, none=1; inherit=2 while cascading */
+    unsigned char overflow; /* visible=0, clip=1; inherit=2 while cascading */
     short outline, outline_offset;
     unsigned long outline_color;
     unsigned char radius;

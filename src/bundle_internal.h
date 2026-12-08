@@ -45,6 +45,8 @@ typedef struct {
     int nkids;
     int kids[BUNDLE_MAX_KIDS];
     int x, y, w, h;
+    int clipped;
+    AppClip clip;
     SemAttr sem[BUNDLE_MAX_SEM];
     int nsem;
     const char *embed_module;

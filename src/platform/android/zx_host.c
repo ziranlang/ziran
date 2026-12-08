@@ -23,6 +23,7 @@ static jmethodID measure, height, invalidate, box, label, clipped_label;
 static jmethodID register_image, draw_image, draw_svg;
 static jmethodID backdrop;
 static jmethodID begin_frame;
+static jmethodID paint_clip;
 static UiDamage damage;
 static unsigned char *loaded_images;
 static unsigned input_modifiers;
@@ -85,7 +86,8 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStart(JNIEnv *env, jo
     draw_svg = (*env)->GetMethodID(env,activity_class,"drawSvg","(Landroid/graphics/Canvas;[F[IIIII)V");
     backdrop = (*env)->GetMethodID(env,activity_class,"drawBackdrop","(Landroid/graphics/Canvas;I)V");
     begin_frame = (*env)->GetMethodID(env,activity_class,"beginFrame","(Landroid/graphics/Canvas;IIIIIZ)V");
-    if (!begin_frame) return;
+    paint_clip = (*env)->GetMethodID(env,activity_class,"paintClip","(Landroid/graphics/Canvas;IIIIZ)V");
+    if (!begin_frame || !paint_clip) return;
     memset(&damage,0,sizeof damage);
     const char *root = (*env)->GetStringUTFChars(env, directory, NULL);
     setenv("XDG_DATA_HOME", root, 1);
@@ -177,9 +179,12 @@ JNIEXPORT jobjectArray JNICALL Java_com_ziran_app_ZxActivity_nativeInput(JNIEnv 
             if (a->key == SEM_PLACEHOLDER) hint = a->str;
         }
         if (strcmp(id, focused)) continue;
-        jobjectArray result = (*env)->NewObjectArray(env, 26, (*env)->FindClass(env, "java/lang/String"), NULL);
+        jobjectArray result = (*env)->NewObjectArray(env, 30, (*env)->FindClass(env, "java/lang/String"), NULL);
         const char *strings[] = {id, value, type, hint};
-        for (int j = 0; j < 26; j++) {
+        AppClip input_box={button->x,button->y,button->w,button->h};
+        AppClip visible=node->clipped?app_clip_intersect(input_box,node->clip):input_box;
+        int input_clip[]={visible.x-button->x,visible.y-button->y,visible.w,visible.h};
+        for (int j = 0; j < 30; j++) {
             char number[32];
             const char *value = j < 4 ? strings[j] : number;
             if (j >= 4 && j < 8) snprintf(number, sizeof number, "%d", j == 4 ? button->x : j == 5 ? button->y : j == 6 ? button->w : button->h);
@@ -193,6 +198,7 @@ JNIEXPORT jobjectArray JNICALL Java_com_ziran_app_ZxActivity_nativeInput(JNIEnv 
             if(j==23) snprintf(number,sizeof number,"%d",scene->editor.italic);
             if(j==24) snprintf(number,sizeof number,"%g",scene->editor.letter_spacing);
             if(j==25) snprintf(number,sizeof number,"%d",scene->editor.line_height);
+            if(j>=26) snprintf(number,sizeof number,"%d",input_clip[j-26]);
             if (j >= 8 && j < 15) {
                 static const int keys[] = {SEM_READONLY,SEM_DISABLED,SEM_MAXLENGTH,-1,SEM_INPUTMODE,SEM_AUTOCOMPLETE,SEM_REQUIRED};
                 value = j == 10 ? "-1" : "";
@@ -227,9 +233,16 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(JNIEnv *env, job
     if ((*env)->ExceptionCheck(env)) {damage.valid=0;return;}
     /* Device-pixel clipping rounds outward at fractional display densities. */
     AppClip paints={clip.x-1,clip.y-1,clip.w+2,clip.h+2};
+    int clipped=0;AppClip active={0};
     for (int at = 0; at < scene->npaint; at++) {
         if (!ui_paint_intersects(&damage,at,&paints)) continue;
         AppPaint command = scene->paint[at];
+        if(command.clipped && (command.clip.w<=0 || command.clip.h<=0)) continue;
+        if(clipped!=command.clipped || (clipped && memcmp(&active,&command.clip,sizeof active))) {
+            (*env)->CallVoidMethod(env,activity,paint_clip,canvas,command.clip.x,command.clip.y,command.clip.w,command.clip.h,(jboolean)command.clipped);
+            clipped=command.clipped;active=command.clip;
+            if((*env)->ExceptionCheck(env)) {damage.valid=0;return;}
+        }
         int i = command.index;
         if (command.kind == PaintBackdrop) {
             (*env)->CallVoidMethod(env,activity,backdrop,canvas,i);

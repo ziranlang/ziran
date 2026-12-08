@@ -204,6 +204,7 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
 int layout_node(Bundle *b,int idx,int x,int y,int avail,unsigned long color,
                 int size,int font,int weight,int italic) {
     Node *n=&b->node[idx];int kind=layout_node_kind(b,n);
+    int first_paint=b->scene.npaint;
     int hit=-1;
     if(n->event!=0xffff && kind!=ELEM_NONE && kind!=ELEM_BUTTON && kind!=ELEM_INPUT &&
        kind!=ELEM_SHAPE && kind!=ELEM_INLINE && layout_node_visible(b,idx)) {
@@ -213,6 +214,15 @@ int layout_node(Bundle *b,int idx,int x,int y,int avail,unsigned long color,
         layout_add_button(b,0,0,0,0,0,NULL,n->event,idx,9,0,0,0,0,0,0,0,0);
     }
     int bottom=layout_node_inner(b,idx,x,y,avail,color,size,font,weight,italic);
+    Style *style=&b->style[n->style_id];
+    if(style->overflow==1 && layout_node_visible(b,idx)) {
+        /* An element's own background, border and shadow remain outside its
+         * content clip. Descendant paint commands keep any narrower clip. */
+        if(first_paint<b->scene.npaint && ((kind==ELEM_BUTTON && b->scene.paint[first_paint].kind==PaintButton) ||
+           (b->scene.paint[first_paint].kind==PaintRect &&
+            (((style->flags&STYLE_BG) && style->bg!=STYLE_TRANSPARENT) || style->shadows.count || style->border)))) first_paint++;
+        layout_clip_contents(b,idx,first_paint);
+    }
     if(hit>=0) {
         AppButton *surface=&b->scene.button[hit];
         surface->x=n->x;surface->y=n->y;surface->w=n->w;surface->h=n->h;

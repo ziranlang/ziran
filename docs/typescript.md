@@ -91,6 +91,16 @@ keyboard and wheel handlers. False or void allows propagation. A container's
 click surface sits behind its child controls and does not add a tab stop.
 Native inline spans do not yet have independent click surfaces.
 
+The native UI host supports rectangular `overflow:clip` on boxes, with nested
+clip intersections for descendant scene paint and pointer hit testing. Clipped
+overflow does not enlarge document scrolling. `visible` is the default;
+`inherit`, `initial` and `unset` are supported for this property. This follows
+the non-scrollable clipping model in [CSS Overflow 3](https://drafts.csswg.org/css-overflow-3/#valdef-overflow-clip).
+Active text editors and focus outlines retain ancestor clipping; dialogs,
+popovers and native select popups escape ancestor clips in their top layer.
+Axis-specific overflow, clip margins, rounded overflow clips and scroll
+containers are not implemented yet.
+
 `onWheel(event)` receives viewport coordinates, `deltaX`, `deltaY`, `deltaZ`,
 `deltaMode` and Shift/Control/Alt flags. Returning true consumes the event;
 false or void allows it to bubble and then scroll normally. Native wheel input

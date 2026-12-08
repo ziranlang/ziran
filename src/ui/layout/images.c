@@ -25,8 +25,13 @@ void layout_compose_scene(Bundle *parent, Bundle *child, int ox, int oy) {
     App *dst = &parent->scene;
     const App *src = &child->scene;
     int bases[] = {dst->nrect, dst->ntext, dst->nbutton, dst->nimage};
-    for (int i = 0; i < src->npaint; i++)
-        layout_paint(parent, src->paint[i].kind, src->paint[i].index + bases[src->paint[i].kind]);
+    for (int i = 0; i < src->npaint; i++) {
+        AppPaint command=src->paint[i];
+        if(command.kind!=PaintBackdrop) command.index+=bases[command.kind];
+        if(command.clipped) {command.clip.x+=ox;command.clip.y+=oy;}
+        if(dst->npaint>=MAX_PAINT) bundle_fatal("too many paint commands");
+        dst->paint[dst->npaint++]=command;
+    }
 
     for (int i = 0; i < src->nimage; i++) {
         if (dst->nimage >= MAX_IMAGE) bundle_fatal("too many images");

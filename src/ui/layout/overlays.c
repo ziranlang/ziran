@@ -11,6 +11,7 @@ int bundle_layout_overlay(Bundle *b, int index, int *scroll, int document_scroll
     if(width>available) width=available;
     style->flags|=STYLE_WIDTH;style->width_mode=STYLE_PX;style->width=width;
     b->overlay_root=index+1;
+    layout_clear_clips(b,index);
     LayoutMark mark=layout_scene_mark(b);
     layout_node(b,index,0,0,available,0x0b0b0b,14,0,0,0);
     int maximum=n->h>vertical?n->h-vertical:0;
@@ -37,7 +38,7 @@ int bundle_layout_popover(Bundle *b,int index,int anchor,int *scroll,int documen
     if(available<1) available=1;
     int width=layout_resolve_width(style,available,0);if(width>available) width=available;
     style->flags|=STYLE_WIDTH;style->width_mode=STYLE_PX;style->width=width;
-    b->overlay_root=index+1;LayoutMark mark=layout_scene_mark(b);
+    b->overlay_root=index+1;layout_clear_clips(b,index);LayoutMark mark=layout_scene_mark(b);
     layout_node(b,index,0,0,available,0x0b0b0b,14,0,0,0);
     int above=a?a->y-document_scroll-4:0,below=a?b->scene.h-(a->y-document_scroll+a->h+4):0;
     int up=n->popover_above;

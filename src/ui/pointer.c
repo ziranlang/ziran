@@ -14,6 +14,7 @@ int ui_pointer_hit(const Bundle *b,int x,int y) {
     }
     for(int i=b->nnode-1;i>=0;i--) {
         const Node *n=&b->node[i];
+        if(n->clipped && !app_clip_contains(n->clip,x,y)) continue;
         if(!b->style[n->style_id].pointer_events && ui_dialog_allows(b,i) && (popup<0 || ui_node_contains(b,popup,i)) &&
            x>=n->x && y>=n->y && (double)x<(double)n->x+n->w && (double)y<(double)n->y+n->h) return i;
     }

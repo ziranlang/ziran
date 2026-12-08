@@ -11,10 +11,21 @@
 
 enum { PaintRect, PaintText, PaintButton, PaintImage, PaintBackdrop };
 typedef struct {int x,y,w,h;} AppClip;
-typedef struct { int kind, index; } AppPaint;
+static inline AppClip app_clip_intersect(AppClip a,AppClip b) {
+    int left=a.x>b.x?a.x:b.x,top=a.y>b.y?a.y:b.y;
+    int right=a.x+a.w<b.x+b.w?a.x+a.w:b.x+b.w;
+    int bottom=a.y+a.h<b.y+b.h?a.y+a.h:b.y+b.h;
+    return (AppClip){left,top,right>left?right-left:0,bottom>top?bottom-top:0};
+}
+static inline int app_clip_contains(AppClip box,int x,int y) {
+    return x>=box.x && y>=box.y && x<box.x+box.w && y<box.y+box.h;
+}
+typedef struct { int kind, index, clipped; AppClip clip; } AppPaint;
 
 typedef struct {
     int visible, x, y, w, h, size, font, weight, italic, scroll;
+    int clipped;
+    AppClip clip;
     int multiline, scroll_y, upstream;
     int line_height;
     float letter_spacing;
@@ -63,7 +74,7 @@ typedef struct AppButton {
     unsigned long border_color;
     BoxShadows shadows;
     void *owner;
-    unsigned char kind; /* 0 click, 1 drag-start, 2 drop, 3 input focus, 4 select focus, 5 SVG target, 6 choice, 7 label, 8 range */
+    unsigned char kind; /* 0 click, 1 drag-start, 2 drop, 3 input focus, 4 select focus, 5 SVG target, 6 choice, 7 label, 8 range, 9 container */
     int iter;
 } AppButton;
 

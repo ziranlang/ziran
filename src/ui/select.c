@@ -122,7 +122,7 @@ void select_store(SelectMenu *menu,Bundle *b,int option) {
 }
 static void paint(Bundle *b,int kind,int index) {
     if(b->scene.npaint>=MAX_PAINT) bundle_fatal("too many UI paint commands");
-    b->scene.paint[b->scene.npaint++]=(AppPaint){kind,index};
+    b->scene.paint[b->scene.npaint++]=(AppPaint){.kind=kind,.index=index};
 }
 static void rectangle(Bundle *b,int x,int y,int w,int h,unsigned long color,int border) {
     if(b->scene.nrect>=MAX_RECT) bundle_fatal("too many UI rectangles");

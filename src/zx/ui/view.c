@@ -37,7 +37,9 @@ void zx_ui_update(void) {
     int bottom = 0;
     for (int i = 0; i < zx_ui.bundle->nnode; i++) {
       Node *node = &zx_ui.bundle->node[i];
-      if (node->y+node->h > bottom) bottom = node->y+node->h;
+      AppClip visible={node->x,node->y,node->w,node->h};
+      if(node->clipped) visible=app_clip_intersect(visible,node->clip);
+      if (visible.w>0 && visible.h>0 && visible.y+visible.h > bottom) bottom = visible.y+visible.h;
     }
     zx_ui.scroll_max = bottom > zx_ui.bundle->scene.h ? bottom-zx_ui.bundle->scene.h : 0;
     Node *focused = zx_ui_input_node();
@@ -70,7 +72,11 @@ void zx_ui_update(void) {
   for (int i = 0; i < zx_ui.bundle->scene.nrect; i++) zx_ui.bundle->scene.rect[i].y -= zx_ui.scroll_y;
   for (int i = 0; i < zx_ui.bundle->scene.nimage; i++) zx_ui.bundle->scene.image[i].y -= zx_ui.scroll_y;
   for (int i = 0; i < zx_ui.bundle->scene.nbutton; i++) zx_ui.bundle->scene.button[i].y -= zx_ui.scroll_y;
-  for (int i = 0; i < zx_ui.bundle->nnode; i++) zx_ui.bundle->node[i].y -= zx_ui.scroll_y;
+  for(int i=0;i<zx_ui.bundle->scene.npaint;i++) if(zx_ui.bundle->scene.paint[i].clipped) zx_ui.bundle->scene.paint[i].clip.y-=zx_ui.scroll_y;
+  for (int i = 0; i < zx_ui.bundle->nnode; i++) {
+    Node *n=&zx_ui.bundle->node[i];n->y-=zx_ui.scroll_y;
+    if(n->clipped) n->clip.y-=zx_ui.scroll_y;
+  }
   zx_ui_input_paint();
   select_paint(&zx_ui.dropdown,zx_ui.bundle);
   ui_dialog_focus_paint(&zx_ui.dialogs,zx_ui.bundle);

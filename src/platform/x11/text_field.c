@@ -27,8 +27,10 @@ void x11_text_field_draw(Display *display, Window window, GC gc, XftDraw *draw, 
     int x = editor->x + editor->padding_left - editor->scroll;
     int y = editor->y + editor->padding_top;
     y += editor->multiline ? -editor->scroll_y : (height-font->height)/2;
-    XRectangle clip = {editor->x+editor->padding_left,editor->y+editor->padding_top,
-        (unsigned short)width,(unsigned short)height};
+    AppClip area={editor->x+editor->padding_left,editor->y+editor->padding_top,width,height};
+    if(editor->clipped) area=app_clip_intersect(area,editor->clip);
+    if(area.w<=0 || area.h<=0) return;
+    XRectangle clip = {area.x,area.y,(unsigned short)area.w,(unsigned short)area.h};
     XSetClipRectangles(display,gc,0,0,&clip,1,Unsorted);
     XftDrawSetClipRectangles(draw,0,0,&clip,1);
     XSetForeground(display,gc,background);
@@ -41,7 +43,7 @@ void x11_text_field_draw(Display *display, Window window, GC gc, XftDraw *draw, 
     for (size_t i = 0; i < layout.count; i++) {
         TextLine line = layout.lines[i];
         int top = y + (int)i*line_height+(editor->multiline?(line_height-font->height)/2:0);
-        if (top+font->height <= clip.y || top >= clip.y+height) continue;
+        if (top+font->height <= clip.y || top >= clip.y+clip.height) continue;
         size_t a = low > line.start ? low : line.start;
         size_t b = high < line.end ? high : line.end;
         int selected = high > line.start && low < line.next;

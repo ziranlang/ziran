@@ -61,6 +61,14 @@ only the active modal subtree. The browser uses the HTML dialog top layer.
 The underlying intrinsic is `<dialog open={...} onCancel={...}>`; handlers take
 no arguments, and the application owns the open state.
 
+Native `onKeyDown` handlers bubble from the focused element through its ancestors,
+stopping when a handler returns true, like the browser host. Without a focused
+element, the native root handler can receive the key. Escape dismisses an open
+select, popover or dialog before reaching ancestor application navigation.
+Android Back follows the same dismissal order, then sends Escape to the app.
+Applications can handle it on their root element; returning false leaves Back
+to the Android activity. This does not add lifecycle or navigation to ZX core.
+
 
 `Popover` is an independently imported, controlled anchored surface. It does
 not block background input, lock document scrolling or trap focus:

@@ -16,6 +16,7 @@ void zx_ui_text(ZxValue);
 void zx_ui_key(unsigned long key,const char *text);
 int zx_ui_key_event(unsigned long key,const char *text);
 int zx_ui_dismiss(void);
+int zx_ui_back(void);
 void zx_ui_scroll(int pixels);
 /* Apply scroll state during a handler; the host refreshes after dispatch. */
 int zx_ui_scroll_by(ZxRuntime *,int pixels);

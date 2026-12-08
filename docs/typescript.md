@@ -26,6 +26,8 @@ are available for reuse through the ZX image and the C embedding API.
   ordered; cyclic initialization and external package runtimes are rejected.
 - Source `import type` bindings are checked without initializing or emitting the
   type-only dependency. Cycles between source type declarations are allowed.
+  `export type {Name}` and `export type {Name as Alias} from "./module"` expose
+  types to importers without introducing local names or binding host services.
 - `const`, `let`, typed parameters, return types, interfaces, aliases and
   destructured parameters/bindings. Types are checked before code generation.
   Optional properties accept explicit `undefined` under the frontend's strict
@@ -110,7 +112,7 @@ Wheel dispatch belongs to the optional UI host and adds no ZX instruction.
 Unsupported features fail explicitly: `var`, classes, async/await, generators,
 exceptions, loose equality/coercive arithmetic, arbitrary standard-library
 methods, spreads, sparse arrays, user-defined generic functions, optional
-chaining and module re-exports. The API is deliberately
+chaining and value module re-exports. The API is deliberately
 smaller than a JavaScript engine; declarations do not add implementations.
 
 Native text editing supports Unicode typing, caret movement, selection, word

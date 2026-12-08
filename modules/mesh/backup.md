@@ -35,3 +35,18 @@ Callers must discard cancelled/stale results, compare the expected account befor
 replacing credentials, keep the sealed input for password retries, and clear
 temporary byte arrays after use. Guest/runtime strings may retain copies; these
 helpers do not promise whole-process secret erasure or constant-time execution.
+
+`backup-operation.ts` composes this codec with an explicitly supplied asynchronous
+Argon2id provider. `startSealBackup` captures keys and context, checks the current
+Entity password policy, obtains fresh salt/nonce through the supplied random
+source and returns sealed text after polling. `startOpenBackup` checks the file
+before starting derivation and accepts existing passwords without the creation
+policy. Both operations use the fixed current work factors, clear temporary byte
+arrays, consume provider completion once and support cancellation. They bind no
+host service, file picker, account store or timer. Providers must copy borrowed
+input arrays before returning from `start`.
+
+`passphrase.ts` preserves Entity's creation policy: at least eight Unicode
+scalars, one supported decimal digit and one lowercase letter in the original
+supported ranges, within 511 UTF-8 bytes. Passwords are not trimmed or normalized;
+malformed UTF-16 fails. This policy is separate from opening an existing backup.

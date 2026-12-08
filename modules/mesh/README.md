@@ -68,6 +68,8 @@ operation receives the user's code explicitly.
 `backup.ts` implements the current encrypted backup codec without selecting a
 KDF provider, UI, storage or transport. See [encrypted backups](backup.md) for the
 exact derivation parameters, authenticated format and recovery contract.
+`backup-operation.ts` adds explicitly polled, cancellable preparation/opening with
+a supplied KDF and random source; importing it binds no host service.
 
 Applications still need key storage, account creation/recovery screens, account
 switching, signed record requests and persistent sessions.

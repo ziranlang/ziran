@@ -101,6 +101,7 @@ static void bind_node(Frontend *f, SourceModule *m, Scope *scope, Node *n) {
     return;
   }
   case N_EXPORT:
+    if (n->flags & F_TYPE_ONLY) return;
     if (n->flags & F_DEFAULT)
       bind_node(f, m, scope, n->a);
     else

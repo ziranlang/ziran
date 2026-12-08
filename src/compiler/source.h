@@ -149,6 +149,7 @@ struct Type {
   int resolving;
 };
 struct SourceModule {
+  Scope *type_exports;
   Source source;
   Node *tree;
   Scope *scope;

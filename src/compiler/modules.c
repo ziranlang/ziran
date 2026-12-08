@@ -310,6 +310,17 @@ static void binary_module(Frontend *f, SourceModule *m) {
   }
   zx_dispose(&input);
 }
+// Type re-exports are visible to importers without creating lexical bindings or
+// promoting their dependencies to runtime modules.
+static Symbol *module_export(SourceModule *m, const char *name, int is_type) {
+  Symbol *s = is_type && m->type_exports
+                  ? frontend_find(m->type_exports, name, 1) : NULL;
+  if (s) return s;
+  s = frontend_find(m->scope, name, is_type);
+  if (!s || s->scope != m->scope ||
+      (m->tree && !(s->declaration->flags & F_EXPORT))) return NULL;
+  return s;
+}
 static SourceModule *load_module(Frontend *f, const char *path, Scope *builtins,
                                  int runtime) {
   SourceModule *m = NULL;
@@ -410,14 +421,9 @@ imports:
           if (b->a->symbol)
             continue;
           int is_type = !!((n->flags | b->flags) & F_TYPE_ONLY);
-          Symbol *original = frontend_find(dependency->scope, b->text, is_type);
-          if (original && original->scope != dependency->scope)
-            original = NULL;
-          if (!original && !is_type) {
-            original = frontend_find(dependency->scope, b->text, 1);
-            if (original && original->scope != dependency->scope)
-              original = NULL;
-          }
+          Symbol *original = module_export(dependency, b->text, is_type);
+          if (!original && !is_type)
+            original = module_export(dependency, b->text, 1);
           // Value-only bindings are irrelevant while reading type dependencies.
           // A later value import promotes the module and resolves them
           // normally.
@@ -435,6 +441,25 @@ imports:
         }
       }
     }
+  for (Node *n = m->tree->items; n; n = n->next) {
+    if (n->kind != N_EXPORT || !(n->flags & F_TYPE_ONLY)) continue;
+    if (!m->type_exports) m->type_exports = frontend_scope(f, NULL, NULL);
+    SourceModule *dependency = n->text
+        ? load_module(f, resolve_path(f, m, n, n->text, 1), builtins, 0) : m;
+    for (Node *e = n->items; e; e = e->next) {
+      if (e->symbol) continue;
+      Symbol *original = n->text ? module_export(dependency, e->text, 1)
+                                : frontend_find(m->scope, e->text, 1);
+      if (!original || (!n->text && original->scope != m->scope))
+        source_error(e->source, e->start, "unknown type export %s", e->text);
+      Symbol *local = frontend_find(m->scope, e->a->text, 1);
+      if (local && local->scope == m->scope && (local->declaration->flags & F_EXPORT))
+        source_error(e->source, e->start, "duplicate type export %s", e->a->text);
+      Symbol *alias = frontend_declare(f, m->type_exports, e->a->text, n, 1);
+      alias->alias = original;
+      e->symbol = alias;
+    }
+  }
   if (runtime) {
     append_module(f, m);
     frontend_bind(f, m);

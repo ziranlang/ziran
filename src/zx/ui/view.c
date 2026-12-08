@@ -1,4 +1,5 @@
 #include "internal.h"
+#include "../../ui/layout/internal.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -34,6 +35,13 @@ void zx_ui_update(void) {
       free(zx_ui.document_id); zx_ui.document_id = strdup(id); zx_ui.scroll_y = 0;
       if (!zx_ui.document_id) zx_error("out of memory");
     }
+    Node *focused = zx_ui_input_node();
+    int select_index=select_focused(&zx_ui.dropdown,zx_ui.bundle);
+    int keyboard_focus=zx_ui.dialogs.keyboard ? ui_dialog_focused(&zx_ui.dialogs,zx_ui.bundle) : -1;
+    Node *reveal=focused ? focused : select_index>=0 ? &zx_ui.bundle->node[select_index] : keyboard_focus>=0 ? &zx_ui.bundle->node[keyboard_focus] : NULL;
+    int in_popover=reveal && ui_popover_owns(&zx_ui.popovers,zx_ui.bundle,(int)(reveal-zx_ui.bundle->node));
+    if(reveal && zx_ui.reveal_focus && !zx_ui.bundle->modal_root && !in_popover &&
+       layout_scroll_reveal(zx_ui.bundle,(int)(reveal-zx_ui.bundle->node))) bundle_layout_all(zx_ui.bundle);
     int bottom = 0;
     for (int i = 0; i < zx_ui.bundle->nnode; i++) {
       Node *node = &zx_ui.bundle->node[i];
@@ -42,11 +50,6 @@ void zx_ui_update(void) {
       if (visible.w>0 && visible.h>0 && visible.y+visible.h > bottom) bottom = visible.y+visible.h;
     }
     zx_ui.scroll_max = bottom > zx_ui.bundle->scene.h ? bottom-zx_ui.bundle->scene.h : 0;
-    Node *focused = zx_ui_input_node();
-    int select_index=select_focused(&zx_ui.dropdown,zx_ui.bundle);
-    int keyboard_focus=zx_ui.dialogs.keyboard ? ui_dialog_focused(&zx_ui.dialogs,zx_ui.bundle) : -1;
-    Node *reveal=focused ? focused : select_index>=0 ? &zx_ui.bundle->node[select_index] : keyboard_focus>=0 ? &zx_ui.bundle->node[keyboard_focus] : NULL;
-    int in_popover=reveal && ui_popover_owns(&zx_ui.popovers,zx_ui.bundle,(int)(reveal-zx_ui.bundle->node));
     if (reveal && zx_ui.reveal_focus && !zx_ui.bundle->modal_root && !in_popover) {
       if (reveal->y < zx_ui.scroll_y) zx_ui.scroll_y = reveal->y;
       if (reveal->y+reveal->h > zx_ui.scroll_y+zx_ui.bundle->scene.h) zx_ui.scroll_y = reveal->y+reveal->h-zx_ui.bundle->scene.h;
@@ -58,6 +61,7 @@ void zx_ui_update(void) {
     if (zx_ui.scroll_y > zx_ui.scroll_max) zx_ui.scroll_y = zx_ui.scroll_max;
     ui_dialog_layout(&zx_ui.dialogs,zx_ui.bundle,zx_ui.scroll_y,reveal_dialog);
     ui_popover_layout(&zx_ui.popovers,&zx_ui.dialogs,zx_ui.bundle,zx_ui.scroll_y,reveal_popover);
+    ui_scroll_commit(&zx_ui.scrolling);
     int bounds_changed=ui_bounds_commit(&zx_ui.measurements,zx_ui.bundle,zx_ui.scroll_y);
     int old_y=zx_ui.pointer.y;zx_ui.pointer.y+=zx_ui.scroll_y;
     int states_changed=ui_pointer_sync(&zx_ui.pointer,zx_ui.bundle,ui_dialog_focused(&zx_ui.dialogs,zx_ui.bundle),zx_ui.dialogs.keyboard);
@@ -92,11 +96,26 @@ int zx_ui_scroll_by(ZxRuntime *r,int pixels) {
   zx_ui.scroll_y=next<0?0:next>zx_ui.scroll_max?zx_ui.scroll_max:(int)next;
   return 1;
 }
+static void scroll_target(int hit,int x,int y,int px,int py) {
+  ui_scroll_wheel(zx_ui.bundle,hit,&x,&y);
+  if(y && !ui_popover_scroll(&zx_ui.popovers,zx_ui.bundle,px,py,y) &&
+      !ui_dialog_scroll(&zx_ui.dialogs,y)) zx_ui_scroll_by(zx_ui.runtime,y);
+  zx_ui_update();
+}
+void zx_ui_scroll_delta(int x,int y) {
+  if(select_scroll(&zx_ui.dropdown,y) || (y && zx_ui_wheel(y))) {zx_ui_update();return;}
+  int hit=zx_ui.pointer.valid?ui_pointer_hit(zx_ui.bundle,zx_ui.pointer.x,zx_ui.pointer.y):
+      ui_dialog_focused(&zx_ui.dialogs,zx_ui.bundle);
+  scroll_target(hit,x,y,zx_ui.pointer.x,zx_ui.pointer.y);
+}
+void zx_ui_scroll_focus(int pixels) {
+  int hit=ui_dialog_focused(&zx_ui.dialogs,zx_ui.bundle);
+  int x=hit>=0?zx_ui.bundle->node[hit].x:0,y=hit>=0?zx_ui.bundle->node[hit].y:0;
+  scroll_target(hit,0,pixels,x,y);
+}
 void zx_ui_scroll(int pixels) {
-  if(select_scroll(&zx_ui.dropdown,pixels) || zx_ui_wheel(pixels) ||
-      ui_popover_scroll(&zx_ui.popovers,zx_ui.bundle,zx_ui.pointer.x,zx_ui.pointer.y,pixels) ||
-      ui_dialog_scroll(&zx_ui.dialogs,pixels)) {zx_ui_update();return;}
-  if(zx_ui_scroll_by(zx_ui.runtime,pixels)) zx_ui_update();
+  if(platform_modifiers()&PlatformShift) zx_ui_scroll_delta(pixels,0);
+  else zx_ui_scroll_delta(0,pixels);
 }
 
 void zx_ui_resize(int width, int height) {

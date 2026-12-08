@@ -63,7 +63,7 @@ static void build_inner(ZxValue *root, Node *parent, int depth, const CssNode *c
     ZxValue title = zx_ui_evaluate(zx_ui_get(props, "title"));
     zx_ui.bundle->scene.title = title.type == ZX_VOID ? strdup("Ziran") : zx_ui_text_value(title);
     free(name);
-    Node root = {0};
+    Node root = {.arg=-1};
     root.text = strdup("");
     CssNode body = {.tag="body",.id="",.classes=""};
     build(zx_ui_get(value, "children"), &root, depth + 1, &body);
@@ -84,7 +84,7 @@ static void build_inner(ZxValue *root, Node *parent, int depth, const CssNode *c
   node->text = strdup("");
   node->event = node->drag_event = node->drop_event = node->input_event = node->change_event = node->key_event = node->cancel_event =
       0xffff;
-  node->arg=id;node->wheel_event=0xffff;
+  node->arg=id;node->parent=parent->arg;node->wheel_event=0xffff;
   for(int i=0;i<4;i++) node->pointer_event[i]=0xffff;
   node->value_slot = -1;
   node->tag = zx_ui_tag(name);
@@ -93,6 +93,9 @@ static void build_inner(ZxValue *root, Node *parent, int depth, const CssNode *c
   node->style_id = zx_ui.bundle->nstyle++;
   ZxValue id_prop = zx_ui_evaluate(zx_ui_get(props, "id"));
   char *css_id = id_prop.type == ZX_VOID ? strdup("") : zx_ui_text_value(id_prop);
+  ZxValue key=zx_ui_evaluate(zx_ui_get(props,"key"));
+  node->key=key.type!=ZX_VOID && key.type!=ZX_NULL ? zx_ui_text_value(key) : strdup(css_id);
+  if(!node->key) zx_error("cannot allocate element key");
   ZxValue class_prop = zx_ui_evaluate(zx_ui_get(props, "className"));
   char *classes = class_prop.type == ZX_VOID ? strdup("") : zx_ui_text_value(class_prop);
   unsigned control_state=zx_ui.pointer.state[id];
@@ -195,6 +198,7 @@ void zx_ui_tree_clear(void) {
   for (int i = 0; i < zx_ui.bundle->nnode; i++) {
     svg_dispose(zx_ui.bundle->node[i].svg);
     free(zx_ui.bundle->node[i].text);
+    free(zx_ui.bundle->node[i].key);
     free(zx_ui.bundle->node[i].option_label);
     free(zx_ui.bundle->node[i].option_value);
     free(zx_ui.bundle->node[i].range);
@@ -228,6 +232,7 @@ void zx_ui_tree_refresh(void) {
   zx_ui.events = zx_array(zx_ui.runtime, NULL, 0);
   zx_ui.runtime->retained = zx_ui.events;
   build(zx_ui.runtime->root, NULL, 0, NULL);
+  ui_scroll_sync(&zx_ui.scrolling,zx_ui.bundle);
   choice_end(&zx_ui.choices);
   range_end(&zx_ui.ranges);
   select_prepare(&zx_ui.dropdown,zx_ui.bundle);

@@ -1,6 +1,29 @@
 #include "internal.h"
 #include <strings.h>
 #include <math.h>
+static int overflow_mode(const char *value) {
+    if(!strcasecmp(value,"visible") || !strcasecmp(value,"initial") || !strcasecmp(value,"unset")) return OVERFLOW_VISIBLE;
+    if(!strcasecmp(value,"clip")) return OVERFLOW_CLIP;
+    if(!strcasecmp(value,"inherit")) return OVERFLOW_INHERIT;
+    if(!strcasecmp(value,"hidden")) return OVERFLOW_HIDDEN;
+    if(!strcasecmp(value,"auto")) return OVERFLOW_AUTO;
+    if(!strcasecmp(value,"scroll")) return OVERFLOW_SCROLL;
+    return -1;
+}
+static int overflow_parse(Style *style,const char *property,const char *value) {
+    char *text=strdup(value),*save=NULL;
+    if(!text) {fputs("css: cannot allocate overflow value\n",stderr);exit(1);}
+    char *first=strtok_r(text," \t\r\n",&save),*second=strtok_r(NULL," \t\r\n",&save);
+    int x=first?overflow_mode(first):-1,y=second?overflow_mode(second):x;
+    int valid=x>=0 && y>=0 && !strtok_r(NULL," \t\r\n",&save);
+    if(second && (strcasecmp(property,"overflow") || x==OVERFLOW_INHERIT || y==OVERFLOW_INHERIT ||
+        !strcasecmp(first,"initial") || !strcasecmp(first,"unset") || !strcasecmp(second,"initial") || !strcasecmp(second,"unset"))) valid=0;
+    if(valid) {
+        if(strcasecmp(property,"overflow-y")) style->overflow_x=x;
+        if(strcasecmp(property,"overflow-x")) style->overflow_y=y;
+    }
+    free(text);return valid;
+}
 typedef struct {char name[64];char value[512];} Var;
 static Var vars[CSS_MAX_VARS];
 static int nvars;
@@ -386,11 +409,8 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     } else if(!strcasecmp(p,"accent-color")) {
         u32 color;if(!parse_color_value(v,&color)) goto bad;
         style->accent=color;style->flags|=STYLE_ACCENT;
-    } else if(!strcasecmp(p,"overflow")) {
-        if(!strcasecmp(v,"visible") || !strcasecmp(v,"initial") || !strcasecmp(v,"unset")) style->overflow=0;
-        else if(!strcasecmp(v,"clip")) style->overflow=1;
-        else if(!strcasecmp(v,"inherit")) style->overflow=2;
-        else goto bad;
+    } else if(!strcasecmp(p,"overflow") || !strcasecmp(p,"overflow-x") || !strcasecmp(p,"overflow-y")) {
+        if(!overflow_parse(style,p,v)) goto bad;
     } else if(!strcasecmp(p,"pointer-events")) {
         if(!strcasecmp(v,"auto") || !strcasecmp(v,"initial")) style->pointer_events=0;
         else if(!strcasecmp(v,"none")) style->pointer_events=1;

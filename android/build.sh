@@ -9,7 +9,7 @@ if [ "${1:-}" = install ] || [ "${1:-}" = run ] || [ "${1:-}" = build ]; then
 fi
 APP=${1:-examples/two-counters/main.tsx}
 BUILD=${ZIRAN_ANDROID_BUILD:-android/build}
-LAYOUT_SOURCES="src/ui/layout/box.c src/ui/layout/scene.c src/ui/layout/text.c src/ui/layout/flex.c src/ui/layout/overlays.c src/ui/layout/controls.c src/ui/layout/images.c src/ui/layout/node.c"
+LAYOUT_SOURCES="src/ui/layout/box.c src/ui/layout/scene.c src/ui/layout/text.c src/ui/layout/flex.c src/ui/layout/flex_column.c src/ui/layout/scroll.c src/ui/layout/overlays.c src/ui/layout/controls.c src/ui/layout/images.c src/ui/layout/node.c"
 UI_SOURCES="src/zx/ui/host.c src/zx/ui/properties.c src/zx/ui/tree.c src/zx/ui/input.c src/zx/ui/controls.c src/zx/ui/click.c src/zx/ui/pointer.c src/zx/ui/view.c"
 APK=${ZIRAN_ANDROID_APK:-android/build/ziran.apk}
 MANIFEST=${ZIRAN_ANDROID_MANIFEST:-android/AndroidManifest.xml}
@@ -77,7 +77,7 @@ case "$MAGIC" in
         CFLAGS="$CFLAGS -DZIRAN_NATIVE"
         build/ziran-compile services "$BUILD/assets/app.zx" --target android -o "$BUILD"
         CFLAGS="$CFLAGS -include $BUILD/services.h"
-        SOURCES="$BUILD/app.c src/platform/android/zx_host.c src/platform/android/svg.c $UI_SOURCES src/zx/frames.c src/zx/events.c src/zx/styles.c src/ui/text_input.c src/ui/text_layout.c src/ui/select.c src/ui/choice.c src/ui/range.c src/ui/range_values.c src/ui/labels.c src/ui/bounds.c src/ui/popover.c src/ui/tree.c src/ui/dialog.c src/ui/pointer.c src/ui/damage.c src/zx/value.c src/zx/number.c src/zx/load.c src/zx/json.c src/zx/resources.c $LAYOUT_SOURCES src/ui/svg.c src/ui/svg_path.c src/accessibility.c src/ui/css/stylesheet.c src/ui/css/computed.c src/ui/css/selectors.c src/ui/css/values.c src/ui/css/declarations.c src/ui/css/typography.c src/ui/css/shadows.c src/ui/css/media.c src/platform/posix/zx_data.c src/platform/posix/host.c src/platform/posix/documents.c src/platform/posix/data.c src/module.c"
+        SOURCES="$BUILD/app.c src/platform/android/zx_host.c src/platform/android/svg.c $UI_SOURCES src/zx/frames.c src/zx/events.c src/zx/styles.c src/ui/text_input.c src/ui/text_layout.c src/ui/select.c src/ui/choice.c src/ui/range.c src/ui/range_values.c src/ui/labels.c src/ui/bounds.c src/ui/scroll.c src/ui/popover.c src/ui/tree.c src/ui/dialog.c src/ui/pointer.c src/ui/damage.c src/zx/value.c src/zx/number.c src/zx/load.c src/zx/json.c src/zx/resources.c $LAYOUT_SOURCES src/ui/svg.c src/ui/svg_path.c src/accessibility.c src/ui/css/stylesheet.c src/ui/css/computed.c src/ui/css/selectors.c src/ui/css/values.c src/ui/css/declarations.c src/ui/css/typography.c src/ui/css/shadows.c src/ui/css/media.c src/platform/posix/zx_data.c src/platform/posix/host.c src/platform/posix/documents.c src/platform/posix/data.c src/module.c"
         SOURCES="$SOURCES $(cat "$BUILD/services.sources")"
         GLUE=
         ACTIVITY=com.ziran.app.ZxActivity

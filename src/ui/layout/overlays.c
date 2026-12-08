@@ -14,6 +14,10 @@ int bundle_layout_overlay(Bundle *b, int index, int *scroll, int document_scroll
     layout_clear_clips(b,index);
     LayoutMark mark=layout_scene_mark(b);
     layout_node(b,index,0,0,available,0x0b0b0b,14,0,0,0);
+    if(focus>=0 && layout_scroll_reveal(b,focus)) {
+        layout_scene_restore(b,mark);layout_clear_clips(b,index);
+        layout_node(b,index,0,0,available,0x0b0b0b,14,0,0,0);
+    }
     int maximum=n->h>vertical?n->h-vertical:0;
     int top=maximum?edge:(b->scene.h-n->h)/2;
     if(focus>=0 && maximum) {
@@ -40,6 +44,10 @@ int bundle_layout_popover(Bundle *b,int index,int anchor,int *scroll,int documen
     style->flags|=STYLE_WIDTH;style->width_mode=STYLE_PX;style->width=width;
     b->overlay_root=index+1;layout_clear_clips(b,index);LayoutMark mark=layout_scene_mark(b);
     layout_node(b,index,0,0,available,0x0b0b0b,14,0,0,0);
+    if(focus>=0 && layout_scroll_reveal(b,focus)) {
+        layout_scene_restore(b,mark);layout_clear_clips(b,index);
+        layout_node(b,index,0,0,available,0x0b0b0b,14,0,0,0);
+    }
     int above=a?a->y-document_scroll-4:0,below=a?b->scene.h-(a->y-document_scroll+a->h+4):0;
     int up=n->popover_above;
     if(n->h>(up?above:below) && (up?below:above)>(up?above:below)) up=!up;

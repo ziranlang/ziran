@@ -150,7 +150,7 @@ void zx_ui_key(unsigned long key,const char *text) {
   int option=-1,result=select_key(&zx_ui.dropdown,zx_ui.bundle,key,platform_modifiers() & (PlatformControl|PlatformAlt) ? "" : text,&option);
   if (result==2) zx_ui_select_commit(option);
   if (!result) {
-    if (key==0xff55 || key==0xff56) {zx_ui_scroll((key==0xff55 ? -1 : 1)*zx_ui.bundle->scene.h*4/5);return;}
+    if (key==0xff55 || key==0xff56) {zx_ui_scroll_focus((key==0xff55 ? -1 : 1)*zx_ui.bundle->scene.h*4/5);return;}
     zx_ui_input_key(key,text);
   }
   zx_ui.reveal_focus=1;zx_ui_update();

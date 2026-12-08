@@ -45,7 +45,7 @@ public final class ZxActivity extends Activity {
     private native boolean nativeKey(int key,String text,int modifiers,boolean editing);
     private native void nativeText(String value);
     private native boolean nativeDismiss();
-    private native void nativeScroll(int pixels);
+    private native void nativeScroll(int x,int y);
     private native void nativeViewport(int width, int height);
     private native String[] nativeInput();
     private native String[] nativeNode(int id);
@@ -447,14 +447,15 @@ public final class ZxActivity extends Activity {
             int x=Math.round((event.getX()-offsetX)/scale),y=Math.round((event.getY()-offsetY)/scale);
             int modifiers=KeyInput.modifiers(event.getMetaState());
             if(event.getActionMasked()==MotionEvent.ACTION_DOWN) {
-                startY=lastY=event.getY();dragging=false;
+                startX=lastX=event.getX();startY=lastY=event.getY();dragging=false;
                 captured=nativePointer(0,x,y,modifiers,event.getToolType(0));
             } else if(event.getActionMasked()==MotionEvent.ACTION_MOVE) {
                 if(captured) nativePointer(1,x,y,modifiers,event.getToolType(0));
                 else {
-                    if(Math.abs(event.getY()-startY)>android.view.ViewConfiguration.get(getContext()).getScaledTouchSlop()) dragging=true;
-                    if(dragging) nativeScroll(Math.round((lastY-event.getY())/scale));
-                    lastY=event.getY();
+                    int slop=android.view.ViewConfiguration.get(getContext()).getScaledTouchSlop();
+                    if(Math.abs(event.getY()-startY)>slop || Math.abs(event.getX()-startX)>slop) dragging=true;
+                    if(dragging) nativeScroll(Math.round((lastX-event.getX())/scale),Math.round((lastY-event.getY())/scale));
+                    lastX=event.getX();lastY=event.getY();
                 }
             } else if(event.getActionMasked()==MotionEvent.ACTION_UP) {
                 if(!captured && !dragging) nativeClick(x,y,modifiers);
@@ -470,7 +471,7 @@ public final class ZxActivity extends Activity {
             return true;
         }
         private boolean captured;
-        private float startY, lastY;
+        private float startX,lastX,startY,lastY;
         private boolean dragging;
     }
 }

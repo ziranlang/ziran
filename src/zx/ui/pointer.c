@@ -164,10 +164,8 @@ int zx_ui_wheel(int pixels) {
       ZxValue payload=zx_wheel_event(zx_ui.runtime,zx_ui.pointer.x,zx_ui.pointer.y,pixels,platform_modifiers());
       if(zx_truth(zx_event_call(zx_ui.runtime,zx_ui.events.heap->items[node->wheel_event],payload))) return 1;
     }
-    int parent=-1;
-    for(int i=0;i<zx_ui.bundle->nnode && parent<0;i++) for(int j=0;j<zx_ui.bundle->node[i].nkids;j++)
-      if(zx_ui.bundle->node[i].kids[j]==at) {parent=i;break;}
-    at=parent;
+    if(node->dialog_open || node->popover_open) break;
+    at=node->parent;
   }
   return 0;
 }

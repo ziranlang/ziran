@@ -154,8 +154,8 @@ JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_nativeKey(JNIEnv *env,j
 JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeText(JNIEnv *env, jobject self, jstring value) {
     (void)self; jni = env; zx_ui_text(from_java(value));
 }
-JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeScroll(JNIEnv *env, jobject self, jint pixels) {
-    (void)self; jni = env; zx_ui_scroll(pixels);
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeScroll(JNIEnv *env, jobject self, jint x,jint y) {
+    (void)self; jni = env; zx_ui_scroll_delta(x,y);
 }
 JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeViewport(JNIEnv *env, jobject self, jint width, jint height) {
     (void)self; jni = env; zx_ui_resize(width,height);

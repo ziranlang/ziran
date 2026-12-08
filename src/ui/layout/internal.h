@@ -13,7 +13,9 @@ typedef struct {
     int button;
     int image;
     int paint;
+    int lines;
 } LayoutMark;
+typedef struct {LayoutMark from,to;} LayoutContents;
 
 typedef struct {
     int x, y, width, available;
@@ -45,10 +47,13 @@ void layout_add_button(Bundle *b, int x, int y, int w, int h,
                        int radius, int border, unsigned long border_color);
 void layout_register_gestures(Bundle *b, Node *n);
 LayoutMark layout_scene_mark(const Bundle *b);
+void layout_scene_restore(Bundle *,LayoutMark);
 void layout_scene_shift(Bundle *b, LayoutMark from, LayoutMark to, int dx, int dy);
 void layout_shift_nodes(Bundle *b, int index, int dx, int dy);
 void layout_clip_contents(Bundle *b,int index,int first_paint);
 void layout_clear_clips(Bundle *b,int index);
+void layout_scroll_contents(Bundle *,int index,LayoutContents);
+int layout_scroll_reveal(Bundle *,int index);
 void layout_compose_scene(Bundle *parent, Bundle *child, int x, int y);
 
 /* Text formatting and wrapping. */

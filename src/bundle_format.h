@@ -233,7 +233,7 @@ typedef struct {
     short min_width, max_width;
     unsigned char min_width_mode, max_width_mode, cursor;
     unsigned char pointer_events; /* auto=0, none=1; inherit=2 while cascading */
-    unsigned char overflow; /* visible=0, clip=1; inherit=2 while cascading */
+    unsigned char overflow_x, overflow_y;
     short outline, outline_offset;
     unsigned long outline_color;
     unsigned char radius;
@@ -244,6 +244,9 @@ typedef struct {
     BoxShadows shadows;
     unsigned long accent;
 } Style;
+
+enum {OVERFLOW_VISIBLE, OVERFLOW_CLIP, OVERFLOW_INHERIT,
+      OVERFLOW_HIDDEN, OVERFLOW_AUTO, OVERFLOW_SCROLL};
 
 enum {
     OP_PUSH = 0x01,

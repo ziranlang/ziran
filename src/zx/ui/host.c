@@ -86,6 +86,7 @@ void zx_ui_close(void) {
   ui_popover_dispose(&zx_ui.popovers);
   ui_dialog_dispose(&zx_ui.dialogs);
   ui_pointer_dispose(&zx_ui.pointer);
+  ui_scroll_dispose(&zx_ui.scrolling);
   zx_frames_dispose(&zx_ui.frames);
   css_reset();zx_ui.stylesheet_count=0;
   zx_ui_input_focus(-1);

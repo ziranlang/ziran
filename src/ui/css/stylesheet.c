@@ -423,6 +423,19 @@ static void scoped_variables(const CssNode *node) {
     }
     while(count) node_variables(path[--count]);
 }
+static void overflow_compute(Style *style,unsigned char x,unsigned char y) {
+    if(style->overflow_x==OVERFLOW_INHERIT) style->overflow_x=x;
+    if(style->overflow_y==OVERFLOW_INHERIT) style->overflow_y=y;
+    x=style->overflow_x;y=style->overflow_y;
+    if(y!=OVERFLOW_VISIBLE && y!=OVERFLOW_CLIP) {
+        if(x==OVERFLOW_VISIBLE) style->overflow_x=OVERFLOW_AUTO;
+        if(x==OVERFLOW_CLIP) style->overflow_x=OVERFLOW_HIDDEN;
+    }
+    if(x!=OVERFLOW_VISIBLE && x!=OVERFLOW_CLIP) {
+        if(y==OVERFLOW_VISIBLE) style->overflow_y=OVERFLOW_AUTO;
+        if(y==OVERFLOW_CLIP) style->overflow_y=OVERFLOW_HIDDEN;
+    }
+}
 void css_compute(const CssNode *node,Style *style) {
     if(css_cache_get(node,style)) return;
     collect_vars();
@@ -445,15 +458,15 @@ void css_compute(const CssNode *node,Style *style) {
     }
     if(style->pointer_events==2)
         style->pointer_events=parent?parent->pointer_events:0;
-    if(style->overflow==2) style->overflow=parent?parent->overflow:0;
+    overflow_compute(style,parent?parent->overflow_x:0,parent?parent->overflow_y:0);
     css_cache_put(style);
 }
 
 void css_apply_inline(const char *text, Style *style) {
     collect_vars();
     for(int important=0;important<=1;important++) variables(text,important);
-    unsigned char inherited=style->pointer_events,overflow=style->overflow;
+    unsigned char inherited=style->pointer_events,x=style->overflow_x,y=style->overflow_y;
     for(int important=0;important<=1;important++) css_declarations(text,style,"inline style",important);
     if(style->pointer_events==2) style->pointer_events=inherited;
-    if(style->overflow==2) style->overflow=overflow;
+    overflow_compute(style,x,y);
 }

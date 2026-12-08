@@ -216,7 +216,7 @@ import "./css.css";
 - `flex-direction`: `row` or `column`; `justify-content`, `align-items`,
   `gap`, fractional `flex-grow` / `flex-shrink`, and the `flex` shorthand
 - `margin`, `padding`: box shorthand (1-4 values) or per-side
-  (`margin-top`, `padding-left`, ...)
+  (`margin-top`, `padding-left`, ...); margins can be negative
 - `width`, `height`: `px` or `%`
 - `min-width`, `max-width`: `px` or `%` in the checked UI host
 - `background` / `background-color`, `color`: `#rgb`, `#rrggbb`,
@@ -230,6 +230,8 @@ import "./css.css";
   `border-radius`
 - `box-sizing`: `border-box`
 - Checked UI host: `cursor`, solid `outline` and `outline-offset`
+- Dialog `::backdrop` selectors: solid or transparent background; other native
+  backdrop painting properties remain unsupported
 
 Unknown or invalid declarations are ignored. The native engine implements a
 subset of each property; the [coverage suite](../tests/coverage/README.md)

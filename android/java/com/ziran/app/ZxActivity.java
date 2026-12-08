@@ -146,7 +146,7 @@ public final class ZxActivity extends Activity {
         }
         paint.setTypeface(typeface);
     }
-    public void drawBackdrop(Canvas canvas,int alpha) {canvas.drawColor(alpha << 24);}
+    public void drawBackdrop(Canvas canvas,int rgba) {canvas.drawColor((rgba << 24) | (rgba >>> 8));}
     public void beginFrame(Canvas canvas, int x, int y, int w, int h, int background, boolean full) {
         view.frame.begin(canvas, x, y, w, h, background, full);
     }

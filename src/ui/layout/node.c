@@ -52,10 +52,6 @@ int layout_node(Bundle *b, int idx, int x, int y, int avail,
     if (pr < 0) pr = 0;
     if (pb < 0) pb = 0;
     if (pl < 0) pl = 0;
-    if (mt < 0) mt = 0;
-    if (mr < 0) mr = 0;
-    if (mb < 0) mb = 0;
-    if (ml < 0) ml = 0;
     size = (st->flags & STYLE_SIZE) ? st->size : (ds ? ds : inh_size);
     color = (st->flags & STYLE_COLOR) ? st->color : inh_color;
     font = (st->flags & STYLE_FONT) ? st->font : inh_font;

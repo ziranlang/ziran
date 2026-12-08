@@ -28,7 +28,7 @@ static jmethodID paint_clip;
 static UiDamage damage;
 static unsigned char *loaded_images;
 static unsigned input_modifiers;
-static int drawing_frame;
+static int dispatching_frame;
 void zx_data_prepare(ZxRuntime *);
 void zx_host_prepare(ZxRuntime *);
 void zx_native_bind(ZxRuntime *);
@@ -70,7 +70,7 @@ int platform_apply(const App *app) {
 
 void platform_redraw(const App *app) {
   scene = app;
-  if (!drawing_frame) {
+  if (!dispatching_frame) {
     (*jni)->CallVoidMethod(jni, activity, invalidate);
   }
 }
@@ -227,9 +227,9 @@ JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_nativeFrame(JNIEnv *env
                                                                      jdouble time) {
   (void)self;
   jni = env;
-  drawing_frame = 1;
+  dispatching_frame = 1;
   int changed = zx_ui_frame(time);
-  drawing_frame = 0;
+  dispatching_frame = 0;
   return changed ? JNI_TRUE : JNI_FALSE;
 }
 

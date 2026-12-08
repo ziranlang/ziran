@@ -156,6 +156,7 @@ public final class ZxActivity extends ResultActivity {
             syncEditor();
             view.invalidate();
             notifySceneChanged();
+            view.scheduleFrameCallback();
         });
     }
 
@@ -484,10 +485,64 @@ public final class ZxActivity extends ResultActivity {
         private final SceneFrame frame = new SceneFrame();
         private final SceneFrame.Renderer renderer =
             (canvas, fresh) -> nativeDraw(canvas, fresh);
+        private final Runnable frameCallback = this::dispatchFrame;
+        private boolean callbackPending;
+
         SceneView() {
             super(ZxActivity.this);
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
         }
+
+        private boolean canDispatchFrame() {
+            return started && isAttachedToWindow() && getWindowVisibility() == VISIBLE;
+        }
+
+        void scheduleFrameCallback() {
+            if (!callbackPending && canDispatchFrame() && nativeFramesPending()) {
+                callbackPending = true;
+                postOnAnimation(frameCallback);
+            }
+        }
+
+        private void cancelFrameCallback() {
+            removeCallbacks(frameCallback);
+            callbackPending = false;
+        }
+
+        private void dispatchFrame() {
+            callbackPending = false;
+            if (!canDispatchFrame())
+                return;
+            // Frame handlers can poll services without changing the scene.
+            if (nativeFrame(android.os.SystemClock.uptimeMillis())) {
+                syncEditor();
+                notifySceneChanged();
+                invalidate();
+            }
+            scheduleFrameCallback();
+        }
+
+        @Override
+        protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            scheduleFrameCallback();
+        }
+
+        @Override
+        protected void onDetachedFromWindow() {
+            cancelFrameCallback();
+            super.onDetachedFromWindow();
+        }
+
+        @Override
+        protected void onWindowVisibilityChanged(int visibility) {
+            super.onWindowVisibilityChanged(visibility);
+            if (visibility == VISIBLE)
+                scheduleFrameCallback();
+            else
+                cancelFrameCallback();
+        }
+
         private final AccessibilityNodeProvider provider =
             new AccessibilityNodeProvider() {
                 @Override
@@ -627,15 +682,8 @@ public final class ZxActivity extends ResultActivity {
         }
         @Override
         protected void onDraw(Canvas canvas) {
-            if (!started)
-                return;
-            if (nativeFrame(android.os.SystemClock.uptimeMillis())) {
-                syncEditor();
-                notifySceneChanged();
-            }
-            frame.draw(canvas, getWidth(), getHeight(), scale, renderer);
-            if (nativeFramesPending())
-                postInvalidateOnAnimation();
+            if (started)
+                frame.draw(canvas, getWidth(), getHeight(), scale, renderer);
         }
         @Override
         public boolean onTouchEvent(MotionEvent event) {

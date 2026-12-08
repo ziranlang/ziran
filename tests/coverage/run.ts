@@ -61,6 +61,7 @@ for (const key of [
 ]) {
   delete env[key];
 }
+
 function command(executable: string, argv: string[]) {
   const result = spawnSync(executable, argv, {
     cwd: root,

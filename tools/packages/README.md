@@ -67,6 +67,24 @@ deterministic `bundle.tar` with the host and asset files. Every file is
 hashed with SHA-256. A dirty package tree still builds (marked in the
 manifest) but cannot publish.
 
+## Registry credentials
+
+Private package access needs a Gitea token scoped `write:repository,
+write:package`. Every command resolves the credential in the same order:
+
+1. the explicit `--token` argument;
+2. the `ZIRAN_GITEA_TOKEN` environment variable;
+3. the configured token file
+   `${XDG_CONFIG_HOME:-~/.config}/ziran/package-token`.
+
+The token file is consulted only when it exists and holds the plain
+token text (create it with mode 600). A file that exists but cannot be
+read or decoded is a hard error. Tokens are never printed and never
+appear in error messages; only the standard credential paths above do.
+The environment variable and the token file are only sent to the
+default registry; pointing `--registry` at another host needs an
+explicit `--token`, so configured credentials never leak elsewhere.
+
 ## Publishing
 
 ```sh
@@ -82,13 +100,23 @@ with the full commit as the version:
 /api/packages/ziran/generic/text/<commit>/<key>.zx.d.ts
 /api/packages/ziran/generic/text/<commit>/bundle.tar
 /api/packages/ziran/generic/text/<commit>/manifest.json
-/api/packages/ziran/generic/text/latest/manifest.json
 ```
 
 Commit-addressed files are immutable: identical bytes re-upload cleanly,
 different bytes refuse to overwrite. After every file is uploaded and
-read back with a matching hash, the same manifest is written to the
-`latest` slot. A failed build or upload never moves `latest`.
+read back with a matching hash, the same manifest becomes `latest.json`
+on the repository's dedicated `zx-packages` Git branch, written through
+the repository contents API with the recorded blob sha as a
+precondition. Each publication is therefore one atomic server-side Git
+commit: concurrent publishers either write the same manifest or fail
+cleanly, and a failed build, upload or pointer commit never moves
+`latest`.
+
+The pointer only moves forward. Before writing, the current pointer is
+compared against the staged commit with `git merge-base --is-ancestor`
+in the module checkout: a delayed CI job or a stale checkout that tries
+to republish an older revision is refused, and the pointer keeps
+naming the newer commit.
 
 ## Updating and locking
 
@@ -121,6 +149,11 @@ it still hashes correctly.
 Dependencies update transitively with a visited `(name, commit)` set, so
 peer cycles such as `bytes <-> text` resolve once per revision. Each
 dependency manifest is fetched at the exact commit its parent recorded.
+A pinned dependency never rewinds a deliberate resolution: when a pinned
+parent still records an older revision of a package this update already
+resolved (typically after a `--latest` move), the whole update fails
+with a dependency conflict until the dependent is republished against
+the new revision — the CI workflow does that on every module push.
 
 The consumer's lock file (`ziran-packages.lock`, override with `--lock`)
 records, per package: the pinned commit, the manifest hash, the local
@@ -172,12 +205,13 @@ manifest hashes, bundle members and image APIs.
 `workflow/package.yml` is the one reusable template for every module
 repository. Copy it to `.gitea/workflows/package.yml`, set `MODULE_DIR`,
 and configure the `TAO_PACKAGE_TOKEN` secret (package read/write for the
-`ziran` organization). On each push to `master` it checks out the current
-`ziran/tao` with submodules, checks the module out under `modules/`,
-clones every peer at the exact commit `zxpm peers` reports, builds all
-entries, publishes the commit artifacts, moves `latest`, uploads the
-staged packages, and writes the provenance (core, module, toolchain and
-peer commits) into the job summary.
+`ziran` organization). The job runs on the `build-primary` runner label.
+On each push to `master` it checks out the current `ziran/tao` with
+submodules, checks the module out under `modules/`, clones every peer at
+the exact commit `zxpm peers` reports, builds all entries, publishes the
+commit artifacts, moves `latest`, uploads the staged packages, and writes
+the provenance (core, module, toolchain and peer commits) into the job
+summary.
 
 ## End-to-end fixtures
 
@@ -186,8 +220,9 @@ python3 tools/packages/tests/e2e.py
 ```
 
 The fixture runs the real workflow against an in-process registry: it
-builds and publishes `bytes`, `text` (with a `service.json`-bearing
-module), installs them into a private SDK cache through `update`, checks
-the lock and transitive resolution, and then proves the failure paths:
-tampered bytes, truncated downloads, and a broken `latest` publication
-must fail without installing anything or disturbing a valid lock.
+builds and publishes `bytes`, `text` and a host-only module, installs
+them into a private SDK cache through `update`, checks the lock and
+transitive resolution, and then proves the failure paths: tampered
+bytes, truncated downloads, a poisoned `latest` pointer, and a latest
+pointer moved by a concurrent publication must fail without installing
+anything or disturbing a valid lock.

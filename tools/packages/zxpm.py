@@ -230,7 +230,7 @@ def command_build(options):
     ziran_path = find_ziran(options.ziran, root)
     commit = repository_commit(root)
     dirty = repository_dirty(root)
-    reg = pkg_registry.Registry(options.registry)
+    reg = pkg_registry.Registry(options.registry, token=options.token)
 
     dependencies = {}
     for name, wanted in sorted(package.get("dependencies", {}).items()):
@@ -334,6 +334,33 @@ def load_staged_publication(root, directory):
     return data, publication
 
 
+def ensure_pointer_moves_forward(root, previous, current):
+    """Refuse to move the stable pointer backwards or across histories.
+
+    A delayed CI job or a stray checkout must never rewind latest to an
+    older revision: the new commit must be a descendant of the commit the
+    pointer already names.
+    """
+    if not isinstance(previous, str) or not pkg_manifest.COMMIT_RE.match(previous):
+        raise CommandError("latest pointer names no full commit; refusing to overwrite it")
+    if previous == current:
+        raise CommandError(
+            "latest already names %s with different bytes; refusing to overwrite"
+            % previous[:12]
+        )
+    result = subprocess.run(
+        ["git", "-C", root, "merge-base", "--is-ancestor", previous, current],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
+    if result.returncode != 0:
+        raise CommandError(
+            "stale publication refused: latest points at %s and %s is not a"
+            " descendant in this repository; fetch the history and publish"
+            " from the current tip" % (previous[:12], current[:12])
+        )
+
+
 def command_publish(options):
     root = find_root(options.root)
     package = pkg_manifest.load_package(root)
@@ -372,6 +399,12 @@ def command_publish(options):
             local = handle.read()
         if stored != local:
             raise CommandError("registry bytes differ for %s; not publishing latest" % filename)
+    existing = reg.latest_manifest_bytes(owner, package_name)
+    if existing is not None and existing != data:
+        pointer_commit = pkg_registry.Registry.parse_manifest(existing, package["name"]).get(
+            "commit"
+        )
+        ensure_pointer_moves_forward(root, pointer_commit, commit)
     if reg.put_latest_manifest(owner, package_name, data):
         print("published latest -> %s/%s@%s" % (owner, package_name, commit[:12]))
     else:
@@ -612,7 +645,7 @@ def command_update(options):
     root = os.path.abspath(options.root or os.getcwd())
     if not options.names:
         raise CommandError("update needs at least one --name owner/package")
-    reg = pkg_registry.Registry(options.registry)
+    reg = pkg_registry.Registry(options.registry, token=options.token)
     ziran_path = find_ziran(options.ziran, root)
     lock_path = os.path.abspath(options.lock or os.path.join(root, DEFAULT_LOCK))
     lock = load_lock(lock_path)
@@ -620,6 +653,7 @@ def command_update(options):
     installed = []
     pending = [(name, None) for name in options.names]
     visited = set()
+    resolved_commits = {}
     try:
         while pending:
             name, pinned = pending.pop(0)
@@ -651,10 +685,19 @@ def command_update(options):
                     )
                 origin = "latest"
             publication = pkg_registry.Registry.parse_manifest(data, name)
+            previous = resolved_commits.get(name)
+            if previous is not None and previous != publication["commit"]:
+                raise CommandError(
+                    "dependency conflict: this update resolved %s@%s but a"
+                    " pinned dependency requires %s@%s; republish the"
+                    " dependent package so the closure agrees"
+                    % (name, previous[:12], name, publication["commit"][:12])
+                )
             fetched = validate_publication(reg, data, publication, name, ziran_path, workdir)
             tree, created = install_publication(sdk_home(options.sdk), publication, fetched)
             lock["packages"][name] = lock_record(publication)
             lock["packages"][name]["manifest_sha256"] = pkg_manifest.sha256_bytes(data)
+            resolved_commits[name] = publication["commit"]
             installed.append((name, publication["commit"], origin, tree, created))
             for dependency, resolved in sorted(publication.get("dependencies", {}).items()):
                 pending.append((dependency, resolved["commit"]))
@@ -703,7 +746,7 @@ def dependency_directory(name):
 def command_peers(options):
     root = find_root(options.root)
     package = pkg_manifest.load_package(root)
-    reg = pkg_registry.Registry(options.registry)
+    reg = pkg_registry.Registry(options.registry, token=options.token)
     peers = []
     for name, wanted in sorted(package.get("dependencies", {}).items()):
         resolved = resolve_dependency(name, wanted, root, reg)
@@ -730,6 +773,11 @@ def parser():
         target.add_argument("--root", help="package root (default: walk up from cwd)")
         target.add_argument("--registry", help="Gitea base URL (default https://git.waozi.xyz)")
         target.add_argument("--ziran", help="path to the ./ziran launcher")
+        target.add_argument(
+            "--token",
+            help="Gitea token (default ZIRAN_GITEA_TOKEN, then the configured"
+            " package-token file)",
+        )
 
     build = sub.add_parser("build", help="build all public entry images")
     common(build)
@@ -738,8 +786,6 @@ def parser():
     publish = sub.add_parser("publish", help="publish staged artifacts; latest last")
     common(publish)
     publish.add_argument("--out", help="staging directory (default build/packages/<commit>)")
-    publish.add_argument("--token", help="Gitea token (default ZIRAN_GITEA_TOKEN)")
-
     update = sub.add_parser("update", help="fetch latest, validate, install, lock")
     common(update)
     update.add_argument("--name", action="append", dest="names", help="owner/package to install")

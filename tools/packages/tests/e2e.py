@@ -1,570 +1,576 @@
 #!/usr/bin/env python3
-"""End-to-end fixtures for the ZX package tooling.
+"""End-to-end fixture for the Tao ZX package tooling.
 
-The fixture builds real module checkouts with the current ./ziran, serves
-an in-process Gitea-compatible generic registry, publishes through zxpm,
-installs into a private SDK cache through update, and then proves the
-failure paths: tampered bytes, truncated downloads and a broken latest
-publication must fail without installing anything or disturbing a valid
-lock.  Run it directly:
+The fixture runs the real zxpm commands in-process against a mock Gitea
+registry that mirrors the two server behaviors zxpm depends on:
+commit-addressed generic files refuse a repeated filename (HTTP 409),
+and the latest pointer is latest.json on the repository's zx-packages
+branch, written through the contents API under a blob sha precondition.
 
-    python3 tools/packages/tests/e2e.py
+It builds real modules with the current checkout's ./ziran launcher and
+proves the happy paths (peer resolution, build, publish, transitive
+update, locking, verification, deliberate latest refresh) and every
+failure path: tampered bytes, truncated downloads, a poisoned latest
+pointer and a concurrently moved latest pointer must fail without
+installing anything or disturbing a valid lock.
 """
 
+import base64
+import contextlib
+import hashlib
+import io
 import json
 import os
 import shutil
 import subprocess
 import sys
 import tempfile
-import threading
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import unquote
+import urllib.error
+import urllib.parse
+import urllib.request
+from email.message import Message
+
+TOOLS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+TAO_ROOT = os.path.dirname(os.path.dirname(TOOLS))
+ZIRAN = os.path.join(TAO_ROOT, "ziran")
+REAL_MODULES = os.path.join(TAO_ROOT, "modules")
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, TOOLS)
+
+import registry as pkg_registry  # noqa: E402
+import zxpm as zxpm_module  # noqa: E402
 
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-TOOLS = os.path.dirname(HERE)
-TAO = os.path.dirname(os.path.dirname(TOOLS))
-ZIRAN = os.path.join(TAO, "ziran")
-ZXPM = os.path.join(TOOLS, "zxpm.py")
+TEXT_MANIFEST = {
+    "format": 1,
+    "name": "ziran/text",
+    "description": "Generic Tao text module for portable ZX applications.",
+    "entries": {
+        "utf8": {"source": "utf8.ts", "kind": "library"},
+        "concat": {"source": "concat.ts", "kind": "library"},
+    },
+    "dependencies": {"ziran/bytes": "latest"},
+}
 
-FAILURES = []
+MESHY_MANIFEST = {
+    "format": 1,
+    "name": "ziran/meshy-module",
+    "description": "Host-only fixture module with provider material.",
+    "entries": {},
+    "hosts": {"service": "service.json"},
+    "assets": ["notes.md"],
+}
+
+SERVICE_JSON = {"native": {"sources": ["native.c"]}}
+NATIVE_C = "int meshy_fixture(void) { return 1; }\n"
+NOTES_MD = "# meshy fixture\n\nHost and asset files for the e2e fixture.\n"
+
+
+def fail(message):
+    print("e2e: %s" % message, file=sys.stderr)
+    sys.exit(1)
 
 
 def check(condition, message):
-    if condition:
-        print("ok: %s" % message)
-    else:
-        FAILURES.append(message)
-        print("FAIL: %s" % message)
+    if not condition:
+        fail(message)
+
+
+class MockResponse:
+    def __init__(self, body):
+        self.body = body
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *unused):
+        return False
+
+    def read(self):
+        return self.body
 
 
 class LocalRegistry:
-    """A minimal in-process Gitea generic package registry."""
+    """In-process Gitea: immutable generic files plus a branch-backed pointer."""
 
     def __init__(self):
-        self.store = {}
-        self.lock = threading.Lock()
-        outer = self
+        self.generic = {}  # (owner, package, version, filename) -> bytes
+        self.branches = {}  # (owner, repo) -> {branch: {"sha", "data"}}
+        self.conflict_contents = False
 
-        class Handler(BaseHTTPRequestHandler):
-            def log_message(self, *_args):
-                pass
+    def latest(self, owner, package):
+        branch = self.branches.get((owner, package), {}).get("zx-packages")
+        return None if branch is None else branch["data"]
 
-            def parts(self):
-                prefix = "/api/packages/"
-                if not self.path.startswith(prefix):
-                    return None
-                segments = self.path[len(prefix):].strip("/").split("/")
-                if len(segments) != 5 or segments[1] != "generic":
-                    return None
-                return tuple(unquote(segment) for segment in segments)
-
-            def do_GET(self):
-                key = self.parts()
-                data = None
-                if key is not None:
-                    with outer.lock:
-                        data = outer.store.get(key)
-                if data is None:
-                    self.send_error(404)
-                    return
-                self.send_response(200)
-                self.send_header("Content-Type", "application/octet-stream")
-                self.send_header("Content-Length", str(len(data)))
-                self.end_headers()
-                self.wfile.write(data)
-
-            def do_PUT(self):
-                key = self.parts()
-                length = int(self.headers.get("Content-Length", "0"))
-                body = self.rfile.read(length)
-                if key is None:
-                    self.send_error(404)
-                    return
-                with outer.lock:
-                    outer.store[key] = body
-                self.send_response(201)
-                self.send_header("Content-Length", "0")
-                self.end_headers()
-
-        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
-        self.thread.start()
-
-    def url(self):
-        host, port = self.server.server_address[:2]
-        return "http://%s:%d" % (host, port)
-
-    def put(self, owner, package, version, filename, data):
-        with self.lock:
-            self.store[(owner, "generic", package, version, filename)] = data
+    def set_latest(self, owner, package, data, sha="fixture-sha"):
+        self.branches.setdefault((owner, package), {})["zx-packages"] = {
+            "sha": sha,
+            "data": data,
+        }
 
     def get(self, owner, package, version, filename):
-        with self.lock:
-            return self.store.get((owner, "generic", package, version, filename))
+        return self.generic.get((owner, package, version, filename))
 
-    def delete(self, owner, package, version, filename):
-        with self.lock:
-            self.store.pop((owner, "generic", package, version, filename), None)
+    def handle(self, method, url, data):
+        parsed = urllib.parse.urlsplit(url)
+        segments = [urllib.parse.unquote(part) for part in parsed.path.split("/") if part]
+        query = urllib.parse.parse_qs(parsed.query)
+        if (
+            len(segments) == 7
+            and segments[:2] == ["api", "packages"]
+            and segments[3] == "generic"
+        ):
+            key = (segments[2], segments[4], segments[5], segments[6])
+            if method == "GET":
+                if key not in self.generic:
+                    return 404, b""
+                return 200, self.generic[key]
+            if method == "PUT":
+                if key in self.generic:
+                    return 409, b""  # immutable: repeated filenames are refused
+                self.generic[key] = data
+                return 201, b""
+            return 405, b""
+        if segments[:3] == ["api", "v1", "repos"] and len(segments) >= 6:
+            owner, repo = segments[3], segments[4]
+            if len(segments) == 6 and segments[5] == "branches" and method == "POST":
+                payload = json.loads(data.decode("utf-8"))
+                name = payload.get("new_branch_name")
+                store = self.branches.setdefault((owner, repo), {})
+                if name in store:
+                    return 409, b""  # the branch already exists
+                store[name] = {"sha": "base", "data": None}
+                return 201, json.dumps({"name": name}).encode("utf-8")
+            if len(segments) == 7 and segments[5] == "branches" and method == "GET":
+                if segments[6] in self.branches.get((owner, repo), {}):
+                    return 200, json.dumps({"name": segments[6]}).encode("utf-8")
+                return 404, b""
+            if len(segments) == 7 and segments[5] == "contents":
+                ref = (query.get("ref") or [None])[0]
+                store = self.branches.setdefault((owner, repo), {})
+                branch = store.get(ref)
+                if method == "GET":
+                    if branch is None or branch["data"] is None:
+                        return 404, b""
+                    record = {
+                        "type": "file",
+                        "content": base64.b64encode(branch["data"]).decode("ascii"),
+                        "sha": branch["sha"],
+                    }
+                    return 200, json.dumps(record).encode("utf-8")
+                if method == "PUT":
+                    if self.conflict_contents:
+                        return 422, b""  # the live API rejects a stale sha with 422
+                    try:
+                        payload = json.loads(data.decode("utf-8"))
+                    except ValueError:
+                        return 400, b""
+                    ref = payload.get("branch") or ref
+                    branch = store.get(ref)
+                    written = base64.b64decode(payload.get("content", ""))
+                    if branch is None or branch["data"] is None:
+                        if payload.get("sha") is not None:
+                            return 422, b""  # cannot update a nonexistent file
+                    elif payload.get("sha") != branch["sha"]:
+                        return 422, b""
+                    new_sha = "sha-" + hashlib.sha256(written).hexdigest()
+                    store[ref] = {"sha": new_sha, "data": written}
+                    record = {
+                        "type": "file",
+                        "content": payload["content"],
+                        "sha": new_sha,
+                    }
+                    return 200, json.dumps(record).encode("utf-8")
+        return 404, b""
 
-    def close(self):
-        self.server.shutdown()
-        self.server.server_close()
+    def urlopen(self, request, timeout=None):
+        status, body = self.handle(request.get_method(), request.full_url, request.data)
+        if os.environ.get("ZXPM_E2E_TRACE"):
+            print("TRACE %s %s -> %s" % (request.get_method(), request.full_url, status), file=sys.stderr)
+        if status >= 400:
+            raise urllib.error.HTTPError(
+                request.full_url, status, "HTTP %d" % status, Message(), io.BytesIO(body)
+            )
+        return MockResponse(body)
 
 
-def zxpm(arguments, expect_success=True, cwd=None):
-    environment = dict(os.environ)
-    environment.pop("ZIRAN_GITEA_TOKEN", None)
+def git(root, *arguments):
     result = subprocess.run(
-        [sys.executable, ZXPM] + arguments,
-        cwd=cwd,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        env=environment,
-    )
-    output = result.stdout.decode("utf-8", "replace") + result.stderr.decode("utf-8", "replace")
-    if expect_success and result.returncode != 0:
-        raise AssertionError("zxpm %s failed: %s" % (" ".join(arguments), output))
-    if not expect_success and result.returncode == 0:
-        raise AssertionError("zxpm %s unexpectedly succeeded" % " ".join(arguments))
-    return output
-
-
-def git(path, *arguments):
-    result = subprocess.run(
-        ["git", "-C", path] + list(arguments),
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        ["git"] + list(arguments), cwd=root, stdout=subprocess.PIPE, stderr=subprocess.PIPE
     )
     if result.returncode != 0:
-        raise AssertionError("git %s failed: %s" % (" ".join(arguments), result.stderr.decode()))
+        fail(
+            "git %s failed: %s"
+            % (arguments[0], result.stderr.decode("utf-8", "replace").strip())
+        )
     return result.stdout.decode("utf-8", "replace").strip()
 
 
-def make_module(path, package_manifest, files):
-    os.makedirs(path, exist_ok=True)
-    for name, content in sorted(files.items()):
-        target = os.path.join(path, name)
-        os.makedirs(os.path.dirname(target), exist_ok=True)
-        with open(target, "w", encoding="utf-8") as handle:
-            handle.write(content)
-    with open(os.path.join(path, ".gitignore"), "w", encoding="utf-8") as handle:
-        handle.write("build/\n")
-    with open(os.path.join(path, "zx-package.json"), "w", encoding="utf-8") as handle:
-        json.dump(package_manifest, handle, indent=2, sort_keys=True)
-        handle.write("\n")
-    git(path, "init", "-q", "-b", "master")
-    git(path, "add", "-A")
+def commit_all(root, message):
+    git(root, "add", "-A")
     git(
-        path,
-        "-c",
-        "user.email=waozi@proton.me",
+        root,
         "-c",
         "user.name=Waozi",
+        "-c",
+        "user.email=waozi@proton.me",
         "commit",
         "-q",
         "-m",
-        "fixture: %s" % package_manifest["name"],
+        message,
     )
-    return git(path, "rev-parse", "HEAD")
+    return git(root, "rev-parse", "HEAD")
 
 
-def copy_sources(source_dir, suffix):
-    files = {}
-    for name in sorted(os.listdir(source_dir)):
-        if name.endswith(suffix):
-            with open(os.path.join(source_dir, name), "r", encoding="utf-8") as handle:
-                files[name] = handle.read()
-    return files
+def write_text(path, text):
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write(text)
 
 
-def sdk_tree(sdk, name, commit):
-    owner, package = name.split("/", 1)
-    return os.path.join(sdk, owner, package, commit)
+def make_git_module(root):
+    copied_git = os.path.join(root, ".git")
+    if os.path.isdir(copied_git):
+        shutil.rmtree(copied_git)
+    elif os.path.lexists(copied_git):
+        os.remove(copied_git)
+    git(root, "init", "-q", "-b", "master")
+    write_text(os.path.join(root, ".gitignore"), "build/\n")
+
+
+def copy_module(source, destination, manifest=None):
+    shutil.copytree(source, destination)
+    make_git_module(destination)
+    if manifest is not None:
+        write_text(
+            os.path.join(destination, "zx-package.json"),
+            json.dumps(manifest, indent=2) + "\n",
+        )
+    return commit_all(destination, "fixture module")
+
+
+def make_meshy_module(root):
+    os.makedirs(root)
+    make_git_module(root)
+    write_text(
+        os.path.join(root, "zx-package.json"),
+        json.dumps(MESHY_MANIFEST, indent=2) + "\n",
+    )
+    write_text(os.path.join(root, "service.json"), json.dumps(SERVICE_JSON, indent=2) + "\n")
+    write_text(os.path.join(root, "native.c"), NATIVE_C)
+    write_text(os.path.join(root, "notes.md"), NOTES_MD)
+    return commit_all(root, "fixture host-only module")
+
+
+def bump_revision(root, filename, message):
+    with open(os.path.join(root, filename), "a", encoding="utf-8") as handle:
+        handle.write("\n// %s\n" % message)
+    return commit_all(root, message)
+
+
+def zxpm(*arguments, expect_fail=False):
+    """Run one real zxpm command in-process against the mock registry."""
+    stdout_io, stderr_io = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(stdout_io), contextlib.redirect_stderr(stderr_io):
+        code = zxpm_module.main(list(arguments))
+    stdout, stderr = stdout_io.getvalue(), stderr_io.getvalue()
+    if expect_fail:
+        check(code != 0, "zxpm %s unexpectedly succeeded" % arguments[0])
+    else:
+        check(
+            code == 0,
+            "zxpm %s failed: %s" % (arguments[0], stderr.strip() or stdout.strip()),
+        )
+    return stdout, stderr
+
+
+def load_json(path):
+    with open(path, "r", encoding="utf-8") as handle:
+        return json.load(handle)
+
+
+def tree_snapshot(base):
+    snapshot = {}
+    for directory, _, files in os.walk(base):
+        for filename in files:
+            path = os.path.join(directory, filename)
+            with open(path, "rb") as handle:
+                snapshot[os.path.relpath(path, base)] = hashlib.sha256(
+                    handle.read()
+                ).hexdigest()
+    return snapshot
+
+
+def check_credentials(workspace):
+    """The owner credential order: explicit token, env, then the file."""
+    config_home = os.path.join(workspace, "config")
+    token_path = os.path.join(config_home, "ziran", "package-token")
+    os.makedirs(os.path.dirname(token_path))
+    saved = {key: os.environ.get(key) for key in ("XDG_CONFIG_HOME", "ZIRAN_GITEA_TOKEN")}
+
+    def restore():
+        for key, value in saved.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+
+    try:
+        os.environ.pop("ZIRAN_GITEA_TOKEN", None)
+        os.environ["XDG_CONFIG_HOME"] = config_home
+        check(pkg_registry.Registry().token is None, "a missing token file means no token")
+        write_text(token_path, "file-token\n")
+        check(
+            pkg_registry.Registry().token == "file-token",
+            "the configured token file must be read and trimmed",
+        )
+        os.environ["ZIRAN_GITEA_TOKEN"] = "env-token"
+        check(
+            pkg_registry.Registry().token == "env-token",
+            "ZIRAN_GITEA_TOKEN must win over the token file",
+        )
+        check(
+            pkg_registry.Registry(token="explicit").token == "explicit",
+            "an explicit token must win over everything",
+        )
+        os.environ.pop("ZIRAN_GITEA_TOKEN", None)
+        os.remove(token_path)
+        os.mkdir(token_path)  # a directory can never be read as token text
+        try:
+            pkg_registry.Registry()
+            fail("an unreadable token file must be a hard error")
+        except pkg_registry.RegistryError:
+            pass
+    finally:
+        restore()
+
+
+def run_fixture(workspace, registry):
+    modules_root = os.path.join(workspace, "tao", "modules")
+    os.makedirs(modules_root)
+    bytes_root = os.path.join(modules_root, "bytes")
+    text_root = os.path.join(modules_root, "text")
+    meshy_root = os.path.join(modules_root, "meshy-module")
+    update_root = os.path.join(workspace, "tao")
+    sdk = os.path.join(workspace, "sdk")
+    lock_path = os.path.join(update_root, "ziran-packages.lock")
+
+    bytes_commit = copy_module(os.path.join(REAL_MODULES, "bytes"), bytes_root)
+    text_commit = copy_module(
+        os.path.join(REAL_MODULES, "text"), text_root, manifest=TEXT_MANIFEST
+    )
+    meshy_commit = make_meshy_module(meshy_root)
+
+    def update_args(*extra):
+        return [
+            "update",
+            "--root",
+            update_root,
+            "--sdk",
+            sdk,
+            "--ziran",
+            ZIRAN,
+            *extra,
+        ]
+
+    # Peers resolve from the sibling checkouts without any registry call.
+    peers = json.loads(zxpm("peers", "--root", text_root)[0])
+    peer = next((item for item in peers if item["name"] == "ziran/bytes"), None)
+    check(peer is not None, "peers must resolve the bytes dependency")
+    check(peer["commit"] == bytes_commit, "peers must use the sibling bytes commit")
+    check(peer["source"] == "sibling:bytes", "peers must record the sibling source")
+    check(peer["dir"] == "bytes", "the bytes directory alias is bytes")
+
+    # Real builds with the current checkout's ./ziran.
+    zxpm("build", "--root", bytes_root, "--ziran", ZIRAN)
+    zxpm("build", "--root", text_root, "--ziran", ZIRAN)
+    zxpm("build", "--root", meshy_root, "--ziran", ZIRAN)
+
+    # Publishing uploads every file, verifies them, then moves the pointer.
+    zxpm("publish", "--root", bytes_root)
+    zxpm("publish", "--root", text_root)
+    zxpm("publish", "--root", meshy_root)
+    manifest_one = registry.latest("ziran", "text")
+    check(manifest_one is not None, "publish must write the latest pointer")
+    published = json.loads(manifest_one.decode("utf-8"))
+    check(published["commit"] == text_commit, "the pointer must name the built commit")
+    check(published["dirty"] is False, "a clean tree must publish a clean manifest")
+    check(
+        registry.get("ziran", "text", text_commit, "utf8.zx") is not None,
+        "entry images are stored under the full commit",
+    )
+    check(
+        registry.latest("ziran", "meshy-module") is not None,
+        "host-only packages publish a pointer too",
+    )
+
+    # Update installs the transitive closure and locks exact revisions.
+    zxpm(*update_args("--name", "ziran/text", "--name", "ziran/meshy-module"))
+    lock = load_json(lock_path)
+    check(
+        set(lock["packages"]) == {"ziran/text", "ziran/bytes", "ziran/meshy-module"},
+        "update must install the transitive closure once",
+    )
+    check(
+        lock["packages"]["ziran/meshy-module"]["dir"] == "meshy",
+        "the lock alias strips the -module suffix",
+    )
+    check(
+        lock["packages"]["ziran/text"]["commit"] == text_commit,
+        "the lock records the installed commit",
+    )
+    check(
+        os.path.isfile(os.path.join(sdk, "ziran", "text", text_commit, "utf8.zx")),
+        "entry images install into the SDK cache",
+    )
+    check(
+        os.path.isfile(os.path.join(sdk, "ziran", "bytes", bytes_commit, "array.zx")),
+        "transitive dependencies install into the SDK cache",
+    )
+    check(
+        os.path.isfile(
+            os.path.join(sdk, "ziran", "meshy-module", meshy_commit, "service.json")
+        ),
+        "host files install at their repository-relative paths",
+    )
+
+    # A locked update reuses everything and rewrites an identical lock.
+    lock_bytes = open(lock_path, "rb").read()
+    stdout, _ = zxpm(*update_args("--name", "ziran/text", "--name", "ziran/meshy-module"))
+    check("already present" in stdout, "a locked update must reuse installed trees")
+    check(
+        open(lock_path, "rb").read() == lock_bytes,
+        "a locked update must not change the lock",
+    )
+
+    # verify re-checks an installed tree against its manifest.
+    zxpm(
+        "verify",
+        "--directory",
+        os.path.join(sdk, "ziran", "text", text_commit),
+        "--ziran",
+        ZIRAN,
+    )
+
+    # A new revision is ignored while locked, and --latest moves deliberately.
+    text_commit_two = bump_revision(text_root, "concat.ts", "revision two")
+    bytes_commit_two = bump_revision(bytes_root, "array.ts", "revision two")
+    zxpm("build", "--root", bytes_root, "--ziran", ZIRAN)
+    zxpm("build", "--root", text_root, "--ziran", ZIRAN)
+    zxpm("publish", "--root", bytes_root)
+    zxpm("publish", "--root", text_root)
+    manifest_two = registry.latest("ziran", "text")
+    check(
+        json.loads(manifest_two.decode("utf-8"))["commit"] == text_commit_two,
+        "revision two must publish",
+    )
+    zxpm(*update_args("--name", "ziran/text", "--name", "ziran/meshy-module"))
+    lock = load_json(lock_path)
+    check(
+        lock["packages"]["ziran/text"]["commit"] == text_commit,
+        "a locked update must ignore the newer revision",
+    )
+    zxpm(*update_args("--name", "ziran/text", "--name", "ziran/meshy-module", "--latest"))
+    lock = load_json(lock_path)
+    check(
+        lock["packages"]["ziran/text"]["commit"] == text_commit_two,
+        "--latest must move the locked package to the new revision",
+    )
+
+    # Tampered and truncated registry bytes fail before anything installs.
+    lock_bytes = open(lock_path, "rb").read()
+    baseline = tree_snapshot(sdk)
+    image_key = ("ziran", "text", text_commit_two, "utf8.zx")
+    original_image = registry.get(*image_key)
+    check(original_image is not None, "the fixture image must be stored")
+    tampered = bytearray(original_image)
+    tampered[0] = tampered[0] ^ 0xFF
+    registry.generic[image_key] = bytes(tampered)
+    _, stderr = zxpm(*update_args("--name", "ziran/text", "--latest"), expect_fail=True)
+    check("mismatch" in stderr, "tampered bytes must fail with a hash mismatch")
+    check(open(lock_path, "rb").read() == lock_bytes, "a failed update must not touch the lock")
+    check(tree_snapshot(sdk) == baseline, "a failed update must not install anything")
+    registry.generic[image_key] = original_image[:-8]
+    _, stderr = zxpm(*update_args("--name", "ziran/text", "--latest"), expect_fail=True)
+    check("mismatch" in stderr, "truncated bytes must fail with a hash mismatch")
+    check(open(lock_path, "rb").read() == lock_bytes, "a failed update must not touch the lock")
+    check(tree_snapshot(sdk) == baseline, "a failed update must not install anything")
+    registry.generic[image_key] = original_image
+
+    # A poisoned latest pointer fails cleanly and the lock stays intact.
+    poison = json.loads(manifest_two.decode("utf-8"))
+    poison["commit"] = "f" * 40
+    registry.set_latest(
+        "ziran",
+        "text",
+        (json.dumps(poison, sort_keys=True, indent=2) + "\n").encode("utf-8"),
+    )
+    _, stderr = zxpm(*update_args("--name", "ziran/text", "--latest"), expect_fail=True)
+    check(
+        "registry lacks" in stderr,
+        "a poisoned pointer must fail while fetching its files",
+    )
+    check(open(lock_path, "rb").read() == lock_bytes, "a failed update must not touch the lock")
+    check(tree_snapshot(sdk) == baseline, "a failed update must not install anything")
+    registry.set_latest("ziran", "text", manifest_two)
+
+    # A concurrent publication conflict fails without moving the pointer.
+    text_commit_three = bump_revision(text_root, "utf8.ts", "revision three")
+    bytes_commit_three = bump_revision(bytes_root, "array.ts", "revision three")
+    zxpm("build", "--root", bytes_root, "--ziran", ZIRAN)
+    zxpm("build", "--root", text_root, "--ziran", ZIRAN)
+    registry.conflict_contents = True
+    _, stderr = zxpm("publish", "--root", text_root, expect_fail=True)
+    check(
+        "concurrent" in stderr,
+        "a lost pointer race must fail as a concurrent publication",
+    )
+    check(
+        registry.latest("ziran", "text") == manifest_two,
+        "a failed publication must leave the previous pointer in place",
+    )
+    zxpm(*update_args("--name", "ziran/text", "--name", "ziran/meshy-module"))
+    check(
+        load_json(lock_path)["packages"]["ziran/text"]["commit"] == text_commit_two,
+        "the locked update still works after a failed publication",
+    )
+    registry.conflict_contents = False
+    stdout, _ = zxpm("publish", "--root", text_root)
+    check("verified" in stdout, "a retry must verify the already-stored bytes")
+    check("published latest" in stdout, "the retry must move the pointer")
+    zxpm("publish", "--root", bytes_root)
+    zxpm(*update_args("--name", "ziran/text", "--name", "ziran/meshy-module", "--latest"))
+    check(
+        load_json(lock_path)["packages"]["ziran/text"]["commit"] == text_commit_three,
+        "--latest must reach revision three after the retry",
+    )
+    stdout, _ = zxpm("publish", "--root", text_root)
+    check("verified" in stdout, "an identical republication verifies every file")
+    check("published latest" in stdout, "an identical republication rewrites the pointer")
 
 
 def main():
-    if not os.access(ZIRAN, os.X_OK):
-        raise AssertionError("missing %s; build the compiler first" % ZIRAN)
+    check(
+        os.path.isfile(ZIRAN) and os.access(ZIRAN, os.X_OK),
+        "missing executable %s" % ZIRAN,
+    )
+    for module in ("bytes", "text"):
+        check(
+            os.path.isfile(os.path.join(REAL_MODULES, module, "zx-package.json")),
+            "missing fixture source module %s" % module,
+        )
     workspace = tempfile.mkdtemp(prefix="zxpm-e2e-")
     registry = LocalRegistry()
+    original_urlopen = urllib.request.urlopen
+    urllib.request.urlopen = registry.urlopen
     try:
-        modules = os.path.join(workspace, "tao", "modules")
-        os.makedirs(modules)
-        base = dict(registry=registry.url())
-
-        bytes_commit = make_module(
-            os.path.join(modules, "bytes"),
-            {
-                "format": 1,
-                "name": "ziran/bytes",
-                "entries": {"array": {"source": "array.ts", "kind": "library"}},
-            },
-            copy_sources(os.path.join(TAO, "modules", "bytes"), ".ts"),
-        )
-        text_sources = copy_sources(os.path.join(TAO, "modules", "text"), ".ts")
-        text_commit = make_module(
-            os.path.join(modules, "text"),
-            {
-                "format": 1,
-                "name": "ziran/text",
-                "entries": {
-                    "utf8": {"source": "utf8.ts", "kind": "library"},
-                    "concat": {"source": "concat.ts", "kind": "library"},
-                },
-                "dependencies": {"ziran/bytes": "latest"},
-            },
-            text_sources,
-        )
-        meshy_commit = make_module(
-            os.path.join(modules, "meshy-module"),
-            {
-                "format": 1,
-                "name": "ziran/meshy-module",
-                "entries": {},
-                "hosts": {"service": "service.json"},
-                "assets": ["notes.md"],
-            },
-            {
-                "service.json": json.dumps(
-                    {
-                        "prepare": "zx_meshy_prepare",
-                        "native": {"sources": ["native.c"], "packages": []},
-                    }
-                )
-                + "\n",
-                "native.c": "int zx_meshy_prepare(void *runtime, void *platform) {\n"
-                "  (void)runtime;\n  (void)platform;\n  return 0;\n}\n",
-                "notes.md": "meshy asset\n",
-            },
-        )
-
-        # peers: text resolves its latest dependency through the sibling checkout.
-        peers = json.loads(
-            zxpm(
-                [
-                    "peers",
-                    "--root",
-                    os.path.join(modules, "text"),
-                    "--registry",
-                    registry.url(),
-                ]
-            )
-        )
-        check(
-            peers
-            == [
-                {
-                    "name": "ziran/bytes",
-                    "commit": bytes_commit,
-                    "source": "sibling:bytes",
-                    "dir": "bytes",
-                }
-            ],
-            "peers resolves the sibling bytes checkout",
-        )
-
-        for name, directory, commit in (
-            ("ziran/meshy-module", "meshy-module", meshy_commit),
-            ("ziran/bytes", "bytes", bytes_commit),
-            ("ziran/text", "text", text_commit),
-        ):
-            zxpm(
-                [
-                    "build",
-                    "--root",
-                    os.path.join(modules, directory),
-                    "--registry",
-                    registry.url(),
-                    "--ziran",
-                    ZIRAN,
-                ]
-            )
-            check(
-                os.path.isfile(
-                    os.path.join(modules, directory, "build", "packages", commit, "manifest.json")
-                ),
-                "build staged %s" % name,
-            )
-
-        for directory in ("meshy-module", "bytes", "text"):
-            zxpm(
-                [
-                    "publish",
-                    "--root",
-                    os.path.join(modules, directory),
-                    "--registry",
-                    registry.url(),
-                ]
-            )
-        check(
-            registry.get("ziran", "text", "latest", "manifest.json") is not None,
-            "publish moved the text latest pointer",
-        )
-
-        # update installs the transitive closure and writes the lock.
-        app = os.path.join(workspace, "app")
-        os.makedirs(app)
-        lock_path = os.path.join(app, "ziran-packages.lock")
-        sdk = os.path.join(workspace, "sdk")
-        output = zxpm(
-            [
-                "update",
-                "--name",
-                "ziran/text",
-                "--name",
-                "ziran/meshy-module",
-                "--registry",
-                registry.url(),
-                "--sdk",
-                sdk,
-                "--lock",
-                lock_path,
-                "--ziran",
-                ZIRAN,
-            ],
-            cwd=app,
-        )
-        with open(lock_path, "r", encoding="utf-8") as handle:
-            lock = json.load(handle)
-        check(sorted(lock["packages"]) == ["ziran/bytes", "ziran/meshy-module", "ziran/text"],
-              "update locked the transitive closure")
-        check(lock["packages"]["ziran/text"]["commit"] == text_commit, "lock pins text commit")
-        check(lock["packages"]["ziran/meshy-module"]["dir"] == "meshy", "dir alias drops -module")
-        text_tree = sdk_tree(sdk, "ziran/text", text_commit)
-        check(os.path.isfile(os.path.join(text_tree, "utf8.zx")), "utf8.zx installed")
-        check(
-            os.path.isfile(os.path.join(text_tree, "utf8.zx.d.ts")),
-            "utf8.zx.d.ts installed beside the image",
-        )
-        meshy_tree = sdk_tree(sdk, "ziran/meshy-module", meshy_commit)
-        check(os.path.isfile(os.path.join(meshy_tree, "service.json")), "service.json installed")
-        check(os.path.isfile(os.path.join(meshy_tree, "native.c")), "provider source installed")
-        check(os.path.isfile(os.path.join(meshy_tree, "notes.md")), "asset installed")
-        check("already present" not in output, "first update installs")
-
-        output = zxpm(
-            [
-                "update",
-                "--name",
-                "ziran/text",
-                "--registry",
-                registry.url(),
-                "--sdk",
-                sdk,
-                "--lock",
-                lock_path,
-                "--ziran",
-                ZIRAN,
-            ],
-            cwd=app,
-        )
-        check("already present" in output, "locked update reuses the installed tree")
-
-        zxpm(
-            [
-                "verify",
-                "--directory",
-                text_tree,
-                "--ziran",
-                ZIRAN,
-            ]
-        )
-        check(True, "verify accepts the installed text tree")
-
-        # a second text revision publishes cleanly and --latest moves the lock.
-        with open(os.path.join(modules, "text", "utf8.ts"), "a", encoding="utf-8") as handle:
-            handle.write("\n// fixture revision two\n")
-        git(os.path.join(modules, "text"), "add", "-A")
-        git(
-            os.path.join(modules, "text"),
-            "-c",
-            "user.email=waozi@proton.me",
-            "-c",
-            "user.name=Waozi",
-            "commit",
-            "-q",
-            "-m",
-            "fixture: text revision two",
-        )
-        text_commit_two = git(os.path.join(modules, "text"), "rev-parse", "HEAD")
-        zxpm(
-            [
-                "build",
-                "--root",
-                os.path.join(modules, "text"),
-                "--registry",
-                registry.url(),
-                "--ziran",
-                ZIRAN,
-            ]
-        )
-        zxpm(["publish", "--root", os.path.join(modules, "text"), "--registry", registry.url()])
-        output = zxpm(
-            [
-                "update",
-                "--name",
-                "ziran/text",
-                "--registry",
-                registry.url(),
-                "--sdk",
-                sdk,
-                "--lock",
-                lock_path,
-                "--ziran",
-                ZIRAN,
-            ],
-            cwd=app,
-        )
-        with open(lock_path, "r", encoding="utf-8") as handle:
-            lock = json.load(handle)
-        check(
-            lock["packages"]["ziran/text"]["commit"] == text_commit,
-            "locked update ignores a newer latest",
-        )
-        output = zxpm(
-            [
-                "update",
-                "--name",
-                "ziran/text",
-                "--latest",
-                "--registry",
-                registry.url(),
-                "--sdk",
-                sdk,
-                "--lock",
-                lock_path,
-                "--ziran",
-                ZIRAN,
-            ],
-            cwd=app,
-        )
-        with open(lock_path, "r", encoding="utf-8") as handle:
-            lock = json.load(handle)
-        check(
-            lock["packages"]["ziran/text"]["commit"] == text_commit_two,
-            "--latest moves the lock to the new commit",
-        )
-
-        original_image = registry.get("ziran", "text", text_commit_two, "utf8.zx")
-
-        # tampering must fail the whole update without installing anything.
-        tampered = bytearray(original_image)
-        tampered[len(tampered) // 2] ^= 0xFF
-        registry.put("ziran", "text", text_commit_two, "utf8.zx", bytes(tampered))
-        tamper_sdk = os.path.join(workspace, "sdk-tamper")
-        tamper_output = zxpm(
-            [
-                "update",
-                "--name",
-                "ziran/text",
-                "--registry",
-                registry.url(),
-                "--sdk",
-                tamper_sdk,
-                "--ziran",
-                ZIRAN,
-            ],
-            cwd=app,
-            expect_success=False,
-        )
-        check("mismatch" in tamper_output, "tampered image fails with a hash mismatch")
-        check(
-            not os.path.exists(sdk_tree(tamper_sdk, "ziran/text", text_commit_two)),
-            "tampered image installs nothing",
-        )
-        registry.put("ziran", "text", text_commit_two, "utf8.zx", original_image)
-
-        # truncation is the same refusal path.
-        registry.put(
-            "ziran",
-            "text",
-            text_commit_two,
-            "utf8.zx",
-            original_image[: len(original_image) // 2],
-        )
-        truncated_sdk = os.path.join(workspace, "sdk-truncated")
-        truncated_output = zxpm(
-            [
-                "update",
-                "--name",
-                "ziran/text",
-                "--registry",
-                registry.url(),
-                "--sdk",
-                truncated_sdk,
-                "--ziran",
-                ZIRAN,
-            ],
-            cwd=app,
-            expect_success=False,
-        )
-        check("mismatch" in truncated_output, "truncated image fails with a hash mismatch")
-        check(
-            not os.path.exists(sdk_tree(truncated_sdk, "ziran/text", text_commit_two)),
-            "truncated image installs nothing",
-        )
-        registry.put("ziran", "text", text_commit_two, "utf8.zx", original_image)
-
-        # a broken latest publication (missing entry image) must fail loudly
-        # and leave the existing lock and installed tree untouched.
-        broken_commit = "f" * 40
-        manifest = json.loads(registry.get("ziran", "text", "latest", "manifest.json"))
-        manifest["commit"] = broken_commit
-        broken = (json.dumps(manifest, sort_keys=True, indent=2) + "\n").encode("utf-8")
-        registry.put("ziran", "text", broken_commit, "manifest.json", broken)
-        registry.put("ziran", "text", "latest", "manifest.json", broken)
-        before_lock = open(lock_path, "rb").read()
-        broken_output = zxpm(
-            [
-                "update",
-                "--name",
-                "ziran/text",
-                "--latest",
-                "--registry",
-                registry.url(),
-                "--sdk",
-                sdk,
-                "--lock",
-                lock_path,
-                "--ziran",
-                ZIRAN,
-            ],
-            cwd=app,
-            expect_success=False,
-        )
-        check(
-            "registry lacks" in broken_output or "no manifest" in broken_output,
-            "broken latest fails loudly",
-        )
-        check(
-            open(lock_path, "rb").read() == before_lock,
-            "broken latest leaves the lock untouched",
-        )
-        check(
-            os.path.isfile(os.path.join(sdk_tree(sdk, "ziran/text", text_commit_two), "utf8.zx")),
-            "broken latest leaves the installed tree untouched",
-        )
-        registry.put("ziran", "text", "latest", "manifest.json", registry.get("ziran", "text", text_commit_two, "manifest.json"))
-        registry.delete("ziran", "text", broken_commit, "manifest.json")
-
-        # republishing identical bytes is a clean no-op.
-        output = zxpm(["publish", "--root", os.path.join(modules, "text"), "--registry", registry.url()])
-        check("verified ziran/text@" in output, "republish verifies existing bytes")
-        check("published latest -> ziran/text@" in output, "republish rewrites the latest pointer")
-
-        print()
-        if FAILURES:
-            print("e2e: %d checks FAILED" % len(FAILURES))
-            for failure in FAILURES:
-                print("  - %s" % failure)
-            return 1
-        print("e2e: all checks passed")
-        return 0
+        check_credentials(workspace)
+        run_fixture(workspace, registry)
     finally:
-        registry.close()
+        urllib.request.urlopen = original_urlopen
         shutil.rmtree(workspace, ignore_errors=True)
+    print("e2e: all checks passed")
+    return 0
 
 
 if __name__ == "__main__":

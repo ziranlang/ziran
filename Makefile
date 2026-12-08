@@ -124,7 +124,7 @@ ZX_UI_ADAPTER := src/zx/ui/host.c src/zx/ui/properties.c src/zx/ui/tree.c src/zx
 
 ZX_UI_HOST := $(ZX_UI_ADAPTER) src/zx/frames.c src/zx/events.c src/zx/styles.c src/ui/text_input.c src/ui/text_layout.c src/ui/select.c src/ui/choice.c src/ui/range.c src/ui/range_values.c src/ui/labels.c src/platform/x11/text_field.c $(LAYOUT_SRCS) src/ui/svg.c src/ui/svg_path.c src/accessibility.c src/platform/x11/platform.c src/platform/x11/frame.c src/platform/x11/shadows.c src/ui/damage.c src/platform/x11/clipboard.c src/ui/css/stylesheet.c src/ui/css/computed.c src/ui/css/selectors.c src/ui/css/values.c src/ui/css/declarations.c src/ui/css/typography.c src/ui/css/shadows.c src/ui/css/media.c src/platform/posix/zx_data.c src/platform/posix/data.c src/module.c $(ZX_POSIX_HOST)
 ZX_UI_HOST += src/platform/x11/images.c src/platform/x11/image_mask.c
-ZX_UI_HOST += src/ui/bounds.c src/ui/scroll.c
+ZX_UI_HOST += src/ui/bounds.c src/ui/scroll.c src/zx/ui/hover.c
 ZX_UI_HOST += src/ui/popover.c src/ui/tree.c src/ui/dialog.c src/ui/pointer.c modules/graphics/cairo_x11.c
 HDRS += src/ui/bounds.h src/ui/scroll.h
 HDRS += src/ui/popover.h src/ui/tree.h src/ui/dialog.h src/zx/events.h src/zx/frames.h src/ui/svg.h src/platform/x11/svg.h

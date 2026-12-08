@@ -10,7 +10,7 @@ fi
 APP=${1:-examples/two-counters/main.tsx}
 BUILD=${ZIRAN_ANDROID_BUILD:-android/build}
 LAYOUT_SOURCES="src/ui/layout/box.c src/ui/layout/scene.c src/ui/layout/text.c src/ui/layout/flex.c src/ui/layout/flex_column.c src/ui/layout/scroll.c src/ui/layout/overlays.c src/ui/layout/controls.c src/ui/layout/images.c src/ui/layout/node.c"
-UI_SOURCES="src/zx/ui/host.c src/zx/ui/properties.c src/zx/ui/tree.c src/zx/ui/input.c src/zx/ui/controls.c src/zx/ui/click.c src/zx/ui/pointer.c src/zx/ui/view.c"
+UI_SOURCES="src/zx/ui/host.c src/zx/ui/properties.c src/zx/ui/tree.c src/zx/ui/input.c src/zx/ui/controls.c src/zx/ui/click.c src/zx/ui/pointer.c src/zx/ui/hover.c src/zx/ui/view.c"
 APK=${ZIRAN_ANDROID_APK:-android/build/ziran.apk}
 MANIFEST=${ZIRAN_ANDROID_MANIFEST:-android/AndroidManifest.xml}
 RES=${ZIRAN_ANDROID_RES:-}

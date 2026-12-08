@@ -220,7 +220,7 @@ static void shape_layout(Bundle *b,int id,SvgImage *image,const SvgNode *parent,
         shape->hit_x=x+points[0].x-node->x;shape->hit_y=y+points[0].y-node->y;
         shape->hit_rx=points[1].x+inset;shape->hit_ry=points[1].y+inset;
     }
-    if(node->event!=0xffff && node->w && node->h) {
+    if((node->event!=0xffff || node->pointer_event[0]!=0xffff) && node->w && node->h) {
         if(b->scene.nbutton>=MAX_BUTTON) bundle_fatal("too many SVG controls");
         b->scene.button[b->scene.nbutton++]=(AppButton){.x=node->x,.y=node->y,.w=node->w,.h=node->h,
             .event=node->event,.arg=node->arg,.owner=b,.iter=b->iter,.kind=5};

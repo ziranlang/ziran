@@ -85,7 +85,7 @@ static void build_inner(ZxValue *root, Node *parent, int depth, const CssNode *c
   node->event = node->drag_event = node->drop_event = node->input_event = node->change_event = node->key_event = node->cancel_event =
       0xffff;
   node->arg=id;node->parent=parent->arg;node->wheel_event=0xffff;
-  for(int i=0;i<4;i++) node->pointer_event[i]=0xffff;
+  for(int i=0;i<6;i++) node->pointer_event[i]=0xffff;
   node->value_slot = -1;
   node->tag = zx_ui_tag(name);
   zx_ui_svg_properties(node,name,props);

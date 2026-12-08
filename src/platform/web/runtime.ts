@@ -720,6 +720,7 @@ export function mount(runtime, container = document.body) {
               const handled=registered.current(...(registered.current.arity===0 ? [] : [{clientX:pointer.clientX,clientY:pointer.clientY,button:pointer.button,detail:pointer.detail,
                 shiftKey:pointer.shiftKey,ctrlKey:pointer.ctrlKey,altKey:pointer.altKey,pointerType:(event as PointerEvent).pointerType}]));
               if(name==="onClick" && handled) {event.preventDefault();event.stopPropagation();}
+              if((name==="onPointerMove" || name==="onPointerEnter" || name==="onPointerLeave") && handled===false) return;
             } else if(name==="onWheel") {
               if(modal && !modal.contains(element)) return;
               const wheel=event as WheelEvent;

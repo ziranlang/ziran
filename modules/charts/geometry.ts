@@ -6,6 +6,14 @@ export interface ChartGeometry {marks:ChartMark[];bands:ChartRectangle[];separat
 export function chartY(value:number,minimum:number,maximum:number,height:number): number {
   return height*(1-Math.max(0,Math.min(1,(value-minimum)/(maximum>minimum ? maximum-minimum : 1))));
 }
+export function nearestMark(geometry:ChartGeometry,x:number,y:number,bars:boolean):number {
+  let nearest=-1,distance=0;
+  for(let i=0;i<geometry.marks.length;i++) {
+    const mark=geometry.marks[i],dx=(bars?mark.x+mark.width/2:mark.cx)-x,dy=bars?0:mark.cy-y,next=4*dx*dx+dy*dy;
+    if(nearest<0 || next<distance) {nearest=mark.index;distance=next;}
+  }
+  return nearest;
+}
 export function chartGeometry(points:ChartPoint[],bands:ChartBand[],slots:number,mode:string,minimum:number,maximum:number,width:number,height:number): ChartGeometry {
   const marks:ChartMark[]=[],ranges:ChartRectangle[]=[],separators:number[]=[],counts:number[]=[],placed:number[]=[];let line="";
   const count=Math.max(1,slots),cell=width/count;

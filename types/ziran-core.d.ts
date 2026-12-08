@@ -54,9 +54,12 @@ declare namespace JSX {
       /** Return true to consume the click and prevent its default action. */
       onClick?: (event:import("ziran/ui").ClickEvent) => boolean | void;
       onPointerDown?: (event:import("ziran/ui").PointerEvent) => void;
-      onPointerMove?: (event:import("ziran/ui").PointerEvent) => void;
+      /** False skips refreshing an unchanged pointer handler. */
+      onPointerMove?: (event:import("ziran/ui").PointerEvent) => boolean | void;
       onPointerUp?: (event:import("ziran/ui").PointerEvent) => void;
       onPointerCancel?: (event:import("ziran/ui").PointerEvent) => void;
+      onPointerEnter?: (event:import("ziran/ui").PointerEvent) => boolean | void;
+      onPointerLeave?: (event:import("ziran/ui").PointerEvent) => boolean | void;
       onWheel?: (event:import("ziran/ui").WheelEvent) => boolean | void;
       onKeyDown?: (event:import("ziran/ui").KeyEvent) => boolean | void;
       /** Monotonic milliseconds while rendered; false skips an unchanged frame. */

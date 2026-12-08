@@ -165,6 +165,13 @@ These host attributes are explicit framework controls. HTML automatic/hint
 popovers, `popovertarget` and the imperative HTML popover API are not implemented
 by the native engine. This component does not claim full HTML popover coverage.
 
+`Tooltip` in `ui/tooltip` is a controlled, noninteractive point label using the
+same manual popover host. Give it unique `id`, `anchor` and `within` element IDs;
+`point()` returns coordinates relative to the anchor. `open()` and `text()` own
+its content, and `onClose` clears the caller's state on dismissal. It measures
+its text and positions above or below the point inside the containing element
+and viewport, without taking focus or intercepting pointer input.
+
 
 `dragGesture` in `ui/drag` tracks one captured primary pointer. Connect its
 `start(id, event)`, `move`, `release`, `cancel` and `click(id, event)` handlers to
@@ -179,6 +186,13 @@ stationary 600-millisecond hold lifts them. An optional `edge()` viewport range
 adds document autoscroll after 150 milliseconds within 48 pixels of an edge.
 This component imports the optional `scroll` provider; it adds no core opcode.
 `PointerEvent.pointerType` is `mouse`, `touch`, `pen` or an empty unknown type.
+`onPointerMove` also runs without pointer capture and bubbles through ancestors.
+`onPointerEnter` and `onPointerLeave` run once for each entered or left ancestor,
+without bubbling. Returning `false` from these three handlers skips refreshing
+an unchanged view; return void or true when the handler changes displayed state.
+CSS hover/focus changes still refresh the native view independently.
+Captured movement keeps the capture target and its ancestors; release or
+cancellation reconciles boundary events with the pointer's current location.
 Keyboard and accessibility clicks have detail zero; ordinary pointer clicks do
 not repeat the release action.
 

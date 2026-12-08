@@ -229,8 +229,8 @@ void zx_ui_image_properties(Node *node,ZxValue props) {
 }
 
 void zx_ui_bind_events(Node *node,ZxValue props,int id) {
-  static const char *pointer_names[]={"onPointerDown","onPointerMove","onPointerUp","onPointerCancel"};
-  for(int i=0;i<4;i++) {
+  static const char *pointer_names[]={"onPointerDown","onPointerMove","onPointerUp","onPointerCancel","onPointerEnter","onPointerLeave"};
+  for(int i=0;i<6;i++) {
     ZxValue handler=zx_ui_get(props,pointer_names[i]);
     if(handler.type==ZX_FUNCTION) {
       node->pointer_event[i]=(int)zx_ui.events.heap->length;

@@ -399,13 +399,13 @@ def command_publish(options):
             local = handle.read()
         if stored != local:
             raise CommandError("registry bytes differ for %s; not publishing latest" % filename)
-    existing = reg.latest_manifest_bytes(owner, package_name)
-    if existing is not None and existing != data:
-        pointer_commit = pkg_registry.Registry.parse_manifest(existing, package["name"]).get(
+    def validate_previous(previous):
+        pointer_commit = pkg_registry.Registry.parse_manifest(previous, package["name"]).get(
             "commit"
         )
         ensure_pointer_moves_forward(root, pointer_commit, commit)
-    if reg.put_latest_manifest(owner, package_name, data):
+
+    if reg.put_latest_manifest(owner, package_name, data, validate_previous):
         print("published latest -> %s/%s@%s" % (owner, package_name, commit[:12]))
     else:
         print("latest already points at %s/%s@%s" % (owner, package_name, commit[:12]))

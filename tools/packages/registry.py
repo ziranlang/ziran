@@ -248,7 +248,7 @@ class Registry:
             return None
         return self._decode(record)
 
-    def put_latest_manifest(self, owner, package, data):
+    def put_latest_manifest(self, owner, package, data, validate_previous):
         """Move the latest pointer with one atomic contents commit.
 
         Called only after every commit-addressed file uploaded and verified.
@@ -265,6 +265,10 @@ class Registry:
         }
         existing = self._contents(owner, package)
         if existing is not None:
+            previous = self._decode(existing)
+            if previous == data:
+                return False
+            validate_previous(previous)
             payload["sha"] = existing["sha"]
         try:
             self._json_request("PUT", self.contents_path(owner, package), payload)
@@ -274,7 +278,7 @@ class Registry:
                 raise
             current = self._contents(owner, package)
             if current is not None and self._decode(current) == data:
-                return True
+                return False
             raise RegistryError(
                 "%s/%s: another publication moved the latest pointer concurrently;"
                 " the previous pointer is unchanged" % (owner, package)

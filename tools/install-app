@@ -29,7 +29,7 @@ if [ ! -f "$manifest" ]; then
 fi
 
 # Parse the [app] table strictly: whole-line comments only, values without
-# escape sequences, no duplicate or unknown keys, all four keys required.
+# escape sequences, no duplicate or unknown keys.
 # Content of unrelated tables is ignored.
 parsed=$(awk -v manifest="$manifest" '
 function fail(message) {
@@ -86,14 +86,19 @@ BEGIN {
         if (id == "apps") {
             fail("[app] id apps is reserved for the generic installed-application entry point")
         }
-    } else if (key == "source") {
+    } else if (key == "source" || key == "service") {
         if (value !~ /^"[^"]*"$/) {
-            fail("[app] source must be one quoted string")
+            fail("[app] " key " must be one quoted string")
         }
-        source = substr(value, 2, length(value) - 2)
-        if (source == "" || source ~ /\\/ || source ~ /[^[:print:]]/ ||
-            source ~ /^\// || source ~ /(^|\/)\.\.?(\/|$)/) {
-            fail("invalid source path: " source)
+        path = substr(value, 2, length(value) - 2)
+        if (path == "" || path ~ /\\/ || path ~ /[^[:print:]]/ ||
+            path ~ /^\// || path ~ /(^|\/)\.\.?(\/|$)/) {
+            fail("invalid " key " path: " path)
+        }
+        if (key == "source") {
+            source = path
+        } else {
+            service = path
         }
     } else if (key == "api" || key == "sequence") {
         if (value !~ /^[1-9][0-9]*$/ || value + 0 > 2147483647) {
@@ -118,11 +123,13 @@ END {
     }
     print "id=" id
     print "source=" source
+    print "service=" service
     print "api=" api
     print "sequence=" sequence
 }' "$manifest")
 id=""
 source=""
+service=""
 api=""
 sequence=""
 while IFS= read -r entry; do
@@ -132,6 +139,8 @@ while IFS= read -r entry; do
         id=$value
     elif [ "$key" = source ]; then
         source=$value
+    elif [ "$key" = service ]; then
+        service=$value
     elif [ "$key" = api ]; then
         api=$value
     elif [ "$key" = sequence ]; then
@@ -142,6 +151,10 @@ $parsed
 EOF
 if [ ! -f "$app/$source" ]; then
     echo "tools/install-app: $app/$source is missing" >&2
+    exit 2
+fi
+if [ -n "$service" ] && { [ ! -f "$app/$service" ] || [ ! -x "$app/$service" ]; }; then
+    echo "tools/install-app: $app/$service is missing or not executable" >&2
     exit 2
 fi
 
@@ -195,10 +208,28 @@ if ! ./build/ziran-compile inspect "$staging/artifact.zx" | grep -qF "\"name\": 
     echo "tools/install-app: $image does not export $export_name" >&2
     exit 2
 fi
-digest=$(sha256sum "$staging/artifact.zx")
+digest=$(sha256sum < "$staging/artifact.zx")
 digest=${digest%% *}
-printf '{"id":"%s","api":%s,"sequence":%s,"artifact":"artifact.zx","sha256":"%s"}\n' \
-    "$id" "$api" "$sequence" "$digest" > "$staging/install.json"
+service_metadata=""
+if [ -n "$service" ]; then
+    cp "$app/$service" "$staging/service"
+    magic=$(od -An -N 4 -t x1 "$staging/service" | tr -d '[:space:]')
+    if [ "$magic" != 7f454c46 ]; then
+        echo "tools/install-app: $app/$service is not an ELF executable" >&2
+        exit 2
+    fi
+    chmod 0555 "$staging/service"
+    service_digest=$(sha256sum < "$staging/service")
+    service_metadata=",\"service_sha256\":\"${service_digest%% *}\""
+fi
+printf '{"id":"%s","api":%s,"sequence":%s,"artifact":"artifact.zx","sha256":"%s"%s}\n' \
+    "$id" "$api" "$sequence" "$digest" "$service_metadata" > "$staging/install.json"
+
+same_revision() {
+    cmp -s "$staging/artifact.zx" "$1/artifact.zx" &&
+        cmp -s "$staging/install.json" "$1/install.json" &&
+        { [ -z "$service" ] || cmp -s "$staging/service" "$1/service"; }
+}
 
 pointer="$app_dir/current"
 current=$(readlink "$pointer" 2>/dev/null || true)
@@ -219,8 +250,7 @@ if [ -n "$current" ]; then
         exit 2
     fi
     if [ "$sequence" -eq "$current_seq" ]; then
-        if cmp -s "$staging/artifact.zx" "$revisions/$sequence/artifact.zx" && \
-           cmp -s "$staging/install.json" "$revisions/$sequence/install.json"; then
+        if same_revision "$revisions/$sequence"; then
             rm -rf "$staging"
             echo "already installed: $id api $api sequence $sequence"
             exit 0
@@ -231,8 +261,7 @@ if [ -n "$current" ]; then
 fi
 
 if [ -e "$revisions/$sequence" ]; then
-    if cmp -s "$staging/artifact.zx" "$revisions/$sequence/artifact.zx" && \
-       cmp -s "$staging/install.json" "$revisions/$sequence/install.json"; then
+    if same_revision "$revisions/$sequence"; then
         rm -rf "$staging"
     else
         echo "tools/install-app: conflict: revision $sequence of $id exists with different content" >&2

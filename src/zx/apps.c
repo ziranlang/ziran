@@ -16,11 +16,18 @@
    identity changes. There is no fallback provider: an unavailable or failing
    installation reports unavailable. */
 
+#if defined(__linux__) && !defined(__ANDROID__)
+#ifndef _GNU_SOURCE
+#define _GNU_SOURCE
+#endif
+#endif
+
 #include "runtime.h"
 #include "sha256.h"
 #include "json.h"
 
 #include <errno.h>
+#include <fcntl.h>
 #include <stdarg.h>
 #include <math.h>
 #include <stdio.h>
@@ -29,10 +36,17 @@
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <unistd.h>
+#if defined(__linux__) && !defined(__ANDROID__)
+#include <poll.h>
+#include <signal.h>
+#include <sys/wait.h>
+#include <time.h>
+#endif
 
 #define APPS_IMAGE_LIMIT (16u * 1024u * 1024u)
 #define APPS_NAME_LIMIT 63
 #define APPS_SEQUENCE_MAX 2147483647LL
+#define APPS_MESSAGE_LIMIT (1024u * 1024u)
 
 typedef struct AppInstance {
   struct AppInstance *next;
@@ -176,33 +190,45 @@ static int current_revision(const char *root, const char *name, char *out, size_
   return 1;
 }
 
-static char *read_whole_file(const char *path, size_t limit, size_t *length_out) {
-  FILE *file = fopen(path, "rb");
-  if (!file) {
+static char *read_file(FILE *file, size_t limit, size_t *length_out) {
+  struct stat info;
+  if (fstat(fileno(file), &info) || !S_ISREG(info.st_mode) || info.st_size < 0 ||
+      (uintmax_t)info.st_size > limit) {
     return NULL;
   }
-  if (fseek(file, 0, SEEK_END)) {
-    fclose(file);
-    return NULL;
-  }
-  long size = ftell(file);
-  if (size < 0 || (unsigned long)size > limit) {
-    fclose(file);
-    return NULL;
-  }
-  rewind(file);
-  char *data = malloc((size_t)size + 1);
+  size_t size = (size_t)info.st_size;
+  char *data = malloc(size + 1);
   if (!data) {
-    fclose(file);
     return NULL;
   }
-  int failed = fread(data, 1, (size_t)size, file) != (size_t)size || ferror(file);
-  if (fclose(file) || failed) {
+  if (fread(data, 1, size, file) != size || fgetc(file) != EOF || ferror(file)) {
     free(data);
     return NULL;
   }
   data[size] = 0;
-  *length_out = (size_t)size;
+  *length_out = size;
+  return data;
+}
+
+static FILE *open_file(const char *path) {
+  int fd = open(path, O_RDONLY | O_CLOEXEC | O_NONBLOCK | O_NOFOLLOW);
+  if (fd < 0) {
+    return NULL;
+  }
+  FILE *file = fdopen(fd, "rb");
+  if (!file) {
+    close(fd);
+  }
+  return file;
+}
+
+static char *read_whole_file(const char *path, size_t limit, size_t *length_out) {
+  FILE *file = open_file(path);
+  if (!file) {
+    return NULL;
+  }
+  char *data = read_file(file, limit, length_out);
+  fclose(file);
   return data;
 }
 
@@ -248,6 +274,9 @@ static ZxValue object_field(ZxRuntime *r, ZxValue object, const char *name) {
 }
 
 static ZxValue parse_object(ZxRuntime *r, ZxValue input) {
+  if (input.type != ZX_STRING) {
+    return zx_void();
+  }
   ZxValue parsed = zx_json_parse(r, input, 1);
   if (!zx_truth(object_field(r, parsed, "ok"))) {
     return zx_void();
@@ -263,6 +292,177 @@ static long positive_integer(ZxValue value) {
   }
   return (long)value.number;
 }
+
+#if defined(__linux__) && !defined(__ANDROID__)
+extern char **environ;
+
+static int64_t monotonic_ms(void) {
+  struct timespec time;
+  clock_gettime(CLOCK_MONOTONIC, &time);
+  return (int64_t)time.tv_sec * 1000 + time.tv_nsec / 1000000;
+}
+
+static char *process_reply(pid_t child, int pipe_fd, size_t *size) {
+  int64_t deadline = monotonic_ms() + 15000;
+  char *reply = malloc(APPS_MESSAGE_LIMIT + 1);
+  size_t length = 0;
+  int eof = 0, status = 0, exited = 0;
+  while (reply && monotonic_ms() < deadline) {
+    if (eof) {
+      pid_t waited = waitpid(child, &status, WNOHANG);
+      if (waited == child) {
+        exited = 1;
+        break;
+      }
+      if (waited < 0 && errno != EINTR) {
+        break;
+      }
+      poll(NULL, 0, 5);
+      continue;
+    }
+    int timeout = (int)(deadline - monotonic_ms());
+    if (timeout <= 0) {
+      break;
+    }
+    struct pollfd read_end = {.fd = pipe_fd, .events = POLLIN};
+    int ready = poll(&read_end, 1, timeout);
+    if (ready < 0 && errno == EINTR) {
+      continue;
+    }
+    if (ready <= 0) {
+      break;
+    }
+    ssize_t bytes = read(pipe_fd, reply + length, APPS_MESSAGE_LIMIT + 1 - length);
+    if (bytes < 0 && (errno == EINTR || errno == EAGAIN)) {
+      continue;
+    }
+    if (bytes < 0 || length + (size_t)bytes > APPS_MESSAGE_LIMIT) {
+      break;
+    }
+    length += (size_t)bytes;
+    eof = bytes == 0;
+  }
+  close(pipe_fd);
+  if (!exited) {
+    kill(child, SIGKILL);
+    while (waitpid(child, NULL, 0) < 0 && errno == EINTR) {
+    }
+  }
+  if (!exited || !WIFEXITED(status) || WEXITSTATUS(status) != 0 || !length) {
+    free(reply);
+    return NULL;
+  }
+  if (reply[length - 1] == '\n') {
+    length--;
+  }
+  if (memchr(reply, '\n', length) || memchr(reply, '\0', length)) {
+    free(reply);
+    return NULL;
+  }
+  *size = length;
+  return reply;
+}
+
+static ZxValue run_service(ZxRuntime *r, FILE *program, const char *name,
+                           const char *request, size_t length) {
+  FILE *input = tmpfile();
+  if (!input) {
+    return zx_void();
+  }
+  int output[2];
+  if (fwrite(request, 1, length, input) != length || fflush(input) ||
+      fseek(input, 0, SEEK_SET) || pipe2(output, O_CLOEXEC | O_NONBLOCK)) {
+    fclose(input);
+    return zx_void();
+  }
+  size_t count = 0;
+  while (environ[count]) {
+    count++;
+  }
+  char **env = calloc(count + 2, sizeof *env);
+  if (!env) {
+    close(output[0]);
+    close(output[1]);
+    fclose(input);
+    return zx_void();
+  }
+  memcpy(env, environ, count * sizeof *env);
+  env[count] = "ZIRAN_APP_SERVICE_PROCESS=1";
+  char *args[] = {(char *)name, NULL};
+  int executable = fileno(program), request_fd = fileno(input);
+  int output_flags = fcntl(output[1], F_GETFL);
+  pid_t child = -1;
+  if (output_flags >= 0 && fcntl(output[1], F_SETFL, output_flags & ~O_NONBLOCK) == 0) {
+    child = fork();
+  }
+  if (!child) {
+    if (dup2(request_fd, STDIN_FILENO) >= 0 && dup2(output[1], STDOUT_FILENO) >= 0) {
+      fexecve(executable, args, env);
+    }
+    _exit(127);
+  }
+  free(env);
+  fclose(input);
+  close(output[1]);
+  if (child < 0) {
+    close(output[0]);
+    return zx_void();
+  }
+  size_t size = 0;
+  char *reply = process_reply(child, output[0], &size);
+  ZxValue result = reply ? zx_utf8_bytes(r, reply, size) : zx_void();
+  free(reply);
+  return result;
+}
+
+static ZxValue invoke_service(ZxRuntime *r, const char *name, const char *revision,
+                              long api, ZxValue request, ZxValue expected_digest) {
+  char path[4600];
+  if (snprintf(path, sizeof path, "%s/service", revision) >= (int)sizeof path) {
+    return zx_void();
+  }
+  FILE *program = open_file(path);
+  if (!program) {
+    apps_note(name, "cannot open the installed service executable");
+    return zx_void();
+  }
+  size_t length = 0;
+  char digest[65];
+  char *image = read_file(program, APPS_IMAGE_LIMIT, &length);
+  if (!image || length < 4 || memcmp(image, "\177ELF", 4)) {
+    free(image);
+    fclose(program);
+    apps_note(name, "installed service is not an ELF executable");
+    return zx_void();
+  }
+  zx_sha256_hex(image, length, digest);
+  free(image);
+  if (!text_equals(expected_digest, digest)) {
+    fclose(program);
+    apps_note(name, "service executable does not match the recorded digest");
+    return zx_void();
+  }
+  ZxValue identity = parse_object(r, run_service(r, program, name, "api", 3));
+  if (identity.type != ZX_OBJECT ||
+      !text_equals(object_field(r, identity, "id"), name) ||
+      positive_integer(object_field(r, identity, "api")) != api) {
+    fclose(program);
+    apps_note(name, "service executable returned a different identity");
+    return zx_void();
+  }
+  char *message = zx_to_utf8_bytes(r, request, &length);
+  ZxValue result = zx_void();
+  if (length <= APPS_MESSAGE_LIMIT) {
+    result = run_service(r, program, name, message, length);
+  }
+  free(message);
+  fclose(program);
+  if (result.type == ZX_VOID) {
+    apps_note(name, "installed service did not return a valid reply");
+  }
+  return result;
+}
+#endif
 
 /* The child does not inherit the consumer's host capabilities. */
 static ZxRuntime *load_child(const char *name, const char *image, size_t length,
@@ -341,6 +541,22 @@ static ZxValue apps_invoke(ZxRuntime *r, const char *application, const char *re
     free(image);
     return zx_void();
   }
+  ZxValue service_digest = object_field(r, metadata, "service_sha256");
+  if (service_digest.type != ZX_VOID) {
+    int portable_image = length >= 8 && !memcmp(image, "ZX02", 4);
+    free(image);
+    if (!portable_image || service_digest.type != ZX_STRING ||
+        service_digest.heap->length != 64) {
+      apps_note(application, "invalid application service metadata");
+      return zx_void();
+    }
+#if defined(__linux__) && !defined(__ANDROID__)
+    return invoke_service(r, application, revision, api, request, service_digest);
+#else
+    apps_note(application, "native service executables are unsupported on this host");
+    return zx_void();
+#endif
+  }
 
   AppInstance **slot = (AppInstance **)&r->apps_host;
   while (*slot && strcmp((*slot)->name, application)) {
@@ -389,8 +605,8 @@ static ZxValue apps_invoke(ZxRuntime *r, const char *application, const char *re
 }
 
 ZxValue zx_apps_service(ZxRuntime *r, ZxValue name, ZxValue request) {
-  if (apps_depth || !text_equals(name, "apps") || request.type != ZX_STRING ||
-      request.heap->length > 1048576) {
+  if (apps_depth || getenv("ZIRAN_APP_SERVICE_PROCESS") || !text_equals(name, "apps") ||
+      request.type != ZX_STRING || request.heap->length > APPS_MESSAGE_LIMIT) {
     return zx_void();
   }
   ZxValue envelope = parse_object(r, request);

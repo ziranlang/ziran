@@ -70,3 +70,24 @@ The archive is built with `dpkg-deb --build --root-owner-group` and verified
 with `dpkg-deb --info` / `--contents`. The default output is
 `build/ziran-<app>.deb`. zi2deb builds but does **not** install; install the
 result with `apt install ./build/ziran-<app>.deb` or `dpkg -i`.
+
+## Installed application services on Linux
+
+`tools/install-app <application-directory> [artifact.zx]` publishes one numbered
+revision into the local application registry. The `[app]` table in `ziran.toml`
+identifies the app, API, sequence and service export source. Consumers use
+`requestInstalledApp` from `modules/app/installed.ts` to resolve that revision at
+each call. See the [app module](../modules/app/README.md) for the protocol.
+
+When an app needs its own native host services, the same manifest can select a
+prebuilt `service` executable with a path relative to the application directory.
+The installer stages the portable image and the Linux ELF in the same revision
+and records both SHA-256 digests. A change to either artifact requires a new
+sequence. Consumers verify the recorded digests and query the executable with
+`api` before forwarding a request. Only the owning app supplies the executable.
+
+The executable runs as the current user and inherits the current environment.
+It reads a single UTF-8 request from stdin to EOF and writes one UTF-8 reply to
+stdout, optionally followed by a final newline. `api` returns a JSON object with
+the installed `id` and integer `api`. Use stderr for diagnostics. Requests and
+replies are limited to 1 MiB and each invocation has a 15-second deadline.

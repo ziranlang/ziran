@@ -8,7 +8,7 @@ host.
 | --- | --- |
 | `bytes/` | Byte-array validation and strict hexadecimal codecs |
 | `crypto/` | SHA-256, HMAC-SHA-256, IETF ChaCha20, Poly1305 and authenticated encryption |
-| `charts/` | Optional bars, lines, scatter plots, target bands and selectable normalized series |
+| `charts/` | Optional bars, lines, scatter plots, daily averages, target bands and selectable normalized series |
 | `color/` | Clamped RGB-to-hex formatting |
 | `graphics/` | Optional Cairo X11 SVG painter, excluded from non-SVG native apps |
 | `host/` | Optional host-service registry and provider contract |
@@ -22,8 +22,8 @@ host.
 | `storage/` | Namespaced documents and immutable account/server scopes |
 | `sync/` | Optional outbox with sequence acknowledgements and complete-download inbox staging |
 | `statistics/` | Bounded sample windows, integer hundredths and circular-series cuts |
-| `text/` | ASCII trimming, case comparison, integer parsing, UTF-8 codecs and balanced concatenation |
-| `time/` | Gregorian arithmetic, month grids, clocks, picker policy, local wall-time conversion and UTC/RFC 3339 codecs |
+| `text/` | ASCII trimming, case comparison, integer parsing, numbered placeholders, UTF-8 codecs and balanced concatenation |
+| `time/` | Gregorian arithmetic, month grids, clocks, duration labels, picker policy, local wall-time conversion and UTC/RFC 3339 codecs |
 | `ui/` | Optional controlled dialogs, anchored/positioned popovers, clock pickers and captured drag gestures, fixed-height virtual lists, visible-row calculations and numbered grids |
 | `records/` | Immutable-array helpers and stable lexicographic ordering |
 | `counter/`, `math/` | Example reusable components and functions |
@@ -77,3 +77,9 @@ strictly rejects malformed UTF-8 while decoding. `bytes/hex.ts` emits lowercase
 hex and accepts either case, rejecting odd lengths and non-hexadecimal text.
 Both codecs combine bounded chunks through `text/concat.ts`, which preserves its
 input array and avoids repeatedly copying the entire accumulated output.
+
+`charts/bars.tsx` accepts an optional scale maximum and per-bar colors.
+`charts/geometry.ts` can spread samples within each day and generate a line
+through daily integer averages. These additions share the existing SVG renderer.
+`time/duration.ts` formats whole-second durations as minutes/seconds or
+hours/minutes. `text/format.ts` fills up to two `%d` placeholders in catalog text.

@@ -1,0 +1,58 @@
+# Core cohort workflow for ziran/tao.
+#
+# The pinned gitlink cohort recorded in this core revision is the package
+# publisher.  A push to master runs the package tooling contract fixtures,
+# stages the whole cohort at the exact recorded gitlink commits, and then
+# publishes commit-addressed packages with `cohort.py publish`.
+# Every root HEAD gitlink must match a clean
+# checked-out module commit, every staged manifest must agree with the
+# cohort and the core toolchain, every immutable artifact is uploaded and
+# byte-verified before each package's atomic latest update (dependencies first), and
+# published bytes are never replaced — a disagreement names the exact
+# stale peer commit and requires a new module version.  The run is
+# release-free and idempotent: already-published cohorts are validated
+# and reused.  Bootstrap the first live publication from a clean local
+# cohort with `cohort.py publish --dry-run`, then `cohort.py publish`.
+# Module repositories stage and test candidates only and never publish.
+
+name: package
+
+on:
+  push:
+    branches: [master]
+
+jobs:
+  package:
+    # The ziran organization runners carry the build-primary label.
+    runs-on: build-primary
+    steps:
+      - name: Check out the core with the recorded module cohort
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+          token: ${{ secrets.TAO_PACKAGE_TOKEN }}
+
+      - name: Use Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install the core TypeScript toolchain
+        run: npm ci
+
+      - name: Run the package tooling contract fixtures
+        run: python3 tools/packages/tests/e2e.py
+
+      - name: Build the whole module cohort (staging only, no publish)
+        run: python3 tools/packages/cohort.py build
+
+      - name: Publish the pinned cohort (immutable, dependencies first)
+        env:
+          ZIRAN_GITEA_TOKEN: ${{ secrets.TAO_PACKAGE_TOKEN }}
+        run: python3 tools/packages/cohort.py publish
+
+      - name: Record cohort provenance
+        if: always()
+        run: |
+          python3 tools/packages/cohort.py provenance --markdown >> $GITHUB_STEP_SUMMARY

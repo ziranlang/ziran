@@ -281,7 +281,7 @@ class Registry:
                 return False
             raise RegistryError(
                 "%s/%s: another publication moved the latest pointer concurrently;"
-                " the previous pointer is unchanged" % (owner, package)
+                " refresh the registry state before retrying" % (owner, package)
             )
         written = self._contents(owner, package)
         if written is None or self._decode(written) != data:

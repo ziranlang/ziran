@@ -28,9 +28,16 @@ are available for reuse through the ZX image and the C embedding API.
   type-only dependency. Cycles between source type declarations are allowed.
 - `const`, `let`, typed parameters, return types, interfaces, aliases and
   destructured parameters/bindings. Types are checked before code generation.
+- Indexed property types such as `Records["habits"][number]`, optional fields,
+  unions of literal property names, and numeric tuple indices. This is a subset
+  of TypeScript indexed access; mapped and conditional types remain unsupported.
 - Functions, closures, recursion, default/optional parameters, local mutation,
   `if`, conditional expressions, `while`, and `for` loops with unlabelled
   `break` and `continue`.
+- Type predicates preserve known object fields, including a following broader
+  object guard. Array checks retain known element types and exclude array
+  branches when false. Compound guards join their possible types; narrowed const
+  initializers remain available in declared closures. Flow analysis is partial.
 - Numbers, booleans, strings, null, undefined, arrays and record objects.
   Arithmetic uses doubles, including fractional division, NaN and infinities.
   Strict equality, comparisons, short-circuit and nullish operators work.

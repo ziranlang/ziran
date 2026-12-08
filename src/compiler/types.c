@@ -25,21 +25,13 @@ static Type *array(Frontend *f, Type *element) {
   t->element = element;
   return t;
 }
-static Type *union_type(Frontend *f, Type *a, Type *b) {
-  if (a == b)
-    return a;
-  Type *t = frontend_primitive(f, TYPE_UNION);
-  t->element = a;
-  t->result = b;
-  return t;
-}
 Type *frontend_element(Frontend *f, Type *t) {
   if (!t)
     return NULL;
   if (t->kind == TYPE_UNION) {
     Type *a = frontend_element(f, t->element),
          *b = frontend_element(f, t->result);
-    return a && b ? union_type(f, a, b) : NULL;
+    return a && b ? frontend_union(f, a, b) : NULL;
   }
   return t->kind == ZX_ARRAY ? t->element : NULL;
 }
@@ -121,11 +113,17 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
                            n->items ? frontend_type(f, scope, n->items) : NULL);
     return n->type = frontend_symbol_type(f, s);
   }
+  case N_TYPE_INDEX:
+    t = frontend_indexed(f, frontend_type(f, scope, n->a), frontend_type(f, scope, n->b));
+    if (!t) source_error(n->source, n->start,
+        n->b->kind == N_TYPE_LITERAL ? "TS2339: indexed property does not exist"
+                                    : "TS2536: type cannot be used to index this object");
+    break;
   case N_TYPE_ARRAY:
     t = array(f, frontend_type(f, scope, n->a));
     break;
   case N_TYPE_UNION:
-    t = union_type(f, frontend_type(f, scope, n->a),
+    t = frontend_union(f, frontend_type(f, scope, n->a),
                    frontend_type(f, scope, n->b));
     break;
   case N_TYPE_LITERAL:
@@ -167,7 +165,7 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
     for (Node *p = n->items; p; p = p->next) {
       Type *pt = frontend_type(f, scope, p->annotation);
       if (p->flags & F_OPTIONAL)
-        pt = union_type(f, pt, frontend_primitive(f, ZX_VOID));
+        pt = frontend_union(f, pt, frontend_primitive(f, ZX_VOID));
       if (!(p->flags & F_OPTIONAL))
         t->required = i + 1;
       t->parameters[i++] = pt;
@@ -184,7 +182,7 @@ static Type *get_property(Frontend *f, Type *t, const char *name) {
   if (!t)
     return frontend_primitive(f, TYPE_UNKNOWN);
   if (t->kind == TYPE_UNION)
-    return union_type(f, get_property(f, t->element, name),
+    return frontend_union(f, get_property(f, t->element, name),
                       get_property(f, t->result, name));
   if (t->kind == TYPE_LITERAL)
     t = t->element;
@@ -224,12 +222,12 @@ static Type *infer_returns(Frontend *f, Scope *scope, Node *n) {
   for (size_t i = 0; i < 4; i++) {
     Type *t = infer_returns(f, scope, children[i]);
     if (t)
-      result = result ? union_type(f, result, t) : t;
+      result = result ? frontend_union(f, result, t) : t;
   }
   for (Node *item = n->items; item; item = item->next) {
     Type *t = infer_returns(f, scope, item);
     if (t)
-      result = result ? union_type(f, result, t) : t;
+      result = result ? frontend_union(f, result, t) : t;
   }
   return result;
 }
@@ -249,7 +247,7 @@ static Type *function_type(Frontend *f, Node *n) {
     if (!(p->flags & F_OPTIONAL))
       t->required = i + 1;
     else
-      pt = union_type(f, pt, frontend_primitive(f, ZX_VOID));
+      pt = frontend_union(f, pt, frontend_primitive(f, ZX_VOID));
     t->parameters[i++] = pt;
     p->type = pt;
   }
@@ -278,6 +276,7 @@ Type *frontend_symbol_type(Frontend *f, Symbol *s) {
       t = core_type(f, s->name, NULL);
     else {
       t = frontend_type(f, s->scope, n->annotation);
+      if (n->kind == N_INTERFACE) t->syntax = n;
       if (n->a) {
         Type *base = frontend_type(f, s->scope, n->a);
         for (Symbol *p = base->properties; p; p = p->next)
@@ -372,7 +371,7 @@ static Type *builtin_result(Frontend *f, int id, Node *args, Scope *scope) {
   }
   case 28: {
     static const char *names[] = {"x", "y", "width", "height", NULL};
-    return union_type(f, object_fields(f, names, ZX_NUMBER),
+    return frontend_union(f, object_fields(f, names, ZX_NUMBER),
                       frontend_primitive(f, ZX_VOID));
   }
   case ZX_BUILTIN_COUNT: {
@@ -380,7 +379,7 @@ static Type *builtin_result(Frontend *f, int id, Node *args, Scope *scope) {
     t->arity = 1;
     t->parameters = source_alloc(&f->arena, sizeof *t->parameters);
     t->parameters[0] = frontend_primitive(f, ZX_STRING);
-    t->result = union_type(f, frontend_primitive(f, ZX_STRING),
+    t->result = frontend_union(f, frontend_primitive(f, ZX_STRING),
                            frontend_primitive(f, ZX_VOID));
     return t;
   }
@@ -479,7 +478,7 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
     for (Node *item = n->items ? n->items->next : NULL; item; item = item->next)
       if (frontend_kind(element) !=
           frontend_kind(frontend_infer(f, scope, item)))
-        element = union_type(f, element, frontend_infer(f, scope, item));
+        element = frontend_union(f, element, frontend_infer(f, scope, item));
     t = array(f, element);
     break;
   }
@@ -565,7 +564,7 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
         !strcmp(op, ">") || !strcmp(op, "<=") || !strcmp(op, ">="))
       t = frontend_primitive(f, ZX_BOOLEAN);
     else if (!strcmp(op, "&&") || !strcmp(op, "||") || !strcmp(op, "??"))
-      t = union_type(f, a, b);
+      t = frontend_logical(f, a, b, op);
     else if (!strcmp(op, "="))
       t = b;
     else if ((!strcmp(op, "+") || !strcmp(op, "+=")) &&
@@ -582,7 +581,7 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
                                                            : ZX_NUMBER);
     break;
   case N_CONDITIONAL:
-    t = union_type(f, frontend_infer(f, scope, n->b),
+    t = frontend_union(f, frontend_infer(f, scope, n->b),
                    frontend_infer(f, scope, n->c));
     break;
   case N_JSX:

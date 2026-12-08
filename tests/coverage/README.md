@@ -98,3 +98,10 @@ inventory IDs and normative definitions. Keep missing behavior visible; do not
 shrink the inventory to inflate percentages. Use current upstream WPT/Test262
 cases as the reference when extending behavioral coverage, and retain their
 licenses if importing their source.
+
+Current frontend cases also exercise logical-operator result types, indexed
+property/array/tuple types, sequential object predicates, short-circuit guard
+alternatives and narrowed const values captured by declared functions. Negative
+cases keep unsafe assignments, missing indexed properties, widened array element
+types and missing interface index signatures visible. These cases do not certify
+all TypeScript flow analysis, indexed access or inference rules.

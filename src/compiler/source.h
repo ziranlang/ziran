@@ -86,7 +86,8 @@ enum {
   N_TYPE_FUNCTION,
   N_TYPE_UNION,
   N_TYPE_LITERAL,
-  N_TYPE_TUPLE
+  N_TYPE_TUPLE,
+  N_TYPE_INDEX
 };
 enum {
   F_EXPORT = 1,

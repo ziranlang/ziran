@@ -13,7 +13,7 @@ export function chartGeometry(points:ChartPoint[],bands:ChartBand[],slots:number
   for(let i=0;i<points.length;i++) if(points[i].slot>=0 && points[i].slot<count) counts[points[i].slot]++;
   for(let i=0;i<points.length;i++) {
     const point=points[i],slot=point.slot;if(slot<0 || slot>=count) continue;
-    const cx=mode==="line" ? width*slot/Math.max(1,count-1) : cell*(slot+0.5),cy=chartY(point.value,minimum,maximum,height);
+    const cx=mode==="line" ? width*slot/Math.max(1,count-1) : mode==="spread"?cell*(slot+(placed[slot]+1)/(counts[slot]+1)):cell*(slot+0.5),cy=chartY(point.value,minimum,maximum,height);
     const share=cell/counts[slot],x=cell*slot+share*placed[slot]+1;
     const barHeight=Math.max(2,height-cy);
     marks.push({index:i,cx,cy,x:mode==="bars" ? x : cx-4,y:mode==="bars" ? height-barHeight : cy-4,
@@ -34,6 +34,23 @@ export function chartGeometry(points:ChartPoint[],bands:ChartBand[],slots:number
     }
   }
   return {marks,bands:ranges,separators,line};
+}
+
+// Daily means span the first and last sample, then join the next occupied day.
+export function averageLine(points:ChartPoint[],geometry:ChartGeometry,slots:number,minimum:number,maximum:number,height:number):string {
+  const totals:number[]=[],counts:number[]=[],first:number[]=[],last:number[]=[];
+  for(let i=0;i<slots;i++) {totals.push(0);counts.push(0);first.push(0);last.push(0);}
+  for(let i=0;i<geometry.marks.length;i++) {
+    const mark=geometry.marks[i],point=points[mark.index],slot=point.slot;
+    if(counts[slot]===0) first[slot]=mark.cx;
+    last[slot]=mark.cx;totals[slot]+=point.value;counts[slot]++;
+  }
+  let line="";
+  for(let i=0;i<slots;i++) if(counts[i]) {
+    const y=chartY(Math.floor(totals[i]/counts[i]),minimum,maximum,height);
+    line+=(line?" ":"")+String(first[i])+","+String(y)+" "+String(last[i])+","+String(y);
+  }
+  return line;
 }
 
 // Closed rectangles joined by retraced edges form one SVG fill, without

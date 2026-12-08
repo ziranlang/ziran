@@ -1,5 +1,5 @@
 import {bounds,viewport} from "ziran/ui";
-import {chartGeometry,rectanglePoints,barPoints,gridPoints,type ChartPoint,type ChartBand} from "./geometry";
+import {chartGeometry,rectanglePoints,barPoints,gridPoints,averageLine,type ChartPoint,type ChartBand} from "./geometry";
 import "./values.css";
 
 interface ValueChartProps {
@@ -7,6 +7,7 @@ interface ValueChartProps {
   points:()=>ChartPoint[];bands:()=>ChartBand[];minimum:()=>number;maximum:()=>number;
   topLabel:()=>string;bottomLabel:()=>string;firstLabel:()=>string;lastLabel:()=>string;
   mode:string;slots:number;selected:()=>number;onSelect:(index:number)=>void;height?:number;
+  averages?:boolean;
 }
 function scaleWidth(top:string,bottom:string): number {return Math.max(26,Math.max(top.length,bottom.length)*7);}
 export function ValueChart(props:ValueChartProps) {
@@ -24,7 +25,7 @@ export function ValueChart(props:ValueChartProps) {
             <line x1={0} y1={0} x2={width()-8} y2={0}/><line x1={0} y1={height-8} x2={width()-8} y2={height-8}/>
             <polyline points={gridPoints(geometry().separators,height-8)}/>
           </g>
-          <polyline when={props.mode==="line"} points={geometry().line} fill="none" stroke={props.color()} stroke-width={2} stroke-linejoin="round" aria-hidden="true"/>
+          <polyline when={props.mode==="line" || !!props.averages} points={props.averages?averageLine(props.points(),geometry(),props.slots,props.minimum(),props.maximum(),height-8):geometry().line} fill="none" stroke={props.color()} stroke-width={2} stroke-linejoin="round" aria-hidden="true"/>
           <g when={props.mode==="bars"}>
             <polygon points={barPoints(geometry(),props.points(),true)} fill={props.color()} aria-hidden="true"/>
             <polygon points={barPoints(geometry(),props.points(),false)} fill="#aaaaaa" aria-hidden="true"/>

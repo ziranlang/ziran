@@ -531,7 +531,9 @@ export function mount(runtime, container = document.body) {
   let pendingFocus:string|undefined;
   runtime.focus = (id:string) => {pendingFocus=id;};
   runtime.viewport = () => ({width:window.innerWidth,height:window.innerHeight});
-  const measurements = new Map<string, ReturnType<NonNullable<Runtime["bounds"]>>>();
+  type Box = ReturnType<NonNullable<Runtime["bounds"]>>;
+  const measurements = new Map<string,Box>();
+  let measuredLayout = new Map<string,Box>(),rendering=false;
   const measure = (id:string) => {
     const element = document.getElementById(id);
     if (!element || !container.contains(element)) return undefined;
@@ -539,7 +541,8 @@ export function mount(runtime, container = document.body) {
     return {x:rect.x,y:rect.y,width:rect.width,height:rect.height};
   };
   runtime.bounds = (id:string) => {
-    const box = measure(id);measurements.set(id,box);return box;
+    const box = rendering?measuredLayout.get(id):measure(id);
+    measurements.set(id,box);return box;
   };
   const sheet = document.createElement("style");
   sheet.textContent = runtime.styles.join("\n");
@@ -554,6 +557,7 @@ export function mount(runtime, container = document.body) {
   const valueDefaults = new WeakSet<Element>();
   let windowElement: HTMLElement | undefined, documentId: string | undefined;
   const syncDialogs=dialogHost();
+  let modal:HTMLDialogElement|undefined;
   let wantedDialogs:HTMLDialogElement[]=[];
   let wantedPopovers:PopoverSurface[]=[];
   let wantedFrames:FrameBinding[]=[];
@@ -586,11 +590,14 @@ export function mount(runtime, container = document.body) {
   const refresh = () => {
     const focused = document.activeElement as HTMLInputElement;
     const start = focused?.selectionStart, end = focused?.selectionEnd;
-    let modal:HTMLDialogElement|undefined;
     for (let pass=0;;pass++) {
+      // Guest bounds must observe a completed layout, never a half-patched
+      // dialog or popover. A newly requested ID settles on the next pass.
+      measuredLayout=new Map(Array.from(measurements.keys(),id=>[id,measure(id)]));
       measurements.clear();
       wantedDialogs=[];wantedPopovers=[];wantedFrames=[];
-      patchChildren(container, runtime.root);
+      rendering=true;
+      try {patchChildren(container,runtime.root);} finally {rendering=false;}
       modal=syncDialogs(wantedDialogs);syncPopovers(wantedPopovers,modal);
       const id = (windowElement?.firstElementChild ?? container.firstElementChild)?.id ?? "";
       if (id !== documentId) {documentId=id;window.scrollTo(0,0);}
@@ -712,6 +719,13 @@ export function mount(runtime, container = document.body) {
               const pointer=event as MouseEvent;
               registered.current(...(registered.current.arity===0 ? [] : [{clientX:pointer.clientX,clientY:pointer.clientY,button:pointer.button,detail:pointer.detail,
                 shiftKey:pointer.shiftKey,ctrlKey:pointer.ctrlKey,altKey:pointer.altKey,pointerType:(event as PointerEvent).pointerType}]));
+            } else if(name==="onWheel") {
+              if(modal && !modal.contains(element)) return;
+              const wheel=event as WheelEvent;
+              const handled=registered.current(...(registered.current.arity===0?[]:[{clientX:wheel.clientX,clientY:wheel.clientY,
+                deltaX:wheel.deltaX,deltaY:wheel.deltaY,deltaZ:wheel.deltaZ,deltaMode:wheel.deltaMode,
+                shiftKey:wheel.shiftKey,ctrlKey:wheel.ctrlKey,altKey:wheel.altKey}]));
+              if(handled) {event.preventDefault();event.stopPropagation();}
             } else if(name==="onKeyDown") {
               const key=event as KeyboardEvent;
               const handled=registered.current(...(registered.current.arity===0 ? [] : [{key:key.key,shiftKey:key.shiftKey,ctrlKey:key.ctrlKey,altKey:key.altKey}]));
@@ -727,7 +741,7 @@ export function mount(runtime, container = document.body) {
             refresh();
           };
           listeners.set(name,registered);
-          element.addEventListener(name.slice(2).toLowerCase(),registered.listener);
+          element.addEventListener(name.slice(2).toLowerCase(),registered.listener,name==="onWheel"?{passive:false}:undefined);
         }
         continue;
       }

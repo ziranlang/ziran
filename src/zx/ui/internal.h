@@ -76,6 +76,7 @@ void zx_ui_input_paint(void);
 void zx_ui_select_commit(int option);
 int zx_ui_choice_activate(Node *node);
 void zx_ui_range_publish(Node *node,double value,int input,int change);
+int zx_ui_wheel(int pixels);
 void zx_ui_popover_outside(int x,int y);
 
 #endif

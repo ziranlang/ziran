@@ -159,3 +159,20 @@ void zx_ui_pointer_up(int x,int y,int cancelled) {
 }
 
 void zx_ui_pointer_leave(void) {if(!zx_ui.pointer.capture) {zx_ui.pointer.valid=0;zx_ui_update();}}
+
+int zx_ui_wheel(int pixels) {
+  if(!zx_ui.bundle || !zx_ui.pointer.valid) return 0;
+  int at=ui_pointer_hit(zx_ui.bundle,zx_ui.pointer.x,zx_ui.pointer.y);
+  while(at>=0 && ui_dialog_allows(zx_ui.bundle,at)) {
+    Node *node=&zx_ui.bundle->node[at];
+    if(node->wheel_event!=0xffff) {
+      ZxValue payload=zx_wheel_event(zx_ui.runtime,zx_ui.pointer.x,zx_ui.pointer.y,pixels,platform_modifiers());
+      if(zx_truth(zx_event_call(zx_ui.runtime,zx_ui.events.heap->items[node->wheel_event],payload))) return 1;
+    }
+    int parent=-1;
+    for(int i=0;i<zx_ui.bundle->nnode && parent<0;i++) for(int j=0;j<zx_ui.bundle->node[i].nkids;j++)
+      if(zx_ui.bundle->node[i].kids[j]==at) {parent=i;break;}
+    at=parent;
+  }
+  return 0;
+}

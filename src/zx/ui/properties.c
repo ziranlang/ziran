@@ -237,6 +237,11 @@ void zx_ui_bind_events(Node *node,ZxValue props,int id) {
       zx_set(zx_ui.runtime,zx_ui.events,zx_number((double)zx_ui.events.heap->length),handler);
     }
   }
+  ZxValue wheel=zx_ui_get(props,"onWheel");
+  if(wheel.type==ZX_FUNCTION) {
+    node->wheel_event=(int)zx_ui.events.heap->length;
+    zx_set(zx_ui.runtime,zx_ui.events,zx_number((double)zx_ui.events.heap->length),wheel);
+  }
   ZxValue click = zx_ui_get(props, "onClick");
   if (click.type == ZX_FUNCTION) {
     node->event = (int)zx_ui.events.heap->length;

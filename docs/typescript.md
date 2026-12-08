@@ -63,10 +63,22 @@ are available for reuse through the ZX image and the C embedding API.
   `randomId()` for 128 random bits as hexadecimal, supplied by the system host.
   The 32-bit native time host currently rejects timestamps outside 1901–2038.
 - Function components, intrinsic TSX nodes, conditional/dynamic child values,
-  CSS classes, inline styles, `onClick`, `onKeyDown`, pointer down/move/up/cancel
+  CSS classes, inline styles, `onClick`, `onKeyDown`, `onWheel`, pointer down/move/up/cancel
   handlers and single-string `onInput` handlers. Single-select controls also
   support `onChange(value)`. Native button pointer handlers retain capture for
   drags; their payload currently shares the click coordinates and modifiers.
+
+Components are ordinary function calls that construct nodes. Dynamic child
+expressions, including `array.map`, run again during an update. Keep persistent
+interaction state outside those expressions and pass it into shared components;
+there is no implicit component-instance or hook storage.
+
+`onWheel(event)` receives viewport coordinates, `deltaX`, `deltaY`, `deltaZ`,
+`deltaMode` and Shift/Control/Alt flags. Returning true consumes the event;
+false or void allows it to bubble and then scroll normally. Native wheel input
+currently supplies vertical pixel deltas (`deltaMode=0`), with horizontal and
+Z deltas zero. Controlled modals limit wheel handlers to their active subtree.
+Wheel dispatch belongs to the optional UI host and adds no ZX instruction.
 
 Unsupported features fail explicitly: `var`, classes, async/await, generators,
 exceptions, loose equality/coercive arithmetic, arbitrary standard-library
@@ -142,7 +154,9 @@ new element has no bounds yet. Bindings that measure an element are evaluated
 again after layout settles; changing its own size based on its bounds must
 converge. The hosts reject a layout that still changes after eight passes.
 Native measurements live in the optional `src/ui/bounds.c` module. Browser
-measurements use DOM rectangles and refresh measured bindings when scrolling.
+measurements use DOM rectangles from a completed layout, so expressions never
+read a partially updated dialog or popover. Both hosts refresh measured bindings
+when scrolling.
 The shared [virtual list](../modules/ui/README.md) uses these measurements to
 keep long, fixed-height lists within the native scene's node limit.
 

@@ -25,6 +25,7 @@ declare module "ziran/ui" {
   export { signal, Signal } from "ziran";
   export interface ClickEvent {clientX:number;clientY:number;button:number;detail:number;shiftKey:boolean;ctrlKey:boolean;altKey:boolean}
   export interface PointerEvent extends ClickEvent {pointerType:string}
+  export interface WheelEvent {clientX:number;clientY:number;deltaX:number;deltaY:number;deltaZ:number;deltaMode:number;shiftKey:boolean;ctrlKey:boolean;altKey:boolean}
   export interface KeyEvent {key:string;shiftKey:boolean;ctrlKey:boolean;altKey:boolean}
   export function viewport(): {width:number; height:number};
   export function bounds(id:string): {x:number; y:number; width:number; height:number} | undefined;
@@ -55,6 +56,7 @@ declare namespace JSX {
       onPointerMove?: (event:import("ziran/ui").PointerEvent) => void;
       onPointerUp?: (event:import("ziran/ui").PointerEvent) => void;
       onPointerCancel?: (event:import("ziran/ui").PointerEvent) => void;
+      onWheel?: (event:import("ziran/ui").WheelEvent) => boolean | void;
       onKeyDown?: (event:import("ziran/ui").KeyEvent) => boolean | void;
       /** Monotonic milliseconds while rendered; false skips an unchanged frame. */
       onFrame?: (time:number) => boolean | void;

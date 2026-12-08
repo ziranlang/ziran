@@ -146,7 +146,11 @@ inline declarations and selector attributes before computing the style. It does
 not reapply those values after the cascade. Normal and important author rules,
 inline declarations and inherited custom variables use that shared engine.
 The optional `modules/mui` supplies app-independent theme tokens and interaction
-styles, with cached native shadow masks. Pointer state and capture live in
+styles, with cached native shadow masks. Shared clock-picker policy and explicit
+per-control state live in `modules/time` and `modules/ui`; the compiler has no
+picker-specific cases. Wheel payloads and bubbling belong to the optional UI
+adapter, with consumption before normal document/dialog/popover scrolling.
+Pointer state and capture live in
 `src/ui/pointer` and the UI adapter. None of these belong to headless ZX execution.
 Native stylesheets are parsed once, with a bounded computed-style cache keyed
 by exact selector ancestry, inherited metrics and interaction state. The X11 and

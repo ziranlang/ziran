@@ -28,6 +28,7 @@ mounted under `apps/waozi/`. Small demonstrations stay under `examples/`.
 | `modules/mesh` | [ziran/mesh-module](https://git.waozi.xyz/ziran/mesh-module) |
 | `modules/mldsa44` | [ziran/mldsa44](https://git.waozi.xyz/ziran/mldsa44) |
 | `modules/mui` | [ziran/mui](https://git.waozi.xyz/ziran/mui) |
+| `modules/namespace` | [ziran/namespace](https://git.waozi.xyz/ziran/namespace) |
 | `modules/oqs` | [ziran/oqs-module](https://git.waozi.xyz/ziran/oqs-module) |
 | `modules/records` | [ziran/records](https://git.waozi.xyz/ziran/records) |
 | `modules/rpc` | [ziran/rpc](https://git.waozi.xyz/ziran/rpc) |
@@ -35,6 +36,7 @@ mounted under `apps/waozi/`. Small demonstrations stay under `examples/`.
 | `modules/statistics` | [ziran/statistics](https://git.waozi.xyz/ziran/statistics) |
 | `modules/storage` | [ziran/storage](https://git.waozi.xyz/ziran/storage) |
 | `modules/sync` | [ziran/sync](https://git.waozi.xyz/ziran/sync) |
+| `modules/tasks` | [ziran/tasks](https://git.waozi.xyz/ziran/tasks) |
 | `modules/text` | [ziran/text](https://git.waozi.xyz/ziran/text) |
 | `modules/theme` | [ziran/theme](https://git.waozi.xyz/ziran/theme) |
 | `modules/time` | [ziran/time](https://git.waozi.xyz/ziran/time) |
@@ -68,9 +70,10 @@ repositories retain their original branches and release tags.
 ## Published ZX packages
 
 Each generic module declares public entries, dependencies, host providers and
-assets in `zx-package.json`. Its Gitea workflow builds those entries using
-Tao's current compiler and publishes a commit-addressed package. A successful
-complete publication updates `latest` only after all artifacts are verified.
+assets in `zx-package.json`. Its Gitea workflow builds a candidate using
+Tao's current compiler. Tao publishes the cohort pinned in its Git tree as
+commit-addressed packages. Each package's `latest` updates atomically after
+the cohort artifacts pass byte verification.
 
 Run `./ziran pkg update` from a consumer manifest directory to resolve the
 latest published packages into `ziran-packages.lock`. Explicit imports such as

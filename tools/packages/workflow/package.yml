@@ -1,13 +1,16 @@
-# Reusable package workflow template for ziran org module repositories.
+# Candidate workflow template for ziran org module repositories.
 #
 # Copy this file into a module repository as .gitea/workflows/package.yml
 # and set MODULE_DIR to the directory the module occupies under the core's
 # modules/ folder (text, mesh, crypto, ...).  A push to master then checks
 # out the current core with its submodules, checks the module out inside
-# it, clones every peer dependency at the exact recorded commit, builds all
-# public entry images with the current ./ziran, and publishes the
-# commit-addressed artifacts followed by the latest manifest.  The latest
-# pointer moves only after the whole build and upload succeeded.
+# it, runs the package tooling contract fixtures, and builds all public entry
+# images against the exact peer commits in the core checkout.
+# The job stages and tests a candidate
+# only: it never publishes anything and never moves a latest pointer.
+# Publication is a root decision — the pinned gitlink cohort of ziran/tao
+# publishes the whole cohort together with tools/packages/cohort.py
+# publish.
 
 name: package
 
@@ -51,64 +54,32 @@ jobs:
         run: npm ci
         working-directory: tao
 
-      - name: Check out peer dependencies at exact versions
-        env:
-          TAO_TOKEN: ${{ secrets.TAO_PACKAGE_TOKEN }}
-        run: |
-          set -eu
-          cd tao
-          peers=$(python3 tools/packages/zxpm.py peers \
-            --root "modules/${MODULE_DIR}" --registry "${REGISTRY}")
-          printf '%s\n' "$peers"
-          peers_file=$(mktemp)
-          python3 - "$peers" >"$peers_file" <<'PY'
-          import json
-          import sys
+      - name: Run the package tooling contract fixtures
+        run: python3 tools/packages/tests/e2e.py
+        working-directory: tao
 
-          for peer in json.loads(sys.argv[1]):
-              print(peer["name"], peer["commit"], peer["dir"])
-          PY
-          while read -r name commit dir; do
-            url="${REGISTRY}/${name%%/*}/${name#*/}.git"
-            rm -rf "modules/${dir}"
-            git init -q "modules/${dir}"
-            git -C "modules/${dir}" remote add origin "${url}"
-            git -C "modules/${dir}" -c http.extraheader="Authorization: token ${TAO_TOKEN}" \
-              fetch -q origin "${commit}"
-            git -C "modules/${dir}" checkout -q --detach "${commit}"
-            echo "peer ${name} @ ${commit} -> modules/${dir}"
-          done
-          rm -f "$peers_file"
+      - name: Build every public entry image (staged candidate)
+        run: python3 tools/packages/zxpm.py build --root "modules/${MODULE_DIR}" --registry "${REGISTRY}"
+        working-directory: tao
 
-      - name: Build every public entry image
-        run: |
-          python3 tao/tools/packages/zxpm.py build \
-            --root "tao/modules/${MODULE_DIR}" --registry "${REGISTRY}"
-
-      - name: Publish commit artifacts, then move latest
-        env:
-          ZIRAN_GITEA_TOKEN: ${{ secrets.TAO_PACKAGE_TOKEN }}
-        run: |
-          python3 tao/tools/packages/zxpm.py publish \
-            --root "tao/modules/${MODULE_DIR}" --registry "${REGISTRY}"
-
-      - name: Upload staged packages
+      - name: Upload the staged candidate
         uses: actions/upload-artifact@v3
         with:
-          name: zx-packages
+          name: zx-candidate
           path: tao/modules/${{ env.MODULE_DIR }}/build/packages
 
-      - name: Record provenance
+      - name: Record candidate provenance
         if: always()
         run: |
           set -eu
           commit=$(git -C "tao/modules/${MODULE_DIR}" rev-parse HEAD)
           manifest="tao/modules/${MODULE_DIR}/build/packages/${commit}/manifest.json"
           {
-            echo "## Package provenance"
+            echo "## Candidate provenance (non-authoritative)"
             echo ""
             echo "- module: ${MODULE_DIR} @ ${commit}"
             echo "- core: $(git -C tao rev-parse HEAD)"
+            echo "- publication: handled by the pinned ziran/tao cohort"
             python3 - "$manifest" <<'PY'
           import json
           import sys

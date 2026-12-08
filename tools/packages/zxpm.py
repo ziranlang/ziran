@@ -332,6 +332,18 @@ def load_staged_publication(root, directory):
         )
     if repository_dirty(root):
         raise CommandError("package tree is dirty; publish needs a clean commit")
+    artifacts = {}
+    for record in publication.get("entries", {}).values():
+        artifacts[record["file"]] = record["sha256"]
+        if record.get("interface"):
+            artifacts[record["interface"]] = record["interface_sha256"]
+    bundle = publication.get("bundle")
+    if bundle:
+        artifacts[bundle["file"]] = bundle["sha256"]
+    for filename, expected in artifacts.items():
+        path = os.path.join(directory, filename)
+        if not os.path.isfile(path) or pkg_manifest.sha256_file(path) != expected:
+            raise CommandError("staged artifact differs from its manifest: %s" % path)
     return data, publication
 
 

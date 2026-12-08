@@ -202,16 +202,69 @@ manifest hashes, bundle members and image APIs.
 
 ## CI workflow
 
+### Module repositories (candidates)
+
 `workflow/package.yml` is the one reusable template for every module
 repository. Copy it to `.gitea/workflows/package.yml`, set `MODULE_DIR`,
 and configure the `TAO_PACKAGE_TOKEN` secret (package read/write for the
 `ziran` organization). The job runs on the `build-primary` runner label.
 On each push to `master` it checks out the current `ziran/tao` with
-submodules, checks the module out under `modules/`, clones every peer at
-the exact commit `zxpm peers` reports, builds all entries, publishes the
-commit artifacts, moves `latest`, uploads the staged packages, and writes
-the provenance (core, module, toolchain and peer commits) into the job
-summary.
+submodules, checks the module out under `modules/`, runs the package
+tooling contract fixtures, builds all entries against the checked-out
+peer commits as a staged candidate, uploads
+the staged packages as the `zx-candidate` artifact, and writes the
+candidate provenance (core, module, toolchain and peer commits, marked
+non-authoritative) into the job summary. It never publishes and never
+moves a latest pointer: publication happens at the pinned root
+integration.
+
+`cohort.py render` writes that rendered file into every checked-out module
+repository under `modules/`, and `cohort.py render --check` compares the
+existing files against the current template, so a template change is one
+re-render across the cohort. Registering a workflow does not run it: a
+push to a module repository runs it only while an online runner carries
+the `build-primary` label.
+
+### Core repository (pinned cohort publisher)
+
+`.gitea/workflows/package.yml` in `ziran/tao` runs on each push to
+`master`: it checks out the core with its submodules (the recorded module
+cohort), installs the toolchain, runs the end-to-end fixtures, stages the
+whole cohort with `cohort.py build`, and then publishes the pinned cohort
+with `cohort.py publish`. The publish step validates that every root HEAD
+gitlink matches a clean checked-out module commit and that every staged
+manifest agrees with the cohort and the core toolchain, uploads and
+byte-verifies every immutable artifact before moving any latest pointer
+(dependencies first), reuses an already-published cohort instead of
+replacing bytes, and never moves a pointer backwards. A disagreement
+names the exact stale peer commit and requires a new module version. The
+job summary records the core and every module commit
+(`cohort.py provenance --markdown`).
+
+A module version is keyed by its commit and records the toolchain and exact
+peer commits used to build it. An existing publication can be reused after a
+Tao update when the original toolchain is in Tao's history and the dependency
+pins and artifact bytes still match. Each `latest` advances atomically in its
+own repository. A resolver follows the exact peer versions in the manifests,
+including during a partial cohort update.
+
+Bootstrapping the first live publication is a local decision: run
+`cohort.py publish --dry-run` in a clean cohort checkout, review the
+prediction, then run `cohort.py publish`.
+
+### Cohort orchestrator
+
+`tools/packages/cohort.py` (standard library only) drives the workspace:
+`modules` enumerates the cohort from `.gitmodules` plus `zx-package.json`;
+`render` and `render --check` manage the per-module workflow files;
+`check` compares the rendered workflows with the local trees and the
+files registered on the Gitea master branches; `build` builds every
+module sequentially with the current core, staging only; `publish`
+publishes immutable versions for the pinned gitlink cohort
+(`--dry-run` predicts uploads and pointer moves without writing);
+`provenance` prints the core and module commits. The token is read the
+same way `registry.py` reads it and is only ever sent as an authorization
+header.
 
 ## End-to-end fixtures
 

@@ -1,0 +1,687 @@
+#!/usr/bin/env python3
+'''Workspace orchestrator for the Tao ZX package cohort.
+
+The cohort is the set of independent SDK module repositories checked out
+under modules/ and pinned by this core's gitlinks.  This tool enumerates
+that set, renders each module repository's candidate workflow from the one
+reusable template (tools/packages/workflow/package.yml), checks the rendered
+workflows against the local trees and the Gitea registrations, builds the
+whole cohort sequentially with the current core, and publishes the pinned
+cohort.
+
+Publishing is a root decision: the pinned gitlink cohort of ziran/tao is
+the package publisher.  `cohort publish` validates that every root HEAD
+gitlink matches a clean checked-out module commit and that every staged
+manifest and its dependency closure agree with the cohort and the core
+toolchain, reuses an existing immutable version manifest only when its
+pinned closure still agrees, uploads and byte-verifies every immutable
+artifact before moving any latest pointer (dependencies first), and never
+replaces published bytes: a disagreement names the exact stale peer
+commit and requires a new module version.  Module repositories stage and
+test candidates only and never publish.
+'''
+
+import argparse
+import base64
+import json
+import os
+import re
+import subprocess
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+
+TOOLS = os.path.dirname(os.path.abspath(__file__))
+CORE = os.path.dirname(os.path.dirname(TOOLS))
+TEMPLATE = os.path.join(TOOLS, 'workflow', 'package.yml')
+MODULES = os.path.join(CORE, 'modules')
+DEFAULT_REGISTRY = 'https://git.waozi.xyz'
+WORKFLOW_PATH = '.gitea/workflows/package.yml'
+CORE_REPOSITORY = 'ziran/tao'
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, TOOLS)
+
+import registry as pkg_registry  # noqa: E402
+import zxpm as zxpm_module  # noqa: E402
+
+
+class CohortError(Exception):
+    '''A cohort request that cannot be served from the current workspace.'''
+
+
+def read_gitmodules():
+    '''Map every .gitmodules path to its repository slug (owner/name).'''
+    mapping = {}
+    path = os.path.join(CORE, '.gitmodules')
+    if not os.path.isfile(path):
+        return mapping
+    current = None
+    with open(path, 'r', encoding='utf-8') as handle:
+        for raw in handle:
+            line = raw.strip()
+            if line.startswith('[submodule'):
+                current = None
+            elif '=' not in line:
+                continue
+            elif line.startswith('path'):
+                current = line.split('=', 1)[1].strip()
+            elif line.startswith('url') and current:
+                url = line.split('=', 1)[1].strip()
+                slug = url.rstrip('/').rsplit('/', 1)[-1]
+                if slug.endswith('.git'):
+                    slug = slug[:-len('.git')]
+                mapping[current] = slug
+    return mapping
+
+
+def load_package_name(directory):
+    '''The package name declared by one module checkout.'''
+    path = os.path.join(directory, 'zx-package.json')
+    try:
+        with open(path, 'r', encoding='utf-8') as handle:
+            package = json.load(handle)
+    except (OSError, ValueError) as error:
+        raise CohortError('%s is not readable JSON: %s' % (path, error))
+    if not isinstance(package, dict) or not isinstance(package.get('name'), str):
+        raise CohortError('%s does not declare a package name' % path)
+    return package['name']
+
+
+def cohort_modules():
+    '''Sorted (directory, slug, name) rows plus gitlinks without checkouts.
+
+    The directory is the checkout name under modules/ (mesh, crypto, oqs);
+    it is also the MODULE_DIR value of the module workflow.  The slug is
+    the repository name from .gitmodules (mesh-module, crypto-module,
+    oqs-module).
+    '''
+    mapping = read_gitmodules()
+    rows = []
+    missing = []
+    for path in sorted(mapping):
+        if not path.startswith('modules/'):
+            continue
+        directory = os.path.join(CORE, path)
+        if not os.path.isfile(os.path.join(directory, 'zx-package.json')):
+            missing.append(path)
+            continue
+        rows.append((os.path.basename(path), mapping[path], load_package_name(directory)))
+    return rows, missing
+
+
+def module_commit(directory):
+    '''The full commit of one checkout.'''
+    result = subprocess.run(
+        ['git', '-C', directory, 'rev-parse', 'HEAD'],
+        capture_output=True, text=True,
+    )
+    if result.returncode != 0 or not result.stdout.strip():
+        raise CohortError('git rev-parse failed in %s: %s' % (directory, result.stderr.strip()))
+    return result.stdout.strip()
+
+
+def render_module_workflow(directory):
+    '''The reusable template with MODULE_DIR set to the checkout directory.'''
+    with open(TEMPLATE, 'r', encoding='utf-8') as handle:
+        template = handle.read()
+    pattern = re.compile(r'^(?P<indent>[ \t]*)MODULE_DIR:[ \t]*\S+[ \t]*$', re.MULTILINE)
+    rendered, count = pattern.subn(
+        lambda match: match.group('indent') + 'MODULE_DIR: ' + directory,
+        template,
+    )
+    if count != 1:
+        raise CohortError('%s must set MODULE_DIR exactly once, found %d' % (TEMPLATE, count))
+    return rendered
+
+
+def warn_missing(missing):
+    for path in missing:
+        print('warning: %s is pinned in .gitmodules but not checked out' % path, file=sys.stderr)
+
+
+def gitlink_commit(path):
+    '''The commit the root HEAD tree records for one module path, or None.'''
+    result = subprocess.run(
+        ['git', '-C', CORE, 'ls-tree', 'HEAD', '--', path],
+        capture_output=True, text=True,
+    )
+    if result.returncode != 0:
+        raise CohortError('git ls-tree failed for %s: %s' % (path, result.stderr.strip()))
+    line = result.stdout.strip()
+    if not line:
+        return None
+    fields = line.split('\t', 1)[0].split()
+    if len(fields) < 3 or fields[0] != '160000' or fields[1] != 'commit':
+        raise CohortError('%s is not a gitlink in the root HEAD tree' % path)
+    return fields[2]
+
+
+def command_modules(options):
+    rows, missing = cohort_modules()
+    warn_missing(missing)
+    if options.json:
+        print(json.dumps(
+            [{'dir': directory, 'slug': slug, 'name': name} for directory, slug, name in rows],
+            indent=2,
+        ))
+    else:
+        for directory, slug, name in rows:
+            print('%s\t%s\t%s' % (directory, slug, name))
+    return 0
+
+
+def command_render(options):
+    rows, missing = cohort_modules()
+    warn_missing(missing)
+    problems = 0
+    for directory, slug, _name in rows:
+        rendered = render_module_workflow(directory)
+        target = os.path.join(MODULES, directory, WORKFLOW_PATH)
+        if options.check:
+            try:
+                with open(target, 'r', encoding='utf-8') as handle:
+                    existing = handle.read()
+            except (OSError, ValueError):
+                print('%-12s %-20s missing (%s)' % (directory, slug, WORKFLOW_PATH))
+                problems += 1
+                continue
+            if existing == rendered:
+                print('%-12s %-20s match' % (directory, slug))
+            else:
+                print('%-12s %-20s differs from the current template render' % (directory, slug))
+                problems += 1
+        else:
+            os.makedirs(os.path.dirname(target), exist_ok=True)
+            with open(target, 'w', encoding='utf-8') as handle:
+                handle.write(rendered)
+            print('%-12s %-20s wrote %s' % (directory, slug, os.path.relpath(target, CORE)))
+    return 1 if problems else 0
+
+
+def registry_token(registry_url):
+    '''The credential for the default registry host, or None for public reads.'''
+    try:
+        return pkg_registry.Registry(registry_url).token
+    except pkg_registry.RegistryError as error:
+        raise CohortError(str(error))
+
+
+def registered_workflow(registry_url, repo, token):
+    '''(status, text) of the workflow registered on the master branch.
+
+    Status 404 means the file is not registered.  A non-404 status is an
+    API problem; status 200 with content that cannot be decoded is an
+    unreadable registration.  The token is only ever sent as a header.
+    '''
+    owner, _, name = repo.partition('/')
+    path = '/api/v1/repos/%s/%s/contents/%s?ref=master' % (
+        urllib.parse.quote(owner, safe=''),
+        urllib.parse.quote(name, safe=''),
+        urllib.parse.quote(WORKFLOW_PATH, safe='/'),
+    )
+    request = urllib.request.Request(
+        registry_url.rstrip('/') + path, method='GET',
+        headers={'User-Agent': pkg_registry.USER_AGENT, 'Accept': 'application/json'},
+    )
+    if token:
+        request.add_header('Authorization', 'token ' + token)
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            body = json.load(response)
+    except urllib.error.HTTPError as error:
+        return error.code, None
+    except (urllib.error.URLError, ValueError) as error:
+        raise CohortError('registry request failed for %s: %s' % (repo, error))
+    if not isinstance(body, dict) or body.get('encoding') != 'base64':
+        return 200, None
+    return 200, base64.b64decode(body.get('content') or '').decode('utf-8', 'replace')
+
+
+def command_check(options):
+    rows, missing = cohort_modules()
+    warn_missing(missing)
+    token = registry_token(options.registry)
+    checks = []
+    core_text = None
+    try:
+        with open(os.path.join(CORE, WORKFLOW_PATH), 'r', encoding='utf-8') as handle:
+            core_text = handle.read()
+    except (OSError, ValueError):
+        pass
+    checks.append(('.', CORE_REPOSITORY, 'match' if core_text is not None else 'missing', core_text))
+    for directory, slug, _name in rows:
+        expected = render_module_workflow(directory)
+        state = 'missing'
+        try:
+            with open(os.path.join(MODULES, directory, WORKFLOW_PATH), 'r', encoding='utf-8') as handle:
+                existing = handle.read()
+        except (OSError, ValueError):
+            pass
+        else:
+            state = 'match' if existing == expected else 'differs'
+        checks.append((directory, slug, state, expected))
+
+    problems = 0
+    registered = 0
+    for directory, slug, local_state, expected in checks:
+        if local_state != 'match':
+            remote_state = 'skipped (local ' + local_state + ')'
+            problems += 1
+        else:
+            status, content = registered_workflow(options.registry, slug, token)
+            if status == 404:
+                remote_state = 'not registered'
+                problems += 1
+            elif status != 200:
+                remote_state = 'api status %d' % status
+                problems += 1
+            elif content is None:
+                remote_state = 'unreadable registration'
+                problems += 1
+            elif content == expected:
+                remote_state = 'registered, matches'
+                registered += 1
+            else:
+                remote_state = 'registered, differs'
+                problems += 1
+        print('%-12s %-20s local=%-8s remote=%s' % (directory, slug, local_state, remote_state))
+    print()
+    print('%d checked, %d registered, %d problems' % (len(checks), registered, problems))
+    print('note: a workflow becomes live only after its repository push, while a')
+    print('runner with the build-primary label is available')
+    return 1 if problems else 0
+
+
+def command_build(options):
+    rows, missing = cohort_modules()
+    warn_missing(missing)
+    if options.only:
+        wanted = set(options.only)
+        rows = [row for row in rows if row[0] in wanted]
+        unknown = sorted(wanted - {row[0] for row in rows})
+        if unknown:
+            raise CohortError('no checked-out module directory: %s' % ', '.join(unknown))
+    results = []
+    for directory, slug, _name in rows:
+        root = os.path.join(MODULES, directory)
+        print('== building modules/%s (%s)' % (directory, slug))
+        command = [sys.executable, os.path.join(TOOLS, 'zxpm.py'), 'build', '--root', root]
+        if options.registry:
+            command += ['--registry', options.registry]
+        result = subprocess.run(command, cwd=CORE)
+        results.append((directory, slug, result.returncode))
+    print()
+    print('%-12s %-24s %-14s %s' % ('module', 'slug', 'commit', 'result'))
+    ok = 0
+    for directory, slug, code in results:
+        try:
+            commit = module_commit(os.path.join(MODULES, directory))[:12]
+        except CohortError:
+            commit = 'unknown'
+        state = 'ok' if code == 0 else 'FAILED (exit %d)' % code
+        if code == 0:
+            ok += 1
+        print('%-12s %-24s %-14s %s' % (directory, slug, commit, state))
+    for path in missing:
+        print('%-12s %-24s %-14s %s' % (os.path.basename(path), '', '', 'missing checkout'))
+    print()
+    print('%d built, %d failed, %d missing checkouts' % (ok, len(results) - ok, len(missing)))
+    print('staged builds only; nothing was published')
+    return 1 if ok != len(results) or missing else 0
+
+
+def command_provenance(options):
+    rows, missing = cohort_modules()
+    warn_missing(missing)
+    core_commit = module_commit(CORE)
+    lines = []
+    if options.markdown:
+        lines.append('## Package cohort provenance')
+        lines.append('')
+        lines.append('- core: %s @ %s' % (CORE_REPOSITORY, core_commit))
+        lines.append('- modules: %d' % len(rows))
+        for directory, slug, _name in rows:
+            commit = module_commit(os.path.join(MODULES, directory))
+            lines.append('- modules/%s (%s) @ %s' % (directory, slug, commit))
+    else:
+        lines.append('%s @ %s' % (CORE_REPOSITORY, core_commit))
+        for directory, slug, _name in rows:
+            commit = module_commit(os.path.join(MODULES, directory))
+            lines.append('%s\t%s\t%s' % (directory, slug, commit))
+    print('\n'.join(lines))
+    return 0
+
+
+# ---- publish ------------------------------------------------------------
+
+
+def published_files(publication):
+    '''The staged files one publication uploads, mirroring zxpm publish.'''
+    files = []
+    for key, record in sorted(publication['entries'].items()):
+        files.append(record['file'])
+        if record.get('interface'):
+            files.append(record['interface'])
+    if publication.get('bundle'):
+        files.append(publication['bundle']['file'])
+    files.append(zxpm_module.MANIFEST_NAME)
+    return files
+
+
+def closure_summary(existing_data, staged_data):
+    '''The top-level keys two publication manifests disagree on.'''
+    try:
+        existing = pkg_registry.Registry.parse_manifest(existing_data)
+        staged = pkg_registry.Registry.parse_manifest(staged_data)
+    except (ValueError, pkg_registry.RegistryError):
+        return 'content differs'
+    keys = ('format', 'name', 'commit', 'dirty', 'toolchain', 'dependencies',
+            'entries', 'hosts', 'assets', 'bundle')
+    differing = [key for key in keys if existing.get(key) != staged.get(key)]
+    return 'differing: ' + (', '.join(differing) if differing else 'unknown fields')
+
+
+def reusable_publication(existing_data, staged, root_commit):
+    existing = pkg_registry.Registry.parse_manifest(existing_data, staged['name'])
+    original_toolchain = existing.get('toolchain')
+    if not isinstance(original_toolchain, dict):
+        return None
+    original_core = original_toolchain.get('commit')
+    if (original_toolchain.get('repository') != CORE_REPOSITORY
+            or not isinstance(original_core, str)
+            or not re.fullmatch(r'[0-9a-f]{40}', original_core)):
+        return None
+    if dict(existing, toolchain=staged['toolchain']) != staged:
+        return None
+    known = subprocess.run(
+        ['git', '-C', CORE, 'merge-base', '--is-ancestor', original_core, root_commit],
+        capture_output=True,
+    )
+    return existing if known.returncode == 0 else None
+
+
+def verify_files(reg, owner, package, commit, staging, filenames):
+    for filename in filenames:
+        stored = reg.get_file(owner, package, commit, filename)
+        if stored is None:
+            raise CohortError('registry is missing %s/%s@%s/%s' % (owner, package, commit, filename))
+        with open(os.path.join(staging, filename), 'rb') as handle:
+            if stored != handle.read():
+                raise CohortError('registry bytes differ for %s/%s@%s/%s' % (owner, package, commit, filename))
+
+
+def closure_conflicts(publication, rows_by_name, root_commit):
+    '''Exact ways one staged manifest disagrees with the pinned cohort.'''
+    conflicts = []
+    toolchain = publication.get('toolchain') or {}
+    if toolchain.get('repository') != CORE_REPOSITORY:
+        conflicts.append(
+            'toolchain repository is %s, not %s' % (toolchain.get('repository'), CORE_REPOSITORY)
+        )
+    if toolchain.get('commit') != root_commit:
+        conflicts.append(
+            'toolchain commit %s is not the root HEAD %s; rebuild staging with the current core'
+            % (toolchain.get('commit'), root_commit)
+        )
+    for name, resolved in sorted((publication.get('dependencies') or {}).items()):
+        directory = rows_by_name.get(name)
+        if directory is None:
+            continue
+        sibling = module_commit(os.path.join(MODULES, directory))
+        if resolved.get('commit') != sibling:
+            conflicts.append(
+                'peer %s is pinned at %s but the cohort checkout %s is at %s;'
+                ' publish a new %s version with the updated pin'
+                % (name, resolved.get('commit'), directory, sibling, publication.get('name'))
+            )
+    return conflicts
+
+
+def dependency_order(rows, publications):
+    '''Cohort directories with dependencies first; cycles are tolerated.'''
+    rows_by_name = {name: directory for directory, _slug, name in rows}
+    dependencies = {}
+    for directory, _slug, _name in rows:
+        publication = publications[directory]
+        dependencies[directory] = sorted(
+            rows_by_name[name]
+            for name in (publication.get('dependencies') or {})
+            if name in rows_by_name
+        )
+    order = []
+    done = set()
+    active = set()
+
+    def visit(directory):
+        if directory in done or directory in active:
+            return
+        active.add(directory)
+        for dependency in dependencies[directory]:
+            visit(dependency)
+        active.discard(directory)
+        done.add(directory)
+        order.append(directory)
+
+    for directory in sorted(dependencies):
+        visit(directory)
+    return order
+
+
+def _publish_cohort(options, rows, reg):
+    '''Validate the pinned cohort, upload and verify, then move latest.'''
+    root_commit = module_commit(CORE)
+    clean = subprocess.run(
+        ['git', '-C', CORE, 'diff', '--quiet', '--ignore-submodules=all', 'HEAD', '--'],
+    )
+    if clean.returncode != 0:
+        raise CohortError('publish requires committed Tao toolchain sources')
+    rows_by_name = {name: directory for directory, _slug, name in rows}
+
+    # Validation first: nothing is written until the whole cohort agrees.
+    publications = {}
+    conflicts = []
+    for directory, slug, name in rows:
+        root = os.path.join(MODULES, directory)
+        recorded = gitlink_commit('modules/' + directory)
+        checkout = module_commit(root)
+        if recorded is None:
+            raise CohortError(
+                'the root HEAD gitlink for modules/%s is missing; integrate the cohort first'
+                % directory
+            )
+        if recorded != checkout:
+            raise CohortError(
+                'modules/%s is checked out at %s but the root HEAD gitlink is %s;'
+                ' integrate the gitlink before publishing'
+                % (directory, checkout[:12], recorded[:12])
+            )
+        staging = os.path.join(root, 'build', 'packages', checkout)
+        data, publication = zxpm_module.load_staged_publication(root, staging)
+        if publication.get('name') != name:
+            raise CohortError('modules/%s staged a publication for another package' % directory)
+        publications[directory] = (data, publication)
+        conflicts.extend(
+            'modules/%s: %s' % (directory, conflict)
+            for conflict in closure_conflicts(publication, rows_by_name, root_commit)
+        )
+    if conflicts:
+        raise CohortError(
+            'cohort staging disagrees with the pinned cohort:\n  ' + '\n  '.join(conflicts)
+        )
+
+    # Check every existing publication and latest pointer before uploading.
+    plans = {}
+    pointers = {}
+    uploads = {}
+    for directory, slug, name in rows:
+        data, publication = publications[directory]
+        owner, package = pkg_registry.Registry.split_name(publication['name'])
+        commit = publication['commit']
+        staging = os.path.join(MODULES, directory, 'build', 'packages', commit)
+        files = published_files(publication)
+        existing = reg.get_file(owner, package, commit, zxpm_module.MANIFEST_NAME)
+        if existing is not None and existing != data:
+            reused = reusable_publication(existing, publication, root_commit)
+            if reused is None:
+                raise CohortError(
+                    '%s/%s already holds an immutable manifest for %s (%s);'
+                    ' published bytes are never replaced, publish a new module version'
+                    % (owner, package, commit[:12], closure_summary(existing, data))
+                )
+            data = existing
+            publications[directory] = (data, reused)
+        if existing is not None:
+            verify_files(reg, owner, package, commit, staging, files[:-1])
+            uploads[directory] = 'already published (%d files verified)' % len(files)
+        else:
+            plans[directory] = (owner, package, commit, staging, files)
+            uploads[directory] = 'would upload %d files' % len(files)
+
+        previous = reg.latest_manifest_bytes(owner, package)
+        if previous is None:
+            pointers[directory] = 'would create latest'
+        elif previous == data:
+            pointers[directory] = 'latest already at commit'
+        else:
+            previous_commit = pkg_registry.Registry.parse_manifest(previous, publication['name'])['commit']
+            if previous_commit == commit:
+                raise CohortError('latest %s disagrees with its immutable manifest at %s' % (name, commit))
+            root = os.path.join(MODULES, directory)
+            zxpm_module.ensure_pointer_moves_forward(root, previous_commit, commit)
+            pointers[directory] = 'would move latest'
+
+    # Phase A: every immutable upload, byte-verified, before any pointer.
+    for directory, (owner, package, commit, staging, files) in (() if options.dry_run else plans.items()):
+        uploaded = 0
+        for filename in files:
+            path = os.path.join(staging, filename)
+            with open(path, 'rb') as handle:
+                if reg.put_file(owner, package, commit, filename, handle.read()):
+                    uploaded += 1
+        verify_files(reg, owner, package, commit, staging, files)
+        if uploaded:
+            uploads[directory] = 'uploaded %d of %d files' % (uploaded, len(files))
+        else:
+            uploads[directory] = 'verified %d files' % len(files)
+
+    # Phase B: latest pointers, dependencies first, only after every upload.
+    order = []
+    if not options.dry_run:
+        order = dependency_order(rows, {key: value[1] for key, value in publications.items()})
+    for directory in order:
+        data, publication = publications[directory]
+        owner, package = pkg_registry.Registry.split_name(publication['name'])
+        commit = publication['commit']
+        root = os.path.join(MODULES, directory)
+        def validate_previous(previous, publication=publication, root=root, commit=commit):
+            pointer_commit = pkg_registry.Registry.parse_manifest(
+                previous, publication['name']
+            ).get('commit')
+            zxpm_module.ensure_pointer_moves_forward(root, pointer_commit, commit)
+
+        if reg.put_latest_manifest(owner, package, data, validate_previous):
+            pointers[directory] = 'published latest'
+        else:
+            pointers[directory] = 'latest already at commit'
+
+    print()
+    print('%-12s %-20s %-14s %-32s %s' % ('module', 'slug', 'commit', 'version', 'latest'))
+    for directory, slug, name in rows:
+        publication = publications[directory][1]
+        print(
+            '%-12s %-20s %-14s %-32s %s'
+            % (directory, slug, publication['commit'][:12], uploads[directory], pointers[directory])
+        )
+    print()
+    if options.dry_run:
+        created = sum(1 for state in pointers.values() if state == 'would create latest')
+        moved = sum(1 for state in pointers.values() if state == 'would move latest')
+        print(
+            'dry run: %d modules validated, %d latest pointers would move, %d would be created;'
+            ' nothing was written' % (len(rows), moved, created)
+        )
+    else:
+        moved = sum(1 for state in pointers.values() if state == 'published latest')
+        print(
+            '%d modules published, %d latest pointers moved;'
+            ' every immutable upload was verified before any pointer moved'
+            % (len(rows), moved)
+        )
+
+
+def command_publish(options):
+    '''Publish immutable versions and update the individual latest pointers.'''
+    rows, missing = cohort_modules()
+    warn_missing(missing)
+    if missing:
+        raise CohortError(
+            'cannot publish: %s is pinned in .gitmodules but not checked out' % missing[0]
+        )
+    reg = pkg_registry.Registry(options.registry)
+    try:
+        _publish_cohort(options, rows, reg)
+    except (zxpm_module.CommandError, pkg_registry.RegistryError) as error:
+        raise CohortError(str(error)) from None
+    return 0
+
+
+def parser():
+    program = argparse.ArgumentParser(description='Tao ZX package cohort orchestrator')
+    sub = program.add_subparsers(dest='command', required=True)
+
+    modules = sub.add_parser('modules', help='enumerate the checked-out module cohort')
+    modules.add_argument('--json', action='store_true', help='print JSON rows instead of TSV')
+
+    render = sub.add_parser('render', help='write each module repository workflow file')
+    render.add_argument(
+        '--check', action='store_true',
+        help='compare existing files with the template render instead of writing',
+    )
+
+    check = sub.add_parser('check', help='compare local workflow files with the Gitea registrations')
+    check.add_argument('--registry', default=DEFAULT_REGISTRY, help='Gitea base URL')
+
+    build = sub.add_parser(
+        'build',
+        help='build the whole cohort sequentially (staging only; continues past failures to report every module)',
+    )
+    build.add_argument('--registry', default=DEFAULT_REGISTRY, help='Gitea base URL')
+    build.add_argument('--only', action='append', help='restrict the build to these module directories')
+
+    provenance = sub.add_parser('provenance', help='print the core and module commits')
+    provenance.add_argument('--markdown', action='store_true', help='emit a CI job-summary Markdown list')
+
+    publish = sub.add_parser(
+        'publish',
+        help='publish the pinned gitlink cohort from clean staged module builds',
+    )
+    publish.add_argument('--registry', default=DEFAULT_REGISTRY, help='Gitea base URL')
+    publish.add_argument(
+        '--dry-run',
+        action='store_true',
+        help='validate the cohort and predict uploads and pointer moves without writing',
+    )
+    return program
+
+
+def main(argv=None):
+    options = parser().parse_args(argv)
+    handlers = {
+        'modules': command_modules,
+        'render': command_render,
+        'check': command_check,
+        'build': command_build,
+        'provenance': command_provenance,
+        'publish': command_publish,
+    }
+    try:
+        return handlers[options.command](options)
+    except CohortError as error:
+        print('cohort: %s' % error, file=sys.stderr)
+        return 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())

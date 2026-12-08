@@ -49,7 +49,8 @@ void layout_shift_nodes(Bundle *b, int index, int dx, int dy);
 void layout_compose_scene(Bundle *parent, Bundle *child, int x, int y);
 
 /* Text formatting and wrapping. */
-void layout_format_node(Bundle *b, Node *n, char *out, size_t capacity);
+/* The caller owns the formatted string. */
+char *layout_format_node(Bundle *b, Node *n);
 void layout_append_line(Bundle *b, int x, int y, int size, int font,
                         int weight, int italic, unsigned long color,
                         const char *line, int length);

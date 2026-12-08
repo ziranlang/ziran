@@ -184,11 +184,11 @@ int layout_node(Bundle *b, int idx, int x, int y, int avail,
     }
 
     {
-        char para[1024];
-        layout_format_node(b, n, para, sizeof para);
+        char *para = layout_format_node(b, n);
         if (*para)
             cy = layout_wrap_text(b, cx, cy, cw, size, font, weight, italic, color,
                            para,st);
+        free(para);
     }
     for (int i = 0; i < n->nkids; i++)
         cy = layout_node(b, n->kids[i], cx, cy, cw, color, size,

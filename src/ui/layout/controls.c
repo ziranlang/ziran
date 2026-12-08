@@ -4,6 +4,7 @@
 #include "../select.h"
 #include <math.h>
 #include <string.h>
+#include <stdlib.h>
 
 int layout_input(Bundle *b, int idx, const LayoutBox *box) {
     Node *n = &b->node[idx];
@@ -52,7 +53,6 @@ int layout_input(Bundle *b, int idx, const LayoutBox *box) {
     }
     int iw = layout_limit_width(st,(st->flags & STYLE_WIDTH) ? bw : 140,avail);
     int ih = layout_limit_height(st,fixed_h ? fixed_h : layout_line_height(st,size,font,weight,italic)+pt+pb);
-    char para[256];
     const SemAttr *val = NULL;
     n->value_slot = -1;
     for (int i = 0; i < n->nsem; i++)
@@ -97,10 +97,11 @@ int layout_input(Bundle *b, int idx, const LayoutBox *box) {
                     b->state_text[n->value_slot],
                     (int)strlen(b->state_text[n->value_slot]));
     } else {
-        layout_format_node(b, n, para, sizeof para);
+        char *para = layout_format_node(b, n);
         if (*para)
             layout_append_line(b, cx, cy, size, font, weight, italic, color, para,
                         (int)strlen(para));
+        free(para);
     }
     for (int i = first_text; i < b->scene.ntext; i++) {
         AppText *line = &b->scene.text[i];
@@ -140,8 +141,9 @@ int layout_button(Bundle *b, int idx, const LayoutBox *box) {
     unsigned long bb = (st->flags & STYLE_BG) ? st->bg : 0x333333;
 
     if (b->scene.nbutton >= MAX_BUTTON) bundle_fatal("too many buttons");
-    label = b->btnpool[b->scene.nbutton];
-    layout_format_node(b, n, label, sizeof b->btnpool[0]);
+    if (b->nlines >= MAX_TEXT + MAX_BUTTON) bundle_fatal("too many text allocations");
+    label = layout_format_node(b, n);
+    b->linepool[b->nlines++] = label;
     tw = text_font_width((TextFont){font,size,weight,italic,st->letter_spacing},label);
     bh = layout_limit_height(st,fixed_h ? fixed_h : layout_line_height(st,size,font,weight,italic)+pt+pb);
     bwidth = layout_limit_width(st,(st->flags & STYLE_WIDTH) ? bw : tw + pl + pr,avail);

@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "name": "ziran/sync",
+  "description": "Generic Tao sync module for portable ZX applications.",
+  "entries": {
+    "inbox": {
+      "source": "inbox.ts",
+      "kind": "library"
+    },
+    "outbox": {
+      "source": "outbox.ts",
+      "kind": "library"
+    }
+  },
+  "dependencies": {
+    "ziran/json": "latest"
+  }
+}

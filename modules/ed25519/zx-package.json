@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "name": "ziran/ed25519",
+  "description": "Generic Tao ed25519 module for portable ZX applications.",
+  "entries": {
+    "keys": {
+      "source": "keys.ts",
+      "kind": "library"
+    }
+  },
+  "dependencies": {
+    "ziran/bytes": "latest",
+    "ziran/json": "latest",
+    "ziran/text": "latest",
+    "ziran/host": "latest"
+  },
+  "hosts": {
+    "service": "service.json",
+    "include": [
+      "openssl.c"
+    ]
+  }
+}

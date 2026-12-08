@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "name": "ziran/theme",
+  "description": "Generic Tao theme module for portable ZX applications.",
+  "entries": {
+    "system": {
+      "source": "system.ts",
+      "kind": "library"
+    }
+  },
+  "dependencies": {
+    "ziran/json": "latest",
+    "ziran/host": "latest"
+  },
+  "hosts": {
+    "service": "service.json",
+    "include": [
+      "SystemTheme.java",
+      "android.c",
+      "gtk.c"
+    ]
+  }
+}

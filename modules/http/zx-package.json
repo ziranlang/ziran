@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "name": "ziran/http",
+  "description": "Generic Tao http module for portable ZX applications.",
+  "entries": {
+    "text": {
+      "source": "text.ts",
+      "kind": "library"
+    }
+  },
+  "dependencies": {
+    "ziran/text": "latest",
+    "ziran/host": "latest"
+  },
+  "hosts": {
+    "service": "service.json",
+    "include": [
+      "Http.java",
+      "android.c",
+      "curl.c",
+      "protocol.c",
+      "protocol.h"
+    ]
+  }
+}

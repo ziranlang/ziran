@@ -1,16 +1,22 @@
 // Calendar arithmetic uses day ordinals; persisted dates are local YYYYMMDD values.
 export function weekday(day: number): number {
   let shifted = (day + 3) % 7;
-  if (shifted < 0) shifted = shifted + 7;
+  if (shifted < 0) {
+    shifted = shifted + 7;
+  }
   return shifted;
 }
 
 export function lastDayOfMonth(year: number, month: number): number {
   if (month === 2) {
-    if (year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0)) return 29;
+    if (year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0)) {
+      return 29;
+    }
     return 28;
   }
-  if (month === 4 || month === 6 || month === 9 || month === 11) return 30;
+  if (month === 4 || month === 6 || month === 9 || month === 11) {
+    return 30;
+  }
   return 31;
 }
 
@@ -19,9 +25,17 @@ export function calendarDate(day: number): number {
   const shifted = day + 719468;
   const era = Math.floor(shifted / 146097);
   const dayOfEra = shifted - era * 146097;
-  const yearOfEra = Math.floor((dayOfEra - Math.floor(dayOfEra / 1460) + Math.floor(dayOfEra / 36524) - Math.floor(dayOfEra / 146096)) / 365);
+  const yearOfEra = Math.floor(
+    (dayOfEra -
+      Math.floor(dayOfEra / 1460) +
+      Math.floor(dayOfEra / 36524) -
+      Math.floor(dayOfEra / 146096)) /
+      365
+  );
   let year = yearOfEra + era * 400;
-  const dayOfYear = dayOfEra - (365 * yearOfEra + Math.floor(yearOfEra / 4) - Math.floor(yearOfEra / 100));
+  const dayOfYear =
+    dayOfEra -
+    (365 * yearOfEra + Math.floor(yearOfEra / 4) - Math.floor(yearOfEra / 100));
   const monthIndex = Math.floor((5 * dayOfYear + 2) / 153);
   const monthDay = dayOfYear - Math.floor((153 * monthIndex + 2) / 5) + 1;
   let month = monthIndex + 3;
@@ -49,6 +63,13 @@ export function dayOrdinal(date: number): number {
   const era = Math.floor(year / 400);
   const yearOfEra = year - era * 400;
   const monthIndex = month + (month > 2 ? -3 : 9);
-  const dayOfYear = Math.floor((153 * monthIndex + 2) / 5) + date % 100 - 1;
-  return era * 146097 + yearOfEra * 365 + Math.floor(yearOfEra / 4) - Math.floor(yearOfEra / 100) + dayOfYear - 719468;
+  const dayOfYear = Math.floor((153 * monthIndex + 2) / 5) + (date % 100) - 1;
+  return (
+    era * 146097 +
+    yearOfEra * 365 +
+    Math.floor(yearOfEra / 4) -
+    Math.floor(yearOfEra / 100) +
+    dayOfYear -
+    719468
+  );
 }

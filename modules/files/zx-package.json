@@ -1,0 +1,26 @@
+{
+  "format": 1,
+  "name": "ziran/files",
+  "description": "Generic Tao files module for portable ZX applications.",
+  "entries": {
+    "text": {
+      "source": "text.ts",
+      "kind": "library"
+    }
+  },
+  "dependencies": {
+    "ziran/json": "latest",
+    "ziran/text": "latest",
+    "ziran/host": "latest"
+  },
+  "hosts": {
+    "service": "service.json",
+    "include": [
+      "Files.java",
+      "android.c",
+      "gtk.c",
+      "protocol.c",
+      "protocol.h"
+    ]
+  }
+}

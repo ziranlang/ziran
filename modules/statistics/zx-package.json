@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "name": "ziran/statistics",
+  "description": "Generic Tao statistics module for portable ZX applications.",
+  "entries": {
+    "samples": {
+      "source": "samples.ts",
+      "kind": "library"
+    }
+  }
+}

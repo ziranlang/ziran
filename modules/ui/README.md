@@ -89,7 +89,7 @@ These components come from `ui/dialog`. The dialog uses the viewport's height
 with a 16-pixel outer margin; its body scrolls while its other direct children
 stay visible. They use ordinary CSS and the same markup in both hosts.
 
-Guided onboarding lives in the independent [Lumi app](../../apps/lumi/README.md).
+Guided onboarding lives in the independent [Lumi app](../../apps/waozi/lumi/README.md).
 Its shared controller and view supply progression, replay, scope invalidation,
 a rounded spotlight hole, fitted text, keyboard controls and responsive placement.
 Host apps supply translated steps, anchors, eligibility and completion writes.

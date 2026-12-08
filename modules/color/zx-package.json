@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "name": "ziran/color",
+  "description": "Generic Tao color module for portable ZX applications.",
+  "entries": {
+    "rgb": {
+      "source": "rgb.ts",
+      "kind": "library"
+    }
+  }
+}

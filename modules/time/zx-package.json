@@ -1,0 +1,35 @@
+{
+  "format": 1,
+  "name": "ziran/time",
+  "description": "Generic Tao time module for portable ZX applications.",
+  "entries": {
+    "calendar": {
+      "source": "calendar.ts",
+      "kind": "library"
+    },
+    "duration": {
+      "source": "duration.ts",
+      "kind": "library"
+    },
+    "month": {
+      "source": "month.ts",
+      "kind": "library"
+    },
+    "picker": {
+      "source": "picker.ts",
+      "kind": "library"
+    },
+    "rfc3339": {
+      "source": "rfc3339.ts",
+      "kind": "library"
+    },
+    "time": {
+      "source": "time.ts",
+      "kind": "library"
+    },
+    "utc": {
+      "source": "utc.ts",
+      "kind": "library"
+    }
+  }
+}

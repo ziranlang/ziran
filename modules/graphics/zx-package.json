@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "name": "ziran/graphics",
+  "description": "Generic Tao graphics module for portable ZX applications.",
+  "entries": {},
+  "hosts": {
+    "include": [
+      "cairo_x11.c"
+    ]
+  }
+}

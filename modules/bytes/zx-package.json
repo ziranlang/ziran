@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "name": "ziran/bytes",
+  "description": "Generic Tao bytes module for portable ZX applications.",
+  "entries": {
+    "array": {
+      "source": "array.ts",
+      "kind": "library"
+    },
+    "base64url": {
+      "source": "base64url.ts",
+      "kind": "library"
+    },
+    "hex": {
+      "source": "hex.ts",
+      "kind": "library"
+    }
+  },
+  "dependencies": {
+    "ziran/text": "latest"
+  }
+}

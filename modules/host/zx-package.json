@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "name": "ziran/host",
+  "description": "Generic Tao host module for portable ZX applications.",
+  "entries": {},
+  "hosts": {
+    "include": [
+      "android.c",
+      "android.h",
+      "services.c",
+      "services.h"
+    ]
+  }
+}

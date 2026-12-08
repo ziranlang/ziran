@@ -1,1 +1,7 @@
-:where(.ziran-popover) { box-sizing: border-box; padding: 0; margin: 0; border: none; color: inherit; }
+:where(.ziran-popover) {
+  box-sizing: border-box;
+  padding: 0;
+  margin: 0;
+  border: none;
+  color: inherit;
+}

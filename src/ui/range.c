@@ -107,7 +107,7 @@ static void rectangle(Bundle *b,int x,int y,int w,int h,unsigned long color,int 
     if(b->scene.nrect==MAX_RECT || b->scene.npaint==MAX_PAINT) bundle_fatal("too many range rectangles");
     int at=b->scene.nrect++;
     b->scene.rect[at]=(AppRect){.x=x,.y=y,.w=w,.h=h,.color=color,.radius=radius};
-    b->scene.paint[b->scene.npaint++]=(AppPaint){PaintRect,at};
+    b->scene.paint[b->scene.npaint++]=(AppPaint){.kind=PaintRect,.index=at};
 }
 void range_paint(Bundle *b,Node *n,int x,int y,int w,int h,unsigned long color) {
     n->x=x;n->y=y;n->w=w;n->h=h;

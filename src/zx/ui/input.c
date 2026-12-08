@@ -140,6 +140,7 @@ void zx_ui_input_key(unsigned long key, const char *typed) {
 static void input_metrics(AppEditor *view, const AppButton *button, const Node *node) {
   Style *style = &zx_ui.bundle->style[node->style_id];
   view->x=button->x; view->y=button->y; view->w=button->w; view->h=button->h;
+  view->clipped=node->clipped;view->clip=node->clip;
   view->font=button->font; view->size=button->size; view->weight=button->weight; view->italic=button->italic;
   view->letter_spacing=style->letter_spacing;
   view->line_height=(style->flags&STYLE_LINE_HEIGHT) && style->line_height>=0 ? (int)lroundf(style->line_height*(style->line_height_relative?view->size:1)) : platform_text_height(view->font,view->size,view->weight,view->italic);

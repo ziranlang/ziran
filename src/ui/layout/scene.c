@@ -4,7 +4,7 @@
 
 void layout_paint(Bundle *b, int kind, int index) {
     if (b->scene.npaint >= MAX_PAINT) bundle_fatal("too many paint commands");
-    b->scene.paint[b->scene.npaint++] = (AppPaint){kind, index};
+    b->scene.paint[b->scene.npaint++] = (AppPaint){.kind=kind,.index=index};
 }
 
 void layout_add_text(Bundle *b, int x, int y, int size, int font,
@@ -98,10 +98,14 @@ LayoutMark layout_scene_mark(const Bundle *b) {
     m.rect = b->scene.nrect;
     m.button = b->scene.nbutton;
     m.image = b->scene.nimage;
+    m.paint = b->scene.npaint;
     return m;
 }
 
 void layout_scene_shift(Bundle *b, LayoutMark from, LayoutMark to, int dx, int dy) {
+    for(int i=from.paint;i<to.paint;i++) if(b->scene.paint[i].clipped) {
+        b->scene.paint[i].clip.x+=dx;b->scene.paint[i].clip.y+=dy;
+    }
     for (int i = from.text; i < to.text; i++) {
         b->scene.text[i].x += dx;
         b->scene.text[i].y += dy;
@@ -128,5 +132,30 @@ void layout_shift_nodes(Bundle *b, int index, int dx, int dy) {
     Node *n = &b->node[index];
     n->x += dx;
     n->y += dy;
+    if(n->clipped) {n->clip.x+=dx;n->clip.y+=dy;}
     for (int i = 0; i < n->nkids; i++) layout_shift_nodes(b, n->kids[i], dx, dy);
+}
+
+static void clip_node(Bundle *b,int index,AppClip clip) {
+    Node *n=&b->node[index];
+    n->clip=n->clipped?app_clip_intersect(n->clip,clip):clip;n->clipped=1;
+    for(int i=0;i<n->nkids;i++) clip_node(b,n->kids[i],clip);
+}
+
+void layout_clear_clips(Bundle *b,int index) {
+    Node *n=&b->node[index];n->clipped=0;
+    for(int i=0;i<n->nkids;i++) layout_clear_clips(b,n->kids[i]);
+}
+
+void layout_clip_contents(Bundle *b,int index,int first_paint) {
+    Node *n=&b->node[index];Style *s=&b->style[n->style_id];
+    int border=(s->flags&STYLE_BORDER)?s->border:0;
+    AppClip clip={n->x+border,n->y+border,n->w-2*border,n->h-2*border};
+    if(clip.w<0) clip.w=0;
+    if(clip.h<0) clip.h=0;
+    for(int i=first_paint;i<b->scene.npaint;i++) {
+        AppPaint *p=&b->scene.paint[i];
+        p->clip=p->clipped?app_clip_intersect(p->clip,clip):clip;p->clipped=1;
+    }
+    for(int i=0;i<n->nkids;i++) clip_node(b,n->kids[i],clip);
 }

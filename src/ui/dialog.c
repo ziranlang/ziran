@@ -96,7 +96,7 @@ void ui_dialog_layout(DialogState *state,Bundle *b,int document_scroll,int revea
         DialogLayer *layer=&state->layers[i];int at=ui_node_find(b,layer->id);
         if(at<0) continue;
         if(b->scene.npaint>=MAX_PAINT) bundle_fatal("too many paint commands");
-        b->scene.paint[b->scene.npaint++]=(AppPaint){PaintBackdrop,(int)b->node[at].dialog_backdrop};
+        b->scene.paint[b->scene.npaint++]=(AppPaint){.kind=PaintBackdrop,.index=(int)b->node[at].dialog_backdrop};
         int focus=reveal && i==state->count-1 ? ui_dialog_focused(state,b) : -1;
         layer->maximum=bundle_layout_overlay(b,at,&layer->scroll,document_scroll,focus);
         if(layer->scroll>layer->maximum) layer->scroll=layer->maximum;
@@ -124,7 +124,7 @@ void ui_dialog_focus_paint(const DialogState *state,Bundle *b) {
     b->scene.rect[rect]=(AppRect){.x=n->x-outset,.y=n->y-outset,.w=n->w+outset*2,.h=n->h+outset*2,
         .radius=(unsigned char)radius,.border=(unsigned char)width,
         .border_color=(style->flags&STYLE_OUTLINE)?style->outline_color:0x00864b};
-    b->scene.paint[b->scene.npaint++]=(AppPaint){PaintRect,rect};
+    b->scene.paint[b->scene.npaint++]=(AppPaint){.kind=PaintRect,.index=rect,.clipped=n->clipped,.clip=n->clip};
 }
 void ui_dialog_dispose(DialogState *state) {
     for(size_t i=0;i<state->count;i++) {free(state->layers[i].id);free(state->layers[i].restore);}

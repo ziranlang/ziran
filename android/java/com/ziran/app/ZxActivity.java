@@ -147,8 +147,15 @@ public final class ZxActivity extends Activity {
         paint.setTypeface(typeface);
     }
     public void drawBackdrop(Canvas canvas,int rgba) {canvas.drawColor((rgba << 24) | (rgba >>> 8));}
+    private int paintClipSave;
     public void beginFrame(Canvas canvas, int x, int y, int w, int h, int background, boolean full) {
         view.frame.begin(canvas, x, y, w, h, background, full);
+        paintClipSave=canvas.save();
+    }
+    public void paintClip(Canvas canvas,int x,int y,int w,int h,boolean clipped) {
+        canvas.restoreToCount(paintClipSave);
+        paintClipSave=canvas.save();
+        if(clipped) canvas.clipRect(x,y,x+w,y+h);
     }
     public int measure(String text, int size, int weight, int italic) {
         font(size, weight, italic);
@@ -333,6 +340,9 @@ public final class ZxActivity extends Activity {
         params.leftMargin = x;
         params.topMargin = y;
         editor.setLayoutParams(params);
+        int clipX=Math.round(Integer.parseInt(input[26])*scale),clipY=Math.round(Integer.parseInt(input[27])*scale);
+        editor.setClipBounds(new Rect(clipX,clipY,clipX+Math.round(Integer.parseInt(input[28])*scale),
+            clipY+Math.round(Integer.parseInt(input[29])*scale)));
         focused = input[0];
         updating = false;
         if (changed) {

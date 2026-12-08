@@ -1,21 +1,15 @@
 .ziran-spotlight { padding:0; border:none; border-radius:0; background:transparent; color:#0b0b0b; max-width:100%; }
 .ziran-spotlight::backdrop { background:transparent; }
 .ziran-spotlight svg { display:block; }
-.ziran-spotlight-panel { position:relative; padding:16px; border:1px solid #dedede; border-radius:18px; background:#ffffff; font-size:14px; }
+.ziran-spotlight-panel { position:relative; box-sizing:border-box; padding:8px 16px 16px; border:none; box-shadow:0 0 0 1px #dedede; border-radius:18px; background:#ffffff; font-size:13px; }
 .ziran-spotlight-header { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
 .ziran-spotlight-header p { margin:0; font-size:12px; }
-.ziran-spotlight button { display:flex; align-items:center; justify-content:center; gap:8px; min-width:44px; min-height:44px; border:0; border-radius:12px; padding:8px 12px; background:#e8f5ec; color:#0b0b0b; }
+.ziran-spotlight button { box-sizing:border-box; display:flex; align-items:center; justify-content:center; gap:8px; min-width:0; min-height:44px; height:44px; border:0; border-radius:12px; padding:8px 12px; background:#e8f5ec; color:#0b0b0b; font-size:13px; overflow:clip; }
 .ziran-spotlight button span { display:block; margin:0; }
 .ziran-spotlight .ziran-spotlight-close { width:44px; height:44px; padding:10px; border-radius:22px; }
 .ziran-spotlight button:hover { background:#d8ecde; }
 .ziran-spotlight button:active { background:#c8e4d0; }
-.ziran-spotlight-actions { display:flex; align-items:center; gap:8px; margin-top:16px; }
+.ziran-spotlight-actions { display:flex; align-items:center; gap:12px; margin-top:8px; }
 .ziran-spotlight-actions .ziran-spotlight-next { background:#00864b; color:#ffffff; }
 .ziran-spotlight-space { flex-grow:1; }
-.ziran-spotlight-text { margin:0; font-size:14px; }
-@media (max-height:360px) {
-  .ziran-spotlight-panel { padding:8px; }
-  .ziran-spotlight-header { margin-bottom:4px; }
-  .ziran-spotlight-actions { margin-top:8px; }
-  .ziran-spotlight-text { font-size:12px; line-height:1.1; }
-}
+.ziran-spotlight-text { overflow:clip; }

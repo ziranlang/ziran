@@ -41,6 +41,7 @@ int ui_node_rendered(const Bundle *b,int root,int index) {return visible(b,root,
  * a child may explicitly restore auto inside a non-interactive parent. */
 int ui_node_pointer_hit(const Bundle *b,int root,int x,int y) {
     const Node *n=&b->node[root];
+    if(n->clipped && !app_clip_contains(n->clip,x,y)) return -1;
     for(int i=n->nkids-1;i>=0;i--) {
         int hit=ui_node_pointer_hit(b,n->kids[i],x,y);if(hit>=0) return hit;
     }

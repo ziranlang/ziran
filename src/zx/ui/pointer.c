@@ -33,6 +33,8 @@ void zx_ui_click(int x, int y) {
   for (int i = zx_ui.bundle->scene.nbutton - 1; i >= 0; i--) {
     AppButton *b = &zx_ui.bundle->scene.button[i];
     if (x < b->x || y < b->y || x >= b->x + b->w || y >= b->y + b->h) continue;
+    Node *hit=&zx_ui.bundle->node[b->arg];
+    if(hit->clipped && !app_clip_contains(hit->clip,x,y)) continue;
     if(zx_ui.bundle->style[zx_ui.bundle->node[b->arg].style_id].pointer_events) continue;
     if(!ui_dialog_allows(zx_ui.bundle,b->arg) || (popup>=0 && !ui_node_contains(zx_ui.bundle,popup,b->arg))) continue;
     if(b->kind==5 && !svg_hit(zx_ui.bundle,b->arg,x,y)) continue;
@@ -92,6 +94,7 @@ int zx_ui_pointer_down(int x,int y,const char *type) {
     if(x<b->x || y<b->y || x>=b->x+b->w || y>=b->y+b->h || !ui_dialog_allows(zx_ui.bundle,b->arg)) continue;
     if(popup>=0 && !ui_node_contains(zx_ui.bundle,popup,b->arg)) continue;
     Node *node=&zx_ui.bundle->node[b->arg];
+    if(node->clipped && !app_clip_contains(node->clip,x,y)) continue;
     if(zx_ui.bundle->style[node->style_id].pointer_events) continue;
     if(range_kind(node) && !zx_ui_node_flag(node,SEM_DISABLED) && !zx_ui_node_flag(node,SEM_ARIA_DISABLED)) {
       free(zx_ui.pointer.capture);zx_ui.pointer.capture=strdup(zx_ui_node_string(node,SEM_ID));

@@ -470,11 +470,19 @@ platform_redraw(const App *a)
     XRectangle clip={damage->x,damage->y,(unsigned short)damage->w,(unsigned short)damage->h};
     XSetClipRectangles(x11.d,x11.gc,0,0,&clip,1,Unsorted);
     XftDrawSetClipRectangles(x11.draw,0,0,&clip,1);
+    AppClip active=*damage;
     XSetForeground(x11.d,x11.gc,get_pixel(a->bg));
     XFillRectangle(x11.d,x11.frame.pixels,x11.gc,damage->x,damage->y,(unsigned)damage->w,(unsigned)damage->h);
     for (int at = 0; at < a->npaint; at++) {
         if(!ui_paint_intersects(&x11.frame.damage,at,damage)) continue;
         AppPaint command = a->paint[at];
+        AppClip paint_clip=command.clipped?app_clip_intersect(*damage,command.clip):*damage;
+        if(paint_clip.w<=0 || paint_clip.h<=0) continue;
+        XRectangle command_clip={paint_clip.x,paint_clip.y,(unsigned short)paint_clip.w,(unsigned short)paint_clip.h};
+        if(memcmp(&active,&paint_clip,sizeof active)) {
+            XSetClipRectangles(x11.d,x11.gc,0,0,&command_clip,1,Unsorted);
+            XftDrawSetClipRectangles(x11.draw,0,0,&command_clip,1);active=paint_clip;
+        }
         int i = command.index;
         if (command.kind == PaintBackdrop) {
             unsigned int paint=(unsigned int)i,alpha=(paint&255)*257;
@@ -485,7 +493,7 @@ platform_redraw(const App *a)
         }
         else if (command.kind == PaintRect) {
             const AppRect *r = &a->rect[i];
-            x11_shadows_draw(x11.d,XftDrawPicture(x11.draw),&r->shadows,r->x,r->y,r->w,r->h,r->radius,damage);
+            x11_shadows_draw(x11.d,XftDrawPicture(x11.draw),&r->shadows,r->x,r->y,r->w,r->h,r->radius,&paint_clip);
             if (r->color!=STYLE_TRANSPARENT) {
                 XSetForeground(x11.d, x11.gc, x11.rects[i]);
                 fill_round(r->x, r->y, r->w, r->h, r->radius);
@@ -500,11 +508,11 @@ platform_redraw(const App *a)
             char *masked = line->password ? text_input_mask(line->text) : NULL;
             const char *value = masked ? masked : line->text;
             if (line->clip_w > 0) {
-                int left=line->clip_x>damage->x?line->clip_x:damage->x;
-                int top=line->clip_y>damage->y?line->clip_y:damage->y;
+                int left=line->clip_x>paint_clip.x?line->clip_x:paint_clip.x;
+                int top=line->clip_y>paint_clip.y?line->clip_y:paint_clip.y;
                 int right=line->clip_x+line->clip_w,bottom=line->clip_y+line->clip_h;
-                if(right>damage->x+damage->w) right=damage->x+damage->w;
-                if(bottom>damage->y+damage->h) bottom=damage->y+damage->h;
+                if(right>paint_clip.x+paint_clip.w) right=paint_clip.x+paint_clip.w;
+                if(bottom>paint_clip.y+paint_clip.h) bottom=paint_clip.y+paint_clip.h;
                 if(right<=left || bottom<=top) {free(masked);continue;}
                 XRectangle text_clip={left,top,(unsigned short)(right-left),(unsigned short)(bottom-top)};
                 XftDrawSetClipRectangles(x11.draw,0,0,&text_clip,1);
@@ -512,13 +520,13 @@ platform_redraw(const App *a)
             XftFont *f = resolve_font(a->text[i].font, a->text[i].size,
                                       a->text[i].weight, a->text[i].italic);
             draw_label(f,line->color,line->x,line->y+f->ascent,value,line->letter_spacing);
-            if (line->clip_w > 0) XftDrawSetClipRectangles(x11.draw,0,0,&clip,1);
+            if (line->clip_w > 0) XftDrawSetClipRectangles(x11.draw,0,0,&command_clip,1);
             free(masked);
         }
         else if (command.kind == PaintButton) {
             const AppButton *b = &a->button[i];
             XftFont *f = resolve_font(b->font, b->size, b->weight, b->italic);
-            x11_shadows_draw(x11.d,XftDrawPicture(x11.draw),&b->shadows,b->x,b->y,b->w,b->h,b->radius,damage);
+            x11_shadows_draw(x11.d,XftDrawPicture(x11.draw),&b->shadows,b->x,b->y,b->w,b->h,b->radius,&paint_clip);
             XSetForeground(x11.d, x11.gc, x11.buttons[i]);
             if(b->color!=STYLE_TRANSPARENT) fill_round(b->x, b->y, b->w, b->h, b->radius);
             if (b->border) {
@@ -539,12 +547,14 @@ platform_redraw(const App *a)
         else if (command.kind == PaintImage) {
             if(a->image[i].svg) {
                 if(!draw_svg) die_x11("SVG renderer module is unavailable");
-                draw_svg(x11.d,x11.frame.pixels,&a->image[i],a->w,a->h,damage);continue;
+                draw_svg(x11.d,x11.frame.pixels,&a->image[i],a->w,a->h,&paint_clip);continue;
             }
             if (!draw_image) die_x11("image renderer module is unavailable");
-            draw_image(x11.d,x11.frame.pixels,&a->image[i],damage);
+            draw_image(x11.d,x11.frame.pixels,&a->image[i],&paint_clip);
         }
     }
+    XSetClipRectangles(x11.d,x11.gc,0,0,&clip,1,Unsorted);
+    XftDrawSetClipRectangles(x11.draw,0,0,&clip,1);
     if (a->editor.visible) {
         const AppEditor *editor = &a->editor;
         XftFont *font = resolve_font(editor->font,editor->size,editor->weight,editor->italic);

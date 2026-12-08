@@ -26,6 +26,9 @@ static void shadow_bounds(UiPaintState *state,const BoxShadows *shadows,int x,in
 }
 static UiPaintState paint(const App *a,AppPaint p) {
     UiPaintState result={.content=UINT64_C(14695981039346656037),.kind=p.kind,.index=p.index};
+    /* Measurement-only text still has layout bounds, but no pixels to hash,
+     * measure again or invalidate. Empty clips cannot contribute damage. */
+    if(p.clipped && (p.clip.w<=0 || p.clip.h<=0)) return result;
     int values[20]={0};size_t count=0;
     result.content=hash(result.content,&p.kind,sizeof p.kind);
     if(p.kind==PaintRect) {
@@ -73,6 +76,10 @@ static UiPaintState paint(const App *a,AppPaint p) {
         }
     } else {result.box=(AppClip){0,0,a->w,a->h};values[0]=p.index;count=1;}
     result.content=hash(result.content,values,count*sizeof *values);
+    if(p.clipped) {
+        result.content=hash(result.content,&p.clip,sizeof p.clip);
+        result.box=app_clip_intersect(result.box,p.clip);result.edge=0;
+    }
     return result;
 }
 static void add(AppClip *to,AppClip box) {

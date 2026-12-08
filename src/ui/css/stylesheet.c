@@ -445,13 +445,15 @@ void css_compute(const CssNode *node,Style *style) {
     }
     if(style->pointer_events==2)
         style->pointer_events=parent?parent->pointer_events:0;
+    if(style->overflow==2) style->overflow=parent?parent->overflow:0;
     css_cache_put(style);
 }
 
 void css_apply_inline(const char *text, Style *style) {
     collect_vars();
     for(int important=0;important<=1;important++) variables(text,important);
-    unsigned char inherited=style->pointer_events;
+    unsigned char inherited=style->pointer_events,overflow=style->overflow;
     for(int important=0;important<=1;important++) css_declarations(text,style,"inline style",important);
     if(style->pointer_events==2) style->pointer_events=inherited;
+    if(style->overflow==2) style->overflow=overflow;
 }

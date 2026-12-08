@@ -1,4 +1,5 @@
 #include <X11/Xlib.h>
+#include <X11/extensions/Xrender.h>
 #include <X11/Xft/Xft.h>
 #include <X11/keysym.h>
 #include <X11/Xutil.h>
@@ -397,58 +398,190 @@ round_radius(int w, int h, int r)
     return r;
 }
 
+/* Antialiased rounded rectangles draw through the Render extension: each
+   shape decomposes into exact integer strips plus corner fans whose arc
+   edges the server rasterizes with true pixel coverage. */
+#define CORNER_SEGMENTS 16
+#define MAX_TRAPEZOIDS (4 + 2 * 2 * 4 * CORNER_SEGMENTS)
+
 static void
-fill_round(int x, int y, int w, int h, int radius)
+set_edge(XLineFixed *edge, double x1, double y1, double x2, double y2)
 {
+    if (y1 <= y2) {
+        edge->p1.x = XDoubleToFixed(x1); edge->p1.y = XDoubleToFixed(y1);
+        edge->p2.x = XDoubleToFixed(x2); edge->p2.y = XDoubleToFixed(y2);
+    } else {
+        edge->p1.x = XDoubleToFixed(x2); edge->p1.y = XDoubleToFixed(y2);
+        edge->p2.x = XDoubleToFixed(x1); edge->p2.y = XDoubleToFixed(y1);
+    }
+}
+
+static void
+push_trap(XTrapezoid **out, double top, double bottom,
+    double l1x, double l1y, double l2x, double l2y,
+    double r1x, double r1y, double r2x, double r2y)
+{
+    XTrapezoid *t = (*out)++;
+
+    t->top = XDoubleToFixed(top);
+    t->bottom = XDoubleToFixed(bottom);
+    set_edge(&t->left, l1x, l1y, l2x, l2y);
+    set_edge(&t->right, r1x, r1y, r2x, r2y);
+}
+
+static void
+push_strip(XTrapezoid **out, double x0, double y0, double x1, double y1)
+{
+    push_trap(out, y0, y1, x0, y0, x0, y1, x1, y0, x1, y1);
+}
+
+/* One triangle becomes one or two trapezoids split at the middle vertex. */
+static void
+push_triangle(XTrapezoid **out,
+    double ax, double ay, double bx, double by, double cx, double cy)
+{
+    double swap, split;
+
+    if (by < ay) {swap=ax;ax=bx;bx=swap;swap=ay;ay=by;by=swap;}
+    if (cy < ay) {swap=ax;ax=cx;cx=swap;swap=ay;ay=cy;cy=swap;}
+    if (cy < by) {swap=bx;bx=cx;cx=swap;swap=by;by=cy;cy=swap;}
+    if (ay >= cy) return;
+    split = ax + (cx - ax) * (by - ay) / (cy - ay);
+    if (ay == by) {
+        if (bx <= split)
+            push_trap(out, ay, cy, bx, by, cx, cy, ax, ay, cx, cy);
+        else
+            push_trap(out, ay, cy, ax, ay, cx, cy, bx, by, cx, cy);
+        return;
+    }
+    if (by == cy) {
+        if (bx <= split)
+            push_trap(out, ay, cy, ax, ay, bx, by, ax, ay, cx, cy);
+        else
+            push_trap(out, ay, cy, ax, ay, cx, cy, ax, ay, bx, by);
+        return;
+    }
+    if (bx <= split) {
+        push_trap(out, ay, by, ax, ay, bx, by, ax, ay, split, by);
+        push_trap(out, by, cy, bx, by, cx, cy, split, by, cx, cy);
+    } else {
+        push_trap(out, ay, by, ax, ay, split, by, ax, ay, bx, by);
+        push_trap(out, by, cy, split, by, cx, cy, bx, by, cx, cy);
+    }
+}
+
+/* Fan the corner disc (thickness 0) or annulus quarter (thickness line). */
+static void
+round_arcs(XTrapezoid **out, double x0, double y0, double x1,
+    double y1, double outer, double inner)
+{
+    static const double starts[4] = {M_PI, 1.5 * M_PI, 0, 0.5 * M_PI};
+    static const double centers[4][2] = {{0, 0}, {1, 0}, {1, 1}, {0, 1}};
+    const double step = 0.5 * M_PI / CORNER_SEGMENTS;
+
+    for (int corner = 0; corner < 4; corner++) {
+        double ccx = centers[corner][0] ? x1 : x0;
+        double ccy = centers[corner][1] ? y1 : y0;
+        for (int k = 0; k < CORNER_SEGMENTS; k++) {
+            double t1 = starts[corner] + step * k;
+            double t2 = t1 + step;
+            double o1x = ccx + outer * cos(t1), o1y = ccy + outer * sin(t1);
+            double o2x = ccx + outer * cos(t2), o2y = ccy + outer * sin(t2);
+            if (inner <= 0) {
+                push_triangle(out, ccx, ccy, o1x, o1y, o2x, o2y);
+                continue;
+            }
+            double i1x = ccx + inner * cos(t1), i1y = ccy + inner * sin(t1);
+            double i2x = ccx + inner * cos(t2), i2y = ccy + inner * sin(t2);
+            push_triangle(out, o1x, o1y, o2x, o2y, i2x, i2y);
+            push_triangle(out, o1x, o1y, i2x, i2y, i1x, i1y);
+        }
+    }
+}
+
+static Picture
+solid_picture(unsigned long rgb)
+{
+    XRenderColor color = {(unsigned short)(((rgb >> 16) & 255) * 257),
+        (unsigned short)(((rgb >> 8) & 255) * 257),
+        (unsigned short)((rgb & 255) * 257), 0xffff};
+
+    return XRenderCreateSolidFill(x11.d, &color);
+}
+
+static void
+x11_round_shape(int x, int y, int w, int h, int radius, int line,
+    unsigned long rgb, const AppClip *clip)
+{
+    XTrapezoid trapezoids[MAX_TRAPEZOIDS];
+    XTrapezoid *out = trapezoids;
+    XRectangle region = {(short)clip->x, (short)clip->y,
+        (unsigned short)clip->w, (unsigned short)clip->h};
+    Picture fill;
+    double inner;
     int r;
 
     if (w <= 0 || h <= 0) return;
     r = round_radius(w, h, radius);
-    if (r == 0) {
-        XFillRectangle(x11.d, x11.frame.pixels, x11.gc, x, y, (unsigned)w, (unsigned)h);
-        return;
+    if (line <= 0) {
+        if (r == 0) {
+            XFillRectangle(x11.d, x11.frame.pixels, x11.gc, x, y,
+                (unsigned)w, (unsigned)h);
+            return;
+        }
+        push_strip(&out, x + r, y, x + w - r, y + r);
+        push_strip(&out, x + r, y + h - r, x + w - r, y + h);
+        push_strip(&out, x + r, y + r, x + w - r, y + h - r);
+        push_strip(&out, x, y + r, x + r, y + h - r);
+        push_strip(&out, x + w - r, y + r, x + w, y + h - r);
+        round_arcs(&out, x + r, y + r, x + w - r, y + h - r, r, 0);
+    } else {
+        if (2 * line >= w || 2 * line >= h) {
+            /* Border wider than the shape: it consumes the interior. */
+            x11_round_shape(x, y, w, h, r, 0, rgb, clip);
+            return;
+        }
+        if (r == 0) {
+            /* Sharp corners stroke as four inside bands; the centered
+               XDrawRectangle this replaced protruded past the shape. */
+            push_strip(&out, x, y, x + w, y + line);
+            push_strip(&out, x, y + h - line, x + w, y + h);
+            push_strip(&out, x, y + line, x + line, y + h - line);
+            push_strip(&out, x + w - line, y + line, x + w, y + h - line);
+        } else {
+            /* Inside border: the band occupies the outer line pixels, so
+               the outer arc keeps the declared radius and the inner arc is
+               r - line (clamped to a quarter disc for thick borders). */
+            inner = r - line;
+            if (inner < 0) inner = 0;
+            push_strip(&out, x + r, y, x + w - r, y + line);
+            push_strip(&out, x + r, y + h - line, x + w - r, y + h);
+            push_strip(&out, x, y + r, x + line, y + h - r);
+            push_strip(&out, x + w - line, y + r, x + w, y + h - r);
+            round_arcs(&out, x + r, y + r, x + w - r, y + h - r, r, inner);
+        }
     }
-    XFillRectangle(x11.d, x11.frame.pixels, x11.gc, x + r, y,
-                   (unsigned)(w - 2 * r), (unsigned)h);
-    XFillRectangle(x11.d, x11.frame.pixels, x11.gc, x, y + r,
-                   (unsigned)w, (unsigned)(h - 2 * r));
-    XFillArc(x11.d, x11.frame.pixels, x11.gc, x, y, (unsigned)(2 * r), (unsigned)(2 * r),
-             90 * 64, 90 * 64);
-    XFillArc(x11.d, x11.frame.pixels, x11.gc, x + w - 2 * r, y,
-             (unsigned)(2 * r), (unsigned)(2 * r), 0, 90 * 64);
-    XFillArc(x11.d, x11.frame.pixels, x11.gc, x + w - 2 * r, y + h - 2 * r,
-             (unsigned)(2 * r), (unsigned)(2 * r), 270 * 64, 90 * 64);
-    XFillArc(x11.d, x11.frame.pixels, x11.gc, x, y + h - 2 * r,
-             (unsigned)(2 * r), (unsigned)(2 * r), 180 * 64, 90 * 64);
+    XRenderSetPictureClipRectangles(x11.d, XftDrawPicture(x11.draw), 0, 0,
+        &region, 1);
+    fill = solid_picture(rgb);
+    XRenderCompositeTrapezoids(x11.d, PictOpOver, fill, XftDrawPicture(x11.draw),
+        XRenderFindStandardFormat(x11.d, PictStandardA8), 0, 0, trapezoids,
+        (int)(out - trapezoids));
+    XRenderFreePicture(x11.d, fill);
 }
 
 static void
-stroke_round(int x, int y, int w, int h, int radius, int line)
+fill_round(int x, int y, int w, int h, int radius, unsigned long rgb,
+    const AppClip *clip)
 {
-    int r;
+    x11_round_shape(x, y, w, h, radius, 0, rgb, clip);
+}
 
-    if (line <= 0 || w <= 0 || h <= 0) return;
-    r = round_radius(w, h, radius);
-    XSetLineAttributes(x11.d, x11.gc, (unsigned)line, LineSolid, CapButt, JoinMiter);
-    if (r == 0) {
-        XDrawRectangle(x11.d, x11.frame.pixels, x11.gc, x, y, (unsigned)w - 1,
-                       (unsigned)h - 1);
-        return;
-    }
-    XDrawArc(x11.d, x11.frame.pixels, x11.gc, x, y, (unsigned)(2 * r), (unsigned)(2 * r),
-             90 * 64, 90 * 64);
-    XDrawArc(x11.d, x11.frame.pixels, x11.gc, x + w - 2 * r - 1, y,
-             (unsigned)(2 * r), (unsigned)(2 * r), 0, 90 * 64);
-    XDrawArc(x11.d, x11.frame.pixels, x11.gc, x + w - 2 * r - 1, y + h - 2 * r - 1,
-             (unsigned)(2 * r), (unsigned)(2 * r), 270 * 64, 90 * 64);
-    XDrawArc(x11.d, x11.frame.pixels, x11.gc, x, y + h - 2 * r - 1,
-             (unsigned)(2 * r), (unsigned)(2 * r), 180 * 64, 90 * 64);
-    XDrawLine(x11.d, x11.frame.pixels, x11.gc, x + r, y, x + w - r - 1, y);
-    XDrawLine(x11.d, x11.frame.pixels, x11.gc, x + r, y + h - 1,
-              x + w - r - 1, y + h - 1);
-    XDrawLine(x11.d, x11.frame.pixels, x11.gc, x, y + r, x, y + h - r - 1);
-    XDrawLine(x11.d, x11.frame.pixels, x11.gc, x + w - 1, y + r,
-              x + w - 1, y + h - r - 1);
+static void
+stroke_round(int x, int y, int w, int h, int radius, int line,
+    unsigned long rgb, const AppClip *clip)
+{
+    x11_round_shape(x, y, w, h, radius, line, rgb, clip);
 }
 
 static void draw_label(XftFont *font,unsigned long color,int x,int baseline,const char *text,float spacing) {
@@ -496,11 +629,11 @@ platform_redraw(const App *a)
             x11_shadows_draw(x11.d,XftDrawPicture(x11.draw),&r->shadows,r->x,r->y,r->w,r->h,r->radius,&paint_clip);
             if (r->color!=STYLE_TRANSPARENT) {
                 XSetForeground(x11.d, x11.gc, x11.rects[i]);
-                fill_round(r->x, r->y, r->w, r->h, r->radius);
+                fill_round(r->x, r->y, r->w, r->h, r->radius, r->color, &paint_clip);
             }
             if (r->border) {
                 XSetForeground(x11.d, x11.gc, x11.rect_borders[i]);
-                stroke_round(r->x, r->y, r->w, r->h, r->radius, r->border);
+                stroke_round(r->x, r->y, r->w, r->h, r->radius, r->border, r->border_color, &paint_clip);
             }
         }
         else if (command.kind == PaintText) {
@@ -528,10 +661,10 @@ platform_redraw(const App *a)
             XftFont *f = resolve_font(b->font, b->size, b->weight, b->italic);
             x11_shadows_draw(x11.d,XftDrawPicture(x11.draw),&b->shadows,b->x,b->y,b->w,b->h,b->radius,&paint_clip);
             XSetForeground(x11.d, x11.gc, x11.buttons[i]);
-            if(b->color!=STYLE_TRANSPARENT) fill_round(b->x, b->y, b->w, b->h, b->radius);
+            if(b->color!=STYLE_TRANSPARENT) fill_round(b->x, b->y, b->w, b->h, b->radius, b->color, &paint_clip);
             if (b->border) {
                 XSetForeground(x11.d, x11.gc, x11.button_borders[i]);
-                stroke_round(b->x, b->y, b->w, b->h, b->radius, b->border);
+                stroke_round(b->x, b->y, b->w, b->h, b->radius, b->border, b->border_color, &paint_clip);
             }
             if (b->label) {
                 XGlyphInfo ext;

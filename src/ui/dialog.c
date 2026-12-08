@@ -122,7 +122,7 @@ void ui_dialog_focus_paint(const DialogState *state,Bundle *b) {
     if(b->scene.nrect>=MAX_RECT || b->scene.npaint>=MAX_PAINT) bundle_fatal("too many focus rectangles");
     int rect=b->scene.nrect++;
     b->scene.rect[rect]=(AppRect){.x=n->x-outset,.y=n->y-outset,.w=n->w+outset*2,.h=n->h+outset*2,
-        .radius=(unsigned char)radius,.border=(unsigned char)width,
+        .color=STYLE_TRANSPARENT,.radius=(unsigned char)radius,.border=(unsigned char)width,
         .border_color=(style->flags&STYLE_OUTLINE)?style->outline_color:0x00864b};
     b->scene.paint[b->scene.npaint++]=(AppPaint){.kind=PaintRect,.index=rect,.clipped=n->clipped,.clip=n->clip};
 }

@@ -19,6 +19,8 @@ separate PNG/WebP renderer; the execution core has no image or Cairo dependency.
 Mesh and Material UI are independent repositories pinned under `modules/` as
 Git submodules. Initialize them with `git submodule update --init --recursive`.
 See [module repository boundaries](modules/repositories.md).
+The independent Lumi app in `apps/lumi` supplies reusable guided onboarding;
+Habits embeds its controller and view while keeping app-specific steps and data.
 
 ## Build and run
 

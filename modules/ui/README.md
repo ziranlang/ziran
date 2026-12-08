@@ -89,21 +89,11 @@ These components come from `ui/dialog`. The dialog uses the viewport's height
 with a 16-pixel outer margin; its body scrolls while its other direct children
 stay visible. They use ordinary CSS and the same markup in both hosts.
 
-`Spotlight` in `ui/spotlight` composes that modal with a measured anchor, four
-SVG scrim bands and a translated panel. Give it a string `id` and bindings for `open`, `anchor`,
-`label`, `text`, `progress`, `previousLabel`, `nextLabel`, `closeLabel` and
-`hasPrevious`, plus `onPrevious`, `onNext` and `onClose` actions. The caller owns step and persistence.
-Outside presses are consumed; tapping the panel advances once. Escape closes,
-Left goes back and Right/Enter advances. The next button receives initial focus.
-Optional `previousIcon`, `nextIcon` and `closeIcon` element props let callers
-choose their own icon module. The focus outline has eight-pixel rounded corners.
-This component imports the
-optional scroll provider to reveal an offscreen anchor. It schedules a bounded
-frame request while revealing, then stops; there is no idle polling.
-`spotlight-layout` contains the host-independent focus and panel geometry.
-The panel reserves 128 pixels for its header, navigation and spacing. Body text
-fits from 13 down to 12 pixels before its paragraph clips, so navigation remains
-visible down to the 200 by 156 pixel minimum viewport.
+Guided onboarding lives in the independent [Lumi app](../../apps/lumi/README.md).
+Its shared controller and view supply progression, replay, scope invalidation,
+a rounded spotlight hole, fitted text, keyboard controls and responsive placement.
+Host apps supply translated steps, anchors, eligibility and completion writes.
+Generic text-fitting and scroll helpers remain in the SDK UI modules.
 
 `fitText(id,text,width,maximum,largest,smallest)` in `ui/text-fit` returns a
 `measurements` element and a `layout()` binding with `size`, `height` and

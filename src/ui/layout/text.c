@@ -2,6 +2,7 @@
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <stdint.h>
 #include <string.h>
 
 static int resolve_slot(Bundle *b, Node *n, int si) {
@@ -17,34 +18,47 @@ static int resolve_slot(Bundle *b, Node *n, int si) {
     return slot;
 }
 
-void layout_format_node(Bundle *b, Node *n, char *out, size_t cap) {
-    const char *f = n->text ? n->text : "";
-    int o = 0;
-    int si = 0;
+static void append_text(char **out, size_t *length, size_t *capacity,
+                        const char *text, size_t count) {
+    if (count > SIZE_MAX - *length - 1) bundle_fatal("formatted text too long");
+    size_t needed = *length + count + 1;
+    if (needed > *capacity) {
+        size_t next = *capacity <= SIZE_MAX / 2 ? *capacity * 2 : needed;
+        if (next < needed) next = needed;
+        char *grown = realloc(*out, next);
+        if (!grown) bundle_fatal("cannot allocate formatted text");
+        *out = grown; *capacity = next;
+    }
+    memcpy(*out + *length, text, count);
+    *length += count;
+}
 
-    while (*f && o < (int)cap - 1) {
-        if (f[0] == '%' && (f[1] == 'd' || f[1] == 's') && si < n->nslots) {
+char *layout_format_node(Bundle *b, Node *n) {
+    const char *f = n->text ? n->text : "";
+    size_t length = 0, capacity = strlen(f) + 1;
+    char *out = malloc(capacity);
+    int si = 0;
+    if (!out) bundle_fatal("cannot allocate formatted text");
+    while (*f) {
+        size_t literal = strcspn(f, "%");
+        if (literal) {
+            append_text(&out, &length, &capacity, f, literal);
+            f += literal;
+        } else if ((f[1] == 'd' || f[1] == 's') && si < n->nslots) {
             int slot = resolve_slot(b, n, si++);
-            int w;
-            if (f[1] == 's') {
-                const char *s = b->state_text[slot] ? b->state_text[slot] : "";
-                w = snprintf(out + o, cap - (size_t)o, "%s", s);
-            } else {
-                w = snprintf(out + o, cap - (size_t)o, "%d", b->state[slot]);
-            }
-            if (w < 0) w = 0;
-            o += w;
-            if (o > (int)cap - 1) o = (int)cap - 1;
-            f += 2;
-        } else if (f[0] == '%' && f[1] == '%') {
-            out[o++] = '%';
+            char number[32];
+            const char *value;
+            if (f[1] == 's') value = b->state_text[slot] ? b->state_text[slot] : "";
+            else { snprintf(number, sizeof number, "%d", b->state[slot]); value = number; }
+            append_text(&out, &length, &capacity, value, strlen(value));
             f += 2;
         } else {
-            out[o++] = *f++;
+            append_text(&out, &length, &capacity, "%", 1);
+            f += f[1] == '%' ? 2 : 1;
         }
     }
-    if (*f) bundle_fatal("formatted text too long");
-    out[o] = 0;
+    out[length] = 0;
+    return out;
 }
 
 void layout_append_line(Bundle *b, int x, int y, int size, int font,
@@ -52,7 +66,7 @@ void layout_append_line(Bundle *b, int x, int y, int size, int font,
                         const char *line, int len) {
     char *buf;
 
-    if (b->nlines >= MAX_TEXT) bundle_fatal("too many wrapped lines");
+    if (b->nlines >= MAX_TEXT + MAX_BUTTON) bundle_fatal("too many wrapped lines");
     if (len < 0) bundle_fatal("invalid line length");
     buf = malloc((size_t)len+1);
     if (!buf) bundle_fatal("cannot allocate text line");

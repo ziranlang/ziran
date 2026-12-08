@@ -119,9 +119,8 @@ typedef struct Bundle {
     int nhandlers;
     char strpool[BUNDLE_MAX_STR];
     size_t pool_used;
-    char *linepool[MAX_TEXT];
+    char *linepool[MAX_TEXT + MAX_BUTTON];
     int nlines;
-    char btnpool[MAX_BUTTON][64];
     Module module;
     const struct Bundle *parent;
     ModuleGraph *graph;

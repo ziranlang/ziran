@@ -1,5 +1,6 @@
 #include "internal.h"
 #include <math.h>
+#include <stdlib.h>
 
 static int preferred_width(Bundle *b, int idx, int available, int size,
                            int font, int weight, int italic) {
@@ -21,9 +22,9 @@ static int preferred_width(Bundle *b, int idx, int available, int size,
     int kind = layout_node_kind(b,n);
     if (kind == ELEM_INPUT) return layout_limit_width(st,140,available)+margins;
     if (kind == ELEM_IMG) return layout_limit_width(st,n->child ? n->child->scene.w : 100,available)+margins;
-    char text[1024];
-    layout_format_node(b, n, text, sizeof text);
+    char *text = layout_format_node(b, n);
     int width = text_font_width((TextFont){font,size,weight,italic,st->letter_spacing}, text);
+    free(text);
     int row = (st->flags & STYLE_DISPLAY) && st->display == STYLE_DISPLAY_FLEX
         && st->direction != FLEX_COLUMN;
     int children = 0, count = 0;

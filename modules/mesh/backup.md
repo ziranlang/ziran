@@ -26,7 +26,8 @@ factors, malformed hexadecimal, embedded NUL and oversized input. A leading BOM
 and trailing whitespace are accepted. Derive using its salt, then call
 `openBackup`; no plaintext is returned before authentication, strict UTF-8
 decoding and full ML-DSA key validation succeed. The optional `self_context` field
-preserves up to 127 printable ASCII bytes of application recovery material.
+preserves up to 127 UTF-8 bytes of application recovery material, including
+spaces and Unicode. ASCII controls, DEL and malformed Unicode fail explicitly.
 Unrecognized formats fail explicitly. This module does not read older encrypted
 schemas or silently choose a different KDF.
 

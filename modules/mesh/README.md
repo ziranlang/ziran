@@ -20,6 +20,13 @@ proof before returning normalized keys. Unknown fields, duplicate fields and
 older formats fail; the current file accepts LF or CRLF and an optional UTF-8
 BOM. Writing emits the original five fields in their canonical order.
 
+`recovery.ts` extends that private device document with the current optional
+`self_context` hex field. It preserves up to 127 UTF-8 bytes of recovery context,
+including spaces and Unicode, and rejects controls, malformed Unicode, duplicate
+fields and unknown fields. Device storage and sealed-backup plaintext use this
+same codec so restoring an account retains its app recovery material. These
+plaintext documents are internal storage; user-facing backups use `backup.ts`.
+
 The codec accepts an explicit key provider; its type-only dependency does not
 bind a signing service. The optional `../mldsa44/keys.ts` implements that provider
 on native, Android and browser targets. `accountSigner` connects validated keys to the

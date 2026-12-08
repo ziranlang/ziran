@@ -53,8 +53,7 @@ Unsupported syntax fails with a source location.
 
 ## Habits
 
-`apps/habits/` has separate overview, details, editor, day-entry, shop, guide and
-language screens, record storage and ten translation catalogs.
+`apps/habits/` has separate overview, details, editor, day-entry, shop and guide screens, a language dropdown, record storage and ten translation catalogs.
 Catalog lookup uses the [shared i18n module](modules/i18n/README.md).
 Its profile screen comes from the separate [Entity app](apps/entity/README.md),
 which also has its own runnable entry point and independent Git history.
@@ -71,6 +70,9 @@ optional account storage now stages complete downloads and reconciles incoming
 records atomically. Optional record encryption and v6 exchange-body codecs use
 the original wire format. Account database migration, login and authenticated
 transport are still being ported.
+Standalone initialization is separate from the optional `apps/habits/embedded.tsx`
+entry, which connects the original records/account/events/links/sync endpoints.
+See [Habits embedding](apps/habits/README.md) for its provider contract and remaining work.
 Language selection is saved with app data. Native text needs fonts covering the
 selected language, such as Noto Sans CJK.
 

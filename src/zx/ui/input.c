@@ -192,6 +192,9 @@ void zx_ui_input_paint(void) {
       Style *input_style = &zx_ui.bundle->style[focused->style_id];
       zx_ui.bundle->scene.editor.bg = input_style->flags & STYLE_BG ? input_style->bg : 0x222222;
       zx_ui.bundle->scene.editor.color = b->foreground;
+      zx_ui.bundle->scene.editor.selection_style=focused->selection_style;
+      zx_ui.bundle->scene.editor.selection_bg=(focused->selection_style&1)?focused->selection_bg:0x315fa3;
+      zx_ui.bundle->scene.editor.selection_color=(focused->selection_style&2)?focused->selection_color:0xffffff;
       zx_ui.bundle->scene.editor.text = zx_ui.editor.value;
       zx_ui.bundle->scene.editor.cursor = zx_ui.editor.cursor; zx_ui.bundle->scene.editor.anchor = zx_ui.editor.anchor;
       if (!strcmp(zx_ui_node_string(focused,SEM_TYPE),"password")) {

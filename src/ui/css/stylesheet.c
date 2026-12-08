@@ -160,9 +160,13 @@ static Rule *add_rule(CP *p, const char *selector) {
             if(brackets) continue;
             if (*q == ':') {
                 if(q[1]==':') {
-                    if(strncmp(q+2,"backdrop",8) || (isalnum((unsigned char)q[10]) || q[10]=='-'))
+                    const char *name=q+2,*end=name;
+                    while(isalnum((unsigned char)*end) || *end=='-') end++;
+                    size_t length=(size_t)(end-name);
+                    if(!((length==8 && !strncmp(name,"backdrop",8)) ||
+                         (length==9 && !strncmp(name,"selection",9))))
                         css_die(p,"unsupported pseudo-element in '%s'",s);
-                    q+=9;continue;
+                    q=end-1;continue;
                 }
                 const char *name=q+1,*end=name;
                 while(isalnum((unsigned char)*end) || *end=='-') end++;

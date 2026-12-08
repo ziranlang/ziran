@@ -18,6 +18,8 @@ import android.text.Editable;
 import android.text.InputType;
 import android.text.InputFilter;
 import android.text.TextWatcher;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
 import android.text.method.KeyListener;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
@@ -58,6 +60,19 @@ public final class ZxActivity extends ResultActivity {
     private FrameLayout root;
     private SceneView view;
     private EditText editor;
+    private int editorDefaultHighlight, editorSelectionColor;
+    private boolean editorSelectionForeground;
+    private ForegroundColorSpan editorSelectionSpan;
+    private void updateSelectionColor() {
+        if (editor == null) return;
+        Editable text = editor.getText();
+        if (editorSelectionSpan != null) { text.removeSpan(editorSelectionSpan); editorSelectionSpan = null; }
+        int a = editor.getSelectionStart(), b = editor.getSelectionEnd();
+        if (editorSelectionForeground && a >= 0 && b >= 0 && a != b) {
+            editorSelectionSpan = new ForegroundColorSpan(editorSelectionColor);
+            text.setSpan(editorSelectionSpan, Math.min(a,b), Math.max(a,b), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+    }
     private String focused = "";
     private float scale = 1, offsetX, offsetY;
     private boolean updating, started, framePending;
@@ -278,7 +293,13 @@ public final class ZxActivity extends ResultActivity {
         }
         boolean changed = !focused.equals(input[0]);
         if (editor == null) {
-            editor = new EditText(this);
+            editor = new EditText(this) {
+                @Override protected void onSelectionChanged(int start, int end) {
+                    super.onSelectionChanged(start, end);
+                    if (editor == this) updateSelectionColor();
+                }
+            };
+            editorDefaultHighlight = editor.getHighlightColor();
             editor.setSingleLine(true);
             editor.setHintTextColor(Color.rgb(150, 156, 166));
             editor.addTextChangedListener(new TextWatcher() {
@@ -286,12 +307,18 @@ public final class ZxActivity extends ResultActivity {
                 public void onTextChanged(CharSequence s, int start, int before, int count) {
                     if (!updating && started) nativeText(s.toString());
                 }
-                public void afterTextChanged(Editable e) {}
+                public void afterTextChanged(Editable e) { updateSelectionColor(); }
             });
             root.addView(editor);
         }
         updating = true;
         editor.setTextColor(0xff000000 | Integer.parseInt(input[15]));
+        int selectionStyle = Integer.parseInt(input[32]);
+        int selectionBackground = Integer.parseInt(input[30]);
+        editor.setHighlightColor((selectionStyle & 1) != 0 ? (selectionBackground == 0x01000000 ? Color.TRANSPARENT : 0xff000000 | selectionBackground) : editorDefaultHighlight);
+        editorSelectionForeground = (selectionStyle & 2) != 0;
+        editorSelectionColor = 0xff000000 | Integer.parseInt(input[31]);
+        updateSelectionColor();
         int background=Integer.parseInt(input[16]);
         editor.setBackgroundColor(background==0x01000000?Color.TRANSPARENT:0xff000000|background);
         int kind = inputType(input[2]);

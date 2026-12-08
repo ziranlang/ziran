@@ -5,7 +5,7 @@
 typedef struct {
   Arena arena;
   ZxRuntime *runtime;
-  const char *root;
+  const char *root, *sdk_lock;
   char **args;
   size_t count, capacity;
 } Driver;
@@ -19,6 +19,7 @@ void driver_directory(const char *);
 void driver_write_image(const ZxProgram *, const char *);
 void driver_native(Driver *, const char *);
 void driver_services(Driver *, const char *, const char *, int);
+char *driver_web_services(Driver *);
 int driver_has_services(Driver *);
 void driver_inspect(Driver *);
 void driver_declarations(Driver *, const char *);

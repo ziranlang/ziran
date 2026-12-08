@@ -24,6 +24,7 @@ import argparse
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -618,7 +619,7 @@ def install_publication(sdk_root, publication, fetched):
     return tree, True
 
 
-def lock_record(publication):
+def lock_record(publication, tree):
     record = {
         "commit": publication["commit"],
         "dir": dependency_directory(publication["name"]),
@@ -633,7 +634,25 @@ def lock_record(publication):
             locked["interface_sha256"] = entry["interface_sha256"]
         record["entries"][key] = locked
     if publication.get("hosts"):
-        record["hosts_files"] = publication["hosts"]["files"]
+        hosts = publication["hosts"]
+        record["hosts_files"] = hosts["files"]
+        descriptor = hosts.get("service")
+        if descriptor:
+            if not isinstance(descriptor, str) or descriptor not in hosts["files"]:
+                raise CommandError("host service descriptor is missing from the package bundle")
+            try:
+                with open(os.path.join(tree, descriptor), encoding="utf-8") as handle:
+                    provider = json.load(handle)
+            except (OSError, ValueError) as error:
+                raise CommandError("cannot read the installed host service descriptor") from error
+            if not isinstance(provider, dict):
+                raise CommandError("host service descriptor must be a JSON object")
+            if "c" in provider:
+                service_name = os.path.basename(os.path.dirname(descriptor)) or record["dir"]
+                if (os.path.basename(descriptor) != "service.json"
+                        or not re.fullmatch(r"[a-z][a-z0-9-]{0,62}", service_name)):
+                    raise CommandError("C provider needs a valid service name and service.json")
+                record["c_service"] = {"name": service_name, "descriptor": descriptor}
     if publication.get("assets"):
         record["assets_files"] = publication["assets"]["files"]
     if publication.get("bundle"):
@@ -695,7 +714,7 @@ def command_update(options):
                 )
             fetched = validate_publication(reg, data, publication, name, ziran_path, workdir)
             tree, created = install_publication(sdk_home(options.sdk), publication, fetched)
-            lock["packages"][name] = lock_record(publication)
+            lock["packages"][name] = lock_record(publication, tree)
             lock["packages"][name]["manifest_sha256"] = pkg_manifest.sha256_bytes(data)
             resolved_commits[name] = publication["commit"]
             installed.append((name, publication["commit"], origin, tree, created))

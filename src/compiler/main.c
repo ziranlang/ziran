@@ -1,5 +1,6 @@
 #define _GNU_SOURCE
 #include "driver.h"
+#include "packages.h"
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
@@ -45,6 +46,7 @@ static void usage(void) {
   puts("usage: ziran check SOURCE\n"
        "       ziran run SOURCE|IMAGE.zx\n"
        "       ziran build SOURCE|IMAGE.zx [--target zx|native|web] [-o PATH]\n"
+       "         [--sdk-from SOURCE]\n"
        "       ziran inspect IMAGE.zx");
 }
 
@@ -104,12 +106,15 @@ int main(int argc, char **argv) {
     zx_error("missing source or ZX image");
   }
   const char *command = argv[1], *input = argv[2], *output = NULL, *target = "zx";
+  const char *sdk_from = NULL;
   int functions_only = 0;
   for (int i = 3; i < argc; i++) {
     if (!strcmp(argv[i], "-o") && i + 1 < argc) {
       output = argv[++i];
     } else if (!strcmp(argv[i], "--target") && i + 1 < argc) {
       target = argv[++i];
+    } else if (!strcmp(argv[i], "--sdk-from") && i + 1 < argc) {
+      sdk_from = argv[++i];
     } else if (!strcmp(argv[i], "--functions-only")) {
       functions_only = 1;
     } else {
@@ -132,6 +137,19 @@ int main(int argc, char **argv) {
   ZxRuntime runtime = {0};
   Driver d = {.runtime = &runtime};
   d.root = root(&d, argv[0]);
+  const char *sdk_input = sdk_from ? sdk_from : input;
+  if (strcmp(sdk_input, "-") &&
+      (!strcmp(command, "services") || !strcmp(command, "run") ||
+       (!strcmp(command, "build") && strcmp(target, "zx")))) {
+    char *path = realpath(sdk_input, NULL);
+    if (!path && sdk_from) {
+      zx_error("cannot find SDK source: %s", sdk_input);
+    }
+    if (path) {
+      d.sdk_lock = package_find_lock(&d.arena, path);
+      free(path);
+    }
+  }
   char *cwd = getcwd(NULL, 0);
   if (!cwd) {
     zx_error("cannot read working directory");
@@ -201,6 +219,7 @@ int main(int argc, char **argv) {
       driver_argument(&d, "node");
       driver_argument(&d, driver_path(&d, d.root, "tools/web/build.ts"));
       driver_argument(&d, output);
+      driver_argument(&d, driver_web_services(&d));
       driver_run(&d);
       puts(output);
     } else {

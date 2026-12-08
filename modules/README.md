@@ -23,7 +23,7 @@ host.
 | `mui/` | Optional Material UI theme: configurable palettes and typography, spacing, density, selection controls, progress, accordions, keyboard tabs/menus, surfaces and elevation |
 | `rpc/` | Optional reply envelopes, explicit service statuses and nonempty revision receipts |
 | `scroll/` | Optional immediate integer-pixel document scrolling during UI handlers |
-| `storage/` | Namespaced documents and immutable account/server scopes |
+| `storage/` | Optional atomic document read/write/removal and immutable account/server scopes |
 | `sync/` | Optional outbox with sequence acknowledgements and complete-download inbox staging |
 | `statistics/` | Bounded sample windows, integer hundredths and circular-series cuts |
 | `text/` | ASCII trimming, case comparison, integer parsing, numbered placeholders, UTF-8 codecs, balanced concatenation and bounded font-size selection |
@@ -32,8 +32,8 @@ host.
 | `records/` | Immutable-array helpers and stable lexicographic ordering |
 | `counter/`, `math/` | Example reusable components and functions |
 
-`JSON.parse`, `JSON.stringify`, `parseJson`, clocks, randomness and storage
-callbacks belong to the runtime API. Application schemas, wire field ordering,
+`JSON.parse`, `JSON.stringify`, `parseJson`, clocks, randomness and scalar data
+callbacks belong to the runtime API. Document storage uses an optional provider. Application schemas, wire field ordering,
 commit receipts, account collection names and business rules belong to their app.
 
 `storage/accounts.ts` captures an owner/server pair and prefixes document names

@@ -99,8 +99,6 @@ struct ZxRuntime {
   void (*write_data)(ZxRuntime *, const char *, const char *, ZxValue);
   void (*close_data)(ZxRuntime *);
   void *data_host;
-  ZxValue (*read_document)(ZxRuntime *, const char *, const char *);
-  int (*write_document)(ZxRuntime *, const char *, const char *, const char *, size_t);
   ZxValue (*viewport)(ZxRuntime *);
   ZxValue (*bounds)(ZxRuntime *, const char *);
   void (*focus)(ZxRuntime *, const char *);

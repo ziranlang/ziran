@@ -9,7 +9,5 @@ static int random_bytes(void *host, unsigned char *bytes, size_t length) {
   return ok;
 }
 void zx_host_prepare(ZxRuntime *r) {
-  void zx_documents_prepare(ZxRuntime *);
-  zx_documents_prepare(r);
   r->random_bytes = random_bytes;
 }

@@ -449,7 +449,7 @@ static Scope *core(Frontend *f) {
     int id;
   } names[] = {{"print", 0},      {"signal", 1},        {"String", 2},
                {"today", 3},      {"readData", 12},     {"writeData", 13},
-               {"parseJson", 17}, {"readDocument", 23}, {"writeDocument", 24},
+               {"parseJson", 17},
                {"localTime", 25}, {"randomId", 26},     {"viewport", 27},
                {"bounds", 28},    {"focus", ZX_BUILTIN_FOCUS},
                {"service", ZX_BUILTIN_COUNT},           {"Math", -2},

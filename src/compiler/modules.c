@@ -338,8 +338,10 @@ static void binary_module(Frontend *f, SourceModule *m) {
     }
     p->functions[fb + i] = value;
   }
-  p->resource_count += q->resource_count;
-  p->resources = grow(p->resources, p->resource_count, sizeof *p->resources);
+  if (q->resource_count) {
+    p->resource_count += q->resource_count;
+    p->resources = grow(p->resources, p->resource_count, sizeof *p->resources);
+  }
   for (uint32_t i = 0; i < q->resource_count; i++) {
     ZxResource r = q->resources[i];
     r.mime = strdup(r.mime);

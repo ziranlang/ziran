@@ -71,6 +71,7 @@ declare namespace JSX {
     target?: string;
     rel?: string;
     lang?: string;
+    dir?: "ltr" | "rtl" | "auto";
     level?: number;
     "aria-label"?: string;
     "aria-labelledby"?: string;

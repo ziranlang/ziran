@@ -7,7 +7,6 @@
 #include <string.h>
 typedef unsigned int u32;
 
-#define CSS_MAX_RULES 512
 #define CSS_MAX_VARS 256
 #define CSS_MAX_FILE (64 * 1024)
 #define CSS_MAX_SELECTOR 512

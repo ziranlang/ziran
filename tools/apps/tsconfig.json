@@ -1,0 +1,21 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "preserve",
+    "allowImportingTsExtensions": true,
+    "strict": false,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "lib": ["ES2022", "DOM"],
+    "types": []
+  },
+  "include": [
+    "service/**/*.ts",
+    "tests/*.ts",
+    "tests/*.tsx",
+    "tests/fixture/*.ts",
+    "../../types/ziran-core.d.ts"
+  ]
+}

@@ -142,3 +142,7 @@
 	path = modules/tasks
 	url = https://git.waozi.xyz/ziran/tasks.git
 	branch = master
+[submodule "apps/waozi/dew"]
+	path = apps/waozi/dew
+	url = https://git.waozi.xyz/waozi-apps/dew.git
+	branch = master

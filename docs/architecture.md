@@ -151,7 +151,9 @@ inline declarations and selector attributes before computing the style. It does
 not reapply those values after the cascade. Normal and important author rules,
 inline declarations and inherited custom variables use that shared engine.
 The optional `modules/mui` supplies app-independent theme tokens and interaction
-styles, with cached native shadow masks. Shared clock-picker policy and explicit
+styles, with cached native shadow masks. The independent `apps/lumi` owns shared
+guide progression, rounded spotlight geometry, placement and controls; host apps
+supply their own text, anchors and completion writes. Shared clock-picker policy and explicit
 per-control state live in `modules/time` and `modules/ui`; the compiler has no
 picker-specific cases. Wheel payloads and bubbling belong to the optional UI
 adapter, with consumption before normal document/dialog/popover scrolling.

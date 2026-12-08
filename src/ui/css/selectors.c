@@ -1,217 +1,448 @@
 #include "internal.h"
 #include <strings.h>
+
 static int has_class(const char *classes, const char *want) {
-    const char *s = classes;
+  const char *s = classes;
 
-    if (!s) return 0;
-    while (*s) {
-        const char *a;
-        size_t n;
-        while (isspace((unsigned char)*s)) s++;
-        a = s;
-        while (*s && !isspace((unsigned char)*s)) s++;
-        n = (size_t)(s - a);
-        if (strlen(want) == n && strncmp(a, want, n) == 0) return 1;
+  if (!s) {
+    return 0;
+  }
+  while (*s) {
+    const char *a;
+    size_t n;
+    while (isspace((unsigned char)*s)) {
+      s++;
     }
-    return 0;
+    a = s;
+    while (*s && !isspace((unsigned char)*s)) {
+      s++;
+    }
+    n = (size_t)(s - a);
+    if (strlen(want) == n && strncmp(a, want, n) == 0) {
+      return 1;
+    }
+  }
+  return 0;
 }
 
-unsigned css_pseudo(const char *name,size_t length) {
-    static const struct {const char *name;unsigned bit;} pseudos[]={
-        {"hover",CSS_HOVER},{"active",CSS_ACTIVE},{"focus",CSS_FOCUS},
-        {"focus-visible",CSS_FOCUS_VISIBLE},{"disabled",CSS_DISABLED},
-        {"enabled",CSS_ENABLED},{"checked",CSS_CHECKED},{"focus-within",CSS_FOCUS_WITHIN},{"indeterminate",CSS_INDETERMINATE}};
-    for(size_t i=0;i<sizeof pseudos/sizeof *pseudos;i++)
-        if(strlen(pseudos[i].name)==length && !strncmp(name,pseudos[i].name,length)) return pseudos[i].bit;
-    return 0;
+unsigned css_pseudo(const char *name, size_t length) {
+  static const struct {
+    const char *name;
+    unsigned bit;
+  } pseudos[] = {{"hover", CSS_HOVER},
+                 {"active", CSS_ACTIVE},
+                 {"focus", CSS_FOCUS},
+                 {"focus-visible", CSS_FOCUS_VISIBLE},
+                 {"disabled", CSS_DISABLED},
+                 {"enabled", CSS_ENABLED},
+                 {"checked", CSS_CHECKED},
+                 {"focus-within", CSS_FOCUS_WITHIN},
+                 {"indeterminate", CSS_INDETERMINATE}};
+
+  for (size_t i = 0; i < sizeof pseudos / sizeof *pseudos; i++) {
+    if (strlen(pseudos[i].name) == length && !strncmp(name, pseudos[i].name, length)) {
+      return pseudos[i].bit;
+    }
+  }
+  return 0;
 }
-static int delimiter(char c) {return !c || c=='.' || c=='#' || c==':' || c=='(' || c=='[';}
-static const char *attribute(const CssNode *node,const char *name) {
-    for(size_t i=0;i<node->attribute_count;i++)
-        if(!strcasecmp(name,node->attributes[i].name)) return node->attributes[i].value;
-    if(!strcasecmp(name,"id") && node->id && *node->id) return node->id;
-    if(!strcasecmp(name,"class") && node->classes && *node->classes) return node->classes;
-    return NULL;
+
+static int delimiter(char c) {
+  return !c || c == '.' || c == '#' || c == ':' || c == '(' || c == '[';
 }
+
+static const char *attribute(const CssNode *node, const char *name) {
+  for (size_t i = 0; i < node->attribute_count; i++) {
+    if (!strcasecmp(name, node->attributes[i].name)) {
+      return node->attributes[i].value;
+    }
+  }
+  if (!strcasecmp(name, "id") && node->id && *node->id) {
+    return node->id;
+  }
+  if (!strcasecmp(name, "class") && node->classes && *node->classes) {
+    return node->classes;
+  }
+  return NULL;
+}
+
 /* Attribute values stay opaque; punctuation and whitespace inside quotes are
  * never selector delimiters. Match the standard operators and ASCII i flag. */
-static int match_attribute(const CssNode *node,const char **cursor) {
-    const char *q=*cursor;char name[128],value[256];size_t n=0;
-    while(isspace((unsigned char)*q)) q++;
-    while(isalnum((unsigned char)*q) || *q=='-' || *q=='_') {
-        if(n+1>=sizeof name) return 0;
-        name[n++]=*q++;
+static int match_attribute(const CssNode *node, const char **cursor) {
+  const char *q = *cursor;
+  char name[128], value[256];
+  size_t n = 0;
+  while (isspace((unsigned char)*q)) {
+    q++;
+  }
+  while (isalnum((unsigned char)*q) || *q == '-' || *q == '_') {
+    if (n + 1 >= sizeof name) {
+      return 0;
     }
-    if(!n) return 0;
-    name[n]=0;const char *actual=attribute(node,name);
-    while(isspace((unsigned char)*q)) q++;
-    if(*q==']') {*cursor=q+1;return actual!=NULL;}
-    char op=*q++;
-    if(op!='=' && (!(op=='~' || op=='|' || op=='^' || op=='$' || op=='*') || *q++!='=')) return 0;
-    while(isspace((unsigned char)*q)) q++;
-    char quote=(*q=='\'' || *q=='"')?*q++:0;n=0;
-    while(*q && (quote?*q!=quote:!isspace((unsigned char)*q) && *q!=']')) {
-        if(*q=='\\' && q[1]) q++;
-        if(n+1>=sizeof value) return 0;
-        value[n++]=*q++;
-    }
-    if(quote && *q++!=quote) return 0;
-    value[n]=0;while(isspace((unsigned char)*q)) q++;
-    int insensitive=!strcasecmp(name,"type");
-    if(*q=='i' || *q=='I' || *q=='s' || *q=='S') {insensitive=*q=='i' || *q=='I';q++;while(isspace((unsigned char)*q)) q++;}
-    if(*q!=']') return 0;
-    *cursor=q+1;
-    if(!actual) return 0;
-    /* HTML's enumerated type attribute is ASCII case-insensitive by default. */
-    size_t length=strlen(actual);
-    if(op=='=') return length==n && !(insensitive?strncasecmp(actual,value,n):strncmp(actual,value,n));
-    if(!n) return 0;
-    for(size_t at=0;at+n<=length;at++) {
-        if(insensitive?strncasecmp(actual+at,value,n):strncmp(actual+at,value,n)) continue;
-        if(op=='*' || (op=='^' && !at) || (op=='$' && at+n==length) ||
-           (op=='|' && !at && (at+n==length || actual[at+n]=='-')) ||
-           (op=='~' && (!at || isspace((unsigned char)actual[at-1])) && (at+n==length || isspace((unsigned char)actual[at+n])))) return 1;
-    }
+    name[n++] = *q++;
+  }
+  if (!n) {
     return 0;
+  }
+  name[n] = 0;
+  const char *actual = attribute(node, name);
+  while (isspace((unsigned char)*q)) {
+    q++;
+  }
+  if (*q == ']') {
+    *cursor = q + 1;
+    return actual != NULL;
+  }
+  char op = *q++;
+  if (op != '=' && (!(op == '~' || op == '|' || op == '^' || op == '$' || op == '*') ||
+                    *q++ != '=')) {
+    return 0;
+  }
+  while (isspace((unsigned char)*q)) {
+    q++;
+  }
+  char quote = (*q == '\'' || *q == '"') ? *q++ : 0;
+  n = 0;
+  while (*q && (quote ? *q != quote : !isspace((unsigned char)*q) && *q != ']')) {
+    if (*q == '\\' && q[1]) {
+      q++;
+    }
+    if (n + 1 >= sizeof value) {
+      return 0;
+    }
+    value[n++] = *q++;
+  }
+  if (quote && *q++ != quote) {
+    return 0;
+  }
+  value[n] = 0;
+  while (isspace((unsigned char)*q)) {
+    q++;
+  }
+  int insensitive = !strcasecmp(name, "type");
+  if (*q == 'i' || *q == 'I' || *q == 's' || *q == 'S') {
+    insensitive = *q == 'i' || *q == 'I';
+    q++;
+    while (isspace((unsigned char)*q)) {
+      q++;
+    }
+  }
+  if (*q != ']') {
+    return 0;
+  }
+  *cursor = q + 1;
+  if (!actual) {
+    return 0;
+  }
+  /* HTML's enumerated type attribute is ASCII case-insensitive by default. */
+  size_t length = strlen(actual);
+  if (op == '=') {
+    return length == n &&
+           !(insensitive ? strncasecmp(actual, value, n) : strncmp(actual, value, n));
+  }
+  if (!n) {
+    return 0;
+  }
+  for (size_t at = 0; at + n <= length; at++) {
+    if (insensitive ? strncasecmp(actual + at, value, n)
+                    : strncmp(actual + at, value, n)) {
+      continue;
+    }
+    if (op == '*' || (op == '^' && !at) || (op == '$' && at + n == length) ||
+        (op == '|' && !at && (at + n == length || actual[at + n] == '-')) ||
+        (op == '~' && (!at || isspace((unsigned char)actual[at - 1])) &&
+         (at + n == length || isspace((unsigned char)actual[at + n])))) {
+      return 1;
+    }
+  }
+  return 0;
 }
-static int match_compound(const CssNode *node,const Compound *c,int *spec) {
-    const char *q=c->text;int score=0,pseudo=0;
-    if(*q=='*') q++;
-    else if(!delimiter(*q)) {
-        const char *start=q;while(!delimiter(*q)) q++;
-        size_t n=(size_t)(q-start);
-        if(!node->tag || strlen(node->tag)!=n || strncasecmp(node->tag,start,n)) return 0;
-        score++;
+
+static int match_compound(const CssNode *node, const Compound *c, int *spec) {
+  const char *q = c->text;
+  int score = 0, pseudo = 0;
+  if (*q == '*') {
+    q++;
+  } else if (!delimiter(*q)) {
+    const char *start = q;
+    while (!delimiter(*q)) {
+      q++;
     }
-    while(*q) {
-        if(q[0]==':' && q[1]==':') {
-            q+=2;
-            if(!node->pseudo_element || strcmp(q,node->pseudo_element)) return 0;
-            pseudo=1;score++;q+=strlen(q);continue;
-        }
-        if(*q=='[') {q++;if(!match_attribute(node,&q)) return 0;score+=10;continue;}
-        char type=*q++;const char *start=q;while(!delimiter(*q)) q++;
-        size_t n=(size_t)(q-start);if(!n) return 0;
-        if(type==':' && n==5 && !strncmp(start,"where",5) && *q=='(') {
-            const char *args=++q;int depth=1;
-            while(*q && depth) {if(*q=='(') depth++;else if(*q==')') depth--;if(depth) q++;}
-            if(depth || (size_t)(q-args)>=CSS_MAX_SELECTOR) return 0;
-            char choices[CSS_MAX_SELECTOR];memcpy(choices,args,(size_t)(q-args));choices[q-args]=0;q++;
-            CssNode origin=*node;origin.pseudo_element=NULL;
-            if(!css_match(choices,&origin,NULL)) return 0;
-            continue; /* :where() always has zero specificity. */
-        }
-        if(type==':') {
-            if(n==4 && !strncmp(start,"root",4)) {if(node->parent) return 0;}
-            else {unsigned bit=css_pseudo(start,n);if(!bit || !(node->state&bit)) return 0;}
-            score+=10;
-        } else if(type=='.') {
-            char name[96];if(n>=sizeof name) return 0;memcpy(name,start,n);name[n]=0;
-            if(!has_class(node->classes,name)) return 0;
-            score+=10;
-        } else if(type=='#') {
-            if(!node->id || strlen(node->id)!=n || strncmp(node->id,start,n)) return 0;
-            score+=100;
-        } else return 0;
+    size_t n = (size_t)(q - start);
+    if (!node->tag || strlen(node->tag) != n || strncasecmp(node->tag, start, n)) {
+      return 0;
     }
-    if(!!node->pseudo_element!=pseudo) return 0;
-    if(spec) *spec=score;
-    return 1;
+    score++;
+  }
+  while (*q) {
+    if (q[0] == ':' && q[1] == ':') {
+      q += 2;
+      if (!node->pseudo_element || strcmp(q, node->pseudo_element)) {
+        return 0;
+      }
+      pseudo = 1;
+      score++;
+      q += strlen(q);
+      continue;
+    }
+    if (*q == '[') {
+      q++;
+      if (!match_attribute(node, &q)) {
+        return 0;
+      }
+      score += 10;
+      continue;
+    }
+    char type = *q++;
+    const char *start = q;
+    while (!delimiter(*q)) {
+      q++;
+    }
+    size_t n = (size_t)(q - start);
+    if (!n) {
+      return 0;
+    }
+    if (type == ':' && n == 5 && !strncmp(start, "where", 5) && *q == '(') {
+      const char *args = ++q;
+      int depth = 1;
+      while (*q && depth) {
+        if (*q == '(') {
+          depth++;
+        } else if (*q == ')') {
+          depth--;
+        }
+        if (depth) {
+          q++;
+        }
+      }
+      if (depth || (size_t)(q - args) >= CSS_MAX_SELECTOR) {
+        return 0;
+      }
+      char choices[CSS_MAX_SELECTOR];
+      memcpy(choices, args, (size_t)(q - args));
+      choices[q - args] = 0;
+      q++;
+      CssNode origin = *node;
+      origin.pseudo_element = NULL;
+      if (!css_match(choices, &origin, NULL)) {
+        return 0;
+      }
+      continue; /* :where() always has zero specificity. */
+    }
+    if (type == ':') {
+      if (n == 4 && !strncmp(start, "root", 4)) {
+        if (node->parent) {
+          return 0;
+        }
+      } else {
+        unsigned bit = css_pseudo(start, n);
+        if (!bit || !(node->state & bit)) {
+          return 0;
+        }
+      }
+      score += 10;
+    } else if (type == '.') {
+      char name[96];
+      if (n >= sizeof name) {
+        return 0;
+      }
+      memcpy(name, start, n);
+      name[n] = 0;
+      if (!has_class(node->classes, name)) {
+        return 0;
+      }
+      score += 10;
+    } else if (type == '#') {
+      if (!node->id || strlen(node->id) != n || strncmp(node->id, start, n)) {
+        return 0;
+      }
+      score += 100;
+    } else {
+      return 0;
+    }
+  }
+  if (!!node->pseudo_element != pseudo) {
+    return 0;
+  }
+  if (spec) {
+    *spec = score;
+  }
+  return 1;
 }
 
 static int parse_selector(const char *s, Compound *c, int *count) {
-    int nc = 0;
-    int child = 0;
+  int nc = 0;
+  int child = 0;
 
-    while (*s) {
-        const char *a;
-        size_t n;
-        while (isspace((unsigned char)*s)) s++;
-        if (!*s) break;
-        a = s;
-        int depth=0,brackets=0;char quote=0;
-        while(*s) {
-            if(*s=='\\' && s[1]) {s+=2;continue;}
-            if(quote) {if(*s==quote) quote=0;s++;continue;}
-            if(*s=='\'' || *s=='"') {quote=*s++;continue;}
-            if(!depth && !brackets && (isspace((unsigned char)*s) || *s=='>')) break;
-            if(*s=='(') depth++;else if(*s==')') depth--;
-            if(*s=='[') brackets++;else if(*s==']') brackets--;
-            if(depth<0 || brackets<0) return 0;
-            s++;
-        }
-        if(depth || brackets || quote) return 0;
-        n = (size_t)(s - a);
-        if (!n) {
-            if (*s == '>') {
-                child = 1;
-                s++;
-                continue;
-            }
-            return 0;
-        }
-        if (nc >= CSS_MAX_COMPOUND) return 0;
-        if (n >= sizeof c[nc].text) return 0;
-        memcpy(c[nc].text, a, n);
-        c[nc].text[n] = 0;
-        c[nc].child = nc ? child : 0;
-        child = 0;
-        nc++;
-        while (isspace((unsigned char)*s)) s++;
-        if (*s == '>') {
-            child = 1;
-            s++;
-        }
+  while (*s) {
+    const char *a;
+    size_t n;
+    while (isspace((unsigned char)*s)) {
+      s++;
     }
-    *count = nc;
-    return nc > 0;
+    if (!*s) {
+      break;
+    }
+    a = s;
+    int depth = 0, brackets = 0;
+    char quote = 0;
+    while (*s) {
+      if (*s == '\\' && s[1]) {
+        s += 2;
+        continue;
+      }
+      if (quote) {
+        if (*s == quote) {
+          quote = 0;
+        }
+        s++;
+        continue;
+      }
+      if (*s == '\'' || *s == '"') {
+        quote = *s++;
+        continue;
+      }
+      if (!depth && !brackets && (isspace((unsigned char)*s) || *s == '>')) {
+        break;
+      }
+      if (*s == '(') {
+        depth++;
+      } else if (*s == ')') {
+        depth--;
+      }
+      if (*s == '[') {
+        brackets++;
+      } else if (*s == ']') {
+        brackets--;
+      }
+      if (depth < 0 || brackets < 0) {
+        return 0;
+      }
+      s++;
+    }
+    if (depth || brackets || quote) {
+      return 0;
+    }
+    n = (size_t)(s - a);
+    if (!n) {
+      if (*s == '>') {
+        child = 1;
+        s++;
+        continue;
+      }
+      return 0;
+    }
+    if (nc >= CSS_MAX_COMPOUND) {
+      return 0;
+    }
+    if (n >= sizeof c[nc].text) {
+      return 0;
+    }
+    memcpy(c[nc].text, a, n);
+    c[nc].text[n] = 0;
+    c[nc].child = nc ? child : 0;
+    child = 0;
+    nc++;
+    while (isspace((unsigned char)*s)) {
+      s++;
+    }
+    if (*s == '>') {
+      child = 1;
+      s++;
+    }
+  }
+  *count = nc;
+  return nc > 0;
 }
 
 static int match_at(const CssNode *node, const Compound *c, int i, int *spec) {
-    int own = 0;
+  int own = 0;
 
-    if (!match_compound(node, &c[i], &own)) return 0;
-    if (i == 0) {
-        if (spec) *spec += own;
-        return 1;
+  if (!match_compound(node, &c[i], &own)) {
+    return 0;
+  }
+  if (i == 0) {
+    if (spec) {
+      *spec += own;
     }
-    if (c[i].child) {
-        if (node->parent && match_at(node->parent, c, i - 1, spec)) {
-            if (spec) *spec += own;
-            return 1;
-        }
-        return 0;
-    }
-    for (const CssNode *p = node->parent; p; p = p->parent) {
-        int trial = spec ? *spec : 0;
-        if (match_at(p, c, i - 1, &trial)) {
-            if (spec) *spec = trial + own;
-            return 1;
-        }
+    return 1;
+  }
+  if (c[i].child) {
+    if (node->parent && match_at(node->parent, c, i - 1, spec)) {
+      if (spec) {
+        *spec += own;
+      }
+      return 1;
     }
     return 0;
+  }
+  for (const CssNode *p = node->parent; p; p = p->parent) {
+    int trial = spec ? *spec : 0;
+    if (match_at(p, c, i - 1, &trial)) {
+      if (spec) {
+        *spec = trial + own;
+      }
+      return 1;
+    }
+  }
+  return 0;
 }
 
-int css_match(const char *selector, const CssNode *node,
-                               int *best_spec) {
-    int matched=0,best=0;
-    while(*selector) {
-        const char *start=selector;int depth=0,brackets=0;char quote=0;
-        while(*selector && (*selector!=',' || depth || brackets || quote)) {
-            if(*selector=='\\' && selector[1]) {selector+=2;continue;}
-            if(quote) {if(*selector==quote) quote=0;selector++;continue;}
-            if(*selector=='\'' || *selector=='"') {quote=*selector++;continue;}
-            if(*selector=='(') depth++;else if(*selector==')') depth--;
-            if(*selector=='[') brackets++;else if(*selector==']') brackets--;
-            selector++;
+int css_match(const char *selector, const CssNode *node, int *best_spec) {
+  int matched = 0, best = 0;
+  while (*selector) {
+    const char *start = selector;
+    int depth = 0, brackets = 0;
+    char quote = 0;
+    while (*selector && (*selector != ',' || depth || brackets || quote)) {
+      if (*selector == '\\' && selector[1]) {
+        selector += 2;
+        continue;
+      }
+      if (quote) {
+        if (*selector == quote) {
+          quote = 0;
         }
-        size_t length=(size_t)(selector-start);char part[CSS_MAX_SELECTOR];
-        if(length>=sizeof part) return 0;
-        memcpy(part,start,length);part[length]=0;
-        Compound c[CSS_MAX_COMPOUND];int nc=0,spec=0;
-        if(parse_selector(trim(part),c,&nc) && match_at(node,c,nc-1,&spec)) {matched=1;if(spec>best) best=spec;}
-        if(*selector==',') selector++;
+        selector++;
+        continue;
+      }
+      if (*selector == '\'' || *selector == '"') {
+        quote = *selector++;
+        continue;
+      }
+      if (*selector == '(') {
+        depth++;
+      } else if (*selector == ')') {
+        depth--;
+      }
+      if (*selector == '[') {
+        brackets++;
+      } else if (*selector == ']') {
+        brackets--;
+      }
+      selector++;
     }
-    if(matched && best_spec) *best_spec=best;
-    return matched;
+    size_t length = (size_t)(selector - start);
+    char part[CSS_MAX_SELECTOR];
+    if (length >= sizeof part) {
+      return 0;
+    }
+    memcpy(part, start, length);
+    part[length] = 0;
+    Compound c[CSS_MAX_COMPOUND];
+    int nc = 0, spec = 0;
+    if (parse_selector(trim(part), c, &nc) && match_at(node, c, nc - 1, &spec)) {
+      matched = 1;
+      if (spec > best) {
+        best = spec;
+      }
+    }
+    if (*selector == ',') {
+      selector++;
+    }
+  }
+  if (matched && best_spec) {
+    *best_spec = best;
+  }
+  return matched;
 }

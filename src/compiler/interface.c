@@ -6,19 +6,23 @@ typedef struct {
   char *data;
   size_t length, capacity;
 } Text;
+
 static void append(Text *t, const char *s) {
   size_t n = strlen(s);
-  if (n > SIZE_MAX - t->length - 1)
+  if (n > SIZE_MAX - t->length - 1) {
     zx_error("type size overflow");
+  }
   if (t->length + n + 1 > t->capacity) {
     t->capacity = (t->length + n + 1) * 2;
     t->data = realloc(t->data, t->capacity);
-    if (!t->data)
+    if (!t->data) {
       zx_error("out of memory");
+    }
   }
   memcpy(t->data + t->length, s, n + 1);
   t->length += n;
 }
+
 static void quote(Text *out, const char *s) {
   append(out, "\"");
   for (; *s; s++) {
@@ -37,28 +41,31 @@ static void quote(Text *out, const char *s) {
   }
   append(out, "\"");
 }
-static void signature(Text *out, Type *t, Node *node, Type **seen,
-                      size_t depth) {
+
+static void signature(Text *out, Type *t, Node *node, Type **seen, size_t depth) {
   if (!t) {
     append(out, "unknown");
     return;
   }
-  for (size_t i = 0; i < depth; i++)
-    if (seen[i] == t)
-      source_error(node->source, node->start,
-                   "recursive public types are unsupported");
-  if (depth == 128)
+  for (size_t i = 0; i < depth; i++) {
+    if (seen[i] == t) {
+      source_error(node->source, node->start, "recursive public types are unsupported");
+    }
+  }
+  if (depth == 128) {
     source_error(node->source, node->start, "public type nesting too deep");
+  }
   seen[depth++] = t;
   if (t->kind == TYPE_ELEMENT) {
     append(out, "import(\"ziran\").Element");
     return;
   }
   if (t->kind == TYPE_LITERAL) {
-    if (t->element->kind == ZX_STRING)
+    if (t->element->kind == ZX_STRING) {
       quote(out, t->name);
-    else
+    } else {
       append(out, t->name);
+    }
     return;
   }
   if (t->kind == TYPE_UNION) {
@@ -106,38 +113,44 @@ static void signature(Text *out, Type *t, Node *node, Type **seen,
                                 "unknown[]", "object", "Function", "null"};
   append(out, t->kind <= ZX_NULL ? names[t->kind] : "unknown");
 }
+
 void frontend_exports(Frontend *f, SourceModule *m) {
   ZxModule *module = &f->runtime->program.modules[m->index];
   for (Symbol *s = m->scope->symbols; s; s = s->next) {
-    if (s->is_type)
+    if (s->is_type) {
       continue;
+    }
     Node *n = s->declaration;
     int exported = n->flags & F_EXPORT;
-    if (n->kind == N_EXPORT)
+    if (n->kind == N_EXPORT) {
       exported = 1;
-    if ((n->flags & F_DEFAULT) && strcmp(s->name, "default"))
+    }
+    if ((n->flags & F_DEFAULT) && strcmp(s->name, "default")) {
       exported = 0;
-    if (!exported)
+    }
+    if (!exported) {
       continue;
+    }
     Symbol *target = frontend_resolve(s);
-    if (target->module != m)
-      source_error(n->source, n->start,
-                   "export aliases must refer to local bindings");
+    if (target->module != m) {
+      source_error(n->source, n->start, "export aliases must refer to local bindings");
+    }
     Type *type = frontend_symbol_type(f, target);
     int kind = frontend_kind(type);
-    if (kind == TYPE_UNKNOWN)
+    if (kind == TYPE_UNKNOWN) {
       source_error(n->source, n->start,
                    "exported values require a concrete supported type");
+    }
     Text text = {0};
     Type *seen[128];
     signature(&text, type, n, seen, 0);
-    module->exports = realloc(module->exports, (module->export_count + 1) *
-                                                   sizeof *module->exports);
-    if (!module->exports)
+    module->exports =
+        realloc(module->exports, (module->export_count + 1) * sizeof *module->exports);
+    if (!module->exports) {
       zx_error("out of memory");
-    module->exports[module->export_count++] =
-        (ZxExport){frontend_name(f, s->name), target->slot,
-                   frontend_name(f, text.data), kind};
+    }
+    module->exports[module->export_count++] = (ZxExport){
+        frontend_name(f, s->name), target->slot, frontend_name(f, text.data), kind};
     free(text.data);
   }
 }

@@ -14,9 +14,12 @@
     "coverage:css": "node tests/coverage/run.ts css",
     "coverage:typescript": "node tests/coverage/run.ts typescript",
     "coverage:refresh": "python3 tests/coverage/refresh.py && node tests/coverage/typescript/refresh.ts",
-    "check:entity": "tsc -p apps/entity/tsconfig.json && ./ziran check apps/entity/entity.tsx",
-    "check:habits": "tsc -p apps/habits/tsconfig.json && ./ziran check apps/habits/app.tsx",
-    "check:lumi": "tsc -p apps/lumi/tsconfig.json && ./ziran check apps/lumi/lumi.tsx"
+    "check:entity": "tsc -p apps/waozi/entity/tsconfig.json && ./ziran check apps/waozi/entity/entity.tsx",
+    "check:habits": "tsc -p apps/waozi/habits/tsconfig.json && ./ziran check apps/waozi/habits/app.tsx",
+    "check:lumi": "tsc -p apps/waozi/lumi/tsconfig.json && ./ziran check apps/waozi/lumi/lumi.tsx",
+    "check:dew": "tsc -p apps/waozi/dew/tsconfig.json && ./ziran check apps/waozi/dew/app.tsx",
+    "format": "python3 tools/format.py",
+    "format:check": "python3 tools/format.py --check"
   },
   "dependencies": {
     "@noble/curves": "2.4.0",
@@ -27,6 +30,7 @@
   "devDependencies": {
     "@types/node": "22.20.7",
     "esbuild": "0.28.2",
+    "prettier": "3.10.2",
     "typescript-reference": "npm:typescript@7.0.2"
   },
   "engines": {

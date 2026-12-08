@@ -3,10 +3,11 @@
 #include <stddef.h>
 
 typedef struct TextInputHistory TextInputHistory;
+
 typedef struct {
-    char *value;
-    size_t cursor, anchor;
-    TextInputHistory *undo, *redo;
+  char *value;
+  size_t cursor, anchor;
+  TextInputHistory *undo, *redo;
 } TextInput;
 
 void text_input_dispose(TextInput *);

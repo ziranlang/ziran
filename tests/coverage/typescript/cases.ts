@@ -1,84 +1,474 @@
 // Independent programs: one unsupported construct cannot hide other results.
 export const cases = [
-  ["arithmetic", "syntax/BinaryExpression", 'export function main(){print(1+2*3,7/2,2**8);}', '7 3.5 256'],
-  ["bitwise", "syntax/BinaryExpression", 'export function main(){print(-1>>>0,5&3,1<<31);}', '4294967295 1 -2147483648'],
-  ["closure-capture", "syntax/ArrowFunction", 'export function main(){let x=2;const f=()=>++x;print(f(),f());}', '3 4'],
-  ["callback-unused-arguments", "syntax/CallExpression", 'function call(f:(a:number)=>number){return f(9);}export function main(){const f=()=>{let x=7;return x;};print(call(f));}', '7'],
-  ["closure-guarded-const", "syntax/FunctionDeclaration", 'function make(x:number[]|undefined):()=>number{if(x===undefined)return ()=>0;const values=x;function count():number{return values.length;}return count;}export function main(){print(make(undefined)(),make([2,3])());}', '0 2'],
-  ["default-parameter", "syntax/Parameter", 'function f(x=3){return x+1;}export function main(){print(f(),f(8));}', '4 9'],
-  ["recursion", "syntax/FunctionDeclaration", 'function f(n:number):number{return n<2?1:n*f(n-1);}export function main(){print(f(6));}', '720'],
-  ["for-loop", "syntax/ForStatement", 'export function main(){let n=0;for(let i=0;i<5;i++){n+=i;}print(n);}', '10'],
-  ["while-loop", "syntax/WhileStatement", 'export function main(){let n=0;while(n<3)n++;print(n);}', '3'],
-  ["do-loop", "syntax/DoStatement", 'export function main(){let n=0;do{n++;}while(n<3);print(n);}', '3'],
-  ["for-of", "syntax/ForOfStatement", 'export function main(){let n=0;for(const x of [1,2,3])n+=x;print(n);}', '6'],
-  ["for-in", "syntax/ForInStatement", 'export function main(){let n="";for(const k in {a:1,b:2})n+=k;print(n);}', 'ab'],
-  ["break", "syntax/BreakStatement", 'export function main(){let n=0;for(let i=0;i<9;i++){if(i===3)break;n++;}print(n);}', '3'],
-  ["continue", "syntax/ContinueStatement", 'export function main(){let n=0;for(let i=0;i<5;i++){if(i===2)continue;n++;}print(n);}', '4'],
-  ["switch", "syntax/SwitchStatement", 'function f(x:number){switch(x){case 2:return "yes";default:return "no";}}export function main(){print(f(2),f(3));}', 'yes no'],
-  ["template", "syntax/TemplateExpression", 'export function main(){const n=3;print(`n=${n}`);}', 'n=3'],
-  ["destructuring-object", "syntax/ObjectBindingPattern", 'export function main(){const {x,y}={x:2,y:3};print(x+y);}', '5'],
-  ["destructuring-array", "syntax/ArrayBindingPattern", 'export function main(){const [a,b]=[2,3];print(a+b);}', '5'],
-  ["array-spread", "syntax/SpreadElement", 'export function main(){const a=[1,2];print([...a,3].length);}', '3'],
-  ["object-spread", "syntax/SpreadAssignment", 'export function main(){const a={x:2};print({...a,y:3}.x);}', '2'],
-  ["optional-chain", "syntax/PropertyAccessExpression", 'function f(x:{a:number}|undefined){return x?.a;}export function main(){print(f(undefined),f({a:3}));}', 'undefined 3'],
-  ["logical-types", "syntax/BinaryExpression", 'function optional(x:{n:number}|undefined){const v:{n:number}=x||{n:4};return v.n;}function and(x:{n:number}|undefined){const v:undefined|number=x&&x.n;return v;}function flag(x:boolean){const v:true|number=x||3;return v;}export function main(){print(optional(undefined),optional({n:2}),and(undefined),and({n:5}),flag(false),flag(true));}', '4 2 undefined 5 3 true'],
-  ["nullish", "syntax/BinaryExpression", 'function f(x:number|undefined){return x??4;}export function main(){print(f(undefined),f(0));}', '4 0'],
-  ["class", "syntax/ClassDeclaration", 'class A{x=3;get(){return this.x;}}export function main(){print(new A().get());}', '3'],
-  ["exception", "syntax/TryStatement", 'export function main(){try{throw 4;}catch(e){if(typeof e==="number")print(e);}}', '4'],
-  ["enum", "syntax/EnumDeclaration", 'enum A{One=1,Two}export function main(){print(A.Two);}', '2'],
-  ["generic", "syntax/TypeParameter", 'function f<T>(x:T):T{return x;}export function main(){print(f(3));}', '3'],
-  ["satisfies", "syntax/SatisfiesExpression", 'export function main(){const x={n:3} satisfies {n:number};print(x.n);}', '3'],
-  ["predicate-refinement", "syntax/TypePredicate", 'interface Named{name:string}function object(x:unknown):x is Record<string,unknown>{return x!==null&&typeof x==="object";}function named(x:unknown):x is Named{return object(x)&&typeof x.name==="string";}function number(x:unknown):x is number{return typeof x==="number";}function take(x:{name:string}){return x.name;}function read(x:unknown){if(!named(x)||!object(x)||!number(x.count))return "bad";return take(x)+x.count;}export function main(){print(read({name:"a",count:2}),read({name:"a",count:"bad"}));}', 'a2 bad'],
-  ["guard-alternatives", "syntax/TypePredicate", 'function object(x:unknown):x is Record<string,unknown>{return x!==null&&typeof x==="object"&&!Array.isArray(x);}function read(x:unknown){if(!Array.isArray(x)&&!object(x))return "bad";const key="n";return String(Array.isArray(x)?x[0]:x[key]);}function typed(x:number[]|{n:string}){if(Array.isArray(x))return String(x[0]);return x.n;}export function main(){print(read([3]),read({n:4}),read(null),typed([5]),typed({n:"six"}));}', '3 4 bad 5 six'],
-  ["interface", "syntax/InterfaceDeclaration", 'interface A{x:number}export function main(){const a:A={x:3};print(a.x);}', '3'],
-  ["optional-undefined", "syntax/PropertySignature", 'interface Reply{text?:string}function reply(text:string|undefined):Reply{return {text};}export function main(){print(reply(undefined).text,reply("ok").text);}', 'undefined ok'],
-  ["contextual-union-literals", "syntax/UnionType", 'type R={ok:true;text:string}|{ok:false;code:0|1|2};function reply(ok:boolean):R{return ok?{ok:true,text:"yes"}:{ok:false,code:2};}export function main(){print(reply(true).ok,reply(false).ok);}', 'true false'],
-  ["contextual-union-members", "syntax/UnionType", 'type R={ok:true;apply:(n:number)=>number}|{ok:false;error:{code:0|1}};function reply(ok:boolean):R{return ok?{ok:true,apply:n=>n+1}:{ok:false,error:{code:1}};}function read(r:R){return r.ok?r.apply(3):r.error.code;}export function main(){print(read(reply(true)),read(reply(false)));}', '4 1'],
-  ["string-discriminant", "syntax/UnionType", 'type R={state:"ready";id:number}|{state:"error";code:number};function read(r:R){if(r.state==="ready")return r.id;else return r.code;}export function main(){print(read({state:"ready",id:7}),read({state:"error",code:3}));}', '7 3'],
-  ["boolean-discriminant", "syntax/UnionType", 'type R={ok:true;id:number}|{ok:false;code:number};function read(r:R){if(!r.ok)return r.code;return r.id;}export function main(){print(read({ok:true,id:7}),read({ok:false,code:3}));}', '7 3'],
-  ["numeric-discriminant", "syntax/UnionType", 'type R={tag:1;id:number}|{tag:2;code:number};function read(r:R){if(2===r.tag)return r.code;return r.id;}export function main(){print(read({tag:1,id:7}),read({tag:2,code:3}));}', '7 3'],
-  ["indexed-discriminant", "syntax/UnionType", 'type R={tag:"ok";text:string}|{tag:"error";code:number};function read(r:R){if(r["tag"]!=="ok")return String(r.code);return r.text;}export function main(){print(read({tag:"ok",text:"yes"}),read({tag:"error",code:3}));}', 'yes 3'],
-  ["union-valued-discriminant", "syntax/UnionType", 'type R={tag:"a"|"b";text:string}|{tag:"c";code:number};function read(r:R){if(r.tag==="c")return String(r.code);return r.text;}export function main(){print(read({tag:"a",text:"first"}),read({tag:"b",text:"second"}),read({tag:"c",code:3}));}', 'first second 3'],
-  ["primitive-literal-narrowing", "syntax/UnionType", 'function read(value:1|2|3){if(value!==1){const rest:2|3=value;return rest;}return value;}export function main(){print(read(1),read(2),read(3));}', '1 2 3'],
-  ["indexed-types", "syntax/IndexedAccessType", 'interface R{habits:{id:string}[];count:number;label?:string}type Habit=R["habits"][number];type Value=R["count"|"label"];type Pair=[string,number];export function main(){const h:Habit={id:"h"};const n:Value=3;const p:Pair[0]="x";const v:Pair[number]=4;print(h.id,n,p,v);}', 'h 3 x 4'],
-  ["type-alias", "syntax/TypeAliasDeclaration", 'type A={x:number};export function main(){const a:A={x:3};print(a.x);}', '3'],
-  ["bigint", "syntax/BigIntLiteral", 'export function main(){print(String(2n**64n));}', '18446744073709551616'],
-  ["array-map", "library/Array.map", 'function lengths(flag:boolean){return (flag?["x"]:["yz"]).map(value=>value.length);}function text(values:number[]|string[]){return values.map(value=>String(value))[0];}export function main(){const a=[1,2].map(x=>x*2);print(a[0],a[1],lengths(true)[0],lengths(false)[0],text([3]),text(["x"]));}', '2 4 1 2 3 x'],
-  ["array-push", "library/Array.push", 'export function main(){const a:number[]=[];a.push(2);print(a.length,a[0]);}', '1 2'],
-  ["array-filter", "library/Array.filter", 'export function main(){print([1,2,3].filter(x=>x>1).length);}', '2'],
-  ["array-reduce", "library/Array.reduce", 'export function main(){print([1,2,3].reduce((a,b)=>a+b,0));}', '6'],
-  ["array-join", "library/Array.join", 'export function main(){print([1,2,3].join(","));}', '1,2,3'],
-  ["string-utf16", "library/String.length", 'export function main(){print("😀花".length,"😀".charCodeAt(0));}', '3 55357'],
-  ["string-slice", "library/String.slice", 'export function main(){print("abcd".slice(-2));}', 'cd'],
-  ["string-includes", "library/String.includes", 'export function main(){print("abcd".includes("bc"));}', 'true'],
-  ["string-startsWith", "library/String.startsWith", 'export function main(){print("abcd".startsWith("ab"));}', 'true'],
-  ["object-keys", "library/ObjectConstructor.keys", 'export function main(){print(Object.keys({a:1,b:2}).length);}', '2'],
-  ["math-floor", "library/Math.floor", 'export function main(){print(Math.floor(-1.5));}', '-2'],
-  ["math-sin", "library/Math.sin", 'export function main(){const f=Math.sin;print(f(0),1/f(-0),Math.abs(f(1)-0.8414709848078965)<1e-14,f(Infinity)!==f(Infinity),f(NaN)!==f(NaN));}', '0 -Infinity true true true'],
-  ["math-cos", "library/Math.cos", 'export function main(){const f=Math.cos;print(f(0),f(-0),Math.abs(f(1)-0.5403023058681398)<1e-14,f(Infinity)!==f(Infinity),f(NaN)!==f(NaN));}', '1 1 true true true'],
-  ["json-roundtrip", "library/JSON.parse", 'export function main(){const x=JSON.parse(JSON.stringify({a:3}));print(x.a);}', '3'],
-  ["map", "library/Map", 'export function main(){const m=new Map<string,number>();m.set("x",3);print(m.get("x"));}', '3'],
-  ["set", "library/Set", 'export function main(){const s=new Set([1,1,2]);print(s.size);}', '2'],
-  ["regexp", "syntax/RegularExpressionLiteral", 'export function main(){print(/^a+$/.test("aaa"));}', 'true'],
+  [
+    "arithmetic",
+    "syntax/BinaryExpression",
+    "export function main(){print(1+2*3,7/2,2**8);}",
+    "7 3.5 256"
+  ],
+  [
+    "bitwise",
+    "syntax/BinaryExpression",
+    "export function main(){print(-1>>>0,5&3,1<<31);}",
+    "4294967295 1 -2147483648"
+  ],
+  [
+    "closure-capture",
+    "syntax/ArrowFunction",
+    "export function main(){let x=2;const f=()=>++x;print(f(),f());}",
+    "3 4"
+  ],
+  [
+    "callback-unused-arguments",
+    "syntax/CallExpression",
+    "function call(f:(a:number)=>number){return f(9);}export function main(){const f=()=>{let x=7;return x;};print(call(f));}",
+    "7"
+  ],
+  [
+    "closure-guarded-const",
+    "syntax/FunctionDeclaration",
+    "function make(x:number[]|undefined):()=>number{if(x===undefined)return ()=>0;const values=x;function count():number{return values.length;}return count;}export function main(){print(make(undefined)(),make([2,3])());}",
+    "0 2"
+  ],
+  [
+    "default-parameter",
+    "syntax/Parameter",
+    "function f(x=3){return x+1;}export function main(){print(f(),f(8));}",
+    "4 9"
+  ],
+  [
+    "recursion",
+    "syntax/FunctionDeclaration",
+    "function f(n:number):number{return n<2?1:n*f(n-1);}export function main(){print(f(6));}",
+    "720"
+  ],
+  [
+    "for-loop",
+    "syntax/ForStatement",
+    "export function main(){let n=0;for(let i=0;i<5;i++){n+=i;}print(n);}",
+    "10"
+  ],
+  [
+    "while-loop",
+    "syntax/WhileStatement",
+    "export function main(){let n=0;while(n<3)n++;print(n);}",
+    "3"
+  ],
+  [
+    "do-loop",
+    "syntax/DoStatement",
+    "export function main(){let n=0;do{n++;}while(n<3);print(n);}",
+    "3"
+  ],
+  [
+    "for-of",
+    "syntax/ForOfStatement",
+    "export function main(){let n=0;for(const x of [1,2,3])n+=x;print(n);}",
+    "6"
+  ],
+  [
+    "for-in",
+    "syntax/ForInStatement",
+    'export function main(){let n="";for(const k in {a:1,b:2})n+=k;print(n);}',
+    "ab"
+  ],
+  [
+    "break",
+    "syntax/BreakStatement",
+    "export function main(){let n=0;for(let i=0;i<9;i++){if(i===3)break;n++;}print(n);}",
+    "3"
+  ],
+  [
+    "continue",
+    "syntax/ContinueStatement",
+    "export function main(){let n=0;for(let i=0;i<5;i++){if(i===2)continue;n++;}print(n);}",
+    "4"
+  ],
+  [
+    "switch",
+    "syntax/SwitchStatement",
+    'function f(x:number){switch(x){case 2:return "yes";default:return "no";}}export function main(){print(f(2),f(3));}',
+    "yes no"
+  ],
+  [
+    "template",
+    "syntax/TemplateExpression",
+    "export function main(){const n=3;print(`n=${n}`);}",
+    "n=3"
+  ],
+  [
+    "destructuring-object",
+    "syntax/ObjectBindingPattern",
+    "export function main(){const {x,y}={x:2,y:3};print(x+y);}",
+    "5"
+  ],
+  [
+    "destructuring-array",
+    "syntax/ArrayBindingPattern",
+    "export function main(){const [a,b]=[2,3];print(a+b);}",
+    "5"
+  ],
+  [
+    "array-spread",
+    "syntax/SpreadElement",
+    "export function main(){const a=[1,2];print([...a,3].length);}",
+    "3"
+  ],
+  [
+    "object-spread",
+    "syntax/SpreadAssignment",
+    "export function main(){const a={x:2};print({...a,y:3}.x);}",
+    "2"
+  ],
+  [
+    "optional-chain",
+    "syntax/PropertyAccessExpression",
+    "function f(x:{a:number}|undefined){return x?.a;}export function main(){print(f(undefined),f({a:3}));}",
+    "undefined 3"
+  ],
+  [
+    "logical-types",
+    "syntax/BinaryExpression",
+    "function optional(x:{n:number}|undefined){const v:{n:number}=x||{n:4};return v.n;}function and(x:{n:number}|undefined){const v:undefined|number=x&&x.n;return v;}function flag(x:boolean){const v:true|number=x||3;return v;}export function main(){print(optional(undefined),optional({n:2}),and(undefined),and({n:5}),flag(false),flag(true));}",
+    "4 2 undefined 5 3 true"
+  ],
+  [
+    "nullish",
+    "syntax/BinaryExpression",
+    "function f(x:number|undefined){return x??4;}export function main(){print(f(undefined),f(0));}",
+    "4 0"
+  ],
+  [
+    "class",
+    "syntax/ClassDeclaration",
+    "class A{x=3;get(){return this.x;}}export function main(){print(new A().get());}",
+    "3"
+  ],
+  [
+    "exception",
+    "syntax/TryStatement",
+    'export function main(){try{throw 4;}catch(e){if(typeof e==="number")print(e);}}',
+    "4"
+  ],
+  [
+    "enum",
+    "syntax/EnumDeclaration",
+    "enum A{One=1,Two}export function main(){print(A.Two);}",
+    "2"
+  ],
+  [
+    "generic",
+    "syntax/TypeParameter",
+    "function f<T>(x:T):T{return x;}export function main(){print(f(3));}",
+    "3"
+  ],
+  [
+    "satisfies",
+    "syntax/SatisfiesExpression",
+    "export function main(){const x={n:3} satisfies {n:number};print(x.n);}",
+    "3"
+  ],
+  [
+    "predicate-refinement",
+    "syntax/TypePredicate",
+    'interface Named{name:string}function object(x:unknown):x is Record<string,unknown>{return x!==null&&typeof x==="object";}function named(x:unknown):x is Named{return object(x)&&typeof x.name==="string";}function number(x:unknown):x is number{return typeof x==="number";}function take(x:{name:string}){return x.name;}function read(x:unknown){if(!named(x)||!object(x)||!number(x.count))return "bad";return take(x)+x.count;}export function main(){print(read({name:"a",count:2}),read({name:"a",count:"bad"}));}',
+    "a2 bad"
+  ],
+  [
+    "guard-alternatives",
+    "syntax/TypePredicate",
+    'function object(x:unknown):x is Record<string,unknown>{return x!==null&&typeof x==="object"&&!Array.isArray(x);}function read(x:unknown){if(!Array.isArray(x)&&!object(x))return "bad";const key="n";return String(Array.isArray(x)?x[0]:x[key]);}function typed(x:number[]|{n:string}){if(Array.isArray(x))return String(x[0]);return x.n;}export function main(){print(read([3]),read({n:4}),read(null),typed([5]),typed({n:"six"}));}',
+    "3 4 bad 5 six"
+  ],
+  [
+    "interface",
+    "syntax/InterfaceDeclaration",
+    "interface A{x:number}export function main(){const a:A={x:3};print(a.x);}",
+    "3"
+  ],
+  [
+    "optional-undefined",
+    "syntax/PropertySignature",
+    'interface Reply{text?:string}function reply(text:string|undefined):Reply{return {text};}export function main(){print(reply(undefined).text,reply("ok").text);}',
+    "undefined ok"
+  ],
+  [
+    "contextual-union-literals",
+    "syntax/UnionType",
+    'type R={ok:true;text:string}|{ok:false;code:0|1|2};function reply(ok:boolean):R{return ok?{ok:true,text:"yes"}:{ok:false,code:2};}export function main(){print(reply(true).ok,reply(false).ok);}',
+    "true false"
+  ],
+  [
+    "contextual-union-members",
+    "syntax/UnionType",
+    "type R={ok:true;apply:(n:number)=>number}|{ok:false;error:{code:0|1}};function reply(ok:boolean):R{return ok?{ok:true,apply:n=>n+1}:{ok:false,error:{code:1}};}function read(r:R){return r.ok?r.apply(3):r.error.code;}export function main(){print(read(reply(true)),read(reply(false)));}",
+    "4 1"
+  ],
+  [
+    "string-discriminant",
+    "syntax/UnionType",
+    'type R={state:"ready";id:number}|{state:"error";code:number};function read(r:R){if(r.state==="ready")return r.id;else return r.code;}export function main(){print(read({state:"ready",id:7}),read({state:"error",code:3}));}',
+    "7 3"
+  ],
+  [
+    "boolean-discriminant",
+    "syntax/UnionType",
+    "type R={ok:true;id:number}|{ok:false;code:number};function read(r:R){if(!r.ok)return r.code;return r.id;}export function main(){print(read({ok:true,id:7}),read({ok:false,code:3}));}",
+    "7 3"
+  ],
+  [
+    "numeric-discriminant",
+    "syntax/UnionType",
+    "type R={tag:1;id:number}|{tag:2;code:number};function read(r:R){if(2===r.tag)return r.code;return r.id;}export function main(){print(read({tag:1,id:7}),read({tag:2,code:3}));}",
+    "7 3"
+  ],
+  [
+    "indexed-discriminant",
+    "syntax/UnionType",
+    'type R={tag:"ok";text:string}|{tag:"error";code:number};function read(r:R){if(r["tag"]!=="ok")return String(r.code);return r.text;}export function main(){print(read({tag:"ok",text:"yes"}),read({tag:"error",code:3}));}',
+    "yes 3"
+  ],
+  [
+    "union-valued-discriminant",
+    "syntax/UnionType",
+    'type R={tag:"a"|"b";text:string}|{tag:"c";code:number};function read(r:R){if(r.tag==="c")return String(r.code);return r.text;}export function main(){print(read({tag:"a",text:"first"}),read({tag:"b",text:"second"}),read({tag:"c",code:3}));}',
+    "first second 3"
+  ],
+  [
+    "primitive-literal-narrowing",
+    "syntax/UnionType",
+    "function read(value:1|2|3){if(value!==1){const rest:2|3=value;return rest;}return value;}export function main(){print(read(1),read(2),read(3));}",
+    "1 2 3"
+  ],
+  [
+    "indexed-types",
+    "syntax/IndexedAccessType",
+    'interface R{habits:{id:string}[];count:number;label?:string}type Habit=R["habits"][number];type Value=R["count"|"label"];type Pair=[string,number];export function main(){const h:Habit={id:"h"};const n:Value=3;const p:Pair[0]="x";const v:Pair[number]=4;print(h.id,n,p,v);}',
+    "h 3 x 4"
+  ],
+  [
+    "type-alias",
+    "syntax/TypeAliasDeclaration",
+    "type A={x:number};export function main(){const a:A={x:3};print(a.x);}",
+    "3"
+  ],
+  [
+    "bigint",
+    "syntax/BigIntLiteral",
+    "export function main(){print(String(2n**64n));}",
+    "18446744073709551616"
+  ],
+  [
+    "array-map",
+    "library/Array.map",
+    'function lengths(flag:boolean){return (flag?["x"]:["yz"]).map(value=>value.length);}function text(values:number[]|string[]){return values.map(value=>String(value))[0];}export function main(){const a=[1,2].map(x=>x*2);print(a[0],a[1],lengths(true)[0],lengths(false)[0],text([3]),text(["x"]));}',
+    "2 4 1 2 3 x"
+  ],
+  [
+    "array-push",
+    "library/Array.push",
+    "export function main(){const a:number[]=[];a.push(2);print(a.length,a[0]);}",
+    "1 2"
+  ],
+  [
+    "array-filter",
+    "library/Array.filter",
+    "export function main(){print([1,2,3].filter(x=>x>1).length);}",
+    "2"
+  ],
+  [
+    "array-reduce",
+    "library/Array.reduce",
+    "export function main(){print([1,2,3].reduce((a,b)=>a+b,0));}",
+    "6"
+  ],
+  [
+    "array-join",
+    "library/Array.join",
+    'export function main(){print([1,2,3].join(","));}',
+    "1,2,3"
+  ],
+  [
+    "string-utf16",
+    "library/String.length",
+    'export function main(){print("😀花".length,"😀".charCodeAt(0));}',
+    "3 55357"
+  ],
+  [
+    "string-slice",
+    "library/String.slice",
+    'export function main(){print("abcd".slice(-2));}',
+    "cd"
+  ],
+  [
+    "string-includes",
+    "library/String.includes",
+    'export function main(){print("abcd".includes("bc"));}',
+    "true"
+  ],
+  [
+    "string-startsWith",
+    "library/String.startsWith",
+    'export function main(){print("abcd".startsWith("ab"));}',
+    "true"
+  ],
+  [
+    "object-keys",
+    "library/ObjectConstructor.keys",
+    "export function main(){print(Object.keys({a:1,b:2}).length);}",
+    "2"
+  ],
+  [
+    "math-floor",
+    "library/Math.floor",
+    "export function main(){print(Math.floor(-1.5));}",
+    "-2"
+  ],
+  [
+    "math-sin",
+    "library/Math.sin",
+    "export function main(){const f=Math.sin;print(f(0),1/f(-0),Math.abs(f(1)-0.8414709848078965)<1e-14,f(Infinity)!==f(Infinity),f(NaN)!==f(NaN));}",
+    "0 -Infinity true true true"
+  ],
+  [
+    "math-cos",
+    "library/Math.cos",
+    "export function main(){const f=Math.cos;print(f(0),f(-0),Math.abs(f(1)-0.5403023058681398)<1e-14,f(Infinity)!==f(Infinity),f(NaN)!==f(NaN));}",
+    "1 1 true true true"
+  ],
+  [
+    "json-roundtrip",
+    "library/JSON.parse",
+    "export function main(){const x=JSON.parse(JSON.stringify({a:3}));print(x.a);}",
+    "3"
+  ],
+  [
+    "map",
+    "library/Map",
+    'export function main(){const m=new Map<string,number>();m.set("x",3);print(m.get("x"));}',
+    "3"
+  ],
+  [
+    "set",
+    "library/Set",
+    "export function main(){const s=new Set([1,1,2]);print(s.size);}",
+    "2"
+  ],
+  [
+    "regexp",
+    "syntax/RegularExpressionLiteral",
+    'export function main(){print(/^a+$/.test("aaa"));}',
+    "true"
+  ]
 ] as const;
 
 export const errors = [
-  ["type-mismatch", "syntax/TypeReference", 'type N=number;export function main(){const x:N="wrong";print(x);}', "TS2322"],
-  ["indexed-missing", "syntax/IndexedAccessType", 'type R={n:number};type Bad=R["missing"];export function main(){const b:Bad=3;print(b);}', "TS2339"],
-  ["missing-property", "syntax/PropertyAccessExpression", 'export function main(){const x={n:1};print(x.missing);}', "TS2339"],
-  ["optional-wrong-type", "syntax/PropertySignature", 'interface Reply{text?:string}export function main(){const reply:Reply={text:null};print(reply);}', "TS2322"],
-  ["logical-unsafe", "syntax/BinaryExpression", 'function f(x:number|undefined){const n:number=x&&3;return n;}export function main(){print(f(undefined));}', "TS2322"],
-  ["strict-null", "syntax/TypeReference", 'type A={n:number};function f(x:A|undefined){return x.n;}export function main(){print(f(undefined));}', "TS18048"],
-  ["interface-index", "syntax/InterfaceDeclaration", 'interface Named{name:string}export function main(){const named:Named={name:"x"};const indexed:Record<string,unknown>=named;print(indexed);}', "TS2322"],
-  ["predicate-keeps-shape", "syntax/TypePredicate", 'function named(x:unknown):x is {name:string}{return typeof x==="object"&&x!==null;}function object(x:unknown):x is Record<string,unknown>{return typeof x==="object"&&x!==null;}function read(x:unknown){if(named(x)&&object(x))return x.missing;return 0;}export function main(){print(read({name:"x"}));}', "TS2339"],
-  ["array-guard-type", "library/ArrayConstructor.isArray", 'function read(x:string[]|number[]){if(Array.isArray(x)){const n:number=x[0];return n;}return 0;}export function main(){print(read(["x"]));}', "TS2322"],
-  ["union-array-push", "library/Array.push", 'function append(values:number[]|string[]){values.push(3);}export function main(){append(["x"]);}', "TS2345"],
-  ["union-array-callback", "library/Array.map", 'function map(values:number[]|string[]){return values.map((value:number)=>value+1);}export function main(){print(map(["x"])[0]);}', "TS2345"],
-  ["contextual-union-invalid-literal", "syntax/UnionType", 'type R={ok:true;text:string}|{ok:false;code:0|1|2};function reply():R{return {ok:false,code:3};}export function main(){print(reply());}', "TS2322"],
-  ["contextual-union-invalid-nested", "syntax/UnionType", 'type R={ok:true;text:string}|{ok:false;error:{code:0|1}};function reply():R{return {ok:false,error:{code:2}};}export function main(){print(reply());}', "TS2322"],
-  ["union-object-widening", "syntax/UnionType", 'type R={ok:true;text:string}|{ok:false;code:0|1|2};export function main(){const value={ok:false,code:2};const reply:R=value;print(reply);}', "TS2322"],
-  ["discriminant-wrong-branch", "syntax/UnionType", 'type R={state:"ready";id:number}|{state:"error";code:number};function read(r:R){if(r.state==="ready")return r.code;return 0;}export function main(){print(read({state:"ready",id:7}));}', "TS2339"],
-  ["broad-tag-keeps-branch", "syntax/UnionType", 'type R={tag:string;text:string}|{tag:"ready";id:number};function read(r:R){if(r.tag==="ready")return r.id;return 0;}export function main(){print(read({tag:"ready",text:"x"}));}', "TS2339"],
-  ["truthy-mixed-tags", "syntax/UnionType", 'type R={tag:"text";text:string}|{tag:true;id:number};function read(r:R){if(r.tag)return r.id;return 0;}export function main(){print(read({tag:"text",text:"x"}));}', "TS2339"],
-  ["union-valued-tag-keeps-branch", "syntax/UnionType", 'type R={tag:"a"|"b";text:string}|{tag:"a";id:number};function read(r:R){if(r.tag==="a")return r.id;return 0;}export function main(){print(read({tag:"a",text:"x"}));}', "TS2339"],
+  [
+    "type-mismatch",
+    "syntax/TypeReference",
+    'type N=number;export function main(){const x:N="wrong";print(x);}',
+    "TS2322"
+  ],
+  [
+    "indexed-missing",
+    "syntax/IndexedAccessType",
+    'type R={n:number};type Bad=R["missing"];export function main(){const b:Bad=3;print(b);}',
+    "TS2339"
+  ],
+  [
+    "missing-property",
+    "syntax/PropertyAccessExpression",
+    "export function main(){const x={n:1};print(x.missing);}",
+    "TS2339"
+  ],
+  [
+    "optional-wrong-type",
+    "syntax/PropertySignature",
+    "interface Reply{text?:string}export function main(){const reply:Reply={text:null};print(reply);}",
+    "TS2322"
+  ],
+  [
+    "logical-unsafe",
+    "syntax/BinaryExpression",
+    "function f(x:number|undefined){const n:number=x&&3;return n;}export function main(){print(f(undefined));}",
+    "TS2322"
+  ],
+  [
+    "strict-null",
+    "syntax/TypeReference",
+    "type A={n:number};function f(x:A|undefined){return x.n;}export function main(){print(f(undefined));}",
+    "TS18048"
+  ],
+  [
+    "interface-index",
+    "syntax/InterfaceDeclaration",
+    'interface Named{name:string}export function main(){const named:Named={name:"x"};const indexed:Record<string,unknown>=named;print(indexed);}',
+    "TS2322"
+  ],
+  [
+    "predicate-keeps-shape",
+    "syntax/TypePredicate",
+    'function named(x:unknown):x is {name:string}{return typeof x==="object"&&x!==null;}function object(x:unknown):x is Record<string,unknown>{return typeof x==="object"&&x!==null;}function read(x:unknown){if(named(x)&&object(x))return x.missing;return 0;}export function main(){print(read({name:"x"}));}',
+    "TS2339"
+  ],
+  [
+    "array-guard-type",
+    "library/ArrayConstructor.isArray",
+    'function read(x:string[]|number[]){if(Array.isArray(x)){const n:number=x[0];return n;}return 0;}export function main(){print(read(["x"]));}',
+    "TS2322"
+  ],
+  [
+    "union-array-push",
+    "library/Array.push",
+    'function append(values:number[]|string[]){values.push(3);}export function main(){append(["x"]);}',
+    "TS2345"
+  ],
+  [
+    "union-array-callback",
+    "library/Array.map",
+    'function map(values:number[]|string[]){return values.map((value:number)=>value+1);}export function main(){print(map(["x"])[0]);}',
+    "TS2345"
+  ],
+  [
+    "contextual-union-invalid-literal",
+    "syntax/UnionType",
+    "type R={ok:true;text:string}|{ok:false;code:0|1|2};function reply():R{return {ok:false,code:3};}export function main(){print(reply());}",
+    "TS2322"
+  ],
+  [
+    "contextual-union-invalid-nested",
+    "syntax/UnionType",
+    "type R={ok:true;text:string}|{ok:false;error:{code:0|1}};function reply():R{return {ok:false,error:{code:2}};}export function main(){print(reply());}",
+    "TS2322"
+  ],
+  [
+    "union-object-widening",
+    "syntax/UnionType",
+    "type R={ok:true;text:string}|{ok:false;code:0|1|2};export function main(){const value={ok:false,code:2};const reply:R=value;print(reply);}",
+    "TS2322"
+  ],
+  [
+    "discriminant-wrong-branch",
+    "syntax/UnionType",
+    'type R={state:"ready";id:number}|{state:"error";code:number};function read(r:R){if(r.state==="ready")return r.code;return 0;}export function main(){print(read({state:"ready",id:7}));}',
+    "TS2339"
+  ],
+  [
+    "broad-tag-keeps-branch",
+    "syntax/UnionType",
+    'type R={tag:string;text:string}|{tag:"ready";id:number};function read(r:R){if(r.tag==="ready")return r.id;return 0;}export function main(){print(read({tag:"ready",text:"x"}));}',
+    "TS2339"
+  ],
+  [
+    "truthy-mixed-tags",
+    "syntax/UnionType",
+    'type R={tag:"text";text:string}|{tag:true;id:number};function read(r:R){if(r.tag)return r.id;return 0;}export function main(){print(read({tag:"text",text:"x"}));}',
+    "TS2339"
+  ],
+  [
+    "union-valued-tag-keeps-branch",
+    "syntax/UnionType",
+    'type R={tag:"a"|"b";text:string}|{tag:"a";id:number};function read(r:R){if(r.tag==="a")return r.id;return 0;}export function main(){print(read({tag:"a",text:"x"}));}',
+    "TS2339"
+  ]
 ] as const;

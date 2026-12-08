@@ -11,7 +11,15 @@ typedef struct ZxRoots ZxRoots;
 typedef struct ZxFunction ZxFunction;
 typedef struct ZxModule ZxModule;
 typedef struct ZxProgram ZxProgram;
-enum { ZX_BUILTIN_FOCUS = 29, ZX_BUILTIN_SIN, ZX_BUILTIN_COS, ZX_BUILTIN_NUMBER, ZX_BUILTIN_COUNT };
+
+enum {
+  ZX_BUILTIN_FOCUS = 29,
+  ZX_BUILTIN_SIN,
+  ZX_BUILTIN_COS,
+  ZX_BUILTIN_NUMBER,
+  ZX_BUILTIN_COUNT
+};
+
 enum {
   ZX_VOID,
   ZX_NUMBER,
@@ -23,18 +31,22 @@ enum {
   ZX_NULL,
   ZX_CELL
 };
+
 typedef struct {
   int type;
   double number;
   ZxHeap *heap;
 } ZxValue;
+
 typedef ZxValue (*ZxNative)(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+
 typedef struct {
   char *mime;
   unsigned char *bytes;
   size_t length;
   ZxValue value;
 } ZxResource;
+
 struct ZxHeap {
   ZxHeap *next;
   int type, mark;
@@ -45,24 +57,29 @@ struct ZxHeap {
   uint32_t function;
   int builtin;
 };
+
 typedef struct {
   uint32_t op, count, *args;
 } ZxInstruction;
+
 struct ZxFunction {
   uint32_t name, module, arity, captures, locals, registers, length;
   unsigned char result, *parameters;
   ZxInstruction *code;
   ZxNative native;
 };
+
 typedef struct {
   uint32_t name, slot, signature;
   unsigned char type;
 } ZxExport;
+
 struct ZxModule {
   uint32_t id, init, slots, export_count;
   ZxExport *exports;
   ZxValue *globals;
 };
+
 struct ZxProgram {
   uint32_t string_count, module_count, function_count, root;
   uint32_t resource_count;
@@ -72,16 +89,19 @@ struct ZxProgram {
   ZxModule *modules;
   ZxFunction *functions;
 };
+
 struct ZxFrame {
   ZxFrame *parent;
   ZxValue closure, *registers, *locals;
   uint32_t nregisters, nlocals;
 };
+
 struct ZxRoots {
   ZxRoots *parent;
   ZxValue *values;
   size_t count;
 };
+
 struct ZxRuntime {
   ZxProgram program;
   ZxHeap *heap;
@@ -105,8 +125,13 @@ struct ZxRuntime {
   ZxValue (*call_service)(ZxRuntime *, ZxValue name, ZxValue request);
   void (*close_services)(ZxRuntime *);
   void *service_host;
+  void *apps_host;
+  int interpreted;
 };
+
 _Noreturn void zx_error(const char *, ...);
+ZxValue zx_apps_service(ZxRuntime *, ZxValue name, ZxValue request);
+void zx_apps_dispose(ZxRuntime *);
 ZxValue zx_void(void);
 ZxValue zx_number(double);
 ZxValue zx_boolean(int);
@@ -145,7 +170,5 @@ ZxValue zx_start(ZxRuntime *);
 void zx_collect(ZxRuntime *);
 void zx_safepoint(ZxRuntime *);
 void zx_dispose(ZxRuntime *);
-#ifndef ZIRAN_NATIVE
 ZxValue zx_interpret(ZxRuntime *, ZxValue, const ZxValue *, size_t);
-#endif
 #endif

@@ -2,16 +2,20 @@
 #define ZIRAN_UI_BOUNDS_H
 #include "../bundle_internal.h"
 
-typedef struct { int x, y, width, height; } UiBox;
 typedef struct {
-    char *id;
-    UiBox box;
-    int found, read;
+  int x, y, width, height;
+} UiBox;
+
+typedef struct {
+  char *id;
+  UiBox box;
+  int found, read;
 } UiMeasurement;
+
 typedef struct {
-    UiMeasurement *items;
-    size_t count;
-    int scroll;
+  UiMeasurement *items;
+  size_t count;
+  int scroll;
 } UiBounds;
 
 void ui_bounds_begin(UiBounds *, int scroll);

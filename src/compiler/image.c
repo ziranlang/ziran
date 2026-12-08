@@ -4,30 +4,37 @@
 #include <string.h>
 
 static void bytes(CompilerImage *out, const void *data, size_t count) {
-  if (count > SIZE_MAX - out->length)
+  if (count > SIZE_MAX - out->length) {
     zx_error("image size overflow");
+  }
   size_t length = out->length + count;
   if (length > out->capacity) {
     size_t capacity = length > SIZE_MAX / 2 ? length : length * 2;
     void *next = realloc(out->data, capacity);
-    if (!next)
+    if (!next) {
       zx_error("out of memory");
+    }
     out->data = next;
     out->capacity = capacity;
   }
-  if (count)
+  if (count) {
     memcpy(out->data + out->length, data, count);
+  }
   out->length = length;
 }
+
 static void word(CompilerImage *out, uint32_t n) {
   unsigned char value[] = {n, n >> 8, n >> 16, n >> 24};
   bytes(out, value, sizeof value);
 }
+
 static void size_word(CompilerImage *out, size_t n) {
-  if (n > UINT32_MAX)
+  if (n > UINT32_MAX) {
     zx_error("image count exceeds format limit");
+  }
   word(out, (uint32_t)n);
 }
+
 CompilerImage compiler_image(const ZxProgram *p, int native_metadata) {
   CompilerImage out = {0};
   bytes(&out, "ZX02", 4);
@@ -62,8 +69,9 @@ CompilerImage compiler_image(const ZxProgram *p, int native_metadata) {
     word(&out, f->name);
     word(&out, f->module);
     word(&out, f->arity);
-    for (uint32_t j = 0; j < f->arity; j++)
+    for (uint32_t j = 0; j < f->arity; j++) {
       word(&out, f->parameters[j]);
+    }
     word(&out, f->result);
     word(&out, f->captures);
     word(&out, f->locals);
@@ -73,14 +81,16 @@ CompilerImage compiler_image(const ZxProgram *p, int native_metadata) {
       word(&out, ZX_OP_RETURN);
       word(&out, 1);
       word(&out, 0);
-    } else
+    } else {
       for (uint32_t j = 0; j < f->length; j++) {
         const ZxInstruction *op = &f->code[j];
         word(&out, op->op);
         word(&out, op->count);
-        for (uint32_t k = 0; k < op->count; k++)
+        for (uint32_t k = 0; k < op->count; k++) {
           word(&out, op->args[k]);
+        }
       }
+    }
   }
   word(&out, p->root);
   word(&out, (uint32_t)p->entry);

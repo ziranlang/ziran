@@ -2,140 +2,183 @@
 #include <string.h>
 
 Type *check_union(Frontend *f, Type *a, Type *b) {
-  if (!a)
+  if (!a) {
     return b;
-  if (!b)
-    return a;
-  if (a->kind == ZX_OBJECT && b->kind == ZX_OBJECT) {
-    if (a->element && !b->element && !b->properties)
-      return a;
-    if (b->element && !a->element && !a->properties)
-      return b;
   }
-  if (a == b || (a->kind == b->kind && a->kind <= ZX_STRING))
+  if (!b) {
     return a;
+  }
+  if (a->kind == ZX_OBJECT && b->kind == ZX_OBJECT) {
+    if (a->element && !b->element && !b->properties) {
+      return a;
+    }
+    if (b->element && !a->element && !a->properties) {
+      return b;
+    }
+  }
+  if (a == b || (a->kind == b->kind && a->kind <= ZX_STRING)) {
+    return a;
+  }
   Type *t = frontend_primitive(f, TYPE_UNION);
   t->element = a;
   t->result = b;
   return t;
 }
+
 Type *check_without(Frontend *f, Type *t, int kind) {
-  if (!t)
+  if (!t) {
     return NULL;
-  if (t->kind == TYPE_UNION)
+  }
+  if (t->kind == TYPE_UNION) {
     return check_union(f, check_without(f, t->element, kind),
                        check_without(f, t->result, kind));
+  }
   return t->kind == kind ? NULL : t;
 }
+
 Type *check_property(Frontend *f, Type *t, const char *name) {
-  if (!t)
+  if (!t) {
     return NULL;
+  }
   if (t->kind == TYPE_UNION) {
     Type *a = check_property(f, t->element, name),
          *b = check_property(f, t->result, name);
     return a && b ? check_union(f, a, b) : NULL;
   }
-  if (t->kind == TYPE_LITERAL)
+  if (t->kind == TYPE_LITERAL) {
     return check_property(f, t->element, name);
-  if (t->kind == TYPE_ANY)
+  }
+  if (t->kind == TYPE_ANY) {
     return t;
-  for (Symbol *p = t->properties; p; p = p->next)
-    if (!strcmp(p->name, name))
-      return p->optional
-                 ? check_union(f, p->type, frontend_primitive(f, ZX_VOID))
-                 : p->type;
-  if ((t->kind == ZX_ARRAY || t->kind == ZX_STRING) && !strcmp(name, "length"))
+  }
+  for (Symbol *p = t->properties; p; p = p->next) {
+    if (!strcmp(p->name, name)) {
+      return p->optional ? check_union(f, p->type, frontend_primitive(f, ZX_VOID))
+                         : p->type;
+    }
+  }
+  if ((t->kind == ZX_ARRAY || t->kind == ZX_STRING) && !strcmp(name, "length")) {
     return frontend_primitive(f, ZX_NUMBER);
-  if (t->kind == ZX_OBJECT && t->element)
+  }
+  if (t->kind == ZX_OBJECT && t->element) {
     return t->element;
+  }
   return NULL;
 }
+
 // Contextual object fields can belong to just one union member. Ordinary
 // property access still requires the field on every possible member.
 Type *check_context_property(Frontend *f, Type *t, const char *name) {
-  if (t && t->kind == TYPE_UNION)
+  if (t && t->kind == TYPE_UNION) {
     return check_union(f, check_context_property(f, t->element, name),
                        check_context_property(f, t->result, name));
+  }
   return check_property(f, t, name);
 }
-Type *check_index(Frontend *f,Type *object,Type *key) {
-  if(key->kind==TYPE_UNION) {
-    Type *a=check_index(f,object,key->element),*b=check_index(f,object,key->result);
-    return a && b?check_union(f,a,b):NULL;
+
+Type *check_index(Frontend *f, Type *object, Type *key) {
+  if (key->kind == TYPE_UNION) {
+    Type *a = check_index(f, object, key->element),
+         *b = check_index(f, object, key->result);
+    return a && b ? check_union(f, a, b) : NULL;
   }
-  if(key->kind==TYPE_LITERAL && key->element->kind==ZX_STRING)
-    return check_property(f,object,key->name);
-  if(object->kind==TYPE_ANY) return object;
-  if(object->kind==ZX_OBJECT && object->element) return object->element;
+  if (key->kind == TYPE_LITERAL && key->element->kind == ZX_STRING) {
+    return check_property(f, object, key->name);
+  }
+  if (object->kind == TYPE_ANY) {
+    return object;
+  }
+  if (object->kind == ZX_OBJECT && object->element) {
+    return object->element;
+  }
   return NULL;
 }
+
 int check_assignable(Type *from, Type *to, unsigned depth) {
-  if (!from || !to)
+  if (!from || !to) {
     return 0;
+  }
   if (from == to || to->kind == TYPE_UNKNOWN || to->kind == TYPE_ANY ||
-      from->kind == TYPE_ANY)
+      from->kind == TYPE_ANY) {
     return 1;
-  if (depth > 64)
+  }
+  if (depth > 64) {
     return 0;
-  if (from->kind == TYPE_UNION)
+  }
+  if (from->kind == TYPE_UNION) {
     return check_assignable(from->element, to, depth + 1) &&
            check_assignable(from->result, to, depth + 1);
-  if (to->kind == TYPE_UNION)
+  }
+  if (to->kind == TYPE_UNION) {
     return check_assignable(from, to->element, depth + 1) ||
            check_assignable(from, to->result, depth + 1);
+  }
   if (from->kind == TYPE_LITERAL) {
-    if (to->kind == TYPE_LITERAL)
-      return from->element->kind == to->element->kind &&
-             !strcmp(from->name, to->name);
+    if (to->kind == TYPE_LITERAL) {
+      return from->element->kind == to->element->kind && !strcmp(from->name, to->name);
+    }
     return check_assignable(from->element, to, depth + 1);
   }
-  if (from->kind != to->kind)
+  if (from->kind != to->kind) {
     return 0;
-  if (from->kind == ZX_ARRAY)
+  }
+  if (from->kind == ZX_ARRAY) {
     return check_assignable(from->element, to->element, depth + 1);
+  }
   if (from->kind == ZX_FUNCTION) {
-    if (from->required > to->arity)
+    if (from->required > to->arity) {
       return 0;
+    }
     size_t count = from->arity < to->arity ? from->arity : to->arity;
-    for (size_t i = 0; i < count; i++)
-      if (!check_assignable(to->parameters[i], from->parameters[i], depth + 1))
+    for (size_t i = 0; i < count; i++) {
+      if (!check_assignable(to->parameters[i], from->parameters[i], depth + 1)) {
         return 0;
+      }
+    }
     return to->result->kind == ZX_VOID ||
            check_assignable(from->result, to->result, depth + 1);
   }
   if (from->kind == ZX_OBJECT) {
     for (Symbol *p = to->properties; p; p = p->next) {
       Symbol *q = from->properties;
-      for (; q; q = q->next)
-        if (!strcmp(p->name, q->name))
+      for (; q; q = q->next) {
+        if (!strcmp(p->name, q->name)) {
           break;
-      if (q && q->optional && !p->optional)
+        }
+      }
+      if (q && q->optional && !p->optional) {
         return 0;
+      }
       Type *value = q ? q->type : from->element;
       if (!value) {
-        if (!p->optional)
+        if (!p->optional) {
           return 0;
+        }
         continue;
       }
       // Optional properties accept an explicitly supplied undefined value
       // under the frontend's strict (non-exact-optional) TypeScript rules.
-      Type absent = {.kind = ZX_VOID}, optional = {
-          .kind = TYPE_UNION, .element = p->type, .result = &absent};
-      if (!check_assignable(value, p->optional ? &optional : p->type, depth + 1))
+      Type absent = {.kind = ZX_VOID},
+           optional = {.kind = TYPE_UNION, .element = p->type, .result = &absent};
+      if (!check_assignable(value, p->optional ? &optional : p->type, depth + 1)) {
         return 0;
+      }
     }
     if (to->element) {
       // Interfaces can gain fields through declaration merging; unlike object
       // literals, their named fields do not imply a string index signature.
       if (!from->element && from->syntax && from->syntax->kind == N_INTERFACE &&
-          to->element->kind != TYPE_ANY)
+          to->element->kind != TYPE_ANY) {
         return 0;
-      if (from->element &&
-          !check_assignable(from->element, to->element, depth + 1))
+      }
+      if (from->element && !check_assignable(from->element, to->element, depth + 1)) {
         return 0;
-      for (Symbol *p = from->properties; p; p = p->next)
-        if (!check_assignable(p->type, to->element, depth + 1))
+      }
+      for (Symbol *p = from->properties; p; p = p->next) {
+        if (!check_assignable(p->type, to->element, depth + 1)) {
           return 0;
+        }
+      }
     }
   }
   return 1;

@@ -15,29 +15,41 @@ typedef unsigned int u32;
 #define CSS_MAX_MATCH 512
 #define CSS_MAX_COMPOUND 32
 #define CSS_MAX_POOL (256 * 1024)
-typedef struct {char text[256];int child;} Compound;
-typedef struct {char name[64],value[512];int important;} CssDeclaration;
+
+typedef struct {
+  char text[256];
+  int child;
+} Compound;
+
+typedef struct {
+  char name[64], value[512];
+  int important;
+} CssDeclaration;
 
 static inline char *trim(char *s) {
-    char *e;
+  char *e;
 
-    while (isspace((unsigned char)*s)) s++;
-    e = s + strlen(s);
-    while (e > s && isspace((unsigned char)e[-1])) e--;
-    *e = 0;
-    return s;
+  while (isspace((unsigned char)*s)) {
+    s++;
+  }
+  e = s + strlen(s);
+  while (e > s && isspace((unsigned char)e[-1])) {
+    e--;
+  }
+  *e = 0;
+  return s;
 }
 
-unsigned css_pseudo(const char *,size_t);
-int css_match(const char *,const CssNode *,int *);
-int css_declaration(const char **,CssDeclaration *);
-void css_declarations(const char *,Style *,const char *,int important);
+unsigned css_pseudo(const char *, size_t);
+int css_match(const char *, const CssNode *, int *);
+int css_declaration(const char **, CssDeclaration *);
+void css_declarations(const char *, Style *, const char *, int important);
 void css_variables_reset(void);
-void css_variable(const char *,const char *);
+void css_variable(const char *, const char *);
 void css_cache_clear(void);
-int css_text_property(const char *,const char *,Style *);
-int css_shadows(const char *,BoxShadows *);
-int css_media_matches(const char *,int,int);
-int css_cache_get(const CssNode *,Style *);
+int css_text_property(const char *, const char *, Style *);
+int css_shadows(const char *, BoxShadows *);
+int css_media_matches(const char *, int, int);
+int css_cache_get(const CssNode *, Style *);
 void css_cache_put(const Style *);
 #endif

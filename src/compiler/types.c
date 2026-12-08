@@ -7,34 +7,41 @@ Type *frontend_primitive(Frontend *f, int kind) {
   t->kind = kind;
   return t;
 }
+
 int frontend_kind(Type *t) {
-  if (!t)
+  if (!t) {
     return TYPE_UNKNOWN;
-  if (t->kind == TYPE_ELEMENT)
+  }
+  if (t->kind == TYPE_ELEMENT) {
     return ZX_OBJECT;
+  }
   if (t->kind == TYPE_UNION) {
     int a = frontend_kind(t->element), b = frontend_kind(t->result);
     return a == b ? a : TYPE_UNKNOWN;
   }
-  if (t->kind == TYPE_LITERAL)
+  if (t->kind == TYPE_LITERAL) {
     return t->element->kind;
+  }
   return t->kind > ZX_NULL ? TYPE_UNKNOWN : t->kind;
 }
+
 static Type *array(Frontend *f, Type *element) {
   Type *t = frontend_primitive(f, ZX_ARRAY);
   t->element = element;
   return t;
 }
+
 Type *frontend_element(Frontend *f, Type *t) {
-  if (!t)
+  if (!t) {
     return NULL;
+  }
   if (t->kind == TYPE_UNION) {
-    Type *a = frontend_element(f, t->element),
-         *b = frontend_element(f, t->result);
+    Type *a = frontend_element(f, t->element), *b = frontend_element(f, t->result);
     return a && b ? frontend_union(f, a, b) : NULL;
   }
   return t->kind == ZX_ARRAY ? t->element : NULL;
 }
+
 static Symbol *property(Frontend *f, Type *object, const char *name, Type *type,
                         int optional) {
   Symbol *s = source_alloc(&f->arena, sizeof *s);
@@ -45,86 +52,109 @@ static Symbol *property(Frontend *f, Type *object, const char *name, Type *type,
   object->properties = s;
   return s;
 }
+
 static Type *core_type(Frontend *f, const char *name, Type *argument) {
-  if (!strcmp(name, "Element"))
+  if (!strcmp(name, "Element")) {
     return frontend_primitive(f, TYPE_ELEMENT);
+  }
   Type *t = frontend_primitive(f, ZX_OBJECT);
-  if (!strcmp(name, "Signal"))
-    property(f, t, "value",
-             argument ? argument : frontend_primitive(f, TYPE_UNKNOWN), 0);
-  else if (!strcmp(name, "Resource")) {
+  if (!strcmp(name, "Signal")) {
+    property(f, t, "value", argument ? argument : frontend_primitive(f, TYPE_UNKNOWN),
+             0);
+  } else if (!strcmp(name, "Resource")) {
     property(f, t, "__ziranResource", frontend_primitive(f, ZX_NUMBER), 0);
     property(f, t, "mime", frontend_primitive(f, ZX_STRING), 0);
   } else {
-    static const char *numbers[] = {"clientX", "clientY", "button", "detail",
-                                    NULL};
+    static const char *numbers[] = {"clientX", "clientY", "button", "detail", NULL};
     static const char *booleans[] = {"shiftKey", "ctrlKey", "altKey", NULL};
-    int numeric_count=!strcmp(name,"KeyEvent")?0:!strcmp(name,"WheelEvent")?2:4;
-    for (int i = 0; i<numeric_count; i++)
+    int numeric_count = !strcmp(name, "KeyEvent")     ? 0
+                        : !strcmp(name, "WheelEvent") ? 2
+                                                      : 4;
+    for (int i = 0; i < numeric_count; i++) {
       property(f, t, numbers[i], frontend_primitive(f, ZX_NUMBER), 0);
-    for (int i = 0; booleans[i]; i++)
-      property(f, t, booleans[i], frontend_primitive(f, ZX_BOOLEAN), 0);
-    if (!strcmp(name,"WheelEvent")) {
-      const char *deltas[]={"deltaX","deltaY","deltaZ","deltaMode"};
-      for(int i=0;i<4;i++) property(f,t,deltas[i],frontend_primitive(f,ZX_NUMBER),0);
     }
-    if (!strcmp(name, "PointerEvent"))
-      property(f,t,"pointerType",frontend_primitive(f,ZX_STRING),0);
-    if (!strcmp(name, "KeyEvent"))
+    for (int i = 0; booleans[i]; i++) {
+      property(f, t, booleans[i], frontend_primitive(f, ZX_BOOLEAN), 0);
+    }
+    if (!strcmp(name, "WheelEvent")) {
+      const char *deltas[] = {"deltaX", "deltaY", "deltaZ", "deltaMode"};
+      for (int i = 0; i < 4; i++) {
+        property(f, t, deltas[i], frontend_primitive(f, ZX_NUMBER), 0);
+      }
+    }
+    if (!strcmp(name, "PointerEvent")) {
+      property(f, t, "pointerType", frontend_primitive(f, ZX_STRING), 0);
+    }
+    if (!strcmp(name, "KeyEvent")) {
       property(f, t, "key", frontend_primitive(f, ZX_STRING), 0);
+    }
   }
   return t;
 }
+
 Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
-  if (!n)
+  if (!n) {
     return frontend_primitive(f, TYPE_UNKNOWN);
-  if (n->type)
+  }
+  if (n->type) {
     return n->type;
+  }
   Type *t = NULL;
   switch (n->kind) {
   case N_TYPE_NAME: {
     const char *name = n->text;
-    static const char *const primitives[] = {"void", "number", "boolean",
-                                             "string", NULL};
-    for (int i = 0; primitives[i]; i++)
-      if (!strcmp(name, primitives[i]))
+    static const char *const primitives[] = {"void", "number", "boolean", "string",
+                                             NULL};
+    for (int i = 0; primitives[i]; i++) {
+      if (!strcmp(name, primitives[i])) {
         return n->type = frontend_primitive(f, i);
-    if (!strcmp(name, "undefined") || !strcmp(name, "never"))
+      }
+    }
+    if (!strcmp(name, "undefined") || !strcmp(name, "never")) {
       return n->type = frontend_primitive(f, ZX_VOID);
-    if (!strcmp(name, "null"))
+    }
+    if (!strcmp(name, "null")) {
       return n->type = frontend_primitive(f, ZX_NULL);
-    if (!strcmp(name, "any"))
+    }
+    if (!strcmp(name, "any")) {
       return n->type = frontend_primitive(f, TYPE_ANY);
-    if (!strcmp(name, "unknown") || !strcmp(name, "const"))
+    }
+    if (!strcmp(name, "unknown") || !strcmp(name, "const")) {
       return n->type = frontend_primitive(f, TYPE_UNKNOWN);
-    if (!strcmp(name, "Array") || !strcmp(name, "ReadonlyArray"))
+    }
+    if (!strcmp(name, "Array") || !strcmp(name, "ReadonlyArray")) {
       return n->type = array(f, frontend_type(f, scope, n->items));
+    }
     if (!strcmp(name, "Record")) {
       t = frontend_primitive(f, ZX_OBJECT);
       t->element = frontend_type(f, scope, n->items ? n->items->next : NULL);
       return n->type = t;
     }
     Symbol *s = frontend_resolve(frontend_find(scope, name, 1));
-    if (!s)
+    if (!s) {
       source_error(n->source, n->start, "unknown type %s", name);
-    if (!s->declaration->annotation)
-      return n->type =
-                 core_type(f, s->name,
-                           n->items ? frontend_type(f, scope, n->items) : NULL);
+    }
+    if (!s->declaration->annotation) {
+      return n->type = core_type(f, s->name,
+                                 n->items ? frontend_type(f, scope, n->items) : NULL);
+    }
     return n->type = frontend_symbol_type(f, s);
   }
   case N_TYPE_INDEX:
-    t = frontend_indexed(f, frontend_type(f, scope, n->a), frontend_type(f, scope, n->b));
-    if (!t) source_error(n->source, n->start,
-        n->b->kind == N_TYPE_LITERAL ? "TS2339: indexed property does not exist"
-                                    : "TS2536: type cannot be used to index this object");
+    t = frontend_indexed(f, frontend_type(f, scope, n->a),
+                         frontend_type(f, scope, n->b));
+    if (!t) {
+      source_error(n->source, n->start,
+                   n->b->kind == N_TYPE_LITERAL
+                       ? "TS2339: indexed property does not exist"
+                       : "TS2536: type cannot be used to index this object");
+    }
     break;
   case N_TYPE_ARRAY:
     t = array(f, frontend_type(f, scope, n->a));
     break;
   case N_TYPE_UNION:
-    t = frontend_union(f, frontend_type(f, scope, n->a),
-                   frontend_type(f, scope, n->b));
+    t = frontend_union(f, frontend_type(f, scope, n->a), frontend_type(f, scope, n->b));
     break;
   case N_TYPE_LITERAL:
     t = frontend_primitive(f, TYPE_LITERAL);
@@ -149,25 +179,29 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
     n->type = t;
     for (Node *prop = n->items; prop; prop = prop->next) {
       Type *pt = frontend_type(f, scope, prop->annotation);
-      if (!strcmp(prop->text, "[]"))
+      if (!strcmp(prop->text, "[]")) {
         t->element = pt;
-      else
+      } else {
         property(f, t, prop->text, pt, !!(prop->flags & F_OPTIONAL));
+      }
     }
     break;
   case N_TYPE_FUNCTION: {
     t = frontend_primitive(f, ZX_FUNCTION);
     n->type = t;
-    for (Node *p = n->items; p; p = p->next)
+    for (Node *p = n->items; p; p = p->next) {
       t->arity++;
+    }
     t->parameters = source_alloc(&f->arena, t->arity * sizeof *t->parameters);
     size_t i = 0;
     for (Node *p = n->items; p; p = p->next) {
       Type *pt = frontend_type(f, scope, p->annotation);
-      if (p->flags & F_OPTIONAL)
+      if (p->flags & F_OPTIONAL) {
         pt = frontend_union(f, pt, frontend_primitive(f, ZX_VOID));
-      if (!(p->flags & F_OPTIONAL))
+      }
+      if (!(p->flags & F_OPTIONAL)) {
         t->required = i + 1;
+      }
       t->parameters[i++] = pt;
     }
     t->result = frontend_type(f, scope, n->a);
@@ -178,76 +212,97 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
   }
   return n->type = t;
 }
+
 static Type *get_property(Frontend *f, Type *t, const char *name) {
-  if (!t)
+  if (!t) {
     return frontend_primitive(f, TYPE_UNKNOWN);
-  if (t->kind == TYPE_UNION)
+  }
+  if (t->kind == TYPE_UNION) {
     return frontend_union(f, get_property(f, t->element, name),
-                      get_property(f, t->result, name));
-  if (t->kind == TYPE_LITERAL)
+                          get_property(f, t->result, name));
+  }
+  if (t->kind == TYPE_LITERAL) {
     t = t->element;
-  for (Symbol *s = t->properties; s; s = s->next)
-    if (!strcmp(s->name, name))
+  }
+  for (Symbol *s = t->properties; s; s = s->next) {
+    if (!strcmp(s->name, name)) {
       return s->type;
-  if ((t->kind == ZX_STRING || t->kind == ZX_ARRAY) && !strcmp(name, "length"))
+    }
+  }
+  if ((t->kind == ZX_STRING || t->kind == ZX_ARRAY) && !strcmp(name, "length")) {
     return frontend_primitive(f, ZX_NUMBER);
-  if (t->element && t->kind == ZX_OBJECT)
+  }
+  if (t->element && t->kind == ZX_OBJECT) {
     return t->element;
+  }
   return frontend_primitive(f, TYPE_UNKNOWN);
 }
-static Type *pattern_type(Frontend *f, Node *pattern, const char *name,
-                          Type *value) {
-  if (pattern->kind == N_NAME)
+
+static Type *pattern_type(Frontend *f, Node *pattern, const char *name, Type *value) {
+  if (pattern->kind == N_NAME) {
     return !strcmp(pattern->text, name) ? value : NULL;
+  }
   size_t i = 0;
-  for (Node *b = pattern->items; b; b = b->next, i++)
+  for (Node *b = pattern->items; b; b = b->next, i++) {
     if (b->kind != N_EMPTY) {
       Type *part = pattern->kind == N_ARRAY ? frontend_element(f, value)
                                             : get_property(f, value, b->text);
-      if (!part)
+      if (!part) {
         part = frontend_primitive(f, TYPE_UNKNOWN);
+      }
       Type *result = pattern_type(f, b->a, name, part);
-      if (result)
+      if (result) {
         return result;
+      }
     }
+  }
   return NULL;
 }
+
 static Type *infer_returns(Frontend *f, Scope *scope, Node *n) {
-  if (!n || n->kind == N_FUNCTION)
+  if (!n || n->kind == N_FUNCTION) {
     return NULL;
-  if (n->kind == N_RETURN)
+  }
+  if (n->kind == N_RETURN) {
     return frontend_infer(f, scope, n->a);
+  }
   Type *result = NULL;
   Node *children[] = {n->a, n->b, n->c, n->d};
   for (size_t i = 0; i < 4; i++) {
     Type *t = infer_returns(f, scope, children[i]);
-    if (t)
+    if (t) {
       result = result ? frontend_union(f, result, t) : t;
+    }
   }
   for (Node *item = n->items; item; item = item->next) {
     Type *t = infer_returns(f, scope, item);
-    if (t)
+    if (t) {
       result = result ? frontend_union(f, result, t) : t;
+    }
   }
   return result;
 }
+
 static Type *function_type(Frontend *f, Node *n) {
-  if (n->type)
+  if (n->type) {
     return n->type;
+  }
   Type *t = frontend_primitive(f, ZX_FUNCTION);
   n->type = t;
-  for (Node *p = n->items; p; p = p->next)
+  for (Node *p = n->items; p; p = p->next) {
     t->arity++;
+  }
   t->parameters = source_alloc(&f->arena, t->arity * sizeof *t->parameters);
   size_t i = 0;
   for (Node *p = n->items; p; p = p->next) {
     Type *pt = p->annotation ? frontend_type(f, n->scope, p->annotation)
                : p->b        ? frontend_infer(f, n->scope, p->b)
                              : frontend_primitive(f, TYPE_UNKNOWN);
-    if (!(p->flags & F_OPTIONAL))
+    if (!(p->flags & F_OPTIONAL)) {
       t->required = i + 1;
-    else
+    } else {
       pt = frontend_union(f, pt, frontend_primitive(f, ZX_VOID));
+    }
     t->parameters[i++] = pt;
     p->type = pt;
   }
@@ -260,55 +315,66 @@ static Type *function_type(Frontend *f, Node *n) {
   }
   return t;
 }
+
 Type *frontend_symbol_type(Frontend *f, Symbol *s) {
   s = frontend_resolve(s);
-  if (!s)
+  if (!s) {
     return frontend_primitive(f, TYPE_UNKNOWN);
-  if (s->type)
+  }
+  if (s->type) {
     return s->type;
-  if (s->checking)
+  }
+  if (s->checking) {
     return frontend_primitive(f, TYPE_UNKNOWN);
+  }
   s->checking = 1;
   Node *n = s->declaration;
   Type *t = NULL;
   if (s->is_type) {
-    if (!n->annotation)
+    if (!n->annotation) {
       t = core_type(f, s->name, NULL);
-    else {
+    } else {
       t = frontend_type(f, s->scope, n->annotation);
-      if (n->kind == N_INTERFACE) t->syntax = n;
+      if (n->kind == N_INTERFACE) {
+        t->syntax = n;
+      }
       if (n->a) {
         Type *base = frontend_type(f, s->scope, n->a);
-        for (Symbol *p = base->properties; p; p = p->next)
+        for (Symbol *p = base->properties; p; p = p->next) {
           property(f, t, p->name, p->type, p->optional);
+        }
       }
     }
-  } else if (n->kind == N_FUNCTION)
+  } else if (n->kind == N_FUNCTION) {
     t = function_type(f, n);
-  else if (n->kind == N_BIND || n->kind == N_PARAM) {
-    Type *whole =
-        n->annotation
-            ? frontend_type(f, n->scope ? n->scope : s->scope, n->annotation)
-        : n->b    ? frontend_infer(f, s->scope, n->b)
-        : n->type ? n->type
-                  : frontend_primitive(f, TYPE_UNKNOWN);
+  } else if (n->kind == N_BIND || n->kind == N_PARAM) {
+    Type *whole = n->annotation
+                      ? frontend_type(f, n->scope ? n->scope : s->scope, n->annotation)
+                  : n->b    ? frontend_infer(f, s->scope, n->b)
+                  : n->type ? n->type
+                            : frontend_primitive(f, TYPE_UNKNOWN);
     t = n->a ? pattern_type(f, n->a, s->name, whole) : whole;
-  } else if (n->kind == N_EXPORT)
+  } else if (n->kind == N_EXPORT) {
     t = frontend_infer(f, s->scope, n->a);
-  else if (n->annotation)
+  } else if (n->annotation) {
     t = frontend_type(f, s->scope, n->annotation);
-  if (!t)
+  }
+  if (!t) {
     t = frontend_primitive(f, TYPE_UNKNOWN);
+  }
   s->type = t;
   s->checking = 0;
   return t;
 }
+
 static Type *object_fields(Frontend *f, const char *const *names, int kind) {
   Type *t = frontend_primitive(f, ZX_OBJECT);
-  for (size_t i = 0; names[i]; i++)
+  for (size_t i = 0; names[i]; i++) {
     property(f, t, names[i], frontend_primitive(f, kind), 0);
+  }
   return t;
 }
+
 static Type *builtin_result(Frontend *f, int id, Node *args, Scope *scope) {
   switch (id) {
   case 0:
@@ -364,7 +430,7 @@ static Type *builtin_result(Frontend *f, int id, Node *args, Scope *scope) {
   case 28: {
     static const char *names[] = {"x", "y", "width", "height", NULL};
     return frontend_union(f, object_fields(f, names, ZX_NUMBER),
-                      frontend_primitive(f, ZX_VOID));
+                          frontend_primitive(f, ZX_VOID));
   }
   case ZX_BUILTIN_COUNT: {
     Type *t = frontend_primitive(f, ZX_FUNCTION);
@@ -372,56 +438,75 @@ static Type *builtin_result(Frontend *f, int id, Node *args, Scope *scope) {
     t->parameters = source_alloc(&f->arena, sizeof *t->parameters);
     t->parameters[0] = frontend_primitive(f, ZX_STRING);
     t->result = frontend_union(f, frontend_primitive(f, ZX_STRING),
-                           frontend_primitive(f, ZX_VOID));
+                               frontend_primitive(f, ZX_VOID));
     return t;
   }
   default:
     return frontend_primitive(f, TYPE_UNKNOWN);
   }
 }
+
 int frontend_builtin(Node *n) {
-  if (!n)
+  if (!n) {
     return -1;
+  }
   if (n->kind == N_NAME) {
     Symbol *s = frontend_resolve(n->symbol);
     return s && s->builtin >= 0 ? s->builtin : -1;
   }
   if (n->kind == N_GET && n->a->kind == N_NAME) {
     Symbol *s = frontend_resolve(n->a->symbol);
-    if (!s || (s->builtin != -2 && s->builtin != 2))
+    if (!s || (s->builtin != -2 && s->builtin != 2)) {
       return -1;
+    }
+
     static const struct {
       const char *object, *name;
       int id;
-    } methods[] = {{"Math", "floor", 5},          {"Math", "ceil", 6},
-                   {"Math", "sin", ZX_BUILTIN_SIN}, {"Math", "cos", ZX_BUILTIN_COS},
-                   {"Math", "trunc", 7},          {"Math", "abs", 8},
-                   {"Math", "sqrt", 9},           {"Math", "min", 10},
-                   {"Math", "max", 11},           {"JSON", "parse", 15},
-                   {"JSON", "stringify", 16},     {"Date", "now", 18},
-                   {"Array", "isArray", 20},      {"Object", "keys", 21},
+    } methods[] = {{"Math", "floor", 5},
+                   {"Math", "ceil", 6},
+                   {"Math", "sin", ZX_BUILTIN_SIN},
+                   {"Math", "cos", ZX_BUILTIN_COS},
+                   {"Math", "trunc", 7},
+                   {"Math", "abs", 8},
+                   {"Math", "sqrt", 9},
+                   {"Math", "min", 10},
+                   {"Math", "max", 11},
+                   {"JSON", "parse", 15},
+                   {"JSON", "stringify", 16},
+                   {"Date", "now", 18},
+                   {"Array", "isArray", 20},
+                   {"Object", "keys", 21},
                    {"String", "fromCharCode", 22}};
-    for (size_t i = 0; i < sizeof methods / sizeof *methods; i++)
-      if (!strcmp(s->name, methods[i].object) &&
-          !strcmp(n->text, methods[i].name))
+
+    for (size_t i = 0; i < sizeof methods / sizeof *methods; i++) {
+      if (!strcmp(s->name, methods[i].object) && !strcmp(n->text, methods[i].name)) {
         return methods[i].id;
+      }
+    }
   }
   return -1;
 }
-Type *frontend_builtin_function(Frontend *f,Node *n) {
-  int id=frontend_builtin(n);
-  if(!((id>=5 && id<=9) || id==ZX_BUILTIN_SIN || id==ZX_BUILTIN_COS)) return NULL;
-  Type *t=frontend_primitive(f,ZX_FUNCTION);
-  t->required=t->arity=1;
-  t->parameters=source_alloc(&f->arena,sizeof *t->parameters);
-  t->parameters[0]=t->result=frontend_primitive(f,ZX_NUMBER);
+
+Type *frontend_builtin_function(Frontend *f, Node *n) {
+  int id = frontend_builtin(n);
+  if (!((id >= 5 && id <= 9) || id == ZX_BUILTIN_SIN || id == ZX_BUILTIN_COS)) {
+    return NULL;
+  }
+  Type *t = frontend_primitive(f, ZX_FUNCTION);
+  t->required = t->arity = 1;
+  t->parameters = source_alloc(&f->arena, sizeof *t->parameters);
+  t->parameters[0] = t->result = frontend_primitive(f, ZX_NUMBER);
   return t;
 }
+
 Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
-  if (!n)
+  if (!n) {
     return frontend_primitive(f, ZX_VOID);
-  if (n->type)
+  }
+  if (n->type) {
     return n->type;
+  }
   scope = n->scope ? n->scope : scope;
   Type *t = NULL;
   switch (n->kind) {
@@ -441,60 +526,67 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
     t = frontend_primitive(f, ZX_VOID);
     break;
   case N_NAME: {
-    Symbol *s = frontend_resolve(n->symbol ? n->symbol
-                                           : frontend_find(scope, n->text, 0));
+    Symbol *s =
+        frontend_resolve(n->symbol ? n->symbol : frontend_find(scope, n->text, 0));
     n->symbol = s;
-    if (!s)
+    if (!s) {
       source_error(n->source, n->start, "unknown binding %s", n->text);
+    }
     if (s->builtin >= 0) {
       t = frontend_primitive(f, ZX_FUNCTION);
       t->result = builtin_result(f, s->builtin, NULL, scope);
-    } else if (s->builtin == -3)
+    } else if (s->builtin == -3) {
       t = frontend_primitive(f, ZX_NUMBER);
-    else
+    } else {
       t = frontend_symbol_type(f, s);
+    }
     break;
   }
   case N_NON_NULL:
     return frontend_infer(f, scope, n->a);
   case N_CAST:
     t = frontend_type(f, scope, n->annotation);
-    if (t->kind == TYPE_UNKNOWN)
+    if (t->kind == TYPE_UNKNOWN) {
       t = frontend_infer(f, scope, n->a);
+    }
     break;
   case N_FUNCTION:
     return function_type(f, n);
   case N_ARRAY: {
     Type *element = n->items ? frontend_infer(f, scope, n->items)
                              : frontend_primitive(f, TYPE_UNKNOWN);
-    for (Node *item = n->items ? n->items->next : NULL; item; item = item->next)
-      if (frontend_kind(element) !=
-          frontend_kind(frontend_infer(f, scope, item)))
+    for (Node *item = n->items ? n->items->next : NULL; item; item = item->next) {
+      if (frontend_kind(element) != frontend_kind(frontend_infer(f, scope, item))) {
         element = frontend_union(f, element, frontend_infer(f, scope, item));
+      }
+    }
     t = array(f, element);
     break;
   }
   case N_OBJECT:
     t = frontend_primitive(f, ZX_OBJECT);
     n->type = t;
-    for (Node *p = n->items; p; p = p->next)
+    for (Node *p = n->items; p; p = p->next) {
       property(f, t, p->text, frontend_infer(f, scope, p->a), 0);
+    }
     break;
   case N_GET:
-    t = frontend_builtin_function(f,n);
-    if(!t) t = get_property(f, frontend_infer(f, scope, n->a), n->text);
+    t = frontend_builtin_function(f, n);
+    if (!t) {
+      t = get_property(f, frontend_infer(f, scope, n->a), n->text);
+    }
     break;
   case N_INDEX: {
     Type *object = frontend_infer(f, scope, n->a);
-    if (n->b->kind == N_STRING)
+    if (n->b->kind == N_STRING) {
       t = get_property(f, object, n->b->text);
-    else if (object->kind == ZX_STRING)
+    } else if (object->kind == ZX_STRING) {
       t = frontend_primitive(f, ZX_STRING);
-    else if (frontend_kind(object) == ZX_ARRAY)
+    } else if (frontend_kind(object) == ZX_ARRAY) {
       t = frontend_element(f, object);
-    else
-      t = object->element ? object->element
-                          : frontend_primitive(f, TYPE_UNKNOWN);
+    } else {
+      t = object->element ? object->element : frontend_primitive(f, TYPE_UNKNOWN);
+    }
     break;
   }
   case N_CALL: {
@@ -503,10 +595,12 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
       t = builtin_result(f, id, n->items, scope);
       if (n->a->annotation) {
         Type *argument = frontend_type(f, scope, n->a->annotation);
-        if (id == 1)
+        if (id == 1) {
           t = core_type(f, "Signal", argument);
-        if (id == 12)
+        }
+        if (id == 12) {
           t = argument;
+        }
       }
       break;
     }
@@ -519,51 +613,52 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
           if (n->items && n->items->kind == N_FUNCTION && n->items->items) {
             n->items->items->type = frontend_element(f, receiver);
             Symbol *s = n->items->items->a->symbol;
-            if (s)
+            if (s) {
               s->type = frontend_element(f, receiver);
+            }
           }
           t = array(f, fn->result);
-        } else if (!strcmp(method, "push"))
+        } else if (!strcmp(method, "push")) {
           t = frontend_primitive(f, ZX_NUMBER);
-        else
-          source_error(n->source, n->start, "unsupported array method %s",
-                       method);
+        } else {
+          source_error(n->source, n->start, "unsupported array method %s", method);
+        }
         break;
       }
       if (receiver->kind == ZX_STRING || receiver->kind == ZX_NUMBER) {
         if (!strcmp(method, "toString") || !strcmp(method, "slice") ||
-            !strcmp(method, "charAt"))
+            !strcmp(method, "charAt")) {
           t = frontend_primitive(f, ZX_STRING);
-        else if (!strcmp(method, "charCodeAt") || !strcmp(method, "indexOf"))
+        } else if (!strcmp(method, "charCodeAt") || !strcmp(method, "indexOf")) {
           t = frontend_primitive(f, ZX_NUMBER);
-        else if (!strcmp(method, "includes"))
+        } else if (!strcmp(method, "includes")) {
           t = frontend_primitive(f, ZX_BOOLEAN);
-        else
+        } else {
           source_error(n->source, n->start, "unsupported method %s", method);
+        }
         break;
       }
     }
     Type *fn = frontend_infer(f, scope, n->a);
-    t = fn->kind == ZX_FUNCTION ? fn->result
-                                : frontend_primitive(f, TYPE_UNKNOWN);
+    t = fn->kind == ZX_FUNCTION ? fn->result : frontend_primitive(f, TYPE_UNKNOWN);
     break;
   }
   case N_BINARY: {
-    Type *a = frontend_infer(f, scope, n->a),
-         *b = frontend_infer(f, scope, n->b);
+    Type *a = frontend_infer(f, scope, n->a), *b = frontend_infer(f, scope, n->b);
     const char *op = n->text;
     if (!strcmp(op, "===") || !strcmp(op, "!==") || !strcmp(op, "<") ||
-        !strcmp(op, ">") || !strcmp(op, "<=") || !strcmp(op, ">="))
+        !strcmp(op, ">") || !strcmp(op, "<=") || !strcmp(op, ">=")) {
       t = frontend_primitive(f, ZX_BOOLEAN);
-    else if (!strcmp(op, "&&") || !strcmp(op, "||") || !strcmp(op, "??"))
+    } else if (!strcmp(op, "&&") || !strcmp(op, "||") || !strcmp(op, "??")) {
       t = frontend_logical(f, a, b, op);
-    else if (!strcmp(op, "="))
+    } else if (!strcmp(op, "=")) {
       t = b;
-    else if ((!strcmp(op, "+") || !strcmp(op, "+=")) &&
-             (frontend_kind(a) == ZX_STRING || frontend_kind(b) == ZX_STRING))
+    } else if ((!strcmp(op, "+") || !strcmp(op, "+=")) &&
+               (frontend_kind(a) == ZX_STRING || frontend_kind(b) == ZX_STRING)) {
       t = frontend_primitive(f, ZX_STRING);
-    else
+    } else {
       t = frontend_primitive(f, ZX_NUMBER);
+    }
     break;
   }
   case N_UNARY:
@@ -574,7 +669,7 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
     break;
   case N_CONDITIONAL:
     t = frontend_union(f, frontend_infer(f, scope, n->b),
-                   frontend_infer(f, scope, n->c));
+                       frontend_infer(f, scope, n->c));
     break;
   case N_JSX:
     t = frontend_primitive(f, TYPE_ELEMENT);

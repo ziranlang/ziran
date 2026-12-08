@@ -1,10 +1,12 @@
 #ifndef ZIRAN_PARSER_H
 #define ZIRAN_PARSER_H
 #include "source.h"
+
 typedef struct {
   Lexer lex;
   unsigned depth;
 } Parser;
+
 Node *parse_expression(Parser *, int);
 Node *parse_statement(Parser *);
 Node *parse_type(Parser *);

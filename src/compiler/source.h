@@ -11,31 +11,38 @@ typedef struct Scope Scope;
 typedef struct SourceModule SourceModule;
 typedef struct Frontend Frontend;
 typedef struct Allocation Allocation;
+
 typedef struct {
   Allocation *allocations;
 } Arena;
+
 void *source_alloc(Arena *, size_t);
 char *source_text(Arena *, const char *, size_t);
 void source_free(Arena *);
+
 struct Source {
   const char *path, *text;
   size_t length;
   Arena *arena;
 };
+
 _Noreturn void source_error(Source *, size_t, const char *, ...);
 
 enum { TOK_END = 256, TOK_NAME, TOK_NUMBER, TOK_STRING, TOK_OPERATOR };
+
 typedef struct {
   int kind;
   const char *text;
   double number;
   size_t start, end, text_length;
 } Token;
+
 typedef struct {
   Source *source;
   size_t at;
   Token token;
 } Lexer;
+
 void lex_next(Lexer *);
 char *source_unescape(Source *, size_t, size_t, size_t *);
 int token_is(Lexer *, const char *);
@@ -89,6 +96,7 @@ enum {
   N_TYPE_TUPLE,
   N_TYPE_INDEX
 };
+
 enum {
   F_EXPORT = 1,
   F_DEFAULT = 2,
@@ -99,6 +107,7 @@ enum {
   F_THUNK = 64,
   F_CHECKED = 128
 };
+
 /* Lists use next. a/b/c/d are kind-specific children; items is an owned list.
  * Bind/param: a=pattern,b=initializer,annotation=type. Function: items=params,
  * a=body,annotation=result. For: a=init,b=test,c=step,d=body. */
@@ -113,13 +122,16 @@ struct Node {
   Scope *scope;
   Source *source;
 };
+
 Node *source_node(Source *, int, size_t);
 Node *source_parse(Source *);
+
 struct Scope {
   Scope *parent;
   Symbol *symbols;
   Node *owner;
 };
+
 struct Symbol {
   const char *name;
   Node *declaration;
@@ -129,6 +141,7 @@ struct Symbol {
   SourceModule *module;
   int slot, builtin, is_type, checking, optional;
 };
+
 enum {
   TYPE_ANY = 254,
   TYPE_UNKNOWN = 255,
@@ -137,6 +150,7 @@ enum {
   TYPE_LITERAL,
   TYPE_ELEMENT
 };
+
 struct Type {
   int kind, optional;
   const char *name;
@@ -148,6 +162,7 @@ struct Type {
   Scope *scope;
   int resolving;
 };
+
 struct SourceModule {
   Scope *type_exports;
   Source source;
@@ -158,11 +173,13 @@ struct SourceModule {
   SourceModule *next;
 };
 typedef struct SourceAsset SourceAsset;
+
 struct SourceAsset {
   const char *path;
   uint32_t index;
   SourceAsset *next;
 };
+
 struct Frontend {
   Arena arena;
   ZxRuntime *runtime;
@@ -172,5 +189,6 @@ struct Frontend {
   uint32_t *string_table;
   size_t string_capacity;
 };
+
 void compiler_source(ZxRuntime *, const char *);
 #endif

@@ -9,28 +9,38 @@ static char *jsx_text(Source *s, size_t from, size_t to) {
   int lines = 0;
   while (at < to) {
     size_t start = at;
-    while (at < to && s->text[at] != '\n')
+    while (at < to && s->text[at] != '\n') {
       at++;
-    size_t end = at;
-    if (lines)
-      while (start < end && isspace((unsigned char)s->text[start]))
-        start++;
-    if (at < to)
-      while (end > start && isspace((unsigned char)s->text[end - 1]))
-        end--;
-    if (end > start) {
-      if (n && lines)
-        out[n++] = ' ';
-      for (size_t j = start; j < end; j++)
-        if (s->text[j] != '\r')
-          out[n++] = s->text[j];
     }
-    if (at < to)
+    size_t end = at;
+    if (lines) {
+      while (start < end && isspace((unsigned char)s->text[start])) {
+        start++;
+      }
+    }
+    if (at < to) {
+      while (end > start && isspace((unsigned char)s->text[end - 1])) {
+        end--;
+      }
+    }
+    if (end > start) {
+      if (n && lines) {
+        out[n++] = ' ';
+      }
+      for (size_t j = start; j < end; j++) {
+        if (s->text[j] != '\r') {
+          out[n++] = s->text[j];
+        }
+      }
+    }
+    if (at < to) {
       at++;
+    }
     lines++;
   }
   return out;
 }
+
 static const char *attribute_name(Parser *p) {
   const char *name = parse_name(p);
   while (token_take(&p->lex, "-")) {
@@ -44,6 +54,7 @@ static const char *attribute_name(Parser *p) {
   }
   return name;
 }
+
 Node *parse_jsx(Parser *p) {
   Lexer *l = &p->lex;
   Source *s = l->source;
@@ -52,10 +63,12 @@ Node *parse_jsx(Parser *p) {
   n->text = parse_name(p);
   Node *tail = NULL;
   while (!token_is(l, ">") && !token_is(l, "/")) {
-    if (l->token.kind == TOK_END)
+    if (l->token.kind == TOK_END) {
       source_error(s, n->start, "unterminated JSX element");
-    if (token_is(l, "{"))
+    }
+    if (token_is(l, "{")) {
       source_error(s, l->token.start, "JSX spreads are unsupported");
+    }
     Node *prop = source_node(s, N_PROPERTY, l->token.start);
     prop->text = attribute_name(p);
     if (token_take(l, "=")) {
@@ -77,24 +90,28 @@ Node *parse_jsx(Parser *p) {
     parse_append(&n->items, &tail, prop);
   }
   if (token_take(l, "/")) {
-    if (!token_is(l, ">"))
+    if (!token_is(l, ">")) {
       source_error(s, l->token.start, "expected JSX '/>'");
+    }
     l->at = l->token.end;
     return n;
   }
   size_t at = l->token.end;
   Node *children = NULL, *last = NULL;
   for (;;) {
-    if (at >= s->length)
+    if (at >= s->length) {
       source_error(s, n->start, "unterminated JSX element %s", n->text);
+    }
     if (s->text[at] == '<' && at + 1 < s->length && s->text[at + 1] == '/') {
       l->at = at + 2;
       lex_next(l);
       const char *close = parse_name(p);
-      if (strcmp(close, n->text))
+      if (strcmp(close, n->text)) {
         source_error(s, at, "expected closing JSX tag %s", n->text);
-      if (!token_is(l, ">"))
+      }
+      if (!token_is(l, ">")) {
         source_error(s, l->token.start, "expected JSX '>'");
+      }
       l->at = l->token.end;
       break;
     }
@@ -113,14 +130,16 @@ Node *parse_jsx(Parser *p) {
         expr->a = parse_expression(p, 2);
         parse_append(&children, &last, expr);
       }
-      if (!token_is(l, "}"))
+      if (!token_is(l, "}")) {
         source_error(s, l->token.start, "expected JSX '}'");
+      }
       at = l->token.end;
       continue;
     }
     size_t start = at;
-    while (at < s->length && s->text[at] != '<' && s->text[at] != '{')
+    while (at < s->length && s->text[at] != '<' && s->text[at] != '{') {
       at++;
+    }
     char *text = jsx_text(s, start, at);
     if (*text) {
       Node *part = source_node(s, N_STRING, start);

@@ -3,12 +3,23 @@
 #include "../bundle_internal.h"
 
 typedef struct RangeModel {
-    long double min, max, step, base;
-    double value;
-    int any;
+  long double min, max, step, base;
+  double value;
+  int any;
 } RangeModel;
-typedef struct {char *id; double value; int seen;} RangeValue;
-typedef struct {RangeValue *values; size_t count; double start; int changed;} RangeState;
+
+typedef struct {
+  char *id;
+  double value;
+  int seen;
+} RangeValue;
+
+typedef struct {
+  RangeValue *values;
+  size_t count;
+  double start;
+  int changed;
+} RangeState;
 
 int range_kind(const Node *);
 RangeModel range_model(const char *min, const char *max, const char *step,

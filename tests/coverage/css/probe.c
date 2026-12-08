@@ -6,45 +6,77 @@
 /* Font stacks belong to the active UI host. No case below claims to exercise
  * that host; fail explicitly if a future case reaches this callback. */
 void css_font_family(Style *style, const char *value) {
-    (void)style;
-    (void)value;
-    fputs("This style probe does not provide a font host\n", stderr);
-    exit(2);
+  (void)style;
+  (void)value;
+  fputs("This style probe does not provide a font host\n", stderr);
+  exit(2);
 }
 
 int main(int argc, char **argv) {
-    if (argc != 3 && argc != 4) return 2;
-    Style style = {0};
-    if (!strcmp(argv[1], "inline")) css_apply_inline(argv[2], &style);
-    else {
-        Style parent_style={0},origin_style={0};
-        CssNode parent = {.tag="main", .id="parent", .classes="container"};
-        unsigned state=0;
-        if(!strcmp(argv[1],"hover")) state=CSS_ENABLED|CSS_HOVER;
-        if(!strcmp(argv[1],"active")) state=CSS_ENABLED|CSS_ACTIVE;
-        if(!strcmp(argv[1],"focused")) state=CSS_ENABLED|CSS_FOCUS|CSS_FOCUS_VISIBLE;
-        if(!strcmp(argv[1],"disabled")) state=CSS_DISABLED|CSS_HOVER;
-        if(!strcmp(argv[1],"within")) parent.state=CSS_FOCUS_WITHIN;
-        int backdrop=!strcmp(argv[1],"backdrop");
-        CssNode node = {.tag=backdrop?"dialog":"div", .id="target", .classes="card selected", .parent=&parent,.state=state,
-            .inline_style=argc==4?argv[3]:NULL};
-        css_add_text(argv[2]);
-        css_viewport(!strcmp(argv[1],"narrow")?360:1000,760);
-        css_compute(&parent,&parent_style);parent.computed=&parent_style;
-        if(backdrop) {css_compute(&node,&origin_style);node.computed=&origin_style;node.pseudo_element="backdrop";}
-        css_compute(&node, &style);
+  if (argc != 3 && argc != 4) {
+    return 2;
+  }
+  Style style = {0};
+  if (!strcmp(argv[1], "inline")) {
+    css_apply_inline(argv[2], &style);
+  } else {
+    Style parent_style = {0}, origin_style = {0};
+    CssNode parent = {.tag = "main", .id = "parent", .classes = "container"};
+    unsigned state = 0;
+    if (!strcmp(argv[1], "hover")) {
+      state = CSS_ENABLED | CSS_HOVER;
     }
-    printf("{\"flags\":%u,\"width\":%d,\"height\":%d,\"width_mode\":%u,"
-           "\"height_mode\":%u,\"overflow_x\":%u,\"overflow_y\":%u,\"margin\":[%d,%d,%d,%d],\"padding\":[%d,%d,%d,%d],"
-           "\"bg\":%lu,\"color\":%lu,\"size\":%u,\"weight\":%u,\"italic\":%u,"
-           "\"display\":%u,\"direction\":%u,\"justify\":%u,\"align\":%u,\"gap\":%d,"
-           "\"grow\":%g,\"radius\":%u,\"border\":%u,\"border_color\":%lu,\"min_width\":%d,\"max_width\":%d,\"shrink\":%g,\"cursor\":%u,\"outline\":%d,\"outline_offset\":%d,\"outline_color\":%lu,\"line_height\":%g,\"line_height_relative\":%u,\"letter_spacing\":%g,\"text_align\":%u,\"min_height\":%d,\"max_height\":%d,\"shadows\":%u,\"shadow_color\":%u,\"accent\":%lu}\n",
-           style.flags,style.width,style.height,style.width_mode,style.height_mode,style.overflow_x,style.overflow_y,
-           style.margin[0],style.margin[1],style.margin[2],style.margin[3],
-           style.padding[0],style.padding[1],style.padding[2],style.padding[3],
-           style.bg,style.color,style.size,style.weight,style.italic,style.display,
-           style.direction,style.justify,style.align,style.gap,style.grow,style.radius,
-           style.border,style.border_color,style.min_width,style.max_width,style.shrink,style.cursor,style.outline,style.outline_offset,style.outline_color,style.line_height,style.line_height_relative,style.letter_spacing,style.text_align,style.min_height,style.max_height,style.shadows.count,style.shadows.layers[0].color,style.accent);
-    css_reset();
-    return 0;
+    if (!strcmp(argv[1], "active")) {
+      state = CSS_ENABLED | CSS_ACTIVE;
+    }
+    if (!strcmp(argv[1], "focused")) {
+      state = CSS_ENABLED | CSS_FOCUS | CSS_FOCUS_VISIBLE;
+    }
+    if (!strcmp(argv[1], "disabled")) {
+      state = CSS_DISABLED | CSS_HOVER;
+    }
+    if (!strcmp(argv[1], "within")) {
+      parent.state = CSS_FOCUS_WITHIN;
+    }
+    int backdrop = !strcmp(argv[1], "backdrop");
+    CssNode node = {.tag = backdrop ? "dialog" : "div",
+                    .id = "target",
+                    .classes = "card selected",
+                    .parent = &parent,
+                    .state = state,
+                    .inline_style = argc == 4 ? argv[3] : NULL};
+    css_add_text(argv[2]);
+    css_viewport(!strcmp(argv[1], "narrow") ? 360 : 1000, 760);
+    css_compute(&parent, &parent_style);
+    parent.computed = &parent_style;
+    if (backdrop) {
+      css_compute(&node, &origin_style);
+      node.computed = &origin_style;
+      node.pseudo_element = "backdrop";
+    }
+    css_compute(&node, &style);
+  }
+  printf("{\"flags\":%u,\"width\":%d,\"height\":%d,\"width_mode\":%u,"
+         "\"height_mode\":%u,\"overflow_x\":%u,\"overflow_y\":%u,\"margin\":[%d,%d,%d,%"
+         "d],\"padding\":[%d,%d,%d,%d],"
+         "\"bg\":%lu,\"color\":%lu,\"size\":%u,\"weight\":%u,\"italic\":%u,"
+         "\"display\":%u,\"direction\":%u,\"justify\":%u,\"align\":%u,\"gap\":%d,"
+         "\"grow\":%g,\"radius\":%u,\"border\":%u,\"border_color\":%lu,\"min_width\":%"
+         "d,\"max_width\":%d,\"shrink\":%g,\"cursor\":%u,\"outline\":%d,\"outline_"
+         "offset\":%d,\"outline_color\":%lu,\"line_height\":%g,\"line_height_"
+         "relative\":%u,\"letter_spacing\":%g,\"text_align\":%u,\"min_height\":%d,"
+         "\"max_height\":%d,\"shadows\":%u,\"shadow_color\":%u,\"accent\":%lu}\n",
+         style.flags, style.width, style.height, style.width_mode, style.height_mode,
+         style.overflow_x, style.overflow_y, style.margin[0], style.margin[1],
+         style.margin[2], style.margin[3], style.padding[0], style.padding[1],
+         style.padding[2], style.padding[3], style.bg, style.color, style.size,
+         style.weight, style.italic, style.display, style.direction, style.justify,
+         style.align, style.gap, style.grow, style.radius, style.border,
+         style.border_color, style.min_width, style.max_width, style.shrink,
+         style.cursor, style.outline, style.outline_offset, style.outline_color,
+         style.line_height, style.line_height_relative, style.letter_spacing,
+         style.text_align, style.min_height, style.max_height, style.shadows.count,
+         style.shadows.layers[0].color, style.accent);
+  css_reset();
+  return 0;
 }

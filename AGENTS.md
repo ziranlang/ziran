@@ -1,0 +1,25 @@
+# Tao development rules
+
+- Tao is the new C implementation of Ziran and its UI/runtime. Build and run
+  current TypeScript/TSX sources with this checkout's `./ziran`. Do not depend
+  on the legacy Ziran compiler or Kryon runtime, sources or build tools.
+- The long-term goal is a portable operating system inspired by Inferno and
+  Limbo, using ZX images as the shared executable/module format. Read
+  `docs/vision.md` when changing architecture or module boundaries.
+- Keep generic reusable functionality under `modules/`. Released Waozi products
+  belong under `apps/waozi/{dew,entity,habits,lumi}`. Development examples belong
+  under `examples/`. Preserve each independent repository's history.
+- Write source for humans: use normal indentation, braces, descriptive names
+  and proper line breaks. Never minify, compress or code-golf source files.
+  Separate functions and logical stages with blank lines. Generated deployment
+  output may be optimized; maintained source must remain readable.
+- Run `npm run format` on changed source and `npm run format:check` before
+  committing. C and Java use clang-format 19; TS, TSX, JS and CSS use the pinned
+  Prettier dependency. Keep formatter configuration checked in.
+- Keep original released wire bytes, persisted identifiers and attribution
+  intact. Post-quantum algorithms are architectural building blocks, not proof
+  that every system layer is quantum-safe. Verify real provider interoperation.
+- Work in the current canonical checkout on `master`; no worktrees or clones.
+  Stage only owned paths. Verify and push milestones to the verified Gitea
+  origin as Waozi <waozi@proton.me>. Do not claim CI, release or installation
+  from a commit or build alone.

@@ -4,45 +4,45 @@
 #include "bundle_internal.h"
 
 enum {
-    A11Y_DISABLED = 1 << 0,
-    A11Y_CHECKED = 1 << 1,
-    A11Y_EXPANDED = 1 << 2,
-    A11Y_SELECTED = 1 << 3,
-    A11Y_REQUIRED = 1 << 4,
-    A11Y_READONLY = 1 << 5,
-    A11Y_FOCUSED = 1 << 6,
-    A11Y_FOCUSABLE = 1 << 7,
-    A11Y_CLICKABLE = 1 << 8,
-    A11Y_LIVE = 1 << 9
-    ,A11Y_EXPANDABLE = 1 << 10,
-    A11Y_RANGE = 1 << 11,
-    A11Y_MIXED = 1 << 12
+  A11Y_DISABLED = 1 << 0,
+  A11Y_CHECKED = 1 << 1,
+  A11Y_EXPANDED = 1 << 2,
+  A11Y_SELECTED = 1 << 3,
+  A11Y_REQUIRED = 1 << 4,
+  A11Y_READONLY = 1 << 5,
+  A11Y_FOCUSED = 1 << 6,
+  A11Y_FOCUSABLE = 1 << 7,
+  A11Y_CLICKABLE = 1 << 8,
+  A11Y_LIVE = 1 << 9,
+  A11Y_EXPANDABLE = 1 << 10,
+  A11Y_RANGE = 1 << 11,
+  A11Y_MIXED = 1 << 12
 };
 
 typedef struct {
-    int id;
-    int parent;
-    int nkids;
-    int kids[BUNDLE_MAX_KIDS];
-    const char *name;
-    const char *role;
-    const char *value;
-    const char *placeholder;
-    const char *labelledby;
-    const char *describedby;
-    const char *controls;
-    const char *owns;
-    const char *for_id;
-    const char *live;
-    const char *current;
-    const char *orientation;
-    const char *haspopup;
-    int x, y, w, h;
-    unsigned flags;
-    int click_event;
-    int click_arg;
-    const char *id_attr;
-    double range_min, range_max, range_value;
+  int id;
+  int parent;
+  int nkids;
+  int kids[BUNDLE_MAX_KIDS];
+  const char *name;
+  const char *role;
+  const char *value;
+  const char *placeholder;
+  const char *labelledby;
+  const char *describedby;
+  const char *controls;
+  const char *owns;
+  const char *for_id;
+  const char *live;
+  const char *current;
+  const char *orientation;
+  const char *haspopup;
+  int x, y, w, h;
+  unsigned flags;
+  int click_event;
+  int click_arg;
+  const char *id_attr;
+  double range_min, range_max, range_value;
 } A11yNode;
 
 void a11y_layout_changed(void);

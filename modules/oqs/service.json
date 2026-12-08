@@ -1,6 +1,0 @@
-{
-  "prepare": "zx_oqs_prepare",
-  "native": {"sources": ["liboqs.c"], "packages": ["build/dependencies/liboqs/lib/pkgconfig/liboqs.pc"]},
-  "android": {"sources": ["liboqs.c"], "packages": ["liboqs"]},
-  "web": "web.ts"
-}

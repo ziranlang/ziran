@@ -1,0 +1,4 @@
+[app]
+id = "probe"
+source = "probe.ts"
+api = 1

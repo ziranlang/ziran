@@ -1,4 +1,15 @@
-# Ziran
+# Tao
+
+Tao is the new implementation of Ziran and its UI runtime. The compiler, ZX
+execution engine and native UI are implemented in C in this repository. The
+current build and application pipeline do not invoke the legacy Ziran compiler
+or Kryon. `ziran` remains the command-line executable name; TypeScript and TSX
+are the application and module source languages.
+
+The long-term goal is a portable operating system inspired by Inferno and
+Limbo, with ZX files as the common executable format for applications, services
+and modules, and post-quantum cryptography as part of the architecture. See the
+[vision](docs/vision.md) for the direction and current implementation boundary.
 
 Ziran compiles TypeScript and TSX into portable `.zx` modules and native
 executables. Modules run independently of the UI. The native target generates
@@ -11,15 +22,16 @@ packaging are still being migrated. See [architecture](docs/architecture.md) for
 the exact boundaries.
 
 The optional [icons module](modules/icons/README.md) contains all 62 Kryon UI
-icons. Profile pictures belong to the separate Entity app in `apps/entity`.
+icons. Profile pictures belong to the separate Entity app in `apps/waozi/entity`.
 PNG/WebP imports are binary ZX resources, carried through module linking and
 native builds. Native UI programs that use images link the
 separate PNG/WebP renderer; the execution core has no image or Cairo dependency.
 
-Mesh and Material UI are independent repositories pinned under `modules/` as
+Reusable SDK modules are independent repositories pinned under `modules/` as
 Git submodules. Initialize them with `git submodule update --init --recursive`.
-See [module repository boundaries](modules/repositories.md).
-The independent Lumi app in `apps/lumi` supplies reusable guided onboarding;
+See [module repository boundaries](modules/repositories.md) and the
+[application hierarchy](apps/README.md).
+The independent Lumi app in `apps/waozi/lumi` supplies reusable guided onboarding;
 Habits embeds its controller and view while keeping app-specific steps and data.
 
 ## Build and run
@@ -59,26 +71,26 @@ Unsupported syntax fails with a source location.
 
 ## Habits
 
-`apps/habits/` has separate overview, details, editor, day-entry, shop and guide screens, a language dropdown, record storage and 109 exposed translation catalogs.
+`apps/waozi/habits/` has separate overview, details, editor, day-entry, shop and guide screens, a language dropdown, record storage and 109 exposed translation catalogs.
 Catalog lookup uses the [shared i18n module](modules/i18n/README.md).
-Its profile screen comes from the separate [Entity app](apps/entity/README.md),
+Its profile screen comes from the separate [Entity app](apps/waozi/entity/README.md),
 which also has its own runnable entry point and independent Git history.
 
     npm run check:habits
     ./run-habits.sh
-    sh apps/habits/android/build.sh build
+    sh apps/waozi/habits/android/build.sh build
 
-Habits is an independent Git repository with its original history, rather than
-a submodule. Its own strict TypeScript project supplies editor diagnostics.
+Habits is pinned as a Git submodule with its original history. Its own strict
+TypeScript project supplies editor diagnostics.
 The port now uses the original v1 records, canonical commit receipts and revision
 checks in an atomic local document. It imports the early scalar prototype once;
 optional account storage now stages complete downloads and reconciles incoming
 records atomically. Optional record encryption and v6 exchange-body codecs use
 the original wire format. Account database migration, login and authenticated
 transport are still being ported.
-Standalone initialization is separate from the optional `apps/habits/embedded.tsx`
+Standalone initialization is separate from the optional `apps/waozi/habits/embedded.tsx`
 entry, which connects the original records/account/events/links/sync endpoints.
-See [Habits embedding](apps/habits/README.md) for its provider contract and remaining work.
+See [Habits embedding](apps/waozi/habits/README.md) for its provider contract and remaining work.
 Language selection is saved with app data. Native text needs fonts covering the
 selected language, such as Noto Sans CJK.
 
@@ -91,7 +103,7 @@ only when a linked image binds the service.
 
 The original app is the feature and behavior reference. Full parity, including
 account sync, is required before claiming a performance win; see the app's
-[parity requirements](apps/habits/README.md). Version-to-version Habits benchmarks are private local measurements.
+[parity requirements](apps/waozi/habits/README.md). Version-to-version Habits benchmarks are private local measurements.
 
 Opt-in [standards coverage suites](tests/coverage/README.md) measure HTML Living
 Standard, current CSS and TypeScript behavior separately. Run `npm run coverage`
@@ -107,7 +119,9 @@ checks or builds. Full standards conformance is still incomplete.
 - `src/ui/layout/`, `src/accessibility.c` — shared scene layout and accessibility
 - `tools/` — existing scene compiler, converters and packaging utilities
 - `examples/<name>/` — all sources for a multi-file example
-- `modules/` — reusable modules; `apps/habits/` — the Habits reference app
+- `modules/` — generic libraries, components, protocols and optional host providers
+- `apps/waozi/` — Waozi products: Dew, Entity, Habits and Lumi, each with its own scope
+- `apps/README.md` — application grouping and ownership conventions
 - `types/`, `docs/` — API declarations and documentation
 - `build/` — ignored generated headers, C, JavaScript, images and executables
 

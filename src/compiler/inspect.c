@@ -3,13 +3,16 @@
 #include "driver.h"
 #include <stdlib.h>
 #include <string.h>
+
 static void string(Driver *d, FILE *out, ZxValue value, int quote) {
-  if (quote)
+  if (quote) {
     value = zx_json_stringify(d->runtime, value);
+  }
   char *text = zx_to_utf8(d->runtime, value);
   fputs(text, out);
   free(text);
 }
+
 void driver_inspect(Driver *d) {
   ZxProgram *p = &d->runtime->program;
   fputs("{\n  \"modules\": [", stdout);
@@ -32,33 +35,41 @@ void driver_inspect(Driver *d) {
          "\"services\": [",
          p->function_count, p->entry, p->view);
   int separator = 0;
-  for (uint32_t i = 0; i < p->function_count; i++)
+  for (uint32_t i = 0; i < p->function_count; i++) {
     for (uint32_t j = 0; j < p->functions[i].length; j++) {
       ZxInstruction *op = &p->functions[i].code[j];
-      if (op->op != ZX_OP_SERVICE)
+      if (op->op != ZX_OP_SERVICE) {
         continue;
+      }
       int seen = 0;
-      for (uint32_t a = 0; a <= i; a++)
+      for (uint32_t a = 0; a <= i; a++) {
         for (uint32_t b = 0; b < (a == i ? j : p->functions[a].length); b++) {
           ZxInstruction *old = &p->functions[a].code[b];
-          if (old->op == ZX_OP_SERVICE && old->args[1] == op->args[1])
+          if (old->op == ZX_OP_SERVICE && old->args[1] == op->args[1]) {
             seen = 1;
+          }
         }
-      if (seen)
+      }
+      if (seen) {
         continue;
-      if (separator++)
+      }
+      if (separator++) {
         fputs(", ", stdout);
+      }
       string(d, stdout, p->strings[op->args[1]], 1);
     }
+  }
   puts("]\n}");
 }
+
 void driver_declarations(Driver *d, const char *image) {
   char *file = source_alloc(&d->arena, strlen(image) + 6);
   strcpy(file, image);
   strcat(file, ".d.ts");
   FILE *out = fopen(file, "wb");
-  if (!out)
+  if (!out) {
     zx_error("cannot write %s", file);
+  }
   ZxProgram *p = &d->runtime->program;
   ZxModule *m = &p->modules[p->root];
   for (uint32_t i = 0; i < m->export_count; i++) {
@@ -75,6 +86,7 @@ void driver_declarations(Driver *d, const char *image) {
     }
     free(name);
   }
-  if (fclose(out))
+  if (fclose(out)) {
     zx_error("cannot finish %s", file);
+  }
 }

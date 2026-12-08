@@ -2,5 +2,9 @@
 set -eu
 ZIRAN_ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 export ZIRAN_ROOT
+if [ "${1:-}" = "pkg" ]; then
+    shift
+    exec python3 "$ZIRAN_ROOT/tools/packages/zxpm.py" "$@"
+fi
 make -s -C "$ZIRAN_ROOT" build/ziran-compile
 exec "$ZIRAN_ROOT/build/ziran-compile" "$@"

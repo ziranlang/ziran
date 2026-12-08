@@ -4,17 +4,19 @@
 #include <stddef.h>
 
 typedef struct DataStore DataStore;
+
 typedef struct {
-    const char *key;
-    int kind;        /* STATE_INT or STATE_STR, from bundle_format.h */
-    int value;
-    const char *text;
+  const char *key;
+  int kind; /* STATE_INT or STATE_STR, from bundle_format.h */
+  int value;
+  const char *text;
 } DataValue;
+
 typedef struct DataOps {
-    DataStore *(*open)(const char *, const char *);
-    int (*get)(DataStore *, const char *, const char *, DataValue *);
-    int (*put)(DataStore *, const char *, const DataValue *, size_t);
-    void (*close)(DataStore *);
+  DataStore *(*open)(const char *, const char *);
+  int (*get)(DataStore *, const char *, const char *, DataValue *);
+  int (*put)(DataStore *, const char *, const DataValue *, size_t);
+  void (*close)(DataStore *);
 } DataOps;
 
 extern const DataOps data_posix;

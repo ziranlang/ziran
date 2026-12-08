@@ -2,49 +2,66 @@
 #include <string.h>
 
 static int same(Node *a, Node *b) {
-  if (a == b)
+  if (a == b) {
     return 1;
-  if (!a || !b || a->kind != b->kind)
+  }
+  if (!a || !b || a->kind != b->kind) {
     return 0;
-  if (a->kind == N_NAME)
+  }
+  if (a->kind == N_NAME) {
     return frontend_resolve(a->symbol) == frontend_resolve(b->symbol);
-  if (a->kind == N_GET)
+  }
+  if (a->kind == N_GET) {
     return !strcmp(a->text, b->text) && same(a->a, b->a);
-  if (a->kind == N_INDEX && a->b->kind == N_STRING && b->b->kind == N_STRING)
+  }
+  if (a->kind == N_INDEX && a->b->kind == N_STRING && b->b->kind == N_STRING) {
     return a->b->text_length == b->b->text_length &&
-           !memcmp(a->b->text, b->b->text, a->b->text_length) &&
-           same(a->a, b->a);
+           !memcmp(a->b->text, b->b->text, a->b->text_length) && same(a->a, b->a);
+  }
   return 0;
 }
+
 void check_remember(Check *c, Node *n, Type *t) {
-  if (!n || !t)
+  if (!n || !t) {
     return;
+  }
   Narrow *value = source_alloc(&c->frontend->arena, sizeof *value);
   *value = (Narrow){n, t, c->flow};
   c->flow = value;
 }
+
 Type *check_known(Check *c, Node *n) {
-  for (Narrow *v = c->flow; v; v = v->next)
-    if (same(v->expression, n))
+  for (Narrow *v = c->flow; v; v = v->next) {
+    if (same(v->expression, n)) {
       return v->type;
+    }
+  }
   return NULL;
 }
+
 static Type *select_kind(Frontend *f, Type *t, int kind, int match) {
-  if (!t)
+  if (!t) {
     return NULL;
-  if (t->kind == TYPE_UNION)
+  }
+  if (t->kind == TYPE_UNION) {
     return check_union(f, select_kind(f, t->element, kind, match),
                        select_kind(f, t->result, kind, match));
+  }
   int actual = frontend_kind(t);
-  if (t->kind == TYPE_ANY)
+  if (t->kind == TYPE_ANY) {
     return t;
-  if (t->kind == TYPE_UNKNOWN)
+  }
+  if (t->kind == TYPE_UNKNOWN) {
     return match ? frontend_primitive(f, kind) : t;
+  }
   return (actual == kind) == match ? t : NULL;
 }
+
 static void predicate(Check *c, Node *n, Type *type) {
   Type *before = check_known(c, n);
-  if (!before) before = frontend_infer(c->frontend, c->scope, n);
+  if (!before) {
+    before = frontend_infer(c->frontend, c->scope, n);
+  }
   if (before->kind == ZX_OBJECT && type->kind == ZX_OBJECT &&
       check_assignable(before, type, 0)) {
     type = before;
@@ -52,43 +69,61 @@ static void predicate(Check *c, Node *n, Type *type) {
              !check_assignable(type, before, 0)) {
     Type *combined = frontend_primitive(c->frontend, ZX_OBJECT);
     combined->element = type->element ? type->element : before->element;
-    for (int pass = 0; pass < 2; pass++)
+    for (int pass = 0; pass < 2; pass++) {
       for (Symbol *p = (pass ? before : type)->properties; p; p = p->next) {
         Symbol *found = combined->properties;
-        while (found && strcmp(found->name, p->name)) found = found->next;
-        if (found) continue;
+        while (found && strcmp(found->name, p->name)) {
+          found = found->next;
+        }
+        if (found) {
+          continue;
+        }
         Symbol *copy = source_alloc(&c->frontend->arena, sizeof *copy);
         *copy = *p;
         copy->next = combined->properties;
         combined->properties = copy;
       }
+    }
     type = combined;
   }
   check_remember(c, n, type);
 }
+
 // Short-circuit alternatives meet at the continuation of a compound guard.
 // Retain only types allowed on either path, starting from the same outer flow.
 static void join(Check *c, Check *left, Check *right) {
   Narrow *base = c->flow, *merged = NULL;
-  for (int pass = 0; pass < 2; pass++)
+  for (int pass = 0; pass < 2; pass++) {
     for (Narrow *v = (pass ? right : left)->flow; v && v != base; v = v->next) {
       Narrow *seen = merged;
-      while (seen && !same(seen->expression, v->expression)) seen = seen->next;
-      if (seen) continue;
+      while (seen && !same(seen->expression, v->expression)) {
+        seen = seen->next;
+      }
+      if (seen) {
+        continue;
+      }
       Type *a = check_known(left, v->expression),
            *b = check_known(right, v->expression);
-      if (!a) a = frontend_infer(c->frontend, c->scope, v->expression);
-      if (!b) b = frontend_infer(c->frontend, c->scope, v->expression);
+      if (!a) {
+        a = frontend_infer(c->frontend, c->scope, v->expression);
+      }
+      if (!b) {
+        b = frontend_infer(c->frontend, c->scope, v->expression);
+      }
       Narrow *value = source_alloc(&c->frontend->arena, sizeof *value);
       *value = (Narrow){v->expression, check_union(c->frontend, a, b), merged};
       merged = value;
     }
-  for (Narrow *v = merged; v; v = v->next)
+  }
+  for (Narrow *v = merged; v; v = v->next) {
     check_remember(c, v->expression, v->type);
+  }
 }
+
 void check_narrow(Check *c, Node *n, int truth) {
-  if (!n)
+  if (!n) {
     return;
+  }
   Frontend *f = c->frontend;
   if (n->kind == N_UNARY && !strcmp(n->text, "!")) {
     check_narrow(c, n->a, !truth);
@@ -120,8 +155,9 @@ void check_narrow(Check *c, Node *n, int truth) {
         literal = swap;
       }
       Type *type = check_known(c, value);
-      if (!type)
+      if (!type) {
         type = frontend_infer(f, c->scope, value);
+      }
       if (value->kind == N_UNARY && !strcmp(value->text, "typeof") &&
           literal->kind == N_STRING) {
         int kind = !strcmp(literal->text, "string")      ? ZX_STRING
@@ -132,8 +168,9 @@ void check_narrow(Check *c, Node *n, int truth) {
                                                          : ZX_OBJECT;
         value = value->a;
         type = check_known(c, value);
-        if (!type)
+        if (!type) {
           type = frontend_infer(f, c->scope, value);
+        }
         check_remember(c, value, select_kind(f, type, kind, equal));
         return;
       }
@@ -144,47 +181,51 @@ void check_narrow(Check *c, Node *n, int truth) {
                              : check_without(f, type, kind));
         return;
       }
-      check_discriminant(c,value,literal->type,equal);
+      check_discriminant(c, value, literal->type, equal);
     }
   }
   if (n->kind == N_CALL && n->items && frontend_builtin(n->a) == 20) {
     Type *before = check_known(c, n->items);
-    if (!before) before = frontend_infer(f, c->scope, n->items);
+    if (!before) {
+      before = frontend_infer(f, c->scope, n->items);
+    }
     Type *array = select_kind(f, before, ZX_ARRAY, truth);
-    if (array && array->kind == ZX_ARRAY && !array->element)
+    if (array && array->kind == ZX_ARRAY && !array->element) {
       array->element = frontend_primitive(f, TYPE_ANY);
+    }
     check_remember(c, n->items, array);
     return;
   }
   if (n->kind == N_CALL && truth && n->items) {
-    Symbol *symbol =
-        n->a->kind == N_NAME ? frontend_resolve(n->a->symbol) : NULL;
+    Symbol *symbol = n->a->kind == N_NAME ? frontend_resolve(n->a->symbol) : NULL;
     if (symbol && symbol->declaration->kind == N_FUNCTION) {
       Node *fn = symbol->declaration, *annotation = fn->annotation;
       if (annotation && annotation->a && annotation->b) {
         Node *parameter = fn->items, *argument = n->items;
         for (; parameter && argument;
-             parameter = parameter->next, argument = argument->next)
+             parameter = parameter->next, argument = argument->next) {
           if (parameter->a->kind == N_NAME &&
               !strcmp(parameter->a->text, annotation->b->text)) {
-            predicate(c, argument,
-                      frontend_type(f, fn->scope, annotation->a));
+            predicate(c, argument, frontend_type(f, fn->scope, annotation->a));
             return;
           }
+        }
       }
     }
   }
   if (truth && (n->kind == N_NAME || n->kind == N_GET || n->kind == N_INDEX)) {
     Type *t = check_known(c, n);
-    if (!t)
+    if (!t) {
       t = frontend_infer(f, c->scope, n);
-    check_remember(c, n,
-                   check_without(f, check_without(f, t, ZX_VOID), ZX_NULL));
+    }
+    check_remember(c, n, check_without(f, check_without(f, t, ZX_VOID), ZX_NULL));
   }
-  if((n->kind==N_NAME || n->kind==N_GET || n->kind==N_INDEX) &&
-      frontend_kind(n->type)==ZX_BOOLEAN) {
-    Type *base=frontend_primitive(f,ZX_BOOLEAN),*literal=frontend_primitive(f,TYPE_LITERAL);
-    literal->element=base;literal->name="true";
-    check_discriminant(c,n,literal,truth);
+  if ((n->kind == N_NAME || n->kind == N_GET || n->kind == N_INDEX) &&
+      frontend_kind(n->type) == ZX_BOOLEAN) {
+    Type *base = frontend_primitive(f, ZX_BOOLEAN),
+         *literal = frontend_primitive(f, TYPE_LITERAL);
+    literal->element = base;
+    literal->name = "true";
+    check_discriminant(c, n, literal, truth);
   }
 }

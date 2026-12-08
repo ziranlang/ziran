@@ -1,7 +1,9 @@
 # Ziran architecture
 
 The goal is one portable, typed module image that can execute independently of a
-UI and compile to an ordinary native executable. TypeScript is the authoring
+UI and compile to an ordinary native executable. This repository implements the
+new compiler and runtime directly in C; its current app pipeline does not run
+the legacy Ziran compiler or Kryon. TypeScript is the authoring
 language. ZX is the runtime and linking boundary.
 
 ```
@@ -20,9 +22,9 @@ optional UI host        system C compiler        optional DOM host
 
 ## Source ownership
 
-Large reusable modules can own their Git history while remaining at stable SDK
-paths. `modules/mesh` and `modules/mui` are pinned submodules; the compiler,
-runtime and small shared modules remain in the main repository. See
+Reusable SDK modules own their Git history and are pinned as submodules at
+stable paths under `modules/`. The compiler, runtime and platform adapters
+remain in the main repository. See
 [module repositories](../modules/repositories.md) for the development workflow.
 
 - `src/cli/`: command dispatch, project manifests, registry transport, build graph
@@ -50,7 +52,12 @@ runtime and small shared modules remain in the main repository. See
 - `src/platform/`: platform rendering and browser execution/DOM host.
 - `tools/pack/`, `tools/zi2web/` and `tools/zi2*.c`: existing scene-image compiler,
   converter and package utilities, retained while those callers migrate.
-- `examples/<name>/`: all sources belonging to a multi-file example.
+- `modules/`: generic libraries, UI components, protocol contracts and optional
+  providers that any app can use.
+- `apps/<owner>/`: specific products with their own releases. `apps/waozi/`
+  groups Dew, Entity, Habits and Lumi.
+- `examples/<name>/`: all sources belonging to a development example, including
+  the former translation probe in `examples/i18n/`.
 - `build/`: generated headers, generated C, browser JavaScript, module images
   and executable outputs. This directory is ignored by Git.
 
@@ -151,7 +158,7 @@ inline declarations and selector attributes before computing the style. It does
 not reapply those values after the cascade. Normal and important author rules,
 inline declarations and inherited custom variables use that shared engine.
 The optional `modules/mui` supplies app-independent theme tokens and interaction
-styles, with cached native shadow masks. The independent `apps/lumi` owns shared
+styles, with cached native shadow masks. The independent `apps/waozi/lumi` owns shared
 guide progression, rounded spotlight geometry, placement and controls; host apps
 supply their own text, anchors and completion writes. Shared clock-picker policy and explicit
 per-control state live in `modules/time` and `modules/ui`; the compiler has no

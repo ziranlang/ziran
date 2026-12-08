@@ -10,103 +10,114 @@
 #define MAX_PAINT (MAX_TEXT + MAX_BUTTON + MAX_RECT + MAX_IMAGE)
 
 enum { PaintRect, PaintText, PaintButton, PaintImage, PaintBackdrop };
-typedef struct {int x,y,w,h;} AppClip;
-static inline AppClip app_clip_intersect(AppClip a,AppClip b) {
-    int left=a.x>b.x?a.x:b.x,top=a.y>b.y?a.y:b.y;
-    int right=a.x+a.w<b.x+b.w?a.x+a.w:b.x+b.w;
-    int bottom=a.y+a.h<b.y+b.h?a.y+a.h:b.y+b.h;
-    return (AppClip){left,top,right>left?right-left:0,bottom>top?bottom-top:0};
-}
-static inline int app_clip_contains(AppClip box,int x,int y) {
-    return x>=box.x && y>=box.y && x<box.x+box.w && y<box.y+box.h;
-}
-typedef struct { int kind, index, clipped; AppClip clip; } AppPaint;
 
 typedef struct {
-    int visible, x, y, w, h, size, font, weight, italic, scroll;
-    int clipped;
-    AppClip clip;
-    int multiline, scroll_y, upstream;
-    int line_height;
-    float letter_spacing;
-    int padding_top, padding_right, padding_bottom, padding_left;
-    const char *text;
-    size_t cursor, anchor;
-    unsigned long bg, color, selection_bg, selection_color;
-    unsigned char selection_style;
+  int x, y, w, h;
+} AppClip;
+
+static inline AppClip app_clip_intersect(AppClip a, AppClip b) {
+  int left = a.x > b.x ? a.x : b.x, top = a.y > b.y ? a.y : b.y;
+  int right = a.x + a.w < b.x + b.w ? a.x + a.w : b.x + b.w;
+  int bottom = a.y + a.h < b.y + b.h ? a.y + a.h : b.y + b.h;
+  return (AppClip){left, top, right > left ? right - left : 0,
+                   bottom > top ? bottom - top : 0};
+}
+
+static inline int app_clip_contains(AppClip box, int x, int y) {
+  return x >= box.x && y >= box.y && x < box.x + box.w && y < box.y + box.h;
+}
+
+typedef struct {
+  int kind, index, clipped;
+  AppClip clip;
+} AppPaint;
+
+typedef struct {
+  int visible, x, y, w, h, size, font, weight, italic, scroll;
+  int clipped;
+  AppClip clip;
+  int multiline, scroll_y, upstream;
+  int line_height;
+  float letter_spacing;
+  int padding_top, padding_right, padding_bottom, padding_left;
+  const char *text;
+  size_t cursor, anchor;
+  unsigned long bg, color, selection_bg, selection_color;
+  unsigned char selection_style;
 } AppEditor;
 
 typedef struct AppImage {
-    const struct SvgImage *svg;
-    const unsigned char *bytes;
-    size_t length;
-    const char *mime;
-    int resource;
-    int tinted;
-    unsigned long tint;
-    int sx, sy, sw, sh;
-    int x, y, w, h;
-    int radius;
+  const struct SvgImage *svg;
+  const unsigned char *bytes;
+  size_t length;
+  const char *mime;
+  int resource;
+  int tinted;
+  unsigned long tint;
+  int sx, sy, sw, sh;
+  int x, y, w, h;
+  int radius;
 } AppImage;
 
 typedef struct AppText {
-    char *text;
-    int x, y, size;
-    int font;
-    unsigned char weight, italic;
-    float letter_spacing;
-    unsigned long color;
-    int clip_x, clip_y, clip_w, clip_h, password;
+  char *text;
+  int x, y, size;
+  int font;
+  unsigned char weight, italic;
+  float letter_spacing;
+  unsigned long color;
+  int clip_x, clip_y, clip_w, clip_h, password;
 } AppText;
 
 typedef struct AppButton {
-    int x, y, w, h;
-    int size;
-    int font;
-    unsigned char weight, italic;
-    float letter_spacing;
-    unsigned long color;
-    char *label;
-    unsigned long foreground;
-    int event;
-    int arg;
-    unsigned char radius;
-    unsigned char border;
-    unsigned long border_color;
-    BoxShadows shadows;
-    void *owner;
-    unsigned char kind; /* 0 click, 1 drag-start, 2 drop, 3 input focus, 4 select focus, 5 SVG target, 6 choice, 7 label, 8 range, 9 container */
-    int iter;
+  int x, y, w, h;
+  int size;
+  int font;
+  unsigned char weight, italic;
+  float letter_spacing;
+  unsigned long color;
+  char *label;
+  unsigned long foreground;
+  int event;
+  int arg;
+  unsigned char radius;
+  unsigned char border;
+  unsigned long border_color;
+  BoxShadows shadows;
+  void *owner;
+  unsigned char kind; /* 0 click, 1 drag-start, 2 drop, 3 input focus, 4 select focus, 5
+                         SVG target, 6 choice, 7 label, 8 range, 9 container */
+  int iter;
 } AppButton;
 
 typedef struct AppRect {
-    int x, y, w, h;
-    unsigned long color;
-    unsigned char radius;
-    unsigned char border;
-    unsigned long border_color;
-    BoxShadows shadows;
+  int x, y, w, h;
+  unsigned long color;
+  unsigned char radius;
+  unsigned char border;
+  unsigned long border_color;
+  BoxShadows shadows;
 } AppRect;
 
 typedef struct App {
-    char *title;
-    int w, h;
-    int cursor;
-    unsigned long bg;
-    int ntext;
-    AppText text[MAX_TEXT];
-    int nbutton;
-    AppButton button[MAX_BUTTON];
-    int nrect;
-    AppRect rect[MAX_RECT];
-    int nimage;
-    AppImage image[MAX_IMAGE];
-    int npaint;
-    AppPaint paint[MAX_PAINT];
-    int nfontstacks;
-    int fontstack_len[64];
-    char fontstacks[64][8][64];
-    AppEditor editor;
+  char *title;
+  int w, h;
+  int cursor;
+  unsigned long bg;
+  int ntext;
+  AppText text[MAX_TEXT];
+  int nbutton;
+  AppButton button[MAX_BUTTON];
+  int nrect;
+  AppRect rect[MAX_RECT];
+  int nimage;
+  AppImage image[MAX_IMAGE];
+  int npaint;
+  AppPaint paint[MAX_PAINT];
+  int nfontstacks;
+  int fontstack_len[64];
+  char fontstacks[64][8][64];
+  AppEditor editor;
 } App;
 
 #endif

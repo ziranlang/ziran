@@ -10,10 +10,11 @@ static int hex(unsigned char c) {
          : c >= 'A' && c <= 'F' ? c - 'A' + 10
                                 : -1;
 }
+
 static void utf8(char *out, size_t *n, uint32_t c) {
-  if (c < 128)
+  if (c < 128) {
     out[(*n)++] = c;
-  else if (c < 2048) {
+  } else if (c < 2048) {
     out[(*n)++] = 192 | (c >> 6);
     out[(*n)++] = 128 | (c & 63);
   } else if (c < 65536) {
@@ -27,6 +28,7 @@ static void utf8(char *out, size_t *n, uint32_t c) {
     out[(*n)++] = 128 | (c & 63);
   }
 }
+
 char *source_unescape(Source *s, size_t from, size_t to, size_t *length) {
   char *out = source_alloc(s->arena, (to - from) * 4 + 1);
   size_t n = 0;
@@ -36,29 +38,31 @@ char *source_unescape(Source *s, size_t from, size_t to, size_t *length) {
       out[n++] = c;
       continue;
     }
-    if (++i == to)
+    if (++i == to) {
       source_error(s, i, "unterminated escape");
+    }
     c = s->text[i];
     if (c == '\r' || c == '\n') {
-      if (c == '\r' && i + 1 < to && s->text[i + 1] == '\n')
+      if (c == '\r' && i + 1 < to && s->text[i + 1] == '\n') {
         i++;
+      }
       continue;
     }
-    if (c == 'n')
+    if (c == 'n') {
       c = '\n';
-    else if (c == 'r')
+    } else if (c == 'r') {
       c = '\r';
-    else if (c == 't')
+    } else if (c == 't') {
       c = '\t';
-    else if (c == 'b')
+    } else if (c == 'b') {
       c = '\b';
-    else if (c == 'f')
+    } else if (c == 'f') {
       c = '\f';
-    else if (c == 'v')
+    } else if (c == 'v') {
       c = '\v';
-    else if (c == '0')
+    } else if (c == '0') {
       c = 0;
-    else if (c == 'u' || c == 'x') {
+    } else if (c == 'u' || c == 'x') {
       uint32_t value = 0;
       int digits = c == 'x' ? 2 : 4;
       if (c == 'u' && i + 1 < to && s->text[i + 1] == '{') {
@@ -66,52 +70,64 @@ char *source_unescape(Source *s, size_t from, size_t to, size_t *length) {
         digits = 0;
         while (i + 1 < to && s->text[i + 1] != '}') {
           int h = hex(s->text[++i]);
-          if (h < 0 || ++digits > 6)
+          if (h < 0 || ++digits > 6) {
             source_error(s, i, "invalid Unicode escape");
+          }
           value = value * 16 + h;
         }
-        if (!digits || i + 1 == to)
+        if (!digits || i + 1 == to) {
           source_error(s, i, "invalid Unicode escape");
+        }
         i++;
-      } else
+      } else {
         for (int j = 0; j < digits; j++) {
-          if (++i == to || hex(s->text[i]) < 0)
+          if (++i == to || hex(s->text[i]) < 0) {
             source_error(s, i, "invalid character escape");
+          }
           value = value * 16 + hex(s->text[i]);
         }
-      if (value > 0x10ffff)
+      }
+      if (value > 0x10ffff) {
         source_error(s, i, "Unicode escape out of range");
+      }
       utf8(out, &n, value);
       continue;
     }
     out[n++] = c;
   }
-  if (length)
+  if (length) {
     *length = n;
+  }
   return out;
 }
+
 static int name_start(unsigned char c) {
   return isalpha(c) || c == '_' || c == '$' || c >= 128;
 }
+
 void lex_next(Lexer *l) {
   Source *s = l->source;
   const char *p = s->text;
   size_t n = s->length, i = l->at;
   for (;;) {
-    while (i < n && isspace((unsigned char)p[i]))
+    while (i < n && isspace((unsigned char)p[i])) {
       i++;
+    }
     if (i + 1 < n && p[i] == '/' && p[i + 1] == '/') {
-      while (i < n && p[i] != '\n')
+      while (i < n && p[i] != '\n') {
         i++;
+      }
       continue;
     }
     if (i + 1 < n && p[i] == '/' && p[i + 1] == '*') {
       size_t start = i;
       i += 2;
-      while (i + 1 < n && !(p[i] == '*' && p[i + 1] == '/'))
+      while (i + 1 < n && !(p[i] == '*' && p[i + 1] == '/')) {
         i++;
-      if (i + 1 == n)
+      }
+      if (i + 1 == n) {
         source_error(s, start, "unterminated comment");
+      }
       i += 2;
       continue;
     }
@@ -126,16 +142,17 @@ void lex_next(Lexer *l) {
   if (name_start(p[i])) {
     t.kind = TOK_NAME;
     size_t start = i++;
-    while (i < n && (name_start(p[i]) || isdigit((unsigned char)p[i])))
+    while (i < n && (name_start(p[i]) || isdigit((unsigned char)p[i]))) {
       i++;
+    }
     t.text = source_text(s->arena, p + start, i - start);
   } else if (isdigit((unsigned char)p[i]) ||
              (p[i] == '.' && i + 1 < n && isdigit((unsigned char)p[i + 1]))) {
     size_t start = i;
     t.kind = TOK_NUMBER;
     if (p[i] == '0' && i + 1 < n &&
-        (p[i + 1] == 'x' || p[i + 1] == 'X' || p[i + 1] == 'b' ||
-         p[i + 1] == 'B' || p[i + 1] == 'o' || p[i + 1] == 'O')) {
+        (p[i + 1] == 'x' || p[i + 1] == 'X' || p[i + 1] == 'b' || p[i + 1] == 'B' ||
+         p[i + 1] == 'o' || p[i + 1] == 'O')) {
       int base = p[i + 1] == 'x' || p[i + 1] == 'X'   ? 16
                  : p[i + 1] == 'b' || p[i + 1] == 'B' ? 2
                                                       : 8;
@@ -145,62 +162,72 @@ void lex_next(Lexer *l) {
       while (i < n && (hex(p[i]) >= 0 || p[i] == '_')) {
         if (p[i] != '_') {
           int d = hex(p[i]);
-          if (d >= base)
+          if (d >= base) {
             source_error(s, i, "invalid numeric literal");
+          }
           value = value * base + d;
           digits++;
         }
         i++;
       }
-      if (!digits)
+      if (!digits) {
         source_error(s, start, "invalid numeric literal");
+      }
       t.number = value;
     } else {
-      while (i < n &&
-             (isdigit((unsigned char)p[i]) || p[i] == '_' || p[i] == '.'))
+      while (i < n && (isdigit((unsigned char)p[i]) || p[i] == '_' || p[i] == '.')) {
         i++;
+      }
       if (i < n && (p[i] == 'e' || p[i] == 'E')) {
         i++;
-        if (i < n && (p[i] == '+' || p[i] == '-'))
+        if (i < n && (p[i] == '+' || p[i] == '-')) {
           i++;
-        while (i < n && isdigit((unsigned char)p[i]))
+        }
+        while (i < n && isdigit((unsigned char)p[i])) {
           i++;
+        }
       }
       char *text = source_text(s->arena, p + start, i - start);
       size_t k = 0;
-      for (size_t j = 0; text[j]; j++)
-        if (text[j] != '_')
+      for (size_t j = 0; text[j]; j++) {
+        if (text[j] != '_') {
           text[k++] = text[j];
+        }
+      }
       text[k] = 0;
       char *end;
       t.number = strtod(text, &end);
-      if (*end)
+      if (*end) {
         source_error(s, start, "invalid numeric literal");
+      }
     }
-    if (i < n && p[i] == 'n')
+    if (i < n && p[i] == 'n') {
       source_error(s, start, "BigInt is unsupported");
+    }
     t.text = source_text(s->arena, p + start, i - start);
   } else if (p[i] == '\'' || p[i] == '"') {
     char quote = p[i++];
     size_t start = i;
     t.kind = TOK_STRING;
     while (i < n && p[i] != quote) {
-      if (p[i] == '\n' || p[i] == '\r')
+      if (p[i] == '\n' || p[i] == '\r') {
         source_error(s, i, "newline in string literal");
-      if (p[i] == '\\' && i + 1 < n)
+      }
+      if (p[i] == '\\' && i + 1 < n) {
         i++;
+      }
       i++;
     }
-    if (i == n)
+    if (i == n) {
       source_error(s, start, "unterminated string literal");
+    }
     t.text = source_unescape(s, start, i, &t.text_length);
     i++;
   } else {
     static const char *const ops[] = {
-        ">>>=", "===", "!==", "**=", "<<=", ">>=", ">>>", "...",
-        "=>",   "==",  "!=",  "<=",  ">=",  "++",  "--",  "+=",
-        "-=",   "*=",  "/=",  "%=",  "&&",  "||",  "??",  "?.",
-        "**",   "<<",  ">>",  "&=",  "|=",  "^=",  NULL};
+        ">>>=", "===", "!==", "**=", "<<=", ">>=", ">>>", "...", "=>", "==", "!=",
+        "<=",   ">=",  "++",  "--",  "+=",  "-=",  "*=",  "/=",  "%=", "&&", "||",
+        "??",   "?.",  "**",  "<<",  ">>",  "&=",  "|=",  "^=",  NULL};
     t.kind = TOK_OPERATOR;
     size_t length = 1;
     for (size_t j = 0; ops[j]; j++) {
@@ -213,24 +240,30 @@ void lex_next(Lexer *l) {
     t.text = source_text(s->arena, p + i, length);
     i += length;
   }
-  if (t.kind != TOK_STRING)
+  if (t.kind != TOK_STRING) {
     t.text_length = strlen(t.text);
+  }
   t.end = i;
   l->at = i;
   l->token = t;
 }
+
 int token_is(Lexer *l, const char *s) {
   return l->token.kind != TOK_STRING && l->token.kind != TOK_NUMBER &&
          !strcmp(l->token.text, s);
 }
+
 int token_take(Lexer *l, const char *s) {
-  if (!token_is(l, s))
+  if (!token_is(l, s)) {
     return 0;
+  }
   lex_next(l);
   return 1;
 }
+
 void token_expect(Lexer *l, const char *s) {
-  if (!token_take(l, s))
+  if (!token_take(l, s)) {
     source_error(l->source, l->token.start, "expected '%s', got '%s'", s,
                  l->token.text);
+  }
 }

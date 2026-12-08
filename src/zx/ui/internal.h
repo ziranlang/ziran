@@ -43,26 +43,27 @@ typedef struct {
   int scroll_y, scroll_max, viewport_w, viewport_h, reveal_focus;
   char *document_id;
 } ZxUiState;
+
 extern ZxUiState zx_ui;
-int zx_ui_dispatch_click(int index,int x,int y,int detail);
+int zx_ui_dispatch_click(int index, int x, int y, int detail);
 int zx_ui_pointer_hover(int moving);
 extern const char *const zx_ui_tags[];
 
 /* Property conversion and node metadata. */
-ZxValue zx_ui_get(ZxValue value,const char *key);
+ZxValue zx_ui_get(ZxValue value, const char *key);
 ZxValue zx_ui_evaluate(ZxValue value);
-int zx_ui_numeric(ZxValue props,const char *name,int initial);
+int zx_ui_numeric(ZxValue props, const char *name, int initial);
 char *zx_ui_text_value(ZxValue value);
-unsigned long zx_ui_color(ZxValue value,unsigned long initial);
-void zx_ui_append(char **to,const char *part);
-void zx_ui_sem(Node *node,int key,ZxValue value);
-void zx_ui_semantics(Node *node,ZxValue props);
-const char *zx_ui_node_string(const Node *node,int key);
-int zx_ui_node_flag(const Node *node,int key);
+unsigned long zx_ui_color(ZxValue value, unsigned long initial);
+void zx_ui_append(char **to, const char *part);
+void zx_ui_sem(Node *node, int key, ZxValue value);
+void zx_ui_semantics(Node *node, ZxValue props);
+const char *zx_ui_node_string(const Node *node, int key);
+int zx_ui_node_flag(const Node *node, int key);
 int zx_ui_tag(const char *name);
-void zx_ui_svg_properties(Node *node,const char *name,ZxValue props);
-void zx_ui_image_properties(Node *node,ZxValue props);
-void zx_ui_bind_events(Node *node,ZxValue props,int index);
+void zx_ui_svg_properties(Node *node, const char *name, ZxValue props);
+void zx_ui_image_properties(Node *node, ZxValue props);
+void zx_ui_bind_events(Node *node, ZxValue props, int index);
 
 /* Reactive tree lifetime. */
 void zx_ui_tree_clear(void);
@@ -72,16 +73,16 @@ void zx_ui_tree_refresh(void);
 Node *zx_ui_input_node(void);
 void zx_ui_input_focus(int index);
 void zx_ui_input_insert(const char *typed);
-void zx_ui_input_key(unsigned long key,const char *typed);
-void zx_ui_input_position(const AppButton *button,int x,int y,int extend);
+void zx_ui_input_key(unsigned long key, const char *typed);
+void zx_ui_input_position(const AppButton *button, int x, int y, int extend);
 void zx_ui_input_paint(void);
 
 /* Shared control actions used by keyboard and pointer input. */
 void zx_ui_select_commit(int option);
 int zx_ui_choice_activate(Node *node);
-void zx_ui_range_publish(Node *node,double value,int input,int change);
+void zx_ui_range_publish(Node *node, double value, int input, int change);
 int zx_ui_wheel(int pixels);
 void zx_ui_scroll_focus(int pixels);
-void zx_ui_popover_outside(int x,int y);
+void zx_ui_popover_outside(int x, int y);
 
 #endif

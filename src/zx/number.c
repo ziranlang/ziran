@@ -8,62 +8,105 @@
 
 static int space(uint16_t c) {
   return (c >= 9 && c <= 13) || c == 32 || c == 0xa0 || c == 0x1680 ||
-         (c >= 0x2000 && c <= 0x200a) || c == 0x2028 || c == 0x2029 ||
-         c == 0x202f || c == 0x205f || c == 0x3000 || c == 0xfeff;
+         (c >= 0x2000 && c <= 0x200a) || c == 0x2028 || c == 0x2029 || c == 0x202f ||
+         c == 0x205f || c == 0x3000 || c == 0xfeff;
 }
 
 static int digit(char c) {
-  if (c >= '0' && c <= '9') return c - '0';
-  if (c >= 'a' && c <= 'f') return c - 'a' + 10;
-  if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+  if (c >= '0' && c <= '9') {
+    return c - '0';
+  }
+  if (c >= 'a' && c <= 'f') {
+    return c - 'a' + 10;
+  }
+  if (c >= 'A' && c <= 'F') {
+    return c - 'A' + 10;
+  }
   return -1;
 }
 
 /* Keep 53 significant bits, then round once using the guard and sticky bits. */
 static double radix_number(const char *s, size_t n, int width) {
-  if (!n) return NAN;
+  if (!n) {
+    return NAN;
+  }
   uint64_t mantissa = 0;
   int bits = 0, guard = 0, sticky = 0;
   for (size_t i = 0; i < n; i++) {
     int d = digit(s[i]);
-    if (d < 0 || d >= (1 << width)) return NAN;
+    if (d < 0 || d >= (1 << width)) {
+      return NAN;
+    }
     for (int k = width - 1; k >= 0; k--) {
       int bit = (d >> k) & 1;
-      if (!bits && !bit) continue;
-      if (bits < 1025) bits++;
-      if (bits <= 53) mantissa = (mantissa << 1) | bit;
-      else if (bits == 54) guard = bit;
-      else sticky |= bit;
+      if (!bits && !bit) {
+        continue;
+      }
+      if (bits < 1025) {
+        bits++;
+      }
+      if (bits <= 53) {
+        mantissa = (mantissa << 1) | bit;
+      } else if (bits == 54) {
+        guard = bit;
+      } else {
+        sticky |= bit;
+      }
     }
   }
-  if (bits > 1024) return INFINITY;
-  if (guard && (sticky || (mantissa & 1))) mantissa++;
+  if (bits > 1024) {
+    return INFINITY;
+  }
+  if (guard && (sticky || (mantissa & 1))) {
+    mantissa++;
+  }
   return ldexp((double)mantissa, bits > 53 ? bits - 53 : 0);
 }
 
-static int decimal_digit(char c) { return c >= '0' && c <= '9'; }
+static int decimal_digit(char c) {
+  return c >= '0' && c <= '9';
+}
 
 static double decimal_number(const char *s, size_t n) {
   size_t i = s[0] == '+' || s[0] == '-' ? 1 : 0;
-  if (n - i == 8 && !memcmp(s + i, "Infinity", 8))
+  if (n - i == 8 && !memcmp(s + i, "Infinity", 8)) {
     return s[0] == '-' ? -INFINITY : INFINITY;
+  }
   size_t digits = 0;
-  while (i < n && decimal_digit(s[i])) { i++; digits++; }
+  while (i < n && decimal_digit(s[i])) {
+    i++;
+    digits++;
+  }
   if (i < n && s[i] == '.') {
     i++;
-    while (i < n && decimal_digit(s[i])) { i++; digits++; }
+    while (i < n && decimal_digit(s[i])) {
+      i++;
+      digits++;
+    }
   }
-  if (!digits) return NAN;
+  if (!digits) {
+    return NAN;
+  }
   if (i < n && (s[i] == 'e' || s[i] == 'E')) {
     i++;
-    if (i < n && (s[i] == '+' || s[i] == '-')) i++;
+    if (i < n && (s[i] == '+' || s[i] == '-')) {
+      i++;
+    }
     size_t first = i;
-    while (i < n && decimal_digit(s[i])) i++;
-    if (first == i) return NAN;
+    while (i < n && decimal_digit(s[i])) {
+      i++;
+    }
+    if (first == i) {
+      return NAN;
+    }
   }
-  if (i != n) return NAN;
+  if (i != n) {
+    return NAN;
+  }
   locale_t locale = newlocale(LC_NUMERIC_MASK, "C", (locale_t)0);
-  if (!locale) zx_error("cannot create numeric locale");
+  if (!locale) {
+    zx_error("cannot create numeric locale");
+  }
   double result = strtod_l(s, NULL, locale);
   freelocale(locale);
   return result;
@@ -72,36 +115,56 @@ static double decimal_number(const char *s, size_t n) {
 /* StringNumericLiteral has Unicode trim, no separators, and unsigned radix forms. */
 static double string_number(const ZxHeap *string) {
   size_t start = 0, end = string->length;
-  while (start < end && space(string->text[start])) start++;
-  while (end > start && space(string->text[end - 1])) end--;
-  if (start == end) return 0;
+  while (start < end && space(string->text[start])) {
+    start++;
+  }
+  while (end > start && space(string->text[end - 1])) {
+    end--;
+  }
+  if (start == end) {
+    return 0;
+  }
   size_t n = end - start;
   char *text = malloc(n + 1);
-  if (!text) zx_error("out of memory");
+  if (!text) {
+    zx_error("out of memory");
+  }
   for (size_t i = 0; i < n; i++) {
     uint16_t c = string->text[start + i];
-    if (!c || c > 127) { free(text); return NAN; }
+    if (!c || c > 127) {
+      free(text);
+      return NAN;
+    }
     text[i] = (char)c;
   }
   text[n] = 0;
-  int width = n >= 2 && text[0] == '0' ?
-    (text[1] == 'x' || text[1] == 'X' ? 4 :
-     text[1] == 'o' || text[1] == 'O' ? 3 :
-     text[1] == 'b' || text[1] == 'B' ? 1 : 0) : 0;
-  double result = width ? radix_number(text + 2, n - 2, width) : decimal_number(text, n);
+  int width = n >= 2 && text[0] == '0' ? (text[1] == 'x' || text[1] == 'X'   ? 4
+                                          : text[1] == 'o' || text[1] == 'O' ? 3
+                                          : text[1] == 'b' || text[1] == 'B' ? 1
+                                                                             : 0)
+                                       : 0;
+  double result =
+      width ? radix_number(text + 2, n - 2, width) : decimal_number(text, n);
   free(text);
   return result;
 }
 
 ZxValue zx_builtin_number(ZxRuntime *r, const ZxValue *args, size_t n) {
   (void)r;
-  if (!n) return zx_number(0);
+  if (!n) {
+    return zx_number(0);
+  }
   switch (args[0].type) {
   case ZX_NUMBER:
-  case ZX_BOOLEAN: return zx_number(args[0].number);
-  case ZX_NULL: return zx_number(0);
-  case ZX_VOID: return zx_number(NAN);
-  case ZX_STRING: return zx_number(string_number(args[0].heap));
-  default: zx_error("Number requires a primitive value");
+  case ZX_BOOLEAN:
+    return zx_number(args[0].number);
+  case ZX_NULL:
+    return zx_number(0);
+  case ZX_VOID:
+    return zx_number(NAN);
+  case ZX_STRING:
+    return zx_number(string_number(args[0].heap));
+  default:
+    zx_error("Number requires a primitive value");
   }
 }

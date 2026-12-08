@@ -111,7 +111,7 @@ ZX_HEADERS := src/zx/runtime.h src/zx/json.h src/zx/opcodes.h src/zx/instruction
 
 COMPILER_SRCS := src/compiler/main.c src/compiler/image.c src/compiler/native.c
 COMPILER_SRCS += src/compiler/process.c src/compiler/services.c src/compiler/build.c src/compiler/inspect.c
-COMPILER_SRCS += src/compiler/memory.c src/compiler/lexer.c src/compiler/parser.c src/compiler/type_syntax.c src/compiler/jsx.c src/compiler/modules.c src/compiler/bind.c src/compiler/types.c src/compiler/type_operators.c src/compiler/check.c src/compiler/check_types.c src/compiler/check_flow.c src/compiler/check_expression.c src/compiler/interface.c src/compiler/lower.c
+COMPILER_SRCS += src/compiler/memory.c src/compiler/lexer.c src/compiler/parser.c src/compiler/type_syntax.c src/compiler/jsx.c src/compiler/modules.c src/compiler/bind.c src/compiler/types.c src/compiler/type_operators.c src/compiler/check.c src/compiler/check_types.c src/compiler/check_flow.c src/compiler/check_discriminant.c src/compiler/check_expression.c src/compiler/interface.c src/compiler/lower.c
 build/ziran-compile: $(COMPILER_SRCS) src/compiler/compiler.h src/compiler/source.h src/compiler/parser.h src/compiler/frontend.h src/compiler/check.h src/compiler/driver.h $(ZX_CORE) $(ZX_HEADERS)
 	@mkdir -p build
 	$(CC) -std=gnu11 -O2 -Wall -Wextra -DZIRAN_NATIVE -Isrc -o $@ $(COMPILER_SRCS) $(ZX_CORE) -lm

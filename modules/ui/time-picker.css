@@ -3,7 +3,8 @@
 .ziran-time-popup { padding:8px; border:1px solid var(--mui-outline,#a0a0a0); border-radius:12px; background:var(--mui-surface,#ffffff); color:var(--mui-text,#111111); }
 .ziran-time-columns { display:flex; gap:16px; }
 .ziran-time-column { display:flex; flex-grow:1; gap:4px; }
-.ziran-time-rows { flex-grow:1; }
+.ziran-time-rows { display:flex; flex-direction:column; flex-grow:1; overflow:clip; }
+.ziran-time-row-list { flex-shrink:0; }
 button.ziran-time-row { display:flex; align-items:center; justify-content:center; width:100%; min-height:36px; height:36px; padding:0; border:0px solid #000000; border-radius:6px; background:transparent; font-size:18px; touch-action:none; user-select:none; }
 button.ziran-time-row[aria-selected="true"] { background:var(--mui-selected,#dbe8ff); color:var(--mui-primary-main,#1976d2); font-weight:700; }
 button.ziran-time-scrollbar { display:flex; flex-direction:column; align-items:center; width:10px; min-width:10px; padding:0; border:0px solid #000000; border-radius:5px; background:var(--mui-hover,#eeeeee); touch-action:none; }

@@ -183,5 +183,17 @@ Up/Down opens the field without choosing a value, then steps the active column;
 Left/Right switches columns. Hours and minutes wrap independently. Escape and
 Enter close while retaining the value; Tab closes and continues focus travel.
 Clear removes the value and closes; Now chooses and centers the current time;
-Done closes. Scrolling currently advances whole visible rows; smooth clipped
-row motion remains unimplemented.
+Done closes. Rows move by individual pixels within a clipped viewport. Wheel
+input glides to its accumulated target; a captured drag can release into bounded
+momentum. Pixel, line and page wheel units retain their magnitude. Hovering a
+row never scrolls it. Choosing a value, closing or starting another gesture
+stops the previous motion. Idle and closed pickers request no animation frames.
+
+`ui/scroll-motion` contains the reusable integer-pixel motion policy without a
+UI host, timer or stylesheet. Keep a `scrollMotion()` state per scroll axis.
+Use `scrollTo` for immediate positioning/cancellation, `scrollGlide` for wheel
+targets, and `scrollBegin`/`scrollDrag`/`scrollRelease` for a captured gesture.
+While `phase` is active, call `scrollFrame` with a monotonic timestamp in
+milliseconds and the current maximum offset. Its result says whether pixels or
+scheduling changed. Offsets, deltas and bounds are finite pixel values; bounds
+are nonnegative. The caller owns frame scheduling and stops when phase is idle.

@@ -59,6 +59,7 @@ typedef struct {
     char *popover_anchor;
     int popover_point,popover_x,popover_y;
     int pointer_event[4];
+    int wheel_event;
     struct RangeModel *range;
     int indeterminate;
 } Node;

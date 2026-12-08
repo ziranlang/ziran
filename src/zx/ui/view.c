@@ -87,7 +87,7 @@ int zx_ui_scroll_by(ZxRuntime *r,int pixels) {
   return 1;
 }
 void zx_ui_scroll(int pixels) {
-  if(select_scroll(&zx_ui.dropdown,pixels) ||
+  if(select_scroll(&zx_ui.dropdown,pixels) || zx_ui_wheel(pixels) ||
       ui_popover_scroll(&zx_ui.popovers,zx_ui.bundle,zx_ui.pointer.x,zx_ui.pointer.y,pixels) ||
       ui_dialog_scroll(&zx_ui.dialogs,pixels)) {zx_ui_update();return;}
   if(zx_ui_scroll_by(zx_ui.runtime,pixels)) zx_ui_update();

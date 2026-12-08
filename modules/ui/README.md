@@ -116,3 +116,28 @@ zero. Positioned surfaces follow the point and are clipped by the viewport.
 `width` also accepts a binding. Use `pointer-events:none` on a drag preview to
 let input reach the controls underneath. Native CSS inherits this property;
 children can restore `auto`, while keyboard activation remains available.
+
+
+`TimePicker` in `ui/time-picker` is an independently imported clock control.
+Values are minutes since midnight (0–1439); -1 means no selection. Its pure
+clamping, column selection, wrapping and centering functions live in
+`time/picker` and do not import the UI host.
+
+Create one `timePickerState()` from `ui/time-picker-state` per control in the
+caller, outside reactive child expressions. Pass it through `state={()=>picker}`.
+For a dynamic list, retain states by a stable field ID and reset them when a new
+form opens. The state module has no UI import or stylesheet. The other required
+props are `id`, `label`, `value`, `onChange`, `now`, `hourLabel` and `minuteLabel`;
+all labels and the current value/time are bindings. Optional `nowLabel`,
+`clearLabel` and `doneLabel` bindings enable those actions. `placeholder` and
+`disabled` are optional bindings too.
+
+The anchored surface shows up to five hour/minute rows, adapting to the
+available height. Vertical wheel input, captured row dragging and scrollbar
+thumb dragging scroll without choosing a time. Tapping a row chooses it.
+Up/Down opens the field without choosing a value, then steps the active column;
+Left/Right switches columns. Hours and minutes wrap independently. Escape and
+Enter close while retaining the value; Tab closes and continues focus travel.
+Clear removes the value and closes; Now chooses and centers the current time;
+Done closes. Scrolling currently advances whole visible rows; smooth clipped
+row motion remains unimplemented.

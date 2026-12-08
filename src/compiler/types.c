@@ -57,10 +57,15 @@ static Type *core_type(Frontend *f, const char *name, Type *argument) {
     static const char *numbers[] = {"clientX", "clientY", "button", "detail",
                                     NULL};
     static const char *booleans[] = {"shiftKey", "ctrlKey", "altKey", NULL};
-    for (int i = 0; numbers[i]; i++)
+    int numeric_count=!strcmp(name,"KeyEvent")?0:!strcmp(name,"WheelEvent")?2:4;
+    for (int i = 0; i<numeric_count; i++)
       property(f, t, numbers[i], frontend_primitive(f, ZX_NUMBER), 0);
     for (int i = 0; booleans[i]; i++)
       property(f, t, booleans[i], frontend_primitive(f, ZX_BOOLEAN), 0);
+    if (!strcmp(name,"WheelEvent")) {
+      const char *deltas[]={"deltaX","deltaY","deltaZ","deltaMode"};
+      for(int i=0;i<4;i++) property(f,t,deltas[i],frontend_primitive(f,ZX_NUMBER),0);
+    }
     if (!strcmp(name, "PointerEvent"))
       property(f,t,"pointerType",frontend_primitive(f,ZX_STRING),0);
     if (!strcmp(name, "KeyEvent"))

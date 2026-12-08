@@ -6,7 +6,7 @@ ZxValue zx_event_call(ZxRuntime *r,ZxValue handler,ZxValue payload) {
     return zx_call(r,handler,count?&payload:NULL,count);
 }
 static ZxValue event(ZxRuntime *r,const char **names,ZxValue *values,size_t count) {
-    ZxValue keys[8];
+    ZxValue keys[9];
     for(size_t i=0;i<count;i++) keys[i]=zx_utf8(r,names[i]);
     return zx_object(r,keys,values,count);
 }
@@ -21,6 +21,12 @@ ZxValue zx_pointer_event(ZxRuntime *r,int x,int y,unsigned modifiers,const char 
     ZxValue values[]={zx_number(x),zx_number(y),zx_number(0),zx_number(0),
         zx_boolean(modifiers&PlatformShift),zx_boolean(modifiers&PlatformControl),zx_boolean(modifiers&PlatformAlt),zx_utf8(r,type)};
     return event(r,names,values,8);
+}
+ZxValue zx_wheel_event(ZxRuntime *r,int x,int y,int pixels,unsigned modifiers) {
+    const char *names[]={"clientX","clientY","deltaX","deltaY","deltaZ","deltaMode","shiftKey","ctrlKey","altKey"};
+    ZxValue values[]={zx_number(x),zx_number(y),zx_number(0),zx_number(pixels),zx_number(0),zx_number(0),
+        zx_boolean(modifiers&PlatformShift),zx_boolean(modifiers&PlatformControl),zx_boolean(modifiers&PlatformAlt)};
+    return event(r,names,values,9);
 }
 ZxValue zx_key_event(ZxRuntime *r,unsigned long key,const char *text,unsigned modifiers) {
     const char *name=text?text:"";

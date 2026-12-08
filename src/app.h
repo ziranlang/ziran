@@ -11,6 +11,21 @@
 
 enum { PaintRect, PaintText, PaintButton, PaintImage, PaintBackdrop };
 
+enum {
+  AppNativeNone,
+  AppNativeButton,
+  AppNativePrimaryButton,
+  AppNativeFlatButton,
+  AppNativeEntry,
+  AppNativeSelect,
+  AppNativeCheck,
+  AppNativeRadio
+};
+
+typedef struct {
+  unsigned kind, state;
+} AppAppearance;
+
 typedef struct {
   int x, y, w, h;
 } AppClip;
@@ -84,6 +99,7 @@ typedef struct AppButton {
   unsigned char border;
   unsigned long border_color;
   BoxShadows shadows;
+  AppAppearance appearance;
   void *owner;
   unsigned char kind; /* 0 click, 1 drag-start, 2 drop, 3 input focus, 4 select focus, 5
                          SVG target, 6 choice, 7 label, 8 range, 9 container */
@@ -97,6 +113,7 @@ typedef struct AppRect {
   unsigned char border;
   unsigned long border_color;
   BoxShadows shadows;
+  AppAppearance appearance;
 } AppRect;
 
 typedef struct App {

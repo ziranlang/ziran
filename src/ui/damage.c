@@ -63,6 +63,7 @@ static UiPaintState paint(const App *a, AppPaint p) {
     values[3] = r->border;
     count = 4;
     result.edge = r->radius + 2 * pad + 1;
+    result.content = hash(result.content, &r->appearance, sizeof r->appearance);
     shadow_bounds(&result, &r->shadows, r->x, r->y, r->w, r->h);
   } else if (p.kind == PaintButton) {
     const AppButton *b = &a->button[p.index];
@@ -78,6 +79,7 @@ static UiPaintState paint(const App *a, AppPaint p) {
     values[7] = b->weight;
     values[8] = b->italic;
     count = 9;
+    result.content = hash(result.content, &b->appearance, sizeof b->appearance);
     result.content = text(result.content, b->label);
     if (!b->label || !*b->label) {
       result.edge = b->radius + 2 * pad + 1;

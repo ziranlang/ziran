@@ -128,7 +128,7 @@ ZX_UI_HOST += src/platform/x11/images.c src/platform/x11/image_mask.c
 ZX_UI_HOST += src/ui/bounds.c src/ui/scroll.c src/zx/ui/hover.c
 ZX_UI_HOST += src/ui/popover.c src/ui/tree.c src/ui/dialog.c src/ui/pointer.c modules/graphics/cairo_x11.c
 HDRS += src/ui/bounds.h src/ui/scroll.h
-HDRS += src/ui/popover.h src/ui/tree.h src/ui/dialog.h src/zx/events.h src/zx/frames.h src/ui/svg.h src/platform/x11/svg.h
+HDRS += src/ui/popover.h src/ui/tree.h src/ui/dialog.h src/zx/events.h src/zx/frames.h src/ui/svg.h src/platform/x11/svg.h src/platform/x11/appearance.h
 
 build/ziran-ui: src/zx/main.c src/zx/execute.c src/zx/ui.h $(ZX_CORE) $(ZX_HEADERS) $(ZX_UI_HOST) $(HDRS) src/data.h src/module.h src/ui/css/css.h
 	@mkdir -p build

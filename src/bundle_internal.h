@@ -70,6 +70,7 @@ typedef struct {
   int wheel_event;
   struct RangeModel *range;
   int indeterminate;
+  unsigned control_state;
 } Node;
 
 typedef struct {

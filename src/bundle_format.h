@@ -10,6 +10,8 @@
 #define ZX_LIBRARY_MAGIC "ZXL1"
 #define ZX_LIBRARY_VERSION 2
 
+enum { STYLE_NATIVE_NONE, STYLE_NATIVE_AUTO, STYLE_NATIVE_PRIMARY, STYLE_NATIVE_FLAT };
+
 /* State slot kinds shared by records, the VM and the data layer. */
 enum {
   STATE_INT = 0,
@@ -249,6 +251,7 @@ typedef struct {
   short min_height, max_height;
   BoxShadows shadows;
   unsigned long accent;
+  unsigned char native_appearance;
 } Style;
 
 enum {

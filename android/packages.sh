@@ -20,9 +20,10 @@ prefix=$deps/$abi
 export PKG_CONFIG_PATH=
 export PKG_CONFIG_SYSROOT_DIR=
 export PKG_CONFIG_LIBDIR=$prefix/lib/pkgconfig:$prefix/share/pkgconfig
-if ! pkg-config --exists "$@"; then
+if ! pkg-config --define-prefix --exists "$@"; then
     echo "Android dependencies are missing for $abi under $prefix" >&2
-    pkg-config --print-errors --exists "$@"
+    pkg-config --define-prefix --print-errors --exists "$@"
     exit 1
 fi
-pkg-config --static --cflags --libs "$@"
+# Installed .pc files can retain the absolute prefix from a moved checkout.
+pkg-config --define-prefix --static --cflags --libs "$@"

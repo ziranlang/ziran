@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="xyz.waozi.practice">
     <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="35" />
-    <application android:label="Practice" android:allowBackup="false" android:extractNativeLibs="true">
+    <application android:label="Practice" android:allowBackup="false" android:extractNativeLibs="true"
+        android:networkSecurityConfig="@xml/ziran_mesh_network_security">
         <activity android:name="com.ziran.app.ZxActivity" android:exported="true"
             android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|uiMode"

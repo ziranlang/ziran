@@ -324,6 +324,17 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeClick(JNIEnv *env,
   input_modifiers = 0;
 }
 
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeContextMenu(JNIEnv *env,
+                                                                       jobject self,
+                                                                       jint x, jint y,
+                                                                       jint modifiers) {
+  (void)self;
+  jni = env;
+  input_modifiers = (unsigned)modifiers;
+  zx_ui_context_menu(x, y);
+  input_modifiers = 0;
+}
+
 JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_nativeKey(
     JNIEnv *env, jobject self, jint key, jstring text, jint modifiers,
     jboolean editing) {

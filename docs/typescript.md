@@ -93,13 +93,13 @@ click surface sits behind its child controls and does not add a tab stop.
 Native inline spans do not yet have independent click surfaces.
 
 `onContextMenu(event)` follows the same order and hit surfaces for a secondary
-click. The native Linux host sends it when the right button is pressed, with
-`button` 2 and `pointerType` `"mouse"`; it closes open selects and popovers like
-a primary press, skips disabled targets and leaves focus and captured primary
-drags unchanged. Browsers deliver their `contextmenu` event, which can also come
-from touch long-press or the keyboard; check `button` and `pointerType` when only
-a pointer's secondary button should act. Returning true consumes the event and
-suppresses the browser menu.
+click. The Linux and Android (API 23 and later) hosts send it when the right
+mouse button is pressed, with `button` 2 and `pointerType` `"mouse"`. It closes
+open selects and popovers like a primary press, skips disabled targets and leaves
+focus and captured primary drags unchanged. Browsers deliver their `contextmenu`
+event, which can also come from touch long-press or the keyboard. Check `button`
+and `pointerType` when only a pointer's secondary button should act. Returning
+true consumes the event and suppresses the browser menu.
 
 The native UI host supports rectangular `overflow:clip` on boxes, with nested
 clip intersections for descendant scene paint and pointer hit testing. Clipped

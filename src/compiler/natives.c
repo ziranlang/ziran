@@ -103,7 +103,7 @@ static char *module_directory(Driver *d, ZxValue lock, const char *name) {
   if (directory) {
     return directory;
   }
-  const char *override = getenv("ZIRAN_SERVICE_PATH");
+  const char *override = d->sdk_lock ? NULL : getenv("ZIRAN_SERVICE_PATH");
   if (override && *override) {
     char *search = strdup(override);
     if (!search) {
@@ -139,6 +139,11 @@ static char *module_directory(Driver *d, ZxValue lock, const char *name) {
   char *core = driver_path(d, driver_path(d, d->root, "src/zx"), name);
   if (!access(driver_path(d, core, "native.json"), R_OK)) {
     return core;
+  }
+  if (d->sdk_lock) {
+    zx_error("native module %s is missing from the project packages; add its provider "
+             "and run ziran update",
+             name);
   }
   return driver_path(d, driver_path(d, d->root, "modules"), name);
 }

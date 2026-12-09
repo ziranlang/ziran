@@ -1,3 +1,4 @@
+#include "../packages.h"
 #include "lua.h"
 #include "../../zx/lua_ops.h"
 #include <limits.h>
@@ -219,7 +220,9 @@ static char *search(Parser *p, const char *base) {
 
 static SourceModule *require_module(Parser *p, const char *text, size_t start) {
   char *found = NULL;
-  if (text[0] == '.' && (text[1] == '/' || (text[1] == '.' && text[2] == '/'))) {
+  if (!strncmp(text, "ziran/", 6)) {
+    found = package_resolve(p->frontend, text, PACKAGE_SOURCE);
+  } else if (text[0] == '.' && (text[1] == '/' || (text[1] == '.' && text[2] == '/'))) {
     const char *slash = strrchr(p->module->path, '/');
     size_t dir = (size_t)(slash - p->module->path) + 1;
     char *base = alloc(p, dir + strlen(text) + 1);
@@ -238,7 +241,7 @@ static SourceModule *require_module(Parser *p, const char *text, size_t start) {
     const char *roots[] = {p->frontend->entry_dir, NULL, NULL};
     char *modules = NULL;
     const char *tao = getenv("ZIRAN_ROOT");
-    if (tao && *tao) {
+    if (tao && *tao && !package_find_root(p->arena, p->frontend->entry_dir)) {
       modules = alloc(p, strlen(tao) + strlen(relative) * 2 + 16);
       sprintf(modules, "%s/modules/%s", tao, relative);
       roots[1] = modules;

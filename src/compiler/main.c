@@ -3,6 +3,7 @@
 #include "packages.h"
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 static void load(ZxRuntime *r, const char *input) {
@@ -43,7 +44,9 @@ static int ends(const char *s, const char *suffix) {
 }
 
 static void usage(void) {
-  puts("usage: ziran check SOURCE\n"
+  puts("usage: ziran update | install\n"
+       "       ziran link PACKAGE DIRECTORY | unlink PACKAGE\n"
+       "       ziran check SOURCE\n"
        "       ziran run SOURCE|IMAGE.zx\n"
        "       ziran build SOURCE|IMAGE.zx [--target zx|native|web] [-o PATH]\n"
        "         [--sdk-from SOURCE]\n"
@@ -102,6 +105,10 @@ int main(int argc, char **argv) {
     usage();
     return 0;
   }
+  if (!strcmp(argv[1], "update") || !strcmp(argv[1], "install") ||
+      !strcmp(argv[1], "link") || !strcmp(argv[1], "unlink")) {
+    return package_command(argc, argv);
+  }
   if (argc < 3) {
     zx_error("missing source or ZX image");
   }
@@ -138,19 +145,30 @@ int main(int argc, char **argv) {
   Driver d = {.runtime = &runtime};
   d.root = root(&d, argv[0]);
   const char *sdk_input = sdk_from ? sdk_from : input;
-  if (strcmp(sdk_input, "-") &&
-      (!strcmp(command, "services") || !strcmp(command, "run") ||
-       (!strcmp(command, "build") && strcmp(target, "zx")))) {
+  int package_fd = -1;
+  if (strcmp(sdk_input, "-")) {
     char *path = realpath(sdk_input, NULL);
     if (!path && sdk_from) {
-      zx_error("cannot find SDK source: %s", sdk_input);
+      zx_error("cannot find --sdk-from path: %s", sdk_input);
     }
     if (path) {
-      d.sdk_lock = package_find_lock(&d.arena, path);
-      char *slash = strrchr(path, '/');
-      if (slash) {
-        *slash = 0;
-        d.app_root = driver_path(&d, path, ".");
+      struct stat status;
+      if (stat(path, &status)) {
+        zx_error("cannot read input: %s", sdk_input);
+      }
+      if (!S_ISDIR(status.st_mode)) {
+        char *slash = strrchr(path, '/');
+        slash[slash == path] = 0;
+      }
+      d.app_root = source_text(&d.arena, path, strlen(path));
+      const char *project_root = package_find_root(&d.arena, path);
+      if (project_root &&
+          (sdk_from || !ends(input, ".zx") || strcmp(command, "inspect"))) {
+        package_fd = package_guard(project_root, 0);
+        d.sdk_lock = package_path(&d.arena, project_root, PACKAGE_LOCK);
+        package_check(&runtime, &d.arena, project_root,
+                      !strcmp(command, "build") || !strcmp(command, "run") ||
+                          !strcmp(command, "services"));
       }
       free(path);
     }
@@ -215,6 +233,10 @@ int main(int argc, char **argv) {
         driver_argument(&d, driver_path(&d, d.root, runner));
         driver_argument(&d, output);
       }
+      if (package_fd >= 0) {
+        close(package_fd);
+        package_fd = -1;
+      }
       driver_run(&d);
     } else if (!strcmp(target, "native")) {
       driver_native(&d, output);
@@ -233,6 +255,9 @@ int main(int argc, char **argv) {
       driver_declarations(&d, output);
       puts(output);
     }
+  }
+  if (package_fd >= 0) {
+    close(package_fd);
   }
   source_free(&d.arena);
   free(d.args);

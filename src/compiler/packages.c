@@ -1,0 +1,431 @@
+#define _GNU_SOURCE
+#include "packages.h"
+#include <fcntl.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/file.h>
+#include <sys/mman.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+ZxValue package_field(ZxRuntime *runtime, ZxValue object, const char *name) {
+  return object.type == ZX_OBJECT ? zx_get(runtime, object, zx_utf8(runtime, name))
+                                  : zx_void();
+}
+
+char *package_string(ZxRuntime *runtime, Arena *arena, ZxValue value,
+                     const char *field) {
+  if (value.type != ZX_STRING) {
+    zx_error("invalid package field: %s", field);
+  }
+  size_t length;
+  char *text = zx_to_utf8_bytes(runtime, value, &length);
+  if (memchr(text, 0, length)) {
+    zx_error("unexpected null byte in package field: %s", field);
+  }
+  char *result = source_text(arena, text, length);
+  free(text);
+  return result;
+}
+
+int package_component(const char *text, size_t length) {
+  return length &&
+         strspn(text,
+                "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-") >=
+             length;
+}
+
+const char *package_slug(const char *name) {
+  if (strncmp(name, "ziran/", 6) || !package_component(name + 6, strlen(name + 6)) ||
+      strspn(name + 6, "abcdefghijklmnopqrstuvwxyz0123456789_-") != strlen(name + 6)) {
+    zx_error("invalid package name (expected ziran/<package>): %s", name);
+  }
+  return name + 6;
+}
+
+int package_subpath(const char *path) {
+  for (const char *part = path;;) {
+    const char *slash = strchr(part, '/');
+    size_t length = slash ? (size_t)(slash - part) : strlen(part);
+    if (!length || (length == 1 && part[0] == '.') ||
+        (length == 2 && !memcmp(part, "..", 2)) ||
+        strspn(part,
+               "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-+@") <
+            length) {
+      return 0;
+    }
+    if (!slash) {
+      return 1;
+    }
+    part = slash + 1;
+  }
+}
+
+int package_hex(const char *text, size_t length) {
+  return strlen(text) == length && strspn(text, "0123456789abcdef") == length;
+}
+
+char *package_path(Arena *arena, const char *directory, const char *name) {
+  size_t size = strlen(directory) + strlen(name) + 2;
+  char *path = source_alloc(arena, size);
+  snprintf(path, size, "%s%s%s", directory, !strcmp(directory, "/") ? "" : "/", name);
+  return path;
+}
+
+static int package_open(const char *path, size_t *length) {
+  int fd = open(path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
+  struct stat status;
+  if (fd < 0 || fstat(fd, &status) || !S_ISREG(status.st_mode) || status.st_size < 0 ||
+      (uint64_t)status.st_size > SIZE_MAX - 1) {
+    zx_error("missing or invalid package file: %s; run ziran install", path);
+  }
+  *length = (size_t)status.st_size;
+  return fd;
+}
+
+char *package_read(Arena *arena, const char *path, size_t *length) {
+  int fd = package_open(path, length);
+  FILE *file = fdopen(fd, "rb");
+  char *bytes = source_alloc(arena, *length + 1);
+  if (!file || fread(bytes, 1, *length, file) != *length || fclose(file)) {
+    zx_error("cannot read package file: %s", path);
+  }
+  bytes[*length] = 0;
+  return bytes;
+}
+
+static void verify_bytes(const char *path, const char *bytes, size_t length,
+                         const char *expected) {
+  char actual[65];
+  zx_sha256_hex(bytes, length, actual);
+  if (!package_hex(expected, 64) || strcmp(expected, actual)) {
+    zx_error("SHA-256 mismatch for %s; run ziran install to restore local files", path);
+  }
+}
+
+char *package_verified(Arena *arena, const char *path, const char *expected,
+                       size_t *length) {
+  char *bytes = package_read(arena, path, length);
+  verify_bytes(path, bytes, *length, expected);
+  return bytes;
+}
+
+void package_verify(const char *path, const char *expected) {
+  size_t length;
+  int fd = package_open(path, &length);
+  const char *bytes = length ? mmap(NULL, length, PROT_READ, MAP_PRIVATE, fd, 0) : "";
+  close(fd);
+  if (bytes == MAP_FAILED) {
+    zx_error("cannot map package file: %s", path);
+  }
+  verify_bytes(path, bytes, length, expected);
+  if (length) {
+    munmap((void *)bytes, length);
+  }
+}
+
+int package_exists(const char *path) {
+  struct stat status;
+  return !lstat(path, &status);
+}
+
+char *package_find_root(Arena *arena, const char *directory) {
+  char *root = source_text(arena, directory, strlen(directory));
+  for (;;) {
+    if (package_exists(package_path(arena, root, PACKAGE_MANIFEST))) {
+      return root;
+    }
+    char *slash = strrchr(root, '/');
+    if (!slash || !slash[1]) {
+      return NULL;
+    }
+    slash[slash == root] = 0;
+  }
+}
+
+int package_guard(const char *root, int exclusive) {
+  int fd = open(root, O_DIRECTORY | O_RDONLY | O_CLOEXEC);
+  if (fd < 0 || flock(fd, exclusive ? LOCK_EX : LOCK_SH)) {
+    zx_error("cannot lock package project: %s", root);
+  }
+  return fd;
+}
+
+ZxValue package_json(ZxRuntime *runtime, Arena *arena, const char *path) {
+  size_t length;
+  char *bytes = package_read(arena, path, &length);
+  return zx_json_parse(runtime, zx_utf8_bytes(runtime, bytes, length), 0);
+}
+
+ZxValue package_requests(ZxRuntime *runtime, Arena *arena, const char *root) {
+  ZxValue manifest =
+      package_json(runtime, arena, package_path(arena, root, PACKAGE_MANIFEST));
+  ZxValue requests = package_field(runtime, manifest, "dependencies");
+  if (requests.type != ZX_OBJECT) {
+    zx_error("%s requires a dependencies object", PACKAGE_MANIFEST);
+  }
+  for (size_t i = 0; i < requests.heap->length; i++) {
+    package_slug(
+        package_string(runtime, arena, requests.heap->keys[i], "dependency name"));
+    const char *version =
+        package_string(runtime, arena, requests.heap->items[i], "version");
+    if (strcmp(version, "latest") && !package_hex(version, 40)) {
+      zx_error("package version must be latest or a full published Git commit: %s",
+               version);
+    }
+  }
+  return requests;
+}
+
+static ZxValue read_lock(ZxRuntime *runtime, Arena *arena, const char *path) {
+  if (!package_exists(path)) {
+    zx_error("package lock missing: %s; run ziran update to create it", path);
+  }
+  ZxValue lock = package_json(runtime, arena, path);
+  ZxValue format = package_field(runtime, lock, "format");
+  ZxValue records = package_field(runtime, lock, "packages");
+  if (format.type != ZX_NUMBER || format.number != PACKAGE_FORMAT ||
+      records.type != ZX_OBJECT) {
+    zx_error("unsupported package lock: %s; run ziran update", path);
+  }
+  return lock;
+}
+
+ZxValue package_lock(ZxRuntime *runtime, Arena *arena, const char *path) {
+  return package_field(runtime, read_lock(runtime, arena, path), "packages");
+}
+
+ZxValue package_locked(ZxRuntime *r, Arena *arena, const char *path, ZxValue requests) {
+  ZxValue lock = read_lock(r, arena, path);
+  ZxValue recorded = package_field(r, lock, "dependencies");
+  ZxValue packages = package_field(r, lock, "packages");
+  if (recorded.type != ZX_OBJECT || recorded.heap->length != requests.heap->length) {
+    zx_error("package manifest changed; run ziran update");
+  }
+  for (size_t i = 0; i < requests.heap->length; i++) {
+    ZxValue key = requests.heap->keys[i];
+    ZxValue prior = zx_get(r, recorded, key), value = requests.heap->items[i];
+    if (prior.type != ZX_STRING || prior.heap->length != value.heap->length ||
+        memcmp(prior.heap->text, value.heap->text,
+               value.heap->length * sizeof(uint16_t)) ||
+        zx_get(r, packages, key).type != ZX_OBJECT) {
+      zx_error("package manifest changed; run ziran update");
+    }
+    if (value.heap->length == 40 &&
+        strcmp(package_string(r, arena, value, "pinned version"),
+               package_string(r, arena,
+                              package_field(r, zx_get(r, packages, key), "commit"),
+                              "locked commit"))) {
+      zx_error("locked package version differs from its pin; run ziran update");
+    }
+  }
+  return packages;
+}
+
+char *package_lock_root(Arena *arena, const char *lock) {
+  const char *slash = strrchr(lock, '/');
+  return source_text(arena, lock, (size_t)(slash - lock) + (slash == lock));
+}
+
+const char *package_provider_name(Arena *arena, const char *name,
+                                  const char *descriptor) {
+  const char *slash = strrchr(descriptor, '/');
+  const char *provider = package_slug(name);
+  if (slash) {
+    const char *start = slash;
+    while (start > descriptor && start[-1] != '/') {
+      start--;
+    }
+    provider = source_text(arena, start, (size_t)(slash - start));
+  } else {
+    size_t length = strlen(provider);
+    if (length > 7 && !strcmp(provider + length - 7, "-module")) {
+      provider = source_text(arena, provider, length - 7);
+    }
+  }
+  if (!package_component(provider, strlen(provider))) {
+    zx_error("invalid provider name: %s", provider);
+  }
+  return provider;
+}
+
+char *package_directory(Arena *arena, const char *lock, const char *name) {
+  return package_path(arena,
+                      package_path(arena, package_lock_root(arena, lock), "modules"),
+                      package_slug(name));
+}
+
+ZxValue package_links(ZxRuntime *r, Arena *arena, const char *root) {
+  const char *path = package_path(arena, root, PACKAGE_LINKS);
+  if (!package_exists(path)) {
+    return zx_object(r, NULL, NULL, 0);
+  }
+  ZxValue links = package_json(r, arena, path);
+  if (links.type != ZX_OBJECT) {
+    zx_error("invalid package links: %s", path);
+  }
+  return links;
+}
+
+char *package_link_path(ZxRuntime *r, Arena *arena, ZxValue links, const char *name) {
+  ZxValue value = package_field(r, links, name);
+  if (value.type == ZX_VOID) {
+    return NULL;
+  }
+  char *path = package_string(r, arena, value, "link path");
+  if (path[0] != '/' || strpbrk(path, "\r\n")) {
+    zx_error("invalid local link for %s: %s", name, path);
+  }
+  return path;
+}
+
+static void verify_files(ZxRuntime *r, Arena *arena, ZxValue files,
+                         const char *directory) {
+  if (files.type != ZX_OBJECT) {
+    zx_error("invalid package file list: %s", directory);
+  }
+  for (size_t i = 0; i < files.heap->length; i++) {
+    const char *name = package_string(r, arena, files.heap->keys[i], "filename");
+    if (!package_subpath(name)) {
+      zx_error("invalid package path: %s", name);
+    }
+    const char *path = package_path(arena, directory, name);
+    char *resolved = realpath(path, NULL);
+    if (!resolved || strcmp(resolved, path)) {
+      zx_error("missing or invalid package file: %s; run ziran install", path);
+    }
+    free(resolved);
+    package_verify(path, package_string(r, arena, files.heap->items[i], "sha256"));
+  }
+}
+
+void package_check(ZxRuntime *r, Arena *arena, const char *root, int announce) {
+  ZxValue requests = package_requests(r, arena, root);
+  const char *lock = package_path(arena, root, PACKAGE_LOCK);
+  ZxValue records = package_locked(r, arena, lock, requests);
+  const char *stamp =
+      package_path(arena, package_path(arena, root, "modules"), PACKAGE_STAMP);
+  size_t length, stamp_length;
+  const char *bytes = package_read(arena, lock, &length);
+  const char *installed = package_read(arena, stamp, &stamp_length);
+  char digest[65];
+  zx_sha256_hex(bytes, length, digest);
+  if (stamp_length != 64 || memcmp(digest, installed, 64)) {
+    zx_error("project modules do not match %s; run ziran install", PACKAGE_LOCK);
+  }
+  ZxValue links = package_links(r, arena, root);
+  for (size_t i = 0; i < links.heap->length; i++) {
+    const char *name = package_string(r, arena, links.heap->keys[i], "linked package");
+    if (package_field(r, records, name).type != ZX_OBJECT) {
+      zx_error("local link for unlocked package %s; run ziran unlink %s", name, name);
+    }
+    const char *path = package_link_path(r, arena, links, name);
+    ZxValue linked =
+        package_json(r, arena, package_path(arena, path, "zx-package.json"));
+    if (strcmp(name, package_string(r, arena, package_field(r, linked, "name"),
+                                    "link name"))) {
+      zx_error("local link %s points to another package: %s", name, path);
+    }
+    if (announce) {
+      fprintf(stderr, "ziran: local package link %s -> %s\n", name, path);
+    }
+  }
+  for (size_t i = 0; i < records.heap->length; i++) {
+    const char *name = package_string(r, arena, records.heap->keys[i], "package name");
+    ZxValue record = records.heap->items[i];
+    const char *directory = package_directory(arena, lock, name);
+    const char *manifest_digest = package_string(
+        r, arena, package_field(r, record, "manifest_sha256"), "manifest_sha256");
+    package_verify(package_path(arena, directory, "manifest.json"), manifest_digest);
+    verify_files(r, arena, package_field(r, record, "files"), directory);
+  }
+}
+
+static const char *default_entry(ZxRuntime *r, ZxValue entries, const char *name) {
+  if (package_field(r, entries, "index").type == ZX_OBJECT) {
+    return "index";
+  }
+  const char *slug = package_slug(name);
+  if (package_field(r, entries, slug).type == ZX_OBJECT) {
+    return slug;
+  }
+  if (entries.type == ZX_OBJECT && entries.heap->length == 1) {
+    return NULL;
+  }
+  zx_error("%s has no default entry; use %s/<entry>", name, name);
+}
+
+char *package_resolve(Frontend *f, const char *import, PackageImport kind) {
+  Arena *arena = &f->arena;
+  ZxRuntime *r = f->runtime;
+  const char *slash = strchr(import + 6, '/');
+  const char *name =
+      slash ? source_text(arena, import, (size_t)(slash - import)) : import;
+  package_slug(name);
+  const char *root = package_find_root(arena, f->entry_dir);
+  if (!root) {
+    zx_error("package %s requires a project %s; run ziran update from that project",
+             name, PACKAGE_MANIFEST);
+  }
+  const char *lock = package_path(arena, root, PACKAGE_LOCK);
+  ZxValue record = package_field(r, package_lock(r, arena, lock), name);
+  if (record.type != ZX_OBJECT) {
+    zx_error("package %s is missing from %s; run ziran update", name, PACKAGE_LOCK);
+  }
+  const char *link = package_link_path(r, arena, package_links(r, arena, root), name);
+  const char *directory = link ? link : package_directory(arena, lock, name);
+  const char *entry = slash ? slash + 1 : NULL;
+  const char *suffix = entry ? strrchr(entry, '.') : NULL;
+  int type_asset = kind == PACKAGE_TYPES && suffix && !strcmp(suffix, ".ts");
+  if (kind == PACKAGE_RESOURCE || type_asset) {
+    if (!entry || !package_subpath(entry) ||
+        (!link &&
+         package_field(r, package_field(r, record, "assets_files"), entry).type !=
+             ZX_STRING)) {
+      zx_error("package resource is not published: %s", import);
+    }
+    char *path = package_path(arena, directory, entry);
+    if (!link) {
+      package_verify(
+          path, package_string(
+                    r, arena,
+                    package_field(r, package_field(r, record, "assets_files"), entry),
+                    "asset SHA-256"));
+    }
+    return path;
+  }
+  ZxValue manifest =
+      link ? package_json(r, arena, package_path(arena, link, "zx-package.json"))
+           : record;
+  ZxValue entries = package_field(r, manifest, "entries");
+  if (!entry) {
+    entry = default_entry(r, entries, name);
+  }
+  ZxValue artifact = entry ? package_field(r, entries, entry) : entries.heap->items[0];
+  if (artifact.type != ZX_OBJECT ||
+      (entry && !package_component(entry, strlen(entry)))) {
+    zx_error("package entry is not published: %s", import);
+  }
+  const char *field = link ? "source" : "file";
+  const char *file = package_string(r, arena, package_field(r, artifact, field), field);
+  if (!package_subpath(file)) {
+    zx_error("invalid package entry path: %s", file);
+  }
+  char *path = package_path(arena, directory, file);
+  if (!link) {
+    ZxValue files = package_field(r, record, "files");
+    package_verify(
+        path, package_string(r, arena, package_field(r, files, file), "entry SHA-256"));
+    ZxValue interface = package_field(r, artifact, "interface");
+    if (interface.type == ZX_STRING) {
+      const char *declaration = package_string(r, arena, interface, "interface");
+      if (!package_subpath(declaration)) {
+        zx_error("invalid package interface: %s", declaration);
+      }
+      package_verify(package_path(arena, directory, declaration),
+                     package_string(r, arena, package_field(r, files, declaration),
+                                    "interface SHA-256"));
+    }
+  }
+  return path;
+}

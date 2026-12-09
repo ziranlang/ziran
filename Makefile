@@ -119,6 +119,7 @@ ZX_HEADERS := src/numeric_text.h src/zx/runtime.h src/zx/heap.h src/zx/lua_ops.h
 
 COMPILER_SRCS := src/compiler/main.c src/compiler/image.c src/compiler/native.c
 COMPILER_SRCS += src/compiler/process.c src/compiler/services.c src/compiler/natives.c src/compiler/build.c src/compiler/inspect.c
+COMPILER_SRCS += src/compiler/packages.c src/compiler/package_update.c
 COMPILER_SRCS += src/zx/execute.c
 COMPILER_SRCS += src/compiler/memory.c src/compiler/lexer.c src/compiler/parser.c src/compiler/type_syntax.c src/compiler/jsx.c src/compiler/modules.c src/compiler/bind.c src/compiler/types.c src/compiler/type_operators.c src/compiler/check.c src/compiler/check_types.c src/compiler/check_flow.c src/compiler/check_discriminant.c src/compiler/check_expression.c src/compiler/interface.c src/compiler/lower.c
 COMPILER_SRCS += src/compiler/lua/lexer.c src/compiler/lua/parser.c src/compiler/lua/lower.c

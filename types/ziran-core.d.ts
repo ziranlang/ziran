@@ -3,6 +3,17 @@
 declare function native(name: string): unknown;
 
 declare module "ziran" {
+  export { service, valueService } from "ziran/host";
+  export {
+    bounds,
+    ClickEvent,
+    focus,
+    KeyEvent,
+    PointerEvent,
+    SelectionEvent,
+    viewport,
+    WheelEvent
+  } from "ziran/ui";
   export type Element = JSX.Element;
   export function print(
     ...values: (string | number | boolean | null | undefined)[]

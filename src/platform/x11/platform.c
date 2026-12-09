@@ -480,6 +480,11 @@ static void x11_round_shape(int x, int y, int w, int h, int radius, int line,
   r = round_radius(w, h, radius);
   Picture destination = XftDrawPicture(x11.draw);
   XRenderColor color = render_color(rgb);
+  unsigned alpha = style_background_alpha(rgb);
+  color.red = color.red * alpha / 255;
+  color.green = color.green * alpha / 255;
+  color.blue = color.blue * alpha / 255;
+  color.alpha = alpha * 257;
   if (line <= 0) {
     if (r == 0) {
       XRenderSetPictureClipRectangles(x11.d, destination, 0, 0, &region, 1);

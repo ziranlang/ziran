@@ -228,6 +228,8 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
   css_compute(&css_node, &zx_ui.bundle->style[node->style_id]);
   css_node.computed = &zx_ui.bundle->style[node->style_id];
   if (!strcmp(tag_name, "input") || !strcmp(tag_name, "textarea")) {
+    node->editing = zx_ui.focused_input &&
+                    !strcmp(zx_ui.focused_input, select_string(node, SEM_ID));
     CssNode selection = css_node;
     Style paint;
     selection.pseudo_element = "selection";

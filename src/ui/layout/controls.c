@@ -138,6 +138,9 @@ int layout_input(Bundle *b, int idx, const LayoutBox *box) {
   }
   int first_text = b->scene.ntext;
   float spacing = st->letter_spacing;
+  int editor_draws_value = n->editing && (st->flags & STYLE_BG) &&
+                           style_background_alpha(st->bg) < 255 && val &&
+                           val->type == SEM_STRING && *val->str;
   if (n->select_prepared) {
     int text_y = by + (ih - platform_text_height(font, size, weight, italic)) / 2;
     layout_add_text(b, bx + pl, text_y, size, font, weight, italic, color,
@@ -157,8 +160,11 @@ int layout_input(Bundle *b, int idx, const LayoutBox *box) {
                       "▾");
     }
   } else if (val && val->type == SEM_STRING) {
-    field_text(b, n, st, val->str, cx, cy, iw - pl - pr, ih - pt - pb,
-               (TextFont){font, size, weight, italic, spacing}, color);
+    /* The editor draws the value over the same translucent field. */
+    if (!editor_draws_value) {
+      field_text(b, n, st, val->str, cx, cy, iw - pl - pr, ih - pt - pb,
+                 (TextFont){font, size, weight, italic, spacing}, color);
+    }
   } else if (n->value_slot >= 0 && b->state_text[n->value_slot] &&
              b->state_text[n->value_slot][0]) {
     layout_append_line(b, cx, cy, size, font, weight, italic, color,
@@ -174,7 +180,8 @@ int layout_input(Bundle *b, int idx, const LayoutBox *box) {
   }
   int hint_from = b->scene.ntext;
   const char *hint_text = placeholder_text(n);
-  if (!n->select_prepared && hint_from == first_text && *hint_text) {
+  if (!n->select_prepared && !editor_draws_value && hint_from == first_text &&
+      *hint_text) {
     const Style *hint = n->placeholder_style ? &b->style[n->placeholder_style - 1] : st;
     TextFont face = {(hint->flags & STYLE_FONT) ? hint->font : font,
                      (hint->flags & STYLE_SIZE) ? hint->size : size,

@@ -34,7 +34,7 @@ void x11_text_field_draw(Display *display, Window window, GC gc, cairo_t *draw,
   cairo_reset_clip(draw);
   cairo_rectangle(draw, clip.x, clip.y, clip.width, clip.height);
   cairo_clip(draw);
-  if (*editor->text) {
+  if (*editor->text && style_background_alpha(editor->bg) == 255) {
     XSetForeground(display, gc, background);
     XFillRectangle(display, window, gc, clip.x, clip.y, clip.width, clip.height);
   }

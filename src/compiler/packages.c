@@ -282,9 +282,10 @@ static ZxValue package_toml(ZxRuntime *runtime, Arena *arena, const char *path,
   return values;
 }
 
-ZxValue package_requests(ZxRuntime *runtime, Arena *arena, const char *root) {
-  ZxValue requests = package_toml(
-      runtime, arena, package_path(arena, root, PACKAGE_MANIFEST), "dependencies", 1);
+static void validate_requests(ZxRuntime *runtime, Arena *arena, ZxValue requests) {
+  if (requests.type != ZX_OBJECT) {
+    zx_error("invalid package dependencies");
+  }
   for (size_t i = 0; i < requests.heap->length; i++) {
     package_slug(
         package_string(runtime, arena, requests.heap->keys[i], "dependency name"));
@@ -295,6 +296,12 @@ ZxValue package_requests(ZxRuntime *runtime, Arena *arena, const char *root) {
                version);
     }
   }
+}
+
+ZxValue package_requests(ZxRuntime *runtime, Arena *arena, const char *root) {
+  ZxValue requests = package_toml(
+      runtime, arena, package_path(arena, root, PACKAGE_MANIFEST), "dependencies", 1);
+  validate_requests(runtime, arena, requests);
   return requests;
 }
 
@@ -333,10 +340,10 @@ ZxValue package_locked(ZxRuntime *r, Arena *arena, const char *path, ZxValue req
         zx_get(r, packages, key).type != ZX_OBJECT) {
       zx_error("package manifest changed; run ziran update");
     }
-    if (value.heap->length == 40 &&
+    ZxValue record = zx_get(r, packages, key);
+    if (!package_local_record(r, record) && value.heap->length == 40 &&
         strcmp(package_string(r, arena, value, "pinned version"),
-               package_string(r, arena,
-                              package_field(r, zx_get(r, packages, key), "commit"),
+               package_string(r, arena, package_field(r, record, "commit"),
                               "locked commit"))) {
       zx_error("locked package version differs from its pin; run ziran update");
     }
@@ -385,6 +392,22 @@ ZxValue package_links(ZxRuntime *r, Arena *arena, const char *root) {
   return package_toml(r, arena, path, "links", 0);
 }
 
+int package_local_record(ZxRuntime *r, ZxValue record) {
+  ZxValue local = package_field(r, record, "local");
+  return local.type == ZX_BOOLEAN && local.number;
+}
+
+ZxValue package_link_manifest(ZxRuntime *r, Arena *arena, const char *name,
+                              const char *path) {
+  ZxValue manifest =
+      package_json(r, arena, package_path(arena, path, "zx-package.json"));
+  if (strcmp(name, package_string(r, arena, package_field(r, manifest, "name"),
+                                  "link name"))) {
+    zx_error("local link %s points to another package: %s", name, path);
+  }
+  return manifest;
+}
+
 char *package_link_path(ZxRuntime *r, Arena *arena, ZxValue links, const char *name) {
   ZxValue value = package_field(r, links, name);
   if (value.type == ZX_VOID) {
@@ -417,6 +440,23 @@ static void verify_files(ZxRuntime *r, Arena *arena, ZxValue files,
   }
 }
 
+static void check_local_dependencies(ZxRuntime *r, Arena *arena, const char *name,
+                                     ZxValue current, ZxValue recorded) {
+  validate_requests(r, arena, current);
+  if (recorded.type != ZX_OBJECT || recorded.heap->length != current.heap->length) {
+    zx_error("dependencies of local link %s changed; run ziran update", name);
+  }
+  for (size_t i = 0; i < current.heap->length; i++) {
+    ZxValue value = current.heap->items[i];
+    ZxValue old = zx_get(r, recorded, current.heap->keys[i]);
+    if (old.type != ZX_STRING || old.heap->length != value.heap->length ||
+        memcmp(old.heap->text, value.heap->text,
+               value.heap->length * sizeof(uint16_t))) {
+      zx_error("dependencies of local link %s changed; run ziran update", name);
+    }
+  }
+}
+
 void package_check(ZxRuntime *r, Arena *arena, const char *root, int announce) {
   const char *lock = package_path(arena, root, PACKAGE_LOCK);
   package_lock(r, arena, lock);
@@ -439,11 +479,11 @@ void package_check(ZxRuntime *r, Arena *arena, const char *root, int announce) {
       zx_error("local link for unlocked package %s; run ziran unlink %s", name, name);
     }
     const char *path = package_link_path(r, arena, links, name);
-    ZxValue linked =
-        package_json(r, arena, package_path(arena, path, "zx-package.json"));
-    if (strcmp(name, package_string(r, arena, package_field(r, linked, "name"),
-                                    "link name"))) {
-      zx_error("local link %s points to another package: %s", name, path);
+    ZxValue linked = package_link_manifest(r, arena, name, path);
+    ZxValue record = package_field(r, records, name);
+    if (package_local_record(r, record)) {
+      check_local_dependencies(r, arena, name, package_field(r, linked, "dependencies"),
+                               package_field(r, record, "dependencies"));
     }
     if (announce) {
       fprintf(stderr, "ziran: local package link %s -> %s\n", name, path);
@@ -452,6 +492,14 @@ void package_check(ZxRuntime *r, Arena *arena, const char *root, int announce) {
   for (size_t i = 0; i < records.heap->length; i++) {
     const char *name = package_string(r, arena, records.heap->keys[i], "package name");
     ZxValue record = records.heap->items[i];
+    if (package_local_record(r, record)) {
+      if (!package_link_path(r, arena, links, name)) {
+        zx_error(
+            "%s is linked locally and not published; run ziran link or ziran update",
+            name);
+      }
+      continue;
+    }
     const char *directory = package_directory(arena, lock, name);
     const char *manifest_digest = package_string(
         r, arena, package_field(r, record, "manifest_sha256"), "manifest_sha256");

@@ -116,10 +116,16 @@ with `import type`. TypeScript tooling can map the same specifiers in
 ## Local module development
 
 Run `ziran link ziran/mui /path/to/ziran/modules/mui` to use an unpublished
-checkout locally. For example, the path from `apps/kryon/workbook/src` in the
-SDK checkout is `../../../../modules/mui`. Run `ziran update` first so the
-app already has a lock entry for the package. Links live in `[links]` in
-`ziran.local.toml`. Build and run print each local link. Run `ziran unlink ziran/mui` to resume using the installed revision.
+checkout locally. Links live in `[links]` in `ziran.local.toml`, and build and
+run print each active link. If the package already has a published lock entry,
+`ziran unlink ziran/mui` resumes using that revision.
+
+For a package that has yet to be published, declare it as `latest` in
+`[dependencies]`, then link its checkout. Ziran reads its `zx-package.json`,
+resolves its dependencies and marks the package as local in `ziran.lock`.
+`ziran install` rejects locks with local entries. Before committing a lock,
+unlink the package and run `ziran update` after publication. If you change a
+linked package's dependencies, run `ziran update` while the link is active.
 
 ## C providers in packages
 

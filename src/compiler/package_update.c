@@ -18,9 +18,10 @@ typedef struct {
   Arena arena;
   ZxRuntime runtime;
   const char *root, *registry, *stage, *transfer, *modules, *previous;
+  const char *links, *previous_links;
   FILE *headers;
-  ZxValue records;
-  int moved, saved;
+  ZxValue records, local_links;
+  int moved, saved, moved_links, saved_links;
 } Project;
 
 static Project project;
@@ -34,6 +35,11 @@ static int remove_member(const char *path, const struct stat *status, int type,
 }
 
 static void cleanup(void) {
+  if ((project.moved_links && unlink(project.links)) ||
+      (project.saved_links && rename(project.previous_links, project.links))) {
+    fprintf(stderr, "ziran: cannot roll back %s: %s\n", project.links, strerror(errno));
+    return;
+  }
   if (project.moved &&
       rename(project.modules,
              package_path(&project.arena, project.transfer, "failed"))) {
@@ -530,7 +536,13 @@ static int equal(Project *p, ZxValue first, ZxValue second) {
 
 static void require_version(Project *p, const char *name, const char *commit,
                             const char *parent) {
-  const char *selected = member(p, get(p, p->records, name), "commit");
+  ZxValue record = get(p, p->records, name);
+  if (package_local_record(&p->runtime, record)) {
+    zx_error("dependency conflict: %s requires %s@%s, which is linked locally and not "
+             "published",
+             parent, name, commit);
+  }
+  const char *selected = member(p, record, "commit");
   if (strcmp(selected, commit)) {
     zx_error("dependency conflict: %s requires %s@%s but the project resolves %s@%s",
              parent, name, commit, name, selected);
@@ -539,14 +551,38 @@ static void require_version(Project *p, const char *name, const char *commit,
 
 static void resolve(Project *p, const char *name, const char *selector,
                     const char *parent) {
+  package_slug(name);
   char digest[65];
   int track_latest = !strcmp(selector, "latest");
+  ZxValue prior = get(p, p->records, name);
+  const char *link = package_link_path(&p->runtime, &p->arena, p->local_links, name);
+  if (link) {
+    if (!track_latest) {
+      zx_error("%s requires %s@%s, which is linked locally and not published",
+               parent ? parent : PACKAGE_MANIFEST, name, selector);
+    }
+    if (prior.type == ZX_VOID) {
+      ZxValue manifest = package_link_manifest(&p->runtime, &p->arena, name, link);
+      ZxValue dependencies = get(p, manifest, "dependencies");
+      if (dependencies.type != ZX_OBJECT) {
+        zx_error("invalid dependencies for linked package %s", name);
+      }
+      ZxValue record = object(p);
+      set(p, record, "local", zx_boolean(1));
+      set(p, record, "dependencies", dependencies);
+      set(p, p->records, name, record);
+      for (size_t i = 0; i < dependencies.heap->length; i++) {
+        resolve(p, text(p, dependencies.heap->keys[i], "linked dependency"),
+                text(p, dependencies.heap->items[i], "linked version"), name);
+      }
+    }
+    return;
+  }
   const char *commit =
       track_latest ? publication_commit(p, latest(p, name, digest), name) : selector;
   if (!package_hex(commit, 40)) {
     zx_error("invalid published version for %s: %s", name, commit);
   }
-  ZxValue prior = get(p, p->records, name);
   if (prior.type == ZX_OBJECT) {
     require_version(p, name, commit, parent ? parent : PACKAGE_MANIFEST);
     if (track_latest && strcmp(digest, member(p, prior, "manifest_sha256"))) {
@@ -596,7 +632,8 @@ static char *write_json(Project *p, const char *path, ZxValue value) {
   return output;
 }
 
-static void install_tree(Project *p, const char *stamp, const char *lock, int update) {
+static void install_tree(Project *p, const char *stamp, const char *lock, int update,
+                         const char *new_links) {
   const char *next = package_path(&p->arena, p->transfer, "next");
   write_file(package_path(&p->arena, next, PACKAGE_STAMP), stamp, 64);
   p->modules = package_path(&p->arena, p->root, "modules");
@@ -615,17 +652,37 @@ static void install_tree(Project *p, const char *stamp, const char *lock, int up
   }
   replace(next, p->modules);
   p->moved = 1;
+  if (new_links) {
+    p->links = package_path(&p->arena, p->root, PACKAGE_LINKS);
+    p->previous_links = package_path(&p->arena, p->transfer, "previous-links");
+    if (package_exists(p->links)) {
+      replace(p->links, p->previous_links);
+      p->saved_links = 1;
+    }
+    replace(new_links, p->links);
+    p->moved_links = 1;
+  }
   if (update) {
     replace(package_path(&p->arena, p->transfer, PACKAGE_LOCK), lock);
   }
   p->moved = p->saved = 0;
+  p->moved_links = p->saved_links = 0;
 }
 
-static void sync_project(Project *p, int update) {
+static const char *write_links(Project *p, ZxValue links);
+
+static void sync_project(Project *p, int update, ZxValue new_links,
+                         const char *new_local) {
   const char *lock = package_path(&p->arena, p->root, PACKAGE_LOCK);
-  int snapshot = package_guard(p->root, 0);
+  int snapshot = new_local ? -1 : package_guard(p->root, 0);
   if (!update) {
-    package_lock(&p->runtime, &p->arena, lock);
+    ZxValue records = package_lock(&p->runtime, &p->arena, lock);
+    for (size_t i = 0; i < records.heap->length; i++) {
+      if (package_local_record(&p->runtime, records.heap->items[i])) {
+        zx_error("%s is linked locally and not published",
+                 text(p, records.heap->keys[i], "package name"));
+      }
+    }
   }
   ZxValue requests = package_requests(&p->runtime, &p->arena, p->root);
   ZxValue locked =
@@ -633,7 +690,24 @@ static void sync_project(Project *p, int update) {
   size_t previous_length = 0;
   const char *previous_lock =
       package_exists(lock) ? package_read(&p->arena, lock, &previous_length) : NULL;
-  close(snapshot);
+  ZxValue old_links = package_links(&p->runtime, &p->arena, p->root);
+  ZxValue links = new_local ? new_links : old_links;
+  p->local_links = object(p);
+  if (update && links.heap->length) {
+    ZxValue prior = previous_lock
+                        ? get(p, package_json(&p->runtime, &p->arena, lock), "packages")
+                        : zx_void();
+    for (size_t i = 0; i < links.heap->length; i++) {
+      const char *name = text(p, links.heap->keys[i], "linked package");
+      if ((new_local && !strcmp(name, new_local)) ||
+          package_local_record(&p->runtime, get(p, prior, name))) {
+        set(p, p->local_links, name, links.heap->items[i]);
+      }
+    }
+  }
+  if (snapshot >= 0) {
+    close(snapshot);
+  }
   p->records = object(p);
   make_directory(stage_path(p, "next"));
   registry_setup(p);
@@ -685,17 +759,19 @@ static void sync_project(Project *p, int update) {
   }
   /* Publish the new snapshot only after the downloads and their checks finish.
      Keep the guard through rollback if any of the renames fail. */
-  package_guard(p->root, 1);
+  if (!new_local) {
+    package_guard(p->root, 1);
+  }
   size_t current_length = 0;
   const char *current_lock =
       package_exists(lock) ? package_read(&p->arena, lock, &current_length) : NULL;
   if (!equal(p, requests, package_requests(&p->runtime, &p->arena, p->root)) ||
       !!previous_lock != !!current_lock || previous_length != current_length ||
-      (previous_lock && memcmp(previous_lock, current_lock, previous_length))) {
+      (previous_lock && memcmp(previous_lock, current_lock, previous_length)) ||
+      !equal(p, old_links, package_links(&p->runtime, &p->arena, p->root))) {
     zx_error("project package files changed during download; rerun ziran %s",
              update ? "update" : "install");
   }
-  ZxValue links = package_links(&p->runtime, &p->arena, p->root);
   for (size_t i = 0; i < links.heap->length; i++) {
     const char *name = text(p, links.heap->keys[i], "linked package");
     if (get(p, p->records, name).type != ZX_OBJECT) {
@@ -705,8 +781,11 @@ static void sync_project(Project *p, int update) {
   }
   char stamp[65];
   zx_sha256_hex(lock_bytes, length, stamp);
-  install_tree(p, stamp, lock, update);
+  install_tree(p, stamp, lock, update, new_local ? write_links(p, links) : NULL);
   for (size_t i = 0; i < p->records.heap->length; i++) {
+    if (package_local_record(&p->runtime, p->records.heap->items[i])) {
+      continue;
+    }
     printf("installed %s@%s\n", text(p, p->records.heap->keys[i], "package name"),
            member(p, p->records.heap->items[i], "commit"));
   }
@@ -714,7 +793,7 @@ static void sync_project(Project *p, int update) {
               : "Restored modules/ from " PACKAGE_LOCK);
 }
 
-static void save_links(Project *p, ZxValue links) {
+static const char *write_links(Project *p, ZxValue links) {
   const char *dest = package_path(&p->arena, p->root, PACKAGE_LINKS);
   size_t length = 0;
   const char *current =
@@ -725,12 +804,8 @@ static void save_links(Project *p, ZxValue links) {
     start = end;
   }
   if (!links.heap->length && !*end && start == current) {
-    if (unlink(dest) && errno != ENOENT) {
-      zx_error("cannot remove %s: %s", dest, strerror(errno));
-    }
-    return;
+    return NULL;
   }
-  prepare_transaction(p);
   const char *path = package_path(&p->arena, p->transfer, PACKAGE_LINKS);
   FILE *output = fopen(path, "wb");
   if (!output) {
@@ -754,7 +829,7 @@ static void save_links(Project *p, ZxValue links) {
   if (ferror(output) || fclose(output)) {
     zx_error("cannot finish writing %s: %s", path, strerror(errno));
   }
-  replace(path, dest);
+  return path;
 }
 
 static void link_package(Project *p, const char *name, const char *directory) {
@@ -768,25 +843,36 @@ static void link_package(Project *p, const char *name, const char *directory) {
     }
   }
   if (directory) {
-    ZxValue records = package_lock(&p->runtime, &p->arena,
-                                   package_path(&p->arena, p->root, PACKAGE_LOCK));
-    if (get(p, records, name).type != ZX_OBJECT) {
-      zx_error("add %s to %s and run ziran update before linking", name,
-               PACKAGE_MANIFEST);
-    }
     char *resolved = realpath(directory, NULL);
     if (!resolved || strpbrk(resolved, "\r\n")) {
       zx_error("cannot resolve local package directory: %s", directory);
     }
-    ZxValue manifest = package_json(
-        &p->runtime, &p->arena, package_path(&p->arena, resolved, "zx-package.json"));
-    if (strcmp(name, member(p, manifest, "name"))) {
-      zx_error("local directory %s declares a different package", resolved);
-    }
+    package_link_manifest(&p->runtime, &p->arena, name, resolved);
     set(p, result, name, zx_utf8(&p->runtime, resolved));
     free(resolved);
+    const char *lock = package_path(&p->arena, p->root, PACKAGE_LOCK);
+    ZxValue record = package_exists(lock)
+                         ? get(p, package_lock(&p->runtime, &p->arena, lock), name)
+                         : zx_void();
+    if (record.type == ZX_VOID || package_local_record(&p->runtime, record)) {
+      if (get(p, package_requests(&p->runtime, &p->arena, p->root), name).type !=
+          ZX_STRING) {
+        zx_error("add %s to [%s] in %s before linking", name, "dependencies",
+                 PACKAGE_MANIFEST);
+      }
+      sync_project(p, 1, result, name);
+      printf("Linked %s in %s\n", name, p->root);
+      return;
+    }
   }
-  save_links(p, result);
+  prepare_transaction(p);
+  const char *temp = write_links(p, result);
+  const char *dest = package_path(&p->arena, p->root, PACKAGE_LINKS);
+  if (temp) {
+    replace(temp, dest);
+  } else if (unlink(dest) && errno != ENOENT) {
+    zx_error("cannot remove %s: %s", dest, strerror(errno));
+  }
   printf("%s %s in %s\n", directory ? "Linked" : "Unlinked", name, p->root);
 }
 
@@ -819,7 +905,7 @@ int package_command(int argc, char **argv) {
     package_guard(p->root, 1);
     link_package(p, argv[2], link ? argv[3] : NULL);
   } else {
-    sync_project(p, !strcmp(command, "update"));
+    sync_project(p, !strcmp(command, "update"), zx_void(), NULL);
   }
   return 0;
 }

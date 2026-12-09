@@ -221,8 +221,14 @@ static void declare(Emit *e, LuaVar *var, uint32_t value) {
   }
 }
 
+/* The environment table rides in the closure's last capture as a cell, so
+   setfenv writes through it and every sharer sees the change immediately. */
+static uint32_t environment_capture(Emit *e) {
+  return e->is_chunk ? 0 : (uint32_t)e->source->nupvalues;
+}
+
 static uint32_t environment(Emit *e) {
-  return e->environment;
+  return TEMP(e, CAPTURE_GET, environment_capture(e));
 }
 
 /* Expressions */
@@ -656,6 +662,10 @@ static void return_statement(Emit *e, LuaNode *n) {
         expression(e, rest);
       }
       EMIT(e, GLOBAL_SET, (uint32_t)e->module->index, MODULE_RESULT, value);
+      /* Runtime chunks are called directly as functions, so an explicit
+         return hands back the module result like a plain function does. */
+      EMIT(e, RETURN, value);
+      return;
     }
     EMIT(e, RETURN, nil(e));
     return;
@@ -943,7 +953,8 @@ static void finish_function(Emit *e) {
   ZxFunction *fn = output(e);
   fn->registers = e->registers;
   fn->locals = e->locals;
-  fn->captures = (uint32_t)e->source->nupvalues;
+  /* One extra capture: the environment cell every function shares. */
+  fn->captures = (uint32_t)e->source->nupvalues + 1;
   free(e->parents);
 }
 
@@ -954,10 +965,6 @@ static void prologue(Emit *e) {
   }
   if (e->source->vararg) {
     e->varargs = TEMP(e, VARARGS, (uint32_t)e->source->nparams);
-  }
-  if (e->source->uses_globals && !e->is_chunk) {
-    e->environment =
-        TEMP(e, GLOBAL_GET, (uint32_t)e->module->index, MODULE_ENVIRONMENT);
   }
 }
 
@@ -976,6 +983,13 @@ static uint32_t function_value(Emit *e, LuaFunction *function) {
                     ? TEMP(e, CELL_LOCAL, u->var->slot)
                     : TEMP(e, CELL_CAPTURE, (uint32_t)u->parent_index));
   }
+  /* The child receives its own environment cell seeded from the defining
+     function's current environment, so setfenv on either diverges after
+     creation just like Lua 5.1 environments do. */
+  uint32_t environment = TEMP(e, CAPTURE_GET, environment_capture(e));
+  uint32_t cell = e->locals++;
+  EMIT(e, LOCAL_NEW, cell, environment);
+  push(&args, TEMP(e, CELL_LOCAL, cell));
   uint32_t result = temporary(e, ZX_OP_CLOSURE, args.data, args.count);
   free(args.data);
   return result;
@@ -1078,9 +1092,13 @@ void lua_lower(Frontend *f, SourceModule *m) {
   ZxModule *module = &p->modules[m->index];
   module->init = e.index;
   module->slots = MODULE_SLOTS;
+  /* The chunk resolves its environment through its first capture: it starts
+     empty so lua.open creates the globals, while load can provide one. */
   uint32_t open = TEMP(&e, NATIVE, name_index(&e, "lua.open"));
-  e.environment = TEMP(&e, CALL, open);
+  e.environment = TEMP(&e, CAPTURE_GET, 0);
+  e.environment = TEMP(&e, CALL, open, e.environment);
   EMIT(&e, GLOBAL_SET, (uint32_t)m->index, MODULE_ENVIRONMENT, e.environment);
+  EMIT(&e, CAPTURE_SET, 0, e.environment);
   load_references(&e, lua);
   global_modules(&e, lua, 0);
   prologue(&e);

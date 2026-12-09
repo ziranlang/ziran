@@ -22,6 +22,7 @@ _Noreturn void lua_argument_error(size_t index, const char *function,
                                   const char *message);
 _Noreturn void lua_type_error(size_t index, const char *function, const char *expected,
                               ZxValue got);
+ZxValue *lua_env_cell(ZxValue fn);
 char *lua_check_bytes(ZxRuntime *, const ZxValue *args, size_t count, size_t index,
                       size_t *length, const char *function);
 char *lua_optional_bytes(ZxRuntime *, const ZxValue *args, size_t count, size_t index,

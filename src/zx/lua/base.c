@@ -395,28 +395,87 @@ static ZxValue lua_require(ZxRuntime *r, ZxValue self, const ZxValue *args, size
   return module;
 }
 
+/* Environments live in the closure's last capture cell; getfenv reads it
+   and setfenv writes through it, so sharers see the change. Level forms
+   walk the calling Lua frames; level zero and C functions mean _G. */
+static ZxValue lua_getfenv(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
+  (void)self;
+  ZxValue fn = lua_argument(args, n, 0);
+  double level;
+  if (!lua_is_nil(fn) && !zx_lua_tonumber(fn, &level)) {
+    ZxValue *env = lua_env_cell(fn);
+    return env ? *env : zx_lua_globals(r);
+  }
+  if (lua_is_nil(fn)) {
+    level = 1;
+  }
+  if (level <= 0) {
+    return zx_lua_globals(r);
+  }
+  ZxFrame *frame = r->frame;
+  for (double i = 1; frame && i < level; i++) {
+    frame = frame->parent;
+  }
+  if (frame && frame->closure.type == ZX_FUNCTION) {
+    ZxValue *env = lua_env_cell(frame->closure);
+    if (env) {
+      return *env;
+    }
+  }
+  return zx_lua_globals(r);
+}
+
+static ZxValue lua_setfenv(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
+  (void)self;
+  ZxValue target = lua_argument(args, n, 0);
+  ZxValue table = lua_check_table(args, n, 1, "setfenv");
+  double level;
+  if (zx_lua_tonumber(target, &level)) {
+    if (level < 1) {
+      lua_argument_error(0, "setfenv", "cannot change environment of given object");
+    }
+    ZxFrame *frame = r->frame;
+    for (double i = 1; frame && i < level; i++) {
+      frame = frame->parent;
+    }
+    ZxValue *env = frame && frame->closure.type == ZX_FUNCTION
+                       ? lua_env_cell(frame->closure)
+                       : NULL;
+    if (!env) {
+      lua_argument_error(0, "setfenv", "cannot change environment of given object");
+    }
+    *env = table;
+    return target;
+  }
+  ZxValue *env = lua_env_cell(target);
+  if (!env) {
+    lua_argument_error(0, "setfenv", "cannot change environment of given object");
+  }
+  *env = table;
+  return target;
+}
+
+/* Lua 5.1 reports dynamic memory in K bytes. */
+static ZxValue lua_gcinfo(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
+  (void)self;
+  (void)args;
+  (void)n;
+  return zx_number((double)(r->heap_count * (long)sizeof(ZxHeap)) / 1024.0);
+}
+
 static const LuaFunctionEntry base_functions[] = {
-    {"assert", lua_assert},
-    {"collectgarbage", lua_collectgarbage},
-    {"error", lua_error},
-    {"getmetatable", lua_getmetatable},
-    {"ipairs", lua_ipairs},
-    {"next", lua_next},
-    {"pairs", lua_pairs},
-    {"pcall", lua_pcall},
-    {"print", lua_print},
-    {"rawequal", lua_rawequal},
-    {"rawget", lua_rawget},
-    {"rawset", lua_rawset},
-    {"require", lua_require},
-    {"select", lua_select},
-    {"setmetatable", lua_setmetatable},
-    {"tonumber", lua_tonumber},
-    {"tostring", lua_tostring},
-    {"type", lua_type},
-    {"unpack", lua_unpack},
-    {"xpcall", lua_xpcall},
-    {NULL, NULL}};
+    {"assert", lua_assert},     {"collectgarbage", lua_collectgarbage},
+    {"error", lua_error},       {"gcinfo", lua_gcinfo},
+    {"getfenv", lua_getfenv},   {"getmetatable", lua_getmetatable},
+    {"ipairs", lua_ipairs},     {"next", lua_next},
+    {"pairs", lua_pairs},       {"pcall", lua_pcall},
+    {"print", lua_print},       {"rawequal", lua_rawequal},
+    {"rawget", lua_rawget},     {"rawset", lua_rawset},
+    {"require", lua_require},   {"select", lua_select},
+    {"setfenv", lua_setfenv},   {"setmetatable", lua_setmetatable},
+    {"tonumber", lua_tonumber}, {"tostring", lua_tostring},
+    {"type", lua_type},         {"unpack", lua_unpack},
+    {"xpcall", lua_xpcall},     {NULL, NULL}};
 
 void lua_open_base(ZxRuntime *r, ZxValue globals) {
   lua_set_functions(r, globals, base_functions);
@@ -437,6 +496,12 @@ static ZxValue lua_open(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t 
   ZxValue registry = zx_lua_registry(r);
   ZxValue globals = zx_lua_globals(r);
   ZxValue opened = lua_text(r, "opened");
+  ZxValue provided = lua_argument(args, n, 0);
+  if (provided.type == ZX_TABLE) {
+    /* A chunk loaded with its own environment reuses it verbatim. */
+    zx_table_set(r, registry, opened, zx_boolean(1));
+    return provided;
+  }
   if (zx_lua_truth(zx_table_get(registry, opened))) {
     return globals;
   }

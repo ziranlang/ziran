@@ -274,7 +274,15 @@ void zx_initialize(ZxRuntime *r) {
    * here; appended chunks run through their own closures instead. */
   uint32_t count = r->program.module_count;
   for (uint32_t i = 0; i < count; i++) {
-    ZxValue fn = zx_closure(r, r->program.modules[i].init, NULL, 0);
+    /* Lua chunks fill their single environment cell at startup; other
+       frontends declare no captures and run without one. */
+    ZxValue captures[1];
+    uint32_t arity = 0;
+    if (r->program.functions[r->program.modules[i].init].captures == 1) {
+      captures[0] = zx_cell(r, zx_void());
+      arity = 1;
+    }
+    ZxValue fn = zx_closure(r, r->program.modules[i].init, captures, arity);
     zx_call(r, fn, NULL, 0);
   }
 }

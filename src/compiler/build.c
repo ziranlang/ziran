@@ -70,7 +70,8 @@ void driver_native(Driver *d, const char *output) {
     driver_argument(d, driver_path(d, d->root, core[i]));
   }
   ZxProgram *p = &d->runtime->program;
-  if (p->view >= 0) {
+  int ui_host = p->view < 0 && driver_native_ui_host(d, "native");
+  if (p->view >= 0 || ui_host) {
     static const char *const ui[] = {"src/zx/ui/host.c",
                                      "src/zx/ui/properties.c",
                                      "src/zx/ui/tree.c",
@@ -104,8 +105,6 @@ void driver_native(Driver *d, const char *output) {
                                      "src/ui/scene3d_geometry.c",
                                      "src/ui/scene3d_math.c",
                                      "src/ui/scene3d_color.c",
-                                     "src/platform/x11/text.c",
-                                     "src/platform/x11/text_field.c",
                                      "src/ui/layout/box.c",
                                      "src/ui/layout/scene.c",
                                      "src/ui/layout/text.c",
@@ -117,11 +116,7 @@ void driver_native(Driver *d, const char *output) {
                                      "src/ui/layout/images.c",
                                      "src/ui/layout/node.c",
                                      "src/accessibility.c",
-                                     "src/platform/x11/platform.c",
-                                     "src/platform/x11/frame.c",
-                                     "src/platform/x11/shadows.c",
                                      "src/ui/damage.c",
-                                     "src/platform/x11/clipboard.c",
                                      "src/ui/css/stylesheet.c",
                                      "src/ui/css/computed.c",
                                      "src/ui/css/selectors.c",
@@ -139,6 +134,18 @@ void driver_native(Driver *d, const char *output) {
                                      NULL};
     for (size_t i = 0; ui[i]; i++) {
       driver_argument(d, driver_path(d, d->root, ui[i]));
+    }
+  }
+  if (p->view >= 0) {
+    static const char *const x11[] = {"src/platform/x11/text.c",
+                                      "src/platform/x11/text_field.c",
+                                      "src/platform/x11/platform.c",
+                                      "src/platform/x11/frame.c",
+                                      "src/platform/x11/shadows.c",
+                                      "src/platform/x11/clipboard.c",
+                                      NULL};
+    for (size_t i = 0; x11[i]; i++) {
+      driver_argument(d, driver_path(d, d->root, x11[i]));
     }
     static const char *const required[] = {"xft", "xrender", "pangocairo", "cairo-xlib",
                                            NULL};
@@ -168,10 +175,11 @@ void driver_native(Driver *d, const char *output) {
       static const char *const avif[] = {"libavif", NULL};
       packages(d, avif);
     }
-    static const char *const libraries[] = {"-lX11", "-lfontconfig", "-lsqlite3", NULL};
-    for (size_t i = 0; libraries[i]; i++) {
-      driver_argument(d, libraries[i]);
-    }
+    driver_argument(d, "-lX11");
+    driver_argument(d, "-lfontconfig");
+  }
+  if (p->view >= 0 || ui_host) {
+    driver_argument(d, "-lsqlite3");
     const char *sqlite = getenv("SQLITE_HOME");
     if (!sqlite && getenv("HOME")) {
       sqlite = driver_path(d, getenv("HOME"), ".local/sqlite3");

@@ -454,7 +454,8 @@ void driver_services(Driver *d, const char *target, const char *output,
       zx_method(d->runtime, initializers, zx_utf8(d->runtime, "push"), &function, 1);
       continue;
     }
-    if (zx_truth(get(d, descriptor, "ui")) && p->view < 0) {
+    if (zx_truth(get(d, descriptor, "ui")) && p->view < 0 &&
+        !driver_native_ui_host(d, target)) {
       zx_error("host service %s requires an application view", name);
     }
     if (provider.type != ZX_OBJECT) {

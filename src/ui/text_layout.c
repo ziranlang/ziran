@@ -32,14 +32,7 @@ static void line(TextLayout *layout, size_t start, size_t end, size_t next) {
 }
 
 int text_font_width(TextFont f, const char *text) {
-  size_t count = 0;
-  for (size_t i = 0; text[i]; i++) {
-    if (((unsigned char)text[i] & 0xc0) != 0x80) {
-      count++;
-    }
-  }
-  return platform_text_width(f.font, f.size, f.weight, f.italic, text) +
-         (int)lroundf(count * f.spacing);
+  return platform_text_width(f.font, f.size, f.weight, f.italic, f.spacing, text);
 }
 
 static int range_width(TextLayout *layout, size_t start, size_t end, TextFont font) {

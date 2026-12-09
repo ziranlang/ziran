@@ -4,30 +4,8 @@
 #include <stdlib.h>
 #include <math.h>
 
-static void draw_text(Display *d, XftDraw *draw, XftFont *font, const XftColor *color,
-                      int x, int y, const char *text, size_t length, float spacing) {
-  if (!spacing) {
-    XftDrawStringUtf8(draw, color, font, x, y, (const FcChar8 *)text, (int)length);
-    return;
-  }
-  int offset = 0, points = 0;
-  for (size_t at = 0; at < length;) {
-    size_t end = at + 1;
-    while (end < length && ((unsigned char)text[end] & 0xc0) == 0x80) {
-      end++;
-    }
-    XftDrawStringUtf8(draw, color, font, x + offset + (int)lroundf(points * spacing), y,
-                      (const FcChar8 *)text + at, (int)(end - at));
-    XGlyphInfo ext;
-    XftTextExtentsUtf8(d, font, (const FcChar8 *)text + at, (int)(end - at), &ext);
-    offset += ext.xOff;
-    points++;
-    at = end;
-  }
-}
-
-void x11_text_field_draw(Display *display, Window window, GC gc, XftDraw *draw,
-                         XftFont *font, const XftColor *foreground,
+void x11_text_field_draw(Display *display, Window window, GC gc, cairo_t *draw,
+                         X11TextFont *font, const XftColor *foreground,
                          const XftColor *selected_text, unsigned long background,
                          unsigned long selection, const AppEditor *editor) {
   int width = editor->w - editor->padding_left - editor->padding_right;
@@ -52,7 +30,10 @@ void x11_text_field_draw(Display *display, Window window, GC gc, XftDraw *draw,
   }
   XRectangle clip = {area.x, area.y, (unsigned short)area.w, (unsigned short)area.h};
   XSetClipRectangles(display, gc, 0, 0, &clip, 1, Unsorted);
-  XftDrawSetClipRectangles(draw, 0, 0, &clip, 1);
+  cairo_save(draw);
+  cairo_reset_clip(draw);
+  cairo_rectangle(draw, clip.x, clip.y, clip.width, clip.height);
+  cairo_clip(draw);
   XSetForeground(display, gc, background);
   XFillRectangle(display, window, gc, clip.x, clip.y, clip.width, clip.height);
   TextLayout layout;
@@ -92,12 +73,13 @@ void x11_text_field_draw(Display *display, Window window, GC gc, XftDraw *draw,
     if (line.end - line.start > INT_MAX) {
       abort();
     }
-    draw_text(display, draw, font, foreground, x, top + font->ascent,
-              editor->text + line.start, line.end - line.start, editor->letter_spacing);
+    x11_text_draw(draw, font, foreground, x, top + font->ascent,
+                  editor->text + line.start, line.end - line.start,
+                  editor->letter_spacing);
     if (selected && b > a) {
       int left = text_layout_width(&layout, line.start, a);
-      draw_text(display, draw, font, selected_text, x + left, top + font->ascent,
-                editor->text + a, b - a, editor->letter_spacing);
+      x11_text_draw(draw, font, selected_text, x + left, top + font->ascent,
+                    editor->text + a, b - a, editor->letter_spacing);
     }
   }
   size_t row = text_layout_row(&layout, editor->cursor, editor->upstream);
@@ -109,5 +91,5 @@ void x11_text_field_draw(Display *display, Window window, GC gc, XftDraw *draw,
   XDrawLine(display, window, gc, x + caret, top, x + caret, top + font->height - 1);
   text_layout_dispose(&layout);
   XSetClipMask(display, gc, None);
-  XftDrawSetClip(draw, NULL);
+  cairo_restore(draw);
 }

@@ -19,6 +19,7 @@
 #include "svg.h"
 #include "scene3d.h"
 #include "text_field.h"
+#include "text.h"
 #include "frame.h"
 #include "shadows.h"
 #include "../../ui/text_layout.h"
@@ -26,6 +27,7 @@
 #include "../../ui/text_input.h"
 
 #include <X11/cursorfont.h>
+#include <cairo/cairo-xlib.h>
 #define MAX_FONTS 64
 #define MAX_COLORS 256
 
@@ -83,8 +85,9 @@ static struct {
   Colormap cmap;
   int w, h;
   XftDraw *draw;
+  cairo_t *text_painter;
   X11Frame frame;
-  XftFont *xfonts[MAX_FONTS];
+  X11TextFont *xfonts[MAX_FONTS];
   int xfont_stack[MAX_FONTS];
   int xfont_size[MAX_FONTS];
   int xfont_weight[MAX_FONTS];
@@ -120,74 +123,8 @@ static _Noreturn void die_x11(const char *fmt, ...) {
   exit(1);
 }
 
-/* CSS generic families always resolve through fontconfig aliases; named
- * families must actually match, otherwise the next family is tried. */
-static int is_generic_family(const char *fam) {
-  static const char *generics[] = {
-      "sans-serif",   "serif",      "monospace", "cursive",
-      "fantasy",      "system-ui",  "ui-serif",  "ui-sans-serif",
-      "ui-monospace", "ui-rounded", NULL};
-
-  for (int i = 0; generics[i]; i++) {
-    if (!strcasecmp(fam, generics[i])) {
-      return 1;
-    }
-  }
-  return 0;
-}
-
-/* Returns 1 and fills the real family name when the requested family matched. */
-static int fc_resolve_family(const char *want, int size, int weight, int italic,
-                             char *resolved, size_t cap) {
-  FcPattern *pat = FcPatternCreate();
-  FcPattern *m;
-  FcResult res = FcResultMatch;
-  FcChar8 *fam = NULL;
-  int ok = 0;
-
-  if (!pat) {
-    return 0;
-  }
-  FcPatternAddString(pat, FC_FAMILY, (const FcChar8 *)want);
-  FcPatternAddDouble(pat, FC_PIXEL_SIZE, (double)size);
-  FcPatternAddInteger(pat, FC_WEIGHT,
-                      FcWeightFromOpenType(weight == 1    ? 700
-                                           : weight >= 10 ? weight * 10
-                                                          : 400));
-  if (italic) {
-    FcPatternAddInteger(pat, FC_SLANT, FC_SLANT_ITALIC);
-  }
-  FcConfigSubstitute(NULL, pat, FcMatchPattern);
-  FcDefaultSubstitute(pat);
-  m = FcFontMatch(NULL, pat, &res);
-  FcPatternDestroy(pat);
-  if (m && res == FcResultMatch &&
-      FcPatternGetString(m, FC_FAMILY, 0, &fam) == FcResultMatch && fam) {
-    snprintf(resolved, cap, "%s", (const char *)fam);
-    ok = strcasecmp(want, (const char *)fam) == 0;
-  }
-  if (m) {
-    FcPatternDestroy(m);
-  }
-  return ok;
-}
-
-/* CSS sizes are pixels, independent of the display's point-size DPI setting.
- * Resolve one CSS font stack entry to an Xft font. Stack 0 is the reserved
- * empty stack (system default); otherwise try each family in order, then the
- * fontconfig generic "sans-serif", then an empty pattern (system default). */
-static XftFont *resolve_font(int stack, int size, int weight, int italic) {
-  char pat[128];
-  char resolved[64];
-  int scr = DefaultScreen(x11.d);
-  XftFont *f = NULL;
-  int slot;
-  int fc_weight = FcWeightFromOpenType(weight == 1    ? 700
-                                       : weight >= 10 ? weight * 10
-                                                      : 400);
-  char weight_pattern[32];
-  snprintf(weight_pattern, sizeof weight_pattern, ":weight=%d", fc_weight);
-
+/* CSS font stacks are passed intact to the system's text layout engine. */
+static X11TextFont *resolve_font(int stack, int size, int weight, int italic) {
   for (int i = 0; i < x11.nxfont; i++) {
     if (x11.xfont_stack[i] == stack && x11.xfont_size[i] == size &&
         x11.xfont_weight[i] == weight && x11.xfont_italic[i] == italic) {
@@ -197,40 +134,29 @@ static XftFont *resolve_font(int stack, int size, int weight, int italic) {
   if (x11.nxfont >= MAX_FONTS) {
     die_x11("font cache exhausted");
   }
-  slot = x11.nxfont;
+  char families[8 * 65 + 16] = "";
   if (stack > 0 && stack < x11.nfontstacks) {
-    for (int fam = 0; fam < x11.fontstack_len[stack] && !f; fam++) {
-      const char *want = x11.fontstacks[stack][fam];
-      if (is_generic_family(want)) {
-        snprintf(pat, sizeof pat, "%s:pixelsize=%d%s%s", want, size, weight_pattern,
-                 italic ? ":slant=100" : "");
-        f = XftFontOpenName(x11.d, scr, pat);
-      } else if (fc_resolve_family(want, size, weight, italic, resolved,
-                                   sizeof resolved)) {
-        snprintf(pat, sizeof pat, "%s:pixelsize=%d%s%s", resolved, size, weight_pattern,
-                 italic ? ":slant=100" : "");
-        f = XftFontOpenName(x11.d, scr, pat);
+    for (int i = 0; i < x11.fontstack_len[stack]; i++) {
+      if (families[0]) {
+        strcat(families, ",");
       }
+      strcat(families, x11.fontstacks[stack][i]);
     }
   }
-  if (!f) {
-    snprintf(pat, sizeof pat, "sans-serif:pixelsize=%d%s%s", size, weight_pattern,
-             italic ? ":slant=100" : "");
-    f = XftFontOpenName(x11.d, scr, pat);
+  if (!families[0]) {
+    strcpy(families, "sans-serif");
   }
-  if (!f) {
-    f = XftFontOpenName(x11.d, scr, "");
-  }
-  if (!f) {
-    die_x11("cannot open any font");
-  }
-  x11.xfonts[slot] = f;
+  int slot = x11.nxfont++;
+  x11.xfonts[slot] = x11_text_font_open(families, size,
+                                        weight == 1    ? 700
+                                        : weight >= 10 ? weight * 10
+                                                       : 400,
+                                        italic);
   x11.xfont_stack[slot] = stack;
   x11.xfont_size[slot] = size;
   x11.xfont_weight[slot] = weight;
   x11.xfont_italic[slot] = italic;
-  x11.nxfont++;
-  return f;
+  return x11.xfonts[slot];
 }
 
 /* Layout measures text before the first apply, so the font table can change
@@ -276,16 +202,14 @@ static XftColor *xft_color(unsigned long rgb) {
   return slot;
 }
 
-int platform_text_width(int font, int size, int weight, int italic, const char *s) {
-  XGlyphInfo ext;
-  XftFont *f = resolve_font(font, size, weight, italic);
-
-  XftTextExtentsUtf8(x11.d, f, (const FcChar8 *)s, (int)strlen(s), &ext);
-  return ext.xOff;
+int platform_text_width(int font, int size, int weight, int italic, float spacing,
+                        const char *s) {
+  X11TextFont *f = resolve_font(font, size, weight, italic);
+  return x11_text_width(f, s, strlen(s), spacing);
 }
 
 int platform_text_height(int font, int size, int weight, int italic) {
-  XftFont *f = resolve_font(font, size, weight, italic);
+  X11TextFont *f = resolve_font(font, size, weight, italic);
 
   return f->ascent + f->descent;
 }
@@ -408,7 +332,7 @@ int platform_apply(const App *a) {
     if (!x11.font_sig_valid || sig != x11.font_sig) {
       for (int i = 0; i < x11.nxfont; i++) {
         if (x11.xfonts[i]) {
-          XftFontClose(x11.d, x11.xfonts[i]);
+          x11_text_font_close(x11.xfonts[i]);
         }
       }
       memset(x11.xfonts, 0, sizeof x11.xfonts);
@@ -653,32 +577,20 @@ static void stroke_round(int x, int y, int w, int h, int radius, int line,
   x11_round_shape(x, y, w, h, radius, line, rgb, clip);
 }
 
-static void draw_label(XftFont *font, unsigned long color, int x, int baseline,
+static void draw_label(X11TextFont *font, unsigned long color, int x, int baseline,
                        const char *text, float spacing) {
-  if (!spacing) {
-    XftDrawStringUtf8(x11.draw, xft_color(color), font, x, baseline,
-                      (const FcChar8 *)text, (int)strlen(text));
-    return;
-  }
-  int advance = 0, count = 0;
-  while (*text) {
-    int n = 1;
-    while (text[n] && ((unsigned char)text[n] & 0xc0) == 0x80) {
-      n++;
-    }
-    XftDrawStringUtf8(x11.draw, xft_color(color), font,
-                      x + advance + (int)lroundf(count * spacing), baseline,
-                      (const FcChar8 *)text, n);
-    XGlyphInfo ext;
-    XftTextExtentsUtf8(x11.d, font, (const FcChar8 *)text, n, &ext);
-    advance += ext.xOff;
-    count++;
-    text += n;
-  }
+  x11_text_draw(x11.text_painter, font, xft_color(color), x, baseline, text,
+                strlen(text), spacing);
 }
 
 void x11_appearance_changed(void) {
   x11.frame.damage.valid = 0;
+}
+
+static void text_clip_set(const XRectangle *clip) {
+  cairo_reset_clip(x11.text_painter);
+  cairo_rectangle(x11.text_painter, clip->x, clip->y, clip->width, clip->height);
+  cairo_clip(x11.text_painter);
 }
 
 void platform_redraw(const App *a) {
@@ -690,11 +602,15 @@ void platform_redraw(const App *a) {
     x11_frame_present(&x11.frame, x11.d, x11.win, x11.gc, 0);
     return;
   }
+  cairo_surface_t *text_surface = cairo_xlib_surface_create(
+      x11.d, x11.frame.pixels, DefaultVisual(x11.d, DefaultScreen(x11.d)), a->w, a->h);
+  x11.text_painter = cairo_create(text_surface);
   const AppClip *damage = &x11.frame.clip;
   XRectangle clip = {damage->x, damage->y, (unsigned short)damage->w,
                      (unsigned short)damage->h};
   XSetClipRectangles(x11.d, x11.gc, 0, 0, &clip, 1, Unsorted);
   XftDrawSetClipRectangles(x11.draw, 0, 0, &clip, 1);
+  text_clip_set(&clip);
   AppClip active = *damage;
   XSetForeground(x11.d, x11.gc, get_pixel(a->bg));
   XFillRectangle(x11.d, x11.frame.pixels, x11.gc, damage->x, damage->y,
@@ -714,6 +630,7 @@ void platform_redraw(const App *a) {
     if (memcmp(&active, &paint_clip, sizeof active)) {
       XSetClipRectangles(x11.d, x11.gc, 0, 0, &command_clip, 1, Unsorted);
       XftDrawSetClipRectangles(x11.draw, 0, 0, &command_clip, 1);
+      text_clip_set(&command_clip);
       active = paint_clip;
     }
     int i = command.index;
@@ -768,18 +685,20 @@ void platform_redraw(const App *a) {
         XRectangle text_clip = {left, top, (unsigned short)(right - left),
                                 (unsigned short)(bottom - top)};
         XftDrawSetClipRectangles(x11.draw, 0, 0, &text_clip, 1);
+        text_clip_set(&text_clip);
       }
-      XftFont *f = resolve_font(a->text[i].font, a->text[i].size, a->text[i].weight,
-                                a->text[i].italic);
+      X11TextFont *f = resolve_font(a->text[i].font, a->text[i].size, a->text[i].weight,
+                                    a->text[i].italic);
       draw_label(f, line->color, line->x, line->y + f->ascent, value,
                  line->letter_spacing);
       if (line->clip_w > 0) {
         XftDrawSetClipRectangles(x11.draw, 0, 0, &command_clip, 1);
+        text_clip_set(&command_clip);
       }
       free(masked);
     } else if (command.kind == PaintButton) {
       const AppButton *b = &a->button[i];
-      XftFont *f = resolve_font(b->font, b->size, b->weight, b->italic);
+      X11TextFont *f = resolve_font(b->font, b->size, b->weight, b->italic);
       unsigned long foreground = b->foreground;
       if (b->appearance.kind) {
         if (!draw_appearance) {
@@ -802,10 +721,7 @@ void platform_redraw(const App *a) {
         }
       }
       if (b->label) {
-        XGlyphInfo ext;
         int tw;
-        XftTextExtentsUtf8(x11.d, f, (const FcChar8 *)b->label, (int)strlen(b->label),
-                           &ext);
         tw = text_font_width(
             (TextFont){b->font, b->size, b->weight, b->italic, b->letter_spacing},
             b->label);
@@ -836,15 +752,19 @@ void platform_redraw(const App *a) {
   }
   XSetClipRectangles(x11.d, x11.gc, 0, 0, &clip, 1, Unsorted);
   XftDrawSetClipRectangles(x11.draw, 0, 0, &clip, 1);
+  text_clip_set(&clip);
   if (a->editor.visible) {
     const AppEditor *editor = &a->editor;
-    XftFont *font =
+    X11TextFont *font =
         resolve_font(editor->font, editor->size, editor->weight, editor->italic);
-    x11_text_field_draw(x11.d, x11.frame.pixels, x11.gc, x11.draw, font,
+    x11_text_field_draw(x11.d, x11.frame.pixels, x11.gc, x11.text_painter, font,
                         xft_color(editor->color), xft_color(editor->selection_color),
                         get_pixel(editor->bg), get_pixel(editor->selection_bg), editor);
   }
   XftDrawSetClip(x11.draw, NULL);
+  cairo_destroy(x11.text_painter);
+  x11.text_painter = NULL;
+  cairo_surface_destroy(text_surface);
   x11_frame_present(&x11.frame, x11.d, x11.win, x11.gc, 1);
 }
 
@@ -1029,7 +949,7 @@ void platform_close(void) {
   free(x11.committed_text);
   for (int i = 0; i < x11.nxfont; i++) {
     if (x11.xfonts[i]) {
-      XftFontClose(x11.d, x11.xfonts[i]);
+      x11_text_font_close(x11.xfonts[i]);
     }
   }
   for (int i = 0; i < x11.nxftcolor; i++) {

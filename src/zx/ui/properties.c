@@ -563,6 +563,7 @@ void zx_ui_image_properties(Node *node, ZxValue props) {
 }
 
 void zx_ui_bind_events(Node *node, ZxValue props, int id) {
+  node->pointer_middle = zx_truth(zx_ui_get(props, "pointerMiddle"));
   static const char *pointer_names[] = {"onPointerDown",  "onPointerMove",
                                         "onPointerUp",    "onPointerCancel",
                                         "onPointerEnter", "onPointerLeave"};

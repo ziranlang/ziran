@@ -176,12 +176,49 @@ static int pointer_call(Node *node, int kind, int x, int y) {
   ZxValue handler = zx_ui.events.heap->items[node->pointer_event[kind]];
   ZxValue result =
       zx_event_call(zx_ui.runtime, handler,
-                    zx_pointer_event(zx_ui.runtime, x, y, 0, platform_modifiers(),
-                                     zx_ui.pointer_type));
+                    zx_pointer_event(zx_ui.runtime, x, y, zx_ui.pointer_button,
+                                     platform_modifiers(), zx_ui.pointer_type));
   return result.type != ZX_BOOLEAN || zx_truth(result);
 }
 
+void zx_ui_middle_press(int x, int y) {
+  if (zx_ui.pointer.down) {
+    return;
+  }
+  int target = ui_pointer_hit(zx_ui.bundle, x, y);
+  while (target >= 0 && ui_dialog_allows(zx_ui.bundle, target)) {
+    Node *node = &zx_ui.bundle->node[target];
+    if (node->pointer_middle && node->pointer_event[0] != 0xffff &&
+        !zx_ui_node_flag(node, SEM_DISABLED) &&
+        !zx_ui_node_flag(node, SEM_ARIA_DISABLED)) {
+      zx_ui.pointer_type = "mouse";
+      zx_ui.pointer_button = 1;
+      zx_ui.pointer.x = x;
+      zx_ui.pointer.y = y;
+      zx_ui.pointer.valid = zx_ui.pointer.down = 1;
+      free(zx_ui.pointer.capture);
+      zx_ui.pointer.capture = ui_capture_name(zx_ui.bundle, target);
+      pointer_call(node, 0, x, y);
+      zx_ui_update();
+      return;
+    }
+    if (node->dialog_open || node->popover_open) {
+      return;
+    }
+    target = node->parent;
+  }
+}
+
+void zx_ui_middle_release(int x, int y) {
+  if (zx_ui.pointer_button == 1) {
+    zx_ui_pointer_up(x, y, 0);
+  }
+}
+
 static int pointer_press(int x, int y, const char *type, int refresh) {
+  if (zx_ui.pointer_button == 1) {
+    zx_ui_pointer_up(x, y, 1);
+  }
   zx_ui.pointer_type = !strcmp(type, "touch")   ? "touch"
                        : !strcmp(type, "pen")   ? "pen"
                        : !strcmp(type, "mouse") ? "mouse"
@@ -348,6 +385,7 @@ void zx_ui_pointer_up(int x, int y, int cancelled) {
   } else {
     pointer_call(captured, cancelled ? 3 : 2, x, y);
   }
+  zx_ui.pointer_button = 0;
   free(zx_ui.pointer.capture);
   zx_ui.pointer.capture = NULL;
   zx_ui_pointer_hover(ui_pointer_target(&zx_ui.pointer, zx_ui.bundle), 0);

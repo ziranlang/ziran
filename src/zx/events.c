@@ -112,6 +112,9 @@ ZxValue zx_key_event(ZxRuntime *r, unsigned long key, const char *text,
   case 0xff57:
     name = "End";
     break;
+  case 0xff63:
+    name = "Insert";
+    break;
   case 0xffff:
     name = "Delete";
     break;

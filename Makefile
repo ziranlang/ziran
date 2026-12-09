@@ -43,6 +43,9 @@ BENCH_SRCS += src/accessibility.c src/ui/text_layout.c src/ui/select.c src/ui/ch
 
 all: build/ziran-compile build/ziran-run
 
+check:
+	npm run check
+
 scene-tools: $(BIN) $(PACK) $(ZI) $(WEB) $(APK) $(DEB)
 
 $(BIN): $(SRCS) $(HDRS) Makefile
@@ -107,7 +110,7 @@ dump: $(BUNDLE)
 clean:
 	rm -rf build
 
-.PHONY: all scene-tools android android-install android-run bench clean bundle dump pack zi2web pkg zi
+.PHONY: all check scene-tools android android-install android-run bench clean bundle dump pack zi2web pkg zi
 
 # UI-independent ZX execution and checked TypeScript frontend.
 ZX_CORE := src/zx/value.c src/zx/native.c src/zx/table.c src/zx/lua.c src/zx/protect.c src/zx/number.c src/zx/load.c src/zx/json.c src/zx/resources.c src/zx/apps.c

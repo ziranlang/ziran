@@ -72,6 +72,7 @@ typedef struct {
   char *popover_anchor;
   int popover_point, popover_x, popover_y;
   int pointer_event[6];
+  int pointer_middle;
   int wheel_event;
   int context_event;
   struct RangeModel *range;

@@ -1147,6 +1147,7 @@ export function mount(runtime, container = document.body): MountedView {
       }
     }
     dismissals.delete(element as HTMLElement);
+    element.toggleAttribute("data-ziran-pointer-middle", props.pointerMiddle === true);
     for (const [name, raw] of Object.entries(props)) {
       if (
         [
@@ -1159,7 +1160,8 @@ export function mount(runtime, container = document.body): MountedView {
           "popoverAnchor",
           "popoverPlacement",
           "popoverX",
-          "popoverY"
+          "popoverY",
+          "pointerMiddle"
         ].includes(name)
       ) {
         continue;
@@ -1238,16 +1240,28 @@ export function mount(runtime, container = document.body): MountedView {
               }
               if (name === "onPointerDown") {
                 const down = event as PointerEvent;
-                if (down.button !== 0 || !down.isPrimary) {
+                const middle =
+                  down.button === 1 &&
+                  element.hasAttribute("data-ziran-pointer-middle");
+                if ((down.button !== 0 && !middle) || !down.isPrimary) {
                   return;
                 }
                 element.setPointerCapture(down.pointerId);
-                if (element instanceof HTMLElement) {
+                if (middle) {
+                  event.stopPropagation();
+                } else if (element instanceof HTMLElement) {
                   element.focus({ preventScroll: true });
                 }
                 event.preventDefault();
               }
               const pointer = event as MouseEvent;
+              if (
+                name === "onPointerUp" &&
+                pointer.button === 1 &&
+                !element.hasAttribute("data-ziran-pointer-middle")
+              ) {
+                return;
+              }
               const handled = registered.current(
                 ...(registered.current.arity === 0
                   ? []

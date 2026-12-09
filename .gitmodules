@@ -209,3 +209,8 @@
 	path = modules/clipboard
 	url = https://git.waozi.xyz/ziran/clipboard.git
 	branch = master
+[submodule "modules/paint"]
+	path = modules/paint
+	url = https://git.waozi.xyz/ziran/paint.git
+	branch = master
+	shallow = true

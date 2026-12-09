@@ -8,6 +8,12 @@ Type *frontend_primitive(Frontend *f, int kind) {
   return t;
 }
 
+Type *frontend_undefined(Frontend *f) {
+  Type *t = frontend_primitive(f, ZX_VOID);
+  t->name = "undefined";
+  return t;
+}
+
 int frontend_kind(Type *t) {
   if (!t) {
     return TYPE_UNKNOWN;
@@ -114,6 +120,24 @@ static Type *core_type(Frontend *f, const char *name, Type *argument) {
   return t;
 }
 
+static Type *function_result(Frontend *f, Scope *scope, Type *t, Node *parameters,
+                             Node *result) {
+  if (result->kind != N_TYPE_PREDICATE) {
+    return frontend_type(f, scope, result);
+  }
+  size_t i = 0;
+  for (Node *p = parameters; p; p = p->next, i++) {
+    if (p->a->kind == N_NAME && !strcmp(p->a->text, result->text)) {
+      t->predicate_parameter = i;
+      t->assertion = !!(result->flags & F_ASSERTS);
+      t->predicate = result->a ? frontend_type(f, scope, result->a) : NULL;
+      return frontend_primitive(f, t->assertion ? ZX_VOID : ZX_BOOLEAN);
+    }
+  }
+  source_error(result->source, result->start, "unknown predicate parameter %s",
+               result->text);
+}
+
 Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
   if (!n) {
     return frontend_primitive(f, TYPE_UNKNOWN);
@@ -132,7 +156,10 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
         return n->type = frontend_primitive(f, i);
       }
     }
-    if (!strcmp(name, "undefined") || !strcmp(name, "never")) {
+    if (!strcmp(name, "undefined")) {
+      return n->type = frontend_undefined(f);
+    }
+    if (!strcmp(name, "never")) {
       return n->type = frontend_primitive(f, ZX_VOID);
     }
     if (!strcmp(name, "null")) {
@@ -224,14 +251,14 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
     for (Node *p = n->items; p; p = p->next) {
       Type *pt = frontend_type(f, scope, p->annotation);
       if (p->flags & F_OPTIONAL) {
-        pt = frontend_union(f, pt, frontend_primitive(f, ZX_VOID));
+        pt = frontend_union(f, pt, frontend_undefined(f));
       }
       if (!(p->flags & F_OPTIONAL)) {
         t->required = i + 1;
       }
       t->parameters[i++] = pt;
     }
-    t->result = frontend_type(f, scope, n->a);
+    t->result = function_result(f, scope, t, n->items, n->a);
     break;
   }
   default:
@@ -328,12 +355,12 @@ static Type *function_type(Frontend *f, Node *n) {
     if (!(p->flags & F_OPTIONAL)) {
       t->required = i + 1;
     } else {
-      pt = frontend_union(f, pt, frontend_primitive(f, ZX_VOID));
+      pt = frontend_union(f, pt, frontend_undefined(f));
     }
     t->parameters[i++] = pt;
     p->type = pt;
   }
-  t->result = n->annotation ? frontend_type(f, n->scope, n->annotation)
+  t->result = n->annotation ? function_result(f, n->scope, t, n->items, n->annotation)
                             : frontend_primitive(f, TYPE_UNKNOWN);
   if (!n->annotation) {
     Type *result = n->a->kind == N_BLOCK ? infer_returns(f, n->scope, n->a)
@@ -614,7 +641,7 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
     t = frontend_primitive(f, ZX_NULL);
     break;
   case N_UNDEFINED:
-    t = frontend_primitive(f, ZX_VOID);
+    t = frontend_undefined(f);
     break;
   case N_NAME: {
     Symbol *s =

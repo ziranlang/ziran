@@ -26,6 +26,7 @@ Type *check_index(Frontend *, Type *, Type *);
 int check_assignable(Type *, Type *, unsigned);
 Type *check_without(Frontend *, Type *, int);
 void check_narrow(Check *, Node *, int);
+void check_assertion(Check *, Node *);
 void check_discriminant(Check *, Node *, Type *, int);
 void check_remember(Check *, Node *, Type *);
 Type *check_known(Check *, Node *);

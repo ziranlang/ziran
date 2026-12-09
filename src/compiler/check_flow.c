@@ -89,6 +89,30 @@ static void predicate(Check *c, Node *n, Type *type) {
   check_remember(c, n, type);
 }
 
+static void narrow_call(Check *c, Node *n, int assertion) {
+  if (n->kind != N_CALL || !n->items) {
+    return;
+  }
+  Type *type = frontend_infer(c->frontend, c->scope, n->a);
+  if (type->kind != ZX_FUNCTION || type->assertion != assertion ||
+      (!type->predicate && !assertion)) {
+    return;
+  }
+  Node *argument = n->items;
+  for (size_t i = 0; argument && i < type->predicate_parameter; i++) {
+    argument = argument->next;
+  }
+  if (argument && type->predicate) {
+    predicate(c, argument, type->predicate);
+  } else if (argument) {
+    check_narrow(c, argument, 1);
+  }
+}
+
+void check_assertion(Check *c, Node *n) {
+  narrow_call(c, n, 1);
+}
+
 // Short-circuit alternatives meet at the continuation of a compound guard.
 // Retain only types allowed on either path, starting from the same outer flow.
 static void join(Check *c, Check *left, Check *right) {
@@ -196,22 +220,9 @@ void check_narrow(Check *c, Node *n, int truth) {
     check_remember(c, n->items, array);
     return;
   }
-  if (n->kind == N_CALL && truth && n->items) {
-    Symbol *symbol = n->a->kind == N_NAME ? frontend_resolve(n->a->symbol) : NULL;
-    if (symbol && symbol->declaration->kind == N_FUNCTION) {
-      Node *fn = symbol->declaration, *annotation = fn->annotation;
-      if (annotation && annotation->a && annotation->b) {
-        Node *parameter = fn->items, *argument = n->items;
-        for (; parameter && argument;
-             parameter = parameter->next, argument = argument->next) {
-          if (parameter->a->kind == N_NAME &&
-              !strcmp(parameter->a->text, annotation->b->text)) {
-            predicate(c, argument, frontend_type(f, fn->scope, annotation->a));
-            return;
-          }
-        }
-      }
-    }
+  if (n->kind == N_CALL && truth) {
+    narrow_call(c, n, 0);
+    return;
   }
   if (truth && (n->kind == N_NAME || n->kind == N_GET || n->kind == N_INDEX)) {
     Type *t = check_known(c, n);

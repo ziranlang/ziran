@@ -35,6 +35,7 @@ int check_statement(Check *c, Node *n) {
     break;
   case N_EXPR:
     check_expression(c, n->a, NULL);
+    check_assertion(c, n->a);
     break;
   case N_RETURN: {
     Type *value = check_expression(c, n->a, c->expected_result);

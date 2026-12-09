@@ -11,7 +11,8 @@
       "os.c",
       "bit.c",
       "coroutine.c",
-      "debug.c"
+      "debug.c",
+      "context.c"
     ]
   },
   "android": {
@@ -25,7 +26,8 @@
       "os.c",
       "bit.c",
       "coroutine.c",
-      "debug.c"
+      "debug.c",
+      "context.c"
     ]
   }
 }

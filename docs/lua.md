@@ -73,5 +73,6 @@ C receive the first result.
 `load`, `loadstring` and `dofile` (runtime code loading); `getfenv` and
 `setfenv`; `newproxy` and `__gc` finalizers; the `io` library and the rest
 of `debug` (only `traceback` and `getinfo` exist);
-Nelua/Luau-style type annotations. Coroutines use glibc contexts, so Lua
-programs build for Linux only; Android and the browser are not supported yet.
+Nelua/Luau-style type annotations. Coroutines switch stacks with
+small assembly routines for x86_64, aarch64 and armv7; the browser is not
+supported yet.

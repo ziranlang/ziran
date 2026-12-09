@@ -47,6 +47,22 @@ static uint32_t str(Reader *r, ZxProgram *p) {
   return n;
 }
 
+static uint32_t minimum_operands(uint32_t op) {
+  switch (op) {
+  case ZX_OP_OBJECT:
+  case ZX_OP_ARRAY:
+    return 1;
+  case ZX_OP_METHOD:
+  case ZX_OP_LUA_CALL:
+  case ZX_OP_LUA_TABLE:
+    return 3;
+  case ZX_OP_LUA_METHOD:
+    return 4;
+  default:
+    return 2;
+  }
+}
+
 void zx_load(ZxRuntime *r, const unsigned char *bytes, size_t size) {
   if (r->heap || r->program.modules) {
     zx_error("runtime already has a program");
@@ -92,7 +108,7 @@ void zx_load(ZxRuntime *r, const unsigned char *bytes, size_t size) {
       e->slot = word(&in);
       e->signature = str(&in, p);
       uint32_t type = word(&in);
-      if (type > ZX_NULL || e->slot >= module->slots) {
+      if ((type > ZX_NULL && type != 255) || e->slot >= module->slots) {
         zx_error("invalid export interface");
       }
       e->type = (unsigned char)type;
@@ -114,7 +130,7 @@ void zx_load(ZxRuntime *r, const unsigned char *bytes, size_t size) {
       f->parameters[j] = (unsigned char)t;
     }
     uint32_t result = word(&in);
-    if (result > ZX_NULL && result != 255) {
+    if (result > ZX_NULL && result != 255 && result != ZX_RESULT_LUA) {
       zx_error("invalid return type");
     }
     f->result = (unsigned char)result;
@@ -137,10 +153,7 @@ void zx_load(ZxRuntime *r, const unsigned char *bytes, size_t size) {
       }
       int exact = zx_operand_counts[op->op];
       if ((exact >= 0 && op->count != (uint32_t)exact) ||
-          (exact < 0 && op->count < (op->op == ZX_OP_OBJECT   ? 1
-                                     : op->op == ZX_OP_ARRAY  ? 1
-                                     : op->op == ZX_OP_METHOD ? 3
-                                                              : 2)) ||
+          (exact < 0 && op->count < minimum_operands(op->op)) ||
           (op->op == ZX_OP_OBJECT && !(op->count & 1))) {
         zx_error("invalid instruction operands");
       }

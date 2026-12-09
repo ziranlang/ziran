@@ -55,6 +55,9 @@ void driver_native(Driver *d, const char *output) {
   driver_argument(d, source);
   static const char *const core[] = {"src/zx/value.c",
                                      "src/zx/native.c",
+                                     "src/zx/table.c",
+                                     "src/zx/lua.c",
+                                     "src/zx/protect.c",
                                      "src/zx/number.c",
                                      "src/zx/load.c",
                                      "src/zx/json.c",

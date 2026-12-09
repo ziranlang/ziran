@@ -21,7 +21,6 @@ See tools/packages/README.md for the full workflow.
 """
 
 import argparse
-import io
 import json
 import os
 import re
@@ -479,11 +478,10 @@ def entry_file_names(publication):
     return names
 
 
-def validate_publication(reg, data, publication, name, ziran_path, workdir):
+def validate_publication(reg, publication, name, ziran_path, workdir):
     """Validate structure, every download hash and each image API.
 
-    Returns filename -> bytes for every file the package provides.  Any
-    truncation, tampering or API drift fails before anything installs.
+    Returns each package filename and its validated temporary download path.
     """
     commit = publication.get("commit")
     if not isinstance(commit, str) or not pkg_manifest.COMMIT_RE.match(commit):
@@ -502,7 +500,10 @@ def validate_publication(reg, data, publication, name, ziran_path, workdir):
         stored = reg.get_file(owner, package_name, commit, filename)
         if stored is None:
             raise CommandError("%s: registry lacks %s@%s/%s" % (name, owner, commit[:12], filename))
-        fetched[filename] = stored
+        suffix = ".zx" if filename.endswith(".zx") else ""
+        with tempfile.NamedTemporaryFile(dir=workdir, suffix=suffix, delete=False) as handle:
+            handle.write(stored)
+            fetched[filename] = handle.name
 
     for key, record in sorted(publication.get("entries", {}).items()):
         if not pkg_manifest.ENTRY_RE.match(key):
@@ -516,7 +517,7 @@ def validate_publication(reg, data, publication, name, ziran_path, workdir):
             raise CommandError("%s: entry %s kind must be library or app" % (name, key))
         if not isinstance(record.get("api"), dict):
             raise CommandError("%s: entry %s records no API" % (name, key))
-        digest = pkg_manifest.sha256_bytes(fetched[record["file"]])
+        digest = pkg_manifest.sha256_file(fetched[record["file"]])
         if digest != record["sha256"]:
             raise CommandError(
                 "%s: %s sha256 mismatch (manifest %s, downloaded %s);"
@@ -524,7 +525,7 @@ def validate_publication(reg, data, publication, name, ziran_path, workdir):
                 % (name, record["file"], record["sha256"], digest)
             )
         if record.get("interface"):
-            digest = pkg_manifest.sha256_bytes(fetched[record["interface"]])
+            digest = pkg_manifest.sha256_file(fetched[record["interface"]])
             if digest != record["interface_sha256"]:
                 raise CommandError("%s: %s sha256 mismatch" % (name, record["interface"]))
 
@@ -533,11 +534,11 @@ def validate_publication(reg, data, publication, name, ziran_path, workdir):
     expected_files.update(publication.get("assets", {}).get("files", {}))
     if publication.get("bundle"):
         bundle = publication["bundle"]
-        digest = pkg_manifest.sha256_bytes(fetched[bundle["file"]])
+        digest = pkg_manifest.sha256_file(fetched[bundle["file"]])
         if digest != bundle["sha256"]:
             raise CommandError("%s: %s sha256 mismatch" % (name, bundle["file"]))
         members = {}
-        with tarfile.open(fileobj=io.BytesIO(fetched[bundle["file"]])) as archive:
+        with tarfile.open(fetched[bundle["file"]]) as archive:
             for member in archive.getmembers():
                 if not member.isfile():
                     raise CommandError("%s: bundle has non-file member %s" % (name, member.name))
@@ -549,15 +550,11 @@ def validate_publication(reg, data, publication, name, ziran_path, workdir):
 
     if ziran_path is not None:
         for key, record in sorted(publication.get("entries", {}).items()):
-            image = os.path.join(workdir, "%s-%s.zx" % (package_name, key))
-            with open(image, "wb") as handle:
-                handle.write(fetched[record["file"]])
-            api = inspect_image(ziran_path, image)
+            api = inspect_image(ziran_path, fetched[record["file"]])
             if api != record["api"]:
                 raise CommandError(
                     "%s: entry %s API differs from the manifest; refusing install" % (name, key)
                 )
-            os.unlink(image)
     else:
         raise CommandError("API validation needs the ./ziran launcher; pass --ziran")
     return fetched
@@ -606,16 +603,19 @@ def install_publication(sdk_root, publication, fetched):
     stage = tempfile.mkdtemp(dir=base, prefix=".stage-")
     try:
         atomic_write_bytes(os.path.join(stage, MANIFEST_NAME), json.dumps(publication, sort_keys=True, indent=2).encode("utf-8") + b"\n")
-        for filename, data in fetched.items():
-            atomic_write_bytes(os.path.join(stage, filename), data)
+        for filename, downloaded in fetched.items():
+            target = os.path.join(stage, filename)
+            shutil.copy(downloaded, target)
+            with open(target, "rb") as handle:
+                os.fsync(handle.fileno())
         bundle = publication.get("bundle")
         if bundle:
-            with tarfile.open(fileobj=io.BytesIO(fetched[bundle["file"]])) as archive:
+            with tarfile.open(fetched[bundle["file"]]) as archive:
                 for member in archive.getmembers():
                     target = os.path.join(stage, member.name)
                     os.makedirs(os.path.dirname(target), exist_ok=True)
                     with archive.extractfile(member) as source, open(target, "wb") as handle:
-                        handle.write(source.read())
+                        shutil.copyfileobj(source, handle)
         os.chmod(stage, 0o755)
         try:
             os.rename(stage, tree)
@@ -631,7 +631,7 @@ def install_publication(sdk_root, publication, fetched):
     return tree, True
 
 
-def lock_record(publication, tree):
+def lock_record(publication, fetched):
     record = {
         "commit": publication["commit"],
         "dir": dependency_directory(publication["name"]),
@@ -650,13 +650,15 @@ def lock_record(publication, tree):
         record["hosts_files"] = hosts["files"]
         descriptor = hosts.get("service")
         if descriptor:
-            if not isinstance(descriptor, str) or descriptor not in hosts["files"]:
+            bundle = publication.get("bundle")
+            if not bundle or not isinstance(descriptor, str) or descriptor not in hosts["files"]:
                 raise CommandError("host service descriptor is missing from the package bundle")
             try:
-                with open(os.path.join(tree, descriptor), encoding="utf-8") as handle:
-                    provider = json.load(handle)
+                with tarfile.open(fetched[bundle["file"]]) as archive:
+                    with archive.extractfile(descriptor) as handle:
+                        provider = json.load(handle)
             except (OSError, ValueError) as error:
-                raise CommandError("cannot read the installed host service descriptor") from error
+                raise CommandError("cannot read the package host service descriptor") from error
             if not isinstance(provider, dict):
                 raise CommandError("host service descriptor must be a JSON object")
             if "c" in provider:
@@ -681,6 +683,7 @@ def command_update(options):
     lock_path = os.path.abspath(options.lock or os.path.join(root, DEFAULT_LOCK))
     lock = load_lock(lock_path)
     workdir = tempfile.mkdtemp(prefix="zxpm-update-")
+    install_plan = []
     installed = []
     pending = [(name, None) for name in options.names]
     visited = set()
@@ -716,6 +719,8 @@ def command_update(options):
                     )
                 origin = "latest"
             publication = pkg_registry.Registry.parse_manifest(data, name)
+            if pinned is not None and publication.get("commit") != pinned:
+                raise CommandError("%s: dependency manifest does not match pinned commit %s" % (name, pinned))
             previous = resolved_commits.get(name)
             if previous is not None and previous != publication["commit"]:
                 raise CommandError(
@@ -724,14 +729,18 @@ def command_update(options):
                     " dependent package so the closure agrees"
                     % (name, previous[:12], name, publication["commit"][:12])
                 )
-            fetched = validate_publication(reg, data, publication, name, ziran_path, workdir)
-            tree, created = install_publication(sdk_home(options.sdk), publication, fetched)
-            lock["packages"][name] = lock_record(publication, tree)
+            fetched = validate_publication(reg, publication, name, ziran_path, workdir)
+            lock["packages"][name] = lock_record(publication, fetched)
             lock["packages"][name]["manifest_sha256"] = pkg_manifest.sha256_bytes(data)
             resolved_commits[name] = publication["commit"]
-            installed.append((name, publication["commit"], origin, tree, created))
+            install_plan.append((publication, origin, fetched))
             for dependency, resolved in sorted(publication.get("dependencies", {}).items()):
                 pending.append((dependency, resolved["commit"]))
+        # The SDK stays untouched until every package and peer has been validated.
+        cache = sdk_home(options.sdk)
+        for publication, origin, fetched in install_plan:
+            tree, created = install_publication(cache, publication, fetched)
+            installed.append((publication["name"], publication["commit"], origin, tree, created))
     finally:
         shutil.rmtree(workdir, ignore_errors=True)
     atomic_write_bytes(lock_path, (json.dumps(lock, sort_keys=True, indent=2) + "\n").encode("utf-8"))

@@ -84,7 +84,7 @@ export class Runtime {
       });
   }
   builtin(id) {
-    if (!Number.isInteger(id) || id < 0 || id >= 33 || id === 23 || id === 24) {
+    if (!Number.isInteger(id) || id < 0 || id >= 47 || id === 23 || id === 24) {
       throw Error("invalid builtin");
     }
     if (this.builtins[id]) {
@@ -277,6 +277,42 @@ export class Runtime {
             throw Error("trigonometry requires one number");
           }
           return id === 30 ? Math.sin(args[0]) : Math.cos(args[0]);
+        case 33:
+        case 34:
+        case 35:
+        case 36:
+        case 37:
+        case 38:
+        case 39:
+        case 40:
+        case 41:
+        case 42:
+        case 43:
+        case 44:
+        case 45:
+        case 46: {
+          const math = [
+            Math.tan,
+            Math.asin,
+            Math.acos,
+            Math.atan,
+            Math.atan2,
+            Math.pow,
+            Math.exp,
+            Math.log,
+            Math.log2,
+            Math.log10,
+            Math.round,
+            Math.sign,
+            Math.cbrt,
+            Math.hypot
+          ];
+          const expected = id === 37 || id === 38 ? 2 : id === 46 ? args.length : 1;
+          if (args.length !== expected || args.some((a) => typeof a !== "number")) {
+            throw Error("Math requires numbers");
+          }
+          return math[id - 33](...args);
+        }
         default: {
           const functions = [
             Math.floor,
@@ -303,7 +339,7 @@ export class Runtime {
         ? 0
         : id === 12 || id === 13 || id === 24
           ? 3
-          : id === 23
+          : id === 23 || id === 37 || id === 38 || id === 46
             ? 2
             : 1;
     return (this.builtins[id] = fn);

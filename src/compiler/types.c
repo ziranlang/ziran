@@ -406,6 +406,20 @@ static Type *builtin_result(Frontend *f, int id, Node *args, Scope *scope) {
   case 10:
   case 11:
   case 18:
+  case ZX_BUILTIN_TAN:
+  case ZX_BUILTIN_ASIN:
+  case ZX_BUILTIN_ACOS:
+  case ZX_BUILTIN_ATAN:
+  case ZX_BUILTIN_ATAN2:
+  case ZX_BUILTIN_POW:
+  case ZX_BUILTIN_EXP:
+  case ZX_BUILTIN_LOG:
+  case ZX_BUILTIN_LOG2:
+  case ZX_BUILTIN_LOG10:
+  case ZX_BUILTIN_ROUND:
+  case ZX_BUILTIN_SIGN:
+  case ZX_BUILTIN_CBRT:
+  case ZX_BUILTIN_HYPOT:
     return frontend_primitive(f, ZX_NUMBER);
   case 12: {
     Node *initial = args && args->next ? args->next->next : NULL;
@@ -473,6 +487,20 @@ int frontend_builtin(Node *n) {
                    {"Math", "ceil", 6},
                    {"Math", "sin", ZX_BUILTIN_SIN},
                    {"Math", "cos", ZX_BUILTIN_COS},
+                   {"Math", "tan", ZX_BUILTIN_TAN},
+                   {"Math", "asin", ZX_BUILTIN_ASIN},
+                   {"Math", "acos", ZX_BUILTIN_ACOS},
+                   {"Math", "atan", ZX_BUILTIN_ATAN},
+                   {"Math", "atan2", ZX_BUILTIN_ATAN2},
+                   {"Math", "pow", ZX_BUILTIN_POW},
+                   {"Math", "exp", ZX_BUILTIN_EXP},
+                   {"Math", "log", ZX_BUILTIN_LOG},
+                   {"Math", "log2", ZX_BUILTIN_LOG2},
+                   {"Math", "log10", ZX_BUILTIN_LOG10},
+                   {"Math", "round", ZX_BUILTIN_ROUND},
+                   {"Math", "sign", ZX_BUILTIN_SIGN},
+                   {"Math", "cbrt", ZX_BUILTIN_CBRT},
+                   {"Math", "hypot", ZX_BUILTIN_HYPOT},
                    {"Math", "trunc", 7},
                    {"Math", "abs", 8},
                    {"Math", "sqrt", 9},
@@ -522,13 +550,16 @@ int frontend_math_constant(Node *n, double *value) {
 
 Type *frontend_builtin_function(Frontend *f, Node *n) {
   int id = frontend_builtin(n);
-  if (!((id >= 5 && id <= 9) || id == ZX_BUILTIN_SIN || id == ZX_BUILTIN_COS)) {
+  if (!ZX_BUILTIN_MATH_UNARY(id) && !ZX_BUILTIN_MATH_BINARY(id)) {
     return NULL;
   }
   Type *t = frontend_primitive(f, ZX_FUNCTION);
-  t->required = t->arity = 1;
-  t->parameters = source_alloc(&f->arena, sizeof *t->parameters);
-  t->parameters[0] = t->result = frontend_primitive(f, ZX_NUMBER);
+  t->required = t->arity = ZX_BUILTIN_MATH_BINARY(id) ? 2 : 1;
+  t->parameters = source_alloc(&f->arena, (size_t)t->arity * sizeof *t->parameters);
+  t->result = frontend_primitive(f, ZX_NUMBER);
+  for (size_t i = 0; i < (size_t)t->arity; i++) {
+    t->parameters[i] = t->result;
+  }
   return t;
 }
 

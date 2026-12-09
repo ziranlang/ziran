@@ -231,6 +231,52 @@ static int is_multiple(LuaNode *n) {
   return n && (n->kind == LUA_CALL || n->kind == LUA_METHOD || n->kind == LUA_VARARG);
 }
 
+/* "local 'x'", "global 'f'", "field 'k'" or "upvalue 'u'" for error
+   messages about the value of N, as a string index; UINT32_MAX for none. */
+static uint32_t describe(Emit *e, LuaNode *n) {
+  const char *kind = NULL, *name = NULL;
+  switch (n->kind) {
+  case LUA_LOCAL:
+    kind = "local";
+    name = n->var->name;
+    break;
+  case LUA_UPVALUE:
+    kind = "upvalue";
+    name = n->var->name;
+    break;
+  case LUA_GLOBAL:
+    kind = "global";
+    name = n->text;
+    break;
+  case LUA_INDEX:
+    if (n->b->kind == LUA_STRING) {
+      kind = "field";
+      name = n->b->text;
+    }
+    break;
+  case LUA_METHOD:
+    kind = "method";
+    name = n->text;
+    break;
+  default:
+    break;
+  }
+  if (!kind) {
+    return UINT32_MAX;
+  }
+  size_t length = strlen(kind) + strlen(name) + 4;
+  char *text = resize(NULL, length, 1);
+  snprintf(text, length, "%s '%s'", kind, name);
+  uint32_t index = name_index(e, text);
+  free(text);
+  return index;
+}
+
+static uint32_t named_flags(Emit *e, LuaNode *callee, unsigned flags) {
+  uint32_t name = describe(e, callee);
+  return name == UINT32_MAX ? flags : ((name + 1) << 2) | flags;
+}
+
 static uint32_t call(Emit *e, LuaNode *n, unsigned flags) {
   Words args = {0};
   uint32_t callee = 0, object = 0;
@@ -250,7 +296,7 @@ static uint32_t call(Emit *e, LuaNode *n, unsigned flags) {
   Words all = {0};
   uint32_t result = fresh(e);
   push(&all, result);
-  push(&all, flags);
+  push(&all, n->kind == LUA_METHOD ? flags : named_flags(e, n->a, flags));
   if (n->kind == LUA_METHOD) {
     push(&all, object);
     push(&all, name_index(e, n->text));
@@ -415,7 +461,8 @@ static uint32_t expression(Emit *e, LuaNode *n) {
       if (n->op >= LUA_COMPARE_BASE) {
         return TEMP(e, LUA_COMPARE, (uint32_t)(n->op - LUA_COMPARE_BASE), a, b);
       }
-      return TEMP(e, LUA_ARITH, (uint32_t)n->op, a, b);
+      return TEMP(e, LUA_ARITH, (uint32_t)n->op, a, b, describe(e, n->a),
+                  describe(e, n->b));
     }
   case LUA_UNARY: {
     uint32_t a = expression(e, n->a);
@@ -430,11 +477,11 @@ static uint32_t expression(Emit *e, LuaNode *n) {
     return TEMP(e, CAPTURE_GET, (uint32_t)n->upvalue);
   case LUA_GLOBAL: {
     uint32_t key = string(e, n->text, n->length);
-    return TEMP(e, LUA_INDEX, environment(e), key);
+    return TEMP(e, LUA_INDEX, environment(e), key, UINT32_MAX);
   }
   case LUA_INDEX: {
     uint32_t object = expression(e, n->a), key = expression(e, n->b);
-    return TEMP(e, LUA_INDEX, object, key);
+    return TEMP(e, LUA_INDEX, object, key, describe(e, n->a));
   }
   case LUA_CALL:
   case LUA_METHOD:
@@ -569,7 +616,8 @@ static void tail_call(Emit *e, LuaNode *n) {
   uint32_t object = 0;
   if (n->kind == LUA_METHOD) {
     object = expression(e, n->a);
-    callee = TEMP(e, LUA_INDEX, object, string(e, n->text, n->length));
+    callee =
+        TEMP(e, LUA_INDEX, object, string(e, n->text, n->length), describe(e, n->a));
   } else {
     callee = expression(e, n->a);
   }
@@ -587,7 +635,7 @@ static void tail_call(Emit *e, LuaNode *n) {
   }
   result = fresh(e);
   push(&all, result);
-  push(&all, flags);
+  push(&all, n->kind == LUA_METHOD ? flags : named_flags(e, n->a, flags));
   push(&all, callee);
   for (size_t i = 0; i < args.count; i++) {
     push(&all, args.data[i]);

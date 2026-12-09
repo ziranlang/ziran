@@ -307,8 +307,11 @@ ZxValue zx_lua_registry(ZxRuntime *);
 ZxValue zx_lua_metatable(ZxRuntime *, ZxValue);
 ZxValue zx_lua_metamethod(ZxRuntime *, ZxValue, const char *event);
 ZxValue zx_lua_index(ZxRuntime *, ZxValue object, ZxValue key);
+ZxValue zx_lua_index_named(ZxRuntime *, ZxValue object, ZxValue key, uint32_t name);
 void zx_lua_set_index(ZxRuntime *, ZxValue object, ZxValue key, ZxValue value);
 ZxValue zx_lua_arith(ZxRuntime *, unsigned op, ZxValue a, ZxValue b);
+ZxValue zx_lua_arith_named(ZxRuntime *, unsigned op, ZxValue a, ZxValue b,
+                           uint32_t name_a, uint32_t name_b);
 ZxValue zx_lua_unary(ZxRuntime *, unsigned op, ZxValue a);
 ZxValue zx_lua_compare(ZxRuntime *, unsigned op, ZxValue a, ZxValue b);
 ZxValue zx_lua_concat(ZxRuntime *, const ZxValue *values, size_t count);

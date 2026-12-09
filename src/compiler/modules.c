@@ -330,6 +330,17 @@ static void binary_module(Frontend *f, SourceModule *m) {
       if (op.op == ZX_OP_LUA_METHOD) {
         a[3] = strings[a[3]];
       }
+      if (op.op == ZX_OP_LUA_INDEX && a[3] != UINT32_MAX) {
+        a[3] = strings[a[3]];
+      }
+      for (uint32_t k = 4; op.op == ZX_OP_LUA_ARITH && k < 6; k++) {
+        if (a[k] != UINT32_MAX) {
+          a[k] = strings[a[k]];
+        }
+      }
+      if ((op.op == ZX_OP_LUA_CALL || op.op == ZX_OP_LUA_TAILCALL) && (a[1] >> 2)) {
+        a[1] = (strings[(a[1] >> 2) - 1] + 1) << 2 | (a[1] & 3);
+      }
       if (op.op == ZX_OP_LUA_STRING) {
         a[1] = strings[a[1]];
       }

@@ -3,7 +3,8 @@
 This directory contains specific products with their own identity, behavior,
 assets and release lifecycle. Group related products by their owner or product
 family. Waozi products live in [`waozi/`](waozi/README.md), including Dew, Entity,
-Habits, Jungle, Lumi and Shovey. There are no loose application folders directly under `apps/`.
+Habits, Jungle, Lumi and Shovey. Kryon applications live in
+[`kryon/`](kryon/README.md). There are no loose application folders directly under `apps/`.
 
 Generic building blocks belong in [`../modules/`](../modules/README.md), where
 any application can use them. Compiler, execution and platform implementation

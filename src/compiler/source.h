@@ -170,6 +170,7 @@ struct SourceModule {
   Scope *scope;
   char *path;
   int index, state;
+  void *lua;
   SourceModule *next;
 };
 typedef struct SourceAsset SourceAsset;
@@ -183,6 +184,7 @@ struct SourceAsset {
 struct Frontend {
   Arena arena;
   ZxRuntime *runtime;
+  Scope *builtins;
   SourceModule *modules, *tail, *entry;
   char *entry_dir;
   SourceAsset *assets;

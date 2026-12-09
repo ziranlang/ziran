@@ -1,6 +1,7 @@
 #define _GNU_SOURCE
 #include "../zx/opcodes.h"
 #include "frontend.h"
+#include "lua/lua.h"
 #include "packages.h"
 #include <limits.h>
 #include <stdlib.h>
@@ -429,6 +430,20 @@ static SourceModule *load_module(Frontend *f, const char *path, Scope *builtins,
     m->state = 2;
     return m;
   }
+  if (ends(path, ".lua")) {
+    m->source.text = read_source(f, path, &m->source.length);
+    m->lua = lua_parse(f, m);
+    append_module(f, m);
+    Node *n = source_node(&m->source, N_NAME, 0);
+    n->text = "default";
+    n->flags = F_EXPORT;
+    Symbol *s = frontend_declare(f, m->scope, "default", n, 0);
+    s->slot = 0;
+    s->module = m;
+    s->type = frontend_primitive(f, TYPE_ANY);
+    m->state = 2;
+    return m;
+  }
   m->source.text = read_source(f, path, &m->source.length);
   m->tree = source_parse(&m->source);
   m->tree->scope = m->scope;
@@ -564,6 +579,10 @@ imports:
   return m;
 }
 
+SourceModule *frontend_load_path(Frontend *f, const char *path, int runtime) {
+  return load_module(f, path, f->builtins, runtime);
+}
+
 static Scope *core(Frontend *f) {
   Scope *scope = frontend_scope(f, NULL, NULL);
 
@@ -621,6 +640,7 @@ void compiler_source(ZxRuntime *runtime, const char *input) {
   char *slash = strrchr(resolved, '/');
   f.entry_dir = source_text(&f.arena, resolved, slash - resolved);
   Scope *builtins = core(&f);
+  f.builtins = builtins;
   f.entry = load_module(&f, resolved, builtins, 1);
   free(resolved);
   /* Dependency initialization follows program module order, not registry order.
@@ -637,6 +657,8 @@ void compiler_source(ZxRuntime *runtime, const char *input) {
       if (m->tree && m->index == (int)i) {
         frontend_exports(&f, m);
         frontend_lower(&f, m);
+      } else if (m->lua && m->index == (int)i) {
+        lua_lower(&f, m);
       }
     }
   }

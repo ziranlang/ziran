@@ -154,7 +154,7 @@ struct ZxStackChunk {
 struct ZxFrame {
   ZxFrame *parent;
   ZxValue closure, *registers, *locals;
-  uint32_t nregisters, nlocals;
+  uint32_t nregisters, nlocals, line;
   ZxStackChunk *stack;
   size_t stack_used;
 };

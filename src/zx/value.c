@@ -16,7 +16,7 @@ _Noreturn void zx_error(const char *fmt, ...) {
   vsnprintf(message, sizeof message, fmt, ap);
   va_end(ap);
   zx_raise_message(message);
-  fprintf(stderr, "ziran: %s\n", message);
+  zx_report_error(message);
   exit(1);
 }
 
@@ -880,6 +880,7 @@ ZxFrame zx_frame(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t n) {
   if (!r->stack) {
     r->stack = r->stack_base = stack_chunk(0);
   }
+  zx_raise_runtime(r);
   ZxFrame frame = {.parent = r->frame,
                    .closure = closure,
                    .nregisters = f->registers,

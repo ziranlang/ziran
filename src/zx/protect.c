@@ -24,24 +24,101 @@ typedef struct {
 
 static _Thread_local ZxProtection *protection;
 static _Thread_local ZxPendingError pending;
+static _Thread_local ZxRuntime *current;
+
+void zx_raise_runtime(ZxRuntime *r) {
+  current = r;
+}
+
+/* Writes "module:line:" for the Lua frame LEVEL steps up the call chain. */
+size_t zx_location(ZxRuntime *r, unsigned level, char *out, size_t size) {
+  ZxFrame *frame = r ? r->frame : NULL;
+  for (unsigned i = 0; frame && i < level; i++) {
+    frame = frame->parent;
+  }
+  if (!frame || !frame->line || frame->closure.type != ZX_FUNCTION ||
+      frame->closure.heap->builtin != ZX_HEAP_CLOSURE) {
+    if (size) {
+      *out = 0;
+    }
+    return 0;
+  }
+  ZxFunction *f = &r->program.functions[frame->closure.heap->function];
+  char *module = zx_to_utf8(r, r->program.strings[r->program.modules[f->module].id]);
+  int written = snprintf(out, size, "%s:%u:", module, frame->line);
+  free(module);
+  return written > 0 ? (size_t)written : 0;
+}
+
+static void locate(char *out, size_t size, const char *message) {
+  char where[512];
+  if (zx_location(current, 0, where, sizeof where)) {
+    snprintf(out, size, "%s %s", where, message);
+  } else {
+    snprintf(out, size, "%s", message);
+  }
+}
 
 void zx_raise_message(const char *message) {
   if (!protection) {
     return;
   }
+  char located[2048];
+  locate(located, sizeof located, message);
   free(pending.message);
-  pending.message = strdup(message);
+  pending.message = strdup(located);
   pending.has_value = 0;
   longjmp(protection->jump, 1);
 }
 
+static void report(const char *message, int with_location) {
+  char located[2048];
+  if (with_location) {
+    locate(located, sizeof located, message);
+  } else {
+    snprintf(located, sizeof located, "%s", message);
+  }
+  fprintf(stderr, "ziran: %s\n", located);
+  if (!current || !current->frame) {
+    return;
+  }
+  int header = 0;
+  for (ZxFrame *frame = current->frame; frame; frame = frame->parent) {
+    if (!frame->line || frame->closure.type != ZX_FUNCTION ||
+        frame->closure.heap->builtin != ZX_HEAP_CLOSURE) {
+      continue;
+    }
+    ZxFunction *f = &current->program.functions[frame->closure.heap->function];
+    char *module = zx_to_utf8(
+        current, current->program.strings[current->program.modules[f->module].id]);
+    char *name = zx_to_utf8(current, current->program.strings[f->name]);
+    if (!header) {
+      fputs("stack traceback:\n", stderr);
+      header = 1;
+    }
+    fprintf(stderr, "\t%s:%u: in %s\n", module, frame->line, name);
+    free(module);
+    free(name);
+  }
+}
+
+void zx_report_error(const char *message) {
+  report(message, 1);
+}
+
 _Noreturn void zx_throw(ZxRuntime *r, ZxValue error) {
   if (!protection) {
+    current = r;
     if (error.type == ZX_STRING || error.type == ZX_NUMBER) {
       char *text = zx_to_utf8(r, zx_lua_tostring(r, error));
-      zx_error("%s", text);
+      report(text, 0);
+      free(text);
+    } else {
+      char text[128];
+      snprintf(text, sizeof text, "(error object is a %s value)", zx_type_name(error));
+      report(text, 0);
     }
-    zx_error("(error object is a %s value)", zx_type_name(error));
+    exit(1);
   }
   pending.value = error;
   pending.has_value = 1;
@@ -62,6 +139,7 @@ int zx_protected_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t coun
   ZxStackChunk *saved_stack = r->stack;
   size_t saved_used = saved_stack ? saved_stack->used : 0;
   ZxRoots *saved_roots = r->roots;
+  current = r;
   protection = &frame;
   if (!setjmp(frame.jump)) {
     *result = zx_lua_call(r, ZX_LUA_KEEP, fn, args, count);

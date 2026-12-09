@@ -454,11 +454,18 @@ def dependency_order(rows, publications):
     return order
 
 
+def cohort_source_dirty():
+    tracked = zxpm_module.git(
+        CORE, 'status', '--porcelain', '--ignore-submodules=all', '-uno',
+    )
+    return bool(tracked) or zxpm_module.toolchain_source_dirty(CORE)
+
+
 def _publish_cohort(options, rows, reg):
     '''Validate the pinned cohort, upload and verify, then move latest.'''
     root_commit = module_commit(CORE)
-    if zxpm_module.toolchain_source_dirty(CORE):
-        raise CohortError('publish requires committed Tao toolchain sources')
+    if cohort_source_dirty():
+        raise CohortError('publish requires committed root files and Tao toolchain sources')
     rows_by_name = {name: directory for directory, _slug, name in rows}
 
     # Validation first: nothing is written until the whole cohort agrees.
@@ -559,8 +566,8 @@ def _publish_cohort(options, rows, reg):
     # Phase B: latest pointers, dependencies first, only after every upload.
     order = []
     if not options.dry_run:
-        if module_commit(CORE) != root_commit or zxpm_module.toolchain_source_dirty(CORE):
-            raise CohortError('Tao toolchain sources changed during publication; latest was not updated')
+        if module_commit(CORE) != root_commit or cohort_source_dirty():
+            raise CohortError('Tao root changed during publication; latest was not updated')
         print('All immutable versions verified. Updating latest pointers in dependency order', flush=True)
         order = dependency_order(rows, {key: value[1] for key, value in publications.items()})
     for directory in order:

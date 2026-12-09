@@ -93,6 +93,8 @@ ZIRAN_GITEA_TOKEN=... python3 tools/packages/zxpm.py publish --root modules/text
 ```
 
 Publishing requires a clean tree whose `HEAD` equals the staged commit.
+The build also records whether the compiler inputs or any declared sibling
+dependency contained uncommitted changes. Publication refuses those builds.
 Files upload to the Gitea generic registry under package `ziran/<module>`
 with the full commit as the version:
 

@@ -40,6 +40,7 @@ CORE_REPOSITORY = "ziran/tao"
 MANIFEST_NAME = "manifest.json"
 BUNDLE_NAME = "bundle.tar"
 DEFAULT_LOCK = "ziran-packages.lock"
+TOOLCHAIN_SOURCES = ("Makefile", "ziran", "src", "types", "tools/packages")
 
 
 class CommandError(Exception):
@@ -77,17 +78,30 @@ def repository_commit(root):
 
 def repository_dirty(root):
     """Whether tracked or untracked files under the package differ from HEAD."""
-    status = git(root, "status", "--porcelain", "--", ".")
+    status = git(root, "status", "--porcelain", "--untracked-files=normal", "--", ".")
     return bool(status)
 
 
 def toolchain_source_dirty(root):
-    tracked = git(root, "status", "--porcelain", "--ignore-submodules=all", "-uno")
-    untracked_inputs = git(
-        root, "ls-files", "--others", "--exclude-standard", "--",
-        "Makefile", "ziran", "src", "types", "tools/packages",
+    status = git(
+        root, "status", "--porcelain", "--ignore-submodules=all",
+        "--untracked-files=normal", "--", *TOOLCHAIN_SOURCES,
     )
-    return bool(tracked or untracked_inputs)
+    return bool(status)
+
+
+def dirty_sibling_dependencies(root, dependencies):
+    dirty = set()
+    for name, dependency in dependencies.items():
+        source = dependency["source"]
+        if not source.startswith("sibling:"):
+            continue
+        path = os.path.join(os.path.dirname(root), source.removeprefix("sibling:"))
+        if repository_commit(path) != dependency["commit"]:
+            raise CommandError("dependency %s changed during the build; rebuild" % name)
+        if repository_dirty(path):
+            dirty.add(name)
+    return dirty
 
 
 def find_root(start=None):
@@ -247,6 +261,7 @@ def command_build(options):
     dependencies = {}
     for name, wanted in sorted(package.get("dependencies", {}).items()):
         dependencies[name] = resolve_dependency(name, wanted, root, reg)
+    dirty_peers = dirty_sibling_dependencies(root, dependencies)
 
     output = os.path.abspath(options.out or os.path.join(root, "build", "packages", commit))
     os.makedirs(output, exist_ok=True)
@@ -323,13 +338,20 @@ def command_build(options):
         toolchain["dirty"] = True
         print("warning: Tao toolchain sources are dirty; publish refuses this build")
     publication["toolchain"] = toolchain
-    publication["dirty"] = dirty or repository_dirty(root)
+    dirty_peers |= dirty_sibling_dependencies(root, dependencies)
+    package_dirty = dirty or repository_dirty(root)
+    publication["dirty"] = package_dirty or bool(dirty_peers)
     text = json.dumps(publication, sort_keys=True, indent=2) + "\n"
     manifest_path = os.path.join(output, MANIFEST_NAME)
     atomic_write_bytes(manifest_path, text.encode("utf-8"))
     print("staged %d files -> %s" % (len(staged) + 1, output))
-    if publication["dirty"]:
+    if package_dirty:
         print("warning: package tree is dirty; publish refuses dirty trees")
+    if dirty_peers:
+        print(
+            "warning: peer sources are dirty; publish refuses this build: "
+            + ", ".join(sorted(dirty_peers))
+        )
     return 0
 
 
@@ -368,7 +390,9 @@ def load_staged_publication(root, directory):
         data = handle.read()
     publication = pkg_registry.Registry.parse_manifest(data)
     if publication.get("dirty"):
-        raise CommandError("staged build is dirty; commit the package first")
+        raise CommandError(
+            "staged build used dirty sources; rebuild with committed package and peer sources"
+        )
     toolchain = publication.get("toolchain")
     if not isinstance(toolchain, dict) or toolchain.get("repository") != CORE_REPOSITORY:
         raise CommandError("staged manifest has no %s toolchain" % CORE_REPOSITORY)

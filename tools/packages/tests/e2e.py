@@ -385,6 +385,19 @@ def run_fixture(workspace, registry):
     check(peer["source"] == "sibling:bytes", "peers must record the sibling source")
     check(peer["dir"] == "bytes", "the bytes directory alias is bytes")
 
+    # A clean module can still compile from uncommitted sibling sources.
+    peer_source = os.path.join(bytes_root, "array.ts")
+    with open(peer_source, "rb") as handle:
+        original = handle.read()
+    with open(peer_source, "ab") as handle:
+        handle.write(b"\n// An uncommitted peer edit.\n")
+    zxpm("build", "--root", text_root, "--ziran", ZIRAN)
+    with open(peer_source, "wb") as handle:
+        handle.write(original)
+    _, stderr = zxpm("publish", "--root", text_root, expect_fail=True)
+    check("dirty sources" in stderr, "persist the dirty peer rejection in staging")
+    check(registry.latest("ziran", "text") is None, "a dirty peer must never move latest")
+
     # Real builds with the current checkout's ./ziran.
     zxpm("build", "--root", bytes_root, "--ziran", ZIRAN)
     zxpm("build", "--root", text_root, "--ziran", ZIRAN)

@@ -188,3 +188,9 @@ Auth, Task Manager: `codex-tao-werkzeug-tao`.
     including exact Calendar JSON, recurrence and sorting, and a running legacy
     stopwatch file. Hosted UI verification is in progress.
 - [ ] Auth and Task Manager.
+  - Auth's TypeScript model runs in Tao. The RFC 6238 fixture passed all 18
+    TOTP vectors, and an independent comparison passed 288 HMAC cases. The
+    import fixture verified plain otpauth link exports, Google Authenticator
+    migration protobufs, Aegis JSON, legacy record IDs, and copy history.
+    The crypto implementation is pushed as `fbd4f40`. Auth's first local
+    commit is `37c86ac`; Gitea organization provisioning remains open.

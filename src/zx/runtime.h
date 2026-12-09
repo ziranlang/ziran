@@ -114,10 +114,22 @@ struct ZxProgram {
   ZxFunction *functions;
 };
 
+/* Frames are strictly nested, so their registers and locals come from a
+ * runtime-owned value stack. Chunks never move while a frame uses them. */
+typedef struct ZxStackChunk ZxStackChunk;
+
+struct ZxStackChunk {
+  ZxStackChunk *next;
+  size_t used, capacity;
+  ZxValue values[];
+};
+
 struct ZxFrame {
   ZxFrame *parent;
   ZxValue closure, *registers, *locals;
   uint32_t nregisters, nlocals;
+  ZxStackChunk *stack;
+  size_t stack_used;
 };
 
 struct ZxRoots {
@@ -130,6 +142,7 @@ struct ZxRuntime {
   ZxProgram program;
   ZxHeap *heap;
   ZxFrame *frame;
+  ZxStackChunk *stack, *stack_base;
   ZxRoots *roots;
   size_t heap_count, next_collection;
   ZxValue root, retained, styles, builtins[ZX_BUILTIN_COUNT];

@@ -110,7 +110,7 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
           node->cancel_event = 0xffff;
   node->arg = id;
   node->parent = parent->arg;
-  node->wheel_event = 0xffff;
+  node->wheel_event = node->context_event = 0xffff;
   for (int i = 0; i < 6; i++) {
     node->pointer_event[i] = 0xffff;
   }

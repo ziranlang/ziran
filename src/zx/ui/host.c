@@ -187,6 +187,9 @@ int zx_ui_run(ZxRuntime *r) {
     if (event & PlatformClick && !zx_ui_pointer_down(x, y, "mouse")) {
       zx_ui_click(x, y);
     }
+    if (event & PlatformSecondary) {
+      zx_ui_context_menu(x, y);
+    }
     if (event & PlatformMove) {
       zx_ui_pointer_move(x, y);
     }

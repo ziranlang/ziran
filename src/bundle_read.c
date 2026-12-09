@@ -442,6 +442,7 @@ static int parse_text(Bundle *b, const unsigned char *d, size_t n, size_t *p) {
   e->drop_event = 0xFFFF;
   e->input_event = 0xFFFF;
   e->selection_event = 0xFFFF;
+  e->context_event = 0xFFFF;
   if (!rd16(d, n, p, &style_id) || style_id >= BUNDLE_MAX_STYLE) {
     return -1;
   }
@@ -537,6 +538,7 @@ static int parse_elem(Bundle *b, const unsigned char *d, size_t n, size_t *p,
   e->drop_event = 0xFFFF;
   e->input_event = 0xFFFF;
   e->selection_event = 0xFFFF;
+  e->context_event = 0xFFFF;
 
   text = (char *)rdstr(b, d, n, p);
   if (!text) {

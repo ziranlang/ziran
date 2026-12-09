@@ -31,13 +31,13 @@ ZxValue zx_click_event(ZxRuntime *r, int x, int y, int detail, unsigned modifier
   return event(r, names, values, 7);
 }
 
-ZxValue zx_pointer_event(ZxRuntime *r, int x, int y, unsigned modifiers,
+ZxValue zx_pointer_event(ZxRuntime *r, int x, int y, int button, unsigned modifiers,
                          const char *type) {
   const char *names[] = {"clientX",  "clientY", "button", "detail",
                          "shiftKey", "ctrlKey", "altKey", "pointerType"};
   ZxValue values[] = {zx_number(x),
                       zx_number(y),
-                      zx_number(0),
+                      zx_number(button),
                       zx_number(0),
                       zx_boolean(modifiers & PlatformShift),
                       zx_boolean(modifiers & PlatformControl),

@@ -8,7 +8,7 @@ static int call(int index, int kind, ZxValue *event) {
     return 0;
   }
   if (event->type == ZX_VOID) {
-    *event = zx_pointer_event(zx_ui.runtime, zx_ui.pointer.x, zx_ui.pointer.y,
+    *event = zx_pointer_event(zx_ui.runtime, zx_ui.pointer.x, zx_ui.pointer.y, 0,
                               platform_modifiers(),
                               zx_ui.pointer_type ? zx_ui.pointer_type : "mouse");
   }

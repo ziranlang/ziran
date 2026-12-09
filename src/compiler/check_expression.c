@@ -365,8 +365,10 @@ static Type *jsx(Check *c, Node *n) {
                      .text = !strcmp(p->text, "onKeyDown")           ? "KeyEvent"
                              : !strcmp(p->text, "onWheel")           ? "WheelEvent"
                              : !strcmp(p->text, "onSelectionChange") ? "SelectionEvent"
-                             : !strncmp(p->text, "onPointer", 9)     ? "PointerEvent"
-                                                                     : "ClickEvent",
+                             : !strncmp(p->text, "onPointer", 9) ||
+                                     !strcmp(p->text, "onContextMenu")
+                                 ? "PointerEvent"
+                                 : "ClickEvent",
                      .source = p->source,
                      .start = p->start};
         handler->parameters[0] = frontend_type(c->frontend, n->scope, &type);

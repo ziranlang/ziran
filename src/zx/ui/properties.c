@@ -332,6 +332,12 @@ void zx_ui_bind_events(Node *node, ZxValue props, int id) {
     zx_set(zx_ui.runtime, zx_ui.events, zx_number((double)zx_ui.events.heap->length),
            click);
   }
+  ZxValue context = zx_ui_get(props, "onContextMenu");
+  if (context.type == ZX_FUNCTION) {
+    node->context_event = (int)zx_ui.events.heap->length;
+    zx_set(zx_ui.runtime, zx_ui.events, zx_number((double)zx_ui.events.heap->length),
+           context);
+  }
   ZxValue keydown = zx_ui_get(props, "onKeyDown");
   if (keydown.type == ZX_FUNCTION) {
     node->key_event = (int)zx_ui.events.heap->length;

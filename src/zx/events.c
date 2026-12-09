@@ -109,6 +109,11 @@ ZxValue zx_key_event(ZxRuntime *r, unsigned long key, const char *text,
     name = " ";
     break;
   }
+  static const char *function_keys[] = {"F1", "F2", "F3", "F4",  "F5",  "F6",
+                                        "F7", "F8", "F9", "F10", "F11", "F12"};
+  if (key >= 0xffbe && key <= 0xffc9) {
+    name = function_keys[key - 0xffbe];
+  }
   const char *names[] = {"key", "shiftKey", "ctrlKey", "altKey"};
   ZxValue values[] = {zx_utf8(r, name), zx_boolean(modifiers & PlatformShift),
                       zx_boolean(modifiers & PlatformControl),

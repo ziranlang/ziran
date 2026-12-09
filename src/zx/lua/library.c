@@ -52,6 +52,17 @@ _Noreturn void lua_type_error(size_t index, const char *function, const char *ex
            expected, lua_is_nil(got) ? "no value" : lua_type_name(got));
 }
 
+ZxValue *lua_env_cell(ZxValue fn) {
+  if (fn.type != ZX_FUNCTION || !fn.heap->length) {
+    return NULL;
+  }
+  ZxValue last = fn.heap->items[fn.heap->length - 1];
+  if (last.type != ZX_CELL) {
+    return NULL;
+  }
+  return &last.heap->items[0];
+}
+
 char *lua_check_bytes(ZxRuntime *r, const ZxValue *args, size_t count, size_t index,
                       size_t *length, const char *function) {
   ZxValue value = lua_argument(args, count, index);

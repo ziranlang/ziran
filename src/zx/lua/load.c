@@ -18,10 +18,17 @@ static ZxValue lua_compile_failure(ZxRuntime *r, const char *problem) {
 }
 
 static ZxValue lua_compile_chunk(ZxRuntime *r, const char *text, size_t length,
-                                 const char *name) {
+                                 const char *name, ZxValue env) {
   const char *problem = NULL;
   ZxValue closure = zx_lua_compile(r, text, length, name, &problem);
-  return problem ? lua_compile_failure(r, problem) : closure;
+  if (problem) {
+    return lua_compile_failure(r, problem);
+  }
+  ZxValue *cell = lua_env_cell(closure);
+  if (cell && !lua_is_nil(env)) {
+    *cell = env;
+  }
+  return closure;
 }
 
 static char *lua_chunk_name(ZxRuntime *r, const ZxValue *args, size_t n,
@@ -35,6 +42,7 @@ static char *lua_chunk_name(ZxRuntime *r, const ZxValue *args, size_t n,
 static ZxValue lua_load(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
   (void)self;
   ZxValue ld = lua_argument(args, n, 0);
+  ZxValue env = lua_argument(args, n, 3);
   if (ld.type == ZX_FUNCTION) {
     char *name = lua_chunk_name(r, args, n, "load");
     size_t used = 0, capacity = 4096;
@@ -68,7 +76,7 @@ static ZxValue lua_load(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t 
       used += length;
       free(bytes);
     }
-    ZxValue result = lua_compile_chunk(r, text, used, name);
+    ZxValue result = lua_compile_chunk(r, text, used, name, env);
     free(text);
     free(name);
     return result;
@@ -77,7 +85,7 @@ static ZxValue lua_load(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t 
     size_t length;
     char *text = lua_check_bytes(r, args, n, 0, &length, "load");
     char *name = lua_chunk_name(r, args, n, "load");
-    ZxValue result = lua_compile_chunk(r, text, length, name);
+    ZxValue result = lua_compile_chunk(r, text, length, name, env);
     free(text);
     free(name);
     return result;
@@ -154,7 +162,8 @@ static ZxValue lua_load_file(ZxRuntime *r, const ZxValue *args, size_t n,
     snprintf(chunk, sizeof chunk, "@%s", path);
     display = chunk;
   }
-  ZxValue result = lua_compile_chunk(r, text, length, display ? display : "=stdin");
+  ZxValue result =
+      lua_compile_chunk(r, text, length, display ? display : "=stdin", zx_void());
   free(text);
   free(path);
   return result;
@@ -171,7 +180,7 @@ static ZxValue lua_loadstring(ZxRuntime *r, ZxValue self, const ZxValue *args,
   size_t length;
   char *text = lua_check_bytes(r, args, n, 0, &length, "loadstring");
   char *name = lua_chunk_name(r, args, n, "loadstring");
-  ZxValue result = lua_compile_chunk(r, text, length, name);
+  ZxValue result = lua_compile_chunk(r, text, length, name, zx_void());
   free(text);
   free(name);
   return result;

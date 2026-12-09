@@ -223,17 +223,6 @@ static char *chunkid(Arena *arena, const char *name, const char *source,
   return source_text(arena, buffer, strlen(buffer));
 }
 
-/* A compiled chunk stores its return value in the module's default export
-   slot when its initializer runs; calling a loaded chunk runs the
-   initializer and returns that slot's value. */
-static ZxValue lua_run_chunk(ZxRuntime *r, ZxValue self, const ZxValue *args,
-                             size_t n) {
-  ZxValue init = self.heap->items[0];
-  uint32_t module = (uint32_t)self.heap->items[1].number;
-  zx_lua_call(r, 0, init, args, n);
-  return *zx_global(r, module, 0 /* MODULE_RESULT */);
-}
-
 /* Compiles SOURCE into the running program and returns the chunk closure.
    On a syntax error this returns void and sets PROBLEM to Lua's message. */
 ZxValue zx_lua_compile(ZxRuntime *r, const char *text, size_t length, const char *name,
@@ -281,9 +270,10 @@ ZxValue zx_lua_compile(ZxRuntime *r, const char *text, size_t length, const char
   /* Runtime functions have no compiled code, so the interpreter must run
      them even in ahead-of-time builds; compiled functions keep their code. */
   r->interpreted = 1;
-  ZxValue init = zx_closure(r, module->init, NULL, 0);
-  ZxValue captures[2] = {init, zx_number(m.index)};
-  ZxValue closure = zx_native_closure(r, lua_run_chunk, captures, 2);
+  /* The chunk fills this cell with its environment at startup; setfenv
+     on the returned closure writes it. */
+  ZxValue env = zx_cell(r, zx_void());
+  ZxValue closure = zx_closure(r, module->init, &env, 1);
   source_free(&f.arena);
   free(compile.table);
   compile.table = NULL;

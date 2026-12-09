@@ -122,94 +122,15 @@ in the module checkout: a delayed CI job or a stale checkout that tries
 to republish an older revision is refused, and the pointer keeps
 naming the newer commit.
 
-## Updating and locking
+## Installing packages in an app
+
+See [project dependencies](../../docs/packaging.md#project-dependencies) for
+`ziran update`, `ziran install` and project-local package imports. The Python
+tooling here builds, verifies and publishes registry artifacts.
 
 ```sh
-python3 tools/packages/zxpm.py update --name ziran/text --name ziran/mesh-module
+python3 tools/packages/zxpm.py verify --directory build/packages/<commit>
 ```
-
-The command fetches each package's published manifest, validates it
-completely, installs it atomically, and records the exact resolution:
-
-- structure check: format, package name, full commit, `ziran/tao`
-  toolchain identity, entry names and kinds;
-- hash check: every image, interface and `bundle.tar` is downloaded and
-  compared against its manifest SHA-256, and every bundle member must
-  match the recorded host/asset hashes exactly;
-- API check: each image is inspected with the current `./ziran` and its
-  API record must equal the manifest record.
-
-Any truncation, tampering, missing file or API drift fails the whole
-update before anything installs; there is no fallback to source builds.
-
-Validated packages install under the SDK cache,
-`${ZIRAN_SDK_HOME:-~/.cache/ziran/sdk}/<owner>/<package>/<commit>/`, as a
-complete tree: `manifest.json`, the images and interfaces at the root,
-and the bundle members (`service.json`, provider sources, assets) at their
-repository-relative paths. Installation stages into a temporary
-directory and renames it into place; an existing tree is reused only when
-it still hashes correctly.
-
-Dependencies update transitively with a visited `(name, commit)` set, so
-peer cycles such as `bytes <-> text` resolve once per revision. Each
-dependency manifest is fetched at the exact commit its parent recorded.
-A pinned dependency never rewinds a deliberate resolution: when a pinned
-parent still records an older revision of a package this update already
-resolved (typically after a `--latest` move), the whole update fails
-with a dependency conflict until the dependent is republished against
-the new revision — the CI workflow does that on every module push.
-
-The consumer's lock file (`ziran-packages.lock`, override with `--lock`)
-records, per package: the pinned commit, the manifest hash, the local
-directory alias (the slug without `-module`: `mesh-module` installs as
-`mesh`), the toolchain identity, entry files and hashes, host/asset file
-hashes, and each dependency's resolved commit. A later `update` honors
-the lock and installs exactly the locked revisions; pass `--latest` to
-re-resolve deliberately.
-
-```json
-{
-  "format": 1,
-  "packages": {
-    "ziran/text": {
-      "commit": "<40 hex>",
-      "manifest_sha256": "<64 hex>",
-      "dir": "text",
-      "toolchain": { "repository": "ziran/tao", "commit": "<40 hex>" },
-      "entries": {
-        "utf8": {
-          "file": "utf8.zx",
-          "sha256": "<64 hex>",
-          "interface": "utf8.zx.d.ts",
-          "interface_sha256": "<64 hex>"
-        }
-      },
-      "dependencies": {
-        "ziran/bytes": { "commit": "<40 hex>", "source": "sibling:bytes" }
-      }
-    }
-  }
-}
-```
-
-An explicit consumer import `@ziran/text/utf8` resolves to
-`<cache>/ziran/text/<lock commit>/utf8.zx` with `utf8.zx.d.ts` beside it.
-The compiler links a locked native module from its verified SDK bundle.
-Portable C services use the same lock. A platform service can opt in with
-`hosts.link_service: true` when its shipped descriptor and sources are ready
-for SDK consumers. The compiler checks the provider manifest, source paths
-and hashes before generation. Missing files in the selected package fail the
-build. Platform dependencies such as development libraries must be present
-for the selected target.
-
-## Verifying
-
-```sh
-python3 tools/packages/zxpm.py verify --directory ~/.cache/ziran/sdk/ziran/text/<commit>
-```
-
-Re-checks an installed tree (or any staged build directory) offline:
-manifest hashes, bundle members and image APIs.
 
 ## CI workflow
 

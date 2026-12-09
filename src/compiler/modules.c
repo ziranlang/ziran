@@ -205,14 +205,30 @@ static char *relative_path(Frontend *f, const char *path) {
   return out;
 }
 
+static int core_import(Frontend *f, SourceModule *from, const char *name) {
+  if (!strcmp(name, "ziran")) {
+    return 1;
+  }
+  if (strcmp(name, "ziran/ui") && strcmp(name, "ziran/host")) {
+    return 0;
+  }
+  /* Existing SDK sources can still name the core aliases when linked. */
+  const char *slash = strrchr(from->path, '/');
+  const char *directory = source_text(
+      &f->arena, from->path, (size_t)(slash - from->path) + (slash == from->path));
+  return !package_find_root(&f->arena, directory);
+}
+
 static char *resolve_path(Frontend *f, SourceModule *from, Node *node, const char *name,
                           int source) {
-  if (name[0] == '@') {
+  if (!strncmp(name, "ziran/", 6)) {
+    PackageImport kind = PACKAGE_SOURCE;
     if (!source) {
-      source_error(node->source, node->start,
-                   "package resources use their ZX entry: %s", name);
+      kind = PACKAGE_RESOURCE;
+    } else if (node->flags & F_TYPE_ONLY) {
+      kind = PACKAGE_TYPES;
     }
-    return package_resolve(f->runtime, &f->arena, from->path, name);
+    return package_resolve(f, name, kind);
   }
   if (name[0] != '.' && (!source || name[0] != '/')) {
     source_error(node->source, node->start, "module imports must be relative: %s",
@@ -469,8 +485,7 @@ static SourceModule *load_module(Frontend *f, const char *path, Scope *builtins,
 imports:
   for (Node *n = m->tree->items; n; n = n->next) {
     if (n->kind == N_IMPORT) {
-      if (!strcmp(n->text, "ziran") || !strcmp(n->text, "ziran/ui") ||
-          !strcmp(n->text, "ziran/host")) {
+      if (core_import(f, m, n->text)) {
         for (Node *b = n->items; b; b = b->next) {
           if (b->a->symbol) {
             continue;

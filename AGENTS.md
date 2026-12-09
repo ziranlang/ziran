@@ -33,6 +33,8 @@
   the source tree and are deleted after a successful build. Each build
   replaces its own old artifacts. Delete private and scratch builds as soon as
   their check is done. Never keep old builds.
+- Apps depend on modules through project-local packages. Use `ziran update`
+  to refresh the committed lock and `ziran install` to restore `modules/`.
 - Write source for humans: use normal indentation, braces, descriptive names
   and proper line breaks. Never minify, compress or code-golf source files.
   Separate functions and logical stages with blank lines. Generated deployment

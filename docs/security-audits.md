@@ -29,6 +29,11 @@ report identifies uses of traditional public-key cryptography that need migratio
 [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final),
 [NIST IR 8547](https://csrc.nist.gov/pubs/ir/8547/final).
 
+For protocols that use a KEM, review how they establish ownership of static
+encapsulation keys, confirm the shared key where applicable, and handle shared
+and derived keys throughout their lifetime.
+[NIST SP 800-227, sections 4.2–4.4](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-227.pdf#page=25).
+
 Mesh collection-key envelopes use ML-KEM-768 and ChaCha20-Poly1305. Mesh owner
 signing uses ML-DSA-44 and device signing uses Ed25519. Ed25519 is vulnerable to
 sufficiently capable quantum computers. The NSA CNSA 2.0 profile for National

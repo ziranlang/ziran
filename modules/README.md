@@ -12,6 +12,7 @@ host.
 | --- | --- |
 | `app/` | Optional identification, frame, command, Save and Back request/reply protocol |
 | `argon2id/` | Optional asynchronous password derivation with native/Android OpenSSL and browser providers |
+| `avif/` | Optional AVIF image decoding for Linux image hosts, linked only into programs with AVIF resources |
 | `bytes/` | Byte-array validation and strict hexadecimal codecs |
 | `crypto/` | SHA-256, HMAC/HKDF-SHA-256, IETF/XChaCha20, Poly1305 and authenticated encryption |
 | `charts/` | Optional bars, lines, scatter plots, daily averages, target bands, selectable normalized series and shared hover/tap labels |

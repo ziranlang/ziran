@@ -5,7 +5,6 @@
 #include <gdk-pixbuf/gdk-pixbuf.h>
 #include <png.h>
 #include <webp/decode.h>
-#include <avif/avif.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -82,36 +81,26 @@ static unsigned char *load_gdk(const AppImage *source, int *w, int *h) {
   return rgba;
 }
 
-static unsigned char *decode_avif(const AppImage *source, int *w, int *h) {
-  avifDecoder *decoder = avifDecoderCreate();
-  if (!decoder) {
-    return NULL;
-  }
-  decoder->imageDimensionLimit = 16384;
-  decoder->imageSizeLimit = 16777216;
-  unsigned char *rgba = NULL;
-  if (avifDecoderSetIOMemory(decoder, source->bytes, source->length) ==
-          AVIF_RESULT_OK &&
-      avifDecoderParse(decoder) == AVIF_RESULT_OK &&
-      avifDecoderNextImage(decoder) == AVIF_RESULT_OK &&
-      dimensions(decoder->image->width, decoder->image->height)) {
-    avifRGBImage pixels;
-    avifRGBImageSetDefaults(&pixels, decoder->image);
-    pixels.format = AVIF_RGB_FORMAT_RGBA;
-    pixels.depth = 8;
-    pixels.rowBytes = decoder->image->width * 4;
-    rgba = malloc((size_t)pixels.rowBytes * decoder->image->height);
-    pixels.pixels = rgba;
-    if (rgba && avifImageYUVToRGB(decoder->image, &pixels) == AVIF_RESULT_OK) {
-      *w = (int)decoder->image->width;
-      *h = (int)decoder->image->height;
-    } else {
-      free(rgba);
-      rgba = NULL;
+/* Optional format modules register decoders here, such as modules/avif. */
+static struct {
+  const char *mime;
+  X11ImageDecoder decode;
+} decoders[8];
+
+static int decoder_count;
+
+void x11_image_decoder(const char *mime, X11ImageDecoder decode) {
+  for (int i = 0; i < decoder_count; i++) {
+    if (!strcmp(decoders[i].mime, mime)) {
+      decoders[i].decode = decode;
+      return;
     }
   }
-  avifDecoderDestroy(decoder);
-  return rgba;
+  if (decoder_count == (int)(sizeof decoders / sizeof *decoders)) {
+    fail("too many image decoders");
+  }
+  decoders[decoder_count].mime = mime;
+  decoders[decoder_count++].decode = decode;
 }
 
 static unsigned char *decode(const AppImage *source, int *w, int *h) {
@@ -146,8 +135,11 @@ static unsigned char *decode(const AppImage *source, int *w, int *h) {
     }
     return rgba;
   }
-  if (!strcmp(source->mime, "image/avif")) {
-    return decode_avif(source, w, h);
+  for (int i = 0; i < decoder_count; i++) {
+    if (!strcmp(source->mime, decoders[i].mime)) {
+      unsigned char *rgba = decoders[i].decode(source, w, h);
+      return rgba && dimensions((unsigned)*w, (unsigned)*h) ? rgba : (free(rgba), NULL);
+    }
   }
   return source->resource < 0 ? load_gdk(source, w, h) : NULL;
 }

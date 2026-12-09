@@ -144,9 +144,15 @@ void driver_native(Driver *d, const char *output) {
     if (images) {
       driver_argument(d, driver_path(d, d->root, "src/platform/x11/images.c"));
       driver_argument(d, driver_path(d, d->root, "src/platform/x11/image_mask.c"));
-      static const char *const codecs[] = {"libpng",  "libwebp",        "libavif",
-                                           "xrender", "gdk-pixbuf-2.0", NULL};
+      static const char *const codecs[] = {"libpng", "libwebp", "xrender",
+                                           "gdk-pixbuf-2.0", NULL};
       packages(d, codecs);
+    }
+    if (compiler_uses_mime(p, "image/avif")) {
+      driver_argument(d, driver_path(d, d->root, "modules/avif/decode.c"));
+      driver_argument(d, driver_path(d, d->root, "modules/avif/x11.c"));
+      static const char *const avif[] = {"libavif", NULL};
+      packages(d, avif);
     }
     static const char *const libraries[] = {"-lX11", "-lfontconfig", "-lsqlite3", NULL};
     for (size_t i = 0; libraries[i]; i++) {

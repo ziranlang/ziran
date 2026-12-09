@@ -25,7 +25,8 @@ The optional [icons module](modules/icons/README.md) contains all 62 Kryon UI
 icons. Profile pictures belong to the separate Entity app in `apps/waozi/entity`.
 PNG, WebP and AVIF imports are binary ZX resources, carried through module linking and
 native builds. Native UI programs that use images link the
-separate PNG/WebP renderer; the execution core has no image or Cairo dependency.
+separate PNG/WebP renderer, and the [avif module](modules/avif/README.md) when
+they contain AVIF; the execution core has no image or Cairo dependency.
 
 Reusable SDK modules are independent repositories pinned under `modules/` as
 Git submodules. Initialize them with `git submodule update --init --recursive`.

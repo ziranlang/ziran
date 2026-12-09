@@ -39,6 +39,9 @@ const char *package_provider_name(Arena *arena, const char *package,
                                   const char *descriptor);
 char *package_directory(Arena *arena, const char *lock, const char *name);
 ZxValue package_links(ZxRuntime *runtime, Arena *arena, const char *root);
+int package_local_record(ZxRuntime *runtime, ZxValue record);
+ZxValue package_link_manifest(ZxRuntime *runtime, Arena *arena, const char *name,
+                              const char *path);
 char *package_link_path(ZxRuntime *runtime, Arena *arena, ZxValue links,
                         const char *name);
 void package_check(ZxRuntime *runtime, Arena *arena, const char *root, int announce);

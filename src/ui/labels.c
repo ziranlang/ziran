@@ -1,12 +1,17 @@
 #include "labels.h"
 #include "select.h"
 #include <string.h>
+#include <strings.h>
 
 static int labelable(const Node *node) {
+  if (node->kind != NODE_ELEMENT) {
+    return 0;
+  }
   return (select_tag(node, "input") &&
-          strcmp(select_string(node, SEM_TYPE), "hidden")) ||
+          strcasecmp(select_string(node, SEM_TYPE), "hidden")) ||
          select_tag(node, "select") || select_tag(node, "textarea") ||
-         select_tag(node, "button");
+         select_tag(node, "button") || select_tag(node, "meter") ||
+         select_tag(node, "output") || select_tag(node, "progress");
 }
 
 static int descendant(const Bundle *b, int at) {
@@ -26,11 +31,14 @@ static int descendant(const Bundle *b, int at) {
 
 int label_target(const Bundle *b, int index) {
   const Node *label = &b->node[index];
-  if (!select_tag(label, "label")) {
+  if (label->kind != NODE_ELEMENT || !select_tag(label, "label")) {
     return -1;
   }
   const char *target = select_string(label, SEM_FOR);
-  if (*target) {
+  if (select_flag(label, SEM_FOR)) {
+    if (!*target) {
+      return -1;
+    }
     for (int i = 0; i < b->nnode; i++) {
       if (!strcmp(select_string(&b->node[i], SEM_ID), target)) {
         return labelable(&b->node[i]) ? i : -1;

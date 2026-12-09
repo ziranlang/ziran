@@ -191,7 +191,7 @@ static int pointer_press(int x, int y, const char *type, int refresh) {
   zx_ui.pointer.x = x;
   zx_ui.pointer.y = y;
   zx_ui.pointer.valid = zx_ui.pointer.down = 1;
-  zx_ui_pointer_hover(0);
+  zx_ui_pointer_hover(ui_pointer_target(&zx_ui.pointer, zx_ui.bundle), 0);
   for (int i = zx_ui.bundle->scene.nbutton - 1; i >= 0; i--) {
     AppButton *b = &zx_ui.bundle->scene.button[i];
     if (x < b->x || y < b->y || x >= b->x + b->w || y >= b->y + b->h ||
@@ -301,17 +301,7 @@ void zx_ui_pointer_move(int x, int y) {
     }
     return;
   }
-  if (captured) {
-    int dispatched = zx_ui_pointer_hover(1);
-    if (ui_pointer_sync(&zx_ui.pointer, zx_ui.bundle,
-                        ui_dialog_focused(&zx_ui.dialogs, zx_ui.bundle),
-                        zx_ui.dialogs.keyboard) ||
-        dispatched) {
-      zx_ui_update();
-    }
-    return;
-  }
-  if (zx_ui.selecting) {
+  if (!captured && zx_ui.selecting) {
     Node *node = zx_ui_input_node();
     if (node) {
       for (int i = 0; i < zx_ui.bundle->scene.nbutton; i++) {
@@ -324,14 +314,14 @@ void zx_ui_pointer_move(int x, int y) {
       }
     }
   }
-  if (!zx_ui.pointer.down) {
+  if (!captured && !zx_ui.pointer.down) {
     zx_ui.pointer_type = "mouse";
   }
-  int dispatched = zx_ui_pointer_hover(1);
-  if (ui_pointer_sync(&zx_ui.pointer, zx_ui.bundle,
-                      ui_dialog_focused(&zx_ui.dialogs, zx_ui.bundle),
-                      zx_ui.dialogs.keyboard) ||
-      dispatched) {
+  int target = ui_pointer_target(&zx_ui.pointer, zx_ui.bundle);
+  int dispatched = zx_ui_pointer_hover(target, 1);
+  if (dispatched || ui_pointer_sync_target(&zx_ui.pointer, zx_ui.bundle, target,
+                                          ui_dialog_focused(&zx_ui.dialogs, zx_ui.bundle),
+                                          zx_ui.dialogs.keyboard)) {
     zx_ui_update();
   }
 }
@@ -359,14 +349,14 @@ void zx_ui_pointer_up(int x, int y, int cancelled) {
   }
   free(zx_ui.pointer.capture);
   zx_ui.pointer.capture = NULL;
-  zx_ui_pointer_hover(0);
+  zx_ui_pointer_hover(ui_pointer_target(&zx_ui.pointer, zx_ui.bundle), 0);
   zx_ui_update();
 }
 
 void zx_ui_pointer_leave(void) {
   if (!zx_ui.pointer.capture) {
     zx_ui.pointer.valid = 0;
-    zx_ui_pointer_hover(0);
+    zx_ui_pointer_hover(-1, 0);
     zx_ui_update();
   }
 }

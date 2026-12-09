@@ -10,6 +10,9 @@ typedef struct {
 } UiPointer;
 
 int ui_pointer_sync(UiPointer *, const Bundle *, int focused, int keyboard);
+int ui_pointer_sync_target(UiPointer *, const Bundle *, int target, int focused,
+                           int keyboard);
+int ui_pointer_target(const UiPointer *, const Bundle *);
 int ui_pointer_hit(const Bundle *, int x, int y);
 /* The name that captures node INDEX for a drag: its id, or "#INDEX" for a
  * node with none. Free it. */

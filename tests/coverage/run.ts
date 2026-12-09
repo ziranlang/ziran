@@ -149,7 +149,10 @@ function css(): Result[] {
     "src/ui/css/declarations.c",
     "src/ui/css/typography.c",
     "src/ui/css/shadows.c",
-    "src/ui/css/media.c"
+    "src/ui/css/media.c",
+    "src/ui/css/motion.c",
+    "src/ui/css/motion_spec.c",
+    "src/ui/css/motion_values.c"
   ]);
   return cssCases.map(([id, feature, text, expected, mode, inlineStyle]) => {
     const result = command(probe, [

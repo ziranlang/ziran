@@ -9,16 +9,21 @@ unsigned long zx_ui_update_count(void) {
   return update_count;
 }
 
-void zx_ui_update(void) {
-  update_count++;
-  ui_pointer_sync(&zx_ui.pointer, zx_ui.bundle,
-                  ui_dialog_focused(&zx_ui.dialogs, zx_ui.bundle),
-                  zx_ui.dialogs.keyboard);
+void zx_ui_update_frame(double time, int refresh) {
+  if (refresh) {
+    update_count++;
+    ui_pointer_sync(&zx_ui.pointer, zx_ui.bundle,
+                    ui_dialog_focused(&zx_ui.dialogs, zx_ui.bundle),
+                    zx_ui.dialogs.keyboard);
+  }
   for (int pass = 0;; pass++) {
-    ui_bounds_begin(&zx_ui.measurements, zx_ui.scroll_y);
-    css_viewport(zx_ui.viewport_w > 0 ? zx_ui.viewport_w : zx_ui.bundle->scene.w,
-                 zx_ui.viewport_h > 0 ? zx_ui.viewport_h : zx_ui.bundle->scene.h);
-    zx_ui_tree_refresh();
+    if (refresh || pass) {
+      ui_bounds_begin(&zx_ui.measurements, zx_ui.scroll_y);
+      css_viewport(zx_ui.viewport_w > 0 ? zx_ui.viewport_w : zx_ui.bundle->scene.w,
+                   zx_ui.viewport_h > 0 ? zx_ui.viewport_h : zx_ui.bundle->scene.h);
+      zx_ui_tree_refresh();
+      zx_ui_motion_refresh(time);
+    }
     if (zx_ui.viewport_w > 0) {
       zx_ui.bundle->scene.w = zx_ui.viewport_w;
     }
@@ -184,6 +189,10 @@ void zx_ui_update(void) {
     zx_error("cannot apply UI scene");
   }
   platform_redraw(&zx_ui.bundle->scene);
+}
+
+void zx_ui_update(void) {
+  zx_ui_update_frame(zx_frame_clock(), 1);
 }
 
 int zx_ui_scroll_by(ZxRuntime *r, int pixels) {

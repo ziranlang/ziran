@@ -1,0 +1,13 @@
+back_button|Lesu tale
+next_button|Tarava
+today_label|Nikua
+cancel_button|Vakasuka
+keep_editing|Tomana tikoga na kena vakadodonutaki .
+habit_link_diary|Na ivola ni veisiga
+save_button|Vakabula
+results_write_failed|E sega ni rawa ni vakabulai na veisau. Kerekere mo tovolea tale.
+links_unavailable|Na itaviqaravi veiwekani e sega ni rawa .
+diary_preview|Rairai
+diary_gallery|Galeri ni itaba
+diary_gallery_insert|Vakacuruma e dua na itaba
+diary_gallery_empty|E sega ni dua na itaba me baleta na siga oqo.

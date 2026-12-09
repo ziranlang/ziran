@@ -1,4 +1,4 @@
-import { t } from "../habits/locale";
+import { t } from "./locale";
 import { DiaryDayDialog } from "./view";
 
 export function DiaryEditor(props: { locale: () => number }) {

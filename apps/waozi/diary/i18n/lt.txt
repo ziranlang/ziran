@@ -1,0 +1,13 @@
+back_button|Atgal
+next_button|Kitas
+today_label|Šiandien
+cancel_button|Atšaukti
+keep_editing|Tęsti redagavimą
+habit_link_diary|Dienoraščio įrašas
+save_button|Išsaugoti
+results_write_failed|Nepavyko išsaugoti pakeitimų. Bandykite dar kartą.
+links_unavailable|Susietos veiklos nepasiekiamos
+diary_preview|Peržiūra
+diary_gallery|Nuotraukų galerija
+diary_gallery_insert|Įterpti nuotrauką
+diary_gallery_empty|Šiai dienai nuotraukų nėra

@@ -5,8 +5,8 @@ import { clockText, dateText, localMinute } from "../../../modules/time/time";
 import { durationText } from "../../../modules/time/duration";
 import { filled } from "../../../modules/text/format";
 import { AccountSection } from "../entity/account/section";
-import type { LinkDay, LinkTarget, LinkView } from "../habits/data/records";
-import { roundSeconds } from "../habits/links/rules";
+import { integer } from "../../../modules/text/ascii";
+import type { LinkDay, LinkTarget, LinkView } from "../habits/links/service";
 import { activeAccount, editSession, snapshot, syncStatus, writeStatus } from "./state";
 import "./practice.css";
 
@@ -34,6 +34,11 @@ function activityName(activity: number): string {
   return activity >= 0 && activity < activityNames.length
     ? activityNames[activity]
     : String(activity);
+}
+
+function roundSeconds(text: string): number {
+  const value = integer(text);
+  return text.length <= 3 && value > 0 ? value : NaN;
 }
 
 function targetFor(day: LinkDay): LinkTarget | undefined {

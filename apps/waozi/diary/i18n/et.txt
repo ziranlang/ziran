@@ -1,0 +1,13 @@
+back_button|Tagasi
+next_button|Edasi
+today_label|Täna
+cancel_button|Tühista
+keep_editing|Jätka toimetamist
+habit_link_diary|Päeviku sissekanne
+save_button|Salvesta
+results_write_failed|Muudatusi ei saanud salvestada. Palun proovi uuesti.
+links_unavailable|Seotud tegevused pole saadaval
+diary_preview|Eelvaade
+diary_gallery|Fotogalerii
+diary_gallery_insert|Lisa foto
+diary_gallery_empty|Selle päeva kohta pole fotosid

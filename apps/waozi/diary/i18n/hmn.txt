@@ -1,0 +1,13 @@
+back_button|IB
+next_button|1 ZPO
+today_label|Hnub no
+cancel_button|Ncua tseg
+keep_editing|Khiav kho
+habit_link_diary|Nr
+save_button|ZPO
+results_write_failed|Tsis tuaj yeem khaws cov kev hloov pauv. Thov rov sim dua.
+links_unavailable|Cov haujlwm txuas tsis muaj
+diary_preview|Saib ua ntej
+diary_gallery|Chaw saib duab
+diary_gallery_insert|Ntxig ib daim duab
+diary_gallery_empty|Tsis muaj duab rau hnub no.

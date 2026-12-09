@@ -1,0 +1,13 @@
+back_button|Reen
+next_button|Poste
+today_label|Hodiaŭ
+cancel_button|Nuligi
+keep_editing|Daŭre redaktu
+habit_link_diary|Taglibro-enskribo
+save_button|Konservi
+results_write_failed|Ne eblis konservi ŝanĝojn. Bonvolu provi denove.
+links_unavailable|Ligitaj agadoj ne estas disponeblaj
+diary_preview|Antaŭrigardo
+diary_gallery|Fotogalerio
+diary_gallery_insert|Enmeti foton
+diary_gallery_empty|Neniuj fotoj por ĉi tiu tago

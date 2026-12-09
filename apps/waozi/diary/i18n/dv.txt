@@ -1,0 +1,13 @@
+back_button|ފަހަތަށް
+next_button|ދެން
+today_label|މިއަދު
+cancel_button|ކެންސަލްކުރުން
+keep_editing|އެޑިޓް ކުރަމުން ގެންދާށެވެ
+habit_link_diary|ޑައިރީ އެންޓްރީ
+save_button|ސަލާމަތްކުރުން
+results_write_failed|ބަދަލުތައް ސޭވް ނުކުރެވުނެވެ. އަނެއްކާވެސް މަސައްކަތް ކުރައްވާށެވެ.
+links_unavailable|ލިންކްޑް އެކްޓިވިޓީސް އެއް ނުލިބޭނެއެވެ
+diary_preview|ކުރިން ބައްލަވާ
+diary_gallery|ފޮޓޯ ގެލެރީ
+diary_gallery_insert|ފޮޓޯއެއް ޖައްސާށެވެ
+diary_gallery_empty|މި ދުވަހަށް އެއްވެސް ފޮޓޯއެއް ނެތެވެ.

@@ -1,0 +1,13 @@
+back_button|Terug
+next_button|Volgende
+today_label|Vandaag
+cancel_button|Annulere
+keep_editing|Blief bewirke
+habit_link_diary|Dagboekinvoer
+save_button|Opsjlaon
+results_write_failed|Kon wijziginge neet opsjlaon. Probeer nog ummer.
+links_unavailable|Gekoppelde activiteite zien neet besjikbaar
+diary_preview|Veurkiek
+diary_gallery|Fotogalerie
+diary_gallery_insert|Voeg un foto in
+diary_gallery_empty|D’r zien gein foto’s veur deze daag.

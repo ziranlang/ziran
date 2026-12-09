@@ -1,0 +1,13 @@
+back_button|Mulak .
+next_button|Na mangihut .
+today_label|Sadarion .
+cancel_button|Batalhon .
+keep_editing|Torus ma sunting .
+habit_link_diary|Buku harian .
+save_button|Simpan .
+results_write_failed|Ndang boi disimpan angka parubahan. Tolong ma dicoba hamu muse.
+links_unavailable|Ulaon na mardomu ndang adong .
+diary_preview|Pratinjau
+diary_gallery|Galeri foto
+diary_gallery_insert|Masukkon foto
+diary_gallery_empty|Dang adong foto ni ari on.

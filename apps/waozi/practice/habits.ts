@@ -1,6 +1,11 @@
-import type { LinkEdit, LinkTarget, LinkView } from "../habits/data/records";
-import type { LinkRead, LinkReceipt } from "../habits/links/contracts";
-import type { LinkProvider } from "../habits/links/providers";
+import type {
+  LinkEdit,
+  LinkProvider,
+  LinkRead,
+  LinkReceipt,
+  LinkTarget,
+  LinkView
+} from "../habits/links/service";
 import { practiceSource } from "./account";
 
 function presentation(target: LinkTarget): LinkTarget {

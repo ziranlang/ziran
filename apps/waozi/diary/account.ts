@@ -37,12 +37,15 @@ import {
   photoHash
 } from "./library";
 import { diaryDay, diaryDays } from "./records";
-import type { AccountSyncStore } from "../habits/data/account";
-import type { Status } from "../habits/data/endpoints";
-import type { Exchange, Request } from "../habits/data/sync/exchange";
-import { validCursor } from "../habits/data/sync/pages";
-import type { Upload } from "../habits/data/sync/uploads";
-import type { LinkRead } from "../habits/links/contracts";
+import { validCursor } from "../../../modules/mesh/inbe-cursor";
+import type {
+  AccountSyncStore,
+  Exchange,
+  Request,
+  Upload
+} from "../../../modules/mesh/inbe-store";
+import type { Status } from "../../../modules/rpc/reply";
+import type { LinkRead } from "../habits/links/service";
 
 export const diaryId = "inbe.diary";
 export const diarySource = 2;

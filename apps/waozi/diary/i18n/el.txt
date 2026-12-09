@@ -1,0 +1,13 @@
+back_button|Πίσω
+next_button|Επόμενο
+today_label|Σήμερα
+cancel_button|Ακύρωση
+keep_editing|Συνεχίστε την επεξεργασία
+habit_link_diary|Καταχώρηση ημερολογίου
+save_button|Αποθήκευση
+results_write_failed|Δεν ήταν δυνατή η αποθήκευση των αλλαγών. Δοκιμάστε ξανά.
+links_unavailable|Οι συνδεδεμένες δραστηριότητες δεν είναι διαθέσιμες
+diary_preview|Προεπισκόπηση
+diary_gallery|Συλλογή φωτογραφιών
+diary_gallery_insert|Εισαγωγή φωτογραφίας
+diary_gallery_empty|Δεν υπάρχουν φωτογραφίες για αυτή την ημέρα

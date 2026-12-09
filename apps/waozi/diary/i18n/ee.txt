@@ -1,0 +1,13 @@
+back_button|Trɔ yi megbe
+next_button|Eyome
+today_label|Egbea
+cancel_button|Te fli ɖe eme
+keep_editing|Yi edzi nànɔ asitɔtrɔ wɔm
+habit_link_diary|Ŋkekegbalẽ me nyawo ŋɔŋlɔ
+save_button|Ðe Ðoƒe
+results_write_failed|Mete ŋu dzra tɔtrɔwo ɖo o. Taflatse gadze agbagba ake.
+links_unavailable|Dɔwɔna siwo do ƒome kplii la meli o
+diary_preview|Kpɔ
+diary_gallery|Fotowo ƒe ƒuƒoƒo
+diary_gallery_insert|De foto aɖe eme
+diary_gallery_empty|Foto aɖeke meli na ŋkeke sia o.

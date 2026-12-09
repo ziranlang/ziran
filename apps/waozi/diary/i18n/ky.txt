@@ -1,0 +1,13 @@
+back_button|Артка
+next_button|Кийинки
+today_label|Бугун
+cancel_button|Жокко чыгаруу
+keep_editing|Түзөтүүнү улантыңыз
+habit_link_diary|Күндөлүк жазуу
+save_button|Сактоо
+results_write_failed|Өзгөртүүлөр сакталган жок. Сураныч, кайра аракет кылыңыз.
+links_unavailable|Байланышкан аракеттер жеткиликтүү эмес
+diary_preview|Алдын ала көрүү
+diary_gallery|Сүрөт галереясы
+diary_gallery_insert|Сүрөт кыстаруу
+diary_gallery_empty|Бул күнгө сүрөттөр жок

@@ -1,0 +1,13 @@
+back_button|Назад
+next_button|Напред
+today_label|днес
+cancel_button|Отмяна
+keep_editing|Продължете да редактирате
+habit_link_diary|Запис в дневник
+save_button|Запазване
+results_write_failed|Не можах да запазя промените. Моля, опитайте отново.
+links_unavailable|Свързаните дейности не са налични
+diary_preview|Преглед
+diary_gallery|Фотогалерия
+diary_gallery_insert|Вмъкване на снимка
+diary_gallery_empty|Няма снимки за този ден

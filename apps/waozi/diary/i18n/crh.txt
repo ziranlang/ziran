@@ -1,0 +1,13 @@
+back_button|Аркъа .
+next_button|Невбеттеки .
+today_label|Бугунь .
+cancel_button|Лягъу этмек .
+keep_editing|Редакцияны девам этинъиз .
+habit_link_diary|Куньделикке язув .
+save_button|Сакъламакъ .
+results_write_failed|Денъишмелерни сакълап оламады. Риджа этем, бир даа тырышынъыз.
+links_unavailable|Багълы фаалиетлер оламай .
+diary_preview|Алдан бақъув
+diary_gallery|Фотогалерея
+diary_gallery_insert|Фотоны къоймакъ
+diary_gallery_empty|Бу куньге фоторесимлер ёкъ.

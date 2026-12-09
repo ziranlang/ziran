@@ -1,0 +1,13 @@
+back_button|Indrée
+next_button|Avanti
+today_label|Incœu
+cancel_button|Annulla
+keep_editing|Continua a modificar
+habit_link_diary|Votaziun del diari
+save_button|Salvar
+results_write_failed|Pudeva minga salvà i modifich. Per piasé pruva ancamò.
+links_unavailable|I attività culegà sun minga dispunibel
+diary_preview|Anteprima
+diary_gallery|Galeria de foto
+diary_gallery_insert|Inseriss ona foto
+diary_gallery_empty|Gh’è nissuna foto per quest dì.

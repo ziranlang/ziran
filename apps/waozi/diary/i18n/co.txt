@@ -1,0 +1,13 @@
+back_button|Torna
+next_button|Next
+today_label|Oghje
+cancel_button|Cancella
+keep_editing|Mantene a editazione
+habit_link_diary|Ingressu di ghjurnale
+save_button|Salvà
+results_write_failed|Ùn pudia salvà cambiamenti. Per piacè pruvate di novu.
+links_unavailable|L'attività ligati ùn sò micca dispunibili
+diary_preview|Anteprima
+diary_gallery|Galleria di foto
+diary_gallery_insert|Inserite una foto
+diary_gallery_empty|Ùn ci sò micca ritratti per questu ghjornu.

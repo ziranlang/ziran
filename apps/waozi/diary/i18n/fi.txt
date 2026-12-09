@@ -1,0 +1,13 @@
+back_button|Takaisin
+next_button|Next
+today_label|Tänään
+cancel_button|Peruuta
+keep_editing|Jatka muokkaamista
+habit_link_diary|Päiväkirjamerkintä
+save_button|Tallenna
+results_write_failed|Muutoksia ei voitu tallentaa. Yritä uudelleen.
+links_unavailable|Yhdistetyt toiminnot eivät ole käytettävissä
+diary_preview|Esikatselu
+diary_gallery|Kuvagalleria
+diary_gallery_insert|Lisää kuva
+diary_gallery_empty|Tälle päivälle ei ole kuvia

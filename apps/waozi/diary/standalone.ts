@@ -5,8 +5,8 @@ import type { AccountKeys } from "../../../modules/mesh/keys";
 import { documents } from "../../../modules/storage/documents";
 import type { AccountScope } from "../../../modules/storage/accounts";
 import { profileStore } from "../entity/profile/store";
-import { accountSync } from "../habits/data/sync/network";
-import type { AccountSync } from "../habits/data/sync/network";
+import { accountSync } from "../../../modules/mesh/inbe-sync";
+import type { AccountSync } from "../../../modules/mesh/inbe-sync";
 import { createLinkService } from "../habits/links/service";
 import type { LinkServiceSession } from "../habits/links/service";
 import { acceptsDiary, diaryAccount, diaryId, diarySource } from "./account";
@@ -133,7 +133,6 @@ export function startDiary() {
         failed = failure;
         refresh();
       },
-      [],
       { accepts: acceptsDiary, open: journal.openRecord }
     );
     active = { scope, provider, sync, accountDocument, release: journal.release };

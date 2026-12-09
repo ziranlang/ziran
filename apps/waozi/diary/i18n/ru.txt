@@ -1,0 +1,13 @@
+back_button|Назад
+next_button|Далее
+today_label|Сегодня
+cancel_button|Отмена
+keep_editing|Продолжить редактирование
+habit_link_diary|Запись в Дневнике
+save_button|Сохранить
+results_write_failed|Не удалось сохранить изменения. Повторите попытку.
+links_unavailable|Связанные занятия недоступны
+diary_preview|Предпросмотр
+diary_gallery|Галерея
+diary_gallery_insert|Вставить фото
+diary_gallery_empty|За этот день нет фотографий

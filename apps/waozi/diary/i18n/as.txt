@@ -1,0 +1,13 @@
+back_button|পিছলৈ
+next_button|পৰৱৰ্তী
+today_label|আজি
+cancel_button|বাতিল কৰা
+keep_editing|সম্পাদনা কৰি থাকিব
+habit_link_diary|ডায়েৰীত প্ৰৱেশ
+save_button|সংৰক্ষণ কৰক
+results_write_failed|পৰিবৰ্তনসমূহ সংৰক্ষণ কৰিব পৰা নগ'ল। অনুগ্ৰহ কৰি পুনৰ চেষ্টা কৰক।
+links_unavailable|সংযুক্ত কাৰ্য্যকলাপসমূহ উপলব্ধ নহয়
+diary_preview|পূৰ্বদৰ্শন
+diary_gallery|ফটো গেলেৰী
+diary_gallery_insert|ফটো এখন সন্নিবিষ্ট কৰক
+diary_gallery_empty|আজিৰ দিনটোৰ বাবে কোনো ফটো নাই।

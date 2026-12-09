@@ -1,0 +1,13 @@
+back_button|Vegere
+next_button|Piştre
+today_label|Îro
+cancel_button|Betal bike
+keep_editing|Berdewam guherandinê
+habit_link_diary|Têketina rojnivîskê
+save_button|Save
+results_write_failed|Guhertin nehat tomarkirin. Ji kerema xwe dîsa biceribîne.
+links_unavailable|Çalakiyên girêdayî ne berdest in
+diary_preview|Pêşdîtîn
+diary_gallery|Galeriya wêneyan
+diary_gallery_insert|Wêneyek têxe
+diary_gallery_empty|Ji bo vê rojê wêne tune ne

@@ -1,0 +1,13 @@
+back_button|Пӧртылташ
+next_button|Умбакыже
+today_label|Таче
+cancel_button|Отменить
+keep_editing|Редактироватлымашым умбакыже шуяш
+habit_link_diary|Дневникыш возымаш
+save_button|Аралаш
+results_write_failed|Вашталтышым аралаш ок лий. Пожалуйста, угыч ыштен ончо.
+links_unavailable|Ушнышо паша-влак огыт лий
+diary_preview|Икымше ончымаш
+diary_gallery|Фотогалерей
+diary_gallery_insert|Фотом пурто
+diary_gallery_empty|Тиде кечылан фото-влак уке.

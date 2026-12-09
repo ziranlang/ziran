@@ -1,0 +1,13 @@
+back_button|戻る
+next_button|次へ
+today_label|今日
+cancel_button|キャンセル
+keep_editing|編集を続ける
+habit_link_diary|日記の記入
+save_button|保存
+results_write_failed|変更を保存できませんでした。もう一度お試しください。
+links_unavailable|リンクされたアクティビティは利用できません
+diary_preview|プレビュー
+diary_gallery|ギャラリー
+diary_gallery_insert|写真を挿入
+diary_gallery_empty|この日の写真はありません

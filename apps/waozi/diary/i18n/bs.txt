@@ -1,0 +1,13 @@
+back_button|Nazad
+next_button|Dalje
+today_label|Danas
+cancel_button|Otkaži
+keep_editing|Nastavite sa uređivanjem
+habit_link_diary|Dnevnik
+save_button|Sačuvaj
+results_write_failed|Nije moguće sačuvati promjene. Molimo pokušajte ponovo.
+links_unavailable|Linked activities are unavailable
+diary_preview|Pregled
+diary_gallery|Fotogalerija
+diary_gallery_insert|Umetni fotografiju
+diary_gallery_empty|Nema fotografija za ovaj dan

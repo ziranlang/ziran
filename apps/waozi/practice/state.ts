@@ -9,14 +9,17 @@ import {
   refreshAccount
 } from "../entity/account/state";
 import { startStandaloneAccounts } from "../entity/account/standalone";
-import type { Status } from "../habits/data/endpoints";
-import type { LinkEdit } from "../habits/data/records";
-import { accountSync } from "../habits/data/sync/network";
-import type { AccountSync } from "../habits/data/sync/network";
-import type { LinkRead, LinkReceipt } from "../habits/links/contracts";
+import { accountSync } from "../../../modules/mesh/inbe-sync";
+import type { AccountSync } from "../../../modules/mesh/inbe-sync";
+import type { AccountSyncStore } from "../../../modules/mesh/inbe-store";
+import type { Status } from "../../../modules/rpc/reply";
 import { createLinkService } from "../habits/links/service";
-import type { LinkServiceSession } from "../habits/links/service";
-import type { AccountSyncStore } from "../habits/data/account";
+import type {
+  LinkEdit,
+  LinkRead,
+  LinkReceipt,
+  LinkServiceSession
+} from "../habits/links/service";
 import { acceptsPractice, practiceAccount } from "./account";
 import { practiceLinkProvider } from "./habits";
 
@@ -282,7 +285,6 @@ function select(): boolean {
         refresh();
       }
     },
-    [],
     { accepts: acceptsPractice }
   );
   active = sync;

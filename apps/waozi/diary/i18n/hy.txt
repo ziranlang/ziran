@@ -1,0 +1,13 @@
+back_button|Ետ
+next_button|Հաջորդ
+today_label|Այսօր
+cancel_button|Չեղարկել
+keep_editing|Շարունակեք խմբագրել
+habit_link_diary|Օրագրի գրառում
+save_button|Պահպանել
+results_write_failed|Չհաջողվեց պահպանել փոփոխությունները: Խնդրում ենք կրկին փորձել:
+links_unavailable|Կապակցված գործունեությունն անհասանելի է
+diary_preview|Նախադիտում
+diary_gallery|Լուսանկարների պատկերասրահ
+diary_gallery_insert|Տեղադրել լուսանկար
+diary_gallery_empty|Այս օրվա համար լուսանկարներ չկան

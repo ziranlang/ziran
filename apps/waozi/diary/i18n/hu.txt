@@ -1,0 +1,13 @@
+back_button|Vissza
+next_button|Következő
+today_label|Ma
+cancel_button|Mégsem
+keep_editing|Folytassa a szerkesztést
+habit_link_diary|Naplóbejegyzés
+save_button|Mentés
+results_write_failed|Nem sikerült menteni a változtatásokat. Kérjük, próbálja újra.
+links_unavailable|A kapcsolódó tevékenységek nem érhetők el
+diary_preview|Előnézet
+diary_gallery|Fotógaléria
+diary_gallery_insert|Fotó beszúrása
+diary_gallery_empty|Nincsenek fotók ehhez a naphoz

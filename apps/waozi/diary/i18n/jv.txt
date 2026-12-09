@@ -1,0 +1,13 @@
+back_button|Mbalik
+next_button|Salajengipun
+today_label|Dina iki
+cancel_button|Batal
+keep_editing|Tansah nyunting
+habit_link_diary|Entri buku harian
+save_button|Nyimpen
+results_write_failed|Ora bisa nyimpen owah-owahan. Coba maneh.
+links_unavailable|Aktivitas sing gegandhengan ora kasedhiya
+diary_preview|Pratinjau
+diary_gallery|Galeri foto
+diary_gallery_insert|Sisipake foto
+diary_gallery_empty|Ora ana foto ing tanggal iki

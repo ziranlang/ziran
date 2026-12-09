@@ -21,7 +21,7 @@ the currently active Entity account.
 
 `state.ts` connects the Entity active account independently, opens the
 account-scoped replica (`documents("practice")` via `account.ts`) and drives the
-signed sync through Habits' `accountSync` with the `acceptsPractice` collection
+signed sync through Mesh `accountSync` with the `acceptsPractice` collection
 filter. On Android, use the account controls in Practice to restore the same
 Entity account used in Habits. Both apps must select the same preferred node.
 Durable operations are preserved:

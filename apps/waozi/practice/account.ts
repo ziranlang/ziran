@@ -22,15 +22,21 @@ import {
   sessionCollection,
   validRounds
 } from "./sessions";
-import type { AccountSyncStore } from "../habits/data/account";
-import type { Status } from "../habits/data/endpoints";
-import type { LinkDay, LinkEdit, LinkTarget } from "../habits/data/records";
-import { validId } from "../habits/data/sync/collections";
-import type { Exchange, Request } from "../habits/data/sync/exchange";
-import { validCursor } from "../habits/data/sync/pages";
-import type { Upload } from "../habits/data/sync/uploads";
-import type { LinkRead, LinkReceipt } from "../habits/links/contracts";
-import { linkedIcon } from "../habits/links/rules";
+import { validCursor, validId } from "../../../modules/mesh/inbe-cursor";
+import type {
+  AccountSyncStore,
+  Exchange,
+  Request,
+  Upload
+} from "../../../modules/mesh/inbe-store";
+import type { Status } from "../../../modules/rpc/reply";
+import type {
+  LinkDay,
+  LinkEdit,
+  LinkRead,
+  LinkReceipt,
+  LinkTarget
+} from "../habits/links/service";
 
 export const practiceSource = 1;
 const document = "practice-sessions-v1.json";
@@ -92,10 +98,9 @@ function validSnapshot(value: unknown): value is Snapshot {
 }
 
 function targets(): LinkTarget[] {
-  const list = activities(),
-    result: LinkTarget[] = [];
-  for (let i = 0; i < list.length; i++) {
-    const activity = list[i],
+  const result: LinkTarget[] = [];
+  for (let i = 0; i < activities.length; i++) {
+    const activity = activities[i],
       mask = 1 << activity.activity;
     result.push({
       source: practiceSource,
@@ -104,7 +109,7 @@ function targets(): LinkTarget[] {
       mask,
       name: "",
       name_key: activity.key,
-      icon: linkedIcon(mask)
+      icon: activity.icon
     });
   }
   return result;

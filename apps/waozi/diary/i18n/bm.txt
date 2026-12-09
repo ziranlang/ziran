@@ -1,0 +1,13 @@
+back_button|Kɔfɛ
+next_button|O kɔfɛ
+today_label|Bi
+cancel_button|A ka kan ka ban
+keep_editing|To ka sɛgɛsɛgɛli kɛ
+habit_link_diary|Donkibaru sɛbɛnni
+save_button|Kisi
+results_write_failed|A ma se ka fɛn caman sɛgɛsɛgɛ fɛn caman Changements. Aw ye aw jija ka segin a kan.
+links_unavailable|Baara minnu bɛ tali kɛ ɲɔgɔn na, olu tɛ se ka kɛ
+diary_preview|Ka ɲɛ ye
+diary_gallery|Fotow lajɛyɔrɔ
+diary_gallery_insert|Aw bɛ foto dɔ don a kɔnɔ
+diary_gallery_empty|Foto si tɛ yen nin don in na.

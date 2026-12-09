@@ -1,0 +1,13 @@
+back_button|Bak bak
+next_button|Di nɛks wan
+today_label|Tide
+cancel_button|Kansel fɔ di wok
+keep_editing|Kip fɔ ɛdit
+habit_link_diary|Di ɛntrɛ na di dayari
+save_button|Sev
+results_write_failed|Nɔ ebul fɔ sev chenj dɛn. Duya tray bak.
+links_unavailable|Aktiviti dɛn we gɛt link nɔ de
+diary_preview|Luk bifo
+diary_gallery|Fɔto gallery
+diary_gallery_insert|Put wan foto insay
+diary_gallery_empty|No foto nɔ de fɔ dis de.

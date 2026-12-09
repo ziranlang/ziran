@@ -1,0 +1,13 @@
+back_button|Na nima
+next_button|ya ke landa
+today_label|Bubu yai
+cancel_button|Kukatula
+keep_editing|Landa kuyidika .
+habit_link_diary|Kusonika na zulunalu
+save_button|Kubumba
+results_write_failed|Kukonda kubumba bansoba. Mulemvo meka diaka.
+links_unavailable|Bisalu ya ke wakana kele ve .
+diary_preview|Kutala
+diary_gallery|Galerie ya bafoto
+diary_gallery_insert|Tula foto
+diary_gallery_empty|Bafoto kele ve sambu na kilumbu yai.

@@ -1,0 +1,13 @@
+back_button|फाटीं
+next_button|फुडें
+today_label|आयज
+cancel_button|रद्द करप
+keep_editing|संपादन करत रावचें
+habit_link_diary|डायरी नोंदणी
+save_button|वाचवप
+results_write_failed|बदल जतनाय घेवंक शकले नात. उपकार करून परतून यत्न करात.
+links_unavailable|जोडिल्लीं कार्यावळी उपलब्ध नात
+diary_preview|आदीं पळोवप
+diary_gallery|फोटो गॅलरी
+diary_gallery_insert|फोटो घालचो
+diary_gallery_empty|ह्या दिसा खातीर फोटो नात.

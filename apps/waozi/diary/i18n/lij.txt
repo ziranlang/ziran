@@ -1,0 +1,13 @@
+back_button|Derê
+next_button|Avanti
+today_label|Oua
+cancel_button|Annulla
+keep_editing|Continuâ à modificâ
+habit_link_diary|Entrata do diäio
+save_button|Salvâ
+results_write_failed|No l'é stæto poscibile sarvâ i cangiamenti. Pe favô, provâ torna.
+links_unavailable|E attivitæ ligæ no son disponibile
+diary_preview|Anteprimma
+diary_gallery|Galleria de fòto
+diary_gallery_insert|Inserî unna fòto
+diary_gallery_empty|No gh'é de fòto pe sto giorno.

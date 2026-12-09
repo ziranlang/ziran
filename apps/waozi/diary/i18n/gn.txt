@@ -1,0 +1,13 @@
+back_button|Ojevy
+next_button|Upe rire
+today_label|Ko árape
+cancel_button|Oñembogue haguã
+keep_editing|Oñemotenonde edición
+habit_link_diary|Diario jeike
+save_button|Oñongatu
+results_write_failed|Ndaikatúi oñongatu umi ñemoambue. Eñeha’ã jey.
+links_unavailable|Umi tembiapo ojoajúva ndojeguerekói
+diary_preview|Ehecha raẽ
+diary_gallery|Ta’anga renda
+diary_gallery_insert|Emoinge peteĩ ta’anga
+diary_gallery_empty|Ndaipóri ta’anga ko árape guarã.

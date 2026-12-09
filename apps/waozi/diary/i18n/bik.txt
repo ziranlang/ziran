@@ -1,0 +1,13 @@
+back_button|Balik
+next_button|Sunod
+today_label|Ngonyan
+cancel_button|Kanselaron
+keep_editing|Padagos na mag-edit
+habit_link_diary|Entry sa talaarawan
+save_button|I-save
+results_write_failed|Dai na-save an mga pagbabago. Pakiprobaran giraray.
+links_unavailable|An mga aktibidad na naka-link dai makukua
+diary_preview|Hiling
+diary_gallery|Galeriya nin mga retrato
+diary_gallery_insert|Magbugtak nin retrato
+diary_gallery_empty|Mayo nin mga retrato para sa aldaw na ini.

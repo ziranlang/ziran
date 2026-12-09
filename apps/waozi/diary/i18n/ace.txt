@@ -1,0 +1,13 @@
+back_button|Kembali
+next_button|Selanjutnya
+today_label|Uroe nyoe .
+cancel_button|Peubatal
+keep_editing|Teutap tapeugot .
+habit_link_diary|Tuléh lam buku harian .
+save_button|Simpan
+results_write_failed|Hana jeuet tapeutheun perubahan. Neu cuba lom.
+links_unavailable|Kegiatan nyang meuhubông hana teuseudia .
+diary_preview|Peukalön
+diary_gallery|Galeri foto
+diary_gallery_insert|Peutamong saboh foto
+diary_gallery_empty|Hana foto keu uroe nyoe.

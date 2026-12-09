@@ -1,0 +1,13 @@
+back_button|ಹಿಂದೆ
+next_button|ಮುಂದೆ
+today_label|ಇಂದು
+cancel_button|ರದ್ದು
+keep_editing|ಸಂಪಾದನೆಯನ್ನು ಮುಂದುವರಿಸಿ
+habit_link_diary|ಡೈರಿ ನಮೂದು
+save_button|ಉಳಿಸಿ
+results_write_failed|ಬದಲಾವಣೆಗಳನ್ನು ಉಳಿಸಲಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.
+links_unavailable|ಲಿಂಕ್ ಮಾಡಲಾದ ಚಟುವಟಿಕೆಗಳು ಲಭ್ಯವಿಲ್ಲ
+diary_preview|ಪೂರ್ವವೀಕ್ಷಣೆ
+diary_gallery|ಫೋಟೋ ಗ್ಯಾಲರಿ
+diary_gallery_insert|ಫೋಟೋ ಸೇರಿಸಿ
+diary_gallery_empty|ಈ ದಿನಕ್ಕೆ ಯಾವುದೇ ಫೋಟೋಗಳಿಲ್ಲ

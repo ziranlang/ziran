@@ -91,6 +91,11 @@ which also has its own runnable entry point and independent Git history.
     ./run-habits.sh
     sh apps/waozi/habits/android/build.sh build
 
+Run the launcher from the Tao folder. It uses `tools/native-env` to expose
+installed Nix curl/TLS development metadata to `pkg-config` alongside system
+packages. Other native commands can use the same environment with
+`sh tools/native-env ./ziran build ENTRY --target native -o OUTPUT`.
+
 Habits is pinned as a Git submodule with its original history. Its own strict
 TypeScript project supplies editor diagnostics.
 The port now uses the original v1 records, canonical commit receipts and revision

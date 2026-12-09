@@ -1,0 +1,18 @@
+#!/bin/sh
+set -eu
+
+# Include installed Nix development metadata in the native pkg-config search.
+# Keep an explicitly configured package path first.
+for dependency in openssl curl libidn2 libpsl libssh2 nghttp2 ngtcp2 nghttp3; do
+  for directory in /nix/store/*-"$dependency"-*-dev/lib/pkgconfig; do
+    if [ -d "$directory" ]; then
+      case ":${PKG_CONFIG_PATH:-}:" in
+        *":$directory:"*) ;;
+        *) PKG_CONFIG_PATH="${PKG_CONFIG_PATH:+$PKG_CONFIG_PATH:}$directory" ;;
+      esac
+    fi
+  done
+done
+export PKG_CONFIG_PATH
+
+exec "$@"

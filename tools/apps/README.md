@@ -74,10 +74,12 @@ sequence so consumers can resolve the replacement.
 
 Only one mounted tab with the current image handles requests for each
 app. The browser verifies the recorded revision before dispatch and before
-delivering the reply. If the provider closes during a request, subsequent
-requests may find another mounted tab. The in-flight request expires without
-replay. A successful explicit open selects the view in the provider's tab
-and asks the browser to bring that tab forward.
+delivering the reply. The tab holding that registration continues servicing
+requests and advancing its app while another tab is visible. If the provider
+closes during a request, subsequent requests may find another mounted tab.
+The in-flight request expires without replay. A successful explicit open
+selects the view in the provider's tab and asks the browser to bring that tab
+forward.
 
 ## Build and test
 

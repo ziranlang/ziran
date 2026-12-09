@@ -746,7 +746,13 @@ function method(value, name, args) {
   throw Error("unsupported method");
 }
 
-export function mount(runtime, container = document.body) {
+export interface MountedView {
+  refresh(): void;
+  setServing(active: boolean): void;
+  advanceServiceFrames(): void;
+}
+
+export function mount(runtime, container = document.body): MountedView {
   let pendingFocus: string | undefined, pendingCaret: number | undefined;
   runtime.focus = (id: string, caret?: number) => {
     pendingFocus = id;
@@ -792,7 +798,7 @@ export function mount(runtime, container = document.body) {
   let wantedDialogs: HTMLDialogElement[] = [];
   let wantedPopovers: PopoverSurface[] = [];
   let wantedFrames: FrameBinding[] = [];
-  const syncFrames = frameHost(() => refresh());
+  const frames = frameHost(() => refresh());
   const syncPopovers = popoverHost((element) => {
     dismissals.get(element)?.();
     refresh();
@@ -954,7 +960,7 @@ export function mount(runtime, container = document.body) {
         }
       }
     }
-    syncFrames(wantedFrames);
+    frames.update(wantedFrames);
   };
   const paintImage = imagePainter(runtime.program, refresh, runtime.image);
   const patchChildren = (parent, children) => {
@@ -1441,5 +1447,9 @@ export function mount(runtime, container = document.body) {
     { passive: true, capture: true }
   );
   refresh();
-  return refresh;
+  return {
+    refresh,
+    setServing: frames.setServing,
+    advanceServiceFrames: frames.advanceServiceFrames
+  };
 }

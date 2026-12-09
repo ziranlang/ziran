@@ -52,6 +52,7 @@ interface Provider {
   release?: () => void;
   seen: Map<string, number>;
   call(request: string): string | undefined;
+  setServing(active: boolean): void;
 }
 
 export class LiveApps {
@@ -84,7 +85,8 @@ export class LiveApps {
     id: string,
     revision: string,
     ready: () => boolean,
-    call: Provider["call"]
+    call: Provider["call"],
+    setServing: Provider["setServing"]
   ): void {
     if (this.provider?.id === id && this.provider.revision === revision) {
       return;
@@ -94,7 +96,14 @@ export class LiveApps {
       return;
     }
     const stop = new AbortController();
-    const provider: Provider = { id, revision, stop, seen: new Map(), call };
+    const provider: Provider = {
+      id,
+      revision,
+      stop,
+      seen: new Map(),
+      call,
+      setServing
+    };
     this.provider = provider;
     void navigator.locks
       .request(`ziran-apps:live:${id}`, { signal: stop.signal }, async () => {
@@ -102,12 +111,13 @@ export class LiveApps {
           return;
         }
         provider.owner = crypto.randomUUID();
+        provider.setServing(true);
         await new Promise<void>((resolve) => (provider.release = resolve));
       })
       .catch(() => {})
       .finally(() => {
         if (this.provider === provider) {
-          this.provider = undefined;
+          this.unbind();
         }
       });
   }
@@ -117,6 +127,9 @@ export class LiveApps {
     this.provider = undefined;
     if (provider) {
       provider.stop.abort();
+      if (provider.owner) {
+        provider.setServing(false);
+      }
       provider.release?.();
     }
   }

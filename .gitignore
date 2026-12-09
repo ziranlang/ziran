@@ -37,3 +37,6 @@ __pycache__/
 !/apps/kryon/terminal/
 
 !/apps/kryon/workbook/
+
+# Local profiles (test keys, Harmony kanban profile); never tracked.
+/profiles/

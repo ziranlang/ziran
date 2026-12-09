@@ -92,9 +92,17 @@ case "$MAGIC" in
         while IFS= read -r source; do
             set -- "$@" "$source"
         done <"$BUILD/services.sources"
-        GLUE=
         ACTIVITY=com.ziran.app.ZxActivity
         MANIFEST=${ZIRAN_ANDROID_MANIFEST:-android/ZxManifest.xml}
+        # A love game runs on its own NativeActivity host with a GLES surface.
+        if grep -q 'modules/love/window_android.c' "$BUILD/services.sources"; then
+            ACTIVITY=com.ziran.app.LoveActivity
+            MANIFEST=${ZIRAN_ANDROID_MANIFEST:-android/LoveManifest.xml}
+            GLUE=$NDK/sources/android/native_app_glue/android_native_app_glue.c
+            LDFLAGS="$LDFLAGS -lEGL -lGLESv3"
+        else
+            GLUE=
+        fi
         ;;
     ZX01)
         set --

@@ -1,19 +1,19 @@
-import { useState } from "ziran";
+import { signal } from "ziran";
 
 export interface SemanticProps {
   on?: boolean;
 }
 
 export function Semantic({ on = false }: SemanticProps) {
-  const [active, setActive] = useState(on);
+  const active = signal(on);
   const toggle = () => {
-    setActive(!active);
+    active.value = !active.value;
   };
 
   return (
     <div padding={16}>
       <p id="status" aria-live="polite">
-        toggle is {active}
+        toggle is {active.value}
       </p>
       <a
         href="#panel"
@@ -32,7 +32,7 @@ export function Semantic({ on = false }: SemanticProps) {
       <input
         id="name"
         placeholder="Ada Lovelace"
-        aria-required={!active}
+        aria-required={!active.value}
         aria-controls="status"
         aria-expanded={active}
       />

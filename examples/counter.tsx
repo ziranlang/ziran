@@ -1,6 +1,6 @@
-import { useState, ZiranMetadata } from "ziran";
+import { signal } from "ziran";
 
-export const ziran: ZiranMetadata = {
+export const ziran = {
   id: "counter",
   name: "Ziran Counter",
   version: "0.1.0",
@@ -36,17 +36,20 @@ export interface CounterProps {
   onChange?: (n: number) => void;
 }
 
-export function Counter({ start = 0, onChange }: CounterProps) {
-  const [n, setN] = useState(start);
+export function Counter(props: CounterProps) {
+  const n = signal(props.start ?? 0);
+  const onChange = props.onChange;
   const inc = () => {
-    const next = n + 1;
-    setN(next);
-    onChange?.(next);
+    const next = n.value + 1;
+    n.value = next;
+    if (onChange) {
+      onChange(next);
+    }
   };
   return (
     <div padding={16}>
       <p color="#fff" font-size={16}>
-        count: {n}
+        count: {n.value}
       </p>
       <button onClick={inc}>+1</button>
     </div>

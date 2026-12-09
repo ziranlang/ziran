@@ -144,14 +144,20 @@ for abi in $ABIS; do
     cp "$BUILD/libs/$abi/libziran.so" "$BUILD/apk/lib/$abi/"
 done
 
+set --
+if [ "$MAGIC" = ZX02 ]; then
+    "$BT/aapt2" compile --dir android/res -o "$BUILD/zx-resources.zip"
+    set -- "$BUILD/zx-resources.zip"
+fi
 if [ -n "$RES" ]; then
     "$BT/aapt2" compile --dir "$RES" -o "$BUILD/resources.zip"
+    set -- "$@" "$BUILD/resources.zip"
 fi
 
 "$BT/aapt2" link -o $BUILD/ziran-unsigned.apk \
     -I "$JAR" \
     --manifest "$MANIFEST" \
-    ${RES:+"$BUILD/resources.zip"} \
+    "$@" \
     -A "$BUILD/assets" \
     --min-sdk-version 21 --target-sdk-version 35 \
     --version-code 1 --version-name 0.1 \

@@ -1,0 +1,167 @@
+#include "../zx/json.h"
+#include "../zx/opcodes.h"
+#include "driver.h"
+#include <ctype.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+/* A native name such as love.graphics.rectangle belongs to the module named by
+   its first segment. That module's native.json lists the C sources, packages
+   and registration function linked into programs that use any of its natives. */
+
+static ZxValue get(Driver *d, ZxValue object, const char *name) {
+  return zx_get(d->runtime, object, zx_utf8(d->runtime, name));
+}
+
+static char *text(Driver *d, ZxValue value, const char *what) {
+  if (value.type != ZX_STRING) {
+    zx_error("native descriptor requires a string for %s", what);
+  }
+  size_t length;
+  char *bytes = zx_to_utf8_bytes(d->runtime, value, &length);
+  if (memchr(bytes, 0, length)) {
+    zx_error("unexpected null byte in a native descriptor");
+  }
+  char *result = source_text(&d->arena, bytes, length);
+  free(bytes);
+  return result;
+}
+
+static int c_identifier(const char *name) {
+  if (!isalpha((unsigned char)name[0]) && name[0] != '_') {
+    return 0;
+  }
+  for (size_t i = 1; name[i]; i++) {
+    if (!isalnum((unsigned char)name[i]) && name[i] != '_') {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+static ZxValue module_names(Driver *d) {
+  ZxProgram *p = &d->runtime->program;
+  ZxValue names = zx_array(d->runtime, NULL, 0);
+  for (uint32_t i = 0; i < p->function_count; i++) {
+    for (uint32_t j = 0; j < p->functions[i].length; j++) {
+      ZxInstruction *op = &p->functions[i].code[j];
+      if (op->op != ZX_OP_NATIVE) {
+        continue;
+      }
+      ZxHeap *name = p->strings[op->args[1]].heap;
+      size_t length = 0;
+      while (length < name->length && name->text[length] != '.') {
+        length++;
+      }
+      ZxValue module = zx_string(d->runtime, name->text, length);
+      int seen = 0;
+      for (size_t k = 0; k < names.heap->length && !seen; k++) {
+        ZxHeap *old = names.heap->items[k].heap;
+        seen = old->length == length && !memcmp(old->text, name->text, length * 2);
+      }
+      if (!seen) {
+        zx_method(d->runtime, names, zx_utf8(d->runtime, "push"), &module, 1);
+      }
+    }
+  }
+  return names;
+}
+
+int driver_has_natives(Driver *d) {
+  return module_names(d).heap->length > 0;
+}
+
+static char *module_directory(Driver *d, const char *name) {
+  const char *override = getenv("ZIRAN_SERVICE_PATH");
+  if (override && *override) {
+    char *search = strdup(override);
+    if (!search) {
+      zx_error("out of memory");
+    }
+    for (char *entry = strtok(search, ":"); entry; entry = strtok(NULL, ":")) {
+      char *resolved = *entry ? realpath(entry, NULL) : NULL;
+      if (!resolved) {
+        continue;
+      }
+      char *directory = driver_path(d, resolved, name);
+      free(resolved);
+      if (!access(driver_path(d, directory, "native.json"), R_OK)) {
+        free(search);
+        return directory;
+      }
+    }
+    free(search);
+  }
+  return driver_path(d, driver_path(d, d->root, "modules"), name);
+}
+
+static char *module_source(Driver *d, const char *directory, const char *value) {
+  char *candidate = driver_path(d, directory, value);
+  char *resolved = realpath(candidate, NULL);
+  size_t prefix = strlen(directory);
+  struct stat status;
+  if (!resolved || strncmp(resolved, directory, prefix) || resolved[prefix] != '/' ||
+      stat(resolved, &status) || !S_ISREG(status.st_mode)) {
+    zx_error("invalid native module source: %s", candidate);
+  }
+  char *file = source_text(&d->arena, resolved, strlen(resolved));
+  free(resolved);
+  return file;
+}
+
+static void push(Driver *d, ZxValue list, ZxValue value) {
+  zx_method(d->runtime, list, zx_utf8(d->runtime, "push"), &value, 1);
+}
+
+void driver_natives(Driver *d, const char *target, FILE *header, ZxValue initializers,
+                    ZxValue packages, FILE *sources, int append_sources) {
+  ZxValue names = module_names(d);
+  for (size_t i = 0; i < names.heap->length; i++) {
+    char *name = text(d, names.heap->items[i], "module name");
+    char *directory = module_directory(d, name);
+    char *manifest = driver_path(d, directory, "native.json");
+    if (access(manifest, R_OK)) {
+      zx_error("native module %s has no descriptor: %s", name, manifest);
+    }
+    size_t length;
+    char *bytes = driver_read(d, manifest, &length);
+    ZxValue descriptor =
+        zx_json_parse(d->runtime, zx_utf8_bytes(d->runtime, bytes, length), 0);
+    if (descriptor.type != ZX_OBJECT) {
+      zx_error("invalid native descriptor: %s", manifest);
+    }
+    char *initializer = text(d, get(d, descriptor, "register"), "register");
+    if (!c_identifier(initializer)) {
+      zx_error("invalid native registration function in %s", manifest);
+    }
+    ZxValue provider = get(d, descriptor, target);
+    if (provider.type != ZX_OBJECT) {
+      zx_error("native module %s has no %s provider", name, target);
+    }
+    fprintf(header, "void %s(ZxRuntime *, void *);\n", initializer);
+    push(d, initializers, zx_utf8(d->runtime, initializer));
+    ZxValue list = get(d, provider, "sources");
+    if (list.type != ZX_ARRAY || !list.heap->length) {
+      zx_error("native module %s needs a nonempty %s sources list", name, target);
+    }
+    for (size_t k = 0; k < list.heap->length; k++) {
+      char *file = module_source(d, directory, text(d, list.heap->items[k], "source"));
+      if (append_sources) {
+        driver_argument(d, file);
+      }
+      if (sources) {
+        fprintf(sources, "%s\n", file);
+      }
+    }
+    list = get(d, provider, "packages");
+    if (list.type != ZX_VOID && list.type != ZX_ARRAY) {
+      zx_error("invalid native package list in %s", manifest);
+    }
+    for (size_t k = 0; list.type == ZX_ARRAY && k < list.heap->length; k++) {
+      text(d, list.heap->items[k], "package");
+      push(d, packages, list.heap->items[k]);
+    }
+  }
+}

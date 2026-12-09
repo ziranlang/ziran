@@ -447,6 +447,7 @@ static Type *builtin_result(Frontend *f, int id, Node *args, Scope *scope) {
     return frontend_infer(f, scope, initial);
   }
   case 15:
+  case ZX_BUILTIN_NATIVE_BINDING:
     return frontend_primitive(f, TYPE_ANY);
   case 17: {
     Type *t = frontend_primitive(f, ZX_OBJECT);

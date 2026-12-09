@@ -1,4 +1,5 @@
 #include "runtime.h"
+#include "heap.h"
 #include "json.h"
 #include <limits.h>
 #include <math.h>
@@ -38,6 +39,23 @@ static ZxValue heap(ZxRuntime *r, int type, size_t n) {
     h->items = allocate((n ? n : 1) * sizeof *h->items);
   }
   return (ZxValue){type, 0, h};
+}
+
+ZxValue zx_heap_value(ZxRuntime *r, int type, size_t n) {
+  return heap(r, type, n);
+}
+
+static void release(ZxHeap *h) {
+  if (h->type == ZX_USERDATA) {
+    if (h->userdata_class->finalize && h->data) {
+      h->userdata_class->finalize(h->data);
+    }
+  } else {
+    free(h->text);
+    free(h->keys);
+  }
+  free(h->items);
+  free(h);
 }
 
 ZxValue zx_void(void) {
@@ -356,6 +374,9 @@ ZxValue zx_get(ZxRuntime *r, ZxValue v, ZxValue key) {
   if (v.type == ZX_STRING) {
     size_t i = index_of(key);
     return i < v.heap->length ? zx_string(r, v.heap->text + i, 1) : zx_void();
+  }
+  if (v.type == ZX_USERDATA) {
+    return zx_userdata_get(r, v, key);
   }
   if (v.type != ZX_OBJECT) {
     zx_error("property access requires an object");
@@ -915,6 +936,9 @@ ZxValue zx_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
   if (fn.heap->builtin >= 0) {
     return builtin_call(r, fn.heap->builtin, args, n);
   }
+  if (fn.heap->builtin == ZX_HEAP_NATIVE) {
+    return zx_native_call(r, fn, args, n);
+  }
   ZxFunction *f = &r->program.functions[fn.heap->function];
   if (f->native) {
     return f->native(r, fn, args, n);
@@ -1025,7 +1049,8 @@ ZxValue zx_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue *args,
       for (size_t i = 0; i < len; i++) {
         ZxValue item = v.heap->items[i];
         ZxValue a[3] = {item, zx_number((double)i), v};
-        size_t arity = args[0].heap->builtin >= 0
+        size_t arity = args[0].heap->builtin == ZX_HEAP_NATIVE ? 3
+                       : args[0].heap->builtin >= 0
                            ? 1
                            : r->program.functions[args[0].heap->function].arity;
         if (arity > 3) {
@@ -1048,7 +1073,7 @@ static void mark(ZxValue v) {
   v.heap->mark = 1;
   for (size_t i = 0; i < v.heap->length && v.type != ZX_STRING; i++) {
     mark(v.heap->items[i]);
-    if (v.heap->keys) {
+    if (v.type != ZX_USERDATA && v.heap->keys) {
       mark(v.heap->keys[i]);
     }
   }
@@ -1072,6 +1097,7 @@ void zx_collect(ZxRuntime *r) {
   for (unsigned i = 0; i < ZX_BUILTIN_COUNT; i++) {
     mark(r->builtins[i]);
   }
+  zx_natives_mark(r, mark);
   for (ZxFrame *f = r->frame; f; f = f->parent) {
     mark(f->closure);
     for (uint32_t i = 0; i < f->nlocals; i++) {
@@ -1095,10 +1121,7 @@ void zx_collect(ZxRuntime *r) {
     } else {
       *p = h->next;
       r->heap_count--;
-      free(h->text);
-      free(h->items);
-      free(h->keys);
-      free(h);
+      release(h);
     }
   }
   r->next_collection = r->heap_count * 2 + 1024;
@@ -1143,12 +1166,10 @@ void zx_dispose(ZxRuntime *r) {
   ZxHeap *h = r->heap;
   while (h) {
     ZxHeap *next = h->next;
-    free(h->text);
-    free(h->items);
-    free(h->keys);
-    free(h);
+    release(h);
     h = next;
   }
+  zx_natives_dispose(r);
   ZxStackChunk *chunk = r->stack_base;
   while (chunk) {
     ZxStackChunk *next = chunk->next;

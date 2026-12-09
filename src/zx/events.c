@@ -3,7 +3,7 @@
 #include "../platform.h"
 
 ZxValue zx_event_call(ZxRuntime *r, ZxValue handler, ZxValue payload) {
-  size_t count = handler.heap->builtin >= 0 ||
+  size_t count = handler.heap->builtin != -1 ||
                          r->program.functions[handler.heap->function].arity > 0
                      ? 1
                      : 0;

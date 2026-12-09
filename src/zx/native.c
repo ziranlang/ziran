@@ -1,0 +1,244 @@
+#include "heap.h"
+#include <stdlib.h>
+#include <string.h>
+
+/* Native names are dotted identifiers such as love.graphics.rectangle. */
+int zx_native_name(const uint16_t *text, size_t length) {
+  if (!length || length > 127 || text[0] < 'a' || text[0] > 'z') {
+    return 0;
+  }
+  for (size_t i = 0; i < length; i++) {
+    unsigned c = text[i];
+    int letter = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_';
+    int digit = c >= '0' && c <= '9';
+    if (c == '.') {
+      if (i + 1 == length || text[i + 1] == '.') {
+        return 0;
+      }
+    } else if (!letter && !digit) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+static ZxNativeEntry *entry_for_function(ZxRuntime *r, ZxNative function) {
+  for (size_t i = 0; i < r->native_count; i++) {
+    if (r->natives[i].function == function) {
+      return &r->natives[i];
+    }
+  }
+  return NULL;
+}
+
+static ZxNativeEntry *entry_for_name(ZxRuntime *r, const char *name) {
+  for (size_t i = 0; i < r->native_count; i++) {
+    if (r->natives[i].name && !strcmp(r->natives[i].name, name)) {
+      return &r->natives[i];
+    }
+  }
+  return NULL;
+}
+
+static ZxNativeEntry *add_entry(ZxRuntime *r, const char *name, ZxNative function) {
+  if (r->native_count == r->native_capacity) {
+    size_t capacity = r->native_capacity ? r->native_capacity * 2 : 64;
+    ZxNativeEntry *grown = realloc(r->natives, capacity * sizeof *grown);
+    if (!grown) {
+      zx_error("out of memory");
+    }
+    r->natives = grown;
+    r->native_capacity = capacity;
+  }
+  ZxNativeEntry *entry = &r->natives[r->native_count++];
+  *entry = (ZxNativeEntry){name, function, zx_void()};
+  return entry;
+}
+
+static ZxValue function_value(ZxRuntime *r, size_t index, const ZxValue *captures,
+                              size_t count) {
+  ZxValue value = zx_heap_value(r, ZX_FUNCTION, count);
+  value.heap->builtin = ZX_HEAP_NATIVE;
+  value.heap->function = (uint32_t)index;
+  if (count) {
+    memcpy(value.heap->items, captures, count * sizeof *captures);
+  }
+  return value;
+}
+
+void zx_register_native(ZxRuntime *r, const char *name, ZxNative function) {
+  if (!name || !*name || !function) {
+    zx_error("native registration requires a name and a function");
+  }
+  if (entry_for_name(r, name)) {
+    zx_error("native %s is registered twice", name);
+  }
+  add_entry(r, name, function);
+}
+
+ZxValue zx_native(ZxRuntime *r, ZxValue name) {
+  char *text = zx_to_utf8(r, name);
+  ZxNativeEntry *entry = entry_for_name(r, text);
+  if (!entry) {
+    zx_error("native %s is not linked into this program", text);
+  }
+  free(text);
+  if (entry->value.type != ZX_FUNCTION) {
+    entry->value = function_value(r, (size_t)(entry - r->natives), NULL, 0);
+  }
+  return entry->value;
+}
+
+ZxValue zx_native_closure(ZxRuntime *r, ZxNative function, const ZxValue *captures,
+                          size_t count) {
+  ZxNativeEntry *entry = entry_for_function(r, function);
+  if (!entry) {
+    entry = add_entry(r, NULL, function);
+  }
+  return function_value(r, (size_t)(entry - r->natives), captures, count);
+}
+
+ZxValue zx_native_call(ZxRuntime *r, ZxValue function, const ZxValue *args,
+                       size_t count) {
+  if (function.heap->function >= r->native_count) {
+    zx_error("invalid native function");
+  }
+  return r->natives[function.heap->function].function(r, function, args, count);
+}
+
+ZxValue zx_userdata(ZxRuntime *r, const ZxClass *class_info, void *data,
+                    ZxValue methods) {
+  if (!class_info) {
+    zx_error("userdata requires a class");
+  }
+  ZxValue value = zx_heap_value(r, ZX_USERDATA, 1);
+  value.heap->data = data;
+  value.heap->userdata_class = class_info;
+  value.heap->items[0] = methods;
+  return value;
+}
+
+void *zx_userdata_data(ZxValue value, const ZxClass *class_info) {
+  if (value.type != ZX_USERDATA || value.heap->userdata_class != class_info) {
+    return NULL;
+  }
+  return value.heap->data;
+}
+
+static ZxValue bound_method(ZxRuntime *r, ZxValue self, const ZxValue *args,
+                            size_t count) {
+  ZxValue receiver = self.heap->items[0], method = self.heap->items[1];
+  ZxValue *all = malloc((count + 1) * sizeof *all);
+  if (!all) {
+    zx_error("out of memory");
+  }
+  all[0] = receiver;
+  if (count) {
+    memcpy(all + 1, args, count * sizeof *args);
+  }
+  ZxValue result = zx_call(r, method, all, count + 1);
+  free(all);
+  return result;
+}
+
+/* Property reads on userdata from TypeScript return methods bound to the
+   receiver, so `image.getWidth()` passes the image as the first argument. */
+ZxValue zx_userdata_get(ZxRuntime *r, ZxValue userdata, ZxValue key) {
+  ZxValue methods = userdata.heap->items[0];
+  if (methods.type != ZX_OBJECT) {
+    return zx_void();
+  }
+  ZxValue method = zx_get(r, methods, key);
+  if (method.type != ZX_FUNCTION) {
+    return method;
+  }
+  ZxValue captures[] = {userdata, method};
+  return zx_native_closure(r, bound_method, captures, 2);
+}
+
+void zx_natives_mark(ZxRuntime *r, void (*mark)(ZxValue)) {
+  for (size_t i = 0; i < r->native_count; i++) {
+    mark(r->natives[i].value);
+  }
+}
+
+void zx_natives_dispose(ZxRuntime *r) {
+  free(r->natives);
+  r->natives = NULL;
+  r->native_count = r->native_capacity = 0;
+}
+
+const char *zx_type_name(ZxValue value) {
+  switch (value.type) {
+  case ZX_VOID:
+  case ZX_NULL:
+    return "nil";
+  case ZX_NUMBER:
+    return "number";
+  case ZX_BOOLEAN:
+    return "boolean";
+  case ZX_STRING:
+    return "string";
+  case ZX_ARRAY:
+  case ZX_OBJECT:
+    return "table";
+  case ZX_FUNCTION:
+    return "function";
+  case ZX_USERDATA:
+    return value.heap->userdata_class->name;
+  default:
+    return "value";
+  }
+}
+
+static ZxValue argument(const ZxValue *args, size_t count, size_t index) {
+  return index < count ? args[index] : zx_void();
+}
+
+static _Noreturn void bad_argument(size_t index, const char *function,
+                                   const char *expected, ZxValue got) {
+  zx_error("bad argument #%zu to '%s' (%s expected, got %s)", index + 1, function,
+           expected, zx_type_name(got));
+}
+
+double zx_check_number(const ZxValue *args, size_t count, size_t index,
+                       const char *function) {
+  ZxValue value = argument(args, count, index);
+  if (value.type != ZX_NUMBER) {
+    bad_argument(index, function, "number", value);
+  }
+  return value.number;
+}
+
+double zx_optional_number(const ZxValue *args, size_t count, size_t index,
+                          double fallback, const char *function) {
+  ZxValue value = argument(args, count, index);
+  if (value.type == ZX_VOID || value.type == ZX_NULL) {
+    return fallback;
+  }
+  return zx_check_number(args, count, index, function);
+}
+
+char *zx_check_string(ZxRuntime *r, const ZxValue *args, size_t count, size_t index,
+                      size_t *length, const char *function) {
+  ZxValue value = argument(args, count, index);
+  if (value.type != ZX_STRING) {
+    bad_argument(index, function, "string", value);
+  }
+  size_t size;
+  char *text = zx_to_utf8_bytes(r, value, &size);
+  if (length) {
+    *length = size;
+  }
+  return text;
+}
+
+void *zx_check_userdata(const ZxValue *args, size_t count, size_t index,
+                        const ZxClass *class_info, const char *function) {
+  ZxValue value = argument(args, count, index);
+  void *data = zx_userdata_data(value, class_info);
+  if (!data) {
+    bad_argument(index, function, class_info->name, value);
+  }
+  return data;
+}

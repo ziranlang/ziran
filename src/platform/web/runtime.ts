@@ -416,6 +416,8 @@ export class Runtime {
             }
             write(a[1], this.program.strings[a[2]]);
             break;
+          case OP.NATIVE:
+            throw Error("native C modules are not available in the browser yet");
           case OP.SERVICE: {
             const name = this.program.strings[a[2]];
             if (typeof name !== "string" || !/^[a-z][a-z0-9-]{0,62}$/.test(name)) {

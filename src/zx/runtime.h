@@ -50,7 +50,8 @@ enum {
   ZX_OBJECT,
   ZX_FUNCTION,
   ZX_NULL,
-  ZX_CELL
+  ZX_CELL,
+  ZX_USERDATA
 };
 
 typedef struct {
@@ -60,6 +61,19 @@ typedef struct {
 } ZxValue;
 
 typedef ZxValue (*ZxNative)(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+
+/* Describes the C data behind userdata values. The finalizer runs once when
+   the collector frees an unreachable value or the runtime is disposed. */
+typedef struct {
+  const char *name;
+  void (*finalize)(void *data);
+} ZxClass;
+
+typedef struct {
+  const char *name;
+  ZxNative function;
+  ZxValue value;
+} ZxNativeEntry;
 
 typedef struct {
   char *mime;
@@ -75,9 +89,19 @@ struct ZxHeap {
   ZxHeap *next;
   int type, mark;
   size_t length, capacity;
-  uint16_t *text;
+
+  union {
+    uint16_t *text;
+    void *data;
+  };
+
   ZxValue *items;
-  ZxValue *keys;
+
+  union {
+    ZxValue *keys;
+    const ZxClass *userdata_class;
+  };
+
   uint32_t function;
   int builtin;
 };
@@ -166,6 +190,8 @@ struct ZxRuntime {
   void (*image_result)(void *, int, int);
   void *image_host;
   int interpreted;
+  ZxNativeEntry *natives;
+  size_t native_count, native_capacity;
 };
 
 _Noreturn void zx_error(const char *, ...);
@@ -193,6 +219,21 @@ ZxValue zx_cell(ZxRuntime *, ZxValue);
 ZxValue zx_closure(ZxRuntime *, uint32_t, const ZxValue *, size_t);
 ZxValue zx_builtin(ZxRuntime *, unsigned);
 ZxValue zx_service(ZxRuntime *, ZxValue name);
+void zx_register_native(ZxRuntime *, const char *name, ZxNative function);
+ZxValue zx_native(ZxRuntime *, ZxValue name);
+ZxValue zx_native_closure(ZxRuntime *, ZxNative function, const ZxValue *captures,
+                          size_t count);
+ZxValue zx_userdata(ZxRuntime *, const ZxClass *, void *data, ZxValue methods);
+void *zx_userdata_data(ZxValue, const ZxClass *);
+const char *zx_type_name(ZxValue);
+double zx_check_number(const ZxValue *args, size_t count, size_t index,
+                       const char *function);
+double zx_optional_number(const ZxValue *args, size_t count, size_t index,
+                          double fallback, const char *function);
+char *zx_check_string(ZxRuntime *, const ZxValue *args, size_t count, size_t index,
+                      size_t *length, const char *function);
+void *zx_check_userdata(const ZxValue *args, size_t count, size_t index,
+                        const ZxClass *, const char *function);
 ZxValue zx_resource(ZxRuntime *, uint32_t);
 ZxValue zx_get(ZxRuntime *, ZxValue, ZxValue);
 void zx_set(ZxRuntime *, ZxValue, ZxValue, ZxValue);

@@ -1,4 +1,5 @@
 #include "../elements.h"
+#include "../zx/heap.h"
 #include "../zx/opcodes.h"
 #include "frontend.h"
 #include <math.h>
@@ -476,6 +477,25 @@ static uint32_t jsx(Function *f, Node *n) {
   return result;
 }
 
+static uint32_t native_binding(Function *f, Node *n) {
+  Node *name = n->items;
+  int valid = name && name->kind == N_STRING && !name->next;
+  uint16_t units[128];
+  if (valid) {
+    valid = name->text_length <= 127;
+    for (size_t i = 0; valid && i < name->text_length; i++) {
+      units[i] = (unsigned char)name->text[i];
+    }
+    valid = valid && zx_native_name(units, name->text_length);
+  }
+  if (!valid) {
+    source_error(n->source, n->start,
+                 "native requires a literal dotted name such as "
+                 "\"love.graphics.rectangle\"");
+  }
+  return TEMP(f, NATIVE, frontend_string(f->frontend, name->text, name->text_length));
+}
+
 static uint32_t expression(Function *f, Node *n) {
   if (!n) {
     return undefined(f);
@@ -483,6 +503,9 @@ static uint32_t expression(Function *f, Node *n) {
   int built = frontend_builtin(n);
   if (built == ZX_BUILTIN_COUNT) {
     source_error(n->source, n->start, "call service directly with a literal name");
+  }
+  if (built == ZX_BUILTIN_NATIVE_BINDING) {
+    source_error(n->source, n->start, "call native directly with a literal name");
   }
   if (built >= 0) {
     return TEMP(f, BUILTIN, built);
@@ -537,6 +560,9 @@ static uint32_t expression(Function *f, Node *n) {
   }
   case N_CALL: {
     int id = frontend_builtin(n->a);
+    if (id == ZX_BUILTIN_NATIVE_BINDING) {
+      return native_binding(f, n);
+    }
     if (id == ZX_BUILTIN_COUNT) {
       Node *name = n->items;
       int valid = name && name->kind == N_STRING && !name->next && name->text_length &&

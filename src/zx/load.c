@@ -1,3 +1,4 @@
+#include "heap.h"
 #include "opcodes.h"
 #include "runtime.h"
 #include <limits.h>
@@ -146,6 +147,16 @@ void zx_load(ZxRuntime *r, const unsigned char *bytes, size_t size) {
       op->args = alloc(op->count, 4);
       for (uint32_t k = 0; k < op->count; k++) {
         op->args[k] = word(&in);
+      }
+      if (op->op == ZX_OP_NATIVE) {
+        uint32_t id = op->args[1];
+        if (id >= p->string_count) {
+          zx_error("invalid native reference");
+        }
+        ZxHeap *name = p->strings[id].heap;
+        if (!zx_native_name(name->text, name->length)) {
+          zx_error("invalid native name");
+        }
       }
       if (op->op == ZX_OP_SERVICE) {
         uint32_t id = op->args[1];

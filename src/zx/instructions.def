@@ -66,3 +66,4 @@ ZX_INSTRUCTION(LOCAL_NEW, 28, 2, if (a[0] >= frame.nlocals) zx_error("bad local"
                frame.locals[a[0]] = zx_cell(r, R(a[1]));)
 ZX_INSTRUCTION(RESOURCE, 29, 2, R(a[0]) = zx_resource(r, a[1]);)
 ZX_INSTRUCTION(SERVICE, 30, 2, R(a[0]) = zx_service(r, S(a[1]));)
+ZX_INSTRUCTION(NATIVE, 31, 2, R(a[0]) = zx_native(r, S(a[1]));)

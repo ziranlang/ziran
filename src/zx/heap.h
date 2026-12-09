@@ -1,0 +1,15 @@
+#ifndef ZIRAN_ZX_HEAP_H
+#define ZIRAN_ZX_HEAP_H
+#include "runtime.h"
+
+/* Values of ZxHeap.builtin that are not builtin function numbers. */
+enum { ZX_HEAP_CLOSURE = -1, ZX_HEAP_NATIVE = -2 };
+
+ZxValue zx_heap_value(ZxRuntime *, int type, size_t length);
+ZxValue zx_native_call(ZxRuntime *, ZxValue function, const ZxValue *args,
+                       size_t count);
+ZxValue zx_userdata_get(ZxRuntime *, ZxValue userdata, ZxValue key);
+void zx_natives_mark(ZxRuntime *, void (*mark)(ZxValue));
+void zx_natives_dispose(ZxRuntime *);
+int zx_native_name(const uint16_t *text, size_t length);
+#endif

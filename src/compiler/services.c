@@ -267,6 +267,9 @@ static ZxValue service_lock(Driver *d) {
 }
 
 char *driver_web_services(Driver *d) {
+  if (driver_has_natives(d)) {
+    zx_error("native C modules are not available for the web target yet");
+  }
   ZxValue names = service_names(d), directories = zx_object(d->runtime, NULL, NULL, 0);
   if (names.heap->length) {
     ZxValue locked = service_lock(d);
@@ -290,7 +293,8 @@ void driver_services(Driver *d, const char *target, const char *output,
                      int append_sources) {
   ZxProgram *p = &d->runtime->program;
   ZxValue names = service_names(d);
-  if (!names.heap->length && strcmp(target, "android")) {
+  int natives = driver_has_natives(d);
+  if (!names.heap->length && !natives && strcmp(target, "android")) {
     return;
   }
   driver_directory(output);
@@ -436,6 +440,9 @@ void driver_services(Driver *d, const char *target, const char *output,
         }
       }
     }
+  }
+  if (natives) {
+    driver_natives(d, target, header, initializers, packages, sources, append_sources);
   }
   fputs("static inline void zx_prepare_services(ZxRuntime *r,void "
         "*platform){(void)r;(void)platform;\n",

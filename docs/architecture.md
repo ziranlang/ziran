@@ -109,6 +109,15 @@ in module globals, runtime roots, an active call frame or a `ZxRoots` scope.
 generic instruction. Requests and replies are strings; a missing provider returns
 undefined. The core owns no provider registry, network stack or account logic.
 The optional registry in `modules/host` owns per-runtime providers and cleanup.
+`native("module.name")` from `ziran/host` binds a C function directly, without
+string marshalling. The name's first segment selects `modules/<module>/native.json`,
+which lists the C sources, pkg-config packages and the registration function
+(`void register(ZxRuntime *, void *platform)`) that calls `zx_register_native`.
+Natives use the `ZxNative` signature and the `zx_check_*` argument helpers in
+`src/zx/runtime.h`. C objects cross the boundary as userdata: a pointer with a
+`ZxClass` finalizer and a methods object, called as `value.method(...)` from
+TypeScript. Programs with natives build and run natively; the browser target
+rejects them until C modules are compiled to WebAssembly.
 Target builds select `modules/<name>/service.json` from bindings in the linked
 image, including separately compiled libraries. Type-only imports add no
 runtime dependency. Generated headers and JavaScript stay in build output.

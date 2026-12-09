@@ -3,6 +3,7 @@
 #include "dialog.h"
 #include "select.h"
 #include "tree.h"
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -32,11 +33,29 @@ int ui_pointer_hit(const Bundle *b, int x, int y) {
   return -1;
 }
 
+char *ui_capture_name(const Bundle *b, int index) {
+  const char *id = ui_node_id(&b->node[index]);
+  if (*id) {
+    return strdup(id);
+  }
+  char place[24];
+  snprintf(place, sizeof place, "#%d", index);
+  return strdup(place);
+}
+
+int ui_capture_find(const Bundle *b, const char *capture) {
+  if (capture && capture[0] == '#') {
+    int index = atoi(capture + 1);
+    return index >= 0 && index < b->nnode ? index : -1;
+  }
+  return ui_node_find(b, capture);
+}
+
 int ui_pointer_sync(UiPointer *p, const Bundle *b, int focused, int keyboard) {
   unsigned states[BUNDLE_MAX_NODE] = {0};
   int hit = -1;
   if (p->valid) {
-    hit = p->capture ? ui_node_find(b, p->capture) : ui_pointer_hit(b, p->x, p->y);
+    hit = p->capture ? ui_capture_find(b, p->capture) : ui_pointer_hit(b, p->x, p->y);
   }
   if (hit >= 0) {
     states[hit] |= CSS_HOVER | (p->down ? CSS_ACTIVE : 0);

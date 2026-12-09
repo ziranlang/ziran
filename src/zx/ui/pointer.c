@@ -164,15 +164,8 @@ void zx_ui_context_menu(int x, int y) {
 }
 
 static Node *pointer_capture(void) {
-  if (zx_ui.pointer.capture) {
-    for (int i = 0; i < zx_ui.bundle->nnode; i++) {
-      if (!strcmp(zx_ui_node_string(&zx_ui.bundle->node[i], SEM_ID),
-                  zx_ui.pointer.capture)) {
-        return &zx_ui.bundle->node[i];
-      }
-    }
-  }
-  return NULL;
+  int index = ui_capture_find(zx_ui.bundle, zx_ui.pointer.capture);
+  return index >= 0 ? &zx_ui.bundle->node[index] : NULL;
 }
 
 static int pointer_call(Node *node, int kind, int x, int y) {
@@ -233,7 +226,8 @@ static int pointer_press(int x, int y, const char *type, int refresh) {
     if (range_kind(node) && !zx_ui_node_flag(node, SEM_DISABLED) &&
         !zx_ui_node_flag(node, SEM_ARIA_DISABLED)) {
       free(zx_ui.pointer.capture);
-      zx_ui.pointer.capture = strdup(zx_ui_node_string(node, SEM_ID));
+      zx_ui.pointer.capture =
+          ui_capture_name(zx_ui.bundle, (int)(node - zx_ui.bundle->node));
       ui_dialog_focus(&zx_ui.dialogs, zx_ui.bundle, b->arg, 0);
       zx_ui_input_focus(-1);
       free(zx_ui.dropdown.id);
@@ -251,7 +245,8 @@ static int pointer_press(int x, int y, const char *type, int refresh) {
     }
     if (node->pointer_event[0] != 0xffff && !zx_ui_node_flag(node, SEM_DISABLED)) {
       free(zx_ui.pointer.capture);
-      zx_ui.pointer.capture = strdup(zx_ui_node_string(node, SEM_ID));
+      zx_ui.pointer.capture =
+          ui_capture_name(zx_ui.bundle, (int)(node - zx_ui.bundle->node));
       ui_dialog_focus(&zx_ui.dialogs, zx_ui.bundle, (int)(node - zx_ui.bundle->node),
                       0);
       pointer_call(node, 0, x, y);

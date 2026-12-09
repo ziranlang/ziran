@@ -1,0 +1,300 @@
+#!/usr/bin/env python3
+"""Account for explicit Git source scopes without hiding extracted dependencies."""
+
+import argparse
+from collections import defaultdict
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+
+SOURCE_SUFFIXES = {
+    ".c", ".h", ".cc", ".cpp", ".hpp", ".java", ".ts", ".tsx", ".js",
+    ".mjs", ".css", ".zi", ".py", ".sh", ".S", ".s", ".rs", ".go",
+}
+METRICS = ("files", "bytes", "physical_lines", "nonblank_lines")
+SOURCE_NAMES = {"Makefile", "CMakeLists.txt", "Dockerfile"}
+
+
+def git(repository, *arguments):
+    return subprocess.check_output(["git", "-C", str(repository), *arguments])
+
+
+def selected(name, roots):
+    return any(
+        root == "." or name == root or name.startswith(root + "/")
+        for root in roots
+    )
+
+
+def scope_paths(value, default):
+    paths = value if value is not None else default
+    if not isinstance(paths, list) or not paths:
+        raise ValueError("source roots must be a nonempty list")
+    for item in paths:
+        if not isinstance(item, str) or not item or "\\" in item:
+            raise ValueError("source scopes require relative POSIX paths")
+        if item != "." and any(
+            part in ("", ".", "..") for part in item.split("/")
+        ):
+            raise ValueError("source scopes cannot escape or alias their repository")
+    return paths
+
+
+def measure(data, name):
+    path = Path(name)
+    source = (
+        path.suffix in SOURCE_SUFFIXES
+        or path.name in SOURCE_NAMES
+        or data.startswith(b"#!")
+    )
+    text = None
+    if b"\0" not in data:
+        try:
+            text = data.decode("utf-8")
+        except UnicodeDecodeError:
+            pass
+    # Split on LF only: embedded Unicode separators are not physical source lines.
+    lines = [] if text is None or not text else text.split("\n")
+    if lines and lines[-1] == "":
+        lines.pop()
+    return {
+        "sha256": hashlib.sha256(data).hexdigest(),
+        "bytes": len(data),
+        "source": source,
+        "text": text is not None,
+        "physical_lines": len(lines),
+        "nonblank_lines": sum(bool(line.strip()) for line in lines),
+    }
+
+
+def tree(repository, revision):
+    entries = []
+    listing = git(repository, "ls-tree", "-rz", "--full-tree", revision)
+    for item in listing.split(b"\0"):
+        if item:
+            header, name = item.split(b"\t", 1)
+            mode, kind, oid = header.decode().split()
+            entries.append((name.decode(), mode, kind, oid))
+    return entries
+
+
+def worktree_state(repository):
+    return git(repository, "status", "--porcelain=v1", "-z", "--untracked-files=all")
+
+
+def fingerprint(path):
+    stat = path.stat()
+    return stat.st_size, stat.st_mtime_ns, stat.st_ino
+
+
+def component(spec, manifest_directory):
+    repository = (manifest_directory / spec["repository"]).resolve(strict=True)
+    top = Path(git(repository, "rev-parse", "--show-toplevel").decode().strip()).resolve()
+    if repository != top:
+        raise ValueError(f"component repository must be its Git root: {repository}")
+    roots = scope_paths(spec.get("roots"), ["."])
+    excludes = scope_paths(spec["exclude"], []) if spec.get("exclude") else []
+    revision = spec.get("revision")
+    if revision is not None and (not isinstance(revision, str) or not revision):
+        raise ValueError("revision must be a Git revision or null for the working tree")
+    commit = git(
+        repository, "rev-parse", "--verify", (revision or "HEAD") + "^{commit}"
+    ).decode().strip()
+    before = worktree_state(repository) if revision is None else None
+    entries = tree(repository, commit)
+    gitlinks = [
+        {"path": name, "commit": oid}
+        for name, _, kind, oid in entries
+        if kind == "commit"
+        and selected(name, roots)
+        and not selected(name, excludes)
+    ]
+    if revision is None:
+        names = git(
+            repository, "ls-files", "--cached", "--others",
+            "--exclude-standard", "-z"
+        ).decode().split("\0")
+        entries = [
+            (name, None, None, None) for name in sorted(set(names)) if name
+        ]
+    files = []
+    omitted = []
+    fingerprints = {}
+    reader = None
+    try:
+        if revision is not None:
+            reader = subprocess.Popen(
+                ["git", "-C", str(repository), "cat-file", "--batch"],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+            )
+        for name, mode, kind, oid in entries:
+            if not selected(name, roots) or selected(name, excludes):
+                continue
+            path = repository / name
+            if revision is None:
+                if path.is_dir():
+                    continue
+                if path.is_symlink():
+                    omitted.append({
+                        "path": name, "reason": "symbolic link; target not followed"
+                    })
+                    continue
+                if not path.exists():
+                    omitted.append({
+                        "path": name, "reason": "deleted from working tree"
+                    })
+                    continue
+                initial = fingerprint(path)
+                data = path.read_bytes()
+                if initial != fingerprint(path):
+                    raise ValueError(f"source changed while reading: {path}")
+                fingerprints[path] = initial
+            else:
+                if kind == "commit":
+                    continue
+                if mode == "120000":
+                    omitted.append({
+                        "path": name, "reason": "symbolic link; target not followed"
+                    })
+                    continue
+                reader.stdin.write((oid + "\n").encode())
+                reader.stdin.flush()
+                header = reader.stdout.readline().decode().split()
+                if len(header) != 3 or header[1] != "blob":
+                    raise ValueError(f"cannot read Git blob: {name}")
+                data = reader.stdout.read(int(header[2]))
+                if reader.stdout.read(1) != b"\n":
+                    raise ValueError(f"incomplete Git blob: {name}")
+            files.append({"path": name, **measure(data, name)})
+    finally:
+        if reader is not None:
+            reader.stdin.close()
+            reader.stdout.close()
+            if reader.wait() != 0:
+                raise ValueError("Git object reader failed")
+    if revision is None:
+        for path, initial in fingerprints.items():
+            if initial != fingerprint(path):
+                raise ValueError(f"source changed during source accounting: {path}")
+        head = git(repository, "rev-parse", "HEAD").decode().strip()
+        if before != worktree_state(repository) or commit != head:
+            raise ValueError(
+                f"repository changed during source accounting: {repository}"
+            )
+    return {
+        "name": spec["name"], "category": spec["category"],
+        "repository": str(repository), "commit": commit,
+        "snapshot": "working-tree" if revision is None else "commit",
+        "dirty": bool(before) if before is not None else None,
+        "worktree_status_sha256": (
+            hashlib.sha256(before).hexdigest() if before is not None else None
+        ),
+        "roots": roots, "exclude": excludes, "gitlinks": gitlinks,
+        "omitted": omitted, "files": files,
+    }
+
+
+def snapshot(spec, directory):
+    components = [component(item, directory) for item in spec["components"]]
+    seen = set()
+    totals = defaultdict(lambda: dict.fromkeys(METRICS, 0))
+    digest = hashlib.sha256()
+    for item in components:
+        for file in item["files"]:
+            identity = (item["repository"], file["path"])
+            if identity in seen:
+                raise ValueError(f"overlapping components double count {identity}")
+            seen.add(identity)
+            record = [item["name"], file["path"], file["sha256"]]
+            digest.update(
+                json.dumps(record, ensure_ascii=False).encode() + b"\n"
+            )
+            if file["source"]:
+                if not file["text"]:
+                    raise ValueError(f"source is not UTF-8 text: {identity}")
+                row = totals[item["category"]]
+                row["files"] += 1
+                for metric in METRICS[1:]:
+                    row[metric] += file[metric]
+    # Independent repositories can change while later components are read.
+    # Reject a mixed snapshot instead of treating old counts as current evidence.
+    for item in components:
+        if item["snapshot"] != "working-tree":
+            continue
+        repository = Path(item["repository"])
+        status = hashlib.sha256(worktree_state(repository)).hexdigest()
+        head = git(repository, "rev-parse", "HEAD").decode().strip()
+        if status != item["worktree_status_sha256"] or head != item["commit"]:
+            raise ValueError(f"repository changed between components: {repository}")
+        for file in item["files"]:
+            data = (repository / file["path"]).read_bytes()
+            if hashlib.sha256(data).hexdigest() != file["sha256"]:
+                raise ValueError(f"source changed between components: {file['path']}")
+    return {
+        "name": spec["name"],
+        "snapshot_sha256": digest.hexdigest(),
+        "source_totals_by_category": dict(totals),
+        "components": components,
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "manifest", type=Path,
+        help="Explicit snapshot/component scopes in JSON",
+    )
+    parser.add_argument(
+        "--output", required=True, type=Path,
+        help="Private output outside all measured repositories",
+    )
+    args = parser.parse_args()
+    manifest = args.manifest.resolve(strict=True)
+    spec = json.loads(manifest.read_text())
+    output = args.output.resolve()
+    for scope in spec["snapshots"]:
+        for item in scope["components"]:
+            repository = (manifest.parent / item["repository"]).resolve()
+            if output.is_relative_to(repository):
+                raise ValueError(
+                    "source-account output must stay outside measured repositories"
+                )
+    result = {
+        "schema": 1,
+        "scope": "Explicit repository scopes, not compiler reachability or feature equivalence.",
+        "line_definition": (
+            "Physical LF-delimited lines; final unterminated line counted. "
+            "Nonblank includes comments. Not semantic SLOC."
+        ),
+        "limits": [
+            "Source scopes and all external dependencies need separate review.",
+            "Gitlinks are disclosed, not recursively included; "
+            "list each independent repository as a component.",
+            "Working trees include tracked and nonignored untracked files, "
+            "exclude deleted files and never follow symbolic links.",
+            "No parity, performance or improvement claim follows from these counts.",
+        ],
+        "manifest_sha256": hashlib.sha256(manifest.read_bytes()).hexdigest(),
+        "snapshots": [
+            snapshot(item, manifest.parent) for item in spec["snapshots"]
+        ],
+    }
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n")
+    for item in result["snapshots"]:
+        print(
+            item["name"],
+            json.dumps(item["source_totals_by_category"], sort_keys=True),
+        )
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except (ValueError, KeyError, OSError, subprocess.CalledProcessError) as error:
+        print(f"source-account: {error}", file=sys.stderr)
+        sys.exit(1)

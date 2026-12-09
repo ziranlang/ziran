@@ -45,6 +45,23 @@ int css_text_property(const char *p, const char *v, Style *s) {
     }
     s->letter_spacing = n;
     s->flags |= STYLE_LETTER_SPACING;
+  } else if (!strcasecmp(p, "white-space")) {
+    if (!strcasecmp(v, "normal") || !strcasecmp(v, "initial")) {
+      s->white_space = WHITE_SPACE_NORMAL;
+    } else if (!strcasecmp(v, "nowrap")) {
+      s->white_space = WHITE_SPACE_NOWRAP;
+    } else {
+      return 0;
+    }
+  } else if (!strcasecmp(p, "text-overflow")) {
+    if (!strcasecmp(v, "clip") || !strcasecmp(v, "initial") ||
+        !strcasecmp(v, "unset")) {
+      s->text_overflow = TEXT_OVERFLOW_CLIP;
+    } else if (!strcasecmp(v, "ellipsis")) {
+      s->text_overflow = TEXT_OVERFLOW_ELLIPSIS;
+    } else {
+      return 0;
+    }
   } else if (!strcasecmp(p, "text-align")) {
     if (!strcmp(v, "left") || !strcmp(v, "start")) {
       s->text_align = 0;

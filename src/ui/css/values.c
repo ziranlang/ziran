@@ -465,6 +465,10 @@ static int inherit_property(const char *p, Style *style, const Style *parent) {
   } else if (!strcasecmp(p, "text-align")) {
     inherit_fields(style, from, STYLE_TEXT_ALIGN);
     style->text_align = from->text_align;
+  } else if (!strcasecmp(p, "white-space")) {
+    style->white_space = from->white_space;
+  } else if (!strcasecmp(p, "text-overflow")) {
+    style->text_overflow = from->text_overflow;
   } else {
     return 0;
   }
@@ -491,7 +495,9 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     return 1;
   }
 
-  if (!strcasecmp(v, "inherit") && inherit_property(p, style, parent)) {
+  if ((!strcasecmp(v, "inherit") ||
+       (!strcasecmp(v, "unset") && !strcasecmp(p, "white-space"))) &&
+      inherit_property(p, style, parent)) {
     return 1;
   }
   if (strcasecmp(p, "opacity") == 0) {

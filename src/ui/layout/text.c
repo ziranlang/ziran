@@ -169,6 +169,51 @@ static int line_height(const Style *style, TextFont font) {
   return layout_line_height(style, font.size, font.font, font.weight, font.italic);
 }
 
+/* Collapsing in place keeps inline run boundaries in the same coordinate space
+ * as the rendered text. The node's original value remains intact. */
+static void collapse_spaces(char *text, InlineRuns *runs) {
+  size_t written = 0, run = 0;
+  for (size_t at = 0; text[at]; at++) {
+    char c = text[at];
+    int space = c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f';
+    if (!space || (written && text[written - 1] != ' ')) {
+      text[written++] = space ? ' ' : c;
+    }
+    while (run < runs->count && runs->items[run].end == at + 1) {
+      runs->items[run++].end = written;
+    }
+  }
+  if (written && text[written - 1] == ' ') {
+    written--;
+  }
+  text[written] = 0;
+  for (size_t i = 0; i < runs->count; i++) {
+    if (runs->items[i].end > written) {
+      runs->items[i].end = written;
+    }
+  }
+}
+
+/* Find a fitting UTF-8 boundary without measuring every growing prefix. */
+static size_t fitting_end(TextLayout *layout, TextLine line, int width) {
+  size_t low = line.start, high = line.end;
+  while (low < high) {
+    size_t mid = low + (high - low + 1) / 2;
+    while (mid < line.end && ((unsigned char)layout->text[mid] & 0xc0) == 0x80) {
+      mid++;
+    }
+    if (text_layout_width(layout, line.start, mid) <= width) {
+      low = mid;
+    } else {
+      do {
+        mid--;
+      } while (mid > low && ((unsigned char)layout->text[mid] & 0xc0) == 0x80);
+      high = mid;
+    }
+  }
+  return low;
+}
+
 static void paint_run(Bundle *b, int x, int y, int height, const char *text,
                       size_t length, TextFont font, unsigned long color) {
   int inset =
@@ -197,24 +242,29 @@ int layout_node_text(Bundle *b, Node *node, int width, const LayoutBox *box) {
       break;
     }
   }
+  int multiline = style->white_space != WHITE_SPACE_NOWRAP;
+  if (!multiline) {
+    collapse_spaces(text, &runs);
+  }
   TextLayout layout;
   if (runs.count) {
-    text_layout_init_runs(&layout, text, width, font, runs.items, runs.count);
+    text_layout_init_runs(&layout, text, width, multiline, font, runs.items,
+                          runs.count);
   } else {
-    text_layout_init(&layout, text, width, 1, font);
+    text_layout_init(&layout, text, width, multiline, font);
   }
   int base_height = line_height(style, font);
   for (size_t i = 0; i < layout.count; i++) {
     TextLine line = layout.lines[i];
     int x = box->content_x, height = base_height;
-    if (style->text_align) {
-      int spare = width - text_layout_width(&layout, line.start, line.end);
-      x += style->text_align == 1 ? spare / 2 : spare;
-    }
-    if (!runs.count) {
-      paint_run(b, x, y, height, text + line.start, line.end - line.start, font,
-                box->color);
-    } else if (line.start < line.end) {
+    int ellipsis = style->text_overflow == TEXT_OVERFLOW_ELLIPSIS &&
+                   style->overflow_x != OVERFLOW_VISIBLE;
+    int text_width = (style->text_align || ellipsis)
+                         ? text_layout_width(&layout, line.start, line.end)
+                         : 0;
+    ellipsis = ellipsis && text_width > width;
+    /* Truncation changes paint, not the line box's original font metrics. */
+    if (runs.count && line.start < line.end) {
       size_t first = text_layout_run(&layout, line.start);
       size_t last = text_layout_run(&layout, line.end - 1);
       for (size_t j = first; j <= last; j++) {
@@ -223,6 +273,26 @@ int layout_node_text(Bundle *b, Node *node, int width, const LayoutBox *box) {
           height = next_height;
         }
       }
+    }
+    int marker_width = ellipsis ? text_font_width(font, "…") : 0;
+    if (ellipsis) {
+      line.end = fitting_end(&layout, line, width - marker_width);
+      text_width = text_layout_width(&layout, line.start, line.end);
+    }
+    if (style->text_align) {
+      int spare = width - text_width - marker_width;
+      if (ellipsis && spare < 0) {
+        spare = 0;
+      }
+      x += style->text_align == 1 ? spare / 2 : spare;
+    }
+    int marker_x = x + text_width;
+    if (!runs.count) {
+      paint_run(b, x, y, height, text + line.start, line.end - line.start, font,
+                box->color);
+    } else if (line.start < line.end) {
+      size_t first = text_layout_run(&layout, line.start);
+      size_t last = text_layout_run(&layout, line.end - 1);
       size_t start = line.start;
       for (size_t j = first; j <= last; j++) {
         const TextRun *run = &runs.items[j];
@@ -233,6 +303,9 @@ int layout_node_text(Bundle *b, Node *node, int width, const LayoutBox *box) {
         }
         start = end;
       }
+    }
+    if (ellipsis) {
+      paint_run(b, marker_x, y, height, "…", strlen("…"), font, box->color);
     }
     y += height;
   }

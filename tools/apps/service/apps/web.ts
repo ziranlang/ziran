@@ -15,6 +15,7 @@ import {
 
 export {
   appsServiceCall,
+  attachMountedApp,
   installBrowserApp,
   installedApps,
   refreshInstalledApps

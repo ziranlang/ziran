@@ -4,8 +4,22 @@ import { fileURLToPath } from "node:url";
 import { serviceNames, type ZxProgram } from "../../src/zx/format.ts";
 import { readCService } from "./c-service.ts";
 
+export function hasMountedService(program: ZxProgram): boolean {
+  const root = program.modules[program.root];
+  return (
+    program.view >= 0 &&
+    root.exports.some((item) =>
+      /^[A-Z][A-Za-z0-9]*Service$/.test(program.strings[item.name])
+    )
+  );
+}
+
 export function webServices(program: ZxProgram, directories: Record<string, string>) {
-  return serviceNames(program).flatMap((name) => {
+  const names = new Set(serviceNames(program));
+  if (hasMountedService(program)) {
+    names.add("apps");
+  }
+  return [...names].flatMap((name) => {
     if (name === "apps") {
       const file = fileURLToPath(
         new URL("../apps/service/apps/web.ts", import.meta.url)

@@ -19,12 +19,13 @@
 // verifies each artifact digest, so a call resolves the last verified
 // snapshot the way the native reader resolves the last atomically flipped
 // pointer. A service call validates the envelope and compares the metadata
-// with the request, runs the artifact in a child runtime without host
+// with the request. Portable installations run in a child runtime without host
 // capabilities except for an explicitly installed provider's one named
 // binding. The provider is trusted same-origin JavaScript and carries its
 // own digest and identity. An installed application cannot resolve other
-// installations. Broken revisions report unavailable.
+// installations. Live installations route to the mounted browser runtime.
 import { decode } from "../../zx/format.ts";
+import { LiveApps, liveUnavailable, type LiveTarget } from "./live-apps.ts";
 import { Runtime } from "./runtime.ts";
 
 const CACHE_NAME = "ziran-apps";
@@ -35,9 +36,11 @@ const POINTER_LIMIT = 4096;
 const MESSAGE_LIMIT = 1024 * 1024;
 const PROBE_LIMIT = 4096;
 const SEQUENCE_MAX = 2147483647;
+const DISCOVERY_LIMIT = 128;
 const textEncoder = new TextEncoder();
 const hexDigest = /^[0-9a-f]{64}$/;
 const serviceName = /^[a-z][a-z0-9-]{0,62}$/;
+const contractName = /^[a-z][a-z0-9.-]{0,126}$/;
 
 interface Provider {
   call(request: string): string | undefined;
@@ -56,6 +59,8 @@ interface Installation {
   sequence: number;
   digest: string;
   bytes: Uint8Array;
+  live?: true;
+  capabilities?: Record<string, number>;
   serviceDigest?: string;
   provider?: ProviderModule;
 }
@@ -74,7 +79,9 @@ export interface InstallRecord {
   sequence: number;
   artifact: string;
   sha256: string;
+  live?: true;
   service_sha256?: string;
+  capabilities?: Record<string, number>;
 }
 
 let installations = new Map<string, Installation>();
@@ -83,6 +90,9 @@ let depth = 0;
 let storeNoted = false;
 let refreshGeneration = 0;
 let prepareProviders = false;
+let mounted: { runtime: Runtime; digest: string; refresh: () => void } | undefined;
+let suspended = false;
+const liveApps = new LiveApps(liveMatches, verifyLiveTarget, boundedMessage);
 
 let channel: BroadcastChannel | undefined;
 if (typeof BroadcastChannel !== "undefined") {
@@ -161,19 +171,113 @@ function parsePointer(id: string, text: string): InstallRecord | undefined {
     object.artifact !== "artifact.zx" ||
     typeof sha256 !== "string" ||
     !hexDigest.test(sha256) ||
-    (service !== undefined && (typeof service !== "string" || !hexDigest.test(service)))
+    (service !== undefined &&
+      (typeof service !== "string" || !hexDigest.test(service))) ||
+    (object.live !== undefined && (object.live !== true || service !== undefined))
   ) {
     return undefined;
   }
   const record: InstallRecord = { id, api, sequence, artifact: "artifact.zx", sha256 };
+  if (object.live === true) {
+    record.live = true;
+  }
   if (typeof service === "string") {
     record.service_sha256 = service;
+  }
+  const capabilities = object.capabilities;
+  if (capabilities !== undefined) {
+    if (
+      capabilities === null ||
+      typeof capabilities !== "object" ||
+      Array.isArray(capabilities)
+    ) {
+      return undefined;
+    }
+    const versions = capabilities as Record<string, unknown>;
+    const names = Object.keys(versions).sort();
+    if (names.length > 32) {
+      return undefined;
+    }
+    record.capabilities = Object.create(null) as Record<string, number>;
+    for (const name of names) {
+      const version = positiveInteger(versions[name]);
+      if (version === undefined || !contractName.test(name)) {
+        return undefined;
+      }
+      record.capabilities[name] = version;
+    }
   }
   return record;
 }
 
 function childKey(installation: Installation): string {
   return `${installation.sequence}:${installation.digest}:${installation.api}:${installation.serviceDigest || ""}`;
+}
+
+function liveRevision(sequence: number, digest: string, api: number): string {
+  return `${sequence}:${digest}:${api}`;
+}
+
+function liveMatches(target: LiveTarget): boolean {
+  const installation = installations.get(target.id);
+  return (
+    installation?.live === true &&
+    installation.api === target.api &&
+    liveRevision(installation.sequence, installation.digest, installation.api) ===
+      target.revision &&
+    typeof target.contract === "string" &&
+    contractName.test(target.contract) &&
+    positiveInteger(target.version) !== undefined &&
+    installation.capabilities?.[target.contract] === target.version
+  );
+}
+
+/* The writer uses this same lock. Dispatch and receipt each use the live
+   pointer and its verified artifact, even before a snapshot refresh arrives. */
+async function verifyLiveTarget(
+  target: LiveTarget,
+  expires: number,
+  accept: () => void
+): Promise<void> {
+  const remaining = expires - Date.now();
+  if (remaining <= 0) {
+    return;
+  }
+  const signal = AbortSignal.timeout(remaining);
+  try {
+    await navigator.locks.request(
+      `${CACHE_NAME}:${target.id}`,
+      { mode: "shared", signal },
+      async () => {
+        const cache = await caches.open(CACHE_NAME);
+        const pointer = await readBytes(
+          await cache.match(storeKey(`${target.id}/current`)),
+          POINTER_LIMIT
+        );
+        const record =
+          pointer && parsePointer(target.id, new TextDecoder().decode(pointer));
+        if (
+          record?.live === true &&
+          record.api === target.api &&
+          liveRevision(record.sequence, record.sha256, record.api) ===
+            target.revision &&
+          record.capabilities?.[target.contract] === target.version &&
+          (await verifiedAsset(
+            cache,
+            storeKey(`${record.id}/revisions/${record.sequence}/artifact.zx`),
+            record.sha256
+          )) &&
+          expires > Date.now()
+        ) {
+          accept();
+        }
+      }
+    );
+  } catch (error) {
+    if (!signal.aborted) {
+      note(target.id, failure(error, "the live installation could not be verified"));
+    }
+  }
 }
 
 function dropChild(id: string) {
@@ -292,6 +396,7 @@ export async function refreshInstalledApps(): Promise<void> {
     for (const id of children.keys()) {
       dropChild(id);
     }
+    liveApps.unbind();
     return;
   }
   const cache = await caches.open(CACHE_NAME);
@@ -331,6 +436,8 @@ export async function refreshInstalledApps(): Promise<void> {
       sequence: metadata.sequence,
       digest: metadata.sha256,
       bytes,
+      live: metadata.live,
+      capabilities: metadata.capabilities,
       serviceDigest: metadata.service_sha256
     };
     if (metadata.service_sha256) {
@@ -366,16 +473,94 @@ export async function refreshInstalledApps(): Promise<void> {
   }
   for (const [id, child] of children) {
     const installation = resolved.get(id);
-    if (!installation || child.key !== childKey(installation)) {
+    if (!installation || installation.live || child.key !== childKey(installation)) {
       dropChild(id);
     }
   }
   installations = resolved;
+  bindMountedApp();
 }
 
 export async function activateInstalledApps(): Promise<void> {
   prepareProviders = true;
   await refreshInstalledApps();
+}
+
+/** Attach the real mounted ZX instance and the exact bytes used to decode it. */
+export async function attachMountedApp(
+  runtime: Runtime,
+  bytes: Uint8Array,
+  refresh: () => void
+): Promise<void> {
+  if (typeof caches === "undefined" || !navigator.locks || !isImage(bytes)) {
+    return;
+  }
+  addEventListener("pagehide", () => {
+    suspended = true;
+    liveApps.dispose();
+  });
+  addEventListener("pageshow", (event) => {
+    if (event.persisted) {
+      suspended = false;
+      void refreshInstalledApps();
+    }
+  });
+  const digest = await sha256Hex(bytes);
+  mounted = { runtime, digest, refresh };
+  bindMountedApp();
+}
+
+function bindMountedApp(): void {
+  if (!mounted || suspended) {
+    return;
+  }
+  const { runtime, digest, refresh } = mounted;
+  const entry = runtime.program.modules[runtime.program.root];
+  const strings = runtime.program.strings;
+  for (const installation of installations.values()) {
+    if (!installation.live || installation.digest !== digest) {
+      continue;
+    }
+    const name = serviceExportName(installation.id);
+    if (!entry.exports.some((item) => strings[item.name] === name)) {
+      continue;
+    }
+    const handler = runtime.export(strings[entry.id], name);
+    if (typeof handler !== "function") {
+      continue;
+    }
+    const call = (request: string) => {
+      depth++;
+      try {
+        const reply = handler(request);
+        if (request !== "api") {
+          refresh();
+        }
+        return boundedMessage(reply) ? reply : undefined;
+      } catch (error) {
+        note(installation.id, failure(error, "the live service failed"));
+        return undefined;
+      } finally {
+        depth--;
+      }
+    };
+    liveApps.bind(
+      installation.id,
+      liveRevision(installation.sequence, digest, installation.api),
+      () => {
+        const probe = call("api");
+        const identity = boundedMessage(probe, PROBE_LIMIT) && parseObject(probe);
+        return (
+          identity &&
+          identity.id === installation.id &&
+          identity.api === installation.api
+        );
+      },
+      call
+    );
+    return;
+  }
+  liveApps.unbind();
 }
 
 function decodeInstallBytes(base64: unknown, asset: string) {
@@ -448,11 +633,13 @@ export async function installBrowserApp(
       sequence,
       artifact: request.artifact,
       sha256: request.sha256,
-      service_sha256: request.service_sha256
+      live: request.live,
+      service_sha256: request.service_sha256,
+      capabilities: request.capabilities
     })
   );
   if (!record) {
-    throw Error("recorded digests must be lowercase 64-digit hex strings");
+    throw Error("invalid digest, live mode or capability metadata");
   }
   const bytes = decodeInstallBytes(base64, "artifact");
   if (!isImage(bytes)) {
@@ -619,6 +806,69 @@ export function appsServiceCall(request: string): string | undefined {
   if (!envelope) {
     return undefined;
   }
+  const version = positiveInteger(envelope.version);
+  if (envelope.mode === "poll") {
+    return liveApps.poll(envelope.invocation);
+  }
+  if (envelope.mode === "start") {
+    const { id, contract, request: inner, foreground } = envelope;
+    const api = positiveInteger(envelope.api);
+    if (
+      typeof id !== "string" ||
+      !validName(id) ||
+      api === undefined ||
+      typeof contract !== "string" ||
+      !contractName.test(contract) ||
+      version === undefined ||
+      typeof inner !== "string" ||
+      (foreground !== undefined && typeof foreground !== "boolean")
+    ) {
+      return liveUnavailable;
+    }
+    const installation = installations.get(id);
+    if (!installation) {
+      return liveUnavailable;
+    }
+    const target = {
+      id,
+      api,
+      revision: liveRevision(
+        installation.sequence,
+        installation.digest,
+        installation.api
+      ),
+      contract,
+      version
+    };
+    return liveMatches(target) ? liveApps.start(target, inner) : liveUnavailable;
+  }
+  if (envelope.mode !== undefined) {
+    return undefined;
+  }
+  const discover = envelope.discover;
+  if (discover !== undefined) {
+    if (
+      typeof discover !== "string" ||
+      !contractName.test(discover) ||
+      version === undefined
+    ) {
+      return undefined;
+    }
+    const matches: { id: string; api: number }[] = [];
+    for (const id of [...installations.keys()].sort()) {
+      const installation = installations.get(id);
+      if (
+        installation?.capabilities?.[discover] === version &&
+        (installation.live || loadChild(id, installation).service)
+      ) {
+        if (matches.length === DISCOVERY_LIMIT) {
+          return undefined;
+        }
+        matches.push({ id, api: installation.api });
+      }
+    }
+    return JSON.stringify(matches);
+  }
   const id = envelope.id,
     inner = envelope.request,
     api = positiveInteger(envelope.api);
@@ -634,11 +884,21 @@ export function appsServiceCall(request: string): string | undefined {
     return undefined;
   }
   const installation = installations.get(id);
-  if (!installation) {
+  if (!installation || installation.live) {
     return undefined;
   }
   if (installation.id !== id || installation.api !== api) {
     note(id, "installation metadata does not match the request");
+    return undefined;
+  }
+  const contract = envelope.contract;
+  if (
+    contract !== undefined &&
+    (typeof contract !== "string" ||
+      !contractName.test(contract) ||
+      version === undefined ||
+      installation.capabilities?.[contract] !== version)
+  ) {
     return undefined;
   }
   const child = loadChild(id, installation);
@@ -658,6 +918,7 @@ export function appsServiceCall(request: string): string | undefined {
 }
 
 export function disposeInstalledApps(): void {
+  liveApps.dispose();
   for (const id of children.keys()) {
     dropChild(id);
   }

@@ -30,6 +30,9 @@ outcome of that write once its snapshot is durable, overlapping edits stay
 blocked (identical retries share the handle) until `settle()` resolves the held
 write, stale bases get conflicts, and lost durable races report conflicts
 without destroying data. The guest view and scope mismatches stay unavailable.
+The installed runtime uses `PracticeServicePending()` to continue an accepted
+write and its upload while the Android window is hidden. It stops scheduling
+hidden work when both are complete.
 
 `android/manifest.xml` installs the ZxActivity launch entry (`singleTask`) and
 the exported `com.ziran.app.InstalledServiceProvider` (authority

@@ -227,6 +227,21 @@ JNIEXPORT jstring JNICALL Java_com_ziran_app_ZxActivity_nativeInstalledService(
   return (*env)->NewString(env, answer.heap->text, (jsize)answer.heap->length);
 }
 
+JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_nativeServicePending(
+    JNIEnv *env, jobject self, jstring id) {
+  jni = env;
+  if (!activity || !(*env)->IsSameObject(env, self, activity) || !id) {
+    return JNI_FALSE;
+  }
+  const char *name = (*env)->GetStringUTFChars(env, id, NULL);
+  if (!name) {
+    return JNI_FALSE;
+  }
+  int pending = zx_app_service_pending(&machine, name);
+  (*env)->ReleaseStringUTFChars(env, id, name);
+  return pending ? JNI_TRUE : JNI_FALSE;
+}
+
 JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_nativePointer(
     JNIEnv *env, jobject self, jint kind, jint x, jint y, jint modifiers, jint tool) {
   (void)self;

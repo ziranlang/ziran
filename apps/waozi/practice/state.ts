@@ -50,6 +50,7 @@ let selected = "",
   deferred: LinkEdit | undefined,
   pendingPoll: (() => LinkReceipt | undefined) | undefined,
   pendingChange: LinkEdit | undefined,
+  uploadPending = false,
   current: (() => boolean) | undefined,
   nextRefresh = 0;
 
@@ -72,6 +73,13 @@ function refresh(): boolean {
     return false;
   }
   return setSnapshot(session.provider.read());
+}
+
+function requestSync(): void {
+  if (active !== undefined) {
+    uploadPending = true;
+    active.request();
+  }
 }
 
 function sameChange(a: LinkEdit, b: LinkEdit): boolean {
@@ -138,8 +146,8 @@ function pumpEdit(): void {
   pendingChange = undefined;
   writeStatus.value = receipt.status;
   refresh();
-  if (receipt.status === "ok" && active !== undefined) {
-    active.request();
+  if (receipt.status === "ok") {
+    requestSync();
   }
 }
 
@@ -155,8 +163,8 @@ function pumpPoll(): boolean {
   pendingPoll = undefined;
   writeStatus.value = polled.status;
   refresh();
-  if (polled.status === "ok" && active !== undefined) {
-    active.request();
+  if (polled.status === "ok") {
+    requestSync();
   }
   return true;
 }
@@ -194,6 +202,7 @@ function stop(): void {
   deferred = undefined;
   pendingPoll = undefined;
   pendingChange = undefined;
+  uploadPending = false;
   current = undefined;
   activeAccount.value = undefined;
   setSnapshot({ status: "unavailable" });
@@ -266,9 +275,7 @@ function select(): boolean {
         pendingChange = change;
       } else if (receipt.status === "ok") {
         refresh();
-        if (active !== undefined) {
-          active.request();
-        }
+        requestSync();
       }
       return receipt;
     }
@@ -282,6 +289,10 @@ function select(): boolean {
     (failed) => {
       syncStatus.value = failed ? "failed" : "ok";
       if (!failed) {
+        if (uploadPending) {
+          const remaining = practice.store.uploads(1);
+          uploadPending = remaining.status !== "ok" || remaining.writes.length > 0;
+        }
         refresh();
       }
     },
@@ -308,6 +319,10 @@ const service = createLinkService("practice", () => {
 
 export function practiceService(request: string): string {
   return service(request);
+}
+
+export function practiceServicePending(): boolean {
+  return pendingPoll !== undefined || deferred !== undefined || uploadPending;
 }
 
 /** Apply one link edit through the active account's provider. */

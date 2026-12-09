@@ -124,9 +124,10 @@ static int valid_name(const char *name) {
 
 /* The exported service of an installed application is CamelCase(id)
    followed by "Service"; "dew" exports "DewService". */
-static char *service_export_name(const char *name) {
+static char *service_export_name(const char *name, const char *suffix) {
   size_t length = strlen(name);
-  char *out = malloc(length + sizeof("Service"));
+  size_t tail = strlen(suffix) + 1;
+  char *out = malloc(length + tail);
   if (!out) {
     zx_error("out of memory");
   }
@@ -144,7 +145,7 @@ static char *service_export_name(const char *name) {
     out[used++] = c;
     start = 0;
   }
-  memcpy(out + used, "Service", sizeof("Service"));
+  memcpy(out + used, suffix, tail);
   return out;
 }
 
@@ -271,7 +272,7 @@ ZxValue zx_app_export_service(ZxRuntime *runtime, const char *id, ZxValue reques
       request.heap->length > APPS_MESSAGE_LIMIT) {
     return zx_void();
   }
-  char *export_name = service_export_name(id);
+  char *export_name = service_export_name(id, "Service");
   ZxValue service = service_export(runtime, export_name);
   free(export_name);
   if (service.type != ZX_FUNCTION) {
@@ -281,6 +282,20 @@ ZxValue zx_app_export_service(ZxRuntime *runtime, const char *id, ZxValue reques
   return answer.type == ZX_STRING && answer.heap->length <= APPS_MESSAGE_LIMIT
              ? answer
              : zx_void();
+}
+
+int zx_app_service_pending(ZxRuntime *runtime, const char *id) {
+  if (!valid_name(id)) {
+    return 0;
+  }
+  char *export_name = service_export_name(id, "ServicePending");
+  ZxValue service = service_export(runtime, export_name);
+  free(export_name);
+  if (service.type != ZX_FUNCTION) {
+    return 0;
+  }
+  ZxValue answer = zx_call(runtime, service, NULL, 0);
+  return answer.type == ZX_BOOLEAN && zx_truth(answer);
 }
 
 static void drop_child(AppInstance *instance) {
@@ -805,7 +820,7 @@ static ZxRuntime *load_child(const char *name, const char *image, size_t length,
   zx_load(child, (const unsigned char *)image, length);
   apps_depth++;
   zx_initialize(child);
-  char *export_name = service_export_name(name);
+  char *export_name = service_export_name(name, "Service");
   ZxValue service = service_export(child, export_name);
   free(export_name);
   int usable = 0;
@@ -924,7 +939,7 @@ static ZxValue apps_invoke(ZxRuntime *r, const char *application, const char *re
   }
 
   ZxRuntime *child = instance->runtime;
-  char *export_name = service_export_name(application);
+  char *export_name = service_export_name(application, "Service");
   ZxValue service = service_export(child, export_name);
   free(export_name);
   if (service.type != ZX_FUNCTION) {

@@ -13,6 +13,9 @@ import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
 import android.text.Editable;
 import android.text.InputFilter;
 import android.text.InputType;
@@ -59,6 +62,7 @@ public final class ZxActivity extends ResultActivity {
     private native boolean nativeRange(int id, double value, int direction);
     private native boolean nativeAction(int id, int action);
     private native String nativeInstalledService(String id, String request);
+    private native boolean nativeServicePending(String id);
     private static ZxActivity installedActivity;
 
     static String dispatchInstalledService(String id, String request) {
@@ -68,7 +72,7 @@ public final class ZxActivity extends ResultActivity {
         }
         String reply = owner.nativeInstalledService(id, request);
         if (reply != null && !request.equals("api")) {
-            owner.requestFrame();
+            owner.view.wakeServiceFrames(id);
         }
         return reply;
     }
@@ -127,6 +131,7 @@ public final class ZxActivity extends ResultActivity {
         }
         if (started) {
             started = false;
+            view.cancelFrameCallback();
             nativeStop();
         }
         if (view != null)
@@ -576,11 +581,14 @@ public final class ZxActivity extends ResultActivity {
     }
 
     private final class SceneView extends View {
+        private static final int SERVICE_FRAME_INTERVAL_MS = 250;
         private final SceneFrame frame = new SceneFrame();
         private final SceneFrame.Renderer renderer =
             (canvas, fresh) -> nativeDraw(canvas, fresh);
+        private final Handler serviceFrames = new Handler(Looper.getMainLooper());
         private final Runnable frameCallback = this::dispatchFrame;
-        private boolean callbackPending;
+        private boolean attached, callbackPending;
+        private String serviceId;
 
         SceneView() {
             super(ZxActivity.this);
@@ -588,27 +596,50 @@ public final class ZxActivity extends ResultActivity {
         }
 
         private boolean canDispatchFrame() {
-            return started && isAttachedToWindow() && getWindowVisibility() == VISIBLE;
+            return started && attached && getWindowVisibility() == VISIBLE;
+        }
+
+        void wakeServiceFrames(String id) {
+            serviceId = id;
+            if (canDispatchFrame()) {
+                requestFrame();
+            } else {
+                scheduleFrameCallback();
+            }
+        }
+
+        private boolean hasServiceWork() {
+            return serviceId != null && nativeServicePending(serviceId);
         }
 
         void scheduleFrameCallback() {
-            if (!callbackPending && canDispatchFrame() && nativeFramesPending()) {
+            if (callbackPending || !started || !nativeFramesPending()) {
+                return;
+            }
+            if (canDispatchFrame()) {
                 callbackPending = true;
                 postOnAnimation(frameCallback);
+            } else if (hasServiceWork()) {
+                callbackPending =
+                    serviceFrames.postDelayed(frameCallback, SERVICE_FRAME_INTERVAL_MS);
             }
         }
 
         private void cancelFrameCallback() {
             removeCallbacks(frameCallback);
+            serviceFrames.removeCallbacks(frameCallback);
             callbackPending = false;
         }
 
         private void dispatchFrame() {
             callbackPending = false;
-            if (!canDispatchFrame())
+            long now = SystemClock.uptimeMillis();
+            boolean visible = canDispatchFrame();
+            if (!started || (!visible && !hasServiceWork())) {
                 return;
+            }
             // Frame handlers can poll services without changing the scene.
-            if (nativeFrame(android.os.SystemClock.uptimeMillis())) {
+            if (nativeFrame(now) && visible) {
                 syncEditor();
                 notifySceneChanged();
                 invalidate();
@@ -619,22 +650,27 @@ public final class ZxActivity extends ResultActivity {
         @Override
         protected void onAttachedToWindow() {
             super.onAttachedToWindow();
+            attached = true;
+            cancelFrameCallback();
             scheduleFrameCallback();
         }
 
         @Override
         protected void onDetachedFromWindow() {
+            attached = false;
             cancelFrameCallback();
             super.onDetachedFromWindow();
+            scheduleFrameCallback();
         }
 
         @Override
         protected void onWindowVisibilityChanged(int visibility) {
             super.onWindowVisibilityChanged(visibility);
-            if (visibility == VISIBLE)
-                scheduleFrameCallback();
-            else
-                cancelFrameCallback();
+            cancelFrameCallback();
+            if (visibility == VISIBLE && started) {
+                requestFrame();
+            }
+            scheduleFrameCallback();
         }
 
         private final AccessibilityNodeProvider provider =

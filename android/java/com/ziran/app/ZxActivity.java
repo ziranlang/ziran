@@ -507,7 +507,11 @@ public final class ZxActivity extends ResultActivity {
             configuredType = kind;
         }
         boolean readonly = input[8].equals("1") || input[8].equals("true");
-        editor.setKeyListener(readonly ? null : editorKeys);
+        KeyListener keys = readonly ? null : editorKeys;
+        // Changing the listener restarts the input method, even for the same listener.
+        if (editor.getKeyListener() != keys) {
+            editor.setKeyListener(keys);
+        }
         editor.setEnabled(!input[9].equals("1") && !input[9].equals("true"));
         int maximum = Integer.parseInt(input[10]);
         if (maximumLength != maximum) {

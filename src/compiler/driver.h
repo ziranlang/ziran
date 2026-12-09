@@ -24,6 +24,7 @@ void driver_services(Driver *, const char *, const char *, int);
 char *driver_web_services(Driver *);
 int driver_has_services(Driver *);
 int driver_has_natives(Driver *);
+void driver_native_services(Driver *, ZxValue names);
 void driver_natives(Driver *, const char *target, FILE *header, ZxValue initializers,
                     ZxValue packages, FILE *sources, int append_sources);
 void driver_inspect(Driver *);

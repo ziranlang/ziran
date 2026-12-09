@@ -119,23 +119,54 @@ static void push(Driver *d, ZxValue list, ZxValue value) {
   zx_method(d->runtime, list, zx_utf8(d->runtime, "push"), &value, 1);
 }
 
+static ZxValue descriptor_of(Driver *d, const char *name, char **manifest_path) {
+  char *directory = module_directory(d, name);
+  char *manifest = driver_path(d, directory, "native.json");
+  if (access(manifest, R_OK)) {
+    zx_error("native module %s has no descriptor: %s", name, manifest);
+  }
+  size_t length;
+  char *bytes = driver_read(d, manifest, &length);
+  ZxValue descriptor =
+      zx_json_parse(d->runtime, zx_utf8_bytes(d->runtime, bytes, length), 0);
+  if (descriptor.type != ZX_OBJECT) {
+    zx_error("invalid native descriptor: %s", manifest);
+  }
+  if (manifest_path) {
+    *manifest_path = manifest;
+  }
+  return descriptor;
+}
+
+/* Host services a native module calls, such as love.audio's "audio", are
+   linked like services bound in the image. */
+void driver_native_services(Driver *d, ZxValue names) {
+  ZxValue modules = module_names(d);
+  for (size_t i = 0; i < modules.heap->length; i++) {
+    char *name = text(d, modules.heap->items[i], "module name");
+    ZxValue list = get(d, descriptor_of(d, name, NULL), "services");
+    for (size_t k = 0; list.type == ZX_ARRAY && k < list.heap->length; k++) {
+      ZxValue service = list.heap->items[k];
+      text(d, service, "service");
+      int seen = 0;
+      for (size_t j = 0; j < names.heap->length && !seen; j++) {
+        seen = zx_lua_raw_equal(names.heap->items[j], service);
+      }
+      if (!seen) {
+        push(d, names, service);
+      }
+    }
+  }
+}
+
 void driver_natives(Driver *d, const char *target, FILE *header, ZxValue initializers,
                     ZxValue packages, FILE *sources, int append_sources) {
   ZxValue names = module_names(d);
   for (size_t i = 0; i < names.heap->length; i++) {
     char *name = text(d, names.heap->items[i], "module name");
     char *directory = module_directory(d, name);
-    char *manifest = driver_path(d, directory, "native.json");
-    if (access(manifest, R_OK)) {
-      zx_error("native module %s has no descriptor: %s", name, manifest);
-    }
-    size_t length;
-    char *bytes = driver_read(d, manifest, &length);
-    ZxValue descriptor =
-        zx_json_parse(d->runtime, zx_utf8_bytes(d->runtime, bytes, length), 0);
-    if (descriptor.type != ZX_OBJECT) {
-      zx_error("invalid native descriptor: %s", manifest);
-    }
+    char *manifest;
+    ZxValue descriptor = descriptor_of(d, name, &manifest);
     char *initializer = text(d, get(d, descriptor, "register"), "register");
     if (!c_identifier(initializer)) {
       zx_error("invalid native registration function in %s", manifest);

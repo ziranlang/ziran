@@ -259,6 +259,7 @@ static ZxValue service_names(Driver *d) {
       }
     }
   }
+  driver_native_services(d, names);
   return names;
 }
 

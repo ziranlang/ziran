@@ -1,15 +1,13 @@
 #include "styles.h"
+#include "ui/internal.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <stdint.h>
 
-static ZxValue evaluate(ZxRuntime *r, ZxValue value) {
-  return value.type == ZX_FUNCTION ? zx_call(r, value, NULL, 0) : value;
-}
-
 static ZxValue prop(ZxRuntime *r, ZxValue props, const char *name) {
-  return evaluate(r, zx_get(r, props, zx_utf8(r, name)));
+  (void)r;
+  return zx_ui_evaluate(zx_ui_get(props, name));
 }
 
 static void declaration(char **text, const char *name, const char *value) {
@@ -93,7 +91,7 @@ CssAttribute *zx_css_attributes(ZxRuntime *r, ZxValue props, size_t *count) {
       free(key);
       continue;
     }
-    ZxValue value = evaluate(r, props.heap->items[i]);
+    ZxValue value = zx_ui_evaluate(props.heap->items[i]);
     if (value.type != ZX_STRING && value.type != ZX_NUMBER &&
         value.type != ZX_BOOLEAN) {
       free(key);

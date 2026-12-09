@@ -1,4 +1,5 @@
 #include "internal.h"
+#include <stdint.h>
 #include <strings.h>
 
 static int has_class(const char *classes, const char *want) {
@@ -388,47 +389,59 @@ static int match_at(const CssNode *node, const Compound *c, int i, int *spec) {
   return 0;
 }
 
+/* Copy the next comma-separated selector, or return 0 when it does not fit. */
+static int next_part(const char **cursor, char part[CSS_MAX_SELECTOR]) {
+  const char *selector = *cursor, *start = selector;
+  int depth = 0, brackets = 0;
+  char quote = 0;
+  while (*selector && (*selector != ',' || depth || brackets || quote)) {
+    if (*selector == '\\' && selector[1]) {
+      selector += 2;
+      continue;
+    }
+    if (quote) {
+      if (*selector == quote) {
+        quote = 0;
+      }
+      selector++;
+      continue;
+    }
+    if (*selector == '\'' || *selector == '"') {
+      quote = *selector++;
+      continue;
+    }
+    if (*selector == '(') {
+      depth++;
+    } else if (*selector == ')') {
+      depth--;
+    }
+    if (*selector == '[') {
+      brackets++;
+    } else if (*selector == ']') {
+      brackets--;
+    }
+    selector++;
+  }
+  size_t length = (size_t)(selector - start);
+  if (*selector == ',') {
+    selector++;
+  }
+  *cursor = selector;
+  if (length >= CSS_MAX_SELECTOR) {
+    return 0;
+  }
+  memcpy(part, start, length);
+  part[length] = 0;
+  return 1;
+}
+
 int css_match(const char *selector, const CssNode *node, int *best_spec) {
   int matched = 0, best = 0;
   while (*selector) {
-    const char *start = selector;
-    int depth = 0, brackets = 0;
-    char quote = 0;
-    while (*selector && (*selector != ',' || depth || brackets || quote)) {
-      if (*selector == '\\' && selector[1]) {
-        selector += 2;
-        continue;
-      }
-      if (quote) {
-        if (*selector == quote) {
-          quote = 0;
-        }
-        selector++;
-        continue;
-      }
-      if (*selector == '\'' || *selector == '"') {
-        quote = *selector++;
-        continue;
-      }
-      if (*selector == '(') {
-        depth++;
-      } else if (*selector == ')') {
-        depth--;
-      }
-      if (*selector == '[') {
-        brackets++;
-      } else if (*selector == ']') {
-        brackets--;
-      }
-      selector++;
-    }
-    size_t length = (size_t)(selector - start);
     char part[CSS_MAX_SELECTOR];
-    if (length >= sizeof part) {
+    if (!next_part(&selector, part)) {
       return 0;
     }
-    memcpy(part, start, length);
-    part[length] = 0;
     Compound c[CSS_MAX_COMPOUND];
     int nc = 0, spec = 0;
     if (parse_selector(trim(part), c, &nc) && match_at(node, c, nc - 1, &spec)) {
@@ -437,12 +450,122 @@ int css_match(const char *selector, const CssNode *node, int *best_spec) {
         best = spec;
       }
     }
-    if (*selector == ',') {
-      selector++;
-    }
   }
   if (matched && best_spec) {
     *best_spec = best;
   }
   return matched;
+}
+
+static uint32_t name_hash(const char *text, size_t length, int fold) {
+  uint32_t hash = 2166136261u;
+  for (size_t i = 0; i < length; i++) {
+    unsigned char c = (unsigned char)text[i];
+    hash = (hash ^ (fold ? (unsigned char)tolower(c) : c)) * 16777619u;
+  }
+  return hash;
+}
+
+static uint64_t class_bit(const char *name, size_t length) {
+  return UINT64_C(1) << (name_hash(name, length, 0) % 64);
+}
+
+/* Record what the subject compound requires, following match_compound. Stop at
+ * the first unfamiliar token: requirements found before it remain necessary. */
+static void filter_compound(const char *q, CssFilterPart *part) {
+  memset(part, 0, sizeof *part);
+  part->pseudo = -1;
+  int pseudo = 0;
+  if (*q == '*') {
+    q++;
+  } else if (!delimiter(*q)) {
+    const char *start = q;
+    while (!delimiter(*q)) {
+      if ((unsigned char)*q >= 0x80) {
+        return;
+      }
+      q++;
+    }
+    part->has_tag = 1;
+    part->tag = name_hash(start, (size_t)(q - start), 1);
+  }
+  while (*q) {
+    if (q[0] == ':' && q[1] == ':') {
+      pseudo = 1;
+      q += strlen(q);
+      continue;
+    }
+    char type = *q++;
+    const char *start = q;
+    while (!delimiter(*q)) {
+      q++;
+    }
+    size_t n = (size_t)(q - start);
+    if (!n || (type != '.' && type != '#' && type != ':') || *q == '(' || *q == '[') {
+      return;
+    }
+    if (type == '.') {
+      if (n >= 96) {
+        return;
+      }
+      part->classes |= class_bit(start, n);
+    } else if (type == '#') {
+      part->has_id = 1;
+      part->id = name_hash(start, n, 0);
+    }
+  }
+  part->pseudo = (signed char)pseudo;
+}
+
+void css_filter(const char *selector, CssFilter *filter) {
+  memset(filter, 0, sizeof *filter);
+  while (*selector) {
+    char text[CSS_MAX_SELECTOR];
+    Compound c[CSS_MAX_COMPOUND];
+    int nc = 0;
+    if (!next_part(&selector, text) || filter->count == CSS_FILTER_PARTS) {
+      filter->count = -1;
+      return;
+    }
+    if (parse_selector(trim(text), c, &nc)) {
+      filter_compound(c[nc - 1].text, &filter->parts[filter->count++]);
+    }
+  }
+}
+
+void css_filter_node(const CssNode *node, CssNodeFilter *out) {
+  out->has_tag = node->tag != NULL;
+  out->tag = node->tag ? name_hash(node->tag, strlen(node->tag), 1) : 0;
+  out->id = node->id ? name_hash(node->id, strlen(node->id), 0) : 0;
+  out->has_id = node->id != NULL;
+  out->classes = 0;
+  out->pseudo = node->pseudo_element != NULL;
+  for (const char *s = node->classes; s && *s;) {
+    while (isspace((unsigned char)*s)) {
+      s++;
+    }
+    const char *start = s;
+    while (*s && !isspace((unsigned char)*s)) {
+      s++;
+    }
+    if (s > start) {
+      out->classes |= class_bit(start, (size_t)(s - start));
+    }
+  }
+}
+
+int css_filter_allows(const CssFilter *filter, const CssNodeFilter *node) {
+  if (filter->count < 0) {
+    return 1;
+  }
+  for (int i = 0; i < filter->count; i++) {
+    const CssFilterPart *part = &filter->parts[i];
+    if ((!part->has_tag || (node->has_tag && part->tag == node->tag)) &&
+        (!part->has_id || (node->has_id && part->id == node->id)) &&
+        (part->classes & node->classes) == part->classes &&
+        (part->pseudo < 0 || part->pseudo == node->pseudo)) {
+      return 1;
+    }
+  }
+  return 0;
 }

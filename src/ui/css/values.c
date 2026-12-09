@@ -58,11 +58,56 @@ typedef struct {
   char value[512];
 } Var;
 
+/* Every assignment is logged so nested scopes can restore their parent's
+ * variables in reverse order. */
+typedef struct {
+  int index;
+  int added;
+  char value[512];
+} VarChange;
+
 static Var vars[CSS_MAX_VARS];
 static int nvars;
+static VarChange *changes;
+static int nchanges, change_capacity;
 
 void css_variables_reset(void) {
   nvars = 0;
+  nchanges = 0;
+}
+
+int css_variables_mark(void) {
+  return nchanges;
+}
+
+void css_variables_rewind(int mark) {
+  while (nchanges > mark) {
+    const VarChange *change = &changes[--nchanges];
+    if (change->added) {
+      nvars = change->index;
+    } else {
+      memcpy(vars[change->index].value, change->value, sizeof change->value);
+    }
+  }
+}
+
+static void record_change(int index, int added) {
+  if (nchanges == change_capacity) {
+    int capacity = change_capacity ? change_capacity * 2 : 64;
+    VarChange *grown = realloc(changes, (size_t)capacity * sizeof *grown);
+    if (!grown) {
+      fputs("css: cannot allocate variable scopes\n", stderr);
+      exit(1);
+    }
+    changes = grown;
+    change_capacity = capacity;
+  }
+  VarChange *change = &changes[nchanges++];
+  change->index = index;
+  change->added = added;
+  if (!added) {
+    memcpy(change->value, vars[index].value, sizeof change->value);
+  }
 }
 
 void css_variable(const char *name, const char *value) {
@@ -78,7 +123,11 @@ void css_variable(const char *name, const char *value) {
       fputs("css: too many variables\n", stderr);
       exit(1);
     }
-    at = nvars++;
+    at = nvars;
+    record_change(at, 1);
+    nvars++;
+  } else {
+    record_change(at, 0);
   }
   snprintf(vars[at].name, sizeof vars[at].name, "%s", name);
   snprintf(vars[at].value, sizeof vars[at].value, "%s", value);

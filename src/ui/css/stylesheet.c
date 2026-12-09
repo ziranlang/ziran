@@ -27,11 +27,27 @@ typedef struct {
   int order;
   int has_custom_properties;
   char media[256];
+  CssFilter filter;
 } Rule;
+
+/* Custom properties inherited by the current depth-first ancestry. Each scope
+ * holds one node's exact selector inputs and the variable log position before
+ * its own declarations, so descendants and siblings reuse ancestor scopes. */
+typedef struct {
+  char *key;
+  size_t length, capacity;
+  int mark;
+} Scope;
+
+enum { CSS_MAX_DEPTH = 128 };
 
 static Rule *rules;
 static int nrules, rule_capacity;
 static int viewport_width = 1000, viewport_height = 760;
+static Scope scopes[CSS_MAX_DEPTH + 1];
+static int nscopes, root_mark = -1;
+static char *node_key;
+static size_t node_key_length, node_key_capacity;
 
 static void css_die(CP *p, const char *fmt, ...) {
   va_list ap;
@@ -284,6 +300,7 @@ static int add_rule(CP *p, const char *selector) {
   r->order = index;
   snprintf(r->media, sizeof r->media, "%s", p->media);
   copy_selector(p, r->selector, trim(buf));
+  css_filter(r->selector, &r->filter);
   return index;
 }
 
@@ -477,23 +494,29 @@ static void parse_block(CP *p, const char *selector) {
   }
 }
 
+static void rules_changed(void) {
+  css_cache_clear();
+  css_variables_reset();
+  nscopes = 0;
+  root_mark = -1;
+}
+
 void css_reset(void) {
   free(rules);
   rules = NULL;
   nrules = 0;
   rule_capacity = 0;
-  css_cache_clear();
-  css_variables_reset();
+  rules_changed();
 }
 
 void css_add_text(const char *text) {
-  css_cache_clear();
+  rules_changed();
   CP p = {.path = "embedded stylesheet", .s = text, .line = 1};
   parse_sheet(&p, 0);
 }
 
 void css_add_file(const char *path) {
-  css_cache_clear();
+  rules_changed();
   FILE *f = fopen(path, "rb");
   char *buf;
   CP p;
@@ -532,7 +555,7 @@ void css_viewport(int width, int height) {
   }
   viewport_width = width;
   viewport_height = height;
-  css_cache_clear();
+  rules_changed();
 }
 
 static int active_rule(const Rule *rule) {
@@ -576,11 +599,14 @@ typedef struct {
 
 static int matching(const CssNode *node, Match *matches, int custom_properties_only) {
   int nm = 0;
+  CssNodeFilter filter;
+  css_filter_node(node, &filter);
 
   for (int i = 0; i < nrules; i++) {
     int spec = 0;
     if ((custom_properties_only && !rules[i].has_custom_properties) ||
-        !active_rule(&rules[i]) || !css_match(rules[i].selector, node, &spec)) {
+        !css_filter_allows(&rules[i].filter, &filter) || !active_rule(&rules[i]) ||
+        !css_match(rules[i].selector, node, &spec)) {
       continue;
     }
     if (nm >= CSS_MAX_MATCH) {
@@ -605,13 +631,12 @@ static int matching(const CssNode *node, Match *matches, int custom_properties_o
   return nm;
 }
 
-static void node_variables(const CssNode *node) {
-  Match matches[CSS_MAX_MATCH];
-  /* Repeat selector matching across ancestors only for inherited custom properties. */
-  int count = matching(node, matches, 1);
+static void own_variables(const CssNode *node, const Match *matches, int count) {
   for (int important = 0; important <= 1; important++) {
     for (int i = 0; i < count; i++) {
-      variables(rules[matches[i].rule].decls, important);
+      if (rules[matches[i].rule].has_custom_properties) {
+        variables(rules[matches[i].rule].decls, important);
+      }
     }
     if (!node->pseudo_element) {
       variables(node->inline_style, important);
@@ -619,18 +644,108 @@ static void node_variables(const CssNode *node) {
   }
 }
 
-static void scoped_variables(const CssNode *node) {
-  const CssNode *path[128];
-  int count = 0;
-  while (node) {
-    if (count == 128) {
-      css_die(NULL, "CSS ancestry too deep");
+static void node_variables(const CssNode *node) {
+  Match matches[CSS_MAX_MATCH];
+  int count = matching(node, matches, 1);
+  own_variables(node, matches, count);
+}
+
+static void key_append(const void *data, size_t length) {
+  if (length > node_key_capacity - node_key_length) {
+    size_t capacity = node_key_capacity ? node_key_capacity : 1024;
+    while (length > capacity - node_key_length) {
+      capacity *= 2;
     }
-    path[count++] = node;
-    node = node->parent;
+    char *grown = realloc(node_key, capacity);
+    if (!grown) {
+      css_die(NULL, "cannot allocate CSS variable scope");
+    }
+    node_key = grown;
+    node_key_capacity = capacity;
   }
-  while (count) {
-    node_variables(path[--count]);
+  memcpy(node_key + node_key_length, data, length);
+  node_key_length += length;
+}
+
+static void key_text(const char *text) {
+  size_t length = text ? strlen(text) : SIZE_MAX;
+  key_append(&length, sizeof length);
+  if (text) {
+    key_append(text, length);
+  }
+}
+
+/* Everything selector matching and own variables read from one node. */
+static void build_node_key(const CssNode *node) {
+  node_key_length = 0;
+  key_append(&node->state, sizeof node->state);
+  key_text(node->tag);
+  key_text(node->id);
+  key_text(node->classes);
+  key_text(node->inline_style);
+  key_text(node->pseudo_element);
+  key_append(&node->attribute_count, sizeof node->attribute_count);
+  for (size_t i = 0; i < node->attribute_count; i++) {
+    key_text(node->attributes[i].name);
+    key_text(node->attributes[i].value);
+  }
+}
+
+static void root_scope(void) {
+  if (root_mark < 0) {
+    collect_vars();
+    root_mark = css_variables_mark();
+  }
+}
+
+static void leave_scopes(int depth) {
+  if (depth < nscopes) {
+    css_variables_rewind(scopes[depth].mark);
+    nscopes = depth;
+  }
+  if (!nscopes) {
+    css_variables_rewind(root_mark);
+  }
+}
+
+static void enter_scope(void) {
+  Scope *scope = &scopes[nscopes++];
+  if (node_key_length > scope->capacity) {
+    char *grown = realloc(scope->key, node_key_length);
+    if (!grown) {
+      css_die(NULL, "cannot allocate CSS variable scope");
+    }
+    scope->key = grown;
+    scope->capacity = node_key_length;
+  }
+  memcpy(scope->key, node_key, node_key_length);
+  scope->length = node_key_length;
+  scope->mark = css_variables_mark();
+}
+
+/* Make the variables those of path[0], with ancestors outermost last. */
+static void scoped_variables(const CssNode **path, int count, const Match *own,
+                             int own_count) {
+  root_scope();
+  int depth = 0;
+  while (depth < nscopes && depth < count) {
+    build_node_key(path[count - 1 - depth]);
+    if (scopes[depth].length != node_key_length ||
+        memcmp(scopes[depth].key, node_key, node_key_length)) {
+      break;
+    }
+    depth++;
+  }
+  leave_scopes(depth);
+  for (; depth < count; depth++) {
+    const CssNode *node = path[count - 1 - depth];
+    build_node_key(node);
+    enter_scope();
+    if (depth == count - 1) {
+      own_variables(node, own, own_count);
+    } else {
+      node_variables(node);
+    }
   }
 }
 
@@ -665,15 +780,26 @@ void css_compute(const CssNode *node, Style *style) {
   if (css_cache_get(node, style)) {
     return;
   }
-  collect_vars();
+  const CssNode *path[CSS_MAX_DEPTH + 1];
+  int depth = 0, limit = CSS_MAX_DEPTH;
+  CssNode origin;
+  const CssNode *ancestor = node;
   if (node->pseudo_element) {
-    CssNode origin = *node;
+    origin = *node;
     origin.pseudo_element = NULL;
-    scoped_variables(&origin);
-    node_variables(node);
-  } else {
-    scoped_variables(node);
+    path[depth++] = node;
+    ancestor = &origin;
+    limit++;
   }
+  for (; ancestor; ancestor = ancestor->parent) {
+    if (depth == limit) {
+      css_die(NULL, "CSS ancestry too deep");
+    }
+    path[depth++] = ancestor;
+  }
+  Match matches[CSS_MAX_MATCH];
+  int count = matching(node, matches, 0);
+  scoped_variables(path, depth, matches, count);
   memset(style, 0, sizeof *style);
   style->pointer_events = 2;
   const Style *parent = node->pseudo_element ? node->computed
@@ -687,8 +813,6 @@ void css_compute(const CssNode *node, Style *style) {
     style->letter_spacing = parent->letter_spacing;
     style->text_align = parent->text_align;
   }
-  Match matches[CSS_MAX_MATCH];
-  int count = matching(node, matches, 0);
   for (int important = 0; important <= 1; important++) {
     for (int i = 0; i < count; i++) {
       css_declarations(rules[matches[i].rule].decls, style,
@@ -707,7 +831,8 @@ void css_compute(const CssNode *node, Style *style) {
 }
 
 void css_apply_inline(const char *text, Style *style) {
-  collect_vars();
+  root_scope();
+  leave_scopes(0);
   for (int important = 0; important <= 1; important++) {
     variables(text, important);
   }

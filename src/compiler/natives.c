@@ -123,6 +123,19 @@ static char *module_directory(Driver *d, ZxValue lock, const char *name) {
     }
     free(search);
   }
+  if (d->app_root) {
+    char *local = realpath(d->app_root, NULL);
+    if (local) {
+      const char *leaf = strrchr(local, '/');
+      if (leaf && !strcmp(leaf + 1, name) &&
+          !access(driver_path(d, local, "native.json"), R_OK)) {
+        char *directory = source_text(&d->arena, local, strlen(local));
+        free(local);
+        return directory;
+      }
+      free(local);
+    }
+  }
   char *core = driver_path(d, driver_path(d, d->root, "src/zx"), name);
   if (!access(driver_path(d, core, "native.json"), R_OK)) {
     return core;

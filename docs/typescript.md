@@ -67,8 +67,9 @@ are available for reuse through the ZX image and the C embedding API.
 - `print`, `today`, `signal` from `ziran`.
 - Side-effect `.css` imports and default `.txt` imports. PNG, WebP and AVIF
   imports are image resources; Opus and WAV imports are sound resources for the
-  [audio module](../modules/audio/README.md). Resource contents are
-  embedded in the module image; deployed apps do not read source files.
+  [audio module](../modules/audio/README.md). Default `.bin` imports carry
+  opaque binary resources with MIME type `application/octet-stream`. Resource
+  contents are embedded in the module image; deployed apps do not read source files.
   Reusable translation lookup is in [modules/i18n](../modules/i18n/README.md).
 - `readData(namespace, key, initial)` and `writeData(namespace, key, value)`
   from `ziran`, for strings and signed 32-bit integers.
@@ -261,7 +262,8 @@ Click handlers may take no arguments or one `ClickEvent` from `ziran/ui`
 (`clientX`, `clientY`, `button`, `detail`, `shiftKey`, `ctrlKey`, `altKey`).
 Pointer coordinates use the same viewport as `bounds`; keyboard and accessibility
 activation have `detail: 0`. `onKeyDown` receives a `KeyEvent` with `key` and
-modifier flags. Return `true` to consume a key before normal control handling.
+modifier flags; `key` uses the DOM names, including `F1` to `F12`. Return
+`true` to consume a key before normal control handling.
 Android forwards hardware keys and touch modifiers through the same host;
 unconsumed text-editor keys retain the system editor behavior. These event
 objects are ordinary values created by the optional UI host.

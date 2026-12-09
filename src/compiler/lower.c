@@ -762,10 +762,10 @@ static void resource_import(Function *f, Node *n) {
     return;
   }
   int text = !strcmp(extension, ".txt"), css = !strcmp(extension, ".css"),
-      image = !strcmp(extension, ".png") || !strcmp(extension, ".webp") ||
-              !strcmp(extension, ".avif") || !strcmp(extension, ".opus") ||
-              !strcmp(extension, ".wav");
-  if (!text && !css && !image) {
+      resource = !strcmp(extension, ".png") || !strcmp(extension, ".webp") ||
+                 !strcmp(extension, ".avif") || !strcmp(extension, ".opus") ||
+                 !strcmp(extension, ".wav") || !strcmp(extension, ".bin");
+  if (!text && !css && !resource) {
     return;
   }
   SourceAsset *asset = f->frontend->assets;
@@ -776,9 +776,10 @@ static void resource_import(Function *f, Node *n) {
   }
   if (asset) {
     if (!css) {
-      write_symbol(
-          f, n->items->a->symbol,
-          image ? TEMP(f, RESOURCE, asset->index) : TEMP(f, STRING, asset->index), n);
+      write_symbol(f, n->items->a->symbol,
+                   resource ? TEMP(f, RESOURCE, asset->index)
+                            : TEMP(f, STRING, asset->index),
+                   n);
     }
     return;
   }
@@ -800,18 +801,18 @@ static void resource_import(Function *f, Node *n) {
     zx_error("cannot read resource");
   }
   uint32_t value;
-  if (image) {
+  if (resource) {
     ZxProgram *p = &f->frontend->runtime->program;
     uint32_t index = p->resource_count++;
     p->resources = resize(p->resources, p->resource_count, sizeof *p->resources);
+    const char *mime = !strcmp(extension, ".png")    ? "image/png"
+                       : !strcmp(extension, ".webp") ? "image/webp"
+                       : !strcmp(extension, ".avif") ? "image/avif"
+                       : !strcmp(extension, ".opus") ? "audio/ogg"
+                       : !strcmp(extension, ".wav")  ? "audio/wav"
+                                                     : "application/octet-stream";
     p->resources[index] =
-        (ZxResource){.mime = strdup(!strcmp(extension, ".png")    ? "image/png"
-                                    : !strcmp(extension, ".webp") ? "image/webp"
-                                    : !strcmp(extension, ".avif") ? "image/avif"
-                                    : !strcmp(extension, ".opus") ? "audio/ogg"
-                                                                  : "audio/wav"),
-                     .bytes = bytes,
-                     .length = size};
+        (ZxResource){.mime = strdup(mime), .bytes = bytes, .length = size};
     asset->index = index;
     value = TEMP(f, RESOURCE, index);
   } else {

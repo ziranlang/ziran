@@ -480,7 +480,7 @@ imports:
       int resource = ends(n->text, ".css") || ends(n->text, ".txt") ||
                      ends(n->text, ".png") || ends(n->text, ".webp") ||
                      ends(n->text, ".avif") || ends(n->text, ".opus") ||
-                     ends(n->text, ".wav");
+                     ends(n->text, ".wav") || ends(n->text, ".bin");
       char *target = resolve_path(f, m, n, n->text, !resource);
       n->a = source_node(&m->source, N_STRING, n->start);
       n->a->text = target;

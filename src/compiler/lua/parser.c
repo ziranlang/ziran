@@ -249,9 +249,14 @@ static SourceModule *require_module(Parser *p, const char *text, size_t start) {
         sprintf(base, "%s/%s", roots[i], relative);
         found = search(p, base);
       } else {
-        const char *leaf = strrchr(relative, '/');
-        sprintf(base, "%s/%s", roots[i], leaf ? leaf + 1 : relative);
-        found = search(p, base);
+        /* modules/crypto/sha256.ts for "crypto.sha256", or the module's own
+           entry such as modules/love/love.ts for "love". */
+        found = search(p, roots[i]);
+        if (!found) {
+          const char *leaf = strrchr(relative, '/');
+          sprintf(base, "%s/%s", roots[i], leaf ? leaf + 1 : relative);
+          found = search(p, base);
+        }
       }
     }
   }

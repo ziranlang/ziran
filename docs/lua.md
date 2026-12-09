@@ -46,7 +46,10 @@ Strings cross the boundary as text. A Lua string passed to a TypeScript
 function, or read by TypeScript from a table, becomes UTF-16 text. A
 TypeScript string used by Lua becomes UTF-8 bytes. TypeScript reads a Lua
 table as a record and as a zero-based sequence: index 0 is Lua key 1, and
-`length` is the sequence border. Lua sees TypeScript arrays one-based.
+`length` is the sequence border. Lua sees TypeScript arrays one-based. A Lua
+table passed to a TypeScript parameter typed as an array or a record arrives
+as a copy of that kind, so `sha.digestSha256({97, 98, 99})` works from Lua.
+`require("crypto.sha256")` finds `modules/crypto/sha256.ts`.
 
 Multiple results and varargs travel as value packs. Calls from TypeScript or
 C receive the first result.

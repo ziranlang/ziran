@@ -1,15 +1,27 @@
 # Diary
 
-The original Diary component of Breeze stores version 1 day records. This
-directory contains the record reader, writer, photo reader and day
-editor. The record reader takes decrypted records for one account and returns
-the days that contain authored text or a valid photo. Standalone Habits supplies
-the selected account, signed Mesh transport and pending-write storage. The day
-editor opens and edits the original Markdown. Preview renders formatted text
-and inline photo controls. Gallery lists the selected day's account photos
-and attachments. Inserting a photo places its Markdown on a line at the
-editor caret and saves it through the account outbox. Photos are released
-when the view closes or the active account changes.
+Diary opens and edits the original Breeze version 1 day records. The app
+selects its own Entity account and preferred node, then signs its own sync.
+On Android, restore the matching Entity account in Diary before opening an
+entry from Habits. The selected owner and node must match in both apps.
+
+`DiaryService` exports API 1 with the `xyz.waozi.habits.links` contract at
+version 1. Its read operation returns days containing authored text or a valid
+photo. Open brings up the same day editor used in the Diary window. Guests
+and mismatched scopes receive `unavailable`.
+
+Diary owns its replica, outbox, editor and photo handling. Preview renders
+Markdown and inline photo controls. Gallery lists the day's account photos
+and attachments. Inserting a photo puts its Markdown at the caret and saves
+through the account outbox. The editor releases photos on close or account
+change.
+
+## Development
+
+Run `./ziran run apps/waozi/diary/app.tsx` from the Tao root. Build the Android
+app with `sh apps/waozi/diary/android/build.sh build`. Run local source checks
+with `node_modules/.bin/tsc -p apps/waozi/diary/tsconfig.json` and
+`./ziran check apps/waozi/diary/app.tsx`.
 
 ## Attribution
 
@@ -94,7 +106,8 @@ export function diaryEntryText(document: string, day: number): string | undefine
 - `attachments.ts` - download and replica plans for original photo records.
 - `photo.ts` - scoped download, verification and display lifecycle.
 - `preview.ts` - the paginated Markdown and photo presentation.
-- `view.tsx` - the day editor used by Habits.
-
-Checks: `tsc -p apps/waozi/diary/tsconfig.json` and
-`./ziran check apps/waozi/diary/records.ts` from the Tao root.
+- `view.tsx` and `editor.tsx` - the day editor, preview and gallery.
+- `account.ts` - Diary's account-scoped replica and durable outbox.
+- `links.ts` - the Diary provider used by the editor and the link service.
+- `standalone.ts` and `app.tsx` - standalone account selection, signed sync,
+  window and service entrypoint.

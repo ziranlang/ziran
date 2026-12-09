@@ -25,7 +25,9 @@ let openPhoto: OpenPhoto | undefined;
 let listDayPhotos: ListDayPhotos | undefined;
 let pendingSave: (() => string) | undefined;
 let pendingText = "";
+let savedText = "";
 let closeAfterSave = false;
+let dayOpened = false;
 let photo: DiaryPhoto | undefined;
 let saved: DiaryPhotoReference[] = [];
 const date = signal(0),
@@ -103,25 +105,29 @@ function frameThumbnails(): boolean {
 }
 
 export function diaryPhotoFrame(): boolean {
+  const opened = dayOpened;
+  dayOpened = false;
   const galleryChanged = frameThumbnails();
   const photoChanged = (photo !== undefined && photo.frame()) || galleryChanged;
   if (pendingSave === undefined) {
-    return photoChanged;
+    return opened || photoChanged;
   }
   const result = pendingSave();
   if (result === "pending") {
-    return photoChanged;
+    return opened || photoChanged;
   }
-  const close = closeAfterSave && text.value === pendingText;
+  const completed = pendingText;
+  const close = closeAfterSave && text.value === completed;
   pendingSave = undefined;
   pendingText = "";
   saving.value = false;
   closeAfterSave = false;
-  applySaveResult(result, close);
+  applySaveResult(result, close, completed);
   return true;
 }
 
 export function closeDiaryDay() {
+  dayOpened = false;
   closePhoto();
   closeThumbnails();
   saveDay = undefined;
@@ -132,6 +138,7 @@ export function closeDiaryDay() {
   saving.value = false;
   closeAfterSave = false;
   saved = [];
+  savedText = "";
   references.value = [];
   galleryPage.value = 0;
   dayGallery.value = undefined;
@@ -152,9 +159,15 @@ export function openDiaryDay(
   show?: OpenPhoto,
   list?: ListDayPhotos
 ): boolean {
+  if (day === date.value) {
+    return day !== 0;
+  }
+  if (saving.value || (date.value !== 0 && text.value !== savedText)) {
+    return false;
+  }
   const entry =
     document === "" ? { text: "", photos: [] } : diaryDayEntry(document, day);
-  if (entry === undefined || saving.value) {
+  if (entry === undefined) {
     return false;
   }
   closePhoto();
@@ -169,11 +182,13 @@ export function openDiaryDay(
   saved = entry.photos;
   galleryPage.value = 0;
   dayGallery.value = undefined;
+  savedText = entry.text;
   text.value = entry.text;
   caret = entry.text.length;
   references.value = show === undefined ? [] : diaryPhotoReferences(entry.text, saved);
   problem.value = "";
   date.value = day;
+  dayOpened = true;
   return true;
 }
 
@@ -432,7 +447,10 @@ function DiaryPhotoRow(props: {
   );
 }
 
-function applySaveResult(result: string, close: boolean) {
+function applySaveResult(result: string, close: boolean, completed: string) {
+  if (result === "ok") {
+    savedText = completed;
+  }
   if (result === "ok" && close) {
     closeDiaryDay();
   } else {
@@ -447,7 +465,7 @@ function persist(close: boolean) {
   const source = text.value;
   const result = saveDay(source);
   if (typeof result === "string") {
-    applySaveResult(result, close);
+    applySaveResult(result, close, source);
   } else {
     pendingSave = result;
     pendingText = source;

@@ -24,13 +24,20 @@ type Message = Address &
   (
     | { kind: "locate"; target: LiveTarget }
     | { kind: "offer"; owner: string }
-    | { kind: "request"; owner: string; target: LiveTarget; request: string }
+    | {
+        kind: "request";
+        owner: string;
+        target: LiveTarget;
+        request: string;
+        foreground: boolean;
+      }
     | { kind: "reply"; owner: string; reply?: string }
   );
 
 interface Invocation extends Address {
   target: LiveTarget;
   request: string;
+  foreground: boolean;
   owner?: string;
   verifying?: boolean;
   reply?: string;
@@ -114,7 +121,7 @@ export class LiveApps {
     }
   }
 
-  start(target: LiveTarget, request: string): string {
+  start(target: LiveTarget, request: string, foreground: boolean): string {
     this.prune();
     if (this.invocations.size >= INVOCATION_LIMIT || !this.connect()) {
       return liveUnavailable;
@@ -122,7 +129,14 @@ export class LiveApps {
     const invocation = crypto.randomUUID();
     const expires = Date.now() + INVOCATION_MS;
     const timer = setTimeout(() => this.remove(invocation), INVOCATION_MS);
-    this.invocations.set(invocation, { invocation, expires, target, request, timer });
+    this.invocations.set(invocation, {
+      invocation,
+      expires,
+      target,
+      request,
+      foreground,
+      timer
+    });
     this.send({ kind: "locate", invocation, expires, target });
     return this.pending(invocation);
   }
@@ -204,7 +218,8 @@ export class LiveApps {
             expires,
             owner: message.owner,
             target: attempt.target,
-            request: attempt.request
+            request: attempt.request,
+            foreground: attempt.foreground
           });
           attempt.request = "";
         }
@@ -264,6 +279,15 @@ export class LiveApps {
     void this.verify(target, expires, () => {
       if (this.provider === provider && expires > Date.now()) {
         reply = provider.call(message.request);
+        if (message.foreground === true && reply !== undefined) {
+          try {
+            if (JSON.parse(reply)?.status === "ok") {
+              window.focus();
+            }
+          } catch {
+            // An opaque provider reply carries no request to change focus.
+          }
+        }
       }
     }).then(() => {
       if (this.provider === provider && expires > Date.now()) {

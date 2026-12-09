@@ -26,6 +26,7 @@
 #include "sha256.h"
 #include "json.h"
 
+#include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <stdarg.h>
@@ -39,14 +40,19 @@
 #if defined(__linux__) && !defined(__ANDROID__)
 #include <poll.h>
 #include <signal.h>
+#include <sys/socket.h>
+#include <sys/un.h>
 #include <sys/wait.h>
 #include <time.h>
 #endif
 
 #define APPS_IMAGE_LIMIT (16u * 1024u * 1024u)
 #define APPS_NAME_LIMIT 63
+#define APPS_CONTRACT_LIMIT 127
+#define APPS_DISCOVERY_LIMIT 128
 #define APPS_SEQUENCE_MAX 2147483647LL
 #define APPS_MESSAGE_LIMIT (1024u * 1024u)
+#define APPS_UI_LIMIT (64u * 1024u * 1024u)
 
 typedef struct AppInstance {
   struct AppInstance *next;
@@ -260,6 +266,23 @@ static ZxValue service_export(ZxRuntime *child, const char *export_name) {
   return zx_void();
 }
 
+ZxValue zx_app_export_service(ZxRuntime *runtime, const char *id, ZxValue request) {
+  if (!valid_name(id) || request.type != ZX_STRING ||
+      request.heap->length > APPS_MESSAGE_LIMIT) {
+    return zx_void();
+  }
+  char *export_name = service_export_name(id);
+  ZxValue service = service_export(runtime, export_name);
+  free(export_name);
+  if (service.type != ZX_FUNCTION) {
+    return zx_void();
+  }
+  ZxValue answer = zx_call(runtime, service, &request, 1);
+  return answer.type == ZX_STRING && answer.heap->length <= APPS_MESSAGE_LIMIT
+             ? answer
+             : zx_void();
+}
+
 static void drop_child(AppInstance *instance) {
   if (!instance->runtime) {
     return;
@@ -293,6 +316,50 @@ static long positive_integer(ZxValue value) {
   return (long)value.number;
 }
 
+static int valid_contract(ZxValue value) {
+  if (value.type != ZX_STRING || !value.heap->length ||
+      value.heap->length > APPS_CONTRACT_LIMIT || value.heap->text[0] < 'a' ||
+      value.heap->text[0] > 'z') {
+    return 0;
+  }
+  for (size_t i = 1; i < value.heap->length; i++) {
+    uint32_t c = value.heap->text[i];
+    if (!(c >= 'a' && c <= 'z') && !(c >= '0' && c <= '9') && c != '-' && c != '.') {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+static int advertises_contract(ZxRuntime *r, ZxValue metadata, ZxValue contract,
+                               long version) {
+  ZxValue capabilities = object_field(r, metadata, "capabilities");
+  return capabilities.type == ZX_OBJECT &&
+         positive_integer(zx_get(r, capabilities, contract)) == version;
+}
+
+static ZxValue read_metadata(ZxRuntime *r, const char *application,
+                             const char *revision, long sequence) {
+  char path[4600];
+  if (snprintf(path, sizeof path, "%s/install.json", revision) >= (int)sizeof path) {
+    return zx_void();
+  }
+  size_t length = 0;
+  char *data = read_whole_file(path, 4096, &length);
+  if (!data) {
+    return zx_void();
+  }
+  ZxValue metadata = parse_object(r, zx_utf8_bytes(r, data, length));
+  free(data);
+  if (metadata.type != ZX_OBJECT ||
+      !text_equals(object_field(r, metadata, "id"), application) ||
+      !text_equals(object_field(r, metadata, "artifact"), "artifact.zx") ||
+      positive_integer(object_field(r, metadata, "sequence")) != sequence) {
+    return zx_void();
+  }
+  return metadata;
+}
+
 #if defined(__linux__) && !defined(__ANDROID__)
 extern char **environ;
 
@@ -300,6 +367,250 @@ static int64_t monotonic_ms(void) {
   struct timespec time;
   clock_gettime(CLOCK_MONOTONIC, &time);
   return (int64_t)time.tv_sec * 1000 + time.tv_nsec / 1000000;
+}
+
+typedef struct LiveApp {
+  int listener;
+  char id[APPS_NAME_LIMIT + 1];
+  char revision[4096];
+  long sequence;
+} LiveApp;
+
+/* Abstract addresses leave no stale socket behind when a UI exits. The kernel
+   permits only one listener for the current registry revision. */
+static socklen_t live_address(const char *revision, struct sockaddr_un *address) {
+  char *path = realpath(revision, NULL);
+  if (!path) {
+    return 0;
+  }
+  char key[65];
+  zx_sha256_hex(path, strlen(path), key);
+  free(path);
+  memset(address, 0, sizeof *address);
+  address->sun_family = AF_UNIX;
+  int width = snprintf(address->sun_path + 1, sizeof address->sun_path - 1,
+                       "ziran-app-%lu-%s", (unsigned long)geteuid(), key);
+  return (socklen_t)(offsetof(struct sockaddr_un, sun_path) + 1 + (size_t)width);
+}
+
+static int local_peer(int fd, const char *revision) {
+  struct ucred peer;
+  socklen_t count = sizeof peer;
+  if (getsockopt(fd, SOL_SOCKET, SO_PEERCRED, &peer, &count) || count != sizeof peer ||
+      peer.uid != geteuid() || peer.pid <= 0) {
+    return 0;
+  }
+  if (!revision) {
+    return 1;
+  }
+  char path[4600], executable[64];
+  if (snprintf(path, sizeof path, "%s/ui", revision) >= (int)sizeof path ||
+      snprintf(executable, sizeof executable, "/proc/%ld/exe", (long)peer.pid) >=
+          (int)sizeof executable) {
+    return 0;
+  }
+  struct stat installed, running;
+  return !lstat(path, &installed) && S_ISREG(installed.st_mode) &&
+         !stat(executable, &running) && installed.st_dev == running.st_dev &&
+         installed.st_ino == running.st_ino;
+}
+
+static int socket_transfer(int fd, void *data, size_t size, int writing,
+                           int64_t deadline) {
+  unsigned char *bytes = data;
+  while (size && monotonic_ms() < deadline) {
+    ssize_t moved =
+        writing ? send(fd, bytes, size, MSG_NOSIGNAL) : recv(fd, bytes, size, 0);
+    if (moved > 0) {
+      bytes += moved;
+      size -= (size_t)moved;
+      continue;
+    }
+    if (!moved || (errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR)) {
+      return 0;
+    }
+    int timeout = (int)(deadline - monotonic_ms());
+    struct pollfd endpoint = {.fd = fd, .events = writing ? POLLOUT : POLLIN};
+    if (timeout <= 0 || poll(&endpoint, 1, timeout) <= 0) {
+      return 0;
+    }
+  }
+  return size == 0;
+}
+
+static int send_message(int fd, char *text, size_t length, int64_t deadline) {
+  unsigned char header[] = {(unsigned char)(length >> 24),
+                            (unsigned char)(length >> 16), (unsigned char)(length >> 8),
+                            (unsigned char)length};
+  return socket_transfer(fd, header, sizeof header, 1, deadline) &&
+         socket_transfer(fd, text, length, 1, deadline);
+}
+
+static char *receive_message(int fd, size_t *length, int64_t deadline) {
+  unsigned char header[4];
+  if (!socket_transfer(fd, header, sizeof header, 0, deadline)) {
+    return NULL;
+  }
+  *length = (size_t)header[0] << 24 | (size_t)header[1] << 16 | (size_t)header[2] << 8 |
+            header[3];
+  if (*length > APPS_MESSAGE_LIMIT) {
+    return NULL;
+  }
+  char *message = malloc(*length + 1);
+  if (!message || !socket_transfer(fd, message, *length, 0, deadline)) {
+    free(message);
+    return NULL;
+  }
+  message[*length] = 0;
+  return message;
+}
+
+static int identity_matches(ZxRuntime *r, ZxValue reply, const char *id, long api) {
+  if (reply.type != ZX_STRING || reply.heap->length > 4096) {
+    return 0;
+  }
+  ZxValue identity = parse_object(r, reply);
+  return identity.type == ZX_OBJECT &&
+         text_equals(object_field(r, identity, "id"), id) &&
+         positive_integer(object_field(r, identity, "api")) == api;
+}
+
+static ZxValue call_live(ZxRuntime *r, const char *revision, ZxValue request,
+                         int foreground) {
+  struct sockaddr_un address;
+  socklen_t width = live_address(revision, &address);
+  int fd = width ? socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC | SOCK_NONBLOCK, 0) : -1;
+  if (fd < 0) {
+    return zx_void();
+  }
+  ZxValue answer = zx_void();
+  if (!connect(fd, (struct sockaddr *)&address, width) && local_peer(fd, revision)) {
+    int64_t deadline = monotonic_ms() + 750;
+    size_t length = 0;
+    char action = foreground ? 1 : 0;
+    char *message = zx_to_utf8_bytes(r, request, &length);
+    if (length <= APPS_MESSAGE_LIMIT && socket_transfer(fd, &action, 1, 1, deadline) &&
+        send_message(fd, message, length, deadline)) {
+      char *reply = receive_message(fd, &length, deadline);
+      if (reply) {
+        answer = zx_utf8_bytes(r, reply, length);
+        free(reply);
+      }
+    }
+    free(message);
+  }
+  close(fd);
+  return answer;
+}
+
+static int verified_running_ui(ZxRuntime *r, ZxValue metadata) {
+  FILE *program = fopen("/proc/self/exe", "rb");
+  if (!program) {
+    return 0;
+  }
+  size_t length = 0;
+  char *image = read_file(program, APPS_UI_LIMIT, &length);
+  fclose(program);
+  if (!image) {
+    return 0;
+  }
+  char digest[65];
+  zx_sha256_hex(image, length, digest);
+  free(image);
+  return text_equals(object_field(r, metadata, "ui_sha256"), digest);
+}
+
+int zx_apps_listen(ZxRuntime *r) {
+  const char *id = getenv("ZIRAN_INSTALLED_APP"), *root = apps_root();
+  if (!id) {
+    return 1;
+  }
+  LiveApp live;
+  if (!valid_name(id) || !root ||
+      current_revision(root, id, live.revision, sizeof live.revision, &live.sequence) !=
+          1) {
+    return 0;
+  }
+  ZxValue metadata = read_metadata(r, id, live.revision, live.sequence);
+  long api = positive_integer(object_field(r, metadata, "api"));
+  if (!api || !verified_running_ui(r, metadata) ||
+      !identity_matches(r, zx_app_export_service(r, id, zx_utf8(r, "api")), id, api)) {
+    return 0;
+  }
+  struct sockaddr_un address;
+  socklen_t width = live_address(live.revision, &address);
+  live.listener =
+      width ? socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC | SOCK_NONBLOCK, 0) : -1;
+  if (live.listener < 0) {
+    return 0;
+  }
+  if (bind(live.listener, (struct sockaddr *)&address, width) ||
+      listen(live.listener, 8)) {
+    close(live.listener);
+    return 0;
+  }
+  LiveApp *owner = malloc(sizeof *owner);
+  if (!owner) {
+    close(live.listener);
+    return 0;
+  }
+  strcpy(live.id, id);
+  *owner = live;
+  r->live_app = owner;
+  return 1;
+}
+
+int zx_apps_listener(ZxRuntime *r) {
+  LiveApp *owner = r->live_app;
+  return owner ? owner->listener : -1;
+}
+
+int zx_apps_dispatch(ZxRuntime *r) {
+  LiveApp *owner = r->live_app;
+  if (!owner) {
+    return 0;
+  }
+  int fd = accept4(owner->listener, NULL, NULL, SOCK_CLOEXEC | SOCK_NONBLOCK);
+  if (fd < 0) {
+    return 0;
+  }
+  char current[4096];
+  long sequence = 0;
+  int change = 0;
+  const char *root = apps_root();
+  if (local_peer(fd, NULL) && root &&
+      current_revision(root, owner->id, current, sizeof current, &sequence) == 1 &&
+      sequence == owner->sequence && !strcmp(current, owner->revision)) {
+    int64_t deadline = monotonic_ms() + 80;
+    size_t length = 0;
+    char action = 0;
+    char *message =
+        socket_transfer(fd, &action, 1, 0, deadline) && (action == 0 || action == 1)
+            ? receive_message(fd, &length, deadline)
+            : NULL;
+    if (message) {
+      apps_depth++;
+      int mutation = length != 3 || memcmp(message, "api", 3) != 0;
+      ZxValue answer =
+          zx_app_export_service(r, owner->id, zx_utf8_bytes(r, message, length));
+      if (answer.type == ZX_STRING) {
+        char *text = zx_to_utf8_bytes(r, answer, &length);
+        if (length <= APPS_MESSAGE_LIMIT) {
+          send_message(fd, text, length, monotonic_ms() + 100);
+          change = mutation;
+        }
+        free(text);
+        if (action == 1 && change &&
+            text_equals(object_field(r, parse_object(r, answer), "status"), "ok")) {
+          change = 2;
+        }
+      }
+      apps_depth--;
+      free(message);
+    }
+  }
+  close(fd);
+  return change;
 }
 
 static char *process_reply(pid_t child, int pipe_fd, size_t *size) {
@@ -462,6 +773,21 @@ static ZxValue invoke_service(ZxRuntime *r, const char *name, const char *revisi
   }
   return result;
 }
+#else
+int zx_apps_listen(ZxRuntime *r) {
+  (void)r;
+  return 1;
+}
+
+int zx_apps_listener(ZxRuntime *r) {
+  (void)r;
+  return -1;
+}
+
+int zx_apps_dispatch(ZxRuntime *r) {
+  (void)r;
+  return 0;
+}
 #endif
 
 /* The child does not inherit the consumer's host capabilities. */
@@ -505,30 +831,19 @@ static ZxRuntime *load_child(const char *name, const char *image, size_t length,
 }
 
 static ZxValue apps_invoke(ZxRuntime *r, const char *application, const char *revision,
-                           long sequence, ZxValue request, long api) {
-  char metadata_path[4600], artifact[4600];
-  if (snprintf(metadata_path, sizeof metadata_path, "%s/install.json", revision) >=
-          (int)sizeof metadata_path ||
-      snprintf(artifact, sizeof artifact, "%s/artifact.zx", revision) >=
-          (int)sizeof artifact) {
-    return zx_void();
-  }
-  size_t length = 0;
-  char *data = read_whole_file(metadata_path, 4096, &length);
-  if (!data) {
-    apps_note(application, "cannot read install.json");
-    return zx_void();
-  }
-  ZxValue metadata = parse_object(r, zx_utf8_bytes(r, data, length));
-  free(data);
+                           ZxValue metadata, ZxValue request, long api,
+                           int foreground) {
   if (metadata.type != ZX_OBJECT ||
-      !text_equals(object_field(r, metadata, "id"), application) ||
-      !text_equals(object_field(r, metadata, "artifact"), "artifact.zx") ||
-      positive_integer(object_field(r, metadata, "sequence")) != sequence ||
       positive_integer(object_field(r, metadata, "api")) != api) {
     apps_note(application, "installation metadata does not match the request");
     return zx_void();
   }
+  char artifact[4600];
+  if (snprintf(artifact, sizeof artifact, "%s/artifact.zx", revision) >=
+      (int)sizeof artifact) {
+    return zx_void();
+  }
+  size_t length = 0;
   char *image = read_whole_file(artifact, APPS_IMAGE_LIMIT, &length);
   if (!image) {
     apps_note(application, "cannot read artifact.zx");
@@ -541,7 +856,28 @@ static ZxValue apps_invoke(ZxRuntime *r, const char *application, const char *re
     free(image);
     return zx_void();
   }
+  ZxValue ui_digest = object_field(r, metadata, "ui_sha256");
   ZxValue service_digest = object_field(r, metadata, "service_sha256");
+  if (ui_digest.type != ZX_VOID) {
+    int valid = length >= 8 && !memcmp(image, "ZX02", 4) &&
+                ui_digest.type == ZX_STRING && ui_digest.heap->length == 64 &&
+                service_digest.type == ZX_VOID;
+    free(image);
+#if defined(__linux__) && !defined(__ANDROID__)
+    if (valid) {
+      ZxValue probe = call_live(r, revision, zx_utf8(r, "api"), 0);
+      if (identity_matches(r, probe, application, api)) {
+        return text_equals(request, "api")
+                   ? probe
+                   : call_live(r, revision, request, foreground);
+      }
+    }
+#else
+    (void)valid;
+    (void)foreground;
+#endif
+    return zx_void();
+  }
   if (service_digest.type != ZX_VOID) {
     int portable_image = length >= 8 && !memcmp(image, "ZX02", 4);
     free(image);
@@ -604,6 +940,81 @@ static ZxValue apps_invoke(ZxRuntime *r, const char *application, const char *re
   return zx_string(r, reply.heap->text, reply.heap->length);
 }
 
+typedef struct AppMatch {
+  char name[APPS_NAME_LIMIT + 1];
+  long api;
+} AppMatch;
+
+static int compare_matches(const void *left, const void *right) {
+  return strcmp(((const AppMatch *)left)->name, ((const AppMatch *)right)->name);
+}
+
+static ZxValue discover_apps(ZxRuntime *r, ZxValue contract, long version) {
+  const char *root = apps_root();
+  if (!root || !valid_contract(contract) || !version) {
+    return zx_void();
+  }
+  AppMatch found[APPS_DISCOVERY_LIMIT];
+  size_t count = 0;
+  DIR *directory = opendir(root);
+  if (!directory && errno != ENOENT) {
+    return zx_void();
+  }
+  ZxValue probe = zx_utf8(r, "api");
+  while (directory) {
+    errno = 0;
+    struct dirent *item = readdir(directory);
+    if (!item) {
+      int error = errno;
+      closedir(directory);
+      if (error) {
+        return zx_void();
+      }
+      break;
+    }
+    char revision[4096];
+    long sequence = 0;
+    if (!valid_name(item->d_name) ||
+        current_revision(root, item->d_name, revision, sizeof revision, &sequence) !=
+            1) {
+      continue;
+    }
+    ZxValue metadata = read_metadata(r, item->d_name, revision, sequence);
+    if (metadata.type != ZX_OBJECT ||
+        !advertises_contract(r, metadata, contract, version)) {
+      continue;
+    }
+    long api = positive_integer(object_field(r, metadata, "api"));
+    if (!api) {
+      continue;
+    }
+    ZxValue reply = apps_invoke(r, item->d_name, revision, metadata, probe, api, 0);
+    if (reply.type != ZX_STRING || reply.heap->length > 4096) {
+      continue;
+    }
+    ZxValue identity = parse_object(r, reply);
+    if (identity.type != ZX_OBJECT ||
+        !text_equals(object_field(r, identity, "id"), item->d_name) ||
+        positive_integer(object_field(r, identity, "api")) != api) {
+      continue;
+    }
+    if (count == APPS_DISCOVERY_LIMIT) {
+      closedir(directory);
+      return zx_void();
+    }
+    strcpy(found[count].name, item->d_name);
+    found[count++].api = api;
+  }
+  qsort(found, count, sizeof *found, compare_matches);
+  ZxValue values[APPS_DISCOVERY_LIMIT];
+  ZxValue keys[] = {zx_utf8(r, "id"), zx_utf8(r, "api")};
+  for (size_t i = 0; i < count; i++) {
+    ZxValue fields[] = {zx_utf8(r, found[i].name), zx_number(found[i].api)};
+    values[i] = zx_object(r, keys, fields, 2);
+  }
+  return zx_json_stringify(r, zx_array(r, values, count));
+}
+
 ZxValue zx_apps_service(ZxRuntime *r, ZxValue name, ZxValue request) {
   if (apps_depth || getenv("ZIRAN_APP_SERVICE_PROCESS") || !text_equals(name, "apps") ||
       request.type != ZX_STRING || request.heap->length > APPS_MESSAGE_LIMIT) {
@@ -613,8 +1024,26 @@ ZxValue zx_apps_service(ZxRuntime *r, ZxValue name, ZxValue request) {
   if (envelope.type != ZX_OBJECT) {
     return zx_void();
   }
+  ZxValue discover = object_field(r, envelope, "discover");
+  ZxValue contract = object_field(r, envelope, "contract");
+  long version = positive_integer(object_field(r, envelope, "version"));
+  if (discover.type != ZX_VOID) {
+    return discover_apps(r, discover, version);
+  }
+  ZxValue mode = object_field(r, envelope, "mode");
+  int wrap = text_equals(mode, "start");
+  if (text_equals(mode, "poll")) {
+    return zx_utf8(r, "{\"state\":\"unavailable\"}");
+  }
+  if (mode.type != ZX_VOID && !wrap) {
+    return zx_void();
+  }
+  if (contract.type != ZX_VOID && (!version || !valid_contract(contract))) {
+    return zx_void();
+  }
   ZxValue id = object_field(r, envelope, "id");
   ZxValue inner = object_field(r, envelope, "request");
+  ZxValue foreground = object_field(r, envelope, "foreground");
   long api = positive_integer(object_field(r, envelope, "api"));
   if (id.type != ZX_STRING || id.heap->length > APPS_NAME_LIMIT ||
       inner.type != ZX_STRING || !api) {
@@ -632,14 +1061,36 @@ ZxValue zx_apps_service(ZxRuntime *r, ZxValue name, ZxValue request) {
     if (found < 0) {
       apps_note(application, "current pointer is not a revision");
     } else if (found > 0) {
-      result = apps_invoke(r, application, revision, sequence, inner, api);
+      ZxValue metadata = read_metadata(r, application, revision, sequence);
+      if (contract.type == ZX_VOID ||
+          (metadata.type == ZX_OBJECT &&
+           advertises_contract(r, metadata, contract, version))) {
+        result = apps_invoke(r, application, revision, metadata, inner, api,
+                             foreground.type == ZX_BOOLEAN && zx_truth(foreground));
+      }
     }
   }
   free(application);
-  return result;
+  if (!wrap) {
+    return result;
+  }
+  if (result.type != ZX_STRING) {
+    return zx_utf8(r, "{\"state\":\"unavailable\"}");
+  }
+  ZxValue keys[] = {zx_utf8(r, "state"), zx_utf8(r, "reply")};
+  ZxValue fields[] = {zx_utf8(r, "done"), result};
+  return zx_json_stringify(r, zx_object(r, keys, fields, 2));
 }
 
 void zx_apps_dispose(ZxRuntime *r) {
+#if defined(__linux__) && !defined(__ANDROID__)
+  LiveApp *live = r->live_app;
+  if (live) {
+    close(live->listener);
+    free(live);
+    r->live_app = NULL;
+  }
+#endif
   AppInstance *instance = (AppInstance *)r->apps_host;
   r->apps_host = NULL;
   while (instance) {

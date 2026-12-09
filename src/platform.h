@@ -19,6 +19,10 @@ enum {
 enum { PlatformShift = 1, PlatformControl = 2, PlatformAlt = 4 };
 
 int platform_open(const App *a);
+#ifndef __ANDROID__
+void platform_raise_window(void);
+void platform_poll_with(int descriptor);
+#endif
 int platform_apply(const App *a);
 void platform_redraw(const App *a);
 int platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym, char *text,

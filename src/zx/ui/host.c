@@ -145,8 +145,14 @@ void zx_ui_close(void) {
       zx_ui.reveal_focus = 0;
 }
 
+#ifndef __ANDROID__
 int zx_ui_run(ZxRuntime *r) {
+  if (!zx_apps_listen(r)) {
+    zx_error("could not activate the current installed application (already active or "
+             "invalid)");
+  }
   zx_ui_open(r);
+  platform_poll_with(zx_apps_listener(r));
   double next_frame = 0;
   for (;;) {
     int x = 0, y = 0;
@@ -156,6 +162,13 @@ int zx_ui_run(ZxRuntime *r) {
       timeout = (int)fmax(0, fmin(17, ceil(next_frame - zx_frame_clock())));
     }
     int event = platform_poll(timeout, &x, &y, &key, NULL, 0);
+    int service_change = zx_apps_dispatch(r);
+    if (service_change) {
+      zx_ui_update();
+    }
+    if (service_change == 2) {
+      platform_raise_window();
+    }
     if (event & PlatformQuit) {
       break;
     }
@@ -200,6 +213,8 @@ int zx_ui_run(ZxRuntime *r) {
       next_frame = now + 1000.0 / 60;
     }
   }
+  platform_poll_with(-1);
   zx_ui_close();
   return 0;
 }
+#endif

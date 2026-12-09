@@ -10,7 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
-#include <sys/select.h>
+#include <poll.h>
 
 #include "platform.h"
 #include "appearance.h"
@@ -847,6 +847,17 @@ static void modifiers(unsigned state) {
                   ((state & Mod1Mask) ? PlatformAlt : 0);
 }
 
+static int service_listener = -1;
+
+void platform_poll_with(int descriptor) {
+  service_listener = descriptor;
+}
+
+void platform_raise_window(void) {
+  XMapRaised(x11.d, x11.win);
+  XFlush(x11.d);
+}
+
 int platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym, char *text,
                   int textcap) {
   int fd = ConnectionNumber(x11.d);
@@ -983,14 +994,9 @@ int platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym, char *t
       return ev;
     }
 
-    fd_set fds;
-    struct timeval tv;
-
-    FD_ZERO(&fds);
-    FD_SET(fd, &fds);
-    tv.tv_sec = timeout_ms >= 0 ? timeout_ms / 1000 : 0;
-    tv.tv_usec = timeout_ms >= 0 ? (timeout_ms % 1000) * 1000 : 0;
-    if (select(fd + 1, &fds, NULL, NULL, timeout_ms < 0 ? NULL : &tv) <= 0) {
+    struct pollfd watch[] = {{.fd = fd, .events = POLLIN},
+                             {.fd = service_listener, .events = POLLIN}};
+    if (poll(watch, 2, timeout_ms) <= 0 || watch[1].revents) {
       return 0;
     }
   }

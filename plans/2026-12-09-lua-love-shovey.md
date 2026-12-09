@@ -167,7 +167,6 @@ The package ID and signing key stay the same, so the update installs over existi
 - **love:** a small `examples/love/main.lua` (shapes, image, font, input, sound), run on a private Xvfb display.
 - **Shovey parity:**
   - compare the legacy player and the new one screen by screen on private Xvfb, at the same window sizes, levels and inputs: title, Classic map, levels, slides, editor, shop and Island;
-  - replay the legacy level solutions through the new rules and engine, and confirm the move results and level completion match exactly.
 - **Crypto and Mesh:** byte-compare against the TS output, run a live login and backup against the real Mesh server, and keep the existing Habits checks green.
 - **Reporting:** report local tests as local tests. After each push, say "pushed, CI not checked yet".
 

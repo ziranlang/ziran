@@ -16,5 +16,6 @@ enum {
   COMPILER_UI_SVG = 4,
   COMPILER_UI_3D = 8
 };
+
 unsigned compiler_ui_features(const ZxProgram *);
 #endif

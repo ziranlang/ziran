@@ -226,8 +226,9 @@ char *driver_locked_host(Driver *d, ZxValue lock, const char *name, const char *
       selected = record;
     }
   }
-  return package ? verify_locked_host(d, package, selected, descriptor, kind, record_key)
-                 : NULL;
+  return package
+             ? verify_locked_host(d, package, selected, descriptor, kind, record_key)
+             : NULL;
 }
 
 static void c_service_sources(Driver *d, ZxValue c, const char *directory,

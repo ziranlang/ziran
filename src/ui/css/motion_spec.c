@@ -4,17 +4,34 @@
 #include <strings.h>
 
 typedef enum {
-  TRANSITION_PROPERTY, TRANSITION_DURATION, TRANSITION_DELAY, TRANSITION_EASE,
-  ANIMATION_NAME, ANIMATION_DURATION, ANIMATION_DELAY, ANIMATION_EASE,
-  ANIMATION_COUNT, ANIMATION_DIRECTION, ANIMATION_FILL, ANIMATION_STATE,
+  TRANSITION_PROPERTY,
+  TRANSITION_DURATION,
+  TRANSITION_DELAY,
+  TRANSITION_EASE,
+  ANIMATION_NAME,
+  ANIMATION_DURATION,
+  ANIMATION_DELAY,
+  ANIMATION_EASE,
+  ANIMATION_COUNT,
+  ANIMATION_DIRECTION,
+  ANIMATION_FILL,
+  ANIMATION_STATE,
   MOTION_FIELDS
 } MotionField;
 
 static const char *const names[MOTION_FIELDS] = {
-    "transition-property", "transition-duration", "transition-delay",
-    "transition-timing-function", "animation-name", "animation-duration",
-    "animation-delay", "animation-timing-function", "animation-iteration-count",
-    "animation-direction", "animation-fill-mode", "animation-play-state",
+    "transition-property",
+    "transition-duration",
+    "transition-delay",
+    "transition-timing-function",
+    "animation-name",
+    "animation-duration",
+    "animation-delay",
+    "animation-timing-function",
+    "animation-iteration-count",
+    "animation-direction",
+    "animation-fill-mode",
+    "animation-play-state",
 };
 
 typedef struct {
@@ -135,7 +152,8 @@ static int read_item(MotionField field, const char *text, MotionItem *item) {
     }
     char *end;
     item->value.number = ascii_strtod(text, &end);
-    return end != text && !*end && isfinite(item->value.number) && item->value.number >= 0;
+    return end != text && !*end && isfinite(item->value.number) &&
+           item->value.number >= 0;
   }
   case ANIMATION_DIRECTION:
     return option(text, direction_options, 4, &item->value.option);
@@ -163,7 +181,8 @@ static void release_list(MotionList *list) {
 static const MotionList *parse_list(MotionField field, const char *text,
                                     const char *scope) {
   for (MotionList *list = lists; list; list = list->next) {
-    if (list->field == field && !strcmp(list->source, text) && !strcmp(list->scope, scope)) {
+    if (list->field == field && !strcmp(list->source, text) &&
+        !strcmp(list->scope, scope)) {
       return list;
     }
   }
@@ -227,14 +246,18 @@ static const CssMotionSpec *intern(CssMotionSpec *candidate) {
 static int shorthand(int animation, const char *source, const char *scope,
                      CssMotionSpec *spec) {
   static const char *const defaults[MOTION_FIELDS] = {
-      "all", "0s", "0s", "ease", "none", "0s", "0s", "ease", "1", "normal", "none", "running",
+      "all", "0s",   "0s", "ease",   "none", "0s",
+      "0s",  "ease", "1",  "normal", "none", "running",
   };
   static const MotionField transition_order[] = {
-      TRANSITION_DURATION, TRANSITION_DELAY, TRANSITION_EASE, TRANSITION_PROPERTY,
+      TRANSITION_DURATION,
+      TRANSITION_DELAY,
+      TRANSITION_EASE,
+      TRANSITION_PROPERTY,
   };
   static const MotionField animation_order[] = {
-      ANIMATION_DURATION, ANIMATION_DELAY, ANIMATION_EASE, ANIMATION_COUNT,
-      ANIMATION_DIRECTION, ANIMATION_FILL, ANIMATION_STATE, ANIMATION_NAME,
+      ANIMATION_DURATION,  ANIMATION_DELAY, ANIMATION_EASE,  ANIMATION_COUNT,
+      ANIMATION_DIRECTION, ANIMATION_FILL,  ANIMATION_STATE, ANIMATION_NAME,
   };
   MotionField first = animation ? ANIMATION_NAME : TRANSITION_PROPERTY;
   MotionField last = animation ? MOTION_FIELDS : ANIMATION_NAME;
@@ -284,14 +307,16 @@ static int shorthand(int animation, const char *source, const char *scope,
     track = next;
   }
   for (MotionField field = first; field < last; field++) {
-    spec->fields[field] = parse_list(field, fields[field], field == ANIMATION_NAME ? scope : "");
+    spec->fields[field] =
+        parse_list(field, fields[field], field == ANIMATION_NAME ? scope : "");
   }
   return 1;
 }
 
 int css_motion_declaration(const char *name, const char *text, const char *scope,
                            const CssMotionSpec **current) {
-  int transition = !strcasecmp(name, "transition"), animation = !strcasecmp(name, "animation");
+  int transition = !strcasecmp(name, "transition"),
+      animation = !strcasecmp(name, "animation");
   MotionField field = 0;
   while (field < MOTION_FIELDS && strcasecmp(name, names[field])) {
     field++;
@@ -305,8 +330,12 @@ int css_motion_declaration(const char *name, const char *text, const char *scope
   }
   scope = scope ? scope : "";
   if (!strcasecmp(text, "initial") || !strcasecmp(text, "unset")) {
-    MotionField first = transition ? TRANSITION_PROPERTY : animation ? ANIMATION_NAME : field;
-    MotionField last = transition ? ANIMATION_NAME : animation ? MOTION_FIELDS : field + 1;
+    MotionField first = transition  ? TRANSITION_PROPERTY
+                        : animation ? ANIMATION_NAME
+                                    : field;
+    MotionField last = transition  ? ANIMATION_NAME
+                       : animation ? MOTION_FIELDS
+                                   : field + 1;
     for (MotionField i = first; i < last; i++) {
       spec.fields[i] = NULL;
     }
@@ -315,7 +344,8 @@ int css_motion_declaration(const char *name, const char *text, const char *scope
       return 1;
     }
   } else {
-    const MotionList *list = parse_list(field, text, field == ANIMATION_NAME ? scope : "");
+    const MotionList *list =
+        parse_list(field, text, field == ANIMATION_NAME ? scope : "");
     if (!list) {
       return 1;
     }
@@ -343,8 +373,10 @@ static const MotionItem *item(const CssMotionSpec *spec, MotionField field, size
   return list ? &list->items[i % list->count] : NULL;
 }
 
-int css_motion_transition(const CssMotionSpec *spec, unsigned property, CssTransition *out) {
-  if (!spec || (!spec->fields[TRANSITION_DURATION] && !spec->fields[TRANSITION_DELAY])) {
+int css_motion_transition(const CssMotionSpec *spec, unsigned property,
+                          CssTransition *out) {
+  if (!spec ||
+      (!spec->fields[TRANSITION_DURATION] && !spec->fields[TRANSITION_DELAY])) {
     return 0;
   }
   size_t index = 0;
@@ -386,7 +418,8 @@ CssAnimation css_motion_animation(const CssMotionSpec *spec, size_t i) {
       .name = item(spec, ANIMATION_NAME, i)->value.name,
       .scope = spec->fields[ANIMATION_NAME]->scope,
       .timing = {duration ? duration->value.number : 0, delay ? delay->value.number : 0,
-                 count ? count->value.number : 1, direction ? direction->value.option : 0,
+                 count ? count->value.number : 1,
+                 direction ? direction->value.option : 0,
                  fill ? fill->value.option : 0},
       .easing = ease ? ease->value.easing : css_ease,
       .paused = state && state->value.option,

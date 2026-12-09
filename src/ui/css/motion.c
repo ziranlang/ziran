@@ -51,14 +51,15 @@ int css_easing_read(const char *text, CssEasing *out) {
     CssEasing value;
   } keywords[] = {
       {"linear", {0}},
-      {"ease", {.kind = CSS_EASE_BEZIER, .x1 = 0.25f, .y1 = 0.1f, .x2 = 0.25f, .y2 = 1}},
+      {"ease",
+       {.kind = CSS_EASE_BEZIER, .x1 = 0.25f, .y1 = 0.1f, .x2 = 0.25f, .y2 = 1}},
       {"ease-in", {.kind = CSS_EASE_BEZIER, .x1 = 0.42f, .x2 = 1, .y2 = 1}},
       {"ease-out", {.kind = CSS_EASE_BEZIER, .x2 = 0.58f, .y2 = 1}},
       {"ease-in-out", {.kind = CSS_EASE_BEZIER, .x1 = 0.42f, .x2 = 0.58f, .y2 = 1}},
-      {"step-start", {.kind = CSS_EASE_STEPS, .steps = 1,
-                      .position = CSS_STEP_START}},
+      {"step-start", {.kind = CSS_EASE_STEPS, .steps = 1, .position = CSS_STEP_START}},
       {"step-end", {.kind = CSS_EASE_STEPS, .steps = 1}},
   };
+
   for (size_t i = 0; i < sizeof keywords / sizeof *keywords; i++) {
     if (!strcmp(text, keywords[i].name)) {
       *out = keywords[i].value;
@@ -74,12 +75,15 @@ int css_easing_read(const char *text, CssEasing *out) {
       }
       next++;
     }
-    if (*next || points[0] < 0 || points[0] > 1 || points[2] < 0 ||
-        points[2] > 1 || !isfinite((float)points[1]) || !isfinite((float)points[3])) {
+    if (*next || points[0] < 0 || points[0] > 1 || points[2] < 0 || points[2] > 1 ||
+        !isfinite((float)points[1]) || !isfinite((float)points[3])) {
       return 0;
     }
-    *out = (CssEasing){.kind = CSS_EASE_BEZIER, .x1 = points[0], .y1 = points[1],
-                       .x2 = points[2], .y2 = points[3]};
+    *out = (CssEasing){.kind = CSS_EASE_BEZIER,
+                       .x1 = points[0],
+                       .y1 = points[1],
+                       .x2 = points[2],
+                       .y2 = points[3]};
     return 1;
   }
   if (!strncmp(text, "steps(", 6)) {
@@ -114,8 +118,8 @@ int css_easing_read(const char *text, CssEasing *out) {
     if (strcmp(spaces(next), ")")) {
       return 0;
     }
-    *out = (CssEasing){.kind = CSS_EASE_STEPS, .steps = (unsigned)count,
-                       .position = position};
+    *out = (CssEasing){
+        .kind = CSS_EASE_STEPS, .steps = (unsigned)count, .position = position};
     return 1;
   }
   return 0;

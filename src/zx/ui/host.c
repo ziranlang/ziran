@@ -96,8 +96,8 @@ void zx_ui_open(ZxRuntime *r) {
 }
 
 int zx_ui_frames_pending(void) {
-  return zx_ui.bundle && (zx_ui_motion_pending() ||
-                          zx_frames_pending(&zx_ui.frames, zx_ui.bundle));
+  return zx_ui.bundle &&
+         (zx_ui_motion_pending() || zx_frames_pending(&zx_ui.frames, zx_ui.bundle));
 }
 
 int zx_ui_frame(double time) {

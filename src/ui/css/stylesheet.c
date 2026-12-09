@@ -25,6 +25,7 @@ typedef struct {
   char decls[CSS_MAX_DECLS];
   int decl_len;
   int order;
+  int has_custom_properties;
   char media[256];
 } Rule;
 
@@ -386,6 +387,20 @@ static void combine_selector(CP *p, const char *parent, const char *child, char 
 
 static void parse_block(CP *p, const char *selector);
 
+static int custom_property(const CssDeclaration *declaration) {
+  return declaration->name[0] == '-' && declaration->name[1] == '-';
+}
+
+static int has_custom_properties(const char *text) {
+  CssDeclaration declaration;
+  while (css_declaration(&text, &declaration)) {
+    if (custom_property(&declaration)) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
 static void parse_sheet(CP *p, int nested) {
   for (;;) {
     char sel[CSS_MAX_SELECTOR];
@@ -448,6 +463,7 @@ static void parse_block(CP *p, const char *selector) {
     if (kind == ';' || kind == '}') {
       append_decl(p, &rules[rule], chunk);
       if (kind == '}') {
+        rules[rule].has_custom_properties = has_custom_properties(rules[rule].decls);
         return;
       }
       continue;
@@ -533,7 +549,7 @@ static void variables(const char *text, int important) {
   }
   CssDeclaration decl;
   while (css_declaration(&text, &decl)) {
-    if (decl.important == important && decl.name[0] == '-' && decl.name[1] == '-') {
+    if (decl.important == important && custom_property(&decl)) {
       css_variable(decl.name, decl.value);
     }
   }
@@ -543,7 +559,8 @@ static void collect_vars(void) {
   css_variables_reset();
   for (int important = 0; important <= 1; important++) {
     for (int i = 0; i < nrules; i++) {
-      if (!active_rule(&rules[i]) || strcmp(trim(rules[i].selector), ":root")) {
+      if (!rules[i].has_custom_properties || strcmp(rules[i].selector, ":root") ||
+          !active_rule(&rules[i])) {
         continue;
       }
       variables(rules[i].decls, important);
@@ -557,12 +574,13 @@ typedef struct {
   int order;
 } Match;
 
-static int matching(const CssNode *node, Match *matches) {
+static int matching(const CssNode *node, Match *matches, int custom_properties_only) {
   int nm = 0;
 
   for (int i = 0; i < nrules; i++) {
     int spec = 0;
-    if (!active_rule(&rules[i]) || !css_match(rules[i].selector, node, &spec)) {
+    if ((custom_properties_only && !rules[i].has_custom_properties) ||
+        !active_rule(&rules[i]) || !css_match(rules[i].selector, node, &spec)) {
       continue;
     }
     if (nm >= CSS_MAX_MATCH) {
@@ -589,7 +607,8 @@ static int matching(const CssNode *node, Match *matches) {
 
 static void node_variables(const CssNode *node) {
   Match matches[CSS_MAX_MATCH];
-  int count = matching(node, matches);
+  /* Repeat selector matching across ancestors only for inherited custom properties. */
+  int count = matching(node, matches, 1);
   for (int important = 0; important <= 1; important++) {
     for (int i = 0; i < count; i++) {
       variables(rules[matches[i].rule].decls, important);
@@ -669,7 +688,7 @@ void css_compute(const CssNode *node, Style *style) {
     style->text_align = parent->text_align;
   }
   Match matches[CSS_MAX_MATCH];
-  int count = matching(node, matches);
+  int count = matching(node, matches, 0);
   for (int important = 0; important <= 1; important++) {
     for (int i = 0; i < count; i++) {
       css_declarations(rules[matches[i].rule].decls, style,

@@ -174,3 +174,7 @@
 	path = apps/waozi/werkzeug
 	url = https://git.waozi.xyz/waozi-apps/werkzeug.git
 	branch = master
+[submodule "modules/private-storage"]
+	path = modules/private-storage
+	url = https://git.waozi.xyz/ziran/private-storage.git
+	branch = master

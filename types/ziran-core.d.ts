@@ -45,6 +45,8 @@ declare module "ziran" {
 declare module "ziran/host" {
   /** Bind an optional host service. The name must be a string literal. */
   export function service(name: string): (request: string) => string | undefined;
+  /** Bind a provider that accepts ZX values. The name must be a string literal. */
+  export function valueService(name: string): (request: unknown) => unknown;
 }
 declare module "ziran/ui" {
   export { signal, Signal } from "ziran";

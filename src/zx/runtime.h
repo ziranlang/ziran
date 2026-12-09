@@ -187,6 +187,7 @@ struct ZxRuntime {
   ZxValue (*bounds)(ZxRuntime *, const char *);
   void (*focus)(ZxRuntime *, const char *, int caret, int has_caret);
   ZxValue (*call_service)(ZxRuntime *, ZxValue name, ZxValue request);
+  ZxValue (*call_value_service)(ZxRuntime *, ZxValue name, ZxValue request);
   void (*close_services)(ZxRuntime *);
   void *service_host;
   void *apps_host;
@@ -225,6 +226,7 @@ ZxValue zx_cell(ZxRuntime *, ZxValue);
 ZxValue zx_closure(ZxRuntime *, uint32_t, const ZxValue *, size_t);
 ZxValue zx_builtin(ZxRuntime *, unsigned);
 ZxValue zx_service(ZxRuntime *, ZxValue name);
+ZxValue zx_value_service(ZxRuntime *, ZxValue name);
 void zx_register_native(ZxRuntime *, const char *name, ZxNative function);
 ZxValue zx_native(ZxRuntime *, ZxValue name);
 ZxValue zx_native_closure(ZxRuntime *, ZxNative function, const ZxValue *captures,

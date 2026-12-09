@@ -15,6 +15,7 @@ export class Runtime {
   resources: any[] = [];
   root: any;
   callService?: (name: string, request: string) => string | undefined;
+  callValueService?: (name: string, request: unknown) => unknown;
   image?: (id: number) => ImageBitmap | undefined;
   viewport?: () => { width: number; height: number };
   bounds?: (
@@ -37,6 +38,7 @@ export class Runtime {
       readData?: Runtime["readData"];
       writeData?: Runtime["writeData"];
       callService?: Runtime["callService"];
+      callValueService?: Runtime["callValueService"];
       image?: Runtime["image"];
     } = {}
   ) {
@@ -53,6 +55,7 @@ export class Runtime {
       }
     }
     this.callService = host.callService;
+    this.callValueService = host.callValueService;
     this.image = host.image;
     this.globals = program.modules.map((m) => Array(m.slots));
     this.depth = 0;
@@ -418,12 +421,19 @@ export class Runtime {
             break;
           case OP.NATIVE:
             throw Error("native C modules are not available in the browser yet");
+          case OP.VALUE_SERVICE:
           case OP.SERVICE: {
             const name = this.program.strings[a[2]];
             if (typeof name !== "string" || !/^[a-z][a-z0-9-]{0,62}$/.test(name)) {
               throw Error("invalid service reference");
             }
             write(a[1], (...args) => {
+              if (op === OP.VALUE_SERVICE) {
+                if (args.length !== 1) {
+                  throw Error("value service requires one request");
+                }
+                return this.callValueService?.(name, args[0]);
+              }
               if (args.length !== 1 || typeof args[0] !== "string") {
                 throw Error("service requires one string request");
               }

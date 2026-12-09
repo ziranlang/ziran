@@ -12,7 +12,8 @@ int driver_has_services(Driver *d) {
   ZxProgram *p = &d->runtime->program;
   for (uint32_t i = 0; i < p->function_count; i++) {
     for (uint32_t j = 0; j < p->functions[i].length; j++) {
-      if (p->functions[i].code[j].op == ZX_OP_SERVICE) {
+      uint32_t operation = p->functions[i].code[j].op;
+      if (operation == ZX_OP_SERVICE || operation == ZX_OP_VALUE_SERVICE) {
         return 1;
       }
     }
@@ -242,7 +243,7 @@ static ZxValue service_names(Driver *d) {
   for (uint32_t i = 0; i < p->function_count; i++) {
     for (uint32_t j = 0; j < p->functions[i].length; j++) {
       ZxInstruction *op = &p->functions[i].code[j];
-      if (op->op != ZX_OP_SERVICE) {
+      if (op->op != ZX_OP_SERVICE && op->op != ZX_OP_VALUE_SERVICE) {
         continue;
       }
       ZxValue name = p->strings[op->args[1]];

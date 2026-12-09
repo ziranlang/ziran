@@ -85,7 +85,7 @@ export function buildWeb(program, output, directories) {
         })
         .join(",")}]);\n` +
       `addEventListener('pagehide',(e)=>{if(!e.persisted){for(const s of services.values())s.dispose();}});\n` +
-      `const response=await fetch('./app.zx');\nif(!response.ok)throw Error('Cannot load ZX image: '+response.status);\nconst bytes=new Uint8Array(await response.arrayBuffer());\nconst runtime=new Runtime(decode(bytes),{callService:(name,request)=>services.get(name)?.call(request),image:(id)=>services.get('graphics')?.image?.(id)});\nruntime.start();\n${program.view >= 0 ? `${hasLiveProvider ? "const view=" : ""}mount(runtime);` : ""}\n` +
+      `const response=await fetch('./app.zx');\nif(!response.ok)throw Error('Cannot load ZX image: '+response.status);\nconst bytes=new Uint8Array(await response.arrayBuffer());\nconst runtime=new Runtime(decode(bytes),{callService:(name,request)=>services.get(name)?.call?.(request),callValueService:(name,request)=>services.get(name)?.callValue?.(request,runtime),image:(id)=>services.get('graphics')?.image?.(id)});\nruntime.start();\n${program.view >= 0 ? `${hasLiveProvider ? "const view=" : ""}mount(runtime);` : ""}\n` +
       (hasLiveProvider ? `await attachMountedApp(runtime,bytes,view);\n` : "")
   );
   fs.writeFileSync(

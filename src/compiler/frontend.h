@@ -4,6 +4,7 @@
 
 /* Frontend-only builtin numbers for host bindings lowered to instructions. */
 #define ZX_BUILTIN_NATIVE_BINDING (ZX_BUILTIN_COUNT + 1)
+#define ZX_BUILTIN_VALUE_SERVICE_BINDING (ZX_BUILTIN_COUNT + 2)
 
 uint32_t frontend_string(Frontend *, const char *, size_t);
 uint32_t frontend_units(Frontend *, const uint16_t *, size_t);

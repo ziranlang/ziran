@@ -10,6 +10,8 @@ void zx_ui_click(int x, int y);
 void zx_ui_context_menu(int x, int y);
 int zx_ui_pointer_down(int x, int y, const char *type);
 void zx_ui_press(int x, int y, const char *type);
+void zx_ui_middle_press(int x, int y);
+void zx_ui_middle_release(int x, int y);
 void zx_ui_pointer_move(int x, int y);
 void zx_ui_pointer_up(int x, int y, int cancelled);
 void zx_ui_pointer_leave(void);

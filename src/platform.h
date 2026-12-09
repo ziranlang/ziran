@@ -15,6 +15,8 @@ enum {
   PlatformResize = 256,
   PlatformLeave = 512,
   PlatformSecondary = 1024,
+  PlatformMiddlePress = 2048,
+  PlatformMiddleRelease = 4096,
 };
 
 enum { PlatformShift = 1, PlatformControl = 2, PlatformAlt = 4 };

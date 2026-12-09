@@ -41,6 +41,7 @@ typedef struct {
   UiPointer pointer;
   UiScroll scrolling;
   const char *pointer_type;
+  int pointer_button;
 
   int scroll_y, scroll_max, viewport_w, viewport_h, reveal_focus;
   char *document_id;

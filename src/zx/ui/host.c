@@ -211,6 +211,12 @@ int zx_ui_run(ZxRuntime *r) {
     if (event & PlatformClick) {
       zx_ui_press(x, y, "mouse");
     }
+    if (event & PlatformMiddlePress) {
+      zx_ui_middle_press(x, y);
+    }
+    if (event & PlatformMiddleRelease) {
+      zx_ui_middle_release(x, y);
+    }
     if (event & PlatformSecondary) {
       zx_ui_context_menu(x, y);
     }

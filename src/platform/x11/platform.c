@@ -1082,7 +1082,8 @@ int platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym, char *t
           }
           return ev | PlatformScroll;
         }
-        if (e.xbutton.button != Button1 && e.xbutton.button != Button3) {
+        if (e.xbutton.button != Button1 && e.xbutton.button != Button2 &&
+            e.xbutton.button != Button3) {
           continue;
         }
         if (x) {
@@ -1090,10 +1091,13 @@ int platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym, char *t
         }
         if (y) {
           *y = e.xbutton.y;
+        }
+        if (e.xbutton.button == Button2) {
+          return ev | PlatformMiddlePress;
         }
         return ev | (e.xbutton.button == Button1 ? PlatformClick : PlatformSecondary);
       } else if (e.type == ButtonRelease) {
-        if (e.xbutton.button != Button1) {
+        if (e.xbutton.button != Button1 && e.xbutton.button != Button2) {
           continue;
         }
         if (x) {
@@ -1101,6 +1105,10 @@ int platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym, char *t
         }
         if (y) {
           *y = e.xbutton.y;
+        }
+        if (e.xbutton.button == Button2) {
+          modifiers(e.xbutton.state);
+          return ev | PlatformMiddleRelease;
         }
         return ev | PlatformRelease;
       }

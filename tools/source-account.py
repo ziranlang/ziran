@@ -2,6 +2,7 @@
 """Account for explicit Git source scopes without hiding extracted dependencies."""
 
 import argparse
+import codecs
 from collections import defaultdict
 import hashlib
 import json
@@ -43,31 +44,78 @@ def scope_paths(value, default):
     return paths
 
 
-def measure(data, name):
+def chunks(stream, size=None):
+    remaining = size
+    while remaining is None or remaining > 0:
+        limit = 65536 if remaining is None else min(65536, remaining)
+        data = stream.read(limit)
+        if not data:
+            if remaining:
+                raise ValueError("incomplete source stream")
+            break
+        if remaining is not None:
+            remaining -= len(data)
+        yield data
+
+
+def measure_chunks(parts, name):
     path = Path(name)
-    source = (
-        path.suffix in SOURCE_SUFFIXES
-        or path.name in SOURCE_NAMES
-        or data.startswith(b"#!")
-    )
-    text = None
-    if b"\0" not in data:
+    source = path.suffix in SOURCE_SUFFIXES or path.name in SOURCE_NAMES
+    digest = hashlib.sha256()
+    decoder = codecs.getincrementaldecoder("utf-8")()
+    text = True
+    size = 0
+    physical = 0
+    nonblank = 0
+    line_nonblank = False
+    last_byte = None
+    prefix = b""
+    for data in parts:
+        if len(prefix) < 2:
+            prefix = (prefix + data)[:2]
+        if prefix == b"#!":
+            source = True
+        digest.update(data)
+        size += len(data)
+        physical += data.count(b"\n")
+        if data:
+            last_byte = data[-1]
+        if b"\0" in data:
+            text = False
+        if not text:
+            continue
         try:
-            text = data.decode("utf-8")
+            decoded = decoder.decode(data)
         except UnicodeDecodeError:
-            pass
-    # Split on LF only: embedded Unicode separators are not physical source lines.
-    lines = [] if text is None or not text else text.split("\n")
-    if lines and lines[-1] == "":
-        lines.pop()
+            text = False
+            continue
+        # Preserve partial lines across chunks without retaining long source lines.
+        lines = decoded.split("\n")
+        for index, line in enumerate(lines):
+            line_nonblank = line_nonblank or bool(line.strip())
+            if index < len(lines) - 1:
+                nonblank += line_nonblank
+                line_nonblank = False
+    if text:
+        try:
+            decoder.decode(b"", final=True)
+        except UnicodeDecodeError:
+            text = False
+    if last_byte is not None and last_byte != 10:
+        physical += 1
+        nonblank += line_nonblank
     return {
-        "sha256": hashlib.sha256(data).hexdigest(),
-        "bytes": len(data),
+        "sha256": digest.hexdigest(),
+        "bytes": size,
         "source": source,
-        "text": text is not None,
-        "physical_lines": len(lines),
-        "nonblank_lines": sum(bool(line.strip()) for line in lines),
+        "text": text,
+        "physical_lines": physical if text else 0,
+        "nonblank_lines": nonblank if text else 0,
     }
+
+
+def measure(data, name):
+    return measure_chunks([data], name)
 
 
 def tree(repository, revision):
@@ -148,7 +196,8 @@ def component(spec, manifest_directory):
                     })
                     continue
                 initial = fingerprint(path)
-                data = path.read_bytes()
+                with path.open("rb") as stream:
+                    measured = measure_chunks(chunks(stream), name)
                 if initial != fingerprint(path):
                     raise ValueError(f"source changed while reading: {path}")
                 fingerprints[path] = initial
@@ -165,10 +214,12 @@ def component(spec, manifest_directory):
                 header = reader.stdout.readline().decode().split()
                 if len(header) != 3 or header[1] != "blob":
                     raise ValueError(f"cannot read Git blob: {name}")
-                data = reader.stdout.read(int(header[2]))
+                measured = measure_chunks(
+                    chunks(reader.stdout, int(header[2])), name
+                )
                 if reader.stdout.read(1) != b"\n":
                     raise ValueError(f"incomplete Git blob: {name}")
-            files.append({"path": name, **measure(data, name)})
+            files.append({"path": name, **measured})
     finally:
         if reader is not None:
             reader.stdin.close()
@@ -230,8 +281,11 @@ def snapshot(spec, directory):
         if status != item["worktree_status_sha256"] or head != item["commit"]:
             raise ValueError(f"repository changed between components: {repository}")
         for file in item["files"]:
-            data = (repository / file["path"]).read_bytes()
-            if hashlib.sha256(data).hexdigest() != file["sha256"]:
+            digest = hashlib.sha256()
+            with (repository / file["path"]).open("rb") as stream:
+                for data in chunks(stream):
+                    digest.update(data)
+            if digest.hexdigest() != file["sha256"]:
                 raise ValueError(f"source changed between components: {file['path']}")
     return {
         "name": spec["name"],

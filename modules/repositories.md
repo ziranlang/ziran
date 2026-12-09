@@ -31,12 +31,15 @@ mounted under `apps/waozi/`. Small demonstrations stay under `examples/`.
 | `modules/json` | [ziran/json](https://git.waozi.xyz/ziran/json) |
 | `modules/love` | [ziran/love](https://git.waozi.xyz/ziran/love) |
 | `modules/math` | [ziran/math](https://git.waozi.xyz/ziran/math) |
+| `modules/migrate` | [ziran/migrate](https://git.waozi.xyz/ziran/migrate) |
 | `modules/mesh` | [ziran/mesh-module](https://git.waozi.xyz/ziran/mesh-module) |
 | `modules/mldsa44` | [ziran/mldsa44](https://git.waozi.xyz/ziran/mldsa44) |
 | `modules/mui` | [ziran/mui](https://git.waozi.xyz/ziran/mui) |
 | `modules/namespace` | [ziran/namespace](https://git.waozi.xyz/ziran/namespace) |
 | `modules/oqs` | [ziran/oqs-module](https://git.waozi.xyz/ziran/oqs-module) |
 | `modules/paint` | [ziran/paint](https://git.waozi.xyz/ziran/paint) |
+| `modules/place` | [ziran/place](https://git.waozi.xyz/ziran/place) |
+| `modules/print` | [ziran/print](https://git.waozi.xyz/ziran/print) |
 | `modules/process` | [ziran/process](https://git.waozi.xyz/ziran/process) |
 | `modules/raster` | [ziran/raster](https://git.waozi.xyz/ziran/raster) |
 | `modules/records` | [ziran/records](https://git.waozi.xyz/ziran/records) |

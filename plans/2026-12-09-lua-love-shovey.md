@@ -100,12 +100,9 @@ The C core is split into one folder per subsystem. Each subsystem is exported as
 
 ## Phase 5: Shovey on Linux (`apps/waozi/shovey`, Lua)
 
-- **Source layout.**
-  - The Lua modules mirror the legacy module boundaries: `rules`, `engine`, `pieces`, `levels`, `shovey_board`, `solver/*`, `hints`, `progress`, `rewards`, `collectibles`, `world_map_*`, `title`, `shop`, `settings`, `editor/*` and `island/*`.
-  - Screens are drawn with `love.graphics`, using the same layout metrics, sprites, fonts and animations as the legacy Kryon screens. Examples: the 0.06 s slide steps and swipe/pad/keyboard controls in `src/shovey_view.zi` and `src/controls.zi`.
-- **Content and data.**
-  - The level JSON files, the sprite atlas, the art and the 12 locale catalogs are embedded resources. Translation lookup uses `modules/i18n` through `require`.
-  - Save records and their identifiers are unchanged. Existing legacy progress is imported once on first start.
+- Port `solver/*` for hints away from the authored route and for automatic editor proofs. Match the finale and the remaining legacy layouts, typography and screen animations.
+- Embed the level JSON, sprite atlas, art and audio in the build so it runs without the app source directory.
+- Port Island gameplay through a private source and asset distribution path. The legacy public player contains the Classic and Editor covers. Preserve the Island save records and identifiers.
 - **Not in this phase.**
   - Features that need accounts land in Phase 7: account, Dew purchases and the paid Island unlock.
   - Android packaging lands in Phase 8.

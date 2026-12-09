@@ -229,18 +229,19 @@ The optional UI host supports SVG `svg`, `g`, `line`, `rect`, `circle`,
 (default `xMidYMid meet`), inherited `fill`/`stroke`, stroke widths, caps/joins,
 and separate fill/stroke opacity. Paint attributes accept `#rgb`, `#rrggbb`,
 `none` and `currentColor`. These are SVG attributes, not CSS paint declarations.
-Path data supports absolute/relative `M`, `L` and elliptical `A` commands,
-including repeated arguments and separate contours. Arcs support rotation,
+Path data supports every SVG 1.1 command, absolute and relative: `M`, `L`,
+`H`, `V`, cubic `C`/`S`, quadratic `Q`/`T`, elliptical `A` and `Z`, including
+repeated arguments and separate contours. Arcs support rotation,
 large-arc/sweep flags, zero/negative radii and radius correction following the
 [SVG endpoint conversion](https://www.w3.org/TR/SVG2/implnote.html#ArcImplementationNotes).
-Native layout flattens arcs with a 0.2 CSS-pixel chord-error bound in scene geometry.
+Native layout flattens curves and arcs with a 0.2 CSS-pixel error bound in
+scene geometry.
 Rectangles support `rx`/`ry` as unitless pixels, `px`, percentages or `auto`;
 omitted radii derive from the other axis, with each axis clamped to half its
 rectangle dimension according to [SVG 2](https://svgwg.org/svg2-draft/shapes.html#RectElement).
 An explicit zero on either axis produces square corners.
-Bezier curves, closed-path
-commands, transforms, group opacity and other aspect-ratio
-modes are not implemented; the native host rejects them explicitly.
+Transforms, group opacity and other aspect-ratio modes are not implemented;
+the native host rejects them explicitly.
 Shape lifecycle lives in `src/ui/svg.c`; path parsing lives in `src/ui/svg_path.c`.
 Cairo stays in the optional
 [graphics module](../modules/graphics/README.md). Native SVG rendering uses the

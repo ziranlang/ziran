@@ -201,3 +201,11 @@
 	path = modules/gnumeric
 	url = https://git.waozi.xyz/ziran/gnumeric.git
 	branch = master
+[submodule "modules/process"]
+	path = modules/process
+	url = https://git.waozi.xyz/ziran/process.git
+	branch = master
+[submodule "modules/clipboard"]
+	path = modules/clipboard
+	url = https://git.waozi.xyz/ziran/clipboard.git
+	branch = master

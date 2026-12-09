@@ -60,6 +60,7 @@ mounted under `apps/waozi/`. Small demonstrations stay under `examples/`.
 | `apps/waozi/jungle` | [waozi-apps/jungle](https://git.waozi.xyz/waozi-apps/jungle) |
 | `apps/waozi/shovey` | [waozi-apps/shovey](https://git.waozi.xyz/waozi-apps/shovey) |
 | `apps/waozi/lumi` | [waozi-apps/lumi](https://git.waozi.xyz/waozi-apps/lumi) |
+| `apps/kryon/explorer` | [kryon-apps/explorer](https://git.waozi.xyz/kryon-apps/explorer) |
 
 The `mesh-module`, `crypto-module` and `oqs-module` repository names distinguish
 these new Tao implementations from the existing Mesh server and legacy

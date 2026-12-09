@@ -417,8 +417,7 @@ static ZxValue proxy_finalizer(ZxRuntime *r, ZxValue proxy) {
   return method;
 }
 
-static ZxValue lua_newproxy(ZxRuntime *r, ZxValue self, const ZxValue *args,
-                            size_t n) {
+static ZxValue lua_newproxy(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
   (void)self;
   ZxValue argument = lua_argument(args, n, 0);
   ZxValue metatable = zx_void();
@@ -509,19 +508,31 @@ static ZxValue lua_gcinfo(ZxRuntime *r, ZxValue self, const ZxValue *args, size_
 }
 
 static const LuaFunctionEntry base_functions[] = {
-    {"assert", lua_assert},     {"collectgarbage", lua_collectgarbage},
-    {"error", lua_error},       {"gcinfo", lua_gcinfo},
-    {"getfenv", lua_getfenv},   {"getmetatable", lua_getmetatable},
-    {"ipairs", lua_ipairs},     {"newproxy", lua_newproxy},
+    {"assert", lua_assert},
+    {"collectgarbage", lua_collectgarbage},
+    {"error", lua_error},
+    {"gcinfo", lua_gcinfo},
+    {"getfenv", lua_getfenv},
+    {"getmetatable", lua_getmetatable},
+    {"ipairs", lua_ipairs},
+    {"newproxy", lua_newproxy},
     {"next", lua_next},
-    {"pairs", lua_pairs},       {"pcall", lua_pcall},
-    {"print", lua_print},       {"rawequal", lua_rawequal},
-    {"rawget", lua_rawget},     {"rawset", lua_rawset},
-    {"require", lua_require},   {"select", lua_select},
-    {"setfenv", lua_setfenv},   {"setmetatable", lua_setmetatable},
-    {"tonumber", lua_tonumber}, {"tostring", lua_tostring},
-    {"type", lua_type},         {"unpack", lua_unpack},
-    {"xpcall", lua_xpcall},     {NULL, NULL}};
+    {"pairs", lua_pairs},
+    {"pcall", lua_pcall},
+    {"print", lua_print},
+    {"rawequal", lua_rawequal},
+    {"rawget", lua_rawget},
+    {"rawset", lua_rawset},
+    {"require", lua_require},
+    {"select", lua_select},
+    {"setfenv", lua_setfenv},
+    {"setmetatable", lua_setmetatable},
+    {"tonumber", lua_tonumber},
+    {"tostring", lua_tostring},
+    {"type", lua_type},
+    {"unpack", lua_unpack},
+    {"xpcall", lua_xpcall},
+    {NULL, NULL}};
 
 void lua_open_base(ZxRuntime *r, ZxValue globals) {
   lua_set_functions(r, globals, base_functions);

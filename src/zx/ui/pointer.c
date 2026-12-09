@@ -319,9 +319,10 @@ void zx_ui_pointer_move(int x, int y) {
   }
   int target = ui_pointer_target(&zx_ui.pointer, zx_ui.bundle);
   int dispatched = zx_ui_pointer_hover(target, 1);
-  if (dispatched || ui_pointer_sync_target(&zx_ui.pointer, zx_ui.bundle, target,
-                                          ui_dialog_focused(&zx_ui.dialogs, zx_ui.bundle),
-                                          zx_ui.dialogs.keyboard)) {
+  if (dispatched ||
+      ui_pointer_sync_target(&zx_ui.pointer, zx_ui.bundle, target,
+                             ui_dialog_focused(&zx_ui.dialogs, zx_ui.bundle),
+                             zx_ui.dialogs.keyboard)) {
     zx_ui_update();
   }
 }

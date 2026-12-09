@@ -30,8 +30,8 @@ uint32_t zx_resource_append(ZxRuntime *r, const char *mime, unsigned char *bytes
   return p->resource_count++;
 }
 
-int zx_image_provider(ZxRuntime *r, ZxImageSource load, void (*result)(void *, int, int),
-                      void *host) {
+int zx_image_provider(ZxRuntime *r, ZxImageSource load,
+                      void (*result)(void *, int, int), void *host) {
   for (int i = 0; i < ZX_IMAGE_PROVIDERS; i++) {
     if (!r->image_providers[i].load) {
       r->image_providers[i] = (ZxImageProvider){load, result, host};

@@ -490,12 +490,16 @@ void zx_ui_scene3d_properties(Node *node, const char *name, ZxValue props) {
 int zx_ui_image_resource(ZxValue source, AppImage *image) {
   ZxValue reference = zx_ui_get(source, "__ziranResource");
   ZxValue handle = zx_ui_get(source, "__ziranImage");
-  if (handle.type == ZX_NUMBER && handle.number >= 1 && handle.number <= 2147483647 &&
-      floor(handle.number) == handle.number && zx_ui.runtime->image_source) {
+  const ZxImageProvider *provider =
+      handle.type == ZX_NUMBER && handle.number >= 1 && handle.number <= 2147483647 &&
+              floor(handle.number) == handle.number
+          ? zx_image_provider_for(zx_ui.runtime, (int)handle.number)
+          : NULL;
+  if (provider) {
     *image = (AppImage){.resource = -(int)handle.number,
-                        .load = zx_ui.runtime->image_source,
-                        .result = zx_ui.runtime->image_result,
-                        .source = zx_ui.runtime->image_host};
+                        .load = provider->load,
+                        .result = provider->result,
+                        .source = provider->host};
     return 1;
   }
   if (reference.type != ZX_NUMBER || reference.number < 0 ||

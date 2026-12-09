@@ -29,3 +29,31 @@ uint32_t zx_resource_append(ZxRuntime *r, const char *mime, unsigned char *bytes
       (ZxResource){.mime = copy, .bytes = bytes, .length = length, .value = zx_void()};
   return p->resource_count++;
 }
+
+int zx_image_provider(ZxRuntime *r, ZxImageSource load, void (*result)(void *, int, int),
+                      void *host) {
+  for (int i = 0; i < ZX_IMAGE_PROVIDERS; i++) {
+    if (!r->image_providers[i].load) {
+      r->image_providers[i] = (ZxImageProvider){load, result, host};
+      return i * ZX_IMAGE_SPAN;
+    }
+  }
+  zx_error("too many image providers");
+}
+
+void zx_image_provider_close(ZxRuntime *r, void *host) {
+  for (int i = 0; i < ZX_IMAGE_PROVIDERS; i++) {
+    if (r->image_providers[i].host == host) {
+      r->image_providers[i] = (ZxImageProvider){0};
+    }
+  }
+}
+
+const ZxImageProvider *zx_image_provider_for(ZxRuntime *r, int id) {
+  int index = id / ZX_IMAGE_SPAN;
+  if (id < 1 || index >= ZX_IMAGE_PROVIDERS || id % ZX_IMAGE_SPAN == 0 ||
+      !r->image_providers[index].load) {
+    return NULL;
+  }
+  return &r->image_providers[index];
+}

@@ -31,6 +31,7 @@ host.
 | `mesh/` | Optional Mesh account-key and encrypted-backup codecs, current challenge/login protocol, scoped sessions and explicit cancellable HTTP operations |
 | `mldsa44/` | Optional native, Android and browser ML-DSA-44 key generation, public-key derivation, signing and verification |
 | `mui/` | Optional Material UI theme: configurable palettes and typography, spacing, density, selection controls, progress, accordions, keyboard tabs/menus, surfaces and elevation |
+| `raster/` | Optional pixel canvases with text drawn by the platform fonts, shown through runtime image providers |
 | `rpc/` | Optional reply envelopes, explicit service statuses and nonempty revision receipts |
 | `scroll/` | Optional immediate integer-pixel document scrolling during UI handlers |
 | `storage/` | Optional atomic document read/write/removal and immutable account/server scopes |

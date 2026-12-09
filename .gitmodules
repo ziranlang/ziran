@@ -183,3 +183,8 @@
 	url = https://git.waozi.xyz/ziran/love.git
 	branch = master
 	shallow = true
+[submodule "modules/raster"]
+	path = modules/raster
+	url = https://git.waozi.xyz/ziran/raster.git
+	branch = master
+	shallow = true

@@ -12,16 +12,28 @@ typedef struct {
 } TextLine;
 
 typedef struct {
+  size_t end;
+  TextFont font;
+  unsigned long color;
+} TextRun;
+
+typedef struct {
   const char *text;
   char *scratch;
   size_t length, count, capacity;
   TextLine *lines;
   TextFont font;
+  const TextRun *runs;
+  size_t run_count;
 } TextLayout;
 
 /* Byte offsets stay on UTF-8 code points. next includes a hard line break. */
 int text_font_width(TextFont, const char *);
 void text_layout_init(TextLayout *, const char *, int width, int multiline, TextFont);
+/* Runs partition the text in byte order and are borrowed for the layout lifetime. */
+void text_layout_init_runs(TextLayout *, const char *, int width, TextFont,
+                           const TextRun *, size_t run_count);
+size_t text_layout_run(const TextLayout *, size_t offset);
 void text_layout_dispose(TextLayout *);
 int text_layout_width(TextLayout *, size_t start, size_t end);
 size_t text_layout_row(const TextLayout *, size_t offset, int upstream);

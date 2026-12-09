@@ -64,9 +64,7 @@ char *layout_format_node(Bundle *b, Node *n);
 void layout_append_line(Bundle *b, int x, int y, int size, int font, int weight,
                         int italic, unsigned long color, const char *line, int length);
 int layout_line_height(const Style *style, int size, int font, int weight, int italic);
-int layout_wrap_text(Bundle *b, int x, int y, int width, int size, int font, int weight,
-                     int italic, unsigned long color, const char *text,
-                     const Style *style);
+int layout_node_text(Bundle *b, Node *node, int width, const LayoutBox *box);
 
 /* Recursive flow and leaf controls. */
 int layout_node(Bundle *b, int index, int x, int y, int available, unsigned long color,

@@ -6,6 +6,19 @@
   padding: 12px;
 }
 
+.diary-entry-preview {
+  min-height: 80px;
+  padding: 12px;
+  --ziran-markdown-link: var(--mui-primary-main);
+  --ziran-markdown-muted: var(--mui-text-secondary);
+}
+
+.diary-preview-pages {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+}
+
 .diary-attachment {
   display: flex;
   flex-direction: column;

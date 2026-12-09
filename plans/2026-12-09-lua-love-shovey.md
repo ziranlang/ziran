@@ -146,8 +146,6 @@ Today a C module reaches the browser only as a string service (`web: {abi: 1, en
 - **Entity and Dew** are rewritten in C on top of crypto, Mesh, storage and HTTP. Entity covers the profile, sign-in, backups, recovery and pictures. Dew covers the wallet, packs, pricing, referrals and verified purchases.
 - **Consumers.**
   - Habits embeds the C Entity screens through its existing provider contract.
-  - Present Entity over the love surface on Android: the soft keyboard with
-    an input connection for love's text input, and the Android clipboard.
 - **Retirement.** The TS sources are removed only after the C versions reach parity.
 - **Shovey completion.** This phase finishes the Shovey account features: the account screen, Dew, the Island purchase and protected package delivery.
 

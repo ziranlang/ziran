@@ -5,6 +5,7 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Rect;
 import android.os.Bundle;
 import android.text.InputType;
 import android.view.KeyEvent;
@@ -25,6 +26,9 @@ public final class LoveActivity extends NativeActivity implements ResultHost {
     }
 
     private static native void nativeText(byte[] utf8);
+
+    private static native void nativeVisibleArea(
+        int left, int top, int right, int bottom);
 
     private View input;
     private final Results results = new Results();
@@ -55,6 +59,15 @@ public final class LoveActivity extends NativeActivity implements ResultHost {
         super.onCreate(state);
         input = new TextInput(this);
         addContentView(input, new ViewGroup.LayoutParams(1, 1));
+        final View root = getWindow().getDecorView();
+        root.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
+            Rect visible = new Rect();
+            int[] origin = new int[2];
+            root.getWindowVisibleDisplayFrame(visible);
+            root.getLocationOnScreen(origin);
+            nativeVisibleArea(visible.left - origin[0], visible.top - origin[1],
+                visible.right - origin[0], visible.bottom - origin[1]);
+        });
     }
 
     /** Called by love.keyboard.setTextInput from the game thread. */

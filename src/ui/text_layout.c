@@ -124,13 +124,14 @@ void text_layout_init(TextLayout *layout, const char *text, int width, int multi
 }
 
 void text_layout_init_runs(TextLayout *layout, const char *text, int width,
-                           TextFont font, const TextRun *runs, size_t run_count) {
+                           int multiline, TextFont font, const TextRun *runs,
+                           size_t run_count) {
   *layout = (TextLayout){.text = text,
                          .length = strlen(text),
                          .font = font,
                          .runs = runs,
                          .run_count = run_count};
-  layout_lines(layout, width, 1);
+  layout_lines(layout, width, multiline);
 }
 
 void text_layout_dispose(TextLayout *layout) {

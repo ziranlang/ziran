@@ -260,6 +260,7 @@ typedef struct {
   unsigned char border;
   float line_height, letter_spacing;
   unsigned char line_height_relative, text_align;
+  unsigned char white_space, text_overflow;
   short min_height, max_height;
   BoxShadows shadows;
   unsigned long accent;
@@ -270,6 +271,10 @@ typedef struct {
   float opacity;
   unsigned char opacity_set;
 } Style;
+
+enum { WHITE_SPACE_NORMAL, WHITE_SPACE_NOWRAP };
+
+enum { TEXT_OVERFLOW_CLIP, TEXT_OVERFLOW_ELLIPSIS };
 
 enum {
   OVERFLOW_VISIBLE,

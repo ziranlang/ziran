@@ -179,6 +179,15 @@ outlines, line height, letter spacing, text alignment, numeric font weights,
 three-layer box shadows and viewport width/height media queries. These are
 partial CSS implementations; the opt-in coverage suite
 records missing behavior separately.
+
+Native text blocks also support inherited `white-space: nowrap` and
+`text-overflow: clip | ellipsis`. No-wrap text collapses ASCII spaces and line
+breaks and retains inline font/color runs; ellipsis requires horizontal overflow
+clipping and leaves the full node value available to accessibility. `normal`
+restores the existing wrapping model. Other white-space modes, custom overflow
+strings, two-sided overflow markers and bidirectional text overflow remain
+unimplemented, as does whitespace collapsing in `normal` mode.
+
 Use `array.map` for repeated children. Do not use the scene compiler's custom
 `each` element or app-specific hooks in checked sources.
 

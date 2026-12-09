@@ -1061,6 +1061,7 @@ void css_compute(const CssNode *node, Style *style) {
     style->line_height_relative = parent->line_height_relative;
     style->letter_spacing = parent->letter_spacing;
     style->text_align = parent->text_align;
+    style->white_space = parent->white_space;
   }
   for (int important = 0; important <= 1; important++) {
     for (int i = 0; i < count; i++) {

@@ -30,6 +30,8 @@ public final class LoveActivity extends NativeActivity implements ResultHost {
     private static native void nativeVisibleArea(
         int left, int top, int right, int bottom);
 
+    private static native void nativeInsets(int top, int bottom);
+
     private View input;
     private final Results results = new Results();
 
@@ -67,6 +69,12 @@ public final class LoveActivity extends NativeActivity implements ResultHost {
             root.getLocationOnScreen(origin);
             nativeVisibleArea(visible.left - origin[0], visible.top - origin[1],
                 visible.right - origin[0], visible.bottom - origin[1]);
+        });
+        // The game draws between the status and navigation bars, whose own
+        // pixels stay black behind the system's buttons.
+        root.setOnApplyWindowInsetsListener((view, bars) -> {
+            nativeInsets(bars.getSystemWindowInsetTop(), bars.getStableInsetBottom());
+            return view.onApplyWindowInsets(bars);
         });
     }
 

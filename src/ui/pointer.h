@@ -11,6 +11,11 @@ typedef struct {
 
 int ui_pointer_sync(UiPointer *, const Bundle *, int focused, int keyboard);
 int ui_pointer_hit(const Bundle *, int x, int y);
+/* The name that captures node INDEX for a drag: its id, or "#INDEX" for a
+ * node with none. Free it. */
+char *ui_capture_name(const Bundle *, int index);
+/* The node a capture name names, or -1. */
+int ui_capture_find(const Bundle *, const char *capture);
 int ui_pointer_cursor(const UiPointer *, const Bundle *);
 void ui_pointer_dispose(UiPointer *);
 #endif

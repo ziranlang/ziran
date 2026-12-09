@@ -21,7 +21,7 @@ static int call(int index, int kind, ZxValue *event) {
  * the hit element. Dispatch before refreshing the tree, like click events. */
 int zx_ui_pointer_hover(int moving) {
   unsigned char inside[BUNDLE_MAX_NODE] = {0};
-  int hit = zx_ui.pointer.capture ? ui_node_find(zx_ui.bundle, zx_ui.pointer.capture)
+  int hit = zx_ui.pointer.capture ? ui_capture_find(zx_ui.bundle, zx_ui.pointer.capture)
             : zx_ui.pointer.valid
                 ? ui_pointer_hit(zx_ui.bundle, zx_ui.pointer.x, zx_ui.pointer.y)
                 : -1;

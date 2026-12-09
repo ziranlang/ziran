@@ -83,8 +83,10 @@ are available for reuse through the ZX image and the C embedding API.
 - Function components, intrinsic TSX nodes, conditional/dynamic child values,
   CSS classes, inline styles, `onClick`, `onContextMenu`, `onKeyDown`, `onWheel`, pointer down/move/up/cancel
   handlers and single-string `onInput` handlers. Single-select controls also
-  support `onChange(value)`. Native button pointer handlers retain capture for
-  drags; their payload currently shares the click coordinates and modifiers.
+  support `onChange(value)`. The element pressed keeps the pointer: its move,
+  up and cancel handlers receive the drag until release. Give a dragged element
+  an `id` when the drag changes the tree's shape before it, since an element
+  without one is followed by its place in the tree.
 
 Components are ordinary function calls that construct nodes. Dynamic child
 expressions, including `array.map`, run again during an update. Keep persistent

@@ -392,7 +392,7 @@ static Type *jsx(Check *c, Node *n) {
       expected = handler;
     }
     Type *value = check_expression(c, p->a, expected);
-    if (intrinsic && !strcmp(p->text, "onFrame")) {
+    if (intrinsic && !strncmp(p->text, "on", 2)) {
       expected = check_union(c->frontend, expected, primitive(c, ZX_VOID));
     }
     require_type(p, value, expected);
@@ -489,7 +489,7 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
     if (kind == ZX_STRING || kind == ZX_ARRAY) {
       require_type(n->b, widen(key), primitive(c, ZX_NUMBER));
       t = kind == ZX_STRING ? primitive(c, ZX_STRING)
-                            : frontend_element(c->frontend, object);
+                            : frontend_tuple_member(c->frontend, object, n->b);
     } else if (n->b->kind == N_STRING) {
       t = property(c, n, object, n->b->text);
     } else {

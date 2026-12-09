@@ -12,6 +12,8 @@ void mat4_compose_basis(double out[16], const double position[3], const double b
                         const double scale[3]);
 void mat4_perspective(double out[16], double fov_degrees, double aspect, double near,
                       double far, double zoom);
+void mat4_frustum(double out[16], double left, double right, double top, double bottom,
+                  double near, double far);
 void mat4_orthographic(double out[16], double left, double right, double top,
                        double bottom, double near, double far);
 void mat4_to_float(float out[16], const double m[16]);

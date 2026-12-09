@@ -115,9 +115,11 @@ void mat4_perspective(double out[16], double fov_degrees, double aspect, double 
   double height = 2 * top;
   double width = aspect * height;
   double left = -0.5 * width;
-  double right = left + width;
-  double bottom = top - height;
+  mat4_frustum(out, left, left + width, top, top - height, near, far);
+}
 
+void mat4_frustum(double out[16], double left, double right, double top, double bottom,
+                  double near, double far) {
   memset(out, 0, 16 * sizeof *out);
   out[0] = 2 * near / (right - left);
   out[5] = 2 * near / (top - bottom);

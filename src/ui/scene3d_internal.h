@@ -66,6 +66,9 @@ typedef struct {
   int has_fov, has_near, has_far, has_zoom;
   Scene3dTransform transform;
   int has_position, has_rotation;
+  /* PerspectiveCamera.view: fullWidth, fullHeight, offsetX, offsetY, width, height. */
+  double view[6];
+  int view_fields;
 } Scene3dCameraSettings;
 
 struct Scene3dNode {

@@ -75,6 +75,11 @@ case "$APP" in
     *) echo "expected a TypeScript source, ZX image or project manifest: $APP" >&2; exit 1 ;;
 esac
 
+# A love game's files, staged by its own build, are read from APK assets.
+if [ -n "${ZIRAN_ANDROID_ASSETS:-}" ]; then
+    cp -R "$ZIRAN_ANDROID_ASSETS"/. "$BUILD/assets/"
+fi
+
 CFLAGS="-O2 -fPIC -std=gnu11 -Wall -Wextra -Wno-unused-parameter -Isrc -I$SQLITE -I$NDK/sources/android/native_app_glue"
 LDFLAGS=""
 ACTIVITY=com.ziran.app.MainActivity

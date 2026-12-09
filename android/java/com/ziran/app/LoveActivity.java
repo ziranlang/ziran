@@ -1,10 +1,162 @@
 package com.ziran.app;
 
 import android.app.NativeActivity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.os.Bundle;
+import android.text.InputType;
+import android.view.KeyEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.inputmethod.BaseInputConnection;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputConnection;
+import android.view.inputmethod.InputMethodManager;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 /** The love host: the native game owns the full-screen GLES surface. */
 public final class LoveActivity extends NativeActivity {
     static {
         System.loadLibrary("ziran");
+    }
+
+    private static native void nativeText(byte[] utf8);
+
+    private View input;
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        input = new TextInput(this);
+        addContentView(input, new ViewGroup.LayoutParams(1, 1));
+    }
+
+    /** Called by love.keyboard.setTextInput from the game thread. */
+    public void showTextInput(final boolean shown) {
+        runOnUiThread(() -> {
+            InputMethodManager keyboard =
+                (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (shown) {
+                input.setFocusableInTouchMode(true);
+                input.requestFocus();
+                keyboard.restartInput(input);
+                keyboard.showSoftInput(input, 0);
+            } else {
+                keyboard.hideSoftInputFromWindow(input.getWindowToken(), 0);
+                input.clearFocus();
+            }
+        });
+    }
+
+    /** The clipboard's text as UTF-8, read on the UI thread; empty when it has none. */
+    public byte[] clipboardText() {
+        final String[] text = {""};
+        final CountDownLatch done = new CountDownLatch(1);
+        runOnUiThread(() -> {
+            ClipboardManager clipboard =
+                (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            ClipData clip = clipboard.getPrimaryClip();
+            if (clip != null && clip.getItemCount() > 0) {
+                CharSequence value = clip.getItemAt(0).coerceToText(this);
+                text[0] = value == null ? "" : value.toString();
+            }
+            done.countDown();
+        });
+        try {
+            done.await(1, TimeUnit.SECONDS);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+        }
+        return text[0].getBytes(StandardCharsets.UTF_8);
+    }
+
+    public void setClipboardText(byte[] utf8) {
+        final String text = new String(utf8, StandardCharsets.UTF_8);
+        runOnUiThread(() -> {
+            ClipboardManager clipboard =
+                (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            clipboard.setPrimaryClip(ClipData.newPlainText("text", text));
+        });
+    }
+
+    private static void typed(CharSequence text) {
+        if (text != null && text.length() > 0) {
+            nativeText(text.toString().getBytes(StandardCharsets.UTF_8));
+        }
+    }
+
+    /**
+     * Receives the on-screen keyboard: committed text becomes love.textinput,
+     * deletions and editor keys reach the game as key events.
+     */
+    private static final class TextInput extends View {
+        TextInput(Context context) {
+            super(context);
+            setFocusable(true);
+        }
+
+        @Override
+        public boolean onCheckIsTextEditor() {
+            return true;
+        }
+
+        @Override
+        public InputConnection onCreateInputConnection(EditorInfo info) {
+            info.inputType = InputType.TYPE_CLASS_TEXT
+                | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD;
+            info.imeOptions = EditorInfo.IME_FLAG_NO_EXTRACT_UI
+                | EditorInfo.IME_FLAG_NO_FULLSCREEN | EditorInfo.IME_ACTION_DONE;
+            return new BaseInputConnection(this, true) {
+                @Override
+                public boolean commitText(CharSequence text, int position) {
+                    typed(text);
+                    getEditable().clear();
+                    return true;
+                }
+
+                @Override
+                public boolean finishComposingText() {
+                    typed(getEditable());
+                    getEditable().clear();
+                    return super.finishComposingText();
+                }
+
+                @Override
+                public boolean deleteSurroundingText(int before, int after) {
+                    for (int i = 0; i < before; i++) {
+                        sendKeyEvent(
+                            new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DEL));
+                        sendKeyEvent(
+                            new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DEL));
+                    }
+                    return true;
+                }
+
+                @Override
+                public boolean sendKeyEvent(KeyEvent event) {
+                    int character = event.getUnicodeChar();
+                    if (character >= 32 && event.getAction() == KeyEvent.ACTION_DOWN) {
+                        typed(new String(Character.toChars(character)));
+                        return true;
+                    }
+                    if (character >= 32) {
+                        return true;
+                    }
+                    return super.sendKeyEvent(event);
+                }
+
+                @Override
+                public boolean performEditorAction(int action) {
+                    sendKeyEvent(
+                        new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER));
+                    sendKeyEvent(
+                        new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER));
+                    return true;
+                }
+            };
+        }
     }
 }

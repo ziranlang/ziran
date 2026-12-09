@@ -107,6 +107,14 @@ declare module "*.avif" {
   const image: import("ziran").Resource;
   export default image;
 }
+declare module "*.opus" {
+  const sound: import("ziran").Resource;
+  export default sound;
+}
+declare module "*.wav" {
+  const sound: import("ziran").Resource;
+  export default sound;
+}
 declare namespace JSX {
   interface Element {
     readonly __ziranElement: unique symbol;

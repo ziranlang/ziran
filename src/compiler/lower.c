@@ -737,7 +737,8 @@ static void resource_import(Function *f, Node *n) {
   }
   int text = !strcmp(extension, ".txt"), css = !strcmp(extension, ".css"),
       image = !strcmp(extension, ".png") || !strcmp(extension, ".webp") ||
-              !strcmp(extension, ".avif");
+              !strcmp(extension, ".avif") || !strcmp(extension, ".opus") ||
+              !strcmp(extension, ".wav");
   if (!text && !css && !image) {
     return;
   }
@@ -780,7 +781,9 @@ static void resource_import(Function *f, Node *n) {
     p->resources[index] =
         (ZxResource){.mime = strdup(!strcmp(extension, ".png")    ? "image/png"
                                     : !strcmp(extension, ".webp") ? "image/webp"
-                                                                  : "image/avif"),
+                                    : !strcmp(extension, ".avif") ? "image/avif"
+                                    : !strcmp(extension, ".opus") ? "audio/ogg"
+                                                                  : "audio/wav"),
                      .bytes = bytes,
                      .length = size};
     asset->index = index;

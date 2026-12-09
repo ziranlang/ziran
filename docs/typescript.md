@@ -65,7 +65,9 @@ are available for reuse through the ZX image and the C embedding API.
   throwing. Serialization rejects cycles; parsing preserves Unicode escapes,
   embedded NULs and unknown object fields. Parsed objects have own fields only.
 - `print`, `today`, `signal` from `ziran`.
-- Side-effect `.css` imports and default `.txt` imports. Resource contents are
+- Side-effect `.css` imports and default `.txt` imports. PNG, WebP and AVIF
+  imports are image resources; Opus and WAV imports are sound resources for the
+  [audio module](../modules/audio/README.md). Resource contents are
   embedded in the module image; deployed apps do not read source files.
   Reusable translation lookup is in [modules/i18n](../modules/i18n/README.md).
 - `readData(namespace, key, initial)` and `writeData(namespace, key, value)`

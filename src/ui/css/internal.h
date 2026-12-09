@@ -1,5 +1,6 @@
 #ifndef ZIRAN_CSS_INTERNAL_H
 #define ZIRAN_CSS_INTERNAL_H
+#include "../../numeric_text.h"
 #include "css.h"
 #include <ctype.h>
 #include <stdio.h>

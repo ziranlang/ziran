@@ -1,4 +1,5 @@
 #include "range.h"
+#include "../numeric_text.h"
 #include "select.h"
 #include <math.h>
 #include <stdio.h>
@@ -95,12 +96,7 @@ void range_prepare(RangeState *state, Node *n, const char *initial, int controll
     free((void *)attribute->str);
   }
   char formatted[32];
-  for (int precision = 1; precision <= 17; precision++) {
-    snprintf(formatted, sizeof formatted, "%.*g", precision, model.value);
-    if (strtod(formatted, NULL) == model.value) {
-      break;
-    }
-  }
+  ascii_shortest_double(model.value, formatted, sizeof formatted);
   *attribute =
       (SemAttr){.key = SEM_VALUE, .type = SEM_STRING, .str = strdup(formatted)};
   if (!attribute->str) {

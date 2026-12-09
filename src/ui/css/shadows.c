@@ -3,7 +3,7 @@
 
 static int length(const char *s, float *result, int *relative) {
   char *end;
-  float n = strtof(s, &end);
+  float n = ascii_strtof(s, &end);
   if (end == s || !isfinite(n)) {
     return 0;
   }
@@ -38,8 +38,11 @@ static int shadow_color(const char *s, unsigned int *color) {
   }
   int r, g, b, n = 0;
   float a = 1;
-  if (sscanf(s, "rgba(%d,%d,%d,%f)%n", &r, &g, &b, &a, &n) != 4 &&
-      sscanf(s, "rgb(%d,%d,%d)%n", &r, &g, &b, &n) != 3) {
+  NumericLocale locale = numeric_locale_enter();
+  int parsed = sscanf(s, "rgba(%d,%d,%d,%f)%n", &r, &g, &b, &a, &n) == 4 ||
+               sscanf(s, "rgb(%d,%d,%d)%n", &r, &g, &b, &n) == 3;
+  numeric_locale_leave(locale);
+  if (!parsed) {
     return 0;
   }
   if (s[n] || r < 0 || r > 255 || g < 0 || g > 255 || b < 0 || b > 255 ||

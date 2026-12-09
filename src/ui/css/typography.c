@@ -4,7 +4,7 @@
 
 static int length(const char *s, float *result, int *relative) {
   char *end;
-  float n = strtof(s, &end);
+  float n = ascii_strtof(s, &end);
   if (end == s || !isfinite(n)) {
     return 0;
   }

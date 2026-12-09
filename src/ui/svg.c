@@ -1,5 +1,6 @@
 /* SVG geometry belongs to the optional UI host, never the ZX machine. */
 #include "svg.h"
+#include "../numeric_text.h"
 #include "svg_path.h"
 #include "../bundle_internal.h"
 #include <ctype.h>
@@ -44,7 +45,7 @@ static double number(const char **input) {
     s++;
   }
   char *end;
-  double value = strtod(s, &end);
+  double value = ascii_strtod(s, &end);
   if (end == s || !isfinite(value) || fabs(value) > 1000000) {
     bundle_fatal("invalid SVG coordinate");
   }

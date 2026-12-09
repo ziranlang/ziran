@@ -1,4 +1,5 @@
 #include "range.h"
+#include "../numeric_text.h"
 #include <float.h>
 #include <math.h>
 #include <stdlib.h>
@@ -47,7 +48,7 @@ static int number(const char *text, long double *out) {
   if (*p) {
     return 0;
   }
-  long double value = strtold(text, NULL);
+  long double value = ascii_strtold(text, NULL);
   if (!isfinite((double)value)) {
     return 0;
   }

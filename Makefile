@@ -16,7 +16,7 @@ SRCS := src/main.c src/bundle.c src/bundle_read.c $(LAYOUT_SRCS) src/ui/svg.c sr
 HDRS := src/app.h src/platform.h src/bundle.h src/bundle_internal.h src/bundle_format.h src/bundle_bytes.h src/elements.h src/accessibility.h src/ui/text_input.h src/platform/x11/clipboard.h
 HDRS += src/zx/styles.h src/ui/labels.h src/ui/choice.h src/ui/range.h src/ui/select.h src/ui/pointer.h src/ui/damage.h src/platform/x11/frame.h src/ui/css/css.h src/ui/css/internal.h
 HDRS += src/platform/x11/images.h src/platform/x11/image_mask.h src/platform/x11/text_field.h src/ui/text_layout.h
-HDRS += src/platform/x11/shadows.h src/ui/svg_path.h src/ui/layout/internal.h src/zx/ui/internal.h
+HDRS += src/numeric_text.h src/platform/x11/shadows.h src/ui/svg_path.h src/ui/layout/internal.h src/zx/ui/internal.h
 
 PACK := build/pack
 PACK_SRCS := tools/pack/pack.c src/ui/css/stylesheet.c src/ui/css/computed.c src/ui/css/selectors.c src/ui/css/values.c src/ui/css/declarations.c src/ui/css/typography.c src/ui/css/shadows.c src/ui/css/media.c tools/pack/dump.c
@@ -44,7 +44,7 @@ $(BIN): $(SRCS) $(HDRS) Makefile
 	@mkdir -p build
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(SRCS) $(LDLIBS)
 
-$(PACK): $(PACK_SRCS) src/elements.h src/bundle_format.h tools/pack/dump.h src/ui/css/css.h src/ui/css/internal.h
+$(PACK): $(PACK_SRCS) src/numeric_text.h src/elements.h src/bundle_format.h tools/pack/dump.h src/ui/css/css.h src/ui/css/internal.h
 	@mkdir -p build
 	$(CC) -Isrc -std=gnu11 -O2 -Wall -Wextra -o $@ $(PACK_SRCS) -lm
 
@@ -107,7 +107,7 @@ clean:
 # UI-independent ZX execution and checked TypeScript frontend.
 ZX_CORE := src/zx/value.c src/zx/number.c src/zx/load.c src/zx/json.c src/zx/resources.c src/zx/apps.c
 ZX_POSIX_HOST := src/platform/posix/host.c
-ZX_HEADERS := src/zx/runtime.h src/zx/json.h src/zx/opcodes.h src/zx/instructions.def src/zx/sha256.h
+ZX_HEADERS := src/numeric_text.h src/zx/runtime.h src/zx/json.h src/zx/opcodes.h src/zx/instructions.def src/zx/sha256.h
 
 COMPILER_SRCS := src/compiler/main.c src/compiler/image.c src/compiler/native.c
 COMPILER_SRCS += src/compiler/process.c src/compiler/services.c src/compiler/build.c src/compiler/inspect.c

@@ -1,10 +1,63 @@
-#define _GNU_SOURCE
 #include "runtime.h"
-#include <locale.h>
+#include "../numeric_text.h"
 #include <math.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+
+void zx_format_number(double n, char *s, size_t cap) {
+  if (isnan(n)) {
+    snprintf(s, cap, "NaN");
+    return;
+  }
+  if (isinf(n)) {
+    snprintf(s, cap, "%sInfinity", n < 0 ? "-" : "");
+    return;
+  }
+  if (!n) {
+    snprintf(s, cap, "0");
+    return;
+  }
+  ascii_shortest_double(n, s, cap);
+  char *e = strchr(s, 'e');
+  if (e) {
+    int exponent = atoi(e + 1);
+    char mantissa[32];
+    size_t used = 0;
+    int negative = s[0] == '-';
+    for (char *p = s + negative; p < e; p++) {
+      if (*p != '.') {
+        mantissa[used++] = *p;
+      }
+    }
+    if (exponent >= -6 && exponent < 21) {
+      size_t at = 0;
+      if (negative) {
+        s[at++] = '-';
+      }
+      int point = exponent + 1;
+      if (point <= 0) {
+        s[at++] = '0';
+        s[at++] = '.';
+        for (int i = 0; i < -point; i++) {
+          s[at++] = '0';
+        }
+      }
+      for (size_t i = 0; i < used; i++) {
+        if (point > 0 && i == (size_t)point) {
+          s[at++] = '.';
+        }
+        s[at++] = mantissa[i];
+      }
+      for (int i = (int)used; i < point; i++) {
+        s[at++] = '0';
+      }
+      s[at] = 0;
+    } else {
+      snprintf(e, cap - (size_t)(e - s), "e%s%d", exponent >= 0 ? "+" : "", exponent);
+    }
+  }
+}
 
 static int space(uint16_t c) {
   return (c >= 9 && c <= 13) || c == 32 || c == 0xa0 || c == 0x1680 ||
@@ -103,13 +156,7 @@ static double decimal_number(const char *s, size_t n) {
   if (i != n) {
     return NAN;
   }
-  locale_t locale = newlocale(LC_NUMERIC_MASK, "C", (locale_t)0);
-  if (!locale) {
-    zx_error("cannot create numeric locale");
-  }
-  double result = strtod_l(s, NULL, locale);
-  freelocale(locale);
-  return result;
+  return ascii_strtod(s, NULL);
 }
 
 /* StringNumericLiteral has Unicode trim, no separators, and unsigned radix forms. */

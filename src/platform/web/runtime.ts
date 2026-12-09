@@ -1157,9 +1157,21 @@ export function mount(runtime, container = document.body): MountedView {
                   ? input.checked
                   : input.value
               );
-            } else if (name === "onClick" || name.startsWith("onPointer")) {
+            } else if (
+              name === "onClick" ||
+              name === "onContextMenu" ||
+              name.startsWith("onPointer")
+            ) {
               if (name.startsWith("onPointer") && !(event as PointerEvent).isPrimary) {
                 return;
+              }
+              if (name === "onContextMenu") {
+                const disabled = (event.target as Element).closest(
+                  ":disabled, [aria-disabled='true']"
+                );
+                if (disabled && element.contains(disabled)) {
+                  return;
+                }
               }
               if (name === "onPointerDown") {
                 const down = event as PointerEvent;
@@ -1189,7 +1201,7 @@ export function mount(runtime, container = document.body): MountedView {
                       }
                     ])
               );
-              if (name === "onClick" && handled) {
+              if ((name === "onClick" || name === "onContextMenu") && handled) {
                 event.preventDefault();
                 event.stopPropagation();
               }

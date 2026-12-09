@@ -71,6 +71,7 @@ typedef struct {
   int popover_point, popover_x, popover_y;
   int pointer_event[6];
   int wheel_event;
+  int context_event;
   struct RangeModel *range;
   int indeterminate;
   unsigned control_state;

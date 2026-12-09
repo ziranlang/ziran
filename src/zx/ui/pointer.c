@@ -39,6 +39,38 @@ void zx_ui_popover_outside(int x, int y) {
   }
 }
 
+static AppButton *click_target(int x, int y) {
+  zx_ui_popover_outside(x, y);
+  int popup = ui_popover_hit(&zx_ui.popovers, zx_ui.bundle, x, y);
+  for (int i = zx_ui.bundle->scene.nbutton - 1; i >= 0; i--) {
+    AppButton *b = &zx_ui.bundle->scene.button[i];
+    if (x < b->x || y < b->y || x >= b->x + b->w || y >= b->y + b->h) {
+      continue;
+    }
+    Node *hit = &zx_ui.bundle->node[b->arg];
+    if (hit->clipped && !app_clip_contains(hit->clip, x, y)) {
+      continue;
+    }
+    if (zx_ui.bundle->style[hit->style_id].pointer_events) {
+      continue;
+    }
+    if (!ui_dialog_allows(zx_ui.bundle, b->arg) ||
+        (popup >= 0 && !ui_node_contains(zx_ui.bundle, popup, b->arg))) {
+      continue;
+    }
+    if (b->kind == 5 && !svg_hit(zx_ui.bundle, b->arg, x, y)) {
+      continue;
+    }
+    return b;
+  }
+  return NULL;
+}
+
+static int click_disabled(const AppButton *b) {
+  return zx_ui_node_flag(&zx_ui.bundle->node[b->arg], SEM_DISABLED) ||
+         zx_ui_node_flag(&zx_ui.bundle->node[b->arg], SEM_ARIA_DISABLED);
+}
+
 void zx_ui_click(int x, int y) {
   if (x < 0 || y < 0 || x >= zx_ui.bundle->scene.w || y >= zx_ui.bundle->scene.h) {
     return;
@@ -51,29 +83,9 @@ void zx_ui_click(int x, int y) {
     zx_ui_update();
     return;
   }
-  zx_ui_popover_outside(x, y);
-  int popup = ui_popover_hit(&zx_ui.popovers, zx_ui.bundle, x, y);
-  for (int i = zx_ui.bundle->scene.nbutton - 1; i >= 0; i--) {
-    AppButton *b = &zx_ui.bundle->scene.button[i];
-    if (x < b->x || y < b->y || x >= b->x + b->w || y >= b->y + b->h) {
-      continue;
-    }
-    Node *hit = &zx_ui.bundle->node[b->arg];
-    if (hit->clipped && !app_clip_contains(hit->clip, x, y)) {
-      continue;
-    }
-    if (zx_ui.bundle->style[zx_ui.bundle->node[b->arg].style_id].pointer_events) {
-      continue;
-    }
-    if (!ui_dialog_allows(zx_ui.bundle, b->arg) ||
-        (popup >= 0 && !ui_node_contains(zx_ui.bundle, popup, b->arg))) {
-      continue;
-    }
-    if (b->kind == 5 && !svg_hit(zx_ui.bundle, b->arg, x, y)) {
-      continue;
-    }
-    if (zx_ui_node_flag(&zx_ui.bundle->node[b->arg], SEM_DISABLED) ||
-        zx_ui_node_flag(&zx_ui.bundle->node[b->arg], SEM_ARIA_DISABLED)) {
+  AppButton *b = click_target(x, y);
+  if (b) {
+    if (click_disabled(b)) {
       return;
     }
     ui_dialog_focus(&zx_ui.dialogs, zx_ui.bundle, b->arg, 0);
@@ -130,6 +142,23 @@ void zx_ui_click(int x, int y) {
   zx_ui_update();
 }
 
+void zx_ui_context_menu(int x, int y) {
+  if (zx_ui.pointer.down || x < 0 || y < 0 || x >= zx_ui.bundle->scene.w ||
+      y >= zx_ui.bundle->scene.h) {
+    return;
+  }
+  int option = -1;
+  if (select_click(&zx_ui.dropdown, zx_ui.bundle, x, y, &option)) {
+    zx_ui_update();
+    return;
+  }
+  AppButton *b = click_target(x, y);
+  if (b && !click_disabled(b)) {
+    zx_ui_dispatch_context_menu(b->arg, x, y);
+  }
+  zx_ui_update();
+}
+
 static Node *pointer_capture(void) {
   if (zx_ui.pointer.capture) {
     for (int i = 0; i < zx_ui.bundle->nnode; i++) {
@@ -148,9 +177,10 @@ static int pointer_call(Node *node, int kind, int x, int y) {
     return 0;
   }
   ZxValue handler = zx_ui.events.heap->items[node->pointer_event[kind]];
-  ZxValue result = zx_event_call(
-      zx_ui.runtime, handler,
-      zx_pointer_event(zx_ui.runtime, x, y, platform_modifiers(), zx_ui.pointer_type));
+  ZxValue result =
+      zx_event_call(zx_ui.runtime, handler,
+                    zx_pointer_event(zx_ui.runtime, x, y, 0, platform_modifiers(),
+                                     zx_ui.pointer_type));
   return result.type != ZX_BOOLEAN || zx_truth(result);
 }
 

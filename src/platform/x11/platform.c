@@ -966,7 +966,7 @@ int platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym, char *t
           }
           return ev | PlatformScroll;
         }
-        if (e.xbutton.button != Button1) {
+        if (e.xbutton.button != Button1 && e.xbutton.button != Button3) {
           continue;
         }
         if (x) {
@@ -975,7 +975,7 @@ int platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym, char *t
         if (y) {
           *y = e.xbutton.y;
         }
-        return ev | PlatformClick;
+        return ev | (e.xbutton.button == Button1 ? PlatformClick : PlatformSecondary);
       } else if (e.type == ButtonRelease) {
         if (e.xbutton.button != Button1) {
           continue;

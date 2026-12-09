@@ -75,7 +75,7 @@ are available for reuse through the ZX image and the C embedding API.
   `randomId()` for 128 random bits as hexadecimal, supplied by the system host.
   The 32-bit native time host currently rejects timestamps outside 1901–2038.
 - Function components, intrinsic TSX nodes, conditional/dynamic child values,
-  CSS classes, inline styles, `onClick`, `onKeyDown`, `onWheel`, pointer down/move/up/cancel
+  CSS classes, inline styles, `onClick`, `onContextMenu`, `onKeyDown`, `onWheel`, pointer down/move/up/cancel
   handlers and single-string `onInput` handlers. Single-select controls also
   support `onChange(value)`. Native button pointer handlers retain capture for
   drags; their payload currently shares the click coordinates and modifiers.
@@ -91,6 +91,15 @@ Returning true consumes the click and prevents its default action, as with
 keyboard and wheel handlers. False or void allows propagation. A container's
 click surface sits behind its child controls and does not add a tab stop.
 Native inline spans do not yet have independent click surfaces.
+
+`onContextMenu(event)` follows the same order and hit surfaces for a secondary
+click. The native Linux host sends it when the right button is pressed, with
+`button` 2 and `pointerType` `"mouse"`; it closes open selects and popovers like
+a primary press, skips disabled targets and leaves focus and captured primary
+drags unchanged. Browsers deliver their `contextmenu` event, which can also come
+from touch long-press or the keyboard; check `button` and `pointerType` when only
+a pointer's secondary button should act. Returning true consumes the event and
+suppresses the browser menu.
 
 The native UI host supports rectangular `overflow:clip` on boxes, with nested
 clip intersections for descendant scene paint and pointer hit testing. Clipped

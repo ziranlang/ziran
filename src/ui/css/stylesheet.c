@@ -849,11 +849,11 @@ void css_compute(const CssNode *node, Style *style) {
   }
   for (int important = 0; important <= 1; important++) {
     for (int i = 0; i < count; i++) {
-      css_declarations(rules[matches[i].rule].decls, style,
+      css_declarations(rules[matches[i].rule].decls, style, parent,
                        rules[matches[i].rule].selector, important);
     }
     if (!node->pseudo_element && node->inline_style) {
-      css_declarations(node->inline_style, style, "inline style", important);
+      css_declarations(node->inline_style, style, parent, "inline style", important);
     }
   }
   if (style->pointer_events == 2) {
@@ -873,7 +873,7 @@ void css_apply_inline(const char *text, Style *style) {
   unsigned char inherited = style->pointer_events, x = style->overflow_x,
                 y = style->overflow_y;
   for (int important = 0; important <= 1; important++) {
-    css_declarations(text, style, "inline style", important);
+    css_declarations(text, style, NULL, "inline style", important);
   }
   if (style->pointer_events == 2) {
     style->pointer_events = inherited;

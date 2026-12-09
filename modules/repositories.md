@@ -22,6 +22,7 @@ mounted under `apps/waozi/`. Small demonstrations stay under `examples/`.
 | `modules/files` | [ziran/files](https://git.waozi.xyz/ziran/files) |
 | `modules/formula` | [ziran/formula](https://git.waozi.xyz/ziran/formula) |
 | `modules/graphics` | [ziran/graphics](https://git.waozi.xyz/ziran/graphics) |
+| `modules/gnumeric` | [ziran/gnumeric](https://git.waozi.xyz/ziran/gnumeric) |
 | `modules/host` | [ziran/host](https://git.waozi.xyz/ziran/host) |
 | `modules/http` | [ziran/http](https://git.waozi.xyz/ziran/http) |
 | `modules/i18n` | [ziran/i18n](https://git.waozi.xyz/ziran/i18n) |

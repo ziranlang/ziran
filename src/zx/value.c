@@ -905,7 +905,8 @@ ZxFrame zx_frame(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t n) {
     frame.locals[i] = zx_cell(r, i < f->arity ? args[i] : zx_void());
   }
   for (size_t i = 0; i < f->arity; i++) {
-    if (f->parameters[i] != 255 && args[i].type != f->parameters[i]) {
+    if (f->parameters[i] != 255 && args[i].type != f->parameters[i] &&
+        !(f->parameters[i] == ZX_OBJECT && args[i].type == ZX_USERDATA)) {
       zx_error("function argument type mismatch");
     }
   }

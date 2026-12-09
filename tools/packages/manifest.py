@@ -119,10 +119,14 @@ def validate_package(root, package):
     hosts = package.get("hosts", {})
     if not isinstance(hosts, dict):
         raise PackageError("hosts must be an object")
-    service = hosts.get("service")
-    if service is not None:
-        service = relative_path(root, service, "hosts.service")
-        require_file(root, service, "hosts.service")
+    for key in ("service", "native"):
+        if key in hosts:
+            descriptor = relative_path(root, hosts[key], "hosts." + key)
+            if descriptor != hosts[key] or posixpath.basename(descriptor) != key + ".json":
+                raise PackageError("hosts.%s must name a canonical %s.json path" % (key, key))
+            require_file(root, descriptor, "hosts." + key)
+    if "link_service" in hosts and (hosts["link_service"] is not True or "service" not in hosts):
+        raise PackageError("hosts.link_service requires a service descriptor")
     include = hosts.get("include", [])
     if not isinstance(include, list):
         raise PackageError("hosts.include must be a list")
@@ -130,7 +134,7 @@ def validate_package(root, package):
         relpath = relative_path(root, item, "hosts.include entry")
         if not os.path.exists(os.path.join(root, relpath)):
             raise PackageError("hosts.include entry does not exist: %s" % relpath)
-    unknown_hosts = set(hosts) - {"service", "include"}
+    unknown_hosts = set(hosts) - {"service", "native", "link_service", "include"}
     if unknown_hosts:
         raise PackageError("unknown hosts keys: %s" % ", ".join(sorted(unknown_hosts)))
 
@@ -140,7 +144,7 @@ def validate_package(root, package):
     for pattern in assets:
         relative_path(root, pattern, "assets entry")
 
-    if not entries and not service and not include and not assets:
+    if not (entries or hosts.get("service") or hosts.get("native") or include or assets):
         raise PackageError("package contributes nothing: add an entry, hosts or assets")
 
 
@@ -242,6 +246,39 @@ def service_referenced_files(root, service_path):
     return files
 
 
+def native_referenced_files(root, descriptor_path):
+    """Collect the sources selected by a native module descriptor."""
+    with open(os.path.join(root, descriptor_path), encoding="utf-8") as handle:
+        try:
+            descriptor = json.load(handle)
+        except ValueError as error:
+            raise PackageError("%s is not valid JSON: %s" % (descriptor_path, error)) from error
+    register = descriptor.get("register") if isinstance(descriptor, dict) else None
+    if not isinstance(register, str) or not SYMBOL_RE.fullmatch(register):
+        raise PackageError("invalid native register function: %s" % descriptor_path)
+    if set(descriptor) - {"register", "services", "lua", "native", "android"}:
+        raise PackageError("unknown keys in native descriptor: %s" % descriptor_path)
+
+    files = [descriptor_path]
+    for target in ("native", "android"):
+        if target not in descriptor:
+            continue
+        provider = descriptor[target]
+        sources = provider.get("sources") if isinstance(provider, dict) else None
+        if not isinstance(sources, list) or not sources or set(provider) - {"sources", "packages"}:
+            raise PackageError("invalid %s sources in %s" % (target, descriptor_path))
+        for value in sources:
+            relative = relative_path(root, value, target + ".sources")
+            if relative != value or not relative.endswith(".c"):
+                raise PackageError("native sources need canonical relative C paths: %s" % value)
+            path = posixpath.join(posixpath.dirname(descriptor_path), relative)
+            require_file(root, path, target + ".sources")
+            files.append(path)
+    if len(files) == 1:
+        raise PackageError("native descriptor has no platform sources: %s" % descriptor_path)
+    return files
+
+
 def collect_files(root, package):
     """Collect packaged host and asset files in deterministic order.
 
@@ -252,6 +289,8 @@ def collect_files(root, package):
     host_files = []
     if hosts.get("service"):
         host_files.extend(service_referenced_files(root, hosts["service"]))
+    if hosts.get("native"):
+        host_files.extend(native_referenced_files(root, hosts["native"]))
     for item in hosts.get("include", []):
         relpath = posixpath.normpath(item)
         path = os.path.join(root, relpath)

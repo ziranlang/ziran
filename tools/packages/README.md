@@ -41,8 +41,9 @@ Each module repository root carries a `zx-package.json`:
 - `dependencies` are peer packages: `"latest"` or a pinned full commit.
 - `hosts` packs provider material: with `service`, `service.json` plus
   every file it references (native/Android sources, Java files, the web
-  provider); with `include`, extra files or directories. Host-only
-  modules (for example `ziran/host`) use `entries: {}` with `include`.
+  provider). `native` packs `native.json` and its platform C sources.
+  `include` adds extra files and directories, such as provider headers.
+  Host-only modules (for example `ziran/host`) use `entries: {}` with `include`.
 - `assets` packs UI files and CSS the compiler does not embed.
 
 `entries` may be empty only when `hosts` or `assets` contribute files.
@@ -190,6 +191,13 @@ re-resolve deliberately.
 
 An explicit consumer import `@ziran/text/utf8` resolves to
 `<cache>/ziran/text/<lock commit>/utf8.zx` with `utf8.zx.d.ts` beside it.
+The compiler links a locked native module from its verified SDK bundle.
+Portable C services use the same lock. A platform service can opt in with
+`hosts.link_service: true` when its shipped descriptor and sources are ready
+for SDK consumers. The compiler checks the provider manifest, source paths
+and hashes before generation. Missing files in the selected package fail the
+build. Platform dependencies such as development libraries must be present
+for the selected target.
 
 ## Verifying
 

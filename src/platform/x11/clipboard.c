@@ -19,6 +19,7 @@ static Display *display;
 static Window window;
 static Atom clipboard, utf8, targets, property, incremental;
 static char *owned, *received;
+static unsigned long clipboard_revision;
 static size_t received_length;
 static int receiving;
 static Transfer *transfers;
@@ -45,7 +46,36 @@ void platform_clipboard_write(const char *text) {
     fail();
   }
   XSetSelectionOwner(display, clipboard, window, CurrentTime);
+  if (++clipboard_revision == 0) {
+    ++clipboard_revision;
+  }
   XFlush(display);
+}
+
+unsigned long platform_clipboard_revision(void) {
+  return clipboard_revision;
+}
+
+int platform_clipboard_clear_revision(unsigned long revision) {
+  if (!owned || revision != clipboard_revision) {
+    return 0;
+  }
+  /* Hold the server while checking and relinquishing ownership so another
+     client's new selection cannot be cleared between the two requests. */
+  XGrabServer(display);
+  int current = XGetSelectionOwner(display, clipboard) == window;
+  if (current) {
+    XSetSelectionOwner(display, clipboard, None, CurrentTime);
+    volatile char *text = owned;
+    for (size_t i = 0, length = strlen(owned); i < length; i++) {
+      text[i] = 0;
+    }
+    free(owned);
+    owned = NULL;
+  }
+  XUngrabServer(display);
+  XFlush(display);
+  return current;
 }
 
 void platform_clipboard_read(void) {

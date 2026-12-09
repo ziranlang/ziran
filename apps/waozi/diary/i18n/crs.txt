@@ -1,0 +1,13 @@
+back_button|Retourn
+next_button|Prosen
+today_label|Ozordi
+cancel_button|kennsel
+keep_editing|kontinyen edite
+habit_link_diary|lantre diary
+save_button|prezerv
+results_write_failed|Pa'n kapab prezerv bann sanzman. silvouple esey ankor.
+links_unavailable|bann aktivite relye pa disponib
+diary_preview|Get avan
+diary_gallery|Galeri portre
+diary_gallery_insert|Met en portre
+diary_gallery_empty|Napa okenn portre pou sa zour.

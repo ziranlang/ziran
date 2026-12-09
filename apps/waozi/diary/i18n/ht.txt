@@ -1,0 +1,13 @@
+back_button|Retounen
+next_button|Apre sa
+today_label|Jodi a
+cancel_button|Anile
+keep_editing|Kontinye koreksyon
+habit_link_diary|Antre nan jounal pèsonèl
+save_button|Sove
+results_write_failed|Pa t 'kapab sove chanjman yo. Tanpri eseye ankò.
+links_unavailable|Aktivite ki konekte yo pa disponib
+diary_preview|Apèsi
+diary_gallery|Galri foto
+diary_gallery_insert|Mete yon foto
+diary_gallery_empty|Pa gen foto pou jou sa a

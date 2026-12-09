@@ -1,0 +1,13 @@
+back_button|Hnulei
+next_button|A hnu
+today_label|Nihin
+cancel_button|Cancel
+keep_editing|Remh peng
+habit_link_diary|Cauk cazin
+save_button|Khumh
+results_write_failed|Thlennak pawl kha chiah khawh a si lo. Zaangfahnak tein rak i zuam tthan.
+links_unavailable|Pehtlaimi cawlcanghnak hna cu hmuh khawh an si lo
+diary_preview|Relnak
+diary_gallery|Hmanthlak chiahnak
+diary_gallery_insert|Hmanthlak pakhat khumh
+diary_gallery_empty|Hi ni caah hmanthlak a um lo.

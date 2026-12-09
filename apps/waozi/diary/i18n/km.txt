@@ -1,0 +1,13 @@
+back_button|ថយក្រោយ
+next_button|បន្ទាប់
+today_label|ថ្ងៃនេះ
+cancel_button|បោះបង់
+keep_editing|បន្តកែសម្រួល
+habit_link_diary|ការបញ្ចូលកំណត់ហេតុប្រចាំថ្ងៃ
+save_button|រក្សាទុក
+results_write_failed|មិនអាចរក្សាទុកការផ្លាស់ប្តូរបានទេ។ សូមព្យាយាមម្តងទៀត។
+links_unavailable|សកម្មភាពដែលបានភ្ជាប់គឺមិនមានទេ។
+diary_preview|មើលជាមុន
+diary_gallery|វិចិត្រសាលរូបថត
+diary_gallery_insert|បញ្ចូលរូបថត
+diary_gallery_empty|មិនមានរូបថតសម្រាប់ថ្ងៃនេះទេ

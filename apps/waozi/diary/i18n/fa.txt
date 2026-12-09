@@ -1,0 +1,13 @@
+back_button|برگشت
+next_button|بعدی
+today_label|امروز
+cancel_button|لغو
+keep_editing|به ویرایش ادامه دهید
+habit_link_diary|مدخل خاطرات
+save_button|ذخیره
+results_write_failed|تغییرات ذخیره نشد. لطفا دوباره امتحان کنید.
+links_unavailable|فعالیت های مرتبط در دسترس نیستند
+diary_preview|پیش نمایش
+diary_gallery|گالری عکس
+diary_gallery_insert|درج عکس
+diary_gallery_empty|عکسی برای این روز وجود ندارد

@@ -1,0 +1,13 @@
+back_button|Tilbage
+next_button|Næste
+today_label|I dag
+cancel_button|Annuller
+keep_editing|Fortsæt med at redigere
+habit_link_diary|Dagbogsoptegnelse
+save_button|Gem
+results_write_failed|Kunne ikke gemme ændringer. Prøv venligst igen.
+links_unavailable|Tilknyttede aktiviteter er ikke tilgængelige
+diary_preview|Forhåndsvisning
+diary_gallery|Fotogalleri
+diary_gallery_insert|Indsæt foto
+diary_gallery_empty|Ingen fotos for denne dag

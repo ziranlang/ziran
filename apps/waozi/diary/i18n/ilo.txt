@@ -1,0 +1,13 @@
+back_button|Agsubli
+next_button|Sumaruno
+today_label|Ita nga aldaw
+cancel_button|Kanselaen
+keep_editing|Itultuloy ti ag-edit
+habit_link_diary|Panagserrek iti diario
+save_button|Isalakan
+results_write_failed|Saan a maisalakan dagiti panagbalbaliw. Pangngaasiyo ta padasenyo manen.
+links_unavailable|Saan a magun-od dagiti naisilpo nga aktibidad
+diary_preview|Kitaen
+diary_gallery|Galeria ti ladawan
+diary_gallery_insert|Mangikabil iti retrato
+diary_gallery_empty|Awan dagiti retrato para iti daytoy nga aldaw.

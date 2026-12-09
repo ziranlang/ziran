@@ -1,0 +1,13 @@
+back_button|უკან
+next_button|შემდეგი
+today_label|დღეს
+cancel_button|გაუქმება
+keep_editing|გააგრძელეთ რედაქტირება
+habit_link_diary|დღიურის ჩანაწერი
+save_button|შენახვა
+results_write_failed|ცვლილებების შენახვა ვერ მოხერხდა. გთხოვთ, სცადოთ ხელახლა.
+links_unavailable|დაკავშირებული აქტივობები მიუწვდომელია
+diary_preview|წინასწარი გადახედვა
+diary_gallery|ფოტოგალერეა
+diary_gallery_insert|ფოტოს ჩასმა
+diary_gallery_empty|ამ დღის ფოტოები არ არის

@@ -1,0 +1,13 @@
+back_button|Til baka
+next_button|Næst
+today_label|Í dag
+cancel_button|Hætta við
+keep_editing|Haltu áfram að breyta
+habit_link_diary|Dagbókarfærsla
+save_button|Vista
+results_write_failed|Gat ekki vistað breytingar. Vinsamlegast reyndu aftur.
+links_unavailable|Tengdar aðgerðir eru ekki tiltækar
+diary_preview|Forskoðun
+diary_gallery|Myndasafn
+diary_gallery_insert|Setja inn mynd
+diary_gallery_empty|Engar myndir fyrir þennan dag

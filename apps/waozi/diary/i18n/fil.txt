@@ -1,0 +1,13 @@
+back_button|Bumalik
+next_button|Susunod
+today_label|Ngayon
+cancel_button|Kanselahin
+keep_editing|Panatilihin ang pag-edit
+habit_link_diary|Pagpasok sa talaarawan
+save_button|I-save
+results_write_failed|Hindi ma-save ang mga pagbabago. Pakisubukang muli.
+links_unavailable|Ang mga naka-link na aktibidad ay hindi magagamit
+diary_preview|I-preview
+diary_gallery|Galeriya ng mga larawan
+diary_gallery_insert|Magsingit ng larawan
+diary_gallery_empty|Walang mga larawan para sa araw na ito

@@ -1,0 +1,13 @@
+back_button|Geri
+next_button|Sonrakı
+today_label|Bu gün
+cancel_button|Ləğv et
+keep_editing|Redaktə etməyə davam edin
+habit_link_diary|Gündəlik qeydi
+save_button|Saxla
+results_write_failed|Dəyişiklikləri saxlamaq mümkün olmadı. Yenidən cəhd edin.
+links_unavailable|Əlaqədar fəaliyyətlər əlçatan deyil
+diary_preview|Önizləyin
+diary_gallery|Fotoqalereya
+diary_gallery_insert|Şəkil əlavə et
+diary_gallery_empty|Bu gün üçün foto yoxdur

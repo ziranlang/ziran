@@ -1,0 +1,13 @@
+back_button|Dhuk ciëën
+next_button|Kë bɔ̈
+today_label|Akölë
+cancel_button|Cɔl
+keep_editing|Keek ë gɛ̈tpiny
+habit_link_diary|Gɛ̈t ë athör
+save_button|Tɔ̈ɔ̈u
+results_write_failed|Acï lëu bï gël ë gɛ̈ɛ̈r. Yïn thiëcku ba bɛɛr them.
+links_unavailable|Käk luɔi cï keek rek acïï tɔ̈u .
+diary_preview|Nhïm
+diary_gallery|Thuraa ke thura
+diary_gallery_insert|Tääu ë thura
+diary_gallery_empty|Acïn thuraa ke ye köölë.

@@ -5,7 +5,7 @@ import { dateText, today } from "../../../modules/time/time";
 import { AccountSection } from "../entity/account/section";
 import { startStandaloneAccounts } from "../entity/account/standalone";
 import "../../../modules/mui";
-import { t } from "../habits/locale";
+import { t } from "./locale";
 import { DiaryEditor } from "./editor";
 import { startDiary } from "./standalone";
 

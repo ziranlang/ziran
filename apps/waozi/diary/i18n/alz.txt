@@ -1,0 +1,13 @@
+back_button|Dok cen
+next_button|Ma lubo
+today_label|tin
+cancel_button|Wek
+keep_editing|Med loko
+habit_link_diary|Diary entry
+save_button|Gwok
+results_write_failed|Ecopu ngo gwoko aloka loka. Tem kendu.
+links_unavailable|Tic ma juporo epe
+diary_preview|Lero
+diary_gallery|Kabedo mi nyuthu cal
+diary_gallery_insert|Keth cal
+diary_gallery_empty|Cal moko epe pi nindu eni.

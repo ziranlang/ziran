@@ -1,0 +1,13 @@
+back_button|ተመለስ
+next_button|ቀጣይ
+today_label|ዛሬ
+cancel_button|ሰርዝ
+keep_editing|ማረምዎን ይቀጥሉ
+habit_link_diary|ማስታወሻ ደብተር መግቢያ
+save_button|አስቀምጥ
+results_write_failed|ለውጦችን ማስቀመጥ አልተቻለም። እባክዎ እንደገና ይሞክሩ።
+links_unavailable|የተገናኙ እንቅስቃሴዎች አይገኙም።
+diary_preview|ቅድመ እይታ
+diary_gallery|የፎቶ ማዕከለ-ስዕላት
+diary_gallery_insert|ፎቶ አስገባ
+diary_gallery_empty|ለዚህ ቀን ምንም ፎቶዎች የሉም።

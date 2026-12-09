@@ -1,0 +1,13 @@
+back_button|گەڕانەوە
+next_button|دواتر
+today_label|ئەمڕۆ
+cancel_button|هەڵوەشاندنەوە
+keep_editing|بەردەوام بە لە دەستکاریکردن
+habit_link_diary|نووسینی ڕۆژنامە
+save_button|پاشەکەوتکردن
+results_write_failed|نەتوانرا گۆڕانکارییەکان پاشەکەوت بکات. تکایە دووبارە هەوڵبدەرەوە.
+links_unavailable|چالاکییە پەیوەندیدارەکان بەردەست نین
+diary_preview|پێشبینین
+diary_gallery|گەلەری وێنەکان
+diary_gallery_insert|وێنەیەک دابنێ
+diary_gallery_empty|هیچ وێنەیەک بۆ ئەم ڕۆژە نییە.

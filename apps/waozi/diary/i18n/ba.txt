@@ -1,0 +1,13 @@
+back_button|Артҡа
+next_button|Артабан
+today_label|Бөгөн
+cancel_button|Отмена
+keep_editing|Мөхәррирләүҙе дауам итегеҙ
+habit_link_diary|Көндәлеккә яҙыу
+save_button|Һаҡлау
+results_write_failed|Үҙгәрештәрҙе һаҡлай алманы. Зинһар, тағы ла тырышығыҙ.
+links_unavailable|Бәйләнешле эшмәкәрлек мөмкин түгел
+diary_preview|Алдан қарау
+diary_gallery|Фотогалерея
+diary_gallery_insert|Фото индереү
+diary_gallery_empty|Был көнгә фотолар юҡ.

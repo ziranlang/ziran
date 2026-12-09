@@ -1,0 +1,13 @@
+back_button|वापस आ गइल बा
+next_button|आगे के बा
+today_label|आज के समय में
+cancel_button|रद्द कर दिहल जाला
+keep_editing|संपादन करत रहीं
+habit_link_diary|डायरी में प्रविष्टि के बा
+save_button|बचावे के बा
+results_write_failed|बदलाव के सहेजल ना जा सकल। कृपया दोबारा कोशिश करीं।
+links_unavailable|लिंक कइल गतिविधि उपलब्ध नइखे
+diary_preview|पूर्वदर्शन
+diary_gallery|फोटो गैलरी
+diary_gallery_insert|एगो फोटो डाल दीं
+diary_gallery_empty|एह दिन खातिर कवनो फोटो नइखे।

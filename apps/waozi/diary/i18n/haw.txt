@@ -1,0 +1,13 @@
+back_button|Ka hope
+next_button|A laila
+today_label|I keia la
+cancel_button|Hoopau
+keep_editing|E hoʻomau i ka hoʻoponopono
+habit_link_diary|Ke kakau moolelo
+save_button|Hoola
+results_write_failed|ʻAʻole hiki ke mālama i nā loli. E ʻoluʻolu e hoʻāʻo hou.
+links_unavailable|ʻAʻole loaʻa nā hana pili
+diary_preview|Nānā mua
+diary_gallery|Waihona kiʻi
+diary_gallery_insert|Hoʻokomo i kahi kiʻi
+diary_gallery_empty|ʻAʻohe kiʻi no kēia lā.

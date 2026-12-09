@@ -6,9 +6,7 @@ import { diaryId, diarySource } from "./account";
 import type { DiaryWrite } from "./account";
 import type { BoundSession } from "../../../modules/mesh/login";
 import type { Status } from "../../../modules/rpc/reply";
-import type { LinkOpen } from "../habits/data/records";
-import type { LinkRead } from "../habits/links/contracts";
-import type { LinkProvider } from "../habits/links/providers";
+import type { LinkOpen, LinkProvider, LinkRead } from "../habits/links/service";
 
 export interface DiaryLink {
   read: () => LinkRead;

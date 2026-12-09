@@ -1,0 +1,13 @@
+back_button|En-dro
+next_button|Da heul
+today_label|Hiziv
+cancel_button|Nullañ
+keep_editing|Kenderc'hel da gemmañ
+habit_link_diary|Enskrivadur en deizlevr
+save_button|Enrollañ
+results_write_failed|N'haller ket enrollañ ar c'hemmoù. Klaskit en-dro mar plij.
+links_unavailable|N'eo ket hegerz an obererezhioù liammet
+diary_preview|Rakwell
+diary_gallery|Palier luc'hskeudennoù
+diary_gallery_insert|Enlakaat ul luc'hskeudenn
+diary_gallery_empty|N'eus luc'hskeudenn ebet evit an devezh-mañ.

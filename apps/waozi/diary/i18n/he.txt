@@ -1,0 +1,13 @@
+back_button|חזרה
+next_button|הבא
+today_label|היום
+cancel_button|בטל
+keep_editing|המשך לערוך
+habit_link_diary|רישום ביומן
+save_button|שמור
+results_write_failed|לא ניתן לשמור שינויים. אנא נסה שוב.
+links_unavailable|פעילויות מקושרות אינן זמינות
+diary_preview|תצוגה מקדימה
+diary_gallery|גלריית תמונות
+diary_gallery_insert|הוספת תמונה
+diary_gallery_empty|אין תמונות ליום זה

@@ -1,0 +1,13 @@
+back_button|Mulak
+next_button|Selanjutni
+today_label|Sadari on
+cancel_button|Batalhon
+keep_editing|Totap ma manyunting
+habit_link_diary|Entri buku harian
+save_button|Simpan
+results_write_failed|Lang boi isimpan parubahan. Uji ma use.
+links_unavailable|Kegiatan na mardomu lang tersedia
+diary_preview|Pratinjau
+diary_gallery|Galeri poto
+diary_gallery_insert|Masukkon sada poto
+diary_gallery_empty|Lang dong foto bani ari on.

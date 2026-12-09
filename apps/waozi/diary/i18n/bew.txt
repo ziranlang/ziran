@@ -1,0 +1,13 @@
+back_button|Balik
+next_button|Selanjutnye
+today_label|Hari ini
+cancel_button|Batal
+keep_editing|Terus ngedit
+habit_link_diary|Entri buku harian
+save_button|Simpan
+results_write_failed|Gak bisa nyimpen perubahan. Tolong coba lagi.
+links_unavailable|Kegiatan yang terkait kagak tersedia
+diary_preview|Liat dulu
+diary_gallery|Galeri foto
+diary_gallery_insert|Masukin foto
+diary_gallery_empty|Gak ada foto buat hari ini.

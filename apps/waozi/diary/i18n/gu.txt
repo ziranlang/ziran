@@ -1,0 +1,13 @@
+back_button|પાછા
+next_button|આગળ
+today_label|આજે
+cancel_button|રદ કરો
+keep_editing|સંપાદન કરવાનું ચાલુ રાખો
+habit_link_diary|ડાયરી એન્ટ્રી
+save_button|સાચવો
+results_write_failed|ફેરફારો સાચવી શક્યા નથી. કૃપા કરીને ફરી પ્રયાસ કરો.
+links_unavailable|લિંક કરેલી પ્રવૃત્તિઓ અનુપલબ્ધ છે
+diary_preview|પૂર્વદર્શન
+diary_gallery|ફોટો ગેલેરી
+diary_gallery_insert|ફોટો ઉમેરો
+diary_gallery_empty|આ દિવસ માટે કોઈ ફોટા નથી

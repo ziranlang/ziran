@@ -1,0 +1,13 @@
+back_button|Qhipa tuqiru
+next_button|Ukatxa
+today_label|Jichhürunakanxa
+cancel_button|Cancelar sañ muni
+keep_editing|Edición lurañax sarantaskakiwa
+habit_link_diary|Diario ukan qillqt’aña
+save_button|Qhispiyaña
+results_write_failed|Janiw mayjt’awinak qhispiyañjamäkiti. Ukhamaraki, mayampi yant’apxañani.
+links_unavailable|Uñt’ata lurawinakaxa janiwa utjkiti
+diary_preview|Nayraqata uñnaqaña
+diary_gallery|Foto galería
+diary_gallery_insert|Mä foto uchaña
+diary_gallery_empty|Aka urutakix janiw kuna fotonakas utjkiti.

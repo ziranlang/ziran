@@ -1,0 +1,13 @@
+back_button|Akyi
+next_button|Nea edi hɔ
+today_label|Ɛnnɛ
+cancel_button|Twa mu
+keep_editing|Kɔ so yɛ nsakrae
+habit_link_diary|Da biara da nsɛm a wɔakyerɛw
+save_button|Fa sie
+results_write_failed|Entumi nkora nsakraeɛ so. Yɛsrɛ sɛ sɔ hwɛ bio.
+links_unavailable|Dwumadie a ɛbata ho no nni hɔ
+diary_preview|Hwɛ kane
+diary_gallery|Mfonini ahorow a wɔde kyerɛ
+diary_gallery_insert|Fa mfonini bi hyɛ mu
+diary_gallery_empty|Mfonini biara nni hɔ ma da yi.

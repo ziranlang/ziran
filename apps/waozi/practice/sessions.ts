@@ -9,16 +9,15 @@ import { formatUtc } from "../../../modules/time/utc";
 // These names and IDs are part of the original Breeze Practice data format.
 export const sessionCollection = "private.inbe.v1.sessions";
 export const maxRounds = 12;
-const activityNames = [
-  "exercise_wim_hof",
-  "exercise_meditation",
-  "exercise_sun_salutation",
-  "exercise_patterns",
-  "exercise_tai_chi",
-  "exercise_astral_projection",
-  "exercise_workout"
+export const activities = [
+  { activity: 0, key: "exercise_wim_hof", icon: 4 },
+  { activity: 3, key: "exercise_patterns", icon: 4 },
+  { activity: 1, key: "exercise_meditation", icon: 1 },
+  { activity: 2, key: "exercise_sun_salutation", icon: 3 },
+  { activity: 4, key: "exercise_tai_chi", icon: 37 },
+  { activity: 5, key: "exercise_astral_projection", icon: 0 },
+  { activity: 6, key: "exercise_workout", icon: 0 }
 ];
-const defaultOrder = [0, 3, 1, 2, 4, 5, 6];
 
 export interface Details {
   [field: string]: unknown;
@@ -41,15 +40,6 @@ export interface Session {
   mood: number;
   rounds: number[];
   details: Details;
-}
-
-export function activities(): { activity: number; key: string }[] {
-  const result: { activity: number; key: string }[] = [];
-  for (let i = 0; i < defaultOrder.length; i++) {
-    const activity = defaultOrder[i];
-    result.push({ activity, key: activityNames[activity] });
-  }
-  return result;
 }
 
 function bounded(value: unknown, min: number, max: number): value is number {

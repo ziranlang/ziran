@@ -1,0 +1,13 @@
+back_button|ກັບຄືນໄປບ່ອນ
+next_button|ຕໍ່ໄປ
+today_label|ມື້ນີ້
+cancel_button|ຍົກເລີກ
+keep_editing|ສືບຕໍ່ແກ້ໄຂ
+habit_link_diary|ບັນທຶກບັນທຶກ
+save_button|ຊ່ວຍປະຢັດ
+results_write_failed|ບໍ່ສາມາດບັນທຶກການປ່ຽນແປງໄດ້. ກະລຸນາລອງອີກຄັ້ງ.
+links_unavailable|ກິດ​ຈະ​ກໍາ​ທີ່​ເຊື່ອມ​ຕໍ່​ແມ່ນ​ບໍ່​ມີ​
+diary_preview|ເບິ່ງກ່ອນ
+diary_gallery|ຄັງຮູບພາບ
+diary_gallery_insert|ແຊກຮູບຖ່າຍ
+diary_gallery_empty|ບໍ່ມີຮູບຖ່າຍສຳລັບມື້ນີ້

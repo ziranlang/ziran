@@ -1,0 +1,13 @@
+back_button|Kujokela
+next_button|Chitobela
+today_label|Mazubaano
+cancel_button|Kuleka
+keep_editing|Kozumanana kubamba
+habit_link_diary|Kulemba mubbuku lyamakani
+save_button|bamba
+results_write_failed|Tachikonzeka kubamba kusanduka. Kosola alimwi.
+links_unavailable|Zintu zijatikizyidwe tazijaniki pe
+diary_preview|Yang'anitsitsa
+diary_gallery|Busena bwazifwoto
+diary_gallery_insert|Bikka mufanikisyo
+diary_gallery_empty|Taakwe zifwoto zyabuzuba obu.

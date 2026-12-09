@@ -1,0 +1,13 @@
+back_button|পিছনে
+next_button|পরবর্তী
+today_label|আজ
+cancel_button|বাতিল করুন
+keep_editing|সম্পাদনা চালিয়ে যান
+habit_link_diary|ডায়েরি এন্ট্রি
+save_button|সংরক্ষণ করুন
+results_write_failed|পরিবর্তনগুলি সংরক্ষণ করা যায়নি৷ আবার চেষ্টা করুন.
+links_unavailable|লিঙ্কযুক্ত কার্যক্রম অনুপলব্ধ
+diary_preview|প্রিভিউ
+diary_gallery|ছবির গ্যালারি
+diary_gallery_insert|ছবি যোগ করুন
+diary_gallery_empty|এই দিনের কোনো ছবি নেই

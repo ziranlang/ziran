@@ -1,0 +1,13 @@
+back_button|Zpět
+next_button|Další
+today_label|Dnes
+cancel_button|Zrušit
+keep_editing|Pokračovat v úpravách
+habit_link_diary|Zápis do deníku
+save_button|Uložit
+results_write_failed|Změny se nepodařilo uložit. Zkuste to znovu.
+links_unavailable|Propojené aktivity nejsou dostupné
+diary_preview|Náhled
+diary_gallery|Galerie
+diary_gallery_insert|Vložit fotku
+diary_gallery_empty|Pro tento den nejsou žádné fotky

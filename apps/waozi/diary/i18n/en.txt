@@ -1,0 +1,13 @@
+back_button|Back
+next_button|Next
+today_label|Today
+cancel_button|Cancel
+keep_editing|Keep editing
+habit_link_diary|Diary entry
+save_button|Save
+results_write_failed|Could not save changes. Please try again.
+links_unavailable|Linked activities are unavailable
+diary_preview|Preview
+diary_gallery|Gallery
+diary_gallery_insert|Insert photo
+diary_gallery_empty|No photos for this day

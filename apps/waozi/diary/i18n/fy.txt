@@ -1,0 +1,13 @@
+back_button|Werom
+next_button|Folgjende
+today_label|Hjoed
+cancel_button|Ofbrekke
+keep_editing|Trochgean mei bewurkjen
+habit_link_diary|Diary yngong
+save_button|Bewarje
+results_write_failed|Koe gjin feroarings bewarje. Besykje it nochris.
+links_unavailable|Keppele aktiviteiten binne net beskikber
+diary_preview|Foarbesjûging
+diary_gallery|Fotogalery
+diary_gallery_insert|Foto ynfoegje
+diary_gallery_empty|Gjin foto’s foar dizze dei

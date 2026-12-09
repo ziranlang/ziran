@@ -1,0 +1,13 @@
+back_button|Baya
+next_button|Na gaba
+today_label|Yau
+cancel_button|Soke
+keep_editing|Ci gaba da gyara
+habit_link_diary|Shigar diary
+save_button|Ajiye
+results_write_failed|An kasa ajiye canje-canje. Da fatan za a sake gwadawa.
+links_unavailable|Babu ayyukan da aka haɗa
+diary_preview|Duba
+diary_gallery|Tarin hotuna
+diary_gallery_insert|Saka hoto
+diary_gallery_empty|Babu hotuna na wannan rana

@@ -1,0 +1,13 @@
+back_button|वापस
+next_button|अगला
+today_label|आज
+cancel_button|रद्द करा
+keep_editing|संपादन करत रहा
+habit_link_diary|डायरी प्रविष्टि
+save_button|सहेजौ
+results_write_failed|बदलावन का सहेजा नाहीं जा सकत रहा। कृपया फिर से कोशिश करा।
+links_unavailable|लिंक कीन गा गतिविधियाँ अनुपलब्ध हैं
+diary_preview|पूर्वावलोकन करा
+diary_gallery|फोटो गैलरी
+diary_gallery_insert|एक फोटो डालौ
+diary_gallery_empty|ई दिन के लिए कौनो फोटो नाहीं हैं।

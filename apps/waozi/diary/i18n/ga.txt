@@ -1,0 +1,13 @@
+back_button|Ar ais
+next_button|Ar Aghaidh
+today_label|Inniu
+cancel_button|Cealaigh
+keep_editing|Coinnigh eagarthóireacht
+habit_link_diary|Iontráil dialainne
+save_button|Sábháil
+results_write_failed|Níorbh fhéidir na hathruithe a shábháil. Bain triail eile as.
+links_unavailable|Níl gníomhaíochtaí nasctha ar fáil
+diary_preview|Réamhamharc
+diary_gallery|Gailearaí grianghraf
+diary_gallery_insert|Cuir grianghraf isteach
+diary_gallery_empty|Níl aon ghrianghraf ann don lá seo

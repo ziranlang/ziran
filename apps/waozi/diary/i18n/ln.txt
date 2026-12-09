@@ -1,0 +1,13 @@
+back_button|Kozonga sima
+next_button|Na sima
+today_label|Lelo oyo
+cancel_button|Kolongolama
+keep_editing|Koba kobongola makambo
+habit_link_diary|Bokotisi na mokanda ya mokolo na mokolo
+save_button|Bomba
+results_write_failed|Ekoki kobomba mbongwana te. Svp meka lisusu.
+links_unavailable|Misala oyo ezali na boyokani ezali te
+diary_preview|Komona yambo
+diary_gallery|Galerie ya bafɔtɔ́
+diary_gallery_insert|Tyá fɔtɔ́ moko
+diary_gallery_empty|Bafɔtɔ́ pona mokolo oyo eza te.

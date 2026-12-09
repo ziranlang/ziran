@@ -1,0 +1,13 @@
+back_button|Rück
+next_button|Neekst
+today_label|Hayt .
+cancel_button|Annuleere
+keep_editing|Halt ti redaktsioon wayter
+habit_link_diary|Taache xraypung
+save_button|Repareere
+results_write_failed|Konnt nët ënerunge xpaare. Tuu khanst noch mool proope.
+links_unavailable|Ti ferklaychte aktiwiteete sin nët disponibel .
+diary_preview|Furschaau
+diary_gallery|Fotogalerii
+diary_gallery_insert|Tuu een foto in richte
+diary_gallery_empty|Es kept khee fotos fer tiise taach.

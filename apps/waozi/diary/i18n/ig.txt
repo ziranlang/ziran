@@ -1,0 +1,13 @@
+back_button|Azụ
+next_button|Ọzọ
+today_label|Taa
+cancel_button|Kagbuo
+keep_editing|Nọgide na-edezi
+habit_link_diary|Ntinye akwụkwọ akụkọ
+save_button|Chekwa
+results_write_failed|Enweghị ike ịchekwa mgbanwe. Biko nwaa ọzọ.
+links_unavailable|Ihe omume ejikọrọ adịghị
+diary_preview|Lee anya
+diary_gallery|Ebe ngosi foto
+diary_gallery_insert|Tinye foto
+diary_gallery_empty|Enweghị foto maka ụbọchị a.

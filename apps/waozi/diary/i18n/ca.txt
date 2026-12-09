@@ -1,0 +1,13 @@
+back_button|Enrere
+next_button|A continuació
+today_label|Avui
+cancel_button|Cancel·lar
+keep_editing|Continua editant
+habit_link_diary|Anotació del diari
+save_button|Guardar
+results_write_failed|No s'han pogut desar els canvis. Si us plau, torna-ho a provar.
+links_unavailable|Les activitats enllaçades no estan disponibles
+diary_preview|Previsualitzar
+diary_gallery|Galeria de fotos
+diary_gallery_insert|Insereix una foto
+diary_gallery_empty|No hi ha fotos per a aquest dia

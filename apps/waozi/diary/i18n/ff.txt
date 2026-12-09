@@ -1,0 +1,13 @@
+back_button|Ko caggal
+next_button|Ko adii
+today_label|Hannde
+cancel_button|Ɓooygol
+keep_editing|Jokkude feewnude
+habit_link_diary|Naatgol e deftere
+save_button|Hisnude
+results_write_failed|Waawaa hisnude waylooji. Tiiɗno enndu kadi.
+links_unavailable|Golle jokkondirɗe ɗee ngalaa
+diary_preview|Yiyde
+diary_gallery|Galle fotooje
+diary_gallery_insert|Naatnu foto
+diary_gallery_empty|Alaa fotooje ngam ñalngu nguu.

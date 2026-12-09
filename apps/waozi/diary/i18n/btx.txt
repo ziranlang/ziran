@@ -1,0 +1,13 @@
+back_button|Mulihken
+next_button|Selanjutna
+today_label|Sendah .
+cancel_button|Batalken .
+keep_editing|Tetaplah isunting .
+habit_link_diary|Cataten i bas buku harian .
+save_button|Simpan .
+results_write_failed|La banci isimpan perubahen. Tolong cubakenndu mulihi.
+links_unavailable|Kegiaten si erkaiten la lit .
+diary_preview|Pratinjau
+diary_gallery|Galeri foto
+diary_gallery_insert|Masukken sada foto
+diary_gallery_empty|La lit foto-foto guna wari enda.

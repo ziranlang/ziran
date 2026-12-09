@@ -1,0 +1,13 @@
+back_button|Terug
+next_button|Volgende
+today_label|Vandag
+cancel_button|Kanselleer
+keep_editing|Hou aan redigeer
+habit_link_diary|Dagboekinskrywing
+save_button|Stoor
+results_write_failed|Kon nie veranderinge stoor nie. Probeer asseblief weer.
+links_unavailable|Gekoppelde aktiwiteite is nie beskikbaar nie
+diary_preview|Voorskou
+diary_gallery|Fotogalery
+diary_gallery_insert|Voeg ’n foto in
+diary_gallery_empty|Geen foto’s vir hierdie dag nie

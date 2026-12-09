@@ -1,0 +1,13 @@
+back_button|Retour
+next_button|Suivant
+today_label|Aujourd’hui
+cancel_button|Annuler
+keep_editing|Continuer à modifier
+habit_link_diary|Entrée du Journal
+save_button|Enregistrer
+results_write_failed|Impossible d’enregistrer les modifications. Réessayez.
+links_unavailable|Les activités associées sont indisponibles
+diary_preview|Aperçu
+diary_gallery|Galerie
+diary_gallery_insert|Insérer une photo
+diary_gallery_empty|Aucune photo pour cette journée

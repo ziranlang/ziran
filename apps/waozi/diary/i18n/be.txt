@@ -1,0 +1,13 @@
+back_button|Назад
+next_button|Далей
+today_label|Сёння
+cancel_button|Адмяніць
+keep_editing|Працягнуць рэдагаванне
+habit_link_diary|Дзённікавы запіс
+save_button|Захаваць
+results_write_failed|Не атрымалася захаваць змены. Калі ласка, паспрабуйце яшчэ раз.
+links_unavailable|Звязаныя дзеянні недаступныя
+diary_preview|Прагляд
+diary_gallery|Фотагалерэя
+diary_gallery_insert|Уставіць фота
+diary_gallery_empty|За гэты дзень няма фота

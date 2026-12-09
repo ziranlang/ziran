@@ -1,0 +1,13 @@
+back_button|Dok cen
+next_button|Ma lubo
+today_label|Tin
+cancel_button|Juko
+keep_editing|Medo loko
+habit_link_diary|Diary entry
+save_button|Gwok
+results_write_failed|Pe kitwero gwoko alokaloka ni. Tim ber item doki.
+links_unavailable|Tic ma ki keto kacel pe tye
+diary_preview|Neno
+diary_gallery|Ka gwoko cal
+diary_gallery_insert|Ket cal
+diary_gallery_empty|Pe tye cal mo pi nino eni.

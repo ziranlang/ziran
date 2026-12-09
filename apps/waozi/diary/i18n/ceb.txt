@@ -1,0 +1,13 @@
+back_button|Balik
+next_button|Sunod
+today_label|Karon
+cancel_button|Pagkansela
+keep_editing|Padayon sa pag-edit
+habit_link_diary|Pagsulod sa talaadlawan
+save_button|Luwasa
+results_write_failed|Dili makatipig sa mga kausaban. Palihug sulayi pag-usab.
+links_unavailable|Ang nalambigit nga mga kalihokan dili magamit
+diary_preview|Tan-aw una
+diary_gallery|Galeriya sa mga litrato
+diary_gallery_insert|Isulod ang litrato
+diary_gallery_empty|Walay mga litrato alang niining adlawa

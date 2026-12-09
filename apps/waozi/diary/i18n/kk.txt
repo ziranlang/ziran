@@ -1,0 +1,13 @@
+back_button|Артқа
+next_button|Келесі
+today_label|Бүгін
+cancel_button|Болдырмау
+keep_editing|Өңдеуді жалғастырыңыз
+habit_link_diary|Күнделік жазбасы
+save_button|Сақтау
+results_write_failed|Өзгерістерді сақтау мүмкін болмады. Қайталап көріңіз.
+links_unavailable|Байланысты әрекеттер қолжетімсіз
+diary_preview|Алдын ала көру
+diary_gallery|Фотогалерея
+diary_gallery_insert|Фотосурет енгізу
+diary_gallery_empty|Бұл күнге арналған фотосуреттер жоқ

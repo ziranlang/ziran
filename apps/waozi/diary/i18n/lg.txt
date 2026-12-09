@@ -1,0 +1,13 @@
+back_button|Okudda emabega
+next_button|Ekiddako
+today_label|Leero
+cancel_button|Okusazaamu
+keep_editing|Sigala ng’olongoosa
+habit_link_diary|Okuyingiza mu diiru
+save_button|Okutereka
+results_write_failed|Teyasobodde kutereka nkyukakyuka. Nsaba oddemu ogezeeko.
+links_unavailable|Emirimu egyekuusa ku nsonga eno tegiriiwo
+diary_preview|Okulaba
+diary_gallery|Ebifaananyi eby’okulaga
+diary_gallery_insert|Teekamu ekifaananyi
+diary_gallery_empty|Tewali bifaananyi bya lunaku luno.

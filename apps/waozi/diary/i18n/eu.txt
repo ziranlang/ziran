@@ -1,0 +1,13 @@
+back_button|Atzera
+next_button|Hurrengoa
+today_label|Gaur
+cancel_button|Utzi
+keep_editing|Jarraitu editatzen
+habit_link_diary|Egunkariko sarrera
+save_button|Gorde
+results_write_failed|Ezin izan dira aldaketak gorde. Mesedez, saiatu berriro.
+links_unavailable|Lotutako jarduerak ez daude erabilgarri
+diary_preview|Aurrebista
+diary_gallery|Argazki-galeria
+diary_gallery_insert|Txertatu argazkia
+diary_gallery_empty|Ez dago argazkirik egun honetarako

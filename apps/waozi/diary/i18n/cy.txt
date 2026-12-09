@@ -1,0 +1,13 @@
+back_button|Yn ol
+next_button|Nesaf
+today_label|Heddiw
+cancel_button|Diddymu
+keep_editing|Dal i olygu
+habit_link_diary|Cofnod dyddiadur
+save_button|Achub
+results_write_failed|Methu cadw'r newidiadau. Ceisiwch eto.
+links_unavailable|Nid yw gweithgareddau cysylltiedig ar gael
+diary_preview|Rhagolwg
+diary_gallery|Oriel luniau
+diary_gallery_insert|Mewnosod llun
+diary_gallery_empty|Dim lluniau ar gyfer y diwrnod hwn

@@ -1,0 +1,13 @@
+back_button|Zréck
+next_button|nächst
+today_label|Haut
+cancel_button|Ofbriechen
+keep_editing|Änneren weider
+habit_link_diary|Tagebuchantrag
+save_button|Späicheren
+results_write_failed|Konnt d'Ännerunge net späicheren. Probéiert w.e.g. nach eng Kéier.
+links_unavailable|Verknëppelt Aktivitéiten sinn net verfügbar
+diary_preview|Virschau
+diary_gallery|Fotogalerie
+diary_gallery_insert|Foto afügen
+diary_gallery_empty|Keng Fotoe fir dësen Dag

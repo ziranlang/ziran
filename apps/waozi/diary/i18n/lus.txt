@@ -1,0 +1,13 @@
+back_button|Hnunglam
+next_button|A dawt leh
+today_label|Vawiin hian
+cancel_button|Cancel theih a ni
+keep_editing|Edit chhunzawm zel ang che
+habit_link_diary|Diary-a ziah luh
+save_button|Save rawh
+results_write_failed|Hrilhfiahna a save thei lo. Khawngaihin han lo try leh teh.
+links_unavailable|Linked activities te chu a awm lo
+diary_preview|En hmasa
+diary_gallery|Thlalak dahkhawmna
+diary_gallery_insert|Thlalak pakhat dah lut rawh
+diary_gallery_empty|Hemi ni atan hian thlalak a awm lo.

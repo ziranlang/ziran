@@ -1,0 +1,13 @@
+back_button|Back
+next_button|Deinde
+today_label|Hodie
+cancel_button|Cancel
+keep_editing|Emendo custodite
+habit_link_diary|Diarium ingressum
+save_button|Servare
+results_write_failed|Mutationes servare non possunt; Quaeso, iterum conare.
+links_unavailable|Coniunctae actiones sunt rem perpendat
+diary_preview|Praevisio
+diary_gallery|Imaginum collectio
+diary_gallery_insert|Imaginem insere
+diary_gallery_empty|Nullae imagines huius diei

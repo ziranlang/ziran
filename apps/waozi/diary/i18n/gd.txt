@@ -1,0 +1,13 @@
+back_button|Ais
+next_button|Air adhart
+today_label|An diugh
+cancel_button|Sguir dheth
+keep_editing|Cùm deasachadh
+habit_link_diary|Inntrigeadh leabhar-latha
+save_button|Sàbhail
+results_write_failed|Cha b' urrainn dhuinn na h-atharraichean a shàbhaladh. Feuch ris a-rithist.
+links_unavailable|Chan eil gnìomhan ceangailte ri fhaighinn
+diary_preview|Ro-shealladh
+diary_gallery|Gailearaidh dhealbhan
+diary_gallery_insert|Cuir dealbh a-steach
+diary_gallery_empty|Chan eil dealbhan ann airson an latha seo

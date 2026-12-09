@@ -1,0 +1,13 @@
+back_button|Mawali
+next_button|Selanturnyané
+today_label|Rahina mangkin
+cancel_button|Ngingsirang
+keep_editing|Tetep edit
+habit_link_diary|Entri ring buku harian
+save_button|Simpen
+results_write_failed|Tan prasida nyimpen pauwahan. Indayang malih.
+links_unavailable|Parikrama sané mapaiketan nénten wénten
+diary_preview|Pratinjau
+diary_gallery|Galeri foto
+diary_gallery_insert|Sisipang foto
+diary_gallery_empty|Nénten wénten foto ring rahinané puniki.

@@ -342,6 +342,17 @@ static void root_number(Scene3dNode *node, const char *name, double value) {
   } else if (!strcmp(name, "camera-zoom")) {
     camera->zoom = value;
     camera->has_zoom = 1;
+  } else if (!strncmp(name, "camera-view-", 12)) {
+    static const char *const fields[] = {"fullWidth", "fullHeight", "offsetX",
+                                         "offsetY",   "width",      "height"};
+    for (int i = 0; i < 6; i++) {
+      if (!strcmp(name + 12, fields[i])) {
+        camera->view[i] = value;
+        camera->view_fields |= 1 << i;
+        return;
+      }
+    }
+    unsupported(node, name);
   } else if (!strncmp(name, "camera-", 7) &&
              transform_number(&camera->transform, name + 7, value)) {
     camera->has_position |= !strncmp(name + 7, "position", 8);

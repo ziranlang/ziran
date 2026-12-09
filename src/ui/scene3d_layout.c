@@ -469,10 +469,40 @@ void scene3d_layout(Bundle *b, int index, int x, int y, int width, int height) {
 
   double projection[16], view[16];
   double zoom = layout.camera_zoom > 0 ? layout.camera_zoom : 1;
+  const Scene3dCameraSettings *settings = &root->camera;
+  int offset = !layout.has_camera && settings->view_fields;
+  if (offset && settings->view_fields != 63) {
+    scene3d_fail("camera view needs fullWidth, fullHeight, offsetX, offsetY, width "
+                 "and height");
+  }
+  if (offset && (settings->view[0] <= 0 || settings->view[1] <= 0)) {
+    scene3d_fail("camera view fullWidth and fullHeight must be positive");
+  }
   if (layout.camera_orthographic) {
     double half_width = width / (2 * zoom), half_height = height / (2 * zoom);
-    mat4_orthographic(projection, -half_width, half_width, half_height, -half_height,
-                      layout.camera_near, layout.camera_far);
+    double left = -half_width, right = half_width, top = half_height,
+           bottom = -half_height;
+    if (offset) {
+      double scale_w = (right - left) / settings->view[0];
+      double scale_h = (top - bottom) / settings->view[1];
+      left += scale_w * settings->view[2];
+      right = left + scale_w * settings->view[4];
+      top -= scale_h * settings->view[3];
+      bottom = top - scale_h * settings->view[5];
+    }
+    mat4_orthographic(projection, left, right, top, bottom, layout.camera_near,
+                      layout.camera_far);
+  } else if (offset) {
+    double near = layout.camera_near;
+    double top = near * tan(layout.camera_fov * M_PI / 360.0) / zoom;
+    double frame_height = 2 * top, frame_width = (double)width / height * frame_height;
+    double left = -0.5 * frame_width;
+    left += settings->view[2] * frame_width / settings->view[0];
+    top -= settings->view[3] * frame_height / settings->view[1];
+    frame_width *= settings->view[4] / settings->view[0];
+    frame_height *= settings->view[5] / settings->view[1];
+    mat4_frustum(projection, left, left + frame_width, top, top - frame_height, near,
+                 layout.camera_far);
   } else {
     mat4_perspective(projection, layout.camera_fov, (double)width / height,
                      layout.camera_near, layout.camera_far, zoom);

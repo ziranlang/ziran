@@ -42,6 +42,22 @@ Type *frontend_element(Frontend *f, Type *t) {
   return t->kind == ZX_ARRAY ? t->element : NULL;
 }
 
+/* A literal index into a tuple has that member's type; others the element's. */
+Type *frontend_tuple_member(Frontend *f, Type *t, Node *index) {
+  if (t && t->kind == ZX_ARRAY && index && index->kind == N_NUMBER &&
+      index->number >= 0 && index->number < 4096 &&
+      index->number == (double)(size_t)index->number) {
+    char key[32];
+    snprintf(key, sizeof key, "%zu", (size_t)index->number);
+    for (Symbol *p = t->properties; p; p = p->next) {
+      if (!strcmp(p->name, key)) {
+        return p->type;
+      }
+    }
+  }
+  return frontend_element(f, t);
+}
+
 static Symbol *property(Frontend *f, Type *object, const char *name, Type *type,
                         int optional) {
   Symbol *s = source_alloc(&f->arena, sizeof *s);
@@ -170,7 +186,12 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
                                                                 : ZX_BOOLEAN);
     break;
   case N_TYPE_TUPLE: {
-    t = array(f, frontend_primitive(f, TYPE_UNKNOWN));
+    Type *element = NULL;
+    for (Node *item = n->items; item; item = item->next) {
+      Type *member = frontend_type(f, scope, item);
+      element = element ? frontend_union(f, element, member) : member;
+    }
+    t = array(f, element ? element : frontend_primitive(f, TYPE_UNKNOWN));
     size_t i = 0;
     for (Node *item = n->items; item; item = item->next) {
       char key[32];
@@ -652,7 +673,7 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
     } else if (object->kind == ZX_STRING) {
       t = frontend_primitive(f, ZX_STRING);
     } else if (frontend_kind(object) == ZX_ARRAY) {
-      t = frontend_element(f, object);
+      t = frontend_tuple_member(f, object, n->b);
     } else {
       t = object->element ? object->element : frontend_primitive(f, TYPE_UNKNOWN);
     }

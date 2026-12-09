@@ -23,5 +23,6 @@ Type *frontend_indexed(Frontend *, Type *, Type *);
 Type *frontend_logical(Frontend *, Type *, Type *, const char *);
 int frontend_builtin(Node *);
 int frontend_math_constant(Node *, double *value);
+Type *frontend_tuple_member(Frontend *, Type *, Node *index);
 void frontend_exports(Frontend *, SourceModule *);
 #endif

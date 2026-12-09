@@ -264,16 +264,33 @@ def native_referenced_files(root, descriptor_path):
         if target not in descriptor:
             continue
         provider = descriptor[target]
-        sources = provider.get("sources") if isinstance(provider, dict) else None
-        if not isinstance(sources, list) or not sources or set(provider) - {"sources", "packages"}:
-            raise PackageError("invalid %s sources in %s" % (target, descriptor_path))
-        for value in sources:
-            relative = relative_path(root, value, target + ".sources")
-            if relative != value or not relative.endswith(".c"):
-                raise PackageError("native sources need canonical relative C paths: %s" % value)
-            path = posixpath.join(posixpath.dirname(descriptor_path), relative)
-            require_file(root, path, target + ".sources")
-            files.append(path)
+        if not isinstance(provider, dict) or set(provider) - {"sources", "packages", "load"}:
+            raise PackageError("invalid %s provider in %s" % (target, descriptor_path))
+        groups = [(target, provider)]
+        if "load" in provider:
+            conditional = provider["load"]
+            if not isinstance(conditional, dict) or set(conditional) - {"when", "ui", "sources", "packages"}:
+                raise PackageError("invalid %s.load in %s" % (target, descriptor_path))
+            when = conditional.get("when")
+            if not isinstance(when, list) or any(not isinstance(name, str) for name in when):
+                raise PackageError("%s.load.when must list native function names in %s" % (target, descriptor_path))
+            if "ui" in conditional and not isinstance(conditional["ui"], bool):
+                raise PackageError("%s.load.ui must be a boolean in %s" % (target, descriptor_path))
+            groups.append((target + ".load", conditional))
+        for label, group in groups:
+            sources = group.get("sources")
+            if not isinstance(sources, list) or not sources:
+                raise PackageError("invalid %s.sources in %s" % (label, descriptor_path))
+            packages = group.get("packages", [])
+            if not isinstance(packages, list) or any(not isinstance(name, str) for name in packages):
+                raise PackageError("invalid %s.packages in %s" % (label, descriptor_path))
+            for value in sources:
+                relative = relative_path(root, value, label + ".sources")
+                if relative != value or not relative.endswith(".c"):
+                    raise PackageError("native sources need canonical relative C paths: %s" % value)
+                path = posixpath.join(posixpath.dirname(descriptor_path), relative)
+                require_file(root, path, label + ".sources")
+                files.append(path)
     if len(files) == 1:
         raise PackageError("native descriptor has no platform sources: %s" % descriptor_path)
     return files

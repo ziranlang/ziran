@@ -29,6 +29,13 @@ and keep platform details in explicit host providers. A pure library must not
 start networking, choose a user account or initialize an application's UI when
 imported. ZX should remain usable independently of a particular host or UI.
 
+The execution core is general-purpose. Command-line programs, batch jobs,
+services and reusable libraries must work without a graphical environment.
+UI, input, rendering and platform appearance are optional capabilities selected
+by programs that need them; they are not prerequisites for running a ZX image
+or calling a C-backed module. The current compiler selects the headless runtime
+for programs without a view and adds the graphical host for programs with one.
+
 Applications are the specific products built from these capabilities. They own
 their identity, business rules, screens, assets, translations and release
 lifecycle. Waozi products live together under `apps/waozi/`: Dew, Entity, Habits

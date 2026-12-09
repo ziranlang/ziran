@@ -3,6 +3,9 @@
 - Ziran is the clean C implementation of the compiler and its UI/runtime. Build
   and run current TypeScript/TSX sources with this checkout's `./ziran`. Do not depend
   on the legacy Ziran compiler or Kryon runtime, sources or build tools.
+- Keep the execution core usable without UI: command-line tools, services and
+  libraries must not require a display server or link graphical dependencies
+  unless they explicitly use a graphical capability.
 - The long-term goal is a portable operating system inspired by Inferno and
   Limbo, using ZX images as the shared executable/module format. Read
   `docs/vision.md` when changing architecture or module boundaries.

@@ -1,0 +1,84 @@
+.practice {
+  --card: var(--mui-surface-container);
+  --muted: var(--mui-text-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  max-width: 680px;
+  box-sizing: border-box;
+}
+
+.practice h1 {
+  margin: 0;
+  font-size: var(--mui-font-20);
+}
+
+.practice-account {
+  margin: 0;
+  font-size: var(--mui-font-13);
+  color: var(--muted);
+}
+
+.practice-alert {
+  margin: 0;
+  color: var(--mui-error-main);
+}
+
+.practice-muted {
+  margin: 0;
+  color: var(--muted);
+}
+
+.practice-group {
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--mui-divider);
+  border-radius: 14px;
+  background: var(--card);
+}
+
+.practice-group h2 {
+  margin: 0 0 8px;
+  font-size: var(--mui-font-18);
+}
+
+.practice-session + .practice-session {
+  border-top: 1px solid var(--mui-divider);
+  margin-top: 12px;
+  padding-top: 12px;
+}
+
+.practice-heading,
+.practice-round,
+.practice-actions,
+.practice-editor {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.practice-heading p,
+.practice-round p {
+  margin: 0;
+}
+
+.practice-summary {
+  flex-grow: 1;
+}
+
+.practice-meta {
+  margin: 4px 0 0 0;
+  color: var(--muted);
+}
+
+.practice-details {
+  margin: 0;
+  color: var(--muted);
+}
+
+.practice-editor input {
+  width: 64px;
+  flex-grow: 0;
+}

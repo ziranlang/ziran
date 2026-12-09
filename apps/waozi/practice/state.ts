@@ -1,0 +1,354 @@
+import { signal } from "ziran/ui";
+import type { AccountScope } from "../../../modules/storage/accounts";
+import { documents } from "../../../modules/storage/documents";
+import { now } from "../../../modules/time/time";
+import {
+  accountOwner,
+  accountSession,
+  accountStatus,
+  refreshAccount
+} from "../entity/account/state";
+import { startStandaloneAccounts } from "../entity/account/standalone";
+import type { Status } from "../habits/data/endpoints";
+import type { LinkEdit } from "../habits/data/records";
+import { accountSync } from "../habits/data/sync/network";
+import type { AccountSync } from "../habits/data/sync/network";
+import type { LinkRead, LinkReceipt } from "../habits/links/contracts";
+import { createLinkService } from "../habits/links/service";
+import type { LinkServiceSession } from "../habits/links/service";
+import type { AccountSyncStore } from "../habits/data/account";
+import { acceptsPractice, practiceAccount } from "./account";
+import { practiceLinkProvider } from "./habits";
+
+interface Replica {
+  read: () => LinkRead;
+  edit: (change: LinkEdit) => LinkReceipt;
+  settle: () => LinkReceipt | "held" | undefined;
+  store: AccountSyncStore;
+}
+
+export interface ActiveAccount {
+  owner: string;
+  node: string;
+}
+
+const storage = documents("practice");
+
+const unavailableSnapshot: LinkRead = { status: "unavailable" };
+export const snapshot = signal<LinkRead>(unavailableSnapshot);
+export const writeStatus = signal<Status>("ok");
+export const syncStatus = signal<Status>("unavailable");
+export const activeAccount = signal<ActiveAccount | undefined>(undefined);
+
+let selected = "",
+  active: AccountSync | undefined,
+  replica: Replica | undefined,
+  session: LinkServiceSession | undefined,
+  deferred: LinkEdit | undefined,
+  pendingPoll: (() => LinkReceipt | undefined) | undefined,
+  pendingChange: LinkEdit | undefined,
+  current: (() => boolean) | undefined,
+  nextRefresh = 0;
+
+function setSnapshot(value: LinkRead): boolean {
+  const before = snapshot.value;
+  if (before.status === value.status) {
+    if (value.data === undefined) {
+      return false;
+    }
+    if (before.data !== undefined && before.data.revision === value.data.revision) {
+      return false;
+    }
+  }
+  snapshot.value = value;
+  return true;
+}
+
+function refresh(): boolean {
+  if (session === undefined) {
+    return false;
+  }
+  return setSnapshot(session.provider.read());
+}
+
+function sameChange(a: LinkEdit, b: LinkEdit): boolean {
+  if (
+    a.base !== b.base ||
+    a.id !== b.id ||
+    a.session_id !== b.session_id ||
+    a.deleted !== b.deleted ||
+    a.rounds.length !== b.rounds.length
+  ) {
+    return false;
+  }
+  for (let i = 0; i < a.rounds.length; i++) {
+    if (a.rounds[i] !== b.rounds[i]) {
+      return false;
+    }
+  }
+  return true;
+}
+
+// Apply the deferred link edit once any held write settles. A receipt from
+// the held write is surfaced first; a deferred change then runs against the
+// fresh snapshot, so a lost race returns conflict instead of overwriting.
+function pumpEdit(): void {
+  const change = deferred;
+  if (change === undefined || replica === undefined) {
+    return;
+  }
+  const settled = replica.settle();
+  if (settled !== undefined) {
+    if (settled === "held") {
+      writeStatus.value = "unavailable";
+      return;
+    }
+    deferred = undefined;
+    writeStatus.value = settled.status;
+    refresh();
+    if (settled.status !== "ok") {
+      // The held write lost its race or failed: the caller rereads and
+      // redoes, so the deferred change is dropped.
+      return;
+    }
+    if (pendingChange !== undefined && sameChange(change, pendingChange)) {
+      // The identical change just became durable; a pump continuation
+      // must not re-apply it.
+      pendingChange = undefined;
+      return;
+    }
+    pendingChange = undefined;
+  }
+  const receipt = replica.edit(change);
+  if (receipt.status === "unavailable") {
+    // The write was accepted and waits for durability; its poll reports
+    // this exact write and the next pump settles the handle.
+    deferred = change;
+    if (receipt.poll !== undefined) {
+      pendingPoll = receipt.poll;
+      pendingChange = change;
+    }
+    writeStatus.value = "unavailable";
+    return;
+  }
+  deferred = undefined;
+  pendingChange = undefined;
+  writeStatus.value = receipt.status;
+  refresh();
+  if (receipt.status === "ok" && active !== undefined) {
+    active.request();
+  }
+}
+
+// Report the polled pending write as soon as its durable row settles.
+function pumpPoll(): boolean {
+  if (pendingPoll === undefined) {
+    return false;
+  }
+  const polled = pendingPoll();
+  if (polled === undefined) {
+    return false;
+  }
+  pendingPoll = undefined;
+  writeStatus.value = polled.status;
+  refresh();
+  if (polled.status === "ok" && active !== undefined) {
+    active.request();
+  }
+  return true;
+}
+
+function pumpSettled(): void {
+  if (replica === undefined) {
+    return;
+  }
+  const receipt = replica.settle();
+  if (receipt === undefined || receipt === "held") {
+    return;
+  }
+  writeStatus.value = receipt.status;
+  refresh();
+  const change = deferred;
+  if (receipt.status === "ok" && change !== undefined) {
+    if (pendingChange !== undefined && sameChange(change, pendingChange)) {
+      // The polled write completed; do not re-apply the same change.
+      pendingChange = undefined;
+      deferred = undefined;
+      return;
+    }
+    pendingChange = undefined;
+    pumpEdit();
+  }
+}
+
+function stop(): void {
+  if (active !== undefined) {
+    active.stop();
+  }
+  active = undefined;
+  replica = undefined;
+  session = undefined;
+  deferred = undefined;
+  pendingPoll = undefined;
+  pendingChange = undefined;
+  current = undefined;
+  activeAccount.value = undefined;
+  setSnapshot({ status: "unavailable" });
+  writeStatus.value = "ok";
+  syncStatus.value = "unavailable";
+}
+
+function failSelection(): boolean {
+  if (selected === "invalid") {
+    return false;
+  }
+  stop();
+  selected = "invalid";
+  setSnapshot({ status: "failed" });
+  return true;
+}
+
+function select(): boolean {
+  if (storage.failed()) {
+    return failSelection();
+  }
+  if (!storage.ready() || accountStatus.value === "pending") {
+    return false;
+  }
+  if (accountStatus.value !== "ok") {
+    return failSelection();
+  }
+  const owner = accountOwner.value;
+  if (owner === "") {
+    if (selected === "guest") {
+      return false;
+    }
+    stop();
+    selected = "guest";
+    return true;
+  }
+  const account = accountSession();
+  const saved = account === undefined ? undefined : account.store.read();
+  if (
+    account === undefined ||
+    saved === undefined ||
+    !saved.ok ||
+    saved.keys === undefined ||
+    saved.keys.accountId !== owner
+  ) {
+    return failSelection();
+  }
+  const profile = account.store.profile(owner).read();
+  const node = profile.ok ? profile.value.nodes[profile.value.preferred] : "";
+  if (node === undefined || node === "") {
+    return failSelection();
+  }
+  const key = owner + "\n" + node;
+  if (key === selected && current !== undefined && current()) {
+    return false;
+  }
+  stop();
+  selected = key;
+  const scope: AccountScope = { owner, node };
+  const practice = practiceAccount(storage, scope);
+  // Service-path edits share the local pump: an immediate success refreshes
+  // the window and schedules the signed outbox, and an accepted pending
+  // write reports its polled completion on the next frames.
+  const provider = practiceLinkProvider(
+    practice.read,
+    (change: LinkEdit): LinkReceipt => {
+      const receipt = practice.edit(change);
+      if (receipt.status === "unavailable" && receipt.poll !== undefined) {
+        pendingPoll = receipt.poll;
+        pendingChange = change;
+      } else if (receipt.status === "ok") {
+        refresh();
+        if (active !== undefined) {
+          active.request();
+        }
+      }
+      return receipt;
+    }
+  );
+  const sync = accountSync(
+    node,
+    saved.keys,
+    documents("entity"),
+    practice.store,
+    account.current,
+    (failed) => {
+      syncStatus.value = failed ? "failed" : "ok";
+      if (!failed) {
+        refresh();
+      }
+    },
+    [],
+    { accepts: acceptsPractice }
+  );
+  active = sync;
+  replica = practice;
+  session = { scope, provider };
+  current = account.current;
+  activeAccount.value = { owner, node };
+  nextRefresh = now() + 5;
+  refresh();
+  return true;
+}
+
+// The installed link service: the identity probe plus the
+// xyz.waozi.habits.links version 1 operations of the active account.
+// Guests and scope mismatches stay unavailable.
+const service = createLinkService("practice", () => {
+  refreshAccount();
+  select();
+  return session;
+});
+
+export function practiceService(request: string): string {
+  return service(request);
+}
+
+/** Apply one link edit through the active account's provider. */
+export function editSession(change: LinkEdit): Status {
+  if (session === undefined || replica === undefined) {
+    return "unavailable";
+  }
+  deferred = change;
+  pumpEdit();
+  return writeStatus.value;
+}
+
+/** Connect the Entity active account, the account-scoped replica and the
+    signed sync, and return the frame driver shared by the view and the
+    installed service transport. */
+export function startPractice(): () => boolean {
+  // The returned account poll drives Entity reads and profile polling on
+  // every frame, including while storage is still opening.
+  const frameAccounts = startStandaloneAccounts();
+  return () => {
+    const before = snapshot.value,
+      beforeWrite = writeStatus.value,
+      beforeSync = syncStatus.value;
+    const accountsChanged = frameAccounts();
+    const at = now();
+    let changed = false;
+    if (at >= nextRefresh || accountsChanged) {
+      nextRefresh = at + (storage.ready() ? 5 : 1);
+      refreshAccount();
+      changed = select();
+      refresh();
+    }
+    pumpPoll();
+    pumpSettled();
+    if (active !== undefined) {
+      active.frame();
+    }
+    return (
+      accountsChanged ||
+      changed ||
+      before !== snapshot.value ||
+      beforeWrite !== writeStatus.value ||
+      beforeSync !== syncStatus.value
+    );
+  };
+}

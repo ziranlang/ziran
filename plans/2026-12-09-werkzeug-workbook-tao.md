@@ -97,6 +97,22 @@ Auth, Task Manager: `codex-tao-werkzeug-tao`.
   ODS writer child), `modules/clipboard` (platform clipboard set/read/has).
   Core grows only the minimal generic hook for file drops: Xdnd in the X11
   platform plus a `droppedFiles()` builtin that returns and clears the queue.
+- App milestone pushed: `ziran/workbook` a1e8c35 adds the document host,
+  editor views (toolbar, formula bar, virtual grid, chunked layers),
+  `cell.tsx` CLI, geld profile/rate refresh and workbook.css; `ziran/gnumeric`
+  6e17631 releases workbook resources without freeing the live wrapper;
+  `ziran/process` cce6550 splits spawned argv on NUL separators.
+- GUI verified on private Xvfb :421: the workbook opens the Geld copy, renders
+  menu bar, toolbar, grid, and sheet tabs, and the D15 formula bar shows the
+  full real value 0.0599 (formatted 0.00) - the owner's formula bar bug fix
+  works live. Keyboard-driven typing/commit checks are blocked by two runtime
+  bugs: interface-typed parameters rejected module userdata (fix staged in
+  `src/zx/value.c` `zx_frame`: userdata satisfies object params), and the
+  `cell` binary from the 15:22 build dies at startup in `zx_initialize` with
+  'invalid function reference' (gdb traced; kills the spawned ODS writer
+  children, so app saves fail while the GUI itself stays up). Both need one
+  rebuild once the Lua base.c WIP settles and the build slot is allocated;
+  then: geld live-rate check, Xdnd droppedFiles hook, install, checkbox.
 
 - [ ] Workbook app: Gnumeric module, editor, grid, menus, sheet tabs, toolbar,
   clipboard, undo, autosave, geld profile and rate refresh, `cell` CLI, install

@@ -1,6 +1,6 @@
 # Ziran
 
-Ziran is the clean implementation of the language and its UI runtime. The
+Ziran is a general-purpose language and runtime with an optional UI. The
 compiler, ZX execution engine and native UI are implemented in C in this repository. The
 current build and application pipeline do not invoke the legacy Ziran compiler
 or Kryon. `ziran` remains the command-line executable name; TypeScript and TSX
@@ -53,6 +53,17 @@ A library builds the same way and includes a `.zx.d.ts` interface:
 
 Sources can import that compiled image directly. The C embedding API is in
 [src/zx/runtime.h](src/zx/runtime.h).
+
+Command-line tools, batch jobs, services and libraries can run without a UI.
+Programs without a view use the headless runtime; their native builds omit the
+windowing and rendering code and do not need a display server. Host providers
+are linked when requested by the program, so a headless tool can use a C module
+without importing the UI. A library has neither an application entry point nor
+a view and runs when its exports are called.
+
+The greetings example above is headless. Its ZX image also runs directly:
+
+    ./ziran run build/greetings.zx
 
 ## Counters
 

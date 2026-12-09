@@ -170,3 +170,7 @@
 	url = https://git.waozi.xyz/ziran/assets.git
 	branch = master
 	shallow = true
+[submodule "apps/waozi/werkzeug"]
+	path = apps/waozi/werkzeug
+	url = https://git.waozi.xyz/waozi-apps/werkzeug.git
+	branch = master

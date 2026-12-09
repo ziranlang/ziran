@@ -36,6 +36,11 @@ void driver_native(Driver *d, const char *output) {
   }
   setvbuf(out, NULL, _IOFBF, 1024 * 1024);
   compiler_emit_native(out, &d->runtime->program, 0);
+  fputs("const char zx_app_root[]=\"", out);
+  for (const char *c = d->app_root ? d->app_root : ""; *c; c++) {
+    fprintf(out, *c == '"' || *c == '\\' ? "\\%c" : "%c", *c);
+  }
+  fputs("\";\n", out);
   if (fclose(out)) {
     zx_error("cannot finish %s", source);
   }

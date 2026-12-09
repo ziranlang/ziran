@@ -6,6 +6,8 @@ typedef struct {
   Arena arena;
   ZxRuntime *runtime;
   const char *root, *sdk_lock;
+  /* The entry's folder; native builds tell the assets service about it. */
+  const char *app_root;
   char **args;
   size_t count, capacity;
 } Driver;

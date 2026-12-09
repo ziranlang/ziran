@@ -1,0 +1,64 @@
+#ifndef ZIRAN_NUMERIC_TEXT_H
+#define ZIRAN_NUMERIC_TEXT_H
+#include <locale.h>
+#include <stdio.h>
+#include <stdlib.h>
+
+typedef struct {
+  locale_t selected, previous;
+} NumericLocale;
+
+/* Source and protocol numbers use a decimal point in every display locale. */
+static inline NumericLocale numeric_locale_enter(void) {
+  locale_t selected = newlocale(LC_NUMERIC_MASK, "C", (locale_t)0);
+  if (!selected) {
+    fputs("ziran: cannot create numeric locale\n", stderr);
+    exit(EXIT_FAILURE);
+  }
+  locale_t previous = uselocale(selected);
+  if (!previous) {
+    freelocale(selected);
+    fputs("ziran: cannot select numeric locale\n", stderr);
+    exit(EXIT_FAILURE);
+  }
+  return (NumericLocale){selected, previous};
+}
+
+static inline void numeric_locale_leave(NumericLocale locale) {
+  uselocale(locale.previous);
+  freelocale(locale.selected);
+}
+
+static inline double ascii_strtod(const char *s, char **end) {
+  NumericLocale locale = numeric_locale_enter();
+  double value = strtod(s, end);
+  numeric_locale_leave(locale);
+  return value;
+}
+
+static inline float ascii_strtof(const char *s, char **end) {
+  NumericLocale locale = numeric_locale_enter();
+  float value = strtof(s, end);
+  numeric_locale_leave(locale);
+  return value;
+}
+
+static inline long double ascii_strtold(const char *s, char **end) {
+  NumericLocale locale = numeric_locale_enter();
+  long double value = strtold(s, end);
+  numeric_locale_leave(locale);
+  return value;
+}
+
+static inline void ascii_shortest_double(double value, char *text, size_t capacity) {
+  NumericLocale locale = numeric_locale_enter();
+  for (int precision = 1; precision <= 17; precision++) {
+    snprintf(text, capacity, "%.*g", precision, value);
+    if (strtod(text, NULL) == value) {
+      break;
+    }
+  }
+  numeric_locale_leave(locale);
+}
+
+#endif

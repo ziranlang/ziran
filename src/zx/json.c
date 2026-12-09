@@ -1,5 +1,6 @@
 /* JSON operates on runtime values; it has no platform or application state. */
 #include "json.h"
+#include "../numeric_text.h"
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -147,7 +148,7 @@ static ZxValue number(Parser *p) {
     ascii[i] = (char)p->text[start + i];
   }
   ascii[n] = 0;
-  double value = strtod(ascii, NULL);
+  double value = ascii_strtod(ascii, NULL);
   free(ascii);
   return zx_number(value);
 }

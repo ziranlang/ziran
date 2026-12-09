@@ -1,4 +1,5 @@
 #include "svg_path.h"
+#include "../numeric_text.h"
 #include "../bundle_internal.h"
 #include <ctype.h>
 #include <math.h>
@@ -32,7 +33,7 @@ static double number(const char **input) {
     s++;
   }
   char *end;
-  double value = strtod(s, &end);
+  double value = ascii_strtod(s, &end);
   if (end == s || !isfinite(value) || fabs(value) > 1000000) {
     bundle_fatal("invalid SVG coordinate");
   }

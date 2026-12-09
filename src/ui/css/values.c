@@ -299,7 +299,7 @@ static int parse_length(const char *s, int *mode, int *value, int allow_auto,
     *value = 0;
     return 1;
   }
-  v = strtod(q, &end);
+  v = ascii_strtod(q, &end);
   if (end == q) {
     return 0;
   }
@@ -625,7 +625,7 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     style->flags |= STYLE_CURSOR;
   } else if (strcasecmp(p, "flex-grow") == 0 || strcasecmp(p, "flex-shrink") == 0) {
     char *end;
-    float n = strtof(v, &end);
+    float n = ascii_strtof(v, &end);
     while (isspace((unsigned char)*end)) {
       end++;
     }

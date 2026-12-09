@@ -37,7 +37,7 @@ int css_media_matches(const char *text, int width, int height) {
       }
       *colon = 0;
       char *name = trim(feature), *unit;
-      float value = strtof(trim(colon + 1), &unit);
+      float value = ascii_strtof(trim(colon + 1), &unit);
       if (unit == trim(colon + 1) || value < 0) {
         return -1;
       }

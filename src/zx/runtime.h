@@ -145,6 +145,7 @@ int zx_apps_dispatch(ZxRuntime *);
 void zx_apps_dispose(ZxRuntime *);
 ZxValue zx_void(void);
 ZxValue zx_number(double);
+void zx_format_number(double, char *, size_t);
 ZxValue zx_boolean(int);
 ZxValue zx_null(void);
 ZxValue zx_string(ZxRuntime *, const uint16_t *, size_t);

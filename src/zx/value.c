@@ -107,72 +107,13 @@ ZxValue zx_utf8(ZxRuntime *r, const char *s) {
   return zx_utf8_bytes(r, s, strlen(s));
 }
 
-static void number_text(double n, char *s, size_t cap) {
-  if (isnan(n)) {
-    snprintf(s, cap, "NaN");
-    return;
-  }
-  if (isinf(n)) {
-    snprintf(s, cap, "%sInfinity", n < 0 ? "-" : "");
-    return;
-  }
-  if (!n) {
-    snprintf(s, cap, "0");
-    return;
-  }
-  for (int i = 1; i <= 17; i++) {
-    snprintf(s, cap, "%.*g", i, n);
-    if (strtod(s, NULL) == n) {
-      break;
-    }
-  }
-  char *e = strchr(s, 'e');
-  if (e) {
-    int exponent = atoi(e + 1);
-    char mantissa[32];
-    size_t used = 0;
-    int negative = s[0] == '-';
-    for (char *p = s + negative; p < e; p++) {
-      if (*p != '.') {
-        mantissa[used++] = *p;
-      }
-    }
-    if (exponent >= -6 && exponent < 21) {
-      size_t at = 0;
-      if (negative) {
-        s[at++] = '-';
-      }
-      int point = exponent + 1;
-      if (point <= 0) {
-        s[at++] = '0';
-        s[at++] = '.';
-        for (int i = 0; i < -point; i++) {
-          s[at++] = '0';
-        }
-      }
-      for (size_t i = 0; i < used; i++) {
-        if (point > 0 && i == (size_t)point) {
-          s[at++] = '.';
-        }
-        s[at++] = mantissa[i];
-      }
-      for (int i = (int)used; i < point; i++) {
-        s[at++] = '0';
-      }
-      s[at] = 0;
-    } else {
-      snprintf(e, cap - (size_t)(e - s), "e%s%d", exponent >= 0 ? "+" : "", exponent);
-    }
-  }
-}
-
 ZxValue zx_text(ZxRuntime *r, ZxValue v) {
   char buf[128];
   if (v.type == ZX_STRING) {
     return v;
   }
   if (v.type == ZX_NUMBER) {
-    number_text(v.number, buf, sizeof buf);
+    zx_format_number(v.number, buf, sizeof buf);
     return zx_utf8(r, buf);
   }
   if (v.type == ZX_BOOLEAN) {

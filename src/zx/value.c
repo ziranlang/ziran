@@ -800,6 +800,34 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
   zx_error("unknown host function %d", id);
 }
 
+static ZxStackChunk *stack_chunk(size_t count) {
+  size_t capacity = count > 4096 ? count : 4096;
+  if (capacity > (SIZE_MAX - sizeof(ZxStackChunk)) / sizeof(ZxValue)) {
+    zx_error("out of memory");
+  }
+  ZxStackChunk *chunk = allocate(sizeof(ZxStackChunk) + capacity * sizeof(ZxValue));
+  chunk->capacity = capacity;
+  return chunk;
+}
+
+static ZxValue *stack_take(ZxRuntime *r, size_t count) {
+  ZxStackChunk *chunk = r->stack;
+  if (chunk->capacity - chunk->used < count) {
+    if (!chunk->next || chunk->next->capacity < count) {
+      ZxStackChunk *fresh = stack_chunk(count);
+      fresh->next = chunk->next;
+      chunk->next = fresh;
+    }
+    chunk = chunk->next;
+    chunk->used = 0;
+    r->stack = chunk;
+  }
+  ZxValue *values = &chunk->values[chunk->used];
+  chunk->used += count;
+  memset(values, 0, count * sizeof *values);
+  return values;
+}
+
 ZxFrame zx_frame(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t n) {
   ZxFunction *f = &r->program.functions[closure.heap->function];
   if (n < f->arity) {
@@ -808,12 +836,17 @@ ZxFrame zx_frame(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t n) {
   if (++r->depth > 512) {
     zx_error("function call depth exceeded");
   }
-  ZxFrame frame = {r->frame,
-                   closure,
-                   allocate(f->registers * sizeof(ZxValue)),
-                   allocate(f->locals * sizeof(ZxValue)),
-                   f->registers,
-                   f->locals};
+  if (!r->stack) {
+    r->stack = r->stack_base = stack_chunk(0);
+  }
+  ZxFrame frame = {.parent = r->frame,
+                   .closure = closure,
+                   .nregisters = f->registers,
+                   .nlocals = f->locals,
+                   .stack = r->stack,
+                   .stack_used = r->stack->used};
+  frame.registers = stack_take(r, (size_t)f->registers + f->locals);
+  frame.locals = frame.registers + f->registers;
   for (uint32_t i = 0; i < f->locals; i++) {
     frame.locals[i] = zx_cell(r, i < f->arity ? args[i] : zx_void());
   }
@@ -828,8 +861,8 @@ ZxFrame zx_frame(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t n) {
 ZxValue zx_return(ZxRuntime *r, ZxFrame *f, ZxValue v) {
   r->frame = f->parent;
   r->depth--;
-  free(f->registers);
-  free(f->locals);
+  r->stack = f->stack;
+  r->stack->used = f->stack_used;
   return v;
 }
 
@@ -1115,6 +1148,12 @@ void zx_dispose(ZxRuntime *r) {
     free(h->keys);
     free(h);
     h = next;
+  }
+  ZxStackChunk *chunk = r->stack_base;
+  while (chunk) {
+    ZxStackChunk *next = chunk->next;
+    free(chunk);
+    chunk = next;
   }
   memset(r, 0, sizeof *r);
 }

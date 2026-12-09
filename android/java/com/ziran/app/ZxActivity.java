@@ -446,7 +446,7 @@ public final class ZxActivity extends ResultActivity {
             };
             editorDefaultHighlight = editor.getHighlightColor();
             editor.setSingleLine(true);
-            editor.setHintTextColor(Color.rgb(150, 156, 166));
+            editor.setHintTextColor(Color.TRANSPARENT);
             // The keyboard's Done action can arrive without a hardware Enter event.
             editor.setOnEditorActionListener((field, action, event)
                                                  -> event == null
@@ -479,8 +479,9 @@ public final class ZxActivity extends ResultActivity {
         editorSelectionColor = 0xff000000 | Integer.parseInt(input[31]);
         updateSelectionColor();
         int background = Integer.parseInt(input[16]);
-        editor.setBackgroundColor(
-            background == 0x01000000 ? Color.TRANSPARENT : 0xff000000 | background);
+        editor.setBackgroundColor(input[1].isEmpty() || background == 0x01000000
+                ? Color.TRANSPARENT
+                : 0xff000000 | background);
         int kind = inputType(input[2]);
         if (input[11].equals("1"))
             kind = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE;

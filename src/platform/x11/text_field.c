@@ -34,8 +34,10 @@ void x11_text_field_draw(Display *display, Window window, GC gc, cairo_t *draw,
   cairo_reset_clip(draw);
   cairo_rectangle(draw, clip.x, clip.y, clip.width, clip.height);
   cairo_clip(draw);
-  XSetForeground(display, gc, background);
-  XFillRectangle(display, window, gc, clip.x, clip.y, clip.width, clip.height);
+  if (*editor->text) {
+    XSetForeground(display, gc, background);
+    XFillRectangle(display, window, gc, clip.x, clip.y, clip.width, clip.height);
+  }
   TextLayout layout;
   text_layout_init(&layout, editor->text, width, editor->multiline,
                    (TextFont){editor->font, editor->size, editor->weight,

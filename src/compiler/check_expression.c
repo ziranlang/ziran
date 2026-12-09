@@ -186,6 +186,7 @@ static Type *call(Check *c, Node *n) {
     case 18:
     case 26:
     case 27:
+    case ZX_BUILTIN_DROPPED:
       min = max = 0;
       break;
     case 12:

@@ -837,6 +837,12 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
     free(id);
     return box;
   }
+  if (id == ZX_BUILTIN_DROPPED) {
+    if (n) {
+      zx_error("droppedFiles takes no arguments");
+    }
+    return r->dropped ? r->dropped(r) : zx_array(r, NULL, 0);
+  }
   if (id == ZX_BUILTIN_FOCUS) {
     if (n < 1 || n > 2 || args[0].type != ZX_STRING ||
         (n == 2 && args[1].type != ZX_NUMBER)) {

@@ -31,6 +31,7 @@ enum {
   ZX_BUILTIN_SIGN,
   ZX_BUILTIN_CBRT,
   ZX_BUILTIN_HYPOT,
+  ZX_BUILTIN_DROPPED,
   ZX_BUILTIN_COUNT
 };
 
@@ -199,6 +200,7 @@ struct ZxRuntime {
   void *data_host;
   ZxValue (*viewport)(ZxRuntime *);
   ZxValue (*bounds)(ZxRuntime *, const char *);
+  ZxValue (*dropped)(ZxRuntime *);
   void (*focus)(ZxRuntime *, const char *, int caret, int has_caret);
   ZxValue (*call_service)(ZxRuntime *, ZxValue name, ZxValue request);
   ZxValue (*call_value_service)(ZxRuntime *, ZxValue name, ZxValue request);

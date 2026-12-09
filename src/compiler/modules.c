@@ -612,6 +612,7 @@ static Scope *core(Frontend *f) {
                {"randomId", 26},
                {"viewport", 27},
                {"bounds", 28},
+               {"droppedFiles", ZX_BUILTIN_DROPPED},
                {"focus", ZX_BUILTIN_FOCUS},
                {"service", ZX_BUILTIN_COUNT},
                {"valueService", ZX_BUILTIN_VALUE_SERVICE_BINDING},

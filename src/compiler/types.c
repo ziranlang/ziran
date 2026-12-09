@@ -460,6 +460,8 @@ static Type *builtin_result(Frontend *f, int id, Node *args, Scope *scope) {
     return frontend_primitive(f, ZX_BOOLEAN);
   case 21:
     return array(f, frontend_primitive(f, ZX_STRING));
+  case ZX_BUILTIN_DROPPED:
+    return array(f, frontend_primitive(f, ZX_STRING));
   case 25: {
     static const char *names[] = {"year",   "month",  "day",    "hour",
                                   "minute", "second", "offset", NULL};

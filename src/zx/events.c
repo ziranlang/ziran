@@ -64,6 +64,16 @@ ZxValue zx_wheel_event(ZxRuntime *r, int x, int y, int pixels, unsigned modifier
 ZxValue zx_key_event(ZxRuntime *r, unsigned long key, const char *text,
                      unsigned modifiers) {
   const char *name = text ? text : "";
+  static char letter[2];
+  if ((modifiers & PlatformControl) &&
+      !((modifiers & PlatformAlt) && (modifiers & PlatformShift)) && key >= 'a' &&
+      key <= 'z') {
+    /* Control combinations deliver the letter as a C0 control byte through
+       the text layer; the event name is the letter, like browsers. */
+    letter[0] = (char)(key + ((modifiers & PlatformShift) ? 'A' - 'a' : 0));
+    letter[1] = 0;
+    name = letter;
+  }
   switch (key) {
   case 0xff08:
     name = "Backspace";

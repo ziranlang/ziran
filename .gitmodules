@@ -155,3 +155,8 @@
 	url = https://git.waozi.xyz/waozi-apps/jungle.git
 	branch = master
 	shallow = true
+[submodule "modules/avif"]
+	path = modules/avif
+	url = https://git.waozi.xyz/ziran/avif.git
+	branch = master
+	shallow = true

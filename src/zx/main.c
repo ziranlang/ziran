@@ -6,6 +6,7 @@ void zx_data_prepare(ZxRuntime *);
 void x11_images_prepare(void);
 void x11_svg_prepare(void);
 void x11_scene3d_prepare(void);
+void x11_avif_prepare(void);
 #endif
 int main(int argc, char **argv) {
   if (argc != 2) {
@@ -27,6 +28,9 @@ int main(int argc, char **argv) {
 #endif
 #ifndef ZIRAN_NO_SCENE3D
   x11_scene3d_prepare();
+#endif
+#ifndef ZIRAN_NO_AVIF
+  x11_avif_prepare();
 #endif
 #endif
   zx_start(&runtime);

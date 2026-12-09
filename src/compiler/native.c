@@ -28,6 +28,15 @@ static int string_is(const ZxProgram *p, uint32_t index, const char *s) {
   return 1;
 }
 
+int compiler_uses_mime(const ZxProgram *p, const char *mime) {
+  for (uint32_t i = 0; i < p->resource_count; i++) {
+    if (!strcmp(p->resources[i].mime, mime)) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
 int compiler_uses_element(const ZxProgram *p, const char *tag) {
   if (p->view < 0) {
     return 0;
@@ -270,6 +279,7 @@ void compiler_emit_native(FILE *out, const ZxProgram *p, int functions_only) {
   }
   int svg = compiler_uses_element(p, "svg");
   int scene3d = compiler_uses_element(p, "threeCanvas");
+  int avif = compiler_uses_mime(p, "image/avif");
   images |= scene3d;
   if (p->view >= 0) {
     fputs("int zx_ui_run(ZxRuntime *);\nvoid zx_data_prepare(ZxRuntime *);\n", out);
@@ -282,6 +292,9 @@ void compiler_emit_native(FILE *out, const ZxProgram *p, int functions_only) {
   }
   if (scene3d) {
     fputs("void x11_scene3d_prepare(void);\n", out);
+  }
+  if (avif) {
+    fputs("void x11_avif_prepare(void);\n", out);
   }
   fputs("static void zx_stdout_write(void *host,const char *text,size_t "
         "length){(void)host;fwrite(text,1,length,stdout);}\n",
@@ -304,6 +317,9 @@ void compiler_emit_native(FILE *out, const ZxProgram *p, int functions_only) {
   }
   if (scene3d) {
     fputs("x11_scene3d_prepare();\n", out);
+  }
+  if (avif) {
+    fputs("x11_avif_prepare();\n", out);
   }
   fputs("zx_start(&r);\n", out);
   if (p->view >= 0) {

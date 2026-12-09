@@ -150,3 +150,8 @@
 	path = modules/three
 	url = https://git.waozi.xyz/ziran/three.git
 	branch = master
+[submodule "apps/waozi/jungle"]
+	path = apps/waozi/jungle
+	url = https://git.waozi.xyz/waozi-apps/jungle.git
+	branch = master
+	shallow = true

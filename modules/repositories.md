@@ -45,6 +45,7 @@ mounted under `apps/waozi/`. Small demonstrations stay under `examples/`.
 | `apps/waozi/dew` | [waozi-apps/dew](https://git.waozi.xyz/waozi-apps/dew) |
 | `apps/waozi/entity` | [waozi-apps/entity](https://git.waozi.xyz/waozi-apps/entity) |
 | `apps/waozi/habits` | [waozi-apps/habits](https://git.waozi.xyz/waozi-apps/habits) |
+| `apps/waozi/jungle` | [waozi-apps/jungle](https://git.waozi.xyz/waozi-apps/jungle) |
 | `apps/waozi/lumi` | [waozi-apps/lumi](https://git.waozi.xyz/waozi-apps/lumi) |
 
 The `mesh-module`, `crypto-module` and `oqs-module` repository names distinguish

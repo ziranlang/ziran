@@ -4,6 +4,7 @@
 | --- | --- | --- |
 | [Entity](entity/README.md) | Account identity, profiles and profile pictures | `entity/entity.tsx` |
 | [Habits](habits/README.md) | Habit tracking, schedules, entries and statistics | `habits/app.tsx` |
+| [Jungle](jungle/README.md) | Jungle Academy learning games for babies and toddlers, in 3D rooms | `jungle/app.tsx` |
 | [Lumi](lumi/README.md) | Guided onboarding and the shared guide application | `lumi/lumi.tsx` |
 
 Each listed product has a separate `waozi-apps/<name>` Gitea repository and a
@@ -15,6 +16,7 @@ and other generic capabilities belong in `modules/`, outside this family.
 [Practice](practice/README.md) owns the session format ported from Breeze.
 
 Run checks from the Tao root with `npm run check:habits`, `npm run check:entity`,
-and `npm run check:lumi`. Build output stays in ignored
+`npm run check:lumi` and `npm run check:jungle`. Jungle is pinned as a shallow
+submodule because its repository carries large artwork history. Build output stays in ignored
 `build/` directories. See each application's README for its current behavior,
 public interfaces and porting status.

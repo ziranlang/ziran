@@ -1,5 +1,4 @@
 #include "runtime.h"
-#include <string.h>
 
 ZxValue zx_interpret(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t argc) {
   const uint32_t index = closure.heap->function;
@@ -11,9 +10,11 @@ ZxValue zx_interpret(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t 
                                  : (zx_error("bad string reference"), zx_void()))
 #define ZX_VALUE_COUNT(first, step)                                                    \
   (count > (first) ? 1 + (count - 1 - (first)) / (step) : 0)
+#define ZX_COUNT(name) name##_count
 #define ZX_VALUES(name, read, first, step)                                             \
-  ZxValue name[ZX_VALUE_COUNT(first, step) ? ZX_VALUE_COUNT(first, step) : 1];         \
-  for (size_t i = 0; i < ZX_VALUE_COUNT(first, step); i++)                             \
+  size_t ZX_COUNT(name) = ZX_VALUE_COUNT(first, step);                                 \
+  ZxValue name[ZX_COUNT(name) ? ZX_COUNT(name) : 1];                                   \
+  for (size_t i = 0; i < ZX_COUNT(name); i++)                                          \
   name[i] = read(a[(first) + i * (step)])
   for (uint32_t pc = 0; pc < r->program.functions[index].length; pc++) {
     /* Native calls can append functions (loadstring), so re-derive fn
@@ -37,5 +38,6 @@ ZxValue zx_interpret(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t 
 #undef R
 #undef S
 #undef ZX_VALUES
+#undef ZX_COUNT
 #undef ZX_VALUE_COUNT
 }

@@ -112,13 +112,19 @@ static void statement(Function *, Node *, int);
 static void block(Function *, Node *, int);
 
 static void start(Function *f, Frontend *frontend, SourceModule *module,
-                  Function *parent, const char *name) {
+                  Function *parent, const char *name, size_t at) {
   *f = (Function){.frontend = frontend, .module = module, .parent = parent};
   ZxProgram *p = &frontend->runtime->program;
   f->index = p->function_count++;
   p->functions = resize(p->functions, p->function_count, sizeof *p->functions);
   ZxFunction *fn = output(f);
-  *fn = (ZxFunction){.name = frontend_name(frontend, name), .module = module->index};
+  uint32_t line = 1;
+  for (size_t i = 0; i < at && i < module->source.length; i++) {
+    line += module->source.text[i] == '\n';
+  }
+  *fn = (ZxFunction){.name = frontend_name(frontend, name),
+                     .module = module->index,
+                     .source_line = line};
 }
 
 static void finish(Function *f) {
@@ -223,7 +229,7 @@ static uint32_t close_child(Function *f, Function *child, Node *node) {
 
 static uint32_t thunk(Function *f, Node *node) {
   Function child;
-  start(&child, f->frontend, f->module, f, "<binding>");
+  start(&child, f->frontend, f->module, f, "<binding>", node->start);
   output(&child)->result =
       frontend_kind(frontend_infer(f->frontend, node->scope, node));
   uint32_t value = expression(&child, node);
@@ -259,7 +265,7 @@ static void bind_pattern(Function *f, Node *p, uint32_t value, int global) {
 
 static uint32_t closure(Function *f, Node *node, const char *name) {
   Function child;
-  start(&child, f->frontend, f->module, f, name ? name : "<lambda>");
+  start(&child, f->frontend, f->module, f, name ? name : "<lambda>", node->start);
   Type *type = frontend_infer(f->frontend, node->scope, node);
   uint32_t arity = 0;
   for (Node *p = node->items; p; p = p->next) {
@@ -934,7 +940,7 @@ static void statement(Function *f, Node *n, int global) {
 
 void frontend_lower(Frontend *frontend, SourceModule *module) {
   Function f;
-  start(&f, frontend, module, NULL, "<init>");
+  start(&f, frontend, module, NULL, "<init>", 0);
   frontend->runtime->program.modules[module->index].init = f.index;
   block(&f, module->tree, 1);
   finish(&f);

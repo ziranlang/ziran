@@ -10,7 +10,8 @@
       "math.c",
       "os.c",
       "bit.c",
-      "coroutine.c"
+      "coroutine.c",
+      "debug.c"
     ]
   },
   "android": {
@@ -23,7 +24,8 @@
       "math.c",
       "os.c",
       "bit.c",
-      "coroutine.c"
+      "coroutine.c",
+      "debug.c"
     ]
   }
 }

@@ -887,7 +887,7 @@ ZxFrame zx_frame(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t n) {
     zx_error("function argument count mismatch");
   }
   if (++r->depth > 512) {
-    zx_error("function call depth exceeded");
+    zx_error("stack overflow (function call depth exceeded)");
   }
   if (!r->stack) {
     r->stack = r->stack_base = stack_chunk(0);

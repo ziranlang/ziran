@@ -341,4 +341,6 @@ void zx_lua_format_number(double, char *, size_t);
 _Noreturn void zx_throw(ZxRuntime *, ZxValue error);
 int zx_protected_call(ZxRuntime *, ZxValue fn, const ZxValue *args, size_t count,
                       ZxValue *result);
+int zx_protected_call_handler(ZxRuntime *, ZxValue fn, const ZxValue *args,
+                              size_t count, ZxValue handler, ZxValue *result);
 #endif

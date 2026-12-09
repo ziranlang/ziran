@@ -46,4 +46,5 @@ void lua_open_math(ZxRuntime *, ZxValue globals);
 void lua_open_os(ZxRuntime *, ZxValue globals);
 void lua_open_bit(ZxRuntime *, ZxValue globals);
 void lua_open_coroutine(ZxRuntime *, ZxValue globals);
+void lua_open_debug(ZxRuntime *, ZxValue globals);
 #endif

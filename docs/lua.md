@@ -65,11 +65,13 @@ C receive the first result.
   index local 't' (a nil value)", "attempt to call global 'f'") and print a
   stack traceback.
 - Libraries: base, `string` (Lua patterns and `format`), `table`, `math`,
-  `os`, `coroutine`, `package`, and LuaJIT's `bit`.
+  `os`, `coroutine`, `package`, `debug.traceback`, `debug.getinfo`, and
+  LuaJIT's `bit`. `xpcall` handlers run at the error, before unwinding.
 
 ## Not implemented yet
 
 `load`, `loadstring` and `dofile` (runtime code loading); `getfenv` and
-`setfenv`; `newproxy` and `__gc` finalizers; the `io` and `debug` libraries;
+`setfenv`; `newproxy` and `__gc` finalizers; the `io` library and the rest
+of `debug` (only `traceback` and `getinfo` exist);
 Nelua/Luau-style type annotations. Coroutines use glibc contexts, so Lua
 programs build for Linux only; Android and the browser are not supported yet.

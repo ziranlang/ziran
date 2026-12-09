@@ -337,10 +337,10 @@ static ZxValue lua_xpcall(ZxRuntime *r, ZxValue self, const ZxValue *args, size_
     lua_argument_error(1, "xpcall", "value expected");
   }
   ZxValue result;
-  int ok = zx_protected_call(r, args[0], args + 2, n - 2, &result);
-  if (!ok) {
-    result = zx_lua_first(zx_lua_call(r, ZX_LUA_KEEP, args[1], &result, 1));
-  }
+  ZxRoots roots = {r->roots, (ZxValue *)&args[1], 1};
+  r->roots = &roots;
+  int ok = zx_protected_call_handler(r, args[0], args + 2, n - 2, args[1], &result);
+  r->roots = roots.parent;
   return protected_result(r, ok, result);
 }
 
@@ -456,6 +456,7 @@ static ZxValue lua_open(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t 
   lua_open_os(r, globals);
   lua_open_bit(r, globals);
   lua_open_coroutine(r, globals);
+  lua_open_debug(r, globals);
   ZxValue loaded = zx_lua_index(r, zx_table_get(globals, lua_text(r, "package")),
                                 lua_text(r, "loaded"));
   static const char *const libraries[] = {"string", "table",     "math", "os",

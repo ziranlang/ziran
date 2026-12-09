@@ -42,7 +42,7 @@ The owner wants:
 
 - Lua: `load`/`loadstring`/`dofile` (link the Lua frontend into programs that
   use them and interpret their functions), `getfenv`/`setfenv`, `newproxy`
-  and `__gc` finalizers, the `io` and `debug` libraries, fast paths for
+  and `__gc` finalizers, the `io` library and the rest of `debug`, fast paths for
   `pairs`/`ipairs`.
 - Coroutine stack switching for Android (aarch64, armv7 assembly; bionic has
   no ucontext) and explicit frames in the browser runtime.

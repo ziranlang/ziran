@@ -14,6 +14,7 @@ typedef struct ZxProtection ZxProtection;
 struct ZxProtection {
   ZxProtection *parent;
   jmp_buf jump;
+  ZxValue handler;
 };
 
 typedef struct {
@@ -59,12 +60,27 @@ static void locate(char *out, size_t size, const char *message) {
   }
 }
 
+/* xpcall's message handler runs where the error happened, before the stack
+   unwinds, so it can still see the failing frames. */
+static _Noreturn void handle(ZxValue error) {
+  ZxProtection *target = protection;
+  ZxValue handler = target->handler;
+  target->handler = zx_void();
+  ZxValue result = zx_lua_first(zx_lua_call(current, ZX_LUA_KEEP, handler, &error, 1));
+  pending.value = result;
+  pending.has_value = 1;
+  longjmp(target->jump, 1);
+}
+
 void zx_raise_message(const char *message) {
   if (!protection) {
     return;
   }
   char located[2048];
   locate(located, sizeof located, message);
+  if (protection->handler.type == ZX_FUNCTION && current) {
+    handle(zx_lua_string(current, located, strlen(located)));
+  }
   free(pending.message);
   pending.message = strdup(located);
   pending.has_value = 0;
@@ -120,6 +136,10 @@ _Noreturn void zx_throw(ZxRuntime *r, ZxValue error) {
     }
     exit(1);
   }
+  if (protection->handler.type == ZX_FUNCTION) {
+    current = r;
+    handle(error);
+  }
   pending.value = error;
   pending.has_value = 1;
   longjmp(protection->jump, 1);
@@ -133,7 +153,12 @@ void *zx_protection_swap(void *next) {
 
 int zx_protected_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count,
                       ZxValue *result) {
-  ZxProtection frame = {.parent = protection};
+  return zx_protected_call_handler(r, fn, args, count, zx_void(), result);
+}
+
+int zx_protected_call_handler(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                              size_t count, ZxValue handler, ZxValue *result) {
+  ZxProtection frame = {.parent = protection, .handler = handler};
   ZxFrame *saved_frame = r->frame;
   unsigned saved_depth = r->depth;
   ZxStackChunk *saved_stack = r->stack;

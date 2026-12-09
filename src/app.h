@@ -66,8 +66,8 @@ typedef struct AppImage {
   const unsigned char *bytes;
   size_t length;
   const char *mime;
-  int resource;
-  int (*load)(void *, int, const unsigned char **, size_t *, const char **);
+  int resource, decode_edge;
+  int (*load)(void *, int, const unsigned char **, size_t *, const char **, int *);
   void (*result)(void *, int, int);
   void *source;
   int tinted;
@@ -79,7 +79,7 @@ typedef struct AppImage {
 
 static inline int app_load_image(AppImage *image) {
   return image->load ? image->load(image->source, -image->resource, &image->bytes,
-                                   &image->length, &image->mime)
+                                   &image->length, &image->mime, &image->decode_edge)
                      : image->bytes != NULL;
 }
 

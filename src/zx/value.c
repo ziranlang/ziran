@@ -771,14 +771,15 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
     return box;
   }
   if (id == ZX_BUILTIN_FOCUS) {
-    if (n != 1 || args[0].type != ZX_STRING) {
-      zx_error("focus requires an element ID");
+    if (n < 1 || n > 2 || args[0].type != ZX_STRING ||
+        (n == 2 && args[1].type != ZX_NUMBER)) {
+      zx_error("focus requires an element ID and optional caret");
     }
     if (!r->focus) {
       zx_error("focus host is unavailable");
     }
     char *id = zx_to_utf8(r, args[0]);
-    r->focus(r, id);
+    r->focus(r, id, n == 2 ? (int)args[1].number : 0, n == 2);
     free(id);
     return zx_void();
   }

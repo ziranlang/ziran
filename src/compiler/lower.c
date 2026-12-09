@@ -379,11 +379,10 @@ static uint32_t jsx(Function *f, Node *n) {
     const char *key = !strcmp(p->text, "htmlFor") ? "for" : p->text;
     if (intrinsic && !strncmp(key, "on", 2)) {
       static const char *const events[] = {
-          "onClick",         "onKeyDown",      "onInput",
-          "onChange",        "onCancel",       "onDismiss",
-          "onPointerDown",   "onPointerMove",  "onPointerUp",
-          "onPointerCancel", "onPointerEnter", "onPointerLeave",
-          "onFrame",         "onWheel",        NULL};
+          "onClick",        "onKeyDown",   "onInput",           "onChange",
+          "onCancel",       "onDismiss",   "onSelectionChange", "onPointerDown",
+          "onPointerMove",  "onPointerUp", "onPointerCancel",   "onPointerEnter",
+          "onPointerLeave", "onFrame",     "onWheel",           NULL};
       int valid = 0;
       for (size_t i = 0; events[i]; i++) {
         if (!strcmp(events[i], key)) {

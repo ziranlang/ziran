@@ -33,9 +33,15 @@ void zx_ui_update(void) {
     }
     bundle_layout_all(zx_ui.bundle);
     if (zx_ui.pending_focus) {
+      /* Detach the request first: handlers dispatched while applying it may
+       * immediately schedule the next focus or caret restoration. */
+      char *request = zx_ui.pending_focus;
+      int request_caret = zx_ui.pending_caret,
+          request_has_caret = zx_ui.pending_caret_valid;
+      zx_ui.pending_focus = NULL;
+      zx_ui.pending_caret_valid = 0;
       for (int i = 0; i < zx_ui.bundle->nnode; i++) {
-        if (!strcmp(zx_ui_node_string(&zx_ui.bundle->node[i], SEM_ID),
-                    zx_ui.pending_focus) &&
+        if (!strcmp(zx_ui_node_string(&zx_ui.bundle->node[i], SEM_ID), request) &&
             ui_dialog_focusable(zx_ui.bundle, i)) {
           ui_dialog_focus(&zx_ui.dialogs, zx_ui.bundle, i, 1);
           zx_ui_input_focus(-1);
@@ -47,13 +53,15 @@ void zx_ui_update(void) {
           } else if (select_tag(&zx_ui.bundle->node[i], "input") ||
                      select_tag(&zx_ui.bundle->node[i], "textarea")) {
             zx_ui_input_focus(i);
+            if (request_has_caret) {
+              zx_ui_input_apply_caret(request_caret);
+            }
           }
           zx_ui.reveal_focus = 1;
           break;
         }
       }
-      free(zx_ui.pending_focus);
-      zx_ui.pending_focus = NULL;
+      free(request);
     }
     const char *id =
         zx_ui.bundle->nrootkids

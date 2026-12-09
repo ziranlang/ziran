@@ -21,7 +21,7 @@ typedef struct Image {
 } Image;
 
 static Image *images;
-static Image *dynamic_image;
+static Image *dynamic_images;
 static Picture destination;
 static Drawable destination_drawable;
 static void prune(Display *, const App *);
@@ -122,33 +122,78 @@ static void drop(Display *d, Image *image) {
   free(image);
 }
 
-static void prune(Display *d, const App *app) {
-  if (!dynamic_image) {
-    return;
-  }
+static int scene_has_image(const App *app, int resource) {
   for (int i = 0; i < app->nimage; i++) {
     AppImage source = app->image[i];
-    if (source.resource == dynamic_image->resource && app_load_image(&source)) {
-      return;
+    if (source.resource == resource && app_load_image(&source)) {
+      return 1;
     }
   }
-  drop(d, dynamic_image);
-  dynamic_image = NULL;
+  return 0;
+}
+
+static void prune(Display *d, const App *app) {
+  Image **next = &dynamic_images;
+  while (*next) {
+    Image *image = *next;
+    if (scene_has_image(app, image->resource)) {
+      next = &image->next;
+    } else {
+      *next = image->next;
+      drop(d, image);
+    }
+  }
+}
+
+static unsigned char *thumbnail(unsigned char *rgba, int *w, int *h, int edge) {
+  int longest = *w > *h ? *w : *h;
+  if (edge <= 0 || longest <= edge) {
+    return rgba;
+  }
+  int width = (*w * edge + longest / 2) / longest;
+  int height = (*h * edge + longest / 2) / longest;
+  width = width > 0 ? width : 1;
+  height = height > 0 ? height : 1;
+  GdkPixbuf *original = gdk_pixbuf_new_from_data(rgba, GDK_COLORSPACE_RGB, 1, 8, *w, *h,
+                                                 *w * 4, NULL, NULL);
+  GdkPixbuf *scaled =
+      original ? gdk_pixbuf_scale_simple(original, width, height, GDK_INTERP_BILINEAR)
+               : NULL;
+  if (original) {
+    g_object_unref(original);
+  }
+  free(rgba);
+  if (!scaled) {
+    return NULL;
+  }
+  unsigned char *pixels = malloc((size_t)width * height * 4);
+  if (pixels) {
+    const unsigned char *bytes = gdk_pixbuf_read_pixels(scaled);
+    int stride = gdk_pixbuf_get_rowstride(scaled);
+    for (int y = 0; y < height; y++) {
+      memcpy(pixels + (size_t)y * width * 4, bytes + (size_t)y * stride,
+             (size_t)width * 4);
+    }
+    *w = width;
+    *h = height;
+  }
+  g_object_unref(scaled);
+  return pixels;
 }
 
 static Image *load(Display *d, Window win, const AppImage *source) {
   int dynamic = source->resource < 0;
-  for (Image *image = dynamic ? dynamic_image : images; image; image = image->next) {
+  Image **cache = dynamic ? &dynamic_images : &images;
+  for (Image *image = *cache; image; image = image->next) {
     if (dynamic ? image->resource == source->resource : image->bytes == source->bytes) {
       return image;
     }
   }
-  if (dynamic && dynamic_image) {
-    drop(d, dynamic_image);
-    dynamic_image = NULL;
-  }
   int w, h;
   unsigned char *rgba = decode(source, &w, &h);
+  if (rgba && source->decode_edge > 0) {
+    rgba = thumbnail(rgba, &w, &h, source->decode_edge);
+  }
   if (!rgba) {
     if (dynamic) {
       return NULL;
@@ -200,12 +245,8 @@ static Image *load(Display *d, Window win, const AppImage *source) {
   XDestroyImage(pixels);
   image->picture = XRenderCreatePicture(
       d, image->pixmap, XRenderFindStandardFormat(d, PictStandardARGB32), 0, NULL);
-  if (dynamic) {
-    dynamic_image = image;
-  } else {
-    image->next = images;
-    images = image;
-  }
+  image->next = *cache;
+  *cache = image;
   return image;
 }
 
@@ -295,9 +336,10 @@ void x11_images_close(Display *d) {
     drop(d, images);
     images = next;
   }
-  if (dynamic_image) {
-    drop(d, dynamic_image);
-    dynamic_image = NULL;
+  while (dynamic_images) {
+    Image *next = dynamic_images->next;
+    drop(d, dynamic_images);
+    dynamic_images = next;
   }
   if (destination) {
     XRenderFreePicture(d, destination);

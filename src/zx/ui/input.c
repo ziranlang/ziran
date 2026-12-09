@@ -5,6 +5,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+static void input_selection_dispatch(Node *node, int anchor, int caret);
+
 static size_t input_maximum(const Node *node) {
   for (int i = 0; i < node->nsem; i++) {
     if (node->sem[i].key == SEM_MAXLENGTH && node->sem[i].type == SEM_INT) {
@@ -44,6 +46,7 @@ void zx_ui_input_focus(int index) {
   }
   free(zx_ui.focused_input);
   zx_ui.focused_input = NULL;
+  zx_ui.selection_valid = 0;
   text_input_dispose(&zx_ui.editor);
   zx_ui.selecting = 0;
   zx_ui.editor_scroll = 0;
@@ -59,6 +62,9 @@ void zx_ui_input_focus(int index) {
                       zx_ui_node_string(&zx_ui.bundle->node[index], SEM_VALUE));
       text_input_select(&zx_ui.editor, strlen(zx_ui.editor.value), 0);
     }
+  }
+  if (zx_ui.focused_input) {
+    zx_ui_input_selection(zx_ui_input_node());
   }
 }
 
@@ -77,6 +83,48 @@ static void input_tab(int backwards) {
     }
   }
   zx_ui.reveal_focus = 1;
+}
+
+void zx_ui_input_selection(Node *node) {
+  if (!node || node->selection_event == 0xffff || !zx_ui.focused_input ||
+      !zx_ui.editor.value) {
+    return;
+  }
+  size_t low = zx_ui.editor.cursor < zx_ui.editor.anchor ? zx_ui.editor.cursor
+                                                         : zx_ui.editor.anchor;
+  size_t high = zx_ui.editor.cursor > zx_ui.editor.anchor ? zx_ui.editor.cursor
+                                                          : zx_ui.editor.anchor;
+  input_selection_dispatch(node, (int)text_input_utf16(zx_ui.editor.value, low),
+                           (int)text_input_utf16(zx_ui.editor.value, high));
+}
+
+void zx_ui_input_apply_caret(int caret) {
+  if (!zx_ui.editor.value) {
+    return;
+  }
+  text_input_place(&zx_ui.editor, caret < 0 ? 0 : (size_t)caret,
+                   caret < 0 ? 0 : (size_t)caret);
+  zx_ui.editor_upstream = 0;
+  zx_ui.editor_preferred_x = -1;
+  zx_ui_input_selection(zx_ui_input_node());
+}
+
+void zx_ui_input_caret_request(int *token, int *caret) {
+  *token = zx_ui.pending_caret_token;
+  *caret = zx_ui.pending_caret_valid ? zx_ui.pending_caret : -1;
+}
+
+void zx_ui_selection(int anchor, int caret) {
+  Node *node = zx_ui_input_node();
+  if (!node) {
+    return;
+  }
+  if (anchor > caret) {
+    int swap = anchor;
+    anchor = caret;
+    caret = swap;
+  }
+  input_selection_dispatch(node, anchor, caret);
 }
 
 static void input_publish(Node *node) {
@@ -208,6 +256,7 @@ void zx_ui_input_key(unsigned long key, const char *typed) {
   } else if (editable && !control && !(modifiers & PlatformAlt) && *typed) {
     zx_ui_input_insert(typed);
   }
+  zx_ui_input_selection(node);
 }
 
 static void input_metrics(AppEditor *view, const AppButton *button, const Node *node) {
@@ -283,6 +332,7 @@ void zx_ui_input_position(const AppButton *button, int x, int y, int extend) {
     best = byte;
   }
   text_input_select(&zx_ui.editor, best, extend);
+  zx_ui_input_selection(zx_ui_input_node());
 }
 
 void zx_ui_input_paint(void) {
@@ -409,4 +459,24 @@ const char *zx_ui_focused_input(void) {
 const char *zx_ui_input_tag(void) {
   Node *node = zx_ui_input_node();
   return node ? zx_ui_tags[node->tag - 1] : "";
+}
+
+static void input_selection_dispatch(Node *node, int anchor, int caret) {
+  if (node->selection_event == 0xffff || !zx_ui.focused_input) {
+    return;
+  }
+  if (zx_ui.selection_valid && zx_ui.selection_anchor == anchor &&
+      zx_ui.selection_caret == caret) {
+    return;
+  }
+  zx_ui.selection_valid = 1;
+  zx_ui.selection_anchor = anchor;
+  zx_ui.selection_caret = caret;
+  ZxValue keys[2] = {zx_utf8(zx_ui.runtime, "anchor"), zx_utf8(zx_ui.runtime, "caret")};
+  ZxValue values[2] = {zx_number(anchor), zx_number(caret)};
+  ZxValue payload = zx_object(zx_ui.runtime, keys, values, 2);
+  ZxRoots guard = {zx_ui.runtime->roots, &payload, 1};
+  zx_ui.runtime->roots = &guard;
+  zx_call(zx_ui.runtime, zx_ui.events.heap->items[node->selection_event], &payload, 1);
+  zx_ui.runtime->roots = guard.parent;
 }

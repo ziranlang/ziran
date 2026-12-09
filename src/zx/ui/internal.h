@@ -29,6 +29,8 @@ typedef struct {
   TextInput editor;
   char *focused_input, *pending_focus, *paste_target, *editor_display;
   int selecting, editor_scroll, editor_scroll_y, editor_upstream, editor_preferred_x;
+  int selection_valid, selection_anchor, selection_caret;
+  int pending_caret, pending_caret_valid, pending_caret_token;
 
   SelectMenu dropdown;
   ChoiceState choices;
@@ -72,6 +74,8 @@ void zx_ui_tree_refresh(void);
 /* Text editing and editor scene construction. */
 Node *zx_ui_input_node(void);
 void zx_ui_input_focus(int index);
+void zx_ui_input_apply_caret(int caret);
+void zx_ui_input_selection(Node *node);
 void zx_ui_input_insert(const char *typed);
 void zx_ui_input_key(unsigned long key, const char *typed);
 void zx_ui_input_position(const AppButton *button, int x, int y, int extend);

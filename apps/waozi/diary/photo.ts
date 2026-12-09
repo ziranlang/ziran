@@ -24,7 +24,8 @@ export interface DiaryPhoto {
 export function startDiaryPhoto(
   plan: PhotoDownload,
   access: () => BoundSession | undefined,
-  current: () => boolean
+  current: () => boolean,
+  edge = 0
 ): DiaryPhoto | undefined {
   const initial = access();
   const replica = plan.replica;
@@ -38,7 +39,8 @@ export function startDiaryPhoto(
     plan.type,
     plan.size,
     plan.hash,
-    replica === undefined ? "sealed" : "record"
+    replica === undefined ? "sealed" : "record",
+    edge
   );
   if (image === undefined) {
     return undefined;

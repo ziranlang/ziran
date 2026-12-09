@@ -167,7 +167,6 @@ static Type *call(Check *c, Node *n) {
     case 20:
     case 21:
     case 28:
-    case ZX_BUILTIN_FOCUS:
     case ZX_BUILTIN_COUNT:
       min = max = 1;
       break;
@@ -189,6 +188,10 @@ static Type *call(Check *c, Node *n) {
       min = 2;
       break;
     }
+    if (id == ZX_BUILTIN_FOCUS) {
+      min = 1;
+      max = 2;
+    }
     if (count < min || count > max) {
       source_error(n->source, n->start, "TS2554: invalid argument count");
     }
@@ -203,6 +206,9 @@ static Type *call(Check *c, Node *n) {
           id == ZX_BUILTIN_COUNT || (id == 12 && index < 2) ||
           (id == 13 && index < 2)) {
         expected = primitive(c, ZX_STRING);
+      }
+      if (id == ZX_BUILTIN_FOCUS && index == 1) {
+        expected = primitive(c, ZX_NUMBER);
       }
       Type *value = check_expression(c, a, expected);
       require_type(a, value, expected);
@@ -356,10 +362,11 @@ static Type *jsx(Check *c, Node *n) {
         }
       } else {
         Node type = {.kind = N_TYPE_NAME,
-                     .text = !strcmp(p->text, "onKeyDown")       ? "KeyEvent"
-                             : !strcmp(p->text, "onWheel")       ? "WheelEvent"
-                             : !strncmp(p->text, "onPointer", 9) ? "PointerEvent"
-                                                                 : "ClickEvent",
+                     .text = !strcmp(p->text, "onKeyDown")           ? "KeyEvent"
+                             : !strcmp(p->text, "onWheel")           ? "WheelEvent"
+                             : !strcmp(p->text, "onSelectionChange") ? "SelectionEvent"
+                             : !strncmp(p->text, "onPointer", 9)     ? "PointerEvent"
+                                                                     : "ClickEvent",
                      .source = p->source,
                      .start = p->start};
         handler->parameters[0] = frontend_type(c->frontend, n->scope, &type);

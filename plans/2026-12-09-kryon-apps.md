@@ -18,6 +18,7 @@ C modules under `modules/`.
 | Explorer | `legacy/kryonlabs/explorer` | `kryon-apps/explorer` at `apps/kryon/explorer` | `glm-ziran-kryon-apps-explorer` |
 | Terminal | `legacy/kryonlabs/terminal` | `kryon-apps/terminal` at `apps/kryon/terminal` | lane 4 (separate task) |
 | Workbook | `legacy/kryonlabs/workbook` | `kryon-apps/workbook` at `apps/kryon/workbook` | `glm-tao-workbook-tao-app` moves its own checkout from `apps/waozi/workbook` |
+| Modules | new site (no behavior reference) | `kryon-apps/modules` at `apps/kryon/modules` | this session: modules catalog site and Ziran organization cleanup |
 
 The running Workbook task moves its own checkout; nothing else touches
 `apps/waozi/workbook`.
@@ -28,6 +29,10 @@ The running Workbook task moves its own checkout; nothing else touches
 - Terminal: hierarchy row marked porting; its lane creates the repository and
   submodule itself.
 - Workbook: hierarchy row marked porting; its lane moves the checkout itself.
+- Modules: repository and submodule pinned; catalog data pipeline and web
+  build in progress. The site shows every module repository in the `ziran`
+  organization; the Gitea API sends no cross-origin headers, so the catalog
+  data is generated at build time into the app repository.
 
 ## Module needs
 

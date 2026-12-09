@@ -33,7 +33,7 @@ int lua_is_nil(ZxValue value) {
 const char *lua_type_name(ZxValue value) {
   switch (value.type) {
   case ZX_USERDATA:
-    return "userdata";
+    return strcmp(value.heap->userdata_class->name, "thread") ? "userdata" : "thread";
   case ZX_FUNCTION:
     return "function";
   default:

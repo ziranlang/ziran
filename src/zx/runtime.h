@@ -72,6 +72,7 @@ typedef ZxValue (*ZxNative)(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 typedef struct {
   const char *name;
   void (*finalize)(void *data);
+  void (*trace)(void *data, void (*mark)(ZxValue));
 } ZxClass;
 
 typedef struct {
@@ -89,6 +90,19 @@ typedef struct {
 
 typedef int (*ZxImageSource)(void *, int, const unsigned char **, size_t *,
                              const char **, int *);
+
+/*
+ * A module that supplies `{__ziranImage: n}` images. LOAD resolves handle N
+ * to encoded bytes and their media type; RESULT hears whether they decoded.
+ * Each provider owns the handles BASE + 1 .. BASE + ZX_IMAGE_SPAN - 1.
+ */
+typedef struct {
+  ZxImageSource load;
+  void (*result)(void *, int, int);
+  void *host;
+} ZxImageProvider;
+
+enum { ZX_IMAGE_PROVIDERS = 4, ZX_IMAGE_SPAN = 1 << 24 };
 
 struct ZxHeap {
   ZxHeap *next;
@@ -188,13 +202,12 @@ struct ZxRuntime {
   void (*focus)(ZxRuntime *, const char *, int caret, int has_caret);
   ZxValue (*call_service)(ZxRuntime *, ZxValue name, ZxValue request);
   ZxValue (*call_value_service)(ZxRuntime *, ZxValue name, ZxValue request);
+  int explicit_services;
   void (*close_services)(ZxRuntime *);
   void *service_host;
   void *apps_host;
   void *live_app;
-  ZxImageSource image_source;
-  void (*image_result)(void *, int, int);
-  void *image_host;
+  ZxImageProvider image_providers[ZX_IMAGE_PROVIDERS];
   int interpreted;
   ZxNativeEntry *natives;
   size_t native_count, native_capacity;
@@ -246,6 +259,13 @@ ZxValue zx_resource(ZxRuntime *, uint32_t);
 /* Adds a resource at run time, taking ownership of BYTES; returns its index. */
 uint32_t zx_resource_append(ZxRuntime *, const char *mime, unsigned char *bytes,
                             size_t length);
+/* Registers an image provider and returns the BASE of its handles. */
+int zx_image_provider(ZxRuntime *, ZxImageSource load, void (*result)(void *, int, int),
+                      void *host);
+/* Removes the provider registered with HOST. */
+void zx_image_provider_close(ZxRuntime *, void *host);
+/* The provider for handle ID, or NULL. */
+const ZxImageProvider *zx_image_provider_for(ZxRuntime *, int id);
 ZxValue zx_get(ZxRuntime *, ZxValue, ZxValue);
 void zx_set(ZxRuntime *, ZxValue, ZxValue, ZxValue);
 ZxValue zx_binary(ZxRuntime *, unsigned, ZxValue, ZxValue);

@@ -43,6 +43,8 @@ static ZxValue heap(ZxRuntime *r, int type, size_t n) {
   return (ZxValue){type, 0, h};
 }
 
+void (*zx_extra_mark)(ZxRuntime *, void (*mark)(ZxValue));
+
 ZxValue zx_heap_value(ZxRuntime *r, int type, size_t n) {
   return heap(r, type, n);
 }
@@ -991,7 +993,7 @@ ZxValue zx_call_values(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) 
     }
     ZxValue result =
         r->call_service ? r->call_service(r, fn.heap->items[0], args[0]) : zx_void();
-    if (result.type == ZX_VOID) {
+    if (result.type == ZX_VOID && !r->explicit_services) {
       result = zx_apps_service(r, fn.heap->items[0], args[0]);
     }
     if (result.type != ZX_STRING && result.type != ZX_VOID) {
@@ -1151,6 +1153,9 @@ static void mark(ZxValue v) {
     zx_table_mark(v.heap, mark);
     return;
   }
+  if (v.type == ZX_USERDATA && v.heap->userdata_class->trace) {
+    v.heap->userdata_class->trace(v.heap->data, mark);
+  }
   for (size_t i = 0; i < v.heap->length && v.type != ZX_STRING; i++) {
     mark(v.heap->items[i]);
     if (v.type != ZX_USERDATA && v.heap->keys) {
@@ -1179,6 +1184,9 @@ void zx_collect(ZxRuntime *r) {
   }
   zx_natives_mark(r, mark);
   mark(r->lua);
+  if (zx_extra_mark) {
+    zx_extra_mark(r, mark);
+  }
   for (ZxFrame *f = r->frame; f; f = f->parent) {
     mark(f->closure);
     for (uint32_t i = 0; i < f->nlocals; i++) {

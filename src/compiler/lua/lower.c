@@ -516,14 +516,35 @@ static void local_statement(Emit *e, LuaNode *n) {
   size_t count = 0;
   for (LuaVar *v = n->vars; v; v = v->next) {
     count++;
+    if (!v->captured) {
+      v->slot = fresh(e);
+    }
   }
   uint32_t *results = resize(NULL, count, sizeof *results);
   values(e, n->list, count, results);
   size_t i = 0;
   for (LuaVar *v = n->vars; v; v = v->next, i++) {
-    declare(e, v, results[i]);
+    if (v->captured) {
+      declare(e, v, results[i]);
+    } else {
+      move(e, v->slot, results[i]);
+    }
   }
   free(results);
+}
+
+/* Registers that a statement's new locals keep after it ends. */
+static uint32_t kept_registers(LuaNode *n) {
+  uint32_t kept = 0;
+  if (n->kind == LUA_LOCAL_STATEMENT || n->kind == LUA_LOCAL_FUNCTION) {
+    for (LuaVar *v = n->vars; v; v = v->next) {
+      kept += !v->captured;
+      if (n->kind == LUA_LOCAL_FUNCTION) {
+        break;
+      }
+    }
+  }
+  return kept;
 }
 
 static void local_function(Emit *e, LuaNode *n) {
@@ -641,9 +662,19 @@ static void leave_loop(Emit *e, Loop *loop, uint32_t end) {
   e->loop = loop->parent;
 }
 
+/* Registers from MARK on hold only values of finished statements; clearing
+   them lets the collector free those values and empties weak table slots. */
+static void clear_registers(Emit *e, uint32_t mark) {
+  if (e->registers > mark) {
+    EMIT(e, CLEAR, mark, e->registers - mark);
+  }
+}
+
 static void scoped_block(Emit *e, LuaNode *statements) {
   int previous = enter_block(e);
+  uint32_t mark = e->registers;
   lower_block(e, statements);
+  clear_registers(e, mark);
   e->block = previous;
 }
 
@@ -711,8 +742,10 @@ static void numeric_for(Emit *e, LuaNode *n) {
   uint32_t exit = EMIT(e, BRANCH, proceed, 0);
   enter_loop(e, &loop);
   int previous = enter_block(e);
+  uint32_t mark = e->registers;
   declare(e, n->vars, counter);
   lower_block(e, n->d->a);
+  clear_registers(e, mark);
   e->block = previous;
   move(e, counter, TEMP(e, BINARY, BINARY_ADD, counter, step));
   EMIT(e, JUMP, top);
@@ -736,11 +769,13 @@ static void generic_for(Emit *e, LuaNode *n) {
   move(e, control, first);
   enter_loop(e, &loop);
   int previous = enter_block(e);
+  uint32_t mark = e->registers;
   uint32_t index = 0;
   for (LuaVar *var = n->vars; var; var = var->next, index++) {
     declare(e, var, index ? TEMP(e, LUA_SELECT, results, index) : first);
   }
   lower_block(e, n->d->a);
+  clear_registers(e, mark);
   e->block = previous;
   EMIT(e, JUMP, top);
   patch(e, exit, 1, here(e));
@@ -983,7 +1018,11 @@ void lua_lower(Frontend *f, SourceModule *m) {
   EMIT(&e, GLOBAL_SET, (uint32_t)m->index, MODULE_ENVIRONMENT, e.environment);
   global_modules(&e, lua, 0);
   prologue(&e);
-  lower_block(&e, lua->chunk->body);
+  for (LuaNode *n = lua->chunk->body; n; n = n->next) {
+    uint32_t mark = e.registers;
+    statement(&e, n);
+    clear_registers(&e, mark + kept_registers(n));
+  }
   if (f->entry == m) {
     global_modules(&e, lua, 1);
   }

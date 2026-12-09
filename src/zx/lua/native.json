@@ -1,9 +1,29 @@
 {
   "register": "zx_lua_register",
   "native": {
-    "sources": ["library.c", "base.c", "string.c", "pattern.c", "tablelib.c", "math.c", "os.c", "bit.c"]
+    "sources": [
+      "library.c",
+      "base.c",
+      "string.c",
+      "pattern.c",
+      "tablelib.c",
+      "math.c",
+      "os.c",
+      "bit.c",
+      "coroutine.c"
+    ]
   },
   "android": {
-    "sources": ["library.c", "base.c", "string.c", "pattern.c", "tablelib.c", "math.c", "os.c", "bit.c"]
+    "sources": [
+      "library.c",
+      "base.c",
+      "string.c",
+      "pattern.c",
+      "tablelib.c",
+      "math.c",
+      "os.c",
+      "bit.c",
+      "coroutine.c"
+    ]
   }
 }

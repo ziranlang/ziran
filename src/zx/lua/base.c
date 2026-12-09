@@ -455,9 +455,11 @@ static ZxValue lua_open(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t 
   lua_open_math(r, globals);
   lua_open_os(r, globals);
   lua_open_bit(r, globals);
+  lua_open_coroutine(r, globals);
   ZxValue loaded = zx_lua_index(r, zx_table_get(globals, lua_text(r, "package")),
                                 lua_text(r, "loaded"));
-  static const char *const libraries[] = {"string", "table", "math", "os", "bit", NULL};
+  static const char *const libraries[] = {"string", "table",     "math", "os",
+                                          "bit",    "coroutine", NULL};
   for (int i = 0; libraries[i]; i++) {
     zx_table_set(r, loaded, lua_text(r, libraries[i]),
                  zx_table_get(globals, lua_text(r, libraries[i])));

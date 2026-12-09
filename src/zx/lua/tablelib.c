@@ -186,6 +186,36 @@ static ZxValue lua_sort(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t 
   return zx_lua_pack(r, NULL, 0);
 }
 
+static ZxValue lua_foreach(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
+  (void)self;
+  ZxValue table = lua_check_table(args, n, 0, "foreach");
+  ZxValue fn = lua_argument(args, n, 1);
+  ZxValue key = zx_void(), value;
+  while (zx_table_next(table, &key, &value)) {
+    ZxValue pair[] = {key, value};
+    ZxValue result = zx_lua_call(r, 0, fn, pair, 2);
+    if (!lua_is_nil(result)) {
+      return result;
+    }
+  }
+  return zx_void();
+}
+
+static ZxValue lua_foreachi(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
+  (void)self;
+  ZxValue table = lua_check_table(args, n, 0, "foreachi");
+  ZxValue fn = lua_argument(args, n, 1);
+  size_t length = zx_table_length(table);
+  for (size_t i = 1; i <= length; i++) {
+    ZxValue pair[] = {zx_number((double)i), zx_table_get(table, zx_number((double)i))};
+    ZxValue result = zx_lua_call(r, 0, fn, pair, 2);
+    if (!lua_is_nil(result)) {
+      return result;
+    }
+  }
+  return zx_void();
+}
+
 static ZxValue lua_getn(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
   (void)r;
   (void)self;
@@ -201,10 +231,11 @@ static ZxValue lua_setn(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t 
 }
 
 static const LuaFunctionEntry table_functions[] = {
-    {"concat", lua_concat}, {"getn", lua_getn},
-    {"insert", lua_insert}, {"maxn", lua_maxn},
-    {"remove", lua_remove}, {"setn", lua_setn},
-    {"sort", lua_sort},     {NULL, NULL}};
+    {"concat", lua_concat},     {"foreach", lua_foreach},
+    {"foreachi", lua_foreachi}, {"getn", lua_getn},
+    {"insert", lua_insert},     {"maxn", lua_maxn},
+    {"remove", lua_remove},     {"setn", lua_setn},
+    {"sort", lua_sort},         {NULL, NULL}};
 
 void lua_open_table(ZxRuntime *r, ZxValue globals) {
   lua_library(r, globals, "table", table_functions);

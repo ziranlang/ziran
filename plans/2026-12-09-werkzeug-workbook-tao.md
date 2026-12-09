@@ -109,6 +109,11 @@ Auth, Task Manager: `codex-tao-werkzeug-tao`.
     Android migration respectively. Tao `863f483` pins the embedded ZX provider.
     Private Linux and Chromium fixtures verified separate state, broker routing,
     scoped CSS, static assets, input events and close.
+    Tao `3b430d6` pins Home navigation and the Entity Profile screen. A Chromium
+    fixture verified tool Back messages and durable per-tool storage. An Android
+    fixture verified the application ID, Werkzeug label and icon, target SDK 36,
+    unsigned output and rejection of a different signing certificate. The original
+    release keystore has yet to be exercised.
   - Separate ZX hosting needs a generic runtime bridge. The planned shared
     core surface is a binary image resource and a host binding for mounted child
     views. The provider owns child runtime creation, scoped services, and

@@ -42,6 +42,13 @@ import registry as pkg_registry  # noqa: E402
 import zxpm as zxpm_module  # noqa: E402
 
 
+BYTES_MANIFEST = {
+    "format": 1,
+    "name": "ziran/bytes",
+    "description": "Generic Tao bytes module for the package fixture.",
+    "entries": {"array": {"source": "array.ts", "kind": "library"}},
+}
+
 TEXT_MANIFEST = {
     "format": 1,
     "name": "ziran/text",
@@ -229,17 +236,12 @@ def write_text(path, text):
 
 
 def make_git_module(root):
-    copied_git = os.path.join(root, ".git")
-    if os.path.isdir(copied_git):
-        shutil.rmtree(copied_git)
-    elif os.path.lexists(copied_git):
-        os.remove(copied_git)
     git(root, "init", "-q", "-b", "master")
     write_text(os.path.join(root, ".gitignore"), "build/\n")
 
 
 def copy_module(source, destination, manifest=None):
-    shutil.copytree(source, destination)
+    shutil.copytree(source, destination, ignore=shutil.ignore_patterns(".git", "build"))
     make_git_module(destination)
     if manifest is not None:
         write_text(
@@ -355,7 +357,9 @@ def run_fixture(workspace, registry):
     sdk = os.path.join(workspace, "sdk")
     lock_path = os.path.join(update_root, "ziran-packages.lock")
 
-    bytes_commit = copy_module(os.path.join(REAL_MODULES, "bytes"), bytes_root)
+    bytes_commit = copy_module(
+        os.path.join(REAL_MODULES, "bytes"), bytes_root, manifest=BYTES_MANIFEST
+    )
     text_commit = copy_module(
         os.path.join(REAL_MODULES, "text"), text_root, manifest=TEXT_MANIFEST
     )

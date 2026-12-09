@@ -1,3 +1,7 @@
+/** Module bindings are injected as globals in every program; modules may
+    also import { native } from "ziran". */
+declare function native(name: string): unknown;
+
 declare module "ziran" {
   export type Element = JSX.Element;
   export function print(

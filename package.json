@@ -18,6 +18,7 @@
     "check:habits": "tsc -p apps/waozi/habits/tsconfig.json && ./ziran check apps/waozi/habits/app.tsx",
     "check:lumi": "tsc -p apps/waozi/lumi/tsconfig.json && ./ziran check apps/waozi/lumi/lumi.tsx",
     "check:dew": "tsc -p apps/waozi/dew/tsconfig.json && ./ziran check apps/waozi/dew/app.tsx",
+    "check:jungle": "tsc -p apps/waozi/jungle/tsconfig.json && ./ziran check apps/waozi/jungle/app.tsx",
     "format": "python3 tools/format.py",
     "format:check": "python3 tools/format.py --check"
   },

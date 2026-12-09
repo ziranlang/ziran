@@ -23,6 +23,7 @@ The owner wants:
 - **Platforms: Linux first, then Android, then Web.**
 - **Entity and Dew move to C, with their screens**, built through a C UI API. The same screens then open in Lua/love games, in TSX apps (Habits) and in C apps. The TS versions are retired once the C versions reach parity.
 - **`modules/crypto` and `modules/mesh` are ported to C** with wire bytes unchanged. Their TS entries become thin typed interfaces over the C code, so Habits, Practice and Diary keep working.
+- **All modules move to C** (owner, later on 2026-12-09), so TS/TSX, Lua and C programs share one implementation. This includes `mui`. Generic logic lives in the module it belongs to: love's random generator, noise and color-byte conversion move into `modules/math`, and love binds to them. Modules share C code through their dependencies' headers, never copies. See Phase 6b.
 
 ## Architecture
 
@@ -109,6 +110,35 @@ The C core is split into one folder per subsystem. Each subsystem is exported as
 - **Verification:**
   - byte-for-byte against the current TS output and the real Mesh server;
   - the existing Habits, Practice and Diary checks must still pass.
+
+## Phase 6b: every remaining TS module in C
+
+Today a C module reaches the browser only as a string service (`web: {abi: 1, entry, sources}`, `tools/web/c-service.ts`). Typed natives have no web path, so a C port of a module that web apps import (Habits, Diary, Practice, Entity, Dew) would break the web build. Native modules in the browser therefore come first.
+
+**Lane 1: core and data modules** (one task, worked through as a queue)
+
+1. Native modules in the browser: build module C natives to wasm with a value/handle ABI in the web runtime, so a descriptor's natives work the same on Linux, Android and web.
+2. `modules/math` in C, the first module to use that ABI on all three targets. It takes love's xoshiro256** random generator, Perlin noise and color-byte conversion and exports them in a header. `love/math.c` keeps only the `love.math.*` bindings, with LÖVE's seed and output unchanged. `math.ts` keeps its exported names and types.
+3. `color`, `statistics`, `formula`, `records`, `bytes`, `json`, `text`, `time`, `i18n`, `rpc`, `sync` and `counter`.
+4. Phase 6 (`crypto`, `mesh`).
+
+**Lane 2: UI modules** (one task, worked through as a queue)
+
+1. A single C painter for rounded coverage masks and box shadows, shared by `love/ui_paint.c`, the X11 host and the Android host in place of their own copies.
+2. `mui` in C. Components are built with `zx_ui_element` (`src/zx/ui/builder.h`), and the CSS stays as CSS resources. The class names, roles and behavior that apps rely on stay the same. The change lands only once lane 1's browser ABI works for it.
+3. `ui`, `charts`, `icons`, and the TS parts of `theme` and `scroll`.
+
+**Rules for both lanes:**
+
+- Exported TS names and types stay unchanged. The TS entry becomes a thin typed interface over the natives, and Lua uses the same entry.
+- Output and wire bytes match the TS version.
+- `web.ts` remains only for providers that need a browser API.
+
+**Verification:**
+
+- `make check` and `npm run format:check`;
+- the consuming apps' existing checks on Linux, Android (`make android-parity`) and web;
+- for love, `examples/love` on a private Xvfb display.
 
 ## Phase 7: Entity and Dew in C, with screens
 

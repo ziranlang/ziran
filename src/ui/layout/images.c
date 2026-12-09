@@ -126,19 +126,33 @@ int layout_image(Bundle *b, int idx, const LayoutBox *box) {
 
   int iw = layout_limit_width(st, (st->flags & STYLE_WIDTH) ? bw : 100, avail);
   int ih = fixed_h ? fixed_h : 60;
-  if (n->image.bytes || n->image.load) {
+  int loaded = n->image.bytes || n->image.load;
+  int filled = (st->flags & STYLE_BG) && st->bg != STYLE_TRANSPARENT;
+  if (loaded && (filled || st->shadows.count || border)) {
+    int rect = layout_add_rect(b, bx, by, iw, ih, filled ? st->bg : STYLE_TRANSPARENT,
+                               radius, border, border_color);
+    b->scene.rect[rect].shadows = st->shadows;
+  }
+  int hidden =
+      n->image.tinted == APP_IMAGE_TINT_CURRENT && box->color == STYLE_TRANSPARENT;
+  if (loaded && !hidden) {
     if (b->scene.nimage >= MAX_IMAGE) {
       bundle_fatal("too many images");
     }
+    int inset = border * 2 < iw && border * 2 < ih ? border : 0;
     AppImage *image = &b->scene.image[b->scene.nimage++];
     *image = n->image;
-    image->x = bx;
-    image->y = by;
-    image->w = iw;
-    image->h = ih;
-    image->radius = radius;
+    image->x = bx + inset;
+    image->y = by + inset;
+    image->w = iw - inset * 2;
+    image->h = ih - inset * 2;
+    image->radius = radius > inset ? radius - inset : 0;
+    if (image->tinted == APP_IMAGE_TINT_CURRENT) {
+      image->tinted = 1;
+      image->tint = box->color;
+    }
     layout_paint(b, PaintImage, b->scene.nimage - 1);
-  } else {
+  } else if (!loaded) {
     layout_add_rect(b, bx, by, iw, ih, (st->flags & STYLE_BG) ? st->bg : 0x444444,
                     radius, border, border_color);
   }

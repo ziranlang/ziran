@@ -71,6 +71,20 @@ static int key_is(ZxValue key, const char *name) {
   return 1;
 }
 
+static int key_is_folded(ZxValue key, const char *name) {
+  size_t length = strlen(name);
+  if (key.type != ZX_STRING || key.heap->length != length) {
+    return 0;
+  }
+  for (size_t i = 0; i < length; i++) {
+    uint16_t unit = key.heap->text[i];
+    if ((unit >= 'A' && unit <= 'Z' ? unit + 32 : unit) != (unsigned char)name[i]) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
 ZxValue zx_ui_get(ZxValue value, const char *key) {
   if (value.type == ZX_OBJECT) {
     for (size_t i = 0; i < value.heap->length; i++) {
@@ -511,7 +525,9 @@ void zx_ui_image_properties(Node *node, ZxValue props) {
     zx_error("img src must be an image resource or a live image handle");
   }
   ZxValue tint = zx_ui_evaluate(zx_ui_get(props, "imageColor"));
-  if (tint.type != ZX_VOID) {
+  if (tint.type == ZX_STRING && key_is_folded(tint, "currentcolor")) {
+    node->image.tinted = APP_IMAGE_TINT_CURRENT;
+  } else if (tint.type != ZX_VOID) {
     char *hex = zx_ui_text_value(tint);
     size_t length = strlen(hex);
     if (hex[0] != '#' || (length != 4 && length != 7)) {

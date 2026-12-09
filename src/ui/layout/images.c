@@ -126,7 +126,7 @@ int layout_image(Bundle *b, int idx, const LayoutBox *box) {
 
   int iw = layout_limit_width(st, (st->flags & STYLE_WIDTH) ? bw : 100, avail);
   int ih = fixed_h ? fixed_h : 60;
-  if (n->image.bytes) {
+  if (n->image.bytes || n->image.load) {
     if (b->scene.nimage >= MAX_IMAGE) {
       bundle_fatal("too many images");
     }

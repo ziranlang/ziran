@@ -123,7 +123,7 @@ void driver_native(Driver *d, const char *output) {
       static const char *const cairo[] = {"cairo-xlib", NULL};
       packages(d, cairo);
     }
-    int images = 0;
+    int images = compiler_uses_element(p, "img");
     for (uint32_t i = 0; i < p->resource_count; i++) {
       if (!strncmp(p->resources[i].mime, "image/", 6)) {
         images = 1;
@@ -132,7 +132,8 @@ void driver_native(Driver *d, const char *output) {
     if (images) {
       driver_argument(d, driver_path(d, d->root, "src/platform/x11/images.c"));
       driver_argument(d, driver_path(d, d->root, "src/platform/x11/image_mask.c"));
-      static const char *const codecs[] = {"libpng", "libwebp", "xrender", NULL};
+      static const char *const codecs[] = {"libpng", "libwebp", "xrender",
+                                           "gdk-pixbuf-2.0", NULL};
       packages(d, codecs);
     }
     static const char *const libraries[] = {"-lX11", "-lfontconfig", "-lsqlite3", NULL};

@@ -2,11 +2,14 @@ import type { ZxProgram } from "../../zx/format.ts";
 
 /** Each atlas has one decoded image. Canvas crops use the same coordinates as
  * XRender and Android, without creating a separate resource for each icon. */
-export function imagePainter(program: ZxProgram, ready: () => void) {
+export function imagePainter(
+  program: ZxProgram,
+  ready: () => void,
+  lookup?: (id: number) => ImageBitmap | undefined
+) {
   const images = new Map<number, HTMLImageElement>();
   const painted = new WeakMap<HTMLCanvasElement, string>();
-  return (canvas: HTMLCanvasElement, props, evaluate) => {
-    const index = evaluate(props.src)?.__ziranResource;
+  function imported(index: number): HTMLImageElement {
     const resource = Number.isInteger(index) && program.resources?.[index];
     if (!resource || !["image/png", "image/webp"].includes(resource.mime)) {
       throw Error("img src must be an imported PNG or WebP resource");
@@ -28,26 +31,40 @@ export function imagePainter(program: ZxProgram, ready: () => void) {
       };
       image.src = url;
     }
+    return image;
+  }
+
+  return (canvas: HTMLCanvasElement, props, evaluate) => {
+    const source = evaluate(props.src);
+    const handle = source?.__ziranImage;
+    const dynamic = Number.isInteger(handle) && handle > 0 && handle <= 2147483647;
+    const index = dynamic ? -handle : source?.__ziranResource;
+    const image = dynamic ? lookup?.(handle) : imported(index);
+    if (!image) {
+      painted.delete(canvas);
+      canvas.width = 0;
+      canvas.height = 0;
+      return;
+    }
+    const width = image instanceof HTMLImageElement ? image.naturalWidth : image.width;
+    const height =
+      image instanceof HTMLImageElement ? image.naturalHeight : image.height;
     const crop = ["srcX", "srcY", "srcWidth", "srcHeight"].map(
       (name) => evaluate(props[name]) ?? 0
     );
     if (crop.some((value) => !Number.isInteger(value) || value < 0 || value > 32767)) {
       throw Error("invalid image source rectangle");
     }
-    if (!image.complete || !image.naturalWidth) {
+    if ((image instanceof HTMLImageElement && !image.complete) || !width || !height) {
       return;
     }
     const [sx, sy] = crop,
-      sw = crop[2] || image.naturalWidth,
-      sh = crop[3] || image.naturalHeight;
-    if (
-      image.naturalWidth > 16384 ||
-      image.naturalHeight > 16384 ||
-      image.naturalWidth * image.naturalHeight > 16777216
-    ) {
+      sw = crop[2] || width,
+      sh = crop[3] || height;
+    if (width > 16384 || height > 16384 || width * height > 16777216) {
       throw Error("image dimensions exceed the 64 MiB decoded image limit");
     }
-    if (sx + sw > image.naturalWidth || sy + sh > image.naturalHeight) {
+    if (sx + sw > width || sy + sh > height) {
       throw Error("source rectangle exceeds image");
     }
     const color = evaluate(props.imageColor);

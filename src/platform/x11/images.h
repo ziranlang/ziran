@@ -8,5 +8,5 @@ void x11_images_prepare(void);
 /* The X11 window host can link without any image decoder. */
 void x11_image_host(void (*draw)(Display *, Drawable, const AppImage *,
                                  const AppClip *),
-                    void (*close)(Display *));
+                    void (*prune)(Display *, const App *), void (*close)(Display *));
 #endif

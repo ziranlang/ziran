@@ -21,12 +21,13 @@ static jobject activity;
 static jclass activity_class;
 static const App *scene;
 static jmethodID measure, height, invalidate, box, label, clipped_label;
-static jmethodID register_image, draw_image, draw_svg;
+static jmethodID register_image, draw_image, drop_image, draw_svg;
 static jmethodID backdrop;
 static jmethodID begin_frame;
 static jmethodID paint_clip;
 static UiDamage damage;
 static unsigned char *loaded_images;
+static int dynamic_image;
 static unsigned input_modifiers;
 static int dispatching_frame;
 void zx_data_prepare(ZxRuntime *);
@@ -132,7 +133,8 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStart(JNIEnv *env,
   clipped_label =
       (*env)->GetMethodID(env, activity_class, "drawClippedLabel",
                           "(Landroid/graphics/Canvas;Ljava/lang/String;IIIIIIIIIIF)V");
-  register_image = (*env)->GetMethodID(env, activity_class, "registerImage", "(I[B)V");
+  register_image = (*env)->GetMethodID(env, activity_class, "registerImage", "(I[B)Z");
+  drop_image = (*env)->GetMethodID(env, activity_class, "dropImage", "(I)V");
   draw_image = (*env)->GetMethodID(env, activity_class, "drawImage",
                                    "(Landroid/graphics/Canvas;IIIIIIIIIIII)V");
   draw_svg = (*env)->GetMethodID(env, activity_class, "drawSvg",
@@ -192,6 +194,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStop(JNIEnv *env,
   zx_dispose(&machine);
   free(loaded_images);
   loaded_images = NULL;
+  dynamic_image = 0;
   memset(&machine, 0, sizeof machine);
   (*env)->DeleteGlobalRef(env, activity);
   (*env)->DeleteGlobalRef(env, activity_class);
@@ -434,6 +437,23 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(JNIEnv *env,
   if (!scene) {
     return;
   }
+  if (dynamic_image) {
+    int keep = 0;
+    for (int i = 0; i < scene->nimage; i++) {
+      AppImage image = scene->image[i];
+      if (image.resource == dynamic_image && app_load_image(&image)) {
+        keep = 1;
+        break;
+      }
+    }
+    if (!keep) {
+      (*env)->CallVoidMethod(env, activity, drop_image, dynamic_image);
+      dynamic_image = 0;
+      if ((*env)->ExceptionCheck(env)) {
+        return;
+      }
+    }
+  }
   if (fresh) {
     damage.valid = 0;
   }
@@ -513,7 +533,8 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(JNIEnv *env,
                              (jdouble)b->letter_spacing);
       (*env)->DeleteLocalRef(env, text);
     } else if (command.kind == PaintImage) {
-      const AppImage *image = &scene->image[i];
+      AppImage resolved = scene->image[i];
+      const AppImage *image = &resolved;
       if (image->svg) {
         android_svg_draw(env, activity, draw_svg, canvas, image);
         if ((*env)->ExceptionCheck(env)) {
@@ -522,27 +543,48 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(JNIEnv *env,
         }
         continue;
       }
-      if (image->resource < 0 ||
-          (uint32_t)image->resource >= machine.program.resource_count ||
+      if (!app_load_image(&resolved)) {
+        continue;
+      }
+      int dynamic = image->resource < 0;
+      if ((!dynamic && (uint32_t)image->resource >= machine.program.resource_count) ||
           image->length > INT_MAX) {
         zx_error("invalid image resource");
       }
-      if (!loaded_images[image->resource]) {
+      if (dynamic ? dynamic_image != image->resource
+                  : !loaded_images[image->resource]) {
+        if (dynamic && dynamic_image) {
+          (*env)->CallVoidMethod(env, activity, drop_image, dynamic_image);
+          dynamic_image = 0;
+        }
         jbyteArray bytes = (*env)->NewByteArray(env, (jsize)image->length);
         if (!bytes) {
+          if (dynamic) {
+            (*env)->ExceptionClear(env);
+            app_image_result(image, 0);
+            continue;
+          }
           damage.valid = 0;
           return;
         }
         (*env)->SetByteArrayRegion(env, bytes, 0, (jsize)image->length,
                                    (const jbyte *)image->bytes);
-        (*env)->CallVoidMethod(env, activity, register_image, (jint)image->resource,
-                               bytes);
+        jboolean decoded = (*env)->CallBooleanMethod(env, activity, register_image,
+                                                     (jint)image->resource, bytes);
         (*env)->DeleteLocalRef(env, bytes);
         if ((*env)->ExceptionCheck(env)) {
           damage.valid = 0;
           return;
         }
-        loaded_images[image->resource] = 1;
+        if (dynamic) {
+          app_image_result(image, decoded);
+          dynamic_image = decoded ? image->resource : 0;
+          if (!decoded) {
+            continue;
+          }
+        } else {
+          loaded_images[image->resource] = 1;
+        }
       }
       (*env)->CallVoidMethod(env, activity, draw_image, canvas, (jint)image->resource,
                              image->sx, image->sy, image->sw, image->sh, image->x,

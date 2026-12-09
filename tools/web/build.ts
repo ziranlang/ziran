@@ -57,6 +57,7 @@ export function buildWeb(program, output, directories) {
       entryPoints: [service.file],
       outfile: artifact,
       bundle: true,
+      nodePaths: [path.join(root, "node_modules")],
       format: "esm",
       platform: "browser",
       target: "es2022",
@@ -82,7 +83,7 @@ export function buildWeb(program, output, directories) {
         })
         .join(",")}]);\n` +
       `addEventListener('pagehide',(e)=>{if(!e.persisted){for(const s of services.values())s.dispose();}});\n` +
-      `const response=await fetch('./app.zx');\nif(!response.ok)throw Error('Cannot load ZX image: '+response.status);\nconst runtime=new Runtime(decode(await response.arrayBuffer()),{callService:(name,request)=>services.get(name)?.call(request)});\nruntime.start();\n${program.view >= 0 ? "mount(runtime);" : ""}\n`
+      `const response=await fetch('./app.zx');\nif(!response.ok)throw Error('Cannot load ZX image: '+response.status);\nconst runtime=new Runtime(decode(await response.arrayBuffer()),{callService:(name,request)=>services.get(name)?.call(request),image:(id)=>services.get('graphics')?.image?.(id)});\nruntime.start();\n${program.view >= 0 ? "mount(runtime);" : ""}\n`
   );
   fs.writeFileSync(
     path.join(output, "index.html"),

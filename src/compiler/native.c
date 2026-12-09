@@ -262,7 +262,7 @@ void compiler_emit_native(FILE *out, const ZxProgram *p, int functions_only) {
   CompilerImage image = compiler_image(p, 1);
   image_literal(out, &image);
   free(image.data);
-  int images = 0;
+  int images = compiler_uses_element(p, "img");
   for (uint32_t i = 0; i < p->resource_count; i++) {
     if (!strncmp(p->resources[i].mime, "image/", 6)) {
       images = 1;

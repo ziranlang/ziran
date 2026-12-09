@@ -250,23 +250,32 @@ void zx_ui_svg_properties(Node *node, const char *name, ZxValue props) {
 void zx_ui_image_properties(Node *node, ZxValue props) {
   ZxValue source = zx_ui_evaluate(zx_ui_get(props, "src"));
   ZxValue reference = zx_ui_get(source, "__ziranResource");
-  if (reference.type != ZX_NUMBER || reference.number < 0 ||
-      reference.number >= zx_ui.runtime->program.resource_count ||
-      floor(reference.number) != reference.number) {
-    zx_error("img src must be an imported image resource");
+  ZxValue handle = zx_ui_get(source, "__ziranImage");
+  if (handle.type == ZX_NUMBER && handle.number >= 1 && handle.number <= 2147483647 &&
+      floor(handle.number) == handle.number && zx_ui.runtime->image_source) {
+    node->image = (AppImage){.resource = -(int)handle.number,
+                             .load = zx_ui.runtime->image_source,
+                             .result = zx_ui.runtime->image_result,
+                             .source = zx_ui.runtime->image_host};
+  } else {
+    if (reference.type != ZX_NUMBER || reference.number < 0 ||
+        reference.number >= zx_ui.runtime->program.resource_count ||
+        floor(reference.number) != reference.number) {
+      zx_error("img src must be an image resource or a live image handle");
+    }
+    uint32_t index = (uint32_t)reference.number;
+    ZxResource *resource = &zx_ui.runtime->program.resources[index];
+    if (strcmp(resource->mime, "image/png") && strcmp(resource->mime, "image/webp")) {
+      zx_error("unsupported image resource MIME type");
+    }
+    if (!resource->length) {
+      zx_error("empty image resource");
+    }
+    node->image = (AppImage){.bytes = resource->bytes,
+                             .length = resource->length,
+                             .mime = resource->mime,
+                             .resource = (int)index};
   }
-  uint32_t index = (uint32_t)reference.number;
-  ZxResource *resource = &zx_ui.runtime->program.resources[index];
-  if (strcmp(resource->mime, "image/png") && strcmp(resource->mime, "image/webp")) {
-    zx_error("unsupported image resource MIME type");
-  }
-  if (!resource->length) {
-    zx_error("empty image resource");
-  }
-  node->image = (AppImage){.bytes = resource->bytes,
-                           .length = resource->length,
-                           .mime = resource->mime,
-                           .resource = (int)index};
   ZxValue tint = zx_ui_evaluate(zx_ui_get(props, "imageColor"));
   if (tint.type != ZX_VOID) {
     char *hex = zx_ui_text_value(tint);

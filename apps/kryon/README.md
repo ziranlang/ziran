@@ -9,7 +9,7 @@
 
 Kryon applications are complete applications built with Ziran that are not
 modules. Each application is its own repository in the
-[`kryon-apps`](https://git.waozi.xyz/kryon-apps) organization on Gitea, pinned
+[`kryon`](https://git.waozi.xyz/kryon) organization on Gitea, pinned
 in this directory as a Git submodule, the same way that Waozi products are
 pinned under [`../waozi/`](../waozi/README.md).
 

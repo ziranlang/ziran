@@ -7,7 +7,7 @@ Terminal there, each in its own repository.
 ## Goal
 
 `apps/kryon` collects the Kryon application ports. Every application is its own
-Gitea repository in the new `kryon-apps` organization, pinned as a Git submodule
+Gitea repository in the new `kryon` organization, pinned as a Git submodule
 from the Tao root, parallel to `waozi-apps` under `apps/waozi`. The legacy
 Kryon Labs sources under `legacy/kryonlabs/` are read-only behavior references;
 the ports are new TS/TSX applications compiled by Tao's compiler against the
@@ -15,10 +15,10 @@ C modules under `modules/`.
 
 | Application | Behavior reference | Repository | Lane |
 | --- | --- | --- | --- |
-| Explorer | `legacy/kryonlabs/explorer` | `kryon-apps/explorer` at `apps/kryon/explorer` | `glm-ziran-kryon-apps-explorer` |
-| Terminal | `legacy/kryonlabs/terminal` | `kryon-apps/terminal` at `apps/kryon/terminal` | lane 4 (separate task) |
-| Workbook | `legacy/kryonlabs/workbook` | `kryon-apps/workbook` at `apps/kryon/workbook` | `glm-tao-workbook-tao-app` moves its own checkout from `apps/waozi/workbook` |
-| Modules | new site (no behavior reference) | `kryon-apps/modules` at `apps/kryon/modules` | this session: modules catalog site and Ziran organization cleanup |
+| Explorer | `legacy/kryonlabs/explorer` | `kryon/explorer` at `apps/kryon/explorer` | `glm-ziran-kryon-explorer` |
+| Terminal | `legacy/kryonlabs/terminal` | `kryon/terminal` at `apps/kryon/terminal` | lane 4 (separate task) |
+| Workbook | `legacy/kryonlabs/workbook` | `kryon/workbook` at `apps/kryon/workbook` | `glm-tao-workbook-tao-app` moves its own checkout from `apps/waozi/workbook` |
+| Modules | new site (no behavior reference) | `kryon/modules` at `apps/kryon/modules` | this session: modules catalog site and Ziran organization cleanup |
 
 The running Workbook task moves its own checkout; nothing else touches
 `apps/waozi/workbook`.

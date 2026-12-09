@@ -236,12 +236,12 @@
 
 [submodule "apps/kryon/workbook"]
 	path = apps/kryon/workbook
-	url = https://git.waozi.xyz/kryon-apps/workbook.git
+	url = https://git.waozi.xyz/kryon/workbook.git
 	branch = master
 [submodule "apps/kryon/modules"]
 	path = apps/kryon/modules
-	url = https://git.waozi.xyz/kryon-apps/modules.git
+	url = https://git.waozi.xyz/kryon/modules.git
 	branch = master
 [submodule "apps/kryon/explorer"]
 	path = apps/kryon/explorer
-	url = https://git.waozi.xyz/kryon-apps/explorer.git
+	url = https://git.waozi.xyz/kryon/explorer.git

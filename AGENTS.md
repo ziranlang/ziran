@@ -22,7 +22,7 @@
 - Keep generic reusable functionality under `modules/`. Released Waozi products
   belong under `apps/waozi/{dew,entity,habits,jungle,lumi,shovey}`. Kryon
   applications (Explorer, Terminal, Workbook, Kanban, Modules), each its own
-  `kryon-apps` repository, belong under `apps/kryon/`. Apps may be written in
+  `kryon` repository, belong under `apps/kryon/`. Apps may be written in
   TS/TSX, Lua or C. Development examples belong under `examples/`. Local
   profiles (test keys, the Harmony kanban profile) live in the untracked
   `profiles/`. Preserve each independent repository's history.

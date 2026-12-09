@@ -141,4 +141,8 @@ Auth, Task Manager: `codex-tao-werkzeug-tao`.
   - Pass's PBKDF2-HMAC-SHA256 capability was verified on Linux and Chromium using
     independent fixtures with empty and binary inputs, cancellation and job
     consumption. The arm64 Android fixture cross-built against libcrypto.
+    The Tao generator also matched the original password and fingerprint vectors
+    on Linux and Chromium, including exclusions, Unicode and hexadecimal counters.
+    Additional fixtures covered the largest unsigned 64-bit counter and a UTF-8
+    character split by the legacy salt limit.
 - [ ] Auth and Task Manager.

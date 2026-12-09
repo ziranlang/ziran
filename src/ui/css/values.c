@@ -426,8 +426,52 @@ static int split_box(const char *value, int out[4]) {
   return 1;
 }
 
+static void inherit_fields(Style *style, const Style *from, unsigned flags) {
+  style->flags = (style->flags & ~flags) | (from->flags & flags);
+}
+
+static int inherit_property(const char *p, Style *style, const Style *parent) {
+  static const Style initial;
+  const Style *from = parent ? parent : &initial;
+  if (!strcasecmp(p, "color")) {
+    inherit_fields(style, from, STYLE_COLOR);
+    style->color = from->color;
+  } else if (!strcasecmp(p, "background") || !strcasecmp(p, "background-color")) {
+    style->bg = (from->flags & STYLE_BG) ? from->bg : STYLE_TRANSPARENT;
+    style->flags |= STYLE_BG;
+  } else if (!strcasecmp(p, "border-color")) {
+    inherit_fields(style, from, STYLE_BORDER_COLOR);
+    style->border_color = from->border_color;
+  } else if (!strcasecmp(p, "font-size")) {
+    inherit_fields(style, from, STYLE_SIZE);
+    style->size = from->size;
+  } else if (!strcasecmp(p, "font-family")) {
+    inherit_fields(style, from, STYLE_FONT);
+    style->font = from->font;
+  } else if (!strcasecmp(p, "font-weight")) {
+    inherit_fields(style, from, STYLE_WEIGHT);
+    style->weight = from->weight;
+  } else if (!strcasecmp(p, "font-style")) {
+    inherit_fields(style, from, STYLE_ITALIC);
+    style->italic = from->italic;
+  } else if (!strcasecmp(p, "line-height")) {
+    inherit_fields(style, from, STYLE_LINE_HEIGHT);
+    style->line_height = from->line_height;
+    style->line_height_relative = from->line_height_relative;
+  } else if (!strcasecmp(p, "letter-spacing")) {
+    inherit_fields(style, from, STYLE_LETTER_SPACING);
+    style->letter_spacing = from->letter_spacing;
+  } else if (!strcasecmp(p, "text-align")) {
+    inherit_fields(style, from, STYLE_TEXT_ALIGN);
+    style->text_align = from->text_align;
+  } else {
+    return 0;
+  }
+  return 1;
+}
+
 static int apply_prop(const char *prop, const char *value, Style *style,
-                      const char *source) {
+                      const Style *parent, const char *source) {
   char pbuf[64];
   char vbuf[512];
   char *p;
@@ -441,6 +485,9 @@ static int apply_prop(const char *prop, const char *value, Style *style,
   resolve_vars(value, vbuf, sizeof vbuf, 0);
   v = trim(vbuf);
 
+  if (!strcasecmp(v, "inherit") && inherit_property(p, style, parent)) {
+    return 1;
+  }
   if (strcasecmp(p, "margin") == 0) {
     int vals[4];
     if (!split_box(v, vals)) {
@@ -820,8 +867,8 @@ bad:
   return 0;
 }
 
-void css_declarations(const char *decls, Style *style, const char *source,
-                      int important) {
+void css_declarations(const char *decls, Style *style, const Style *parent,
+                      const char *source, int important) {
   if (important && !strchr(decls, '!')) {
     return;
   }
@@ -831,7 +878,7 @@ void css_declarations(const char *decls, Style *style, const char *source,
       continue;
     }
     Style before = *style;
-    if (!apply_prop(decl.name, decl.value, style, source)) {
+    if (!apply_prop(decl.name, decl.value, style, parent, source)) {
       *style = before;
     }
   }

@@ -4,9 +4,16 @@
 as submodules. Small shared helpers and host contracts stay in this repository.
 See [repository boundaries](repositories.md) for checkout and update commands.
 
-These are ordinary TypeScript and CSS modules compiled into ZX applications or
-native programs. They do not depend on Habits. UI components use the optional UI
-host.
+Modules are written in C99, so every frontend (TS/TSX, Lua and C) shares one
+implementation:
+
+- each module's TS entry is a thin typed interface over its C natives;
+- UI components are built in C with `zx_ui_element`;
+- CSS stays as CSS resources.
+
+Modules that still contain TS logic are being ported to C (see
+`../plans/2026-12-09-lua-love-shovey.md`, Phase 6b). Modules don't depend on
+Habits, and UI components use the optional UI host.
 
 | Folder | Purpose |
 | --- | --- |

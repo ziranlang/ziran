@@ -9,13 +9,23 @@
 - The long-term goal is a portable operating system inspired by Inferno and
   Limbo, using ZX images as the shared executable/module format. Read
   `docs/vision.md` when changing architecture or module boundaries.
-- C, TypeScript and Lua (see `docs/lua.md`) are first-class module sources. Keep portable systems and
-  protocol cores in shared C with typed interfaces for ZX applications. Build
-  that C source for Linux, Android and browser WebAssembly. Direct C-to-ZX
-  compilation is a separate compiler milestone.
+- C99 is the core language. Every module under `modules/` is written in C:
+  its logic, its UI components (built with `zx_ui_element`,
+  `src/zx/ui/builder.h`) and its host providers. TS/TSX, Lua (see
+  `docs/lua.md`) and C are frontends. A module's TS entry is only a thin typed
+  interface over its C natives (`native("name")`), and Lua uses the same entry.
+  One `native.json` builds for Linux, Android and browser WebAssembly. CSS
+  stays as CSS resources. Never add module logic in TS. Port a TS module you
+  touch to C (`plans/2026-12-09-lua-love-shovey.md`, Phase 6b). There are no
+  `.zi` files. Generic logic belongs in its own module, and other modules use
+  it through dependency headers, never copies.
 - Keep generic reusable functionality under `modules/`. Released Waozi products
-  belong under `apps/waozi/{dew,entity,habits,jungle,lumi,shovey}`. Development examples belong
-  under `examples/`. Preserve each independent repository's history.
+  belong under `apps/waozi/{dew,entity,habits,jungle,lumi,shovey}`. Kryon
+  applications (Explorer, Terminal, Workbook, Kanban, Modules), each its own
+  `kryon-apps` repository, belong under `apps/kryon/`. Apps may be written in
+  TS/TSX, Lua or C. Development examples belong under `examples/`. Local
+  profiles (test keys, the Harmony kanban profile) live in the untracked
+  `profiles/`. Preserve each independent repository's history.
 - Write source for humans: use normal indentation, braces, descriptive names
   and proper line breaks. Never minify, compress or code-golf source files.
   Separate functions and logical stages with blank lines. Generated deployment

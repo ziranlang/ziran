@@ -19,6 +19,7 @@ mounted under `apps/waozi/`. Small demonstrations stay under `examples/`.
 | `modules/clipboard` | [ziran/clipboard](https://git.waozi.xyz/ziran/clipboard) |
 | `modules/counter` | [ziran/counter](https://git.waozi.xyz/ziran/counter) |
 | `modules/crypto` | [ziran/crypto-module](https://git.waozi.xyz/ziran/crypto-module) |
+| `modules/csv` | [ziran/csv](https://git.waozi.xyz/ziran/csv) |
 | `modules/ed25519` | [ziran/ed25519](https://git.waozi.xyz/ziran/ed25519) |
 | `modules/files` | [ziran/files](https://git.waozi.xyz/ziran/files) |
 | `modules/formula` | [ziran/formula](https://git.waozi.xyz/ziran/formula) |

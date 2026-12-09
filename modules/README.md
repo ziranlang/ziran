@@ -24,6 +24,7 @@ Habits, and UI components use the optional UI host.
 | `avif/` | Optional AVIF image decoding for Linux image hosts, linked only into programs with AVIF resources |
 | `bytes/` | Byte-array validation and strict hexadecimal codecs |
 | `crypto/` | SHA-256, HMAC/HKDF-SHA-256, IETF/XChaCha20, Poly1305 and authenticated encryption |
+| `csv/` | Delimited text in C: CSV and tab-separated clipboard cells, with quoted fields, doubled quotes and embedded line breaks |
 | `charts/` | Optional bars, lines, scatter plots, daily averages, target bands, selectable normalized series and shared hover/tap labels |
 | `clipboard/` | Optional plain-text system clipboard write, read and has-text through the running UI platform |
 | `color/` | Clamped RGB-to-hex formatting |
@@ -32,7 +33,7 @@ Habits, and UI components use the optional UI host.
 | `gnumeric/` | libspreadsheet document bindings: open/save .gnumeric, .ods and .xlsx, editing and display cell text, styles, structure edits, clipboard ranges and charts |
 | `host/` | Optional host-service registry and provider contract |
 | `http/` | Optional asynchronous UTF-8 HTTP, cancellation and bounded responses |
-| `formula/` | Bounded integer expression parsing, without eval |
+| `formula/` | Bounded integer expressions without eval, plus spreadsheet cell references in C: finding, relocating for copy and fill, sheet prefixes, column names and fifteen-digit number text |
 | `i18n/` | Catalog lookup |
 | `icons/` | All 62 Kryon UI icons, original lossless sheet and stable IDs |
 | `love/` | LÖVE 11 game API in C for Lua and TypeScript: OpenGL ES 3 graphics, FreeType text, window, input, timer and files |

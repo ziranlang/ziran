@@ -257,3 +257,7 @@
 	path = modules/kanban
 	url = https://git.waozi.xyz/ziran/kanban.git
 	branch = master
+[submodule "modules/csv"]
+	path = modules/csv
+	url = https://git.waozi.xyz/ziran/csv.git
+	branch = master

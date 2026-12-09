@@ -253,3 +253,7 @@
 	path = modules/terminal
 	url = https://git.waozi.xyz/ziran/terminal.git
 	branch = master
+[submodule "modules/kanban"]
+	path = modules/kanban
+	url = https://git.waozi.xyz/ziran/kanban.git
+	branch = master

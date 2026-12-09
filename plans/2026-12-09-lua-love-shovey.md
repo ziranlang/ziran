@@ -47,7 +47,6 @@ The owner wants:
 - Lua in the browser: the Lua instructions in `src/platform/web/runtime.ts`
   (coordinate with the helper that holds that file).
 - Optional Nelua/Luau-style type annotations with typed `.zx.d.ts` exports.
-- Native modules in the browser: compile C modules to wasm with a value ABI.
 - Move the hardcoded `three` and `avif` cases in `src/compiler/build.c` onto
   `native.json` descriptors.
 
@@ -113,20 +112,22 @@ The C core is split into one folder per subsystem. Each subsystem is exported as
 
 ## Phase 6b: every remaining TS module in C
 
-Today a C module reaches the browser only as a string service (`web: {abi: 1, entry, sources}`, `tools/web/c-service.ts`). Typed natives have no web path, so a C port of a module that web apps import (Habits, Diary, Practice, Entity, Dew) would break the web build. Native modules in the browser therefore come first.
-
 **Lane 1: core and data modules** (one task, worked through as a queue)
 
-1. Native modules in the browser: build module C natives to wasm with a value/handle ABI in the web runtime, so a descriptor's natives work the same on Linux, Android and web.
-2. `modules/math` in C, the first module to use that ABI on all three targets. It takes love's xoshiro256** random generator, Perlin noise and color-byte conversion and exports them in a header. `love/math.c` keeps only the `love.math.*` bindings, with LÖVE's seed and output unchanged. `math.ts` keeps its exported names and types.
-3. `color`, `statistics`, `formula`, `records`, `bytes`, `json`, `text`, `time`, `i18n`, `rpc`, `sync` and `counter`.
-4. Phase 6 (`crypto`, `mesh`).
+Landed: browser C natives (a114253) and `modules/math` in C with love's RNG, noise and color moved in (803ea96).
+
+1. Native C codegen cleanup (readable, compact generated C).
+2. `color`, `statistics`, `formula`, `records`, `bytes`, `json`, `text`, `time`, `i18n`, `rpc`, `sync` and `counter`.
+3. Phase 6 (`crypto`, `mesh`).
 
 **Lane 2: UI modules** (one task, worked through as a queue)
 
-1. A single C painter for rounded coverage masks and box shadows, shared by `love/ui_paint.c`, the X11 host and the Android host in place of their own copies.
-2. `mui` in C. Components are built with `zx_ui_element` (`src/zx/ui/builder.h`), and the CSS stays as CSS resources. The class names, roles and behavior that apps rely on stay the same. The change lands only once lane 1's browser ABI works for it.
-3. `ui`, `charts`, `icons`, and the TS parts of `theme` and `scroll`.
+Landed: the shared mask and shadow painter for the X11 and Android hosts (4f8f135).
+
+1. `modules/ui` in C (first, because mui imports it).
+2. Switch `love/ui_paint.c` onto the shared painter after the Shovey profile fixes land.
+3. `mui` in C. Components are built with `zx_ui_element` (`src/zx/ui/builder.h`), and the CSS stays as CSS resources. The class names, roles and behavior that apps rely on stay the same. The change lands only once lane 1's browser ABI works for it.
+4. `charts`, `icons`, and the TS parts of `theme` and `scroll`.
 
 **Rules for both lanes:**
 

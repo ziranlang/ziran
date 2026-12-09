@@ -67,6 +67,7 @@ typedef struct {
   unsigned int dialog_backdrop;
   unsigned int selection_bg, selection_color;
   unsigned char selection_style;
+  int placeholder_style;
   int popover_open, popover_order, dismiss_event, popover_end, popover_above;
   char *popover_anchor;
   int popover_point, popover_x, popover_y;

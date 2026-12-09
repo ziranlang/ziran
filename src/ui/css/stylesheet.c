@@ -258,7 +258,8 @@ static int add_rule(CP *p, const char *selector) {
           }
           size_t length = (size_t)(end - name);
           if (!((length == 8 && !strncmp(name, "backdrop", 8)) ||
-                (length == 9 && !strncmp(name, "selection", 9)))) {
+                (length == 9 && !strncmp(name, "selection", 9)) ||
+                (length == 11 && !strncmp(name, "placeholder", 11)))) {
             css_die(p, "unsupported pseudo-element in '%s'", s);
           }
           q = end - 1;

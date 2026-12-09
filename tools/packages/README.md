@@ -88,6 +88,12 @@ explicit `--token`, so configured credentials never leak elsewhere.
 
 ## Publishing
 
+For the pinned cohort, run `python3 tools/packages/cohort.py build`, then
+`python3 tools/packages/cohort.py publish --dry-run` to preview publication.
+Cohort staging lives under `${XDG_CACHE_HOME:-~/.cache}/ziran/cohort/<root-commit>/`.
+`cohort.py publish` removes that staging directory after every immutable
+artifact has been verified and all latest pointers have been recorded.
+
 ```sh
 ZIRAN_GITEA_TOKEN=... python3 tools/packages/zxpm.py publish --root modules/text
 ```

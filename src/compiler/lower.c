@@ -806,11 +806,13 @@ static void resource_import(Function *f, Node *n) {
     ZxProgram *p = &f->frontend->runtime->program;
     uint32_t index = p->resource_count++;
     p->resources = resize(p->resources, p->resource_count, sizeof *p->resources);
+    int app_image = extension - file >= 3 && !memcmp(extension - 3, ".zx", 3);
     const char *mime = !strcmp(extension, ".png")    ? "image/png"
                        : !strcmp(extension, ".webp") ? "image/webp"
                        : !strcmp(extension, ".avif") ? "image/avif"
                        : !strcmp(extension, ".opus") ? "audio/ogg"
                        : !strcmp(extension, ".wav")  ? "audio/wav"
+                       : app_image                   ? "application/vnd.ziran.zx"
                                                      : "application/octet-stream";
     p->resources[index] =
         (ZxResource){.mime = strdup(mime), .bytes = bytes, .length = size};

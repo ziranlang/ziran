@@ -28,19 +28,7 @@ static int string_is(const ZxProgram *p, uint32_t index, const char *s) {
   return 1;
 }
 
-int compiler_uses_mime(const ZxProgram *p, const char *mime) {
-  for (uint32_t i = 0; i < p->resource_count; i++) {
-    if (!strcmp(p->resources[i].mime, mime)) {
-      return 1;
-    }
-  }
-  return 0;
-}
-
-int compiler_uses_element(const ZxProgram *p, const char *tag) {
-  if (p->view < 0) {
-    return 0;
-  }
+static int uses_element(const ZxProgram *p, const char *tag) {
   for (uint32_t i = 0; i < p->function_count; i++) {
     const ZxFunction *f = &p->functions[i];
     const ZxInstruction **defs = calloc(f->registers ? f->registers : 1, sizeof *defs);
@@ -70,6 +58,42 @@ int compiler_uses_element(const ZxProgram *p, const char *tag) {
     }
   }
   return 0;
+}
+
+static unsigned ui_features(const ZxProgram *p, unsigned depth) {
+  unsigned flags = 0;
+  if (uses_element(p, "img")) {
+    flags |= COMPILER_UI_IMAGES;
+  }
+  if (uses_element(p, "svg")) {
+    flags |= COMPILER_UI_SVG;
+  }
+  if (uses_element(p, "threeCanvas")) {
+    flags |= COMPILER_UI_3D | COMPILER_UI_IMAGES;
+  }
+  for (uint32_t i = 0; i < p->resource_count; i++) {
+    const ZxResource *resource = &p->resources[i];
+    if (!strncmp(resource->mime, "image/", 6)) {
+      flags |= COMPILER_UI_IMAGES;
+    }
+    if (!strcmp(resource->mime, "image/avif")) {
+      flags |= COMPILER_UI_AVIF;
+    }
+    if (!strcmp(resource->mime, "application/vnd.ziran.zx")) {
+      if (depth >= 8 || resource->length > 16u * 1024u * 1024u) {
+        zx_error("embedded ZX image exceeds build limits");
+      }
+      ZxRuntime child = {0};
+      zx_load(&child, resource->bytes, resource->length);
+      flags |= ui_features(&child.program, depth + 1);
+      zx_dispose(&child);
+    }
+  }
+  return flags;
+}
+
+unsigned compiler_ui_features(const ZxProgram *p) {
+  return p->view >= 0 ? ui_features(p, 0) : 0;
 }
 
 static void reference(FILE *out, const ZxProgram *p, const ZxFunction *f, char kind,
@@ -271,29 +295,20 @@ void compiler_emit_native(FILE *out, const ZxProgram *p, int functions_only) {
   CompilerImage image = compiler_image(p, 1);
   image_literal(out, &image);
   free(image.data);
-  int images = compiler_uses_element(p, "img");
-  for (uint32_t i = 0; i < p->resource_count; i++) {
-    if (!strncmp(p->resources[i].mime, "image/", 6)) {
-      images = 1;
-    }
-  }
-  int svg = compiler_uses_element(p, "svg");
-  int scene3d = compiler_uses_element(p, "threeCanvas");
-  int avif = compiler_uses_mime(p, "image/avif");
-  images |= scene3d;
+  unsigned features = compiler_ui_features(p);
   if (p->view >= 0) {
     fputs("int zx_ui_run(ZxRuntime *);\nvoid zx_data_prepare(ZxRuntime *);\n", out);
   }
-  if (p->view >= 0 && images) {
+  if (features & COMPILER_UI_IMAGES) {
     fputs("void x11_images_prepare(void);\n", out);
   }
-  if (svg) {
+  if (features & COMPILER_UI_SVG) {
     fputs("void x11_svg_prepare(void);\n", out);
   }
-  if (scene3d) {
+  if (features & COMPILER_UI_3D) {
     fputs("void x11_scene3d_prepare(void);\n", out);
   }
-  if (avif) {
+  if (features & COMPILER_UI_AVIF) {
     fputs("void x11_avif_prepare(void);\n", out);
   }
   fputs("static void zx_stdout_write(void *host,const char *text,size_t "
@@ -309,16 +324,16 @@ void compiler_emit_native(FILE *out, const ZxProgram *p, int functions_only) {
   if (p->view >= 0) {
     fputs("zx_data_prepare(&r);\n", out);
   }
-  if (p->view >= 0 && images) {
+  if (features & COMPILER_UI_IMAGES) {
     fputs("x11_images_prepare();\n", out);
   }
-  if (svg) {
+  if (features & COMPILER_UI_SVG) {
     fputs("x11_svg_prepare();\n", out);
   }
-  if (scene3d) {
+  if (features & COMPILER_UI_3D) {
     fputs("x11_scene3d_prepare();\n", out);
   }
-  if (avif) {
+  if (features & COMPILER_UI_AVIF) {
     fputs("x11_avif_prepare();\n", out);
   }
   fputs("zx_start(&r);\n", out);

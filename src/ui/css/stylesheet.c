@@ -15,6 +15,7 @@
 typedef struct {
   const char *path;
   const char *s;
+  const char *scope;
   int i;
   int line;
   char media[256];
@@ -27,6 +28,7 @@ typedef struct {
   int order;
   int has_custom_properties;
   char media[256];
+  char scope[64];
   CssFilter filter;
 } Rule;
 
@@ -272,7 +274,8 @@ static int add_rule(CP *p, const char *selector) {
         }
         if (!css_pseudo(name, (size_t)(end - name)) &&
             !((end - name) == 4 && !strncmp(name, "root", 4)) &&
-            !((end - name) == 5 && !strncmp(name, "where", 5))) {
+            !((end - name) == 5 && !strncmp(name, "where", 5)) &&
+            !(p->scope && (end - name) == 5 && !strncmp(name, "scope", 5))) {
           css_die(p, "unsupported pseudo-class in '%s'", s);
         }
       }
@@ -298,6 +301,9 @@ static int add_rule(CP *p, const char *selector) {
   memset(r, 0, sizeof *r);
   r->order = index;
   snprintf(r->media, sizeof r->media, "%s", p->media);
+  if (p->scope) {
+    snprintf(r->scope, sizeof r->scope, "%s", p->scope);
+  }
   copy_selector(p, r->selector, trim(buf));
   css_filter(r->selector, &r->filter);
   return index;
@@ -516,8 +522,15 @@ void css_reset(void) {
 }
 
 void css_add_text(const char *text) {
+  css_add_scoped_text(text, NULL);
+}
+
+void css_add_scoped_text(const char *text, const char *scope) {
   rules_changed();
-  CP p = {.path = "embedded stylesheet", .s = text, .line = 1};
+  CP p = {.path = "embedded stylesheet", .s = text, .scope = scope, .line = 1};
+  if (scope && (!*scope || strlen(scope) >= sizeof rules[0].scope)) {
+    css_die(&p, "invalid stylesheet scope");
+  }
   parse_sheet(&p, 0);
 }
 
@@ -588,8 +601,8 @@ static void collect_vars(void) {
   css_variables_reset();
   for (int important = 0; important <= 1; important++) {
     for (int i = 0; i < nrules; i++) {
-      if (!rules[i].has_custom_properties || strcmp(rules[i].selector, ":root") ||
-          !active_rule(&rules[i])) {
+      if (*rules[i].scope || !rules[i].has_custom_properties ||
+          strcmp(rules[i].selector, ":root") || !active_rule(&rules[i])) {
         continue;
       }
       variables(rules[i].decls, important);
@@ -603,6 +616,18 @@ typedef struct {
   int order;
 } Match;
 
+static const CssNode *scope_root(const CssNode *node, const char *scope) {
+  for (const CssNode *p = node; p; p = p->parent) {
+    for (size_t i = 0; i < p->attribute_count; i++) {
+      if (!strcmp(p->attributes[i].name, "data-ziran-scope") &&
+          !strcmp(p->attributes[i].value, scope)) {
+        return p;
+      }
+    }
+  }
+  return NULL;
+}
+
 static int matching(const CssNode *node, Match *matches, int custom_properties_only) {
   int nm = 0;
   CssNodeFilter filter;
@@ -610,9 +635,14 @@ static int matching(const CssNode *node, Match *matches, int custom_properties_o
 
   for (int i = 0; i < nrules; i++) {
     int spec = 0;
-    if ((custom_properties_only && !rules[i].has_custom_properties) ||
-        !css_filter_allows(&rules[i].filter, &filter) || !active_rule(&rules[i]) ||
-        !css_match(rules[i].selector, node, &spec)) {
+    Rule *rule = &rules[i];
+    if ((custom_properties_only && !rule->has_custom_properties) ||
+        !css_filter_allows(&rule->filter, &filter) || !active_rule(rule)) {
+      continue;
+    }
+    const CssNode *scope = *rule->scope ? scope_root(node, rule->scope) : NULL;
+    if ((*rule->scope && !scope) ||
+        !css_match_scoped(rule->selector, node, scope, &spec)) {
       continue;
     }
     if (nm >= CSS_MAX_MATCH) {

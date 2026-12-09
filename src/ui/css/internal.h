@@ -63,6 +63,7 @@ typedef struct {
 
 unsigned css_pseudo(const char *, size_t);
 int css_match(const char *, const CssNode *, int *);
+int css_match_scoped(const char *, const CssNode *, const CssNode *, int *);
 void css_filter(const char *, CssFilter *);
 unsigned css_observed_states(const char *, int custom_properties);
 unsigned css_ancestor_states(void);

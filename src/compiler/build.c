@@ -139,32 +139,26 @@ void driver_native(Driver *d, const char *output) {
     static const char *const required[] = {"xft", "xrender", "pangocairo", "cairo-xlib",
                                            NULL};
     packages(d, required);
-    if (compiler_uses_element(p, "svg")) {
+    unsigned features = compiler_ui_features(p);
+    if (features & COMPILER_UI_SVG) {
       driver_argument(d, driver_path(d, d->root, "modules/graphics/cairo_x11.c"));
       static const char *const cairo[] = {"cairo-xlib", NULL};
       packages(d, cairo);
     }
-    int scene3d = compiler_uses_element(p, "threeCanvas");
-    if (scene3d) {
+    if (features & COMPILER_UI_3D) {
       driver_argument(d, driver_path(d, d->root, "modules/three/renderer.c"));
       driver_argument(d, driver_path(d, d->root, "modules/three/x11.c"));
       static const char *const gl[] = {"egl", "glesv2", NULL};
       packages(d, gl);
     }
-    int images = scene3d || compiler_uses_element(p, "img");
-    for (uint32_t i = 0; i < p->resource_count; i++) {
-      if (!strncmp(p->resources[i].mime, "image/", 6)) {
-        images = 1;
-      }
-    }
-    if (images) {
+    if (features & COMPILER_UI_IMAGES) {
       driver_argument(d, driver_path(d, d->root, "src/platform/x11/images.c"));
       driver_argument(d, driver_path(d, d->root, "src/platform/x11/image_mask.c"));
       static const char *const codecs[] = {"libpng", "libwebp", "xrender",
                                            "gdk-pixbuf-2.0", NULL};
       packages(d, codecs);
     }
-    if (compiler_uses_mime(p, "image/avif")) {
+    if (features & COMPILER_UI_AVIF) {
       driver_argument(d, driver_path(d, d->root, "modules/avif/decode.c"));
       driver_argument(d, driver_path(d, d->root, "modules/avif/x11.c"));
       static const char *const avif[] = {"libavif", NULL};

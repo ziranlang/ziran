@@ -1,4 +1,4 @@
-import { OP, type ZxProgram } from "../../zx/format.ts";
+import { decode, OP, type ZxProgram } from "../../zx/format.ts";
 import { imagePainter } from "./images.ts";
 import { dialogHost } from "./dialog.ts";
 import { popoverHost, type PopoverSurface } from "./popover.ts";
@@ -85,6 +85,9 @@ export class Runtime {
         }
         localStorage.setItem(`ziran:${namespace}:main:${key}`, JSON.stringify(value));
       });
+  }
+  createChild(bytes: Uint8Array, host: ConstructorParameters<typeof Runtime>[1]) {
+    return new Runtime(decode(bytes), host);
   }
   builtin(id) {
     if (!Number.isInteger(id) || id < 0 || id >= 47 || id === 23 || id === 24) {

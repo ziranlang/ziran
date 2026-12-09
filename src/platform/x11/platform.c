@@ -6,6 +6,7 @@
 #include <locale.h>
 #include <limits.h>
 #include <stdarg.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -70,6 +71,12 @@ typedef struct {
   unsigned long pixel;
 } ColorEntry;
 
+typedef struct {
+  X11TextFont *font;
+  int stack, size, weight, italic;
+  uint64_t used;
+} FontEntry;
+
 static struct {
   Display *d;
   Window win;
@@ -83,16 +90,13 @@ static struct {
   GC gc;
   Atom wm_delete;
   Colormap cmap;
+  Visual *visual;
   int w, h;
   XftDraw *draw;
   cairo_t *text_painter;
   X11Frame frame;
-  X11TextFont *xfonts[MAX_FONTS];
-  int xfont_stack[MAX_FONTS];
-  int xfont_size[MAX_FONTS];
-  int xfont_weight[MAX_FONTS];
-  int xfont_italic[MAX_FONTS];
-  int nxfont;
+  FontEntry fonts[MAX_FONTS];
+  uint64_t font_clock;
   int nfontstacks;
   int fontstack_len[64];
   char fontstacks[64][8][64];
@@ -100,16 +104,6 @@ static struct {
   int font_sig_valid;
   ColorEntry colors[MAX_COLORS];
   int ncolors;
-  int nbutton;
-  unsigned long buttons[MAX_BUTTON];
-  unsigned long button_borders[MAX_BUTTON];
-  int nrect;
-  unsigned long rects[MAX_RECT];
-  unsigned long rect_borders[MAX_RECT];
-  unsigned long whitepixel;
-  XftColor xftcolors[MAX_COLORS];
-  unsigned long xftkeys[MAX_COLORS];
-  int nxftcolor;
 } x11;
 
 static _Noreturn void die_x11(const char *fmt, ...) {
@@ -125,14 +119,17 @@ static _Noreturn void die_x11(const char *fmt, ...) {
 
 /* CSS font stacks are passed intact to the system's text layout engine. */
 static X11TextFont *resolve_font(int stack, int size, int weight, int italic) {
-  for (int i = 0; i < x11.nxfont; i++) {
-    if (x11.xfont_stack[i] == stack && x11.xfont_size[i] == size &&
-        x11.xfont_weight[i] == weight && x11.xfont_italic[i] == italic) {
-      return x11.xfonts[i];
+  FontEntry *slot = &x11.fonts[0];
+  for (int i = 0; i < MAX_FONTS; i++) {
+    FontEntry *entry = &x11.fonts[i];
+    if (entry->font && entry->stack == stack && entry->size == size &&
+        entry->weight == weight && entry->italic == italic) {
+      entry->used = ++x11.font_clock;
+      return entry->font;
     }
-  }
-  if (x11.nxfont >= MAX_FONTS) {
-    die_x11("font cache exhausted");
+    if (entry->used < slot->used) {
+      slot = entry;
+    }
   }
   char families[8 * 65 + 16] = "";
   if (stack > 0 && stack < x11.nfontstacks) {
@@ -146,17 +143,20 @@ static X11TextFont *resolve_font(int stack, int size, int weight, int italic) {
   if (!families[0]) {
     strcpy(families, "sans-serif");
   }
-  int slot = x11.nxfont++;
-  x11.xfonts[slot] = x11_text_font_open(families, size,
-                                        weight == 1    ? 700
-                                        : weight >= 10 ? weight * 10
-                                                       : 400,
-                                        italic);
-  x11.xfont_stack[slot] = stack;
-  x11.xfont_size[slot] = size;
-  x11.xfont_weight[slot] = weight;
-  x11.xfont_italic[slot] = italic;
-  return x11.xfonts[slot];
+  if (slot->font) {
+    x11_text_font_close(slot->font);
+  }
+  *slot = (FontEntry){.font = x11_text_font_open(families, size,
+                                                 weight == 1    ? 700
+                                                 : weight >= 10 ? weight * 10
+                                                                : 400,
+                                                 italic),
+                      .stack = stack,
+                      .size = size,
+                      .weight = weight,
+                      .italic = italic,
+                      .used = ++x11.font_clock};
+  return slot->font;
 }
 
 /* Layout measures text before the first apply, so the font table can change
@@ -175,31 +175,10 @@ static unsigned long font_table_sig(const App *a) {
   return h;
 }
 
-static XftColor *xft_color(unsigned long rgb) {
-  XRenderColor rc;
-  XftColor *slot;
-  int scr = DefaultScreen(x11.d);
-
-  for (int i = 0; i < x11.nxftcolor; i++) {
-    if (x11.xftkeys[i] == rgb) {
-      return &x11.xftcolors[i];
-    }
-  }
-  if (x11.nxftcolor >= MAX_COLORS) {
-    die_x11("xft color cache exhausted");
-  }
-  rc.red = (unsigned short)(((rgb >> 16) & 0xFF) * 257);
-  rc.green = (unsigned short)(((rgb >> 8) & 0xFF) * 257);
-  rc.blue = (unsigned short)((rgb & 0xFF) * 257);
-  rc.alpha = 0xFFFF;
-  slot = &x11.xftcolors[x11.nxftcolor];
-  if (!XftColorAllocValue(x11.d, DefaultVisual(x11.d, scr), DefaultColormap(x11.d, scr),
-                          &rc, slot)) {
-    die_x11("cannot allocate xft color");
-  }
-  x11.xftkeys[x11.nxftcolor] = rgb;
-  x11.nxftcolor++;
-  return slot;
+static XRenderColor render_color(unsigned long rgb) {
+  return (XRenderColor){(unsigned short)(((rgb >> 16) & 255) * 257),
+                        (unsigned short)(((rgb >> 8) & 255) * 257),
+                        (unsigned short)((rgb & 255) * 257), 0xffff};
 }
 
 int platform_text_width(int font, int size, int weight, int italic, float spacing,
@@ -214,9 +193,20 @@ int platform_text_height(int font, int size, int weight, int italic) {
   return f->ascent + f->descent;
 }
 
+static unsigned long channel_pixel(unsigned long mask, unsigned long value) {
+  unsigned long unit = mask & (0UL - mask);
+  return unit ? ((value * (mask / unit) + 127) / 255) * unit : 0;
+}
+
 static unsigned long get_pixel(unsigned long rgb) {
   XColor c;
 
+  if (x11.visual->class == TrueColor) {
+    return channel_pixel(x11.visual->red_mask, (rgb >> 16) & 255) |
+           channel_pixel(x11.visual->green_mask, (rgb >> 8) & 255) |
+           channel_pixel(x11.visual->blue_mask, rgb & 255);
+  }
+  rgb &= 0xffffffUL;
   for (int i = 0; i < x11.ncolors; i++) {
     if (x11.colors[i].rgb == rgb) {
       return x11.colors[i].pixel;
@@ -262,7 +252,7 @@ int platform_open(const App *a) {
 
   scr = DefaultScreen(x11.d);
   x11.cmap = DefaultColormap(x11.d, scr);
-  x11.whitepixel = get_pixel(0xFFFFFF);
+  x11.visual = DefaultVisual(x11.d, scr);
 
   swa.background_pixel = get_pixel(a->bg);
   swa.event_mask = ExposureMask | StructureNotifyMask | KeyPressMask | ButtonPressMask |
@@ -300,50 +290,26 @@ int platform_open(const App *a) {
 }
 
 int platform_apply(const App *a) {
-  unsigned long buttons[MAX_BUTTON];
-  unsigned long button_borders[MAX_BUTTON];
-  unsigned long rects[MAX_RECT];
-  unsigned long rect_borders[MAX_RECT];
-  unsigned long bg;
-
   if (a->ntext > MAX_TEXT || a->nbutton > MAX_BUTTON || a->nrect > MAX_RECT) {
     return -1;
   }
 
-  for (int i = 0; i < a->nbutton; i++) {
-    buttons[i] = get_pixel(a->button[i].color);
-    button_borders[i] = get_pixel(a->button[i].border_color);
-  }
-  for (int i = 0; i < a->nrect; i++) {
-    rects[i] = get_pixel(a->rect[i].color);
-    rect_borders[i] = get_pixel(a->rect[i].border_color);
-  }
-  bg = get_pixel(a->bg);
-
-  memcpy(x11.buttons, buttons, sizeof buttons);
-  memcpy(x11.button_borders, button_borders, sizeof button_borders);
-  memcpy(x11.rects, rects, sizeof rects);
-  memcpy(x11.rect_borders, rect_borders, sizeof rect_borders);
   x11.nfontstacks = a->nfontstacks;
   memcpy(x11.fontstack_len, a->fontstack_len, sizeof x11.fontstack_len);
   memcpy(x11.fontstacks, a->fontstacks, sizeof x11.fontstacks);
   {
     unsigned long sig = font_table_sig(a);
     if (!x11.font_sig_valid || sig != x11.font_sig) {
-      for (int i = 0; i < x11.nxfont; i++) {
-        if (x11.xfonts[i]) {
-          x11_text_font_close(x11.xfonts[i]);
+      for (int i = 0; i < MAX_FONTS; i++) {
+        if (x11.fonts[i].font) {
+          x11_text_font_close(x11.fonts[i].font);
         }
       }
-      memset(x11.xfonts, 0, sizeof x11.xfonts);
-      x11.nxfont = 0;
+      memset(x11.fonts, 0, sizeof x11.fonts);
       x11.font_sig = sig;
       x11.font_sig_valid = 1;
     }
   }
-  x11.nbutton = a->nbutton;
-  x11.nrect = a->nrect;
-
   if (a->cursor >= 0 && a->cursor < 5 && a->cursor != x11.cursor) {
     static const unsigned shapes[] = {XC_left_ptr, XC_hand2, XC_xterm,
                                       XC_sb_h_double_arrow, XC_X_cursor};
@@ -359,7 +325,7 @@ int platform_apply(const App *a) {
     x11.w = a->w;
     x11.h = a->h;
   }
-  XSetWindowBackground(x11.d, x11.win, bg);
+  XSetWindowBackground(x11.d, x11.win, get_pixel(a->bg));
   x11_frame_size(&x11.frame, x11.d, x11.win, a->w, a->h);
   x11.draw = x11.frame.draw;
   return 0;
@@ -498,14 +464,6 @@ static void round_arcs(XTrapezoid **out, double x0, double y0, double x1, double
   }
 }
 
-static Picture solid_picture(unsigned long rgb) {
-  XRenderColor color = {(unsigned short)(((rgb >> 16) & 255) * 257),
-                        (unsigned short)(((rgb >> 8) & 255) * 257),
-                        (unsigned short)((rgb & 255) * 257), 0xffff};
-
-  return XRenderCreateSolidFill(x11.d, &color);
-}
-
 static void x11_round_shape(int x, int y, int w, int h, int radius, int line,
                             unsigned long rgb, const AppClip *clip) {
   XTrapezoid trapezoids[MAX_TRAPEZOIDS];
@@ -520,9 +478,13 @@ static void x11_round_shape(int x, int y, int w, int h, int radius, int line,
     return;
   }
   r = round_radius(w, h, radius);
+  Picture destination = XftDrawPicture(x11.draw);
+  XRenderColor color = render_color(rgb);
   if (line <= 0) {
     if (r == 0) {
-      XFillRectangle(x11.d, x11.frame.pixels, x11.gc, x, y, (unsigned)w, (unsigned)h);
+      XRenderSetPictureClipRectangles(x11.d, destination, 0, 0, &region, 1);
+      XRenderFillRectangle(x11.d, PictOpOver, destination, &color, x, y, (unsigned)w,
+                           (unsigned)h);
       return;
     }
     push_strip(&out, x + r, y, x + w - r, y + r);
@@ -559,9 +521,9 @@ static void x11_round_shape(int x, int y, int w, int h, int radius, int line,
       round_arcs(&out, x + r, y + r, x + w - r, y + h - r, r, inner);
     }
   }
-  XRenderSetPictureClipRectangles(x11.d, XftDrawPicture(x11.draw), 0, 0, &region, 1);
-  fill = solid_picture(rgb);
-  XRenderCompositeTrapezoids(x11.d, PictOpOver, fill, XftDrawPicture(x11.draw),
+  XRenderSetPictureClipRectangles(x11.d, destination, 0, 0, &region, 1);
+  fill = XRenderCreateSolidFill(x11.d, &color);
+  XRenderCompositeTrapezoids(x11.d, PictOpOver, fill, destination,
                              XRenderFindStandardFormat(x11.d, PictStandardA8), 0, 0,
                              trapezoids, (int)(out - trapezoids));
   XRenderFreePicture(x11.d, fill);
@@ -579,8 +541,9 @@ static void stroke_round(int x, int y, int w, int h, int radius, int line,
 
 static void draw_label(X11TextFont *font, unsigned long color, int x, int baseline,
                        const char *text, float spacing) {
-  x11_text_draw(x11.text_painter, font, xft_color(color), x, baseline, text,
-                strlen(text), spacing);
+  XftColor foreground = {.color = render_color(color)};
+  x11_text_draw(x11.text_painter, font, &foreground, x, baseline, text, strlen(text),
+                spacing);
 }
 
 void x11_appearance_changed(void) {
@@ -712,11 +675,9 @@ void platform_redraw(const App *a) {
       x11_shadows_draw(x11.d, XftDrawPicture(x11.draw), &r->shadows, r->x, r->y, r->w,
                        r->h, r->radius, &paint_clip);
       if (r->color != STYLE_TRANSPARENT) {
-        XSetForeground(x11.d, x11.gc, x11.rects[i]);
         fill_round(r->x, r->y, r->w, r->h, r->radius, r->color, &paint_clip);
       }
       if (r->border) {
-        XSetForeground(x11.d, x11.gc, x11.rect_borders[i]);
         stroke_round(r->x, r->y, r->w, r->h, r->radius, r->border, r->border_color,
                      &paint_clip);
       }
@@ -766,12 +727,10 @@ void platform_redraw(const App *a) {
       } else {
         x11_shadows_draw(x11.d, XftDrawPicture(x11.draw), &b->shadows, b->x, b->y, b->w,
                          b->h, b->radius, &paint_clip);
-        XSetForeground(x11.d, x11.gc, x11.buttons[i]);
         if (b->color != STYLE_TRANSPARENT) {
           fill_round(b->x, b->y, b->w, b->h, b->radius, b->color, &paint_clip);
         }
         if (b->border) {
-          XSetForeground(x11.d, x11.gc, x11.button_borders[i]);
           stroke_round(b->x, b->y, b->w, b->h, b->radius, b->border, b->border_color,
                        &paint_clip);
         }
@@ -817,9 +776,12 @@ void platform_redraw(const App *a) {
     const AppEditor *editor = &a->editor;
     X11TextFont *font =
         resolve_font(editor->font, editor->size, editor->weight, editor->italic);
+    XftColor foreground = {.pixel = get_pixel(editor->color),
+                           .color = render_color(editor->color)};
+    XftColor selected = {.color = render_color(editor->selection_color)};
     x11_text_field_draw(x11.d, x11.frame.pixels, x11.gc, x11.text_painter, font,
-                        xft_color(editor->color), xft_color(editor->selection_color),
-                        get_pixel(editor->bg), get_pixel(editor->selection_bg), editor);
+                        &foreground, &selected, get_pixel(editor->bg),
+                        get_pixel(editor->selection_bg), editor);
   }
   XftDrawSetClip(x11.draw, NULL);
   cairo_destroy(x11.text_painter);
@@ -1007,14 +969,10 @@ void platform_close(void) {
   }
   x11_shadows_close(x11.d);
   free(x11.committed_text);
-  for (int i = 0; i < x11.nxfont; i++) {
-    if (x11.xfonts[i]) {
-      x11_text_font_close(x11.xfonts[i]);
+  for (int i = 0; i < MAX_FONTS; i++) {
+    if (x11.fonts[i].font) {
+      x11_text_font_close(x11.fonts[i].font);
     }
-  }
-  for (int i = 0; i < x11.nxftcolor; i++) {
-    XftColorFree(x11.d, DefaultVisual(x11.d, DefaultScreen(x11.d)), x11.cmap,
-                 &x11.xftcolors[i]);
   }
   x11_frame_close(&x11.frame, x11.d);
   if (x11.ic) {

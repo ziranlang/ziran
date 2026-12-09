@@ -234,9 +234,9 @@
 	branch = master
 	shallow = true
 
-[submodule "apps/waozi/workbook"]
-	path = apps/waozi/workbook
-	url = https://git.waozi.xyz/ziran/workbook.git
+[submodule "apps/kryon/workbook"]
+	path = apps/kryon/workbook
+	url = https://git.waozi.xyz/kryon-apps/workbook.git
 	branch = master
 [submodule "apps/kryon/explorer"]
 	path = apps/kryon/explorer

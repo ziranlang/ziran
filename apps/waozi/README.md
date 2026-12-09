@@ -7,7 +7,6 @@
 | [Jungle](jungle/README.md) | Jungle Academy learning games for babies and toddlers, in 3D rooms | `jungle/app.tsx` |
 | [Lumi](lumi/README.md) | Guided onboarding and the shared guide application | `lumi/lumi.tsx` |
 | [Shovey](shovey/README.md) | Tile puzzle game with Classic, Island and a level editor | `shovey/main.lua` |
-| [Workbook](workbook/README.md) | Spreadsheet documents with formulas, styles, charts and the geld finance profile | `workbook/src/app.tsx` |
 
 Each listed product has a separate Gitea repository and a
 pinned submodule in this directory. It owns its business rules, screens,

@@ -58,8 +58,6 @@ typedef struct {
   char value[512];
 } Var;
 
-/* Every assignment is logged so nested scopes can restore their parent's
- * variables in reverse order. */
 typedef struct {
   int index;
   int added;

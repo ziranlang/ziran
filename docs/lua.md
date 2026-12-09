@@ -61,7 +61,9 @@ C receive the first result.
 - Varargs, multiple assignment and results, proper tail calls, closures
   capturing fresh loop variables, coroutines, `pcall`, `xpcall` and `error`
   with any value.
-- Errors report `module:line:` and print a stack traceback.
+- Errors report `module:line:`, name the variable involved ("attempt to
+  index local 't' (a nil value)", "attempt to call global 'f'") and print a
+  stack traceback.
 - Libraries: base, `string` (Lua patterns and `format`), `table`, `math`,
   `os`, `coroutine`, `package`, and LuaJIT's `bit`.
 
@@ -69,6 +71,5 @@ C receive the first result.
 
 `load`, `loadstring` and `dofile` (runtime code loading); `getfenv` and
 `setfenv`; `newproxy` and `__gc` finalizers; the `io` and `debug` libraries;
-variable names in error messages ("local 't'"); Nelua/Luau-style type
-annotations. Coroutines use glibc contexts, so Lua programs build for Linux
-only; Android and the browser are not supported yet.
+Nelua/Luau-style type annotations. Coroutines use glibc contexts, so Lua
+programs build for Linux only; Android and the browser are not supported yet.

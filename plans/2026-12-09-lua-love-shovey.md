@@ -42,8 +42,8 @@ The owner wants:
 
 - Lua: `load`/`loadstring`/`dofile` (link the Lua frontend into programs that
   use them and interpret their functions), `getfenv`/`setfenv`, `newproxy`
-  and `__gc` finalizers, the `io` and `debug` libraries, variable names in
-  error messages ("local 't'"), fast paths for `pairs`/`ipairs`.
+  and `__gc` finalizers, the `io` and `debug` libraries, fast paths for
+  `pairs`/`ipairs`.
 - Coroutine stack switching for Android (aarch64, armv7 assembly; bionic has
   no ucontext) and explicit frames in the browser runtime.
 - Lua in the browser: the Lua instructions in `src/platform/web/runtime.ts`

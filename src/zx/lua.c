@@ -288,6 +288,21 @@ ZxValue zx_lua_table(ZxRuntime *r, unsigned flags, uint32_t array,
 
 /* Calls */
 
+/* Describes the expression an error is about, such as "local 't'", from a
+   name string stored in the instruction; -1 means no name. */
+static _Thread_local uint32_t error_name = UINT32_MAX;
+
+static void describe(ZxRuntime *r, char *out, size_t size, uint32_t name,
+                     ZxValue value) {
+  if (name == UINT32_MAX || name >= r->program.string_count) {
+    snprintf(out, size, "a %s value", zx_type_name(value));
+    return;
+  }
+  char *text = zx_to_utf8(r, r->program.strings[name]);
+  snprintf(out, size, "%s (a %s value)", text, zx_type_name(value));
+  free(text);
+}
+
 static int is_lua_function(ZxRuntime *r, ZxValue fn) {
   return fn.heap->builtin == ZX_HEAP_CLOSURE &&
          r->program.functions[fn.heap->function].result == ZX_RESULT_LUA;
@@ -297,7 +312,9 @@ static ZxValue call(ZxRuntime *r, ZxValue fn, ZxValue *args, size_t count) {
   for (int depth = 0; fn.type != ZX_FUNCTION; depth++) {
     ZxValue handler = zx_lua_metamethod(r, fn, "__call");
     if (handler.type == ZX_VOID || depth > 100) {
-      zx_error("attempt to call a %s value", zx_type_name(fn));
+      char what[256];
+      describe(r, what, sizeof what, UINT32_MAX, fn);
+      zx_error("attempt to call %s", what);
     }
     ZxValue *with_self = allocate((count + 1) * sizeof *with_self);
     with_self[0] = fn;
@@ -314,8 +331,21 @@ static ZxValue call(ZxRuntime *r, ZxValue fn, ZxValue *args, size_t count) {
   return zx_call_values(r, fn, args, count);
 }
 
+ZxValue zx_lua_index_named(ZxRuntime *r, ZxValue object, ZxValue key, uint32_t name) {
+  error_name = name;
+  return zx_lua_index(r, object, key);
+}
+
 ZxValue zx_lua_call(ZxRuntime *r, unsigned flags, ZxValue fn, const ZxValue *args,
                     size_t count) {
+  if (flags >> 2) {
+    if (fn.type != ZX_FUNCTION && zx_lua_metamethod(r, fn, "__call").type == ZX_VOID) {
+      char what[256];
+      describe(r, what, sizeof what, (flags >> 2) - 1, fn);
+      zx_error("attempt to call %s", what);
+    }
+    flags &= 3;
+  }
   size_t total;
   ZxValue *all = expand(args, count, flags & ZX_LUA_EXPAND, &total);
   ZxValue result = call(r, fn, all, total);
@@ -371,6 +401,8 @@ static ZxValue sequence_item(ZxValue array, ZxValue key) {
 }
 
 ZxValue zx_lua_index(ZxRuntime *r, ZxValue object, ZxValue key) {
+  uint32_t name = error_name;
+  error_name = UINT32_MAX;
   for (int loop = 0; loop < 100; loop++) {
     ZxValue handler;
     if (object.type == ZX_TABLE) {
@@ -401,7 +433,9 @@ ZxValue zx_lua_index(ZxRuntime *r, ZxValue object, ZxValue key) {
     } else {
       handler = zx_lua_metamethod(r, object, "__index");
       if (handler.type == ZX_VOID) {
-        zx_error("attempt to index a %s value", zx_type_name(object));
+        char what[256];
+        describe(r, what, sizeof what, name, object);
+        zx_error("attempt to index %s", what);
       }
     }
     if (handler.type == ZX_FUNCTION) {
@@ -413,6 +447,7 @@ ZxValue zx_lua_index(ZxRuntime *r, ZxValue object, ZxValue key) {
 }
 
 void zx_lua_set_index(ZxRuntime *r, ZxValue object, ZxValue key, ZxValue value) {
+  uint32_t name = UINT32_MAX;
   for (int loop = 0; loop < 100; loop++) {
     ZxValue handler;
     if (object.type == ZX_TABLE) {
@@ -442,7 +477,9 @@ void zx_lua_set_index(ZxRuntime *r, ZxValue object, ZxValue key, ZxValue value) 
     } else {
       handler = zx_lua_metamethod(r, object, "__newindex");
       if (handler.type == ZX_VOID) {
-        zx_error("attempt to index a %s value", zx_type_name(object));
+        char what[256];
+        describe(r, what, sizeof what, name, object);
+        zx_error("attempt to index %s", what);
       }
     }
     if (handler.type == ZX_FUNCTION) {
@@ -460,16 +497,36 @@ void zx_lua_set_index(ZxRuntime *r, ZxValue object, ZxValue key, ZxValue value) 
 static const char *const arith_events[] = {"__add", "__sub", "__mul",
                                            "__div", "__mod", "__pow"};
 
+static _Thread_local uint32_t arith_names[2] = {UINT32_MAX, UINT32_MAX};
+
 static ZxValue arith_metamethod(ZxRuntime *r, const char *event, ZxValue a, ZxValue b,
                                 ZxValue operand) {
+  uint32_t name = zx_lua_raw_equal(operand, a) && operand.type == a.type
+                      ? arith_names[0]
+                      : arith_names[1];
+  arith_names[0] = arith_names[1] = UINT32_MAX;
   ZxValue handler = zx_lua_metamethod(r, a, event);
   if (handler.type == ZX_VOID) {
     handler = zx_lua_metamethod(r, b, event);
   }
   if (handler.type == ZX_VOID) {
-    zx_error("attempt to perform arithmetic on a %s value", zx_type_name(operand));
+    char what[256];
+    describe(r, what, sizeof what, name, operand);
+    zx_error("attempt to perform arithmetic on %s", what);
   }
   return call_first(r, handler, a, b);
+}
+
+ZxValue zx_lua_arith_named(ZxRuntime *r, unsigned op, ZxValue a, ZxValue b,
+                           uint32_t name_a, uint32_t name_b) {
+  if (a.type == ZX_NUMBER && b.type == ZX_NUMBER) {
+    return zx_lua_arith(r, op, a, b);
+  }
+  arith_names[0] = name_a;
+  arith_names[1] = name_b;
+  ZxValue result = zx_lua_arith(r, op, a, b);
+  arith_names[0] = arith_names[1] = UINT32_MAX;
+  return result;
 }
 
 ZxValue zx_lua_arith(ZxRuntime *r, unsigned op, ZxValue a, ZxValue b) {

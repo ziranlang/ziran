@@ -149,4 +149,8 @@ Auth, Task Manager: `codex-tao-werkzeug-tao`.
     preserving the Workbook clipboard interface. Private Xvfb verified UTF-8
     text, expiry, and preserving clipboard contents set by another application.
     Chromium verified Pass copy and expiry with clipboard permissions granted.
+  - Werkzeug `8c3fb4e` ports Calculator arithmetic, Clock stopwatch persistence,
+    and the Calendar event model. Tao ran legacy fixtures for all three models,
+    including exact Calendar JSON, recurrence and sorting, and a running legacy
+    stopwatch file. Hosted UI verification is in progress.
 - [ ] Auth and Task Manager.

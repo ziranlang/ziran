@@ -11,6 +11,8 @@
 #endif
 
 #include "internal.h"
+#include "motion.h"
+#include <math.h>
 
 typedef struct {
   const char *path;
@@ -48,6 +50,22 @@ static int nscopes, root_mark = -1;
 static unsigned observed_states;
 static char *node_key;
 static size_t node_key_length, node_key_capacity;
+
+typedef struct {
+  double position;
+  char *decls;
+} KeyframeSource;
+
+typedef struct Keyframes {
+  struct Keyframes *next;
+  char name[CSS_MAX_SELECTOR], scope[64], media[256];
+  size_t count;
+  KeyframeSource *frames;
+} Keyframes;
+
+static Keyframes *keyframes;
+static CssAnimationFrames **computed_frames;
+static size_t computed_count, computed_capacity;
 
 static void css_die(CP *p, const char *fmt, ...) {
   va_list ap;
@@ -423,6 +441,96 @@ static int has_custom_properties(const char *text) {
   return 0;
 }
 
+static double keyframe_position(CP *p, const char *selector) {
+  if (!strcasecmp(selector, "from")) {
+    return 0;
+  }
+  if (!strcasecmp(selector, "to")) {
+    return 1;
+  }
+  char *end;
+  double percent = ascii_strtod(selector, &end);
+  if (end == selector || strcmp(end, "%") || !isfinite(percent) || percent < 0 ||
+      percent > 100) {
+    css_die(p, "invalid keyframe position: %s", selector);
+  }
+  return percent / 100;
+}
+
+static void parse_keyframes(CP *p, char *name) {
+  size_t length = strlen(name);
+  if (length >= 2 && (*name == '\'' || *name == '"') && name[length - 1] == *name) {
+    name[length - 1] = 0;
+    name++;
+  } else if (!*name || !strcasecmp(name, "none") || strpbrk(name, " \t\r\n,()")) {
+    css_die(p, "invalid keyframe name");
+  }
+  Keyframes *group = calloc(1, sizeof *group);
+  if (!group) {
+    css_die(p, "cannot allocate keyframes");
+  }
+  snprintf(group->name, sizeof group->name, "%s", name);
+  snprintf(group->scope, sizeof group->scope, "%s", p->scope ? p->scope : "");
+  snprintf(group->media, sizeof group->media, "%s", p->media);
+  for (;;) {
+    char selector[CSS_MAX_SELECTOR];
+    int kind;
+    read_chunk(p, selector, sizeof selector, &kind);
+    selector_comments(selector);
+    if (kind == '}' && !*trim(selector)) {
+      break;
+    }
+    if (kind != '{') {
+      css_die(p, "expected keyframe selector");
+    }
+    char decls[CSS_MAX_DECLS] = {0};
+    size_t total = 0;
+    do {
+      char chunk[CSS_MAX_DECLS];
+      read_chunk(p, chunk, sizeof chunk, &kind);
+      if (kind != ';' && kind != '}') {
+        css_die(p, "invalid keyframe declaration block");
+      }
+      size_t n = strlen(chunk);
+      if (n + 1 >= sizeof decls - total) {
+        css_die(p, "keyframe declaration block too large");
+      }
+      memcpy(decls + total, chunk, n);
+      total += n;
+      decls[total++] = ';';
+      decls[total] = 0;
+    } while (kind != '}');
+    for (char *part = selector; part;) {
+      char *next = strchr(part, ',');
+      if (next) {
+        *next++ = 0;
+      }
+      if (group->count >= CSS_MAX_DECLS) {
+        css_die(p, "too many keyframe selectors");
+      }
+      KeyframeSource *frames = realloc(group->frames, (group->count + 1) * sizeof *frames);
+      if (!frames) {
+        css_die(p, "cannot allocate keyframe selector");
+      }
+      group->frames = frames;
+      double position = keyframe_position(p, trim(part));
+      char *source = strdup(decls);
+      if (!source) {
+        css_die(p, "cannot allocate keyframe declarations");
+      }
+      size_t at = group->count++;
+      while (at && group->frames[at - 1].position > position) {
+        group->frames[at] = group->frames[at - 1];
+        at--;
+      }
+      group->frames[at] = (KeyframeSource){position, source};
+      part = next;
+    }
+  }
+  group->next = keyframes;
+  keyframes = group;
+}
+
 static void parse_sheet(CP *p, int nested) {
   for (;;) {
     char sel[CSS_MAX_SELECTOR];
@@ -452,6 +560,10 @@ static void parse_sheet(CP *p, int nested) {
       css_die(p, "expected '{' after selector");
     }
     if (*s == '@') {
+      if (!strncasecmp(s, "@keyframes", 10) && isspace((unsigned char)s[10])) {
+        parse_keyframes(p, trim(s + 10));
+        continue;
+      }
       if (strncmp(s, "@media ", 7) || *p->media) {
         css_die(p, "unsupported at-rule or nested media condition");
       }
@@ -519,6 +631,22 @@ void css_reset(void) {
   rule_capacity = 0;
   observed_states = 0;
   rules_changed();
+  while (keyframes) {
+    Keyframes *next = keyframes->next;
+    for (size_t i = 0; i < keyframes->count; i++) {
+      free(keyframes->frames[i].decls);
+    }
+    free(keyframes->frames);
+    free(keyframes);
+    keyframes = next;
+  }
+  for (size_t i = 0; i < computed_count; i++) {
+    free(computed_frames[i]);
+  }
+  free(computed_frames);
+  computed_frames = NULL;
+  computed_count = computed_capacity = 0;
+  css_motion_reset();
 }
 
 void css_add_text(const char *text) {
@@ -810,6 +938,76 @@ static void overflow_compute(Style *style, unsigned char x, unsigned char y) {
   }
 }
 
+static const Keyframes *find_keyframes(const CssAnimation *animation) {
+  const Keyframes *global = NULL;
+  for (const Keyframes *group = keyframes; group; group = group->next) {
+    if (strcmp(group->name, animation->name) ||
+        (*group->media && css_media_matches(group->media, viewport_width, viewport_height) != 1)) {
+      continue;
+    }
+    if (!strcmp(group->scope, animation->scope)) {
+      return group;
+    }
+    if (!*group->scope && !global) {
+      global = group;
+    }
+  }
+  return global;
+}
+
+static const CssAnimationFrames *resolve_keyframes(const CssMotionSpec *spec,
+                                                   const Style *parent) {
+  const CssAnimationFrames *next = NULL;
+  for (size_t i = css_motion_animations(spec); i > 0; i--) {
+    CssAnimation animation = css_motion_animation(spec, i - 1);
+    const Keyframes *group = animation.name ? find_keyframes(&animation) : NULL;
+    if (!group || !group->count) {
+      continue;
+    }
+    CssAnimationFrames *computed = calloc(1, sizeof *computed + group->count * sizeof *computed->frames);
+    if (!computed) {
+      css_die(NULL, "cannot allocate computed keyframes");
+    }
+    computed->index = i - 1;
+    computed->definition = group;
+    for (size_t j = 0; j < group->count; j++) {
+      const KeyframeSource *source = &group->frames[j];
+      if (!computed->count || computed->frames[computed->count - 1].position != source->position) {
+        computed->frames[computed->count++].position = source->position;
+      }
+      CssKeyframe *frame = &computed->frames[computed->count - 1];
+      frame->properties |= css_keyframe_declarations(source->decls, &frame->style, parent,
+                                                     group->scope);
+      frame->custom_easing = css_motion_keyframe_easing(frame->style.motion, &frame->easing);
+    }
+    computed->next = next;
+    size_t j = 0;
+    for (; j < computed_count; j++) {
+      const CssAnimationFrames *old = computed_frames[j];
+      if (old->definition == group && old->index == computed->index && old->next == next &&
+          old->count == computed->count &&
+          !memcmp(old->frames, computed->frames, computed->count * sizeof *computed->frames)) {
+        free(computed);
+        next = old;
+        break;
+      }
+    }
+    if (j == computed_count) {
+      if (computed_count == computed_capacity) {
+        computed_capacity = computed_capacity ? computed_capacity * 2 : 16;
+        CssAnimationFrames **items = realloc(computed_frames, computed_capacity * sizeof *items);
+        if (!items) {
+          css_die(NULL, "cannot allocate computed keyframe cache");
+        }
+        computed_frames = items;
+      }
+      computed_frames[computed_count++] = computed;
+      next = computed;
+    }
+  }
+  return next;
+}
+
 void css_compute(const CssNode *node, Style *style) {
   if (css_cache_get(node, style)) {
     return;
@@ -849,11 +1047,11 @@ void css_compute(const CssNode *node, Style *style) {
   }
   for (int important = 0; important <= 1; important++) {
     for (int i = 0; i < count; i++) {
-      css_declarations(rules[matches[i].rule].decls, style, parent,
-                       rules[matches[i].rule].selector, important);
+      const Rule *rule = &rules[matches[i].rule];
+      css_declarations(rule->decls, style, parent, rule->selector, important, rule->scope);
     }
     if (!node->pseudo_element && node->inline_style) {
-      css_declarations(node->inline_style, style, parent, "inline style", important);
+      css_declarations(node->inline_style, style, parent, "inline style", important, NULL);
     }
   }
   if (style->pointer_events == 2) {
@@ -861,6 +1059,9 @@ void css_compute(const CssNode *node, Style *style) {
   }
   overflow_compute(style, parent ? parent->overflow_x : 0,
                    parent ? parent->overflow_y : 0);
+  if (style->motion) {
+    style->animation_frames = resolve_keyframes(style->motion, parent);
+  }
   css_cache_put(style);
 }
 
@@ -873,7 +1074,7 @@ void css_apply_inline(const char *text, Style *style) {
   unsigned char inherited = style->pointer_events, x = style->overflow_x,
                 y = style->overflow_y;
   for (int important = 0; important <= 1; important++) {
-    css_declarations(text, style, NULL, "inline style", important);
+    css_declarations(text, style, NULL, "inline style", important, NULL);
   }
   if (style->pointer_events == 2) {
     style->pointer_events = inherited;

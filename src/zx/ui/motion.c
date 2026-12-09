@@ -1,0 +1,332 @@
+#include "internal.h"
+#include "../../ui/css/motion.h"
+#include <math.h>
+#include <stdlib.h>
+#include <string.h>
+
+typedef struct Transition {
+  struct Transition *next;
+  unsigned property;
+  CssTransition timing;
+  CssMotionValue from, to, reverse_to;
+  double start, factor;
+} Transition;
+
+typedef struct Animation {
+  struct Animation *next;
+  CssAnimation spec;
+  const CssAnimationFrames *keyframes;
+  double start, hold;
+} Animation;
+
+typedef struct MotionNode {
+  struct MotionNode *next;
+  uint64_t identity;
+  unsigned generation;
+  int style_id;
+  Style base;
+  Transition *transitions;
+  Animation *animations;
+} MotionNode;
+
+enum { MOTION_BUCKETS = 256 };
+static MotionNode *buckets[MOTION_BUCKETS];
+static MotionNode *pending[BUNDLE_MAX_NODE];
+static int pending_count;
+static unsigned generation;
+
+static void *allocate(size_t size) {
+  void *value = calloc(1, size);
+  if (!value) {
+    zx_error("cannot allocate UI motion state");
+  }
+  return value;
+}
+
+static uint64_t identity_part(uint64_t hash, unsigned char value) {
+  return (hash ^ value) * UINT64_C(1099511628211);
+}
+
+static uint64_t node_identity(uint64_t parent, const Node *node, unsigned sibling) {
+  uint64_t hash = identity_part(parent, node->tag);
+  if (node->key && *node->key) {
+    hash = identity_part(hash, 'k');
+    for (const unsigned char *p = (const unsigned char *)node->key; *p; p++) {
+      hash = identity_part(hash, *p);
+    }
+  } else {
+    hash = identity_part(hash, 'i');
+    for (unsigned i = 0; i < sizeof sibling; i++) {
+      hash = identity_part(hash, (sibling >> (8 * i)) & 255);
+    }
+  }
+  return identity_part(hash, 0);
+}
+
+static double transition_progress(const Transition *transition, double now) {
+  if (now < transition->start) {
+    return 0;
+  }
+  if (now >= transition->start + transition->timing.duration) {
+    return 1;
+  }
+  return css_easing_value(&transition->timing.easing,
+                          (now - transition->start) / transition->timing.duration, 0);
+}
+
+static void update_transition(MotionNode *node, const Style *base, unsigned property,
+                              double now) {
+  Transition **entry = &node->transitions;
+  while (*entry && (*entry)->property != property) {
+    entry = &(*entry)->next;
+  }
+  Transition *previous = *entry;
+  CssTransition timing;
+  int enabled = css_motion_transition(base->motion, property, &timing);
+  CssMotionValue old = css_motion_get(&node->base, property), to = css_motion_get(base, property);
+  if (enabled && css_motion_equal(old, to)) {
+    return;
+  }
+  CssMotionValue from = old, reverse_to = old;
+  double factor = 1;
+  if (previous) {
+    double progress = transition_progress(previous, now);
+    from = css_motion_interpolate(property, previous->from, previous->to, progress);
+    if (enabled && css_motion_equal(previous->reverse_to, to)) {
+      factor = fmin(1, fabs(progress * previous->factor + 1 - previous->factor));
+      reverse_to = previous->to;
+      timing.duration *= factor;
+      if (timing.delay < 0) {
+        timing.delay *= factor;
+      }
+    }
+    *entry = previous->next;
+    free(previous);
+  }
+  if (!enabled || timing.duration + timing.delay <= 0 || css_motion_equal(from, to) ||
+      !css_motion_interpolable(property, from, to)) {
+    return;
+  }
+  Transition *transition = allocate(sizeof *transition);
+  *transition = (Transition){.next = *entry, .property = property, .timing = timing,
+                             .from = from, .to = to, .reverse_to = reverse_to,
+                             .start = now + timing.delay, .factor = factor};
+  *entry = transition;
+}
+
+static void free_animations(Animation *animation) {
+  while (animation) {
+    Animation *next = animation->next;
+    free(animation);
+    animation = next;
+  }
+}
+
+static void update_animations(MotionNode *node, const Style *style, double now) {
+  if (style->motion == node->base.motion && style->animation_frames == node->base.animation_frames) {
+    return;
+  }
+  Animation *old = node->animations;
+  node->animations = NULL;
+  Animation **tail = &node->animations;
+  for (const CssAnimationFrames *frames = style->animation_frames; frames; frames = frames->next) {
+    CssAnimation spec = css_motion_animation(style->motion, frames->index);
+    Animation **match = &old;
+    while (*match && (strcmp((*match)->spec.name, spec.name) ||
+                      strcmp((*match)->spec.scope, spec.scope))) {
+      match = &(*match)->next;
+    }
+    Animation *animation = *match;
+    if (animation) {
+      *match = animation->next;
+      if (spec.paused && !animation->spec.paused) {
+        animation->hold = now - animation->start;
+      } else if (!spec.paused && animation->spec.paused) {
+        animation->start = now - animation->hold;
+      }
+    } else {
+      animation = allocate(sizeof *animation);
+      animation->start = now;
+    }
+    animation->keyframes = frames;
+    animation->spec = spec;
+    animation->next = NULL;
+    *tail = animation;
+    tail = &animation->next;
+  }
+  free_animations(old);
+}
+
+static void sample_property(const MotionNode *node, const Animation *animation,
+                            unsigned property, double progress, int before, Style *style) {
+  uint64_t bit = UINT64_C(1) << property;
+  const CssKeyframe *a = NULL, *b = NULL;
+  for (size_t i = 0; i < animation->keyframes->count; i++) {
+    const CssKeyframe *frame = &animation->keyframes->frames[i];
+    if (!(frame->properties & bit)) {
+      continue;
+    }
+    if (frame->position <= progress) {
+      a = frame;
+    } else {
+      b = frame;
+      break;
+    }
+  }
+  if (!a && !b) {
+    return;
+  }
+  double start = a ? a->position : 0, end = b ? b->position : 1;
+  double segment = end > start ? (progress - start) / (end - start) : 0;
+  const CssEasing *easing = a && a->custom_easing ? &a->easing : &animation->spec.easing;
+  CssMotionValue from = css_motion_get(a ? &a->style : &node->base, property);
+  CssMotionValue to = css_motion_get(b ? &b->style : &node->base, property);
+  CssMotionValue value = end > start ? css_motion_interpolate(
+      property, from, to, css_easing_value(easing, segment, before)) : from;
+  css_motion_set(style, property, value);
+}
+
+static int sample_node(MotionNode *node, double now, Style *style) {
+  int pending_motion = 0;
+  *style = node->base;
+  for (const Animation *animation = node->animations; animation; animation = animation->next) {
+    int before, running;
+    double progress;
+    double elapsed = animation->spec.paused ? animation->hold : now - animation->start;
+    if (css_animation_progress(&animation->spec.timing, elapsed, &progress, &before, &running)) {
+      uint64_t properties = 0;
+      for (size_t i = 0; i < animation->keyframes->count; i++) {
+        properties |= animation->keyframes->frames[i].properties;
+      }
+      properties &= ~node->base.animation_important;
+      for (unsigned property = 0; properties; property++, properties >>= 1) {
+        if (properties & 1) {
+          sample_property(node, animation, property, progress, before, style);
+        }
+      }
+    }
+    pending_motion |= running && !animation->spec.paused;
+  }
+  Transition **entry = &node->transitions;
+  while (*entry) {
+    Transition *transition = *entry;
+    if (now >= transition->start + transition->timing.duration) {
+      *entry = transition->next;
+      free(transition);
+      continue;
+    }
+    double progress = transition_progress(transition, now);
+    css_motion_set(style, transition->property,
+                   css_motion_interpolate(transition->property, transition->from, transition->to,
+                                          progress));
+    pending_motion = 1;
+    entry = &transition->next;
+  }
+  return pending_motion;
+}
+
+static void release_node(MotionNode *node) {
+  free_animations(node->animations);
+  while (node->transitions) {
+    Transition *next = node->transitions->next;
+    free(node->transitions);
+    node->transitions = next;
+  }
+  free(node);
+}
+
+void zx_ui_motion_refresh(double now) {
+  Bundle *bundle = zx_ui.bundle;
+  int relevant = 0;
+  for (int i = 0; i < bundle->nnode && !relevant; i++) {
+    relevant = bundle->style[bundle->node[i].style_id].motion != NULL;
+  }
+  if (!relevant && !generation) {
+    return;
+  }
+  uint64_t identities[BUNDLE_MAX_NODE];
+  unsigned siblings[BUNDLE_MAX_NODE + 1] = {0};
+  pending_count = 0;
+  generation++;
+  for (int i = 0; i < bundle->nnode; i++) {
+    const Node *item = &bundle->node[i];
+    uint64_t parent = item->parent < 0 ? UINT64_C(14695981039346656037) : identities[item->parent];
+    uint64_t identity = node_identity(parent, item, siblings[item->parent + 1]++);
+    identities[i] = identity;
+    Style *style = &bundle->style[item->style_id];
+    if (!style->motion) {
+      continue;
+    }
+    MotionNode **bucket = &buckets[identity % MOTION_BUCKETS];
+    MotionNode *node = *bucket;
+    while (node && (node->identity != identity || node->generation == generation)) {
+      node = node->next;
+    }
+    if (!node) {
+      node = allocate(sizeof *node);
+      node->identity = identity;
+      node->next = *bucket;
+      *bucket = node;
+    } else if (memcmp(&node->base, style, sizeof *style)) {
+      for (unsigned property = 0; property < CSS_MOTION_PROPERTIES; property++) {
+        update_transition(node, style, property, now);
+      }
+    }
+    update_animations(node, style, now);
+    node->base = *style;
+    node->generation = generation;
+    node->style_id = item->style_id;
+    if (sample_node(node, now, style)) {
+      pending[pending_count++] = node;
+    }
+  }
+  for (int i = 0; i < MOTION_BUCKETS; i++) {
+    MotionNode **entry = &buckets[i];
+    while (*entry) {
+      MotionNode *node = *entry;
+      if (node->generation != generation) {
+        *entry = node->next;
+        release_node(node);
+      } else {
+        entry = &node->next;
+      }
+    }
+  }
+  if (!relevant) {
+    generation = 0;
+  }
+}
+
+int zx_ui_motion_sample(double now) {
+  int next = 0, changed = 0;
+  for (int i = 0; i < pending_count; i++) {
+    MotionNode *node = pending[i];
+    Style sampled;
+    if (sample_node(node, now, &sampled)) {
+      pending[next++] = node;
+    }
+    Style *current = &zx_ui.bundle->style[node->style_id];
+    if (memcmp(current, &sampled, sizeof sampled)) {
+      *current = sampled;
+      changed = 1;
+    }
+  }
+  pending_count = next;
+  return changed;
+}
+
+int zx_ui_motion_pending(void) {
+  return pending_count != 0;
+}
+
+void zx_ui_motion_dispose(void) {
+  for (int i = 0; i < MOTION_BUCKETS; i++) {
+    while (buckets[i]) {
+      MotionNode *next = buckets[i]->next;
+      release_node(buckets[i]);
+      buckets[i] = next;
+    }
+  }
+  pending_count = 0;
+  generation = 0;
+}

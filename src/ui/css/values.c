@@ -1,4 +1,5 @@
 #include "internal.h"
+#include "motion.h"
 #include <strings.h>
 #include <math.h>
 
@@ -471,7 +472,7 @@ static int inherit_property(const char *p, Style *style, const Style *parent) {
 }
 
 static int apply_prop(const char *prop, const char *value, Style *style,
-                      const Style *parent, const char *source) {
+                      const Style *parent, const char *source, const char *scope) {
   char pbuf[64];
   char vbuf[512];
   char *p;
@@ -484,6 +485,11 @@ static int apply_prop(const char *prop, const char *value, Style *style,
   }
   resolve_vars(value, vbuf, sizeof vbuf, 0);
   v = trim(vbuf);
+
+  if ((p[0] == 'a' || p[0] == 'A' || p[0] == 't' || p[0] == 'T') &&
+      css_motion_declaration(p, v, scope, &style->motion)) {
+    return 1;
+  }
 
   if (!strcasecmp(v, "inherit") && inherit_property(p, style, parent)) {
     return 1;
@@ -868,7 +874,7 @@ bad:
 }
 
 void css_declarations(const char *decls, Style *style, const Style *parent,
-                      const char *source, int important) {
+                      const char *source, int important, const char *scope) {
   if (important && !strchr(decls, '!')) {
     return;
   }
@@ -878,8 +884,32 @@ void css_declarations(const char *decls, Style *style, const Style *parent,
       continue;
     }
     Style before = *style;
-    if (!apply_prop(decl.name, decl.value, style, parent, source)) {
+    if (!apply_prop(decl.name, decl.value, style, parent, source, scope)) {
+      *style = before;
+    } else if (important) {
+      style->animation_important |= css_motion_properties(decl.name);
+    }
+  }
+}
+
+uint64_t css_keyframe_declarations(const char *text, Style *style, const Style *parent,
+                                   const char *scope) {
+  uint64_t mask = 0;
+  CssDeclaration decl;
+  while (css_declaration(&text, &decl)) {
+    if (decl.important) {
+      continue;
+    }
+    uint64_t properties = css_motion_properties(decl.name);
+    if (!properties && strcasecmp(decl.name, "animation-timing-function")) {
+      continue;
+    }
+    Style before = *style;
+    if (apply_prop(decl.name, decl.value, style, parent, "keyframes", scope)) {
+      mask |= properties;
+    } else {
       *style = before;
     }
   }
+  return mask;
 }

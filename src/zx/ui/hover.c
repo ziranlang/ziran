@@ -19,12 +19,8 @@ static int call(int index, int kind, ZxValue *event) {
 
 /* Boundary events belong to each entered/left ancestor. Movement bubbles from
  * the hit element. Dispatch before refreshing the tree, like click events. */
-int zx_ui_pointer_hover(int moving) {
+int zx_ui_pointer_hover(int hit, int moving) {
   unsigned char inside[BUNDLE_MAX_NODE] = {0};
-  int hit = zx_ui.pointer.capture ? ui_capture_find(zx_ui.bundle, zx_ui.pointer.capture)
-            : zx_ui.pointer.valid
-                ? ui_pointer_hit(zx_ui.bundle, zx_ui.pointer.x, zx_ui.pointer.y)
-                : -1;
   for (int at = hit; at >= 0; at = zx_ui.bundle->node[at].parent) {
     inside[at] = 1;
   }

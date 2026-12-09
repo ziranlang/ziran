@@ -71,7 +71,7 @@ void css_filter_node(const CssNode *, CssNodeFilter *);
 int css_filter_allows(const CssFilter *, const CssNodeFilter *);
 int css_declaration(const char **, CssDeclaration *);
 void css_declarations(const char *, Style *, const Style *parent, const char *,
-                      int important);
+                      int important, const char *scope);
 void css_variables_reset(void);
 void css_variable(const char *, const char *);
 int css_variables_mark(void);

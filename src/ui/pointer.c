@@ -51,38 +51,44 @@ int ui_capture_find(const Bundle *b, const char *capture) {
   return ui_node_find(b, capture);
 }
 
-int ui_pointer_sync(UiPointer *p, const Bundle *b, int focused, int keyboard) {
+int ui_pointer_target(const UiPointer *p, const Bundle *b) {
+  if (!p->valid) {
+    return -1;
+  }
+  return p->capture ? ui_capture_find(b, p->capture) : ui_pointer_hit(b, p->x, p->y);
+}
+
+static void state_path(const Bundle *b, unsigned *states, int index, unsigned flags) {
+  for (int at = index; at >= 0; at = b->node[at].parent) {
+    states[at] |= flags;
+  }
+}
+
+int ui_pointer_sync_target(UiPointer *p, const Bundle *b, int target, int focused,
+                           int keyboard) {
   unsigned states[BUNDLE_MAX_NODE] = {0};
-  int hit = -1;
-  if (p->valid) {
-    hit = p->capture ? ui_capture_find(b, p->capture) : ui_pointer_hit(b, p->x, p->y);
-  }
-  if (hit >= 0) {
-    states[hit] |= CSS_HOVER | (p->down ? CSS_ACTIVE : 0);
-  }
+  state_path(b, states, target, CSS_HOVER | (p->down ? CSS_ACTIVE : 0));
   if (p->down && p->capture) {
     for (int i = 0; i < b->nnode; i++) {
       const Node *n = &b->node[i];
       if (!strcmp(select_string(n, SEM_ID), p->capture) &&
           !select_flag(n, SEM_DISABLED) && !select_flag(n, SEM_ARIA_DISABLED)) {
-        states[i] |= CSS_ACTIVE;
+        state_path(b, states, i, CSS_ACTIVE);
         break;
       }
     }
   }
   if (focused >= 0 && focused < b->nnode) {
-    states[focused] |=
-        CSS_FOCUS | CSS_FOCUS_WITHIN | (keyboard ? CSS_FOCUS_VISIBLE : 0);
-  }
-  for (int i = b->nnode - 1; i >= 0; i--) {
-    for (int k = 0; k < b->node[i].nkids; k++) {
-      states[i] |=
-          states[b->node[i].kids[k]] & (CSS_HOVER | CSS_ACTIVE | CSS_FOCUS_WITHIN);
-    }
+    states[focused] |= CSS_FOCUS | (keyboard ? CSS_FOCUS_VISIBLE : 0);
+    state_path(b, states, focused, CSS_FOCUS_WITHIN);
   }
   int changed = memcmp(p->state, states, sizeof states) != 0;
   memcpy(p->state, states, sizeof states);
   return changed;
+}
+
+int ui_pointer_sync(UiPointer *p, const Bundle *b, int focused, int keyboard) {
+  return ui_pointer_sync_target(p, b, ui_pointer_target(p, b), focused, keyboard);
 }
 
 int ui_pointer_cursor(const UiPointer *p, const Bundle *b) {

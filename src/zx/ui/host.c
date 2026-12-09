@@ -96,18 +96,24 @@ void zx_ui_open(ZxRuntime *r) {
 }
 
 int zx_ui_frames_pending(void) {
-  return zx_ui.bundle && zx_frames_pending(&zx_ui.frames, zx_ui.bundle);
+  return zx_ui.bundle && (zx_ui_motion_pending() ||
+                          zx_frames_pending(&zx_ui.frames, zx_ui.bundle));
 }
 
 int zx_ui_frame(double time) {
-  if (!zx_ui_frames_pending()) {
+  if (!zx_ui.bundle) {
     return 0;
   }
-  if (!zx_frames_call(&zx_ui.frames, zx_ui.bundle, zx_ui.runtime, zx_ui.events, time)) {
-    return 0;
+  if (zx_frames_pending(&zx_ui.frames, zx_ui.bundle) &&
+      zx_frames_call(&zx_ui.frames, zx_ui.bundle, zx_ui.runtime, zx_ui.events, time)) {
+    zx_ui_update_frame(time, 1);
+    return 1;
   }
-  zx_ui_update();
-  return 1;
+  if (zx_ui_motion_sample(time)) {
+    zx_ui_update_frame(time, 0);
+    return 1;
+  }
+  return 0;
 }
 
 void zx_ui_close(void) {
@@ -120,6 +126,7 @@ void zx_ui_close(void) {
   ui_pointer_dispose(&zx_ui.pointer);
   ui_scroll_dispose(&zx_ui.scrolling);
   zx_frames_dispose(&zx_ui.frames);
+  zx_ui_motion_dispose();
   css_reset();
   zx_ui.stylesheet_count = 0;
   zx_ui_input_focus(-1);

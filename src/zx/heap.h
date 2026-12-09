@@ -19,6 +19,10 @@ size_t zx_location(ZxRuntime *, unsigned level, char *out, size_t size);
 void zx_table_release(ZxHeap *);
 void zx_table_mark(ZxHeap *, void (*mark)(ZxValue));
 void zx_table_clear_weak(void);
+
+/* Optional collector hook for frames held outside the running call chain,
+   such as those of Lua coroutines. */
+extern void (*zx_extra_mark)(ZxRuntime *, void (*mark)(ZxValue));
 ZxValue zx_table_read(ZxRuntime *, ZxValue table, ZxValue key);
 void zx_table_write(ZxRuntime *, ZxValue table, ZxValue key, ZxValue value);
 #endif

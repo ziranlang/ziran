@@ -11,7 +11,7 @@
   that C source for Linux, Android and browser WebAssembly. Direct C-to-ZX
   compilation is a separate compiler milestone.
 - Keep generic reusable functionality under `modules/`. Released Waozi products
-  belong under `apps/waozi/{dew,entity,habits,jungle,lumi}`. Development examples belong
+  belong under `apps/waozi/{dew,entity,habits,jungle,lumi,shovey}`. Development examples belong
   under `examples/`. Preserve each independent repository's history.
 - Write source for humans: use normal indentation, braces, descriptive names
   and proper line breaks. Never minify, compress or code-golf source files.

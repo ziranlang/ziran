@@ -269,6 +269,8 @@ void compiler_emit_native(FILE *out, const ZxProgram *p, int functions_only) {
     }
   }
   int svg = compiler_uses_element(p, "svg");
+  int scene3d = compiler_uses_element(p, "threeCanvas");
+  images |= scene3d;
   if (p->view >= 0) {
     fputs("int zx_ui_run(ZxRuntime *);\nvoid zx_data_prepare(ZxRuntime *);\n", out);
   }
@@ -277,6 +279,9 @@ void compiler_emit_native(FILE *out, const ZxProgram *p, int functions_only) {
   }
   if (svg) {
     fputs("void x11_svg_prepare(void);\n", out);
+  }
+  if (scene3d) {
+    fputs("void x11_scene3d_prepare(void);\n", out);
   }
   fputs("static void zx_stdout_write(void *host,const char *text,size_t "
         "length){(void)host;fwrite(text,1,length,stdout);}\n",
@@ -296,6 +301,9 @@ void compiler_emit_native(FILE *out, const ZxProgram *p, int functions_only) {
   }
   if (svg) {
     fputs("x11_svg_prepare();\n", out);
+  }
+  if (scene3d) {
+    fputs("x11_scene3d_prepare();\n", out);
   }
   fputs("zx_start(&r);\n", out);
   if (p->view >= 0) {

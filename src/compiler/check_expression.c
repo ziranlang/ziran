@@ -453,6 +453,11 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
     break;
   }
   case N_GET: {
+    double constant;
+    if (frontend_math_constant(n, &constant)) {
+      t = primitive(c, ZX_NUMBER);
+      break;
+    }
     t = frontend_builtin_function(c->frontend, n);
     if (t) {
       break;

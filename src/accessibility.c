@@ -201,6 +201,9 @@ static int visible(Bundle *b, const Node *n) {
   if (elem_kinds[n->tag - 1] == ELEM_NONE && !n->select_visible) {
     return 0;
   }
+  if (elem_kinds[n->tag - 1] == ELEM_OBJECT3D) {
+    return 0;
+  }
   if (sem_bool(b, n, SEM_ARIA_HIDDEN, 0)) {
     return 0;
   }

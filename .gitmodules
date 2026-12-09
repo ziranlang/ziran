@@ -146,3 +146,7 @@
 	path = apps/waozi/dew
 	url = https://git.waozi.xyz/waozi-apps/dew.git
 	branch = master
+[submodule "modules/three"]
+	path = modules/three
+	url = https://git.waozi.xyz/ziran/three.git
+	branch = master

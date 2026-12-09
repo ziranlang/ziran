@@ -1,4 +1,5 @@
 #include "pointer.h"
+#include "scene3d.h"
 #include "dialog.h"
 #include "select.h"
 #include "tree.h"
@@ -23,7 +24,8 @@ int ui_pointer_hit(const Bundle *b, int x, int y) {
     }
     if (!b->style[n->style_id].pointer_events && ui_dialog_allows(b, i) &&
         (popup < 0 || ui_node_contains(b, popup, i)) && x >= n->x && y >= n->y &&
-        (double)x < (double)n->x + n->w && (double)y < (double)n->y + n->h) {
+        (double)x < (double)n->x + n->w && (double)y < (double)n->y + n->h &&
+        (!n->scene3d || scene3d_hit(b, i, x, y))) {
       return i;
     }
   }

@@ -1,6 +1,7 @@
 #include "internal.h"
 #include "../../accessibility.h"
 #include "../svg.h"
+#include "../scene3d.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -148,6 +149,17 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
   if (kind == ELEM_SHAPE) {
     bundle_fatal("SVG shape outside svg");
   }
+  if (kind == ELEM_SCENE3D) {
+    n->x = bx;
+    n->y = by;
+    n->w = bw;
+    n->h = has_height ? fixed_h : 150;
+    scene3d_layout(b, idx, bx, by, n->w, n->h);
+    return by + n->h + mb;
+  }
+  if (kind == ELEM_OBJECT3D) {
+    bundle_fatal("three elements must be inside threeCanvas");
+  }
   LayoutBox box = {.x = bx,
                    .y = by,
                    .width = bw,
@@ -273,7 +285,8 @@ int layout_node(Bundle *b, int idx, int x, int y, int avail, unsigned long color
   if ((n->event != 0xffff || n->pointer_event[0] != 0xffff ||
        n->context_event != 0xffff) &&
       kind != ELEM_NONE && kind != ELEM_BUTTON && kind != ELEM_INPUT &&
-      kind != ELEM_SHAPE && kind != ELEM_INLINE && layout_node_visible(b, idx)) {
+      kind != ELEM_SHAPE && kind != ELEM_OBJECT3D && kind != ELEM_INLINE &&
+      layout_node_visible(b, idx)) {
     /* The surface sits behind its descendants in hit order. It paints
      * nothing and does not turn a container into a keyboard button. */
     hit = b->scene.nbutton;

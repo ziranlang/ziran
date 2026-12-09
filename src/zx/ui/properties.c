@@ -1,6 +1,7 @@
 #include "internal.h"
 #include "../styles.h"
 #include "../../ui/svg.h"
+#include "../../ui/scene3d.h"
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -247,34 +248,186 @@ void zx_ui_svg_properties(Node *node, const char *name, ZxValue props) {
   }
 }
 
-void zx_ui_image_properties(Node *node, ZxValue props) {
-  ZxValue source = zx_ui_evaluate(zx_ui_get(props, "src"));
+static int scene3d_generic_property(const char *key) {
+  static const char *const generic[] = {"children", "key",    "id",    "className",
+                                        "style",    "when",   "title", "role",
+                                        "tabIndex", "hidden", NULL};
+  for (size_t i = 0; generic[i]; i++) {
+    if (!strcmp(key, generic[i])) {
+      return 1;
+    }
+  }
+  return !strncmp(key, "on", 2) || !strncmp(key, "aria-", 5);
+}
+
+static double *scene3d_number_array(ZxValue array, const char *key, size_t *count) {
+  *count = array.heap->length;
+  double *numbers = malloc((*count ? *count : 1) * sizeof *numbers);
+  if (!numbers) {
+    zx_error("cannot allocate 3D property %s", key);
+  }
+  for (size_t i = 0; i < *count; i++) {
+    ZxValue item = zx_ui_evaluate(array.heap->items[i]);
+    if (item.type != ZX_NUMBER) {
+      free(numbers);
+      return NULL;
+    }
+    numbers[i] = item.number;
+  }
+  return numbers;
+}
+
+static void scene3d_arguments(Scene3dNode *scene, ZxValue args) {
+  if (args.type != ZX_ARRAY) {
+    zx_error("three element args must be an array");
+  }
+  for (size_t i = 0; i < args.heap->length; i++) {
+    ZxValue item = zx_ui_evaluate(args.heap->items[i]);
+    if (item.type == ZX_NUMBER || item.type == ZX_BOOLEAN) {
+      scene3d_argument_number(scene, i, item.number);
+    } else if (item.type == ZX_STRING) {
+      char *text = zx_ui_text_value(item);
+      scene3d_argument_text(scene, i, text);
+      free(text);
+    } else if (item.type == ZX_ARRAY) {
+      size_t count;
+      double *numbers = scene3d_number_array(item, "args", &count);
+      if (!numbers) {
+        zx_error("three element args arrays must contain numbers");
+      }
+      scene3d_argument_numbers(scene, i, numbers, count);
+      free(numbers);
+    } else {
+      zx_error("three element args must be numbers, strings or number arrays");
+    }
+  }
+}
+
+static void scene3d_uniforms(Scene3dNode *scene, ZxValue uniforms) {
+  if (uniforms.type != ZX_OBJECT) {
+    zx_error("uniforms must be an object of { value } entries");
+  }
+  for (size_t i = 0; i < uniforms.heap->length; i++) {
+    char *name = zx_ui_text_value(uniforms.heap->keys[i]);
+    ZxValue entry = zx_ui_evaluate(uniforms.heap->items[i]);
+    ZxValue value =
+        entry.type == ZX_OBJECT ? zx_ui_evaluate(zx_ui_get(entry, "value")) : zx_void();
+    AppImage image;
+    if (value.type == ZX_NUMBER || value.type == ZX_BOOLEAN) {
+      scene3d_uniform_number(scene, name, value.number);
+    } else if (value.type == ZX_STRING) {
+      char *color = zx_ui_text_value(value);
+      scene3d_uniform_color(scene, name, color);
+      free(color);
+    } else if (value.type == ZX_ARRAY) {
+      size_t count;
+      double *numbers = scene3d_number_array(value, name, &count);
+      if (!numbers) {
+        zx_error("uniform %s arrays must contain numbers", name);
+      }
+      scene3d_uniform_vector(scene, name, numbers, count);
+      free(numbers);
+    } else if (value.type == ZX_OBJECT && zx_ui_image_resource(value, &image)) {
+      scene3d_uniform_image(scene, name, image);
+    } else {
+      zx_error("uniform %s needs { value: number, numbers, color or image }", name);
+    }
+    free(name);
+  }
+}
+
+static void scene3d_property(Scene3dNode *scene, const char *key, ZxValue value) {
+  AppImage image;
+  if (value.type == ZX_VOID || value.type == ZX_NULL) {
+    return;
+  }
+  if (value.type == ZX_NUMBER || value.type == ZX_BOOLEAN) {
+    scene3d_number(scene, key, value.number);
+  } else if (value.type == ZX_STRING) {
+    char *text = zx_ui_text_value(value);
+    scene3d_text(scene, key, text);
+    free(text);
+  } else if (value.type == ZX_ARRAY && !strcmp(key, "args")) {
+    scene3d_arguments(scene, value);
+  } else if (value.type == ZX_ARRAY) {
+    size_t count;
+    double *numbers = scene3d_number_array(value, key, &count);
+    if (!numbers) {
+      zx_error("3D property %s must contain numbers", key);
+    }
+    scene3d_numbers(scene, key, numbers, count);
+    free(numbers);
+  } else if (value.type == ZX_OBJECT && !strcmp(key, "uniforms")) {
+    scene3d_uniforms(scene, value);
+  } else if (value.type == ZX_OBJECT && zx_ui_image_resource(value, &image)) {
+    scene3d_image(scene, key, image);
+  } else if (value.type == ZX_OBJECT) {
+    for (size_t i = 0; i < value.heap->length; i++) {
+      char *field = zx_ui_text_value(value.heap->keys[i]);
+      size_t length = strlen(key) + strlen(field) + 2;
+      char *pierced = malloc(length);
+      if (!pierced) {
+        zx_error("cannot allocate 3D property %s", key);
+      }
+      snprintf(pierced, length, "%s-%s", key, field);
+      scene3d_property(scene, pierced, zx_ui_evaluate(value.heap->items[i]));
+      free(pierced);
+      free(field);
+    }
+  } else {
+    zx_error("unsupported value for 3D property %s", key);
+  }
+}
+
+void zx_ui_scene3d_properties(Node *node, const char *name, ZxValue props) {
+  node->scene3d = scene3d_create(name);
+  if (!node->scene3d) {
+    return;
+  }
+  for (size_t i = 0; i < props.heap->length; i++) {
+    char *key = zx_ui_text_value(props.heap->keys[i]);
+    if (!scene3d_generic_property(key)) {
+      scene3d_property(node->scene3d, key, zx_ui_evaluate(props.heap->items[i]));
+    }
+    free(key);
+  }
+}
+
+int zx_ui_image_resource(ZxValue source, AppImage *image) {
   ZxValue reference = zx_ui_get(source, "__ziranResource");
   ZxValue handle = zx_ui_get(source, "__ziranImage");
   if (handle.type == ZX_NUMBER && handle.number >= 1 && handle.number <= 2147483647 &&
       floor(handle.number) == handle.number && zx_ui.runtime->image_source) {
-    node->image = (AppImage){.resource = -(int)handle.number,
-                             .load = zx_ui.runtime->image_source,
-                             .result = zx_ui.runtime->image_result,
-                             .source = zx_ui.runtime->image_host};
-  } else {
-    if (reference.type != ZX_NUMBER || reference.number < 0 ||
-        reference.number >= zx_ui.runtime->program.resource_count ||
-        floor(reference.number) != reference.number) {
-      zx_error("img src must be an image resource or a live image handle");
-    }
-    uint32_t index = (uint32_t)reference.number;
-    ZxResource *resource = &zx_ui.runtime->program.resources[index];
-    if (strcmp(resource->mime, "image/png") && strcmp(resource->mime, "image/webp")) {
-      zx_error("unsupported image resource MIME type");
-    }
-    if (!resource->length) {
-      zx_error("empty image resource");
-    }
-    node->image = (AppImage){.bytes = resource->bytes,
-                             .length = resource->length,
-                             .mime = resource->mime,
-                             .resource = (int)index};
+    *image = (AppImage){.resource = -(int)handle.number,
+                        .load = zx_ui.runtime->image_source,
+                        .result = zx_ui.runtime->image_result,
+                        .source = zx_ui.runtime->image_host};
+    return 1;
+  }
+  if (reference.type != ZX_NUMBER || reference.number < 0 ||
+      reference.number >= zx_ui.runtime->program.resource_count ||
+      floor(reference.number) != reference.number) {
+    return 0;
+  }
+  uint32_t index = (uint32_t)reference.number;
+  ZxResource *resource = &zx_ui.runtime->program.resources[index];
+  if (strcmp(resource->mime, "image/png") && strcmp(resource->mime, "image/webp")) {
+    zx_error("unsupported image resource MIME type");
+  }
+  if (!resource->length) {
+    zx_error("empty image resource");
+  }
+  *image = (AppImage){.bytes = resource->bytes,
+                      .length = resource->length,
+                      .mime = resource->mime,
+                      .resource = (int)index};
+  return 1;
+}
+
+void zx_ui_image_properties(Node *node, ZxValue props) {
+  ZxValue source = zx_ui_evaluate(zx_ui_get(props, "src"));
+  if (!zx_ui_image_resource(source, &node->image)) {
+    zx_error("img src must be an image resource or a live image handle");
   }
   ZxValue tint = zx_ui_evaluate(zx_ui_get(props, "imageColor"));
   if (tint.type != ZX_VOID) {

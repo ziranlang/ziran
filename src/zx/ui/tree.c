@@ -1,6 +1,7 @@
 #include "internal.h"
 #include "../styles.h"
 #include "../../ui/svg.h"
+#include "../../ui/scene3d.h"
 #include <stdlib.h>
 #include <math.h>
 #include <limits.h>
@@ -117,6 +118,7 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
   node->value_slot = -1;
   node->tag = zx_ui_tag(name);
   zx_ui_svg_properties(node, name, props);
+  zx_ui_scene3d_properties(node, name, props);
   free(name);
   node->style_id = zx_ui.bundle->nstyle++;
   ZxValue id_prop = zx_ui_evaluate(zx_ui_get(props, "id"));
@@ -300,6 +302,7 @@ void zx_ui_tree_clear(void) {
   }
   for (int i = 0; i < zx_ui.bundle->nnode; i++) {
     svg_dispose(zx_ui.bundle->node[i].svg);
+    scene3d_dispose(zx_ui.bundle->node[i].scene3d);
     free(zx_ui.bundle->node[i].text);
     free(zx_ui.bundle->node[i].key);
     free(zx_ui.bundle->node[i].option_label);

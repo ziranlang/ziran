@@ -60,6 +60,7 @@ typedef struct {
   struct Bundle *child;
   AppImage image;
   struct SvgNode *svg;
+  struct Scene3dNode *scene3d;
   char *option_label, *option_value;
   int select_prepared, select_choice, select_open, select_visible, select_disabled;
   int dialog_open, cancel_event;

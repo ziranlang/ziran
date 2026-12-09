@@ -2,6 +2,7 @@
 #include "../events.h"
 #include "../../ui/labels.h"
 #include "../../ui/svg.h"
+#include "../../ui/scene3d.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -59,6 +60,9 @@ static AppButton *click_target(int x, int y) {
       continue;
     }
     if (b->kind == 5 && !svg_hit(zx_ui.bundle, b->arg, x, y)) {
+      continue;
+    }
+    if (b->kind == 10 && !scene3d_hit(zx_ui.bundle, b->arg, x, y)) {
       continue;
     }
     return b;
@@ -211,6 +215,15 @@ int zx_ui_pointer_down(int x, int y, const char *type) {
     if (zx_ui.bundle->style[node->style_id].pointer_events) {
       continue;
     }
+    if (b->kind == 10) {
+      if (!scene3d_hit(zx_ui.bundle, b->arg, x, y)) {
+        continue;
+      }
+      while (node->pointer_event[0] == 0xffff && node->scene3d &&
+             !scene3d_is_root(node->scene3d) && node->parent >= 0) {
+        node = &zx_ui.bundle->node[node->parent];
+      }
+    }
     if (range_kind(node) && !zx_ui_node_flag(node, SEM_DISABLED) &&
         !zx_ui_node_flag(node, SEM_ARIA_DISABLED)) {
       free(zx_ui.pointer.capture);
@@ -233,7 +246,8 @@ int zx_ui_pointer_down(int x, int y, const char *type) {
     if (node->pointer_event[0] != 0xffff && !zx_ui_node_flag(node, SEM_DISABLED)) {
       free(zx_ui.pointer.capture);
       zx_ui.pointer.capture = strdup(zx_ui_node_string(node, SEM_ID));
-      ui_dialog_focus(&zx_ui.dialogs, zx_ui.bundle, b->arg, 0);
+      ui_dialog_focus(&zx_ui.dialogs, zx_ui.bundle, (int)(node - zx_ui.bundle->node),
+                      0);
       pointer_call(node, 0, x, y);
       zx_ui_update();
       return 1;

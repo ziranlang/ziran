@@ -63,6 +63,7 @@ typedef struct {
 
 typedef struct AppImage {
   const struct SvgImage *svg;
+  const struct Scene3d *scene3d;
   const unsigned char *bytes;
   size_t length;
   const char *mime;

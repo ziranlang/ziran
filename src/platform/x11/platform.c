@@ -17,6 +17,7 @@
 #include "clipboard.h"
 #include "images.h"
 #include "svg.h"
+#include "scene3d.h"
 #include "text_field.h"
 #include "frame.h"
 #include "shadows.h"
@@ -34,6 +35,13 @@ static void (*draw_svg)(Display *, Drawable, const AppImage *, int, int,
 void x11_svg_host(void (*draw)(Display *, Drawable, const AppImage *, int, int,
                                const AppClip *)) {
   draw_svg = draw;
+}
+
+static void (*draw_scene3d)(Display *, Drawable, const AppImage *, const AppClip *);
+
+void x11_scene3d_host(void (*draw)(Display *, Drawable, const AppImage *,
+                                   const AppClip *)) {
+  draw_scene3d = draw;
 }
 
 static void (*draw_image)(Display *, Drawable, const AppImage *, const AppClip *);
@@ -806,6 +814,13 @@ void platform_redraw(const App *a) {
         draw_label(f, foreground, tx, ty, b->label, b->letter_spacing);
       }
     } else if (command.kind == PaintImage) {
+      if (a->image[i].scene3d) {
+        if (!draw_scene3d) {
+          die_x11("3D renderer module is unavailable");
+        }
+        draw_scene3d(x11.d, x11.frame.pixels, &a->image[i], &paint_clip);
+        continue;
+      }
       if (a->image[i].svg) {
         if (!draw_svg) {
           die_x11("SVG renderer module is unavailable");

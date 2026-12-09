@@ -214,3 +214,7 @@
 	url = https://git.waozi.xyz/ziran/paint.git
 	branch = master
 	shallow = true
+[submodule "modules/device-secret"]
+	path = modules/device-secret
+	url = https://git.waozi.xyz/ziran/device-secret.git
+	branch = master

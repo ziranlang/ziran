@@ -126,7 +126,11 @@ Auth, Task Manager: `codex-tao-werkzeug-tao`.
     tool Back handling and separated durable storage, with 0600 files in 0700
     folders. The legacy records table and sealed envelope were verified against
     synthetic records, including stale writes, data corruption and exact bytes.
-    Device-secret integration, account sync and device linking remain open.
+    `ziran/device-secret` `2f57606` supplies the legacy local key and device
+    credential formats. Verified key creation, missing lookup and reopening
+    with a private Linux Secret Service. A current x86_64 Android fixture
+    installed on a private emulator and verified the wrapped local key.
+    Device-credential save and unlock, account sync and device linking remain open.
   - Separate ZX hosting needs a generic runtime bridge. The planned shared
     core surface is a binary image resource and a host binding for mounted child
     views. The provider owns child runtime creation, scoped services, and

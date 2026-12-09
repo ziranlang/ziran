@@ -47,12 +47,21 @@ static ZxValue from_java(jstring s) {
   return value;
 }
 
-int platform_text_width(int font, int size, int weight, int italic, const char *s) {
+int platform_text_width(int font, int size, int weight, int italic, float spacing,
+                        const char *s) {
+  size_t points = 0;
+  for (const unsigned char *point = (const unsigned char *)s; *point; point++) {
+    if ((*point & 0xc0) != 0x80) {
+      points++;
+    }
+  }
+  int extra = (int)lroundf(points * spacing);
+
   (void)font;
   jstring text = java_text(s);
   int width = (*jni)->CallIntMethod(jni, activity, measure, text, size, weight, italic);
   (*jni)->DeleteLocalRef(jni, text);
-  return width;
+  return width + extra;
 }
 
 int platform_text_height(int font, int size, int weight, int italic) {
@@ -118,6 +127,8 @@ JNIEXPORT void JNICALL Java_com_ziran_app_CheckedRuntime_nativeInitialize(
     JNIEnv *env, jclass host, jobject application, jobject assets, jstring directory,
     jobject window) {
   (void)host;
+  (void)application;
+  (void)window;
   jni = env;
   const char *root = (*env)->GetStringUTFChars(env, directory, NULL);
   if (!root || setenv("XDG_DATA_HOME", root, 1)) {

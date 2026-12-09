@@ -63,7 +63,7 @@ its entry points. The checked module example builds for native UI or the browser
     ./ziran build examples/two-counters/main.tsx --target native -o build/counters
     ./ziran build examples/two-counters/main.tsx --target web -o build/counters-web
 
-Native UI needs X11, Xft, XRender, fontconfig and SQLite development files. Serve web output over
+Native UI needs X11, Xft, XRender, Fontconfig, Pango/Cairo and SQLite development files. Serve web output over
 HTTP. Browser host packaging uses Node 22.18+ and `npm ci`; the deployed browser
 app needs no Node installation.
 

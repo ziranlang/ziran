@@ -89,6 +89,7 @@ void driver_native(Driver *d, const char *output) {
                                      "src/ui/scene3d_geometry.c",
                                      "src/ui/scene3d_math.c",
                                      "src/ui/scene3d_color.c",
+                                     "src/platform/x11/text.c",
                                      "src/platform/x11/text_field.c",
                                      "src/ui/layout/box.c",
                                      "src/ui/layout/scene.c",
@@ -121,7 +122,8 @@ void driver_native(Driver *d, const char *output) {
     for (size_t i = 0; ui[i]; i++) {
       driver_argument(d, driver_path(d, d->root, ui[i]));
     }
-    static const char *const required[] = {"xft", "xrender", NULL};
+    static const char *const required[] = {"xft", "xrender", "pangocairo", "cairo-xlib",
+                                           NULL};
     packages(d, required);
     if (compiler_uses_element(p, "svg")) {
       driver_argument(d, driver_path(d, d->root, "modules/graphics/cairo_x11.c"));

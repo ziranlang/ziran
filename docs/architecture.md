@@ -76,8 +76,14 @@ Binary resources have a MIME type and raw bytes in a separate table. Imported
 PNG/WebP assets retain those bytes through standalone module linking and native
 compilation. The core carries resources without decoding them. Decoders and
 renderers belong to optional host modules; native builds without image resources
-do not link the PNG/WebP renderer. Cairo is an optional desktop SVG painter in `modules/graphics/cairo_x11.c`.
-Native compilation links it only when the compiled program constructs an SVG
+do not link the PNG/WebP renderer. Desktop text uses Pango/Cairo for system font
+matching, Unicode shaping and glyph coverage. Labels, controls and input fields
+share the same font layouts for measuring and painting, including letter spacing;
+painting respects damage and overflow clips. This belongs to the optional desktop
+UI host; the execution core does not link these libraries.
+
+The SVG painter in `modules/graphics/cairo_x11.c` is a separate optional provider.
+Native compilation links that provider only when the program constructs an SVG
 element, including SVG from imported ZX modules. The general desktop UI runner
 includes that painter; the core runner and native UIs without SVG do not.
 Android paints the same geometry through its Canvas module; browsers create SVG

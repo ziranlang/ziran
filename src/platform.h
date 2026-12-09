@@ -35,7 +35,8 @@ void platform_clipboard_write(const char *text);
 void platform_clipboard_read(void);
 const char *platform_clipboard_text(void);
 
-int platform_text_width(int font, int size, int weight, int italic, const char *s);
+int platform_text_width(int font, int size, int weight, int italic, float spacing,
+                        const char *s);
 int platform_text_height(int font, int size, int weight, int italic);
 
 #endif

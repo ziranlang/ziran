@@ -41,11 +41,20 @@ static int text_scale(int size) {
   return 4;
 }
 
-int platform_text_width(int font, int size, int weight, int italic, const char *s) {
+int platform_text_width(int font, int size, int weight, int italic, float spacing,
+                        const char *s) {
+  size_t points = 0;
+  for (const unsigned char *point = (const unsigned char *)s; *point; point++) {
+    if ((*point & 0xc0) != 0x80) {
+      points++;
+    }
+  }
+  int extra = (int)lroundf(points * spacing);
+
   (void)font;
   (void)weight;
   (void)italic;
-  return (int)strlen(s) * 8 * text_scale(size);
+  return (int)strlen(s) * 8 * text_scale(size) + extra;
 }
 
 int platform_text_height(int font, int size, int weight, int italic) {
@@ -359,7 +368,14 @@ void platform_redraw(const App *a) {
   ANativeWindow_unlockAndPost(window);
 }
 
-int platform_poll(int timeout_ms, int *x, int *y) {
+int platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym, char *text,
+                  int textcap) {
+  if (keysym) {
+    *keysym = 0;
+  }
+  if (text && textcap > 0) {
+    text[0] = 0;
+  }
   poll_events = 0;
   if (!app_state) {
     return 0;

@@ -47,7 +47,7 @@ static void usage(void) {
   puts("usage: ziran update | install\n"
        "       ziran link PACKAGE DIRECTORY | unlink PACKAGE\n"
        "       ziran check SOURCE\n"
-       "       ziran run SOURCE|IMAGE.zx\n"
+       "       ziran run SOURCE|IMAGE.zx [ARGUMENT...]\n"
        "       ziran build SOURCE|IMAGE.zx [--target zx|native|web] [-o PATH]\n"
        "         [--sdk-from SOURCE]\n"
        "       ziran inspect IMAGE.zx");
@@ -115,7 +115,12 @@ int main(int argc, char **argv) {
   const char *command = argv[1], *input = argv[2], *output = NULL, *target = "zx";
   const char *sdk_from = NULL;
   int functions_only = 0;
+  int program_first = argc;
   for (int i = 3; i < argc; i++) {
+    if (!strcmp(command, "run")) {
+      program_first = i + !strcmp(argv[i], "--");
+      break;
+    }
     if (!strcmp(argv[i], "-o") && i + 1 < argc) {
       output = argv[++i];
     } else if (!strcmp(argv[i], "--target") && i + 1 < argc) {
@@ -181,8 +186,20 @@ int main(int argc, char **argv) {
     output = driver_path(&d, cwd, output);
   }
   free(cwd);
+  char *public_types = NULL;
+  size_t types_size = 0;
   if (!strcmp(command, "source") || (strcmp(input, "-") && !ends(input, ".zx"))) {
-    compiler_source(&runtime, input);
+    FILE *declarations = NULL;
+    if (!strcmp(command, "build") && !strcmp(target, "zx")) {
+      declarations = open_memstream(&public_types, &types_size);
+      if (!declarations) {
+        zx_error("cannot allocate public type declarations");
+      }
+    }
+    compiler_source(&runtime, input, declarations);
+    if (declarations && fclose(declarations)) {
+      zx_error("cannot finish public type declarations");
+    }
   } else {
     load(&runtime, input);
   }
@@ -233,6 +250,9 @@ int main(int argc, char **argv) {
         driver_argument(&d, driver_path(&d, d.root, runner));
         driver_argument(&d, output);
       }
+      for (int i = program_first; i < argc; i++) {
+        driver_argument(&d, argv[i]);
+      }
       if (package_fd >= 0) {
         close(package_fd);
         package_fd = -1;
@@ -252,7 +272,7 @@ int main(int argc, char **argv) {
       puts(output);
     } else {
       driver_write_image(&runtime.program, output);
-      driver_declarations(&d, output);
+      driver_declarations(&d, output, public_types, types_size);
       puts(output);
     }
   }
@@ -260,6 +280,7 @@ int main(int argc, char **argv) {
     close(package_fd);
   }
   source_free(&d.arena);
+  free(public_types);
   free(d.args);
   zx_dispose(&runtime);
   return 0;

@@ -36,6 +36,7 @@ enum {
 
 void css_add_file(const char *path);
 void css_add_text(const char *text);
+void css_add_scoped_text(const char *text, const char *scope);
 void css_reset(void);
 void css_viewport(int width, int height);
 void css_compute(const CssNode *node, Style *style);

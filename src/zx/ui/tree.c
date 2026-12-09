@@ -9,6 +9,27 @@
 
 static void build(ZxValue value, Node *parent, int depth, const CssNode *css_parent);
 
+static void sync_stylesheets(void) {
+  ZxValue styles = zx_ui.runtime->styles;
+  if (styles.type != ZX_ARRAY) {
+    return;
+  }
+  for (; zx_ui.stylesheet_count < styles.heap->length; zx_ui.stylesheet_count++) {
+    ZxValue style = styles.heap->items[zx_ui.stylesheet_count];
+    if (style.type == ZX_OBJECT) {
+      char *scope = zx_ui_text_value(zx_ui_get(style, "scope"));
+      char *text = zx_ui_text_value(zx_ui_get(style, "css"));
+      css_add_scoped_text(text, scope);
+      free(text);
+      free(scope);
+    } else {
+      char *text = zx_ui_text_value(style);
+      css_add_text(text);
+      free(text);
+    }
+  }
+}
+
 static void build_inner(ZxValue *root, Node *parent, int depth,
                         const CssNode *css_parent) {
   ZxValue value = *root;
@@ -201,6 +222,9 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
                       .inline_style = css_inline};
   css_node.attributes =
       zx_css_attributes(zx_ui.runtime, props, &css_node.attribute_count);
+  if (zx_ui_get(props, "data-ziran-scope").type != ZX_VOID) {
+    sync_stylesheets();
+  }
   css_compute(&css_node, &zx_ui.bundle->style[node->style_id]);
   css_node.computed = &zx_ui.bundle->style[node->style_id];
   if (!strcmp(tag_name, "input") || !strcmp(tag_name, "textarea")) {
@@ -342,15 +366,7 @@ void zx_ui_tree_refresh(void) {
   zx_ui.frames.count = 0;
   choice_begin(&zx_ui.choices);
   range_begin(&zx_ui.ranges);
-  if (zx_ui.runtime->styles.type == ZX_ARRAY) {
-    for (size_t i = zx_ui.stylesheet_count; i < zx_ui.runtime->styles.heap->length;
-         i++) {
-      char *sheet = zx_ui_text_value(zx_ui.runtime->styles.heap->items[i]);
-      css_add_text(sheet);
-      free(sheet);
-      zx_ui.stylesheet_count = i + 1;
-    }
-  }
+  sync_stylesheets();
   zx_ui.events = zx_array(zx_ui.runtime, NULL, 0);
   zx_ui.runtime->retained = zx_ui.events;
   zx_ui_evaluations_open();

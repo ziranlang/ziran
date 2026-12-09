@@ -9,6 +9,12 @@ typedef struct {
 
 CompilerImage compiler_image(const ZxProgram *, int native_metadata);
 void compiler_emit_native(FILE *, const ZxProgram *, int functions_only);
-int compiler_uses_element(const ZxProgram *, const char *);
-int compiler_uses_mime(const ZxProgram *, const char *mime);
+
+enum {
+  COMPILER_UI_IMAGES = 1,
+  COMPILER_UI_AVIF = 2,
+  COMPILER_UI_SVG = 4,
+  COMPILER_UI_3D = 8
+};
+unsigned compiler_ui_features(const ZxProgram *);
 #endif

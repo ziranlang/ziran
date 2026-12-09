@@ -159,7 +159,8 @@ static int match_attribute(const CssNode *node, const char **cursor) {
   return 0;
 }
 
-static int match_compound(const CssNode *node, const Compound *c, int *spec) {
+static int match_compound(const CssNode *node, const Compound *c, const CssNode *scope,
+                          int *spec) {
   const char *q = c->text;
   int score = 0, pseudo = 0;
   if (*q == '*') {
@@ -225,7 +226,7 @@ static int match_compound(const CssNode *node, const Compound *c, int *spec) {
       q++;
       CssNode origin = *node;
       origin.pseudo_element = NULL;
-      if (!css_match(choices, &origin, NULL)) {
+      if (!css_match_scoped(choices, &origin, scope == node ? &origin : scope, NULL)) {
         return 0;
       }
       continue; /* :where() always has zero specificity. */
@@ -233,6 +234,10 @@ static int match_compound(const CssNode *node, const Compound *c, int *spec) {
     if (type == ':') {
       if (n == 4 && !strncmp(start, "root", 4)) {
         if (node->parent) {
+          return 0;
+        }
+      } else if (n == 5 && !strncmp(start, "scope", 5)) {
+        if (node != scope) {
           return 0;
         }
       } else {
@@ -356,10 +361,11 @@ static int parse_selector(const char *s, Compound *c, int *count) {
   return nc > 0;
 }
 
-static int match_at(const CssNode *node, const Compound *c, int i, int *spec) {
+static int match_at(const CssNode *node, const Compound *c, int i, const CssNode *scope,
+                    int *spec) {
   int own = 0;
 
-  if (!match_compound(node, &c[i], &own)) {
+  if (!match_compound(node, &c[i], scope, &own)) {
     return 0;
   }
   if (i == 0) {
@@ -369,7 +375,7 @@ static int match_at(const CssNode *node, const Compound *c, int i, int *spec) {
     return 1;
   }
   if (c[i].child) {
-    if (node->parent && match_at(node->parent, c, i - 1, spec)) {
+    if (node->parent && match_at(node->parent, c, i - 1, scope, spec)) {
       if (spec) {
         *spec += own;
       }
@@ -379,7 +385,7 @@ static int match_at(const CssNode *node, const Compound *c, int i, int *spec) {
   }
   for (const CssNode *p = node->parent; p; p = p->parent) {
     int trial = spec ? *spec : 0;
-    if (match_at(p, c, i - 1, &trial)) {
+    if (match_at(p, c, i - 1, scope, &trial)) {
       if (spec) {
         *spec = trial + own;
       }
@@ -434,7 +440,8 @@ static int next_part(const char **cursor, char part[CSS_MAX_SELECTOR]) {
   return 1;
 }
 
-int css_match(const char *selector, const CssNode *node, int *best_spec) {
+int css_match_scoped(const char *selector, const CssNode *node, const CssNode *scope,
+                     int *best_spec) {
   int matched = 0, best = 0;
   while (*selector) {
     char part[CSS_MAX_SELECTOR];
@@ -443,7 +450,7 @@ int css_match(const char *selector, const CssNode *node, int *best_spec) {
     }
     Compound c[CSS_MAX_COMPOUND];
     int nc = 0, spec = 0;
-    if (parse_selector(trim(part), c, &nc) && match_at(node, c, nc - 1, &spec)) {
+    if (parse_selector(trim(part), c, &nc) && match_at(node, c, nc - 1, scope, &spec)) {
       matched = 1;
       if (spec > best) {
         best = spec;
@@ -454,6 +461,10 @@ int css_match(const char *selector, const CssNode *node, int *best_spec) {
     *best_spec = best;
   }
   return matched;
+}
+
+int css_match(const char *selector, const CssNode *node, int *best_spec) {
+  return css_match_scoped(selector, node, NULL, best_spec);
 }
 
 static unsigned compound_states(const char *text) {

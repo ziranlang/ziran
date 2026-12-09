@@ -1,11 +1,11 @@
 // headless script: bundled like any app; the runtime sees no <window>
 // and runs main() once, printing to stdout.
-import { useState, print } from "ziran";
+import { signal, print } from "ziran";
 
-export default function main() {
-  const [a, setA] = useState(2);
+export function main() {
+  const a = signal(2);
   const b = 3;
-  setA(a + b);
-  print("a + b = ", a);
+  a.value += b;
+  print("a + b = ", a.value);
   print("done");
 }

@@ -815,7 +815,10 @@ export function mount(runtime, container = document.body): MountedView {
     return box;
   };
   const sheet = document.createElement("style");
-  sheet.textContent = runtime.styles.join("\n");
+  sheet.textContent = [
+    ":where(ziran-img){display:inline-block}:where(ziran-img)>canvas{display:block;width:100%;height:100%;pointer-events:none}",
+    ...runtime.styles
+  ].join("\n");
   document.head.append(sheet);
   const evaluate = (value) => (typeof value === "function" ? value() : value);
   const keys = new WeakMap<Node, string>();
@@ -886,7 +889,7 @@ export function mount(runtime, container = document.body): MountedView {
       ? value.tag === "window"
         ? "main"
         : value.tag === "img"
-          ? "canvas"
+          ? "ziran-img"
           : value.tag
       : "";
   const svgTags = new Set([
@@ -1425,7 +1428,7 @@ export function mount(runtime, container = document.body): MountedView {
       attributes.add("style");
     }
     if (value.tag === "img") {
-      for (const name of ["width", "height", "role", "aria-label"]) {
+      for (const name of ["role", "aria-label"]) {
         attributes.add(name);
       }
     }
@@ -1443,12 +1446,19 @@ export function mount(runtime, container = document.body): MountedView {
         "aria-label",
         String(evaluate(props["aria-label"]) ?? evaluate(props.alt) ?? "")
       );
-      paintImage(element as HTMLCanvasElement, props, evaluate);
+      let surface = element.firstElementChild;
+      if (!(surface instanceof HTMLCanvasElement) || element.childNodes.length !== 1) {
+        surface = document.createElement("canvas");
+        element.replaceChildren(surface);
+      }
+      paintImage(surface as HTMLCanvasElement, props, evaluate);
     }
     if (value.tag === "dialog") {
       wantedDialogs.push(element as HTMLDialogElement);
     }
-    patchChildren(element, value.children);
+    if (value.tag !== "img") {
+      patchChildren(element, value.children);
+    }
     if (inputValue !== undefined && !composing.has(element)) {
       const input = element as HTMLTextAreaElement | HTMLInputElement;
       if (input.value !== String(inputValue)) {

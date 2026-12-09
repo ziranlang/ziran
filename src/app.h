@@ -61,6 +61,8 @@ typedef struct {
   unsigned char selection_style;
 } AppEditor;
 
+enum { APP_IMAGE_TINT_CURRENT = 2 };
+
 typedef struct AppImage {
   const struct SvgImage *svg;
   const struct Scene3d *scene3d;

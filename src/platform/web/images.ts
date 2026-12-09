@@ -9,6 +9,65 @@ export function imagePainter(
 ) {
   const images = new Map<number, HTMLImageElement>();
   const painted = new WeakMap<HTMLCanvasElement, string>();
+  const masks = new WeakMap<HTMLImageElement | ImageBitmap, Map<string, string>>();
+  function unmask(canvas: HTMLCanvasElement) {
+    for (const name of [
+      "background-color",
+      "mask-image",
+      "mask-size",
+      "mask-repeat",
+      "-webkit-mask-image",
+      "-webkit-mask-size",
+      "-webkit-mask-repeat"
+    ]) {
+      canvas.style.removeProperty(name);
+    }
+  }
+  function mask(canvas: HTMLCanvasElement, url: string) {
+    const image = `url("${url}")`;
+    const values: [string, string][] = [
+      ["background-color", "currentColor"],
+      ["mask-image", image],
+      ["mask-size", "100% 100%"],
+      ["mask-repeat", "no-repeat"],
+      ["-webkit-mask-image", image],
+      ["-webkit-mask-size", "100% 100%"],
+      ["-webkit-mask-repeat", "no-repeat"]
+    ];
+    for (const [name, value] of values) {
+      if (canvas.style.getPropertyValue(name) !== value) {
+        canvas.style.setProperty(name, value);
+      }
+    }
+  }
+  function maskUrl(
+    image: HTMLImageElement | ImageBitmap,
+    sx: number,
+    sy: number,
+    sw: number,
+    sh: number
+  ): string {
+    let crops = masks.get(image);
+    if (!crops) {
+      crops = new Map();
+      masks.set(image, crops);
+    }
+    const key = `${sx},${sy},${sw},${sh}`;
+    let url = crops.get(key);
+    if (url === undefined) {
+      const shape = document.createElement("canvas");
+      shape.width = sw;
+      shape.height = sh;
+      const context = shape.getContext("2d");
+      if (!context) {
+        throw Error("canvas rendering is unavailable");
+      }
+      context.drawImage(image, sx, sy, sw, sh, 0, 0, sw, sh);
+      url = shape.toDataURL("image/png");
+      crops.set(key, url);
+    }
+    return url;
+  }
   function imported(index: number): HTMLImageElement {
     const resource = Number.isInteger(index) && program.resources?.[index];
     if (
@@ -45,6 +104,7 @@ export function imagePainter(
     const image = dynamic ? lookup?.(handle) : imported(index);
     if (!image) {
       painted.delete(canvas);
+      unmask(canvas);
       canvas.width = 0;
       canvas.height = 0;
       return;
@@ -71,13 +131,27 @@ export function imagePainter(
       throw Error("source rectangle exceeds image");
     }
     const color = evaluate(props.imageColor);
+    const current = typeof color === "string" && color.toLowerCase() === "currentcolor";
     if (
       color !== undefined &&
+      !current &&
       (typeof color !== "string" || !/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(color))
     ) {
       throw Error("invalid image color");
     }
-    const signature = JSON.stringify([index, sx, sy, sw, sh, color]);
+    if (current) {
+      mask(canvas, maskUrl(image, sx, sy, sw, sh));
+    } else {
+      unmask(canvas);
+    }
+    const signature = JSON.stringify([
+      index,
+      sx,
+      sy,
+      sw,
+      sh,
+      current ? "current" : color
+    ]);
     if (
       painted.get(canvas) === signature &&
       canvas.width === sw &&
@@ -96,6 +170,10 @@ export function imagePainter(
       throw Error("canvas rendering is unavailable");
     }
     context.clearRect(0, 0, sw, sh);
+    if (current) {
+      painted.set(canvas, signature);
+      return;
+    }
     context.drawImage(image, sx, sy, sw, sh, 0, 0, sw, sh);
     if (color !== undefined) {
       context.save();

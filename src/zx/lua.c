@@ -308,6 +308,29 @@ static int is_lua_function(ZxRuntime *r, ZxValue fn) {
          r->program.functions[fn.heap->function].result == ZX_RESULT_LUA;
 }
 
+/* TypeScript parameters typed as arrays or records receive a copy of a Lua
+   table: its sequence 1..#t as a zero-based array, or its string keys. */
+static ZxValue table_array(ZxRuntime *r, ZxValue table) {
+  size_t length = zx_table_length(table);
+  ZxValue array = zx_array(r, NULL, 0);
+  for (size_t i = 0; i < length; i++) {
+    ZxValue item = zx_lua_text(r, zx_table_get(table, zx_number((double)i + 1)));
+    zx_set(r, array, zx_number((double)i), item);
+  }
+  return array;
+}
+
+static ZxValue table_record(ZxRuntime *r, ZxValue table) {
+  ZxValue record = zx_object(r, NULL, NULL, 0);
+  ZxValue key = zx_void(), value;
+  while (zx_table_next(table, &key, &value)) {
+    if (key.type == ZX_STRING) {
+      zx_set(r, record, zx_lua_text(r, key), zx_lua_text(r, value));
+    }
+  }
+  return record;
+}
+
 static ZxValue call(ZxRuntime *r, ZxValue fn, ZxValue *args, size_t count) {
   for (int depth = 0; fn.type != ZX_FUNCTION; depth++) {
     ZxValue handler = zx_lua_metamethod(r, fn, "__call");
@@ -324,8 +347,16 @@ static ZxValue call(ZxRuntime *r, ZxValue fn, ZxValue *args, size_t count) {
     return result;
   }
   if (fn.heap->builtin == ZX_HEAP_CLOSURE && !is_lua_function(r, fn)) {
+    ZxFunction *f = &r->program.functions[fn.heap->function];
     for (size_t i = 0; i < count; i++) {
       args[i] = zx_lua_text(r, args[i]);
+      if (args[i].type == ZX_TABLE && i < f->arity) {
+        if (f->parameters[i] == ZX_ARRAY) {
+          args[i] = table_array(r, args[i]);
+        } else if (f->parameters[i] == ZX_OBJECT) {
+          args[i] = table_record(r, args[i]);
+        }
+      }
     }
   }
   return zx_call_values(r, fn, args, count);

@@ -3,42 +3,62 @@ export interface FrameBinding {
   handler: Function & { arity?: number };
 }
 
-// Scheduling lives in the optional UI host. Static views request no frames.
+const SERVICE_INTERVAL_MS = 250;
+
+// Static views request no frames. A mounted service also needs time to finish
+// app work while a different tab is visible.
 export function frameHost(refresh: () => void) {
-  let bindings: FrameBinding[] = [],
-    request: number | undefined;
+  let bindings: FrameBinding[] = [];
+  let request: { id: number; background: boolean } | undefined;
+  let serving = false;
+  let lastTick = -Infinity;
   let observed = new Set<Element>();
   const rendered = (binding: FrameBinding) =>
     binding.element.isConnected && binding.element.getClientRects().length > 0;
-  const schedule = () => {
-    const pending = bindings.some(rendered);
-    if (!pending && request !== undefined) {
-      cancelAnimationFrame(request);
+  const cancel = () => {
+    if (request) {
+      if (request.background) {
+        clearTimeout(request.id);
+      } else {
+        cancelAnimationFrame(request.id);
+      }
       request = undefined;
     }
-    if (!pending || request !== undefined) {
+  };
+  const tick = (time: number) => {
+    request = undefined;
+    lastTick = time;
+    let changed = false;
+    for (const { handler } of bindings.filter(rendered)) {
+      if (handler(...(handler.arity === 0 ? [] : [time])) !== false) {
+        changed = true;
+      }
+    }
+    if (changed) {
+      refresh();
+    } else {
+      schedule();
+    }
+  };
+  const schedule = () => {
+    const background = document.hidden;
+    const pending = (!background || serving) && bindings.some(rendered);
+    if (request && (!pending || request.background !== background)) {
+      cancel();
+    }
+    if (!pending || request) {
       return;
     }
-    request = requestAnimationFrame((time) => {
-      request = undefined;
-      const snapshot = bindings.filter(rendered);
-      let changed = false;
-      for (const { handler } of snapshot) {
-        if (handler(...(handler.arity === 0 ? [] : [time])) !== false) {
-          changed = true;
-        }
-      }
-      if (changed) {
-        refresh();
-      } else {
-        schedule();
-      }
-    });
+    const id = background
+      ? window.setTimeout(() => tick(performance.now()), SERVICE_INTERVAL_MS)
+      : requestAnimationFrame(tick);
+    request = { id, background };
   };
   // CSS can reveal an element without an application event (for example hover).
   // Observe layout changes rather than polling hidden callbacks every frame.
   const observer = new ResizeObserver(schedule);
-  return (wanted: FrameBinding[]) => {
+  document.addEventListener("visibilitychange", schedule);
+  const update = (wanted: FrameBinding[]) => {
     const next = new Set(wanted.map((binding) => binding.element));
     for (const element of observed) {
       if (!next.has(element)) {
@@ -53,5 +73,20 @@ export function frameHost(refresh: () => void) {
     observed = next;
     bindings = wanted;
     schedule();
+  };
+  return {
+    update,
+    setServing(active: boolean) {
+      serving = active;
+      schedule();
+    },
+    advanceServiceFrames() {
+      // Requests can reach a background tab even when its timers are throttled.
+      const time = performance.now();
+      if (document.hidden && serving && time - lastTick >= SERVICE_INTERVAL_MS) {
+        cancel();
+        tick(time);
+      }
+    }
   };
 }

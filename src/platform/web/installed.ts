@@ -26,7 +26,7 @@
 // installations. Live installations route to the mounted browser runtime.
 import { decode } from "../../zx/format.ts";
 import { LiveApps, liveUnavailable, type LiveTarget } from "./live-apps.ts";
-import { Runtime } from "./runtime.ts";
+import { Runtime, type MountedView } from "./runtime.ts";
 
 const CACHE_NAME = "ziran-apps";
 const CHANNEL_NAME = "ziran-apps";
@@ -90,7 +90,7 @@ let depth = 0;
 let storeNoted = false;
 let refreshGeneration = 0;
 let prepareProviders = false;
-let mounted: { runtime: Runtime; digest: string; refresh: () => void } | undefined;
+let mounted: { runtime: Runtime; digest: string; view: MountedView } | undefined;
 let suspended = false;
 const liveApps = new LiveApps(liveMatches, verifyLiveTarget, boundedMessage);
 
@@ -490,7 +490,7 @@ export async function activateInstalledApps(): Promise<void> {
 export async function attachMountedApp(
   runtime: Runtime,
   bytes: Uint8Array,
-  refresh: () => void
+  view: MountedView
 ): Promise<void> {
   if (typeof caches === "undefined" || !navigator.locks || !isImage(bytes)) {
     return;
@@ -506,7 +506,7 @@ export async function attachMountedApp(
     }
   });
   const digest = await sha256Hex(bytes);
-  mounted = { runtime, digest, refresh };
+  mounted = { runtime, digest, view };
   bindMountedApp();
 }
 
@@ -514,7 +514,7 @@ function bindMountedApp(): void {
   if (!mounted || suspended) {
     return;
   }
-  const { runtime, digest, refresh } = mounted;
+  const { runtime, digest, view } = mounted;
   const entry = runtime.program.modules[runtime.program.root];
   const strings = runtime.program.strings;
   for (const installation of installations.values()) {
@@ -530,18 +530,23 @@ function bindMountedApp(): void {
       continue;
     }
     const call = (request: string) => {
-      depth++;
       try {
-        const reply = handler(request);
         if (request !== "api") {
-          refresh();
+          view.advanceServiceFrames();
         }
-        return boundedMessage(reply) ? reply : undefined;
+        depth++;
+        try {
+          const reply = handler(request);
+          if (request !== "api") {
+            view.refresh();
+          }
+          return boundedMessage(reply) ? reply : undefined;
+        } finally {
+          depth--;
+        }
       } catch (error) {
         note(installation.id, failure(error, "the live service failed"));
         return undefined;
-      } finally {
-        depth--;
       }
     };
     liveApps.bind(
@@ -556,7 +561,8 @@ function bindMountedApp(): void {
           identity.api === installation.api
         );
       },
-      call
+      call,
+      view.setServing
     );
     return;
   }

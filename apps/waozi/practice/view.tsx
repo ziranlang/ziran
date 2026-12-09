@@ -66,7 +66,7 @@ function summary(day: LinkDay): string {
         : day.rounds.length > 0
           ? day.rounds[0]
           : 1;
-    return filled("# repetitions", repetitions);
+    return filled("%d repetitions", repetitions);
   }
   if (view === "duration") {
     let seconds = day.details.duration_seconds;
@@ -77,7 +77,7 @@ function summary(day: LinkDay): string {
     }
     return durationText(seconds);
   }
-  return filled("# rounds", day.rounds.length);
+  return filled("%d rounds", day.rounds.length);
 }
 
 function details(day: LinkDay): string {
@@ -209,7 +209,6 @@ function editingAny(): boolean {
 }
 
 export function App(props: { frame: () => boolean; locale: () => number }) {
-  const data = snapshot.value.data;
   return (
     <main
       className={appearance.className() + " practice"}
@@ -228,7 +227,11 @@ export function App(props: { frame: () => boolean; locale: () => number }) {
       </p>
       <p
         className="practice-muted"
-        when={snapshot.value.status !== "ok" || data === undefined}
+        when={
+          snapshot.value.status !== "ok" ||
+          snapshot.value.data === undefined ||
+          snapshot.value.data.days.length === 0
+        }
       >
         {snapshot.value.status === "failed"
           ? "Practice sessions are unavailable for the selected account."
@@ -269,9 +272,9 @@ export function App(props: { frame: () => boolean; locale: () => number }) {
                     id={"practice-round-" + day.id + "-" + String(index)}
                     key={String(index)}
                   >
-                    <p>{filled("Round #", index + 1)}</p>
+                    <p>{filled("Round %d", index + 1)}</p>
                     <p className="practice-summary" when={!editing(day, index)}>
-                      {filled("# s", seconds)}
+                      {filled("%d s", seconds)}
                     </p>
                     <div className="practice-actions" when={!editing(day, index)}>
                       <button
@@ -297,7 +300,7 @@ export function App(props: { frame: () => boolean; locale: () => number }) {
                         type="text"
                         inputMode="numeric"
                         maxLength={3}
-                        aria-label={filled("Round #", index + 1)}
+                        aria-label={filled("Round %d", index + 1)}
                         value={draft.value === undefined ? "" : draft.value.text}
                         onInput={setDraftText}
                         onKeyDown={(event) => {

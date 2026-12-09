@@ -1,7 +1,7 @@
-# Tao development rules
+# Ziran development rules
 
-- Tao is the new C implementation of Ziran and its UI/runtime. Build and run
-  current TypeScript/TSX sources with this checkout's `./ziran`. Do not depend
+- Ziran is the clean C implementation of the compiler and its UI/runtime. Build
+  and run current TypeScript/TSX sources with this checkout's `./ziran`. Do not depend
   on the legacy Ziran compiler or Kryon runtime, sources or build tools.
 - The long-term goal is a portable operating system inspired by Inferno and
   Limbo, using ZX images as the shared executable/module format. Read

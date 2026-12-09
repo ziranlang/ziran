@@ -11,6 +11,7 @@
 #include "../../accessibility.h"
 #include "../../platform.h"
 #include "../../ui/text_input.h"
+#include "../../ui/masks.h"
 #include "../../ui/damage.h"
 #include "svg.h"
 
@@ -541,6 +542,47 @@ static void draw_shadows(JNIEnv *env, jobject canvas, const BoxShadows *shadows,
     (*env)->CallVoidMethod(env, activity, shadow, canvas, x, y, w, h, radius, s->x,
                            s->y, s->blur, s->spread, (jint)s->color);
   }
+}
+
+/* Shadows.java fills one bitmap per cache miss through the UI core's shared
+   rasterizer: the blurred, spread rounded rectangle with the element's own
+   antialiased shape removed, tinted with the shadow color. */
+JNIEXPORT jintArray JNICALL Java_com_ziran_app_Shadows_nativePixels(
+    JNIEnv *env, jclass type, jint width, jint height, jint radius, jint dx, jint dy,
+    jint blur, jint spread, jint color, jintArray bounds) {
+  (void)type;
+  BoxShadow shadow = {.x = (short)dx,
+                      .y = (short)dy,
+                      .blur = (short)blur,
+                      .spread = (short)spread,
+                      .color = (unsigned)color};
+  int mw, mh;
+  unsigned char *alpha =
+      ui_mask_shadow(width, height, radius, &shadow, UI_MASK_SAMPLES_16, &mw, &mh);
+  if (!alpha) {
+    return NULL;
+  }
+  jintArray pixels = (*env)->NewIntArray(env, (jsize)mw * (jsize)mh);
+  if (!pixels) {
+    free(alpha);
+    return NULL;
+  }
+  jint *out = (*env)->GetIntArrayElements(env, pixels, NULL);
+  if (!out) {
+    (*env)->DeleteLocalRef(env, pixels);
+    free(alpha);
+    return NULL;
+  }
+  unsigned rgb = (unsigned)color & 0xffffff;
+  size_t count = (size_t)mw * (size_t)mh;
+  for (size_t i = 0; i < count; i++) {
+    out[i] = (jint)(((unsigned)alpha[i] << 24) | rgb);
+  }
+  (*env)->ReleaseIntArrayElements(env, pixels, out, 0);
+  jint area[3] = {mw, mh, ui_mask_shadow_pad(blur, spread)};
+  (*env)->SetIntArrayRegion(env, bounds, 0, 3, area);
+  free(alpha);
+  return pixels;
 }
 
 static int *image_slot(int resource) {

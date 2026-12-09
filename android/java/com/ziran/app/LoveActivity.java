@@ -4,6 +4,7 @@ import android.app.NativeActivity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.Intent;
 import android.os.Bundle;
 import android.text.InputType;
 import android.view.KeyEvent;
@@ -18,7 +19,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 /** The love host: the native game owns the full-screen GLES surface. */
-public final class LoveActivity extends NativeActivity {
+public final class LoveActivity extends NativeActivity implements ResultHost {
     static {
         System.loadLibrary("ziran");
     }
@@ -26,6 +27,28 @@ public final class LoveActivity extends NativeActivity {
     private static native void nativeText(byte[] utf8);
 
     private View input;
+    private final Results results = new Results();
+
+    public int registerResult(Result result) {
+        return results.register(result);
+    }
+
+    public void removeResult(int id) {
+        results.remove(id);
+    }
+
+    @Override
+    protected void onActivityResult(int request, int code, Intent data) {
+        if (!results.deliver(request, code, data)) {
+            super.onActivityResult(request, code, data);
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        results.cancelAll(RESULT_CANCELED);
+        super.onDestroy();
+    }
 
     @Override
     protected void onCreate(Bundle state) {

@@ -212,6 +212,14 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
         ((paint.flags & STYLE_BG) ? 1 : 0) | ((paint.flags & STYLE_COLOR) ? 2 : 0);
     node->selection_bg = paint.bg;
     node->selection_color = paint.color;
+    if (zx_ui.bundle->nstyle >= BUNDLE_MAX_STYLE) {
+      zx_error("UI scene too large");
+    }
+    CssNode placeholder = css_node;
+    placeholder.pseudo_element = "placeholder";
+    int placeholder_id = zx_ui.bundle->nstyle++;
+    css_compute(&placeholder, &zx_ui.bundle->style[placeholder_id]);
+    node->placeholder_style = placeholder_id + 1;
   }
   if (!strcmp(zx_ui_tags[node->tag - 1], "img")) {
     zx_ui_image_properties(node, props);

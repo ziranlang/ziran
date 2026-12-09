@@ -6,6 +6,43 @@
 #include <string.h>
 #include <stdlib.h>
 
+static const char *placeholder_text(const Node *n) {
+  const char *text = "";
+  for (int i = 0; i < n->nsem; i++) {
+    if (n->sem[i].key == SEM_PLACEHOLDER && n->sem[i].type == SEM_STRING) {
+      text = n->sem[i].str;
+    }
+  }
+  return text;
+}
+
+static void field_text(Bundle *b, const Node *n, const Style *metrics,
+                       const char *value, int x, int y, int width, int height,
+                       TextFont face, unsigned long color) {
+  if (!*value) {
+    return;
+  }
+  if (!select_tag(n, "textarea")) {
+    layout_add_text(b, x, y, face.size, face.font, face.weight, face.italic, color,
+                    value);
+    return;
+  }
+  TextLayout text;
+  text_layout_init(&text, value, width, 1, face);
+  int line_height =
+      (metrics->flags & STYLE_LINE_HEIGHT) && metrics->line_height >= 0
+          ? (int)lroundf(metrics->line_height *
+                         (metrics->line_height_relative ? face.size : 1))
+          : platform_text_height(face.font, face.size, face.weight, face.italic);
+  for (size_t i = 0; i < text.count && (int)i * line_height < height; i++) {
+    TextLine line = text.lines[i];
+    layout_append_line(b, x, y + (int)i * line_height, face.size, face.font,
+                       face.weight, face.italic, color, value + line.start,
+                       (int)(line.end - line.start));
+  }
+  text_layout_dispose(&text);
+}
+
 int layout_input(Bundle *b, int idx, const LayoutBox *box) {
   Node *n = &b->node[idx];
   Style *st = &b->style[n->style_id];
@@ -100,6 +137,7 @@ int layout_input(Bundle *b, int idx, const LayoutBox *box) {
         n->select_prepared ? AppNativeSelect : AppNativeEntry, n->control_state};
   }
   int first_text = b->scene.ntext;
+  float spacing = st->letter_spacing;
   if (n->select_prepared) {
     int text_y = by + (ih - platform_text_height(font, size, weight, italic)) / 2;
     layout_add_text(b, bx + pl, text_y, size, font, weight, italic, color,
@@ -119,31 +157,8 @@ int layout_input(Bundle *b, int idx, const LayoutBox *box) {
                       "▾");
     }
   } else if (val && val->type == SEM_STRING) {
-    const char *value = val->str;
-    if (!*value) {
-      for (int i = 0; i < n->nsem; i++) {
-        if (n->sem[i].key == SEM_PLACEHOLDER && n->sem[i].type == SEM_STRING) {
-          value = n->sem[i].str;
-        }
-      }
-    }
-    if (*value && select_tag(n, "textarea")) {
-      TextLayout text;
-      text_layout_init(&text, value, iw - pl - pr, 1,
-                       (TextFont){font, size, weight, italic, st->letter_spacing});
-      int line_height =
-          (st->flags & STYLE_LINE_HEIGHT) && st->line_height >= 0
-              ? (int)lroundf(st->line_height * (st->line_height_relative ? size : 1))
-              : platform_text_height(font, size, weight, italic);
-      for (size_t i = 0; i < text.count && (int)i * line_height < ih - pt - pb; i++) {
-        TextLine line = text.lines[i];
-        layout_append_line(b, cx, cy + (int)i * line_height, size, font, weight, italic,
-                           color, value + line.start, (int)(line.end - line.start));
-      }
-      text_layout_dispose(&text);
-    } else if (*value) {
-      layout_add_text(b, cx, cy, size, font, weight, italic, color, value);
-    }
+    field_text(b, n, st, val->str, cx, cy, iw - pl - pr, ih - pt - pb,
+               (TextFont){font, size, weight, italic, spacing}, color);
   } else if (n->value_slot >= 0 && b->state_text[n->value_slot] &&
              b->state_text[n->value_slot][0]) {
     layout_append_line(b, cx, cy, size, font, weight, italic, color,
@@ -157,9 +172,24 @@ int layout_input(Bundle *b, int idx, const LayoutBox *box) {
     }
     free(para);
   }
+  int hint_from = b->scene.ntext;
+  const char *hint_text = placeholder_text(n);
+  if (!n->select_prepared && hint_from == first_text && *hint_text) {
+    const Style *hint = n->placeholder_style ? &b->style[n->placeholder_style - 1] : st;
+    TextFont face = {(hint->flags & STYLE_FONT) ? hint->font : font,
+                     (hint->flags & STYLE_SIZE) ? hint->size : size,
+                     (hint->flags & STYLE_WEIGHT) ? hint->weight : weight,
+                     (hint->flags & STYLE_ITALIC) ? hint->italic : italic,
+                     (hint->flags & STYLE_LETTER_SPACING) ? hint->letter_spacing
+                                                          : spacing};
+    spacing = face.spacing;
+    field_text(b, n, (hint->flags & STYLE_LINE_HEIGHT) ? hint : st, hint_text, cx, cy,
+               iw - pl - pr, ih - pt - pb, face,
+               (hint->flags & STYLE_COLOR) ? hint->color : color);
+  }
   for (int i = first_text; i < b->scene.ntext; i++) {
     AppText *line = &b->scene.text[i];
-    line->letter_spacing = st->letter_spacing;
+    line->letter_spacing = spacing;
     if (n->select_prepared && i == first_text) {
       continue;
     }
@@ -169,8 +199,7 @@ int layout_input(Bundle *b, int idx, const LayoutBox *box) {
     line->clip_h = ih > 2 ? ih - 2 : 1;
     for (int j = 0; j < n->nsem; j++) {
       if (n->sem[j].key == SEM_TYPE && n->sem[j].type == SEM_STRING &&
-          !strcmp(n->sem[j].str, "password") &&
-          (!val || val->type != SEM_STRING || *val->str)) {
+          !strcmp(n->sem[j].str, "password") && i < hint_from) {
         line->password = 1;
       }
     }

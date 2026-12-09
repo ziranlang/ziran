@@ -10,6 +10,7 @@ mounted under `apps/waozi/`. Small demonstrations stay under `examples/`.
 | --- | --- |
 | `modules/app` | [ziran/app](https://git.waozi.xyz/ziran/app) |
 | `modules/argon2id` | [ziran/argon2id](https://git.waozi.xyz/ziran/argon2id) |
+| `modules/audio` | [ziran/audio](https://git.waozi.xyz/ziran/audio) |
 | `modules/avif` | [ziran/avif](https://git.waozi.xyz/ziran/avif) |
 | `modules/bytes` | [ziran/bytes](https://git.waozi.xyz/ziran/bytes) |
 | `modules/charts` | [ziran/charts](https://git.waozi.xyz/ziran/charts) |

@@ -188,7 +188,7 @@ static int pointer_call(Node *node, int kind, int x, int y) {
   return result.type != ZX_BOOLEAN || zx_truth(result);
 }
 
-int zx_ui_pointer_down(int x, int y, const char *type) {
+static int pointer_press(int x, int y, const char *type, int refresh) {
   zx_ui.pointer_type = !strcmp(type, "touch")   ? "touch"
                        : !strcmp(type, "pen")   ? "pen"
                        : !strcmp(type, "mouse") ? "mouse"
@@ -260,8 +260,25 @@ int zx_ui_pointer_down(int x, int y, const char *type) {
     }
     break;
   }
-  zx_ui_update();
+  if (refresh) {
+    zx_ui_update();
+  }
   return 0;
+}
+
+int zx_ui_pointer_down(int x, int y, const char *type) {
+  return pointer_press(x, y, type, 1);
+}
+
+void zx_ui_press(int x, int y, const char *type) {
+  if (pointer_press(x, y, type, 0)) {
+    return;
+  }
+  unsigned long updates = zx_ui_update_count();
+  zx_ui_click(x, y);
+  if (zx_ui_update_count() == updates) {
+    zx_ui_update();
+  }
 }
 
 void zx_ui_pointer_move(int x, int y) {

@@ -736,7 +736,8 @@ static void resource_import(Function *f, Node *n) {
     return;
   }
   int text = !strcmp(extension, ".txt"), css = !strcmp(extension, ".css"),
-      image = !strcmp(extension, ".png") || !strcmp(extension, ".webp");
+      image = !strcmp(extension, ".png") || !strcmp(extension, ".webp") ||
+              !strcmp(extension, ".avif");
   if (!text && !css && !image) {
     return;
   }
@@ -776,10 +777,12 @@ static void resource_import(Function *f, Node *n) {
     ZxProgram *p = &f->frontend->runtime->program;
     uint32_t index = p->resource_count++;
     p->resources = resize(p->resources, p->resource_count, sizeof *p->resources);
-    p->resources[index] = (ZxResource){
-        .mime = strdup(!strcmp(extension, ".png") ? "image/png" : "image/webp"),
-        .bytes = bytes,
-        .length = size};
+    p->resources[index] =
+        (ZxResource){.mime = strdup(!strcmp(extension, ".png")    ? "image/png"
+                                    : !strcmp(extension, ".webp") ? "image/webp"
+                                                                  : "image/avif"),
+                     .bytes = bytes,
+                     .length = size};
     asset->index = index;
     value = TEMP(f, RESOURCE, index);
   } else {

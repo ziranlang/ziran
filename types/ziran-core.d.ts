@@ -103,6 +103,10 @@ declare module "*.webp" {
   const image: import("ziran").Resource;
   export default image;
 }
+declare module "*.avif" {
+  const image: import("ziran").Resource;
+  export default image;
+}
 declare namespace JSX {
   interface Element {
     readonly __ziranElement: unique symbol;

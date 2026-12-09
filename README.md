@@ -23,7 +23,7 @@ the exact boundaries.
 
 The optional [icons module](modules/icons/README.md) contains all 62 Kryon UI
 icons. Profile pictures belong to the separate Entity app in `apps/waozi/entity`.
-PNG/WebP imports are binary ZX resources, carried through module linking and
+PNG, WebP and AVIF imports are binary ZX resources, carried through module linking and
 native builds. Native UI programs that use images link the
 separate PNG/WebP renderer; the execution core has no image or Cairo dependency.
 

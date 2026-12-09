@@ -11,7 +11,10 @@ export function imagePainter(
   const painted = new WeakMap<HTMLCanvasElement, string>();
   function imported(index: number): HTMLImageElement {
     const resource = Number.isInteger(index) && program.resources?.[index];
-    if (!resource || !["image/png", "image/webp"].includes(resource.mime)) {
+    if (
+      !resource ||
+      !["image/png", "image/webp", "image/avif"].includes(resource.mime)
+    ) {
       throw Error("img src must be an imported PNG or WebP resource");
     }
     let image = images.get(index);

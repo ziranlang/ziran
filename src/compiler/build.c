@@ -144,8 +144,8 @@ void driver_native(Driver *d, const char *output) {
     if (images) {
       driver_argument(d, driver_path(d, d->root, "src/platform/x11/images.c"));
       driver_argument(d, driver_path(d, d->root, "src/platform/x11/image_mask.c"));
-      static const char *const codecs[] = {"libpng", "libwebp", "xrender",
-                                           "gdk-pixbuf-2.0", NULL};
+      static const char *const codecs[] = {"libpng",  "libwebp",        "libavif",
+                                           "xrender", "gdk-pixbuf-2.0", NULL};
       packages(d, codecs);
     }
     static const char *const libraries[] = {"-lX11", "-lfontconfig", "-lsqlite3", NULL};

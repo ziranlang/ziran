@@ -118,6 +118,10 @@ Natives use the `ZxNative` signature and the `zx_check_*` argument helpers in
 `ZxClass` finalizer and a methods object, called as `value.method(...)` from
 TypeScript. Top-level `sources` are compiled for Linux, Android and web.
 The `native`, `android` and `web` sections can add target-specific C sources.
+Native modules can name C dependencies under `dependencies`. The compiler
+links their registered sources first and adds the module directories to the
+search path for quoted C includes. A published package also pins its dependencies
+in `zx-package.json` and declares its headers in `hosts.include`.
 The browser build needs Emscripten (`emcc`, or the executable set in `EMCC`)
 when the linked program references native functions. It links the selected
 providers and the C value engine into one WebAssembly module per application.

@@ -256,8 +256,14 @@ def native_referenced_files(root, descriptor_path):
     register = descriptor.get("register") if isinstance(descriptor, dict) else None
     if not isinstance(register, str) or not SYMBOL_RE.fullmatch(register):
         raise PackageError("invalid native register function: %s" % descriptor_path)
-    if set(descriptor) - {"register", "services", "lua", "sources", "native", "android", "web"}:
+    if set(descriptor) - {"register", "services", "lua", "sources", "native", "android", "web", "dependencies"}:
         raise PackageError("unknown keys in native descriptor: %s" % descriptor_path)
+    dependencies = descriptor.get("dependencies", [])
+    if not isinstance(dependencies, list) or any(
+        not isinstance(name, str) or not re.fullmatch(r"[a-z][a-z0-9-]{0,62}", name)
+        for name in dependencies
+    ) or len(set(dependencies)) != len(dependencies):
+        raise PackageError("invalid dependencies in native descriptor: %s" % descriptor_path)
 
     files = [descriptor_path]
     if "sources" in descriptor:

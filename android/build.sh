@@ -97,6 +97,9 @@ case "$MAGIC" in
         while IFS= read -r source; do
             set -- "$@" "$source"
         done <"$BUILD/services.sources"
+        while IFS= read -r directory; do
+            set -- "$@" -iquote "$directory"
+        done <"$BUILD/services.includes"
         ACTIVITY=com.ziran.app.ZxActivity
         MANIFEST=${ZIRAN_ANDROID_MANIFEST:-android/ZxManifest.xml}
         # A love game runs on its own NativeActivity host with a GLES surface.

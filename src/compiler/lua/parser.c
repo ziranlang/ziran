@@ -159,6 +159,20 @@ static LuaNode *resolve(Parser *p, const char *text, size_t start) {
   n->text = text;
   n->length = strlen(text);
   p->function->uses_globals = 1;
+  LuaModule *m = p->result;
+  for (size_t i = 0; i < m->global_count; i++) {
+    if (!strcmp(m->globals[i], text)) {
+      return n;
+    }
+  }
+  if (m->global_count == m->global_capacity) {
+    m->global_capacity = m->global_capacity ? m->global_capacity * 2 : 16;
+    m->globals = realloc(m->globals, m->global_capacity * sizeof *m->globals);
+    if (!m->globals) {
+      zx_error("out of memory");
+    }
+  }
+  m->globals[m->global_count++] = text;
   return n;
 }
 
@@ -241,8 +255,9 @@ static SourceModule *require_module(Parser *p, const char *text, size_t start) {
       }
     }
   }
+  (void)start;
   if (!found) {
-    source_error(p->lex.source, start, "module '%s' not found", text);
+    return NULL;
   }
   SourceModule *module = frontend_load_path(p->frontend, found, 1);
   LuaRequire *r = alloc(p, sizeof *r);
@@ -380,8 +395,10 @@ static LuaNode *suffixed_expression(Parser *p) {
       n->list = call_arguments(p);
       if (e->kind == LUA_GLOBAL && !strcmp(e->text, "require") && n->list &&
           n->list->kind == LUA_STRING && !n->list->next) {
-        n->kind = LUA_REQUIRE;
         n->module = require_module(p, n->list->text, n->list->start);
+        if (n->module) {
+          n->kind = LUA_REQUIRE;
+        }
       }
       e = n;
       break;
@@ -846,6 +863,16 @@ LuaModule *lua_parse(Frontend *f, SourceModule *m) {
   chunk->name = "main chunk";
   p.function = chunk;
   p.result->chunk = chunk;
+  if (f->modules == m && !m->next) {
+    const char *slash = strrchr(m->path, '/');
+    size_t dir = slash ? (size_t)(slash - m->path) + 1 : 0;
+    char *conf = alloc(&p, dir + 9);
+    memcpy(conf, m->path, dir);
+    strcpy(conf + dir, "conf.lua");
+    if (strcmp(conf, m->path) && existing_file(&p, conf)) {
+      frontend_load_path(f, conf, 1);
+    }
+  }
   lua_lex_start(&p.lex, &m->source);
   BlockScope scope;
   open_scope(&p, &scope);

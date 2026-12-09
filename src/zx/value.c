@@ -957,6 +957,23 @@ ZxValue zx_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
   return result;
 }
 
+static ZxValue call_closure(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
+  ZxFunction *f = &r->program.functions[fn.heap->function];
+  if (f->native) {
+    return f->native(r, fn, args, n);
+  }
+#ifndef ZIRAN_NATIVE
+  return zx_interpret(r, fn, args, n);
+#else
+  /* Installed applications load as portable images. A parent compiled ahead
+     of time still interprets such a child; its own functions stay compiled. */
+  if (r->interpreted) {
+    return zx_interpret(r, fn, args, n);
+  }
+  zx_error("missing compiled function");
+#endif
+}
+
 ZxValue zx_call_values(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
   if (fn.type != ZX_FUNCTION) {
     zx_error("value is not callable");
@@ -988,20 +1005,30 @@ ZxValue zx_call_values(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) 
   if (fn.heap->builtin == ZX_HEAP_NATIVE) {
     return zx_native_call(r, fn, args, n);
   }
-  ZxFunction *f = &r->program.functions[fn.heap->function];
-  if (f->native) {
-    return f->native(r, fn, args, n);
+  /* A Lua `return f(...)` returns a tail-call request; following requests
+     here keeps the C stack flat however long the chain is. */
+  ZxValue request = zx_void();
+  ZxRoots roots = {r->roots, &request, 1};
+  for (;;) {
+    ZxValue result = call_closure(r, fn, args, n);
+    if (result.type != ZX_ARRAY || result.heap->builtin != ZX_HEAP_TAIL) {
+      r->roots = request.type == ZX_VOID ? r->roots : roots.parent;
+      return result;
+    }
+    if (request.type == ZX_VOID) {
+      r->roots = &roots;
+    }
+    request = result;
+    fn = request.heap->items[0];
+    args = request.heap->items + 1;
+    n = request.heap->length - 1;
+    if (fn.type != ZX_FUNCTION || fn.heap->builtin != ZX_HEAP_CLOSURE ||
+        r->program.functions[fn.heap->function].result != ZX_RESULT_LUA) {
+      ZxValue value = zx_lua_call(r, ZX_LUA_KEEP, fn, args, n);
+      r->roots = roots.parent;
+      return value;
+    }
   }
-#ifndef ZIRAN_NATIVE
-  return zx_interpret(r, fn, args, n);
-#else
-  /* Installed applications load as portable images. A parent compiled ahead
-     of time still interprets such a child; its own functions stay compiled. */
-  if (r->interpreted) {
-    return zx_interpret(r, fn, args, n);
-  }
-  zx_error("missing compiled function");
-#endif
 }
 
 static long integer(ZxValue v) {
@@ -1120,14 +1147,15 @@ static void mark(ZxValue v) {
     return;
   }
   v.heap->mark = 1;
-  for (size_t i = 0; i < v.heap->length && v.type != ZX_STRING; i++) {
-    mark(v.heap->items[i]);
-    if (v.type != ZX_USERDATA && v.type != ZX_TABLE && v.heap->keys) {
-      mark(v.heap->keys[i]);
-    }
-  }
   if (v.type == ZX_TABLE) {
     zx_table_mark(v.heap, mark);
+    return;
+  }
+  for (size_t i = 0; i < v.heap->length && v.type != ZX_STRING; i++) {
+    mark(v.heap->items[i]);
+    if (v.type != ZX_USERDATA && v.heap->keys) {
+      mark(v.heap->keys[i]);
+    }
   }
 }
 
@@ -1165,6 +1193,7 @@ void zx_collect(ZxRuntime *r) {
       mark(roots->values[i]);
     }
   }
+  zx_table_clear_weak();
   ZxHeap **p = &r->heap;
   while (*p) {
     ZxHeap *h = *p;

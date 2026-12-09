@@ -104,4 +104,9 @@ ZX_INSTRUCTION(LUA_CONCAT, 45, -1, {
 ZX_INSTRUCTION(LUA_FOR_NUMBER, 46, 3, R(a[0]) = zx_lua_for_number(r, R(a[1]), a[2]);)
 ZX_INSTRUCTION(LUA_STRING, 47, 2, R(a[0]) = zx_lua_literal(r, a[1], S(a[1]));)
 ZX_INSTRUCTION(LINE, 48, 1, frame.line = a[0];)
+ZX_INSTRUCTION(LUA_TAILCALL, 49, -1, {
+  size_t n = count - 3;
+  ZX_VALUES(values, R, 3, 1);
+  R(a[0]) = zx_lua_tail(r, a[1], R(a[2]), values, n);
+})
 ZX_INSTRUCTION(VALUE_SERVICE, 64, 2, R(a[0]) = zx_value_service(r, S(a[1]));)

@@ -294,6 +294,8 @@ ZxValue zx_lua_compare(ZxRuntime *, unsigned op, ZxValue a, ZxValue b);
 ZxValue zx_lua_concat(ZxRuntime *, const ZxValue *values, size_t count);
 ZxValue zx_lua_call(ZxRuntime *, unsigned flags, ZxValue fn, const ZxValue *args,
                     size_t count);
+ZxValue zx_lua_tail(ZxRuntime *, unsigned flags, ZxValue fn, const ZxValue *args,
+                    size_t count);
 ZxValue zx_lua_method(ZxRuntime *, unsigned flags, ZxValue object, ZxValue name,
                       const ZxValue *args, size_t count);
 ZxValue zx_lua_table(ZxRuntime *, unsigned flags, uint32_t array, const ZxValue *values,

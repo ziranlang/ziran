@@ -12,5 +12,5 @@ enum { ZX_LUA_EQ, ZX_LUA_NE, ZX_LUA_LT, ZX_LUA_LE, ZX_LUA_GT, ZX_LUA_GE };
 enum { ZX_LUA_KEEP = 1, ZX_LUA_EXPAND = 2 };
 
 /* ZxHeap.builtin marks for Lua values stored in core heap types. */
-enum { ZX_HEAP_PACK = 1, ZX_HEAP_BYTES = 1 };
+enum { ZX_HEAP_PACK = 1, ZX_HEAP_BYTES = 1, ZX_HEAP_TAIL = 2 };
 #endif

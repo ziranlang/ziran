@@ -261,10 +261,18 @@ static ZxValue lua_unpack(ZxRuntime *r, ZxValue self, const ZxValue *args, size_
   return pack;
 }
 
+/* The frame current when pcall or xpcall called a C function directly. An
+   error raised there at level 1 belongs to that C function, so it carries no
+   Lua position, as in Lua. */
+static ZxFrame *native_call_frame;
+
 static ZxValue lua_error(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
   (void)self;
   ZxValue message = lua_argument(args, n, 0);
   long long level = lua_optional_integer(args, n, 1, 1, "error");
+  if (level == 1 && native_call_frame && r->frame == native_call_frame) {
+    level = 0;
+  }
   if (message.type == ZX_STRING && level > 0) {
     char where[512];
     size_t length = zx_location(r, (unsigned)(level - 1), where, sizeof where);
@@ -315,7 +323,11 @@ static ZxValue lua_pcall(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t
     lua_argument_error(0, "pcall", "value expected");
   }
   ZxValue result;
+  ZxFrame *previous = native_call_frame;
+  native_call_frame =
+      args[0].type == ZX_FUNCTION && args[0].heap->builtin != -1 ? r->frame : NULL;
   int ok = zx_protected_call(r, args[0], args + 1, n - 1, &result);
+  native_call_frame = previous;
   return protected_result(r, ok, result);
 }
 
@@ -354,16 +366,28 @@ static ZxValue lua_require(ZxRuntime *r, ZxValue self, const ZxValue *args, size
   (void)self;
   size_t length;
   char *name = lua_check_bytes(r, args, n, 0, &length, "require");
-  ZxValue loaded =
-      zx_lua_index(r, zx_lua_index(r, zx_lua_globals(r), lua_text(r, "package")),
-                   lua_text(r, "loaded"));
-  ZxValue module = zx_lua_index(r, loaded, zx_lua_string(r, name, length));
-  if (lua_is_nil(module)) {
-    zx_error("module '%s' not found: require a literal module name so it is compiled "
-             "into the program",
+  ZxValue package = zx_lua_index(r, zx_lua_globals(r), lua_text(r, "package"));
+  ZxValue loaded = zx_lua_index(r, package, lua_text(r, "loaded"));
+  ZxValue key = zx_lua_string(r, name, length);
+  ZxValue module = zx_lua_index(r, loaded, key);
+  if (!lua_is_nil(module)) {
+    free(name);
+    return module;
+  }
+  ZxValue loader =
+      zx_lua_index(r, zx_lua_index(r, package, lua_text(r, "preload")), key);
+  if (loader.type != ZX_FUNCTION) {
+    zx_error("module '%s' not found: no package.preload entry and no file "
+             "compiled into the program",
              name);
   }
   free(name);
+  module = zx_lua_first(zx_lua_call(r, ZX_LUA_KEEP, loader, &key, 1));
+  ZxValue existing = zx_lua_index(r, loaded, key);
+  if (lua_is_nil(module)) {
+    module = lua_is_nil(existing) ? zx_boolean(1) : existing;
+  }
+  zx_lua_set_index(r, loaded, key, module);
   return module;
 }
 

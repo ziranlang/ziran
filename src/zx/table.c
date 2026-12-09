@@ -53,15 +53,93 @@ void zx_table_release(ZxHeap *heap) {
   }
 }
 
+/* Tables whose metatable has __mode "k" or "v" hold their keys or values
+   weakly, as in Lua 5.1. Collectable entries not reached otherwise are
+   cleared after marking; strings, numbers and booleans are never cleared. */
+static ZxHeap **weak_tables;
+static size_t weak_count, weak_capacity;
+
+static int weak_mode(ZxTable *t, char which) {
+  if (t->metatable.type != ZX_TABLE) {
+    return 0;
+  }
+  ZxTable *meta = t->metatable.heap->data;
+  static const uint16_t name[] = {'_', '_', 'm', 'o', 'd', 'e'};
+  for (size_t i = 0; i < meta->capacity; i++) {
+    ZxValue key = meta->nodes[i].key, value = meta->nodes[i].value;
+    if (key.type == ZX_STRING && key.heap->length == 6 &&
+        !memcmp(key.heap->text, name, sizeof name) && value.type == ZX_STRING) {
+      for (size_t k = 0; k < value.heap->length; k++) {
+        if (value.heap->text[k] == (uint16_t)which) {
+          return 1;
+        }
+      }
+    }
+  }
+  return 0;
+}
+
+static int collectable(ZxValue value) {
+  return value.heap && value.type != ZX_STRING;
+}
+
 void zx_table_mark(ZxHeap *heap, void (*mark)(ZxValue)) {
   ZxTable *t = heap->data;
   mark(t->metatable);
-  for (size_t i = 0; i < t->capacity; i++) {
-    if (t->nodes[i].key.type != ZX_VOID) {
-      mark(t->nodes[i].key);
-      mark(t->nodes[i].value);
+  int weak_keys = weak_mode(t, 'k'), weak_values = weak_mode(t, 'v');
+  if (weak_keys || weak_values) {
+    if (weak_count == weak_capacity) {
+      weak_capacity = weak_capacity ? weak_capacity * 2 : 16;
+      weak_tables = realloc(weak_tables, weak_capacity * sizeof *weak_tables);
+      if (!weak_tables) {
+        zx_error("out of memory");
+      }
+    }
+    weak_tables[weak_count++] = heap;
+  }
+  for (size_t i = 0; i < heap->length; i++) {
+    if (!weak_values || !collectable(heap->items[i])) {
+      mark(heap->items[i]);
     }
   }
+  for (size_t i = 0; i < t->capacity; i++) {
+    ZxTableNode *node = &t->nodes[i];
+    if (node->key.type == ZX_VOID) {
+      continue;
+    }
+    if (!weak_keys || !collectable(node->key)) {
+      mark(node->key);
+    }
+    if (!weak_values || !collectable(node->value)) {
+      mark(node->value);
+    }
+  }
+}
+
+void zx_table_clear_weak(void) {
+  for (size_t w = 0; w < weak_count; w++) {
+    ZxHeap *heap = weak_tables[w];
+    ZxTable *t = heap->data;
+    for (size_t i = 0; i < heap->length; i++) {
+      if (collectable(heap->items[i]) && !heap->items[i].heap->mark) {
+        heap->items[i] = zx_void();
+      }
+    }
+    for (size_t i = 0; i < t->capacity; i++) {
+      ZxTableNode *node = &t->nodes[i];
+      if (node->key.type == ZX_VOID) {
+        continue;
+      }
+      if ((collectable(node->key) && !node->key.heap->mark) ||
+          (collectable(node->value) && !node->value.heap->mark)) {
+        node->value = zx_void();
+        if (collectable(node->key) && !node->key.heap->mark) {
+          node->key = (ZxValue){ZX_CELL, 0, NULL};
+        }
+      }
+    }
+  }
+  weak_count = 0;
 }
 
 static int array_index(ZxValue key, size_t *index) {

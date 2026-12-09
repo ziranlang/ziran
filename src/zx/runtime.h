@@ -47,6 +47,9 @@ typedef struct {
   ZxValue value;
 } ZxResource;
 
+typedef int (*ZxImageSource)(void *, int, const unsigned char **, size_t *,
+                             const char **);
+
 struct ZxHeap {
   ZxHeap *next;
   int type, mark;
@@ -126,6 +129,9 @@ struct ZxRuntime {
   void (*close_services)(ZxRuntime *);
   void *service_host;
   void *apps_host;
+  ZxImageSource image_source;
+  void (*image_result)(void *, int, int);
+  void *image_host;
   int interpreted;
 };
 

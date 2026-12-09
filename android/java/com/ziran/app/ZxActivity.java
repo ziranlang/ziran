@@ -32,6 +32,7 @@ import android.view.accessibility.AccessibilityNodeProvider;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import java.util.Arrays;
 
 /** Android drawing and native text editing for checked ZX applications. */
 public final class ZxActivity extends ResultActivity {
@@ -261,30 +262,56 @@ public final class ZxActivity extends ResultActivity {
         canvas.restoreToCount(saved);
     }
 
-    public void registerImage(int id, byte[] bytes) {
+    public boolean registerImage(int id, byte[] bytes) {
+        try {
+            return decodeImage(id, bytes);
+        } catch (OutOfMemoryError error) {
+            if (id < 0)
+                return false;
+            throw error;
+        } finally {
+            if (id < 0)
+                Arrays.fill(bytes, (byte) 0);
+        }
+    }
+
+    private boolean decodeImage(int id, byte[] bytes) {
         if (images.get(id) != null)
-            return;
+            return true;
         BitmapFactory.Options bounds = new BitmapFactory.Options();
         bounds.inJustDecodeBounds = true;
         BitmapFactory.decodeByteArray(bytes, 0, bytes.length, bounds);
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0 || bounds.outWidth > 16384
             || bounds.outHeight > 16384
-            || (long) bounds.outWidth * bounds.outHeight > 16777216)
+            || (long) bounds.outWidth * bounds.outHeight > 16777216) {
+            if (id < 0)
+                return false;
             throw new IllegalArgumentException(
                 "invalid image or decoded size exceeds 64 MiB");
+        }
         BitmapFactory.Options options = new BitmapFactory.Options();
         options.inScaled = false;
         options.inPreferredConfig = Bitmap.Config.ARGB_8888;
         Bitmap image = BitmapFactory.decodeByteArray(bytes, 0, bytes.length, options);
-        if (image == null)
+        if (image == null) {
+            if (id < 0)
+                return false;
             throw new IllegalArgumentException("cannot decode image resource");
+        }
         images.put(id, image);
+        return true;
+    }
+    public void dropImage(int id) {
+        images.remove(id);
     }
     public void drawImage(Canvas canvas, int id, int sx, int sy, int sw, int sh, int x,
         int y, int w, int h, int tinted, int color, int radius) {
         Bitmap image = images.get(id);
-        if (image == null)
+        if (image == null) {
+            if (id < 0)
+                return;
             throw new IllegalArgumentException("image resource is not registered");
+        }
         if (sw == 0)
             sw = image.getWidth();
         if (sh == 0)
@@ -294,6 +321,17 @@ public final class ZxActivity extends ResultActivity {
             throw new IllegalArgumentException("source rectangle exceeds image");
         if (w <= 0 || h <= 0)
             return;
+        if (id < 0) {
+            if ((long) w * sh > (long) h * sw) {
+                int width = Math.max(1, (int) ((long) h * sw / sh));
+                x += (w - width) / 2;
+                w = width;
+            } else {
+                int height = Math.max(1, (int) ((long) w * sh / sw));
+                y += (h - height) / 2;
+                h = height;
+            }
+        }
         PorterDuffColorFilter filter = null;
         if (tinted != 0) {
             filter = imageColors.get(color);

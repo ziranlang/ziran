@@ -12,6 +12,8 @@ import type { RemoteWrite } from "../../../modules/sync/inbox";
 import { byteLength, decodeUtf8 } from "../../../modules/text/utf8";
 import { dayOrdinal } from "../../../modules/time/calendar";
 import { parseRfc3339 } from "../../../modules/time/rfc3339";
+import { resolvePhotoDownload } from "./attachments";
+import type { PhotoDownload, PhotoRecords } from "./attachments";
 
 export const photoCollection = "private.entity.v1.photos";
 export const mediaCollection = "private.inbe.v1.media";
@@ -128,6 +130,12 @@ export function photoAvailable(
 
 export function bindPhotoReader(account: string, secret: number[]) {
   let key = entityRecordKey(secret, "photos");
+  let downloadSecret: number[] = [];
+  if (key !== undefined) {
+    for (let i = 0; i < secret.length; i++) {
+      downloadSecret.push(secret[i]);
+    }
+  }
   function release() {
     if (key !== undefined) {
       for (let i = 0; i < key.length; i++) {
@@ -135,6 +143,17 @@ export function bindPhotoReader(account: string, secret: number[]) {
       }
     }
     key = undefined;
+    for (let i = 0; i < downloadSecret.length; i++) {
+      downloadSecret[i] = 0;
+    }
+    downloadSecret = [];
+  }
+  function download(
+    destination: string,
+    preview: boolean,
+    records: PhotoRecords
+  ): PhotoDownload | undefined {
+    return resolvePhotoDownload(destination, preview, records, downloadSecret);
   }
   function open(value: Record<string, unknown>): RemoteWrite | undefined {
     if (
@@ -212,5 +231,5 @@ export function bindPhotoReader(account: string, secret: number[]) {
     row.document = text;
     return row;
   }
-  return { open, release };
+  return { open, download, release };
 }

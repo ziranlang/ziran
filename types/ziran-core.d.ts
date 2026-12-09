@@ -14,6 +14,7 @@ declare module "ziran" {
   export function localTime(seconds:number): {year:number; month:number; day:number; hour:number; minute:number; second:number; offset:number};
   export function randomId(): string;
   export interface Resource {readonly __ziranResource:number; readonly mime:string}
+  export interface ImageHandle {readonly __ziranImage:number; readonly mime:string}
 }
 declare module "ziran/host" {
   /** Bind an optional host service. The name must be a string literal. */

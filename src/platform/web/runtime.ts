@@ -15,6 +15,7 @@ export class Runtime {
   resources: any[] = [];
   root: any;
   callService?: (name: string, request: string) => string | undefined;
+  image?: (id: number) => ImageBitmap | undefined;
   viewport?: () => { width: number; height: number };
   bounds?: (
     id: string
@@ -36,6 +37,7 @@ export class Runtime {
       readData?: Runtime["readData"];
       writeData?: Runtime["writeData"];
       callService?: Runtime["callService"];
+      image?: Runtime["image"];
     } = {}
   ) {
     this.program = program;
@@ -51,6 +53,7 @@ export class Runtime {
       }
     }
     this.callService = host.callService;
+    this.image = host.image;
     this.globals = program.modules.map((m) => Array(m.slots));
     this.depth = 0;
     this.write = host.write ?? ((text) => console.log(text));
@@ -928,7 +931,7 @@ export function mount(runtime, container = document.body) {
     }
     syncFrames(wantedFrames);
   };
-  const paintImage = imagePainter(runtime.program, refresh);
+  const paintImage = imagePainter(runtime.program, refresh, runtime.image);
   const patchChildren = (parent, children) => {
     const previous = Array.from(parent.childNodes) as Node[],
       used = new Set<Node>();

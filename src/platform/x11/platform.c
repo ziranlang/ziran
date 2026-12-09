@@ -38,6 +38,7 @@ void x11_svg_host(void (*draw)(Display *, Drawable, const AppImage *, int, int,
 
 static void (*draw_image)(Display *, Drawable, const AppImage *, const AppClip *);
 static void (*close_images)(Display *);
+static void (*prune_images)(Display *, const App *);
 static X11AppearanceDraw draw_appearance;
 static void *appearance_state;
 
@@ -48,8 +49,9 @@ void x11_appearance_host(X11AppearanceDraw draw, void *state) {
 
 void x11_image_host(void (*draw)(Display *, Drawable, const AppImage *,
                                  const AppClip *),
-                    void (*close)(Display *)) {
+                    void (*prune)(Display *, const App *), void (*close)(Display *)) {
   draw_image = draw;
+  prune_images = prune;
   close_images = close;
 }
 
@@ -672,6 +674,9 @@ void x11_appearance_changed(void) {
 }
 
 void platform_redraw(const App *a) {
+  if (prune_images) {
+    prune_images(x11.d, a);
+  }
   int changed = x11_frame_begin(&x11.frame, a);
   if (!changed) {
     x11_frame_present(&x11.frame, x11.d, x11.win, x11.gc, 0);

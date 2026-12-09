@@ -470,7 +470,20 @@ export function diaryDay(
 // each row naming a valid Diary file and a string name, and whose text is a
 // string; the text's decoded bytes come back as text. undefined when any
 // check fails or the text bytes are not valid UTF-8.
-export function diaryEntryText(document: string, day: number): string | undefined {
+export interface DiaryPhotoReference {
+  destination: string;
+  name: string;
+}
+
+export interface DiaryDayEntry {
+  text: string;
+  photos: DiaryPhotoReference[];
+}
+
+export function diaryDayEntry(
+  document: string,
+  day: number
+): DiaryDayEntry | undefined {
   if (day !== Math.floor(day) || day < 10101 || day > 99991231) {
     return undefined;
   }
@@ -503,6 +516,7 @@ export function diaryEntryText(document: string, day: number): string | undefine
   if (count < 0) {
     return undefined;
   }
+  const references: DiaryPhotoReference[] = [];
   for (let index = 0; index < count; index++) {
     const row = elementAt(bytes, photos, index);
     const file = readStringBytes(bytes, fieldAt(bytes, row, FILE_FIELD), bytes.length);
@@ -513,10 +527,58 @@ export function diaryEntryText(document: string, day: number): string | undefine
     if (label < 0 || bytes[label] !== 34) {
       return undefined;
     }
+    const labelBytes = readStringBytes(bytes, label, bytes.length);
+    const name = labelBytes === undefined ? undefined : decodeUtf8(labelBytes);
+    const destination = decodeUtf8(file);
+    if (name !== undefined && destination !== undefined) {
+      references.push({ destination: "diary:" + destination, name });
+    }
   }
   const text = readStringBytes(bytes, textAt, bytes.length);
   if (text === undefined) {
     return undefined;
   }
-  return decodeUtf8(text);
+  const content = decodeUtf8(text);
+  return content === undefined ? undefined : { text: content, photos: references };
+}
+
+export function diaryEntryText(document: string, day: number): string | undefined {
+  const entry = diaryDayEntry(document, day);
+  return entry === undefined ? undefined : entry.text;
+}
+
+export function diaryPhotoReferences(
+  content: string,
+  saved: DiaryPhotoReference[]
+): DiaryPhotoReference[] {
+  const bytes = encodeUtf8(content);
+  const references: DiaryPhotoReference[] = [];
+  const seen: Record<string, boolean> = {};
+  for (let i = 0; i < bytes.length; i++) {
+    if (bytes[i] !== 33 || bytes[i + 1] !== 91) {
+      continue;
+    }
+    const embed = embedAt(bytes, i);
+    if (!embed.valid) {
+      continue;
+    }
+    const target = decodeUtf8(sliceBytes(bytes, embed.targetStart, embed.targetEnd));
+    const name = decodeUtf8(sliceBytes(bytes, embed.altStart, embed.altEnd));
+    if (target !== undefined && name !== undefined) {
+      const destination = embed.library ? target : "diary:" + target;
+      if (!seen[destination]) {
+        seen[destination] = true;
+        references.push({ destination, name });
+      }
+    }
+    i = embed.end - 1;
+  }
+  for (let i = 0; i < saved.length; i++) {
+    const photo = saved[i];
+    if (!seen[photo.destination]) {
+      seen[photo.destination] = true;
+      references.push(photo);
+    }
+  }
+  return references;
 }

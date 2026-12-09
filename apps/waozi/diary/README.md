@@ -1,12 +1,13 @@
 # Diary
 
 The original Diary component of Breeze stores version 1 day records. This
-directory contains the record reader, writer, photo metadata reader and day
+directory contains the record reader, writer, photo reader and day
 editor. The record reader takes decrypted records for one account and returns
 the days that contain authored text or a valid photo. Standalone Habits supplies
 the selected account, signed Mesh transport and pending-write storage. The day
-editor opens and edits the original Markdown. Showing account photo files in
-the editor remains open.
+editor opens and edits the original Markdown. Select an original attachment in
+the editor to view its verified photo. The image is released when the dialog
+closes or the active account changes.
 
 ## Attribution
 
@@ -34,7 +35,9 @@ unchanged; released versions keep reading the same records.
   is `{"hash":"<64 hex>","count":<chunks>,"size":<bytes>}`.
 - A media entry is `{"hash":"<64 hex>","size":<bytes>}`, optionally with
   `"blob"` and `"key"` (a sealed copy's SHA-256 and its key) or `"photo"`.
-  Entries with `"count"` are day documents, never media.
+  Pre-copy photo records also used `"count"` with the same original hex chunks.
+  The `.json` suffix distinguishes the day file. When an Entity photo owns the
+  media hash, its availability or tombstone controls the attachment.
 - A day document is `{"version":1,"date":"YYYY-MM-DD","text":"...",
   "photos":[{"file":"...","name":"..."}]}`. The text is the entry, in
   Markdown, and the only source of truth; `photos` lists the Diary files
@@ -85,6 +88,8 @@ export function diaryEntryText(document: string, day: number): string | undefine
   hash rules from `diary_markdown.zi` and `media_store.zi`.
 - `changes.ts` - day modifications and content-addressed chunk generation.
 - `library.ts` - account photo metadata and deletion precedence.
+- `attachments.ts` - download and replica plans for original photo records.
+- `photo.ts` - scoped download, verification and display lifecycle.
 - `view.tsx` - the day editor used by Habits.
 
 Checks: `tsc -p apps/waozi/diary/tsconfig.json` and

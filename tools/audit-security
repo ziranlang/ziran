@@ -12,7 +12,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parent.parent
 SECURITY_MODULES = (
-    "app", "argon2id", "crypto", "ed25519", "http", "mesh", "mldsa44", "namespace",
+    "app", "argon2id", "crypto", "ed25519", "graphics", "http", "mesh", "mldsa44", "namespace",
     "oqs", "storage", "sync", "tasks",
 )
 SOURCE_EXTENSIONS = {".c", ".h", ".java", ".js", ".mjs", ".py", ".sh", ".ts", ".tsx"}

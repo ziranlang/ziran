@@ -2,6 +2,7 @@
 #include "image_mask.h"
 #include <X11/Xutil.h>
 #include <X11/extensions/Xrender.h>
+#include <gdk-pixbuf/gdk-pixbuf.h>
 #include <png.h>
 #include <webp/decode.h>
 #include <stdint.h>
@@ -15,16 +16,18 @@ typedef struct Image {
   const unsigned char *bytes;
   Picture picture;
   Pixmap pixmap;
-  int w, h;
+  int w, h, resource;
   struct Image *next;
 } Image;
 
 static Image *images;
+static Image *dynamic_image;
 static Picture destination;
 static Drawable destination_drawable;
+static void prune(Display *, const App *);
 
 void x11_images_prepare(void) {
-  x11_image_host(x11_image_draw, x11_images_close);
+  x11_image_host(x11_image_draw, prune, x11_images_close);
 }
 
 static _Noreturn void fail(const char *message) {
@@ -32,70 +35,155 @@ static _Noreturn void fail(const char *message) {
   exit(1);
 }
 
-static void dimensions(unsigned w, unsigned h) {
-  if (!w || !h || w > 16384 || h > 16384 || (uint64_t)w * h > 16777216) {
-    fail("image dimensions exceed the 64 MiB decoded image limit");
+static int dimensions(unsigned w, unsigned h) {
+  return w && h && w <= 16384 && h <= 16384 && (uint64_t)w * h <= 16777216;
+}
+
+static void sized(GdkPixbufLoader *loader, int w, int h, void *data) {
+  if (!dimensions((unsigned)w, (unsigned)h)) {
+    *(int *)data = 0;
+    gdk_pixbuf_loader_set_size(loader, 1, 1);
   }
 }
 
-static Image *load(Display *d, Window win, const AppImage *source) {
-  for (Image *image = images; image; image = image->next) {
-    if (image->bytes == source->bytes) {
-      return image;
+static unsigned char *load_gdk(const AppImage *source, int *w, int *h) {
+  GdkPixbufLoader *loader = gdk_pixbuf_loader_new_with_mime_type(source->mime, NULL);
+  if (!loader) {
+    return NULL;
+  }
+  int bounded = 1;
+  g_signal_connect(loader, "size-prepared", G_CALLBACK(sized), &bounded);
+  int read = gdk_pixbuf_loader_write(loader, source->bytes, source->length, NULL);
+  int closed = gdk_pixbuf_loader_close(loader, NULL);
+  GdkPixbuf *pixels = gdk_pixbuf_loader_get_pixbuf(loader);
+  unsigned char *rgba = NULL;
+  if (read && closed && bounded && pixels) {
+    *w = gdk_pixbuf_get_width(pixels);
+    *h = gdk_pixbuf_get_height(pixels);
+    int channels = gdk_pixbuf_get_n_channels(pixels);
+    if (dimensions((unsigned)*w, (unsigned)*h) && (channels == 3 || channels == 4)) {
+      rgba = malloc((size_t)*w * *h * 4);
+      if (rgba) {
+        int stride = gdk_pixbuf_get_rowstride(pixels);
+        const unsigned char *bytes = gdk_pixbuf_read_pixels(pixels);
+        for (int y = 0; y < *h; y++) {
+          for (int x = 0; x < *w; x++) {
+            const unsigned char *pixel = bytes + (size_t)y * stride + x * channels;
+            unsigned char *dst = rgba + ((size_t)y * *w + x) * 4;
+            memcpy(dst, pixel, 3);
+            dst[3] = channels == 4 ? pixel[3] : 255;
+          }
+        }
+      }
     }
   }
-  unsigned char *rgba;
-  int w, h;
+  g_object_unref(loader);
+  return rgba;
+}
+
+static unsigned char *decode(const AppImage *source, int *w, int *h) {
   if (!strcmp(source->mime, "image/png")) {
     png_image png = {.version = PNG_IMAGE_VERSION};
     if (!png_image_begin_read_from_memory(&png, source->bytes, source->length)) {
-      fail("invalid PNG resource");
+      return NULL;
     }
-    dimensions(png.width, png.height);
     png.format = PNG_FORMAT_RGBA;
-    rgba = malloc(PNG_IMAGE_SIZE(png));
-    if (!rgba) {
-      fail("out of memory");
+    unsigned char *rgba =
+        dimensions(png.width, png.height) ? malloc(PNG_IMAGE_SIZE(png)) : NULL;
+    if (rgba && !png_image_finish_read(&png, NULL, rgba, 0, NULL)) {
+      free(rgba);
+      rgba = NULL;
     }
-    if (!png_image_finish_read(&png, NULL, rgba, 0, NULL)) {
-      fail("cannot decode PNG resource");
-    }
-    w = (int)png.width;
-    h = (int)png.height;
+    *w = (int)png.width;
+    *h = (int)png.height;
     png_image_free(&png);
-  } else if (!strcmp(source->mime, "image/webp")) {
-    if (!WebPGetInfo(source->bytes, source->length, &w, &h)) {
-      fail("invalid WebP resource");
+    return rgba;
+  }
+  if (!strcmp(source->mime, "image/webp")) {
+    if (!WebPGetInfo(source->bytes, source->length, w, h) ||
+        !dimensions((unsigned)*w, (unsigned)*h)) {
+      return NULL;
     }
-    dimensions((unsigned)w, (unsigned)h);
-    rgba = malloc((size_t)w * h * 4);
-    if (!rgba) {
-      fail("out of memory");
+    size_t size = (size_t)*w * *h * 4;
+    unsigned char *rgba = malloc(size);
+    if (rgba &&
+        !WebPDecodeRGBAInto(source->bytes, source->length, rgba, size, *w * 4)) {
+      free(rgba);
+      return NULL;
     }
-    if (!WebPDecodeRGBAInto(source->bytes, source->length, rgba, (size_t)w * h * 4,
-                            w * 4)) {
-      fail("cannot decode WebP resource");
+    return rgba;
+  }
+  return source->resource < 0 ? load_gdk(source, w, h) : NULL;
+}
+
+static void drop(Display *d, Image *image) {
+  XRenderFreePicture(d, image->picture);
+  XFreePixmap(d, image->pixmap);
+  free(image);
+}
+
+static void prune(Display *d, const App *app) {
+  if (!dynamic_image) {
+    return;
+  }
+  for (int i = 0; i < app->nimage; i++) {
+    AppImage source = app->image[i];
+    if (source.resource == dynamic_image->resource && app_load_image(&source)) {
+      return;
     }
-  } else {
-    fail("unsupported image MIME type");
+  }
+  drop(d, dynamic_image);
+  dynamic_image = NULL;
+}
+
+static Image *load(Display *d, Window win, const AppImage *source) {
+  int dynamic = source->resource < 0;
+  for (Image *image = dynamic ? dynamic_image : images; image; image = image->next) {
+    if (dynamic ? image->resource == source->resource : image->bytes == source->bytes) {
+      return image;
+    }
+  }
+  if (dynamic && dynamic_image) {
+    drop(d, dynamic_image);
+    dynamic_image = NULL;
+  }
+  int w, h;
+  unsigned char *rgba = decode(source, &w, &h);
+  if (!rgba) {
+    if (dynamic) {
+      return NULL;
+    }
+    fail("cannot decode imported image resource");
   }
   Image *image = calloc(1, sizeof *image);
   if (!image) {
+    free(rgba);
+    if (dynamic) {
+      return NULL;
+    }
     fail("out of memory");
   }
   image->bytes = source->bytes;
+  image->resource = source->resource;
   image->w = w;
   image->h = h;
-  image->pixmap = XCreatePixmap(d, win, (unsigned)w, (unsigned)h, 32);
   XImage *pixels = XCreateImage(d, DefaultVisual(d, DefaultScreen(d)), 32, ZPixmap, 0,
                                 NULL, (unsigned)w, (unsigned)h, 32, 0);
-  if (!pixels) {
+  if (pixels) {
+    pixels->data = calloc((size_t)pixels->bytes_per_line, (size_t)h);
+  }
+  if (!pixels || !pixels->data) {
+    if (pixels) {
+      XDestroyImage(pixels);
+    }
+    free(rgba);
+    free(image);
+    if (dynamic) {
+      return NULL;
+    }
     fail("cannot allocate X image");
   }
-  pixels->data = calloc((size_t)pixels->bytes_per_line, (size_t)h);
-  if (!pixels->data) {
-    fail("out of memory");
-  }
+  image->pixmap = XCreatePixmap(d, win, (unsigned)w, (unsigned)h, 32);
   for (int y = 0; y < h; y++) {
     for (int x = 0; x < w; x++) {
       const unsigned char *p = rgba + ((size_t)y * w + x) * 4;
@@ -112,13 +200,22 @@ static Image *load(Display *d, Window win, const AppImage *source) {
   XDestroyImage(pixels);
   image->picture = XRenderCreatePicture(
       d, image->pixmap, XRenderFindStandardFormat(d, PictStandardARGB32), 0, NULL);
-  image->next = images;
-  images = image;
+  if (dynamic) {
+    dynamic_image = image;
+  } else {
+    image->next = images;
+    images = image;
+  }
   return image;
 }
 
 void x11_image_draw(Display *d, Drawable win, const AppImage *source,
                     const AppClip *clip) {
+  AppImage resolved = *source;
+  if (!app_load_image(&resolved)) {
+    return;
+  }
+  source = &resolved;
   if (destination_drawable != win) {
     if (destination) {
       XRenderFreePicture(d, destination);
@@ -132,6 +229,10 @@ void x11_image_draw(Display *d, Drawable win, const AppImage *source,
                           (unsigned short)clip->h};
   XRenderSetPictureClipRectangles(d, destination, 0, 0, &rectangle, 1);
   Image *image = load(d, win, source);
+  app_image_result(source, image != NULL);
+  if (!image) {
+    return;
+  }
   int sw = source->sw ? source->sw : image->w;
   int sh = source->sh ? source->sh : image->h;
   if (source->sx < 0 || source->sy < 0 || sw <= 0 || sh <= 0 ||
@@ -140,6 +241,17 @@ void x11_image_draw(Display *d, Drawable win, const AppImage *source,
   }
   if (source->w <= 0 || source->h <= 0) {
     return;
+  }
+  if (source->resource < 0) {
+    if ((int64_t)resolved.w * sh > (int64_t)resolved.h * sw) {
+      int width = (int)((int64_t)resolved.h * sw / sh);
+      resolved.x += (resolved.w - width) / 2;
+      resolved.w = width > 0 ? width : 1;
+    } else {
+      int height = (int)((int64_t)resolved.w * sh / sw);
+      resolved.y += (resolved.h - height) / 2;
+      resolved.h = height > 0 ? height : 1;
+    }
   }
   Picture rounded = x11_image_mask(d, win, source->w, source->h, source->radius);
   XTransform transform = {
@@ -180,10 +292,12 @@ void x11_images_close(Display *d) {
   x11_image_masks_close(d);
   while (images) {
     Image *next = images->next;
-    XRenderFreePicture(d, images->picture);
-    XFreePixmap(d, images->pixmap);
-    free(images);
+    drop(d, images);
     images = next;
+  }
+  if (dynamic_image) {
+    drop(d, dynamic_image);
+    dynamic_image = NULL;
   }
   if (destination) {
     XRenderFreePicture(d, destination);

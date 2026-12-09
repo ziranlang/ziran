@@ -67,12 +67,27 @@ typedef struct AppImage {
   size_t length;
   const char *mime;
   int resource;
+  int (*load)(void *, int, const unsigned char **, size_t *, const char **);
+  void (*result)(void *, int, int);
+  void *source;
   int tinted;
   unsigned long tint;
   int sx, sy, sw, sh;
   int x, y, w, h;
   int radius;
 } AppImage;
+
+static inline int app_load_image(AppImage *image) {
+  return image->load ? image->load(image->source, -image->resource, &image->bytes,
+                                   &image->length, &image->mime)
+                     : image->bytes != NULL;
+}
+
+static inline void app_image_result(const AppImage *image, int decoded) {
+  if (image->result) {
+    image->result(image->source, -image->resource, decoded);
+  }
+}
 
 typedef struct AppText {
   char *text;

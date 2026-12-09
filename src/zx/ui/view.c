@@ -4,6 +4,9 @@
 #include <string.h>
 
 void zx_ui_update(void) {
+  ui_pointer_sync(&zx_ui.pointer, zx_ui.bundle,
+                  ui_dialog_focused(&zx_ui.dialogs, zx_ui.bundle),
+                  zx_ui.dialogs.keyboard);
   for (int pass = 0;; pass++) {
     ui_bounds_begin(&zx_ui.measurements, zx_ui.scroll_y);
     css_viewport(zx_ui.viewport_w > 0 ? zx_ui.viewport_w : zx_ui.bundle->scene.w,

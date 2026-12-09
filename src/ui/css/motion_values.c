@@ -4,7 +4,7 @@
 #include <strings.h>
 #include <string.h>
 
-typedef enum { COLOR, BYTE, SHORT, NUMBER } PropertyKind;
+typedef enum { COLOR, BYTE, SHORT, NUMBER, OPACITY } PropertyKind;
 
 typedef struct {
   const char *name;
@@ -13,9 +13,9 @@ typedef struct {
   PropertyKind kind;
 } Property;
 
-#define FIELD(name, member, flag, kind) \
+#define FIELD(name, member, flag, kind)                                                \
   {name, offsetof(Style, member), sizeof(Style), flag, kind}
-#define DIMENSION(name, member, mode, flag, kind) \
+#define DIMENSION(name, member, mode, flag, kind)                                      \
   {name, offsetof(Style, member), offsetof(Style, mode), flag, kind}
 
 static const Property properties[] = {
@@ -43,12 +43,14 @@ static const Property properties[] = {
     FIELD("flex-shrink", shrink, STYLE_SHRINK, NUMBER),
     FIELD("font-size", size, STYLE_SIZE, BYTE),
     FIELD("font-weight", weight, STYLE_WEIGHT, BYTE),
-    DIMENSION("line-height", line_height, line_height_relative, STYLE_LINE_HEIGHT, NUMBER),
+    DIMENSION("line-height", line_height, line_height_relative, STYLE_LINE_HEIGHT,
+              NUMBER),
     FIELD("letter-spacing", letter_spacing, STYLE_LETTER_SPACING, NUMBER),
     FIELD("border-radius", radius, STYLE_RADIUS, BYTE),
     FIELD("border-width", border, STYLE_BORDER, BYTE),
     FIELD("outline-width", outline, STYLE_OUTLINE, SHORT),
     FIELD("outline-offset", outline_offset, STYLE_OUTLINE_OFFSET, SHORT),
+    FIELD("opacity", opacity, 0, OPACITY),
 };
 
 _Static_assert(sizeof properties / sizeof *properties == CSS_MOTION_PROPERTIES,
@@ -101,6 +103,10 @@ CssMotionValue css_motion_get(const Style *style, unsigned index) {
   case NUMBER:
     result.number = *(const float *)value;
     break;
+  case OPACITY:
+    result.number = style->opacity_set ? style->opacity : 1;
+    result.specified = 1;
+    break;
   }
   return result;
 }
@@ -120,13 +126,18 @@ void css_motion_set(Style *style, unsigned index, CssMotionValue value) {
     *(unsigned long *)field = (unsigned long)value.number;
     break;
   case BYTE:
-    *(unsigned char *)field = (unsigned char)lround(fmin(UCHAR_MAX, fmax(0, value.number)));
+    *(unsigned char *)field =
+        (unsigned char)lround(fmin(UCHAR_MAX, fmax(0, value.number)));
     break;
   case SHORT:
     *(short *)field = (short)lround(fmin(SHRT_MAX, fmax(SHRT_MIN, value.number)));
     break;
   case NUMBER:
     *(float *)field = (float)value.number;
+    break;
+  case OPACITY:
+    style->opacity = (float)fmin(1, fmax(0, value.number));
+    style->opacity_set = 1;
     break;
   }
 }
@@ -138,7 +149,8 @@ int css_motion_equal(CssMotionValue a, CssMotionValue b) {
 int css_motion_interpolable(unsigned index, CssMotionValue a, CssMotionValue b) {
   const Property *p = &properties[index];
   return a.mode == b.mode && a.specified && b.specified &&
-         (p->kind != COLOR || (a.number != STYLE_TRANSPARENT && b.number != STYLE_TRANSPARENT));
+         (p->kind != COLOR ||
+          (a.number != STYLE_TRANSPARENT && b.number != STYLE_TRANSPARENT));
 }
 
 CssMotionValue css_motion_interpolate(unsigned index, CssMotionValue from,

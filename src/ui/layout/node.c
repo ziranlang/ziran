@@ -280,6 +280,11 @@ int layout_node(Bundle *b, int idx, int x, int y, int avail, unsigned long color
                 int size, int font, int weight, int italic) {
   Node *n = &b->node[idx];
   int kind = layout_node_kind(b, n);
+  const Style *style = &b->style[n->style_id];
+  int group = style->opacity_set && style->opacity < 1 && layout_node_visible(b, idx);
+  if (group) {
+    layout_paint(b, PaintOpacityBegin, (int)(style->opacity * 65535 + 0.5f));
+  }
   int first_paint = b->scene.npaint;
   int hit = -1;
   if ((n->event != 0xffff || n->pointer_event[0] != 0xffff ||
@@ -296,7 +301,6 @@ int layout_node(Bundle *b, int idx, int x, int y, int avail, unsigned long color
   int bottom = layout_node_inner(b, idx, x, y, avail, color, size, font, weight, italic,
                                  &content);
   layout_scroll_contents(b, idx, content);
-  Style *style = &b->style[n->style_id];
   if ((style->overflow_x != OVERFLOW_VISIBLE ||
        style->overflow_y != OVERFLOW_VISIBLE) &&
       layout_node_visible(b, idx)) {
@@ -317,6 +321,13 @@ int layout_node(Bundle *b, int idx, int x, int y, int avail, unsigned long color
     surface->y = n->y;
     surface->w = n->w;
     surface->h = n->h;
+  }
+  if (group) {
+    if (b->scene.npaint > first_paint) {
+      layout_paint(b, PaintOpacityEnd, 0);
+    } else {
+      b->scene.npaint--;
+    }
   }
   return bottom;
 }

@@ -7,9 +7,18 @@
 #define MAX_BUTTON 512
 #define MAX_RECT 2048
 #define MAX_IMAGE 512
-#define MAX_PAINT (MAX_TEXT + MAX_BUTTON + MAX_RECT + MAX_IMAGE)
+#define MAX_PAINT_ITEMS (MAX_TEXT + MAX_BUTTON + MAX_RECT + MAX_IMAGE)
+#define MAX_PAINT (MAX_PAINT_ITEMS + 2 * BUNDLE_MAX_NODE)
 
-enum { PaintRect, PaintText, PaintButton, PaintImage, PaintBackdrop };
+enum {
+  PaintRect,
+  PaintText,
+  PaintButton,
+  PaintImage,
+  PaintBackdrop,
+  PaintOpacityBegin,
+  PaintOpacityEnd
+};
 
 enum {
   AppNativeNone,

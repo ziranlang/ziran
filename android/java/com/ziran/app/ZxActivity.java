@@ -222,6 +222,15 @@ public final class ZxActivity extends ResultActivity {
         if (clipped)
             canvas.clipRect(x, y, x + w, y + h);
     }
+    public void paintOpacity(Canvas canvas, int alpha) {
+        canvas.restoreToCount(paintClipSave);
+        if (alpha < 0) {
+            canvas.restore();
+        } else {
+            canvas.saveLayerAlpha(null, alpha);
+        }
+        paintClipSave = canvas.save();
+    }
     public int measure(String text, int size, int weight, int italic) {
         font(size, weight, italic);
         return (int) Math.ceil(paint.measureText(text));

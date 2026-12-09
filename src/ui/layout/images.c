@@ -38,7 +38,7 @@ void layout_compose_scene(Bundle *parent, Bundle *child, int ox, int oy) {
   int bases[] = {dst->nrect, dst->ntext, dst->nbutton, dst->nimage};
   for (int i = 0; i < src->npaint; i++) {
     AppPaint command = src->paint[i];
-    if (command.kind != PaintBackdrop) {
+    if (command.kind < PaintBackdrop) {
       command.index += bases[command.kind];
     }
     if (command.clipped) {

@@ -4,11 +4,7 @@
 #include "css.h"
 #include <stdint.h>
 
-typedef enum {
-  CSS_EASE_LINEAR,
-  CSS_EASE_BEZIER,
-  CSS_EASE_STEPS
-} CssEasingKind;
+typedef enum { CSS_EASE_LINEAR, CSS_EASE_BEZIER, CSS_EASE_STEPS } CssEasingKind;
 
 typedef enum {
   CSS_STEP_END,
@@ -43,8 +39,8 @@ extern const CssEasing css_ease;
 int css_easing_read(const char *, CssEasing *);
 double css_easing_value(const CssEasing *, double progress, int before);
 int css_time_read(const char *, double *);
-int css_animation_progress(const CssAnimationTiming *, double elapsed,
-                           double *progress, int *before, int *running);
+int css_animation_progress(const CssAnimationTiming *, double elapsed, double *progress,
+                           int *before, int *running);
 
 typedef struct CssMotionSpec CssMotionSpec;
 
@@ -66,7 +62,8 @@ typedef struct {
   unsigned char mode, specified;
 } CssMotionValue;
 
-enum { CSS_MOTION_PROPERTIES = 30 };
+enum { CSS_MOTION_PROPERTIES = 31 };
+
 uint64_t css_motion_properties(const char *);
 CssMotionValue css_motion_get(const Style *, unsigned);
 void css_motion_set(Style *, unsigned, CssMotionValue);
@@ -74,7 +71,9 @@ int css_motion_equal(CssMotionValue, CssMotionValue);
 int css_motion_interpolable(unsigned, CssMotionValue, CssMotionValue);
 CssMotionValue css_motion_interpolate(unsigned, CssMotionValue, CssMotionValue,
                                       double progress);
-int css_motion_declaration(const char *, const char *, const char *, const CssMotionSpec **);
+int css_motion_declaration(const char *, const char *, const char *,
+                           const CssMotionSpec **);
+int css_has_transition_rules(void);
 void css_motion_reset(void);
 int css_motion_transition(const CssMotionSpec *, unsigned, CssTransition *);
 size_t css_motion_animations(const CssMotionSpec *);

@@ -323,6 +323,20 @@ ZxValue zx_lua_call(ZxRuntime *r, unsigned flags, ZxValue fn, const ZxValue *arg
   return flags & ZX_LUA_KEEP ? result : zx_lua_first(result);
 }
 
+ZxValue zx_lua_tail(ZxRuntime *r, unsigned flags, ZxValue fn, const ZxValue *args,
+                    size_t count) {
+  size_t total;
+  ZxValue *all = expand(args, count, flags & ZX_LUA_EXPAND, &total);
+  ZxValue request = zx_heap_value(r, ZX_ARRAY, total + 1);
+  request.heap->items[0] = fn;
+  if (total) {
+    memcpy(request.heap->items + 1, all, total * sizeof *all);
+  }
+  request.heap->builtin = ZX_HEAP_TAIL;
+  free(all);
+  return request;
+}
+
 ZxValue zx_lua_method(ZxRuntime *r, unsigned flags, ZxValue object, ZxValue name,
                       const ZxValue *args, size_t count) {
   ZxValue fn = zx_lua_index(r, object, name);

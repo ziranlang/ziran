@@ -1,6 +1,8 @@
 #include "lua.h"
 #include "../../zx/lua_ops.h"
+#include "../../zx/json.h"
 #include "../../zx/opcodes.h"
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -537,6 +539,44 @@ static void local_function(Emit *e, LuaNode *n) {
   }
 }
 
+/* return f(...) reuses the caller's C stack: the callee becomes a tail-call
+   request that zx_call_values follows. */
+static void tail_call(Emit *e, LuaNode *n) {
+  Words all = {0};
+  unsigned flags = 0;
+  uint32_t callee, result = 0;
+  uint32_t object = 0;
+  if (n->kind == LUA_METHOD) {
+    object = expression(e, n->a);
+    callee = TEMP(e, LUA_INDEX, object, string(e, n->text, n->length));
+  } else {
+    callee = expression(e, n->a);
+  }
+  Words args = {0};
+  if (n->kind == LUA_METHOD) {
+    push(&args, object);
+  }
+  for (LuaNode *arg = n->list; arg; arg = arg->next) {
+    if (!arg->next && is_multiple(arg)) {
+      flags |= ZX_LUA_EXPAND;
+      push(&args, multiple(e, arg));
+    } else {
+      push(&args, expression(e, arg));
+    }
+  }
+  result = fresh(e);
+  push(&all, result);
+  push(&all, flags);
+  push(&all, callee);
+  for (size_t i = 0; i < args.count; i++) {
+    push(&all, args.data[i]);
+  }
+  emit_words(e, ZX_OP_LUA_TAILCALL, all.data, all.count);
+  free(args.data);
+  free(all.data);
+  EMIT(e, RETURN, result);
+}
+
 static void return_statement(Emit *e, LuaNode *n) {
   if (e->is_chunk) {
     if (n->list) {
@@ -553,6 +593,10 @@ static void return_statement(Emit *e, LuaNode *n) {
   }
   if (!n->list) {
     EMIT(e, RETURN, TEMP(e, LUA_VALUES, 0));
+    return;
+  }
+  if (!n->list->next && (n->list->kind == LUA_CALL || n->list->kind == LUA_METHOD)) {
+    tail_call(e, n->list);
     return;
   }
   if (!n->list->next) {
@@ -854,6 +898,65 @@ static uint32_t function_value(Emit *e, LuaFunction *function) {
   return result;
 }
 
+/* A global X provided by a module whose native.json has "lua": {"global":
+   "X", "open": ..., "run": ...} is opened before the chunk runs; the entry
+   module calls its run function after its chunk. */
+static void global_modules(Emit *e, LuaModule *lua, int after) {
+  const char *root = getenv("ZIRAN_ROOT");
+  if (!root || !*root) {
+    return;
+  }
+  ZxRuntime *r = e->frontend->runtime;
+  for (size_t i = 0; i < lua->global_count; i++) {
+    const char *name = lua->globals[i];
+    size_t size = strlen(root) + strlen(name) * 2 + 32;
+    char *path = resize(NULL, size, 1);
+    snprintf(path, size, "%s/modules/%s/native.json", root, name);
+    FILE *file = fopen(path, "rb");
+    free(path);
+    if (!file) {
+      continue;
+    }
+    char *text = NULL;
+    size_t length = 0;
+    char buffer[4096];
+    size_t got;
+    while ((got = fread(buffer, 1, sizeof buffer, file)) > 0) {
+      text = resize(text, length + got, 1);
+      memcpy(text + length, buffer, got);
+      length += got;
+    }
+    fclose(file);
+    ZxValue descriptor =
+        zx_json_parse(r, zx_utf8_bytes(r, text ? text : "", length), 0);
+    free(text);
+    if (descriptor.type != ZX_OBJECT) {
+      continue;
+    }
+    ZxValue entry = zx_get(r, descriptor, zx_utf8(r, "lua"));
+    if (entry.type != ZX_OBJECT) {
+      continue;
+    }
+    ZxValue global = zx_get(r, entry, zx_utf8(r, "global"));
+    ZxValue function = zx_get(r, entry, zx_utf8(r, after ? "run" : "open"));
+    if (global.type != ZX_STRING || function.type != ZX_STRING) {
+      continue;
+    }
+    char *global_name = zx_to_utf8(r, global);
+    char *native_name = zx_to_utf8(r, function);
+    if (!strcmp(global_name, name)) {
+      uint32_t fn = TEMP(e, NATIVE, name_index(e, native_name));
+      if (after) {
+        TEMP(e, CALL, fn);
+      } else {
+        TEMP(e, CALL, fn, e->environment);
+      }
+    }
+    free(global_name);
+    free(native_name);
+  }
+}
+
 void lua_lower(Frontend *f, SourceModule *m) {
   LuaModule *lua = m->lua;
   ZxProgram *p = &f->runtime->program;
@@ -878,8 +981,12 @@ void lua_lower(Frontend *f, SourceModule *m) {
   uint32_t open = TEMP(&e, NATIVE, name_index(&e, "lua.open"));
   e.environment = TEMP(&e, CALL, open);
   EMIT(&e, GLOBAL_SET, (uint32_t)m->index, MODULE_ENVIRONMENT, e.environment);
+  global_modules(&e, lua, 0);
   prologue(&e);
   lower_block(&e, lua->chunk->body);
+  if (f->entry == m) {
+    global_modules(&e, lua, 1);
+  }
   finish_function(&e);
   module = &p->modules[m->index];
   module->exports = resize(NULL, 1, sizeof *module->exports);

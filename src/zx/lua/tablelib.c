@@ -186,9 +186,25 @@ static ZxValue lua_sort(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t 
   return zx_lua_pack(r, NULL, 0);
 }
 
+static ZxValue lua_getn(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
+  (void)r;
+  (void)self;
+  return zx_number((double)zx_table_length(lua_check_table(args, n, 0, "getn")));
+}
+
+static ZxValue lua_setn(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
+  (void)r;
+  (void)self;
+  (void)args;
+  (void)n;
+  zx_error("'setn' is obsolete");
+}
+
 static const LuaFunctionEntry table_functions[] = {
-    {"concat", lua_concat}, {"insert", lua_insert}, {"maxn", lua_maxn},
-    {"remove", lua_remove}, {"sort", lua_sort},     {NULL, NULL}};
+    {"concat", lua_concat}, {"getn", lua_getn},
+    {"insert", lua_insert}, {"maxn", lua_maxn},
+    {"remove", lua_remove}, {"setn", lua_setn},
+    {"sort", lua_sort},     {NULL, NULL}};
 
 void lua_open_table(ZxRuntime *r, ZxValue globals) {
   lua_library(r, globals, "table", table_functions);

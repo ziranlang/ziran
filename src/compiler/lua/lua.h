@@ -164,6 +164,8 @@ struct LuaRequire {
 typedef struct {
   LuaFunction *chunk;
   LuaRequire *dependencies;
+  const char **globals;
+  size_t global_count, global_capacity;
 } LuaModule;
 
 LuaModule *lua_parse(Frontend *, SourceModule *);

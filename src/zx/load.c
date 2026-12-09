@@ -54,6 +54,7 @@ static uint32_t minimum_operands(uint32_t op) {
     return 1;
   case ZX_OP_METHOD:
   case ZX_OP_LUA_CALL:
+  case ZX_OP_LUA_TAILCALL:
   case ZX_OP_LUA_TABLE:
     return 3;
   case ZX_OP_LUA_METHOD:

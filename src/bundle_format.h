@@ -1,8 +1,20 @@
 #ifndef BUNDLE_FORMAT_H
 #define BUNDLE_FORMAT_H
 
-/* Distinguish transparent backgrounds from opaque RGB black. */
+/* Opaque RGB has a zero high byte. Animated backgrounds use alpha plus one. */
 #define STYLE_TRANSPARENT 0x1000000UL
+
+static inline unsigned style_background_alpha(unsigned long color) {
+  unsigned high = (unsigned)(color >> 24) & 255;
+  return high ? high - 1 : 255;
+}
+
+static inline unsigned long style_background_color(unsigned long rgb, unsigned alpha) {
+  if (!alpha) {
+    return STYLE_TRANSPARENT;
+  }
+  return (rgb & 0xffffffUL) | (alpha == 255 ? 0 : (unsigned long)(alpha + 1) << 24);
+}
 
 #define ZX_IMAGE_EXTENSION "zx"
 #define ZX_APP_MAGIC "ZX01"

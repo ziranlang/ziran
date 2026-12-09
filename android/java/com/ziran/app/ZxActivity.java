@@ -247,10 +247,13 @@ public final class ZxActivity extends ResultActivity {
     public void drawBox(Canvas canvas, int x, int y, int w, int h, int color,
         int radius, int border, int borderColor) {
         RectF bounds = new RectF(x, y, x + w, y + h);
-        paint.setColor(0xff000000 | color);
         paint.setStyle(Paint.Style.FILL);
-        if (color != 0x01000000)
+        int encodedAlpha = color >>> 24;
+        if (encodedAlpha != 1) {
+            int alpha = encodedAlpha == 0 ? 255 : encodedAlpha - 1;
+            paint.setColor((alpha << 24) | (color & 0x00ffffff));
             canvas.drawRoundRect(bounds, radius, radius, paint);
+        }
         if (border > 0) {
             paint.setColor(0xff000000 | borderColor);
             paint.setStyle(Paint.Style.STROKE);
@@ -487,8 +490,8 @@ public final class ZxActivity extends ResultActivity {
         editorSelectionForeground = (selectionStyle & 2) != 0;
         editorSelectionColor = 0xff000000 | Integer.parseInt(input[31]);
         updateSelectionColor();
-        int background = Integer.parseInt(input[16]);
-        editor.setBackgroundColor(input[1].isEmpty() || background == 0x01000000
+        int background = (int) Long.parseLong(input[16]);
+        editor.setBackgroundColor(input[1].isEmpty() || (background >>> 24) != 0
                 ? Color.TRANSPARENT
                 : 0xff000000 | background);
         int kind = inputType(input[2]);

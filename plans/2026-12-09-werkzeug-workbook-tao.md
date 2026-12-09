@@ -81,6 +81,14 @@ Auth, Task Manager: `codex-tao-werkzeug-tao`.
   restore, atomic .ods/.gnumeric/.csv saves. libspreadsheet 1.12 quirk kept:
   row/col shifts and `clipboard_paste_region` report success as FALSE; the
   module maps them to plain success booleans (the legacy code was right).
+- For Co-2's native SDK validation: export
+  PKG_CONFIG_PATH=$HOME/Tools/libgnumeric-dev/usr/lib/x86_64-linux-gnu/pkgconfig:$HOME/Tools/libgnumeric-dev/usr/lib/pkgconfig:$PKG_CONFIG_PATH
+  (prefix-rewritten .pc files from the libgnumeric-dev debs). Two dev-prefix
+  symlinks were broken and now point at the system runtime libraries:
+  usr/lib/x86_64-linux-gnu/librsvg-2.so -> /usr/lib/x86_64-linux-gnu/librsvg-2.so.2
+  and libgsf-1.so -> /usr/lib/x86_64-linux-gnu/libgsf-1.so.114. Module link
+  order needs the goffice dependency chain after -lspreadsheet (the
+  native.json packages list has it).
 - Engine API agreed with the workbook engine lane: the portable engine
   implements the same TypeScript surface (the module's `workbook.ts` types) for
   new workbooks and CSV, so the editor only swaps implementations.

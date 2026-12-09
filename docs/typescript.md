@@ -15,6 +15,10 @@ checks and is independent of the production source compiler.
 ./ziran build examples/two-counters/main.tsx --target web -o build/counters-web
 ```
 
+Words after the source in `ziran run` are passed to the program as its
+arguments (`process.argv` in the [process module](../modules/process/README.md)).
+Put `--` first when the first argument starts with a dash.
+
 Serve web output over HTTP. Its runtime needs a browser, not Node or npm.
 Building a library as a native executable initializes it and exits; exports
 are available for reuse through the ZX image and the C embedding API.

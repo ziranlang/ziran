@@ -192,3 +192,8 @@
 	path = modules/embedded-app
 	url = https://git.waozi.xyz/ziran/embedded-app.git
 	branch = master
+[submodule "apps/waozi/shovey"]
+	path = apps/waozi/shovey
+	url = https://git.waozi.xyz/waozi-apps/shovey.git
+	branch = master
+	shallow = true

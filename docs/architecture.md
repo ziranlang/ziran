@@ -55,7 +55,7 @@ remain in the main repository. See
 - `modules/`: generic libraries, UI components, protocol contracts and optional
   providers that any app can use.
 - `apps/<owner>/`: specific products with their own releases. `apps/waozi/`
-  groups Dew, Entity, Habits and Lumi.
+  groups Dew, Diary, Entity, Habits, Lumi and Practice.
 - `examples/<name>/`: all sources belonging to a development example, including
   the former translation probe in `examples/i18n/`.
 - `build/`: generated headers, generated C, browser JavaScript, module images
@@ -189,9 +189,17 @@ coin rules stay in the app. The POSIX document host atomically replaces UTF-8
 files independently of SQLite or the UI. Neither portable modules nor generated
 executables require a JavaScript engine for these features.
 The optional crypto modules use portable byte arrays. Callers supply nonces and
-own key storage; no cryptographic host library, account transport or new execution
-instruction is required. Habits' encrypted record envelopes and exchange-body
-format remain in its account code, outside the shared modules and guest app.
+own key storage. Mesh handles the signed transport and encrypted record exchange
+shared by Habits, Practice and Diary. Each application owns its record schema,
+account-scoped replica and durable outbox.
+
+Installed application calls resolve the current provider through the host
+registry. An Android application with a running ZX activity can export an
+optional `CamelCase(id)ServicePending()` function returning a boolean. After a
+service call, the host uses this local export to decide whether to advance its
+frame callbacks while the provider window is hidden. It returns true until the
+application has settled or cancelled its outstanding work. The host stops
+hidden callbacks when the provider reports no work or its activity is destroyed.
 
 ## Migration boundaries
 

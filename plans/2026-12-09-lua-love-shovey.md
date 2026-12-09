@@ -98,7 +98,7 @@ The C core is split into one folder per subsystem. Each subsystem is exported as
 
 ## Phase 5: Shovey on Linux (`apps/waozi/shovey`, Lua)
 
-- Port the legacy solver's goal-directed search and move macros for off-route hints and automatic editor proofs.
+- Port the legacy solver's goal-chain search and check the spare-crate fixture for automatic editor proofs.
 - Match the remaining legacy layouts, typography and screen animations.
 - Reconnect Classic's automatic level updates to the published campaign service.
 - Port Island gameplay through a private source and asset distribution path. The legacy public player contains the Classic and Editor covers. Preserve the Island save records and identifiers.

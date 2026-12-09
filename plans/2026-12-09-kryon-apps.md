@@ -29,10 +29,14 @@ The running Workbook task moves its own checkout; nothing else touches
 - Terminal: hierarchy row marked porting; its lane creates the repository and
   submodule itself.
 - Workbook: hierarchy row marked porting; its lane moves the checkout itself.
-- Modules: repository and submodule pinned; catalog data pipeline and web
-  build in progress. The site shows every module repository in the `ziran`
-  organization; the Gitea API sends no cross-origin headers, so the catalog
-  data is generated at build time into the app repository.
+- Modules: the site reads the `ziran` organization from Gitea at run time
+  through `ziran/http` and caches it in SQLite through the new `ziran/sqlite`
+  C module (Linux, Android and web providers). Unchanged repositories cost no
+  fetches. Native: live read, offline restart from the cache and pickup of a
+  newly pushed module verified. Web: verified in headless Chromium with the
+  cross-origin check disabled. Open: Gitea `[cors]` for the site's origin, the
+  `ziran/sqlite` package publication (then `ziran.toml` gains it), and a
+  deploy target.
 
 ## Module needs
 
@@ -56,3 +60,13 @@ module edits:
   directory and compared with the reference build.
 - Each milestone is committed and pushed as Waozi; pushes report "pushed, CI
   not checked yet".
+
+## Ziran organization cleanup
+
+Legacy repositories with `.zi` sources leave the `ziran` organization for the
+archived `ziran-archive` organization (transferred, never deleted) when a C
+module takes over the name.
+
+| Legacy repository | New C module | Status |
+| --- | --- | --- |
+| `ziran/sqlite` | `modules/sqlite` (`ziran/sqlite`) | Done: legacy archived as `ziran-archive/sqlite` |

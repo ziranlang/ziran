@@ -7,6 +7,7 @@ export interface NativeBuild {
   initializers: string[];
   sources: string[];
   includes: string[];
+  ports: string[];
 }
 
 export const nativeArtifacts = ["native.js", "native-module.mjs", "native-module.wasm"];
@@ -14,6 +15,12 @@ export const nativeArtifacts = ["native.js", "native-module.mjs", "native-module
 export function buildNatives(root: string, output: string, natives: NativeBuild) {
   const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "ziran-native-"));
   try {
+    const ports = [...new Set(natives.ports)].map((name) => {
+      if (!/^[a-z0-9_]+$/.test(name)) {
+        throw Error(`invalid Emscripten port: ${name}`);
+      }
+      return `--use-port=${name}`;
+    });
     const register = path.join(scratch, "register.c");
     const declare = natives.initializers.map((name) => {
       if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) {
@@ -65,6 +72,7 @@ export function buildNatives(root: string, output: string, natives: NativeBuild)
         path.join(root, "src/platform/web/native.c"),
         register,
         ...new Set(natives.sources),
+        ...ports,
         "-o",
         path.join(output, "native-module.mjs")
       ],

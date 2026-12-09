@@ -398,13 +398,10 @@ char *driver_web_natives(Driver *d) {
   ZxValue initializers = zx_array(r, NULL, 0), sources = zx_array(r, NULL, 0),
           packages = zx_array(r, NULL, 0), includes = zx_array(r, NULL, 0);
   driver_natives(d, "web", NULL, initializers, packages, NULL, 0, sources, includes);
-  if (packages.heap->length) {
-    zx_error("web native modules cannot link host pkg-config packages");
-  }
   ZxValue keys[] = {zx_utf8(r, "initializers"), zx_utf8(r, "sources"),
-                    zx_utf8(r, "includes")};
-  ZxValue values[] = {initializers, sources, includes};
-  return text(d, zx_json_stringify(r, zx_object(r, keys, values, 3)));
+                    zx_utf8(r, "includes"), zx_utf8(r, "ports")};
+  ZxValue values[] = {initializers, sources, includes, packages};
+  return text(d, zx_json_stringify(r, zx_object(r, keys, values, 4)));
 }
 
 void driver_services(Driver *d, const char *target, const char *output,

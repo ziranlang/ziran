@@ -60,7 +60,8 @@ C receive the first result.
   `\u{}` string escapes.
 - Metatables with every metamethod, including `__index` and `__newindex`
   chains, `__call`, `__concat`, `__eq`, `__lt`, `__le`, `__len` on userdata,
-  `__tostring`, `__metatable` and weak tables (`__mode`).
+  `__tostring`, `__metatable` and weak tables (`__mode`). The native runtime
+  supports `newproxy` and runs userdata `__gc` finalizers.
 - Varargs, multiple assignment and results, proper tail calls, closures
   capturing fresh loop variables, coroutines, `pcall`, `xpcall` and `error`
   with any value.
@@ -74,7 +75,7 @@ C receive the first result.
 ## Not implemented yet
 
 `load`, `loadstring` and `dofile` (runtime code loading); `getfenv` and
-`setfenv`; `newproxy` and `__gc` finalizers; the `io` library and the rest
+`setfenv`; the `io` library and the rest
 of `debug` (only `traceback` and `getinfo` exist);
 Nelua/Luau-style type annotations. Coroutines switch stacks with
 small assembly routines for x86_64, aarch64 and armv7; the browser is not

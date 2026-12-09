@@ -23,7 +23,7 @@ Behavior references (read-only):
 
 | Tool | Legacy folder | Tao folder |
 | --- | --- | --- |
-| Workbook (+ `cell`, `geld`) | `legacy/kryonlabs/workbook` | `tao/apps/waozi/workbook` |
+| Workbook (+ `cell`, `geld`) | `legacy/kryonlabs/workbook` | `tao/apps/kryon/workbook` |
 | Werkzeug host | `legacy/waozixyz/apps/werk/src` | `tao/apps/waozi/werkzeug` |
 | Pass, Calculator, Clock, Calendar, Gallery | `legacy/waozixyz/apps/werk/apps/*` | `tao/apps/waozi/werkzeug/apps/*` |
 | Auth | `legacy/waozixyz/modules/auth` | `tao/apps/waozi/auth` |

@@ -4,7 +4,7 @@
 | --- | --- | --- | --- |
 | [Explorer](explorer/README.md) | File manager with places, views, selection, navigation history, prompts and file operations | `explorer/explorer.tsx` | Porting from `legacy/kryonlabs/explorer` |
 | [Terminal](terminal/README.md) | Terminal emulator with tabs, panes, scrollback, selection and settings | `terminal/terminal.tsx` | Porting from `legacy/kryonlabs/terminal` |
-| [Workbook](workbook/README.md) | Spreadsheet documents with formulas, styles and charts | `workbook/src/app.tsx` | Moving from `apps/waozi/workbook` |
+| [Workbook](workbook/README.md) | Spreadsheet documents with formulas, styles and charts | `workbook/src/app.tsx` |
 
 Kryon applications are complete applications built with Ziran that are not
 modules. Each application is its own repository in the

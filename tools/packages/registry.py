@@ -165,8 +165,11 @@ class Registry:
 
     def _json_request(self, method, path, payload):
         headers = {"Content-Type": "application/json"}
-        with self._request(method, path, data=json.dumps(payload).encode("utf-8"), headers=headers) as response:
-            body = response.read()
+        try:
+            with self._request(method, path, data=json.dumps(payload).encode("utf-8"), headers=headers) as response:
+                body = response.read()
+        except (TimeoutError, ConnectionError, http.client.IncompleteRead) as error:
+            raise RegistryError("%s failed: %s" % (self.url + path, error), retryable=True) from error
         try:
             return json.loads(body.decode("utf-8"))
         except ValueError:
@@ -268,8 +271,16 @@ class Registry:
                 payload,
             )
         except RegistryError as error:
-            if error.status != 409:
+            if error.status == 409:
+                return
+            if not error.retryable:
                 raise
+            try:
+                self._read(self.branch_path(owner, package))
+            except RegistryError as read_error:
+                if read_error.status != 404:
+                    raise
+                raise error from None
 
     def latest_manifest_bytes(self, owner, package):
         """The latest manifest bytes from the pointer branch, or None."""
@@ -303,12 +314,16 @@ class Registry:
         try:
             self._json_request("PUT", self.contents_path(owner, package), payload)
         except RegistryError as error:
+            # A lost response may have committed the pointer. Observe it
+            # before classifying the error, without sending another write.
             # The live contents API rejects a stale blob sha with 422.
-            if error.status != 422:
+            if error.status != 422 and not error.retryable:
                 raise
             current = self._contents(owner, package)
             if current is not None and self._decode(current) == data:
                 return False
+            if error.status != 422:
+                raise
             raise RegistryError(
                 "%s/%s: another publication moved the latest pointer concurrently;"
                 " refresh the registry state before retrying" % (owner, package)

@@ -100,7 +100,8 @@ The C core is split into one folder per subsystem. Each subsystem is exported as
 
 ## Phase 5: Shovey on Linux (`apps/waozi/shovey`, Lua)
 
-- Port `solver/*` for hints away from the authored route and for automatic editor proofs. Match the finale and the remaining legacy layouts, typography and screen animations.
+- Port the legacy solver's goal-directed search, move macros and deadlock checks for off-route hints and automatic editor proofs.
+- Match the remaining legacy layouts, typography and screen animations, and verify original sound playback.
 - Embed the level JSON, sprite atlas, art and audio in the build so it runs without the app source directory.
 - Port Island gameplay through a private source and asset distribution path. The legacy public player contains the Classic and Editor covers. Preserve the Island save records and identifiers.
 - **Not in this phase.**

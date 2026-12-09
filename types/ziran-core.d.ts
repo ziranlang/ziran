@@ -51,6 +51,8 @@ declare module "ziran" {
   }
 }
 declare module "ziran/host" {
+  /** Bind a registered C function. The name must be a string literal. */
+  export function native<T extends (...args: never[]) => unknown>(name: string): T;
   /** Bind an optional host service. The name must be a string literal. */
   export function service(name: string): (request: string) => string | undefined;
   /** Bind a provider that accepts ZX values. The name must be a string literal. */

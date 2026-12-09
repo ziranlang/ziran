@@ -30,7 +30,7 @@ int driver_native_ui_host(Driver *, const char *target);
 void driver_native_services(Driver *, ZxValue names);
 void driver_natives(Driver *, const char *target, FILE *header, ZxValue initializers,
                     ZxValue packages, FILE *sources, int append_sources,
-                    ZxValue collected);
+                    ZxValue collected, ZxValue includes);
 void driver_inspect(Driver *);
 void driver_declarations(Driver *, const char *);
 #endif

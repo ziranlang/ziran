@@ -355,14 +355,15 @@ char *driver_web_services(Driver *d) {
 char *driver_web_natives(Driver *d) {
   ZxRuntime *r = d->runtime;
   ZxValue initializers = zx_array(r, NULL, 0), sources = zx_array(r, NULL, 0),
-          packages = zx_array(r, NULL, 0);
-  driver_natives(d, "web", NULL, initializers, packages, NULL, 0, sources);
+          packages = zx_array(r, NULL, 0), includes = zx_array(r, NULL, 0);
+  driver_natives(d, "web", NULL, initializers, packages, NULL, 0, sources, includes);
   if (packages.heap->length) {
     zx_error("web native modules cannot link host pkg-config packages");
   }
-  ZxValue keys[] = {zx_utf8(r, "initializers"), zx_utf8(r, "sources")};
-  ZxValue values[] = {initializers, sources};
-  return text(d, zx_json_stringify(r, zx_object(r, keys, values, 2)));
+  ZxValue keys[] = {zx_utf8(r, "initializers"), zx_utf8(r, "sources"),
+                    zx_utf8(r, "includes")};
+  ZxValue values[] = {initializers, sources, includes};
+  return text(d, zx_json_stringify(r, zx_object(r, keys, values, 3)));
 }
 
 void driver_services(Driver *d, const char *target, const char *output,
@@ -381,8 +382,10 @@ void driver_services(Driver *d, const char *target, const char *output,
   fputs("typedef struct ZxRuntime ZxRuntime;\n", header);
   int has_c_service = 0;
   ZxValue initializers = zx_array(d->runtime, NULL, 0),
-          packages = zx_array(d->runtime, NULL, 0);
-  FILE *sources = NULL, *java = NULL, *permissions = NULL, *package_file = NULL;
+          packages = zx_array(d->runtime, NULL, 0),
+          includes = zx_array(d->runtime, NULL, 0);
+  FILE *sources = NULL, *java = NULL, *permissions = NULL, *package_file = NULL,
+       *include_file = NULL;
   if (!strcmp(target, "android")) {
     char *directory = source_text(&d->arena, output, strlen(output));
     char *slash = strrchr(directory, '/');
@@ -393,7 +396,8 @@ void driver_services(Driver *d, const char *target, const char *output,
     java = fopen(driver_path(d, directory, "services.java"), "wb");
     permissions = fopen(driver_path(d, directory, "services.permissions"), "wb");
     package_file = fopen(driver_path(d, directory, "services.packages"), "wb");
-    if (!sources || !java || !permissions || !package_file) {
+    include_file = fopen(driver_path(d, directory, "services.includes"), "wb");
+    if (!sources || !java || !permissions || !package_file || !include_file) {
       zx_error("cannot write Android service files");
     }
     if (names.heap->length) {
@@ -520,7 +524,7 @@ void driver_services(Driver *d, const char *target, const char *output,
   }
   if (natives) {
     driver_natives(d, target, header, initializers, packages, sources, append_sources,
-                   zx_void());
+                   zx_void(), includes);
   }
   fputs("static inline void zx_prepare_services(ZxRuntime *r,void "
         "*platform){(void)r;(void)platform;\n",
@@ -536,14 +540,21 @@ void driver_services(Driver *d, const char *target, const char *output,
     for (size_t i = 0; i < packages.heap->length; i++) {
       fprintf(package_file, "%s\n", text(d, packages.heap->items[i]));
     }
+    for (size_t i = 0; i < includes.heap->length; i++) {
+      fprintf(include_file, "%s\n", text(d, includes.heap->items[i]));
+    }
     if (fclose(sources) || fclose(java) || fclose(permissions) ||
-        fclose(package_file)) {
+        fclose(package_file) || fclose(include_file)) {
       zx_error("cannot finish Android service files");
     }
   }
   if (append_sources) {
     driver_argument(d, "-I");
     driver_argument(d, driver_path(d, d->root, "modules/host"));
+    for (size_t i = 0; i < includes.heap->length; i++) {
+      driver_argument(d, "-iquote");
+      driver_argument(d, text(d, includes.heap->items[i]));
+    }
     driver_argument(d, driver_path(d, d->root, "modules/host/services.c"));
     driver_argument(d, "-include");
     driver_argument(d, output);

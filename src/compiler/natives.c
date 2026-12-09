@@ -188,6 +188,48 @@ static ZxValue descriptor_of(Driver *d, const char *directory, const char *name)
   return descriptor;
 }
 
+static int listed(ZxValue names, ZxValue name) {
+  for (size_t i = 0; i < names.heap->length; i++) {
+    if (zx_lua_raw_equal(names.heap->items[i], name)) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+static void resolve_module(Driver *d, ZxValue lock, ZxValue name, ZxValue path,
+                           ZxValue resolved) {
+  if (listed(resolved, name)) {
+    return;
+  }
+  char *component = text(d, name, "module name");
+  if (listed(path, name)) {
+    zx_error("cyclic native dependency on %s", component);
+  }
+  char *directory = module_directory(d, lock, component);
+  ZxValue descriptor = descriptor_of(d, directory, component);
+  ZxValue dependencies = get(d, descriptor, "dependencies");
+  if (dependencies.type != ZX_VOID && dependencies.type != ZX_ARRAY) {
+    zx_error("native module %s dependencies must be a list", component);
+  }
+  push(d, path, name);
+  for (size_t i = 0; dependencies.type == ZX_ARRAY && i < dependencies.heap->length;
+       i++) {
+    resolve_module(d, lock, dependencies.heap->items[i], path, resolved);
+  }
+  path.heap->length--;
+  push(d, resolved, name);
+}
+
+static ZxValue resolve_modules(Driver *d, ZxValue names, ZxValue lock) {
+  ZxValue resolved = zx_array(d->runtime, NULL, 0);
+  ZxValue path = zx_array(d->runtime, NULL, 0);
+  for (size_t i = 0; i < names.heap->length; i++) {
+    resolve_module(d, lock, names.heap->items[i], path, resolved);
+  }
+  return resolved;
+}
+
 /* A native module hosts the UI core when the program references one of the
    natives named by a conditional source list marked "ui", such as love.ui.open.
    The module then provides the platform layer in place of a window toolkit. */
@@ -196,6 +238,7 @@ int driver_native_ui_host(Driver *d, const char *target) {
   ZxValue lock = modules.heap->length && d->sdk_lock
                      ? package_lock(d->runtime, &d->arena, d->sdk_lock)
                      : zx_void();
+  modules = resolve_modules(d, modules, lock);
   for (size_t i = 0; i < modules.heap->length; i++) {
     char *name = text(d, modules.heap->items[i], "module name");
     char *directory = module_directory(d, lock, name);
@@ -222,6 +265,7 @@ void driver_native_services(Driver *d, ZxValue names) {
   ZxValue lock = modules.heap->length && d->sdk_lock
                      ? package_lock(d->runtime, &d->arena, d->sdk_lock)
                      : zx_void();
+  modules = resolve_modules(d, modules, lock);
   for (size_t i = 0; i < modules.heap->length; i++) {
     char *name = text(d, modules.heap->items[i], "module name");
     char *directory = module_directory(d, lock, name);
@@ -258,14 +302,16 @@ static void native_sources(Driver *d, const char *directory, ZxValue list,
 
 void driver_natives(Driver *d, const char *target, FILE *header, ZxValue initializers,
                     ZxValue packages, FILE *sources, int append_sources,
-                    ZxValue collected) {
+                    ZxValue collected, ZxValue includes) {
   ZxValue names = module_names(d);
   ZxValue lock = names.heap->length && d->sdk_lock
                      ? package_lock(d->runtime, &d->arena, d->sdk_lock)
                      : zx_void();
+  names = resolve_modules(d, names, lock);
   for (size_t i = 0; i < names.heap->length; i++) {
     char *name = text(d, names.heap->items[i], "module name");
     char *directory = module_directory(d, lock, name);
+    push(d, includes, zx_utf8(d->runtime, directory));
     char *manifest = driver_path(d, directory, "native.json");
     ZxValue descriptor = descriptor_of(d, directory, name);
     char *initializer = text(d, get(d, descriptor, "register"), "register");

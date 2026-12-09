@@ -6,6 +6,7 @@ import path from "node:path";
 export interface NativeBuild {
   initializers: string[];
   sources: string[];
+  includes: string[];
 }
 
 export const nativeArtifacts = ["native.js", "native-module.mjs", "native-module.wasm"];
@@ -59,6 +60,7 @@ export function buildNatives(root: string, output: string, natives: NativeBuild)
         "-sINCOMING_MODULE_JS_API=wasmBinary",
         "-I",
         path.join(root, "src"),
+        ...natives.includes.flatMap((directory) => ["-iquote", directory]),
         ...core,
         path.join(root, "src/platform/web/native.c"),
         register,

@@ -21,6 +21,7 @@ host.
 | `color/` | Clamped RGB-to-hex formatting |
 | `files/` | Optional system text-file import/export, bounded UTF-8 I/O and cancellation |
 | `graphics/` | Optional Cairo X11 SVG painter, excluded from non-SVG native apps |
+| `gnumeric/` | libspreadsheet document bindings: open/save .gnumeric, .ods and .xlsx, editing and display cell text, styles, structure edits, clipboard ranges and charts |
 | `host/` | Optional host-service registry and provider contract |
 | `http/` | Optional asynchronous UTF-8 HTTP, cancellation and bounded responses |
 | `formula/` | Bounded integer expression parsing, without eval |

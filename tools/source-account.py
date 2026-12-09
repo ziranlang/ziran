@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Account for explicit Git source scopes without hiding extracted dependencies."""
+"""Account for Git source scopes and integrity-pinned dependency archives."""
 
 import argparse
+import base64
 import codecs
 from collections import defaultdict
 import hashlib
@@ -9,11 +10,13 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+import tarfile
 
 
 SOURCE_SUFFIXES = {
-    ".c", ".h", ".cc", ".cpp", ".hpp", ".java", ".ts", ".tsx", ".js",
-    ".mjs", ".css", ".zi", ".py", ".sh", ".S", ".s", ".rs", ".go",
+    ".c", ".h", ".cc", ".cpp", ".cxx", ".hpp", ".hxx", ".java",
+    ".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs",
+    ".css", ".zi", ".py", ".sh", ".S", ".s", ".rs", ".go",
 }
 METRICS = ("files", "bytes", "physical_lines", "nonblank_lines")
 SOURCE_NAMES = {"Makefile", "CMakeLists.txt", "Dockerfile"}
@@ -138,6 +141,72 @@ def fingerprint(path):
     return stat.st_size, stat.st_mtime_ns, stat.st_ino
 
 
+def archive_hashes(stream, integrity):
+    algorithm, encoded = integrity.split("-", 1)
+    if algorithm not in ("sha256", "sha384", "sha512"):
+        raise ValueError("archive integrity requires SHA-256, SHA-384 or SHA-512")
+    expected = base64.b64decode(encoded, validate=True)
+    digest = hashlib.new(algorithm)
+    sha256 = hashlib.sha256()
+    for data in chunks(stream):
+        digest.update(data)
+        sha256.update(data)
+    if digest.digest() != expected:
+        raise ValueError("archive content does not match its declared integrity")
+    return sha256.hexdigest()
+
+
+def archive_component(spec, manifest_directory):
+    archive = (manifest_directory / spec["archive"]).resolve(strict=True)
+    roots = scope_paths(spec.get("roots"), ["."])
+    excludes = scope_paths(spec["exclude"], []) if spec.get("exclude") else []
+    prefix = spec.get("archive_prefix", ".")
+    scope_paths([prefix], ["."])
+    initial = fingerprint(archive)
+    files = []
+    omitted = []
+    seen = set()
+    with archive.open("rb") as stream:
+        sha256 = archive_hashes(stream, spec["integrity"])
+        stream.seek(0)
+        # Read the payload in place; never extract dependency source or links.
+        with tarfile.open(fileobj=stream, mode="r|*") as payload:
+            for entry in payload:
+                if entry.isdir():
+                    continue
+                name = entry.name
+                scope_paths([name], ["."])
+                if prefix != ".":
+                    if not name.startswith(prefix + "/"):
+                        raise ValueError(f"archive entry outside prefix: {name}")
+                    name = name[len(prefix) + 1:]
+                if name in seen:
+                    raise ValueError(f"duplicate archive entry: {name}")
+                seen.add(name)
+                if not selected(name, roots) or selected(name, excludes):
+                    continue
+                if not entry.isfile():
+                    omitted.append({
+                        "path": name,
+                        "reason": "nonregular archive entry; not followed",
+                    })
+                    continue
+                with payload.extractfile(entry) as source:
+                    measured = measure_chunks(chunks(source, entry.size), name)
+                files.append({"path": name, **measured})
+    if initial != fingerprint(archive):
+        raise ValueError(f"archive changed during source accounting: {archive}")
+    return {
+        "name": spec["name"], "category": spec["category"],
+        "snapshot": "archive", "archive": str(archive),
+        "integrity": spec["integrity"], "archive_sha256": sha256,
+        "archive_prefix": prefix, "roots": roots, "exclude": excludes,
+        "gitlinks": [], "omitted": omitted, "files": sorted(
+            files, key=lambda item: item["path"]
+        ),
+    }
+
+
 def component(spec, manifest_directory):
     repository = (manifest_directory / spec["repository"]).resolve(strict=True)
     top = Path(git(repository, "rev-parse", "--show-toplevel").decode().strip()).resolve()
@@ -250,17 +319,20 @@ def component(spec, manifest_directory):
 
 def snapshot(spec, directory):
     components = [component(item, directory) for item in spec["components"]]
+    components.extend(
+        archive_component(item, directory) for item in spec.get("archives", [])
+    )
     seen = set()
     totals = defaultdict(lambda: dict.fromkeys(METRICS, 0))
-    digest = hashlib.sha256()
+    snapshot_digest = hashlib.sha256()
     for item in components:
         for file in item["files"]:
-            identity = (item["repository"], file["path"])
+            identity = (item.get("repository") or item["archive"], file["path"])
             if identity in seen:
                 raise ValueError(f"overlapping components double count {identity}")
             seen.add(identity)
             record = [item["name"], file["path"], file["sha256"]]
-            digest.update(
+            snapshot_digest.update(
                 json.dumps(record, ensure_ascii=False).encode() + b"\n"
             )
             if file["source"]:
@@ -273,6 +345,14 @@ def snapshot(spec, directory):
     # Independent repositories can change while later components are read.
     # Reject a mixed snapshot instead of treating old counts as current evidence.
     for item in components:
+        if item["snapshot"] == "archive":
+            with Path(item["archive"]).open("rb") as stream:
+                digest = archive_hashes(stream, item["integrity"])
+            if digest != item["archive_sha256"]:
+                raise ValueError(
+                    f"archive changed between components: {item['archive']}"
+                )
+            continue
         if item["snapshot"] != "working-tree":
             continue
         repository = Path(item["repository"])
@@ -281,15 +361,15 @@ def snapshot(spec, directory):
         if status != item["worktree_status_sha256"] or head != item["commit"]:
             raise ValueError(f"repository changed between components: {repository}")
         for file in item["files"]:
-            digest = hashlib.sha256()
+            file_digest = hashlib.sha256()
             with (repository / file["path"]).open("rb") as stream:
                 for data in chunks(stream):
-                    digest.update(data)
-            if digest.hexdigest() != file["sha256"]:
+                    file_digest.update(data)
+            if file_digest.hexdigest() != file["sha256"]:
                 raise ValueError(f"source changed between components: {file['path']}")
     return {
         "name": spec["name"],
-        "snapshot_sha256": digest.hexdigest(),
+        "snapshot_sha256": snapshot_digest.hexdigest(),
         "source_totals_by_category": dict(totals),
         "components": components,
     }
@@ -316,6 +396,9 @@ def main():
                 raise ValueError(
                     "source-account output must stay outside measured repositories"
                 )
+        for item in scope.get("archives", []):
+            if output == (manifest.parent / item["archive"]).resolve():
+                raise ValueError("source-account output cannot overwrite an archive")
     result = {
         "schema": 1,
         "scope": "Explicit repository scopes, not compiler reachability or feature equivalence.",
@@ -329,6 +412,8 @@ def main():
             "list each independent repository as a component.",
             "Working trees include tracked and nonignored untracked files, "
             "exclude deleted files and never follow symbolic links.",
+            "Archives count verified packaged payloads, including generated source; "
+            "they do not prove production reachability or include install-time output.",
             "No parity, performance or improvement claim follows from these counts.",
         ],
         "manifest_sha256": hashlib.sha256(manifest.read_bytes()).hexdigest(),
@@ -349,6 +434,9 @@ def main():
 if __name__ == "__main__":
     try:
         sys.exit(main())
-    except (ValueError, KeyError, OSError, subprocess.CalledProcessError) as error:
+    except (
+        ValueError, KeyError, OSError, tarfile.TarError,
+        subprocess.CalledProcessError,
+    ) as error:
         print(f"source-account: {error}", file=sys.stderr)
         sys.exit(1)

@@ -48,8 +48,10 @@ static int text(const char *value) {
 
 int css_cache_get(const CssNode *node, Style *style) {
   key_length = 0;
+  unsigned observed = css_ancestor_states();
   for (const CssNode *p = node; p; p = p->parent) {
-    if (!append(&p->state, sizeof p->state) || !text(p->tag) || !text(p->id) ||
+    unsigned state = p == node ? p->state : p->state & observed;
+    if (!append(&state, sizeof state) || !text(p->tag) || !text(p->id) ||
         !text(p->classes) || !text(p->inline_style) || !text(p->pseudo_element) ||
         (p->computed && !append(p->computed, sizeof *p->computed)) ||
         !append(&p->attribute_count, sizeof p->attribute_count)) {

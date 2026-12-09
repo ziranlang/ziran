@@ -43,6 +43,7 @@ static int nrules, rule_capacity;
 static int viewport_width = 1000, viewport_height = 760;
 static Scope scopes[CSS_MAX_DEPTH + 1];
 static int nscopes, root_mark = -1;
+static unsigned observed_states;
 static char *node_key;
 static size_t node_key_length, node_key_capacity;
 
@@ -479,6 +480,8 @@ static void parse_block(CP *p, const char *selector) {
       append_decl(p, &rules[rule], chunk);
       if (kind == '}') {
         rules[rule].has_custom_properties = has_custom_properties(rules[rule].decls);
+        observed_states |= css_observed_states(rules[rule].selector,
+                                               rules[rule].has_custom_properties);
         return;
       }
       continue;
@@ -490,6 +493,10 @@ static void parse_block(CP *p, const char *selector) {
       parse_block(p, combined);
     }
   }
+}
+
+unsigned css_ancestor_states(void) {
+  return observed_states;
 }
 
 static void rules_changed(void) {
@@ -504,6 +511,7 @@ void css_reset(void) {
   rules = NULL;
   nrules = 0;
   rule_capacity = 0;
+  observed_states = 0;
   rules_changed();
 }
 

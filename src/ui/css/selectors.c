@@ -456,6 +456,46 @@ int css_match(const char *selector, const CssNode *node, int *best_spec) {
   return matched;
 }
 
+static unsigned compound_states(const char *text) {
+  unsigned states = 0;
+  for (const char *q = text; *q; q++) {
+    if (q[0] != ':' || q[1] == ':') {
+      if (q[0] == ':') {
+        q++;
+      }
+      continue;
+    }
+    const char *name = q + 1, *end = name;
+    while (isalnum((unsigned char)*end) || *end == '-') {
+      end++;
+    }
+    states |= css_pseudo(name, (size_t)(end - name));
+    q = end - 1;
+  }
+  return states;
+}
+
+unsigned css_observed_states(const char *selector, int custom_properties) {
+  unsigned states = 0;
+  while (*selector) {
+    char text[CSS_MAX_SELECTOR];
+    Compound c[CSS_MAX_COMPOUND];
+    int nc = 0;
+    if (!next_part(&selector, text)) {
+      return ~0u;
+    }
+    if (!parse_selector(trim(text), c, &nc)) {
+      continue;
+    }
+    for (int i = 0; i < nc; i++) {
+      if (i < nc - 1 || custom_properties) {
+        states |= compound_states(c[i].text);
+      }
+    }
+  }
+  return states;
+}
+
 static uint32_t name_hash(const char *text, size_t length, int fold) {
   uint32_t hash = 2166136261u;
   for (size_t i = 0; i < length; i++) {

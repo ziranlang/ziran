@@ -76,6 +76,12 @@ ZxValue zx_number(double n) {
   return (ZxValue){ZX_NUMBER, n, NULL};
 }
 
+ZxValue zx_number_bits(uint64_t bits) {
+  double value;
+  memcpy(&value, &bits, sizeof value);
+  return zx_number(value);
+}
+
 ZxValue zx_boolean(int n) {
   return (ZxValue){ZX_BOOLEAN, !!n, NULL};
 }
@@ -888,6 +894,12 @@ static ZxValue *stack_take(ZxRuntime *r, size_t count) {
 }
 
 ZxFrame zx_frame(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t n) {
+  uint32_t registers = r->program.functions[closure.heap->function].registers;
+  return zx_native_frame(r, closure, args, n, registers);
+}
+
+ZxFrame zx_native_frame(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t n,
+                        uint32_t registers) {
   ZxFunction *f = &r->program.functions[closure.heap->function];
   if (n < f->arity) {
     zx_error("function argument count mismatch");
@@ -901,12 +913,12 @@ ZxFrame zx_frame(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t n) {
   zx_raise_runtime(r);
   ZxFrame frame = {.parent = r->frame,
                    .closure = closure,
-                   .nregisters = f->registers,
+                   .nregisters = registers,
                    .nlocals = f->locals,
                    .stack = r->stack,
                    .stack_used = r->stack->used};
-  frame.registers = stack_take(r, (size_t)f->registers + f->locals);
-  frame.locals = frame.registers + f->registers;
+  frame.registers = stack_take(r, (size_t)registers + f->locals);
+  frame.locals = frame.registers + registers;
   for (uint32_t i = 0; i < f->locals; i++) {
     frame.locals[i] = zx_cell(r, i < f->arity ? args[i] : zx_void());
   }
@@ -934,11 +946,38 @@ ZxValue *zx_register(ZxFrame *f, uint32_t i) {
   return &f->registers[i];
 }
 
-ZxValue *zx_local(ZxFrame *f, uint32_t i) {
-  if (i >= f->nlocals) {
+void zx_clear_registers(ZxFrame *frame, uint32_t first, uint32_t count) {
+  if (first > frame->nregisters || count > frame->nregisters - first) {
+    zx_error("bad register");
+  }
+  memset(frame->registers + first, 0, count * sizeof(ZxValue));
+}
+
+static ZxValue *local_cell_slot(ZxFrame *frame, uint32_t index) {
+  if (index >= frame->nlocals) {
     zx_error("bad local");
   }
-  return &f->locals[i].heap->items[0];
+  return &frame->locals[index];
+}
+
+ZxValue zx_local_cell(ZxFrame *frame, uint32_t index) {
+  return *local_cell_slot(frame, index);
+}
+
+ZxValue zx_capture_cell(ZxValue closure, uint32_t index) {
+  if (index >= closure.heap->length) {
+    zx_error("bad capture");
+  }
+  return closure.heap->items[index];
+}
+
+void zx_local_new(ZxRuntime *r, ZxFrame *frame, uint32_t index, ZxValue value) {
+  ZxValue *slot = local_cell_slot(frame, index);
+  *slot = zx_cell(r, value);
+}
+
+ZxValue *zx_local(ZxFrame *f, uint32_t i) {
+  return &zx_local_cell(f, i).heap->items[0];
 }
 
 ZxValue *zx_capture(ZxFrame *f, uint32_t i) {

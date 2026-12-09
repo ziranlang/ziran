@@ -132,6 +132,7 @@ typedef struct {
 
 struct ZxFunction {
   uint32_t name, module, arity, captures, locals, registers, length;
+  uint32_t source_line;
   unsigned char result, *parameters;
   ZxInstruction *code;
   ZxNative native;
@@ -228,6 +229,7 @@ int zx_apps_dispatch(ZxRuntime *);
 void zx_apps_dispose(ZxRuntime *);
 ZxValue zx_void(void);
 ZxValue zx_number(double);
+ZxValue zx_number_bits(uint64_t);
 void zx_format_number(double, char *, size_t);
 ZxValue zx_boolean(int);
 ZxValue zx_null(void);
@@ -279,10 +281,15 @@ ZxValue zx_call(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 ZxValue zx_call_values(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 ZxValue zx_method(ZxRuntime *, ZxValue, ZxValue, const ZxValue *, size_t);
 ZxFrame zx_frame(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+ZxFrame zx_native_frame(ZxRuntime *, ZxValue, const ZxValue *, size_t, uint32_t);
 ZxValue zx_return(ZxRuntime *, ZxFrame *, ZxValue);
 ZxValue *zx_register(ZxFrame *, uint32_t);
+void zx_clear_registers(ZxFrame *, uint32_t first, uint32_t count);
 ZxValue *zx_local(ZxFrame *, uint32_t);
 ZxValue *zx_capture(ZxFrame *, uint32_t);
+ZxValue zx_local_cell(ZxFrame *, uint32_t);
+ZxValue zx_capture_cell(ZxValue, uint32_t);
+void zx_local_new(ZxRuntime *, ZxFrame *, uint32_t, ZxValue);
 ZxValue *zx_global(ZxRuntime *, uint32_t, uint32_t);
 void zx_load(ZxRuntime *, const unsigned char *, size_t);
 void zx_load_file(ZxRuntime *, const char *);

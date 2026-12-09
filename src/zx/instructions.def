@@ -1,14 +1,11 @@
 /* Shared instruction semantics for the interpreter and native C compiler.
  * Define ZX_INSTRUCTION(name, number, operand_count, body) before inclusion.
  * ZX_VALUES(name, read, first, step) gathers the remaining operands through
- * read (R for registers, S for strings). Native emission specializes the list. */
+ * read (R for registers, S for strings). ZX_COUNT(name) is its length.
+ * Native emission specializes both the list and its length. */
 ZX_INSTRUCTION(UNDEFINED, 1, 1, R(a[0]) = zx_void();)
-ZX_INSTRUCTION(NUMBER, 2, 3, {
-  uint64_t bits = (uint64_t)a[1] | ((uint64_t)a[2] << 32);
-  double value;
-  memcpy(&value, &bits, 8);
-  R(a[0]) = zx_number(value);
-})
+ZX_INSTRUCTION(NUMBER, 2, 3,
+               R(a[0]) = zx_number_bits((uint64_t)a[1] | ((uint64_t)a[2] << 32));)
 ZX_INSTRUCTION(BOOLEAN, 3, 2, R(a[0]) = zx_boolean(a[1]);)
 ZX_INSTRUCTION(STRING, 4, 2, R(a[0]) = S(a[1]);)
 ZX_INSTRUCTION(NULL, 5, 1, R(a[0]) = zx_null();)
@@ -28,42 +25,33 @@ ZX_INSTRUCTION(
       continue;
     })
 ZX_INSTRUCTION(CALL, 17, -1, {
-  size_t n = count - 2;
   ZX_VALUES(values, R, 2, 1);
-  R(a[0]) = zx_call(r, R(a[1]), values, n);
+  R(a[0]) = zx_call(r, R(a[1]), values, ZX_COUNT(values));
 })
 ZX_INSTRUCTION(RETURN, 18, 1, return zx_return(r, &frame, R(a[0]));)
 ZX_INSTRUCTION(CLOSURE, 19, -1, {
-  size_t n = count - 2;
   ZX_VALUES(values, R, 2, 1);
-  R(a[0]) = zx_closure(r, a[1], values, n);
+  R(a[0]) = zx_closure(r, a[1], values, ZX_COUNT(values));
 })
 ZX_INSTRUCTION(ARRAY, 20, -1, {
-  size_t n = count - 1;
   ZX_VALUES(values, R, 1, 1);
-  R(a[0]) = zx_array(r, values, n);
+  R(a[0]) = zx_array(r, values, ZX_COUNT(values));
 })
 ZX_INSTRUCTION(OBJECT, 21, -1, {
-  size_t n = (count - 1) / 2;
   ZX_VALUES(keys, S, 1, 2);
   ZX_VALUES(values, R, 2, 2);
-  R(a[0]) = zx_object(r, keys, values, n);
+  R(a[0]) = zx_object(r, keys, values, ZX_COUNT(values));
 })
 ZX_INSTRUCTION(GET, 22, 3, R(a[0]) = zx_get(r, R(a[1]), R(a[2]));)
 ZX_INSTRUCTION(SET, 23, 3, zx_set(r, R(a[0]), R(a[1]), R(a[2]));)
 ZX_INSTRUCTION(BUILTIN, 24, 2, R(a[0]) = zx_builtin(r, a[1]);)
 ZX_INSTRUCTION(METHOD, 25, -1, {
-  size_t n = count - 3;
   ZX_VALUES(values, R, 3, 1);
-  R(a[0]) = zx_method(r, R(a[1]), S(a[2]), values, n);
+  R(a[0]) = zx_method(r, R(a[1]), S(a[2]), values, ZX_COUNT(values));
 })
-ZX_INSTRUCTION(CELL_LOCAL, 26, 2, if (a[1] >= frame.nlocals) zx_error("bad local");
-               R(a[0]) = frame.locals[a[1]];)
-ZX_INSTRUCTION(CELL_CAPTURE, 27, 2,
-               if (a[1] >= closure.heap->length) zx_error("bad capture");
-               R(a[0]) = closure.heap->items[a[1]];)
-ZX_INSTRUCTION(LOCAL_NEW, 28, 2, if (a[0] >= frame.nlocals) zx_error("bad local");
-               frame.locals[a[0]] = zx_cell(r, R(a[1]));)
+ZX_INSTRUCTION(CELL_LOCAL, 26, 2, R(a[0]) = zx_local_cell(&frame, a[1]);)
+ZX_INSTRUCTION(CELL_CAPTURE, 27, 2, R(a[0]) = zx_capture_cell(closure, a[1]);)
+ZX_INSTRUCTION(LOCAL_NEW, 28, 2, zx_local_new(r, &frame, a[0], R(a[1]));)
 ZX_INSTRUCTION(RESOURCE, 29, 2, R(a[0]) = zx_resource(r, a[1]);)
 ZX_INSTRUCTION(SERVICE, 30, 2, R(a[0]) = zx_service(r, S(a[1]));)
 ZX_INSTRUCTION(NATIVE, 31, 2, R(a[0]) = zx_native(r, S(a[1]));)
@@ -76,45 +64,34 @@ ZX_INSTRUCTION(LUA_UNARY, 35, 3, R(a[0]) = zx_lua_unary(r, a[1], R(a[2]));)
 ZX_INSTRUCTION(LUA_COMPARE, 36, 4, R(a[0]) = zx_lua_compare(r, a[1], R(a[2]), R(a[3]));)
 ZX_INSTRUCTION(LUA_TEST, 37, 2, R(a[0]) = zx_boolean(zx_lua_truth(R(a[1])));)
 ZX_INSTRUCTION(LUA_CALL, 38, -1, {
-  size_t n = count - 3;
   ZX_VALUES(values, R, 3, 1);
-  R(a[0]) = zx_lua_call(r, a[1], R(a[2]), values, n);
+  R(a[0]) = zx_lua_call(r, a[1], R(a[2]), values, ZX_COUNT(values));
 })
 ZX_INSTRUCTION(LUA_METHOD, 39, -1, {
-  size_t n = count - 4;
   ZX_VALUES(values, R, 4, 1);
-  R(a[0]) = zx_lua_method(r, a[1], R(a[2]), S(a[3]), values, n);
+  R(a[0]) = zx_lua_method(r, a[1], R(a[2]), S(a[3]), values, ZX_COUNT(values));
 })
 ZX_INSTRUCTION(LUA_TABLE, 40, -1, {
-  size_t n = count - 3;
   ZX_VALUES(values, R, 3, 1);
-  R(a[0]) = zx_lua_table(r, a[1], a[2], values, n);
+  R(a[0]) = zx_lua_table(r, a[1], a[2], values, ZX_COUNT(values));
 })
 ZX_INSTRUCTION(LUA_VALUES, 41, -1, {
-  size_t n = count - 2;
   ZX_VALUES(values, R, 2, 1);
-  R(a[0]) = zx_lua_values(r, a[1], values, n);
+  R(a[0]) = zx_lua_values(r, a[1], values, ZX_COUNT(values));
 })
 ZX_INSTRUCTION(LUA_SELECT, 42, 3, R(a[0]) = zx_lua_select(R(a[1]), a[2]);)
 ZX_INSTRUCTION(ARGUMENT, 43, 2, R(a[0]) = a[1] < argc ? args[a[1]] : zx_void();)
 ZX_INSTRUCTION(VARARGS, 44, 2, R(a[0]) = zx_lua_varargs(r, args, argc, a[1]);)
 ZX_INSTRUCTION(LUA_CONCAT, 45, -1, {
-  size_t n = count - 1;
   ZX_VALUES(values, R, 1, 1);
-  R(a[0]) = zx_lua_concat(r, values, n);
+  R(a[0]) = zx_lua_concat(r, values, ZX_COUNT(values));
 })
 ZX_INSTRUCTION(LUA_FOR_NUMBER, 46, 3, R(a[0]) = zx_lua_for_number(r, R(a[1]), a[2]);)
 ZX_INSTRUCTION(LUA_STRING, 47, 2, R(a[0]) = zx_lua_literal(r, a[1], S(a[1]));)
 ZX_INSTRUCTION(LINE, 48, 1, frame.line = a[0];)
-ZX_INSTRUCTION(CLEAR, 50, 2, {
-  if (a[0] > frame.nregisters || a[1] > frame.nregisters - a[0]) {
-    zx_error("bad register");
-  }
-  memset(&frame.registers[a[0]], 0, a[1] * sizeof(ZxValue));
-})
+ZX_INSTRUCTION(CLEAR, 50, 2, zx_clear_registers(&frame, a[0], a[1]);)
 ZX_INSTRUCTION(LUA_TAILCALL, 49, -1, {
-  size_t n = count - 3;
   ZX_VALUES(values, R, 3, 1);
-  R(a[0]) = zx_lua_tail(r, a[1], R(a[2]), values, n);
+  R(a[0]) = zx_lua_tail(r, a[1], R(a[2]), values, ZX_COUNT(values));
 })
 ZX_INSTRUCTION(VALUE_SERVICE, 64, 2, R(a[0]) = zx_value_service(r, S(a[1]));)

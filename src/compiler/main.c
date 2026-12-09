@@ -147,6 +147,11 @@ int main(int argc, char **argv) {
     }
     if (path) {
       d.sdk_lock = package_find_lock(&d.arena, path);
+      char *slash = strrchr(path, '/');
+      if (slash) {
+        *slash = 0;
+        d.app_root = driver_path(&d, path, ".");
+      }
       free(path);
     }
   }

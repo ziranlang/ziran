@@ -165,3 +165,8 @@
 	url = https://git.waozi.xyz/ziran/audio.git
 	branch = master
 	shallow = true
+[submodule "modules/assets"]
+	path = modules/assets
+	url = https://git.waozi.xyz/ziran/assets.git
+	branch = master
+	shallow = true

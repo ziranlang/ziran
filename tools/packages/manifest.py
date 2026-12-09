@@ -256,11 +256,13 @@ def native_referenced_files(root, descriptor_path):
     register = descriptor.get("register") if isinstance(descriptor, dict) else None
     if not isinstance(register, str) or not SYMBOL_RE.fullmatch(register):
         raise PackageError("invalid native register function: %s" % descriptor_path)
-    if set(descriptor) - {"register", "services", "lua", "native", "android"}:
+    if set(descriptor) - {"register", "services", "lua", "sources", "native", "android", "web"}:
         raise PackageError("unknown keys in native descriptor: %s" % descriptor_path)
 
     files = [descriptor_path]
-    for target in ("native", "android"):
+    if "sources" in descriptor:
+        add_native_sources(root, descriptor_path, "shared", descriptor["sources"], files)
+    for target in ("native", "android", "web"):
         if target not in descriptor:
             continue
         provider = descriptor[target]
@@ -279,21 +281,25 @@ def native_referenced_files(root, descriptor_path):
             groups.append((target + ".load", conditional))
         for label, group in groups:
             sources = group.get("sources")
-            if not isinstance(sources, list) or not sources:
-                raise PackageError("invalid %s.sources in %s" % (label, descriptor_path))
             packages = group.get("packages", [])
             if not isinstance(packages, list) or any(not isinstance(name, str) for name in packages):
                 raise PackageError("invalid %s.packages in %s" % (label, descriptor_path))
-            for value in sources:
-                relative = relative_path(root, value, label + ".sources")
-                if relative != value or not relative.endswith(".c"):
-                    raise PackageError("native sources need canonical relative C paths: %s" % value)
-                path = posixpath.join(posixpath.dirname(descriptor_path), relative)
-                require_file(root, path, label + ".sources")
-                files.append(path)
+            add_native_sources(root, descriptor_path, label, sources, files)
     if len(files) == 1:
         raise PackageError("native descriptor has no platform sources: %s" % descriptor_path)
     return files
+
+
+def add_native_sources(root, descriptor_path, label, sources, files):
+    if not isinstance(sources, list) or not sources:
+        raise PackageError("invalid %s.sources in %s" % (label, descriptor_path))
+    for value in sources:
+        relative = relative_path(root, value, label + ".sources")
+        if relative != value or not relative.endswith(".c"):
+            raise PackageError("native sources need canonical relative C paths: %s" % value)
+        path = posixpath.join(posixpath.dirname(descriptor_path), relative)
+        require_file(root, path, label + ".sources")
+        files.append(path)
 
 
 def collect_files(root, package):

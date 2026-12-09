@@ -22,13 +22,15 @@ void driver_write_image(const ZxProgram *, const char *);
 void driver_native(Driver *, const char *);
 void driver_services(Driver *, const char *, const char *, int);
 char *driver_web_services(Driver *);
+char *driver_web_natives(Driver *);
 int driver_has_services(Driver *);
 char *driver_locked_host(Driver *d, ZxValue lock, const char *name, const char *kind);
 int driver_has_natives(Driver *);
 int driver_native_ui_host(Driver *, const char *target);
 void driver_native_services(Driver *, ZxValue names);
 void driver_natives(Driver *, const char *target, FILE *header, ZxValue initializers,
-                    ZxValue packages, FILE *sources, int append_sources);
+                    ZxValue packages, FILE *sources, int append_sources,
+                    ZxValue collected);
 void driver_inspect(Driver *);
 void driver_declarations(Driver *, const char *);
 #endif

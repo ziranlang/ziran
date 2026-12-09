@@ -5,21 +5,24 @@ import ts from "typescript";
 import { buildSync } from "esbuild";
 import { decode } from "../../src/zx/format.ts";
 import { buildCService } from "./c-service.ts";
+import { buildNatives, nativeArtifacts, type NativeBuild } from "./natives.ts";
 import { hasMountedService, webServices } from "./services.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
-export function buildWeb(program, output, directories) {
+export function buildWeb(program, output, directories, natives: NativeBuild) {
   const selected = webServices(program, directories);
   fs.mkdirSync(output, { recursive: true });
   const providers = new Set(selected.map((s) => s.artifact));
   const hasC = selected.some((s) => s.c);
+  const hasNatives = natives.initializers.length > 0;
   const hasLiveProvider = hasMountedService(program);
   for (const name of fs.readdirSync(output)) {
     if (
       (/^service-[a-z][a-z0-9-]{0,62}\.(js|wasm)$/.test(name) &&
         !providers.has(name)) ||
-      (name === "c-service.js" && !hasC)
+      (name === "c-service.js" && !hasC) ||
+      (!hasNatives && nativeArtifacts.includes(name))
     ) {
       fs.unlinkSync(path.join(output, name));
     }
@@ -31,6 +34,7 @@ export function buildWeb(program, output, directories) {
     ["src/platform/web/dialog.ts", "dialog.js"],
     ["src/platform/web/popover.ts", "popover.js"],
     ["src/platform/web/frames.ts", "frames.js"],
+    ...(hasNatives ? [["src/platform/web/native.ts", "native.js"]] : []),
     ...(hasC ? [["src/platform/web/c-service.ts", "c-service.js"]] : [])
   ]) {
     const text = fs
@@ -66,11 +70,17 @@ export function buildWeb(program, output, directories) {
       legalComments: "eof"
     });
   }
+  if (hasNatives) {
+    buildNatives(root, output, natives);
+  }
   fs.writeFileSync(
     path.join(output, "main.js"),
     `import {decode} from './format.js';\nimport {Runtime,mount} from './runtime.js';\n` +
       (hasLiveProvider ? `import {attachMountedApp} from './service-apps.js';\n` : "") +
       (hasC ? `import {prepareCService} from './c-service.js';\n` : "") +
+      (hasNatives
+        ? `import {prepareNatives} from './native.js';\nimport createNativeModule from './native-module.mjs';\n`
+        : "") +
       selected
         .map((s, i) =>
           s.c ? "" : `import {prepare as prepare${i}} from './${s.artifact}';\n`
@@ -85,7 +95,12 @@ export function buildWeb(program, output, directories) {
         })
         .join(",")}]);\n` +
       `addEventListener('pagehide',(e)=>{if(!e.persisted){for(const s of services.values())s.dispose();}});\n` +
-      `const response=await fetch('./app.zx');\nif(!response.ok)throw Error('Cannot load ZX image: '+response.status);\nconst bytes=new Uint8Array(await response.arrayBuffer());\nconst runtime=new Runtime(decode(bytes),{callService:(name,request)=>services.get(name)?.call?.(request),callValueService:(name,request)=>services.get(name)?.callValue?.(request,runtime),image:(id)=>services.get('graphics')?.image?.(id)});\nruntime.start();\n${program.view >= 0 ? `${hasLiveProvider ? "const view=" : ""}mount(runtime);` : ""}\n` +
+      `const response=await fetch('./app.zx');\nif(!response.ok)throw Error('Cannot load ZX image: '+response.status);\nconst bytes=new Uint8Array(await response.arrayBuffer());\n` +
+      `const runtime=new Runtime(decode(bytes),{callService:(name,request)=>services.get(name)?.call?.(request),callValueService:(name,request)=>services.get(name)?.callValue?.(request,runtime),image:(id)=>services.get('graphics')?.image?.(id)});\n` +
+      (hasNatives
+        ? `const natives=await prepareNatives(createNativeModule,()=>runtime);\nruntime.native=natives.native;\naddEventListener('pagehide',(e)=>{if(!e.persisted)natives.dispose();});\n`
+        : "") +
+      `runtime.start();\n${program.view >= 0 ? `${hasLiveProvider ? "const view=" : ""}mount(runtime);` : ""}\n` +
       (hasLiveProvider ? `await attachMountedApp(runtime,bytes,view);\n` : "")
   );
   fs.writeFileSync(
@@ -95,14 +110,15 @@ export function buildWeb(program, output, directories) {
 }
 
 try {
-  const [, , output, directories] = process.argv;
-  if (!output || !directories) {
-    throw Error("usage: build.ts BUILD_DIRECTORY SERVICE_DIRECTORIES");
+  const [, , output, directories, natives] = process.argv;
+  if (!output || !directories || !natives) {
+    throw Error("usage: build.ts BUILD_DIRECTORY SERVICE_DIRECTORIES NATIVE_BUILD");
   }
   buildWeb(
     decode(fs.readFileSync(path.join(output, "app.zx"))),
     output,
-    JSON.parse(directories)
+    JSON.parse(directories),
+    JSON.parse(natives)
   );
 } catch (error) {
   console.error(error.message);

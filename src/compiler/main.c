@@ -225,6 +225,7 @@ int main(int argc, char **argv) {
       driver_argument(&d, driver_path(&d, d.root, "tools/web/build.ts"));
       driver_argument(&d, output);
       driver_argument(&d, driver_web_services(&d));
+      driver_argument(&d, driver_web_natives(&d));
       driver_run(&d);
       puts(output);
     } else {

@@ -16,6 +16,7 @@ export class Runtime {
   root: any;
   callService?: (name: string, request: string) => string | undefined;
   callValueService?: (name: string, request: unknown) => unknown;
+  native?: (name: string) => (...args: unknown[]) => unknown;
   image?: (id: number) => ImageBitmap | undefined;
   viewport?: () => { width: number; height: number };
   bounds?: (
@@ -39,6 +40,7 @@ export class Runtime {
       writeData?: Runtime["writeData"];
       callService?: Runtime["callService"];
       callValueService?: Runtime["callValueService"];
+      native?: Runtime["native"];
       image?: Runtime["image"];
     } = {}
   ) {
@@ -56,6 +58,7 @@ export class Runtime {
     }
     this.callService = host.callService;
     this.callValueService = host.callValueService;
+    this.native = host.native;
     this.image = host.image;
     this.globals = program.modules.map((m) => Array(m.slots));
     this.depth = 0;
@@ -422,8 +425,14 @@ export class Runtime {
             }
             write(a[1], this.program.strings[a[2]]);
             break;
-          case OP.NATIVE:
-            throw Error("native C modules are not available in the browser yet");
+          case OP.NATIVE: {
+            const name = this.program.strings[a[2]];
+            if (!this.native || typeof name !== "string") {
+              throw Error(`native ${name} is not linked into this program`);
+            }
+            write(a[1], this.native(name));
+            break;
+          }
           case OP.VALUE_SERVICE:
           case OP.SERVICE: {
             const name = this.program.strings[a[2]];

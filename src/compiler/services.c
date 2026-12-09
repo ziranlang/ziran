@@ -174,9 +174,14 @@ static char *verify_locked_host(Driver *d, const char *package, ZxValue record,
     }
     verify_source_members(d, files, folder, sources);
   } else {
-    const char *targets[] = {"native", "android"};
+    int native = !strcmp(kind, "native");
+    const char *targets[] = {"native", "android", "web"};
     const char *lists[] = {"sources", "java"};
-    for (size_t i = 0; i < 2; i++) {
+    ZxValue shared = get(d, provider, "sources");
+    if (native && shared.type != ZX_VOID) {
+      verify_source_members(d, files, folder, shared);
+    }
+    for (size_t i = 0; i < (native ? 3u : 2u); i++) {
       ZxValue target = get(d, provider, targets[i]);
       if (target.type == ZX_VOID) {
         continue;
@@ -190,9 +195,13 @@ static char *verify_locked_host(Driver *d, const char *package, ZxValue record,
           verify_source_members(d, files, folder, sources);
         }
       }
+      ZxValue conditional = get(d, target, "load");
+      if (native && conditional.type != ZX_VOID) {
+        verify_source_members(d, files, folder, get(d, conditional, "sources"));
+      }
     }
     ZxValue web = get(d, provider, "web");
-    if (web.type != ZX_VOID) {
+    if (!native && web.type != ZX_VOID) {
       verify_source_members(d, files, folder, zx_array(d->runtime, &web, 1));
     }
   }
@@ -324,9 +333,6 @@ static ZxValue service_lock(Driver *d) {
 }
 
 char *driver_web_services(Driver *d) {
-  if (driver_has_natives(d)) {
-    zx_error("native C modules are not available for the web target yet");
-  }
   ZxValue names = service_names(d), directories = zx_object(d->runtime, NULL, NULL, 0);
   if (names.heap->length) {
     ZxValue locked = service_lock(d);
@@ -344,6 +350,19 @@ char *driver_web_services(Driver *d) {
     }
   }
   return text(d, zx_json_stringify(d->runtime, directories));
+}
+
+char *driver_web_natives(Driver *d) {
+  ZxRuntime *r = d->runtime;
+  ZxValue initializers = zx_array(r, NULL, 0), sources = zx_array(r, NULL, 0),
+          packages = zx_array(r, NULL, 0);
+  driver_natives(d, "web", NULL, initializers, packages, NULL, 0, sources);
+  if (packages.heap->length) {
+    zx_error("web native modules cannot link host pkg-config packages");
+  }
+  ZxValue keys[] = {zx_utf8(r, "initializers"), zx_utf8(r, "sources")};
+  ZxValue values[] = {initializers, sources};
+  return text(d, zx_json_stringify(r, zx_object(r, keys, values, 2)));
 }
 
 void driver_services(Driver *d, const char *target, const char *output,
@@ -500,7 +519,8 @@ void driver_services(Driver *d, const char *target, const char *output,
     }
   }
   if (natives) {
-    driver_natives(d, target, header, initializers, packages, sources, append_sources);
+    driver_natives(d, target, header, initializers, packages, sources, append_sources,
+                   zx_void());
   }
   fputs("static inline void zx_prepare_services(ZxRuntime *r,void "
         "*platform){(void)r;(void)platform;\n",

@@ -1,0 +1,295 @@
+#include "zx/heap.h"
+#include <emscripten.h>
+#include <stdlib.h>
+
+/* Values on this side are ordinary ZX values. Only integer handles, numbers
+   and addresses of temporary buffers cross the WebAssembly boundary. */
+typedef struct {
+  ZxRoots roots;
+  size_t capacity;
+} Handles;
+
+static Handles retained, transient;
+static ZxRuntime runtime;
+static unsigned scopes;
+
+EM_JS(int, host_value, (int kind, unsigned id, const ZxValue *args, size_t count),
+      { return Module.zxHostValue(kind, id, args, count); });
+EM_JS(void, host_release, (unsigned id), { Module.zxHostRelease(id); });
+EM_JS(double, host_now, (), { return Module.zxHostNow(); });
+EM_JS(void, host_write, (const char *bytes, size_t length),
+      { Module.zxHostWrite(bytes, length); });
+EM_JS(int, host_random, (unsigned char *bytes, size_t length),
+      { return Module.zxHostRandom(bytes, length); });
+
+void zx_web_register(ZxRuntime *r);
+
+static void *allocate(size_t bytes) {
+  void *result = malloc(bytes ? bytes : 1);
+  if (!result) {
+    zx_error("out of memory");
+  }
+  return result;
+}
+
+static int add(Handles *handles, ZxValue value) {
+  ZxRoots *roots = &handles->roots;
+  if (roots->count == handles->capacity) {
+    size_t capacity = handles->capacity ? handles->capacity * 2 : 64;
+    ZxValue *grown = realloc(roots->values, capacity * sizeof *grown);
+    if (!grown) {
+      zx_error("out of native handles");
+    }
+    roots->values = grown;
+    handles->capacity = capacity;
+  }
+  roots->values[roots->count++] = value;
+  return (int)roots->count;
+}
+
+static ZxValue value_at(Handles *handles, int id) {
+  if (id <= 0 || (size_t)id > handles->roots.count) {
+    zx_error("invalid native value handle");
+  }
+  return handles->roots.values[id - 1];
+}
+
+static int put(ZxValue value) {
+  return add(&transient, value);
+}
+
+static ZxValue get(int id) {
+  return value_at(&transient, id);
+}
+
+EMSCRIPTEN_KEEPALIVE size_t zx_web_enter(void) {
+  scopes++;
+  return transient.roots.count;
+}
+
+EMSCRIPTEN_KEEPALIVE void zx_web_leave(size_t checkpoint) {
+  transient.roots.count = checkpoint;
+  if (!--scopes) {
+    zx_safepoint(&runtime);
+  }
+}
+
+EMSCRIPTEN_KEEPALIVE int zx_web_retain(int id) {
+  ZxValue value = get(id);
+  for (size_t i = 0; i < retained.roots.count; i++) {
+    if (retained.roots.values[i].type == ZX_VOID) {
+      retained.roots.values[i] = value;
+      return (int)i + 1;
+    }
+  }
+  return add(&retained, value);
+}
+
+EMSCRIPTEN_KEEPALIVE int zx_web_retained(int id) {
+  return put(value_at(&retained, id));
+}
+
+EMSCRIPTEN_KEEPALIVE void zx_web_release(int id) {
+  retained.roots.values[id - 1] = zx_void();
+}
+
+EMSCRIPTEN_KEEPALIVE void *zx_web_alloc(size_t bytes) {
+  return allocate(bytes);
+}
+
+EMSCRIPTEN_KEEPALIVE void zx_web_free(void *buffer) {
+  free(buffer);
+}
+
+EMSCRIPTEN_KEEPALIVE int zx_web_make(int type, double number, size_t length) {
+  switch (type) {
+  case ZX_VOID:
+    return put(zx_void());
+  case ZX_NULL:
+    return put(zx_null());
+  case ZX_NUMBER:
+    return put(zx_number(number));
+  case ZX_BOOLEAN:
+    return put(zx_boolean(number != 0));
+  case ZX_STRING:
+    return put(zx_heap_value(&runtime, ZX_STRING, length));
+  case ZX_ARRAY:
+    return put(zx_array(&runtime, NULL, 0));
+  case ZX_OBJECT:
+    return put(zx_object(&runtime, NULL, NULL, 0));
+  default:
+    zx_error("cannot create browser native value of type %d", type);
+  }
+}
+
+EMSCRIPTEN_KEEPALIVE int zx_web_type(int id) {
+  return get(id).type;
+}
+
+EMSCRIPTEN_KEEPALIVE double zx_web_number(int id) {
+  return get(id).number;
+}
+
+EMSCRIPTEN_KEEPALIVE ZxHeap *zx_web_heap(int id) {
+  return get(id).heap;
+}
+
+EMSCRIPTEN_KEEPALIVE size_t zx_web_length(int id) {
+  return get(id).heap->length;
+}
+
+EMSCRIPTEN_KEEPALIVE size_t zx_web_string(int id) {
+  return (size_t)get(id).heap->text;
+}
+
+EMSCRIPTEN_KEEPALIVE int zx_web_item(int id, size_t index) {
+  return put(get(id).heap->items[index]);
+}
+
+EMSCRIPTEN_KEEPALIVE int zx_web_key(int id, size_t index) {
+  return put(get(id).heap->keys[index]);
+}
+
+EMSCRIPTEN_KEEPALIVE void zx_web_set(int id, int key, int item) {
+  zx_set(&runtime, get(id), get(key), get(item));
+}
+
+EMSCRIPTEN_KEEPALIVE void zx_web_clear(int id) {
+  get(id).heap->length = 0;
+}
+
+EMSCRIPTEN_KEEPALIVE int zx_web_argument(const ZxValue *args, size_t index) {
+  return put(args[index]);
+}
+
+static ZxValue receive(int handle) {
+  if (handle < 0) {
+    zx_throw(&runtime, get(-handle));
+  }
+  return get(handle);
+}
+
+static ZxValue call_service(ZxRuntime *r, ZxValue name, ZxValue request) {
+  (void)r;
+  ZxValue args[] = {name, request};
+  return receive(host_value(1, 0, args, 2));
+}
+
+static ZxValue call_value_service(ZxRuntime *r, ZxValue name, ZxValue request) {
+  (void)r;
+  ZxValue args[] = {name, request};
+  return receive(host_value(2, 0, args, 2));
+}
+
+static void release_callback(void *data) {
+  host_release((unsigned)(uintptr_t)data);
+}
+
+static const ZxClass callback_class = {.name = "browser callback",
+                                       .finalize = release_callback};
+
+static ZxValue call_callback(ZxRuntime *r, ZxValue self, const ZxValue *args,
+                             size_t count) {
+  (void)r;
+  unsigned id = (unsigned)(uintptr_t)self.heap->items[0].heap->data;
+  return receive(host_value(0, id, args, count));
+}
+
+EMSCRIPTEN_KEEPALIVE int zx_web_callback(unsigned id) {
+  ZxValue token =
+      zx_userdata(&runtime, &callback_class, (void *)(uintptr_t)id, zx_void());
+  return put(zx_native_closure(&runtime, call_callback, &token, 1));
+}
+
+EMSCRIPTEN_KEEPALIVE unsigned zx_web_callback_id(int id) {
+  ZxValue fn = get(id);
+  if (fn.heap->builtin != ZX_HEAP_NATIVE ||
+      runtime.natives[fn.heap->function].function != call_callback) {
+    return 0;
+  }
+  return (unsigned)(uintptr_t)fn.heap->items[0].heap->data;
+}
+
+static int call(ZxValue fn, const ZxValue *args, size_t count) {
+  ZxValue result;
+  int ok = zx_protected_call(&runtime, fn, args, count, &result);
+  return ok ? put(zx_lua_text(&runtime, zx_lua_first(result)))
+            : -put(zx_lua_text(&runtime, result));
+}
+
+static ZxValue find_native(ZxRuntime *r, ZxValue self, const ZxValue *args,
+                           size_t count) {
+  (void)self;
+  (void)count;
+  return zx_native(r, args[0]);
+}
+
+static ZxValue get_property(ZxRuntime *r, ZxValue self, const ZxValue *args,
+                            size_t count) {
+  (void)self;
+  (void)count;
+  return zx_get(r, args[0], args[1]);
+}
+
+EMSCRIPTEN_KEEPALIVE int zx_web_find(int name) {
+  ZxValue arg = get(name);
+  return call(zx_native_closure(&runtime, find_native, NULL, 0), &arg, 1);
+}
+
+EMSCRIPTEN_KEEPALIVE int zx_web_get(int target, int key) {
+  ZxValue args[] = {get(target), get(key)};
+  return call(zx_native_closure(&runtime, get_property, NULL, 0), args, 2);
+}
+
+EMSCRIPTEN_KEEPALIVE int zx_web_call(int fn, const int *ids, size_t count) {
+  ZxValue *args = allocate(count * sizeof *args);
+  for (size_t i = 0; i < count; i++) {
+    args[i] = get(ids[i]);
+  }
+  int result = call(get(fn), args, count);
+  free(args);
+  return result;
+}
+
+static double now(void *host) {
+  (void)host;
+  return host_now();
+}
+
+static void write(void *host, const char *bytes, size_t length) {
+  (void)host;
+  host_write(bytes, length);
+}
+
+static int random_bytes(void *host, unsigned char *bytes, size_t length) {
+  (void)host;
+  return host_random(bytes, length);
+}
+
+static ZxValue register_modules(ZxRuntime *r, ZxValue self, const ZxValue *args,
+                                size_t count) {
+  (void)self;
+  (void)args;
+  (void)count;
+  zx_web_register(r);
+  return zx_void();
+}
+
+EMSCRIPTEN_KEEPALIVE int zx_web_init(void) {
+  transient.roots.parent = &retained.roots;
+  runtime.roots = &transient.roots;
+  runtime.write = write;
+  runtime.now = now;
+  runtime.random_bytes = random_bytes;
+  runtime.call_service = call_service;
+  runtime.call_value_service = call_value_service;
+  runtime.explicit_services = 1;
+  return call(zx_native_closure(&runtime, register_modules, NULL, 0), NULL, 0);
+}
+
+EMSCRIPTEN_KEEPALIVE void zx_web_dispose(void) {
+  zx_dispose(&runtime);
+  free(transient.roots.values);
+  free(retained.roots.values);
+  transient = retained = (Handles){0};
+}

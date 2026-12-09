@@ -4,6 +4,7 @@
 #include <ctype.h>
 #include <math.h>
 #include <stdlib.h>
+#include <string.h>
 
 typedef struct {
   SvgPath *path;
@@ -114,6 +115,31 @@ static void arc(Builder *b, double x1, double y1, double rx, double ry, double d
   point(b, x2, y2, 0);
 }
 
+/* Flattens a cubic Bezier from the current point; its error stays within the
+ * tolerance by the second differences of its control polygon. */
+static void cubic(Builder *b, double x0, double y0, double x1, double y1, double x2,
+                  double y2, double x3, double y3) {
+  double d1 = hypot(x0 - 2 * x1 + x2, y0 - 2 * y1 + y2);
+  double d2 = hypot(x1 - 2 * x2 + x3, y1 - 2 * y2 + y3);
+  double pieces = ceil(sqrt(fmax(d1, d2) * 0.75 / b->tolerance));
+  if (!isfinite(pieces) || pieces > 1000000) {
+    bundle_fatal("SVG curve geometry is too large");
+  }
+  int count = (int)fmax(1, pieces);
+  for (int i = 1; i < count; i++) {
+    double t = (double)i / count, u = 1 - t;
+    double a = u * u * u, c = 3 * u * u * t, d = 3 * u * t * t, e = t * t * t;
+    point(b, a * x0 + c * x1 + d * x2 + e * x3, a * y0 + c * y1 + d * y2 + e * y3, 0);
+  }
+  point(b, x3, y3, 0);
+}
+
+static int known(int command) {
+  return command && strchr("MmLlHhVvCcSsQqTtAaZz", command) != NULL;
+}
+
+/* Replaces the path's points with the SVG path data P (all SVG 1.1 commands),
+ * flattening curves and arcs to the tolerance. */
 void svg_path_parse(SvgPath *path, const char *p, double tolerance) {
   if (!isfinite(tolerance) || tolerance <= 0) {
     bundle_fatal("invalid SVG path tolerance");
@@ -122,10 +148,10 @@ void svg_path_parse(SvgPath *path, const char *p, double tolerance) {
   path->points = NULL;
   path->count = 0;
   Builder b = {.path = path, .tolerance = tolerance};
-  int command = 0;
-  double x = 0, y = 0;
+  int command = 0, previous = 0;
+  double x = 0, y = 0, start_x = 0, start_y = 0, control_x = 0, control_y = 0;
   while (1) {
-    while (isspace((unsigned char)*p)) {
+    while (isspace((unsigned char)*p) || *p == ',') {
       p++;
     }
     if (!*p) {
@@ -133,47 +159,107 @@ void svg_path_parse(SvgPath *path, const char *p, double tolerance) {
     }
     if (isalpha((unsigned char)*p)) {
       command = *p++;
-      if (command != 'M' && command != 'm' && command != 'L' && command != 'l' &&
-          command != 'A' && command != 'a') {
-        bundle_fatal("SVG path supports M, L and A commands only");
+      if (!known(command)) {
+        bundle_fatal("unknown SVG path command");
       }
     }
     if (!command || (!path->count && command != 'M' && command != 'm')) {
       bundle_fatal("SVG path must begin with M");
     }
-    double rx = 0, ry = 0, rotation = 0;
-    int large = 0, sweep = 0, is_arc = command == 'A' || command == 'a';
-    if (is_arc) {
-      rx = number(&p);
-      separator(&p);
-      ry = number(&p);
-      separator(&p);
-      rotation = number(&p);
-      separator(&p);
-      large = flag(&p);
-      separator(&p);
-      sweep = flag(&p);
-      separator(&p);
+    int relative = islower(command), upper = toupper(command);
+    double dx = relative ? x : 0, dy = relative ? y : 0;
+    if (upper == 'Z') {
+      point(&b, start_x, start_y, 0);
+      x = start_x;
+      y = start_y;
+      previous = 'Z';
+      command = 0;
+      continue;
     }
-    double next_x = number(&p);
-    separator(&p);
-    double next_y = number(&p);
-    if (command == 'm' || command == 'l' || command == 'a') {
-      next_x += x;
-      next_y += y;
-    }
-    if (is_arc) {
-      arc(&b, x, y, rx, ry, rotation, large, sweep, next_x, next_y);
+    if (upper == 'M' || upper == 'L' || upper == 'T') {
+      double next_x = number(&p) + dx;
+      separator(&p);
+      double next_y = number(&p) + dy;
+      if (upper == 'T') {
+        double qx = previous == 'Q' || previous == 'T' ? 2 * x - control_x : x;
+        double qy = previous == 'Q' || previous == 'T' ? 2 * y - control_y : y;
+        cubic(&b, x, y, x + 2.0 / 3 * (qx - x), y + 2.0 / 3 * (qy - y),
+              next_x + 2.0 / 3 * (qx - next_x), next_y + 2.0 / 3 * (qy - next_y),
+              next_x, next_y);
+        control_x = qx;
+        control_y = qy;
+      } else {
+        point(&b, next_x, next_y, upper == 'M');
+      }
+      if (upper == 'M') {
+        start_x = next_x;
+        start_y = next_y;
+        command = relative ? 'l' : 'L';
+      }
+      x = next_x;
+      y = next_y;
+    } else if (upper == 'H' || upper == 'V') {
+      double value = number(&p);
+      if (upper == 'H') {
+        x = value + dx;
+      } else {
+        y = value + dy;
+      }
+      point(&b, x, y, 0);
+    } else if (upper == 'C' || upper == 'S' || upper == 'Q') {
+      double x1, y1;
+      if (upper == 'S') {
+        x1 = previous == 'C' || previous == 'S' ? 2 * x - control_x : x;
+        y1 = previous == 'C' || previous == 'S' ? 2 * y - control_y : y;
+      } else {
+        x1 = number(&p) + dx;
+        separator(&p);
+        y1 = number(&p) + dy;
+        separator(&p);
+      }
+      double x2 = upper == 'Q' ? x1 : number(&p) + dx;
+      if (upper != 'Q') {
+        separator(&p);
+      }
+      double y2 = upper == 'Q' ? y1 : number(&p) + dy;
+      if (upper != 'Q') {
+        separator(&p);
+      }
+      double next_x = number(&p) + dx;
+      separator(&p);
+      double next_y = number(&p) + dy;
+      if (upper == 'Q') {
+        cubic(&b, x, y, x + 2.0 / 3 * (x1 - x), y + 2.0 / 3 * (y1 - y),
+              next_x + 2.0 / 3 * (x1 - next_x), next_y + 2.0 / 3 * (y1 - next_y),
+              next_x, next_y);
+        control_x = x1;
+        control_y = y1;
+      } else {
+        cubic(&b, x, y, x1, y1, x2, y2, next_x, next_y);
+        control_x = x2;
+        control_y = y2;
+      }
+      x = next_x;
+      y = next_y;
     } else {
-      point(&b, next_x, next_y, command == 'M' || command == 'm');
+      double rx = number(&p);
+      separator(&p);
+      double ry = number(&p);
+      separator(&p);
+      double rotation = number(&p);
+      separator(&p);
+      int large = flag(&p);
+      separator(&p);
+      int sweep = flag(&p);
+      separator(&p);
+      double next_x = number(&p) + dx;
+      separator(&p);
+      double next_y = number(&p) + dy;
+      arc(&b, x, y, rx, ry, rotation, large, sweep, next_x, next_y);
+      x = next_x;
+      y = next_y;
     }
-    x = next_x;
-    y = next_y;
-    if (command == 'M') {
-      command = 'L';
-    } else if (command == 'm') {
-      command = 'l';
-    }
+    previous = upper;
     separator(&p);
   }
 }

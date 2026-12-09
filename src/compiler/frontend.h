@@ -30,4 +30,5 @@ int frontend_builtin(Node *);
 int frontend_math_constant(Node *, double *value);
 Type *frontend_tuple_member(Frontend *, Type *, Node *index);
 void frontend_exports(Frontend *, SourceModule *);
+void frontend_type_declarations(Frontend *, SourceModule *, FILE *);
 #endif

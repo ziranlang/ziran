@@ -73,17 +73,13 @@ result with `apt install ./build/ziran-<app>.deb` or `dpkg -i`.
 
 ## Project dependencies
 
-Put `ziran-packages.json` beside the app sources. The `dependencies` object
-maps published names to `latest` or an exact 40-character Git commit from
-the registry.
+Add `[dependencies]` to the project's `ziran.toml`. The table maps published
+names to `latest` or an exact 40-character Git commit from the registry.
 
-```json
-{
-  "dependencies": {
-    "ziran/mui": "latest",
-    "ziran/i18n": "7d8816d636f35eaf903d95f0052de232c8756167"
-  }
-}
+```toml
+[dependencies]
+"ziran/mui" = "latest"
+"ziran/i18n" = "7d8816d636f35eaf903d95f0052de232c8756167"
 ```
 
 Run `ziran update` from the app directory. It reads the `zx-packages` branch
@@ -92,19 +88,20 @@ for `latest` requests. Published packages specify exact transitive commits.
 If two packages request incompatible commits of the same module, update
 reports the conflict and preserves the previous installation.
 
-Commit `ziran-packages.json` and `ziran-packages.lock`. Add these entries to
-the project's `.gitignore`:
+Commit `ziran.toml` and `ziran.lock`. The project's `.gitignore` should contain
+these entries.
 
 ```gitignore
 /modules/
-/.ziran-links.json
-/.ziran-packages.*/
+/ziran.local.toml
 ```
 
 Run `ziran install` after cloning or changing branches. CI should run the same
 command before compilation. Ziran downloads the exact locked revisions and
 checks each manifest, ZX image, declaration, host file and asset with SHA-256
 before replacing `modules/`. Build and run use the installed files offline.
+Downloads stage under the project’s external cache in
+`${XDG_CACHE_HOME:-$HOME/.cache}/ziran/projects/`.
 The package commands need `curl` and `tar`. For private packages, set
 `ZIRAN_GITEA_TOKEN` or put a read token in
 `${XDG_CONFIG_HOME:-$HOME/.config}/ziran/package-token`.
@@ -121,13 +118,15 @@ with `import type`. TypeScript tooling can map the same specifiers in
 Run `ziran link ziran/mui /path/to/ziran/modules/mui` to use an unpublished
 checkout locally. For example, the path from `apps/kryon/workbook/src` in the
 SDK checkout is `../../../../modules/mui`. Run `ziran update` first so the
-app already has a lock entry for the package. Build and run print each local
-link. Run `ziran unlink ziran/mui` to resume using the installed revision.
+app already has a lock entry for the package. Links live in `[links]` in
+`ziran.local.toml`. Build and run print each local link. Run `ziran unlink ziran/mui` to resume using the installed revision.
 
 ## C providers in packages
 
 Linux, Android and web builds resolve C providers from the project lock.
 The compiler verifies the provider descriptor and its bundled host files.
+Publish reusable app entries and their host providers through the app’s
+Gitea namespace. Installed application services use their public app IDs.
 For a prebuilt ZX image outside the project, pass `--sdk-from SOURCE` to
 locate the original project's lock. The Android wrapper supplies this path
 when it builds from application source.

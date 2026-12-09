@@ -32,5 +32,5 @@ void driver_natives(Driver *, const char *target, FILE *header, ZxValue initiali
                     ZxValue packages, FILE *sources, int append_sources,
                     ZxValue collected, ZxValue includes);
 void driver_inspect(Driver *);
-void driver_declarations(Driver *, const char *);
+void driver_declarations(Driver *, const char *, const char *, size_t);
 #endif

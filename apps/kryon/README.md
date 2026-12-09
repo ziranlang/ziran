@@ -18,6 +18,10 @@ UI, platform and system capabilities stay in [`../../modules/`](../../modules/RE
 so every frontend can use them. Legacy Kryon Labs sources are read-only
 behavior references only; the ports are new Ziran applications.
 
+Run `ziran install` in the app directory before checking or building it.
+Declare its dependencies in `ziran.toml` and use `ziran update` to refresh
+its committed `ziran.lock`.
+
 Run checks from the Ziran root with `npm run check:explorer` and the
 application's own checks. Build output stays in ignored `build/` directories.
 See each application's README for its current behavior, public interfaces and

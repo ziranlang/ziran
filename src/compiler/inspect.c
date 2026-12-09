@@ -63,7 +63,8 @@ void driver_inspect(Driver *d) {
   puts("]\n}");
 }
 
-void driver_declarations(Driver *d, const char *image) {
+void driver_declarations(Driver *d, const char *image, const char *types,
+                         size_t types_size) {
   char *file = source_alloc(&d->arena, strlen(image) + 6);
   strcpy(file, image);
   strcat(file, ".d.ts");
@@ -87,7 +88,7 @@ void driver_declarations(Driver *d, const char *image) {
     }
     free(name);
   }
-  if (fclose(out)) {
+  if ((types_size && fwrite(types, 1, types_size, out) != types_size) || fclose(out)) {
     zx_error("cannot finish %s", file);
   }
 }

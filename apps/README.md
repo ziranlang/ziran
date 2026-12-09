@@ -12,6 +12,10 @@ belongs in `src/`. Development samples belong in `examples/`; they are not
 released products. The former `apps/probe` translation window is now the
 [`examples/i18n`](../examples/i18n/README.md) development example.
 
+Run `ziran install` in the app directory before checking or building it.
+Declare its dependencies in `ziran.toml` and use `ziran update` to refresh
+its committed `ziran.lock`.
+
 Applications may depend on other applications through their public contract.
 An installed dependency has one stable identity and shared installation;
 consumers must not carry a separate private copy of its account or application

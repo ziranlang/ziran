@@ -221,7 +221,7 @@ static int core_import(Frontend *f, SourceModule *from, const char *name) {
 
 static char *resolve_path(Frontend *f, SourceModule *from, Node *node, const char *name,
                           int source) {
-  if (!strncmp(name, "ziran/", 6)) {
+  if (name[0] != '.' && name[0] != '/' && strchr(name, '/')) {
     PackageImport kind = PACKAGE_SOURCE;
     if (!source) {
       kind = PACKAGE_RESOURCE;
@@ -412,6 +412,37 @@ static void binary_module(Frontend *f, SourceModule *m) {
   zx_dispose(&input);
 }
 
+static void binary_types(Frontend *f, SourceModule *m) {
+  const char *path = package_type_interface(f, m->path);
+  if (!path) {
+    return;
+  }
+  size_t size;
+  const char *text = read_source(f, path, &size);
+  char *types = source_alloc(&f->arena, size + 1), *out = types;
+  while (*text) {
+    const char *newline = strchr(text, '\n');
+    const char *end = newline ? newline + 1 : text + strlen(text);
+    if (!strncmp(text, "export type ", sizeof("export type ") - 1)) {
+      size_t length = (size_t)(end - text);
+      memcpy(out, text, length);
+      out += length;
+    }
+    text = end;
+  }
+  *out = 0;
+  Source *declarations = source_alloc(&f->arena, sizeof *declarations);
+  *declarations = (Source){path, types, (size_t)(out - types), &f->arena};
+  Node *tree = source_parse(declarations);
+  for (Node *n = tree->items; n; n = n->next) {
+    if (n->kind != N_TYPE || !(n->flags & F_EXPORT)) {
+      source_error(declarations, n->start, "invalid published type declaration");
+    }
+    n->scope = m->scope;
+    n->symbol = frontend_declare(f, m->scope, n->text, n, 1);
+  }
+}
+
 // Type re-exports are visible to importers without creating lexical bindings or
 // promoting their dependencies to runtime modules.
 static Symbol *module_export(SourceModule *m, const char *name, int is_type) {
@@ -441,6 +472,10 @@ static SourceModule *load_module(Frontend *f, const char *path, Scope *builtins,
       if (!runtime || m->index >= 0) {
         return m;
       }
+      if (ends(path, ".zx")) {
+        binary_module(f, m);
+        return m;
+      }
       m->state = 1;
       goto imports;
     }
@@ -454,7 +489,10 @@ static SourceModule *load_module(Frontend *f, const char *path, Scope *builtins,
   m->next = f->modules;
   f->modules = m;
   if (ends(path, ".zx")) {
-    binary_module(f, m);
+    binary_types(f, m);
+    if (runtime) {
+      binary_module(f, m);
+    }
     m->state = 2;
     return m;
   }
@@ -660,7 +698,7 @@ static Scope *core(Frontend *f) {
   return scope;
 }
 
-void compiler_source(ZxRuntime *runtime, const char *input) {
+void compiler_source(ZxRuntime *runtime, const char *input, FILE *declarations) {
   char *resolved = realpath(input, NULL);
   if (!resolved) {
     zx_error("source does not exist: %s", input);
@@ -718,6 +756,9 @@ void compiler_source(ZxRuntime *runtime, const char *input) {
   }
   if (p->entry >= 0 && p->view >= 0) {
     source_error(&f.entry->source, 0, "choose a main function or a default UI export");
+  }
+  if (declarations) {
+    frontend_type_declarations(&f, f.entry, declarations);
   }
   free(f.string_table);
   source_free(&f.arena);

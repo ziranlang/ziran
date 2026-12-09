@@ -93,13 +93,12 @@ Tao's current compiler. Tao publishes the cohort pinned in its Git tree as
 commit-addressed packages. Each package's `latest` updates atomically after
 the cohort artifacts pass byte verification.
 
-Run `./ziran pkg update` from a consumer manifest directory to resolve the
-latest published packages into `ziran-packages.lock`. Explicit imports such as
-`@ziran/text/utf8` use the pinned ZX image in the shared SDK cache. The compiler
-verifies the cached manifest, image and interface against the lockfile; a
-missing or changed artifact is an error. Updating packages is explicit and
-never silently substitutes source or an older build. See
-`../tools/packages/README.md` for registry, cache and publication commands.
+Declare dependencies in `ziran.toml` and run `ziran update` to resolve the
+latest published packages into `ziran.lock`. Imports such as
+`ziran/text/utf8` use the pinned ZX image in the consumer's `modules/`.
+Run `ziran install` after cloning to restore and verify the locked files.
+See [packaging](../docs/packaging.md) for app commands and
+[ZX package publishing](../tools/packages/README.md) for registry commands.
 
 An installed application is a separate composition boundary. All consumers
 call the current installation for a stable application ID; portable library

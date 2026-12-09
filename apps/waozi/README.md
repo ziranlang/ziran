@@ -16,6 +16,10 @@ and other generic capabilities belong in `modules/`, outside this family.
 
 [Practice](practice/README.md) owns the session format ported from Breeze.
 
+Run `ziran install` in the app directory before checking or building it.
+Declare its dependencies in `ziran.toml` and use `ziran update` to refresh
+its committed `ziran.lock`.
+
 Run checks from the Tao root with `npm run check:habits`, `npm run check:entity`,
 `npm run check:lumi` and `npm run check:jungle`. Jungle is pinned as a shallow
 submodule because its repository carries large artwork history. Build output stays in ignored

@@ -136,6 +136,8 @@ selecting a view and bringing its window forward.
 Android apps can declare `com.ziran.app.InstalledServiceProvider` with an
 `org.ziranlang.installedapp.<id>` authority, an integer installed API, and
 integer `org.ziranlang.installed-contract.<contract>` metadata. The running
-provider routes messages to the app's own service export. Private calls from
-the shared provider class require the caller and provider package signatures
-to match. Each app validates the account scope before exposing private data.
+provider initializes the app's runtime without opening a window and routes
+messages to its service export. An explicit open can attach the Activity to
+that runtime. Private calls from the shared provider class require the caller
+and provider package signatures to match. Each app validates the account
+scope before exposing private data.

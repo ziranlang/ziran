@@ -20,7 +20,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.regex.Pattern;
 
-/** Dispatches a signed caller's request into the installed app's active ZX runtime. */
+/** Dispatches a signed caller's request into the installed app's ZX runtime. */
 public final class InstalledServiceProvider extends ContentProvider {
     private static final String PREFIX = "org.ziranlang.installedapp.";
     private static final String METHOD = PREFIX + "request";
@@ -78,10 +78,10 @@ public final class InstalledServiceProvider extends ContentProvider {
         }
         String reply;
         if (Looper.myLooper() == Looper.getMainLooper()) {
-            reply = ZxActivity.dispatchInstalledService(id, request);
+            reply = CheckedRuntime.dispatch(context, id, request);
         } else {
-            FutureTask<String> task = new FutureTask<>(
-                () -> ZxActivity.dispatchInstalledService(id, request));
+            FutureTask<String> task =
+                new FutureTask<>(() -> CheckedRuntime.dispatch(context, id, request));
             if (!dispatcher.post(task)) {
                 return null;
             }

@@ -139,7 +139,7 @@ struct ZxRuntime {
 _Noreturn void zx_error(const char *, ...);
 ZxValue zx_apps_service(ZxRuntime *, ZxValue name, ZxValue request);
 ZxValue zx_app_export_service(ZxRuntime *, const char *name, ZxValue request);
-int zx_app_service_pending(ZxRuntime *, const char *name);
+int zx_app_service_frame(ZxRuntime *, const char *name);
 int zx_apps_listen(ZxRuntime *);
 int zx_apps_listener(ZxRuntime *);
 int zx_apps_dispatch(ZxRuntime *);

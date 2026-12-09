@@ -2,7 +2,7 @@
 id = "diary"
 source = "app.tsx"
 api = 1
-sequence = 3
+sequence = 4
 ui = true
 
 [capabilities]

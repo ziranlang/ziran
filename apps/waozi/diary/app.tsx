@@ -36,6 +36,10 @@ export function DiaryService(request: string): string {
   return diary.service(request);
 }
 
+export function DiaryServiceFrame(): boolean {
+  return diary.serviceFrame();
+}
+
 function frame(time: number): boolean {
   const ui = frameUi;
   let uiChanged = true;

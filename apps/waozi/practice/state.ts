@@ -47,9 +47,13 @@ let selected = "",
   active: AccountSync | undefined,
   replica: Replica | undefined,
   session: LinkServiceSession | undefined,
+  readReplica: (() => LinkRead) | undefined,
+  accountFrame: (() => boolean) | undefined,
   deferred: LinkEdit | undefined,
   pendingPoll: (() => LinkReceipt | undefined) | undefined,
   pendingChange: LinkEdit | undefined,
+  readPending = false,
+  initialSync = true,
   uploadPending = false,
   current: (() => boolean) | undefined,
   nextRefresh = 0;
@@ -69,10 +73,10 @@ function setSnapshot(value: LinkRead): boolean {
 }
 
 function refresh(): boolean {
-  if (session === undefined) {
+  if (readReplica === undefined) {
     return false;
   }
-  return setSnapshot(session.provider.read());
+  return setSnapshot(readReplica());
 }
 
 function requestSync(): void {
@@ -199,9 +203,12 @@ function stop(): void {
   active = undefined;
   replica = undefined;
   session = undefined;
+  readReplica = undefined;
   deferred = undefined;
   pendingPoll = undefined;
   pendingChange = undefined;
+  readPending = false;
+  initialSync = true;
   uploadPending = false;
   current = undefined;
   activeAccount.value = undefined;
@@ -287,12 +294,14 @@ function select(): boolean {
     practice.store,
     account.current,
     (failed) => {
+      readPending = false;
       syncStatus.value = failed ? "failed" : "ok";
+      const outbox = practice.store.uploads(1);
+      if (outbox.status === "ok") {
+        uploadPending = outbox.writes.length > 0;
+      }
       if (!failed) {
-        if (uploadPending) {
-          const remaining = practice.store.uploads(1);
-          uploadPending = remaining.status !== "ok" || remaining.writes.length > 0;
-        }
+        initialSync = false;
         refresh();
       }
     },
@@ -300,7 +309,23 @@ function select(): boolean {
   );
   active = sync;
   replica = practice;
-  session = { scope, provider };
+  readReplica = provider.read;
+  session = {
+    scope,
+    provider: {
+      id: provider.id,
+      source: provider.source,
+      edit: provider.edit,
+      read: () => {
+        const result = provider.read();
+        if (!readPending && (initialSync || result.status === "unavailable")) {
+          readPending = true;
+          sync.request();
+        }
+        return result;
+      }
+    }
+  };
   current = account.current;
   activeAccount.value = { owner, node };
   nextRefresh = now() + 5;
@@ -312,6 +337,7 @@ function select(): boolean {
 // xyz.waozi.habits.links version 1 operations of the active account.
 // Guests and scope mismatches stay unavailable.
 const service = createLinkService("practice", () => {
+  startPracticeAccounts();
   refreshAccount();
   select();
   return session;
@@ -321,8 +347,37 @@ export function practiceService(request: string): string {
   return service(request);
 }
 
-export function practiceServicePending(): boolean {
-  return pendingPoll !== undefined || deferred !== undefined || uploadPending;
+export function practiceServiceFrame(): boolean {
+  if (servicePending()) {
+    refreshAccount();
+    select();
+    syncFrame();
+  }
+  return servicePending();
+}
+
+function servicePending(): boolean {
+  return (
+    readPending || pendingPoll !== undefined || deferred !== undefined || uploadPending
+  );
+}
+
+function syncFrame(): void {
+  pumpPoll();
+  pumpSettled();
+  if (active !== undefined) {
+    active.frame();
+  }
+}
+
+function startPracticeAccounts(): () => boolean {
+  const running = accountFrame;
+  if (running !== undefined) {
+    return running;
+  }
+  const frame = startStandaloneAccounts();
+  accountFrame = frame;
+  return frame;
 }
 
 /** Apply one link edit through the active account's provider. */
@@ -341,7 +396,7 @@ export function editSession(change: LinkEdit): Status {
 export function startPractice(): () => boolean {
   // The returned account poll drives Entity reads and profile polling on
   // every frame, including while storage is still opening.
-  const frameAccounts = startStandaloneAccounts();
+  const frameAccounts = startPracticeAccounts();
   return () => {
     const before = snapshot.value,
       beforeWrite = writeStatus.value,
@@ -355,11 +410,7 @@ export function startPractice(): () => boolean {
       changed = select();
       refresh();
     }
-    pumpPoll();
-    pumpSettled();
-    if (active !== undefined) {
-      active.frame();
-    }
+    syncFrame();
     return (
       accountsChanged ||
       changed ||

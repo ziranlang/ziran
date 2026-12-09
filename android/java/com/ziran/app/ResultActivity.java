@@ -22,6 +22,15 @@ public abstract class ResultActivity extends Activity {
         results.remove(id);
     }
     @Override
+    protected void onDestroy() {
+        while (results.size() != 0) {
+            Result result = results.valueAt(0);
+            results.removeAt(0);
+            result.receive(RESULT_CANCELED, null);
+        }
+        super.onDestroy();
+    }
+    @Override
     protected void onActivityResult(int request, int code, Intent data) {
         Result result = results.get(request);
         if (result == null) {

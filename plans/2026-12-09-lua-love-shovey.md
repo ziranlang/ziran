@@ -38,9 +38,9 @@ The owner wants:
 - Each C module ships three things: its C sources, a descriptor that lists its natives, and a typed TS entry. Lua uses the same ZX entry, so there is one binding for all frontends.
 - Every capability is its own repository under `tao/modules/<name>`, following `tools/packages/workflow/package.yml`. Core `src/` gets only generic hooks.
 
-## Open work in the core (landed: Tao 36cc28b, 438203a, f10bc9e, 10afce2, 5a41745, 989c5db)
+## Open work in the core (landed: Tao 36cc28b, 438203a, f10bc9e, 10afce2, 5a41745, 989c5db, 89edf5a)
 
-- Lua: `getfenv`/`setfenv`, `newproxy` and `__gc` finalizers, the `io` library
+- Lua: `newproxy` and `__gc` finalizers, the `io` library
   and the rest of `debug`, fast paths for `pairs`/`ipairs`.
 - Coroutines in the browser runtime (explicit frames).
 - Lua in the browser: the Lua instructions in `src/platform/web/runtime.ts`

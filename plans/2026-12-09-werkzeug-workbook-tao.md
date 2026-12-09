@@ -101,20 +101,34 @@ Auth, Task Manager: `codex-tao-werkzeug-tao`.
   editor views (toolbar, formula bar, virtual grid, chunked layers),
   `cell.tsx` CLI, geld profile/rate refresh and workbook.css; `ziran/gnumeric`
   6e17631 releases workbook resources without freeing the live wrapper;
-  `ziran/process` cce6550 splits spawned argv on NUL separators.
-- GUI verified on private Xvfb :421: the workbook opens the Geld copy, renders
-  menu bar, toolbar, grid, and sheet tabs, and the D15 formula bar shows the
-  full real value 0.0599 (formatted 0.00) - the owner's formula bar bug fix
-  works live. Keyboard-driven typing/commit checks are blocked by two runtime
-  bugs: interface-typed parameters rejected module userdata (fix staged in
-  `src/zx/value.c` `zx_frame`: userdata satisfies object params), and the
-  `cell` binary from the 15:22 build dies at startup in `zx_initialize` with
-  'invalid function reference' (gdb traced; kills the spawned ODS writer
-  children, so app saves fail while the GUI itself stays up). Both need one
-  rebuild once the Lua base.c WIP settles and the build slot is allocated;
-  then: geld live-rate check, Xdnd droppedFiles hook, install, checkbox.
+  `ziran/process` cce6550 splits spawned argv on NUL separators. Follow-ups
+  `ziran/workbook` 9814819 (frame-time drops, geld refresh signal, formula-bar
+  Ctrl+S) and aa689cb (README) are pushed and pinned in tao 8266294.
+- Verified on private Xvfb :421 with the clean rebuilt binary: the D15 formula
+  bar shows the full real value 0.0599 while the grid displays the formatted
+  0.06 (owner's bug fixed, seen in screenshots of the name box, formula input
+  and grid cell); typing 0.123456789 into H52 keeps editing through the
+  formula-input focus switch and the Ctrl+S save stores
+  `office:value="0.123456789"` with the `$0.12` display text; Ctrl+S works
+  from the grid and the formula input (keysym letters map to names under
+  Ctrl in `src/zx/events.c`, the formula input handles Ctrl+S itself);
+  Xdnd drop-open of a second document works through `droppedFiles()`; the
+  `cell` CLI evaluates and exports the Geld copy (49 sheets); the geld
+  profile's one-shot startup refresh applied live coingecko, open.er-api,
+  frankfurter and Yahoo pension rates and saved with parity (differences vs
+  the pristine copy are libspreadsheet-1.12 recomputation normalization plus
+  the refreshed rate cells). Lane tests only ever opened /tmp copies; the
+  pristine snapshot with md5 23f7583e2ab6fd960239f7c03d23fc1b is preserved at
+  /tmp/workbook-smoke/geld-pristine.ods. The live original was saved at
+  17:30 by the owner's desktop geld instance (rate-refresh save shape), not
+  by this lane.
+- Installed 2026-12-09 from the current tree: `~/.local/bin/workbook` and
+  `~/.local/bin/cell` (Tao builds replacing the legacy install) and
+  `~/.local/bin/geld` (existing symlink, argv0 selects the geld profile);
+  desktop entries kept. The installed `geld` opened the scratch Geld copy
+  with the formula bar fix visible.
 
-- [ ] Workbook app: Gnumeric module, editor, grid, menus, sheet tabs, toolbar,
+- [x] Workbook app: Gnumeric module, editor, grid, menus, sheet tabs, toolbar,
   clipboard, undo, autosave, geld profile and rate refresh, `cell` CLI, install
   as `workbook`/`geld` replacing the legacy install. Formula bar fix.
 - [ ] Workbook engine: the portable engine for new workbooks, CSV and hosts

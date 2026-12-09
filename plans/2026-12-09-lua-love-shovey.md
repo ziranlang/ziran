@@ -131,6 +131,14 @@ The C core is split into one folder per subsystem. Each subsystem is exported as
 
 ## Phase 8: Android
 
+Lua's runtime and standard library already run on Android: the basics,
+coroutines and tables conformance programs, compiled with the NDK, pass on
+the armv7 Moto (coroutines use the assembly context switch). love's text
+uses stb_truetype, so it needs no FreeType there. Open: love's GLES surface
+host, touch, APK assets and the AAudio sink (lane
+glm-tao-lua-complete-love-platforms), then Shovey's APK editions.
+
+
 Add the Android parts of `gl`, `audio`, `love` and Lua coroutines (aarch64 and armv7). Ship Shovey's three editions:
 
 - the normal edition, published again as `-fdroid` with no Google libraries;

@@ -5,7 +5,7 @@ import ts from "typescript";
 import { buildSync } from "esbuild";
 import { decode } from "../../src/zx/format.ts";
 import { buildCService } from "./c-service.ts";
-import { webServices } from "./services.ts";
+import { hasMountedService, webServices } from "./services.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -14,6 +14,7 @@ export function buildWeb(program, output, directories) {
   fs.mkdirSync(output, { recursive: true });
   const providers = new Set(selected.map((s) => s.artifact));
   const hasC = selected.some((s) => s.c);
+  const hasLiveProvider = hasMountedService(program);
   for (const name of fs.readdirSync(output)) {
     if (
       (/^service-[a-z][a-z0-9-]{0,62}\.(js|wasm)$/.test(name) &&
@@ -68,6 +69,7 @@ export function buildWeb(program, output, directories) {
   fs.writeFileSync(
     path.join(output, "main.js"),
     `import {decode} from './format.js';\nimport {Runtime,mount} from './runtime.js';\n` +
+      (hasLiveProvider ? `import {attachMountedApp} from './service-apps.js';\n` : "") +
       (hasC ? `import {prepareCService} from './c-service.js';\n` : "") +
       selected
         .map((s, i) =>
@@ -83,7 +85,8 @@ export function buildWeb(program, output, directories) {
         })
         .join(",")}]);\n` +
       `addEventListener('pagehide',(e)=>{if(!e.persisted){for(const s of services.values())s.dispose();}});\n` +
-      `const response=await fetch('./app.zx');\nif(!response.ok)throw Error('Cannot load ZX image: '+response.status);\nconst runtime=new Runtime(decode(await response.arrayBuffer()),{callService:(name,request)=>services.get(name)?.call(request),image:(id)=>services.get('graphics')?.image?.(id)});\nruntime.start();\n${program.view >= 0 ? "mount(runtime);" : ""}\n`
+      `const response=await fetch('./app.zx');\nif(!response.ok)throw Error('Cannot load ZX image: '+response.status);\nconst bytes=new Uint8Array(await response.arrayBuffer());\nconst runtime=new Runtime(decode(bytes),{callService:(name,request)=>services.get(name)?.call(request),image:(id)=>services.get('graphics')?.image?.(id)});\nruntime.start();\n${program.view >= 0 ? `${hasLiveProvider ? "const refresh=" : ""}mount(runtime);` : ""}\n` +
+      (hasLiveProvider ? `await attachMountedApp(runtime,bytes,refresh);\n` : "")
   );
   fs.writeFileSync(
     path.join(output, "index.html"),

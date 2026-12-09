@@ -5,9 +5,11 @@ directory contains the record reader, writer, photo reader and day
 editor. The record reader takes decrypted records for one account and returns
 the days that contain authored text or a valid photo. Standalone Habits supplies
 the selected account, signed Mesh transport and pending-write storage. The day
-editor opens and edits the original Markdown. Select an original attachment in
-the editor to view its verified photo. The image is released when the dialog
-closes or the active account changes.
+editor opens and edits the original Markdown. Preview renders formatted text
+and inline photo controls. Gallery lists the selected day's account photos
+and attachments. Inserting a photo places its Markdown on a line at the
+editor caret and saves it through the account outbox. Photos are released
+when the view closes or the active account changes.
 
 ## Attribution
 
@@ -88,8 +90,10 @@ export function diaryEntryText(document: string, day: number): string | undefine
   hash rules from `diary_markdown.zi` and `media_store.zi`.
 - `changes.ts` - day modifications and content-addressed chunk generation.
 - `library.ts` - account photo metadata and deletion precedence.
+- `gallery.ts` - the day gallery, deduplication and caret-relative insertion.
 - `attachments.ts` - download and replica plans for original photo records.
 - `photo.ts` - scoped download, verification and display lifecycle.
+- `preview.ts` - the paginated Markdown and photo presentation.
 - `view.tsx` - the day editor used by Habits.
 
 Checks: `tsc -p apps/waozi/diary/tsconfig.json` and

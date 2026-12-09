@@ -27,7 +27,7 @@ static jmethodID begin_frame;
 static jmethodID paint_clip;
 static UiDamage damage;
 static unsigned char *loaded_images;
-static int dynamic_image;
+static int dynamic_images[7];
 static unsigned input_modifiers;
 static int dispatching_frame;
 void zx_data_prepare(ZxRuntime *);
@@ -133,7 +133,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStart(JNIEnv *env,
   clipped_label =
       (*env)->GetMethodID(env, activity_class, "drawClippedLabel",
                           "(Landroid/graphics/Canvas;Ljava/lang/String;IIIIIIIIIIF)V");
-  register_image = (*env)->GetMethodID(env, activity_class, "registerImage", "(I[B)Z");
+  register_image = (*env)->GetMethodID(env, activity_class, "registerImage", "(I[BI)Z");
   drop_image = (*env)->GetMethodID(env, activity_class, "dropImage", "(I)V");
   draw_image = (*env)->GetMethodID(env, activity_class, "drawImage",
                                    "(Landroid/graphics/Canvas;IIIIIIIIIIII)V");
@@ -194,7 +194,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStop(JNIEnv *env,
   zx_dispose(&machine);
   free(loaded_images);
   loaded_images = NULL;
-  dynamic_image = 0;
+  memset(dynamic_images, 0, sizeof dynamic_images);
   memset(&machine, 0, sizeof machine);
   (*env)->DeleteGlobalRef(env, activity);
   (*env)->DeleteGlobalRef(env, activity_class);
@@ -284,6 +284,15 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeText(JNIEnv *env,
   zx_ui_text(from_java(value));
 }
 
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeSelection(JNIEnv *env,
+                                                                     jobject self,
+                                                                     jint anchor,
+                                                                     jint caret) {
+  (void)self;
+  jni = env;
+  zx_ui_selection((int)anchor, (int)caret);
+}
+
 JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeScroll(JNIEnv *env,
                                                                   jobject self, jint x,
                                                                   jint y) {
@@ -339,14 +348,16 @@ JNIEXPORT jobjectArray JNICALL Java_com_ziran_app_ZxActivity_nativeInput(JNIEnv 
       continue;
     }
     jobjectArray result = (*env)->NewObjectArray(
-        env, 33, (*env)->FindClass(env, "java/lang/String"), NULL);
+        env, 35, (*env)->FindClass(env, "java/lang/String"), NULL);
     const char *strings[] = {id, value, type, hint};
     AppClip input_box = {button->x, button->y, button->w, button->h};
     AppClip visible =
         node->clipped ? app_clip_intersect(input_box, node->clip) : input_box;
     int input_clip[] = {visible.x - button->x, visible.y - button->y, visible.w,
                         visible.h};
-    for (int j = 0; j < 33; j++) {
+    int caret_token = 0, caret_value = -1;
+    zx_ui_input_caret_request(&caret_token, &caret_value);
+    for (int j = 0; j < 35; j++) {
       char number[32];
       const char *value = j < 4 ? strings[j] : number;
       if (j >= 4 && j < 8) {
@@ -392,6 +403,9 @@ JNIEXPORT jobjectArray JNICALL Java_com_ziran_app_ZxActivity_nativeInput(JNIEnv 
       if (j >= 26 && j < 30) {
         snprintf(number, sizeof number, "%d", input_clip[j - 26]);
       }
+      if (j >= 33) {
+        snprintf(number, sizeof number, "%d", j == 33 ? caret_token : caret_value);
+      }
       if (j >= 8 && j < 15) {
         static const int keys[] = {SEM_READONLY,  SEM_DISABLED,     SEM_MAXLENGTH, -1,
                                    SEM_INPUTMODE, SEM_AUTOCOMPLETE, SEM_REQUIRED};
@@ -428,6 +442,44 @@ static void draw_shadows(JNIEnv *env, jobject canvas, const BoxShadows *shadows,
   }
 }
 
+static int *image_slot(int resource) {
+  int *free_slot = NULL;
+  for (size_t i = 0; i < sizeof dynamic_images / sizeof *dynamic_images; i++) {
+    if (dynamic_images[i] == resource) {
+      return &dynamic_images[i];
+    }
+    if (!dynamic_images[i]) {
+      free_slot = &dynamic_images[i];
+    }
+  }
+  return free_slot;
+}
+
+static int prune_images(JNIEnv *env) {
+  for (size_t slot = 0; slot < sizeof dynamic_images / sizeof *dynamic_images; slot++) {
+    int id = dynamic_images[slot];
+    if (!id) {
+      continue;
+    }
+    int keep = 0;
+    for (int i = 0; i < scene->nimage; i++) {
+      AppImage image = scene->image[i];
+      if (image.resource == id && app_load_image(&image)) {
+        keep = 1;
+        break;
+      }
+    }
+    if (!keep) {
+      (*env)->CallVoidMethod(env, activity, drop_image, id);
+      dynamic_images[slot] = 0;
+      if ((*env)->ExceptionCheck(env)) {
+        return 0;
+      }
+    }
+  }
+  return 1;
+}
+
 JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(JNIEnv *env,
                                                                 jobject self,
                                                                 jobject canvas,
@@ -437,22 +489,8 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(JNIEnv *env,
   if (!scene) {
     return;
   }
-  if (dynamic_image) {
-    int keep = 0;
-    for (int i = 0; i < scene->nimage; i++) {
-      AppImage image = scene->image[i];
-      if (image.resource == dynamic_image && app_load_image(&image)) {
-        keep = 1;
-        break;
-      }
-    }
-    if (!keep) {
-      (*env)->CallVoidMethod(env, activity, drop_image, dynamic_image);
-      dynamic_image = 0;
-      if ((*env)->ExceptionCheck(env)) {
-        return;
-      }
-    }
+  if (!prune_images(env)) {
+    return;
   }
   if (fresh) {
     damage.valid = 0;
@@ -551,12 +589,12 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(JNIEnv *env,
           image->length > INT_MAX) {
         zx_error("invalid image resource");
       }
-      if (dynamic ? dynamic_image != image->resource
-                  : !loaded_images[image->resource]) {
-        if (dynamic && dynamic_image) {
-          (*env)->CallVoidMethod(env, activity, drop_image, dynamic_image);
-          dynamic_image = 0;
-        }
+      int *slot = dynamic ? image_slot(image->resource) : NULL;
+      if (dynamic && !slot) {
+        app_image_result(image, 0);
+        continue;
+      }
+      if (dynamic ? *slot != image->resource : !loaded_images[image->resource]) {
         jbyteArray bytes = (*env)->NewByteArray(env, (jsize)image->length);
         if (!bytes) {
           if (dynamic) {
@@ -570,7 +608,8 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(JNIEnv *env,
         (*env)->SetByteArrayRegion(env, bytes, 0, (jsize)image->length,
                                    (const jbyte *)image->bytes);
         jboolean decoded = (*env)->CallBooleanMethod(env, activity, register_image,
-                                                     (jint)image->resource, bytes);
+                                                     (jint)image->resource, bytes,
+                                                     (jint)image->decode_edge);
         (*env)->DeleteLocalRef(env, bytes);
         if ((*env)->ExceptionCheck(env)) {
           damage.valid = 0;
@@ -578,7 +617,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(JNIEnv *env,
         }
         if (dynamic) {
           app_image_result(image, decoded);
-          dynamic_image = decoded ? image->resource : 0;
+          *slot = decoded ? image->resource : 0;
           if (!decoded) {
             continue;
           }

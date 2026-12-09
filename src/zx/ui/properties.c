@@ -363,6 +363,12 @@ void zx_ui_bind_events(Node *node, ZxValue props, int id) {
     zx_set(zx_ui.runtime, zx_ui.events, zx_number((double)zx_ui.events.heap->length),
            input);
   }
+  ZxValue selection = zx_ui_get(props, "onSelectionChange");
+  if (selection.type == ZX_FUNCTION) {
+    node->selection_event = (int)zx_ui.events.heap->length;
+    zx_set(zx_ui.runtime, zx_ui.events, zx_number((double)zx_ui.events.heap->length),
+           selection);
+  }
   ZxValue change = zx_ui_get(props, "onChange");
   if (change.type == ZX_FUNCTION) {
     node->change_event = (int)zx_ui.events.heap->length;

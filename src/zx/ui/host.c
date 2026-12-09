@@ -63,12 +63,17 @@ static ZxValue ui_bounds(ZxRuntime *r, const char *id) {
   return zx_object(r, keys, values, 4);
 }
 
-static void ui_focus(ZxRuntime *r, const char *id) {
+static void ui_focus(ZxRuntime *r, const char *id, int caret, int has_caret) {
   (void)r;
   free(zx_ui.pending_focus);
   zx_ui.pending_focus = strdup(id);
   if (!zx_ui.pending_focus) {
     zx_error("cannot allocate focus request");
+  }
+  zx_ui.pending_caret_valid = has_caret;
+  zx_ui.pending_caret = caret;
+  if (has_caret) {
+    zx_ui.pending_caret_token++;
   }
 }
 
@@ -126,6 +131,8 @@ void zx_ui_close(void) {
   zx_ui.runtime->focus = NULL;
   free(zx_ui.pending_focus);
   zx_ui.pending_focus = NULL;
+  zx_ui.pending_caret = zx_ui.pending_caret_valid = zx_ui.pending_caret_token = 0;
+  zx_ui.selection_valid = zx_ui.selection_anchor = zx_ui.selection_caret = 0;
   ui_bounds_dispose(&zx_ui.measurements);
   zx_ui.runtime = NULL;
   free(zx_ui.paste_target);

@@ -48,7 +48,7 @@ typedef struct {
 } ZxResource;
 
 typedef int (*ZxImageSource)(void *, int, const unsigned char **, size_t *,
-                             const char **);
+                             const char **, int *);
 
 struct ZxHeap {
   ZxHeap *next;
@@ -124,7 +124,7 @@ struct ZxRuntime {
   void *data_host;
   ZxValue (*viewport)(ZxRuntime *);
   ZxValue (*bounds)(ZxRuntime *, const char *);
-  void (*focus)(ZxRuntime *, const char *);
+  void (*focus)(ZxRuntime *, const char *, int caret, int has_caret);
   ZxValue (*call_service)(ZxRuntime *, ZxValue name, ZxValue request);
   void (*close_services)(ZxRuntime *);
   void *service_host;

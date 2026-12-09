@@ -106,7 +106,8 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
   memset(node, 0, sizeof *node);
   node->text = strdup("");
   node->event = node->drag_event = node->drop_event = node->input_event =
-      node->change_event = node->key_event = node->cancel_event = 0xffff;
+      node->change_event = node->selection_event = node->key_event =
+          node->cancel_event = 0xffff;
   node->arg = id;
   node->parent = parent->arg;
   node->wheel_event = 0xffff;

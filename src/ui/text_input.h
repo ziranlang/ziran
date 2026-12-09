@@ -13,6 +13,9 @@ typedef struct {
 void text_input_dispose(TextInput *);
 void text_input_sync(TextInput *, const char *value);
 void text_input_select(TextInput *, size_t cursor, int extend);
+size_t text_input_utf16(const char *value, size_t byte);
+size_t text_input_byte(const char *value, size_t units);
+void text_input_place(TextInput *, size_t caret, size_t anchor);
 void text_input_move(TextInput *, int direction, int word, int extend);
 void text_input_replace(TextInput *, const char *text, size_t maximum_utf16);
 void text_input_delete(TextInput *, int direction, int word);

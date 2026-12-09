@@ -124,6 +124,32 @@ void text_input_sync(TextInput *input, const char *value) {
   }
 }
 
+size_t text_input_utf16(const char *value, size_t byte) {
+  size_t units = 0;
+  for (size_t at = 0; at < byte && value[at]; at = next(value, at)) {
+    units += (unsigned char)value[at] >= 0xf0 ? 2 : 1;
+  }
+  return units;
+}
+
+size_t text_input_byte(const char *value, size_t units) {
+  size_t at = 0;
+  while (value[at] && units) {
+    size_t cost = (unsigned char)value[at] >= 0xf0 ? 2 : 1;
+    if (units < cost) {
+      break;
+    }
+    units -= cost;
+    at = next(value, at);
+  }
+  return at;
+}
+
+void text_input_place(TextInput *input, size_t caret, size_t anchor) {
+  text_input_select(input, text_input_byte(input->value, caret), 0);
+  input->anchor = text_input_byte(input->value, anchor);
+}
+
 void text_input_select(TextInput *input, size_t cursor, int extend) {
   size_t length = strlen(input->value);
   if (cursor > length) {

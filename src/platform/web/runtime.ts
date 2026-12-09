@@ -20,7 +20,7 @@ export class Runtime {
   bounds?: (
     id: string
   ) => { x: number; y: number; width: number; height: number } | undefined;
-  focus?: (id: string) => void;
+  focus?: (id: string, caret?: number) => void;
   write: (text: string) => void;
   now: () => number;
   readData: (
@@ -247,13 +247,18 @@ export class Runtime {
           }
           return this.bounds(args[0]);
         case 29:
-          if (args.length !== 1 || typeof args[0] !== "string") {
-            throw Error("focus requires an element ID");
+          if (
+            args.length < 1 ||
+            args.length > 2 ||
+            typeof args[0] !== "string" ||
+            (args.length === 2 && typeof args[1] !== "number")
+          ) {
+            throw Error("focus requires an element ID and optional caret");
           }
           if (!this.focus) {
             throw Error("focus host is unavailable");
           }
-          this.focus(args[0]);
+          this.focus(args[0], args[1]);
           return undefined;
         case 32:
           if (!args.length) {
@@ -742,9 +747,10 @@ function method(value, name, args) {
 }
 
 export function mount(runtime, container = document.body) {
-  let pendingFocus: string | undefined;
-  runtime.focus = (id: string) => {
+  let pendingFocus: string | undefined, pendingCaret: number | undefined;
+  runtime.focus = (id: string, caret?: number) => {
     pendingFocus = id;
+    pendingCaret = caret;
   };
   runtime.viewport = () => ({ width: window.innerWidth, height: window.innerHeight });
   type Box = ReturnType<NonNullable<Runtime["bounds"]>>;
@@ -776,6 +782,8 @@ export function mount(runtime, container = document.body) {
   const handlers = new WeakMap<Element, Map<string, EventHandler>>();
   const dismissals = new WeakMap<HTMLElement, Function>();
   const composing = new WeakSet<Element>();
+  const lastSelection = new WeakMap<Element, [number, number]>();
+  let restoringSelection = false;
   const choiceDefaults = new WeakSet<Element>();
   const valueDefaults = new WeakSet<Element>();
   let windowElement: HTMLElement | undefined, documentId: string | undefined;
@@ -918,7 +926,9 @@ export function mount(runtime, container = document.body) {
     }
     if (pendingFocus !== undefined) {
       const target = document.getElementById(pendingFocus) as Element | null;
+      const wantedCaret = pendingCaret;
       pendingFocus = undefined;
+      pendingCaret = undefined;
       if (
         (target instanceof HTMLElement || target instanceof SVGElement) &&
         container.contains(target) &&
@@ -927,6 +937,21 @@ export function mount(runtime, container = document.body) {
         target.getClientRects().length
       ) {
         target.focus();
+        if (wantedCaret !== undefined) {
+          const field =
+            target instanceof HTMLTextAreaElement ||
+            (target instanceof HTMLInputElement &&
+              ["text", "search", "url", "tel", "password"].includes(target.type))
+              ? (target as HTMLTextAreaElement | HTMLInputElement)
+              : undefined;
+          if (!field) {
+            throw Error("focus caret requires a text field");
+          }
+          const at = Math.max(0, Math.min(Math.floor(wantedCaret), field.value.length));
+          restoringSelection = true;
+          field.setSelectionRange(at, at);
+          restoringSelection = false;
+        }
       }
     }
     syncFrames(wantedFrames);
@@ -1221,6 +1246,23 @@ export function mount(runtime, container = document.body) {
                 event.preventDefault();
                 element.dispatchEvent(new MouseEvent("click", { bubbles: true }));
               }
+            } else if (name === "onSelectionChange") {
+              const input = element as HTMLInputElement;
+              if (
+                restoringSelection ||
+                document.activeElement !== element ||
+                typeof input.selectionStart !== "number"
+              ) {
+                return;
+              }
+              const anchor = input.selectionStart,
+                caret = input.selectionEnd ?? anchor;
+              const reported = lastSelection.get(element);
+              if (reported && reported[0] === anchor && reported[1] === caret) {
+                return;
+              }
+              lastSelection.set(element, [anchor, caret]);
+              registered.current({ anchor, caret });
             } else {
               registered.current();
             }
@@ -1352,9 +1394,23 @@ export function mount(runtime, container = document.body) {
     }
     patchChildren(element, value.children);
     if (inputValue !== undefined && !composing.has(element)) {
-      const input = element as HTMLInputElement;
+      const input = element as HTMLTextAreaElement | HTMLInputElement;
       if (input.value !== String(inputValue)) {
+        const keepsSelection =
+          document.activeElement === element &&
+          typeof input.selectionStart === "number" &&
+          !(pendingFocus === keys.get(element) && pendingCaret !== undefined);
+        const anchor = keepsSelection ? input.selectionStart : null,
+          caret = keepsSelection ? input.selectionEnd : null;
+        restoringSelection = true;
         input.value = String(inputValue);
+        if (keepsSelection && anchor !== null && caret !== null) {
+          const at = Math.max(0, Math.min(anchor, input.value.length)),
+            end = Math.max(0, Math.min(caret, input.value.length));
+          input.setSelectionRange(at, end);
+          lastSelection.set(input, [at, end]);
+        }
+        restoringSelection = false;
       }
     }
     if (element instanceof HTMLInputElement) {

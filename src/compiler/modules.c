@@ -591,8 +591,9 @@ static Scope *core(Frontend *f) {
     Symbol *s = frontend_declare(f, scope, names[i].name, n, 0);
     s->builtin = names[i].id;
   }
-  static const char *types[] = {"Element",    "Signal",   "ClickEvent", "PointerEvent",
-                                "WheelEvent", "KeyEvent", "Resource",   "ImageHandle"};
+  static const char *types[] = {"Element",        "Signal",     "ClickEvent",
+                                "PointerEvent",   "WheelEvent", "KeyEvent",
+                                "SelectionEvent", "Resource",   "ImageHandle"};
   for (size_t i = 0; i < sizeof types / sizeof *types; i++) {
     Node *n = source_node(&(Source){"ziran", "", 0, &f->arena}, N_TYPE, 0);
     n->source = &source;

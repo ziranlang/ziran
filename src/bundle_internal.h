@@ -41,6 +41,7 @@ typedef struct {
   unsigned char drop_argiter;
   int input_event;
   int change_event;
+  int selection_event;
   int key_event;
   unsigned char input_argiter;
   int value_slot;

@@ -50,6 +50,7 @@ public final class ZxActivity extends ResultActivity {
     private native boolean nativeKey(
         int key, String text, int modifiers, boolean editing);
     private native void nativeText(String value);
+    private native void nativeSelection(int anchor, int caret);
     private native boolean nativeDismiss();
     private native void nativeScroll(int x, int y);
     private native void nativeViewport(int width, int height);
@@ -88,7 +89,7 @@ public final class ZxActivity extends ResultActivity {
     private float scale = 1, offsetX, offsetY;
     private boolean updating, started, framePending;
     private KeyListener editorKeys;
-    private int configuredType = -1, maximumLength = -2;
+    private int configuredType = -1, maximumLength = -2, appliedCaretToken;
 
     @Override
     public void onCreate(Bundle state) {
@@ -262,9 +263,9 @@ public final class ZxActivity extends ResultActivity {
         canvas.restoreToCount(saved);
     }
 
-    public boolean registerImage(int id, byte[] bytes) {
+    public boolean registerImage(int id, byte[] bytes, int edge) {
         try {
-            return decodeImage(id, bytes);
+            return decodeImage(id, bytes, edge);
         } catch (OutOfMemoryError error) {
             if (id < 0)
                 return false;
@@ -275,7 +276,7 @@ public final class ZxActivity extends ResultActivity {
         }
     }
 
-    private boolean decodeImage(int id, byte[] bytes) {
+    private boolean decodeImage(int id, byte[] bytes, int edge) {
         if (images.get(id) != null)
             return true;
         BitmapFactory.Options bounds = new BitmapFactory.Options();
@@ -292,11 +293,30 @@ public final class ZxActivity extends ResultActivity {
         BitmapFactory.Options options = new BitmapFactory.Options();
         options.inScaled = false;
         options.inPreferredConfig = Bitmap.Config.ARGB_8888;
+        options.inSampleSize = 1;
+        if (edge > 0) {
+            int longest = Math.max(bounds.outWidth, bounds.outHeight);
+            while (longest / (options.inSampleSize * 2) >= edge) {
+                options.inSampleSize *= 2;
+            }
+        }
         Bitmap image = BitmapFactory.decodeByteArray(bytes, 0, bytes.length, options);
         if (image == null) {
             if (id < 0)
                 return false;
             throw new IllegalArgumentException("cannot decode image resource");
+        }
+        int longest = Math.max(image.getWidth(), image.getHeight());
+        if (edge > 0 && longest > edge) {
+            int width =
+                Math.max(1, Math.round((float) image.getWidth() * edge / longest));
+            int height =
+                Math.max(1, Math.round((float) image.getHeight() * edge / longest));
+            Bitmap thumb = Bitmap.createScaledBitmap(image, width, height, true);
+            if (thumb != image) {
+                image.recycle();
+                image = thumb;
+            }
         }
         images.put(id, image);
         return true;
@@ -411,8 +431,11 @@ public final class ZxActivity extends ResultActivity {
                 @Override
                 protected void onSelectionChanged(int start, int end) {
                     super.onSelectionChanged(start, end);
-                    if (editor == this)
+                    if (editor == this) {
                         updateSelectionColor();
+                        if (!updating && started)
+                            nativeSelection(start, end);
+                    }
                 }
             };
             editorDefaultHighlight = editor.getHighlightColor();
@@ -472,12 +495,25 @@ public final class ZxActivity extends ResultActivity {
         }
         if (android.os.Build.VERSION.SDK_INT >= 26 && !input[13].isEmpty())
             editor.setAutofillHints(input[13].split(" "));
+        int caretToken = Integer.parseInt(input[33]);
+        int caretValue = Integer.parseInt(input[34]);
+        boolean placeCaret = caretToken != appliedCaretToken;
         if (!editor.getText().toString().equals(input[1])) {
-            int cursor = editor.getSelectionStart();
+            int anchor = editor.getSelectionStart(), end = editor.getSelectionEnd();
             editor.setText(input[1]);
-            editor.setSelection(changed
-                    ? input[1].length()
-                    : Math.max(0, Math.min(cursor, input[1].length())));
+            if (!placeCaret) {
+                anchor = changed ? input[1].length()
+                                 : Math.max(0, Math.min(anchor, input[1].length()));
+                end = changed ? input[1].length()
+                              : Math.max(0, Math.min(end, input[1].length()));
+                editor.setSelection(Math.min(anchor, end), Math.max(anchor, end));
+            }
+        }
+        int caretAt = -1;
+        if (placeCaret) {
+            appliedCaretToken = caretToken;
+            caretAt = Math.max(0, Math.min(caretValue, editor.getText().length()));
+            editor.setSelection(caretAt, caretAt);
         }
         editor.setHint(input[3]);
         int size = Integer.parseInt(input[17]);
@@ -517,6 +553,8 @@ public final class ZxActivity extends ResultActivity {
             ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE))
                 .showSoftInput(editor, InputMethodManager.SHOW_IMPLICIT);
         }
+        if (caretAt >= 0)
+            nativeSelection(caretAt, caretAt);
     }
 
     private final class SceneView extends View {

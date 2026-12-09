@@ -145,4 +145,8 @@ Auth, Task Manager: `codex-tao-werkzeug-tao`.
     on Linux and Chromium, including exclusions, Unicode and hexadecimal counters.
     Additional fixtures covered the largest unsigned 64-bit counter and a UTF-8
     character split by the legacy salt limit.
+  - Timed clipboard ownership is implemented in `modules/clipboard` `ca7fc26`,
+    preserving the Workbook clipboard interface. Private Xvfb verified UTF-8
+    text, expiry, and preserving clipboard contents set by another application.
+    Chromium verified Pass copy and expiry with clipboard permissions granted.
 - [ ] Auth and Task Manager.

@@ -13,7 +13,23 @@
       "coroutine.c",
       "debug.c",
       "context.c"
-    ]
+    ],
+    "load": {
+      "when": [
+        "lua.load",
+        "lua.loadstring",
+        "lua.dofile",
+        "lua.loadfile"
+      ],
+      "sources": [
+        "load.c",
+        "compile.c",
+        "../../compiler/lua/lexer.c",
+        "../../compiler/lua/parser.c",
+        "../../compiler/lua/lower.c"
+      ],
+      "packages": []
+    }
   },
   "android": {
     "sources": [
@@ -28,6 +44,22 @@
       "coroutine.c",
       "debug.c",
       "context.c"
-    ]
+    ],
+    "load": {
+      "when": [
+        "lua.load",
+        "lua.loadstring",
+        "lua.dofile",
+        "lua.loadfile"
+      ],
+      "sources": [
+        "load.c",
+        "compile.c",
+        "../../compiler/lua/lexer.c",
+        "../../compiler/lua/parser.c",
+        "../../compiler/lua/lower.c"
+      ],
+      "packages": []
+    }
   }
 }

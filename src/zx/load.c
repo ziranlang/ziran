@@ -269,7 +269,11 @@ void zx_initialize(ZxRuntime *r) {
     return;
   }
   r->initialized = 1;
-  for (uint32_t i = 0; i < r->program.module_count; i++) {
+  /* Initializers can append modules (runtime loading compiles new chunks
+   * into the running program), so only the modules present now initialize
+   * here; appended chunks run through their own closures instead. */
+  uint32_t count = r->program.module_count;
+  for (uint32_t i = 0; i < count; i++) {
     ZxValue fn = zx_closure(r, r->program.modules[i].init, NULL, 0);
     zx_call(r, fn, NULL, 0);
   }

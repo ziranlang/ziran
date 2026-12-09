@@ -2,7 +2,7 @@
 #include <string.h>
 
 ZxValue zx_interpret(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t argc) {
-  ZxFunction *fn = &r->program.functions[closure.heap->function];
+  const uint32_t index = closure.heap->function;
   ZxFrame frame = zx_frame(r, closure, args, argc);
   r->frame = &frame;
 #define R(i) (*zx_register(&frame, (i)))
@@ -15,7 +15,10 @@ ZxValue zx_interpret(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t 
   ZxValue name[ZX_VALUE_COUNT(first, step) ? ZX_VALUE_COUNT(first, step) : 1];         \
   for (size_t i = 0; i < ZX_VALUE_COUNT(first, step); i++)                             \
   name[i] = read(a[(first) + i * (step)])
-  for (uint32_t pc = 0; pc < fn->length; pc++) {
+  for (uint32_t pc = 0; pc < r->program.functions[index].length; pc++) {
+    /* Native calls can append functions (loadstring), so re-derive fn
+       every iteration instead of holding a pointer across the loop. */
+    const ZxFunction *fn = &r->program.functions[index];
     zx_safepoint(r);
     const ZxInstruction *instruction = &fn->code[pc];
     const uint32_t *a = instruction->args;

@@ -21,7 +21,7 @@ const char *lua_token_name(int kind) {
   }
   switch (kind) {
   case LUA_TOKEN_END:
-    return "end of file";
+    return "'<eof>'";
   case LUA_TOKEN_NAME:
     return "name";
   case LUA_TOKEN_NUMBER:

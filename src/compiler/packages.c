@@ -223,6 +223,18 @@ ZxValue package_json(ZxRuntime *runtime, Arena *arena, const char *path) {
   return zx_json_parse(runtime, zx_utf8_bytes(runtime, bytes, length), 0);
 }
 
+ZxValue package_manifest_dependencies(ZxRuntime *r, ZxValue manifest,
+                                      const char *name) {
+  ZxValue dependencies = package_field(r, manifest, "dependencies");
+  if (dependencies.type == ZX_VOID) {
+    return zx_object(r, NULL, NULL, 0);
+  }
+  if (dependencies.type != ZX_OBJECT) {
+    zx_error("invalid dependencies for package %s", name);
+  }
+  return dependencies;
+}
+
 static ZxValue toml_string(ZxRuntime *runtime, const char **cursor, const char *path) {
   const char *start = horizontal_space(*cursor), *tail = start;
   char quote = *tail++;
@@ -482,7 +494,8 @@ void package_check(ZxRuntime *r, Arena *arena, const char *root, int announce) {
     ZxValue linked = package_link_manifest(r, arena, name, path);
     ZxValue record = package_field(r, records, name);
     if (package_local_record(r, record)) {
-      check_local_dependencies(r, arena, name, package_field(r, linked, "dependencies"),
+      check_local_dependencies(r, arena, name,
+                               package_manifest_dependencies(r, linked, name),
                                package_field(r, record, "dependencies"));
     }
     if (announce) {

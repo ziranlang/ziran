@@ -3,11 +3,13 @@
 #include "runtime.h"
 void zx_ui_open(ZxRuntime *);
 void zx_ui_update(void);
+unsigned long zx_ui_update_count(void);
 int zx_ui_frames_pending(void);
 int zx_ui_frame(double time);
 void zx_ui_click(int x, int y);
 void zx_ui_context_menu(int x, int y);
 int zx_ui_pointer_down(int x, int y, const char *type);
+void zx_ui_press(int x, int y, const char *type);
 void zx_ui_pointer_move(int x, int y);
 void zx_ui_pointer_up(int x, int y, int cancelled);
 void zx_ui_pointer_leave(void);

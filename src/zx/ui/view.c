@@ -3,7 +3,14 @@
 #include <stdlib.h>
 #include <string.h>
 
+static unsigned long update_count;
+
+unsigned long zx_ui_update_count(void) {
+  return update_count;
+}
+
 void zx_ui_update(void) {
+  update_count++;
   ui_pointer_sync(&zx_ui.pointer, zx_ui.bundle,
                   ui_dialog_focused(&zx_ui.dialogs, zx_ui.bundle),
                   zx_ui.dialogs.keyboard);

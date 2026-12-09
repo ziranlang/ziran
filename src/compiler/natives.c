@@ -94,6 +94,10 @@ static char *module_directory(Driver *d, const char *name) {
     }
     free(search);
   }
+  char *core = driver_path(d, driver_path(d, d->root, "src/zx"), name);
+  if (!access(driver_path(d, core, "native.json"), R_OK)) {
+    return core;
+  }
   return driver_path(d, driver_path(d, d->root, "modules"), name);
 }
 

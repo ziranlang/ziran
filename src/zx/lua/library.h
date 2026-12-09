@@ -1,0 +1,48 @@
+#ifndef ZIRAN_ZX_LUA_LIBRARY_H
+#define ZIRAN_ZX_LUA_LIBRARY_H
+#include "../heap.h"
+#include "../lua_ops.h"
+#include <stddef.h>
+
+/* Helpers shared by the Lua standard library. Natives receive their Lua
+   arguments directly; several results are returned as a value pack. */
+
+typedef struct {
+  const char *name;
+  ZxNative function;
+} LuaFunctionEntry;
+
+ZxValue lua_text(ZxRuntime *, const char *text);
+ZxValue lua_library(ZxRuntime *, ZxValue globals, const char *name,
+                    const LuaFunctionEntry *functions);
+void lua_set_functions(ZxRuntime *, ZxValue table, const LuaFunctionEntry *functions);
+ZxValue lua_argument(const ZxValue *args, size_t count, size_t index);
+int lua_is_nil(ZxValue);
+_Noreturn void lua_argument_error(size_t index, const char *function,
+                                  const char *message);
+_Noreturn void lua_type_error(size_t index, const char *function, const char *expected,
+                              ZxValue got);
+char *lua_check_bytes(ZxRuntime *, const ZxValue *args, size_t count, size_t index,
+                      size_t *length, const char *function);
+char *lua_optional_bytes(ZxRuntime *, const ZxValue *args, size_t count, size_t index,
+                         const char *fallback, size_t *length, const char *function);
+double lua_check_number(const ZxValue *args, size_t count, size_t index,
+                        const char *function);
+double lua_optional_number(const ZxValue *args, size_t count, size_t index,
+                           double fallback, const char *function);
+long long lua_check_integer(const ZxValue *args, size_t count, size_t index,
+                            const char *function);
+long long lua_optional_integer(const ZxValue *args, size_t count, size_t index,
+                               long long fallback, const char *function);
+ZxValue lua_check_table(const ZxValue *args, size_t count, size_t index,
+                        const char *function);
+ZxValue lua_values(ZxRuntime *, const ZxValue *values, size_t count);
+const char *lua_type_name(ZxValue);
+
+void lua_open_base(ZxRuntime *, ZxValue globals);
+void lua_open_string(ZxRuntime *, ZxValue globals);
+void lua_open_table(ZxRuntime *, ZxValue globals);
+void lua_open_math(ZxRuntime *, ZxValue globals);
+void lua_open_os(ZxRuntime *, ZxValue globals);
+void lua_open_bit(ZxRuntime *, ZxValue globals);
+#endif

@@ -1,0 +1,337 @@
+#include "library.h"
+#include <ctype.h>
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+void lua_string_patterns(ZxRuntime *, ZxValue string_table);
+
+static void range(long long *start, long long *end, size_t length) {
+  long long n = (long long)length;
+  if (*start < 0) {
+    *start = n + *start + 1;
+  }
+  if (*end < 0) {
+    *end = n + *end + 1;
+  }
+  if (*start < 1) {
+    *start = 1;
+  }
+  if (*end > n) {
+    *end = n;
+  }
+}
+
+static ZxValue lua_len(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
+  (void)self;
+  size_t length;
+  free(lua_check_bytes(r, args, n, 0, &length, "len"));
+  return zx_number((double)length);
+}
+
+static ZxValue lua_sub(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
+  (void)self;
+  size_t length;
+  char *s = lua_check_bytes(r, args, n, 0, &length, "sub");
+  long long start = lua_optional_integer(args, n, 1, 1, "sub");
+  long long end = lua_optional_integer(args, n, 2, -1, "sub");
+  range(&start, &end, length);
+  ZxValue result = start > end
+                       ? zx_lua_string(r, "", 0)
+                       : zx_lua_string(r, s + start - 1, (size_t)(end - start + 1));
+  free(s);
+  return result;
+}
+
+static ZxValue lua_upper_lower(ZxRuntime *r, const ZxValue *args, size_t n, int upper,
+                               const char *name) {
+  size_t length;
+  char *s = lua_check_bytes(r, args, n, 0, &length, name);
+  for (size_t i = 0; i < length; i++) {
+    s[i] = (char)(upper ? toupper((unsigned char)s[i]) : tolower((unsigned char)s[i]));
+  }
+  ZxValue result = zx_lua_string(r, s, length);
+  free(s);
+  return result;
+}
+
+static ZxValue lua_upper(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
+  (void)self;
+  return lua_upper_lower(r, args, n, 1, "upper");
+}
+
+static ZxValue lua_lower(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
+  (void)self;
+  return lua_upper_lower(r, args, n, 0, "lower");
+}
+
+static ZxValue lua_rep(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
+  (void)self;
+  size_t length, separator_length = 0;
+  char *s = lua_check_bytes(r, args, n, 0, &length, "rep");
+  long long count = lua_check_integer(args, n, 1, "rep");
+  char *separator = lua_optional_bytes(r, args, n, 2, "", &separator_length, "rep");
+  if (count <= 0) {
+    free(s);
+    free(separator);
+    return zx_lua_string(r, "", 0);
+  }
+  size_t total = (size_t)count * length + (size_t)(count - 1) * separator_length;
+  if (total / (size_t)count < length || total > (size_t)1 << 30) {
+    zx_error("resulting string too large");
+  }
+  char *out = malloc(total ? total : 1);
+  if (!out) {
+    zx_error("out of memory");
+  }
+  size_t at = 0;
+  for (long long i = 0; i < count; i++) {
+    if (i && separator_length) {
+      memcpy(out + at, separator, separator_length);
+      at += separator_length;
+    }
+    memcpy(out + at, s, length);
+    at += length;
+  }
+  ZxValue result = zx_lua_string(r, out, total);
+  free(out);
+  free(s);
+  free(separator);
+  return result;
+}
+
+static ZxValue lua_reverse(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
+  (void)self;
+  size_t length;
+  char *s = lua_check_bytes(r, args, n, 0, &length, "reverse");
+  for (size_t i = 0; i < length / 2; i++) {
+    char c = s[i];
+    s[i] = s[length - 1 - i];
+    s[length - 1 - i] = c;
+  }
+  ZxValue result = zx_lua_string(r, s, length);
+  free(s);
+  return result;
+}
+
+static ZxValue lua_byte(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
+  (void)self;
+  size_t length;
+  char *s = lua_check_bytes(r, args, n, 0, &length, "byte");
+  long long start = lua_optional_integer(args, n, 1, 1, "byte");
+  long long end = lua_optional_integer(args, n, 2, start, "byte");
+  range(&start, &end, length);
+  if (start > end) {
+    free(s);
+    return zx_lua_pack(r, NULL, 0);
+  }
+  size_t count = (size_t)(end - start + 1);
+  ZxValue *values = malloc(count * sizeof *values);
+  if (!values) {
+    zx_error("out of memory");
+  }
+  for (size_t i = 0; i < count; i++) {
+    values[i] = zx_number((unsigned char)s[start - 1 + (long long)i]);
+  }
+  ZxValue result = lua_values(r, values, count);
+  free(values);
+  free(s);
+  return result;
+}
+
+static ZxValue lua_char(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
+  (void)self;
+  char *out = malloc(n ? n : 1);
+  if (!out) {
+    zx_error("out of memory");
+  }
+  for (size_t i = 0; i < n; i++) {
+    long long c = lua_check_integer(args, n, i, "char");
+    if (c < 0 || c > 255) {
+      free(out);
+      lua_argument_error(i, "char", "invalid value");
+    }
+    out[i] = (char)c;
+  }
+  ZxValue result = zx_lua_string(r, out, n);
+  free(out);
+  return result;
+}
+
+typedef struct {
+  char *data;
+  size_t length, capacity;
+} Buffer;
+
+static void append(Buffer *b, const char *data, size_t length) {
+  if (b->length + length > b->capacity) {
+    size_t capacity = b->capacity ? b->capacity : 64;
+    while (capacity < b->length + length) {
+      capacity *= 2;
+    }
+    b->data = realloc(b->data, capacity);
+    if (!b->data) {
+      zx_error("out of memory");
+    }
+    b->capacity = capacity;
+  }
+  memcpy(b->data + b->length, data, length);
+  b->length += length;
+}
+
+static void quoted(Buffer *b, const char *s, size_t length) {
+  append(b, "\"", 1);
+  for (size_t i = 0; i < length; i++) {
+    unsigned char c = (unsigned char)s[i];
+    if (c == '"' || c == '\\' || c == '\n') {
+      append(b, "\\", 1);
+      append(b, (const char *)&s[i], 1);
+    } else if (c == '\r') {
+      append(b, "\\r", 2);
+    } else if (c == 0) {
+      append(b, "\\000", 4);
+    } else {
+      append(b, (const char *)&s[i], 1);
+    }
+  }
+  append(b, "\"", 1);
+}
+
+static ZxValue lua_format(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
+  (void)self;
+  size_t length;
+  char *format = lua_check_bytes(r, args, n, 0, &length, "format");
+  Buffer out = {0};
+  size_t argument = 1;
+  for (size_t i = 0; i < length; i++) {
+    if (format[i] != '%') {
+      append(&out, format + i, 1);
+      continue;
+    }
+    if (++i >= length) {
+      zx_error("invalid option '%%' to 'format'");
+    }
+    if (format[i] == '%') {
+      append(&out, "%", 1);
+      continue;
+    }
+    char spec[32] = "%";
+    size_t at = 1;
+    while (i < length && strchr("-+ #0", format[i]) && at < 6) {
+      spec[at++] = format[i++];
+    }
+    for (int digits = 0; i < length && isdigit((unsigned char)format[i]) && digits < 2;
+         digits++) {
+      spec[at++] = format[i++];
+    }
+    if (i < length && format[i] == '.') {
+      spec[at++] = format[i++];
+      for (int digits = 0;
+           i < length && isdigit((unsigned char)format[i]) && digits < 2; digits++) {
+        spec[at++] = format[i++];
+      }
+    }
+    if (i >= length || isdigit((unsigned char)format[i])) {
+      zx_error("invalid format (width or precision too long)");
+    }
+    char conversion = format[i];
+    char text[512];
+    switch (conversion) {
+    case 'c':
+      spec[at++] = 'c';
+      spec[at] = 0;
+      snprintf(text, sizeof text, spec,
+               (int)lua_check_integer(args, n, argument++, "format"));
+      append(&out, text, 1);
+      break;
+    case 'd':
+    case 'i':
+      spec[at++] = 'l';
+      spec[at++] = 'l';
+      spec[at++] = 'd';
+      spec[at] = 0;
+      snprintf(text, sizeof text, spec,
+               lua_check_integer(args, n, argument++, "format"));
+      append(&out, text, strlen(text));
+      break;
+    case 'o':
+    case 'u':
+    case 'x':
+    case 'X':
+      spec[at++] = 'l';
+      spec[at++] = 'l';
+      spec[at++] = conversion;
+      spec[at] = 0;
+      snprintf(text, sizeof text, spec,
+               (unsigned long long)lua_check_integer(args, n, argument++, "format"));
+      append(&out, text, strlen(text));
+      break;
+    case 'e':
+    case 'E':
+    case 'f':
+    case 'g':
+    case 'G':
+    case 'a':
+    case 'A':
+      spec[at++] = conversion;
+      spec[at] = 0;
+      snprintf(text, sizeof text, spec,
+               lua_check_number(args, n, argument++, "format"));
+      append(&out, text, strlen(text));
+      break;
+    case 'q': {
+      size_t value_length;
+      char *value = lua_check_bytes(r, args, n, argument++, &value_length, "format");
+      quoted(&out, value, value_length);
+      free(value);
+      break;
+    }
+    case 's': {
+      ZxValue value = zx_lua_tostring(r, lua_argument(args, n, argument));
+      if (argument >= n) {
+        lua_argument_error(argument, "format", "no value");
+      }
+      argument++;
+      size_t value_length;
+      char *bytes = zx_to_utf8_bytes(r, zx_lua_bytes(r, value), &value_length);
+      if (at == 1) {
+        append(&out, bytes, value_length);
+      } else {
+        spec[at++] = 's';
+        spec[at] = 0;
+        char *formatted = malloc(value_length + 512);
+        if (!formatted) {
+          zx_error("out of memory");
+        }
+        int written = snprintf(formatted, value_length + 512, spec, bytes);
+        append(&out, formatted, written > 0 ? (size_t)written : 0);
+        free(formatted);
+      }
+      free(bytes);
+      break;
+    }
+    default:
+      zx_error("invalid option '%%%c' to 'format'", conversion);
+    }
+  }
+  ZxValue result = zx_lua_string(r, out.data ? out.data : "", out.length);
+  free(out.data);
+  free(format);
+  return result;
+}
+
+static const LuaFunctionEntry string_functions[] = {
+    {"byte", lua_byte},       {"char", lua_char},
+    {"format", lua_format},   {"len", lua_len},
+    {"lower", lua_lower},     {"rep", lua_rep},
+    {"reverse", lua_reverse}, {"sub", lua_sub},
+    {"upper", lua_upper},     {NULL, NULL}};
+
+void lua_open_string(ZxRuntime *r, ZxValue globals) {
+  ZxValue table = lua_library(r, globals, "string", string_functions);
+  lua_string_patterns(r, table);
+  ZxValue metatable = zx_table(r, 0, 2);
+  zx_table_set(r, metatable, lua_text(r, "__index"), table);
+  zx_table_set(r, zx_lua_registry(r), lua_text(r, "string_metatable"), metatable);
+}

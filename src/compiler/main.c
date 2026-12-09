@@ -186,20 +186,8 @@ int main(int argc, char **argv) {
     output = driver_path(&d, cwd, output);
   }
   free(cwd);
-  char *public_types = NULL;
-  size_t types_size = 0;
   if (!strcmp(command, "source") || (strcmp(input, "-") && !ends(input, ".zx"))) {
-    FILE *declarations = NULL;
-    if (!strcmp(command, "build") && !strcmp(target, "zx")) {
-      declarations = open_memstream(&public_types, &types_size);
-      if (!declarations) {
-        zx_error("cannot allocate public type declarations");
-      }
-    }
-    compiler_source(&runtime, input, declarations);
-    if (declarations && fclose(declarations)) {
-      zx_error("cannot finish public type declarations");
-    }
+    compiler_source(&runtime, input);
   } else {
     load(&runtime, input);
   }
@@ -272,7 +260,7 @@ int main(int argc, char **argv) {
       puts(output);
     } else {
       driver_write_image(&runtime.program, output);
-      driver_declarations(&d, output, public_types, types_size);
+      driver_declarations(&d, output);
       puts(output);
     }
   }
@@ -280,7 +268,6 @@ int main(int argc, char **argv) {
     close(package_fd);
   }
   source_free(&d.arena);
-  free(public_types);
   free(d.args);
   zx_dispose(&runtime);
   return 0;

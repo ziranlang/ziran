@@ -5,6 +5,7 @@
 #include <gdk-pixbuf/gdk-pixbuf.h>
 #include <png.h>
 #include <webp/decode.h>
+#include <avif/avif.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -81,6 +82,38 @@ static unsigned char *load_gdk(const AppImage *source, int *w, int *h) {
   return rgba;
 }
 
+static unsigned char *decode_avif(const AppImage *source, int *w, int *h) {
+  avifDecoder *decoder = avifDecoderCreate();
+  if (!decoder) {
+    return NULL;
+  }
+  decoder->imageDimensionLimit = 16384;
+  decoder->imageSizeLimit = 16777216;
+  unsigned char *rgba = NULL;
+  if (avifDecoderSetIOMemory(decoder, source->bytes, source->length) ==
+          AVIF_RESULT_OK &&
+      avifDecoderParse(decoder) == AVIF_RESULT_OK &&
+      avifDecoderNextImage(decoder) == AVIF_RESULT_OK &&
+      dimensions(decoder->image->width, decoder->image->height)) {
+    avifRGBImage pixels;
+    avifRGBImageSetDefaults(&pixels, decoder->image);
+    pixels.format = AVIF_RGB_FORMAT_RGBA;
+    pixels.depth = 8;
+    pixels.rowBytes = decoder->image->width * 4;
+    rgba = malloc((size_t)pixels.rowBytes * decoder->image->height);
+    pixels.pixels = rgba;
+    if (rgba && avifImageYUVToRGB(decoder->image, &pixels) == AVIF_RESULT_OK) {
+      *w = (int)decoder->image->width;
+      *h = (int)decoder->image->height;
+    } else {
+      free(rgba);
+      rgba = NULL;
+    }
+  }
+  avifDecoderDestroy(decoder);
+  return rgba;
+}
+
 static unsigned char *decode(const AppImage *source, int *w, int *h) {
   if (!strcmp(source->mime, "image/png")) {
     png_image png = {.version = PNG_IMAGE_VERSION};
@@ -112,6 +145,9 @@ static unsigned char *decode(const AppImage *source, int *w, int *h) {
       return NULL;
     }
     return rgba;
+  }
+  if (!strcmp(source->mime, "image/avif")) {
+    return decode_avif(source, w, h);
   }
   return source->resource < 0 ? load_gdk(source, w, h) : NULL;
 }

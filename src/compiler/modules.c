@@ -457,7 +457,8 @@ imports:
         continue;
       }
       int resource = ends(n->text, ".css") || ends(n->text, ".txt") ||
-                     ends(n->text, ".png") || ends(n->text, ".webp");
+                     ends(n->text, ".png") || ends(n->text, ".webp") ||
+                     ends(n->text, ".avif");
       char *target = resolve_path(f, m, n, n->text, !resource);
       n->a = source_node(&m->source, N_STRING, n->start);
       n->a->text = target;

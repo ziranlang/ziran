@@ -411,7 +411,8 @@ int zx_ui_image_resource(ZxValue source, AppImage *image) {
   }
   uint32_t index = (uint32_t)reference.number;
   ZxResource *resource = &zx_ui.runtime->program.resources[index];
-  if (strcmp(resource->mime, "image/png") && strcmp(resource->mime, "image/webp")) {
+  if (strcmp(resource->mime, "image/png") && strcmp(resource->mime, "image/webp") &&
+      strcmp(resource->mime, "image/avif")) {
     zx_error("unsupported image resource MIME type");
   }
   if (!resource->length) {

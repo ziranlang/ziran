@@ -147,7 +147,7 @@ option value as a string, with `onInput` before `onChange` for a changed choice.
 This is not yet the full HTML form API: multiple selections, listboxes,
 specialized pickers, constraint validation and additional form events remain
 to be implemented. Native multiple/listbox controls fail explicitly.
-The optional image host decodes PNG and WebP resources;
+The optional image host decodes PNG, WebP and AVIF resources;
 audio and video hosts remain unimplemented.
 The optional [mui theme](../modules/mui/README.md) supplies light/dark palettes,
 thirteen configurable type variants, spacing, density, shapes, control states,

@@ -134,7 +134,7 @@ HDRS += src/ui/popover.h src/ui/tree.h src/ui/dialog.h src/zx/events.h src/zx/fr
 
 build/ziran-ui: src/zx/main.c src/zx/execute.c src/zx/ui.h $(ZX_CORE) $(ZX_HEADERS) $(ZX_UI_HOST) $(HDRS) src/data.h src/module.h src/ui/css/css.h
 	@mkdir -p build
-	$(CC) $(CPPFLAGS) $(shell pkg-config --cflags libpng libwebp xrender cairo-xlib gdk-pixbuf-2.0 egl glesv2) -Ibuild/zx -std=gnu11 -O2 -Wall -Wextra $(LDFLAGS) -DZIRAN_UI -o $@ src/zx/main.c src/zx/execute.c $(ZX_CORE) $(ZX_UI_HOST) -lm $(LDLIBS) $(shell pkg-config --libs libpng libwebp xrender cairo-xlib gdk-pixbuf-2.0 egl glesv2)
+	$(CC) $(CPPFLAGS) $(shell pkg-config --cflags libpng libwebp libavif xrender cairo-xlib gdk-pixbuf-2.0 egl glesv2) -Ibuild/zx -std=gnu11 -O2 -Wall -Wextra $(LDFLAGS) -DZIRAN_UI -o $@ src/zx/main.c src/zx/execute.c $(ZX_CORE) $(ZX_UI_HOST) -lm $(LDLIBS) $(shell pkg-config --libs libpng libwebp libavif xrender cairo-xlib gdk-pixbuf-2.0 egl glesv2)
 
 ziran: build/ziran-compile build/ziran-run
 

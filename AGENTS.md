@@ -26,6 +26,13 @@
   TS/TSX, Lua or C. Development examples belong under `examples/`. Local
   profiles (test keys, the Harmony kanban profile) live in the untracked
   `profiles/`. Preserve each independent repository's history.
+- Builds: each project (the root, every module, every app) has one flat
+  `build/` holding only final artifacts named by entry and target (`workbook`,
+  `workbook.zx`, `workbook.apk`). No subfolders in `build/`. Intermediates
+  (generated C, objects, package staging) live in a per-project cache outside
+  the source tree and are deleted after a successful build. Each build
+  replaces its own old artifacts. Delete private and scratch builds as soon as
+  their check is done. Never keep old builds.
 - Write source for humans: use normal indentation, braces, descriptive names
   and proper line breaks. Never minify, compress or code-golf source files.
   Separate functions and logical stages with blank lines. Generated deployment

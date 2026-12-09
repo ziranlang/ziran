@@ -255,6 +255,8 @@ typedef struct {
   const struct CssMotionSpec *motion;
   const struct CssAnimationFrames *animation_frames;
   unsigned long long animation_important;
+  float opacity;
+  unsigned char opacity_set;
 } Style;
 
 enum {

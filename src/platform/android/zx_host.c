@@ -26,6 +26,7 @@ static jmethodID register_image, draw_image, drop_image, draw_svg;
 static jmethodID backdrop;
 static jmethodID begin_frame;
 static jmethodID paint_clip;
+static jmethodID paint_opacity;
 static UiDamage damage;
 static unsigned char *loaded_images;
 static int dynamic_images[7];
@@ -200,7 +201,9 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStart(JNIEnv *env,
                                     "(Landroid/graphics/Canvas;IIIIIZ)V");
   paint_clip = (*env)->GetMethodID(env, activity_class, "paintClip",
                                    "(Landroid/graphics/Canvas;IIIIZ)V");
-  if (!begin_frame || !paint_clip) {
+  paint_opacity = (*env)->GetMethodID(env, activity_class, "paintOpacity",
+                                      "(Landroid/graphics/Canvas;I)V");
+  if (!begin_frame || !paint_clip || !paint_opacity) {
     return;
   }
   memset(&damage, 0, sizeof damage);
@@ -609,6 +612,16 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(JNIEnv *env,
       continue;
     }
     AppPaint command = scene->paint[at];
+    if (command.kind == PaintOpacityBegin || command.kind == PaintOpacityEnd) {
+      int alpha = command.kind == PaintOpacityBegin ? (command.index + 128) / 257 : -1;
+      (*env)->CallVoidMethod(env, activity, paint_opacity, canvas, alpha);
+      clipped = 0;
+      if ((*env)->ExceptionCheck(env)) {
+        damage.valid = 0;
+        return;
+      }
+      continue;
+    }
     if (command.clipped && (command.clip.w <= 0 || command.clip.h <= 0)) {
       continue;
     }

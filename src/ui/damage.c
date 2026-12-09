@@ -46,6 +46,10 @@ static void shadow_bounds(UiPaintState *state, const BoxShadows *shadows, int x,
 static UiPaintState paint(const App *a, AppPaint p) {
   UiPaintState result = {
       .content = UINT64_C(14695981039346656037), .kind = p.kind, .index = p.index};
+  if (p.kind == PaintOpacityBegin || p.kind == PaintOpacityEnd) {
+    result.content = hash(result.content, &p.index, sizeof p.index);
+    return result;
+  }
   /* Measurement-only text still has layout bounds, but no pixels to hash,
    * measure again or invalidate. Empty clips cannot contribute damage. */
   if (p.clipped && (p.clip.w <= 0 || p.clip.h <= 0)) {
@@ -194,7 +198,29 @@ static int slot(int kind, int index) {
   if (kind == PaintImage) {
     return MAX_RECT + MAX_TEXT + MAX_BUTTON + index;
   }
-  return MAX_PAINT;
+  return MAX_PAINT_ITEMS;
+}
+
+static int opacity_marker(int kind) {
+  return kind == PaintOpacityBegin || kind == PaintOpacityEnd;
+}
+
+static void paint_scene(const App *scene, UiPaintState *paints) {
+  int layers[MAX_PAINT / 2], depth = 0;
+  for (int i = 0; i < scene->npaint; i++) {
+    UiPaintState next = paint(scene, scene->paint[i]);
+    if (next.kind == PaintOpacityBegin) {
+      layers[depth++] = i;
+    } else {
+      if (next.kind == PaintOpacityEnd) {
+        next.box = paints[layers[--depth]].box;
+      }
+      if (depth) {
+        add(&paints[layers[depth - 1]].box, next.box);
+      }
+    }
+    paints[i] = next;
+  }
 }
 
 int ui_damage_update(UiDamage *state, const App *a, AppClip *out) {
@@ -204,22 +230,35 @@ int ui_damage_update(UiDamage *state, const App *a, AppClip *out) {
   int full = !state->valid || state->width != a->w || state->height != a->h ||
              state->background != a->bg || state->fonts != fonts || a->editor.visible ||
              state->editor;
-  int previous_index[MAX_PAINT + 1], last_unchanged = -1;
-  unsigned char seen[MAX_PAINT + 1] = {0};
+  int previous_index[MAX_PAINT_ITEMS + 1], last_unchanged = -1;
+  unsigned char seen[MAX_PAINT_ITEMS + 1] = {0};
   UiPaintState next_paints[MAX_PAINT];
   memset(previous_index, -1, sizeof previous_index);
   for (int i = 0; i < state->count; i++) {
-    previous_index[slot(state->paints[i].kind, state->paints[i].index)] = i;
+    if (!opacity_marker(state->paints[i].kind)) {
+      previous_index[slot(state->paints[i].kind, state->paints[i].index)] = i;
+    }
   }
   *out = (AppClip){0};
+  paint_scene(a, next_paints);
   for (int n = 0; n < a->npaint; n++) {
     if (a->paint[n].kind == PaintBackdrop) {
       full = 1;
     }
-    UiPaintState next = paint(a, a->paint[n]);
+    UiPaintState next = next_paints[n];
+    if (opacity_marker(next.kind)) {
+      UiPaintState previous = n < state->count ? state->paints[n] : (UiPaintState){0};
+      if (previous.kind != next.kind || previous.content != next.content ||
+          memcmp(&previous.box, &next.box, sizeof next.box)) {
+        if (opacity_marker(previous.kind)) {
+          add(out, previous.box);
+        }
+        add(out, next.box);
+      }
+      continue;
+    }
     int at = slot(next.kind, next.index), old = previous_index[at];
     seen[at] = 1;
-    next_paints[n] = next;
     if (full) {
       continue;
     }
@@ -264,7 +303,11 @@ int ui_damage_update(UiDamage *state, const App *a, AppClip *out) {
     }
   }
   for (int i = 0; i < state->count; i++) {
-    if (!seen[slot(state->paints[i].kind, state->paints[i].index)]) {
+    if (opacity_marker(state->paints[i].kind)) {
+      if (i >= a->npaint || !opacity_marker(next_paints[i].kind)) {
+        add(out, state->paints[i].box);
+      }
+    } else if (!seen[slot(state->paints[i].kind, state->paints[i].index)]) {
       add(out, state->paints[i].box);
     }
   }
@@ -299,6 +342,6 @@ int ui_damage_update(UiDamage *state, const App *a, AppClip *out) {
 
 int ui_paint_intersects(const UiDamage *state, int index, const AppClip *clip) {
   AppClip b = state->paints[index].box;
-  return b.x < clip->x + clip->w && b.y < clip->y + clip->h && b.x + b.w > clip->x &&
-         b.y + b.h > clip->y;
+  return b.w > 0 && b.h > 0 && b.x < clip->x + clip->w && b.y < clip->y + clip->h &&
+         b.x + b.w > clip->x && b.y + b.h > clip->y;
 }

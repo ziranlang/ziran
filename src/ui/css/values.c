@@ -494,7 +494,29 @@ static int apply_prop(const char *prop, const char *value, Style *style,
   if (!strcasecmp(v, "inherit") && inherit_property(p, style, parent)) {
     return 1;
   }
-  if (strcasecmp(p, "margin") == 0) {
+  if (strcasecmp(p, "opacity") == 0) {
+    double opacity;
+    if (!strcasecmp(v, "inherit")) {
+      opacity = parent && parent->opacity_set ? parent->opacity : 1;
+    } else if (!strcasecmp(v, "initial") || !strcasecmp(v, "unset")) {
+      opacity = 1;
+    } else {
+      char *end;
+      opacity = ascii_strtod(v, &end);
+      if (end == v || !isfinite(opacity)) {
+        goto bad;
+      }
+      if (*end == '%') {
+        opacity /= 100;
+        end++;
+      }
+      if (*end) {
+        goto bad;
+      }
+    }
+    style->opacity = opacity < 0 ? 0 : opacity > 1 ? 1 : (float)opacity;
+    style->opacity_set = 1;
+  } else if (strcasecmp(p, "margin") == 0) {
     int vals[4];
     if (!split_box(v, vals)) {
       goto bad;

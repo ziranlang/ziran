@@ -593,6 +593,38 @@ static void text_clip_set(const XRectangle *clip) {
   cairo_clip(x11.text_painter);
 }
 
+typedef struct {
+  AppClip box;
+  Pixmap before;
+  int alpha;
+} OpacityLayer;
+
+static OpacityLayer opacity_begin(AppClip box, int alpha, GC copy) {
+  Display *display = x11.d;
+  Pixmap before =
+      XCreatePixmap(display, x11.frame.pixels, (unsigned)box.w, (unsigned)box.h,
+                    DefaultDepth(display, DefaultScreen(display)));
+  XCopyArea(display, x11.frame.pixels, before, copy, box.x, box.y, (unsigned)box.w,
+            (unsigned)box.h, 0, 0);
+  return (OpacityLayer){box, before, alpha};
+}
+
+static void opacity_end(OpacityLayer layer, XRenderPictFormat *format,
+                        Picture destination) {
+  Display *display = x11.d;
+  Picture before = XRenderCreatePicture(display, layer.before, format, 0, NULL);
+  XRenderColor alpha = {0, 0, 0, (unsigned short)(65535 - layer.alpha)};
+  Picture mask = XRenderCreateSolidFill(display, &alpha);
+  /* The group has painted over the copied pixels. Restoring part of that
+   * backdrop applies group opacity once, including to overlapping children. */
+  XRenderComposite(display, PictOpOver, before, mask, destination, 0, 0, 0, 0,
+                   layer.box.x, layer.box.y, (unsigned)layer.box.w,
+                   (unsigned)layer.box.h);
+  XRenderFreePicture(display, mask);
+  XRenderFreePicture(display, before);
+  XFreePixmap(display, layer.before);
+}
+
 void platform_redraw(const App *a) {
   if (prune_images) {
     prune_images(x11.d, a);
@@ -615,11 +647,35 @@ void platform_redraw(const App *a) {
   XSetForeground(x11.d, x11.gc, get_pixel(a->bg));
   XFillRectangle(x11.d, x11.frame.pixels, x11.gc, damage->x, damage->y,
                  (unsigned)damage->w, (unsigned)damage->h);
+  OpacityLayer opacity[MAX_PAINT / 2];
+  int opacity_depth = 0;
+  GC opacity_copy = NULL;
+  XRenderPictFormat *opacity_format = NULL;
+  Picture opacity_destination = None;
   for (int at = 0; at < a->npaint; at++) {
     if (!ui_paint_intersects(&x11.frame.damage, at, damage)) {
       continue;
     }
     AppPaint command = a->paint[at];
+    if (command.kind == PaintOpacityBegin) {
+      if (!opacity_copy) {
+        opacity_copy = XCreateGC(x11.d, x11.frame.pixels, 0, NULL);
+        opacity_format =
+            XRenderFindVisualFormat(x11.d, DefaultVisual(x11.d, DefaultScreen(x11.d)));
+        opacity_destination =
+            XRenderCreatePicture(x11.d, x11.frame.pixels, opacity_format, 0, NULL);
+      }
+      AppClip box = app_clip_intersect(*damage, x11.frame.damage.paints[at].box);
+      cairo_surface_flush(text_surface);
+      opacity[opacity_depth++] = opacity_begin(box, command.index, opacity_copy);
+      continue;
+    }
+    if (command.kind == PaintOpacityEnd) {
+      cairo_surface_flush(text_surface);
+      opacity_end(opacity[--opacity_depth], opacity_format, opacity_destination);
+      cairo_surface_mark_dirty(text_surface);
+      continue;
+    }
     AppClip paint_clip =
         command.clipped ? app_clip_intersect(*damage, command.clip) : *damage;
     if (paint_clip.w <= 0 || paint_clip.h <= 0) {
@@ -749,6 +805,10 @@ void platform_redraw(const App *a) {
       }
       draw_image(x11.d, x11.frame.pixels, &a->image[i], &paint_clip);
     }
+  }
+  if (opacity_copy) {
+    XRenderFreePicture(x11.d, opacity_destination);
+    XFreeGC(x11.d, opacity_copy);
   }
   XSetClipRectangles(x11.d, x11.gc, 0, 0, &clip, 1, Unsorted);
   XftDrawSetClipRectangles(x11.draw, 0, 0, &clip, 1);

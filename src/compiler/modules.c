@@ -577,6 +577,7 @@ static Scope *core(Frontend *f) {
                {"bounds", 28},
                {"focus", ZX_BUILTIN_FOCUS},
                {"service", ZX_BUILTIN_COUNT},
+               {"native", ZX_BUILTIN_NATIVE_BINDING},
                {"Math", -2},
                {"JSON", -2},
                {"Date", -2},

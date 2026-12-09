@@ -179,6 +179,7 @@ static Type *call(Check *c, Node *n) {
     case 21:
     case 28:
     case ZX_BUILTIN_COUNT:
+    case ZX_BUILTIN_NATIVE_BINDING:
       min = max = 1;
       break;
     case 3:
@@ -219,8 +220,8 @@ static Type *call(Check *c, Node *n) {
         expected = primitive(c, ZX_NUMBER);
       }
       if (id == 15 || id == 17 || id == 28 || id == ZX_BUILTIN_FOCUS ||
-          id == ZX_BUILTIN_COUNT || (id == 12 && index < 2) ||
-          (id == 13 && index < 2)) {
+          id == ZX_BUILTIN_COUNT || id == ZX_BUILTIN_NATIVE_BINDING ||
+          (id == 12 && index < 2) || (id == 13 && index < 2)) {
         expected = primitive(c, ZX_STRING);
       }
       if (id == ZX_BUILTIN_FOCUS && index == 1) {

@@ -1,6 +1,10 @@
 #ifndef ZIRAN_FRONTEND_H
 #define ZIRAN_FRONTEND_H
 #include "source.h"
+
+/* Frontend-only builtin numbers for host bindings lowered to instructions. */
+#define ZX_BUILTIN_NATIVE_BINDING (ZX_BUILTIN_COUNT + 1)
+
 uint32_t frontend_string(Frontend *, const char *, size_t);
 uint32_t frontend_units(Frontend *, const uint16_t *, size_t);
 uint32_t frontend_name(Frontend *, const char *);

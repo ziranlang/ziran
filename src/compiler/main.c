@@ -194,7 +194,7 @@ int main(int argc, char **argv) {
     }
     if (!strcmp(command, "run")) {
       driver_write_image(&runtime.program, output);
-      if (driver_has_services(&d)) {
+      if (driver_has_services(&d) || driver_has_natives(&d)) {
         const char *binary = driver_path(&d, driver_path(&d, d.root, "build"), name);
         driver_native(&d, binary);
         driver_argument(&d, binary);

@@ -64,7 +64,8 @@ export const schema: [string, number, number][] = [
   ["CELL_CAPTURE", 27, 2],
   ["LOCAL_NEW", 28, 2],
   ["RESOURCE", 29, 2],
-  ["SERVICE", 30, 2]
+  ["SERVICE", 30, 2],
+  ["NATIVE", 31, 2]
 ];
 export const OP = Object.fromEntries(schema.map(([name, id]) => [name, id]));
 

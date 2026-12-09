@@ -1,9 +1,9 @@
 #include "library.h"
+#include "context.h"
 
 #include <stdlib.h>
 #include <string.h>
 #include <sys/mman.h>
-#include <ucontext.h>
 
 /* Lua coroutines. Each coroutine runs on its own C stack and keeps its own
    ZX frames and value stack; resume and yield switch between them. The
@@ -22,7 +22,7 @@ struct Coroutine {
   ZxRuntime *runtime;
   ZxValue function, transfer;
   int status, failed, started;
-  ucontext_t context, caller;
+  void *sp, *caller_sp;
   unsigned char *stack;
   ZxFrame *frame, *resumer_frame;
   unsigned depth, resumer_depth;
@@ -110,7 +110,7 @@ static void entry(void) {
   co->failed = !ok;
   co->transfer = ok && !zx_lua_is_pack(result) ? zx_lua_pack(r, &result, 1) : result;
   co->status = DEAD;
-  swapcontext(&co->context, &co->caller);
+  zx_context_switch(&co->sp, co->caller_sp);
 }
 
 static Coroutine *check(const ZxValue *args, size_t n, const char *function) {
@@ -153,11 +153,7 @@ static ZxValue resume(ZxRuntime *r, Coroutine *co, const ZxValue *args, size_t n
       zx_error("cannot allocate a coroutine stack");
     }
     mprotect(co->stack, GUARD, PROT_NONE);
-    getcontext(&co->context);
-    co->context.uc_stack.ss_sp = co->stack;
-    co->context.uc_stack.ss_size = STACK_SIZE;
-    co->context.uc_link = NULL;
-    makecontext(&co->context, entry, 0);
+    co->sp = zx_context_make(co->stack, STACK_SIZE, entry);
     co->started = 1;
   }
   co->resumer = current;
@@ -177,7 +173,7 @@ static ZxValue resume(ZxRuntime *r, Coroutine *co, const ZxValue *args, size_t n
   r->roots = co->roots;
   co->status = RUNNING;
   current = co;
-  swapcontext(&co->caller, &co->context);
+  zx_context_switch(&co->caller_sp, co->sp);
   co->frame = r->frame;
   co->depth = r->depth;
   co->value_stack = r->stack;
@@ -234,7 +230,7 @@ static ZxValue lua_yield(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t
     zx_error("attempt to yield from outside a coroutine");
   }
   co->transfer = zx_lua_pack(r, args, n);
-  swapcontext(&co->context, &co->caller);
+  zx_context_switch(&co->sp, co->caller_sp);
   return co->transfer;
 }
 

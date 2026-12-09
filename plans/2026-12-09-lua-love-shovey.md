@@ -44,8 +44,7 @@ The owner wants:
   use them and interpret their functions), `getfenv`/`setfenv`, `newproxy`
   and `__gc` finalizers, the `io` library and the rest of `debug`, fast paths for
   `pairs`/`ipairs`.
-- Coroutine stack switching for Android (aarch64, armv7 assembly; bionic has
-  no ucontext) and explicit frames in the browser runtime.
+- Coroutines in the browser runtime (explicit frames).
 - Lua in the browser: the Lua instructions in `src/platform/web/runtime.ts`
   (coordinate with the helper that holds that file).
 - Optional Nelua/Luau-style type annotations with typed `.zx.d.ts` exports.

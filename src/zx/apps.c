@@ -284,11 +284,11 @@ ZxValue zx_app_export_service(ZxRuntime *runtime, const char *id, ZxValue reques
              : zx_void();
 }
 
-int zx_app_service_pending(ZxRuntime *runtime, const char *id) {
+int zx_app_service_frame(ZxRuntime *runtime, const char *id) {
   if (!valid_name(id)) {
     return 0;
   }
-  char *export_name = service_export_name(id, "ServicePending");
+  char *export_name = service_export_name(id, "ServiceFrame");
   ZxValue service = service_export(runtime, export_name);
   free(export_name);
   if (service.type != ZX_FUNCTION) {

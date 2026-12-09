@@ -194,12 +194,18 @@ shared by Habits, Practice and Diary. Each application owns its record schema,
 account-scoped replica and durable outbox.
 
 Installed application calls resolve the current provider through the host
-registry. An Android application with a running ZX activity can export an
-optional `CamelCase(id)ServicePending()` function returning a boolean. After a
-service call, the host uses this local export to decide whether to advance its
-frame callbacks while the provider window is hidden. It returns true until the
-application has settled or cancelled its outstanding work. The host stops
-hidden callbacks when the provider reports no work or its activity is destroyed.
+registry. On Android, the content provider initializes the installed app's ZX
+runtime on demand. That runtime owns the app's state. The Activity attaches a
+window to it and may detach while the runtime continues to serve requests.
+Only an explicit foreground operation opens the provider's Activity. Native
+service bindings use the application context and consult the attached Activity
+when a platform action requires a window.
+
+An app can export `CamelCase(id)ServiceFrame(): boolean` to advance work that
+its service accepted. The Android host runs it on the runtime thread after a
+service request and keeps scheduling it while it returns true. The app stops
+the callbacks by returning false after the work settles or is cancelled.
+Window frame callbacks follow the Activity's visibility independently.
 
 ## Migration boundaries
 

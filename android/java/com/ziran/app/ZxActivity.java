@@ -1,6 +1,5 @@
 package com.ziran.app;
 
-import android.content.res.AssetManager;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
@@ -13,8 +12,6 @@ import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
 import android.os.SystemClock;
 import android.text.Editable;
 import android.text.InputFilter;
@@ -39,10 +36,7 @@ import java.util.Arrays;
 
 /** Android drawing and native text editing for checked ZX applications. */
 public final class ZxActivity extends ResultActivity {
-    static {
-        System.loadLibrary("ziran");
-    }
-    private native void nativeStart(AssetManager assets, String directory);
+    private native void nativeStart();
     private native void nativeStop();
     private native void nativeDraw(Canvas canvas, boolean fresh);
     private native boolean nativeFrame(double time);
@@ -61,21 +55,6 @@ public final class ZxActivity extends ResultActivity {
     private native String[] nativeNode(int id);
     private native boolean nativeRange(int id, double value, int direction);
     private native boolean nativeAction(int id, int action);
-    private native String nativeInstalledService(String id, String request);
-    private native boolean nativeServicePending(String id);
-    private static ZxActivity installedActivity;
-
-    static String dispatchInstalledService(String id, String request) {
-        ZxActivity owner = installedActivity;
-        if (owner == null || !owner.started) {
-            return null;
-        }
-        String reply = owner.nativeInstalledService(id, request);
-        if (reply != null && !request.equals("api")) {
-            owner.view.wakeServiceFrames(id);
-        }
-        return reply;
-    }
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint imagePaint =
@@ -118,22 +97,15 @@ public final class ZxActivity extends ResultActivity {
         view = new SceneView();
         root.addView(view, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
-        nativeStart(getAssets(), getFilesDir().getAbsolutePath());
+        CheckedRuntime.attach(this);
+        nativeStart();
         started = true;
-        installedActivity = this;
         requestFrame();
     }
 
     @Override
     protected void onDestroy() {
-        if (installedActivity == this) {
-            installedActivity = null;
-        }
-        if (started) {
-            started = false;
-            view.cancelFrameCallback();
-            nativeStop();
-        }
+        detachRuntime();
         if (view != null)
             view.frame.close();
         shadows.close();
@@ -141,6 +113,15 @@ public final class ZxActivity extends ResultActivity {
             images.valueAt(i).recycle();
         images.clear();
         super.onDestroy();
+    }
+
+    void detachRuntime() {
+        if (started) {
+            started = false;
+            view.cancelFrameCallback();
+            nativeStop();
+            CheckedRuntime.detach(this);
+        }
     }
 
     @Override
@@ -585,14 +566,11 @@ public final class ZxActivity extends ResultActivity {
     }
 
     private final class SceneView extends View {
-        private static final int SERVICE_FRAME_INTERVAL_MS = 250;
         private final SceneFrame frame = new SceneFrame();
         private final SceneFrame.Renderer renderer =
             (canvas, fresh) -> nativeDraw(canvas, fresh);
-        private final Handler serviceFrames = new Handler(Looper.getMainLooper());
         private final Runnable frameCallback = this::dispatchFrame;
         private boolean attached, callbackPending;
-        private String serviceId;
 
         SceneView() {
             super(ZxActivity.this);
@@ -603,47 +581,27 @@ public final class ZxActivity extends ResultActivity {
             return started && attached && getWindowVisibility() == VISIBLE;
         }
 
-        void wakeServiceFrames(String id) {
-            serviceId = id;
-            if (canDispatchFrame()) {
-                requestFrame();
-            } else {
-                scheduleFrameCallback();
-            }
-        }
-
-        private boolean hasServiceWork() {
-            return serviceId != null && nativeServicePending(serviceId);
-        }
-
         void scheduleFrameCallback() {
-            if (callbackPending || !started || !nativeFramesPending()) {
+            if (callbackPending || !canDispatchFrame() || !nativeFramesPending()) {
                 return;
             }
-            if (canDispatchFrame()) {
-                callbackPending = true;
-                postOnAnimation(frameCallback);
-            } else if (hasServiceWork()) {
-                callbackPending =
-                    serviceFrames.postDelayed(frameCallback, SERVICE_FRAME_INTERVAL_MS);
-            }
+            callbackPending = true;
+            postOnAnimation(frameCallback);
         }
 
         private void cancelFrameCallback() {
             removeCallbacks(frameCallback);
-            serviceFrames.removeCallbacks(frameCallback);
             callbackPending = false;
         }
 
         private void dispatchFrame() {
             callbackPending = false;
             long now = SystemClock.uptimeMillis();
-            boolean visible = canDispatchFrame();
-            if (!started || (!visible && !hasServiceWork())) {
+            if (!canDispatchFrame()) {
                 return;
             }
             // Frame handlers can poll services without changing the scene.
-            if (nativeFrame(now) && visible) {
+            if (nativeFrame(now)) {
                 syncEditor();
                 notifySceneChanged();
                 invalidate();

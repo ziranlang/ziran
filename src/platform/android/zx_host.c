@@ -16,6 +16,7 @@
 
 static jmethodID shadow;
 static ZxRuntime machine;
+static int started_view;
 static JNIEnv *jni;
 static jobject activity;
 static jclass activity_class;
@@ -113,10 +114,53 @@ const char *platform_clipboard_text(void) {
   return "";
 }
 
+JNIEXPORT void JNICALL Java_com_ziran_app_CheckedRuntime_nativeInitialize(
+    JNIEnv *env, jclass host, jobject application, jobject assets, jstring directory,
+    jobject window) {
+  (void)host;
+  jni = env;
+  const char *root = (*env)->GetStringUTFChars(env, directory, NULL);
+  if (!root || setenv("XDG_DATA_HOME", root, 1)) {
+    zx_error("cannot set the Android data directory");
+  }
+  (*env)->ReleaseStringUTFChars(env, directory, root);
+  AAssetManager *manager = AAssetManager_fromJava(env, assets);
+  AAsset *asset = AAssetManager_open(manager, "app.zx", AASSET_MODE_BUFFER);
+  if (!asset) {
+    zx_error("missing checked app.zx asset");
+  }
+  off_t length = AAsset_getLength(asset);
+  if (length < 8 || length > 64 * 1024 * 1024) {
+    zx_error("invalid ZX asset size");
+  }
+  void *bytes = malloc((size_t)length);
+  if (!bytes || AAsset_read(asset, bytes, (size_t)length) != length) {
+    zx_error("cannot read ZX asset");
+  }
+  AAsset_close(asset);
+  zx_load(&machine, bytes, (size_t)length);
+  free(bytes);
+  zx_native_bind(&machine);
+  zx_host_prepare(&machine);
+#ifdef ZIRAN_PREPARE_SERVICES
+  ZxAndroidContext services = {env, application, window};
+  ZIRAN_PREPARE_SERVICES(&machine, &services);
+#endif
+  zx_data_prepare(&machine);
+  zx_initialize(&machine);
+}
+
+JNIEXPORT void JNICALL Java_com_ziran_app_CheckedRuntime_nativeDispose(JNIEnv *env,
+                                                                       jclass host) {
+  (void)host;
+  jni = env;
+  zx_dispose(&machine);
+  memset(&machine, 0, sizeof machine);
+  started_view = 0;
+}
+
 JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStart(JNIEnv *env,
-                                                                 jobject self,
-                                                                 jobject assets,
-                                                                 jstring directory) {
+                                                                 jobject self) {
   jni = env;
   activity = (*env)->NewGlobalRef(env, self);
   activity_class = (*env)->NewGlobalRef(env, (*env)->GetObjectClass(env, self));
@@ -149,38 +193,16 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStart(JNIEnv *env,
     return;
   }
   memset(&damage, 0, sizeof damage);
-  const char *root = (*env)->GetStringUTFChars(env, directory, NULL);
-  setenv("XDG_DATA_HOME", root, 1);
-  (*env)->ReleaseStringUTFChars(env, directory, root);
-  AAssetManager *manager = AAssetManager_fromJava(env, assets);
-  AAsset *asset = AAssetManager_open(manager, "app.zx", AASSET_MODE_BUFFER);
-  if (!asset) {
-    zx_error("missing checked app.zx asset");
-  }
-  off_t length = AAsset_getLength(asset);
-  if (length < 8 || length > 64 * 1024 * 1024) {
-    zx_error("invalid ZX asset size");
-  }
-  void *bytes = malloc((size_t)length);
-  if (!bytes || AAsset_read(asset, bytes, (size_t)length) != length) {
-    zx_error("cannot read ZX asset");
-  }
-  AAsset_close(asset);
-  zx_load(&machine, bytes, (size_t)length);
-  free(bytes);
-  zx_native_bind(&machine);
+  input_modifiers = 0;
   loaded_images =
       calloc(machine.program.resource_count ? machine.program.resource_count : 1, 1);
   if (!loaded_images) {
     zx_error("out of memory");
   }
-  zx_host_prepare(&machine);
-#ifdef ZIRAN_PREPARE_SERVICES
-  ZxAndroidContext services = {env, self};
-  ZIRAN_PREPARE_SERVICES(&machine, &services);
-#endif
-  zx_data_prepare(&machine);
-  zx_start(&machine);
+  if (!started_view) {
+    zx_start(&machine);
+    started_view = 1;
+  }
   zx_ui_open(&machine);
 }
 
@@ -191,20 +213,19 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStop(JNIEnv *env,
   if (scene) {
     zx_ui_close();
   }
-  zx_dispose(&machine);
   free(loaded_images);
   loaded_images = NULL;
   memset(dynamic_images, 0, sizeof dynamic_images);
-  memset(&machine, 0, sizeof machine);
   (*env)->DeleteGlobalRef(env, activity);
   (*env)->DeleteGlobalRef(env, activity_class);
   activity = activity_class = NULL;
 }
 
-JNIEXPORT jstring JNICALL Java_com_ziran_app_ZxActivity_nativeInstalledService(
-    JNIEnv *env, jobject self, jstring id, jstring request) {
+JNIEXPORT jstring JNICALL Java_com_ziran_app_CheckedRuntime_nativeInstalledService(
+    JNIEnv *env, jclass host, jstring id, jstring request, jboolean update_view) {
+  (void)host;
   jni = env;
-  if (!activity || !(*env)->IsSameObject(env, self, activity) || !id || !request) {
+  if (!id || !request) {
     return NULL;
   }
   const char *name = (*env)->GetStringUTFChars(env, id, NULL);
@@ -224,21 +245,29 @@ JNIEXPORT jstring JNICALL Java_com_ziran_app_ZxActivity_nativeInstalledService(
   if (answer.type != ZX_STRING) {
     return NULL;
   }
-  return (*env)->NewString(env, answer.heap->text, (jsize)answer.heap->length);
+  jstring reply = (*env)->NewString(env, answer.heap->text, (jsize)answer.heap->length);
+  if (scene && update_view) {
+    zx_ui_update();
+  }
+  return reply;
 }
 
-JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_nativeServicePending(
-    JNIEnv *env, jobject self, jstring id) {
+JNIEXPORT jboolean JNICALL Java_com_ziran_app_CheckedRuntime_nativeServiceFrame(
+    JNIEnv *env, jclass host, jstring id) {
+  (void)host;
   jni = env;
-  if (!activity || !(*env)->IsSameObject(env, self, activity) || !id) {
+  if (!id) {
     return JNI_FALSE;
   }
   const char *name = (*env)->GetStringUTFChars(env, id, NULL);
   if (!name) {
     return JNI_FALSE;
   }
-  int pending = zx_app_service_pending(&machine, name);
+  int pending = zx_app_service_frame(&machine, name);
   (*env)->ReleaseStringUTFChars(env, id, name);
+  if (scene) {
+    zx_ui_update();
+  }
   return pending ? JNI_TRUE : JNI_FALSE;
 }
 

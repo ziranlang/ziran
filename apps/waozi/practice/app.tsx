@@ -1,6 +1,6 @@
 import { readData, signal } from "ziran";
 import { App as PracticeView, appearance } from "./view";
-import { practiceService, practiceServicePending, startPractice } from "./state";
+import { practiceService, practiceServiceFrame, startPractice } from "./state";
 
 const language = signal(0);
 let frame: (() => boolean) | undefined;
@@ -26,9 +26,9 @@ export function PracticeService(request: string): string {
   return practiceService(request);
 }
 
-/** Lets the host stop hidden frames once the service's local write and upload finish. */
-export function PracticeServicePending(): boolean {
-  return practiceServicePending();
+/** Advance the work requested through the installed service. */
+export function PracticeServiceFrame(): boolean {
+  return practiceServiceFrame();
 }
 
 export default (

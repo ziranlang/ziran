@@ -219,9 +219,15 @@ int zx_ui_pointer_down(int x, int y, const char *type) {
       if (!scene3d_hit(zx_ui.bundle, b->arg, x, y)) {
         continue;
       }
+      int clickable = 0;
       while (node->pointer_event[0] == 0xffff && node->scene3d &&
              !scene3d_is_root(node->scene3d) && node->parent >= 0) {
+        clickable |= node->event != 0xffff;
         node = &zx_ui.bundle->node[node->parent];
+      }
+      /* A 3D object that takes taps keeps its press, so its click arrives. */
+      if (clickable && scene3d_is_root(node->scene3d)) {
+        break;
       }
     }
     if (range_kind(node) && !zx_ui_node_flag(node, SEM_DISABLED) &&

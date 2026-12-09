@@ -91,6 +91,12 @@ void platform_close(void) {
   scene = NULL;
 }
 
+int platform_dropped(const char *out[], int max) {
+  (void)out;
+  (void)max;
+  return 0;
+}
+
 int platform_poll(int timeout, int *x, int *y, unsigned long *key, char *text,
                   int capacity) {
   (void)timeout;

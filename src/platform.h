@@ -34,6 +34,9 @@ const char *platform_text_input(void);
 void platform_clipboard_write(const char *text);
 void platform_clipboard_read(void);
 const char *platform_clipboard_text(void);
+/* Returns file paths dropped on the window since the last call and frees
+   the queue entries; the caller copies before the next platform poll. */
+int platform_dropped(const char *out[], int max);
 
 int platform_text_width(int font, int size, int weight, int italic, float spacing,
                         const char *s);

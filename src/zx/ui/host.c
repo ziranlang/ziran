@@ -1,5 +1,6 @@
 #include "internal.h"
 #include <math.h>
+#include <stdio.h>
 #include <stdarg.h>
 #include <stdlib.h>
 #include <string.h>
@@ -77,6 +78,20 @@ static void ui_focus(ZxRuntime *r, const char *id, int caret, int has_caret) {
   }
 }
 
+static ZxValue ui_dropped(ZxRuntime *r) {
+  const char *paths[32];
+  int count = platform_dropped(paths, 32);
+  if (count <= 0) {
+    return zx_array(r, NULL, 0);
+  }
+  ZxValue values[32];
+  for (int i = 0; i < count; i++) {
+    values[i] = zx_utf8(r, paths[i]);
+    free((void *)paths[i]);
+  }
+  return zx_array(r, values, (size_t)count);
+}
+
 void zx_ui_open(ZxRuntime *r) {
   css_reset();
   zx_ui.stylesheet_count = 0;
@@ -87,6 +102,7 @@ void zx_ui_open(ZxRuntime *r) {
   }
   r->viewport = ui_viewport;
   r->bounds = ui_bounds;
+  r->dropped = ui_dropped;
   r->focus = ui_focus;
   zx_ui_tree_refresh();
   if (!platform_open(&zx_ui.bundle->scene)) {
@@ -135,6 +151,7 @@ void zx_ui_close(void) {
   zx_ui.bundle = NULL;
   zx_ui.runtime->viewport = NULL;
   zx_ui.runtime->bounds = NULL;
+  zx_ui.runtime->dropped = NULL;
   zx_ui.runtime->focus = NULL;
   free(zx_ui.pending_focus);
   zx_ui.pending_focus = NULL;

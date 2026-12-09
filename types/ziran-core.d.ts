@@ -37,6 +37,8 @@ declare module "ziran" {
     offset: number;
   };
   export function randomId(): string;
+  /** Returns and clears the file paths dropped on the window (Xdnd). */
+  export function droppedFiles(): string[];
   /** Calls a registered C module binding such as native("gnumeric.open"). */
   export function native(name: string): unknown;
   export interface Resource {

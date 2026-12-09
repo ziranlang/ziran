@@ -22,6 +22,8 @@ typedef struct {
   int tag;
   int style_id;
   char *text;
+  size_t text_length;
+  size_t inline_offset;
   int when_off;
   int when_len;
   int nslots;

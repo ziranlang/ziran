@@ -27,18 +27,20 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
   }
   if (value.type != ZX_OBJECT) {
     char *s = zx_ui_text_value(value);
-    char *escaped = calloc(strlen(s) * 2 + 1, 1);
+    size_t length = strlen(s);
+    char *escaped = calloc(length * 2 + 1, 1);
     if (!escaped) {
       zx_error("out of memory");
     }
     size_t j = 0;
-    for (size_t i = 0; s[i]; i++) {
+    for (size_t i = 0; i < length; i++) {
       escaped[j++] = s[i];
       if (s[i] == '%') {
         escaped[j++] = '%';
       }
     }
     zx_ui_append(&parent->text, escaped);
+    parent->text_length += length;
     free(escaped);
     free(s);
     return;
@@ -268,7 +270,7 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
   free(css_id);
   free(classes);
   free(css_inline);
-  /* The shared painter consumes inline text on its enclosing block. */
+  /* Keep the flattened text for labels and record inline byte ranges for paint. */
   static const int kinds[] = {
 #define X(n, k, m, p, s) k,
       ELEMENTS(X)
@@ -278,6 +280,8 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
   if (kinds[node->tag - 1] == ELEM_INLINE &&
       (!(computed->flags & STYLE_DISPLAY) ||
        computed->display == STYLE_DISPLAY_DEFAULT)) {
+    node->inline_offset = parent->text_length + 1;
+    parent->text_length += node->text_length;
     zx_ui_append(&parent->text, node->text);
   }
 }

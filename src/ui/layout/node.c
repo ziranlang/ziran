@@ -29,9 +29,7 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
     return y;
   }
 
-  /* Inline markup and semantic text are already represented by the parent's
-   * flattened text; keep them out of the paint scene while retaining the
-   * bundle's accessibility order. */
+  /* The enclosing block paints inline text in its own line boxes. */
   if (n->kind == NODE_TEXT || layout_node_kind(b, n) == ELEM_INLINE) {
     return y;
   }
@@ -245,13 +243,7 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
     return by + n->h + mb;
   }
 
-  {
-    char *para = layout_format_node(b, n);
-    if (*para) {
-      cy = layout_wrap_text(b, cx, cy, cw, size, font, weight, italic, color, para, st);
-    }
-    free(para);
-  }
+  cy = layout_node_text(b, n, cw, &box);
   for (int i = 0; i < n->nkids; i++) {
     cy = layout_node(b, n->kids[i], cx, cy, cw, color, size, font, weight, italic);
   }

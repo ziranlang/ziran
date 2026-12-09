@@ -42,19 +42,44 @@ int text_font_width(TextFont f, const char *text) {
          (int)lroundf(count * f.spacing);
 }
 
+static int range_width(TextLayout *layout, size_t start, size_t end, TextFont font) {
+  memcpy(layout->scratch, layout->text + start, end - start);
+  layout->scratch[end - start] = 0;
+  return text_font_width(font, layout->scratch);
+}
+
+size_t text_layout_run(const TextLayout *layout, size_t offset) {
+  size_t left = 0, right = layout->run_count;
+  while (left < right) {
+    size_t mid = left + (right - left) / 2;
+    if (offset < layout->runs[mid].end) {
+      right = mid;
+    } else {
+      left = mid + 1;
+    }
+  }
+  return left;
+}
+
 int text_layout_width(TextLayout *layout, size_t start, size_t end) {
   if (start > end || end > layout->length) {
     abort();
   }
-  memcpy(layout->scratch, layout->text + start, end - start);
-  layout->scratch[end - start] = 0;
-  TextFont f = layout->font;
-  return text_font_width(f, layout->scratch);
+  if (!layout->run_count) {
+    return range_width(layout, start, end, layout->font);
+  }
+  int width = 0;
+  for (size_t i = text_layout_run(layout, start); start < end; i++) {
+    const TextRun *run = &layout->runs[i];
+    size_t stop = run->end < end ? run->end : end;
+    width += range_width(layout, start, stop, run->font);
+    start = stop;
+  }
+  return width;
 }
 
-void text_layout_init(TextLayout *layout, const char *text, int width, int multiline,
-                      TextFont font) {
-  *layout = (TextLayout){.text = text, .length = strlen(text), .font = font};
+static void layout_lines(TextLayout *layout, int width, int multiline) {
+  const char *text = layout->text;
   layout->scratch = malloc(layout->length + 1);
   if (!layout->scratch) {
     abort();
@@ -97,6 +122,22 @@ void text_layout_init(TextLayout *layout, const char *text, int width, int multi
     }
     start = next;
   }
+}
+
+void text_layout_init(TextLayout *layout, const char *text, int width, int multiline,
+                      TextFont font) {
+  *layout = (TextLayout){.text = text, .length = strlen(text), .font = font};
+  layout_lines(layout, width, multiline);
+}
+
+void text_layout_init_runs(TextLayout *layout, const char *text, int width,
+                           TextFont font, const TextRun *runs, size_t run_count) {
+  *layout = (TextLayout){.text = text,
+                         .length = strlen(text),
+                         .font = font,
+                         .runs = runs,
+                         .run_count = run_count};
+  layout_lines(layout, width, 1);
 }
 
 void text_layout_dispose(TextLayout *layout) {

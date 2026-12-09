@@ -107,26 +107,137 @@ int layout_line_height(const Style *s, int size, int font, int weight, int itali
   return platform_text_height(font, size, weight, italic) + 2;
 }
 
-int layout_wrap_text(Bundle *b, int x, int y, int width, int size, int font, int weight,
-                     int italic, unsigned long color, const char *para,
-                     const Style *style) {
-  TextFont f = {font, size, weight, italic, style->letter_spacing};
+typedef struct {
+  TextRun *items;
+  size_t count, capacity;
+} InlineRuns;
+
+static void append_run(InlineRuns *runs, size_t end, TextFont font,
+                       unsigned long color) {
+  if (runs->count) {
+    TextRun *previous = &runs->items[runs->count - 1];
+    TextFont f = previous->font;
+    if (f.font == font.font && f.size == font.size && f.weight == font.weight &&
+        f.italic == font.italic && f.spacing == font.spacing &&
+        previous->color == color) {
+      previous->end = end;
+      return;
+    }
+  }
+  if (runs->count == runs->capacity) {
+    size_t capacity = runs->capacity ? runs->capacity * 2 : 8;
+    TextRun *items = realloc(runs->items, capacity * sizeof *items);
+    if (!items) {
+      bundle_fatal("cannot allocate inline text runs");
+    }
+    runs->items = items;
+    runs->capacity = capacity;
+  }
+  runs->items[runs->count++] = (TextRun){end, font, color};
+}
+
+static void collect_runs(Bundle *b, const Node *node, InlineRuns *runs, size_t start,
+                         TextFont font, unsigned long color) {
+  size_t at = start;
+  for (int i = 0; i < node->nkids; i++) {
+    const Node *child = &b->node[node->kids[i]];
+    if (!child->inline_offset || !child->text_length) {
+      continue;
+    }
+    size_t offset = start + child->inline_offset - 1;
+    if (at < offset) {
+      append_run(runs, offset, font, color);
+    }
+    const Style *style = &b->style[child->style_id];
+    TextFont child_font = {
+        (style->flags & STYLE_FONT) ? style->font : font.font,
+        (style->flags & STYLE_SIZE) ? style->size : font.size,
+        (style->flags & STYLE_WEIGHT) ? style->weight : font.weight,
+        (style->flags & STYLE_ITALIC) ? style->italic : font.italic,
+        (style->flags & STYLE_LETTER_SPACING) ? style->letter_spacing : font.spacing,
+    };
+    collect_runs(b, child, runs, offset, child_font,
+                 (style->flags & STYLE_COLOR) ? style->color : color);
+    at = offset + child->text_length;
+  }
+  if (at < start + node->text_length) {
+    append_run(runs, start + node->text_length, font, color);
+  }
+}
+
+static int line_height(const Style *style, TextFont font) {
+  return layout_line_height(style, font.size, font.font, font.weight, font.italic);
+}
+
+static void paint_run(Bundle *b, int x, int y, int height, const char *text,
+                      size_t length, TextFont font, unsigned long color) {
+  int inset =
+      (height - platform_text_height(font.font, font.size, font.weight, font.italic)) /
+      2;
+  layout_append_line(b, x, y + inset, font.size, font.font, font.weight, font.italic,
+                     color, text, (int)length);
+  b->scene.text[b->scene.ntext - 1].letter_spacing = font.spacing;
+}
+
+int layout_node_text(Bundle *b, Node *node, int width, const LayoutBox *box) {
+  char *text = layout_format_node(b, node);
+  int y = box->content_y;
+  if (!*text) {
+    free(text);
+    return y;
+  }
+  const Style *style = &b->style[node->style_id];
+  TextFont font = {box->font, box->size, box->weight, box->italic,
+                   style->letter_spacing};
+  InlineRuns runs = {0};
+  for (int i = 0; i < node->nkids; i++) {
+    const Node *child = &b->node[node->kids[i]];
+    if (child->inline_offset && child->text_length) {
+      collect_runs(b, node, &runs, 0, font, box->color);
+      break;
+    }
+  }
   TextLayout layout;
-  text_layout_init(&layout, para, width, 1, f);
-  int height = layout_line_height(style, size, font, weight, italic);
-  int inset = (height - platform_text_height(font, size, weight, italic)) / 2;
+  if (runs.count) {
+    text_layout_init_runs(&layout, text, width, font, runs.items, runs.count);
+  } else {
+    text_layout_init(&layout, text, width, 1, font);
+  }
+  int base_height = line_height(style, font);
   for (size_t i = 0; i < layout.count; i++) {
     TextLine line = layout.lines[i];
-    int dx = 0;
+    int x = box->content_x, height = base_height;
     if (style->text_align) {
       int spare = width - text_layout_width(&layout, line.start, line.end);
-      dx = style->text_align == 1 ? spare / 2 : spare;
+      x += style->text_align == 1 ? spare / 2 : spare;
     }
-    layout_append_line(b, x + dx, y + inset, size, font, weight, italic, color,
-                       para + line.start, (int)(line.end - line.start));
-    b->scene.text[b->scene.ntext - 1].letter_spacing = f.spacing;
+    if (!runs.count) {
+      paint_run(b, x, y, height, text + line.start, line.end - line.start, font,
+                box->color);
+    } else if (line.start < line.end) {
+      size_t first = text_layout_run(&layout, line.start);
+      size_t last = text_layout_run(&layout, line.end - 1);
+      for (size_t j = first; j <= last; j++) {
+        int next_height = line_height(style, runs.items[j].font);
+        if (next_height > height) {
+          height = next_height;
+        }
+      }
+      size_t start = line.start;
+      for (size_t j = first; j <= last; j++) {
+        const TextRun *run = &runs.items[j];
+        size_t end = run->end < line.end ? run->end : line.end;
+        paint_run(b, x, y, height, text + start, end - start, run->font, run->color);
+        if (j < last) {
+          x += text_layout_width(&layout, start, end);
+        }
+        start = end;
+      }
+    }
     y += height;
   }
   text_layout_dispose(&layout);
+  free(runs.items);
+  free(text);
   return y;
 }

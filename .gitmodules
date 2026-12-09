@@ -233,3 +233,8 @@
 	url = https://git.waozi.xyz/ziran/place.git
 	branch = master
 	shallow = true
+
+[submodule "apps/waozi/workbook"]
+	path = apps/waozi/workbook
+	url = https://git.waozi.xyz/ziran/workbook.git
+	branch = master

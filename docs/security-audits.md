@@ -23,8 +23,9 @@ record any dependencies, deployment assumptions and behavior beyond inspection.
 ## Post-quantum scope
 
 FIPS 203 specifies ML-KEM. FIPS 204 specifies ML-DSA. Review the errata linked by
-the respective publication pages alongside the specifications. NIST's transition
-report identifies uses of traditional public-key cryptography that need migration.
+the respective publication pages alongside the specifications. NIST's October
+2026 final transition report identifies uses of traditional public-key
+cryptography that need migration.
 [FIPS 203](https://csrc.nist.gov/pubs/fips/203/final),
 [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final),
 [NIST IR 8547](https://csrc.nist.gov/pubs/ir/8547/final).
@@ -39,4 +40,12 @@ signing uses ML-DSA-44 and device signing uses Ed25519. Ed25519 is vulnerable to
 sufficiently capable quantum computers. The NSA CNSA 2.0 profile for National
 Security Systems calls for ML-KEM-1024, ML-DSA-87, AES-256 and SHA-384 or SHA-512.
 Record algorithm conformance, operating environment, key management and
-cryptographic-module validation independently. [NSA CNSA Suite](https://www.nsa.gov/Resources/CNSA-Suite/).
+cryptographic-module validation independently.
+[NSA CNSA Suite 2.0 parameters](https://www.nsa.gov/Portals/75/documents/CNSA%20Suite%20documents%2009-2026/CSI_CNSA_2.0_FAQ_.pdf#page=3).
+
+The NSA's December 2, 2026 advisory calls for immediate transition work on
+National Security Systems. It asks operators to inventory public-key
+dependencies, prioritize long-lived hardware and firmware trust, and track
+migration. The Tao reviews record the remaining device-signature and transport
+dependencies against this guidance.
+[NSA immediate actions advisory](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/NSA-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/).

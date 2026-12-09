@@ -171,9 +171,11 @@ int main(int argc, char **argv) {
           (sdk_from || !ends(input, ".zx") || strcmp(command, "inspect"))) {
         package_fd = package_guard(project_root, 0);
         d.sdk_lock = package_path(&d.arena, project_root, PACKAGE_LOCK);
-        package_check(&runtime, &d.arena, project_root,
+        ZxRuntime package_runtime = {0};
+        package_check(&package_runtime, &d.arena, project_root,
                       !strcmp(command, "build") || !strcmp(command, "run") ||
                           !strcmp(command, "services"));
+        zx_dispose(&package_runtime);
       }
       free(path);
     }

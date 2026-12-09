@@ -39,6 +39,13 @@ static int arrow_ahead(Parser *p) {
   if (!token_is(&l, "(")) {
     return 0;
   }
+  Lexer first = l;
+  lex_next(&first);
+  /* A parenthesized JSX expression is never an arrow parameter list.
+     Its following ternary colon may precede an unrelated callback. */
+  if (token_is(&first, "<")) {
+    return 0;
+  }
   unsigned depth = 0;
   do {
     if (token_is(&l, "(")) {

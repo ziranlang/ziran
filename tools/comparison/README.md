@@ -59,6 +59,10 @@ shared dependency once. Count the same scope on both sides, review the disclosed
 Gitlinks and record any missing native or package dependencies. Full repository
 counts are conservative scope counts, not a compiler dependency graph.
 
+Source totals include C definition files (`.def`), such as the shared ZX
+instruction bodies included by the interpreter and native compiler. Include
+these files in the declared scope when they enter a measured build.
+
 Physical lines and nonblank lines include comments. Source bytes and hashes are
 also retained because different formatting changes line counts. Translation,
 asset and configuration files remain in the per-file account but do not enter

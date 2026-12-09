@@ -14,7 +14,7 @@ import tarfile
 
 
 SOURCE_SUFFIXES = {
-    ".c", ".h", ".cc", ".cpp", ".cxx", ".hpp", ".hxx", ".java",
+    ".c", ".h", ".cc", ".cpp", ".cxx", ".hpp", ".hxx", ".def", ".java",
     ".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs",
     ".css", ".zi", ".py", ".sh", ".S", ".s", ".rs", ".go",
 }

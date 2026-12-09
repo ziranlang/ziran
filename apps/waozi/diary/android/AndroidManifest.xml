@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="xyz.waozi.diary">
+    <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="35" />
+    <application android:label="Diary" android:allowBackup="false" android:debuggable="true"
+        android:extractNativeLibs="true" android:theme="@android:style/Theme.Material.NoActionBar">
+        <activity android:name="com.ziran.app.ZxActivity" android:exported="true"
+            android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|uiMode"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <provider android:name="com.ziran.app.InstalledServiceProvider"
+            android:authorities="org.ziranlang.installedapp.diary" android:exported="true">
+            <meta-data android:name="org.ziranlang.installed-api" android:value="1" />
+            <meta-data android:name="org.ziranlang.installed-contract.xyz.waozi.habits.links"
+                android:value="1" />
+            <meta-data android:name="org.ziranlang.installed-ui" android:value="true" />
+        </provider>
+    </application>
+</manifest>

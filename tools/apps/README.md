@@ -57,6 +57,28 @@ and the 4096-byte pointer limit match the native contract. Broken
 installations report unavailable with one `ziran: installed app <id>: ...`
 console note; there is no bundled copy and no fallback.
 
+Install metadata can include a `capabilities` object mapping contract IDs to
+positive integer versions. The mapping is immutable within a revision.
+Discovery only returns verified, currently installed providers whose identity
+matches the record and whose mapping contains the requested version.
+
+## Installed browser apps with a window
+
+Build a browser installation with `tools/install-app --web apps/waozi/diary`.
+The output directory contains the web application and an `install.json` for
+its exact `app.zx`. Serve that directory and the installer on one secure
+origin. Enter `/diary/` on the installer page, install, and follow the link
+to start its runtime. Scripts on the installer page can call
+`window.zxApps.installFrom('/diary/')`. Deploy updated bytes with a new manifest
+sequence so consumers can resolve the replacement.
+
+Only one mounted tab with the current image handles requests for each
+app. The browser verifies the recorded revision before dispatch and before
+delivering the reply. If the provider closes during a request, subsequent
+requests may find another mounted tab. The in-flight request expires without
+replay. A successful explicit open selects the view in the provider's tab
+and asks the browser to bring that tab forward.
+
 ## Build and test
 
 From the checkout root:
@@ -92,3 +114,26 @@ exercises. Type checking: `node_modules/.bin/tsc -p tools/apps/tsconfig.json`.
   its shared `ziran.toml` revision and real browser service. Supply the record's
   `metadata`, `artifact` and `service` fields to `window.zxApps.install` on the
   origin that serves its consumers.
+
+## Installed desktop apps
+
+For an app with a window and private account state, set `ui = true` in
+`[app]`. `tools/install-app` builds both the portable ZX image and the Linux
+executable, records their SHA-256 digests and publishes the revision together.
+`tools/open-app <id>` verifies and opens the executable from the current
+registry revision. The app's running window owns the service. A second
+instance of the same revision cannot register another listener.
+
+The desktop client checks the digest of the current ZX image, the socket
+peer's Unix user and executable, and the service's API identity. Requests
+run on the provider's UI thread. Replacement changes the registered endpoint
+and the previous process refuses additional requests. Close the window to
+stop serving requests. A provider can honor an explicit open request by
+selecting a view and bringing its window forward.
+
+Android apps can declare `com.ziran.app.InstalledServiceProvider` with an
+`org.ziranlang.installedapp.<id>` authority, an integer installed API, and
+integer `org.ziranlang.installed-contract.<contract>` metadata. The running
+provider routes messages to the app's own service export. Private calls from
+the shared provider class require the caller and provider package signatures
+to match. Each app validates the account scope before exposing private data.

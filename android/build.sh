@@ -68,6 +68,7 @@ case "$APP" in
 esac
 
 CFLAGS="-O2 -fPIC -std=gnu11 -Wall -Wextra -Wno-unused-parameter -Isrc -I$SQLITE -I$NDK/sources/android/native_app_glue"
+LDFLAGS=""
 ACTIVITY=com.ziran.app.MainActivity
 MAGIC=$(head -c 4 "$BUILD/assets/app.zx")
 case "$MAGIC" in
@@ -75,6 +76,7 @@ case "$MAGIC" in
         make -s build/ziran-compile
         build/ziran-compile emit-native "$BUILD/assets/app.zx" --functions-only -o "$BUILD/app.c"
         CFLAGS="$CFLAGS -DZIRAN_NATIVE"
+        LDFLAGS="-Wl,--no-undefined"
         build/ziran-compile services "$BUILD/assets/app.zx" --sdk-from "$APP" --target android -o "$BUILD"
         CFLAGS="$CFLAGS -Imodules/host -include $BUILD/services.h"
         SOURCES="$BUILD/app.c src/platform/android/zx_host.c src/platform/android/svg.c $UI_SOURCES src/zx/frames.c src/zx/events.c src/zx/styles.c src/ui/text_input.c src/ui/text_layout.c src/ui/select.c src/ui/choice.c src/ui/range.c src/ui/range_values.c src/ui/labels.c src/ui/bounds.c src/ui/scroll.c src/ui/popover.c src/ui/tree.c src/ui/dialog.c src/ui/pointer.c src/ui/damage.c src/zx/value.c src/zx/number.c src/zx/load.c src/zx/json.c src/zx/resources.c src/zx/apps.c src/zx/execute.c $LAYOUT_SOURCES src/ui/svg.c src/ui/svg_path.c src/accessibility.c src/ui/css/stylesheet.c src/ui/css/computed.c src/ui/css/selectors.c src/ui/css/values.c src/ui/css/declarations.c src/ui/css/typography.c src/ui/css/shadows.c src/ui/css/media.c src/platform/posix/zx_data.c src/platform/posix/host.c src/platform/posix/data.c src/module.c"
@@ -122,7 +124,7 @@ for abi in $ABIS; do
     if [ "$MAGIC" = ZX02 ]; then
         PACKAGE_FLAGS=$(sh android/packages.sh "$abi" "$BUILD/services.packages")
     fi
-    "$TOOLCHAIN/$cc" $CFLAGS -shared -Wl,-soname,libziran.so -Wl,-s \
+    "$TOOLCHAIN/$cc" $CFLAGS $LDFLAGS -shared -Wl,-soname,libziran.so -Wl,-s \
         -o "$out/libziran.so" $SOURCES "$@" "$SQLITE/sqlite3.c" $GLUE $PACKAGE_FLAGS -landroid -llog -lm
 done
 

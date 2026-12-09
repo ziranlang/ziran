@@ -129,6 +129,7 @@ struct ZxRuntime {
   void (*close_services)(ZxRuntime *);
   void *service_host;
   void *apps_host;
+  void *live_app;
   ZxImageSource image_source;
   void (*image_result)(void *, int, int);
   void *image_host;
@@ -137,6 +138,10 @@ struct ZxRuntime {
 
 _Noreturn void zx_error(const char *, ...);
 ZxValue zx_apps_service(ZxRuntime *, ZxValue name, ZxValue request);
+ZxValue zx_app_export_service(ZxRuntime *, const char *name, ZxValue request);
+int zx_apps_listen(ZxRuntime *);
+int zx_apps_listener(ZxRuntime *);
+int zx_apps_dispatch(ZxRuntime *);
 void zx_apps_dispose(ZxRuntime *);
 ZxValue zx_void(void);
 ZxValue zx_number(double);

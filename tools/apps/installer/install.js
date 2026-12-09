@@ -6,6 +6,7 @@
 // the current pointer only after the artifact bytes are durable.
 import {
   installBrowserApp,
+  installLiveBrowserApp,
   installedApps,
   refreshInstalledApps
 } from "../../../src/platform/web/installed";
@@ -33,13 +34,42 @@ function render() {
   }
 }
 
+async function installFrom(directory) {
+  const record = await installLiveBrowserApp(directory);
+  render();
+  return record;
+}
+
 window.zxApps = {
   install: async (metadata, base64, base64Service) => {
     const record = await installBrowserApp(metadata, base64, base64Service);
     render();
     return record;
   },
+  installFrom,
   list: () => installedApps()
 };
+
+const form = document.getElementById("install-form");
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const input = document.getElementById("app-directory");
+  const status = document.getElementById("status");
+  const button = form.querySelector("button");
+  const directory = input.value.trim();
+  button.disabled = true;
+  status.textContent = "Installing…";
+  try {
+    const app = await installFrom(directory);
+    const link = document.createElement("a");
+    link.href = new URL(directory, location.href).href;
+    link.textContent = `Open ${app.id}`;
+    status.replaceChildren(link);
+  } catch (error) {
+    status.textContent = error instanceof Error ? error.message : "Installation failed";
+  } finally {
+    button.disabled = false;
+  }
+});
 
 render();

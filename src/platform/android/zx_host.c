@@ -201,6 +201,32 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeStop(JNIEnv *env,
   activity = activity_class = NULL;
 }
 
+JNIEXPORT jstring JNICALL Java_com_ziran_app_ZxActivity_nativeInstalledService(
+    JNIEnv *env, jobject self, jstring id, jstring request) {
+  jni = env;
+  if (!activity || !(*env)->IsSameObject(env, self, activity) || !id || !request) {
+    return NULL;
+  }
+  const char *name = (*env)->GetStringUTFChars(env, id, NULL);
+  if (!name) {
+    return NULL;
+  }
+  const jchar *text = (*env)->GetStringChars(env, request, NULL);
+  if (!text) {
+    (*env)->ReleaseStringUTFChars(env, id, name);
+    return NULL;
+  }
+  ZxValue input =
+      zx_string(&machine, text, (size_t)(*env)->GetStringLength(env, request));
+  (*env)->ReleaseStringChars(env, request, text);
+  ZxValue answer = zx_app_export_service(&machine, name, input);
+  (*env)->ReleaseStringUTFChars(env, id, name);
+  if (answer.type != ZX_STRING) {
+    return NULL;
+  }
+  return (*env)->NewString(env, answer.heap->text, (jsize)answer.heap->length);
+}
+
 JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_nativePointer(
     JNIEnv *env, jobject self, jint kind, jint x, jint y, jint modifiers, jint tool) {
   (void)self;

@@ -5,23 +5,33 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Ziran installed applications</title>
     <style>
+      :root {
+        color-scheme: light dark;
+      }
       body {
         margin: 24px auto;
-        max-width: 720px;
-        font: 16px sans-serif;
-        color: white;
-        background: #202020;
+        width: min(720px, calc(100% - 32px));
+        font: menu;
+        color: CanvasText;
+        background: Canvas;
       }
       pre {
         padding: 12px;
-        background: #303030;
+        background: Field;
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
       }
     </style>
   </head>
   <body>
     <h1>Installed applications</h1>
+    <form id="install-form">
+      <label for="app-directory">Application directory</label>
+      <input id="app-directory" type="text" placeholder="/diary/" required />
+      <button type="submit">Install</button>
+    </form>
     <pre id="apps">loading</pre>
-    <p id="status"></p>
+    <p id="status" role="status"></p>
     <script type="module" src="./install.js"></script>
   </body>
 </html>

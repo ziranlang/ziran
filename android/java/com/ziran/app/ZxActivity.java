@@ -58,6 +58,20 @@ public final class ZxActivity extends ResultActivity {
     private native String[] nativeNode(int id);
     private native boolean nativeRange(int id, double value, int direction);
     private native boolean nativeAction(int id, int action);
+    private native String nativeInstalledService(String id, String request);
+    private static ZxActivity installedActivity;
+
+    static String dispatchInstalledService(String id, String request) {
+        ZxActivity owner = installedActivity;
+        if (owner == null || !owner.started) {
+            return null;
+        }
+        String reply = owner.nativeInstalledService(id, request);
+        if (reply != null && !request.equals("api")) {
+            owner.requestFrame();
+        }
+        return reply;
+    }
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint imagePaint =
@@ -102,11 +116,15 @@ public final class ZxActivity extends ResultActivity {
         setContentView(root);
         nativeStart(getAssets(), getFilesDir().getAbsolutePath());
         started = true;
+        installedActivity = this;
         requestFrame();
     }
 
     @Override
     protected void onDestroy() {
+        if (installedActivity == this) {
+            installedActivity = null;
+        }
         if (started) {
             started = false;
             nativeStop();

@@ -606,7 +606,7 @@ async function storeRevisionFile(
    readers always see one complete revision. */
 export async function installBrowserApp(
   metadata: unknown,
-  base64: string,
+  artifact: string | Uint8Array,
   base64Service?: string
 ): Promise<InstallRecord> {
   if (metadata === null || typeof metadata !== "object" || Array.isArray(metadata)) {
@@ -641,7 +641,13 @@ export async function installBrowserApp(
   if (!record) {
     throw Error("invalid digest, live mode or capability metadata");
   }
-  const bytes = decodeInstallBytes(base64, "artifact");
+  if (typeof artifact !== "string" && artifact.length > IMAGE_LIMIT) {
+    throw Error("artifact exceeds the installation limit");
+  }
+  const bytes =
+    typeof artifact === "string"
+      ? decodeInstallBytes(artifact, "artifact")
+      : artifact.slice();
   if (!isImage(bytes)) {
     throw Error("artifact is not a current ZX image");
   }
@@ -718,6 +724,36 @@ export async function installBrowserApp(
     channel.postMessage("installed");
   }
   return record;
+}
+
+export async function installLiveBrowserApp(directory: string): Promise<InstallRecord> {
+  const url = new URL(directory, location.href);
+  if (
+    url.origin !== location.origin ||
+    url.username ||
+    url.password ||
+    url.search ||
+    url.hash ||
+    !url.pathname.endsWith("/")
+  ) {
+    throw Error("expected a same-origin application directory ending in /");
+  }
+  const fetchAsset = async (name: string, limit: number) => {
+    const response = await fetch(new URL(name, url), { redirect: "error" });
+    const bytes = response.ok ? await readBytes(response, limit) : undefined;
+    if (!bytes) {
+      throw Error(`cannot read ${name} within the installation limit`);
+    }
+    return bytes;
+  };
+  const manifest = await fetchAsset("install.json", POINTER_LIMIT);
+  const metadata = JSON.parse(
+    new TextDecoder("utf-8", { fatal: true }).decode(manifest)
+  );
+  if (metadata?.live !== true) {
+    throw Error("the installation record must declare a live application");
+  }
+  return installBrowserApp(metadata, await fetchAsset("app.zx", IMAGE_LIMIT));
 }
 
 function boundedMessage(text: unknown, limit = MESSAGE_LIMIT): text is string {
@@ -840,7 +876,9 @@ export function appsServiceCall(request: string): string | undefined {
       contract,
       version
     };
-    return liveMatches(target) ? liveApps.start(target, inner) : liveUnavailable;
+    return liveMatches(target)
+      ? liveApps.start(target, inner, foreground === true && document.hasFocus())
+      : liveUnavailable;
   }
   if (envelope.mode !== undefined) {
     return undefined;

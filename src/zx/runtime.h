@@ -17,8 +17,29 @@ enum {
   ZX_BUILTIN_SIN,
   ZX_BUILTIN_COS,
   ZX_BUILTIN_NUMBER,
+  ZX_BUILTIN_TAN,
+  ZX_BUILTIN_ASIN,
+  ZX_BUILTIN_ACOS,
+  ZX_BUILTIN_ATAN,
+  ZX_BUILTIN_ATAN2,
+  ZX_BUILTIN_POW,
+  ZX_BUILTIN_EXP,
+  ZX_BUILTIN_LOG,
+  ZX_BUILTIN_LOG2,
+  ZX_BUILTIN_LOG10,
+  ZX_BUILTIN_ROUND,
+  ZX_BUILTIN_SIGN,
+  ZX_BUILTIN_CBRT,
+  ZX_BUILTIN_HYPOT,
   ZX_BUILTIN_COUNT
 };
+
+/* Math functions taking numbers: one argument, two arguments or any count. */
+#define ZX_BUILTIN_MATH_UNARY(id)                                                      \
+  (((id) >= 5 && (id) <= 9) || (id) == ZX_BUILTIN_SIN || (id) == ZX_BUILTIN_COS ||     \
+   ((id) >= ZX_BUILTIN_TAN && (id) <= ZX_BUILTIN_ATAN) ||                              \
+   ((id) >= ZX_BUILTIN_EXP && (id) <= ZX_BUILTIN_CBRT))
+#define ZX_BUILTIN_MATH_BINARY(id) ((id) == ZX_BUILTIN_ATAN2 || (id) == ZX_BUILTIN_POW)
 
 enum {
   ZX_VOID,

@@ -203,6 +203,76 @@ ZxValue zx_closure(ZxRuntime *r, uint32_t fn, const ZxValue *captures, size_t n)
   return v;
 }
 
+static double round_half_up(double x) {
+  if (!isfinite(x)) {
+    return x;
+  }
+  double r = floor(x);
+  if (x - r >= 0.5) {
+    r += 1;
+  }
+  return r == 0 && signbit(x) ? -0.0 : r;
+}
+
+static double sign_of(double x) {
+  return isnan(x) || x == 0 ? x : x > 0 ? 1 : -1;
+}
+
+/* JavaScript Math semantics for the functions added after Number. */
+static ZxValue zx_math(int id, const ZxValue *args, size_t n) {
+  for (size_t i = 0; i < n; i++) {
+    if (args[i].type != ZX_NUMBER) {
+      zx_error("Math requires numbers");
+    }
+  }
+  if (id == ZX_BUILTIN_HYPOT) {
+    double sum = 0;
+    int infinite = 0, missing = 0;
+    for (size_t i = 0; i < n; i++) {
+      double x = args[i].number;
+      infinite |= isinf(x);
+      missing |= isnan(x);
+      sum = hypot(sum, x);
+    }
+    return zx_number(infinite ? INFINITY : missing ? NAN : sum);
+  }
+  size_t expected = id == ZX_BUILTIN_ATAN2 || id == ZX_BUILTIN_POW ? 2 : 1;
+  if (n != expected) {
+    zx_error("Math function requires %zu numbers", expected);
+  }
+  double x = args[0].number, y = n > 1 ? args[1].number : 0;
+  switch (id) {
+  case ZX_BUILTIN_TAN:
+    return zx_number(tan(x));
+  case ZX_BUILTIN_ASIN:
+    return zx_number(asin(x));
+  case ZX_BUILTIN_ACOS:
+    return zx_number(acos(x));
+  case ZX_BUILTIN_ATAN:
+    return zx_number(atan(x));
+  case ZX_BUILTIN_ATAN2:
+    return zx_number(atan2(x, y));
+  case ZX_BUILTIN_POW:
+    return zx_number(isnan(y) || ((x == 1 || x == -1) && isinf(y)) ? NAN : pow(x, y));
+  case ZX_BUILTIN_EXP:
+    return zx_number(exp(x));
+  case ZX_BUILTIN_LOG:
+    return zx_number(log(x));
+  case ZX_BUILTIN_LOG2:
+    return zx_number(log2(x));
+  case ZX_BUILTIN_LOG10:
+    return zx_number(log10(x));
+  case ZX_BUILTIN_ROUND:
+    return zx_number(round_half_up(x));
+  case ZX_BUILTIN_SIGN:
+    return zx_number(sign_of(x));
+  default: {
+    double root = cbrt(x), whole = round(root);
+    return zx_number(isfinite(x) && whole * whole * whole == x ? whole : root);
+  }
+  }
+}
+
 ZxValue zx_builtin(ZxRuntime *r, unsigned id) {
   if (id >= ZX_BUILTIN_COUNT || id == 23 || id == 24) {
     zx_error("invalid builtin");
@@ -493,6 +563,9 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
     }
     ZxValue keys[3] = {zx_utf8(r, "tag"), zx_utf8(r, "props"), zx_utf8(r, "children")};
     return zx_object(r, keys, args, 3);
+  }
+  if (id >= ZX_BUILTIN_TAN && id <= ZX_BUILTIN_HYPOT) {
+    return zx_math(id, args, n);
   }
   if (id == ZX_BUILTIN_SIN || id == ZX_BUILTIN_COS) {
     if (n != 1 || args[0].type != ZX_NUMBER) {

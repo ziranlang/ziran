@@ -56,8 +56,10 @@ are available for reuse through the ZX image and the C embedding API.
   and invalid string grammar yield NaN. Object-to-primitive conversion is not
   implemented.
 - `String`, `String.fromCharCode`, `typeof`, `Array.isArray`, `Object.keys`
-  for record objects, `Date.now`, `Math.floor/ceil/trunc/abs/sqrt/min/max/sin/cos`
-  and the `Math.PI/E/LN2/LN10/LOG2E/LOG10E/SQRT1_2/SQRT2` constants.
+  for record objects, `Date.now`,
+  `Math.floor/ceil/trunc/round/abs/sign/sqrt/cbrt/min/max/hypot`,
+  `Math.sin/cos/tan/asin/acos/atan/atan2`, `Math.pow/exp/log/log2/log10` and the
+  `Math.PI/E/LN2/LN10/LOG2E/LOG10E/SQRT1_2/SQRT2` constants.
 - `JSON.parse` and `JSON.stringify` for JSON values without revivers/replacers.
   `parseJson` from `ziran` returns `{ok,value,error}` for untrusted input without
   throwing. Serialization rejects cycles; parsing preserves Unicode escapes,

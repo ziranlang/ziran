@@ -161,6 +161,17 @@ static Type *call(Check *c, Node *n) {
     case 9:
     case ZX_BUILTIN_SIN:
     case ZX_BUILTIN_COS:
+    case ZX_BUILTIN_TAN:
+    case ZX_BUILTIN_ASIN:
+    case ZX_BUILTIN_ACOS:
+    case ZX_BUILTIN_ATAN:
+    case ZX_BUILTIN_EXP:
+    case ZX_BUILTIN_LOG:
+    case ZX_BUILTIN_LOG2:
+    case ZX_BUILTIN_LOG10:
+    case ZX_BUILTIN_ROUND:
+    case ZX_BUILTIN_SIGN:
+    case ZX_BUILTIN_CBRT:
     case 15:
     case 16:
     case 17:
@@ -180,6 +191,10 @@ static Type *call(Check *c, Node *n) {
     case 13:
       min = max = 3;
       break;
+    case ZX_BUILTIN_ATAN2:
+    case ZX_BUILTIN_POW:
+      min = max = 2;
+      break;
     case 25:
       min = max = 1;
       break;
@@ -198,8 +213,9 @@ static Type *call(Check *c, Node *n) {
     size_t index = 0;
     for (Node *a = n->items; a; a = a->next, index++) {
       Type *expected = NULL;
-      if ((id >= 5 && id <= 11) || id == ZX_BUILTIN_SIN || id == ZX_BUILTIN_COS ||
-          id == 22 || id == 25) {
+      if ((id >= 5 && id <= 11) || ZX_BUILTIN_MATH_UNARY(id) ||
+          ZX_BUILTIN_MATH_BINARY(id) || id == ZX_BUILTIN_HYPOT || id == 22 ||
+          id == 25) {
         expected = primitive(c, ZX_NUMBER);
       }
       if (id == 15 || id == 17 || id == 28 || id == ZX_BUILTIN_FOCUS ||

@@ -33,7 +33,10 @@ host.
 | `mesh/` | Optional Mesh account-key and encrypted-backup codecs, current challenge/login protocol, scoped sessions and explicit cancellable HTTP operations |
 | `mldsa44/` | Optional native, Android and browser ML-DSA-44 key generation, public-key derivation, signing and verification |
 | `mui/` | Optional Material UI theme: configurable palettes and typography, spacing, density, selection controls, progress, accordions, keyboard tabs/menus, surfaces and elevation |
+| `migrate/` | Optional one-time reading of an app's earlier, pre-Tao data folder, for carrying saves over |
 | `paint/` | Optional coloring pages: fills that stop at the lines, stencil layers, pencil, undo, documents and sharp vector outlines |
+| `place/` | Optional time zone and its city from the system zone table, for weather or daylight without a location request |
+| `print/` | Optional printing of an app-made PDF to the system printer |
 | `raster/` | Optional pixel canvases with text drawn by the platform fonts, shown through runtime image providers |
 | `rpc/` | Optional reply envelopes, explicit service statuses and nonempty revision receipts |
 | `scroll/` | Optional immediate integer-pixel document scrolling during UI handlers |

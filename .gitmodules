@@ -218,3 +218,18 @@
 	path = modules/device-secret
 	url = https://git.waozi.xyz/ziran/device-secret.git
 	branch = master
+[submodule "modules/print"]
+	path = modules/print
+	url = https://git.waozi.xyz/ziran/print.git
+	branch = master
+	shallow = true
+[submodule "modules/migrate"]
+	path = modules/migrate
+	url = https://git.waozi.xyz/ziran/migrate.git
+	branch = master
+	shallow = true
+[submodule "modules/place"]
+	path = modules/place
+	url = https://git.waozi.xyz/ziran/place.git
+	branch = master
+	shallow = true

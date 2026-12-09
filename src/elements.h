@@ -15,6 +15,8 @@ enum {
   ELEM_EACH,
   ELEM_SVG,
   ELEM_SHAPE,
+  ELEM_SCENE3D,
+  ELEM_OBJECT3D,
 };
 
 /*
@@ -154,6 +156,32 @@ enum {
   X(polyline, ELEM_SHAPE, 0, 0, 0)                                                     \
   X(polygon, ELEM_SHAPE, 0, 0, 0)                                                      \
   X(g, ELEM_SHAPE, 0, 0, 0)                                                            \
-  X(path, ELEM_SHAPE, 0, 0, 0)
+  X(path, ELEM_SHAPE, 0, 0, 0)                                                         \
+  X(threeCanvas, ELEM_SCENE3D, 0, 0, 0)                                                \
+  X(group, ELEM_OBJECT3D, 0, 0, 0)                                                     \
+  X(mesh, ELEM_OBJECT3D, 0, 0, 0)                                                      \
+  X(perspectiveCamera, ELEM_OBJECT3D, 0, 0, 0)                                         \
+  X(orthographicCamera, ELEM_OBJECT3D, 0, 0, 0)                                        \
+  X(ambientLight, ELEM_OBJECT3D, 0, 0, 0)                                              \
+  X(directionalLight, ELEM_OBJECT3D, 0, 0, 0)                                          \
+  X(pointLight, ELEM_OBJECT3D, 0, 0, 0)                                                \
+  X(spotLight, ELEM_OBJECT3D, 0, 0, 0)                                                 \
+  X(hemisphereLight, ELEM_OBJECT3D, 0, 0, 0)                                           \
+  X(planeGeometry, ELEM_OBJECT3D, 0, 0, 0)                                             \
+  X(boxGeometry, ELEM_OBJECT3D, 0, 0, 0)                                               \
+  X(sphereGeometry, ELEM_OBJECT3D, 0, 0, 0)                                            \
+  X(circleGeometry, ELEM_OBJECT3D, 0, 0, 0)                                            \
+  X(ringGeometry, ELEM_OBJECT3D, 0, 0, 0)                                              \
+  X(cylinderGeometry, ELEM_OBJECT3D, 0, 0, 0)                                          \
+  X(coneGeometry, ELEM_OBJECT3D, 0, 0, 0)                                              \
+  X(bufferGeometry, ELEM_OBJECT3D, 0, 0, 0)                                            \
+  X(bufferAttribute, ELEM_OBJECT3D, 0, 0, 0)                                           \
+  X(meshBasicMaterial, ELEM_OBJECT3D, 0, 0, 0)                                         \
+  X(meshLambertMaterial, ELEM_OBJECT3D, 0, 0, 0)                                       \
+  X(meshStandardMaterial, ELEM_OBJECT3D, 0, 0, 0)                                      \
+  X(shaderMaterial, ELEM_OBJECT3D, 0, 0, 0)                                            \
+  X(rawShaderMaterial, ELEM_OBJECT3D, 0, 0, 0)                                         \
+  X(color, ELEM_OBJECT3D, 0, 0, 0)                                                     \
+  X(fog, ELEM_OBJECT3D, 0, 0, 0)
 
 #endif

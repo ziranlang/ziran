@@ -12,7 +12,8 @@ LDFLAGS += $(if $(wildcard $(SQLITE_HOME)/lib/libsqlite3.so),-L$(SQLITE_HOME)/li
 LAYOUT_SRCS := src/ui/layout/box.c src/ui/layout/scene.c src/ui/layout/text.c src/ui/layout/flex.c src/ui/layout/flex_column.c src/ui/layout/scroll.c src/ui/layout/overlays.c src/ui/layout/controls.c src/ui/layout/images.c src/ui/layout/node.c
 
 BIN ?= build/app-x11
-SRCS := src/main.c src/bundle.c src/bundle_read.c $(LAYOUT_SRCS) src/ui/svg.c src/ui/svg_path.c src/accessibility.c src/vm.c src/module.c src/instance.c src/platform/x11/platform.c src/platform/x11/frame.c src/platform/x11/shadows.c src/ui/damage.c src/platform/x11/clipboard.c src/ui/text_input.c src/ui/text_layout.c src/ui/select.c src/ui/choice.c src/ui/range.c src/ui/range_values.c src/ui/labels.c src/platform/x11/text_field.c src/platform/posix/data.c
+SCENE3D_SRCS := src/ui/scene3d.c src/ui/scene3d_layout.c src/ui/scene3d_geometry.c src/ui/scene3d_math.c src/ui/scene3d_color.c
+SRCS := src/main.c src/bundle.c src/bundle_read.c $(LAYOUT_SRCS) src/ui/svg.c src/ui/svg_path.c $(SCENE3D_SRCS) src/accessibility.c src/vm.c src/module.c src/instance.c src/platform/x11/platform.c src/platform/x11/frame.c src/platform/x11/shadows.c src/ui/damage.c src/platform/x11/clipboard.c src/ui/text_input.c src/ui/text_layout.c src/ui/select.c src/ui/choice.c src/ui/range.c src/ui/range_values.c src/ui/labels.c src/platform/x11/text_field.c src/platform/posix/data.c
 HDRS := src/app.h src/platform.h src/bundle.h src/bundle_internal.h src/bundle_format.h src/bundle_bytes.h src/elements.h src/accessibility.h src/ui/text_input.h src/platform/x11/clipboard.h
 HDRS += src/zx/styles.h src/ui/labels.h src/ui/choice.h src/ui/range.h src/ui/select.h src/ui/pointer.h src/ui/damage.h src/platform/x11/frame.h src/ui/css/css.h src/ui/css/internal.h
 HDRS += src/platform/x11/images.h src/platform/x11/image_mask.h src/platform/x11/text_field.h src/ui/text_layout.h
@@ -33,7 +34,7 @@ ZI := build/zi
 ZI_SRCS := src/cli/main.c src/cli/manifest.c src/cli/registry.c src/cli/graph.c src/cli/support.c
 
 BENCH := build/zi-bench
-BENCH_SRCS := bench/zi_bench.c src/bundle.c src/bundle_read.c $(LAYOUT_SRCS) src/ui/svg.c src/ui/svg_path.c src/vm.c src/module.c src/instance.c
+BENCH_SRCS := bench/zi_bench.c src/bundle.c src/bundle_read.c $(LAYOUT_SRCS) src/ui/svg.c src/ui/svg_path.c $(SCENE3D_SRCS) src/vm.c src/module.c src/instance.c
 BENCH_SRCS += src/accessibility.c src/ui/text_layout.c src/ui/select.c src/ui/choice.c src/ui/range.c src/ui/range_values.c src/ui/labels.c
 
 all: build/ziran-compile build/ziran-run
@@ -123,16 +124,17 @@ build/ziran-run: src/zx/main.c src/zx/execute.c $(ZX_CORE) $(ZX_HEADERS) $(ZX_PO
 
 ZX_UI_ADAPTER := src/zx/ui/host.c src/zx/ui/properties.c src/zx/ui/tree.c src/zx/ui/input.c src/zx/ui/controls.c src/zx/ui/click.c src/zx/ui/pointer.c src/zx/ui/view.c
 
-ZX_UI_HOST := $(ZX_UI_ADAPTER) src/zx/frames.c src/zx/events.c src/zx/styles.c src/ui/text_input.c src/ui/text_layout.c src/ui/select.c src/ui/choice.c src/ui/range.c src/ui/range_values.c src/ui/labels.c src/platform/x11/text_field.c $(LAYOUT_SRCS) src/ui/svg.c src/ui/svg_path.c src/accessibility.c src/platform/x11/platform.c src/platform/x11/frame.c src/platform/x11/shadows.c src/ui/damage.c src/platform/x11/clipboard.c src/ui/css/stylesheet.c src/ui/css/computed.c src/ui/css/selectors.c src/ui/css/values.c src/ui/css/declarations.c src/ui/css/typography.c src/ui/css/shadows.c src/ui/css/media.c src/platform/posix/zx_data.c src/platform/posix/data.c src/module.c $(ZX_POSIX_HOST)
+ZX_UI_HOST := $(ZX_UI_ADAPTER) src/zx/frames.c src/zx/events.c src/zx/styles.c src/ui/text_input.c src/ui/text_layout.c src/ui/select.c src/ui/choice.c src/ui/range.c src/ui/range_values.c src/ui/labels.c src/platform/x11/text_field.c $(LAYOUT_SRCS) src/ui/svg.c src/ui/svg_path.c $(SCENE3D_SRCS) src/accessibility.c src/platform/x11/platform.c src/platform/x11/frame.c src/platform/x11/shadows.c src/ui/damage.c src/platform/x11/clipboard.c src/ui/css/stylesheet.c src/ui/css/computed.c src/ui/css/selectors.c src/ui/css/values.c src/ui/css/declarations.c src/ui/css/typography.c src/ui/css/shadows.c src/ui/css/media.c src/platform/posix/zx_data.c src/platform/posix/data.c src/module.c $(ZX_POSIX_HOST)
 ZX_UI_HOST += src/platform/x11/images.c src/platform/x11/image_mask.c
 ZX_UI_HOST += src/ui/bounds.c src/ui/scroll.c src/zx/ui/hover.c
 ZX_UI_HOST += src/ui/popover.c src/ui/tree.c src/ui/dialog.c src/ui/pointer.c modules/graphics/cairo_x11.c
+ZX_UI_HOST += modules/three/renderer.c modules/three/x11.c
 HDRS += src/ui/bounds.h src/ui/scroll.h
-HDRS += src/ui/popover.h src/ui/tree.h src/ui/dialog.h src/zx/events.h src/zx/frames.h src/ui/svg.h src/platform/x11/svg.h src/platform/x11/appearance.h
+HDRS += src/ui/popover.h src/ui/tree.h src/ui/dialog.h src/zx/events.h src/zx/frames.h src/ui/svg.h src/ui/scene3d.h src/ui/scene3d_internal.h src/ui/scene3d_math.h src/platform/x11/svg.h src/platform/x11/scene3d.h modules/three/renderer.h src/platform/x11/appearance.h
 
 build/ziran-ui: src/zx/main.c src/zx/execute.c src/zx/ui.h $(ZX_CORE) $(ZX_HEADERS) $(ZX_UI_HOST) $(HDRS) src/data.h src/module.h src/ui/css/css.h
 	@mkdir -p build
-	$(CC) $(CPPFLAGS) $(shell pkg-config --cflags libpng libwebp xrender cairo-xlib gdk-pixbuf-2.0) -Ibuild/zx -std=gnu11 -O2 -Wall -Wextra $(LDFLAGS) -DZIRAN_UI -o $@ src/zx/main.c src/zx/execute.c $(ZX_CORE) $(ZX_UI_HOST) -lm $(LDLIBS) $(shell pkg-config --libs libpng libwebp xrender cairo-xlib gdk-pixbuf-2.0)
+	$(CC) $(CPPFLAGS) $(shell pkg-config --cflags libpng libwebp xrender cairo-xlib gdk-pixbuf-2.0 egl glesv2) -Ibuild/zx -std=gnu11 -O2 -Wall -Wextra $(LDFLAGS) -DZIRAN_UI -o $@ src/zx/main.c src/zx/execute.c $(ZX_CORE) $(ZX_UI_HOST) -lm $(LDLIBS) $(shell pkg-config --libs libpng libwebp xrender cairo-xlib gdk-pixbuf-2.0 egl glesv2)
 
 ziran: build/ziran-compile build/ziran-run
 

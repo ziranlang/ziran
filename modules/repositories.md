@@ -39,6 +39,7 @@ mounted under `apps/waozi/`. Small demonstrations stay under `examples/`.
 | `modules/tasks` | [ziran/tasks](https://git.waozi.xyz/ziran/tasks) |
 | `modules/text` | [ziran/text](https://git.waozi.xyz/ziran/text) |
 | `modules/theme` | [ziran/theme](https://git.waozi.xyz/ziran/theme) |
+| `modules/three` | [ziran/three](https://git.waozi.xyz/ziran/three) |
 | `modules/time` | [ziran/time](https://git.waozi.xyz/ziran/time) |
 | `modules/ui` | [ziran/ui](https://git.waozi.xyz/ziran/ui) |
 | `apps/waozi/dew` | [waozi-apps/dew](https://git.waozi.xyz/waozi-apps/dew) |

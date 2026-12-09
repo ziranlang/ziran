@@ -494,6 +494,32 @@ int frontend_builtin(Node *n) {
   return -1;
 }
 
+int frontend_math_constant(Node *n, double *value) {
+  if (!n || n->kind != N_GET || n->a->kind != N_NAME) {
+    return 0;
+  }
+  Symbol *s = frontend_resolve(n->a->symbol);
+  if (!s || s->builtin != -2 || strcmp(s->name, "Math")) {
+    return 0;
+  }
+
+  static const struct {
+    const char *name;
+    double value;
+  } constants[] = {{"PI", 3.141592653589793},       {"E", 2.718281828459045},
+                   {"LN2", 0.6931471805599453},     {"LN10", 2.302585092994046},
+                   {"LOG2E", 1.4426950408889634},   {"LOG10E", 0.4342944819032518},
+                   {"SQRT1_2", 0.7071067811865476}, {"SQRT2", 1.4142135623730951}};
+
+  for (size_t i = 0; i < sizeof constants / sizeof *constants; i++) {
+    if (!strcmp(n->text, constants[i].name)) {
+      *value = constants[i].value;
+      return 1;
+    }
+  }
+  return 0;
+}
+
 Type *frontend_builtin_function(Frontend *f, Node *n) {
   int id = frontend_builtin(n);
   if (!((id >= 5 && id <= 9) || id == ZX_BUILTIN_SIN || id == ZX_BUILTIN_COS)) {
@@ -576,12 +602,18 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
       property(f, t, p->text, frontend_infer(f, scope, p->a), 0);
     }
     break;
-  case N_GET:
+  case N_GET: {
+    double constant;
+    if (frontend_math_constant(n, &constant)) {
+      t = frontend_primitive(f, ZX_NUMBER);
+      break;
+    }
     t = frontend_builtin_function(f, n);
     if (!t) {
       t = get_property(f, frontend_infer(f, scope, n->a), n->text);
     }
     break;
+  }
   case N_INDEX: {
     Type *object = frontend_infer(f, scope, n->a);
     if (n->b->kind == N_STRING) {

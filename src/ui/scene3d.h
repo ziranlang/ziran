@@ -1,0 +1,172 @@
+#ifndef ZIRAN_UI_SCENE3D_H
+#define ZIRAN_UI_SCENE3D_H
+
+/*
+ * Retained 3D scenes described by react-three-fiber style elements.
+ *
+ * The UI tree records each 3D element as a Scene3dNode. Layout flattens the
+ * tree below a threeCanvas element into a Scene3d frame: world matrices,
+ * resolved geometry, materials, lights and the active camera. Renderers in
+ * modules/three draw that frame; picking uses the same matrices, so drawing
+ * and hit testing always agree.
+ */
+
+#include <stddef.h>
+#include <stdint.h>
+
+#include "../app.h"
+
+enum {
+  Scene3dFrontSide,
+  Scene3dBackSide,
+  Scene3dDoubleSide,
+};
+
+enum {
+  Scene3dNormalBlending,
+  Scene3dAdditiveBlending,
+  Scene3dNoBlending,
+};
+
+enum {
+  Scene3dMaterialBasic,
+  Scene3dMaterialLambert,
+  Scene3dMaterialStandard,
+  Scene3dMaterialShader,
+  Scene3dMaterialRawShader,
+};
+
+enum {
+  Scene3dLightAmbient,
+  Scene3dLightDirectional,
+  Scene3dLightPoint,
+  Scene3dLightSpot,
+  Scene3dLightHemisphere,
+};
+
+enum {
+  Scene3dUniformNumber,
+  Scene3dUniformVector,
+  Scene3dUniformTexture,
+};
+
+typedef struct {
+  float *positions;
+  float *normals;
+  float *uvs;
+  float *colors;
+  uint32_t *indices;
+  size_t vertex_count;
+  size_t index_count;
+  uint64_t key;
+} Scene3dGeometry;
+
+typedef struct {
+  char *name;
+  int type;
+  float values[16];
+  int count;
+  int color;
+  float raw[3];
+  AppImage image;
+} Scene3dUniform;
+
+typedef struct {
+  int kind;
+  float color[3];
+  float emissive[3];
+  float opacity;
+  float alpha_test;
+  float roughness;
+  float metalness;
+  float emissive_intensity;
+  int transparent;
+  int side;
+  int blending;
+  int depth_test;
+  int depth_write;
+  int tone_mapped;
+  int vertex_colors;
+  int fog;
+  int has_map;
+  AppImage map;
+  const char *vertex_shader;
+  const char *fragment_shader;
+  Scene3dUniform *uniforms;
+  size_t uniform_count;
+} Scene3dMaterial;
+
+typedef struct {
+  float world[16];
+  const Scene3dGeometry *geometry;
+  const Scene3dMaterial *material;
+  int render_order;
+  int node;
+} Scene3dDraw;
+
+typedef struct {
+  int kind;
+  float color[3];
+  float ground[3];
+  float intensity;
+  float position[3];
+  float direction[3];
+  float distance;
+  float decay;
+  float cone_cos;
+  float penumbra_cos;
+} Scene3dLight;
+
+typedef struct Scene3d {
+  int width;
+  int height;
+  float view[16];
+  float projection[16];
+  float camera_world[16];
+  float camera_position[3];
+  int orthographic;
+  int has_background;
+  float background[3];
+  int has_fog;
+  float fog_color[3];
+  float fog_near;
+  float fog_far;
+  int tone_mapping;
+  int output_srgb;
+  Scene3dDraw *draws;
+  size_t draw_count;
+  Scene3dLight *lights;
+  size_t light_count;
+} Scene3d;
+
+typedef struct Scene3dNode Scene3dNode;
+struct Bundle;
+
+Scene3dNode *scene3d_create(const char *tag);
+void scene3d_dispose(Scene3dNode *);
+
+void scene3d_number(Scene3dNode *, const char *name, double value);
+void scene3d_numbers(Scene3dNode *, const char *name, const double *values,
+                     size_t count);
+void scene3d_text(Scene3dNode *, const char *name, const char *value);
+void scene3d_image(Scene3dNode *, const char *name, AppImage image);
+void scene3d_argument_text(Scene3dNode *, size_t index, const char *value);
+void scene3d_argument_number(Scene3dNode *, size_t index, double value);
+void scene3d_argument_numbers(Scene3dNode *, size_t index, const double *values,
+                              size_t count);
+void scene3d_uniform_number(Scene3dNode *, const char *name, double value);
+void scene3d_uniform_vector(Scene3dNode *, const char *name, const double *values,
+                            size_t count);
+void scene3d_uniform_color(Scene3dNode *, const char *name, const char *color);
+void scene3d_uniform_image(Scene3dNode *, const char *name, AppImage image);
+
+int scene3d_is_root(const Scene3dNode *);
+void scene3d_layout(struct Bundle *, int index, int x, int y, int width, int height);
+int scene3d_hit(const struct Bundle *, int index, int x, int y);
+
+int scene3d_css_color(const char *text, float rgb[3]);
+
+/* Changes whenever anything that affects the rendered pixels changes. */
+uint64_t scene3d_frame_hash(const Scene3d *);
+
+#endif

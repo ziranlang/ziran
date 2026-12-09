@@ -56,7 +56,8 @@ are available for reuse through the ZX image and the C embedding API.
   and invalid string grammar yield NaN. Object-to-primitive conversion is not
   implemented.
 - `String`, `String.fromCharCode`, `typeof`, `Array.isArray`, `Object.keys`
-  for record objects, `Date.now`, `Math.floor/ceil/trunc/abs/sqrt/min/max/sin/cos`.
+  for record objects, `Date.now`, `Math.floor/ceil/trunc/abs/sqrt/min/max/sin/cos`
+  and the `Math.PI/E/LN2/LN10/LOG2E/LOG10E/SQRT1_2/SQRT2` constants.
 - `JSON.parse` and `JSON.stringify` for JSON values without revivers/replacers.
   `parseJson` from `ziran` returns `{ok,value,error}` for untrusted input without
   throwing. Serialization rejects cycles; parsing preserves Unicode escapes,
@@ -241,6 +242,15 @@ existing image placement, scrolling and embedding boundary; it adds no ZX
 instructions or builtins. Chart geometry and presentation live separately in
 `modules/charts/`. Clickable chart points expose button semantics and support
 Enter/Space as well as pointer and accessibility activation.
+
+`threeCanvas` and the lowercase three.js elements (`mesh`, `group`,
+`boxGeometry`, `meshStandardMaterial`, `directionalLight` and others) describe
+retained 3D scenes in the react-three-fiber vocabulary. Applications use the
+`Canvas` component from the [three module](../modules/three/README.md).
+`src/ui/scene3d*.c` validates properties, builds world matrices and raycasts
+pointer events against the rendered geometry; the OpenGL ES 3 renderer lives
+in the module and is linked only into programs that use `threeCanvas`. Linux
+renders today; browser and Android 3D hosts are not implemented yet.
 
 Click handlers may take no arguments or one `ClickEvent` from `ziran/ui`
 (`clientX`, `clientY`, `button`, `detail`, `shiftKey`, `ctrlKey`, `altKey`).

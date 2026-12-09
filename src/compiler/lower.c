@@ -527,6 +527,10 @@ static uint32_t expression(Function *f, Node *n) {
   }
   case N_GET:
   case N_INDEX: {
+    double constant;
+    if (frontend_math_constant(n, &constant)) {
+      return number(f, constant);
+    }
     uint32_t object = expression(f, n->a),
              key = n->kind == N_GET ? string(f, n->text) : expression(f, n->b);
     return TEMP(f, GET, object, key);

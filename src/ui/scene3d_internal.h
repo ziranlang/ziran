@@ -1,0 +1,136 @@
+#ifndef ZIRAN_UI_SCENE3D_INTERNAL_H
+#define ZIRAN_UI_SCENE3D_INTERNAL_H
+
+#include "scene3d.h"
+
+enum {
+  Scene3dRoot,
+  Scene3dGroup,
+  Scene3dMesh,
+  Scene3dPerspectiveCamera,
+  Scene3dOrthographicCamera,
+  Scene3dAmbientLight,
+  Scene3dDirectionalLight,
+  Scene3dPointLight,
+  Scene3dSpotLight,
+  Scene3dHemisphereLight,
+  Scene3dPlaneGeometry,
+  Scene3dBoxGeometry,
+  Scene3dSphereGeometry,
+  Scene3dCircleGeometry,
+  Scene3dRingGeometry,
+  Scene3dCylinderGeometry,
+  Scene3dConeGeometry,
+  Scene3dBufferGeometry,
+  Scene3dBufferAttribute,
+  Scene3dBasicMaterial,
+  Scene3dLambertMaterial,
+  Scene3dStandardMaterial,
+  Scene3dShaderMaterial,
+  Scene3dRawShaderMaterial,
+  Scene3dColor,
+  Scene3dFog,
+  Scene3dKindCount
+};
+
+#define SCENE3D_MAX_ARGS 12
+
+typedef struct {
+  double position[3];
+  double rotation[3];
+  double scale[3];
+  double look_at[3];
+  int has_look_at;
+} Scene3dTransform;
+
+typedef struct {
+  int set;
+  int is_text;
+  double number;
+  char *text;
+  double *numbers;
+  size_t count;
+} Scene3dArgument;
+
+typedef struct {
+  float rgb[3];
+  int set;
+  int linear;
+} Scene3dColorInput;
+
+typedef struct {
+  double fov;
+  double near;
+  double far;
+  double zoom;
+  int has_fov, has_near, has_far, has_zoom;
+  Scene3dTransform transform;
+  int has_position, has_rotation;
+} Scene3dCameraSettings;
+
+struct Scene3dNode {
+  int kind;
+  Scene3dTransform transform;
+  int visible;
+  int render_order;
+  int make_default;
+  char *attach;
+
+  Scene3dArgument args[SCENE3D_MAX_ARGS];
+
+  /* Material inputs; colors stay in sRGB until layout knows the color policy. */
+  Scene3dMaterial material;
+  Scene3dColorInput color;
+  Scene3dColorInput emissive;
+  Scene3dColorInput ground;
+  char *vertex_shader;
+  char *fragment_shader;
+  size_t uniform_capacity;
+
+  /* Lights and cameras. */
+  double intensity;
+  double distance;
+  double decay;
+  double angle;
+  double penumbra;
+  int has_intensity, has_distance, has_decay, has_angle, has_penumbra;
+  double fov, near, far, zoom;
+  int has_fov, has_near, has_far, has_zoom;
+
+  /* threeCanvas settings. */
+  Scene3dCameraSettings camera;
+  int orthographic;
+  int flat;
+  int linear;
+
+  /* bufferAttribute data. */
+  double *array;
+  size_t array_count;
+  int item_size;
+
+  /* Layout results. */
+  Scene3dGeometry geometry;
+  int geometry_ready;
+  Scene3d scene;
+  size_t draw_capacity;
+  size_t light_capacity;
+  int *draw_pickable;
+  double inverse_view_projection[16];
+  int pick_generation;
+  int pick_x, pick_y, pick_node, pick_valid;
+};
+
+_Noreturn void scene3d_fail(const char *format, ...);
+void *scene3d_allocate(size_t count, size_t size);
+const char *scene3d_tag_name(int kind);
+
+int scene3d_is_object(int kind);
+int scene3d_is_geometry(int kind);
+int scene3d_is_material(int kind);
+int scene3d_is_light(int kind);
+int scene3d_is_camera(int kind);
+
+void scene3d_geometry_build(struct Bundle *, int index, Scene3dNode *);
+void scene3d_geometry_clear(Scene3dGeometry *);
+
+#endif

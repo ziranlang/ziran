@@ -116,6 +116,10 @@ static unsigned char *decode(const AppImage *source, int *w, int *h) {
   return source->resource < 0 ? load_gdk(source, w, h) : NULL;
 }
 
+unsigned char *x11_image_pixels(const AppImage *source, int *w, int *h) {
+  return decode(source, w, h);
+}
+
 static void drop(Display *d, Image *image) {
   XRenderFreePicture(d, image->picture);
   XFreePixmap(d, image->pixmap);

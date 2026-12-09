@@ -84,6 +84,11 @@ void driver_native(Driver *d, const char *output) {
                                      "src/ui/pointer.c",
                                      "src/ui/svg.c",
                                      "src/ui/svg_path.c",
+                                     "src/ui/scene3d.c",
+                                     "src/ui/scene3d_layout.c",
+                                     "src/ui/scene3d_geometry.c",
+                                     "src/ui/scene3d_math.c",
+                                     "src/ui/scene3d_color.c",
                                      "src/platform/x11/text_field.c",
                                      "src/ui/layout/box.c",
                                      "src/ui/layout/scene.c",
@@ -123,7 +128,14 @@ void driver_native(Driver *d, const char *output) {
       static const char *const cairo[] = {"cairo-xlib", NULL};
       packages(d, cairo);
     }
-    int images = compiler_uses_element(p, "img");
+    int scene3d = compiler_uses_element(p, "threeCanvas");
+    if (scene3d) {
+      driver_argument(d, driver_path(d, d->root, "modules/three/renderer.c"));
+      driver_argument(d, driver_path(d, d->root, "modules/three/x11.c"));
+      static const char *const gl[] = {"egl", "glesv2", NULL};
+      packages(d, gl);
+    }
+    int images = scene3d || compiler_uses_element(p, "img");
     for (uint32_t i = 0; i < p->resource_count; i++) {
       if (!strncmp(p->resources[i].mime, "image/", 6)) {
         images = 1;

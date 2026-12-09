@@ -1,5 +1,6 @@
 #include "damage.h"
 #include "svg.h"
+#include "scene3d.h"
 #include "text_layout.h"
 #include "../platform.h"
 #include <string.h>
@@ -126,6 +127,10 @@ static UiPaintState paint(const App *a, AppPaint p) {
     count = 8;
     result.content = hash(result.content, &i->bytes, sizeof i->bytes);
     result.content = hash(result.content, &i->length, sizeof i->length);
+    if (i->scene3d) {
+      uint64_t frame = scene3d_frame_hash(i->scene3d);
+      result.content = hash(result.content, &frame, sizeof frame);
+    }
     if (i->svg) {
       result.content = hash(result.content, &i->svg->count, sizeof i->svg->count);
       for (size_t k = 0; k < i->svg->count; k++) {

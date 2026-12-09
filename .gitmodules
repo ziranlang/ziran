@@ -238,3 +238,6 @@
 	path = apps/waozi/workbook
 	url = https://git.waozi.xyz/ziran/workbook.git
 	branch = master
+[submodule "apps/kryon/explorer"]
+	path = apps/kryon/explorer
+	url = https://git.waozi.xyz/kryon-apps/explorer.git

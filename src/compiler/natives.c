@@ -1,6 +1,7 @@
 #include "../zx/json.h"
 #include "../zx/opcodes.h"
 #include "driver.h"
+#include "packages.h"
 #include <ctype.h>
 #include <stdlib.h>
 #include <string.h>
@@ -73,7 +74,14 @@ int driver_has_natives(Driver *d) {
   return module_names(d).heap->length > 0;
 }
 
-static char *module_directory(Driver *d, const char *name) {
+static char *module_directory(Driver *d, ZxValue lock, const char *name) {
+  if (!package_component(name, strlen(name))) {
+    zx_error("invalid native module name: %s", name);
+  }
+  char *directory = driver_locked_host(d, lock, name, "native");
+  if (directory) {
+    return directory;
+  }
   const char *override = getenv("ZIRAN_SERVICE_PATH");
   if (override && *override) {
     char *search = strdup(override);
@@ -119,8 +127,7 @@ static void push(Driver *d, ZxValue list, ZxValue value) {
   zx_method(d->runtime, list, zx_utf8(d->runtime, "push"), &value, 1);
 }
 
-static ZxValue descriptor_of(Driver *d, const char *name, char **manifest_path) {
-  char *directory = module_directory(d, name);
+static ZxValue descriptor_of(Driver *d, const char *directory, const char *name) {
   char *manifest = driver_path(d, directory, "native.json");
   if (access(manifest, R_OK)) {
     zx_error("native module %s has no descriptor: %s", name, manifest);
@@ -132,9 +139,6 @@ static ZxValue descriptor_of(Driver *d, const char *name, char **manifest_path) 
   if (descriptor.type != ZX_OBJECT) {
     zx_error("invalid native descriptor: %s", manifest);
   }
-  if (manifest_path) {
-    *manifest_path = manifest;
-  }
   return descriptor;
 }
 
@@ -142,9 +146,13 @@ static ZxValue descriptor_of(Driver *d, const char *name, char **manifest_path) 
    linked like services bound in the image. */
 void driver_native_services(Driver *d, ZxValue names) {
   ZxValue modules = module_names(d);
+  ZxValue lock = modules.heap->length && d->sdk_lock
+                     ? package_lock(d->runtime, &d->arena, d->sdk_lock)
+                     : zx_void();
   for (size_t i = 0; i < modules.heap->length; i++) {
     char *name = text(d, modules.heap->items[i], "module name");
-    ZxValue list = get(d, descriptor_of(d, name, NULL), "services");
+    char *directory = module_directory(d, lock, name);
+    ZxValue list = get(d, descriptor_of(d, directory, name), "services");
     for (size_t k = 0; list.type == ZX_ARRAY && k < list.heap->length; k++) {
       ZxValue service = list.heap->items[k];
       text(d, service, "service");
@@ -162,11 +170,14 @@ void driver_native_services(Driver *d, ZxValue names) {
 void driver_natives(Driver *d, const char *target, FILE *header, ZxValue initializers,
                     ZxValue packages, FILE *sources, int append_sources) {
   ZxValue names = module_names(d);
+  ZxValue lock = names.heap->length && d->sdk_lock
+                     ? package_lock(d->runtime, &d->arena, d->sdk_lock)
+                     : zx_void();
   for (size_t i = 0; i < names.heap->length; i++) {
     char *name = text(d, names.heap->items[i], "module name");
-    char *directory = module_directory(d, name);
-    char *manifest;
-    ZxValue descriptor = descriptor_of(d, name, &manifest);
+    char *directory = module_directory(d, lock, name);
+    char *manifest = driver_path(d, directory, "native.json");
+    ZxValue descriptor = descriptor_of(d, directory, name);
     char *initializer = text(d, get(d, descriptor, "register"), "register");
     if (!c_identifier(initializer)) {
       zx_error("invalid native registration function in %s", manifest);

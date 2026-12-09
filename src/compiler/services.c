@@ -107,8 +107,23 @@ static char *locked_file(Driver *d, const char *root, const char *relative) {
   return path;
 }
 
-static char *verify_locked_c(Driver *d, const char *package, ZxValue record,
-                             const char *relative) {
+static void verify_source_members(Driver *d, ZxValue files, const char *folder,
+                                  ZxValue sources) {
+  if (sources.type != ZX_ARRAY) {
+    zx_error("invalid SDK provider sources list");
+  }
+  for (size_t i = 0; i < sources.heap->length; i++) {
+    const char *source = text(d, sources.heap->items[i]);
+    const char *member = *folder ? driver_path(d, folder, source) : source;
+    if (source[0] == '/' || get(d, files, member).type != ZX_STRING) {
+      zx_error("source is missing from the SDK host bundle: %s", member);
+    }
+  }
+}
+
+static char *verify_locked_host(Driver *d, const char *package, ZxValue record,
+                                const char *relative, const char *kind,
+                                const char *record_key) {
   const char *commit = text(d, get(d, record, "commit"));
   char *path = package_directory(&d->arena, package, commit);
   char *root = realpath(path, NULL);
@@ -122,12 +137,15 @@ static char *verify_locked_c(Driver *d, const char *package, ZxValue record,
                                  manifest_hash, &length);
   ZxValue manifest =
               zx_json_parse(d->runtime, zx_utf8_bytes(d->runtime, bytes, length), 0),
-          hosts = get(d, manifest, "hosts"), files = get(d, hosts, "files");
+          hosts = get(d, manifest, "hosts"), files = get(d, hosts, "files"),
+          link_service = get(d, hosts, "link_service");
   if (strcmp(package, text(d, get(d, manifest, "name"))) ||
       strcmp(commit, text(d, get(d, manifest, "commit"))) ||
-      strcmp(relative, text(d, get(d, hosts, "service"))) || files.type != ZX_OBJECT ||
-      get(d, files, relative).type != ZX_STRING) {
-    zx_error("locked C service differs from its publication: %s", package);
+      strcmp(relative, text(d, get(d, hosts, kind))) || files.type != ZX_OBJECT ||
+      get(d, files, relative).type != ZX_STRING ||
+      (!strcmp(record_key, "host_service") &&
+       (link_service.type != ZX_BOOLEAN || !link_service.number))) {
+    zx_error("locked %s provider differs from its publication: %s", kind, package);
   }
   for (size_t i = 0; i < files.heap->length; i++) {
     const char *name = text(d, files.heap->keys[i]);
@@ -136,29 +154,80 @@ static char *verify_locked_c(Driver *d, const char *package, ZxValue record,
   }
   char *descriptor = locked_file(d, root, relative);
   char *slash = strrchr(descriptor, '/');
-  if (strcmp(slash + 1, "service.json")) {
-    zx_error("invalid locked service descriptor: %s", descriptor);
+  const char *filename = !strcmp(kind, "native") ? "native.json" : "service.json";
+  if (strcmp(slash + 1, filename)) {
+    zx_error("invalid locked SDK provider descriptor: %s", descriptor);
   }
   bytes = driver_read(d, descriptor, &length);
-  ZxValue service =
+  ZxValue provider =
       zx_json_parse(d->runtime, zx_utf8_bytes(d->runtime, bytes, length), 0);
-  ZxValue sources = get(d, get(d, service, "c"), "sources");
-  if (sources.type != ZX_ARRAY || !sources.heap->length) {
-    zx_error("locked provider does not declare portable C sources: %s", descriptor);
+  if (provider.type != ZX_OBJECT) {
+    zx_error("invalid SDK provider descriptor: %s", descriptor);
   }
   const char *leaf = strrchr(relative, '/');
   const char *folder =
       leaf ? source_text(&d->arena, relative, (size_t)(leaf - relative)) : "";
-  for (size_t i = 0; i < sources.heap->length; i++) {
-    const char *source = text(d, sources.heap->items[i]);
-    const char *member = *folder ? driver_path(d, folder, source) : source;
-    if (source[0] == '/' || get(d, files, member).type != ZX_STRING) {
-      zx_error("C source is missing from the SDK bundle: %s/%s", package, member);
+  if (!strcmp(record_key, "c_service")) {
+    ZxValue sources = get(d, get(d, provider, "c"), "sources");
+    if (sources.type != ZX_ARRAY || !sources.heap->length) {
+      zx_error("locked provider does not declare portable C sources: %s", descriptor);
+    }
+    verify_source_members(d, files, folder, sources);
+  } else {
+    const char *targets[] = {"native", "android"};
+    const char *lists[] = {"sources", "java"};
+    for (size_t i = 0; i < 2; i++) {
+      ZxValue target = get(d, provider, targets[i]);
+      if (target.type == ZX_VOID) {
+        continue;
+      }
+      if (target.type != ZX_OBJECT) {
+        zx_error("invalid %s SDK provider in %s", targets[i], descriptor);
+      }
+      for (size_t j = 0; j < 2; j++) {
+        ZxValue sources = get(d, target, lists[j]);
+        if (sources.type != ZX_VOID) {
+          verify_source_members(d, files, folder, sources);
+        }
+      }
+    }
+    ZxValue web = get(d, provider, "web");
+    if (web.type != ZX_VOID) {
+      verify_source_members(d, files, folder, zx_array(d->runtime, &web, 1));
     }
   }
   free(root);
   *slash = 0;
   return descriptor;
+}
+
+char *driver_locked_host(Driver *d, ZxValue lock, const char *name, const char *kind) {
+  if (lock.type != ZX_OBJECT) {
+    return NULL;
+  }
+  const char *keys[] = {"native_module", "c_service", "host_service"};
+  int native = !strcmp(kind, "native");
+  size_t first = native ? 0 : 1, end = native ? 1 : 3;
+  const char *package = NULL, *descriptor = NULL, *record_key = NULL;
+  ZxValue selected = zx_void();
+  for (size_t i = 0; i < lock.heap->length; i++) {
+    ZxValue record = lock.heap->items[i];
+    for (size_t j = first; j < end; j++) {
+      ZxValue provider = get(d, record, keys[j]);
+      if (provider.type == ZX_VOID || strcmp(text(d, get(d, provider, "name")), name)) {
+        continue;
+      }
+      if (package) {
+        zx_error("multiple packages provide the locked %s %s", kind, name);
+      }
+      package = text(d, lock.heap->keys[i]);
+      descriptor = text(d, get(d, provider, "descriptor"));
+      record_key = keys[j];
+      selected = record;
+    }
+  }
+  return package ? verify_locked_host(d, package, selected, descriptor, kind, record_key)
+                 : NULL;
 }
 
 static void c_service_sources(Driver *d, ZxValue c, const char *directory,
@@ -183,7 +252,7 @@ static void c_service_sources(Driver *d, ZxValue c, const char *directory,
   }
 }
 
-/* Resolve the descriptor directory for one service name. The explicit
+/* Resolve a locked provider before considering source-build providers. The explicit
    ZIRAN_SERVICE_PATH environment variable lists colon-separated root
    directories that each may hold <service>/service.json; it is searched
    first and honored only when set. When no entry provides the service, the
@@ -191,24 +260,9 @@ static void c_service_sources(Driver *d, ZxValue c, const char *directory,
    implicitly and no alternative provider is ever substituted for a selected
    one: an invalid descriptor on the path fails the build. */
 static char *service_directory(Driver *d, ZxValue locked, const char *name) {
-  ZxValue selected = zx_void();
-  const char *package = NULL, *descriptor = NULL;
-  if (locked.type == ZX_OBJECT) {
-    for (size_t i = 0; i < locked.heap->length; i++) {
-      ZxValue record = locked.heap->items[i], provider = get(d, record, "c_service");
-      if (provider.type == ZX_VOID || strcmp(text(d, get(d, provider, "name")), name)) {
-        continue;
-      }
-      if (package) {
-        zx_error("multiple packages provide the locked C service %s", name);
-      }
-      package = text(d, locked.heap->keys[i]);
-      descriptor = text(d, get(d, provider, "descriptor"));
-      selected = record;
-    }
-  }
-  if (package) {
-    return verify_locked_c(d, package, selected, descriptor);
+  char *directory = driver_locked_host(d, locked, name, "service");
+  if (directory) {
+    return directory;
   }
   const char *override = getenv("ZIRAN_SERVICE_PATH");
   if (override && *override) {

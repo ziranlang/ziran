@@ -277,13 +277,17 @@ def command_build(options):
         "entries": entries,
     }
     if host_files:
+        hosts = package.get("hosts", {})
         publication["hosts"] = {
-            "service": package.get("hosts", {}).get("service"),
+            "service": hosts.get("service"),
             "files": {
                 path: pkg_manifest.sha256_file(os.path.join(root, path))
                 for path in host_files
             },
         }
+        for key in ("native", "link_service"):
+            if key in hosts:
+                publication["hosts"][key] = hosts[key]
     if asset_files:
         publication["assets"] = {
             "files": {
@@ -648,25 +652,34 @@ def lock_record(publication, fetched):
     if publication.get("hosts"):
         hosts = publication["hosts"]
         record["hosts_files"] = hosts["files"]
-        descriptor = hosts.get("service")
-        if descriptor:
+        for kind in ("service", "native"):
+            descriptor = hosts.get(kind)
+            if descriptor is None:
+                continue
             bundle = publication.get("bundle")
             if not bundle or not isinstance(descriptor, str) or descriptor not in hosts["files"]:
-                raise CommandError("host service descriptor is missing from the package bundle")
+                raise CommandError("host %s descriptor is missing from the package bundle" % kind)
             try:
                 with tarfile.open(fetched[bundle["file"]]) as archive:
                     with archive.extractfile(descriptor) as handle:
                         provider = json.load(handle)
             except (OSError, ValueError) as error:
-                raise CommandError("cannot read the package host service descriptor") from error
+                raise CommandError("cannot read the package host %s descriptor" % kind) from error
             if not isinstance(provider, dict):
-                raise CommandError("host service descriptor must be a JSON object")
-            if "c" in provider:
-                service_name = os.path.basename(os.path.dirname(descriptor)) or record["dir"]
-                if (os.path.basename(descriptor) != "service.json"
-                        or not re.fullmatch(r"[a-z][a-z0-9-]{0,62}", service_name)):
-                    raise CommandError("C provider needs a valid service name and service.json")
-                record["c_service"] = {"name": service_name, "descriptor": descriptor}
+                raise CommandError("host %s descriptor must be a JSON object" % kind)
+            if kind == "native":
+                record_key = "native_module"
+            elif "c" in provider:
+                record_key = "c_service"
+            elif hosts.get("link_service") is True:
+                record_key = "host_service"
+            else:
+                continue
+            provider_name = os.path.basename(os.path.dirname(descriptor)) or record["dir"]
+            if (os.path.basename(descriptor) != kind + ".json"
+                    or not re.fullmatch(r"[a-z][a-z0-9-]{0,62}", provider_name)):
+                raise CommandError("invalid name for locked %s provider" % kind)
+            record[record_key] = {"name": provider_name, "descriptor": descriptor}
     if publication.get("assets"):
         record["assets_files"] = publication["assets"]["files"]
     if publication.get("bundle"):

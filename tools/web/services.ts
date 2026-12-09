@@ -15,7 +15,7 @@ export function hasMountedService(program: ZxProgram): boolean {
 }
 
 export function webServices(program: ZxProgram, directories: Record<string, string>) {
-  const names = new Set(serviceNames(program));
+  const names = new Set([...serviceNames(program), ...Object.keys(directories)]);
   if (hasMountedService(program)) {
     names.add("apps");
   }

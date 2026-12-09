@@ -240,8 +240,25 @@ void driver_native_services(Driver *d, ZxValue names) {
   }
 }
 
+static void native_sources(Driver *d, const char *directory, ZxValue list,
+                           ZxValue collected, FILE *sources, int append_sources) {
+  for (size_t i = 0; i < list.heap->length; i++) {
+    char *file = module_source(d, directory, text(d, list.heap->items[i], "source"));
+    if (append_sources) {
+      driver_argument(d, file);
+    }
+    if (sources) {
+      fprintf(sources, "%s\n", file);
+    }
+    if (collected.type == ZX_ARRAY) {
+      push(d, collected, zx_utf8(d->runtime, file));
+    }
+  }
+}
+
 void driver_natives(Driver *d, const char *target, FILE *header, ZxValue initializers,
-                    ZxValue packages, FILE *sources, int append_sources) {
+                    ZxValue packages, FILE *sources, int append_sources,
+                    ZxValue collected) {
   ZxValue names = module_names(d);
   ZxValue lock = names.heap->length && d->sdk_lock
                      ? package_lock(d->runtime, &d->arena, d->sdk_lock)
@@ -255,25 +272,30 @@ void driver_natives(Driver *d, const char *target, FILE *header, ZxValue initial
     if (!c_identifier(initializer)) {
       zx_error("invalid native registration function in %s", manifest);
     }
+    ZxValue shared = get(d, descriptor, "sources");
     ZxValue provider = get(d, descriptor, target);
-    if (provider.type != ZX_OBJECT) {
+    if (shared.type != ZX_VOID && (shared.type != ZX_ARRAY || !shared.heap->length)) {
+      zx_error("invalid shared native sources in %s", manifest);
+    }
+    if (provider.type != ZX_OBJECT &&
+        (provider.type != ZX_VOID || shared.type != ZX_ARRAY)) {
       zx_error("native module %s has no %s provider", name, target);
     }
-    fprintf(header, "void %s(ZxRuntime *, void *);\n", initializer);
+    if (header) {
+      fprintf(header, "void %s(ZxRuntime *, void *);\n", initializer);
+    }
     push(d, initializers, zx_utf8(d->runtime, initializer));
+    if (shared.type == ZX_ARRAY) {
+      native_sources(d, directory, shared, collected, sources, append_sources);
+    }
+    if (provider.type == ZX_VOID) {
+      continue;
+    }
     ZxValue list = get(d, provider, "sources");
     if (list.type != ZX_ARRAY || !list.heap->length) {
       zx_error("native module %s needs a nonempty %s sources list", name, target);
     }
-    for (size_t k = 0; k < list.heap->length; k++) {
-      char *file = module_source(d, directory, text(d, list.heap->items[k], "source"));
-      if (append_sources) {
-        driver_argument(d, file);
-      }
-      if (sources) {
-        fprintf(sources, "%s\n", file);
-      }
-    }
+    native_sources(d, directory, list, collected, sources, append_sources);
     list = get(d, provider, "packages");
     if (list.type != ZX_VOID && list.type != ZX_ARRAY) {
       zx_error("invalid native package list in %s", manifest);
@@ -300,16 +322,7 @@ void driver_natives(Driver *d, const char *target, FILE *header, ZxValue initial
         if (list.type != ZX_ARRAY || !list.heap->length) {
           zx_error("conditional sources in %s need a nonempty list", manifest);
         }
-        for (size_t k = 0; k < list.heap->length; k++) {
-          char *file =
-              module_source(d, directory, text(d, list.heap->items[k], "source"));
-          if (append_sources) {
-            driver_argument(d, file);
-          }
-          if (sources) {
-            fprintf(sources, "%s\n", file);
-          }
-        }
+        native_sources(d, directory, list, collected, sources, append_sources);
         list = get(d, conditional, "packages");
         if (list.type != ZX_VOID && list.type != ZX_ARRAY) {
           zx_error("invalid conditional package list in %s", manifest);

@@ -116,8 +116,16 @@ which lists the C sources, pkg-config packages and the registration function
 Natives use the `ZxNative` signature and the `zx_check_*` argument helpers in
 `src/zx/runtime.h`. C objects cross the boundary as userdata: a pointer with a
 `ZxClass` finalizer and a methods object, called as `value.method(...)` from
-TypeScript. Programs with natives build and run natively; the browser target
-rejects them until C modules are compiled to WebAssembly.
+TypeScript. Top-level `sources` are compiled for Linux, Android and web.
+The `native`, `android` and `web` sections can add target-specific C sources.
+The browser build needs Emscripten (`emcc`, or the executable set in `EMCC`)
+when the linked program references native functions. It links the selected
+providers and the C value engine into one WebAssembly module per application.
+Browser calls use scoped value handles with UTF-16 strings, arrays and records.
+Copies of arrays and records preserve aliases, cycles and mutations during a
+call. C modules can use userdata for shared state that spans calls.
+Native closures and userdata stay in the C heap while their browser wrappers
+are alive. Service calls go through the configured browser host.
 Target builds select `modules/<name>/service.json` from bindings in the linked
 image, including separately compiled libraries. Type-only imports add no
 runtime dependency. Generated headers and JavaScript stay in build output.

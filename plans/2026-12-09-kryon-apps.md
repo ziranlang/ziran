@@ -73,13 +73,13 @@ organization. Inventory of 2026-12-09: 80 repositories, 22 with `.zi` files.
 | --- | --- | --- |
 | `sqlite` (0) | `modules/sqlite` (`ziran/sqlite`) | Done: archived as `ziran-archive/sqlite` |
 | `sqlite-engine` (1) | `modules/sqlite` | Done: archived as `ziran-archive/sqlite-engine` |
-| `crypto` (16) | `modules/crypto` (`ziran/crypto-module`) | Open: takeover renames package `ziran/crypto-module` (coordinator) |
-| `mesh` (530) | `modules/mesh` (`ziran/mesh-module`) | Open: takeover renames package `ziran/mesh-module` (coordinator) |
-| `oqs` (2) | `modules/oqs` (`ziran/oqs-module`) | Open: takeover renames package `ziran/oqs-module` (coordinator) |
-| `qrcode` (2) | `modules/qr` (untracked, no repository yet) | Open: waits for the qr lane to land |
+| `crypto` (16) | `modules/crypto` (`ziran/crypto-module`) | Decided: archive legacy, rename `crypto-module` to `crypto` after the release window, with the coordinator's package rename |
+| `mesh` (530) | `modules/mesh` (`ziran/mesh-module`) | Decided: archive legacy, rename `mesh-module` to `mesh` after the release window, with the coordinator's package rename |
+| `oqs` (2) | `modules/oqs` (`ziran/oqs-module`) | Decided: archive legacy, rename `oqs-module` to `oqs` after the release window, with the coordinator's package rename |
+| `qrcode` (2) | `modules/qr` (untracked, no repository yet) | Open: waits for the Terminal lane to give `modules/qr` its repository |
 | `mesh-client` (42) | none confirmed | Open |
-| `lua` (21) | core Lua frontend (`src/zx/lua.c`), not a module | Open: owner decision |
-| `ziran` (1011) | core `ziran/tao` | Open: legacy compiler, owner decision |
+| `lua` (21) | core Lua frontend (`src/zx/lua.c`), not a module | Decided: archive after the release window |
+| `ziran` (1011) | core `ziran/tao` | Decided: archive the legacy compiler after the release window; `tao` keeps its name |
 | `av1` (88), `webp` (63), `image-codec` (13) | none | Open: Phase 6b C ports |
 | `telegram` (18), `compression` (11) | none | Open: Phase 6b C ports |
 | `tcl` (16), `tk` (16), `mermaid` (12), `clip-tokenizer` (5) | none | Open: Phase 6b C ports |

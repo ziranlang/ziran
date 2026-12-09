@@ -120,8 +120,9 @@ The C core is split into one folder per subsystem. Each subsystem is exported as
 - **C UI API (core).** Add a C API (`src/zx/ui/` builder) that builds the same element trees TSX produces, using signals and native-closure handlers, and carries CSS resources such as the mui styles.
 - **Entity and Dew** are rewritten in C on top of crypto, Mesh, storage and HTTP. Entity covers the profile, sign-in, backups, recovery and pictures. Dew covers the wallet, packs, pricing, referrals and verified purchases.
 - **Consumers.**
+  - Expose the same native Entity profile and picture contract to the standalone Entity app and all Waozi apps.
   - Habits embeds the C Entity screens through its existing provider contract.
-  - Shovey opens them over the love surface.
+  - Shovey's title portrait appears when the Entity profile is available and opens it over the love surface.
 - **Retirement.** The TS sources are removed only after the C versions reach parity.
 - **Shovey completion.** This phase finishes the Shovey account features: the account screen, Dew, the Island purchase and protected package delivery.
 

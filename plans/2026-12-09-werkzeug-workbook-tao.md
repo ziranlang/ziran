@@ -122,6 +122,11 @@ Auth, Task Manager: `codex-tao-werkzeug-tao`.
     fixture verified the application ID, Werkzeug label and icon, target SDK 36,
     unsigned output and rejection of a different signing certificate. The original
     release keystore has yet to be exercised.
+  - A private Linux build verified the same Workspace navigation, Entity Profile,
+    tool Back handling and separated durable storage, with 0600 files in 0700
+    folders. The legacy records table and sealed envelope were verified against
+    synthetic records, including stale writes, data corruption and exact bytes.
+    Device-secret integration, account sync and device linking remain open.
   - Separate ZX hosting needs a generic runtime bridge. The planned shared
     core surface is a binary image resource and a host binding for mounted child
     views. The provider owns child runtime creation, scoped services, and
@@ -133,4 +138,7 @@ Auth, Task Manager: `codex-tao-werkzeug-tao`.
     service provider registry, compiler and browser host. Existing string RPC
     remains on opcode 30.
 - [ ] Werkzeug tools: Pass, Calculator, Clock, Calendar, Gallery.
+  - Pass's PBKDF2-HMAC-SHA256 capability was verified on Linux and Chromium using
+    independent fixtures with empty and binary inputs, cancellation and job
+    consumption. The arm64 Android fixture cross-built against libcrypto.
 - [ ] Auth and Task Manager.

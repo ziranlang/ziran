@@ -95,6 +95,10 @@ declare module "*.txt" {
   const text: string;
   export default text;
 }
+declare module "*.bin" {
+  const data: import("ziran").Resource;
+  export default data;
+}
 declare module "*.png" {
   const image: import("ziran").Resource;
   export default image;

@@ -249,3 +249,7 @@
 	path = modules/sqlite
 	url = https://git.waozi.xyz/ziran/sqlite.git
 	branch = master
+[submodule "modules/terminal"]
+	path = modules/terminal
+	url = https://git.waozi.xyz/ziran/terminal.git
+	branch = master

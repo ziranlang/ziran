@@ -70,6 +70,16 @@ app needs no Node installation.
 See the [supported TypeScript subset](docs/typescript.md) before porting an app.
 Unsupported syntax fails with a source location.
 
+## Lua
+
+Lua 5.1 sources (with LuaJIT's `goto` and `bit`) compile to the same ZX
+modules, and Lua and TypeScript modules import each other. The
+[love module](modules/love/README.md) implements the LÖVE 11 game API in C:
+
+    ./ziran run game/main.lua
+
+See [Lua sources](docs/lua.md) for what is supported.
+
 ## Habits
 
 `apps/waozi/habits/` has separate overview, details, editor, day-entry, shop and guide screens, a language dropdown, record storage and 109 exposed translation catalogs.

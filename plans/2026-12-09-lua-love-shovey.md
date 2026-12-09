@@ -38,25 +38,25 @@ The owner wants:
 - Each C module ships three things: its C sources, a descriptor that lists its natives, and a typed TS entry. Lua uses the same ZX entry, so there is one binding for all frontends.
 - Every capability is its own repository under `tao/modules/<name>`, following `tools/packages/workflow/package.yml`. Core `src/` gets only generic hooks.
 
-## Open work in the core (Phases 1–2 landed: Tao 36cc28b, 438203a, f10bc9e)
+## Open work in the core (landed: Tao 36cc28b, 438203a, f10bc9e, 10afce2, 5a41745)
 
-- Lua: coroutines (own C stacks per architecture; explicit frames in the
-  browser runtime), `load`/`loadstring`/`dofile` (link the Lua frontend into
-  programs that use them), `getfenv`/`setfenv`, the `io` library, proper tail
-  calls, variable names in error messages ("local 'x'"), fast paths for
-  `pairs`/`ipairs`, `debug.traceback`.
+- Lua: `load`/`loadstring`/`dofile` (link the Lua frontend into programs that
+  use them and interpret their functions), `getfenv`/`setfenv`, `newproxy`
+  and `__gc` finalizers, the `io` and `debug` libraries, variable names in
+  error messages ("local 't'"), fast paths for `pairs`/`ipairs`.
+- Coroutine stack switching for Android (aarch64, armv7 assembly; bionic has
+  no ucontext) and explicit frames in the browser runtime.
 - Lua in the browser: the Lua instructions in `src/platform/web/runtime.ts`
   (coordinate with the helper that holds that file).
 - Optional Nelua/Luau-style type annotations with typed `.zx.d.ts` exports.
-- `docs/lua.md`, `docs/architecture.md`, `README.md`, `tao/AGENTS.md`.
 - Native modules in the browser: compile C modules to wasm with a value ABI.
 - Move the hardcoded `three` and `avif` cases in `src/compiler/build.c` onto
   `native.json` descriptors.
 
 ## Phase 3: Windowing and audio for love
 
-- `modules/audio` already exists (Jungle lane: Opus/WAV, PulseAudio mixer).
-  love.audio builds on it through a C interface added with that lane.
+- love.audio plays through `modules/audio` (Opus/WAV, PulseAudio mixer);
+  Ogg Vorbis and MP3 decoding are still missing there.
 - love owns its window and GL surface on each platform, like LÖVE itself:
   X11 + EGL + OpenGL ES 3 first. Presenting directly avoids per-frame
   readback. Entity and Dew screens (Phase 7) are painted into the love

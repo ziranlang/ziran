@@ -1,0 +1,74 @@
+# Lua sources
+
+Tao compiles Lua 5.1 with the LuaJIT extensions into ZX, next to TypeScript
+and TSX. The C compiler parses each `.lua` file, resolves its locals,
+upvalues and globals, and lowers it to ZX instructions; no Lua interpreter or
+LuaJIT runs at any point.
+
+```sh
+./ziran run game/main.lua
+./ziran build game/main.lua --target native -o build/game
+./ziran check game/main.lua
+```
+
+## Modules
+
+Each `.lua` file is one ZX module. Its chunk runs as the module initializer,
+and the value it returns is the module's default export.
+
+- `require("x.y")` with a literal name looks for `x/y.lua`, `x/y/init.lua`,
+  `x/y.ts`, `x/y.tsx`, `x/y/index.ts` or `x/y.zx` beside the entry file, then
+  under `modules/`. `require("./x")` is relative to the requiring file.
+  Found modules are compiled into the program and initialize before the
+  requiring module.
+- A TypeScript module required from Lua is an object of its exports.
+- TypeScript imports a Lua module's returned value with
+  `import thing from "./thing.lua"`; it has type `any`.
+- Other `require` calls use `package.loaded` and `package.preload` at run time.
+
+A Lua program that uses a global provided by a module, such as `love`, gets
+that module automatically. The module's `native.json` declares it under
+`"lua"`. A `conf.lua` beside the entry runs before it, as in LÖVE. See
+[modules/love](../modules/love/README.md).
+
+## Values
+
+| Lua | ZX |
+| --- | --- |
+| nil | undefined (TypeScript `null` also reads as nil) |
+| boolean, number | boolean, IEEE-754 double |
+| string | string holding one byte per unit |
+| table | table: array part, hash part, metatable |
+| function | closure |
+| userdata | C object from a native module, with methods |
+
+Strings cross the boundary as text. A Lua string passed to a TypeScript
+function, or read by TypeScript from a table, becomes UTF-16 text. A
+TypeScript string used by Lua becomes UTF-8 bytes. TypeScript reads a Lua
+table as a record and as a zero-based sequence: index 0 is Lua key 1, and
+`length` is the sequence border. Lua sees TypeScript arrays one-based.
+
+Multiple results and varargs travel as value packs. Calls from TypeScript or
+C receive the first result.
+
+## Supported
+
+- The whole Lua 5.1 grammar, plus `goto` and labels, and the `\x`, `\z` and
+  `\u{}` string escapes.
+- Metatables with every metamethod, including `__index` and `__newindex`
+  chains, `__call`, `__concat`, `__eq`, `__lt`, `__le`, `__len` on userdata,
+  `__tostring`, `__metatable` and weak tables (`__mode`).
+- Varargs, multiple assignment and results, proper tail calls, closures
+  capturing fresh loop variables, coroutines, `pcall`, `xpcall` and `error`
+  with any value.
+- Errors report `module:line:` and print a stack traceback.
+- Libraries: base, `string` (Lua patterns and `format`), `table`, `math`,
+  `os`, `coroutine`, `package`, and LuaJIT's `bit`.
+
+## Not implemented yet
+
+`load`, `loadstring` and `dofile` (runtime code loading); `getfenv` and
+`setfenv`; `newproxy` and `__gc` finalizers; the `io` and `debug` libraries;
+variable names in error messages ("local 't'"); Nelua/Luau-style type
+annotations. Coroutines use glibc contexts, so Lua programs build for Linux
+only; Android and the browser are not supported yet.

@@ -51,13 +51,8 @@ enum {
   ZX_FUNCTION,
   ZX_NULL,
   ZX_CELL,
-  ZX_USERDATA,
-  ZX_TABLE
+  ZX_USERDATA
 };
-
-/* ZxFunction.result marks functions compiled from Lua: arguments are read
-   with ARGUMENT/VARARGS, so any argument count is accepted. */
-#define ZX_RESULT_LUA 254
 
 typedef struct {
   int type;
@@ -197,7 +192,6 @@ struct ZxRuntime {
   int interpreted;
   ZxNativeEntry *natives;
   size_t native_count, native_capacity;
-  ZxValue lua;
 };
 
 _Noreturn void zx_error(const char *, ...);
@@ -266,50 +260,4 @@ void zx_collect(ZxRuntime *);
 void zx_safepoint(ZxRuntime *);
 void zx_dispose(ZxRuntime *);
 ZxValue zx_interpret(ZxRuntime *, ZxValue, const ZxValue *, size_t);
-
-/* Lua tables and semantics shared by the Lua frontend, its standard library
-   and C modules. Strings created by Lua hold one byte per unit. */
-ZxValue zx_table(ZxRuntime *, size_t array, size_t hash);
-ZxValue zx_table_get(ZxValue table, ZxValue key);
-ZxValue zx_table_get_text(ZxRuntime *, ZxValue table, const char *key);
-void zx_table_set(ZxRuntime *, ZxValue table, ZxValue key, ZxValue value);
-size_t zx_table_length(ZxValue table);
-int zx_table_next(ZxValue table, ZxValue *key, ZxValue *value);
-ZxValue zx_table_metatable(ZxValue table);
-void zx_table_set_metatable(ZxValue table, ZxValue metatable);
-int zx_lua_raw_equal(ZxValue, ZxValue);
-int zx_lua_truth(ZxValue);
-ZxValue zx_lua_globals(ZxRuntime *);
-ZxValue zx_lua_registry(ZxRuntime *);
-ZxValue zx_lua_metatable(ZxRuntime *, ZxValue);
-ZxValue zx_lua_metamethod(ZxRuntime *, ZxValue, const char *event);
-ZxValue zx_lua_index(ZxRuntime *, ZxValue object, ZxValue key);
-void zx_lua_set_index(ZxRuntime *, ZxValue object, ZxValue key, ZxValue value);
-ZxValue zx_lua_arith(ZxRuntime *, unsigned op, ZxValue a, ZxValue b);
-ZxValue zx_lua_unary(ZxRuntime *, unsigned op, ZxValue a);
-ZxValue zx_lua_compare(ZxRuntime *, unsigned op, ZxValue a, ZxValue b);
-ZxValue zx_lua_concat(ZxRuntime *, const ZxValue *values, size_t count);
-ZxValue zx_lua_call(ZxRuntime *, unsigned flags, ZxValue fn, const ZxValue *args,
-                    size_t count);
-ZxValue zx_lua_method(ZxRuntime *, unsigned flags, ZxValue object, ZxValue name,
-                      const ZxValue *args, size_t count);
-ZxValue zx_lua_table(ZxRuntime *, unsigned flags, uint32_t array, const ZxValue *values,
-                     size_t count);
-ZxValue zx_lua_values(ZxRuntime *, unsigned flags, const ZxValue *values, size_t count);
-ZxValue zx_lua_varargs(ZxRuntime *, const ZxValue *args, size_t argc, uint32_t from);
-ZxValue zx_lua_select(ZxValue values, uint32_t index);
-ZxValue zx_lua_pack(ZxRuntime *, const ZxValue *values, size_t count);
-size_t zx_lua_unpack(ZxValue values, const ZxValue **items);
-int zx_lua_is_pack(ZxValue);
-ZxValue zx_lua_first(ZxValue);
-ZxValue zx_lua_for_number(ZxRuntime *, ZxValue, uint32_t which);
-ZxValue zx_lua_string(ZxRuntime *, const char *bytes, size_t length);
-ZxValue zx_lua_bytes(ZxRuntime *, ZxValue string);
-ZxValue zx_lua_text(ZxRuntime *, ZxValue string);
-ZxValue zx_lua_tostring(ZxRuntime *, ZxValue);
-int zx_lua_tonumber(ZxValue, double *);
-void zx_lua_format_number(double, char *, size_t);
-_Noreturn void zx_throw(ZxRuntime *, ZxValue error);
-int zx_protected_call(ZxRuntime *, ZxValue fn, const ZxValue *args, size_t count,
-                      ZxValue *result);
 #endif

@@ -1,7 +1,7 @@
-# Tao
+# Ziran
 
-Tao is the new implementation of Ziran and its UI runtime. The compiler, ZX
-execution engine and native UI are implemented in C in this repository. The
+Ziran is the clean implementation of the language and its UI runtime. The
+compiler, ZX execution engine and native UI are implemented in C in this repository. The
 current build and application pipeline do not invoke the legacy Ziran compiler
 or Kryon. `ziran` remains the command-line executable name; TypeScript and TSX
 are the application and module source languages.
@@ -91,7 +91,7 @@ which also has its own runnable entry point and independent Git history.
     ./run-habits.sh
     sh apps/waozi/habits/android/build.sh build
 
-Run the launcher from the Tao folder. It uses `tools/native-env` to expose
+Run the launcher from the Ziran folder. It uses `tools/native-env` to expose
 installed Nix curl/TLS development metadata to `pkg-config` alongside system
 packages. Other native commands can use the same environment with
 `sh tools/native-env ./ziran build ENTRY --target native -o OUTPUT`.

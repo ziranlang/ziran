@@ -1,9 +1,9 @@
-# Tao vision
+# Ziran vision
 
-Tao's ultimate goal is a portable operating system inspired by Inferno and
+Ziran's ultimate goal is a portable operating system inspired by Inferno and
 Limbo. Its common executable format is ZX: applications, services and reusable
 modules are authored as typed source and compiled into `.zx` images. ZX takes
-the role that Dis has in that inspiration; Tao is a new implementation rather
+the role that Dis has in that inspiration; Ziran is a new implementation rather
 than a wrapper around the legacy Ziran compiler or Kryon.
 
 ## Direction
@@ -48,7 +48,7 @@ calling an installed application are distinct responsibilities.
 Post-quantum security is part of the operating-system goal. Mesh's authorization
 and encrypted collection-key exchange use the released ML-DSA-44 and ML-KEM-768
 interfaces, with explicit cryptographic providers. The liboqs module supplies
-those building blocks to Tao's native hosts; compatible browser providers must
+those building blocks to Ziran's native hosts; compatible browser providers must
 interoperate on the same protocol bytes.
 
 An algorithm being present does not establish security for the whole system.

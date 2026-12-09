@@ -245,3 +245,7 @@
 [submodule "apps/kryon/explorer"]
 	path = apps/kryon/explorer
 	url = https://git.waozi.xyz/kryon/explorer.git
+[submodule "modules/sqlite"]
+	path = modules/sqlite
+	url = https://git.waozi.xyz/ziran/sqlite.git
+	branch = master

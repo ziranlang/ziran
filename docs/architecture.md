@@ -118,6 +118,8 @@ Natives use the `ZxNative` signature and the `zx_check_*` argument helpers in
 `ZxClass` finalizer and a methods object, called as `value.method(...)` from
 TypeScript. Top-level `sources` are compiled for Linux, Android and web.
 The `native`, `android` and `web` sections can add target-specific C sources.
+Native and Android `packages` are pkg-config names; web `packages` name
+Emscripten ports (`--use-port`), such as `sqlite3`.
 Native modules can name C dependencies under `dependencies`. The compiler
 links their registered sources first and adds the module directories to the
 search path for quoted C includes. A published package also pins its dependencies

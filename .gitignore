@@ -27,3 +27,13 @@ __pycache__/
 !/apps/waozi/diary/
 
 !/apps/waozi/jungle/
+
+!/apps/kryon/
+/apps/kryon/*
+!/apps/kryon/README.md
+
+!/apps/kryon/explorer/
+
+!/apps/kryon/terminal/
+
+!/apps/kryon/workbook/

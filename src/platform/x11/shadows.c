@@ -1,10 +1,9 @@
 #include "shadows.h"
+#include "../../ui/masks.h"
 #include <X11/Xutil.h>
-#include <math.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 
 /* Cache shape masks, never frame pixels. Moving a card or changing its tone
  * reuses the same blurred mask; bounded LRU eviction only changes work. */
@@ -38,42 +37,6 @@ void x11_shadows_close(Display *d) {
   clock_value = 0;
 }
 
-static int inside(float x, float y, float w, float h, float r) {
-  if (x < 0 || y < 0 || x >= w || y >= h) {
-    return 0;
-  }
-  if (r > w / 2) {
-    r = w / 2;
-  }
-  if (r > h / 2) {
-    r = h / 2;
-  }
-  float dx = x < r ? r - x : x > w - r ? x - (w - r) : 0;
-  float dy = y < r ? r - y : y > h - r ? y - (h - r) : 0;
-  return dx * dx + dy * dy <= r * r;
-}
-
-static void blur_axis(const unsigned char *in, unsigned char *out, int w, int h,
-                      int radius, int vertical) {
-  int rows = vertical ? w : h, columns = vertical ? h : w;
-  int step = vertical ? w : 1, row_step = vertical ? 1 : w, diameter = 2 * radius + 1;
-  for (int row = 0; row < rows; row++) {
-    int base = row * row_step, sum = 0;
-    for (int x = 0; x <= radius && x < columns; x++) {
-      sum += in[base + x * step];
-    }
-    for (int x = 0; x < columns; x++) {
-      out[base + x * step] = (unsigned char)((sum + diameter / 2) / diameter);
-      if (x - radius >= 0) {
-        sum -= in[base + (x - radius) * step];
-      }
-      if (x + radius + 1 < columns) {
-        sum += in[base + (x + radius + 1) * step];
-      }
-    }
-  }
-}
-
 static ShadowMask *mask(Display *d, int w, int h, int r, int blur, int spread, int dx,
                         int dy) {
   for (size_t i = 0; i < 32; i++) {
@@ -84,7 +47,7 @@ static ShadowMask *mask(Display *d, int w, int h, int r, int blur, int spread, i
       return m;
     }
   }
-  int box_radius = (int)ceilf(blur * .5f), pad = 3 * box_radius + abs(spread) + 2;
+  int pad = ui_mask_shadow_pad(blur, spread);
   int mw = w + 2 * pad, mh = h + 2 * pad;
   if (w <= 0 || h <= 0 || mw <= 0 || mh <= 0 || mw > 16384 || mh > 16384 ||
       (size_t)mw * mh > 8 * 1024 * 1024) {
@@ -115,48 +78,17 @@ static ShadowMask *mask(Display *d, int w, int h, int r, int blur, int spread, i
       m = oldest;
     }
   }
-  unsigned char *pixels = calloc(size, 1), *scratch = malloc(size);
-  if (!pixels || !scratch) {
+  unsigned char *pixels = ui_mask_shadow(w, h, r,
+                                         &(BoxShadow){.x = (short)dx,
+                                                      .y = (short)dy,
+                                                      .blur = (short)blur,
+                                                      .spread = (short)spread,
+                                                      .color = 0},
+                                         UI_MASK_SAMPLES_4, &mw, &mh);
+  if (!pixels) {
     fputs("x11: cannot allocate shadow mask\n", stderr);
     exit(1);
   }
-  for (int y = 0; y < mh; y++) {
-    for (int x = 0; x < mw; x++) {
-      int samples = 0;
-      for (int sy = 0; sy < 2; sy++) {
-        for (int sx = 0; sx < 2; sx++) {
-          samples += inside(x + .25f + .5f * sx - pad + spread,
-                            y + .25f + .5f * sy - pad + spread, w + 2 * spread,
-                            h + 2 * spread, fmaxf(0, r + spread));
-        }
-      }
-      pixels[(size_t)y * mw + x] = (unsigned char)((samples * 255 + 2) / 4);
-    }
-  }
-  /* Three box passes approximate a Gaussian. CSS blur radius is 2 sigma. */
-  if (box_radius) {
-    for (int i = 0; i < 3; i++) {
-      blur_axis(pixels, scratch, mw, mh, box_radius, 0);
-      blur_axis(scratch, pixels, mw, mh, box_radius, 1);
-    }
-  }
-  /* Outer box shadows never cover the inside of a transparent element. */
-  for (int y = 0; y < h; y++) {
-    for (int x = 0; x < w; x++) {
-      int samples = 0;
-      for (int sy = 0; sy < 2; sy++) {
-        for (int sx = 0; sx < 2; sx++) {
-          samples += inside(x + .25f + .5f * sx, y + .25f + .5f * sy, w, h, r);
-        }
-      }
-      int px = x + pad - dx, py = y + pad - dy;
-      if (px >= 0 && py >= 0 && px < mw && py < mh) {
-        pixels[(size_t)py * mw + px] =
-            (unsigned char)(pixels[(size_t)py * mw + px] * (4 - samples) / 4);
-      }
-    }
-  }
-  free(scratch);
   XImage *image = XCreateImage(d, DefaultVisual(d, DefaultScreen(d)), 8, ZPixmap, 0,
                                (char *)pixels, mw, mh, 8, 0);
   if (!image || image->bits_per_pixel != 8 || image->bytes_per_line != mw) {

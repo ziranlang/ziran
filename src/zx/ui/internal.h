@@ -55,6 +55,10 @@ extern const char *const zx_ui_tags[];
 /* Property conversion and node metadata. */
 ZxValue zx_ui_get(ZxValue value, const char *key);
 ZxValue zx_ui_evaluate(ZxValue value);
+void zx_ui_evaluations_open(void);
+void zx_ui_evaluations_close(void);
+size_t zx_ui_evaluations_enter(void);
+void zx_ui_evaluations_leave(size_t previous);
 int zx_ui_numeric(ZxValue props, const char *name, int initial);
 char *zx_ui_text_value(ZxValue value);
 unsigned long zx_ui_color(ZxValue value, unsigned long initial);

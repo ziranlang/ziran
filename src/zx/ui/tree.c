@@ -292,7 +292,9 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
 static void build(ZxValue value, Node *parent, int depth, const CssNode *css_parent) {
   ZxRoots roots = {zx_ui.runtime->roots, &value, 1};
   zx_ui.runtime->roots = &roots;
+  size_t scope = zx_ui_evaluations_enter();
   build_inner(&value, parent, depth, css_parent);
+  zx_ui_evaluations_leave(scope);
   zx_ui.runtime->roots = roots.parent;
 }
 
@@ -343,7 +345,9 @@ void zx_ui_tree_refresh(void) {
   }
   zx_ui.events = zx_array(zx_ui.runtime, NULL, 0);
   zx_ui.runtime->retained = zx_ui.events;
+  zx_ui_evaluations_open();
   build(zx_ui.runtime->root, NULL, 0, NULL);
+  zx_ui_evaluations_close();
   ui_scroll_sync(&zx_ui.scrolling, zx_ui.bundle);
   choice_end(&zx_ui.choices);
   range_end(&zx_ui.ranges);

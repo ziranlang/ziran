@@ -12,12 +12,92 @@ const char *const zx_ui_tags[] = {
 #undef X
 };
 
+static ZxValue *evaluations;
+static size_t evaluation_count, evaluation_capacity, evaluation_base;
+static ZxRoots evaluation_roots;
+static int evaluating;
+
+void zx_ui_evaluations_open(void) {
+  evaluation_count = evaluation_base = 0;
+  evaluation_roots = (ZxRoots){zx_ui.runtime->roots, evaluations, 0};
+  zx_ui.runtime->roots = &evaluation_roots;
+  evaluating = 1;
+}
+
+void zx_ui_evaluations_close(void) {
+  zx_ui.runtime->roots = evaluation_roots.parent;
+  evaluation_count = evaluation_base = 0;
+  evaluating = 0;
+}
+
+size_t zx_ui_evaluations_enter(void) {
+  size_t previous = evaluation_base;
+  evaluation_base = evaluation_count;
+  return previous;
+}
+
+void zx_ui_evaluations_leave(size_t previous) {
+  evaluation_count = evaluation_base;
+  evaluation_roots.count = evaluation_count;
+  evaluation_base = previous;
+}
+
+static void remember(ZxValue function, ZxValue result) {
+  if (evaluation_count + 2 > evaluation_capacity) {
+    size_t capacity = evaluation_capacity ? evaluation_capacity * 2 : 256;
+    ZxValue *grown = realloc(evaluations, capacity * sizeof *grown);
+    if (!grown) {
+      zx_error("out of memory");
+    }
+    evaluations = grown;
+    evaluation_capacity = capacity;
+    evaluation_roots.values = evaluations;
+  }
+  evaluations[evaluation_count++] = function;
+  evaluations[evaluation_count++] = result;
+  evaluation_roots.count = evaluation_count;
+}
+
+static int key_is(ZxValue key, const char *name) {
+  size_t length = strlen(name);
+  if (key.type != ZX_STRING || key.heap->length != length) {
+    return 0;
+  }
+  for (size_t i = 0; i < length; i++) {
+    if (key.heap->text[i] != (unsigned char)name[i]) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
 ZxValue zx_ui_get(ZxValue value, const char *key) {
+  if (value.type == ZX_OBJECT) {
+    for (size_t i = 0; i < value.heap->length; i++) {
+      if (key_is(value.heap->keys[i], key)) {
+        return value.heap->items[i];
+      }
+    }
+    return zx_void();
+  }
   return zx_get(zx_ui.runtime, value, zx_utf8(zx_ui.runtime, key));
 }
 
 ZxValue zx_ui_evaluate(ZxValue value) {
-  return value.type == ZX_FUNCTION ? zx_call(zx_ui.runtime, value, NULL, 0) : value;
+  if (value.type != ZX_FUNCTION) {
+    return value;
+  }
+  if (!evaluating) {
+    return zx_call(zx_ui.runtime, value, NULL, 0);
+  }
+  for (size_t i = evaluation_base; i < evaluation_count; i += 2) {
+    if (evaluations[i].heap == value.heap) {
+      return evaluations[i + 1];
+    }
+  }
+  ZxValue result = zx_call(zx_ui.runtime, value, NULL, 0);
+  remember(value, result);
+  return result;
 }
 
 int zx_ui_numeric(ZxValue props, const char *name, int initial) {

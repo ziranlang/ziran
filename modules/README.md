@@ -26,6 +26,7 @@ host.
 | `formula/` | Bounded integer expression parsing, without eval |
 | `i18n/` | Catalog lookup |
 | `icons/` | All 62 Kryon UI icons, original lossless sheet and stable IDs |
+| `love/` | LÖVE 11 game API in C for Lua and TypeScript: OpenGL ES 3 graphics, FreeType text, window, input, timer and files |
 | `json/` | Own-field object copying, raw object members, recursive merging and RFC 7396 merge patch |
 | `mesh/` | Optional Mesh account-key and encrypted-backup codecs, current challenge/login protocol, scoped sessions and explicit cancellable HTTP operations |
 | `mldsa44/` | Optional native, Android and browser ML-DSA-44 key generation, public-key derivation, signing and verification |

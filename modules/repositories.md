@@ -27,6 +27,7 @@ mounted under `apps/waozi/`. Small demonstrations stay under `examples/`.
 | `modules/i18n` | [ziran/i18n](https://git.waozi.xyz/ziran/i18n) |
 | `modules/icons` | [ziran/icons](https://git.waozi.xyz/ziran/icons) |
 | `modules/json` | [ziran/json](https://git.waozi.xyz/ziran/json) |
+| `modules/love` | [ziran/love](https://git.waozi.xyz/ziran/love) |
 | `modules/math` | [ziran/math](https://git.waozi.xyz/ziran/math) |
 | `modules/mesh` | [ziran/mesh-module](https://git.waozi.xyz/ziran/mesh-module) |
 | `modules/mldsa44` | [ziran/mldsa44](https://git.waozi.xyz/ziran/mldsa44) |

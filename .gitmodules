@@ -178,3 +178,8 @@
 	path = modules/private-storage
 	url = https://git.waozi.xyz/ziran/private-storage.git
 	branch = master
+[submodule "modules/love"]
+	path = modules/love
+	url = https://git.waozi.xyz/ziran/love.git
+	branch = master
+	shallow = true

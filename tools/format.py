@@ -10,7 +10,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE_DIRS = ("src", "tools", "modules", "examples", "tests", "android", "apps/waozi")
-IGNORED_DIRS = {".git", "build", "node_modules", "tmp", "__pycache__"}
+IGNORED_DIRS = {".git", "build", "node_modules", "tmp", "__pycache__", "vendor"}
 C_EXTENSIONS = {".c", ".h", ".java", ".def"}
 WEB_EXTENSIONS = {".ts", ".tsx", ".js", ".mjs", ".css"}
 

@@ -29,6 +29,7 @@ import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityNodeProvider;
+import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -445,6 +446,11 @@ public final class ZxActivity extends ResultActivity {
             editorDefaultHighlight = editor.getHighlightColor();
             editor.setSingleLine(true);
             editor.setHintTextColor(Color.rgb(150, 156, 166));
+            // The keyboard's Done action can arrive without a hardware Enter event.
+            editor.setOnEditorActionListener((field, action, event)
+                                                 -> event == null
+                    && action == EditorInfo.IME_ACTION_DONE && field == editor
+                    && started && !updating && nativeKey(KeyInput.ENTER, "", 0, true));
             editor.addTextChangedListener(new TextWatcher() {
                 public void beforeTextChanged(
                     CharSequence s, int start, int count, int after) {

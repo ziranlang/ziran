@@ -4,6 +4,8 @@ import android.view.KeyEvent;
 
 /** Maps Android input to the optional UI host's shared key names and modifiers. */
 final class KeyInput {
+    static final int ENTER = 0xff0d;
+
     static int code(KeyEvent event) {
         switch (event.getKeyCode()) {
             case KeyEvent.KEYCODE_DEL:
@@ -13,7 +15,7 @@ final class KeyInput {
             case KeyEvent.KEYCODE_ENTER:
             case KeyEvent.KEYCODE_NUMPAD_ENTER:
             case KeyEvent.KEYCODE_DPAD_CENTER:
-                return 0xff0d;
+                return ENTER;
             case KeyEvent.KEYCODE_ESCAPE:
                 return 0xff1b;
             case KeyEvent.KEYCODE_MOVE_HOME:

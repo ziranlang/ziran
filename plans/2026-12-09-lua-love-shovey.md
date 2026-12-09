@@ -56,8 +56,7 @@ The owner wants:
   Ogg Vorbis and MP3 decoding are still missing there.
 - love owns its window and GL surface on each platform, like LÖVE itself:
   X11 + EGL + OpenGL ES 3 first. Presenting directly avoids per-frame
-  readback. Entity and Dew screens (Phase 7) are painted into the love
-  window by a GL painter for Tao scenes instead of compositing two hosts.
+  readback.
 
 ## Phase 4: `modules/love` (C, Linux)
 
@@ -90,10 +89,6 @@ The C core is split into one folder per subsystem. Each subsystem is exported as
 
 `conf.lua` is honored, and games can override `love.run`.
 
-**Hosting.**
-- The game draws into a GPU-surface element (from `modules/gl`) inside the Tao UI host, so Tao UI screens (Entity and Dew) can overlay the game.
-- A bare `main.lua` gets a full-window game surface as its default root.
-
 **Documentation.** `modules/love/README.md` lists the implemented API and where it differs from LÖVE 11.5.
 
 ## Phase 5: Shovey on Linux (`apps/waozi/shovey`, Lua)
@@ -121,7 +116,8 @@ The C core is split into one folder per subsystem. Each subsystem is exported as
 - **Entity and Dew** are rewritten in C on top of crypto, Mesh, storage and HTTP. Entity covers the profile, sign-in, backups, recovery and pictures. Dew covers the wallet, packs, pricing, referrals and verified purchases.
 - **Consumers.**
   - Habits embeds the C Entity screens through its existing provider contract.
-  - Resolve the installed Entity picture and open its profile from Shovey when Entity is closed. Present Entity over the love surface.
+  - Present Entity over the love surface on Android: the soft keyboard with
+    an input connection for love's text input, and the Android clipboard.
 - **Retirement.** The TS sources are removed only after the C versions reach parity.
 - **Shovey completion.** This phase finishes the Shovey account features: the account screen, Dew, the Island purchase and protected package delivery.
 

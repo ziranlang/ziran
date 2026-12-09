@@ -188,6 +188,33 @@ static ZxValue descriptor_of(Driver *d, const char *directory, const char *name)
   return descriptor;
 }
 
+/* A native module hosts the UI core when the program references one of the
+   natives named by a conditional source list marked "ui", such as love.ui.open.
+   The module then provides the platform layer in place of a window toolkit. */
+int driver_native_ui_host(Driver *d, const char *target) {
+  ZxValue modules = module_names(d);
+  ZxValue lock = modules.heap->length && d->sdk_lock
+                     ? package_lock(d->runtime, &d->arena, d->sdk_lock)
+                     : zx_void();
+  for (size_t i = 0; i < modules.heap->length; i++) {
+    char *name = text(d, modules.heap->items[i], "module name");
+    char *directory = module_directory(d, lock, name);
+    ZxValue provider = get(d, descriptor_of(d, directory, name), target);
+    ZxValue conditional =
+        provider.type == ZX_OBJECT ? get(d, provider, "load") : zx_void();
+    if (conditional.type != ZX_OBJECT || !zx_truth(get(d, conditional, "ui"))) {
+      continue;
+    }
+    ZxValue when = get(d, conditional, "when");
+    for (size_t k = 0; when.type == ZX_ARRAY && k < when.heap->length; k++) {
+      if (references_native(d, text(d, when.heap->items[k], "when"))) {
+        return 1;
+      }
+    }
+  }
+  return 0;
+}
+
 /* Host services a native module calls, such as love.audio's "audio", are
    linked like services bound in the image. */
 void driver_native_services(Driver *d, ZxValue names) {

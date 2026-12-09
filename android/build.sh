@@ -100,6 +100,11 @@ case "$MAGIC" in
             MANIFEST=${ZIRAN_ANDROID_MANIFEST:-android/LoveManifest.xml}
             GLUE=$NDK/sources/android/native_app_glue/android_native_app_glue.c
             LDFLAGS="$LDFLAGS -lEGL -lGLESv3"
+            # love.ui paints Tao views in the game's own surface and provides
+            # the UI platform that the Java canvas host provides elsewhere.
+            if grep -q 'modules/love/ui_platform.c' "$BUILD/services.sources"; then
+                SOURCES=$(printf '%s\n' $SOURCES | grep -v '^src/platform/android/zx_host.c$' | tr '\n' ' ')
+            fi
         else
             GLUE=
         fi

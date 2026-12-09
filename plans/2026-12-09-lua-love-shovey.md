@@ -131,9 +131,10 @@ The C core is split into one folder per subsystem. Each subsystem is exported as
 Lua's runtime and standard library already run on Android: the basics,
 coroutines and tables conformance programs, compiled with the NDK, pass on
 the armv7 Moto (coroutines use the assembly context switch). love's text
-uses stb_truetype, so it needs no FreeType there. Open: love's GLES surface
-host, touch, APK assets and the AAudio sink (lane
-glm-tao-lua-complete-love-platforms), then Shovey's APK editions.
+uses stb_truetype, so it needs no FreeType there. Landed (love 0bd475e,
+audio 12023a2, tao b404be9): the GLES surface host with touch, APK asset
+reads, the AAudio sink and NativeActivity packaging. Open: installing the
+love test game on the Pixel, then Shovey's APK editions.
 
 
 Add the Android parts of `gl`, `audio`, `love` and Lua coroutines (aarch64 and armv7). Ship Shovey's three editions:

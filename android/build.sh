@@ -14,6 +14,14 @@ UI_SOURCES="src/zx/ui/host.c src/zx/ui/properties.c src/zx/ui/tree.c src/zx/ui/i
 APK=${ZIRAN_ANDROID_APK:-android/build/ziran.apk}
 MANIFEST=${ZIRAN_ANDROID_MANIFEST:-android/AndroidManifest.xml}
 RES=${ZIRAN_ANDROID_RES:-}
+TARGET_SDK=${ZIRAN_ANDROID_TARGET_SDK:-35}
+VERSION_CODE=${ZIRAN_ANDROID_VERSION_CODE:-1}
+VERSION_NAME=${ZIRAN_ANDROID_VERSION_NAME:-0.1}
+SIGNING=${ZIRAN_ANDROID_SIGNING:-debug}
+case "$SIGNING:$MODE" in
+    debug:*|unsigned:build) ;;
+    *) echo "select debug signing, or build an unsigned APK without installing" >&2; exit 1 ;;
+esac
 
 SDK=${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Android/Sdk}}
 NDK=${ANDROID_NDK_HOME:-$(ls -d "$SDK"/ndk/* 2>/dev/null | sort -V | tail -1)}
@@ -160,8 +168,8 @@ fi
     --manifest "$MANIFEST" \
     "$@" \
     -A "$BUILD/assets" \
-    --min-sdk-version 21 --target-sdk-version 35 \
-    --version-code 1 --version-name 0.1 \
+    --min-sdk-version 21 --target-sdk-version "$TARGET_SDK" \
+    --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" \
     ${ZIRAN_ANDROID_PACKAGE:+--rename-manifest-package "$ZIRAN_ANDROID_PACKAGE"}
 
 (cd $BUILD/dex && zip -q ../ziran-unsigned.apk classes.dex)
@@ -169,6 +177,12 @@ fi
 (cd $BUILD/apk && zip -q -r ../ziran-unsigned.apk lib)
 
 "$BT/zipalign" -f 4 $BUILD/ziran-unsigned.apk $BUILD/ziran-aligned.apk
+
+if [ "$SIGNING" = unsigned ]; then
+    cp "$BUILD/ziran-aligned.apk" "$APK"
+    echo "built unsigned $APK"
+    exit 0
+fi
 
 KS=$HOME/.android/debug.keystore
 if [ ! -f "$KS" ]; then

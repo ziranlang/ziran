@@ -317,14 +317,24 @@ ZxValue zx_builtin(ZxRuntime *r, unsigned id) {
   return r->builtins[id] = v;
 }
 
-ZxValue zx_service(ZxRuntime *r, ZxValue name) {
+enum { ZX_VALUE_SERVICE = ZX_BUILTIN_COUNT + 1 };
+
+static ZxValue service_binding(ZxRuntime *r, ZxValue name, int builtin) {
   if (name.type != ZX_STRING) {
     zx_error("service requires a name");
   }
   ZxValue v = heap(r, ZX_FUNCTION, 1);
-  v.heap->builtin = ZX_BUILTIN_COUNT;
+  v.heap->builtin = builtin;
   v.heap->items[0] = name;
   return v;
+}
+
+ZxValue zx_service(ZxRuntime *r, ZxValue name) {
+  return service_binding(r, name, ZX_BUILTIN_COUNT);
+}
+
+ZxValue zx_value_service(ZxRuntime *r, ZxValue name) {
+  return service_binding(r, name, ZX_VALUE_SERVICE);
 }
 
 int zx_truth(ZxValue v) {
@@ -950,6 +960,13 @@ ZxValue zx_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
 ZxValue zx_call_values(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
   if (fn.type != ZX_FUNCTION) {
     zx_error("value is not callable");
+  }
+  if (fn.heap->builtin == ZX_VALUE_SERVICE) {
+    if (n != 1) {
+      zx_error("value service requires one request");
+    }
+    return r->call_value_service ? r->call_value_service(r, fn.heap->items[0], args[0])
+                                 : zx_void();
   }
   if (fn.heap->builtin == ZX_BUILTIN_COUNT) {
     if (n != 1 || args[0].type != ZX_STRING) {

@@ -474,13 +474,17 @@ static Type *builtin_result(Frontend *f, int id, Node *args, Scope *scope) {
     return frontend_union(f, object_fields(f, names, ZX_NUMBER),
                           frontend_primitive(f, ZX_VOID));
   }
-  case ZX_BUILTIN_COUNT: {
+  case ZX_BUILTIN_COUNT:
+  case ZX_BUILTIN_VALUE_SERVICE_BINDING: {
     Type *t = frontend_primitive(f, ZX_FUNCTION);
     t->arity = 1;
     t->parameters = source_alloc(&f->arena, sizeof *t->parameters);
-    t->parameters[0] = frontend_primitive(f, ZX_STRING);
-    t->result = frontend_union(f, frontend_primitive(f, ZX_STRING),
-                               frontend_primitive(f, ZX_VOID));
+    t->parameters[0] =
+        frontend_primitive(f, id == ZX_BUILTIN_COUNT ? ZX_STRING : TYPE_UNKNOWN);
+    t->result = id == ZX_BUILTIN_COUNT
+                    ? frontend_union(f, frontend_primitive(f, ZX_STRING),
+                                     frontend_primitive(f, ZX_VOID))
+                    : frontend_primitive(f, TYPE_UNKNOWN);
     return t;
   }
   default:

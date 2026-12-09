@@ -9,7 +9,7 @@ enum {
 };
 static const int zx_operand_counts[] = {
     0,
-#define ZX_INSTRUCTION(name, number, count, ...) count,
+#define ZX_INSTRUCTION(name, number, count, ...) [number] = count,
 #include "instructions.def"
 #undef ZX_INSTRUCTION
 };

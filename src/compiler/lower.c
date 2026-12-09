@@ -501,7 +501,7 @@ static uint32_t expression(Function *f, Node *n) {
     return undefined(f);
   }
   int built = frontend_builtin(n);
-  if (built == ZX_BUILTIN_COUNT) {
+  if (built == ZX_BUILTIN_COUNT || built == ZX_BUILTIN_VALUE_SERVICE_BINDING) {
     source_error(n->source, n->start, "call service directly with a literal name");
   }
   if (built == ZX_BUILTIN_NATIVE_BINDING) {
@@ -563,7 +563,7 @@ static uint32_t expression(Function *f, Node *n) {
     if (id == ZX_BUILTIN_NATIVE_BINDING) {
       return native_binding(f, n);
     }
-    if (id == ZX_BUILTIN_COUNT) {
+    if (id == ZX_BUILTIN_COUNT || id == ZX_BUILTIN_VALUE_SERVICE_BINDING) {
       Node *name = n->items;
       int valid = name && name->kind == N_STRING && !name->next && name->text_length &&
                   name->text_length <= 63 && name->text[0] >= 'a' &&
@@ -579,8 +579,9 @@ static uint32_t expression(Function *f, Node *n) {
                      "service requires a literal name (lowercase letters, "
                      "digits and hyphens)");
       }
-      return TEMP(f, SERVICE,
-                  frontend_string(f->frontend, name->text, name->text_length));
+      uint32_t key = frontend_string(f->frontend, name->text, name->text_length);
+      return id == ZX_BUILTIN_COUNT ? TEMP(f, SERVICE, key)
+                                    : TEMP(f, VALUE_SERVICE, key);
     }
     Words args = {0};
     int method = 0;

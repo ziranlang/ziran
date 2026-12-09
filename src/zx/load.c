@@ -152,7 +152,7 @@ void zx_load(ZxRuntime *r, const unsigned char *bytes, size_t size) {
         zx_error("unknown ZX instruction");
       }
       int exact = zx_operand_counts[op->op];
-      if ((exact >= 0 && op->count != (uint32_t)exact) ||
+      if (!exact || (exact >= 0 && op->count != (uint32_t)exact) ||
           (exact < 0 && op->count < minimum_operands(op->op)) ||
           (op->op == ZX_OP_OBJECT && !(op->count & 1))) {
         zx_error("invalid instruction operands");
@@ -171,7 +171,7 @@ void zx_load(ZxRuntime *r, const unsigned char *bytes, size_t size) {
           zx_error("invalid native name");
         }
       }
-      if (op->op == ZX_OP_SERVICE) {
+      if (op->op == ZX_OP_SERVICE || op->op == ZX_OP_VALUE_SERVICE) {
         uint32_t id = op->args[1];
         if (id >= p->string_count) {
           zx_error("invalid service reference");

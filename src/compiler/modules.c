@@ -312,7 +312,8 @@ static void binary_module(Frontend *f, SourceModule *m) {
       }
       memcpy(op.args, q->functions[i].code[j].args, op.count * sizeof *op.args);
       uint32_t *a = op.args;
-      if (op.op == ZX_OP_STRING || op.op == ZX_OP_SERVICE || op.op == ZX_OP_NATIVE) {
+      if (op.op == ZX_OP_STRING || op.op == ZX_OP_SERVICE ||
+          op.op == ZX_OP_VALUE_SERVICE || op.op == ZX_OP_NATIVE) {
         a[1] = strings[a[1]];
       }
       if (op.op == ZX_OP_RESOURCE) {
@@ -602,6 +603,7 @@ static Scope *core(Frontend *f) {
                {"bounds", 28},
                {"focus", ZX_BUILTIN_FOCUS},
                {"service", ZX_BUILTIN_COUNT},
+               {"valueService", ZX_BUILTIN_VALUE_SERVICE_BINDING},
                {"native", ZX_BUILTIN_NATIVE_BINDING},
                {"Math", -2},
                {"JSON", -2},

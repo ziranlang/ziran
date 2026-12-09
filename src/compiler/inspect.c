@@ -38,14 +38,15 @@ void driver_inspect(Driver *d) {
   for (uint32_t i = 0; i < p->function_count; i++) {
     for (uint32_t j = 0; j < p->functions[i].length; j++) {
       ZxInstruction *op = &p->functions[i].code[j];
-      if (op->op != ZX_OP_SERVICE) {
+      if (op->op != ZX_OP_SERVICE && op->op != ZX_OP_VALUE_SERVICE) {
         continue;
       }
       int seen = 0;
       for (uint32_t a = 0; a <= i; a++) {
         for (uint32_t b = 0; b < (a == i ? j : p->functions[a].length); b++) {
           ZxInstruction *old = &p->functions[a].code[b];
-          if (old->op == ZX_OP_SERVICE && old->args[1] == op->args[1]) {
+          if ((old->op == ZX_OP_SERVICE || old->op == ZX_OP_VALUE_SERVICE) &&
+              old->args[1] == op->args[1]) {
             seen = 1;
           }
         }

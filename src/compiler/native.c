@@ -6,7 +6,7 @@
 
 static const char *const bodies[] = {
     NULL,
-#define ZX_INSTRUCTION(name, number, count, ...) #__VA_ARGS__,
+#define ZX_INSTRUCTION(name, number, count, ...) [number] = #__VA_ARGS__,
 #include "../zx/instructions.def"
 #undef ZX_INSTRUCTION
 };

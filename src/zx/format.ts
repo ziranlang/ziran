@@ -65,7 +65,8 @@ export const schema: [string, number, number][] = [
   ["LOCAL_NEW", 28, 2],
   ["RESOURCE", 29, 2],
   ["SERVICE", 30, 2],
-  ["NATIVE", 31, 2]
+  ["NATIVE", 31, 2],
+  ["VALUE_SERVICE", 64, 2]
 ];
 export const OP = Object.fromEntries(schema.map(([name, id]) => [name, id]));
 
@@ -73,7 +74,9 @@ export function serviceNames(program: ZxProgram): string[] {
   return [
     ...new Set(
       program.functions.flatMap((f) =>
-        f.code.filter((op) => op[0] === OP.SERVICE).map((op) => program.strings[op[2]])
+        f.code
+          .filter((op) => op[0] === OP.SERVICE || op[0] === OP.VALUE_SERVICE)
+          .map((op) => program.strings[op[2]])
       )
     )
   ].sort();
@@ -141,7 +144,7 @@ export function validate(p: ZxProgram): ZxProgram {
         throw Error("invalid resource reference");
       }
       if (
-        op[0] === OP.SERVICE &&
+        (op[0] === OP.SERVICE || op[0] === OP.VALUE_SERVICE) &&
         (op[2] >= p.strings.length || !/^[a-z][a-z0-9-]{0,62}$/.test(p.strings[op[2]]))
       ) {
         throw Error("invalid service reference");

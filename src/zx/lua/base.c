@@ -4,6 +4,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+/* load.c provides the runtime loading functions; it links only into
+   programs whose chunks reference them, selected by native.json. */
+void lua_open_load(ZxRuntime *r, ZxValue globals) __attribute__((weak));
+
 static ZxValue lua_print(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
   (void)self;
   for (size_t i = 0; i < n; i++) {
@@ -391,25 +395,12 @@ static ZxValue lua_require(ZxRuntime *r, ZxValue self, const ZxValue *args, size
   return module;
 }
 
-static ZxValue lua_unavailable(ZxRuntime *r, ZxValue self, const ZxValue *args,
-                               size_t n) {
-  (void)r;
-  (void)self;
-  (void)args;
-  (void)n;
-  zx_error("runtime code loading (load, loadstring, dofile) is not available yet");
-}
-
 static const LuaFunctionEntry base_functions[] = {
     {"assert", lua_assert},
     {"collectgarbage", lua_collectgarbage},
-    {"dofile", lua_unavailable},
     {"error", lua_error},
     {"getmetatable", lua_getmetatable},
     {"ipairs", lua_ipairs},
-    {"load", lua_unavailable},
-    {"loadfile", lua_unavailable},
-    {"loadstring", lua_unavailable},
     {"next", lua_next},
     {"pairs", lua_pairs},
     {"pcall", lua_pcall},
@@ -429,6 +420,9 @@ static const LuaFunctionEntry base_functions[] = {
 
 void lua_open_base(ZxRuntime *r, ZxValue globals) {
   lua_set_functions(r, globals, base_functions);
+  if (lua_open_load) {
+    lua_open_load(r, globals);
+  }
   zx_table_set(r, globals, lua_text(r, "_VERSION"), lua_text(r, "Lua 5.1"));
   ZxValue package = zx_table(r, 0, 4);
   zx_table_set(r, globals, lua_text(r, "package"), package);

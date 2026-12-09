@@ -70,6 +70,27 @@ static ZxValue module_names(Driver *d) {
   return names;
 }
 
+/* The program references NAME when some NATIVE opcode carries it, which is
+   how the Lua frontend marks chunks that use the loading functions. */
+static int references_native(Driver *d, const char *name) {
+  ZxProgram *p = &d->runtime->program;
+  ZxValue wanted = zx_utf8(d->runtime, name);
+  for (uint32_t i = 0; i < p->function_count; i++) {
+    for (uint32_t j = 0; j < p->functions[i].length; j++) {
+      ZxInstruction *op = &p->functions[i].code[j];
+      if (op->op != ZX_OP_NATIVE) {
+        continue;
+      }
+      ZxHeap *heap = p->strings[op->args[1]].heap;
+      if (heap->length == wanted.heap->length &&
+          !memcmp(heap->text, wanted.heap->text, heap->length * 2)) {
+        return 1;
+      }
+    }
+  }
+  return 0;
+}
+
 int driver_has_natives(Driver *d) {
   return module_names(d).heap->length > 0;
 }
@@ -114,8 +135,20 @@ static char *module_source(Driver *d, const char *directory, const char *value) 
   char *resolved = realpath(candidate, NULL);
   size_t prefix = strlen(directory);
   struct stat status;
-  if (!resolved || strncmp(resolved, directory, prefix) || resolved[prefix] != '/' ||
-      stat(resolved, &status) || !S_ISREG(status.st_mode)) {
+  int within =
+      resolved && !strncmp(resolved, directory, prefix) && resolved[prefix] == '/';
+  /* The built-in Lua module resolves its frontend from the one canonical
+     src/compiler/lua implementation; every other provider stays confined
+     to its own directory. */
+  char *core = driver_path(d, d->root, "src/zx/lua");
+  char *frontend = driver_path(d, d->root, "src/compiler/lua");
+  char *canonical = realpath(frontend, NULL);
+  size_t edge = canonical ? strlen(canonical) : 0;
+  int builtin = !strcmp(directory, core) && canonical && resolved &&
+                !strncmp(resolved, canonical, edge) && resolved[edge] == '/';
+  free(canonical);
+  if (!resolved || (!within && !builtin) || stat(resolved, &status) ||
+      !S_ISREG(status.st_mode)) {
     zx_error("invalid native module source: %s", candidate);
   }
   char *file = source_text(&d->arena, resolved, strlen(resolved));
@@ -208,6 +241,44 @@ void driver_natives(Driver *d, const char *target, FILE *header, ZxValue initial
     for (size_t k = 0; list.type == ZX_ARRAY && k < list.heap->length; k++) {
       text(d, list.heap->items[k], "package");
       push(d, packages, list.heap->items[k]);
+    }
+    ZxValue conditional = get(d, provider, "load");
+    if (conditional.type != ZX_VOID) {
+      if (conditional.type != ZX_OBJECT) {
+        zx_error("invalid conditional sources in %s", manifest);
+      }
+      ZxValue when = get(d, conditional, "when");
+      if (when.type != ZX_ARRAY) {
+        zx_error("conditional sources in %s need a when list", manifest);
+      }
+      int referenced = 0;
+      for (size_t k = 0; k < when.heap->length && !referenced; k++) {
+        referenced = references_native(d, text(d, when.heap->items[k], "when"));
+      }
+      if (referenced) {
+        list = get(d, conditional, "sources");
+        if (list.type != ZX_ARRAY || !list.heap->length) {
+          zx_error("conditional sources in %s need a nonempty list", manifest);
+        }
+        for (size_t k = 0; k < list.heap->length; k++) {
+          char *file =
+              module_source(d, directory, text(d, list.heap->items[k], "source"));
+          if (append_sources) {
+            driver_argument(d, file);
+          }
+          if (sources) {
+            fprintf(sources, "%s\n", file);
+          }
+        }
+        list = get(d, conditional, "packages");
+        if (list.type != ZX_VOID && list.type != ZX_ARRAY) {
+          zx_error("invalid conditional package list in %s", manifest);
+        }
+        for (size_t k = 0; list.type == ZX_ARRAY && k < list.heap->length; k++) {
+          text(d, list.heap->items[k], "package");
+          push(d, packages, list.heap->items[k]);
+        }
+      }
     }
   }
 }

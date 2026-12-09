@@ -1040,6 +1040,23 @@ static void global_modules(Emit *e, LuaModule *lua, int after) {
   }
 }
 
+/* Referencing load, loadfile, loadstring or dofile links the Lua frontend:
+   native.json selects its sources when these natives appear in a program. */
+static const char *const loaders[][2] = {{"dofile", "lua.dofile"},
+                                         {"load", "lua.load"},
+                                         {"loadfile", "lua.loadfile"},
+                                         {"loadstring", "lua.loadstring"}};
+
+static void load_references(Emit *e, LuaModule *lua) {
+  for (size_t i = 0; i < lua->global_count; i++) {
+    for (size_t j = 0; j < sizeof loaders / sizeof loaders[0]; j++) {
+      if (!strcmp(lua->globals[i], loaders[j][0])) {
+        TEMP(e, NATIVE, name_index(e, loaders[j][1]));
+      }
+    }
+  }
+}
+
 void lua_lower(Frontend *f, SourceModule *m) {
   LuaModule *lua = m->lua;
   ZxProgram *p = &f->runtime->program;
@@ -1064,6 +1081,7 @@ void lua_lower(Frontend *f, SourceModule *m) {
   uint32_t open = TEMP(&e, NATIVE, name_index(&e, "lua.open"));
   e.environment = TEMP(&e, CALL, open);
   EMIT(&e, GLOBAL_SET, (uint32_t)m->index, MODULE_ENVIRONMENT, e.environment);
+  load_references(&e, lua);
   global_modules(&e, lua, 0);
   prologue(&e);
   for (LuaNode *n = lua->chunk->body; n; n = n->next) {

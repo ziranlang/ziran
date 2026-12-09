@@ -12,15 +12,15 @@ import "./practice.css";
 
 export const appearance = systemTheme();
 
-const activityNames: Record<number, string> = {
-  0: "Wim Hof breathing",
-  1: "Meditation",
-  2: "Sun salutation",
-  3: "Patterns",
-  4: "Tai chi",
-  5: "Astral projection",
-  6: "Workout"
-};
+const activityNames = [
+  "Wim Hof breathing",
+  "Meditation",
+  "Sun salutation",
+  "Patterns",
+  "Tai chi",
+  "Astral projection",
+  "Workout"
+];
 
 interface RoundDraft {
   session: string;
@@ -31,8 +31,9 @@ interface RoundDraft {
 const draft = signal<RoundDraft | undefined>(undefined);
 
 function activityName(activity: number): string {
-  const name = activityNames[activity];
-  return name === undefined ? String(activity) : name;
+  return activity >= 0 && activity < activityNames.length
+    ? activityNames[activity]
+    : String(activity);
 }
 
 function targetFor(day: LinkDay): LinkTarget | undefined {

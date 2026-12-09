@@ -65,8 +65,8 @@ commits: a sibling checkout that matches the pin wins, otherwise a
 The staging directory `build/packages/<commit>/` receives one
 `manifest.json`, one `<key>.zx` and `<key>.zx.d.ts` per entry, and a
 deterministic `bundle.tar` with the host and asset files. Every file is
-hashed with SHA-256. A dirty package tree still builds (marked in the
-manifest) but cannot publish.
+hashed with SHA-256. Builds record any uncommitted package or Tao toolchain
+sources in the manifest. Publishing requires a build from committed sources.
 
 ## Registry credentials
 
@@ -104,8 +104,9 @@ with the full commit as the version:
 ```
 
 Commit-addressed files are immutable: identical bytes re-upload cleanly,
-different bytes refuse to overwrite. After every file is uploaded and
-read back with a matching hash, the same manifest becomes `latest.json`
+different bytes refuse to overwrite. The publisher checks each artifact
+against the staged manifest before upload and again on registry readback.
+After every file passes, that manifest becomes `latest.json`
 on the repository's dedicated `zx-packages` Git branch, written through
 the repository contents API with the recorded blob sha as a
 precondition. Each publication is therefore one atomic server-side Git

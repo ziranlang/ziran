@@ -81,6 +81,15 @@ def repository_dirty(root):
     return bool(status)
 
 
+def toolchain_source_dirty(root):
+    tracked = git(root, "status", "--porcelain", "--ignore-submodules=all", "-uno")
+    untracked_inputs = git(
+        root, "ls-files", "--others", "--exclude-standard", "--",
+        "Makefile", "ziran", "src", "types", "tools/packages",
+    )
+    return bool(tracked or untracked_inputs)
+
+
 def find_root(start=None):
     root = os.path.abspath(start or os.getcwd())
     while True:
@@ -228,6 +237,9 @@ def command_build(options):
     root = find_root(options.root)
     package = pkg_manifest.load_package(root)
     ziran_path = find_ziran(options.ziran, root)
+    toolchain_root = os.path.dirname(ziran_path)
+    core_commit = repository_commit(toolchain_root)
+    core_dirty = toolchain_source_dirty(toolchain_root)
     commit = repository_commit(root)
     dirty = repository_dirty(root)
     reg = pkg_registry.Registry(options.registry, token=options.token)
@@ -272,7 +284,6 @@ def command_build(options):
         "name": package["name"],
         "commit": commit,
         "dirty": dirty,
-        "toolchain": toolchain_info(ziran_path),
         "dependencies": dependencies,
         "entries": entries,
     }
@@ -305,17 +316,48 @@ def command_build(options):
         }
         staged.append(BUNDLE_NAME)
 
+    toolchain = toolchain_info(ziran_path)
+    if toolchain["commit"] != core_commit or repository_commit(root) != commit:
+        raise CommandError("package or Tao toolchain HEAD changed during the build; rebuild")
+    if core_dirty or toolchain_source_dirty(toolchain_root):
+        toolchain["dirty"] = True
+        print("warning: Tao toolchain sources are dirty; publish refuses this build")
+    publication["toolchain"] = toolchain
+    publication["dirty"] = dirty or repository_dirty(root)
     text = json.dumps(publication, sort_keys=True, indent=2) + "\n"
     manifest_path = os.path.join(output, MANIFEST_NAME)
-    with open(manifest_path, "w", encoding="utf-8") as handle:
-        handle.write(text)
+    atomic_write_bytes(manifest_path, text.encode("utf-8"))
     print("staged %d files -> %s" % (len(staged) + 1, output))
-    if dirty:
+    if publication["dirty"]:
         print("warning: package tree is dirty; publish refuses dirty trees")
     return 0
 
 
 # ---- publish ------------------------------------------------------------
+
+
+def artifact_hashes(publication):
+    hashes = {}
+    for _, record in sorted(publication.get("entries", {}).items()):
+        hashes[record["file"]] = record["sha256"]
+        if record.get("interface"):
+            hashes[record["interface"]] = record["interface_sha256"]
+    bundle = publication.get("bundle")
+    if bundle:
+        hashes[bundle["file"]] = bundle["sha256"]
+    return hashes
+
+
+def read_staged_artifact(directory, filename, expected):
+    path = os.path.join(directory, filename)
+    try:
+        with open(path, "rb") as handle:
+            data = handle.read()
+    except OSError as error:
+        raise CommandError("cannot read staged artifact %s: %s" % (path, error.strerror)) from error
+    if pkg_manifest.sha256_bytes(data) != expected:
+        raise CommandError("staged artifact differs from its manifest: %s" % path)
+    return data
 
 
 def load_staged_publication(root, directory):
@@ -327,6 +369,13 @@ def load_staged_publication(root, directory):
     publication = pkg_registry.Registry.parse_manifest(data)
     if publication.get("dirty"):
         raise CommandError("staged build is dirty; commit the package first")
+    toolchain = publication.get("toolchain")
+    if not isinstance(toolchain, dict) or toolchain.get("repository") != CORE_REPOSITORY:
+        raise CommandError("staged manifest has no %s toolchain" % CORE_REPOSITORY)
+    if toolchain.get("dirty"):
+        raise CommandError(
+            "staged build used dirty Tao toolchain sources; rebuild with committed sources"
+        )
     commit = repository_commit(root)
     if commit != publication.get("commit"):
         raise CommandError(
@@ -335,15 +384,7 @@ def load_staged_publication(root, directory):
         )
     if repository_dirty(root):
         raise CommandError("package tree is dirty; publish needs a clean commit")
-    artifacts = {}
-    for record in publication.get("entries", {}).values():
-        artifacts[record["file"]] = record["sha256"]
-        if record.get("interface"):
-            artifacts[record["interface"]] = record["interface_sha256"]
-    bundle = publication.get("bundle")
-    if bundle:
-        artifacts[bundle["file"]] = bundle["sha256"]
-    for filename, expected in artifacts.items():
+    for filename, expected in artifact_hashes(publication).items():
         path = os.path.join(directory, filename)
         if not os.path.isfile(path) or pkg_manifest.sha256_file(path) != expected:
             raise CommandError("staged artifact differs from its manifest: %s" % path)
@@ -384,36 +425,28 @@ def command_publish(options):
     commit = repository_commit(root)
     output = options.out or os.path.join(root, "build", "packages", commit)
     data, publication = load_staged_publication(root, output)
+    if publication["name"] != package["name"]:
+        raise CommandError("staged manifest belongs to another package")
     reg = pkg_registry.Registry(options.registry, token=options.token)
 
-    files = []
-    for key, record in sorted(publication["entries"].items()):
-        files.append(record["file"])
-        if record.get("interface"):
-            files.append(record["interface"])
-    if publication.get("bundle"):
-        files.append(publication["bundle"]["file"])
-    files.append(MANIFEST_NAME)
-
-    for filename in files:
-        path = os.path.join(output, filename)
-        if not os.path.isfile(path):
-            raise CommandError("staged build is missing %s" % filename)
-        with open(path, "rb") as handle:
-            blob = handle.read()
+    files = artifact_hashes(publication)
+    files[MANIFEST_NAME] = pkg_manifest.sha256_bytes(data)
+    for filename, expected in files.items():
+        if filename == MANIFEST_NAME:
+            blob = data
+        else:
+            blob = read_staged_artifact(output, filename, expected)
         if reg.put_file(owner, package_name, commit, filename, blob):
             print("uploaded %s/%s@%s %s" % (owner, package_name, commit[:12], filename))
         else:
             print("verified %s/%s@%s %s" % (owner, package_name, commit[:12], filename))
 
     # Verify every uploaded byte before moving the latest pointer.
-    for filename in files:
+    for filename, expected in files.items():
         stored = reg.get_file(owner, package_name, commit, filename)
         if stored is None:
             raise CommandError("upload did not persist: %s" % filename)
-        with open(os.path.join(output, filename), "rb") as handle:
-            local = handle.read()
-        if stored != local:
+        if pkg_manifest.sha256_bytes(stored) != expected:
             raise CommandError("registry bytes differ for %s; not publishing latest" % filename)
     def validate_previous(previous):
         pointer_commit = pkg_registry.Registry.parse_manifest(previous, package["name"]).get(

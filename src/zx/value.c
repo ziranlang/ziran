@@ -1165,6 +1165,47 @@ static void mark(ZxValue v) {
   }
 }
 
+static ZxValue userdata_finalizers(ZxRuntime *r, int closing) {
+  ZxValue queue = zx_void();
+  if (!r->lua_userdata_finalizer || r->lua_finalizing) {
+    return queue;
+  }
+  for (ZxHeap *h = r->heap; h; h = h->next) {
+    if (h->type != ZX_USERDATA || (!closing && h->mark)) {
+      continue;
+    }
+    ZxValue userdata = {ZX_USERDATA, 0, h};
+    ZxValue method = r->lua_userdata_finalizer(r, userdata);
+    if (method.type != ZX_FUNCTION) {
+      continue;
+    }
+    if (queue.type == ZX_VOID) {
+      queue = zx_array(r, NULL, 0);
+    }
+    zx_set(r, queue, zx_number((double)queue.heap->length), userdata);
+    zx_set(r, queue, zx_number((double)queue.heap->length), method);
+  }
+  return queue;
+}
+
+static void run_userdata_finalizers(ZxRuntime *r, ZxValue queue) {
+  if (queue.type == ZX_VOID) {
+    return;
+  }
+  ZxRoots roots = {r->roots, &queue, 1};
+  r->roots = &roots;
+  r->lua_finalizing = 1;
+  for (size_t i = 0; i < queue.heap->length; i += 2) {
+    ZxValue ignored;
+    if (!zx_protected_call(r, queue.heap->items[i + 1], queue.heap->items + i, 1,
+                           &ignored)) {
+      fputs("ziran: error in __gc metamethod\n", stderr);
+    }
+  }
+  r->lua_finalizing = 0;
+  r->roots = roots.parent;
+}
+
 void zx_collect(ZxRuntime *r) {
   for (uint32_t i = 0; i < r->program.string_count; i++) {
     mark(r->program.strings[i]);
@@ -1203,6 +1244,11 @@ void zx_collect(ZxRuntime *r) {
     }
   }
   zx_table_clear_weak();
+  ZxValue finalizers = userdata_finalizers(r, 0);
+  if (finalizers.type != ZX_VOID) {
+    mark(finalizers);
+    zx_table_clear_weak();
+  }
   ZxHeap **p = &r->heap;
   while (*p) {
     ZxHeap *h = *p;
@@ -1216,6 +1262,7 @@ void zx_collect(ZxRuntime *r) {
     }
   }
   r->next_collection = r->heap_count * 2 + 1024;
+  run_userdata_finalizers(r, finalizers);
 }
 
 void zx_safepoint(ZxRuntime *r) {
@@ -1225,6 +1272,7 @@ void zx_safepoint(ZxRuntime *r) {
 }
 
 void zx_dispose(ZxRuntime *r) {
+  run_userdata_finalizers(r, userdata_finalizers(r, 1));
   if (r->apps_host) {
     zx_apps_dispose(r);
   }

@@ -395,6 +395,51 @@ static ZxValue lua_require(ZxRuntime *r, ZxValue self, const ZxValue *args, size
   return module;
 }
 
+typedef struct {
+  int collected;
+} ZxProxyData;
+
+static const ZxClass proxy_class = {"userdata", free, NULL};
+
+static ZxValue proxy_finalizer(ZxRuntime *r, ZxValue proxy) {
+  ZxProxyData *data = zx_userdata_data(proxy, &proxy_class);
+  if (!data || data->collected) {
+    return zx_void();
+  }
+  ZxValue metatable = proxy.heap->items[0];
+  if (metatable.type != ZX_TABLE) {
+    return zx_void();
+  }
+  ZxValue method = zx_table_get_text(r, metatable, "__gc");
+  if (method.type == ZX_FUNCTION) {
+    data->collected = 1;
+  }
+  return method;
+}
+
+static ZxValue lua_newproxy(ZxRuntime *r, ZxValue self, const ZxValue *args,
+                            size_t n) {
+  (void)self;
+  ZxValue argument = lua_argument(args, n, 0);
+  ZxValue metatable = zx_void();
+  if (argument.type == ZX_BOOLEAN && zx_lua_truth(argument)) {
+    metatable = zx_table(r, 0, 4);
+  } else if (zx_userdata_data(argument, &proxy_class)) {
+    metatable = argument.heap->items[0];
+    if (metatable.type != ZX_TABLE) {
+      lua_argument_error(0, "newproxy", "proxy with a metatable expected");
+    }
+  } else if (zx_lua_truth(argument)) {
+    lua_argument_error(0, "newproxy", "boolean or proxy expected");
+  }
+  ZxProxyData *data = calloc(1, sizeof *data);
+  if (!data) {
+    zx_error("out of memory");
+  }
+  r->lua_userdata_finalizer = proxy_finalizer;
+  return zx_userdata(r, &proxy_class, data, metatable);
+}
+
 /* Environments live in the closure's last capture cell; getfenv reads it
    and setfenv writes through it, so sharers see the change. Level forms
    walk the calling Lua frames; level zero and C functions mean _G. */
@@ -467,7 +512,8 @@ static const LuaFunctionEntry base_functions[] = {
     {"assert", lua_assert},     {"collectgarbage", lua_collectgarbage},
     {"error", lua_error},       {"gcinfo", lua_gcinfo},
     {"getfenv", lua_getfenv},   {"getmetatable", lua_getmetatable},
-    {"ipairs", lua_ipairs},     {"next", lua_next},
+    {"ipairs", lua_ipairs},     {"newproxy", lua_newproxy},
+    {"next", lua_next},
     {"pairs", lua_pairs},       {"pcall", lua_pcall},
     {"print", lua_print},       {"rawequal", lua_rawequal},
     {"rawget", lua_rawget},     {"rawset", lua_rawset},

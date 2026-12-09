@@ -212,6 +212,8 @@ struct ZxRuntime {
   ZxNativeEntry *natives;
   size_t native_count, native_capacity;
   ZxValue lua;
+  ZxValue (*lua_userdata_finalizer)(ZxRuntime *, ZxValue);
+  int lua_finalizing;
 };
 
 _Noreturn void zx_error(const char *, ...);

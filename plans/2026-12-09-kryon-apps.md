@@ -65,8 +65,26 @@ module edits:
 
 Legacy repositories with `.zi` sources leave the `ziran` organization for the
 archived `ziran-archive` organization (transferred, never deleted) when a C
-module takes over the name.
+module covers them; a C module whose repository waits under another name then
+takes over the legacy name. `ziranlang` is an alias of `ziran`, not a separate
+organization. Inventory of 2026-12-09: 80 repositories, 22 with `.zi` files.
 
-| Legacy repository | New C module | Status |
+| Legacy repository (`.zi` files) | New C module | Status |
 | --- | --- | --- |
-| `ziran/sqlite` | `modules/sqlite` (`ziran/sqlite`) | Done: legacy archived as `ziran-archive/sqlite` |
+| `sqlite` (0) | `modules/sqlite` (`ziran/sqlite`) | Done: archived as `ziran-archive/sqlite` |
+| `sqlite-engine` (1) | `modules/sqlite` | Done: archived as `ziran-archive/sqlite-engine` |
+| `crypto` (16) | `modules/crypto` (`ziran/crypto-module`) | Open: takeover renames package `ziran/crypto-module` (coordinator) |
+| `mesh` (530) | `modules/mesh` (`ziran/mesh-module`) | Open: takeover renames package `ziran/mesh-module` (coordinator) |
+| `oqs` (2) | `modules/oqs` (`ziran/oqs-module`) | Open: takeover renames package `ziran/oqs-module` (coordinator) |
+| `qrcode` (2) | `modules/qr` (untracked, no repository yet) | Open: waits for the qr lane to land |
+| `mesh-client` (42) | none confirmed | Open |
+| `lua` (21) | core Lua frontend (`src/zx/lua.c`), not a module | Open: owner decision |
+| `ziran` (1011) | core `ziran/tao` | Open: legacy compiler, owner decision |
+| `av1` (88), `webp` (63), `image-codec` (13) | none | Open: Phase 6b C ports |
+| `telegram` (18), `compression` (11) | none | Open: Phase 6b C ports |
+| `tcl` (16), `tk` (16), `mermaid` (12), `clip-tokenizer` (5) | none | Open: Phase 6b C ports |
+| `git` (4), `noise` (3), `diff` (2), `syntax` (2) | none | Open: Phase 6b C ports |
+| `browser-automation` (2, private) | none | Open: Phase 6b C ports |
+
+Local modules without a repository: `modules/image-folders` and `modules/qr`
+(both untracked work of other lanes).

@@ -477,6 +477,7 @@ def _publish_cohort(options, rows, reg):
     rows_by_name = {name: directory for directory, _slug, name in rows}
 
     # Validation first: nothing is written until the whole cohort agrees.
+    print('Validating %d staged packages for Tao %s' % (len(rows), root_commit), flush=True)
     publications = {}
     conflicts = []
     for directory, slug, name in rows:
@@ -509,6 +510,7 @@ def _publish_cohort(options, rows, reg):
         )
 
     # Check every existing publication and latest pointer before uploading.
+    print('Checking existing immutable versions and latest pointers', flush=True)
     plans = {}
     pointers = {}
     uploads = {}
@@ -550,6 +552,8 @@ def _publish_cohort(options, rows, reg):
             pointers[directory] = 'would move latest'
 
     # Phase A: every immutable upload, byte-verified, before any pointer.
+    if not options.dry_run:
+        print('Uploading and verifying %d new immutable versions' % len(plans), flush=True)
     for directory, (owner, package, commit, staging, files) in (() if options.dry_run else plans.items()):
         uploaded = 0
         for filename in files:
@@ -566,6 +570,7 @@ def _publish_cohort(options, rows, reg):
     # Phase B: latest pointers, dependencies first, only after every upload.
     order = []
     if not options.dry_run:
+        print('All immutable versions verified. Updating latest pointers in dependency order', flush=True)
         order = dependency_order(rows, {key: value[1] for key, value in publications.items()})
     for directory in order:
         data, publication = publications[directory]

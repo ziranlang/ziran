@@ -6,7 +6,7 @@ set -eu
 abi=$1
 manifest=$2
 case "$abi" in
-    armeabi-v7a|arm64-v8a) ;;
+    armeabi-v7a|arm64-v8a|x86_64) ;;
     *) echo "unsupported Android ABI: $abi" >&2; exit 1 ;;
 esac
 set --

@@ -117,7 +117,22 @@ static void signature(Text *out, Type *t, Node *node, Type **seen, size_t depth)
       signature(out, t->parameters[i], node, seen, depth);
     }
     append(out, ") => ");
-    signature(out, t->result, node, seen, depth);
+    if (t->predicate || t->assertion) {
+      char name[32];
+      snprintf(name, sizeof name, "%sarg%zu", t->assertion ? "asserts " : "",
+               t->predicate_parameter);
+      append(out, name);
+      if (t->predicate) {
+        append(out, " is ");
+        signature(out, t->predicate, node, seen, depth);
+      }
+    } else {
+      signature(out, t->result, node, seen, depth);
+    }
+    return;
+  }
+  if (t->kind == ZX_VOID && t->name) {
+    append(out, t->name);
     return;
   }
   static const char *names[] = {"void",      "number", "boolean",  "string",

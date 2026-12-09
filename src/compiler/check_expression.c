@@ -113,8 +113,7 @@ static Type *function(Check *c, Node *n, Type *expected) {
   Check child = *c;
   child.scope = n->scope;
   child.result = NULL;
-  child.expected_result = n->annotation
-                              ? frontend_type(c->frontend, n->scope, n->annotation)
+  child.expected_result = n->annotation                               ? t->result
                           : expected && expected->kind == ZX_FUNCTION ? expected->result
                                                                       : NULL;
   child.in_loop = 0;
@@ -123,7 +122,8 @@ static Type *function(Check *c, Node *n, Type *expected) {
     if (!n->annotation) {
       t->result = child.result ? child.result : primitive(c, ZX_VOID);
       if (!terminal && child.result) {
-        t->result = check_union(c->frontend, t->result, primitive(c, ZX_VOID));
+        t->result =
+            check_union(c->frontend, t->result, frontend_undefined(c->frontend));
       }
     }
   } else {
@@ -458,7 +458,7 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
     t = primitive(c, ZX_NULL);
     break;
   case N_UNDEFINED:
-    t = primitive(c, ZX_VOID);
+    t = frontend_undefined(c->frontend);
     break;
   case N_NAME:
     n->type = NULL;

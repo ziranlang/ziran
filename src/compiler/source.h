@@ -91,6 +91,7 @@ enum {
   N_TYPE_ARRAY,
   N_TYPE_OBJECT,
   N_TYPE_FUNCTION,
+  N_TYPE_PREDICATE,
   N_TYPE_UNION,
   N_TYPE_LITERAL,
   N_TYPE_TUPLE,
@@ -105,7 +106,8 @@ enum {
   F_TYPE_ONLY = 16,
   F_ARROW = 32,
   F_THUNK = 64,
-  F_CHECKED = 128
+  F_CHECKED = 128,
+  F_ASSERTS = 256
 };
 
 /* Lists use next. a/b/c/d are kind-specific children; items is an owned list.
@@ -161,6 +163,9 @@ struct Type {
   size_t arity, required;
   Scope *scope;
   int resolving;
+  Type *predicate;
+  size_t predicate_parameter;
+  int assertion;
 };
 
 struct SourceModule {

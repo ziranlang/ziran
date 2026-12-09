@@ -139,18 +139,34 @@ static Node *type_atom(Parser *p) {
 }
 
 Node *parse_type(Parser *p) {
+  Lexer *l = &p->lex;
+  if (token_is(l, "asserts")) {
+    Lexer look = *l;
+    lex_next(&look);
+    if (look.token.kind == TOK_NAME) {
+      Node *n = source_node(l->source, N_TYPE_PREDICATE, l->token.start);
+      *l = look;
+      n->text = parse_name(p);
+      n->flags = F_ASSERTS;
+      if (token_take(l, "is")) {
+        n->a = parse_type(p);
+      }
+      return n;
+    }
+  }
   // TypeScript permits a leading separator for readable multiline unions.
-  token_take(&p->lex, "|");
+  token_take(l, "|");
   Node *n = type_atom(p);
-  if (token_take(&p->lex, "is")) {
-    n->b = source_node(p->lex.source, N_NAME, n->start);
-    n->b->text = n->text;
+  if (token_take(l, "is")) {
+    if (n->kind != N_TYPE_NAME || n->items) {
+      source_error(l->source, n->start, "expected a predicate parameter name");
+    }
+    n->kind = N_TYPE_PREDICATE;
     n->a = parse_type(p);
-    n->text = "boolean";
     return n;
   }
-  while (token_take(&p->lex, "|")) {
-    Node *un = source_node(p->lex.source, N_TYPE_UNION, n->start);
+  while (token_take(l, "|")) {
+    Node *un = source_node(l->source, N_TYPE_UNION, n->start);
     un->a = n;
     un->b = type_atom(p);
     n = un;

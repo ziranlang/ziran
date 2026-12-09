@@ -8,6 +8,7 @@
 #include "elements.h"
 #include "ui/select.h"
 #include "ui/range.h"
+#include "ui/labels.h"
 
 static const char *const tag_names[] = {
 #define X(name, kind, margin, padding, size) #name,
@@ -28,6 +29,9 @@ static int focused_id;
 static char valuepool[BUNDLE_MAX_NODE + 1][32];
 static char textpool[BUNDLE_MAX_NODE + 1][256];
 static char labelledpool[BUNDLE_MAX_NODE + 1][256];
+static char native_labelpool[BUNDLE_MAX_NODE + 1][256];
+static const Node *source_nodes[BUNDLE_MAX_NODE + 1];
+static const char *base_names[BUNDLE_MAX_NODE + 1];
 
 static const char *tag_name(int tag) {
   return tag >= 1 && tag <= (int)(sizeof tag_names / sizeof tag_names[0])
@@ -413,19 +417,133 @@ static void fill_node(Bundle *b, A11yNode *out, const Node *src) {
   }
 }
 
-static void collect_label(const A11yNode *n, char *out, size_t size, int *used) {
-  if (!n || !n->name || !*n->name) {
+static int name_space(unsigned char c) {
+  return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f';
+}
+
+static int has_name(const char *name) {
+  while (name && name_space((unsigned char)*name)) {
+    name++;
+  }
+  return name && *name;
+}
+
+/* Keep composed names flat, and never cut a UTF-8 code point at the buffer end. */
+static void append_name(char *out, size_t size, size_t *used, const char *name) {
+  int space = *used != 0;
+
+  while (name && *name) {
+    unsigned char first = (unsigned char)*name;
+    if (name_space(first)) {
+      space = *used != 0;
+      name++;
+      continue;
+    }
+    size_t width = first < 0x80 ? 1 : first < 0xe0 ? 2 : first < 0xf0 ? 3 : 4;
+    for (size_t i = 1; i < width; i++) {
+      if (((unsigned char)name[i] & 0xc0) != 0x80) {
+        width = 1;
+        break;
+      }
+    }
+    if (*used + (size_t)space + width >= size) {
+      break;
+    }
+    if (space) {
+      out[(*used)++] = ' ';
+      space = 0;
+    }
+    memcpy(out + *used, name, width);
+    *used += width;
+    name += width;
+  }
+  out[*used] = 0;
+}
+
+static void collect_label(int id, int skip, char *out, size_t size, size_t *used) {
+  if (id == skip) {
     return;
   }
-  *used +=
-      snprintf(out + *used, size - (size_t)*used, "%s%s", *used ? " " : "", n->name);
-  if ((size_t)*used >= size) {
-    out[size - 1] = 0;
-    *used = (int)size - 1;
+  if (has_name(base_names[id])) {
+    append_name(out, size, used, base_names[id]);
     return;
   }
-  for (int i = 0; i < n->nkids; i++) {
-    collect_label(a11y_node(n->kids[i]), out, size, used);
+  for (int i = 0; i < tree[id].nkids; i++) {
+    collect_label(tree[id].kids[i], skip, out, size, used);
+  }
+}
+
+static void resolve_names(Bundle *b) {
+  int targets[BUNDLE_MAX_NODE + 1];
+  unsigned char has_labels[BUNDLE_MAX_NODE] = {0};
+
+  for (int i = 0; i < tree_count; i++) {
+    base_names[i] = tree[i].name;
+    targets[i] =
+        source_nodes[i] ? label_target(b, (int)(source_nodes[i] - b->node)) : -1;
+    if (targets[i] >= 0) {
+      has_labels[targets[i]] = 1;
+    }
+  }
+  /* Resolve native labels before ARIA references, without consuming the names
+   * of other controls being resolved in this pass. */
+  for (int i = 1; i < tree_count; i++) {
+    int source = (int)(source_nodes[i] - b->node);
+    if (!has_labels[source] || has_name(sem_str(source_nodes[i], SEM_ARIA_LABEL))) {
+      continue;
+    }
+    size_t used = 0;
+    native_labelpool[i][0] = 0;
+    for (int j = 1; j < tree_count; j++) {
+      if (targets[j] == source) {
+        collect_label(j, i, native_labelpool[i], sizeof native_labelpool[0], &used);
+      }
+    }
+    if (used) {
+      tree[i].name = native_labelpool[i];
+    }
+  }
+  for (int i = 0; i < tree_count; i++) {
+    base_names[i] = tree[i].name;
+  }
+  /* Referenced names stay at their pre-ARIA values: labelledby is not chained,
+   * and a self reference still sees its own aria-label or native label. */
+  for (int i = 1; i < tree_count; i++) {
+    const char *ref = tree[i].labelledby;
+    if (!ref || !*ref) {
+      continue;
+    }
+    unsigned char seen[BUNDLE_MAX_NODE + 1] = {0};
+    size_t used = 0;
+    int valid = 0;
+    labelledpool[i][0] = 0;
+    while (ref && *ref) {
+      while (name_space((unsigned char)*ref)) {
+        ref++;
+      }
+      const char *start = ref;
+      while (*ref && !name_space((unsigned char)*ref)) {
+        ref++;
+      }
+      size_t length = (size_t)(ref - start);
+      if (!length) {
+        break;
+      }
+      for (int j = 1; j < tree_count; j++) {
+        const char *id = tree[j].id_attr;
+        if (id && strlen(id) == length && !memcmp(start, id, length)) {
+          valid = 1;
+          if (!seen[j]) {
+            seen[j] = 1;
+            collect_label(j, -1, labelledpool[i], sizeof labelledpool[0], &used);
+          }
+          break;
+        }
+      }
+    }
+    if (valid) {
+      tree[i].name = labelledpool[i];
+    }
   }
 }
 
@@ -455,6 +573,7 @@ static void build_node(Bundle *b, int idx, int parent, int ax, int ay, int aw, i
   }
   tree[id].click_event = src->event;
   tree[id].click_arg = src->arg;
+  source_nodes[id] = src;
   fill_node(b, &tree[id], src);
 
   for (int i = 0; i < src->nkids; i++) {
@@ -478,6 +597,7 @@ int a11y_build(Bundle *b) {
   }
   tree_count = 0;
   add_node(-1, 0, 0, b->scene.w, b->scene.h);
+  source_nodes[0] = NULL;
   tree[0].role = "window";
   tree[0].name = b->scene.title;
   tree[0].flags = A11Y_FOCUSED | A11Y_FOCUSABLE;
@@ -489,44 +609,7 @@ int a11y_build(Bundle *b) {
     }
   }
 
-  /* ARIA labelledby overrides element content; native labels provide the
-   * accessible name for otherwise unnamed controls. */
-  for (int i = 0; i < tree_count; i++) {
-    if (!tree[i].labelledby) {
-      continue;
-    }
-    for (int j = 0; j < tree_count; j++) {
-      if (tree[j].id_attr && !strcmp(tree[i].labelledby, tree[j].id_attr) &&
-          (tree[j].name || tree[j].nkids)) {
-        if (!tree[j].name) {
-          int used = 0;
-
-          labelledpool[j][0] = 0;
-          for (int k = 0; k < tree[j].nkids; k++) {
-            collect_label(a11y_node(tree[j].kids[k]), labelledpool[j],
-                          sizeof labelledpool[0], &used);
-          }
-          if (!used) {
-            break;
-          }
-          tree[j].name = labelledpool[j];
-        }
-        tree[i].name = tree[j].name;
-        break;
-      }
-    }
-  }
-  for (int i = 0; i < tree_count; i++) {
-    if (tree[i].name || !tree[i].id_attr) {
-      continue;
-    }
-    for (int j = 0; j < tree_count; j++) {
-      if (tree[j].for_id && tree[j].name && !strcmp(tree[i].id_attr, tree[j].for_id)) {
-        tree[i].name = tree[j].name;
-        break;
-      }
-    }
-  }
+  resolve_names(b);
   focused_id =
       requested_focus >= 0 && requested_focus < tree_count ? requested_focus : 0;
   if (!(tree[focused_id].flags & A11Y_FOCUSABLE)) {

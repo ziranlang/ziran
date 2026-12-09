@@ -102,6 +102,21 @@ state expressions are evaluated with current state, so `aria-disabled`,
 relationships, values, bounds, focus, actions and live regions are exposed by
 the native accessibility bridge described in `src/accessibility.h`.
 
+Within the active accessibility tree, names include explicit `label for`
+associations and the first labelable control inside an enclosing `label`.
+Multiple labels are combined in tree order, including text inside unnamed
+wrappers. A nonempty `aria-label` takes precedence over native labels;
+`aria-labelledby` resolves whitespace-separated IDs in the declared order,
+ignores missing and repeated references, and takes precedence over both.
+References use the target's name or descendant text without following another
+`aria-labelledby` chain. A self reference can therefore include its own
+`aria-label`. Composed names normalize whitespace and retain complete UTF-8
+characters within the 255-byte name limit.
+
+This shared model is consumed by the Android accessibility bridge. It does not
+provide a Linux AT-SPI bridge or resolve references to nodes omitted from the
+active accessibility tree.
+
 ### STYLE records
 
 The packer computes final styles (attributes plus compile-time CSS) and

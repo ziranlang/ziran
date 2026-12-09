@@ -43,6 +43,7 @@ CORE_REPOSITORY = 'ziran/tao'
 sys.dont_write_bytecode = True
 sys.path.insert(0, TOOLS)
 
+import manifest as pkg_manifest  # noqa: E402
 import registry as pkg_registry  # noqa: E402
 import zxpm as zxpm_module  # noqa: E402
 
@@ -138,10 +139,10 @@ def warn_missing(missing):
         print('warning: %s is pinned in .gitmodules but not checked out' % path, file=sys.stderr)
 
 
-def gitlink_commit(path):
-    '''The commit the root HEAD tree records for one module path, or None.'''
+def gitlink_commit(root_commit, path):
+    '''The commit the pinned root tree records for one module path, or None.'''
     result = subprocess.run(
-        ['git', '-C', CORE, 'ls-tree', 'HEAD', '--', path],
+        ['git', '-C', CORE, 'ls-tree', root_commit, '--', path],
         capture_output=True, text=True,
     )
     if result.returncode != 0:
@@ -151,7 +152,7 @@ def gitlink_commit(path):
         return None
     fields = line.split('\t', 1)[0].split()
     if len(fields) < 3 or fields[0] != '160000' or fields[1] != 'commit':
-        raise CohortError('%s is not a gitlink in the root HEAD tree' % path)
+        raise CohortError('%s is not a gitlink in Tao %s' % (path, root_commit))
     return fields[2]
 
 
@@ -354,19 +355,6 @@ def command_provenance(options):
 # ---- publish ------------------------------------------------------------
 
 
-def published_files(publication):
-    '''The staged files one publication uploads, mirroring zxpm publish.'''
-    files = []
-    for key, record in sorted(publication['entries'].items()):
-        files.append(record['file'])
-        if record.get('interface'):
-            files.append(record['interface'])
-    if publication.get('bundle'):
-        files.append(publication['bundle']['file'])
-    files.append(zxpm_module.MANIFEST_NAME)
-    return files
-
-
 def closure_summary(existing_data, staged_data):
     '''The top-level keys two publication manifests disagree on.'''
     try:
@@ -387,6 +375,7 @@ def reusable_publication(existing_data, staged, root_commit):
         return None
     original_core = original_toolchain.get('commit')
     if (original_toolchain.get('repository') != CORE_REPOSITORY
+            or original_toolchain.get('dirty')
             or not isinstance(original_core, str)
             or not re.fullmatch(r'[0-9a-f]{40}', original_core)):
         return None
@@ -399,14 +388,13 @@ def reusable_publication(existing_data, staged, root_commit):
     return existing if known.returncode == 0 else None
 
 
-def verify_files(reg, owner, package, commit, staging, filenames):
-    for filename in filenames:
+def verify_files(reg, owner, package, commit, files):
+    for filename, expected in files.items():
         stored = reg.get_file(owner, package, commit, filename)
         if stored is None:
             raise CohortError('registry is missing %s/%s@%s/%s' % (owner, package, commit, filename))
-        with open(os.path.join(staging, filename), 'rb') as handle:
-            if stored != handle.read():
-                raise CohortError('registry bytes differ for %s/%s@%s/%s' % (owner, package, commit, filename))
+        if pkg_manifest.sha256_bytes(stored) != expected:
+            raise CohortError('registry bytes differ for %s/%s@%s/%s' % (owner, package, commit, filename))
 
 
 def closure_conflicts(publication, rows_by_name, root_commit):
@@ -469,10 +457,7 @@ def dependency_order(rows, publications):
 def _publish_cohort(options, rows, reg):
     '''Validate the pinned cohort, upload and verify, then move latest.'''
     root_commit = module_commit(CORE)
-    clean = subprocess.run(
-        ['git', '-C', CORE, 'diff', '--quiet', '--ignore-submodules=all', 'HEAD', '--'],
-    )
-    if clean.returncode != 0:
+    if zxpm_module.toolchain_source_dirty(CORE):
         raise CohortError('publish requires committed Tao toolchain sources')
     rows_by_name = {name: directory for directory, _slug, name in rows}
 
@@ -482,7 +467,7 @@ def _publish_cohort(options, rows, reg):
     conflicts = []
     for directory, slug, name in rows:
         root = os.path.join(MODULES, directory)
-        recorded = gitlink_commit('modules/' + directory)
+        recorded = gitlink_commit(root_commit, 'modules/' + directory)
         checkout = module_commit(root)
         if recorded is None:
             raise CohortError(
@@ -519,7 +504,7 @@ def _publish_cohort(options, rows, reg):
         owner, package = pkg_registry.Registry.split_name(publication['name'])
         commit = publication['commit']
         staging = os.path.join(MODULES, directory, 'build', 'packages', commit)
-        files = published_files(publication)
+        files = zxpm_module.artifact_hashes(publication)
         existing = reg.get_file(owner, package, commit, zxpm_module.MANIFEST_NAME)
         if existing is not None and existing != data:
             reused = reusable_publication(existing, publication, root_commit)
@@ -532,9 +517,10 @@ def _publish_cohort(options, rows, reg):
             data = existing
             publications[directory] = (data, reused)
         if existing is not None:
-            verify_files(reg, owner, package, commit, staging, files[:-1])
-            uploads[directory] = 'already published (%d files verified)' % len(files)
+            verify_files(reg, owner, package, commit, files)
+            uploads[directory] = 'already published (%d files verified)' % (len(files) + 1)
         else:
+            files[zxpm_module.MANIFEST_NAME] = pkg_manifest.sha256_bytes(data)
             plans[directory] = (owner, package, commit, staging, files)
             uploads[directory] = 'would upload %d files' % len(files)
 
@@ -556,12 +542,15 @@ def _publish_cohort(options, rows, reg):
         print('Uploading and verifying %d new immutable versions' % len(plans), flush=True)
     for directory, (owner, package, commit, staging, files) in (() if options.dry_run else plans.items()):
         uploaded = 0
-        for filename in files:
-            path = os.path.join(staging, filename)
-            with open(path, 'rb') as handle:
-                if reg.put_file(owner, package, commit, filename, handle.read()):
-                    uploaded += 1
-        verify_files(reg, owner, package, commit, staging, files)
+        data = publications[directory][0]
+        for filename, expected in files.items():
+            if filename == zxpm_module.MANIFEST_NAME:
+                blob = data
+            else:
+                blob = zxpm_module.read_staged_artifact(staging, filename, expected)
+            if reg.put_file(owner, package, commit, filename, blob):
+                uploaded += 1
+        verify_files(reg, owner, package, commit, files)
         if uploaded:
             uploads[directory] = 'uploaded %d of %d files' % (uploaded, len(files))
         else:
@@ -570,6 +559,8 @@ def _publish_cohort(options, rows, reg):
     # Phase B: latest pointers, dependencies first, only after every upload.
     order = []
     if not options.dry_run:
+        if module_commit(CORE) != root_commit or zxpm_module.toolchain_source_dirty(CORE):
+            raise CohortError('Tao toolchain sources changed during publication; latest was not updated')
         print('All immutable versions verified. Updating latest pointers in dependency order', flush=True)
         order = dependency_order(rows, {key: value[1] for key, value in publications.items()})
     for directory in order:

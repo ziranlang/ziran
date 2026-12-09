@@ -41,8 +41,6 @@ static inline char *trim(char *s) {
   return s;
 }
 
-/* Necessary conditions on a selector's subject compounds. Hash collisions only
- * admit extra candidates; css_match remains the exact test. */
 #define CSS_FILTER_PARTS 16
 
 typedef struct {

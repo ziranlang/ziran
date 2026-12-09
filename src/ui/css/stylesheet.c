@@ -30,9 +30,6 @@ typedef struct {
   CssFilter filter;
 } Rule;
 
-/* Custom properties inherited by the current depth-first ancestry. Each scope
- * holds one node's exact selector inputs and the variable log position before
- * its own declarations, so descendants and siblings reuse ancestor scopes. */
 typedef struct {
   char *key;
   size_t length, capacity;
@@ -675,7 +672,6 @@ static void key_text(const char *text) {
   }
 }
 
-/* Everything selector matching and own variables read from one node. */
 static void build_node_key(const CssNode *node) {
   node_key_length = 0;
   key_append(&node->state, sizeof node->state);
@@ -723,7 +719,6 @@ static void enter_scope(void) {
   scope->mark = css_variables_mark();
 }
 
-/* Make the variables those of path[0], with ancestors outermost last. */
 static void scoped_variables(const CssNode **path, int count, const Match *own,
                              int own_count) {
   root_scope();

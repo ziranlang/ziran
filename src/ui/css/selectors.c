@@ -389,7 +389,6 @@ static int match_at(const CssNode *node, const Compound *c, int i, int *spec) {
   return 0;
 }
 
-/* Copy the next comma-separated selector, or return 0 when it does not fit. */
 static int next_part(const char **cursor, char part[CSS_MAX_SELECTOR]) {
   const char *selector = *cursor, *start = selector;
   int depth = 0, brackets = 0;
@@ -470,8 +469,6 @@ static uint64_t class_bit(const char *name, size_t length) {
   return UINT64_C(1) << (name_hash(name, length, 0) % 64);
 }
 
-/* Record what the subject compound requires, following match_compound. Stop at
- * the first unfamiliar token: requirements found before it remain necessary. */
 static void filter_compound(const char *q, CssFilterPart *part) {
   memset(part, 0, sizeof *part);
   part->pseudo = -1;

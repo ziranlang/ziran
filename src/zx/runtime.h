@@ -114,8 +114,6 @@ struct ZxProgram {
   ZxFunction *functions;
 };
 
-/* Frames are strictly nested, so their registers and locals come from a
- * runtime-owned value stack. Chunks never move while a frame uses them. */
 typedef struct ZxStackChunk ZxStackChunk;
 
 struct ZxStackChunk {

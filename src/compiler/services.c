@@ -128,7 +128,7 @@ static char *verify_locked_host(Driver *d, const char *package, ZxValue record,
   char *path = package_directory(&d->arena, d->sdk_lock, package);
   char *root = realpath(path, NULL);
   if (!root || strpbrk(root, "\r\n")) {
-    zx_error("package directory missing or invalid: %s; run ziran pkg update", path);
+    zx_error("package directory missing or invalid: %s; run ziran install", path);
   }
   const char *manifest_hash = text(d, get(d, record, "manifest_sha256"));
   size_t length;
@@ -136,14 +136,11 @@ static char *verify_locked_host(Driver *d, const char *package, ZxValue record,
                                  manifest_hash, &length);
   ZxValue manifest =
               zx_json_parse(d->runtime, zx_utf8_bytes(d->runtime, bytes, length), 0),
-          hosts = get(d, manifest, "hosts"), files = get(d, hosts, "files"),
-          link_service = get(d, hosts, "link_service");
+          hosts = get(d, manifest, "hosts"), files = get(d, hosts, "files");
   if (strcmp(package, text(d, get(d, manifest, "name"))) ||
       strcmp(commit, text(d, get(d, manifest, "commit"))) ||
       strcmp(relative, text(d, get(d, hosts, kind))) || files.type != ZX_OBJECT ||
-      get(d, files, relative).type != ZX_STRING ||
-      (!strcmp(record_key, "host_service") &&
-       (link_service.type != ZX_BOOLEAN || !link_service.number))) {
+      get(d, files, relative).type != ZX_STRING) {
     zx_error("locked %s provider differs from its publication: %s", kind, package);
   }
   for (size_t i = 0; i < files.heap->length; i++) {
@@ -293,13 +290,15 @@ static void c_service_sources(Driver *d, ZxValue c, const char *directory,
   }
 }
 
-/* Managed projects use the package lock and can explicitly select their own
-   services through ZIRAN_SERVICE_PATH. SDK sources without a project manifest
-   retain the source-build providers. */
 static char *service_directory(Driver *d, ZxValue locked, const char *name) {
   char *directory = driver_locked_host(d, locked, name, "service");
   if (directory) {
     return directory;
+  }
+  if (d->sdk_lock) {
+    zx_error("host service %s is missing from the project packages; add its provider "
+             "and run ziran update",
+             name);
   }
   const char *override = getenv("ZIRAN_SERVICE_PATH");
   if (override && *override) {
@@ -315,15 +314,6 @@ static char *service_directory(Driver *d, ZxValue locked, const char *name) {
       if (!resolved) {
         continue;
       }
-      if (d->sdk_lock) {
-        const char *root = package_lock_root(&d->arena, d->sdk_lock);
-        size_t length = strlen(root);
-        if (strncmp(resolved, root, length) ||
-            (resolved[length] && resolved[length] != '/')) {
-          free(resolved);
-          continue;
-        }
-      }
       char *directory = driver_path(d, resolved, name);
       char *manifest = driver_path(d, directory, "service.json");
       free(resolved);
@@ -333,11 +323,6 @@ static char *service_directory(Driver *d, ZxValue locked, const char *name) {
       }
     }
     free(search);
-  }
-  if (d->sdk_lock) {
-    zx_error("host service %s is missing from the project packages; add its provider "
-             "and run ziran update",
-             name);
   }
   return driver_path(d, driver_path(d, d->root, "modules"), name);
 }

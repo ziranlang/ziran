@@ -69,9 +69,20 @@ static void signature(Text *out, Type *t, Node *node, Type **seen, size_t depth)
     return;
   }
   if (t->kind == TYPE_UNION) {
-    signature(out, t->element, node, seen, depth);
-    append(out, " | ");
-    signature(out, t->result, node, seen, depth);
+    Type *members[] = {t->element, t->result};
+    for (size_t i = 0; i < 2; i++) {
+      if (i) {
+        append(out, " | ");
+      }
+      int function = members[i]->kind == ZX_FUNCTION;
+      if (function) {
+        append(out, "(");
+      }
+      signature(out, members[i], node, seen, depth);
+      if (function) {
+        append(out, ")");
+      }
+    }
     return;
   }
   if (t->kind == ZX_ARRAY) {
@@ -112,6 +123,23 @@ static void signature(Text *out, Type *t, Node *node, Type **seen, size_t depth)
   static const char *names[] = {"void",      "number", "boolean",  "string",
                                 "unknown[]", "object", "Function", "null"};
   append(out, t->kind <= ZX_NULL ? names[t->kind] : "unknown");
+}
+
+void frontend_type_declarations(Frontend *f, SourceModule *m, FILE *out) {
+  Scope *scopes[] = {m->scope, m->type_exports};
+  for (size_t i = 0; i < 2; i++) {
+    for (Symbol *s = scopes[i] ? scopes[i]->symbols : NULL; s; s = s->next) {
+      if (!s->is_type || (!i && !(s->declaration->flags & F_EXPORT))) {
+        continue;
+      }
+      Node *declaration = frontend_resolve(s)->declaration;
+      Text text = {0};
+      Type *seen[128];
+      signature(&text, frontend_symbol_type(f, s), declaration, seen, 0);
+      fprintf(out, "export type %s = %s;\n", s->name, text.data);
+      free(text.data);
+    }
+  }
 }
 
 void frontend_exports(Frontend *f, SourceModule *m) {

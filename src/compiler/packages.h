@@ -5,11 +5,11 @@
 #include "../zx/json.h"
 #include "../zx/sha256.h"
 
-#define PACKAGE_MANIFEST "ziran-packages.json"
-#define PACKAGE_LOCK "ziran-packages.lock"
-#define PACKAGE_LINKS ".ziran-links.json"
+#define PACKAGE_MANIFEST "ziran.toml"
+#define PACKAGE_LOCK "ziran.lock"
+#define PACKAGE_LINKS "ziran.local.toml"
 #define PACKAGE_STAMP ".ziran-installed"
-#define PACKAGE_FORMAT 2
+#define PACKAGE_FORMAT 3
 
 ZxValue package_field(ZxRuntime *runtime, ZxValue object, const char *name);
 char *package_string(ZxRuntime *runtime, Arena *arena, ZxValue value,
@@ -25,6 +25,9 @@ char *package_verified(Arena *arena, const char *path, const char *expected,
 void package_verify(const char *path, const char *expected);
 int package_exists(const char *path);
 char *package_find_root(Arena *arena, const char *directory);
+char *package_project_cache(Arena *arena, const char *root);
+const char *package_toml_table(const char *text, const char *name, const char **body,
+                               const char **end);
 int package_guard(const char *root, int exclusive);
 ZxValue package_json(ZxRuntime *runtime, Arena *arena, const char *path);
 ZxValue package_requests(ZxRuntime *runtime, Arena *arena, const char *root);
@@ -43,6 +46,7 @@ void package_check(ZxRuntime *runtime, Arena *arena, const char *root, int annou
 typedef enum { PACKAGE_RESOURCE, PACKAGE_SOURCE, PACKAGE_TYPES } PackageImport;
 
 char *package_resolve(Frontend *frontend, const char *import, PackageImport kind);
+char *package_type_interface(Frontend *frontend, const char *image);
 int package_command(int argc, char **argv);
 
 #endif

@@ -220,7 +220,8 @@ static char *search(Parser *p, const char *base) {
 
 static SourceModule *require_module(Parser *p, const char *text, size_t start) {
   char *found = NULL;
-  if (!strncmp(text, "ziran/", 6)) {
+  if (!strncmp(text, "ziran/", 6) || !strncmp(text, "waozi-apps/", 11) ||
+      !strncmp(text, "kryon/", 6)) {
     found = package_resolve(p->frontend, text, PACKAGE_SOURCE);
   } else if (text[0] == '.' && (text[1] == '/' || (text[1] == '.' && text[2] == '/'))) {
     const char *slash = strrchr(p->module->path, '/');

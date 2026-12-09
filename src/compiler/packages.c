@@ -36,11 +36,13 @@ int package_component(const char *text, size_t length) {
 }
 
 const char *package_slug(const char *name) {
-  if (strncmp(name, "ziran/", 6) || !package_component(name + 6, strlen(name + 6)) ||
-      strspn(name + 6, "abcdefghijklmnopqrstuvwxyz0123456789_-") != strlen(name + 6)) {
-    zx_error("invalid package name (expected ziran/<package>): %s", name);
+  const char *const allowed = "abcdefghijklmnopqrstuvwxyz0123456789_-";
+  size_t owner = strspn(name, allowed);
+  if (!owner || name[owner] != '/' || !name[owner + 1] ||
+      strspn(name + owner + 1, allowed) != strlen(name + owner + 1)) {
+    zx_error("invalid package name (expected owner/package): %s", name);
   }
-  return name + 6;
+  return name + owner + 1;
 }
 
 int package_subpath(const char *path) {
@@ -129,11 +131,61 @@ int package_exists(const char *path) {
   return !lstat(path, &status);
 }
 
+static const char *horizontal_space(const char *text) {
+  return text + strspn(text, " \t\r");
+}
+
+const char *package_toml_table(const char *text, const char *name, const char **body,
+                               const char **end) {
+  const char *start = NULL;
+  size_t length = strlen(name);
+  while (*text) {
+    const char *line = text;
+    const char *newline = strchr(line, '\n');
+    text = newline ? newline + 1 : line + strlen(line);
+    const char *key = horizontal_space(line);
+    if (*key++ != '[' || *key == '\n') {
+      continue;
+    }
+    key = horizontal_space(key);
+    char quote = *key == '"' || *key == '\'' ? *key++ : 0;
+    const char *tail =
+        key + strcspn(key, quote ? (quote == '"' ? "\"\n" : "'\n") : " \t\r\n]");
+    const char *close = horizontal_space(tail + (quote && *tail == quote));
+    if (start) {
+      if (end) {
+        *end = line;
+      }
+      return start;
+    }
+    if ((size_t)(tail - key) == length && !memcmp(key, name, length) && *close == ']' &&
+        (!quote || *tail == quote)) {
+      close = horizontal_space(close + 1);
+      if (!*close || *close == '\n' || *close == '#') {
+        if (body) {
+          *body = text;
+        }
+        start = line;
+      }
+    }
+  }
+  if (end) {
+    *end = text;
+  }
+  return start;
+}
+
 char *package_find_root(Arena *arena, const char *directory) {
   char *root = source_text(arena, directory, strlen(directory));
   for (;;) {
-    if (package_exists(package_path(arena, root, PACKAGE_MANIFEST))) {
-      return root;
+    const char *manifest = package_path(arena, root, PACKAGE_MANIFEST);
+    if (package_exists(manifest)) {
+      size_t length;
+      const char *text = package_read(arena, manifest, &length);
+      return package_toml_table(text, "dependencies", NULL, NULL) ||
+                     package_exists(package_path(arena, root, PACKAGE_LOCK))
+                 ? root
+                 : NULL;
     }
     char *slash = strrchr(root, '/');
     if (!slash || !slash[1]) {
@@ -141,6 +193,20 @@ char *package_find_root(Arena *arena, const char *directory) {
     }
     slash[slash == root] = 0;
   }
+}
+
+char *package_project_cache(Arena *arena, const char *root) {
+  const char *base = getenv("XDG_CACHE_HOME");
+  if (!base || base[0] != '/') {
+    const char *home = getenv("HOME");
+    if (!home || home[0] != '/') {
+      zx_error("HOME or an absolute XDG_CACHE_HOME is required for the project cache");
+    }
+    base = package_path(arena, home, ".cache");
+  }
+  char digest[65];
+  zx_sha256_hex(root, strlen(root), digest);
+  return package_path(arena, package_path(arena, base, "ziran/projects"), digest);
 }
 
 int package_guard(const char *root, int exclusive) {
@@ -157,13 +223,68 @@ ZxValue package_json(ZxRuntime *runtime, Arena *arena, const char *path) {
   return zx_json_parse(runtime, zx_utf8_bytes(runtime, bytes, length), 0);
 }
 
-ZxValue package_requests(ZxRuntime *runtime, Arena *arena, const char *root) {
-  ZxValue manifest =
-      package_json(runtime, arena, package_path(arena, root, PACKAGE_MANIFEST));
-  ZxValue requests = package_field(runtime, manifest, "dependencies");
-  if (requests.type != ZX_OBJECT) {
-    zx_error("%s requires a dependencies object", PACKAGE_MANIFEST);
+static ZxValue toml_string(ZxRuntime *runtime, const char **cursor, const char *path) {
+  const char *start = horizontal_space(*cursor), *tail = start;
+  char quote = *tail++;
+  if (quote != '"' && quote != '\'') {
+    zx_error("expected a quoted package key or value in %s", path);
   }
+  while (*tail && *tail != '\n' && *tail != quote) {
+    if (*tail == '\\' && quote == '"' && tail[1] && tail[1] != '\n') {
+      tail++;
+    }
+    tail++;
+  }
+  if (*tail != quote) {
+    zx_error("unterminated package key or value in %s", path);
+  }
+  *cursor = horizontal_space(tail + 1);
+  if (quote == '\'') {
+    return zx_utf8_bytes(runtime, start + 1, (size_t)(tail - start - 1));
+  }
+  ZxValue value = zx_json_parse(
+      runtime, zx_utf8_bytes(runtime, start, (size_t)(tail - start + 1)), 0);
+  if (value.type != ZX_STRING) {
+    zx_error("invalid quoted package key or value in %s", path);
+  }
+  return value;
+}
+
+static ZxValue package_toml(ZxRuntime *runtime, Arena *arena, const char *path,
+                            const char *table, int required) {
+  ZxValue values = zx_object(runtime, NULL, NULL, 0);
+  size_t length;
+  const char *text = package_read(arena, path, &length), *body, *end;
+  if (!package_toml_table(text, table, &body, &end)) {
+    if (required) {
+      zx_error("%s requires a [%s] table", path, table);
+    }
+    return values;
+  }
+  while (body < end) {
+    const char *line = horizontal_space(body);
+    const char *newline = strchr(body, '\n');
+    body = newline ? newline + 1 : end;
+    if (!*line || *line == '\n' || *line == '#') {
+      continue;
+    }
+    ZxValue key = toml_string(runtime, &line, path);
+    if (*line++ != '=') {
+      zx_error("expected '=' after a package name in %s", path);
+    }
+    ZxValue value = toml_string(runtime, &line, path);
+    if ((*line && *line != '\n' && *line != '#') ||
+        zx_get(runtime, values, key).type != ZX_VOID) {
+      zx_error("invalid or duplicate package assignment in %s", path);
+    }
+    zx_set(runtime, values, key, value);
+  }
+  return values;
+}
+
+ZxValue package_requests(ZxRuntime *runtime, Arena *arena, const char *root) {
+  ZxValue requests = package_toml(
+      runtime, arena, package_path(arena, root, PACKAGE_MANIFEST), "dependencies", 1);
   for (size_t i = 0; i < requests.heap->length; i++) {
     package_slug(
         package_string(runtime, arena, requests.heap->keys[i], "dependency name"));
@@ -186,7 +307,8 @@ static ZxValue read_lock(ZxRuntime *runtime, Arena *arena, const char *path) {
   ZxValue records = package_field(runtime, lock, "packages");
   if (format.type != ZX_NUMBER || format.number != PACKAGE_FORMAT ||
       records.type != ZX_OBJECT) {
-    zx_error("unsupported package lock: %s; run ziran update", path);
+    zx_error("unsupported package lock: %s; run ziran update to write format %d", path,
+             PACKAGE_FORMAT);
   }
   return lock;
 }
@@ -260,11 +382,7 @@ ZxValue package_links(ZxRuntime *r, Arena *arena, const char *root) {
   if (!package_exists(path)) {
     return zx_object(r, NULL, NULL, 0);
   }
-  ZxValue links = package_json(r, arena, path);
-  if (links.type != ZX_OBJECT) {
-    zx_error("invalid package links: %s", path);
-  }
-  return links;
+  return package_toml(r, arena, path, "links", 0);
 }
 
 char *package_link_path(ZxRuntime *r, Arena *arena, ZxValue links, const char *name) {
@@ -300,8 +418,9 @@ static void verify_files(ZxRuntime *r, Arena *arena, ZxValue files,
 }
 
 void package_check(ZxRuntime *r, Arena *arena, const char *root, int announce) {
-  ZxValue requests = package_requests(r, arena, root);
   const char *lock = package_path(arena, root, PACKAGE_LOCK);
+  package_lock(r, arena, lock);
+  ZxValue requests = package_requests(r, arena, root);
   ZxValue records = package_locked(r, arena, lock, requests);
   const char *stamp =
       package_path(arena, package_path(arena, root, "modules"), PACKAGE_STAMP);
@@ -355,10 +474,51 @@ static const char *default_entry(ZxRuntime *r, ZxValue entries, const char *name
   zx_error("%s has no default entry; use %s/<entry>", name, name);
 }
 
+char *package_type_interface(Frontend *f, const char *image) {
+  Arena *arena = &f->arena;
+  size_t size = strlen(image) + sizeof(".d.ts");
+  char *path = source_alloc(arena, size);
+  snprintf(path, size, "%s.d.ts", image);
+  const char *root = package_find_root(arena, f->entry_dir);
+  if (!root) {
+    return package_exists(path) ? path : NULL;
+  }
+  const char *modules = package_path(arena, root, "modules");
+  size_t prefix = strlen(modules);
+  if (strncmp(image, modules, prefix) || image[prefix] != '/') {
+    return package_exists(path) ? path : NULL;
+  }
+  const char *slug = image + prefix + 1, *file = strchr(slug, '/');
+  if (!file) {
+    return NULL;
+  }
+  ZxRuntime *r = f->runtime;
+  const char *lock = package_path(arena, root, PACKAGE_LOCK);
+  ZxValue packages = package_lock(r, arena, lock);
+  size_t slug_length = (size_t)(file - slug);
+  for (size_t i = 0; i < packages.heap->length; i++) {
+    const char *id = package_string(r, arena, packages.heap->keys[i], "package name");
+    const char *candidate = package_slug(id);
+    if (strlen(candidate) != slug_length || strncmp(candidate, slug, slug_length)) {
+      continue;
+    }
+    ZxValue files = package_field(r, packages.heap->items[i], "files");
+    const char *relative = path + (file - image) + 1;
+    ZxValue expected = package_field(r, files, relative);
+    if (expected.type == ZX_VOID) {
+      return NULL;
+    }
+    package_verify(path, package_string(r, arena, expected, "interface SHA-256"));
+    return path;
+  }
+  return NULL;
+}
+
 char *package_resolve(Frontend *f, const char *import, PackageImport kind) {
   Arena *arena = &f->arena;
   ZxRuntime *r = f->runtime;
-  const char *slash = strchr(import + 6, '/');
+  const char *owner = strchr(import, '/');
+  const char *slash = owner ? strchr(owner + 1, '/') : NULL;
   const char *name =
       slash ? source_text(arena, import, (size_t)(slash - import)) : import;
   package_slug(name);

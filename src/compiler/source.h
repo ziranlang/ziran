@@ -192,5 +192,5 @@ struct Frontend {
   size_t string_capacity;
 };
 
-void compiler_source(ZxRuntime *, const char *);
+void compiler_source(ZxRuntime *, const char *, FILE *declarations);
 #endif

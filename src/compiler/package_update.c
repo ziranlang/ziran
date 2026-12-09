@@ -502,11 +502,8 @@ static ZxValue install_package(Project *p, const char *name, const char *commit,
   set(p, record, "manifest_sha256", zx_utf8(&p->runtime, digest));
   set(p, record, "entries", entries);
   set(p, record, "files", files);
-  ZxValue dependencies = get(p, manifest, "dependencies");
-  if (dependencies.type != ZX_OBJECT) {
-    zx_error("invalid published dependencies for %s", name);
-  }
-  set(p, record, "dependencies", dependencies);
+  set(p, record, "dependencies",
+      package_manifest_dependencies(&p->runtime, manifest, name));
   return record;
 }
 
@@ -563,10 +560,7 @@ static void resolve(Project *p, const char *name, const char *selector,
     }
     if (prior.type == ZX_VOID) {
       ZxValue manifest = package_link_manifest(&p->runtime, &p->arena, name, link);
-      ZxValue dependencies = get(p, manifest, "dependencies");
-      if (dependencies.type != ZX_OBJECT) {
-        zx_error("invalid dependencies for linked package %s", name);
-      }
+      ZxValue dependencies = package_manifest_dependencies(&p->runtime, manifest, name);
       ZxValue record = object(p);
       set(p, record, "local", zx_boolean(1));
       set(p, record, "dependencies", dependencies);

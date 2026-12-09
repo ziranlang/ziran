@@ -30,6 +30,8 @@ const char *package_toml_table(const char *text, const char *name, const char **
                                const char **end);
 int package_guard(const char *root, int exclusive);
 ZxValue package_json(ZxRuntime *runtime, Arena *arena, const char *path);
+ZxValue package_manifest_dependencies(ZxRuntime *runtime, ZxValue manifest,
+                                      const char *name);
 ZxValue package_requests(ZxRuntime *runtime, Arena *arena, const char *root);
 ZxValue package_locked(ZxRuntime *runtime, Arena *arena, const char *path,
                        ZxValue requests);

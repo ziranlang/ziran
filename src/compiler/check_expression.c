@@ -293,6 +293,31 @@ static Type *call(Check *c, Node *n) {
         }
         value = primitive(c, ZX_STRING);
       } else if (kind == ZX_STRING &&
+                 (!strcmp(method, "split") || !strcmp(method, "trim") ||
+                  !strcmp(method, "trimStart") || !strcmp(method, "trimEnd") ||
+                  !strcmp(method, "toUpperCase") || !strcmp(method, "startsWith") ||
+                  !strcmp(method, "endsWith") || !strcmp(method, "substring"))) {
+        int split = !strcmp(method, "split");
+        int search = !strcmp(method, "startsWith") || !strcmp(method, "endsWith");
+        int substring = !strcmp(method, "substring");
+        if (count > (split || search || substring ? 2u : 0u) || (search && !count)) {
+          source_error(n->source, n->start, "unsupported arguments for %s", method);
+        }
+        size_t index = 0;
+        for (Node *a = n->items; a; a = a->next, index++) {
+          Type *expected =
+              primitive(c, !index && (split || search) ? ZX_STRING : ZX_NUMBER);
+          Type *optional = primitive(c, TYPE_UNION);
+          optional->element = expected;
+          optional->result = primitive(c, ZX_VOID);
+          Type *item = check_expression(c, a, optional);
+          require_type(a, item, optional);
+        }
+        value = primitive(c, search ? ZX_BOOLEAN : split ? ZX_ARRAY : ZX_STRING);
+        if (split) {
+          value->element = primitive(c, ZX_STRING);
+        }
+      } else if (kind == ZX_STRING &&
                  (!strcmp(method, "charAt") || !strcmp(method, "charCodeAt") ||
                   !strcmp(method, "slice") || !strcmp(method, "indexOf") ||
                   !strcmp(method, "includes"))) {

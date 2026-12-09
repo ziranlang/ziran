@@ -1095,12 +1095,18 @@ static long integer(ZxValue v) {
   return (long)v.number;
 }
 
+#include "string_methods.h"
+
 ZxValue zx_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue *args,
                   size_t n) {
   if (named(name, "toString") && !n) {
     return zx_text(r, v);
   }
   if (v.type == ZX_STRING) {
+    ZxValue result;
+    if (zx_string_method(r, v, name, args, n, &result)) {
+      return result;
+    }
     if (named(name, "charAt") && n <= 1) {
       long i = n && args[0].type != ZX_VOID ? integer(args[0]) : 0;
       return i >= 0 && (size_t)i < v.heap->length ? zx_string(r, v.heap->text + i, 1)

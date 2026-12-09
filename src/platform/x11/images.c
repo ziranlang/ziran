@@ -103,7 +103,31 @@ void x11_image_decoder(const char *mime, X11ImageDecoder decode) {
   decoders[decoder_count++].decode = decode;
 }
 
+/* Raw straight RGBA from a module's canvas: width and height as
+ * little-endian 32-bit numbers, then the pixels row by row. */
+static unsigned char *decode_rgba(const AppImage *source, int *w, int *h) {
+  if (source->length < 8) {
+    return NULL;
+  }
+  const unsigned char *b = source->bytes;
+  unsigned width = b[0] | b[1] << 8 | b[2] << 16 | (unsigned)b[3] << 24;
+  unsigned height = b[4] | b[5] << 8 | b[6] << 16 | (unsigned)b[7] << 24;
+  if (!dimensions(width, height) || source->length - 8 != (size_t)width * height * 4) {
+    return NULL;
+  }
+  unsigned char *rgba = malloc(source->length - 8);
+  if (rgba) {
+    memcpy(rgba, b + 8, source->length - 8);
+  }
+  *w = (int)width;
+  *h = (int)height;
+  return rgba;
+}
+
 static unsigned char *decode(const AppImage *source, int *w, int *h) {
+  if (!strcmp(source->mime, "image/x-ziran-rgba")) {
+    return decode_rgba(source, w, h);
+  }
   if (!strcmp(source->mime, "image/png")) {
     png_image png = {.version = PNG_IMAGE_VERSION};
     if (!png_image_begin_read_from_memory(&png, source->bytes, source->length)) {

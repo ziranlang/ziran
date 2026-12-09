@@ -34,6 +34,7 @@ mounted under `apps/waozi/`. Small demonstrations stay under `examples/`.
 | `modules/mui` | [ziran/mui](https://git.waozi.xyz/ziran/mui) |
 | `modules/namespace` | [ziran/namespace](https://git.waozi.xyz/ziran/namespace) |
 | `modules/oqs` | [ziran/oqs-module](https://git.waozi.xyz/ziran/oqs-module) |
+| `modules/raster` | [ziran/raster](https://git.waozi.xyz/ziran/raster) |
 | `modules/records` | [ziran/records](https://git.waozi.xyz/ziran/records) |
 | `modules/rpc` | [ziran/rpc](https://git.waozi.xyz/ziran/rpc) |
 | `modules/scroll` | [ziran/scroll](https://git.waozi.xyz/ziran/scroll) |

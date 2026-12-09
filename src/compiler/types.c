@@ -724,11 +724,16 @@ Type *frontend_infer(Frontend *f, Scope *scope, Node *n) {
       }
       if (receiver->kind == ZX_STRING || receiver->kind == ZX_NUMBER) {
         if (!strcmp(method, "toString") || !strcmp(method, "slice") ||
-            !strcmp(method, "charAt")) {
+            !strcmp(method, "charAt") || !strcmp(method, "substring") ||
+            !strcmp(method, "trim") || !strcmp(method, "trimStart") ||
+            !strcmp(method, "trimEnd") || !strcmp(method, "toUpperCase")) {
           t = frontend_primitive(f, ZX_STRING);
         } else if (!strcmp(method, "charCodeAt") || !strcmp(method, "indexOf")) {
           t = frontend_primitive(f, ZX_NUMBER);
-        } else if (!strcmp(method, "includes")) {
+        } else if (!strcmp(method, "split")) {
+          t = array(f, frontend_primitive(f, ZX_STRING));
+        } else if (!strcmp(method, "includes") || !strcmp(method, "startsWith") ||
+                   !strcmp(method, "endsWith")) {
           t = frontend_primitive(f, ZX_BOOLEAN);
         } else {
           source_error(n->source, n->start, "unsupported method %s", method);

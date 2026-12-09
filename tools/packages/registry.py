@@ -187,27 +187,35 @@ class Registry:
     def put_file(self, owner, package, version, filename, data):
         """Create or verify one immutable package file.
 
-        The server refuses a repeated filename, so a 409 means the file
-        already exists: identical bytes make the retry a clean no-op, while
-        different bytes refuse to overwrite a published artifact.
+        After a duplicate or uncertain response, read back the stored bytes.
+        Retry a transient failure only when the file is still absent.
         """
         path = self.version_path(owner, package, version, filename)
         headers = {"Content-Type": "application/octet-stream"}
-        try:
-            with self._request("PUT", path, data=data, headers=headers) as response:
-                response.read()
-            return True
-        except RegistryError as error:
-            if error.status != 409:
-                raise
-        existing = self.get_file(owner, package, version, filename)
-        if existing is None:
-            raise RegistryError("upload did not persist: %s" % path)
-        if existing == data:
-            return False
-        raise RegistryError(
-            "%s already holds different bytes at %s" % (owner + "/" + package, path)
-        )
+        for attempt in range(3):
+            try:
+                with self._request("PUT", path, data=data, headers=headers) as response:
+                    response.read()
+                return True
+            except RegistryError as error:
+                if error.status != 409 and not error.retryable:
+                    raise
+                failure = error
+            except (TimeoutError, ConnectionError, http.client.IncompleteRead) as error:
+                failure = RegistryError("%s failed: %s" % (self.url + path, error))
+
+            existing = self.get_file(owner, package, version, filename)
+            if existing is not None:
+                if existing == data:
+                    return False
+                raise RegistryError(
+                    "%s already holds different bytes at %s" % (owner + "/" + package, path)
+                )
+            if failure.status == 409:
+                raise RegistryError("upload did not persist: %s" % path)
+            if attempt == 2:
+                raise failure
+            time.sleep(2 ** attempt)
 
     def manifest_bytes(self, owner, package, version):
         data = self.get_file(owner, package, version, "manifest.json")

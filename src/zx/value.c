@@ -1,6 +1,7 @@
 #include "runtime.h"
 #include "heap.h"
 #include "json.h"
+#include "lua_ops.h"
 #include <limits.h>
 #include <math.h>
 #include <stdarg.h>
@@ -9,12 +10,13 @@
 #include <time.h>
 
 _Noreturn void zx_error(const char *fmt, ...) {
+  char message[1024];
   va_list ap;
   va_start(ap, fmt);
-  fputs("ziran: ", stderr);
-  vfprintf(stderr, fmt, ap);
+  vsnprintf(message, sizeof message, fmt, ap);
   va_end(ap);
-  fputc('\n', stderr);
+  zx_raise_message(message);
+  fprintf(stderr, "ziran: %s\n", message);
   exit(1);
 }
 
@@ -46,7 +48,9 @@ ZxValue zx_heap_value(ZxRuntime *r, int type, size_t n) {
 }
 
 static void release(ZxHeap *h) {
-  if (h->type == ZX_USERDATA) {
+  if (h->type == ZX_TABLE) {
+    zx_table_release(h);
+  } else if (h->type == ZX_USERDATA) {
     if (h->userdata_class->finalize && h->data) {
       h->userdata_class->finalize(h->data);
     }
@@ -148,6 +152,16 @@ ZxValue zx_text(ZxRuntime *r, ZxValue v) {
 
 char *zx_to_utf8_bytes(ZxRuntime *r, ZxValue v, size_t *length) {
   v = zx_text(r, v);
+  if (v.heap->builtin == ZX_HEAP_BYTES) {
+    char *bytes = allocate(v.heap->length + 1);
+    for (size_t i = 0; i < v.heap->length; i++) {
+      bytes[i] = (char)v.heap->text[i];
+    }
+    if (length) {
+      *length = v.heap->length;
+    }
+    return bytes;
+  }
   char *s = allocate(v.heap->length * 3 + 1);
   size_t at = 0;
   for (size_t i = 0; i < v.heap->length; i++) {
@@ -378,6 +392,9 @@ ZxValue zx_get(ZxRuntime *r, ZxValue v, ZxValue key) {
   if (v.type == ZX_USERDATA) {
     return zx_userdata_get(r, v, key);
   }
+  if (v.type == ZX_TABLE) {
+    return zx_table_read(r, v, key);
+  }
   if (v.type != ZX_OBJECT) {
     zx_error("property access requires an object");
   }
@@ -390,7 +407,10 @@ ZxValue zx_get(ZxRuntime *r, ZxValue v, ZxValue key) {
 }
 
 void zx_set(ZxRuntime *r, ZxValue v, ZxValue key, ZxValue value) {
-  (void)r;
+  if (v.type == ZX_TABLE) {
+    zx_table_write(r, v, key, value);
+    return;
+  }
   if (v.type == ZX_ARRAY) {
     size_t i = index_of(key);
     if (i > v.heap->length) {
@@ -916,6 +936,17 @@ ZxValue *zx_global(ZxRuntime *r, uint32_t m, uint32_t i) {
 }
 
 ZxValue zx_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
+  ZxValue result = zx_call_values(r, fn, args, n);
+  if (result.type == ZX_ARRAY && result.heap->builtin == ZX_HEAP_PACK) {
+    result = result.heap->length ? result.heap->items[0] : zx_void();
+  }
+  if (result.type == ZX_STRING && result.heap->builtin == ZX_HEAP_BYTES) {
+    result = zx_lua_text(r, result);
+  }
+  return result;
+}
+
+ZxValue zx_call_values(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
   if (fn.type != ZX_FUNCTION) {
     zx_error("value is not callable");
   }
@@ -1073,9 +1104,12 @@ static void mark(ZxValue v) {
   v.heap->mark = 1;
   for (size_t i = 0; i < v.heap->length && v.type != ZX_STRING; i++) {
     mark(v.heap->items[i]);
-    if (v.type != ZX_USERDATA && v.heap->keys) {
+    if (v.type != ZX_USERDATA && v.type != ZX_TABLE && v.heap->keys) {
       mark(v.heap->keys[i]);
     }
+  }
+  if (v.type == ZX_TABLE) {
+    zx_table_mark(v.heap, mark);
   }
 }
 
@@ -1098,6 +1132,7 @@ void zx_collect(ZxRuntime *r) {
     mark(r->builtins[i]);
   }
   zx_natives_mark(r, mark);
+  mark(r->lua);
   for (ZxFrame *f = r->frame; f; f = f->parent) {
     mark(f->closure);
     for (uint32_t i = 0; i < f->nlocals; i++) {

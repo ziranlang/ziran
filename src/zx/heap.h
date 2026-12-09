@@ -12,4 +12,9 @@ ZxValue zx_userdata_get(ZxRuntime *, ZxValue userdata, ZxValue key);
 void zx_natives_mark(ZxRuntime *, void (*mark)(ZxValue));
 void zx_natives_dispose(ZxRuntime *);
 int zx_native_name(const uint16_t *text, size_t length);
+void zx_raise_message(const char *message);
+void zx_table_release(ZxHeap *);
+void zx_table_mark(ZxHeap *, void (*mark)(ZxValue));
+ZxValue zx_table_read(ZxRuntime *, ZxValue table, ZxValue key);
+void zx_table_write(ZxRuntime *, ZxValue table, ZxValue key, ZxValue value);
 #endif

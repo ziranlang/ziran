@@ -311,7 +311,7 @@ static void binary_module(Frontend *f, SourceModule *m) {
       }
       memcpy(op.args, q->functions[i].code[j].args, op.count * sizeof *op.args);
       uint32_t *a = op.args;
-      if (op.op == ZX_OP_STRING || op.op == ZX_OP_SERVICE) {
+      if (op.op == ZX_OP_STRING || op.op == ZX_OP_SERVICE || op.op == ZX_OP_NATIVE) {
         a[1] = strings[a[1]];
       }
       if (op.op == ZX_OP_RESOURCE) {
@@ -324,6 +324,12 @@ static void binary_module(Frontend *f, SourceModule *m) {
       }
       if (op.op == ZX_OP_METHOD) {
         a[2] = strings[a[2]];
+      }
+      if (op.op == ZX_OP_LUA_METHOD) {
+        a[3] = strings[a[3]];
+      }
+      if (op.op == ZX_OP_LUA_STRING) {
+        a[1] = strings[a[1]];
       }
       if (op.op == ZX_OP_CLOSURE) {
         a[1] += fb;

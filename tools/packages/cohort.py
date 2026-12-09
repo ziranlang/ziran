@@ -26,6 +26,7 @@ import base64
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import urllib.error
@@ -301,11 +302,16 @@ def command_build(options):
         unknown = sorted(wanted - {row[0] for row in rows})
         if unknown:
             raise CohortError('no checked-out module directory: %s' % ', '.join(unknown))
+    staging = cohort_staging_root(module_commit(CORE))
     results = []
     for directory, slug, _name in rows:
         root = os.path.join(MODULES, directory)
         print('== building modules/%s (%s)' % (directory, slug))
-        command = [sys.executable, os.path.join(TOOLS, 'zxpm.py'), 'build', '--root', root]
+        output = os.path.join(staging, directory)
+        command = [
+            sys.executable, os.path.join(TOOLS, 'zxpm.py'), 'build',
+            '--root', root, '--out', output,
+        ]
         if options.registry:
             command += ['--registry', options.registry]
         result = subprocess.run(command, cwd=CORE)
@@ -461,11 +467,22 @@ def cohort_source_dirty():
     return bool(tracked) or zxpm_module.toolchain_source_dirty(CORE)
 
 
+def cohort_staging_root(root_commit):
+    cache = os.environ.get('XDG_CACHE_HOME') or os.path.expanduser('~/.cache')
+    parent = os.path.realpath(os.path.join(cache, 'ziran', 'cohort'))
+    staging = os.path.join(parent, root_commit)
+    checkout = os.path.realpath(CORE)
+    if os.path.commonpath((checkout, staging)) == checkout or os.path.islink(staging):
+        raise CohortError('cohort staging must be outside the source checkout')
+    return staging
+
+
 def _publish_cohort(options, rows, reg):
     '''Validate the pinned cohort, upload and verify, then move latest.'''
     root_commit = module_commit(CORE)
     if cohort_source_dirty():
         raise CohortError('publish requires committed root files and Tao toolchain sources')
+    staging_root = cohort_staging_root(root_commit)
     rows_by_name = {name: directory for directory, _slug, name in rows}
 
     # Validation first: nothing is written until the whole cohort agrees.
@@ -487,7 +504,7 @@ def _publish_cohort(options, rows, reg):
                 ' integrate the gitlink before publishing'
                 % (directory, checkout[:12], recorded[:12])
             )
-        staging = os.path.join(root, 'build', 'packages', checkout)
+        staging = os.path.join(staging_root, directory)
         data, publication = zxpm_module.load_staged_publication(root, staging)
         if publication.get('name') != name:
             raise CohortError('modules/%s staged a publication for another package' % directory)
@@ -510,7 +527,7 @@ def _publish_cohort(options, rows, reg):
         data, publication = publications[directory]
         owner, package = pkg_registry.Registry.split_name(publication['name'])
         commit = publication['commit']
-        staging = os.path.join(MODULES, directory, 'build', 'packages', commit)
+        staging = os.path.join(staging_root, directory)
         files = zxpm_module.artifact_hashes(publication)
         existing = reg.get_file(owner, package, commit, zxpm_module.MANIFEST_NAME)
         if existing is not None and existing != data:
@@ -609,6 +626,10 @@ def _publish_cohort(options, rows, reg):
             ' every immutable upload was verified before any pointer moved'
             % (len(rows), moved)
         )
+        try:
+            shutil.rmtree(staging_root)
+        except FileNotFoundError:
+            pass
 
 
 def command_publish(options):

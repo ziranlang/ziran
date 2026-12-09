@@ -43,6 +43,7 @@ public final class ZxActivity extends ResultActivity {
     private native boolean nativeFrame(double time);
     private native boolean nativeFramesPending();
     private native void nativeClick(int x, int y, int modifiers);
+    private native void nativeContextMenu(int x, int y, int modifiers);
     private native boolean nativePointer(
         int kind, int x, int y, int modifiers, int tool);
     private native boolean nativeKey(
@@ -787,15 +788,29 @@ public final class ZxActivity extends ResultActivity {
         public boolean onTouchEvent(MotionEvent event) {
             if (!started)
                 return false;
+            int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                int buttons = event.getButtonState();
+                // Android also sends a touch sequence for a non-primary mouse press.
+                nonPrimaryMouseGesture =
+                    event.getToolType(0) == MotionEvent.TOOL_TYPE_MOUSE && buttons != 0
+                    && (buttons & MotionEvent.BUTTON_PRIMARY) == 0;
+            }
+            if (nonPrimaryMouseGesture) {
+                if (action == MotionEvent.ACTION_UP
+                    || action == MotionEvent.ACTION_CANCEL)
+                    nonPrimaryMouseGesture = false;
+                return true;
+            }
             int x = Math.round((event.getX() - offsetX) / scale),
                 y = Math.round((event.getY() - offsetY) / scale);
             int modifiers = KeyInput.modifiers(event.getMetaState());
-            if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            if (action == MotionEvent.ACTION_DOWN) {
                 startX = lastX = event.getX();
                 startY = lastY = event.getY();
                 dragging = false;
                 captured = nativePointer(0, x, y, modifiers, event.getToolType(0));
-            } else if (event.getActionMasked() == MotionEvent.ACTION_MOVE) {
+            } else if (action == MotionEvent.ACTION_MOVE) {
                 if (captured)
                     nativePointer(1, x, y, modifiers, event.getToolType(0));
                 else {
@@ -810,16 +825,29 @@ public final class ZxActivity extends ResultActivity {
                     lastX = event.getX();
                     lastY = event.getY();
                 }
-            } else if (event.getActionMasked() == MotionEvent.ACTION_UP) {
+            } else if (action == MotionEvent.ACTION_UP) {
                 if (!captured && !dragging)
                     nativeClick(x, y, modifiers);
                 nativePointer(2, x, y, modifiers, event.getToolType(0));
                 captured = false;
-            } else if (event.getActionMasked() == MotionEvent.ACTION_CANCEL) {
+            } else if (action == MotionEvent.ACTION_CANCEL) {
                 nativePointer(3, x, y, modifiers, event.getToolType(0));
                 captured = false;
             }
             return true;
+        }
+        @Override
+        public boolean onGenericMotionEvent(MotionEvent event) {
+            if (started && android.os.Build.VERSION.SDK_INT >= 23
+                && event.getActionMasked() == MotionEvent.ACTION_BUTTON_PRESS
+                && event.getToolType(0) == MotionEvent.TOOL_TYPE_MOUSE
+                && event.getActionButton() == MotionEvent.BUTTON_SECONDARY) {
+                nativeContextMenu(Math.round((event.getX() - offsetX) / scale),
+                    Math.round((event.getY() - offsetY) / scale),
+                    KeyInput.modifiers(event.getMetaState()));
+                return true;
+            }
+            return super.onGenericMotionEvent(event);
         }
         @Override
         public boolean onHoverEvent(MotionEvent event) {
@@ -832,6 +860,7 @@ public final class ZxActivity extends ResultActivity {
             return true;
         }
         private boolean captured;
+        private boolean nonPrimaryMouseGesture;
         private float startX, lastX, startY, lastY;
         private boolean dragging;
     }

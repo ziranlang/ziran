@@ -18,6 +18,7 @@ host.
 | `bytes/` | Byte-array validation and strict hexadecimal codecs |
 | `crypto/` | SHA-256, HMAC/HKDF-SHA-256, IETF/XChaCha20, Poly1305 and authenticated encryption |
 | `charts/` | Optional bars, lines, scatter plots, daily averages, target bands, selectable normalized series and shared hover/tap labels |
+| `clipboard/` | Optional plain-text system clipboard write, read and has-text through the running UI platform |
 | `color/` | Clamped RGB-to-hex formatting |
 | `files/` | Optional system text-file import/export, bounded UTF-8 I/O and cancellation |
 | `graphics/` | Optional Cairo X11 SVG painter, excluded from non-SVG native apps |
@@ -44,6 +45,7 @@ host.
 | `time/` | Gregorian arithmetic, month grids, clocks, duration labels, picker policy, local wall-time conversion and UTC/RFC 3339 codecs |
 | `ui/` | Optional controlled dialogs, anchored/positioned popovers, tooltips, clock pickers and captured drag gestures, fixed-height virtual lists, visible-row calculations and numbered grids |
 | `records/` | Immutable-array helpers and stable lexicographic ordering |
+| `process/` | Read-only argv, environment and executable path plus fork/exec/poll helper children |
 | `counter/`, `math/` | Example reusable components and functions |
 
 `JSON.parse`, `JSON.stringify`, `parseJson`, clocks, randomness and scalar data

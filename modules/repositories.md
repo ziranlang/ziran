@@ -16,6 +16,7 @@ mounted under `apps/waozi/`. Small demonstrations stay under `examples/`.
 | `modules/bytes` | [ziran/bytes](https://git.waozi.xyz/ziran/bytes) |
 | `modules/charts` | [ziran/charts](https://git.waozi.xyz/ziran/charts) |
 | `modules/color` | [ziran/color](https://git.waozi.xyz/ziran/color) |
+| `modules/clipboard` | [ziran/clipboard](https://git.waozi.xyz/ziran/clipboard) |
 | `modules/counter` | [ziran/counter](https://git.waozi.xyz/ziran/counter) |
 | `modules/crypto` | [ziran/crypto-module](https://git.waozi.xyz/ziran/crypto-module) |
 | `modules/ed25519` | [ziran/ed25519](https://git.waozi.xyz/ziran/ed25519) |
@@ -35,6 +36,7 @@ mounted under `apps/waozi/`. Small demonstrations stay under `examples/`.
 | `modules/mui` | [ziran/mui](https://git.waozi.xyz/ziran/mui) |
 | `modules/namespace` | [ziran/namespace](https://git.waozi.xyz/ziran/namespace) |
 | `modules/oqs` | [ziran/oqs-module](https://git.waozi.xyz/ziran/oqs-module) |
+| `modules/process` | [ziran/process](https://git.waozi.xyz/ziran/process) |
 | `modules/raster` | [ziran/raster](https://git.waozi.xyz/ziran/raster) |
 | `modules/records` | [ziran/records](https://git.waozi.xyz/ziran/records) |
 | `modules/rpc` | [ziran/rpc](https://git.waozi.xyz/ziran/rpc) |

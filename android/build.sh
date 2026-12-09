@@ -115,6 +115,7 @@ for abi in $ABIS; do
     case $abi in
         armeabi-v7a) cc=armv7a-linux-androideabi21-clang ;;
         arm64-v8a) cc=aarch64-linux-android21-clang ;;
+        x86_64) cc=x86_64-linux-android21-clang ;;
         *) echo "unsupported Android ABI: $abi" >&2; exit 1 ;;
     esac
     out=$BUILD/libs/$abi

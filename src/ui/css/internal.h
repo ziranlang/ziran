@@ -3,6 +3,7 @@
 #include "../../numeric_text.h"
 #include "css.h"
 #include <ctype.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -40,12 +41,39 @@ static inline char *trim(char *s) {
   return s;
 }
 
+/* Necessary conditions on a selector's subject compounds. Hash collisions only
+ * admit extra candidates; css_match remains the exact test. */
+#define CSS_FILTER_PARTS 16
+
+typedef struct {
+  uint32_t tag, id;
+  uint64_t classes;
+  unsigned char has_tag, has_id;
+  signed char pseudo;
+} CssFilterPart;
+
+typedef struct {
+  int count;
+  CssFilterPart parts[CSS_FILTER_PARTS];
+} CssFilter;
+
+typedef struct {
+  uint32_t tag, id;
+  uint64_t classes;
+  unsigned char has_tag, has_id, pseudo;
+} CssNodeFilter;
+
 unsigned css_pseudo(const char *, size_t);
 int css_match(const char *, const CssNode *, int *);
+void css_filter(const char *, CssFilter *);
+void css_filter_node(const CssNode *, CssNodeFilter *);
+int css_filter_allows(const CssFilter *, const CssNodeFilter *);
 int css_declaration(const char **, CssDeclaration *);
 void css_declarations(const char *, Style *, const char *, int important);
 void css_variables_reset(void);
 void css_variable(const char *, const char *);
+int css_variables_mark(void);
+void css_variables_rewind(int);
 void css_cache_clear(void);
 int css_text_property(const char *, const char *, Style *);
 int css_shadows(const char *, BoxShadows *);

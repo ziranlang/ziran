@@ -18,7 +18,7 @@ C modules under `modules/`.
 | Explorer | `legacy/kryonlabs/explorer` | `kryon/explorer` at `apps/kryon/explorer` | `glm-ziran-kryon-explorer` |
 | Terminal | `legacy/kryonlabs/terminal` | `kryon/terminal` at `apps/kryon/terminal` | lane 4 (separate task) |
 | Workbook | `legacy/kryonlabs/workbook` | `kryon/workbook` at `apps/kryon/workbook` | `glm-tao-workbook-tao-app` moves its own checkout from `apps/waozi/workbook` |
-| Modules | new site (no behavior reference) | `kryon/modules` at `apps/kryon/modules` | this session: modules catalog site and Ziran organization cleanup |
+| Modules | Live Gitea module catalog | `kryon/module-catalog` at `apps/kryon/modules` | Public source and verified browser build |
 
 The running Workbook task moves its own checkout; nothing else touches
 `apps/waozi/workbook`.
@@ -29,14 +29,12 @@ The running Workbook task moves its own checkout; nothing else touches
 - Terminal: hierarchy row marked porting; its lane creates the repository and
   submodule itself.
 - Workbook: hierarchy row marked porting; its lane moves the checkout itself.
-- Modules: the site reads the `ziran` organization from Gitea at run time
-  through `ziran/http` and caches it in SQLite through the new `ziran/sqlite`
-  C module (Linux, Android and web providers). Unchanged repositories cost no
-  fetches. Native: live read, offline restart from the cache and pickup of a
-  newly pushed module verified. Web: verified in headless Chromium with the
-  cross-origin check disabled. Open: Gitea `[cors]` for the site's origin, the
-  `ziran/sqlite` package publication (then `ziran.toml` gains it), and a
-  deploy target.
+- Modules reads live manifests, documentation, CI status and numbered package
+  index generations through `ziran/http`. A private Chromium run verified
+  registry generation 11, module navigation, theme, search and independent pane
+  scrolling. Production activation still requires Gitea CORS for
+  `https://ziran-lang.org` and deployment of the verified web build at
+  `/modules/`.
 
 ## Module needs
 

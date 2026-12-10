@@ -1,0 +1,2007 @@
+#include "c99.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+/* Recursive-descent C99 parser producing typed expressions and statements.
+ * Conversions required by the standard (promotions, usual arithmetic
+ * conversions, array and function decay, assignment conversions) are inserted
+ * here as explicit cast nodes so lowering stays mechanical. */
+
+static CExpr *expression(C99 *c);
+static CExpr *assignment_expression(C99 *c);
+static CExpr *conditional_expression(C99 *c);
+static CExpr *cast_expression(C99 *c);
+static CExpr *unary_expression(C99 *c);
+static CType *parse_type_name(C99 *c);
+static CStmt *statement(C99 *c);
+static CExpr *initializer(C99 *c);
+static void declaration(C99 *c, CStmt *block);
+static CExpr *constant_expression(C99 *c);
+static void declarator(C99 *c, CType *base, const char **name, CType **out);
+static int storage_of(int keyword);
+
+static CTok *peek(C99 *c) {
+  return c->at < c->count ? &c->tokens[c->at] : NULL;
+}
+
+static int kind(C99 *c) {
+  return c->at < c->count ? c->tokens[c->at].kind : C_TOK_END;
+}
+
+static int next_kind(C99 *c) {
+  return c->at + 1 < c->count ? c->tokens[c->at + 1].kind : C_TOK_END;
+}
+
+static int accept(C99 *c, int k) {
+  if (kind(c) == k) {
+    c->line = c->tokens[c->at].line;
+    c->file = c->tokens[c->at].file;
+    c->at++;
+    return 1;
+  }
+  return 0;
+}
+
+static void expect(C99 *c, int k, const char *what) {
+  if (!accept(c, k)) {
+    CTok *t = peek(c);
+    c99_error(c, c->line, c->file, "expected %s before %s", what,
+              t && t->text ? t->text : "end of file");
+  }
+}
+
+static void *node_memory(C99 *c, size_t size) {
+  return source_alloc(&c->frontend->arena, size);
+}
+
+static CExpr *new_expr(C99 *c, int expr_kind) {
+  CExpr *e = node_memory(c, sizeof *e);
+  *e = (CExpr){.kind = expr_kind, .line = c->line, .file = c->file};
+  return e;
+}
+
+static CStmt *new_stmt(C99 *c, int stmt_kind) {
+  CStmt *s = node_memory(c, sizeof *s);
+  *s = (CStmt){.kind = stmt_kind, .line = c->line, .file = c->file};
+  return s;
+}
+
+static CScope *push_scope(C99 *c) {
+  CScope *scope = node_memory(c, sizeof *scope);
+  *scope = (CScope){.parent = c->scope};
+  c->scope = scope;
+  return scope;
+}
+
+static void pop_scope(C99 *c) {
+  c->scope = c->scope->parent;
+}
+
+static CVar *declare_in(C99 *c, CScope *scope, const char *name, CType *type,
+                        int storage) {
+  for (CVar *v = scope->vars; v; v = v->next) {
+    if (!strcmp(v->name, name)) {
+      c99_error(c, c->line, c->file, "redeclaration of %s", name);
+    }
+  }
+  CVar *v = node_memory(c, sizeof *v);
+  *v = (CVar){
+      .name = name, .type = type, .storage = storage, .slot = -1, .next = scope->vars};
+  scope->vars = v;
+  return v;
+}
+
+static CVar *declare(C99 *c, const char *name, CType *type, int storage) {
+  return declare_in(c, c->scope, name, type, storage);
+}
+
+static CVar *lookup(C99 *c, const char *name) {
+  for (CScope *s = c->scope; s; s = s->parent) {
+    for (CVar *v = s->vars; v; v = v->next) {
+      if (!strcmp(v->name, name)) {
+        return v;
+      }
+    }
+  }
+  return NULL;
+}
+
+static CRecord *lookup_record(C99 *c, const char *tag) {
+  for (CScope *s = c->scope; s; s = s->parent) {
+    for (CRecord *r = s->records; r; r = r->next) {
+      if (!strcmp(r->tag, tag)) {
+        return r;
+      }
+    }
+  }
+  return NULL;
+}
+
+/* True when the current token can begin declaration-specifiers (C99 6.7.2
+ * ambiguity rule: type keywords, storage classes and typedef names start a
+ * declaration rather than an expression statement). */
+static int is_type_kind(C99 *c) {
+  switch (kind(c)) {
+  case C_KW_VOID:
+  case C_KW_CHAR:
+  case C_KW_SHORT:
+  case C_KW_INT:
+  case C_KW_LONG:
+  case C_KW_FLOAT:
+  case C_KW_DOUBLE:
+  case C_KW_SIGNED:
+  case C_KW_UNSIGNED:
+  case C_KW_BOOL:
+  case C_KW_STRUCT:
+  case C_KW_UNION:
+  case C_KW_ENUM:
+  case C_KW_CONST:
+  case C_KW_VOLATILE:
+  case C_KW_TYPEDEF:
+  case C_KW_EXTERN:
+  case C_KW_STATIC:
+  case C_KW_AUTO:
+  case C_KW_REGISTER:
+  case C_KW_INLINE:
+    return 1;
+  case C_TOK_NAME: {
+    CVar *v = lookup(c, c->tokens[c->at].text);
+    return v && v->storage == 3;
+  }
+  default:
+    return 0;
+  }
+}
+
+/* Constant expression evaluation over typed trees. */
+
+static long long const_eval(C99 *c, CExpr *e, int *is_unsigned);
+
+static long long const_unary(C99 *c, CExpr *e, int *is_unsigned) {
+  int inner_unsigned = 0;
+  long long v = const_eval(c, e->a, &inner_unsigned);
+  switch (e->op) {
+  case '+':
+    *is_unsigned = inner_unsigned;
+    return v;
+  case '-':
+    if (inner_unsigned) {
+      *is_unsigned = 1;
+      return (long long)(0ULL - (unsigned long long)v);
+    }
+    return -v;
+  case '~':
+    if (inner_unsigned) {
+      *is_unsigned = 1;
+      return (long long)~(unsigned long long)v;
+    }
+    return ~v;
+  case '!':
+    return !v;
+  default:
+    c99_error(c, e->line, e->file, "not a constant expression");
+  }
+}
+
+static long long const_eval(C99 *c, CExpr *e, int *is_unsigned) {
+  switch (e->kind) {
+  case CX_INT:
+    *is_unsigned = e->is_unsigned_const;
+    return (long long)e->integer;
+  case CX_CAST:
+    return const_eval(c, e->a, is_unsigned);
+  case CX_UNARY:
+    return const_unary(c, e, is_unsigned);
+  case CX_BINARY:
+  case CX_LOGICAL: {
+    int left_unsigned = 0, right_unsigned = 0;
+    long long a = const_eval(c, e->a, &left_unsigned);
+    long long b = const_eval(c, e->b, &right_unsigned);
+    int unsigned_result = left_unsigned || right_unsigned;
+    if (e->kind == CX_LOGICAL) {
+      *is_unsigned = 0;
+      return e->op == C_TOK_LOGICAL_AND ? (a && b) : (a || b);
+    }
+    switch (e->op) {
+    case '+':
+      *is_unsigned = unsigned_result;
+      return unsigned_result
+                 ? (long long)((unsigned long long)a + (unsigned long long)b)
+                 : a + b;
+    case '-':
+      *is_unsigned = unsigned_result;
+      return unsigned_result
+                 ? (long long)((unsigned long long)a - (unsigned long long)b)
+                 : a - b;
+    case '*':
+      *is_unsigned = unsigned_result;
+      return unsigned_result
+                 ? (long long)((unsigned long long)a * (unsigned long long)b)
+                 : a * b;
+    case '/':
+    case '%':
+      if (!b) {
+        c99_error(c, e->line, e->file, "division by zero in constant expression");
+      }
+      *is_unsigned = unsigned_result;
+      return e->op == '/'
+                 ? (unsigned_result
+                        ? (long long)((unsigned long long)a / (unsigned long long)b)
+                        : a / b)
+                 : (unsigned_result
+                        ? (long long)((unsigned long long)a % (unsigned long long)b)
+                        : a % b);
+    case C_TOK_SHIFT_LEFT:
+      *is_unsigned = unsigned_result;
+      return unsigned_result ? (long long)((unsigned long long)a << b) : a << b;
+    case C_TOK_SHIFT_RIGHT:
+      *is_unsigned = unsigned_result;
+      return unsigned_result ? (long long)((unsigned long long)a >> b) : a >> b;
+    case '&':
+      *is_unsigned = unsigned_result;
+      return unsigned_result
+                 ? (long long)((unsigned long long)a & (unsigned long long)b)
+                 : a & b;
+    case '^':
+      *is_unsigned = unsigned_result;
+      return unsigned_result
+                 ? (long long)((unsigned long long)a ^ (unsigned long long)b)
+                 : a ^ b;
+    case '|':
+      *is_unsigned = unsigned_result;
+      return unsigned_result
+                 ? (long long)((unsigned long long)a | (unsigned long long)b)
+                 : a | b;
+    case '<':
+      *is_unsigned = 0;
+      return unsigned_result ? (unsigned long long)a < (unsigned long long)b : a < b;
+    case '>':
+      *is_unsigned = 0;
+      return unsigned_result ? (unsigned long long)a > (unsigned long long)b : a > b;
+    case C_TOK_LESS_EQUAL:
+      *is_unsigned = 0;
+      return unsigned_result ? (unsigned long long)a <= (unsigned long long)b : a <= b;
+    case C_TOK_GREATER_EQUAL:
+      *is_unsigned = 0;
+      return unsigned_result ? (unsigned long long)a >= (unsigned long long)b : a >= b;
+    case C_TOK_EQUAL:
+      *is_unsigned = 0;
+      return a == b;
+    case C_TOK_NOT_EQUAL:
+      *is_unsigned = 0;
+      return a != b;
+    default:
+      c99_error(c, e->line, e->file, "not a constant expression");
+    }
+  }
+  case CX_CONDITIONAL: {
+    int unused = 0;
+    long long cond = const_eval(c, e->a, &unused);
+    return cond ? const_eval(c, e->b, is_unsigned) : const_eval(c, e->c, is_unsigned);
+  }
+  case CX_SIZEOF_TYPE:
+    *is_unsigned = 1;
+    return (long long)c99_sizeof(c, e->cast);
+  default:
+    c99_error(c, e->line, e->file, "not a constant expression");
+  }
+}
+
+static long long const_int(C99 *c, CExpr *e) {
+  int unused = 0;
+  return const_eval(c, e, &unused);
+}
+
+static CType *pointer_to(C99 *c, CType *base) {
+  CType *t = c99_new_type(c, C_POINTER);
+  t->base = base;
+  return t;
+}
+
+static CType *array_of(C99 *c, CType *base, size_t count) {
+  CType *t = c99_new_type(c, C_ARRAY);
+  t->base = base;
+  t->count = count;
+  return t;
+}
+
+static CType *function_type(C99 *c, CType *result) {
+  CType *t = c99_new_type(c, C_FUNCTION);
+  t->base = result;
+  return t;
+}
+
+static void add_param(C99 *c, CType *fn, CType *param) {
+  (void)c;
+  fn->params = realloc(fn->params, (fn->param_count + 1) * sizeof *fn->params);
+  if (!fn->params) {
+    zx_error("out of memory");
+  }
+  fn->params[fn->param_count++] = param;
+}
+
+/* Parses one struct/union body after the keyword and optional tag. */
+static CRecord *record_specifier(C99 *c, int is_union, const char *tag) {
+  CRecord *record = NULL;
+  if (tag) {
+    record = lookup_record(c, tag);
+    if (!record) {
+      record = node_memory(c, sizeof *record);
+      *record = (CRecord){.tag = tag, .is_union = is_union};
+      record->next = c->scope->records;
+      c->scope->records = record;
+    } else if (record->is_union != is_union) {
+      c99_error(c, c->line, c->file, "%s redeclared as %s", tag,
+                is_union ? "union" : "struct");
+    }
+  } else {
+    static int anonymous_count = 0;
+    char tag_buffer[32];
+    snprintf(tag_buffer, sizeof tag_buffer, "<anonymous.%d>", anonymous_count++);
+    size_t length = strlen(tag_buffer);
+    char *name = node_memory(c, length + 1);
+    memcpy(name, tag_buffer, length + 1);
+    record = node_memory(c, sizeof *record);
+    *record = (CRecord){.tag = name, .is_union = is_union};
+    record->next = c->scope->records;
+    c->scope->records = record;
+  }
+  if (accept(c, '{')) {
+    if (record->complete) {
+      c99_error(c, c->line, c->file, "redefinition of %s %s",
+                is_union ? "union" : "struct", tag ? tag : record->tag);
+    }
+    push_scope(c);
+    while (!accept(c, '}')) {
+      CType *base = parse_type_name(c);
+      if (!base) {
+        c99_error(c, c->line, c->file, "member type expected");
+      }
+      for (;;) {
+        CType *member_type = base;
+        while (accept(c, '*')) {
+          member_type = pointer_to(c, member_type);
+        }
+        const char *member_name = NULL;
+        if (kind(c) == C_TOK_NAME) {
+          member_name = c->tokens[c->at].text;
+          c->at++;
+        }
+        while (accept(c, '[')) {
+          if (kind(c) == ']') {
+            c99_error(c, c->line, c->file,
+                      "flexible array members are not supported yet");
+          }
+          size_t count = (size_t)const_int(c, constant_expression(c));
+          expect(c, ']', "']'");
+          member_type = array_of(c, member_type, count);
+        }
+        if (!member_name) {
+          c99_error(c, c->line, c->file, "struct member needs a name");
+        }
+        for (CMember *m = record->members; m; m = m->next) {
+          if (!strcmp(m->name, member_name)) {
+            c99_error(c, c->line, c->file, "duplicate member %s", member_name);
+          }
+        }
+        CMember *m = node_memory(c, sizeof *m);
+        *m = (CMember){.name = member_name, .type = member_type};
+        if (!record->members) {
+          record->members = m;
+        } else {
+          CMember *last = record->members;
+          while (last->next) {
+            last = last->next;
+          }
+          last->next = m;
+        }
+        if (accept(c, ',')) {
+          continue;
+        }
+        expect(c, ';', "';'");
+        break;
+      }
+    }
+    pop_scope(c);
+    c99_complete_record(c, record);
+  }
+  return record;
+}
+
+static CType *enum_specifier(C99 *c) {
+  CType *type = c99_new_type(c, C_ENUM);
+  if (accept(c, '{')) {
+    long long value = 0;
+    while (!accept(c, '}')) {
+      if (kind(c) != C_TOK_NAME) {
+        c99_error(c, c->line, c->file, "enumerator name expected");
+      }
+      const char *name = c->tokens[c->at].text;
+      c->at++;
+      if (accept(c, '=')) {
+        value = const_int(c, constant_expression(c));
+      }
+      CVar *constant = declare(c, name, c99_int_type(C_INT), 4);
+      constant->enum_value = value;
+      value++;
+      if (!accept(c, ',')) {
+        expect(c, '}', "'}' or ','");
+      }
+    }
+  }
+  return type;
+}
+
+/* Parses declaration-specifiers into a base type; NULL when absent. */
+static CType *parse_type_name(C99 *c) {
+  int storage = 0, longs = 0;
+  int saw_void = 0, saw_char = 0, saw_short = 0, saw_int = 0, saw_float = 0;
+  int saw_double = 0, saw_signed = 0, saw_unsigned = 0, saw_bool = 0;
+  CType *from_typedef = NULL;
+  CType *record_type = NULL;
+  CType *enum_type = NULL;
+  for (;;) {
+    int k = kind(c);
+    if (k == C_KW_TYPEDEF || k == C_KW_EXTERN || k == C_KW_STATIC || k == C_KW_AUTO ||
+        k == C_KW_REGISTER) {
+      storage = k;
+      c->at++;
+      continue;
+    }
+    if (k == C_KW_CONST || k == C_KW_VOLATILE || k == C_KW_RESTRICT ||
+        k == C_KW_INLINE) {
+      c->at++;
+      continue;
+    }
+    if (k == C_KW_VOID) {
+      saw_void = 1;
+      c->at++;
+      continue;
+    }
+    if (k == C_KW_CHAR) {
+      saw_char = 1;
+      c->at++;
+      continue;
+    }
+    if (k == C_KW_SHORT) {
+      saw_short = 1;
+      c->at++;
+      continue;
+    }
+    if (k == C_KW_INT) {
+      saw_int = 1;
+      c->at++;
+      continue;
+    }
+    if (k == C_KW_LONG) {
+      longs++;
+      c->at++;
+      continue;
+    }
+    if (k == C_KW_FLOAT) {
+      saw_float = 1;
+      c->at++;
+      continue;
+    }
+    if (k == C_KW_DOUBLE) {
+      saw_double = 1;
+      c->at++;
+      continue;
+    }
+    if (k == C_KW_SIGNED) {
+      saw_signed = 1;
+      c->at++;
+      continue;
+    }
+    if (k == C_KW_UNSIGNED) {
+      saw_unsigned = 1;
+      c->at++;
+      continue;
+    }
+    if (k == C_KW_BOOL) {
+      saw_bool = 1;
+      c->at++;
+      continue;
+    }
+    if (k == C_KW_STRUCT || k == C_KW_UNION) {
+      c->at++;
+      const char *tag = NULL;
+      if (kind(c) == C_TOK_NAME) {
+        tag = c->tokens[c->at].text;
+        c->at++;
+      }
+      record_type = c99_new_type(c, C_RECORD);
+      record_type->record = record_specifier(c, k == C_KW_UNION, tag);
+      continue;
+    }
+    if (k == C_KW_ENUM) {
+      c->at++;
+      if (kind(c) == C_TOK_NAME) {
+        c->at++;
+      }
+      enum_type = enum_specifier(c);
+      continue;
+    }
+    if (k == C_TOK_NAME && !from_typedef && !record_type && !enum_type && !saw_void &&
+        !saw_char && !saw_short && !saw_int && !longs && !saw_float && !saw_double &&
+        !saw_signed && !saw_unsigned && !saw_bool) {
+      CVar *v = lookup(c, c->tokens[c->at].text);
+      if (v && v->storage == 3) {
+        from_typedef = v->type;
+        c->at++;
+        continue;
+      }
+    }
+    break;
+  }
+  c->storage_hint = storage_of(storage);
+  int combos = (saw_void != 0) + (saw_char != 0) + (saw_short != 0) + (saw_int != 0) +
+               (saw_float != 0) + (saw_double != 0) + (saw_bool != 0) +
+               (from_typedef != 0) + (record_type != 0) + (enum_type != 0) +
+               (longs != 0);
+  if (combos > 1) {
+    c99_error(c, c->line, c->file, "conflicting type specifiers");
+  }
+  if (longs && saw_double) {
+    c99_error(c, c->line, c->file,
+              "long double is not supported in the portable target");
+  }
+  if (from_typedef) {
+    return from_typedef;
+  }
+  if (record_type) {
+    return record_type;
+  }
+  if (enum_type) {
+    return enum_type;
+  }
+  if (saw_void) {
+    return c99_int_type(C_VOID);
+  }
+  if (saw_bool) {
+    return c99_int_type(C_BOOL);
+  }
+  if (saw_char) {
+    return saw_unsigned ? c99_int_type(C_UCHAR)
+                        : (saw_signed ? c99_int_type(C_SCHAR) : c99_int_type(C_CHAR));
+  }
+  if (saw_short) {
+    return saw_unsigned ? c99_int_type(C_USHORT) : c99_int_type(C_SHORT);
+  }
+  if (longs >= 2) {
+    return saw_unsigned ? c99_int_type(C_ULLONG) : c99_int_type(C_LLONG);
+  }
+  if (longs == 1) {
+    return saw_unsigned ? c99_int_type(C_ULONG) : c99_int_type(C_LONG);
+  }
+  if (saw_float) {
+    return c99_int_type(C_FLOAT);
+  }
+  if (saw_double) {
+    return c99_int_type(C_DOUBLE);
+  }
+  if (saw_int) {
+    return saw_unsigned ? c99_int_type(C_UINT) : c99_int_type(C_INT);
+  }
+  if (saw_unsigned) {
+    return c99_int_type(C_UINT);
+  }
+  if (saw_signed) {
+    return c99_int_type(C_INT);
+  }
+  return NULL;
+}
+
+static int storage_of(int keyword) {
+  switch (keyword) {
+  case C_KW_TYPEDEF:
+    return 3;
+  case C_KW_EXTERN:
+    return 2;
+  case C_KW_STATIC:
+    return 1;
+  default:
+    return 0;
+  }
+}
+
+/* Parameter list shared by function declarators. */
+static void parameter_list(C99 *c, CType *fn) {
+  if (accept(c, ')')) {
+    return;
+  }
+  if (kind(c) == C_KW_VOID && next_kind(c) == ')') {
+    c->at += 2;
+    return;
+  }
+  push_scope(c);
+  for (;;) {
+    if (accept(c, ')')) {
+      break;
+    }
+    if (accept(c, C_TOK_ELLIPSIS)) {
+      c99_error(c, c->line, c->file,
+                "variadic functions are not supported yet (documented limitation)");
+    }
+    CType *param_base = parse_type_name(c);
+    if (!param_base) {
+      c99_error(c, c->line, c->file, "parameter type expected");
+    }
+    const char *param_name = NULL;
+    CType *param_type = NULL;
+    declarator(c, param_base, &param_name, &param_type);
+    if (!param_type) {
+      c99_error(c, c->line, c->file, "parameter needs a type");
+    }
+    if (param_type->kind == C_ARRAY) {
+      param_type = pointer_to(c, param_type->base);
+    }
+    if (param_type->kind == C_FUNCTION) {
+      param_type = pointer_to(c, param_type);
+    }
+    if (c99_width(param_type) > 8 ||
+        (c99_is_integer(param_type) && c99_width(param_type) == 8)) {
+      c99_error(c, c->line, c->file,
+                "64-bit parameters are not lowered yet (documented limitation)");
+    }
+    if (param_name) {
+      declare(c, param_name, param_type, 0);
+    }
+    add_param(c, fn, param_type);
+    if (accept(c, ',')) {
+      continue;
+    }
+    expect(c, ')', "')' or ','");
+    break;
+  }
+  if (kind(c) != '{') {
+    /* No body follows (prototype or abstract declarator): the parameter
+     * scope ends here. For a definition the external-declaration caller
+     * pops it after the compound statement. */
+    pop_scope(c);
+  }
+}
+
+/* Declarator: pointers, then direct-declarator. Fills name (NULL for abstract
+ * declarators) and builds the derived type over base. */
+/* Parses trailing [ ] and ( ) suffixes over base, building nesting so the
+ * first suffix read becomes the outer type (C builds types from the
+ * identifier outward). */
+static CType *type_suffix(C99 *c, CType *base) {
+  if (accept(c, '[')) {
+    size_t count = kind(c) == ']' ? 0 : (size_t)const_int(c, constant_expression(c));
+    expect(c, ']', "']'");
+    CType *inner = type_suffix(c, base);
+    return array_of(c, inner, count);
+  }
+  if (accept(c, '(')) {
+    CType *fn = function_type(c, base);
+    parameter_list(c, fn);
+    return type_suffix(c, fn);
+  }
+  return base;
+}
+
+static void declarator(C99 *c, CType *base, const char **name, CType **out) {
+  CType *type = base;
+  while (accept(c, '*')) {
+    type = pointer_to(c, type);
+    while (kind(c) == C_KW_CONST || kind(c) == C_KW_VOLATILE ||
+           kind(c) == C_KW_RESTRICT) {
+      c->at++;
+    }
+  }
+  if (kind(c) == '(' && !is_type_kind(c) && next_kind(c) != ')') {
+    /* Nested declarator: suffixes after the group apply inside the inner
+     * pointer/array layers. Parse the inner over a placeholder and splice
+     * the outer suffix chain at the placeholder position. */
+    c->at++;
+    const char *inner_name = NULL;
+    CType *inner = NULL;
+    CType placeholder = {.kind = C_VOID};
+    declarator(c, &placeholder, &inner_name, &inner);
+    expect(c, ')', "')'");
+    CType *suffix = type_suffix(c, type);
+    CType *link = inner;
+    while (link && link->base != &placeholder) {
+      link = link->base;
+    }
+    if (!link) {
+      c99_error(c, c->line, c->file, "internal declarator splice failure");
+    }
+    link->base = suffix;
+    *name = inner_name;
+    *out = inner == &placeholder ? suffix : inner;
+    return;
+  }
+  if (kind(c) == C_TOK_NAME) {
+    *name = c->tokens[c->at].text;
+    c->at++;
+  }
+  *out = type_suffix(c, type);
+}
+
+/* Expressions */
+
+static CExpr *cast_expr(C99 *c, CExpr *e, CType *target) {
+  if (e->type == target) {
+    return e;
+  }
+  CExpr *cast = new_expr(c, CX_CAST);
+  cast->type = target;
+  cast->cast = target;
+  cast->a = e;
+  return cast;
+}
+
+static CType *decay(C99 *c, CExpr *e) {
+  (void)c;
+  if (e->type->kind == C_ARRAY) {
+    e->type = pointer_to(c, e->type->base);
+  } else if (e->type->kind == C_FUNCTION) {
+    e->type = pointer_to(c, e->type);
+  }
+  return e->type;
+}
+
+static CExpr *primary_expression(C99 *c) {
+  int k = kind(c);
+  if (k == '(') {
+    c->at++;
+    CExpr *e = expression(c);
+    expect(c, ')', "')'");
+    return e;
+  }
+  if (k == C_TOK_INT || k == C_TOK_CHAR) {
+    CTok *t = &c->tokens[c->at++];
+    CExpr *e = new_expr(c, CX_INT);
+    e->integer = t->integer;
+    e->is_unsigned_const = t->is_unsigned_suffix;
+    if (k == C_TOK_CHAR) {
+      e->type = c99_int_type(C_INT);
+    } else if (t->is_unsigned_suffix) {
+      e->type =
+          e->integer <= 4294967295ULL ? c99_int_type(C_UINT) : c99_int_type(C_ULONG);
+    } else if (t->integer <= 2147483647ULL) {
+      e->type = c99_int_type(C_INT);
+    } else if (t->integer <= 4294967295ULL) {
+      e->type = c99_int_type(C_UINT);
+    } else {
+      e->type = c99_int_type(C_LONG);
+    }
+    if (e->type->kind == C_LONG) {
+      c99_error(c, e->line, e->file,
+                "64-bit integer constants are not lowered yet (documented limitation)");
+    }
+    return e;
+  }
+  if (k == C_TOK_FLOAT) {
+    CTok *t = &c->tokens[c->at++];
+    CExpr *e = new_expr(c, CX_FLOAT);
+    e->number = t->number;
+    e->type = c99_int_type(C_DOUBLE);
+    return e;
+  }
+  if (k == C_TOK_STRING) {
+    CTok *t = &c->tokens[c->at++];
+    CExpr *e = new_expr(c, CX_STRING);
+    e->text = t->text;
+    size_t total = t->length;
+    while (kind(c) == C_TOK_STRING) {
+      CTok *more = &c->tokens[c->at++];
+      char *joined = node_memory(c, total + more->length);
+      memcpy(joined, e->text, total);
+      memcpy(joined + total, more->text, more->length);
+      e->text = joined;
+      total += more->length;
+    }
+    e->length = total;
+    e->type = array_of(c, c99_int_type(C_CHAR), total + 1);
+    return e;
+  }
+  if (k == C_TOK_NAME) {
+    const char *name = c->tokens[c->at].text;
+    c->at++;
+    if (!strcmp(name, "__FILE__")) {
+      CExpr *e = new_expr(c, CX_STRING);
+      size_t length = strlen(c->file);
+      char *text = node_memory(c, length);
+      memcpy(text, c->file, length);
+      e->text = text;
+      e->length = length;
+      e->type = array_of(c, c99_int_type(C_CHAR), length + 1);
+      return e;
+    }
+    if (!strcmp(name, "__LINE__")) {
+      CExpr *e = new_expr(c, CX_INT);
+      e->integer = (unsigned long long)c->line;
+      e->type = c99_int_type(C_INT);
+      return e;
+    }
+    CVar *v = lookup(c, name);
+    if (!v) {
+      c99_error(c, c->line, c->file, "use of undeclared identifier %s", name);
+    }
+    if (v->storage == 4) {
+      CExpr *e = new_expr(c, CX_INT);
+      e->integer = (unsigned long long)v->enum_value;
+      e->type = c99_int_type(C_INT);
+      return e;
+    }
+    if (v->storage == 3) {
+      c99_error(c, c->line, c->file, "unexpected type name %s", name);
+    }
+    CExpr *e = new_expr(c, CX_NAME);
+    e->text = name;
+    e->type = v->type;
+    e->cast = (CType *)v; /* variable resolution travels with the node */
+    return e;
+  }
+  c99_error(c, c->line, c->file, "expected expression");
+}
+
+static CExpr *postfix_expression(C99 *c) {
+  CExpr *e = primary_expression(c);
+  for (;;) {
+    int k = kind(c);
+    if (k == '[') {
+      c->at++;
+      CExpr *index = expression(c);
+      expect(c, ']', "']'");
+      CType *left = decay(c, e);
+      CType *right = decay(c, index);
+      if (left->kind != C_POINTER || !c99_is_integer(right)) {
+        c99_error(c, e->line, e->file, "subscript requires pointer and integer");
+      }
+      if (c99_width(right) > 4) {
+        c99_error(c, index->line, index->file,
+                  "64-bit subscripts are not lowered yet (documented limitation)");
+      }
+      CExpr *subscript = new_expr(c, CX_INDEX);
+      subscript->a = e;
+      subscript->b = index;
+      subscript->type = left->base;
+      e = subscript;
+      continue;
+    }
+    if (k == '(' &&
+        ((e->type->kind == C_POINTER && e->type->base->kind == C_FUNCTION) ||
+         e->type->kind == C_FUNCTION)) {
+      CType *fn = e->type->kind == C_FUNCTION ? e->type : e->type->base;
+      c->at++;
+      CExpr *call = new_expr(c, CX_CALL);
+      call->a = e;
+      call->type = fn->base;
+      if (call->type->kind == C_LONG || call->type->kind == C_ULLONG) {
+        c99_error(c, call->line, call->file,
+                  "64-bit returns are not lowered yet (documented limitation)");
+      }
+      CExpr **tail = &call->args;
+      size_t position = 0;
+      if (!accept(c, ')')) {
+        for (;;) {
+          CExpr *argument = assignment_expression(c);
+          if (position >= fn->param_count) {
+            c99_error(c, argument->line, argument->file, "too many arguments");
+          }
+          CType *target = fn->params[position];
+          CType *source = argument->type;
+          if (target->kind == C_ARRAY || target->kind == C_FUNCTION) {
+            decay(c, argument);
+          } else if (target->kind == C_POINTER &&
+                     (source->kind == C_FUNCTION || source->kind == C_ARRAY)) {
+            /* Function and array designators decay to pointers. */
+            argument->type = decay(c, argument);
+          } else if (c99_is_arithmetic(target) && c99_is_arithmetic(source)) {
+            argument = cast_expr(c, argument, target);
+          } else if (target->kind == C_POINTER &&
+                     (source->kind == C_POINTER || source->kind == C_ARRAY)) {
+            /* pointer pass-through */
+          } else if (target->kind == C_POINTER && argument->kind == CX_INT &&
+                     argument->integer == 0) {
+            argument = cast_expr(c, argument, target);
+          } else if (target->kind != source->kind) {
+            c99_error(c, argument->line, argument->file,
+                      "incompatible argument type for parameter %zu", position + 1);
+          }
+          position++;
+          *tail = argument;
+          tail = &argument->next;
+          if (accept(c, ',')) {
+            continue;
+          }
+          expect(c, ')', "')' or ','");
+          break;
+        }
+      }
+      if (position < fn->param_count) {
+        c99_error(c, call->line, call->file, "too few arguments to function");
+      }
+      e = call;
+      continue;
+    }
+    if (k == '.') {
+      c->at++;
+      if (kind(c) != C_TOK_NAME) {
+        c99_error(c, c->line, c->file, "member name expected");
+      }
+      const char *member = c->tokens[c->at].text;
+      c->at++;
+      if (e->type->kind != C_RECORD) {
+        c99_error(c, e->line, e->file, "request for member %s in non-struct", member);
+      }
+      CMember *m = NULL;
+      for (CMember *scan = e->type->record->members; scan; scan = scan->next) {
+        if (!strcmp(scan->name, member)) {
+          m = scan;
+          break;
+        }
+      }
+      if (!m) {
+        c99_error(c, c->line, c->file, "no member named %s", member);
+      }
+      CExpr *access = new_expr(c, CX_MEMBER);
+      access->a = e;
+      access->text = member;
+      access->b = (CExpr *)m;
+      access->type = m->type;
+      e = access;
+      continue;
+    }
+    if (k == C_TOK_ARROW) {
+      c->at++;
+      if (kind(c) != C_TOK_NAME) {
+        c99_error(c, c->line, c->file, "member name expected");
+      }
+      const char *member = c->tokens[c->at].text;
+      c->at++;
+      CType *pointed = decay(c, e);
+      if (pointed->kind != C_POINTER || pointed->base->kind != C_RECORD) {
+        c99_error(c, e->line, e->file, "-> requires a pointer to struct");
+      }
+      CMember *m = NULL;
+      for (CMember *scan = pointed->base->record->members; scan; scan = scan->next) {
+        if (!strcmp(scan->name, member)) {
+          m = scan;
+          break;
+        }
+      }
+      if (!m) {
+        c99_error(c, c->line, c->file, "no member named %s", member);
+      }
+      CExpr *access = new_expr(c, CX_MEMBER);
+      access->op = 1;
+      access->a = e;
+      access->text = member;
+      access->b = (CExpr *)m;
+      access->type = m->type;
+      e = access;
+      continue;
+    }
+    if (k == C_TOK_INCREMENT || k == C_TOK_DECREMENT) {
+      if (!c99_is_arithmetic(e->type) && e->type->kind != C_POINTER) {
+        c99_error(c, e->line, e->file, "++/-- requires a scalar");
+      }
+      c->at++;
+      CExpr *post = new_expr(c, CX_POSTFIX);
+      post->op = k;
+      post->a = e;
+      post->type = e->type;
+      e = post;
+      continue;
+    }
+    break;
+  }
+  return e;
+}
+
+static int starts_type(C99 *c) {
+  return is_type_kind(c);
+}
+
+static CExpr *unary_expression(C99 *c) {
+  int k = kind(c);
+  if (k == C_TOK_INCREMENT || k == C_TOK_DECREMENT) {
+    c->at++;
+    CExpr *operand = unary_expression(c);
+    if (!c99_is_arithmetic(operand->type) && operand->type->kind != C_POINTER) {
+      c99_error(c, operand->line, operand->file, "++/-- requires a scalar");
+    }
+    if (c99_width(c99_promote(c, operand->type)) > 4) {
+      c99_error(c, operand->line, operand->file,
+                "64-bit ++/-- is not lowered yet (documented limitation)");
+    }
+    CExpr *e = new_expr(c, CX_UNARY);
+    e->op = k;
+    e->a = operand;
+    e->type = operand->type;
+    return e;
+  }
+  if (k == '&') {
+    c->at++;
+    CExpr *operand = cast_expression(c);
+    if (operand->type->kind == C_FUNCTION) {
+      /* Function address decays to the function pointer. */
+      return operand;
+    }
+    CExpr *e = new_expr(c, CX_UNARY);
+    e->op = '&';
+    e->a = operand;
+    e->type = pointer_to(c, operand->type);
+    if (operand->kind == CX_NAME) {
+      /* Mark address-taken so lowering allocates addressable storage. */
+      CVar *v = (CVar *)operand->cast;
+      v->address_taken = 1;
+    }
+    return e;
+  }
+  if (k == '*') {
+    c->at++;
+    CExpr *operand = cast_expression(c);
+    CType *pointed = decay(c, operand);
+    if (pointed->kind != C_POINTER) {
+      c99_error(c, operand->line, operand->file, "cannot dereference non-pointer");
+    }
+    if (pointed->base->kind == C_FUNCTION) {
+      return operand;
+    }
+    CExpr *e = new_expr(c, CX_UNARY);
+    e->op = '*';
+    e->a = operand;
+    e->type = pointed->base;
+    return e;
+  }
+  if (k == '+' || k == '-' || k == '~' || k == '!') {
+    c->at++;
+    CExpr *operand = cast_expression(c);
+    if (k != '!' && !c99_is_arithmetic(operand->type)) {
+      c99_error(c, operand->line, operand->file,
+                "operator requires arithmetic operand");
+    }
+    if (k == '~' && !c99_is_integer(operand->type)) {
+      c99_error(c, operand->line, operand->file, "~ requires an integer");
+    }
+    CExpr *e = new_expr(c, CX_UNARY);
+    e->op = k;
+    e->a = operand;
+    if (k == '!') {
+      e->type = c99_int_type(C_INT);
+    } else {
+      e->type = c99_promote(c, operand->type);
+      if (c99_width(e->type) > 4) {
+        c99_error(c, operand->line, operand->file,
+                  "64-bit unary arithmetic is not lowered yet (documented limitation)");
+      }
+      e->a = cast_expr(c, operand, e->type);
+    }
+    return e;
+  }
+  if (k == C_KW_SIZEOF) {
+    c->at++;
+    CExpr *e = new_expr(c, CX_INT);
+    e->type = c99_int_type(C_ULONG);
+    if (kind(c) == '(' && starts_type(c)) {
+      c->at++;
+      CType *base = parse_type_name(c);
+      if (!base) {
+        c99_error(c, c->line, c->file, "type name expected");
+      }
+      const char *unused = NULL;
+      CType *abstract = NULL;
+      declarator(c, base, &unused, &abstract);
+      expect(c, ')', "')'");
+      e->integer = (unsigned long long)c99_sizeof(c, abstract);
+    } else {
+      CExpr *operand = unary_expression(c);
+      e->integer = (unsigned long long)c99_sizeof(c, operand->type);
+    }
+    return e;
+  }
+  if (k == C_TOK_NAME && !strcmp(c->tokens[c->at].text, "__c_offsetof")) {
+    c->at++;
+    expect(c, '(', "'('");
+    CType *base = parse_type_name(c);
+    const char *unused = NULL;
+    CType *record = NULL;
+    declarator(c, base, &unused, &record);
+    expect(c, ',', "','");
+    if (kind(c) != C_TOK_NAME) {
+      c99_error(c, c->line, c->file, "offsetof needs a member name");
+    }
+    const char *member = c->tokens[c->at].text;
+    c->at++;
+    expect(c, ')', "')'");
+    if (record->kind != C_RECORD) {
+      c99_error(c, c->line, c->file, "offsetof requires a struct type");
+    }
+    for (CMember *m = record->record->members; m; m = m->next) {
+      if (!strcmp(m->name, member)) {
+        CExpr *e = new_expr(c, CX_INT);
+        e->integer = (unsigned long long)m->offset;
+        e->type = c99_int_type(C_ULONG);
+        return e;
+      }
+    }
+    c99_error(c, c->line, c->file, "no member named %s", member);
+  }
+  return postfix_expression(c);
+}
+
+static CExpr *cast_expression(C99 *c) {
+  /* A type name can follow the opening parenthesis directly (a plain
+   * cast) or arrive after one grouping level, as in ((T){...}). */
+  int type_ahead = starts_type(c);
+  if (!type_ahead && kind(c) == '(' && c->at + 1 < c->count) {
+    c->at++;
+    type_ahead = starts_type(c);
+    c->at--;
+  }
+  if (kind(c) == '(' && type_ahead) {
+    size_t saved = c->at;
+    size_t saved_line = c->line;
+    const char *saved_file = c->file;
+    c->at++;
+    CType *base = parse_type_name(c);
+    const char *unused = NULL;
+    CType *target = NULL;
+    declarator(c, base, &unused, &target);
+    if (kind(c) == ')' && target) {
+      c->at++;
+      if (kind(c) == '{') {
+        /* Compound literal: an unnamed object; lowering allocates storage. */
+        CExpr *e = new_expr(c, CX_COMPOUND);
+        e->cast = target;
+        e->type = target;
+        e->b = initializer(c);
+        return e;
+      }
+      CExpr *operand = cast_expression(c);
+      CExpr *e = new_expr(c, CX_CAST);
+      e->cast = target;
+      e->type = target;
+      CType *source = operand->type;
+      if (c99_is_arithmetic(target) && c99_is_arithmetic(source)) {
+        if ((target->kind == C_LONG || target->kind == C_ULONG ||
+             target->kind == C_LLONG || target->kind == C_ULLONG ||
+             source->kind == C_LONG || source->kind == C_ULONG ||
+             source->kind == C_LLONG || source->kind == C_ULLONG)) {
+          c99_error(c, e->line, e->file,
+                    "64-bit conversions are not lowered yet (documented limitation)");
+        }
+        e->a = operand;
+        return e;
+      }
+      if (target->kind == C_POINTER &&
+          (source->kind == C_POINTER || source->kind == C_ARRAY)) {
+        e->a = operand;
+        return e;
+      }
+      if (target->kind == C_POINTER && operand->kind == CX_INT &&
+          operand->integer == 0) {
+        /* Null pointer constant: lowering emits the canonical {0, 0}. */
+        e->a = operand;
+        return e;
+      }
+      if (target->kind == C_BOOL && c99_is_scalar(source)) {
+        e->a = operand;
+        return e;
+      }
+      if (target->kind == C_VOID) {
+        e->a = operand;
+        return e;
+      }
+      if (target->kind == C_POINTER && source->kind == C_FUNCTION) {
+        e->a = operand;
+        return e;
+      }
+      if (target->kind == C_FUNCTION || source->kind == C_FUNCTION) {
+        c99_error(
+            c, e->line, e->file,
+            "cannot cast between function and data pointers (documented limitation)");
+      }
+      c99_error(c, e->line, e->file,
+                "unsupported cast: pointer-integer conversions are not part of the "
+                "portable ABI yet (documented limitation)");
+    }
+    c->at = saved;
+    c->line = saved_line;
+    c->file = saved_file;
+  }
+  return unary_expression(c);
+}
+
+static const struct {
+  int kind;
+  int precedence;
+} binary_operators[] = {{'*', 10},
+                        {'/', 10},
+                        {'%', 10},
+                        {'+', 9},
+                        {'-', 9},
+                        {C_TOK_SHIFT_LEFT, 8},
+                        {C_TOK_SHIFT_RIGHT, 8},
+                        {'<', 7},
+                        {'>', 7},
+                        {C_TOK_LESS_EQUAL, 7},
+                        {C_TOK_GREATER_EQUAL, 7},
+                        {C_TOK_EQUAL, 6},
+                        {C_TOK_NOT_EQUAL, 6},
+                        {'&', 5},
+                        {'^', 4},
+                        {'|', 3},
+                        {C_TOK_LOGICAL_AND, 2},
+                        {C_TOK_LOGICAL_OR, 1}};
+
+static int binary_precedence(int k) {
+  for (size_t i = 0; i < sizeof binary_operators / sizeof *binary_operators; i++) {
+    if (binary_operators[i].kind == k) {
+      return binary_operators[i].precedence;
+    }
+  }
+  return 0;
+}
+
+static CExpr *binary_expression(C99 *c, int min_precedence) {
+  CExpr *left = cast_expression(c);
+  for (;;) {
+    int k = kind(c);
+    int precedence = binary_precedence(k);
+    if (!precedence || precedence < min_precedence) {
+      return left;
+    }
+    c->at++;
+    if (k == C_TOK_LOGICAL_AND || k == C_TOK_LOGICAL_OR) {
+      CType *left_type = decay(c, left);
+      if (!c99_is_scalar(left_type)) {
+        c99_error(c, left->line, left->file, "logical operator requires scalars");
+      }
+      CExpr *right = binary_expression(c, precedence + 1);
+      CType *right_type = decay(c, right);
+      if (!c99_is_scalar(right_type)) {
+        c99_error(c, right->line, right->file, "logical operator requires scalars");
+      }
+      CExpr *e = new_expr(c, CX_LOGICAL);
+      e->op = k;
+      e->a = left;
+      e->b = right;
+      e->type = c99_int_type(C_INT);
+      left = e;
+      continue;
+    }
+    CExpr *right = binary_expression(c, precedence + 1);
+    CType *lt = decay(c, left), *rt = decay(c, right);
+    CType *result = NULL;
+    int compare = k == '<' || k == '>' || k == C_TOK_LESS_EQUAL ||
+                  k == C_TOK_GREATER_EQUAL || k == C_TOK_EQUAL || k == C_TOK_NOT_EQUAL;
+    if (k == C_TOK_SHIFT_LEFT || k == C_TOK_SHIFT_RIGHT) {
+      if (!c99_is_integer(lt) || !c99_is_integer(rt)) {
+        c99_error(c, left->line, left->file, "shift requires integers");
+      }
+      CType *promoted = c99_promote(c, lt);
+      if (c99_width(promoted) > 4) {
+        c99_error(c, left->line, left->file,
+                  "64-bit shifts are not lowered yet (documented limitation)");
+      }
+      left = cast_expr(c, left, promoted);
+      right = cast_expr(c, right, c99_promote(c, rt));
+      result = promoted;
+    } else if (compare) {
+      if (c99_is_arithmetic(lt) && c99_is_arithmetic(rt)) {
+        CType *usual = c99_usual(c, lt, rt);
+        if (c99_width(usual) > 4) {
+          c99_error(c, left->line, left->file,
+                    "64-bit comparisons are not lowered yet (documented limitation)");
+        }
+        left = cast_expr(c, left, usual);
+        right = cast_expr(c, right, usual);
+      } else if (lt->kind == C_POINTER && rt->kind == C_POINTER) {
+        /* Pointer comparison including null literals. */
+      } else if (lt->kind == C_POINTER && c99_is_integer(rt) && right->kind == CX_INT &&
+                 right->integer == 0) {
+        right = cast_expr(c, right, lt);
+      } else if (rt->kind == C_POINTER && c99_is_integer(lt) && left->kind == CX_INT &&
+                 left->integer == 0) {
+        left = cast_expr(c, left, rt);
+      } else if (lt->kind == C_POINTER && c99_is_integer(rt)) {
+        c99_error(c, left->line, left->file,
+                  "pointer-integer comparison is not part of the portable ABI yet "
+                  "(documented limitation)");
+      } else if (rt->kind == C_POINTER && c99_is_integer(lt)) {
+        c99_error(c, left->line, left->file,
+                  "pointer-integer comparison is not part of the portable ABI yet "
+                  "(documented limitation)");
+      } else {
+        c99_error(c, left->line, left->file, "invalid comparison operands");
+      }
+      result = c99_int_type(C_INT);
+    } else {
+      int additive = k == '+' || k == '-';
+      if (c99_is_arithmetic(lt) && c99_is_arithmetic(rt)) {
+        CType *usual = c99_usual(c, lt, rt);
+        if (c99_width(usual) > 4) {
+          c99_error(c, left->line, left->file,
+                    "64-bit arithmetic is not lowered yet (documented limitation)");
+        }
+        left = cast_expr(c, left, usual);
+        right = cast_expr(c, right, usual);
+        result = usual;
+      } else if (additive && lt->kind == C_POINTER && c99_is_integer(rt)) {
+        if (c99_width(c99_promote(c, rt)) > 4) {
+          c99_error(
+              c, left->line, left->file,
+              "64-bit index arithmetic is not lowered yet (documented limitation)");
+        }
+        right = cast_expr(c, right, c99_promote(c, rt));
+        result = lt;
+      } else if (additive && rt->kind == C_POINTER && c99_is_integer(lt)) {
+        if (c99_width(c99_promote(c, lt)) > 4) {
+          c99_error(
+              c, left->line, left->file,
+              "64-bit index arithmetic is not lowered yet (documented limitation)");
+        }
+        left = cast_expr(c, left, c99_promote(c, lt));
+        result = rt;
+      } else if (k == '-' && lt->kind == C_POINTER && rt->kind == C_POINTER) {
+        c99_error(c, left->line, left->file,
+                  "pointer difference is not lowered yet (documented limitation)");
+      } else {
+        c99_error(c, left->line, left->file, "invalid operands to binary operator");
+      }
+    }
+    CExpr *e = new_expr(c, CX_BINARY);
+    e->op = k;
+    e->a = left;
+    e->b = right;
+    e->type = result;
+    left = e;
+  }
+}
+
+static CExpr *conditional_expression(C99 *c) {
+  CExpr *cond = binary_expression(c, 0);
+  if (kind(c) != '?') {
+    return cond;
+  }
+  c->at++;
+  CExpr *then_branch = expression(c);
+  expect(c, ':', "':'");
+  CExpr *else_branch = conditional_expression(c);
+  CType *cond_type = decay(c, cond);
+  if (!c99_is_scalar(cond_type)) {
+    c99_error(c, cond->line, cond->file, "?: requires a scalar condition");
+  }
+  CType *left = decay(c, then_branch), *right = decay(c, else_branch);
+  CType *result = NULL;
+  if (c99_is_arithmetic(left) && c99_is_arithmetic(right)) {
+    result = c99_usual(c, left, right);
+    then_branch = cast_expr(c, then_branch, result);
+    else_branch = cast_expr(c, else_branch, result);
+  } else if (left->kind == C_POINTER && right->kind == C_POINTER) {
+    result = left;
+  } else if (left->kind == C_POINTER && right->kind == C_ARRAY) {
+    result = left;
+  } else if (left->kind == C_ARRAY && right->kind == C_POINTER) {
+    result = right;
+  } else if (left->kind == C_RECORD && right->kind == C_RECORD &&
+             left->record == right->record) {
+    result = left;
+  } else if (left->kind == C_VOID && right->kind == C_VOID) {
+    result = c99_int_type(C_VOID);
+  } else {
+    c99_error(c, then_branch->line, then_branch->file, "incompatible ?: branches");
+  }
+  CExpr *e = new_expr(c, CX_CONDITIONAL);
+  e->a = cond;
+  e->b = then_branch;
+  e->c = else_branch;
+  e->type = result;
+  return e;
+}
+
+static CExpr *assignment_expression(C99 *c) {
+  CExpr *left = conditional_expression(c);
+  int k = kind(c);
+  int compound = 0;
+  int op = 0;
+  switch (k) {
+  case '=':
+    break;
+  case C_TOK_PLUS_ASSIGN:
+    op = '+';
+    compound = 1;
+    break;
+  case C_TOK_MINUS_ASSIGN:
+    op = '-';
+    compound = 1;
+    break;
+  case C_TOK_STAR_ASSIGN:
+    op = '*';
+    compound = 1;
+    break;
+  case C_TOK_SLASH_ASSIGN:
+    op = '/';
+    compound = 1;
+    break;
+  case C_TOK_PERCENT_ASSIGN:
+    op = '%';
+    compound = 1;
+    break;
+  case C_TOK_AND_ASSIGN:
+    op = '&';
+    compound = 1;
+    break;
+  case C_TOK_OR_ASSIGN:
+    op = '|';
+    compound = 1;
+    break;
+  case C_TOK_XOR_ASSIGN:
+    op = '^';
+    compound = 1;
+    break;
+  case C_TOK_SHIFT_LEFT_ASSIGN:
+    op = C_TOK_SHIFT_LEFT;
+    compound = 1;
+    break;
+  case C_TOK_SHIFT_RIGHT_ASSIGN:
+    op = C_TOK_SHIFT_RIGHT;
+    compound = 1;
+    break;
+  default:
+    return left;
+  }
+  c->at++;
+  CExpr *right = assignment_expression(c);
+  CType *target = left->type;
+  int is_lvalue = left->kind == CX_NAME || left->kind == CX_INDEX ||
+                  left->kind == CX_MEMBER ||
+                  (left->kind == CX_UNARY && left->op == '*');
+  if (!is_lvalue) {
+    c99_error(c, left->line, left->file, "expression is not assignable");
+  }
+  if (target->kind == C_ARRAY) {
+    c99_error(c, left->line, left->file, "cannot assign to an array");
+  }
+  if (!compound) {
+    CType *source = decay(c, right);
+    if (c99_is_arithmetic(target) && c99_is_arithmetic(source)) {
+      if (c99_width(target) > 4) {
+        c99_error(c, left->line, left->file,
+                  "64-bit assignment is not lowered yet (documented limitation)");
+      }
+      right = cast_expr(c, right, target);
+    } else if (target->kind == C_POINTER && source->kind == C_POINTER) {
+      /* pointer assignment */
+    } else if (target->kind == C_POINTER && source->kind == C_ARRAY) {
+      /* decayed already */
+    } else if (target->kind == C_POINTER && right->kind == CX_INT &&
+               right->integer == 0) {
+      /* Null pointer constant assignment. */
+      right = cast_expr(c, right, target);
+    } else if (target->kind == C_BOOL && c99_is_scalar(source)) {
+      right = cast_expr(c, right, target);
+    } else {
+      c99_error(c, left->line, left->file, "incompatible assignment types");
+    }
+  } else {
+    CType *lt = target;
+    CType *rt = right->type;
+    if (op == C_TOK_SHIFT_LEFT || op == C_TOK_SHIFT_RIGHT) {
+      if (!c99_is_integer(lt) || !c99_is_integer(rt)) {
+        c99_error(c, left->line, left->file, "shift requires integers");
+      }
+      if (c99_width(c99_promote(c, lt)) > 4) {
+        c99_error(c, left->line, left->file,
+                  "64-bit shifts are not lowered yet (documented limitation)");
+      }
+      right = cast_expr(c, right, c99_promote(c, rt));
+    } else if (c99_is_arithmetic(lt) && c99_is_arithmetic(rt)) {
+      CType *usual = c99_usual(c, lt, rt);
+      if (c99_width(usual) > 4) {
+        c99_error(c, left->line, left->file,
+                  "64-bit arithmetic is not lowered yet (documented limitation)");
+      }
+      right = cast_expr(c, right, usual);
+      right = cast_expr(c, right, target);
+    } else if ((op == '+' || op == '-') && lt->kind == C_POINTER &&
+               c99_is_integer(rt)) {
+      right = cast_expr(c, right, c99_promote(c, rt));
+    } else {
+      c99_error(c, left->line, left->file, "invalid compound assignment operands");
+    }
+  }
+  CExpr *e = new_expr(c, CX_ASSIGN);
+  e->op = compound ? op : '=';
+  e->a = left;
+  e->b = right;
+  e->type = target;
+  return e;
+}
+
+static CExpr *expression(C99 *c) {
+  CExpr *e = assignment_expression(c);
+  while (kind(c) == ',') {
+    c->at++;
+    CExpr *right = assignment_expression(c);
+    CExpr *comma = new_expr(c, CX_COMMA);
+    comma->a = e;
+    comma->b = right;
+    comma->type = right->type;
+    e = comma;
+  }
+  return e;
+}
+
+static CExpr *constant_expression(C99 *c) {
+  return conditional_expression(c);
+}
+
+/* Initializers: expressions or brace lists with designators. */
+static CExpr *initializer(C99 *c) {
+  if (accept(c, '{')) {
+    CExpr *list = new_expr(c, CX_INITIALIZER);
+    list->type = NULL;
+    CExpr **tail = &list->args;
+    if (!accept(c, '}')) {
+      for (;;) {
+        CExpr *item = NULL;
+        if (kind(c) == '.' || kind(c) == '[') {
+          CExpr *designated = new_expr(c, CX_DESIGNATED);
+          if (accept(c, '.')) {
+            if (kind(c) != C_TOK_NAME) {
+              c99_error(c, c->line, c->file, "designator member expected");
+            }
+            designated->text = c->tokens[c->at].text;
+            c->at++;
+          } else {
+            c->at++;
+            designated->a = (CExpr *)(size_t)1; /* array designator marker */
+            designated->b = (CExpr *)(size_t)const_int(c, constant_expression(c));
+            expect(c, ']', "']'");
+          }
+          expect(c, '=', "'='");
+          designated->c = initializer(c);
+          item = designated;
+        } else {
+          item = initializer(c);
+        }
+        *tail = item;
+        tail = &item->next;
+        if (accept(c, ',')) {
+          if (accept(c, '}')) {
+            break;
+          }
+          continue;
+        }
+        expect(c, '}', "'}' or ','");
+        break;
+      }
+    }
+    return list;
+  }
+  return assignment_expression(c);
+}
+
+/* Counts the top-level items of a brace initializer list; 0 otherwise. */
+static size_t initializer_count(CExpr *init) {
+  if (!init || init->kind != CX_INITIALIZER) {
+    return 0;
+  }
+  size_t count = 0;
+  for (CExpr *item = init->args; item; item = item->next) {
+    count++;
+  }
+  return count;
+}
+
+/* Statements */
+
+static CStmt *compound_statement(C99 *c);
+
+static CStmt *statement(C99 *c) {
+  int k = kind(c);
+  if (k == '{') {
+    return compound_statement(c);
+  }
+  if (k == C_KW_IF) {
+    c->at++;
+    expect(c, '(', "'('");
+    CStmt *s = new_stmt(c, CS_IF);
+    s->expr = expression(c);
+    decay(c, s->expr);
+    if (!c99_is_scalar(s->expr->type)) {
+      c99_error(c, s->expr->line, s->file, "if requires a scalar condition");
+    }
+    expect(c, ')', "')'");
+    s->body = statement(c);
+    if (accept(c, C_KW_ELSE)) {
+      s->else_body = statement(c);
+    }
+    return s;
+  }
+  if (k == C_KW_WHILE) {
+    c->at++;
+    expect(c, '(', "'('");
+    CStmt *s = new_stmt(c, CS_WHILE);
+    s->expr = expression(c);
+    decay(c, s->expr);
+    if (!c99_is_scalar(s->expr->type)) {
+      c99_error(c, s->expr->line, s->file, "while requires a scalar condition");
+    }
+    expect(c, ')', "')'");
+    s->body = statement(c);
+    return s;
+  }
+  if (k == C_KW_DO) {
+    c->at++;
+    CStmt *s = new_stmt(c, CS_DO);
+    s->body = statement(c);
+    expect(c, C_KW_WHILE, "while");
+    expect(c, '(', "'('");
+    s->expr = expression(c);
+    decay(c, s->expr);
+    if (!c99_is_scalar(s->expr->type)) {
+      c99_error(c, s->expr->line, s->file, "do/while requires a scalar condition");
+    }
+    expect(c, ')', "')'");
+    expect(c, ';', "';'");
+    return s;
+  }
+  if (k == C_KW_FOR) {
+    c->at++;
+    expect(c, '(', "'('");
+    CStmt *s = new_stmt(c, CS_FOR);
+    push_scope(c);
+    if (kind(c) != ';') {
+      CStmt *init;
+      if (is_type_kind(c)) {
+        init = new_stmt(c, CS_DECL);
+        declaration(c, init);
+      } else {
+        init = new_stmt(c, CS_EXPR);
+        init->expr = expression(c);
+        expect(c, ';', "';'");
+      }
+      s->list = init;
+    } else {
+      c->at++;
+    }
+    if (kind(c) != ';') {
+      s->expr = expression(c);
+      decay(c, s->expr);
+      if (s->expr && !c99_is_scalar(s->expr->type)) {
+        c99_error(c, s->expr->line, s->file, "for requires a scalar condition");
+      }
+    }
+    expect(c, ';', "';'");
+    if (kind(c) != ')') {
+      s->else_body = new_stmt(c, CS_EXPR);
+      s->else_body->expr = expression(c);
+    }
+    expect(c, ')', "')'");
+    s->body = statement(c);
+    pop_scope(c);
+    return s;
+  }
+  if (k == C_KW_SWITCH) {
+    c->at++;
+    expect(c, '(', "'('");
+    CStmt *s = new_stmt(c, CS_SWITCH);
+    s->expr = expression(c);
+    if (!c99_is_integer(c99_promote(c, s->expr->type)) ||
+        c99_width(c99_promote(c, s->expr->type)) > 4) {
+      c99_error(c, s->expr->line, s->file,
+                "switch requires an integer no wider than 32 bits");
+    }
+    expect(c, ')', "')'");
+    s->body = statement(c);
+    return s;
+  }
+  if (k == C_KW_CASE) {
+    c->at++;
+    CStmt *s = new_stmt(c, CS_CASE);
+    CExpr *value = constant_expression(c);
+    s->case_value = const_int(c, value);
+    expect(c, ':', "':'");
+    return s;
+  }
+  if (k == C_KW_DEFAULT) {
+    c->at++;
+    expect(c, ':', "':'");
+    return new_stmt(c, CS_DEFAULT);
+  }
+  if (k == C_KW_BREAK) {
+    c->at++;
+    expect(c, ';', "';'");
+    return new_stmt(c, CS_BREAK);
+  }
+  if (k == C_KW_CONTINUE) {
+    c->at++;
+    expect(c, ';', "';'");
+    return new_stmt(c, CS_CONTINUE);
+  }
+  if (k == C_KW_RETURN) {
+    c->at++;
+    CStmt *s = new_stmt(c, CS_RETURN);
+    if (kind(c) != ';') {
+      s->expr = expression(c);
+    }
+    expect(c, ';', "';'");
+    return s;
+  }
+  if (k == C_KW_GOTO) {
+    c->at++;
+    if (kind(c) != C_TOK_NAME) {
+      c99_error(c, c->line, c->file, "label name expected");
+    }
+    CStmt *s = new_stmt(c, CS_GOTO);
+    s->text = c->tokens[c->at].text;
+    c->at++;
+    expect(c, ';', "';'");
+    return s;
+  }
+  if (k == C_TOK_NAME && next_kind(c) == ':') {
+    CStmt *s = new_stmt(c, CS_LABEL);
+    s->text = c->tokens[c->at].text;
+    c->at += 2;
+    return s;
+  }
+  if (k == ';') {
+    c->at++;
+    return new_stmt(c, CS_EMPTY);
+  }
+  CStmt *s = new_stmt(c, CS_EXPR);
+  s->expr = expression(c);
+  expect(c, ';', "';'");
+  return s;
+}
+
+static CStmt *compound_statement(C99 *c) {
+  expect(c, '{', "'{'");
+  CStmt *block = new_stmt(c, CS_BLOCK);
+  CStmt **tail = &block->list;
+  push_scope(c);
+  while (kind(c) != '}' && kind(c) != C_TOK_END) {
+    if (is_type_kind(c)) {
+      /* Type keyword, storage class or typedef name: a declaration. */
+      CStmt *decl = new_stmt(c, CS_DECL);
+      declaration(c, decl);
+      if (decl->list) {
+        *tail = decl;
+        tail = &decl->next;
+      }
+      continue;
+    }
+    *tail = statement(c);
+    tail = &(*tail)->next;
+  }
+  pop_scope(c);
+  expect(c, '}', "'}'");
+  return block;
+}
+
+/* Declarations. Appends CVar nodes to the block statement list. */
+static void declaration(C99 *c, CStmt *block) {
+  size_t line = c->line;
+  const char *file = c->file;
+  CType *base = parse_type_name(c);
+  if (!base) {
+    c99_error(c, line, file, "type name expected in declaration");
+  }
+  /* parse_type_name consumed the storage class and recorded it. */
+  int storage = c->storage_hint;
+  c->storage_hint = 0;
+  if (accept(c, ';')) {
+    return; /* bare struct/enum definition */
+  }
+  for (;;) {
+    const char *name = NULL;
+    CType *type = NULL;
+    declarator(c, base, &name, &type);
+    if (!type) {
+      c99_error(c, line, file, "declarator expected");
+    }
+    if (!name) {
+      c99_error(c, line, file, "declaration name expected");
+    }
+    if (c99_is_integer(type) && c99_width(type) == 8 && storage != 3) {
+      c99_error(c, line, file,
+                "64-bit objects are not lowered yet (documented limitation); use "
+                "int32_t/uint32_t");
+    }
+    CVar *var = declare(c, name, type, storage);
+    var->is_global = c->scope->parent == NULL;
+    if (accept(c, '=')) {
+      var->init = initializer(c);
+      if (type->kind == C_ARRAY && type->count == 0) {
+        /* Incomplete array declarator: the element count comes from the
+         * brace list, or from a char-array string literal plus terminator. */
+        if (var->init->kind == CX_INITIALIZER) {
+          type->count = initializer_count(var->init);
+        } else if (var->init->kind == CX_STRING && c99_width(type->base) == 1) {
+          type->count = var->init->length + 1;
+        }
+        if (!type->count) {
+          c99_error(c, line, file,
+                    "array size cannot be determined from the initializer");
+        }
+      }
+      if (var->init->kind == CX_INITIALIZER && c99_is_scalar(type)) {
+        c99_error(c, line, file, "scalar initialized with a brace list");
+      }
+      if (var->init->kind != CX_INITIALIZER && type->kind != C_ARRAY &&
+          type->kind != C_RECORD) {
+        if (c99_is_arithmetic(type) && c99_is_arithmetic(var->init->type)) {
+          var->init = cast_expr(c, var->init, type);
+        } else if (type->kind == C_BOOL && c99_is_scalar(var->init->type)) {
+          var->init = cast_expr(c, var->init, type);
+        } else if (type->kind == C_POINTER && (var->init->type->kind == C_POINTER ||
+                                               var->init->type->kind == C_ARRAY)) {
+          /* pointer initializer */
+        } else if (type->kind == C_POINTER && var->init->kind == CX_INT &&
+                   var->init->integer == 0) {
+          var->init->type = type;
+        } else if (type->kind == C_RECORD || type->kind == C_ARRAY) {
+          /* aggregate copy */
+        } else {
+          c99_error(c, line, file, "incompatible initializer");
+        }
+      }
+    }
+    if (storage == 3) {
+      /* typedef: no initializer allowed, no runtime object */
+      var->storage = 3;
+    }
+    CStmt *entry = new_stmt(c, CS_DECL);
+    entry->expr = (CExpr *)var;
+    entry->list = block->list;
+    if (!block->list) {
+      block->list = entry;
+    } else {
+      CStmt *last = block->list;
+      while (last->next) {
+        last = last->next;
+      }
+      last->next = entry;
+    }
+    if (accept(c, ',')) {
+      continue;
+    }
+    expect(c, ';', "';'");
+    break;
+  }
+}
+
+/* Translation unit */
+
+static void external_declaration(C99 *c) {
+  size_t line = c->line;
+  const char *file = c->file;
+  CScope *file_scope = c->scope;
+  CType *base = parse_type_name(c);
+  if (!base) {
+    c99_error(c, line, file, "type name expected at file scope");
+  }
+  int storage = c->storage_hint;
+  c->storage_hint = 0;
+  if (accept(c, ';')) {
+    return; /* bare struct/union/enum definition */
+  }
+  const char *name = NULL;
+  CType *type = NULL;
+  declarator(c, base, &name, &type);
+  if (!name) {
+    c99_error(c, line, file, "declaration name expected");
+  }
+  if (type->kind == C_FUNCTION) {
+    /* Function declaration or definition. */
+    CVar *existing = lookup(c, name);
+    if (existing && existing->storage == 3) {
+      c99_error(c, line, file, "function redeclared as typedef");
+    }
+    CVar *var = existing;
+    if (!var) {
+      var = declare_in(c, file_scope, name, type, storage == 1 ? 1 : 2);
+      var->is_global = 1;
+    } else if (type->base->kind != existing->type->base->kind) {
+      c99_error(c, line, file, "conflicting return type for %s", name);
+    }
+    if (kind(c) == '{') {
+      if (var->defined) {
+        c99_error(c, line, file, "redefinition of %s", name);
+      }
+      var->defined = 1;
+      var->storage = storage == 1 ? 1 : 2;
+      CFn *fn = node_memory(c, sizeof *fn);
+      *fn = (CFn){.name = name,
+                  .type = type,
+                  .line = line,
+                  .file = file,
+                  .slot = -1,
+                  .defined = 1,
+                  .is_static = storage == 1,
+                  .next = c->functions};
+      c->functions = fn;
+      var->function = fn;
+      /* Check the return conversion for 64-bit now. */
+      if (type->base->kind == C_LONG || type->base->kind == C_ULLONG ||
+          type->base->kind == C_ULONG || type->base->kind == C_LLONG) {
+        c99_error(c, line, file,
+                  "64-bit returns are not lowered yet (documented limitation)");
+      }
+      fn->body = compound_statement(c);
+      /* The parameter scope is still current and the body is fully parsed:
+       * rebuild its variables into declaration order for the lowering. */
+      if (c->scope != file_scope) {
+        /* Rebuild the kept parameter scope into declaration order. */
+        CVar *reversed = NULL;
+        for (CVar *v = c->scope->vars; v;) {
+          CVar *next = v->next;
+          if (v->storage == 0) {
+            v->next = reversed;
+            reversed = v;
+          }
+          v = next;
+        }
+        fn->params = reversed;
+        pop_scope(c); /* close the parameter scope kept for the body */
+      }
+    } else {
+      expect(c, ';', "';' or function body");
+    }
+    return;
+  }
+  if (c99_is_integer(type) && c99_width(type) == 8 && storage != 3) {
+    c99_error(c, line, file,
+              "64-bit objects are not lowered yet (documented limitation); use "
+              "int32_t/uint32_t");
+  }
+  if (storage == 3) {
+    CVar *var = declare(c, name, type, 3);
+    (void)var;
+    expect(c, ';', "';'");
+    return;
+  }
+  CVar *existing = lookup(c, name);
+  CVar *var = existing;
+  if (!var) {
+    var = declare(c, name, type, storage == 1 ? 1 : 2);
+    var->is_global = 1;
+  }
+  if (accept(c, '=')) {
+    if (var->defined) {
+      c99_error(c, line, file, "redefinition of %s", name);
+    }
+    var->defined = 1;
+    var->init = initializer(c);
+  }
+  expect(c, ';', "';'");
+}
+
+/* The compiler calls this before lexing to reset per-module state. */
+void c99_frontend(C99 *c) {
+  c->scope = NULL;
+  c->file_scope = NULL;
+  c->functions = NULL;
+  c->globals = NULL;
+  c->at = 0;
+  c->count = 0;
+  c->capacity_tokens = 0;
+  c->tokens = NULL;
+  c->storage_hint = 0;
+  c->typedef_names = 0;
+  c->typedef_table = NULL;
+  c->line = 1;
+  c->file = NULL;
+  c->return_slot = NULL;
+}
+
+/* The compiler calls this after c99_lex + c99_preprocess. */
+void c99_parse(C99 *c) {
+  push_scope(c);
+  c->file_scope = c->scope;
+  while (kind(c) != C_TOK_END) {
+    external_declaration(c);
+  }
+  pop_scope(c);
+}

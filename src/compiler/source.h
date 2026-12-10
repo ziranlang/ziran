@@ -182,6 +182,7 @@ struct SourceModule {
   char *path;
   int index, state;
   void *lua;
+  void *c99;
   SourceModule *next;
 };
 typedef struct SourceAsset SourceAsset;

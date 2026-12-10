@@ -2,11 +2,13 @@
 
 | Application | Scope | Entry |
 | --- | --- | --- |
+| [Auth](auth/README.md) | Two-factor codes (TOTP) with QR import, used inside Werkzeug | `auth/src/app.tsx` |
 | [Entity](entity/README.md) | Account identity, profiles and profile pictures | `entity/entity.tsx` |
 | [Habits](habits/README.md) | Habit tracking, schedules, entries and statistics | `habits/app.tsx` |
 | [Jungle](jungle/README.md) | Jungle Academy learning games for babies and toddlers, in 3D rooms | `jungle/app.tsx` |
 | [Lumi](lumi/README.md) | Guided onboarding and the shared guide application | `lumi/lumi.tsx` |
 | [Shovey](shovey/README.md) | Tile puzzle game with Classic, Island and a level editor | `shovey/main.lua` |
+| [Task Manager](taskmgr/README.md) | Live processes, CPU and memory graphs, run and end tasks, used inside Werkzeug | `taskmgr/src/app.tsx` |
 
 Each listed product has a separate Gitea repository and a
 pinned submodule in this directory. It owns its business rules, screens,

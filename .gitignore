@@ -27,6 +27,8 @@ __pycache__/
 !/apps/waozi/diary/
 
 !/apps/waozi/jungle/
+!/apps/waozi/auth/
+!/apps/waozi/taskmgr/
 
 !/apps/kryon/
 /apps/kryon/*

@@ -1,17 +1,17 @@
 import { parseJson } from "ziran";
-import { isObject } from "../../../modules/json/json";
+import { isObject } from "ziran/json/json";
 import {
   entityRecordEnvelope,
   entityRecordKey,
   entityRecordKeyId,
   entityRecordNonceText,
   entityRecordPlainMaximum
-} from "../../../modules/mesh/entity";
-import { openRecordV1 } from "../../../modules/mesh/record";
-import type { RemoteWrite } from "../../../modules/sync/inbox";
-import { byteLength, decodeUtf8 } from "../../../modules/text/utf8";
-import { dayOrdinal } from "../../../modules/time/calendar";
-import { parseRfc3339 } from "../../../modules/time/rfc3339";
+} from "ziran/mesh-module/entity";
+import { openRecordV1 } from "ziran/mesh-module/record";
+import type { RemoteWrite } from "ziran/sync/inbox";
+import { byteLength, decodeUtf8 } from "ziran/text/utf8";
+import { dayOrdinal } from "ziran/time/calendar";
+import { parseRfc3339 } from "ziran/time/rfc3339";
 import { resolvePhotoDownload } from "./attachments";
 import type { PhotoDownload, PhotoRecords } from "./attachments";
 

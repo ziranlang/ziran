@@ -7,9 +7,9 @@ import {
   cancelImage,
   finishImage,
   pollImage
-} from "../../../modules/graphics/image";
-import { cancel, pollBytes, readBytes, startBytes } from "../../../modules/http/text";
-import type { BoundSession } from "../../../modules/mesh/login";
+} from "ziran/graphics/image";
+import { cancel, pollBytes, readBytes, startBytes } from "ziran/http/text";
+import type { BoundSession } from "ziran/mesh-module/login";
 import type { PhotoDownload } from "./attachments";
 
 export type PhotoState = "fetching" | "decoding" | "ready" | "failed";

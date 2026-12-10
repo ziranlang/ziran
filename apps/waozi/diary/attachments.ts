@@ -1,7 +1,7 @@
-import { encodeHex, isHex } from "../../../modules/bytes/hex";
-import { entityChunkBytes, entityChunkKey } from "../../../modules/mesh/entity";
-import type { RemoteWrite } from "../../../modules/sync/inbox";
-import { decodeUtf8, encodeUtf8 } from "../../../modules/text/utf8";
+import { encodeHex, isHex } from "ziran/bytes/hex";
+import { entityChunkBytes, entityChunkKey } from "ziran/mesh-module/entity";
+import type { RemoteWrite } from "ziran/sync/inbox";
+import { decodeUtf8, encodeUtf8 } from "ziran/text/utf8";
 import { diaryChunkPrefix, diaryFilePrefix } from "./changes";
 import {
   DIARY_EMBED_NAME_MAX,

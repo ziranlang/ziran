@@ -18,10 +18,10 @@
 //   "text":"...","photos":[{"file":"...","name":"..."}]}. The text is the
 //   entry, in Markdown; "photos" lists the Diary files older versions show.
 
-import { digestSha256 } from "../../../modules/crypto/sha256";
-import { encodeHex } from "../../../modules/bytes/hex";
-import { lastDayOfMonth } from "../../../modules/time/calendar";
-import { decodeUtf8, encodeUtf8 } from "../../../modules/text/utf8";
+import { digestSha256 } from "ziran/crypto-module/sha256";
+import { encodeHex } from "ziran/bytes/hex";
+import { lastDayOfMonth } from "ziran/time/calendar";
+import { decodeUtf8, encodeUtf8 } from "ziran/text/utf8";
 import {
   DIARY_EMBED_NAME_MAX,
   DiaryEmbed,

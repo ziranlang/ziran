@@ -1,9 +1,5 @@
-import { markdownNext } from "../../../modules/text/markdown";
-import type {
-  MarkdownCursor,
-  MarkdownLine,
-  MarkdownSpan
-} from "../../../modules/text/markdown";
+import { markdownNext } from "ziran/text/markdown";
+import type { MarkdownCursor, MarkdownLine, MarkdownSpan } from "ziran/text/markdown";
 import { diaryPhotoReferences } from "./records";
 import type { DiaryPhotoReference } from "./records";
 

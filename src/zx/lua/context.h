@@ -4,4 +4,5 @@
 
 void zx_context_switch(void **save, void *load);
 void *zx_context_make(void *stack, size_t size, void (*entry)(void));
+void zx_context_free(void *context);
 #endif

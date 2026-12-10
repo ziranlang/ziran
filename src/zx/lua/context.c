@@ -1,6 +1,9 @@
 #include "context.h"
 
+#include "../runtime.h"
+
 #include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 
 /*
@@ -11,7 +14,65 @@
  * registers and returns into ENTRY, which must never return.
  */
 
-#if defined(__x86_64__)
+#if defined(__EMSCRIPTEN__)
+#include <emscripten/fiber.h>
+
+/* Each fiber preserves both its C stack and its Wasm call frames. The caller
+   context belongs to the resume site, just like the saved native stack pointer. */
+typedef struct {
+  emscripten_fiber_t fiber;
+  void (*entry)(void);
+  unsigned char *frames;
+} WebContext;
+
+enum { WEB_FRAME_STACK = 2 << 20 };
+
+static WebContext *web_context(void) {
+  WebContext *context = calloc(1, sizeof *context);
+  if (context) {
+    context->frames = malloc(WEB_FRAME_STACK);
+  }
+  if (!context || !context->frames) {
+    free(context);
+    zx_error("cannot allocate a coroutine continuation");
+  }
+  return context;
+}
+
+static void web_entry(void *data) {
+  WebContext *context = data;
+  context->entry();
+  abort();
+}
+
+void *zx_context_make(void *stack, size_t size, void (*entry)(void)) {
+  WebContext *context = web_context();
+  context->entry = entry;
+  emscripten_fiber_init(&context->fiber, web_entry, context, stack, size,
+                        context->frames, WEB_FRAME_STACK);
+  return context;
+}
+
+void zx_context_switch(void **save, void *load) {
+  if (!*save) {
+    WebContext *caller = web_context();
+    emscripten_fiber_init_from_current_context(&caller->fiber, caller->frames,
+                                               WEB_FRAME_STACK);
+    *save = caller;
+  }
+  WebContext *old = *save, *next = load;
+  emscripten_fiber_swap(&old->fiber, &next->fiber);
+}
+
+void zx_context_free(void *data) {
+  WebContext *context = data;
+  if (context) {
+    free(context->frames);
+    free(context);
+  }
+}
+
+#elif defined(__x86_64__)
 
 __asm__(".text\n"
         ".globl zx_context_switch\n"
@@ -114,4 +175,10 @@ void *zx_context_make(void *stack, size_t size, void (*entry)(void)) {
 
 #else
 #error "Lua coroutines need a context switch for this architecture"
+#endif
+
+#ifndef __EMSCRIPTEN__
+void zx_context_free(void *context) {
+  (void)context;
+}
 #endif

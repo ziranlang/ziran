@@ -3,7 +3,9 @@
 
 #include <stdlib.h>
 #include <string.h>
+#ifndef __EMSCRIPTEN__
 #include <sys/mman.h>
+#endif
 
 /* Lua coroutines. Each coroutine runs on its own C stack and keeps its own
    ZX frames and value stack; resume and yield switch between them. The
@@ -98,8 +100,14 @@ static void finalize(void *data) {
     return;
   }
   if (co->stack) {
+#ifdef __EMSCRIPTEN__
+    free(co->stack);
+#else
     munmap(co->stack, STACK_SIZE);
+#endif
   }
+  zx_context_free(co->sp);
+  zx_context_free(co->caller_sp);
   free_chunks(co->value_base);
   free(co);
 }
@@ -155,6 +163,12 @@ static ZxValue resume(ZxRuntime *r, Coroutine *co, const ZxValue *args, size_t n
   }
   co->transfer = zx_lua_pack(r, args, n);
   if (!co->started) {
+#ifdef __EMSCRIPTEN__
+    co->stack = malloc(STACK_SIZE);
+    if (!co->stack) {
+      zx_error("cannot allocate a coroutine stack");
+    }
+#else
     co->stack = mmap(NULL, STACK_SIZE, PROT_READ | PROT_WRITE,
                      MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
     if (co->stack == MAP_FAILED) {
@@ -162,6 +176,7 @@ static ZxValue resume(ZxRuntime *r, Coroutine *co, const ZxValue *args, size_t n
       zx_error("cannot allocate a coroutine stack");
     }
     mprotect(co->stack, GUARD, PROT_NONE);
+#endif
     co->sp = zx_context_make(co->stack, STACK_SIZE, entry);
     co->started = 1;
   }

@@ -28,6 +28,27 @@ Milliseconds per operation, original → latest.
 | Kanban warm start / layout / paint | 240 → 202 / 38.6 → 24.4 / 13.2 → 9.7 | — |
 | Workbook warm start / layout / paint | 300 → 279 / 12.7 → 11.7 / 16.5 → 11.5 | — |
 
+## 2026-12-09 · Board and app baselines
+
+Alpha medians in milliseconds. The startup rows use the original desktop test
+with a fresh private X11 display. Later warm-display
+startup timings use their own paired control.
+
+| Path | Original | Candidate |
+| --- | ---: | ---: |
+| Kanban read and parse 500 cards | 6.310 | 5.174 |
+| Kanban write 500 cards | 36.112 | 32.692 |
+| Kanban poll with no changes | 0.000920 | 0.000891 |
+| Kanban write one card and deliver watch | 0.06984 | 0.06367 |
+| Kanban cold / warm start | 278.1 / 239.5 | — |
+| Workbook cold / warm start | 319.8 / 299.9 | — |
+| Chromium app JSON parse / stringify | 0.253 / 0.363 | — |
+
+On the same warm display, the tree reset moved Kanban cold / warm from
+224.2 / 137.9 to 221.6 / 135.1 ms, and Workbook from 300.6 / 276.3 to
+299.7 / 273.5 ms. The large workbook document load still accounted for
+about 133 ms in a warm Workbook start.
+
 ## Landed or landing
 
 - Root JSON in C (1f815a5) and the native runtime cache (143a50a).
@@ -38,6 +59,9 @@ Milliseconds per operation, original → latest.
 - The X11 text cache comes with the UI batch.
 
 ## Open
+
+**Android tap to done in Habits** (owner: "must be 50x faster"). Moto, 20 habits, release to the first changed frame: 1,620 ms originally, 1,172 ms with the CSS cache fix, 615 ms with one tree update per tap. The target is about 30 ms. Next: update only the changed row on a state change (keyed reconciliation, reused styles and layout), plus the Habits app-side memoization.
+
 
 1. Warm startup of Kanban (about 200 ms) and Workbook (about 280 ms): profile
    ZX load, module init, the first tree build, layout, paint and fonts, then

@@ -255,6 +255,8 @@ ZxValue zx_object(ZxRuntime *, const ZxValue *, const ZxValue *, size_t);
 ZxValue zx_cell(ZxRuntime *, ZxValue);
 ZxValue zx_closure(ZxRuntime *, uint32_t, const ZxValue *, size_t);
 ZxValue zx_builtin(ZxRuntime *, unsigned);
+struct tm;
+void zx_local_time(double seconds, struct tm *local);
 ZxValue zx_service(ZxRuntime *, ZxValue name);
 ZxValue zx_value_service(ZxRuntime *, ZxValue name);
 void zx_register_native(ZxRuntime *, const char *name, ZxNative function);

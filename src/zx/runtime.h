@@ -187,7 +187,7 @@ struct ZxRuntime {
   ZxFrame *frame;
   ZxStackChunk *stack, *stack_base;
   ZxRoots *roots;
-  size_t heap_count, next_collection;
+  size_t heap_count, next_collection, allocation_bytes, next_collection_bytes;
   ZxValue root, retained, styles, builtins[ZX_BUILTIN_COUNT];
   unsigned depth;
   int initialized;
@@ -291,7 +291,7 @@ ZxValue *zx_register(ZxFrame *, uint32_t);
 void zx_clear_registers(ZxFrame *, uint32_t first, uint32_t count);
 ZxValue *zx_local(ZxFrame *, uint32_t);
 ZxValue *zx_capture(ZxFrame *, uint32_t);
-ZxValue zx_local_cell(ZxFrame *, uint32_t);
+ZxValue zx_local_cell(ZxRuntime *, ZxFrame *, uint32_t);
 ZxValue zx_capture_cell(ZxValue, uint32_t);
 void zx_local_new(ZxRuntime *, ZxFrame *, uint32_t, ZxValue);
 ZxValue *zx_global(ZxRuntime *, uint32_t, uint32_t);

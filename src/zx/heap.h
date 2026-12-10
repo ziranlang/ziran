@@ -5,6 +5,35 @@
 /* Values of ZxHeap.builtin that are not builtin function numbers. */
 enum { ZX_HEAP_CLOSURE = -1, ZX_HEAP_NATIVE = -2 };
 
+/* A boxed local is stored only in the frame; captures receive a normal cell. */
+enum { ZX_BOXED_LOCAL = -1 };
+
+static inline ZxValue *zx_frame_register(ZxFrame *frame, uint32_t index) {
+  if (index >= frame->nregisters) {
+    zx_error("bad register");
+  }
+  return &frame->registers[index];
+}
+
+static inline ZxValue *zx_frame_local_slot(ZxFrame *frame, uint32_t index) {
+  if (index >= frame->nlocals) {
+    zx_error("bad local");
+  }
+  return &frame->locals[index];
+}
+
+static inline ZxValue *zx_frame_local(ZxFrame *frame, uint32_t index) {
+  ZxValue *slot = zx_frame_local_slot(frame, index);
+  return slot->type == ZX_BOXED_LOCAL ? slot->heap->items : slot;
+}
+
+static inline void zx_heap_safepoint(ZxRuntime *r) {
+  if (r->heap_count > r->next_collection ||
+      (r->next_collection_bytes && r->allocation_bytes >= r->next_collection_bytes)) {
+    zx_collect(r);
+  }
+}
+
 ZxValue zx_heap_value(ZxRuntime *, int type, size_t length);
 ZxValue zx_native_call(ZxRuntime *, ZxValue function, const ZxValue *args,
                        size_t count);

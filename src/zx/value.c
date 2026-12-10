@@ -5,6 +5,7 @@
 #include <limits.h>
 #include <math.h>
 #include <stdarg.h>
+#include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
@@ -29,16 +30,23 @@ static void *allocate(size_t n) {
 }
 
 static ZxValue heap(ZxRuntime *r, int type, size_t n) {
-  ZxHeap *h = allocate(sizeof *h);
+  const bool string = type == ZX_STRING;
+  if (string ? n >= (SIZE_MAX - sizeof(ZxHeap)) / sizeof(uint16_t)
+             : n > (SIZE_MAX - sizeof(ZxHeap)) / sizeof(ZxValue)) {
+    zx_error("heap allocation size overflow");
+  }
+  size_t bytes = string ? (n + 1) * sizeof(uint16_t) : (n ? n : 1) * sizeof(ZxValue);
+  ZxHeap *h = allocate(sizeof *h + (string ? bytes : 0));
   h->next = r->heap;
   r->heap = h;
   r->heap_count++;
   h->type = type;
   h->length = h->capacity = n;
-  if (type == ZX_STRING) {
-    h->text = allocate((n + 1) * sizeof *h->text);
+  r->allocation_bytes += sizeof *h + bytes;
+  if (string) {
+    h->text = (uint16_t *)(h + 1);
   } else {
-    h->items = allocate((n ? n : 1) * sizeof *h->items);
+    h->items = allocate(bytes);
   }
   return (ZxValue){type, 0, h};
 }
@@ -57,7 +65,6 @@ static void release(ZxHeap *h) {
       h->userdata_class->finalize(h->data);
     }
   } else {
-    free(h->text);
     free(h->keys);
   }
   free(h->items);
@@ -484,7 +491,7 @@ static double signed32(uint32_t value) {
   return value >= 0x80000000u ? (double)value - 4294967296.0 : (double)value;
 }
 
-ZxValue zx_binary(ZxRuntime *r, unsigned op, ZxValue a, ZxValue b) {
+static ZxValue binary_other(ZxRuntime *r, unsigned op, ZxValue a, ZxValue b) {
   if (op == 6 || op == 7) {
     return zx_boolean(op == 6 ? equal(a, b) : !equal(a, b));
   }
@@ -510,8 +517,12 @@ ZxValue zx_binary(ZxRuntime *r, unsigned op, ZxValue a, ZxValue b) {
     }
     return zx_boolean(op == 8 ? c < 0 : op == 9 ? c <= 0 : op == 10 ? c > 0 : c >= 0);
   }
+  zx_error("numeric operator requires numbers");
+}
+
+ZxValue zx_binary(ZxRuntime *r, unsigned op, ZxValue a, ZxValue b) {
   if (a.type != ZX_NUMBER || b.type != ZX_NUMBER) {
-    zx_error("numeric operator requires numbers");
+    return binary_other(r, op, a, b);
   }
   double x = a.number, y = b.number;
   switch (op) {
@@ -527,6 +538,10 @@ ZxValue zx_binary(ZxRuntime *r, unsigned op, ZxValue a, ZxValue b) {
     return zx_number(fmod(x, y));
   case 5:
     return zx_number(isinf(y) && fabs(x) == 1 ? NAN : pow(x, y));
+  case 6:
+    return zx_boolean(x == y);
+  case 7:
+    return zx_boolean(x != y);
   case 8:
     return zx_boolean(x < y);
   case 9:
@@ -919,8 +934,8 @@ ZxFrame zx_native_frame(ZxRuntime *r, ZxValue closure, const ZxValue *args, size
                    .stack_used = r->stack->used};
   frame.registers = stack_take(r, (size_t)registers + f->locals);
   frame.locals = frame.registers + registers;
-  for (uint32_t i = 0; i < f->locals; i++) {
-    frame.locals[i] = zx_cell(r, i < f->arity ? args[i] : zx_void());
+  if (f->arity) {
+    memcpy(frame.locals, args, f->arity * sizeof *args);
   }
   for (size_t i = 0; i < f->arity; i++) {
     if (f->parameters[i] != 255 && args[i].type != f->parameters[i] &&
@@ -940,10 +955,7 @@ ZxValue zx_return(ZxRuntime *r, ZxFrame *f, ZxValue v) {
 }
 
 ZxValue *zx_register(ZxFrame *f, uint32_t i) {
-  if (i >= f->nregisters) {
-    zx_error("bad register");
-  }
-  return &f->registers[i];
+  return zx_frame_register(f, i);
 }
 
 void zx_clear_registers(ZxFrame *frame, uint32_t first, uint32_t count) {
@@ -953,15 +965,13 @@ void zx_clear_registers(ZxFrame *frame, uint32_t first, uint32_t count) {
   memset(frame->registers + first, 0, count * sizeof(ZxValue));
 }
 
-static ZxValue *local_cell_slot(ZxFrame *frame, uint32_t index) {
-  if (index >= frame->nlocals) {
-    zx_error("bad local");
+ZxValue zx_local_cell(ZxRuntime *r, ZxFrame *frame, uint32_t index) {
+  ZxValue *slot = zx_frame_local_slot(frame, index);
+  if (slot->type != ZX_BOXED_LOCAL) {
+    *slot = zx_cell(r, *slot);
+    slot->type = ZX_BOXED_LOCAL;
   }
-  return &frame->locals[index];
-}
-
-ZxValue zx_local_cell(ZxFrame *frame, uint32_t index) {
-  return *local_cell_slot(frame, index);
+  return (ZxValue){ZX_CELL, 0, slot->heap};
 }
 
 ZxValue zx_capture_cell(ZxValue closure, uint32_t index) {
@@ -972,12 +982,12 @@ ZxValue zx_capture_cell(ZxValue closure, uint32_t index) {
 }
 
 void zx_local_new(ZxRuntime *r, ZxFrame *frame, uint32_t index, ZxValue value) {
-  ZxValue *slot = local_cell_slot(frame, index);
-  *slot = zx_cell(r, value);
+  (void)r;
+  *zx_frame_local_slot(frame, index) = value;
 }
 
 ZxValue *zx_local(ZxFrame *f, uint32_t i) {
-  return &zx_local_cell(f, i).heap->items[0];
+  return zx_frame_local(f, i);
 }
 
 ZxValue *zx_capture(ZxFrame *f, uint32_t i) {
@@ -1103,10 +1113,6 @@ ZxValue zx_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue *args,
     return zx_text(r, v);
   }
   if (v.type == ZX_STRING) {
-    ZxValue result;
-    if (zx_string_method(r, v, name, args, n, &result)) {
-      return result;
-    }
     if (named(name, "charAt") && n <= 1) {
       long i = n && args[0].type != ZX_VOID ? integer(args[0]) : 0;
       return i >= 0 && (size_t)i < v.heap->length ? zx_string(r, v.heap->text + i, 1)
@@ -1160,6 +1166,10 @@ ZxValue zx_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue *args,
       return named(name, "includes") ? zx_boolean(found >= 0)
                                      : zx_number((double)found);
     }
+    ZxValue result;
+    if (zx_string_method(r, v, name, args, n, &result)) {
+      return result;
+    }
   }
   if (v.type == ZX_ARRAY) {
     if (named(name, "push")) {
@@ -1196,22 +1206,44 @@ ZxValue zx_method(ZxRuntime *r, ZxValue v, ZxValue name, const ZxValue *args,
   zx_error("unsupported method");
 }
 
+static void mark(ZxValue v);
+
+static void mark_heap(ZxHeap *heap) {
+  if (heap->mark) {
+    return;
+  }
+  heap->mark = 1;
+  if (heap->type == ZX_STRING) {
+    return;
+  }
+  if (heap->type == ZX_TABLE) {
+    zx_table_mark(heap, mark);
+    return;
+  }
+  if (heap->type == ZX_USERDATA && heap->userdata_class->trace) {
+    heap->userdata_class->trace(heap->data, mark);
+  }
+  const ZxValue *keys = heap->type == ZX_USERDATA ? NULL : heap->keys;
+  for (size_t i = 0; i < heap->length; i++) {
+    if (heap->items[i].heap) {
+      mark_heap(heap->items[i].heap);
+    }
+    if (keys && keys[i].heap) {
+      mark_heap(keys[i].heap);
+    }
+  }
+}
+
 static void mark(ZxValue v) {
-  if (!v.heap || v.heap->mark) {
-    return;
+  if (v.heap) {
+    mark_heap(v.heap);
   }
-  v.heap->mark = 1;
-  if (v.type == ZX_TABLE) {
-    zx_table_mark(v.heap, mark);
-    return;
-  }
-  if (v.type == ZX_USERDATA && v.heap->userdata_class->trace) {
-    v.heap->userdata_class->trace(v.heap->data, mark);
-  }
-  for (size_t i = 0; i < v.heap->length && v.type != ZX_STRING; i++) {
-    mark(v.heap->items[i]);
-    if (v.type != ZX_USERDATA && v.heap->keys) {
-      mark(v.heap->keys[i]);
+}
+
+static void mark_values(const ZxValue *values, size_t count) {
+  for (size_t i = 0; i < count; i++) {
+    if (values[i].heap) {
+      mark_heap(values[i].heap);
     }
   }
 }
@@ -1258,23 +1290,17 @@ static void run_userdata_finalizers(ZxRuntime *r, ZxValue queue) {
 }
 
 void zx_collect(ZxRuntime *r) {
-  for (uint32_t i = 0; i < r->program.string_count; i++) {
-    mark(r->program.strings[i]);
-  }
+  mark_values(r->program.strings, r->program.string_count);
   for (uint32_t i = 0; i < r->program.resource_count; i++) {
     mark(r->program.resources[i].value);
   }
   for (uint32_t m = 0; m < r->program.module_count; m++) {
-    for (uint32_t i = 0; i < r->program.modules[m].slots; i++) {
-      mark(r->program.modules[m].globals[i]);
-    }
+    mark_values(r->program.modules[m].globals, r->program.modules[m].slots);
   }
   mark(r->root);
   mark(r->retained);
   mark(r->styles);
-  for (unsigned i = 0; i < ZX_BUILTIN_COUNT; i++) {
-    mark(r->builtins[i]);
-  }
+  mark_values(r->builtins, ZX_BUILTIN_COUNT);
   zx_natives_mark(r, mark);
   mark(r->lua);
   if (zx_extra_mark) {
@@ -1282,17 +1308,11 @@ void zx_collect(ZxRuntime *r) {
   }
   for (ZxFrame *f = r->frame; f; f = f->parent) {
     mark(f->closure);
-    for (uint32_t i = 0; i < f->nlocals; i++) {
-      mark(f->locals[i]);
-    }
-    for (uint32_t i = 0; i < f->nregisters; i++) {
-      mark(f->registers[i]);
-    }
+    mark_values(f->locals, f->nlocals);
+    mark_values(f->registers, f->nregisters);
   }
   for (ZxRoots *roots = r->roots; roots; roots = roots->parent) {
-    for (size_t i = 0; i < roots->count; i++) {
-      mark(roots->values[i]);
-    }
+    mark_values(roots->values, roots->count);
   }
   zx_table_clear_weak();
   ZxValue finalizers = userdata_finalizers(r, 0);
@@ -1313,13 +1333,14 @@ void zx_collect(ZxRuntime *r) {
     }
   }
   r->next_collection = r->heap_count * 2 + 1024;
+  /* Bound newly allocated payloads even when there are few heap objects. */
+  r->next_collection_bytes = 256 * 1024 + r->heap_count * sizeof(ZxHeap);
+  r->allocation_bytes = 0;
   run_userdata_finalizers(r, finalizers);
 }
 
 void zx_safepoint(ZxRuntime *r) {
-  if (r->heap_count > r->next_collection) {
-    zx_collect(r);
-  }
+  zx_heap_safepoint(r);
 }
 
 void zx_dispose(ZxRuntime *r) {

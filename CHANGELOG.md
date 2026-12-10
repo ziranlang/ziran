@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Link declared NDK system libraries for Android host providers.
 - Correct Lua multiple assignment, mixed table constructors, native tail-call
   frames, empty table removal and assertion messages; restore runtime loading.
 - Reduce Android app downloads through optimized native builds, optional scalar

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Dismiss the active modal on an outside press while consuming the gesture;
+  preserve inside-origin drags, nested focus restoration and live dialog themes.
 - Add a runnable account-forms cookbook using shared C fields and one TSX/CSS
   layout for native, browser and Android.
 - Support controlled semantic form submission on native, browser and Android hosts,

@@ -8,6 +8,73 @@ export function dialogHost() {
   style.textContent =
     ":where(dialog){background:var(--mui-surface-raised,#ffffff)} :where(dialog)::backdrop{background:transparent} :where(dialog:modal){position:fixed;inset:0;margin:auto;max-width:calc(100vw - 32px);max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box}";
   document.head.append(style);
+  let dismissedPointer: number | undefined;
+  let dismissedClick = false;
+  const consume = (event: Event) => {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  };
+  document.addEventListener(
+    "pointerdown",
+    (event) => {
+      if (!event.isPrimary || event.button !== 0) {
+        return;
+      }
+      dismissedPointer = undefined;
+      dismissedClick = false;
+      const dialog = opened.at(-1);
+      if (!dialog) {
+        return;
+      }
+      const target = event.target as Node;
+      if (target !== dialog && dialog.contains(target)) {
+        return;
+      }
+      const rect = dialog.getBoundingClientRect();
+      if (
+        event.clientX >= rect.left &&
+        event.clientX < rect.right &&
+        event.clientY >= rect.top &&
+        event.clientY < rect.bottom
+      ) {
+        return;
+      }
+      dismissedPointer = event.pointerId;
+      dismissedClick = true;
+      consume(event);
+      dialog.dispatchEvent(new Event("cancel", { cancelable: true }));
+    },
+    true
+  );
+  for (const type of ["pointermove", "pointerup", "pointercancel"]) {
+    document.addEventListener(
+      type,
+      (event) => {
+        if ((event as PointerEvent).pointerId !== dismissedPointer) {
+          return;
+        }
+        consume(event);
+        if (type !== "pointermove") {
+          dismissedPointer = undefined;
+        }
+        if (type === "pointercancel") {
+          dismissedClick = false;
+        }
+      },
+      true
+    );
+  }
+  for (const type of ["mousedown", "mouseup", "click", "dblclick"]) {
+    document.addEventListener(
+      type,
+      (event) => {
+        if (dismissedClick && (event as MouseEvent).detail > 0) {
+          consume(event);
+        }
+      },
+      true
+    );
+  }
   document.addEventListener(
     "keydown",
     (event) => {

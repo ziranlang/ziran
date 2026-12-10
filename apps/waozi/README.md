@@ -11,6 +11,7 @@
 | [Lumi](lumi/README.md) | Guided onboarding and the shared guide application | `lumi/lumi.tsx` |
 | [Shovey](shovey/README.md) | Tile puzzle game with Classic, Island and a level editor | `shovey/main.lua` |
 | [Task Manager](taskmgr/README.md) | Live processes, CPU and memory graphs, run and end tasks, used inside Werkzeug | `taskmgr/src/app.tsx` |
+| [Voyki](voyki/README.md) | The classic first window: a Lua game starter greeting the player | `voyki/main.lua` |
 
 Each listed product has a separate Gitea repository and a
 pinned submodule in this directory. It owns its business rules, screens,

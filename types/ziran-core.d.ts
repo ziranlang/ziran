@@ -88,6 +88,16 @@ declare module "ziran" {
     caret: number;
   }
   export function viewport(): { width: number; height: number };
+  /** Active desktop monitor in screen pixels; undefined on unsupported hosts. */
+  export function monitorBounds():
+    { x: number; y: number; width: number; height: number } | undefined;
+  /** Set desktop client bounds. Returns false on Android and browsers. */
+  export function setWindowBounds(
+    x: number,
+    y: number,
+    width: number,
+    height: number
+  ): boolean;
   export function bounds(
     id: string
   ): { x: number; y: number; width: number; height: number } | undefined;

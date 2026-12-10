@@ -57,7 +57,8 @@ does **not** install; install the result with `adb install`.
 `build/zi2deb <bundle> [-o out.deb]` builds a Debian archive containing the
 current native runtime and the bundle. It needs `cc`, `make`, `dpkg-deb` and
 the system SQLite shared library; the runtime links against system
-`libX11` and `libsqlite3.so.0` (`Depends: libx11-6, libsqlite3-0`).
+`libX11`, `libXrandr` and `libsqlite3.so.0`
+(`Depends: libx11-6, libxrandr2, libsqlite3-0`).
 
 - Package name `ziran-<app>` (lowercased, sanitized); launcher command
   `ziran-<app>`; version mapped to Debian policy (`-suffix` becomes `~suffix`).

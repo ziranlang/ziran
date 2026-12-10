@@ -4,6 +4,7 @@
 #include <X11/Xft/Xft.h>
 #include <X11/keysym.h>
 #include <X11/Xutil.h>
+#include <X11/extensions/Xrandr.h>
 #include <locale.h>
 #include <limits.h>
 #include <stdarg.h>
@@ -112,6 +113,61 @@ static struct {
   ColorEntry colors[MAX_COLORS];
   int ncolors;
 } x11;
+
+int platform_monitor_bounds(int *x, int *y, int *width, int *height) {
+  Display *display = x11.d ? x11.d : XOpenDisplay(NULL);
+  if (!display) {
+    return 0;
+  }
+  int count = 0, major = 1, minor = 5;
+  XRRMonitorInfo *monitors = NULL;
+  if (XRRQueryVersion(display, &major, &minor) &&
+      (major > 1 || (major == 1 && minor >= 5))) {
+    monitors = XRRGetMonitors(display, DefaultRootWindow(display), True, &count);
+  }
+  int point_x = 0, point_y = 0, located;
+  if (x11.d && x11.win) {
+    Window child;
+    located = XTranslateCoordinates(display, x11.win, DefaultRootWindow(display),
+                                    x11.w / 2, x11.h / 2, &point_x, &point_y, &child);
+  } else {
+    Window root, child;
+    int local_x, local_y;
+    unsigned mask;
+    located = XQueryPointer(display, DefaultRootWindow(display), &root, &child,
+                            &point_x, &point_y, &local_x, &local_y, &mask);
+  }
+  int selected = -1;
+  for (int i = 0; located && i < count; i++) {
+    if (point_x >= monitors[i].x && point_x < monitors[i].x + monitors[i].width &&
+        point_y >= monitors[i].y && point_y < monitors[i].y + monitors[i].height) {
+      selected = i;
+      break;
+    }
+  }
+  if (selected >= 0) {
+    *x = monitors[selected].x;
+    *y = monitors[selected].y;
+    *width = monitors[selected].width;
+    *height = monitors[selected].height;
+  }
+  if (monitors) {
+    XRRFreeMonitors(monitors);
+  }
+  if (!x11.d) {
+    XCloseDisplay(display);
+  }
+  return selected >= 0;
+}
+
+int platform_window_bounds(int x, int y, int width, int height) {
+  if (!x11.d || !x11.win) {
+    return 0;
+  }
+  XMoveResizeWindow(x11.d, x11.win, x, y, (unsigned)width, (unsigned)height);
+  XFlush(x11.d);
+  return 1;
+}
 
 /* Minimal Xdnd drop target: files dragged from file managers arrive as a
    text/uri-list selection and are queued as local paths. */

@@ -32,6 +32,8 @@ enum {
   ZX_BUILTIN_CBRT,
   ZX_BUILTIN_HYPOT,
   ZX_BUILTIN_DROPPED,
+  ZX_BUILTIN_MONITOR_BOUNDS,
+  ZX_BUILTIN_WINDOW_BOUNDS,
   ZX_BUILTIN_COUNT
 };
 
@@ -200,6 +202,8 @@ struct ZxRuntime {
   void (*close_data)(ZxRuntime *);
   void *data_host;
   ZxValue (*viewport)(ZxRuntime *);
+  ZxValue (*monitor_bounds)(ZxRuntime *);
+  int (*window_bounds)(ZxRuntime *, int x, int y, int width, int height);
   ZxValue (*bounds)(ZxRuntime *, const char *);
   ZxValue (*dropped)(ZxRuntime *);
   void (*focus)(ZxRuntime *, const char *, int caret, int has_caret);

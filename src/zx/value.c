@@ -972,6 +972,27 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
     }
     return r->dropped ? r->dropped(r) : zx_array(r, NULL, 0);
   }
+  if (id == ZX_BUILTIN_MONITOR_BOUNDS) {
+    if (n) {
+      zx_error("monitorBounds takes no arguments");
+    }
+    return r->monitor_bounds ? r->monitor_bounds(r) : zx_void();
+  }
+  if (id == ZX_BUILTIN_WINDOW_BOUNDS) {
+    if (n != 4) {
+      zx_error("setWindowBounds requires x, y, width and height");
+    }
+    for (size_t i = 0; i < n; i++) {
+      if (args[i].type != ZX_NUMBER || !isfinite(args[i].number) ||
+          args[i].number != trunc(args[i].number) || args[i].number < -32768 ||
+          args[i].number > (i < 2 ? 32767 : 65535) || (i >= 2 && args[i].number <= 0)) {
+        zx_error("setWindowBounds requires valid integer desktop bounds");
+      }
+    }
+    return zx_boolean(r->window_bounds &&
+                      r->window_bounds(r, (int)args[0].number, (int)args[1].number,
+                                       (int)args[2].number, (int)args[3].number));
+  }
   if (id == ZX_BUILTIN_FOCUS) {
     if (n < 1 || n > 2 || args[0].type != ZX_STRING ||
         (n == 2 && args[1].type != ZX_NUMBER)) {

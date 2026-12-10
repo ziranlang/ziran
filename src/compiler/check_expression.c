@@ -187,6 +187,7 @@ static Type *call(Check *c, Node *n) {
     case 26:
     case 27:
     case ZX_BUILTIN_DROPPED:
+    case ZX_BUILTIN_MONITOR_BOUNDS:
       min = max = 0;
       break;
     case 12:
@@ -196,6 +197,9 @@ static Type *call(Check *c, Node *n) {
     case ZX_BUILTIN_ATAN2:
     case ZX_BUILTIN_POW:
       min = max = 2;
+      break;
+    case ZX_BUILTIN_WINDOW_BOUNDS:
+      min = max = 4;
       break;
     case 25:
       min = max = 1;
@@ -217,7 +221,7 @@ static Type *call(Check *c, Node *n) {
       Type *expected = NULL;
       if ((id >= 5 && id <= 11) || ZX_BUILTIN_MATH_UNARY(id) ||
           ZX_BUILTIN_MATH_BINARY(id) || id == ZX_BUILTIN_HYPOT || id == 22 ||
-          id == 25) {
+          id == 25 || id == ZX_BUILTIN_WINDOW_BOUNDS) {
         expected = primitive(c, ZX_NUMBER);
       }
       if (id == 15 || id == 17 || id == 28 || id == ZX_BUILTIN_FOCUS ||

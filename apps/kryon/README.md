@@ -3,6 +3,7 @@
 | Application | Scope | Entry | Status |
 | --- | --- | --- | --- |
 | [Explorer](explorer/README.md) | File manager with places, views, selection, navigation history, prompts and file operations | `explorer/explorer.tsx` | Porting from `legacy/kryonlabs/explorer` |
+| [Modules](modules/README.md) | Catalog of Ziran modules with package versions, documentation and runnable examples | `modules/app.tsx` | Browser build verified against the live registry |
 | [Terminal](terminal/README.md) | Terminal emulator with tabs, panes, scrollback, selection and settings | `terminal/terminal.tsx` | Linux native port verified against the legacy app |
 | [Workbook](workbook/README.md) | Spreadsheet documents with formulas, styles and charts | `workbook/src/app.tsx` |
 

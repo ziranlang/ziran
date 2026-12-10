@@ -5,7 +5,8 @@ assets and release lifecycle. Group related products by their owner or product
 family. Waozi products live in [`waozi/`](waozi/README.md), including Dew, Entity,
 Habits, Jungle, Lumi and Shovey. Kryon applications live in
 [`kryon/`](kryon/README.md), and Harmony's builds of them in
-[`harmony/`](harmony/README.md). There are no loose application folders directly under `apps/`.
+[`harmony/`](harmony/README.md). Standalone applications include
+[Taiji](taiji/README.md) and [Autotrade](autotrade/README.md).
 
 Generic building blocks belong in [`../modules/`](../modules/README.md), where
 any application can use them. Compiler, execution and platform implementation
@@ -22,8 +23,8 @@ An installed dependency has one stable identity and shared installation;
 consumers must not carry a separate private copy of its account or application
 state. An importable view or pure helper does not initialize the standalone app.
 
-Application source repositories remain independent of the Tao core. Their
-source and generated output stay in those repositories; Tao tracks only each
-Git submodule revision and this hierarchy's README files. Moving an application within this hierarchy preserves
-its Git history. Generic modules are also pinned Git submodules;
+Application source repositories remain independent of the Ziran core. Their
+source and generated output stay in those repositories. Ziran tracks each Git
+submodule revision and this hierarchy's README files. Moving an application
+within this hierarchy preserves its Git history. Generic modules are also pinned Git submodules;
 see [`../modules/repositories.md`](../modules/repositories.md).

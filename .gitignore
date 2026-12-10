@@ -4,6 +4,8 @@ build/
 android/build/
 /apps/*
 !/apps/README.md
+!/apps/autotrade/
+!/apps/taiji/
 !/apps/waozi/
 /apps/waozi/*
 !/apps/waozi/README.md
@@ -41,13 +43,17 @@ __pycache__/
 
 !/apps/kryon/workbook/
 
-!/apps/kryon/modules
+!/apps/kryon/modules/
 
 !/apps/harmony/
 /apps/harmony/*
 !/apps/harmony/README.md
 !/apps/harmony/kanban/
 !/apps/harmony/cockpit/
+!/apps/harmony/code/
+!/apps/harmony/gitea-cockpit/
+!/apps/harmony/gitea-ops/
+!/apps/harmony/xcode/
 
 # Local profiles (test keys, Harmony kanban profile); never tracked.
 /profiles/

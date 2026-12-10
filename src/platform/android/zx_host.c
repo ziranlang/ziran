@@ -478,7 +478,7 @@ JNIEXPORT jobjectArray JNICALL Java_com_ziran_app_ZxActivity_nativeInput(JNIEnv 
       continue;
     }
     jobjectArray result = (*env)->NewObjectArray(
-        env, 35, (*env)->FindClass(env, "java/lang/String"), NULL);
+        env, 38, (*env)->FindClass(env, "java/lang/String"), NULL);
     const char *strings[] = {id, value, type, hint};
     AppClip input_box = {button->x, button->y, button->w, button->h};
     AppClip visible =
@@ -487,7 +487,10 @@ JNIEXPORT jobjectArray JNICALL Java_com_ziran_app_ZxActivity_nativeInput(JNIEnv 
                         visible.h};
     int caret_token = 0, caret_value = -1;
     zx_ui_input_caret_request(&caret_token, &caret_value);
-    for (int j = 0; j < 35; j++) {
+    int selection_token, selection_anchor, selection_caret;
+    zx_ui_input_selection_request(&selection_token, &selection_anchor,
+                                  &selection_caret);
+    for (int j = 0; j < 38; j++) {
       char number[32];
       const char *value = j < 4 ? strings[j] : number;
       if (j >= 4 && j < 8) {
@@ -533,8 +536,14 @@ JNIEXPORT jobjectArray JNICALL Java_com_ziran_app_ZxActivity_nativeInput(JNIEnv 
       if (j >= 26 && j < 30) {
         snprintf(number, sizeof number, "%d", input_clip[j - 26]);
       }
-      if (j >= 33) {
+      if (j >= 33 && j < 35) {
         snprintf(number, sizeof number, "%d", j == 33 ? caret_token : caret_value);
+      }
+      if (j >= 35) {
+        snprintf(number, sizeof number, "%d",
+                 j == 35   ? selection_token
+                 : j == 36 ? selection_anchor
+                           : selection_caret);
       }
       if (j >= 8 && j < 15) {
         static const int keys[] = {SEM_READONLY,  SEM_DISABLED,     SEM_MAXLENGTH, -1,

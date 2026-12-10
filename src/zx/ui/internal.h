@@ -30,6 +30,7 @@ typedef struct {
   char *focused_input, *pending_focus, *paste_target, *editor_display;
   int selecting, editor_scroll, editor_scroll_y, editor_upstream, editor_preferred_x;
   int selection_valid, selection_anchor, selection_caret;
+  unsigned selection_request_token;
   int pending_caret, pending_caret_valid, pending_caret_token;
 
   SelectMenu dropdown;
@@ -93,7 +94,8 @@ void zx_ui_input_apply_caret(int caret);
 void zx_ui_input_selection(Node *node);
 void zx_ui_input_insert(const char *typed);
 void zx_ui_input_key(unsigned long key, const char *typed);
-void zx_ui_input_position(const AppButton *button, int x, int y, int extend);
+void zx_ui_input_position(const AppButton *button, int x, int y, int extend,
+                          int clicks);
 void zx_ui_input_paint(void);
 
 /* Shared control actions used by keyboard and pointer input. */

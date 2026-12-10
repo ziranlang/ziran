@@ -81,6 +81,7 @@ void zx_ui_click(int x, int y) {
   }
   int option = -1, result = select_click(&zx_ui.dropdown, zx_ui.bundle, x, y, &option);
   if (result) {
+    zx_ui.pointer.click_count = 0;
     if (result == 2) {
       zx_ui_select_commit(option);
     }
@@ -90,6 +91,7 @@ void zx_ui_click(int x, int y) {
   AppButton *b = click_target(x, y);
   if (b) {
     if (click_disabled(b)) {
+      zx_ui.pointer.click_count = 0;
       return;
     }
     ui_dialog_focus(&zx_ui.dialogs, zx_ui.bundle, b->arg, 0);
@@ -97,10 +99,14 @@ void zx_ui_click(int x, int y) {
     zx_ui.dropdown.id = NULL;
     zx_ui.dropdown.open = 0;
     if (b->kind == 3) {
+      int clicks = ui_pointer_click(&zx_ui.pointer, zx_ui.bundle, b->arg, x, y,
+                                    zx_frame_clock());
       zx_ui_input_focus(b->arg);
-      zx_ui_input_position(b, x, y, (platform_modifiers() & PlatformShift) != 0);
+      zx_ui_input_position(b, x, y, (platform_modifiers() & PlatformShift) != 0,
+                           clicks);
       zx_ui.selecting = zx_ui.focused_input != NULL;
     } else {
+      zx_ui.pointer.click_count = 0;
       zx_ui_input_focus(-1);
     }
     int consumed = zx_ui_dispatch_click(b->arg, x, y, 1);
@@ -139,6 +145,7 @@ void zx_ui_click(int x, int y) {
     zx_ui_update();
     return;
   }
+  zx_ui.pointer.click_count = 0;
   zx_ui_input_focus(-1);
   free(zx_ui.dropdown.id);
   zx_ui.dropdown.id = NULL;
@@ -147,6 +154,7 @@ void zx_ui_click(int x, int y) {
 }
 
 void zx_ui_context_menu(int x, int y) {
+  zx_ui.pointer.click_count = 0;
   if (zx_ui.pointer.down || x < 0 || y < 0 || x >= zx_ui.bundle->scene.w ||
       y >= zx_ui.bundle->scene.h) {
     return;
@@ -219,10 +227,14 @@ static int pointer_press(int x, int y, const char *type, int refresh) {
   if (zx_ui.pointer_button == 1) {
     zx_ui_pointer_up(x, y, 1);
   }
-  zx_ui.pointer_type = !strcmp(type, "touch")   ? "touch"
-                       : !strcmp(type, "pen")   ? "pen"
-                       : !strcmp(type, "mouse") ? "mouse"
-                                                : "";
+  const char *pointer_type = !strcmp(type, "touch")   ? "touch"
+                             : !strcmp(type, "pen")   ? "pen"
+                             : !strcmp(type, "mouse") ? "mouse"
+                                                      : "";
+  if (zx_ui.pointer_type && strcmp(zx_ui.pointer_type, pointer_type)) {
+    zx_ui.pointer.click_count = 0;
+  }
+  zx_ui.pointer_type = pointer_type;
   zx_ui_popover_outside(x, y);
   int popup = ui_popover_hit(&zx_ui.popovers, zx_ui.bundle, x, y);
   zx_ui.pointer.x = x;
@@ -245,6 +257,9 @@ static int pointer_press(int x, int y, const char *type, int refresh) {
     }
     if (zx_ui.bundle->style[node->style_id].pointer_events) {
       continue;
+    }
+    if (b->kind != 3) {
+      zx_ui.pointer.click_count = 0;
     }
     if (b->kind == 10) {
       if (!scene3d_hit(zx_ui.bundle, b->arg, x, y)) {
@@ -282,6 +297,7 @@ static int pointer_press(int x, int y, const char *type, int refresh) {
       return 1;
     }
     if (node->pointer_event[0] != 0xffff && !zx_ui_node_flag(node, SEM_DISABLED)) {
+      zx_ui.pointer.click_count = 0;
       free(zx_ui.pointer.capture);
       zx_ui.pointer.capture =
           ui_capture_name(zx_ui.bundle, (int)(node - zx_ui.bundle->node));
@@ -289,6 +305,13 @@ static int pointer_press(int x, int y, const char *type, int refresh) {
                       0);
       pointer_call(node, 0, x, y);
       zx_ui_update();
+      return 1;
+    }
+    if (b->kind == 3 && !click_disabled(b) &&
+        (strcmp(zx_ui.pointer_type, "touch") ||
+         ui_pointer_repeat(&zx_ui.pointer, zx_ui.bundle, b->arg, x, y,
+                           zx_frame_clock()))) {
+      zx_ui_click(x, y);
       return 1;
     }
     break;
@@ -322,6 +345,12 @@ void zx_ui_pointer_move(int x, int y) {
   if (zx_ui.pointer.valid && zx_ui.pointer.x == x && zx_ui.pointer.y == y) {
     return;
   }
+  if (zx_ui.pointer.down && ((double)x - zx_ui.pointer.click_x < -4 ||
+                             (double)x - zx_ui.pointer.click_x > 4 ||
+                             (double)y - zx_ui.pointer.click_y < -4 ||
+                             (double)y - zx_ui.pointer.click_y > 4)) {
+    zx_ui.pointer.click_count = 0;
+  }
   zx_ui.pointer.x = x;
   zx_ui.pointer.y = y;
   zx_ui.pointer.valid = 1;
@@ -349,7 +378,7 @@ void zx_ui_pointer_move(int x, int y) {
       for (int i = 0; i < zx_ui.bundle->scene.nbutton; i++) {
         AppButton *b = &zx_ui.bundle->scene.button[i];
         if (b->kind == 3 && b->arg == node - zx_ui.bundle->node) {
-          zx_ui_input_position(b, x, y, 1);
+          zx_ui_input_position(b, x, y, 1, 0);
           zx_ui_update();
           return;
         }
@@ -380,6 +409,9 @@ void zx_ui_pointer_up(int x, int y, int cancelled) {
   zx_ui.pointer.y = y;
   zx_ui.pointer.down = 0;
   zx_ui.selecting = 0;
+  if (cancelled) {
+    zx_ui.pointer.click_count = 0;
+  }
   if (cancelled || (zx_ui.pointer_type && !strcmp(zx_ui.pointer_type, "touch"))) {
     zx_ui.pointer.valid = 0;
   }

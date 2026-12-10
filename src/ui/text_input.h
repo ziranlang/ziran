@@ -8,11 +8,17 @@ typedef struct {
   char *value;
   size_t cursor, anchor;
   TextInputHistory *undo, *redo;
+  size_t drag_start, drag_end;
+  int drag_unit;
 } TextInput;
+
+enum { TEXT_INPUT_CHARACTER = 1, TEXT_INPUT_WORD, TEXT_INPUT_LINE, TEXT_INPUT_ALL };
 
 void text_input_dispose(TextInput *);
 void text_input_sync(TextInput *, const char *value);
 void text_input_select(TextInput *, size_t cursor, int extend);
+void text_input_point(TextInput *, size_t cursor, int extend, int unit);
+void text_input_drag(TextInput *, size_t cursor);
 size_t text_input_utf16(const char *value, size_t byte);
 size_t text_input_byte(const char *value, size_t units);
 void text_input_place(TextInput *, size_t caret, size_t anchor);

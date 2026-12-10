@@ -88,7 +88,8 @@ public final class ZxActivity extends ResultActivity {
     private float scale = 1, offsetX, offsetY;
     private boolean updating, started, framePending;
     private KeyListener editorKeys;
-    private int configuredType = -1, maximumLength = -2, appliedCaretToken;
+    private int configuredType = -1, maximumLength = -2, appliedCaretToken,
+                appliedSelectionToken;
 
     @Override
     public void onCreate(Bundle state) {
@@ -526,6 +527,8 @@ public final class ZxActivity extends ResultActivity {
         int caretToken = Integer.parseInt(input[33]);
         int caretValue = Integer.parseInt(input[34]);
         boolean placeCaret = caretToken != appliedCaretToken;
+        int selectionToken = Integer.parseInt(input[35]);
+        boolean placeSelection = selectionToken != appliedSelectionToken;
         if (!editor.getText().toString().equals(input[1])) {
             int anchor = editor.getSelectionStart(), end = editor.getSelectionEnd();
             editor.setText(input[1]);
@@ -536,6 +539,13 @@ public final class ZxActivity extends ResultActivity {
                               : Math.max(0, Math.min(end, input[1].length()));
                 editor.setSelection(Math.min(anchor, end), Math.max(anchor, end));
             }
+        }
+        if (placeSelection) {
+            appliedSelectionToken = selectionToken;
+            int length = editor.getText().length();
+            int anchor = Math.max(0, Math.min(Integer.parseInt(input[36]), length));
+            int caret = Math.max(0, Math.min(Integer.parseInt(input[37]), length));
+            editor.setSelection(Math.min(anchor, caret), Math.max(anchor, caret));
         }
         int caretAt = -1;
         if (placeCaret) {

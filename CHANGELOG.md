@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Collect UI garbage at allocation thresholds instead of forcing full collections
+  during every tree rebuild and Android draw.
+- Support element-targeted scrolling for captured drag and press gestures.
+
 - Play native Ogg Vorbis music through the shared audio service on Linux and Android.
 
 - Size native buttons from their visual children so multiline share and copy controls remain fully visible.

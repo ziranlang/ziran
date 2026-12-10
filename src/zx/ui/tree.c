@@ -787,5 +787,5 @@ void zx_ui_tree_refresh(void) {
   choice_end(&zx_ui.choices);
   range_end(&zx_ui.ranges);
   select_prepare(&zx_ui.dropdown, zx_ui.bundle);
-  zx_collect(zx_ui.runtime);
+  zx_safepoint(zx_ui.runtime);
 }

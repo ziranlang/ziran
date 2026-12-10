@@ -28,6 +28,7 @@ void zx_ui_scroll(int pixels);
 void zx_ui_scroll_delta(int x, int y);
 /* Apply scroll state during a handler; the host refreshes after dispatch. */
 int zx_ui_scroll_by(ZxRuntime *, int pixels);
+int zx_ui_scroll_element_by(ZxRuntime *, const char *id, int pixels);
 void zx_ui_resize(int width, int height);
 void zx_ui_selection(int anchor, int caret);
 /* Pending focus caret request for system editors: token changes on each request. */

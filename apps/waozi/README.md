@@ -3,6 +3,7 @@
 | Application | Scope | Entry |
 | --- | --- | --- |
 | [Auth](auth/README.md) | Two-factor codes (TOTP) with QR import, used inside Werkzeug | `auth/src/app.tsx` |
+| [Diary](diary/README.md) | Daily journal with Markdown, attachments and private account sync | `diary/app.tsx` |
 | [Entity](entity/README.md) | Account identity, profiles and profile pictures | `entity/entity.tsx` |
 | [Habits](habits/README.md) | Habit tracking, schedules, entries and statistics | `habits/app.tsx` |
 | [Jungle](jungle/README.md) | Jungle Academy learning games for babies and toddlers, in 3D rooms | `jungle/app.tsx` |

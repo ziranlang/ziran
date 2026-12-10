@@ -6,6 +6,8 @@
 typedef struct {
   int x, y, valid, down;
   char *capture;
+  char *pressed;
+  int consumed, moved;
   char *click_target;
   int click_x, click_y, click_count;
   double click_time;

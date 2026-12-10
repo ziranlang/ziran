@@ -67,7 +67,15 @@ static void state_path(const Bundle *b, unsigned *states, int index, unsigned fl
 int ui_pointer_sync_target(UiPointer *p, const Bundle *b, int target, int focused,
                            int keyboard) {
   unsigned states[BUNDLE_MAX_NODE] = {0};
-  state_path(b, states, target, CSS_HOVER | (p->down ? CSS_ACTIVE : 0));
+  int hover = target, active = p->down ? target : -1;
+  if (p->consumed && target != (p->pressed ? ui_capture_find(b, p->pressed) : -1)) {
+    active = -1;
+    if (!p->moved) {
+      hover = -1;
+    }
+  }
+  state_path(b, states, hover, CSS_HOVER);
+  state_path(b, states, active, CSS_ACTIVE);
   if (p->down && p->capture) {
     for (int i = 0; i < b->nnode; i++) {
       const Node *n = &b->node[i];
@@ -125,6 +133,7 @@ int ui_pointer_click(UiPointer *p, const Bundle *b, int index, int x, int y,
 
 void ui_pointer_dispose(UiPointer *p) {
   free(p->capture);
+  free(p->pressed);
   free(p->click_target);
   *p = (UiPointer){0};
 }

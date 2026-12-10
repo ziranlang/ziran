@@ -94,6 +94,7 @@ void zx_ui_click(int x, int y) {
       zx_ui.pointer.click_count = 0;
       return;
     }
+    zx_ui.pointer.consumed = 1;
     ui_dialog_focus(&zx_ui.dialogs, zx_ui.bundle, b->arg, 0);
     free(zx_ui.dropdown.id);
     zx_ui.dropdown.id = NULL;
@@ -237,6 +238,10 @@ static int pointer_press(int x, int y, const char *type, int refresh) {
   zx_ui.pointer_type = pointer_type;
   zx_ui_popover_outside(x, y);
   int popup = ui_popover_hit(&zx_ui.popovers, zx_ui.bundle, x, y);
+  int hit = ui_pointer_hit(zx_ui.bundle, x, y);
+  free(zx_ui.pointer.pressed);
+  zx_ui.pointer.pressed = hit >= 0 ? ui_capture_name(zx_ui.bundle, hit) : NULL;
+  zx_ui.pointer.consumed = zx_ui.pointer.moved = 0;
   zx_ui.pointer.x = x;
   zx_ui.pointer.y = y;
   zx_ui.pointer.valid = zx_ui.pointer.down = 1;
@@ -387,6 +392,9 @@ void zx_ui_pointer_move(int x, int y) {
   }
   if (!captured && !zx_ui.pointer.down) {
     zx_ui.pointer_type = "mouse";
+  }
+  if (zx_ui.pointer_type && !strcmp(zx_ui.pointer_type, "mouse")) {
+    zx_ui.pointer.moved = 1;
   }
   int target = ui_pointer_target(&zx_ui.pointer, zx_ui.bundle);
   int invoked;

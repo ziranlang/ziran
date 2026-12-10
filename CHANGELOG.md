@@ -8,3 +8,5 @@
 - Support optional native function entry profiles for build-size analysis.
 - Center single-line field text vertically and honor `text-align` in native
   fields, and keep native focus rings inside the clip of scrolling containers.
+- A tap or click that opens a new screen, dialog or popover no longer presses
+  or hovers the element that appears under the pointer.

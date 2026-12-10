@@ -37,7 +37,9 @@ static void update_frame(double time, enum Refresh refresh) {
     int focus_requested = zx_ui.pending_focus != NULL;
     int focus_changed = ui_dialog_sync(&zx_ui.dialogs, zx_ui.bundle);
     focus_changed |= ui_popover_sync(&zx_ui.popovers, &zx_ui.dialogs, zx_ui.bundle);
+    int input_focus_changed = 0;
     if (focus_changed) {
+      input_focus_changed = zx_ui.focused_input != NULL;
       zx_ui.reveal_focus = 1;
       int index = ui_dialog_focused(&zx_ui.dialogs, zx_ui.bundle);
       zx_ui_input_focus(-1);
@@ -47,6 +49,7 @@ static void update_frame(double time, enum Refresh refresh) {
       if (index >= 0 && (select_tag(&zx_ui.bundle->node[index], "input") ||
                          select_tag(&zx_ui.bundle->node[index], "textarea"))) {
         zx_ui_input_focus(index);
+        input_focus_changed = 1;
       } else if (index >= 0 && select_tag(&zx_ui.bundle->node[index], "select")) {
         select_focus(&zx_ui.dropdown, zx_ui.bundle, index, 0);
       }
@@ -154,7 +157,8 @@ static void update_frame(double time, enum Refresh refresh) {
     if (!bounds_changed && !states_changed) {
       break;
     }
-    refresh = bounds_changed || focus_changed || focus_requested ? REBUILD : RESTYLE;
+    refresh =
+        bounds_changed || input_focus_changed || focus_requested ? REBUILD : RESTYLE;
     if (pass == 7) {
       zx_error("measured UI layout did not settle");
     }

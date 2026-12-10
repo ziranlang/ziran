@@ -312,3 +312,7 @@
 	path = apps/waozi/grants
 	url = https://git.waozi.xyz/waozi/grants.git
 	branch = master
+[submodule "modules/camera"]
+	path = modules/camera
+	url = https://git.waozi.xyz/ziran/camera.git
+	branch = master

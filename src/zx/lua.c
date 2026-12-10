@@ -377,10 +377,24 @@ ZxValue zx_lua_call(ZxRuntime *r, unsigned flags, ZxValue fn, const ZxValue *arg
     }
     flags &= 3;
   }
-  size_t total;
-  ZxValue *all = expand(args, count, flags & ZX_LUA_EXPAND, &total);
-  ZxValue result = call(r, fn, all, total);
-  free(all);
+  const ZxValue *extra = NULL;
+  size_t fixed = count, extra_count = 0;
+  if ((flags & ZX_LUA_EXPAND) && count && zx_lua_is_pack(args[count - 1])) {
+    fixed = count - 1;
+    extra_count = zx_lua_unpack(args[count - 1], &extra);
+  }
+  ZxStackChunk *chunk = r->stack;
+  size_t used = chunk ? chunk->used : 0;
+  ZxValue *all = zx_stack_values(r, fixed + extra_count);
+  if (fixed) {
+    memcpy(all, args, fixed * sizeof *args);
+  }
+  if (extra_count) {
+    memcpy(all + fixed, extra, extra_count * sizeof *extra);
+  }
+  ZxValue result = call(r, fn, all, fixed + extra_count);
+  r->stack = chunk ? chunk : r->stack_base;
+  r->stack->used = used;
   return flags & ZX_LUA_KEEP ? result : zx_lua_first(result);
 }
 

@@ -6,9 +6,12 @@ static Node *make(Parser *p, int kind) {
   return source_node(p->lex.source, kind, p->lex.token.start);
 }
 
-static Node *function(Parser *p, int declaration) {
+static Node *function(Parser *p, int declaration, int is_async) {
   Lexer *l = &p->lex;
   Node *n = make(p, N_FUNCTION);
+  if (is_async) {
+    n->flags |= F_ASYNC;
+  }
   token_expect(l, "function");
   if (token_is(l, "*")) {
     source_error(l->source, l->token.start, "generator functions are unsupported");
@@ -34,8 +37,8 @@ static Node *function(Parser *p, int declaration) {
   return n;
 }
 
-static int arrow_ahead(Parser *p) {
-  Lexer l = p->lex;
+static int arrow_ahead(Lexer from) {
+  Lexer l = from;
   if (!token_is(&l, "(")) {
     return 0;
   }
@@ -70,10 +73,13 @@ static int arrow_ahead(Parser *p) {
   return token_is(&l, "=>");
 }
 
-static Node *arrow(Parser *p, int single) {
+static Node *arrow(Parser *p, int single, int is_async) {
   Lexer *l = &p->lex;
   Node *n = make(p, N_FUNCTION);
   n->flags |= F_ARROW;
+  if (is_async) {
+    n->flags |= F_ASYNC;
+  }
   if (single) {
     Node *param = make(p, N_PARAM);
     param->a = parse_pattern(p);
@@ -139,8 +145,29 @@ static Node *template(Parser *p) {
 static Node *primary(Parser *p) {
   Lexer *l = &p->lex;
   Node *n = make(p, N_NAME);
+  if (token_is(l, "async")) {
+    Lexer look = *l;
+    lex_next(&look);
+    if (token_is(&look, "function")) {
+      lex_next(l);
+      return function(p, 0, 1);
+    }
+    int is_arrow = 0, single = 0;
+    if (look.token.kind == TOK_NAME) {
+      Lexer after = look;
+      lex_next(&after);
+      is_arrow = token_is(&after, "=>");
+      single = 1;
+    } else if (token_is(&look, "(")) {
+      is_arrow = arrow_ahead(look);
+    }
+    if (is_arrow) {
+      lex_next(l);
+      return arrow(p, single, 1);
+    }
+  }
   if (token_is(l, "function")) {
-    return function(p, 0);
+    return function(p, 0, 0);
   }
   if (token_is(l, "<")) {
     n = parse_jsx(p);
@@ -151,8 +178,8 @@ static Node *primary(Parser *p) {
     return template(p);
   }
   if (token_is(l, "(")) {
-    if (arrow_ahead(p)) {
-      return arrow(p, 0);
+    if (arrow_ahead(p->lex)) {
+      return arrow(p, 0, 0);
     }
     lex_next(l);
     n = parse_expression(p, 1);
@@ -163,11 +190,15 @@ static Node *primary(Parser *p) {
     n->kind = N_ARRAY;
     Node *tail = NULL;
     while (!token_take(l, "]")) {
-      if (token_is(l, ",") || token_is(l, "...")) {
-        source_error(l->source, l->token.start,
-                     "sparse arrays and array spreads are unsupported");
+      if (token_is(l, ",")) {
+        source_error(l->source, l->token.start, "sparse arrays are unsupported");
       }
-      parse_append(&n->items, &tail, parse_expression(p, 2));
+      Node *item = parse_expression(p, 2);
+      if (token_take(l, "=")) {
+        source_error(l->source, l->token.start,
+                     "array literal default items are unsupported");
+      }
+      parse_append(&n->items, &tail, item);
       if (!token_is(l, "]")) {
         token_expect(l, ",");
       }
@@ -178,9 +209,20 @@ static Node *primary(Parser *p) {
     n->kind = N_OBJECT;
     Node *tail = NULL;
     while (!token_take(l, "}")) {
-      if (token_is(l, "...") || token_is(l, "[")) {
-        source_error(l->source, l->token.start,
-                     "object spreads and computed keys are unsupported");
+      if (token_is(l, "[")) {
+        source_error(l->source, l->token.start, "computed keys are unsupported");
+      }
+      if (token_is(l, "...")) {
+        Node *prop = make(p, N_PROPERTY);
+        lex_next(l);
+        prop->text = "";
+        prop->flags |= F_SPREAD;
+        prop->a = parse_expression(p, 2);
+        parse_append(&n->items, &tail, prop);
+        if (!token_is(l, "}")) {
+          token_expect(l, ",");
+        }
+        continue;
       }
       Node *prop = make(p, N_PROPERTY);
       prop->text = parse_name(p);
@@ -228,7 +270,7 @@ static Node *primary(Parser *p) {
     Lexer look = *l;
     lex_next(&look);
     if (token_is(&look, "=>")) {
-      return arrow(p, 1);
+      return arrow(p, 1, 0);
     }
     n->text = parse_name(p);
     return n;
@@ -317,6 +359,23 @@ Node *parse_expression(Parser *p, int minimum) {
     source_error(l->source, l->token.start, "expression nesting too deep");
   }
   Node *left;
+  if (minimum == 2 && token_is(l, "...")) {
+    left = make(p, N_EMPTY);
+    lex_next(l);
+    left->flags |= F_SPREAD;
+    left->a = parse_expression(p, 2);
+    p->depth--;
+    left->end = l->token.start;
+    return left;
+  }
+  if (token_is(l, "await")) {
+    left = make(p, N_AWAIT);
+    lex_next(l);
+    left->a = parse_expression(p, 15);
+    p->depth--;
+    left->end = l->token.start;
+    return left;
+  }
   if (token_is(l, "!") || token_is(l, "-") || token_is(l, "+") || token_is(l, "~") ||
       token_is(l, "++") || token_is(l, "--") || token_is(l, "typeof")) {
     left = make(p, N_UNARY);
@@ -327,8 +386,38 @@ Node *parse_expression(Parser *p, int minimum) {
     left = primary(p);
   }
   for (;;) {
-    if (token_take(l, "?.")) {
-      source_error(l->source, left->start, "optional chaining is unsupported");
+    if (token_is(l, "?.")) {
+      lex_next(l);
+      if (token_is(l, "[")) {
+        lex_next(l);
+        Node *get = source_node(l->source, N_INDEX, left->start);
+        get->flags |= F_OPTIONAL;
+        get->a = left;
+        get->b = parse_expression(p, 1);
+        token_expect(l, "]");
+        left = get;
+        continue;
+      }
+      if (token_take(l, "(")) {
+        Node *call = source_node(l->source, N_CALL, left->start);
+        call->flags |= F_OPTIONAL;
+        call->a = left;
+        Node *tail = NULL;
+        while (!token_take(l, ")")) {
+          parse_append(&call->items, &tail, parse_expression(p, 2));
+          if (!token_is(l, ")")) {
+            token_expect(l, ",");
+          }
+        }
+        left = call;
+        continue;
+      }
+      Node *get = source_node(l->source, N_GET, left->start);
+      get->flags |= F_OPTIONAL;
+      get->a = left;
+      get->text = parse_name(p);
+      left = get;
+      continue;
     }
     if (token_take(l, ".")) {
       Node *get = source_node(l->source, N_GET, left->start);
@@ -359,9 +448,6 @@ Node *parse_expression(Parser *p, int minimum) {
       call->a = left;
       Node *tail = NULL;
       while (!token_take(l, ")")) {
-        if (token_is(l, "...")) {
-          source_error(l->source, l->token.start, "spread arguments are unsupported");
-        }
         parse_append(&call->items, &tail, parse_expression(p, 2));
         if (!token_is(l, ")")) {
           token_expect(l, ",");
@@ -535,7 +621,7 @@ Node *parse_statement(Parser *p) {
   if (token_take(l, "export")) {
     if (token_take(l, "default")) {
       if (token_is(l, "function")) {
-        n = function(p, 1);
+        n = function(p, 1, 0);
         n->flags |= F_EXPORT | F_DEFAULT;
         return n;
       }
@@ -585,8 +671,16 @@ Node *parse_statement(Parser *p) {
   if (token_is(l, "import")) {
     return import(p);
   }
+  if (token_is(l, "async")) {
+    Lexer look = *l;
+    lex_next(&look);
+    if (token_is(&look, "function")) {
+      lex_next(l);
+      return function(p, 1, 1);
+    }
+  }
   if (token_is(l, "function")) {
-    return function(p, 1);
+    return function(p, 1, 0);
   }
   if (token_is(l, "const") || token_is(l, "let") || token_is(l, "var")) {
     return variables(p, 1);
@@ -620,6 +714,39 @@ Node *parse_statement(Parser *p) {
       n->a = parse_expression(p, 2);
     }
     parse_semicolon(p);
+    return n;
+  }
+  if (token_take(l, "throw")) {
+    n->kind = N_THROW;
+    n->a = parse_expression(p, 2);
+    parse_semicolon(p);
+    return n;
+  }
+  if (token_take(l, "try")) {
+    n->kind = N_TRY;
+    n->a = parse_statement(p);
+    if (n->a->kind != N_BLOCK) {
+      source_error(l->source, n->start, "try requires a block body");
+    }
+    if (token_take(l, "catch")) {
+      if (token_take(l, "(")) {
+        n->b = parse_pattern(p);
+        token_expect(l, ")");
+      }
+      n->c = parse_statement(p);
+      if (n->c->kind != N_BLOCK) {
+        source_error(l->source, n->start, "catch requires a block body");
+      }
+    }
+    if (token_take(l, "finally")) {
+      n->d = parse_statement(p);
+      if (n->d->kind != N_BLOCK) {
+        source_error(l->source, n->start, "finally requires a block body");
+      }
+    }
+    if (!n->c && !n->d) {
+      source_error(l->source, n->start, "try requires a catch or finally clause");
+    }
     return n;
   }
   if (token_take(l, "if")) {
@@ -667,9 +794,8 @@ Node *parse_statement(Parser *p) {
     parse_semicolon(p);
     return n;
   }
-  static const char *const unsupported[] = {"class",     "enum", "switch", "try",
-                                            "throw",     "do",   "async",  "declare",
-                                            "namespace", "new",  NULL};
+  static const char *const unsupported[] = {"class",   "enum",      "switch", "do",
+                                            "declare", "namespace", "new",    NULL};
   for (size_t i = 0; unsupported[i]; i++) {
     if (token_is(l, unsupported[i])) {
       source_error(l->source, n->start, "unsupported statement '%s'", l->token.text);

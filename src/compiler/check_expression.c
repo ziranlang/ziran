@@ -45,6 +45,24 @@ static Type *widen(Type *t) {
   return t && t->kind == TYPE_LITERAL ? t->element : t;
 }
 
+static Type *strip_nullish(Frontend *f, Type *t) {
+  return check_without(f, check_without(f, t, ZX_NULL), ZX_VOID);
+}
+
+/* Whether an access chain rooted at n contains a ?. link. */
+static int optional_descent(Node *n) {
+  for (; n; n = n->a) {
+    if (n->flags & F_OPTIONAL) {
+      return 1;
+    }
+    if (!(n->kind == N_GET || n->kind == N_INDEX || n->kind == N_CALL ||
+          n->kind == N_NON_NULL || n->kind == N_CAST)) {
+      return 0;
+    }
+  }
+  return 0;
+}
+
 static Type *property(Check *c, Node *n, Type *object, const char *name) {
   Type *value = check_property(c->frontend, object, name);
   if (value) {
@@ -117,6 +135,11 @@ static Type *function(Check *c, Node *n, Type *expected) {
                           : expected && expected->kind == ZX_FUNCTION ? expected->result
                                                                       : NULL;
   child.in_loop = 0;
+  child.in_async = !!(n->flags & F_ASYNC);
+  if (child.in_async && child.expected_result &&
+      child.expected_result->kind == TYPE_PROMISE) {
+    child.expected_result = child.expected_result->element;
+  }
   if (n->a->kind == N_BLOCK) {
     int terminal = check_statement(&child, n->a);
     if (!n->annotation) {
@@ -133,6 +156,15 @@ static Type *function(Check *c, Node *n, Type *expected) {
     }
     if (!n->annotation) {
       t->result = value;
+    }
+  }
+  if (n->flags & F_ASYNC) {
+    if (n->annotation && t->result->kind != TYPE_PROMISE) {
+      source_error(n->source, n->start,
+                   "TS1064: the return type of an async function must be Promise<T>");
+    }
+    if (!n->annotation) {
+      t->result = frontend_promise(c->frontend, t->result);
     }
   }
   return t;
@@ -258,6 +290,9 @@ static Type *call(Check *c, Node *n) {
   if (n->a->kind == N_GET) {
     Node *member = n->a;
     Type *receiver = check_expression(c, member->a, NULL);
+    if (member->flags & F_OPTIONAL) {
+      receiver = strip_nullish(f, receiver);
+    }
     int kind = frontend_kind(receiver);
     const char *method = member->text;
     if (kind == ZX_ARRAY || kind == ZX_STRING || kind == ZX_NUMBER) {
@@ -345,10 +380,17 @@ static Type *call(Check *c, Node *n) {
       }
       member->type = primitive(c, ZX_FUNCTION);
       member->type->result = value;
+      if (member->flags & F_OPTIONAL) {
+        value = check_union(f, value, frontend_undefined(f));
+      }
       return value;
     }
   }
   Type *fn = check_expression(c, n->a, NULL);
+  int optional_call = optional_descent(n->a);
+  if (optional_call) {
+    fn = strip_nullish(f, fn);
+  }
   if (fn->kind == TYPE_ANY) {
     for (Node *a = n->items; a; a = a->next) {
       check_expression(c, a, NULL);
@@ -359,14 +401,30 @@ static Type *call(Check *c, Node *n) {
     source_error(n->source, n->start, "TS2349: expression is not callable");
   }
   size_t count = argument_count(n->items);
-  if (count < fn->required || count > fn->arity) {
+  int spreads = 0;
+  for (Node *a = n->items; a; a = a->next) {
+    if (a->flags & F_SPREAD) {
+      spreads++;
+    }
+  }
+  if (!spreads && (count < fn->required || count > fn->arity)) {
     source_error(n->source, n->start, "TS2554: invalid argument count");
   }
   size_t i = 0;
   for (Node *a = n->items; a; a = a->next, i++) {
     Type *expected = i < fn->arity ? fn->parameters[i] : NULL;
+    if (a->flags & F_SPREAD) {
+      Type *spread = check_expression(c, a->a, NULL);
+      if (spread->kind != TYPE_ANY && frontend_kind(spread) != ZX_ARRAY) {
+        source_error(a->source, a->start, "TS2488: spread requires an array type");
+      }
+      continue;
+    }
     Type *value = check_expression(c, a, expected);
     require_type(a, value, expected);
+  }
+  if (optional_call) {
+    return check_union(f, fn->result, frontend_undefined(f));
   }
   return fn->result;
 }
@@ -481,6 +539,18 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
     Type *element = expected && expected->kind == ZX_ARRAY ? expected->element : NULL,
          *inferred = NULL;
     for (Node *item = n->items; item; item = item->next) {
+      if (item->flags & F_SPREAD) {
+        Type *spread = check_expression(c, item->a, NULL);
+        if (spread->kind != TYPE_ANY && frontend_kind(spread) != ZX_ARRAY) {
+          source_error(item->source, item->start,
+                       "TS2488: spread requires an array type");
+        }
+        Type *item_element = frontend_element(c->frontend, spread);
+        inferred = check_union(c->frontend, inferred,
+                               item_element ? widen(item_element)
+                                            : primitive(c, TYPE_UNKNOWN));
+        continue;
+      }
       Type *value = check_expression(c, item, element);
       require_type(item, value, element);
       inferred = check_union(c->frontend, inferred, widen(value));
@@ -494,6 +564,22 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
         c->frontend, check_without(c->frontend, expected, ZX_VOID), ZX_NULL);
     t = primitive(c, ZX_OBJECT);
     for (Node *p = n->items; p; p = p->next) {
+      if (p->flags & F_SPREAD) {
+        Type *spread = check_expression(c, p->a, NULL);
+        if (spread->kind != TYPE_ANY && frontend_kind(spread) != ZX_OBJECT) {
+          source_error(p->source, p->start,
+                       "TS2698: object spread requires an object type");
+        }
+        for (Symbol *s = spread->properties; s; s = s->next) {
+          Symbol *prop = source_alloc(&c->frontend->arena, sizeof *prop);
+          prop->name = s->name;
+          prop->type = widen(s->type);
+          prop->optional = s->optional;
+          prop->next = t->properties;
+          t->properties = prop;
+        }
+        continue;
+      }
       Type *target = check_context_property(c->frontend, context, p->text);
       Type *value = check_expression(c, p->a, target);
       require_type(p, value, target);
@@ -516,12 +602,23 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
       break;
     }
     Type *object = check_expression(c, n->a, NULL);
+    int optional = (n->flags & F_OPTIONAL) != 0;
+    if (optional) {
+      object = strip_nullish(c->frontend, object);
+    }
     t = property(c, n, object, n->text);
+    if (optional) {
+      t = check_union(c->frontend, t, frontend_undefined(c->frontend));
+    }
     break;
   }
   case N_INDEX: {
     Type *object = check_expression(c, n->a, NULL),
          *key = check_expression(c, n->b, NULL);
+    int optional = (n->flags & F_OPTIONAL) != 0;
+    if (optional) {
+      object = strip_nullish(c->frontend, object);
+    }
     int kind = frontend_kind(object);
     if (kind == ZX_STRING || kind == ZX_ARRAY) {
       require_type(n->b, widen(key), primitive(c, ZX_NUMBER));
@@ -535,6 +632,9 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
         source_error(n->source, n->start,
                      "TS7053: value cannot be indexed by this expression");
       }
+    }
+    if (optional) {
+      t = check_union(c->frontend, t, frontend_undefined(c->frontend));
     }
     break;
   }
@@ -653,6 +753,21 @@ Type *check_expression(Check *c, Node *n, Type *expected) {
     t = check_union(c->frontend, a, b);
     break;
   }
+  case N_AWAIT: {
+    if (!c->in_async) {
+      source_error(n->source, n->start,
+                   "TS2790: await is only allowed within async functions");
+    }
+    Type *value = check_expression(c, n->a, NULL);
+    t = value->kind == TYPE_PROMISE ? value->element : value;
+    break;
+  }
+  case N_EMPTY:
+    if (n->flags & F_SPREAD) {
+      source_error(n->source, n->start,
+                   "spread is only supported in array, object and call lists");
+    }
+    source_error(n->source, n->start, "unsupported expression in type checking");
   case N_JSX:
     t = jsx(c, n);
     break;

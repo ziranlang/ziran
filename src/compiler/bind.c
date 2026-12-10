@@ -101,6 +101,19 @@ static void bind_node(Frontend *f, SourceModule *m, Scope *scope, Node *n) {
       bind_node(f, m, scope, b->b);
     }
     return;
+  case N_TRY: {
+    bind_node(f, m, scope, n->a);
+    if (n->c) {
+      Scope *child = frontend_scope(f, scope, n->c);
+      if (n->b) {
+        n->b->scope = child;
+        pattern(f, m, child, n->b, n, 0);
+      }
+      block(f, m, child, n->c, 0);
+    }
+    bind_node(f, m, scope, n->d);
+    return;
+  }
   case N_FOR: {
     Scope *child = frontend_scope(f, scope, n);
     n->scope = child;

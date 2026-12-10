@@ -3,6 +3,7 @@ import { imagePainter } from "./images.ts";
 import { dialogHost } from "./dialog.ts";
 import { popoverHost, type PopoverSurface } from "./popover.ts";
 import { frameHost, type FrameBinding } from "./frames.ts";
+import { threeHost } from "./three.ts";
 
 export class Runtime {
   program: ZxProgram;
@@ -644,6 +645,121 @@ export class Runtime {
               method(read(a[2]), this.program.strings[a[3]], a.slice(4).map(read))
             );
             break;
+          case OP.THROW:
+            throw read(a[1]);
+          case OP.AWAIT:
+            throw Error("await is unsupported in the web runtime");
+          case OP.SPREAD_ARRAY: {
+            const out = [];
+            for (let i = 2; i < a.length; i += 2) {
+              const value = read(a[i]);
+              if (read(a[i + 1])) {
+                if (!Array.isArray(value)) {
+                  throw Error("spread requires an array");
+                }
+                out.push(...value);
+              } else {
+                out.push(value);
+              }
+            }
+            write(a[1], out);
+            break;
+          }
+          case OP.SPREAD_OBJECT: {
+            const obj = Object.create(null);
+            for (let i = 2; i < a.length; i += 3) {
+              const spread = read(a[i]),
+                keyOrObject = read(a[i + 1]);
+              if (spread) {
+                if (
+                  typeof keyOrObject !== "object" ||
+                  keyOrObject === null ||
+                  Array.isArray(keyOrObject)
+                ) {
+                  throw Error("object spread requires an object");
+                }
+                for (const key of Object.keys(keyOrObject)) {
+                  obj[key] = keyOrObject[key];
+                }
+              } else {
+                obj[keyOrObject] = read(a[i + 2]);
+              }
+            }
+            write(a[1], obj);
+            break;
+          }
+          case OP.CALL_SPREAD: {
+            const callee = read(a[2]);
+            if (typeof callee !== "function") {
+              throw Error("value is not callable");
+            }
+            write(a[1], callee(...spreadArguments(read, a, 3)));
+            break;
+          }
+          case OP.METHOD_SPREAD:
+            write(
+              a[1],
+              method(
+                read(a[2]),
+                this.program.strings[a[3]],
+                spreadArguments(read, a, 4)
+              )
+            );
+            break;
+          case OP.TRY: {
+            const body = read(a[2]),
+              catcher = read(a[3]),
+              finisher = read(a[4]),
+              mark = 2052674642;
+            const transfer = (value) =>
+              Array.isArray(value) && value.length === 3 && value[2] === mark;
+            const finish = () => {
+              if (typeof finisher === "function") {
+                finisher();
+              }
+            };
+            let result,
+              ok = true;
+            try {
+              result = body();
+            } catch (error) {
+              ok = false;
+              result = error;
+            }
+            if (ok && transfer(result)) {
+              finish();
+              write(a[1], result);
+              break;
+            }
+            if (ok) {
+              finish();
+              write(a[1], [0, result, mark]);
+              break;
+            }
+            if (typeof catcher !== "function") {
+              finish();
+              throw result;
+            }
+            let caught,
+              handled = true;
+            try {
+              caught = catcher(result);
+            } catch (error) {
+              handled = false;
+              caught = error;
+            }
+            if (handled && transfer(caught)) {
+              finish();
+              write(a[1], caught);
+              break;
+            }
+            finish();
+            if (!handled) {
+              throw caught;
+            }
+            write(a[1], [5, caught, mark]);
+            break;
+          }
           default:
             throw Error("unknown ZX instruction");
         }
@@ -830,6 +946,22 @@ function checkProperty(value, key) {
   }
 }
 
+function spreadArguments(read, a, first) {
+  const args = [];
+  for (let i = first; i < a.length; i += 2) {
+    const value = read(a[i]);
+    if (read(a[i + 1])) {
+      if (!Array.isArray(value)) {
+        throw Error("spread requires an array");
+      }
+      args.push(...value);
+    } else {
+      args.push(value);
+    }
+  }
+  return args;
+}
+
 function method(value, name, args) {
   if (name === "toString" && !args.length) {
     return primitiveText(value);
@@ -885,6 +1017,7 @@ export function mount(runtime, container = document.body): MountedView {
   const sheet = document.createElement("style");
   sheet.textContent = [
     ":where(ziran-img){display:inline-block}:where(ziran-img)>canvas{display:block;width:100%;height:100%;pointer-events:none}",
+    ":where(ziran-three){display:block;height:300px}:where(ziran-three)>canvas{display:block;width:100%;height:100%;touch-action:none}",
     ...runtime.styles
   ].join("\n");
   document.head.append(sheet);
@@ -907,6 +1040,7 @@ export function mount(runtime, container = document.body): MountedView {
   let wantedDialogs: HTMLDialogElement[] = [];
   let wantedPopovers: PopoverSurface[] = [];
   let wantedFrames: FrameBinding[] = [];
+  let wantedThrees: { element: HTMLElement; value: unknown }[] = [];
   const frames = frameHost(() => refresh());
   const syncPopovers = popoverHost((element) => {
     dismissals.get(element)?.();
@@ -956,9 +1090,11 @@ export function mount(runtime, container = document.body): MountedView {
     typeof value === "object"
       ? value.tag === "window"
         ? "main"
-        : value.tag === "img"
-          ? "ziran-img"
-          : value.tag
+        : value.tag === "threeCanvas"
+          ? "ziran-three"
+          : value.tag === "img"
+            ? "ziran-img"
+            : value.tag
       : "";
   const svgTags = new Set([
     "svg",
@@ -988,6 +1124,7 @@ export function mount(runtime, container = document.body): MountedView {
       wantedDialogs = [];
       wantedPopovers = [];
       wantedFrames = [];
+      wantedThrees = [];
       rendering = true;
       try {
         patchChildren(container, runtime.root);
@@ -1070,7 +1207,9 @@ export function mount(runtime, container = document.body): MountedView {
       }
     }
     frames.update(wantedFrames);
+    three.update(wantedThrees);
   };
+  const three = threeHost(runtime, () => refresh());
   const paintImage = imagePainter(runtime.program, refresh, runtime.image);
   const patchChildren = (parent, children) => {
     const previous = Array.from(parent.childNodes) as Node[],
@@ -1231,6 +1370,13 @@ export function mount(runtime, container = document.body): MountedView {
           throw Error("frame handler must be a function");
         }
         wantedFrames.push({ element, handler: raw });
+        continue;
+      }
+      if (
+        value.tag === "threeCanvas" &&
+        (["camera", "orthographic", "flat", "linear"].includes(name) ||
+          name.startsWith("on"))
+      ) {
         continue;
       }
       if (name === "onDismiss") {
@@ -1539,7 +1685,10 @@ export function mount(runtime, container = document.body): MountedView {
     if (value.tag === "dialog") {
       wantedDialogs.push(element as HTMLDialogElement);
     }
-    if (value.tag !== "img") {
+    if (value.tag === "threeCanvas") {
+      wantedThrees.push({ element: element as HTMLElement, value });
+    }
+    if (value.tag !== "img" && value.tag !== "threeCanvas") {
       patchChildren(element, value.children);
     }
     if (inputValue !== undefined && !composing.has(element)) {

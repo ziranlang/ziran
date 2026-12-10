@@ -31,6 +31,12 @@ int frontend_kind(Type *t) {
   return t->kind > ZX_NULL ? TYPE_UNKNOWN : t->kind;
 }
 
+Type *frontend_promise(Frontend *f, Type *element) {
+  Type *t = frontend_primitive(f, TYPE_PROMISE);
+  t->element = element ? element : frontend_primitive(f, TYPE_UNKNOWN);
+  return t;
+}
+
 static Type *array(Frontend *f, Type *element) {
   Type *t = frontend_primitive(f, ZX_ARRAY);
   t->element = element;
@@ -170,6 +176,10 @@ Type *frontend_type(Frontend *f, Scope *scope, Node *n) {
     }
     if (!strcmp(name, "unknown") || !strcmp(name, "const")) {
       return n->type = frontend_primitive(f, TYPE_UNKNOWN);
+    }
+    if (!strcmp(name, "Promise")) {
+      return n->type = frontend_promise(f, n->items ? frontend_type(f, scope, n->items)
+                                                    : NULL);
     }
     if (!strcmp(name, "Array") || !strcmp(name, "ReadonlyArray")) {
       return n->type = array(f, frontend_type(f, scope, n->items));

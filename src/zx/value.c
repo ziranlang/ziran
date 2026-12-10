@@ -1183,9 +1183,21 @@ static ZxValue call_closure(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_
 #endif
 }
 
+/* Calls a closure body directly, bypassing the promise gate in
+   zx_call_values; async task bodies start here. */
+ZxValue zx_closure_body_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
+  return call_closure(r, fn, args, n);
+}
+
 ZxValue zx_call_values(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
   if (fn.type != ZX_FUNCTION) {
     zx_error("value is not callable");
+  }
+  /* An async function call returns a pending promise and runs its body as a
+     scheduled task. */
+  if (fn.heap->builtin == ZX_HEAP_CLOSURE &&
+      r->program.functions[fn.heap->function].result == ZX_RESULT_ASYNC) {
+    return zx_async_call(r, fn, args, n);
   }
   if (fn.heap->builtin == ZX_VALUE_SERVICE) {
     if (n != 1) {
@@ -1495,6 +1507,7 @@ void zx_safepoint(ZxRuntime *r) {
 }
 
 void zx_dispose(ZxRuntime *r) {
+  zx_async_dispose(r);
   run_userdata_finalizers(r, userdata_finalizers(r, 1));
   if (r->apps_host) {
     zx_apps_dispose(r);

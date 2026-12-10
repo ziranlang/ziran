@@ -82,6 +82,9 @@ enum {
   N_UNARY,
   N_POSTFIX,
   N_CONDITIONAL,
+  N_THROW,
+  N_TRY,
+  N_AWAIT,
   N_JSX,
   N_JSX_EXPR,
   N_CAST,
@@ -107,7 +110,9 @@ enum {
   F_ARROW = 32,
   F_THUNK = 64,
   F_CHECKED = 128,
-  F_ASSERTS = 256
+  F_ASSERTS = 256,
+  F_ASYNC = 512,
+  F_SPREAD = 1024
 };
 
 /* Lists use next. a/b/c/d are kind-specific children; items is an owned list.
@@ -150,7 +155,8 @@ enum {
   TYPE_UNION = 256,
   TYPE_ALIAS,
   TYPE_LITERAL,
-  TYPE_ELEMENT
+  TYPE_ELEMENT,
+  TYPE_PROMISE
 };
 
 struct Type {

@@ -30,6 +30,7 @@ static void packages(Driver *d, const char *const *names) {
 void driver_ui_sources(Driver *d) {
   static const char *const ui[] = {"src/zx/ui/host.c",
                                    "src/zx/ui/properties.c",
+                                   "src/zx/scene3d_values.c",
                                    "src/zx/ui/tree.c",
                                    "src/zx/ui/input.c",
                                    "src/zx/ui/controls.c",
@@ -146,6 +147,8 @@ void driver_native(Driver *d, const char *output) {
                                      "src/zx/resources.c",
                                      "src/zx/execute.c",
                                      "src/zx/apps.c",
+                                     "src/zx/async.c",
+                                     "src/zx/lua/context.c",
                                      "src/platform/posix/host.c",
                                      NULL};
   for (size_t i = 0; core[i]; i++) {
@@ -179,6 +182,7 @@ void driver_native(Driver *d, const char *output) {
     if (features & COMPILER_UI_3D) {
       driver_argument(d, driver_path(d, d->root, "modules/three/renderer.c"));
       driver_argument(d, driver_path(d, d->root, "modules/three/x11.c"));
+      driver_argument(d, driver_path(d, d->root, "modules/three/surface.c"));
       static const char *const gl[] = {"egl", "glesv2", NULL};
       packages(d, gl);
     }

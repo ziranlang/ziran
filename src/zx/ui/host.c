@@ -271,6 +271,7 @@ int zx_ui_run(ZxRuntime *r) {
     if (service_change) {
       zx_ui_update();
     }
+    zx_async_pump(r);
     if (service_change || (event & ~PlatformWake)) {
       quiet = 0;
     }

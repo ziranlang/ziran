@@ -90,6 +90,12 @@ specify exact transitive commits.
 If two packages request incompatible commits of the same module, update
 reports the conflict and preserves the previous installation.
 
+When a module changes its package name, pass `--retire-latest OWNER/OLD-NAME`
+to `tools/packages/cohort.py publish` for the cohort with the new name. The
+same latest index generation adds the new package and removes the old entry.
+Existing lockfiles can still install their exact old versions. Use `--dry-run`
+to check the current cohort and see the planned retirement.
+
 Commit `ziran.toml` and `ziran.lock`. The project's `.gitignore` should contain
 these entries.
 

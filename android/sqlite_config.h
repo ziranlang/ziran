@@ -2,7 +2,8 @@
 #define ZIRAN_SQLITE_CONFIG_H
 
 /* Keep the SQL language, transactions, durability, mutexes and serialized
- * database API. Optional FTS and R-tree extensions stay disabled. */
+ * database API, including WAL for app databases written by earlier versions.
+ * Optional FTS and R-tree extensions stay disabled. */
 #define SQLITE_DEFAULT_MEMSTATUS 0
 #define SQLITE_DEFAULT_AUTOVACUUM 0
 
@@ -21,6 +22,5 @@
 #define SQLITE_OMIT_TCL_VARIABLE 1
 #define SQLITE_OMIT_TRACE 1
 #define SQLITE_OMIT_UTF16 1
-#define SQLITE_OMIT_WAL 1
 
 #endif

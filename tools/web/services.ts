@@ -14,7 +14,13 @@ export function hasMountedService(program: ZxProgram): boolean {
   );
 }
 
-export function webServices(program: ZxProgram, directories: Record<string, string>) {
+// `directories` maps each service the compiler resolved to its provider
+// folder; null marks a service the compiler left unbound for the browser,
+// such as an Android-only entry.
+export function webServices(
+  program: ZxProgram,
+  directories: Record<string, string | null>
+) {
   const names = new Set([...serviceNames(program), ...Object.keys(directories)]);
   if (hasMountedService(program)) {
     names.add("apps");
@@ -29,7 +35,11 @@ export function webServices(program: ZxProgram, directories: Record<string, stri
     if (!Object.hasOwn(directories, name)) {
       throw Error(`compiler did not resolve service ${name}`);
     }
-    const directory = path.resolve(directories[name]),
+    const resolved = directories[name];
+    if (resolved === null) {
+      return [];
+    }
+    const directory = path.resolve(resolved),
       manifest = path.join(directory, "service.json");
     let contents: string;
     try {

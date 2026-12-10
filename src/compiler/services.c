@@ -388,8 +388,12 @@ char *driver_web_services(Driver *d) {
       if (!service_name(name)) {
         zx_error("invalid host service name");
       }
-      if (!strcmp(name, "apps") ||
-          package_field(d->runtime, android_entries, name).type != ZX_VOID) {
+      if (!strcmp(name, "apps")) {
+        continue;
+      }
+      /* An Android-only entry stays unbound in the browser. */
+      if (package_field(d->runtime, android_entries, name).type != ZX_VOID) {
+        zx_set(d->runtime, directories, key, zx_null());
         continue;
       }
       char *directory = service_directory(d, locked, name, NULL);

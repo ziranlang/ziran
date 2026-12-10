@@ -104,6 +104,10 @@ declare module "ziran" {
   /** Request keyboard focus after the current event updates the view. */
   /** With caret, collapse the focused text field to that UTF-16 offset once. */
   export function focus(id: string, caret?: number): void;
+  /** Ask the desktop window handler to close. False means unsupported by the host. */
+  export function requestClose(): boolean;
+  /** Close after deferred work completes, without calling onCloseRequest again. */
+  export function close(): boolean;
 }
 declare module "*.css" {}
 declare module "*.txt" {
@@ -171,6 +175,8 @@ declare namespace JSX {
     popoverPlacement?: "bottom-start" | "bottom-end" | "top-start" | "top-end";
     when?: boolean;
     title?: string;
+    /** Desktop close handler: true accepts; false keeps polling and rendering. */
+    onCloseRequest?: () => boolean;
     /** Initial desktop window policy. Android and browsers retain host policy. */
     decorated?: boolean;
     maximized?: boolean;

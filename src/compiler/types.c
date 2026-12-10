@@ -498,6 +498,8 @@ static Type *builtin_result(Frontend *f, int id, Node *args, Scope *scope) {
     static const char *names[] = {"width", "height", NULL};
     return object_fields(f, names, ZX_NUMBER);
   }
+  case ZX_BUILTIN_REQUEST_CLOSE:
+  case ZX_BUILTIN_CLOSE:
   case ZX_BUILTIN_WINDOW_BOUNDS:
     return frontend_primitive(f, ZX_BOOLEAN);
   case ZX_BUILTIN_MONITOR_BOUNDS:

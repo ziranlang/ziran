@@ -652,6 +652,8 @@ static Scope *core(Frontend *f) {
                {"viewport", 27},
                {"monitorBounds", ZX_BUILTIN_MONITOR_BOUNDS},
                {"setWindowBounds", ZX_BUILTIN_WINDOW_BOUNDS},
+               {"requestClose", ZX_BUILTIN_REQUEST_CLOSE},
+               {"close", ZX_BUILTIN_CLOSE},
                {"bounds", 28},
                {"droppedFiles", ZX_BUILTIN_DROPPED},
                {"focus", ZX_BUILTIN_FOCUS},

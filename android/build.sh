@@ -1,6 +1,8 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")/.."
+export ZIRAN_ROOT=$PWD
+COMPILER_BUILD=${BUILD_DIR:-build}
 
 MODE=build
 if [ "${1:-}" = install ] || [ "${1:-}" = run ] || [ "${1:-}" = build ]; then
@@ -8,10 +10,29 @@ if [ "${1:-}" = install ] || [ "${1:-}" = run ] || [ "${1:-}" = build ]; then
     shift
 fi
 APP=${1:-examples/two-counters/main.tsx}
-BUILD=${ZIRAN_ANDROID_BUILD:-android/build}
+# Resolve the owning project exactly as the driver does, including modules.
+PROJECT=$(dirname "$(realpath "$APP")")
+while [ ! -f "$PROJECT/ziran.toml" ] && [ ! -e "$PROJECT/.git" ]; do
+    parent=$(dirname "$PROJECT")
+    if [ "$parent" = "$PROJECT" ]; then
+        PROJECT=$(dirname "$(realpath "$APP")")
+        break
+    fi
+    PROJECT=$parent
+done
+CACHE_HOME=${XDG_CACHE_HOME:-$HOME/.cache}
+case "$CACHE_HOME" in /*) ;; *) CACHE_HOME=$HOME/.cache ;; esac
+project_key=$(printf '%s' "$PROJECT" | sha256sum)
+PROJECT_CACHE=$CACHE_HOME/ziran/projects/${project_key%% *}
+BUILD_BASE=${ZIRAN_ANDROID_BUILD:-$PROJECT_CACHE/build}
+mkdir -p "$BUILD_BASE"
+BUILD=$(mktemp -d "$BUILD_BASE/android-XXXXXXXX")
+ENTRY=$(basename "$APP")
+ENTRY=${ENTRY%.*}
 LAYOUT_SOURCES="src/ui/layout/box.c src/ui/layout/scene.c src/ui/layout/text.c src/ui/layout/flex.c src/ui/layout/flex_column.c src/ui/layout/scroll.c src/ui/layout/overlays.c src/ui/layout/controls.c src/ui/layout/images.c src/ui/layout/node.c"
 UI_SOURCES="src/zx/ui/host.c src/zx/ui/properties.c src/zx/scene3d_values.c src/zx/ui/tree.c src/zx/ui/input.c src/zx/ui/controls.c src/zx/ui/click.c src/zx/ui/pointer.c src/zx/ui/hover.c src/zx/ui/view.c src/zx/ui/motion.c"
-APK=${ZIRAN_ANDROID_APK:-android/build/ziran.apk}
+APK=${ZIRAN_ANDROID_APK:-$PROJECT/build/$ENTRY.apk}
+mkdir -p "$(dirname "$APK")"
 MANIFEST=${ZIRAN_ANDROID_MANIFEST:-android/AndroidManifest.xml}
 RES=${ZIRAN_ANDROID_RES:-}
 TARGET_SDK=${ZIRAN_ANDROID_TARGET_SDK:-35}
@@ -35,7 +56,7 @@ test -d "$NDK" || { echo "Android NDK not found under $SDK/ndk" >&2; exit 1; }
 test -d "$BT" || { echo "Android build-tools not found under $SDK/build-tools" >&2; exit 1; }
 test -f "$JAR" || { echo "Android platform jar not found: $JAR" >&2; exit 1; }
 
-SQLITE=$BUILD/sqlite
+SQLITE=$PROJECT_CACHE/dependencies/sqlite
 if [ ! -f "$SQLITE/sqlite3.c" ]; then
     mkdir -p "$SQLITE"
     SQLITE_ZIP=$BUILD/sqlite-amalgamation-3540100.zip
@@ -69,8 +90,8 @@ case "$APP" in
     *.zx) cp "$APP" "$BUILD/assets/app.zx" ;;
     *.ts|*.tsx|*.lua) ./ziran build "$APP" -o "$BUILD/assets/app.zx" ;;
     *.toml)
-        make -s build/pack build/zi
-        ./build/zi android-assets "$APP" -o "$BUILD" >/dev/null
+        make -s "$COMPILER_BUILD/pack" "$COMPILER_BUILD/zi"
+        "$COMPILER_BUILD/zi" android-assets "$APP" -o "$BUILD" >/dev/null
         ;;
     *) echo "expected a TypeScript or Lua source, ZX image or project manifest: $APP" >&2; exit 1 ;;
 esac
@@ -87,11 +108,11 @@ MAGIC=$(head -c 4 "$BUILD/assets/app.zx")
 USES_THREE=0
 case "$MAGIC" in
     ZX02)
-        make -s build/ziran-compile
-        build/ziran-compile emit-native "$BUILD/assets/app.zx" --functions-only -o "$BUILD/app.c"
+        make -s "$COMPILER_BUILD/ziran-compile"
+        "$COMPILER_BUILD/ziran-compile" emit-native "$BUILD/assets/app.zx" --functions-only -o "$BUILD/app.c"
         CFLAGS="$CFLAGS -DZIRAN_NATIVE"
         LDFLAGS="-Wl,--no-undefined"
-        build/ziran-compile services "$BUILD/assets/app.zx" --sdk-from "$APP" --target android -o "$BUILD"
+        "$COMPILER_BUILD/ziran-compile" services "$BUILD/assets/app.zx" --sdk-from "$APP" --target android -o "$BUILD"
         CFLAGS="$CFLAGS -Imodules/host -include $BUILD/services.h"
         SOURCES="$BUILD/app.c src/platform/android/zx_host.c src/platform/android/svg.c $UI_SOURCES src/zx/frames.c src/zx/events.c src/zx/styles.c src/ui/text_input.c src/ui/text_layout.c src/ui/masks.c src/ui/select.c src/ui/choice.c src/ui/range.c src/ui/range_values.c src/ui/labels.c src/ui/bounds.c src/ui/scroll.c src/ui/popover.c src/ui/tree.c src/ui/dialog.c src/ui/pointer.c src/ui/damage.c src/zx/value.c src/zx/native.c src/zx/table.c src/zx/lua.c src/zx/async.c src/zx/lua/context.c src/zx/protect.c src/zx/number.c src/zx/load.c src/zx/json.c src/zx/resources.c src/zx/apps.c src/zx/execute.c $LAYOUT_SOURCES src/ui/svg.c src/ui/svg_path.c src/ui/scene3d.c src/ui/scene3d_layout.c src/ui/scene3d_geometry.c src/ui/scene3d_math.c src/ui/scene3d_color.c src/accessibility.c src/ui/css/stylesheet.c src/ui/css/computed.c src/ui/css/selectors.c src/ui/css/values.c src/ui/css/declarations.c src/ui/css/typography.c src/ui/css/shadows.c src/ui/css/media.c src/ui/css/motion.c src/ui/css/motion_spec.c src/ui/css/motion_values.c src/platform/posix/zx_data.c src/platform/posix/host.c src/platform/posix/data.c src/module.c"
         set --
@@ -212,6 +233,7 @@ fi
 
 if [ "$SIGNING" = unsigned ]; then
     cp "$BUILD/ziran-aligned.apk" "$APK"
+    rm -rf "$BUILD"
     echo "built unsigned $APK"
     exit 0
 fi
@@ -231,6 +253,7 @@ fi
     --out "$APK" "$BUILD/ziran-aligned.apk"
 
 "$BT/apksigner" verify "$APK"
+rm -rf "$BUILD"
 echo "built $APK"
 
 if [ "$MODE" = build ]; then

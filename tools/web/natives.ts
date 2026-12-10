@@ -1,6 +1,5 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -21,7 +20,7 @@ export const nativeArtifacts = [
 ];
 
 export function buildNatives(root: string, output: string, natives: NativeBuild) {
-  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "ziran-native-"));
+  const scratch = fs.mkdtempSync(path.join(output, "native-build-"));
   try {
     const compiler = process.env.EMCC || "emcc";
     const libraries = [...new Set(natives.ports)];

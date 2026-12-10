@@ -400,8 +400,12 @@ static void write_config(Driver *d, int image_fd, ZxValue modules) {
 
 _Noreturn void driver_run_image(Driver *d, const char *input, CompilerImage image,
                                 char **args, int package_fd) {
+  const char *build = getenv("BUILD_DIR");
+  if (!build || !*build) {
+    build = "build";
+  }
   const char *runner =
-      d->runtime->program.view >= 0 ? "build/ziran-ui" : "build/ziran-run";
+      driver_path(d, build, d->runtime->program.view >= 0 ? "ziran-ui" : "ziran-run");
   driver_argument(d, "make");
   driver_argument(d, "-s");
   driver_argument(d, "-C");

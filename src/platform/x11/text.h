@@ -5,8 +5,11 @@
 #include <pango/pangocairo.h>
 #include <stddef.h>
 
+typedef struct X11TextCache X11TextCache;
+
 typedef struct {
   PangoLayout *layout;
+  X11TextCache *cache;
   int ascent;
   int descent;
   int height;

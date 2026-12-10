@@ -8,6 +8,7 @@ typedef struct {
   const char *root, *sdk_lock;
   /* The entry's folder; native builds tell the assets service about it. */
   const char *app_root;
+  const char *project_root;
   ZxValue web_service_modules;
   char **args;
   size_t count, capacity;
@@ -19,6 +20,9 @@ char *driver_capture(Driver *);
 char *driver_path(Driver *, const char *, const char *);
 char *driver_read(Driver *, const char *, size_t *);
 void driver_directory(const char *);
+const char *driver_project(Driver *, const char *);
+char *driver_build_scratch(Driver *);
+void driver_remove_build(const char *);
 void driver_write_image(const ZxProgram *, const char *);
 void driver_native(Driver *, const char *);
 void driver_services(Driver *, const char *, const char *, int);

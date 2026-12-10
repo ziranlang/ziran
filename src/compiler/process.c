@@ -1,5 +1,7 @@
 #define _GNU_SOURCE
 #include "driver.h"
+#include "packages.h"
+#include <ftw.h>
 #include <errno.h>
 #include <stdlib.h>
 #include <string.h>
@@ -150,4 +152,58 @@ void driver_write_image(const ZxProgram *p, const char *file) {
     zx_error("cannot write %s", file);
   }
   free(image.data);
+}
+
+/* Find ownership even for standalone modules without package dependencies. */
+const char *driver_project(Driver *d, const char *directory) {
+  char *resolved = realpath(directory, NULL);
+  if (!resolved) {
+    zx_error("cannot resolve project directory %s", directory);
+  }
+  char *path = source_text(&d->arena, resolved, strlen(resolved));
+  free(resolved);
+  const char *original = source_text(&d->arena, path, strlen(path));
+  for (;;) {
+    if (!access(driver_path(d, path, "ziran.toml"), F_OK) ||
+        !access(driver_path(d, path, ".git"), F_OK)) {
+      return path;
+    }
+    char *slash = strrchr(path, '/');
+    if (!slash || slash == path) {
+      return original;
+    }
+    *slash = 0;
+  }
+}
+
+static int remove_build_member(const char *path, const struct stat *status, int type,
+                               struct FTW *walk) {
+  (void)status;
+  (void)type;
+  (void)walk;
+  return remove(path);
+}
+
+void driver_remove_build(const char *path) {
+  struct stat status;
+  if (lstat(path, &status)) {
+    if (errno == ENOENT) {
+      return;
+    }
+    zx_error("cannot inspect build path %s: %s", path, strerror(errno));
+  }
+  if (nftw(path, remove_build_member, 16, FTW_DEPTH | FTW_PHYS)) {
+    zx_error("cannot remove build path %s: %s", path, strerror(errno));
+  }
+}
+
+char *driver_build_scratch(Driver *d) {
+  const char *project = d->project_root ? d->project_root : d->root;
+  const char *cache = package_project_cache(&d->arena, project);
+  char *scratch = driver_path(d, cache, "build/operation-XXXXXX");
+  driver_directory(scratch);
+  if (!mkdtemp(scratch)) {
+    zx_error("cannot create build cache %s: %s", scratch, strerror(errno));
+  }
+  return scratch;
 }

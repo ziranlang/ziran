@@ -47,6 +47,7 @@ static int ends(const char *s, const char *suffix) {
 static void usage(void) {
   puts("usage: ziran update | install\n"
        "       ziran link PACKAGE DIRECTORY | unlink PACKAGE\n"
+       "       ziran clean [DIRECTORY]\n"
        "       ziran check SOURCE\n"
        "       ziran run SOURCE|IMAGE.zx [ARGUMENT...]\n"
        "       ziran build SOURCE|IMAGE.zx [--target zx|native|web] [-o PATH]\n"
@@ -149,6 +150,24 @@ int main(int argc, char **argv) {
       !strcmp(argv[1], "link") || !strcmp(argv[1], "unlink")) {
     return package_command(argc, argv);
   }
+  if (!strcmp(argv[1], "clean")) {
+    if (argc > 3) {
+      zx_error("usage: ziran clean [DIRECTORY]");
+    }
+    char *project = realpath(argc == 3 ? argv[2] : ".", NULL);
+    struct stat status;
+    if (!project || stat(project, &status) || !S_ISDIR(status.st_mode)) {
+      zx_error("clean requires an existing project directory");
+    }
+    Driver cleanup = {0};
+    int guard = package_guard(project, 1);
+    driver_remove_build(driver_path(&cleanup, project, "build"));
+    driver_remove_build(package_project_cache(&cleanup.arena, project));
+    close(guard);
+    source_free(&cleanup.arena);
+    free(project);
+    return 0;
+  }
   if (argc < 3) {
     zx_error("missing source or ZX image");
   }
@@ -221,6 +240,7 @@ int main(int argc, char **argv) {
         slash[slash == path] = 0;
       }
       d.app_root = source_text(&d.arena, path, strlen(path));
+      d.project_root = driver_project(&d, path);
       const char *project_root = package_find_root(&d.arena, path);
       if (project_root &&
           (sdk_from || !ends(input, ".zx") || strcmp(command, "inspect"))) {
@@ -293,7 +313,9 @@ int main(int argc, char **argv) {
       char *filename = source_alloc(&d.arena, strlen(name) + strlen(extension) + 1);
       strcpy(filename, name);
       strcat(filename, extension);
-      output = driver_path(&d, driver_path(&d, d.root, "build"), filename);
+      output = driver_path(
+          &d, driver_path(&d, d.project_root ? d.project_root : d.root, "build"),
+          filename);
     }
     if (!strcmp(target, "native")) {
       driver_native(&d, output);

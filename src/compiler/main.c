@@ -1,5 +1,5 @@
 #define _GNU_SOURCE
-#include "driver.h"
+#include "providers.h"
 #include "packages.h"
 #include <stdlib.h>
 #include <string.h>
@@ -188,6 +188,7 @@ int main(int argc, char **argv) {
     output = driver_path(&d, cwd, output);
   }
   free(cwd);
+  CompilerImage image = {0};
   char *public_types = NULL;
   size_t types_size = 0;
   if (!strcmp(command, "source") || (strcmp(input, "-") && !ends(input, ".zx"))) {
@@ -202,6 +203,9 @@ int main(int argc, char **argv) {
     if (declarations && fclose(declarations)) {
       zx_error("cannot finish public type declarations");
     }
+  } else if (!strcmp(command, "run") && strcmp(input, "-")) {
+    image.data = (unsigned char *)driver_read(&d, input, &image.length);
+    zx_load(&runtime, image.data, image.length);
   } else {
     load(&runtime, input);
   }
@@ -217,6 +221,8 @@ int main(int argc, char **argv) {
       zx_error("services requires --target android -o BUILD_DIRECTORY");
     }
     driver_services(&d, target, driver_path(&d, output, "services.h"), 0);
+  } else if (!strcmp(command, "run")) {
+    driver_run_image(&d, input, image, argv + program_first, package_fd);
   } else {
     const char *base = strrchr(input, '/');
     base = base ? base + 1 : input;
@@ -226,41 +232,15 @@ int main(int argc, char **argv) {
       *dot = 0;
     }
     if (!output) {
-      const char *extension = !strcmp(command, "run") || !strcmp(target, "zx") ? ".zx"
-                              : !strcmp(target, "web")                         ? "-web"
-                                                                               : "";
+      const char *extension = !strcmp(target, "zx")    ? ".zx"
+                              : !strcmp(target, "web") ? "-web"
+                                                       : "";
       char *filename = source_alloc(&d.arena, strlen(name) + strlen(extension) + 1);
       strcpy(filename, name);
       strcat(filename, extension);
       output = driver_path(&d, driver_path(&d, d.root, "build"), filename);
     }
-    if (!strcmp(command, "run")) {
-      driver_write_image(&runtime.program, output);
-      if (driver_has_services(&d) || driver_has_natives(&d)) {
-        const char *binary = driver_path(&d, driver_path(&d, d.root, "build"), name);
-        driver_native(&d, binary);
-        driver_argument(&d, binary);
-      } else {
-        const char *runner =
-            runtime.program.view >= 0 ? "build/ziran-ui" : "build/ziran-run";
-        driver_argument(&d, "make");
-        driver_argument(&d, "-s");
-        driver_argument(&d, "-C");
-        driver_argument(&d, d.root);
-        driver_argument(&d, runner);
-        driver_run(&d);
-        driver_argument(&d, driver_path(&d, d.root, runner));
-        driver_argument(&d, output);
-      }
-      for (int i = program_first; i < argc; i++) {
-        driver_argument(&d, argv[i]);
-      }
-      if (package_fd >= 0) {
-        close(package_fd);
-        package_fd = -1;
-      }
-      driver_run(&d);
-    } else if (!strcmp(target, "native")) {
+    if (!strcmp(target, "native")) {
       driver_native(&d, output);
       puts(output);
     } else if (!strcmp(target, "web")) {

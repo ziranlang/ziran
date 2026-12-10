@@ -1,6 +1,6 @@
 #include "../zx/json.h"
 #include "../zx/opcodes.h"
-#include "driver.h"
+#include "providers.h"
 #include "packages.h"
 #include <ctype.h>
 #include <stdlib.h>
@@ -95,11 +95,12 @@ int driver_has_natives(Driver *d) {
   return module_names(d).heap->length > 0;
 }
 
-static char *module_directory(Driver *d, ZxValue lock, const char *name) {
+static char *module_directory(Driver *d, ZxValue lock, const char *name,
+                              const char **identity) {
   if (!package_component(name, strlen(name))) {
     zx_error("invalid native module name: %s", name);
   }
-  char *directory = driver_locked_host(d, lock, name, "native");
+  char *directory = driver_locked_host(d, lock, name, "native", identity);
   if (directory) {
     return directory;
   }
@@ -211,7 +212,7 @@ static void resolve_module(Driver *d, ZxValue lock, ZxValue name, ZxValue path,
   if (listed(path, name)) {
     zx_error("cyclic native dependency on %s", component);
   }
-  char *directory = module_directory(d, lock, component);
+  char *directory = module_directory(d, lock, component, NULL);
   ZxValue descriptor = descriptor_of(d, directory, component);
   ZxValue dependencies = get(d, descriptor, "dependencies");
   if (dependencies.type != ZX_VOID && dependencies.type != ZX_ARRAY) {
@@ -246,7 +247,7 @@ int driver_native_ui_host(Driver *d, const char *target) {
   modules = resolve_modules(d, modules, lock);
   for (size_t i = 0; i < modules.heap->length; i++) {
     char *name = text(d, modules.heap->items[i], "module name");
-    char *directory = module_directory(d, lock, name);
+    char *directory = module_directory(d, lock, name, NULL);
     ZxValue provider = get(d, descriptor_of(d, directory, name), target);
     ZxValue conditional =
         provider.type == ZX_OBJECT ? get(d, provider, "load") : zx_void();
@@ -273,7 +274,7 @@ void driver_native_services(Driver *d, ZxValue names) {
   modules = resolve_modules(d, modules, lock);
   for (size_t i = 0; i < modules.heap->length; i++) {
     char *name = text(d, modules.heap->items[i], "module name");
-    char *directory = module_directory(d, lock, name);
+    char *directory = module_directory(d, lock, name, NULL);
     ZxValue list = get(d, descriptor_of(d, directory, name), "services");
     for (size_t k = 0; list.type == ZX_ARRAY && k < list.heap->length; k++) {
       ZxValue service = list.heap->items[k];
@@ -307,7 +308,7 @@ static void native_sources(Driver *d, const char *directory, ZxValue list,
 
 void driver_natives(Driver *d, const char *target, FILE *header, ZxValue initializers,
                     ZxValue packages, FILE *sources, int append_sources,
-                    ZxValue collected, ZxValue includes) {
+                    ZxValue collected, ZxValue includes, HostProviders *providers) {
   ZxValue names = module_names(d);
   ZxValue lock = names.heap->length && d->sdk_lock
                      ? package_lock(d->runtime, &d->arena, d->sdk_lock)
@@ -315,7 +316,10 @@ void driver_natives(Driver *d, const char *target, FILE *header, ZxValue initial
   names = resolve_modules(d, names, lock);
   for (size_t i = 0; i < names.heap->length; i++) {
     char *name = text(d, names.heap->items[i], "module name");
-    char *directory = module_directory(d, lock, name);
+    const char *identity = NULL;
+    char *directory = module_directory(d, lock, name, providers ? &identity : NULL);
+    ZxValue module_sources = providers ? zx_array(d->runtime, NULL, 0) : collected;
+    ZxValue module_packages = providers ? zx_array(d->runtime, NULL, 0) : packages;
     push(d, includes, zx_utf8(d->runtime, directory));
     char *manifest = driver_path(d, directory, "native.json");
     ZxValue descriptor = descriptor_of(d, directory, name);
@@ -336,24 +340,35 @@ void driver_natives(Driver *d, const char *target, FILE *header, ZxValue initial
       fprintf(header, "void %s(ZxRuntime *, void *);\n", initializer);
     }
     push(d, initializers, zx_utf8(d->runtime, initializer));
+    HostProvider host = {.name = name,
+                         .entry = initializer,
+                         .directory = directory,
+                         .identity = identity,
+                         .native = 1,
+                         .sources = module_sources,
+                         .packages = module_packages,
+                         .dependencies = get(d, descriptor, "dependencies")};
     if (shared.type == ZX_ARRAY) {
-      native_sources(d, directory, shared, collected, sources, append_sources);
+      native_sources(d, directory, shared, module_sources, sources, append_sources);
     }
     if (provider.type == ZX_VOID) {
+      if (providers) {
+        driver_add_provider(providers, host);
+      }
       continue;
     }
     ZxValue list = get(d, provider, "sources");
     if (list.type != ZX_ARRAY || !list.heap->length) {
       zx_error("native module %s needs a nonempty %s sources list", name, target);
     }
-    native_sources(d, directory, list, collected, sources, append_sources);
+    native_sources(d, directory, list, module_sources, sources, append_sources);
     list = get(d, provider, "packages");
     if (list.type != ZX_VOID && list.type != ZX_ARRAY) {
       zx_error("invalid native package list in %s", manifest);
     }
     for (size_t k = 0; list.type == ZX_ARRAY && k < list.heap->length; k++) {
       text(d, list.heap->items[k], "package");
-      push(d, packages, list.heap->items[k]);
+      push(d, module_packages, list.heap->items[k]);
     }
     ZxValue conditional = get(d, provider, "load");
     if (conditional.type != ZX_VOID) {
@@ -369,20 +384,24 @@ void driver_natives(Driver *d, const char *target, FILE *header, ZxValue initial
         referenced = references_native(d, text(d, when.heap->items[k], "when"));
       }
       if (referenced) {
+        host.ui = d->runtime->program.view < 0 && zx_truth(get(d, conditional, "ui"));
         list = get(d, conditional, "sources");
         if (list.type != ZX_ARRAY || !list.heap->length) {
           zx_error("conditional sources in %s need a nonempty list", manifest);
         }
-        native_sources(d, directory, list, collected, sources, append_sources);
+        native_sources(d, directory, list, module_sources, sources, append_sources);
         list = get(d, conditional, "packages");
         if (list.type != ZX_VOID && list.type != ZX_ARRAY) {
           zx_error("invalid conditional package list in %s", manifest);
         }
         for (size_t k = 0; list.type == ZX_ARRAY && k < list.heap->length; k++) {
           text(d, list.heap->items[k], "package");
-          push(d, packages, list.heap->items[k]);
+          push(d, module_packages, list.heap->items[k]);
         }
       }
+    }
+    if (providers) {
+      driver_add_provider(providers, host);
     }
   }
 }

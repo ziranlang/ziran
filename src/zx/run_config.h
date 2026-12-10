@@ -1,0 +1,6 @@
+#ifndef ZIRAN_RUN_CONFIG_H
+#define ZIRAN_RUN_CONFIG_H
+
+#define ZIRAN_RUN_CONFIG_FD "ZIRAN_RUN_CONFIG_FD"
+
+#endif

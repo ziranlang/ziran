@@ -1,0 +1,440 @@
+#define _GNU_SOURCE
+#include "providers.h"
+#include "packages.h"
+#include "zx/run_config.h"
+
+#include <dirent.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <stdlib.h>
+#include <sys/file.h>
+#include <sys/mman.h>
+#include <sys/stat.h>
+#include <sys/utsname.h>
+#include <unistd.h>
+
+typedef struct {
+  const char *path;
+  const char *digest;
+} CachedLibrary;
+
+void driver_add_provider(HostProviders *providers, HostProvider provider) {
+  if (providers->count == providers->capacity) {
+    size_t n = providers->capacity ? providers->capacity * 2 : 8;
+    HostProvider *items = realloc(providers->items, n * sizeof *items);
+    if (!items) {
+      zx_error("out of memory");
+    }
+    providers->items = items;
+    providers->capacity = n;
+  }
+  providers->items[providers->count++] = provider;
+}
+
+static void append(ZxRuntime *r, ZxValue array, ZxValue item) {
+  zx_set(r, array, zx_number((double)array.heap->length), item);
+}
+
+static void key_text(Driver *d, ZxValue key, const char *value) {
+  append(d->runtime, key, zx_utf8(d->runtime, value));
+}
+
+static void key_file(Driver *d, ZxValue key, const char *path, const char *name) {
+  size_t length;
+  char *text = driver_read(d, path, &length);
+  char hash[65];
+  zx_sha256_hex(text, length, hash);
+  key_text(d, key, name);
+  key_text(d, key, hash);
+}
+
+static int header(const char *name) {
+  const char *ext = strrchr(name, '.');
+  return ext && (!strcmp(ext, ".h") || !strcmp(ext, ".inc") || !strcmp(ext, ".def"));
+}
+
+static void key_headers(Driver *d, ZxValue key, const char *root, const char *prefix) {
+  const char *path = *prefix ? driver_path(d, root, prefix) : root;
+  struct dirent **entries;
+  int count = scandir(path, &entries, NULL, alphasort);
+  if (count < 0) {
+    zx_error("cannot read native include directory %s", path);
+  }
+  for (int i = 0; i < count; i++) {
+    const char *name = entries[i]->d_name;
+    if (name[0] != '.' && strcmp(name, "build") && strcmp(name, "node_modules")) {
+      const char *relative = *prefix ? driver_path(d, prefix, name) : name;
+      const char *file = driver_path(d, root, relative);
+      struct stat status;
+      if (lstat(file, &status)) {
+        zx_error("cannot examine native include path %s", file);
+      }
+      if (S_ISDIR(status.st_mode)) {
+        key_headers(d, key, root, relative);
+      } else if ((S_ISREG(status.st_mode) || S_ISLNK(status.st_mode)) && header(name)) {
+        key_file(d, key, file, relative);
+      }
+    }
+    free(entries[i]);
+  }
+  free(entries);
+}
+
+static char *key_digest(Driver *d, ZxValue key) {
+  ZxValue json = zx_json_stringify(d->runtime, key);
+  size_t length;
+  char *text = zx_to_utf8_bytes(d->runtime, json, &length);
+  char digest[65];
+  zx_sha256_hex(text, length, digest);
+  free(text);
+  return source_text(&d->arena, digest, 64);
+}
+
+static char *host_abi(Driver *d) {
+  ZxValue key = zx_array(d->runtime, NULL, 0);
+  struct utsname host;
+  if (uname(&host)) {
+    zx_error("cannot identify the native host");
+  }
+  key_text(d, key, "zx-linux-native-1");
+  key_text(d, key, host.machine);
+  key_headers(d, key, driver_path(d, d->root, "src"), "");
+  key_headers(d, key, driver_path(d, d->root, "modules/host"), "");
+  return key_digest(d, key);
+}
+
+static const char *string(Driver *d, ZxValue value) {
+  return package_string(d->runtime, &d->arena, value, "host provider");
+}
+
+static size_t dependency(Driver *d, const HostProviders *providers, size_t before,
+                         ZxValue name) {
+  const char *wanted = string(d, name);
+  for (size_t i = 0; i < before; i++) {
+    if (providers->items[i].native && !strcmp(providers->items[i].name, wanted)) {
+      return i;
+    }
+  }
+  zx_error("missing native dependency %s", wanted);
+}
+
+static void include_dependencies(Driver *compile, Driver *d,
+                                 const HostProviders *providers, size_t index,
+                                 unsigned char *included) {
+  ZxValue names = providers->items[index].dependencies;
+  for (size_t i = 0; names.type == ZX_ARRAY && i < names.heap->length; i++) {
+    size_t dep = dependency(d, providers, index, names.heap->items[i]);
+    if (included[dep]) {
+      continue;
+    }
+    included[dep] = 1;
+    driver_argument(compile, "-iquote");
+    driver_argument(compile, providers->items[dep].directory);
+    include_dependencies(compile, d, providers, dep, included);
+  }
+}
+
+static void add_packages(Driver *d, ZxValue names) {
+  if (!names.heap->length) {
+    return;
+  }
+  Driver pkg = {.runtime = d->runtime, .root = d->root};
+  driver_argument(&pkg, "pkg-config");
+  driver_argument(&pkg, "--cflags");
+  driver_argument(&pkg, "--libs");
+  for (size_t i = 0; i < names.heap->length; i++) {
+    driver_argument(&pkg, string(d, names.heap->items[i]));
+  }
+  char *flags = driver_capture(&pkg);
+  char *save;
+  for (char *word = strtok_r(flags, " \t\r\n", &save); word;
+       word = strtok_r(NULL, " \t\r\n", &save)) {
+    driver_argument(d, source_text(&d->arena, word, strlen(word)));
+  }
+  source_free(&pkg.arena);
+  free(pkg.args);
+}
+
+static const char *temporary_library;
+
+static void discard_partial_library(void) {
+  if (temporary_library) {
+    unlink(temporary_library);
+  }
+}
+
+static int ready(const char *path) {
+  struct stat status;
+  if (lstat(path, &status)) {
+    if (errno == ENOENT) {
+      return 0;
+    }
+    zx_error("cannot inspect native cache entry %s", path);
+  }
+  if (!S_ISREG(status.st_mode) || !status.st_size) {
+    zx_error("invalid native cache entry %s", path);
+  }
+  return 1;
+}
+
+static void compile_library(Driver *d, const HostProviders *providers,
+                            const CachedLibrary *libraries, size_t index,
+                            const char *path, const char *lock_path) {
+  if (ready(path)) {
+    return;
+  }
+  int lock = open(lock_path, O_CREAT | O_RDWR | O_CLOEXEC | O_NOFOLLOW, 0600);
+  if (lock < 0 || flock(lock, LOCK_EX)) {
+    zx_error("cannot lock native cache entry %s", path);
+  }
+  if (ready(path)) {
+    close(lock);
+    return;
+  }
+  size_t length = strlen(path);
+  /* mkstemp takes regular filesystem paths and creates a private output file. */
+  char *temporary = source_alloc(&d->arena, length + sizeof ".XXXXXX");
+  snprintf(temporary, length + sizeof ".XXXXXX", "%s.XXXXXX", path);
+  int fd = mkstemp(temporary);
+  if (fd < 0) {
+    zx_error("cannot stage native cache entry %s", path);
+  }
+  close(fd);
+  temporary_library = temporary;
+
+  const HostProvider *provider = &providers->items[index];
+  Driver compile = {.runtime = d->runtime, .root = d->root};
+  const char *cc = getenv("CC");
+  driver_argument(&compile, cc && *cc ? cc : "cc");
+  const char *flags[] = {"-std=gnu11",     "-O2",   "-Wall",   "-Wextra",
+                         "-DZIRAN_NATIVE", "-fPIC", "-shared", "-I"};
+  for (size_t i = 0; i < sizeof flags / sizeof *flags; i++) {
+    driver_argument(&compile, flags[i]);
+  }
+  driver_argument(&compile, driver_path(d, d->root, "src"));
+  driver_argument(&compile, "-I");
+  driver_argument(&compile, driver_path(d, d->root, "modules/host"));
+  driver_argument(&compile, "-iquote");
+  driver_argument(&compile, provider->directory);
+  ZxValue dependencies = provider->dependencies;
+  if (dependencies.type == ZX_ARRAY && dependencies.heap->length) {
+    unsigned char *included = calloc(index, 1);
+    if (!included) {
+      zx_error("out of memory");
+    }
+    include_dependencies(&compile, d, providers, index, included);
+    free(included);
+  }
+  for (size_t i = 0; i < provider->sources.heap->length; i++) {
+    driver_argument(&compile, string(d, provider->sources.heap->items[i]));
+  }
+  if (provider->ui) {
+    driver_ui_sources(&compile);
+    driver_ui_libraries(&compile);
+  }
+  for (size_t j = 0; dependencies.type == ZX_ARRAY && j < dependencies.heap->length;
+       j++) {
+    size_t dep = dependency(d, providers, index, dependencies.heap->items[j]);
+    driver_argument(&compile, libraries[dep].path);
+  }
+  add_packages(&compile, provider->packages);
+  const char *name = strrchr(path, '/') + 1;
+  char soname[128];
+  snprintf(soname, sizeof soname, "-Wl,-soname,%s", name);
+  driver_argument(&compile, soname);
+  driver_argument(&compile, "-Wl,-rpath,$ORIGIN");
+  driver_argument(&compile, "-lm");
+  driver_argument(&compile, "-o");
+  driver_argument(&compile, temporary);
+  driver_run(&compile);
+  source_free(&compile.arena);
+  free(compile.args);
+  if (rename(temporary, path)) {
+    zx_error("cannot publish native cache entry %s", path);
+  }
+  temporary_library = NULL;
+  close(lock);
+}
+
+static CachedLibrary cache_provider(Driver *d, const HostProviders *providers,
+                                    const CachedLibrary *libraries, size_t index,
+                                    const char *directory, const char *abi) {
+  const HostProvider *provider = &providers->items[index];
+  ZxValue key = zx_array(d->runtime, NULL, 0);
+  key_text(d, key, abi);
+  key_text(d, key, provider->name);
+  key_text(d, key, provider->entry);
+  append(d->runtime, key, provider->packages);
+  if (provider->identity) {
+    key_text(d, key, provider->identity);
+  } else {
+    key_text(d, key, provider->directory);
+    key_file(d, key,
+             driver_path(d, provider->directory,
+                         provider->native ? "native.json" : "service.json"),
+             "descriptor");
+    key_headers(d, key, provider->directory, "");
+  }
+  for (size_t i = 0; i < provider->sources.heap->length; i++) {
+    const char *file = string(d, provider->sources.heap->items[i]);
+    const char *leaf = strrchr(file, '/');
+    if (provider->identity) {
+      size_t base = strlen(provider->directory);
+      key_text(d, key,
+               !strncmp(file, provider->directory, base) && file[base] == '/'
+                   ? file + base + 1
+               : leaf ? leaf + 1
+                      : file);
+    } else {
+      key_file(d, key, file, leaf ? leaf + 1 : file);
+    }
+  }
+  if (provider->ui) {
+    key_text(d, key, "custom-ui");
+    Driver ui = {.runtime = d->runtime, .root = d->root};
+    driver_ui_sources(&ui);
+    for (size_t i = 0; i < ui.count; i++) {
+      key_file(d, key, ui.args[i], ui.args[i] + strlen(d->root));
+    }
+    source_free(&ui.arena);
+    free(ui.args);
+  }
+  ZxValue dependencies = provider->dependencies;
+  for (size_t i = 0; dependencies.type == ZX_ARRAY && i < dependencies.heap->length;
+       i++) {
+    size_t dep = dependency(d, providers, index, dependencies.heap->items[i]);
+    key_text(d, key, libraries[dep].digest);
+  }
+  char *digest = key_digest(d, key);
+  char output[80], lock[80];
+  snprintf(output, sizeof output, "%s.so", digest);
+  snprintf(lock, sizeof lock, "%s.lock", digest);
+  const char *path = driver_path(d, directory, output);
+  compile_library(d, providers, libraries, index, path,
+                  driver_path(d, directory, lock));
+  return (CachedLibrary){path, digest};
+}
+
+static const char *cache_directory(Driver *d) {
+  const char *base = getenv("XDG_CACHE_HOME");
+  if (!base || base[0] != '/') {
+    const char *home = getenv("HOME");
+    if (!home || home[0] != '/') {
+      zx_error("HOME or an absolute XDG_CACHE_HOME is required for native modules");
+    }
+    base = driver_path(d, home, ".cache");
+  }
+  const char *directory = driver_path(d, base, "ziran/native");
+  driver_directory(directory);
+  if (mkdir(directory, 0700) && errno != EEXIST) {
+    zx_error("cannot create native module cache %s", directory);
+  }
+  struct stat status;
+  if (lstat(directory, &status) || !S_ISDIR(status.st_mode) ||
+      status.st_uid != geteuid() || (status.st_mode & 022)) {
+    zx_error("native module cache has invalid ownership or permissions: %s", directory);
+  }
+  return directory;
+}
+
+static int memory_file(const char *name, const void *data, size_t length) {
+  int fd = memfd_create(name, 0);
+  if (fd < 0) {
+    zx_error("cannot allocate %s", name);
+  }
+  if (fd <= STDERR_FILENO) {
+    int moved = fcntl(fd, F_DUPFD, STDERR_FILENO + 1);
+    if (moved < 0) {
+      zx_error("cannot retain %s descriptor", name);
+    }
+    close(fd);
+    fd = moved;
+  }
+  const unsigned char *bytes = data;
+  while (length) {
+    ssize_t n = write(fd, bytes, length);
+    if (n < 0 && errno == EINTR) {
+      continue;
+    }
+    if (n <= 0) {
+      zx_error("cannot write %s", name);
+    }
+    bytes += n;
+    length -= (size_t)n;
+  }
+  if (lseek(fd, 0, SEEK_SET) < 0) {
+    zx_error("cannot rewind %s", name);
+  }
+  return fd;
+}
+
+static void write_config(Driver *d, int image_fd, ZxValue modules) {
+  ZxRuntime *r = d->runtime;
+  ZxValue keys[] = {zx_utf8(r, "root"), zx_utf8(r, "libraries"), zx_utf8(r, "imageFd")};
+  ZxValue values[] = {zx_utf8(r, d->app_root ? d->app_root : "."), modules,
+                      zx_number(image_fd)};
+  ZxValue config = zx_json_stringify(r, zx_object(r, keys, values, 3));
+  size_t length;
+  char *bytes = zx_to_utf8_bytes(r, config, &length);
+  int fd = memory_file("ziran-launch", bytes, length);
+  free(bytes);
+  char number[32];
+  snprintf(number, sizeof number, "%d", fd);
+  if (setenv(ZIRAN_RUN_CONFIG_FD, number, 1)) {
+    zx_error("cannot pass ZX launch configuration");
+  }
+}
+
+_Noreturn void driver_run_image(Driver *d, const char *input, CompilerImage image,
+                                char **args, int package_fd) {
+  const char *runner =
+      d->runtime->program.view >= 0 ? "build/ziran-ui" : "build/ziran-run";
+  driver_argument(d, "make");
+  driver_argument(d, "-s");
+  driver_argument(d, "-C");
+  driver_argument(d, d->root);
+  driver_argument(d, runner);
+  driver_run(d);
+
+  HostProviders providers = {0};
+  driver_host_providers(d, &providers);
+  ZxRuntime *r = d->runtime;
+  ZxValue modules = zx_array(r, NULL, 0);
+  if (providers.count) {
+    const char *directory = cache_directory(d), *abi = host_abi(d);
+    CachedLibrary *libraries = calloc(providers.count, sizeof *libraries);
+    if (!libraries || atexit(discard_partial_library)) {
+      zx_error("cannot prepare native cache");
+    }
+    ZxValue keys[] = {zx_utf8(r, "path"), zx_utf8(r, "name"), zx_utf8(r, "entry"),
+                      zx_utf8(r, "stringService"), zx_utf8(r, "ui")};
+    for (size_t i = 0; i < providers.count; i++) {
+      libraries[i] = cache_provider(d, &providers, libraries, i, directory, abi);
+      HostProvider *provider = &providers.items[i];
+      ZxValue values[] = {zx_utf8(r, libraries[i].path), zx_utf8(r, provider->name),
+                          zx_utf8(r, provider->entry),
+                          zx_boolean(provider->string_service),
+                          zx_boolean(provider->ui)};
+      append(r, modules, zx_object(r, keys, values, 5));
+    }
+    free(libraries);
+  }
+  free(providers.items);
+  CompilerImage encoded = {0};
+  if (!image.data) {
+    encoded = compiler_image(&r->program, 0);
+    image = encoded;
+  }
+  int image_fd = memory_file("ziran-image", image.data, image.length);
+  free(encoded.data);
+  write_config(d, image_fd, modules);
+  driver_argument(d, input);
+  for (size_t i = 0; args[i]; i++) {
+    driver_argument(d, args[i]);
+  }
+  if (package_fd >= 0) {
+    close(package_fd);
+  }
+  execv(driver_path(d, d->root, runner), d->args);
+  zx_error("cannot start %s: %s", runner, strerror(errno));
+}

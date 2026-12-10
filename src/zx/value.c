@@ -173,28 +173,20 @@ ZxValue zx_text(ZxRuntime *r, ZxValue v) {
   zx_error("conversion to string requires a primitive value");
 }
 
-size_t zx_encode_utf8_units(const uint16_t *text, size_t length, char *s) {
-  size_t at = 0;
-  for (size_t i = 0; i < length; i++) {
-    if (length - i >= 4) {
-      uint64_t block;
-      memcpy(&block, text + i, sizeof block);
-      if (!(block & UINT64_C(0xff80ff80ff80ff80))) {
-        // Pack the low byte of each UTF-16 unit in native byte order.
-        uint32_t packed =
-            (uint32_t)((block & UINT64_C(0xff)) | ((block >> 8) & UINT64_C(0xff00)) |
-                       ((block >> 16) & UINT64_C(0xff0000)) |
-                       ((block >> 24) & UINT64_C(0xff000000)));
-        memcpy(s + at, &packed, sizeof packed);
-        i += 3;
-        at += 4;
-        continue;
-      }
+size_t zx_encode_utf8(const ZxHeap *string, char *s) {
+  if (string->builtin == ZX_HEAP_BYTES) {
+    for (size_t i = 0; i < string->length; i++) {
+      s[i] = (char)string->text[i];
     }
-    unsigned c = text[i];
-    if (c >= 0xd800 && c <= 0xdbff && i + 1 < length && text[i + 1] >= 0xdc00 &&
-        text[i + 1] <= 0xdfff) {
-      c = 0x10000 + ((c - 0xd800) << 10) + (text[++i] - 0xdc00);
+    s[string->length] = 0;
+    return string->length;
+  }
+  size_t at = 0;
+  for (size_t i = 0; i < string->length; i++) {
+    unsigned c = string->text[i];
+    if (c >= 0xd800 && c <= 0xdbff && i + 1 < string->length &&
+        string->text[i + 1] >= 0xdc00 && string->text[i + 1] <= 0xdfff) {
+      c = 0x10000 + ((c - 0xd800) << 10) + (string->text[++i] - 0xdc00);
     } else if (c >= 0xd800 && c <= 0xdfff) {
       c = 0xfffd;
     }
@@ -214,21 +206,8 @@ size_t zx_encode_utf8_units(const uint16_t *text, size_t length, char *s) {
       s[at++] = 0x80 | (c & 63);
     }
   }
+  s[at] = 0;
   return at;
-}
-
-size_t zx_encode_utf8(const ZxHeap *string, char *s) {
-  size_t length = string->length;
-  size_t used = length;
-  if (string->builtin == ZX_HEAP_BYTES) {
-    for (size_t i = 0; i < length; i++) {
-      s[i] = (char)string->text[i];
-    }
-  } else {
-    used = zx_encode_utf8_units(string->text, length, s);
-  }
-  s[used] = 0;
-  return used;
 }
 
 char *zx_to_utf8_bytes(ZxRuntime *r, ZxValue v, size_t *length) {

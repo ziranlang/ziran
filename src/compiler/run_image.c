@@ -386,8 +386,9 @@ static void write_config(Driver *d, int image_fd, ZxValue modules) {
   ZxValue keys[] = {zx_utf8(r, "root"), zx_utf8(r, "libraries"), zx_utf8(r, "imageFd")};
   ZxValue values[] = {zx_utf8(r, d->app_root ? d->app_root : "."), modules,
                       zx_number(image_fd)};
+  ZxValue config = zx_json_stringify(r, zx_object(r, keys, values, 3));
   size_t length;
-  char *bytes = zx_json_stringify_utf8(zx_object(r, keys, values, 3), &length);
+  char *bytes = zx_to_utf8_bytes(r, config, &length);
   int fd = memory_file("ziran-launch", bytes, length);
   free(bytes);
   char number[32];

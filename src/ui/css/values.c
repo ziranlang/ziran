@@ -821,6 +821,8 @@ static int apply_prop(const char *prop, const char *value, Style *style,
       style->cursor = CURSOR_TEXT;
     } else if (!strcmp(v, "col-resize") || !strcmp(v, "ew-resize")) {
       style->cursor = CURSOR_COL_RESIZE;
+    } else if (!strcmp(v, "none")) {
+      style->cursor = CURSOR_NONE;
     } else if (!strcmp(v, "not-allowed")) {
       style->cursor = CURSOR_NOT_ALLOWED;
     } else {

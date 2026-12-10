@@ -91,7 +91,7 @@ static struct {
   XIM im;
   XIC ic;
   unsigned modifiers;
-  Cursor cursors[5];
+  Cursor cursors[6];
   int cursor;
   char *committed_text;
   int committed_capacity;
@@ -509,11 +509,20 @@ int platform_apply(const App *a) {
       x11.font_sig_valid = 1;
     }
   }
-  if (a->cursor >= 0 && a->cursor < 5 && a->cursor != x11.cursor) {
+  if (a->cursor >= 0 && a->cursor <= CURSOR_NONE && a->cursor != x11.cursor) {
     static const unsigned shapes[] = {XC_left_ptr, XC_hand2, XC_xterm,
                                       XC_sb_h_double_arrow, XC_X_cursor};
     if (!x11.cursors[a->cursor]) {
-      x11.cursors[a->cursor] = XCreateFontCursor(x11.d, shapes[a->cursor]);
+      if (a->cursor == CURSOR_NONE) {
+        char empty = 0;
+        Pixmap bitmap = XCreateBitmapFromData(x11.d, x11.win, &empty, 1, 1);
+        XColor color = {0};
+        x11.cursors[a->cursor] =
+            XCreatePixmapCursor(x11.d, bitmap, bitmap, &color, &color, 0, 0);
+        XFreePixmap(x11.d, bitmap);
+      } else {
+        x11.cursors[a->cursor] = XCreateFontCursor(x11.d, shapes[a->cursor]);
+      }
     }
     XDefineCursor(x11.d, x11.win, x11.cursors[a->cursor]);
     x11.cursor = a->cursor;
@@ -1275,7 +1284,7 @@ void platform_close(void) {
   if (x11.gc) {
     XFreeGC(x11.d, x11.gc);
   }
-  for (int i = 0; i < 5; i++) {
+  for (int i = 0; i <= CURSOR_NONE; i++) {
     if (x11.cursors[i]) {
       XFreeCursor(x11.d, x11.cursors[i]);
     }

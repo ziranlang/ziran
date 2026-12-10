@@ -11,6 +11,21 @@ static char *suffix(Driver *d, const char *file, const char *extension) {
   return out;
 }
 
+void driver_package_flags(Driver *d, char *flags) {
+  char *save;
+  for (char *word = strtok_r(flags, " \t\r\n", &save); word;
+       word = strtok_r(NULL, " \t\r\n", &save)) {
+    driver_argument(d, word);
+    /* Keep non-system dependencies discoverable when the linker output runs. */
+    if (!strncmp(word, "-L/", 3)) {
+      driver_argument(d, "-Xlinker");
+      driver_argument(d, "-rpath");
+      driver_argument(d, "-Xlinker");
+      driver_argument(d, word + 2);
+    }
+  }
+}
+
 static void packages(Driver *d, const char *const *names) {
   Driver pkg = {.root = d->root, .runtime = d->runtime};
   driver_argument(&pkg, "pkg-config");
@@ -22,9 +37,7 @@ static void packages(Driver *d, const char *const *names) {
   char *text = driver_capture(&pkg), *copy = source_text(&d->arena, text, strlen(text));
   source_free(&pkg.arena);
   free(pkg.args);
-  for (char *word = strtok(copy, " \t\r\n"); word; word = strtok(NULL, " \t\r\n")) {
-    driver_argument(d, word);
-  }
+  driver_package_flags(d, copy);
 }
 
 void driver_ui_sources(Driver *d) {

@@ -224,6 +224,35 @@ void zx_ui_middle_release(int x, int y) {
   }
 }
 
+static int modal_outside(int x, int y) {
+  if (!zx_ui.bundle->modal_root || x < 0 || y < 0 || x >= zx_ui.bundle->scene.w ||
+      y >= zx_ui.bundle->scene.h) {
+    return 0;
+  }
+  Node *dialog = &zx_ui.bundle->node[zx_ui.bundle->modal_root - 1];
+  if ((x >= dialog->x && y >= dialog->y && (double)x < (double)dialog->x + dialog->w &&
+       (double)y < (double)dialog->y + dialog->h) ||
+      ui_pointer_hit(zx_ui.bundle, x, y) >= 0) {
+    return 0;
+  }
+  SelectMenu *menu = &zx_ui.dropdown;
+  if (menu->open && x >= menu->x && y >= menu->y &&
+      (double)x < (double)menu->x + menu->w && (double)y < (double)menu->y + menu->h) {
+    return 0;
+  }
+  /* Dismiss on press, then consume the entire gesture even after focus returns. */
+  zx_ui.pointer.consumed = 1;
+  zx_ui.pointer.click_count = 0;
+  free(zx_ui.pointer.pressed);
+  zx_ui.pointer.pressed = NULL;
+  int event = dialog->cancel_event;
+  if (event != 0xffff) {
+    zx_call(zx_ui.runtime, zx_ui.events.heap->items[event], NULL, 0);
+  }
+  zx_ui_update();
+  return 1;
+}
+
 static int pointer_press(int x, int y, const char *type, int refresh) {
   if (zx_ui.pointer_button == 1) {
     zx_ui_pointer_up(x, y, 1);
@@ -236,15 +265,18 @@ static int pointer_press(int x, int y, const char *type, int refresh) {
     zx_ui.pointer.click_count = 0;
   }
   zx_ui.pointer_type = pointer_type;
+  zx_ui.pointer.consumed = zx_ui.pointer.moved = 0;
+  zx_ui.pointer.x = x;
+  zx_ui.pointer.y = y;
+  zx_ui.pointer.valid = zx_ui.pointer.down = 1;
+  if (modal_outside(x, y)) {
+    return 1;
+  }
   zx_ui_popover_outside(x, y);
   int popup = ui_popover_hit(&zx_ui.popovers, zx_ui.bundle, x, y);
   int hit = ui_pointer_hit(zx_ui.bundle, x, y);
   free(zx_ui.pointer.pressed);
   zx_ui.pointer.pressed = hit >= 0 ? ui_capture_name(zx_ui.bundle, hit) : NULL;
-  zx_ui.pointer.consumed = zx_ui.pointer.moved = 0;
-  zx_ui.pointer.x = x;
-  zx_ui.pointer.y = y;
-  zx_ui.pointer.valid = zx_ui.pointer.down = 1;
   int invoked;
   zx_ui_pointer_hover(ui_pointer_target(&zx_ui.pointer, zx_ui.bundle), 0, &invoked);
   for (int i = zx_ui.bundle->scene.nbutton - 1; i >= 0; i--) {

@@ -1,6 +1,7 @@
 #define _GNU_SOURCE
 #include "../zx/opcodes.h"
 #include "frontend.h"
+#include "c99/c99.h"
 #include "lua/lua.h"
 #include "packages.h"
 #include <limits.h>
@@ -496,6 +497,35 @@ static SourceModule *load_module(Frontend *f, const char *path, Scope *builtins,
     m->state = 2;
     return m;
   }
+  if (ends(path, ".c")) {
+    m->source.text = read_source(f, path, &m->source.length);
+    C99 *c = calloc(1, sizeof *c);
+    if (!c) {
+      zx_error("out of memory");
+    }
+    c->frontend = f;
+    c->module = m;
+    c99_frontend(c);
+    c99_lex(c, path, m->source.text, m->source.length);
+    c99_preprocess(c);
+    c99_parse(c);
+    m->c99 = c;
+    append_module(f, m);
+    for (CFn *fn = c->functions; fn; fn = fn->next) {
+      if (!fn->defined || fn->is_static) {
+        continue;
+      }
+      Node *n = source_node(&m->source, N_NAME, 0);
+      n->text = fn->name;
+      n->flags = F_EXPORT;
+      Symbol *s = frontend_declare(f, m->scope, fn->name, n, 0);
+      s->slot = 0;
+      s->module = m;
+      s->type = c99_host_type(f, fn->type);
+    }
+    m->state = 2;
+    return m;
+  }
   m->source.text = read_source(f, path, &m->source.length);
   m->tree = source_parse(&m->source);
   m->tree->scope = m->scope;
@@ -709,6 +739,29 @@ void compiler_source(ZxRuntime *runtime, const char *input, FILE *declarations) 
       }
     }
   }
+  /* C modules lower first: TS and Lua importers read the published export
+   * slots through symbol aliases while their own modules lower. */
+  for (SourceModule *m = f.modules; m; m = m->next) {
+    if (m->c99) {
+      c99_lower(m->c99);
+    }
+  }
+  /* C symbols carry placeholder slots until their module lowers; imported
+   * bindings read through the alias, so publish the real export slots. */
+  for (SourceModule *m = f.modules; m; m = m->next) {
+    if (!m->c99) {
+      continue;
+    }
+    ZxModule *zm = &runtime->program.modules[m->index];
+    for (uint32_t i = 0; i < zm->export_count; i++) {
+      char *name = zx_to_utf8(runtime, runtime->program.strings[zm->exports[i].name]);
+      Symbol *s = frontend_find(m->scope, name, 0);
+      if (s && s->module == m) {
+        s->slot = zm->exports[i].slot;
+      }
+      free(name);
+    }
+  }
   for (uint32_t i = 0; i < runtime->program.module_count; i++) {
     for (SourceModule *m = f.modules; m; m = m->next) {
       if (m->tree && m->index == (int)i) {
@@ -748,7 +801,11 @@ void compiler_source(ZxRuntime *runtime, const char *input, FILE *declarations) 
     source_error(&f.entry->source, 0, "choose a main function or a default UI export");
   }
   if (declarations) {
-    frontend_type_declarations(&f, f.entry, declarations);
+    if (f.entry->c99) {
+      c99_declarations(f.entry->c99, declarations);
+    } else {
+      frontend_type_declarations(&f, f.entry, declarations);
+    }
   }
   free(f.string_table);
   source_free(&f.arena);

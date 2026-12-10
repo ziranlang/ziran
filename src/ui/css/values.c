@@ -329,6 +329,31 @@ static int parse_color_value(const char *s, u32 *out) {
   return 0;
 }
 
+static int parse_rgba(const char *s, unsigned long *rgb, unsigned *alpha) {
+  double values[4];
+  for (int i = 0; i < 4; i++) {
+    char *end;
+    s += strspn(s, " ");
+    values[i] = ascii_strtod(s, &end);
+    if (end == s || values[i] < 0 || values[i] > (i < 3 ? 255 : 1) ||
+        (i < 3 && values[i] != floor(values[i]))) {
+      return 0;
+    }
+    s = end + strspn(end, " ");
+    if (*s != (i < 3 ? ',' : ')')) {
+      return 0;
+    }
+    s++;
+  }
+  if (*(s + strspn(s, " "))) {
+    return 0;
+  }
+  *rgb = ((unsigned long)values[0] << 16) | ((unsigned long)values[1] << 8) |
+         (unsigned long)values[2];
+  *alpha = (unsigned)lround(values[3] * 255);
+  return 1;
+}
+
 static int parse_length(const char *s, int *mode, int *value, int allow_auto,
                         int allow_percent) {
   char buf[128];
@@ -654,6 +679,14 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     u32 c;
     if (strcasecmp(v, "none") == 0 || strcasecmp(v, "transparent") == 0) {
       style->bg = STYLE_TRANSPARENT;
+      style->flags |= STYLE_BG;
+    } else if (strncasecmp(v, "rgba(", 5) == 0) {
+      unsigned long rgb;
+      unsigned alpha;
+      if (!parse_rgba(v + 5, &rgb, &alpha)) {
+        goto bad;
+      }
+      style->bg = style_background_color(rgb, alpha);
       style->flags |= STYLE_BG;
     } else {
       if (!parse_color_value(v, &c)) {

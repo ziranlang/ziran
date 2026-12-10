@@ -10,5 +10,7 @@
   fields, and keep native focus rings inside the clip of scrolling containers.
 - A tap or click that opens a new screen, dialog or popover no longer presses
   or hovers the element that appears under the pointer.
+- Native backgrounds accept `rgba()`, and a translucent `dialog::backdrop` now
+  dims the content behind a modal dialog on Linux and Android.
 - Retain X11 scroll frames and repaint only the changed edge strips where
   eligible, preserving exact text and rounded borders.

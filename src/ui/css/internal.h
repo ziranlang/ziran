@@ -20,6 +20,8 @@ typedef unsigned int u32;
 typedef struct {
   char text[256];
   int child;
+  unsigned states;
+  unsigned nested_states;
 } Compound;
 
 typedef struct {
@@ -72,6 +74,8 @@ int css_selector_observes_id(const char *);
 int css_selector_observes_attribute(const char *);
 int css_selector_match(const CssSelector *, const CssNode *, const CssNode *, int *);
 unsigned css_observed_states(const char *, int custom_properties);
+int css_selector_affects_descendants(const CssSelector *, const CssNode *,
+                                     unsigned changed, int custom_properties);
 unsigned css_ancestor_states(void);
 void css_filter_node(const CssNode *, CssNodeFilter *);
 int css_filter_allows(const CssFilter *, const CssNodeFilter *);

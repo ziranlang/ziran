@@ -29,6 +29,7 @@ typedef struct {
   int decl_len;
   int order;
   int has_custom_properties;
+  unsigned ancestor_states;
   char media[256];
   char scope[64];
   CssFilter filter;
@@ -605,8 +606,9 @@ static void parse_block(CP *p, const char *selector) {
       append_decl(p, &rules[rule], chunk);
       if (kind == '}') {
         rules[rule].has_custom_properties = has_custom_properties(rules[rule].decls);
-        observed_states |= css_observed_states(rules[rule].selector,
-                                               rules[rule].has_custom_properties);
+        rules[rule].ancestor_states = css_observed_states(
+            rules[rule].selector, rules[rule].has_custom_properties);
+        observed_states |= rules[rule].ancestor_states;
         return;
       }
       continue;
@@ -724,6 +726,21 @@ void css_viewport(int width, int height) {
 static int active_rule(const Rule *rule) {
   return !*rule->media ||
          css_media_matches(rule->media, viewport_width, viewport_height) > 0;
+}
+
+int css_state_affects_descendants(const CssNode *node, unsigned changed) {
+  if (!(changed & observed_states)) {
+    return 0;
+  }
+  for (int i = 0; i < nrules; i++) {
+    const Rule *rule = &rules[i];
+    if ((rule->ancestor_states & changed) && active_rule(rule) &&
+        css_selector_affects_descendants(rule->compiled, node, changed,
+                                         rule->has_custom_properties)) {
+      return 1;
+    }
+  }
+  return 0;
 }
 
 static void variables(const char *text, int important) {

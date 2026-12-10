@@ -42,6 +42,7 @@ void css_viewport(int width, int height);
 void css_compute(const CssNode *node, Style *style);
 void css_cache_tree(int active);
 unsigned css_ancestor_states(void);
+int css_state_affects_descendants(const CssNode *, unsigned changed);
 void css_apply_inline(const char *text, Style *style);
 void css_font_family(Style *style, const char *value);
 

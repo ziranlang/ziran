@@ -760,10 +760,12 @@ static void sync_project(Project *p, int update, ZxValue new_links,
     ZxValue prior = previous_lock
                         ? get(p, package_json(&p->runtime, &p->arena, lock), "packages")
                         : zx_void();
+    ZxValue latest_selector = zx_utf8(&p->runtime, "latest");
     for (size_t i = 0; i < links.heap->length; i++) {
       const char *name = text(p, links.heap->keys[i], "linked package");
       if ((new_local && !strcmp(name, new_local)) ||
-          package_local_record(&p->runtime, get(p, prior, name))) {
+          package_local_record(&p->runtime, get(p, prior, name)) ||
+          equal(p, get(p, requests, name), latest_selector)) {
         set(p, p->local_links, name, links.heap->items[i]);
       }
     }

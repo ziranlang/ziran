@@ -115,11 +115,13 @@ The C core is split into one folder per subsystem. Each subsystem is exported as
 
 **Lane 1: core and data modules** (one task, worked through as a queue)
 
-Landed: browser C natives (a114253) and `modules/math` in C with love's RNG, noise and color moved in (803ea96).
+Landed: browser C natives (a114253), `modules/math` (803ea96), the twelve core and data modules, `crypto`, `ed25519`, `mldsa44`, `argon2id` and Mesh's account protocol, published in the 55-module SDK cohort (a9424da).
 
-1. Native C codegen cleanup (readable, compact generated C).
-2. `color`, `statistics`, `formula`, `records`, `bytes`, `json`, `text`, `time`, `i18n`, `rpc`, `sync` and `counter`.
-3. Phase 6 (`crypto`, `mesh`).
+Open, from the module audit (portable TS logic still to move to C, browser-only adapters stay):
+1. `storage` (verified, landing), then `http`.
+2. `app`, `process`, `files`, `clipboard`, `private-storage` and the small wrappers (`assets`, `audio`, `migrate`, `namespace`, `place`, `print`, `tasks`).
+3. `raster`, `paint`, `graphics`, `oqs`, and the thin facades of `embedded-app`, `gnumeric`, `kanban`, `terminal` and `three`.
+4. Mesh beyond the account protocol (about 6,900 lines: authorization, records and sync, social, releases, rewards), staged by contract.
 
 **Lane 2: UI modules** (one task, worked through as a queue)
 

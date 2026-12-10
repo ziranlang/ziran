@@ -1,0 +1,22 @@
+#ifndef ZIRAN_COMPILER_PROVIDERS_H
+#define ZIRAN_COMPILER_PROVIDERS_H
+#include "driver.h"
+
+typedef struct {
+  const char *name, *entry, *directory, *identity;
+  ZxValue sources, packages, dependencies;
+  int string_service, native, ui;
+} HostProvider;
+
+struct HostProviders {
+  HostProvider *items;
+  size_t count, capacity;
+};
+
+void driver_add_provider(HostProviders *, HostProvider);
+void driver_host_providers(Driver *, HostProviders *);
+void driver_ui_sources(Driver *);
+void driver_ui_libraries(Driver *);
+_Noreturn void driver_run_image(Driver *, const char *, CompilerImage, char **, int);
+
+#endif

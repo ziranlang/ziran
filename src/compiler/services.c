@@ -1,25 +1,12 @@
 #include "../zx/json.h"
 #include "../zx/opcodes.h"
-#include "driver.h"
+#include "providers.h"
 #include "packages.h"
 #include <ctype.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
-
-int driver_has_services(Driver *d) {
-  ZxProgram *p = &d->runtime->program;
-  for (uint32_t i = 0; i < p->function_count; i++) {
-    for (uint32_t j = 0; j < p->functions[i].length; j++) {
-      uint32_t operation = p->functions[i].code[j].op;
-      if (operation == ZX_OP_SERVICE || operation == ZX_OP_VALUE_SERVICE) {
-        return 1;
-      }
-    }
-  }
-  return 0;
-}
 
 static ZxValue get(Driver *d, ZxValue object, const char *name) {
   return zx_get(d->runtime, object, zx_utf8(d->runtime, name));
@@ -140,8 +127,7 @@ static char *verify_locked_host(Driver *d, const char *package, ZxValue record,
   if (strcmp(package, text(d, get(d, manifest, "name"))) ||
       strcmp(commit, text(d, get(d, manifest, "commit"))) ||
       (record_key && strcmp(relative, text(d, get(d, hosts, kind)))) ||
-      files.type != ZX_OBJECT ||
-      get(d, files, relative).type != ZX_STRING) {
+      files.type != ZX_OBJECT || get(d, files, relative).type != ZX_STRING) {
     zx_error("locked %s provider differs from its publication: %s", kind, package);
   }
   for (size_t i = 0; i < files.heap->length; i++) {
@@ -210,7 +196,11 @@ static char *verify_locked_host(Driver *d, const char *package, ZxValue record,
   return descriptor;
 }
 
-char *driver_locked_host(Driver *d, ZxValue lock, const char *name, const char *kind) {
+char *driver_locked_host(Driver *d, ZxValue lock, const char *name, const char *kind,
+                         const char **identity) {
+  if (identity) {
+    *identity = NULL;
+  }
   if (lock.type != ZX_OBJECT) {
     return NULL;
   }
@@ -268,13 +258,19 @@ char *driver_locked_host(Driver *d, ZxValue lock, const char *name, const char *
   if (local) {
     return local;
   }
-  return package
-             ? verify_locked_host(d, package, selected, descriptor, kind, record_key)
-             : NULL;
+  if (!package) {
+    return NULL;
+  }
+  char *directory =
+      verify_locked_host(d, package, selected, descriptor, kind, record_key);
+  if (identity) {
+    *identity = text(d, get(d, selected, "manifest_sha256"));
+  }
+  return directory;
 }
 
 static void c_service_sources(Driver *d, ZxValue c, const char *directory,
-                              FILE *sources, int append_sources) {
+                              FILE *sources, int append_sources, ZxValue collected) {
   ZxValue list = get(d, c, "sources");
   if (list.type != ZX_ARRAY || !list.heap->length) {
     zx_error("C service requires a nonempty sources list: %s", directory);
@@ -289,14 +285,19 @@ static void c_service_sources(Driver *d, ZxValue c, const char *directory,
     if (append_sources) {
       driver_argument(d, file);
     }
+    if (collected.type == ZX_ARRAY) {
+      zx_set(d->runtime, collected, zx_number((double)collected.heap->length),
+             zx_utf8(d->runtime, file));
+    }
     if (sources) {
       fprintf(sources, "%s\n", file);
     }
   }
 }
 
-static char *service_directory(Driver *d, ZxValue locked, const char *name) {
-  char *directory = driver_locked_host(d, locked, name, "service");
+static char *service_directory(Driver *d, ZxValue locked, const char *name,
+                               const char **identity) {
+  char *directory = driver_locked_host(d, locked, name, "service", identity);
   if (directory) {
     return directory;
   }
@@ -386,7 +387,8 @@ char *driver_web_services(Driver *d) {
   ZxValue names = service_names(d), directories = zx_object(d->runtime, NULL, NULL, 0);
   if (names.heap->length) {
     ZxValue locked = service_lock(d);
-    ZxValue android_entries = package_android_entries(d->runtime, &d->arena, d->sdk_lock);
+    ZxValue android_entries =
+        package_android_entries(d->runtime, &d->arena, d->sdk_lock);
     for (size_t i = 0; i < names.heap->length; i++) {
       ZxValue key = names.heap->items[i];
       const char *name = text(d, key);
@@ -397,7 +399,7 @@ char *driver_web_services(Driver *d) {
           package_field(d->runtime, android_entries, name).type != ZX_VOID) {
         continue;
       }
-      char *directory = service_directory(d, locked, name);
+      char *directory = service_directory(d, locked, name, NULL);
       zx_set(d->runtime, directories, key, zx_utf8(d->runtime, directory));
     }
   }
@@ -408,27 +410,31 @@ char *driver_web_natives(Driver *d) {
   ZxRuntime *r = d->runtime;
   ZxValue initializers = zx_array(r, NULL, 0), sources = zx_array(r, NULL, 0),
           packages = zx_array(r, NULL, 0), includes = zx_array(r, NULL, 0);
-  driver_natives(d, "web", NULL, initializers, packages, NULL, 0, sources, includes);
+  driver_natives(d, "web", NULL, initializers, packages, NULL, 0, sources, includes,
+                 NULL);
   ZxValue keys[] = {zx_utf8(r, "initializers"), zx_utf8(r, "sources"),
                     zx_utf8(r, "includes"), zx_utf8(r, "ports")};
   ZxValue values[] = {initializers, sources, includes, packages};
   return text(d, zx_json_stringify(r, zx_object(r, keys, values, 4)));
 }
 
-void driver_services(Driver *d, const char *target, const char *output,
-                     int append_sources) {
+static void services(Driver *d, const char *target, const char *output,
+                     int append_sources, HostProviders *providers) {
   ZxProgram *p = &d->runtime->program;
   ZxValue names = service_names(d);
   int natives = driver_has_natives(d);
   if (!names.heap->length && !natives && strcmp(target, "android")) {
     return;
   }
-  driver_directory(output);
-  FILE *header = fopen(output, "wb");
-  if (!header) {
-    zx_error("cannot write %s", output);
+  FILE *header = NULL;
+  if (output) {
+    driver_directory(output);
+    header = fopen(output, "wb");
+    if (!header) {
+      zx_error("cannot write %s", output);
+    }
+    fputs("typedef struct ZxRuntime ZxRuntime;\n", header);
   }
-  fputs("typedef struct ZxRuntime ZxRuntime;\n", header);
   int has_c_service = 0;
   ZxValue initializers = zx_array(d->runtime, NULL, 0),
           packages = zx_array(d->runtime, NULL, 0),
@@ -455,9 +461,9 @@ void driver_services(Driver *d, const char *target, const char *output,
     }
   }
   ZxValue locked = names.heap->length ? service_lock(d) : zx_void();
-  ZxValue android_entries = names.heap->length
-                               ? package_android_entries(d->runtime, &d->arena, d->sdk_lock)
-                               : zx_void();
+  ZxValue android_entries =
+      names.heap->length ? package_android_entries(d->runtime, &d->arena, d->sdk_lock)
+                         : zx_void();
   for (size_t i = 0; i < names.heap->length; i++) {
     char *name = text(d, names.heap->items[i]);
     if (!service_name(name)) {
@@ -468,13 +474,19 @@ void driver_services(Driver *d, const char *target, const char *output,
     if ((app_registry || entry.type != ZX_VOID) && strcmp(target, "android")) {
       continue;
     }
+    const char *identity = NULL;
     char *directory;
     if (app_registry) {
       directory = driver_path(d, d->root, "modules/app/apps");
     } else if (entry.type != ZX_VOID) {
       directory = android_service_entry(d, locked, name, entry);
     } else {
-      directory = service_directory(d, locked, name);
+      directory = service_directory(d, locked, name, providers ? &identity : NULL);
+    }
+    HostProvider host = {.name = name, .directory = directory, .identity = identity};
+    if (providers) {
+      host.sources = zx_array(d->runtime, NULL, 0);
+      host.packages = zx_array(d->runtime, NULL, 0);
     }
     char *manifest = driver_path(d, directory, "service.json");
     if (access(manifest, R_OK)) {
@@ -505,7 +517,13 @@ void driver_services(Driver *d, const char *target, const char *output,
       if (!c_identifier(entry)) {
         zx_error("invalid C service entry: %s", manifest);
       }
-      c_service_sources(d, c, directory, sources, append_sources);
+      c_service_sources(d, c, directory, sources, append_sources, host.sources);
+      if (providers) {
+        host.entry = entry;
+        host.string_service = 1;
+        driver_add_provider(providers, host);
+        continue;
+      }
       if (!has_c_service) {
         char *bridge = driver_path(d, d->root, "modules/host/c_service.c");
         if (sources) {
@@ -547,7 +565,9 @@ void driver_services(Driver *d, const char *target, const char *output,
     if (!c_identifier(initializer)) {
       zx_error("invalid service initializer");
     }
-    fprintf(header, "void %s(ZxRuntime *,void *);\n", initializer);
+    if (header) {
+      fprintf(header, "void %s(ZxRuntime *,void *);\n", initializer);
+    }
     zx_method(d->runtime, initializers, zx_utf8(d->runtime, "push"), &prepare, 1);
     static const char *lists[] = {"sources", "java", "permissions", "packages"};
     for (size_t j = 0; j < 4; j++) {
@@ -563,6 +583,11 @@ void driver_services(Driver *d, const char *target, const char *output,
         if (j < 2) {
           char *file = service_source(d, directory, value);
           if (j == 0) {
+            if (providers) {
+              zx_set(d->runtime, host.sources,
+                     zx_number((double)host.sources.heap->length),
+                     zx_utf8(d->runtime, file));
+            }
             if (append_sources) {
               driver_argument(d, file);
             }
@@ -575,15 +600,22 @@ void driver_services(Driver *d, const char *target, const char *output,
         } else if (j == 2 && permissions) {
           fprintf(permissions, "%s\n", value);
         } else if (j == 3) {
-          zx_method(d->runtime, packages, zx_utf8(d->runtime, "push"),
-                    &list.heap->items[k], 1);
+          zx_method(d->runtime, providers ? host.packages : packages,
+                    zx_utf8(d->runtime, "push"), &list.heap->items[k], 1);
         }
       }
+    }
+    if (providers) {
+      host.entry = initializer;
+      driver_add_provider(providers, host);
     }
   }
   if (natives) {
     driver_natives(d, target, header, initializers, packages, sources, append_sources,
-                   zx_void(), includes);
+                   zx_void(), includes, providers);
+  }
+  if (providers) {
+    return;
   }
   fputs("static inline void zx_prepare_services(ZxRuntime *r,void "
         "*platform){(void)r;(void)platform;\n",
@@ -632,4 +664,13 @@ void driver_services(Driver *d, const char *target, const char *output,
       words(d, copy);
     }
   }
+}
+
+void driver_services(Driver *d, const char *target, const char *output,
+                     int append_sources) {
+  services(d, target, output, append_sources, NULL);
+}
+
+void driver_host_providers(Driver *d, HostProviders *providers) {
+  services(d, "native", NULL, 0, providers);
 }

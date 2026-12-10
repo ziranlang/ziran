@@ -118,18 +118,22 @@ ZX_POSIX_HOST := src/platform/posix/host.c
 ZX_HEADERS := src/numeric_text.h src/zx/runtime.h src/zx/heap.h src/zx/lua_ops.h src/zx/json.h src/zx/opcodes.h src/zx/instructions.def src/zx/sha256.h
 
 COMPILER_SRCS := src/compiler/main.c src/compiler/image.c src/compiler/native.c
-COMPILER_SRCS += src/compiler/process.c src/compiler/services.c src/compiler/natives.c src/compiler/build.c src/compiler/inspect.c
+COMPILER_SRCS += src/compiler/process.c src/compiler/run_image.c src/compiler/services.c src/compiler/natives.c src/compiler/build.c src/compiler/inspect.c
 COMPILER_SRCS += src/compiler/packages.c src/compiler/package_update.c
 COMPILER_SRCS += src/zx/execute.c
 COMPILER_SRCS += src/compiler/memory.c src/compiler/lexer.c src/compiler/parser.c src/compiler/type_syntax.c src/compiler/jsx.c src/compiler/modules.c src/compiler/bind.c src/compiler/types.c src/compiler/type_operators.c src/compiler/check.c src/compiler/check_types.c src/compiler/check_flow.c src/compiler/check_discriminant.c src/compiler/check_expression.c src/compiler/interface.c src/compiler/lower.c
 COMPILER_SRCS += src/compiler/lua/lexer.c src/compiler/lua/parser.c src/compiler/lua/lower.c
-build/ziran-compile: $(COMPILER_SRCS) src/compiler/compiler.h src/compiler/source.h src/compiler/parser.h src/compiler/frontend.h src/compiler/check.h src/compiler/driver.h src/compiler/packages.h src/compiler/lua/lua.h $(ZX_CORE) $(ZX_HEADERS)
+build/ziran-compile: $(COMPILER_SRCS) src/compiler/compiler.h src/compiler/source.h src/compiler/parser.h src/compiler/frontend.h src/compiler/check.h src/compiler/driver.h src/compiler/providers.h src/compiler/packages.h src/zx/run_config.h src/compiler/lua/lua.h $(ZX_CORE) $(ZX_HEADERS)
 	@mkdir -p build
 	$(CC) -std=gnu11 -O2 -Wall -Wextra -DZIRAN_NATIVE -Isrc -o $@ $(COMPILER_SRCS) $(ZX_CORE) -lm
 
-build/ziran-run: src/zx/main.c src/zx/execute.c $(ZX_CORE) $(ZX_HEADERS) $(ZX_POSIX_HOST)
+ZX_RUN_SRCS := src/zx/main.c src/zx/runner.c src/zx/execute.c $(ZX_CORE) modules/host/services.c modules/host/c_service.c
+ZX_RUN_HEADERS := src/zx/run_config.h src/zx/runner.h modules/host/services.h modules/host/c_service.h
+ZX_RUN_FLAGS := -DZIRAN_POSIX_RUNNER -Imodules/host -Wl,--export-dynamic
+
+build/ziran-run: $(ZX_RUN_SRCS) $(ZX_RUN_HEADERS) $(ZX_HEADERS) $(ZX_POSIX_HOST) Makefile
 	@mkdir -p build
-	$(CC) -std=gnu11 -O2 -Wall -Wextra -Isrc -Ibuild/zx -o $@ src/zx/main.c src/zx/execute.c $(ZX_CORE) $(ZX_POSIX_HOST) -lm
+	$(CC) -std=gnu11 -O2 -Wall -Wextra -Isrc -Ibuild/zx $(ZX_RUN_FLAGS) -o $@ $(ZX_RUN_SRCS) $(ZX_POSIX_HOST) -lm -ldl
 
 ZX_UI_ADAPTER := src/zx/ui/host.c src/zx/ui/properties.c src/zx/ui/tree.c src/zx/ui/input.c src/zx/ui/controls.c src/zx/ui/click.c src/zx/ui/pointer.c src/zx/ui/view.c src/zx/ui/motion.c
 
@@ -143,9 +147,9 @@ ZX_UI_HOST += modules/avif/decode.c modules/avif/x11.c
 HDRS += src/ui/bounds.h src/ui/scroll.h
 HDRS += src/ui/popover.h src/ui/tree.h src/ui/dialog.h src/zx/events.h src/zx/frames.h src/ui/svg.h src/ui/scene3d.h src/ui/scene3d_internal.h src/ui/scene3d_math.h src/platform/x11/svg.h src/platform/x11/scene3d.h modules/three/renderer.h modules/avif/decode.h src/platform/x11/appearance.h
 
-build/ziran-ui: src/zx/main.c src/zx/execute.c src/zx/ui.h $(ZX_CORE) $(ZX_HEADERS) $(ZX_UI_HOST) $(HDRS) src/data.h src/module.h src/ui/css/css.h
+build/ziran-ui: $(ZX_RUN_SRCS) $(ZX_RUN_HEADERS) src/zx/ui.h $(ZX_HEADERS) Makefile $(ZX_UI_HOST) $(HDRS) src/data.h src/module.h src/ui/css/css.h
 	@mkdir -p build
-	$(CC) $(CPPFLAGS) $(shell pkg-config --cflags libpng libwebp libavif xrender cairo-xlib gdk-pixbuf-2.0 egl glesv2) -Ibuild/zx -std=gnu11 -O2 -Wall -Wextra $(LDFLAGS) -DZIRAN_UI -o $@ src/zx/main.c src/zx/execute.c $(ZX_CORE) $(ZX_UI_HOST) -lm $(LDLIBS) $(shell pkg-config --libs libpng libwebp libavif xrender cairo-xlib gdk-pixbuf-2.0 egl glesv2)
+	$(CC) $(CPPFLAGS) $(shell pkg-config --cflags libpng libwebp libavif xrender cairo-xlib gdk-pixbuf-2.0 egl glesv2) -Ibuild/zx -std=gnu11 -O2 -Wall -Wextra $(LDFLAGS) -DZIRAN_UI $(ZX_RUN_FLAGS) -o $@ $(ZX_RUN_SRCS) $(ZX_UI_HOST) -lm -ldl $(LDLIBS) $(shell pkg-config --libs libpng libwebp libavif xrender cairo-xlib gdk-pixbuf-2.0 egl glesv2)
 
 ziran: build/ziran-compile build/ziran-run
 

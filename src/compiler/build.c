@@ -1,4 +1,4 @@
-#include "driver.h"
+#include "providers.h"
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
@@ -24,6 +24,88 @@ static void packages(Driver *d, const char *const *names) {
   free(pkg.args);
   for (char *word = strtok(copy, " \t\r\n"); word; word = strtok(NULL, " \t\r\n")) {
     driver_argument(d, word);
+  }
+}
+
+void driver_ui_sources(Driver *d) {
+  static const char *const ui[] = {"src/zx/ui/host.c",
+                                   "src/zx/ui/properties.c",
+                                   "src/zx/ui/tree.c",
+                                   "src/zx/ui/input.c",
+                                   "src/zx/ui/controls.c",
+                                   "src/zx/ui/click.c",
+                                   "src/zx/ui/pointer.c",
+                                   "src/zx/ui/hover.c",
+                                   "src/zx/ui/view.c",
+                                   "src/zx/ui/motion.c",
+                                   "src/zx/events.c",
+                                   "src/zx/frames.c",
+                                   "src/zx/styles.c",
+                                   "src/ui/text_input.c",
+                                   "src/ui/text_layout.c",
+                                   "src/ui/masks.c",
+                                   "src/ui/select.c",
+                                   "src/ui/choice.c",
+                                   "src/ui/range.c",
+                                   "src/ui/range_values.c",
+                                   "src/ui/labels.c",
+                                   "src/ui/scroll.c",
+                                   "src/ui/bounds.c",
+                                   "src/ui/dialog.c",
+                                   "src/ui/popover.c",
+                                   "src/ui/tree.c",
+                                   "src/ui/pointer.c",
+                                   "src/ui/svg.c",
+                                   "src/ui/svg_path.c",
+                                   "src/ui/scene3d.c",
+                                   "src/ui/scene3d_layout.c",
+                                   "src/ui/scene3d_geometry.c",
+                                   "src/ui/scene3d_math.c",
+                                   "src/ui/scene3d_color.c",
+                                   "src/ui/layout/box.c",
+                                   "src/ui/layout/scene.c",
+                                   "src/ui/layout/text.c",
+                                   "src/ui/layout/flex.c",
+                                   "src/ui/layout/flex_column.c",
+                                   "src/ui/layout/scroll.c",
+                                   "src/ui/layout/overlays.c",
+                                   "src/ui/layout/controls.c",
+                                   "src/ui/layout/images.c",
+                                   "src/ui/layout/node.c",
+                                   "src/accessibility.c",
+                                   "src/ui/damage.c",
+                                   "src/ui/css/stylesheet.c",
+                                   "src/ui/css/computed.c",
+                                   "src/ui/css/selectors.c",
+                                   "src/ui/css/values.c",
+                                   "src/ui/css/declarations.c",
+                                   "src/ui/css/typography.c",
+                                   "src/ui/css/shadows.c",
+                                   "src/ui/css/media.c",
+                                   "src/ui/css/motion.c",
+                                   "src/ui/css/motion_spec.c",
+                                   "src/ui/css/motion_values.c",
+                                   "src/platform/posix/zx_data.c",
+                                   "src/platform/posix/data.c",
+                                   "src/module.c",
+                                   NULL};
+  for (size_t i = 0; ui[i]; i++) {
+    driver_argument(d, driver_path(d, d->root, ui[i]));
+  }
+}
+
+void driver_ui_libraries(Driver *d) {
+  driver_argument(d, "-lsqlite3");
+  const char *sqlite = getenv("SQLITE_HOME");
+  if (!sqlite && getenv("HOME")) {
+    sqlite = driver_path(d, getenv("HOME"), ".local/sqlite3");
+  }
+  if (sqlite && !access(driver_path(d, sqlite, "lib/libsqlite3.so"), R_OK)) {
+    driver_argument(d, "-I");
+    driver_argument(d, driver_path(d, sqlite, "include"));
+    driver_argument(d, "-L");
+    driver_argument(d, driver_path(d, sqlite, "lib"));
+    driver_argument(d, suffix(d, "-Wl,-rpath,", driver_path(d, sqlite, "lib")));
   }
 }
 
@@ -72,70 +154,7 @@ void driver_native(Driver *d, const char *output) {
   ZxProgram *p = &d->runtime->program;
   int ui_host = p->view < 0 && driver_native_ui_host(d, "native");
   if (p->view >= 0 || ui_host) {
-    static const char *const ui[] = {"src/zx/ui/host.c",
-                                     "src/zx/ui/properties.c",
-                                     "src/zx/ui/tree.c",
-                                     "src/zx/ui/input.c",
-                                     "src/zx/ui/controls.c",
-                                     "src/zx/ui/click.c",
-                                     "src/zx/ui/pointer.c",
-                                     "src/zx/ui/hover.c",
-                                     "src/zx/ui/view.c",
-                                     "src/zx/ui/motion.c",
-                                     "src/zx/events.c",
-                                     "src/zx/frames.c",
-                                     "src/zx/styles.c",
-                                     "src/ui/text_input.c",
-                                     "src/ui/text_layout.c",
-                                     "src/ui/masks.c",
-                                     "src/ui/select.c",
-                                     "src/ui/choice.c",
-                                     "src/ui/range.c",
-                                     "src/ui/range_values.c",
-                                     "src/ui/labels.c",
-                                     "src/ui/scroll.c",
-                                     "src/ui/bounds.c",
-                                     "src/ui/dialog.c",
-                                     "src/ui/popover.c",
-                                     "src/ui/tree.c",
-                                     "src/ui/pointer.c",
-                                     "src/ui/svg.c",
-                                     "src/ui/svg_path.c",
-                                     "src/ui/scene3d.c",
-                                     "src/ui/scene3d_layout.c",
-                                     "src/ui/scene3d_geometry.c",
-                                     "src/ui/scene3d_math.c",
-                                     "src/ui/scene3d_color.c",
-                                     "src/ui/layout/box.c",
-                                     "src/ui/layout/scene.c",
-                                     "src/ui/layout/text.c",
-                                     "src/ui/layout/flex.c",
-                                     "src/ui/layout/flex_column.c",
-                                     "src/ui/layout/scroll.c",
-                                     "src/ui/layout/overlays.c",
-                                     "src/ui/layout/controls.c",
-                                     "src/ui/layout/images.c",
-                                     "src/ui/layout/node.c",
-                                     "src/accessibility.c",
-                                     "src/ui/damage.c",
-                                     "src/ui/css/stylesheet.c",
-                                     "src/ui/css/computed.c",
-                                     "src/ui/css/selectors.c",
-                                     "src/ui/css/values.c",
-                                     "src/ui/css/declarations.c",
-                                     "src/ui/css/typography.c",
-                                     "src/ui/css/shadows.c",
-                                     "src/ui/css/media.c",
-                                     "src/ui/css/motion.c",
-                                     "src/ui/css/motion_spec.c",
-                                     "src/ui/css/motion_values.c",
-                                     "src/platform/posix/zx_data.c",
-                                     "src/platform/posix/data.c",
-                                     "src/module.c",
-                                     NULL};
-    for (size_t i = 0; ui[i]; i++) {
-      driver_argument(d, driver_path(d, d->root, ui[i]));
-    }
+    driver_ui_sources(d);
   }
   if (p->view >= 0) {
     static const char *const x11[] = {"src/platform/x11/text.c",
@@ -180,18 +199,7 @@ void driver_native(Driver *d, const char *output) {
     driver_argument(d, "-lfontconfig");
   }
   if (p->view >= 0 || ui_host) {
-    driver_argument(d, "-lsqlite3");
-    const char *sqlite = getenv("SQLITE_HOME");
-    if (!sqlite && getenv("HOME")) {
-      sqlite = driver_path(d, getenv("HOME"), ".local/sqlite3");
-    }
-    if (sqlite && !access(driver_path(d, sqlite, "lib/libsqlite3.so"), R_OK)) {
-      driver_argument(d, "-I");
-      driver_argument(d, driver_path(d, sqlite, "include"));
-      driver_argument(d, "-L");
-      driver_argument(d, driver_path(d, sqlite, "lib"));
-      driver_argument(d, suffix(d, "-Wl,-rpath,", driver_path(d, sqlite, "lib")));
-    }
+    driver_ui_libraries(d);
   }
   driver_services(d, "native", suffix(d, output, ".services.h"), 1);
   driver_argument(d, "-lm");

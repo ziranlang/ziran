@@ -221,6 +221,7 @@ struct ZxRuntime {
   ZxValue (*call_value_service)(ZxRuntime *, ZxValue name, ZxValue request);
   int explicit_services;
   void (*close_services)(ZxRuntime *);
+  void (*flush_services)(ZxRuntime *);
   void *service_host;
   void *apps_host;
   void *live_app;

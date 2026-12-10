@@ -42,6 +42,7 @@ import java.util.Arrays;
 public final class ZxActivity extends ResultActivity {
     private native void nativeStart();
     private native void nativeStop();
+    private native void nativePause();
     private native void nativeDraw(Canvas canvas, boolean fresh);
     private native boolean nativeFrame(double time);
     private native boolean nativeFramesPending();
@@ -124,6 +125,14 @@ public final class ZxActivity extends ResultActivity {
         nativeStart();
         started = true;
         requestFrame();
+    }
+
+    @Override
+    protected void onPause() {
+        if (started) {
+            nativePause();
+        }
+        super.onPause();
     }
 
     @Override

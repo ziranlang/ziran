@@ -347,6 +347,15 @@ JNIEXPORT jboolean JNICALL Java_com_ziran_app_CheckedRuntime_nativeServiceFrame(
   return pending ? JNI_TRUE : JNI_FALSE;
 }
 
+JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativePause(JNIEnv *env,
+                                                                 jobject activity) {
+  (void)env;
+  (void)activity;
+  if (machine.flush_services) {
+    machine.flush_services(&machine);
+  }
+}
+
 JNIEXPORT jboolean JNICALL Java_com_ziran_app_ZxActivity_nativePointer(
     JNIEnv *env, jobject self, jint kind, jint x, jint y, jint modifiers, jint tool) {
   (void)self;

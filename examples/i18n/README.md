@@ -1,10 +1,11 @@
 # Translation example
 
-This small development window demonstrates the generic `modules/i18n` lookup
+This small development window demonstrates the `ziran/i18n` package lookup
 with English, German and Spanish catalogs. Its button changes the language.
 It was previously the scratch app `apps/probe`; it is not a released product.
 
-Run from the Tao root:
+Run `ziran install` in `examples/i18n/` after cloning; `ziran update` there
+refreshes its lock. Then, from the repository root:
 
 ```sh
 ./ziran check examples/i18n/main.tsx

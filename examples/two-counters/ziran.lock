@@ -1,0 +1,7 @@
+{
+  "format":3,
+  "dependencies":{
+  "ziran/counter":"latest"},
+  "packages":{
+  "ziran/counter":{"commit":"4670f04b6fdad06356e68fff1ab2bb020e45f724","manifest_sha256":"37dfe806be151105f29518f4edcc7cab827d0bcec37e06f9c11a848a31584604","entries":{"counter":{"file":"counter.zx","interface":"counter.zx.d.ts"}},"files":{"counter.zx":"814795ce564ae075dabe5058a00b1cdd3f56844e8b44871bb5d4ec4e441b7890","counter.zx.d.ts":"7ab807bf66be312c056e2b2b9964743a42635037da1b34c57c6621aa28993969"},"dependencies":{"ziran/math":{"commit":"510d60d88c1701a4f0bb7fcee0896e2846ea2ca7","source":"sibling:math"}}},
+  "ziran/math":{"bundle":{"file":"bundle.tar","sha256":"5d09131f95cdd2e5391a844d50b3bd3715262057033b099a95f05e47a09436b7"},"native_module":{"name":"math","descriptor":"native.json"},"commit":"510d60d88c1701a4f0bb7fcee0896e2846ea2ca7","manifest_sha256":"92614ebb94396a27b411f8122ff317f12937dac9b12cc5d7eaddbaf54a3150f4","entries":{"math":{"file":"math.zx","interface":"math.zx.d.ts"}},"files":{"math.zx":"d7eca3540b3dbb0f96e70af627d590d89adf9329464e3696bf704797ac661855","math.zx.d.ts":"7d92cacd807b0a52dc3f3df678c57188c5f2689afdbaeababfece42fb6374ac8","math.c":"9ea1e63deb912ff8df16321328b6b7a3b3f8c2bc09432bbcad3223b573bb6f0d","native.c":"eb9aa3fc85e5df969e8258911db703a0a745c7f13b6437e01f5f15f8ea3c7812","native.json":"d1c907de8faaceba407b463e0de4c5cd1125d7807397d4049090cd24250eabde","ziran_math.h":"b58fb1d53e46e67be441c186bd885014613a6649de5d10406ca3a4428ca2d534"},"dependencies":{}}}}

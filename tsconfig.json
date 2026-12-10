@@ -17,5 +17,11 @@
     "examples/**/*.tsx",
     "types/**/*.d.ts"
   ],
-  "exclude": ["examples/modules"]
+  "exclude": [
+    "examples/i18n",
+    "examples/icons",
+    "examples/mui",
+    "examples/three",
+    "examples/two-counters"
+  ]
 }

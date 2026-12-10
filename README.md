@@ -68,7 +68,8 @@ The greetings example above is headless. Its ZX image also runs directly:
 ## Counters
 
 The existing `examples/two-counters/` folder contains the counter component and
-its entry points. The checked module example builds for native UI or the browser:
+its entry points. Run `ziran install` in that folder once, then build the checked
+module example for native UI or the browser:
 
     ./ziran run examples/two-counters/main.tsx
     ./ziran build examples/two-counters/main.tsx --target native -o build/counters
@@ -166,13 +167,17 @@ The formats are distinct, with no automatic substitution.
     make scene-tools
     build/pack examples/counter.tsx -o build/counter.zx
     build/app-x11 build/counter.zx
-    build/zi build examples/two-counters/ziran.toml
     build/zi2web build/counter.zx -o build/counter-web
 
 `build/zi` is the project CLI from `src/cli/`; it supports manifest builds,
-registry fetch/publish, execution and Android asset staging. `host.tsx` in the
-counter folder retains this scene-module entry while `main.tsx` uses the checked
-module compiler.
+registry fetch/publish, execution and Android asset staging.
+
+The examples that use Ziran packages (`i18n`, `icons`, `mui`, `three` and
+`two-counters`) are projects with their own `ziran.toml`, `ziran.lock` and
+ignored `modules/`. Run `ziran install` in each of those folders before
+`npm run check`, and `ziran update` there to refresh a lock. `host.tsx` in
+`two-counters` uses the published `ziran/counter` package; `main.tsx` uses the
+local counter component.
 
 See [scene syntax](docs/syntax.md), [image format](docs/bundle.md),
 [web conversion](docs/zi2web.md), [packaging](docs/packaging.md) and

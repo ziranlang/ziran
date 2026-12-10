@@ -1,0 +1,6 @@
+{
+  "format":3,
+  "dependencies":{
+  "ziran/three":"latest"},
+  "packages":{
+  "ziran/three":{"bundle":{"file":"bundle.tar","sha256":"c9efc54e2df144b7030af82a567e955a74d6362b2ae8da694ff22ccf28f611f6"},"commit":"0c564ed0b72f8a5a3551a8f4cb21098e29773a80","manifest_sha256":"bd3546e78341bdb0af1db1a10cb7efe1f8de45db661546b696fba8e5c9152bad","entries":{"fiber":{"file":"fiber.zx","interface":"fiber.zx.d.ts"}},"files":{"fiber.zx":"86db524d052eea4dd82c1bbfdd4c93ff838a3e5bbf3239b1bc2103ce77505efd","fiber.zx.d.ts":"7573f4974f0ad32a67816fa3b9591e01197d576c3e2106421201f5a4b97f7e82","renderer.c":"5d96fb9a807b2b27296f0cc7277c02d873e6061703ca986604e858110c225eac","renderer.h":"96b273ac78106274d8b882d9e672081ae83b1c869c6dbce430475f2d3764a097","x11.c":"4c56e1f43b074a289ba9bef019d26cf16c8d47bb9fc292403e1404e78379e26c"},"dependencies":{}}}}

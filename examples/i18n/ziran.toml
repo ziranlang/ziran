@@ -1,3 +1,6 @@
 [app]
 id = "examples/i18n"
 source = "main.tsx"
+
+[dependencies]
+"ziran/i18n" = "latest"

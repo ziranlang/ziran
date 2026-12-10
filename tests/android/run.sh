@@ -46,6 +46,7 @@ consumer consumer-a org.ziranlang.consumera
 consumer consumer-b org.ziranlang.consumerb
 
 echo "== control build without the installed-app binding =="
+(cd examples/two-counters && ../../ziran install >/dev/null)
 ZIRAN_ANDROID_BUILD=android/build/control \
 ZIRAN_ANDROID_APK=android/build/control.apk \
     sh android/build.sh build examples/two-counters/main.tsx >/dev/null

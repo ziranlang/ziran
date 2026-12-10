@@ -1,0 +1,6 @@
+{
+  "format":3,
+  "dependencies":{
+  "ziran/i18n":"latest"},
+  "packages":{
+  "ziran/i18n":{"commit":"7d8816d636f35eaf903d95f0052de232c8756167","manifest_sha256":"4981d60f92e513d11fb358b7c4ac6d97ab11aabb64ec52034ccf96d7d2c83193","entries":{"i18n":{"file":"i18n.zx","interface":"i18n.zx.d.ts"},"languages":{"file":"languages.zx","interface":"languages.zx.d.ts"}},"files":{"i18n.zx":"7924861a9b11e6022ffeda533e061611d1e03a8f656280c8f243db821de4e758","i18n.zx.d.ts":"f8b4474334751c7d8950c9c34e71cd5ec1163d76b7d0cbaf8aaf85a96c1e0d0d","languages.zx":"2fced25c18f87effe392e521d506838734dfda7ca75d5a70536d164c45188797","languages.zx.d.ts":"9c46fd73bef59d5e2789dd42855cb37e9dd4775081b19faf9dbfad565e929368"},"dependencies":{}}}}

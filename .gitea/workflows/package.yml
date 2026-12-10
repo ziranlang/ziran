@@ -42,8 +42,8 @@ concurrency:
 jobs:
   package:
     if: github.ref == 'refs/heads/master'
-    # The ziran organization runners carry the build-primary label.
-    runs-on: build-primary
+    # Both shared native runners can publish the pinned cohort.
+    runs-on: build-native
     steps:
       - name: Check out the core with full provenance history
         uses: actions/checkout@v4

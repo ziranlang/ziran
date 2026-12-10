@@ -83,15 +83,16 @@ with `import type`. TypeScript tooling can map the same specifiers in
 
 Run `ziran link ziran/mui /path/to/ziran/modules/mui` to use an unpublished
 checkout locally. Links live in `[links]` in `ziran.local.toml`, and build and
-run print each active link. If the package already has a published lock entry,
-`ziran unlink ziran/mui` resumes using that revision.
+run print each active link. Linking an already locked package preserves its
+published lock entry, which `ziran unlink ziran/mui` can use again.
 
-For a package that has yet to be published, declare it as `latest` in
-`[dependencies]`, then link its checkout. Ziran reads its `zx-package.json`,
-resolves its dependencies and marks the package as local in `ziran.lock`.
-`ziran install` rejects locks with local entries. Before committing a lock,
-unlink the package and run `ziran update` after publication. If you change a
-linked package's dependencies, run `ziran update` while the link is active.
+When you run `ziran update`, directly declared `latest` dependencies with an
+active link are resolved from their `zx-package.json` and marked as local in
+`ziran.lock`. Use this to pick up new dependencies in a linked checkout. For a
+package that has yet to be published, declare it as `latest` in `[dependencies]`
+and link its checkout to resolve it immediately. `ziran install` rejects locks
+with local entries. Before committing a lock, unlink the package and run
+`ziran update` against its published version.
 
 ## C providers in packages
 

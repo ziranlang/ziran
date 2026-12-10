@@ -33,6 +33,40 @@ export async function prepareNatives(createModule: ModuleFactory, host: () => Ho
   let nextCallback = 0;
   const utf16 = new TextDecoder("utf-16le", { ignoreBOM: true });
   const serviceIndexes = new Map<string, number>();
+  const texts: (string | undefined)[] = [undefined];
+  const freeTexts: number[] = [];
+  const maxTexts = 1 << 20;
+  let liveTexts = 0;
+  let request: string | undefined;
+  let parsedStart = -1;
+  let parsedText = "";
+  let replyParts = 0;
+  let replyCount = 0;
+
+  function newText(value: string): number {
+    if (liveTexts >= maxTexts) {
+      throw Error("too many native text handles");
+    }
+    liveTexts++;
+    const handle = freeTexts.pop() ?? texts.length;
+    texts[handle] = value;
+    return handle;
+  }
+
+  function invoke(index: number, value: string | undefined): number {
+    const previous = request;
+    request = value;
+    replyCount = 0;
+    parsedStart = -1;
+    try {
+      return wasm._zx_web_service_invoke(
+        index,
+        value === undefined ? -1 : value.length
+      );
+    } finally {
+      request = previous;
+    }
+  }
 
   function unitsText(start: number, end: number): string {
     const units = wasm.HEAPU16;
@@ -68,12 +102,13 @@ export async function prepareNatives(createModule: ModuleFactory, host: () => Ho
       if (closed) {
         return -1;
       }
-      const start = wasm._zx_web_service_input(name.length) / 2;
-      const units = wasm.HEAPU16;
-      for (let i = 0; i < name.length; i++) {
-        units[start + i] = name.charCodeAt(i);
+      const previous = request;
+      request = name;
+      try {
+        index = wasm._zx_web_service_find(name.length);
+      } finally {
+        request = previous;
       }
-      index = wasm._zx_web_service_find(name.length);
       serviceIndexes.set(name, index);
     }
     return closed ? -1 : index;
@@ -96,6 +131,91 @@ export async function prepareNatives(createModule: ModuleFactory, host: () => Ho
     }
   );
   const wasm = await createModule({
+    zxRequestUnits(start: number, end: number, pointer: number) {
+      const units = wasm.HEAPU16;
+      const base = pointer / 2 - start;
+      const value = request!;
+      for (let i = start; i < end; i++) {
+        units[base + i] = value.charCodeAt(i);
+      }
+    },
+    zxRequestString(quote: number) {
+      const value = request!;
+      let close = quote;
+      for (;;) {
+        close = value.indexOf('"', close + 1);
+        if (close < 0) {
+          return -1;
+        }
+        let slashes = 0;
+        while (
+          close - 1 - slashes > quote &&
+          value.charCodeAt(close - 1 - slashes) === 92
+        ) {
+          slashes++;
+        }
+        if (slashes % 2 === 0) {
+          break;
+        }
+      }
+      try {
+        parsedText = JSON.parse(value.slice(quote, close + 1)) as string;
+      } catch {
+        return -1;
+      }
+      parsedStart = quote;
+      return close;
+    },
+    zxTextSlice(start: number, end: number) {
+      return newText(request!.slice(start, end));
+    },
+    zxTextParse(start: number, end: number) {
+      return newText(
+        start === parsedStart
+          ? parsedText
+          : (JSON.parse(request!.slice(start, end)) as string)
+      );
+    },
+    zxTextCopy(text: number) {
+      return newText(texts[text]!);
+    },
+    zxTextRelease(text: number) {
+      if (texts[text] !== undefined) {
+        texts[text] = undefined;
+        freeTexts.push(text);
+        liveTexts--;
+      }
+    },
+    zxTextEqual(a: number, b: number) {
+      return texts[a] === texts[b] ? 1 : 0;
+    },
+    zxTextLength(text: number) {
+      return texts[text]!.length;
+    },
+    zxTextUnits(text: number, pointer: number) {
+      const units = wasm.HEAPU16;
+      const base = pointer / 2;
+      const value = texts[text]!;
+      for (let i = 0; i < value.length; i++) {
+        units[base + i] = value.charCodeAt(i);
+      }
+    },
+    zxReplyTexts(parts: number, count: number) {
+      replyParts = parts / 4;
+      replyCount = count;
+    },
+    zxUnitsText(pointer: number, length: number) {
+      return unitsText(pointer / 2, pointer / 2 + length);
+    },
+    zxTextGet(text: number) {
+      return texts[text];
+    },
+    zxTextNew(value: string) {
+      return newText(value);
+    },
+    zxTextCount() {
+      return liveTexts;
+    },
     zxHostValue(kind: number, id: number, argv: number, count: number) {
       const current = transfer!;
       try {
@@ -640,26 +760,32 @@ export async function prepareNatives(createModule: ModuleFactory, host: () => Ho
         host
       ) as Callable;
     },
-    service(name: string, request: unknown): string | undefined {
+    service(name: string, value: unknown): string | undefined {
       const index = serviceIndex(name);
       if (index < 0) {
         return undefined;
       }
-      let length = -1;
-      if (typeof request === "string") {
-        length = request.length;
-        const start = wasm._zx_web_service_input(length) / 2;
-        const units = wasm.HEAPU16;
-        for (let i = 0; i < length; i++) {
-          units[start + i] = request.charCodeAt(i);
-        }
-      }
-      const size = wasm._zx_web_service_invoke(index, length);
+      const size = invoke(index, typeof value === "string" ? value : undefined);
       if (size < 0) {
         return undefined;
       }
-      const start = wasm._zx_web_service_output() / 2;
-      return unitsText(start, start + size);
+      if (!replyCount) {
+        const start = wasm._zx_web_service_output() / 2;
+        return unitsText(start, start + size);
+      }
+      const parts = wasm.HEAPU32;
+      let reply = "";
+      for (let i = 0; i < replyCount; i++) {
+        const kind = parts[replyParts + 2 * i + 1];
+        const value = parts[replyParts + 2 * i];
+        reply +=
+          kind === 2
+            ? String(value)
+            : kind
+              ? JSON.stringify(texts[value]!)
+              : texts[value]!;
+      }
+      return reply;
     },
     disposeService(name: string): void {
       const index = serviceIndex(name);
@@ -679,6 +805,9 @@ export async function prepareNatives(createModule: ModuleFactory, host: () => Ho
       }
       closed = true;
       wasm._zx_web_dispose();
+      texts.length = 1;
+      freeTexts.length = 0;
+      liveTexts = 0;
       callbacks.clear();
       strings.clear();
       stringValues.clear();

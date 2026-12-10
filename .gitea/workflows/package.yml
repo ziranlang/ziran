@@ -1,8 +1,8 @@
 # Core cohort workflow for ziran/tao.
 #
 # The pinned gitlink cohort recorded in this core revision is the package
-# publisher.  A push to master runs the package tooling contract fixtures,
-# stages the whole cohort at the exact recorded gitlink commits, and then
+# publisher. A change to the SDK or its toolchain on master runs the package
+# tooling contract fixtures, stages the cohort at its recorded gitlinks, and
 # publishes commit-addressed packages with `cohort.py publish`.
 # Every root HEAD gitlink must match a clean
 # checked-out module commit, every staged manifest must agree with the
@@ -20,18 +20,39 @@ name: package
 on:
   push:
     branches: [master]
+    paths:
+      - .gitea/workflows/package.yml
+      - .gitmodules
+      - Makefile
+      - modules/**
+      - package.json
+      - package-lock.json
+      - src/**
+      - tools/**
+      - tsconfig.json
+      - types/**
+      - ziran
+  workflow_dispatch:
+
+# Finish the current publication and keep the newest pending cohort.
+concurrency:
+  group: tao-sdk-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   package:
+    if: github.ref == 'refs/heads/master'
     # The ziran organization runners carry the build-primary label.
     runs-on: build-primary
     steps:
-      - name: Check out the core with the recorded module cohort
+      - name: Check out the core with full provenance history
         uses: actions/checkout@v4
         with:
-          submodules: recursive
           fetch-depth: 0
           token: ${{ secrets.TAO_PACKAGE_TOKEN }}
+
+      - name: Check out the recorded SDK module cohort
+        run: git submodule update --init --recursive -- modules
 
       - name: Use Node 22
         uses: actions/setup-node@v4

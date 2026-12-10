@@ -360,12 +360,17 @@ void zx_ui_pointer_move(int x, int y) {
     zx_ui.pointer_type = "mouse";
   }
   int target = ui_pointer_target(&zx_ui.pointer, zx_ui.bundle);
-  int dispatched = zx_ui_pointer_hover(target, 1, NULL);
-  if (dispatched ||
-      ui_pointer_sync_target(&zx_ui.pointer, zx_ui.bundle, target,
-                             ui_dialog_focused(&zx_ui.dialogs, zx_ui.bundle),
-                             zx_ui.dialogs.keyboard)) {
+  int invoked;
+  if (zx_ui_pointer_hover(target, 1, &invoked)) {
     zx_ui_update();
+  } else if (ui_pointer_sync_target(&zx_ui.pointer, zx_ui.bundle, target,
+                                    ui_dialog_focused(&zx_ui.dialogs, zx_ui.bundle),
+                                    zx_ui.dialogs.keyboard)) {
+    if (invoked) {
+      zx_ui_update();
+    } else {
+      zx_ui_update_pointer();
+    }
   }
 }
 

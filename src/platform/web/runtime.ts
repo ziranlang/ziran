@@ -1162,7 +1162,7 @@ export function mount(runtime, container = document.body): MountedView {
       });
     }
     for (const [name, registered] of listeners) {
-      if (!(name in props)) {
+      if (props[name] === undefined) {
         element.removeEventListener(name.slice(2).toLowerCase(), registered.listener);
         listeners.delete(name);
       }
@@ -1198,13 +1198,14 @@ export function mount(runtime, container = document.body): MountedView {
       ) {
         continue;
       }
+      if (raw === undefined && name.startsWith("on")) {
+        continue;
+      }
       if (name === "onFrame") {
-        if (raw !== undefined) {
-          if (typeof raw !== "function") {
-            throw Error("frame handler must be a function");
-          }
-          wantedFrames.push({ element, handler: raw });
+        if (typeof raw !== "function") {
+          throw Error("frame handler must be a function");
         }
+        wantedFrames.push({ element, handler: raw });
         continue;
       }
       if (name === "onDismiss") {

@@ -252,7 +252,15 @@ int zx_ui_scroll_element_by(ZxRuntime *r, const char *id, int pixels) {
         return 0;
       }
       double next = (double)scroll->y + pixels;
+      int previous = scroll->y;
       scroll->y = next < 0 ? 0 : next > scroll->max_y ? scroll->max_y : (int)next;
+      if (scroll->y != previous) {
+        /* Virtual lists must see the new window during the first tree build,
+         * rather than rebuilding once with the old measured position and then
+         * repeating the build after layout discovers the scroll displacement. */
+        ui_bounds_move_contents(&zx_ui.measurements, zx_ui.bundle, i, 0,
+                                previous - scroll->y);
+      }
       return 1;
     }
   }

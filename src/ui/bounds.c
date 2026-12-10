@@ -84,6 +84,25 @@ int ui_bounds_read(UiBounds *cache, const char *id, UiBox *box) {
   return 1;
 }
 
+void ui_bounds_move_contents(UiBounds *cache, const Bundle *bundle, int parent, int dx,
+                             int dy) {
+  const Node *node = &bundle->node[parent];
+  for (int i = 0; i < node->nkids; i++) {
+    const Node *child = &bundle->node[node->kids[i]];
+    for (int a = 0; a < child->nsem; a++) {
+      const SemAttr *attr = &child->sem[a];
+      if (attr->key == SEM_ID && attr->type == SEM_STRING) {
+        UiMeasurement *item = measurement(cache, attr->str);
+        if (item->found) {
+          item->box.x += dx;
+          item->box.y += dy;
+        }
+      }
+    }
+    ui_bounds_move_contents(cache, bundle, node->kids[i], dx, dy);
+  }
+}
+
 static int commit(UiBounds *cache, const Bundle *bundle, int scroll, int offset) {
   int changed = 0;
   for (int n = 0; n < bundle->nnode; n++) {

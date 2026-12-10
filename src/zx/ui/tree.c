@@ -85,7 +85,6 @@ int zx_ui_tree_restyle(void) {
   if (!styles_settled) {
     return 0;
   }
-  unsigned ancestor_states = css_ancestor_states();
   unsigned char inherited[BUNDLE_MAX_NODE] = {0};
   unsigned char selectors[BUNDLE_MAX_NODE] = {0};
   css_cache_tree(1);
@@ -100,7 +99,7 @@ int zx_ui_tree_restyle(void) {
     }
     int parent = node->parent;
     int ancestor_changed = parent >= 0 && selectors[parent];
-    selectors[i] = ancestor_changed || (changed & ancestor_states);
+    selectors[i] = ancestor_changed || css_state_affects_descendants(css, changed);
     if (changed || ancestor_changed || (parent >= 0 && inherited[parent])) {
       Style previous = retained[i].base;
       css->state = node->control_state = state;

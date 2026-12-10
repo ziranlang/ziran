@@ -670,6 +670,11 @@ CssSelector *css_selector_compile(const char *selector, CssFilter *filter) {
       }
       part->next = compiled;
       part->count = nc;
+      for (int i = 0; i < nc; i++) {
+        c[i].states = compound_states(c[i].text);
+        const char *where = strstr(c[i].text, ":where(");
+        c[i].nested_states = where ? compound_states(where) : 0;
+      }
       memcpy(part->compounds, c, bytes);
       compiled = part;
       if (filter->count == CSS_FILTER_PARTS) {
@@ -680,6 +685,34 @@ CssSelector *css_selector_compile(const char *selector, CssFilter *filter) {
     }
   }
   return compiled;
+}
+
+int css_selector_affects_descendants(const CssSelector *selector, const CssNode *node,
+                                     unsigned changed, int custom_properties) {
+  CssNode next = *node;
+  next.state ^= changed;
+  for (; selector; selector = selector->next) {
+    for (int i = 0; i < selector->count; i++) {
+      const Compound *part = &selector->compounds[i];
+      /* :where() can contain a selector that reads state from an ancestor. */
+      if (part->nested_states & changed) {
+        return 1;
+      }
+      if (!(part->states & changed) ||
+          (i == selector->count - 1 && !custom_properties)) {
+        continue;
+      }
+      /* For a scoped rule the descendant may resolve a different scope root.
+       * A compound can observe only whether this element is that root. */
+      if (match_compound(node, part, NULL, NULL) !=
+              match_compound(&next, part, NULL, NULL) ||
+          match_compound(node, part, node, NULL) !=
+              match_compound(&next, part, &next, NULL)) {
+        return 1;
+      }
+    }
+  }
+  return 0;
 }
 
 int css_selector_match(const CssSelector *selector, const CssNode *node,

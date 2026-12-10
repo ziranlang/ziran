@@ -293,6 +293,8 @@ static void input_metrics(AppEditor *view, const AppButton *button, const Node *
                          (style->line_height_relative ? view->size : 1))
           : platform_text_height(view->font, view->size, view->weight, view->italic);
   view->multiline = !strcmp(zx_ui_tags[node->tag - 1], "textarea");
+  view->align =
+      !view->multiline && (style->flags & STYLE_TEXT_ALIGN) ? style->text_align : 0;
   view->padding_top = style->flags & STYLE_PADDING ? style->padding[0] : 4;
   view->padding_right = style->flags & STYLE_PADDING ? style->padding[1] : 4;
   view->padding_bottom = style->flags & STYLE_PADDING ? style->padding[2] : 4;
@@ -332,9 +334,14 @@ void zx_ui_input_position(const AppButton *button, int x, int y, int extend,
   if (row < 0) {
     row = 0;
   }
-  size_t best = text_layout_hit(
-      &layout, (size_t)row, x - button->x - view->padding_left + zx_ui.editor_scroll,
-      &zx_ui.editor_upstream);
+  int left = button->x + view->padding_left;
+  if (!view->multiline && layout.count) {
+    left += app_editor_align_offset(
+        view->align, view->w - view->padding_left - view->padding_right,
+        text_layout_width(&layout, layout.lines[0].start, layout.lines[0].end));
+  }
+  size_t best = text_layout_hit(&layout, (size_t)row, x - left + zx_ui.editor_scroll,
+                                &zx_ui.editor_upstream);
   int unit = clicks >= 3   ? TEXT_INPUT_LINE
              : clicks == 2 ? TEXT_INPUT_WORD
                            : TEXT_INPUT_CHARACTER;
@@ -344,7 +351,7 @@ void zx_ui_input_position(const AppButton *button, int x, int y, int extend,
   if (unit != TEXT_INPUT_CHARACTER || (!clicks && zx_ui.editor.drag_unit)) {
     size_t line = text_layout_row(&layout, best, zx_ui.editor_upstream);
     if (best > layout.lines[line].start &&
-        x - button->x - view->padding_left + zx_ui.editor_scroll <
+        x - left + zx_ui.editor_scroll <
             text_layout_width(&layout, layout.lines[line].start, best)) {
       do {
         best--;
@@ -455,6 +462,11 @@ void zx_ui_input_paint(void) {
       }
       if (!view->multiline && caret >= zx_ui.editor_scroll + space) {
         zx_ui.editor_scroll = caret - space + 1;
+      }
+      if (!view->multiline && view->align && layout.count &&
+          text_layout_width(&layout, layout.lines[0].start, layout.lines[0].end) <
+              space) {
+        zx_ui.editor_scroll = 0;
       }
       zx_ui.bundle->scene.editor.scroll = zx_ui.editor_scroll;
       zx_ui.bundle->scene.editor.scroll_y = zx_ui.editor_scroll_y;

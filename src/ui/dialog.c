@@ -230,15 +230,22 @@ void ui_dialog_focus_paint(const DialogState *state, Bundle *b) {
   if (radius > 255) {
     radius = 255;
   }
+  AppClip ring = {n->x - outset, n->y - outset, n->w + outset * 2, n->h + outset * 2};
+  if (n->clipped) {
+    ring = app_clip_intersect(ring, n->clip);
+  }
+  if (ring.w <= 0 || ring.h <= 0) {
+    return;
+  }
   if (b->scene.nrect >= MAX_RECT || b->scene.npaint >= MAX_PAINT) {
     bundle_fatal("too many focus rectangles");
   }
   int rect = b->scene.nrect++;
   b->scene.rect[rect] = (AppRect){
-      .x = n->x - outset,
-      .y = n->y - outset,
-      .w = n->w + outset * 2,
-      .h = n->h + outset * 2,
+      .x = ring.x,
+      .y = ring.y,
+      .w = ring.w,
+      .h = ring.h,
       .color = STYLE_TRANSPARENT,
       .radius = (unsigned char)radius,
       .border = (unsigned char)width,

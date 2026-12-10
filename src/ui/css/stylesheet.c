@@ -1084,12 +1084,17 @@ void css_compute(const CssNode *node, Style *style) {
                         : node->parent       ? node->parent->computed
                                              : NULL;
   if (parent) {
-    style->flags =
-        parent->flags & (STYLE_LINE_HEIGHT | STYLE_LETTER_SPACING | STYLE_TEXT_ALIGN);
+    unsigned inherited = STYLE_LINE_HEIGHT | STYLE_LETTER_SPACING | STYLE_TEXT_ALIGN;
+    if (!node->pseudo_element && node->tag &&
+        (!strcmp(node->tag, "input") || !strcmp(node->tag, "textarea") ||
+         !strcmp(node->tag, "select"))) {
+      inherited &= ~(unsigned)STYLE_TEXT_ALIGN;
+    }
+    style->flags = parent->flags & inherited;
     style->line_height = parent->line_height;
     style->line_height_relative = parent->line_height_relative;
     style->letter_spacing = parent->letter_spacing;
-    style->text_align = parent->text_align;
+    style->text_align = (inherited & STYLE_TEXT_ALIGN) ? parent->text_align : 0;
     style->white_space = parent->white_space;
   }
   for (int important = 0; important <= 1; important++) {

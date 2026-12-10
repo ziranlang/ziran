@@ -284,3 +284,11 @@
 	path = apps/waozi/practice
 	url = https://git.waozi.xyz/waozi-apps/practice.git
 	branch = master
+[submodule "apps/waozi/auth"]
+	path = apps/waozi/auth
+	url = https://git.waozi.xyz/waozi-apps/auth.git
+	branch = master
+[submodule "apps/waozi/taskmgr"]
+	path = apps/waozi/taskmgr
+	url = https://git.waozi.xyz/waozi-apps/taskmgr.git
+	branch = master

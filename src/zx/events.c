@@ -84,6 +84,7 @@ ZxValue zx_key_event(ZxRuntime *r, unsigned long key, const char *text,
     name = "Tab";
     break;
   case 0xff0d:
+  case 0xff8d:
     name = "Enter";
     break;
   case 0xff1b:

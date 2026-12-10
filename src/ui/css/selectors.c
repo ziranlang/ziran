@@ -579,7 +579,77 @@ void css_selector_free(CssSelector *selector) {
   }
 }
 
+static unsigned char selector_ids[512], selector_attributes[512];
+static int observe_all_ids, observe_all_attributes;
+
+void css_selector_observations_clear(void) {
+  memset(selector_ids, 0, sizeof selector_ids);
+  memset(selector_attributes, 0, sizeof selector_attributes);
+  observe_all_ids = observe_all_attributes = 0;
+}
+
+int css_selector_observes_id(const char *id) {
+  return id && (observe_all_ids || selector_ids[name_hash(id, strlen(id), 0) % 512]);
+}
+
+static int ascii_name(const char *name, size_t length) {
+  for (size_t i = 0; i < length; i++) {
+    if ((unsigned char)name[i] >= 0x80) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+int css_selector_observes_attribute(const char *name) {
+  if (!name) {
+    return 1;
+  }
+  size_t length = strlen(name);
+  return observe_all_attributes || !ascii_name(name, length) ||
+         !strcmp(name, "data-ziran-scope") ||
+         selector_attributes[name_hash(name, length, 1) % 512];
+}
+
+static void observe_selector(const char *selector) {
+  if (strchr(selector, '\\')) {
+    observe_all_ids = observe_all_attributes = 1;
+    return;
+  }
+  for (const char *p = selector; *p; p++) {
+    if (*p == '#') {
+      const char *from = p + 1, *end = from;
+      while (!delimiter(*end)) {
+        if (*end == ',' || *end == ')' || *end == '>' || isspace((unsigned char)*end)) {
+          selector_ids[name_hash(from, (size_t)(end - from), 0) % 512] = 1;
+        }
+        end++;
+      }
+      selector_ids[name_hash(from, (size_t)(end - from), 0) % 512] = 1;
+    } else if (*p == '[') {
+      const char *from = p + 1;
+      while (isspace((unsigned char)*from)) {
+        from++;
+      }
+      const char *end = from;
+      while (isalnum((unsigned char)*end) || *end == '-' || *end == '_') {
+        end++;
+      }
+      size_t length = (size_t)(end - from);
+      observe_all_ids |= length == 2 && !strncasecmp(from, "id", 2);
+      if (*end && (unsigned char)*end >= 0x80) {
+        observe_all_attributes = 1;
+      }
+      if (!ascii_name(from, length)) {
+        observe_all_attributes = 1;
+      }
+      selector_attributes[name_hash(from, length, 1) % 512] = 1;
+    }
+  }
+}
+
 CssSelector *css_selector_compile(const char *selector, CssFilter *filter) {
+  observe_selector(selector);
   CssSelector *compiled = NULL;
   memset(filter, 0, sizeof *filter);
   while (*selector) {

@@ -640,6 +640,7 @@ void css_reset(void) {
   nrules = 0;
   rule_capacity = 0;
   observed_states = 0;
+  css_selector_observations_clear();
   has_transition_rules = 0;
   rules_changed();
   while (keyframes) {

@@ -224,6 +224,7 @@ static void rebase_node(Node *node, int offset, int styles, int events) {
                      &node->change_event,
                      &node->selection_event,
                      &node->key_event,
+                     &node->submit_event,
                      &node->cancel_event,
                      &node->dismiss_event,
                      &node->wheel_event,
@@ -487,7 +488,7 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
   node->text = strdup("");
   node->event = node->drag_event = node->drop_event = node->input_event =
       node->change_event = node->selection_event = node->key_event =
-          node->cancel_event = 0xffff;
+          node->cancel_event = node->submit_event = 0xffff;
   node->arg = id;
   node->parent = parent->arg;
   node->wheel_event = node->context_event = 0xffff;

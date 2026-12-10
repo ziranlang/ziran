@@ -39,8 +39,18 @@ static int dispatch(int index, int secondary, ZxValue payload) {
 }
 
 int zx_ui_dispatch_click(int index, int x, int y, int detail) {
-  return dispatch(index, 0,
-                  zx_click_event(zx_ui.runtime, x, y, detail, platform_modifiers()));
+  if (dispatch(index, 0,
+               zx_click_event(zx_ui.runtime, x, y, detail, platform_modifiers()))) {
+    return 1;
+  }
+  for (int at = index; at >= 0; at = zx_ui.bundle->node[at].parent) {
+    Node *node = &zx_ui.bundle->node[at];
+    if (zx_ui_form_button(at)) {
+      return !zx_ui_node_flag(node, SEM_DISABLED) &&
+             !zx_ui_node_flag(node, SEM_ARIA_DISABLED) && zx_ui_form_submit(at);
+    }
+  }
+  return 0;
 }
 
 int zx_ui_dispatch_context_menu(int index, int x, int y) {

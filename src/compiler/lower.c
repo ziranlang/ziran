@@ -600,12 +600,25 @@ static uint32_t jsx(Function *f, Node *n) {
   for (Node *p = n->items; p; p = p->next) {
     const char *key = !strcmp(p->text, "htmlFor") ? "for" : p->text;
     if (intrinsic && !strncmp(key, "on", 2)) {
-      static const char *const events[] = {
-          "onClick",        "onKeyDown",   "onInput",           "onChange",
-          "onCancel",       "onDismiss",   "onSelectionChange", "onPointerDown",
-          "onPointerMove",  "onPointerUp", "onPointerCancel",   "onPointerEnter",
-          "onPointerLeave", "onFrame",     "onCloseRequest",    "onWheel",
-          "onContextMenu",  NULL};
+      static const char *const events[] = {"onClick",
+                                           "onKeyDown",
+                                           "onInput",
+                                           "onChange",
+                                           "onCancel",
+                                           "onDismiss",
+                                           "onSelectionChange",
+                                           "onPointerDown",
+                                           "onPointerMove",
+                                           "onPointerUp",
+                                           "onPointerCancel",
+                                           "onPointerEnter",
+                                           "onPointerLeave",
+                                           "onFrame",
+                                           "onCloseRequest",
+                                           "onWheel",
+                                           "onContextMenu",
+                                           "onSubmit",
+                                           NULL};
       int valid = 0;
       for (size_t i = 0; events[i]; i++) {
         if (!strcmp(events[i], key)) {
@@ -648,6 +661,9 @@ static uint32_t jsx(Function *f, Node *n) {
         if (!popover) {
           source_error(p->source, p->start, "onDismiss requires a controlled popover");
         }
+      }
+      if (!strcmp(key, "onSubmit") && strcmp(n->text, "form")) {
+        source_error(p->source, p->start, "onSubmit requires a form");
       }
       if (!strcmp(key, "onCancel") && strcmp(n->text, "dialog")) {
         source_error(p->source, p->start, "onCancel is supported on dialog controls");

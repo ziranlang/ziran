@@ -438,10 +438,24 @@ const char *package_provider_name(Arena *arena, const char *name,
   return provider;
 }
 
+/* Installed packages live at modules/OWNER/NAME, so packages from different
+   owners never share a folder. */
 char *package_directory(Arena *arena, const char *lock, const char *name) {
-  return package_path(arena,
-                      package_path(arena, package_lock_root(arena, lock), "modules"),
-                      package_slug(name));
+  package_slug(name);
+  return package_path(
+      arena, package_path(arena, package_lock_root(arena, lock), "modules"), name);
+}
+
+/* The installed-tree stamp: the lock digest under the current modules/ layout,
+   so a tree installed with another layout reads as out of date. */
+void package_install_stamp(Arena *arena, const char *lock, size_t length,
+                           char digest[65]) {
+  static const char layout[] = "modules/OWNER/NAME\n";
+  size_t prefix = sizeof layout - 1;
+  char *bytes = source_alloc(arena, prefix + length);
+  memcpy(bytes, layout, prefix);
+  memcpy(bytes + prefix, lock, length);
+  zx_sha256_hex(bytes, prefix + length, digest);
 }
 
 /* The [services] table: host services the project provides itself, each
@@ -570,7 +584,7 @@ void package_check(ZxRuntime *r, Arena *arena, const char *root, int announce) {
   const char *bytes = package_read(arena, lock, &length);
   const char *installed = package_read(arena, stamp, &stamp_length);
   char digest[65];
-  zx_sha256_hex(bytes, length, digest);
+  package_install_stamp(arena, bytes, length, digest);
   if (stamp_length != 64 || memcmp(digest, installed, 64)) {
     zx_error("project modules do not match %s; run ziran install", PACKAGE_LOCK);
   }
@@ -645,30 +659,28 @@ char *package_type_interface(Frontend *f, const char *image) {
   if (strncmp(image, modules, prefix) || image[prefix] != '/') {
     return package_exists(path) ? path : NULL;
   }
-  const char *slug = image + prefix + 1, *file = strchr(slug, '/');
+  /* An installed image is modules/OWNER/NAME/FILE; its lock record is the
+     published package OWNER/NAME. A linked package is never installed. */
+  const char *name = image + prefix + 1;
+  const char *owner_end = strchr(name, '/');
+  const char *file = owner_end ? strchr(owner_end + 1, '/') : NULL;
   if (!file) {
     return NULL;
   }
   ZxRuntime *r = f->runtime;
   const char *lock = package_path(arena, root, PACKAGE_LOCK);
-  ZxValue packages = package_lock(r, arena, lock);
-  size_t slug_length = (size_t)(file - slug);
-  for (size_t i = 0; i < packages.heap->length; i++) {
-    const char *id = package_string(r, arena, packages.heap->keys[i], "package name");
-    const char *candidate = package_slug(id);
-    if (strlen(candidate) != slug_length || strncmp(candidate, slug, slug_length)) {
-      continue;
-    }
-    ZxValue files = package_field(r, packages.heap->items[i], "files");
-    const char *relative = path + (file - image) + 1;
-    ZxValue expected = package_field(r, files, relative);
-    if (expected.type == ZX_VOID) {
-      return NULL;
-    }
-    package_verify(path, package_string(r, arena, expected, "interface SHA-256"));
-    return path;
+  ZxValue record = package_field(r, package_lock(r, arena, lock),
+                                 source_text(arena, name, (size_t)(file - name)));
+  if (record.type != ZX_OBJECT || package_local_record(r, record)) {
+    return NULL;
   }
-  return NULL;
+  const char *relative = path + (file - image) + 1;
+  ZxValue expected = package_field(r, package_field(r, record, "files"), relative);
+  if (expected.type == ZX_VOID) {
+    return NULL;
+  }
+  package_verify(path, package_string(r, arena, expected, "interface SHA-256"));
+  return path;
 }
 
 char *package_resolve(Frontend *f, const char *import, PackageImport kind) {

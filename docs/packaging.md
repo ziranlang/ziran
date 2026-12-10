@@ -100,7 +100,11 @@ these entries.
 Run `ziran install` after cloning or changing branches. CI should run the same
 command before compilation. Ziran downloads the exact locked revisions and
 checks each manifest, ZX image, declaration, host file and asset with SHA-256
-before replacing `modules/`. Build and run use the installed files offline.
+before replacing `modules/`. Each package installs at `modules/OWNER/NAME`, such
+as `modules/ziran/kanban` next to `modules/kryon/kanban`, so packages from
+different owners never share a folder. A `modules/` installed with another
+layout reads as out of date until `ziran install` replaces it. Build and run use
+the installed files offline.
 Downloads stage under the project’s external cache in
 `${XDG_CACHE_HOME:-$HOME/.cache}/ziran/projects/`.
 The package commands need `curl` and `tar`. For private packages, set
@@ -117,7 +121,8 @@ selects its `index` entry, an entry named after the package slug, or its only
 entry. A published resource keeps its path and extension, for example
 `import "ziran/mui/foundation.css"`. A published type source can be imported
 with `import type`. TypeScript tooling can map the same specifiers in
-`tsconfig.json` with `"paths": { "ziran/*": ["./modules/*.zx.d.ts", "./modules/*"] }`.
+`tsconfig.json` with one entry per package owner, such as
+`"paths": { "ziran/*": ["./modules/ziran/*.zx.d.ts", "./modules/ziran/*"] }`.
 
 ## Local module development
 
@@ -168,7 +173,8 @@ The compiler checks every declaration when it reads the project: a provider
 folder outside the project or without `service.json` is an error. A service
 the program binds must come from a declaration or from an installed package
 provider, and naming it in both places is an error. Provider sources can
-include headers from the installed packages, such as `"host/services.h"`.
+include headers from the installed packages by owner and name, such as
+`"ziran/host/services.h"`.
 
 ## Build entries
 

@@ -43,6 +43,8 @@ char *package_lock_root(Arena *arena, const char *lock);
 const char *package_provider_name(Arena *arena, const char *package,
                                   const char *descriptor);
 char *package_directory(Arena *arena, const char *lock, const char *name);
+void package_install_stamp(Arena *arena, const char *lock, size_t length,
+                           char digest[65]);
 /* The provider folder ziran.toml [services] declares for NAME, or NULL. */
 char *package_service_directory(ZxRuntime *runtime, Arena *arena, const char *root,
                                 const char *name);

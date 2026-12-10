@@ -135,6 +135,7 @@ int zx_guest_native_allowed(ZxValue name) {
                                         "text.trim",
                                         "theme.parseSystemTheme",
                                         "theme.readSystemTheme",
+                                        "three.Canvas",
                                         "time.calendarDate",
                                         "time.clockMinute",
                                         "time.clockText",

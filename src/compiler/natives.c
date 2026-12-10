@@ -1,3 +1,4 @@
+#include "../zx/heap.h"
 #include "../zx/json.h"
 #include "../zx/opcodes.h"
 #include "providers.h"
@@ -42,31 +43,57 @@ static int c_identifier(const char *name) {
   return 1;
 }
 
-static ZxValue module_names(Driver *d) {
-  ZxProgram *p = &d->runtime->program;
-  ZxValue names = zx_array(d->runtime, NULL, 0);
+static void collect_module_names(Driver *d, ZxValue names, const ZxProgram *p,
+                                 int include_guests, unsigned depth) {
   for (uint32_t i = 0; i < p->function_count; i++) {
     for (uint32_t j = 0; j < p->functions[i].length; j++) {
       ZxInstruction *op = &p->functions[i].code[j];
       if (op->op != ZX_OP_NATIVE) {
         continue;
       }
-      ZxHeap *name = p->strings[op->args[1]].heap;
+      ZxValue binding = p->strings[op->args[1]];
+      if (depth && !zx_guest_native_allowed(binding)) {
+        continue;
+      }
+      ZxHeap *name = binding.heap;
       size_t length = 0;
       while (length < name->length && name->text[length] != '.') {
         length++;
       }
-      ZxValue module = zx_string(d->runtime, name->text, length);
       int seen = 0;
       for (size_t k = 0; k < names.heap->length && !seen; k++) {
         ZxHeap *old = names.heap->items[k].heap;
         seen = old->length == length && !memcmp(old->text, name->text, length * 2);
       }
       if (!seen) {
+        ZxValue module = zx_string(d->runtime, name->text, length);
         zx_method(d->runtime, names, zx_utf8(d->runtime, "push"), &module, 1);
       }
     }
   }
+  if (!include_guests) {
+    return;
+  }
+  for (uint32_t i = 0; i < p->resource_count; i++) {
+    const ZxResource *resource = &p->resources[i];
+    if (strcmp(resource->mime, "application/vnd.ziran.zx")) {
+      continue;
+    }
+    if (depth >= 8 || resource->length > 16u * 1024u * 1024u) {
+      zx_error("embedded ZX image exceeds build limits");
+    }
+    ZxRuntime child = {0};
+    zx_load(&child, resource->bytes, resource->length);
+    zx_raise_runtime(d->runtime);
+    collect_module_names(d, names, &child.program, 1, depth + 1);
+    zx_dispose(&child);
+    zx_raise_runtime(d->runtime);
+  }
+}
+
+static ZxValue module_names(Driver *d, int include_guests) {
+  ZxValue names = zx_array(d->runtime, NULL, 0);
+  collect_module_names(d, names, &d->runtime->program, include_guests, 0);
   return names;
 }
 
@@ -92,7 +119,7 @@ static int references_native(Driver *d, const char *name) {
 }
 
 int driver_has_natives(Driver *d) {
-  return module_names(d).heap->length > 0;
+  return module_names(d, 1).heap->length > 0;
 }
 
 static char *module_directory(Driver *d, ZxValue lock, const char *name,
@@ -220,7 +247,7 @@ static ZxValue resolve_modules(Driver *d, ZxValue names, ZxValue lock) {
    natives named by a conditional source list marked "ui", such as love.ui.open.
    The module then provides the platform layer in place of a window toolkit. */
 int driver_native_ui_host(Driver *d, const char *target) {
-  ZxValue modules = module_names(d);
+  ZxValue modules = module_names(d, 0);
   ZxValue lock = modules.heap->length && d->sdk_lock
                      ? package_lock(d->runtime, &d->arena, d->sdk_lock)
                      : zx_void();
@@ -247,7 +274,7 @@ int driver_native_ui_host(Driver *d, const char *target) {
 /* Host services a native module calls, such as love.audio's "audio", are
    linked like services bound in the image. */
 void driver_native_services(Driver *d, ZxValue names) {
-  ZxValue modules = module_names(d);
+  ZxValue modules = module_names(d, 0);
   ZxValue lock = modules.heap->length && d->sdk_lock
                      ? package_lock(d->runtime, &d->arena, d->sdk_lock)
                      : zx_void();
@@ -289,7 +316,7 @@ static void native_sources(Driver *d, const char *directory, ZxValue list,
 void driver_natives(Driver *d, const char *target, FILE *header, ZxValue initializers,
                     ZxValue packages, FILE *sources, int append_sources,
                     ZxValue collected, ZxValue includes, HostProviders *providers) {
-  ZxValue names = module_names(d);
+  ZxValue names = module_names(d, 1);
   ZxValue lock = names.heap->length && d->sdk_lock
                      ? package_lock(d->runtime, &d->arena, d->sdk_lock)
                      : zx_void();

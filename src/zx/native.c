@@ -1,4 +1,5 @@
 #include "heap.h"
+#include "opcodes.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -84,6 +85,103 @@ void zx_register_native_with_captures(ZxRuntime *r, const char *name, ZxNative f
   zx_register_native(r, name, function);
   size_t index = r->native_count - 1;
   r->natives[index].value = function_value(r, index, captures, count);
+}
+
+/* These bindings operate on guest values and browser/UI coordinates, or call an
+   explicit callback supplied by the guest. Review each name before admitting
+   it here. In particular, installation, filesystem, clipboard and process
+   access require the host's broker. */
+int zx_guest_native_allowed(ZxValue name) {
+  static const char *const allowed[] = {"app.dispatch",
+                                        "json.copyObject",
+                                        "json.isObject",
+                                        "json.mergeObject",
+                                        "mui.Menu",
+                                        "mui.TabPanel",
+                                        "mui.Tabs",
+                                        "storage.accountDocuments",
+                                        "storage.documentClient",
+                                        "text.byteLength",
+                                        "text.decodeUtf8",
+                                        "text.encodeUtf8",
+                                        "text.equalIgnoringCase",
+                                        "text.integer",
+                                        "text.trim",
+                                        "time.calendarDate",
+                                        "time.clockMinute",
+                                        "time.clockText",
+                                        "time.containsDay",
+                                        "time.dateText",
+                                        "time.dayOrdinal",
+                                        "time.fromLocalMinute",
+                                        "time.lastDayOfMonth",
+                                        "time.localDate",
+                                        "time.localMinute",
+                                        "time.now",
+                                        "time.today",
+                                        "time.weekday",
+                                        "ui.Dialog",
+                                        "ui.DialogActions",
+                                        "ui.DialogBody",
+                                        "ui.Popover",
+                                        "ui.VirtualList",
+                                        "ui.rowWindow"};
+  if (name.type != ZX_STRING) {
+    return 0;
+  }
+  for (size_t i = 0; i < sizeof allowed / sizeof *allowed; i++) {
+    const char *binding = allowed[i];
+    size_t length = strlen(binding);
+    if (name.heap->length != length) {
+      continue;
+    }
+    size_t j = 0;
+    while (j < length && name.heap->text[j] == (unsigned char)binding[j]) {
+      j++;
+    }
+    if (j == length) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+static ZxNativeEntry *guest_entry(ZxRuntime *r, ZxValue name) {
+  if (!zx_guest_native_allowed(name)) {
+    return NULL;
+  }
+  char *text = zx_to_utf8(r, name);
+  ZxNativeEntry *entry = entry_for_name(r, text);
+  free(text);
+  return entry && (entry->value.type != ZX_FUNCTION || !entry->value.heap->length)
+             ? entry
+             : NULL;
+}
+
+ZxValue zx_guest_native(ZxRuntime *r, ZxValue name) {
+  ZxNativeEntry *entry = guest_entry(r, name);
+  if (!entry) {
+    zx_error("native binding is unavailable to this embedded program");
+  }
+  return function_value(r, (size_t)(entry - r->natives), NULL, 0);
+}
+
+void zx_link_guest_natives(ZxRuntime *child, ZxRuntime *parent) {
+  const ZxProgram *program = &child->program;
+  for (uint32_t i = 0; i < program->function_count; i++) {
+    const ZxFunction *function = &program->functions[i];
+    for (uint32_t j = 0; j < function->length; j++) {
+      const ZxInstruction *instruction = &function->code[j];
+      if (instruction->op != ZX_OP_NATIVE) {
+        continue;
+      }
+      ZxValue name = program->strings[instruction->args[1]];
+      ZxNativeEntry *entry = guest_entry(parent, name);
+      if (entry && !entry_for_name(child, entry->name)) {
+        zx_register_native(child, entry->name, entry->function);
+      }
+    }
+  }
 }
 
 ZxValue zx_native(ZxRuntime *r, ZxValue name) {

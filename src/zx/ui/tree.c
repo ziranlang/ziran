@@ -105,10 +105,10 @@ static void apply_style(int index) {
     Style paint;
     pseudo.pseudo_element = "backdrop";
     css_compute(&pseudo, &paint);
-    node->dialog_backdrop = !(paint.flags & STYLE_BG) ? 0
-                            : paint.bg == STYLE_TRANSPARENT
+    node->dialog_backdrop = !(paint.flags & STYLE_BG) || paint.bg == STYLE_TRANSPARENT
                                 ? 0
-                                : ((unsigned int)paint.bg << 8) | 255;
+                                : ((unsigned int)(paint.bg & 0xffffff) << 8) |
+                                      style_background_alpha(paint.bg);
   }
 }
 

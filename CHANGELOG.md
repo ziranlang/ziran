@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Add a runnable account-forms cookbook using shared C fields and one TSX/CSS
+  layout for native, browser and Android.
 - Support controlled semantic form submission on native, browser and Android hosts,
   preserving textarea newlines, consumed events and disabled default submitters.
 - Render direct flex text and viewport CSS lengths on native hosts; preserve

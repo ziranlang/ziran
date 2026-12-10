@@ -1,0 +1,216 @@
+.account-demo {
+  --mui-font-size: 16px;
+  --mui-radius: 7px;
+  --mui-radius-button: 8px;
+  --mui-radius-card: 16px;
+  --mui-primary-main: #155faa;
+  --mui-primary-contrast: #fff;
+  --mui-outline: #748493;
+  --mui-divider: #c4cdd5;
+  --mui-text: #17212b;
+  --mui-text-secondary: #53616f;
+  --mui-surface: #fff;
+  --mui-surface-container: #eff4f7;
+  background: #edf1f4;
+  letter-spacing: 0;
+}
+.account-demo.mui-dark {
+  --mui-primary-main: #90caf9;
+  --mui-primary-contrast: #082d4a;
+  --mui-outline: #83919d;
+  --mui-divider: #46515b;
+  --mui-text: #f5f5f5;
+  --mui-text-secondary: #b7c1ca;
+  --mui-surface: #1e1e1e;
+  --mui-surface-container: #232a2e;
+  background: #101519;
+}
+.demo-nav,
+.demo-links {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.demo-nav {
+  justify-content: space-between;
+  padding: 8px 22px;
+  background: var(--mui-surface);
+  border-bottom: 1px solid var(--mui-divider);
+  font-size: 14px;
+}
+.demo-nav button {
+  min-height: 36px;
+  padding: 6px 10px;
+}
+.demo-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 34px 20px;
+}
+.demo-app {
+  width: 100%;
+  max-width: 956px;
+  padding: 0;
+  border: 1px solid var(--mui-divider);
+  overflow: hidden;
+  box-shadow: 0 16px 42px #28384722;
+}
+.demo-appbar {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 12px 22px;
+  border-bottom: 1px solid var(--mui-divider);
+  font-weight: 650;
+}
+.demo-appbar img {
+  display: block;
+  object-fit: contain;
+}
+.demo-workspace {
+  min-height: 555px;
+}
+.demo-panel {
+  align-items: center;
+  padding: 30px 48px 36px;
+}
+.demo-panel > section {
+  width: 100%;
+  max-width: 402px;
+}
+.demo-heading {
+  margin: 0 0 21px;
+}
+.demo-heading h1 {
+  font-size: 34px;
+  line-height: 1.12;
+  font-weight: 650;
+  letter-spacing: -1px;
+}
+.demo-back {
+  display: block;
+  margin-bottom: 14px;
+  font-size: 14px;
+  text-decoration: none;
+}
+.demo-origin {
+  margin-top: 6px;
+  font-size: 14px;
+  color: var(--mui-text-secondary);
+}
+.demo-intro {
+  color: var(--mui-text-secondary);
+  font-size: 15px;
+}
+.demo-identity {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  margin: 0 0 22px;
+}
+.demo-identity .mui-avatar {
+  width: 72px;
+  height: 72px;
+  border-radius: 36px;
+  margin-bottom: 8px;
+  background: var(--mui-surface-container);
+}
+.demo-identity strong {
+  font-size: 17px;
+  font-weight: 650;
+}
+.demo-identity > span,
+.demo-identity small {
+  font-size: 13px;
+  color: var(--mui-text-secondary);
+}
+.demo-settings {
+  margin-top: 19px;
+}
+.demo-settings h2 {
+  font-size: 15px;
+  line-height: 1.4;
+  font-weight: 650;
+  margin-bottom: 4px;
+}
+.demo-text-action {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 12px;
+  text-decoration: none;
+  border-radius: var(--mui-radius-button);
+}
+.demo-text-action:hover {
+  background: var(--mui-hover);
+}
+.demo-file {
+  padding: 12px;
+  border: 1px solid var(--mui-divider);
+  border-radius: 7px;
+  background: var(--mui-surface-container);
+}
+.demo-file span,
+.demo-file strong {
+  display: block;
+}
+.demo-file span {
+  color: var(--mui-text-secondary);
+  font-size: 13px;
+}
+.demo-status {
+  margin-top: 16px;
+  color: var(--mui-primary-main);
+  font-size: 14px;
+}
+.demo-note {
+  max-width: 956px;
+  width: 100%;
+  margin-top: 15px;
+  color: var(--mui-text-secondary);
+  font-size: 12px;
+}
+@media (max-width: 680px) {
+  .demo-nav {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 8px 12px;
+    gap: 4px;
+  }
+  .demo-links {
+    gap: 10px;
+  }
+  .demo-stage {
+    padding: 18px 12px;
+  }
+  .demo-workspace {
+    min-height: 0;
+  }
+  .demo-panel {
+    padding: 23px 21px 31px;
+  }
+  .demo-heading h1 {
+    font-size: 27px;
+  }
+}
+
+@media (min-width: 1100px) {
+  .demo-panel {
+    padding-left: 62px;
+    padding-right: 62px;
+  }
+}
+
+.demo-panel .mui-form-actions > button {
+  min-height: 44px;
+  font-weight: 650;
+  box-shadow: none;
+}
+.demo-text-action {
+  font-weight: 650;
+}

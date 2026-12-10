@@ -581,6 +581,12 @@ static void restore_layout(Bundle *b, int index, const struct LayoutCache *cache
     if (node->scroll) {
       node->scroll->max_x = box->max_x;
       node->scroll->max_y = box->max_y;
+      node->scroll->layout_x = box->sx < 0            ? 0
+                               : box->sx > box->max_x ? box->max_x
+                                                      : box->sx;
+      node->scroll->layout_y = box->sy < 0            ? 0
+                               : box->sy > box->max_y ? box->max_y
+                                                      : box->sy;
     }
   }
   for (int i = 0; i < count.lines; i++) {
@@ -664,6 +670,9 @@ void bundle_layout_all(Bundle *b) {
   a11y_layout_changed();
   for (int i = 0; i < b->nnode; i++) {
     b->node[i].clipped = 0;
+    if (b->node[i].scroll) {
+      b->node[i].scroll->retained = 0;
+    }
   }
   int outer_height = containing_height;
   containing_height = b->scene.h;

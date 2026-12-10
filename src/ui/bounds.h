@@ -26,5 +26,8 @@ void ui_bounds_begin(UiBounds *, int scroll);
 int ui_bounds_read(UiBounds *, const char *id, UiBox *);
 /* Resolve requested IDs after layout. True means a measured binding changed. */
 int ui_bounds_commit(UiBounds *, const Bundle *, int scroll);
+/* Return false when a render read a found box in viewport coordinates. */
+int ui_bounds_scroll(UiBounds *, int scroll);
+void ui_bounds_reposition(UiBounds *, const Bundle *);
 void ui_bounds_dispose(UiBounds *);
 #endif

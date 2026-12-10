@@ -1,4 +1,5 @@
 #include "internal.h"
+#include "../scroll.h"
 #include "../labels.h"
 #include <limits.h>
 #include <stdlib.h>
@@ -116,6 +117,12 @@ LayoutMark layout_scene_mark(const Bundle *b) {
 }
 
 void layout_scene_restore(Bundle *b, LayoutMark mark) {
+  for (int i = 0; i < b->nnode; i++) {
+    ScrollBox *scroll = b->node[i].scroll;
+    if (scroll && scroll->retained && scroll->content.to.paint > mark.paint) {
+      scroll->retained = 0;
+    }
+  }
   while (b->nlines > mark.lines) {
     free(b->linepool[--b->nlines]);
   }

@@ -100,6 +100,19 @@ typedef struct {
   unsigned char data[BUNDLE_MAX_ASSET];
 } Asset;
 
+typedef struct {
+  int text;
+  int rect;
+  int button;
+  int image;
+  int paint;
+  int lines;
+} LayoutMark;
+
+typedef struct {
+  LayoutMark from, to;
+} LayoutContents;
+
 typedef struct Bundle {
   App scene;
   char app_id[BUNDLE_MAX_APP_ID];

@@ -6,20 +6,6 @@
 #include "../../elements.h"
 #include "../text_layout.h"
 
-// Private shared metrics and scene offsets; bundle_layout_* remains the public API.
-typedef struct {
-  int text;
-  int rect;
-  int button;
-  int image;
-  int paint;
-  int lines;
-} LayoutMark;
-
-typedef struct {
-  LayoutMark from, to;
-} LayoutContents;
-
 typedef struct {
   int x, y, width, available;
   int content_x, content_y;

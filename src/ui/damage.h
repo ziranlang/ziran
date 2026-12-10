@@ -19,5 +19,6 @@ typedef struct {
 
 /* Updates retained paint state and returns the exact enclosing damage box. */
 int ui_damage_update(UiDamage *, const App *, AppClip *);
+void ui_damage_scroll(UiDamage *, int dy);
 int ui_paint_intersects(const UiDamage *, int, const AppClip *);
 #endif

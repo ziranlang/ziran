@@ -84,7 +84,7 @@ int ui_bounds_read(UiBounds *cache, const char *id, UiBox *box) {
   return 1;
 }
 
-int ui_bounds_commit(UiBounds *cache, const Bundle *bundle, int scroll) {
+static int commit(UiBounds *cache, const Bundle *bundle, int scroll, int offset) {
   int changed = 0;
   for (int n = 0; n < bundle->nnode; n++) {
     const Node *node = &bundle->node[n];
@@ -94,7 +94,7 @@ int ui_bounds_commit(UiBounds *cache, const Bundle *bundle, int scroll) {
         continue;
       }
       UiMeasurement *item = measurement(cache, attr->str);
-      UiBox box = {node->x, node->y, node->w, node->h};
+      UiBox box = {node->x, node->y + offset, node->w, node->h};
       if (!item->seen && item->read &&
           (!item->found || box.x != item->box.x || box.y != item->box.y ||
            box.width != item->box.width || box.height != item->box.height ||
@@ -126,6 +126,24 @@ int ui_bounds_commit(UiBounds *cache, const Bundle *bundle, int scroll) {
   }
   cache->scroll = scroll;
   return changed;
+}
+
+int ui_bounds_commit(UiBounds *cache, const Bundle *bundle, int scroll) {
+  return commit(cache, bundle, scroll, 0);
+}
+
+void ui_bounds_reposition(UiBounds *cache, const Bundle *bundle) {
+  commit(cache, bundle, cache->scroll, cache->scroll);
+}
+
+int ui_bounds_scroll(UiBounds *cache, int scroll) {
+  for (size_t i = 0; i < cache->count; i++) {
+    if (cache->items[i].read && cache->items[i].found) {
+      return 0;
+    }
+  }
+  cache->scroll = scroll;
+  return 1;
 }
 
 void ui_bounds_dispose(UiBounds *cache) {

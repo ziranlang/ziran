@@ -455,14 +455,12 @@ void zx_ui_pointer_leave(void) {
   }
 }
 
-int zx_ui_wheel(int pixels) {
-  if (!zx_ui.bundle || !zx_ui.pointer.valid) {
-    return 0;
-  }
-  int at = ui_pointer_hit(zx_ui.bundle, zx_ui.pointer.x, zx_ui.pointer.y);
+int zx_ui_wheel(int pixels, int at) {
+  int invoked = 0;
   while (at >= 0 && ui_dialog_allows(zx_ui.bundle, at)) {
     Node *node = &zx_ui.bundle->node[at];
     if (node->wheel_event != 0xffff) {
+      invoked = 1;
       ZxValue payload = zx_wheel_event(zx_ui.runtime, zx_ui.pointer.x, zx_ui.pointer.y,
                                        pixels, platform_modifiers());
       if (zx_truth(zx_event_call(
@@ -475,5 +473,5 @@ int zx_ui_wheel(int pixels) {
     }
     at = node->parent;
   }
-  return 0;
+  return invoked ? -1 : 0;
 }

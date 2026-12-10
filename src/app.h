@@ -1,6 +1,7 @@
 #ifndef APP_H
 #define APP_H
 #include <stddef.h>
+#include "ui/text_layout.h"
 #include "bundle_format.h"
 
 #define MAX_TEXT 1024
@@ -67,6 +68,8 @@ typedef struct {
   int align;
   const char *text;
   size_t cursor, anchor;
+  const TextRun *runs;
+  size_t run_count;
   unsigned long bg, color, selection_bg, selection_color;
   unsigned char selection_style;
 } AppEditor;

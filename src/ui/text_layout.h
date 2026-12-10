@@ -15,6 +15,7 @@ typedef struct {
   size_t end;
   TextFont font;
   unsigned long color;
+  unsigned decoration; /* 1 underline, 2 strike; metrics remain unchanged. */
 } TextRun;
 
 typedef struct {

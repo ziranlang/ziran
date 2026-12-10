@@ -20,7 +20,12 @@ import android.text.InputType;
 import android.text.Spanned;
 import android.text.TextWatcher;
 import android.text.method.KeyListener;
+import android.text.style.AbsoluteSizeSpan;
+import android.text.style.CharacterStyle;
 import android.text.style.ForegroundColorSpan;
+import android.text.style.StrikethroughSpan;
+import android.text.style.StyleSpan;
+import android.text.style.UnderlineSpan;
 import android.util.SparseArray;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
@@ -626,6 +631,48 @@ public final class ZxActivity extends ResultActivity {
             caretAt = Math.max(0, Math.min(caretValue, editor.getText().length()));
             editor.setSelection(caretAt, caretAt);
         }
+        // Apply the same plain-text run ranges used by the native layout.
+        // Updating spans must not replace text or reset IME composition/selection.
+        Editable styled = editor.getText();
+        for (CharacterStyle span :
+            styled.getSpans(0, styled.length(), CharacterStyle.class)) {
+            if (span != editorSelectionSpan
+                && (span instanceof StyleSpan || span instanceof AbsoluteSizeSpan
+                    || span instanceof ForegroundColorSpan
+                    || span instanceof UnderlineSpan
+                    || span instanceof StrikethroughSpan))
+                styled.removeSpan(span);
+        }
+        int runStart = 0;
+        for (String encoded : input[39].split(";")) {
+            if (encoded.isEmpty())
+                continue;
+            String[] run = encoded.split(",");
+            int runEnd =
+                Math.max(runStart, Math.min(Integer.parseInt(run[0]), styled.length()));
+            if (runEnd > runStart) {
+                int weight = Integer.parseInt(run[2]);
+                int style = (weight == 1 || weight >= 60 ? Typeface.BOLD : 0)
+                    | (Integer.parseInt(run[3]) != 0 ? Typeface.ITALIC : 0);
+                styled.setSpan(new StyleSpan(style), runStart, runEnd,
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                styled.setSpan(
+                    new AbsoluteSizeSpan(Math.round(Integer.parseInt(run[1]) * scale)),
+                    runStart, runEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                styled.setSpan(
+                    new ForegroundColorSpan(0xff000000 | Integer.parseInt(run[4])),
+                    runStart, runEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                int decoration = Integer.parseInt(run[5]);
+                if ((decoration & 1) != 0)
+                    styled.setSpan(new UnderlineSpan(), runStart, runEnd,
+                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                if ((decoration & 2) != 0)
+                    styled.setSpan(new StrikethroughSpan(), runStart, runEnd,
+                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+            runStart = runEnd;
+        }
+        updateSelectionColor();
         editor.setHint(input[3]);
         int size = Integer.parseInt(input[17]);
         font(size, Integer.parseInt(input[22]), Integer.parseInt(input[23]));

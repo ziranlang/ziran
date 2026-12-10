@@ -29,6 +29,7 @@ typedef struct {
   size_t stylesheet_count;
 
   TextInput editor;
+  TextRun *editor_runs;
   char *focused_input, *pending_focus, *paste_target, *editor_display;
   int selecting, editor_scroll, editor_scroll_y, editor_upstream, editor_preferred_x;
   int selection_valid, selection_anchor, selection_caret;

@@ -7,7 +7,8 @@
 void x11_text_field_draw(Display *display, Window window, GC gc, cairo_t *draw,
                          X11TextFont *font, const XftColor *foreground,
                          const XftColor *selected_text, unsigned long background,
-                         unsigned long selection, const AppEditor *editor) {
+                         unsigned long selection, const AppEditor *editor,
+                         X11TextFont *(*resolve)(int, int, int, int)) {
   int width = editor->w - editor->padding_left - editor->padding_right;
   int height = editor->h - editor->padding_top - editor->padding_bottom;
   if (width < 1) {
@@ -39,9 +40,10 @@ void x11_text_field_draw(Display *display, Window window, GC gc, cairo_t *draw,
     XFillRectangle(display, window, gc, clip.x, clip.y, clip.width, clip.height);
   }
   TextLayout layout;
-  text_layout_init(&layout, editor->text, width, editor->multiline,
-                   (TextFont){editor->font, editor->size, editor->weight,
-                              editor->italic, editor->letter_spacing});
+  text_layout_init_runs(&layout, editor->text, width, editor->multiline,
+                        (TextFont){editor->font, editor->size, editor->weight,
+                                   editor->italic, editor->letter_spacing},
+                        editor->runs, editor->run_count);
   if (!editor->multiline && layout.count) {
     x += app_editor_align_offset(
         editor->align, width,
@@ -80,13 +82,44 @@ void x11_text_field_draw(Display *display, Window window, GC gc, cairo_t *draw,
     if (line.end - line.start > INT_MAX) {
       abort();
     }
-    x11_text_draw(draw, font, foreground, x, top + font->ascent,
-                  editor->text + line.start, line.end - line.start,
-                  editor->letter_spacing);
-    if (selected && b > a) {
-      int left = text_layout_width(&layout, line.start, a);
-      x11_text_draw(draw, font, selected_text, x + left, top + font->ascent,
-                    editor->text + a, b - a, editor->letter_spacing);
+    for (size_t at = line.start; at < line.end;) {
+      size_t run_index = text_layout_run(&layout, at);
+      TextRun run = run_index < editor->run_count
+                        ? editor->runs[run_index]
+                        : (TextRun){line.end,
+                                    {editor->font, editor->size, editor->weight,
+                                     editor->italic, editor->letter_spacing},
+                                    editor->color,
+                                    0};
+      size_t end = run.end < line.end ? run.end : line.end;
+      if (at < low && end > low) {
+        end = low;
+      }
+      if (at < high && end > high) {
+        end = high;
+      }
+      X11TextFont *face =
+          resolve(run.font.font, run.font.size, run.font.weight, run.font.italic);
+      XftColor tint = {.color = {(unsigned short)(((run.color >> 16) & 255) * 257),
+                                 (unsigned short)(((run.color >> 8) & 255) * 257),
+                                 (unsigned short)((run.color & 255) * 257), 65535}};
+      const XftColor *ink = at >= low && at < high ? selected_text : &tint;
+      int left = x + text_layout_width(&layout, line.start, at);
+      int span_width = text_layout_width(&layout, at, end);
+      x11_text_draw(draw, face, ink, left, top + face->ascent, editor->text + at,
+                    end - at, run.font.spacing);
+      cairo_set_source_rgba(draw, ink->color.red / 65535.0, ink->color.green / 65535.0,
+                            ink->color.blue / 65535.0, 1);
+      if (run.decoration & 1) {
+        cairo_rectangle(draw, left, top + face->ascent + 1, span_width, 1);
+      }
+      if (run.decoration & 2) {
+        cairo_rectangle(draw, left, top + face->ascent / 2, span_width, 1);
+      }
+      if (run.decoration) {
+        cairo_fill(draw);
+      }
+      at = end;
     }
   }
   size_t row = text_layout_row(&layout, editor->cursor, editor->upstream);

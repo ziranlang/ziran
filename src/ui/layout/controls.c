@@ -1,6 +1,7 @@
 #include "internal.h"
 #include "../choice.h"
 #include "../range.h"
+#include "../rich_text.h"
 #include "../select.h"
 #include <math.h>
 #include <string.h>
@@ -22,19 +23,20 @@ static void field_text(Bundle *b, const Node *n, const Style *metrics,
   if (!*value) {
     return;
   }
-  if (!select_tag(n, "textarea")) {
+  RichTextRuns rich = rich_text_runs(b, n, value, face, color);
+  if (!select_tag(n, "textarea") && !rich.count) {
     const Style *field = &b->style[n->style_id];
     int align = (field->flags & STYLE_TEXT_ALIGN) ? field->text_align : 0;
     int left = x + app_editor_align_offset(align, width, text_font_width(face, value));
     int text_height =
         platform_text_height(face.font, face.size, face.weight, face.italic);
-    int top = y + (height - text_height) / 2;
-    layout_add_text(b, left, top, face.size, face.font, face.weight, face.italic, color,
-                    value);
+    layout_add_text(b, left, y + (height - text_height) / 2, face.size, face.font,
+                    face.weight, face.italic, color, value);
     return;
   }
   TextLayout text;
-  text_layout_init(&text, value, width, 1, face);
+  text_layout_init_runs(&text, value, width, select_tag(n, "textarea"), face,
+                        rich.items, rich.count);
   int line_height =
       (metrics->flags & STYLE_LINE_HEIGHT) && metrics->line_height >= 0
           ? (int)lroundf(metrics->line_height *
@@ -42,11 +44,32 @@ static void field_text(Bundle *b, const Node *n, const Style *metrics,
           : platform_text_height(face.font, face.size, face.weight, face.italic);
   for (size_t i = 0; i < text.count && (int)i * line_height < height; i++) {
     TextLine line = text.lines[i];
-    layout_append_line(b, x, y + (int)i * line_height, face.size, face.font,
-                       face.weight, face.italic, color, value + line.start,
-                       (int)(line.end - line.start));
+    int left = x;
+    for (size_t at = line.start; at < line.end;) {
+      size_t run = text_layout_run(&text, at);
+      TextRun part =
+          run < rich.count ? rich.items[run] : (TextRun){line.end, face, color, 0};
+      size_t end = part.end < line.end ? part.end : line.end;
+      layout_append_line(b, left, y + (int)i * line_height, part.font.size,
+                         part.font.font, part.font.weight, part.font.italic, part.color,
+                         value + at, (int)(end - at));
+      int span_width = text_layout_width(&text, at, end);
+      int text_height = platform_text_height(part.font.font, part.font.size,
+                                             part.font.weight, part.font.italic);
+      if (part.decoration & 1) {
+        layout_add_rect(b, left, y + (int)i * line_height + text_height - 1, span_width,
+                        1, part.color, 0, 0, 0);
+      }
+      if (part.decoration & 2) {
+        layout_add_rect(b, left, y + (int)i * line_height + text_height / 2, span_width,
+                        1, part.color, 0, 0, 0);
+      }
+      left += span_width;
+      at = end;
+    }
   }
   text_layout_dispose(&text);
+  free(rich.items);
 }
 
 int layout_input(Bundle *b, int idx, const LayoutBox *box) {

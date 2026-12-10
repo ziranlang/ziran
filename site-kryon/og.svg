@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b3d24"/>
+      <stop offset="0.55" stop-color="#00864b"/>
+      <stop offset="1" stop-color="#005c33"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <circle cx="960" cy="315" r="270" fill="#0b3d24" opacity="0.45"/>
+  <image href="assets/brand/mascot-dragon.png" x="720" y="70" width="490" height="490"/>
+  <g fill="#ffffff">
+    <text x="84" y="212" font-family="Georgia, serif" font-size="104" font-weight="400">Kryon</text>
+    <text x="86" y="286" font-family="Georgia, serif" font-size="44" fill="#cfe9db">Applications made with Ziran</text>
+    <text x="86" y="404" font-family="Arial, sans-serif" font-size="38" font-weight="600">Terminal &#183; Explorer &#183; Workbook</text>
+    <text x="86" y="516" font-family="Arial, sans-serif" font-size="30" fill="#cfe9db">kryonlabs.com</text>
+  </g>
+  <rect x="86" y="330" width="120" height="5" rx="2.5" fill="#ffffff" opacity="0.8"/>
+</svg>

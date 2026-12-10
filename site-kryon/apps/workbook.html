@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#00864b">
+  <meta name="description" content="Workbook: the Kryon spreadsheet for .ods, .gnumeric and .csv documents, with formulas, charts, a truthful formula bar and the cell command-line tool.">
+  <title>Workbook — Kryon spreadsheet</title>
+  <link rel="canonical" href="https://kryonlabs.com/apps/workbook.html">
+  <link rel="icon" href="../favicon.ico" sizes="32x32">
+  <link rel="icon" href="../favicon-32.png" type="image/png">
+  <link rel="stylesheet" href="../assets/site.css">
+  <script defer src="../theme.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header"><div class="site-header-inner">
+    <a class="brand" href="../index.html" aria-label="Kryon home"><img src="../assets/brand/mark.svg" alt="" width="30" height="30"><span>Kryon</span></a>
+    <button class="menu-button" type="button" aria-expanded="false" aria-controls="primary-nav">Menu</button>
+    <nav class="header-nav" id="primary-nav" aria-label="Primary">
+      <a href="terminal.html">Terminal</a>
+      <a href="explorer.html">Explorer</a>
+      <a href="workbook.html" aria-current="page">Workbook</a>
+      <a href="../getting-started.html">Get started</a>
+      <a href="https://ziran-lang.org">Ziran ↗</a>
+      <a href="https://git.waozi.xyz/kryon">Gitea ↗</a>
+      <button class="theme-toggle" type="button" aria-label="Switch color theme"></button>
+    </nav>
+  </div></header>
+  <main id="main">
+    <article class="article wrap">
+      <p class="breadcrumb"><a href="../index.html">Kryon</a> › Workbook</p>
+      <h1>Workbook</h1>
+      <p class="lead">The Kryon spreadsheet, written in TypeScript for Ziran. It opens <code class=inline>.ods</code>, <code class=inline>.gnumeric</code> and <code class=inline>.csv</code> documents through the C <code class=inline>gnumeric</code> module, draws a scrolling grid with sheet tabs and charts, and edits cells in place or through the formula bar.</p>
+
+      <h2>What it does</h2>
+      <ul>
+        <li><strong>Documents.</strong> Open from the command line or by dropping a file on the window. Changes save 500 ms after the last edit; ODS documents are compressed by a short-lived <code class=inline>cell copy-ods</code> process so editing never waits for the archive.</li>
+        <li><strong>A truthful formula bar.</strong> The formula bar and in-cell editor always show a cell's full stored value — formulas as written, numbers at full precision — whatever the display format, so committing an edit never rounds a number.</li>
+        <li><strong>Editing.</strong> Cell and range selection, whole rows and columns, reference picking while a formula is edited (each reference outlined in its own color), the fill handle, copy/cut/paste, undo and redo, insert and delete rows and columns, hidden rows and sheet tabs.</li>
+        <li><strong>Appearance.</strong> Bold, italic, text and fill colors, number formats, fonts and alignment, right-click menus on cells and headers, and charts drawn from the document or made from a selected label and value column.</li>
+        <li><strong>Profiles.</strong> <code class=inline>WORKBOOK_PROFILE</code> names a workspace with its own data folder. The <code class=inline>geld</code> profile opens <code class=inline>~/Documents/Geld/Geld_Portfolio.ods</code>, styles its sections and totals, and refreshes rates once on open through the <code class=inline>http</code> module.</li>
+      </ul>
+
+      <h2>The cell command</h2>
+      <p>Workbook ships a command-line companion that works on its documents from a terminal. The output format follows the output file's extension:</p>
+      <div class="table-wrap">
+      <table>
+        <thead><tr><th>Command</th><th>What it does</th></tr></thead>
+        <tbody>
+          <tr><td><code class=inline>cell eval FILE [-o OUT.csv]</code></td><td>Recalculate and write the first sheet as CSV</td></tr>
+          <tr><td><code class=inline>cell info FILE</code></td><td>Sheet names and sizes</td></tr>
+          <tr><td><code class=inline>cell copy IN OUT</code></td><td>Load any supported file and write OUT</td></tr>
+          <tr><td><code class=inline>cell copy-ods IN OUT.ods</code></td><td>The same, for an ODS output</td></tr>
+          <tr><td><code class=inline>cell csv2gnm IN.csv OUT.gnumeric</code></td><td>Import CSV into a .gnumeric file</td></tr>
+          <tr><td><code class=inline>cell gnm2csv IN.gnumeric OUT.csv</code></td><td>Recalculate and write the first sheet as CSV</td></tr>
+        </tbody>
+      </table>
+      </div>
+
+      <h2>Build it</h2>
+      <p>Workbook depends on published Ziran packages declared in its <code class=inline>ziran.toml</code>. From the app directory:</p>
+      <pre class="codeblock"><code>cd apps/kryon/workbook
+../../../ziran install
+../../../ziran build .
+ziran run build/workbook.zx -- [DOCUMENT]
+      <p>This writes <code class=inline>build/workbook.zx</code>, <code class=inline>build/cell.zx</code> and <code class=inline>build/guest.zx</code>. The installed <code class=inline>workbook</code>, <code class=inline>cell</code> and <code class=inline>geld</code> commands are launchers for these images, with <code class=inline>geld</code> setting <code class=inline>WORKBOOK_PROFILE=geld</code>. The <code class=inline>gnumeric</code> module links <code class=inline>libspreadsheet-1.12</code> through pkg-config, and ODS autosave needs <code class=inline>cell</code> on <code class=inline>PATH</code>.</p>
+
+      <div class="note">Workbook also publishes a <code class=inline>guest</code> entry so a Linux host can embed the whole spreadsheet: the host owns files, imports and clipboard; the guest answers through a small operation protocol.</div>
+
+      <div class="page-actions">
+        <a class="btn btn-primary" href="../getting-started.html">Get started <span aria-hidden="true">→</span></a>
+        <a class="btn" href="https://git.waozi.xyz/kryon/workbook">Source on Gitea <span aria-hidden="true">↗</span></a>
+      </div>
+    </article>
+  </main>
+  <footer class="site-footer"><div class="wrap">
+    <p class="footer-brand"><img src="../assets/brand/mark.svg" alt="" width="30" height="30">Kryon</p>
+    <nav class="footer-links" aria-label="Footer">
+      <a href="terminal.html">Terminal</a>
+      <a href="explorer.html">Explorer</a>
+      <a href="../getting-started.html">Get started</a>
+      <a href="https://ziran-lang.org">ziran-lang.org</a>
+      <a href="https://git.waozi.xyz/kryon/workbook">kryon/workbook</a>
+    </nav>
+    <p class="footer-note">Workbook is part of <a href="https://git.waozi.xyz/kryon">git.waozi.xyz/kryon</a> and builds with the <a href="https://ziran-lang.org">Ziran SDK</a>.</p>
+  </div></footer>
+</body>
+</html>

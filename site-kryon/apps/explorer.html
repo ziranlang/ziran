@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#00864b">
+  <meta name="description" content="Explorer: the Ziran file manager, ported from the legacy Kryon Labs Explorer — tabs, places sidebar, three view modes and namespace-backed filesystem access.">
+  <title>Explorer — Kryon file manager</title>
+  <link rel="canonical" href="https://kryonlabs.com/apps/explorer.html">
+  <link rel="icon" href="../favicon.ico" sizes="32x32">
+  <link rel="icon" href="../favicon-32.png" type="image/png">
+  <link rel="stylesheet" href="../assets/site.css">
+  <script defer src="../theme.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header"><div class="site-header-inner">
+    <a class="brand" href="../index.html" aria-label="Kryon home"><img src="../assets/brand/mark.svg" alt="" width="30" height="30"><span>Kryon</span></a>
+    <button class="menu-button" type="button" aria-expanded="false" aria-controls="primary-nav">Menu</button>
+    <nav class="header-nav" id="primary-nav" aria-label="Primary">
+      <a href="terminal.html">Terminal</a>
+      <a href="explorer.html" aria-current="page">Explorer</a>
+      <a href="workbook.html">Workbook</a>
+      <a href="../getting-started.html">Get started</a>
+      <a href="https://ziran-lang.org">Ziran ↗</a>
+      <a href="https://git.waozi.xyz/kryon">Gitea ↗</a>
+      <button class="theme-toggle" type="button" aria-label="Switch color theme"></button>
+    </nav>
+  </div></header>
+  <main id="main">
+    <article class="article wrap">
+      <p class="breadcrumb"><a href="../index.html">Kryon</a> › Explorer</p>
+      <h1>Explorer</h1>
+      <p class="lead">The Ziran file manager, ported from the legacy Kryon Labs Explorer and rebuilt as a checked TS/TSX application. It matches the reference screen in the GTK and Thunar style, with all filesystem access going through the namespace C service and UI controls from the Ziran <code class=inline>mui</code>, <code class=inline>ui</code> and <code class=inline>icons</code> modules.</p>
+
+      <figure class="showcase">
+        <img src="../assets/showcase/explorer-1dcbd10eaaa0.webp" alt="Explorer showing a folder with a places sidebar" width="1045" height="698">
+        <figcaption>Explorer in the GTK and Thunar style: menubar, toolbar with breadcrumbs, tab strip, places sidebar and status bar.</figcaption>
+      </figure>
+
+      <h2>What it does</h2>
+      <ul>
+        <li><strong>Familiar layout.</strong> Menubar, back/forward/up/home toolbar with a breadcrumb location bar, tab strip, places sidebar with bookmarks, and a status bar.</li>
+        <li><strong>Three view modes.</strong> Icons, detailed list and compact list, with zoom via <kbd>Ctrl++</kbd>/<kbd>Ctrl+-</kbd>/<kbd>Ctrl+0</kbd> and <kbd>Ctrl+1</kbd>/<kbd>2</kbd>/<kbd>3</kbd>.</li>
+        <li><strong>Reference keyboard handling.</strong> Navigation (<kbd>Alt+Left</kbd>/<kbd>Right</kbd>/<kbd>Up</kbd>/<kbd>Home</kbd>, <kbd>Backspace</kbd>), location (<kbd>Ctrl+L</kbd> or <kbd>Alt+D</kbd>), search (<kbd>Ctrl+F</kbd>), select pattern (<kbd>Ctrl+S</kbd>), rename (<kbd>F2</kbd>), delete, cut/copy/paste, sidebar (<kbd>F9</kbd>), menubar (<kbd>Ctrl+M</kbd>), tabs (<kbd>Ctrl+T</kbd>/<kbd>W</kbd>/<kbd>Tab</kbd>) and menus (<kbd>F10</kbd>, <kbd>Alt+letter</kbd>).</li>
+        <li><strong>Namespace-backed I/O.</strong> Every file operation goes through the namespace C service, so the UI and the filesystem logic stay separate.</li>
+      </ul>
+
+      <h2>Honest about what is pending</h2>
+      <p>Capabilities still waiting on their C modules show up as disabled menu entries or info dialogs rather than pretending to work: trash and restore, operation undo/redo, file watching, thumbnails and binary previews, MIME open-with, modified-time columns, split view, the tree sidebar and multiple windows.</p>
+
+      <h2>Build it</h2>
+      <p>Explorer builds from the Ziran checkout root:</p>
+      <pre class="codeblock"><code>npx tsc -p apps/kryon/explorer/tsconfig.json
+./ziran check apps/kryon/explorer/explorer.tsx
+./ziran build apps/kryon/explorer/explorer.tsx --target native -o build/explorer</code></pre>
+      <p>The native binary needs <code class=inline>ZX_NAMESPACE_ROOT</code> pointing at the directory the namespace service serves.</p>
+
+      <div class="page-actions">
+        <a class="btn btn-primary" href="../getting-started.html">Get started <span aria-hidden="true">→</span></a>
+        <a class="btn" href="https://git.waozi.xyz/kryon/explorer">Source on Gitea <span aria-hidden="true">↗</span></a>
+      </div>
+    </article>
+  </main>
+  <footer class="site-footer"><div class="wrap">
+    <p class="footer-brand"><img src="../assets/brand/mark.svg" alt="" width="30" height="30">Kryon</p>
+    <nav class="footer-links" aria-label="Footer">
+      <a href="terminal.html">Terminal</a>
+      <a href="workbook.html">Workbook</a>
+      <a href="../getting-started.html">Get started</a>
+      <a href="https://ziran-lang.org">ziran-lang.org</a>
+      <a href="https://git.waozi.xyz/kryon/explorer">kryon/explorer</a>
+    </nav>
+    <p class="footer-note">Explorer is BSD 3-Clause licensed and part of <a href="https://git.waozi.xyz/kryon">git.waozi.xyz/kryon</a>; it builds with the <a href="https://ziran-lang.org">Ziran SDK</a>.</p>
+  </div></footer>
+</body>
+</html>

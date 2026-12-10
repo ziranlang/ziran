@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#00864b">
+  <meta name="description" content="Kryon Terminal: a Ziran desktop app with one pseudoterminal per tab, scrollback, saved profiles, a drop-down mode and session restore.">
+  <title>Kryon Terminal</title>
+  <link rel="canonical" href="https://kryonlabs.com/apps/terminal.html">
+  <link rel="icon" href="../favicon.ico" sizes="32x32">
+  <link rel="icon" href="../favicon-32.png" type="image/png">
+  <link rel="stylesheet" href="../assets/site.css">
+  <script defer src="../theme.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header"><div class="site-header-inner">
+    <a class="brand" href="../index.html" aria-label="Kryon home"><img src="../assets/brand/mark.svg" alt="" width="30" height="30"><span>Kryon</span></a>
+    <button class="menu-button" type="button" aria-expanded="false" aria-controls="primary-nav">Menu</button>
+    <nav class="header-nav" id="primary-nav" aria-label="Primary">
+      <a href="terminal.html" aria-current="page">Terminal</a>
+      <a href="explorer.html">Explorer</a>
+      <a href="workbook.html">Workbook</a>
+      <a href="../getting-started.html">Get started</a>
+      <a href="https://ziran-lang.org">Ziran ↗</a>
+      <a href="https://git.waozi.xyz/kryon">Gitea ↗</a>
+      <button class="theme-toggle" type="button" aria-label="Switch color theme"></button>
+    </nav>
+  </div></header>
+  <main id="main">
+    <article class="article wrap">
+      <p class="breadcrumb"><a href="../index.html">Kryon</a> › Terminal</p>
+      <h1>Kryon Terminal</h1>
+      <p class="lead">A tabbed terminal for Linux. Each tab runs a shell or command in its own pseudoterminal; the app owns the window, tabs, menus and profile editor, while Ziran's C <code class=inline>terminal</code> module handles PTY I/O, VT emulation, the screen grid, scrollback, selection and rendering.</p>
+
+      <figure class="showcase">
+        <img src="../assets/showcase/terminal-faac79134e7e.png" alt="Kryon Terminal running with several tabs" width="1672" height="941">
+        <figcaption>Terminal with multiple tabs. Settings changes apply to open tabs immediately.</figcaption>
+      </figure>
+
+      <h2>What it does</h2>
+      <ul>
+        <li><strong>One shell per tab.</strong> Open, close, reorder by dragging, and switch with <kbd>Ctrl+Tab</kbd> or <kbd>Alt+1</kbd>–<kbd>Alt+8</kbd>.</li>
+        <li><strong>Scrollback that keeps up.</strong> Set a limit or use Unlimited scrollback to retain the full history of a running tab.</li>
+        <li><strong>Profiles, not one-offs.</strong> The Terminal menu edits shell, starting folder, startup command, scrollback limit, font, colors, cursor style, key bindings and tab behavior; saved changes apply to future tabs.</li>
+        <li><strong>Appearance you can see.</strong> Background image by local path with 0–100 percent opacity, ambiguous character width <code class=inline>narrow</code>/<code class=inline>wide</code>, and font, color, scrollback and cursor changes that apply to open tabs.</li>
+        <li><strong>Sessions survive restarts.</strong> <kbd>Ctrl+Shift+Q</kbd> saves open tabs and their working directories; an ordinary launch restores them from <code class=inline>~/.local/state/terminal/session</code>.</li>
+        <li><strong>Links are clickable.</strong> Ctrl-click or Alt-click opens an OSC 8 link, printed URL or email address; right-click opens it or copies the address.</li>
+        <li><strong>Drop-down mode.</strong> <code class=inline>--drop-down</code> opens an undecorated window above other windows across the top of the active monitor; <code class=inline>--maximize</code>, <code class=inline>--fullscreen</code> and <code class=inline>--hide-borders</code> set the initial window state.</li>
+      </ul>
+
+      <h2>Shortcuts</h2>
+      <div class="table-wrap">
+      <table>
+        <thead><tr><th>Shortcut</th><th>Action</th></tr></thead>
+        <tbody>
+          <tr><td><kbd>Ctrl+Shift+T</kbd> / <kbd>Ctrl+Shift+W</kbd></td><td>Open or close a tab</td></tr>
+          <tr><td><kbd>Ctrl+Tab</kbd> / <kbd>Ctrl+Shift+Tab</kbd></td><td>Next or previous tab</td></tr>
+          <tr><td><kbd>Alt+1</kbd> – <kbd>Alt+8</kbd></td><td>Switch directly to a tab</td></tr>
+          <tr><td><kbd>Ctrl+Shift+C</kbd> / <kbd>Ctrl+Insert</kbd></td><td>Copy selection</td></tr>
+          <tr><td><kbd>Ctrl+Shift+V</kbd> / <kbd>Shift+Insert</kbd></td><td>Paste system clipboard</td></tr>
+          <tr><td>Middle click in pane</td><td>Paste Terminal's primary selection or system clipboard</td></tr>
+          <tr><td><kbd>Ctrl+Shift+F</kbd> / <kbd>G</kbd> / <kbd>B</kbd></td><td>Find, find next or find previous</td></tr>
+          <tr><td><kbd>Shift+Page Up</kbd> / <kbd>Shift+Page Down</kbd></td><td>Scroll one page</td></tr>
+          <tr><td><kbd>Ctrl++</kbd> / <kbd>Ctrl+-</kbd> / <kbd>Ctrl+0</kbd></td><td>Zoom in, out or reset</td></tr>
+        </tbody>
+      </table>
+      </div>
+
+      <h2>Build it</h2>
+      <p>Terminal builds from the Ziran checkout. Restore its locked packages, then run make from the root:</p>
+      <pre class="codeblock"><code>(cd apps/kryon/terminal &amp;&amp; ../../../ziran install)
+make -C apps/kryon/terminal
+apps/kryon/terminal/build/terminal --working-directory /tmp --tab -T Monitor -e htop</code></pre>
+      <p>The Linux native build needs PangoCairo, Fontconfig and GdkPixbuf development files with their <code class=inline>pkg-config</code> metadata. Settings live in <code class=inline>~/.config/terminal/config</code>.</p>
+
+      <div class="page-actions">
+        <a class="btn btn-primary" href="../getting-started.html">Get started <span aria-hidden="true">→</span></a>
+        <a class="btn" href="https://git.waozi.xyz/kryon/terminal">Source on Gitea <span aria-hidden="true">↗</span></a>
+      </div>
+    </article>
+  </main>
+  <footer class="site-footer"><div class="wrap">
+    <p class="footer-brand"><img src="../assets/brand/mark.svg" alt="" width="30" height="30">Kryon</p>
+    <nav class="footer-links" aria-label="Footer">
+      <a href="explorer.html">Explorer</a>
+      <a href="workbook.html">Workbook</a>
+      <a href="../getting-started.html">Get started</a>
+      <a href="https://ziran-lang.org">ziran-lang.org</a>
+      <a href="https://git.waozi.xyz/kryon/terminal">kryon/terminal</a>
+    </nav>
+    <p class="footer-note">Kryon Terminal is part of <a href="https://git.waozi.xyz/kryon">git.waozi.xyz/kryon</a> and builds with the <a href="https://ziran-lang.org">Ziran SDK</a>.</p>
+  </div></footer>
+</body>
+</html>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://ziran-lang.org/</loc></url>
+  <url><loc>https://ziran-lang.org/get-started</loc></url>
+  <url><loc>https://ziran-lang.org/examples</loc></url>
+  <url><loc>https://ziran-lang.org/modules/</loc></url>
+  <url><loc>https://ziran-lang.org/ui</loc></url>
+  <url><loc>https://ziran-lang.org/docs</loc></url>
+  <url><loc>https://ziran-lang.org/docs/architecture</loc></url>
+  <url><loc>https://ziran-lang.org/docs/bundle</loc></url>
+  <url><loc>https://ziran-lang.org/docs/lua</loc></url>
+  <url><loc>https://ziran-lang.org/docs/packaging</loc></url>
+  <url><loc>https://ziran-lang.org/docs/security-audits</loc></url>
+  <url><loc>https://ziran-lang.org/docs/typescript</loc></url>
+  <url><loc>https://ziran-lang.org/docs/vision</loc></url>
+</urlset>

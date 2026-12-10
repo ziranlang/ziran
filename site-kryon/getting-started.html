@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#00864b">
+  <meta name="description" content="Build the Kryon applications from source: Terminal, Explorer and Workbook all compile with the Ziran SDK from the Ziran checkout.">
+  <title>Get started — Kryon applications</title>
+  <link rel="canonical" href="https://kryonlabs.com/getting-started.html">
+  <link rel="icon" href="favicon.ico" sizes="32x32">
+  <link rel="icon" href="favicon-32.png" type="image/png">
+  <link rel="stylesheet" href="assets/site.css">
+  <script defer src="theme.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header"><div class="site-header-inner">
+    <a class="brand" href="index.html" aria-label="Kryon home"><img src="assets/brand/mark.svg" alt="" width="30" height="30"><span>Kryon</span></a>
+    <button class="menu-button" type="button" aria-expanded="false" aria-controls="primary-nav">Menu</button>
+    <nav class="header-nav" id="primary-nav" aria-label="Primary">
+      <a href="apps/terminal.html">Terminal</a>
+      <a href="apps/explorer.html">Explorer</a>
+      <a href="apps/workbook.html">Workbook</a>
+      <a href="getting-started.html" aria-current="page">Get started</a>
+      <a href="https://ziran-lang.org">Ziran ↗</a>
+      <a href="https://git.waozi.xyz/kryon">Gitea ↗</a>
+      <button class="theme-toggle" type="button" aria-label="Switch color theme"></button>
+    </nav>
+  </div></header>
+  <main id="main">
+    <article class="article wrap">
+      <p class="breadcrumb"><a href="index.html">Kryon</a> › Get started</p>
+      <h1>Build the apps from source</h1>
+      <p class="lead">Kryon applications are distributed as source. They are pinned as submodules under <code class=inline>apps/kryon/</code> in the Ziran checkout and built with the current compiler and modules — the same paths documented in each repository's README.</p>
+
+      <div class="note">New to Ziran itself? Start with the SDK's own <a href="https://ziran-lang.org/get-started.html">get-started guide</a> — it covers cloning the checkout and building the <code class=inline>./ziran</code> tool that every app build below uses.</div>
+
+      <h2>Prerequisites</h2>
+      <ul>
+        <li>A checkout of <a href="https://git.waozi.xyz/ziran/ziran">ziran/ziran</a> with the <code class=inline>./ziran</code> tool built.</li>
+        <li>Terminal: PangoCairo, Fontconfig and GdkPixbuf development files with <code class=inline>pkg-config</code> metadata.</li>
+        <li>Explorer: Node.js with <code class=inline>npx tsc</code> available.</li>
+        <li>Workbook: <code class=inline>libspreadsheet-1.12</code> development files (for the <code class=inline>gnumeric</code> module).</li>
+      </ul>
+
+      <h2>Terminal</h2>
+      <pre class="codeblock"><code>(cd apps/kryon/terminal &amp;&amp; ../../../ziran install)
+make -C apps/kryon/terminal
+apps/kryon/terminal/build/terminal</code></pre>
+      <p><code class=inline>make -C apps/kryon/terminal check</code> runs the app's checks. <a href="apps/terminal.html">Terminal's page</a> lists the shortcut table and profile options.</p>
+
+      <h2>Explorer</h2>
+      <pre class="codeblock"><code>npx tsc -p apps/kryon/explorer/tsconfig.json
+./ziran check apps/kryon/explorer/explorer.tsx
+./ziran build apps/kryon/explorer/explorer.tsx --target native -o build/explorer
+ZX_NAMESPACE_ROOT=/srv/shared ./build/explorer</code></pre>
+      <p>The native binary needs <code class=inline>ZX_NAMESPACE_ROOT</code> pointing at the directory the namespace service serves.</p>
+
+      <h2>Workbook</h2>
+      <pre class="codeblock"><code>cd apps/kryon/workbook
+../../../ziran install
+../../../ziran build .
+ziran run build/workbook.zx -- [DOCUMENT]</code></pre>
+      <p>The build also writes <code class=inline>cell.zx</code> and <code class=inline>guest.zx</code>. The installed <code class=inline>workbook</code>, <code class=inline>cell</code> and <code class=inline>geld</code> commands are launchers for these images; ODS autosave needs <code class=inline>cell</code> on <code class=inline>PATH</code>.</p>
+
+      <h2>Where the source lives</h2>
+      <ul>
+        <li><a href="https://git.waozi.xyz/kryon/terminal">kryon/terminal</a> — pinned at <code class=inline>apps/kryon/terminal</code></li>
+        <li><a href="https://git.waozi.xyz/kryon/explorer">kryon/explorer</a> — pinned at <code class=inline>apps/kryon/explorer</code></li>
+        <li><a href="https://git.waozi.xyz/kryon/workbook">kryon/workbook</a> — pinned at <code class=inline>apps/kryon/workbook</code></li>
+      </ul>
+
+      <div class="page-actions">
+        <a class="btn btn-primary" href="https://ziran-lang.org/get-started.html">Get started with Ziran <span aria-hidden="true">↗</span></a>
+        <a class="btn" href="index.html">Back to the apps <span aria-hidden="true">→</span></a>
+      </div>
+    </article>
+  </main>
+  <footer class="site-footer"><div class="wrap">
+    <p class="footer-brand"><img src="assets/brand/mark.svg" alt="" width="30" height="30">Kryon</p>
+    <nav class="footer-links" aria-label="Footer">
+      <a href="apps/terminal.html">Terminal</a>
+      <a href="apps/explorer.html">Explorer</a>
+      <a href="apps/workbook.html">Workbook</a>
+      <a href="https://ziran-lang.org">ziran-lang.org</a>
+      <a href="https://git.waozi.xyz/kryon">git.waozi.xyz/kryon</a>
+    </nav>
+    <p class="footer-note">Kryon applications are open source and build with the <a href="https://ziran-lang.org">Ziran SDK</a>.</p>
+  </div></footer>
+</body>
+</html>

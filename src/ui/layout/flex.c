@@ -156,17 +156,15 @@ int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int c
     }
     xcur += widths[i];
   }
-  if (fixed_h > maxh + st->padding[0] + st->padding[2]) {
-    maxh = fixed_h - st->padding[0] - st->padding[2];
+  int padding = st->padding[0] + st->padding[2];
+  int height = layout_limit_height(st, fixed_h >= 0 ? fixed_h : maxh + padding);
+  /* Align and stretch against the constrained line size, including min-height. */
+  maxh = height - padding;
+  if (maxh < 0) {
+    maxh = 0;
   }
   if (align == ALIGN_STRETCH) {
     int stretch = 0;
-    if (fixed_h >= 0) {
-      maxh = fixed_h - st->padding[0] - st->padding[2];
-      if (maxh < 0) {
-        maxh = 0;
-      }
-    }
     for (int i = 0; i < nk; i++) {
       Style *cs = &b->style[b->node[kids[i]].style_id];
       stretch |= heights[i] != maxh &&
@@ -250,6 +248,6 @@ int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int c
   n->x = bx;
   n->y = by;
   n->w = bw;
-  n->h = fixed_h >= 0 ? fixed_h : maxh + st->padding[0] + st->padding[2];
+  n->h = height;
   return by + n->h;
 }

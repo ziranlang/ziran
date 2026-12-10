@@ -623,6 +623,14 @@ export async function prepareNatives(createModule: ModuleFactory, host: () => Ho
         host
       ) as Callable;
     },
+    service(name: string, request: string): string | undefined {
+      return scope((current) => {
+        const reply = current.result(
+          wasm._zx_web_service_call(current.string(name), current.write(request))
+        );
+        return typeof reply === "string" ? reply : undefined;
+      }, host) as string | undefined;
+    },
     guestNative(name: string, guest: Host) {
       return scope(
         (current) => current.result(wasm._zx_web_find_guest(current.string(name))),

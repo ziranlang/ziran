@@ -1,4 +1,5 @@
 #include "zx/heap.h"
+#include "service.h"
 #include <emscripten.h>
 #include <stdbool.h>
 #include <stdlib.h>
@@ -275,6 +276,42 @@ static ZxValue call_value_service(ZxRuntime *r, ZxValue name, ZxValue request) {
   return receive(host_value(2, 0, args, 2));
 }
 
+typedef struct {
+  char *name;
+  ZxWebService call;
+  void *state;
+} WebService;
+
+static WebService *web_services;
+static size_t web_service_count;
+
+void zx_web_register_service(const char *name, ZxWebService call, void *state) {
+  WebService *grown = realloc(web_services, (web_service_count + 1) * sizeof *grown);
+  if (!grown) {
+    zx_error("out of memory");
+  }
+  web_services = grown;
+  char *copy = strdup(name);
+  if (!copy) {
+    zx_error("out of memory");
+  }
+  web_services[web_service_count++] = (WebService){copy, call, state};
+}
+
+static ZxValue web_service(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
+  (void)self;
+  char *name = n ? zx_to_utf8(r, args[0]) : NULL;
+  for (size_t i = 0; name && i < web_service_count; i++) {
+    if (!strcmp(web_services[i].name, name)) {
+      free(name);
+      return web_services[i].call(r, web_services[i].state,
+                                  n > 1 ? args[1] : zx_void());
+    }
+  }
+  free(name);
+  return zx_void();
+}
+
 /* UI queries use the same host callbacks as frontend UI builtins. */
 static ZxValue viewport(ZxRuntime *r) {
   (void)r;
@@ -364,6 +401,11 @@ EMSCRIPTEN_KEEPALIVE int zx_web_assign(int target, int key, int value) {
 EMSCRIPTEN_KEEPALIVE int zx_web_find(int name) {
   ZxValue arg = get(name);
   return call(zx_native_closure(&runtime, find_native, NULL, 0), &arg, 1);
+}
+
+EMSCRIPTEN_KEEPALIVE int zx_web_service_call(int name, int request) {
+  ZxValue args[] = {get(name), get(request)};
+  return call(zx_native_closure(&runtime, web_service, NULL, 0), args, 2);
 }
 
 EMSCRIPTEN_KEEPALIVE int zx_web_find_guest(int name) {

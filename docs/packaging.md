@@ -183,6 +183,15 @@ and links their WebAssembly code. While handling a request, the provider can
 look up a registered function with `host.native(name)`, using the `host`
 argument passed to its `prepare` function.
 
+A `web` provider can instead be C that runs in the app's WebAssembly:
+`"web": {"sources": [...], "adapter": "adapter.js", "register": "name"}`.
+The browser build compiles the sources with the app's native module and
+links the adapter as an Emscripten JavaScript library for the browser calls
+the C makes. The `register` function runs when natives register and calls
+`zx_web_register_service(name, call, state)` from `platform/web/service.h`.
+The browser runtime then routes the service name to that call, which
+receives the request and returns the reply as ZX values.
+
 ## Build entries
 
 `[entries]` names the programs a project builds. Each key is an output name,

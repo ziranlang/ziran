@@ -4,6 +4,46 @@ import { fileURLToPath } from "node:url";
 import { serviceNames, type ZxProgram } from "../../src/zx/format.ts";
 import { readCService } from "./c-service.ts";
 
+export interface NativeService {
+  directory: string;
+  sources: string[];
+  adapter: string;
+  register: string;
+}
+
+function contained(directory: string, relative: unknown, extension: string): string {
+  if (typeof relative !== "string" || !relative.endsWith(extension)) {
+    throw Error(`browser service file must end in ${extension} in ${directory}`);
+  }
+  const file = fs.realpathSync(path.resolve(directory, relative));
+  if (!file.startsWith(directory + path.sep) || !fs.statSync(file).isFile()) {
+    throw Error(`invalid browser service file: ${relative}`);
+  }
+  return file;
+}
+
+function readNativeService(
+  value: Record<string, unknown>,
+  directory: string
+): NativeService {
+  const keys = Object.keys(value).sort().join(",");
+  if (
+    keys !== "adapter,register,sources" ||
+    !Array.isArray(value.sources) ||
+    value.sources.length === 0 ||
+    typeof value.register !== "string" ||
+    !/^[A-Za-z_][A-Za-z0-9_]*$/.test(value.register)
+  ) {
+    throw Error(`invalid browser C service descriptor in ${directory}`);
+  }
+  return {
+    directory,
+    sources: value.sources.map((source) => contained(directory, source, ".c")),
+    adapter: contained(directory, value.adapter, ".js"),
+    register: value.register
+  };
+}
+
 export function hasMountedService(program: ZxProgram): boolean {
   const root = program.modules[program.root];
   return (
@@ -30,7 +70,9 @@ export function webServices(
       const file = fileURLToPath(
         new URL("../apps/service/apps/web.ts", import.meta.url)
       );
-      return [{ name, c: undefined, file, artifact: "service-apps.js" }];
+      return [
+        { name, c: undefined, file, native: undefined, artifact: "service-apps.js" }
+      ];
     }
     if (!Object.hasOwn(directories, name)) {
       throw Error(`compiler did not resolve service ${name}`);
@@ -67,7 +109,20 @@ export function webServices(
         throw Error(`invalid C service descriptor: ${manifest}`);
       }
       const c = readCService(descriptor.c, directory);
-      return [{ name, c, file: undefined, artifact: `service-${name}.wasm` }];
+      return [
+        {
+          name,
+          c,
+          file: undefined,
+          native: undefined,
+          artifact: `service-${name}.wasm`
+        }
+      ];
+    }
+    const web = descriptor.web;
+    if (web !== null && typeof web === "object" && !Array.isArray(web)) {
+      const native = readNativeService(web, fs.realpathSync(directory));
+      return [{ name, c: undefined, file: undefined, native, artifact: undefined }];
     }
     if (typeof descriptor.web !== "string") {
       throw Error(`host service ${name} has no web provider`);
@@ -76,6 +131,8 @@ export function webServices(
     if (!file.startsWith(directory + path.sep) || !fs.statSync(file).isFile()) {
       throw Error(`invalid service source: ${descriptor.web}`);
     }
-    return [{ name, c: undefined, file, artifact: `service-${name}.js` }];
+    return [
+      { name, c: undefined, file, native: undefined, artifact: `service-${name}.js` }
+    ];
   });
 }

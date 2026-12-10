@@ -296,3 +296,7 @@
 	path = apps/waozi/diary
 	url = https://git.waozi.xyz/waozi-apps/diary.git
 	branch = master
+[submodule "modules/x25519"]
+	path = modules/x25519
+	url = https://git.waozi.xyz/ziran/x25519.git
+	branch = master

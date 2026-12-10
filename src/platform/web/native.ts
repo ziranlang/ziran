@@ -19,7 +19,10 @@ type NativeModule = Record<`_zx_web_${string}`, (...args: number[]) => number> &
   HEAPU32: Uint32Array<ArrayBuffer>;
 };
 type ModuleFactory = (options: Record<string, unknown>) => Promise<NativeModule>;
-type Host = Pick<Runtime, "callService" | "callValueService" | "now" | "write">;
+type Host = Pick<
+  Runtime,
+  "callService" | "callValueService" | "now" | "write" | "viewport" | "bounds" | "focus"
+>;
 type Callable = (...args: unknown[]) => unknown;
 type Container = Record<string, unknown> | unknown[];
 
@@ -27,6 +30,11 @@ export async function prepareNatives(createModule: ModuleFactory, host: () => Ho
   let transfer: Transfer | undefined;
   let closed = false;
   let nextCallback = 0;
+  const utf16 = new TextDecoder("utf-16le", { ignoreBOM: true });
+  const strings = new Map<string, { id: number; address: number }>();
+  const stringValues = new Map<number, string>();
+  const maxCachedStringUnits = 65536;
+  let cachedStringUnits = 0;
   const callbacks = new Map<number, Callable>();
   const retained = new WeakMap<object, number>();
   const proxies = new Map<number, { ref: WeakRef<object>; id: number }>();
@@ -54,8 +62,28 @@ export async function prepareNatives(createModule: ModuleFactory, host: () => Ho
           result = callbacks.get(id)!(...args);
         } else if (kind === 1) {
           result = host().callService?.(args[0] as string, args[1] as string);
-        } else {
+        } else if (kind === 2) {
           result = host().callValueService?.(args[0] as string, args[1]);
+        } else if (kind === 3) {
+          const callback = host().viewport;
+          if (!callback) {
+            throw Error("viewport host is unavailable");
+          }
+          result = callback();
+        } else if (kind === 4) {
+          const callback = host().bounds;
+          if (!callback) {
+            throw Error("bounds host is unavailable");
+          }
+          result = callback(args[0] as string);
+        } else if (kind === 5) {
+          const callback = host().focus;
+          if (!callback) {
+            throw Error("focus host is unavailable");
+          }
+          callback(args[0] as string, args[1] as number | undefined);
+        } else {
+          throw Error(`unknown native host operation: ${kind}`);
         }
         current.refresh();
         return current.write(result);
@@ -113,6 +141,22 @@ export async function prepareNatives(createModule: ModuleFactory, host: () => Ho
     if (kind === Kind.Function) {
       result = (...args: unknown[]) =>
         scope((current) => {
+          if (args.length <= 3) {
+            if (args.length === 1 && typeof args[0] === "number") {
+              const result = wasm._zx_web_call_number(id, args[0]);
+              current.flush();
+              return current.result(result);
+            }
+            const result = wasm._zx_web_call_small(
+              id,
+              args.length,
+              args.length > 0 ? current.write(args[0]) : 0,
+              args.length > 1 ? current.write(args[1]) : 0,
+              args.length > 2 ? current.write(args[2]) : 0
+            );
+            current.flush();
+            return current.result(result);
+          }
           const values = args.map((arg) => current.write(arg));
           const buffer = wasm._zx_web_alloc(values.length * 4);
           try {
@@ -126,19 +170,105 @@ export async function prepareNatives(createModule: ModuleFactory, host: () => Ho
           }
         });
     } else {
-      result = new Proxy(Object.create(null), {
-        get(_target, key) {
+      const array = kind === Kind.Array;
+      const target = array ? [] : Object.create(null);
+      const keyValue = (key: string) =>
+        array && /^(0|[1-9][0-9]*)$/.test(key) ? Number(key) : key;
+      const read = (key: string) =>
+        scope((current) =>
+          current.result(
+            wasm._zx_web_get(wasm._zx_web_retained(id), current.write(keyValue(key)))
+          )
+        );
+      const keys = () =>
+        scope((current) => {
+          if (kind !== Kind.Array && kind !== Kind.Object) {
+            return [];
+          }
+          const handle = wasm._zx_web_retained(id);
+          const length = wasm._zx_web_length(handle);
+          return Array.from({ length }, (_, index) =>
+            array
+              ? String(index)
+              : String(current.read(wasm._zx_web_key(handle, index)))
+          );
+        });
+      result = new Proxy(target, {
+        get(_target, key, receiver) {
+          if (array && key in Array.prototype && key !== "length") {
+            return Reflect.get(Array.prototype, key, receiver);
+          }
           if (typeof key !== "string") {
             return undefined;
           }
-          return scope((current) =>
-            current.result(
-              wasm._zx_web_get(wasm._zx_web_retained(id), current.string(key))
-            )
-          );
+          if (array && key !== "length" && typeof keyValue(key) !== "number") {
+            return undefined;
+          }
+          return read(key);
         },
-        set() {
-          throw Error("property assignment requires an object");
+        set(_target, key, value) {
+          if (typeof key !== "string") {
+            throw Error("property assignment requires a string key");
+          }
+          // Array.prototype.push writes length after setting the new items.
+          // ZX arrays grow with their items and disallow assigning length.
+          if (array && key === "length") {
+            if (value !== read("length")) {
+              throw Error("assigning array length is unsupported");
+            }
+            return true;
+          }
+          scope((current) => {
+            current.result(
+              wasm._zx_web_assign(
+                wasm._zx_web_retained(id),
+                current.write(keyValue(key)),
+                current.write(value)
+              )
+            );
+            current.flush();
+          });
+          return true;
+        },
+        ownKeys() {
+          return array ? [...keys(), "length"] : keys();
+        },
+        has(_target, key) {
+          if (array) {
+            if (key in Array.prototype) {
+              return true;
+            }
+            const index = typeof key === "string" ? keyValue(key) : undefined;
+            return typeof index === "number" && index < Number(read("length"));
+          }
+          return typeof key === "string" && keys().includes(key);
+        },
+        getOwnPropertyDescriptor(_target, key) {
+          if (array && key === "length") {
+            return {
+              value: read("length"),
+              writable: true,
+              enumerable: false,
+              configurable: false
+            };
+          }
+          if (typeof key !== "string") {
+            return undefined;
+          }
+          if (array) {
+            const index = keyValue(key);
+            if (typeof index !== "number" || index >= Number(read("length"))) {
+              return undefined;
+            }
+          } else if (!keys().includes(key)) {
+            return undefined;
+          }
+          return {
+            value: read(key),
+            writable: true,
+            enumerable: true,
+            configurable: true
+          };
         }
       });
     }
@@ -149,18 +279,53 @@ export async function prepareNatives(createModule: ModuleFactory, host: () => Ho
   }
 
   class Transfer {
-    private encoded = new Map<object, number>();
-    private decoded = new Map<number, Container>();
-    private written = new Set<object>();
-    private readHeaps = new Set<number>();
+    private encoded?: Map<object, number>;
+    private decoded?: Map<number, Container>;
+    private written?: Set<object>;
+    private plainFields?: Map<
+      Container,
+      { entries: [string, unknown][]; handles: number[] }
+    >;
+    private readHeaps?: Set<number>;
+    private strings?: Map<string, number>;
+    private stringValues?: Map<number, string>;
 
-    string(value: string): number {
+    string(value: string, property = false): number {
+      const saved = strings.get(value);
+      if (saved) {
+        return wasm._zx_web_retained(saved.id);
+      }
+      const cached = this.strings?.get(value);
+      if (cached !== undefined) {
+        return cached;
+      }
       const id = wasm._zx_web_make(Kind.String, 0, value.length);
       const start = wasm._zx_web_string(id) / 2;
       const units = wasm.HEAPU16;
       for (let i = 0; i < value.length; i++) {
         units[start + i] = value.charCodeAt(i);
       }
+      if (
+        (property || value.length >= 32) &&
+        value.length <= maxCachedStringUnits / 4
+      ) {
+        while (
+          cachedStringUnits + value.length > maxCachedStringUnits ||
+          strings.size >= 512
+        ) {
+          const key = strings.keys().next().value!;
+          const oldest = strings.get(key)!;
+          strings.delete(key);
+          stringValues.delete(oldest.address);
+          cachedStringUnits -= key.length;
+          wasm._zx_web_release(oldest.id);
+        }
+        strings.set(value, { id: wasm._zx_web_retain(id), address: start });
+        stringValues.set(start, value);
+        cachedStringUnits += value.length;
+      }
+      (this.strings ??= new Map()).set(value, id);
+      (this.stringValues ??= new Map()).set(start, value);
       return id;
     }
 
@@ -187,7 +352,7 @@ export async function prepareNatives(createModule: ModuleFactory, host: () => Ho
       if (reference) {
         return wasm._zx_web_retained(reference);
       }
-      let id = this.encoded.get(value);
+      let id = this.encoded?.get(value);
       if (typeof value === "function") {
         if (id) {
           return id;
@@ -197,27 +362,74 @@ export async function prepareNatives(createModule: ModuleFactory, host: () => Ho
         const fn = value as Callable;
         callbacks.set(callback, fn);
         id = wasm._zx_web_callback(callback);
-        this.encoded.set(value, id);
+        (this.encoded ??= new Map()).set(value, id);
         return id;
       }
       const array = Array.isArray(value);
       if (!id) {
         id = wasm._zx_web_make(array ? Kind.Array : Kind.Object, 0, 0);
-        this.encoded.set(value, id);
-        this.decoded.set(wasm._zx_web_heap(id), value as Container);
+        (this.encoded ??= new Map()).set(value, id);
+        (this.decoded ??= new Map()).set(wasm._zx_web_heap(id), value as Container);
       }
-      if (!this.written.has(value)) {
-        this.written.add(value);
+      if (!this.written?.has(value)) {
+        (this.written ??= new Set()).add(value);
         wasm._zx_web_clear(id);
-        const set = (key: number | string, item: unknown) =>
-          wasm._zx_web_set(id, this.write(key), this.write(item));
+        const entries: number[] = [];
+        const numbers: number[] = [];
         if (array) {
           for (let i = 0; i < value.length; i++) {
-            set(i, value[i]);
+            const item: unknown = value[i];
+            if (!entries.length && typeof item === "number") {
+              numbers.push(item);
+            } else {
+              for (const number of numbers) {
+                entries.push(this.write(number));
+              }
+              numbers.length = 0;
+              entries.push(this.write(item));
+            }
           }
         } else {
-          for (const [key, item] of Object.entries(value)) {
-            set(key, item);
+          const fields = Object.entries(value);
+          let plain = fields.length >= 8;
+          for (const [key, item] of fields) {
+            entries.push(this.string(key, true), this.write(item));
+            if (
+              (item !== null && typeof item === "object") ||
+              typeof item === "function"
+            ) {
+              plain = false;
+            }
+          }
+          if (plain) {
+            (this.plainFields ??= new Map()).set(value as Container, {
+              entries: fields,
+              handles: entries
+            });
+          } else {
+            this.plainFields?.delete(value as Container);
+          }
+        }
+        if (numbers.length) {
+          const buffer = wasm._zx_web_alloc(numbers.length * 8);
+          try {
+            new Float64Array(wasm.HEAPU8.buffer, buffer, numbers.length).set(numbers);
+            wasm._zx_web_write_numbers(id, buffer, numbers.length);
+          } finally {
+            wasm._zx_web_free(buffer);
+          }
+        }
+        if (entries.length) {
+          const buffer = wasm._zx_web_alloc(entries.length * 4);
+          try {
+            wasm.HEAPU32.set(entries, buffer / 4);
+            if (array) {
+              wasm._zx_web_write_array(id, buffer, entries.length);
+            } else {
+              wasm._zx_web_write_object(id, buffer, entries.length / 2);
+            }
+          } finally {
+            wasm._zx_web_free(buffer);
           }
         }
       }
@@ -238,7 +450,33 @@ export async function prepareNatives(createModule: ModuleFactory, host: () => Ho
         case Kind.String: {
           let text = "";
           const start = wasm._zx_web_string(id) / 2;
+          const input = this.stringValues?.get(start) ?? stringValues.get(start);
+          if (input !== undefined) {
+            return input;
+          }
           const end = start + wasm._zx_web_length(id);
+          const units = wasm.HEAPU16;
+          switch (end - start) {
+            case 0:
+              return "";
+            case 1:
+              return String.fromCharCode(units[start]);
+            case 2:
+              return String.fromCharCode(units[start], units[start + 1]);
+            case 3:
+              return String.fromCharCode(
+                units[start],
+                units[start + 1],
+                units[start + 2]
+              );
+          }
+          if (end - start >= 64) {
+            const decoded = utf16.decode(wasm.HEAPU8.subarray(start * 2, end * 2));
+            // The text decoder replaces lone surrogates. ZX strings preserve them.
+            if (!decoded.includes("\ufffd")) {
+              return decoded;
+            }
+          }
           for (let offset = start; offset < end; offset += 4096) {
             text += String.fromCharCode(
               ...wasm.HEAPU16.subarray(offset, Math.min(end, offset + 4096))
@@ -263,29 +501,72 @@ export async function prepareNatives(createModule: ModuleFactory, host: () => Ho
       }
       const heap = wasm._zx_web_heap(id);
       const array = kind === Kind.Array;
-      let result = this.decoded.get(heap);
+      const result = this.decoded?.get(heap);
       if (!result) {
-        result = array ? [] : Object.create(null);
-        this.decoded.set(heap, result!);
-        this.encoded.set(result!, id);
+        // A value created in C stays in C. Repeated reads of its handle return
+        // the same proxy, including values captured by a native closure.
+        return proxy(id, heap, kind);
       }
-      if (this.readHeaps.has(heap)) {
+      if (this.readHeaps?.has(heap)) {
         return result;
       }
-      this.readHeaps.add(heap);
+      (this.readHeaps ??= new Set()).add(heap);
       const length = wasm._zx_web_length(id);
-      const oldKeys = array ? undefined : new Set(Object.keys(result!));
-      for (let i = 0; i < length; i++) {
-        const key = array ? i : (this.read(wasm._zx_web_key(id, i)) as string);
-        const item = this.read(wasm._zx_web_item(id, i));
+      const oldKeys = array ? undefined : new Set(Object.keys(result));
+      const sync = (key: string | number, item: unknown) => {
         oldKeys?.delete(key as string);
-        if (!Object.hasOwn(result!, key) || !Object.is(result![key], item)) {
-          Object.defineProperty(result!, key, {
+        if (!Object.hasOwn(result, key) || !Object.is(result[key], item)) {
+          Object.defineProperty(result, key, {
             value: item,
             configurable: true,
             enumerable: true,
             writable: true
           });
+        }
+      };
+      if (length) {
+        const buffer = wasm._zx_web_alloc(length * 8);
+        try {
+          const previous = this.plainFields?.get(result);
+          if (previous && previous.entries.length === length) {
+            wasm.HEAPU32.set(previous.handles, buffer / 4);
+            if (wasm._zx_web_object_unchanged(id, buffer, length)) {
+              for (const [key, item] of previous.entries) {
+                sync(key, item);
+              }
+              for (const key of oldKeys!) {
+                delete result[key];
+              }
+              return result;
+            }
+          }
+          if (array && wasm._zx_web_read_numbers(id, buffer)) {
+            const values = result as unknown[];
+            let memory = new Float64Array(wasm.HEAPU8.buffer, buffer, length);
+            for (let i = 0; i < length; i++) {
+              if (memory.buffer !== wasm.HEAPU8.buffer) {
+                memory = new Float64Array(wasm.HEAPU8.buffer, buffer, length);
+              }
+              const item = memory[i];
+              if (!Object.hasOwn(values, i) || !Object.is(values[i], item)) {
+                Object.defineProperty(values, i, {
+                  value: item,
+                  configurable: true,
+                  enumerable: true,
+                  writable: true
+                });
+              }
+            }
+          } else {
+            wasm._zx_web_read_entries(id, buffer);
+            let at = buffer / 4;
+            for (let i = 0; i < length; i++) {
+              const key = array ? i : (this.read(wasm.HEAPU32[at++]) as string);
+              sync(key, this.read(wasm.HEAPU32[at++]));
+            }
+          }
+        } finally {
+          wasm._zx_web_free(buffer);
         }
       }
       if (array && (result as unknown[]).length !== length) {
@@ -298,16 +579,23 @@ export async function prepareNatives(createModule: ModuleFactory, host: () => Ho
     }
 
     flush() {
-      this.readHeaps.clear();
+      if (!this.encoded) {
+        return;
+      }
+      this.readHeaps?.clear();
       for (const id of this.encoded.values()) {
-        if ([Kind.Array, Kind.Object].includes(wasm._zx_web_type(id))) {
+        const kind = wasm._zx_web_type(id);
+        if (kind === Kind.Array || kind === Kind.Object) {
           this.read(id);
         }
       }
     }
 
     refresh() {
-      this.written.clear();
+      if (!this.encoded) {
+        return;
+      }
+      this.written?.clear();
       for (const value of this.encoded.keys()) {
         this.write(value);
       }
@@ -335,6 +623,8 @@ export async function prepareNatives(createModule: ModuleFactory, host: () => Ho
       closed = true;
       wasm._zx_web_dispose();
       callbacks.clear();
+      strings.clear();
+      stringValues.clear();
       proxies.clear();
     }
   };

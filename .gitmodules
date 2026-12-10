@@ -292,3 +292,7 @@
 	path = apps/waozi/taskmgr
 	url = https://git.waozi.xyz/waozi-apps/taskmgr.git
 	branch = master
+[submodule "apps/waozi/diary"]
+	path = apps/waozi/diary
+	url = https://git.waozi.xyz/waozi-apps/diary.git
+	branch = master

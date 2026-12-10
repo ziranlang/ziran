@@ -24,7 +24,9 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
     return y;
   }
   int radius = (st->flags & STYLE_RADIUS) ? st->radius : 0;
-  int border = (st->flags & STYLE_BORDER) ? st->border : 0;
+  int border = (st->flags & STYLE_BORDER) && !(st->edge_width_set || st->edge_color_set)
+                   ? st->border
+                   : 0;
   unsigned long border_color = (st->flags & STYLE_BORDER_COLOR) ? st->border_color : 0;
 
   /* The enclosing block paints inline text in its own line boxes. */
@@ -304,6 +306,35 @@ static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
       first_paint++;
     }
     layout_clip_contents(b, idx, first_paint);
+  }
+  if (style->edge_width_set || style->edge_color_set) {
+    for (int side = 0; side < 4; side++) {
+      unsigned bit = 1u << side;
+      int width = style->edge_width_set & bit     ? style->edge_width[side]
+                  : (style->flags & STYLE_BORDER) ? style->border
+                                                  : 0;
+      unsigned long edge_color = style->edge_color_set & bit ? style->edge_color[side]
+                                 : (style->flags & STYLE_BORDER_COLOR)
+                                     ? style->border_color
+                                 : (style->flags & STYLE_COLOR) ? style->color
+                                                                : color;
+      if (width <= 0 || edge_color == STYLE_TRANSPARENT) {
+        continue;
+      }
+      if (side == 0 || side == 2) {
+        if (width > n->h) {
+          width = n->h;
+        }
+        layout_add_rect(b, n->x, side == 0 ? n->y : n->y + n->h - width, n->w, width,
+                        edge_color, 0, 0, 0);
+      } else {
+        if (width > n->w) {
+          width = n->w;
+        }
+        layout_add_rect(b, side == 3 ? n->x : n->x + n->w - width, n->y, width, n->h,
+                        edge_color, 0, 0, 0);
+      }
+    }
   }
   if (hit >= 0) {
     AppButton *surface = &b->scene.button[hit];

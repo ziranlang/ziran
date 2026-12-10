@@ -601,6 +601,66 @@ static int apply_prop(const char *prop, const char *value, Style *style,
       inherit_property(p, style, parent)) {
     return 1;
   }
+  static const char *const edges[] = {"border-top", "border-right", "border-bottom",
+                                      "border-left"};
+  for (int side = 0; side < 4; side++) {
+    size_t length = strlen(edges[side]);
+    if (strncasecmp(p, edges[side], length)) {
+      continue;
+    }
+    const char *suffix = p + length;
+    if (*suffix && strcasecmp(suffix, "-width") && strcasecmp(suffix, "-color")) {
+      continue;
+    }
+    unsigned bit = 1u << side;
+    if (!strcasecmp(v, "initial") || !strcasecmp(v, "unset")) {
+      if (strcasecmp(suffix, "-color")) {
+        style->edge_width[side] = 0;
+        style->edge_width_set |= bit;
+      }
+      if (strcasecmp(suffix, "-width")) {
+        style->edge_color_set &= ~bit;
+      }
+      return 1;
+    }
+    if (!strcasecmp(v, "inherit")) {
+      if (strcasecmp(suffix, "-color")) {
+        style->edge_width[side] =
+            parent ? (parent->edge_width_set & bit ? parent->edge_width[side]
+                                                   : parent->border)
+                   : 0;
+        style->edge_width_set |= bit;
+      }
+      if (strcasecmp(suffix, "-width")) {
+        style->edge_color[side] =
+            parent ? (parent->edge_color_set & bit ? parent->edge_color[side]
+                                                   : parent->border_color)
+                   : 0;
+        style->edge_color_set |= bit;
+      }
+      return 1;
+    }
+    Style edge = {0};
+    const char *property = !*suffix                        ? "border"
+                           : !strcasecmp(suffix, "-width") ? "border-width"
+                                                           : "border-color";
+    if (!apply_prop(property, v, &edge, parent, source, scope)) {
+      return 0;
+    }
+    if (strcasecmp(suffix, "-color")) {
+      style->edge_width[side] = edge.border;
+      style->edge_width_set |= bit;
+    }
+    if (strcasecmp(suffix, "-width")) {
+      if (edge.flags & STYLE_BORDER_COLOR) {
+        style->edge_color[side] = edge.border_color;
+        style->edge_color_set |= bit;
+      } else {
+        style->edge_color_set &= ~bit;
+      }
+    }
+    return 1;
+  }
   if (strcasecmp(p, "opacity") == 0) {
     double opacity;
     if (!strcasecmp(v, "inherit")) {
@@ -954,6 +1014,7 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     }
     style->border = (unsigned char)n;
     style->flags |= STYLE_BORDER;
+    style->edge_width_set = 0;
   } else if (strcasecmp(p, "border-color") == 0) {
     u32 c;
     if (!parse_color_value(v, &c)) {
@@ -961,12 +1022,14 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     }
     style->border_color = c;
     style->flags |= STYLE_BORDER_COLOR;
+    style->edge_color_set = 0;
   } else if (strcasecmp(p, "border") == 0) {
     char bbuf[512];
     char *tok[8];
     int n = 0;
     char *save = NULL;
     if (strcasecmp(v, "none") == 0) {
+      style->edge_width_set = style->edge_color_set = 0;
       style->border = 0;
       style->flags |= STYLE_BORDER;
       return 1;
@@ -995,6 +1058,7 @@ static int apply_prop(const char *prop, const char *value, Style *style,
         goto bad;
       }
     }
+    style->edge_width_set = style->edge_color_set = 0;
   } else if (strcasecmp(p, "box-sizing") == 0) {
     if (strcasecmp(v, "border-box") != 0) {
       goto bad;

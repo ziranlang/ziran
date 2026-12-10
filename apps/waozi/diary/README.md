@@ -16,6 +16,15 @@ and attachments. Inserting a photo puts its Markdown at the caret and saves
 through the account outbox. The editor releases photos on close or account
 change.
 
+## Embedded day list
+
+Import `App` and `createDiaryTab` from `waozi-apps/diary/embedded`. Create one
+session with a callback that returns the host's current Entity owner and node,
+or `undefined` for a guest. Render `<App session={session} locale={locale} />`
+inside the host's theme, where `locale` returns the current language index.
+The tab reads dates from the installed Diary app and opens its editor for the
+selected date. Changing the host account clears the tab's previous dates.
+
 ## Development
 
 Run `./ziran run apps/waozi/diary/app.tsx` from the Tao root. Build the Android

@@ -389,7 +389,11 @@ int zx_promise_settled(ZxValue);
 ZxValue zx_promise_value(ZxValue);
 int zx_promise_rejected(ZxValue);
 ZxValue zx_async_call(ZxRuntime *, ZxValue fn, const ZxValue *args, size_t count);
+#ifdef ZX_NO_ASYNC
+ZxValue zx_await_unavailable(ZxRuntime *, ZxValue value);
+#else
 ZxValue zx_await(ZxRuntime *, ZxValue value);
+#endif
 ZxValue zx_closure_body_call(ZxRuntime *, ZxValue fn, const ZxValue *args,
                              size_t count);
 int zx_protected_body_call(ZxRuntime *, ZxValue fn, const ZxValue *args, size_t count,

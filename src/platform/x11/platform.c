@@ -673,20 +673,138 @@ static void round_arcs(XTrapezoid **out, double x0, double y0, double x1, double
   }
 }
 
+static int round_trapezoids(XTrapezoid *trapezoids, int x, int y, int w, int h, int r,
+                            int line) {
+  XTrapezoid *out = trapezoids;
+  if (line <= 0) {
+    push_strip(&out, x + r, y, x + w - r, y + r);
+    push_strip(&out, x + r, y + h - r, x + w - r, y + h);
+    push_strip(&out, x + r, y + r, x + w - r, y + h - r);
+    push_strip(&out, x, y + r, x + r, y + h - r);
+    push_strip(&out, x + w - r, y + r, x + w, y + h - r);
+    round_arcs(&out, x + r, y + r, x + w - r, y + h - r, r, 0);
+  } else if (r == 0) {
+    push_strip(&out, x, y, x + w, y + line);
+    push_strip(&out, x, y + h - line, x + w, y + h);
+    push_strip(&out, x, y + line, x + line, y + h - line);
+    push_strip(&out, x + w - line, y + line, x + w, y + h - line);
+  } else {
+    int inner = r > line ? r - line : 0;
+    push_strip(&out, x + r, y, x + w - r, y + line);
+    push_strip(&out, x + r, y + h - line, x + w - r, y + h);
+    push_strip(&out, x, y + r, x + line, y + h - r);
+    push_strip(&out, x + w - line, y + r, x + w, y + h - r);
+    round_arcs(&out, x + r, y + r, x + w - r, y + h - r, r, inner);
+  }
+  return (int)(out - trapezoids);
+}
+
+enum { ROUND_MASK_COUNT = 64, ROUND_MASK_BYTES = 4 * 1024 * 1024 };
+
+typedef struct {
+  int w, h, radius, line, count;
+  Picture picture;
+  uint64_t used;
+  XTrapezoid geometry[MAX_TRAPEZOIDS];
+} RoundMask;
+
+static RoundMask round_masks[ROUND_MASK_COUNT];
+static size_t round_mask_bytes;
+static uint64_t round_mask_clock;
+
+static size_t round_mask_size(int w, int h) {
+  return (((size_t)w + 3) & ~(size_t)3) * h;
+}
+
+static void round_mask_discard(RoundMask *mask) {
+  if (mask->picture) {
+    XRenderFreePicture(x11.d, mask->picture);
+    round_mask_bytes -= round_mask_size(mask->w, mask->h);
+    mask->picture = None;
+  }
+}
+
+static RoundMask *round_mask_oldest(void) {
+  RoundMask *oldest = NULL;
+  for (int i = 0; i < ROUND_MASK_COUNT; i++) {
+    RoundMask *mask = &round_masks[i];
+    if (mask->picture && (!oldest || mask->used < oldest->used)) {
+      oldest = mask;
+    }
+  }
+  return oldest;
+}
+
+static void round_mask_relative(XTrapezoid *geometry, int count, int x, int y) {
+  XFixed dx = x * 65536, dy = y * 65536;
+  for (int i = 0; i < count; i++) {
+    XTrapezoid *t = &geometry[i];
+    t->top -= dy;
+    t->bottom -= dy;
+    t->left.p1.x -= dx;
+    t->left.p1.y -= dy;
+    t->left.p2.x -= dx;
+    t->left.p2.y -= dy;
+    t->right.p1.x -= dx;
+    t->right.p1.y -= dy;
+    t->right.p2.x -= dx;
+    t->right.p2.y -= dy;
+  }
+}
+
+static Picture round_mask(int w, int h, int radius, int line, XTrapezoid *geometry,
+                          int count, XRenderPictFormat *format) {
+  RoundMask *available = NULL;
+  for (int i = 0; i < ROUND_MASK_COUNT; i++) {
+    RoundMask *mask = &round_masks[i];
+    if (!mask->picture) {
+      available = mask;
+    } else if (mask->w == w && mask->h == h && mask->radius == radius &&
+               mask->line == line && mask->count == count &&
+               !memcmp(mask->geometry, geometry, (size_t)count * sizeof *geometry)) {
+      mask->used = ++round_mask_clock;
+      return mask->picture;
+    }
+  }
+  size_t bytes = round_mask_size(w, h);
+  while (!available || round_mask_bytes + bytes > ROUND_MASK_BYTES) {
+    RoundMask *oldest = round_mask_oldest();
+    round_mask_discard(oldest);
+    available = oldest;
+  }
+  Pixmap pixmap = XCreatePixmap(x11.d, x11.frame.pixels, (unsigned)w, (unsigned)h, 8);
+  Picture picture = XRenderCreatePicture(x11.d, pixmap, format, 0, NULL);
+  XRenderColor clear = {0}, opaque = {65535, 65535, 65535, 65535};
+  XRenderFillRectangle(x11.d, PictOpSrc, picture, &clear, 0, 0, (unsigned)w,
+                       (unsigned)h);
+  Picture source = XRenderCreateSolidFill(x11.d, &opaque);
+  XRenderCompositeTrapezoids(x11.d, PictOpOver, source, picture, format, 0, 0, geometry,
+                             count);
+  XRenderFreePicture(x11.d, source);
+  XFreePixmap(x11.d, pixmap);
+  available->w = w;
+  available->h = h;
+  available->radius = radius;
+  available->line = line;
+  available->count = count;
+  available->picture = picture;
+  available->used = ++round_mask_clock;
+  memcpy(available->geometry, geometry, (size_t)count * sizeof *geometry);
+  round_mask_bytes += bytes;
+  return picture;
+}
+
 static void x11_round_shape(int x, int y, int w, int h, int radius, int line,
                             unsigned long rgb, const AppClip *clip) {
-  XTrapezoid trapezoids[MAX_TRAPEZOIDS];
-  XTrapezoid *out = trapezoids;
-  XRectangle region = {(short)clip->x, (short)clip->y, (unsigned short)clip->w,
-                       (unsigned short)clip->h};
-  Picture fill;
-  double inner;
-  int r;
-
   if (w <= 0 || h <= 0) {
     return;
   }
-  r = round_radius(w, h, radius);
+  int r = round_radius(w, h, radius);
+  if (line <= 0 || line >= w / 2 + w % 2 || line >= h / 2 + h % 2) {
+    line = 0;
+  }
+  XRectangle region = {(short)clip->x, (short)clip->y, (unsigned short)clip->w,
+                       (unsigned short)clip->h};
   Picture destination = XftDrawPicture(x11.draw);
   XRenderColor color = render_color(rgb);
   unsigned alpha = style_background_alpha(rgb);
@@ -694,52 +812,27 @@ static void x11_round_shape(int x, int y, int w, int h, int radius, int line,
   color.green = color.green * alpha / 255;
   color.blue = color.blue * alpha / 255;
   color.alpha = alpha * 257;
-  if (line <= 0) {
-    if (r == 0) {
-      XRenderSetPictureClipRectangles(x11.d, destination, 0, 0, &region, 1);
-      XRenderFillRectangle(x11.d, PictOpOver, destination, &color, x, y, (unsigned)w,
-                           (unsigned)h);
-      return;
-    }
-    push_strip(&out, x + r, y, x + w - r, y + r);
-    push_strip(&out, x + r, y + h - r, x + w - r, y + h);
-    push_strip(&out, x + r, y + r, x + w - r, y + h - r);
-    push_strip(&out, x, y + r, x + r, y + h - r);
-    push_strip(&out, x + w - r, y + r, x + w, y + h - r);
-    round_arcs(&out, x + r, y + r, x + w - r, y + h - r, r, 0);
-  } else {
-    if (2 * line >= w || 2 * line >= h) {
-      /* Border wider than the shape: it consumes the interior. */
-      x11_round_shape(x, y, w, h, r, 0, rgb, clip);
-      return;
-    }
-    if (r == 0) {
-      /* Sharp corners stroke as four inside bands; the centered
-         XDrawRectangle this replaced protruded past the shape. */
-      push_strip(&out, x, y, x + w, y + line);
-      push_strip(&out, x, y + h - line, x + w, y + h);
-      push_strip(&out, x, y + line, x + line, y + h - line);
-      push_strip(&out, x + w - line, y + line, x + w, y + h - line);
-    } else {
-      /* Inside border: the band occupies the outer line pixels, so
-         the outer arc keeps the declared radius and the inner arc is
-         r - line (clamped to a quarter disc for thick borders). */
-      inner = r - line;
-      if (inner < 0) {
-        inner = 0;
-      }
-      push_strip(&out, x + r, y, x + w - r, y + line);
-      push_strip(&out, x + r, y + h - line, x + w - r, y + h);
-      push_strip(&out, x, y + r, x + line, y + h - r);
-      push_strip(&out, x + w - line, y + r, x + w, y + h - r);
-      round_arcs(&out, x + r, y + r, x + w - r, y + h - r, r, inner);
-    }
-  }
   XRenderSetPictureClipRectangles(x11.d, destination, 0, 0, &region, 1);
-  fill = XRenderCreateSolidFill(x11.d, &color);
-  XRenderCompositeTrapezoids(x11.d, PictOpOver, fill, destination,
-                             XRenderFindStandardFormat(x11.d, PictStandardA8), 0, 0,
-                             trapezoids, (int)(out - trapezoids));
+  if (r == 0 && line == 0) {
+    XRenderFillRectangle(x11.d, PictOpOver, destination, &color, x, y, (unsigned)w,
+                         (unsigned)h);
+    return;
+  }
+  Picture fill = XRenderCreateSolidFill(x11.d, &color);
+  XRenderPictFormat *format = XRenderFindStandardFormat(x11.d, PictStandardA8);
+  XTrapezoid trapezoids[MAX_TRAPEZOIDS];
+  int count = round_trapezoids(trapezoids, x, y, w, h, r, line);
+  if (r && w <= SHRT_MAX && h <= SHRT_MAX && x >= SHRT_MIN && y >= SHRT_MIN &&
+      x <= SHRT_MAX - w && y <= SHRT_MAX - h &&
+      round_mask_size(w, h) <= ROUND_MASK_BYTES / 4) {
+    round_mask_relative(trapezoids, count, x, y);
+    Picture mask = round_mask(w, h, r, line, trapezoids, count, format);
+    XRenderComposite(x11.d, PictOpOver, fill, mask, destination, 0, 0, 0, 0, x, y,
+                     (unsigned)w, (unsigned)h);
+  } else {
+    XRenderCompositeTrapezoids(x11.d, PictOpOver, fill, destination, format, 0, 0,
+                               trapezoids, count);
+  }
   XRenderFreePicture(x11.d, fill);
 }
 
@@ -1270,6 +1363,10 @@ void platform_close(void) {
     close_images(x11.d);
   }
   x11_shadows_close(x11.d);
+  for (int i = 0; i < ROUND_MASK_COUNT; i++) {
+    round_mask_discard(&round_masks[i]);
+  }
+  round_mask_clock = 0;
   free(x11.committed_text);
   for (int i = 0; i < MAX_FONTS; i++) {
     if (x11.fonts[i].font) {

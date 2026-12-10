@@ -120,15 +120,15 @@
 	branch = master
 [submodule "apps/waozi/habits"]
 	path = apps/waozi/habits
-	url = https://git.waozi.xyz/waozi-apps/habits.git
+	url = https://git.waozi.xyz/waozi/habits.git
 	branch = master
 [submodule "apps/waozi/entity"]
 	path = apps/waozi/entity
-	url = https://git.waozi.xyz/waozi-apps/entity.git
+	url = https://git.waozi.xyz/waozi/entity.git
 	branch = master
 [submodule "apps/waozi/lumi"]
 	path = apps/waozi/lumi
-	url = https://git.waozi.xyz/waozi-apps/lumi.git
+	url = https://git.waozi.xyz/waozi/lumi.git
 	branch = master
 [submodule "modules/app"]
 	path = modules/app
@@ -144,7 +144,7 @@
 	branch = master
 [submodule "apps/waozi/dew"]
 	path = apps/waozi/dew
-	url = https://git.waozi.xyz/waozi-apps/dew.git
+	url = https://git.waozi.xyz/waozi/dew.git
 	branch = master
 [submodule "modules/three"]
 	path = modules/three
@@ -152,7 +152,7 @@
 	branch = master
 [submodule "apps/waozi/jungle"]
 	path = apps/waozi/jungle
-	url = https://git.waozi.xyz/waozi-apps/jungle.git
+	url = https://git.waozi.xyz/waozi/jungle.git
 	branch = master
 	shallow = true
 [submodule "modules/avif"]
@@ -172,7 +172,7 @@
 	shallow = true
 [submodule "apps/waozi/werkzeug"]
 	path = apps/waozi/werkzeug
-	url = https://git.waozi.xyz/waozi-apps/werkzeug.git
+	url = https://git.waozi.xyz/waozi/werkzeug.git
 	branch = master
 [submodule "modules/private-storage"]
 	path = modules/private-storage
@@ -194,7 +194,7 @@
 	branch = master
 [submodule "apps/waozi/shovey"]
 	path = apps/waozi/shovey
-	url = https://git.waozi.xyz/waozi-apps/shovey.git
+	url = https://git.waozi.xyz/waozi/shovey.git
 	branch = master
 	shallow = true
 [submodule "modules/gnumeric"]
@@ -282,19 +282,19 @@
 	branch = master
 [submodule "apps/waozi/practice"]
 	path = apps/waozi/practice
-	url = https://git.waozi.xyz/waozi-apps/practice.git
+	url = https://git.waozi.xyz/waozi/practice.git
 	branch = master
 [submodule "apps/waozi/auth"]
 	path = apps/waozi/auth
-	url = https://git.waozi.xyz/waozi-apps/auth.git
+	url = https://git.waozi.xyz/waozi/auth.git
 	branch = master
 [submodule "apps/waozi/taskmgr"]
 	path = apps/waozi/taskmgr
-	url = https://git.waozi.xyz/waozi-apps/taskmgr.git
+	url = https://git.waozi.xyz/waozi/taskmgr.git
 	branch = master
 [submodule "apps/waozi/diary"]
 	path = apps/waozi/diary
-	url = https://git.waozi.xyz/waozi-apps/diary.git
+	url = https://git.waozi.xyz/waozi/diary.git
 	branch = master
 [submodule "modules/x25519"]
 	path = modules/x25519

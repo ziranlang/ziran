@@ -4,11 +4,21 @@
 #include <stddef.h>
 #include <stdint.h>
 
-typedef ptrdiff_t (*ZxWebService)(void *, const uint16_t *, ptrdiff_t,
-                                  const uint16_t **);
+typedef ptrdiff_t (*ZxWebService)(void *, ptrdiff_t, const uint16_t **);
 typedef void (*ZxWebServiceDispose)(void *);
 
 void zx_web_register_service(const char *name, ZxWebService call,
                              ZxWebServiceDispose dispose, void *state);
+void zx_web_request_units(size_t start, size_t end, uint16_t *units);
+ptrdiff_t zx_web_request_string(size_t quote);
+int zx_web_text_slice(size_t start, size_t end);
+int zx_web_text_parse(size_t start, size_t end);
+int zx_web_text_new(const uint16_t *units, size_t length);
+int zx_web_text_copy(int text);
+void zx_web_text_release(int text);
+int zx_web_text_equal(int a, int b);
+size_t zx_web_text_length(int text);
+void zx_web_text_units(int text, uint16_t *units);
+void zx_web_reply_texts(const int *parts, size_t count);
 
 #endif

@@ -195,11 +195,18 @@ The browser build compiles the sources with the app's native module and
 links the adapter as an Emscripten JavaScript library for the browser calls
 the C makes. The `register` function runs when natives register and calls
 `zx_web_register_service(name, call, dispose, state)` from
-`platform/web/service.h`. Requests and replies cross as UTF-16 code units:
-`call` receives the request units, or `NULL` when the request is not a
-string, and returns the reply's length with a pointer to units it owns until
-its next call, or a negative length for no reply. `dispose`, when it is not
-`NULL`, runs once, when the app disposes the service or the page unloads.
+`platform/web/service.h`. `call` receives the request's length, or a
+negative length when the request is not a string, and reads only the UTF-16
+units it needs with `zx_web_request_units`. Text it keeps, such as document
+contents, stays a JavaScript string held by handle: `zx_web_text_slice` and
+`zx_web_text_parse` make handles from parts of the request without copying
+them into WebAssembly, and the adapter reads and creates handles with
+`Module.zxTextGet` and `Module.zxTextNew`. Every handle is released with
+`zx_web_text_release`, and the table refuses to grow past about a million
+live handles. A reply is either units the service owns until its next call,
+returned with their length, or a list of handle parts set with
+`zx_web_reply_texts`, each raw, JSON-quoted or a number. `dispose`, when it is
+not `NULL`, runs once, when the app disposes the service or the page unloads.
 
 ## Build entries
 

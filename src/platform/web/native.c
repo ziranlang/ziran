@@ -25,6 +25,24 @@ EM_JS(void, host_write, (const char *bytes, size_t length),
       { Module.zxHostWrite(bytes, length); });
 EM_JS(int, host_random, (unsigned char *bytes, size_t length),
       { return Module.zxHostRandom(bytes, length); });
+EM_JS(void, zx_web_request_units, (size_t start, size_t end, uint16_t *units),
+      { Module.zxRequestUnits(start, end, units); });
+EM_JS(ptrdiff_t, zx_web_request_string, (size_t quote),
+      { return Module.zxRequestString(quote); });
+EM_JS(int, zx_web_text_slice, (size_t start, size_t end),
+      { return Module.zxTextSlice(start, end); });
+EM_JS(int, zx_web_text_parse, (size_t start, size_t end),
+      { return Module.zxTextParse(start, end); });
+EM_JS(int, zx_web_text_new, (const uint16_t *units, size_t length),
+      { return Module.zxTextNew(Module.zxUnitsText(units, length)); });
+EM_JS(int, zx_web_text_copy, (int text), { return Module.zxTextCopy(text); });
+EM_JS(void, zx_web_text_release, (int text), { Module.zxTextRelease(text); });
+EM_JS(int, zx_web_text_equal, (int a, int b), { return Module.zxTextEqual(a, b); });
+EM_JS(size_t, zx_web_text_length, (int text), { return Module.zxTextLength(text); });
+EM_JS(void, zx_web_text_units, (int text, uint16_t *units),
+      { Module.zxTextUnits(text, units); });
+EM_JS(void, zx_web_reply_texts, (const int *parts, size_t count),
+      { Module.zxReplyTexts(parts, count); });
 
 void zx_web_register(ZxRuntime *r);
 
@@ -286,8 +304,6 @@ typedef struct {
 
 static WebService *web_services;
 static size_t web_service_count;
-static uint16_t *service_input;
-static size_t service_input_capacity;
 static const uint16_t *service_output;
 
 void zx_web_register_service(const char *name, ZxWebService call,
@@ -319,40 +335,38 @@ static void dispose_web_services(void) {
   free(web_services);
   web_services = NULL;
   web_service_count = 0;
-  free(service_input);
-  service_input = NULL;
-  service_input_capacity = 0;
   service_output = NULL;
 }
 
-EMSCRIPTEN_KEEPALIVE uint16_t *zx_web_service_input(size_t length) {
-  if (length > service_input_capacity) {
-    size_t capacity = service_input_capacity ? service_input_capacity : 256;
-    while (capacity < length) {
-      capacity *= 2;
+EMSCRIPTEN_KEEPALIVE int zx_web_service_find(size_t length) {
+  uint16_t small[64];
+  uint16_t *name = small;
+  if (length > sizeof small / sizeof *small) {
+    if (length > SIZE_MAX / sizeof *name) {
+      zx_error("service name size overflow");
     }
-    uint16_t *grown = realloc(service_input, capacity * sizeof *grown);
-    if (!grown) {
+    name = malloc(length * sizeof *name);
+    if (!name) {
       zx_error("out of memory");
     }
-    service_input = grown;
-    service_input_capacity = capacity;
   }
-  return service_input;
-}
-
-EMSCRIPTEN_KEEPALIVE int zx_web_service_find(size_t length) {
+  zx_web_request_units(0, length, name);
+  int index = -1;
   for (size_t i = 0; i < web_service_count; i++) {
-    const char *name = web_services[i].name;
+    const char *known = web_services[i].name;
     size_t at = 0;
-    while (at < length && name[at] && service_input[at] == (unsigned char)name[at]) {
+    while (at < length && known[at] && name[at] == (unsigned char)known[at]) {
       at++;
     }
-    if (at == length && !name[at]) {
-      return (int)i;
+    if (at == length && !known[at]) {
+      index = (int)i;
+      break;
     }
   }
-  return -1;
+  if (name != small) {
+    free(name);
+  }
+  return index;
 }
 
 EMSCRIPTEN_KEEPALIVE ptrdiff_t zx_web_service_invoke(int index, ptrdiff_t length) {
@@ -360,8 +374,7 @@ EMSCRIPTEN_KEEPALIVE ptrdiff_t zx_web_service_invoke(int index, ptrdiff_t length
     return -1;
   }
   WebService *service = &web_services[index];
-  return service->call(service->state, length < 0 ? NULL : service_input, length,
-                       &service_output);
+  return service->call(service->state, length, &service_output);
 }
 
 EMSCRIPTEN_KEEPALIVE const uint16_t *zx_web_service_output(void) {

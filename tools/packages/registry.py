@@ -277,8 +277,9 @@ class Registry:
         row = index["packages"].get(package)
         return None if row is None else self.pinned_manifest_bytes(owner, package, row)
 
-    def put_latest_manifests(self, owner, manifests, validate_previous, *, validate_snapshot=None):
-        """Atomically publish the requested, already verified manifests for one owner."""
+    def put_latest_manifests(self, owner, manifests, validate_previous, *,
+                             validate_snapshot=None, retire=()):
+        """Update one owner's latest index without altering immutable versions."""
         updates = {}
         for package, data in manifests.items():
             if not PACKAGE_SLUG.fullmatch(package) or package.lower() == INDEX_PACKAGE:
@@ -288,6 +289,13 @@ class Registry:
             if not isinstance(commit, str) or not COMMIT.fullmatch(commit):
                 raise RegistryError("latest manifest must name a full commit for %s/%s" % (owner, package))
             updates[package] = {"commit": commit, "manifest_sha256": hashlib.sha256(data).hexdigest()}
+
+        retired = set(retire)
+        for package in sorted(retired):
+            if not PACKAGE_SLUG.fullmatch(package) or package.lower() == INDEX_PACKAGE:
+                raise RegistryError("invalid package name for the latest index: %s" % package)
+            if package in updates:
+                raise RegistryError("cannot publish and retire %s/%s together" % (owner, package))
 
         for _ in range(5):
             current = self.read_latest_index(owner)
@@ -302,6 +310,9 @@ class Registry:
                 if previous is not None:
                     validate_previous(package, self.pinned_manifest_bytes(owner, package, previous))
                 rows[package] = pointer
+                moved.add(package)
+            for package in retired & rows.keys():
+                del rows[package]
                 moved.add(package)
             if not moved:
                 self._latest_indexes[owner] = current

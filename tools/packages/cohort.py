@@ -460,6 +460,18 @@ def _publish_cohort(options, rows, reg):
     owner, = owners
     directories = {pkg_registry.Registry.split_name(name)[1]: directory
                    for name, directory in rows_by_name.items()}
+    retired_names = set(options.retire_latest)
+    retired = set()
+    for name in sorted(retired_names):
+        package_owner, package = pkg_registry.Registry.split_name(name)
+        if (package_owner != owner or not pkg_registry.PACKAGE_SLUG.fullmatch(package)
+                or package.lower() == pkg_registry.INDEX_PACKAGE or package in directories):
+            raise CohortError('cannot retire %s from the %s cohort' % (name, owner))
+        retired.add(package)
+    retired_pointers = {}
+    if retired:
+        baseline = reg.read_latest_index(owner)['packages']
+        retired_pointers = {package: baseline.get(package) for package in retired}
 
     # Validation first: nothing is written until the whole cohort agrees.
     print('Validating %d staged packages for Tao %s' % (len(rows), root_commit), flush=True)
@@ -484,6 +496,9 @@ def _publish_cohort(options, rows, reg):
         data, publication = zxpm_module.load_staged_publication(root, staging)
         if publication.get('name') != name:
             raise CohortError('modules/%s staged a publication for another package' % directory)
+        retired_peers = retired_names.intersection(publication.get('dependencies', {}))
+        if retired_peers:
+            raise CohortError('%s still depends on %s' % (name, ', '.join(sorted(retired_peers))))
         publications[directory] = (data, publication)
         conflicts.extend(
             'modules/%s: %s' % (directory, conflict)
@@ -569,13 +584,21 @@ def _publish_cohort(options, rows, reg):
                 os.path.join(MODULES, directory), previous_commit, publication['commit'],
             )
 
+        def validate_snapshot(index):
+            for package, expected in retired_pointers.items():
+                current = index['packages'].get(package)
+                if current is not None and current != expected:
+                    raise CohortError('latest %s/%s changed during retirement' % (owner, package))
+
         print('All immutable versions verified. Publishing one latest index generation', flush=True)
         moved = reg.put_latest_manifests(
             owner, {package: publications[directory][0] for package, directory in directories.items()},
-            validate_previous,
+            validate_previous, validate_snapshot=validate_snapshot, retire=retired,
         )
         for package, directory in directories.items():
             pointers[directory] = 'published latest' if package in moved else 'latest already at commit'
+        for package in sorted(retired):
+            print('%s/%s: %s' % (owner, package, 'latest retired' if package in moved else 'already retired'))
 
     print()
     print('%-12s %-20s %-14s %-32s %s' % ('module', 'slug', 'commit', 'version', 'latest'))
@@ -587,6 +610,8 @@ def _publish_cohort(options, rows, reg):
         )
     print()
     if options.dry_run:
+        for package, pointer in sorted(retired_pointers.items()):
+            print('%s/%s: %s' % (owner, package, 'would retire latest' if pointer else 'already retired'))
         created = sum(1 for state in pointers.values() if state == 'would create latest')
         moved = sum(1 for state in pointers.values() if state == 'would move latest')
         print(
@@ -653,6 +678,10 @@ def parser():
         help='publish the pinned gitlink cohort from clean staged module builds',
     )
     publish.add_argument('--registry', default=DEFAULT_REGISTRY, help='Gitea base URL')
+    publish.add_argument(
+        '--retire-latest', action='append', default=[], metavar='OWNER/PACKAGE',
+        help='remove a former cohort package from the new index, preserving published versions',
+    )
     publish.add_argument(
         '--dry-run',
         action='store_true',

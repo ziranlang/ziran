@@ -17,6 +17,7 @@ enum {
   PlatformSecondary = 1024,
   PlatformMiddlePress = 2048,
   PlatformMiddleRelease = 4096,
+  PlatformWake = 8192,
 };
 
 enum { PlatformShift = 1, PlatformControl = 2, PlatformAlt = 4 };
@@ -26,6 +27,9 @@ int platform_open(const App *a);
 void platform_raise_window(void);
 void platform_poll_with(int descriptor);
 #endif
+/* Adds (ON 1) or removes a descriptor whose readability wakes the UI loop
+   with PlatformWake; returns 0, or -1 when it cannot be watched. */
+int platform_wake(int descriptor, int on);
 int platform_apply(const App *a);
 void platform_redraw(const App *a);
 int platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym, char *text,

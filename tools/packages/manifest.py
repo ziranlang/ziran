@@ -40,6 +40,7 @@ class PackageError(Exception):
 NAME_RE = re.compile("^[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*$")
 ENTRY_RE = re.compile("^[A-Za-z0-9][A-Za-z0-9_-]*$")
 SYMBOL_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+ANDROID_LIBRARY_RE = re.compile(r"[A-Za-z0-9_]+")
 COMMIT_RE = re.compile("^[0-9a-f]{40}$")
 SHA256_RE = re.compile("^[0-9a-f]{64}$")
 
@@ -298,12 +299,15 @@ def native_referenced_files(root, descriptor_path):
         if target not in descriptor:
             continue
         provider = descriptor[target]
-        if not isinstance(provider, dict) or set(provider) - {"sources", "packages", "load"}:
+        build_keys = {"sources", "packages"}
+        if target == "android":
+            build_keys.add("libraries")
+        if not isinstance(provider, dict) or set(provider) - (build_keys | {"load"}):
             raise PackageError("invalid %s provider in %s" % (target, descriptor_path))
         groups = [(target, provider)]
         if "load" in provider:
             conditional = provider["load"]
-            if not isinstance(conditional, dict) or set(conditional) - {"when", "ui", "sources", "packages"}:
+            if not isinstance(conditional, dict) or set(conditional) - (build_keys | {"when", "ui"}):
                 raise PackageError("invalid %s.load in %s" % (target, descriptor_path))
             when = conditional.get("when")
             if not isinstance(when, list) or any(not isinstance(name, str) for name in when):
@@ -316,6 +320,12 @@ def native_referenced_files(root, descriptor_path):
             packages = group.get("packages", [])
             if not isinstance(packages, list) or any(not isinstance(name, str) for name in packages):
                 raise PackageError("invalid %s.packages in %s" % (label, descriptor_path))
+            libraries = group.get("libraries", [])
+            if not isinstance(libraries, list) or any(
+                not isinstance(name, str) or not ANDROID_LIBRARY_RE.fullmatch(name)
+                for name in libraries
+            ):
+                raise PackageError("invalid %s.libraries in %s" % (label, descriptor_path))
             add_native_sources(root, descriptor_path, label, sources, files)
     if len(files) == 1:
         raise PackageError("native descriptor has no platform sources: %s" % descriptor_path)

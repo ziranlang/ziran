@@ -61,6 +61,18 @@ about 133 ms in a warm Workbook start.
 
 ## Open
 
+**Smooth scrolling everywhere** (owner 2026-12-10: "it should be realyl smooth").
+The wrap cache (`bef739d`) brought the Modules app to 60 updates per second:
+Love README 681 → 6.9 ms, sidebar 376 → 10.8 ms. Still missing system-wide:
+X11 reads only core wheel buttons (48 px jumps, no touchpad precision), every
+scroll surface jumps instantly, and Android drags have no fling. Next, in the
+10× lane: one C scroll engine in the core (eased wheel, precise deltas, kinetic
+fling, keyboard, focus and scrollbar, nested chaining, reduced motion), XInput
+2.1 smooth scrolling, Android fling on Choreographer frames, browser deltaMode,
+no style or layout on a pure offset change, and retained content that paints
+only the exposed strip. Gate: zero missed frames and under 4 ms of frame work on
+Alpha, with frames at rest pixel-identical.
+
 **Android tap to done in Habits** (owner: "must be 50x faster"). Moto, release
 to the first changed frame, root `f086760`, Habits `eb3809e` → `edbc237`:
 

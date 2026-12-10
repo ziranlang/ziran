@@ -190,3 +190,27 @@ int zx_protected_call_handler(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   }
   return 0;
 }
+
+int zx_protected_load(ZxRuntime *r, const unsigned char *bytes, size_t size,
+                      char *message, size_t message_size) {
+  ZxProtection frame = {.parent = protection, .handler = zx_void()};
+  ZxRuntime *saved_current = current;
+  current = r;
+  protection = &frame;
+  if (!setjmp(frame.jump)) {
+    zx_load(r, bytes, size);
+    protection = frame.parent;
+    current = saved_current;
+    return 1;
+  }
+  protection = frame.parent;
+  current = saved_current;
+  if (message_size) {
+    snprintf(message, message_size, "%s", pending.message ? pending.message : "error");
+  }
+  free(pending.message);
+  pending.message = NULL;
+  pending.has_value = 0;
+  pending.value = zx_void();
+  return 0;
+}

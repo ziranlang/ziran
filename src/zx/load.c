@@ -93,8 +93,9 @@ void zx_load(ZxRuntime *r, const unsigned char *bytes, size_t size) {
     p->strings[i] = zx_string(r, units, n);
     free(units);
   }
-  p->module_count = count(&in);
-  p->modules = alloc(p->module_count, sizeof *p->modules);
+  uint32_t modules = count(&in);
+  p->modules = alloc(modules, sizeof *p->modules);
+  p->module_count = modules;
   for (uint32_t m = 0; m < p->module_count; m++) {
     ZxModule *module = &p->modules[m];
     module->id = str(&in, p);
@@ -115,8 +116,9 @@ void zx_load(ZxRuntime *r, const unsigned char *bytes, size_t size) {
       e->type = (unsigned char)type;
     }
   }
-  p->function_count = count(&in);
-  p->functions = alloc(p->function_count, sizeof *p->functions);
+  uint32_t functions = count(&in);
+  p->functions = alloc(functions, sizeof *p->functions);
+  p->function_count = functions;
   for (uint32_t i = 0; i < p->function_count; i++) {
     ZxFunction *f = &p->functions[i];
     f->name = str(&in, p);
@@ -140,11 +142,12 @@ void zx_load(ZxRuntime *r, const unsigned char *bytes, size_t size) {
     f->captures = word(&in);
     f->locals = word(&in);
     f->registers = word(&in);
-    f->length = count(&in);
-    if (f->module >= p->module_count || f->locals < f->arity || !f->length) {
+    uint32_t length = count(&in);
+    if (f->module >= p->module_count || f->locals < f->arity || !length) {
       zx_error("invalid function header");
     }
-    f->code = alloc(f->length, sizeof *f->code);
+    f->code = alloc(length, sizeof *f->code);
+    f->length = length;
     for (uint32_t j = 0; j < f->length; j++) {
       ZxInstruction *op = &f->code[j];
       op->op = word(&in);
@@ -206,8 +209,9 @@ void zx_load(ZxRuntime *r, const unsigned char *bytes, size_t size) {
   p->entry = (int32_t)word(&in);
   p->view = (int32_t)word(&in);
   if (version >= 2) {
-    p->resource_count = count(&in);
-    p->resources = alloc(p->resource_count, sizeof *p->resources);
+    uint32_t resources = count(&in);
+    p->resources = alloc(resources, sizeof *p->resources);
+    p->resource_count = resources;
     for (uint32_t i = 0; i < p->resource_count; i++) {
       ZxResource *resource = &p->resources[i];
       uint32_t length = count(&in);

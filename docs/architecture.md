@@ -107,11 +107,11 @@ C hosts use `zx_initialize`, `zx_export` and `zx_call`. They can supply output,
 clock, randomness, scalar data and document callbacks. Values retained across explicit collection must be held
 in module globals, runtime roots, an active call frame or a `ZxRoots` scope.
 
-`service("name")` from `ziran/host` binds an optional host callable through one
+`service("name")` from `ziran` binds an optional host callable through one
 generic instruction. Requests and replies are strings; a missing provider returns
 undefined. The core owns no provider registry, network stack or account logic.
 The optional registry in `modules/host` owns per-runtime providers and cleanup.
-`native("module.name")` from `ziran/host` binds a C function directly, without
+`native("module.name")` from `ziran` binds a C function directly, without
 string marshalling. The name's first segment selects `modules/<module>/native.json`,
 which lists the C sources, pkg-config packages and the registration function
 (`void register(ZxRuntime *, void *platform)`) that calls `zx_register_native`.

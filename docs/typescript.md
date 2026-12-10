@@ -204,7 +204,7 @@ does not link SQLite or the UI.
 The two-counter folder retains `host.tsx`/`ziran.toml` for the existing packaged
 scene example; `main.tsx` and `counter.tsx` exercise the checked module compiler.
 
-`viewport()` from `ziran/ui` returns the current logical `{width,height}` during
+`viewport()` from `ziran` returns the current logical `{width,height}` during
 rendering. Native windows reflow on resize; Android uses density-independent
 coordinates and reflows when the keyboard changes the available height. The
 optional UI host supplies this capability; calling it without that host fails.
@@ -274,7 +274,7 @@ pointer events against the rendered geometry; the OpenGL ES 3 renderer lives
 in the module and is linked only into programs that use `threeCanvas`. Linux
 renders today; browser and Android 3D hosts are not implemented yet.
 
-Click handlers may take no arguments or one `ClickEvent` from `ziran/ui`
+Click handlers may take no arguments or one `ClickEvent` from `ziran`
 (`clientX`, `clientY`, `button`, `detail`, `shiftKey`, `ctrlKey`, `altKey`).
 Pointer coordinates use the same viewport as `bounds`; keyboard and accessibility
 activation have `detail: 0`. `onKeyDown` receives a `KeyEvent` with `key` and

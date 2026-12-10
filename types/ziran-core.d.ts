@@ -3,17 +3,6 @@
 declare function native(name: string): unknown;
 
 declare module "ziran" {
-  export { service, valueService } from "ziran/host";
-  export {
-    bounds,
-    ClickEvent,
-    focus,
-    KeyEvent,
-    PointerEvent,
-    SelectionEvent,
-    viewport,
-    WheelEvent
-  } from "ziran/ui";
   export type Element = JSX.Element;
   export function print(
     ...values: (string | number | boolean | null | undefined)[]
@@ -50,8 +39,8 @@ declare module "ziran" {
   export function randomId(): string;
   /** Returns and clears the file paths dropped on the window (Xdnd). */
   export function droppedFiles(): string[];
-  /** Calls a registered C module binding such as native("gnumeric.open"). */
-  export function native(name: string): unknown;
+  /** Binds a registered C function. The name must be a string literal. */
+  export function native<T extends (...args: never[]) => unknown>(name: string): T;
   export interface Resource {
     readonly __ziranResource: number;
     readonly mime: string;
@@ -60,17 +49,10 @@ declare module "ziran" {
     readonly __ziranImage: number;
     readonly mime: string;
   }
-}
-declare module "ziran/host" {
-  /** Bind a registered C function. The name must be a string literal. */
-  export function native<T extends (...args: never[]) => unknown>(name: string): T;
   /** Bind an optional host service. The name must be a string literal. */
   export function service(name: string): (request: string) => string | undefined;
   /** Bind a provider that accepts ZX values. The name must be a string literal. */
   export function valueService(name: string): (request: unknown) => unknown;
-}
-declare module "ziran/ui" {
-  export { signal, Signal } from "ziran";
   export interface ClickEvent {
     clientX: number;
     clientY: number;
@@ -155,17 +137,17 @@ declare namespace JSX {
     className?: string;
     style?: string;
     /** Return true to consume the click and prevent its default action. */
-    onClick?: (event: import("ziran/ui").ClickEvent) => boolean | void;
-    onContextMenu?: (event: import("ziran/ui").PointerEvent) => boolean | void;
-    onPointerDown?: (event: import("ziran/ui").PointerEvent) => void;
+    onClick?: (event: import("ziran").ClickEvent) => boolean | void;
+    onContextMenu?: (event: import("ziran").PointerEvent) => boolean | void;
+    onPointerDown?: (event: import("ziran").PointerEvent) => void;
     /** False skips refreshing an unchanged pointer handler. */
-    onPointerMove?: (event: import("ziran/ui").PointerEvent) => boolean | void;
-    onPointerUp?: (event: import("ziran/ui").PointerEvent) => void;
-    onPointerCancel?: (event: import("ziran/ui").PointerEvent) => void;
-    onPointerEnter?: (event: import("ziran/ui").PointerEvent) => boolean | void;
-    onPointerLeave?: (event: import("ziran/ui").PointerEvent) => boolean | void;
-    onWheel?: (event: import("ziran/ui").WheelEvent) => boolean | void;
-    onKeyDown?: (event: import("ziran/ui").KeyEvent) => boolean | void;
+    onPointerMove?: (event: import("ziran").PointerEvent) => boolean | void;
+    onPointerUp?: (event: import("ziran").PointerEvent) => void;
+    onPointerCancel?: (event: import("ziran").PointerEvent) => void;
+    onPointerEnter?: (event: import("ziran").PointerEvent) => boolean | void;
+    onPointerLeave?: (event: import("ziran").PointerEvent) => boolean | void;
+    onWheel?: (event: import("ziran").WheelEvent) => boolean | void;
+    onKeyDown?: (event: import("ziran").KeyEvent) => boolean | void;
     /** Monotonic milliseconds while rendered; false skips an unchanged frame. */
     onFrame?: (time: number) => boolean | void;
     onCancel?: () => void;
@@ -193,7 +175,7 @@ declare namespace JSX {
   }
   interface TextControlAttributes extends RuntimeAttributes {
     onInput?: (value: string) => void;
-    onSelectionChange?: (event: import("ziran/ui").SelectionEvent) => void;
+    onSelectionChange?: (event: import("ziran").SelectionEvent) => void;
   }
   interface SelectAttributes extends TextControlAttributes {
     onChange?: (value: string) => void;

@@ -11,9 +11,9 @@ From the Tao checkout, run `tools/audit-security` for current coverage,
 `tools/audit-security --require-reviewed crypto sync` to verify that specific
 reports still cover the checked-out source. A report records the Git baseline
 and SHA-256 of each inspected source file. The coverage check reports changed
-files as stale and lists unreviewed source files explicitly. Provider source,
-service descriptors and package manifests are inside the inventory. The report
-identifies any tests and examples used as supporting evidence.
+files as stale and lists unreviewed source files explicitly. The inventory
+includes provider source, native and service descriptors, and package
+manifests. The report identifies any supporting tests and examples.
 
 Record a finding with its severity, status, affected files, observed source
 behavior and recommendation. A review remains incomplete when areas in scope

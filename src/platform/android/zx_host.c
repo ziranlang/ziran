@@ -76,6 +76,22 @@ void platform_window_options(const PlatformWindowOptions *options) {
   (void)options;
 }
 
+int platform_monitor_bounds(int *x, int *y, int *width, int *height) {
+  (void)x;
+  (void)y;
+  (void)width;
+  (void)height;
+  return 0;
+}
+
+int platform_window_bounds(int x, int y, int width, int height) {
+  (void)x;
+  (void)y;
+  (void)width;
+  (void)height;
+  return 0;
+}
+
 int platform_open(const App *app) {
   scene = app;
   return 1;

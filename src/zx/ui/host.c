@@ -53,6 +53,22 @@ static ZxValue ui_viewport(ZxRuntime *r) {
   return zx_object(r, keys, values, 2);
 }
 
+static ZxValue ui_monitor_bounds(ZxRuntime *r) {
+  int x, y, width, height;
+  if (!platform_monitor_bounds(&x, &y, &width, &height)) {
+    return zx_void();
+  }
+  ZxValue keys[] = {zx_utf8(r, "x"), zx_utf8(r, "y"), zx_utf8(r, "width"),
+                    zx_utf8(r, "height")};
+  ZxValue values[] = {zx_number(x), zx_number(y), zx_number(width), zx_number(height)};
+  return zx_object(r, keys, values, 4);
+}
+
+static int ui_window_bounds(ZxRuntime *r, int x, int y, int width, int height) {
+  (void)r;
+  return platform_window_bounds(x, y, width, height);
+}
+
 static ZxValue ui_bounds(ZxRuntime *r, const char *id) {
   UiBox box;
   if (!ui_bounds_read(&zx_ui.measurements, id, &box)) {
@@ -107,6 +123,8 @@ void zx_ui_open(ZxRuntime *r) {
     zx_error("out of memory");
   }
   r->viewport = ui_viewport;
+  r->monitor_bounds = ui_monitor_bounds;
+  r->window_bounds = ui_window_bounds;
   r->bounds = ui_bounds;
   r->dropped = ui_dropped;
   r->focus = ui_focus;
@@ -159,6 +177,8 @@ void zx_ui_close(void) {
   free(zx_ui.bundle);
   zx_ui.bundle = NULL;
   zx_ui.runtime->viewport = NULL;
+  zx_ui.runtime->monitor_bounds = NULL;
+  zx_ui.runtime->window_bounds = NULL;
   zx_ui.runtime->bounds = NULL;
   zx_ui.runtime->dropped = NULL;
   zx_ui.runtime->focus = NULL;

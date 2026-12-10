@@ -93,7 +93,7 @@ export class Runtime {
     return new Runtime(decode(bytes), host);
   }
   builtin(id) {
-    if (!Number.isInteger(id) || id < 0 || id >= 47 || id === 23 || id === 24) {
+    if (!Number.isInteger(id) || id < 0 || id >= 50 || id === 23 || id === 24) {
       throw Error("invalid builtin");
     }
     if (this.builtins[id]) {
@@ -239,6 +239,25 @@ export class Runtime {
             ""
           );
         }
+        case 48:
+          if (args.length) {
+            throw Error("monitorBounds takes no arguments");
+          }
+          return undefined;
+        case 49:
+          if (
+            args.length !== 4 ||
+            args.some(
+              (v, i) =>
+                !Number.isInteger(v) ||
+                v < -32768 ||
+                v > (i < 2 ? 32767 : 65535) ||
+                (i >= 2 && v <= 0)
+            )
+          ) {
+            throw Error("setWindowBounds requires valid integer desktop bounds");
+          }
+          return false;
         case 27:
           if (args.length) {
             throw Error("viewport takes no arguments");

@@ -229,7 +229,7 @@ static void write_control(FILE *file, const Bundle *b, const char *package,
     put_line(file, homepage);
     fputc('\n', file);
   }
-  fputs("Depends: libx11-6, libsqlite3-0\n", file);
+  fputs("Depends: libx11-6, libxrandr2, libsqlite3-0\n", file);
   fputs("Description: ", file);
   if (first_len) {
     fprintf(file, "%.*s\n", (int)first_len, description);

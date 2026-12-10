@@ -167,8 +167,8 @@ void driver_native(Driver *d, const char *output) {
     for (size_t i = 0; x11[i]; i++) {
       driver_argument(d, driver_path(d, d->root, x11[i]));
     }
-    static const char *const required[] = {"xft", "xrender", "pangocairo", "cairo-xlib",
-                                           NULL};
+    static const char *const required[] = {"xft",        "xrender",    "xrandr",
+                                           "pangocairo", "cairo-xlib", NULL};
     packages(d, required);
     unsigned features = compiler_ui_features(p);
     if (features & COMPILER_UI_SVG) {

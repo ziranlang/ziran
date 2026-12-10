@@ -2,7 +2,7 @@ CC ?= cc
 CPPFLAGS ?= -Isrc
 CFLAGS ?= -std=gnu11 -Os -Wall -Wextra -ffunction-sections -fdata-sections
 LDFLAGS ?= -s -Wl,--gc-sections -Wl,--as-needed
-LDLIBS ?= -lm -lX11 -lXft -lXrender -lfontconfig -lsqlite3
+LDLIBS ?= -lm -lX11 -lXft -lXrender -lXrandr -lfontconfig -lsqlite3
 LDLIBS += $(shell pkg-config --libs pangocairo cairo-xlib)
 CPPFLAGS += $(shell pkg-config --cflags xft pangocairo cairo-xlib 2>/dev/null)
 SQLITE_HOME ?= $(HOME)/.local/sqlite3

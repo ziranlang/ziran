@@ -6,37 +6,31 @@ erplace it wtih c acutalyl need to implment fulyl in our new tao ziran and
 imlpmnet any moudles we are mising fulyl in our new system", "thta includes
 all our werkzeug apsp taht we have".
 
-## Already done
+Lane: codex-ziran-kryon-terminal-port. Done work is in git history. The full
+behavior comparison with legacy Werkzeug a8c0099 is kept by the lane.
 
-These are recorded in git history, not here:
+## Working on Linux
 
-- The Workbook app: the Gnumeric module, editor, formula bar fix, `cell` and
-  `geld`. It's installed from `apps/kryon/workbook`.
-- The Werkzeug v1 dashboard and Pass migration.
-- The Pass, Calculator, Clock and Calendar models.
-- The Auth model.
+The dashboard, Mini, Pass (including the keyring), Auth (native QR and TOTP),
+Calculator, Clock, Calendar, Gallery, Task Manager readings, and Workbook
+embedded through Werkzeug's one-document broker. The final run against
+published packages waits for SDK generation 5.
 
-Building the Gnumeric module on Omega needs
-`PKG_CONFIG_PATH=$HOME/Tools/libgnumeric-dev/usr/lib/x86_64-linux-gnu/pkgconfig:$HOME/Tools/libgnumeric-dev/usr/lib/pkgconfig`.
+## Open, in order
 
-## Open
-
-- [ ] **Workbook engine.** A portable engine for new workbooks, CSV, and hosts
-  without Gnumeric (Android, web), behind the same `workbook.ts` surface.
-  - XML and gzip become C modules.
-  - It must match the original `cell` on its test files.
-- [ ] **Werkzeug host** (`apps/waozi/werkzeug`):
-  - device-credential save and unlock;
-  - account sync and device linking;
-  - each tool hosted as its own ZX image, through a generic runtime bridge: a
-    binary image resource plus a host binding for mounted child views;
-  - testing with the original Android release keystore.
-- [ ] **Werkzeug tools:**
-  - the hosted UI for Calculator, Clock and Calendar;
-  - Gallery, built on `modules/image-folders`, which is still uncommitted;
-  - the rest of Pass beyond create-only.
-- [ ] **Auth** (`apps/waozi/auth`): the Gitea repository, and the UI.
-- [ ] **Task Manager** (`apps/waozi/taskmgr`): not started.
-
-No lane is working on Werkzeug, Auth or Task Manager now. The earlier
-`codex-tao-werkzeug-tao` task is in Waiting. The coordinator assigns a lane.
+1. **Legacy data carried over:** account, profile, Auth records and vault
+   context from the legacy app, so existing data is never lost.
+2. **Sync and devices:** Mesh sync (pause, queue, sealed changes), device links
+   by QR code, and "Continue as".
+3. **Desktop behavior:** flushing state when the window manager closes the
+   window (needs the UI lane's close callback), per-window identity and title,
+   the legacy exit status, opening files with `--bundle` and Open With.
+4. **Workbook inside Werkzeug:** Open, Save As, export and multiple files.
+5. **Headless and command line:** the Pass CLI, headless Auth and sync.
+6. **Android end to end:** upgrade from the legacy release and device links.
+7. **Browser:** URLs, offline use and site integration; packaging and
+   installers.
+8. **Task Manager:** the legacy dedicated NVIDIA path.
+9. **Workbook engine:** a portable engine for new workbooks, CSV and hosts
+   without Gnumeric (Android, web), behind the same `workbook.ts` surface,
+   matching `cell` on its test files.

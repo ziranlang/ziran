@@ -86,19 +86,20 @@ export function buildWeb(program, output, directories, natives: NativeBuild) {
           s.c ? "" : `import {prepare as prepare${i}} from './${s.artifact}';\n`
         )
         .join("") +
-      // Providers can resolve registered natives when handling requests, after setup.
+      `const response=await fetch('./app.zx');\nif(!response.ok)throw Error('Cannot load ZX image: '+response.status);\nconst bytes=new Uint8Array(await response.arrayBuffer());\nconst program=decode(bytes);\n` +
+      // Providers may prepare imported resources before the runtime starts.
+      // Registered natives are available when a provider handles a request.
       `const serviceHost={native(name){if(!runtime.native)throw Error('native module runtime is unavailable');return runtime.native(name);}};\n` +
-      `const services=new Map([${selected
+      `const services=new Map(await Promise.all([${selected
         .map((s, i) => {
           const prepare = s.c
-            ? `await prepareCService(new URL('./${s.artifact}',import.meta.url))`
-            : `prepare${i}(serviceHost)`;
-          return `[${JSON.stringify(s.name)},${prepare}]`;
+            ? `prepareCService(new URL('./${s.artifact}',import.meta.url))`
+            : `prepare${i}(serviceHost,program.resources ?? [])`;
+          return `Promise.resolve(${prepare}).then(service=>[${JSON.stringify(s.name)},service])`;
         })
-        .join(",")}]);\n` +
+        .join(",")}]));\n` +
       `addEventListener('pagehide',(e)=>{if(!e.persisted){for(const s of services.values())s.dispose();}});\n` +
-      `const response=await fetch('./app.zx');\nif(!response.ok)throw Error('Cannot load ZX image: '+response.status);\nconst bytes=new Uint8Array(await response.arrayBuffer());\n` +
-      `const runtime=new Runtime(decode(bytes),{callService:(name,request)=>services.get(name)?.call?.(request),callValueService:(name,request)=>services.get(name)?.callValue?.(request,runtime),image:(id)=>services.get('graphics')?.image?.(id)});\n` +
+      `const runtime=new Runtime(program,{callService:(name,request)=>services.get(name)?.call?.(request),callValueService:(name,request)=>services.get(name)?.callValue?.(request,runtime),image:(id)=>services.get('graphics')?.image?.(id)});\n` +
       (hasNatives
         ? `const natives=await prepareNatives(createNativeModule,()=>runtime);\nruntime.native=natives.native;\nruntime.guestNative=natives.guestNative;\naddEventListener('pagehide',(e)=>{if(!e.persisted)natives.dispose();});\n`
         : "") +

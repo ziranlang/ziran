@@ -137,6 +137,16 @@ For a prebuilt ZX image outside the project, pass `--sdk-from SOURCE` to
 locate the original project's lock. The Android wrapper supplies this path
 when it builds from application source.
 
+Use `[entries.android]` in `ziran.toml` to select an Android-only service
+descriptor from an installed dependency. The path starts with `owner/package`.
+The compiler verifies the descriptor and its sources against the package lock.
+Other targets leave this service unavailable.
+
+```toml
+[entries.android]
+"alarms" = "ziran/host/alarms/service.json"
+```
+
 ## Installed application services on Linux
 
 `tools/install-app <application-directory> [artifact.zx]` publishes one numbered

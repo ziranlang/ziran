@@ -139,7 +139,8 @@ static char *verify_locked_host(Driver *d, const char *package, ZxValue record,
           hosts = get(d, manifest, "hosts"), files = get(d, hosts, "files");
   if (strcmp(package, text(d, get(d, manifest, "name"))) ||
       strcmp(commit, text(d, get(d, manifest, "commit"))) ||
-      strcmp(relative, text(d, get(d, hosts, kind))) || files.type != ZX_OBJECT ||
+      (record_key && strcmp(relative, text(d, get(d, hosts, kind)))) ||
+      files.type != ZX_OBJECT ||
       get(d, files, relative).type != ZX_STRING) {
     zx_error("locked %s provider differs from its publication: %s", kind, package);
   }
@@ -159,10 +160,14 @@ static char *verify_locked_host(Driver *d, const char *package, ZxValue record,
   if (provider.type != ZX_OBJECT) {
     zx_error("invalid package provider descriptor: %s", descriptor);
   }
+  if (!record_key && (get(d, provider, "android").type != ZX_OBJECT ||
+                      get(d, provider, "c").type != ZX_VOID)) {
+    zx_error("project Android service requires an Android provider: %s", descriptor);
+  }
   const char *leaf = strrchr(relative, '/');
   const char *folder =
       leaf ? source_text(&d->arena, relative, (size_t)(leaf - relative)) : "";
-  if (!strcmp(record_key, "c_service")) {
+  if (record_key && !strcmp(record_key, "c_service")) {
     ZxValue sources = get(d, get(d, provider, "c"), "sources");
     if (sources.type != ZX_ARRAY || !sources.heap->length) {
       zx_error("locked provider does not declare portable C sources: %s", descriptor);
@@ -327,6 +332,25 @@ static char *service_directory(Driver *d, ZxValue locked, const char *name) {
   return driver_path(d, driver_path(d, d->root, "modules"), name);
 }
 
+static char *android_service_entry(Driver *d, ZxValue lock, const char *name,
+                                   ZxValue entry) {
+  const char *path = text(d, entry);
+  const char *owner = strchr(path, '/');
+  const char *file = owner ? strchr(owner + 1, '/') : NULL;
+  if (!file || !package_subpath(file + 1)) {
+    zx_error("invalid Android service path for %s: %s", name, path);
+  }
+  const char *package = source_text(&d->arena, path, (size_t)(file - path));
+  if (strcmp(package_provider_name(&d->arena, package, file + 1), name)) {
+    zx_error("Android service name does not match its descriptor: %s", path);
+  }
+  ZxValue record = get(d, lock, package);
+  if (record.type != ZX_OBJECT || package_local_record(d->runtime, record)) {
+    zx_error("Android service %s requires an installed package: %s", name, package);
+  }
+  return verify_locked_host(d, package, record, file + 1, "service", NULL);
+}
+
 static ZxValue service_names(Driver *d) {
   ZxProgram *p = &d->runtime->program;
   ZxValue names = zx_array(d->runtime, NULL, 0);
@@ -362,13 +386,15 @@ char *driver_web_services(Driver *d) {
   ZxValue names = service_names(d), directories = zx_object(d->runtime, NULL, NULL, 0);
   if (names.heap->length) {
     ZxValue locked = service_lock(d);
+    ZxValue android_entries = package_android_entries(d->runtime, &d->arena, d->sdk_lock);
     for (size_t i = 0; i < names.heap->length; i++) {
       ZxValue key = names.heap->items[i];
       const char *name = text(d, key);
       if (!service_name(name)) {
         zx_error("invalid host service name");
       }
-      if (!strcmp(name, "apps")) {
+      if (!strcmp(name, "apps") ||
+          package_field(d->runtime, android_entries, name).type != ZX_VOID) {
         continue;
       }
       char *directory = service_directory(d, locked, name);
@@ -429,17 +455,27 @@ void driver_services(Driver *d, const char *target, const char *output,
     }
   }
   ZxValue locked = names.heap->length ? service_lock(d) : zx_void();
+  ZxValue android_entries = names.heap->length
+                               ? package_android_entries(d->runtime, &d->arena, d->sdk_lock)
+                               : zx_void();
   for (size_t i = 0; i < names.heap->length; i++) {
     char *name = text(d, names.heap->items[i]);
     if (!service_name(name)) {
       zx_error("invalid host service name");
     }
     int app_registry = !strcmp(name, "apps");
-    if (app_registry && strcmp(target, "android")) {
+    ZxValue entry = package_field(d->runtime, android_entries, name);
+    if ((app_registry || entry.type != ZX_VOID) && strcmp(target, "android")) {
       continue;
     }
-    char *directory = app_registry ? driver_path(d, d->root, "modules/app/apps")
-                                   : service_directory(d, locked, name);
+    char *directory;
+    if (app_registry) {
+      directory = driver_path(d, d->root, "modules/app/apps");
+    } else if (entry.type != ZX_VOID) {
+      directory = android_service_entry(d, locked, name, entry);
+    } else {
+      directory = service_directory(d, locked, name);
+    }
     char *manifest = driver_path(d, directory, "service.json");
     if (access(manifest, R_OK)) {
       if (app_registry) {

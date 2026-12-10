@@ -6,6 +6,9 @@
 typedef struct {
   int x, y, valid, down;
   char *capture;
+  char *click_target;
+  int click_x, click_y, click_count;
+  double click_time;
   unsigned state[BUNDLE_MAX_NODE];
 } UiPointer;
 
@@ -20,5 +23,8 @@ char *ui_capture_name(const Bundle *, int index);
 /* The node a capture name names, or -1. */
 int ui_capture_find(const Bundle *, const char *capture);
 int ui_pointer_cursor(const UiPointer *, const Bundle *);
+int ui_pointer_repeat(const UiPointer *, const Bundle *, int index, int x, int y,
+                      double time);
+int ui_pointer_click(UiPointer *, const Bundle *, int index, int x, int y, double time);
 void ui_pointer_dispose(UiPointer *);
 #endif

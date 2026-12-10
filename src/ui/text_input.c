@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdint.h>
+#include "text_words.h"
 
 struct TextInputHistory {
   char *value;
@@ -43,6 +44,224 @@ static size_t next(const char *s, size_t at) {
     at++;
   } while (((unsigned char)s[at] & 0xc0) == 0x80);
   return at;
+}
+
+static uint32_t point(const char *s, size_t at) {
+  const unsigned char *bytes = (const unsigned char *)s + at;
+  uint32_t value = bytes[0];
+  size_t end = next(s, at), count = end - at;
+  if (count == 1) {
+    return value < 0x80 ? value : 0xfffd;
+  }
+  if (count > 4 || value < 0xc2 || value > 0xf4) {
+    return 0xfffd;
+  }
+  value &= (1u << (7 - count)) - 1;
+  for (size_t i = 1; i < count; i++) {
+    value = (value << 6) | (bytes[i] & 0x3f);
+  }
+  return value;
+}
+
+static unsigned word_property(const char *s, size_t at) {
+  uint32_t value = point(s, at);
+  size_t low = 0, high = sizeof word_properties / sizeof *word_properties;
+  while (low < high) {
+    size_t mid = low + (high - low) / 2;
+    if (word_properties[mid].last < value) {
+      low = mid + 1;
+    } else {
+      high = mid;
+    }
+  }
+  return low < sizeof word_properties / sizeof *word_properties &&
+                 word_properties[low].first <= value
+             ? word_properties[low].property
+             : WORD_OTHER;
+}
+
+static int word_ignored(unsigned property) {
+  return property == WORD_EXTEND || property == WORD_FORMAT || property == WORD_ZWJ;
+}
+
+static int word_newline(unsigned property) {
+  return property == WORD_CR || property == WORD_LF || property == WORD_NEWLINE;
+}
+
+static int word_letter(unsigned property) {
+  return property == WORD_ALETTER || property == WORD_HEBREW_LETTER;
+}
+
+static int word_middle(unsigned property) {
+  return property == WORD_MIDNUMLET || property == WORD_SINGLE_QUOTE;
+}
+
+static size_t word_previous(const char *s, size_t at) {
+  while (at) {
+    at = previous(s, at);
+    if (!word_ignored(word_property(s, at) & 31)) {
+      return at;
+    }
+  }
+  return SIZE_MAX;
+}
+
+static size_t word_next(const char *s, size_t at) {
+  at = next(s, at);
+  while (s[at] && word_ignored(word_property(s, at) & 31)) {
+    at = next(s, at);
+  }
+  return at;
+}
+
+static int word_boundary(const char *s, size_t at, unsigned regional, int selection) {
+  if (!at || !s[at]) {
+    return 1;
+  }
+  size_t left = previous(s, at);
+  unsigned raw = word_property(s, left), right = word_property(s, at);
+  unsigned a = raw & 31, b = right & 31;
+  if (a == WORD_CR && b == WORD_LF) {
+    return 0;
+  }
+  if (word_newline(a) || word_newline(b)) {
+    return 1;
+  }
+  if ((a == WORD_ZWJ && (right & WORD_PICTOGRAPHIC)) ||
+      (a == WORD_WSEGSPACE && b == WORD_WSEGSPACE) || word_ignored(b)) {
+    return 0;
+  }
+  if (word_ignored(a)) {
+    left = word_previous(s, at);
+    if (left == SIZE_MAX) {
+      return 1;
+    }
+    raw = word_property(s, left);
+    a = raw & 31;
+  }
+  if (selection && (raw & right & WORD_PICTOGRAPHIC)) {
+    return 0;
+  }
+  size_t before = word_previous(s, left), after = word_next(s, at);
+  unsigned p = before == SIZE_MAX ? WORD_OTHER : word_property(s, before) & 31;
+  unsigned q = s[after] ? word_property(s, after) & 31 : WORD_OTHER;
+  int a_middle = a == WORD_MIDLETTER || word_middle(a);
+  int b_middle = b == WORD_MIDLETTER || word_middle(b);
+  if (selection) {
+    a_middle &= point(s, left) != '.' && point(s, left) != ':';
+    b_middle &= point(s, at) != '.' && point(s, at) != ':';
+  }
+  if ((word_letter(a) && word_letter(b)) ||
+      (word_letter(a) && b_middle && word_letter(q)) ||
+      (word_letter(p) && a_middle && word_letter(b)) ||
+      (a == WORD_HEBREW_LETTER && b == WORD_SINGLE_QUOTE) ||
+      (a == WORD_HEBREW_LETTER && b == WORD_DOUBLE_QUOTE && q == WORD_HEBREW_LETTER) ||
+      (p == WORD_HEBREW_LETTER && a == WORD_DOUBLE_QUOTE && b == WORD_HEBREW_LETTER) ||
+      (a == WORD_NUMERIC && b == WORD_NUMERIC) ||
+      (word_letter(a) && b == WORD_NUMERIC) || (a == WORD_NUMERIC && word_letter(b)) ||
+      (p == WORD_NUMERIC && (a == WORD_MIDNUM || word_middle(a)) &&
+       b == WORD_NUMERIC) ||
+      (a == WORD_NUMERIC && (b == WORD_MIDNUM || word_middle(b)) &&
+       q == WORD_NUMERIC) ||
+      (a == WORD_KATAKANA && b == WORD_KATAKANA) ||
+      ((word_letter(a) || a == WORD_NUMERIC || a == WORD_KATAKANA ||
+        a == WORD_EXTENDNUMLET) &&
+       b == WORD_EXTENDNUMLET) ||
+      (a == WORD_EXTENDNUMLET &&
+       (word_letter(b) || b == WORD_NUMERIC || b == WORD_KATAKANA)) ||
+      (a == WORD_REGIONAL_INDICATOR && b == WORD_REGIONAL_INDICATOR && regional % 2)) {
+    return 0;
+  }
+  return 1;
+}
+
+static void selection_range(const TextInput *input, size_t cursor, int unit,
+                            size_t *start, size_t *end) {
+  const char *s = input->value;
+  size_t length = strlen(s);
+  if (cursor > length) {
+    cursor = length;
+  }
+  while (cursor && ((unsigned char)s[cursor] & 0xc0) == 0x80) {
+    cursor--;
+  }
+  if (unit == TEXT_INPUT_ALL) {
+    *start = 0;
+    *end = length;
+  } else if (unit == TEXT_INPUT_LINE) {
+    *start = *end = cursor;
+    while (*start && s[*start - 1] != '\n' && s[*start - 1] != '\r') {
+      *start = previous(s, *start);
+    }
+    while (s[*end] && s[*end] != '\n' && s[*end] != '\r') {
+      *end = next(s, *end);
+    }
+    if (s[*end] == '\r') {
+      (*end)++;
+    }
+    if (s[*end] == '\n') {
+      (*end)++;
+    }
+  } else if (unit == TEXT_INPUT_WORD && length) {
+    if (cursor == length) {
+      cursor = previous(s, cursor);
+    }
+    *start = 0;
+    unsigned regional = 0;
+    for (size_t at = 0; s[at];) {
+      unsigned property = word_property(s, at) & 31;
+      if (!word_ignored(property)) {
+        regional = property == WORD_REGIONAL_INDICATOR ? regional + 1 : 0;
+      }
+      at = next(s, at);
+      if (word_boundary(s, at, regional, 1)) {
+        if (at > cursor) {
+          *end = at;
+          return;
+        }
+        *start = at;
+      }
+    }
+    *end = length;
+  } else {
+    *start = *end = cursor;
+  }
+}
+
+void text_input_point(TextInput *input, size_t cursor, int extend, int unit) {
+  if (unit == TEXT_INPUT_CHARACTER) {
+    text_input_select(input, cursor, extend);
+    return;
+  }
+  size_t start, end;
+  selection_range(input, cursor, unit, &start, &end);
+  int backwards = extend && input->anchor > end;
+  if (extend && input->anchor < start) {
+    start = input->anchor;
+  } else if (backwards) {
+    end = input->anchor;
+  }
+  input->anchor = backwards ? end : start;
+  input->cursor = backwards ? start : end;
+  input->drag_start = start;
+  input->drag_end = end;
+  input->drag_unit = unit;
+}
+
+void text_input_drag(TextInput *input, size_t cursor) {
+  if (!input->drag_unit) {
+    text_input_select(input, cursor, 1);
+    return;
+  }
+  size_t start, end;
+  selection_range(input, cursor, input->drag_unit, &start, &end);
+  if (end <= input->drag_start) {
+    input->anchor = input->drag_end;
+    input->cursor = start;
+  } else {
+    input->anchor = input->drag_start;
+    input->cursor = start >= input->drag_end ? end : input->drag_end;
+  }
 }
 
 char *text_input_mask(const char *value) {
@@ -107,6 +326,7 @@ void text_input_sync(TextInput *input, const char *value) {
   }
   clear(&input->undo);
   clear(&input->redo);
+  input->drag_unit = 0;
   size_t length = strlen(value);
   free(input->value);
   input->value = copy(value, length);
@@ -151,6 +371,7 @@ void text_input_place(TextInput *input, size_t caret, size_t anchor) {
 }
 
 void text_input_select(TextInput *input, size_t cursor, int extend) {
+  input->drag_unit = 0;
   size_t length = strlen(input->value);
   if (cursor > length) {
     cursor = length;
@@ -186,6 +407,7 @@ static size_t units(const char *text, size_t length) {
 }
 
 void text_input_replace(TextInput *input, const char *text, size_t maximum_utf16) {
+  input->drag_unit = 0;
   size_t a = input->anchor < input->cursor ? input->anchor : input->cursor;
   size_t b = input->anchor > input->cursor ? input->anchor : input->cursor;
   size_t length = strlen(input->value), inserted = strlen(text);
@@ -230,6 +452,7 @@ char *text_input_selected(const TextInput *input) {
 }
 
 void text_input_undo(TextInput *input, int redo) {
+  input->drag_unit = 0;
   TextInputHistory **source = redo ? &input->redo : &input->undo;
   if (!*source) {
     return;

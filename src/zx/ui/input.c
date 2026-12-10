@@ -114,6 +114,15 @@ void zx_ui_input_caret_request(int *token, int *caret) {
   *caret = zx_ui.pending_caret_valid ? zx_ui.pending_caret : -1;
 }
 
+void zx_ui_input_selection_request(int *token, int *anchor, int *caret) {
+  *token = (int)zx_ui.selection_request_token;
+  *anchor = *caret = -1;
+  if (zx_ui.editor.value) {
+    *anchor = (int)text_input_utf16(zx_ui.editor.value, zx_ui.editor.anchor);
+    *caret = (int)text_input_utf16(zx_ui.editor.value, zx_ui.editor.cursor);
+  }
+}
+
 void zx_ui_selection(int anchor, int caret) {
   Node *node = zx_ui_input_node();
   if (!node) {
@@ -124,7 +133,12 @@ void zx_ui_selection(int anchor, int caret) {
     anchor = caret;
     caret = swap;
   }
+  if (zx_ui.editor.value) {
+    text_input_place(&zx_ui.editor, caret < 0 ? 0 : (size_t)caret,
+                     anchor < 0 ? 0 : (size_t)anchor);
+  }
   input_selection_dispatch(node, anchor, caret);
+  zx_ui_update();
 }
 
 static void input_publish(Node *node) {
@@ -175,6 +189,7 @@ static void input_layout(TextLayout *layout) {
 }
 
 void zx_ui_input_key(unsigned long key, const char *typed) {
+  zx_ui.pointer.click_count = 0;
   unsigned modifiers = platform_modifiers();
   int shift = (modifiers & PlatformShift) != 0,
       control = (modifiers & PlatformControl) != 0;
@@ -296,7 +311,8 @@ static void input_metrics(AppEditor *view, const AppButton *button, const Node *
   }
 }
 
-void zx_ui_input_position(const AppButton *button, int x, int y, int extend) {
+void zx_ui_input_position(const AppButton *button, int x, int y, int extend,
+                          int clicks) {
   if (!zx_ui.editor.value) {
     return;
   }
@@ -319,6 +335,22 @@ void zx_ui_input_position(const AppButton *button, int x, int y, int extend) {
   size_t best = text_layout_hit(
       &layout, (size_t)row, x - button->x - view->padding_left + zx_ui.editor_scroll,
       &zx_ui.editor_upstream);
+  int unit = clicks >= 3   ? TEXT_INPUT_LINE
+             : clicks == 2 ? TEXT_INPUT_WORD
+                           : TEXT_INPUT_CHARACTER;
+  if (password && clicks >= 2) {
+    unit = TEXT_INPUT_ALL;
+  }
+  if (unit != TEXT_INPUT_CHARACTER || (!clicks && zx_ui.editor.drag_unit)) {
+    size_t line = text_layout_row(&layout, best, zx_ui.editor_upstream);
+    if (best > layout.lines[line].start &&
+        x - button->x - view->padding_left + zx_ui.editor_scroll <
+            text_layout_width(&layout, layout.lines[line].start, best)) {
+      do {
+        best--;
+      } while (best && ((unsigned char)layout.text[best] & 0xc0) == 0x80);
+    }
+  }
   text_layout_dispose(&layout);
   free(masked);
   zx_ui.editor_preferred_x = -1;
@@ -331,7 +363,12 @@ void zx_ui_input_position(const AppButton *button, int x, int y, int extend) {
     }
     best = byte;
   }
-  text_input_select(&zx_ui.editor, best, extend);
+  if (clicks) {
+    text_input_point(&zx_ui.editor, best, extend, unit);
+  } else {
+    text_input_drag(&zx_ui.editor, best);
+  }
+  zx_ui.selection_request_token = (zx_ui.selection_request_token + 1) & 0x7fffffff;
   zx_ui_input_selection(zx_ui_input_node());
 }
 

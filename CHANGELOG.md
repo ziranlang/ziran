@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Play native Ogg Vorbis music through the shared audio service on Linux and Android.
+
 - Size native buttons from their visual children so multiline share and copy controls remain fully visible.
 - Expose a shared press-gesture UI entry and bounded zip byte reads that fail closed on malformed archives.
 - Render live RGBA image providers on browser and Android hosts for CUI surfaces.

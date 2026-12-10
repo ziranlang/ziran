@@ -1,0 +1,755 @@
+// These tags are the ZX value tags in runtime.h.
+var Kind;
+(function (Kind) {
+    Kind[Kind["Void"] = 0] = "Void";
+    Kind[Kind["Number"] = 1] = "Number";
+    Kind[Kind["Boolean"] = 2] = "Boolean";
+    Kind[Kind["String"] = 3] = "String";
+    Kind[Kind["Array"] = 4] = "Array";
+    Kind[Kind["Object"] = 5] = "Object";
+    Kind[Kind["Function"] = 6] = "Function";
+    Kind[Kind["Null"] = 7] = "Null";
+    Kind[Kind["Userdata"] = 9] = "Userdata";
+})(Kind || (Kind = {}));
+export async function prepareNatives(createModule, host) {
+    let activeHost = host;
+    let transfer;
+    let closed = false;
+    let nextCallback = 0;
+    const utf16 = new TextDecoder("utf-16le", { ignoreBOM: true });
+    const serviceIndexes = new Map();
+    const texts = [undefined];
+    const freeTexts = [];
+    const maxTexts = 1 << 20;
+    let liveTexts = 0;
+    let request;
+    let parsedStart = -1;
+    let parsedText = "";
+    let replyParts = 0;
+    let replyCount = 0;
+    function newText(value) {
+        if (liveTexts >= maxTexts) {
+            throw Error("too many native text handles");
+        }
+        liveTexts++;
+        const handle = freeTexts.pop() ?? texts.length;
+        texts[handle] = value;
+        return handle;
+    }
+    function invoke(index, value) {
+        const previous = request;
+        request = value;
+        replyCount = 0;
+        parsedStart = -1;
+        try {
+            return wasm._zx_web_service_invoke(index, value === undefined ? -1 : value.length);
+        }
+        finally {
+            request = previous;
+        }
+    }
+    function unitsText(start, end) {
+        const units = wasm.HEAPU16;
+        switch (end - start) {
+            case 0:
+                return "";
+            case 1:
+                return String.fromCharCode(units[start]);
+            case 2:
+                return String.fromCharCode(units[start], units[start + 1]);
+            case 3:
+                return String.fromCharCode(units[start], units[start + 1], units[start + 2]);
+        }
+        if (end - start >= 64) {
+            const decoded = utf16.decode(units.subarray(start, end));
+            // The text decoder replaces lone surrogates. ZX strings preserve them.
+            if (!decoded.includes("\ufffd")) {
+                return decoded;
+            }
+        }
+        let text = "";
+        for (let offset = start; offset < end; offset += 4096) {
+            text += String.fromCharCode(...units.subarray(offset, Math.min(end, offset + 4096)));
+        }
+        return text;
+    }
+    function serviceIndex(name) {
+        let index = serviceIndexes.get(name);
+        if (index === undefined) {
+            if (closed) {
+                return -1;
+            }
+            const previous = request;
+            request = name;
+            try {
+                index = wasm._zx_web_service_find(name.length);
+            }
+            finally {
+                request = previous;
+            }
+            serviceIndexes.set(name, index);
+        }
+        return closed ? -1 : index;
+    }
+    const strings = new Map();
+    const stringValues = new Map();
+    const maxCachedStringUnits = 65536;
+    let cachedStringUnits = 0;
+    const callbacks = new Map();
+    const retained = new WeakMap();
+    const proxies = new Map();
+    const finalized = new FinalizationRegistry(({ heap, id }) => {
+        if (!closed) {
+            if (proxies.get(heap)?.id === id) {
+                proxies.delete(heap);
+            }
+            wasm._zx_web_release(id);
+        }
+    });
+    const wasm = await createModule({
+        zxRequestUnits(start, end, pointer) {
+            const units = wasm.HEAPU16;
+            const base = pointer / 2 - start;
+            const value = request;
+            for (let i = start; i < end; i++) {
+                units[base + i] = value.charCodeAt(i);
+            }
+        },
+        zxRequestString(quote) {
+            const value = request;
+            let close = quote;
+            for (;;) {
+                close = value.indexOf('"', close + 1);
+                if (close < 0) {
+                    return -1;
+                }
+                let slashes = 0;
+                while (close - 1 - slashes > quote &&
+                    value.charCodeAt(close - 1 - slashes) === 92) {
+                    slashes++;
+                }
+                if (slashes % 2 === 0) {
+                    break;
+                }
+            }
+            try {
+                parsedText = JSON.parse(value.slice(quote, close + 1));
+            }
+            catch {
+                return -1;
+            }
+            parsedStart = quote;
+            return close;
+        },
+        zxTextSlice(start, end) {
+            return newText(request.slice(start, end));
+        },
+        zxTextParse(start, end) {
+            return newText(start === parsedStart
+                ? parsedText
+                : JSON.parse(request.slice(start, end)));
+        },
+        zxTextCopy(text) {
+            return newText(texts[text]);
+        },
+        zxTextRelease(text) {
+            if (texts[text] !== undefined) {
+                texts[text] = undefined;
+                freeTexts.push(text);
+                liveTexts--;
+            }
+        },
+        zxTextEqual(a, b) {
+            return texts[a] === texts[b] ? 1 : 0;
+        },
+        zxTextLength(text) {
+            return texts[text].length;
+        },
+        zxTextUnits(text, pointer) {
+            const units = wasm.HEAPU16;
+            const base = pointer / 2;
+            const value = texts[text];
+            for (let i = 0; i < value.length; i++) {
+                units[base + i] = value.charCodeAt(i);
+            }
+        },
+        zxReplyTexts(parts, count) {
+            replyParts = parts / 4;
+            replyCount = count;
+        },
+        zxUnitsText(pointer, length) {
+            return unitsText(pointer / 2, pointer / 2 + length);
+        },
+        zxTextGet(text) {
+            return texts[text];
+        },
+        zxTextNew(value) {
+            return newText(value);
+        },
+        zxTextCount() {
+            return liveTexts;
+        },
+        zxHostValue(kind, id, argv, count) {
+            const current = transfer;
+            try {
+                const values = Array.from({ length: count }, (_, index) => wasm._zx_web_argument(argv, index));
+                current.flush();
+                const args = values.map((value) => current.read(value));
+                let result;
+                if (kind === 0) {
+                    result = callbacks.get(id)(...args);
+                }
+                else if (kind === 1) {
+                    result = activeHost().callService?.(args[0], args[1]);
+                }
+                else if (kind === 2) {
+                    result = activeHost().callValueService?.(args[0], args[1]);
+                }
+                else if (kind === 3) {
+                    const callback = activeHost().viewport;
+                    if (!callback) {
+                        throw Error("viewport host is unavailable");
+                    }
+                    result = callback();
+                }
+                else if (kind === 4) {
+                    const callback = activeHost().bounds;
+                    if (!callback) {
+                        throw Error("bounds host is unavailable");
+                    }
+                    result = callback(args[0]);
+                }
+                else if (kind === 5) {
+                    const callback = activeHost().focus;
+                    if (!callback) {
+                        throw Error("focus host is unavailable");
+                    }
+                    callback(args[0], args[1]);
+                }
+                else {
+                    throw Error(`unknown native host operation: ${kind}`);
+                }
+                current.refresh();
+                return current.write(result);
+            }
+            catch (error) {
+                return -current.string(error instanceof Error ? error.message : String(error));
+            }
+        },
+        zxHostRelease(id) {
+            callbacks.delete(id);
+        },
+        zxHostNow: () => activeHost().now(),
+        zxHostWrite(bytes, length) {
+            activeHost().write(new TextDecoder().decode(wasm.HEAPU8.subarray(bytes, bytes + length)));
+        },
+        zxHostRandom(bytes, length) {
+            if (!globalThis.crypto) {
+                return 0;
+            }
+            for (let offset = 0; offset < length; offset += 65536) {
+                const start = bytes + offset;
+                globalThis.crypto.getRandomValues(wasm.HEAPU8.subarray(start, start + Math.min(65536, length - offset)));
+            }
+            return 1;
+        }
+    });
+    function scope(body, scopeHost = activeHost) {
+        if (closed) {
+            throw Error("native module runtime is closed");
+        }
+        const parent = transfer;
+        const parentHost = activeHost;
+        const current = new Transfer();
+        const checkpoint = wasm._zx_web_enter();
+        transfer = current;
+        activeHost = scopeHost;
+        try {
+            return body(current);
+        }
+        finally {
+            transfer = parent;
+            activeHost = parentHost;
+            wasm._zx_web_leave(checkpoint);
+        }
+    }
+    function proxy(handle, heap, kind) {
+        const previous = proxies.get(heap)?.ref.deref();
+        if (previous) {
+            return previous;
+        }
+        const id = wasm._zx_web_retain(handle);
+        const proxyHost = activeHost;
+        const withHost = (body) => scope(body, proxyHost);
+        let result;
+        if (kind === Kind.Function) {
+            result = (...args) => withHost((current) => {
+                if (args.length <= 3) {
+                    if (args.length === 1 && typeof args[0] === "number") {
+                        const result = wasm._zx_web_call_number(id, args[0]);
+                        current.flush();
+                        return current.result(result);
+                    }
+                    const result = wasm._zx_web_call_small(id, args.length, args.length > 0 ? current.write(args[0]) : 0, args.length > 1 ? current.write(args[1]) : 0, args.length > 2 ? current.write(args[2]) : 0);
+                    current.flush();
+                    return current.result(result);
+                }
+                const values = args.map((arg) => current.write(arg));
+                const buffer = wasm._zx_web_alloc(values.length * 4);
+                try {
+                    wasm.HEAPU32.set(values, buffer / 4);
+                    const fn = wasm._zx_web_retained(id);
+                    const result = wasm._zx_web_call(fn, buffer, values.length);
+                    current.flush();
+                    return current.result(result);
+                }
+                finally {
+                    wasm._zx_web_free(buffer);
+                }
+            });
+        }
+        else {
+            const array = kind === Kind.Array;
+            const target = array ? [] : Object.create(null);
+            const keyValue = (key) => array && /^(0|[1-9][0-9]*)$/.test(key) ? Number(key) : key;
+            const read = (key) => withHost((current) => current.result(wasm._zx_web_get(wasm._zx_web_retained(id), current.write(keyValue(key)))));
+            const keys = () => withHost((current) => {
+                if (kind !== Kind.Array && kind !== Kind.Object) {
+                    return [];
+                }
+                const handle = wasm._zx_web_retained(id);
+                const length = wasm._zx_web_length(handle);
+                return Array.from({ length }, (_, index) => array
+                    ? String(index)
+                    : String(current.read(wasm._zx_web_key(handle, index))));
+            });
+            result = new Proxy(target, {
+                get(_target, key, receiver) {
+                    if (array && key in Array.prototype && key !== "length") {
+                        return Reflect.get(Array.prototype, key, receiver);
+                    }
+                    if (typeof key !== "string") {
+                        return undefined;
+                    }
+                    if (array && key !== "length" && typeof keyValue(key) !== "number") {
+                        return undefined;
+                    }
+                    return read(key);
+                },
+                set(_target, key, value) {
+                    if (typeof key !== "string") {
+                        throw Error("property assignment requires a string key");
+                    }
+                    // Array.prototype.push writes length after setting the new items.
+                    // ZX arrays grow with their items and disallow assigning length.
+                    if (array && key === "length") {
+                        if (value !== read("length")) {
+                            throw Error("assigning array length is unsupported");
+                        }
+                        return true;
+                    }
+                    withHost((current) => {
+                        current.result(wasm._zx_web_assign(wasm._zx_web_retained(id), current.write(keyValue(key)), current.write(value)));
+                        current.flush();
+                    });
+                    return true;
+                },
+                ownKeys() {
+                    return array ? [...keys(), "length"] : keys();
+                },
+                has(_target, key) {
+                    if (array) {
+                        if (key in Array.prototype) {
+                            return true;
+                        }
+                        const index = typeof key === "string" ? keyValue(key) : undefined;
+                        return typeof index === "number" && index < Number(read("length"));
+                    }
+                    return typeof key === "string" && keys().includes(key);
+                },
+                getOwnPropertyDescriptor(_target, key) {
+                    if (array && key === "length") {
+                        return {
+                            value: read("length"),
+                            writable: true,
+                            enumerable: false,
+                            configurable: false
+                        };
+                    }
+                    if (typeof key !== "string") {
+                        return undefined;
+                    }
+                    if (array) {
+                        const index = keyValue(key);
+                        if (typeof index !== "number" || index >= Number(read("length"))) {
+                            return undefined;
+                        }
+                    }
+                    else if (!keys().includes(key)) {
+                        return undefined;
+                    }
+                    return {
+                        value: read(key),
+                        writable: true,
+                        enumerable: true,
+                        configurable: true
+                    };
+                }
+            });
+        }
+        retained.set(result, id);
+        proxies.set(heap, { ref: new WeakRef(result), id });
+        finalized.register(result, { heap, id });
+        return result;
+    }
+    class Transfer {
+        encoded;
+        decoded;
+        written;
+        plainFields;
+        readHeaps;
+        strings;
+        stringValues;
+        string(value, property = false) {
+            const saved = strings.get(value);
+            if (saved) {
+                return wasm._zx_web_retained(saved.id);
+            }
+            const cached = this.strings?.get(value);
+            if (cached !== undefined) {
+                return cached;
+            }
+            const id = wasm._zx_web_make(Kind.String, 0, value.length);
+            const start = wasm._zx_web_string(id) / 2;
+            const units = wasm.HEAPU16;
+            for (let i = 0; i < value.length; i++) {
+                units[start + i] = value.charCodeAt(i);
+            }
+            if ((property || value.length >= 32) &&
+                value.length <= maxCachedStringUnits / 4) {
+                while (cachedStringUnits + value.length > maxCachedStringUnits ||
+                    strings.size >= 512) {
+                    const key = strings.keys().next().value;
+                    const oldest = strings.get(key);
+                    strings.delete(key);
+                    stringValues.delete(oldest.address);
+                    cachedStringUnits -= key.length;
+                    wasm._zx_web_release(oldest.id);
+                }
+                strings.set(value, { id: wasm._zx_web_retain(id), address: start });
+                stringValues.set(start, value);
+                cachedStringUnits += value.length;
+            }
+            (this.strings ??= new Map()).set(value, id);
+            (this.stringValues ??= new Map()).set(start, value);
+            return id;
+        }
+        write(value) {
+            if (value === null) {
+                return wasm._zx_web_make(Kind.Null, 0, 0);
+            }
+            switch (typeof value) {
+                case "undefined":
+                    return wasm._zx_web_make(Kind.Void, 0, 0);
+                case "number":
+                    return wasm._zx_web_make(Kind.Number, value, 0);
+                case "boolean":
+                    return wasm._zx_web_make(Kind.Boolean, +value, 0);
+                case "string":
+                    return this.string(value);
+                case "object":
+                case "function":
+                    break;
+                default:
+                    throw Error(`cannot pass ${typeof value} to a native function`);
+            }
+            const reference = retained.get(value);
+            if (reference) {
+                return wasm._zx_web_retained(reference);
+            }
+            let id = this.encoded?.get(value);
+            if (typeof value === "function") {
+                if (id) {
+                    return id;
+                }
+                // Each C closure owns its callback token until the ZX collector releases it.
+                const callback = ++nextCallback;
+                const fn = value;
+                callbacks.set(callback, fn);
+                id = wasm._zx_web_callback(callback);
+                (this.encoded ??= new Map()).set(value, id);
+                return id;
+            }
+            const array = Array.isArray(value);
+            if (!id) {
+                id = wasm._zx_web_make(array ? Kind.Array : Kind.Object, 0, 0);
+                (this.encoded ??= new Map()).set(value, id);
+                (this.decoded ??= new Map()).set(wasm._zx_web_heap(id), value);
+            }
+            if (!this.written?.has(value)) {
+                (this.written ??= new Set()).add(value);
+                wasm._zx_web_clear(id);
+                const entries = [];
+                const numbers = [];
+                if (array) {
+                    for (let i = 0; i < value.length; i++) {
+                        const item = value[i];
+                        if (!entries.length && typeof item === "number") {
+                            numbers.push(item);
+                        }
+                        else {
+                            for (const number of numbers) {
+                                entries.push(this.write(number));
+                            }
+                            numbers.length = 0;
+                            entries.push(this.write(item));
+                        }
+                    }
+                }
+                else {
+                    const fields = Object.entries(value);
+                    let plain = fields.length >= 8;
+                    for (const [key, item] of fields) {
+                        entries.push(this.string(key, true), this.write(item));
+                        if ((item !== null && typeof item === "object") ||
+                            typeof item === "function") {
+                            plain = false;
+                        }
+                    }
+                    if (plain) {
+                        (this.plainFields ??= new Map()).set(value, {
+                            entries: fields,
+                            handles: entries
+                        });
+                    }
+                    else {
+                        this.plainFields?.delete(value);
+                    }
+                }
+                if (numbers.length) {
+                    const buffer = wasm._zx_web_alloc(numbers.length * 8);
+                    try {
+                        new Float64Array(wasm.HEAPU8.buffer, buffer, numbers.length).set(numbers);
+                        wasm._zx_web_write_numbers(id, buffer, numbers.length);
+                    }
+                    finally {
+                        wasm._zx_web_free(buffer);
+                    }
+                }
+                if (entries.length) {
+                    const buffer = wasm._zx_web_alloc(entries.length * 4);
+                    try {
+                        wasm.HEAPU32.set(entries, buffer / 4);
+                        if (array) {
+                            wasm._zx_web_write_array(id, buffer, entries.length);
+                        }
+                        else {
+                            wasm._zx_web_write_object(id, buffer, entries.length / 2);
+                        }
+                    }
+                    finally {
+                        wasm._zx_web_free(buffer);
+                    }
+                }
+            }
+            return id;
+        }
+        read(id) {
+            const kind = wasm._zx_web_type(id);
+            switch (kind) {
+                case Kind.Void:
+                    return undefined;
+                case Kind.Null:
+                    return null;
+                case Kind.Number:
+                    return wasm._zx_web_number(id);
+                case Kind.Boolean:
+                    return !!wasm._zx_web_number(id);
+                case Kind.String: {
+                    const start = wasm._zx_web_string(id) / 2;
+                    const input = this.stringValues?.get(start) ?? stringValues.get(start);
+                    if (input !== undefined) {
+                        return input;
+                    }
+                    return unitsText(start, start + wasm._zx_web_length(id));
+                }
+                case Kind.Function: {
+                    const callback = wasm._zx_web_callback_id(id);
+                    if (callback) {
+                        return callbacks.get(callback);
+                    }
+                    return proxy(id, wasm._zx_web_heap(id), kind);
+                }
+                case Kind.Userdata:
+                    return proxy(id, wasm._zx_web_heap(id), kind);
+                case Kind.Array:
+                case Kind.Object:
+                    break;
+                default:
+                    throw Error(`cannot read native value of type ${kind} in TypeScript`);
+            }
+            const heap = wasm._zx_web_heap(id);
+            const array = kind === Kind.Array;
+            const result = this.decoded?.get(heap);
+            if (!result) {
+                // A value created in C stays in C. Repeated reads of its handle return
+                // the same proxy, including values captured by a native closure.
+                return proxy(id, heap, kind);
+            }
+            if (this.readHeaps?.has(heap)) {
+                return result;
+            }
+            (this.readHeaps ??= new Set()).add(heap);
+            const length = wasm._zx_web_length(id);
+            const oldKeys = array ? undefined : new Set(Object.keys(result));
+            const sync = (key, item) => {
+                oldKeys?.delete(key);
+                if (!Object.hasOwn(result, key) || !Object.is(result[key], item)) {
+                    Object.defineProperty(result, key, {
+                        value: item,
+                        configurable: true,
+                        enumerable: true,
+                        writable: true
+                    });
+                }
+            };
+            if (length) {
+                const buffer = wasm._zx_web_alloc(length * 8);
+                try {
+                    const previous = this.plainFields?.get(result);
+                    if (previous && previous.entries.length === length) {
+                        wasm.HEAPU32.set(previous.handles, buffer / 4);
+                        if (wasm._zx_web_object_unchanged(id, buffer, length)) {
+                            for (const [key, item] of previous.entries) {
+                                sync(key, item);
+                            }
+                            for (const key of oldKeys) {
+                                delete result[key];
+                            }
+                            return result;
+                        }
+                    }
+                    if (array && wasm._zx_web_read_numbers(id, buffer)) {
+                        const values = result;
+                        let memory = new Float64Array(wasm.HEAPU8.buffer, buffer, length);
+                        for (let i = 0; i < length; i++) {
+                            if (memory.buffer !== wasm.HEAPU8.buffer) {
+                                memory = new Float64Array(wasm.HEAPU8.buffer, buffer, length);
+                            }
+                            const item = memory[i];
+                            if (!Object.hasOwn(values, i) || !Object.is(values[i], item)) {
+                                Object.defineProperty(values, i, {
+                                    value: item,
+                                    configurable: true,
+                                    enumerable: true,
+                                    writable: true
+                                });
+                            }
+                        }
+                    }
+                    else {
+                        wasm._zx_web_read_entries(id, buffer);
+                        let at = buffer / 4;
+                        for (let i = 0; i < length; i++) {
+                            const key = array ? i : this.read(wasm.HEAPU32[at++]);
+                            sync(key, this.read(wasm.HEAPU32[at++]));
+                        }
+                    }
+                }
+                finally {
+                    wasm._zx_web_free(buffer);
+                }
+            }
+            if (array && result.length !== length) {
+                result.length = length;
+            }
+            for (const key of oldKeys ?? []) {
+                delete result[key];
+            }
+            return result;
+        }
+        flush() {
+            if (!this.encoded) {
+                return;
+            }
+            this.readHeaps?.clear();
+            for (const id of this.encoded.values()) {
+                const kind = wasm._zx_web_type(id);
+                if (kind === Kind.Array || kind === Kind.Object) {
+                    this.read(id);
+                }
+            }
+        }
+        refresh() {
+            if (!this.encoded) {
+                return;
+            }
+            this.written?.clear();
+            for (const value of this.encoded.keys()) {
+                this.write(value);
+            }
+        }
+        result(id) {
+            if (id < 0) {
+                throw Error(String(this.read(-id)));
+            }
+            return this.read(id);
+        }
+    }
+    scope((current) => current.result(wasm._zx_web_init()));
+    return {
+        native(name) {
+            return scope((current) => current.result(wasm._zx_web_find(current.string(name))), host);
+        },
+        service(name, value) {
+            const index = serviceIndex(name);
+            if (index < 0) {
+                return undefined;
+            }
+            const size = invoke(index, typeof value === "string" ? value : undefined);
+            if (size < 0) {
+                return undefined;
+            }
+            if (!replyCount) {
+                const start = wasm._zx_web_service_output() / 2;
+                return unitsText(start, start + size);
+            }
+            const parts = wasm.HEAPU32;
+            let reply = "";
+            for (let i = 0; i < replyCount; i++) {
+                const kind = parts[replyParts + 2 * i + 1];
+                const value = parts[replyParts + 2 * i];
+                reply +=
+                    kind === 2
+                        ? String(value)
+                        : kind
+                            ? JSON.stringify(texts[value])
+                            : texts[value];
+            }
+            return reply;
+        },
+        disposeService(name) {
+            const index = serviceIndex(name);
+            if (index >= 0) {
+                wasm._zx_web_service_dispose(index);
+            }
+        },
+        guestNative(name, guest) {
+            return scope((current) => current.result(wasm._zx_web_find_guest(current.string(name))), () => guest);
+        },
+        dispose() {
+            if (closed) {
+                return;
+            }
+            closed = true;
+            wasm._zx_web_dispose();
+            texts.length = 1;
+            freeTexts.length = 0;
+            liveTexts = 0;
+            callbacks.clear();
+            strings.clear();
+            stringValues.clear();
+            proxies.clear();
+        }
+    };
+}

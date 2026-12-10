@@ -1,0 +1,70 @@
+// Controlled HTML dialogs use the browser's top layer and focus isolation.
+export function dialogHost() {
+    const opened = [];
+    const returnFocus = new WeakMap();
+    let savedOverflow;
+    let scrollPosition;
+    const style = document.createElement("style");
+    style.textContent =
+        ":where(dialog){background:var(--mui-surface-raised,#ffffff)} :where(dialog)::backdrop{background:transparent} :where(dialog:modal){position:fixed;inset:0;margin:auto;max-width:calc(100vw - 32px);max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box}";
+    document.head.append(style);
+    document.addEventListener("keydown", (event) => {
+        const dialog = opened.at(-1);
+        if (event.key !== "Tab" || !dialog) {
+            return;
+        }
+        const controls = Array.from(dialog.querySelectorAll("button,input,select,textarea,a[href],[tabindex]")).filter((element) => element.tabIndex >= 0 &&
+            !element.matches(":disabled") &&
+            element.getClientRects().length > 0);
+        const current = controls.indexOf(document.activeElement);
+        if (!controls.length ||
+            (event.shiftKey && current === 0) ||
+            (!event.shiftKey && current === controls.length - 1)) {
+            event.preventDefault();
+            (event.shiftKey ? controls.at(-1) : controls[0])?.focus();
+        }
+    }, true);
+    return (wanted) => {
+        const entering = !opened.length && wanted.length > 0;
+        if (entering) {
+            scrollPosition = { x: window.scrollX, y: window.scrollY };
+        }
+        const leaving = opened.length > 0 && !wanted.length;
+        for (let i = opened.length - 1; i >= 0; i--) {
+            if (!wanted.includes(opened[i])) {
+                const dialog = opened[i];
+                dialog.close();
+                opened.splice(i, 1);
+                const target = returnFocus.get(dialog);
+                if (target?.isConnected) {
+                    target.focus({ preventScroll: true });
+                }
+            }
+        }
+        for (const dialog of wanted) {
+            if (!opened.includes(dialog)) {
+                if (document.activeElement instanceof HTMLElement) {
+                    returnFocus.set(dialog, document.activeElement);
+                }
+                dialog.removeAttribute("open");
+                dialog.showModal();
+                opened.push(dialog);
+            }
+        }
+        if (opened.length && savedOverflow === undefined) {
+            savedOverflow = document.documentElement.style.overflow;
+            document.documentElement.style.overflow = "hidden";
+        }
+        else if (!opened.length && savedOverflow !== undefined) {
+            document.documentElement.style.overflow = savedOverflow;
+            savedOverflow = undefined;
+        }
+        if ((entering || leaving) && scrollPosition) {
+            window.scrollTo(scrollPosition.x, scrollPosition.y);
+        }
+        if (leaving) {
+            scrollPosition = undefined;
+        }
+        return opened.at(-1);
+    };
+}

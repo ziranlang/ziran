@@ -11,9 +11,9 @@ Pages project `ziran` from this directory.
 - `docs.html` plus `docs/*.html`: rendered from the repository `docs/` by
   `python3 scripts/site_docs.py`. Relative links inside the docs point at
   their Gitea sources.
-- `modules/`: hosts the Modules catalog app bundle at `/modules`. Until that
-  bundle is integrated, a small landing page links to the Gitea organization.
-  It carries no catalog data and is replaced wholesale on integration.
+- `modules/`: hosts the Modules catalog app bundle from
+  `apps/kryon/modules/build`, copied verbatim (flat `index.html`, scripts and
+  `index.wasm`). It talks to the live Gitea APIs from the browser.
 
 ## Checks
 

@@ -112,7 +112,8 @@ void driver_ui_libraries(Driver *d) {
 
 void driver_native(Driver *d, const char *output) {
   driver_directory(output);
-  const char *source = suffix(d, output, ".c");
+  const char *scratch = driver_build_scratch(d);
+  const char *source = driver_path(d, scratch, "app.c");
   FILE *out = fopen(source, "wb");
   if (!out) {
     zx_error("cannot write %s", source);
@@ -205,9 +206,10 @@ void driver_native(Driver *d, const char *output) {
   if (p->view >= 0 || ui_host) {
     driver_ui_libraries(d);
   }
-  driver_services(d, "native", suffix(d, output, ".services.h"), 1);
+  driver_services(d, "native", driver_path(d, scratch, "services.h"), 1);
   driver_argument(d, "-lm");
   driver_argument(d, "-o");
   driver_argument(d, output);
   driver_run(d);
+  driver_remove_build(scratch);
 }

@@ -11,6 +11,7 @@ xyz.waozi.habits.links = 1
 [dependencies]
 "waozi-apps/entity" = "latest"
 "waozi-apps/habits" = "latest"
+"ziran/app" = "latest"
 "ziran/bytes" = "latest"
 "ziran/crypto-module" = "latest"
 "ziran/graphics" = "latest"

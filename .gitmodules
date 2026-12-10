@@ -276,3 +276,7 @@
 	path = modules/qr
 	url = https://git.waozi.xyz/ziran/qr.git
 	branch = master
+[submodule "apps/harmony/cockpit"]
+	path = apps/harmony/cockpit
+	url = https://git.waozi.xyz/harmony/cockpit.git
+	branch = master

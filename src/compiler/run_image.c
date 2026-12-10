@@ -134,9 +134,9 @@ static void include_dependencies(Driver *compile, Driver *d,
   }
 }
 
-static void add_packages(Driver *d, ZxValue names) {
+static char *package_flags(Driver *d, ZxValue names) {
   if (!names.heap->length) {
-    return;
+    return NULL;
   }
   Driver pkg = {.runtime = d->runtime, .root = d->root};
   driver_argument(&pkg, "pkg-config");
@@ -145,14 +145,22 @@ static void add_packages(Driver *d, ZxValue names) {
   for (size_t i = 0; i < names.heap->length; i++) {
     driver_argument(&pkg, string(d, names.heap->items[i]));
   }
-  char *flags = driver_capture(&pkg);
+  const char *output = driver_capture(&pkg);
+  char *flags = source_text(&d->arena, output, strlen(output));
+  source_free(&pkg.arena);
+  free(pkg.args);
+  return flags;
+}
+
+static void add_package_flags(Driver *d, char *flags) {
+  if (!flags) {
+    return;
+  }
   char *save;
   for (char *word = strtok_r(flags, " \t\r\n", &save); word;
        word = strtok_r(NULL, " \t\r\n", &save)) {
     driver_argument(d, source_text(&d->arena, word, strlen(word)));
   }
-  source_free(&pkg.arena);
-  free(pkg.args);
 }
 
 static const char *temporary_library;
@@ -179,7 +187,8 @@ static int ready(const char *path) {
 
 static void compile_library(Driver *d, const HostProviders *providers,
                             const CachedLibrary *libraries, size_t index,
-                            const char *path, const char *lock_path) {
+                            const char *path, const char *lock_path,
+                            char *flags_from_packages) {
   if (ready(path)) {
     return;
   }
@@ -237,7 +246,7 @@ static void compile_library(Driver *d, const HostProviders *providers,
     size_t dep = dependency(d, providers, index, dependencies.heap->items[j]);
     driver_argument(&compile, libraries[dep].path);
   }
-  add_packages(&compile, provider->packages);
+  add_package_flags(&compile, flags_from_packages);
   const char *name = strrchr(path, '/') + 1;
   char soname[128];
   snprintf(soname, sizeof soname, "-Wl,-soname,%s", name);
@@ -265,6 +274,10 @@ static CachedLibrary cache_provider(Driver *d, const HostProviders *providers,
   key_text(d, key, provider->name);
   key_text(d, key, provider->entry);
   append(d->runtime, key, provider->packages);
+  char *flags_from_packages = package_flags(d, provider->packages);
+  if (flags_from_packages) {
+    key_text(d, key, flags_from_packages);
+  }
   if (provider->identity) {
     key_text(d, key, provider->identity);
   } else {
@@ -310,8 +323,8 @@ static CachedLibrary cache_provider(Driver *d, const HostProviders *providers,
   snprintf(output, sizeof output, "%s.so", digest);
   snprintf(lock, sizeof lock, "%s.lock", digest);
   const char *path = driver_path(d, directory, output);
-  compile_library(d, providers, libraries, index, path,
-                  driver_path(d, directory, lock));
+  compile_library(d, providers, libraries, index, path, driver_path(d, directory, lock),
+                  flags_from_packages);
   return (CachedLibrary){path, digest};
 }
 

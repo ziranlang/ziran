@@ -353,3 +353,7 @@
 	path = apps/waozi/voyki
 	url = https://git.waozi.xyz/waozi/voyki.git
 	branch = master
+[submodule "tools/vscode"]
+	path = tools/vscode
+	url = https://git.waozi.xyz/ziran/ziran-vscode.git
+	branch = master

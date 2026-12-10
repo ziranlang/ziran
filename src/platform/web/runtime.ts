@@ -379,10 +379,12 @@ export class Runtime {
     if (++this.depth > 512) {
       throw Error("function call depth exceeded");
     }
-    const registers = Array(fn.registers),
-      locals = Array.from({ length: fn.locals }, (_, i) => ({
-        value: i < fn.arity ? args[i] : undefined
-      }));
+    const registers = Array(fn.registers);
+    const locals = Array(fn.locals).fill(undefined);
+    let localCells: Array<{ value: any } | undefined> | undefined;
+    for (let i = 0; i < fn.arity; i++) {
+      locals[i] = args[i];
+    }
     const read = (i) => {
       if (i >= registers.length) {
         throw Error("bad register");
@@ -471,24 +473,40 @@ export class Runtime {
             );
             break;
           }
-          case OP.LOCAL_GET:
-            if (!locals[a[2]]) {
+          case OP.LOCAL_GET: {
+            const index = a[2];
+            if (index >= fn.locals) {
               throw Error("bad local");
             }
-            write(a[1], locals[a[2]].value);
+            const cell = localCells?.[index];
+            write(a[1], cell ? cell.value : locals[index]);
             break;
-          case OP.LOCAL_NEW:
-            if (!locals[a[1]]) {
+          }
+          case OP.LOCAL_NEW: {
+            const index = a[1];
+            if (index >= fn.locals) {
               throw Error("bad local");
             }
-            locals[a[1]] = { value: read(a[2]) };
+            locals[index] = read(a[2]);
+            if (localCells) {
+              localCells[index] = undefined;
+            }
             break;
-          case OP.LOCAL_SET:
-            if (!locals[a[1]]) {
+          }
+          case OP.LOCAL_SET: {
+            const index = a[1];
+            if (index >= fn.locals) {
               throw Error("bad local");
             }
-            locals[a[1]].value = read(a[2]);
+            const cell = localCells?.[index];
+            const value = read(a[2]);
+            if (cell) {
+              cell.value = value;
+            } else {
+              locals[index] = value;
+            }
             break;
+          }
           case OP.GLOBAL_GET:
             write(a[1], global(a[2], a[3])[a[3]]);
             break;
@@ -507,12 +525,15 @@ export class Runtime {
             }
             captures[a[1]].value = read(a[2]);
             break;
-          case OP.CELL_LOCAL:
-            if (!locals[a[2]]) {
+          case OP.CELL_LOCAL: {
+            const index = a[2];
+            if (index >= fn.locals) {
               throw Error("bad local capture");
             }
-            write(a[1], locals[a[2]]);
+            localCells ??= Array(fn.locals).fill(undefined);
+            write(a[1], (localCells[index] ??= { value: locals[index] }));
             break;
+          }
           case OP.CELL_CAPTURE:
             if (!captures[a[2]]) {
               throw Error("bad capture");

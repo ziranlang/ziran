@@ -148,8 +148,14 @@ select {
   margin-inline: auto;
   padding: 30px clamp(24px, 5vw, 62px) 36px;
 }
+.workspace[data-screen="account"] .product-panel {
+  padding-block: 23px 26px;
+}
 .panel-header {
   margin: 0 0 21px;
+}
+.workspace[data-screen="account"] .panel-header {
+  margin-bottom: 16px;
 }
 h1 {
   margin: 0;
@@ -281,7 +287,7 @@ p {
   display: grid;
   justify-items: center;
   gap: 2px;
-  margin-bottom: 24px;
+  margin-bottom: 16px;
   text-align: center;
 }
 .identity img {
@@ -297,7 +303,7 @@ p {
   font-size: 0.82rem;
 }
 .settings + .settings {
-  margin-top: 22px;
+  margin-block: 16px 0;
 }
 .settings .origin {
   margin-top: 2px;

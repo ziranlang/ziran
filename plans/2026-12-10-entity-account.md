@@ -7,8 +7,9 @@ Proposal for review, 2026-12-10. Production changes require the account contract
 - [Offline review build and captures](2026-12-10-entity-account/README.md)
 
 Keep the existing ML-DSA-44 identity and its encrypted records. Add a distinct
-server-password credential, preserve legacy restores during migration, and
-require the existing identity key for activation and encrypted data access.
+server-password credential through one account flow. Import supported key
+files through one action and preserve existing server copies. Activation and
+encrypted data access require the existing identity key.
 Make a private-key file export available from an unlocked Entity session and
 keep the optional device PIN local. Review the staged implementation and
 acceptance criteria in the full proposal before editing the application or node.

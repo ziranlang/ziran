@@ -52,7 +52,7 @@
             <h3>Server password</h3>
             <p>
               Proposed credential for the selected server. It verifies sign-in and can
-              be changed or reset after the required proof.
+              be changed from the signed-in account.
             </p>
           </div>
           <div>
@@ -106,9 +106,8 @@
             optional context with ChaCha20-Poly1305. The other 32 feed a
             domain-separated SHA-256 proof, and the node stores the SHA-256 of that
             proof beside the ciphertext. Entity decrypts locally and checks the returned
-            account ID before selection. Legacy copies are node-local. The server cannot
-            reset that old password or reconstruct the key without a usable copy and the
-            decryption material.
+            account ID before selection. Legacy copies are node-local. Opening one
+            requires both the sealed copy and its original decryption password.
           </dd>
           <dt>Encrypted data and device identity</dt>
           <dd>
@@ -131,6 +130,11 @@
             server artifacts stay intact.
           </dd>
         </dl>
+        <p>
+          Existing sealed server copies and compatibility routes remain in place. The
+          proposed Entity UI takes key material from a usable device or an imported
+          file. A server-copy-only account cannot recover through this UI.
+        </p>
         <h3>Proposed server contract</h3>
         <p>
           Attach a versioned password credential to the existing public account ID on
@@ -165,49 +169,35 @@
           their IDs. New registration should offer an available free username for the
           selected server and handle conflicts at commit. The existing alias purchase
           path stays a separate intentional action. Use the latest authorized server
-          alias for display and keep the public share ID and QR behavior.
+          alias for display and keep the public share ID and QR behavior. Center the
+          username below the circular profile picture, with the display name on its own
+          line. Show a public ID in the profile header only when the username is absent.
         </p>
       </section>
       <section class="section" id="flows" aria-labelledby="flows-title">
         <h2 id="flows-title">Account flows</h2>
         <div class="flows">
           <article>
-            <h3>Existing account</h3>
+            <h3>Create an account or connect the identity already on this device</h3>
             <p>
-              On a device with its key, offer <strong>Set a server password</strong> for
-              the existing identity. Enroll with fresh signed authorization and any
-              configured 2FA. Allow <strong>Later</strong> while retaining the existing
-              signed sync behavior during migration. If the account has already enrolled
-              elsewhere, show sign-in instead of creating another credential. Preserve
-              the public ID, alias, private key and context, selected image and its
-              persisted ID, language, nodes, local profiles and app records. Adoption of
-              guest profile details remains an explicit choice and never overwrites an
-              existing owner profile by default.
+              Use one account form for the selected server, username and password. If
+              Entity already holds an identity, use its key and keep its assigned
+              username. Enroll a server credential for the same public ID after fresh
+              signed authorization and any configured 2FA. When a credential already
+              exists on that server, direct the user to Sign in. Preserve the key,
+              alias, <code>self_context</code>, profiles, picture IDs, language, nodes
+              and encrypted app records. Guest profile details can be adopted by
+              explicit choice without overwriting an existing owner profile.
             </p>
             <p>
-              On a device without the key, put
-              <strong>Restore older account</strong> behind sign-in as a migration path.
-              Ask for the old backup password on the original server or offer key-file
-              import. Verify the recovered identity and ask before switching, then offer
-              enrollment. Remove backup creation, uploads, status, deletion and the
-              sign-out backup prompt from the normal UI. Keep legacy restore readable
-              for existing users, and leave sealed copies and compatibility routes
-              intact.
-            </p>
-          </article>
-          <article>
-            <h3>New account</h3>
-            <p>
-              Show the selected server, username and password. On submission create one
-              local identity and durably save its pending enrollment before the first
-              network write. Use its signed proof to register and enroll. Mark the state
-              complete only after the server confirms the credential and alias, then
-              show account settings. Offer file export and optional PIN after
-              completion, without forcing either. A retry after an uncertain result
-              reuses the same key, public ID and enrollment operation. A collision shows
-              another username choice and preserves the pending key. A node without the
-              new contract reports the feature unavailable and keeps the local state
-              intact.
+              If there is no selected identity, create one local key and durably save
+              its pending enrollment before the first network write. Use its signed
+              proof to register and enroll. Confirm the credential and alias before
+              showing completion. Retries reuse the same key, public ID and operation. A
+              username collision leaves the pending key in place. A node without the new
+              contract reports that server sign-in is unavailable and keeps local state
+              intact. After enrollment, <strong>Account</strong> offers key import, key
+              export and the optional device PIN.
             </p>
           </article>
           <article>
@@ -218,13 +208,10 @@
               prompt for the key file, compare its derived ID with the verified account,
               complete signed login and honor server 2FA. A wrong-owner file leaves the
               existing selection and the pending sign-in untouched. Cancel, expiry and
-              origin changes discard the password proof. A direct key-file import also
-              works from the account entry. An offline import can select a validated
-              local identity after confirmation, with sync shown as unavailable until
-              authorized. Reconcile the first pull before publishing defaults or local
-              profile updates and continue normal owner/node-scoped merge. Each device
-              keeps its own PIN, client ID and device registration. A username, password
-              or public QR alone cannot move an identity.
+              origin changes discard the password proof. Reconcile the first pull before
+              publishing defaults or local profile updates and continue normal
+              owner/node-scoped merge. Each device keeps its own PIN, client ID and
+              device registration. Moving the identity requires the actual key.
             </p>
           </article>
           <article>
@@ -242,8 +229,13 @@
               success means the picker has confirmed a write.
             </p>
             <p>
-              Import keeps the existing plain <code>account-key-v1</code>,
-              <code>ksync-account-key-v1</code> and JSON
+              <strong>Import key</strong> is available from account entry, Sign in,
+              Account settings and Bring your private key. The same picker and codec
+              detect the format. A direct import can select a validated local identity
+              after confirmation. Server sign-in follows the account's credential and
+              key checks. An import during sign-in resumes that attempt only after the
+              file matches the verified public ID. Keep the existing plain
+              <code>account-key-v1</code>, <code>ksync-account-key-v1</code> and JSON
               <code>exported_key</code> readers, PBKDF2
               <code>ksync-account-key-v2</code> and <code>mesh-account-key-v3</code>,
               and Argon2id <code>waozi-account-backup-v3</code>. Prompt for an old file
@@ -253,18 +245,14 @@
             </p>
           </article>
           <article>
-            <h3>Change or reset the server password</h3>
+            <h3>Change the server password</h3>
             <p>
-              Change uses the current password and freshly signed authorization for the
-              active key, with 2FA as required. Reset uses a device holding the key or a
-              matching import, followed by signed authorization and configured 2FA. Show
-              the new-password form after proof. Clear obsolete password grants on
-              success and require the new credential for future password sign-ins.
-              Approve whether existing Mesh sessions should stay active or be explicitly
-              revoked. Preserve the key, alias, encrypted records, PIN and old sealed
-              backup. If the user has no usable key, direct them to import or their
-              existing legacy restore path. With no usable copy or existing device, the
-              old identity and its encrypted data are unrecoverable by password reset.
+              In the signed-in account, enter the current and new passwords. Use freshly
+              signed authorization for the active key and 2FA as required. After the
+              change, clear outstanding password grants and use the new credential for
+              future sign-ins. Preserve the key, alias, encrypted records, PIN and
+              existing sealed server copy. Session revocation on rotation is a server
+              contract decision.
             </p>
           </article>
           <article>
@@ -275,12 +263,11 @@
               returning after the configured lock boundary. Change or turn it off after
               confirming the current PIN. A forgotten PIN uses the approved local
               platform-authorization route or requires re-import of the existing key
-              where supported by the chosen storage contract. Never make the server
-              password a device PIN reset. The PIN gates local access to keys and
-              privileged actions across hosting apps. Rely on protected platform key
-              storage and enforced attempt limits before offering this feature. A
-              low-entropy PIN alone must never derive the account key or wrap the sole
-              stored copy.
+              where supported by the chosen storage contract. The PIN gates local access
+              to keys and privileged actions across hosting apps. Rely on protected
+              platform key storage and enforced attempt limits before offering this
+              feature. A low-entropy PIN alone must never derive the account key or wrap
+              the sole stored copy.
             </p>
           </article>
           <article>
@@ -356,15 +343,16 @@
             <h3>Separate key handling, device unlock and sign-out</h3>
             <p>
               Use <code>account/{key-file,recovery-state,store}.ts</code> and
-              <code>account/recovery-view.tsx</code> for existing codecs, isolated
-              restore and native file selection. Put protected active selection and
-              inactive key retention behind the host storage contract, with explicit
-              agreement across standalone and embedded hosts. Stage, verify and publish
-              writes with version checks or a coordinated transaction. Sweep
+              <code>account/recovery-view.tsx</code> for existing codecs and one account
+              key-file picker. Put protected active selection and inactive key retention
+              behind the host storage contract, with explicit agreement across
+              standalone and embedded hosts. Stage, verify and publish writes with
+              version checks or a coordinated transaction. Sweep
               <code>account/backup-management*</code> and
-              <code>account/section.tsx</code> for normal UI upload/removal entry points
-              after migration gates are ready. Add scoped logout using the existing
-              server route.
+              <code>account/section.tsx</code> for backup entry points. Remove backup
+              creation, upload, status, removal and server-copy retrieval from the new
+              UI. Preserve existing copies and wire compatibility. Add scoped logout
+              using the existing server route.
             </p>
           </li>
           <li>
@@ -374,8 +362,8 @@
               account entry points and current <code>modules/mesh/sync*</code>. Validate
               pull-before-push, cached scope invalidation, old clients and supported
               file pickers on each target. Roll out server support with the new client
-              paths initially gated. Keep migration recoverable after a client rollback,
-              and keep legacy data readable until a separately approved retirement.
+              paths initially gated. Preserve existing server copies and their current
+              compatibility routes across rollout and client rollback.
             </p>
           </li>
         </ol>
@@ -384,12 +372,12 @@
         <h2 id="checks-title">Acceptance checks</h2>
         <ul class="checklist">
           <li>
-            <strong>Migration preserves identity.</strong> Compare account ID, key
+            <strong>Enrollment preserves identity.</strong> Compare account ID, key
             bytes, <code>self_context</code>, alias, profile clocks and record counts
-            before and after enrollment. Confirm old clients still sign in and an older
-            server copy can be opened on its original node. Cancel, 2FA failure,
-            incompatible server and interrupted writes preserve the prior selection and
-            data.
+            before and after enrolling an existing identity in the shared account form.
+            Confirm existing clients retain compatibility and stored server copies are
+            byte-identical. Cancel, 2FA failure, incompatible server and interrupted
+            writes preserve the prior selection and data.
           </li>
           <li>
             <strong>Registration and session scope.</strong> Run two retries across a
@@ -402,20 +390,20 @@
             <strong>Real export and compatibility.</strong> Export a synthetic test
             account while locally unlocked. Assert that Export opens the native picker
             directly and that choosing Save is sufficient. Round-trip the exported bytes
-            and use the imported key to sign and open its existing records. Cover all
-            released input formats, malformed or mismatched keys, cancellation, save
-            failure, and changing owner while a picker is open. Check no private key
-            material appears in QR, clipboard, logs or review exports.
+            and use the imported key to sign and open its existing records. From account
+            entry, Sign in, Account settings and Bring your private key, verify that
+            Import key opens the same picker. Cover all released input formats,
+            malformed or mismatched keys, cancellation, save failure, and changing owner
+            while a picker is open. Check no private key material appears in QR,
+            clipboard, logs or review exports.
           </li>
           <li>
-            <strong>Password entry, change and reset.</strong> Verify a short password
-            without a digit or special character, passwords with leading or trailing
-            spaces, and Unicode input. Exercise paste, autofill and show/hide. Assert
-            the old server password fails after rotation and the new one works. Test
-            authorized key-based reset, rejection without the key or required 2FA, and
-            credential recovery after lost responses. Verify the old backup still opens
-            with the original password and a server password reset does not enable key
-            recovery.
+            <strong>Password entry and change.</strong> Verify a short password without
+            a digit or special character, passwords with leading or trailing spaces, and
+            Unicode input. Exercise paste, autofill and show/hide. Verify that
+            successful rotation accepts the new password and rejects the old one. Test
+            rejection of an incorrect current password, missing required 2FA and retry
+            after an uncertain response.
           </li>
           <li>
             <strong>Local PIN and sign-out.</strong> Exercise PIN off, set, lock,
@@ -448,9 +436,6 @@
             Approve the independent password verifier and guarded enrollment, the proof
             handoff to signed Mesh login, the endpoint encoding and input-size limit,
             verifier parameters, and whether rotation revokes existing Mesh sessions.
-            Password recovery in this proposal requires the identity plus configured
-            2FA. Decide whether any independent account-auth recovery should be built
-            later. It would still supply no key.
           </dd>
           <dt>Alias semantics</dt>
           <dd>
@@ -465,14 +450,6 @@
             PIN and safe retained-key sign-out on a verified provider for the target.
             Existing key documents need an interrupted-migration and app compatibility
             policy.
-          </dd>
-          <dt>Legacy availability and continuity</dt>
-          <dd>
-            Confirm how long to keep the legacy server restore entry point and who owns
-            retention communications. This design leaves existing sealed copies intact
-            and moves keys with a file or already configured recovery path. Any future
-            automatic key transfer or recovery requires a separately implemented and
-            reviewed mechanism.
           </dd>
         </dl>
         <h3>Source baseline</h3>

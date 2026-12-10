@@ -93,12 +93,14 @@ void zx_register_native_with_captures(ZxRuntime *r, const char *name, ZxNative f
    access require the host's broker. */
 int zx_guest_native_allowed(ZxValue name) {
   static const char *const allowed[] = {"app.dispatch",
+                                        "color.rgb",
                                         "csv.format",
                                         "csv.parse",
                                         "formula.columnName",
                                         "formula.findReference",
                                         "formula.relocate",
                                         "formula.sheetPrefix",
+                                        "i18n.languages",
                                         "icons.Coin",
                                         "icons.Icon",
                                         "icons.catalog",
@@ -107,9 +109,22 @@ int zx_guest_native_allowed(ZxValue name) {
                                         "json.copyObject",
                                         "json.isObject",
                                         "json.mergeObject",
+                                        "mui.Accordion",
+                                        "mui.Checkbox",
+                                        "mui.CircularProgress",
+                                        "mui.LanguageMenu",
+                                        "mui.LinearProgress",
                                         "mui.Menu",
+                                        "mui.RadioGroup",
+                                        "mui.Slider",
+                                        "mui.Switch",
                                         "mui.TabPanel",
                                         "mui.Tabs",
+                                        "mui.createTheme",
+                                        "mui.fromSystemTheme",
+                                        "mui.spacing",
+                                        "mui.systemTheme",
+                                        "scroll.scrollBy",
                                         "storage.accountDocuments",
                                         "storage.documentClient",
                                         "text.byteLength",
@@ -138,6 +153,7 @@ int zx_guest_native_allowed(ZxValue name) {
                                         "ui.DialogBody",
                                         "ui.Popover",
                                         "ui.VirtualList",
+                                        "ui.animationClock",
                                         "ui.rowWindow"};
   if (name.type != ZX_STRING) {
     return 0;
@@ -180,19 +196,16 @@ ZxValue zx_guest_native(ZxRuntime *r, ZxValue name) {
 }
 
 void zx_link_guest_natives(ZxRuntime *child, ZxRuntime *parent) {
-  const ZxProgram *program = &child->program;
-  for (uint32_t i = 0; i < program->function_count; i++) {
-    const ZxFunction *function = &program->functions[i];
-    for (uint32_t j = 0; j < function->length; j++) {
-      const ZxInstruction *instruction = &function->code[j];
-      if (instruction->op != ZX_OP_NATIVE) {
-        continue;
-      }
-      ZxValue name = program->strings[instruction->args[1]];
-      ZxNativeEntry *entry = guest_entry(parent, name);
-      if (entry && !entry_for_name(child, entry->name)) {
-        zx_register_native(child, entry->name, entry->function);
-      }
+  /* A C binding may call another admitted binding without a NATIVE instruction
+     in guest bytecode. Link the reviewed, uncaptured entries for those calls. */
+  for (size_t i = 0; i < parent->native_count; i++) {
+    if (!parent->natives[i].name) {
+      continue;
+    }
+    ZxValue name = zx_utf8(child, parent->natives[i].name);
+    ZxNativeEntry *entry = guest_entry(parent, name);
+    if (entry && !entry_for_name(child, entry->name)) {
+      zx_register_native(child, entry->name, entry->function);
     }
   }
 }

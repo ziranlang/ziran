@@ -6,5 +6,8 @@ if [ "${1:-}" = "pkg" ]; then
     shift
     exec python3 "$ZIRAN_ROOT/tools/packages/zxpm.py" "$@"
 fi
-make -s -C "$ZIRAN_ROOT" build/ziran-compile
-exec "$ZIRAN_ROOT/build/ziran-compile" "$@"
+BUILD_DIR=${BUILD_DIR:-build}
+case "$BUILD_DIR" in /*) ;; *) BUILD_DIR=$ZIRAN_ROOT/$BUILD_DIR ;; esac
+export BUILD_DIR
+make -s -C "$ZIRAN_ROOT" "$BUILD_DIR/ziran-compile"
+exec "$BUILD_DIR/ziran-compile" "$@"

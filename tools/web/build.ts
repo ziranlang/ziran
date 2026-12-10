@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { createHash } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
@@ -114,17 +115,74 @@ export function buildWeb(program, output, directories, natives: NativeBuild) {
   );
 }
 
+/* Compile in the project cache, then publish only final entry-owned files. */
+function publishWeb(staging: string, output: string) {
+  const directory = path.dirname(output);
+  const entry = path.basename(output);
+  const files = fs.readdirSync(staging);
+  const names = new Map<string, string>();
+  for (const file of files) {
+    if (!fs.statSync(path.join(staging, file)).isFile()) {
+      throw Error(`web artifact must be a file: ${file}`);
+    }
+    const suffix =
+      file === "index.html"
+        ? ".html"
+        : file === "main.js"
+          ? ".js"
+          : file === "native-module.wasm"
+            ? ".wasm"
+            : file === "app.zx"
+              ? "-web.zx"
+              : `-${file}`;
+    names.set(file, entry + suffix);
+  }
+  const escaped = files.map((file) => file.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const references = new RegExp(`(?<![\\w.-])(?:${escaped.join("|")})(?![\\w.-])`, "g");
+  const cache = path.join(path.dirname(path.dirname(staging)), "web-artifacts");
+  const key = createHash("sha256").update(path.resolve(output)).digest("hex");
+  const manifest = path.join(cache, `${key}.json`);
+  const previous: string[] = fs.existsSync(manifest)
+    ? JSON.parse(fs.readFileSync(manifest, "utf8"))
+    : [];
+  fs.mkdirSync(directory, { recursive: true });
+  for (const [file, name] of names) {
+    const source = path.join(staging, file);
+    const destination = path.join(directory, name);
+    if (/\.(?:js|mjs|html)$/.test(file)) {
+      const text = fs.readFileSync(source, "utf8");
+      fs.writeFileSync(
+        destination,
+        text.replace(references, (value) => names.get(value)!)
+      );
+    } else {
+      fs.copyFileSync(source, destination);
+    }
+  }
+  for (const name of previous) {
+    if (path.basename(name) !== name) {
+      throw Error("invalid web artifact record");
+    }
+    if (![...names.values()].includes(name)) {
+      fs.rmSync(path.join(directory, name), { force: true });
+    }
+  }
+  fs.mkdirSync(cache, { recursive: true });
+  fs.writeFileSync(manifest, JSON.stringify([...names.values()]));
+}
+
 try {
-  const [, , output, directories, natives] = process.argv;
-  if (!output || !directories || !natives) {
-    throw Error("usage: build.ts BUILD_DIRECTORY SERVICE_DIRECTORIES NATIVE_BUILD");
+  const [, , staging, output, directories, natives] = process.argv;
+  if (!staging || !output || !directories || !natives) {
+    throw Error("usage: build.ts STAGING OUTPUT_STEM SERVICE_DIRECTORIES NATIVE_BUILD");
   }
   buildWeb(
-    decode(fs.readFileSync(path.join(output, "app.zx"))),
-    output,
+    decode(fs.readFileSync(path.join(staging, "app.zx"))),
+    staging,
     JSON.parse(directories),
     JSON.parse(natives)
   );
+  publishWeb(staging, output);
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;

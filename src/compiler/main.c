@@ -79,7 +79,7 @@ static const char *root(Driver *d, const char *executable) {
 }
 
 /* Builds every [entries] source of a project folder into the project's flat
-   build folder as NAME.zx (NAME or NAME-web for the other targets), running
+   build folder as NAME.zx (or the NAME stem for other targets), running
    this compiler once per entry. */
 static void build_entries(Driver *d, const char *folder, const char *target) {
   char *project = realpath(folder, NULL);
@@ -94,9 +94,7 @@ static void build_entries(Driver *d, const char *folder, const char *target) {
   ZxRuntime manifest_runtime = {0};
   ZxValue entries = package_build_entries(&manifest_runtime, &d->arena, root);
   const char *build = driver_path(d, root, "build");
-  const char *extension = !strcmp(target, "zx")    ? ".zx"
-                          : !strcmp(target, "web") ? "-web"
-                                                   : "";
+  const char *extension = !strcmp(target, "zx") ? ".zx" : "";
   for (size_t i = 0; i < entries.heap->length; i++) {
     const char *name = package_string(&manifest_runtime, &d->arena,
                                       entries.heap->keys[i], "entry name");
@@ -307,9 +305,7 @@ int main(int argc, char **argv) {
       *dot = 0;
     }
     if (!output) {
-      const char *extension = !strcmp(target, "zx")    ? ".zx"
-                              : !strcmp(target, "web") ? "-web"
-                                                       : "";
+      const char *extension = !strcmp(target, "zx") ? ".zx" : "";
       char *filename = source_alloc(&d.arena, strlen(name) + strlen(extension) + 1);
       strcpy(filename, name);
       strcat(filename, extension);
@@ -334,13 +330,16 @@ int main(int argc, char **argv) {
           }
         }
       }
-      driver_write_image(&runtime.program, driver_path(&d, output, "app.zx"));
+      const char *scratch = driver_build_scratch(&d);
+      driver_write_image(&runtime.program, driver_path(&d, scratch, "app.zx"));
       driver_argument(&d, "node");
       driver_argument(&d, driver_path(&d, d.root, "tools/web/build.ts"));
+      driver_argument(&d, scratch);
       driver_argument(&d, output);
       driver_argument(&d, driver_web_services(&d));
       driver_argument(&d, driver_web_natives(&d));
       driver_run(&d);
+      driver_remove_build(scratch);
       puts(output);
     } else {
       driver_write_image(&runtime.program, output);

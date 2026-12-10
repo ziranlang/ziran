@@ -73,10 +73,18 @@ module example for native UI or the browser:
 
     ./ziran run examples/two-counters/main.tsx
     ./ziran build examples/two-counters/main.tsx --target native -o build/counters
-    ./ziran build examples/two-counters/main.tsx --target web -o build/counters-web
+    ./ziran build examples/two-counters/main.tsx --target web -o build/counters
 
 Native UI needs X11, Xft, XRender, Fontconfig, Pango/Cairo and SQLite development files. Serve web output over
-HTTP. Browser host packaging uses Node 22.18+ and `npm ci`; the deployed browser
+HTTP, opening `build/counters.html` for this example. Web `-o` names a file
+stem: the build writes `counters.html`, `counters.js`, optional `counters.wasm`
+and `counters-*` resources into the same flat folder. Other entries in the
+folder remain intact. Native and web intermediates use the owning project's
+external cache and are removed after success. `ziran clean [DIRECTORY]` removes
+that project's `build/` and cache. `BUILD_DIR` selects the root tool output
+folder, including tools built by the launcher.
+
+Browser host packaging uses Node 22.18+ and `npm ci`; the deployed browser
 app needs no Node installation.
 
 See the [supported TypeScript subset](docs/typescript.md) before porting an app.

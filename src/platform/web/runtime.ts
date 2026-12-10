@@ -17,7 +17,10 @@ export class Runtime {
   root: any;
   callService?: (name: string, request: string) => string | undefined;
   callValueService?: (name: string, request: unknown) => unknown;
-  native?: (name: string) => (...args: unknown[]) => unknown;
+  native?: (name: string, snapshot?: boolean) => (...args: unknown[]) => unknown;
+  nativeResource?: (
+    index: number
+  ) => NonNullable<ZxProgram["resources"]>[number] | undefined;
   image?: (id: number) => ImageBitmap | undefined;
   rgbaImage?: (id: number) => HTMLCanvasElement | undefined;
   viewport?: () => { width: number; height: number };

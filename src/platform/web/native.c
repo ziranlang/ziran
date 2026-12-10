@@ -1,6 +1,7 @@
 #include "zx/heap.h"
 #include "service.h"
 #include <emscripten.h>
+#include <limits.h>
 #include <math.h>
 #include <stdbool.h>
 #include <stdlib.h>
@@ -157,17 +158,22 @@ EMSCRIPTEN_KEEPALIVE int zx_web_resource_value(uint32_t index) {
   return put(zx_resource(&runtime, index));
 }
 
-EMSCRIPTEN_KEEPALIVE int zx_web_resource_index(int id) {
+EMSCRIPTEN_KEEPALIVE int zx_web_resource_index(int id, int registered) {
   ZxValue object = get(id);
   if (object.type != ZX_OBJECT) {
     return -1;
   }
   ZxValue index = zx_get(&runtime, object, zx_utf8(&runtime, "__ziranResource"));
-  return index.type == ZX_NUMBER && index.number >= 0 &&
-                 index.number < runtime.program.resource_count &&
-                 index.number == floor(index.number)
-             ? (int)index.number
-             : -1;
+  if (index.type != ZX_NUMBER || index.number < 0 || index.number > INT_MAX ||
+      index.number != floor(index.number)) {
+    return -1;
+  }
+  if (registered &&
+      (index.number >= runtime.program.resource_count ||
+       runtime.program.resources[(int)index.number].value.heap != object.heap)) {
+    return -1;
+  }
+  return (int)index.number;
 }
 
 static ZxResource *resource_at(uint32_t index) {

@@ -228,7 +228,8 @@ static int pointer_press(int x, int y, const char *type, int refresh) {
   zx_ui.pointer.x = x;
   zx_ui.pointer.y = y;
   zx_ui.pointer.valid = zx_ui.pointer.down = 1;
-  zx_ui_pointer_hover(ui_pointer_target(&zx_ui.pointer, zx_ui.bundle), 0);
+  int invoked;
+  zx_ui_pointer_hover(ui_pointer_target(&zx_ui.pointer, zx_ui.bundle), 0, &invoked);
   for (int i = zx_ui.bundle->scene.nbutton - 1; i >= 0; i--) {
     AppButton *b = &zx_ui.bundle->scene.button[i];
     if (x < b->x || y < b->y || x >= b->x + b->w || y >= b->y + b->h ||
@@ -293,7 +294,11 @@ static int pointer_press(int x, int y, const char *type, int refresh) {
     break;
   }
   if (refresh) {
-    zx_ui_update();
+    if (invoked) {
+      zx_ui_update();
+    } else {
+      zx_ui_update_pointer();
+    }
   }
   return 0;
 }
@@ -355,7 +360,7 @@ void zx_ui_pointer_move(int x, int y) {
     zx_ui.pointer_type = "mouse";
   }
   int target = ui_pointer_target(&zx_ui.pointer, zx_ui.bundle);
-  int dispatched = zx_ui_pointer_hover(target, 1);
+  int dispatched = zx_ui_pointer_hover(target, 1, NULL);
   if (dispatched ||
       ui_pointer_sync_target(&zx_ui.pointer, zx_ui.bundle, target,
                              ui_dialog_focused(&zx_ui.dialogs, zx_ui.bundle),
@@ -388,14 +393,19 @@ void zx_ui_pointer_up(int x, int y, int cancelled) {
   zx_ui.pointer_button = 0;
   free(zx_ui.pointer.capture);
   zx_ui.pointer.capture = NULL;
-  zx_ui_pointer_hover(ui_pointer_target(&zx_ui.pointer, zx_ui.bundle), 0);
-  zx_ui_update();
+  int invoked;
+  zx_ui_pointer_hover(ui_pointer_target(&zx_ui.pointer, zx_ui.bundle), 0, &invoked);
+  if (captured || invoked) {
+    zx_ui_update();
+  } else {
+    zx_ui_update_pointer();
+  }
 }
 
 void zx_ui_pointer_leave(void) {
   if (!zx_ui.pointer.capture) {
     zx_ui.pointer.valid = 0;
-    zx_ui_pointer_hover(-1, 0);
+    zx_ui_pointer_hover(-1, 0, NULL);
     zx_ui_update();
   }
 }

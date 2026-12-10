@@ -9,19 +9,23 @@ unsigned long zx_ui_update_count(void) {
   return update_count;
 }
 
-void zx_ui_update_frame(double time, int refresh) {
-  if (refresh) {
+enum Refresh { LAYOUT, REBUILD, RESTYLE };
+
+static void update_frame(double time, enum Refresh refresh) {
+  if (refresh != LAYOUT) {
     update_count++;
     ui_pointer_sync(&zx_ui.pointer, zx_ui.bundle,
                     ui_dialog_focused(&zx_ui.dialogs, zx_ui.bundle),
                     zx_ui.dialogs.keyboard);
   }
   for (int pass = 0;; pass++) {
-    if (refresh || pass) {
+    if (refresh == REBUILD || (refresh == RESTYLE && !zx_ui_tree_restyle())) {
       ui_bounds_begin(&zx_ui.measurements, zx_ui.scroll_y);
       css_viewport(zx_ui.viewport_w > 0 ? zx_ui.viewport_w : zx_ui.bundle->scene.w,
                    zx_ui.viewport_h > 0 ? zx_ui.viewport_h : zx_ui.bundle->scene.h);
       zx_ui_tree_refresh();
+    }
+    if (refresh != LAYOUT) {
       zx_ui_motion_refresh(time);
     }
     if (zx_ui.viewport_w > 0) {
@@ -30,6 +34,7 @@ void zx_ui_update_frame(double time, int refresh) {
     if (zx_ui.viewport_h > 0) {
       zx_ui.bundle->scene.h = zx_ui.viewport_h;
     }
+    int focus_requested = zx_ui.pending_focus != NULL;
     int focus_changed = ui_dialog_sync(&zx_ui.dialogs, zx_ui.bundle);
     focus_changed |= ui_popover_sync(&zx_ui.popovers, &zx_ui.dialogs, zx_ui.bundle);
     if (focus_changed) {
@@ -149,6 +154,7 @@ void zx_ui_update_frame(double time, int refresh) {
     if (!bounds_changed && !states_changed) {
       break;
     }
+    refresh = bounds_changed || focus_changed || focus_requested ? REBUILD : RESTYLE;
     if (pass == 7) {
       zx_error("measured UI layout did not settle");
     }
@@ -191,8 +197,16 @@ void zx_ui_update_frame(double time, int refresh) {
   platform_redraw(&zx_ui.bundle->scene);
 }
 
+void zx_ui_update_frame(double time, int refresh) {
+  update_frame(time, refresh ? REBUILD : LAYOUT);
+}
+
 void zx_ui_update(void) {
-  zx_ui_update_frame(zx_frame_clock(), 1);
+  update_frame(zx_frame_clock(), REBUILD);
+}
+
+void zx_ui_update_pointer(void) {
+  update_frame(zx_frame_clock(), RESTYLE);
 }
 
 int zx_ui_scroll_by(ZxRuntime *r, int pixels) {

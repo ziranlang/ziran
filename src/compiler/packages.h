@@ -33,6 +33,7 @@ ZxValue package_json(ZxRuntime *runtime, Arena *arena, const char *path);
 ZxValue package_manifest_dependencies(ZxRuntime *runtime, ZxValue manifest,
                                       const char *name);
 ZxValue package_requests(ZxRuntime *runtime, Arena *arena, const char *root);
+ZxValue package_android_entries(ZxRuntime *, Arena *, const char *lock);
 ZxValue package_locked(ZxRuntime *runtime, Arena *arena, const char *path,
                        ZxValue requests);
 ZxValue package_lock(ZxRuntime *runtime, Arena *arena, const char *path);

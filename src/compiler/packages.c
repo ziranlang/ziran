@@ -317,6 +317,15 @@ ZxValue package_requests(ZxRuntime *runtime, Arena *arena, const char *root) {
   return requests;
 }
 
+ZxValue package_android_entries(ZxRuntime *runtime, Arena *arena, const char *lock) {
+  if (!lock) {
+    return zx_void();
+  }
+  char *root = package_lock_root(arena, lock);
+  return package_toml(runtime, arena, package_path(arena, root, PACKAGE_MANIFEST),
+                      "entries.android", 0);
+}
+
 static ZxValue read_lock(ZxRuntime *runtime, Arena *arena, const char *path) {
   if (!package_exists(path)) {
     zx_error("package lock missing: %s; run ziran update to create it", path);

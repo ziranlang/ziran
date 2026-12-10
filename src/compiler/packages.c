@@ -262,6 +262,24 @@ static ZxValue toml_string(ZxRuntime *runtime, const char **cursor, const char *
   return value;
 }
 
+static int bare_key_character(char c) {
+  return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
+         c == '_' || c == '-';
+}
+
+/* A key is quoted, or bare letters, digits, '_' and '-' as in TOML. */
+static ZxValue toml_key(ZxRuntime *runtime, const char **cursor, const char *path) {
+  const char *start = horizontal_space(*cursor), *tail = start;
+  if (!bare_key_character(*tail)) {
+    return toml_string(runtime, cursor, path);
+  }
+  while (bare_key_character(*tail)) {
+    tail++;
+  }
+  *cursor = horizontal_space(tail);
+  return zx_utf8_bytes(runtime, start, (size_t)(tail - start));
+}
+
 static ZxValue package_toml(ZxRuntime *runtime, Arena *arena, const char *path,
                             const char *table, int required) {
   ZxValue values = zx_object(runtime, NULL, NULL, 0);
@@ -280,7 +298,7 @@ static ZxValue package_toml(ZxRuntime *runtime, Arena *arena, const char *path,
     if (!*line || *line == '\n' || *line == '#') {
       continue;
     }
-    ZxValue key = toml_string(runtime, &line, path);
+    ZxValue key = toml_key(runtime, &line, path);
     if (*line++ != '=') {
       zx_error("expected '=' after a package name in %s", path);
     }
@@ -324,6 +342,27 @@ ZxValue package_android_entries(ZxRuntime *runtime, Arena *arena, const char *lo
   char *root = package_lock_root(arena, lock);
   return package_toml(runtime, arena, package_path(arena, root, PACKAGE_MANIFEST),
                       "entries.android", 0);
+}
+
+ZxValue package_build_entries(ZxRuntime *runtime, Arena *arena, const char *root) {
+  const char *manifest = package_path(arena, root, PACKAGE_MANIFEST);
+  if (!package_exists(manifest)) {
+    zx_error("%s has no %s to list its build entries", root, PACKAGE_MANIFEST);
+  }
+  ZxValue entries = package_toml(runtime, arena, manifest, "entries", 0);
+  if (!entries.heap->length) {
+    zx_error("%s lists no [entries] to build", manifest);
+  }
+  for (size_t i = 0; i < entries.heap->length; i++) {
+    const char *name =
+        package_string(runtime, arena, entries.heap->keys[i], "entry name");
+    const char *source =
+        package_string(runtime, arena, entries.heap->items[i], "entry source");
+    if (!package_subpath(name) || strchr(name, '/') || !package_subpath(source)) {
+      zx_error("invalid build entry %s = %s in %s", name, source, manifest);
+    }
+  }
+  return entries;
 }
 
 static ZxValue read_lock(ZxRuntime *runtime, Arena *arena, const char *path) {
@@ -403,6 +442,48 @@ char *package_directory(Arena *arena, const char *lock, const char *name) {
   return package_path(arena,
                       package_path(arena, package_lock_root(arena, lock), "modules"),
                       package_slug(name));
+}
+
+/* The [services] table: host services the project provides itself, each
+   from a provider folder inside the project. */
+static ZxValue project_services(ZxRuntime *r, Arena *arena, const char *root) {
+  return package_toml(r, arena, package_path(arena, root, PACKAGE_MANIFEST), "services",
+                      0);
+}
+
+static char *declared_service(Arena *arena, const char *root, const char *name,
+                              const char *relative) {
+  if (!package_subpath(relative) || !package_component(name, strlen(name)) ||
+      !strcmp(name, "apps")) {
+    zx_error("invalid project service declaration for %s: %s", name, relative);
+  }
+  char *path = package_path(arena, root, relative);
+  char *directory = realpath(path, NULL);
+  size_t prefix = strlen(root);
+  if (!directory || strncmp(directory, root, prefix) || directory[prefix] != '/') {
+    free(directory);
+    zx_error("declared service %s needs its provider folder inside the project: %s",
+             name, path);
+  }
+  char *manifest = package_path(arena, directory, "service.json");
+  struct stat status;
+  if (stat(manifest, &status) || !S_ISREG(status.st_mode) || access(manifest, R_OK)) {
+    free(directory);
+    zx_error("declared service %s is missing its service.json: %s", name, manifest);
+  }
+  char *result = source_text(arena, directory, strlen(directory));
+  free(directory);
+  return result;
+}
+
+char *package_service_directory(ZxRuntime *r, Arena *arena, const char *root,
+                                const char *name) {
+  ZxValue value = package_field(r, project_services(r, arena, root), name);
+  if (value.type == ZX_VOID) {
+    return NULL;
+  }
+  return declared_service(arena, root, name,
+                          package_string(r, arena, value, "service folder"));
 }
 
 ZxValue package_links(ZxRuntime *r, Arena *arena, const char *root) {
@@ -492,6 +573,12 @@ void package_check(ZxRuntime *r, Arena *arena, const char *root, int announce) {
   zx_sha256_hex(bytes, length, digest);
   if (stamp_length != 64 || memcmp(digest, installed, 64)) {
     zx_error("project modules do not match %s; run ziran install", PACKAGE_LOCK);
+  }
+  ZxValue services = project_services(r, arena, root);
+  for (size_t i = 0; i < services.heap->length; i++) {
+    declared_service(
+        arena, root, package_string(r, arena, services.heap->keys[i], "service name"),
+        package_string(r, arena, services.heap->items[i], "service folder"));
   }
   ZxValue links = package_links(r, arena, root);
   for (size_t i = 0; i < links.heap->length; i++) {

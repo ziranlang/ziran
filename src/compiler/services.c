@@ -295,42 +295,35 @@ static void c_service_sources(Driver *d, ZxValue c, const char *directory,
   }
 }
 
+/* A host service comes from the project's own [services] declaration or from
+   an installed package provider, never both. Outside a project it resolves
+   to the SDK's modules folder. A declared provider has no package identity,
+   so the provider cache keys it by its files. */
 static char *service_directory(Driver *d, ZxValue locked, const char *name,
                                const char **identity) {
   char *directory = driver_locked_host(d, locked, name, "service", identity);
-  if (directory) {
-    return directory;
+  if (!d->sdk_lock) {
+    return directory ? directory
+                     : driver_path(d, driver_path(d, d->root, "modules"), name);
   }
-  if (d->sdk_lock) {
-    zx_error("host service %s is missing from the project packages; add its provider "
-             "and run ziran update",
-             name);
+  const char *root = package_lock_root(&d->arena, d->sdk_lock);
+  char *declared = package_service_directory(d->runtime, &d->arena, root, name);
+  if (declared && directory) {
+    zx_error("host service %s is both declared in %s and provided by a package", name,
+             PACKAGE_MANIFEST);
   }
-  const char *override = getenv("ZIRAN_SERVICE_PATH");
-  if (override && *override) {
-    char *search = strdup(override);
-    if (!search) {
-      zx_error("out of memory");
+  if (declared) {
+    if (identity) {
+      *identity = NULL;
     }
-    for (char *entry = strtok(search, ":"); entry; entry = strtok(NULL, ":")) {
-      if (!*entry) {
-        continue;
-      }
-      char *resolved = realpath(entry, NULL);
-      if (!resolved) {
-        continue;
-      }
-      char *directory = driver_path(d, resolved, name);
-      char *manifest = driver_path(d, directory, "service.json");
-      free(resolved);
-      if (!access(manifest, R_OK)) {
-        free(search);
-        return directory;
-      }
-    }
-    free(search);
+    return declared;
   }
-  return driver_path(d, driver_path(d, d->root, "modules"), name);
+  if (!directory) {
+    zx_error("host service %s is missing: declare its provider folder under [services] "
+             "in %s, or add the package that provides it and run ziran update",
+             name, PACKAGE_MANIFEST);
+  }
+  return directory;
 }
 
 static char *android_service_entry(Driver *d, ZxValue lock, const char *name,
@@ -461,6 +454,13 @@ static void services(Driver *d, const char *target, const char *output,
     }
   }
   ZxValue locked = names.heap->length ? service_lock(d) : zx_void();
+  if (names.heap->length && d->sdk_lock) {
+    /* App-owned providers include headers from the installed packages, such as
+       "host/services.h". */
+    const char *root = package_lock_root(&d->arena, d->sdk_lock);
+    ZxValue modules = zx_utf8(d->runtime, driver_path(d, root, "modules"));
+    zx_method(d->runtime, includes, zx_utf8(d->runtime, "push"), &modules, 1);
+  }
   ZxValue android_entries =
       names.heap->length ? package_android_entries(d->runtime, &d->arena, d->sdk_lock)
                          : zx_void();

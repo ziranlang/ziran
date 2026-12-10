@@ -147,6 +147,39 @@ Other targets leave this service unavailable.
 "alarms" = "ziran/host/alarms/service.json"
 ```
 
+## App-owned host services
+
+An app that provides its own host service declares it under `[services]`.
+Each entry names the service and the provider folder inside the project that
+holds its `service.json`, in the same descriptor format as a module provider:
+
+```toml
+[services]
+dew-host = "host/dew-host"
+```
+
+The compiler checks every declaration when it reads the project: a provider
+folder outside the project or without `service.json` is an error. A service
+the program binds must come from a declaration or from an installed package
+provider, and naming it in both places is an error. Provider sources can
+include headers from the installed packages, such as `"host/services.h"`.
+
+## Build entries
+
+`[entries]` names the programs a project builds. Each key is an output name,
+each value a source path inside the project. `ziran build PROJECT_FOLDER`
+builds every entry into the project's flat `build/` folder as `NAME.zx`, or
+`NAME` and `NAME-web` with `--target native` and `--target web`:
+
+```toml
+[entries]
+workbook = "src/app.tsx"
+cell = "src/cell.ts"
+```
+
+Keys in `ziran.toml` tables may be bare (letters, digits, `_` and `-`) or
+quoted; package names contain `/` and stay quoted.
+
 ## Installed application services on Linux
 
 `tools/install-app <application-directory> [artifact.zx]` publishes one numbered

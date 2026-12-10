@@ -34,6 +34,8 @@ ZxValue package_manifest_dependencies(ZxRuntime *runtime, ZxValue manifest,
                                       const char *name);
 ZxValue package_requests(ZxRuntime *runtime, Arena *arena, const char *root);
 ZxValue package_android_entries(ZxRuntime *, Arena *, const char *lock);
+/* The [entries] table of a project's ziran.toml: output name to source path. */
+ZxValue package_build_entries(ZxRuntime *, Arena *, const char *root);
 ZxValue package_locked(ZxRuntime *runtime, Arena *arena, const char *path,
                        ZxValue requests);
 ZxValue package_lock(ZxRuntime *runtime, Arena *arena, const char *path);
@@ -41,6 +43,9 @@ char *package_lock_root(Arena *arena, const char *lock);
 const char *package_provider_name(Arena *arena, const char *package,
                                   const char *descriptor);
 char *package_directory(Arena *arena, const char *lock, const char *name);
+/* The provider folder ziran.toml [services] declares for NAME, or NULL. */
+char *package_service_directory(ZxRuntime *runtime, Arena *arena, const char *root,
+                                const char *name);
 ZxValue package_links(ZxRuntime *runtime, Arena *arena, const char *root);
 int package_local_record(ZxRuntime *runtime, ZxValue record);
 ZxValue package_link_manifest(ZxRuntime *runtime, Arena *arena, const char *name,

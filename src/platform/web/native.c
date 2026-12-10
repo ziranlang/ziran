@@ -281,10 +281,14 @@ typedef struct {
   ZxWebService call;
   ZxWebServiceDispose dispose;
   void *state;
+  int disposed;
 } WebService;
 
 static WebService *web_services;
 static size_t web_service_count;
+static uint16_t *service_input;
+static size_t service_input_capacity;
+static const uint16_t *service_output;
 
 void zx_web_register_service(const char *name, ZxWebService call,
                              ZxWebServiceDispose dispose, void *state) {
@@ -297,33 +301,77 @@ void zx_web_register_service(const char *name, ZxWebService call,
   if (!copy) {
     zx_error("out of memory");
   }
-  web_services[web_service_count++] = (WebService){copy, call, dispose, state};
+  web_services[web_service_count++] = (WebService){copy, call, dispose, state, 0};
+}
+
+static void dispose_web_service(WebService *service) {
+  if (!service->disposed && service->dispose) {
+    service->dispose(service->state);
+  }
+  service->disposed = 1;
 }
 
 static void dispose_web_services(void) {
   for (size_t i = 0; i < web_service_count; i++) {
-    if (web_services[i].dispose) {
-      web_services[i].dispose(web_services[i].state);
-    }
+    dispose_web_service(&web_services[i]);
     free(web_services[i].name);
   }
   free(web_services);
   web_services = NULL;
   web_service_count = 0;
+  free(service_input);
+  service_input = NULL;
+  service_input_capacity = 0;
+  service_output = NULL;
 }
 
-static ZxValue web_service(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
-  (void)self;
-  char *name = n ? zx_to_utf8(r, args[0]) : NULL;
-  for (size_t i = 0; name && i < web_service_count; i++) {
-    if (!strcmp(web_services[i].name, name)) {
-      free(name);
-      return web_services[i].call(r, web_services[i].state,
-                                  n > 1 ? args[1] : zx_void());
+EMSCRIPTEN_KEEPALIVE uint16_t *zx_web_service_input(size_t length) {
+  if (length > service_input_capacity) {
+    size_t capacity = service_input_capacity ? service_input_capacity : 256;
+    while (capacity < length) {
+      capacity *= 2;
+    }
+    uint16_t *grown = realloc(service_input, capacity * sizeof *grown);
+    if (!grown) {
+      zx_error("out of memory");
+    }
+    service_input = grown;
+    service_input_capacity = capacity;
+  }
+  return service_input;
+}
+
+EMSCRIPTEN_KEEPALIVE int zx_web_service_find(size_t length) {
+  for (size_t i = 0; i < web_service_count; i++) {
+    const char *name = web_services[i].name;
+    size_t at = 0;
+    while (at < length && name[at] && service_input[at] == (unsigned char)name[at]) {
+      at++;
+    }
+    if (at == length && !name[at]) {
+      return (int)i;
     }
   }
-  free(name);
-  return zx_void();
+  return -1;
+}
+
+EMSCRIPTEN_KEEPALIVE ptrdiff_t zx_web_service_invoke(int index, ptrdiff_t length) {
+  if (index < 0 || (size_t)index >= web_service_count) {
+    return -1;
+  }
+  WebService *service = &web_services[index];
+  return service->call(service->state, length < 0 ? NULL : service_input, length,
+                       &service_output);
+}
+
+EMSCRIPTEN_KEEPALIVE const uint16_t *zx_web_service_output(void) {
+  return service_output;
+}
+
+EMSCRIPTEN_KEEPALIVE void zx_web_service_dispose(int index) {
+  if (index >= 0 && (size_t)index < web_service_count) {
+    dispose_web_service(&web_services[index]);
+  }
 }
 
 /* UI queries use the same host callbacks as frontend UI builtins. */
@@ -415,11 +463,6 @@ EMSCRIPTEN_KEEPALIVE int zx_web_assign(int target, int key, int value) {
 EMSCRIPTEN_KEEPALIVE int zx_web_find(int name) {
   ZxValue arg = get(name);
   return call(zx_native_closure(&runtime, find_native, NULL, 0), &arg, 1);
-}
-
-EMSCRIPTEN_KEEPALIVE int zx_web_service_call(int name, int request) {
-  ZxValue args[] = {get(name), get(request)};
-  return call(zx_native_closure(&runtime, web_service, NULL, 0), args, 2);
 }
 
 EMSCRIPTEN_KEEPALIVE int zx_web_find_guest(int name) {

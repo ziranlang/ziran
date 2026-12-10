@@ -234,6 +234,22 @@ def service_referenced_files(root, service_path):
                         "unknown %s key %r; list the file in hosts.include"
                         % (key, sub)
                     )
+        elif key == "web" and isinstance(value, dict):
+            if (
+                set(value) != {"sources", "adapter", "register"}
+                or not isinstance(value["sources"], list)
+                or not value["sources"]
+                or not isinstance(value["adapter"], str)
+                or not value["adapter"].endswith(".js")
+                or not isinstance(value["register"], str)
+                or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", value["register"])
+            ):
+                raise PackageError("invalid browser C service descriptor: %s" % service_path)
+            for item in value["sources"]:
+                if not isinstance(item, str) or not item.endswith(".c"):
+                    raise PackageError("browser C service source must end in .c: %r" % item)
+                add(item, "web.sources")
+            add(value["adapter"], "web.adapter")
         elif key == "web":
             add(value, "web")
         elif key == "webNatives":

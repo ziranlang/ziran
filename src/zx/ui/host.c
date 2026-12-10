@@ -1,3 +1,4 @@
+#include "../../ui/text_layout.h"
 #include "internal.h"
 #include "../styles.h"
 #include <math.h>
@@ -199,6 +200,7 @@ int zx_ui_frame(double time) {
 }
 
 void zx_ui_close(void) {
+  text_layout_clear_cache();
   platform_close();
   select_dispose(&zx_ui.dropdown);
   choice_dispose(&zx_ui.choices);

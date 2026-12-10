@@ -134,6 +134,118 @@ void text_layout_init_runs(TextLayout *layout, const char *text, int width,
   layout_lines(layout, width, multiline);
 }
 
+enum {
+  WRAP_CACHE_SLOTS = 512,
+  WRAP_CACHE_BYTES = 4096,
+  WRAP_CACHE_LINES = 64,
+  WRAP_CACHE_RUNS = 32
+};
+
+typedef struct {
+  uint64_t hash;
+  size_t length, line_count, run_count;
+  int width;
+  TextFont font;
+  char *text;
+  TextRun *runs;
+  TextLine *lines;
+} CachedWrap;
+
+static CachedWrap wraps[WRAP_CACHE_SLOTS];
+
+static void wrap_dispose(CachedWrap *wrap) {
+  free(wrap->text);
+  free(wrap->runs);
+  free(wrap->lines);
+  *wrap = (CachedWrap){0};
+}
+
+void text_layout_clear_cache(void) {
+  for (size_t i = 0; i < WRAP_CACHE_SLOTS; i++) {
+    wrap_dispose(&wraps[i]);
+  }
+}
+
+static int same_font(TextFont a, TextFont b) {
+  return a.font == b.font && a.size == b.size && a.weight == b.weight &&
+         a.italic == b.italic && a.spacing == b.spacing;
+}
+
+static int wrap_matches(const CachedWrap *wrap, const TextLayout *layout, int width,
+                        uint64_t hash) {
+  if (!wrap->text || wrap->hash != hash || wrap->length != layout->length ||
+      wrap->width != width || wrap->run_count != layout->run_count ||
+      !same_font(wrap->font, layout->font) ||
+      memcmp(wrap->text, layout->text, layout->length)) {
+    return 0;
+  }
+  for (size_t i = 0; i < layout->run_count; i++) {
+    if (wrap->runs[i].end != layout->runs[i].end ||
+        !same_font(wrap->runs[i].font, layout->runs[i].font)) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+static void *wrap_copy(const void *source, size_t bytes) {
+  if (!bytes) {
+    return NULL;
+  }
+  void *copy = malloc(bytes);
+  if (!copy) {
+    abort();
+  }
+  return memcpy(copy, source, bytes);
+}
+
+void text_layout_init_cached(TextLayout *layout, const char *text, int width,
+                             int multiline, TextFont font, const TextRun *runs,
+                             size_t run_count) {
+  size_t length = strlen(text);
+  *layout = (TextLayout){.text = text,
+                         .length = length,
+                         .font = font,
+                         .runs = runs,
+                         .run_count = run_count};
+  if (!multiline || length < 2 || length > WRAP_CACHE_BYTES ||
+      run_count > WRAP_CACHE_RUNS) {
+    layout_lines(layout, width, multiline);
+    return;
+  }
+  /* Offsets depend on the original wrapping metrics and bytes, but not where
+   * the paragraph is laid out. Keep them across viewport-only translations. */
+  uint64_t hash = (uint32_t)width ^ ((uint64_t)(unsigned)font.size << 32);
+  for (size_t i = 0; i < length; i++) {
+    hash = (hash ^ (unsigned char)text[i]) * UINT64_C(1099511628211);
+  }
+  hash ^= hash >> 32;
+  CachedWrap *wrap = &wraps[hash % WRAP_CACHE_SLOTS];
+  if (wrap_matches(wrap, layout, width, hash)) {
+    layout->scratch = malloc(length + 1);
+    if (!layout->scratch) {
+      abort();
+    }
+    layout->lines = wrap_copy(wrap->lines, wrap->line_count * sizeof *wrap->lines);
+    layout->count = layout->capacity = wrap->line_count;
+    return;
+  }
+  layout_lines(layout, width, multiline);
+  if (layout->count <= WRAP_CACHE_LINES) {
+    wrap_dispose(wrap);
+    *wrap = (CachedWrap){
+        .hash = hash,
+        .length = length,
+        .line_count = layout->count,
+        .run_count = run_count,
+        .width = width,
+        .font = font,
+        .text = wrap_copy(text, length),
+        .runs = wrap_copy(runs, run_count * sizeof *runs),
+        .lines = wrap_copy(layout->lines, layout->count * sizeof *layout->lines)};
+  }
+}
+
 void text_layout_dispose(TextLayout *layout) {
   free(layout->scratch);
   free(layout->lines);

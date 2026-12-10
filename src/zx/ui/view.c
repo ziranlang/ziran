@@ -239,6 +239,26 @@ int zx_ui_scroll_by(ZxRuntime *r, int pixels) {
   return 1;
 }
 
+int zx_ui_scroll_element_by(ZxRuntime *r, const char *id, int pixels) {
+  if (r != zx_ui.runtime || !zx_ui.bundle || !id || !*id) {
+    return 0;
+  }
+  for (int i = 0; i < zx_ui.bundle->nnode; i++) {
+    Node *node = &zx_ui.bundle->node[i];
+    if (!strcmp(zx_ui_node_string(node, SEM_ID), id)) {
+      const Style *style = &zx_ui.bundle->style[node->style_id];
+      ScrollBox *scroll = node->scroll;
+      if (!scroll || style->overflow_y < OVERFLOW_AUTO) {
+        return 0;
+      }
+      double next = (double)scroll->y + pixels;
+      scroll->y = next < 0 ? 0 : next > scroll->max_y ? scroll->max_y : (int)next;
+      return 1;
+    }
+  }
+  return 0;
+}
+
 static int can_retain_scroll(void) {
   return !zx_ui.dialogs.count && !zx_ui.popovers.count && !zx_ui.dialogs.keyboard &&
          !zx_ui.dropdown.open && !zx_ui.focused_input && !zx_ui.pointer.down &&

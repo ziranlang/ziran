@@ -739,7 +739,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(JNIEnv *env,
   }
   AppClip clip;
   if (!ui_damage_update(&damage, scene, &clip)) {
-    zx_collect(&machine);
+    zx_safepoint(&machine);
     return;
   }
   jboolean full =
@@ -903,7 +903,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_nativeDraw(JNIEnv *env,
       return;
     }
   }
-  zx_collect(&machine);
+  zx_safepoint(&machine);
 }
 
 /* The existing semantic tree is shared with the renderer and assistive tools. */

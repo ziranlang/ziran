@@ -68,6 +68,7 @@ void ui_scroll_sync(UiScroll *state, Bundle *b) {
     s->seen = 1;
     s->index = i;
     s->max_x = s->max_y = 0;
+    s->retained = 0;
   }
   ScrollBox **at = &state->first;
   while (*at) {

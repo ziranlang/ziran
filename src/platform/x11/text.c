@@ -16,12 +16,13 @@ typedef struct {
   uint64_t hash, font_id;
   size_t length;
   float spacing;
-  int width;
+  int width, ink_top, ink_bottom;
+  unsigned char width_valid, ink_valid;
   char text[WIDTH_CACHE_BYTES];
-} TextWidth;
+} TextMetrics;
 
 static struct {
-  TextWidth entries[2];
+  TextMetrics entries[2];
   unsigned next;
 } widths[WIDTH_CACHE_SETS];
 
@@ -133,13 +134,12 @@ static PangoLayout *prepare(X11TextFont *font, const char *text, size_t length,
   return entry->layout;
 }
 
-/* Keep exact widths independently of the smaller shaped-layout cache. Text
- * wrapping measures many prefixes that are never painted. */
-int x11_text_width(X11TextFont *font, const char *text, size_t length, float spacing) {
-  int width;
+/* Metrics live longer than the shaped layouts. Wrapping measures prefixes
+ * that are never painted, and scroll damage reuses ink extents after a move. */
+static TextMetrics *text_metrics(X11TextFont *font, const char *text, size_t length,
+                                 float spacing) {
   if (length > WIDTH_CACHE_BYTES) {
-    pango_layout_get_pixel_size(prepare(font, text, length, spacing), &width, NULL);
-    return width;
+    return NULL;
   }
   uint32_t tracking;
   memcpy(&tracking, &spacing, sizeof tracking);
@@ -157,24 +157,68 @@ int x11_text_width(X11TextFont *font, const char *text, size_t length, float spa
   hash ^= hash >> 33;
   size_t set = hash % WIDTH_CACHE_SETS;
   for (unsigned i = 0; i < 2; i++) {
-    const TextWidth *entry = &widths[set].entries[i];
+    TextMetrics *entry = &widths[set].entries[i];
     if (entry->hash == hash && entry->font_id == font->cache_id &&
         entry->length == length && entry->spacing == spacing &&
         !memcmp(entry->text, text, length)) {
       widths[set].next = 1 - i;
-      return entry->width;
+      return entry;
     }
   }
-  pango_layout_get_pixel_size(prepare(font, text, length, spacing), &width, NULL);
-  TextWidth *entry = &widths[set].entries[widths[set].next];
+  TextMetrics *entry = &widths[set].entries[widths[set].next];
   entry->hash = hash;
   entry->font_id = font->cache_id;
   entry->length = length;
   entry->spacing = spacing;
-  entry->width = width;
+  entry->width_valid = entry->ink_valid = 0;
   memcpy(entry->text, text, length);
   widths[set].next = 1 - widths[set].next;
+  return entry;
+}
+
+int x11_text_width(X11TextFont *font, const char *text, size_t length, float spacing) {
+  TextMetrics *entry = text_metrics(font, text, length, spacing);
+  if (entry && entry->width_valid) {
+    return entry->width;
+  }
+  int width;
+  pango_layout_get_pixel_size(prepare(font, text, length, spacing), &width, NULL);
+  if (entry) {
+    entry->width = width;
+    entry->width_valid = 1;
+  }
   return width;
+}
+
+int x11_text_ink_y(X11TextFont *font, const char *text, float spacing, int baseline,
+                   int *top, int *bottom) {
+  size_t length = strlen(text);
+  TextMetrics *entry = text_metrics(font, text, length, spacing);
+  int ink_top = 0, ink_bottom = 0;
+  if (entry && entry->ink_valid) {
+    ink_top = entry->ink_top;
+    ink_bottom = entry->ink_bottom;
+  } else {
+    PangoLayout *layout = prepare(font, text, length, spacing);
+    PangoRectangle ink;
+    pango_layout_get_extents(layout, &ink, NULL);
+    if (ink.height > 0) {
+      int origin = pango_layout_get_baseline(layout);
+      ink_top = PANGO_PIXELS_FLOOR(ink.y - origin) - 1;
+      ink_bottom = PANGO_PIXELS_CEIL(ink.y + ink.height - origin) + 1;
+    }
+    if (entry) {
+      entry->ink_top = ink_top;
+      entry->ink_bottom = ink_bottom;
+      entry->ink_valid = 1;
+    }
+  }
+  if (ink_top == ink_bottom) {
+    return 0;
+  }
+  *top = baseline + ink_top;
+  *bottom = baseline + ink_bottom;
+  return 1;
 }
 
 void x11_text_draw(cairo_t *draw, X11TextFont *font, const XftColor *color, int x,

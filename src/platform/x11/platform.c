@@ -794,6 +794,31 @@ static Picture round_mask(int w, int h, int radius, int line, XTrapezoid *geomet
   return picture;
 }
 
+static int clip_round_trapezoids(XTrapezoid *trapezoids, int count, int y, int h,
+                                 XRectangle clip) {
+  int top = y > clip.y ? y : clip.y;
+  int clip_end = clip.y + clip.height;
+  int bottom = y + h < clip_end ? y + h : clip_end;
+  if (top >= bottom) {
+    return 0;
+  }
+  XFixed fixed_top = top * 65536, fixed_bottom = bottom * 65536;
+  int visible = 0;
+  for (int i = 0; i < count; i++) {
+    XTrapezoid shape = trapezoids[i];
+    if (shape.top < fixed_top) {
+      shape.top = fixed_top;
+    }
+    if (shape.bottom > fixed_bottom) {
+      shape.bottom = fixed_bottom;
+    }
+    if (shape.top < shape.bottom) {
+      trapezoids[visible++] = shape;
+    }
+  }
+  return visible;
+}
+
 static void x11_round_shape(int x, int y, int w, int h, int radius, int line,
                             unsigned long rgb, const AppClip *clip) {
   if (w <= 0 || h <= 0) {
@@ -822,18 +847,52 @@ static void x11_round_shape(int x, int y, int w, int h, int radius, int line,
   XRenderPictFormat *format = XRenderFindStandardFormat(x11.d, PictStandardA8);
   XTrapezoid trapezoids[MAX_TRAPEZOIDS];
   int count = round_trapezoids(trapezoids, x, y, w, h, r, line);
-  if (r && w <= SHRT_MAX && h <= SHRT_MAX && x >= SHRT_MIN && y >= SHRT_MIN &&
-      x <= SHRT_MAX - w && y <= SHRT_MAX - h &&
-      round_mask_size(w, h) <= ROUND_MASK_BYTES / 4) {
+  int bounded = w <= SHRT_MAX && h <= SHRT_MAX && x >= SHRT_MIN && y >= SHRT_MIN &&
+                x <= SHRT_MAX - w && y <= SHRT_MAX - h;
+  if (r && bounded && round_mask_size(w, h) <= ROUND_MASK_BYTES / 4) {
     round_mask_relative(trapezoids, count, x, y);
     Picture mask = round_mask(w, h, r, line, trapezoids, count, format);
     XRenderComposite(x11.d, PictOpOver, fill, mask, destination, 0, 0, 0, 0, x, y,
                      (unsigned)w, (unsigned)h);
   } else {
-    XRenderCompositeTrapezoids(x11.d, PictOpOver, fill, destination, format, 0, 0,
-                               trapezoids, count);
+    /* Render clips the result after rasterizing its mask. Limit the mask to the
+     * visible rows first, keeping the original line equations for coverage. */
+    if (bounded) {
+      count = clip_round_trapezoids(trapezoids, count, y, h, region);
+    }
+    if (count) {
+      XRenderCompositeTrapezoids(x11.d, PictOpOver, fill, destination, format, 0, 0,
+                                 trapezoids, count);
+    }
   }
   XRenderFreePicture(x11.d, fill);
+}
+
+int x11_round_moves(int x, int y, int w, int h, int radius, int line, int dy) {
+  if (w <= 0 || h <= 0) {
+    return 1;
+  }
+  int r = round_radius(w, h, radius);
+  if (!r) {
+    return 1;
+  }
+  if (line <= 0 || line >= w / 2 + w % 2 || line >= h / 2 + h % 2) {
+    line = 0;
+  }
+  int from = y - dy;
+  if (w > SHRT_MAX || h > SHRT_MAX || x < SHRT_MIN || x > SHRT_MAX - w ||
+      y < SHRT_MIN || y > SHRT_MAX - h || from < SHRT_MIN || from > SHRT_MAX - h) {
+    return 0;
+  }
+  XTrapezoid now[MAX_TRAPEZOIDS], before[MAX_TRAPEZOIDS];
+  int n = round_trapezoids(now, x, y, w, h, r, line);
+  int m = round_trapezoids(before, x, from, w, h, r, line);
+  if (n != m) {
+    return 0;
+  }
+  round_mask_relative(now, n, x, y);
+  round_mask_relative(before, n, x, from);
+  return memcmp(now, before, (size_t)n * sizeof *now) == 0;
 }
 
 static void fill_round(int x, int y, int w, int h, int radius, unsigned long rgb,
@@ -895,19 +954,111 @@ static void opacity_end(OpacityLayer layer, XRenderPictFormat *format,
   XFreePixmap(display, layer.before);
 }
 
-void platform_redraw(const App *a) {
-  if (prune_images) {
-    prune_images(x11.d, a);
+static int scroll_text_ink(const App *app, AppPaint paint, AppClip clip, int *top,
+                           int *bottom, int far_edge, int *repair_seam, int upper) {
+  int ink = 0;
+  if (paint.kind == PaintText) {
+    const AppText *text = &app->text[paint.index];
+    if (text->clip_w > 0) {
+      clip = app_clip_intersect(
+          clip, (AppClip){text->clip_x, text->clip_y, text->clip_w, text->clip_h});
+    }
+    if (clip.w > 0 && clip.h > 0 && text->text) {
+      X11TextFont *font =
+          resolve_font(text->font, text->size, text->weight, text->italic);
+      char *masked = text->password ? text_input_mask(text->text) : NULL;
+      ink = x11_text_ink_y(font, masked ? masked : text->text, text->letter_spacing,
+                           text->y + font->ascent, top, bottom);
+      free(masked);
+    }
+  } else if (paint.kind == PaintButton) {
+    const AppButton *button = &app->button[paint.index];
+    if (button->label) {
+      X11TextFont *font =
+          resolve_font(button->font, button->size, button->weight, button->italic);
+      int baseline = button->y + (button->h + font->ascent - font->descent) / 2;
+      ink = x11_text_ink_y(font, button->label, button->letter_spacing, baseline, top,
+                           bottom);
+    }
   }
-  int changed = x11_frame_begin(&x11.frame, a);
-  if (!changed) {
-    x11_frame_present(&x11.frame, x11.d, x11.win, x11.gc, 0);
-    return;
+  if (!ink) {
+    return 0;
   }
+  /* Newly clipped glyphs at the opposite edge must also be repainted. */
+  if (*top < far_edge && *bottom > far_edge) {
+    if (upper && *top < *repair_seam) {
+      *repair_seam = *top;
+    } else if (!upper && *bottom > *repair_seam) {
+      *repair_seam = *bottom;
+    }
+  }
+  *top = *top > clip.y ? *top : clip.y;
+  *bottom = *bottom < clip.y + clip.h ? *bottom : clip.y + clip.h;
+  return *top < *bottom;
+}
+
+/* Cairo may choose different glyph rasterization when a clip cuts through an
+ * ink band. Move the seam to an uncovered row, so formerly clipped glyphs
+ * are redrawn whole instead of combining two different rasterizations. */
+int x11_scroll_text_strip(const App *app, AppClip port, int dy, AppClip *strip,
+                          AppClip *repair) {
+  const AppScrollPaint scroll = app->scrollport;
+  int upper = dy > 0;
+  int far_edge = upper ? port.y + port.h : port.y;
+  int seam = far_edge + (upper ? dy - port.h : port.h + dy);
+  int repair_seam = far_edge;
+
+  struct {
+    int top, bottom;
+  } bands[MAX_TEXT + MAX_BUTTON];
+
+  int count = 0;
+  for (int i = scroll.first; i < scroll.end; i++) {
+    int top, bottom;
+    if (scroll_text_ink(app, app->paint[i], port, &top, &bottom, far_edge, &repair_seam,
+                        upper)) {
+      bands[count].top = top;
+      bands[count++].bottom = bottom;
+    }
+  }
+  int previous, previous_repair;
+  do {
+    previous = seam;
+    previous_repair = repair_seam;
+    for (int i = 0; i < count; i++) {
+      if (bands[i].top < seam && bands[i].bottom > seam) {
+        seam = upper ? bands[i].bottom : bands[i].top;
+      }
+      if (bands[i].top < repair_seam && bands[i].bottom > repair_seam) {
+        repair_seam = upper ? bands[i].top : bands[i].bottom;
+      }
+    }
+  } while (seam != previous || repair_seam != previous_repair);
+
+  *strip = port;
+  *repair = port;
+  if (upper) {
+    if (seam >= repair_seam) {
+      return 0;
+    }
+    strip->h = seam - port.y;
+    repair->y = repair_seam;
+    repair->h = far_edge - repair_seam;
+  } else {
+    if (repair_seam >= seam) {
+      return 0;
+    }
+    strip->y = seam;
+    strip->h = port.y + port.h - seam;
+    repair->h = repair_seam - far_edge;
+  }
+  return 1;
+}
+
+static void paint_region(const App *a, const AppClip *damage) {
   cairo_surface_t *text_surface = cairo_xlib_surface_create(
       x11.d, x11.frame.pixels, DefaultVisual(x11.d, DefaultScreen(x11.d)), a->w, a->h);
   x11.text_painter = cairo_create(text_surface);
-  const AppClip *damage = &x11.frame.clip;
   XRectangle clip = {damage->x, damage->y, (unsigned short)damage->w,
                      (unsigned short)damage->h};
   XSetClipRectangles(x11.d, x11.gc, 0, 0, &clip, 1, Unsorted);
@@ -1094,6 +1245,32 @@ void platform_redraw(const App *a) {
   cairo_destroy(x11.text_painter);
   x11.text_painter = NULL;
   cairo_surface_destroy(text_surface);
+}
+
+void platform_redraw(const App *a) {
+  if (prune_images) {
+    prune_images(x11.d, a);
+  }
+  int changed = x11_frame_begin(&x11.frame, a);
+  if (!changed) {
+    x11_frame_present(&x11.frame, x11.d, x11.win, x11.gc, 0);
+    return;
+  }
+  if (x11.frame.scroll_dy) {
+    AppClip area = x11.frame.scroll_area;
+    int dy = x11.frame.scroll_dy;
+    int to = area.y + (dy > 0 ? x11.frame.clip.h : x11.frame.scroll_repair.h);
+    int overlap = area.h - x11.frame.clip.h - x11.frame.scroll_repair.h;
+    if (overlap > 0) {
+      XSetClipMask(x11.d, x11.gc, None);
+      XCopyArea(x11.d, x11.frame.pixels, x11.frame.pixels, x11.gc, area.x, to - dy,
+                (unsigned)area.w, (unsigned)overlap, area.x, to);
+    }
+  }
+  paint_region(a, &x11.frame.clip);
+  if (x11.frame.scroll_repair.h > 0) {
+    paint_region(a, &x11.frame.scroll_repair);
+  }
   x11_frame_present(&x11.frame, x11.d, x11.win, x11.gc, 1);
 }
 

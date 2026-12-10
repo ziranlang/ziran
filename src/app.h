@@ -152,6 +152,10 @@ typedef struct AppRect {
   AppAppearance appearance;
 } AppRect;
 
+typedef struct {
+  int first, end, dy;
+} AppScrollPaint;
+
 typedef struct App {
   char *title;
   int w, h;
@@ -171,6 +175,9 @@ typedef struct App {
   int fontstack_len[64];
   char fontstacks[64][8][64];
   AppEditor editor;
+  /* Nonzero only while presenting an identical scene translated vertically. */
+  int scroll_dy;
+  AppScrollPaint scrollport;
 } App;
 
 #endif

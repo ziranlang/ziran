@@ -113,8 +113,8 @@ static UiPaintState paint(const App *a, AppPaint p) {
     result.content = hash(result.content, &t->letter_spacing, sizeof t->letter_spacing);
     /* Text may move inside an unchanged clipping box. */
     if (t->clip_w > 0) {
-      values[8] = t->x;
-      values[9] = t->y;
+      values[8] = t->x - t->clip_x;
+      values[9] = t->y - t->clip_y;
       count = 10;
     }
   } else if (p.kind == PaintImage) {
@@ -153,7 +153,9 @@ static UiPaintState paint(const App *a, AppPaint p) {
   }
   result.content = hash(result.content, values, count * sizeof *values);
   if (p.clipped) {
-    result.content = hash(result.content, &p.clip, sizeof p.clip);
+    AppClip relative = {p.clip.x - result.box.x, p.clip.y - result.box.y, p.clip.w,
+                        p.clip.h};
+    result.content = hash(result.content, &relative, sizeof relative);
     result.box = app_clip_intersect(result.box, p.clip);
     result.edge = 0;
   }
@@ -372,6 +374,15 @@ int ui_damage_update(UiDamage *state, const App *a, AppClip *out) {
   out->w = right - out->x;
   out->h = bottom - out->y;
   return out->w > 0 && out->h > 0;
+}
+
+void ui_damage_scroll(UiDamage *state, int dy) {
+  for (int i = 0; i < state->count; i++) {
+    AppClip *box = &state->paints[i].box;
+    if (box->w > 0 && box->h > 0) {
+      box->y += dy;
+    }
+  }
 }
 
 int ui_paint_intersects(const UiDamage *state, int index, const AppClip *clip) {

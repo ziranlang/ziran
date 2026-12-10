@@ -1,4 +1,5 @@
 #include "internal.h"
+#include "../../accessibility.h"
 #include "../../ui/layout/internal.h"
 #include <stdlib.h>
 #include <string.h>
@@ -7,6 +8,37 @@ static unsigned long update_count;
 
 unsigned long zx_ui_update_count(void) {
   return update_count;
+}
+
+static void shift_scene(Bundle *bundle, int dy) {
+  for (int i = 0; i < bundle->scene.ntext; i++) {
+    AppText *item = &bundle->scene.text[i];
+    item->y += dy;
+    if (item->clip_w > 0) {
+      item->clip_y += dy;
+    }
+  }
+  for (int i = 0; i < bundle->scene.nrect; i++) {
+    bundle->scene.rect[i].y += dy;
+  }
+  for (int i = 0; i < bundle->scene.nimage; i++) {
+    bundle->scene.image[i].y += dy;
+  }
+  for (int i = 0; i < bundle->scene.nbutton; i++) {
+    bundle->scene.button[i].y += dy;
+  }
+  for (int i = 0; i < bundle->scene.npaint; i++) {
+    if (bundle->scene.paint[i].clipped) {
+      bundle->scene.paint[i].clip.y += dy;
+    }
+  }
+  for (int i = 0; i < bundle->nnode; i++) {
+    Node *n = &bundle->node[i];
+    n->y += dy;
+    if (n->clipped) {
+      n->clip.y += dy;
+    }
+  }
 }
 
 enum Refresh { LAYOUT, REBUILD, RESTYLE };
@@ -173,34 +205,7 @@ static void update_frame(double time, enum Refresh refresh) {
       zx_error("measured UI layout did not settle");
     }
   }
-  for (int i = 0; i < zx_ui.bundle->scene.ntext; i++) {
-    AppText *item = &zx_ui.bundle->scene.text[i];
-    item->y -= zx_ui.scroll_y;
-    if (item->clip_w > 0) {
-      item->clip_y -= zx_ui.scroll_y;
-    }
-  }
-  for (int i = 0; i < zx_ui.bundle->scene.nrect; i++) {
-    zx_ui.bundle->scene.rect[i].y -= zx_ui.scroll_y;
-  }
-  for (int i = 0; i < zx_ui.bundle->scene.nimage; i++) {
-    zx_ui.bundle->scene.image[i].y -= zx_ui.scroll_y;
-  }
-  for (int i = 0; i < zx_ui.bundle->scene.nbutton; i++) {
-    zx_ui.bundle->scene.button[i].y -= zx_ui.scroll_y;
-  }
-  for (int i = 0; i < zx_ui.bundle->scene.npaint; i++) {
-    if (zx_ui.bundle->scene.paint[i].clipped) {
-      zx_ui.bundle->scene.paint[i].clip.y -= zx_ui.scroll_y;
-    }
-  }
-  for (int i = 0; i < zx_ui.bundle->nnode; i++) {
-    Node *n = &zx_ui.bundle->node[i];
-    n->y -= zx_ui.scroll_y;
-    if (n->clipped) {
-      n->clip.y -= zx_ui.scroll_y;
-    }
-  }
+  shift_scene(zx_ui.bundle, -zx_ui.scroll_y);
   zx_ui_input_paint();
   select_paint(&zx_ui.dropdown, zx_ui.bundle);
   ui_dialog_focus_paint(&zx_ui.dialogs, zx_ui.bundle);
@@ -234,31 +239,108 @@ int zx_ui_scroll_by(ZxRuntime *r, int pixels) {
   return 1;
 }
 
-static void scroll_target(int hit, int x, int y, int px, int py) {
+static int can_retain_scroll(void) {
+  return !zx_ui.dialogs.count && !zx_ui.popovers.count && !zx_ui.dialogs.keyboard &&
+         !zx_ui.dropdown.open && !zx_ui.focused_input && !zx_ui.pointer.down &&
+         !zx_ui.pending_focus && !zx_ui.reveal_focus && !zx_ui_motion_pending();
+}
+
+static int present_retained_scroll(int dy, AppScrollPaint scrollport) {
+  Bundle *bundle = zx_ui.bundle;
+  App *scene = &bundle->scene;
+  if (ui_pointer_sync(&zx_ui.pointer, bundle, ui_dialog_focused(&zx_ui.dialogs, bundle),
+                      0) &&
+      zx_ui_tree_restyle(1) != ZX_RESTYLE_SAME) {
+    return 0;
+  }
+  a11y_layout_changed();
+  scene->cursor = ui_pointer_cursor(&zx_ui.pointer, bundle);
+  if (platform_apply(scene) < 0) {
+    zx_error("cannot apply UI scene");
+  }
+  scene->scroll_dy = dy;
+  scene->scrollport = scrollport;
+  platform_redraw(scene);
+  scene->scroll_dy = 0;
+  scene->scrollport = (AppScrollPaint){0};
+  return 1;
+}
+
+static int retain_document_scroll(int previous) {
+  if (!can_retain_scroll() || !ui_bounds_scroll(&zx_ui.measurements, zx_ui.scroll_y)) {
+    return 0;
+  }
+  int dy = previous - zx_ui.scroll_y;
+  shift_scene(zx_ui.bundle, dy);
+  return present_retained_scroll(dy, (AppScrollPaint){0});
+}
+
+static int retain_scrollport(void) {
+  if (!can_retain_scroll()) {
+    return 0;
+  }
+  UiBounds *measurements = &zx_ui.measurements;
+  for (size_t i = 0; i < measurements->count; i++) {
+    if (measurements->items[i].read) {
+      return 0;
+    }
+  }
+  AppScrollPaint scrollport = {0};
+  if (!ui_scroll_reposition(zx_ui.bundle, &zx_ui.scrolling, &scrollport)) {
+    return 0;
+  }
+  if (!present_retained_scroll(0, scrollport)) {
+    return 0;
+  }
+  ui_bounds_reposition(measurements, zx_ui.bundle);
+  return 1;
+}
+
+static void scroll_target(int hit, int x, int y, int px, int py, int handled) {
+  int previous = zx_ui.scroll_y, input_x = x, input_y = y;
   ui_scroll_wheel(zx_ui.bundle, hit, &x, &y);
   if (y && !ui_popover_scroll(&zx_ui.popovers, zx_ui.bundle, px, py, y) &&
       !ui_dialog_scroll(&zx_ui.dialogs, y)) {
     zx_ui_scroll_by(zx_ui.runtime, y);
   }
-  zx_ui_update();
+  int scrollport_moved = x != input_x || y != input_y;
+  int saved = 0;
+  if (!handled) {
+    if (scrollport_moved && zx_ui.scroll_y == previous) {
+      saved = retain_scrollport();
+    } else if (!scrollport_moved && zx_ui.scroll_y != previous) {
+      saved = retain_document_scroll(previous);
+    }
+  }
+  if (!saved) {
+    zx_ui_update();
+  }
 }
 
 void zx_ui_scroll_delta(int x, int y) {
-  if (select_scroll(&zx_ui.dropdown, y) || (y && zx_ui_wheel(y))) {
+  if (select_scroll(&zx_ui.dropdown, y)) {
     zx_ui_update();
     return;
   }
   int hit = zx_ui.pointer.valid
                 ? ui_pointer_hit(zx_ui.bundle, zx_ui.pointer.x, zx_ui.pointer.y)
                 : ui_dialog_focused(&zx_ui.dialogs, zx_ui.bundle);
-  scroll_target(hit, x, y, zx_ui.pointer.x, zx_ui.pointer.y);
+  int handled = y && zx_ui.pointer.valid ? zx_ui_wheel(y, hit) : 0;
+  if (handled > 0) {
+    zx_ui_update();
+    return;
+  }
+  if (handled && zx_ui.pointer.valid) {
+    hit = ui_pointer_hit(zx_ui.bundle, zx_ui.pointer.x, zx_ui.pointer.y);
+  }
+  scroll_target(hit, x, y, zx_ui.pointer.x, zx_ui.pointer.y, handled);
 }
 
 void zx_ui_scroll_focus(int pixels) {
   int hit = ui_dialog_focused(&zx_ui.dialogs, zx_ui.bundle);
   int x = hit >= 0 ? zx_ui.bundle->node[hit].x : 0,
       y = hit >= 0 ? zx_ui.bundle->node[hit].y : 0;
-  scroll_target(hit, 0, pixels, x, y);
+  scroll_target(hit, 0, pixels, x, y, 1);
 }
 
 void zx_ui_scroll(int pixels) {

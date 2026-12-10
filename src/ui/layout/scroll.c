@@ -42,6 +42,10 @@ void layout_scroll_contents(Bundle *b, int index, LayoutContents content) {
   for (int i = 0; i < n->nkids; i++) {
     child_extent(b, n->kids[i], &right, &bottom);
   }
+  /* The scrollport can move these commands in place if their clip comes
+   * entirely from its own viewport and the fixed ancestor clips. */
+  int retained =
+      content.from.paint < content.to.paint && s->overflow_y != OVERFLOW_VISIBLE;
   for (int i = content.from.paint; i < content.to.paint; i++) {
     AppPaint *p = &b->scene.paint[i];
     AppClip box = {0};
@@ -54,6 +58,7 @@ void layout_scroll_contents(Bundle *b, int index, LayoutContents content) {
                       platform_text_height(t->font, t->size, t->weight, t->italic)};
     }
     if (p->clipped) {
+      retained = 0;
       box = app_clip_intersect(box, p->clip);
     }
     extent(box, &right, &bottom);
@@ -68,13 +73,83 @@ void layout_scroll_contents(Bundle *b, int index, LayoutContents content) {
   scroll->max_y = s->overflow_y >= OVERFLOW_HIDDEN
                       ? clamp(bottom + pb - (n->y + n->h - border), INT_MAX)
                       : 0;
-  int dx = -clamp(scroll->x, scroll->max_x), dy = -clamp(scroll->y, scroll->max_y);
+  scroll->retained = retained;
+  if (retained) {
+    scroll->content = content;
+  }
+  scroll->layout_x = clamp(scroll->x, scroll->max_x);
+  scroll->layout_y = clamp(scroll->y, scroll->max_y);
+  int dx = -scroll->layout_x, dy = -scroll->layout_y;
   if (dx || dy) {
     layout_scene_shift(b, content.from, content.to, dx, dy);
     for (int i = 0; i < n->nkids; i++) {
       layout_shift_nodes(b, n->kids[i], dx, dy);
     }
   }
+}
+
+/* A nested clip must be intersected with the viewport again after a move.
+ * A scroll ancestor can also gain or lose extent as outer axes become visible. */
+static int nested_clip(const Bundle *b, const Node *n) {
+  for (int i = 0; i < n->nkids; i++) {
+    const Node *child = &b->node[n->kids[i]];
+    const Style *style = &b->style[child->style_id];
+    if (style->overflow_x != OVERFLOW_VISIBLE ||
+        style->overflow_y != OVERFLOW_VISIBLE || nested_clip(b, child)) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+static void reposition_nodes(Bundle *b, Node *n, int dx, int dy) {
+  for (int i = 0; i < n->nkids; i++) {
+    Node *child = &b->node[n->kids[i]];
+    child->x += dx;
+    child->y += dy;
+    reposition_nodes(b, child, dx, dy);
+  }
+}
+
+int ui_scroll_reposition(Bundle *b, UiScroll *state, AppScrollPaint *paint) {
+  ScrollBox *move = NULL;
+  for (ScrollBox *scroll = state->first; scroll; scroll = scroll->next) {
+    if (scroll->x != scroll->layout_x || scroll->y != scroll->layout_y) {
+      if (move || !scroll->retained) {
+        return 0;
+      }
+      move = scroll;
+    }
+  }
+  if (!move) {
+    return 0;
+  }
+  Node *n = &b->node[move->index];
+  for (int i = n->parent; i >= 0; i = b->node[i].parent) {
+    if (b->node[i].scroll) {
+      return 0;
+    }
+  }
+  if (nested_clip(b, n)) {
+    return 0;
+  }
+  LayoutContents content = move->content;
+  int dx = move->layout_x - move->x, dy = move->layout_y - move->y;
+  layout_scene_shift(b, content.from, content.to, dx, dy);
+  for (int i = content.from.paint; i < content.to.paint; i++) {
+    AppPaint *paint = &b->scene.paint[i];
+    if (paint->clipped) {
+      paint->clip.x -= dx;
+      paint->clip.y -= dy;
+    }
+  }
+  reposition_nodes(b, n, dx, dy);
+  if (!dx) {
+    *paint = (AppScrollPaint){content.from.paint, content.to.paint, dy};
+  }
+  move->layout_x = move->x;
+  move->layout_y = move->y;
+  return 1;
 }
 
 /* Reveal from the innermost scrollport outwards. Track the resulting target

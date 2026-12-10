@@ -236,6 +236,16 @@ def service_referenced_files(root, service_path):
                     )
         elif key == "web":
             add(value, "web")
+        elif key == "webNatives":
+            if (
+                "web" not in service
+                or not isinstance(value, list)
+                or any(
+                    not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9_-]+", name)
+                    for name in value
+                )
+            ):
+                raise PackageError("%s webNatives needs native module names and a web entry" % service_path)
         elif key == "ui":
             if not isinstance(value, bool):
                 raise PackageError("%s ui must be a boolean" % service_path)

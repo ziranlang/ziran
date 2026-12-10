@@ -176,6 +176,12 @@ provider, and naming it in both places is an error. Provider sources can
 include headers from the installed packages by owner and name, such as
 `"ziran/host/services.h"`.
 
+A JavaScript `web` provider can list native module names in `webNatives`.
+The browser build resolves them through the project's native package providers
+and links their WebAssembly code. While handling a request, the provider can
+look up a registered function with `host.native(name)`, using the `host`
+argument passed to its `prepare` function.
+
 ## Build entries
 
 `[entries]` names the programs a project builds. Each key is an output name,

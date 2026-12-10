@@ -86,11 +86,13 @@ export function buildWeb(program, output, directories, natives: NativeBuild) {
           s.c ? "" : `import {prepare as prepare${i}} from './${s.artifact}';\n`
         )
         .join("") +
+      // Providers can resolve registered natives when handling requests, after setup.
+      `const serviceHost={native(name){if(!runtime.native)throw Error('native module runtime is unavailable');return runtime.native(name);}};\n` +
       `const services=new Map([${selected
         .map((s, i) => {
           const prepare = s.c
             ? `await prepareCService(new URL('./${s.artifact}',import.meta.url))`
-            : `prepare${i}()`;
+            : `prepare${i}(serviceHost)`;
           return `[${JSON.stringify(s.name)},${prepare}]`;
         })
         .join(",")}]);\n` +

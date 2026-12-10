@@ -34,9 +34,14 @@ int x11_frame_begin(X11Frame *frame, const App *app) {
   return ui_damage_update(&frame->damage, app, &frame->clip);
 }
 
-void x11_frame_present(const X11Frame *frame, Display *display, Window window, GC gc,
+void x11_frame_present(X11Frame *frame, Display *display, Window window, GC gc,
                        int changed) {
-  AppClip clip = changed ? frame->clip : (AppClip){0, 0, frame->width, frame->height};
+  if (!changed && !frame->exposed) {
+    return;
+  }
+  AppClip clip =
+      frame->exposed ? (AppClip){0, 0, frame->width, frame->height} : frame->clip;
+  frame->exposed = 0;
   XSetClipMask(display, gc, None);
   XCopyArea(display, frame->pixels, window, gc, clip.x, clip.y, (unsigned)clip.w,
             (unsigned)clip.h, clip.x, clip.y);

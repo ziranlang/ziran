@@ -10,7 +10,8 @@ typedef struct {
 } UiPaintState;
 
 typedef struct {
-  int valid, width, height, count, editor;
+  int valid, width, height, count;
+  AppClip editor;
   unsigned long background;
   uint64_t fonts;
   UiPaintState paints[MAX_PAINT];

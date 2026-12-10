@@ -1072,6 +1072,7 @@ int platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym, char *t
         continue;
       }
       if (e.type == Expose) {
+        x11.frame.exposed = 1;
         if (e.xexpose.count == 0) {
           ev |= PlatformExpose;
         }

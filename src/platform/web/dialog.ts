@@ -6,7 +6,7 @@ export function dialogHost() {
   let scrollPosition: { x: number; y: number } | undefined;
   const style = document.createElement("style");
   style.textContent =
-    ":where(dialog)::backdrop{background:rgb(0 0 0 / 32%)} :where(dialog:modal){position:fixed;inset:0;margin:auto;max-width:calc(100vw - 32px);max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box}";
+    ":where(dialog){background:var(--mui-surface-raised,#ffffff)} :where(dialog)::backdrop{background:transparent} :where(dialog:modal){position:fixed;inset:0;margin:auto;max-width:calc(100vw - 32px);max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box}";
   document.head.append(style);
   document.addEventListener(
     "keydown",

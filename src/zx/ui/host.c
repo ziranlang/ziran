@@ -151,6 +151,7 @@ static int ui_wake(ZxRuntime *r, int descriptor, int on) {
 
 void zx_ui_open(ZxRuntime *r) {
   css_reset();
+  css_add_text(":where(dialog){background:var(--mui-surface-raised,#ffffff)}");
   zx_ui.stylesheet_count = 0;
   zx_ui.runtime = r;
   zx_ui.bundle = calloc(1, sizeof *zx_ui.bundle);

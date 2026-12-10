@@ -86,7 +86,15 @@ backdrop no longer repaints the whole window. With it, 100 habits reused is
 66.9 → 47.3 ms (1.34× faster than the original) and fresh 64.5 → 45.7 ms
 (1.62× faster than the original). Next:
 
-- a keyed row cache that reuses unchanged rows' nodes, styles and layout (10× lane).
+- a keyed row cache that reuses unchanged rows' nodes, styles and layout (10× lane);
+- with long history: Habits' tap handler (18.9 ms), the tree (19.6 ms) and the
+  1 MB save (31.9 ms) on Alpha.
+
+Option, not started: an append-only day journal would replace the 1 MB rewrite
+with one bounded frame and a single file fsync per tap, keeping the JSON snapshot
+readable for legacy. Legacy and journal writers can't share one live file
+without a snapshot handoff. Legacy Habits is durable-first (`546abd2`), so
+showing done before the save waits for the owner's decision.
 
 Landed since: one serialization per save in Habits (`df4d590`, 150 → 133 ms with
 history), framed storage (`ziran/storage` `630e211`, 155 → 135 ms with history),

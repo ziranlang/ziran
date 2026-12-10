@@ -10,6 +10,9 @@ typedef struct {
   const uint16_t *text;
   size_t at, length;
   const char *error;
+  ZxValue keys[64];
+  ZxValue pending_keys[64], pending_values[64];
+  size_t pending_count;
 } Parser;
 
 static void *memory(size_t n) {
@@ -42,17 +45,55 @@ static ZxValue fail(Parser *p, const char *message) {
   return zx_void();
 }
 
-static ZxValue string(Parser *p) {
+static ZxValue unescaped_string(Parser *p, size_t start, size_t length, int key) {
+  const uint16_t *text = p->text + start;
+  if (!key || length > 32) {
+    return zx_string(p->runtime, text, length);
+  }
+  unsigned hash = 2166136261u;
+  for (size_t i = 0; i < length; i++) {
+    hash = (hash ^ text[i]) * 16777619u;
+  }
+  ZxValue *slot = &p->keys[hash % (sizeof p->keys / sizeof p->keys[0])];
+  if (slot->type == ZX_STRING && slot->heap->length == length &&
+      !memcmp(slot->heap->text, text, length * sizeof *text)) {
+    return *slot;
+  }
+  return *slot = zx_string(p->runtime, text, length);
+}
+
+static ZxValue string(Parser *p, int key) {
   if (!take(p, '"')) {
     return fail(p, "expected string");
   }
-  uint16_t *text = memory((p->length - p->at + 1) * sizeof *text);
-  size_t n = 0;
+  size_t start = p->at;
+  while (p->at < p->length) {
+    unsigned c = p->text[p->at];
+    if (c == '"') {
+      size_t length = p->at++ - start;
+      return unescaped_string(p, start, length, key);
+    }
+    if (c == '\\' || c < 32) {
+      break;
+    }
+    p->at++;
+  }
+  size_t n = p->at - start;
+  uint16_t local[128];
+  uint16_t *text = local;
+  size_t capacity = sizeof local / sizeof local[0];
+  if (n >= capacity) {
+    capacity = n + 1;
+    text = memory(capacity * sizeof *text);
+  }
+  memcpy(text, p->text + start, n * sizeof *text);
   while (p->at < p->length) {
     unsigned c = p->text[p->at++];
     if (c == '"') {
       ZxValue result = zx_string(p->runtime, text, n);
-      free(text);
+      if (text != local) {
+        free(text);
+      }
       return result;
     }
     if (c < 32) {
@@ -102,9 +143,20 @@ static ZxValue string(Parser *p) {
         break;
       }
     }
+    if (n == capacity) {
+      capacity *= 2;
+      uint16_t *grown = memory(capacity * sizeof *grown);
+      memcpy(grown, text, n * sizeof *grown);
+      if (text != local) {
+        free(text);
+      }
+      text = grown;
+    }
     text[n++] = (uint16_t)c;
   }
-  free(text);
+  if (text != local) {
+    free(text);
+  }
   return fail(p, "unterminated string");
 }
 
@@ -114,7 +166,8 @@ static int digit(Parser *p) {
 
 static ZxValue number(Parser *p) {
   size_t start = p->at;
-  take(p, '-');
+  int negative = take(p, '-');
+  size_t integer_start = p->at;
   if (!take(p, '0')) {
     if (!digit(p)) {
       return fail(p, "expected number");
@@ -123,6 +176,7 @@ static ZxValue number(Parser *p) {
       p->at++;
     }
   }
+  size_t integer_end = p->at;
   if (take(p, '.')) {
     if (!digit(p)) {
       return fail(p, "expected fractional digit");
@@ -142,14 +196,25 @@ static ZxValue number(Parser *p) {
       p->at++;
     }
   }
+  if (p->at == integer_end && integer_end - integer_start <= 15) {
+    uint64_t magnitude = 0;
+    for (size_t i = integer_start; i < integer_end; i++) {
+      magnitude = magnitude * 10 + p->text[i] - '0';
+    }
+    double result = (double)magnitude;
+    return zx_number(negative ? -result : result);
+  }
   size_t n = p->at - start;
-  char *ascii = memory(n + 1);
+  char local[128];
+  char *ascii = n < sizeof local ? local : memory(n + 1);
   for (size_t i = 0; i < n; i++) {
     ascii[i] = (char)p->text[start + i];
   }
   ascii[n] = 0;
   double value = ascii_strtod(ascii, NULL);
-  free(ascii);
+  if (ascii != local) {
+    free(ascii);
+  }
   return zx_number(value);
 }
 
@@ -167,6 +232,69 @@ static int literal(Parser *p, const char *word) {
   return 1;
 }
 
+static ZxValue value(Parser *p, unsigned depth);
+
+static ZxValue object_value(Parser *p, unsigned depth) {
+  size_t start = p->pending_count;
+  ZxValue object = zx_void();
+  skip(p);
+  if (take(p, '}')) {
+    return zx_object(p->runtime, NULL, NULL, 0);
+  }
+  for (;;) {
+    ZxValue key = string(p, 1);
+    skip(p);
+    if (!take(p, ':')) {
+      return fail(p, "expected colon");
+    }
+    if (p->error) {
+      return zx_void();
+    }
+    ZxValue item = value(p, depth + 1);
+    if (p->error) {
+      return zx_void();
+    }
+    if (object.type == ZX_VOID) {
+      size_t at = start;
+      for (; at < p->pending_count; at++) {
+        ZxHeap *prior = p->pending_keys[at].heap;
+        if (prior == key.heap || (prior->length == key.heap->length &&
+                                  !memcmp(prior->text, key.heap->text,
+                                          prior->length * sizeof *prior->text))) {
+          break;
+        }
+      }
+      if (at < p->pending_count) {
+        p->pending_values[at] = item;
+      } else if (at < sizeof p->pending_keys / sizeof p->pending_keys[0]) {
+        p->pending_keys[at] = key;
+        p->pending_values[at] = item;
+        p->pending_count++;
+      } else {
+        object = zx_object(p->runtime, p->pending_keys + start,
+                           p->pending_values + start, p->pending_count - start);
+        p->pending_count = start;
+        zx_set(p->runtime, object, key, item);
+      }
+    } else {
+      zx_set(p->runtime, object, key, item);
+    }
+    skip(p);
+    if (take(p, '}')) {
+      if (object.type == ZX_VOID) {
+        object = zx_object(p->runtime, p->pending_keys + start,
+                           p->pending_values + start, p->pending_count - start);
+        p->pending_count = start;
+      }
+      return object;
+    }
+    if (!take(p, ',')) {
+      return fail(p, "expected comma or closing delimiter");
+    }
+    skip(p);
+  }
+}
+
 static ZxValue value(Parser *p, unsigned depth) {
   skip(p);
   if (p->at == p->length) {
@@ -177,7 +305,7 @@ static ZxValue value(Parser *p, unsigned depth) {
   }
   unsigned c = p->text[p->at];
   if (c == '"') {
-    return string(p);
+    return string(p, 0);
   }
   if (c == '-' || (c >= '0' && c <= '9')) {
     return number(p);
@@ -191,36 +319,26 @@ static ZxValue value(Parser *p, unsigned depth) {
   if (literal(p, "null")) {
     return zx_null();
   }
-  int object = c == '{';
-  if (!object && c != '[') {
+  if (take(p, '{')) {
+    return object_value(p, depth);
+  }
+  if (!take(p, '[')) {
     return fail(p, "unexpected token");
   }
-  p->at++;
-  ZxValue result =
-      object ? zx_object(p->runtime, NULL, NULL, 0) : zx_array(p->runtime, NULL, 0);
+  ZxValue result = zx_array(p->runtime, NULL, 0);
   skip(p);
-  if (take(p, object ? '}' : ']')) {
+  if (take(p, ']')) {
     return result;
   }
   for (;;) {
     ZxValue key = zx_number((double)result.heap->length);
-    if (object) {
-      key = string(p);
-      skip(p);
-      if (!take(p, ':')) {
-        return fail(p, "expected colon");
-      }
-    }
-    if (p->error) {
-      return zx_void();
-    }
     ZxValue item = value(p, depth + 1);
     if (p->error) {
       return zx_void();
     }
     zx_set(p->runtime, result, key, item);
     skip(p);
-    if (take(p, object ? '}' : ']')) {
+    if (take(p, ']')) {
       return result;
     }
     if (!take(p, ',')) {
@@ -234,7 +352,7 @@ ZxValue zx_json_parse(ZxRuntime *r, ZxValue input, int safe) {
   if (input.type != ZX_STRING) {
     zx_error("JSON parsing requires a string");
   }
-  Parser p = {r, input.heap->text, 0, input.heap->length, NULL};
+  Parser p = {.runtime = r, .text = input.heap->text, .length = input.heap->length};
   ZxValue result = value(&p, 0);
   skip(&p);
   if (!p.error && p.at != p.length) {
@@ -262,11 +380,15 @@ typedef struct {
   ZxHeap *ancestors[513];
 } Writer;
 
-static void put(Writer *w, unsigned c) {
-  if (w->length == w->capacity) {
+static void reserve(Writer *w, size_t extra) {
+  if (extra > SIZE_MAX / sizeof *w->text - w->length) {
+    zx_error("JSON size overflow");
+  }
+  size_t needed = w->length + extra;
+  if (needed > w->capacity) {
     size_t capacity = w->capacity ? w->capacity * 2 : 256;
-    if (capacity < w->capacity || capacity > SIZE_MAX / sizeof *w->text) {
-      zx_error("JSON size overflow");
+    if (capacity < needed || capacity > SIZE_MAX / sizeof *w->text) {
+      capacity = needed;
     }
     uint16_t *grown = realloc(w->text, capacity * sizeof *w->text);
     if (!grown) {
@@ -275,7 +397,21 @@ static void put(Writer *w, unsigned c) {
     w->text = grown;
     w->capacity = capacity;
   }
+}
+
+static void put(Writer *w, unsigned c) {
+  if (w->length == w->capacity) {
+    reserve(w, 1);
+  }
   w->text[w->length++] = (uint16_t)c;
+}
+
+static void write_units(Writer *w, const uint16_t *text, size_t length) {
+  if (length) {
+    reserve(w, length);
+    memcpy(w->text + w->length, text, length * sizeof *text);
+    w->length += length;
+  }
 }
 
 static void ascii(Writer *w, const char *text) {
@@ -286,36 +422,53 @@ static void ascii(Writer *w, const char *text) {
 
 static void quoted(Writer *w, ZxValue value) {
   static const char hex[] = "0123456789abcdef";
+  const uint16_t *text = value.heap->text;
+  size_t length = value.heap->length;
+  size_t start = 0;
   put(w, '"');
-  for (size_t i = 0; i < value.heap->length; i++) {
-    unsigned c = value.heap->text[i];
-    if (c == '"' || c == '\\') {
+  for (size_t i = 0; i < length; i++) {
+    unsigned c = text[i];
+    if (c >= 32 && c != '"' && c != '\\') {
+      if (c < 0xd800 || c > 0xdfff) {
+        continue;
+      }
+      if (c <= 0xdbff && i + 1 < length && text[i + 1] >= 0xdc00 &&
+          text[i + 1] <= 0xdfff) {
+        i++;
+        continue;
+      }
+    }
+    write_units(w, text + start, i - start);
+    start = i + 1;
+    switch (c) {
+    case '"':
+    case '\\':
       put(w, '\\');
       put(w, c);
-    } else if (c == '\b') {
+      break;
+    case '\b':
       ascii(w, "\\b");
-    } else if (c == '\f') {
+      break;
+    case '\f':
       ascii(w, "\\f");
-    } else if (c == '\n') {
+      break;
+    case '\n':
       ascii(w, "\\n");
-    } else if (c == '\r') {
+      break;
+    case '\r':
       ascii(w, "\\r");
-    } else if (c == '\t') {
+      break;
+    case '\t':
       ascii(w, "\\t");
-    } else if (c < 32 || (c >= 0xd800 && c <= 0xdfff &&
-                          !(c <= 0xdbff && i + 1 < value.heap->length &&
-                            value.heap->text[i + 1] >= 0xdc00 &&
-                            value.heap->text[i + 1] <= 0xdfff) &&
-                          !(c >= 0xdc00 && i && value.heap->text[i - 1] >= 0xd800 &&
-                            value.heap->text[i - 1] <= 0xdbff))) {
+      break;
+    default:
       ascii(w, "\\u");
       for (int shift = 12; shift >= 0; shift -= 4) {
         put(w, hex[(c >> shift) & 15]);
       }
-    } else {
-      put(w, c);
     }
   }
+  write_units(w, text + start, length - start);
   put(w, '"');
 }
 
@@ -350,9 +503,16 @@ static int order(const void *left, const void *right) {
 
 static Property *properties(ZxValue value) {
   size_t n = value.heap->length;
+  size_t first = 0;
+  while (first < n && numeric_key(value.heap->keys[first]) == UINT32_MAX) {
+    first++;
+  }
+  if (first == n) {
+    return NULL;
+  }
   Property *p = memory(n * sizeof *p);
   for (size_t i = 0; i < n; i++) {
-    p[i] = (Property){i, numeric_key(value.heap->keys[i])};
+    p[i] = (Property){i, i < first ? UINT32_MAX : numeric_key(value.heap->keys[i])};
   }
   qsort(p, n, sizeof *p, order);
   return p;
@@ -365,7 +525,7 @@ ZxValue zx_object_keys(ZxRuntime *r, ZxValue value) {
   Property *p = properties(value);
   ZxValue result = zx_array(r, NULL, 0);
   for (size_t i = 0; i < value.heap->length; i++) {
-    zx_set(r, result, zx_number((double)i), value.heap->keys[p[i].index]);
+    zx_set(r, result, zx_number((double)i), value.heap->keys[p ? p[i].index : i]);
   }
   free(p);
   return result;
@@ -397,7 +557,7 @@ static void write_value(ZxRuntime *r, Writer *w, ZxValue value, unsigned depth) 
     Property *p = object ? properties(value) : NULL;
     put(w, object ? '{' : '[');
     for (size_t i = 0; i < value.heap->length; i++) {
-      size_t index = object ? p[i].index : i;
+      size_t index = p ? p[i].index : i;
       ZxValue item = value.heap->items[index];
       if (object && (item.type == ZX_VOID || item.type == ZX_FUNCTION)) {
         continue;

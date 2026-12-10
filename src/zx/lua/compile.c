@@ -5,6 +5,7 @@
    interpreter runs. Syntax errors return nil plus Lua's "name:line: message
    near 'token'" text instead of stopping the program. */
 #include "../../compiler/lua/lua.h"
+#include "../../compiler/packages.h"
 
 #include <setjmp.h>
 #include <stdarg.h>
@@ -12,6 +13,20 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+/* Runtime chunks use the running module system, not build-time packages. */
+char *package_resolve(Frontend *frontend, const char *import, PackageImport kind) {
+  (void)frontend;
+  (void)import;
+  (void)kind;
+  return NULL;
+}
+
+char *package_find_root(Arena *arena, const char *directory) {
+  (void)arena;
+  (void)directory;
+  return NULL;
+}
 
 /* One compile runs at a time; the frontend reports failures by longjmp. */
 static struct {

@@ -36,8 +36,8 @@ static ZxValue lua_remove(ZxRuntime *r, ZxValue self, const ZxValue *args, size_
   ZxValue table = lua_check_table(args, n, 0, "remove");
   long long length = (long long)zx_table_length(table);
   long long position = lua_optional_integer(args, n, 1, length, "remove");
-  if (length == 0) {
-    return zx_void();
+  if (position < 1 || position > length) {
+    return zx_lua_pack(r, NULL, 0);
   }
   ZxValue removed = item(table, position);
   for (long long i = position; i < length; i++) {

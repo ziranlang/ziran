@@ -280,3 +280,7 @@
 	path = apps/harmony/cockpit
 	url = https://git.waozi.xyz/harmony/cockpit.git
 	branch = master
+[submodule "apps/waozi/practice"]
+	path = apps/waozi/practice
+	url = https://git.waozi.xyz/waozi-apps/practice.git
+	branch = master

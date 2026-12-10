@@ -17,7 +17,7 @@ SECURITY_MODULES = (
     "tasks",
 )
 SOURCE_EXTENSIONS = {".c", ".h", ".java", ".js", ".mjs", ".py", ".sh", ".ts", ".tsx"}
-SOURCE_MANIFESTS = {"service.json", "zx-package.json"}
+SOURCE_MANIFESTS = {"native.json", "service.json", "zx-package.json"}
 COMMIT = re.compile(r"[0-9a-f]{40}")
 DIGEST = re.compile(r"[0-9a-f]{64}")
 

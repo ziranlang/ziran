@@ -107,6 +107,11 @@ The package commands need `curl` and `tar`. For private packages, set
 `ZIRAN_GITEA_TOKEN` or put a read token in
 `${XDG_CONFIG_HOME:-$HOME/.config}/ziran/package-token`.
 
+Import core UI bindings and host calls such as `focus`, `KeyEvent`, `service`
+and `native` from `ziran`. The `ziran/ui` and `ziran/host` names identify
+published packages. Use an explicit entry such as `ziran/ui/popover` if a
+package has no default entry.
+
 Import a published entry as `ziran/mui/checkbox`. A package name by itself
 selects its `index` entry, an entry named after the package slug, or its only
 entry. A published resource keeps its path and extension, for example

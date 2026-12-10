@@ -268,3 +268,11 @@
 	path = apps/harmony/kanban
 	url = https://git.waozi.xyz/harmony/kanban.git
 	branch = master
+[submodule "modules/image-folders"]
+	path = modules/image-folders
+	url = https://git.waozi.xyz/ziran/image-folders.git
+	branch = master
+[submodule "modules/qr"]
+	path = modules/qr
+	url = https://git.waozi.xyz/ziran/qr.git
+	branch = master

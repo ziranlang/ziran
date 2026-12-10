@@ -34,6 +34,7 @@ export function buildWeb(program, output, directories, natives: NativeBuild) {
     ["src/platform/web/dialog.ts", "dialog.js"],
     ["src/platform/web/popover.ts", "popover.js"],
     ["src/platform/web/frames.ts", "frames.js"],
+    ["src/platform/web/three.ts", "three.js"],
     ...(hasNatives ? [["src/platform/web/native.ts", "native.js"]] : []),
     ...(hasC ? [["src/platform/web/c-service.ts", "c-service.js"]] : [])
   ]) {
@@ -43,7 +44,8 @@ export function buildWeb(program, output, directories, natives: NativeBuild) {
       .replace('"./images.ts"', '"./images.js"')
       .replace('"./dialog.ts"', '"./dialog.js"')
       .replace('"./popover.ts"', '"./popover.js"')
-      .replace('"./frames.ts"', '"./frames.js"');
+      .replace('"./frames.ts"', '"./frames.js"')
+      .replace('"./three.ts"', '"./three.js"');
     const js = ts.transpileModule(text, {
       compilerOptions: {
         target: ts.ScriptTarget.ES2022,

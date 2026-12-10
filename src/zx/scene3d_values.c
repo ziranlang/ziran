@@ -1,0 +1,170 @@
+/* Shared ZX value adapter for the C scene parser, independent of the UI host.
+ */
+#include "scene3d_values.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+static ZxValue evaluate(ZxScene3dValues *values, ZxValue value) {
+  return values->evaluate(values->host, value);
+}
+
+static ZxValue get(ZxScene3dValues *values, ZxValue value, const char *key) {
+  return zx_get(values->runtime, value, zx_utf8(values->runtime, key));
+}
+
+static char *text_value(ZxScene3dValues *values, ZxValue value) {
+  return zx_to_utf8(values->runtime, evaluate(values, value));
+}
+
+static int scene3d_generic_property(const char *key) {
+  static const char *const generic[] = {"children", "key",    "id",    "className",
+                                        "style",    "when",   "title", "role",
+                                        "tabIndex", "hidden", NULL};
+  for (size_t i = 0; generic[i]; i++) {
+    if (!strcmp(key, generic[i])) {
+      return 1;
+    }
+  }
+  return !strncmp(key, "on", 2) || !strncmp(key, "aria-", 5);
+}
+
+static double *scene3d_number_array(ZxScene3dValues *values, ZxValue array,
+                                    const char *key, size_t *count) {
+  *count = array.heap->length;
+  double *numbers = malloc((*count ? *count : 1) * sizeof *numbers);
+  if (!numbers) {
+    zx_error("cannot allocate 3D property %s", key);
+  }
+  for (size_t i = 0; i < *count; i++) {
+    ZxValue item = evaluate(values, array.heap->items[i]);
+    if (item.type != ZX_NUMBER) {
+      free(numbers);
+      return NULL;
+    }
+    numbers[i] = item.number;
+  }
+  return numbers;
+}
+
+static void scene3d_arguments(ZxScene3dValues *values, Scene3dNode *scene,
+                              ZxValue args) {
+  if (args.type != ZX_ARRAY) {
+    zx_error("three element args must be an array");
+  }
+  for (size_t i = 0; i < args.heap->length; i++) {
+    ZxValue item = evaluate(values, args.heap->items[i]);
+    if (item.type == ZX_NUMBER || item.type == ZX_BOOLEAN) {
+      scene3d_argument_number(scene, i, item.number);
+    } else if (item.type == ZX_STRING) {
+      char *text = text_value(values, item);
+      scene3d_argument_text(scene, i, text);
+      free(text);
+    } else if (item.type == ZX_ARRAY) {
+      size_t count;
+      double *numbers = scene3d_number_array(values, item, "args", &count);
+      if (!numbers) {
+        zx_error("three element args arrays must contain numbers");
+      }
+      scene3d_argument_numbers(scene, i, numbers, count);
+      free(numbers);
+    } else {
+      zx_error("three element args must be numbers, strings or number arrays");
+    }
+  }
+}
+
+static void scene3d_uniforms(ZxScene3dValues *values, Scene3dNode *scene,
+                             ZxValue uniforms) {
+  if (uniforms.type != ZX_OBJECT) {
+    zx_error("uniforms must be an object of { value } entries");
+  }
+  for (size_t i = 0; i < uniforms.heap->length; i++) {
+    char *name = text_value(values, uniforms.heap->keys[i]);
+    ZxValue entry = evaluate(values, uniforms.heap->items[i]);
+    ZxValue value = entry.type == ZX_OBJECT
+                        ? evaluate(values, get(values, entry, "value"))
+                        : zx_void();
+    AppImage image;
+    if (value.type == ZX_NUMBER || value.type == ZX_BOOLEAN) {
+      scene3d_uniform_number(scene, name, value.number);
+    } else if (value.type == ZX_STRING) {
+      char *color = text_value(values, value);
+      scene3d_uniform_color(scene, name, color);
+      free(color);
+    } else if (value.type == ZX_ARRAY) {
+      size_t count;
+      double *numbers = scene3d_number_array(values, value, name, &count);
+      if (!numbers) {
+        zx_error("uniform %s arrays must contain numbers", name);
+      }
+      scene3d_uniform_vector(scene, name, numbers, count);
+      free(numbers);
+    } else if (value.type == ZX_OBJECT && values->image(values->host, value, &image)) {
+      scene3d_uniform_image(scene, name, image);
+    } else {
+      zx_error("uniform %s needs { value: number, numbers, color or image }", name);
+    }
+    free(name);
+  }
+}
+
+static void scene3d_property(ZxScene3dValues *values, Scene3dNode *scene,
+                             const char *key, ZxValue value) {
+  AppImage image;
+  if (value.type == ZX_VOID || value.type == ZX_NULL) {
+    return;
+  }
+  if (value.type == ZX_NUMBER || value.type == ZX_BOOLEAN) {
+    scene3d_number(scene, key, value.number);
+  } else if (value.type == ZX_STRING) {
+    char *text = text_value(values, value);
+    scene3d_text(scene, key, text);
+    free(text);
+  } else if (value.type == ZX_ARRAY && !strcmp(key, "args")) {
+    scene3d_arguments(values, scene, value);
+  } else if (value.type == ZX_ARRAY) {
+    size_t count;
+    double *numbers = scene3d_number_array(values, value, key, &count);
+    if (!numbers) {
+      zx_error("3D property %s must contain numbers", key);
+    }
+    scene3d_numbers(scene, key, numbers, count);
+    free(numbers);
+  } else if (value.type == ZX_OBJECT && !strcmp(key, "uniforms")) {
+    scene3d_uniforms(values, scene, value);
+  } else if (value.type == ZX_OBJECT && values->image(values->host, value, &image)) {
+    scene3d_image(scene, key, image);
+  } else if (value.type == ZX_OBJECT) {
+    for (size_t i = 0; i < value.heap->length; i++) {
+      char *field = text_value(values, value.heap->keys[i]);
+      size_t length = strlen(key) + strlen(field) + 2;
+      char *pierced = malloc(length);
+      if (!pierced) {
+        zx_error("cannot allocate 3D property %s", key);
+      }
+      snprintf(pierced, length, "%s-%s", key, field);
+      scene3d_property(values, scene, pierced, evaluate(values, value.heap->items[i]));
+      free(pierced);
+      free(field);
+    }
+  } else {
+    zx_error("unsupported value for 3D property %s", key);
+  }
+}
+
+Scene3dNode *zx_scene3d_properties(ZxScene3dValues *values, const char *name,
+                                   ZxValue props) {
+  Scene3dNode *scene = scene3d_create(name);
+  if (!scene) {
+    return NULL;
+  }
+  for (size_t i = 0; i < props.heap->length; i++) {
+    char *key = text_value(values, props.heap->keys[i]);
+    if (!scene3d_generic_property(key)) {
+      scene3d_property(values, scene, key, evaluate(values, props.heap->items[i]));
+    }
+    free(key);
+  }
+  return scene;
+}

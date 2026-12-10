@@ -85,18 +85,28 @@ int css_cache_get(const CssNode *node, Style *style) {
   unsigned observed = css_ancestor_states();
   for (const CssNode *p = node; p; p = p->parent) {
     unsigned state = p == node ? p->state : p->state & observed;
-    if (!append(&state, sizeof state) || !text(p->tag) || !text(p->id) ||
-        !text(p->classes) || !text(p->inline_style) || !text(p->pseudo_element) ||
-        !append(&p->attribute_count, sizeof p->attribute_count)) {
+    const char *id = css_selector_observes_id(p->id) ? p->id : NULL;
+    if (!append(&state, sizeof state) || !text(p->tag) || !text(id) ||
+        !text(p->classes) || !text(p->inline_style) || !text(p->pseudo_element)) {
+      key_length = 0;
+      return 0;
+    }
+    size_t attribute_count = 0, count_position = key_length;
+    if (!append(&attribute_count, sizeof attribute_count)) {
       key_length = 0;
       return 0;
     }
     for (size_t i = 0; i < p->attribute_count; i++) {
-      if (!text(p->attributes[i].name) || !text(p->attributes[i].value)) {
-        key_length = 0;
-        return 0;
+      const CssAttribute *a = &p->attributes[i];
+      if (css_selector_observes_attribute(a->name)) {
+        if (!text(a->name) || !text(a->value)) {
+          key_length = 0;
+          return 0;
+        }
+        attribute_count++;
       }
     }
+    memcpy(key + count_position, &attribute_count, sizeof attribute_count);
   }
   key_hash = UINT64_C(14695981039346656037);
   for (size_t i = 0; i < key_length; i++) {

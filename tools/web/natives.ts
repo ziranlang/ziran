@@ -10,6 +10,7 @@ export interface NativeBuild {
   ports: string[];
   features?: string[];
   libraries?: string[];
+  files?: { source: string; path: string }[];
 }
 
 const deriveWorker = "native-derive-worker.js";
@@ -44,6 +45,23 @@ export function buildNatives(root: string, output: string, natives: NativeBuild)
           }
         ).trim()
       : undefined;
+    const files = new Map<string, string>();
+    for (const file of natives.files ?? []) {
+      if (
+        !file.path.startsWith("/ziran/") ||
+        file.path.includes("\\") ||
+        path.posix.normalize(file.path) !== file.path ||
+        file.path.endsWith("/") ||
+        !fs.statSync(file.source).isFile()
+      ) {
+        throw Error("invalid native provider file");
+      }
+      const previous = files.get(file.path);
+      if (previous && previous !== file.source) {
+        throw Error(`native provider file collision: ${file.path}`);
+      }
+      files.set(file.path, file.source);
+    }
     const register = path.join(scratch, "register.c");
     const declare = natives.initializers.map((name) => {
       if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) {
@@ -54,6 +72,7 @@ export function buildNatives(root: string, output: string, natives: NativeBuild)
     fs.writeFileSync(
       register,
       '#include "zx/runtime.h"\n' +
+        'const char zx_app_root[] = "/app";\n' +
         declare.join("") +
         "void zx_web_register(ZxRuntime *r) {\n" +
         natives.initializers.map((name) => `  ${name}(r, NULL);\n`).join("") +
@@ -105,6 +124,10 @@ export function buildNatives(root: string, output: string, natives: NativeBuild)
           file
         ]),
         ...ports,
+        ...[...files].flatMap(([target, source]) => [
+          "--embed-file",
+          `${source.replaceAll("@", "@@")}@${target.replaceAll("@", "@@")}`
+        ]),
         ...(openssl
           ? [
               "-isystem",

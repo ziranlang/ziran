@@ -432,6 +432,7 @@ char *driver_web_natives(Driver *d) {
   ZxRuntime *r = d->runtime;
   ZxValue initializers = zx_array(r, NULL, 0), sources = zx_array(r, NULL, 0),
           packages = zx_array(r, NULL, 0), includes = zx_array(r, NULL, 0);
+  d->web_files = zx_array(r, NULL, 0);
   driver_natives(d, "web", NULL, initializers, packages, NULL, 0, sources, includes,
                  NULL);
   ZxValue features = zx_array(r, NULL, 0);
@@ -464,10 +465,11 @@ char *driver_web_natives(Driver *d) {
     zx_set(r, packages, zx_number(packages.heap->length), zx_utf8(r, "libpng"));
   }
   ZxValue keys[] = {zx_utf8(r, "initializers"), zx_utf8(r, "sources"),
-                    zx_utf8(r, "includes"), zx_utf8(r, "ports"),
-                    zx_utf8(r, "features")};
-  ZxValue values[] = {initializers, sources, includes, packages, features};
-  return text(d, zx_json_stringify(r, zx_object(r, keys, values, 5)));
+                    zx_utf8(r, "includes"),     zx_utf8(r, "ports"),
+                    zx_utf8(r, "features"),     zx_utf8(r, "files")};
+  ZxValue values[] = {initializers, sources,  includes,
+                      packages,     features, d->web_files};
+  return text(d, zx_json_stringify(r, zx_object(r, keys, values, 6)));
 }
 
 static void services(Driver *d, const char *target, const char *output,

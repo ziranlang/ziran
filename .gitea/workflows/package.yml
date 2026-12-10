@@ -52,7 +52,14 @@ jobs:
           token: ${{ secrets.TAO_PACKAGE_TOKEN }}
 
       - name: Check out the recorded SDK module cohort
-        run: git submodule update --init --recursive -- modules
+        run: |
+          set -eu
+          # Git starts a separate repository operation for each private module.
+          auth_key="http.${GITHUB_SERVER_URL%/}/.extraheader"
+          TAO_CHECKOUT_AUTH=$(git config --local --get "$auth_key")
+          export TAO_CHECKOUT_AUTH
+          git --config-env="$auth_key=TAO_CHECKOUT_AUTH" \
+            submodule update --init --recursive -- modules
 
       - name: Use Node 22
         uses: actions/setup-node@v4

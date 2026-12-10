@@ -140,6 +140,8 @@ include headers from the installed packages by owner and name, such as
 
 For a service that intentionally runs only on native platforms, declare
 `"web": null`. The browser leaves that service unavailable to the app.
+An app-owned Android-only service can also declare `"native": null` to leave
+it unavailable on Linux.
 
 A JavaScript `web` provider can list native module names in `webNatives`.
 The browser build resolves them through the project's native package providers

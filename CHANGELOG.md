@@ -5,6 +5,9 @@
 - Collect UI garbage at allocation thresholds instead of forcing full collections
   during every tree rebuild and Android draw.
 - Support element-targeted scrolling for captured drag and press gestures.
+- Record Android scenes directly into the hardware canvas instead of rasterizing
+  and uploading full-screen bitmaps, and update measured list positions before
+  rebuilding a scrolled virtual window.
 
 - Play native Ogg Vorbis music through the shared audio service on Linux and Android.
 

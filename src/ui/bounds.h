@@ -24,6 +24,8 @@ typedef struct {
 
 void ui_bounds_begin(UiBounds *, int scroll);
 int ui_bounds_read(UiBounds *, const char *id, UiBox *);
+/* Keep measured descendants current when a pending scroll offset changes. */
+void ui_bounds_move_contents(UiBounds *, const Bundle *, int parent, int dx, int dy);
 /* Resolve requested IDs after layout. True means a measured binding changed. */
 int ui_bounds_commit(UiBounds *, const Bundle *, int scroll);
 /* Return false when a render read a found box in viewport coordinates. */

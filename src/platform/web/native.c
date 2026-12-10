@@ -1,6 +1,7 @@
 #include "zx/heap.h"
 #include "service.h"
 #include <emscripten.h>
+#include <math.h>
 #include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
@@ -122,6 +123,53 @@ EMSCRIPTEN_KEEPALIVE void *zx_web_alloc(size_t bytes) {
 
 EMSCRIPTEN_KEEPALIVE void zx_web_free(void *buffer) {
   free(buffer);
+}
+
+/* Resource indexes belong to a program. The browser bridge maps them into
+   this runtime's table, which also owns resources created by C providers. */
+EMSCRIPTEN_KEEPALIVE uint32_t zx_web_resource_add(int mime, unsigned char *bytes,
+                                                  size_t length) {
+  ZxValue value = get(mime);
+  char *text = zx_check_string(&runtime, &value, 1, 0, NULL, "resource mime");
+  uint32_t index = zx_resource_append(&runtime, text, bytes, length);
+  free(text);
+  return index;
+}
+
+EMSCRIPTEN_KEEPALIVE int zx_web_resource_value(uint32_t index) {
+  return put(zx_resource(&runtime, index));
+}
+
+EMSCRIPTEN_KEEPALIVE int zx_web_resource_index(int id) {
+  ZxValue object = get(id);
+  if (object.type != ZX_OBJECT) {
+    return -1;
+  }
+  ZxValue index = zx_get(&runtime, object, zx_utf8(&runtime, "__ziranResource"));
+  return index.type == ZX_NUMBER && index.number >= 0 &&
+                 index.number < runtime.program.resource_count &&
+                 index.number == floor(index.number)
+             ? (int)index.number
+             : -1;
+}
+
+static ZxResource *resource_at(uint32_t index) {
+  if (index >= runtime.program.resource_count) {
+    zx_error("invalid native resource reference");
+  }
+  return &runtime.program.resources[index];
+}
+
+EMSCRIPTEN_KEEPALIVE int zx_web_resource_mime(uint32_t index) {
+  return put(zx_utf8(&runtime, resource_at(index)->mime));
+}
+
+EMSCRIPTEN_KEEPALIVE size_t zx_web_resource_length(uint32_t index) {
+  return resource_at(index)->length;
+}
+
+EMSCRIPTEN_KEEPALIVE const unsigned char *zx_web_resource_bytes(uint32_t index) {
+  return resource_at(index)->bytes;
 }
 
 EMSCRIPTEN_KEEPALIVE int zx_web_make(int type, double number, size_t length) {

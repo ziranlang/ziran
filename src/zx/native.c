@@ -118,6 +118,8 @@ int zx_guest_native_allowed(ZxValue name) {
                                         "text.equalIgnoringCase",
                                         "text.integer",
                                         "text.trim",
+                                        "theme.parseSystemTheme",
+                                        "theme.readSystemTheme",
                                         "time.calendarDate",
                                         "time.clockMinute",
                                         "time.clockText",

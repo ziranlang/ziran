@@ -27,7 +27,7 @@ The owner chose the folder-of-cards design, used the way a kanban works:
 ```text
 title: Ziran
 profile: harmony
-columns: todo "To Do" | in_progress "In Progress" limit 5 | waiting "Waiting" | done "Done"
+columns: todo "To Do" | in_progress "In Progress" | waiting "Waiting" | done "Done"
 ```
 
 `in_progress/explorer-port.txt`, a card. You read and edit it in Kate like any note:
@@ -86,7 +86,7 @@ Port Explorer to Ziran TSX against modules/ui and modules/mui.
   folder and `rename()`s it over the card, so a reader never sees a partial
   card. Plain Kate saves work too.
 
-## Order, names and limits
+## Order and names
 
 - **Order inside a column:** priority (`!1` first), then the due date, then the
   oldest first. To pin a card to the top, give it `!1`. No shared order file
@@ -94,8 +94,8 @@ Port Explorer to Ziran TSX against modules/ui and modules/mui.
 - **File names** are made from the title: lowercase, words joined with `-`,
   `.txt`. A second card with the same name gets `-2`. The file name is the
   card's id.
-- **WIP limits** come from `board.txt`. A column over its limit shows its
-  header in red. Agents don't pick up work into a full column.
+- **No limits.** A column holds any number of cards. The owner decided this on
+  2026-12-09, and neither the module nor the app has WIP limits.
 - **Archive:** `done/` cards older than 30 days move to `archive/`. The app does
   this only when asked, never in the background.
 
@@ -131,7 +131,7 @@ Port Explorer to Ziran TSX against modules/ui and modules/mui.
 
 2. **`apps/kryon/kanban`**, its own `kryon/kanban` repository. A clean TSX
    board on `modules/mui` and `modules/ui`:
-   - columns with WIP limits;
+   - scrollable columns;
    - cards with chips, priority, due date and checklist progress;
    - drag and drop and keyboard moves;
    - inline editing and a card detail view with its log;

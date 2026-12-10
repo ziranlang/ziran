@@ -167,13 +167,8 @@ static uint64_t hash_value(ZxValue key) {
   }
   case ZX_BOOLEAN:
     return key.number ? 0x9e3779b97f4a7c15ull : 0x7f4a7c159e3779b9ull;
-  case ZX_STRING: {
-    uint64_t hash = 1469598103934665603ull;
-    for (size_t i = 0; i < key.heap->length; i++) {
-      hash = (hash ^ key.heap->text[i]) * 1099511628211ull;
-    }
-    return hash;
-  }
+  case ZX_STRING:
+    return zx_string_hash(key.heap);
   default: {
     uintptr_t p = (uintptr_t)key.heap;
     return (uint64_t)(p >> 4) * 0x9e3779b97f4a7c15ull;

@@ -93,6 +93,12 @@ void zx_register_native_with_captures(ZxRuntime *r, const char *name, ZxNative f
    access require the host's broker. */
 int zx_guest_native_allowed(ZxValue name) {
   static const char *const allowed[] = {"app.dispatch",
+                                        "csv.format",
+                                        "csv.parse",
+                                        "formula.columnName",
+                                        "formula.findReference",
+                                        "formula.relocate",
+                                        "formula.sheetPrefix",
                                         "json.copyObject",
                                         "json.isObject",
                                         "json.mergeObject",

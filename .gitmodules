@@ -264,3 +264,7 @@
 [submodule "apps/kryon/terminal"]
 	path = apps/kryon/terminal
 	url = https://git.waozi.xyz/kryon/terminal.git
+[submodule "apps/harmony/kanban"]
+	path = apps/harmony/kanban
+	url = https://git.waozi.xyz/harmony/kanban.git
+	branch = master

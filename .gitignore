@@ -40,5 +40,10 @@ __pycache__/
 
 !/apps/kryon/modules
 
+!/apps/harmony/
+/apps/harmony/*
+!/apps/harmony/README.md
+!/apps/harmony/kanban/
+
 # Local profiles (test keys, Harmony kanban profile); never tracked.
 /profiles/

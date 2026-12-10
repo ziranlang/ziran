@@ -7,10 +7,9 @@ separate from the compiler: `zxpm` drives the current `./ziran` launcher,
 and the compiler keeps doing the actual source build.
 
 The core repository is `ziran/tao`. Package repositories live as
-`ziran/<module>` on the same Gitea host (`https://git.waozi.xyz`); the mesh,
-crypto and oqs repositories keep their `-module` suffix
-(`ziran/mesh-module`, `ziran/crypto-module`, `ziran/oqs-module`) while the
-local checkout directories stay `mesh`, `crypto` and `oqs`.
+`ziran/<module>` on the same Gitea host (`https://git.waozi.xyz`). Use
+`ziran/mesh`, `ziran/crypto` and `ziran/oqs` for new dependencies. Exact locks
+for earlier package names can still resolve their immutable versions.
 
 ## Package manifest
 

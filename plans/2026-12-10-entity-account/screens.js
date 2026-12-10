@@ -9,7 +9,7 @@ const screens = [
   ["import", "Confirm imported key"],
   ["legacy", "Restore older account"],
   ["legacy-review", "Confirm restored identity"],
-  ["export", "Export private key"],
+  ["export", "Private-key save picker"],
   ["change-password", "Change password"],
   ["reset", "Reset password"],
   ["reset-new", "Choose a new password"],

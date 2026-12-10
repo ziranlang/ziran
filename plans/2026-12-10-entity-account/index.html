@@ -145,14 +145,19 @@
           available for installed clients and dependent apps during rollout.
         </p>
         <p>
-          Use the exact UTF-8 password, allowing spaces and paste, with a proposed
-          minimum of 15 characters and no mandatory character classes. Choose and
-          document a byte bound that accepts at least 64 characters in Unicode. Provide
-          a show/hide action, password-manager support and accessible errors. New
-          credentials need a unique salt, a calibrated memory-hard password verifier,
-          rate limits by account and source, and no logging of input or bearer material.
-          Approve the wire shape and server KDF policy before implementation. The
-          existing backup KDF, proof and password rules remain tied to legacy formats.
+          Let users choose a simple password. Accept spaces and pasted text, preserve
+          the exact UTF-8 bytes without trimming or normalization, and support password
+          managers and show/hide. Mesh currently has no standalone server-password
+          contract. The new endpoint still needs an agreed wire format, input-size limit
+          and verifier parameters. Use per-credential salts, a memory-hard verifier and
+          server-side attempt limits. Keep passwords and proofs out of logs.
+        </p>
+        <p>
+          The existing Entity backup reader accepts nonempty, well-formed password text
+          up to 511 UTF-8 bytes. Its eight-character minimum, digit and lowercase checks
+          apply only to creating legacy backups. Restoring one takes its original
+          password. The proposed server credential does not inherit the legacy backup
+          creation policy.
         </p>
         <p>
           Use the server's current alias rules for usernames and accept the public
@@ -225,16 +230,16 @@
           <article>
             <h3>Import and export the actual key</h3>
             <p>
-              Export from an already unlocked Entity session. Show one concise
-              disclosure and open the native save picker on
-              <strong>Save key file</strong>. Write the actual private-key material in
-              the released plain recovery document, including the ML-DSA algorithm,
-              public ID, public key, private key and optional existing
-              <code>self_context</code>. No server password or export password prompt.
-              The file is unencrypted. Use owner-only creation permissions where
-              supported, clear temporary working copies, keep key content out of
-              previews, clipboard, logs and QR, and cancel if account scope changes
-              before the write. Export success means the picker has confirmed a write.
+              In an unlocked Entity session, <strong>Export private key</strong> opens
+              the native save picker directly. A short note on the account screen
+              explains that anyone with the file can use the identity. Saving writes the
+              actual private key in the released, unencrypted recovery document with its
+              ML-DSA algorithm, public ID, public key and any existing
+              <code>self_context</code>. The picker is the only step after tapping
+              Export. Use owner-only creation permissions where supported, clear
+              temporary working copies, keep key content out of previews, clipboard,
+              logs and QR, and cancel if account scope changes before the write. Export
+              success means the picker has confirmed a write.
             </p>
             <p>
               Import keeps the existing plain <code>account-key-v1</code>,
@@ -395,18 +400,22 @@
           </li>
           <li>
             <strong>Real export and compatibility.</strong> Export a synthetic test
-            account while locally unlocked and assert no password prompt. Round-trip the
-            exported bytes and use the imported key to sign and open its existing
-            records. Cover all released input formats, malformed or mismatched keys,
-            cancellation, save failure, and changing owner while a picker is open. Check
-            no private key material appears in QR, clipboard, logs or review exports.
+            account while locally unlocked. Assert that Export opens the native picker
+            directly and that choosing Save is sufficient. Round-trip the exported bytes
+            and use the imported key to sign and open its existing records. Cover all
+            released input formats, malformed or mismatched keys, cancellation, save
+            failure, and changing owner while a picker is open. Check no private key
+            material appears in QR, clipboard, logs or review exports.
           </li>
           <li>
-            <strong>Password change and reset.</strong> Assert the old server password
-            fails after successful rotation and the new one works. Test authorized
-            key-based reset, rejection without the key or required 2FA, and credential
-            recovery after lost responses. Verify the old backup still opens with the
-            original password and a server password reset does not enable key recovery.
+            <strong>Password entry, change and reset.</strong> Verify a short password
+            without a digit or special character, passwords with leading or trailing
+            spaces, and Unicode input. Exercise paste, autofill and show/hide. Assert
+            the old server password fails after rotation and the new one works. Test
+            authorized key-based reset, rejection without the key or required 2FA, and
+            credential recovery after lost responses. Verify the old backup still opens
+            with the original password and a server password reset does not enable key
+            recovery.
           </li>
           <li>
             <strong>Local PIN and sign-out.</strong> Exercise PIN off, set, lock,
@@ -437,10 +446,11 @@
           <dt>Server credential and session protocol</dt>
           <dd>
             Approve the independent password verifier and guarded enrollment, the proof
-            handoff to signed Mesh login, the exact verifier/policy, and whether
-            rotation revokes existing Mesh sessions. Password recovery in this proposal
-            requires the identity plus configured 2FA. Decide whether any independent
-            account-auth recovery should be built later. It would still supply no key.
+            handoff to signed Mesh login, the endpoint encoding and input-size limit,
+            verifier parameters, and whether rotation revokes existing Mesh sessions.
+            Password recovery in this proposal requires the identity plus configured
+            2FA. Decide whether any independent account-auth recovery should be built
+            later. It would still supply no key.
           </dd>
           <dt>Alias semantics</dt>
           <dd>

@@ -10,8 +10,6 @@
   --on-action: #fff;
   --container: #e3f2fd;
   --on-container: #0d47a1;
-  --caution: #fff3e0;
-  --on-caution: #704300;
   --stage: #edf1f4;
   --art: #eff4f7;
   --shadow: #28384722;
@@ -32,8 +30,6 @@
   --on-action: #082d4a;
   --container: #19374e;
   --on-container: #c6e5ff;
-  --caution: #3d2b10;
-  --on-caution: #ffdd9f;
   --stage: #101519;
   --art: #232a2e;
   --shadow: #0005;
@@ -266,20 +262,11 @@ p {
 .action.back:hover {
   text-decoration: underline;
 }
-.notice,
 .chosen-file {
   margin-bottom: 16px;
   border-radius: 8px;
   padding: 13px 15px;
-  background: var(--container);
-  color: var(--on-container);
   font-size: 0.92rem;
-}
-.notice.caution {
-  background: var(--caution);
-  color: var(--on-caution);
-}
-.chosen-file {
   background: var(--background);
   border: 1px solid var(--border);
   color: var(--text);

@@ -274,7 +274,7 @@ def service_referenced_files(root, service_path):
     return files
 
 
-def native_referenced_files(root, descriptor_path):
+def native_referenced_files(root, descriptor_path, module_name):
     """Collect the sources selected by a native module descriptor."""
     with open(os.path.join(root, descriptor_path), encoding="utf-8") as handle:
         try:
@@ -303,8 +303,13 @@ def native_referenced_files(root, descriptor_path):
         build_keys = {"sources", "packages"}
         if target == "android":
             build_keys.add("libraries")
-        if not isinstance(provider, dict) or set(provider) - (build_keys | {"load"}):
+        provider_keys = build_keys | {"load"}
+        if target == "web":
+            provider_keys.add("files")
+        if not isinstance(provider, dict) or set(provider) - provider_keys:
             raise PackageError("invalid %s provider in %s" % (target, descriptor_path))
+        if target == "web":
+            add_native_files(root, descriptor_path, module_name, provider.get("files", []), files)
         groups = [(target, provider)]
         if "load" in provider:
             conditional = provider["load"]
@@ -333,6 +338,39 @@ def native_referenced_files(root, descriptor_path):
     return files
 
 
+def add_native_files(root, descriptor_path, module_name, records, files):
+    """Bundle provider data using the same module namespace as the compiler."""
+    if not isinstance(records, list):
+        raise PackageError("web.files must be an array in %s" % descriptor_path)
+    prefix = "/ziran/%s/" % module_name
+    directory = posixpath.dirname(descriptor_path)
+    boundary = os.path.realpath(os.path.join(root, directory))
+    destinations = {}
+    for record in records:
+        if not isinstance(record, dict) or set(record) != {"source", "path"}:
+            raise PackageError("web.files entries need source and path in %s" % descriptor_path)
+        source, target = record["source"], record["path"]
+        if not isinstance(source, str) or chr(0) in source:
+            raise PackageError("invalid web.files source in %s" % descriptor_path)
+        relative = relative_path(root, source, "web.files source")
+        if relative != source or ".." in source.split("/"):
+            raise PackageError("web.files source needs a canonical relative path: %s" % source)
+        if (not isinstance(target, str) or not target.startswith(prefix)
+                or chr(0) in target or chr(92) in target
+                or posixpath.normpath(target) != target or target.endswith("/")):
+            raise PackageError("web.files path must stay within its module namespace")
+        path = posixpath.join(directory, relative)
+        real = os.path.realpath(os.path.join(root, path))
+        if os.path.commonpath([boundary, real]) != boundary:
+            raise PackageError("web.files source escapes the module: %s" % source)
+        require_file(root, path, "web.files source")
+        previous = destinations.get(target)
+        if previous is not None and previous != path:
+            raise PackageError("web.files path collision: %s" % target)
+        destinations[target] = path
+        files.append(path)
+
+
 def add_native_sources(root, descriptor_path, label, sources, files):
     if not isinstance(sources, list) or not sources:
         raise PackageError("invalid %s.sources in %s" % (label, descriptor_path))
@@ -356,7 +394,7 @@ def collect_files(root, package):
     if hosts.get("service"):
         host_files.extend(service_referenced_files(root, hosts["service"]))
     if hosts.get("native"):
-        host_files.extend(native_referenced_files(root, hosts["native"]))
+        host_files.extend(native_referenced_files(root, hosts["native"], package["name"].split("/")[1]))
     for item in hosts.get("include", []):
         relpath = posixpath.normpath(item)
         path = os.path.join(root, relpath)

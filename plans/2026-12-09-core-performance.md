@@ -54,18 +54,18 @@ about 133 ms in a warm Workbook start.
 - Root JSON in C (1f815a5) and the native runtime cache (143a50a).
 - Module ports with the speed-ups: json, text, time, i18n, rpc, sync, csv,
   formula, kanban.
-- Lane 1 is landing the runtime and garbage-collector change.
-- Lane 2 is landing the browser bridge.
-- The X11 text cache comes with the UI batch.
+- Runtime and garbage collector (44d764d), browser bridge (54e6685), X11 text
+  cache (ab52543), storage, http and app in C.
+- Queued for the root: the CSS cache fix and one tree update per tap, UI tree
+  reset, browser lazy local frames.
 
 ## Open
 
 **Android tap to done in Habits** (owner: "must be 50x faster"). Moto, 20 habits, release to the first changed frame: 1,620 ms originally, 1,172 ms with the CSS cache fix, 615 ms with one tree update per tap. The target is about 30 ms. Next: update only the changed row on a state change (keyed reconciliation, reused styles and layout), plus the Habits app-side memoization.
 
-
-1. Warm startup of Kanban (about 200 ms) and Workbook (about 280 ms): profile
-   ZX load, module init, the first tree build, layout, paint and fonts, then
-   cut the largest part.
+1. Warm startup, parked at diminishing returns: Kanban about 135 ms on a warm
+   display; Workbook about 273 ms, of which about 133 ms is Gnumeric's reader,
+   which can't safely run in parallel.
 2. Linux native scalar and object calls.
 3. Win back the small losses from the runtime change: C JSON stringify, UTF-8
    encode, formula relocate and CSV format.

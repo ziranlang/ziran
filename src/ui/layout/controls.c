@@ -285,12 +285,16 @@ int layout_button(Bundle *b, int idx, const LayoutBox *box) {
                      (TextFont){font, size, weight, italic, st->letter_spacing});
   }
   int text_height = line_height * (wrapped ? (int)text.count : 1);
-  bh = layout_limit_height(st, fixed_h ? fixed_h : text_height + pt + pb);
+  int intrinsic =
+      visual_children && (!(st->flags & STYLE_HEIGHT) || st->height_mode != STYLE_PX);
+  bh = intrinsic ? 0
+                 : layout_limit_height(st, fixed_h ? fixed_h : text_height + pt + pb);
   n->x = bx;
   n->y = by;
   n->w = bwidth;
   n->h = bh;
   int arg = n->arg < 0 ? 0 : n->arg;
+  int face = b->scene.nbutton;
   layout_add_button(b, bx, by, bwidth, bh, bb, label, n->event, arg, 0, size, font,
                     weight, italic, radius, border, border_color);
   b->scene.button[b->scene.nbutton - 1].foreground = color;
@@ -330,15 +334,24 @@ int layout_button(Bundle *b, int idx, const LayoutBox *box) {
     text_layout_dispose(&text);
   }
   if (visual_children) {
-    b->scene.button[b->scene.nbutton - 1].label = NULL;
+    b->scene.button[face].label = NULL;
+    Style child_layout = *st;
+    if (intrinsic) {
+      child_layout.padding[0] = pt;
+      child_layout.padding[1] = pr;
+      child_layout.padding[2] = pb;
+      child_layout.padding[3] = pl;
+    }
     if ((st->flags & STYLE_DISPLAY) && st->display == STYLE_DISPLAY_FLEX &&
         st->direction != FLEX_COLUMN) {
-      layout_flex_row(b, n, st, bx, by, bwidth, bwidth - pl - pr, cy, color, size, font,
-                      weight, italic, bh);
+      layout_flex_row(b, n, &child_layout, bx, by, bwidth, bwidth - pl - pr, cy, color,
+                      size, font, weight, italic, intrinsic ? -1 : bh);
     } else {
-      layout_flex_column(b, n, st, bx, by, bwidth, bwidth - pl - pr, cy, color, size,
-                         font, weight, italic, bh);
+      layout_flex_column(b, n, &child_layout, bx, by, bwidth, bwidth - pl - pr, cy,
+                         color, size, font, weight, italic, intrinsic ? -1 : bh);
     }
+    bh = n->h;
+    b->scene.button[face].h = bh;
   }
   layout_register_gestures(b, n);
   return by + bh + mb;

@@ -188,9 +188,10 @@ A `web` provider can instead be C that runs in the app's WebAssembly:
 The browser build compiles the sources with the app's native module and
 links the adapter as an Emscripten JavaScript library for the browser calls
 the C makes. The `register` function runs when natives register and calls
-`zx_web_register_service(name, call, state)` from `platform/web/service.h`.
-The browser runtime then routes the service name to that call, which
-receives the request and returns the reply as ZX values.
+`zx_web_register_service(name, call, dispose, state)` from
+`platform/web/service.h`. The browser runtime then routes the service name to
+that call, which receives the request and returns the reply as ZX values, and
+calls `dispose`, when it is not `NULL`, as the page unloads.
 
 ## Build entries
 

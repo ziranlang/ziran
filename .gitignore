@@ -44,6 +44,7 @@ __pycache__/
 /apps/harmony/*
 !/apps/harmony/README.md
 !/apps/harmony/kanban/
+!/apps/harmony/cockpit/
 
 # Local profiles (test keys, Harmony kanban profile); never tracked.
 /profiles/

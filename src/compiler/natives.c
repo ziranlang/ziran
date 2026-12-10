@@ -104,26 +104,6 @@ static char *module_directory(Driver *d, ZxValue lock, const char *name,
   if (directory) {
     return directory;
   }
-  const char *override = d->sdk_lock ? NULL : getenv("ZIRAN_SERVICE_PATH");
-  if (override && *override) {
-    char *search = strdup(override);
-    if (!search) {
-      zx_error("out of memory");
-    }
-    for (char *entry = strtok(search, ":"); entry; entry = strtok(NULL, ":")) {
-      char *resolved = *entry ? realpath(entry, NULL) : NULL;
-      if (!resolved) {
-        continue;
-      }
-      char *directory = driver_path(d, resolved, name);
-      free(resolved);
-      if (!access(driver_path(d, directory, "native.json"), R_OK)) {
-        free(search);
-        return directory;
-      }
-    }
-    free(search);
-  }
   if (d->app_root) {
     char *local = realpath(d->app_root, NULL);
     if (local) {

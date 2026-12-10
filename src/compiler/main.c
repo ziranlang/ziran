@@ -76,6 +76,45 @@ static const char *root(Driver *d, const char *executable) {
   return result;
 }
 
+/* Builds every [entries] source of a project folder into the project's flat
+   build folder as NAME.zx (NAME or NAME-web for the other targets), running
+   this compiler once per entry. */
+static void build_entries(Driver *d, const char *folder, const char *target) {
+  char *project = realpath(folder, NULL);
+  char *compiler = realpath("/proc/self/exe", NULL);
+  if (!project || !compiler) {
+    zx_error("cannot read input: %s", folder);
+  }
+  const char *root = source_text(&d->arena, project, strlen(project));
+  const char *self = source_text(&d->arena, compiler, strlen(compiler));
+  free(project);
+  free(compiler);
+  ZxRuntime manifest_runtime = {0};
+  ZxValue entries = package_build_entries(&manifest_runtime, &d->arena, root);
+  const char *build = driver_path(d, root, "build");
+  const char *extension = !strcmp(target, "zx")    ? ".zx"
+                          : !strcmp(target, "web") ? "-web"
+                                                   : "";
+  for (size_t i = 0; i < entries.heap->length; i++) {
+    const char *name = package_string(&manifest_runtime, &d->arena,
+                                      entries.heap->keys[i], "entry name");
+    const char *source = package_string(&manifest_runtime, &d->arena,
+                                        entries.heap->items[i], "entry source");
+    char *file = source_alloc(&d->arena, strlen(name) + strlen(extension) + 1);
+    strcpy(file, name);
+    strcat(file, extension);
+    driver_argument(d, self);
+    driver_argument(d, "build");
+    driver_argument(d, driver_path(d, root, source));
+    driver_argument(d, "--target");
+    driver_argument(d, target);
+    driver_argument(d, "-o");
+    driver_argument(d, driver_path(d, build, file));
+    driver_run(d);
+  }
+  zx_dispose(&manifest_runtime);
+}
+
 static void emit(Driver *d, const char *command, const char *output,
                  int functions_only) {
   if (output) {
@@ -149,6 +188,21 @@ int main(int argc, char **argv) {
   ZxRuntime runtime = {0};
   Driver d = {.runtime = &runtime};
   d.root = root(&d, argv[0]);
+  struct stat input_status;
+  if (strcmp(input, "-") && !stat(input, &input_status) &&
+      S_ISDIR(input_status.st_mode)) {
+    if (strcmp(command, "build")) {
+      zx_error("%s is a folder; %s takes a source file or ZX image", input, command);
+    }
+    if (output || sdk_from) {
+      zx_error("a project folder builds each entry into its build folder; -o and "
+               "--sdk-from take one source");
+    }
+    build_entries(&d, input, target);
+    source_free(&d.arena);
+    free(d.args);
+    return 0;
+  }
   const char *sdk_input = sdk_from ? sdk_from : input;
   int package_fd = -1;
   if (strcmp(sdk_input, "-")) {

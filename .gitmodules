@@ -357,3 +357,6 @@
 	path = tools/vscode
 	url = https://git.waozi.xyz/ziran/ziran-vscode.git
 	branch = master
+[submodule "modules/cui"]
+	path = modules/cui
+	url = https://git.waozi.xyz/ziran/cui.git

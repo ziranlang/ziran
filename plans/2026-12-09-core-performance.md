@@ -103,6 +103,14 @@ direct JSON writer missed its gate (the standard stringify row slowed from 0.131
 to 0.205 ms) and was reverted. The slow hover cluster was CPU clock ramp on
 Alpha, not Ziran work.
 
+Also landed: paint-suffix damage (`1ed2733`), native row slot reuse (`925e4db`),
+the `ui` row memo (`c249542`), editor damage (`196e5c7`), the JSON number writer
+(`2d692f7`) and C local time (`a949349`, `ziran/time` `2be5610`; 5.7× native).
+Published Habits, Alpha press to first changed paint, previous `e83ab8b` →
+current `6e12ff1` with the row-memo opt-in: 20 habits 29.4 → 23.3 ms (1.26×),
+100 habits with 6,000 days 74.9 → 65.9 ms (1.14×). SDK 5 → 6 → 7 alone made no
+measurable difference.
+
 1. Warm startup, parked at diminishing returns: Kanban about 135 ms on a warm
    display; Workbook about 273 ms, of which about 133 ms is Gnumeric's reader,
    which can't safely run in parallel.

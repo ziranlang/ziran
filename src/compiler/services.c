@@ -3,6 +3,7 @@
 #include "providers.h"
 #include "packages.h"
 #include <ctype.h>
+#include <errno.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -376,7 +377,32 @@ static ZxValue service_lock(Driver *d) {
   return d->sdk_lock ? package_lock(d->runtime, &d->arena, d->sdk_lock) : zx_void();
 }
 
+static void collect_web_service_modules(Driver *d, const char *directory) {
+  char *path = driver_path(d, directory, "service.json");
+  if (access(path, F_OK) && errno == ENOENT) {
+    return;
+  }
+  ZxValue descriptor = package_json(d->runtime, &d->arena, path);
+  ZxValue modules = get(d, descriptor, "webNatives");
+  if (modules.type == ZX_VOID) {
+    return;
+  }
+  if (modules.type != ZX_ARRAY || get(d, descriptor, "web").type != ZX_STRING) {
+    zx_error("webNatives needs a list of native modules and a web entry in %s", path);
+  }
+  for (size_t i = 0; i < modules.heap->length; i++) {
+    ZxValue name = modules.heap->items[i];
+    const char *key = text(d, name);
+    if (!package_component(key, strlen(key))) {
+      zx_error("invalid web native module in %s", path);
+    }
+    ZxValue list = d->web_service_modules;
+    zx_set(d->runtime, list, zx_number((double)list.heap->length), name);
+  }
+}
+
 char *driver_web_services(Driver *d) {
+  d->web_service_modules = zx_array(d->runtime, NULL, 0);
   ZxValue names = service_names(d), directories = zx_object(d->runtime, NULL, NULL, 0);
   if (names.heap->length) {
     ZxValue locked = service_lock(d);
@@ -398,6 +424,7 @@ char *driver_web_services(Driver *d) {
       }
       char *directory = service_directory(d, locked, name, NULL);
       zx_set(d->runtime, directories, key, zx_utf8(d->runtime, directory));
+      collect_web_service_modules(d, directory);
     }
   }
   return text(d, zx_json_stringify(d->runtime, directories));

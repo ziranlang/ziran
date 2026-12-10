@@ -317,6 +317,14 @@ void driver_natives(Driver *d, const char *target, FILE *header, ZxValue initial
                     ZxValue packages, FILE *sources, int append_sources,
                     ZxValue collected, ZxValue includes, HostProviders *providers) {
   ZxValue names = module_names(d, 1);
+  ZxValue web = d->web_service_modules;
+  if (!strcmp(target, "web") && web.type == ZX_ARRAY) {
+    for (size_t i = 0; i < web.heap->length; i++) {
+      if (!listed(names, web.heap->items[i])) {
+        push(d, names, web.heap->items[i]);
+      }
+    }
+  }
   ZxValue lock = names.heap->length && d->sdk_lock
                      ? package_lock(d->runtime, &d->arena, d->sdk_lock)
                      : zx_void();

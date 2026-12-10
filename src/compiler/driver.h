@@ -8,6 +8,7 @@ typedef struct {
   const char *root, *sdk_lock;
   /* The entry's folder; native builds tell the assets service about it. */
   const char *app_root;
+  ZxValue web_service_modules;
   char **args;
   size_t count, capacity;
 } Driver;

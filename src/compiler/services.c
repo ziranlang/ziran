@@ -436,10 +436,29 @@ char *driver_web_natives(Driver *d) {
           packages = zx_array(r, NULL, 0), includes = zx_array(r, NULL, 0);
   driver_natives(d, "web", NULL, initializers, packages, NULL, 0, sources, includes,
                  NULL);
+  ZxValue features = zx_array(r, NULL, 0);
+  if (compiler_ui_features(&r->program) & COMPILER_UI_3D) {
+    zx_set(r, initializers, zx_number(initializers.heap->length),
+           zx_utf8(r, "zx_three_web_register"));
+    static const char *const three[] = {
+        "modules/three/web.c",       "modules/three/renderer.c",
+        "modules/three/surface.c",   "modules/three/png.c",
+        "src/zx/scene3d_values.c",   "src/zx/events.c",
+        "src/ui/scene3d.c",          "src/ui/scene3d_layout.c",
+        "src/ui/scene3d_geometry.c", "src/ui/scene3d_math.c",
+        "src/ui/scene3d_color.c"};
+    for (size_t i = 0; i < sizeof three / sizeof *three; i++) {
+      zx_set(r, sources, zx_number(sources.heap->length),
+             zx_utf8(r, driver_path(d, d->root, three[i])));
+    }
+    zx_set(r, features, zx_number(0), zx_utf8(r, "webgl2"));
+    zx_set(r, packages, zx_number(packages.heap->length), zx_utf8(r, "libpng"));
+  }
   ZxValue keys[] = {zx_utf8(r, "initializers"), zx_utf8(r, "sources"),
-                    zx_utf8(r, "includes"), zx_utf8(r, "ports")};
-  ZxValue values[] = {initializers, sources, includes, packages};
-  return text(d, zx_json_stringify(r, zx_object(r, keys, values, 4)));
+                    zx_utf8(r, "includes"), zx_utf8(r, "ports"),
+                    zx_utf8(r, "features")};
+  ZxValue values[] = {initializers, sources, includes, packages, features};
+  return text(d, zx_json_stringify(r, zx_object(r, keys, values, 5)));
 }
 
 static void services(Driver *d, const char *target, const char *output,

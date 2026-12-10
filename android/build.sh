@@ -84,6 +84,7 @@ CFLAGS="-O2 -fPIC -std=gnu11 -Wall -Wextra -Wno-unused-parameter -Isrc -I$SQLITE
 LDFLAGS=""
 ACTIVITY=com.ziran.app.MainActivity
 MAGIC=$(head -c 4 "$BUILD/assets/app.zx")
+USES_THREE=0
 case "$MAGIC" in
     ZX02)
         make -s build/ziran-compile
@@ -102,6 +103,11 @@ case "$MAGIC" in
         done <"$BUILD/services.includes"
         ACTIVITY=com.ziran.app.ZxActivity
         MANIFEST=${ZIRAN_ANDROID_MANIFEST:-android/ZxManifest.xml}
+        if grep -q '^#define ZIRAN_UI_3D 1$' "$BUILD/app.c"; then
+            USES_THREE=1
+            SOURCES="$SOURCES modules/three/renderer.c modules/three/surface.c modules/three/png.c modules/three/android.c"
+            LDFLAGS="$LDFLAGS -lEGL -lGLESv3 -ljnigraphics"
+        fi
         # A love game runs on its own NativeActivity host with a GLES surface.
         if grep -q '/love/window_android.c$' "$BUILD/services.sources"; then
             ACTIVITY=com.ziran.app.LoveActivity
@@ -151,11 +157,16 @@ for abi in $ABIS; do
     mkdir -p "$out"
     echo "building $abi"
     PACKAGE_FLAGS=
+    PNG_FLAGS=
+    if [ "$USES_THREE" = 1 ]; then
+        png=$(sh android/png.sh "$abi" "$NDK")
+        PNG_FLAGS="-I$png/include $png/libpng.a -lz"
+    fi
     if [ "$MAGIC" = ZX02 ]; then
         PACKAGE_FLAGS=$(sh android/packages.sh "$abi" "$BUILD/services.packages")
     fi
     "$TOOLCHAIN/$cc" $CFLAGS $LDFLAGS -shared -Wl,-soname,libziran.so -Wl,-s \
-        -o "$out/libziran.so" $SOURCES "$@" "$SQLITE/sqlite3.c" $GLUE $PACKAGE_FLAGS -landroid -llog -lm
+        -o "$out/libziran.so" $SOURCES "$@" "$SQLITE/sqlite3.c" $GLUE $PACKAGE_FLAGS $PNG_FLAGS -landroid -llog -lm
 done
 
 rm -rf "$BUILD/classes" "$BUILD/dex"

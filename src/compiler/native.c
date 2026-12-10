@@ -587,13 +587,16 @@ void compiler_emit_native(FILE *out, const ZxProgram *p, int functions_only) {
     fputs(";\n", out);
   }
   fputs("}\n\n", out);
+  unsigned features = compiler_ui_features(p);
+  if (features & COMPILER_UI_3D) {
+    fputs("#define ZIRAN_UI_3D 1\n", out);
+  }
   if (functions_only) {
     return;
   }
   CompilerImage image = compiler_image(p, 1);
   image_literal(out, &image);
   free(image.data);
-  unsigned features = compiler_ui_features(p);
   if (p->view >= 0) {
     fputs("int zx_ui_run(ZxRuntime *);\nvoid zx_data_prepare(ZxRuntime *);\n", out);
   }

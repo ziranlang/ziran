@@ -5,9 +5,11 @@
 #include <string.h>
 
 static void string(Driver *d, FILE *out, ZxValue value, int quote) {
-  char *text =
-      quote ? zx_json_stringify_utf8(value, NULL) : zx_to_utf8(d->runtime, value);
-  fputs(text ? text : "undefined", out);
+  if (quote) {
+    value = zx_json_stringify(d->runtime, value);
+  }
+  char *text = zx_to_utf8(d->runtime, value);
+  fputs(text, out);
   free(text);
 }
 

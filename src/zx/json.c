@@ -1,6 +1,5 @@
 /* JSON operates on runtime values; it has no platform or application state. */
 #include "json.h"
-#include "heap.h"
 #include "../numeric_text.h"
 #include <math.h>
 #include <stdlib.h>
@@ -377,194 +376,100 @@ ZxValue zx_json_parse(ZxRuntime *r, ZxValue input, int safe) {
 
 typedef struct {
   uint16_t *text;
-  char *bytes;
-  size_t length;
+  size_t length, capacity;
+  ZxHeap *ancestors[513];
 } Writer;
 
-static void put(Writer *w, unsigned c) {
-  if (w->text) {
-    w->text[w->length++] = (uint16_t)c;
-  } else {
-    w->bytes[w->length++] = (char)c;
+static void reserve(Writer *w, size_t extra) {
+  if (extra > SIZE_MAX / sizeof *w->text - w->length) {
+    zx_error("JSON size overflow");
+  }
+  size_t needed = w->length + extra;
+  if (needed > w->capacity) {
+    size_t capacity = w->capacity ? w->capacity * 2 : 256;
+    if (capacity < needed || capacity > SIZE_MAX / sizeof *w->text) {
+      capacity = needed;
+    }
+    uint16_t *grown = realloc(w->text, capacity * sizeof *w->text);
+    if (!grown) {
+      zx_error("out of memory");
+    }
+    w->text = grown;
+    w->capacity = capacity;
   }
 }
 
+static void put(Writer *w, unsigned c) {
+  if (w->length == w->capacity) {
+    reserve(w, 1);
+  }
+  w->text[w->length++] = (uint16_t)c;
+}
+
 static void write_units(Writer *w, const uint16_t *text, size_t length) {
-  if (w->text) {
+  if (length) {
+    reserve(w, length);
     memcpy(w->text + w->length, text, length * sizeof *text);
     w->length += length;
-  } else {
-    w->length += zx_encode_utf8_units(text, length, w->bytes + w->length);
   }
 }
 
 static void ascii(Writer *w, const char *text) {
-  if (w->text) {
-    while (*text) {
-      w->text[w->length++] = (unsigned char)*text++;
-    }
-  } else {
-    size_t length = strlen(text);
-    memcpy(w->bytes + w->length, text, length);
-    w->length += length;
-  }
-}
-
-typedef uint16_t StringUnits __attribute__((vector_size(16)));
-
-static size_t plain_units(const uint16_t *text, size_t length) {
-  size_t i = 0;
-  // Skip chunks that contain no escapes or surrogate units.
-  while (length - i >= 8) {
-    StringUnits units;
-    memcpy(&units, text + i, sizeof units);
-    StringUnits special =
-        (units < 32) | (units == '"') | (units == '\\') | ((units & 0xf800) == 0xd800);
-    uint64_t mask[2];
-    memcpy(mask, &special, sizeof mask);
-    if (mask[0] || mask[1]) {
-      break;
-    }
-    i += 8;
-  }
-  while (i < length) {
-    unsigned c = text[i];
-    if (c < 32 || c == '"' || c == '\\') {
-      break;
-    }
-    if ((c & 0xf800) == 0xd800) {
-      if (c > 0xdbff || i + 1 == length || text[i + 1] < 0xdc00 ||
-          text[i + 1] > 0xdfff) {
-        break;
-      }
-      i++;
-    }
-    i++;
-  }
-  return i;
-}
-
-static const char *escape(unsigned c) {
-  switch (c) {
-  case '"':
-    return "\\\"";
-  case '\\':
-    return "\\\\";
-  case '\b':
-    return "\\b";
-  case '\f':
-    return "\\f";
-  case '\n':
-    return "\\n";
-  case '\r':
-    return "\\r";
-  case '\t':
-    return "\\t";
-  default:
-    return NULL;
+  while (*text) {
+    put(w, (unsigned char)*text++);
   }
 }
 
 static void quoted(Writer *w, ZxValue value) {
   static const char hex[] = "0123456789abcdef";
   const uint16_t *text = value.heap->text;
-  size_t left = value.heap->length;
+  size_t length = value.heap->length;
+  size_t start = 0;
   put(w, '"');
-  while (left) {
-    size_t plain = plain_units(text, left);
-    write_units(w, text, plain);
-    text += plain;
-    left -= plain;
-    if (left) {
-      unsigned c = *text++;
-      left--;
-      const char *escaped = escape(c);
-      if (escaped) {
-        ascii(w, escaped);
-      } else {
-        ascii(w, "\\u");
-        for (int shift = 12; shift >= 0; shift -= 4) {
-          put(w, hex[(c >> shift) & 15]);
-        }
+  for (size_t i = 0; i < length; i++) {
+    unsigned c = text[i];
+    if (c >= 32 && c != '"' && c != '\\') {
+      if (c < 0xd800 || c > 0xdfff) {
+        continue;
+      }
+      if (c <= 0xdbff && i + 1 < length && text[i + 1] >= 0xdc00 &&
+          text[i + 1] <= 0xdfff) {
+        i++;
+        continue;
+      }
+    }
+    write_units(w, text + start, i - start);
+    start = i + 1;
+    switch (c) {
+    case '"':
+    case '\\':
+      put(w, '\\');
+      put(w, c);
+      break;
+    case '\b':
+      ascii(w, "\\b");
+      break;
+    case '\f':
+      ascii(w, "\\f");
+      break;
+    case '\n':
+      ascii(w, "\\n");
+      break;
+    case '\r':
+      ascii(w, "\\r");
+      break;
+    case '\t':
+      ascii(w, "\\t");
+      break;
+    default:
+      ascii(w, "\\u");
+      for (int shift = 12; shift >= 0; shift -= 4) {
+        put(w, hex[(c >> shift) & 15]);
       }
     }
   }
+  write_units(w, text + start, length - start);
   put(w, '"');
-}
-
-static size_t size_sum(size_t a, size_t b) {
-  if (b > SIZE_MAX - a) {
-    zx_error("JSON size overflow");
-  }
-  return a + b;
-}
-
-static size_t quoted_size(ZxValue value, int utf8) {
-  size_t size = 2, left = value.heap->length;
-  const uint16_t *text = value.heap->text;
-  while (left) {
-    size_t plain = plain_units(text, left);
-    // Each UTF-16 unit contributes at most three bytes to an unescaped span.
-    size = size_sum(size, plain);
-    if (utf8) {
-      size = size_sum(size_sum(size, plain), plain);
-    }
-    text += plain;
-    left -= plain;
-    if (left) {
-      size = size_sum(size, escape(*text++) ? 2 : 6);
-      left--;
-    }
-  }
-  return size;
-}
-
-static int omitted(ZxValue value) {
-  return value.type == ZX_VOID || value.type == ZX_FUNCTION;
-}
-
-static size_t value_size(ZxValue value, ZxHeap **ancestors, unsigned depth, int utf8) {
-  switch (value.type) {
-  case ZX_STRING:
-    return quoted_size(value, utf8);
-  case ZX_NUMBER:
-    // Small integers have a tight bound. Other finite doubles use at most 25
-    // characters in zx_format_number's decimal and exponential forms.
-    return !isfinite(value.number) ? 4
-           : value.number >= INT32_MIN && value.number <= INT32_MAX &&
-                   (int32_t)value.number == value.number
-               ? 11
-               : 25;
-  case ZX_BOOLEAN:
-    return value.number ? 4 : 5;
-  case ZX_ARRAY:
-  case ZX_OBJECT:
-    break;
-  default:
-    return 4;
-  }
-  if (depth > 512) {
-    zx_error("JSON nesting exceeds 512");
-  }
-  for (unsigned i = 0; i < depth; i++) {
-    if (ancestors[i] == value.heap) {
-      zx_error("cyclic JSON value");
-    }
-  }
-  ancestors[depth] = value.heap;
-  int object = value.type == ZX_OBJECT;
-  size_t size = 2;
-  for (size_t i = 0; i < value.heap->length; i++) {
-    ZxValue item = value.heap->items[i];
-    if (object && omitted(item)) {
-      continue;
-    }
-    if (object) {
-      size = size_sum(size, size_sum(quoted_size(value.heap->keys[i], utf8), 1));
-    }
-    size = size_sum(size, size_sum(value_size(item, ancestors, depth + 1, utf8), 1));
-  }
-  return size;
 }
 
 static uint32_t numeric_key(ZxValue key) {
@@ -626,36 +531,45 @@ ZxValue zx_object_keys(ZxRuntime *r, ZxValue value) {
   return result;
 }
 
-static void write_value(Writer *w, ZxValue value) {
+static void write_value(ZxRuntime *r, Writer *w, ZxValue value, unsigned depth) {
   if (value.type == ZX_STRING) {
     quoted(w, value);
   } else if (value.type == ZX_NUMBER && isfinite(value.number)) {
-    char text[128];
-    zx_format_number(value.number, text, sizeof text);
-    ascii(w, text);
+    ZxValue s = zx_text(r, value);
+    for (size_t i = 0; i < s.heap->length; i++) {
+      put(w, s.heap->text[i]);
+    }
   } else if (value.type == ZX_BOOLEAN) {
     ascii(w, value.number ? "true" : "false");
   } else if (value.type != ZX_ARRAY && value.type != ZX_OBJECT) {
     ascii(w, "null");
   } else {
+    if (depth > 512) {
+      zx_error("JSON nesting exceeds 512");
+    }
+    for (unsigned i = 0; i < depth; i++) {
+      if (w->ancestors[i] == value.heap) {
+        zx_error("cyclic JSON value");
+      }
+    }
+    w->ancestors[depth] = value.heap;
     int object = value.type == ZX_OBJECT, separator = 0;
     Property *p = object ? properties(value) : NULL;
     put(w, object ? '{' : '[');
     for (size_t i = 0; i < value.heap->length; i++) {
       size_t index = p ? p[i].index : i;
       ZxValue item = value.heap->items[index];
-      if (object && omitted(item)) {
+      if (object && (item.type == ZX_VOID || item.type == ZX_FUNCTION)) {
         continue;
       }
-      if (separator) {
+      if (separator++) {
         put(w, ',');
       }
-      separator = 1;
       if (object) {
         quoted(w, value.heap->keys[index]);
         put(w, ':');
       }
-      write_value(w, item);
+      write_value(r, w, item, depth + 1);
     }
     put(w, object ? '}' : ']');
     free(p);
@@ -663,31 +577,12 @@ static void write_value(Writer *w, ZxValue value) {
 }
 
 ZxValue zx_json_stringify(ZxRuntime *r, ZxValue value) {
-  if (omitted(value)) {
+  if (value.type == ZX_VOID || value.type == ZX_FUNCTION) {
     return zx_void();
   }
-  ZxHeap *ancestors[513];
-  ZxValue result = zx_heap_value(r, ZX_STRING, value_size(value, ancestors, 0, 0));
-  Writer w = {.text = result.heap->text};
-  write_value(&w, value);
-  result.heap->text[w.length] = 0;
-  result.heap->length = w.length;
+  Writer w = {0};
+  write_value(r, &w, value, 0);
+  ZxValue result = zx_string(r, w.text, w.length);
+  free(w.text);
   return result;
-}
-
-char *zx_json_stringify_utf8(ZxValue value, size_t *length) {
-  if (length) {
-    *length = 0;
-  }
-  if (omitted(value)) {
-    return NULL;
-  }
-  ZxHeap *ancestors[513];
-  Writer w = {.bytes = memory(size_sum(value_size(value, ancestors, 0, 1), 1))};
-  write_value(&w, value);
-  w.bytes[w.length] = 0;
-  if (length) {
-    *length = w.length;
-  }
-  return w.bytes;
 }

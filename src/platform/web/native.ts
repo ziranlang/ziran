@@ -32,6 +32,52 @@ export async function prepareNatives(createModule: ModuleFactory, host: () => Ho
   let closed = false;
   let nextCallback = 0;
   const utf16 = new TextDecoder("utf-16le", { ignoreBOM: true });
+  const serviceIndexes = new Map<string, number>();
+
+  function unitsText(start: number, end: number): string {
+    const units = wasm.HEAPU16;
+    switch (end - start) {
+      case 0:
+        return "";
+      case 1:
+        return String.fromCharCode(units[start]);
+      case 2:
+        return String.fromCharCode(units[start], units[start + 1]);
+      case 3:
+        return String.fromCharCode(units[start], units[start + 1], units[start + 2]);
+    }
+    if (end - start >= 64) {
+      const decoded = utf16.decode(units.subarray(start, end));
+      // The text decoder replaces lone surrogates. ZX strings preserve them.
+      if (!decoded.includes("\ufffd")) {
+        return decoded;
+      }
+    }
+    let text = "";
+    for (let offset = start; offset < end; offset += 4096) {
+      text += String.fromCharCode(
+        ...units.subarray(offset, Math.min(end, offset + 4096))
+      );
+    }
+    return text;
+  }
+
+  function serviceIndex(name: string): number {
+    let index = serviceIndexes.get(name);
+    if (index === undefined) {
+      if (closed) {
+        return -1;
+      }
+      const start = wasm._zx_web_service_input(name.length) / 2;
+      const units = wasm.HEAPU16;
+      for (let i = 0; i < name.length; i++) {
+        units[start + i] = name.charCodeAt(i);
+      }
+      index = wasm._zx_web_service_find(name.length);
+      serviceIndexes.set(name, index);
+    }
+    return closed ? -1 : index;
+  }
   const strings = new Map<string, { id: number; address: number }>();
   const stringValues = new Map<number, string>();
   const maxCachedStringUnits = 65536;
@@ -454,41 +500,12 @@ export async function prepareNatives(createModule: ModuleFactory, host: () => Ho
         case Kind.Boolean:
           return !!wasm._zx_web_number(id);
         case Kind.String: {
-          let text = "";
           const start = wasm._zx_web_string(id) / 2;
           const input = this.stringValues?.get(start) ?? stringValues.get(start);
           if (input !== undefined) {
             return input;
           }
-          const end = start + wasm._zx_web_length(id);
-          const units = wasm.HEAPU16;
-          switch (end - start) {
-            case 0:
-              return "";
-            case 1:
-              return String.fromCharCode(units[start]);
-            case 2:
-              return String.fromCharCode(units[start], units[start + 1]);
-            case 3:
-              return String.fromCharCode(
-                units[start],
-                units[start + 1],
-                units[start + 2]
-              );
-          }
-          if (end - start >= 64) {
-            const decoded = utf16.decode(wasm.HEAPU8.subarray(start * 2, end * 2));
-            // The text decoder replaces lone surrogates. ZX strings preserve them.
-            if (!decoded.includes("\ufffd")) {
-              return decoded;
-            }
-          }
-          for (let offset = start; offset < end; offset += 4096) {
-            text += String.fromCharCode(
-              ...wasm.HEAPU16.subarray(offset, Math.min(end, offset + 4096))
-            );
-          }
-          return text;
+          return unitsText(start, start + wasm._zx_web_length(id));
         }
         case Kind.Function: {
           const callback = wasm._zx_web_callback_id(id);
@@ -623,13 +640,32 @@ export async function prepareNatives(createModule: ModuleFactory, host: () => Ho
         host
       ) as Callable;
     },
-    service(name: string, request: string): string | undefined {
-      return scope((current) => {
-        const reply = current.result(
-          wasm._zx_web_service_call(current.string(name), current.write(request))
-        );
-        return typeof reply === "string" ? reply : undefined;
-      }, host) as string | undefined;
+    service(name: string, request: unknown): string | undefined {
+      const index = serviceIndex(name);
+      if (index < 0) {
+        return undefined;
+      }
+      let length = -1;
+      if (typeof request === "string") {
+        length = request.length;
+        const start = wasm._zx_web_service_input(length) / 2;
+        const units = wasm.HEAPU16;
+        for (let i = 0; i < length; i++) {
+          units[start + i] = request.charCodeAt(i);
+        }
+      }
+      const size = wasm._zx_web_service_invoke(index, length);
+      if (size < 0) {
+        return undefined;
+      }
+      const start = wasm._zx_web_service_output() / 2;
+      return unitsText(start, start + size);
+    },
+    disposeService(name: string): void {
+      const index = serviceIndex(name);
+      if (index >= 0) {
+        wasm._zx_web_service_dispose(index);
+      }
     },
     guestNative(name: string, guest: Host) {
       return scope(

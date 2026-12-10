@@ -123,7 +123,7 @@ export function buildWeb(program, output, directories, linked: NativeBuild) {
           nativeServices
             .map(
               (s) =>
-                `services.set(${JSON.stringify(s.name)},{call:(request)=>natives.service(${JSON.stringify(s.name)},request),dispose(){}});\n`
+                `services.set(${JSON.stringify(s.name)},{call:(request)=>natives.service(${JSON.stringify(s.name)},request),dispose(){natives.disposeService(${JSON.stringify(s.name)});}});\n`
             )
             .join("") +
           `addEventListener('pagehide',(e)=>{if(!e.persisted)natives.dispose();});\n`

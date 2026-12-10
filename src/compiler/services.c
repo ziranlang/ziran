@@ -188,7 +188,11 @@ static char *verify_locked_host(Driver *d, const char *package, ZxValue record,
       }
     }
     ZxValue web = get(d, provider, "web");
-    if (!native && web.type != ZX_VOID) {
+    if (!native && web.type == ZX_OBJECT) {
+      ZxValue adapter = get(d, web, "adapter");
+      verify_source_members(d, files, folder, get(d, web, "sources"));
+      verify_source_members(d, files, folder, zx_array(d->runtime, &adapter, 1));
+    } else if (!native && web.type != ZX_VOID) {
       verify_source_members(d, files, folder, zx_array(d->runtime, &web, 1));
     }
   }

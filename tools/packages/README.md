@@ -125,6 +125,23 @@ publishers can only claim the same next generation once. A publisher that
 observes a competing generation rechecks ancestry before retrying, and an
 uncertain write is checked by reading back the exact generation.
 
+For projects under one registry owner, stage each changed package with
+`zxpm.py build` and use `publish-group`. Include each dependent package that
+changed its lock. The dry run checks the entire next owner index, including
+the packages that keep their existing versions. The publication repeats that
+check before every attempt to advance the index.
+
+```sh
+python3 tools/packages/zxpm.py publish-group --dry-run \
+  --package apps/waozi/habits /path/to/staged/habits \
+  --package apps/waozi/diary /path/to/staged/diary \
+  --package apps/waozi/practice /path/to/staged/practice
+```
+
+Run the same command without `--dry-run` to upload, read back and advance the
+group. Check the locks of affected projects against the other owners' current
+indexes before advancing this owner.
+
 ## Installing packages in an app
 
 See [project dependencies](../../docs/packaging.md#project-dependencies) for

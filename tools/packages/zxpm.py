@@ -10,6 +10,8 @@ this tool for its whole lifecycle:
   zxpm publish  upload the staged artifacts to the Gitea generic registry
                 under the full module commit, then move the latest pointer
                 only after every uploaded byte has been verified
+  zxpm publish-group
+                verify connected versions and move one owner's index once
   zxpm update   fetch the latest published manifest, validate every hash and
                 the public API of each image, install the package atomically
                 into the SDK cache and record the exact resolution in a lock
@@ -479,17 +481,9 @@ def ensure_pointer_moves_forward(root, previous, current):
         )
 
 
-def command_publish(options):
-    root = find_root(options.root)
-    package = pkg_manifest.load_package(root)
-    owner, package_name = pkg_registry.Registry.split_name(package["name"])
-    commit = repository_commit(root)
-    output = options.out or os.path.join(root, "build", "packages", commit)
-    data, publication = load_staged_publication(root, output)
-    if publication["name"] != package["name"]:
-        raise CommandError("staged manifest belongs to another package")
-    reg = pkg_registry.Registry(options.registry, token=options.token)
-
+def upload_publication(reg, output, data, publication):
+    owner, package_name = pkg_registry.Registry.split_name(publication["name"])
+    commit = publication["commit"]
     files = artifact_hashes(publication)
     files[MANIFEST_NAME] = pkg_manifest.sha256_bytes(data)
     for filename, expected in files.items():
@@ -509,6 +503,20 @@ def command_publish(options):
             raise CommandError("upload did not persist: %s" % filename)
         if pkg_manifest.sha256_bytes(stored) != expected:
             raise CommandError("registry bytes differ for %s; not publishing latest" % filename)
+
+
+def command_publish(options):
+    root = find_root(options.root)
+    package = pkg_manifest.load_package(root)
+    owner, package_name = pkg_registry.Registry.split_name(package["name"])
+    commit = repository_commit(root)
+    output = options.out or os.path.join(root, "build", "packages", commit)
+    data, publication = load_staged_publication(root, output)
+    if publication["name"] != package["name"]:
+        raise CommandError("staged manifest belongs to another package")
+    reg = pkg_registry.Registry(options.registry, token=options.token)
+    upload_publication(reg, output, data, publication)
+
     def validate_previous(previous):
         pointer_commit = pkg_registry.Registry.parse_manifest(previous, package["name"]).get(
             "commit"
@@ -519,6 +527,76 @@ def command_publish(options):
         print("published latest -> %s/%s@%s" % (owner, package_name, commit[:12]))
     else:
         print("latest already points at %s/%s@%s" % (owner, package_name, commit[:12]))
+    return 0
+
+
+def command_publish_group(options):
+    """Publish staged versions while keeping one owner's exact peers coherent."""
+    packages = {}
+    owners = set()
+    for root, output in options.package:
+        root = find_root(root)
+        declared = pkg_manifest.load_package(root)
+        owner, package = pkg_registry.Registry.split_name(declared["name"])
+        data, manifest = load_staged_publication(root, output)
+        if manifest["name"] != declared["name"]:
+            raise CommandError("staged manifest belongs to another package: %s" % output)
+        if package in packages:
+            raise CommandError("duplicate package in publication group: %s" % package)
+        owners.add(owner)
+        packages[package] = (root, output, data, manifest)
+    if len(owners) != 1:
+        raise CommandError("a publication group must belong to one package owner")
+    owner, = owners
+    reg = pkg_registry.Registry(options.registry, token=options.token)
+    manifests = {name: data for name, (_, _, data, _) in packages.items()}
+    staged_manifests = {name: manifest for name, (_, _, _, manifest) in packages.items()}
+
+    def validate_previous(package, data):
+        previous = reg.parse_manifest(data, owner + "/" + package)
+        ensure_pointer_moves_forward(packages[package][0], previous.get("commit"),
+                                     staged_manifests[package]["commit"])
+
+    cached = {}
+
+    def validate_snapshot(index):
+        after = staged_manifests.copy()
+        for package, pointer in index["packages"].items():
+            key = (package, pointer["commit"], pointer["manifest_sha256"])
+            if key not in cached:
+                data = reg.pinned_manifest_bytes(owner, package, pointer)
+                cached[key] = (data, reg.parse_manifest(data, owner + "/" + package))
+            data, previous = cached[key]
+            if package in staged_manifests:
+                if data != manifests[package]:
+                    validate_previous(package, data)
+            else:
+                after[package] = previous
+        for manifest in after.values():
+            for name, dependency in manifest.get("dependencies", {}).items():
+                peer_owner, peer = reg.split_name(name)
+                if peer_owner != owner:
+                    continue
+                actual = after.get(peer, {}).get("commit")
+                expected = dependency["commit"]
+                if actual != expected:
+                    raise CommandError("%s requires %s@%s, but the next index selects %s"
+                                       % (manifest["name"], name, expected, actual or "no version"))
+
+    current = reg.read_latest_index(owner)
+    validate_snapshot(current)
+    if options.dry_run:
+        print("verified %d staged publications against %s generation %d"
+              % (len(packages), owner, current["generation"]))
+        return 0
+    for _, output, data, manifest in packages.values():
+        upload_publication(reg, output, data, manifest)
+    for root, _, _, manifest in packages.values():
+        if repository_commit(root) != manifest["commit"] or repository_dirty(root):
+            raise CommandError("package checkout changed while uploading: %s" % root)
+    moved = reg.put_latest_manifests(owner, manifests, validate_previous,
+                                     validate_snapshot=validate_snapshot)
+    print("%s: %d latest entries moved in one index operation" % (owner, len(moved)))
     return 0
 
 
@@ -932,6 +1010,13 @@ def parser():
     publish = sub.add_parser("publish", help="publish staged artifacts; latest last")
     common(publish)
     publish.add_argument("--out", help="staging directory (default build/packages/<commit>)")
+
+    group = sub.add_parser("publish-group", help="publish coherent versions for one owner together")
+    common(group)
+    group.add_argument("--package", action="append", nargs=2, required=True, metavar=("ROOT", "STAGE"),
+                       help="package checkout and its staging directory, once per package")
+    group.add_argument("--dry-run", action="store_true", help="validate the projected index without writing")
+
     update = sub.add_parser("update", help="fetch latest, validate, install, lock")
     common(update)
     update.add_argument("--name", action="append", dest="names", help="owner/package to install")
@@ -956,6 +1041,7 @@ def main(argv=None):
     handlers = {
         "build": command_build,
         "publish": command_publish,
+        "publish-group": command_publish_group,
         "update": command_update,
         "verify": command_verify,
         "peers": command_peers,

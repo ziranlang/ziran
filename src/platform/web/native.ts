@@ -21,8 +21,17 @@ type NativeModule = Record<`_zx_web_${string}`, (...args: number[]) => number> &
 type ModuleFactory = (options: Record<string, unknown>) => Promise<NativeModule>;
 type Host = Pick<
   Runtime,
-  "callService" | "callValueService" | "now" | "write" | "viewport" | "bounds" | "focus"
+  | "callService"
+  | "callValueService"
+  | "now"
+  | "write"
+  | "viewport"
+  | "bounds"
+  | "focus"
+  | "program"
+  | "resources"
 >;
+type ResourceData = { mime: string; bytes: Uint8Array };
 type Callable = (...args: unknown[]) => unknown;
 type Container = Record<string, unknown> | unknown[];
 
@@ -119,6 +128,12 @@ export async function prepareNatives(createModule: ModuleFactory, host: () => Ho
   let cachedStringUnits = 0;
   const callbacks = new Map<number, Callable>();
   const retained = new WeakMap<object, number>();
+  // Main and guest programs may both use resource 0 for different bytes.
+  // Import each resource once; translate returned C indexes for its caller.
+  const resourceValues = new WeakMap<object, number>();
+  const resourceIndexes = new WeakMap<ResourceData, number>();
+  const resourceData = new Map<number, ResourceData>();
+  const programResources = new WeakMap<Host["program"], Map<number, number>>();
   const proxies = new Map<number, { ref: WeakRef<object>; id: number }>();
   const finalized = new FinalizationRegistry<{ heap: number; id: number }>(
     ({ heap, id }) => {
@@ -462,6 +477,76 @@ export async function prepareNatives(createModule: ModuleFactory, host: () => Ho
     private strings?: Map<string, number>;
     private stringValues?: Map<number, string>;
 
+    resource(value: object): number | undefined {
+      const known = resourceValues.get(value);
+      if (known !== undefined) {
+        return wasm._zx_web_resource_value(known);
+      }
+      const index = (value as { __ziranResource?: unknown }).__ziranResource;
+      if (typeof index !== "number" || !Number.isInteger(index) || index < 0) {
+        return undefined;
+      }
+      const owner = activeHost();
+      const data = owner.program.resources?.[index];
+      if (!data) {
+        throw Error("invalid native resource reference");
+      }
+      let native = resourceIndexes.get(data);
+      if (native === undefined) {
+        const mime = this.string(data.mime);
+        const buffer = wasm._zx_web_alloc(data.bytes.length);
+        wasm.HEAPU8.set(data.bytes, buffer);
+        // The C resource table owns this buffer until native runtime disposal.
+        native = wasm._zx_web_resource_add(mime, buffer, data.bytes.length);
+        resourceIndexes.set(data, native);
+        resourceData.set(native, data);
+      }
+      let indexes = programResources.get(owner.program);
+      if (!indexes) {
+        programResources.set(owner.program, (indexes = new Map()));
+      }
+      indexes.set(native, index);
+      resourceValues.set(value, native);
+      return wasm._zx_web_resource_value(native);
+    }
+
+    readResource(index: number): object {
+      const owner = activeHost();
+      let indexes = programResources.get(owner.program);
+      if (!indexes) {
+        programResources.set(owner.program, (indexes = new Map()));
+      }
+      let local = indexes.get(index);
+      if (local === undefined) {
+        let data = resourceData.get(index);
+        if (!data) {
+          const length = wasm._zx_web_resource_length(index);
+          const start = wasm._zx_web_resource_bytes(index);
+          data = {
+            mime: String(this.read(wasm._zx_web_resource_mime(index))),
+            bytes: wasm.HEAPU8.slice(start, start + length)
+          };
+          resourceIndexes.set(data, index);
+          resourceData.set(index, data);
+        }
+        const resources = owner.program.resources || [];
+        owner.program.resources = resources;
+        local = resources.length;
+        resources.push(data);
+        indexes.set(index, local);
+      }
+      let result = owner.resources[local] as object | undefined;
+      if (!result) {
+        result = {
+          __ziranResource: local,
+          mime: owner.program.resources![local].mime
+        };
+        owner.resources[local] = result;
+      }
+      resourceValues.set(result, index);
+      return result;
+    }
+
     string(value: string, property = false): number {
       const saved = strings.get(value);
       if (saved) {
@@ -523,6 +608,12 @@ export async function prepareNatives(createModule: ModuleFactory, host: () => Ho
       const reference = retained.get(value);
       if (reference) {
         return wasm._zx_web_retained(reference);
+      }
+      if (typeof value === "object") {
+        const resource = this.resource(value);
+        if (resource !== undefined) {
+          return resource;
+        }
       }
       let id = this.encoded?.get(value);
       if (typeof value === "function") {
@@ -644,6 +735,12 @@ export async function prepareNatives(createModule: ModuleFactory, host: () => Ho
       }
       const heap = wasm._zx_web_heap(id);
       const array = kind === Kind.Array;
+      if (!array) {
+        const index = wasm._zx_web_resource_index(id);
+        if (index >= 0) {
+          return this.readResource(index);
+        }
+      }
       const result = this.decoded?.get(heap);
       if (!result) {
         // A value created in C stays in C. Repeated reads of its handle return
@@ -812,6 +909,7 @@ export async function prepareNatives(createModule: ModuleFactory, host: () => Ho
       strings.clear();
       stringValues.clear();
       proxies.clear();
+      resourceData.clear();
     }
   };
 }

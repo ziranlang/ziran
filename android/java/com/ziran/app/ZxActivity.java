@@ -11,6 +11,7 @@ import android.graphics.PorterDuffColorFilter;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Typeface;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.text.Editable;
@@ -24,6 +25,8 @@ import android.util.SparseArray;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityManager;
@@ -90,6 +93,7 @@ public final class ZxActivity extends ResultActivity {
     private KeyListener editorKeys;
     private int configuredType = -1, maximumLength = -2, appliedCaretToken,
                 appliedSelectionToken;
+    private int systemBarBackground = Integer.MIN_VALUE;
 
     @Override
     public void onCreate(Bundle state) {
@@ -99,6 +103,22 @@ public final class ZxActivity extends ResultActivity {
         root = new FrameLayout(this);
         view = new SceneView();
         root.addView(view, new FrameLayout.LayoutParams(-1, -1));
+        root.setOnApplyWindowInsetsListener((content, insets) -> {
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets bars =
+                    insets.getInsets(WindowInsets.Type.systemBars()
+                        | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+                content.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            } else {
+                content.setPadding(insets.getSystemWindowInsetLeft(),
+                    insets.getSystemWindowInsetTop(),
+                    insets.getSystemWindowInsetRight(),
+                    Math.min(insets.getSystemWindowInsetBottom(),
+                        insets.getStableInsetBottom()));
+            }
+            requestFrame();
+            return insets;
+        });
         setContentView(root);
         CheckedRuntime.attach(this);
         nativeStart();
@@ -214,9 +234,56 @@ public final class ZxActivity extends ResultActivity {
     private int paintClipSave;
     public void beginFrame(
         Canvas canvas, int x, int y, int w, int h, int background, boolean full) {
+        updateSystemBars(background);
         view.frame.begin(canvas, x, y, w, h, background, full);
         paintClipSave = canvas.save();
     }
+    private void updateSystemBars(int background) {
+        int color = 0xff000000 | background;
+        if (color == systemBarBackground)
+            return;
+        systemBarBackground = color;
+        root.setBackgroundColor(color);
+        double luminance = 0;
+        int[] channels = {Color.red(color), Color.green(color), Color.blue(color)};
+        double[] weights = {0.2126, 0.7152, 0.0722};
+        for (int i = 0; i < channels.length; i++) {
+            double value = channels[i] / 255.0;
+            luminance += weights[i]
+                * (value <= 0.04045 ? value / 12.92
+                                    : Math.pow((value + 0.055) / 1.055, 2.4));
+        }
+        boolean light = luminance > 0.179;
+        getWindow().setStatusBarColor(
+            Build.VERSION.SDK_INT >= 23 ? color : Color.BLACK);
+        getWindow().setNavigationBarColor(
+            Build.VERSION.SDK_INT >= 26 ? color : Color.BLACK);
+        if (Build.VERSION.SDK_INT >= 29) {
+            getWindow().setStatusBarContrastEnforced(false);
+            getWindow().setNavigationBarContrastEnforced(false);
+        }
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController controller = getWindow().getInsetsController();
+            if (controller != null) {
+                int appearance = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                    | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                controller.setSystemBarsAppearance(light ? appearance : 0, appearance);
+            }
+        } else {
+            View decor = getWindow().getDecorView();
+            int flags = decor.getSystemUiVisibility();
+            if (Build.VERSION.SDK_INT >= 23) {
+                flags = light ? flags | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                              : flags & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            }
+            if (Build.VERSION.SDK_INT >= 26) {
+                flags = light ? flags | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+                              : flags & ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            }
+            decor.setSystemUiVisibility(flags);
+        }
+    }
+
     public void paintClip(Canvas canvas, int x, int y, int w, int h, boolean clipped) {
         canvas.restoreToCount(paintClipSave);
         paintClipSave = canvas.save();
@@ -402,8 +469,8 @@ public final class ZxActivity extends ResultActivity {
         scale = getResources().getDisplayMetrics().density;
         offsetX = 0;
         offsetY = 0;
-        nativeViewport(Math.max(1, Math.round(root.getWidth() / scale)),
-            Math.max(1, Math.round(root.getHeight() / scale)));
+        nativeViewport(Math.max(1, Math.round(view.getWidth() / scale)),
+            Math.max(1, Math.round(view.getHeight() / scale)));
     }
     private int inputType(String kind) {
         switch (kind) {

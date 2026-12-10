@@ -76,6 +76,13 @@ void zx_register_native(ZxRuntime *r, const char *name, ZxNative function) {
   add_entry(r, name, function);
 }
 
+void zx_register_native_with_captures(ZxRuntime *r, const char *name, ZxNative function,
+                                      const ZxValue *captures, size_t count) {
+  zx_register_native(r, name, function);
+  size_t index = r->native_count - 1;
+  r->natives[index].value = function_value(r, index, captures, count);
+}
+
 ZxValue zx_native(ZxRuntime *r, ZxValue name) {
   char *text = zx_to_utf8(r, name);
   ZxNativeEntry *entry = entry_for_name(r, text);

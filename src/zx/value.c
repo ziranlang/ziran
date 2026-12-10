@@ -57,6 +57,11 @@ ZxValue zx_heap_value(ZxRuntime *r, int type, size_t n) {
   return heap(r, type, n);
 }
 
+void zx_object_clear_index(ZxHeap *object) {
+  free(object->data);
+  object->data = NULL;
+}
+
 static void release(ZxHeap *h) {
   if (h->type == ZX_TABLE) {
     zx_table_release(h);
@@ -65,6 +70,9 @@ static void release(ZxHeap *h) {
       h->userdata_class->finalize(h->data);
     }
   } else {
+    if (h->type == ZX_OBJECT) {
+      zx_object_clear_index(h);
+    }
     free(h->keys);
   }
   free(h->items);
@@ -406,6 +414,109 @@ static int named(ZxValue v, const char *s) {
   return 1;
 }
 
+enum { OBJECT_INDEX_MIN = 16 };
+
+/* Each occupied slot refers to the first matching key in insertion order. */
+typedef struct {
+  size_t capacity;
+  size_t slots[];
+} ObjectIndex;
+
+static size_t *object_index_slot(const ZxHeap *object, ObjectIndex *index,
+                                 ZxValue key) {
+  size_t mask = index->capacity - 1;
+  size_t at = (size_t)zx_string_hash(key.heap) & mask;
+  while (index->slots[at] && !equal(object->keys[index->slots[at] - 1], key)) {
+    at = (at + 1) & mask;
+  }
+  return &index->slots[at];
+}
+
+static ObjectIndex *rebuild_object_index(ZxRuntime *r, ZxHeap *object, size_t needed) {
+  size_t capacity = OBJECT_INDEX_MIN * 2;
+  size_t limit = (SIZE_MAX - sizeof(ObjectIndex)) / sizeof(size_t);
+  while (needed > capacity / 2) {
+    if (capacity > limit / 2) {
+      zx_error("object index size overflow");
+    }
+    capacity *= 2;
+  }
+  size_t bytes = sizeof(ObjectIndex) + capacity * sizeof(size_t);
+  ObjectIndex *index = allocate(bytes);
+  index->capacity = capacity;
+  for (size_t i = 0; i < object->length; i++) {
+    ZxValue key = object->keys[i];
+    if (key.type == ZX_STRING) {
+      size_t *slot = object_index_slot(object, index, key);
+      if (!*slot) {
+        *slot = i + 1;
+      }
+    }
+  }
+  free(object->data);
+  object->data = index;
+  r->allocation_bytes += bytes;
+  return index;
+}
+
+static size_t indexed_object_key(ZxRuntime *r, ZxHeap *object, ZxValue key,
+                                 size_t **insertion) {
+  ObjectIndex *index = object->data;
+  if (!index) {
+    index = rebuild_object_index(r, object, object->length + (insertion != NULL));
+  }
+  size_t *slot = object_index_slot(object, index, key);
+  if (*slot) {
+    return *slot - 1;
+  }
+  if (insertion) {
+    if (object->length >= index->capacity / 2) {
+      index = rebuild_object_index(r, object, object->length + 1);
+      slot = object_index_slot(object, index, key);
+    }
+    *insertion = slot;
+  }
+  return object->length;
+}
+
+static inline size_t object_key(ZxRuntime *r, ZxHeap *object, ZxValue key,
+                                size_t **insertion) {
+  if (object->length >= OBJECT_INDEX_MIN && key.type == ZX_STRING) {
+    return indexed_object_key(r, object, key, insertion);
+  }
+  for (size_t i = 0; i < object->length; i++) {
+    if (equal(object->keys[i], key)) {
+      return i;
+    }
+  }
+  return object->length;
+}
+
+static void reserve_object(ZxHeap *object, size_t needed) {
+  if (needed <= object->capacity) {
+    return;
+  }
+  size_t limit = SIZE_MAX / sizeof(ZxValue);
+  if (needed > limit) {
+    zx_error("object size overflow");
+  }
+  size_t capacity = needed;
+  if (needed >= OBJECT_INDEX_MIN) {
+    capacity = needed > limit / 2 ? limit : needed * 2;
+  }
+  ZxValue *keys = realloc(object->keys, capacity * sizeof *keys);
+  if (!keys) {
+    zx_error("out of memory");
+  }
+  object->keys = keys;
+  ZxValue *items = realloc(object->items, capacity * sizeof *items);
+  if (!items) {
+    zx_error("out of memory");
+  }
+  object->items = items;
+  object->capacity = capacity;
+}
+
 ZxValue zx_get(ZxRuntime *r, ZxValue v, ZxValue key) {
   if ((v.type == ZX_ARRAY || v.type == ZX_STRING) && named(key, "length")) {
     return zx_number((double)v.heap->length);
@@ -427,12 +538,8 @@ ZxValue zx_get(ZxRuntime *r, ZxValue v, ZxValue key) {
   if (v.type != ZX_OBJECT) {
     zx_error("property access requires an object");
   }
-  for (size_t i = 0; i < v.heap->length; i++) {
-    if (equal(v.heap->keys[i], key)) {
-      return v.heap->items[i];
-    }
-  }
-  return zx_void();
+  size_t index = object_key(r, v.heap, key, NULL);
+  return index < v.heap->length ? v.heap->items[index] : zx_void();
 }
 
 void zx_set(ZxRuntime *r, ZxValue v, ZxValue key, ZxValue value) {
@@ -467,20 +574,17 @@ void zx_set(ZxRuntime *r, ZxValue v, ZxValue key, ZxValue value) {
   if (v.type != ZX_OBJECT || key.type != ZX_STRING) {
     zx_error("property assignment requires an object");
   }
-  for (size_t i = 0; i < v.heap->length; i++) {
-    if (equal(v.heap->keys[i], key)) {
-      v.heap->items[i] = value;
-      return;
+  size_t *insertion = NULL;
+  size_t index = object_key(r, v.heap, key, &insertion);
+  if (index == v.heap->length) {
+    reserve_object(v.heap, index + 1);
+    v.heap->keys[index] = key;
+    v.heap->length++;
+    if (insertion) {
+      *insertion = index + 1;
     }
   }
-  size_t n = ++v.heap->length;
-  v.heap->keys = realloc(v.heap->keys, n * sizeof value);
-  v.heap->items = realloc(v.heap->items, n * sizeof value);
-  if (!v.heap->keys || !v.heap->items) {
-    zx_error("out of memory");
-  }
-  v.heap->keys[n - 1] = key;
-  v.heap->items[n - 1] = value;
+  v.heap->items[index] = value;
 }
 
 static uint32_t uint32(double value) {

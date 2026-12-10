@@ -159,7 +159,11 @@ EMSCRIPTEN_KEEPALIVE void zx_web_set(int id, int key, int item) {
 }
 
 EMSCRIPTEN_KEEPALIVE void zx_web_clear(int id) {
-  get(id).heap->length = 0;
+  ZxValue value = get(id);
+  if (value.type == ZX_OBJECT) {
+    zx_object_clear_index(value.heap);
+  }
+  value.heap->length = 0;
 }
 
 /* The JavaScript caller supplies Object.entries(), whose keys are unique. */
@@ -173,6 +177,7 @@ EMSCRIPTEN_KEEPALIVE void zx_web_write_object(int id, const int *entries,
     items[i] = get(entries[i * 2 + 1]);
   }
   free(heap->items);
+  zx_object_clear_index(heap);
   free(heap->keys);
   heap->items = items;
   heap->keys = keys;

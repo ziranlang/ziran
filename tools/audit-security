@@ -90,6 +90,12 @@ def report_module(name):
             raise ValueError("missing reviewed source fingerprints")
         if any(not matches(DIGEST, expected) for expected in fingerprints.values()):
             raise ValueError("malformed source fingerprint")
+        for finding in report["findings"]:
+            if not isinstance(finding, dict) or not isinstance(finding.get("files"), list):
+                raise ValueError("finding is missing its source paths")
+            for path in finding["files"]:
+                if not isinstance(path, str) or path not in fingerprints:
+                    raise ValueError(f"finding {finding.get('id')} cites an unreviewed source: {path}")
         stale = sorted(
             path for path, expected in fingerprints.items()
             if source_digest(module, path) != expected

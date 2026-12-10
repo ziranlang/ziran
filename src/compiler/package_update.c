@@ -5,6 +5,7 @@
 #include <ftw.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -20,7 +21,7 @@ typedef struct {
   const char *root, *registry, *stage, *transfer, *modules, *previous;
   const char *links, *previous_links;
   FILE *headers;
-  ZxValue records, local_links;
+  ZxValue records, local_links, latest_indexes;
   int moved, saved, moved_links, saved_links;
 } Project;
 
@@ -259,21 +260,40 @@ static void registry_setup(Project *p) {
   }
 }
 
-static void download(Project *p, const char *api_path, const char *dest) {
+static int download(Project *p, const char *api_path, const char *dest,
+                    int allow_missing) {
   const char *url = package_path(&p->arena, p->registry, api_path);
-  char *args[24] = {"curl",         "-q",          "--globoff",     "-fsSL",
-                    "--proto",      "=http,https", "--proto-redir", "=https",
-                    "--retry",      "2",           "--max-time",    "60",
-                    "--user-agent", USER_AGENT,    "--output",      (char *)dest};
+  char *args[26] = {
+      "curl",         "-q",          "--globoff",     allow_missing ? "-sSL" : "-fsSL",
+      "--proto",      "=http,https", "--proto-redir", "=https",
+      "--retry",      "2",           "--max-time",    "60",
+      "--user-agent", USER_AGENT,    "--output",      (char *)dest};
   size_t count = 16;
   if (p->headers) {
     rewind(p->headers);
     args[count++] = "--header";
     args[count++] = "@-";
   }
+  const char *status = allow_missing ? stage_path(p, "registry-status") : NULL;
+  if (status) {
+    args[count++] = "--write-out";
+    args[count++] = "%{http_code}";
+  }
   args[count++] = "--";
   args[count] = (char *)url;
-  run(args, p->headers, NULL, api_path);
+  run(args, p->headers, status, api_path);
+  if (!status) {
+    return 1;
+  }
+  size_t length;
+  const char *code = package_read(&p->arena, status, &length);
+  if (length == 3 && !memcmp(code, "404", 3)) {
+    return 0;
+  }
+  if (length != 3 || memcmp(code, "200", 3)) {
+    zx_error("registry request failed for %s (HTTP %.3s)", api_path, code);
+  }
+  return 1;
 }
 
 static void fetch_file(Project *p, const char *name, const char *commit,
@@ -283,48 +303,95 @@ static void fetch_file(Project *p, const char *name, const char *commit,
   char *api = source_alloc(&p->arena, size);
   snprintf(api, size, "api/packages/%.*s/generic/%s/%s/%s", (int)(slug - name - 1),
            name, slug, commit, filename);
-  download(p, api, dest);
+  download(p, api, dest, 0);
 }
 
-static ZxValue latest(Project *p, const char *name, char digest[65]) {
-  package_slug(name);
-  size_t size =
-      strlen(name) + sizeof("api/v1/repos//contents/latest.json?ref=zx-packages");
-  char *api = source_alloc(&p->arena, size);
-  snprintf(api, size, "api/v1/repos/%s/contents/latest.json?ref=zx-packages", name);
-  const char *pointer = stage_path(p, "latest.json");
-  download(p, api, pointer);
-  ZxValue contents = package_json(&p->runtime, &p->arena, pointer);
-  if (strcmp(member(p, contents, "type"), "file") ||
-      strcmp(member(p, contents, "encoding"), "base64")) {
-    zx_error("invalid latest.json record for %s", name);
+static const char index_slug[] = "zx-index";
+
+static ZxValue index_generation(Project *p, const char *owner, uint32_t generation) {
+  char filename[64];
+  snprintf(filename, sizeof filename, "generic/%s/%u/latest.json", index_slug,
+           (unsigned)generation);
+  const char *base = package_path(&p->arena, "api/packages", owner);
+  const char *api = package_path(&p->arena, base, filename);
+  const char *file = stage_path(p, "latest-index.json");
+  if (!download(p, api, file, 1)) {
+    return zx_void();
   }
-  const char *input = member(p, contents, "content");
-  const char *alphabet =
-      "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-  char *decoded = source_alloc(&p->arena, strlen(input) + 1);
-  unsigned bits = 0, value = 0;
-  size_t length = 0;
-  for (const char *at = input; *at; at++) {
-    if (strchr("\r\n \t", *at)) {
-      continue;
+  ZxValue index = package_json(&p->runtime, &p->arena, file);
+  ZxValue format = get(p, index, "format"), number = get(p, index, "generation"),
+          packages = get(p, index, "packages");
+  if (format.type != ZX_NUMBER || format.number != 1 || number.type != ZX_NUMBER ||
+      number.number != generation || packages.type != ZX_OBJECT) {
+    zx_error("invalid latest index for %s generation %u", owner, (unsigned)generation);
+  }
+  for (size_t i = 0; i < packages.heap->length; i++) {
+    const char *slug = text(p, packages.heap->keys[i], "latest package name");
+    ZxValue pointer = packages.heap->items[i];
+    if (!strspn(slug,
+                "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789") ||
+        strspn(slug,
+               "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-") !=
+            strlen(slug) ||
+        !strcasecmp(slug, index_slug) ||
+        !package_hex(member(p, pointer, "commit"), 40) ||
+        !package_hex(member(p, pointer, "manifest_sha256"), 64)) {
+      zx_error("invalid latest pointer for %s/%s", owner, slug);
     }
-    if (*at == '=') {
+  }
+  return packages;
+}
+
+static ZxValue latest_index(Project *p, const char *owner) {
+  ZxValue packages = index_generation(p, owner, 1);
+  if (packages.type == ZX_VOID) {
+    return object(p);
+  }
+  uint32_t lower = 1, upper = 2;
+  /* A completed generation is immutable. Publication creates the next
+     contiguous generation only after verifying the entire package cohort. */
+  for (;;) {
+    ZxValue candidate = index_generation(p, owner, upper);
+    if (candidate.type == ZX_VOID) {
       break;
     }
-    const char *digit = strchr(alphabet, *at);
-    if (!digit) {
-      zx_error("invalid base64 latest pointer for %s", name);
+    packages = candidate;
+    if (upper == UINT32_MAX) {
+      return packages;
     }
-    value = (value << 6) | (unsigned)(digit - alphabet);
-    bits += 6;
-    if (bits >= 8) {
-      bits -= 8;
-      decoded[length++] = (char)(value >> bits);
+    lower = upper;
+    upper = upper > UINT32_MAX / 2 ? UINT32_MAX : upper * 2;
+  }
+  while (upper - lower > 1) {
+    uint32_t middle = lower + (upper - lower) / 2;
+    ZxValue candidate = index_generation(p, owner, middle);
+    if (candidate.type == ZX_VOID) {
+      upper = middle;
+    } else {
+      lower = middle;
+      packages = candidate;
     }
   }
-  zx_sha256_hex(decoded, length, digest);
-  return zx_json_parse(&p->runtime, zx_utf8_bytes(&p->runtime, decoded, length), 0);
+  return packages;
+}
+
+static const char *latest(Project *p, const char *name, char digest[65]) {
+  const char *slug = package_slug(name);
+  const char *owner = source_text(&p->arena, name, (size_t)(slug - name - 1));
+  if (p->latest_indexes.type == ZX_VOID) {
+    p->latest_indexes = object(p);
+  }
+  ZxValue snapshot = get(p, p->latest_indexes, owner);
+  if (snapshot.type == ZX_VOID) {
+    snapshot = latest_index(p, owner);
+    set(p, p->latest_indexes, owner, snapshot);
+  }
+  ZxValue pointer = get(p, snapshot, slug);
+  if (pointer.type != ZX_OBJECT) {
+    zx_error("no published latest version for %s", name);
+  }
+  memcpy(digest, member(p, pointer, "manifest_sha256"), 65);
+  return member(p, pointer, "commit");
 }
 
 static const char *publication_commit(Project *p, ZxValue manifest, const char *name) {
@@ -572,8 +639,7 @@ static void resolve(Project *p, const char *name, const char *selector,
     }
     return;
   }
-  const char *commit =
-      track_latest ? publication_commit(p, latest(p, name, digest), name) : selector;
+  const char *commit = track_latest ? latest(p, name, digest) : selector;
   if (!package_hex(commit, 40)) {
     zx_error("invalid published version for %s: %s", name, commit);
   }

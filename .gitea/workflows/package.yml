@@ -7,7 +7,7 @@
 # Every root HEAD gitlink must match a clean
 # checked-out module commit, every staged manifest must agree with the
 # cohort and the core toolchain, every immutable artifact is uploaded and
-# byte-verified before each package's atomic latest update (dependencies first), and
+# byte-verified before one atomic registry index update, and
 # published bytes are never replaced — a disagreement names the exact
 # stale peer commit and requires a new module version.  The run is
 # release-free and idempotent: already-published cohorts are validated
@@ -47,7 +47,7 @@ jobs:
       - name: Build the whole module cohort (staging only, no publish)
         run: python3 tools/packages/cohort.py build
 
-      - name: Publish the pinned cohort (immutable, dependencies first)
+      - name: Publish verified artifacts and advance the cohort index
         env:
           ZIRAN_GITEA_TOKEN: ${{ secrets.TAO_PACKAGE_TOKEN }}
         run: python3 tools/packages/cohort.py publish

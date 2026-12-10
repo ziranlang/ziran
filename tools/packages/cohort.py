@@ -15,8 +15,8 @@ gitlink matches a clean checked-out module commit and that every staged
 manifest and its dependency closure agree with the cohort and the core
 toolchain, reuses an existing immutable version manifest only when its
 pinned closure still agrees, uploads and byte-verifies every immutable
-artifact before moving any latest pointer (dependencies first), and never
-replaces published bytes: a disagreement names the exact stale peer
+artifact before writing one atomic latest generation for the cohort, and
+never replaces published bytes: a disagreement names the exact stale peer
 commit and requires a new module version.  Module repositories stage and
 test candidates only and never publish.
 '''
@@ -430,36 +430,6 @@ def closure_conflicts(publication, rows_by_name, root_commit):
     return conflicts
 
 
-def dependency_order(rows, publications):
-    '''Cohort directories with dependencies first; cycles are tolerated.'''
-    rows_by_name = {name: directory for directory, _slug, name in rows}
-    dependencies = {}
-    for directory, _slug, _name in rows:
-        publication = publications[directory]
-        dependencies[directory] = sorted(
-            rows_by_name[name]
-            for name in (publication.get('dependencies') or {})
-            if name in rows_by_name
-        )
-    order = []
-    done = set()
-    active = set()
-
-    def visit(directory):
-        if directory in done or directory in active:
-            return
-        active.add(directory)
-        for dependency in dependencies[directory]:
-            visit(dependency)
-        active.discard(directory)
-        done.add(directory)
-        order.append(directory)
-
-    for directory in sorted(dependencies):
-        visit(directory)
-    return order
-
-
 def cohort_source_dirty():
     tracked = zxpm_module.git(
         CORE, 'status', '--porcelain', '--ignore-submodules=all', '-uno',
@@ -484,6 +454,12 @@ def _publish_cohort(options, rows, reg):
         raise CohortError('publish requires committed root files and Tao toolchain sources')
     staging_root = cohort_staging_root(root_commit)
     rows_by_name = {name: directory for directory, _slug, name in rows}
+    owners = {pkg_registry.Registry.split_name(name)[0] for name in rows_by_name}
+    if len(owners) != 1:
+        raise CohortError('an atomic package cohort must belong to one registry owner')
+    owner, = owners
+    directories = {pkg_registry.Registry.split_name(name)[1]: directory
+                   for name, directory in rows_by_name.items()}
 
     # Validation first: nothing is written until the whole cohort agrees.
     print('Validating %d staged packages for Tao %s' % (len(rows), root_commit), flush=True)
@@ -580,28 +556,26 @@ def _publish_cohort(options, rows, reg):
         else:
             uploads[directory] = 'verified %d files' % len(files)
 
-    # Phase B: latest pointers, dependencies first, only after every upload.
-    order = []
+    # Phase B: one atomic generation after every immutable upload.
     if not options.dry_run:
         if module_commit(CORE) != root_commit or cohort_source_dirty():
             raise CohortError('Tao root changed during publication; latest was not updated')
-        print('All immutable versions verified. Updating latest pointers in dependency order', flush=True)
-        order = dependency_order(rows, {key: value[1] for key, value in publications.items()})
-    for directory in order:
-        data, publication = publications[directory]
-        owner, package = pkg_registry.Registry.split_name(publication['name'])
-        commit = publication['commit']
-        root = os.path.join(MODULES, directory)
-        def validate_previous(previous, publication=publication, root=root, commit=commit):
-            pointer_commit = pkg_registry.Registry.parse_manifest(
-                previous, publication['name']
-            ).get('commit')
-            zxpm_module.ensure_pointer_moves_forward(root, pointer_commit, commit)
 
-        if reg.put_latest_manifest(owner, package, data, validate_previous):
-            pointers[directory] = 'published latest'
-        else:
-            pointers[directory] = 'latest already at commit'
+        def validate_previous(package, previous):
+            directory = directories[package]
+            publication = publications[directory][1]
+            previous_commit = pkg_registry.Registry.parse_manifest(previous, publication['name'])['commit']
+            zxpm_module.ensure_pointer_moves_forward(
+                os.path.join(MODULES, directory), previous_commit, publication['commit'],
+            )
+
+        print('All immutable versions verified. Publishing one latest index generation', flush=True)
+        moved = reg.put_latest_manifests(
+            owner, {package: publications[directory][0] for package, directory in directories.items()},
+            validate_previous,
+        )
+        for package, directory in directories.items():
+            pointers[directory] = 'published latest' if package in moved else 'latest already at commit'
 
     print()
     print('%-12s %-20s %-14s %-32s %s' % ('module', 'slug', 'commit', 'version', 'latest'))
@@ -623,7 +597,7 @@ def _publish_cohort(options, rows, reg):
         moved = sum(1 for state in pointers.values() if state == 'published latest')
         print(
             '%d modules published, %d latest pointers moved;'
-            ' every immutable upload was verified before any pointer moved'
+            ' one latest index generation after all immutable uploads'
             % (len(rows), moved)
         )
         try:
@@ -633,7 +607,7 @@ def _publish_cohort(options, rows, reg):
 
 
 def command_publish(options):
-    '''Publish immutable versions and update the individual latest pointers.'''
+    '''Publish immutable versions and advance the cohort index atomically.'''
     rows, missing = cohort_modules()
     warn_missing(missing)
     if missing:

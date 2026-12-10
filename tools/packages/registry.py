@@ -5,18 +5,16 @@ commit as the version.  Commit-addressed generic files are immutable: the
 server refuses a repeated filename (HTTP 409), so a retry reads the stored
 bytes and accepts them only when they are identical.
 
-The latest pointer is not a generic file.  It lives as latest.json on the
-module repository's dedicated zx-packages branch and is written through
-the repository contents API, so each publication is one atomic server-side
-Git commit guarded by the recorded blob sha.  Concurrent publishers either
-write the same manifest or fail cleanly; the previous pointer is never
-deleted or overwritten blindly, and a failed publication leaves it intact.
+Each owner has an immutable latest index in the Generic registry. A
+single numbered generation records exact manifest digests for every latest
+package. A cohort adds one whole generation after every artifact is verified.
 """
 
-import base64
+import hashlib
 import http.client
 import json
 import os
+import re
 import time
 import urllib.error
 import urllib.parse
@@ -24,8 +22,12 @@ import urllib.request
 
 
 DEFAULT_REGISTRY = "https://git.waozi.xyz"
-LATEST_BRANCH = "zx-packages"
-LATEST_FILE = "latest.json"
+INDEX_PACKAGE = "zx-index"
+INDEX_FILE = "latest.json"
+INDEX_MAX_GENERATION = 2**32 - 1
+PACKAGE_SLUG = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
+COMMIT = re.compile(r"[0-9a-f]{40}")
+SHA256 = re.compile(r"[0-9a-f]{64}")
 TRANSIENT_HTTP_ERRORS = {408, 429, 500, 502, 503, 504, 520, 521, 522, 523, 524, 525, 526, 527}
 USER_AGENT = (
     "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko)"
@@ -58,6 +60,7 @@ class Registry:
             token = None
         self.token = token
         self.timeout = timeout
+        self._latest_indexes = {}
 
     @staticmethod
     def configured_token_path():
@@ -104,20 +107,6 @@ class Registry:
             path += "/" + self.encode(filename)
         return path
 
-    def branch_path(self, owner, package):
-        return "/api/v1/repos/%s/%s/branches/%s" % (
-            self.encode(owner),
-            self.encode(package),
-            LATEST_BRANCH,
-        )
-
-    def contents_path(self, owner, package):
-        return "/api/v1/repos/%s/%s/contents/%s" % (
-            self.encode(owner),
-            self.encode(package),
-            LATEST_FILE,
-        )
-
     # ---- requests ------------------------------------------------------
 
     def _open(self, request):
@@ -162,18 +151,6 @@ class Registry:
                 if attempt == 2:
                     raise RegistryError("%s failed: %s" % (self.url + path, error)) from error
             time.sleep(2 ** attempt)
-
-    def _json_request(self, method, path, payload):
-        headers = {"Content-Type": "application/json"}
-        try:
-            with self._request(method, path, data=json.dumps(payload).encode("utf-8"), headers=headers) as response:
-                body = response.read()
-        except (TimeoutError, ConnectionError, http.client.IncompleteRead) as error:
-            raise RegistryError("%s failed: %s" % (self.url + path, error), retryable=True) from error
-        try:
-            return json.loads(body.decode("utf-8"))
-        except ValueError:
-            return {}
 
     # ---- immutable commit-addressed files ------------------------------
 
@@ -226,115 +203,144 @@ class Registry:
             raise RegistryError("no manifest published: %s/%s@%s" % (owner, package, version))
         return data
 
-    # ---- atomic latest pointer on the zx-packages branch ----------------
+    # ---- immutable latest index ----------------------------------------
 
-    def _contents(self, owner, package):
-        """The recorded latest.json file, or None when it does not exist."""
-        path = self.contents_path(owner, package) + "?ref=" + self.encode(LATEST_BRANCH)
+    def _index_generation(self, owner, generation):
+        raw = self.get_file(owner, INDEX_PACKAGE, str(generation), INDEX_FILE)
+        if raw is None:
+            return None
         try:
-            record = json.loads(self._read(path).decode("utf-8"))
-        except RegistryError as error:
-            if error.status == 404:
-                return None
-            raise
-        except ValueError as error:
-            raise RegistryError("latest.json contents record is not JSON: %s" % error)
+            index = json.loads(raw)
+        except (UnicodeDecodeError, ValueError) as error:
+            raise RegistryError("invalid latest index for %s generation %d" % (owner, generation)) from error
         if (
-            record.get("type") != "file"
-            or not isinstance(record.get("content"), str)
-            or not isinstance(record.get("sha"), str)
-            or not record["sha"]
+            not isinstance(index, dict)
+            or type(index.get("format")) is not int
+            or index["format"] != 1
+            or type(index.get("generation")) is not int
+            or index["generation"] != generation
+            or not isinstance(index.get("packages"), dict)
         ):
-            raise RegistryError("latest.json contents record is malformed")
-        return record
+            raise RegistryError("malformed latest index for %s generation %d" % (owner, generation))
+        for name, row in index["packages"].items():
+            if (
+                not PACKAGE_SLUG.fullmatch(name)
+                or name.lower() == INDEX_PACKAGE
+                or not isinstance(row, dict)
+                or not isinstance(row.get("commit"), str)
+                or not COMMIT.fullmatch(row["commit"])
+                or not isinstance(row.get("manifest_sha256"), str)
+                or not SHA256.fullmatch(row["manifest_sha256"])
+            ):
+                raise RegistryError("malformed latest index package %s/%s" % (owner, name))
+        return index
 
-    @staticmethod
-    def _decode(record):
-        return base64.b64decode("".join(record["content"].split()))
+    def read_latest_index(self, owner):
+        """Read the highest complete generation in the contiguous immutable index."""
+        latest = self._index_generation(owner, 1)
+        if latest is None:
+            return {"format": 1, "generation": 0, "packages": {}}
+        upper = 2
+        while True:
+            candidate = self._index_generation(owner, upper)
+            if candidate is None:
+                break
+            latest = candidate
+            if upper == INDEX_MAX_GENERATION:
+                return latest
+            upper = min(upper * 2, INDEX_MAX_GENERATION)
+        while latest["generation"] + 1 < upper:
+            middle = (latest["generation"] + upper) // 2
+            candidate = self._index_generation(owner, middle)
+            if candidate is None:
+                upper = middle
+            else:
+                latest = candidate
+        return latest
 
-    def _ensure_latest_branch(self, owner, package):
-        """Create the pointer branch off master once; races are harmless."""
-        try:
-            self._read(self.branch_path(owner, package))
-            return
-        except RegistryError as error:
-            if error.status != 404:
-                raise
-        payload = {
-            "new_branch_name": LATEST_BRANCH,
-            "old_ref_name": "master",
-        }
-        try:
-            self._json_request(
-                "POST",
-                "/api/v1/repos/%s/%s/branches" % (self.encode(owner), self.encode(package)),
-                payload,
-            )
-        except RegistryError as error:
-            if error.status == 409:
-                return
-            if not error.retryable:
-                raise
-            try:
-                self._read(self.branch_path(owner, package))
-            except RegistryError as read_error:
-                if read_error.status != 404:
-                    raise
-                raise error from None
+    def _pinned_manifest(self, owner, package, row):
+        commit = row["commit"]
+        data = self.manifest_bytes(owner, package, commit)
+        if hashlib.sha256(data).hexdigest() != row["manifest_sha256"]:
+            raise RegistryError("latest manifest hash mismatch for %s/%s@%s" % (owner, package, commit))
+        manifest = self.parse_manifest(data, owner + "/" + package)
+        if manifest.get("commit") != commit:
+            raise RegistryError("latest manifest commit mismatch for %s/%s@%s" % (owner, package, commit))
+        return data
 
     def latest_manifest_bytes(self, owner, package):
-        """The latest manifest bytes from the pointer branch, or None."""
-        record = self._contents(owner, package)
-        if record is None:
-            return None
-        return self._decode(record)
+        """Resolve a manifest against this command's snapshot for the owner."""
+        index = self._latest_indexes.get(owner)
+        if index is None:
+            index = self._latest_indexes.setdefault(owner, self.read_latest_index(owner))
+        row = index["packages"].get(package)
+        return None if row is None else self._pinned_manifest(owner, package, row)
+
+    def put_latest_manifests(self, owner, manifests, validate_previous):
+        """Atomically publish the requested, already verified manifests for one owner."""
+        updates = {}
+        for package, data in manifests.items():
+            if not PACKAGE_SLUG.fullmatch(package) or package.lower() == INDEX_PACKAGE:
+                raise RegistryError("invalid package name for the latest index: %s" % package)
+            manifest = self.parse_manifest(data, owner + "/" + package)
+            commit = manifest.get("commit")
+            if not isinstance(commit, str) or not COMMIT.fullmatch(commit):
+                raise RegistryError("latest manifest must name a full commit for %s/%s" % (owner, package))
+            updates[package] = {"commit": commit, "manifest_sha256": hashlib.sha256(data).hexdigest()}
+
+        for _ in range(5):
+            current = self.read_latest_index(owner)
+            rows = current["packages"].copy()
+            moved = set()
+            for package, pointer in updates.items():
+                previous = rows.get(package)
+                if previous == pointer:
+                    continue
+                if previous is not None:
+                    validate_previous(package, self._pinned_manifest(owner, package, previous))
+                rows[package] = pointer
+                moved.add(package)
+            if not moved:
+                self._latest_indexes[owner] = current
+                return moved
+            generation = current["generation"] + 1
+            if generation > INDEX_MAX_GENERATION:
+                raise RegistryError("latest index generations exhausted for %s" % owner)
+            index = {"format": 1, "generation": generation, "packages": rows}
+            data = (json.dumps(index, sort_keys=True, separators=(",", ":")) + "\n").encode("utf-8")
+            path = self.version_path(owner, INDEX_PACKAGE, str(generation), INDEX_FILE)
+            try:
+                with self._request("PUT", path, data, {"Content-Type": "application/octet-stream"}) as response:
+                    response.read()
+            except RegistryError as error:
+                if error.status != 409 and not error.retryable:
+                    raise
+                # An uncertain response might have committed this exact generation.
+                written = self._index_generation(owner, generation)
+                if written == index:
+                    self._latest_indexes[owner] = written
+                    return moved
+                if written is None:
+                    raise
+                # A completed competing generation is the only reason to try another PUT.
+                continue
+            except (TimeoutError, ConnectionError, http.client.IncompleteRead) as error:
+                written = self._index_generation(owner, generation)
+                if written == index:
+                    self._latest_indexes[owner] = written
+                    return moved
+                raise RegistryError("could not verify latest index generation %d for %s" % (generation, owner)) from error
+            written = self._index_generation(owner, generation)
+            if written != index:
+                raise RegistryError("latest index generation %d for %s did not persist" % (generation, owner))
+            self._latest_indexes[owner] = written
+            return moved
+        raise RegistryError("concurrent publications kept moving the latest index for %s" % owner)
 
     def put_latest_manifest(self, owner, package, data, validate_previous):
-        """Move the latest pointer with one atomic contents commit.
-
-        Called only after every commit-addressed file uploaded and verified.
-        The blob sha precondition makes concurrent publications safe: the
-        writer of identical bytes wins, anything else fails without
-        touching the previous pointer.
-        """
-        self._ensure_latest_branch(owner, package)
-        encoded = base64.b64encode(data).decode("ascii")
-        payload = {
-            "branch": LATEST_BRANCH,
-            "content": encoded,
-            "message": "publish latest package manifest",
-        }
-        existing = self._contents(owner, package)
-        if existing is not None:
-            previous = self._decode(existing)
-            if previous == data:
-                return False
-            validate_previous(previous)
-            payload["sha"] = existing["sha"]
-        try:
-            self._json_request("PUT", self.contents_path(owner, package), payload)
-        except RegistryError as error:
-            # A lost response may have committed the pointer. Observe it
-            # before classifying the error, without sending another write.
-            # The live contents API rejects a stale blob sha with 422.
-            if error.status != 422 and not error.retryable:
-                raise
-            current = self._contents(owner, package)
-            if current is not None and self._decode(current) == data:
-                return False
-            if error.status != 422:
-                raise
-            raise RegistryError(
-                "%s/%s: another publication moved the latest pointer concurrently;"
-                " refresh the registry state before retrying" % (owner, package)
-            )
-        written = self._contents(owner, package)
-        if written is None or self._decode(written) != data:
-            raise RegistryError(
-                "%s/%s: the latest pointer commit did not persist the new manifest"
-                % (owner, package)
-            )
-        return True
+        return bool(self.put_latest_manifests(
+            owner, {package: data}, lambda _package, previous: validate_previous(previous)
+        ))
 
     # ---- helpers -------------------------------------------------------
 

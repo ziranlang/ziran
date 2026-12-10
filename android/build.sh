@@ -64,9 +64,10 @@ SQLITE=$PROJECT_CACHE/dependencies/sqlite
 # images from previous builds before staging the new ones.
 rm -rf "$BUILD/assets"
 mkdir -p "$BUILD/assets"
+IMAGE=$BUILD/app-portable.zx
 case "$APP" in
-    *.zx) cp "$APP" "$BUILD/assets/app.zx" ;;
-    *.ts|*.tsx|*.lua) ./ziran build "$APP" -o "$BUILD/assets/app.zx" ;;
+    *.zx) cp "$APP" "$IMAGE" ;;
+    *.ts|*.tsx|*.lua) ./ziran build "$APP" -o "$IMAGE" ;;
     *) echo "expected a TypeScript or Lua source or a .zx image: $APP" >&2; exit 1 ;;
 esac
 
@@ -91,16 +92,19 @@ cat >"$BUILD/android-exports.map" <<'EOF'
 EOF
 CFLAGS="$CFLAGS -include $BUILD/android-exports.h"
 LDFLAGS=""
-if [ "$(head -c 4 "$BUILD/assets/app.zx")" != ZX02 ]; then
+if [ "$(head -c 4 "$IMAGE")" != ZX02 ]; then
     echo "$APP: Android requires a current ZX image. Rebuild the app from source with ./ziran build." >&2
     exit 1
 fi
 USES_THREE=0
 make -s "$COMPILER_BUILD/ziran-compile"
-"$COMPILER_BUILD/ziran-compile" emit-native "$BUILD/assets/app.zx" --functions-only -o "$BUILD/app.c"
+"$COMPILER_BUILD/ziran-compile" emit-native "$IMAGE" --functions-only -o "$BUILD/app.c"
+# Both activities bind the native functions before running the app. Keep its
+# resources and metadata in the APK asset. The service scan needs the full ZX.
+"$COMPILER_BUILD/ziran-compile" encode "$IMAGE" --native-metadata -o "$BUILD/assets/app.zx"
 CFLAGS="$CFLAGS -DZIRAN_NATIVE"
 LDFLAGS="-Wl,--no-undefined"
-"$COMPILER_BUILD/ziran-compile" services "$BUILD/assets/app.zx" --sdk-from "$APP" --target android -o "$BUILD"
+"$COMPILER_BUILD/ziran-compile" services "$IMAGE" --sdk-from "$APP" --target android -o "$BUILD"
 CFLAGS="$CFLAGS -Imodules/host -include $BUILD/services.h"
 SOURCES="$BUILD/app.c src/platform/android/zx_host.c src/platform/android/svg.c $UI_SOURCES src/zx/frames.c src/zx/events.c src/zx/styles.c src/ui/text_input.c src/ui/text_layout.c src/ui/masks.c src/ui/select.c src/ui/choice.c src/ui/range.c src/ui/range_values.c src/ui/labels.c src/ui/bounds.c src/ui/scroll.c src/ui/popover.c src/ui/tree.c src/ui/dialog.c src/ui/pointer.c src/ui/damage.c src/zx/value.c src/zx/native.c src/zx/table.c src/zx/lua.c src/zx/async.c src/zx/lua/context.c src/zx/protect.c src/zx/number.c src/zx/load.c src/zx/json.c src/zx/resources.c src/zx/apps.c src/zx/execute.c $LAYOUT_SOURCES src/ui/svg.c src/ui/svg_path.c src/ui/scene3d.c src/ui/scene3d_layout.c src/ui/scene3d_geometry.c src/ui/scene3d_math.c src/ui/scene3d_color.c src/accessibility.c src/ui/css/stylesheet.c src/ui/css/computed.c src/ui/css/selectors.c src/ui/css/values.c src/ui/css/declarations.c src/ui/css/typography.c src/ui/css/shadows.c src/ui/css/media.c src/ui/css/motion.c src/ui/css/motion_spec.c src/ui/css/motion_values.c src/platform/posix/zx_data.c src/platform/posix/host.c"
 set --
@@ -173,9 +177,6 @@ if [ "$NEEDS_SQLITE" = 1 ]; then
     CFLAGS="$CFLAGS -I$SQLITE"
     SQLITE_SOURCE=$SQLITE/sqlite3.c
 fi
-# Compiler declarations describe the portable image, not an Android asset.
-rm -f "$BUILD/assets/app.zx.d.ts"
-
 if [ -s "$BUILD/services.permissions" ]; then
     node --input-type=module - "$MANIFEST" "$BUILD/services.permissions" "$BUILD/AndroidManifest.xml" <<'JS'
 import fs from 'node:fs';

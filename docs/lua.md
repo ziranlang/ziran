@@ -1,6 +1,6 @@
 # Lua sources
 
-Tao compiles Lua 5.1 with the LuaJIT extensions into ZX, next to TypeScript
+Ziran compiles Lua 5.1 with the LuaJIT extensions into ZX, next to TypeScript
 and TSX. The C compiler parses each `.lua` file, resolves its locals,
 upvalues and globals, and lowers it to ZX instructions; no Lua interpreter or
 LuaJIT runs at any point.

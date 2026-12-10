@@ -117,6 +117,8 @@ the program binds must come from a declaration or from an installed package
 provider, and naming it in both places is an error. Provider sources can
 include headers from the installed packages by owner and name, such as
 <code>"ziran/host/services.h"</code>.</p>
+<p>For a service that intentionally runs only on native platforms, declare
+<code>"web": null</code>. The browser leaves that service unavailable to the app.</p>
 <p>A JavaScript <code>web</code> provider can list native module names in <code>webNatives</code>.
 The browser build resolves them through the project's native package providers
 and links their WebAssembly code. While handling a request, the provider can

@@ -6,7 +6,7 @@ what was inspected, which findings remain open, what changed on the reviewed
 paths, and what requires separate review. The reports describe internal,
 Codex-assisted source reviews.
 
-From the Tao checkout, run `tools/audit-security` for current coverage,
+From the Ziran checkout, run `tools/audit-security` for current coverage,
 `tools/audit-security --json` for machine-readable status, or
 `tools/audit-security --require-reviewed crypto sync` to verify that specific
 reports still cover the checked-out source. The default inventory includes the
@@ -48,6 +48,6 @@ cryptographic-module validation independently.
 The NSA's December 2, 2026 advisory calls for immediate transition work on
 National Security Systems. It asks operators to inventory public-key
 dependencies, prioritize long-lived hardware and firmware trust, and track
-migration. The Tao reviews record the remaining device-signature and transport
+migration. The earlier reviews record the remaining device-signature and transport
 dependencies against this guidance.
 [NSA immediate actions advisory](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/NSA-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/).

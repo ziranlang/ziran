@@ -18,7 +18,11 @@ counter.tsx: types and supported constructs verified
 
 ./ziran run examples/sum.ts
 a + b =  5
-done</code></pre><p><code>ziran check</code> type-checks the supported frontend subset before any build. <code>ziran run</code> compiles in memory and executes; words after the source are passed to the program as arguments.</p></section>
+done
+
+./ziran run examples/lua-total/main.lua
+sum: 10
+count: 2</code></pre><p><code>ziran check</code> type-checks the supported frontend subset before any build. Sources written as <code>.ts</code>, <code>.tsx</code> and <code>.lua</code> build to portable <code>.zx</code> images, and C module sources compile into every build; the <a href="docs/lua.html">Lua reference</a> covers the <code>.lua</code> details. <code>ziran run</code> compiles in memory and executes; words after the source are passed to the program as arguments.</p></section>
     <section id="outputs"><h2>3. Build for every target</h2><pre><code># Portable ZX image
 ./ziran build examples/counter.tsx -o build/counter.zx
 ./ziran run build/counter.zx

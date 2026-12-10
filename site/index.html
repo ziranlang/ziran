@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f7f3eb">
-  <meta name="description" content="Ziran is a portable application SDK with a C99 core: checked TypeScript/TSX and Lua over one compiler, shared C modules, and native, Android, browser and portable ZX builds.">
+  <meta name="description" content="Ziran is a portable application SDK with a C99 core: checked .ts/.tsx and .lua frontends compile to portable ZX images, and C module sources compile into every native, Android, browser and portable ZX build.">
   <title>Ziran — Build useful software</title>
   <link rel="canonical" href="https://ziran-lang.org/">
   <link rel="icon" href="assets/logo-capybara.png" type="image/png">
@@ -12,7 +12,7 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://ziran-lang.org/">
   <meta property="og:title" content="Ziran — Build useful software">
-  <meta property="og:description" content="One C99 core. Checked TypeScript/TSX and Lua frontends. Native, Android, browser and portable ZX output.">
+  <meta property="og:description" content="One C99 core. Checked .ts/.tsx and .lua frontends compile to portable ZX; C module sources compile into every build. Native, Android, browser and portable ZX output.">
   <meta name="twitter:card" content="summary">
   <script defer src="site.js"></script>
 </head>
@@ -28,9 +28,9 @@
       <div class="hero-copy">
         <div class="hero-kicker"><p class="eyebrow">Open-source application SDK</p><a class="release-badge" href="https://git.waozi.xyz/ziran/ziran"><span aria-hidden="true"></span>Work in the open</a></div>
         <h1>Build useful software with Ziran.</h1>
-        <p class="hero-lead">A clean C99 core compiles checked TypeScript/TSX and Lua into portable ZX images, native executables, browser apps and Android builds. Shared modules stay in C so every frontend uses the same logic.</p>
+        <p class="hero-lead">A clean C99 core compiles checked .ts/.tsx and .lua frontends into portable ZX images, native executables, browser apps and Android builds. C module sources compile into every build, so every frontend uses the same logic.</p>
         <div class="actions"><a class="btn btn-primary" href="get-started.html">Get started <span aria-hidden="true">→</span></a><a class="btn" href="examples.html">Browse examples <span aria-hidden="true">↗</span></a></div>
-        <ul class="hero-points"><li>C99 core and runtime</li><li>TS/TSX + Lua frontends</li><li><a href="modules/">Shared C modules</a></li></ul>
+        <ul class="hero-points"><li>C99 core and runtime</li><li>.ts / .tsx / .lua → .zx</li><li><a href="modules/">Shared C modules</a></li></ul>
         <p class="hero-note">Everything builds from source. Follow the <a href="get-started.html">quick start</a> or read the <a href="docs/vision.html">long-term vision</a>.</p>
       </div>
       <div class="hero-visual">
@@ -85,7 +85,7 @@ export function main() {
           <div class="code-foot"><span><span class="checked-dot" aria-hidden="true"></span>Checked by the C compiler before every build</span><a href="examples.html" class="example-link">Source &amp; commands <span aria-hidden="true">↗</span></a></div>
         </div>
         <ol class="source-flow" aria-label="From source to output">
-          <li><span class="flow-symbol" aria-hidden="true">{ }</span><strong>Write</strong><span>.ts, .tsx, .lua or C99</span></li>
+          <li><span class="flow-symbol" aria-hidden="true">{ }</span><strong>Write</strong><span>.ts, .tsx, .lua or C module sources</span></li>
           <li><span class="flow-symbol" aria-hidden="true">✓</span><strong>Check</strong><span>Types and supported constructs</span></li>
           <li><span class="flow-symbol" aria-hidden="true">↗</span><strong>Build</strong><span>ZX, native, web or Android</span></li>
         </ol>
@@ -101,7 +101,7 @@ export function main() {
     <section class="feature-section" id="why">
       <div class="section-heading"><p class="eyebrow">Why Ziran</p><h2>A small, inspectable toolchain.</h2><p>The compiler, runtime and UI are one C codebase you can read, check and rebuild from source.</p></div>
       <div class="feature-grid">
-        <article><div class="feature-top"><span class="feature-number">01 / Write</span><span class="feature-icon" aria-hidden="true">{ }</span></div><h3>Write in your frontend</h3><p>Checked TypeScript/TSX and Lua 5.1 lower to the same ZX instructions. C99 stays available for the parts that need it.</p><div class="feature-preview" aria-hidden="true"><code>import { signal } from <b>"ziran"</b>;</code></div><a href="docs/typescript.html">TypeScript subset <span aria-hidden="true">↗</span></a></article>
+        <article><div class="feature-top"><span class="feature-number">01 / Write</span><span class="feature-icon" aria-hidden="true">{ }</span></div><h3>Write in your frontend</h3><p>Checked TypeScript/TSX and Lua compile to the same portable ZX instructions; C module sources compile into every target build.</p><div class="feature-preview" aria-hidden="true"><code>import { signal } from <b>"ziran"</b>;</code></div><a href="docs/typescript.html">TypeScript subset <span aria-hidden="true">↗</span></a></article>
         <article><div class="feature-top"><span class="feature-number">02 / Share</span><span class="feature-icon" aria-hidden="true">⧉</span></div><h3>Share modules in C</h3><p>Every module under <code>modules/</code> is C99: crypto, files, charts, UI components. TS entries are thin typed interfaces over its natives.</p><div class="feature-preview law-preview" aria-hidden="true"><span class="law-symbol">C</span><div><code>native.json</code><span>One build, three platforms</span></div></div><a href="modules/">Browse modules <span aria-hidden="true">↗</span></a></article>
         <article><div class="feature-top"><span class="feature-number">03 / Build</span><span class="feature-icon" aria-hidden="true">↗</span></div><h3>Choose an output</h3><p>The same source builds a portable ZX image, a native executable, a browser bundle or an Android APK.</p><div class="feature-preview build-preview" aria-hidden="true"><code>.ts</code><span>→</span><div><code>.zx</code><code>native · web · apk</code></div></div><a href="docs/bundle.html">ZX image format <span aria-hidden="true">↗</span></a></article>
       </div>
@@ -110,7 +110,7 @@ export function main() {
     <section class="use-section">
       <div class="section-heading"><p class="eyebrow">Applications</p><h2>Built with Ziran.</h2><p>Kryon applications are complete desktop apps written with the Ziran SDK — a file manager, a terminal, a spreadsheet.</p></div>
       <div class="use-grid">
-        <article class="use-card"><span>App</span><strong>Terminal</strong><p>Terminal emulator with tabs, panes, scrollback, selection, profiles and a drop-down mode. Its VT emulation is a shared Ziran C module.</p><a href="https://kryonlabs.com/apps/terminal">About Terminal <span aria-hidden="true">↗</span></a></article>
+        <article class="use-card"><span>App</span><strong>Terminal</strong><p>Terminal emulator with tabs, scrollback, selection, profiles and a drop-down mode. Its VT emulation is a shared Ziran C module.</p><a href="https://kryonlabs.com/apps/terminal">About Terminal <span aria-hidden="true">↗</span></a></article>
         <article class="use-card"><span>App</span><strong>Explorer</strong><p>File manager in the GTK/Thunar style: places, views, tabs, navigation history and file operations over a namespace service.</p><a href="https://kryonlabs.com/apps/explorer">About Explorer <span aria-hidden="true">↗</span></a></article>
         <article class="use-card"><span>App</span><strong>Workbook</strong><p>Spreadsheet documents with formulas, styles and charts, opening .ods, .gnumeric and .csv through the C gnumeric module.</p><a href="https://kryonlabs.com/apps/workbook">About Workbook <span aria-hidden="true">↗</span></a></article>
       </div>
@@ -121,7 +121,7 @@ export function main() {
 cd ziran
 make
 ./ziran run examples/sum.ts</code></pre><a class="btn btn-primary" href="get-started.html">Follow the quick start →</a></div>
-      <ol><li><span class="step-number" aria-hidden="true">01</span><div><strong>Install</strong><span>Build the current toolchain from source.</span></div></li><li><span class="step-number" aria-hidden="true">02</span><div><strong>Write</strong><span>Save a .ts, .tsx or .lua module.</span></div></li><li><span class="step-number" aria-hidden="true">03</span><div><strong>Run</strong><span>Check, bundle, and see the result.</span></div></li></ol>
+      <ol><li><span class="step-number" aria-hidden="true">01</span><div><strong>Install</strong><span>Build the current toolchain from source.</span></div></li><li><span class="step-number" aria-hidden="true">02</span><div><strong>Write</strong><span>Save a .ts, .tsx or .lua source.</span></div></li><li><span class="step-number" aria-hidden="true">03</span><div><strong>Run</strong><span>Check, bundle, and see the result.</span></div></li></ol>
     </section>
 
     <section class="status-callout modules-callout" aria-labelledby="modules-title">

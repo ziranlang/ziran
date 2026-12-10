@@ -80,8 +80,9 @@ export function buildNatives(root: string, output: string, natives: NativeBuild)
         "-Wall",
         "-Wextra",
         "--no-entry",
-        "-fwasm-exceptions",
-        "-sSUPPORT_LONGJMP=wasm",
+        ...(natives.features?.includes("lua-fibers")
+          ? ["-sASYNCIFY=1", "-sSUPPORT_LONGJMP=emscripten"]
+          : ["-fwasm-exceptions", "-sSUPPORT_LONGJMP=wasm"]),
         "-DZX_NO_ASYNC",
         "-sMODULARIZE=1",
         "-sEXPORT_ES6=1",

@@ -32,6 +32,7 @@ export function buildWeb(program, output, directories, linked: NativeBuild) {
   const providers = new Set(hosted.map((s) => s.artifact));
   const hasC = hosted.some((s) => s.c);
   const hasNatives = natives.initializers.length > 0;
+  const cExecutor = linked.features?.includes("c-executor") ?? false;
   const hasLiveProvider = hasMountedService(program);
   for (const name of fs.readdirSync(output)) {
     if (
@@ -119,7 +120,7 @@ export function buildWeb(program, output, directories, linked: NativeBuild) {
       `addEventListener('pagehide',(e)=>{if(!e.persisted){for(const s of services.values())s.dispose();}});\n` +
       `const runtime=new Runtime(program,{callService:(name,request)=>services.get(name)?.call?.(request),callValueService:(name,request)=>services.get(name)?.callValue?.(request,runtime),image:(id)=>services.get('graphics')?.image?.(id)});\n` +
       (hasNatives
-        ? `const natives=await prepareNatives(createNativeModule,()=>runtime);\nruntime.native=natives.native;\nruntime.rgbaImage=natives.rgbaImage;\nruntime.guestNative=natives.guestNative;\n` +
+        ? `const natives=await prepareNatives(createNativeModule,()=>runtime${cExecutor ? ",bytes" : ""});\nruntime.native=natives.native;\nruntime.rgbaImage=natives.rgbaImage;\nruntime.guestNative=natives.guestNative;\n` +
           nativeServices
             .map(
               (s) =>
@@ -128,7 +129,7 @@ export function buildWeb(program, output, directories, linked: NativeBuild) {
             .join("") +
           `addEventListener('pagehide',(e)=>{if(!e.persisted)natives.dispose();});\n`
         : "") +
-      `runtime.start();\n${program.view >= 0 ? `${hasLiveProvider ? "const view=" : ""}mount(runtime);` : ""}\n` +
+      `${cExecutor ? "await natives.start();" : "runtime.start();"}\n${program.view >= 0 ? `${hasLiveProvider ? "const view=" : ""}mount(runtime);` : ""}\n` +
       (hasLiveProvider ? `await attachMountedApp(runtime,bytes,view);\n` : "")
   );
   fs.writeFileSync(

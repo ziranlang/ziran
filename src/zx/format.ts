@@ -80,6 +80,25 @@ export const schema: [string, number, number][] = [
   ["RESOURCE", 29, 2],
   ["SERVICE", 30, 2],
   ["NATIVE", 31, 2],
+  ["LUA_INDEX", 32, 4],
+  ["LUA_SET_INDEX", 33, 3],
+  ["LUA_ARITH", 34, 6],
+  ["LUA_UNARY", 35, 3],
+  ["LUA_COMPARE", 36, 4],
+  ["LUA_TEST", 37, 2],
+  ["LUA_CALL", 38, -1],
+  ["LUA_METHOD", 39, -1],
+  ["LUA_TABLE", 40, -1],
+  ["LUA_VALUES", 41, -1],
+  ["LUA_SELECT", 42, 3],
+  ["ARGUMENT", 43, 2],
+  ["VARARGS", 44, 2],
+  ["LUA_CONCAT", 45, -1],
+  ["LUA_FOR_NUMBER", 46, 3],
+  ["LUA_STRING", 47, 2],
+  ["LINE", 48, 1],
+  ["CLEAR", 50, 2],
+  ["LUA_TAILCALL", 49, -1],
   ["VALUE_SERVICE", 64, 2],
   ["THROW", 65, 1],
   ["TRY", 66, 4],
@@ -156,15 +175,20 @@ export function validate(p: ZxProgram): ZxProgram {
         n <
           (op[0] === OP.ARRAY || op[0] === OP.OBJECT
             ? 1
-            : op[0] === OP.METHOD
+            : op[0] === OP.METHOD ||
+                op[0] === OP.LUA_CALL ||
+                op[0] === OP.LUA_TAILCALL ||
+                op[0] === OP.LUA_TABLE
               ? 3
-              : op[0] === OP.SPREAD_ARRAY
-                ? 3
-                : op[0] === OP.SPREAD_OBJECT || op[0] === OP.CALL_SPREAD
-                  ? 4
-                  : op[0] === OP.METHOD_SPREAD
-                    ? 5
-                    : 2)
+              : op[0] === OP.LUA_METHOD
+                ? 4
+                : op[0] === OP.SPREAD_ARRAY
+                  ? 3
+                  : op[0] === OP.SPREAD_OBJECT || op[0] === OP.CALL_SPREAD
+                    ? 4
+                    : op[0] === OP.METHOD_SPREAD
+                      ? 5
+                      : 2)
       ) {
         throw Error("invalid operands");
       }

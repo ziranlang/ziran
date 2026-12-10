@@ -11,15 +11,17 @@ static unsigned module_features(const char *path) {
     const char *name;
     const char *file;
     unsigned features;
-  } modules[] = {{"ed25519", "openssl.c", CRYPTO_ED25519},
-                 {"mldsa44", "openssl.c", CRYPTO_MLDSA},
-                 {"argon2id", "openssl.c", CRYPTO_ARGON2},
-                 {"storage", "client.c", CRYPTO_SHA256},
-                 {"storage", "posix.c", CRYPTO_SHA256},
-                 {"graphics", "sealed.c", CRYPTO_SHA256 | CRYPTO_AEAD},
-                 {"dew-host", "native.c", CRYPTO_SHA256 | CRYPTO_MLDSA},
-                 {"x25519", "openssl.c", CRYPTO_X25519},
-                 {"device-secret", "secret.c", CRYPTO_RANDOM}};
+  } modules[] = {
+      {"ed25519", "openssl.c", CRYPTO_ED25519},
+      {"mldsa44", "openssl.c", CRYPTO_MLDSA},
+      {"argon2id", "openssl.c", CRYPTO_ARGON2},
+      {"storage", "client.c", CRYPTO_SHA256},
+      {"storage", "posix.c", CRYPTO_SHA256},
+      {"graphics", "sealed.c", CRYPTO_SHA256 | CRYPTO_AEAD},
+      {"dew-host", "native.c", CRYPTO_SHA256 | CRYPTO_MLDSA},
+      {"cockpit/provider", "lan.c", CRYPTO_TLS | CRYPTO_RANDOM | CRYPTO_SHA256},
+      {"x25519", "openssl.c", CRYPTO_X25519},
+      {"device-secret", "secret.c", CRYPTO_RANDOM}};
 
   const char *file = strrchr(path, '/');
   if (!file) {

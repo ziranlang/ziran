@@ -278,20 +278,18 @@ p {
   color: var(--muted);
 }
 .identity {
-  display: flex;
-  align-items: center;
-  gap: 14px;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
   margin-bottom: 24px;
+  text-align: center;
 }
 .identity img {
-  width: 62px;
-  height: 62px;
+  width: 72px;
+  height: 72px;
+  margin-block-end: 6px;
   border-radius: 50%;
   background: var(--art);
-}
-.identity strong,
-.identity span {
-  display: block;
 }
 .identity span,
 .setting small {

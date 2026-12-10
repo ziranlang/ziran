@@ -97,7 +97,7 @@ const layouts = {
   account: () =>
     panel(
       "Account",
-      `<div class="identity">${art}<div><strong>Mira</strong><span>@mira</span></div></div>
+      `<div class="identity">${art}<span>@mira</span><strong>Mira</strong></div>
     <div class="settings"><h2>Server</h2>${origin}
       ${row("Change password", "", "change-password")}
       ${row("Sign out", "", "sign-out")}

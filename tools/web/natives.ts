@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 export interface NativeBuild {
   initializers: string[];
@@ -10,17 +11,38 @@ export interface NativeBuild {
   ports: string[];
 }
 
-export const nativeArtifacts = ["native.js", "native-module.mjs", "native-module.wasm"];
+const deriveWorker = "native-derive-worker.js";
+export const nativeArtifacts = [
+  "native.js",
+  "native-module.mjs",
+  "native-module.wasm",
+  deriveWorker
+];
 
 export function buildNatives(root: string, output: string, natives: NativeBuild) {
   const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "ziran-native-"));
   try {
-    const ports = [...new Set(natives.ports)].map((name) => {
-      if (!/^[a-z0-9_]+$/.test(name)) {
-        throw Error(`invalid Emscripten port: ${name}`);
-      }
-      return `--use-port=${name}`;
-    });
+    const compiler = process.env.EMCC || "emcc";
+    const libraries = [...new Set(natives.ports)];
+    const usesDeriveWorker = libraries.includes("crypto_worker");
+    const ports = libraries
+      .filter((name) => name !== "openssl" && name !== "crypto_worker")
+      .map((name) => {
+        if (!/^[a-z0-9_]+$/.test(name)) {
+          throw Error(`invalid Emscripten port: ${name}`);
+        }
+        return `--use-port=${name}`;
+      });
+    const openssl = libraries.includes("openssl")
+      ? execFileSync(
+          "sh",
+          [fileURLToPath(new URL("./openssl.sh", import.meta.url)), root, compiler],
+          {
+            encoding: "utf8",
+            stdio: ["ignore", "pipe", "inherit"]
+          }
+        ).trim()
+      : undefined;
     const register = path.join(scratch, "register.c");
     const declare = natives.initializers.map((name) => {
       if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) {
@@ -50,7 +72,7 @@ export function buildNatives(root: string, output: string, natives: NativeBuild)
       "apps"
     ].map((name) => path.join(root, `src/zx/${name}.c`));
     execFileSync(
-      process.env.EMCC || "emcc",
+      compiler,
       [
         "-std=gnu11",
         "-O2",
@@ -61,7 +83,7 @@ export function buildNatives(root: string, output: string, natives: NativeBuild)
         "-sSUPPORT_LONGJMP=wasm",
         "-sMODULARIZE=1",
         "-sEXPORT_ES6=1",
-        "-sENVIRONMENT=web,node",
+        usesDeriveWorker ? "-sENVIRONMENT=web,node,worker" : "-sENVIRONMENT=web,node",
         "-sALLOW_MEMORY_GROWTH=1",
         "-sEXPORTED_RUNTIME_METHODS=HEAPU8,HEAPU16,HEAPU32",
         "-sINCOMING_MODULE_JS_API=wasmBinary",
@@ -73,11 +95,27 @@ export function buildNatives(root: string, output: string, natives: NativeBuild)
         register,
         ...new Set(natives.sources),
         ...ports,
+        ...(openssl
+          ? [
+              "-isystem",
+              path.join(openssl, "include"),
+              path.join(openssl, "libcrypto.a")
+            ]
+          : []),
         "-o",
         path.join(output, "native-module.mjs")
       ],
       { stdio: "inherit" }
     );
+    const workerOutput = path.join(output, deriveWorker);
+    if (usesDeriveWorker) {
+      fs.copyFileSync(
+        fileURLToPath(new URL(`./${deriveWorker}`, import.meta.url)),
+        workerOutput
+      );
+    } else {
+      fs.rmSync(workerOutput, { force: true });
+    }
   } finally {
     fs.rmSync(scratch, { recursive: true, force: true });
   }

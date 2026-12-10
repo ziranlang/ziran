@@ -15,4 +15,4 @@ if [ "${1:-}" = icons ]; then
     exec "$BUILD_DIR/ziran-icons" "$@"
 fi
 make -s -C "$ZIRAN_ROOT" "$BUILD_DIR/ziran-compile"
-exec "$BUILD_DIR/ziran-compile" "$@"
+exec sh "$ZIRAN_ROOT/tools/native-env" "$BUILD_DIR/ziran-compile" "$@"

@@ -152,17 +152,6 @@ static char *package_flags(Driver *d, ZxValue names) {
   return flags;
 }
 
-static void add_package_flags(Driver *d, char *flags) {
-  if (!flags) {
-    return;
-  }
-  char *save;
-  for (char *word = strtok_r(flags, " \t\r\n", &save); word;
-       word = strtok_r(NULL, " \t\r\n", &save)) {
-    driver_argument(d, source_text(&d->arena, word, strlen(word)));
-  }
-}
-
 static const char *temporary_library;
 
 static void discard_partial_library(void) {
@@ -246,7 +235,9 @@ static void compile_library(Driver *d, const HostProviders *providers,
     size_t dep = dependency(d, providers, index, dependencies.heap->items[j]);
     driver_argument(&compile, libraries[dep].path);
   }
-  add_package_flags(&compile, flags_from_packages);
+  if (flags_from_packages) {
+    driver_package_flags(&compile, flags_from_packages);
+  }
   const char *name = strrchr(path, '/') + 1;
   char soname[128];
   snprintf(soname, sizeof soname, "-Wl,-soname,%s", name);
@@ -276,6 +267,7 @@ static CachedLibrary cache_provider(Driver *d, const HostProviders *providers,
   append(d->runtime, key, provider->packages);
   char *flags_from_packages = package_flags(d, provider->packages);
   if (flags_from_packages) {
+    key_text(d, key, "pkg-config-runtime-paths");
     key_text(d, key, flags_from_packages);
   }
   if (provider->identity) {

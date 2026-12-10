@@ -27,12 +27,6 @@ static char *text(Driver *d, ZxValue value) {
   return result;
 }
 
-static void words(Driver *d, char *s) {
-  for (char *word = strtok(s, " \t\r\n"); word; word = strtok(NULL, " \t\r\n")) {
-    driver_argument(d, word);
-  }
-}
-
 static int service_name(const char *name) {
   if (name[0] < 'a' || name[0] > 'z' || strlen(name) > 63) {
     return 0;
@@ -715,7 +709,7 @@ static void services(Driver *d, const char *target, const char *output,
       char *copy = source_text(&d->arena, flags, strlen(flags));
       source_free(&pkg.arena);
       free(pkg.args);
-      words(d, copy);
+      driver_package_flags(d, copy);
     }
   }
 }

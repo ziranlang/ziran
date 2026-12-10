@@ -53,21 +53,20 @@ void ui_mask_blur(const unsigned char *in, unsigned char *out, int w, int h, int
   }
 }
 
-unsigned char *ui_mask_shape(int w, int h, int radius, int line,
-                             UiMaskSamples samples) {
+static unsigned char *shape(int w, int h, float radius, float line,
+                            UiMaskSamples samples) {
   unsigned char *alpha = malloc((size_t)w * (size_t)h);
   if (!alpha) {
     return NULL;
   }
-  int inner_radius = radius - line > 0 ? radius - line : 0;
+  float inner_radius = radius - line > 0 ? radius - line : 0;
   for (int y = 0; y < h; y++) {
     for (int x = 0; x < w; x++) {
       float cover = ui_mask_coverage((float)x, (float)y, (float)w, (float)h,
                                      (float)radius, samples);
       if (line) {
-        cover -= ui_mask_coverage((float)(x - line), (float)(y - line),
-                                  (float)(w - 2 * line), (float)(h - 2 * line),
-                                  (float)inner_radius, samples);
+        cover -= ui_mask_coverage((float)x - line, (float)y - line, (float)w - 2 * line,
+                                  (float)h - 2 * line, inner_radius, samples);
         cover = cover < 0 ? 0 : cover;
       }
       alpha[(size_t)y * (size_t)w + (size_t)x] = (unsigned char)(cover * 255 + 0.5f);
@@ -76,15 +75,26 @@ unsigned char *ui_mask_shape(int w, int h, int radius, int line,
   return alpha;
 }
 
+unsigned char *ui_mask_shape(int w, int h, int radius, int line,
+                             UiMaskSamples samples) {
+  return shape(w, h, (float)radius, (float)line, samples);
+}
+
+unsigned char *ui_mask_shape_scaled(int w, int h, int radius, int line, float scale,
+                                    UiMaskSamples samples) {
+  return shape((int)lroundf((float)w * scale), (int)lroundf((float)h * scale),
+               (float)radius * scale, (float)line * scale, samples);
+}
+
 int ui_mask_shadow_pad(int blur, int spread) {
   /* Three box passes approximate CSS's Gaussian blur of two sigma. */
   int box_radius = (int)ceilf((float)blur * .5f);
   return 3 * box_radius + abs(spread) + 2;
 }
 
-unsigned char *ui_mask_shadow(int w, int h, int radius, const BoxShadow *s,
-                              UiMaskSamples samples, int *mw, int *mh) {
-  int pad = ui_mask_shadow_pad(s->blur, s->spread);
+static unsigned char *shadow(int w, int h, float radius, float spread, int box_radius,
+                             int dx, int dy, UiMaskSamples samples, int *mw, int *mh) {
+  int pad = 3 * box_radius + (int)ceilf(fabsf(spread)) + 2;
   int width = w + 2 * pad, height = h + 2 * pad;
   if (mw) {
     *mw = width;
@@ -103,7 +113,7 @@ unsigned char *ui_mask_shadow(int w, int h, int radius, const BoxShadow *s,
     free(scratch);
     return NULL;
   }
-  float spread = (float)s->spread, outer = fmaxf(0, (float)(radius + s->spread));
+  float outer = fmaxf(0, radius + spread);
   for (int y = 0; y < height; y++) {
     for (int x = 0; x < width; x++) {
       float cover = ui_mask_coverage((float)(x - pad) + spread,
@@ -113,7 +123,6 @@ unsigned char *ui_mask_shadow(int w, int h, int radius, const BoxShadow *s,
           (unsigned char)(cover * 255 + 0.5f);
     }
   }
-  int box_radius = (int)ceilf((float)s->blur * .5f);
   if (box_radius) {
     for (int i = 0; i < 3; i++) {
       ui_mask_blur(alpha, scratch, width, height, box_radius, 0);
@@ -125,7 +134,7 @@ unsigned char *ui_mask_shadow(int w, int h, int radius, const BoxShadow *s,
     for (int x = 0; x < w; x++) {
       float cover = ui_mask_coverage((float)x, (float)y, (float)w, (float)h,
                                      (float)radius, samples);
-      int px = x + pad - s->x, py = y + pad - s->y;
+      int px = x + pad - dx, py = y + pad - dy;
       if (px >= 0 && py >= 0 && px < width && py < height) {
         unsigned char *at = &alpha[(size_t)py * (size_t)width + (size_t)px];
         if (samples == UI_MASK_SAMPLES_4) {
@@ -139,4 +148,20 @@ unsigned char *ui_mask_shadow(int w, int h, int radius, const BoxShadow *s,
   }
   free(scratch);
   return alpha;
+}
+
+unsigned char *ui_mask_shadow(int w, int h, int radius, const BoxShadow *s,
+                              UiMaskSamples samples, int *mw, int *mh) {
+  return shadow(w, h, (float)radius, (float)s->spread, (int)ceilf((float)s->blur * .5f),
+                s->x, s->y, samples, mw, mh);
+}
+
+unsigned char *ui_mask_shadow_scaled(int w, int h, int radius, const BoxShadow *s,
+                                     float scale, UiMaskSamples samples, int *mw,
+                                     int *mh) {
+  return shadow((int)lroundf((float)w * scale), (int)lroundf((float)h * scale),
+                (float)radius * scale, (float)s->spread * scale,
+                (int)ceilf((float)s->blur * scale * .5f),
+                (int)lroundf((float)s->x * scale), (int)lroundf((float)s->y * scale),
+                samples, mw, mh);
 }

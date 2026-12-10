@@ -348,3 +348,8 @@
 	path = apps/harmony/gitea-ops
 	url = https://git.waozi.xyz/harmony/gitea-ops.git
 	branch = master
+
+[submodule "apps/waozi/voyki"]
+	path = apps/waozi/voyki
+	url = https://git.waozi.xyz/waozi/voyki.git
+	branch = master

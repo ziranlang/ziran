@@ -351,16 +351,16 @@ void zx_ui_tree_clear(void) {
       }
     }
   }
-  free(zx_ui.bundle->scene.title);
+  Bundle *bundle = zx_ui.bundle;
+  free(bundle->scene.title);
+  memset(&bundle->scene, 0, sizeof bundle->scene);
   /* Font IDs in cached computed styles remain valid for the UI lifetime. */
-  size_t after_fonts = offsetof(Bundle, fontstacks) + sizeof zx_ui.bundle->fontstacks;
-  memset(zx_ui.bundle, 0, offsetof(Bundle, nfontstacks));
-  memset((char *)zx_ui.bundle + after_fonts, 0, sizeof *zx_ui.bundle - after_fonts);
-  if (!zx_ui.bundle->nfontstacks) {
-    zx_ui.bundle->nfontstacks = 1;
+  bundle->has_window = bundle->modal_root = bundle->overlay_root = 0;
+  bundle->nnode = bundle->nrootkids = bundle->nstyle = bundle->nlines = 0;
+  if (!bundle->nfontstacks) {
+    bundle->nfontstacks = 1;
   }
-  zx_ui.bundle->iter = -1;
-  zx_ui.bundle->focus_node = zx_ui.bundle->focus_slot = -1;
+  bundle->iter = bundle->focus_node = bundle->focus_slot = -1;
 }
 
 void zx_ui_tree_refresh(void) {

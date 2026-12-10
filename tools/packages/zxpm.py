@@ -244,6 +244,41 @@ def resolve_dependency(name, wanted, root, reg):
     return {"commit": resolved["commit"], "source": "registry"}
 
 
+def publication_dependencies(root, requested, registry):
+    """Describe the installed project inputs or the source peers of a module."""
+    if not os.path.isfile(os.path.join(root, "ziran.toml")):
+        return {
+            name: resolve_dependency(name, wanted, root, registry)
+            for name, wanted in sorted(requested.items())
+        }
+    if os.path.lexists(os.path.join(root, "ziran.local.toml")):
+        raise CommandError("unlink local dependencies before staging a project package")
+    path = os.path.join(root, "ziran.lock")
+    try:
+        with open(path, "rb") as handle:
+            lock = json.load(handle)
+    except (OSError, ValueError) as error:
+        raise CommandError("cannot read project lock %s: %s" % (path, error)) from error
+    if not isinstance(lock, dict) or lock.get("format") != 3:
+        raise CommandError("project publication needs a format 3 ziran.lock")
+    packages = lock.get("packages")
+    if not isinstance(packages, dict):
+        raise CommandError("project lock has no packages object")
+    dependencies = {}
+    for name, wanted in sorted(requested.items()):
+        record = packages.get(name)
+        commit = record.get("commit") if isinstance(record, dict) else None
+        digest = record.get("manifest_sha256") if isinstance(record, dict) else None
+        if not isinstance(commit, str) or not pkg_manifest.COMMIT_RE.fullmatch(commit):
+            raise CommandError("%s has no published commit in ziran.lock" % name)
+        if not isinstance(digest, str) or not pkg_manifest.SHA256_RE.fullmatch(digest):
+            raise CommandError("%s has no published manifest digest in ziran.lock" % name)
+        if wanted != "latest" and commit != wanted:
+            raise CommandError("%s is pinned to %s but ziran.lock selects %s" % (name, wanted, commit))
+        dependencies[name] = {"commit": commit, "source": "registry"}
+    return dependencies
+
+
 # ---- build --------------------------------------------------------------
 
 
@@ -258,9 +293,8 @@ def command_build(options):
     dirty = repository_dirty(root)
     reg = pkg_registry.Registry(options.registry, token=options.token)
 
-    dependencies = {}
-    for name, wanted in sorted(package.get("dependencies", {}).items()):
-        dependencies[name] = resolve_dependency(name, wanted, root, reg)
+    requested = package.get("dependencies", {})
+    dependencies = publication_dependencies(root, requested, reg)
     dirty_peers = dirty_sibling_dependencies(root, dependencies)
 
     output = os.path.abspath(options.out or os.path.join(root, "build", "packages", commit))
@@ -338,6 +372,9 @@ def command_build(options):
         toolchain["dirty"] = True
         print("warning: Tao toolchain sources are dirty; publish refuses this build")
     publication["toolchain"] = toolchain
+    if os.path.isfile(os.path.join(root, "ziran.toml")):
+        if publication_dependencies(root, requested, reg) != dependencies:
+            raise CommandError("project dependencies changed during the build; rebuild")
     dirty_peers |= dirty_sibling_dependencies(root, dependencies)
     package_dirty = dirty or repository_dirty(root)
     publication["dirty"] = package_dirty or bool(dirty_peers)
@@ -858,8 +895,7 @@ def command_peers(options):
     package = pkg_manifest.load_package(root)
     reg = pkg_registry.Registry(options.registry, token=options.token)
     peers = []
-    for name, wanted in sorted(package.get("dependencies", {}).items()):
-        resolved = resolve_dependency(name, wanted, root, reg)
+    for name, resolved in publication_dependencies(root, package.get("dependencies", {}), reg).items():
         peers.append(
             {
                 "name": name,

@@ -130,6 +130,9 @@ uncertain write is checked by reading back the exact generation.
 See [project dependencies](../../docs/packaging.md#project-dependencies) for
 `ziran update`, `ziran install` and project-local package imports. The Python
 tooling here builds, verifies and publishes registry artifacts.
+When a package has `ziran.toml`, run `ziran install` before `zxpm build`. The
+staged manifest records the installed commits from `ziran.lock`. Remove local
+links before staging an artifact for publication.
 
 ```sh
 python3 tools/packages/zxpm.py verify --directory build/packages/<commit>

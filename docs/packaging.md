@@ -137,6 +137,9 @@ provider, and naming it in both places is an error. Provider sources can
 include headers from the installed packages by owner and name, such as
 `"ziran/host/services.h"`.
 
+For a service that intentionally runs only on native platforms, declare
+`"web": null`. The browser leaves that service unavailable to the app.
+
 A JavaScript `web` provider can list native module names in `webNatives`.
 The browser build resolves them through the project's native package providers
 and links their WebAssembly code. While handling a request, the provider can

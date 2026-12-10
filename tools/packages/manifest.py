@@ -252,10 +252,11 @@ def service_referenced_files(root, service_path):
                 add(item, "web.sources")
             add(value["adapter"], "web.adapter")
         elif key == "web":
-            add(value, "web")
+            if value is not None:
+                add(value, "web")
         elif key == "webNatives":
             if (
-                "web" not in service
+                not isinstance(service.get("web"), str)
                 or not isinstance(value, list)
                 or any(
                     not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9_-]+", name)

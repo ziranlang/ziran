@@ -88,6 +88,7 @@ int zx_ui_tree_restyle(void) {
   unsigned ancestor_states = css_ancestor_states();
   unsigned char inherited[BUNDLE_MAX_NODE] = {0};
   unsigned char selectors[BUNDLE_MAX_NODE] = {0};
+  css_cache_tree(1);
   for (int i = 0; i < zx_ui.bundle->nnode; i++) {
     Node *node = &zx_ui.bundle->node[i];
     CssNode *css = &retained[i].css;
@@ -106,6 +107,7 @@ int zx_ui_tree_restyle(void) {
       apply_style(i);
       const Style *base = &retained[i].base;
       if (flattens_text(node, &previous) != flattens_text(node, base)) {
+        css_cache_tree(0);
         return 0;
       }
       inherited[i] = memcmp(&previous, base, sizeof previous) != 0;
@@ -113,6 +115,7 @@ int zx_ui_tree_restyle(void) {
       zx_ui.bundle->style[node->style_id] = retained[i].base;
     }
   }
+  css_cache_tree(0);
   return 1;
 }
 
@@ -432,7 +435,9 @@ void zx_ui_tree_refresh(void) {
   zx_ui.events = zx_array(zx_ui.runtime, NULL, 0);
   zx_ui.runtime->retained = zx_ui.events;
   zx_ui_evaluations_open();
+  css_cache_tree(1);
   build(zx_ui.runtime->root, NULL, 0, NULL);
+  css_cache_tree(0);
   zx_ui_evaluations_close();
   styles_settled = styles_before == zx_ui.stylesheet_count;
   ui_scroll_sync(&zx_ui.scrolling, zx_ui.bundle);

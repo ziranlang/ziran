@@ -19,7 +19,34 @@ static char key[8192];
 static size_t key_length;
 static uint64_t key_hash;
 
+typedef struct {
+  const CssNode *node;
+  size_t length;
+  char key[4096];
+} Ancestor;
+
+static Ancestor ancestors[32];
+static int cache_tree;
+
+static void clear_ancestors(void) {
+  for (size_t i = 0; i < sizeof ancestors / sizeof *ancestors; i++) {
+    ancestors[i].node = NULL;
+  }
+}
+
+void css_cache_tree(int active) {
+  clear_ancestors();
+  cache_tree = active;
+}
+
+static Ancestor *ancestor_slot(const CssNode *node) {
+  uintptr_t address = (uintptr_t)node;
+  return &ancestors[((address >> 3) ^ (address >> 11)) %
+                    (sizeof ancestors / sizeof *ancestors)];
+}
+
 void css_cache_clear(void) {
+  clear_ancestors();
   for (size_t i = 0; i < 512; i++) {
     Entry *entry = buckets[i];
     while (entry) {
@@ -83,7 +110,18 @@ int css_cache_get(const CssNode *node, Style *style) {
     return 0;
   }
   unsigned observed = css_ancestor_states();
+  size_t start = key_length;
   for (const CssNode *p = node; p; p = p->parent) {
+    if (cache_tree && p != node) {
+      const Ancestor *saved = ancestor_slot(p);
+      if (saved->node == p) {
+        if (!append(saved->key, saved->length)) {
+          key_length = 0;
+          return 0;
+        }
+        break;
+      }
+    }
     unsigned state = p == node ? p->state : p->state & observed;
     const char *id = css_selector_observes_id(p->id) ? p->id : NULL;
     if (!append(&state, sizeof state) || !text(p->tag) || !text(id) ||
@@ -108,8 +146,27 @@ int css_cache_get(const CssNode *node, Style *style) {
     }
     memcpy(key + count_position, &attribute_count, sizeof attribute_count);
   }
+  if (cache_tree && !node->pseudo_element) {
+    size_t length = key_length - start;
+    Ancestor *saved = ancestor_slot(node);
+    if (length <= sizeof saved->key) {
+      unsigned state = node->state & observed;
+      memcpy(saved->key, &state, sizeof state);
+      memcpy(saved->key + sizeof state, key + start + sizeof state,
+             length - sizeof state);
+      saved->length = length;
+      saved->node = node;
+    }
+  }
   key_hash = UINT64_C(14695981039346656037);
-  for (size_t i = 0; i < key_length; i++) {
+  size_t i = 0;
+  for (; key_length - i >= sizeof(uint64_t); i += sizeof(uint64_t)) {
+    uint64_t word;
+    memcpy(&word, key + i, sizeof word);
+    key_hash = (key_hash ^ word) * UINT64_C(1099511628211);
+    key_hash ^= key_hash >> 32;
+  }
+  for (; i < key_length; i++) {
     key_hash = (key_hash ^ (unsigned char)key[i]) * UINT64_C(1099511628211);
   }
   for (Entry *entry = buckets[key_hash % 512]; entry; entry = entry->next) {

@@ -64,11 +64,20 @@ typedef struct {
   int line_height;
   float letter_spacing;
   int padding_top, padding_right, padding_bottom, padding_left;
+  int align;
   const char *text;
   size_t cursor, anchor;
   unsigned long bg, color, selection_bg, selection_color;
   unsigned char selection_style;
 } AppEditor;
+
+static inline int app_editor_align_offset(int align, int space, int width) {
+  int spare = space - width;
+  if (spare <= 0 || align <= 0) {
+    return 0;
+  }
+  return align == 1 ? spare / 2 : spare;
+}
 
 enum { APP_IMAGE_TINT_CURRENT = 2 };
 

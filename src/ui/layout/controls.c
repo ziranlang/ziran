@@ -23,7 +23,13 @@ static void field_text(Bundle *b, const Node *n, const Style *metrics,
     return;
   }
   if (!select_tag(n, "textarea")) {
-    layout_add_text(b, x, y, face.size, face.font, face.weight, face.italic, color,
+    const Style *field = &b->style[n->style_id];
+    int align = (field->flags & STYLE_TEXT_ALIGN) ? field->text_align : 0;
+    int left = x + app_editor_align_offset(align, width, text_font_width(face, value));
+    int text_height =
+        platform_text_height(face.font, face.size, face.weight, face.italic);
+    int top = y + (height - text_height) / 2;
+    layout_add_text(b, left, top, face.size, face.font, face.weight, face.italic, color,
                     value);
     return;
   }
@@ -169,15 +175,12 @@ int layout_input(Bundle *b, int idx, const LayoutBox *box) {
     }
   } else if (n->value_slot >= 0 && b->state_text[n->value_slot] &&
              b->state_text[n->value_slot][0]) {
-    layout_append_line(b, cx, cy, size, font, weight, italic, color,
-                       b->state_text[n->value_slot],
-                       (int)strlen(b->state_text[n->value_slot]));
+    field_text(b, n, st, b->state_text[n->value_slot], cx, cy, iw - pl - pr,
+               ih - pt - pb, (TextFont){font, size, weight, italic, spacing}, color);
   } else {
     char *para = layout_format_node(b, n);
-    if (*para) {
-      layout_append_line(b, cx, cy, size, font, weight, italic, color, para,
-                         (int)strlen(para));
-    }
+    field_text(b, n, st, para, cx, cy, iw - pl - pr, ih - pt - pb,
+               (TextFont){font, size, weight, italic, spacing}, color);
     free(para);
   }
   int hint_from = b->scene.ntext;

@@ -641,7 +641,10 @@ public final class ZxActivity extends ResultActivity {
             Math.round(Integer.parseInt(input[18]) * scale),
             Math.round(Integer.parseInt(input[19]) * scale),
             Math.round(Integer.parseInt(input[20]) * scale));
-        editor.setGravity(android.view.Gravity.START
+        int align = Integer.parseInt(input[38]);
+        editor.setGravity((align == 1          ? android.view.Gravity.CENTER_HORIZONTAL
+                                  : align == 2 ? android.view.Gravity.END
+                                               : android.view.Gravity.START)
             | (input[11].equals("1") ? android.view.Gravity.TOP
                                      : android.view.Gravity.CENTER_VERTICAL));
         int x = Math.round(Integer.parseInt(input[4]) * scale + offsetX);

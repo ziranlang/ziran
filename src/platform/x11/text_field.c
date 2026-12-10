@@ -42,6 +42,11 @@ void x11_text_field_draw(Display *display, Window window, GC gc, cairo_t *draw,
   text_layout_init(&layout, editor->text, width, editor->multiline,
                    (TextFont){editor->font, editor->size, editor->weight,
                               editor->italic, editor->letter_spacing});
+  if (!editor->multiline && layout.count) {
+    x += app_editor_align_offset(
+        editor->align, width,
+        text_layout_width(&layout, layout.lines[0].start, layout.lines[0].end));
+  }
   size_t low = editor->cursor < editor->anchor ? editor->cursor : editor->anchor;
   size_t high = editor->cursor > editor->anchor ? editor->cursor : editor->anchor;
   for (size_t i = 0; i < layout.count; i++) {

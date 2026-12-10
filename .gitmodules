@@ -1,6 +1,6 @@
 [submodule "modules/mesh"]
 	path = modules/mesh
-	url = https://git.waozi.xyz/ziran/mesh-module.git
+	url = https://git.waozi.xyz/ziran/mesh.git
 	branch = master
 [submodule "modules/mui"]
 	path = modules/mui
@@ -315,4 +315,8 @@
 [submodule "modules/camera"]
 	path = modules/camera
 	url = https://git.waozi.xyz/ziran/camera.git
+	branch = master
+[submodule "modules/zip"]
+	path = modules/zip
+	url = https://git.waozi.xyz/ziran/zip.git
 	branch = master

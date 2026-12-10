@@ -18,7 +18,7 @@ mounted under `apps/waozi/`. Small demonstrations stay under `examples/`.
 | `modules/color` | [ziran/color](https://git.waozi.xyz/ziran/color) |
 | `modules/clipboard` | [ziran/clipboard](https://git.waozi.xyz/ziran/clipboard) |
 | `modules/counter` | [ziran/counter](https://git.waozi.xyz/ziran/counter) |
-| `modules/crypto` | [ziran/crypto-module](https://git.waozi.xyz/ziran/crypto-module) |
+| `modules/crypto` | [ziran/crypto](https://git.waozi.xyz/ziran/crypto) |
 | `modules/csv` | [ziran/csv](https://git.waozi.xyz/ziran/csv) |
 | `modules/ed25519` | [ziran/ed25519](https://git.waozi.xyz/ziran/ed25519) |
 | `modules/files` | [ziran/files](https://git.waozi.xyz/ziran/files) |
@@ -34,11 +34,11 @@ mounted under `apps/waozi/`. Small demonstrations stay under `examples/`.
 | `modules/love` | [ziran/love](https://git.waozi.xyz/ziran/love) |
 | `modules/math` | [ziran/math](https://git.waozi.xyz/ziran/math) |
 | `modules/migrate` | [ziran/migrate](https://git.waozi.xyz/ziran/migrate) |
-| `modules/mesh` | [ziran/mesh-module](https://git.waozi.xyz/ziran/mesh-module) |
+| `modules/mesh` | [ziran/mesh](https://git.waozi.xyz/ziran/mesh) |
 | `modules/mldsa44` | [ziran/mldsa44](https://git.waozi.xyz/ziran/mldsa44) |
 | `modules/mui` | [ziran/mui](https://git.waozi.xyz/ziran/mui) |
 | `modules/namespace` | [ziran/namespace](https://git.waozi.xyz/ziran/namespace) |
-| `modules/oqs` | [ziran/oqs-module](https://git.waozi.xyz/ziran/oqs-module) |
+| `modules/oqs` | [ziran/oqs](https://git.waozi.xyz/ziran/oqs) |
 | `modules/paint` | [ziran/paint](https://git.waozi.xyz/ziran/paint) |
 | `modules/place` | [ziran/place](https://git.waozi.xyz/ziran/place) |
 | `modules/print` | [ziran/print](https://git.waozi.xyz/ziran/print) |
@@ -56,6 +56,7 @@ mounted under `apps/waozi/`. Small demonstrations stay under `examples/`.
 | `modules/three` | [ziran/three](https://git.waozi.xyz/ziran/three) |
 | `modules/time` | [ziran/time](https://git.waozi.xyz/ziran/time) |
 | `modules/ui` | [ziran/ui](https://git.waozi.xyz/ziran/ui) |
+| `modules/zip` | [ziran/zip](https://git.waozi.xyz/ziran/zip) |
 | `apps/waozi/dew` | [waozi-apps/dew](https://git.waozi.xyz/waozi-apps/dew) |
 | `apps/waozi/entity` | [waozi-apps/entity](https://git.waozi.xyz/waozi-apps/entity) |
 | `apps/waozi/habits` | [waozi-apps/habits](https://git.waozi.xyz/waozi-apps/habits) |
@@ -64,12 +65,10 @@ mounted under `apps/waozi/`. Small demonstrations stay under `examples/`.
 | `apps/waozi/lumi` | [waozi-apps/lumi](https://git.waozi.xyz/waozi-apps/lumi) |
 | `apps/kryon/explorer` | [kryon/explorer](https://git.waozi.xyz/kryon/explorer) |
 
-The `mesh-module`, `crypto-module` and `oqs-module` repository names distinguish
-these new Tao implementations from the existing Mesh server and legacy
-cryptography repositories. Their local directory names remain `mesh`,
-`crypto` and `oqs`. Existing history and original artwork attribution are
-preserved. The Ziran organization and generic module repositories use the
-existing Ziran logo; Waozi apps retain their own identities.
+The `mesh`, `crypto` and `oqs` repositories preserve the Git history of both
+the original implementations and their current C modules. The Ziran
+organization and generic module repositories use the existing Ziran logo.
+Waozi apps retain their own identities.
 
 ## Source development
 
@@ -90,8 +89,8 @@ repositories retain their original branches and release tags.
 Each generic module declares public entries, dependencies, host providers and
 assets in `zx-package.json`. Its Gitea workflow builds a candidate using
 Tao's current compiler. Tao publishes the cohort pinned in its Git tree as
-commit-addressed packages. Each package's `latest` updates atomically after
-the cohort artifacts pass byte verification.
+commit-addressed packages. One owner index advances the cohort's `latest`
+versions atomically after the artifacts pass byte verification.
 
 Declare dependencies in `ziran.toml` and run `ziran update` to resolve the
 latest published packages into `ziran.lock`. Imports such as

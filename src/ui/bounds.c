@@ -2,32 +2,75 @@
 #include <stdlib.h>
 #include <string.h>
 
+static uint32_t id_hash(const char *id) {
+  uint32_t hash = 2166136261u;
+  for (const unsigned char *p = (const unsigned char *)id; *p; p++) {
+    hash = (hash ^ *p) * 16777619u;
+  }
+  return hash;
+}
+
+static size_t *index_slot(UiBounds *cache, const char *id, uint32_t hash) {
+  size_t mask = cache->index_capacity - 1;
+  size_t at = hash & mask;
+  while (cache->index[at]) {
+    const UiMeasurement *item = &cache->items[cache->index[at] - 1];
+    if (item->hash == hash && !strcmp(item->id, id)) {
+      break;
+    }
+    at = (at + 1) & mask;
+  }
+  return &cache->index[at];
+}
+
+static void reindex(UiBounds *cache) {
+  memset(cache->index, 0, cache->index_capacity * sizeof *cache->index);
+  for (size_t i = 0; i < cache->count; i++) {
+    const UiMeasurement *item = &cache->items[i];
+    *index_slot(cache, item->id, item->hash) = i + 1;
+  }
+}
+
+static UiMeasurement *measurement(UiBounds *cache, const char *id) {
+  if (!cache->index_capacity || cache->count >= cache->index_capacity / 2) {
+    size_t capacity = cache->index_capacity ? cache->index_capacity * 2 : 32;
+    size_t *index = realloc(cache->index, capacity * sizeof *index);
+    if (!index) {
+      bundle_fatal("out of memory");
+    }
+    cache->index = index;
+    cache->index_capacity = capacity;
+    reindex(cache);
+  }
+  uint32_t hash = id_hash(id);
+  size_t *slot = index_slot(cache, id, hash);
+  if (*slot) {
+    return &cache->items[*slot - 1];
+  }
+  if (cache->count == cache->capacity) {
+    size_t capacity = cache->capacity ? cache->capacity * 2 : 16;
+    UiMeasurement *items = realloc(cache->items, capacity * sizeof *items);
+    if (!items) {
+      bundle_fatal("out of memory");
+    }
+    cache->items = items;
+    cache->capacity = capacity;
+  }
+  char *copy = strdup(id);
+  if (!copy) {
+    bundle_fatal("out of memory");
+  }
+  UiMeasurement *item = &cache->items[cache->count++];
+  *item = (UiMeasurement){.id = copy, .hash = hash};
+  *slot = cache->count;
+  return item;
+}
+
 void ui_bounds_begin(UiBounds *cache, int scroll) {
   cache->scroll = scroll;
   for (size_t i = 0; i < cache->count; i++) {
     cache->items[i].read = 0;
   }
-}
-
-static UiMeasurement *measurement(UiBounds *cache, const char *id) {
-  size_t at = 0;
-  while (at < cache->count && strcmp(cache->items[at].id, id)) {
-    at++;
-  }
-  if (at == cache->count) {
-    UiMeasurement *items = realloc(cache->items, (at + 1) * sizeof *items);
-    if (!items) {
-      bundle_fatal("out of memory");
-    }
-    cache->items = items;
-    char *copy = strdup(id);
-    if (!copy) {
-      bundle_fatal("out of memory");
-    }
-    items[at] = (UiMeasurement){.id = copy};
-    cache->count++;
-  }
-  return &cache->items[at];
 }
 
 int ui_bounds_read(UiBounds *cache, const char *id, UiBox *box) {
@@ -43,41 +86,6 @@ int ui_bounds_read(UiBounds *cache, const char *id, UiBox *box) {
 
 int ui_bounds_commit(UiBounds *cache, const Bundle *bundle, int scroll) {
   int changed = 0;
-  size_t kept = 0;
-  for (size_t i = 0; i < cache->count; i++) {
-    UiMeasurement item = cache->items[i];
-    UiBox box = {0};
-    int found = 0;
-    for (int n = 0; n < bundle->nnode && !found; n++) {
-      const Node *node = &bundle->node[n];
-      for (int a = 0; a < node->nsem; a++) {
-        const SemAttr *attr = &node->sem[a];
-        if (attr->key == SEM_ID && attr->type == SEM_STRING &&
-            !strcmp(attr->str, item.id)) {
-          box = (UiBox){node->x, node->y, node->w, node->h};
-          found = 1;
-          break;
-        }
-      }
-    }
-    if (!found && !item.read) {
-      free(item.id);
-      continue;
-    }
-    if (item.read &&
-        (found != item.found ||
-         (found &&
-          (box.x != item.box.x || box.y != item.box.y || box.width != item.box.width ||
-           box.height != item.box.height || scroll != cache->scroll)))) {
-      changed = 1;
-    }
-    item.found = found;
-    item.box = box;
-    cache->items[kept++] = item;
-  }
-  cache->count = kept;
-  // Retain the committed scene's other IDs too, so an event handler can
-  // measure an element that was not queried while rendering.
   for (int n = 0; n < bundle->nnode; n++) {
     const Node *node = &bundle->node[n];
     for (int a = 0; a < node->nsem; a++) {
@@ -86,9 +94,35 @@ int ui_bounds_commit(UiBounds *cache, const Bundle *bundle, int scroll) {
         continue;
       }
       UiMeasurement *item = measurement(cache, attr->str);
-      item->found = 1;
-      item->box = (UiBox){node->x, node->y, node->w, node->h};
+      UiBox box = {node->x, node->y, node->w, node->h};
+      if (!item->seen && item->read &&
+          (!item->found || box.x != item->box.x || box.y != item->box.y ||
+           box.width != item->box.width || box.height != item->box.height ||
+           scroll != cache->scroll)) {
+        changed = 1;
+      }
+      item->box = box;
+      item->seen = 1;
     }
+  }
+  size_t kept = 0;
+  for (size_t i = 0; i < cache->count; i++) {
+    UiMeasurement item = cache->items[i];
+    if (!item.seen) {
+      if (!item.read) {
+        free(item.id);
+        continue;
+      }
+      changed |= item.found;
+      item.box = (UiBox){0};
+    }
+    item.found = item.seen;
+    item.seen = 0;
+    cache->items[kept++] = item;
+  }
+  if (kept != cache->count) {
+    cache->count = kept;
+    reindex(cache);
   }
   cache->scroll = scroll;
   return changed;
@@ -98,6 +132,7 @@ void ui_bounds_dispose(UiBounds *cache) {
   for (size_t i = 0; i < cache->count; i++) {
     free(cache->items[i].id);
   }
+  free(cache->index);
   free(cache->items);
   *cache = (UiBounds){0};
 }

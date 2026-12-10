@@ -1,6 +1,7 @@
 #ifndef ZIRAN_UI_BOUNDS_H
 #define ZIRAN_UI_BOUNDS_H
 #include "../bundle_internal.h"
+#include <stdint.h>
 
 typedef struct {
   int x, y, width, height;
@@ -9,12 +10,15 @@ typedef struct {
 typedef struct {
   char *id;
   UiBox box;
-  int found, read;
+  uint32_t hash;
+  int found, read, seen;
 } UiMeasurement;
 
 typedef struct {
   UiMeasurement *items;
-  size_t count;
+  size_t count, capacity;
+  size_t *index;
+  size_t index_capacity;
   int scroll;
 } UiBounds;
 

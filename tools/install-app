@@ -207,9 +207,9 @@ if [ "$web" -eq 1 ]; then
         exit 2
     fi
     output="${2:-$app/build/web}"
-    ./build/ziran-compile build "$app/$source" --target web -o "$output"
-    verify_export "$output/app.zx"
-    digest=$(sha256sum < "$output/app.zx")
+    ./build/ziran-compile build "$app/$source" --target web -o "$output/index"
+    verify_export "$output/index-web.zx"
+    digest=$(sha256sum < "$output/index-web.zx")
     record=$(mktemp "$output/.install.XXXXXXXX")
     trap 'rm -f "$record"' EXIT
     printf '{"id":"%s","api":%s,"sequence":%s,"artifact":"artifact.zx","sha256":"%s","live":true%s}\n' \

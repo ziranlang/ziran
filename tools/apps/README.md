@@ -66,7 +66,7 @@ matches the record and whose mapping contains the requested version.
 
 Build a browser installation with `tools/install-app --web apps/waozi/diary`.
 The output directory contains the web application and an `install.json` for
-its exact `app.zx`. Serve that directory and the installer on one secure
+its exact `index-web.zx`. Serve that directory and the installer on one secure
 origin. Enter `/diary/` on the installer page, install, and follow the link
 to start its runtime. Scripts on the installer page can call
 `window.zxApps.installFrom('/diary/')`. Deploy updated bytes with a new manifest
@@ -90,9 +90,9 @@ From the checkout root:
     ./ziran build tools/apps/tests/fixture/greeting_v2.ts \
       -o tools/apps/build/apps/greeting-v2/greeting.zx
     ./ziran build tools/apps/tests/consumer-a.tsx --target web \
-      -o tools/apps/build/site/consumer-a
+      -o tools/apps/build/site/consumer-a/index
     ./ziran build tools/apps/tests/consumer-b.tsx --target web \
-      -o tools/apps/build/site/consumer-b
+      -o tools/apps/build/site/consumer-b/index
     node_modules/.bin/esbuild tools/apps/installer/install.js \
       --bundle --format=esm --platform=browser --target=es2022 \
       --outfile=tools/apps/build/site/installer/install.js

@@ -223,6 +223,11 @@ static void paint_scene(const App *scene, UiPaintState *paints) {
   }
 }
 
+static int same_paint(const UiPaintState *a, const UiPaintState *b) {
+  return a->kind == b->kind && a->content == b->content &&
+         !memcmp(&a->box, &b->box, sizeof a->box);
+}
+
 int ui_damage_update(UiDamage *state, const App *a, AppClip *out) {
   uint64_t fonts =
       hash(UINT64_C(14695981039346656037), a->fontstack_len, sizeof a->fontstack_len);
@@ -233,23 +238,34 @@ int ui_damage_update(UiDamage *state, const App *a, AppClip *out) {
   int previous_index[MAX_PAINT_ITEMS + 1], last_unchanged = -1;
   unsigned char seen[MAX_PAINT_ITEMS + 1] = {0};
   UiPaintState next_paints[MAX_PAINT];
+  paint_scene(a, next_paints);
+  int previous_count = state->count, next_count = a->npaint;
+  if (!full && previous_count != next_count) {
+    /* Inserting a draw command renumbers the remaining commands of its kind.
+     * Preserve the suffix when its pixels and stacking order agree. */
+    while (
+        previous_count && next_count &&
+        next_paints[next_count - 1].kind != PaintBackdrop &&
+        same_paint(&state->paints[previous_count - 1], &next_paints[next_count - 1])) {
+      previous_count--;
+      next_count--;
+    }
+  }
   memset(previous_index, -1, sizeof previous_index);
-  for (int i = 0; i < state->count; i++) {
+  for (int i = 0; i < previous_count; i++) {
     if (!opacity_marker(state->paints[i].kind)) {
       previous_index[slot(state->paints[i].kind, state->paints[i].index)] = i;
     }
   }
   *out = (AppClip){0};
-  paint_scene(a, next_paints);
-  for (int n = 0; n < a->npaint; n++) {
+  for (int n = 0; n < next_count; n++) {
     if (a->paint[n].kind == PaintBackdrop) {
       full = 1;
     }
     UiPaintState next = next_paints[n];
     if (opacity_marker(next.kind)) {
-      UiPaintState previous = n < state->count ? state->paints[n] : (UiPaintState){0};
-      if (previous.kind != next.kind || previous.content != next.content ||
-          memcmp(&previous.box, &next.box, sizeof next.box)) {
+      UiPaintState previous = n < previous_count ? state->paints[n] : (UiPaintState){0};
+      if (!same_paint(&previous, &next)) {
         if (opacity_marker(previous.kind)) {
           add(out, previous.box);
         }
@@ -302,9 +318,9 @@ int ui_damage_update(UiDamage *state, const App *a, AppClip *out) {
       last_unchanged = old;
     }
   }
-  for (int i = 0; i < state->count; i++) {
+  for (int i = 0; i < previous_count; i++) {
     if (opacity_marker(state->paints[i].kind)) {
-      if (i >= a->npaint || !opacity_marker(next_paints[i].kind)) {
+      if (i >= next_count || !opacity_marker(next_paints[i].kind)) {
         add(out, state->paints[i].box);
       }
     } else if (!seen[slot(state->paints[i].kind, state->paints[i].index)]) {

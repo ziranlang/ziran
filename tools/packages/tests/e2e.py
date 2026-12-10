@@ -423,8 +423,23 @@ def run_fixture(workspace, registry):
     bytes_commit_two = bump_revision(bytes_root, "array.ts", "revision two")
     zxpm("build", "--root", bytes_root, "--ziran", ZIRAN)
     zxpm("build", "--root", text_root, "--ziran", ZIRAN)
-    zxpm("publish", "--root", bytes_root)
-    zxpm("publish", "--root", text_root)
+
+    def staged(root, commit):
+        return root, os.path.join(root, "build", "packages", commit)
+
+    revision_two = ("publish-group", "--package", *staged(bytes_root, bytes_commit_two),
+                    "--package", *staged(text_root, text_commit_two))
+    generation_one = registry.index_key("ziran")
+    _, stderr = zxpm(*revision_two[:4], expect_fail=True)
+    check("ziran/text requires ziran/bytes" in stderr, "group must detect a stale reverse peer")
+    check(registry.get("ziran", "bytes", bytes_commit_two, "manifest.json") is None,
+          "a partial group must fail before uploading")
+    zxpm(*revision_two, "--dry-run")
+    check(registry.index_key("ziran") == generation_one, "a group dry run must leave latest unchanged")
+    zxpm(*revision_two)
+    generation_two = registry.index_key("ziran")
+    check(int(generation_two[2]) == int(generation_one[2]) + 1,
+          "both updates must use one generation")
     manifest_two = registry.latest("ziran", "text")
     check(
         json.loads(manifest_two.decode("utf-8"))["commit"] == text_commit_two,
@@ -480,8 +495,10 @@ def run_fixture(workspace, registry):
     bytes_commit_three = bump_revision(bytes_root, "array.ts", "revision three")
     zxpm("build", "--root", bytes_root, "--ziran", ZIRAN)
     zxpm("build", "--root", text_root, "--ziran", ZIRAN)
+    revision_three = ("publish-group", "--package", *staged(bytes_root, bytes_commit_three),
+                      "--package", *staged(text_root, text_commit_three))
     registry.conflict_index = True
-    _, stderr = zxpm("publish", "--root", text_root, expect_fail=True)
+    _, stderr = zxpm(*revision_three, expect_fail=True)
     check(
         "HTTP 409" in stderr,
         "an unexplained index conflict must fail without retrying another generation",
@@ -496,18 +513,17 @@ def run_fixture(workspace, registry):
         "the locked update still works after a failed publication",
     )
     registry.conflict_index = False
-    stdout, _ = zxpm("publish", "--root", text_root)
+    stdout, _ = zxpm(*revision_three)
     check("verified" in stdout, "a retry must verify the already-stored bytes")
-    check("published latest" in stdout, "the retry must move the pointer")
-    zxpm("publish", "--root", bytes_root)
+    check("2 latest entries moved" in stdout, "the retry must move both pointers")
     zxpm(*update_args("--name", "ziran/text", "--name", "ziran/meshy-module", "--latest"))
     check(
         load_json(lock_path)["packages"]["ziran/text"]["commit"] == text_commit_three,
         "--latest must reach revision three after the retry",
     )
-    stdout, _ = zxpm("publish", "--root", text_root)
+    stdout, _ = zxpm(*revision_three)
     check("verified" in stdout, "an identical republication verifies every file")
-    check("latest already points" in stdout, "identical republication leaves latest intact")
+    check("0 latest entries moved" in stdout, "identical republication leaves latest intact")
 
 
 def main():

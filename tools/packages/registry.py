@@ -258,7 +258,8 @@ class Registry:
                 latest = candidate
         return latest
 
-    def _pinned_manifest(self, owner, package, row):
+    def pinned_manifest_bytes(self, owner, package, row):
+        """Read immutable bytes and verify an exact index entry."""
         commit = row["commit"]
         data = self.manifest_bytes(owner, package, commit)
         if hashlib.sha256(data).hexdigest() != row["manifest_sha256"]:
@@ -274,9 +275,9 @@ class Registry:
         if index is None:
             index = self._latest_indexes.setdefault(owner, self.read_latest_index(owner))
         row = index["packages"].get(package)
-        return None if row is None else self._pinned_manifest(owner, package, row)
+        return None if row is None else self.pinned_manifest_bytes(owner, package, row)
 
-    def put_latest_manifests(self, owner, manifests, validate_previous):
+    def put_latest_manifests(self, owner, manifests, validate_previous, *, validate_snapshot=None):
         """Atomically publish the requested, already verified manifests for one owner."""
         updates = {}
         for package, data in manifests.items():
@@ -290,6 +291,8 @@ class Registry:
 
         for _ in range(5):
             current = self.read_latest_index(owner)
+            if validate_snapshot is not None:
+                validate_snapshot(current)
             rows = current["packages"].copy()
             moved = set()
             for package, pointer in updates.items():
@@ -297,7 +300,7 @@ class Registry:
                 if previous == pointer:
                     continue
                 if previous is not None:
-                    validate_previous(package, self._pinned_manifest(owner, package, previous))
+                    validate_previous(package, self.pinned_manifest_bytes(owner, package, previous))
                 rows[package] = pointer
                 moved.add(package)
             if not moved:

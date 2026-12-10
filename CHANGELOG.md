@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Center dialog titles and use a plain, themed close control.
 - Link declared NDK system libraries for Android host providers.
 - Correct Lua multiple assignment, mixed table constructors, native tail-call
   frames, empty table removal and assertion messages; restore runtime loading.

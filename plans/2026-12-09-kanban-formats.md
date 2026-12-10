@@ -99,15 +99,22 @@ Port Explorer to Ziran TSX against modules/ui and modules/mui.
 - **Archive:** `done/` cards older than 30 days move to `archive/`. The app does
   this only when asked, never in the background.
 
-## Profiles (`ziran/profiles/`, never tracked)
+## Generic Kanban, Harmony in apps/harmony
 
-- `profiles/harmony/kanban.txt` adapts the board to Harmony:
-  - the columns `todo`, `in_progress`, `waiting` and `done`;
-  - `@agent` is a Harmony session name;
-  - `task:<id>` links a Harmony task;
-  - Harmony's project board reads and writes `<project>/.kanban/` instead of
-    its todo.md and done.md.
-- `profiles/waozi/` holds the Waozi test accounts and keys.
+The owner, 2026-12-09: the Kanban repository stays super generic, and Harmony's
+parts live elsewhere.
+
+- `kryon/kanban` has no Harmony names. Its start and chat controls talk to an
+  optional `kanban-agents` service and are hidden when no provider exists. Its
+  board UI is published as a package entry.
+- `apps/harmony/kanban` (the `harmony/kanban` repository) builds on it and
+  provides `kanban-agents` through Harmony's runtime socket. The installed
+  `kanban` command is this build.
+- `ziran/profiles/` (never tracked) holds local settings only:
+  `profiles/harmony/kanban.txt` for the socket path, `profiles/waozi/` for test
+  accounts and keys.
+- Waiting means the owner's answer is needed, so a Waiting card shows only its
+  question. Automated waits stay In Progress with a `waiting for:` reason.
 
 ## What gets built
 
@@ -143,6 +150,6 @@ Port Explorer to Ziran TSX against modules/ui and modules/mui.
    `./ziran run apps/kryon/kanban/kanban.tsx <project>/.kanban`. The desktop
    gets a native build.
 
-3. **Harmony** switches its project board to `.kanban/` through the `harmony`
-   profile, replacing todo.md and done.md. Its own task does this in the
-   Harmony repository once `modules/kanban` has landed.
+3. **`apps/harmony/kanban`**, Harmony's board on the generic app, with the
+   `kanban-agents` provider. Harmony itself already reads and writes
+   `.kanban/` instead of todo.md and done.md.

@@ -435,6 +435,17 @@ char *driver_web_natives(Driver *d) {
   driver_natives(d, "web", NULL, initializers, packages, NULL, 0, sources, includes,
                  NULL);
   ZxValue features = zx_array(r, NULL, 0);
+  for (size_t i = 0; i < initializers.heap->length; i++) {
+    char *name = zx_to_utf8(r, zx_get(r, initializers, zx_number(i)));
+    if (!strcmp(name, "zx_lua_register")) {
+      zx_set(r, features, zx_number(features.heap->length), zx_utf8(r, "c-executor"));
+      zx_set(r, features, zx_number(features.heap->length), zx_utf8(r, "lua-fibers"));
+    }
+    if (!strcmp(name, "zx_love_register")) {
+      zx_set(r, features, zx_number(features.heap->length), zx_utf8(r, "webgl2"));
+    }
+    free(name);
+  }
   if (compiler_ui_features(&r->program) & COMPILER_UI_3D) {
     zx_set(r, initializers, zx_number(initializers.heap->length),
            zx_utf8(r, "zx_three_web_register"));
@@ -449,7 +460,7 @@ char *driver_web_natives(Driver *d) {
       zx_set(r, sources, zx_number(sources.heap->length),
              zx_utf8(r, driver_path(d, d->root, three[i])));
     }
-    zx_set(r, features, zx_number(0), zx_utf8(r, "webgl2"));
+    zx_set(r, features, zx_number(features.heap->length), zx_utf8(r, "webgl2"));
     zx_set(r, packages, zx_number(packages.heap->length), zx_utf8(r, "libpng"));
   }
   ZxValue keys[] = {zx_utf8(r, "initializers"), zx_utf8(r, "sources"),

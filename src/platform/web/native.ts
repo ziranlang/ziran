@@ -35,7 +35,14 @@ type ResourceData = { mime: string; bytes: Uint8Array };
 type Callable = (...args: unknown[]) => unknown;
 type Container = Record<string, unknown> | unknown[];
 
-export async function prepareNatives(createModule: ModuleFactory, host: () => Host) {
+export async function prepareNatives(
+  createModule: ModuleFactory,
+  host: () => Host,
+  image?: Uint8Array
+) {
+  let started = false;
+  let entryCompletion:
+    { resolve: () => void; reject: (error: unknown) => void } | undefined;
   let activeHost = host;
   let transfer: Transfer | undefined;
   let closed = false;
@@ -271,6 +278,22 @@ export async function prepareNatives(createModule: ModuleFactory, host: () => Ho
         return current.write(result);
       } catch (error) {
         return -current.string(error instanceof Error ? error.message : String(error));
+      }
+    },
+    zxHostStarted(success: number, error: number) {
+      const completion = entryCompletion;
+      entryCompletion = undefined;
+      try {
+        if (success) {
+          completion?.resolve();
+        } else {
+          const value = scope((current) => current.read(wasm._zx_web_retained(error)));
+          completion?.reject(Error(String(value)));
+        }
+      } finally {
+        if (error) {
+          wasm._zx_web_release(error);
+        }
       }
     },
     zxHostRelease(id: number) {
@@ -850,8 +873,48 @@ export async function prepareNatives(createModule: ModuleFactory, host: () => Ho
   }
 
   const images = new Map<number, HTMLCanvasElement>();
+  if (image) {
+    const buffer = wasm._zx_web_alloc(image.length);
+    try {
+      wasm.HEAPU8.set(image, buffer);
+      scope((current) =>
+        current.result(wasm._zx_web_program_load(buffer, image.length))
+      );
+    } finally {
+      wasm._zx_web_free(buffer);
+    }
+    const owner = host();
+    const indexes = new Map<number, number>();
+    for (const [index, data] of (owner.program.resources ?? []).entries()) {
+      indexes.set(index, index);
+      resourceIndexes.set(data, index);
+      resourceData.set(index, data);
+    }
+    programResources.set(owner.program, indexes);
+  }
   scope((current) => current.result(wasm._zx_web_init()));
   return {
+    start(): Promise<void> {
+      if (closed) {
+        throw Error("native module runtime is closed");
+      }
+      if (!image) {
+        throw Error("no ZX image loaded");
+      }
+      if (started) {
+        throw Error("ZX image has already started");
+      }
+      started = true;
+      return new Promise<void>((resolve, reject) => {
+        entryCompletion = { resolve, reject };
+        try {
+          wasm._zx_web_start();
+        } catch (error) {
+          entryCompletion = undefined;
+          reject(error);
+        }
+      });
+    },
     rgbaImage(id: number): HTMLCanvasElement | undefined {
       if (closed) {
         return undefined;

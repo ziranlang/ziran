@@ -17,11 +17,14 @@ static Handles retained, transient;
 static ZxRuntime runtime;
 static unsigned scopes;
 static int released;
+static int program_loaded;
 
 EM_JS(int, host_value, (int kind, unsigned id, const ZxValue *args, size_t count),
       { return Module.zxHostValue(kind, id, args, count); });
 EM_JS(void, host_release, (unsigned id), { Module.zxHostRelease(id); });
 EM_JS(double, host_now, (), { return Module.zxHostNow(); });
+EM_JS(void, host_started, (int success, int error),
+      { Module.zxHostStarted(success, error); });
 EM_JS(void, host_write, (const char *bytes, size_t length),
       { Module.zxHostWrite(bytes, length); });
 EM_JS(int, host_random, (unsigned char *bytes, size_t length),
@@ -605,6 +608,34 @@ static ZxValue register_modules(ZxRuntime *r, ZxValue self, const ZxValue *args,
   return zx_void();
 }
 
+/* Load the original ZX image before native registration creates runtime values. */
+EMSCRIPTEN_KEEPALIVE int zx_web_program_load(const unsigned char *bytes, size_t size) {
+  char message[1024];
+  int loaded = zx_protected_load(&runtime, bytes, size, message, sizeof message);
+  program_loaded = loaded;
+  return loaded ? put(zx_void()) : -put(zx_utf8(&runtime, message));
+}
+
+static ZxValue start_program(ZxRuntime *r, ZxValue self, const ZxValue *args,
+                             size_t count) {
+  (void)self;
+  (void)args;
+  (void)count;
+  if (!program_loaded) {
+    zx_error("no ZX image loaded");
+  }
+  return zx_start(r);
+}
+
+/* A fiber switch unwinds an exported call before its result is available.
+   Report completion from the resumed C stack instead of returning that value. */
+EMSCRIPTEN_KEEPALIVE void zx_web_start(void) {
+  ZxValue result;
+  int ok = zx_protected_call(
+      &runtime, zx_native_closure(&runtime, start_program, NULL, 0), NULL, 0, &result);
+  host_started(ok, ok ? 0 : add(&retained, result));
+}
+
 EMSCRIPTEN_KEEPALIVE int zx_web_init(void) {
   transient.roots.parent = &retained.roots;
   runtime.roots = &transient.roots;
@@ -627,4 +658,5 @@ EMSCRIPTEN_KEEPALIVE void zx_web_dispose(void) {
   free(retained.roots.values);
   transient = retained = (Handles){0};
   released = 0;
+  program_loaded = 0;
 }

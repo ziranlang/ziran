@@ -74,6 +74,10 @@ ZxValue zx_key_event(ZxRuntime *r, unsigned long key, const char *text,
     letter[0] = (char)(lower + ((modifiers & PlatformShift) ? 'A' - 'a' : 0));
     letter[1] = 0;
     name = letter;
+  } else if ((modifiers & PlatformControl) && key >= '0' && key <= '9') {
+    letter[0] = (char)key;
+    letter[1] = 0;
+    name = letter;
   }
   switch (key) {
   case 0xff08:

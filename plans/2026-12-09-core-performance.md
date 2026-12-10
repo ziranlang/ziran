@@ -49,6 +49,28 @@ On the same warm display, the tree reset moved Kanban cold / warm from
 299.7 / 273.5 ms. The large workbook document load still accounted for
 about 133 ms in a warm Workbook start.
 
+## 2026-12-10 · X11 scroll baseline
+
+Alpha under `/run/lock/ziran-benchmark.lock`, private Xvfb, root `170f160` with
+then-pending text wrap patch `bef739d`. One second of wheel input at 60 Hz.
+Host work ends at X11 present submission. Terminal includes its async frame
+callback. Missing updates count 60 Hz slots without XDamage in the private display.
+
+| App | Wheel host ms p50 / p95 / p99 | XDamage gap ms p50 / p95 / p99 | Missing updates / 60 | PageDown host ms p50 / p95 / p99 |
+| --- | ---: | ---: | ---: | ---: |
+| Modules Love README | 6.911 / 9.012 / 29.573 | 16.678 / 17.558 / 42.818 | 3 | — |
+| Kanban, 500 cards | 8.881 / 10.399 / 13.270 | 16.761 / 17.775 / 19.358 | 0 | — |
+| Large Workbook | 13.855 / 15.051 / 18.690 | 16.647 / 17.190 / 17.824 | 1 | — |
+| Habits, 100 habits and 6,000 days | 23.893 / 27.305 / 34.772 | 24.205 / 27.061 / 28.102 | 19 | 50.773 / 81.489 / 81.489 |
+| Terminal, 6,000 lines | 8.178 / 27.465 / 32.441 | 17.544 / 38.403 / 40.800 | 11 | — |
+
+Each app received eight PageDown inputs. Missing timings indicate zero visual
+updates. Stock X11 has no kinetic fling.
+
+The rounded coverage cache moved Habits wheel host work to 5.869 / 9.599 /
+15.431 ms, with one slot without XDamage. PageDown took 15.928 / 21.186 /
+21.186 ms. The desktop cache hit 10,743 of 10,747 mask lookups.
+
 ## Landed or landing
 
 - Root JSON in C (1f815a5) and the native runtime cache (143a50a).

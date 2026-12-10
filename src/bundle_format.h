@@ -189,6 +189,7 @@ enum {
   STYLE_AUTO = 0,
   STYLE_PX = 1,
   STYLE_PERCENT = 2,
+  STYLE_CONTENT = 3,
 };
 
 enum {
@@ -250,6 +251,8 @@ typedef struct {
   unsigned char justify;
   unsigned char align;
   float grow, shrink;
+  short basis;
+  unsigned char basis_mode;
   short min_width, max_width;
   unsigned char min_width_mode, max_width_mode, cursor;
   unsigned char pointer_events; /* auto=0, none=1; inherit=2 while cascading */

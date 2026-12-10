@@ -10,11 +10,15 @@ static int preferred_width(Bundle *b, int idx, int available, int size, int font
   layout_elem_defaults(n->tag, &dm, &dp, &ds);
   int margins = (st->flags & STYLE_MARGIN) ? st->margin[1] + st->margin[3] : dm * 2;
   int padding = (st->flags & STYLE_PADDING) ? st->padding[1] + st->padding[3] : dp * 2;
-  if ((st->flags & STYLE_WIDTH) && st->width_mode != STYLE_AUTO) {
-    return layout_resolve_width(st, available, 0) + margins;
+  if (st->basis_mode == STYLE_PX || st->basis_mode == STYLE_PERCENT) {
+    int basis =
+        st->basis_mode == STYLE_PERCENT ? available * st->basis / 100 : st->basis;
+    return layout_limit_width(st, basis > padding ? basis : padding, available) +
+           margins;
   }
-  if ((st->flags & STYLE_GROW) && st->grow) {
-    return margins + padding;
+  if (st->basis_mode != STYLE_CONTENT && (st->flags & STYLE_WIDTH) &&
+      st->width_mode != STYLE_AUTO) {
+    return layout_resolve_width(st, available, 0) + margins;
   }
   size = (st->flags & STYLE_SIZE) ? st->size : (ds ? ds : size);
   font = (st->flags & STYLE_FONT) ? st->font : font;
@@ -127,6 +131,7 @@ int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int c
     }
   }
 
+  LayoutMark start = layout_scene_mark(b);
   for (int i = 0; i < nk; i++) {
     int bottom;
     marks[i] = layout_scene_mark(b);
@@ -153,6 +158,52 @@ int layout_flex_row(Bundle *b, Node *n, Style *st, int bx, int by, int bw, int c
   }
   if (fixed_h > maxh + st->padding[0] + st->padding[2]) {
     maxh = fixed_h - st->padding[0] - st->padding[2];
+  }
+  if (align == ALIGN_STRETCH) {
+    int stretch = 0;
+    if (fixed_h >= 0) {
+      maxh = fixed_h - st->padding[0] - st->padding[2];
+      if (maxh < 0) {
+        maxh = 0;
+      }
+    }
+    for (int i = 0; i < nk; i++) {
+      Style *cs = &b->style[b->node[kids[i]].style_id];
+      stretch |= heights[i] != maxh &&
+                 !((cs->flags & STYLE_HEIGHT) && cs->height_mode != STYLE_AUTO);
+    }
+    if (stretch) {
+      layout_scene_restore(b, start);
+      xcur = 0;
+      for (int i = 0; i < nk; i++) {
+        Node *child = &b->node[kids[i]];
+        Style *cs = &b->style[child->style_id], saved = *cs;
+        int dm, dp, ds;
+        layout_elem_defaults(child->tag, &dm, &dp, &ds);
+        int margins =
+            (cs->flags & STYLE_MARGIN) ? cs->margin[1] + cs->margin[3] : dm * 2;
+        int outside = heights[i] - child->h;
+        if (!((cs->flags & STYLE_HEIGHT) && cs->height_mode != STYLE_AUTO)) {
+          cs->flags |= STYLE_HEIGHT;
+          cs->height_mode = STYLE_PX;
+          cs->height = (short)layout_limit_height(cs, maxh - outside);
+        }
+        cs->flags |= STYLE_WIDTH;
+        cs->width_mode = STYLE_PX;
+        cs->width = widths[i] > margins ? widths[i] - margins : 0;
+        layout_clear_clips(b, kids[i]);
+        if (i) {
+          xcur += gap;
+        }
+        marks[i] = layout_scene_mark(b);
+        heights[i] = layout_node(b, kids[i], bx + st->padding[3] + xcur, cy, widths[i],
+                                 color, size, font, weight, italic) -
+                     cy;
+        ends[i] = layout_scene_mark(b);
+        *cs = saved;
+        xcur += widths[i];
+      }
+    }
   }
   for (int i = 0; i < nk; i++) {
     int dy = 0;

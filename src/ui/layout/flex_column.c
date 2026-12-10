@@ -7,14 +7,9 @@
  * Scroll containers have a zero automatic minimum; ordinary content keeps its
  * natural minimum unless the stylesheet explicitly sets min-height. */
 static void distribute(Bundle *b, const int *kids, int count, int available,
-                       int *heights) {
+                       int basis_available, int *heights) {
   int minimum[BUNDLE_MAX_KIDS], maximum[BUNDLE_MAX_KIDS], frozen[BUNDLE_MAX_KIDS] = {0};
   double weights[BUNDLE_MAX_KIDS], factors[BUNDLE_MAX_KIDS];
-  int remaining = available;
-  for (int i = 0; i < count; i++) {
-    remaining -= heights[i];
-  }
-  int grow = remaining > 0, initial = remaining;
   for (int i = 0; i < count; i++) {
     Node *n = &b->node[kids[i]];
     Style *s = &b->style[n->style_id];
@@ -33,6 +28,22 @@ static void distribute(Bundle *b, const int *kids, int count, int available,
     if (maximum[i] < minimum[i]) {
       maximum[i] = minimum[i];
     }
+    if (s->basis_mode == STYLE_PX ||
+        (s->basis_mode == STYLE_PERCENT && basis_available >= 0)) {
+      int basis =
+          s->basis_mode == STYLE_PERCENT ? basis_available * s->basis / 100 : s->basis;
+      heights[i] = basis < minimum[i]   ? minimum[i]
+                   : basis > maximum[i] ? maximum[i]
+                                        : basis;
+    }
+  }
+  int remaining = available;
+  for (int i = 0; i < count; i++) {
+    remaining -= heights[i];
+  }
+  int grow = remaining > 0, initial = remaining;
+  for (int i = 0; i < count; i++) {
+    Style *s = &b->style[b->node[kids[i]].style_id];
     factors[i] = grow ? ((s->flags & STYLE_GROW) ? s->grow : 0)
                       : ((s->flags & STYLE_SHRINK) ? s->shrink : 1);
     weights[i] = grow ? factors[i] : heights[i] * factors[i];
@@ -107,21 +118,43 @@ int layout_flex_column(Bundle *b, Node *n, Style *st, int bx, int by, int bw, in
       ycur += gap;
     }
     marks[i] = layout_scene_mark(b);
+    Style saved = *cs;
+    if (cs->basis_mode == STYLE_CONTENT) {
+      cs->flags &= ~STYLE_HEIGHT;
+    }
     ycur = layout_node(b, kids[i], bx + st->padding[3], cy + ycur, cw, color, size,
                        font, weight, italic) -
            cy;
+    *cs = saved;
     ends[i] = layout_scene_mark(b);
     heights[i] = child->h;
     widths[i] = child->w;
   }
   int padding = st->padding[0] + st->padding[2];
+  if (fixed_h < 0) {
+    for (int i = 0; i < count; i++) {
+      Style *cs = &b->style[b->node[kids[i]].style_id];
+      if (cs->basis_mode == STYLE_PX) {
+        int minimum =
+            (cs->flags & STYLE_MIN_HEIGHT) ? cs->min_height
+            : (cs->overflow_x >= OVERFLOW_HIDDEN || cs->overflow_y >= OVERFLOW_HIDDEN)
+                ? 0
+                : heights[i];
+        int basis = layout_limit_height(cs, cs->basis);
+        if (basis < minimum) {
+          basis = minimum;
+        }
+        ycur += basis - heights[i];
+      }
+    }
+  }
   int height = layout_limit_height(st, fixed_h >= 0 ? fixed_h : ycur + padding);
   int available = height - padding - margin_sum - (count > 1 ? gap * (count - 1) : 0);
   int sizes[BUNDLE_MAX_KIDS], changed = 0;
   for (int i = 0; i < count; i++) {
     sizes[i] = heights[i];
   }
-  distribute(b, kids, count, available, sizes);
+  distribute(b, kids, count, available, fixed_h >= 0 ? height - padding : -1, sizes);
   for (int i = 0; i < count; i++) {
     changed |= sizes[i] != heights[i];
   }

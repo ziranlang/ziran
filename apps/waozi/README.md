@@ -19,6 +19,8 @@ Material components, system appearance, storage, cryptography, Mesh protocols
 and other generic capabilities belong in `modules/`, outside this family.
 
 [Practice](practice/README.md) owns the session format ported from Breeze.
+[Grants](grants/README.md) handles purchases and download grants for apps
+that use Dew.
 
 Run `ziran install` in the app directory before checking or building it.
 Declare its dependencies in `ziran.toml` and use `ziran update` to refresh

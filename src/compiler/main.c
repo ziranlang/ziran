@@ -115,8 +115,8 @@ static void build_entries(Driver *d, const char *folder, const char *target) {
   zx_dispose(&manifest_runtime);
 }
 
-static void emit(Driver *d, const char *command, const char *output,
-                 int functions_only) {
+static void emit(Driver *d, const char *command, const char *output, int functions_only,
+                 int native_metadata) {
   if (output) {
     driver_directory(output);
   }
@@ -128,7 +128,7 @@ static void emit(Driver *d, const char *command, const char *output,
   if (!strcmp(command, "emit-native")) {
     compiler_emit_native(out, &d->runtime->program, functions_only);
   } else {
-    CompilerImage image = compiler_image(&d->runtime->program, 0);
+    CompilerImage image = compiler_image(&d->runtime->program, native_metadata);
     if (fwrite(image.data, 1, image.length, out) != image.length) {
       zx_error("cannot write ZX output");
     }
@@ -171,7 +171,7 @@ int main(int argc, char **argv) {
   }
   const char *command = argv[1], *input = argv[2], *output = NULL, *target = "zx";
   const char *sdk_from = NULL;
-  int functions_only = 0;
+  int functions_only = 0, native_metadata = 0;
   int program_first = argc;
   for (int i = 3; i < argc; i++) {
     if (!strcmp(command, "run")) {
@@ -186,12 +186,17 @@ int main(int argc, char **argv) {
       sdk_from = argv[++i];
     } else if (!strcmp(argv[i], "--functions-only")) {
       functions_only = 1;
+    } else if (!strcmp(argv[i], "--native-metadata")) {
+      native_metadata = 1;
     } else {
       zx_error("unknown compiler option %s", argv[i]);
     }
   }
   if (functions_only && strcmp(command, "emit-native")) {
     zx_error("--functions-only requires emit-native");
+  }
+  if (native_metadata && strcmp(command, "encode")) {
+    zx_error("--native-metadata requires encode");
   }
   if (strcmp(command, "check") && strcmp(command, "run") && strcmp(command, "build") &&
       strcmp(command, "inspect") && strcmp(command, "source") &&
@@ -288,7 +293,7 @@ int main(int argc, char **argv) {
     driver_inspect(&d);
   } else if (!strcmp(command, "source") || !strcmp(command, "encode") ||
              !strcmp(command, "emit-native")) {
-    emit(&d, command, output, functions_only);
+    emit(&d, command, output, functions_only, native_metadata);
   } else if (!strcmp(command, "services")) {
     if (strcmp(target, "android") || !output) {
       zx_error("services requires --target android -o BUILD_DIRECTORY");

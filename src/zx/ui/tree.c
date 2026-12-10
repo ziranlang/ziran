@@ -7,10 +7,44 @@
 #include <limits.h>
 #include <string.h>
 
-static struct {
+typedef struct {
   CssNode css;
   Style base;
-} retained[BUNDLE_MAX_NODE];
+} StyleInput;
+
+static StyleInput retained[BUNDLE_MAX_NODE];
+
+typedef struct {
+  ZxValue token;
+  unsigned long revision;
+  int end, style;
+  size_t first_event, end_event;
+} NativeRegion;
+
+static NativeRegion regions[BUNDLE_MAX_NODE], prior_regions[BUNDLE_MAX_NODE];
+
+enum { REGION_SLOTS = 2 * BUNDLE_MAX_NODE };
+
+static struct {
+  ZxHeap *token;
+  int index;
+} prior_region_index[REGION_SLOTS];
+
+static int region_count, region_depth;
+
+static size_t region_slot(ZxHeap *token) {
+  uintptr_t address = (uintptr_t)token >> 4;
+  size_t slot = (address ^ (address >> 11)) % REGION_SLOTS;
+  while (prior_region_index[slot].token && prior_region_index[slot].token != token) {
+    slot = (slot + 1) % REGION_SLOTS;
+  }
+  return slot;
+}
+
+static Node *prior_nodes;
+static StyleInput *prior_styles;
+static int prior_count;
+static ZxValue prior_events, prior_roots, region_tokens;
 
 static int styles_settled;
 
@@ -76,15 +110,15 @@ static void apply_style(int index) {
                                 ? 0
                                 : ((unsigned int)paint.bg << 8) | 255;
   }
-  zx_ui.bundle->style[node->style_id] = *base;
 }
 
-int zx_ui_tree_restyle(void) {
+ZxRestyle zx_ui_tree_restyle(int keep_scene) {
   const unsigned pointer_states =
       CSS_HOVER | CSS_ACTIVE | CSS_FOCUS | CSS_FOCUS_VISIBLE | CSS_FOCUS_WITHIN;
   if (!styles_settled) {
-    return 0;
+    return ZX_RESTYLE_REBUILD;
   }
+  ZxRestyle result = ZX_RESTYLE_SAME;
   unsigned char inherited[BUNDLE_MAX_NODE] = {0};
   unsigned char selectors[BUNDLE_MAX_NODE] = {0};
   css_cache_tree(1);
@@ -94,8 +128,12 @@ int zx_ui_tree_restyle(void) {
     unsigned state = (css->state & ~pointer_states) | zx_ui.pointer.state[i];
     unsigned changed = state ^ css->state;
     if (node->placeholder_style) {
-      node->editing = zx_ui.focused_input &&
-                      !strcmp(zx_ui.focused_input, select_string(node, SEM_ID));
+      int editing = zx_ui.focused_input &&
+                    !strcmp(zx_ui.focused_input, select_string(node, SEM_ID));
+      if (editing != node->editing) {
+        node->editing = editing;
+        result = ZX_RESTYLE_CHANGED;
+      }
     }
     int parent = node->parent;
     int ancestor_changed = parent >= 0 && selectors[parent];
@@ -103,19 +141,241 @@ int zx_ui_tree_restyle(void) {
     if (changed || ancestor_changed || (parent >= 0 && inherited[parent])) {
       Style previous = retained[i].base;
       css->state = node->control_state = state;
+      Style placeholder;
+      if (node->placeholder_style) {
+        placeholder = zx_ui.bundle->style[node->placeholder_style - 1];
+      }
+      unsigned selection = node->selection_style, backdrop = node->dialog_backdrop;
+      unsigned long selection_bg = node->selection_bg,
+                    selection_color = node->selection_color;
       apply_style(i);
       const Style *base = &retained[i].base;
       if (flattens_text(node, &previous) != flattens_text(node, base)) {
         css_cache_tree(0);
-        return 0;
+        return ZX_RESTYLE_REBUILD;
       }
       inherited[i] = memcmp(&previous, base, sizeof previous) != 0;
-    } else {
-      zx_ui.bundle->style[node->style_id] = retained[i].base;
+      if (inherited[i] || (changed && base->native_appearance) ||
+          backdrop != node->dialog_backdrop || selection != node->selection_style ||
+          selection_bg != node->selection_bg ||
+          selection_color != node->selection_color ||
+          (node->placeholder_style &&
+           memcmp(&placeholder, &zx_ui.bundle->style[node->placeholder_style - 1],
+                  sizeof placeholder))) {
+        result = ZX_RESTYLE_CHANGED;
+      }
     }
   }
   css_cache_tree(0);
+  if (!keep_scene || result == ZX_RESTYLE_CHANGED) {
+    for (int i = 0; i < zx_ui.bundle->nnode; i++) {
+      zx_ui.bundle->style[zx_ui.bundle->node[i].style_id] = retained[i].base;
+    }
+  }
+  return result;
+}
+
+static int same_text(const char *a, const char *b) {
+  return a == b || (a && b && !strcmp(a, b));
+}
+
+static int same_css(const StyleInput *a, const StyleInput *b) {
+  const CssNode *x = &a->css, *y = &b->css;
+  unsigned changed = x->state ^ y->state;
+  if ((changed && (css_state_affects_descendants(x, changed) ||
+                   css_state_affects_descendants(y, changed))) ||
+      memcmp(&a->base, &b->base, sizeof a->base) ||
+      x->attribute_count != y->attribute_count || !same_text(x->tag, y->tag) ||
+      !same_text(x->id, y->id) || !same_text(x->classes, y->classes) ||
+      !same_text(x->inline_style, y->inline_style)) {
+    return 0;
+  }
+  for (size_t i = 0; i < x->attribute_count; i++) {
+    if (!same_text(x->attributes[i].name, y->attributes[i].name) ||
+        !same_text(x->attributes[i].value, y->attributes[i].value)) {
+      return 0;
+    }
+  }
   return 1;
+}
+
+static int same_ancestors(int current, int previous) {
+  while (current >= 0 && previous >= 0) {
+    if (!same_css(&retained[current], &prior_styles[previous])) {
+      return 0;
+    }
+    current = zx_ui.bundle->node[current].parent;
+    previous = prior_nodes[previous].parent;
+  }
+  return current == previous;
+}
+
+static void rebase_node(Node *node, int offset, int styles, int events) {
+  node->arg += offset;
+  node->parent += offset;
+  node->style_id += styles;
+  for (int i = 0; i < node->nkids; i++) {
+    node->kids[i] += offset;
+  }
+  int *bindings[] = {&node->event,
+                     &node->drag_event,
+                     &node->drop_event,
+                     &node->input_event,
+                     &node->change_event,
+                     &node->selection_event,
+                     &node->key_event,
+                     &node->cancel_event,
+                     &node->dismiss_event,
+                     &node->wheel_event,
+                     &node->context_event,
+                     &node->pointer_event[0],
+                     &node->pointer_event[1],
+                     &node->pointer_event[2],
+                     &node->pointer_event[3],
+                     &node->pointer_event[4],
+                     &node->pointer_event[5]};
+  for (size_t i = 0; i < sizeof bindings / sizeof *bindings; i++) {
+    if (*bindings[i] != 0xffff) {
+      *bindings[i] += events;
+    }
+  }
+}
+
+static void retain_region_token(ZxValue token) {
+  ZxRuntime *runtime = zx_ui.runtime;
+  if (region_tokens.type != ZX_ARRAY) {
+    region_tokens = zx_array(runtime, NULL, 0);
+    ZxValue pair[] = {zx_ui.events, region_tokens};
+    runtime->retained = zx_array(runtime, pair, 2);
+  }
+  zx_set(runtime, region_tokens, zx_number((double)region_tokens.heap->length), token);
+}
+
+static int restore_region(ZxValue token, Node *parent) {
+  const unsigned pointer =
+      CSS_HOVER | CSS_ACTIVE | CSS_FOCUS | CSS_FOCUS_VISIBLE | CSS_FOCUS_WITHIN;
+  Bundle *b = zx_ui.bundle;
+  const int id = parent->arg;
+  if (!prior_count) {
+    return 0;
+  }
+  size_t slot = region_slot(token.heap);
+  if (!prior_region_index[slot].token || prior_region_index[slot].index < 0) {
+    return 0;
+  }
+  const int old_id = prior_region_index[slot].index;
+  const NativeRegion *region = &prior_regions[old_id];
+  const int first_style = b->nstyle, offset = id - old_id;
+  const int styles = first_style - region->style, end = region->end + offset;
+  const size_t first_event = zx_ui.events.heap->length;
+  const size_t events = region->end_event - region->first_event;
+  const int event_offset = (int)first_event - (int)region->first_event;
+  if (region->revision != css_revision() || !same_ancestors(id, old_id) ||
+      end > BUNDLE_MAX_NODE || first_style + end - id - 1 > BUNDLE_MAX_STYLE ||
+      first_event + events > EVENT_ENTRY) {
+    return 0;
+  }
+  for (int i = id + 1; i < end; i++) {
+    if ((prior_nodes[i - offset].control_state & pointer) != zx_ui.pointer.state[i]) {
+      return 0;
+    }
+  }
+  Node *old = &prior_nodes[old_id];
+  char *text = strdup(old->text);
+  if (!text) {
+    zx_error("cannot allocate retained element text");
+  }
+  free(parent->text);
+  parent->text = text;
+  parent->text_length = old->text_length;
+  parent->nkids = old->nkids;
+  parent->retained_end = end;
+  parent->layout_cache = old->layout_cache;
+  old->layout_cache = NULL;
+  if ((offset || event_offset) &&
+      !bundle_layout_cache_rebase(parent->layout_cache, old_id, region->end,
+                                  region->first_event, region->end_event, offset,
+                                  event_offset)) {
+    bundle_layout_cache_free(parent->layout_cache);
+    parent->layout_cache = NULL;
+  }
+  for (int i = 0; i < old->nkids; i++) {
+    parent->kids[i] = old->kids[i] + offset;
+  }
+  for (int i = id + 1; i < end; i++) {
+    int previous = i - offset;
+    Node *node = &b->node[i];
+    *node = prior_nodes[previous];
+    node->x = node->y = node->w = node->h = node->clipped = 0;
+    node->scroll = NULL;
+    rebase_node(node, offset, styles, event_offset);
+    memset(&prior_nodes[previous], 0, sizeof prior_nodes[previous]);
+    retained[i] = prior_styles[previous];
+    prior_styles[previous].css.inline_style = NULL;
+    CssNode *css = &retained[i].css;
+    zx_css_copy_node(css);
+    css->parent = &retained[node->parent].css;
+    css->computed = &retained[i].base;
+    b->style[node->style_id] = retained[i].base;
+  }
+  b->nnode = end;
+  b->nstyle = first_style + end - id - 1;
+  for (size_t i = 0; i < events; i++) {
+    zx_set(zx_ui.runtime, zx_ui.events, zx_number((double)(first_event + i)),
+           prior_events.heap->items[region->first_event + i]);
+  }
+  prior_region_index[slot].index = -1;
+  retain_region_token(token);
+  regions[id] = (NativeRegion){token,       region->revision, end,
+                               first_style, first_event,      first_event + events};
+  region_count++;
+  return 1;
+}
+
+static int can_retain_region(int id) {
+  Bundle *b = zx_ui.bundle;
+  for (int i = id + 1; i < b->nnode; i++) {
+    const Node *n = &b->node[i];
+    if (!strcmp(retained[i].css.tag, "label") || n->child || n->dialog_open ||
+        n->popover_open || n->placeholder_style || n->scene3d || n->option_label ||
+        n->option_value || n->range || choice_kind(n) ||
+        !strcmp(retained[i].css.tag, "select")) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+static void build_children(ZxValue element, Node *parent, int depth,
+                           const CssNode *css) {
+  ZxValue children = zx_ui_get(element, "children");
+  ZxValue token = region_depth || element.heap->length <= 3
+                      ? zx_void()
+                      : zx_ui_get(element, "nativeMemo");
+  if (token.type != ZX_ARRAY || strcmp(css->tag, "div")) {
+    build(children, parent, depth + 1, css);
+    return;
+  }
+  if (restore_region(token, parent)) {
+    return;
+  }
+  Bundle *b = zx_ui.bundle;
+  unsigned long revision = css_revision();
+  size_t frame_count = zx_ui.frames.count;
+  int style = b->nstyle;
+  size_t first_event = zx_ui.events.heap->length;
+  region_depth++;
+  build(children, parent, depth + 1, css);
+  region_depth--;
+  int id = parent->arg;
+  if (frame_count == zx_ui.frames.count && revision == css_revision() &&
+      b->nstyle - style == b->nnode - id - 1 && can_retain_region(id)) {
+    size_t end = zx_ui.events.heap->length;
+    retain_region_token(token);
+    parent->retained_end = b->nnode;
+    regions[id] = (NativeRegion){token, revision, b->nnode, style, first_event, end};
+    region_count++;
+  }
 }
 
 static void build_inner(ZxValue *root, Node *parent, int depth,
@@ -350,6 +610,7 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
   }
   node->dialog_open = !strcmp(tag_name, "dialog");
   apply_style(id);
+  zx_ui.bundle->style[node->style_id] = retained[id].base;
   if (!strcmp(tag_name, "img")) {
     zx_ui_image_properties(node, props);
   }
@@ -394,7 +655,7 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
     zx_error("too many child elements");
   }
   parent->kids[parent->nkids++] = id;
-  build(zx_ui_get(value, "children"), node, depth + 1, css_node);
+  build_children(value, node, depth, css_node);
   /* Keep the flattened text for labels and record inline byte ranges for paint. */
   if (flattens_text(node, css_node->computed)) {
     node->inline_offset = parent->text_length + 1;
@@ -412,28 +673,79 @@ static void build(ZxValue value, Node *parent, int depth, const CssNode *css_par
   zx_ui.runtime->roots = roots.parent;
 }
 
-void zx_ui_tree_clear(void) {
-  for (int i = 0; i < zx_ui.bundle->nlines; i++) {
-    free(zx_ui.bundle->linepool[i]);
-  }
-  for (int i = 0; i < zx_ui.bundle->nnode; i++) {
-    CssNode *css = &retained[i].css;
-    free((void *)css->inline_style);
-    memset(css, 0, sizeof *css);
-    svg_dispose(zx_ui.bundle->node[i].svg);
-    scene3d_dispose(zx_ui.bundle->node[i].scene3d);
-    free(zx_ui.bundle->node[i].text);
-    free(zx_ui.bundle->node[i].key);
-    free(zx_ui.bundle->node[i].option_label);
-    free(zx_ui.bundle->node[i].option_value);
-    free(zx_ui.bundle->node[i].range);
-    free(zx_ui.bundle->node[i].popover_anchor);
-    for (int j = 0; j < zx_ui.bundle->node[i].nsem; j++) {
-      if (zx_ui.bundle->node[i].sem[j].type == SEM_STRING) {
-        free((void *)zx_ui.bundle->node[i].sem[j].str);
-      }
+static void dispose_node(Node *node) {
+  bundle_layout_cache_free(node->layout_cache);
+  svg_dispose(node->svg);
+  scene3d_dispose(node->scene3d);
+  free(node->text);
+  free(node->key);
+  free(node->option_label);
+  free(node->option_value);
+  free(node->range);
+  free(node->popover_anchor);
+  for (int i = 0; i < node->nsem; i++) {
+    if (node->sem[i].type == SEM_STRING) {
+      free((void *)node->sem[i].str);
     }
   }
+}
+
+static void forget_prior_tree(void) {
+  for (int i = 0; i < prior_count; i++) {
+    free((void *)prior_styles[i].css.inline_style);
+    dispose_node(&prior_nodes[i]);
+  }
+  free(prior_nodes);
+  free(prior_styles);
+  prior_nodes = NULL;
+  prior_styles = NULL;
+  prior_count = 0;
+  prior_events = prior_roots = zx_void();
+}
+
+static void save_prior_tree(void) {
+  Bundle *b = zx_ui.bundle;
+  const size_t count = (size_t)b->nnode;
+  prior_nodes = malloc(count * sizeof *prior_nodes);
+  prior_styles = malloc(count * sizeof *prior_styles);
+  if (!prior_nodes || !prior_styles) {
+    zx_error("cannot retain native regions");
+  }
+  memcpy(prior_nodes, b->node, count * sizeof *prior_nodes);
+  memcpy(prior_styles, retained, count * sizeof *prior_styles);
+  memcpy(prior_regions, regions, count * sizeof *prior_regions);
+  memset(prior_region_index, 0, sizeof prior_region_index);
+  for (int i = 0; i < b->nnode; i++) {
+    if (prior_regions[i].token.type != ZX_ARRAY) {
+      continue;
+    }
+    ZxHeap *token = prior_regions[i].token.heap;
+    size_t slot = region_slot(token);
+    prior_region_index[slot].index = prior_region_index[slot].token ? -1 : i;
+    prior_region_index[slot].token = token;
+  }
+  prior_events = zx_ui.events;
+  prior_roots = zx_ui.runtime->retained;
+  prior_count = b->nnode;
+}
+
+static void clear_tree(int keep) {
+  Bundle *b = zx_ui.bundle;
+  for (int i = 0; i < b->nlines; i++) {
+    free(b->linepool[i]);
+  }
+  for (int i = 0; i < b->nnode; i++) {
+    if (!keep) {
+      free((void *)retained[i].css.inline_style);
+      dispose_node(&b->node[i]);
+    }
+    memset(&retained[i].css, 0, sizeof retained[i].css);
+  }
+  if (region_count) {
+    memset(regions, 0, (size_t)b->nnode * sizeof *regions);
+    region_count = 0;
+  }
+  region_depth = 0;
   Bundle *bundle = zx_ui.bundle;
   free(bundle->scene.title);
   memset(&bundle->scene, 0, sizeof bundle->scene);
@@ -446,27 +758,45 @@ void zx_ui_tree_clear(void) {
   bundle->iter = bundle->focus_node = bundle->focus_slot = -1;
 }
 
+void zx_ui_tree_clear(void) {
+  forget_prior_tree();
+  clear_tree(0);
+}
+
 void zx_ui_tree_refresh(void) {
-  zx_ui_tree_clear();
-  zx_css_storage_clear(0);
+  forget_prior_tree();
+  int keep = region_count != 0;
+  if (keep) {
+    save_prior_tree();
+  }
+  clear_tree(keep);
+  if (keep) {
+    zx_css_storage_advance();
+  } else {
+    zx_css_storage_clear(0);
+  }
   zx_ui.frames.count = 0;
   zx_ui.close_event = -1;
   choice_begin(&zx_ui.choices);
   range_begin(&zx_ui.ranges);
   sync_stylesheets();
   size_t styles_before = zx_ui.stylesheet_count;
+  ZxRoots prior = {zx_ui.runtime->roots, &prior_roots, 1};
+  zx_ui.runtime->roots = &prior;
   zx_ui.events = zx_array(zx_ui.runtime, NULL, 0);
   zx_ui.runtime->retained = zx_ui.events;
+  region_tokens = zx_void();
   zx_ui_evaluations_open();
   css_cache_tree(1);
   build(zx_ui.runtime->root, NULL, 0, NULL);
   css_cache_tree(0);
   zx_ui_evaluations_close();
+  zx_ui.runtime->roots = prior.parent;
+  forget_prior_tree();
   styles_settled = styles_before == zx_ui.stylesheet_count;
   ui_scroll_sync(&zx_ui.scrolling, zx_ui.bundle);
   choice_end(&zx_ui.choices);
   range_end(&zx_ui.ranges);
   select_prepare(&zx_ui.dropdown, zx_ui.bundle);
-  zx_ui.runtime->retained = zx_ui.events;
   zx_collect(zx_ui.runtime);
 }

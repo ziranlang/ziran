@@ -1,6 +1,7 @@
 #include "internal.h"
 #include "../../accessibility.h"
 #include "../svg.h"
+#include "../scroll.h"
 #include "../scene3d.h"
 #include <stdlib.h>
 #include <string.h>
@@ -278,8 +279,9 @@ static int layout_node_inner(Bundle *b, int idx, int x, int y, int avail,
 
 static int containing_height = -1;
 
-int layout_node(Bundle *b, int idx, int x, int y, int avail, unsigned long color,
-                int size, int font, int weight, int italic) {
+static int layout_node_uncached(Bundle *b, int idx, int x, int y, int avail,
+                                unsigned long color, int size, int font, int weight,
+                                int italic) {
   Node *n = &b->node[idx];
   int kind = layout_node_kind(b, n);
   Style *style = &b->style[n->style_id], saved = *style;
@@ -354,6 +356,292 @@ int layout_node(Bundle *b, int idx, int x, int y, int avail, unsigned long color
       b->scene.npaint--;
     }
   }
+  return bottom;
+}
+
+typedef struct {
+  int x, y, w, h, clipped;
+  AppClip clip;
+  int scrolling, sx, sy, max_x, max_y;
+  Style style;
+} CachedGeometry;
+
+typedef struct {
+  int width, height, size, font, weight, italic;
+  unsigned long color;
+} LayoutKey;
+
+struct LayoutCache {
+  LayoutKey key;
+  LayoutMark count;
+  int x, y, bottom;
+  int nodes;
+  CachedGeometry *geometry;
+  AppText *text;
+  AppButton *buttons;
+  AppRect *rects;
+  AppImage *images;
+  AppPaint *paint;
+  char **lines;
+  int *text_line, *button_line;
+};
+
+void bundle_layout_cache_free(struct LayoutCache *cache) {
+  if (!cache) {
+    return;
+  }
+  for (int i = 0; i < cache->count.lines; i++) {
+    free(cache->lines[i]);
+  }
+  free(cache->lines);
+  free(cache->geometry);
+  free(cache->text);
+  free(cache->buttons);
+  free(cache->rects);
+  free(cache->images);
+  free(cache->paint);
+  free(cache->text_line);
+  free(cache->button_line);
+  free(cache);
+}
+
+int bundle_layout_cache_rebase(struct LayoutCache *cache, int first_node, int end_node,
+                               size_t first_event, size_t end_event, int node_offset,
+                               int event_offset) {
+  if (!cache) {
+    return 1;
+  }
+  for (int i = 0; i < cache->count.button; i++) {
+    const AppButton *button = &cache->buttons[i];
+    if ((button->kind != 0 && button->kind != 9) || button->arg < first_node ||
+        button->arg >= end_node ||
+        (button->event != 0xffff &&
+         ((size_t)button->event < first_event || (size_t)button->event >= end_event))) {
+      return 0;
+    }
+  }
+  for (int i = 0; i < cache->count.button; i++) {
+    AppButton *button = &cache->buttons[i];
+    button->arg += node_offset;
+    if (button->event != 0xffff) {
+      button->event += event_offset;
+    }
+  }
+  return 1;
+}
+
+static void *copy_layout(const void *items, size_t count, size_t size) {
+  if (!count) {
+    return NULL;
+  }
+  void *copy = malloc(count * size);
+  if (!copy) {
+    bundle_fatal("cannot retain layout");
+  }
+  return memcpy(copy, items, count * size);
+}
+
+static int existing_line(const Bundle *b, const char *text, LayoutMark from) {
+  if (!text) {
+    return -1;
+  }
+  for (int i = from.lines; i < b->nlines; i++) {
+    if (b->linepool[i] == text) {
+      return i - from.lines;
+    }
+  }
+  return -2;
+}
+
+static struct LayoutCache *save_layout(const Bundle *b, int index, const LayoutKey *key,
+                                       LayoutMark from, int x, int y, int bottom) {
+  struct LayoutCache *cache = calloc(1, sizeof *cache);
+  if (!cache) {
+    bundle_fatal("cannot retain layout");
+  }
+  LayoutMark to = layout_scene_mark(b);
+  LayoutMark count = {to.text - from.text,     to.rect - from.rect,
+                      to.button - from.button, to.image - from.image,
+                      to.paint - from.paint,   to.lines - from.lines};
+  int text_line[MAX_TEXT], button_line[MAX_BUTTON];
+  for (int i = 0; i < count.text; i++) {
+    text_line[i] = existing_line(b, b->scene.text[from.text + i].text, from);
+    if (text_line[i] == -2) {
+      free(cache);
+      return NULL;
+    }
+  }
+  for (int i = 0; i < count.button; i++) {
+    button_line[i] = existing_line(b, b->scene.button[from.button + i].label, from);
+    if (button_line[i] == -2) {
+      free(cache);
+      return NULL;
+    }
+  }
+  cache->key = *key;
+  cache->count = count;
+  cache->x = x;
+  cache->y = y;
+  cache->bottom = bottom;
+  cache->nodes = b->node[index].retained_end - index;
+  cache->geometry = calloc((size_t)cache->nodes, sizeof *cache->geometry);
+  if (!cache->geometry) {
+    bundle_fatal("cannot retain element boxes");
+  }
+  for (int i = 0; i < cache->nodes; i++) {
+    const Node *node = &b->node[index + i];
+    const ScrollBox *scroll = node->scroll;
+    cache->geometry[i] = (CachedGeometry){.x = node->x,
+                                          .y = node->y,
+                                          .w = node->w,
+                                          .h = node->h,
+                                          .clipped = node->clipped,
+                                          .clip = node->clip,
+                                          .scrolling = scroll != NULL,
+                                          .sx = scroll ? scroll->x : 0,
+                                          .sy = scroll ? scroll->y : 0,
+                                          .max_x = scroll ? scroll->max_x : 0,
+                                          .max_y = scroll ? scroll->max_y : 0,
+                                          .style = b->style[node->style_id]};
+  }
+  cache->text =
+      copy_layout(b->scene.text + from.text, (size_t)count.text, sizeof *cache->text);
+  cache->buttons = copy_layout(b->scene.button + from.button, (size_t)count.button,
+                               sizeof *cache->buttons);
+  cache->rects =
+      copy_layout(b->scene.rect + from.rect, (size_t)count.rect, sizeof *cache->rects);
+  cache->images = copy_layout(b->scene.image + from.image, (size_t)count.image,
+                              sizeof *cache->images);
+  cache->paint = copy_layout(b->scene.paint + from.paint, (size_t)count.paint,
+                             sizeof *cache->paint);
+  cache->lines =
+      copy_layout(b->linepool + from.lines, (size_t)count.lines, sizeof *cache->lines);
+  cache->text_line =
+      copy_layout(text_line, (size_t)count.text, sizeof *cache->text_line);
+  cache->button_line =
+      copy_layout(button_line, (size_t)count.button, sizeof *cache->button_line);
+  int bases[] = {from.rect, from.text, from.button, from.image};
+  for (int i = 0; i < count.paint; i++) {
+    AppPaint *command = &cache->paint[i];
+    if (command->kind < PaintBackdrop) {
+      command->index -= bases[command->kind];
+    }
+  }
+  for (int i = 0; i < count.lines; i++) {
+    cache->lines[i] = strdup(cache->lines[i]);
+    if (!cache->lines[i]) {
+      bundle_fatal("cannot retain layout text");
+    }
+  }
+  return cache;
+}
+
+static int layout_matches(const Bundle *b, int index, const LayoutKey *key,
+                          const struct LayoutCache *cache) {
+  const LayoutKey *old = &cache->key;
+  if (old->width != key->width || old->height != key->height ||
+      old->size != key->size || old->font != key->font || old->weight != key->weight ||
+      old->italic != key->italic || old->color != key->color ||
+      cache->nodes != b->node[index].retained_end - index) {
+    return 0;
+  }
+  for (int i = 0; i < cache->nodes; i++) {
+    const Node *node = &b->node[index + i];
+    const Style *style = &b->style[node->style_id];
+    const ScrollBox *scroll = node->scroll;
+    const CachedGeometry *box = &cache->geometry[i];
+    if (box->scrolling != (scroll != NULL) ||
+        (scroll && (box->sx != scroll->x || box->sy != scroll->y)) ||
+        memcmp(&box->style, style, sizeof *style)) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+static void restore_layout(Bundle *b, int index, const struct LayoutCache *cache) {
+  LayoutMark from = layout_scene_mark(b), count = cache->count;
+  if (count.rect > MAX_RECT - from.rect || count.text > MAX_TEXT - from.text ||
+      count.button > MAX_BUTTON - from.button || count.image > MAX_IMAGE - from.image ||
+      count.paint > MAX_PAINT - from.paint ||
+      count.lines > MAX_TEXT + MAX_BUTTON - from.lines) {
+    bundle_fatal("retained layout exceeds scene capacity");
+  }
+  for (int i = 0; i < cache->nodes; i++) {
+    Node *node = &b->node[index + i];
+    const CachedGeometry *box = &cache->geometry[i];
+    node->x = box->x;
+    node->y = box->y;
+    node->w = box->w;
+    node->h = box->h;
+    node->clipped = box->clipped;
+    if (box->clipped) {
+      node->clip = box->clip;
+    }
+    if (node->scroll) {
+      node->scroll->max_x = box->max_x;
+      node->scroll->max_y = box->max_y;
+    }
+  }
+  for (int i = 0; i < count.lines; i++) {
+    b->linepool[b->nlines] = strdup(cache->lines[i]);
+    if (!b->linepool[b->nlines]) {
+      bundle_fatal("cannot restore layout line");
+    }
+    b->nlines++;
+  }
+  for (int i = 0; i < count.text; i++) {
+    AppText text = cache->text[i];
+    int line = cache->text_line[i];
+    text.text = line >= 0 ? b->linepool[from.lines + line] : NULL;
+    b->scene.text[b->scene.ntext++] = text;
+  }
+  for (int i = 0; i < count.button; i++) {
+    AppButton button = cache->buttons[i];
+    int line = cache->button_line[i];
+    button.label = line >= 0 ? b->linepool[from.lines + line] : NULL;
+    b->scene.button[b->scene.nbutton++] = button;
+  }
+  if (count.rect) {
+    memcpy(b->scene.rect + from.rect, cache->rects,
+           (size_t)count.rect * sizeof *cache->rects);
+    b->scene.nrect += count.rect;
+  }
+  if (count.image) {
+    memcpy(b->scene.image + from.image, cache->images,
+           (size_t)count.image * sizeof *cache->images);
+    b->scene.nimage += count.image;
+  }
+  int bases[] = {from.rect, from.text, from.button, from.image};
+  for (int i = 0; i < count.paint; i++) {
+    AppPaint command = cache->paint[i];
+    if (command.kind < PaintBackdrop) {
+      command.index += bases[command.kind];
+    }
+    b->scene.paint[b->scene.npaint++] = command;
+  }
+}
+
+int layout_node(Bundle *b, int index, int x, int y, int avail, unsigned long color,
+                int size, int font, int weight, int italic) {
+  Node *node = &b->node[index];
+  if (!node->retained_end || b->overlay_root || b->modal_root) {
+    return layout_node_uncached(b, index, x, y, avail, color, size, font, weight,
+                                italic);
+  }
+  const LayoutKey key = {avail, containing_height, size, font, weight, italic, color};
+  struct LayoutCache *cache = node->layout_cache;
+  if (cache && cache->x == x && cache->y == y &&
+      layout_matches(b, index, &key, cache)) {
+    restore_layout(b, index, cache);
+    return cache->bottom;
+  }
+  bundle_layout_cache_free(cache);
+  node->layout_cache = NULL;
+  LayoutMark from = layout_scene_mark(b);
+  int bottom =
+      layout_node_uncached(b, index, x, y, avail, color, size, font, weight, italic);
+  node->layout_cache = save_layout(b, index, &key, from, x, y, bottom);
   return bottom;
 }
 

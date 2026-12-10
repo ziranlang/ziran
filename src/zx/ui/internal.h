@@ -81,7 +81,10 @@ void zx_ui_bind_events(Node *node, ZxValue props, int index);
 /* Reactive tree lifetime. */
 void zx_ui_tree_clear(void);
 void zx_ui_tree_refresh(void);
-int zx_ui_tree_restyle(void);
+
+typedef enum { ZX_RESTYLE_REBUILD, ZX_RESTYLE_SAME, ZX_RESTYLE_CHANGED } ZxRestyle;
+
+ZxRestyle zx_ui_tree_restyle(int keep_scene);
 void zx_ui_update_pointer(void);
 void zx_ui_update_frame(double time, int refresh);
 void zx_ui_motion_refresh(double time);

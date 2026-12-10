@@ -626,7 +626,14 @@ unsigned css_ancestor_states(void) {
   return observed_states;
 }
 
+static unsigned long revision;
+
+unsigned long css_revision(void) {
+  return revision;
+}
+
 static void rules_changed(void) {
+  revision++;
   css_cache_clear();
   css_variables_reset();
   nscopes = 0;

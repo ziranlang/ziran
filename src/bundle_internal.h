@@ -78,6 +78,8 @@ typedef struct {
   struct RangeModel *range;
   int indeterminate;
   unsigned control_state;
+  int retained_end;
+  struct LayoutCache *layout_cache;
 } Node;
 
 typedef struct {
@@ -154,6 +156,9 @@ int bundle_tag_valid(int tag);
 int bundle_read_memory(Bundle *b, const unsigned char *data, size_t len);
 int bundle_eval(Bundle *b, const unsigned char *code, int len);
 void bundle_layout_all(Bundle *b);
+void bundle_layout_cache_free(struct LayoutCache *cache);
+int bundle_layout_cache_rebase(struct LayoutCache *, int, int, size_t, size_t, int,
+                               int);
 int bundle_layout_overlay(Bundle *b, int index, int *scroll, int document_scroll,
                           int focus);
 int bundle_layout_popover(Bundle *, int index, int anchor, int *scroll,

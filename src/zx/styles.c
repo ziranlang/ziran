@@ -15,7 +15,8 @@ typedef struct CssStorage {
   CssAttribute data[];
 } CssStorage;
 
-static CssStorage *css_storage, *css_storage_current;
+static CssStorage *css_storage[2], *css_storage_current;
+static unsigned css_frame;
 
 static struct {
   uint32_t hash;
@@ -28,7 +29,8 @@ static void *css_storage_allocate(size_t bytes) {
     zx_error("CSS allocation size overflow");
   }
   size_t count = bytes / unit + (bytes % unit != 0);
-  CssStorage **link = css_storage_current ? &css_storage_current : &css_storage;
+  CssStorage **link =
+      css_storage_current ? &css_storage_current : &css_storage[css_frame];
   while (*link && count > (*link)->capacity - (*link)->used) {
     link = &(*link)->next;
   }
@@ -49,10 +51,8 @@ static void *css_storage_allocate(size_t bytes) {
   return result;
 }
 
-void zx_css_storage_clear(int release) {
-  memset(css_text_cache, 0, sizeof css_text_cache);
+static void reset_storage(CssStorage **link, int release) {
   size_t retained = 0;
-  CssStorage **link = &css_storage;
   while (*link) {
     CssStorage *block = *link;
     size_t size = block->capacity * sizeof *block->data;
@@ -65,7 +65,42 @@ void zx_css_storage_clear(int release) {
       link = &block->next;
     }
   }
+}
+
+void zx_css_storage_clear(int release) {
+  memset(css_text_cache, 0, sizeof css_text_cache);
+  reset_storage(&css_storage[css_frame], release);
+  if (release) {
+    reset_storage(&css_storage[css_frame ^ 1], 1);
+  }
   css_storage_current = NULL;
+}
+
+void zx_css_storage_advance(void) {
+  css_frame ^= 1;
+  zx_css_storage_clear(0);
+}
+
+static const char *copy_text(const char *value) {
+  if (!value || !*value) {
+    return value ? "" : NULL;
+  }
+  size_t size = strlen(value) + 1;
+  char *copy = css_storage_allocate(size);
+  return memcpy(copy, value, size);
+}
+
+void zx_css_copy_node(CssNode *node) {
+  node->classes = copy_text(node->classes);
+  node->id = copy_text(node->id);
+  if (node->attribute_count) {
+    CssAttribute *attrs = css_storage_allocate(node->attribute_count * sizeof *attrs);
+    for (size_t i = 0; i < node->attribute_count; i++) {
+      attrs[i] = (CssAttribute){copy_text(node->attributes[i].name),
+                                copy_text(node->attributes[i].value)};
+    }
+    node->attributes = attrs;
+  }
 }
 
 const char *zx_css_text(ZxRuntime *r, ZxValue value) {

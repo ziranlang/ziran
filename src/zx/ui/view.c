@@ -18,8 +18,17 @@ static void update_frame(double time, enum Refresh refresh) {
                     ui_dialog_focused(&zx_ui.dialogs, zx_ui.bundle),
                     zx_ui.dialogs.keyboard);
   }
+  int sampled = 0;
   for (int pass = 0;; pass++) {
-    if (refresh == REBUILD || (refresh == RESTYLE && !zx_ui_tree_restyle())) {
+    /* Pointer hit testing can change after layout even when the new state
+     * leaves computed styles and the already sampled scene untouched. */
+    int keep_scene = sampled && !zx_ui.dialogs.count && !zx_ui.popovers.count;
+    ZxRestyle style =
+        refresh == RESTYLE ? zx_ui_tree_restyle(keep_scene) : ZX_RESTYLE_REBUILD;
+    if (keep_scene && style == ZX_RESTYLE_SAME) {
+      break;
+    }
+    if (refresh == REBUILD || (refresh == RESTYLE && style == ZX_RESTYLE_REBUILD)) {
       ui_bounds_begin(&zx_ui.measurements, zx_ui.scroll_y);
       css_viewport(zx_ui.viewport_w > 0 ? zx_ui.viewport_w : zx_ui.bundle->scene.w,
                    zx_ui.viewport_h > 0 ? zx_ui.viewport_h : zx_ui.bundle->scene.h);
@@ -27,6 +36,7 @@ static void update_frame(double time, enum Refresh refresh) {
     }
     if (refresh != LAYOUT) {
       zx_ui_motion_refresh(time);
+      sampled = 1;
     }
     if (zx_ui.viewport_w > 0) {
       zx_ui.bundle->scene.w = zx_ui.viewport_w;

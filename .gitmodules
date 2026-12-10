@@ -28,7 +28,7 @@
 	branch = master
 [submodule "modules/crypto"]
 	path = modules/crypto
-	url = https://git.waozi.xyz/ziran/crypto-module.git
+	url = https://git.waozi.xyz/ziran/crypto.git
 	branch = master
 [submodule "modules/ed25519"]
 	path = modules/ed25519
@@ -76,7 +76,7 @@
 	branch = master
 [submodule "modules/oqs"]
 	path = modules/oqs
-	url = https://git.waozi.xyz/ziran/oqs-module.git
+	url = https://git.waozi.xyz/ziran/oqs.git
 	branch = master
 [submodule "modules/records"]
 	path = modules/records

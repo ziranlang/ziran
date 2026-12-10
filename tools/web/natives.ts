@@ -9,6 +9,7 @@ export interface NativeBuild {
   includes: string[];
   ports: string[];
   features?: string[];
+  libraries?: string[];
 }
 
 const deriveWorker = "native-derive-worker.js";
@@ -98,6 +99,10 @@ export function buildNatives(root: string, output: string, natives: NativeBuild)
         path.join(root, "src/platform/web/native.c"),
         register,
         ...new Set(natives.sources),
+        ...[...new Set(natives.libraries ?? [])].flatMap((file) => [
+          "--js-library",
+          file
+        ]),
         ...ports,
         ...(openssl
           ? [

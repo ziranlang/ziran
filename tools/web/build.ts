@@ -11,11 +11,26 @@ import { hasMountedService, webServices } from "./services.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
-export function buildWeb(program, output, directories, natives: NativeBuild) {
+export function buildWeb(program, output, directories, linked: NativeBuild) {
   const selected = webServices(program, directories);
+  const nativeServices = selected.filter((s) => s.native);
+  const natives: NativeBuild = {
+    ...linked,
+    initializers: [
+      ...linked.initializers,
+      ...nativeServices.map((s) => s.native!.register)
+    ],
+    sources: [...linked.sources, ...nativeServices.flatMap((s) => s.native!.sources)],
+    includes: [...linked.includes, ...nativeServices.map((s) => s.native!.directory)],
+    libraries: [
+      ...(linked.libraries ?? []),
+      ...nativeServices.map((s) => s.native!.adapter)
+    ]
+  };
+  const hosted = selected.filter((s) => !s.native);
   fs.mkdirSync(output, { recursive: true });
-  const providers = new Set(selected.map((s) => s.artifact));
-  const hasC = selected.some((s) => s.c);
+  const providers = new Set(hosted.map((s) => s.artifact));
+  const hasC = hosted.some((s) => s.c);
   const hasNatives = natives.initializers.length > 0;
   const hasLiveProvider = hasMountedService(program);
   for (const name of fs.readdirSync(output)) {
@@ -55,8 +70,8 @@ export function buildWeb(program, output, directories, natives: NativeBuild) {
     }).outputText;
     fs.writeFileSync(path.join(output, name), js);
   }
-  for (const service of selected) {
-    const artifact = path.join(output, service.artifact);
+  for (const service of hosted) {
+    const artifact = path.join(output, service.artifact!);
     if (service.c) {
       buildCService(service.c, artifact);
       continue;
@@ -84,7 +99,7 @@ export function buildWeb(program, output, directories, natives: NativeBuild) {
       (hasNatives
         ? `import {prepareNatives} from './native.js';\nimport createNativeModule from './native-module.mjs';\n`
         : "") +
-      selected
+      hosted
         .map((s, i) =>
           s.c ? "" : `import {prepare as prepare${i}} from './${s.artifact}';\n`
         )
@@ -93,7 +108,7 @@ export function buildWeb(program, output, directories, natives: NativeBuild) {
       // Providers may prepare imported resources before the runtime starts.
       // Registered natives are available when a provider handles a request.
       `const serviceHost={native(name){if(!runtime.native)throw Error('native module runtime is unavailable');return runtime.native(name);}};\n` +
-      `const services=new Map(await Promise.all([${selected
+      `const services=new Map(await Promise.all([${hosted
         .map((s, i) => {
           const prepare = s.c
             ? `prepareCService(new URL('./${s.artifact}',import.meta.url))`
@@ -104,7 +119,14 @@ export function buildWeb(program, output, directories, natives: NativeBuild) {
       `addEventListener('pagehide',(e)=>{if(!e.persisted){for(const s of services.values())s.dispose();}});\n` +
       `const runtime=new Runtime(program,{callService:(name,request)=>services.get(name)?.call?.(request),callValueService:(name,request)=>services.get(name)?.callValue?.(request,runtime),image:(id)=>services.get('graphics')?.image?.(id)});\n` +
       (hasNatives
-        ? `const natives=await prepareNatives(createNativeModule,()=>runtime);\nruntime.native=natives.native;\nruntime.guestNative=natives.guestNative;\naddEventListener('pagehide',(e)=>{if(!e.persisted)natives.dispose();});\n`
+        ? `const natives=await prepareNatives(createNativeModule,()=>runtime);\nruntime.native=natives.native;\nruntime.guestNative=natives.guestNative;\n` +
+          nativeServices
+            .map(
+              (s) =>
+                `services.set(${JSON.stringify(s.name)},{call:(request)=>natives.service(${JSON.stringify(s.name)},request),dispose(){}});\n`
+            )
+            .join("") +
+          `addEventListener('pagehide',(e)=>{if(!e.persisted)natives.dispose();});\n`
         : "") +
       `runtime.start();\n${program.view >= 0 ? `${hasLiveProvider ? "const view=" : ""}mount(runtime);` : ""}\n` +
       (hasLiveProvider ? `await attachMountedApp(runtime,bytes,view);\n` : "")

@@ -40,6 +40,7 @@ void css_add_scoped_text(const char *text, const char *scope);
 void css_reset(void);
 void css_viewport(int width, int height);
 void css_compute(const CssNode *node, Style *style);
+unsigned css_ancestor_states(void);
 void css_apply_inline(const char *text, Style *style);
 void css_font_family(Style *style, const char *value);
 

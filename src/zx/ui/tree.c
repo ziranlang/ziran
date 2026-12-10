@@ -7,6 +7,13 @@
 #include <limits.h>
 #include <string.h>
 
+static struct {
+  CssNode css;
+  Style base;
+} retained[BUNDLE_MAX_NODE];
+
+static int styles_settled;
+
 static void build(ZxValue value, Node *parent, int depth, const CssNode *css_parent);
 
 static void sync_stylesheets(void) {
@@ -28,6 +35,85 @@ static void sync_stylesheets(void) {
       free(text);
     }
   }
+}
+
+static int flattens_text(const Node *node, const Style *style) {
+  static const int kinds[] = {
+#define X(n, k, m, p, s) k,
+      ELEMENTS(X)
+#undef X
+  };
+  return kinds[node->tag - 1] == ELEM_INLINE &&
+         (!(style->flags & STYLE_DISPLAY) || style->display == STYLE_DISPLAY_DEFAULT);
+}
+
+static void apply_style(int index) {
+  Node *node = &zx_ui.bundle->node[index];
+  CssNode *css = &retained[index].css;
+  Style *base = &retained[index].base;
+  css->computed = NULL;
+  css_compute(css, base);
+  css->computed = base;
+  if (node->placeholder_style) {
+    CssNode pseudo = *css;
+    Style paint;
+    pseudo.pseudo_element = "selection";
+    css_compute(&pseudo, &paint);
+    node->selection_style =
+        ((paint.flags & STYLE_BG) ? 1 : 0) | ((paint.flags & STYLE_COLOR) ? 2 : 0);
+    node->selection_bg = paint.bg;
+    node->selection_color = paint.color;
+    pseudo.pseudo_element = "placeholder";
+    css_compute(&pseudo, &zx_ui.bundle->style[node->placeholder_style - 1]);
+  }
+  if (node->dialog_open) {
+    CssNode pseudo = *css;
+    Style paint;
+    pseudo.pseudo_element = "backdrop";
+    css_compute(&pseudo, &paint);
+    node->dialog_backdrop = !(paint.flags & STYLE_BG) ? 82
+                            : paint.bg == STYLE_TRANSPARENT
+                                ? 0
+                                : ((unsigned int)paint.bg << 8) | 255;
+  }
+  zx_ui.bundle->style[node->style_id] = *base;
+}
+
+int zx_ui_tree_restyle(void) {
+  const unsigned pointer_states =
+      CSS_HOVER | CSS_ACTIVE | CSS_FOCUS | CSS_FOCUS_VISIBLE | CSS_FOCUS_WITHIN;
+  if (!styles_settled) {
+    return 0;
+  }
+  unsigned ancestor_states = css_ancestor_states();
+  unsigned char inherited[BUNDLE_MAX_NODE] = {0};
+  unsigned char selectors[BUNDLE_MAX_NODE] = {0};
+  for (int i = 0; i < zx_ui.bundle->nnode; i++) {
+    Node *node = &zx_ui.bundle->node[i];
+    CssNode *css = &retained[i].css;
+    unsigned state = (css->state & ~pointer_states) | zx_ui.pointer.state[i];
+    unsigned changed = state ^ css->state;
+    if (node->placeholder_style) {
+      node->editing = zx_ui.focused_input &&
+                      !strcmp(zx_ui.focused_input, select_string(node, SEM_ID));
+    }
+    int parent = node->parent;
+    int ancestor_changed = parent >= 0 && selectors[parent];
+    selectors[i] = ancestor_changed || (changed & ancestor_states);
+    if (changed || ancestor_changed || (parent >= 0 && inherited[parent])) {
+      Style previous = retained[i].base;
+      css->state = node->control_state = state;
+      apply_style(i);
+      const Style *base = &retained[i].base;
+      if (flattens_text(node, &previous) != flattens_text(node, base)) {
+        return 0;
+      }
+      inherited[i] = memcmp(&previous, base, sizeof previous) != 0;
+    } else {
+      zx_ui.bundle->style[node->style_id] = retained[i].base;
+    }
+  }
+  return 1;
 }
 
 static void build_inner(ZxValue *root, Node *parent, int depth,
@@ -106,7 +192,7 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
     free(name);
     Node root = {.arg = -1};
     root.text = strdup("");
-    CssNode body = {.tag = "body", .id = "", .classes = ""};
+    static const CssNode body = {.tag = "body", .id = "", .classes = ""};
     build(zx_ui_get(value, "children"), &root, depth + 1, &body);
     if (*root.text) {
       zx_error("window text must be inside an element");
@@ -214,52 +300,30 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
   }
   node->control_state = control_state;
   char *css_inline = zx_css_inline(zx_ui.runtime, props);
-  CssNode css_node = {.tag = tag_name,
-                      .id = css_id,
-                      .classes = classes,
-                      .parent = css_parent,
-                      .state = control_state,
-                      .inline_style = css_inline};
-  css_node.attributes =
-      zx_css_attributes(zx_ui.runtime, props, &css_node.attribute_count);
+  CssNode *css_node = &retained[id].css;
+  *css_node = (CssNode){.tag = tag_name,
+                        .id = css_id,
+                        .classes = classes,
+                        .parent = css_parent,
+                        .state = control_state,
+                        .inline_style = css_inline};
+  css_node->attributes =
+      zx_css_attributes(zx_ui.runtime, props, &css_node->attribute_count);
   if (zx_ui_get(props, "data-ziran-scope").type != ZX_VOID) {
     sync_stylesheets();
   }
-  css_compute(&css_node, &zx_ui.bundle->style[node->style_id]);
-  css_node.computed = &zx_ui.bundle->style[node->style_id];
   if (!strcmp(tag_name, "input") || !strcmp(tag_name, "textarea")) {
     node->editing = zx_ui.focused_input &&
                     !strcmp(zx_ui.focused_input, select_string(node, SEM_ID));
-    CssNode selection = css_node;
-    Style paint;
-    selection.pseudo_element = "selection";
-    css_compute(&selection, &paint);
-    node->selection_style =
-        ((paint.flags & STYLE_BG) ? 1 : 0) | ((paint.flags & STYLE_COLOR) ? 2 : 0);
-    node->selection_bg = paint.bg;
-    node->selection_color = paint.color;
     if (zx_ui.bundle->nstyle >= BUNDLE_MAX_STYLE) {
       zx_error("UI scene too large");
     }
-    CssNode placeholder = css_node;
-    placeholder.pseudo_element = "placeholder";
-    int placeholder_id = zx_ui.bundle->nstyle++;
-    css_compute(&placeholder, &zx_ui.bundle->style[placeholder_id]);
-    node->placeholder_style = placeholder_id + 1;
+    node->placeholder_style = ++zx_ui.bundle->nstyle;
   }
-  if (!strcmp(zx_ui_tags[node->tag - 1], "img")) {
+  node->dialog_open = !strcmp(tag_name, "dialog");
+  apply_style(id);
+  if (!strcmp(tag_name, "img")) {
     zx_ui_image_properties(node, props);
-  }
-  node->dialog_open = !strcmp(zx_ui_tags[node->tag - 1], "dialog");
-  if (node->dialog_open) {
-    CssNode backdrop = css_node;
-    Style paint;
-    backdrop.pseudo_element = "backdrop";
-    css_compute(&backdrop, &paint);
-    node->dialog_backdrop = !(paint.flags & STYLE_BG) ? 82
-                            : paint.bg == STYLE_TRANSPARENT
-                                ? 0
-                                : ((unsigned int)paint.bg << 8) | 255;
   }
   node->popover_open = zx_truth(zx_ui_evaluate(zx_ui_get(props, "popoverOpen")));
   if (node->popover_open) {
@@ -296,27 +360,15 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
   ZxValue input_value = zx_ui_evaluate(zx_ui_get(props, "value"));
   if (!strcmp(zx_ui_tags[node->tag - 1], "input") && !range_kind(node) &&
       input_value.type != ZX_VOID) {
-    build(input_value, node, depth + 1, &css_node);
+    build(input_value, node, depth + 1, css_node);
   }
   if (parent->nkids >= BUNDLE_MAX_KIDS) {
     zx_error("too many child elements");
   }
   parent->kids[parent->nkids++] = id;
-  build(zx_ui_get(value, "children"), node, depth + 1, &css_node);
-  zx_css_attributes_free((CssAttribute *)css_node.attributes, css_node.attribute_count);
-  free(css_id);
-  free(classes);
-  free(css_inline);
+  build(zx_ui_get(value, "children"), node, depth + 1, css_node);
   /* Keep the flattened text for labels and record inline byte ranges for paint. */
-  static const int kinds[] = {
-#define X(n, k, m, p, s) k,
-      ELEMENTS(X)
-#undef X
-  };
-  Style *computed = &zx_ui.bundle->style[node->style_id];
-  if (kinds[node->tag - 1] == ELEM_INLINE &&
-      (!(computed->flags & STYLE_DISPLAY) ||
-       computed->display == STYLE_DISPLAY_DEFAULT)) {
+  if (flattens_text(node, css_node->computed)) {
     node->inline_offset = parent->text_length + 1;
     parent->text_length += node->text_length;
     zx_ui_append(&parent->text, node->text);
@@ -337,6 +389,12 @@ void zx_ui_tree_clear(void) {
     free(zx_ui.bundle->linepool[i]);
   }
   for (int i = 0; i < zx_ui.bundle->nnode; i++) {
+    CssNode *css = &retained[i].css;
+    zx_css_attributes_free((CssAttribute *)css->attributes, css->attribute_count);
+    free((void *)css->id);
+    free((void *)css->classes);
+    free((void *)css->inline_style);
+    memset(css, 0, sizeof *css);
     svg_dispose(zx_ui.bundle->node[i].svg);
     scene3d_dispose(zx_ui.bundle->node[i].scene3d);
     free(zx_ui.bundle->node[i].text);
@@ -369,11 +427,13 @@ void zx_ui_tree_refresh(void) {
   choice_begin(&zx_ui.choices);
   range_begin(&zx_ui.ranges);
   sync_stylesheets();
+  size_t styles_before = zx_ui.stylesheet_count;
   zx_ui.events = zx_array(zx_ui.runtime, NULL, 0);
   zx_ui.runtime->retained = zx_ui.events;
   zx_ui_evaluations_open();
   build(zx_ui.runtime->root, NULL, 0, NULL);
   zx_ui_evaluations_close();
+  styles_settled = styles_before == zx_ui.stylesheet_count;
   ui_scroll_sync(&zx_ui.scrolling, zx_ui.bundle);
   choice_end(&zx_ui.choices);
   range_end(&zx_ui.ranges);

@@ -50,7 +50,7 @@ typedef struct {
 extern ZxUiState zx_ui;
 int zx_ui_dispatch_click(int index, int x, int y, int detail);
 int zx_ui_dispatch_context_menu(int index, int x, int y);
-int zx_ui_pointer_hover(int target, int moving);
+int zx_ui_pointer_hover(int target, int moving, int *invoked);
 extern const char *const zx_ui_tags[];
 
 /* Property conversion and node metadata. */
@@ -78,6 +78,8 @@ void zx_ui_bind_events(Node *node, ZxValue props, int index);
 /* Reactive tree lifetime. */
 void zx_ui_tree_clear(void);
 void zx_ui_tree_refresh(void);
+int zx_ui_tree_restyle(void);
+void zx_ui_update_pointer(void);
 void zx_ui_update_frame(double time, int refresh);
 void zx_ui_motion_refresh(double time);
 int zx_ui_motion_sample(double time);

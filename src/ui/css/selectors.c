@@ -499,7 +499,7 @@ unsigned css_observed_states(const char *selector, int custom_properties) {
       continue;
     }
     for (int i = 0; i < nc; i++) {
-      if (i < nc - 1 || custom_properties) {
+      if (i < nc - 1 || custom_properties || strstr(c[i].text, ":where(")) {
         states |= compound_states(c[i].text);
       }
     }

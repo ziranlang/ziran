@@ -268,12 +268,12 @@ void zx_ui_key(unsigned long key, const char *text) {
       }
     }
   }
-  if (!zx_ui.focused_input && !zx_ui.dropdown.open && (key == 0xff0d || key == ' ')) {
-    int index = ui_dialog_focused(&zx_ui.dialogs, zx_ui.bundle);
-    if (index >= 0 &&
-        (select_tag(&zx_ui.bundle->node[index], "button") ||
-         choice_kind(&zx_ui.bundle->node[index]) || zx_ui.bundle->node[index].svg)) {
-      zx_ui_activate(index);
+  if (!zx_ui.focused_input && !zx_ui.dropdown.open && current >= 0 &&
+      (key == 0xff0d || key == ' ')) {
+    Node *node = &zx_ui.bundle->node[current];
+    if (select_tag(node, "button") || choice_kind(node) || node->svg ||
+        (key == 0xff0d && select_tag(node, "a"))) {
+      zx_ui_activate(current);
       return;
     }
   }

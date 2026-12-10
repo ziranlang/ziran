@@ -347,6 +347,54 @@ static void native_sources(Driver *d, const char *directory, ZxValue list,
   }
 }
 
+/* Provider files are module-owned data mounted in that native namespace. */
+static int canonical_file_path(const char *path) {
+  if (!*path || *path == '/' || strchr(path, '\\')) {
+    return 0;
+  }
+  for (const char *part = path; *part;) {
+    const char *end = strchr(part, '/');
+    size_t length = end ? (size_t)(end - part) : strlen(part);
+    if (!length || (length == 1 && part[0] == '.') ||
+        (length == 2 && part[0] == '.' && part[1] == '.')) {
+      return 0;
+    }
+    if (!end) {
+      return 1;
+    }
+    part = end + 1;
+  }
+  return 0;
+}
+
+static void native_files(Driver *d, const char *directory, const char *name,
+                         ZxValue provider) {
+  ZxValue files = get(d, provider, "files");
+  if (files.type == ZX_VOID) {
+    return;
+  }
+  if (files.type != ZX_ARRAY) {
+    zx_error("native provider files must be an array");
+  }
+  size_t prefix_size = strlen(name) + sizeof "/ziran//";
+  char *prefix = source_alloc(&d->arena, prefix_size);
+  snprintf(prefix, prefix_size, "/ziran/%s/", name);
+  for (size_t i = 0; i < files.heap->length; i++) {
+    ZxValue item = files.heap->items[i];
+    char *source = text(d, get(d, item, "source"), "file source");
+    char *path = text(d, get(d, item, "path"), "file path");
+    size_t edge = strlen(prefix);
+    if (!canonical_file_path(source) || strncmp(path, prefix, edge) ||
+        !canonical_file_path(path + edge)) {
+      zx_error("native provider file must stay within its module namespace");
+    }
+    ZxValue keys[] = {zx_utf8(d->runtime, "source"), zx_utf8(d->runtime, "path")};
+    ZxValue values[] = {zx_utf8(d->runtime, module_source(d, directory, source)),
+                        zx_utf8(d->runtime, path)};
+    push(d, d->web_files, zx_object(d->runtime, keys, values, 2));
+  }
+}
+
 void driver_natives(Driver *d, const char *target, FILE *header, ZxValue initializers,
                     ZxValue packages, FILE *sources, int append_sources,
                     ZxValue collected, ZxValue includes, HostProviders *providers) {
@@ -411,6 +459,9 @@ void driver_natives(Driver *d, const char *target, FILE *header, ZxValue initial
       zx_error("native module %s needs a nonempty %s sources list", name, target);
     }
     native_sources(d, directory, list, module_sources, sources, append_sources);
+    if (!strcmp(target, "web") && d->web_files.type == ZX_ARRAY) {
+      native_files(d, directory, name, provider);
+    }
     native_libraries(d, target, provider, name, manifest);
     list = get(d, provider, "packages");
     if (list.type != ZX_VOID && list.type != ZX_ARRAY) {

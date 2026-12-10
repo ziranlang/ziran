@@ -531,14 +531,13 @@ ZxValue zx_object_keys(ZxRuntime *r, ZxValue value) {
   return result;
 }
 
-static void write_value(ZxRuntime *r, Writer *w, ZxValue value, unsigned depth) {
+static void write_value(Writer *w, ZxValue value, unsigned depth) {
   if (value.type == ZX_STRING) {
     quoted(w, value);
   } else if (value.type == ZX_NUMBER && isfinite(value.number)) {
-    ZxValue s = zx_text(r, value);
-    for (size_t i = 0; i < s.heap->length; i++) {
-      put(w, s.heap->text[i]);
-    }
+    char number[128];
+    zx_format_number(value.number, number, sizeof number);
+    ascii(w, number);
   } else if (value.type == ZX_BOOLEAN) {
     ascii(w, value.number ? "true" : "false");
   } else if (value.type != ZX_ARRAY && value.type != ZX_OBJECT) {
@@ -569,7 +568,7 @@ static void write_value(ZxRuntime *r, Writer *w, ZxValue value, unsigned depth) 
         quoted(w, value.heap->keys[index]);
         put(w, ':');
       }
-      write_value(r, w, item, depth + 1);
+      write_value(w, item, depth + 1);
     }
     put(w, object ? '}' : ']');
     free(p);
@@ -581,7 +580,7 @@ ZxValue zx_json_stringify(ZxRuntime *r, ZxValue value) {
     return zx_void();
   }
   Writer w = {0};
-  write_value(r, &w, value, 0);
+  write_value(&w, value, 0);
   ZxValue result = zx_string(r, w.text, w.length);
   free(w.text);
   return result;

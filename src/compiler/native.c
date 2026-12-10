@@ -372,7 +372,7 @@ static int needs_safepoint(const ZxInstruction *op) {
   case ZX_OP_SET:
   case ZX_OP_BUILTIN:
   case ZX_OP_METHOD:
-  case ZX_OP_LOCAL_NEW:
+  case ZX_OP_CELL_LOCAL:
   case ZX_OP_RESOURCE:
   case ZX_OP_SERVICE:
   case ZX_OP_NATIVE:
@@ -492,12 +492,12 @@ static void function(FILE *out, const ZxProgram *p, uint32_t index) {
       fprintf(out, "L%u:\n", i);
     }
     if (needs_safepoint(op)) {
-      fputs("  zx_safepoint(r);\n", out);
+      fputs("  zx_heap_safepoint(r);\n", out);
     }
     switch (op->op) {
     case ZX_OP_JUMP:
       if (op->args[0] <= i) {
-        fputs("  zx_safepoint(r);\n", out);
+        fputs("  zx_heap_safepoint(r);\n", out);
       }
       fprintf(out, "  goto L%u;\n", op->args[0]);
       break;
@@ -506,7 +506,7 @@ static void function(FILE *out, const ZxProgram *p, uint32_t index) {
       reference(out, p, f, &registers, 'R', op->args[0]);
       fputs(")) {\n", out);
       if (op->args[1] <= i) {
-        fputs("    zx_safepoint(r);\n", out);
+        fputs("    zx_heap_safepoint(r);\n", out);
       }
       fprintf(out, "    goto L%u;\n  }\n", op->args[1]);
       break;
@@ -560,7 +560,7 @@ static void image_literal(FILE *out, const CompilerImage *image) {
 }
 
 void compiler_emit_native(FILE *out, const ZxProgram *p, int functions_only) {
-  fputs("#include \"zx/runtime.h\"\n#include <stdio.h>\n\n", out);
+  fputs("#include \"zx/heap.h\"\n#include <stdio.h>\n\n", out);
   for (uint32_t i = 0; i < p->function_count; i++) {
     function(out, p, i);
   }

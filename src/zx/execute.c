@@ -1,10 +1,10 @@
-#include "runtime.h"
+#include "heap.h"
 
 ZxValue zx_interpret(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t argc) {
   const uint32_t index = closure.heap->function;
   ZxFrame frame = zx_frame(r, closure, args, argc);
   r->frame = &frame;
-#define R(i) (*zx_register(&frame, (i)))
+#define R(i) (*zx_frame_register(&frame, (i)))
 #define S(i)                                                                           \
   ((i) < r->program.string_count ? r->program.strings[(i)]                             \
                                  : (zx_error("bad string reference"), zx_void()))
@@ -20,7 +20,7 @@ ZxValue zx_interpret(ZxRuntime *r, ZxValue closure, const ZxValue *args, size_t 
     /* Native calls can append functions (loadstring), so re-derive fn
        every iteration instead of holding a pointer across the loop. */
     const ZxFunction *fn = &r->program.functions[index];
-    zx_safepoint(r);
+    zx_heap_safepoint(r);
     const ZxInstruction *instruction = &fn->code[pc];
     const uint32_t *a = instruction->args;
     size_t count = instruction->count;

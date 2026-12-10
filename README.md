@@ -65,6 +65,15 @@ The greetings example above is headless. Its ZX image also runs directly:
 
     ./ziran run build/greetings.zx
 
+For generated-function reachability, build with `ZIRAN_NATIVE_COUNTS=1` and
+`--target native`, then run with `ZIRAN_NATIVE_COUNTS_FILE` set to an output path.
+The process writes a TSV at normal exit containing the full ZX image SHA-256 and
+every function's entry count, including zero counts. `emit-native` output supports
+the same mode when compiled with `-DZIRAN_NATIVE_COUNTS`. Ordinary builds omit the
+counters. Instrumented runs measure reachability; use ordinary builds for timing.
+Forced process termination does not write a profile, and an unobserved function
+may still be needed by another scenario.
+
 ## Counters
 
 The existing `examples/two-counters/` folder contains the counter component and

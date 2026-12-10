@@ -172,9 +172,9 @@ whole cohort with `cohort.py build`, and then publishes the pinned cohort
 with `cohort.py publish`. The publish step validates that every root HEAD
 gitlink matches a clean checked-out module commit and that every staged
 manifest agrees with the cohort and the core toolchain, uploads and
-byte-verifies every immutable artifact before moving any latest pointer
-(dependencies first), reuses an already-published cohort instead of
-replacing bytes, and never moves a pointer backwards. A disagreement
+byte-verifies every immutable artifact before publishing the owner’s next
+index generation, reuses already-published immutable artifacts, and never
+moves a pointer backwards. A disagreement
 names the exact stale peer commit and requires a new module version. The
 job summary records the core and every module commit
 (`cohort.py provenance --markdown`).
@@ -182,9 +182,13 @@ job summary records the core and every module commit
 A module version is keyed by its commit and records the toolchain and exact
 peer commits used to build it. An existing publication can be reused after a
 Tao update when the original toolchain is in Tao's history and the dependency
-pins and artifact bytes still match. Each `latest` advances atomically in its
-own repository. A resolver follows the exact peer versions in the manifests,
-including during a partial cohort update.
+pins and artifact bytes still match. One index generation advances all
+changed `latest` entries for the same package owner. When a change spans
+owners, publish and verify the immutable versions for each owner before
+advancing their indexes. A fresh update between those index writes can
+report an exact dependency conflict and preserve the current installation.
+An install from an existing lock still resolves its recorded immutable
+versions.
 
 Bootstrapping the first live publication is a local decision: run
 `cohort.py publish --dry-run` in a clean cohort checkout, review the

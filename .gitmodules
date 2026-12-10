@@ -300,3 +300,11 @@
 	path = modules/x25519
 	url = https://git.waozi.xyz/ziran/x25519.git
 	branch = master
+[submodule "modules/server"]
+	path = modules/server
+	url = https://git.waozi.xyz/ziran/server.git
+	branch = master
+[submodule "modules/websocket"]
+	path = modules/websocket
+	url = https://git.waozi.xyz/ziran/websocket.git
+	branch = master

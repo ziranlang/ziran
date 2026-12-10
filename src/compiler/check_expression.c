@@ -188,6 +188,8 @@ static Type *call(Check *c, Node *n) {
     case 27:
     case ZX_BUILTIN_DROPPED:
     case ZX_BUILTIN_MONITOR_BOUNDS:
+    case ZX_BUILTIN_REQUEST_CLOSE:
+    case ZX_BUILTIN_CLOSE:
       min = max = 0;
       break;
     case 12:
@@ -390,10 +392,14 @@ static Type *jsx(Check *c, Node *n) {
     if (intrinsic && !strncmp(p->text, "on", 2)) {
       Type *handler = primitive(c, ZX_FUNCTION);
       handler->arity = handler->required =
-          (!strcmp(p->text, "onCancel") || !strcmp(p->text, "onDismiss")) ? 0 : 1;
+          (!strcmp(p->text, "onCancel") || !strcmp(p->text, "onDismiss") ||
+           !strcmp(p->text, "onCloseRequest"))
+              ? 0
+              : 1;
       handler->parameters =
           source_alloc(&c->frontend->arena, sizeof *handler->parameters);
-      handler->result = primitive(c, ZX_VOID);
+      handler->result =
+          primitive(c, !strcmp(p->text, "onCloseRequest") ? ZX_BOOLEAN : ZX_VOID);
       if (!strcmp(p->text, "onFrame")) {
         handler->parameters[0] = primitive(c, ZX_NUMBER);
       } else if (!strcmp(p->text, "onInput") || !strcmp(p->text, "onChange")) {

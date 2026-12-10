@@ -972,6 +972,12 @@ static ZxValue builtin_call(ZxRuntime *r, int id, const ZxValue *args, size_t n)
     }
     return r->dropped ? r->dropped(r) : zx_array(r, NULL, 0);
   }
+  if (id == ZX_BUILTIN_REQUEST_CLOSE || id == ZX_BUILTIN_CLOSE) {
+    if (n) {
+      zx_error("window close takes no arguments");
+    }
+    return zx_boolean(r->window_close && r->window_close(r, id == ZX_BUILTIN_CLOSE));
+  }
   if (id == ZX_BUILTIN_MONITOR_BOUNDS) {
     if (n) {
       zx_error("monitorBounds takes no arguments");

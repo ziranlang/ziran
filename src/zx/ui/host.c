@@ -109,6 +109,41 @@ static ZxValue ui_dropped(ZxRuntime *r) {
   return zx_array(r, values, (size_t)count);
 }
 
+#ifndef __ANDROID__
+static int ui_window_close(ZxRuntime *r, int force) {
+  (void)r;
+  if (force) {
+    zx_ui.close_accepted = 1;
+  } else {
+    zx_ui.close_requested = 1;
+  }
+  return 1;
+}
+
+static int close_requested(void) {
+  if (zx_ui.close_accepted) {
+    return 1;
+  }
+  if (!zx_ui.close_requested) {
+    return 0;
+  }
+  zx_ui.close_requested = 0;
+  if (zx_ui.close_event < 0) {
+    return 1;
+  }
+  ZxValue callback = zx_ui.events.heap->items[zx_ui.close_event];
+  ZxValue answer = zx_call(zx_ui.runtime, callback, NULL, 0);
+  if (answer.type != ZX_BOOLEAN) {
+    zx_error("window onCloseRequest must return a boolean");
+  }
+  if (answer.number != 0 || zx_ui.close_accepted) {
+    return 1;
+  }
+  zx_ui_update();
+  return 0;
+}
+#endif
+
 static int ui_wake(ZxRuntime *r, int descriptor, int on) {
   (void)r;
   return platform_wake(descriptor, on);
@@ -129,6 +164,10 @@ void zx_ui_open(ZxRuntime *r) {
   r->dropped = ui_dropped;
   r->focus = ui_focus;
   r->wake = ui_wake;
+  zx_ui.close_requested = zx_ui.close_accepted = 0;
+#ifndef __ANDROID__
+  r->window_close = ui_window_close;
+#endif
   zx_ui_tree_refresh();
   platform_window_options(&zx_ui.window_options);
   if (!platform_open(&zx_ui.bundle->scene)) {
@@ -183,6 +222,7 @@ void zx_ui_close(void) {
   zx_ui.runtime->dropped = NULL;
   zx_ui.runtime->focus = NULL;
   zx_ui.runtime->wake = NULL;
+  zx_ui.runtime->window_close = NULL;
   free(zx_ui.pending_focus);
   zx_ui.pending_focus = NULL;
   zx_ui.pending_caret = zx_ui.pending_caret_valid = zx_ui.pending_caret_token = 0;
@@ -217,6 +257,9 @@ int zx_ui_run(ZxRuntime *r) {
   double next_frame = 0;
   int quiet = 0;
   for (;;) {
+    if (close_requested()) {
+      break;
+    }
     int x = 0, y = 0;
     unsigned long key = 0;
     int timeout = 1000;
@@ -239,6 +282,9 @@ int zx_ui_run(ZxRuntime *r) {
       platform_raise_window();
     }
     if (event & PlatformQuit) {
+      zx_ui.close_requested = 1;
+    }
+    if (close_requested()) {
       break;
     }
     if (event & PlatformResize) {

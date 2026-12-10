@@ -93,7 +93,7 @@ export class Runtime {
     return new Runtime(decode(bytes), host);
   }
   builtin(id) {
-    if (!Number.isInteger(id) || id < 0 || id >= 50 || id === 23 || id === 24) {
+    if (!Number.isInteger(id) || id < 0 || id >= 52 || id === 23 || id === 24) {
       throw Error("invalid builtin");
     }
     if (this.builtins[id]) {
@@ -239,6 +239,12 @@ export class Runtime {
             ""
           );
         }
+        case 50:
+        case 51:
+          if (args.length) {
+            throw Error("window close takes no arguments");
+          }
+          return false;
         case 48:
           if (args.length) {
             throw Error("monitorBounds takes no arguments");

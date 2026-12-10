@@ -25,6 +25,7 @@ typedef struct {
   ZxValue events;
   ZxUiFrames frames;
   PlatformWindowOptions window_options;
+  int close_event, close_requested, close_accepted;
   size_t stylesheet_count;
 
   TextInput editor;

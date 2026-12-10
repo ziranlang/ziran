@@ -185,6 +185,14 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
       zx_error("nested windows are unsupported");
     }
     zx_ui.bundle->has_window = 1;
+    ZxValue close = zx_ui_get(props, "onCloseRequest");
+    if (close.type != ZX_VOID) {
+      if (close.type != ZX_FUNCTION) {
+        zx_error("window onCloseRequest requires a function");
+      }
+      zx_ui.close_event = (int)zx_ui.events.heap->length;
+      zx_set(zx_ui.runtime, zx_ui.events, zx_number(zx_ui.close_event), close);
+    }
     zx_ui.window_options = (PlatformWindowOptions){.decorated = 1};
     static const char *const options[] = {"decorated", "maximized", "fullscreen",
                                           "alwaysOnTop"};
@@ -442,6 +450,7 @@ void zx_ui_tree_refresh(void) {
   zx_ui_tree_clear();
   zx_css_storage_clear(0);
   zx_ui.frames.count = 0;
+  zx_ui.close_event = -1;
   choice_begin(&zx_ui.choices);
   range_begin(&zx_ui.ranges);
   sync_stylesheets();

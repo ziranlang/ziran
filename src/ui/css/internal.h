@@ -90,6 +90,7 @@ void css_cache_clear(void);
 int css_text_property(const char *, const char *, Style *);
 int css_shadows(const char *, BoxShadows *);
 int css_media_matches(const char *, int, int);
+int css_viewport_extent(int vertical);
 int css_cache_get(const CssNode *, Style *);
 void css_cache_put(const Style *);
 #endif

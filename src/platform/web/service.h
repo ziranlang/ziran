@@ -4,7 +4,9 @@
 #include "zx/runtime.h"
 
 typedef ZxValue (*ZxWebService)(ZxRuntime *, void *, ZxValue);
+typedef void (*ZxWebServiceDispose)(void *);
 
-void zx_web_register_service(const char *name, ZxWebService call, void *state);
+void zx_web_register_service(const char *name, ZxWebService call,
+                             ZxWebServiceDispose dispose, void *state);
 
 #endif

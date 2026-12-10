@@ -279,13 +279,15 @@ static ZxValue call_value_service(ZxRuntime *r, ZxValue name, ZxValue request) {
 typedef struct {
   char *name;
   ZxWebService call;
+  ZxWebServiceDispose dispose;
   void *state;
 } WebService;
 
 static WebService *web_services;
 static size_t web_service_count;
 
-void zx_web_register_service(const char *name, ZxWebService call, void *state) {
+void zx_web_register_service(const char *name, ZxWebService call,
+                             ZxWebServiceDispose dispose, void *state) {
   WebService *grown = realloc(web_services, (web_service_count + 1) * sizeof *grown);
   if (!grown) {
     zx_error("out of memory");
@@ -295,7 +297,19 @@ void zx_web_register_service(const char *name, ZxWebService call, void *state) {
   if (!copy) {
     zx_error("out of memory");
   }
-  web_services[web_service_count++] = (WebService){copy, call, state};
+  web_services[web_service_count++] = (WebService){copy, call, dispose, state};
+}
+
+static void dispose_web_services(void) {
+  for (size_t i = 0; i < web_service_count; i++) {
+    if (web_services[i].dispose) {
+      web_services[i].dispose(web_services[i].state);
+    }
+    free(web_services[i].name);
+  }
+  free(web_services);
+  web_services = NULL;
+  web_service_count = 0;
 }
 
 static ZxValue web_service(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t n) {
@@ -489,6 +503,7 @@ EMSCRIPTEN_KEEPALIVE int zx_web_init(void) {
 }
 
 EMSCRIPTEN_KEEPALIVE void zx_web_dispose(void) {
+  dispose_web_services();
   zx_dispose(&runtime);
   free(transient.roots.values);
   free(retained.roots.values);

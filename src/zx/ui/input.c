@@ -1,5 +1,6 @@
 #include "internal.h"
 #include "../../ui/text_layout.h"
+#include "../../ui/rich_text.h"
 #include <math.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -182,10 +183,12 @@ void zx_ui_input_insert(const char *typed) {
 
 static void input_layout(TextLayout *layout) {
   AppEditor *view = &zx_ui.bundle->scene.editor;
-  text_layout_init(layout, zx_ui.editor.value,
-                   view->w - view->padding_left - view->padding_right, view->multiline,
-                   (TextFont){view->font, view->size, view->weight, view->italic,
-                              view->letter_spacing});
+  text_layout_init_runs(layout, zx_ui.editor.value,
+                        view->w - view->padding_left - view->padding_right,
+                        view->multiline,
+                        (TextFont){view->font, view->size, view->weight, view->italic,
+                                   view->letter_spacing},
+                        view->runs, view->run_count);
 }
 
 void zx_ui_input_key(unsigned long key, const char *typed) {
@@ -295,6 +298,15 @@ static void input_metrics(AppEditor *view, const AppButton *button, const Node *
   view->multiline = !strcmp(zx_ui_tags[node->tag - 1], "textarea");
   view->align =
       !view->multiline && (style->flags & STYLE_TEXT_ALIGN) ? style->text_align : 0;
+  free(zx_ui.editor_runs);
+  RichTextRuns rich =
+      rich_text_runs(zx_ui.bundle, node, zx_ui_node_string(node, SEM_VALUE),
+                     (TextFont){view->font, view->size, view->weight, view->italic,
+                                view->letter_spacing},
+                     button->foreground);
+  zx_ui.editor_runs = rich.items;
+  view->runs = rich.items;
+  view->run_count = rich.count;
   view->padding_top = style->flags & STYLE_PADDING ? style->padding[0] : 4;
   view->padding_right = style->flags & STYLE_PADDING ? style->padding[1] : 4;
   view->padding_bottom = style->flags & STYLE_PADDING ? style->padding[2] : 4;
@@ -323,10 +335,12 @@ void zx_ui_input_position(const AppButton *button, int x, int y, int extend,
   int password = !strcmp(zx_ui_node_string(zx_ui_input_node(), SEM_TYPE), "password");
   char *masked = password ? text_input_mask(zx_ui.editor.value) : NULL;
   TextLayout layout;
-  text_layout_init(&layout, masked ? masked : zx_ui.editor.value,
-                   view->w - view->padding_left - view->padding_right, view->multiline,
-                   (TextFont){view->font, view->size, view->weight, view->italic,
-                              view->letter_spacing});
+  text_layout_init_runs(&layout, masked ? masked : zx_ui.editor.value,
+                        view->w - view->padding_left - view->padding_right,
+                        view->multiline,
+                        (TextFont){view->font, view->size, view->weight, view->italic,
+                                   view->letter_spacing},
+                        masked ? NULL : view->runs, masked ? 0 : view->run_count);
   int height = view->line_height > 0 ? view->line_height : 1;
   int row = view->multiline
                 ? (y - button->y - view->padding_top + zx_ui.editor_scroll_y) / height
@@ -433,9 +447,10 @@ void zx_ui_input_paint(void) {
       if (space < 1) {
         space = 1;
       }
-      text_layout_init(&layout, view->text, space, view->multiline,
-                       (TextFont){view->font, view->size, view->weight, view->italic,
-                                  view->letter_spacing});
+      text_layout_init_runs(&layout, view->text, space, view->multiline,
+                            (TextFont){view->font, view->size, view->weight,
+                                       view->italic, view->letter_spacing},
+                            view->runs, view->run_count);
       size_t row = text_layout_row(&layout, view->cursor, zx_ui.editor_upstream);
       int caret = text_layout_width(&layout, layout.lines[row].start, view->cursor);
       if (view->multiline) {

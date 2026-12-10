@@ -514,7 +514,7 @@ JNIEXPORT jobjectArray JNICALL Java_com_ziran_app_ZxActivity_nativeInput(JNIEnv 
       continue;
     }
     jobjectArray result = (*env)->NewObjectArray(
-        env, 39, (*env)->FindClass(env, "java/lang/String"), NULL);
+        env, 40, (*env)->FindClass(env, "java/lang/String"), NULL);
     const char *strings[] = {id, value, type, hint};
     AppClip input_box = {button->x, button->y, button->w, button->h};
     AppClip visible =
@@ -526,7 +526,20 @@ JNIEXPORT jobjectArray JNICALL Java_com_ziran_app_ZxActivity_nativeInput(JNIEnv 
     int selection_token, selection_anchor, selection_caret;
     zx_ui_input_selection_request(&selection_token, &selection_anchor,
                                   &selection_caret);
-    for (int j = 0; j < 39; j++) {
+    size_t run_capacity = scene->editor.run_count * 120 + 1;
+    char *rich = calloc(run_capacity, 1);
+    if (!rich) {
+      zx_error("out of memory");
+    }
+    size_t run_length = 0;
+    for (size_t k = 0; k < scene->editor.run_count; k++) {
+      const TextRun *run = &scene->editor.runs[k];
+      run_length += (size_t)snprintf(
+          rich + run_length, run_capacity - run_length, "%zu,%d,%d,%d,%lu,%u;",
+          text_input_utf16(value, run->end), run->font.size, run->font.weight,
+          run->font.italic, run->color, run->decoration);
+    }
+    for (int j = 0; j < 40; j++) {
       char number[32];
       const char *value = j < 4 ? strings[j] : number;
       if (j >= 4 && j < 8) {
@@ -602,10 +615,14 @@ JNIEXPORT jobjectArray JNICALL Java_com_ziran_app_ZxActivity_nativeInput(JNIEnv 
           }
         }
       }
+      if (j == 39) {
+        value = rich;
+      }
       jstring s = java_text(value);
       (*env)->SetObjectArrayElement(env, result, j, s);
       (*env)->DeleteLocalRef(env, s);
     }
+    free(rich);
     return result;
   }
   return NULL;

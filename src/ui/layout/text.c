@@ -133,7 +133,7 @@ static void append_run(InlineRuns *runs, size_t end, TextFont font,
     runs->items = items;
     runs->capacity = capacity;
   }
-  runs->items[runs->count++] = (TextRun){end, font, color};
+  runs->items[runs->count++] = (TextRun){end, font, color, 0};
 }
 
 static void collect_runs(Bundle *b, const Node *node, InlineRuns *runs, size_t start,

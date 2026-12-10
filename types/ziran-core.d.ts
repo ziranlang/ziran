@@ -195,6 +195,8 @@ declare namespace JSX {
     [attribute: string]: unknown;
   }
   interface TextControlAttributes extends RuntimeAttributes {
+    /** Styled inline children must flatten to value; UTF-16 selection is unchanged. */
+    richText?: boolean;
     onInput?: (value: string) => void;
     onSelectionChange?: (event: import("ziran").SelectionEvent) => void;
   }

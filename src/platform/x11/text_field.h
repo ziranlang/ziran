@@ -7,5 +7,6 @@
 void x11_text_field_draw(Display *, Window, GC, cairo_t *, X11TextFont *,
                          const XftColor *foreground, const XftColor *selected_text,
                          unsigned long background, unsigned long selection,
-                         const AppEditor *);
+                         const AppEditor *,
+                         X11TextFont *(*resolve)(int, int, int, int));
 #endif

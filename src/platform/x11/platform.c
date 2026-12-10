@@ -1239,7 +1239,7 @@ static void paint_region(const App *a, const AppClip *damage) {
     XftColor selected = {.color = render_color(editor->selection_color)};
     x11_text_field_draw(x11.d, x11.frame.pixels, x11.gc, x11.text_painter, font,
                         &foreground, &selected, get_pixel(editor->bg),
-                        get_pixel(editor->selection_bg), editor);
+                        get_pixel(editor->selection_bg), editor, resolve_font);
   }
   XftDrawSetClip(x11.draw, NULL);
   cairo_destroy(x11.text_painter);

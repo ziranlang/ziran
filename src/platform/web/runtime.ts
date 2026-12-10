@@ -1086,15 +1086,65 @@ export function mount(runtime, container = document.body): MountedView {
     typeof value === "object"
       ? String(evaluate(value.props.key) ?? evaluate(value.props.id) ?? "")
       : "";
+  const richSelection = (element: Element): [number, number] | undefined => {
+    const selection = document.getSelection();
+    if (
+      !selection?.anchorNode ||
+      !selection.focusNode ||
+      !element.contains(selection.anchorNode) ||
+      !element.contains(selection.focusNode)
+    ) {
+      return;
+    }
+    const offset = (node: Node, at: number) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      range.setEnd(node, at);
+      return range.toString().length;
+    };
+    const a = offset(selection.anchorNode, selection.anchorOffset),
+      b = offset(selection.focusNode, selection.focusOffset);
+    return [Math.min(a, b), Math.max(a, b)];
+  };
+  const richPlace = (element: Element, anchor: number, caret: number) => {
+    if (!element.firstChild) {
+      element.append(document.createTextNode(""));
+    }
+    const point = (offset: number): [Node, number] => {
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      let node: Node | null;
+      let last: Node = element.firstChild!;
+      while ((node = walker.nextNode())) {
+        last = node;
+        const length = node.textContent?.length ?? 0;
+        if (offset <= length) {
+          return [node, Math.max(0, offset)];
+        }
+        offset -= length;
+      }
+      return [
+        last,
+        last.nodeType === Node.TEXT_NODE ? (last.textContent?.length ?? 0) : 0
+      ];
+    };
+    const range = document.createRange();
+    range.setStart(...point(anchor));
+    range.setEnd(...point(caret));
+    const selection = document.getSelection();
+    selection?.removeAllRanges();
+    selection?.addRange(range);
+  };
   const tag = (value) =>
     typeof value === "object"
-      ? value.tag === "window"
-        ? "main"
-        : value.tag === "threeCanvas"
-          ? "ziran-three"
-          : value.tag === "img"
-            ? "ziran-img"
-            : value.tag
+      ? value.tag === "textarea" && evaluate(value.props.richText)
+        ? "div"
+        : value.tag === "window"
+          ? "main"
+          : value.tag === "threeCanvas"
+            ? "ziran-three"
+            : value.tag === "img"
+              ? "ziran-img"
+              : value.tag
       : "";
   const svgTags = new Set([
     "svg",
@@ -1196,13 +1246,20 @@ export function mount(runtime, container = document.body): MountedView {
               ["text", "search", "url", "tel", "password"].includes(target.type))
               ? (target as HTMLTextAreaElement | HTMLInputElement)
               : undefined;
-          if (!field) {
+          if (!field && target instanceof HTMLElement && target.isContentEditable) {
+            richPlace(target, wantedCaret, wantedCaret);
+          } else if (!field) {
             throw Error("focus caret requires a text field");
           }
-          const at = Math.max(0, Math.min(Math.floor(wantedCaret), field.value.length));
-          restoringSelection = true;
-          field.setSelectionRange(at, at);
-          restoringSelection = false;
+          if (field) {
+            const at = Math.max(
+              0,
+              Math.min(Math.floor(wantedCaret), field.value.length)
+            );
+            restoringSelection = true;
+            field.setSelectionRange(at, at);
+            restoringSelection = false;
+          }
         }
       }
     }
@@ -1318,10 +1375,68 @@ export function mount(runtime, container = document.body): MountedView {
           }
         });
       }
+      element.addEventListener("beforeinput", (event) => {
+        const input = event as InputEvent;
+        if (
+          !(element as HTMLElement).isContentEditable ||
+          input.isComposing ||
+          !["insertParagraph", "insertLineBreak"].includes(input.inputType)
+        ) {
+          return;
+        }
+        event.preventDefault();
+        const selection = document.getSelection();
+        if (!selection?.rangeCount) {
+          return;
+        }
+        const range = selection.getRangeAt(0);
+        range.deleteContents();
+        const text = document.createTextNode("\n");
+        range.insertNode(text);
+        range.setStartAfter(text);
+        range.collapse(true);
+        selection.removeAllRanges();
+        selection.addRange(range);
+        element.dispatchEvent(
+          new InputEvent("input", {
+            bubbles: true,
+            inputType: "insertText",
+            data: "\n"
+          })
+        );
+      });
+      element.addEventListener("paste", (event) => {
+        if (!(element as HTMLElement).isContentEditable) {
+          return;
+        }
+        const clipboard = event as ClipboardEvent;
+        event.preventDefault();
+        const selection = document.getSelection();
+        if (!selection?.rangeCount) {
+          return;
+        }
+        const range = selection.getRangeAt(0);
+        range.deleteContents();
+        const text = document.createTextNode(
+          clipboard.clipboardData?.getData("text/plain") ?? ""
+        );
+        range.insertNode(text);
+        range.setStartAfter(text);
+        range.collapse(true);
+        selection.removeAllRanges();
+        selection.addRange(range);
+        element.dispatchEvent(new InputEvent("input", { bubbles: true }));
+      });
       element.addEventListener("compositionstart", () => composing.add(element));
       element.addEventListener("compositionend", () => {
         composing.delete(element);
-        listeners.get("onInput")?.current((element as HTMLInputElement).value);
+        listeners
+          .get("onInput")
+          ?.current(
+            (element as HTMLElement).isContentEditable
+              ? (element.textContent ?? "")
+              : (element as HTMLInputElement).value
+          );
         refresh();
       });
     }
@@ -1413,7 +1528,9 @@ export function mount(runtime, container = document.body): MountedView {
               registered.current(
                 input.type === "checkbox" || input.type === "radio"
                   ? input.checked
-                  : input.value
+                  : (element as HTMLElement).isContentEditable
+                    ? (element.textContent ?? "")
+                    : input.value
               );
             } else if (
               name === "onClick" ||
@@ -1510,6 +1627,17 @@ export function mount(runtime, container = document.body): MountedView {
                 event.stopPropagation();
               }
             } else if (name === "onKeyDown") {
+              // selectionchange is queued by the browser. Publish the current
+              // range before commands such as Enter that consume it immediately.
+              if ((element as HTMLElement).isContentEditable) {
+                const selection = richSelection(element);
+                if (selection) {
+                  lastSelection.set(element, selection);
+                  listeners
+                    .get("onSelectionChange")
+                    ?.current({ anchor: selection[0], caret: selection[1] });
+                }
+              }
               const key = event as KeyboardEvent;
               const handled = registered.current(
                 ...(registered.current.arity === 0
@@ -1588,6 +1716,15 @@ export function mount(runtime, container = document.body): MountedView {
         (name in cssNames || css.has(name))
       ) {
         style += `${cssNames[name] ?? name}:${typeof v === "number" && !["flex-grow", "flex-shrink", "font-weight"].includes(name) ? `${v}px` : String(v)};`;
+      } else if (name === "richText") {
+        element.setAttribute("contenteditable", "true");
+        attributes.add("contenteditable");
+        element.setAttribute("role", "textbox");
+        attributes.add("role");
+        element.setAttribute("tabindex", "0");
+        attributes.add("tabindex");
+        element.setAttribute("aria-multiline", "true");
+        attributes.add("aria-multiline");
       } else if (name === "defaultChecked") {
         const input = element as HTMLInputElement;
         if (!choiceDefaults.has(element)) {
@@ -1688,10 +1825,22 @@ export function mount(runtime, container = document.body): MountedView {
     if (value.tag === "threeCanvas") {
       wantedThrees.push({ element: element as HTMLElement, value });
     }
-    if (value.tag !== "img" && value.tag !== "threeCanvas") {
+    const rich = value.tag === "textarea" && evaluate(props.richText);
+    const selection =
+      rich && document.activeElement === element ? richSelection(element) : undefined;
+    if (
+      value.tag !== "img" &&
+      value.tag !== "threeCanvas" &&
+      !(rich && composing.has(element))
+    ) {
       patchChildren(element, value.children);
     }
-    if (inputValue !== undefined && !composing.has(element)) {
+    if (rich && selection && !composing.has(element)) {
+      restoringSelection = true;
+      richPlace(element, selection[0], selection[1]);
+      restoringSelection = false;
+    }
+    if (!rich && inputValue !== undefined && !composing.has(element)) {
       const input = element as HTMLTextAreaElement | HTMLInputElement;
       if (input.value !== String(inputValue)) {
         const keepsSelection =
@@ -1722,6 +1871,29 @@ export function mount(runtime, container = document.body): MountedView {
       }
     }
   };
+  document.addEventListener("selectionchange", () => {
+    const element = document.activeElement;
+    if (
+      !(element instanceof HTMLElement) ||
+      !element.isContentEditable ||
+      restoringSelection
+    ) {
+      return;
+    }
+    const selection = richSelection(element);
+    if (!selection) {
+      return;
+    }
+    const previous = lastSelection.get(element);
+    if (previous && previous[0] === selection[0] && previous[1] === selection[1]) {
+      return;
+    }
+    lastSelection.set(element, selection);
+    handlers
+      .get(element)
+      ?.get("onSelectionChange")
+      ?.current({ anchor: selection[0], caret: selection[1] });
+  });
   window.addEventListener("resize", refresh);
   let scrollQueued = false;
   window.addEventListener(

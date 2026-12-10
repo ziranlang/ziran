@@ -236,6 +236,8 @@ void zx_ui_close(void) {
   free(zx_ui.paste_target);
   zx_ui.paste_target = NULL;
   free(zx_ui.editor_display);
+  free(zx_ui.editor_runs);
+  zx_ui.editor_runs = NULL;
   zx_ui.editor_display = NULL;
   free(zx_ui.document_id);
   zx_ui.document_id = NULL;

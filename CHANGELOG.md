@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Correct Lua multiple assignment, mixed table constructors, native tail-call
+  frames, empty table removal and assertion messages; restore runtime loading.
 - Reduce Android app downloads through optimized native builds, optional scalar
   storage, a smaller SQLite configuration and separate crash symbols.
 - Generate Android launcher icons for each display density with `ziran icons`.

@@ -536,6 +536,20 @@ static void assign(Emit *e, LuaNode *target, uint32_t object, uint32_t key,
   }
 }
 
+/* A plain local is read straight from its register. In a multiple
+   assignment, copy such reads when one of the targets is that local, so every
+   value, table and key is evaluated before anything is assigned. */
+static uint32_t stable(Emit *e, LuaNode *targets, uint32_t value) {
+  for (LuaNode *t = targets; t; t = t->next) {
+    if (t->kind == LUA_LOCAL && !t->var->captured && t->var->slot == value) {
+      uint32_t copy = fresh(e);
+      move(e, copy, value);
+      return copy;
+    }
+  }
+  return value;
+}
+
 static void assignment(Emit *e, LuaNode *n) {
   size_t count = 0;
   for (LuaNode *t = n->a; t; t = t->next) {
@@ -556,6 +570,13 @@ static void assignment(Emit *e, LuaNode *n) {
     }
   }
   values(e, n->list, count, results);
+  if (count > 1) {
+    for (i = 0; i < count; i++) {
+      objects[i] = stable(e, n->a, objects[i]);
+      keys[i] = stable(e, n->a, keys[i]);
+      results[i] = stable(e, n->a, results[i]);
+    }
+  }
   i = 0;
   for (LuaNode *t = n->a; t; t = t->next, i++) {
     assign(e, t, objects[i], keys[i], results[i]);

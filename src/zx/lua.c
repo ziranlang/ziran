@@ -265,23 +265,27 @@ ZxValue zx_lua_table(ZxRuntime *r, unsigned flags, uint32_t array,
   ZxValue table = zx_table(r, items, (count - array) / 2);
   ZxRoots roots = {r->roots, &table, 1};
   r->roots = &roots;
-  for (size_t i = 0; i < items; i++) {
-    if (all[i].type != ZX_VOID && all[i].type != ZX_NULL) {
-      zx_table_set(r, table, zx_number((double)i + 1), all[i]);
+  /* Like Lua 5.1, keyed fields are stored first and positional fields
+     afterwards, so a positional field wins over an explicit [n] key. */
+  for (size_t i = array; i < count; i += 2) {
+    if (values[i + 1].type != ZX_VOID) {
+      zx_table_set(r, table, key_of(r, values[i]), values[i + 1]);
     }
   }
-  if (items) {
+  for (size_t i = 0; i < items; i++) {
+    ZxValue item = all[i].type == ZX_NULL ? zx_void() : all[i];
+    zx_table_set(r, table, zx_number((double)i + 1), item);
+  }
+  if (items > table.heap->length) {
+    for (size_t i = table.heap->length; i < items; i++) {
+      zx_table_set(r, table, zx_number((double)i + 1), zx_void());
+    }
     table.heap->length = items;
     for (size_t i = 0; i < items; i++) {
       table.heap->items[i] = all[i].type == ZX_NULL ? zx_void() : all[i];
     }
   }
   free(all);
-  for (size_t i = array; i < count; i += 2) {
-    if (values[i + 1].type != ZX_VOID) {
-      zx_table_set(r, table, key_of(r, values[i]), values[i + 1]);
-    }
-  }
   r->roots = roots.parent;
   return table;
 }
@@ -400,6 +404,10 @@ ZxValue zx_lua_call(ZxRuntime *r, unsigned flags, ZxValue fn, const ZxValue *arg
 
 ZxValue zx_lua_tail(ZxRuntime *r, unsigned flags, ZxValue fn, const ZxValue *args,
                     size_t count) {
+  /* Lua 5.1 keeps the caller's frame when the callee is a C function. */
+  if (fn.type == ZX_FUNCTION && fn.heap->builtin != ZX_HEAP_CLOSURE) {
+    return zx_lua_call(r, flags | ZX_LUA_KEEP, fn, args, count);
+  }
   size_t total;
   ZxValue *all = expand(args, count, flags & ZX_LUA_EXPAND, &total);
   ZxValue request = zx_heap_value(r, ZX_ARRAY, total + 1);

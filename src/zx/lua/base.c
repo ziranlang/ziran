@@ -294,7 +294,7 @@ static ZxValue lua_assert(ZxRuntime *r, ZxValue self, const ZxValue *args, size_
     if (n > 1) {
       zx_throw(r, args[1]);
     }
-    zx_error("assertion failed!");
+    zx_throw(r, lua_text(r, "assertion failed!"));
   }
   return zx_lua_pack(r, args, n);
 }

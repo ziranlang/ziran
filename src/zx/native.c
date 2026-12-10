@@ -2,20 +2,23 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* Native names are dotted identifiers such as love.graphics.rectangle. */
+/* The first component names a package and may contain hyphens. Subsequent
+   components are identifiers such as graphics.rectangle. */
 int zx_native_name(const uint16_t *text, size_t length) {
   if (!length || length > 127 || text[0] < 'a' || text[0] > 'z') {
     return 0;
   }
+  int package = 1;
   for (size_t i = 0; i < length; i++) {
     unsigned c = text[i];
     int letter = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_';
     int digit = c >= '0' && c <= '9';
     if (c == '.') {
+      package = 0;
       if (i + 1 == length || text[i + 1] == '.') {
         return 0;
       }
-    } else if (!letter && !digit) {
+    } else if (!letter && !digit && !(package && c == '-')) {
       return 0;
     }
   }

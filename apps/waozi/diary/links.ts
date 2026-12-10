@@ -4,9 +4,9 @@ import { startDiaryPhoto } from "./photo";
 import { openDiaryDay } from "./view";
 import { diaryId, diarySource } from "./account";
 import type { DiaryWrite } from "./account";
-import type { BoundSession } from "../../../modules/mesh/login";
-import type { Status } from "../../../modules/rpc/reply";
-import type { LinkOpen, LinkProvider, LinkRead } from "../habits/links/service";
+import type { BoundSession } from "ziran/mesh-module/login";
+import type { Status } from "ziran/rpc/reply";
+import type { LinkOpen, LinkProvider, LinkRead } from "waozi-apps/habits/links";
 
 export interface DiaryLink {
   read: () => LinkRead;

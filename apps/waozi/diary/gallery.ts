@@ -1,8 +1,8 @@
 import { parseJson } from "ziran";
-import { isObject } from "../../../modules/json/json";
-import type { RemoteWrite } from "../../../modules/sync/inbox";
-import { byteLength, decodeUtf8, encodeUtf8 } from "../../../modules/text/utf8";
-import { formatUtc } from "../../../modules/time/utc";
+import { isObject } from "ziran/json/json";
+import type { RemoteWrite } from "ziran/sync/inbox";
+import { byteLength, decodeUtf8, encodeUtf8 } from "ziran/text/utf8";
+import { formatUtc } from "ziran/time/utc";
 import { dayName } from "./changes";
 import {
   DIARY_EMBED_ALT_MAX,

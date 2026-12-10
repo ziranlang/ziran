@@ -1,10 +1,10 @@
 import { parseJson } from "ziran";
-import { encodeHex } from "../../../modules/bytes/hex";
-import { sha256 } from "../../../modules/crypto/sha256";
-import { memberText, objectMembers } from "../../../modules/json/members";
-import { concat } from "../../../modules/text/concat";
-import { encodeUtf8 } from "../../../modules/text/utf8";
-import { calendarDate, dayOrdinal } from "../../../modules/time/calendar";
+import { encodeHex } from "ziran/bytes/hex";
+import { sha256 } from "ziran/crypto-module/sha256";
+import { memberText, objectMembers } from "ziran/json/members";
+import { concat } from "ziran/text/concat";
+import { encodeUtf8 } from "ziran/text/utf8";
+import { calendarDate, dayOrdinal } from "ziran/time/calendar";
 
 export const diaryCollection = "private.inbe.v1.cells";
 export const diaryFilePrefix = "cell.diary.file.";

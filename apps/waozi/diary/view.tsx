@@ -1,8 +1,7 @@
-import { signal } from "ziran";
-import { focus, viewport } from "ziran/ui";
-import { dateText } from "../../../modules/time/time";
-import { Dialog, DialogActions, DialogBody } from "../../../modules/ui/dialog";
-import { MarkdownLineView } from "../../../modules/ui/markdown";
+import { focus, signal, viewport } from "ziran";
+import { dateText } from "ziran/time/time";
+import { Dialog, DialogActions, DialogBody } from "ziran/ui/dialog";
+import { MarkdownLineView } from "ziran/ui/markdown";
 import { diaryEmbedInsertion } from "./gallery";
 import type { DiaryGalleryItem } from "./gallery";
 import { diaryDayEntry, diaryPhotoReferences } from "./records";

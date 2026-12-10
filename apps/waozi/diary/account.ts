@@ -1,24 +1,16 @@
 import { parseJson } from "ziran";
-import { decodeHex } from "../../../modules/bytes/hex";
-import { copyObject, isObject } from "../../../modules/json/json";
-import { accountDocuments } from "../../../modules/storage/accounts";
-import type { AccountScope } from "../../../modules/storage/accounts";
-import type {
-  DocumentStorage,
-  DocumentVersion
-} from "../../../modules/storage/documents";
-import { createInbox } from "../../../modules/sync/inbox";
-import type { Page, RemoteWrite } from "../../../modules/sync/inbox";
-import {
-  acknowledge,
-  emptyOutbox,
-  enqueue,
-  validOutbox
-} from "../../../modules/sync/outbox";
-import type { Outbox, Write } from "../../../modules/sync/outbox";
-import { byteLength } from "../../../modules/text/utf8";
-import { now } from "../../../modules/time/time";
-import { formatUtc } from "../../../modules/time/utc";
+import { decodeHex } from "ziran/bytes/hex";
+import { copyObject, isObject } from "ziran/json/json";
+import { accountDocuments } from "ziran/storage/accounts";
+import type { AccountScope } from "ziran/storage/accounts";
+import type { DocumentStorage, DocumentVersion } from "ziran/storage/documents";
+import { createInbox } from "ziran/sync/inbox";
+import type { Page, RemoteWrite } from "ziran/sync/inbox";
+import { acknowledge, emptyOutbox, enqueue, validOutbox } from "ziran/sync/outbox";
+import type { Outbox, Write } from "ziran/sync/outbox";
+import { byteLength } from "ziran/text/utf8";
+import { now } from "ziran/time/time";
+import { formatUtc } from "ziran/time/utc";
 import type { PhotoDownload } from "./attachments";
 import {
   diaryCellId,
@@ -37,15 +29,15 @@ import {
   photoHash
 } from "./library";
 import { diaryDay, diaryDays } from "./records";
-import { validCursor } from "../../../modules/mesh/inbe-cursor";
+import { validCursor } from "ziran/mesh-module/inbe-cursor";
 import type {
   AccountSyncStore,
   Exchange,
   Request,
   Upload
-} from "../../../modules/mesh/inbe-store";
-import type { Status } from "../../../modules/rpc/reply";
-import type { LinkRead } from "../habits/links/service";
+} from "ziran/mesh-module/inbe-sync";
+import type { Status } from "ziran/rpc/reply";
+import type { LinkRead } from "waozi-apps/habits/links";
 
 export const diaryId = "inbe.diary";
 export const diarySource = 2;

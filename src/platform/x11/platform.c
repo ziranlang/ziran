@@ -499,6 +499,7 @@ int platform_apply(const App *a) {
   {
     unsigned long sig = font_table_sig(a);
     if (!x11.font_sig_valid || sig != x11.font_sig) {
+      text_layout_clear_cache();
       for (int i = 0; i < MAX_FONTS; i++) {
         if (x11.fonts[i].font) {
           x11_text_font_close(x11.fonts[i].font);

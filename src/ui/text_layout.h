@@ -33,6 +33,10 @@ void text_layout_init(TextLayout *, const char *, int width, int multiline, Text
 /* Runs partition the text in byte order and are borrowed for the layout lifetime. */
 void text_layout_init_runs(TextLayout *, const char *, int width, int multiline,
                            TextFont, const TextRun *, size_t run_count);
+/* Reuses line offsets for identical rendered text, metrics and wrap width. */
+void text_layout_init_cached(TextLayout *, const char *, int width, int multiline,
+                             TextFont, const TextRun *, size_t run_count);
+void text_layout_clear_cache(void);
 size_t text_layout_run(const TextLayout *, size_t offset);
 void text_layout_dispose(TextLayout *);
 int text_layout_width(TextLayout *, size_t start, size_t end);

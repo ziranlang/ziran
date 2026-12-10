@@ -247,12 +247,8 @@ int layout_node_text(Bundle *b, Node *node, int width, const LayoutBox *box) {
     collapse_spaces(text, &runs);
   }
   TextLayout layout;
-  if (runs.count) {
-    text_layout_init_runs(&layout, text, width, multiline, font, runs.items,
+  text_layout_init_cached(&layout, text, width, multiline, font, runs.items,
                           runs.count);
-  } else {
-    text_layout_init(&layout, text, width, multiline, font);
-  }
   int base_height = line_height(style, font);
   for (size_t i = 0; i < layout.count; i++) {
     TextLine line = layout.lines[i];

@@ -22,6 +22,7 @@
 #endif
 #endif
 
+#include "image.h"
 #include "runtime.h"
 #include "sha256.h"
 #include "json.h"
@@ -929,10 +930,6 @@ int zx_apps_dispatch(ZxRuntime *r) {
 /* The child does not inherit the consumer's host capabilities. */
 static ZxRuntime *load_child(const char *name, const char *path, const char *image,
                              size_t length, long api) {
-  if (length < 8 || memcmp(image, "ZX02", 4)) {
-    apps_note(name, "artifact is not a current ZX image");
-    return NULL;
-  }
   ZxRuntime *child = calloc(1, sizeof *child);
   if (!child) {
     zx_error("out of memory");
@@ -999,11 +996,15 @@ static ZxValue apps_invoke(ZxRuntime *r, const char *application, const char *re
     free(image);
     return zx_void();
   }
+  if (!zx_image_is_current(image, length)) {
+    apps_note(application, "artifact is not a current ZX image");
+    free(image);
+    return zx_void();
+  }
   ZxValue ui_digest = object_field(r, metadata, "ui_sha256");
   ZxValue service_digest = object_field(r, metadata, "service_sha256");
   if (ui_digest.type != ZX_VOID) {
-    int valid = length >= 8 && !memcmp(image, "ZX02", 4) &&
-                ui_digest.type == ZX_STRING && ui_digest.heap->length == 64 &&
+    int valid = ui_digest.type == ZX_STRING && ui_digest.heap->length == 64 &&
                 service_digest.type == ZX_VOID;
     free(image);
 #if defined(__linux__) && !defined(__ANDROID__)
@@ -1026,10 +1027,8 @@ static ZxValue apps_invoke(ZxRuntime *r, const char *application, const char *re
     return zx_void();
   }
   if (service_digest.type != ZX_VOID) {
-    int portable_image = length >= 8 && !memcmp(image, "ZX02", 4);
     free(image);
-    if (!portable_image || service_digest.type != ZX_STRING ||
-        service_digest.heap->length != 64) {
+    if (service_digest.type != ZX_STRING || service_digest.heap->length != 64) {
       apps_note(application, "invalid application service metadata");
       return zx_void();
     }

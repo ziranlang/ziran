@@ -1,3 +1,17 @@
+const imageMagic = new TextEncoder().encode("ZX02");
+const imageVersion = 2;
+
+function hasImageMagic(bytes: Uint8Array): boolean {
+  return bytes.length >= 8 && imageMagic.every((byte, index) => bytes[index] === byte);
+}
+
+export function isCurrentZxImage(bytes: Uint8Array): boolean {
+  return (
+    hasImageMagic(bytes) &&
+    new DataView(bytes.buffer, bytes.byteOffset, 8).getUint32(4, true) === imageVersion
+  );
+}
+
 export interface ZxExport {
   name: number;
   slot: number;
@@ -190,13 +204,13 @@ export function validate(p: ZxProgram): ZxProgram {
 
 export function encode(p: ZxProgram) {
   validate(p);
-  const chunks: Uint8Array[] = [new TextEncoder().encode("ZX02")];
+  const chunks: Uint8Array[] = [imageMagic];
   const word = (n) => {
     const b = new Uint8Array(4);
     new DataView(b.buffer).setUint32(0, n >>> 0, true);
     chunks.push(b);
   };
-  word(2);
+  word(imageVersion);
   word(p.strings.length);
   for (const s of p.strings) {
     const b = new Uint8Array(s.length * 2),
@@ -276,11 +290,11 @@ export function decode(buffer: ArrayBuffer | Uint8Array): ZxProgram {
     }
     return n;
   };
-  if (bytes.length < 8 || String.fromCharCode(...bytes.slice(0, 4)) !== "ZX02") {
+  if (!hasImageMagic(bytes)) {
     throw Error("not a current ZX image");
   }
   at = 4;
-  if (word() !== 2) {
+  if (word() !== imageVersion) {
     throw Error("unsupported ZX version");
   }
   const strings = [];

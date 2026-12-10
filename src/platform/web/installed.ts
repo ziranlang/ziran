@@ -24,7 +24,7 @@
 // binding. The provider is trusted same-origin JavaScript and carries its
 // own digest and identity. An installed application cannot resolve other
 // installations. Live installations route to the mounted browser runtime.
-import { decode } from "../../zx/format.ts";
+import { decode, isCurrentZxImage } from "../../zx/format.ts";
 import { LiveApps, liveUnavailable, type LiveTarget } from "./live-apps.ts";
 import { Runtime, type MountedView } from "./runtime.ts";
 
@@ -361,17 +361,6 @@ function serviceExportName(id: string): string {
   return `${name}Service`;
 }
 
-/* A current ZX image starts with the "ZX02" magic and at least one header. */
-function isImage(bytes: Uint8Array): boolean {
-  return (
-    bytes.length >= 8 &&
-    bytes[0] === 0x5a &&
-    bytes[1] === 0x58 &&
-    bytes[2] === 0x30 &&
-    bytes[3] === 0x32
-  );
-}
-
 /* One console line per failure, like the native stderr notes. */
 function failure(error: unknown, fallback: string): string {
   if (error instanceof Error) {
@@ -428,6 +417,10 @@ export async function refreshInstalledApps(): Promise<void> {
     );
     if (!bytes) {
       note(id, "artifact does not match the recorded digest or cannot be read");
+      continue;
+    }
+    if (!isCurrentZxImage(bytes)) {
+      note(id, "artifact is not a current ZX image");
       continue;
     }
     const installation: Installation = {
@@ -492,7 +485,7 @@ export async function attachMountedApp(
   bytes: Uint8Array,
   view: MountedView
 ): Promise<void> {
-  if (typeof caches === "undefined" || !navigator.locks || !isImage(bytes)) {
+  if (typeof caches === "undefined" || !navigator.locks || !isCurrentZxImage(bytes)) {
     return;
   }
   addEventListener("pagehide", () => {
@@ -654,7 +647,7 @@ export async function installBrowserApp(
     typeof artifact === "string"
       ? decodeInstallBytes(artifact, "artifact")
       : artifact.slice();
-  if (!isImage(bytes)) {
+  if (!isCurrentZxImage(bytes)) {
     throw Error("artifact is not a current ZX image");
   }
   const service = record.service_sha256;
@@ -781,9 +774,6 @@ function loadChild(id: string, installation: Installation): Child {
   const child: Child = { key };
   children.set(id, child);
   try {
-    if (!isImage(installation.bytes)) {
-      throw Error("artifact is not a current ZX image");
-    }
     const program = decode(installation.bytes);
     const module = installation.provider;
     const provider = module?.prepare();

@@ -22,6 +22,7 @@ typedef struct Loop Loop;
 struct Loop {
   Loop *parent;
   Words breaks, continues;
+  int tries;
 };
 typedef struct Function Function;
 
@@ -32,6 +33,7 @@ struct Function {
   uint32_t index, registers, locals, ncaptures;
   Location *bindings, *captures;
   Loop *loop;
+  int tries, finishing;
 };
 
 static ZxFunction *output(Function *f) {
@@ -110,6 +112,215 @@ static uint32_t string(Function *f, const char *s) {
 static uint32_t expression(Function *, Node *);
 static void statement(Function *, Node *, int);
 static void block(Function *, Node *, int);
+
+/* try/catch/finally protocol arrays: [tag, value, mark]. */
+#define ZX_TRY_MARK_NUMBER 2052674642.0 /* 0x7A595452 */
+
+static uint32_t protocol(Function *f, int tag, uint32_t value) {
+  uint32_t items[3] = {number(f, tag), value, number(f, ZX_TRY_MARK_NUMBER)};
+  return temporary(f, ZX_OP_ARRAY, items, 3);
+}
+
+static int chain_member(Node *n) {
+  return n && (n->kind == N_GET || n->kind == N_INDEX || n->kind == N_CALL ||
+               n->kind == N_NON_NULL || n->kind == N_CAST);
+}
+
+static int chain_optional(Node *n) {
+  for (; chain_member(n); n = n->a) {
+    if (n->flags & F_OPTIONAL) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+typedef struct {
+  uint32_t out;
+  Words jumps;
+} Chain;
+
+/* Jumps to the chain end when base is null or undefined. */
+static void chain_guard(Function *f, uint32_t base, Chain *chain) {
+  uint32_t null = TEMP(f, NULL), a = TEMP(f, BINARY, 6, base, null);
+  uint32_t first = EMIT(f, BRANCH, a, 0);
+  /* Fallthrough: base is null. */
+  EMIT(f, MOVE, chain->out, undefined(f));
+  push(&chain->jumps, EMIT(f, JUMP, 0));
+  output(f)->code[first].args[1] = output(f)->length;
+  /* Base is not null; check undefined. */
+  uint32_t absent = undefined(f), b = TEMP(f, BINARY, 6, base, absent);
+  uint32_t second = EMIT(f, BRANCH, b, 0);
+  /* Fallthrough: base is undefined. */
+  EMIT(f, MOVE, chain->out, undefined(f));
+  push(&chain->jumps, EMIT(f, JUMP, 0));
+  output(f)->code[second].args[1] = output(f)->length;
+}
+
+static uint32_t chain_call(Function *, Node *, Chain *);
+
+static uint32_t chain_expr(Function *f, Node *n, Chain *chain) {
+  if (n->kind == N_NON_NULL || n->kind == N_CAST) {
+    return chain_expr(f, n->a, chain);
+  }
+  if (n->kind == N_CALL) {
+    return chain_call(f, n, chain);
+  }
+  uint32_t base = chain_member(n->a) ? chain_expr(f, n->a, chain) : expression(f, n->a);
+  if (n->flags & F_OPTIONAL) {
+    chain_guard(f, base, chain);
+  }
+  if (n->kind == N_GET) {
+    double constant;
+    if (!(n->flags & F_OPTIONAL) && frontend_math_constant(n, &constant)) {
+      return number(f, constant);
+    }
+    return TEMP(f, GET, base, string(f, n->text));
+  }
+  uint32_t key = expression(f, n->b);
+  return TEMP(f, GET, base, key);
+}
+
+static uint32_t chain_call(Function *f, Node *n, Chain *chain) {
+  int id = frontend_builtin(n->a);
+  if (id >= 0) {
+    return expression(f, n);
+  }
+  int method = 0;
+  if (n->a->kind == N_GET) {
+    int kind = frontend_kind(frontend_infer(f->frontend, n->scope, n->a->a));
+    method = kind == ZX_NUMBER || kind == ZX_STRING || kind == ZX_ARRAY;
+  }
+  uint32_t receiver;
+  if (n->a->kind == N_GET || n->a->kind == N_INDEX) {
+    Node *base_node = n->a->a;
+    receiver = chain_member(base_node) ? chain_expr(f, base_node, chain)
+                                       : expression(f, base_node);
+    if (n->a->flags & F_OPTIONAL) {
+      chain_guard(f, receiver, chain);
+    }
+  } else {
+    receiver = chain_member(n->a) ? chain_expr(f, n->a, chain) : expression(f, n->a);
+    if (n->flags & F_OPTIONAL) {
+      chain_guard(f, receiver, chain);
+    }
+  }
+  int spreads = 0;
+  for (Node *a = n->items; a; a = a->next) {
+    if (a->flags & F_SPREAD) {
+      spreads = 1;
+    }
+  }
+  if (spreads) {
+    Words pairs = {0};
+    for (Node *a = n->items; a; a = a->next) {
+      if (a->flags & F_SPREAD) {
+        push(&pairs, expression(f, a->a));
+        push(&pairs, TEMP(f, BOOLEAN, 1));
+      } else {
+        push(&pairs, expression(f, a));
+        push(&pairs, TEMP(f, BOOLEAN, 0));
+      }
+    }
+    uint32_t result;
+    if (method) {
+      Words all = {0};
+      push(&all, receiver);
+      push(&all, frontend_name(f->frontend, n->a->text));
+      for (size_t i = 0; i < pairs.count; i++) {
+        push(&all, pairs.data[i]);
+      }
+      result = temporary(f, ZX_OP_METHOD_SPREAD, all.data, all.count);
+      free(all.data);
+    } else {
+      uint32_t fn = receiver;
+      if (n->a->kind == N_GET) {
+        fn = TEMP(f, GET, receiver, string(f, n->a->text));
+      } else if (n->a->kind == N_INDEX) {
+        fn = TEMP(f, GET, receiver, expression(f, n->a->b));
+      }
+      Words all = {0};
+      push(&all, fn);
+      for (size_t i = 0; i < pairs.count; i++) {
+        push(&all, pairs.data[i]);
+      }
+      result = temporary(f, ZX_OP_CALL_SPREAD, all.data, all.count);
+      free(all.data);
+    }
+    free(pairs.data);
+    return result;
+  }
+  Words args = {0};
+  if (method) {
+    push(&args, receiver);
+    push(&args, frontend_name(f->frontend, n->a->text));
+  } else {
+    uint32_t fn = receiver;
+    if (n->a->kind == N_GET) {
+      fn = TEMP(f, GET, receiver, string(f, n->a->text));
+    } else if (n->a->kind == N_INDEX) {
+      fn = TEMP(f, GET, receiver, expression(f, n->a->b));
+    }
+    push(&args, fn);
+  }
+  for (Node *a = n->items; a; a = a->next) {
+    push(&args, expression(f, a));
+  }
+  if (!method && (n->a->kind == N_GET || n->a->kind == N_INDEX)) {
+    Type *fn_type = frontend_infer(f->frontend, n->scope, n->a);
+    for (size_t i = args.count - 1; i < fn_type->arity; i++) {
+      push(&args, undefined(f));
+    }
+  }
+  return temporary(f, method ? ZX_OP_METHOD : ZX_OP_CALL, args.data, args.count);
+}
+
+static void bind_pattern(Function *, Node *, uint32_t, int);
+static void start(Function *, Frontend *, SourceModule *, Function *, const char *,
+                  size_t);
+static void finish(Function *);
+static uint32_t close_child(Function *, Function *, Node *);
+
+/* Compiles a zero-argument closure for a try body, catcher or finisher. */
+static uint32_t try_thunk(Function *f, Node *body, const char *name, Node *param,
+                          int finishing) {
+  Function child;
+  start(&child, f->frontend, f->module, f, name, body->start);
+  child.tries = f->tries + 1;
+  child.loop = f->loop;
+  child.finishing = finishing;
+  ZxFunction *fn = output(&child);
+  fn->arity = param ? 1 : 0;
+  fn->parameters = resize(NULL, 1, 1);
+  fn->parameters[0] = 255;
+  if (param) {
+    uint32_t value = TEMP(&child, LOCAL_GET, 0);
+    bind_pattern(&child, param, value, 0);
+  }
+  block(&child, body, 0);
+  finish(&child);
+  return close_child(f, &child, body);
+}
+
+static void try_dispatch(Function *f, uint32_t tag, uint32_t value) {
+  uint32_t c = TEMP(f, BINARY, 6, tag, number(f, 1)), skip = EMIT(f, BRANCH, c, 0);
+  EMIT(f, THROW, value);
+  output(f)->code[skip].args[1] = output(f)->length;
+  c = TEMP(f, BINARY, 6, tag, number(f, 2));
+  skip = EMIT(f, BRANCH, c, 0);
+  EMIT(f, RETURN, f->tries > 0 ? protocol(f, 2, value) : value);
+  output(f)->code[skip].args[1] = output(f)->length;
+  if (f->loop) {
+    c = TEMP(f, BINARY, 6, tag, number(f, 3));
+    skip = EMIT(f, BRANCH, c, 0);
+    push(&f->loop->breaks, EMIT(f, JUMP, 0));
+    output(f)->code[skip].args[1] = output(f)->length;
+    c = TEMP(f, BINARY, 6, tag, number(f, 4));
+    skip = EMIT(f, BRANCH, c, 0);
+    push(&f->loop->continues, EMIT(f, JUMP, 0));
+    output(f)->code[skip].args[1] = output(f)->length;
+  }
+}
 
 static void start(Function *f, Frontend *frontend, SourceModule *module,
                   Function *parent, const char *name, size_t at) {
@@ -279,7 +490,7 @@ static uint32_t closure(Function *f, Node *node, const char *name) {
   ZxFunction *fn = output(&child);
   fn->arity = arity;
   fn->parameters = resize(NULL, arity ? arity : 1, 1);
-  fn->result = frontend_kind(type->result);
+  fn->result = node->flags & F_ASYNC ? ZX_RESULT_ASYNC : frontend_kind(type->result);
   size_t i = 0;
   for (Node *p = node->items; p; p = p->next, i++) {
     output(&child)->parameters[i] =
@@ -329,6 +540,10 @@ typedef struct {
 static Reference reference(Function *f, Node *n) {
   if (n->kind == N_CAST) {
     return reference(f, n->a);
+  }
+  if (chain_optional(n)) {
+    source_error(n->source, n->start,
+                 "TS2779: optional chaining cannot be an assignment target");
   }
   Reference ref = {.node = n};
   if (n->kind == N_NAME) {
@@ -508,6 +723,17 @@ static uint32_t expression(Function *f, Node *n) {
   if (built >= 0) {
     return TEMP(f, BUILTIN, built);
   }
+  if ((n->kind == N_GET || n->kind == N_INDEX || n->kind == N_CALL) &&
+      chain_optional(n)) {
+    Chain chain = {.out = f->registers++, .jumps = {0}};
+    uint32_t value = chain_expr(f, n, &chain);
+    EMIT(f, MOVE, chain.out, value);
+    for (size_t i = 0; i < chain.jumps.count; i++) {
+      output(f)->code[chain.jumps.data[i]].args[0] = output(f)->length;
+    }
+    free(chain.jumps.data);
+    return chain.out;
+  }
   switch (n->kind) {
   case N_UNDEFINED:
     return undefined(f);
@@ -533,6 +759,44 @@ static uint32_t expression(Function *f, Node *n) {
     return closure(f, n, NULL);
   case N_ARRAY:
   case N_OBJECT: {
+    int spreads = 0;
+    for (Node *item = n->items; item; item = item->next) {
+      if (item->flags & F_SPREAD) {
+        spreads = 1;
+      }
+    }
+    if (spreads && n->kind == N_ARRAY) {
+      Words entries = {0};
+      for (Node *item = n->items; item; item = item->next) {
+        if (item->flags & F_SPREAD) {
+          push(&entries, expression(f, item->a));
+          push(&entries, TEMP(f, BOOLEAN, 1));
+        } else {
+          push(&entries, expression(f, item));
+          push(&entries, TEMP(f, BOOLEAN, 0));
+        }
+      }
+      uint32_t result = temporary(f, ZX_OP_SPREAD_ARRAY, entries.data, entries.count);
+      free(entries.data);
+      return result;
+    }
+    if (spreads && n->kind == N_OBJECT) {
+      Words entries = {0};
+      for (Node *item = n->items; item; item = item->next) {
+        if (item->flags & F_SPREAD) {
+          push(&entries, TEMP(f, BOOLEAN, 1));
+          push(&entries, expression(f, item->a));
+          push(&entries, undefined(f));
+        } else {
+          push(&entries, TEMP(f, BOOLEAN, 0));
+          push(&entries, string(f, item->text));
+          push(&entries, expression(f, item->a));
+        }
+      }
+      uint32_t result = temporary(f, ZX_OP_SPREAD_OBJECT, entries.data, entries.count);
+      free(entries.data);
+      return result;
+    }
     Words args = {0};
     for (Node *item = n->items; item; item = item->next) {
       if (n->kind == N_OBJECT) {
@@ -555,6 +819,10 @@ static uint32_t expression(Function *f, Node *n) {
     uint32_t object = expression(f, n->a),
              key = n->kind == N_GET ? string(f, n->text) : expression(f, n->b);
     return TEMP(f, GET, object, key);
+  }
+  case N_AWAIT: {
+    uint32_t value = expression(f, n->a);
+    return TEMP(f, AWAIT, value);
   }
   case N_CALL: {
     int id = frontend_builtin(n->a);
@@ -586,6 +854,50 @@ static uint32_t expression(Function *f, Node *n) {
     if (id < 0 && n->a->kind == N_GET) {
       int kind = frontend_kind(frontend_infer(f->frontend, n->scope, n->a->a));
       method = kind == ZX_NUMBER || kind == ZX_STRING || kind == ZX_ARRAY;
+    }
+    int spreads = 0;
+    for (Node *a = n->items; a; a = a->next) {
+      if (a->flags & F_SPREAD) {
+        spreads = 1;
+      }
+    }
+    if (spreads) {
+      if (id >= 0) {
+        source_error(n->source, n->start,
+                     "spread arguments are unsupported for builtin calls");
+      }
+      uint32_t callee = expression(f, method ? n->a->a : n->a);
+      Words pairs = {0};
+      for (Node *a = n->items; a; a = a->next) {
+        if (a->flags & F_SPREAD) {
+          push(&pairs, expression(f, a->a));
+          push(&pairs, TEMP(f, BOOLEAN, 1));
+        } else {
+          push(&pairs, expression(f, a));
+          push(&pairs, TEMP(f, BOOLEAN, 0));
+        }
+      }
+      uint32_t result;
+      if (method) {
+        Words all = {0};
+        push(&all, callee);
+        push(&all, frontend_name(f->frontend, n->a->text));
+        for (size_t i = 0; i < pairs.count; i++) {
+          push(&all, pairs.data[i]);
+        }
+        result = temporary(f, ZX_OP_METHOD_SPREAD, all.data, all.count);
+        free(all.data);
+      } else {
+        Words all = {0};
+        push(&all, callee);
+        for (size_t i = 0; i < pairs.count; i++) {
+          push(&all, pairs.data[i]);
+        }
+        result = temporary(f, ZX_OP_CALL_SPREAD, all.data, all.count);
+        free(all.data);
+      }
+      free(pairs.data);
+      return result;
     }
     uint32_t callee = expression(f, method ? n->a->a : n->a);
     push(&args, callee);
@@ -849,7 +1161,28 @@ static void statement(Function *f, Node *n, int global) {
     return;
   case N_RETURN: {
     uint32_t value = expression(f, n->a);
+    if (f->tries > 0) {
+      if (f->finishing) {
+        source_error(n->source, n->start, "return inside finally is unsupported");
+      }
+      value = protocol(f, 2, value);
+    }
     EMIT(f, RETURN, value);
+    return;
+  }
+  case N_THROW: {
+    uint32_t value = expression(f, n->a);
+    EMIT(f, THROW, value);
+    return;
+  }
+  case N_TRY: {
+    uint32_t body = try_thunk(f, n->a, "<try>", NULL, 0),
+             catcher = n->c ? try_thunk(f, n->c, "<catch>", n->b, 0) : undefined(f),
+             finisher = n->d ? try_thunk(f, n->d, "<finally>", NULL, 1) : undefined(f);
+    uint32_t result = TEMP(f, TRY, body, catcher, finisher),
+             tag = TEMP(f, GET, result, number(f, 0)),
+             value = TEMP(f, GET, result, number(f, 1));
+    try_dispatch(f, tag, value);
     return;
   }
   case N_IF: {
@@ -867,7 +1200,7 @@ static void statement(Function *f, Node *n, int global) {
   }
   case N_WHILE:
   case N_FOR: {
-    Loop loop = {.parent = f->loop};
+    Loop loop = {.parent = f->loop, .tries = f->tries};
     f->loop = &loop;
     if (n->kind == N_FOR && n->a) {
       if (n->a->kind == N_VARIABLES) {
@@ -909,6 +1242,19 @@ static void statement(Function *f, Node *n, int global) {
   case N_CONTINUE:
     if (!f->loop) {
       source_error(n->source, n->start, "loop control requires a loop");
+    }
+    if (f->tries > f->loop->tries) {
+      if (f->finishing) {
+        source_error(n->source, n->start,
+                     "break and continue inside finally are unsupported");
+      }
+      if (f->tries > f->loop->tries + 1) {
+        source_error(n->source, n->start,
+                     "loop control crossing multiple try boundaries is unsupported");
+      }
+      uint32_t marker = protocol(f, n->kind == N_BREAK ? 3 : 4, undefined(f));
+      EMIT(f, RETURN, marker);
+      return;
     }
     push(n->kind == N_BREAK ? &f->loop->breaks : &f->loop->continues, EMIT(f, JUMP, 0));
     return;

@@ -66,7 +66,14 @@ export const schema: [string, number, number][] = [
   ["RESOURCE", 29, 2],
   ["SERVICE", 30, 2],
   ["NATIVE", 31, 2],
-  ["VALUE_SERVICE", 64, 2]
+  ["VALUE_SERVICE", 64, 2],
+  ["THROW", 65, 1],
+  ["TRY", 66, 4],
+  ["AWAIT", 67, 2],
+  ["SPREAD_ARRAY", 70, -1],
+  ["SPREAD_OBJECT", 71, -1],
+  ["CALL_SPREAD", 72, -1],
+  ["METHOD_SPREAD", 73, -1]
 ];
 export const OP = Object.fromEntries(schema.map(([name, id]) => [name, id]));
 
@@ -133,7 +140,17 @@ export function validate(p: ZxProgram): ZxProgram {
       if (
         spec[2] < 0 &&
         n <
-          (op[0] === OP.ARRAY || op[0] === OP.OBJECT ? 1 : op[0] === OP.METHOD ? 3 : 2)
+          (op[0] === OP.ARRAY || op[0] === OP.OBJECT
+            ? 1
+            : op[0] === OP.METHOD
+              ? 3
+              : op[0] === OP.SPREAD_ARRAY
+                ? 3
+                : op[0] === OP.SPREAD_OBJECT || op[0] === OP.CALL_SPREAD
+                  ? 4
+                  : op[0] === OP.METHOD_SPREAD
+                    ? 5
+                    : 2)
       ) {
         throw Error("invalid operands");
       }

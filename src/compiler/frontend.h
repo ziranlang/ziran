@@ -20,6 +20,7 @@ Type *frontend_type(Frontend *, Scope *, Node *);
 Type *frontend_infer(Frontend *, Scope *, Node *);
 Type *frontend_primitive(Frontend *, int);
 Type *frontend_undefined(Frontend *);
+Type *frontend_promise(Frontend *, Type *element);
 Type *frontend_symbol_type(Frontend *, Symbol *);
 Type *frontend_builtin_function(Frontend *, Node *);
 int frontend_kind(Type *);

@@ -59,6 +59,14 @@ static uint32_t minimum_operands(uint32_t op) {
     return 3;
   case ZX_OP_LUA_METHOD:
     return 4;
+  case ZX_OP_SPREAD_ARRAY:
+    return 3;
+  case ZX_OP_SPREAD_OBJECT:
+    return 4;
+  case ZX_OP_CALL_SPREAD:
+    return 4;
+  case ZX_OP_METHOD_SPREAD:
+    return 5;
   default:
     return 2;
   }
@@ -133,7 +141,8 @@ void zx_load(ZxRuntime *r, const unsigned char *bytes, size_t size) {
       f->parameters[j] = (unsigned char)t;
     }
     uint32_t result = word(&in);
-    if (result > ZX_NULL && result != 255 && result != ZX_RESULT_LUA) {
+    if (result > ZX_NULL && result != 255 && result != ZX_RESULT_LUA &&
+        result != ZX_RESULT_ASYNC) {
       zx_error("invalid return type");
     }
     f->result = (unsigned char)result;

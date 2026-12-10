@@ -114,6 +114,7 @@ clean:
 
 # UI-independent ZX execution and checked TypeScript frontend.
 ZX_CORE := src/zx/value.c src/zx/native.c src/zx/table.c src/zx/lua.c src/zx/protect.c src/zx/number.c src/zx/load.c src/zx/json.c src/zx/resources.c src/zx/apps.c
+ZX_CORE += src/zx/async.c src/zx/lua/context.c
 ZX_POSIX_HOST := src/platform/posix/host.c
 ZX_HEADERS := src/numeric_text.h src/zx/runtime.h src/zx/heap.h src/zx/lua_ops.h src/zx/json.h src/zx/opcodes.h src/zx/instructions.def src/zx/sha256.h
 
@@ -135,17 +136,17 @@ build/ziran-run: $(ZX_RUN_SRCS) $(ZX_RUN_HEADERS) $(ZX_HEADERS) $(ZX_POSIX_HOST)
 	@mkdir -p build
 	$(CC) -std=gnu11 -O2 -Wall -Wextra -Isrc -Ibuild/zx $(ZX_RUN_FLAGS) -o $@ $(ZX_RUN_SRCS) $(ZX_POSIX_HOST) -lm -ldl
 
-ZX_UI_ADAPTER := src/zx/ui/host.c src/zx/ui/properties.c src/zx/ui/tree.c src/zx/ui/input.c src/zx/ui/controls.c src/zx/ui/click.c src/zx/ui/pointer.c src/zx/ui/view.c src/zx/ui/motion.c
+ZX_UI_ADAPTER := src/zx/scene3d_values.c src/zx/ui/host.c src/zx/ui/properties.c src/zx/ui/tree.c src/zx/ui/input.c src/zx/ui/controls.c src/zx/ui/click.c src/zx/ui/pointer.c src/zx/ui/view.c src/zx/ui/motion.c
 
 ZX_UI_HOST := $(ZX_UI_ADAPTER) src/zx/frames.c src/zx/events.c src/zx/styles.c src/ui/text_input.c src/ui/text_layout.c src/ui/masks.c src/ui/select.c src/ui/choice.c src/ui/range.c src/ui/range_values.c src/ui/labels.c src/platform/x11/text.c src/platform/x11/text_field.c $(LAYOUT_SRCS) src/ui/svg.c src/ui/svg_path.c $(SCENE3D_SRCS) src/accessibility.c src/platform/x11/platform.c src/platform/x11/frame.c src/platform/x11/shadows.c src/ui/damage.c src/platform/x11/clipboard.c src/ui/css/stylesheet.c src/ui/css/computed.c src/ui/css/selectors.c src/ui/css/values.c src/ui/css/declarations.c src/ui/css/typography.c src/ui/css/shadows.c src/ui/css/media.c src/platform/posix/zx_data.c src/platform/posix/data.c src/module.c $(ZX_POSIX_HOST)
 ZX_UI_HOST += src/platform/x11/images.c src/platform/x11/image_mask.c
 ZX_UI_HOST += src/ui/bounds.c src/ui/scroll.c src/zx/ui/hover.c
 ZX_UI_HOST += src/ui/popover.c src/ui/tree.c src/ui/dialog.c src/ui/pointer.c modules/graphics/cairo_x11.c
 ZX_UI_HOST += $(CSS_MOTION_SRCS)
-ZX_UI_HOST += modules/three/renderer.c modules/three/x11.c
+ZX_UI_HOST += modules/three/renderer.c modules/three/x11.c modules/three/surface.c
 ZX_UI_HOST += modules/avif/decode.c modules/avif/x11.c
 HDRS += src/ui/bounds.h src/ui/scroll.h
-HDRS += src/ui/popover.h src/ui/tree.h src/ui/dialog.h src/zx/events.h src/zx/frames.h src/ui/svg.h src/ui/scene3d.h src/ui/scene3d_internal.h src/ui/scene3d_math.h src/platform/x11/svg.h src/platform/x11/scene3d.h modules/three/renderer.h modules/avif/decode.h src/platform/x11/appearance.h
+HDRS += src/ui/popover.h src/ui/tree.h src/ui/dialog.h src/zx/events.h src/zx/frames.h src/ui/svg.h src/ui/scene3d.h src/ui/scene3d_internal.h src/ui/scene3d_math.h src/platform/x11/svg.h src/platform/x11/scene3d.h modules/three/renderer.h modules/three/surface.h src/zx/scene3d_values.h modules/avif/decode.h src/platform/x11/appearance.h
 
 build/ziran-ui: $(ZX_RUN_SRCS) $(ZX_RUN_HEADERS) src/zx/ui.h $(ZX_HEADERS) Makefile $(ZX_UI_HOST) $(HDRS) src/data.h src/module.h src/ui/css/css.h
 	@mkdir -p build

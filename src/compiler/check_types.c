@@ -125,6 +125,9 @@ int check_assignable(Type *from, Type *to, unsigned depth) {
   if (from->kind == ZX_ARRAY) {
     return check_assignable(from->element, to->element, depth + 1);
   }
+  if (from->kind == TYPE_PROMISE && to->kind == TYPE_PROMISE) {
+    return check_assignable(from->element, to->element, depth + 1);
+  }
   if (from->kind == ZX_FUNCTION) {
     if (from->required > to->arity) {
       return 0;

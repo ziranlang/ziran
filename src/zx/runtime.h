@@ -57,12 +57,15 @@ enum {
   ZX_NULL,
   ZX_CELL,
   ZX_USERDATA,
-  ZX_TABLE
+  ZX_TABLE,
+  ZX_PROMISE
 };
 
 /* ZxFunction.result marks functions compiled from Lua: arguments are read
    with ARGUMENT/VARARGS, so any argument count is accepted. */
 #define ZX_RESULT_LUA 254
+/* ZxFunction.result marks async functions; every call returns a promise. */
+#define ZX_RESULT_ASYNC 253
 
 typedef struct {
   int type;
@@ -228,6 +231,7 @@ struct ZxRuntime {
   ZxValue lua;
   ZxValue (*lua_userdata_finalizer)(ZxRuntime *, ZxValue);
   int lua_finalizing;
+  void *async;
 };
 
 _Noreturn void zx_error(const char *, ...);
@@ -375,4 +379,43 @@ int zx_protected_call_handler(ZxRuntime *, ZxValue fn, const ZxValue *args,
                               size_t count, ZxValue handler, ZxValue *result);
 int zx_protected_load(ZxRuntime *, const unsigned char *, size_t, char *message,
                       size_t message_size);
+/* Async functions, promises and awaited values. Calls to functions whose
+   result byte is ZX_RESULT_ASYNC return a promise; AWAIT suspends the
+   calling fiber until its promise settles or yields the plain value. */
+ZxValue zx_promise_new(ZxRuntime *);
+ZxValue zx_promise_resolve(ZxRuntime *, ZxValue promise, ZxValue value);
+ZxValue zx_promise_reject(ZxRuntime *, ZxValue promise, ZxValue error);
+int zx_promise_settled(ZxValue);
+ZxValue zx_promise_value(ZxValue);
+int zx_promise_rejected(ZxValue);
+ZxValue zx_async_call(ZxRuntime *, ZxValue fn, const ZxValue *args, size_t count);
+ZxValue zx_await(ZxRuntime *, ZxValue value);
+ZxValue zx_closure_body_call(ZxRuntime *, ZxValue fn, const ZxValue *args,
+                             size_t count);
+int zx_protected_body_call(ZxRuntime *, ZxValue fn, const ZxValue *args, size_t count,
+                           ZxValue *result);
+
+int zx_async_pending(ZxRuntime *);
+/* Runs runnable async tasks and registered advance hooks; returns whether
+   any task made progress. Hosts call it between events or while a program's
+   root promise is still pending. */
+int zx_async_pump(ZxRuntime *);
+void zx_async_advance(ZxRuntime *, void (*advance)(void *), void *host,
+                      void (*dispose)(void *));
+void zx_async_dispose(ZxRuntime *);
+/* Spread lowering helpers; entries carry their kind in a leading number. */
+ZxValue zx_spread_array(ZxRuntime *, const ZxValue *entries, size_t count);
+ZxValue zx_spread_object(ZxRuntime *, const ZxValue *entries, size_t count);
+ZxValue zx_call_spread(ZxRuntime *, ZxValue fn, const ZxValue *entries, size_t count);
+ZxValue zx_method_spread(ZxRuntime *, ZxValue object, ZxValue name,
+                         const ZxValue *entries, size_t count);
+void zx_promise_then(ZxRuntime *, ZxValue promise,
+                     void (*callback)(void *, ZxValue, int ok), void *host);
+int zx_try_result(ZxValue array, ZxValue *value);
+/* Runs BODY protectively. CATCHER (or void) receives a thrown value; FINISHER
+   (or void) runs before an uncaught value propagates. The result is a
+   [tag, value, mark] array: 0 normal body value, 1 uncaught error after the
+   finisher, 5 caught value; transfer tags 2 return, 3 break and 4 continue
+   cross the try boundary through the same protocol. */
+ZxValue zx_try_call(ZxRuntime *, ZxValue body, ZxValue catcher, ZxValue finisher);
 #endif

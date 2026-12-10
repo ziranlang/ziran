@@ -38,13 +38,19 @@ int check_statement(Check *c, Node *n) {
     check_assertion(c, n->a);
     break;
   case N_RETURN: {
-    Type *value = check_expression(c, n->a, c->expected_result);
-    if (c->expected_result && c->expected_result->kind != ZX_VOID &&
-        !check_assignable(value, c->expected_result, 0)) {
+    Type *expected = c->expected_result;
+    if (c->in_async && expected && expected->kind == TYPE_PROMISE) {
+      expected = expected->element;
+    }
+    Type *value = check_expression(c, n->a, expected);
+    Type *returned =
+        c->in_async && value->kind == TYPE_PROMISE ? value->element : value;
+    if (expected && expected->kind != ZX_VOID &&
+        !check_assignable(returned, expected, 0)) {
       source_error(n->source, n->start,
                    "TS2322: return value is not assignable to the declared result");
     }
-    c->result = check_union(c->frontend, c->result, value);
+    c->result = check_union(c->frontend, c->result, returned);
     terminal = 1;
     break;
   }
@@ -84,6 +90,24 @@ int check_statement(Check *c, Node *n) {
       check_expression(&body, n->c, NULL);
     }
     c->result = check_union(c->frontend, c->result, body.result);
+    break;
+  }
+  case N_THROW:
+    check_expression(c, n->a, NULL);
+    terminal = 1;
+    break;
+  case N_TRY: {
+    Check body = *c, catch_branch = *c, finish = *c;
+    int caught = check_statement(&body, n->a);
+    int handled = n->c ? check_statement(&catch_branch, n->c) : 0;
+    int finalized = n->d ? check_statement(&finish, n->d) : 0;
+    c->result = check_union(c->frontend, body.result, catch_branch.result);
+    c->result = check_union(c->frontend, c->result, finish.result);
+    if (n->c) {
+      terminal = (handled && finalized) || finalized;
+    } else {
+      terminal = caught || finalized;
+    }
     break;
   }
   case N_BREAK:

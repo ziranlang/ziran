@@ -2,6 +2,7 @@
 #ifdef ZIRAN_POSIX_RUNNER
 #include "runner.h"
 #endif
+#include <unistd.h>
 void zx_host_prepare(ZxRuntime *);
 #ifdef ZIRAN_UI
 int zx_ui_run(ZxRuntime *);
@@ -46,6 +47,12 @@ int main(int argc, char **argv) {
   zx_start(&runtime);
 #ifdef ZIRAN_UI
   zx_ui_run(&runtime);
+#else
+  while (zx_async_pending(&runtime)) {
+    if (!zx_async_pump(&runtime)) {
+      usleep(20000);
+    }
+  }
 #endif
   zx_dispose(&runtime);
 #ifdef ZIRAN_POSIX_RUNNER

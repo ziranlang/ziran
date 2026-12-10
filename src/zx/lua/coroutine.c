@@ -67,9 +67,15 @@ static void trace(void *data, void (*mark)(ZxValue)) {
   }
 }
 
+/* The collector hook chains to whichever mark function registered first, so
+   coroutines and async tasks can coexist in one runtime. */
+static void (*previous_mark)(ZxRuntime *, void (*mark)(ZxValue));
+
 /* While coroutines run, the frames of everything that resumed them wait. */
 static void mark_waiting(ZxRuntime *r, void (*mark)(ZxValue)) {
-  (void)r;
+  if (previous_mark) {
+    previous_mark(r, mark);
+  }
   for (Coroutine *co = current; co; co = co->resumer) {
     mark(co->function);
     mark(co->transfer);
@@ -121,7 +127,10 @@ static ZxValue create(ZxRuntime *r, ZxValue fn) {
   if (fn.type != ZX_FUNCTION) {
     zx_error("bad argument #1 to 'create' (function expected)");
   }
-  zx_extra_mark = mark_waiting;
+  if (zx_extra_mark != mark_waiting) {
+    previous_mark = zx_extra_mark;
+    zx_extra_mark = mark_waiting;
+  }
   Coroutine *co = calloc(1, sizeof *co);
   if (!co) {
     zx_error("out of memory");

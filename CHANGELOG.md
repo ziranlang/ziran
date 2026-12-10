@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Render live RGBA image providers on browser and Android hosts for CUI surfaces.
 - Open app assets in browser builds and VS Code previews, including recorded
   narration, through the same resource interface used on native hosts.
 - Dismiss the active modal on an outside press while consuming the gesture;

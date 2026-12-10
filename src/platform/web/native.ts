@@ -849,8 +849,59 @@ export async function prepareNatives(createModule: ModuleFactory, host: () => Ho
     }
   }
 
+  const images = new Map<number, HTMLCanvasElement>();
   scope((current) => current.result(wasm._zx_web_init()));
   return {
+    rgbaImage(id: number): HTMLCanvasElement | undefined {
+      if (closed) {
+        return undefined;
+      }
+      const cached = images.get(id);
+      if (cached) {
+        return cached;
+      }
+      const size = wasm._zx_web_alloc(4);
+      try {
+        const start = wasm._zx_web_rgba_image(id, size);
+        if (!start) {
+          return undefined;
+        }
+        const length = wasm.HEAPU32[size / 4];
+        const data = wasm.HEAPU8;
+        if (length < 8 || start + length > data.length) {
+          throw Error("invalid live RGBA image");
+        }
+        const header = new DataView(data.buffer, start, 8);
+        const width = header.getUint32(0, true),
+          height = header.getUint32(4, true);
+        if (
+          !width ||
+          !height ||
+          width > 16384 ||
+          height > 16384 ||
+          width * height > 16777216 ||
+          length !== 8 + width * height * 4
+        ) {
+          throw Error("invalid live RGBA image dimensions");
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const context = canvas.getContext("2d");
+        if (!context) {
+          throw Error("canvas rendering is unavailable");
+        }
+        const pixels = new Uint8ClampedArray(data.buffer, start + 8, length - 8);
+        context.putImageData(new ImageData(pixels, width, height), 0, 0);
+        if (images.size === 8) {
+          images.delete(images.keys().next().value!);
+        }
+        images.set(id, canvas);
+        return canvas;
+      } finally {
+        wasm._zx_web_free(size);
+      }
+    },
     native(name: string) {
       return scope(
         (current) => current.result(wasm._zx_web_find(current.string(name))),

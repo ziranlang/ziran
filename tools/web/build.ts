@@ -119,7 +119,7 @@ export function buildWeb(program, output, directories, linked: NativeBuild) {
       `addEventListener('pagehide',(e)=>{if(!e.persisted){for(const s of services.values())s.dispose();}});\n` +
       `const runtime=new Runtime(program,{callService:(name,request)=>services.get(name)?.call?.(request),callValueService:(name,request)=>services.get(name)?.callValue?.(request,runtime),image:(id)=>services.get('graphics')?.image?.(id)});\n` +
       (hasNatives
-        ? `const natives=await prepareNatives(createNativeModule,()=>runtime);\nruntime.native=natives.native;\nruntime.guestNative=natives.guestNative;\n` +
+        ? `const natives=await prepareNatives(createNativeModule,()=>runtime);\nruntime.native=natives.native;\nruntime.rgbaImage=natives.rgbaImage;\nruntime.guestNative=natives.guestNative;\n` +
           nativeServices
             .map(
               (s) =>

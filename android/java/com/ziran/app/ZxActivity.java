@@ -363,9 +363,9 @@ public final class ZxActivity extends ResultActivity {
         canvas.restoreToCount(saved);
     }
 
-    public boolean registerImage(int id, byte[] bytes, int edge) {
+    public boolean registerImage(int id, byte[] bytes, int edge, boolean raw) {
         try {
-            return decodeImage(id, bytes, edge);
+            return raw ? decodeRgba(id, bytes) : decodeImage(id, bytes, edge);
         } catch (OutOfMemoryError error) {
             if (id < 0)
                 return false;
@@ -374,6 +374,30 @@ public final class ZxActivity extends ResultActivity {
             if (id < 0)
                 Arrays.fill(bytes, (byte) 0);
         }
+    }
+
+    private boolean decodeRgba(int id, byte[] bytes) {
+        if (bytes.length < 8) {
+            return false;
+        }
+        java.nio.ByteBuffer header =
+            java.nio.ByteBuffer.wrap(bytes).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        int width = header.getInt();
+        int height = header.getInt();
+        long count = (long) width * height;
+        if (width < 1 || height < 1 || width > 16384 || height > 16384
+            || count > 16777216 || bytes.length != 8 + count * 4) {
+            return false;
+        }
+        int[] pixels = new int[(int) count];
+        for (int i = 0; i < pixels.length; i++) {
+            int p = 8 + i * 4;
+            pixels[i] = ((bytes[p + 3] & 255) << 24) | ((bytes[p] & 255) << 16)
+                | ((bytes[p + 1] & 255) << 8) | (bytes[p + 2] & 255);
+        }
+        images.put(
+            id, Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888));
+        return true;
     }
 
     private boolean decodeImage(int id, byte[] bytes, int edge) {

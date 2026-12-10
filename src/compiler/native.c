@@ -65,11 +65,12 @@ static int uses_element(const ZxProgram *p, const char *tag) {
 /* A C component can construct SVG through zx_ui_element without an intrinsic
    call in its guest image. Native UI programs therefore need the SVG painter;
    Cairo is already a dependency of the X11 UI host. */
-static int uses_native(const ZxProgram *p) {
+static int uses_native(const ZxProgram *p, const char *name) {
   for (uint32_t i = 0; i < p->function_count; i++) {
     const ZxFunction *function = &p->functions[i];
     for (uint32_t j = 0; j < function->length; j++) {
-      if (function->code[j].op == ZX_OP_NATIVE) {
+      if (function->code[j].op == ZX_OP_NATIVE &&
+          (!name || string_is(p, function->code[j].args[1], name))) {
         return 1;
       }
     }
@@ -82,10 +83,10 @@ static unsigned ui_features(const ZxProgram *p, unsigned depth) {
   if (uses_element(p, "img")) {
     flags |= COMPILER_UI_IMAGES;
   }
-  if (uses_element(p, "svg") || uses_native(p)) {
+  if (uses_element(p, "svg") || uses_native(p, NULL)) {
     flags |= COMPILER_UI_SVG;
   }
-  if (uses_element(p, "threeCanvas")) {
+  if (uses_element(p, "threeCanvas") || uses_native(p, "three.Canvas")) {
     flags |= COMPILER_UI_3D | COMPILER_UI_IMAGES;
   }
   for (uint32_t i = 0; i < p->resource_count; i++) {
